@@ -314,6 +314,18 @@ describe('the instrument own figures are readable by an office', () => {
       'EXAM_RETAKE_WINDOW_MONTHS',
       'EXAM_REAPPLY_WAIT_MONTHS',
       'EXAM_REAPPLY_COURSE_HOURS_MIN',
+      // MODULE 18 — arts. 15/ن and 15/د/2, read the same way.
+      'RENEWAL_INTENT_NOTICE_TO_CUSTOMER',
+      'GROUP_MEDICAL_RENEWAL_EXEMPTION_MAX_YEARS',
+    ];
+    /*
+     * MODULE 18 ITEM 6 — art. 29/ج of the Insurance Contracts Law: the thirty days before the end
+     * and the fifteen after the insurer received the request. The same reading as art. 4/ب's
+     * fourteen days: the Gazette issue is recorded, the article's own page is not.
+     */
+    const RENEWAL_LAW_CODES = [
+      'RENEWAL_REQUEST_MIN_DAYS_BEFORE_END',
+      'RENEWAL_DEEMED_ACCEPTANCE_CALENDAR_DAYS',
     ];
 
     // Every provider row names its instrument, and carries its article — the CHECK guarantees
@@ -343,6 +355,10 @@ describe('the instrument own figures are readable by an office', () => {
        */
       if (row.code === DEEMED_ACCEPTANCE) {
         expect(row.sourcePrintedPage, row.code).toBeNull();
+        expect(reference, row.code).toContain('6048');
+      } else if (RENEWAL_LAW_CODES.includes(row.code)) {
+        expect(row.sourcePrintedPage, row.code).toBeNull();
+        expect(row.sourceArticle, row.code).toBe('المادة ٢٩/ج');
         expect(reference, row.code).toContain('6048');
       } else if (AML_CODES.includes(row.code)) {
         expect(row.sourcePrintedPage, row.code).toBeNull();
@@ -388,6 +404,7 @@ describe('the instrument own figures are readable by an office', () => {
     ).toEqual(
       [
         DEEMED_ACCEPTANCE,
+        ...RENEWAL_LAW_CODES,
         WIND_DOWN_MONTHS,
         ...AML_CODES,
         ...MODULE_12_CODES,

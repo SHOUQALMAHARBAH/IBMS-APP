@@ -7,17 +7,13 @@ import {
   MinLength,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
-import {
-  emptyStringToUndefined,
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-  trimIfString,
-} from '../../../common/dto.util';
+import { emptyStringToUndefined, trimIfString } from '../../../common/dto.util';
 import {
   ACCOUNT_LAST4,
   PAYMENT_CHANNEL_OWNER_TYPES,
   RECEIPT_METHODS,
 } from '../finance.config';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * Process 38 — `POST /payment-channels` (`payment-channel.create` / Finance).
@@ -55,17 +51,13 @@ export class CreatePaymentChannelDto {
   @Transform(trimIfString)
   @MinLength(2)
   @MaxLength(120)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `label ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   label!: string;
 
   @IsOptional()
   @Transform(trimIfString)
   @MaxLength(120)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `bankName ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   bankName?: string;
 
   /** The last 2–4 digits of the account — the ONLY bank-account fragment

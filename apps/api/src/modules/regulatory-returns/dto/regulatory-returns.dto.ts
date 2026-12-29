@@ -180,8 +180,14 @@ export class RecordViolationDto {
   @Matches(ID_SHAPE)
   insurerId!: string;
 
-  @IsIn(['LATE_RENEWAL_NOTICE', 'OTHER'])
-  kind!: 'LATE_RENEWAL_NOTICE' | 'OTHER';
+  @IsIn(['LATE_RENEWAL_NOTICE', 'NO_RENEWAL_NOTICE', 'OTHER'])
+  kind!: 'LATE_RENEWAL_NOTICE' | 'NO_RENEWAL_NOTICE' | 'OTHER';
+
+  /** MODULE 18 item 4 — the policy the notice was about, where the record came from a renewal. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @Matches(ID_SHAPE)
+  policyId?: string;
 
   @Transform(trimIfString)
   @IsString()

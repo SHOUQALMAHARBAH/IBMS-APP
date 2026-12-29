@@ -308,7 +308,8 @@ say "asserting the structure"
 #   ⚠️ 293 → 303 THE SAME DAY (MODULE 16): ten codes for the staff module, demo offices only.
 #   ⚠️ 303 → 305 THE SAME DAY (MODULE 7): `invoice.cancel` and `opening-balance.record`, demo offices only.
 #   ⚠️ 305 → 311 THE SAME DAY (MODULE 11): six codes, demo offices only.
-check "permission codes seeded" 311 \
+#   ⚠️ 311 → 314 ON 2026-12-29 (MODULE 18): three renewal codes, demo offices only.
+check "permission codes seeded" 314 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the

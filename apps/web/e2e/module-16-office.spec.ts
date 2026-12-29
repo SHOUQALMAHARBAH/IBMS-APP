@@ -186,6 +186,7 @@ function officer(part: Partial<PrivacyOfficer> = {}): PrivacyOfficer {
     address: 'عمّان، شارع الجامعة',
     startedOn: '2026-10-01',
     endedOn: null,
+    account: null,
     contract: {
       signedOn: '2026-09-28',
       endsOn: '2027-01-10',
@@ -304,6 +305,14 @@ async function shot(page: Page, name: string, width: number, full = true) {
     fullPage: full,
   });
 }
+
+// Owner decision 242/5: the officer's form asks whose account an inside officer's is.
+test.beforeEach(async ({ page }) => {
+  await page.route(
+    `${API}/data-protection-officers/accounts`,
+    ok([{ id: 'u-2', fullName: 'لينا حداد' }]),
+  );
+});
 
 for (const width of WIDTHS) {
   test.describe(`office staff at ${width}`, () => {
@@ -858,7 +867,13 @@ for (const width of WIDTHS) {
       await expect(panel).toContainText(
         ar('errRequired', { الخانة: ar('m16oOfficerName') }),
       );
+      // Owner decision 242/5: an account is chosen for an officer from inside the office only.
+      await expect(panel.getByTestId('os-officer-account')).toHaveValue('');
+      await panel.getByTestId('os-officer-account').selectOption('u-2');
       await panel.getByTestId('os-officer-placement').selectOption('OUTSIDE');
+      await expectAbsentWithin(panel, (m) =>
+        m.getByTestId('os-officer-account'),
+      );
       await panel.getByTestId('os-officer-fullName').fill('مها النابلسي');
       await panel.getByTestId('os-officer-phone').fill('+962795469413');
       await panel.getByTestId('os-officer-startedOn').fill('2026-10-01');
@@ -876,8 +891,42 @@ for (const width of WIDTHS) {
         contractEndsOn: '2027-09-28',
         contractDocumentId: 'doc-up',
         unitNotifiedOn: '',
+        // The account chosen before «outside» was picked does not go with him.
+        userId: '',
       });
       expect(staffAsked).toBe(false);
+    });
+
+    test('officer — an inside officer’s account is chosen from the office’s people, sent, and said on his record (owner decision 242/5)', async ({
+      page,
+    }) => {
+      await mockAuth(page, ['dpo-officer.read', 'dpo-officer.manage']);
+      const inside = officer({ placement: 'INSIDE' });
+      let sent: Record<string, unknown> | null = null;
+      let view = officerView({ serving: inside });
+      await page.route(`${API}/data-protection-officers`, (route) =>
+        route.fulfill({ status: 200, json: view }),
+      );
+      await page.route(`${API}/data-protection-officers/dpo-1`, (route) => {
+        sent = route.request().postDataJSON() as Record<string, unknown>;
+        view = officerView({
+          serving: { ...inside, account: { userId: 'u-2', name: 'لينا حداد' } },
+        });
+        return route.fulfill({ status: 200, json: view });
+      });
+      await page.goto('/office-staff?tab=officer');
+      await page.getByTestId('os-officer-edit').click();
+      const panel = page.getByTestId('os-officer-panel');
+      await expect(panel).toContainText(ar('m18bOfficerAccountHint'));
+      await expect(panel.getByTestId('os-officer-account')).toHaveValue('');
+      await panel.getByTestId('os-officer-account').selectOption('u-2');
+      await expectStandsInside(page, panel);
+      await panel.getByTestId('os-officer-save').click();
+      await expect(panel).toBeHidden();
+      expect(sent).toMatchObject({ placement: 'INSIDE', userId: 'u-2' });
+      await expect(page.locator('[data-os-officer-account]')).toHaveText(
+        'لينا حداد',
+      );
     });
 
     test('officer — what is missing, the five conditions, and the earlier officers', async ({

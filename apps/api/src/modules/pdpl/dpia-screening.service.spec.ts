@@ -34,6 +34,7 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
     create: vi.fn().mockResolvedValue(row()),
     findById: vi.fn().mockResolvedValue(row()),
     findMany: vi.fn().mockResolvedValue([row()]),
+    assessmentsOpenedFrom: vi.fn().mockResolvedValue(new Map()),
     recordReview: vi.fn().mockResolvedValue({ count: 1 }),
     recordSpotCheck: vi.fn().mockResolvedValue({ count: 1 }),
     escalateToFullDpia: vi.fn().mockResolvedValue({ count: 1 }),

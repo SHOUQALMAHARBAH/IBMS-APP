@@ -113,7 +113,16 @@ export interface ExemptionOffer {
  *   5     NOT GATED. The customer's request is not a property of the line, and the evidence is
  *         what makes it real: the database refuses the row without it (criterion 5).
  */
-export function availableExemptions(lineCode: string | null): ExemptionOffer[] {
+export function availableExemptions(
+  lineCode: string | null,
+  /**
+   * MODULE 18 ITEM 7 — for the renewal of a policy of this office only: how many more renewals in
+   * a row may still rest on exemption 2, as the register can PROVE it. `undefined` or `null`
+   * where nothing is proved (not such a renewal, a broken chain's earlier years, no figure in the
+   * register) — and then the limit stays part of the declaration, as it always was.
+   */
+  groupMedicalYearsLeft?: number | null,
+): ExemptionOffer[] {
   const offers: ExemptionOffer[] = [];
 
   if (lineCode === ARTICLE_15_D_MEDICAL_LINE_CODE) {
@@ -122,6 +131,9 @@ export function availableExemptions(lineCode: string | null): ExemptionOffer[] {
       because:
         'the request is on the medical line, so an individual medical renewal is possible — whether this request IS one is the declaration',
     });
+    // Used up, and the register proves it: offering it would be offering a reason that cannot
+    // be true.
+    if (groupMedicalYearsLeft !== 0)
     offers.push({
       exemption: 'GROUP_MEDICAL_RENEWAL_UP_TO_THREE_YEARS',
       because:

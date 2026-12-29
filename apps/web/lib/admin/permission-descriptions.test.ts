@@ -81,7 +81,8 @@ const MISSING_DESCRIPTION_BUDGET = 0;
 // 231 -> 241 the same day (module 16): its ten new codes carry the catalogue's own English.
 // 241 -> 243 (module 7): `invoice.cancel` and `opening-balance.record`, the same way.
 // 243 -> 249 the same day (module 11): its six new codes carry the catalogue's own English.
-const CARRIED_ENGLISH_BUDGET = 249;
+// 249 -> 252 (module 18): its three renewal codes, the same way.
+const CARRIED_ENGLISH_BUDGET = 252;
 
 /**
  * CODES WHOSE ARABIC IS **NOT** THE OWNER'S, and the balance check that stops this list rotting.
@@ -397,6 +398,10 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'dpia-assessment.manage',
   'dpia-assessment.sign',
   'office-data.export',
+  // MODULE 18 (2027-01-02) — three codes for renewal. Register §٧١.
+  'renewal.window.manage',
+  'renewal.notice.record',
+  'renewal.rate.read',
   // MODULE 16 (2026-12-30) — ten codes for the staff module. Register §٦٨.
   'declared-act.two-types.declare',
   'declared-act.staff-vacancy.declare',

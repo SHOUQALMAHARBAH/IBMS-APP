@@ -290,6 +290,8 @@ export interface PrivacyOfficer {
   address: string | null;
   startedOn: string;
   endedOn: string | null;
+  /** Owner decision 242/5 — an inside officer's own account, where the office named it. */
+  account: { userId: string; name: string | null } | null;
   contract: {
     signedOn: string | null;
     endsOn: string | null;
@@ -320,6 +322,15 @@ export interface OfficerInput {
   contractSignedOn: string;
   contractEndsOn: string;
   unitNotifiedOn: string;
+  /** Owner decision 242/5 — his account, for an officer from inside the office. Empty: none. */
+  userId: string;
+}
+
+/** Owner decision 242/5 — the office's people, for choosing an inside officer's account. */
+export function getOfficerAccounts(): Promise<
+  { id: string; fullName: string }[]
+> {
+  return apiGet('/data-protection-officers/accounts');
 }
 
 async function officerPaper(file: File | null): Promise<string | undefined> {
@@ -346,6 +357,8 @@ export async function savePrivacyOfficer(
 ): Promise<PrivacyOfficerView> {
   const body = {
     ...input,
+    // The account belongs to an officer from inside the office; the api refuses it for another.
+    userId: input.placement === 'INSIDE' ? input.userId : '',
     contractDocumentId:
       (await officerPaper(papers.contract)) ??
       existing?.contract.documentId ??

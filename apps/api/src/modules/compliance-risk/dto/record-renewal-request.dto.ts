@@ -1,6 +1,12 @@
-import { IsOptional, IsString } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 import { Transform } from 'class-transformer';
-import { emptyStringToUndefined } from '../../../common/dto.util';
+import { emptyStringToUndefined, trimIfString } from '../../../common/dto.util';
 
 /**
  * Module 0 item (c) — `POST /broker-license/renewal-requested` (`license.manage` / Compliance).
@@ -41,10 +47,16 @@ export class RecordRenewalRequestDto {
    * document, is refused by the SERVICE and by a CHECK constraint — decision 128 §3 asks for the
    * file, the date and the Central Bank's number as one act, and half of it proves nothing.
    */
+  /**
+   * OWNER DECISION 242 — THE PROOF IS UPLOADED, NOT LOOKED UP. `proofPaperId` is the id
+   * `POST /papers` answered with; the filing files it in its own transaction. It replaced
+   * `proofDocumentId`, which asked the reader to find a document in a register the compliance
+   * officer's screen had to search for him.
+   */
   @IsOptional()
   @Transform(emptyStringToUndefined)
-  @IsString()
-  proofDocumentId?: string;
+  @IsUUID()
+  proofPaperId?: string;
 
   /** The CBJ's inbound number, or the reference on its electronic acknowledgement. Decision 133
    *  ratified the label: «رقم الوارد أو الرقم المرجعي». */
@@ -52,4 +64,20 @@ export class RecordRenewalRequestDto {
   @Transform(emptyStringToUndefined)
   @IsString()
   referenceNumber?: string;
+}
+
+/**
+ * OWNER DECISION 242 — `POST /broker-license/renewal-proof` (`license.manage`): the proof of a
+ * filing that was noted without one, attached later. Both halves are required here, where on
+ * the filing itself they are optional together: this act IS the proof.
+ */
+export class AttachRenewalProofDto {
+  @IsUUID()
+  proofPaperId!: string;
+
+  @Transform(trimIfString)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  referenceNumber!: string;
 }

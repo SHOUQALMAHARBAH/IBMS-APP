@@ -11,6 +11,7 @@ import {
   listBlockedRecords,
   openBlockedRecord,
   recordCustomerReturn,
+  refreshBlockedRecords,
   type BlockedRecord,
   type BlockedRecordPage,
 } from '../../lib/record-life/blocked-records-api';
@@ -118,6 +119,18 @@ export function BlockedRecordsPanel() {
     setPanel(next);
   }
 
+  /** The nightly writing of this list, asked for now. The list is read again after it. */
+  function refresh() {
+    setDone(null);
+    void run(async () => {
+      const { blocked } = await refreshBlockedRecords();
+      setDone(
+        t('m18aBlockedRefreshed', { العدد: formatNumber(blocked, language) }),
+      );
+      await load();
+    });
+  }
+
   return (
     <Card title={t('m11BlockedHeading')} description={t('m11BlockedIntro')}>
       <div style={cfStackStyle} data-testid="blocked-records">
@@ -126,6 +139,18 @@ export function BlockedRecordsPanel() {
             {done}
           </Note>
         ) : null}
+        <div style={cfRowStyle}>
+          <Button
+            size="sm"
+            loading={busy && panel === null}
+            onClick={refresh}
+            data-testid="blocked-refresh"
+          >
+            {t('m18aBlockedRefresh')}
+          </Button>
+          <span style={cfQuietStyle}>{t('m18aBlockedRefreshHint')}</span>
+        </div>
+        {error && panel === null ? <ErrorState title={error} /> : null}
         <Field label={t('m11BlockedSearch')}>
           {(props) => (
             <TextInput
@@ -234,7 +259,11 @@ export function BlockedRecordsPanel() {
           panel?.act === 'return' ? 'm11CameBackHeading' : 'm11OpenHeading',
         )}
         closeLabel={t('commonClose')}
-        onClose={() => setPanel(null)}
+        onClose={() => {
+          setPanel(null);
+          // A refusal said inside the panel is not said again over the list once the panel is shut.
+          setError(null);
+        }}
         error={error}
         testId="blocked-panel"
       >

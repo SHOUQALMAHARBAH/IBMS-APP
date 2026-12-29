@@ -78,7 +78,9 @@ export class DpiaScreeningService {
   }
 
   async get(id: string): Promise<DpiaScreeningView> {
-    return deriveDpiaScreeningView(await this.load(id));
+    const row = await this.load(id);
+    const opened = await this.repo.assessmentsOpenedFrom([id]);
+    return deriveDpiaScreeningView(row, opened.get(id));
   }
 
   async list(query: ListDpiaScreeningsQueryDto): Promise<DpiaScreeningView[]> {
@@ -86,7 +88,9 @@ export class DpiaScreeningService {
       { outcome: query.outcome },
       DEFAULT_LIST_TAKE,
     );
-    return rows.map((r) => deriveDpiaScreeningView(r));
+    // Owner decision 242/6 — each screening names the full assessments opened from it.
+    const opened = await this.repo.assessmentsOpenedFrom(rows.map((r) => r.id));
+    return rows.map((r) => deriveDpiaScreeningView(r, opened.get(r.id)));
   }
 
   /** Completes an ordinary review — outcome stays DPO_REVIEW_REQUIRED,

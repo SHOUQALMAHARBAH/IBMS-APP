@@ -112,3 +112,12 @@ export const dfLineStyle: CSSProperties = {
   margin: 0,
   overflowWrap: 'anywhere',
 };
+
+/** Owner decision 242/6 — the new assessments begun from a closed one, under their heading. */
+export const dfCopiesStyle: CSSProperties = {
+  margin: 0,
+  paddingInlineStart: 'var(--space-5)',
+  display: 'grid',
+  gap: 'var(--space-1)',
+  overflowWrap: 'anywhere',
+};

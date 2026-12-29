@@ -3,6 +3,8 @@
 import { useLanguage } from '../../lib/i18n/language-context';
 import { formatDate } from '../../lib/i18n/format';
 import type { ConsentTextView } from '../../lib/pdpl/consent-text-api';
+import type { UploadedPaper } from '../../lib/paper/paper-api';
+import { PaperUpload } from '../paper/PaperUpload';
 import {
   consentBoxLabelStyle,
   consentBoxNoteStyle,
@@ -254,5 +256,39 @@ export function ConsentChannelChoice({
         </label>
       ))}
     </fieldset>
+  );
+}
+
+/**
+ * OWNER DECISION 242/4 — THE PAPER HE SIGNED, WHERE THE OFFICE HAS ONE.
+ *
+ * Optional, on every screen that takes a consent, so it lives beside the other three pieces. The
+ * paper is uploaded the moment it is chosen and named by its id when the consent is recorded.
+ *
+ * ⛔ It is the signed consent PAPER and never a call recording: decision 189 ruling 2 stands, and a
+ * consent taken by telephone still records a channel and nothing else.
+ */
+export function ConsentSignedPaper({
+  value,
+  onChange,
+  onBusyChange,
+  testId = 'consent-signed-paper',
+}: {
+  value: UploadedPaper | null;
+  onChange: (paper: UploadedPaper | null) => void;
+  /** While the file is on its way the consent is not recorded: the caller keeps its buttons inert. */
+  onBusyChange: (busy: boolean) => void;
+  testId?: string;
+}) {
+  const { t } = useLanguage();
+  return (
+    <PaperUpload
+      label={t('m18bConsentSignedPaper')}
+      name="signedPaper"
+      value={value}
+      onChange={onChange}
+      onBusyChange={onBusyChange}
+      testId={testId}
+    />
   );
 }

@@ -125,6 +125,22 @@ describe('which sentence a rule takes', () => {
     expect(render('matches')).toBe('صيغة الاسم غير صحيحة.');
   });
 
+  it('twelve digits in a row in a free text are refused WITH THE REASON (owner decision 242)', () => {
+    /*
+     * It arrived as `matches` and read «صيغة … غير صحيحة.», which says nothing about digits. The
+     * api names the rule now, and the sentence stands under the box without naming it.
+     */
+    expect(render('noLongDigitRun')).toBe(
+      'لا يُكتب هنا اثنا عشر رقماً متتالياً أو أكثر. رقم البطاقة أو الحساب لا يُكتب في نصّ حرّ.',
+    );
+    // A box this screen has no label for is told the same thing, never «أكمل هذه الخانة.».
+    expect(render('noLongDigitRun', undefined, 'aBoxWithNoLabel')).toBe(
+      'لا يُكتب هنا اثنا عشر رقماً متتالياً أو أكثر. رقم البطاقة أو الحساب لا يُكتب في نصّ حرّ.',
+    );
+    // ⛔ And another pattern still takes the format sentence.
+    expect(render('matches')).toBe('صيغة الاسم غير صحيحة.');
+  });
+
   it('a rule with no sentence of its own takes her own catch-all #4, NOT the generic #32', () => {
     /*
      * Her #4 IS the field catch-all — «قيمة بشكل غلط ما إلها جملة خاصّة» — so it names the field and
@@ -216,6 +232,7 @@ describe('⛔ no field name, code or placeholder can reach a reader', () => {
     const RULES = [
       'isDefined', 'isNotEmpty', 'minLength', 'maxLength', 'isLength', 'isUuid', 'isIn', 'isEnum',
       'isMoneyString', 'isInt', 'min', 'max', 'isNumber', 'isNumberString', 'matches',
+      'noLongDigitRun',
       'isNationality', 'isEmail', 'isIso8601', 'isDateString', 'isCalendarDate', 'isNotFutureDate',
       'arrayMinSize', 'arrayNotEmpty', 'arrayMaxSize', 'isUrl', 'unknownProperty', 'isString',
       'isObject', 'arrayUnique', 'customerTypeFieldCoherence', 'aRuleNobodyHasWrittenYet',

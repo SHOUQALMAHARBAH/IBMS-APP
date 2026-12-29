@@ -1,11 +1,8 @@
-import { IsString, Length, Matches } from 'class-validator';
+import { IsString, Length } from 'class-validator';
 import { Transform } from 'class-transformer';
-import {
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-  trimIfString,
-} from '../../../common/dto.util';
+import { trimIfString } from '../../../common/dto.util';
 import { DECLARATION_REASON_MIN_LENGTH } from '../../../common/declaration-reason';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * OWNER DECISION 56 — `POST /incidents/:id/contain` COLLECTS WHAT IT CLAIMS.
@@ -45,8 +42,6 @@ export class ContainIncidentDto {
       'PRIV-SRS-02 types containment_actions as a REQUIRED timestamped log, and a blank ' +
       'entry would make "contained" mean that somebody pressed a button',
   })
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `description ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   description!: string;
 }

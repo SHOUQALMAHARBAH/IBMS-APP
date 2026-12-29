@@ -1,10 +1,7 @@
-import { Matches, MaxLength, MinLength } from 'class-validator';
+import { MaxLength, MinLength } from 'class-validator';
 import { Transform } from 'class-transformer';
-import {
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-  trimIfString,
-} from '../../../common/dto.util';
+import { trimIfString } from '../../../common/dto.util';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /** Process 42 — `POST /complaints/:id/resolve`. `resolution` is mandatory
  * (what was concluded / offered) and logged verbatim; the closure sign-off
@@ -13,8 +10,6 @@ export class ResolveComplaintDto {
   @Transform(trimIfString)
   @MinLength(10)
   @MaxLength(5000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `resolution ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   resolution!: string;
 }

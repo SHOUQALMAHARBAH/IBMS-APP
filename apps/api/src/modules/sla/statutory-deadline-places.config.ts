@@ -192,8 +192,10 @@ export const STATUTORY_DEADLINE_PLACES: readonly StatutoryDeadlinePlace[] = [
         'BEFORE it',
       direction: 'BACKWARD_FROM_THE_ACT',
       wiredAt:
-        'apps/api/src/modules/renewal/renewal-case.service.ts — a renewal case carries the ' +
-        'policy and therefore its expiry, which is the date this counts back from. ⚠️ MEASURED ' +
+        'apps/api/src/modules/renewal/renewal-rules.config.ts (module 18 item 3) — a renewal ' +
+        'case carries the policy and therefore its expiry, which is the date this counts back ' +
+        'from; the row is seeded since module 18 and the last day is computed on every read. ' +
+        '⚠️ MEASURED ' +
         '2026-12-22: message 74 row 8 recorded «no act in this product starts this clock», ' +
         'which was true of the act it had invented («the office told THIS customer») and false ' +
         'of the one art. 15/ن names.',

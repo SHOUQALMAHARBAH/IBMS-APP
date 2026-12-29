@@ -2,7 +2,16 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ErasureRepository } from '../../repositories/erasure.repository';
 import { ErasureLedgerService } from './erasure-ledger.service';
 
-export type ErasureCase = 'CUSTOMER' | 'MEDICAL_REPORT' | 'CO_BROKERAGE_PAPER';
+/**
+ * Five cases and no sixth. `LEAD` and `OFFICE_COPY` are OWNER DECISION 242/1 and 242/3 (module 18,
+ * left from module 11); the first three are owner decision 240's.
+ */
+export type ErasureCase =
+  | 'CUSTOMER'
+  | 'MEDICAL_REPORT'
+  | 'CO_BROKERAGE_PAPER'
+  | 'LEAD'
+  | 'OFFICE_COPY';
 
 export type ErasureRefusal =
   | 'NOT_FOUND'
@@ -17,6 +26,9 @@ export type ErasureRefusal =
   | 'ATTACHED'
   | 'NO_NOTICE'
   | 'NOTICE_TOO_RECENT'
+  // A lead (OWNER DECISION 242/1): he is a customer now, or something is still open in his name.
+  | 'BECAME_CUSTOMER'
+  | 'OPEN'
   | 'UNKNOWN_CASE';
 
 export type ErasureAnswer =

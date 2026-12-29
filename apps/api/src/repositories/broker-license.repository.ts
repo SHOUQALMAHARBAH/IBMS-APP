@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { BrokerLicense, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
 import { filePaper } from '../modules/paper/file-paper';
+import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
 
 /**
  * 🔴 OWNER DECISION 128 — a term AS THE DERIVATION NEEDS IT: the row, plus whether anyone has
@@ -19,6 +20,36 @@ export type BrokerLicenseTermRow = BrokerLicense & {
     declaredAt: Date;
   } | null;
 };
+
+/**
+ * OWNER DECISION 242 — the proof that the renewal application was filed: the paper `POST /papers`
+ * stored, named by its id, with the Central Bank's number for it.
+ */
+export interface RenewalProofPaper {
+  paperId: string;
+  uploadedByUserId: string;
+  referenceNumber: string;
+}
+
+/** Thrown inside a transaction to abandon it when the conditional write matched no row. */
+class NothingClaimed extends Error {}
+
+/**
+ * The proof takes its place in the store: a paper of the office's regulatory records, served
+ * only from the licence's own route (`SERVED_BY_THEIR_OWN_ROUTES`). INTERNAL, as the licence
+ * certificate is: the broker's own regulatory record, not customer data.
+ */
+function fileRenewalProof(
+  tx: TenantTransactionClient,
+  proof: RenewalProofPaper,
+) {
+  return filePaper(tx, {
+    paperId: proof.paperId,
+    uploadedByUserId: proof.uploadedByUserId,
+    category: 'REGULATORY_RECORD_PAPER',
+    classification: 'INTERNAL',
+  });
+}
 
 export interface CreateBrokerLicenseTermInput {
   licenseNumber: string;
@@ -131,42 +162,102 @@ export class BrokerLicenseRepository {
     });
   }
 
-  /** This office's own document; the app connection sees no other's. */
-  async proofDocumentExists(documentId: string): Promise<boolean> {
-    const found = await this.prisma.client.document.findUnique({
-      where: { id: documentId },
-      select: { id: true },
-    });
-    return found !== null;
-  }
-
   /**
    * Records that the renewal application for the term AFTER this one has been filed.
    *
    * Status-conditional on it not already being set, so a second call is a harmless 0-row match
    * rather than one that moves the recorded filing date — which is the date art. 11's 45-day
    * requirement is measured against, so overwriting it would change whether the office was on time.
+   *
+   * 🔴 OWNER DECISION 128 — the PROOF is written in the same transaction as the date it belongs
+   * to. Optional at this boundary because a filing may be noted before its stamped copy is
+   * scanned; the SERVICE is what refuses a proof with no reference.
+   *
+   * OWNER DECISION 242 — and the proof is an UPLOADED PAPER, filed here. The paper is filed
+   * FIRST, so one the store refuses (another person's, or one already filed) is told so by the
+   * store's own refusal and writes nothing; and a filing that then matches no row takes the
+   * paper's filing back with it, so the paper can be named again.
    */
   recordRenewalRequest(
     id: string,
     requestedAt: Date,
-    /** 🔴 OWNER DECISION 128 — the PROOF, written in the same statement as the date it belongs to.
-     *  Optional at this boundary only so the existing date-only path keeps compiling; the SERVICE
-     *  is what refuses a date with no proof, because that is a rule about what the office may do
-     *  rather than about what the table may hold. */
-    proof?: { documentId: string; referenceNumber: string },
+    proof?: RenewalProofPaper,
   ): Promise<Prisma.BatchPayload> {
-    return this.prisma.client.brokerLicense.updateMany({
-      where: { id, renewalRequestedAt: null },
-      data: {
-        renewalRequestedAt: requestedAt,
-        ...(proof
-          ? {
-              renewalProofDocumentId: proof.documentId,
-              renewalReferenceNumber: proof.referenceNumber,
-            }
-          : {}),
+    return this.claimWithProof(proof, (tx, proofColumns) =>
+      tx.brokerLicense.updateMany({
+        where: { id, renewalRequestedAt: null },
+        data: { renewalRequestedAt: requestedAt, ...proofColumns },
+      }),
+    );
+  }
+
+  /**
+   * OWNER DECISION 242 — THE PROOF ATTACHED AFTER THE FILING WAS NOTED, ONCE.
+   *
+   * One conditional write: a term whose filing is recorded and which holds no proof. A term
+   * with no filing, and one that already holds a proof, both match nothing and file nothing —
+   * so of two people attaching at once exactly one proof is kept, and a proof is never replaced.
+   * ⛔ The filing date is not touched: art. 11's lateness is measured against it.
+   */
+  attachRenewalProof(
+    id: string,
+    proof: RenewalProofPaper,
+  ): Promise<Prisma.BatchPayload> {
+    return this.claimWithProof(proof, (tx, proofColumns) =>
+      tx.brokerLicense.updateMany({
+        where: {
+          id,
+          renewalRequestedAt: { not: null },
+          renewalProofDocumentId: null,
+        },
+        data: proofColumns,
+      }),
+    );
+  }
+
+  /**
+   * Files the proof and makes the conditional write, both or neither. A write that matched no
+   * row answers `count: 0` WITH the paper still unfiled — the transaction is abandoned, which
+   * is the only way to un-file it.
+   */
+  private async claimWithProof(
+    proof: RenewalProofPaper | undefined,
+    claim: (
+      tx: TenantTransactionClient,
+      proofColumns: {
+        renewalProofDocumentId?: string;
+        renewalReferenceNumber?: string;
       },
+    ) => Promise<Prisma.BatchPayload>,
+  ): Promise<Prisma.BatchPayload> {
+    try {
+      return await this.prisma.client.$transaction(async (tx) => {
+        const document = proof ? await fileRenewalProof(tx, proof) : null;
+        const claimed = await claim(
+          tx,
+          proof && document
+            ? {
+                renewalProofDocumentId: document.id,
+                renewalReferenceNumber: proof.referenceNumber,
+              }
+            : {},
+        );
+        if (claimed.count === 0) throw new NothingClaimed();
+        return claimed;
+      });
+    } catch (err) {
+      if (err instanceof NothingClaimed) return { count: 0 };
+      throw err;
+    }
+  }
+
+  /** The name of a term's filing proof, and whether a file is held for it (`storageRef`). */
+  findRenewalProofDocument(
+    documentId: string,
+  ): Promise<{ id: string; fileName: string; storageRef: string } | null> {
+    return this.prisma.client.document.findUnique({
+      where: { id: documentId },
+      select: { id: true, fileName: true, storageRef: true },
     });
   }
 

@@ -9,6 +9,7 @@ import {
   BCP_DR_SCENARIOS,
   createBcpDrPlan,
   getBcpDrPlanCoverage,
+  openBcpDrPlanDocument,
   recordBcpDrPlanTest,
   updateBcpDrPlan,
   type BcpDrPlan,
@@ -44,6 +45,9 @@ import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { useFieldErrors } from '../../../lib/i18n/use-field-errors';
 import { Select } from '../../../components/ui/Select';
+import { PaperUpload } from '../../../components/paper/PaperUpload';
+import { PaperOpen } from '../../../components/paper/PaperOpen';
+import type { UploadedPaper } from '../../../lib/paper/paper-api';
 
 /*
  * «خطط استمرارية الأعمال والتعافي من الكوارث» — owner decision 195 ruling 1, and this screen's
@@ -108,6 +112,12 @@ export default function BcpDrPlansPage() {
   /** The plan being corrected. Its scenario is not: a plan for another scenario is a new plan. */
   const [editing, setEditing] = useState<BcpDrPlan | null>(null);
   const [nextTestDueAt, setNextTestDueAt] = useState('');
+  /*
+   * OWNER DECISION 242 — THE PLAN'S DOCUMENT. `BcpDrPlan.planDocumentId` has existed since the
+   * table did and this screen neither sent it nor showed it, so a plan was two figures and no
+   * plan. The file is uploaded first (`PaperUpload` → `POST /papers`) and the act names it.
+   */
+  const [planPaper, setPlanPaper] = useState<UploadedPaper | null>(null);
 
   const labels = useMemo(
     () => ({
@@ -115,6 +125,7 @@ export default function BcpDrPlansPage() {
       rtoHours: t('bcpRtoHours'),
       rpoHours: t('bcpRpoHours'),
       nextTestDueAt: t('bcpNextTestDueLabel'),
+      planPaperId: t('m18cBcpDocument'),
     }),
     [t],
   );
@@ -153,11 +164,13 @@ export default function BcpDrPlansPage() {
     try {
       await createBcpDrPlan({
         scenario,
+        planPaperId: planPaper?.id,
         rtoHours: rtoHours ? Number(rtoHours) : undefined,
         rpoHours: rpoHours ? Number(rpoHours) : undefined,
       });
       setRtoHours('');
       setRpoHours('');
+      setPlanPaper(null);
       setPanel(null);
       // The chain follows the plan that was just filed, so the reader lands on what they made.
       setSelected(scenario);
@@ -173,6 +186,8 @@ export default function BcpDrPlansPage() {
     setScenario(plan?.scenario ?? selected);
     setRtoHours(plan?.rtoHours?.toString() ?? '');
     setRpoHours(plan?.rpoHours?.toString() ?? '');
+    // The box opens empty on an edit too: a document is named only when a new one is uploaded.
+    setPlanPaper(null);
     setPanel(plan === null ? NEW : EDIT);
   }
 
@@ -180,9 +195,12 @@ export default function BcpDrPlansPage() {
     refusal.clear();
     try {
       await updateBcpDrPlan(plan.id, {
+        // Left out when nothing was uploaded: the plan keeps the document it has.
+        planPaperId: planPaper?.id,
         rtoHours: rtoHours === '' ? null : Number(rtoHours),
         rpoHours: rpoHours === '' ? null : Number(rpoHours),
       });
+      setPlanPaper(null);
       setPanel(null);
       await load();
     } catch (err) {
@@ -317,6 +335,7 @@ export default function BcpDrPlansPage() {
                         <Th>{t('bcpColRpo')}</Th>
                         <Th>{t('bcpColLastTested')}</Th>
                         <Th>{t('bcpColNextTestDue')}</Th>
+                        <Th>{t('m18cBcpDocument')}</Th>
                         <Th>{t('commonActions')}</Th>
                       </Tr>
                     </thead>
@@ -347,6 +366,22 @@ export default function BcpDrPlansPage() {
                               </span>
                             ) : (
                               t('bcpNoTestScheduled')
+                            )}
+                          </Td>
+                          {/*
+                            OWNER DECISION 242 — the plan's document on the plan's own row: opened
+                            from here where a file is held, and SAID to be missing where it is not.
+                            `PaperOpen` words an old reference that has no file behind it.
+                          */}
+                          <Td data-plan-document={plan.id}>
+                            {plan.planDocument === null ? (
+                              t('m18cBcpNoDocument')
+                            ) : (
+                              <PaperOpen
+                                doc={plan.planDocument}
+                                fetchPaper={() => openBcpDrPlanDocument(plan.id)}
+                                testId={`bcp-plan-document-${plan.id}`}
+                              />
                             )}
                           </Td>
                           <Td>
@@ -467,6 +502,25 @@ export default function BcpDrPlansPage() {
                 )}
               </Field>
             </FormGrid>
+            {/*
+              OWNER DECISION 242 — the plan's document. Optional: a plan may be registered with
+              its two figures today and its document when it is signed. On an edit the box is
+              for a NEW document, and says that it takes the place of the current one.
+            */}
+            <PaperUpload
+              label={t('m18cBcpDocument')}
+              name="planPaperId"
+              value={planPaper}
+              onChange={setPlanPaper}
+              error={refusal.fieldError('planPaperId')}
+              testId="bcp-plan-paper"
+            />
+            {editing?.planDocument ? (
+              <Note tone="neutral" data-plan-replace-hint="">
+                {t('m18cBcpReplaceHint')}
+              </Note>
+            ) : null}
+            {/* A file still going up holds the form by itself: `FileChoice` marks its own box. */}
             <Button type="submit" variant="primary" data-act-submit="">
               {editing ? t('commonSave') : t('bcpSubmitButton')}
             </Button>

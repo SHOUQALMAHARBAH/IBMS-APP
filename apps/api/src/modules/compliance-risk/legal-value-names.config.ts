@@ -133,6 +133,14 @@ export const LEGAL_VALUE_NAME_AR: Readonly<Record<string, string>> = {
   LICENSED_LINE_IDLE_MONTHS: 'المدّةُ التي لا يُمارَس فيها فرعُ تأمينٍ مرخَّص',
   MIN_INSURERS_PER_YEAR:
     'أقلُّ عددٍ من شركاتِ التأمينِ يتعامل معها الوسيطُ في السنةِ بلا بيانِ أسباب',
+  // Module 18 — the engineer's names (decision 191), registered in §٧١. The month of art. 15/ن is
+  // named by its statutory place and is not repeated here.
+  GROUP_MEDICAL_RENEWAL_EXEMPTION_MAX_YEARS:
+    'أقصى سنواتٍ متتاليةٍ يُعفى فيها تجديدُ التأمينِ الطبيِّ الجماعيِّ من ثلاثةِ عروض',
+  RENEWAL_REQUEST_MIN_DAYS_BEFORE_END:
+    'أقلُّ مدّةٍ قبل انتهاءِ العقدِ يُقدَّم فيها طلبُ التجديد',
+  RENEWAL_DEEMED_ACCEPTANCE_CALENDAR_DAYS:
+    'المدّةُ التي يُعَدّ بعدها طلبُ التجديدِ مقبولاً إن لم ترفضه الشركة',
   // Module 16 — the engineer's names (decision 191), registered in §٦٨.
   VACANCY_CBJ_NOTICE_MAX_DAYS:
     'أقصى مدّةٍ لإعلامِ البنكِ المركزيِّ بشغورِ مركز',

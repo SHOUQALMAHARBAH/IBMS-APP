@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import type { DpiaSignatureRow, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { filePaper } from '../modules/paper/file-paper';
 import { DPIA_SIGNATURE_ROWS } from '../modules/pdpl/dpia-official-form.config';
-import type {
-  DpiaAssessmentRow,
-  DpiaStage,
+import {
+  DPIA_TEXT_FIELDS,
+  type DpiaAssessmentRow,
+  type DpiaStage,
 } from '../modules/pdpl/dpia-assessment.config';
 
 const INCLUDE = {
@@ -50,6 +52,21 @@ export interface DpiaSignatureInput {
   notes: string | null;
   summary: string | null;
   combinedDutyActId: string | null;
+}
+
+/**
+ * OWNER DECISION 242/5 — where the paper an outside officer signed is kept in the papers store:
+ * with the officer's other papers (his contract, the notice to the Unit). The general document
+ * register neither lists nor serves this category; the assessment's own route opens it.
+ */
+export const DPIA_OFFICER_PAPER_CATEGORY = 'REGULATORY_RECORD_PAPER' as const;
+
+/** One assessment as another one names it: enough to say which, and to link to it. */
+const NAMED = { id: true, subject: true, createdAt: true } as const;
+export interface NamedAssessment {
+  id: string;
+  subject: string;
+  createdAt: Date;
 }
 
 /** MODULE 11 item 9 — owns `DpiaAssessment` and its three tables. */
@@ -144,6 +161,138 @@ export class DpiaAssessmentRepository {
   /** A row is signed once: the unique key on (assessment, row) answers a second one. */
   async sign(input: DpiaSignatureInput): Promise<void> {
     await this.prisma.client.dpiaSignature.create({ data: input });
+  }
+
+  /**
+   * OWNER DECISION 242/5 — the officer's row, signed on paper. The paper is filed and the row is
+   * written in ONE transaction: a paper that is not the uploader's own, or is already filed, is
+   * refused and no row is written; a row already signed leaves the paper unfiled.
+   */
+  async signOnPaper(
+    input: DpiaSignatureInput & { row: 'OFFICER_RECOMMENDATION' },
+    paperId: string,
+  ): Promise<void> {
+    await this.prisma.client.$transaction(async (tx) => {
+      const paper = await filePaper(tx, {
+        paperId,
+        uploadedByUserId: input.signedByUserId,
+        category: DPIA_OFFICER_PAPER_CATEGORY,
+        classification: 'CONFIDENTIAL',
+      });
+      await tx.dpiaSignature.create({
+        data: { ...input, paperDocumentId: paper.id },
+      });
+    });
+  }
+
+  /** The paper of the officer's row, by its name in the store. Null: the row holds none. */
+  async officerPaperOf(
+    assessmentId: string,
+  ): Promise<{ documentId: string; fileName: string } | null> {
+    const row = await this.prisma.client.dpiaSignature.findFirst({
+      where: { assessmentId, row: 'OFFICER_RECOMMENDATION' },
+      select: { paperDocumentId: true },
+    });
+    if (!row?.paperDocumentId) return null;
+    const document = await this.prisma.client.document.findFirst({
+      where: { id: row.paperDocumentId, category: DPIA_OFFICER_PAPER_CATEGORY },
+      select: { id: true, fileName: true },
+    });
+    return document && { documentId: document.id, fileName: document.fileName };
+  }
+
+  /**
+   * OWNER DECISION 242/5 — the officer serving today: where he sits and which account is his.
+   * Null: the office has recorded none.
+   */
+  servingOfficer() {
+    return this.prisma.client.dataProtectionOfficer.findFirst({
+      where: { endedOn: null },
+      select: { id: true, placement: true, fullName: true, userId: true },
+    });
+  }
+
+  /**
+   * OWNER DECISION 242/6 — «تقييم جديد من هذا»: a new assessment that begins as the content of a
+   * closed one. Its texts, its risks and its measures; ⛔ no signature and no closing date. The
+   * source is read and the copy written in one transaction, and the source is not touched.
+   */
+  copyOf(
+    sourceId: string,
+    createdByUserId: string,
+  ): Promise<DpiaAssessmentRow | null> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const source = await tx.dpiaAssessment.findUnique({
+        where: { id: sourceId },
+        include: INCLUDE,
+      });
+      if (source === null) return null;
+      const copy = await tx.dpiaAssessment.create({
+        data: {
+          subject: source.subject,
+          controllerName: source.controllerName,
+          ...Object.fromEntries(DPIA_TEXT_FIELDS.map((f) => [f, source[f]])),
+          copiedFromId: source.id,
+          createdByUserId,
+        },
+        select: { id: true },
+      });
+      await tx.dpiaRisk.createMany({
+        data: source.risks.map((r) => ({
+          assessmentId: copy.id,
+          position: r.position,
+          description: r.description,
+          likelihood: r.likelihood,
+          severity: r.severity,
+          result: r.result,
+        })),
+      });
+      await tx.dpiaMeasure.createMany({
+        data: source.measures.map((m) => ({
+          assessmentId: copy.id,
+          position: m.position,
+          riskNature: m.riskNature,
+          measures: m.measures,
+          effect: m.effect,
+          residualRisk: m.residualRisk,
+          approved: m.approved,
+        })),
+      });
+      return tx.dpiaAssessment.findUniqueOrThrow({
+        where: { id: copy.id },
+        include: INCLUDE,
+      });
+    });
+  }
+
+  /** The assessment this one was copied from, and those copied from it. */
+  async copyLinks(row: { id: string; copiedFromId: string | null }): Promise<{
+    copiedFrom: NamedAssessment | null;
+    copies: NamedAssessment[];
+  }> {
+    const [copiedFrom, copies] = await Promise.all([
+      row.copiedFromId === null
+        ? null
+        : this.prisma.client.dpiaAssessment.findUnique({
+            where: { id: row.copiedFromId },
+            select: NAMED,
+          }),
+      this.prisma.client.dpiaAssessment.findMany({
+        where: { copiedFromId: row.id },
+        select: NAMED,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        take: 100,
+      }),
+    ]);
+    return { copiedFrom, copies };
+  }
+
+  /** The short screening a full assessment is opened from: does this office hold it, and its day. */
+  screeningDay(id: string): Promise<{ id: string; createdAt: Date } | null> {
+    return this.prisma.client.dpiaScreening.findUnique({
+      where: { id },
+      select: { id: true, createdAt: true },
+    });
   }
 
   /** What the new form starts with: this office and the officer it has recorded. */

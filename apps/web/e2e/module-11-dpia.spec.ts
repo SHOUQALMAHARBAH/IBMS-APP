@@ -7,6 +7,7 @@ import type {
   DpiaListItem,
   DpiaMeasure,
   DpiaMissing,
+  DpiaOfficer,
   DpiaRisk,
   DpiaSignature,
   DpiaSignatureRow,
@@ -14,6 +15,7 @@ import type {
 import { DPIA_SECTIONS } from '../lib/pdpl/dpia-draft';
 import { permissionRefusal } from '../lib/i18n/permission-refusal';
 import { translate, type TranslationKey } from '../lib/i18n/translations';
+import { formatDate } from '../lib/i18n/format';
 import {
   anchoredCount,
   expectNone,
@@ -129,6 +131,9 @@ function assessment(part: Partial<DpiaAssessment> = {}): DpiaAssessment {
     missing: [...TEXT_BOXES, 'risks', 'measures'],
     signatures: [],
     updatedAt: '2026-12-20T09:00:00.000Z',
+    copiedFrom: null,
+    copies: [],
+    screening: null,
     ...part,
   };
 }
@@ -156,6 +161,7 @@ function signature(
     summary: null,
     signedAt: '2026-12-22T09:00:00.000Z',
     combinedDutyAct: null,
+    onPaper: null,
     ...part,
   };
 }
@@ -165,9 +171,25 @@ const refused = (code: string, status = 422) => ({
   json: { statusCode: status, code, message: 'English from the server' },
 });
 
+/** Owner decision 242/5: the reader is the office's recorded officer unless a test says otherwise. */
+const OFFICER_IS_READER: DpiaOfficer = {
+  placement: 'INSIDE',
+  fullName: 'لينا حداد',
+  hasAccount: true,
+  isReader: true,
+};
+
 /** A small api that remembers what it was sent, so that «saved» is read back and not assumed. */
-async function mockRecord(page: Page, start: DpiaAssessment) {
-  const held = { record: start, refuseNextSave: null as string | null };
+async function mockRecord(
+  page: Page,
+  start: DpiaAssessment,
+  officer: DpiaOfficer | null = OFFICER_IS_READER,
+) {
+  const held = {
+    record: start,
+    refuseNextSave: null as string | null,
+    officer,
+  };
   const sent: Record<string, unknown>[] = [];
   let clock = 0;
   const stamp = () =>
@@ -181,13 +203,38 @@ async function mockRecord(page: Page, start: DpiaAssessment) {
         contentType: 'application/pdf',
         body: '%PDF-1.4 fixture',
       });
+    if (method === 'GET' && path.endsWith('/officer-paper'))
+      return route.fulfill({
+        contentType: 'application/pdf',
+        body: '%PDF-1.4 the paper the officer signed',
+      });
     if (method === 'GET')
       return route.fulfill({
         json: {
           assessment: held.record,
           signer: { nameShown: 'لينا حداد', jobShown: 'مراقب حماية البيانات' },
+          officer: held.officer,
         },
       });
+    if (path.endsWith('/copy')) {
+      // Owner decision 242/6: a new draft with the closed one's content and none of its rows.
+      held.record = {
+        ...held.record,
+        id: 'dpia-2',
+        stage: 'WRITING',
+        completedAt: null,
+        signatures: [],
+        signedRows: 0,
+        copies: [],
+        copiedFrom: {
+          id: held.record.id,
+          subject: held.record.subject,
+          createdAt: held.record.createdAt,
+        },
+        updatedAt: stamp(),
+      };
+      return route.fulfill({ status: 201, json: held.record });
+    }
     const body = route.request().postDataJSON() as Record<string, unknown>;
     sent.push(body);
     if (held.refuseNextSave) {
@@ -212,6 +259,26 @@ async function mockRecord(page: Page, start: DpiaAssessment) {
         stage: 'SIGNING',
         completedAt: stamp(),
         updatedAt: stamp(),
+      };
+    } else if (path.endsWith('/officer-paper')) {
+      const signatures = [
+        ...held.record.signatures,
+        signature('OFFICER_RECOMMENDATION', {
+          signedByUserId: 'user-1',
+          nameShown: held.officer?.fullName ?? '',
+          jobShown: String(body.jobShown),
+          summary: String(body.summary),
+          onPaper: {
+            uploadedByName: 'لينا حداد',
+            uploadedAt: '2026-12-23T09:00:00.000Z',
+          },
+        }),
+      ];
+      held.record = {
+        ...held.record,
+        signatures,
+        signedRows: signatures.length,
+        stage: signatures.length === ROWS.length ? 'SIGNED' : 'SIGNING',
       };
     } else if (path.endsWith('/signatures')) {
       const row = body.row as DpiaSignatureRow;
@@ -461,6 +528,11 @@ test.describe('writing it, section by section', () => {
       .getByRole('link', { name: ar('navDpiaAssessments') })
       .last()
       .click();
+    // Owner decision 242/6: leaving with unsaved text asks first. What was typed is still kept.
+    await page
+      .getByTestId('dpia-unsaved-leave')
+      .getByRole('button', { name: ar('m18bUnsavedLeave') })
+      .click();
     await expect(page.getByTestId('dpia-new')).toBeVisible();
     await page.getByRole('link', { name: assessment().subject }).click();
     await tab(page, 'm11dTabNeed').click();
@@ -615,6 +687,414 @@ test.describe('closing it, signing it, printing it', () => {
   });
 });
 
+/*
+ * MODULE 18, WHAT WAS LEFT OF MODULE 11 — OWNER DECISION 242, items 5 and 6. What the api refuses is
+ * proved in `module-18-left-b.e2e-spec.ts`; this is what the screen offers, says and sends.
+ */
+const CLOSED: Partial<DpiaAssessment> = {
+  ...FILLED,
+  stage: 'SIGNING',
+  completedAt: '2026-12-21T09:00:00.000Z',
+};
+const OUTSIDE_OFFICER: DpiaOfficer = {
+  placement: 'OUTSIDE',
+  fullName: 'سامر النجار',
+  hasAccount: false,
+  isReader: false,
+};
+const officerRow = (page: Page) => page.locator('[data-dpia-officer-row]');
+const leaveDialog = (page: Page) => page.getByTestId('dpia-unsaved-leave');
+
+test.describe('the officer’s row is the officer’s (owner decision 242/5)', () => {
+  test('🔴 nobody else is offered it: no officer, no account, another person — each says what to do', async ({
+    page,
+  }) => {
+    await signIn(page, ALL);
+    const { held } = await mockRecord(page, assessment(CLOSED), null);
+    const openSignatures = async () => {
+      await open(page);
+      await tab(page, 'm11dTabSignatures').click();
+      await expect(officerRow(page)).toBeVisible();
+    };
+    const notOffered = async () => {
+      await page.getByTestId('dpia-sign').click();
+      const panel = page.getByTestId('dpia-sign-panel');
+      await expect(page.getByTestId('dpia-sign-row')).toBeVisible();
+      await expectNone(
+        page
+          .getByTestId('dpia-sign-row')
+          .locator('option[value="OFFICER_RECOMMENDATION"]'),
+        panel,
+      );
+    };
+
+    // Nobody is recorded: said, with the way to the officer's record.
+    await openSignatures();
+    await expect(officerRow(page)).toHaveAttribute(
+      'data-dpia-officer-row',
+      'none',
+    );
+    await expect(officerRow(page)).toContainText(ar('m18bDpiaOfficerNone'));
+    await expect(page.getByTestId('dpia-officer-record')).toHaveAttribute(
+      'href',
+      '/office-staff?tab=officer',
+    );
+    await notOffered();
+    await fits(page, 'no officer recorded');
+
+    // Recorded from inside the office, and his record names no account.
+    held.officer = { ...OFFICER_IS_READER, hasAccount: false, isReader: false };
+    await openSignatures();
+    await expect(officerRow(page)).toHaveAttribute(
+      'data-dpia-officer-row',
+      'no-account',
+    );
+    await expect(officerRow(page)).toContainText(
+      ar('m18bDpiaOfficerNoAccount', { الاسم: 'لينا حداد' }),
+    );
+    await expect(page.getByTestId('dpia-officer-record')).toBeVisible();
+    await notOffered();
+
+    // Recorded with his account, and the reader is somebody else.
+    held.officer = { ...OFFICER_IS_READER, isReader: false };
+    await openSignatures();
+    await expect(officerRow(page)).toContainText(
+      ar('m18bDpiaOfficerSignsHimself', { الاسم: 'لينا حداد' }),
+    );
+    await expectNone(page.getByTestId('dpia-officer-paper'), officerRow(page));
+    await notOffered();
+
+    // The officer himself: the row is in his list.
+    held.officer = OFFICER_IS_READER;
+    await openSignatures();
+    await expect(officerRow(page)).toContainText(ar('m18bDpiaOfficerIsYou'));
+    await page.getByTestId('dpia-sign').click();
+    await page
+      .getByTestId('dpia-sign-row')
+      .selectOption('OFFICER_RECOMMENDATION');
+    await expect(page.getByTestId('dpia-sign-summary')).toBeVisible();
+  });
+
+  test('an officer from outside signs on paper: uploaded for him, kept with who uploaded it and when, and opened', async ({
+    page,
+  }) => {
+    await signIn(page, ALL);
+    const { sent } = await mockRecord(
+      page,
+      assessment(CLOSED),
+      OUTSIDE_OFFICER,
+    );
+    await page.route(`${API}/papers`, (route) =>
+      route.fulfill({
+        status: 201,
+        json: { id: 'paper-1', fileName: 'توصية-المراقب.pdf' },
+      }),
+    );
+    await open(page);
+    await tab(page, 'm11dTabSignatures').click();
+    await expect(officerRow(page)).toContainText(
+      ar('m18bDpiaOfficerOutside', { الاسم: OUTSIDE_OFFICER.fullName }),
+    );
+    await page.getByTestId('dpia-officer-paper').click();
+    const panel = page.getByTestId('dpia-officer-paper-panel');
+    await expect(panel).toContainText(ar('m18bDpiaOfficerPaperExplain'));
+    await expect(panel).toContainText(OUTSIDE_OFFICER.fullName);
+    await expect(page.getByTestId('dpia-officer-paper-job')).toHaveValue(
+      ar('m18bDpiaOfficerPaperJobDefault'),
+    );
+    // Sent empty: the paper and the recommendation are named, and nothing leaves.
+    await page.getByTestId('dpia-officer-paper-save').click();
+    await expect(panel).toContainText(
+      ar('errRequired', { الخانة: DPIA_OFFICIAL_FORM.documentation.summary }),
+    );
+    expect(sent).toEqual([]);
+    await page.getByTestId('dpia-officer-paper-file').setInputFiles({
+      name: 'توصية-المراقب.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4 fixture'),
+    });
+    await expect(page.getByTestId('dpia-officer-paper-file-name')).toHaveText(
+      'توصية-المراقب.pdf',
+    );
+    await page
+      .getByTestId('dpia-officer-paper-summary')
+      .fill('يُعتمد مع التشفير.');
+    await fits(page, 'the officer’s paper');
+    await page.getByTestId('dpia-officer-paper-save').click();
+    await expect(panel).toBeHidden();
+    expect(sent).toEqual([
+      {
+        paperId: 'paper-1',
+        jobShown: ar('m18bDpiaOfficerPaperJobDefault'),
+        summary: 'يُعتمد مع التشفير.',
+      },
+    ]);
+    // The form's row carries the officer's name; who uploaded it stands outside the frame.
+    await expect(
+      page.locator('[data-form-row="OFFICER_RECOMMENDATION"]'),
+    ).toContainText(OUTSIDE_OFFICER.fullName);
+    await expect(officerRow(page)).toHaveAttribute(
+      'data-dpia-officer-row',
+      'on-paper',
+    );
+    await expect(officerRow(page)).toContainText(
+      ar('m18bDpiaOfficerOnPaper', {
+        المراقب: OUTSIDE_OFFICER.fullName,
+        الرافع: 'لينا حداد',
+        التاريخ: formatDate('2026-12-23T09:00:00.000Z', 'AR'),
+      }),
+    );
+    await expectNone(
+      frame(page).locator('[data-dpia-officer-row]'),
+      officerRow(page),
+    );
+    const saved = page.waitForEvent('download');
+    await page.getByTestId('dpia-officer-paper-open').click();
+    expect((await saved).suggestedFilename()).toContain(
+      ar('m18bDpiaOfficerPaperFile'),
+    );
+    // Uploading his paper was not the uploader's own signature: he still signs a row of his own.
+    await page.getByTestId('dpia-sign').click();
+    await expect(page.getByTestId('dpia-sign-row')).toBeVisible();
+    await expectNone(
+      page.getByTestId('dpia-sign-refused'),
+      page.getByTestId('dpia-sign-panel'),
+    );
+  });
+
+  test('a reader who may not sign is told who uploads the paper, and is offered no button', async ({
+    page,
+  }) => {
+    await signIn(page, ['dpia-assessment.read']);
+    await mockRecord(page, assessment(CLOSED), OUTSIDE_OFFICER);
+    await open(page);
+    await tab(page, 'm11dTabSignatures').click();
+    await expect(officerRow(page)).toContainText(
+      ar('m18bDpiaOfficerOutsideAsk', { الاسم: OUTSIDE_OFFICER.fullName }),
+    );
+    await expectNone(page.getByTestId('dpia-officer-paper'), officerRow(page));
+  });
+});
+
+test.describe('«تقييم جديد من هذا» and where an assessment came from (owner decision 242/6)', () => {
+  test('only a closed one offers it; the new one opens unsigned and names where it came from', async ({
+    page,
+  }) => {
+    await signIn(page, ALL);
+    const { held } = await mockRecord(page, assessment(FILLED));
+    await open(page);
+    await expect(page.getByTestId('dpia-print')).toBeVisible();
+    await expectNone(
+      page.getByTestId('dpia-copy'),
+      page.locator('[data-dpia-record]'),
+    );
+
+    held.record = assessment({
+      ...CLOSED,
+      stage: 'SIGNED',
+      signedRows: ROWS.length,
+      signatures: ROWS.map((row) => signature(row)),
+      screening: { id: 'screen-1', createdAt: '2026-12-18T09:00:00.000Z' },
+      copies: [
+        {
+          id: 'dpia-7',
+          subject: 'أرشفة صور الهويات، بعد التصحيح',
+          createdAt: '2026-12-24T09:00:00.000Z',
+        },
+      ],
+    });
+    await open(page);
+    const origins = page.locator('[data-dpia-origins]');
+    await expect(origins).toContainText(ar('m18bDpiaCopyExplain'));
+    await expect(origins.locator('[data-dpia-copies] a')).toHaveAttribute(
+      'href',
+      '/dpia-assessments/dpia-7',
+    );
+    await expect(page.getByTestId('dpia-from-screening')).toHaveText(
+      ar('m18bDpiaFromScreening', {
+        التاريخ: formatDate('2026-12-18T09:00:00.000Z', 'AR'),
+      }),
+    );
+    await fits(page, 'a closed assessment and what came from it');
+    await page.getByTestId('dpia-copy').click();
+    await expect(page).toHaveURL(/\/dpia-assessments\/dpia-2$/);
+    await expect(page.locator('[data-record-status]')).toHaveText(
+      ar('m11dDpiaStageWriting'),
+    );
+    await expect(page.getByTestId('dpia-copied-from')).toHaveText(
+      ar('m18bDpiaCopiedFrom', {
+        التاريخ: formatDate(assessment().createdAt, 'AR'),
+        الموضوع: assessment().subject,
+      }),
+    );
+    await expect(page.getByTestId('dpia-copied-from')).toHaveAttribute(
+      'href',
+      '/dpia-assessments/dpia-1',
+    );
+    // The content came with it, and it is written in.
+    await tab(page, 'm11dTabNeed').click();
+    await expect(box(page, 'need')).toHaveValue('نصّ مكتوب');
+  });
+
+  test('a reader who may not write is not offered it', async ({ page }) => {
+    await signIn(page, ['dpia-assessment.read', 'dpia-assessment.sign']);
+    await mockRecord(page, assessment(CLOSED));
+    await open(page);
+    await expect(page.getByTestId('dpia-print')).toBeVisible();
+    await expectNone(
+      page.getByTestId('dpia-copy'),
+      page.locator('[data-dpia-record]'),
+    );
+  });
+
+  test('🔴 leaving the form with unsaved text asks first: a link and the back button; «ابقَ» loses nothing', async ({
+    page,
+  }) => {
+    await signIn(page, ALL);
+    await mockRecord(page, assessment());
+    await page.route(`${API}/dpia-assessments?**`, (route) =>
+      route.fulfill({ json: listOf([assessment()]) }),
+    );
+    // Through the list, so that there is a screen to go back to.
+    await page.goto('/dpia-assessments');
+    await page.getByRole('link', { name: assessment().subject }).click();
+    await tab(page, 'm11dTabNeed').click();
+    const listLink = page
+      .getByRole('link', { name: ar('navDpiaAssessments') })
+      .last();
+
+    // Nothing typed: a link is not asked about. (Back on the form for the rest.)
+    await listLink.click();
+    await expect(page.getByTestId('dpia-new')).toBeVisible();
+    await page.getByRole('link', { name: assessment().subject }).click();
+    await tab(page, 'm11dTabNeed').click();
+
+    await box(page, 'need').fill('نصّ لم يُحفظ بعد');
+    await listLink.click();
+    const dialog = leaveDialog(page);
+    await expect(dialog).toContainText(ar('m18bUnsavedBody'));
+    await expect(
+      dialog.getByRole('button', { name: ar('m18bUnsavedStay') }),
+    ).toBeFocused();
+    await fits(page, 'the question before leaving');
+    await dialog.getByRole('button', { name: ar('m18bUnsavedStay') }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/dpia-assessments\/dpia-1$/);
+    await expect(box(page, 'need')).toHaveValue('نصّ لم يُحفظ بعد');
+
+    // The back button: the form is still on the screen when the question is asked.
+    page.on('console', (m) => console.log('PAGE>', m.text()));
+    page.on('dialog', (d) => { console.log('PAGE> DIALOG', d.type(), d.message()); void d.dismiss(); });
+    page.on('framenavigated', (f) => console.log('PAGE> NAV', f.url()));
+    await page.evaluate(() => {
+      window.addEventListener('popstate', () => console.log('T popstate capture', location.pathname), true);
+      window.addEventListener('beforeunload', () => console.log('T beforeunload'));
+      const nav = (window as unknown as { navigation?: { currentEntry?: { index: number }; entries?: () => { url: string; sameDocument: boolean }[] } }).navigation;
+      console.log('T dbg', JSON.stringify({ ...document.documentElement.dataset }));
+      console.log('T before', nav?.currentEntry?.index, history.length, JSON.stringify((nav?.entries?.() ?? []).map((e) => [e.url, e.sameDocument])));
+    });
+    await page.evaluate(() => window.history.back());
+    await page.waitForTimeout(1500);
+    console.log('PAGE> URL after', page.url());
+    await page.evaluate(() => console.log('T after', location.pathname, JSON.stringify({ ...document.documentElement.dataset })));
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(/\/dpia-assessments\/dpia-1$/);
+    await expect(box(page, 'need')).toHaveValue('نصّ لم يُحفظ بعد');
+    await dialog.getByRole('button', { name: ar('m18bUnsavedStay') }).click();
+    await expect(box(page, 'need')).toHaveValue('نصّ لم يُحفظ بعد');
+
+    // And «غادِر» goes where he was going.
+    await page.evaluate(() => window.history.back());
+    await dialog.getByRole('button', { name: ar('m18bUnsavedLeave') }).click();
+    await expect(page).toHaveURL(/\/dpia-assessments$/);
+    await expect(page.getByTestId('dpia-new')).toBeVisible();
+  });
+
+  test('closing the new-assessment panel over a typed subject asks; an untouched one closes', async ({
+    page,
+  }) => {
+    await signIn(page, ALL);
+    await page.route(`${API}/dpia-assessments?**`, (route) =>
+      route.fulfill({ json: listOf([]) }),
+    );
+    await page.goto('/dpia-assessments');
+    await page.getByTestId('dpia-new').click();
+    const subject = page.getByTestId('dpia-new-subject');
+    await expect(subject).toBeVisible();
+    await page.locator('[data-side-panel-close]').click();
+    await expect(subject).toBeHidden();
+
+    await page.getByTestId('dpia-new').click();
+    await subject.fill('أرشفة صور هويات العملاء');
+    await page.locator('[data-side-panel-close]').click();
+    const dialog = leaveDialog(page);
+    await expect(dialog).toContainText(ar('m18bUnsavedBody'));
+    await dialog.getByRole('button', { name: ar('m18bUnsavedStay') }).click();
+    await expect(subject).toHaveValue('أرشفة صور هويات العملاء');
+    await page.locator('[data-side-panel-close]').click();
+    await dialog.getByRole('button', { name: ar('m18bUnsavedLeave') }).click();
+    await expect(subject).toBeHidden();
+    await page.getByTestId('dpia-new').click();
+    await expect(subject).toHaveValue('');
+  });
+
+  test('a screening names the full assessment opened from it, and the new one is sent its id', async ({
+    page,
+  }) => {
+    await signIn(page, [...ALL, 'dpia.review']);
+    const { sent } = await mockRecord(page, assessment());
+    const screening = {
+      id: 'screen-1',
+      subjectDescription: 'نظام جديد لكشف الاحتيال',
+      qSensitiveData: true,
+      qLargeScaleProcessing: true,
+      qCrossBorderTransfer: false,
+      qNewTechnologyMonitoring: true,
+      qNewDigitalChannel: false,
+      outcome: 'ESCALATED_FULL_DPIA',
+      dpoReviewDueAt: null,
+      dpoReviewedAt: null,
+      dpoSpotCheckedAt: null,
+      escalatedToFullDpiaAt: '2026-12-20T09:00:00.000Z',
+      createdAt: '2026-12-18T09:00:00.000Z',
+      assessments: [{ id: 'dpia-1', createdAt: '2026-12-20T09:00:00.000Z' }],
+    };
+    await page.route(`${API}/dpia-screenings`, (route) =>
+      route.fulfill({ json: [screening] }),
+    );
+    await page.route(`${API}/dpia-screenings/screen-1`, (route) =>
+      route.fulfill({ json: screening }),
+    );
+    await page.route(`${API}/dpia-assessments?**`, (route) =>
+      route.fulfill({ json: listOf([]) }),
+    );
+    await page.route(`${API}/dpia-assessments`, (route) => {
+      sent.push(route.request().postDataJSON() as Record<string, unknown>);
+      return route.fulfill({ status: 201, json: assessment() });
+    });
+    await page.goto('/dpia-screenings');
+    await expect(
+      page.locator('[data-screening-assessments="screen-1"] a'),
+    ).toHaveAttribute('href', '/dpia-assessments/dpia-1');
+    await expect(
+      page.locator('[data-screening-assessments="screen-1"] a'),
+    ).toHaveText(
+      ar('m18bScreeningAssessment', {
+        التاريخ: formatDate('2026-12-20T09:00:00.000Z', 'AR'),
+      }),
+    );
+    await page.locator('[data-full-assessment="screen-1"]').click();
+    await expect(page.getByTestId('dpia-new-subject')).toHaveValue(
+      screening.subjectDescription,
+    );
+    await page.getByTestId('dpia-start').click();
+    await expect(page).toHaveURL(/\/dpia-assessments\/dpia-1$/);
+    expect(sent).toEqual([
+      { subject: screening.subjectDescription, screeningId: 'screen-1' },
+    ]);
+  });
+});
+
 function listOf(
   items: DpiaListItem[],
   total = items.length,
@@ -680,6 +1160,7 @@ test.describe('the list', () => {
       dpoSpotCheckedAt: null,
       escalatedToFullDpiaAt: '2026-12-20T09:00:00.000Z',
       createdAt: '2026-12-18T09:00:00.000Z',
+      assessments: [],
     };
     await page.route(`${API}/dpia-screenings`, (route) =>
       route.fulfill({ json: [screening] }),

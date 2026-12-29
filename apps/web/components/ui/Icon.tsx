@@ -803,6 +803,25 @@ const PATHS = {
       <path d="M15.5 10v2.2h-2.2" />
     </>
   ),
+  /** Module 18 — how many of the policies that ended were renewed: a share of a whole. */
+  'renew-rate': (
+    <>
+      <path d="M12 3a9 9 0 1 0 9 9" />
+      <path d="M12 3v9h9" />
+      <path d="M16 4.2A9 9 0 0 1 19.8 8" />
+    </>
+  ),
+  /** Module 18 — how long before its end the office starts on a renewal: a span on a calendar. */
+  'renew-window': (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M8 3v4" />
+      <path d="M16 3v4" />
+      <path d="M7 14h10" />
+      <path d="M7 12v4" />
+      <path d="M17 12v4" />
+    </>
+  ),
   report: (
     <>
       <path d="M6 2h8l5 5v15H6z" />

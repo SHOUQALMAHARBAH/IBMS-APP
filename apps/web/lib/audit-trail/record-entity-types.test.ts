@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   AUDIT_ENTITY_LABEL,
+  DECLARED_ACT_OUTSIDE_PAIRS_LABEL,
+  declaredActWords,
   MAKER_CHECKER_ENTITY_LABEL,
   SLA_ENTITY_LABEL,
   auditEntityLabel,
@@ -12,6 +14,8 @@ import {
 } from './record-entity-types';
 import { WORKFLOW_ENTITY_LABEL } from './workflow-entity-types';
 import { LANGUAGES, lookupOptional } from '../i18n/translations';
+import { roleDisplayName } from '../admin/role-display-name';
+import { translate } from '../i18n/translations';
 
 /**
  * OWNER DECISION 53's SEQUENCING RULE, AS A TEST.
@@ -355,5 +359,193 @@ describe('closure B item 35: the audit trail words `User`, and deliberately does
         ).toBeTruthy();
       }
     }
+  });
+});
+
+/**
+ * OWNER DECISION 242 — THE REGISTER OF DECLARED ACTS: EVERY ACT THE API CAN SEND HAS WORDS, AND
+ * EVERY WORD KEPT HERE IS FOR AN ACT THE API CAN SEND.
+ *
+ * A declared act is keyed by what it excuses. For a maker/checker pair that is the constraint, and
+ * the api sends the registry's own pair key beside it; for the one kind that is no pair — a second
+ * row signed on one paper — it is the act's own name. Both sets are READ FROM THE API here, the
+ * way the tests above read theirs.
+ */
+describe('owner decision 242: every declared act has words, in both directions', () => {
+  const stripped = (source: string) =>
+    source
+      .replace(/\/\*[\s\S]*?\*\//g, ' ')
+      .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
+
+  /** Every pair the registry enforces with a constraint: what a declared act can be keyed by. */
+  function enforcedPairs(): {
+    entityType: string;
+    pairLabel: string;
+    constraint: string;
+  }[] {
+    const source = stripped(
+      readFileSync(join(API, 'common/maker-checker-pairs.config.ts'), 'utf8'),
+    );
+    return [
+      ...source.matchAll(
+        /entityType:\s*'([^']+)'\s*,\s*pairLabel:\s*'([^']+)'[\s\S]*?dbCheckConstraint:\s*(?:'([^']+)'|null)/g,
+      ),
+    ]
+      .filter((m) => m[3] !== undefined)
+      .map((m) => ({ entityType: m[1], pairLabel: m[2], constraint: m[3] }));
+  }
+
+  function apiSources(dir: string): string[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) return apiSources(path);
+      return entry.name.endsWith('.ts') && !entry.name.endsWith('.spec.ts')
+        ? [path]
+        : [];
+    });
+  }
+
+  /** Every act recorded through `resolveSecondRow`, with the entity it is recorded on. */
+  function secondRowActs(): { entity: string; act: string }[] {
+    const sources = apiSources(join(API, 'modules')).map((path) =>
+      stripped(readFileSync(path, 'utf8')),
+    );
+    const constants = new Map<string, string>();
+    for (const source of sources) {
+      for (const m of source.matchAll(
+        /export const (\w+)\s*=\s*'([^']+)'/g,
+      )) {
+        constants.set(m[1], m[2]);
+      }
+    }
+    const acts: { entity: string; act: string }[] = [];
+    for (const source of sources) {
+      for (const m of source.matchAll(
+        /\.resolveSecondRow\(\{\s*entity:\s*'([^']+)'[\s\S]*?actName:\s*(?:'([^']+)'|(\w+))/g,
+      )) {
+        const act = m[2] ?? constants.get(m[3]);
+        expect(
+          act,
+          `resolveSecondRow is called with \`${m[3]}\`, and no exported string constant of that name was found`,
+        ).toBeDefined();
+        acts.push({ entity: m[1], act: act! });
+      }
+    }
+    return acts;
+  }
+
+  it('parses both sets — a clean nothing here is a broken parser', () => {
+    // All nineteen registry pairs are a constraint. (The policy issuer's pair, which spans two
+    // tables, is not in the registry and cannot be declared.)
+    expect(enforcedPairs().length).toBe(19);
+    expect(secondRowActs()).toEqual([
+      { entity: 'DpiaAssessment', act: 'DpiaSignature_one_person_one_row' },
+    ]);
+  });
+
+  it('EVERY pair a declared act can excuse is worded, entity and act, in both languages', () => {
+    for (const pair of enforcedPairs()) {
+      const words = declaredActWords({
+        entity: pair.entityType,
+        pair: pair.constraint,
+        pairLabel: pair.pairLabel,
+      });
+      expect(words, `${pair.constraint} has no words`).not.toBeNull();
+      for (const language of LANGUAGES) {
+        expect(lookupOptional(language, words!.entity)).toBeTruthy();
+        expect(lookupOptional(language, words!.act)).toBeTruthy();
+      }
+    }
+  });
+
+  it('EVERY second-row act the api records is worded, on the entity the api records it on', () => {
+    for (const { entity, act } of secondRowActs()) {
+      const words = declaredActWords({ entity, pair: act, pairLabel: null });
+      expect(
+        words,
+        `${act} is recorded as a declared act and has no words: /internal-controls would say ` +
+          '«عملية لم تُسمَّ بعد». Add it to DECLARED_ACT_OUTSIDE_PAIRS_LABEL.',
+      ).not.toBeNull();
+      for (const language of LANGUAGES) {
+        expect(lookupOptional(language, words!.entity)).toBeTruthy();
+        expect(lookupOptional(language, words!.act)).toBeTruthy();
+      }
+    }
+  });
+
+  it('⛔ AND NO WORD IS KEPT FOR AN ACT THE API DOES NOT RECORD', () => {
+    expect(Object.keys(DECLARED_ACT_OUTSIDE_PAIRS_LABEL).sort()).toEqual(
+      secondRowActs()
+        .map((a) => a.act)
+        .sort(),
+    );
+  });
+
+  it('an act nobody has worded answers null — the screen says so and never prints its name', () => {
+    expect(
+      declaredActWords({
+        entity: 'SomethingNew',
+        pair: 'SomethingNew_maker_checker_distinct',
+        pairLabel: null,
+      }),
+    ).toBeNull();
+    expect(
+      declaredActWords({
+        entity: 'KYCRecord',
+        pair: 'KYCRecord_maker_checker_distinct',
+        pairLabel: 'a pair that is not in the registry',
+      }),
+    ).toBeNull();
+  });
+
+  it('⛔ no Arabic word of a declared act carries a Latin identifier', () => {
+    const all = [
+      ...enforcedPairs().map((p) =>
+        declaredActWords({
+          entity: p.entityType,
+          pair: p.constraint,
+          pairLabel: p.pairLabel,
+        }),
+      ),
+      ...secondRowActs().map((a) =>
+        declaredActWords({ entity: a.entity, pair: a.act, pairLabel: null }),
+      ),
+    ];
+    for (const words of all) {
+      const sentence = `${lookupOptional('AR', words!.entity)} · ${lookupOptional('AR', words!.act)}`;
+      expect(sentence).not.toMatch(/[A-Za-z]{2,}/);
+    }
+  });
+});
+
+describe('owner decision 242: a role is shown by the name the office gave it', () => {
+  const t = (key: Parameters<typeof translate>[1]) => translate('AR', key);
+
+  it('one of the eleven original roles keeps its translated word', () => {
+    expect(
+      roleDisplayName({ name: 'COMPLIANCE_OFFICER' }, t, 'AR'),
+    ).toBe(translate('AR', 'roleNameComplianceOfficer'));
+  });
+
+  it('a role the office defined is shown by its own name in the reader’s language', () => {
+    const role = {
+      name: 'CLAIMS_TRIAGE_DESK',
+      nameAr: 'مكتب فرز المطالبات',
+      nameEn: 'Claims triage desk',
+    };
+    expect(roleDisplayName(role, t, 'AR')).toBe('مكتب فرز المطالبات');
+    expect(roleDisplayName(role, t, 'EN')).toBe('Claims triage desk');
+  });
+
+  it('⛔ and where no name is held it answers null, never the machine name', () => {
+    expect(
+      roleDisplayName(
+        { name: 'CLAIMS_TRIAGE_DESK', nameAr: null, nameEn: null },
+        t,
+        'AR',
+      ),
+    ).toBeNull();
+    // `toString` is on every object: an own-property test, not a lookup.
+    expect(roleDisplayName({ name: 'toString' }, t, 'AR')).toBeNull();
   });
 });

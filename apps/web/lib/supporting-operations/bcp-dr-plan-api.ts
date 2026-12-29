@@ -2,7 +2,7 @@
 // #72-73, Domain H). Calls apps/api's /bcp-dr-plans routes. bcp-dr.manage
 // (already pre-seeded).
 
-import { apiGet, apiPatch, apiPost } from '../auth/api-client';
+import { apiFetchBlob, apiGet, apiPatch, apiPost } from '../auth/api-client';
 
 export const BCP_DR_SCENARIOS = [
   'system_outage',
@@ -17,6 +17,12 @@ export interface BcpDrPlan {
   id: string;
   scenario: BcpDrScenario;
   planDocumentId: string | null;
+  /**
+   * OWNER DECISION 242 — the plan's document by NAME, with `storageRef`: how the screen tells a
+   * file this system holds from a reference recorded before uploading was possible. `null` where
+   * the plan has no document.
+   */
+  planDocument: { id: string; fileName: string; storageRef: string } | null;
   rtoHours: number | null;
   rpoHours: number | null;
   lastTestedAt: string | null;
@@ -41,7 +47,8 @@ export function getBcpDrPlanCoverage(): Promise<ScenarioCoverage[]> {
 
 export function createBcpDrPlan(input: {
   scenario: BcpDrScenario;
-  planDocumentId?: string;
+  /** The id `POST /papers` answered with for the plan's document (owner decision 242). */
+  planPaperId?: string;
   rtoHours?: number;
   rpoHours?: number;
 }): Promise<BcpDrPlan> {
@@ -52,7 +59,8 @@ export function updateBcpDrPlan(
   id: string,
   // Null empties a figure; leaving it out changes nothing.
   input: {
-    planDocumentId?: string;
+    /** A newly uploaded document, which takes the place of the one the plan has. */
+    planPaperId?: string;
     rtoHours?: number | null;
     rpoHours?: number | null;
   },
@@ -65,4 +73,9 @@ export function recordBcpDrPlanTest(
   nextTestDueAt: string,
 ): Promise<BcpDrPlan> {
   return apiPost(`/bcp-dr-plans/${id}/record-test`, { nextTestDueAt });
+}
+
+/** OWNER DECISION 242 — the plan's own document, opened from the plan (`bcp-dr.manage`). */
+export function openBcpDrPlanDocument(id: string): Promise<Blob> {
+  return apiFetchBlob(`/bcp-dr-plans/${encodeURIComponent(id)}/document`);
 }

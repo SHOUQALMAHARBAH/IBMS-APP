@@ -52,6 +52,13 @@ export class DpoOfficerController {
     );
   }
 
+  /** OWNER DECISION 242/5 — the office's people, for choosing an inside officer's account. */
+  @RequirePermissions('dpo-officer.manage')
+  @Get('accounts')
+  accounts() {
+    return this.officers.accounts();
+  }
+
   @RequirePermissions('dpo-officer.manage')
   @Post('papers')
   @ApiConsumes('multipart/form-data')

@@ -59,8 +59,9 @@ export class OwnerTransferRepository {
         return row ? { recordId: row.id, ownerUserId: row.ownerUserId } : null;
       }
       case OwnerTransferRecordKind.LEAD: {
-        const row = await this.prisma.client.lead.findUnique({
-          where: { id: recordId },
+        // OWNER DECISION 242/1 — an erased lead is nobody's to hand over: the database refuses the write.
+        const row = await this.prisma.client.lead.findFirst({
+          where: { id: recordId, identityErasedAt: null },
           select: { id: true, ownerUserId: true },
         });
         return row ? { recordId: row.id, ownerUserId: row.ownerUserId } : null;
@@ -128,7 +129,11 @@ export class OwnerTransferRepository {
         moved = r.count;
       } else if (input.kind === OwnerTransferRecordKind.LEAD) {
         const r = await tx.lead.updateMany({
-          where: { ...where, ownerUserId: input.fromUserId },
+          where: {
+            ...where,
+            ownerUserId: input.fromUserId,
+            identityErasedAt: null,
+          },
           data: { ownerUserId: input.toUserId },
         });
         moved = r.count;

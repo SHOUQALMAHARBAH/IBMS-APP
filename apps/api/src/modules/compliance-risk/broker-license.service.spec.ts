@@ -92,19 +92,52 @@ function makeDeps(initial: BrokerLicense[] = []) {
       return Promise.resolve(row);
     },
   );
-  const recordRenewalRequest = vi.fn((id: string, at: Date) => {
-    const t = terms.find((x) => x.id === id && x.renewalRequestedAt === null);
-    if (!t) return Promise.resolve({ count: 0 });
-    t.renewalRequestedAt = at;
-    return Promise.resolve({ count: 1 });
-  });
+  const recordRenewalRequest = vi.fn(
+    (
+      id: string,
+      at: Date,
+      proof?: { paperId: string; referenceNumber: string },
+    ) => {
+      const t = terms.find((x) => x.id === id && x.renewalRequestedAt === null);
+      if (!t) return Promise.resolve({ count: 0 });
+      t.renewalRequestedAt = at;
+      if (proof) {
+        t.renewalProofDocumentId = proof.paperId;
+        t.renewalReferenceNumber = proof.referenceNumber;
+      }
+      return Promise.resolve({ count: 1 });
+    },
+  );
+  // OWNER DECISION 242 — the repository's conditional write, as it behaves: a term with a
+  // recorded filing and no proof, or nothing.
+  const attachRenewalProof = vi.fn(
+    (id: string, proof: { paperId: string; referenceNumber: string }) => {
+      const t = terms.find(
+        (x) =>
+          x.id === id &&
+          x.renewalRequestedAt !== null &&
+          (x.renewalProofDocumentId ?? null) === null,
+      );
+      if (!t) return Promise.resolve({ count: 0 });
+      t.renewalProofDocumentId = proof.paperId;
+      t.renewalReferenceNumber = proof.referenceNumber;
+      return Promise.resolve({ count: 1 });
+    },
+  );
 
   const repo = {
     findTerms,
     findTermById,
     createTerm,
     recordRenewalRequest,
-    proofDocumentExists: vi.fn((id: string) => Promise.resolve(id !== 'gone')),
+    attachRenewalProof,
+    findRenewalProofDocument: vi.fn((id: string) =>
+      Promise.resolve({
+        id,
+        fileName: 'filing-proof.pdf',
+        storageRef: `db:documentContent/${id}`,
+      }),
+    ),
   } as unknown as BrokerLicenseRepository;
 
   const record = vi.fn().mockResolvedValue(undefined);
@@ -159,11 +192,14 @@ function makeDeps(initial: BrokerLicense[] = []) {
       instrumentLegalValues(),
       // OWNER DECISION 128 — only the declaration path reads it, and nothing here declares.
       { displayNameForUserId: () => Promise.resolve(null) } as never,
+      // OWNER DECISION 242 — only opening the filing proof reads it.
+      { open: () => Promise.resolve(null) } as never,
     ),
     mocks: {
       findTerms,
       createTerm,
       recordRenewalRequest,
+      attachRenewalProof,
       record,
       createAct,
     },
@@ -313,15 +349,104 @@ describe('BrokerLicenseService — a series of terms (Module 0 item c)', () => {
       );
     });
 
-    it('404s on a proof that is no document of this office, and records no date', async () => {
+    /*
+     * OWNER DECISION 242 — REPOINTED. This asserted «404s on a proof that is no document of
+     * this office»: the service looked the id up in the document register. The proof is an
+     * uploaded paper now, and the STORE refuses one that is not this person's, inside the
+     * repository's transaction (`module-18-left-c.e2e-spec.ts` proves that on a database). What
+     * the service owns is naming the paper with who uploaded it.
+     */
+    it('names the uploaded proof with the person who uploaded it', async () => {
+      const { service, mocks } = makeDeps([term()]);
+      await service.recordRenewalRequest(
+        { proofPaperId: 'paper-1', referenceNumber: 'CBJ-1' },
+        'c-1',
+      );
+      expect(mocks.recordRenewalRequest).toHaveBeenCalledWith(
+        'term-1',
+        expect.any(Date),
+        {
+          paperId: 'paper-1',
+          uploadedByUserId: 'c-1',
+          referenceNumber: 'CBJ-1',
+        },
+      );
+    });
+
+    it('a proof with no reference is refused BY CODE, and records no date', async () => {
       const { service, terms } = makeDeps([term()]);
       await expect(
-        service.recordRenewalRequest(
-          { proofDocumentId: 'gone', referenceNumber: 'CBJ-1' },
+        service.recordRenewalRequest({ proofPaperId: 'paper-1' }, 'c-1'),
+      ).rejects.toMatchObject({
+        response: { code: 'BROKER_FILING_PROOF_NEEDS_BOTH' },
+      });
+      expect(terms[0]?.renewalRequestedAt ?? null).toBeNull();
+    });
+  });
+
+  describe('attachRenewalProof (owner decision 242)', () => {
+    const proof = { proofPaperId: 'paper-9', referenceNumber: 'CBJ-9' };
+
+    it('a filing noted without a proof takes one later, and the filing date does not move', async () => {
+      const { service, terms } = makeDeps([term()]);
+      await service.recordRenewalRequest({ requestedAt: '2028-11-01' }, 'c-1');
+      await service.attachRenewalProof(proof, 'c-2');
+      expect(terms[0]?.renewalProofDocumentId).toBe('paper-9');
+      expect(terms[0]?.renewalReferenceNumber).toBe('CBJ-9');
+      expect(terms[0]?.renewalRequestedAt?.toISOString()).toBe(
+        '2028-11-01T00:00:00.000Z',
+      );
+    });
+
+    it('⛔ a second proof is refused BY CODE and the first is kept', async () => {
+      const { service, terms } = makeDeps([term()]);
+      await service.recordRenewalRequest({ requestedAt: '2028-11-01' }, 'c-1');
+      await service.attachRenewalProof(proof, 'c-1');
+      await expect(
+        service.attachRenewalProof(
+          { proofPaperId: 'paper-10', referenceNumber: 'CBJ-10' },
           'c-1',
         ),
-      ).rejects.toThrow(NotFoundException);
-      expect(terms[0]?.renewalRequestedAt ?? null).toBeNull();
+      ).rejects.toMatchObject({
+        response: { code: 'BROKER_RENEWAL_PROOF_ALREADY_HELD' },
+      });
+      expect(terms[0]?.renewalProofDocumentId).toBe('paper-9');
+    });
+
+    it('⛔ and the proof that came WITH the filing is not replaced either', async () => {
+      const { service, terms } = makeDeps([term()]);
+      await service.recordRenewalRequest(
+        { proofPaperId: 'paper-1', referenceNumber: 'CBJ-1' },
+        'c-1',
+      );
+      await expect(
+        service.attachRenewalProof(proof, 'c-1'),
+      ).rejects.toMatchObject({
+        response: { code: 'BROKER_RENEWAL_PROOF_ALREADY_HELD' },
+      });
+      expect(terms[0]?.renewalProofDocumentId).toBe('paper-1');
+    });
+
+    it('before any filing is recorded there is nothing to prove — refused BY CODE, nothing written', async () => {
+      const { service, mocks } = makeDeps([term()]);
+      await expect(
+        service.attachRenewalProof(proof, 'c-1'),
+      ).rejects.toMatchObject({
+        response: { code: 'BROKER_RENEWAL_NOT_FILED_YET' },
+      });
+      expect(mocks.attachRenewalProof).not.toHaveBeenCalled();
+    });
+
+    it('the audit row carries the document id and nothing a person typed', async () => {
+      const { service, mocks } = makeDeps([term()]);
+      await service.recordRenewalRequest({ requestedAt: '2028-11-01' }, 'c-1');
+      mocks.record.mockClear();
+      await service.attachRenewalProof(proof, 'c-1');
+      const recorded = mocks.record.mock.calls[0]?.[0] as {
+        afterValue: Record<string, unknown>;
+      };
+      expect(recorded.afterValue.renewalProofDocumentId).toBe('paper-9');
+      expect(JSON.stringify(recorded.afterValue)).not.toContain('CBJ-9');
     });
   });
 

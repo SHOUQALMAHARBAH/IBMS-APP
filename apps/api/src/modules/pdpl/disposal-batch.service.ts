@@ -47,6 +47,19 @@ const alreadyNamed = () =>
     ),
   );
 
+/** What the erasure's audit row says of a line: the id of whom it names, and never a name. */
+const subjectOf = (item: {
+  customerId: string | null;
+  leadId?: string | null;
+}) => (item.leadId ? { leadId: item.leadId } : { customerId: item.customerId });
+
+/**
+ * OWNER DECISION 242/1 — which case of the one function a line is: a line is a lead's only when it
+ * carries a lead's id, and every other line is a customer's, as every line was before.
+ */
+const caseOf = (item: { leadId?: string | null }) =>
+  item.leadId ? ('LEAD' as const) : ('CUSTOMER' as const);
+
 /**
  * M06 — Disposal Batch (backlog Part D §5.1, Process #52). Dual control,
  * strictly linear (`WORKFLOW_TRANSITIONS.DisposalBatch`, pre-seeded ahead
@@ -102,25 +115,48 @@ export class DisposalBatchService {
     dto: CreateDisposalBatchDto,
     actor: { id: string; organizationId: string },
   ): Promise<DisposalBatchView> {
-    const named = [...new Set(dto.customerIds)];
+    const named = [...new Set(dto.customerIds ?? [])];
+    // OWNER DECISION 242/1 — leads who never became customers, named on the same batch.
+    const namedLeads = [...new Set(dto.leadIds ?? [])];
     // Said before «not due»: the list leaves out whoever a batch already names.
-    if ((await this.erasures.countNamed(named)) > 0) throw alreadyNamed();
-    const due = new Set(
-      (await this.erasures.dueForErasure(actor.organizationId)).map(
-        (c) => c.customerId,
-      ),
-    );
-    if (named.some((id) => !due.has(id))) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CUSTOMER_NOT_DUE_FOR_ERASURE',
-          'One of the customers named is not due for erasure today. Read the list again.',
+    if ((await this.erasures.countNamed(named, namedLeads)) > 0) {
+      throw alreadyNamed();
+    }
+    if (named.length > 0) {
+      const due = new Set(
+        (await this.erasures.dueForErasure(actor.organizationId)).map(
+          (c) => c.customerId,
         ),
       );
+      if (named.some((id) => !due.has(id))) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'CUSTOMER_NOT_DUE_FOR_ERASURE',
+            'One of the customers named is not due for erasure today. Read the list again.',
+          ),
+        );
+      }
+    }
+    if (namedLeads.length > 0) {
+      const dueLeads = new Set(
+        (await this.erasures.leadsDueForErasure(actor.organizationId)).map(
+          (l) => l.leadId,
+        ),
+      );
+      // No reason is given: whether something is open in his name, a court stopped it, or the
+      // office's period has not passed is not said about anybody.
+      if (namedLeads.some((id) => !dueLeads.has(id))) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'LEAD_NOT_DUE_FOR_ERASURE',
+            'One of the leads named is not offered for erasure today. Read the list again.',
+          ),
+        );
+      }
     }
     let row: DisposalBatchWithAct;
     try {
-      row = await this.repo.createNaming(named, actor.id);
+      row = await this.repo.createNaming(named, namedLeads, actor.id);
     } catch (err) {
       if (isUniqueViolation(err)) {
         throw alreadyNamed();
@@ -132,7 +168,11 @@ export class DisposalBatchService {
       action: 'CREATE',
       entityType: 'DisposalBatch',
       entityId: row.id,
-      afterValue: { ...disposalBatchAuditSnapshot(row), customerIds: named },
+      afterValue: {
+        ...disposalBatchAuditSnapshot(row),
+        customerIds: named,
+        ...(namedLeads.length > 0 ? { leadIds: namedLeads } : {}),
+      },
     });
     return this.toView(row);
   }
@@ -140,6 +180,19 @@ export class DisposalBatchService {
   /** Who may be nominated today: the names, and nothing about anybody who is not on the list. */
   due(organizationId: string) {
     return this.erasures.dueForErasure(organizationId);
+  }
+
+  /**
+   * OWNER DECISION 242/1 — the leads who never became customers and may be offered today: the name and
+   * the day of the last contact, and nothing about any lead who is not on the list.
+   */
+  async dueLeads(organizationId: string) {
+    const rows = await this.erasures.leadsDueForErasure(organizationId);
+    return rows.map((l) => ({
+      leadId: l.leadId,
+      fullName: l.fullName,
+      lastContactOn: l.lastContactOn.toISOString().slice(0, 10),
+    }));
   }
 
   holdsOnEveryone(organizationId: string) {
@@ -271,7 +324,9 @@ export class DisposalBatchService {
       (i) => i.executedAt === null && i.cancelledAt === null,
     );
     for (const item of open) {
-      const answer = await this.erasure.run('CUSTOMER', item.id);
+      // OWNER DECISION 242/1 — a line that names a lead is the function's LEAD case: the same batch,
+      // the same two people and the same days, all read again by the database itself.
+      const answer = await this.erasure.run(caseOf(item), item.id);
       if (answer.erased) {
         await this.safeAudit({
           userId: actorUserId,
@@ -280,7 +335,7 @@ export class DisposalBatchService {
           entityId: item.id,
           afterValue: {
             disposalBatchId: id,
-            customerId: item.customerId,
+            ...subjectOf(item),
             identityErased: true,
           },
         });
@@ -315,7 +370,7 @@ export class DisposalBatchService {
       entityId: itemId,
       afterValue: {
         disposalBatchId: id,
-        customerId: item.customerId,
+        ...subjectOf(item),
         cancelled: true,
         reason,
       },

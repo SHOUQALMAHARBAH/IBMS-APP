@@ -1,10 +1,7 @@
-import { IsString, Length, Matches } from 'class-validator';
+import { IsString, Length } from 'class-validator';
 import { Transform } from 'class-transformer';
-import {
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-  trimIfString,
-} from '../../../common/dto.util';
+import { trimIfString } from '../../../common/dto.util';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * Process 53-54 — `POST /pi-policy/:id/claims-history` (`pi-policy.manage` /
@@ -17,8 +14,6 @@ export class RecordPiClaimsHistoryDto {
   @Transform(trimIfString)
   @IsString()
   @Length(1, 4000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `claimsHistorySummary ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   claimsHistorySummary!: string;
 }

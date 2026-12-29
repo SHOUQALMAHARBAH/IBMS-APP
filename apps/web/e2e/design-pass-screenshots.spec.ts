@@ -956,9 +956,20 @@ test.describe("design pass — screenshots", () => {
         entityId: "ari-9",
         at: "2026-10-21T10:12:00.000Z",
         actorName: "هدى الشوابكة",
-        entity: "مراجعة صلاحيات الوصول",
+        // OWNER DECISION 242 — this fixture had typed an Arabic word where the api sends the
+        // entity's member name, and an Arabic name where it sends a machine name, so the picture
+        // could not show that the row printed both raw. It mirrors the wire now.
+        entity: "AccessRecertificationItem",
         pair: "AccessRecertificationItem_maker_checker_distinct",
-        roles: ["مسؤولة حماية البيانات"],
+        pairLabel: "subjectUserId / reviewerUserId",
+        roles: ["DATA_PROTECTION_OFFICER"],
+        roleNames: [
+          {
+            name: "DATA_PROTECTION_OFFICER",
+            nameAr: "مسؤول حماية البيانات",
+            nameEn: "Data Protection Officer",
+          },
+        ],
         reason: "المكتب شخص واحد، ولا يوجد زميل آخر يراجع صلاحياتي.",
         hatAmbiguous: false,
         accessSelfReview: true,
@@ -969,9 +980,22 @@ test.describe("design pass — screenshots", () => {
         entityId: "ref-4",
         at: "2026-10-18T14:40:00.000Z",
         actorName: "عمر الرفاعي",
-        entity: "استرداد",
+        entity: "Refund",
         pair: "Refund_maker_checker_distinct",
-        roles: ["موظف المالية", "مدير الفرع"],
+        pairLabel: "raisedByUserId / approvedByUserId",
+        roles: ["FINANCE_COLLECTIONS_OFFICER", "BRANCH_DEPARTMENT_MANAGER"],
+        roleNames: [
+          {
+            name: "FINANCE_COLLECTIONS_OFFICER",
+            nameAr: "موظف المالية والتحصيل",
+            nameEn: "Finance & Collections Officer",
+          },
+          {
+            name: "BRANCH_DEPARTMENT_MANAGER",
+            nameAr: "مدير فرع المكتب أو القسم",
+            nameEn: "Branch / Department Manager",
+          },
+        ],
         reason: "اعتمدتُ الاسترداد الذي رفعتُه بنفسي بعد مغادرة المدير.",
         hatAmbiguous: true,
         accessSelfReview: false,

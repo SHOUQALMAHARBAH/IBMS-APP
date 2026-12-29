@@ -5,7 +5,6 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  Matches,
   Max,
   MaxLength,
   Min,
@@ -16,9 +15,8 @@ import {
   FEEDBACK_CONTEXTS,
   FEEDBACK_SCORE_MAX,
   FEEDBACK_SCORE_MIN,
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
 } from '../feedback.config';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * Process 45 — `POST /feedback` (`feedback.log` / Sales). Logs one
@@ -53,9 +51,7 @@ export class CreateFeedbackDto {
   @Transform(emptyStringToUndefined)
   @IsString()
   @MaxLength(2000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `comments ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   comments?: string;
 
   @IsOptional()

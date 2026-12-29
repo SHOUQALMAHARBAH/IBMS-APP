@@ -7,6 +7,7 @@ import {
   DPIA_ROWS_WITH_NOTES,
   signDpiaRow,
   type DpiaAssessment,
+  type DpiaOfficer,
   type DpiaOfficialForm,
   type DpiaSignatureRow,
 } from '../../lib/pdpl/dpia-assessment-api';
@@ -33,6 +34,7 @@ export function SignRowPanel({
   form,
   record,
   signer,
+  officer,
   user,
   onClose,
   onSigned,
@@ -41,6 +43,8 @@ export function SignRowPanel({
   form: DpiaOfficialForm;
   record: DpiaAssessment;
   signer: { nameShown: string | null; jobShown: string | null };
+  /** Owner decision 242/5 — the officer's row is offered to the officer himself, to nobody else. */
+  officer: DpiaOfficer | null;
   user: {
     id: string;
     email: string;
@@ -59,10 +63,24 @@ export function SignRowPanel({
   const [busy, setBusy] = useState(false);
 
   const words = form.documentation;
+  /* OWNER DECISION 242/5 — the officer's row is signed only by the officer the office records:
+     himself, where he is from inside the office and his account is named; on a paper, uploaded
+     from the signatures tab, where he is from outside. The api refuses anybody else by name, so
+     this list does not offer what it would refuse. */
+  const officersRowIsMine =
+    officer !== null &&
+    officer.placement === 'INSIDE' &&
+    officer.hasAccount &&
+    officer.isReader;
   const unsigned = form.signatureRows.filter(
-    (r) => !record.signatures.some((s) => s.row === r),
+    (r) =>
+      !record.signatures.some((s) => s.row === r) &&
+      (r !== 'OFFICER_RECOMMENDATION' || officersRowIsMine),
   );
-  const mine = record.signatures.some((s) => s.signedByUserId === user.id);
+  // A paper he uploaded for the officer is the officer's signature, not his own.
+  const mine = record.signatures.some(
+    (s) => s.signedByUserId === user.id && s.onPaper === null,
+  );
   const declares = needsCombinedDutyDeclaration({
     mode: user.dutySegregationMode,
     makerUserId: mine ? user.id : null,
@@ -105,6 +123,10 @@ export function SignRowPanel({
       {mine && !declares ? (
         <Note tone="warning" data-testid="dpia-sign-refused">
           {t('m11dDpiaSignRefused')}
+        </Note>
+      ) : unsigned.length === 0 ? (
+        <Note tone="info" data-testid="dpia-sign-officer-only">
+          {t('m18bDpiaOnlyOfficerRowLeft')}
         </Note>
       ) : (
         <ActForm

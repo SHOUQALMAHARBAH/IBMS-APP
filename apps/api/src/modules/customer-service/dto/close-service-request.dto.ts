@@ -1,10 +1,7 @@
 import { Transform } from 'class-transformer';
-import { Matches, MaxLength, MinLength } from 'class-validator';
+import { MaxLength, MinLength } from 'class-validator';
 import { trimIfString } from '../../../common/dto.util';
-import {
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-} from '../service-request.config';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * Process 41 — the body for both `POST /service-requests/:id/fulfil` and
@@ -17,8 +14,6 @@ export class CloseServiceRequestDto {
   @Transform(trimIfString)
   @MinLength(3)
   @MaxLength(2000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `outcomeNote ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   outcomeNote!: string;
 }

@@ -198,21 +198,56 @@ test.describe('live — module 11: the official assessment, the breach clocks, t
     await tab(page, 'm11dTabNeed').click();
     await expectNone(box(page, 'need'), page.locator('[data-official-form]'));
 
-    // The officer signs his own row; the office kept the duties apart, so a second one is refused.
+    /*
+     * OWNER DECISION 242/5 — the officer's row is the officer's. This office records an officer from
+     * OUTSIDE it, so the row is in nobody's list: the paper he signed is uploaded for him, and the
+     * record says who uploaded it and when.
+     */
     await tab(page, 'm11dTabSignatures').click();
-    await page.getByTestId('dpia-sign').click();
+    const officerRow = page.locator('[data-dpia-officer-row]');
+    await expect(officerRow).toHaveAttribute(
+      'data-dpia-officer-row',
+      'outside',
+    );
+    await page.getByTestId('dpia-officer-paper').click();
+    await page.getByTestId('dpia-officer-paper-file').setInputFiles({
+      name: `توصية-المراقب-${STAMP}.pdf`,
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4\n% نموذج تجريبي (وهمي)\n%%EOF\n', 'utf8'),
+    });
+    await expect(page.getByTestId('dpia-officer-paper-file-name')).toHaveText(
+      `توصية-المراقب-${STAMP}.pdf`,
+    );
     await page
-      .getByTestId('dpia-sign-row')
-      .selectOption('OFFICER_RECOMMENDATION');
-    await page.getByTestId('dpia-sign-job').fill('مراقب حماية البيانات');
-    await page
-      .getByTestId('dpia-sign-summary')
+      .getByTestId('dpia-officer-paper-summary')
       .fill('يُعتمد بالتدابير المكتوبة.');
-    await page.getByTestId('dpia-sign-confirm').click();
-    await expect(page.getByTestId('dpia-sign-panel')).toBeHidden();
+    await page.getByTestId('dpia-officer-paper-save').click();
+    await expect(page.getByTestId('dpia-officer-paper-panel')).toBeHidden();
     await expect(
       page.locator('[data-form-row="OFFICER_RECOMMENDATION"]'),
     ).toContainText('يُعتمد بالتدابير المكتوبة.');
+    await expect(officerRow).toHaveAttribute(
+      'data-dpia-officer-row',
+      'on-paper',
+    );
+    await expect(page.getByTestId('dpia-officer-paper-open')).toBeVisible();
+
+    // Uploading his paper was not the uploader's own signature: he signs one row of his own, where
+    // the officer's is not offered; the office kept the duties apart, so a second one is refused.
+    await page.getByTestId('dpia-sign').click();
+    await expect(page.getByTestId('dpia-sign-row')).toBeVisible();
+    await expectNone(
+      page
+        .getByTestId('dpia-sign-row')
+        .locator('option[value="OFFICER_RECOMMENDATION"]'),
+      page.getByTestId('dpia-sign-panel'),
+    );
+    await page
+      .getByTestId('dpia-sign-row')
+      .selectOption('RESIDUAL_RISKS_APPROVED');
+    await page.getByTestId('dpia-sign-job').fill('مراقب حماية البيانات');
+    await page.getByTestId('dpia-sign-confirm').click();
+    await expect(page.getByTestId('dpia-sign-panel')).toBeHidden();
     await page.getByTestId('dpia-sign').click();
     await expect(page.getByTestId('dpia-sign-refused')).toBeVisible();
   });
@@ -259,7 +294,8 @@ test.describe('live — module 11: the official assessment, the breach clocks, t
       .click();
     await settleLive(page);
     await tab(page, 'm11dTabSignatures').click();
-    // The seed left him three rows signed: two of them carry the reason he wrote.
+    // The seed left him two rows signed, the second with the reason he wrote. (Owner decision
+    // 242/5: this office records no officer, so the officer's row is nobody's to sign.)
     const facts = page.locator('[data-dpia-signature-facts]');
     await expect(facts).toContainText('المكتب من شخص واحد يجمع المهمتين');
     // …and it stands outside the form, which has no word for it.

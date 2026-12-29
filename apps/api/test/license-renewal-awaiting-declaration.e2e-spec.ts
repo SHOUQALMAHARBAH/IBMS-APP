@@ -7,6 +7,7 @@ import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { RENEWAL_AWAITING_DECLARATION_REFUSAL_AR } from '../src/modules/compliance-risk/license-gate.service';
 import { freshTotp } from './utils/totp';
+import { deletePaper, uploadPaper } from './paper-fixture';
 
 /**
  * THE OFFICE PAST EXPIRY THAT FILED, PROVED IT, AND HAS NOT DECLARED — over real HTTP.
@@ -269,16 +270,15 @@ describe('an office past expiry that filed and has not declared', () => {
         shiftedExpiry.getTime() - 60 * 24 * 60 * 60 * 1000,
       );
 
-      const proof = await prisma.document.create({
-        data: {
-          category: 'CORRESPONDENCE',
-          classification: 'INTERNAL',
-          fileName: `renewal-filing-proof-${RUN}.pdf`,
-          storageRef: `e2e/${RUN}/renewal-filing-proof`,
-          uploadedByUserId: compliance.userId,
-        },
-        select: { id: true },
-      });
+      // OWNER DECISION 242 — the proof is UPLOADED, as the screen does it, and the filing names
+      // the paper (`proofPaperId`). It was a `Document` row written by hand and passed by id.
+      const proof = {
+        id: await uploadPaper(
+          app,
+          compliance.accessToken,
+          `renewal-filing-proof-${RUN}.pdf`,
+        ),
+      };
       proofDocumentId = proof.id;
 
       await request(app.getHttpServer())
@@ -286,7 +286,7 @@ describe('an office past expiry that filed and has not declared', () => {
         .set(bearer(compliance.accessToken))
         .send({
           requestedAt: filedAt.toISOString().slice(0, 10),
-          proofDocumentId: proof.id,
+          proofPaperId: proof.id,
           referenceNumber: `CBJ-IN-E2E-${RUN}`,
         })
         .expect(201);
@@ -357,7 +357,8 @@ describe('an office past expiry that filed and has not declared', () => {
       if (proofDocumentId) {
         // The term no longer points at it, so `onDelete: Restrict` is satisfied. Left behind it
         // would be an orphan proof in a table an inspector reads.
-        await prisma.document.delete({ where: { id: proofDocumentId } });
+        // A stored paper has its content beside it, which a trigger keeps: `deletePaper`.
+        await deletePaper(proofDocumentId);
       }
       const after = await request(app.getHttpServer())
         .get('/broker-license')

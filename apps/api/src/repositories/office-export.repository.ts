@@ -43,6 +43,7 @@ const EXPORT_SELECT = {
   requestedAt: true,
   finishedAt: true,
   failedAt: true,
+  fileDeletedAt: true,
   parts: {
     select: {
       id: true,

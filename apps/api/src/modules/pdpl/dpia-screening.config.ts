@@ -89,12 +89,22 @@ export interface DpiaScreeningView {
   dpoSpotCheckedAt: string | null;
   escalatedToFullDpiaAt: string | null;
   createdAt: string;
+  /**
+   * Owner decision 242/6 — the full assessments opened from this screening, oldest first: the id
+   * to link to and the day each was begun. ⛔ Nothing of their text, which other codes read.
+   */
+  assessments: { id: string; createdAt: string }[];
 }
 
 export function deriveDpiaScreeningView(
   row: DpiaScreeningRow,
+  assessments: readonly { id: string; createdAt: Date }[] = [],
 ): DpiaScreeningView {
   return {
+    assessments: assessments.map((a) => ({
+      id: a.id,
+      createdAt: a.createdAt.toISOString(),
+    })),
     id: row.id,
     subjectDescription: row.subjectDescription,
     qSensitiveData: row.qSensitiveData,

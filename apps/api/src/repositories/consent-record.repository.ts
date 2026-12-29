@@ -3,6 +3,14 @@ import { Injectable } from '@nestjs/common';
 import type { ConsentRecord, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ConsentChannel } from '@prisma/client';
+import { filePaper } from '../modules/paper/file-paper';
+
+/**
+ * OWNER DECISION 242/4 — where a signed consent paper is kept in the papers store. A category the
+ * general document register neither lists nor serves (`SERVED_BY_THEIR_OWN_ROUTES`); the document
+ * names no customer, so the one route that opens it is the consent's own.
+ */
+export const SIGNED_CONSENT_PAPER_CATEGORY = 'CUSTOMER_PAPER' as const;
 
 /*
  * RULE 2 — WHOSE CONSENT, BY NAME. The register's Subject column rendered `Lead <8 chars>` or a
@@ -87,8 +95,9 @@ export class ConsentRecordRepository {
   }
 
   leadExists(leadId: string): Promise<boolean> {
+    // OWNER DECISION 242/1 — no consent is taken from a lead who was erased.
     return this.prisma.client.lead
-      .count({ where: { id: leadId } })
+      .count({ where: { id: leadId, identityErasedAt: null } })
       .then((n) => n > 0);
   }
 
@@ -121,39 +130,94 @@ export class ConsentRecordRepository {
   }): Promise<ConsentRecordWithSubject> {
     return this.prisma.client.consentRecord.create({
       ...WITH_SUBJECT,
-      data: {
-        customerId: input.customerId,
-        insuredPersonId: input.insuredPersonId,
-        leadId: input.leadId,
-        insurerId: input.insurerId ?? null,
-        purpose: input.purpose as ConsentRecord['purpose'],
-        isMarketing: input.isMarketing,
-        granted: input.granted,
-        consentTextVersion: input.consentTextVersion,
-        /*
-         * 🔴 THESE THREE WERE DECLARED ABOVE AND NOT WRITTEN HERE, AND CI STEP 29 IS THE ONLY
-         * THING THAT COULD HAVE SAID SO.
-         *
-         * The input type required all three and the paragraph above argues for why — and this
-         * `data` block named NONE of them, so every new consent stored `consentTextVersionId`,
-         * `channel` and `capturedByUserId` as NULL: the three facts owner decision 189 ruling 1
-         * exists to record, absent, on a row indistinguishable from the 82 that predate the build.
-         *
-         * ⚠️ NOTHING LOCAL COULD SEE IT. `tsc` ignores an input property no one reads, the
-         * service's unit tests mock this repository and therefore assert only what the SERVICE
-         * passed, and Prisma silently accepts a `data` object missing optional columns. ⛔ The
-         * same defect class as `endorsement.repository.ts`'s `toColumns`, which dropped
-         * `issuedUnderStudyLicenseId` for as long as that column existed — TWICE in one batch,
-         * which is why `consent-record.repository.spec.ts` now asserts the `data` object itself.
-         */
-        consentTextVersionId: input.consentTextVersionId,
-        channel: input.channel,
-        capturedByUserId: input.capturedByUserId,
-        grantedAt: input.grantedAt,
-        statedPurpose: input.statedPurpose,
-        validUntil: input.validUntil,
-      },
+      data: this.columns(input),
     });
+  }
+
+  /**
+   * OWNER DECISION 242/4 — the same consent, with the paper he signed. The paper was uploaded
+   * first by this same person; it is filed and named by the consent in ONE transaction, so a
+   * paper that is not his, or is already filed, is refused and no consent is written.
+   */
+  createWithSignedPaper(
+    input: Parameters<ConsentRecordRepository['create']>[0],
+    signedPaper: { paperId: string; uploadedByUserId: string },
+  ): Promise<ConsentRecordWithSubject> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const paper = await filePaper(tx, {
+        ...signedPaper,
+        category: SIGNED_CONSENT_PAPER_CATEGORY,
+        classification: 'CONFIDENTIAL',
+      });
+      return tx.consentRecord.create({
+        ...WITH_SUBJECT,
+        data: { ...this.columns(input), signedPaperDocumentId: paper.id },
+      });
+    });
+  }
+
+  /** The signed paper this consent holds, by its name in the store. Null: it holds none. */
+  async signedPaperOf(id: string): Promise<{
+    documentId: string;
+    fileName: string;
+    customerId: string | null;
+  } | null> {
+    const consent = await this.prisma.client.consentRecord.findUnique({
+      where: { id },
+      select: { signedPaperDocumentId: true, customerId: true },
+    });
+    if (!consent?.signedPaperDocumentId) return null;
+    const document = await this.prisma.client.document.findFirst({
+      where: {
+        id: consent.signedPaperDocumentId,
+        category: SIGNED_CONSENT_PAPER_CATEGORY,
+      },
+      select: { id: true, fileName: true },
+    });
+    return document === null
+      ? null
+      : {
+          documentId: document.id,
+          fileName: document.fileName,
+          customerId: consent.customerId,
+        };
+  }
+
+  private columns(
+    input: Parameters<ConsentRecordRepository['create']>[0],
+  ): Prisma.ConsentRecordUncheckedCreateInput {
+    return {
+      customerId: input.customerId,
+      insuredPersonId: input.insuredPersonId,
+      leadId: input.leadId,
+      insurerId: input.insurerId ?? null,
+      purpose: input.purpose as ConsentRecord['purpose'],
+      isMarketing: input.isMarketing,
+      granted: input.granted,
+      consentTextVersion: input.consentTextVersion,
+      /*
+       * 🔴 THESE THREE WERE DECLARED ABOVE AND NOT WRITTEN HERE, AND CI STEP 29 IS THE ONLY
+       * THING THAT COULD HAVE SAID SO.
+       *
+       * The input type required all three and the paragraph above argues for why — and this
+       * `data` block named NONE of them, so every new consent stored `consentTextVersionId`,
+       * `channel` and `capturedByUserId` as NULL: the three facts owner decision 189 ruling 1
+       * exists to record, absent, on a row indistinguishable from the 82 that predate the build.
+       *
+       * ⚠️ NOTHING LOCAL COULD SEE IT. `tsc` ignores an input property no one reads, the
+       * service's unit tests mock this repository and therefore assert only what the SERVICE
+       * passed, and Prisma silently accepts a `data` object missing optional columns. ⛔ The
+       * same defect class as `endorsement.repository.ts`'s `toColumns`, which dropped
+       * `issuedUnderStudyLicenseId` for as long as that column existed — TWICE in one batch,
+       * which is why `consent-record.repository.spec.ts` now asserts the `data` object itself.
+       */
+      consentTextVersionId: input.consentTextVersionId,
+      channel: input.channel,
+      capturedByUserId: input.capturedByUserId,
+      grantedAt: input.grantedAt,
+      statedPurpose: input.statedPurpose,
+      validUntil: input.validUntil,
+    };
   }
 
   /** The customer's number when his file is blocked, null when it is open. */

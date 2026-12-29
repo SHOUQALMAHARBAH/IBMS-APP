@@ -660,6 +660,15 @@ export class StaffRepository {
     return this.prisma.client.dataProtectionOfficerCondition.create({ data });
   }
 
+  /** Owner decision 242/5 — is this one of the office's people who can sign in? */
+  isActiveAccount(id: string): Promise<boolean> {
+    return this.prisma.client.user
+      .count({
+        where: { id, isActive: true, email: { not: SYSTEM_ACCOUNT_EMAIL } },
+      })
+      .then((n) => n === 1);
+  }
+
   /** The office's people who can sign in, by name — never the system account. */
   activeAccounts(): Promise<{ id: string; fullName: string }[]> {
     return this.prisma.client.user.findMany({

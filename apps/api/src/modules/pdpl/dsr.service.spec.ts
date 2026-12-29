@@ -89,7 +89,11 @@ function makeService(
       legalName: 'a',
       identityErasedAt: new Date('2026-09-10T09:00:00.000Z'),
     }),
-    copyTakenAt: vi.fn().mockResolvedValue(null),
+    // Owner decision 242/7: his copy was downloaded, which is what an ACCESS request marked done
+    // needs. The refusals without it are asserted in their own test below.
+    copyTakenAt: vi
+      .fn()
+      .mockResolvedValue(new Date('2026-09-10T09:00:00.000Z')),
     consentsOfSubject: vi.fn().mockResolvedValue([]),
     recordOutcome: vi.fn().mockResolvedValue(undefined),
     ...over.repo,
@@ -1405,5 +1409,68 @@ describe('module 11 item 12 — an outcome is what was done, with its reason', (
     });
     await since.service.fulfil('dsr-1', { reason: REASON }, 'u-dpo');
     expect(since.workflow.transition).toHaveBeenCalled();
+  });
+
+  it('OWNER DECISION 242/7 — a copy is done after it was downloaded, or with how it was handed over', async () => {
+    const notTaken = { copyTakenAt: vi.fn().mockResolvedValue(null) };
+    const nine = 'ninechars';
+    const dto = (copyHandedOverNote?: string) => ({
+      reason: REASON,
+      copyHandedOverNote,
+    });
+
+    // A customer's request: no download and no line is refused; nine characters are, ten are taken.
+    const customer = inProgress('ACCESS', notTaken);
+    expect(await codeOf(customer.service.fulfil('dsr-1', dto(), 'u-dpo'))).toBe(
+      'DSR_COPY_NOT_YET_HANDED_OVER',
+    );
+    expect(
+      await codeOf(customer.service.fulfil('dsr-1', dto(nine), 'u-dpo')),
+    ).toBe('DSR_COPY_HAND_OVER_NOTE_TOO_SHORT');
+    expect(customer.workflow.transition).not.toHaveBeenCalled();
+    await customer.service.fulfil('dsr-1', dto(`${nine}.`), 'u-dpo');
+    expect(
+      (
+        customer.workflow.transition.mock.calls[0]?.[0] as {
+          data: Record<string, unknown>;
+        }
+      ).data,
+    ).toMatchObject({ copyHandedOverNote: `${nine}.` });
+
+    // Downloaded: done with no line, and none is written.
+    const taken = inProgress('ACCESS');
+    await taken.service.fulfil('dsr-1', dto(), 'u-dpo');
+    expect(
+      (
+        taken.workflow.transition.mock.calls[0]?.[0] as {
+          data: Record<string, unknown>;
+        }
+      ).data,
+    ).not.toHaveProperty('copyHandedOverNote');
+
+    // An insured person's: nothing is downloaded here, so the line is what is asked for.
+    const insured = makeService({
+      repo: {
+        findById: vi.fn().mockResolvedValue(
+          row({
+            status: 'IN_PROGRESS',
+            customerId: null,
+            insuredPersonId: 'ip-1',
+          }),
+        ),
+      },
+    });
+    expect(await codeOf(insured.service.fulfil('dsr-1', dto(), 'u-dpo'))).toBe(
+      'DSR_COPY_HAND_OVER_NOT_WRITTEN',
+    );
+    expect(insured.repo.copyTakenAt).not.toHaveBeenCalled();
+    await insured.service.fulfil('dsr-1', dto(`${nine}.`), 'u-dpo');
+    expect(insured.workflow.transition).toHaveBeenCalledTimes(1);
+
+    // Another kind of request has no copy: the line is refused, and without it nothing is asked.
+    const other = inProgress('RESTRICTION', notTaken);
+    expect(
+      await codeOf(other.service.fulfil('dsr-1', dto(`${nine}.`), 'u-dpo')),
+    ).toBe('DSR_COPY_NOTE_IS_FOR_ACCESS_ONLY');
   });
 });

@@ -1,10 +1,7 @@
-import { IsString, Length, Matches } from 'class-validator';
+import { IsString, Length } from 'class-validator';
 import { Transform } from 'class-transformer';
-import {
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-  trimIfString,
-} from '../../../common/dto.util';
+import { trimIfString } from '../../../common/dto.util';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * Process 54 — `POST /pi-risk-events/:id/mitigation` (`pi-policy.manage` /
@@ -15,8 +12,6 @@ export class RecordPiRiskEventMitigationDto {
   @Transform(trimIfString)
   @IsString()
   @Length(1, 2000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `mitigationAction ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   mitigationAction!: string;
 }

@@ -22,8 +22,10 @@ import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
+  attachRenewalProof,
   createBrokerLicense,
   getBrokerLicense,
+  openRenewalProof,
   recordRegulatoryAction,
   declareRenewalStanding,
   recordRenewalRequest,
@@ -63,6 +65,7 @@ import { Button } from '../../../components/ui/Button';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { Select } from '../../../components/ui/Select';
 import { PaperUpload } from '../../../components/paper/PaperUpload';
+import { PaperOpen } from '../../../components/paper/PaperOpen';
 import type { UploadedPaper } from '../../../lib/paper/paper-api';
 
 /**
@@ -292,9 +295,21 @@ export default function RegulatoryCompliancePage() {
   const [certificatePaper, setCertificatePaper] =
     useState<UploadedPaper | null>(null);
   const [renewalRequestedAt, setRenewalRequestedAt] = useState('');
-  /** OWNER DECISION 128 conditions 2 — the filing proof and the Central Bank's reference. */
-  const [renewalProofDocumentId, setRenewalProofDocumentId] = useState('');
+  /**
+   * OWNER DECISION 128 condition 2 — the filing proof and the Central Bank's reference.
+   * OWNER DECISION 242 — the proof is UPLOADED here; it used to be looked up in the document
+   * register, which asked the reader to have filed it somewhere else first.
+   */
+  const [renewalProofPaper, setRenewalProofPaper] =
+    useState<UploadedPaper | null>(null);
   const [renewalReference, setRenewalReference] = useState('');
+  /** The current term's filing proof as the api holds it, or null. */
+  const [renewalProof, setRenewalProof] =
+    useState<BrokerLicenseSeries['renewalProof']>(null);
+  /** OWNER DECISION 242 — the proof attached AFTER a filing that was recorded without one. */
+  const [laterProofPaper, setLaterProofPaper] =
+    useState<UploadedPaper | null>(null);
+  const [laterReference, setLaterReference] = useState('');
   // The regulator-decision draft. SANCTION is the default basis because it is the case an office
   // meets without choosing it; a suspension at the office own request is something it applied for.
   const [actionKind, setActionKind] = useState<
@@ -325,6 +340,7 @@ export default function RegulatoryCompliancePage() {
       setLicense(series.current);
       setTerms(series.terms);
       setStanding(series.standing);
+      setRenewalProof(series.renewalProof ?? null);
       // Owner decision 173 rows 18-20, from the same response as the standing above it.
       setSuspensionState(series.suspensionState);
       setNotice(series.renewalNotice);
@@ -469,12 +485,28 @@ export default function RegulatoryCompliancePage() {
          * unreachable. Sent as a pair here so the screen asks the same question the server does:
          * a date on its own opens nothing, which is the whole of «الإثبات يفتح، لا التاريخ».
          */
-        proofDocumentId: renewalProofDocumentId.trim() || undefined,
+        proofPaperId: renewalProofPaper?.id,
         referenceNumber: renewalReference.trim() || undefined,
       });
       setRenewalRequestedAt('');
-      setRenewalProofDocumentId('');
+      setRenewalProofPaper(null);
       setRenewalReference('');
+    });
+  }
+
+  /**
+   * OWNER DECISION 242 — the proof of a filing that was recorded without one. A separate act
+   * from the filing: it does not touch the date, and the api takes it once.
+   */
+  async function submitLaterProof() {
+    if (laterProofPaper === null) return;
+    await run(async () => {
+      await attachRenewalProof({
+        proofPaperId: laterProofPaper.id,
+        referenceNumber: laterReference.trim(),
+      });
+      setLaterProofPaper(null);
+      setLaterReference('');
     });
   }
 
@@ -522,6 +554,19 @@ export default function RegulatoryCompliancePage() {
         tabStripLabel={t('rcHeading')}
         data-regulatory-tabs
       >
+        {/*
+          🔴 A REFUSED ACT IS SAID ON THE TAB WHERE IT WAS PRESSED (found by module 18's fixture
+          for the renewal proof, OWNER DECISION 242). Every act on this screen goes through
+          `run`, on all three tabs, and its refusal was drawn inside the CALENDAR tab alone —
+          left there when the page became tabs. A filing, a declaration, a new term or a scope
+          line the api refused therefore changed nothing and said nothing. Drawn once, above
+          whichever tab is open.
+        */}
+        {actionError ? (
+          <div data-regulatory-act-error="">
+            <ErrorState title={actionError} />
+          </div>
+        ) : null}
         {tab === 'licence' ? (
           <>
           {/* MODULE 16 — the staff shortfall and the officer's missing papers, each to its reader. */}
@@ -596,6 +641,33 @@ export default function RegulatoryCompliancePage() {
                         : t('rcNotFiled')}
                     </Td>
                   </Tr>
+                  {/*
+                    OWNER DECISION 242 — the filing proof, where the filing is: opened from here,
+                    with the Central Bank's number for it beside it. Shown only when one is held;
+                    a filing with no proof is said, with its next step, in the section below.
+                  */}
+                  {renewalProof ? (
+                    <>
+                      <Tr data-renewal-proof-held="">
+                        <Td>{t('m18cRenewalProofHeld')}</Td>
+                        <Td>
+                          <PaperOpen
+                            doc={renewalProof.document}
+                            fetchPaper={() => openRenewalProof(license.id)}
+                            testId="license-renewal-proof-open"
+                          />
+                        </Td>
+                      </Tr>
+                      <Tr>
+                        <Td>{t('rcRenewalReferenceLabel')}</Td>
+                        <Td>
+                          <Ltr data-renewal-proof-reference="">
+                            {renewalProof.referenceNumber}
+                          </Ltr>
+                        </Td>
+                      </Tr>
+                    </>
+                  ) : null}
                   {license.expectedExpiryForThreeYearTerm ? (
                     <Tr>
                       <Td>{t('rcExpectedThreeYearExpiry')}</Td>
@@ -1055,27 +1127,24 @@ export default function RegulatoryCompliancePage() {
                     and the api refuses one without the other.
                   */}
                   {/*
-                    🔴 A PICKER, NOT A TYPED uuid — `check:typed-identifiers` refused the text input
-                    and was right: «nobody knows a uuid», and the proof is a document somebody has
-                    just scanned and named.
+                    🔴 OWNER DECISION 242 — THE PROOF IS UPLOADED HERE. It was a search of the
+                    office's document register (and before that a typed id): the reader had to
+                    have filed the stamped copy somewhere else first, and a licence manager
+                    without `document.read` was offered no proof box at all.
 
-                    ⚠️ GATED ON `document.read`, which is NOT implied by `license.manage`. The picker
-                    searches the office's whole document register, so offering it to somebody who may
-                    not read that register would be a way around `document.read` — the same reasoning
-                    `/audit-trail` records at its own document chooser. A licence manager without it
-                    keeps a working screen: the filing still records with its date, and the proof is
-                    attached by somebody who may see the register.
+                    ⟶ `PaperUpload` stores the file (`POST /papers`, which `license.manage`
+                      opens) and the filing names it. No register is searched, so nothing is
+                      gated on `document.read` any more.
                   */}
-                  {hasPermission(user, 'document.read') ? (
-                    <div data-renewal-proof="">
-                      <EntitySearch
-                        kind="document"
-                        value={renewalProofDocumentId}
-                        onChange={setRenewalProofDocumentId}
-                        label={t('rcRenewalProofLabel')}
-                      />
-                    </div>
-                  ) : null}
+                  <div data-renewal-proof="">
+                    <PaperUpload
+                      label={t('rcRenewalProofLabel')}
+                      name="proofPaperId"
+                      value={renewalProofPaper}
+                      onChange={setRenewalProofPaper}
+                      testId="license-renewal-proof-paper"
+                    />
+                  </div>
                   <label style={labelStyle}>
                     {t('rcRenewalReferenceLabel')}
                     <TextInput
@@ -1097,6 +1166,65 @@ export default function RegulatoryCompliancePage() {
                   >
                     {t('rcRecordRenewalButton')}
                   </button>
+                </div>
+              ) : null}
+              {/*
+                🔴 OWNER DECISION 242 — A FILING RECORDED WITHOUT ITS PROOF HAD NO WAY TO TAKE ONE.
+                The filing block above disappears once a date is recorded (art. 11 measures
+                lateness from it, so it is write-once), and the proof box went with it: an office
+                that noted its filing before scanning the stamped copy could never attach it.
+
+                ⟶ Its own act, offered only in exactly that state, and taken ONCE — the api
+                  refuses a second proof by name. It does not touch the filing date.
+
+                ⚠️ «تجديد الترخيص» throughout: the office's own licence with the Central Bank,
+                never a policy's renewal.
+              */}
+              {canManage && license.renewalRequestedAt && renewalProof === null ? (
+                <div data-renewal-proof-later="">
+                  <h3 style={licenceSubHeadingStyle}>
+                    {t('m18cRenewalProofLaterHeading')}
+                  </h3>
+                  <p>{t('m18cRenewalProofLaterIntro')}</p>
+                  <PaperUpload
+                    label={t('rcRenewalProofLabel')}
+                    name="laterProofPaperId"
+                    value={laterProofPaper}
+                    onChange={setLaterProofPaper}
+                    testId="license-renewal-proof-later-paper"
+                  />
+                  <label style={labelStyle}>
+                    {t('rcRenewalReferenceLabel')}
+                    <TextInput
+                      type="text"
+                      aria-label={t('rcRenewalReferenceLabel')}
+                      data-renewal-proof-later-reference=""
+                      value={laterReference}
+                      onChange={(e) => setLaterReference(e.target.value)}
+                    />
+                  </label>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    data-renewal-proof-attach=""
+                    disabled={
+                      busy ||
+                      laterProofPaper === null ||
+                      laterReference.trim() === ''
+                    }
+                    disabledReason={
+                      laterProofPaper === null
+                        ? t('errRequired', { الخانة: t('rcRenewalProofLabel') })
+                        : laterReference.trim() === ''
+                          ? t('errRequired', {
+                              الخانة: t('rcRenewalReferenceLabel'),
+                            })
+                          : undefined
+                    }
+                    onClick={() => void submitLaterProof()}
+                  >
+                    {t('m18cRenewalProofAttach')}
+                  </Button>
                 </div>
               ) : null}
               {/*
@@ -1601,7 +1729,6 @@ export default function RegulatoryCompliancePage() {
             </Form>
           ) : null}
 
-          {actionError ? <ErrorState title={actionError} /> : null}
           {itemsLoadError ? <ErrorState title={itemsLoadError} /> : null}
 
           {items ? (

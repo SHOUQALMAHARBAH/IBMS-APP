@@ -43,6 +43,8 @@ export class ProspectRepository {
       where: {
         salesOwnerUserId: filter.salesOwnerUserId,
         id: filter.id ? { in: filter.id } : undefined,
+        // OWNER DECISION 242/1 — the file of a lead who was erased goes out of the list with him.
+        NOT: { lead: { identityErasedAt: { not: null } } },
       },
       orderBy: { createdAt: 'desc' },
     });

@@ -416,6 +416,18 @@ export class RegulatoryReturnsRepository {
     });
   }
 
+  /** MODULE 18 item 4 — the policies a renewal-notice violation is already recorded for. */
+  async violationPolicyIds(): Promise<Set<string>> {
+    const rows = await this.prisma.client.insurerViolationReport.findMany({
+      where: {
+        policyId: { not: null },
+        kind: { in: ['LATE_RENEWAL_NOTICE', 'NO_RENEWAL_NOTICE'] },
+      },
+      select: { policyId: true },
+    });
+    return new Set(rows.map((row) => row.policyId as string));
+  }
+
   findViolation(id: string) {
     return this.prisma.client.insurerViolationReport.findUnique({
       where: { id },

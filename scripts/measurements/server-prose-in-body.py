@@ -310,12 +310,6 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
         "scan.benchmarkLines": (VOCABULARY, "Insurance LINE names from the managed catalogue."),
         "scan.gapLines": (VOCABULARY, "Insurance LINE names from the managed catalogue."),
     },
-    os.path.join("app", "(app)", "internal-controls", "page.tsx"): {
-        "row.roles": (
-            VOCABULARY,
-            "Role NAMES as the office defined them — the office's own words, not ours.",
-        ),
-    },
     os.path.join("app", "(app)", "prospects", "[id]", "page.tsx"): {
         "prospect.productsOfInterest": (
             VOCABULARY,

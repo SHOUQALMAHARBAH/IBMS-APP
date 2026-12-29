@@ -2,17 +2,13 @@ import {
   IsIn,
   IsOptional,
   IsUUID,
-  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { emptyStringToUndefined, trimIfString } from '../../../common/dto.util';
-import {
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-  SERVICE_REQUEST_TYPES,
-} from '../service-request.config';
+import { SERVICE_REQUEST_TYPES } from '../service-request.config';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * Process 41 — `POST /service-requests` (`service-request.manage` / Sales,
@@ -43,9 +39,7 @@ export class CreateServiceRequestDto {
   @Transform(emptyStringToUndefined)
   @MinLength(3)
   @MaxLength(2000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `detail ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   detail?: string;
 
   /** Optionally assign the request to a handler at creation. */

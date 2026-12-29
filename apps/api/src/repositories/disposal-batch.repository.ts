@@ -40,16 +40,26 @@ export type DisposalBatchWithAct = Prisma.DisposalBatchGetPayload<{
 export class DisposalBatchRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** The batch and the records it names, together or not at all. */
+  /**
+   * The batch and the records it names, together or not at all.
+   *
+   * OWNER DECISION 242/1 — a line names a customer or a lead. The batch hangs on the customer file's
+   * period only when it names a customer: a lead has no row of the retention table, and what stops his
+   * erasure (an order of a court on everyone) is read by `erase_under_rule` itself.
+   */
   createNaming(
     customerIds: readonly string[],
+    leadIds: readonly string[],
     nominatedByUserId: string,
   ): Promise<DisposalBatchWithAct> {
     return this.prisma.client.$transaction(async (tx) => {
-      const category = await tx.retentionScheduleItem.findFirst({
-        where: { recordCategory: 'CustomerFile' },
-        select: { id: true },
-      });
+      const category =
+        customerIds.length === 0
+          ? null
+          : await tx.retentionScheduleItem.findFirst({
+              where: { recordCategory: 'CustomerFile' },
+              select: { id: true },
+            });
       const batch = await tx.disposalBatch.create({
         data: {
           nominatedByUserId,
@@ -58,10 +68,13 @@ export class DisposalBatchRepository {
         include: DISPOSAL_INCLUDE,
       });
       await tx.disposalBatchItem.createMany({
-        data: customerIds.map((customerId) => ({
-          disposalBatchId: batch.id,
-          customerId,
-        })),
+        data: [
+          ...customerIds.map((customerId) => ({
+            disposalBatchId: batch.id,
+            customerId,
+          })),
+          ...leadIds.map((leadId) => ({ disposalBatchId: batch.id, leadId })),
+        ],
       });
       return batch;
     });

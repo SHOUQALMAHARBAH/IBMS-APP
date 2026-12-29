@@ -1,8 +1,5 @@
-import { IsString, Length, Matches } from 'class-validator';
-import {
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-} from '../../../common/dto.util';
+import { IsString, Length } from 'class-validator';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /** M04 — `POST /dsr/:id/reject` (`dsr.handle`). Legal from RECEIVED,
  * IDENTITY_VERIFIED, or IN_PROGRESS (`WORKFLOW_TRANSITIONS.
@@ -11,8 +8,6 @@ import {
 export class RejectDsrDto {
   @IsString()
   @Length(1, 1000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `reason ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   reason!: string;
 }

@@ -125,6 +125,13 @@ export class BlockedRecordRepository {
     });
   }
 
+  /** How many files of this office are blocked now. */
+  countBlocked(): Promise<number> {
+    return this.prisma.client.customer.count({
+      where: { blockedOn: { not: null } },
+    });
+  }
+
   /** Writes the blocked stage of every customer of this office. Answers how many changed. */
   async refresh(organizationId: string): Promise<number> {
     const [row] = await this.prisma.client.$queryRaw<{ n: number }[]>`

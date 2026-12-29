@@ -39,8 +39,9 @@ export function customerOwnerScope(actor: VisibilityActor): string | null {
 /** A written reason is ten characters at least — the floor every written reason here has. */
 export const WRITTEN_REASON_MIN = 10;
 
-/** How long before its end a policy held through another broker raises a renewal opportunity. */
-export const HELD_POLICY_RENEWAL_LEAD_DAYS = 90;
+// MODULE 18 ITEM 2 — how long before its end a policy held through another broker raises a renewal
+// opportunity is the OFFICE's own renewal window now (`RenewalService.window`). The ninety days
+// that stood here are that window's first value.
 
 /** The legal-values row of art. 22/ي: six months at most. */
 export const WIND_DOWN_MAX_MONTHS_CODE =

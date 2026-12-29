@@ -187,6 +187,10 @@ async function mockDisposalSides(page: Page) {
   await page.route('http://localhost:4000/disposal-batches/due', (route) =>
     route.fulfill({ status: 200, json: [] }),
   );
+  // Owner decision 242/1: the leads who never became customers, read beside the customers.
+  await page.route('http://localhost:4000/disposal-batches/due-leads', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
   await page.route(
     'http://localhost:4000/disposal-batches/erased-list',
     (route) =>

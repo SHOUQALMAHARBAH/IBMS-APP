@@ -50,6 +50,7 @@ const CONSENT_RECORDS = [
     grantedAt: "2026-09-04T09:00:00.000Z",
     withdrawnAt: null,
     isActive: true,
+    hasSignedPaper: false,
     createdAt: "2026-09-04T09:00:00.000Z",
   },
   {
@@ -66,6 +67,7 @@ const CONSENT_RECORDS = [
     grantedAt: null,
     withdrawnAt: null,
     isActive: false,
+    hasSignedPaper: false,
     createdAt: "2026-08-01T09:00:00.000Z",
   },
 ];
@@ -352,4 +354,90 @@ test("an insured person and a lead are found by name, and changing the kind drop
   await expect.poll(() => body).not.toBeNull();
   expect(body).toMatchObject({ leadId: "lead-3", channel: "PHONE" });
   expect(body).not.toHaveProperty("insuredPersonId");
+  // Owner decision 242/4: the paper is optional, and without one nothing is sent about one.
+  expect(body).not.toHaveProperty("signedPaperId");
+});
+
+/*
+ * OWNER DECISION 242/4 — the signed consent paper: an OPTIONAL box beside the consent. What the api
+ * keeps and refuses is proved in `module-18-left-b.e2e-spec.ts`.
+ */
+test("a signed paper goes with the consent by its id, nothing is saved while it uploads, and a consent that holds one opens it from its row", async ({
+  page,
+}) => {
+  await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
+  await mockConsentRecords(page);
+  await page.route("http://localhost:4000/consent-records**", (route) =>
+    route.request().method() === "GET"
+      ? route.fulfill({
+          status: 200,
+          json: CONSENT_RECORDS.map((row) =>
+            row.id === "consent-1" ? { ...row, hasSignedPaper: true } : row,
+          ),
+        })
+      : route.fallback(),
+  );
+  await page.route(
+    "http://localhost:4000/consent-records/consent-1/signed-paper",
+    (route) =>
+      route.fulfill({
+        contentType: "application/pdf",
+        body: "%PDF-1.4 the signed consent",
+      }),
+  );
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("http://localhost:4000/papers", async (route) => {
+    await held;
+    return route.fulfill({
+      status: 201,
+      json: { id: "paper-9", fileName: "signed-consent.pdf" },
+    });
+  });
+  await page.goto("/consent");
+
+  // The consent that holds a paper offers it; the one that holds none offers nothing.
+  const saved = page.waitForEvent("download");
+  await page.getByTestId("consent-signed-paper-open-consent-1").click();
+  await saved;
+  await expect(page.getByTestId("consent-signed-paper-open-consent-1")).toBeVisible();
+  await expect(page.getByTestId("consent-signed-paper-open-consent-2")).toHaveCount(0);
+
+  await page.getByTestId("consent-new").click();
+  const panel = page.getByTestId("consent-panel");
+  await panel.getByLabel("Data subject kind").selectOption("lead");
+  await pickEntity(
+    page,
+    "lead",
+    { id: "lead-3", fullName: "Omar Saleh", status: "CONTACTED" },
+    { route: "http://localhost:4000/leads/search**", term: "Omar" },
+  );
+  let body: Record<string, unknown> | null = null;
+  await page.route("http://localhost:4000/consent-records", (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    body = route.request().postDataJSON() as Record<string, unknown>;
+    return route.fulfill({ status: 201, json: { id: "consent-new" } });
+  });
+  await panel.locator('[data-consent-box="processing"]').check();
+  await panel.locator('[data-consent-channel-option="IN_PERSON"]').check();
+  const record = panel.getByRole("button", { name: "Record decision" });
+  await expect(record).toBeEnabled();
+  await expect(panel).toContainText("The signed consent paper (optional)");
+  await panel.getByTestId("consent-signed-paper").setInputFiles({
+    name: "signed-consent.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4 fixture"),
+  });
+  // While the file is on its way the consent cannot be saved without it.
+  await expect(record).toBeDisabled();
+  release();
+  await expect(panel.getByTestId("consent-signed-paper-name")).toHaveText(
+    "signed-consent.pdf",
+  );
+  await expect(record).toBeEnabled();
+  await record.click();
+  await expect.poll(() => body).not.toBeNull();
+  expect(body).toMatchObject({ leadId: "lead-3", signedPaperId: "paper-9" });
 });

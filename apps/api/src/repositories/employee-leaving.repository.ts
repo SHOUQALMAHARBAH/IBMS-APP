@@ -133,7 +133,13 @@ export class EmployeeLeavingRepository {
         take,
       }),
       c.lead.findMany({
-        where: { ownerUserId: userId, status: { in: [...OPEN_LEAD.in] } },
+        // OWNER DECISION 242/1 — an erased lead keeps the stage he was erased in and is no open work:
+        // the database refuses every write on his row, and one such row would stop the whole hand-over.
+        where: {
+          ownerUserId: userId,
+          status: { in: [...OPEN_LEAD.in] },
+          identityErasedAt: null,
+        },
         select: { id: true, fullName: true },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         take,
@@ -488,7 +494,7 @@ export class EmployeeLeavingRepository {
     }
     for (const { id } of work.leads) {
       const r = await tx.lead.updateMany({
-        where: { id, ownerUserId: fromUserId },
+        where: { id, ownerUserId: fromUserId, identityErasedAt: null },
         data: { ownerUserId: toUserId },
       });
       if (r.count === 0) continue;

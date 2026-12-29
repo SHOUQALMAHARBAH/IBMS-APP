@@ -1593,6 +1593,32 @@ const customerService: PermissionSeed[] = [
       "Run the renewal lead-time sweep, walk a renewal case through RenewalStatus, and set its re-marketing triggers",
     roles: [SALES, PLACEMENT, MANAGER],
   },
+  // MODULE 18 (2027-01-02) — three codes for renewal. Demo offices only: nothing is granted to a
+  // role in a real office and nothing is in the new-office template (decision 131).
+  {
+    code: "renewal.window.manage",
+    module: "insurance-operations",
+    description:
+      "Set how many days before a policy ends the office starts working on its renewal, for one insurance line. The office-wide figure is a row of the durations table. The law's own dates are not changed by it.",
+    introducedAt: "2027-01-02",
+    roles: [MANAGER],
+  },
+  {
+    code: "renewal.notice.record",
+    module: "insurance-operations",
+    description:
+      "Record the insurer's renewal notice with the day it arrived and the terms it offers, and record that the customer was told the end date of his policy or the insurer's wish to renew, by which channel and when.",
+    introducedAt: "2027-01-02",
+    roles: [SALES, PLACEMENT, MANAGER],
+  },
+  {
+    code: "renewal.rate.read",
+    module: "insurance-operations",
+    description:
+      "Read the renewal rate of a year by insurance line, by insurer and by employee, and open the renewals each figure counts.",
+    introducedAt: "2027-01-02",
+    roles: [MANAGER, EXEC],
+  },
 ];
 
 // ----------------------------------------------------------------------

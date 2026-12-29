@@ -166,8 +166,14 @@ export function fulfilDsr(
   id: string,
   confirmNoOpenRetentionHold: boolean | undefined,
   reason: string,
+  /** Owner decision 242/7 — how the copy was handed over, for a copy that was not downloaded. */
+  copyHandedOverNote?: string,
 ): Promise<DataSubjectRequest> {
-  return apiPost(`/dsr/${id}/fulfil`, { confirmNoOpenRetentionHold, reason });
+  return apiPost(`/dsr/${id}/fulfil`, {
+    confirmNoOpenRetentionHold,
+    reason,
+    ...(copyHandedOverNote ? { copyHandedOverNote } : {}),
+  });
 }
 
 export function partiallyFulfilDsr(
@@ -292,7 +298,12 @@ export interface DsrHandling {
     recordedAt: string;
   }[];
   /** Each of the next four is null unless the request is of its own kind. */
-  copy: { sections: string[]; takenAt: string | null } | null;
+  copy: {
+    sections: string[];
+    takenAt: string | null;
+    /** Owner decision 242/7 — how the copy was handed over, where the office wrote it. */
+    handedOverNote: string | null;
+  } | null;
   correctionsRecorded: number | null;
   erasure: {
     answer: 'NOT_DUE' | 'DUE' | 'COURT_HOLD' | 'ERASED';

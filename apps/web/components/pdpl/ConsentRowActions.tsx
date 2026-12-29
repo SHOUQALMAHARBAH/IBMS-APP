@@ -11,7 +11,11 @@
 
 import { Button } from '../ui/Button';
 import { useLanguage } from '../../lib/i18n/language-context';
-import type { ConsentRecord } from '../../lib/pdpl/consent-api';
+import {
+  downloadConsentSignedPaper,
+  type ConsentRecord,
+} from '../../lib/pdpl/consent-api';
+import { OpenPaperButton } from '../regulatory-returns/shared';
 import { consentActionRowStyle } from './consent.styles';
 
 export function ConsentRowActions({
@@ -32,12 +36,26 @@ export function ConsentRowActions({
   /* ⛔ A withdrawn or never-granted consent has nothing to withdraw, and a reader without
      `consent.manage` may not act at all — so the cell says so with the declared em dash rather
      than drawing two controls whose press can only fail. */
+  /* OWNER DECISION 242/4 — a consent whose signed paper the office holds says so here, on every
+     list, and opens it. It outlives a withdrawal: the paper is the proof of what was agreed. */
+  const signedPaper =
+    canManage && record.hasSignedPaper ? (
+      <OpenPaperButton
+        label={t('m18bConsentSignedPaperOpen')}
+        fileName={null}
+        fallbackName={t('m18bConsentSignedPaperFile')}
+        fetchPaper={() => downloadConsentSignedPaper(record.id)}
+        testId={`consent-signed-paper-open-${record.id}`}
+      />
+    ) : null;
+
   if (!canManage || !record.isActive) {
-    return <>{t('commonEmptyField')}</>;
+    return signedPaper ?? <>{t('commonEmptyField')}</>;
   }
 
   return (
     <span style={consentActionRowStyle}>
+      {signedPaper}
       <Button
         variant="secondary"
         size="sm"

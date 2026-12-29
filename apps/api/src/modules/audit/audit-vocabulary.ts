@@ -159,6 +159,7 @@ export const AUDIT_VALUE_WORDS: ReadonlySet<string> = new Set([
     deletion_notice_lead disposal_batch_execution dpia_review dsr_access_deletion
     dsr_correction_objection erasure_cancellation_window incident_containment
     incident_senior_management_notification kyc_edd_review kyc_standard_review
+    lead_erasure_offer renewal_idle
     legal_hold_necessity_review mandate_link_expiry quarterly_access_review refused_import_row
     renewal_workflow_start replaced_medical_report rfq_quote_response sanctions_match_review
     service_request_fulfilment staff_approval_expiry_alert termination_access_revocation

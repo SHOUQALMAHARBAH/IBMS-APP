@@ -82,6 +82,46 @@ export interface DpiaSignatureView {
   signedAt: string;
   /** Present on a second row of the same person, in an office that declared combined duties. */
   combinedDutyAct: CombinedDutyActView | null;
+  /**
+   * OWNER DECISION 242/5 — the officer signed this row on PAPER: who uploaded the paper and when.
+   * On such a row `nameShown` is the officer's own name and `signedByUserId` the uploader, whose
+   * upload is not his signature. The paper is opened from `GET …/:id/officer-paper`.
+   */
+  onPaper: { uploadedByName: string | null; uploadedAt: string } | null;
+}
+
+/** Rows a person signed in his own name. A paper he uploaded for the officer is not one of them. */
+export function signedInOwnName<T extends { paperDocumentId: string | null }>(
+  signatures: readonly T[],
+): T[] {
+  return signatures.filter((s) => s.paperDocumentId === null);
+}
+
+/** Another assessment, as this one names it: which one, and the day it was begun. */
+export interface DpiaLinkView {
+  id: string;
+  subject: string;
+  createdAt: string;
+}
+export function dpiaLinkView(row: {
+  id: string;
+  subject: string;
+  createdAt: Date;
+}): DpiaLinkView {
+  return {
+    id: row.id,
+    subject: row.subject,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+/** What an assessment is tied to, read beside it: never part of what was signed. */
+export interface DpiaLinks {
+  /** OWNER DECISION 242/6 — the closed assessment this one began as, and those begun from it. */
+  copiedFrom: DpiaLinkView | null;
+  copies: DpiaLinkView[];
+  /** The short screening it was opened from: its id and its day. ⛔ Not its text, which is another code's. */
+  screening: { id: string; createdAt: string } | null;
 }
 
 export function dpiaListItem(
@@ -106,9 +146,11 @@ export type DpiaListItem = ReturnType<typeof dpiaListItem>;
 export function dpiaAssessmentView(
   row: DpiaAssessmentRow,
   names: ReadonlyMap<string, string>,
+  links: DpiaLinks = { copiedFrom: null, copies: [], screening: null },
 ) {
   return {
     ...dpiaListItem(row, names),
+    ...links,
     controllerName: row.controllerName,
     ...(Object.fromEntries(DPIA_TEXT_FIELDS.map((f) => [f, row[f]])) as Record<
       DpiaTextField,
@@ -137,6 +179,13 @@ export function dpiaAssessmentView(
       summary: s.summary,
       signedAt: s.signedAt.toISOString(),
       combinedDutyAct: combinedDutyActView(s.combinedDutyAct),
+      onPaper:
+        s.paperDocumentId === null
+          ? null
+          : {
+              uploadedByName: names.get(s.signedByUserId) ?? null,
+              uploadedAt: s.signedAt.toISOString(),
+            },
     })),
     updatedAt: row.updatedAt.toISOString(),
   };

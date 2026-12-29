@@ -162,6 +162,13 @@ const BY_RULE: Readonly<Record<string, Sentence>> = {
     needsLabel: true,
   },
 
+  /*
+   * OWNER DECISION 242 — twelve digits or more in a row in a free text. It arrived as `matches`
+   * and took #17, «صيغة {الخانة} غير صحيحة.», which says nothing about digits. The api names the
+   * rule now, and the sentence says what is refused and why. It names no box: it stands under one.
+   */
+  noLongDigitRun: { key: 'm18cNoLongDigitRun', needsLabel: false },
+
   /* #18 — email. */
   isEmail: { key: 'errEmail', needsLabel: false },
 

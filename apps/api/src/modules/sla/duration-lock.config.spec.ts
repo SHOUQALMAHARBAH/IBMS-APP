@@ -119,7 +119,9 @@ describe('what the SHIPPED durations actually cite — the measurement', () => {
       // 6 → 7: `mandate_link_expiry` (module 4), the office's own as well.
       // 7 → 8: `mandate_ending_soon` (module 7), the same.
       // 8 → 14: module 11's five waits before a deletion, and the staff alert.
-      INTERNAL_POLICY: 14,
+      // 14 → 16: module 18's idle renewal (`renewal_idle`) and the year after which a lead who
+      // never became a customer is offered for erasure (`lead_erasure_offer`, decision 242).
+      INTERNAL_POLICY: 16,
       OPERATIONAL: 3,
     });
   });

@@ -43,6 +43,30 @@ export class DpiaScreeningRepository {
     });
   }
 
+  /**
+   * Owner decision 242/6 — the full assessments opened from these screenings, by screening,
+   * oldest first. Bounded by the caller's own page of screenings.
+   */
+  async assessmentsOpenedFrom(
+    screeningIds: readonly string[],
+  ): Promise<Map<string, { id: string; createdAt: Date }[]>> {
+    const found = new Map<string, { id: string; createdAt: Date }[]>();
+    if (screeningIds.length === 0) return found;
+    const rows = await this.prisma.client.dpiaAssessment.findMany({
+      where: { screeningId: { in: [...screeningIds] } },
+      select: { id: true, createdAt: true, screeningId: true },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: 500,
+    });
+    for (const row of rows) {
+      if (row.screeningId === null) continue;
+      const list = found.get(row.screeningId) ?? [];
+      list.push({ id: row.id, createdAt: row.createdAt });
+      found.set(row.screeningId, list);
+    }
+    return found;
+  }
+
   /** Only from DPO_REVIEW_REQUIRED, only once, only if not escalated. */
   recordReview(id: string, dpoReviewedAt: Date): Promise<Prisma.BatchPayload> {
     return this.prisma.client.dpiaScreening.updateMany({

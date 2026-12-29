@@ -1,25 +1,82 @@
 import {
+  ConflictException,
+  HttpException,
   Injectable,
   Logger,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { Prisma, type RenewalCase, type RenewalStatus } from '@ibms/db';
-import { RenewalCaseRepository } from '../../repositories/renewal-case.repository';
+import {
+  Prisma,
+  type ClaimNoticeChannel,
+  type PolicyEndNoticeKind,
+  type RenewalCase,
+  type RenewalLostReason,
+  type RenewalOutcome,
+  type RenewalStatus,
+} from '@ibms/db';
+import {
+  RenewalCaseRepository,
+  type HeldPolicyRow,
+  type RenewalCaseWithContext,
+  type RenewalWindow,
+  type RenewalWorkFilter,
+} from '../../repositories/renewal-case.repository';
+import { EndorsementRepository } from '../../repositories/endorsement.repository';
+import { LegalValueRepository } from '../../repositories/legal-value.repository';
+import { RetentionCaseRepository } from '../../repositories/retention-case.repository';
+import { insurerNamePair } from '../../repositories/insurer-identity';
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import { SlaTimerService } from '../sla/sla-timer.service';
 import { LossRatioService } from '../loss-ratio/loss-ratio.service';
+import { WorkingCalendarService } from '../calendar/working-calendar.service';
+import { businessDayOptionsFor } from '../calendar/working-calendar.config';
+import { premiumInForce } from '../endorsement/endorsement.config';
+import { scheduleInForce } from '../policy/policy-content.config';
 import {
-  DEFAULT_RENEWAL_LEAD_TIME_DAYS,
+  jordanDayBounds,
+  todayInJordan,
+} from '../regulatory-returns/regulatory-shared';
+import { dayFromIso } from '../regulatory-returns/regulatory-returns.config';
+import { ARTICLE_15_D_LEGAL_VALUE_CODES } from '../compliance-risk/article-15-d.config';
+import {
   deriveRenewalCaseView,
   isOpenRenewalStatus,
+  issuedForRenewal,
+  OPEN_RENEWAL_STATUSES,
+  RENEWAL_WINDOW_WORKFLOW,
   renewalCaseAuditSnapshot,
   renewalDueAt,
+  renewalStanding,
+  workingDaysUntil,
   type RenewalCaseView,
+  type RenewalViewContext,
 } from './renewal.config';
+import {
+  addDays,
+  amountsOf,
+  compareTerms,
+  daysBetween,
+  iso,
+  RENEWAL_LEGAL_CODES,
+  RENEWAL_NOTE_MIN_LENGTH,
+  renewalRatePercent,
+  renewedOutcome,
+  termsAreWorse,
+  worseKinds,
+  type RateCounts,
+  type RenewalFigure,
+  type TermKind,
+  type TermRow,
+  type TermsSide,
+} from './renewal-rules.config';
 import { LicenseGateService } from '../compliance-risk/license-gate.service';
+import {
+  RenewalChainReader,
+  type RenewalChainReading,
+} from './renewal-chain.reader';
 import { refusal } from '../../common/domain-refusal-codes';
 
 export interface RenewalSweepResult {
@@ -27,38 +84,68 @@ export interface RenewalSweepResult {
   opened: number;
   skippedAlreadyOpen: number;
   failed: number;
+  /** Module 18 — open cases that got the renewal opportunity they never had. */
+  opportunitiesAttached: number;
+  /** Module 18 — cases whose new policy was already issued and that were closed as renewed. */
+  settled: number;
 }
 
-/**
- * Part 3.9 — Renewal Management. The module `IMPROVEMENTS.md` §3.6 records as
- * "not existing now blocks THREE things":
- *
- *  1. `LossRatioService.recomputeForPolicy` upserts a `LossRatio` per
- *     `RenewalCase` and was a logged no-op in every environment, because no
- *     policy had one. Opening a case here gives it a parent, and the case
- *     opening triggers the first recompute.
- *  2. `RetentionCaseService.runSweep` (Process 46) reads
- *     `RenewalCase.status`/`.triggeredAt` to auto-open a retention case on
- *     lapse risk or renewal inactivity — entirely inert without a producer.
- *  3. `renewal_workflow_start` was one of only two `SLA_REGISTRY` entries
- *     with no caller anywhere, which Part G's "every SLA timer has an actual
- *     escalation job, not a text note" gate fails on.
- *
- * SCOPE — deliberately the TRIGGER and the LIFECYCLE, not a second copy of
- * Domain B. A renewal that goes to market re-uses the existing
- * Opportunity → RFQ → Quotation → Comparison → Recommendation chain
- * (`RenewalCase.opportunity` is already in the schema for exactly that); this
- * module opens the case, walks its status, and carries the two re-marketing
- * trigger flags. Building a parallel renewal-quotation stack would be the
- * two-sources-of-truth mistake `IMPROVEMENTS.md` §3.1 already records once.
- *
- * `RenewalCase` IS a `WorkflowTransitionService` entity — its map has existed
- * in `WORKFLOW_TRANSITIONS` since A.6 with no caller. Status moves ONLY
- * through the engine. No maker/checker: opening and progressing a renewal is
- * single-actor Sales/Placement work (`maker-checker-segregation.md` § "what
- * does NOT trigger this rule"); the approval gate on a renewal that goes to
- * market is the existing Broker Recommendation (#16).
- */
+export interface RenewalCaseRecord extends RenewalCaseView {
+  /** Item 7 — the old terms beside the offered ones. */
+  terms: TermRow[];
+  /** The day the old terms are read on: the policy's last day. */
+  termsAsOf: string | null;
+  /** Where the old deductible and exclusions come from, where they are known. */
+  oldDeductibleAsAtPlacement: boolean;
+  worseKinds: TermKind[];
+  insurerNotices: {
+    id: string;
+    receivedOn: string;
+    wishesToRenew: boolean;
+    premium: string | null;
+    hasPaper: boolean;
+    recordedByName: string | null;
+    recordedAt: string;
+  }[];
+  endNotices: {
+    id: string;
+    kind: PolicyEndNoticeKind;
+    toldOn: string;
+    channel: ClaimNoticeChannel;
+    recordedByName: string | null;
+    recordedAt: string;
+  }[];
+  chain: RenewalChainReading;
+  outcomeNote: string | null;
+  notRemarketedReason: string | null;
+  /** The fewest insurers a request must reach (art. 15/د), for the outcome form's own check. */
+  minInsurers: number | null;
+}
+
+export interface HeldPolicyWorkRow {
+  id: string;
+  customerId: string;
+  customerLegalName: string;
+  customerNumber: number;
+  policyNumber: string | null;
+  insurerName: string;
+  insurerNameAr: string | null;
+  insuranceLine: string | null;
+  insuranceLineAr: string | null;
+  endsOn: string;
+  daysToEnd: number;
+  workingDaysToEnd: number;
+  renewalOpportunityId: string | null;
+}
+
+export interface RenewalRateGroup {
+  key: string;
+  name: string;
+  nameAr: string | null;
+  counts: RateCounts;
+  ratePercent: number | null;
+}
+
 @Injectable()
 export class RenewalService {
   private readonly logger = new Logger(RenewalService.name);
@@ -70,66 +157,248 @@ export class RenewalService {
     private readonly lossRatio: LossRatioService,
     private readonly audit: AuditService,
     private readonly licenseGate: LicenseGateService,
+    // Module 18 — appended, so a spec that builds this service by hand keeps its positions.
+    private readonly legalValues: LegalValueRepository,
+    private readonly calendars: WorkingCalendarService,
+    private readonly retention: RetentionCaseRepository,
+    private readonly endorsements: EndorsementRepository,
+    private readonly chains: RenewalChainReader,
   ) {}
 
-  // --- 1. detection sweep ------------------------------------------------
+  // ─── The office's own window (item 2) ────────────────────────────────────────────────────
 
   /**
-   * Open a `RenewalCase` for every ACTIVE policy inside the lead-time window
-   * that has none. Per-row isolated (the `CrossSellDetectionScheduler` /
-   * `ClaimFollowUpScheduler` shape) — one bad row never aborts the sweep.
+   * How far ahead the office starts on a renewal: its own durations row for every line, and its
+   * own figure for each line it named. NULL where the office has no such row in force — then
+   * nothing is opened, because no figure of the code stands in for the office's.
    */
-  async runSweep(
-    actorUserId: string,
-    leadTimeDays = DEFAULT_RENEWAL_LEAD_TIME_DAYS,
-  ): Promise<RenewalSweepResult> {
-    const windowEnd = new Date();
-    windowEnd.setUTCDate(windowEnd.getUTCDate() + leadTimeDays);
+  async window(today: Date): Promise<RenewalWindow | null> {
+    let officeWideEnd: Date;
+    try {
+      officeWideEnd = await this.sla.computeDueAt(
+        RENEWAL_WINDOW_WORKFLOW,
+        today,
+      );
+    } catch (err) {
+      this.logger.warn(
+        `Renewal sweep: no renewal window is in force for this office — ${(err as Error).message}`,
+      );
+      return null;
+    }
+    const lines = await this.cases.findWindowLines();
+    return {
+      officeWideEnd,
+      perLine: lines.map((line) => ({
+        insuranceLineId: line.insuranceLineId,
+        windowEnd: addDays(today, line.daysBeforeEnd),
+      })),
+    };
+  }
 
-    const candidates = await this.cases.findRenewalCandidates(windowEnd);
+  async settings() {
+    const today = todayInJordan();
+    const [lines, standard, window] = await Promise.all([
+      this.cases.findWindowLines(),
+      this.cases.findStandardLines(),
+      this.window(today),
+    ]);
+    const names = await this.cases.userNames(lines.map((l) => l.setByUserId));
+    const named = new Set(lines.map((l) => l.insuranceLineId));
+    return {
+      /** The office-wide window in days, as its durations row counts it from today. */
+      officeWideDays:
+        window === null ? null : daysBetween(today, window.officeWideEnd),
+      lines: lines.map((line) => ({
+        insuranceLineId: line.insuranceLineId,
+        nameAr: line.insuranceLine.nameAr,
+        name: line.insuranceLine.nameEn,
+        daysBeforeEnd: line.daysBeforeEnd,
+        setByName: names.get(line.setByUserId) ?? null,
+        setAt: line.setAt.toISOString(),
+      })),
+      /** The lines that still follow the office-wide window. */
+      otherLines: standard
+        .filter((line) => !named.has(line.id))
+        .map((line) => ({
+          insuranceLineId: line.id,
+          nameAr: line.nameAr,
+          name: line.nameEn,
+        })),
+    };
+  }
+
+  async setWindowLine(
+    insuranceLineId: string,
+    daysBeforeEnd: number,
+    actorUserId: string,
+  ) {
+    const line = await this.cases.findStandardLine(insuranceLineId);
+    if (!line) {
+      throw new NotFoundException(
+        `Insurance line ${insuranceLineId} not found.`,
+      );
+    }
+    const before = await this.cases.findWindowLine(insuranceLineId);
+    const row = await this.cases.setWindowLine({
+      insuranceLineId,
+      daysBeforeEnd,
+      setByUserId: actorUserId,
+    });
+    await this.safeAudit({
+      userId: actorUserId,
+      action: before ? 'UPDATE' : 'CREATE',
+      entityType: 'RenewalWindowLine',
+      entityId: row.id,
+      beforeValue: before
+        ? { insuranceLineId, daysBeforeEnd: before.daysBeforeEnd }
+        : undefined,
+      afterValue: { insuranceLineId, daysBeforeEnd },
+    });
+    return this.settings();
+  }
+
+  async clearWindowLine(insuranceLineId: string, actorUserId: string) {
+    const before = await this.cases.findWindowLine(insuranceLineId);
+    if (before && (await this.cases.clearWindowLine(insuranceLineId))) {
+      await this.safeAudit({
+        userId: actorUserId,
+        action: 'DELETE',
+        entityType: 'RenewalWindowLine',
+        entityId: before.id,
+        beforeValue: { insuranceLineId, daysBeforeEnd: before.daysBeforeEnd },
+      });
+    }
+    return this.settings();
+  }
+
+  // ─── The sweep ───────────────────────────────────────────────────────────────────────────
+
+  /**
+   * The detection sweep: opens a renewal case, WITH its renewal opportunity, for every policy in
+   * force whose end falls inside the office's window. Nightly and on demand.
+   */
+  async runSweep(actorUserId: string): Promise<RenewalSweepResult> {
+    const today = todayInJordan();
     const result: RenewalSweepResult = {
-      scanned: candidates.length,
+      scanned: 0,
       opened: 0,
       skippedAlreadyOpen: 0,
       failed: 0,
+      opportunitiesAttached: 0,
+      settled: 0,
     };
 
-    for (const candidate of candidates) {
+    const window = await this.window(today);
+    if (window !== null) {
+      const candidates = await this.cases.findRenewalCandidates(window);
+      result.scanned = candidates.length;
+      const lineDays = new Map(
+        window.perLine.map((line) => [
+          line.insuranceLineId,
+          daysBetween(today, line.windowEnd),
+        ]),
+      );
+      const officeDays = daysBetween(today, window.officeWideEnd);
+      for (const candidate of candidates) {
+        try {
+          const opened = await this.openCase(
+            {
+              policyId: candidate.id,
+              customerId: candidate.customerId,
+              responsibleUserId: candidate.customer.ownerUserId,
+              leadTimeDays:
+                (candidate.insuranceLineId
+                  ? lineDays.get(candidate.insuranceLineId)
+                  : undefined) ?? officeDays,
+            },
+            actorUserId,
+          );
+          if (opened) result.opened += 1;
+          else result.skippedAlreadyOpen += 1;
+        } catch (err) {
+          result.failed += 1;
+          this.logger.error(
+            `Renewal sweep: policy ${candidate.id} failed — ${(err as Error).name}`,
+          );
+        }
+      }
+    }
+
+    // A case opened before module 18 has no renewal opportunity: it gets one now.
+    for (const orphan of await this.cases.findOpenWithoutOpportunity(
+      OPEN_RENEWAL_STATUSES,
+    )) {
       try {
-        const opened = await this.openCase(
-          candidate.id,
-          leadTimeDays,
+        await this.cases.attachOpportunity({
+          renewalCaseId: orphan.id,
+          customerId: orphan.policy.customerId,
+          responsibleUserId: orphan.policy.customer.ownerUserId,
           actorUserId,
-        );
-        if (opened) result.opened += 1;
-        else result.skippedAlreadyOpen += 1;
+        });
+        result.opportunitiesAttached += 1;
       } catch (err) {
         result.failed += 1;
         this.logger.error(
-          `Renewal sweep: policy ${candidate.id} failed — ${(err as Error).message}`,
+          `Renewal sweep: case ${orphan.id} got no renewal opportunity — ${(err as Error).name}`,
         );
       }
     }
 
+    result.settled = await this.settleIssued(actorUserId);
+
     this.logger.log(
-      `Renewal sweep: scanned=${result.scanned} opened=${result.opened} skipped=${result.skippedAlreadyOpen} failed=${result.failed}`,
+      `Renewal sweep: scanned=${result.scanned} opened=${result.opened} skipped=${result.skippedAlreadyOpen} attached=${result.opportunitiesAttached} settled=${result.settled} failed=${result.failed}`,
     );
     return result;
   }
 
   /**
-   * Create the case. Returns false when one already existed — `P2002` on
-   * `RenewalCase.policyId @unique` is the race gate, so a concurrent sweep
-   * counts a skip rather than failing (`race-safe-invariants.md`).
+   * Closes as renewed every open case whose renewal opportunity already has its policy issued,
+   * where nothing more is asked of a person. One that still owes a written reason waits for it.
    */
+  private async settleIssued(actorUserId: string): Promise<number> {
+    let settled = 0;
+    let page = 0;
+    for (;;) {
+      const { rows } = await this.cases.findWorkPage(
+        { open: true },
+        OPEN_RENEWAL_STATUSES,
+        page,
+        200,
+      );
+      if (rows.length === 0) break;
+      for (const row of rows) {
+        if (issuedForRenewal(row) === null) continue;
+        try {
+          await this.recordOutcome(row.id, { outcome: 'RENEWED' }, actorUserId);
+          settled += 1;
+        } catch (err) {
+          // It asks something of a person (a reason, a licence): it stays on the list for them.
+          if (!(err instanceof HttpException)) {
+            this.logger.error(
+              `Renewal sweep: case ${row.id} was not settled — ${(err as Error).name}`,
+            );
+          }
+        }
+      }
+      if (rows.length < 200) break;
+      page += 1;
+    }
+    return settled;
+  }
+
   private async openCase(
-    policyId: string,
-    leadTimeDays: number,
+    input: {
+      policyId: string;
+      customerId: string;
+      leadTimeDays: number;
+      responsibleUserId: string | null;
+    },
     actorUserId: string,
   ): Promise<boolean> {
-    let created: RenewalCase;
+    let created: RenewalCase & { opportunityId: string };
     try {
-      created = await this.cases.create({ policyId, leadTimeDays });
+      created = await this.cases.create({ ...input, actorUserId });
     } catch (err) {
       if (
         err instanceof Prisma.PrismaClientKnownRequestError &&
@@ -147,18 +416,29 @@ export class RenewalService {
       entityId: created.id,
       afterValue: renewalCaseAuditSnapshot(created),
     });
+    await this.safeAudit({
+      userId: actorUserId,
+      action: 'CREATE',
+      entityType: 'Opportunity',
+      entityId: created.opportunityId,
+      afterValue: {
+        opportunityId: created.opportunityId,
+        isRenewal: true,
+        renewalCaseId: created.id,
+        policyId: input.policyId,
+      },
+    });
 
-    // Both of the following are best-effort: the case row is the
-    // authoritative record and has already committed, so neither a timer nor
-    // a loss-ratio failure may turn a successful open into a reported error
-    // (the #29 `lossRatio.recomputeForPolicy` precedent).
+    // Both of the following are best-effort: the case row is the authoritative record and has
+    // already committed, so neither a timer nor a loss-ratio failure may turn a successful open
+    // into a reported error.
     await this.startRenewalTimer(
       created.id,
-      policyId,
-      leadTimeDays,
+      input.policyId,
+      input.leadTimeDays,
       actorUserId,
     );
-    await this.recomputeLossRatio(policyId, actorUserId);
+    await this.recomputeLossRatio(input.policyId, actorUserId);
     return true;
   }
 
@@ -170,35 +450,24 @@ export class RenewalService {
   ): Promise<void> {
     try {
       const withPolicy = await this.cases.findByPolicyId(policyId);
-      // The SLA is "the renewal workflow must have STARTED by `leadTimeDays`
-      // before expiry" — a point counted BACK from expiry, not forward from
-      // now, which is why `computeSlaDueAt()` (forward-from-now) is not used
-      // here. The registry entry's own comment says a caller with a
-      // non-default lead time passes its own `dueAt`; this one always does.
+      // The deadline is «the renewal work must have STARTED by the window's first day» — a point
+      // counted BACK from the end, not forward from now.
       const dueAt = renewalDueAt(
         withPolicy?.policy.expiryDate ?? null,
         leadTimeDays,
       );
-      if (!dueAt) {
-        this.logger.warn(
-          `Renewal case ${renewalCaseId}: policy ${policyId} has no expiry date — no renewal_workflow_start timer started.`,
-        );
-        return;
-      }
+      if (!dueAt) return;
       await this.sla.startTimer({
         entityType: 'RenewalCase',
         entityId: renewalCaseId,
-        workflowName: 'renewal_workflow_start',
+        workflowName: RENEWAL_WINDOW_WORKFLOW,
         dueAt,
-        // `dueAt` here is derived from the POLICY's expiry date, which can be a year away. The
-        // policy row that governs this timer is the one in force when the renewal case was
-        // triggered, which is now.
         baseDate: new Date(),
         actorUserId,
       });
     } catch (err) {
       this.logger.error(
-        `Renewal case ${renewalCaseId}: renewal_workflow_start timer did not start — ${(err as Error).message}`,
+        `Renewal case ${renewalCaseId}: its timer did not start — ${(err as Error).name}`,
       );
     }
   }
@@ -215,92 +484,413 @@ export class RenewalService {
       );
     } catch (err) {
       this.logger.error(
-        `Renewal case for policy ${policyId}: loss-ratio recompute failed — ${(err as Error).message}`,
+        `Renewal case for policy ${policyId}: loss-ratio recompute failed — ${(err as Error).name}`,
       );
     }
   }
 
-  // --- 2. reads ----------------------------------------------------------
+  // ─── Reads ───────────────────────────────────────────────────────────────────────────────
+
+  private async figure(code: string, at: Date): Promise<RenewalFigure | null> {
+    const row = await this.legalValues.findInForce(code, at);
+    if (row === null || row.numericValue === null) return null;
+    return {
+      value: row.numericValue.toNumber(),
+      article: row.sourceArticle,
+      instrument: row.sourceInstrument,
+      effectiveFrom: row.effectiveFrom,
+    };
+  }
+
+  private async context(
+    rows: readonly RenewalCaseWithContext[],
+  ): Promise<RenewalViewContext> {
+    const now = new Date();
+    const today = todayInJordan(now);
+    const [customerNoticeMonths, insurerNoticeDays, requestMinDays, deemed] =
+      await Promise.all([
+        this.figure(RENEWAL_LEGAL_CODES.customerNoticeMonths, today),
+        this.figure(RENEWAL_LEGAL_CODES.insurerNoticeDays, today),
+        this.figure(RENEWAL_LEGAL_CODES.requestMinDays, today),
+        this.figure(RENEWAL_LEGAL_CODES.deemedAcceptanceDays, today),
+      ]);
+    const [calendar, names] = await Promise.all([
+      this.calendars.forOffice(now),
+      this.cases.userNames(
+        rows.flatMap((row) => [
+          row.responsibleUserId,
+          row.outcomeByUserId,
+          ...row.insurerNotices.map((n) => n.recordedByUserId),
+          ...row.policy.endNotices.map((n) => n.recordedByUserId),
+        ]),
+      ),
+    ]);
+    return {
+      today,
+      calendar: businessDayOptionsFor(calendar),
+      figures: {
+        customerNoticeMonths,
+        insurerNoticeDays,
+        requestMinDays,
+        deemedAcceptanceDays: deemed,
+      },
+      names,
+    };
+  }
+
+  private async views(
+    rows: readonly RenewalCaseWithContext[],
+  ): Promise<RenewalCaseView[]> {
+    const context = await this.context(rows);
+    return rows.map((row) => deriveRenewalCaseView(row, context));
+  }
 
   async list(filter: {
     customerId?: string;
     policyId?: string;
   }): Promise<RenewalCaseView[]> {
-    const rows = await this.cases.findMany(filter);
-    return rows.map(deriveRenewalCaseView);
+    return this.views(await this.cases.findMany(filter));
   }
 
-  async get(id: string): Promise<RenewalCaseView> {
+  /**
+   * MODULE 18 ITEM 10 — the work list: nearest end first, on the working calendar, each with its
+   * next step. Item 9's policies held through another broker stand beside it, read and never
+   * written, and in no figure.
+   */
+  async work(query: {
+    view?: 'open' | 'ended';
+    page?: number;
+    pageSize?: number;
+    customerId?: string;
+    insurerId?: string;
+    insuranceLineId?: string;
+    officeInsuranceLineId?: string;
+    responsibleUserId?: string;
+    outcome?: RenewalOutcome | 'NONE';
+    year?: number;
+  }) {
+    const view = query.view ?? 'open';
+    const page = Math.max(0, query.page ?? 0);
+    const pageSize = Math.min(200, Math.max(1, query.pageSize ?? 25));
+    const span =
+      view === 'ended' && query.year !== undefined
+        ? this.yearSpan(query.year)
+        : null;
+    const filter: RenewalWorkFilter = {
+      open: view === 'open',
+      customerId: query.customerId,
+      insurerId: query.insurerId,
+      insuranceLineId: query.insuranceLineId,
+      officeInsuranceLineId: query.officeInsuranceLineId,
+      responsibleUserId: query.responsibleUserId,
+      outcome:
+        query.outcome === undefined || query.outcome === 'NONE'
+          ? undefined
+          : query.outcome,
+      endedWithNoOutcome: query.outcome === 'NONE',
+      endedFrom: span?.from,
+      endedTo: span?.to,
+    };
+    const [{ rows, total }, openTotal, endedTotal, withoutEnd] =
+      await Promise.all([
+        this.cases.findWorkPage(filter, OPEN_RENEWAL_STATUSES, page, pageSize),
+        this.cases.countWork({ open: true }, OPEN_RENEWAL_STATUSES),
+        this.cases.countWork({ open: false }, OPEN_RENEWAL_STATUSES),
+        this.cases.countPoliciesWithoutEndDate(),
+      ]);
+    const context = await this.context(rows);
+    return {
+      items: rows.map((row) => deriveRenewalCaseView(row, context)),
+      total,
+      page,
+      pageSize,
+      counts: { open: openTotal, ended: endedTotal },
+      /** Policies in force with no end date: no renewal clock runs for them. */
+      policiesWithoutEndDate: withoutEnd,
+      heldElsewhere:
+        view === 'open' && page === 0 && !this.narrowed(query)
+          ? await this.heldElsewhere(context)
+          : [],
+    };
+  }
+
+  private narrowed(query: object): boolean {
+    return [
+      'customerId',
+      'insurerId',
+      'insuranceLineId',
+      'officeInsuranceLineId',
+      'responsibleUserId',
+      'outcome',
+    ].some((key) => (query as Record<string, unknown>)[key] !== undefined);
+  }
+
+  /**
+   * MODULE 18 ITEM 9 — a customer who came from another broker: his current policy is a date to
+   * work towards. ⛔ Read here and never written; it is no `Policy` row and enters no figure.
+   */
+  private async heldElsewhere(
+    context: RenewalViewContext,
+  ): Promise<HeldPolicyWorkRow[]> {
+    const rows = await this.cases.findHeldPolicies();
+    return rows
+      .filter((row) => daysBetween(context.today, row.endsOn) >= 0)
+      .map((row) => this.heldView(row, context));
+  }
+
+  private heldView(
+    row: HeldPolicyRow,
+    context: RenewalViewContext,
+  ): HeldPolicyWorkRow {
+    const insurer = insurerNamePair(row.insurer);
+    const line = row.officeInsuranceLine ?? row.insuranceLine;
+    return {
+      id: row.id,
+      customerId: row.customerId,
+      customerLegalName: row.customer.legalName,
+      customerNumber: row.customer.customerNumber,
+      policyNumber: row.policyNumber,
+      insurerName: insurer.legalName,
+      insurerNameAr: insurer.legalNameAr,
+      insuranceLine: line?.nameEn ?? null,
+      insuranceLineAr: line?.nameAr ?? null,
+      endsOn: iso(row.endsOn),
+      daysToEnd: daysBetween(context.today, row.endsOn),
+      workingDaysToEnd: workingDaysUntil(
+        context.today,
+        row.endsOn,
+        context.calendar,
+      ),
+      renewalOpportunityId: row.renewalOpportunity?.id ?? null,
+    };
+  }
+
+  private async found(id: string): Promise<RenewalCaseWithContext> {
     const row = await this.cases.findById(id);
     if (!row) throw new NotFoundException(`Renewal case ${id} not found.`);
-    return deriveRenewalCaseView(row);
+    return row;
   }
 
-  // --- 3. lifecycle ------------------------------------------------------
+  /** The old terms as they stand on the policy's LAST day, after every endorsement. */
+  private async oldTerms(row: RenewalCaseWithContext): Promise<{
+    side: TermsSide;
+    asAtPlacement: boolean;
+  }> {
+    const lastDay = row.policy.expiryDate ?? new Date();
+    const schedule = scheduleInForce(row.policy.schedules, lastDay);
+    const [adjustments, placed] = await Promise.all([
+      this.endorsements.sumAppliedPremiumAdjustments(row.policyId),
+      this.cases.findPlacedQuotationTerms(row.policyId),
+    ]);
+    return {
+      side: {
+        premium:
+          row.policy.issuedPremium === null
+            ? null
+            : premiumInForce({
+                issuedPremium: row.policy.issuedPremium,
+                appliedAdjustments: adjustments,
+              }),
+        deductible: placed?.deductible ?? null,
+        limits: amountsOf(schedule?.limits),
+        sumsInsured: amountsOf(schedule?.sumsInsured),
+        namedPerils: schedule?.namedPerils ?? [],
+        extensions: schedule?.extensions ?? [],
+        exclusions: placed?.exclusions ?? null,
+      },
+      asAtPlacement: placed !== null,
+    };
+  }
 
+  private offeredTerms(row: RenewalCaseWithContext): TermsSide | null {
+    const notice = row.insurerNotices.find(
+      (n) => n.wishesToRenew && n.premium !== null,
+    );
+    if (!notice) return null;
+    return {
+      premium: notice.premium,
+      deductible: notice.deductible,
+      limits: amountsOf(notice.limits),
+      sumsInsured: amountsOf(notice.sumsInsured),
+      namedPerils: notice.namedPerils,
+      extensions: notice.extensions,
+      exclusions: notice.exclusions,
+    };
+  }
+
+  async get(id: string): Promise<RenewalCaseRecord> {
+    const row = await this.found(id);
+    const context = await this.context([row]);
+    const today = context.today;
+    const [old, chain, minInsurers] = await Promise.all([
+      this.oldTerms(row),
+      this.chains.forPolicy(row.policyId),
+      this.figure(ARTICLE_15_D_LEGAL_VALUE_CODES.minInsurers, today),
+    ]);
+    const terms = compareTerms(old.side, this.offeredTerms(row));
+    return {
+      ...deriveRenewalCaseView(row, context),
+      terms,
+      termsAsOf: row.policy.expiryDate ? iso(row.policy.expiryDate) : null,
+      oldDeductibleAsAtPlacement: old.asAtPlacement,
+      worseKinds: worseKinds(terms),
+      insurerNotices: row.insurerNotices.map((n) => ({
+        id: n.id,
+        receivedOn: iso(n.receivedOn),
+        wishesToRenew: n.wishesToRenew,
+        premium: n.premium?.toFixed(3) ?? null,
+        hasPaper: n.documentId !== null,
+        recordedByName: context.names.get(n.recordedByUserId) ?? null,
+        recordedAt: n.recordedAt.toISOString(),
+      })),
+      endNotices: row.policy.endNotices.map((n) => ({
+        id: n.id,
+        kind: n.kind,
+        toldOn: iso(n.toldOn),
+        channel: n.channel,
+        recordedByName: context.names.get(n.recordedByUserId) ?? null,
+        recordedAt: n.recordedAt.toISOString(),
+      })),
+      chain,
+      outcomeNote: row.outcomeNote,
+      notRemarketedReason: row.notRemarketedReason,
+      minInsurers: minInsurers?.value ?? null,
+    };
+  }
+
+  // ─── Item 10 — the rate ──────────────────────────────────────────────────────────────────
+
+  private yearSpan(year: number): { from: Date; to: Date } {
+    // The office's own year: from the first instant of 1 January in Jordan to that of the next.
+    return {
+      from: jordanDayBounds(dayFromIso(`${year}-01-01`)).from,
+      to: jordanDayBounds(dayFromIso(`${year + 1}-01-01`)).from,
+    };
+  }
+
+  /**
+   * Renewal rate per line, insurer or employee, for one calendar year. A policy held through
+   * another broker is in none of it: it is no renewal case of this office.
+   */
+  async rate(by: 'line' | 'insurer' | 'employee', year?: number) {
+    const chosen = year ?? todayInJordan().getUTCFullYear();
+    const span = this.yearSpan(chosen);
+    const rows = await this.cases.findEndedForRate(span.from, span.to);
+    const names = await this.cases.userNames(
+      rows.map((row) => row.responsibleUserId),
+    );
+    const empty = (): RateCounts => ({
+      renewedSameInsurer: 0,
+      renewedOtherInsurer: 0,
+      lost: 0,
+      notWanted: 0,
+      endedWithNoOutcome: 0,
+    });
+    const groups = new Map<
+      string,
+      { name: string; nameAr: string | null; counts: RateCounts }
+    >();
+    const whole = empty();
+    for (const row of rows) {
+      let key: string;
+      let name: string;
+      let nameAr: string | null;
+      if (by === 'insurer') {
+        const insurer = insurerNamePair(row.policy.insurer);
+        key = row.policy.insurerId;
+        name = insurer.legalName;
+        nameAr = insurer.legalNameAr;
+      } else if (by === 'employee') {
+        key = row.responsibleUserId ?? 'NONE';
+        name =
+          row.responsibleUserId === null
+            ? ''
+            : (names.get(row.responsibleUserId) ?? '');
+        nameAr = null;
+      } else {
+        const line =
+          row.policy.officeInsuranceLine ?? row.policy.insuranceLine_managed;
+        key = row.policy.officeInsuranceLineId
+          ? `office:${row.policy.officeInsuranceLineId}`
+          : row.policy.insuranceLineId
+            ? `std:${row.policy.insuranceLineId}`
+            : 'NONE';
+        name = line?.nameEn ?? row.policy.insuranceLine;
+        nameAr = line?.nameAr ?? null;
+      }
+      const group = groups.get(key) ?? { name, nameAr, counts: empty() };
+      groups.set(key, group);
+      for (const counts of [group.counts, whole]) {
+        if (row.outcome === 'RENEWED_SAME_INSURER')
+          counts.renewedSameInsurer += 1;
+        else if (row.outcome === 'RENEWED_OTHER_INSURER')
+          counts.renewedOtherInsurer += 1;
+        else if (row.outcome === 'LOST') counts.lost += 1;
+        else if (row.outcome === 'NOT_WANTED') counts.notWanted += 1;
+        else counts.endedWithNoOutcome += 1;
+      }
+    }
+    const list: RenewalRateGroup[] = [...groups.entries()].map(
+      ([key, group]) => ({
+        key,
+        name: group.name,
+        nameAr: group.nameAr,
+        counts: group.counts,
+        ratePercent: renewalRatePercent(group.counts),
+      }),
+    );
+    list.sort(
+      (a, b) =>
+        (b.ratePercent ?? -1) - (a.ratePercent ?? -1) ||
+        a.key.localeCompare(b.key),
+    );
+    return {
+      by,
+      year: chosen,
+      whole: { counts: whole, ratePercent: renewalRatePercent(whole) },
+      groups: list,
+    };
+  }
+
+  // ─── Lifecycle ───────────────────────────────────────────────────────────────────────────
+
+  private assertOpen(row: RenewalCaseWithContext): void {
+    if (!isOpenRenewalStatus(row.status)) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'RENEWAL_CASE_IS_CLOSED',
+          `Renewal case ${row.id} is ${row.status}; it has ended and takes no further act.`,
+        ),
+      );
+    }
+  }
+
+  /**
+   * A move between the WORKING stages. How a renewal ENDS is its outcome, with its reason, and
+   * is recorded through `recordOutcome` alone.
+   */
   async transition(
     id: string,
     toStatus: RenewalStatus,
     actorUserId: string,
   ): Promise<RenewalCaseView> {
-    const row = await this.cases.findById(id);
-    if (!row) throw new NotFoundException(`Renewal case ${id} not found.`);
-    if (row.status === toStatus) return deriveRenewalCaseView(row); // idempotent
-
-    /*
-     * ز.١ — RENEWING a policy is new business and is blocked when the office may not practise.
-     *
-     * ONLY ON THE MOVE TO `RENEWED`, and the narrowness is the point. The other two terminal
-     * outcomes are `LAPSED` and `CANCELLED`, and an office whose own licence has ended must still be
-     * able to record that a customer's policy lapsed — that is housekeeping on existing business,
-     * which ز.٢ protects. Gating the ROUTE would stop it, and an over-wide block is the worse defect
-     * because it stops lawful work and looks like compliance.
-     *
-     * After the idempotent short-circuit above, so a re-post of an already-RENEWED case does not
-     * start refusing once the licence lapses — the state is already recorded and refusing it would
-     * be refusing a fact.
-     */
-    if (toStatus === 'RENEWED') {
-      // Art. 21/b/5 — the expiring policy's own line, already loaded with the case, so this
-      // needs no thunk and no extra query at all.
-      await this.licenseGate.assertMayPractise(
-        'RENEW_POLICY',
-        row.policy,
-        undefined,
-        undefined,
-        { entity: 'RenewalCase', entityId: id, actorUserId: actorUserId },
+    const row = await this.found(id);
+    if (!isOpenRenewalStatus(toStatus)) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'RENEWAL_ENDS_BY_ITS_OUTCOME',
+          'A renewal ends by recording its outcome — renewed, lost with its reason, or not wanted — and not by moving its stage.',
+        ),
       );
     }
-
-    // The engine validates the move against WORKFLOW_TRANSITIONS.RenewalCase
-    // and writes the TRANSITION audit row; its status-conditional updateMany
-    // is the race gate. Loud, never best-effort — a renewal that silently
-    // fails to advance is a renewal nobody works.
-    await this.workflow.transition({
-      entityType: 'RenewalCase',
-      entityId: id,
-      toStatus,
-      actorUserId,
-    });
-
-    // Terminal — the workflow concluded, so its SLA timer is resolved. Both
-    // LAPSED and CANCELLED count: the deadline was "start the renewal
-    // workflow", and a case that reached a terminal state was worked.
-    if (!isOpenRenewalStatus(toStatus)) {
-      try {
-        await this.sla.resolve({
-          entityType: 'RenewalCase',
-          entityId: id,
-          workflowName: 'renewal_workflow_start',
-          actorUserId,
-        });
-      } catch (err) {
-        this.logger.error(
-          `Renewal case ${id}: renewal_workflow_start timer did not resolve — ${(err as Error).message}`,
-        );
-      }
+    if (row.status !== toStatus) {
+      await this.workflow.transition({
+        entityType: 'RenewalCase',
+        entityId: id,
+        toStatus,
+        actorUserId,
+      });
     }
-
     return this.get(id);
   }
 
@@ -312,8 +902,7 @@ export class RenewalService {
     },
     actorUserId: string,
   ): Promise<RenewalCaseView> {
-    const row = await this.cases.findById(id);
-    if (!row) throw new NotFoundException(`Renewal case ${id} not found.`);
+    const row = await this.found(id);
     if (
       flags.riskChangedSinceLastRenewal === undefined &&
       flags.insurerTermsWorsened === undefined
@@ -325,14 +914,7 @@ export class RenewalService {
         ),
       );
     }
-    if (!isOpenRenewalStatus(row.status)) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'RENEWAL_CASE_IS_CLOSED',
-          `Renewal case ${id} is ${row.status}; the re-marketing triggers are set while the case is still open.`,
-        ),
-      );
-    }
+    this.assertOpen(row);
 
     const updated = await this.cases.updateFlags(id, flags);
     await this.safeAudit({
@@ -346,14 +928,523 @@ export class RenewalService {
     return this.get(id);
   }
 
-  /** Audit failures never fail the request — the write has already committed
-   * (the `safeAudit` pattern used across this codebase). */
+  // ─── Item 4 — the insurer's renewal notice ───────────────────────────────────────────────
+
+  async recordInsurerNotice(
+    id: string,
+    dto: {
+      receivedOn: string;
+      wishesToRenew: boolean;
+      premium?: string;
+      deductible?: string;
+      sumsInsured?: Record<string, string>;
+      limits?: Record<string, string>;
+      namedPerils?: string[];
+      extensions?: string[];
+      exclusions?: string;
+      paperId?: string;
+    },
+    actorUserId: string,
+  ): Promise<RenewalCaseRecord> {
+    const row = await this.found(id);
+    this.assertOpen(row);
+    const receivedOn = dayFromIso(dto.receivedOn);
+    this.assertNotAhead(receivedOn);
+    const withTerms = dto.wishesToRenew && dto.premium !== undefined;
+
+    const notice = await this.cases.createInsurerNotice(
+      {
+        renewalCaseId: id,
+        receivedOn,
+        wishesToRenew: dto.wishesToRenew,
+        premium: withTerms ? new Prisma.Decimal(dto.premium!) : null,
+        deductible:
+          withTerms && dto.deductible !== undefined
+            ? new Prisma.Decimal(dto.deductible)
+            : null,
+        sumsInsured: withTerms ? (dto.sumsInsured ?? {}) : Prisma.JsonNull,
+        limits: withTerms ? (dto.limits ?? {}) : Prisma.JsonNull,
+        namedPerils: withTerms ? (dto.namedPerils ?? []) : [],
+        extensions: withTerms ? (dto.extensions ?? []) : [],
+        exclusions: withTerms ? dto.exclusions?.trim() || null : null,
+        recordedByUserId: actorUserId,
+      },
+      dto.paperId
+        ? {
+            paperId: dto.paperId,
+            customerId: row.policy.customerId,
+            policyId: row.policyId,
+          }
+        : null,
+    );
+    await this.safeAudit({
+      userId: actorUserId,
+      action: 'CREATE',
+      entityType: 'RenewalInsurerNotice',
+      entityId: notice.id,
+      // Ids, dates and figures: the exclusions are a text a person typed and are not here.
+      afterValue: {
+        renewalCaseId: id,
+        receivedOn: dto.receivedOn,
+        wishesToRenew: dto.wishesToRenew,
+        hasTerms: withTerms,
+        hasPaper: notice.documentId !== null,
+      },
+    });
+
+    // Item 7 — terms that got worse ask for new quotations by themselves, and the record says
+    // which terms. The flag is only ever raised here: a person lowers it, with the flags route.
+    if (withTerms && !row.insurerTermsWorsened) {
+      const fresh = await this.found(id);
+      const old = await this.oldTerms(fresh);
+      if (termsAreWorse(compareTerms(old.side, this.offeredTerms(fresh)))) {
+        const updated = await this.cases.setInsurerTermsWorsened(id);
+        await this.safeAudit({
+          userId: actorUserId,
+          action: 'UPDATE',
+          entityType: 'RenewalCase',
+          entityId: id,
+          beforeValue: renewalCaseAuditSnapshot(row),
+          afterValue: renewalCaseAuditSnapshot(updated),
+        });
+      }
+    }
+    return this.get(id);
+  }
+
+  private assertNotAhead(day: Date): void {
+    if (day.getTime() > todayInJordan().getTime()) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'RENEWAL_DATE_IN_FUTURE',
+          'This date has not come yet. Record what has already happened.',
+        ),
+      );
+    }
+  }
+
+  // ─── Item 5 — the customer knows his end date ────────────────────────────────────────────
+
+  private async endNoticeViews(policyId: string) {
+    const rows = await this.cases.findEndNotices(policyId);
+    const names = await this.cases.userNames(
+      rows.map((n) => n.recordedByUserId),
+    );
+    return rows.map((n) => ({
+      id: n.id,
+      kind: n.kind,
+      toldOn: iso(n.toldOn),
+      channel: n.channel,
+      recordedByName: names.get(n.recordedByUserId) ?? null,
+      recordedAt: n.recordedAt.toISOString(),
+    }));
+  }
+
+  async endNotices(policyId: string) {
+    const policy = await this.cases.findPolicyForEndNotice(policyId);
+    if (!policy) throw new NotFoundException(`Policy ${policyId} not found.`);
+    return {
+      expiryDate: policy.expiryDate ? iso(policy.expiryDate) : null,
+      notices: await this.endNoticeViews(policyId),
+    };
+  }
+
+  async recordEndNotice(
+    policyId: string,
+    dto: {
+      kind: PolicyEndNoticeKind;
+      toldOn: string;
+      channel: ClaimNoticeChannel;
+    },
+    actorUserId: string,
+  ) {
+    const policy = await this.cases.findPolicyForEndNotice(policyId);
+    if (!policy || policy.discardedAt !== null) {
+      throw new NotFoundException(`Policy ${policyId} not found.`);
+    }
+    if (policy.expiryDate === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'POLICY_HAS_NO_END_DATE_TO_TELL',
+          'This policy has no end date recorded, so there is no date the customer could have been told. Record the end date on the policy first.',
+        ),
+      );
+    }
+    // «قرارات ٩ تشرين الأول» رقم ٤٤ — WhatsApp is not an approved way of telling a customer.
+    if (dto.channel === 'WHATSAPP') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'RENEWAL_NOTICE_CHANNEL_NOT_APPROVED',
+          'WhatsApp is not an approved way of telling the customer. Choose the way he was actually told.',
+        ),
+      );
+    }
+    const toldOn = dayFromIso(dto.toldOn);
+    this.assertNotAhead(toldOn);
+    if (dto.kind === 'INSURER_WISHES_TO_RENEW') {
+      // There is nothing to pass on until the insurer has said it wishes to renew.
+      const renewalCase = await this.cases.findByPolicyId(policyId);
+      const said = renewalCase?.insurerNotices.some((n) => n.wishesToRenew);
+      if (!said) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'RENEWAL_INTENT_NOT_RECEIVED_YET',
+            'No notice from the insurer saying it wishes to renew is recorded for this policy, so there is nothing to tell the customer yet. Record the insurer’s notice first.',
+          ),
+        );
+      }
+    }
+    const notice = await this.cases.createEndNotice({
+      policyId,
+      kind: dto.kind,
+      toldOn,
+      channel: dto.channel,
+      recordedByUserId: actorUserId,
+    });
+    await this.safeAudit({
+      userId: actorUserId,
+      action: 'CREATE',
+      entityType: 'PolicyEndNotice',
+      entityId: notice.id,
+      afterValue: {
+        policyId,
+        kind: dto.kind,
+        toldOn: dto.toldOn,
+        channel: dto.channel,
+      },
+    });
+    return this.endNotices(policyId);
+  }
+
+  // ─── Item 6 — the renewal request of art. 29/ج ───────────────────────────────────────────
+
+  async recordRenewalRequest(
+    id: string,
+    dto: {
+      requestedOn?: string | null;
+      reachedInsurerOn?: string | null;
+      answer?: 'ACCEPTED' | 'REFUSED' | null;
+      answeredOn?: string | null;
+      agreedOtherwise?: boolean;
+    },
+    actorUserId: string,
+  ): Promise<RenewalCaseRecord> {
+    const row = await this.found(id);
+    this.assertOpen(row);
+    const day = (value: string | null | undefined, kept: Date | null) =>
+      value === undefined ? kept : value === null ? null : dayFromIso(value);
+    const next = {
+      renewalRequestedOn: day(dto.requestedOn, row.renewalRequestedOn),
+      requestReachedInsurerOn: day(
+        dto.reachedInsurerOn,
+        row.requestReachedInsurerOn,
+      ),
+      insurerAnswer: dto.answer === undefined ? row.insurerAnswer : dto.answer,
+      insurerAnsweredOn: day(dto.answeredOn, row.insurerAnsweredOn),
+      agreedOtherwise: dto.agreedOtherwise ?? row.agreedOtherwise,
+    };
+    for (const value of [
+      next.renewalRequestedOn,
+      next.requestReachedInsurerOn,
+      next.insurerAnsweredOn,
+    ]) {
+      if (value !== null) this.assertNotAhead(value);
+    }
+    // The order of the three facts, said before the database's own CHECK would say it in English.
+    const outOfOrder =
+      (next.requestReachedInsurerOn !== null &&
+        (next.renewalRequestedOn === null ||
+          next.requestReachedInsurerOn.getTime() <
+            next.renewalRequestedOn.getTime())) ||
+      (next.insurerAnswer === null) !== (next.insurerAnsweredOn === null) ||
+      (next.insurerAnswer !== null &&
+        (next.requestReachedInsurerOn === null ||
+          next.insurerAnsweredOn!.getTime() <
+            next.requestReachedInsurerOn.getTime()));
+    if (outOfOrder) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'RENEWAL_REQUEST_OUT_OF_ORDER',
+          'A renewal request is recorded in its order: the day it was made, then the day it reached the insurer, then the insurer’s answer with its day.',
+        ),
+      );
+    }
+    await this.cases.updateRenewalRequest(id, next);
+    await this.safeAudit({
+      userId: actorUserId,
+      action: 'UPDATE',
+      entityType: 'RenewalCase',
+      entityId: id,
+      afterValue: {
+        renewalCaseId: id,
+        renewalRequestedOn: next.renewalRequestedOn
+          ? iso(next.renewalRequestedOn)
+          : null,
+        requestReachedInsurerOn: next.requestReachedInsurerOn
+          ? iso(next.requestReachedInsurerOn)
+          : null,
+        insurerAnswer: next.insurerAnswer,
+        insurerAnsweredOn: next.insurerAnsweredOn
+          ? iso(next.insurerAnsweredOn)
+          : null,
+        agreedOtherwise: next.agreedOtherwise,
+      },
+    });
+    return this.get(id);
+  }
+
+  // ─── Item 8 — the outcome ────────────────────────────────────────────────────────────────
+
+  /**
+   * How the renewal ended: renewed (with the same insurer or another — read off the policy that
+   * was issued for it, never typed), lost with its reason, or not wanted.
+   *
+   * ⛔ It issues nothing. «Renewed» is recorded only where the renewal opportunity already has its
+   * policy; a deemed acceptance under art. 29/ج is a state on the screen, not a policy.
+   */
+  async recordOutcome(
+    id: string,
+    dto: {
+      outcome: 'RENEWED' | 'LOST' | 'NOT_WANTED';
+      reason?: RenewalLostReason;
+      note?: string;
+      notRemarketedReason?: string;
+    },
+    actorUserId: string,
+  ): Promise<RenewalCaseRecord> {
+    const row = await this.found(id);
+    if (row.outcome !== null) {
+      throw new ConflictException(
+        refusal(
+          'RENEWAL_OUTCOME_ALREADY_RECORDED',
+          'The outcome of this renewal is already recorded. It is not recorded twice.',
+        ),
+      );
+    }
+    this.assertOpen(row);
+    const note = dto.note?.trim() || null;
+
+    let outcome: RenewalOutcome;
+    let toStatus: RenewalStatus;
+    let renewedPolicyId: string | null = null;
+    let notRemarketedReason: string | null = null;
+
+    if (dto.outcome === 'RENEWED') {
+      const issued = issuedForRenewal(row);
+      if (issued === null) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'RENEWAL_HAS_NO_NEW_POLICY',
+            'No policy has been issued for this renewal yet. A renewal is recorded as renewed once its new policy is issued through the renewal opportunity.',
+          ),
+        );
+      }
+      // Item 7 — worse terms or a changed risk ask for new quotations. Where the office renewed
+      // without reaching the instruction's number of insurers, it writes why.
+      const requiresRemarketing =
+        row.riskChangedSinceLastRenewal || row.insurerTermsWorsened;
+      const minInsurers = await this.figure(
+        ARTICLE_15_D_LEGAL_VALUE_CODES.minInsurers,
+        todayInJordan(),
+      );
+      const asked = (row.opportunity?.rfqs ?? []).reduce(
+        (most, rfq) => Math.max(most, rfq._count.insurerSubmissions),
+        0,
+      );
+      if (
+        requiresRemarketing &&
+        minInsurers !== null &&
+        asked < minInsurers.value
+      ) {
+        notRemarketedReason = dto.notRemarketedReason?.trim() || null;
+        if (
+          notRemarketedReason === null ||
+          notRemarketedReason.length < RENEWAL_NOTE_MIN_LENGTH
+        ) {
+          throw new UnprocessableEntityException(
+            refusal(
+              'RENEWAL_NEEDS_REASON_FOR_NO_NEW_QUOTATIONS',
+              `The terms got worse or the risk changed, and this renewal reached ${asked} insurers where ${minInsurers.value} are asked for. Write why new quotations were not gathered.`,
+              { asked, min: minInsurers.value },
+            ),
+          );
+        }
+      }
+      // Art. 21/b/5 — the expiring policy's own line, already loaded with the case.
+      await this.licenseGate.assertMayPractise(
+        'RENEW_POLICY',
+        row.policy,
+        undefined,
+        undefined,
+        { entity: 'RenewalCase', entityId: id, actorUserId },
+      );
+      outcome = renewedOutcome(row.policy.insurerId, issued.insurerId);
+      toStatus = 'RENEWED';
+      renewedPolicyId = issued.id;
+    } else if (dto.outcome === 'LOST') {
+      if (dto.reason === undefined) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'RENEWAL_LOST_NEEDS_A_REASON',
+            'A lost renewal is recorded with its reason. Choose why it was lost.',
+          ),
+        );
+      }
+      if (
+        dto.reason === 'OTHER' &&
+        (note === null || note.length < RENEWAL_NOTE_MIN_LENGTH)
+      ) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'RENEWAL_LOST_OTHER_NEEDS_A_NOTE',
+            'Where the reason is none of the listed ones, write what it was.',
+          ),
+        );
+      }
+      outcome = 'LOST';
+      toStatus = 'LAPSED';
+    } else {
+      outcome = 'NOT_WANTED';
+      toStatus = 'CANCELLED';
+    }
+
+    const written = await this.cases.recordOutcome(id, {
+      outcome,
+      outcomeReason: outcome === 'LOST' ? dto.reason! : null,
+      outcomeNote: note,
+      outcomeByUserId: actorUserId,
+      renewedPolicyId,
+      notRemarketedReason,
+    });
+    if (!written) {
+      // Somebody else recorded it between the read and the write.
+      throw new ConflictException(
+        refusal(
+          'RENEWAL_OUTCOME_ALREADY_RECORDED',
+          'The outcome of this renewal is already recorded. It is not recorded twice.',
+        ),
+      );
+    }
+    try {
+      await this.workflow.transition({
+        entityType: 'RenewalCase',
+        entityId: id,
+        toStatus,
+        actorUserId,
+      });
+    } catch (err) {
+      await this.cases.clearOutcome(id);
+      throw err;
+    }
+
+    /*
+     * A renewal that ended without a new policy closes its renewal opportunity as lost. Left open,
+     * it would stand on the sales board for good, and the customer would never read as a former
+     * one: the relationship's clock counts an open opportunity as work in hand.
+     */
+    if (
+      outcome !== 'RENEWED_SAME_INSURER' &&
+      outcome !== 'RENEWED_OTHER_INSURER' &&
+      row.opportunity !== null &&
+      row.opportunity.status !== 'CLOSED_LOST' &&
+      row.opportunity.status !== 'PLACEMENT' &&
+      issuedForRenewal(row) === null
+    ) {
+      try {
+        await this.workflow.transition({
+          entityType: 'Opportunity',
+          entityId: row.opportunity.id,
+          toStatus: 'CLOSED_LOST',
+          actorUserId,
+        });
+      } catch (err) {
+        this.logger.error(
+          `Renewal case ${id}: its renewal opportunity was not closed — ${(err as Error).name}`,
+        );
+      }
+    }
+
+    try {
+      await this.sla.resolve({
+        entityType: 'RenewalCase',
+        entityId: id,
+        workflowName: RENEWAL_WINDOW_WORKFLOW,
+        actorUserId,
+      });
+    } catch (err) {
+      this.logger.error(
+        `Renewal case ${id}: its timer did not resolve — ${(err as Error).name}`,
+      );
+    }
+    await this.safeAudit({
+      userId: actorUserId,
+      action: 'UPDATE',
+      entityType: 'RenewalCase',
+      entityId: id,
+      beforeValue: renewalCaseAuditSnapshot(row),
+      // The reason is a CODE; the note a person typed is not in the trail.
+      afterValue: renewalCaseAuditSnapshot({
+        ...row,
+        status: toStatus,
+        outcome,
+        outcomeReason: outcome === 'LOST' ? dto.reason! : null,
+        renewedPolicyId,
+      }),
+    });
+
+    // A lost renewal goes to the retention screen that exists, now and not at night.
+    if (outcome === 'LOST') {
+      try {
+        const retention = await this.retention.escalateAndCreateRetentionCase({
+          renewalCaseId: id,
+          escalatedAt: new Date(),
+          customerId: row.policy.customerId,
+          reason: 'lapse_risk',
+        });
+        if (retention !== null) {
+          await this.safeAudit({
+            userId: actorUserId,
+            action: 'CREATE',
+            entityType: 'RetentionCase',
+            entityId: retention.id,
+            afterValue: {
+              retentionCaseId: retention.id,
+              customerId: retention.customerId,
+              reason: retention.reason,
+              status: retention.status,
+            },
+          });
+        }
+      } catch (err) {
+        // The nightly retention sweep takes every lapsed case that has none.
+        this.logger.error(
+          `Renewal case ${id}: no retention case was opened now — ${(err as Error).name}`,
+        );
+      }
+    }
+    return this.get(id);
+  }
+
+  /**
+   * MODULE 13 item 5 — the customer left on this line: the open renewal ends as lost, for that
+   * reason. Never throws for a case that already ended.
+   */
+  async closeForDeparture(id: string, actorUserId: string): Promise<void> {
+    const row = await this.found(id);
+    if (!isOpenRenewalStatus(row.status)) return;
+    await this.recordOutcome(
+      id,
+      { outcome: 'LOST', reason: 'MOVED_TO_ANOTHER_BROKER' },
+      actorUserId,
+    );
+  }
+
   private async safeAudit(input: RecordAuditEntryInput): Promise<void> {
     try {
       await this.audit.record(input);
     } catch (err) {
       this.logger.error(
-        `Renewal audit record (${input.action} ${input.entityType} ${input.entityId}) failed after the operation already committed: ${(err as Error).message}`,
+        `Renewal audit record (${input.action} ${input.entityType} ${input.entityId}) failed after the operation already committed: ${(err as Error).name}`,
       );
     }
   }

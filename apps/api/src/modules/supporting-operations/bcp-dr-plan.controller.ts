@@ -3,11 +3,16 @@ import {
   Controller,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
+  Res,
+  StreamableFile,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
+import { attachmentDisposition } from '../../common/content-disposition.util';
 import { BcpDrPlanService } from './bcp-dr-plan.service';
 import { CreateBcpDrPlanDto } from './dto/create-bcp-dr-plan.dto';
 import { UpdateBcpDrPlanDto } from './dto/update-bcp-dr-plan.dto';
@@ -52,6 +57,28 @@ export class BcpDrPlanController {
   @Get(':id')
   get(@Param('id') id: string) {
     return this.plans.get(id);
+  }
+
+  /**
+   * OWNER DECISION 242 — the plan's document, opened from the plan. The same code as every other
+   * route here: this surface has one, and whoever reads a plan reads its document.
+   */
+  @RequirePermissions('bcp-dr.manage')
+  @Get(':id/document')
+  async document(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const paper = await this.plans.openDocument(id, user.id);
+    response.set({
+      'Content-Type': paper.contentType,
+      'Content-Length': String(paper.byteSize),
+      'Content-Disposition': attachmentDisposition(paper.fileName),
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return new StreamableFile(paper.bytes);
   }
 
   @RequirePermissions('bcp-dr.manage')

@@ -61,6 +61,11 @@ export interface OfficeExportView {
   /** False once its days are over or an erasure emptied it: nothing is left to download. */
   available: boolean;
   emptiedByErasure: boolean;
+  /**
+   * OWNER DECISION 242/3 — the office's day on which the sealed file was deleted because its period
+   * ended. The row stays: who asked, when and why. Null while the file stands.
+   */
+  fileDeletedOn: string | null;
   contents: ExportContents | null;
   parts: {
     id: string;
@@ -212,6 +217,17 @@ export class OfficeExportService {
         refusal(
           'OFFICE_EXPORT_NOT_READY',
           `Office copy ${exportId} did not reach its end, so no part of it is handed over.`,
+        ),
+      );
+    }
+    // OWNER DECISION 242/3 — asked BEFORE «emptied by an erasure»: the nightly deletion empties the
+    // same files, and a copy whose period ended would otherwise be said to have gone with a customer.
+    if (row.fileDeletedAt !== null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'OFFICE_EXPORT_FILE_DELETED_AT_END_OF_PERIOD',
+          `The file of office copy ${exportId} was deleted when its period ended. Take a new one.`,
+          { on: jordanDay(row.fileDeletedAt) },
         ),
       );
     }
@@ -507,7 +523,10 @@ export class OfficeExportService {
     now: Date,
   ): OfficeExportView {
     const state = exportState(row, now);
-    const emptiedByErasure = state === 'FINISHED' && emptied(row);
+    // OWNER DECISION 242/3 — read before «emptied»: the end of its period empties the same files.
+    const fileDeleted = row.fileDeletedAt !== null;
+    const emptiedByErasure =
+      state === 'FINISHED' && !fileDeleted && emptied(row);
     return {
       id: row.id,
       state,
@@ -516,8 +535,14 @@ export class OfficeExportService {
       requestedByName: names.get(row.requestedByUserId) ?? null,
       requestedAt: row.requestedAt.toISOString(),
       availableUntil: row.availableUntil.toISOString().slice(0, 10),
-      available: state === 'FINISHED' && !emptiedByErasure && !isOver(row, now),
+      available:
+        state === 'FINISHED' &&
+        !fileDeleted &&
+        !emptiedByErasure &&
+        !isOver(row, now),
       emptiedByErasure,
+      fileDeletedOn:
+        row.fileDeletedAt === null ? null : jordanDay(row.fileDeletedAt),
       contents:
         state === 'FINISHED'
           ? (row.contents as unknown as ExportContents)
@@ -539,6 +564,10 @@ export class OfficeExportService {
 /** Its last day is still one of its days. */
 const isOver = (row: OfficeExportRow, now: Date): boolean =>
   todayInJordan(now).getTime() > row.availableUntil.getTime();
+
+/** The office's own calendar day of a moment, as `2027-02-10`. */
+const jordanDay = (at: Date): string =>
+  todayInJordan(at).toISOString().slice(0, 10);
 
 /** An erasure empties the parts of every copy the office holds at once. */
 const emptied = (row: OfficeExportRow): boolean =>

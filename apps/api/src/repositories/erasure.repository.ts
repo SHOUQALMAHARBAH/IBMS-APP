@@ -13,12 +13,25 @@ export interface DueCustomer {
   endedOn: Date;
 }
 
+/**
+ * OWNER DECISION 242/1 — a lead who never became a customer, offered for erasure once the office's own
+ * period has passed since the last contact with him.
+ */
+export interface DueLead {
+  leadId: string;
+  fullName: string;
+  lastContactOn: Date;
+}
+
 const ITEM_SELECT = {
   id: true,
+  // A line names a customer or a lead, never both (`DisposalBatchItem_one_subject`).
   customerId: true,
   customer: {
     select: { customerNumber: true, legalName: true, identityErasedAt: true },
   },
+  leadId: true,
+  lead: { select: { fullName: true, identityErasedAt: true } },
   cancelledAt: true,
   cancelledByUserId: true,
   cancelReason: true,
@@ -57,6 +70,21 @@ export class ErasureRepository {
        ORDER BY d."endedOn", c."customerNumber"`;
   }
 
+  /**
+   * OWNER DECISION 242/1 — the leads who may be offered today, by the database's own answer. One who
+   * is not due is not listed, and no reason is given for him. Whoever a batch already names is left out.
+   */
+  leadsDueForErasure(organizationId: string): Promise<DueLead[]> {
+    return this.prisma.client.$queryRaw<DueLead[]>`
+      SELECT d."leadId", l."fullName", d."lastContactOn"
+        FROM "leads_due_for_erasure"(${organizationId}) d
+        JOIN "Lead" l ON l."id" = d."leadId"
+       WHERE NOT EXISTS (
+               SELECT 1 FROM "DisposalBatchItem" i
+                WHERE i."leadId" = d."leadId" AND i."cancelledAt" IS NULL)
+       ORDER BY d."lastContactOn", l."fullName", d."leadId"`;
+  }
+
   /** Orders of a court that name nobody and no kind the system can place: while one stands, nobody is due. */
   async holdsOnEveryone(organizationId: string): Promise<number> {
     const [row] = await this.prisma.client.$queryRaw<{ n: number }[]>`
@@ -65,17 +93,31 @@ export class ErasureRepository {
   }
 
   /** How many of these a batch already names and has not let go of. */
-  countNamed(customerIds: readonly string[]): Promise<number> {
+  countNamed(
+    customerIds: readonly string[],
+    leadIds: readonly string[] = [],
+  ): Promise<number> {
     return this.prisma.client.disposalBatchItem.count({
-      where: { customerId: { in: [...customerIds] }, cancelledAt: null },
+      where: {
+        cancelledAt: null,
+        OR: [
+          { customerId: { in: [...customerIds] } },
+          { leadId: { in: [...leadIds] } },
+        ],
+      },
     });
   }
 
+  /** The customers first, by their number; then the leads, in the order they were named. */
   itemsOf(batchIds: readonly string[]) {
     return this.prisma.client.disposalBatchItem.findMany({
       where: { disposalBatchId: { in: [...batchIds] } },
       select: { ...ITEM_SELECT, disposalBatchId: true },
-      orderBy: { customer: { customerNumber: 'asc' } },
+      orderBy: [
+        { customer: { customerNumber: 'asc' } },
+        { addedAt: 'asc' },
+        { id: 'asc' },
+      ],
     });
   }
 

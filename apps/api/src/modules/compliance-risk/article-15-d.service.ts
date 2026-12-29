@@ -30,6 +30,7 @@ import {
 import {
   article15DFiguresFrom,
   availableExemptions,
+  ARTICLE_15_D_MEDICAL_LINE_CODE,
   exemption4Applies,
   quotationBreachesCeiling,
   reachesEnoughInsurers,
@@ -96,6 +97,12 @@ export interface Article15DOptions {
   premiumCeilingJod: string;
   /** Only the exemptions that CAN apply to this request's line. */
   exemptions: ExemptionOffer[];
+  /**
+   * MODULE 18 ITEM 7 — TRUE where this is the renewal of a medical policy of this office whose
+   * renewals in a row already rested on exemption 2 as many times as the instruction allows, so
+   * that exemption is not among `exemptions`. The screen says why it is missing.
+   */
+  groupMedicalYearsUsedUp: boolean;
   /** Does the caller hold the declaration permission? The screen needs to know BEFORE the
    *  employee writes a reason into a window that is going to refuse them. */
   mayDeclare: boolean;
@@ -215,10 +222,14 @@ export class Article15DService {
     customerId: string | null;
     grantedCodes: ReadonlySet<string>;
     at: Date;
+    /** Module 18 item 7 — see `availableExemptions`. */
+    groupMedicalYearsLeft?: number | null;
   }): Promise<Article15DOptions> {
     const figures = await this.figuresAt(input.at);
     const required = !reachesEnoughInsurers(input.insurerCount, figures);
-    const offers = required ? availableExemptions(input.lineCode) : [];
+    const offers = required
+      ? availableExemptions(input.lineCode, input.groupMedicalYearsLeft)
+      : [];
     const needsEvidence = offers.some(
       (o) => o.exemption === 'AT_CUSTOMER_REQUEST',
     );
@@ -229,6 +240,10 @@ export class Article15DService {
       // Empty when the request already reaches enough: there is nothing to be exempt FROM, and
       // offering a list there would teach an employee to reach for one.
       exemptions: offers,
+      groupMedicalYearsUsedUp:
+        required &&
+        input.groupMedicalYearsLeft === 0 &&
+        input.lineCode === ARTICLE_15_D_MEDICAL_LINE_CODE,
       mayDeclare: input.grantedCodes.has(ARTICLE_15_D.permissionCode),
       evidence:
         needsEvidence && input.customerId
@@ -316,6 +331,8 @@ export class Article15DService {
     actorUserId: string;
     networkAddress: string | null;
     at: Date;
+    /** Module 18 item 7 — see `availableExemptions`. */
+    groupMedicalYearsLeft?: number | null;
   }): Promise<Article15DPlan> {
     const figures = await this.figuresAt(input.at);
 
@@ -377,8 +394,23 @@ export class Article15DService {
     choice: Article15DChoice;
     actorUserId: string;
     figures: Article15DFigures;
+    groupMedicalYearsLeft?: number | null;
   }): Promise<Article15DPlan> {
     const chosen = input.choice.exemption!;
+
+    // MODULE 18 ITEM 7 — said by its own name, before the general «not for this line»: the
+    // employee is on the right line and chose a real exemption; what stops it is the count.
+    if (
+      chosen === 'GROUP_MEDICAL_RENEWAL_UP_TO_THREE_YEARS' &&
+      input.groupMedicalYearsLeft === 0
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'A15D_GROUP_MEDICAL_YEARS_USED_UP',
+          'This policy has already been renewed under the group medical exemption for as many consecutive years as art. 15/d allows, as this office’s own renewal records show. Gather quotations for this renewal, or record another exemption that applies.',
+        ),
+      );
+    }
 
     /*
      * DECISION 129 CRITERION 2, SERVER-SIDE. «والنظام يعرض الإعفاءات المتاحة فقط» — only the

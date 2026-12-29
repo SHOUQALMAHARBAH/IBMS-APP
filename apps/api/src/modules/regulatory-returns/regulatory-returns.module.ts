@@ -7,6 +7,7 @@ import { DocumentRepository } from '../../repositories/document.repository';
 import { FinancialReportRepository } from '../../repositories/financial-report.repository';
 import { LegalValueRepository } from '../../repositories/legal-value.repository';
 import { RegulatoryReturnsRepository } from '../../repositories/regulatory-returns.repository';
+import { RenewalCaseRepository } from '../../repositories/renewal-case.repository';
 import { RetentionArchiveRepository } from '../../repositories/retention-archive.repository';
 import { BrokerageStatementController } from './brokerage-statement.controller';
 import { BrokerageStatementService } from './brokerage-statement.service';
@@ -48,6 +49,8 @@ import { TrainingService } from './training.service';
     FinancialReportRepository,
     LegalValueRepository,
     RetentionArchiveRepository,
+    // Module 18 item 4 — a Prisma-only reader; the renewals whose notice is late or missing.
+    RenewalCaseRepository,
   ],
   exports: [
     TrainingService,

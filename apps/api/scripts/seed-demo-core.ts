@@ -2582,28 +2582,32 @@ export async function expireOfficeLicenceAwaitingDeclaration(
   );
   const filedAt = new Date(currentExpiry.getTime() - 60 * 24 * 60 * 60 * 1000);
 
-  const proof = await rawPrisma.document.create({
-    data: {
-      organizationId: summary.orgId,
-      /*
-       * CORRESPONDENCE, not REGULATORY_DECISION. The proof is the stamped copy of OUR application
-       * or the Central Bank's acknowledgement of receiving it — a receipt, not a decision. That
-       * enum member's own comment reserves it for «a regulator's own DECISION LETTER», and filing
-       * an acknowledgement under it would make «show me the decisions about this office» return a
-       * document in which the regulator decided nothing.
-       */
-      category: 'CORRESPONDENCE',
-      classification: 'INTERNAL',
-      fileName: `not-a-real-cbj-document--renewal-filing-proof-${summary.orgSlug}.pdf`,
-      storageRef: `demo-seed/${summary.orgSlug}/renewal-filing-proof`,
-      uploadedByUserId: compliance.id,
-    },
-  });
+  /*
+   * OWNER DECISION 242 — THE PROOF IS UPLOADED, THE WAY THE SCREEN DOES IT. This wrote a
+   * `Document` row by hand and passed its id as `proofDocumentId`; the filing names an uploaded
+   * paper now (`proofPaperId`) and files it itself, so the seed goes through `POST /papers` as
+   * the same compliance officer — which is also what makes the proof OPEN on the licence screen,
+   * where the hand-written row was a name with no file behind it.
+   */
+  const proofPaper = await request(app.getHttpServer())
+    .post('/papers')
+    .set('Authorization', `Bearer ${compliance.token}`)
+    .attach('file', DEMO_LICENCE_CERTIFICATE, {
+      filename: `not-a-real-cbj-document--renewal-filing-proof-${summary.orgSlug}.pdf`,
+      contentType: 'application/pdf',
+    });
+  if (proofPaper.status !== 201) {
+    tally.errors.push(
+      `[expiredLicence] ${summary.orgSlug}: the renewal filing proof was not stored ` +
+        `(${proofPaper.status}): ${JSON.stringify(proofPaper.body)}`,
+    );
+    return;
+  }
 
   const filed = await attempt(tally, 'licenceRenewalFiled', () =>
     postAs(app, compliance.token, '/broker-license/renewal-requested', {
       requestedAt: filedAt.toISOString().slice(0, 10),
-      proofDocumentId: proof.id,
+      proofPaperId: (proofPaper.body as { id: string }).id,
       referenceNumber: `CBJ-IN-${summary.orgSlug.toUpperCase()}-${filedAt.getUTCFullYear()}-0417`,
     }),
   );

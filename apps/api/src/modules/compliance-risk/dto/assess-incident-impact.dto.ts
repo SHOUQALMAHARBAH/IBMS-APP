@@ -1,19 +1,8 @@
-import {
-  IsBoolean,
-  IsInt,
-  IsString,
-  Length,
-  Matches,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsBoolean, IsInt, IsString, Length, Max, Min } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
-import {
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-  trimIfString,
-} from '../../../common/dto.util';
+import { trimIfString } from '../../../common/dto.util';
 import { DECLARATION_REASON_MIN_LENGTH } from '../../../common/declaration-reason';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * OWNER DECISION 56 — `POST /incidents/:id/assess-impact` COLLECTS THE ASSESSMENT.
@@ -84,9 +73,7 @@ export class AssessIncidentImpactDto {
       'characters — PRIV-SRS-02 requires it once the impact assessment is complete, and ' +
       'an empty assessment is what "assessed" must never mean',
   })
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `dataCategoriesAffected ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   dataCategoriesAffected!: string;
 
   /**

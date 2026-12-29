@@ -11,6 +11,7 @@
  * Runs once per office: what is already there is left alone, so the top-up adds nothing twice.
  */
 import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
 import type { App } from 'supertest/types';
 import { prisma as rawPrisma } from '@ibms/db';
 
@@ -126,19 +127,36 @@ async function seedAssessments(
     });
     // Three rows, by as many people as the office has. One person signs a second row only where the
     // office declared combined duties, with his reason: that is what the third demo office shows.
+    /*
+     * OWNER DECISION 242/5 — THE OFFICER'S ROW IS SIGNED BY THE OFFICER THE OFFICE RECORDS, AND BY
+     * NOBODY ELSE. An officer from inside signs it himself where his record names his account; for
+     * one from outside the paper he signed is uploaded; and where the office records no officer, or
+     * names no account for him, the row stays open and the screen says why.
+     */
+    const officer = await rawPrisma.dataProtectionOfficer.findFirst({
+      where: { organizationId: orgId, endedOn: null },
+      select: { placement: true, userId: true },
+    });
+    const officerHimself =
+      officer?.placement === 'INSIDE' && officer.userId !== null
+        ? Object.values(actors).find((a) => a?.id === officer.userId)
+        : undefined;
+    const recommendation = {
+      summary: 'نصّ تجريبي. يُعتمد حفظ صور الهويات بالتدابير المكتوبة أعلاه.',
+      notes: 'نصّ تجريبي. يُراجع بعد سنة.',
+    };
     const signers = new Set<string>();
     for (const [actor, row] of [
       [actors.compliance ?? writer, { row: 'MEASURES_APPROVED' }],
       [actors.manager ?? writer, { row: 'RESIDUAL_RISKS_APPROVED' }],
-      [
-        writer,
-        {
-          row: 'OFFICER_RECOMMENDATION',
-          summary:
-            'نصّ تجريبي. يُعتمد حفظ صور الهويات بالتدابير المكتوبة أعلاه.',
-          notes: 'نصّ تجريبي. يُراجع بعد سنة.',
-        },
-      ],
+      ...(officerHimself
+        ? ([
+            [
+              officerHimself,
+              { row: 'OFFICER_RECOMMENDATION', ...recommendation },
+            ],
+          ] as const)
+        : []),
     ] as const) {
       const again = signers.has(actor.id);
       if (again && office.dutySegregationMode !== 'COMBINED') continue;
@@ -153,6 +171,32 @@ async function seedAssessments(
           : {}),
       });
       signers.add(actor.id);
+    }
+    if (officer?.placement === 'OUTSIDE') {
+      const uploader = actors.compliance ?? writer;
+      const stored = await request(app.getHttpServer())
+        .post('/papers')
+        .set('Authorization', `Bearer ${uploader.token}`)
+        .attach(
+          'file',
+          Buffer.from(
+            '%PDF-1.4\n% نموذج تجريبي (وهمي)\n% توصية مراقب حماية البيانات\n%%EOF\n',
+            'utf8',
+          ),
+          {
+            filename: 'توصية-المراقب-تجريبية.pdf',
+            contentType: 'application/pdf',
+          },
+        );
+      if (stored.status !== 201)
+        throw new Error(
+          `POST /papers -> ${stored.status}: ${JSON.stringify(stored.body)}`,
+        );
+      await postAs(app, uploader.token, `${at}/officer-paper`, {
+        paperId: (stored.body as { id: string }).id,
+        jobShown: 'مراقب حماية البيانات (تجريبي)',
+        ...recommendation,
+      });
     }
   });
 

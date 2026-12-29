@@ -55,6 +55,8 @@ const EXPECTED_NON_PDPL_WORKFLOW_NAMES = [
   'replaced_medical_report',
   'refused_import_row',
   'staff_approval_expiry_alert',
+  'renewal_idle',
+  'lead_erasure_offer',
 ].sort();
 
 describe('SLA_REGISTRY', () => {
@@ -91,6 +93,8 @@ describe('SLA_REGISTRY', () => {
       'replaced_medical_report',
       'refused_import_row',
       'staff_approval_expiry_alert',
+      'renewal_idle',
+      'lead_erasure_offer',
     ];
     for (const entry of SLA_REGISTRY) {
       expect(entry.citation.length).toBeGreaterThan(0);
@@ -146,6 +150,8 @@ describe('SLA_REGISTRY', () => {
       replaced_medical_report: /Owner decision 234/,
       refused_import_row: /Owner decision 234/,
       staff_approval_expiry_alert: /Owner decision 239/,
+      renewal_idle: /Module 18 item 2/,
+      lead_erasure_offer: /Owner decision 242/,
     };
     for (const workflowName of EXPECTED_NON_PDPL_WORKFLOW_NAMES) {
       if (OWNER_DECIDED[workflowName]) {

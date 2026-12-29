@@ -155,6 +155,13 @@ const CONTRACTS_LAW = "قانون عقود التأمين رقم (11) لسنة 2
  */
 export const PROVIDER_CODES_WITH_NO_RECORDED_PAGE: readonly string[] = [
   "INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS",
+  // MODULE 18 — art. 29/ج of the same law, read the same way: the Gazette issue and the page the
+  // law begins on are recorded, the page of the article itself is not.
+  "RENEWAL_REQUEST_MIN_DAYS_BEFORE_END",
+  "RENEWAL_DEEMED_ACCEPTANCE_CALENDAR_DAYS",
+  // MODULE 18 — arts. 15/ن and 15/د/2 of Instructions 9/2026: article held, printed page not read.
+  "RENEWAL_INTENT_NOTICE_TO_CUSTOMER",
+  "GROUP_MEDICAL_RENEWAL_EXEMPTION_MAX_YEARS",
   // MODULE 10 item 10 — the six vehicle-claim figures. We hold a Central Bank PRESENTATION about
   // the instrument and not the instrument, so there is no article and no page of it to cite.
   "MOTOR_CLAIM_INSPECTION_WORKING_DAYS",
@@ -662,6 +669,83 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
       "«وإذا قل عدد الشركات التي يتعامل معها عن ثلاث شركات خلال العام». Read by module 12 item 10, " +
       "which asks the office for its reasons and blocks nothing. Not the three of art. 15/د, which " +
       "counts the companies ONE request reaches.",
+  },
+  /*
+   * MODULE 18 — RENEWAL. The law's own dates, kept apart from the office's window (which is a
+   * durations row and a per-line table). Changing the office's window moves none of these.
+   */
+  {
+    /*
+     * The register already had a PLACE for this figure (`STATUTORY_DEADLINE_PLACES`, since
+     * 22 December) and nothing computed it. It is counted BACKWARDS from the policy's end.
+     */
+    code: "RENEWAL_INTENT_NOTICE_TO_CUSTOMER",
+    owner: "PROVIDER",
+    kind: "MONTHS",
+    name: "Months, at least, before a contract ends by which the customer is told the insurer wishes to renew",
+    article: "المادة ١٥/ن",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "1",
+    note:
+      "«قبل شهر على الأقل من تاريخ انتهاء عقد التأمين». The BROKER's duty. Read by module 18 " +
+      "item 3: the last day is the policy's end less this many months, and it blocks nothing.",
+  },
+  {
+    code: "GROUP_MEDICAL_RENEWAL_EXEMPTION_MAX_YEARS",
+    owner: "PROVIDER",
+    kind: "YEARS",
+    name: "Consecutive years, at most, a group medical renewal is exempt from three quotations",
+    article: "المادة ١٥/د/٢",
+    instrument: INSTR,
+    printedPage: null,
+    sourceReference:
+      "نصّ المادة منقول في docs/legal/cbj-instructions-9-2026-source-text.md. " +
+      "الصفحة المطبوعة لم تُقرأ عن صورة الصفحة، فتُركت فارغة ولم تُخمَّن.",
+    value: "3",
+    note:
+      "«ولمدة لا تزيد على ثلاث سنوات متتالية». Read by module 18 item 7, which counts the years " +
+      "only along an unbroken chain of renewals and says so where the chain is broken.",
+  },
+  {
+    code: "RENEWAL_REQUEST_MIN_DAYS_BEFORE_END",
+    owner: "PROVIDER",
+    kind: "CALENDAR_DAYS",
+    name: "Days, at least, before a contract ends by which the renewal request is made",
+    article: "المادة ٢٩/ج",
+    instrument: CONTRACTS_LAW,
+    printedPage: null,
+    sourceReference:
+      "الجريدة الرسمية، العدد 6048، بتاريخ 6/5/2026؛ يبدأ القانون في الصفحة 1878. " +
+      "صفحة المادة 29 نفسها لم تُسجَّل. " +
+      "يُعمل بالقانون بعد تسعين يوماً من تاريخ نشره (المادة 1)، أي من 4/8/2026.",
+    effectiveFrom: "2026-08-04",
+    value: "30",
+    note:
+      "المادة 29/ج كما في قراءتنا: الطلب «قبل (٣٠) ثلاثين يوماً من انتهاء المدّة». Calendar days. " +
+      "Read by module 18 item 6; a request made later is shown as outside the article and nothing is deemed.",
+  },
+  {
+    code: "RENEWAL_DEEMED_ACCEPTANCE_CALENDAR_DAYS",
+    owner: "PROVIDER",
+    kind: "CALENDAR_DAYS",
+    name: "Days after the insurer receives a renewal request within which an unrefused request is deemed accepted",
+    article: "المادة ٢٩/ج",
+    instrument: CONTRACTS_LAW,
+    printedPage: null,
+    sourceReference:
+      "الجريدة الرسمية، العدد 6048، بتاريخ 6/5/2026؛ يبدأ القانون في الصفحة 1878. " +
+      "صفحة المادة 29 نفسها لم تُسجَّل. " +
+      "يُعمل بالقانون بعد تسعين يوماً من تاريخ نشره (المادة 1)، أي من 4/8/2026.",
+    effectiveFrom: "2026-08-04",
+    value: "15",
+    note:
+      "المادة 29/ج كما في قراءتنا: «خلال مدّة (١٥) خمسةَ عشرَ يوماً من تاريخ تبلُّغه له، يُعتبر " +
+      "الطلبُ مقبولاً حكماً، ما لم يتمّ الاتفاقُ على خلاف ذلك». Calendar days, counted from the day the " +
+      "INSURER received the request. The state it produces is shown with its article and issues nothing.",
   },
   /*
    * MODULE 16 — STAFF. The ladders of arts. 6 and 7, the exam of art. 9/ج and the three clocks

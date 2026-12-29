@@ -46,3 +46,14 @@ export function recordCustomerReturn(
 ): Promise<{ customerId: string; customerNumber: number }> {
   return apiPost(`/blocked-records/${customerId}/return`, { reason });
 }
+
+/**
+ * «حدِّث القائمة الآن» — what the nightly job writes, for this office and at once (module 18, left from
+ * module 11). Answers how many files changed and how many are blocked now, and no name.
+ */
+export function refreshBlockedRecords(): Promise<{
+  changed: number;
+  blocked: number;
+}> {
+  return apiPost('/blocked-records/refresh', {});
+}

@@ -210,7 +210,11 @@ interface Handling {
     touched: string[];
     recordedByName: string | null;
   }[];
-  copy: { sections: string[]; takenAt: string | null } | null;
+  copy: {
+    sections: string[];
+    takenAt: string | null;
+    handedOverNote: string | null;
+  } | null;
   correctionsRecorded: number | null;
   erasure: { answer: string; keptYears: number } | null;
   consents: { id: string; purpose: string; stands: boolean }[] | null;
@@ -567,6 +571,7 @@ describe('a copy of his data', () => {
     expect(before.copy).toEqual({
       sections: [...COPY_SECTIONS],
       takenAt: null,
+      handedOverNote: null,
     });
 
     const res = await file(`/dsr/${id}/copy`, officer);

@@ -1,6 +1,4 @@
-import type { BusinessDayOptions } from '../../common/business-days.util';
 import type { Prisma, RenewalStatus } from '@ibms/db';
-import { isFollowUpDue } from '../../common/follow-up.util';
 
 /**
  * Process 46 — Customer Retention (backlog Part C #46, Domain E — closes the
@@ -40,16 +38,11 @@ export function isTerminalRetentionCaseStatus(status: string): boolean {
 export const RETENTION_CASE_READ_LIMIT = 5000;
 
 /**
- * How many **business days** a `RenewalCase` may sit unresolved (not yet
- * `RENEWED` / `CANCELLED` / `LAPSED`) since it was `triggeredAt` before its
- * silence itself counts as a retention signal. **DRAFTED / UNSOURCED** —
- * Part 3.9 names a `leadTimeDays` default (90 calendar days before expiry)
- * but no inactivity-escalation figure; same drafted status as the #41 / #42
- * SLA figures and `CLAIM_LARGE_THRESHOLD_JOD` (#23). Reuses
- * `isFollowUpDue` — structurally the same "has a grace window elapsed since
- * a start timestamp" test as the RFQ (#12) / Claim (#27) follow-up sweeps.
+ * MODULE 18 ITEM 2 — how long an open renewal case may sit before it goes to retention is the
+ * OFFICE's own figure: the `renewal_idle` row of its durations table. The thirty working days that
+ * stood here are that row's first value, and no figure is left in this file.
  */
-export const RENEWAL_INACTIVITY_THRESHOLD_BUSINESS_DAYS = 30;
+export const RENEWAL_IDLE_WORKFLOW = 'renewal_idle';
 
 /** A `RenewalCase` whose renewal cycle has concluded (successfully or not,
  * outside a retention signal) — never a candidate for escalation. `LAPSED`
@@ -86,18 +79,17 @@ export function isRenewalCaseConcluded(status: RenewalStatus): boolean {
 export function classifyRenewalCaseForRetention(
   renewalCase: { status: RenewalStatus; triggeredAt: Date },
   now: Date,
-  calendar: BusinessDayOptions,
+  /**
+   * When a case opened at this instant becomes idle, by the office's own setting and on its own
+   * working days. NULL where the office has no such row in force: nothing is then called idle,
+   * because no figure in the code stands in for the office's.
+   */
+  idleFrom: (triggeredAt: Date) => Date | null,
 ): RetentionCaseReason | null {
   if (renewalCase.status === 'LAPSED') return 'lapse_risk';
   if (isRenewalCaseConcluded(renewalCase.status)) return null;
-  if (
-    isFollowUpDue(
-      renewalCase.triggeredAt,
-      RENEWAL_INACTIVITY_THRESHOLD_BUSINESS_DAYS,
-      now,
-      calendar,
-    )
-  ) {
+  const idleAt = idleFrom(renewalCase.triggeredAt);
+  if (idleAt !== null && now.getTime() >= idleAt.getTime()) {
     return 'renewal_inactivity';
   }
   return null;

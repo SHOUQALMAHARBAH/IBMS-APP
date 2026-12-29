@@ -4,6 +4,7 @@ import { NotFoundException } from '@nestjs/common';
 import { RetentionCaseService } from './retention-case.service';
 import type { RetentionCaseRepository } from '../../repositories/retention-case.repository';
 import type { AuditService } from '../audit/audit.service';
+import type { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
 
 const caseRow = (over: Record<string, unknown> = {}) => ({
   // RULE 2 — the view projects the customer's NAME now, so the repository double has to
@@ -53,10 +54,24 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
     }),
   };
 
+  // Module 18 item 2 — the office's own row; its first value is thirty working days.
+  const slaPolicies = {
+    findActiveFor: vi.fn().mockResolvedValue({
+      durationValue: 30,
+      durationUnit: 'BUSINESS_DAYS',
+      calendarType: 'JORDAN_STANDARD',
+      customWeekendDays: [],
+      workingHoursStart: null,
+      workingHoursEnd: null,
+      timezone: 'Asia/Amman',
+    }),
+  };
+
   const service = new RetentionCaseService(
     repo as unknown as RetentionCaseRepository,
     audit as unknown as AuditService,
     calendars as unknown as WorkingCalendarService,
+    slaPolicies as unknown as SlaPolicyRepository,
   );
   return { service, repo, audit };
 }

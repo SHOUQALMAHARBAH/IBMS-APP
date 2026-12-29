@@ -436,7 +436,7 @@ export class BrokerRelationsRepository {
         renewalOpportunityId: null,
         endsOn: { lte: windowEnd, gte: today },
       },
-      select: { id: true, customerId: true },
+      select: { id: true, customerId: true, insuranceLineId: true, endsOn: true },
       orderBy: { endsOn: 'asc' },
       take: 500,
     });

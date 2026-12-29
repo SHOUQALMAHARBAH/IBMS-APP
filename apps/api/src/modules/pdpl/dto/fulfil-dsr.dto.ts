@@ -1,16 +1,7 @@
 import { Transform } from 'class-transformer';
-import {
-  IsBoolean,
-  IsOptional,
-  IsString,
-  Matches,
-  MaxLength,
-} from 'class-validator';
-import {
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-  trimIfString,
-} from '../../../common/dto.util';
+import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
+import { trimIfString } from '../../../common/dto.util';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * M04 — `POST /dsr/:id/fulfil` (`dsr.handle`), `IN_PROGRESS -> FULFILLED`.
@@ -53,8 +44,18 @@ export class FulfilDsrDto {
   @Transform(trimIfString)
   @IsString()
   @MaxLength(1000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `reason ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   reason?: string;
+
+  /**
+   * OWNER DECISION 242/7 — a request for a copy of his data: how the copy was handed over, in the
+   * office's words, where it was not downloaded from this system. Its floor and the request types
+   * it belongs to are the service's, refused by code.
+   */
+  @IsOptional()
+  @Transform(trimIfString)
+  @IsString()
+  @MaxLength(1000)
+  @NoLongDigitRun()
+  copyHandedOverNote?: string;
 }

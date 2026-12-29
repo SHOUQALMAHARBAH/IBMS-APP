@@ -106,6 +106,8 @@ export interface ConsentRecordRow {
   /** Module 11 — on an agreement to longer keeping only. Optional for the older fixtures. */
   statedPurpose?: string | null;
   validUntil?: Date | null;
+  /** Owner decision 242/4 — the signed paper in the papers store, where there is one. */
+  signedPaperDocumentId?: string | null;
   lead: { fullName: string } | null;
   insuredPerson: { fullName: string } | null;
 }
@@ -133,6 +135,11 @@ export interface ConsentRecordView {
   statedPurpose: string | null;
   validUntil: string | null;
   hasEnded: boolean;
+  /**
+   * OWNER DECISION 242/4 — a signed paper is kept with this consent. The paper itself is opened
+   * from `GET /consent-records/:id/signed-paper`; its id and its name are not on the wire.
+   */
+  hasSignedPaper: boolean;
   createdAt: string;
   /**
    * Whichever subject this record names, BY NAME. Null only when the record names none — which the
@@ -171,6 +178,7 @@ export function deriveConsentView(
     statedPurpose: row.statedPurpose ?? null,
     validUntil: row.validUntil?.toISOString().slice(0, 10) ?? null,
     hasEnded: consentHasEnded(row.validUntil, today),
+    hasSignedPaper: (row.signedPaperDocumentId ?? null) !== null,
     createdAt: row.createdAt.toISOString(),
     /*
      * The ORDER is immaterial rather than a precedence rule: the service allows at most one of the

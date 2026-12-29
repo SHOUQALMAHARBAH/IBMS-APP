@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectAbsentWithin } from './support/anchored';
+import { formatDate } from '../lib/i18n/format';
 import type {
   OfficeCopies,
   OfficeCopy,
@@ -36,6 +37,7 @@ const copy = (id: string, part: Partial<OfficeCopy> = {}): OfficeCopy => ({
   availableUntil: '2027-01-19',
   available: true,
   emptiedByErasure: false,
+  fileDeletedOn: null,
   contents: {
     areas: [
       { area: 'CUSTOMERS', records: 1200 },
@@ -214,6 +216,13 @@ for (const width of [1440, 390] as const) {
           }),
           copy('over', { available: false, availableUntil: '2026-12-01' }),
           copy('emptied', { available: false, emptiedByErasure: true }),
+          // Owner decision 242/3: its period ended and its file was deleted that night. The line
+          // stays, and it is not said to have gone with a customer.
+          copy('deleted', {
+            available: false,
+            availableUntil: '2026-12-01',
+            fileDeletedOn: '2026-12-02',
+          }),
         ]),
       );
       await page.goto(PATH);
@@ -221,12 +230,23 @@ for (const width of [1440, 390] as const) {
         ['failed', 'FAILED', ar('drOcFailedNext')],
         ['over', 'EXPIRED', ar('drOcExpired')],
         ['emptied', 'EMPTIED', ar('drOcEmptiedWhy')],
+        ['deleted', 'DELETED', ar('m18aCopyFileDeletedBadge')],
       ] as const) {
         const card = page.locator(`[data-office-copy="${id}"]`);
         await expect(card).toHaveAttribute('data-copy-state', state);
         await expect(card).toContainText(words);
         await expectAbsentWithin(card, (scope) => scope.getByRole('button'));
       }
+      const deleted = page.locator('[data-office-copy="deleted"]');
+      await expect(deleted.getByTestId('office-copy-file-deleted')).toHaveText(
+        ar('m18aCopyFileDeleted', {
+          التاريخ: formatDate('2026-12-02', 'AR'),
+        }),
+      );
+      await expect(deleted).toContainText('لينا حداد');
+      await expectAbsentWithin(deleted, (scope) =>
+        scope.getByText(ar('drOcEmptiedWhy')),
+      );
       await fits(page, 'copies nobody can take');
       await shot(page, 'office-copy-closed', width);
     });

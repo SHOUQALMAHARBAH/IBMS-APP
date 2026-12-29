@@ -9,6 +9,10 @@ import type { ConsentRecordRepository } from '../../repositories/consent-record.
 import type { SlaTimerService } from '../sla/sla-timer.service';
 import type { AuditService } from '../audit/audit.service';
 import type { ConsentTextRepository } from '../../repositories/consent-text.repository';
+import type { PaperService } from '../paper/paper.service';
+
+/** Owner decision 242/4 — the papers store is read only when a signed paper is OPENED; no test here opens one. */
+const NO_PAPERS = {} as unknown as PaperService;
 
 const consentRow = (over: Record<string, unknown> = {}) => ({
   id: 'consent-1',
@@ -102,6 +106,7 @@ function makeService(
     slaTimer as unknown as SlaTimerService,
     audit as unknown as AuditService,
     consentTexts as unknown as ConsentTextRepository,
+    NO_PAPERS,
   );
   return { service, repo, slaTimer, audit, consentTexts };
 }
@@ -363,6 +368,7 @@ describe('ConsentService.requestWithdrawal', () => {
       {
         findInForce: vi.fn().mockResolvedValue(null),
       } as unknown as ConsentTextRepository,
+      NO_PAPERS,
     );
     const res = await service2.requestWithdrawal('consent-1', 'u-dpo');
     expect(res.dueAt).toBeNull();
@@ -494,6 +500,7 @@ describe('ConsentService.confirmWithdrawal', () => {
       {
         findInForce: vi.fn().mockResolvedValue(null),
       } as unknown as ConsentTextRepository,
+      NO_PAPERS,
     );
     const v = await service.confirmWithdrawal('consent-1', 'u-dpo');
     expect(v.isActive).toBe(false);

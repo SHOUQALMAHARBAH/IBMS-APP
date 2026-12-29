@@ -5,7 +5,7 @@
 // `consent_withdrawal` SLA timer (2 business days) a real window.
 // `consent.manage` (Sales, Placement, Claims, DPO).
 
-import { apiGet, apiPost } from '../auth/api-client';
+import { apiFetchBlob, apiGet, apiPost } from '../auth/api-client';
 
 export const CONSENT_PURPOSES = [
   'UNDERWRITING',
@@ -57,6 +57,8 @@ export interface ConsentRecord {
   statedPurpose: string | null;
   validUntil: string | null;
   hasEnded: boolean;
+  /** Owner decision 242/4 — the office holds the paper he signed; it opens from this record. */
+  hasSignedPaper: boolean;
 }
 
 export interface RequestWithdrawalResult {
@@ -111,8 +113,15 @@ export function createConsentRecord(body: {
   /** Longer keeping only, and both are then required. */
   statedPurpose?: string;
   validUntil?: string;
+  /** Owner decision 242/4 — the paper he signed, where there is one: the answer of `uploadPaper`. */
+  signedPaperId?: string;
 }): Promise<ConsentRecord> {
   return apiPost('/consent-records', body);
+}
+
+/** Owner decision 242/4 — the signed paper of one consent, for a holder of `consent.manage`. */
+export function downloadConsentSignedPaper(id: string): Promise<Blob> {
+  return apiFetchBlob(`/consent-records/${encodeURIComponent(id)}/signed-paper`);
 }
 
 export function requestConsentWithdrawal(

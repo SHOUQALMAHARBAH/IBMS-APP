@@ -165,6 +165,9 @@ beforeAll(async () => {
     where: { id: B },
     data: { dutySegregationMode: 'COMBINED' },
   });
+  // OWNER DECISION 242/5 — the officer's row is signed by the recorded officer alone, so each
+  // office's officer is the person these tests sign that row as. Who else is refused, and the
+  // officer from outside, are `module-18-left-b.e2e-spec.ts`.
   await rawPrisma.dataProtectionOfficer.create({
     data: {
       organizationId: A,
@@ -174,6 +177,17 @@ beforeAll(async () => {
       email: 'dpo@ibms.test',
       startedOn: new Date('2026-01-01'),
       recordedByUserId: writer.userId,
+      userId: signer.userId,
+    },
+  });
+  await rawPrisma.dataProtectionOfficer.create({
+    data: {
+      organizationId: B,
+      placement: 'INSIDE',
+      fullName: 'مراقب المكتب الثاني',
+      startedOn: new Date('2026-01-01'),
+      recordedByUserId: alone.userId,
+      userId: alone.userId,
     },
   });
 }, 180_000);
