@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { shellPiecesOutsideWindow } from './support/anchored';
+import { expectNone, shellPiecesOutsideWindow } from './support/anchored';
 import {
   choosePaper,
   mockPapers,
@@ -15,20 +15,45 @@ import { mockSignedIn } from './support/signed-in';
 const API = 'http://localhost:4000';
 const NOT_STORED = 'لا ملف محفوظ لهذه الورقة';
 
+/** As `GET /customers/:id/documents` answers: a stored paper that is not an identity paper. */
 const STORED = {
   id: 'doc-new',
-  category: 'APPLICATION_PROPOSAL',
+  category: 'CUSTOMER_PAPER',
   classification: 'HIGHLY_CONFIDENTIAL',
-  fileName: 'هوية-سلمى.pdf',
+  fileName: 'كتاب-سلمى.pdf',
   storageRef: 'db:documentContent/doc-new',
   createdAt: '2026-12-28T00:00:00.000Z',
+  customerPaperKind: 'OTHER' as string | null,
+  opensWithReason: false,
 };
+/** A row from before papers were uploaded: a typed reference, no file, and so no kind. */
 const TYPED = {
   ...STORED,
   id: 'doc-old',
+  category: 'APPLICATION_PROPOSAL',
   fileName: 'old.pdf',
   storageRef: 'خزانة 4',
+  customerPaperKind: null,
 };
+const IDENTITY_CARD = {
+  ...STORED,
+  id: 'doc-card',
+  fileName: 'هوية-سلمى.pdf',
+  storageRef: 'db:documentContent/doc-card',
+  customerPaperKind: 'IDENTITY_CARD',
+  opensWithReason: true,
+};
+/** Filed before the kind was asked: nobody has said what it is, so it opens as an identity paper. */
+const UNSAID = {
+  ...IDENTITY_CARD,
+  id: 'doc-unsaid',
+  fileName: 'ورقة-قديمة.pdf',
+  storageRef: 'db:documentContent/doc-unsaid',
+  customerPaperKind: null,
+};
+const NEEDS_CODE =
+  'هذه الصورة تُظهر الرقم الوطني. فتحها يحتاج صلاحية كشف الرقم الوطني.';
+const REASON = 'مطابقة الصورة مع الأصل عند مراجعة الملف';
 
 const CUSTOMER = {
   id: 'cust-1',
@@ -38,9 +63,12 @@ const CUSTOMER = {
   createdAt: '2026-01-01T00:00:00.000Z',
 };
 
-async function openPapers(page: Page, permissions: string[]) {
+async function openPapers(
+  page: Page,
+  permissions: string[],
+  rows: (typeof STORED)[] = [STORED, TYPED],
+) {
   await mockSignedIn(page, permissions);
-  const rows = [STORED, TYPED];
   await page.route(`${API}/customers/cust-1**`, (route) =>
     route.fulfill({ json: CUSTOMER }),
   );
@@ -54,8 +82,14 @@ async function openPapers(page: Page, permissions: string[]) {
     if (!path.endsWith('/documents')) return route.fulfill({ json: [] });
     if (route.request().method() === 'POST') {
       sent.push(route.request().postDataJSON());
-      rows.push({ ...STORED, id: 'doc-added', fileName: 'جواز.pdf' });
-      return route.fulfill({ status: 201, json: rows[2] });
+      const added = {
+        ...IDENTITY_CARD,
+        id: 'doc-added',
+        fileName: 'جواز.pdf',
+        customerPaperKind: 'PASSPORT',
+      };
+      rows.push(added);
+      return route.fulfill({ status: 201, json: added });
     }
     return route.fulfill({ json: rows });
   });
@@ -94,7 +128,7 @@ test('one is added from the file: uploaded on choosing, then filed by its id', a
 
   // Nothing chosen: the box says so and nothing is sent.
   await panel.getByTestId('customer-paper-submit').click();
-  await expect(panel.getByRole('alert')).toContainText('الورقة');
+  await expect(panel.getByRole('alert').first()).toContainText('الورقة');
   expect(sent).toEqual([]);
 
   await choosePaper(panel, 'customer-paper', 'خطأ.pdf');
@@ -104,14 +138,184 @@ test('one is added from the file: uploaded on choosing, then filed by its id', a
   await expect(panel.getByTestId('customer-paper-name')).toHaveText('جواز.pdf');
   await expect.poll(() => calls.removed).toEqual([STORED_PAPER_ID]);
 
+  // Module 8: what the paper is, is asked — and nothing is chosen for him.
+  const kind = panel.getByTestId('customer-paper-kind');
+  await expect(kind).toHaveValue('');
   await panel.getByTestId('customer-paper-submit').click();
-  await expect(page.getByTestId('customer-paper-open-doc-added')).toBeVisible();
+  await expect(kind).toHaveAttribute('aria-invalid', 'true');
+  await expect(panel.getByText('اختر نوع الورقة من القائمة.')).toBeVisible();
+  expect(sent).toEqual([]);
+  await kind.selectOption('PASSPORT');
+
+  await panel.getByTestId('customer-paper-submit').click();
+  // He takes the file's papers and does not hold the code: the passport he filed is named, by its
+  // kind in words, and he is told why he is offered no way to open it.
+  const added = page.locator('[data-customer-paper-kind="doc-added"]');
+  await expect(added).toContainText('جواز سفر');
+  await expect(
+    page.locator('[data-identity-paper-needs-code="doc-added"]'),
+  ).toHaveText(NEEDS_CODE);
   expect(sent).toEqual([
     {
       classification: 'CONFIDENTIAL',
       paperId: STORED_PAPER_ID.replace(/1$/, '2'),
+      kind: 'PASSPORT',
     },
   ]);
+});
+
+test('module 8 — the picture of an identity card opens like the national number: the code, then a written reason', async ({
+  page,
+}) => {
+  await openPapers(
+    page,
+    ['customer.360-view.read', 'customer.national-id.reveal'],
+    [IDENTITY_CARD, STORED],
+  );
+  const requests: string[] = [];
+  const reasons: unknown[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (/\/documents\/doc-card\//.test(path))
+      requests.push(`${request.method()} ${path.split('/').pop()}`);
+  });
+  await page.route(
+    `${API}/customers/cust-1/documents/doc-card/reveal`,
+    (route) => {
+      reasons.push(route.request().postDataJSON());
+      return route.fulfill({
+        status: 201,
+        contentType: 'application/pdf',
+        body: '%PDF-1.4',
+      });
+    },
+  );
+  const pane = page.getByTestId('customer-pane-documents');
+  await expect(
+    pane.locator('[data-customer-paper-kind="doc-card"]'),
+  ).toContainText('بطاقة هوية');
+
+  // The first press asks why, and nothing has been asked of the api yet.
+  await pane.getByTestId('customer-paper-open-doc-card').click();
+  const reason = pane.getByTestId('customer-paper-reason-doc-card');
+  const confirm = pane.getByTestId('customer-paper-reveal-doc-card');
+  await expect(reason).toBeVisible();
+  await expect(pane).toContainText(
+    'الصورة تُظهر الرقم الوطني، والسبب يُسجَّل.',
+  );
+
+  await confirm.click();
+  await expect(reason).toHaveAttribute('aria-invalid', 'true');
+  await expect(pane.getByText('أدخل سبب فتح الصورة.')).toBeVisible();
+  await reason.fill('قصير');
+  await confirm.click();
+  await expect(reason).toHaveAttribute('aria-invalid', 'true');
+  await expect(
+    pane.getByText('سبب فتح الصورة 10 أحرف على الأقل.'),
+  ).toBeVisible();
+  expect(requests).toEqual([]);
+
+  await reason.fill(REASON);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    confirm.click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('هوية-سلمى.pdf');
+  // Over POST, the reason in the body and never in the address — and the old address is not tried.
+  expect(reasons).toEqual([{ reason: REASON }]);
+  expect(requests).toEqual(['POST reveal']);
+  // The panel closes with the reason gone from it; the next opening is asked again.
+  await expect(pane.getByTestId('customer-paper-open-doc-card')).toBeVisible();
+
+  // The other paper of the file opens as it did: one press, the old address.
+  const asked = page.waitForRequest(/documents\/doc-new\/content/);
+  await pane.getByTestId('customer-paper-open-doc-new').click();
+  await asked;
+});
+
+test('module 8 — without the code the reader is told why, and is offered no button', async ({
+  page,
+}) => {
+  await openPapers(page, ['customer.360-view.read'], [IDENTITY_CARD, UNSAID]);
+  const pane = page.getByTestId('customer-pane-documents');
+  const told = pane.locator('[data-identity-paper-needs-code="doc-card"]');
+  await expect(told).toHaveText(NEEDS_CODE);
+  await expect(
+    pane.locator('[data-identity-paper-needs-code="doc-unsaid"]'),
+  ).toHaveText(
+    'لم يُحدَّد نوع هذه الورقة، فتُعامَل كصورة هوية. فتحها يحتاج صلاحية كشف الرقم الوطني.',
+  );
+  await expectNone(pane.locator('[data-testid^="customer-paper-open-"]'), told);
+  // He does not take the file's papers either, so he is not asked what the old one is.
+  await expectNone(pane.locator('[data-customer-paper-say-kind]'), told);
+});
+
+test('module 8 — a code taken away since he signed in: the api refuses by its code and the button goes', async ({
+  page,
+}) => {
+  await openPapers(
+    page,
+    ['customer.360-view.read', 'customer.national-id.reveal'],
+    [IDENTITY_CARD],
+  );
+  await page.route(
+    `${API}/customers/cust-1/documents/doc-card/reveal`,
+    (route) =>
+      route.fulfill({
+        status: 403,
+        json: { code: 'NATIONAL_ID_REVEAL_NEEDS_PERMISSION', message: 'x' },
+      }),
+  );
+  const pane = page.getByTestId('customer-pane-documents');
+  await pane.getByTestId('customer-paper-open-doc-card').click();
+  await pane.getByTestId('customer-paper-reason-doc-card').fill(REASON);
+  await pane.getByTestId('customer-paper-reveal-doc-card').click();
+  const told = pane.locator('[data-identity-paper-needs-code="doc-card"]');
+  await expect(told).toHaveText(NEEDS_CODE);
+  await expectNone(pane.locator('[data-testid^="customer-paper-open-"]'), told);
+});
+
+test('module 8 — a paper nobody has said the kind of is named by whoever takes the file’s papers, once', async ({
+  page,
+}) => {
+  const rows: (typeof STORED)[] = [{ ...UNSAID }];
+  await openPapers(page, ['customer.360-view.read', 'kyc.capture'], rows);
+  const said: unknown[] = [];
+  await page.route(
+    `${API}/customers/cust-1/documents/doc-unsaid/kind`,
+    (route) => {
+      said.push(route.request().postDataJSON());
+      rows[0] = {
+        ...UNSAID,
+        customerPaperKind: 'OTHER',
+        opensWithReason: false,
+      };
+      return route.fulfill({ status: 201, json: rows[0] });
+    },
+  );
+  const pane = page.getByTestId('customer-pane-documents');
+  await expect(
+    pane.locator('[data-customer-paper-kind="doc-unsaid"]'),
+  ).toContainText('لم يُحدَّد نوعها');
+  await expect(pane).toContainText(
+    'إلى أن يُحدَّد نوعها تُعامَل كصورة هوية. يُحدَّد النوع مرة واحدة.',
+  );
+  const kind = pane.getByTestId('customer-paper-kind-doc-unsaid');
+  await pane.getByTestId('customer-paper-kind-save-doc-unsaid').click();
+  await expect(kind).toHaveAttribute('aria-invalid', 'true');
+  await expect(pane.getByText('اختر نوع الورقة من القائمة.')).toBeVisible();
+  expect(said).toEqual([]);
+
+  await kind.selectOption('OTHER');
+  await pane.getByTestId('customer-paper-kind-save-doc-unsaid').click();
+  await expect(
+    pane.locator('[data-customer-paper-kind="doc-unsaid"]'),
+  ).toContainText('ورقة أخرى');
+  expect(said).toEqual([{ kind: 'OTHER' }]);
+  // Said: it opens as the other papers do, and is not asked about again.
+  const open = pane.getByTestId('customer-paper-open-doc-unsaid');
+  await expect(open).toBeVisible();
+  await expectNone(pane.locator('[data-customer-paper-say-kind]'), open);
 });
 
 test('a refused file is said under its box, and the act waits for one that is stored', async ({
@@ -177,6 +381,7 @@ test('the wizard uploads the paper; a draft’s old row says it holds none and i
   ]);
   const calls = await mockPapers(page);
   const sent: unknown[] = [];
+  const drafts: { documents?: Record<string, unknown>[] }[] = [];
   await page.route(`${API}/customers/**`, (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/documents') && route.request().method() === 'POST') {
@@ -219,7 +424,10 @@ test('the wizard uploads the paper; a draft’s old row says it holds none and i
             updatedAt: '2026-12-28T00:00:00.000Z',
           },
         })
-      : route.fulfill({ json: { discarded: true } }),
+      : (drafts.push(
+          (route.request().postDataJSON() ?? {}) as (typeof drafts)[number],
+        ),
+        route.fulfill({ json: { discarded: true } })),
   );
 
   await page.goto('/customers/new');
@@ -227,13 +435,31 @@ test('the wizard uploads the paper; a draft’s old row says it holds none and i
   await expect(page.locator('main')).not.toContainText('مرجع التخزين');
   await choosePaper(page, 'wizard-paper', 'هوية.pdf');
   await expect(page.getByTestId('wizard-paper-name')).toHaveText('هوية.pdf');
+  // Module 8: the kind is asked here too, nothing is chosen for her, and it travels in the draft.
+  const kind = page.getByTestId('wizard-paper-kind');
+  await page.getByRole('button', { name: 'إرفاق مستند' }).click();
+  await expect(kind).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByText('اختر نوع الورقة من القائمة.')).toBeVisible();
+  await kind.selectOption('IDENTITY_CARD');
   await page.getByRole('button', { name: 'إرفاق مستند' }).click();
   await expect(page.locator('main')).toContainText('هوية.pdf');
+  await expect(page.locator('[data-draft-paper-kind="1"]')).toHaveText(
+    'بطاقة هوية',
+  );
+  await expect
+    .poll(() => drafts.at(-1)?.documents?.at(-1))
+    .toMatchObject({ fileName: 'هوية.pdf', kind: 'IDENTITY_CARD' });
   expect(calls.uploads).toHaveLength(1);
 
   await page.locator('nav [data-step="review"]').click();
   await page.getByTestId('wizard-finish').click();
   await expect
     .poll(() => sent)
-    .toEqual([{ classification: 'CONFIDENTIAL', paperId: STORED_PAPER_ID }]);
+    .toEqual([
+      {
+        classification: 'CONFIDENTIAL',
+        paperId: STORED_PAPER_ID,
+        kind: 'IDENTITY_CARD',
+      },
+    ]);
 });

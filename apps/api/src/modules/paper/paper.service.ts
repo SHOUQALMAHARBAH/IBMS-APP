@@ -138,20 +138,32 @@ export class PaperService {
     return { removed: removed.length };
   }
 
-  /** The bytes of a stored document, readable, and the reading on the record before they leave. */
-  async open(documentId: string, actorId: string): Promise<OpenedPaper | null> {
+  /**
+   * The bytes of a stored document, readable, and the reading on the record before they leave.
+   *
+   * `drillDown` is the written reason a paper is opened for (an identity card, a passport — owner
+   * decision 241/6). Such an opening has its row whether or not the file was stored encrypted.
+   */
+  async open(
+    documentId: string,
+    actorId: string,
+    drillDown?: { reason: string },
+  ): Promise<OpenedPaper | null> {
     const stored = await this.documents.findStoredContent(documentId);
     if (stored === null) return null;
     const { encryptionKeyId, ...plain } = stored;
-    if (encryptionKeyId === null) return plain;
+    if (encryptionKeyId === null && !drillDown) return plain;
     await this.audit.record({
       userId: actorId,
       action: 'READ',
       entityType: 'Document',
       entityId: documentId,
-      afterValue: { opened: true },
+      afterValue: drillDown
+        ? { opened: true, drillDown: true, reason: drillDown.reason }
+        : { opened: true },
       isSensitiveDataAccess: true,
     });
+    if (encryptionKeyId === null) return plain;
     const bytes = await this.encryption.decryptBytes(
       'pii',
       { keyId: encryptionKeyId, bytes: stored.bytes },

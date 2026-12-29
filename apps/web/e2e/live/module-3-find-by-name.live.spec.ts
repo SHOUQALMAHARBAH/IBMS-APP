@@ -63,6 +63,7 @@ async function registerPerson(page: Page, documentName?: string) {
     await expect(page.getByTestId('wizard-paper-name')).toHaveText(
       documentName,
     );
+    await page.getByTestId('wizard-paper-kind').selectOption('OTHER');
     await page.getByRole('button', { name: 'إرفاق مستند' }).click();
     await expect(page.getByTestId('draft-remove-document')).toBeVisible();
   }

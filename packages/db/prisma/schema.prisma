@@ -9947,6 +9947,16 @@ enum DocumentCategory {
   OFFICE_DATA_EXPORT
 }
 
+/// MODULE 8 (owner decision 241/6) — what a paper of the customer's file IS. An identity card and a
+/// passport show the national number, so they open under the code and the written reason the number
+/// itself asks for. A paper filed before this has no kind and is treated as an identity paper.
+enum CustomerPaperKind {
+  IDENTITY_CARD
+  PASSPORT
+  COMMERCIAL_REGISTER
+  OTHER
+}
+
 /// Part 4.2 — every Policy resolves to ONE electronic Insurance File made
 /// of these version-controlled, access-controlled objects. Deletion
 /// disallowed without a privileged, logged override (Part 5.2).
@@ -9965,6 +9975,8 @@ model Document {
   customerId               String?
   customer                 Customer?          @relation("CustomerDocuments", fields: [customerId], references: [id])
   category                 DocumentCategory
+  /// Only on a `CUSTOMER_PAPER` (the database refuses it elsewhere). Null where nobody has said yet.
+  customerPaperKind        CustomerPaperKind?
   classification           DataClassification
   fileName                 String
   storageRef               String // encrypted-at-rest object storage key (Part 10.2)

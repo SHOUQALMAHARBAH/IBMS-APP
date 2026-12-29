@@ -1,5 +1,10 @@
 import { UnprocessableEntityException } from '@nestjs/common';
-import type { DataClassification, Document, DocumentCategory } from '@ibms/db';
+import type {
+  CustomerPaperKind,
+  DataClassification,
+  Document,
+  DocumentCategory,
+} from '@ibms/db';
 import type { TenantTransactionClient } from '../../prisma/tenant-scope.extension';
 import { refusal } from '../../common/domain-refusal-codes';
 
@@ -27,6 +32,8 @@ export async function filePaper(
     classification: DataClassification;
     customerId?: string | null;
     policyId?: string | null;
+    /** Only with the category CUSTOMER_PAPER. */
+    customerPaperKind?: CustomerPaperKind;
     versionNumber?: number;
     previousVersionId?: string;
   },

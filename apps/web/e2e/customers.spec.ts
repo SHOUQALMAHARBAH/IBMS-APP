@@ -2224,6 +2224,7 @@ test("the wizard goes forward, back, jumps a step, survives a reload, and create
   await mockPapers(page);
   await choosePaper(page, "wizard-paper", "trade-licence.pdf");
   await expect(page.getByTestId("wizard-paper-name")).toHaveText("trade-licence.pdf");
+  await page.getByTestId("wizard-paper-kind").selectOption("COMMERCIAL_REGISTER");
   await page.getByRole("button", { name: "Attach document" }).click();
   await expect(page.getByText("trade-licence.pdf")).toBeVisible();
 

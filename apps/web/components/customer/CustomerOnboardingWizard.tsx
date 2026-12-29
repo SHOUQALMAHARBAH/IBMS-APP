@@ -21,12 +21,14 @@ import {
   saveOnboardingDraft,
   type DuplicateNameCheck,
   type DuplicateNameMatch,
+  type CustomerPaperKind,
   type CustomerType,
   type OnboardingDraftDocument,
   type OnboardingDraftUbo,
   type DocumentClassification,
   type LanguagePreference,
 } from '../../lib/customer/customer-api';
+import { CustomerPaperKindField } from './CustomerPaperKindField';
 import { startKyc, submitKyc } from '../../lib/kyc/kyc-api';
 import { assertNoPresetSensitiveDefaults } from '../../lib/forms/privacy-by-default';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
@@ -327,6 +329,8 @@ export function CustomerOnboardingWizard() {
   const [docPaperBusy, setDocPaperBusy] = useState(false);
   const [docClassification, setDocClassification] =
     useState<DocumentClassification>('CONFIDENTIAL');
+  // Nothing chosen until she chooses: an identity card and a passport open differently afterwards.
+  const [docKind, setDocKind] = useState<CustomerPaperKind | ''>('');
 
   const [error, setError] = useState<string | null>(null);
 
@@ -417,6 +421,7 @@ export function CustomerOnboardingWizard() {
   });
   const docErrors = useFieldErrors({
     paperId: t('m7PaperFile'),
+    kind: t('customerPaperKindLabel'),
     classification: t('customerWizardClassificationLabel'),
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -826,9 +831,12 @@ export function CustomerOnboardingWizard() {
       for (const d of documents) {
         // A row an older draft kept has no file behind it; its row says so and is not sent.
         if (!d.paperId) continue;
+        // A row kept before the kind was asked has none: the api files it as a paper whose kind
+        // nobody has said, which opens as an identity paper until somebody says.
         await addCustomerDocument(createdCustomer.id, {
           classification: d.classification ?? 'CONFIDENTIAL',
           paperId: d.paperId,
+          kind: d.kind,
         });
       }
 
@@ -1068,17 +1076,19 @@ export function CustomerOnboardingWizard() {
   /** Same as `handleAddUbo`: a row in the draft, written once by `finishOnboarding`. */
   function handleAddDocument(e: FormEvent) {
     e.preventDefault();
-    if (docPaper === null) return;
+    if (docPaper === null || docKind === '') return;
     setError(null);
     docErrors.clear();
     const row: OnboardingDraftDocument = {
       classification: docClassification,
       fileName: docPaper.fileName,
       paperId: docPaper.id,
+      kind: docKind,
     };
     const next = [...documents, row];
     setDocuments(next);
     setDocPaper(null);
+    setDocKind('');
     setDocClassification('CONFIDENTIAL');
     void saveDraftWith({ documents: next });
   }
@@ -1870,7 +1880,13 @@ export function CustomerOnboardingWizard() {
               <strong>
                 <bdi>{d.fileName}</bdi>
               </strong>{' '}
-              — {t(CLASSIFICATION_LABEL_KEY[d.classification ?? 'CONFIDENTIAL'])}{' '}
+              — {t(CLASSIFICATION_LABEL_KEY[d.classification ?? 'CONFIDENTIAL'])}
+              {' — '}
+              <span data-draft-paper-kind={i}>
+                {d.kind
+                  ? t(ENUM_LABEL.CustomerPaperKind[d.kind])
+                  : t('customerPaperKindNotSaid')}
+              </span>{' '}
               {d.paperId ? null : (
                 <span role="note" data-draft-paper-lost={i}>
                   {t('m7PaperDraftLost')}{' '}
@@ -1889,6 +1905,7 @@ export function CustomerOnboardingWizard() {
           <Form
             labels={{
               paperId: t('m7PaperFile'),
+              kind: t('customerPaperKindLabel'),
             }}
 
             onValidSubmit={(e) => void handleAddDocument(e)}
@@ -1905,6 +1922,15 @@ export function CustomerOnboardingWizard() {
                   onBusyChange={setDocPaperBusy}
                   error={docErrors.fieldError('paperId')}
                   testId="wizard-paper"
+                />
+              </div>
+              <div style={fieldStyle}>
+                <CustomerPaperKindField
+                  value={docKind}
+                  onChange={setDocKind}
+                  hint={t('customerPaperKindHint')}
+                  error={docErrors.fieldError('kind')}
+                  testId="wizard-paper-kind"
                 />
               </div>
               <div style={fieldStyle}>

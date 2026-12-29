@@ -173,6 +173,25 @@ export const CUSTOMERS = {
 
     customerDocumentsHeading: "المستندات",
     customerDocumentsNone: "لا يوجد مرفق.",
+    customerPaperKindLabel: "نوع الورقة",
+    customerPaperKindIdentityCard: "بطاقة هوية",
+    customerPaperKindPassport: "جواز سفر",
+    customerPaperKindCommercialRegister: "سجل تجاري",
+    customerPaperKindOther: "ورقة أخرى",
+    customerPaperKindHint:
+      "صورة الهوية أو جواز السفر تُظهر الرقم الوطني، فلا تُفتح إلا بصلاحية كشفه وبسبب مكتوب.",
+    customerPaperKindNotSaid: "لم يُحدَّد نوعها",
+    customerPaperKindNotSaidHint:
+      "إلى أن يُحدَّد نوعها تُعامَل كصورة هوية. يُحدَّد النوع مرة واحدة.",
+    customerPaperKindSave: "احفظ النوع",
+    customerPaperKindSaveError: "تعذر حفظ نوع الورقة. حاول مرة أخرى.",
+    customerPaperNeedsRevealCode:
+      "هذه الصورة تُظهر الرقم الوطني. فتحها يحتاج صلاحية كشف الرقم الوطني.",
+    customerPaperUnsaidNeedsRevealCode:
+      "لم يُحدَّد نوع هذه الورقة، فتُعامَل كصورة هوية. فتحها يحتاج صلاحية كشف الرقم الوطني.",
+    customerPaperOpenReason: "سبب فتح الصورة",
+    customerPaperOpenReasonHint: "الصورة تُظهر الرقم الوطني، والسبب يُسجَّل.",
+    customerPaperOpenConfirm: "تأكيد الفتح",
 
     customerNeedsAssessmentHeading: "تقييم الاحتياجات",
     customerNeedsAssessmentIntro:
@@ -452,6 +471,26 @@ export const CUSTOMERS = {
 
     customerDocumentsHeading: "Documents",
     customerDocumentsNone: "None attached.",
+    customerPaperKindLabel: "Kind of paper",
+    customerPaperKindIdentityCard: "Identity card",
+    customerPaperKindPassport: "Passport",
+    customerPaperKindCommercialRegister: "Commercial register",
+    customerPaperKindOther: "Another paper",
+    customerPaperKindHint:
+      "The picture of an identity card or a passport shows the national number, so it opens only with the permission to reveal it and a written reason.",
+    customerPaperKindNotSaid: "its kind is not recorded",
+    customerPaperKindNotSaidHint:
+      "Until its kind is recorded it is treated as an identity paper. The kind is recorded once.",
+    customerPaperKindSave: "Save the kind",
+    customerPaperKindSaveError: "The kind could not be saved. Try again.",
+    customerPaperNeedsRevealCode:
+      "This picture shows the national number. Opening it needs the permission to reveal the national number.",
+    customerPaperUnsaidNeedsRevealCode:
+      "The kind of this paper is not recorded, so it is treated as an identity paper. Opening it needs the permission to reveal the national number.",
+    customerPaperOpenReason: "Reason for opening the picture",
+    customerPaperOpenReasonHint:
+      "The picture shows the national number, and the reason is recorded.",
+    customerPaperOpenConfirm: "Confirm opening",
 
     customerNeedsAssessmentHeading: "Needs assessment",
     customerNeedsAssessmentIntro:

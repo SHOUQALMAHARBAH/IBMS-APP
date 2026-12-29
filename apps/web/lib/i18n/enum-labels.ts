@@ -5,6 +5,7 @@
 // to the vocabulary without a label to go with it. That last part is the
 // point: a missing label used to mean raw `PENDING_KYC` on screen, silently.
 import type { TranslationKey } from './translations';
+import type { CustomerPaperKind } from '../customer/customer-api';
 import type { ConsentPurpose } from '../pdpl/consent-api';
 import type { PrivacyNoticeTouchpoint } from '../pdpl/privacy-notice-api';
 import type {
@@ -250,6 +251,13 @@ export const ENUM_LABEL = {
     CONFIDENTIAL: 'docClassConfidential',
     HIGHLY_CONFIDENTIAL: 'docClassHighlyConfidential',
   } satisfies Labels<string>,
+  /** Module 8 — what a paper of the customer's file is (owner decision 241/6). */
+  CustomerPaperKind: {
+    IDENTITY_CARD: 'customerPaperKindIdentityCard',
+    PASSPORT: 'customerPaperKindPassport',
+    COMMERCIAL_REGISTER: 'customerPaperKindCommercialRegister',
+    OTHER: 'customerPaperKindOther',
+  } satisfies Labels<CustomerPaperKind>,
   DpiaOutcome: {
     AUTO_APPROVED: 'dpiaOutcomeAutoApproved',
     DPO_REVIEW_REQUIRED: 'dpiaOutcomeDpoReviewRequired',

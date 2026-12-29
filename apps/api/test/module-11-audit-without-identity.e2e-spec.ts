@@ -406,7 +406,25 @@ describe('nothing a person typed stands in the audit trail', () => {
       contactEmail: planter.sent('contactEmail', `kamal2${RUN}@post.test`),
       reason: plant('reason'),
     });
+    const identityPaper = await act(
+      'post',
+      '/customers/:id/documents',
+      `/customers/${customerId}/documents`,
+      {
+        classification: 'CONFIDENTIAL',
+        paperId: await sendPaper(`${plant('fileName')}.pdf`),
+        kind: 'PASSPORT',
+      },
+    );
+    // Module 8: the picture of a passport is opened with a written reason, which is recorded.
     await act(
+      'post',
+      '/customers/:id/documents/:documentId/reveal',
+      `/customers/${customerId}/documents/${identityPaper.id}/reveal`,
+      { reason: plant('reason') },
+    );
+    // And one filed without its kind, as a draft kept before the kind was asked leaves it, is named.
+    const unsaid = await act(
       'post',
       '/customers/:id/documents',
       `/customers/${customerId}/documents`,
@@ -414,6 +432,12 @@ describe('nothing a person typed stands in the audit trail', () => {
         classification: 'CONFIDENTIAL',
         paperId: await sendPaper(`${plant('fileName')}.pdf`),
       },
+    );
+    await act(
+      'post',
+      '/customers/:id/documents/:documentId/kind',
+      `/customers/${customerId}/documents/${unsaid.id}/kind`,
+      { kind: 'OTHER' },
     );
     // Module 7: a licence is recorded with its certificate, sent by itself like any paper.
     await act('post', '/broker-license', '/broker-license', {

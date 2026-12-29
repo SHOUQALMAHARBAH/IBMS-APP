@@ -1277,6 +1277,7 @@ export default function CustomerProfilePage() {
                 customerId={customer.id}
                 documents={documents}
                 canAdd={hasPermission(user, 'kyc.capture')}
+                canReveal={canRevealNationalId}
                 onAdded={async () =>
                   setDocuments(await listCustomerDocuments(customer.id))
                 }
