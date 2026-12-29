@@ -4,6 +4,7 @@ import {
 } from '../../repositories/insurer-identity';
 import { Prisma } from '@ibms/db';
 import { hasExactlyOneOwner } from '../../common/dto.util';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 export { hasExactlyOneOwner };
 
@@ -56,6 +57,18 @@ export function hasExactlyOneConsentOwner(input: {
 
 export const CONSENT_SLA_WORKFLOW = 'consent_withdrawal';
 
+/** Module 11 — agreement to keep his data past its legal period, for a purpose and until a day. */
+export const LONGER_KEEPING = 'KEEPING_RECORDS_LONGER';
+export const STATED_PURPOSE_MIN_LENGTH = 10;
+
+/** Whether a consent with an end day still stands on `today`. Its last day is a day it covers. */
+export function consentHasEnded(
+  validUntil: Date | null | undefined,
+  today: Date,
+): boolean {
+  return validUntil != null && validUntil.getTime() < today.getTime();
+}
+
 /** Cap on a book-wide `ConsentRecord` list. */
 export const CONSENT_READ_LIMIT = 5000;
 
@@ -90,6 +103,9 @@ export interface ConsentRecordRow {
   insurerId?: string | null;
   insurer?: InsurerIdentity | null;
   channel?: string | null;
+  /** Module 11 — on an agreement to longer keeping only. Optional for the older fixtures. */
+  statedPurpose?: string | null;
+  validUntil?: Date | null;
   lead: { fullName: string } | null;
   insuredPerson: { fullName: string } | null;
 }
@@ -113,6 +129,10 @@ export interface ConsentRecordView {
   withdrawnAt: string | null;
   /** `granted && withdrawnAt === null` — an active, in-force consent. */
   isActive: boolean;
+  /** Module 11 — what longer keeping was agreed for, its last day, and whether that day has passed. */
+  statedPurpose: string | null;
+  validUntil: string | null;
+  hasEnded: boolean;
   createdAt: string;
   /**
    * Whichever subject this record names, BY NAME. Null only when the record names none — which the
@@ -126,7 +146,10 @@ export interface ConsentRecordView {
   subjectName: string | null;
 }
 
-export function deriveConsentView(row: ConsentRecordRow): ConsentRecordView {
+export function deriveConsentView(
+  row: ConsentRecordRow,
+  today: Date = todayInJordan(),
+): ConsentRecordView {
   return {
     id: row.id,
     customerId: row.customerId,
@@ -145,6 +168,9 @@ export function deriveConsentView(row: ConsentRecordRow): ConsentRecordView {
     grantedAt: row.grantedAt ? row.grantedAt.toISOString() : null,
     withdrawnAt: row.withdrawnAt ? row.withdrawnAt.toISOString() : null,
     isActive: row.granted && row.withdrawnAt === null,
+    statedPurpose: row.statedPurpose ?? null,
+    validUntil: row.validUntil?.toISOString().slice(0, 10) ?? null,
+    hasEnded: consentHasEnded(row.validUntil, today),
     createdAt: row.createdAt.toISOString(),
     /*
      * The ORDER is immaterial rather than a precedence rule: the service allows at most one of the

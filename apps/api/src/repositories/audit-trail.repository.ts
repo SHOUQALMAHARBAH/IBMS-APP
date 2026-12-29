@@ -2,6 +2,10 @@ import { Injectable } from '@nestjs/common';
 import type { AuditAction, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  customersOfRecords,
+  recordsOfCustomer,
+} from '../modules/audit/customer-of-record';
+import {
   DOCUMENT_VERSION_CHAIN_WALK_LIMIT,
   type AuditLogEntryRow,
   type DocumentVersionRow,
@@ -14,7 +18,20 @@ export interface AuditLogFilter {
   action?: string;
   from?: Date;
   to?: Date;
+  /** The records of one customer: «العميل رقم 50». */
+  records?: { entityType: string; ids: string[] }[];
 }
+
+const CUSTOMER_FOR_THE_TRAIL = {
+  id: true,
+  customerNumber: true,
+  legalName: true,
+  identityErasedAt: true,
+} satisfies Prisma.CustomerSelect;
+
+export type AuditCustomerRow = Prisma.CustomerGetPayload<{
+  select: typeof CUSTOMER_FOR_THE_TRAIL;
+}>;
 
 /**
  * ## DO NOT ADD A JOIN TO `user` HERE.
@@ -79,6 +96,14 @@ export class AuditTrailRepository {
       ...(filter.entityId ? { entityId: filter.entityId } : {}),
       ...(filter.userId ? { userId: filter.userId } : {}),
       ...(filter.action ? { action: filter.action as AuditAction } : {}),
+      ...(filter.records
+        ? {
+            OR: filter.records.map(({ entityType, ids }) => ({
+              entityType,
+              entityId: { in: ids },
+            })),
+          }
+        : {}),
       ...(filter.from || filter.to
         ? {
             occurredAt: {
@@ -101,6 +126,44 @@ export class AuditTrailRepository {
       orderBy: { occurredAt: 'desc' },
       take,
       skip,
+    });
+  }
+
+  findAuditEntry(id: string): Promise<AuditLogEntryRow | null> {
+    return this.prisma.client.auditLogEntry.findUnique({
+      where: { id },
+      select: AUDIT_LOG_ENTRY_SELECT,
+    });
+  }
+
+  /** The customer behind each row, by the row's own record; `kind:id` to his id. */
+  customersBehind(
+    rows: readonly { entityType: string; entityId: string }[],
+  ): Promise<Map<string, string>> {
+    return customersOfRecords(this.prisma.client, rows);
+  }
+
+  recordsOf(
+    customerId: string,
+    shown: (kind: string) => boolean,
+  ): Promise<{ entityType: string; ids: string[] }[]> {
+    return recordsOfCustomer(this.prisma.client, customerId, shown);
+  }
+
+  /** ⚠️ By id and never joined into the read above: this is who he is NOW, or that he was erased. */
+  findCustomers(ids: readonly string[]): Promise<AuditCustomerRow[]> {
+    return this.prisma.client.customer.findMany({
+      where: { id: { in: [...ids] } },
+      select: CUSTOMER_FOR_THE_TRAIL,
+    });
+  }
+
+  findCustomerByNumber(
+    customerNumber: number,
+  ): Promise<AuditCustomerRow | null> {
+    return this.prisma.client.customer.findFirst({
+      where: { customerNumber },
+      select: CUSTOMER_FOR_THE_TRAIL,
     });
   }
 

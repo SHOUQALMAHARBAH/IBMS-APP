@@ -299,9 +299,19 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'document.read',
     ],
   },
+  '/dpia-assessments': {
+    labelKey: 'navDpiaAssessments',
+    codes: [
+      'dpia-assessment.manage',
+      'dpia-assessment.read',
+      'dpia-assessment.sign',
+      'dpia.review',
+    ],
+  },
   '/dpia-screenings': {
     labelKey: 'navDpiaScreening',
     codes: [
+      'dpia-assessment.manage',
       'dpia.review',
     ],
   },
@@ -309,6 +319,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navDpoWorkspace',
     codes: [
       'dpo-workspace.view',
+      'incident.report',
     ],
   },
   '/dsr': {
@@ -503,6 +514,16 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'legal-value.declare',
       'legal-value.read',
+    ],
+  },
+  '/office-records': {
+    labelKey: 'navOfficeRecords',
+    codes: [
+      'backup-deletion.approve',
+      'backup-deletion.request',
+      'retention-schedule.confirm',
+      'retention-schedule.read',
+      'retention-schedule.update',
     ],
   },
   '/office-staff': {
@@ -802,6 +823,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navJobTitles',
     codes: [
       'job-title.manage',
+    ],
+  },
+  '/settings/office-copy': {
+    labelKey: 'navOfficeCopy',
+    codes: [
+      'office-data.export',
     ],
   },
   '/settings/org-units': {

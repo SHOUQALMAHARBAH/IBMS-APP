@@ -13,18 +13,13 @@
  *
  * So the basis is one of exactly three, and FREE TEXT MAY ACCOMPANY A BASIS BUT MAY NOT BE ONE.
  *
- * ## THE CONSENT BASIS IS NOT SELF-SERVICE, AND TODAY IT IS NOT SELECTABLE
+ * ## THE CONSENT BASIS IS OPEN SINCE MODULE 11, AND IT POINTS AT ONE CONSENT
  *
- * Consent for one purpose does not cover a new purpose, nor a period much longer than the customer
- * agreed. So this basis requires the recorded consent's own DURATION and PURPOSE, and a period
- * beyond what that consent states is REFUSED rather than warned.
- *
- * MEASURED, and the precise reason matters because it is not the one the brief anticipated:
- * `ConsentRecord` EXISTS and carries `purpose`, `grantedAt` and `withdrawnAt` — but **no duration
- * of any kind**. So the basis cannot be substantiated as to duration, which is exactly the half that
- * makes it a basis rather than a sentiment. An option that cannot be substantiated must not be
- * offerable, so it is UNSELECTABLE and says why — and the reason given is "consent records carry no
- * duration", not "no consent record exists", because the second would be false.
+ * Consent for one purpose does not cover a new purpose, nor a period longer than the customer
+ * agreed. It was closed until a consent could say for how long: `ConsentRecord` now carries a stated
+ * purpose and a last day, on the purpose `KEEPING_RECORDS_LONGER` alone. So the caller names the
+ * consent and nothing else — the DURATION and the PURPOSE on the register are read from it by the
+ * server, never typed — and a period beyond its last day is REFUSED rather than warned.
  */
 
 import { UnprocessableEntityException } from '@nestjs/common';
@@ -77,13 +72,8 @@ export const EXTENSION_BASIS_DEFINITIONS: readonly ExtensionBasisDefinition[] =
     },
     {
       basis: 'CUSTOMER_EXPLICIT_CONSENT',
-      selectable: false,
-      unselectableReason:
-        'This basis needs the recorded consent to state its own DURATION, so a period beyond what ' +
-        'the customer agreed can be refused. Consent records in this system carry a purpose, a ' +
-        'grant date and a withdrawal date — and NO duration. Until one is recorded, an extension ' +
-        'cannot be checked against what the customer actually agreed to, so this basis is not ' +
-        'offered. It is not that no consent exists; it is that consent here does not say for how long.',
+      selectable: true,
+      unselectableReason: '',
       requires: ['consentRecordId', 'consentDuration', 'consentPurpose'],
     },
   ] as const;

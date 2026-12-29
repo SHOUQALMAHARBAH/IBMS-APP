@@ -1,6 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 import Link from 'next/link';
 import { useAuth } from '../../lib/auth/auth-context';
 import { hasAnyPermission, hasPermission } from '../../lib/auth/permissions';
@@ -15,6 +21,7 @@ import {
   downloadFitnessPaper,
   getEmployeeFitness,
   type EmployeeFitness,
+  type EntryPaper,
   type EntryStamp,
   type FitnessExam,
   type FitnessExperience,
@@ -47,12 +54,14 @@ import {
 import { StoredFileButton } from '../module12/Module12bShared';
 import { FitnessLadder } from './FitnessLadder';
 import {
+  AddPaperPanel,
   DeclarationPanel,
   ExamPanel,
   ExperiencePanel,
   QualificationPanel,
   StandingPanel,
   WithdrawPanel,
+  type AddPaperTarget,
   type WithdrawTarget,
 } from './FitnessPanels';
 import {
@@ -87,6 +96,7 @@ type OpenPanel =
   | 'EXAM'
   | 'DECLARATION'
   | WithdrawTarget
+  | AddPaperTarget
   | null;
 
 export function FitnessTab({
@@ -173,15 +183,73 @@ export function FitnessTab({
       </Button>
     ) : null;
 
-  function paper(documentId: string | null, label: string, testId: string) {
-    return documentId === null ? null : (
-      <StoredFileButton
-        label={label}
-        fileName={label}
-        fetchFile={() => downloadFitnessPaper(employeeId, documentId)}
-        testId={testId}
-      />
+  function paper(
+    documentId: string | null,
+    trail: EntryPaper[] | undefined,
+    label: string,
+    testId: string,
+  ) {
+    if (documentId === null) return null;
+    const ids = trail?.length ? trail.map((p) => p.documentId) : [documentId];
+    return ids.map((id, at) => {
+      const name =
+        ids.length === 1
+          ? label
+          : t('m11sPaperNumbered', { الورقة: label, الرقم: String(at + 1) });
+      return (
+        <StoredFileButton
+          key={id}
+          label={name}
+          fileName={name}
+          fetchFile={() => downloadFitnessPaper(employeeId, id)}
+          testId={at === 0 ? testId : `${testId}-${String(at + 1)}`}
+        />
+      );
+    });
+  }
+
+  /** Who added a paper after the entry was saved, and when. The ones saved with it are its stamp's. */
+  function latePapers(
+    recordedAt: string,
+    lists: (readonly [label: string, trail: EntryPaper[] | undefined])[],
+  ) {
+    return lists.flatMap(([label, trail]) =>
+      (trail ?? [])
+        .map((p, at) => ({ ...p, at }))
+        .filter((p) => p.addedAt > recordedAt)
+        .map((p) => (
+          <p key={p.documentId} style={cfQuietStyle} data-late-paper="">
+            {t('m11sPaperAddedLine', {
+              الورقة:
+                (trail ?? []).length === 1
+                  ? label
+                  : t('m11sPaperNumbered', {
+                      الورقة: label,
+                      الرقم: String(p.at + 1),
+                    }),
+              الاسم: who(p.addedByName),
+              التاريخ: day(p.addedAt),
+            })}
+          </p>
+        )),
     );
+  }
+
+  function addPaperButton(
+    addPaperTo: AddPaperTarget['addPaperTo'],
+    id: string,
+    name: string,
+  ) {
+    return manage ? (
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => open({ addPaperTo, id, name })}
+        data-testid={`fitness-add-paper-${id}`}
+      >
+        {t('m11sPaperAdd')}
+      </Button>
+    ) : null;
   }
 
   function stampLines(row: EntryStamp) {
@@ -235,6 +303,7 @@ export function FitnessTab({
         {stampLines(row)}
         <div style={cfRowStyle}>
           {papers}
+          {withdrawn ? null : addPaperButton(target.kind, row.id, target.name)}
           {manage && !withdrawn ? (
             <Button
               variant="ghost"
@@ -281,16 +350,37 @@ export function FitnessTab({
         {row.servesSpecialLines ? (
           <p style={cfQuietStyle}>{t('m16eQualSpecial')}</p>
         ) : null}
+        {latePapers(row.recordedAt, [[t('m16eQualPaper'), row.papers]])}
       </>,
-      paper(row.documentId, t('m16eQualPaper'), `qualification-file-${row.id}`),
+      paper(
+        row.documentId,
+        row.papers,
+        t('m16eQualPaper'),
+        `qualification-file-${row.id}`,
+      ),
     );
   }
 
   function experienceCard(row: FitnessExperience) {
     const papers = [
-      ['m16eExpLetter', row.certifiedLetterDocumentId, 'letter'],
-      ['m16eExpJobDescription', row.jobDescriptionDocumentId, 'description'],
-      ['m16eExpSocialSecurity', row.socialSecurityDocumentId, 'social'],
+      [
+        'm16eExpLetter',
+        row.certifiedLetterDocumentId,
+        'letter',
+        row.certifiedLetterPapers,
+      ],
+      [
+        'm16eExpJobDescription',
+        row.jobDescriptionDocumentId,
+        'description',
+        row.jobDescriptionPapers,
+      ],
+      [
+        'm16eExpSocialSecurity',
+        row.socialSecurityDocumentId,
+        'social',
+        row.socialSecurityPapers,
+      ],
     ] as const;
     return entry(
       row,
@@ -322,18 +412,25 @@ export function FitnessTab({
                 </p>
               ))
           : null}
+        {latePapers(
+          row.recordedAt,
+          papers.map(([key, , , trail]) => [t(key), trail] as const),
+        )}
       </>,
       <>
-        {papers.map(([key, id, slug]) => (
-          <span key={key}>
-            {paper(id, t(key), `experience-${slug}-${row.id}`)}
-          </span>
+        {papers.map(([key, id, slug, trail]) => (
+          <Fragment key={key}>
+            {paper(id, trail, t(key), `experience-${slug}-${row.id}`)}
+          </Fragment>
         ))}
       </>,
     );
   }
 
   function examCard(row: FitnessExam) {
+    const examPaper = t(
+      row.outcome === 'EXEMPT' ? 'm16eExamPaper' : 'm11sExamPaper',
+    );
     return entry(
       row,
       { kind: 'EXAM', id: row.id, name: t(OUTCOME_WORD[row.outcome]) },
@@ -353,8 +450,9 @@ export function FitnessTab({
             {row.note}
           </p>
         ) : null}
+        {latePapers(row.recordedAt, [[examPaper, row.papers]])}
       </>,
-      paper(row.documentId, t('m16eExamPaper'), `exam-file-${row.id}`),
+      paper(row.documentId, row.papers, examPaper, `exam-file-${row.id}`),
     );
   }
 
@@ -618,12 +716,26 @@ export function FitnessTab({
                     التاريخ: day(row.recordedAt),
                   })}
                 </p>
-                {row.documentId === null ? null : (
+                {latePapers(row.recordedAt, [[t('m16eDecPaper'), row.papers]])}
+                {row.documentId === null ? (
+                  manage ? (
+                    <p style={cfQuietStyle}>{t('m11sDecNoPaper')}</p>
+                  ) : null
+                ) : (
                   <div style={cfRowStyle}>
                     {paper(
                       row.documentId,
+                      row.papers,
                       t('m16eDecPaper'),
                       `declaration-file-${row.id}`,
+                    )}
+                    {addPaperButton(
+                      'DECLARATION',
+                      row.id,
+                      t('m16eDecYearLine', {
+                        السنة: row.year,
+                        التاريخ: day(row.declaredOn),
+                      }),
                     )}
                   </div>
                 )}
@@ -640,7 +752,14 @@ export function FitnessTab({
       {panel === 'EXPERIENCE' ? <ExperiencePanel {...panelProps} /> : null}
       {panel === 'EXAM' ? <ExamPanel {...panelProps} /> : null}
       {panel === 'DECLARATION' ? <DeclarationPanel {...panelProps} /> : null}
-      {panel !== null && typeof panel === 'object' ? (
+      {panel !== null && typeof panel === 'object' && 'addPaperTo' in panel ? (
+        <AddPaperPanel
+          {...panelProps}
+          target={panel}
+          onDone={(next) => done(next, 'm11sPaperAdded')}
+        />
+      ) : null}
+      {panel !== null && typeof panel === 'object' && 'kind' in panel ? (
         <WithdrawPanel
           {...panelProps}
           target={panel}

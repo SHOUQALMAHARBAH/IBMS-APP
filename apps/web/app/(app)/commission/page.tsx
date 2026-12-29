@@ -130,6 +130,7 @@ export default function CommissionRatesPage() {
       setRatePercent('');
       setVatRatePercent('');
       setEffectiveFrom('');
+      setPanelOpen(false);
       await load();
     } catch (err) {
       setFormError(

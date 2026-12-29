@@ -7,6 +7,7 @@ import { ListReconciliationExceptionsQueryDto } from './dto/list-reconciliation-
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * Process 39 (backlog Part C #39, Domain D) — Bank Reconciliation. Detect a
@@ -19,6 +20,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * (same as the rest of `FinanceModule`).
  */
 @ApiTags('finance')
+@ReachesBlockedRecords('a figure counts every record it always counted')
 @Controller('reconciliation-exceptions')
 export class ReconciliationController {
   constructor(private readonly reconciliation: ReconciliationService) {}

@@ -17,6 +17,8 @@ import {
 } from '../../../repositories/legacy-import-batch.repository';
 import { UserRepository } from '../../../repositories/user.repository';
 import { isCustomerVisibleTo } from '../../../common/rbac-visibility.util';
+import { REFUSED_ROW_WORKFLOW } from '../../record-life/record-deletion.service';
+import { SlaTimerService } from '../../sla/sla-timer.service';
 import { AuditService } from '../../audit/audit.service';
 import type { AuthenticatedUser } from '../../auth/auth.types';
 import { PermissionsService } from '../../rbac/services/permissions.service';
@@ -86,6 +88,9 @@ export interface ImportBatchReport extends ImportBatchView {
   needsEmployee: number;
   review: number;
   policiesWithErrors: number;
+  /** Refused rows whose cells the sweep already deleted, and the day before which it deletes none. */
+  deleted: number;
+  deletesFrom: Date;
 }
 
 export interface ImportRowView {
@@ -104,6 +109,8 @@ export interface ImportRowView {
   settled: boolean;
   resolution: 'CORRECTED' | 'REUPLOADED' | 'DROPPED' | null;
   correctable: boolean;
+  /** Nobody corrected it in time: its name and its cells are gone, its line and its reason stay. */
+  deletedAt: Date | null;
 }
 
 export interface ImportRowForm {
@@ -141,6 +148,7 @@ export class ImportReportService {
     private readonly encryption: EncryptionService,
     private readonly audit: AuditService,
     private readonly nameWarnings: DuplicateNameWarningRepository,
+    private readonly durations: SlaTimerService,
   ) {}
 
   async listBatches(query: {
@@ -182,6 +190,8 @@ export class ImportReportService {
       needsEmployee,
       review,
       policiesWithErrors,
+      deleted,
+      deletesFrom,
     ] = await Promise.all([
       this.namesOf([batch.actorUserId]),
       this.batches.countRows({ ...refused, ...OPEN_REFUSED_ROW }),
@@ -200,6 +210,8 @@ export class ImportReportService {
       }),
       this.batches.countRows({ batchId: id, ...importGroupWhere('REVIEW') }),
       this.batches.countRows({ batchId: id, ...importGroupWhere('POLICIES') }),
+      this.batches.countRows({ ...refused, cellsDeletedAt: { not: null } }),
+      this.durations.computeDueAt(REFUSED_ROW_WORKFLOW, batch.startedAt),
     ]);
     return {
       ...view(batch, names, waiting),
@@ -211,6 +223,8 @@ export class ImportReportService {
       needsEmployee,
       review,
       policiesWithErrors,
+      deleted,
+      deletesFrom,
     };
   }
 
@@ -266,6 +280,7 @@ export class ImportReportService {
                 : row.resolution !== null,
           resolution: row.resolution,
           correctable: isOpen(row),
+          deletedAt: row.cellsDeletedAt,
         };
       }),
       total,

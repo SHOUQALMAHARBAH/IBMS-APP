@@ -15,6 +15,12 @@ export function ltrIsolate(value: string): string {
   return `${LRI}${value}${PDI}`;
 }
 
+/** A text a person typed, in either language, inside a sentence: its own first letter decides its order.
+ * `ltrIsolate` would turn the words of an Arabic one round. */
+export function textIsolate(value: string): string {
+  return value.length === 0 ? value : `\u2068${value}${PDI}`;
+}
+
 /** The same, for a value that may be absent. */
 export function ltrIsolateOrNull(value: string | null | undefined): string | null {
   return value === null || value === undefined ? null : ltrIsolate(value);

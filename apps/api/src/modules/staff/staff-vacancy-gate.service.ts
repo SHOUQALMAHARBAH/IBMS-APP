@@ -11,7 +11,10 @@ import {
   StaffRepository,
   type VacancyRow,
 } from '../../repositories/staff.repository';
-import { todayInJordan } from '../regulatory-returns/regulatory-shared';
+import {
+  jordanDayBounds,
+  todayInJordan,
+} from '../regulatory-returns/regulatory-shared';
 import type { DeclareStaffActDto, StaffActQueryDto } from './dto/staff.dto';
 import {
   AFTER_THE_TERM,
@@ -223,7 +226,8 @@ export class StaffVacancyGateService {
     const from = Math.min(...late.map((v) => v.clocks.lastDay.getTime()));
     return this.repo.countDeclarationsSince(
       ARTICLE_22_D_ACT.site,
-      addDays(new Date(from), 1),
+      // An act carries an instant: the day after the term begins at Jordan's midnight, not at UTC's.
+      jordanDayBounds(addDays(new Date(from), 1)).from,
     );
   }
 }

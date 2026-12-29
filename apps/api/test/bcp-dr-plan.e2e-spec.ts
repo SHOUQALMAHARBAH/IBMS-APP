@@ -162,7 +162,7 @@ describe('Business Continuity & Disaster Recovery (e2e) — backlog Part C #72-7
     );
     const doc = await prisma.document.create({
       data: {
-        category: 'OTHER',
+        category: 'CORRESPONDENCE',
         classification: 'INTERNAL',
         fileName: 'cyberattack-response-plan.pdf',
         storageRef: 's3://ibms/bcp-dr-e2e/cyber-plan.pdf',
@@ -210,6 +210,16 @@ describe('Business Continuity & Disaster Recovery (e2e) — backlog Part C #72-7
     ).body as BcpDrPlanBody;
     expect(updated.rtoHours).toBe(12);
     expect(updated.scenario).toBe('cyberattack_ransomware'); // scenario is immutable
+
+    // Module 11 item 14: the edit panel empties a figure, and the other one stays.
+    const emptied = (
+      await request(app.getHttpServer())
+        .patch(`/bcp-dr-plans/${created.id}`)
+        .set(bearer(admin.accessToken))
+        .send({ rpoHours: null })
+        .expect(200)
+    ).body as BcpDrPlanBody;
+    expect([emptied.rtoHours, emptied.rpoHours]).toEqual([12, null]);
 
     const tested = (
       await request(app.getHttpServer())

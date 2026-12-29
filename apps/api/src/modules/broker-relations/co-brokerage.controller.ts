@@ -23,6 +23,7 @@ import {
   CoBrokerageListQuery,
   CompleteCoBrokerageDto,
   RecordCoBrokerageDto,
+  UploadCoBrokeragePaperDto,
 } from './dto/broker-relations.dto';
 
 const UPLOAD_TRANSPORT_MAX_BYTES = 8 * 1024 * 1024;
@@ -56,9 +57,10 @@ export class CoBrokerageController {
   )
   uploadPaper(
     @UploadedFile() file: Express.Multer.File | undefined,
+    @Body() dto: UploadCoBrokeragePaperDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.relations.uploadCoBrokeragePaper(file, user);
+    return this.relations.uploadCoBrokeragePaper(file, dto.customerId, user);
   }
 
   @RequirePermissions('co-brokerage.manage')
@@ -78,6 +80,13 @@ export class CoBrokerageController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.relations.completeCoBrokerage(id, dto, user);
+  }
+
+  /** Before `papers/:documentId`, so that the word is never read as an id. */
+  @RequirePermissions('co-brokerage.read', 'co-brokerage.manage')
+  @Get('papers/unattached')
+  loosePapers(@CurrentUser() user: AuthenticatedUser) {
+    return this.relations.loosePapers(user);
   }
 
   @RequirePermissions('co-brokerage.read', 'co-brokerage.manage')

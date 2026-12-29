@@ -1,4 +1,5 @@
 import { Prisma, prisma, type PrismaClient } from '@ibms/db';
+import { hideBlockedRecords } from './blocked-record-scope';
 import type { OrgContextService } from '../common/org-context/org-context.service';
 
 /**
@@ -568,7 +569,10 @@ export function applyTenantScope(
     throw new UnhandledOperationError(model, operation);
   }
 
-  const next = { ...((args ?? {}) as Record<string, unknown>) };
+  const asked = orgContext.hidesBlockedRecords()
+    ? hideBlockedRecords(model, operation, args)
+    : args;
+  const next = { ...((asked ?? {}) as Record<string, unknown>) };
 
   if (WHERE_OPERATIONS.has(operation)) {
     // A READ on a provider-owned-NULL table sees this office's rows AND the provider's. Every

@@ -38,6 +38,8 @@ import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate } from '../../../lib/i18n/format';
+import { ltrIsolate } from '../../../lib/i18n/bidi';
+import type { TranslationKey } from '../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -51,6 +53,19 @@ const CLOSE_ROLES = [
   'dsr.close',
 ];
 
+
+/** «سامر … — عميل رقم 50». Whoever is blocked is his number alone; whoever was erased says so. */
+function listedCustomer(
+  customer: DataSubjectRequest['customer'],
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string,
+): string {
+  if (!customer) return t('commonNameNotResolved');
+  const number = t('drDsrCustomerNumber', {
+    الرقم: ltrIsolate(String(customer.customerNumber)),
+  });
+  if (customer.erased) return `${number} — ${t('drDsrCustomerErased')}`;
+  return customer.name ? `${customer.name} — ${number}` : number;
+}
 
 export default function DsrPage() {
   const router = useRouter();
@@ -158,6 +173,8 @@ export default function DsrPage() {
       });
       setCustomerId('');
       setRequestText('');
+      // Saved: the list behind it holds the new request, and an emptied form would ask for another.
+      setPanelOpen(false);
     });
   }
 
@@ -220,30 +237,14 @@ export default function DsrPage() {
               ? null
               : rows.map((d) => ({
                   id: d.id,
-                  /*
-                   * DOOR FOUR'S WAY IN, for the DPO. An open DSR he is handling opens that
-                   * customer's RFQ chain, and until this link existed the system admitted him to a
-                   * record no screen told him the id of.
-                   *
-                   * ⚠️ `href` CONDITIONAL ON THERE BEING A CUSTOMER: `customerId` is nullable and
-                   * an insured-person request names none, so a request about nobody links nowhere
-                   * — decision 182 ruling 6's own shape, and `Pipeline` renders the name as plain
-                   * text when no `href` is given.
-                   *
-                   * ⛔ And it goes to the customer-FILTERED list, never to `/customers/[id]`: the
-                   * customer page is not what the anchor opens, so linking it would answer 404
-                   * from the ownership layer about a record that exists.
-                   */
+                  // Who asked, and his request behind it. The way to his quote requests is in the
+                  // row's own acts: as the name it read alike on every row.
                   name: d.customerId
-                    ? t('dsrViewCustomerRfqs')
+                    ? listedCustomer(d.customer, t)
                     : d.insuredPersonName
                       ? t('m7DsrForPerson', { الاسم: d.insuredPersonName })
                       : t('commonNameNotResolved'),
-                  ...(d.customerId
-                    ? {
-                        href: `/rfqs?customerId=${encodeURIComponent(d.customerId)}`,
-                      }
-                    : {}),
+                  ...(canHandle ? { href: `/dsr/${d.id}` } : {}),
                   cells: [
                     t(ENUM_LABEL.DsrType[d.type]),
                     t(ENUM_LABEL.DsrStatus[d.status]),
@@ -314,7 +315,7 @@ export default function DsrPage() {
                   this exact field all along; the filter simply had not been written yet.
                 */}
                 <EntitySearch
-                  kind="customer"
+                  kind="dataSubject"
                   name="filterDsrCustomerId"
                   value={filterCustomerId}
                   onChange={setFilterCustomerId}
@@ -340,7 +341,7 @@ export default function DsrPage() {
                 data-testid="dsr-form"
               >
                 <EntitySearch
-                  kind="customer"
+                  kind="dataSubject"
                   name="customerId"
                   value={customerId}
                   onChange={setCustomerId}
@@ -406,7 +407,7 @@ export default function DsrPage() {
                     </Select>
                   )}
                 </Field>
-                <Button type="submit" variant="primary" disabled={busy}>
+                <Button type="submit" variant="primary" disabled={busy} data-act-submit="">
                   {busy ? t('dsrSavingButton') : t('dsrLogButton')}
                 </Button>
               </Form>

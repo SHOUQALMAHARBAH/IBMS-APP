@@ -264,6 +264,11 @@ describe('the instrument own figures are readable by an office', () => {
       'MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD',
       'MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD',
     ];
+    // MODULE 11 ITEM 10 — a presentation names the hours and neither the article nor its page.
+    const BREACH_CODES_WITHOUT_ARTICLE = [
+      'BREACH_NOTICE_PEOPLE_HOURS',
+      'BREACH_NOTICE_UNIT_HOURS',
+    ];
     const DEEMED_ACCEPTANCE =
       'INSURANCE_APPLICATION_DEEMED_ACCEPTANCE_WORKING_DAYS';
     const WIND_DOWN_MONTHS = 'LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS';
@@ -316,6 +321,12 @@ describe('the instrument own figures are readable by an office', () => {
     for (const row of provider) {
       const reference = row.sourceReference;
       expect(row.sourceInstrument, row.code).toBeTruthy();
+      if (BREACH_CODES_WITHOUT_ARTICLE.includes(row.code)) {
+        expect(row.sourceArticle ?? '', row.code).toBe('');
+        expect(row.sourcePrintedPage, row.code).toBeNull();
+        expect(reference, row.code).toContain('لم تُخمَّنا');
+        continue;
+      }
       if (MOTOR_CODES_WITHOUT_ARTICLE.includes(row.code)) {
         // Empty means EMPTY: not a dash, not «غير معروف», not a guessed number.
         expect(row.sourceArticle ?? '', row.code).toBe('');
@@ -381,6 +392,7 @@ describe('the instrument own figures are readable by an office', () => {
         ...AML_CODES,
         ...MODULE_12_CODES,
         ...MOTOR_CODES_WITHOUT_ARTICLE,
+        ...BREACH_CODES_WITHOUT_ARTICLE,
       ].sort(),
     );
     expect(
@@ -388,7 +400,10 @@ describe('the instrument own figures are readable by an office', () => {
         .filter((r) => !r.sourceArticle)
         .map((r) => r.code)
         .sort(),
-    ).toEqual(MOTOR_CODES_WITHOUT_ARTICLE);
+    ).toEqual([
+      ...BREACH_CODES_WITHOUT_ARTICLE,
+      ...MOTOR_CODES_WITHOUT_ARTICLE,
+    ]);
 
     // And the six are SERVED with their figures.
     const motor = new Map(

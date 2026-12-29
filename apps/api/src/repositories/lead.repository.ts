@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  ConsentChannel,
   Lead,
   LeadDisqualificationReason,
   LeadStageTransition,
@@ -14,13 +15,10 @@ export interface CreateLeadInput {
   contactPhone?: string;
   contactEmail?: string;
   marketingConsentGranted: boolean;
-  /** Part D §5.1 (touchpoint #1, lead capture) — which approved privacy
-   * notice wording was shown at intake (`PRIV-FRM-04/05`'s consent-text
-   * versioning; `PrivacyNotice`, Part D's own version-controlled register,
-   * is not built yet, so this stays a caller-supplied label, the same shape
-   * `CreateConsentRecordDto.consentTextVersion` already uses everywhere
-   * else). */
-  consentTextVersion: string;
+  /** The office's own published text the customer was shown (owner decision 189); null when the office
+   * has published none, and then no consent row is written. */
+  consentText: { id: string; versionNumber: number } | null;
+  consentChannel: ConsentChannel | null;
 }
 
 export interface LeadFilter {
@@ -80,16 +78,21 @@ export class LeadRepository {
           marketingConsentGranted: input.marketingConsentGranted,
         },
       });
-      await tx.consentRecord.create({
-        data: {
-          leadId: lead.id,
-          purpose: 'MARKETING',
-          isMarketing: true,
-          granted: input.marketingConsentGranted,
-          consentTextVersion: input.consentTextVersion,
-          grantedAt: input.marketingConsentGranted ? new Date() : null,
-        },
-      });
+      if (input.consentText !== null) {
+        await tx.consentRecord.create({
+          data: {
+            leadId: lead.id,
+            purpose: 'MARKETING',
+            isMarketing: true,
+            granted: input.marketingConsentGranted,
+            consentTextVersionId: input.consentText.id,
+            consentTextVersion: `v${input.consentText.versionNumber}`,
+            channel: input.consentChannel,
+            capturedByUserId: input.ownerUserId,
+            grantedAt: input.marketingConsentGranted ? new Date() : null,
+          },
+        });
+      }
       await tx.leadStageTransition.create({
         data: {
           leadId: lead.id,

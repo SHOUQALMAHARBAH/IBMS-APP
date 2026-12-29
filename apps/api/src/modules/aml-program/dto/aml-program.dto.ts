@@ -138,10 +138,15 @@ export class CreateSuspicionReportDto {
   description!: string;
 }
 
-export const SUSPICION_LIST_STATES = ['awaiting', 'decided'] as const;
+export const SUSPICION_LIST_STATES = [
+  'awaiting',
+  'decided',
+  'keeping',
+] as const;
 
 export class SuspicionListQuery {
-  /** Absent: every report. Otherwise the ones awaiting a decision, or the ones decided. */
+  /** Absent: every report. Otherwise the ones awaiting a decision, the ones decided, or the ones that keep a
+   * former customer's file past its five years (module 11, for the officer alone). */
   @IsOptional()
   @Transform(emptyStringToUndefined)
   @IsIn(SUSPICION_LIST_STATES)

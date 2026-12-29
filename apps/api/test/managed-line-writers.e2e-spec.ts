@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
+import { removeTextsAbout } from './utils/history-text';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
 import { COVERAGE_LINE_CODES } from '../src/modules/insurance-program/insurance-program.config';
@@ -179,6 +180,11 @@ async function removeFixtures(): Promise<void> {
   await rawPrisma.riskProfile.deleteMany({
     where: { customer: { legalName: { startsWith: FIXTURE_PREFIX } } },
   });
+  const mine = await rawPrisma.customer.findMany({
+    where: { legalName: { startsWith: FIXTURE_PREFIX } },
+    select: { id: true },
+  });
+  await removeTextsAbout(mine.map((c) => c.id));
   await rawPrisma.customer.deleteMany({
     where: { legalName: { startsWith: FIXTURE_PREFIX } },
   });

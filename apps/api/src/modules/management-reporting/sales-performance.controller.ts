@@ -16,6 +16,7 @@ import { SalesPerformanceQueryDto } from './dto/sales-performance-query.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * Process 59 (backlog Part C #59) — `sales-target.manage` (Manager/
@@ -24,6 +25,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * gates the resolved performance-vs-target read.
  */
 @ApiTags('management-reporting')
+@ReachesBlockedRecords('a figure counts every record it always counted')
 @Controller()
 export class SalesPerformanceController {
   constructor(private readonly performance: SalesPerformanceService) {}

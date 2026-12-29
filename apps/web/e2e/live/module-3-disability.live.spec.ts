@@ -177,13 +177,17 @@ test.describe('live — module 3, disability', () => {
 
     // A second file for a permanent disability needs its reason.
     await pane.getByTestId('disability-upload').click();
+    // Module 11 (owner decision 234 row 9): said where he replaces it, before he does.
+    await expect(
+      upload.getByTestId('disability-replaced-deleted'),
+    ).toContainText('7 أيام');
     await upload.getByTestId('disability-file').setInputFiles({
       name: 'second.pdf',
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.7\nsecond'),
     });
     await upload.getByTestId('disability-upload-save').click();
-    await expect(upload).toContainText('أدخل لماذا يُستبدل الملف المحفوظ؟');
+    await expect(upload).toContainText('أكمل هذه الخانة.');
     await upload
       .getByTestId('disability-reason')
       .fill('رُفعت صورة غير واضحة في المرة الأولى');

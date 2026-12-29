@@ -179,6 +179,24 @@ describe('Records of Processing Activities (e2e) — backlog Part D §5.1, Proce
       'External auditor',
     ]);
     expect(updated.processingActivity).toBe('KYC identity verification');
+
+    // Module 11 item 14: the edit panel empties a figure that is not known after all. Zero is not
+    // a period, and what was not sent stays.
+    const patch = (body: object) =>
+      request(app.getHttpServer())
+        .patch(`/ropa-entries/${created.id}`)
+        .set(bearer(dpo.accessToken))
+        .send(body);
+    await patch({ retentionPeriodMonths: 0 }).expect(400);
+    await patch({ retentionPeriodMonths: null }).expect(200);
+    const read = (
+      await request(app.getHttpServer())
+        .get(`/ropa-entries/${created.id}`)
+        .set(bearer(dpo.accessToken))
+        .expect(200)
+    ).body as RopaEntryBody;
+    expect(read.retentionPeriodMonths).toBeNull();
+    expect(read.recipients).toHaveLength(2);
   });
 
   it('exports the full register with an EXPORT audit row, not a per-row read', async () => {

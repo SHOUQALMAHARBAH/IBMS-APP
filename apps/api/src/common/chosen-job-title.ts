@@ -13,9 +13,9 @@ interface JobTitleReader {
  */
 export async function chosenJobTitle(
   titles: JobTitleReader,
-  id: string | undefined,
+  id: string | null | undefined,
 ): Promise<{ id: string; nameAr: string } | null> {
-  if (id === undefined) return null;
+  if (id === undefined || id === null) return null;
   const title = await titles.findJobTitle(id);
   if (title === null || title.retiredAt !== null) {
     throw new UnprocessableEntityException(

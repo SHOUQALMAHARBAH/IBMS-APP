@@ -3,6 +3,8 @@ import type { Prisma } from '@ibms/db';
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import { AuditTrailRepository } from '../../repositories/audit-trail.repository';
+import { AuditTextVault } from '../audit/audit-text-vault.service';
+import { isOwnRecordId } from '../audit/audit-safe-value';
 import { UserRepository } from '../../repositories/user.repository';
 import { pageWindow, type Paginated } from '../../common/pagination';
 import {
@@ -12,7 +14,15 @@ import {
   type AuditLogEntryView,
   type DocumentHistoryView,
 } from './audit-trail.config';
-import type { AuditActorView } from './audit-trail.config';
+import type {
+  AuditActorView,
+  AuditCustomerView,
+  AuditEntryDetailView,
+  AuditLogEntryRow,
+} from './audit-trail.config';
+import { changesOf, mayBeAttributed } from './audit-disclosure.config';
+import type { AuthenticatedUser } from '../auth/auth.types';
+import type { AuditCustomerRow } from '../../repositories/audit-trail.repository';
 import type { ListAuditTrailQueryDto } from './dto/list-audit-trail-query.dto';
 import type { WorkflowHistoryQueryDto } from './dto/workflow-history-query.dto';
 
@@ -54,6 +64,22 @@ export const ACTOR_SEARCH_LIMIT = 50;
  */
 export const ENTITY_TYPE_LIMIT = 500;
 
+/** Who is reading, and what he may be told: names and texts come under his own codes. */
+export type AuditReader = Pick<AuthenticatedUser, 'id' | 'permissions'>;
+
+/** A page of the log; `customer` answers the number that was asked for, null when nobody has it. */
+export type AuditLogPage = Paginated<AuditLogEntryView> & {
+  customer?: AuditCustomerView | null;
+};
+
+const customerView = (row: AuditCustomerRow): AuditCustomerView => ({
+  id: row.id,
+  customerNumber: row.customerNumber,
+  // What stands in the column after the erasure is the database's mark, not his name.
+  name: row.identityErasedAt ? null : row.legalName,
+  erased: row.identityErasedAt !== null,
+});
+
 @Injectable()
 export class AuditTrailService {
   private readonly logger = new Logger(AuditTrailService.name);
@@ -63,6 +89,8 @@ export class AuditTrailService {
     private readonly audit: AuditService,
     /** Resolving actor ids to names, and backing the actor search below. */
     private readonly users: UserRepository,
+    /** The texts that stand beside the trail, for one entry at a time. */
+    private readonly vault: AuditTextVault,
   ) {}
 
   /**
@@ -107,8 +135,12 @@ export class AuditTrailService {
 
   async browseAuditLog(
     query: ListAuditTrailQueryDto,
-    actorUserId: string,
-  ): Promise<Paginated<AuditLogEntryView>> {
+    reader: AuditReader,
+  ): Promise<AuditLogPage> {
+    const asked =
+      query.customerNumber === undefined
+        ? undefined
+        : await this.repo.findCustomerByNumber(query.customerNumber);
     const filter = {
       entityType: query.entityType,
       entityId: query.entityId,
@@ -116,6 +148,14 @@ export class AuditTrailService {
       action: query.action,
       from: query.from ? new Date(query.from) : undefined,
       to: query.to ? new Date(query.to) : undefined,
+      records:
+        asked === undefined
+          ? undefined
+          : asked === null
+            ? []
+            : await this.repo.recordsOf(asked.id, (kind) =>
+                mayBeAttributed(kind, reader.permissions),
+              ),
     };
     // Paged, not capped. This is the fastest-growing table in the system, and
     // a cap answered a browse of an aged log by silently dropping everything
@@ -129,7 +169,10 @@ export class AuditTrailService {
       this.repo.countAuditLog(filter),
     ]);
 
-    const names = await this.actorNames(rows);
+    const [names, customers] = await Promise.all([
+      this.actorNames(rows),
+      this.customersOf(rows, reader),
+    ]);
 
     await this.recordReadBestEffort(
       'AuditLogEntry',
@@ -137,7 +180,12 @@ export class AuditTrailService {
       {
         filters: {
           entityType: query.entityType ?? null,
-          entityId: query.entityId ?? null,
+          // Typed by hand: an id is kept, and a name typed in its place is not.
+          entityId:
+            query.entityId && isOwnRecordId(query.entityId)
+              ? query.entityId
+              : null,
+          customerNumber: query.customerNumber ?? null,
           userId: query.userId ?? null,
           action: query.action ?? null,
           from: query.from ?? null,
@@ -151,20 +199,88 @@ export class AuditTrailService {
         pageSize: window.pageSize,
         matching: total,
       },
-      actorUserId,
+      reader.id,
     );
 
     return {
-      items: rows.map((row) => deriveAuditLogEntryView(row, names)),
+      ...(asked === undefined
+        ? {}
+        : { customer: asked === null ? null : customerView(asked) }),
+      items: rows.map((row) => deriveAuditLogEntryView(row, names, customers)),
       total,
       page: window.page,
       pageSize: window.pageSize,
     };
   }
 
+  /**
+   * ONE ENTRY, WITH WHAT STOOD IN EACH FIELD.
+   *
+   * The texts are not in the list: a page of two hundred rows would open two hundred of them to read one.
+   * Opening one is an act of its own and is recorded FIRST — if that row cannot be written, no text
+   * leaves.
+   */
+  async entry(id: string, reader: AuditReader): Promise<AuditEntryDetailView> {
+    const row = await this.repo.findAuditEntry(id);
+    if (!row) throw new NotFoundException(`Audit entry ${id} not found.`);
+    const [names, customers, vault] = await Promise.all([
+      this.actorNames([row]),
+      this.customersOf([row], reader),
+      this.vault.textsOf([row.id]),
+    ]);
+    const { changes, opened } = changesOf(
+      row,
+      vault.get(row.id) ?? { BEFORE: [], AFTER: [] },
+      {
+        codes: reader.permissions,
+        erased: customers.get(row.id)?.erased ?? false,
+      },
+    );
+    await this.audit.record({
+      userId: reader.id,
+      action: 'READ',
+      entityType: 'AuditLogEntry',
+      entityId: row.id,
+      isSensitiveDataAccess: true,
+      afterValue: { view: 'entry', fieldsOpened: opened },
+    });
+    return { ...deriveAuditLogEntryView(row, names, customers), changes };
+  }
+
+  /** Whose record each row is about, as far as this reader may be told. One query per kind on the page. */
+  private async customersOf(
+    rows: readonly AuditLogEntryRow[],
+    reader: AuditReader,
+  ): Promise<Map<string, AuditCustomerView>> {
+    const shown = rows.filter((r) =>
+      mayBeAttributed(r.entityType, reader.permissions),
+    );
+    if (shown.length === 0) return new Map();
+    const byRecord = await this.repo.customersBehind(shown);
+    const idOf = new Map(
+      shown.flatMap((r) => {
+        const id =
+          byRecord.get(`${r.entityType}:${r.entityId}`) ?? customerNamedIn(r);
+        return id ? [[r.id, id] as const] : [];
+      }),
+    );
+    const found = new Map(
+      (await this.repo.findCustomers([...new Set(idOf.values())])).map((c) => [
+        c.id,
+        customerView(c),
+      ]),
+    );
+    return new Map(
+      [...idOf].flatMap(([entry, id]) => {
+        const customer = found.get(id);
+        return customer ? [[entry, customer] as const] : [];
+      }),
+    );
+  }
+
   async documentHistory(
     documentId: string,
-    actorUserId: string,
+    reader: AuditReader,
   ): Promise<DocumentHistoryView> {
     const chain = await this.repo.findDocumentVersionChain(documentId);
     /*
@@ -206,22 +322,23 @@ export class AuditTrailService {
         versions: versions.length,
         auditEntries: auditRows.length,
       },
-      actorUserId,
+      reader.id,
     );
 
     const docNames = await this.actorNames(auditRows);
+    const customers = await this.customersOf(auditRows, reader);
     return {
       requestedDocumentId: documentId,
       versions,
       auditTrail: auditRows.map((row) =>
-        deriveAuditLogEntryView(row, docNames),
+        deriveAuditLogEntryView(row, docNames, customers),
       ),
     };
   }
 
   async workflowHistory(
     query: WorkflowHistoryQueryDto,
-    actorUserId: string,
+    reader: AuditReader,
   ): Promise<AuditLogEntryView[]> {
     const rows = await this.repo.findWorkflowHistory(
       query.entityType,
@@ -237,11 +354,12 @@ export class AuditTrailService {
         view: 'workflow-history',
         transitions: rows.length,
       },
-      actorUserId,
+      reader.id,
     );
 
     const names = await this.actorNames(rows);
-    return rows.map((row) => deriveAuditLogEntryView(row, names));
+    const customers = await this.customersOf(rows, reader);
+    return rows.map((row) => deriveAuditLogEntryView(row, names, customers));
   }
 
   private warnIfTruncated(loaded: number, view: string): void {
@@ -298,4 +416,12 @@ export class AuditTrailService {
       ]),
     );
   }
+}
+
+/** A message or an office's own paper hangs on no customer, and names him inside its values. */
+function customerNamedIn(row: AuditLogEntryRow): string | null {
+  const value = row.afterValue as Record<string, unknown> | null;
+  if (value === null || typeof value !== 'object') return null;
+  const id = value.customerId ?? value.toCustomerId;
+  return typeof id === 'string' ? id : null;
 }

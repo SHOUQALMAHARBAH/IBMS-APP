@@ -61,6 +61,13 @@ export const SLA_PROCESS_LABEL_KEY: Record<string, TranslationKey> = {
   sanctions_match_review: 'slaProcSanctionsMatchReview',
   service_request_fulfilment: 'slaProcServiceRequest',
   termination_access_revocation: 'slaProcTerminationRevocation',
+  // Module 11 — the waits before a deletion, and the staff alert (owner decisions 233, 234, 239, 240).
+  erasure_cancellation_window: 'slaProcErasureWindow',
+  unattached_paper: 'slaProcUnattachedPaper',
+  deletion_notice_lead: 'slaProcDeletionNoticeLead',
+  replaced_medical_report: 'slaProcReplacedReport',
+  refused_import_row: 'slaProcRefusedImportRow',
+  staff_approval_expiry_alert: 'slaProcStaffExpiryAlert',
   vendor_annual_review: 'slaProcVendorAnnualReview',
   vendor_termination_access_revocation: 'slaProcVendorRevocation',
 };
@@ -116,8 +123,8 @@ export function slaUnitWord(
   unit: string,
   t: (key: TranslationKey) => string,
 ): string {
-  const key = (SLA_UNIT_LABEL_KEY as Record<string, TranslationKey | undefined>)[
-    unit
-  ];
+  const key = (
+    SLA_UNIT_LABEL_KEY as Record<string, TranslationKey | undefined>
+  )[unit];
   return key === undefined ? unit : t(key);
 }

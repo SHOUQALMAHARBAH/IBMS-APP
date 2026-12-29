@@ -6,7 +6,7 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { actionErrorText } from '../../../lib/i18n/action-error';
-import { formatDateTime } from '../../../lib/i18n/format';
+import { formatDate, formatDateTime } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { ReportSuspicion } from '../../../components/module15/ReportSuspicion';
 import type { TranslationKey } from '../../../lib/i18n/translations';
@@ -90,6 +90,11 @@ const STATE_TONE: Record<
 const DECISION_LABEL: Record<SuspicionDecision, TranslationKey> = {
   NOTIFY_UNIT: 'm15pSrDecisionNotify',
   FILED: 'm15pSrDecisionFile',
+};
+const EMPTY: Record<SuspicionTab, readonly [TranslationKey, TranslationKey]> = {
+  awaiting: ['m15pSrAwaitingEmpty', 'm15pSrAwaitingEmptyNext'],
+  decided: ['m15pSrDecidedEmpty', 'm15pSrDecidedEmptyNext'],
+  keeping: ['m11SrKeepingEmpty', 'm11SrKeepingEmptyNext'],
 };
 const EVENT_LABEL: Record<SuspicionReportEvent['kind'], TranslationKey> = {
   REPORTED: 'm15pSrEventReported',
@@ -186,6 +191,18 @@ export default function SuspicionReportsPage() {
     );
   }
 
+  // Said here and nowhere else: whoever runs the erasure reads «not due yet», as for any other file.
+  const keeping = (row: SuspicionReportRow) =>
+    row.keepsFile ? (
+      <Note tone="warning" data-testid={`suspicion-keeps-${row.id}`}>
+        {row.keepsFile.until
+          ? t('m11SrKeepsUntil', {
+              التاريخ: formatDate(row.keepsFile.until, language),
+            })
+          : t('m11SrKeepsUndecided')}
+      </Note>
+    ) : null;
+
   function resetForms() {
     setDecision('NOTIFY_UNIT');
     setReason('');
@@ -230,14 +247,8 @@ export default function SuspicionReportsPage() {
     <SkeletonList rows={4} label={t('commonLoading')} />
   ) : rows.length === 0 ? (
     <EmptyState
-      title={t(
-        tab === 'awaiting' ? 'm15pSrAwaitingEmpty' : 'm15pSrDecidedEmpty',
-      )}
-      description={t(
-        tab === 'awaiting'
-          ? 'm15pSrAwaitingEmptyNext'
-          : 'm15pSrDecidedEmptyNext',
-      )}
+      title={t(EMPTY[tab][0])}
+      description={t(EMPTY[tab][1])}
       data-testid="suspicion-empty"
     />
   ) : (
@@ -258,6 +269,7 @@ export default function SuspicionReportsPage() {
               الوقت: time(row.reportedAt),
             })}
           </p>
+          {keeping(row)}
           <div style={cfRowStyle}>
             <Button
               variant="secondary"
@@ -523,6 +535,11 @@ export default function SuspicionReportsPage() {
             key: 'decided',
             label: t('m15pSrTabDecided'),
             count: view?.counts.decided ?? null,
+          },
+          {
+            key: 'keeping',
+            label: t('m11SrTabKeeping'),
+            count: view?.counts.keeping ?? null,
           },
         ]}
         activeTab={tab}

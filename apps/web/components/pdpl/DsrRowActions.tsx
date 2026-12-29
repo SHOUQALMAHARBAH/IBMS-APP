@@ -17,6 +17,7 @@
  * set of rules free to disagree with it.
  */
 
+import Link from 'next/link';
 import { Button } from '../ui/Button';
 import { TextInput } from '../ui/Field';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
@@ -65,7 +66,11 @@ export interface DsrRowActionsProps {
     start: (id: string) => Promise<unknown>;
     assign: (id: string, assignee: string) => Promise<unknown>;
     extend: (id: string, reason: string) => Promise<unknown>;
-    fulfil: (id: string, confirmNoHold: boolean) => Promise<unknown>;
+    fulfil: (
+      id: string,
+      confirmNoHold: boolean,
+      reason: string,
+    ) => Promise<unknown>;
     partiallyFulfil: (
       id: string,
       body: {
@@ -99,6 +104,22 @@ export function DsrRowActions(props: DsrRowActionsProps) {
       <div style={dsrHistoryLineStyle}>
         <WorkflowHistoryLink entityType="DataSubjectRequest" entityId={d.id} />
       </div>
+      {/* Module 11 — his own copy, his consents and the legal answer are on the request's own page. */}
+      {canHandle ? (
+        <Link href={`/dsr/${d.id}`} data-testid={`dsr-open-${d.id}`}>
+          {t('drDsrOpen')}
+        </Link>
+      ) : null}
+      {/* DOOR FOUR'S WAY IN: an open request he handles opens that customer's quote requests. ⛔ The
+          filtered list, never `/customers/[id]`, which is not what the anchor opens. */}
+      {d.customerId ? (
+        <Link
+          href={`/rfqs?customerId=${encodeURIComponent(d.customerId)}`}
+          data-testid={`dsr-rfqs-${d.id}`}
+        >
+          {t('dsrViewCustomerRfqs')}
+        </Link>
+      ) : null}
       {d.status === 'CLOSED' ? (
         /* A closed request has no actions left, so this cell held a bare em-dash. Part 4 step 5 —
            if ONE person both logged and closed it, that is the one thing still worth saying here,
@@ -196,9 +217,13 @@ export function DsrRowActions(props: DsrRowActionsProps) {
               <Button
                 variant="secondary"
                 size="sm"
-                disabled={busy || (d.type === 'DELETION' && !props.confirmNoHold)}
+                disabled={
+                  busy ||
+                  !assignee ||
+                  (d.type === 'DELETION' && !props.confirmNoHold)
+                }
                 onClick={() =>
-                  props.run(() => props.act.fulfil(d.id, props.confirmNoHold))
+                  props.run(() => props.act.fulfil(d.id, props.confirmNoHold, assignee))
                 }
               >
                 {t('dsrFulfilButton')}

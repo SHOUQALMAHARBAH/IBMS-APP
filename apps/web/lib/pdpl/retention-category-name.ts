@@ -28,7 +28,10 @@ import type { Language } from '../i18n/translations';
  * «مُدخَل دفتر العمولة», because the first is what the office calls the thing and the second is
  * what a developer calls the row.
  */
-export const RETENTION_CATEGORY_NAME: Record<string, { ar: string; en: string }> = {
+export const RETENTION_CATEGORY_NAME: Record<
+  string,
+  { ar: string; en: string }
+> = {
   KYCRecord: { ar: 'سجلّ اعرف عميلك', en: 'Know-your-customer record' },
   CustomerFile: { ar: 'ملفّ العميل', en: 'Customer file' },
   Receipt: { ar: 'سند قبض', en: 'Receipt' },
@@ -37,6 +40,34 @@ export const RETENTION_CATEGORY_NAME: Record<string, { ar: string; en: string }>
   Settlement: { ar: 'تسوية مطالبة', en: 'Claim settlement' },
   Invoice: { ar: 'فاتورة', en: 'Invoice' },
   Quotation: { ar: 'عرض أسعار', en: 'Quotation' },
+  Complaint: { ar: 'شكوى', en: 'Complaint' },
+  InsurerAgreement: {
+    ar: 'اتفاقية مع شركة تأمين',
+    en: 'Agreement with an insurer',
+  },
+  Mandate: { ar: 'تفويض العميل', en: 'Customer mandate' },
+  Correspondence: { ar: 'مذكرة أو مراسلة', en: 'Memorandum or correspondence' },
+  InsuranceApplication: {
+    ar: 'طلب تأمين ومستنداته',
+    en: 'Insurance application and its papers',
+  },
+  InsuranceContract: {
+    ar: 'عقد تأمين وملاحقه',
+    en: 'Insurance contract and its endorsements',
+  },
+  BankStatement: { ar: 'كشف حساب بنكي', en: 'Bank statement' },
+  AmlOperation: {
+    ar: 'سجل عمليات (مكافحة غسل الأموال)',
+    en: 'Operations record (anti-money-laundering)',
+  },
+  AmlUnitReport: {
+    ar: 'إخطار مرسل إلى الوحدة',
+    en: 'Notification sent to the Unit',
+  },
+  AmlTraining: {
+    ar: 'سجل تدريب (مكافحة غسل الأموال)',
+    en: 'Training record (anti-money-laundering)',
+  },
   AuditLogEntry: { ar: 'قيد في سجلّ التدقيق', en: 'Audit log entry' },
 };
 

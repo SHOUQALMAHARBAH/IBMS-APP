@@ -64,7 +64,12 @@ export class CustomerDisabilityRepository {
 
   /** The encrypted file and the pointer to it, together or not at all. */
   async storeReport(
-    row: { id: string; updatedAt: Date },
+    row: {
+      id: string;
+      customerId: string;
+      updatedAt: Date;
+      reportDocumentId: string | null;
+    },
     file: {
       bytes: Buffer;
       encryptionKeyId: string;
@@ -91,6 +96,16 @@ export class CustomerDisabilityRepository {
           },
         });
         if (count !== 1) throw new ChangedMeanwhile();
+        // Owner decision 234/9 — the one it replaced goes seven days from now, and not before.
+        if (row.reportDocumentId !== null) {
+          await tx.replacedMedicalReport.create({
+            data: {
+              customerId: row.customerId,
+              documentId: row.reportDocumentId,
+              replacedByUserId: file.uploadedByUserId,
+            },
+          });
+        }
         return document.id;
       })
       .catch((err: unknown) => {

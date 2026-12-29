@@ -122,6 +122,12 @@ function makeService(
       countAttentionForSender: vi.fn().mockResolvedValue(0),
     } as unknown as InsurerGateRepository,
     { actsAfterTheTerm: vi.fn().mockResolvedValue(0) } as never,
+    { waitingErasures: vi.fn().mockResolvedValue(0) } as never,
+    {
+      noticesFor: vi
+        .fn()
+        .mockResolvedValue({ papers: [], importBatchIds: [], rows: 0 }),
+    } as never,
   );
   return { service, repo, permissions, organizations, transfers, legalValues };
 }

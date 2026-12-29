@@ -379,36 +379,98 @@ export interface CoBrokerageConditionsInput {
   otherSharePercent?: string;
 }
 
-export interface CoBrokeragePapers {
-  customerConsent: File | null;
-  insurerConsent: File | null;
-  agreement: File | null;
+/** A paper already in the office's keeping, waiting for an agreement to name it. */
+export interface StoredPaper {
+  documentId: string;
+  fileName: string;
 }
+/** What stands in a paper's box: a file the reader chose, or a paper already uploaded. */
+export type PaperChoice = File | StoredPaper | null;
+
+export type CoBrokeragePaperKind =
+  | 'customerConsent'
+  | 'insurerConsent'
+  | 'agreement';
+export type CoBrokeragePapers = Record<CoBrokeragePaperKind, PaperChoice>;
 
 /**
- * Each chosen paper is uploaded on its own — the api takes ONE file per request — and the ids
- * that come back are what the agreement then names.
+ * Each chosen paper is uploaded on its own — the api takes ONE file per request — and carries its
+ * customer, so that a paper nothing names can still be found. `onStored` is called after each one:
+ * when the save that follows is refused, the same paper is named again and not uploaded twice.
  */
-async function uploadCoBrokeragePapers(papers: CoBrokeragePapers): Promise<{
+async function storeCoBrokeragePapers(
+  customerId: string,
+  papers: CoBrokeragePapers,
+  onStored: (kind: CoBrokeragePaperKind, paper: StoredPaper) => void,
+): Promise<{
   customerConsentDocumentId?: string;
   insurerConsentDocumentId?: string;
   agreementDocumentId?: string;
 }> {
-  const upload = async (file: File | null): Promise<string | undefined> => {
-    if (file === null) return undefined;
+  const store = async (
+    kind: CoBrokeragePaperKind,
+  ): Promise<string | undefined> => {
+    const choice = papers[kind];
+    if (choice === null) return undefined;
+    if (!(choice instanceof File)) return choice.documentId;
     const form = new FormData();
-    form.append('file', file);
-    const answer = await apiPostFormData<{ documentId: string }>(
+    form.append('customerId', customerId);
+    form.append('file', choice);
+    const { documentId } = await apiPostFormData<{ documentId: string }>(
       '/co-brokerage-agreements/papers',
       form,
     );
-    return answer?.documentId;
+    onStored(kind, { documentId, fileName: choice.name });
+    return documentId;
   };
   return {
-    customerConsentDocumentId: await upload(papers.customerConsent),
-    insurerConsentDocumentId: await upload(papers.insurerConsent),
-    agreementDocumentId: await upload(papers.agreement),
+    customerConsentDocumentId: await store('customerConsent'),
+    insurerConsentDocumentId: await store('insurerConsent'),
+    agreementDocumentId: await store('agreement'),
   };
+}
+
+export interface LoosePaper extends StoredPaper {
+  id: string;
+  customerId: string;
+  customerNumber: number;
+  customerName: string | null;
+  uploadedByName: string | null;
+  uploadedAt: string;
+  deletedOn: string;
+  daysLeft: number;
+  noticeWrittenAt: string | null;
+}
+export interface LoosePapers {
+  /** How many days a paper waits before it is deleted. */
+  days: number;
+  mayAttach: boolean;
+  items: LoosePaper[];
+}
+
+export function listLoosePapers(): Promise<LoosePapers> {
+  return apiGet<LoosePapers>('/co-brokerage-agreements/papers/unattached');
+}
+
+const PAPER_ID_FIELD = {
+  customerConsent: 'customerConsentDocumentId',
+  insurerConsent: 'insurerConsentDocumentId',
+  agreement: 'agreementDocumentId',
+} as const satisfies Record<CoBrokeragePaperKind, string>;
+
+/** Names one waiting paper on an agreement that lacks it. Nothing else on the agreement changes. */
+export function attachCoBrokeragePaper(
+  agreement: Pick<CoBrokerageAgreement, 'id' | 'updatedAt'>,
+  kind: CoBrokeragePaperKind,
+  documentId: string,
+): Promise<CoBrokerageAgreement> {
+  return apiPatch<CoBrokerageAgreement>(
+    `/co-brokerage-agreements/${encodeURIComponent(agreement.id)}`,
+    {
+      [PAPER_ID_FIELD[kind]]: documentId,
+      expectedUpdatedAt: agreement.updatedAt,
+    },
+  );
 }
 
 /** For a NEW record: a box left empty is simply not sent. */
@@ -444,8 +506,9 @@ export async function recordCoBrokerage(
     otherBrokerName: string;
   },
   papers: CoBrokeragePapers,
+  onStored: (kind: CoBrokeragePaperKind, paper: StoredPaper) => void,
 ): Promise<CoBrokerageAgreement> {
-  const ids = await uploadCoBrokeragePapers(papers);
+  const ids = await storeCoBrokeragePapers(input.customerId, papers, onStored);
   return apiPost<CoBrokerageAgreement>(
     '/co-brokerage-agreements',
     withoutEmpty({ ...input, ...ids }),
@@ -453,23 +516,27 @@ export async function recordCoBrokerage(
 }
 
 /**
- * `openedUpdatedAt` is the agreement's `updatedAt` AS THE EDITOR OPENED IT. The api writes only
+ * `opened` is the agreement AS THE EDITOR OPENED IT, with its `updatedAt`. The api writes only
  * while the record still carries it; a record somebody else saved in between is refused
  * `CO_BROKERAGE_CHANGED_SINCE_OPENED` and nothing is overwritten.
  */
 export async function completeCoBrokerage(
-  agreementId: string,
-  openedUpdatedAt: string,
+  opened: CoBrokerageAgreement,
   input: CoBrokerageConditionsInput,
   papers: CoBrokeragePapers,
+  onStored: (kind: CoBrokeragePaperKind, paper: StoredPaper) => void,
 ): Promise<CoBrokerageAgreement> {
-  const ids = await uploadCoBrokeragePapers(papers);
+  const ids = await storeCoBrokeragePapers(
+    opened.customer.id,
+    papers,
+    onStored,
+  );
   return apiPatch<CoBrokerageAgreement>(
-    `/co-brokerage-agreements/${encodeURIComponent(agreementId)}`,
+    `/co-brokerage-agreements/${encodeURIComponent(opened.id)}`,
     {
       ...emptiedAsNull(input),
       ...withoutEmpty(ids),
-      expectedUpdatedAt: openedUpdatedAt,
+      expectedUpdatedAt: opened.updatedAt,
     },
   );
 }

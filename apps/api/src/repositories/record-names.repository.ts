@@ -71,12 +71,14 @@ export const RECORD_NAME_SOURCES: Record<string, Source> = {
     'startedAt',
   ),
   AccessRecertificationItem: byDate('accessRecertificationItem'),
+  BackupDeletionRequest: byDate('backupDeletionRequest', 'requestedAt'),
   Claim: {
     model: 'claim',
     select: { ...CLAIM.select, createdAt: true },
     at: 'createdAt',
     reference: (row) => claimNumberOrReference(row as unknown as ClaimRef),
   },
+  CoBrokeragePaper: byDate('coBrokeragePaper', 'uploadedAt'),
   CommissionLedgerEntry: byPolicy('commissionLedgerEntry'),
   Complaint: {
     model: 'complaint',
@@ -93,15 +95,24 @@ export const RECORD_NAME_SOURCES: Record<string, Source> = {
   DataSharingApproval: byVendor('dataSharingApproval', 'createdAt'),
   DataSubjectRequest: byDate('dataSubjectRequest', 'receivedAt'),
   DisposalBatch: byDate('disposalBatch'),
+  DisposalBatchItem: byDate('disposalBatchItem', 'addedAt'),
   DpiaScreening: byDate('dpiaScreening'),
+  Employee: byDate('employee'),
   IncidentReport: byDate('incidentReport', 'reportedAt'),
   KYCRecord: byDate('kYCRecord'),
+  /* A row carries no day of its own: it is known by the day its file was brought in. */
+  LegacyImportIssue: {
+    model: 'legacyImportIssue',
+    select: { batch: { select: { createdAt: true } } },
+    at: 'batch.createdAt',
+  },
   LegalHold: byDate('legalHold', 'placedAt'),
   Mandate: byDate('mandate'),
   NeedsAssessment: byDate('needsAssessment'),
   PolicyChecking: byPolicy('policyChecking'),
   RFQ: byColumn('rFQ', 'requestNumber', 'issuedAt'),
   Recommendation: byDate('recommendation'),
+  RecordDeletionNotice: byDate('recordDeletionNotice', 'writtenAt'),
   Refund: {
     model: 'refund',
     select: { endorsement: { select: { policy: POLICY } }, createdAt: true },
@@ -110,6 +121,7 @@ export const RECORD_NAME_SOURCES: Record<string, Source> = {
       (row.endorsement as { policy: PolicyRef }).policy?.policyNumber ?? null,
   },
   RenewalCase: byPolicy('renewalCase'),
+  ReplacedMedicalReport: byDate('replacedMedicalReport', 'replacedAt'),
   RetentionScheduleItem: byColumn('retentionScheduleItem', 'recordCategory'),
   /* A match carries no day of its own: it is known by the day the check that raised it ran. */
   ScreeningMatch: {

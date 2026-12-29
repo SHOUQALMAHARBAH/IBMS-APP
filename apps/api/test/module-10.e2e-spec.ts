@@ -2705,11 +2705,10 @@ describe('item 11 — the papers of a claim', () => {
         fileName: controlName,
         storageRef: `s3://${FIXTURE}/control`,
         uploadedByUserId: clm.userId,
+        // One write: since module 11 a document that belongs to nothing is refused.
+        claimDocuments: { create: { claimId, docType: 'correspondence' } },
       },
       select: { id: true },
-    });
-    await prisma.claimDocument.create({
-      data: { claimId, documentId: control.id, docType: 'correspondence' },
     });
 
     // Both `clm` (who may open a medical paper) and `reader` hold `document.read`.

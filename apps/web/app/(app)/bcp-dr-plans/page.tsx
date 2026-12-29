@@ -10,6 +10,7 @@ import {
   createBcpDrPlan,
   getBcpDrPlanCoverage,
   recordBcpDrPlanTest,
+  updateBcpDrPlan,
   type BcpDrPlan,
   type BcpDrScenario,
   type ScenarioCoverage,
@@ -78,6 +79,7 @@ import { Select } from '../../../components/ui/Select';
 
 /** The create panel's own key, so the one panel slot can hold either shape. */
 const NEW = 'new';
+const EDIT = 'edit';
 
 const overdueStyle: CSSProperties = { color: 'var(--danger-ink)' };
 
@@ -103,6 +105,8 @@ export default function BcpDrPlansPage() {
   const [rtoHours, setRtoHours] = useState('');
   const [rpoHours, setRpoHours] = useState('');
   const [testingId, setTestingId] = useState<string | null>(null);
+  /** The plan being corrected. Its scenario is not: a plan for another scenario is a new plan. */
+  const [editing, setEditing] = useState<BcpDrPlan | null>(null);
   const [nextTestDueAt, setNextTestDueAt] = useState('');
 
   const labels = useMemo(
@@ -163,6 +167,29 @@ export default function BcpDrPlansPage() {
     }
   }
 
+  function openPanel(plan: BcpDrPlan | null): void {
+    refusal.clear();
+    setEditing(plan);
+    setScenario(plan?.scenario ?? selected);
+    setRtoHours(plan?.rtoHours?.toString() ?? '');
+    setRpoHours(plan?.rpoHours?.toString() ?? '');
+    setPanel(plan === null ? NEW : EDIT);
+  }
+
+  async function onEdit(plan: BcpDrPlan): Promise<void> {
+    refusal.clear();
+    try {
+      await updateBcpDrPlan(plan.id, {
+        rtoHours: rtoHours === '' ? null : Number(rtoHours),
+        rpoHours: rpoHours === '' ? null : Number(rpoHours),
+      });
+      setPanel(null);
+      await load();
+    } catch (err) {
+      refusal.capture(err, 'm11dEditNotSaved');
+    }
+  }
+
   async function submitTest(id: string): Promise<void> {
     setActionError(null);
     try {
@@ -215,10 +242,7 @@ export default function BcpDrPlansPage() {
         createAction={
           /* 195/2 — the button names what it creates. «تسجيل خطة جديدة», already shipped. */
           <Button
-            onClick={() => {
-              setScenario(selected);
-              setPanel(NEW);
-            }}
+            onClick={() => openPanel(null)}
             data-new-plan=""
           >
             {t('bcpCreateHeading')}
@@ -326,6 +350,14 @@ export default function BcpDrPlansPage() {
                             )}
                           </Td>
                           <Td>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => openPanel(plan)}
+                              data-edit-plan={plan.id}
+                            >
+                              {t('m11dEditPlan')}
+                            </Button>
                             {testingId === plan.id ? (
                               <>
                                 <Field label={t('bcpNextTestDueLabel')} name="nextTestDueAt">
@@ -374,8 +406,8 @@ export default function BcpDrPlansPage() {
           control, because a reader may mean another one.
         */}
         <SidePanel
-          open={panel === NEW}
-          heading={t('bcpCreateHeading')}
+          open={panel !== null}
+          heading={t(editing ? 'm11dEditPlan' : 'bcpCreateHeading')}
           closeLabel={t('commonClose')}
           onClose={() => setPanel(null)}
           testId="bcp-create-panel"
@@ -383,13 +415,19 @@ export default function BcpDrPlansPage() {
           <Form
             labels={labels}
             serverError={refusal.fieldError}
-            onValidSubmit={(e) => void onCreate(e)}
+            onValidSubmit={(e) =>
+              void (editing ? onEdit(editing) : onCreate(e))
+            }
             data-create-plan=""
           >
             {refusal.banner ? <Note tone="warning">{refusal.banner}</Note> : null}
             <FormGrid>
               <Field label={t('bcpScenario')} name="scenario">
-                {(p) => (
+                {(p) => editing ? (
+                  <output {...p}>
+                    {t(ENUM_LABEL.BcpDrScenario[editing.scenario])}
+                  </output>
+                ) : (
                   <Select
                     {...p}
                     name="scenario"
@@ -429,8 +467,8 @@ export default function BcpDrPlansPage() {
                 )}
               </Field>
             </FormGrid>
-            <Button type="submit" variant="primary">
-              {t('bcpSubmitButton')}
+            <Button type="submit" variant="primary" data-act-submit="">
+              {editing ? t('commonSave') : t('bcpSubmitButton')}
             </Button>
           </Form>
         </SidePanel>

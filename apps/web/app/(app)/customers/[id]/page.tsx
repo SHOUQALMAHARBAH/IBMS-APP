@@ -711,6 +711,19 @@ export default function CustomerProfilePage() {
               tone: customer.status === 'ACTIVE' ? 'success' : 'neutral',
             }}
             facts={[
+              // Owner decision 240/8 — the number people read to each other.
+              ...(customer.customerNumber === undefined
+                ? []
+                : [
+                    {
+                      label: t('m11sCustomerNumber'),
+                      value: (
+                        <span data-customer-number={customer.id}>
+                          <Ltr>{String(customer.customerNumber)}</Ltr>
+                        </span>
+                      ),
+                    },
+                  ]),
               { label: null, value: t(TYPE_LABEL_KEY[customer.customerType]) },
               ...(file?.ownerName
                 ? [
@@ -952,7 +965,8 @@ export default function CustomerProfilePage() {
                           }
                           revealLabel={t('customerProfileFieldReveal')}
                         />
-                        {customer.passportNumber || asksForPassport(customer.nationality) ? (
+                        {customer.passportNumber ||
+                        asksForPassport(customer.nationality) ? (
                           <ProfileField
                             label={t('m3PassportNumber')}
                             value={customer.passportNumber}
@@ -1086,7 +1100,9 @@ export default function CustomerProfilePage() {
                           label={t('m3SeniorManagement')}
                           value={
                             customer.seniorManagementNames?.length
-                              ? customer.seniorManagementNames.join(t('m3ListSeparator'))
+                              ? customer.seniorManagementNames.join(
+                                  t('m3ListSeparator'),
+                                )
                               : null
                           }
                           revealLabel={t('customerProfileFieldReveal')}

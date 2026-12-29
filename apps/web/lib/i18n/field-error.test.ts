@@ -49,6 +49,16 @@ const LABELS = {
   commission: 'العمولة',
 };
 
+describe('a box whose label is a question', () => {
+  it.each(['isNotEmpty', 'isChosen', 'isUuid'])('%s asks for an answer, not for the question', (rule) => {
+    const refusal = validationError([{ field: 'why', rule }]);
+    const sentence = (label: string) => fieldErrors(refusal, t('AR'), { why: label }).why;
+    expect(sentence('لماذا يُحفظ مدّة أطول؟')).toBe('أكمل هذه الخانة.');
+    // The boundary: a plain name still stands in the sentence.
+    expect(sentence('السبب')).toContain('السبب');
+  });
+});
+
 describe('the owner\'s worked example, end to end', () => {
   it('«ألف» in the premium field renders her sentence #10 with «القسط» in it', () => {
     /*

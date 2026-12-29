@@ -202,7 +202,8 @@ export function createEmployee(
 export function updateEmployee(
   id: string,
   patch: {
-    jobTitleId?: string;
+    /** NULL empties the title. */
+    jobTitleId?: string | null;
     position?: string;
     licensedRole?: string;
     confidentialityAgreementSignedAt?: string;

@@ -56,7 +56,8 @@ interface PolicyBody {
   }[];
 }
 
-const STAMP = Date.now().toString(36).toUpperCase();
+// Digits only: see `module-12.live.spec.ts`.
+const STAMP = String(Date.now()).slice(-9);
 const NUMBER = `POL-M7-${STAMP}`;
 const COMPANY = `شركة مشية الإصدار ${STAMP} للتجارة`;
 

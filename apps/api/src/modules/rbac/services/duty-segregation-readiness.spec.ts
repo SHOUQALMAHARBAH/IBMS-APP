@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RoleAdminService } from './role-admin.service';
 import { MAKER_CHECKER_REGISTRY } from '../../../common/maker-checker-pairs.config';
+import { opensNothing } from '../codes-that-open-nothing.config';
 import type { UserRepository } from '../../../repositories/user.repository';
 import type { RoleRepository } from '../../../repositories/role.repository';
 import type { PermissionRepository } from '../../../repositories/permission.repository';
@@ -9,6 +10,10 @@ import type { AuditService } from '../../audit/audit.service';
 import type { PermissionsService } from './permissions.service';
 import type { InsuranceLineRepository } from '../../../repositories/insurance-line.repository';
 import type { OrganizationRepository } from '../../../repositories/organization.repository';
+
+const OPEN_PAIRS = MAKER_CHECKER_REGISTRY.filter(
+  (p) => !opensNothing(p.checkerPermission),
+);
 
 /**
  * THE THREE STATES, CONSTRUCTED — because the seeded office cannot produce one of them.
@@ -73,7 +78,7 @@ describe('duty-segregation readiness', () => {
   it('returns one row per PAIR, not per entity or per permission', async () => {
     const { service } = makeService({});
     const rows = await service.dutySegregationReadiness();
-    expect(rows).toHaveLength(MAKER_CHECKER_REGISTRY.length);
+    expect(rows).toHaveLength(OPEN_PAIRS.length);
     /*
      * NeedsAssessment contributes THREE rows sharing one permission — collapsing them would hide
      * a pair, which is the whole claim this test makes.
@@ -92,16 +97,32 @@ describe('duty-segregation readiness', () => {
     expect(new Set(needsAssessment.map((r) => r.constraint)).size).toBe(3);
   });
 
+  it('does not list the settlement pair, which nobody can do since module 10 (239/23)', async () => {
+    const { service, users } = makeService({
+      'claim.settle.second-approve': 2,
+    });
+    const rows = await service.dutySegregationReadiness();
+    expect(rows.map((r) => r.entityType)).not.toContain('Settlement');
+    expect(users.findActiveHoldersOfPermission).not.toHaveBeenCalledWith(
+      'claim.settle.second-approve',
+    );
+    // It is the only one missing, and it is still a registered pair: the database rule stands.
+    const missing = MAKER_CHECKER_REGISTRY.filter(
+      (p) => !rows.some((r) => r.constraint === p.dbCheckConstraint),
+    );
+    expect(missing.map((p) => p.dbCheckConstraint)).toEqual([
+      'Settlement_maker_checker_distinct',
+    ]);
+  });
+
   it('asks each DISTINCT permission once, not once per pair', async () => {
     // Two NeedsAssessment pairs share `needs-assessment.approve`. Asking twice would be two identical
     // queries, and the count of lookups is the only thing that says so.
     const { service, users } = makeService({});
     await service.dutySegregationReadiness();
-    const distinct = new Set(
-      MAKER_CHECKER_REGISTRY.map((p) => p.checkerPermission),
-    ).size;
+    const distinct = new Set(OPEN_PAIRS.map((p) => p.checkerPermission)).size;
     expect(users.findActiveHoldersOfPermission).toHaveBeenCalledTimes(distinct);
-    expect(distinct).toBeLessThan(MAKER_CHECKER_REGISTRY.length);
+    expect(distinct).toBeLessThan(OPEN_PAIRS.length);
   });
 
   it('counts a person once even when two of their roles grant the code', async () => {

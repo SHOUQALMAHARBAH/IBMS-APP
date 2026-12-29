@@ -226,7 +226,7 @@ describe('the audit trail can be asked about a PERSON (e2e)', () => {
         organizationId: org.id,
         userId: ghost.id,
         action: 'READ',
-        entityType: `GhostEntity${RUN}`,
+        entityType: `ghostEntity${RUN}`,
         entityId: 'ghost-1',
         isSensitiveDataAccess: false,
       },
@@ -239,7 +239,7 @@ describe('the audit trail can be asked about a PERSON (e2e)', () => {
 
     // And the row reads back WITH a name, because the actor still exists.
     const res = await request(app.getHttpServer())
-      .get(`/audit-trail?entityType=GhostEntity${RUN}`)
+      .get(`/audit-trail?entityType=ghostEntity${RUN}`)
       .set(bearer(compliance.accessToken))
       .expect(200);
     const body = res.body as { items: AuditRow[] };

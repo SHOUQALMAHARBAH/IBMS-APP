@@ -52,6 +52,8 @@ function makeService(
     customerExists: vi.fn().mockResolvedValue(true),
     insuredPersonExists: vi.fn().mockResolvedValue(true),
     leadExists: vi.fn().mockResolvedValue(true),
+    // Module 11: his file is not blocked, so a consent may be recorded on it.
+    blockedCustomerNumber: vi.fn().mockResolvedValue(null),
     create: vi.fn().mockResolvedValue(consentRow()),
     findById: vi.fn().mockResolvedValue(consentRow()),
     findMany: vi.fn().mockResolvedValue([]),

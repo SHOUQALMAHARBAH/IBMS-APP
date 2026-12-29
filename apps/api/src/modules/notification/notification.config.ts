@@ -188,6 +188,17 @@ export const NOTIFICATION_KINDS = [
    * it clears when the post is filled or covered.
    */
   'staff_acts_after_term',
+  /*
+   * MODULE 11 — three things about to be deleted, each told to a person who can still act.
+   *
+   * `erasure_waiting`: a customer's approved erasure, during the days it may be cancelled (decision
+   * 240/2) — the approver, and whoever holds the manager's half. The other two are the notices the
+   * deletion itself waits for (decisions 233/2 and 234): read from the notice row, never recomputed,
+   * so the bell cannot say something the deletion did not count.
+   */
+  'erasure_waiting',
+  'paper_deletion_near',
+  'import_rows_deletion_near',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

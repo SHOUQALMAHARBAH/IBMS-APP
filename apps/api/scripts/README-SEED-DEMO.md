@@ -121,6 +121,13 @@ error messages if anything failed. A full JSON report (every login the
 script created, exact counts, every error) is written to
 `apps/api/scripts/seed-demo-report.json`.
 
+**A step that failed makes the run end with an error that names it** (module 11). The rest of the
+data is in place and the logins are released first. A refusal the product is right to give is
+declared where the step is written, by its code, and is counted under `expected` in the report: a
+screening hold nobody accepted, a high-risk file waiting at enhanced due diligence, a policy whose
+line has no commission agreement, and an office where nobody is due for erasure. Any other refusal
+fails the run. The same holds for the top-up.
+
 **If the smoke test looks clean**, clear the env vars (`Remove-Item Env:DEMO_*`
 in PowerShell, or just open a fresh terminal) and run `npm run seed:demo`
 again for the full default scale (~500 customers, 20 employees, 30 full

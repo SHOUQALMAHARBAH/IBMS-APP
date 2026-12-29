@@ -84,7 +84,8 @@ async function recordConsent(page: Page, kind: string, name: string) {
   await page.getByTestId('consent-new').click();
   const panel = page.getByTestId('consent-panel');
   await panel.locator('select[name="ownerKind"]').selectOption(kind);
-  await find(page, kind, name);
+  // Module 11: a data subject's customer may be a blocked file, so /consent has its own picker.
+  await find(page, kind === 'customer' ? 'dataSubject' : kind, name);
   await panel.locator('[data-consent-box="processing"]').check();
   await panel.locator('[data-consent-channel-option="PHONE"]').check();
   await panel.locator('button[type="submit"]').click();

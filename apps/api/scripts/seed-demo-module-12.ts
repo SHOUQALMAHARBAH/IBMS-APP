@@ -27,6 +27,7 @@ import { todayInJordan } from '../src/modules/regulatory-returns/regulatory-shar
 import {
   attempt,
   bearer,
+  getAs,
   isoDateDaysAgo,
   isoDateDaysFromNow,
   postAs,
@@ -103,15 +104,14 @@ export async function seedDemoModule12(
     });
   }
 
-  const complaints = await http().get('/complaints').set(bearer(officer.token));
   const complaintRows =
-    complaints.status === 200
-      ? (complaints.body as {
-          id: string;
-          customerId: string;
-          isClosed: boolean;
-        }[])
-      : [];
+    (await attempt(tally, 'm12ComplaintsRead', () =>
+      getAs<{ id: string; customerId: string; isClosed: boolean }[]>(
+        app,
+        officer.token,
+        '/complaints',
+      ),
+    )) ?? [];
   const open = complaintRows.find((row) => !row.isClosed);
   if (open) {
     await attempt(tally, 'm12ComplaintToInsurer', async () => {
@@ -144,55 +144,17 @@ export async function seedDemoModule12(
     );
   }
 
-  const requestsManager = actors.sales ?? actors.manager;
-  if (requestsManager) {
-    const [list, people] = await Promise.all([
-      http().get('/service-requests').set(bearer(requestsManager.token)),
-      http()
-        .get('/service-requests/assignable-users')
-        .set(bearer(requestsManager.token)),
-    ]);
-    const row =
-      list.status === 200
-        ? (
-            list.body as {
-              id: string;
-              isClosed: boolean;
-              assignedToUserId: string | null;
-            }[]
-          ).find((r) => !r.isClosed)
-        : undefined;
-    const other =
-      people.status === 200 && row
-        ? (people.body as { id: string }[]).find(
-            (p) => p.id !== row.assignedToUserId,
-          )
-        : undefined;
-    if (row && other) {
-      await attempt(tally, 'm12ServiceRequestHandOver', () =>
-        postAs(
-          app,
-          requestsManager.token,
-          `/service-requests/${row.id}/assign`,
-          {
-            assignedToUserId: other.id,
-            reason: DEMO_HANDOVER_REASON,
-          },
-        ),
-      );
-    }
-  }
+  await handOverOneServiceRequest(app, orgId, actors, tally);
 
   // ── Part 2 — the year's training: one complete, one short, the rest with none ────────────
-  const register = await http().get('/training').set(bearer(officer.token));
-  const asked =
-    register.status === 200
-      ? (
-          register.body as {
-            people: { employeeId: string; asked: boolean }[];
-          }
-        ).people.filter((p) => p.asked)
-      : [];
+  const register = await attempt(tally, 'm12TrainingRead', () =>
+    getAs<{ people: { employeeId: string; asked: boolean }[] }>(
+      app,
+      officer.token,
+      '/training',
+    ),
+  );
+  const asked = (register?.people ?? []).filter((p) => p.asked);
   const course = (
     employeeId: string,
     kind: string,
@@ -290,13 +252,14 @@ export async function seedDemoModule12(
     );
   });
   const thisYear = new Date().getUTCFullYear();
-  const concentration = await http()
-    .get(`/brokerage-statement/concentration?year=${thisYear}`)
-    .set(bearer(officer.token));
-  if (
-    concentration.status === 200 &&
-    (concentration.body as { reasonsAsked?: boolean }).reasonsAsked === true
-  ) {
+  const concentration = await attempt(tally, 'm12ConcentrationRead', () =>
+    getAs<{ reasonsAsked?: boolean }>(
+      app,
+      officer.token,
+      `/brokerage-statement/concentration?year=${thisYear}`,
+    ),
+  );
+  if (concentration?.reasonsAsked === true) {
     await attempt(tally, 'm12ConcentrationReason', () =>
       postAs(app, officer.token, '/brokerage-statement/concentration-reasons', {
         year: thisYear,
@@ -305,11 +268,14 @@ export async function seedDemoModule12(
     );
   }
 
-  const insurers = await http()
-    .get('/insurer-violations/insurers')
-    .set(bearer(officer.token));
   const insurerRows =
-    insurers.status === 200 ? (insurers.body as { id: string }[]) : [];
+    (await attempt(tally, 'm12ViolationInsurersRead', () =>
+      getAs<{ id: string }[]>(
+        app,
+        officer.token,
+        '/insurer-violations/insurers',
+      ),
+    )) ?? [];
   if (insurerRows[0]) {
     // Twenty-two days before the contract ends: later than the instructions' figure, so the
     // route accepts it as a violation. Known two days ago and the Central Bank not yet told.
@@ -380,4 +346,49 @@ export async function seedDemoModule12(
       'POST /regulator-correspondence (sent)',
     );
   });
+}
+
+/**
+ * One open request passes to a colleague, with its reason.
+ *
+ * ⚠️ Called twice on purpose. Offices A and B get their first service requests from the top-up,
+ * long after this file has run for them, so the hand-over was never made there and nothing said so.
+ * A request that was already handed over is left alone.
+ */
+export async function handOverOneServiceRequest(
+  app: INestApplication<App>,
+  orgId: string,
+  actors: Actors,
+  tally: Tally,
+): Promise<void> {
+  const manager = actors.sales ?? actors.manager;
+  if (!manager) return;
+  const list = await attempt(tally, 'm12ServiceRequestsRead', () =>
+    getAs<{ id: string; isClosed: boolean; assignedToUserId: string | null }[]>(
+      app,
+      manager.token,
+      '/service-requests',
+    ),
+  );
+  const row = list?.find((r) => !r.isClosed);
+  if (!row) return;
+  const moved = await rawPrisma.serviceRequestResponsibleChange.count({
+    where: { organizationId: orgId },
+  });
+  if (moved > 0) return;
+  const people = await attempt(tally, 'm12AssignableUsersRead', () =>
+    getAs<{ id: string }[]>(
+      app,
+      manager.token,
+      '/service-requests/assignable-users',
+    ),
+  );
+  const other = people?.find((p) => p.id !== row.assignedToUserId);
+  if (!other) return;
+  await attempt(tally, 'm12ServiceRequestHandOver', () =>
+    postAs(app, manager.token, `/service-requests/${row.id}/assign`, {
+      assignedToUserId: other.id,
+      reason: DEMO_HANDOVER_REASON,
+    }),
+  );
 }

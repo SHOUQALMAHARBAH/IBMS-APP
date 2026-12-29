@@ -3,6 +3,7 @@ import type { AmlOfficerRole, Prisma, SuspicionDecision } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
 import { SYSTEM_ACCOUNT_EMAIL } from '../common/org-context/per-organization.runner';
 import { storeUploadedFile } from './document.repository';
+import { addMonths } from '../modules/regulatory-returns/regulatory-returns.config';
 
 /** Thrown inside a transaction to undo a stored file whose record was not written. */
 class StaleWriteRollback extends Error {
@@ -66,7 +67,7 @@ export type AssessmentRow = Prisma.AmlRiskAssessmentGetPayload<{
 const SUSPICION_SELECT = {
   id: true,
   customerId: true,
-  customer: { select: { id: true, legalName: true } },
+  customer: { select: { id: true, legalName: true, blockedOn: true } },
   subjectName: true,
   description: true,
   reportedByUserId: true,
@@ -85,13 +86,29 @@ export type SuspicionRow = Prisma.SuspicionReportGetPayload<{
   select: typeof SUSPICION_SELECT;
 }>;
 
-export type SuspicionListState = 'awaiting' | 'decided';
+/** «خمس سنوات على الأقل», the same figure `customer_erasure_standing()` counts a report's own days by. */
+export const REPORT_KEPT_MONTHS = 60;
+
+export type SuspicionListState = 'awaiting' | 'decided' | 'keeping';
 
 function suspicionWhere(
   state: SuspicionListState | undefined,
 ): Prisma.SuspicionReportWhereInput {
   if (state === 'awaiting') return { decision: null };
   if (state === 'decided') return { decision: { not: null } };
+  if (state === 'keeping') {
+    // MODULE 11: the relationship ended five years ago, and this report is still inside its own five.
+    const fiveYearsAgo = addMonths(new Date(), -REPORT_KEPT_MONTHS);
+    return {
+      customer: { blockedOn: { lte: fiveYearsAgo } },
+      OR: [
+        { decision: null },
+        { decision: 'NOTIFY_UNIT', unitNotifiedAt: null },
+        { unitNotifiedAt: { gt: fiveYearsAgo } },
+        { unitNotifiedAt: null, decidedAt: { gt: fiveYearsAgo } },
+      ],
+    };
+  }
   return {};
 }
 

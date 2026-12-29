@@ -1524,17 +1524,6 @@ describe('items 9 and 10 — the yearly statement equals the existing reports, e
 
 describe('item 11 — a licensed line with no business, from the last contract, alerting from month nine', () => {
   it('the licensed LINES are listed — one with business this year and one with none since the licence — and a geographic branch is information only', async () => {
-    const certificate = await rawPrisma.document.create({
-      data: {
-        organizationId: OFFICE_A,
-        category: 'BROKER_LICENSE_CERTIFICATE',
-        classification: 'INTERNAL',
-        fileName: `${FIXTURE}-certificate.pdf`,
-        storageRef: `fixture:${FIXTURE}`,
-        uploadedByUserId: a.userId,
-      },
-      select: { id: true },
-    });
     const [motor, other] = await Promise.all([
       rawPrisma.insuranceLine.findFirstOrThrow({
         where: { code: 'MOTOR_COMPREHENSIVE' },
@@ -1547,20 +1536,33 @@ describe('item 11 — a licensed line with no business, from the last contract, 
       }),
     ]);
     const issued = new Date(Date.UTC(THIS_YEAR - 1, 0, 1));
-    await rawPrisma.brokerLicense.create({
-      data: {
-        organizationId: OFFICE_A,
-        licenseNumber: `CBJ-${FIXTURE}`,
-        issuedAt: issued,
-        expiresAt: new Date(Date.UTC(THIS_YEAR + 2, 11, 31)),
-        certificateDocumentId: certificate.id,
-        scopeLines: {
-          create: [
-            { organizationId: OFFICE_A, insuranceLineId: motor.id },
-            { organizationId: OFFICE_A, insuranceLineId: other.id },
-          ],
+    await rawPrisma.$transaction(async (tx) => {
+      const certificate = await tx.document.create({
+        data: {
+          organizationId: OFFICE_A,
+          category: 'BROKER_LICENSE_CERTIFICATE',
+          classification: 'INTERNAL',
+          fileName: `${FIXTURE}-certificate.pdf`,
+          storageRef: `fixture:${FIXTURE}`,
+          uploadedByUserId: a.userId,
         },
-      },
+        select: { id: true },
+      });
+      await tx.brokerLicense.create({
+        data: {
+          organizationId: OFFICE_A,
+          licenseNumber: `CBJ-${FIXTURE}`,
+          issuedAt: issued,
+          expiresAt: new Date(Date.UTC(THIS_YEAR + 2, 11, 31)),
+          certificateDocumentId: certificate.id,
+          scopeLines: {
+            create: [
+              { organizationId: OFFICE_A, insuranceLineId: motor.id },
+              { organizationId: OFFICE_A, insuranceLineId: other.id },
+            ],
+          },
+        },
+      });
     });
 
     await get('/regulator-submissions/idle-lines', aNobody).expect(403);

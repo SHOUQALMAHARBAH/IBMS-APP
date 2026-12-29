@@ -4,10 +4,18 @@
  * length to police. CI step 7 named all three; ⛔ they are removed rather than kept against a
  * future field, because an import list is a claim about what this DTO validates.
  */
-import { IsBoolean, IsIn, IsOptional, IsUUID } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 import { Transform } from 'class-transformer';
 import { ConsentChannel, ConsentPurpose } from '@ibms/db';
-import { emptyStringToUndefined } from '../../../common/dto.util';
+import { emptyStringToUndefined, trimIfString } from '../../../common/dto.util';
 
 /**
  * M03 — `POST /consent-records` (`consent.manage`). Captures ONE consent
@@ -72,6 +80,22 @@ export class CreateConsentRecordDto {
    */
   @IsIn(Object.values(ConsentChannel))
   channel!: string;
+
+  /**
+   * Module 11 — with `KEEPING_RECORDS_LONGER` only: what the customer agreed his data is kept for,
+   * and the last day of it. Both are demanded in the service, by code, because which purpose needs
+   * them is a rule about the pair and not about either box.
+   */
+  @IsOptional()
+  @Transform(trimIfString)
+  @IsString()
+  @MaxLength(500)
+  statedPurpose?: string;
+
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  validUntil?: string;
 }
 
 /*

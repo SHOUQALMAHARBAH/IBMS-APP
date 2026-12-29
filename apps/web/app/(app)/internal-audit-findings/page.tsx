@@ -120,6 +120,7 @@ export default function InternalAuditFindingsPage() {
       });
       setAuditPeriodLabel('');
       setFinding('');
+      setPanelOpen(false);
     });
   }
 

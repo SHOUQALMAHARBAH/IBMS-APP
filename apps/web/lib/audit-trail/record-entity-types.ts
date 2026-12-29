@@ -1,3 +1,4 @@
+import { auditKindWord } from './audit-words';
 import type { TranslationKey } from '../i18n/translations';
 import {
   isWorkflowEntityType,
@@ -61,6 +62,7 @@ export const RECORD_ENTITY_DERIVED_KEYS = {
 export const MAKER_CHECKER_ENTITY_LABEL = {
   // --- the six decision 41 already worded, pointed at the SAME keys it uses, so the two maps
   //     cannot drift into two words for one entity.
+  BackupDeletionRequest: 'm11aKindBackupDeletionRequest',
   Complaint: 'complaintsHeading',
   DataSubjectRequest: 'dsrHeading',
   /** BROADER — the whole retention-and-disposal module. Decision 41's own choice, kept. */
@@ -119,6 +121,14 @@ export const SLA_ENTITY_LABEL = {
   RFQ: 'navRfqs',
   /** MODULE 4 — the eighteenth: how long the customer's link stays open. */
   Mandate: 'm4Mandates',
+  /** MODULE 11 — the six waits before a deletion or an expiry. No clock runs on these records:
+   *  the nightly work counts their days. A word is here so that no screen can draw the name. */
+  CoBrokeragePaper: 'm11PapersTab',
+  DisposalBatchItem: 'm11BatchesHeading',
+  LegacyImportIssue: 'slaProcRefusedImportRow',
+  RecordDeletionNotice: 'slaProcDeletionNoticeLead',
+  ReplacedMedicalReport: 'slaProcReplacedReport',
+  Employee: 'empHeading',
 
   // --- the nine batch eight reported as wordless.
   AccessDeprovisioningChecklist: 'empdDeprovisioningHeading',
@@ -214,6 +224,8 @@ export const MAKER_CHECKER_PAIR_LABEL = {
   'Refund::raisedByUserId / approvedByUserId': 'icPairRefund',
   'DisposalBatch::nominatedByUserId / dpoApprovedByUserId':
     'icPairDisposalBatch',
+  'BackupDeletionRequest::requestedByUserId / decidedByUserId':
+    'icPairBackupDeletion',
   'RetentionScheduleItem::setByUserId / confirmedByLegalCounselByUserId':
     'icPairRetentionScheduleItem',
   'DataSharingApproval::requestedByUserId / approvedByUserId':
@@ -343,7 +355,8 @@ export function auditEntityLabel(type: string): TranslationKey | null {
  */
 export function auditTypeWordKey(type: string): TranslationKey | null {
   if (isWorkflowEntityType(type)) return WORKFLOW_ENTITY_LABEL[type];
-  return auditEntityLabel(type);
+  // Module 11: every other kind the trail holds has a word too, asked last so it overrides nothing.
+  return auditEntityLabel(type) ?? auditKindWord(type);
 }
 
 /**

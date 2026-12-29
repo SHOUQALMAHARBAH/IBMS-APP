@@ -40,6 +40,7 @@ export const MAKER_CHECKER_PAIR_CODES: readonly (readonly [string, string])[] =
     ['policy.create', 'policy.check'],
     ['endorsement.apply', 'refund.approve'],
     ['retention.dispose.nominate', 'retention.dispose.approve'],
+    ['backup-deletion.request', 'backup-deletion.approve'],
     ['retention-schedule.update', 'retention-schedule.confirm'],
     ['data-sharing.request', 'data-sharing.approve'],
     ['vendor.update', 'dpa.approve'],

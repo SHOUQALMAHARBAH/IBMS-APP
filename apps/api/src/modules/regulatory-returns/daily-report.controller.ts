@@ -5,6 +5,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { DailyReportService } from './daily-report.service';
 import { DailyReportQueryDto } from './dto/regulatory-returns.dto';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * MODULE 12 item 14 — `/daily-activity-report`: what each employee did on one finished day,
@@ -12,6 +13,7 @@ import { DailyReportQueryDto } from './dto/regulatory-returns.dto';
  * code shows values this report never carries.
  */
 @ApiTags('daily-activity-report')
+@ReachesBlockedRecords('it reports what was done, whoever it was done for')
 @Controller('daily-activity-report')
 export class DailyReportController {
   constructor(private readonly reports: DailyReportService) {}

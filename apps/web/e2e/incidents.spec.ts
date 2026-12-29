@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { NO_DISCOVERY_TIME } from "./fixtures/breach-clocks";
 import { expectNone } from "./support/anchored";
 
 const ME_BASE = {
@@ -61,6 +62,7 @@ const INCIDENTS = [
      * changes, every mock moves in the same commit.
      */
     containmentActions: [],
+    ...NO_DISCOVERY_TIME,
     touchesPersonalData: true,
     dataCategoriesAffected: "Claim files, national identifiers",
     subjectsAffectedEstimate: 412,

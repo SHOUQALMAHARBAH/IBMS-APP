@@ -17,6 +17,9 @@ import { cfQuietStyle } from '../claim/claim-follow.styles';
  * record until somebody chooses another in its place.
  */
 
+/** Chosen to EMPTY the title; «» means nobody touched the box. */
+export const NO_TITLE = 'none';
+
 /** `null` while the list is on its way; `failed` when it did not arrive. */
 export function useJobTitles(wanted: boolean): {
   titles: JobTitle[] | null;
@@ -108,6 +111,9 @@ export function JobTitleField({
             {held === undefined ? (
               <option value="">{t('m16eTitleNone')}</option>
             ) : null}
+            {recorded ? (
+              <option value={NO_TITLE}>{t('m11sTitleEmpty')}</option>
+            ) : null}
             {offered.map((title) => (
               <option key={title.id} value={title.id}>
                 {language === 'EN' && title.nameEn
@@ -130,6 +136,8 @@ export function JobTitleField({
             name="position"
             dir="auto"
             maxLength={200}
+            // Until the list answers nobody can say whether this is a written box or a chosen one.
+            disabled={titles === null}
             value={position}
             onChange={(e) => onPosition(e.target.value)}
             data-testid={testId}

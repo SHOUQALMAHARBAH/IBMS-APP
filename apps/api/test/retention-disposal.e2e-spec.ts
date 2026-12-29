@@ -1,8 +1,9 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { ensureRole, prisma } from './tenant-prisma';
+import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
+import { textKeptAs } from './utils/history-text';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
@@ -272,6 +273,103 @@ async function confirmPeriodAsSecondActor(
   });
 }
 
+/** The office's row as it was, put back even when the test that changed it fails. */
+let putBackTheRow: (() => Promise<void>) | undefined;
+
+/**
+ * Module 11 (owner decision 240): a request to destroy names CUSTOMERS, not a category, and only one whose
+ * file is due today. This one left the office six years ago and never had a policy, so the only period that
+ * concerns him is the customer file's own; the office's row for it is confirmed here and put back after.
+ */
+async function someoneDue(
+  ownerUserId: string,
+  confirmed: boolean,
+): Promise<{
+  customerId: string;
+  confirm: () => Promise<void>;
+  putBack: () => Promise<void>;
+}> {
+  const customer = await prisma.customer.create({
+    data: {
+      customerType: 'INDIVIDUAL',
+      legalName: `Due ${Math.random().toString(36).slice(2, 10)}`,
+      ownerUserId,
+    },
+    select: { id: true },
+  });
+  const left = new Date();
+  left.setUTCFullYear(left.getUTCFullYear() - 6);
+  await prisma.customerDeparture.create({
+    data: {
+      customerId: customer.id,
+      leftOn: left,
+      recordedByUserId: ownerUserId,
+    },
+  });
+  const row = await prisma.retentionScheduleItem.findFirstOrThrow({
+    where: { recordCategory: 'CustomerFile' },
+  });
+  // A hold that names nobody stops every erasure of the office (module 11), and other specs leave such
+  // holds in this shared office. They are set aside while this one runs.
+  const aside = await prisma.legalHold.findMany({
+    where: { customerId: null, insuredPersonId: null, releasedAt: null },
+    select: { id: true },
+  });
+  const holds = (releasedAt: Date | null) =>
+    prisma.legalHold.updateMany({
+      where: { id: { in: aside.map((h) => h.id) } },
+      data: { releasedAt },
+    });
+  await holds(new Date());
+  const write = (data: {
+    retentionPeriodMonths: number | null;
+    setByUserId: string | null;
+    confirmedByLegalCounselAt: Date | null;
+    confirmedByLegalCounselByUserId: string | null;
+  }) => prisma.retentionScheduleItem.update({ where: { id: row.id }, data });
+  const confirm = async () => {
+    const other = await prisma.user.findFirstOrThrow({
+      where: { id: { not: ownerUserId } },
+      select: { id: true },
+    });
+    await write({
+      retentionPeriodMonths: 60,
+      setByUserId: ownerUserId,
+      confirmedByLegalCounselAt: new Date(),
+      confirmedByLegalCounselByUserId: other.id,
+    });
+  };
+  let isBack = false;
+  const putBack = async () => {
+    if (isBack) return;
+    isBack = true;
+    await write({
+      retentionPeriodMonths: row.retentionPeriodMonths,
+      setByUserId: row.setByUserId,
+      confirmedByLegalCounselAt: row.confirmedByLegalCounselAt,
+      confirmedByLegalCounselByUserId: row.confirmedByLegalCounselByUserId,
+    });
+    await holds(null);
+  };
+  putBackTheRow = putBack;
+  if (confirmed) await confirm();
+  return { customerId: customer.id, confirm, putBack };
+}
+
+/**
+ * The approval is moved back past the seven days the way only a test may: with the triggers off. The
+ * office's seven-day row must have stood on that day too, and a database built today has it from today.
+ */
+async function approvedEightDaysAgo(batchId: string): Promise<void> {
+  await rawPrisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SET LOCAL session_replication_role = replica`;
+    await tx.$executeRaw`UPDATE "DisposalBatch" SET "dpoApprovedAt" = "dpoApprovedAt" - interval '8 days' WHERE "id" = ${batchId}`;
+    await tx.$executeRaw`UPDATE "SlaPolicy" SET "effectiveFrom" = LEAST("effectiveFrom", now() - interval '30 days')
+      WHERE "policyCode" = 'SLA-ERASURE-CANCELLATION-WINDOW'
+        AND "organizationId" = (SELECT "organizationId" FROM "DisposalBatch" WHERE "id" = ${batchId})`;
+  });
+}
+
 async function sweepFloorCategories(): Promise<void> {
   await prisma.retentionScheduleItem.deleteMany({
     where: { recordCategory: { in: FLOOR_CATEGORIES } },
@@ -302,6 +400,10 @@ async function stepUp(
 }
 
 describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52 / M06', () => {
+  afterEach(async () => {
+    await putBackTheRow?.();
+    putBackTheRow = undefined;
+  });
   afterAll(async () => {
     if (sharedApp) await sharedApp.close();
     sharedApp = undefined;
@@ -397,12 +499,30 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
     expect(holdTimers).toHaveLength(1);
     expect(holdTimers[0]?.workflowName).toBe('legal_hold_necessity_review');
 
-    // nominating a disposal batch for a category under an active hold is 422
+    // Somebody whose own period ended, under a hold of his own: he is not due, and it is a 422.
+    const gone = await someoneDue(compliance.userId, true);
+    const nominate = () =>
+      request(app.getHttpServer())
+        .post('/disposal-batches')
+        .set(bearer(manager.accessToken))
+        .send({ customerIds: [gone.customerId] });
+    const hisHold = (
+      await request(app.getHttpServer())
+        .post('/legal-holds')
+        .set(bearer(dpo.accessToken))
+        .send({
+          scope: 'his file',
+          reason: 'A court asked for his file.',
+          customerId: gone.customerId,
+        })
+        .expect(201)
+    ).body as LegalHoldBody;
+    await nominate().expect(422);
     await request(app.getHttpServer())
-      .post('/disposal-batches')
-      .set(bearer(manager.accessToken))
-      .send({ retentionScheduleItemId: itemId })
-      .expect(422);
+      .post(`/legal-holds/${hisHold.id}/release`)
+      .set(bearer(dpo.accessToken))
+      .expect(201);
+    await gone.putBack();
 
     // release the hold
     const released = await request(app.getHttpServer())
@@ -416,20 +536,13 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
       .set(bearer(dpo.accessToken))
       .expect(201);
 
-    // AND an UNCONFIRMED period still refuses, with the hold gone. Two independent gates:
-    // releasing the hold does not make a draft period actionable. Destroying records against a
-    // number nobody has legally confirmed is the one step in this workflow that cannot be
-    // undone, and the dual control below governs WHO approves, not whether the period is real.
-    const unconfirmed = await request(app.getHttpServer())
-      .post('/disposal-batches')
-      .set(bearer(manager.accessToken))
-      .send({ retentionScheduleItemId: itemId })
-      .expect(422);
-    expect(JSON.stringify(unconfirmed.body)).toContain(
-      'has not been confirmed by legal counsel',
-    );
-    // Named, so the officer can see WHICH category is blocking.
-    expect(JSON.stringify(unconfirmed.body)).toContain(category);
+    // AND an UNCONFIRMED period still refuses, with the hold gone. Two independent gates: a number
+    // nobody has legally confirmed is no period, and an erasure is the one step that cannot be undone.
+    // The answer is «not due» and no reason: the reader of it may not learn why (decision 240/6).
+    const unconfirmed = await nominate().expect(422);
+    expect(unconfirmed.body).toMatchObject({
+      code: 'CUSTOMER_NOT_DUE_FOR_ERASURE',
+    });
 
     /*
      * MODULE 0 CLOSE, DECISION 3 — CONFIRMED BY THE DPO, NOT BY THE PERSON WHO SET IT.
@@ -453,11 +566,8 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
     ).toBe(true);
 
     // now nomination succeeds — the exclusion is re-derived live, not cached
-    const batchRes = await request(app.getHttpServer())
-      .post('/disposal-batches')
-      .set(bearer(manager.accessToken))
-      .send({ retentionScheduleItemId: itemId })
-      .expect(201);
+    await gone.confirm();
+    const batchRes = await nominate().expect(201);
     const batch = batchRes.body as DisposalBatchBody;
     expect(batch.status).toBe('NOMINATED');
     expect(batch.nominatedByUserId).toBe(manager.userId);
@@ -518,13 +628,24 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
     expect(executionTimers[0]?.workflowName).toBe('disposal_batch_execution');
     expect(executionTimers[0]?.resolvedAt).toBeNull();
 
-    // execute — a staff attestation, not a live delete
-    const executed = await request(app.getHttpServer())
-      .post(`/disposal-batches/${batchId}/execute`)
-      .set(bearer(dpo.accessToken))
-      .send({ method: 'certified_shredding' })
-      .expect(201);
+    // execute — a real erasure now, and not before seven days have passed since the approval
+    const execute = () =>
+      request(app.getHttpServer())
+        .post(`/disposal-batches/${batchId}/execute`)
+        .set(bearer(dpo.accessToken));
+    expect((await execute().expect(409)).body).toMatchObject({
+      code: 'DISPOSAL_IS_WAITING',
+    });
+    await approvedEightDaysAgo(batchId);
+    const executed = await execute().expect(201);
     expect((executed.body as DisposalBatchBody).status).toBe('EXECUTED');
+    expect(
+      await prisma.customer.findUniqueOrThrow({
+        where: { id: gone.customerId },
+        select: { legalName: true },
+      }),
+    ).toEqual({ legalName: 'عميل مُحيت بياناته' });
+    await gone.putBack();
 
     // the execution SLA timer is now resolved
     const resolvedTimer = await prisma.slaTimer.findFirst({
@@ -830,42 +951,13 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
       'DATA_PROTECTION_OFFICER',
     );
 
-    const category = `dual-role-${Date.now()}`;
-    const item = await request(app.getHttpServer())
-      .post('/retention-schedule')
-      .set(bearer(both.accessToken))
-      .send({
-        recordCategory: category,
-        retentionPeriodMonths: 12,
-        legalBasis: 'PDPL Article 5',
-        noFloorDeclaration: NO_FLOOR_DECLARATION,
-      })
-      .expect(201);
-    const itemId = (item.body as { id: string }).id;
-
-    /*
-     * Confirm the period first: nomination refuses a draft, and this test is about the DISPOSAL
-     * maker/checker refusal rather than about that gate.
-     *
-     * CONFIRMED BY A SECOND ACTOR, because the retention schedule is now a maker/checker pair too
-     * and `both` SET this period — so `both` confirming it is the sixteenth pair's refusal, not this
-     * test's subject. Using a separate confirmer keeps this test about the thing it is named for.
-     */
-    const confirmer = await makeUser(
-      app,
-      'retention-dual-confirmer',
-      'DATA_PROTECTION_OFFICER',
-    );
-    await request(app.getHttpServer())
-      .post(`/retention-schedule/${itemId}/confirm`)
-      .set(bearer(confirmer.accessToken))
-      .expect(201);
-
+    const gone = await someoneDue(both.userId, true);
     const batch = await request(app.getHttpServer())
       .post('/disposal-batches')
       .set(bearer(both.accessToken))
-      .send({ retentionScheduleItemId: itemId })
+      .send({ customerIds: [gone.customerId] })
       .expect(201);
+    await gone.putBack();
     const batchId = (batch.body as { id: string }).id;
 
     /*
@@ -1236,12 +1328,15 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
        */
       const entries = await prisma.auditLogEntry.findMany({
         where: { entityType: 'RetentionScheduleItem', entityId: itemId },
-        select: { action: true, afterValue: true },
+        select: { id: true, action: true, afterValue: true },
       });
       expect(entries).toHaveLength(1);
       const after = entries[0].afterValue as Record<string, unknown>;
-      expect(after.noFloorNoticeShown).toBe(notice);
-      expect(after.noFloorReason).toBe(reason);
+      // Since decision 240 the row names the field and the text stands beside it, encrypted.
+      expect(await textKeptAs(app, entries[0], 'noFloorNoticeShown')).toBe(
+        notice,
+      );
+      expect(await textKeptAs(app, entries[0], 'noFloorReason')).toBe(reason);
       // NOT a flag. Asserted as an absence, which is the only form that can fail.
       expect(JSON.stringify(after)).not.toContain('acknowledged');
 
@@ -1658,7 +1753,7 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
     }
   }, 120_000);
 
-  it('BATCH 5 GROUP 7b — the closed basis list refuses free text as a basis, and consent is unselectable with its reason', async () => {
+  it('BATCH 5 GROUP 7b — the closed basis list refuses free text as a basis, and a consent that cannot carry it', async () => {
     const app = await boot();
     const compliance = await makeUser(
       app,
@@ -1721,8 +1816,8 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
         })
         .expect(400);
 
-      // AND CONSENT IS UNSELECTABLE, with the measured reason — refused even with every field sent,
-      // because an option that cannot be substantiated must not be offerable.
+      // MODULE 11 — the consent basis is open and points at ONE consent. A reference to none is
+      // refused by its code; the accepted side is in module-11-rights.e2e-spec.ts.
       const consent = await request(app.getHttpServer())
         .post('/retention-notices/extend')
         .set(bearer(compliance.accessToken))
@@ -1730,15 +1825,19 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
           ...base,
           basis: 'CUSTOMER_EXPLICIT_CONSENT',
           consentRecordId: '00000000-0000-4000-8000-000000000001',
-          consentDuration: '2 years',
-          consentPurpose: 'claims history',
         })
         .expect(422);
-      const body = JSON.stringify(consent.body);
-      expect(body).toContain('EXTENSION_BASIS_NOT_SELECTABLE');
-      expect(body).toContain('NO duration');
-      // The PRECISE reason: not "no consent exists", which would be false.
-      expect(body).toContain('not that no consent exists');
+      expect((consent.body as { code?: string }).code).toBe(
+        'EXTENSION_CONSENT_NOT_USABLE',
+      );
+      const noConsent = await request(app.getHttpServer())
+        .post('/retention-notices/extend')
+        .set(bearer(compliance.accessToken))
+        .send({ ...base, basis: 'CUSTOMER_EXPLICIT_CONSENT' })
+        .expect(422);
+      expect((noConsent.body as { code?: string }).code).toBe(
+        'EXTENSION_BASIS_INCOMPLETE',
+      );
     } finally {
       await prisma.retentionExtension.deleteMany({
         where: { recordCategory: 'Receipt' },

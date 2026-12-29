@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { InsuredPersonSearchController } from './insured-person-search.controller';
 import { InsuredPersonSearchService } from './insured-person-search.service';
 import { CustomerController } from './customer.controller';
+import { RecordLifeModule } from '../record-life/record-life.module';
 import { CustomerDisabilityController } from './customer-disability.controller';
 import { CustomerDisabilityService } from './customer-disability.service';
 import { CustomerDisabilityRepository } from '../../repositories/customer-disability.repository';
@@ -65,6 +66,7 @@ import { PermissionsModule } from '../rbac/permissions.module';
 @Module({
   imports: [
     AuditModule,
+    RecordLifeModule,
     // AuthModule exports UserRepository — needed by both schedulers to
     // resolve the system service account (same reuse rationale as
     // sla.module.ts/rbac.module.ts).

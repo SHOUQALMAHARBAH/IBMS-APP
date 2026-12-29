@@ -5,6 +5,7 @@ import {
   apiPost,
   apiPostFormData,
   registerDeclarationAsker,
+  registerStepUp,
 } from './api-client';
 
 /*
@@ -118,5 +119,48 @@ describe('an act stopped while a post is vacant', () => {
       .mockResolvedValueOnce(json(200, { id: 'done' }));
     await expect(apiPost('/x', {})).resolves.toEqual({ id: 'done' });
     expect(fetchMock.mock.calls[2][0]).toContain('/auth/refresh');
+  });
+});
+
+/*
+ * MODULE 11 — an approval of an erasure from a session older than the office's limit was refused with
+ * no way on. The proof is asked for in one place; the window is `e2e/module-11-rights.spec.ts`.
+ */
+describe('an act stopped because the proof of who is asking is old', () => {
+  const old = () =>
+    json(403, { statusCode: 403, code: 'STEP_UP_REQUIRED', message: 'x' });
+
+  it('asks once, repeats the same request, and answers it', async () => {
+    const asker = vi.fn().mockResolvedValue(true);
+    registerStepUp(asker);
+    unregister = () => registerStepUp(null);
+    fetchMock
+      .mockResolvedValueOnce(old())
+      .mockResolvedValueOnce(json(200, { id: 'done' }));
+    await expect(apiPost('/x', { a: 1 })).resolves.toEqual({ id: 'done' });
+    expect(asker).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[1][1]?.body).toBe(
+      fetchMock.mock.calls[0][1]?.body,
+    );
+  });
+
+  it('turned back: the refusal is the screen’s, and nothing is sent again', async () => {
+    registerStepUp(() => Promise.resolve(false));
+    unregister = () => registerStepUp(null);
+    fetchMock.mockResolvedValueOnce(old());
+    await expect(apiPost('/x', {})).rejects.toMatchObject({
+      status: 403,
+      code: 'STEP_UP_REQUIRED',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('a missing permission is not a missing proof', async () => {
+    const asker = vi.fn().mockResolvedValue(true);
+    registerStepUp(asker);
+    unregister = () => registerStepUp(null);
+    fetchMock.mockResolvedValueOnce(json(403, { code: 'FORBIDDEN' }));
+    await expect(apiPost('/x', {})).rejects.toMatchObject({ status: 403 });
+    expect(asker).not.toHaveBeenCalled();
   });
 });

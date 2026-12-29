@@ -20,7 +20,9 @@ import {
   incidentReportAuditSnapshot,
   requiresContainmentSla,
   INCIDENT_READ_LIMIT,
+  type IncidentRegulator,
   type IncidentReportView,
+  regulatorsWithANotice,
 } from './incident.config';
 import type { CreateIncidentDto } from './dto/create-incident.dto';
 import type { ClassifyIncidentDto } from './dto/classify-incident.dto';
@@ -32,10 +34,31 @@ import type { ListIncidentsQueryDto } from './dto/list-incidents-query.dto';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { refusal } from '../../common/domain-refusal-codes';
+import { parseHistoricalInstant } from '../../common/historical-instant.util';
+import { firstNoticeAt, readBreachHours } from './breach-clocks.config';
+import { LegalValueService } from './legal-value.service';
+import type {
+  AnswerSeriousHarmDto,
+  RecordIncidentDiscoveryDto,
+  RecordIncidentNoticeDto,
+} from './dto/breach-notice.dto';
 
 const INCIDENT_CONTAINMENT_WORKFLOW = 'incident_containment';
 const INCIDENT_SENIOR_MANAGEMENT_WORKFLOW =
   'incident_senior_management_notification';
+
+/** A moment the clocks count from or are measured by: a day alone would be midnight, a guess. */
+function momentWithItsHour(raw: string, label: string): Date {
+  if (!/T\d{2}:\d{2}/.test(raw)) {
+    throw new UnprocessableEntityException(
+      refusal(
+        'INCIDENT_MOMENT_NEEDS_THE_HOUR',
+        `${label} needs its hour as well as its day.`,
+      ),
+    );
+  }
+  return parseHistoricalInstant(raw, label);
+}
 
 function sameRegulatorSet(a: string[], b: string[]): boolean {
   const sortedA = [...a].sort().join('|');
@@ -90,6 +113,8 @@ export class IncidentService {
      *  containment log's actor; never for an audit-trail row, which records what was
      *  STORED and must not change its answer when an HR record is corrected. */
     private readonly users: UserRepository,
+    /** The two notice periods are rows of the register, read for the day of each discovery. */
+    private readonly legalValues: LegalValueService,
   ) {}
 
   /**
@@ -105,6 +130,7 @@ export class IncidentService {
       row,
       new Date(),
       await this.actorNames([row]),
+      await readBreachHours(this.legalValues),
     );
   }
 
@@ -115,16 +141,18 @@ export class IncidentService {
     now: Date,
   ): Promise<IncidentReportView[]> {
     const names = await this.actorNames(rows);
-    return rows.map((r) => deriveIncidentReportView(r, now, names));
+    const hoursAt = await readBreachHours(this.legalValues);
+    return rows.map((r) => deriveIncidentReportView(r, now, names, hoursAt));
   }
 
   private actorNames(
     rows: readonly IncidentReportRow[],
   ): Promise<ReadonlyMap<string, string>> {
     return this.users.displayNamesForUserIds(
-      rows.flatMap((r) =>
-        r.containmentActions.map((a) => a.actionTakenByUserId),
-      ),
+      rows.flatMap((r) => [
+        ...r.containmentActions.map((a) => a.actionTakenByUserId),
+        ...r.notices.map((n) => n.recordedByUserId),
+      ]),
     );
   }
 
@@ -136,6 +164,7 @@ export class IncidentService {
       title: dto.title,
       description: dto.description,
       severity: dto.severity,
+      discoveredAt: momentWithItsHour(dto.discoveredAt, 'discoveredAt'),
     });
 
     if (requiresContainmentSla(row.severity)) {
@@ -441,6 +470,82 @@ export class IncidentService {
     return this.reloadAndAuditUpdate(id, actorUserId);
   }
 
+  // --- MODULE 11 item 10: the discovery, the serious-harm answer, the notices ---
+  //
+  // None of the three moves the status and none waits for it: the hours run from the
+  // discovery whatever step the office has reached, so a notice is recorded when it is given.
+
+  async recordDiscovery(
+    id: string,
+    dto: RecordIncidentDiscoveryDto,
+    actorUserId: string,
+  ): Promise<IncidentReportView> {
+    const incident = await this.load(id);
+    const discoveredAt = momentWithItsHour(dto.discoveredAt, 'discoveredAt');
+    if (discoveredAt > incident.reportedAt) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INCIDENT_DISCOVERY_AFTER_REPORT',
+          'An incident is discovered before it is reported, or at the same moment.',
+        ),
+      );
+    }
+    if (incident.notices.some((n) => n.givenAt < discoveredAt)) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INCIDENT_DISCOVERY_AFTER_NOTICE',
+          'A notice already recorded was given before this moment.',
+        ),
+      );
+    }
+    const res = await this.repo.recordDiscovery(id, discoveredAt);
+    if (res.count === 0) {
+      throw new ConflictException(
+        refusal(
+          'INCIDENT_DISCOVERY_ALREADY_RECORDED',
+          'The moment of discovery is recorded already and is not changed.',
+        ),
+      );
+    }
+    return this.reloadAndAuditUpdate(id, actorUserId);
+  }
+
+  async answerSeriousHarm(
+    id: string,
+    dto: AnswerSeriousHarmDto,
+    actorUserId: string,
+  ): Promise<IncidentReportView> {
+    const before = await this.load(id);
+    await this.repo.answerSeriousHarm(id, dto.likely, dto.reason);
+    return this.reloadAndAuditUpdate(id, actorUserId, before);
+  }
+
+  async recordNotice(
+    id: string,
+    dto: RecordIncidentNoticeDto,
+    actorUserId: string,
+  ): Promise<IncidentReportView> {
+    const incident = await this.load(id);
+    const givenAt = momentWithItsHour(dto.givenAt, 'givenAt');
+    if (incident.discoveredAt !== null && givenAt < incident.discoveredAt) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INCIDENT_NOTICE_BEFORE_DISCOVERY',
+          'A notice cannot have been given before the incident was discovered.',
+        ),
+      );
+    }
+    await this.repo.appendNotice({
+      incidentReportId: id,
+      party: dto.party,
+      givenAt,
+      channel: dto.channel,
+      text: dto.text,
+      recordedByUserId: actorUserId,
+    });
+    return this.reloadAndAuditUpdate(id, actorUserId);
+  }
+
   // --- 6. notify-regulators (CLASSIFIED -> NOTIFIED) -------------------
 
   async notifyRegulators(
@@ -473,6 +578,17 @@ export class IncidentService {
       );
     }
 
+    // One register: the step records the bodies that HAVE a notice, and names none that has not.
+    const told = regulatorsWithANotice(incident.notices);
+    if (dto.regulators.some((r) => !told.includes(r as IncidentRegulator))) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INCIDENT_REGULATOR_HAS_NO_NOTICE',
+          'No notice to one of these bodies is recorded. Record the notice first: when, by which channel, and its text.',
+        ),
+      );
+    }
+
     // Safe to rely on the engine's own status-conditional `updateMany`
     // (`WHERE id, status: 'CLASSIFIED'`) here without ALSO re-asserting
     // `seniorManagementCoSignUserId` in that same write: classification and
@@ -490,7 +606,7 @@ export class IncidentService {
         toStatus: 'NOTIFIED',
         actorUserId,
         data: {
-          notifiedRegulators: dto.regulators,
+          notifiedRegulators: told,
           notifiedAt: new Date(),
         },
       });
@@ -547,7 +663,17 @@ export class IncidentService {
       return this.view(incident); // idempotent
     }
 
-    const res = await this.repo.recordAffectedSubjectsNotified(id, new Date());
+    // The moment is the notice's own, not the moment somebody pressed the button.
+    const toldAt = firstNoticeAt(incident.notices, 'PEOPLE_CONCERNED');
+    if (toldAt === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INCIDENT_SUBJECTS_HAVE_NO_NOTICE',
+          'No notice to the people concerned is recorded. Record it first: when, by which channel, and its text.',
+        ),
+      );
+    }
+    const res = await this.repo.recordAffectedSubjectsNotified(id, toldAt);
     if (res.count === 0) {
       throw new ConflictException(
         `Incident ${id} changed concurrently — reload and retry.`,
@@ -728,6 +854,7 @@ export class IncidentService {
   private async reloadAndAuditUpdate(
     id: string,
     actorUserId: string,
+    before?: IncidentReportWithAct,
   ): Promise<IncidentReportView> {
     const after = await this.load(id);
     await this.safeAudit({
@@ -735,6 +862,7 @@ export class IncidentService {
       action: 'UPDATE',
       entityType: 'IncidentReport',
       entityId: after.id,
+      ...(before ? { beforeValue: incidentReportAuditSnapshot(before) } : {}),
       afterValue: incidentReportAuditSnapshot(after),
       isSensitiveDataAccess: true,
     });

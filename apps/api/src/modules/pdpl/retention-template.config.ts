@@ -183,6 +183,67 @@ export const RETENTION_TEMPLATE: readonly RetentionTemplateCategory[] = [
       'the closing of the complaint — and from the day it was recorded while it is still open',
     note: 'Five years, decided for the complaints register in module 12. The database refuses to delete a complaint before this row’s period has passed, and refuses altogether while the office has no period.',
   },
+  {
+    recordCategory: 'InsurerAgreement',
+    defaultPeriodMonths: null,
+    countedFrom: 'the end of the agreement with the insurer',
+    note: 'No figure is given by article 17 of Instructions 9/2026 and none was decided, so no period is shipped: the office sets its own.',
+  },
+  {
+    recordCategory: 'Mandate',
+    defaultPeriodMonths: null,
+    countedFrom:
+      'the end of the relationship or of the last policy, whichever is later',
+    note: 'No figure is given by article 17 of Instructions 9/2026 and none was decided, so no period is shipped: the office sets its own.',
+  },
+  {
+    recordCategory: 'Correspondence',
+    defaultPeriodMonths: null,
+    countedFrom:
+      'the end of the relationship or of the last policy, whichever is later',
+    note: 'No figure is given by article 17 of Instructions 9/2026 and none was decided, so no period is shipped: the office sets its own.',
+  },
+  {
+    recordCategory: 'InsuranceApplication',
+    defaultPeriodMonths: null,
+    countedFrom:
+      'the end of the relationship or of the last policy, whichever is later',
+    note: 'No figure is given by article 17 of Instructions 9/2026 and none was decided, so no period is shipped: the office sets its own.',
+  },
+  {
+    recordCategory: 'InsuranceContract',
+    defaultPeriodMonths: null,
+    countedFrom:
+      'the end of the relationship or of the last policy, whichever is later',
+    note: 'No figure is given by article 17 of Instructions 9/2026 and none was decided, so no period is shipped: the office sets its own.',
+  },
+  {
+    recordCategory: 'BankStatement',
+    defaultPeriodMonths: null,
+    countedFrom:
+      'the date of the statement — no statement is stored in the system yet',
+    note: 'No figure is given by article 17 of Instructions 9/2026 and none was decided, so no period is shipped: the office sets its own.',
+  },
+  {
+    recordCategory: 'AmlOperation',
+    defaultPeriodMonths: null,
+    countedFrom:
+      'the end of the policy or of the relationship, whichever is later',
+    note: 'A floor governs this category, so no period is shipped.',
+  },
+  {
+    recordCategory: 'AmlUnitReport',
+    defaultPeriodMonths: null,
+    countedFrom:
+      'the day the notification was sent, or the final judgment, whichever is later',
+    note: 'A floor governs this category, so no period is shipped.',
+  },
+  {
+    recordCategory: 'AmlTraining',
+    defaultPeriodMonths: null,
+    countedFrom: 'the end of the training programme',
+    note: 'A floor governs this category, so no period is shipped.',
+  },
 ];
 
 /**

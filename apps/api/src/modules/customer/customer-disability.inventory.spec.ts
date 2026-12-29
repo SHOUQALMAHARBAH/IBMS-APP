@@ -13,15 +13,35 @@ vi.setConfig({ testTimeout: 30_000 });
 const API_SRC = join(__dirname, '..', '..');
 
 const MAY_NAME_IT = [
+  // Module 11: the permission's name alone, so that the audit screen names no customer beside such a row.
+  'modules/audit-trail/audit-disclosure.config.ts',
+  // Module 11: the word such a row is filed under, and nothing about anybody.
+  'modules/audit/audit-vocabulary.ts',
   'modules/customer/customer-disability.controller.ts',
   'modules/customer/customer-disability.service.ts',
   // Registers the three classes and reads nothing.
   'modules/customer/customer.module.ts',
   'modules/customer/dto/customer-disability.dto.ts',
+  // Module 11: the table's name in the list of what an office's copy of its own data holds.
+  'modules/office-export/office-export.config.ts',
+  // Module 11: his own copy of his data, handed to him by the data-protection officer. Nothing else
+  // may read what these three open.
+  'modules/pdpl/customer-copy.config.ts',
+  'modules/pdpl/dsr-handling.service.ts',
+  'repositories/customer-copy.repository.ts',
+  // Module 11: a replaced report is deleted seven days after another replaced it.
+  'modules/record-life/record-deletion.service.ts',
   // The permission's name and the encrypted column's name, never a value.
   'modules/rbac/new-permission-mark.config.ts',
   'modules/security/encrypted-fields.ts',
+  // The name of that number of days.
+  'modules/sla/sla-registry.config.ts',
+  // The table's name, among those a blocked customer's record is kept out of.
+  'prisma/blocked-record-scope.ts',
   'repositories/customer-disability.repository.ts',
+  'repositories/record-deletion.repository.ts',
+  // The day a report was replaced, which is how that record is named on a screen, and nothing else of it.
+  'repositories/record-names.repository.ts',
 ];
 
 function walk(dir: string, out: string[] = []): string[] {

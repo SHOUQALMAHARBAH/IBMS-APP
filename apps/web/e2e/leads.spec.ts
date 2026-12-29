@@ -107,7 +107,7 @@ interface PipelineMock {
   write?: { status: number; json: unknown };
   onListUrl?: (url: string) => void;
   /** Fires on any non-GET to `/leads`, so a test can assert a write did NOT happen. */
-  onWrite?: () => void;
+  onWrite?: (body: unknown) => void;
 }
 
 async function mockPipeline(page: Page, mock: PipelineMock = {}) {
@@ -139,7 +139,7 @@ async function mockPipeline(page: Page, mock: PipelineMock = {}) {
       return route.fulfill({ status: 200, json: history });
     }
     if (method !== "GET") {
-      onWrite?.();
+      onWrite?.(route.request().postDataJSON());
       return route.fulfill(write ?? { status: 201, json: { id: "lead-1", status: "CONTACTED" } });
     }
     // `GET /leads/:id` — the detail screen's own read, reached from the panel's link.
@@ -795,4 +795,70 @@ test("decision 176 — two refused lead fields: the line, both sentences, focus 
   await expect(page.locator("#lead-full-name")).toBeFocused();
 
   await expectNone(page.getByText("must be longer than", { exact: false }), nameError);
+});
+
+/* ── module 11 item 11 — his marketing consent, against the office's own published text ─────── */
+
+function consentText(inForce: boolean) {
+  const version = {
+    id: "text-4",
+    versionNumber: 4,
+    purposeAr: "لتقديم خدمات الوساطة",
+    purposeEn: "To provide brokerage services",
+    dataCategoriesAr: "الاسم",
+    dataCategoriesEn: "The name",
+    sharingPartiesAr: "شركات التأمين",
+    sharingPartiesEn: "Insurance companies",
+    publishedAt: "2026-12-01T09:00:00.000Z",
+    publishedByNameShown: "Office Admin",
+  };
+  return inForce ? { inForce: version, series: [version] } : { inForce: null, series: [] };
+}
+
+async function openNewLead(page: Page, published: boolean, sent: Record<string, unknown>[]) {
+  await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
+  await mockPipeline(page, {
+    onWrite: (body) => {
+      sent.push(body as Record<string, unknown>);
+    },
+  });
+  await page.route("http://localhost:4000/consent-text", (route) =>
+    route.fulfill({ status: 200, json: consentText(published) }),
+  );
+  await page.goto("/leads");
+  await page.getByRole("button", { name: "New lead" }).click();
+  await page.locator("#lead-full-name").fill("Consent Case");
+}
+
+test("a new lead shows the office's text, asks how he agreed, and sends no typed version", async ({
+  page,
+}) => {
+  const sent: Record<string, unknown>[] = [];
+  await openNewLead(page, true, sent);
+
+  await expect(page.locator("[data-consent-text-shown]")).toContainText("To provide brokerage services");
+  await page.locator("#lead-marketing-consent").check();
+  await page.locator('form button[type="submit"]').click();
+  await expect(page.getByText("Choose how the consent was obtained", { exact: false })).toBeVisible();
+  expect(sent).toHaveLength(0);
+
+  await page.locator('[data-consent-channel-option="PHONE"]').check();
+  await page.locator('form button[type="submit"]').click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0]).toMatchObject({ marketingConsentGranted: true, marketingConsentChannel: "PHONE" });
+  expect(sent[0]).not.toHaveProperty("consentTextVersion");
+});
+
+test("with no published text the lead is still taken, and the screen says why no consent is", async ({
+  page,
+}) => {
+  const sent: Record<string, unknown>[] = [];
+  await openNewLead(page, false, sent);
+
+  const said = page.locator("[data-consent-no-text]");
+  await expect(said).toBeVisible();
+  await expectNone(page.locator("#lead-marketing-consent"), said);
+  await page.locator('form button[type="submit"]').click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0]).toMatchObject({ marketingConsentGranted: false });
 });

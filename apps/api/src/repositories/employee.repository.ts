@@ -203,8 +203,8 @@ export class EmployeeRepository {
   update(
     id: string,
     data: {
-      position?: string;
-      jobTitleId?: string;
+      position?: string | null;
+      jobTitleId?: string | null;
       licensedRole?: string;
       confidentialityAgreementSignedAt?: Date;
       backgroundCheckCompletedAt?: Date;

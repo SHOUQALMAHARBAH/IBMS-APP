@@ -13,6 +13,7 @@ import { PermissionRepository } from '../../../repositories/permission.repositor
 import { OrgContextService } from '../../../common/org-context/org-context.service';
 import { AuditService } from '../../audit/audit.service';
 import type { RecordAuditEntryInput } from '../../audit/audit.service';
+import { opensNothing } from '../codes-that-open-nothing.config';
 import { PermissionsService } from './permissions.service';
 import type {
   CreateRoleDto,
@@ -943,18 +944,23 @@ export class RoleAdminService {
    * is the office-level one, which is the one nobody could ask before.
    */
   async dutySegregationReadiness(): Promise<DutySegregationReadiness[]> {
+    // Owner decision 239/23: a pair whose act nobody can do any more (both approvals of a claim's
+    // settlement, closed by module 10) is not a row here — «nobody holds it» would read as a gap the
+    // office has to fill. The pair stays in the registry: the database still holds old settlements,
+    // and what an office declared on them is still in the internal-controls report by name.
+    const pairs = MAKER_CHECKER_REGISTRY.filter(
+      (p) => !opensNothing(p.checkerPermission),
+    );
     // One lookup per DISTINCT permission, not per pair: two NeedsAssessment pairs share
     // `needs-assessment.approve`, and asking twice would be two identical queries.
-    const codes = [
-      ...new Set(MAKER_CHECKER_REGISTRY.map((p) => p.checkerPermission)),
-    ];
+    const codes = [...new Set(pairs.map((p) => p.checkerPermission))];
     const holders = new Map<string, number>();
     for (const code of codes) {
       const grants = await this.users.findActiveHoldersOfPermission(code);
       holders.set(code, new Set(grants.map((g) => g.userId)).size);
     }
 
-    return MAKER_CHECKER_REGISTRY.map((pair) => {
+    return pairs.map((pair) => {
       const holderCount = holders.get(pair.checkerPermission) ?? 0;
       return {
         entityType: pair.entityType,

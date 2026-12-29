@@ -15,8 +15,11 @@ import { emptyStringToUndefined } from '../../../common/dto.util';
  * covers, independent of `retentionScheduleItemId` — at most one of the
  * two may be set (`hasAtMostOneSubjectReference`, validated in the
  * service); a hold naming neither is still valid (the pre-widening,
- * `scope`-text-only shape). Only a hold naming a subject participates in
- * `DsrService.fulfil()`'s live retention-hold check. */
+ * `scope`-text-only shape).
+ *
+ * ⛔ And it still holds (module 11): `customer_is_under_hold` in the database reads every hold. One that
+ * names a category covers whoever has a record of it; one that names nothing covers every customer of
+ * the office, because nobody can say whom the court meant. The form says so before it is saved. */
 export class CreateLegalHoldDto {
   @IsString()
   @Length(1, 500)

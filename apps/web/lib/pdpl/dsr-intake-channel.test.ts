@@ -33,10 +33,7 @@ import { DSR_INTAKE_CHANNELS } from './dsr-api';
  * decision 94 governs them. It checks that every member HAS one, in both languages.
  */
 
-const SCHEMA = join(
-  __dirname,
-  '../../../../packages/db/prisma/schema.prisma',
-);
+const SCHEMA = join(__dirname, '../../../../packages/db/prisma/schema.prisma');
 
 function schemaChannels(): string[] {
   const source = readFileSync(SCHEMA, 'utf8');
@@ -44,13 +41,15 @@ function schemaChannels(): string[] {
   if (!block) {
     throw new Error('enum DsrIntakeChannel not found in schema.prisma');
   }
-  return block[1]
-    .split('\n')
-    // `///` doc comments sit above the members in this schema — a member named only in prose must
-    // not read as declared.
-    .map((line) => line.replace(/\/\/.*$/, '').trim())
-    .filter((line) => /^[A-Z][A-Z0-9_]*$/.test(line))
-    .sort();
+  return (
+    block[1]
+      .split('\n')
+      // `///` doc comments sit above the members in this schema — a member named only in prose must
+      // not read as declared.
+      .map((line) => line.replace(/\/\/.*$/, '').trim())
+      .filter((line) => /^[A-Z][A-Z0-9_]*$/.test(line))
+      .sort()
+  );
 }
 
 describe('the DSR intake channel has one vocabulary in three places', () => {
@@ -93,9 +92,7 @@ describe('the DSR intake channel has one vocabulary in three places', () => {
     );
     expect(new Set(arabic).size).toBe(4);
     for (const value of arabic) {
-      expect(/[ؠ-ي]/.test(value ?? ''), `${value} is not Arabic`).toBe(
-        true,
-      );
+      expect(/[ؠ-ي]/.test(value ?? ''), `${value} is not Arabic`).toBe(true);
     }
   });
 });

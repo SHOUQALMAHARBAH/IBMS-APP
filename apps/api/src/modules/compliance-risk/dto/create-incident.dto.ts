@@ -1,4 +1,4 @@
-import { IsIn, IsString, Length, Matches } from 'class-validator';
+import { IsIn, IsISO8601, IsString, Length, Matches } from 'class-validator';
 import { Transform } from 'class-transformer';
 import {
   NO_FULL_ACCOUNT_NUMBER,
@@ -15,6 +15,10 @@ import { INCIDENT_SEVERITIES } from '../incident.config';
  * time, the DSR `receivedAt` shape: the containment/notification SLA clocks
  * start from it, so backdating would let staff artificially extend their
  * own SLA window.
+ *
+ * MODULE 11 item 10: `discoveredAt` IS asked for, with its hour. The two breach notices
+ * count from the discovery and not from the moment somebody typed the report, and an
+ * earlier discovery only shortens what is left.
  */
 export class CreateIncidentDto {
   @Transform(trimIfString)
@@ -37,4 +41,7 @@ export class CreateIncidentDto {
     message: `severity must be one of: ${INCIDENT_SEVERITIES.join(', ')}`,
   })
   severity!: string;
+
+  @IsISO8601()
+  discoveredAt!: string;
 }

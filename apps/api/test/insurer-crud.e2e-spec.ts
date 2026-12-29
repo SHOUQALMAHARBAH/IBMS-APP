@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { textKeptAs, textsKeptWith } from './utils/history-text';
 import { freshTotp } from './utils/totp';
 
 /**
@@ -276,9 +277,12 @@ describe('registering an insurer — both paths through one endpoint', () => {
     expect(entries).toHaveLength(1);
     expect(entries[0].afterValue).toMatchObject({
       registrationPath: 'LOCAL',
-      legalName: `${FIXTURE_PREFIX} Wadi Rum Mutual`,
       creditTermsDays: 45,
     });
+    // The typed name is kept beside the trail, not in it (owner decision 240).
+    expect(await textKeptAs(app!, entries[0], 'legalName')).toBe(
+      `${FIXTURE_PREFIX} Wadi Rum Mutual`,
+    );
     expect(entries[0].userId).toBe(admin.userId);
   }, 300_000);
 
@@ -383,9 +387,17 @@ describe('the company-level contact details', () => {
       where: { entityType: 'Insurer', entityId: view.id, action: 'CREATE' },
     });
     expect(entries[0].afterValue).toMatchObject({
-      companyPhone: '+962 6 555 1234',
-      companyEmail: 'info@contactable.test',
+      changedFields: expect.arrayContaining([
+        'companyPhone',
+        'companyEmail',
+      ]) as string[],
     });
+    expect(await textKeptAs(app!, entries[0], 'companyPhone')).toBe(
+      '+962 6 555 1234',
+    );
+    expect(await textKeptAs(app!, entries[0], 'companyEmail')).toBe(
+      'info@contactable.test',
+    );
   }, 300_000);
 
   it('requires the company structure, and refuses a value outside the three', async () => {
@@ -506,10 +518,12 @@ describe('the company-level contact details', () => {
     const updates = await prisma.auditLogEntry.findMany({
       where: { entityType: 'Insurer', entityId: id, action: 'UPDATE' },
     });
-    expect(updates[0].beforeValue).toEqual({
-      companyPhone: '+962 6 111 0000',
-    });
-    expect(updates[0].afterValue).toEqual({ companyPhone: '+962 6 222 9999' });
+    expect(updates[0].beforeValue).toEqual({ changedFields: ['companyPhone'] });
+    expect(updates[0].afterValue).toEqual({ changedFields: ['companyPhone'] });
+    expect(await textsKeptWith(app!, [updates[0]])).toEqual([
+      { field: 'companyPhone', text: '+962 6 111 0000' },
+      { field: 'companyPhone', text: '+962 6 222 9999' },
+    ]);
 
     // The name is still not ours to change.
     await request(app!.getHttpServer())
@@ -1383,11 +1397,11 @@ describe('register entry 36 — a linked record is read-only ON THE SERVER, not 
       .expect(200);
     const trail = await rawPrisma.auditLogEntry.findMany({
       where: { entityType: 'Insurer', entityId: insurerId },
-      select: { afterValue: true },
+      select: { id: true },
     });
-    expect(
-      trail.some((row) => JSON.stringify(row.afterValue).includes(reason)),
-    ).toBe(true);
+    expect((await textsKeptWith(app!, trail)).map((t) => t.text)).toContain(
+      reason,
+    );
 
     const saved = await request(app!.getHttpServer())
       .patch(`/insurers/${insurerId}`)

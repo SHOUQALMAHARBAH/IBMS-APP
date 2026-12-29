@@ -163,6 +163,9 @@ export const PROVIDER_CODES_WITH_NO_RECORDED_PAGE: readonly string[] = [
   "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD",
   "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD",
   "MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD",
+  // MODULE 11 item 10 — the two breach clocks, read from a Central Bank presentation.
+  "BREACH_NOTICE_PEOPLE_HOURS",
+  "BREACH_NOTICE_UNIT_HOURS",
   // MODULE 13 item 6 — art. 22/ي's six months. The article's text is held (transcribed in
   // `docs/legal/cbj-instructions-9-2026-source-text.md`); the page it is PRINTED on was not read
   // off the page image, so it is left empty and said so rather than guessed.
@@ -216,7 +219,15 @@ export const PROVIDER_CODES_WITH_NO_RECORDED_ARTICLE: readonly string[] = [
   "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_UP_TO_THRESHOLD",
   "MOTOR_CLAIM_PAYMENT_WORKING_DAYS_ABOVE_THRESHOLD",
   "MOTOR_CLAIM_PAYMENT_THRESHOLD_JOD",
+  // MODULE 11 item 10 — the presentation names the period and not the article.
+  "BREACH_NOTICE_PEOPLE_HOURS",
+  "BREACH_NOTICE_UNIT_HOURS",
 ];
+
+const PDPL = "قانون حماية البيانات الشخصية رقم (24) لسنة 2023";
+/** Module 11 item 10. The law's own article was not named on the page, so it is left empty. */
+const PDPL_SESSION_SOURCE =
+  "جلسة البنك المركزي الأردني، اليوم الثاني، الصفحة 29 من العرض (docs/legal/pdpl-24-2023-and-cancer-policy.md). العرض يذكر المدّة ولا يذكر رقم المادة، فتُرِكت المادة وصفحتها فارغتين ولم تُخمَّنا. وتاريخ السريان المكتوب هو نفاذ القانون في 17/3/2024 (الصفحة 6 من العرض).";
 
 /**
  * MODULE 10 item 10 (owner decision 223/1) — where the six vehicle-claim figures were read.
@@ -981,6 +992,32 @@ export const LEGAL_VALUES: LegalValueCatalogueEntry[] = [
     note:
       "«وعلى أن يتم مراجعة تصنيف درجة تلك المخاطر وتحديثها كل سنتين على الأكثر أو في حال حدوث " +
       "تغييرات تستدعي ذلك وعلى أن يتم توثيق آخر تحديث»",
+  },
+  {
+    code: "BREACH_NOTICE_PEOPLE_HOURS",
+    owner: "PROVIDER",
+    kind: "HOURS",
+    name: "Hours from the discovery of a breach within which the people concerned are told",
+    article: null,
+    instrument: PDPL,
+    printedPage: null,
+    sourceReference: PDPL_SESSION_SOURCE,
+    effectiveFrom: "2024-03-17",
+    value: "24",
+    note: "«إبلاغ الأشخاص المعنيين خلال (24) ساعة من اكتشاف عملية الإخلال»",
+  },
+  {
+    code: "BREACH_NOTICE_UNIT_HOURS",
+    owner: "PROVIDER",
+    kind: "HOURS",
+    name: "Hours from the discovery of a breach within which the Unit is told",
+    article: null,
+    instrument: PDPL,
+    printedPage: null,
+    sourceReference: PDPL_SESSION_SOURCE,
+    effectiveFrom: "2024-03-17",
+    value: "72",
+    note: "«إبلاغ الوحدة خلال (72) ساعة من اكتشاف عملية الإخلال»",
   },
   {
     code: "FORMER_AGENT_BAR_DAYS",

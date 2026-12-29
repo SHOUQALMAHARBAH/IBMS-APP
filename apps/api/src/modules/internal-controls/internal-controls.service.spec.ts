@@ -1,10 +1,15 @@
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import { InternalControlsService } from './internal-controls.service';
+import type { Prisma } from '@ibms/db';
+import { withoutText } from '../audit/audit-safe-value';
+import { opensNothing } from '../rbac/codes-that-open-nothing.config';
 import { MAKER_CHECKER_REGISTRY } from './internal-controls.config';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { RecordNamesRepository } from '../../repositories/record-names.repository';
 import type { AuditService } from '../audit/audit.service';
 import type { UserRepository } from '../../repositories/user.repository';
+
+const USER_A = '6f1b0a52-3c1d-4d5e-8a11-0c2f7b9e4d10';
 
 function makeService(
   rowsByModel: Record<string, Array<Record<string, unknown>>> = {},
@@ -63,7 +68,12 @@ describe('InternalControlsService.runSelfApprovalAudit (Process 56)', () => {
 
     const report = await service.runSelfApprovalAudit('user-1');
 
-    expect(report.pairsScanned).toBe(MAKER_CHECKER_REGISTRY.length + 1);
+    // The settlement pair is closed (239/23): an office with no settlement does not see it.
+    expect(report.pairsScanned).toBe(
+      MAKER_CHECKER_REGISTRY.filter((p) => !opensNothing(p.checkerPermission))
+        .length + 1,
+    );
+    expect(report.byPair.map((p) => p.entityType)).not.toContain('Settlement');
     expect(report.violations).toEqual([]);
     expect(report.totalRowsChecked).toBe(0);
 
@@ -170,6 +180,8 @@ describe('InternalControlsService.runSelfApprovalAudit (Process 56)', () => {
         entityId: 'KYCRecord:kyc-1',
         afterValue: {
           pairLabel: 'createdByUserId / approvedByUserId',
+          makerField: 'createdByUserId',
+          checkerField: 'approvedByUserId',
           userId: 'user-a',
         },
       },
@@ -177,6 +189,95 @@ describe('InternalControlsService.runSelfApprovalAudit (Process 56)', () => {
     const report = await service.runSelfApprovalAudit('auditor-1');
     expect(report.violations).toHaveLength(1);
     expect(audit.recordMany).not.toHaveBeenCalled();
+  });
+
+  it('an office that recorded settlements keeps the closed pair, and a violation in it, by name (239/23)', async () => {
+    const { service } = makeService({
+      settlement: [
+        {
+          id: 's-1',
+          approvedByUserId: 'user-a',
+          secondApproverUserId: 'user-a',
+        },
+        {
+          id: 's-2',
+          approvedByUserId: 'user-a',
+          secondApproverUserId: 'user-b',
+        },
+      ],
+    });
+    const report = await service.runSelfApprovalAudit('auditor-1');
+    expect(report.byPair).toContainEqual(
+      expect.objectContaining({
+        entityType: 'Settlement',
+        pairLabel: 'approvedByUserId / secondApproverUserId',
+        rowsChecked: 2,
+        violationCount: 1,
+      }),
+    );
+  });
+
+  it('module 11 — what is written now, passed through the trail itself, is recognised on the next run', async () => {
+    const rows = {
+      kYCRecord: [
+        { id: 'kyc-1', createdByUserId: USER_A, approvedByUserId: USER_A },
+      ],
+      // Two pairs of one table: the first being written down must not hide the second.
+      needsAssessment: [
+        {
+          id: 'na-1',
+          createdByUserId: USER_A,
+          reviewedByUserId: USER_A,
+          approvedByUserId: USER_A,
+        },
+      ],
+    };
+    const first = makeService(rows);
+    await first.service.runSelfApprovalAudit('auditor-1');
+    const written = (
+      first.audit.recordMany.mock.calls[0][0] as Array<{
+        entityId: string;
+        afterValue: Prisma.InputJsonValue;
+      }>
+    ).map((row) => ({
+      entityId: row.entityId,
+      afterValue: withoutText(row.afterValue).value,
+    }));
+    expect(written).toHaveLength(4);
+    // The label is a text and the trail takes it out: that is why the pair is read by its two field names.
+    expect(JSON.stringify(written)).not.toContain('createdByUserId / ');
+
+    const second = makeService(rows);
+    (
+      second.client['auditLogEntry'] as { findMany: Mock }
+    ).findMany.mockResolvedValue(written);
+    await second.service.runSelfApprovalAudit('auditor-1');
+    expect(second.audit.recordMany).not.toHaveBeenCalled();
+
+    // One of the four was not written down yet: that one, and no other, is.
+    const third = makeService(rows);
+    (
+      third.client['auditLogEntry'] as { findMany: Mock }
+    ).findMany.mockResolvedValue(written.slice(1));
+    await third.service.runSelfApprovalAudit('auditor-1');
+    expect(third.audit.recordMany).toHaveBeenCalledTimes(1);
+    expect(third.audit.recordMany.mock.calls[0][0]).toHaveLength(1);
+  });
+
+  it('the trail keeps both field names of every pair', () => {
+    for (const pair of [
+      ...MAKER_CHECKER_REGISTRY,
+      {
+        makerField: 'issuedByUserId',
+        checkerField: 'checkedByUserId',
+      },
+    ]) {
+      const { withheld } = withoutText({
+        makerField: pair.makerField,
+        checkerField: pair.checkerField,
+      });
+      expect(withheld).toEqual([]);
+    }
   });
 
   it('runScheduledAudit delegates to the same scan with the system account id', async () => {

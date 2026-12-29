@@ -1,3 +1,4 @@
+import type { AuditTextVault } from './audit-text-vault.service';
 import { describe, expect, it, vi } from 'vitest';
 import { AuditService } from './audit.service';
 import type { AuditAnomalyDetectionService } from './audit-anomaly-detection.service';
@@ -64,8 +65,13 @@ function makeDeps(overrides?: {
   // `adoptActorRoles`; the rest legitimately have none, which is the scheduler/seed case.
   const orgContext = new OrgContextService();
 
+  // The vault is asked for rows only when the value carried text; nothing here stores one.
+  const vault = {
+    rowsFor: vi.fn().mockReturnValue([]),
+  } as unknown as AuditTextVault;
+
   return {
-    service: new AuditService(prisma, anomalyDetection, orgContext),
+    service: new AuditService(prisma, anomalyDetection, orgContext, vault),
     orgContext,
     create,
     createManyAndReturn,

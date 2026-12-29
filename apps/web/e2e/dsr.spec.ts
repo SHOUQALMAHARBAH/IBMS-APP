@@ -29,6 +29,7 @@ const DSRS = [
   {
     id: "dsr-1",
     customerId: "11111111-1111-1111-1111-111111111111",
+    customer: { customerNumber: 50, name: "سامر المثال", erased: false },
     insuredPersonId: null,
     type: "ACCESS",
     // The endpoint carries these now. This row is a request logged AFTER they shipped.
@@ -55,6 +56,8 @@ const DSRS = [
   {
     id: "dsr-2",
     customerId: "22222222-2222-2222-2222-222222222222",
+    // A blocked customer: his number, and no name.
+    customer: { customerNumber: 7, name: null, erased: false },
     insuredPersonId: null,
     type: "DELETION",
     // NULL ON PURPOSE — a request that PREDATES these columns, which is why they are nullable:
@@ -138,6 +141,23 @@ test("a request about an insured person names the person, never an id", async ({
   await page.goto("/dsr");
   await expect(page.locator("main")).toContainText("هدى المثال (insured person)");
   await expect(page.locator("main")).not.toContainText("33333333");
+});
+
+test("each row says whose request it is, and opens it", async ({ page }) => {
+  await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
+  await mockDsrs(page);
+  await page.goto("/dsr");
+  await expect(
+    page.getByRole("link", { name: /سامر المثال — Customer number .*50/ }),
+  ).toHaveAttribute("href", "/dsr/dsr-1");
+  await expect(
+    page.getByRole("link", { name: /^Customer number .*7/ }),
+  ).toHaveAttribute("href", "/dsr/dsr-2");
+  // The way to his quote requests stands in the row's acts.
+  await expect(page.getByTestId("dsr-rfqs-dsr-1")).toHaveAttribute(
+    "href",
+    "/rfqs?customerId=11111111-1111-1111-1111-111111111111",
+  );
 });
 
 test("lists Data Subject Requests with SLA state and the log form", async ({
@@ -469,14 +489,14 @@ test("logs a request carrying the subject's own words and the channel it arrived
   /*
    * ⚠️ SCOPED TO THE PANEL, FOR THE SAME REASON THE SUBMIT BELOW IS. Message 74 row 2 gave this
    * screen a customer FILTER — so there are two `EntitySearch kind="customer"` controls on it now,
-   * and a page-wide `[data-entity-search-term="customer"]` resolves to the filter rather than to
+   * and a page-wide `[data-entity-search-term="dataSubject"]` resolves to the filter rather than to
    * the form being filled. The test was right about the act and looking in the wrong place.
    */
   const panel = page.getByTestId("dsr-panel");
-  const customerField = panel.locator('[data-entity-search-term="customer"]');
+  const customerField = panel.locator('[data-entity-search-term="dataSubject"]');
   await customerField.fill("Yar");
   await expect(
-    panel.locator('[data-entity-search-list="customer"]'),
+    panel.locator('[data-entity-search-list="dataSubject"]'),
   ).toBeVisible();
   await customerField.press("Enter");
 
@@ -490,6 +510,8 @@ test("logs a request carrying the subject's own words and the channel it arrived
   await panel.getByRole("button", { name: "Log request" }).click();
 
   await expect.poll(() => posted !== null).toBe(true);
+  // Saved, so the panel closes: left open and emptied, it asked for the same request again.
+  await expect(panel).toBeHidden();
   const body = posted as unknown as {
     requestText: string;
     intakeChannel: string;

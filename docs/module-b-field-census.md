@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 691 |
-| distinct fields | 508 |
-| decided `pick-list ✓` (done) | 174 |
+| text controls on screens | 708 |
+| distinct fields | 521 |
+| decided `pick-list ✓` (done) | 177 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 332 |
+| decided `free text` | 342 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -121,6 +121,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `dpoAssignNameLabel` | free text | components/admin/DpoAssignmentSection | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `dpoAssignReasonLabel` | free text | components/admin/DpoAssignmentSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `dpolRenewalWindowLabel` | free text | /dashboards/policy | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
+| `drKeepWhich` | pick-list ✓ | components/record-life/KeepingConsents | already a pick-list, fed from data |
 | `dsaChannelLabel` | pick-list ✓ | components/pdpl/DataSharingControls | already a pick-list, fed from data |
 | `dsaClassificationLabel` | pick-list ✓ | components/pdpl/DataSharingControls | already a pick-list, fed from data |
 | `dsaDescriptionLabel` | free text | components/pdpl/DataSharingControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
@@ -225,7 +226,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `kycHoldReasonLabel` | free text | components/customer/KycQueue | a written reason in the writer's own words: why a customer request moves to another employee, why a course is withdrawn, why the office deals with few insurers, why a company has no recorded owner, why an operation goes on over a screening warning, why a KYC file is held or rejected. Each is the declaration reason; a list of reasons would be this office's reasons invented for it. |
 | `kycQueueRejectReasonPlaceholder` | free text | components/customer/KycQueue | a written reason in the writer's own words: why a customer request moves to another employee, why a course is withdrawn, why the office deals with few insurers, why a company has no recorded owner, why an operation goes on over a screening warning, why a KYC file is held or rejected. Each is the declaration reason; a list of reasons would be this office's reasons invented for it. |
 | `languagePreference` | pick-list ✓ | components/customer/CustomerOnboardingWizard | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
-| `lead-consent-text-version` | free text | components/lead/LeadIntakeForm | the version of the consent text that was SHOWN to this lead — decision 189 makes every edit a new immutable version, so the value is the office's own publication history rather than a register anybody maintains. ⚠️ It is written by the screen, not chosen by the reader |
 | `lead-full-name` | free text | components/lead/LeadIntakeForm | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
 | `leadsColSource` | pick-list ✓ | /leads | already a pick-list, fed from data |
 | `leadsEmailLabel` | free text | components/lead/LeadIntakeForm | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
@@ -260,6 +260,18 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m10StaleLabel` | free text | /settings/claims | the office's own number of days after which a claim reads «راكد» (decision 188) — a number box; no figure is offered because the office owns it. |
 | `m10ToldAt` | free text | components/claim/ClaimFollowRecord | the date AND TIME the customer was told (a `datetime-local` box, which this census reads as text); the stamp of decision 43's «يُختم تبليغ العميل بوقته». |
 | `m10ToldChannel` | pick-list ✓ | components/claim/ClaimFollowRecord | already a pick-list, fed from data |
+| `m11BlockedSearch` | free text | components/record-life/BlockedRecordsPanel | a search over the blocked customer files (module 11 item 4): a name or a customer's number, to find a file. It offers no list because the names of blocked files are not offered anywhere. |
+| `m11aCustomerNumberFilter` | free text | /audit-trail | the serial number of ONE customer, typed to find him in the audit log. A search box and not a known set: a list of every customer's number is the customer register itself |
+| `m11dDiscoveredAtLabel` | free text | /incidents · components/compliance-risk/BreachNoticesSection | a moment, entered as one: when the incident was discovered and when each notice was given. |
+| `m11dDpiaSignJob` | free text | components/dpia/SignRowPanel | the subject of an impact assessment, and the job a signer writes beside his name: his listed title is offered in the box, and an outside officer has none here. |
+| `m11dDpiaSignRow` | pick-list ✓ | components/dpia/SignRowPanel | already a pick-list, fed from data |
+| `m11dDpiaSubject` | free text | /dpia-assessments | the subject of an impact assessment, and the job a signer writes beside his name: his listed title is offered in the box, and an outside officer has none here. |
+| `m11dHarmQuestion` | pick-list ✓ | components/compliance-risk/BreachNoticesSection | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `m11dHarmReason` | free text | components/compliance-risk/BreachNoticesSection | what the writer himself says: why serious harm is or is not likely, what a notice said and how it was given (the source names no channel), and the notes and the officer's recommendation on the official form, which prints a line and no list. |
+| `m11dNoticeChannel` | free text | components/compliance-risk/BreachNoticesSection | what the writer himself says: why serious harm is or is not likely, what a notice said and how it was given (the source names no channel), and the notes and the officer's recommendation on the official form, which prints a line and no list. |
+| `m11dNoticeGivenAt` | free text | components/compliance-risk/BreachNoticesSection | a moment, entered as one: when the incident was discovered and when each notice was given. |
+| `m11dNoticeParty` | pick-list ✓ | components/compliance-risk/BreachNoticesSection | already a pick-list, fed from data |
+| `m11dNoticeText` | free text | components/compliance-risk/BreachNoticesSection | what the writer himself says: why serious harm is or is not likely, what a notice said and how it was given (the source names no channel), and the notes and the officer's recommendation on the official form, which prints a line and no list. |
 | `m12ChannelLabel` | pick-list ✓ | /complaints | already a pick-list, fed from data |
 | `m12ComplainantContact` | free text | components/customer-service/ComplainantFields | the complainant when he is not the customer — his name, what he is to the customer, and how to reach him, as he gave them. He is by definition not a person this system holds, and the relation is whatever he says it is. |
 | `m12ComplainantName` | free text | components/customer-service/ComplainantFields | the complainant when he is not the customer — his name, what he is to the customer, and how to reach him, as he gave them. He is by definition not a person this system holds, and the relation is whatever he says it is. |
@@ -308,7 +320,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m13OtherBrokerName` | free text | /co-brokerage · /license-wind-down | ANOTHER broker's name and licence number, typed off his own licence. ⛔ Not a pick-list: no data moves between two offices inside the system (owner decision 224/1), so the other broker is never chosen from a list of offices — and the register of licensed brokers is the Central Bank's, which this system does not hold. |
 | `m13OurShare` | free text | /co-brokerage | the two halves of a co-brokerage split, a percentage each as the agreement states it; stored and computed by nothing until part 2. |
 | `m13PolicyNumberElsewhere` | free text | /broker-moves | the number of a policy issued through ANOTHER broker — an identifier minted by the company, with no format this system knows (the same ruling as decision 219's product reference). |
-| `m13SearchByCustomer` | free text | components/broker-relations/shared | a search box: what the reader types to find a customer by name on the three broker-relations lists; the server matches it, and nothing typed there is stored. |
 | `m13TheirShare` | free text | /co-brokerage | the two halves of a co-brokerage split, a percentage each as the agreement states it; stored and computed by nothing until part 2. |
 | `m13WdKind` | pick-list ✓ | /license-wind-down | already a pick-list, fed from data |
 | `m13WdNote` | free text | /license-wind-down | a written NOTE or REASON, free by nature: what the company answered about an arrival, why a customer left, why a co-brokerage condition is missing (at least ten characters), and a note on a wind-down arrangement. No list can hold a reason. |
@@ -332,7 +343,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m15pSrNoticeBy` | free text | /suspicion-reports | the name of the person or body that approved the yearly risk assessment, and of the person who sent the notice to the Unit — a name as the paper states it; the approver need not be a user of this system, so it is not a pick-list of employees. |
 | `m15pSrReason` | free text | /suspicion-reports | prose in the writer's own words: what the employee saw, and the officer's reason for filing a report without notifying the Unit (art. 15 asks for the reason, not for a category). |
 | `m16eCbjLine` | pick-list ✓ | components/employee/CbjBranches | already a pick-list, fed from data |
-| `m16eLvTo` | pick-list ✓ | components/employee/LeavingTab | already a pick-list, fed from data |
 | `m16oWinReason` | free text | components/staff/VacancyWindow | the declaration's reason: why the office goes on with an act while a post is vacant, in the words of whoever declares it (decision 126). A list would write the declaration for him. |
 | `m19AppReason` | free text | components/module6/ApplicationCorrections | the employee's own reason for correcting a mistyped receipt date or withdrawing a mistyped company answer (module 19 part 0 item 5). At least ten characters; free by nature — it is what explains the difference between two rows. |
 | `m19CoApRefuseReason` | free text | components/gate/CompanyApplicationPane | a written REASON, at least ten characters, free by nature: why a company declines a request, returns a price to its preparer, amends a quotation the customer already chose, or refuses an insurance application (a written refusal is what the law asks for). No list can hold a reason. |
@@ -402,6 +412,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `newPassword` | free text | /change-password · /reset-password · /settings/security | a password, which is typed by the person it belongs to and is never shown, offered or stored in a readable form. ⛔ A pick-list of passwords is the one thing this census must never ask for |
 | `noFloorReason` | free text | /retention-disposal | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
 | `note` | free text | /retention-disposal · components/screening/ScreeningCasePanel | a NOTE a reviewer adds to one record — a screening case's working note and a disposal batch's. ⚠️ The two share a `name` because they are the same KIND of thing, and the census counts by name: one decision covers both, which is correct here and is why the duplicate-declaration guard did not fire. ⛔ Never a list: a note that could be chosen from a menu is a status, and both screens already have one of those. |
+| `notes` | free text | components/dpia/SignRowPanel | what the writer himself says: why serious harm is or is not likely, what a notice said and how it was given (the source names no channel), and the notes and the officer's recommendation on the official form, which prints a line and no list. |
 | `officeValuesNote` | free text | /office-legal-values | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `officeValuesReference` | free text | /office-legal-values | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `officeValuesValue` | free text | /office-legal-values | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -489,6 +500,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `ropaRetentionMonthsLabel` | free text | /ropa-entries | a retention period in months, typed as a number — the set is every whole number of months, and the office's own schedule decides it rather than a vocabulary of ours |
 | `rpPriorClaimsField` | free text | /risk-profiles | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `rpSiteLabelField` | free text | /risk-profiles | a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that ask for one, and an address field that forced a governorate would lose the rest of it |
+| `search` | free text | components/broker-relations/shared | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
 | `slapCreateCalendar` | pick-list ✓ | components/sla/NewSlaPolicyForm | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `slapCreateCode` | free text | components/sla/NewSlaPolicyForm | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `slapCreateDescription` | free text | components/sla/NewSlaPolicyForm | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
@@ -508,6 +520,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `srTypeLabel` | pick-list ✓ | /service-requests | already a pick-list, fed from data |
 | `status` | pick-list ✓ | components/supporting-operations/CbjApprovalPanel | already a pick-list, fed from data |
 | `structure` | pick-list ✓ | /insurers/new | already a pick-list, fed from data |
+| `summary` | free text | components/dpia/SignRowPanel | what the writer himself says: why serious harm is or is not likely, what a notice said and how it was given (the source names no channel), and the notes and the officer's recommendation on the official form, which prints a line and no list. |
 | `targetPremiumThreshold` | free text | components/recommendation/RecommendationSection | a MONEY figure the person types, in the system's one currency. ⛔ Never a closed set — a premium, an instalment, a sum insured and a threshold are amounts, and the only thing a pick-list could offer is a guess at a round number. ⚠️ Each of these became visible when walk 2 row 14 moved its emptiness check out of a button's `disabled` and onto the box as `required`, which is also what gave it a `name`. |
 | `taxRegistrationNumber` | free text | components/customer/CustomerOnboardingWizard | who a customer is, as his own identity card or commercial register says it: his four names, the company's number, address, business and tax number, and the e-mail he gives. |
 | `tmDetailLabel` | free text | components/compliance/AlertControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |

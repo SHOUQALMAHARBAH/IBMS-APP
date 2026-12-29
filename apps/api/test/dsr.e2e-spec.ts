@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { ensureRole, prisma } from './tenant-prisma';
+import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
@@ -116,6 +116,20 @@ async function makeUser(
     }
   }
   return { accessToken, userId: user.id };
+}
+
+/**
+ * The mark the erasure function leaves on a customer. Written past the triggers because this file is
+ * about the request; the erasure itself is `module-11-erasure.e2e-spec.ts`.
+ */
+async function markErased(customerId: string): Promise<void> {
+  await rawPrisma.$transaction(async (tx) => {
+    await tx.$executeRawUnsafe('SET LOCAL session_replication_role = replica');
+    await tx.$executeRawUnsafe(
+      'UPDATE "Customer" SET "identityErasedAt" = now() WHERE "id" = $1',
+      customerId,
+    );
+  });
 }
 
 describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 / M04', () => {
@@ -392,7 +406,7 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     const fulfilled = await request(app.getHttpServer())
       .post(`/dsr/${dsr.id}/fulfil`)
       .set(bearer(dpo1.accessToken))
-      .send({})
+      .send({ reason: 'Answered in writing.' })
       .expect(201);
     expect((fulfilled.body as DsrBody).status).toBe('FULFILLED');
     expect((fulfilled.body as DsrBody).processedByUserId).toBe(dpo1.userId);
@@ -479,7 +493,7 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     await request(app.getHttpServer())
       .post(`/dsr/${del1.id}/fulfil`)
       .set(bearer(dpo.accessToken))
-      .send({})
+      .send({ reason: 'Answered in writing.' })
       .expect(422);
 
     // the +15 extension is ACCESS-only — DELETION cannot use it
@@ -489,10 +503,27 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
       .send({ reason: 'trying anyway' })
       .expect(422);
 
+    // Module 11: his file is still here, so the request is not «done» on a word alone.
+    const standing = await request(app.getHttpServer())
+      .post(`/dsr/${del1.id}/fulfil`)
+      .set(bearer(dpo.accessToken))
+      .send({
+        confirmNoOpenRetentionHold: true,
+        reason: 'Answered in writing.',
+      })
+      .expect(422);
+    expect((standing.body as { code: string }).code).toBe(
+      'DSR_ERASURE_NOT_DONE_YET',
+    );
+    await markErased(customer.id);
+
     const fulfilled1 = await request(app.getHttpServer())
       .post(`/dsr/${del1.id}/fulfil`)
       .set(bearer(dpo.accessToken))
-      .send({ confirmNoOpenRetentionHold: true })
+      .send({
+        confirmNoOpenRetentionHold: true,
+        reason: 'Answered in writing.',
+      })
       .expect(201);
     expect((fulfilled1.body as DsrBody).status).toBe('FULFILLED');
     // review-fix regression: the attestation must be persisted, not just
@@ -501,13 +532,35 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
       (fulfilled1.body as DsrBody).noOpenRetentionHoldConfirmedAt,
     ).not.toBeNull();
 
+    // Nothing more is asked about a man whose identity was erased.
+    const again = await request(app.getHttpServer())
+      .post('/dsr')
+      .set(bearer(sales.accessToken))
+      .send({
+        customerId: customer.id,
+        type: 'DELETION',
+        requestText: REQUEST_TEXT,
+        intakeChannel: 'WEBSITE_FORM',
+      })
+      .expect(409);
+    expect((again.body as { code: string }).code).toBe(
+      'CUSTOMER_IDENTITY_ERASED',
+    );
+    const kept = await prisma.customer.create({
+      data: {
+        customerType: 'INDIVIDUAL',
+        legalName: `DSR Kept E2E ${Math.random().toString(36).slice(2, 8)}`,
+        ownerUserId: sales.userId,
+      },
+    });
+
     // Case 2: DELETION with an open retention hold — partially-fulfil
     const del2 = (
       await request(app.getHttpServer())
         .post('/dsr')
         .set(bearer(sales.accessToken))
         .send({
-          customerId: customer.id,
+          customerId: kept.id,
           type: 'DELETION',
           requestText: REQUEST_TEXT,
           intakeChannel: 'WEBSITE_FORM',
@@ -601,7 +654,10 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     const blocked = await request(app.getHttpServer())
       .post(`/dsr/${del.id}/fulfil`)
       .set(bearer(dpo.accessToken))
-      .send({ confirmNoOpenRetentionHold: true })
+      .send({
+        confirmNoOpenRetentionHold: true,
+        reason: 'Answered in writing.',
+      })
       .expect(422);
     expect((blocked.body as { message: string }).message).toContain(
       'active Legal Hold',
@@ -654,10 +710,27 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
       .post(`/dsr/${del2.id}/start`)
       .set(bearer(dpo.accessToken))
       .expect(201);
+    // Module 11: his file is still here, so the request is not «done» on a word alone.
+    const standing = await request(app.getHttpServer())
+      .post(`/dsr/${del2.id}/fulfil`)
+      .set(bearer(dpo.accessToken))
+      .send({
+        confirmNoOpenRetentionHold: true,
+        reason: 'Answered in writing.',
+      })
+      .expect(422);
+    expect((standing.body as { code: string }).code).toBe(
+      'DSR_ERASURE_NOT_DONE_YET',
+    );
+    await markErased(customer.id);
+
     const fulfilled = await request(app.getHttpServer())
       .post(`/dsr/${del2.id}/fulfil`)
       .set(bearer(dpo.accessToken))
-      .send({ confirmNoOpenRetentionHold: true })
+      .send({
+        confirmNoOpenRetentionHold: true,
+        reason: 'Answered in writing.',
+      })
       .expect(201);
     expect((fulfilled.body as DsrBody).status).toBe('FULFILLED');
   });
@@ -735,7 +808,7 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     await request(app.getHttpServer())
       .post(`/dsr/${gated.id}/fulfil`)
       .set(bearer(dpo.accessToken))
-      .send({})
+      .send({ reason: 'Answered in writing.' })
       .expect(422);
 
     // Correct the customer's phone, naming this request. `PATCH /customers/:id` records the correction
@@ -756,7 +829,7 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     const nowFulfilled = await request(app.getHttpServer())
       .post(`/dsr/${gated.id}/fulfil`)
       .set(bearer(dpo.accessToken))
-      .send({})
+      .send({ reason: 'Answered in writing.' })
       .expect(201);
     expect((nowFulfilled.body as DsrBody).status).toBe('FULFILLED');
 
@@ -895,9 +968,21 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     const audit = await prisma.auditLogEntry.findMany({
       where: { entityType: 'DataSubjectRequest', entityId: dsrId },
     });
-    const payloads = audit.map((a) => JSON.stringify(a.afterValue));
-    expect(payloads.some((x) => x.includes('SLA_PAUSED'))).toBe(true);
-    expect(payloads.some((x) => x.includes(REASON))).toBe(true);
+    // Module 11: the row names the fields and carries no sentence, because nobody can erase the trail.
+    // What was typed is kept beside it, sealed, one per clock that stopped.
+    const stops = audit.filter((a) =>
+      Object.hasOwn((a.afterValue ?? {}) as object, 'pausedAt'),
+    );
+    expect(stops).toHaveLength(pausedBody.paused);
+    expect(JSON.stringify(audit)).not.toContain(REASON);
+    const kept = await prisma.recordHistoryText.count({
+      where: {
+        auditLogEntryId: { in: stops.map((a) => a.id) },
+        field: 'reason',
+        textEnc: { not: null },
+      },
+    });
+    expect(kept).toBe(pausedBody.paused);
 
     // And it restarts.
     const resumed = await request(app.getHttpServer())

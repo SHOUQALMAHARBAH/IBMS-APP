@@ -4,11 +4,18 @@ import { DEFAULT_PAGE_SIZE } from '../../common/pagination';
 import { AuditTrailService } from './audit-trail.service';
 import type { AuditTrailRepository } from '../../repositories/audit-trail.repository';
 import type { AuditService } from '../audit/audit.service';
+import type { AuditTextVault } from '../audit/audit-text-vault.service';
 import type { UserRepository } from '../../repositories/user.repository';
 import type {
   AuditLogEntryRow,
   DocumentVersionRow,
 } from './audit-trail.config';
+
+const reader = (...codes: string[]) => ({
+  id: 'u-auditor',
+  permissions: new Set(codes),
+});
+const AUDITOR = reader('audit-log.read', 'customer.read');
 
 function logRow(over: Partial<AuditLogEntryRow> = {}): AuditLogEntryRow {
   return {
@@ -63,6 +70,11 @@ function makeService(
         logRow({ entityType: 'Document', entityId: 'doc-1' }),
       ]),
     findDocumentVersionChain: vi.fn().mockResolvedValue([docVersion()]),
+    findAuditEntry: vi.fn().mockResolvedValue(logRow()),
+    customersBehind: vi.fn().mockResolvedValue(new Map()),
+    findCustomers: vi.fn().mockResolvedValue([]),
+    findCustomerByNumber: vi.fn().mockResolvedValue(null),
+    recordsOf: vi.fn().mockResolvedValue([]),
     ...over.repo,
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
@@ -79,12 +91,14 @@ function makeService(
     displayNamesForUserIds: vi.fn().mockResolvedValue(new Map()),
     ...over.users,
   };
+  const vault = { textsOf: vi.fn().mockResolvedValue(new Map()) };
   const service = new AuditTrailService(
     repo as unknown as AuditTrailRepository,
     audit as unknown as AuditService,
     users as unknown as UserRepository,
+    vault as unknown as AuditTextVault,
   );
-  return { service, repo, audit, users };
+  return { service, repo, audit, users, vault };
 }
 
 describe('AuditTrailService.browseAuditLog (Process 57)', () => {
@@ -92,7 +106,7 @@ describe('AuditTrailService.browseAuditLog (Process 57)', () => {
     const { service, repo, audit } = makeService();
     const rows = await service.browseAuditLog(
       { entityType: 'Policy', entityId: 'policy-1' },
-      'u-auditor',
+      AUDITOR,
     );
     // The page query and the count run on the SAME filter, so "of N" can
     // never contradict the rows on screen.
@@ -125,7 +139,7 @@ describe('AuditTrailService.browseAuditLog (Process 57)', () => {
     const { service, repo } = makeService();
     await service.browseAuditLog(
       { from: '2026-01-01T00:00:00.000Z', to: '2026-02-01T00:00:00.000Z' },
-      'u-auditor',
+      AUDITOR,
     );
     const [filterArg] = repo.findAuditLog.mock.calls[0] as [
       { from?: Date; to?: Date },
@@ -137,7 +151,7 @@ describe('AuditTrailService.browseAuditLog (Process 57)', () => {
   it('does not fail the read if the audit write itself fails', async () => {
     const { service, audit } = makeService();
     audit.record.mockRejectedValueOnce(new Error('audit down'));
-    const page = await service.browseAuditLog({}, 'u-auditor');
+    const page = await service.browseAuditLog({}, AUDITOR);
     expect(page.items).toHaveLength(1);
   });
 });
@@ -148,7 +162,7 @@ describe('AuditTrailService.documentHistory (Process 57)', () => {
       repo: { findDocumentVersionChain: vi.fn().mockResolvedValue(null) },
     });
     await expect(
-      service.documentHistory('nope', 'u-auditor'),
+      service.documentHistory('nope', AUDITOR),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
@@ -165,7 +179,7 @@ describe('AuditTrailService.documentHistory (Process 57)', () => {
         ]),
       },
     });
-    const history = await service.documentHistory('doc-2', 'u-auditor');
+    const history = await service.documentHistory('doc-2', AUDITOR);
     expect(history.requestedDocumentId).toBe('doc-2');
     expect(history.versions.map((v) => v.id)).toEqual(['doc-1', 'doc-2']);
     expect(
@@ -192,7 +206,7 @@ describe('AuditTrailService.workflowHistory (Process 57)', () => {
     const { service, repo, audit } = makeService();
     const rows = await service.workflowHistory(
       { entityType: 'Claim', entityId: 'claim-1' },
-      'u-auditor',
+      AUDITOR,
     );
     expect(repo.findWorkflowHistory).toHaveBeenCalledWith(
       'Claim',
@@ -208,6 +222,129 @@ describe('AuditTrailService.workflowHistory (Process 57)', () => {
         entityId: 'claim-1',
         isSensitiveDataAccess: true,
       }),
+    );
+  });
+});
+
+const SAMER = {
+  id: 'cus-1',
+  customerNumber: 50,
+  legalName: 'سامر الحوراني',
+  identityErasedAt: null as Date | null,
+};
+
+describe('whose record a row is about (decision 240/1)', () => {
+  const behind = (row = SAMER, over: Partial<AuditLogEntryRow> = {}) =>
+    makeService({
+      repo: {
+        findAuditLog: vi.fn().mockResolvedValue([logRow(over)]),
+        customersBehind: vi
+          .fn()
+          .mockResolvedValue(new Map([['Policy:policy-1', row.id]])),
+        findCustomers: vi.fn().mockResolvedValue([row]),
+      },
+    });
+
+  it('names him from his live file', async () => {
+    const page = await behind().service.browseAuditLog({}, AUDITOR);
+    expect(page.items[0].customer).toEqual({
+      id: 'cus-1',
+      customerNumber: 50,
+      name: 'سامر الحوراني',
+      erased: false,
+    });
+  });
+
+  it('after the erasure the number stays and there is no name to send', async () => {
+    const page = await behind({
+      ...SAMER,
+      legalName: 'عميل مُحيت بياناته',
+      identityErasedAt: new Date(),
+    }).service.browseAuditLog({}, AUDITOR);
+    expect(page.items[0].customer).toMatchObject({
+      customerNumber: 50,
+      name: null,
+      erased: true,
+    });
+  });
+
+  it.each(['SuspicionReport', 'CustomerMedicalReport'])(
+    'a row about a %s names nobody to a reader of the log alone',
+    async (entityType) => {
+      const { service, repo } = behind(SAMER, { entityType });
+      const page = await service.browseAuditLog({}, AUDITOR);
+      expect(page.items[0].customer).toBeNull();
+      expect(repo.customersBehind).not.toHaveBeenCalled();
+    },
+  );
+
+  it('«العميل رقم 50» reads his records, and a number nobody has reads none', async () => {
+    const { service, repo } = makeService();
+    repo.findCustomerByNumber.mockResolvedValueOnce(SAMER);
+    repo.recordsOf.mockResolvedValueOnce([
+      { entityType: 'Policy', ids: ['policy-1'] },
+    ]);
+    const page = await service.browseAuditLog({ customerNumber: 50 }, AUDITOR);
+    expect(page.customer).toMatchObject({ customerNumber: 50 });
+    expect(repo.findAuditLog.mock.calls[0][0]).toMatchObject({
+      records: [{ entityType: 'Policy', ids: ['policy-1'] }],
+    });
+    // Nor does the filter say what the name beside the row would not.
+    const shown = repo.recordsOf.mock.calls[0][1] as (k: string) => boolean;
+    expect([
+      shown('Policy'),
+      shown('SuspicionReport'),
+      shown('CustomerMedicalReport'),
+    ]).toEqual([true, false, false]);
+
+    const none = await service.browseAuditLog({ customerNumber: 51 }, AUDITOR);
+    expect(none.customer).toBeNull();
+    expect(repo.findAuditLog.mock.calls[1][0]).toMatchObject({ records: [] });
+  });
+
+  it('without the filter the answer says nothing about a customer it was not asked for', async () => {
+    const page = await makeService().service.browseAuditLog({}, AUDITOR);
+    expect(page).not.toHaveProperty('customer');
+  });
+});
+
+describe('one entry, opened', () => {
+  it('404s when it does not exist', async () => {
+    const { service } = makeService({
+      repo: { findAuditEntry: vi.fn().mockResolvedValue(null) },
+    });
+    await expect(service.entry('nope', AUDITOR)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('is recorded before a text leaves, and nothing leaves when that fails', async () => {
+    const { service, audit, vault } = makeService();
+    vault.textsOf.mockResolvedValue(
+      new Map([
+        [
+          'audit-1',
+          { BEFORE: [], AFTER: [{ field: 'reason', text: 'اتصل اليوم' }] },
+        ],
+      ]),
+    );
+    const opened = await service.entry('audit-1', AUDITOR);
+    expect(opened.changes).toContainEqual({
+      field: 'reason',
+      before: [],
+      after: [{ kind: 'TEXT', value: 'اتصل اليوم' }],
+    });
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entityType: 'AuditLogEntry',
+        entityId: 'audit-1',
+        isSensitiveDataAccess: true,
+        afterValue: { view: 'entry', fieldsOpened: ['reason'] },
+      }),
+    );
+    audit.record.mockRejectedValueOnce(new Error('audit down'));
+    await expect(service.entry('audit-1', AUDITOR)).rejects.toThrow(
+      'audit down',
     );
   });
 });

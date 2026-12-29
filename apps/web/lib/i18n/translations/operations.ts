@@ -1947,7 +1947,7 @@ export const OPERATIONS = {
     roleNoRoles: 'No roles yet.',
     dutySegHeading: 'Operations that need two different people',
     dutySegIntro:
-      'Fifteen operations in this system cannot be done by one person: whoever records the action cannot be the one who approves it. This is the list, with whether your office has a second person for each of them today.',
+      'Eighteen operations in this system cannot be done by one person: whoever records the action cannot be the one who approves it. This is the list, with whether your office has a second person for each of them today.',
     /* Decision 127: no English permission name is ruled, so the English half is the engineer's.
        «approved their own review» is what the Arabic says, in the voice the other two use. */
     dutySegQualifierApprovedOwnReview: 'approved their own review',

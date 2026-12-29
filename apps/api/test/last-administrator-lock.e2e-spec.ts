@@ -116,6 +116,8 @@ async function removeFixtureOrg(): Promise<void> {
           `SET LOCAL session_replication_role = replica`,
         );
         await tx.$executeRaw`DELETE FROM "AuditLogEntry" WHERE "organizationId" = ${ORG_ID}`;
+        // The texts that left those rows (decision 240) name the office too, and are as immutable.
+        await tx.$executeRaw`DELETE FROM "RecordHistoryText" WHERE "organizationId" = ${ORG_ID}`;
       });
       await rawPrisma.userSession.deleteMany({
         where: { organizationId: ORG_ID },

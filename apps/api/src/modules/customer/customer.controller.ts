@@ -1,3 +1,4 @@
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 import {
   Body,
   Controller,
@@ -114,6 +115,9 @@ export class CustomerController {
    * owner's rule that a picker's route is gated on ANY OF the permissions of the screens that use it.
    * See `common/picker-search.config.ts` for that rule and for the other instance of it.
    */
+  @ReachesBlockedRecords(
+    'only a search for his data rights finds him; every other search leaves him out',
+  )
   @RequirePermissions(...CUSTOMER_SEARCH_CODES)
   @Get('search')
   search(

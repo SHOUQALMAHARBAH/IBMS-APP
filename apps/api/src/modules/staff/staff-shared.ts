@@ -1,4 +1,8 @@
-import { Logger, UnprocessableEntityException } from '@nestjs/common';
+import {
+  HttpException,
+  Logger,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import type { InsuranceLineCategory } from '@ibms/db';
 import { refusal } from '../../common/domain-refusal-codes';
 import { recordPaperFrom } from '../../common/record-paper.util';
@@ -14,7 +18,8 @@ import {
   type LegalFigure,
 } from '../regulatory-returns/regulatory-shared';
 import { dayFromIso } from '../regulatory-returns/regulatory-returns.config';
-import { lineKey } from './staff.config';
+import type { SlaTimerService } from '../sla/sla-timer.service';
+import { lineKey, STAFF_EXPIRY_ALERT_WORKFLOW } from './staff.config';
 
 export const dayOrNull = (iso: string | undefined): Date | null =>
   iso === undefined ? null : dayFromIso(iso);
@@ -68,6 +73,37 @@ export async function figuresInForce(
     if (figure !== null) figures.set(codes[i], figure);
   });
   return figures;
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * How many days before an end date this office is told (owner decision 239).
+ *
+ * An office that switched the row off is told on the last day and after it, and no earlier: the
+ * employee's file must still open, and a figure of our own would be a number nobody chose.
+ */
+export async function staffAlertDays(
+  durations: SlaTimerService,
+  now: Date,
+): Promise<number> {
+  try {
+    const until = await durations.computeDueAt(
+      STAFF_EXPIRY_ALERT_WORKFLOW,
+      now,
+    );
+    return Math.round((until.getTime() - now.getTime()) / DAY_MS);
+  } catch (err) {
+    const answer = err instanceof HttpException ? err.getResponse() : null;
+    if (
+      typeof answer === 'object' &&
+      answer !== null &&
+      (answer as { code?: string }).code === 'SLA_POLICY_NOT_IN_FORCE'
+    ) {
+      return 0;
+    }
+    throw err;
+  }
 }
 
 /** One paper, stored on its own; the record that follows names it by the id answered here. */

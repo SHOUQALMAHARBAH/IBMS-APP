@@ -1,7 +1,21 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Res,
+} from '@nestjs/common';
+import type { Response } from 'express';
 import { CombinedDutyDeclarationDto } from '../../common/dto/combined-duty-declaration.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { DsrService } from './dsr.service';
+import { DsrHandlingService } from './dsr-handling.service';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
+import { RequireStepUp } from '../auth/decorators/require-step-up.decorator';
+import { generated } from '../regulatory-returns/regulatory-shared';
 import { PauseSlaTimerDto } from '../sla/dto/sla-policy.dto';
 import { CreateDsrDto } from './dto/create-dsr.dto';
 import { AssignDsrDto } from './dto/assign-dsr.dto';
@@ -21,10 +35,15 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * `dsr.close` (DPO-only) gates the mandatory-sign-off closure —
  * `dsr.service.ts`'s header comment.
  */
+// Nobody's right over his data ends when his file is blocked: he may still ask what is kept about him.
+@ReachesBlockedRecords('a former customer keeps his rights over his data')
 @ApiTags('pdpl')
 @Controller('dsr')
 export class DsrController {
-  constructor(private readonly dsr: DsrService) {}
+  constructor(
+    private readonly dsr: DsrService,
+    private readonly handling: DsrHandlingService,
+  ) {}
 
   @RequirePermissions('dsr.log')
   @Post()
@@ -80,6 +99,35 @@ export class DsrController {
   @Post(':id/sla/resume')
   resumeSla(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.dsr.resumeSla(id, user);
+  }
+
+  /** What the request's own page shows: who asked, what was decided, and what this kind of request needs. */
+  @RequirePermissions('dsr.handle')
+  @Get(':id/handling')
+  handlingOf(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.handling.read(id, user);
+  }
+
+  /** Module 11 item 12 — the copy the office hands him: the whole of one person, so a second proof. */
+  @RequirePermissions('dsr.handle')
+  @RequireStepUp()
+  @Get(':id/copy')
+  async copy(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return generated(await this.handling.copy(id, user), response);
+  }
+
+  @RequirePermissions('dsr.handle')
+  @Post(':id/consents/:consentId/withdraw')
+  withdrawConsent(
+    @Param('id') id: string,
+    @Param('consentId', ParseUUIDPipe) consentId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.handling.withdrawConsent(id, consentId, user);
   }
 
   @RequirePermissions('dsr.handle')

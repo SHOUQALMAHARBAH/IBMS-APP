@@ -104,6 +104,7 @@ function makeDeps(initial: BrokerLicense[] = []) {
     findTermById,
     createTerm,
     recordRenewalRequest,
+    proofDocumentExists: vi.fn((id: string) => Promise.resolve(id !== 'gone')),
   } as unknown as BrokerLicenseRepository;
 
   const record = vi.fn().mockResolvedValue(undefined);
@@ -310,6 +311,17 @@ describe('BrokerLicenseService — a series of terms (Module 0 item c)', () => {
       expect(terms[0]?.renewalRequestedAt?.toISOString()).toBe(
         '2028-11-01T00:00:00.000Z',
       );
+    });
+
+    it('404s on a proof that is no document of this office, and records no date', async () => {
+      const { service, terms } = makeDeps([term()]);
+      await expect(
+        service.recordRenewalRequest(
+          { proofDocumentId: 'gone', referenceNumber: 'CBJ-1' },
+          'c-1',
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(terms[0]?.renewalRequestedAt ?? null).toBeNull();
     });
   });
 

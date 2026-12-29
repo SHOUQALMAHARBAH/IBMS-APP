@@ -34,7 +34,8 @@ import { openDropdown } from '../support/pick';
  * NOT serial: an act that fails must not stop the ones after it from reporting.
  */
 
-const STAMP = Date.now().toString(36);
+// Nine digits: a base-36 stamp can hold four letters in a row, which «arabic-ui» reads as a Latin word, and a free text refuses twelve digits in a row.
+const STAMP = String(Date.now()).slice(-9);
 const THREE_DAYS = 'خلال ثلاثة أيام عمل من استلامها';
 const API_LOG = `${process.env.TMPDIR ?? '/tmp'}/ibms-live-api.log`;
 

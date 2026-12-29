@@ -86,6 +86,8 @@ export const recordTitle: CSSProperties = {
   fontSize: 'var(--text-2xl)',
   color: 'var(--ink-primary)',
   minWidth: 0,
+  // A long name with no space in it (a file name) breaks instead of widening the page.
+  overflowWrap: 'anywhere',
 };
 
 /*

@@ -121,20 +121,15 @@ describe('the resolution table — only what this system can actually resolve', 
     }
   });
 
-  it('THE FIVE-YEAR AML FLOOR HAS NO RESOLVABLE CATEGORY, and says why', () => {
-    /*
-     * The measurement that shapes this whole item: art. 17/أ counts from completing the transaction
-     * OR ending the relationship, whichever is longer — and `Customer` carries only dateOfBirth,
-     * createdAt and updatedAt. `CustomerStatus.CLOSED` is a state nothing stamps a date for. So the
-     * headline category of the retention story can never produce a notice, and the reason is
-     * recorded rather than left for somebody to rediscover.
-     */
+  it('a customer file is counted per customer and not by a notice, and says where', () => {
+    // Art. 17/أ's trigger is one date for a whole file since module 11 (`customer_relationship`), so
+    // a count here would be a second answer to the same question.
     expect(resolutionFor('KYCRecord')).toBeNull();
     expect(resolutionFor('Customer')).toBeNull();
     for (const category of ['KYCRecord', 'Customer']) {
       const reason = unresolvableReason(category);
       expect(reason, category).toContain('relationship');
-      expect(reason, category).toContain('cannot be computed');
+      expect(reason, category).toContain('disposal list');
     }
   });
 
@@ -291,7 +286,7 @@ describe('the notice explains itself', () => {
 describe('the extension basis is a CLOSED list of three', () => {
   const GOOD_NOTE = 'Retained for the pending CBJ examination file.';
 
-  it('holds exactly three, and consent is NOT selectable — with the measured reason', () => {
+  it('holds exactly three, and all three are open — consent since it states its own period', () => {
     expect([...EXTENSION_BASES]).toEqual([
       'LEGISLATIVE_PROVISION',
       'LEGAL_HOLD_OR_DISPUTE',
@@ -300,25 +295,24 @@ describe('the extension basis is a CLOSED list of three', () => {
     expect(basisDefinition('LEGISLATIVE_PROVISION').selectable).toBe(true);
     expect(basisDefinition('LEGAL_HOLD_OR_DISPUTE').selectable).toBe(true);
     const consent = basisDefinition('CUSTOMER_EXPLICIT_CONSENT');
-    expect(consent.selectable).toBe(false);
-    /*
-     * THE PRECISE REASON, and it is not the one the brief anticipated: `ConsentRecord` EXISTS and
-     * carries a purpose, a grant date and a withdrawal date — and NO duration. So the basis cannot
-     * be checked against what the customer actually agreed to. Saying "no consent exists" would be
-     * false, and the distinction is asserted so a reword cannot flatten it.
-     */
-    expect(consent.unselectableReason).toContain('NO duration');
-    expect(consent.unselectableReason).toContain('not that no consent exists');
+    // Module 11: a consent to longer keeping carries a stated purpose and a last day, so an
+    // extension can be checked against what he agreed to — and is refused without all three.
+    expect(consent.selectable).toBe(true);
+    expect(consent.unselectableReason).toBe('');
+    expect(consent.requires).toEqual([
+      'consentRecordId',
+      'consentDuration',
+      'consentPurpose',
+    ]);
   });
 
-  it('REFUSES the consent basis outright while it cannot be substantiated', () => {
+  it('REFUSES the consent basis when one of its three is missing, and names which', () => {
     let body: Record<string, unknown> = {};
     try {
       assertExtensionBasis({
         basis: 'CUSTOMER_EXPLICIT_CONSENT',
         note: GOOD_NOTE,
         consentRecordId: 'c-1',
-        consentDuration: '2 years',
         consentPurpose: 'claims history',
       });
       throw new Error('expected a refusal');
@@ -327,9 +321,18 @@ describe('the extension basis is a CLOSED list of three', () => {
         err as { getResponse: () => Record<string, unknown> }
       ).getResponse();
     }
-    // Refused even when every field is supplied: an option that cannot be substantiated must not be
-    // offerable, and the server does not accept it merely because a client sent it.
-    expect(body.code).toBe('EXTENSION_BASIS_NOT_SELECTABLE');
+    expect(body.code).toBe('EXTENSION_BASIS_INCOMPLETE');
+    expect(body.missing).toEqual(['consentDuration']);
+    // The other side of the boundary: all three present is accepted.
+    expect(() =>
+      assertExtensionBasis({
+        basis: 'CUSTOMER_EXPLICIT_CONSENT',
+        note: GOOD_NOTE,
+        consentRecordId: 'c-1',
+        consentDuration: '2030-01-31',
+        consentPurpose: 'claims history',
+      }),
+    ).not.toThrow();
   });
 
   it('REFUSES a basis that is not pointed at anything — free text cannot BE a basis', () => {

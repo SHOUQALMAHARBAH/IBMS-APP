@@ -6,6 +6,7 @@ import {
 import { LeadService } from './lead.service';
 import type { LeadRepository } from '../../repositories/lead.repository';
 import type { OrganizationRepository } from '../../repositories/organization.repository';
+import type { ConsentTextRepository } from '../../repositories/consent-text.repository';
 import type { UserRepository } from '../../repositories/user.repository';
 import type { AuditService } from '../audit/audit.service';
 import type { WorkflowTransitionService } from '../workflow/workflow-transition.service';
@@ -82,9 +83,22 @@ function makeDeps(overrides?: { leadStaleAfterDays?: number }) {
     );
   const workflow = { transition } as unknown as WorkflowTransitionService;
 
+  const findInForce = vi
+    .fn()
+    .mockResolvedValue({ id: 'text-3', versionNumber: 3 });
+  const consentTexts = { findInForce } as unknown as ConsentTextRepository;
+
   return {
-    service: new LeadService(leads, users, organizations, audit, workflow),
+    service: new LeadService(
+      leads,
+      users,
+      organizations,
+      audit,
+      workflow,
+      consentTexts,
+    ),
     mocks: {
+      findInForce,
       create,
       findById,
       findMany,
@@ -106,7 +120,6 @@ const CREATE_DTO: CreateLeadDto = {
   fullName: 'Ahmad Test',
   source: 'referral',
   marketingConsentGranted: false,
-  consentTextVersion: 'privacy-notice-v1.2',
 };
 
 describe('LeadService', () => {
@@ -146,16 +159,36 @@ describe('LeadService', () => {
       );
     });
 
-    it('forwards the consent-text version to the repository, which is what stamps it onto the lead-capture ConsentRecord (Part D §5.1 touchpoint #1)', async () => {
+    it('points the consent at the version in force, whoever asks (owner decision 189/1)', async () => {
       const { service, mocks } = makeDeps();
 
-      await service.create(
-        { ...CREATE_DTO, consentTextVersion: 'privacy-notice-v2.0' },
-        'sales-1',
-      );
+      await service.create(CREATE_DTO, 'sales-1');
 
       expect(mocks.create).toHaveBeenCalledWith(
-        expect.objectContaining({ consentTextVersion: 'privacy-notice-v2.0' }),
+        expect.objectContaining({
+          consentText: { id: 'text-3', versionNumber: 3 },
+          consentChannel: null,
+        }),
+      );
+    });
+
+    it('with no published text: an agreement is refused by name, and the lead without one is taken', async () => {
+      const { service, mocks } = makeDeps();
+      mocks.findInForce.mockResolvedValue(null);
+
+      await expect(
+        service.create(
+          { ...CREATE_DTO, marketingConsentGranted: true },
+          'sales-1',
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'CONSENT_TEXT_NOT_PUBLISHED' },
+      });
+      expect(mocks.create).not.toHaveBeenCalled();
+
+      await service.create(CREATE_DTO, 'sales-1');
+      expect(mocks.create).toHaveBeenCalledWith(
+        expect.objectContaining({ consentText: null }),
       );
     });
   });

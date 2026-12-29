@@ -50,7 +50,12 @@ export function createBcpDrPlan(input: {
 
 export function updateBcpDrPlan(
   id: string,
-  input: { planDocumentId?: string; rtoHours?: number; rpoHours?: number },
+  // Null empties a figure; leaving it out changes nothing.
+  input: {
+    planDocumentId?: string;
+    rtoHours?: number | null;
+    rpoHours?: number | null;
+  },
 ): Promise<BcpDrPlan> {
   return apiPatch(`/bcp-dr-plans/${id}`, input);
 }

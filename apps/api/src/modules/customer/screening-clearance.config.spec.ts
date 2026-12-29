@@ -52,14 +52,15 @@ describe('owner decision 167/6 — the clearance pair is registered', () => {
     expect(pair.checkerPermission).toBe('sanctions.screen');
   });
 
-  it('the registry now holds eighteen pairs, and seventeen of them are NOT this one', () => {
+  it('the registry now holds nineteen pairs, and eighteen of them are NOT this one', () => {
     // Non-vacuity for the two assertions above: a registry that had somehow lost its other rows
     // would let a `find` succeed and prove nothing about the pair being an addition.
     //
     // 17 -> 18 on 2026-12-06, owner decision 193 ruling 1: the needs assessment's reviewer and
     // its approver. ⚠️ The TITLE moved with the figure — a name that contradicts its body is a
     // false record where a reader looks first, which is this repository's own standing rule.
-    expect(MAKER_CHECKER_REGISTRY).toHaveLength(18);
+    // 18 -> 19 on 2026-12-28, module 11: asking to delete a backup, and answering.
+    expect(MAKER_CHECKER_REGISTRY).toHaveLength(19);
     expect(
       MAKER_CHECKER_REGISTRY.filter((p) => p.entityType === 'ScreeningMatch'),
     ).toHaveLength(1);

@@ -80,7 +80,8 @@ const MISSING_DESCRIPTION_BUDGET = 0;
 // 232 -> 231 on 2026-12-28: `training.record` has its own words in both languages (decision 236).
 // 231 -> 241 the same day (module 16): its ten new codes carry the catalogue's own English.
 // 241 -> 243 (module 7): `invoice.cancel` and `opening-balance.record`, the same way.
-const CARRIED_ENGLISH_BUDGET = 243;
+// 243 -> 249 the same day (module 11): its six new codes carry the catalogue's own English.
+const CARRIED_ENGLISH_BUDGET = 249;
 
 /**
  * CODES WHOSE ARABIC IS **NOT** THE OWNER'S, and the balance check that stops this list rotting.
@@ -389,6 +390,13 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'mandate.request',
   'mandate.withdraw',
   'privacy-notice.notify',
+  // MODULE 11 (2026-12-31) — six codes for records and data protection. Register §٧٠.
+  'backup-deletion.request',
+  'backup-deletion.approve',
+  'dpia-assessment.read',
+  'dpia-assessment.manage',
+  'dpia-assessment.sign',
+  'office-data.export',
   // MODULE 16 (2026-12-30) — ten codes for the staff module. Register §٦٨.
   'declared-act.two-types.declare',
   'declared-act.staff-vacancy.declare',

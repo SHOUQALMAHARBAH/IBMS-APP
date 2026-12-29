@@ -1,4 +1,5 @@
 import { ensureSystemAccount } from './system-account';
+import { OPEN_FILE } from './demo-open-file';
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
 import * as bcrypt from 'bcryptjs';
@@ -378,7 +379,13 @@ export async function leaveWalkableStatesForOfficeC(
      *   than a waiting one.
      */
     let withoutFile = await rawPrisma.customer.findFirst({
-      where: { organizationId: ORG_C_ID, kycRecords: { none: {} } },
+      where: {
+        organizationId: ORG_C_ID,
+        kycRecords: { none: {} },
+        // Whoever opens the file is the one answerable for the customer: anybody else's is a 404.
+        ownerUserId: manager.id,
+        ...OPEN_FILE,
+      },
       select: { id: true },
     });
     if (!withoutFile) {

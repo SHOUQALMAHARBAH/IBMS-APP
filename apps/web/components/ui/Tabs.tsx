@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   tabButton,
   tabCount,
@@ -102,6 +102,25 @@ export function Tabs({
   ...dataAttributes
 }: TabsProps) {
   const [opened, setOpened] = useState<string | null>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  // A strip wider than a phone slides, and a link may open a tab nobody pressed: the open one is
+  // brought into it. ⛔ Not `scrollIntoView`, which slides the page round the strip as well.
+  // Again whenever the width changes: a phone that is turned would hide it.
+  useEffect(() => {
+    const showOpenTab = () => {
+      const box = strip.current;
+      const tab = box?.querySelector('[aria-selected="true"]');
+      if (!box || !tab || box.scrollWidth <= box.clientWidth) return;
+      const outer = box.getBoundingClientRect();
+      const inner = tab.getBoundingClientRect();
+      if (inner.left < outer.left) box.scrollLeft += inner.left - outer.left;
+      else if (inner.right > outer.right)
+        box.scrollLeft += inner.right - outer.right;
+    };
+    showOpenTab();
+    window.addEventListener('resize', showOpenTab);
+    return () => window.removeEventListener('resize', showOpenTab);
+  }, [active, tabs.length]);
   if (tabs.length === 0) return null;
 
   const button = (tab: TabItem) => {
@@ -129,14 +148,21 @@ export function Tabs({
   const groups = [...new Set(tabs.flatMap((tab) => tab.group ?? []))];
   if (groups.length === 0) {
     return (
-      <div role="tablist" aria-label={label} style={tabStrip} {...dataAttributes}>
+      <div
+        ref={strip}
+        role="tablist"
+        aria-label={label}
+        style={tabStrip}
+        {...dataAttributes}
+      >
         {tabs.map(button)}
       </div>
     );
   }
 
   // The group on show on a phone: the one just pressed, else the one the open tab is in.
-  const shown = opened ?? tabs.find((tab) => tab.key === active)?.group ?? groups[0];
+  const shown =
+    opened ?? tabs.find((tab) => tab.key === active)?.group ?? groups[0];
   return (
     <div style={tabGroups} data-tab-groups="" {...dataAttributes}>
       <div role="group" aria-label={groupsLabel ?? label} data-tab-group-row="">

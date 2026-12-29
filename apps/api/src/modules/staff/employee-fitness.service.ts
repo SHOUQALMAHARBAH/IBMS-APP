@@ -13,8 +13,10 @@ import { LegalValueRepository } from '../../repositories/legal-value.repository'
 import {
   StaffRepository,
   type EmployeeFileRow,
+  type EntryPaperPlace,
 } from '../../repositories/staff.repository';
 import { AuditService } from '../audit/audit.service';
+import { SlaTimerService } from '../sla/sla-timer.service';
 import {
   notAfterToday,
   servedPaper,
@@ -22,6 +24,7 @@ import {
 } from '../regulatory-returns/regulatory-shared';
 import { dayFromIso } from '../regulatory-returns/regulatory-returns.config';
 import type {
+  AddEntryPaperDto,
   ExamDto,
   ExperienceDto,
   FitnessStandingDto,
@@ -48,6 +51,7 @@ import {
   lineView,
   safeAudit,
   storeStaffPaper,
+  staffAlertDays,
 } from './staff-shared';
 
 const PAPERS = 'EMPLOYEE_FILE_PAPER' as const;
@@ -68,6 +72,61 @@ const FIGURES = [
   'EXAM_REAPPLY_WAIT_MONTHS',
   'EXAM_REAPPLY_COURSE_HOURS_MIN',
 ] as const;
+
+const ENTRY_TABLE = {
+  QUALIFICATION: 'EmployeeQualification',
+  EXPERIENCE: 'EmployeeExperience',
+  EXAM: 'EmployeeExamRecord',
+  DECLARATION: 'EmployeeYearlyDeclaration',
+} as const;
+
+/** The paper each entry was saved with, or was given first. */
+function firstPapers(file: EmployeeFileRow): string[] {
+  return [
+    ...file.qualifications.map((q) => q.documentId),
+    ...file.experiences.flatMap((e) => [
+      e.certifiedLetterDocumentId,
+      e.jobDescriptionDocumentId,
+      e.socialSecurityDocumentId,
+    ]),
+    ...file.examRecords.map((e) => e.documentId),
+    ...file.yearlyDeclarations.map((d) => d.documentId),
+  ].filter((id): id is string => id !== null);
+}
+
+const EXPERIENCE_PLACE = {
+  CERTIFIED_LETTER: 'certifiedLetterDocumentId',
+  JOB_DESCRIPTION: 'jobDescriptionDocumentId',
+  SOCIAL_SECURITY: 'socialSecurityDocumentId',
+} as const;
+
+/** The entry a late paper goes to: its place, and the paper already there. NULL: not open here. */
+function openEntry(
+  file: EmployeeFileRow,
+  dto: AddEntryPaperDto,
+): { place: EntryPaperPlace | null; first: string | null } | null {
+  const isIt = (row: { id: string; withdrawnAt?: Date | null }) =>
+    row.id === dto.id && (row.withdrawnAt ?? null) === null;
+  if (dto.kind === 'EXPERIENCE') {
+    const row = file.experiences.find(isIt);
+    if (row === undefined) return null;
+    const place = EXPERIENCE_PLACE[dto.place!];
+    return { place, first: row[place] };
+  }
+  const row = (
+    dto.kind === 'QUALIFICATION'
+      ? file.qualifications
+      : dto.kind === 'EXAM'
+        ? file.examRecords
+        : file.yearlyDeclarations
+  ).find(isIt);
+  return row === undefined
+    ? null
+    : {
+        place: dto.kind === 'DECLARATION' ? null : dto.kind,
+        first: row.documentId,
+      };
+}
 
 /** What an employee's file still lacks. ⛔ Never a verdict: a list of what is not recorded. */
 export type FitnessGap =
@@ -99,6 +158,7 @@ export class EmployeeFitnessService {
     private readonly legalValues: LegalValueRepository,
     private readonly documents: DocumentRepository,
     private readonly audit: AuditService,
+    private readonly durations: SlaTimerService,
   ) {}
 
   private async file(id: string): Promise<EmployeeFileRow> {
@@ -109,11 +169,14 @@ export class EmployeeFitnessService {
 
   async view(id: string, now: Date = new Date()) {
     const today = todayInJordan(now);
-    const [file, figures] = await Promise.all([
+    const [file, figures, alertDays] = await Promise.all([
       this.file(id),
       figuresInForce(this.legalValues, FIGURES, today),
+      staffAlertDays(this.durations, now),
     ]);
+    const trails = await this.repo.paperTrails(firstPapers(file));
     const names = await this.repo.userNames([
+      ...[...trails.values()].flat().map((p) => p.uploadedByUserId),
       file.residenceRecordedByUserId,
       ...[
         ...file.qualifications,
@@ -124,6 +187,12 @@ export class EmployeeFitnessService {
     ]);
     const nameOf = (userId: string | null) =>
       userId === null ? null : (names.get(userId) ?? null);
+    const papers = (first: string | null) =>
+      (first === null ? [] : (trails.get(first) ?? [])).map((p) => ({
+        documentId: p.id,
+        addedByName: nameOf(p.uploadedByUserId),
+        addedAt: p.createdAt.toISOString(),
+      }));
     const stamp = (row: {
       recordedByUserId: string;
       recordedAt: Date;
@@ -265,7 +334,7 @@ export class EmployeeFitnessService {
         worksFullTime: file.worksFullTime,
         recordedByName: nameOf(file.residenceRecordedByUserId),
         recordedAt: file.residenceRecordedAt?.toISOString() ?? null,
-        clause: '٢٢/هـ',
+        clause: '22/هـ',
         articleText: ARTICLE_22_E,
       },
       ladder:
@@ -295,9 +364,10 @@ export class EmployeeFitnessService {
         issuer: q.issuer,
         awardedOn: isoOrNull(q.awardedOn),
         expiresOn: isoOrNull(q.expiresOn),
-        expiry: expiryState(q.expiresOn, today),
+        expiry: expiryState(q.expiresOn, today, alertDays),
         servesSpecialLines: q.servesSpecialLines,
         documentId: q.documentId,
+        papers: papers(q.documentId),
         ...stamp(q),
       })),
       experiences: file.experiences.map((e) => ({
@@ -311,6 +381,9 @@ export class EmployeeFitnessService {
         certifiedLetterDocumentId: e.certifiedLetterDocumentId,
         jobDescriptionDocumentId: e.jobDescriptionDocumentId,
         socialSecurityDocumentId: e.socialSecurityDocumentId,
+        certifiedLetterPapers: papers(e.certifiedLetterDocumentId),
+        jobDescriptionPapers: papers(e.jobDescriptionDocumentId),
+        socialSecurityPapers: papers(e.socialSecurityDocumentId),
         ...stamp(e),
       })),
       exams: file.examRecords.map((e) => ({
@@ -321,6 +394,7 @@ export class EmployeeFitnessService {
         exemptionGround: e.exemptionGround,
         note: e.note,
         documentId: e.documentId,
+        papers: papers(e.documentId),
         ...stamp(e),
       })),
       exam:
@@ -338,7 +412,7 @@ export class EmployeeFitnessService {
         asked: declarationAsked,
         year,
         recordedThisYear: declaredThisYear,
-        clause: '٢٢/و',
+        clause: '22/و',
         intro: ARTICLE_22_F.intro,
         executiveWork: ARTICLE_22_F.executiveWork,
         otherBroker: ARTICLE_22_F.otherBroker,
@@ -351,6 +425,7 @@ export class EmployeeFitnessService {
         noOtherBrokerInterest: d.noOtherBrokerInterest,
         note: d.note,
         documentId: d.documentId,
+        papers: papers(d.documentId),
         recordedByName: nameOf(d.recordedByUserId),
         recordedAt: d.recordedAt.toISOString(),
       })),
@@ -367,16 +442,10 @@ export class EmployeeFitnessService {
     actorUserId: string,
   ): Promise<ServedPaper> {
     const file = await this.file(employeeId);
+    const trails = await this.repo.paperTrails(firstPapers(file));
     const own = new Set(
       [
-        ...file.qualifications.map((q) => q.documentId),
-        ...file.experiences.flatMap((e) => [
-          e.certifiedLetterDocumentId,
-          e.jobDescriptionDocumentId,
-          e.socialSecurityDocumentId,
-        ]),
-        ...file.examRecords.map((e) => e.documentId),
-        ...file.yearlyDeclarations.map((d) => d.documentId),
+        ...[...trails.values()].flat().map((p) => p.id),
         ...file.cbjApprovalBranches.map((b) => b.documentId),
       ].filter((id): id is string => id !== null),
     );
@@ -622,6 +691,73 @@ export class EmployeeFitnessService {
     return this.view(id, now);
   }
 
+  /**
+   * Module 11 — a paper that arrived after its entry was saved.
+   *
+   * It is ADDED: an empty place takes it, and where a paper is already there it stands after that
+   * one, with who added it and when. Nothing is replaced. A yearly declaration is written once, so
+   * one saved with no paper takes none: a newer declaration for the year carries it.
+   */
+  async addEntryPaper(
+    id: string,
+    dto: AddEntryPaperDto,
+    actorUserId: string,
+    now: Date = new Date(),
+  ) {
+    const file = await this.file(id);
+    const entry = openEntry(file, dto);
+    if (entry === null) {
+      throw new ConflictException(
+        refusal(
+          'STAFF_ENTRY_ALREADY_WITHDRAWN',
+          'This entry was already withdrawn, or is not on this employee’s file. Open the file again.',
+        ),
+      );
+    }
+    if (entry.first === null && entry.place === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DECLARATION_SAVED_WITHOUT_ITS_PAPER',
+          'A yearly declaration is written once. Record a newer one for the same year with its paper.',
+        ),
+      );
+    }
+    await claimPapers(this.repo, PAPERS, [dto.documentId], actorUserId);
+    let added: boolean;
+    if (entry.first === null) {
+      added = await this.repo.fillEmptyPaper(
+        entry.place!,
+        dto.id,
+        id,
+        dto.documentId,
+      );
+    } else {
+      const trail = (await this.repo.paperTrails([entry.first])).get(
+        entry.first,
+      );
+      added = await this.repo.addPaperAfter(
+        trail?.at(-1)?.id ?? entry.first,
+        dto.documentId,
+      );
+    }
+    if (!added) {
+      throw new ConflictException(
+        refusal(
+          'STAFF_ENTRY_CHANGED_SINCE_OPENED',
+          'Somebody changed this entry a moment ago. Open the file again, then add the paper.',
+        ),
+      );
+    }
+    await safeAudit(this.audit, this.logger, {
+      userId: actorUserId,
+      action: 'UPDATE',
+      entityType: ENTRY_TABLE[dto.kind],
+      entityId: dto.id,
+      afterValue: { employeeId: id, documentId: dto.documentId },
+    });
+    return this.view(id, now);
+  }
+
   async withdraw(
     id: string,
     dto: WithdrawFitnessEntryDto,
@@ -647,12 +783,7 @@ export class EmployeeFitnessService {
     await safeAudit(this.audit, this.logger, {
       userId: actorUserId,
       action: 'DISCARD',
-      entityType:
-        dto.kind === 'QUALIFICATION'
-          ? 'EmployeeQualification'
-          : dto.kind === 'EXPERIENCE'
-            ? 'EmployeeExperience'
-            : 'EmployeeExamRecord',
+      entityType: ENTRY_TABLE[dto.kind],
       entityId: dto.id,
       afterValue: { employeeId: id, reason: dto.reason },
     });

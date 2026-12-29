@@ -366,10 +366,11 @@ describe('Document Management (e2e) — backlog Part C #70', () => {
         fileName: 'claim-form.pdf',
         storageRef: 's3://ibms/doc-e2e/claim-form.pdf',
         uploadedByUserId: claimsOfficer.userId,
+        // Written with the claim it belongs to: a document of nothing is refused (module 11 item 8).
+        claimDocuments: {
+          create: { claimId: claim.id, docType: 'claim_form' },
+        },
       },
-    });
-    await prisma.claimDocument.create({
-      data: { claimId: claim.id, documentId: doc.id, docType: 'claim_form' },
     });
 
     await request(app.getHttpServer())

@@ -77,6 +77,8 @@ export default function DpiaScreeningsPage() {
   const { user, isLoading } = useAuth();
   const { t, language } = useLanguage();
   const canManage = hasAnyPermission(user, ROLES);
+  // MODULE 11 item 9 — the full form is written on its own screen, under its own code.
+  const canStartFull = hasAnyPermission(user, ['dpia-assessment.manage']);
 
   const [rows, setRows] = useState<DpiaScreening[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -196,6 +198,16 @@ export default function DpiaScreeningsPage() {
                     {t('dpiaEscalateButton')}
                   </Button>
                 </>
+              ) : r.outcome === 'ESCALATED_FULL_DPIA' && canStartFull ? (
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    router.push(`/dpia-assessments?screening=${r.id}`)
+                  }
+                  data-full-assessment={r.id}
+                >
+                  {t('m11dDpiaFullNeeded')}
+                </Button>
               ) : undefined,
             })) ?? null,
           loadError,

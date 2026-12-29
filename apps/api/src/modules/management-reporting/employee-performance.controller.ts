@@ -6,6 +6,7 @@ import { ListEmployeePerformanceQueryDto } from './dto/list-employee-performance
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * Process 61 — `employee-performance.view` (already pre-seeded, Manager/
@@ -17,6 +18,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * as an HTTP "run for everybody" trigger.
  */
 @ApiTags('management-reporting')
+@ReachesBlockedRecords('a figure counts every record it always counted')
 @Controller('employee-performance')
 export class EmployeePerformanceController {
   constructor(private readonly performance: EmployeePerformanceService) {}

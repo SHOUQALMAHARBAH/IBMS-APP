@@ -6,6 +6,8 @@ import {
   IsString,
   IsUUID,
   Length,
+  Max,
+  Min,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { emptyStringToUndefined } from '../../../common/dto.util';
@@ -48,6 +50,15 @@ export class ListAuditTrailQueryDto {
   @Transform(emptyStringToUndefined)
   @IsISO8601()
   to?: string;
+
+  /** «العميل رقم 50»: everything written on one customer's records. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
+  @IsInt()
+  @Min(1)
+  @Max(2_147_483_647)
+  customerNumber?: number;
 
   /** 0-based; out-of-range values are clamped rather than rejected — see
    *  `common/pagination.ts`. */

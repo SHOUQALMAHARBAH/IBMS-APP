@@ -231,3 +231,60 @@ test("the next-test-due input has a real label now — it had none at all", asyn
     "6‏/9‏/2027",
   );
 });
+
+/* MODULE 11 item 14 — the plan is corrected where it is read; its scenario is not. */
+test("a plan's two figures are corrected, and the correction is there after leaving", async ({
+  page,
+}) => {
+  await mockAuth(page, ["SYSTEM_SECURITY_ADMINISTRATOR"]);
+  let plan: Record<string, unknown> = { ...PLAN };
+  const sent: unknown[] = [];
+  await page.route("http://localhost:4000/bcp-dr-plans/coverage", (route) =>
+    route.fulfill({
+      status: 200,
+      json: [
+        { scenario: "system_outage", hasPlan: true, plans: [plan] },
+        ...COVERAGE.slice(1),
+      ],
+    }),
+  );
+  await page.route("http://localhost:4000/bcp-dr-plans/plan-1", (route) => {
+    const body = route.request().postDataJSON() as Record<string, unknown>;
+    sent.push(body);
+    plan = { ...plan, ...body };
+    return route.fulfill({ status: 200, json: plan });
+  });
+
+  await page.goto("/bcp-dr-plans");
+  await page.locator('[data-edit-plan="plan-1"]').click();
+  const panel = page.getByTestId("bcp-create-panel");
+  await expect(panel.locator('input[name="rtoHours"]')).toHaveValue("4");
+  await expect(panel.locator('input[name="rpoHours"]')).toHaveValue("24");
+  await expect(panel.locator("output")).toHaveText("System outage");
+  await panel.locator('input[name="rtoHours"]').fill("6");
+  await panel.locator('input[name="rpoHours"]').fill("");
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel).toBeHidden();
+  expect(sent).toEqual([{ rtoHours: 6, rpoHours: null }]);
+
+  await page.goto("/dpo-workspace");
+  await page.goto("/bcp-dr-plans");
+  await expect(page.getByRole("cell", { name: "6", exact: true })).toBeVisible();
+});
+
+test("a correction that was refused says so in the panel", async ({ page }) => {
+  await mockAuth(page, ["SYSTEM_SECURITY_ADMINISTRATOR"]);
+  await page.route("http://localhost:4000/bcp-dr-plans/coverage", (route) =>
+    route.fulfill({ status: 200, json: COVERAGE }),
+  );
+  await page.route("http://localhost:4000/bcp-dr-plans/plan-1", (route) =>
+    route.fulfill({ status: 500, json: { statusCode: 500 } }),
+  );
+  await page.goto("/bcp-dr-plans");
+  await page.locator('[data-edit-plan="plan-1"]').click();
+  const panel = page.getByTestId("bcp-create-panel");
+  await panel.locator('input[name="rtoHours"]').fill("9");
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel).toContainText("Something went wrong — try again.");
+  await expect(panel.locator('input[name="rtoHours"]')).toHaveValue("9");
+});

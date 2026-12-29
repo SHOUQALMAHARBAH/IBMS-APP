@@ -45,6 +45,10 @@ const ABSENT: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     noBeneficialOwnerReason: 'سبب عدم وجود مالك: يُكتَب في ملف العميل',
     noBeneficialOwnerReasonByUserId: SYSTEM,
     noBeneficialOwnerReasonAt: SYSTEM,
+    // Module 11 (owner decision 240): the number is the server's, and the two dates are the record's life.
+    customerNumber: SYSTEM,
+    blockedOn: SYSTEM,
+    identityErasedAt: SYSTEM,
   },
   UltimateBeneficialOwner: {
     id: SYSTEM,

@@ -4,6 +4,7 @@ import cookieParser from 'cookie-parser';
 import type { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
 import { rawPrisma } from '../tenant-prisma';
+import { watchTheTrail } from './audit-watch';
 import { securityHeaders } from '../../src/common/security-headers.middleware';
 import { validationExceptionFactory } from '../../src/common/validation-failures';
 
@@ -179,6 +180,8 @@ export async function createTestApp(
   }).compile();
 
   const app = moduleFixture.createNestApplication();
+  // Every spec is a test of decision 240/1. The demo scripts are not specs and are not watched.
+  if (!options.multipleOrganizationsAreExpected) watchTheTrail(app);
   app.use(cookieParser());
   // No-ops here (NODE_ENV isn't 'production' under vitest) — registered
   // anyway so a test that sets NODE_ENV=production mid-run gets the real

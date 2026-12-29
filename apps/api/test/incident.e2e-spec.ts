@@ -114,6 +114,26 @@ async function makeUserWithRoleId(
   return created;
 }
 
+/** MODULE 11 item 10 — the step names only bodies a recorded notice was given to. */
+async function noticeTo(
+  app: INestApplication<App>,
+  id: string,
+  token: string,
+  party: string,
+) {
+  await request(app.getHttpServer())
+    .post(`/incidents/${id}/notices`)
+    .set(bearer(token))
+    .send({
+      party,
+      givenAt: new Date(Date.now() - 60_000).toISOString(),
+      channel: 'e-mail',
+      text: 'What happened and what the office did.',
+    })
+    .expect(201);
+}
+const anHourAgo = () => new Date(Date.now() - 3_600_000).toISOString();
+
 describe('Incident Management (e2e) — backlog Part C #55', () => {
   afterAll(async () => {
     if (sharedApp) await sharedApp.close();
@@ -143,6 +163,7 @@ describe('Incident Management (e2e) — backlog Part C #55', () => {
         title: 'Ransomware on a claims workstation',
         description: 'A claims officer opened a malicious attachment.',
         severity: 'critical',
+        discoveredAt: anHourAgo(),
       })
       .expect(201);
     const incident = created.body as IncidentBody;
@@ -388,6 +409,8 @@ describe('Incident Management (e2e) — backlog Part C #55', () => {
     expect(seniorMgmtAfter).toHaveLength(1);
     expect(seniorMgmtAfter[0].resolvedAt).not.toBeNull();
 
+    for (const party of ['CBJ', 'NCSC', 'PEOPLE_CONCERNED'])
+      await noticeTo(app, incident.id, dpo.accessToken, party);
     // one incident, two regulators — the backlog's own third checkbox
     const notified = await request(app.getHttpServer())
       .post(`/incidents/${incident.id}/notify-regulators`)
@@ -496,6 +519,7 @@ describe('Incident Management (e2e) — backlog Part C #55', () => {
           title: 'Dual-hatted classification',
           description: 'One person holding both halves of the pair.',
           severity: 'critical',
+          discoveredAt: anHourAgo(),
         })
         .expect(201);
       const incidentId = (reported.body as IncidentBody).id;
@@ -583,6 +607,7 @@ describe('Incident Management (e2e) — backlog Part C #55', () => {
         description:
           'One internal report was sent to the wrong distribution list.',
         severity: 'low',
+        discoveredAt: anHourAgo(),
       })
       .expect(201);
     const incident = created.body as IncidentBody;
@@ -647,11 +672,12 @@ describe('Incident Management (e2e) — backlog Part C #55', () => {
       .set(bearer(dpo.accessToken))
       .expect(403);
 
+    await noticeTo(app, incident.id, dpo.accessToken, 'DATA_PROTECTION_UNIT');
     // regulator notification proceeds with no co-sign required
     const notified = await request(app.getHttpServer())
       .post(`/incidents/${incident.id}/notify-regulators`)
       .set(bearer(dpo.accessToken))
-      .send({ regulators: ['Personal_Data_Protection_Council'] })
+      .send({ regulators: ['Personal_Data_Protection_Unit'] })
       .expect(201);
     expect((notified.body as IncidentBody).status).toBe('NOTIFIED');
   });
@@ -681,6 +707,7 @@ describe('Incident Management (e2e) — backlog Part C #55', () => {
         title: 'A lost company laptop',
         description: 'An unencrypted laptop was left on a train.',
         severity: 'high',
+        discoveredAt: anHourAgo(),
       })
       .expect(201);
     const incident = created.body as IncidentBody;

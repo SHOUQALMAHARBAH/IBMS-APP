@@ -20,6 +20,7 @@ import {
   type SelfApprovalViolation,
 } from './internal-controls.config';
 import type { MakerCheckerConstraint } from '../../common/maker-checker-pairs.config';
+import { opensNothing } from '../rbac/codes-that-open-nothing.config';
 import { UserRepository } from '../../repositories/user.repository';
 
 /** The generated Prisma client's delegates all share this much of a shape —
@@ -140,6 +141,7 @@ export class InternalControlsService {
       dbCheckConstraint: pair.dbCheckConstraint,
       dormant: pair.dormant,
       truncated: rows.length >= INTERNAL_CONTROLS_SCAN_LIMIT,
+      retired: opensNothing(pair.checkerPermission),
     };
   }
 
@@ -188,13 +190,23 @@ export class InternalControlsService {
     const seen = new Set(
       recorded.map((row) => {
         const value = (row.afterValue ?? {}) as Prisma.JsonObject;
-        return keyOf(row.entityId, value.pairLabel, value.userId);
+        // The two field names, not the pair's label: the label is a text, and since module 11 the
+        // trail keeps no text. Rows written before it carry both, so both kinds are read here.
+        return keyOf(
+          row.entityId,
+          [value.makerField, value.checkerField],
+          value.userId,
+        );
       }),
     );
     return violations.filter(
       (v) =>
         !seen.has(
-          keyOf(`${v.entityType}:${v.entityId}`, v.pairLabel, v.userId),
+          keyOf(
+            `${v.entityType}:${v.entityId}`,
+            [v.makerField, v.checkerField],
+            v.userId,
+          ),
         ),
     );
   }

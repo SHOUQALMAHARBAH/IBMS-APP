@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { textKeptAs } from './utils/history-text';
 import { freshTotp } from './utils/totp';
 
 /**
@@ -475,12 +476,12 @@ describe('what an insurer offers', () => {
       where: { entityType: 'Insurer', entityId: view.id, action: 'CREATE' },
     });
     expect(entries[0].afterValue).toMatchObject({
-      linesOffered: [
-        'MOTOR_TPL_COMPULSORY',
-        'MOTOR_COMPREHENSIVE',
-        `${FIXTURE_PREFIX} Marine Delay`,
-      ],
+      linesOffered: ['MOTOR_TPL_COMPULSORY', 'MOTOR_COMPREHENSIVE'],
     });
+    // The office's own line has a typed name and no code: it is kept beside the trail (decision 240).
+    expect(await textKeptAs(app!, entries[0], 'linesOffered.2')).toBe(
+      `${FIXTURE_PREFIX} Marine Delay`,
+    );
   }, 300_000);
 
   it('REPLACES the set on a patch, and an empty array clears it', async () => {

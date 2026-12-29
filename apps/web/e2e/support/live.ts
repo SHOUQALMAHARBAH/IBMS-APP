@@ -1257,6 +1257,76 @@ export interface LiveNewOffice {
   /** The administrator's own session, for the product's HTTP routes. Never printed. */
   accessToken: string;
   administratorUserId: string;
+  /** His password and a code nobody has spent, for a second proof on a screen. Never printed. */
+  secondProof: () => Promise<{ password: string; code: string }>;
+}
+
+async function registerThroughTheRoute(
+  ctx: APIRequestContext,
+  auth: Record<string, string>,
+  run: string,
+  legalNameAr: string,
+  registrationExtras: Record<string, unknown>,
+): Promise<string> {
+  const upper = run.toUpperCase();
+  const refs = await ctx.get('/reference-data', { headers: auth });
+  expect(refs.ok(), `GET /reference-data answered ${refs.status()}`).toBe(true);
+  const ref = (await refs.json()) as Record<string, { id: string }[]>;
+  const linesRes = await ctx.get('/insurance-lines', { headers: auth });
+  expect(linesRes.ok(), `GET /insurance-lines answered ${linesRes.status()}`).toBe(true);
+  const lines = (await linesRes.json()) as { id: string; category: string }[];
+  const first = (key: string): string => {
+    const id = ref[key]?.[0]?.id;
+    if (!id) throw new Error(`/reference-data carries no ${key} — the walk database is not seeded`);
+    return id;
+  };
+
+  const certificatePaperId = await storeLivePaper(ctx, auth, 'licence.pdf');
+  const registered = await ctx.post('/provider/brokerage-offices', {
+    headers: auth,
+    data: {
+      code: `WO${upper}`.slice(0, 40),
+      legalName: `Walk Brokerage ${run}`,
+      legalNameAr,
+      legalFormId: first('legalForms'),
+      nationalEstablishmentNo: `NO${upper}`,
+      commercialRegistrationNo: `CO${upper}`,
+      taxNumber: `TO${upper}`,
+      subdomain: `wo${run}`,
+      brokerageKind: 'DIRECT',
+      brokerKind: 'CORPORATE',
+      licenseNumber: `LO${upper}`,
+      licensingAuthorityId: first('licensingAuthorities'),
+      licenseIssuedAt: '2026-03-01',
+      licenseExpiresAt: '2099-12-31',
+      certificatePaperId,
+      licensedLineIds: lines
+        .filter((l) => l.category === 'GENERAL')
+        .slice(0, 2)
+        .map((l) => l.id),
+      countryId: first('countries'),
+      cityId: first('cities'),
+      address: 'عمّان',
+      phone: '+962790000000',
+      email: `office.${run}@example.test`,
+      generalManagerName: 'مدير المكتب التجريبي',
+      complianceOfficerName: 'مسؤول الامتثال التجريبي',
+      complianceOfficerEmail: `compliance.${run}@example.test`,
+      piPolicyNumber: `PI${upper}`,
+      piInsurerName: 'شركة تأمين تجريبية',
+      piCoverageLimit: '250000.000',
+      piExpiresAt: '2099-12-31',
+      bankId: first('banks'),
+      iban: 'JO94CBJO0010000000000131000302',
+      currencyId: first('currencies'),
+      ...registrationExtras,
+    },
+  });
+  expect(
+    registered.ok(),
+    `POST /provider/brokerage-offices answered ${registered.status()}: ${(await registered.text()).slice(0, 300)}`,
+  ).toBe(true);
+  return ((await registered.json()) as { id: string }).id;
 }
 
 /**
@@ -1282,10 +1352,17 @@ export async function signInNewOfficeAdminLive(
    * at registration and nowhere else, and an office without it has nothing to split.
    */
   registrationExtras: Record<string, unknown> = {},
+  /**
+   * Module 11: the registration itself pressed on the provider's own screen. It answers with the
+   * new office's id; everything after it is the same.
+   */
+  registerOnTheScreen?: (office: {
+    run: string;
+    legalNameAr: string;
+  }) => Promise<string>,
 ): Promise<LiveNewOffice> {
   const operatorToken = await providerAccessTokenLive();
   const run = `${Date.now().toString(36)}${randomBytes(2).toString('hex')}`;
-  const upper = run.toUpperCase();
   const administratorEmail = `office.admin.${run}@example.test`;
   const legalNameAr = `مكتب المشية للوساطة ${run}`;
   const firstPassword = `First!${randomBytes(9).toString('base64url')}aZ9`;
@@ -1299,72 +1376,9 @@ export async function signInNewOfficeAdminLive(
   let administratorUserId: string;
   try {
     const auth = { Authorization: `Bearer ${operatorToken}` };
-    const refs = await ctx.get('/reference-data', { headers: auth });
-    expect(refs.ok(), `GET /reference-data answered ${refs.status()}`).toBe(
-      true,
-    );
-    const ref = (await refs.json()) as Record<string, { id: string }[]>;
-    const linesRes = await ctx.get('/insurance-lines', { headers: auth });
-    expect(
-      linesRes.ok(),
-      `GET /insurance-lines answered ${linesRes.status()}`,
-    ).toBe(true);
-    const lines = (await linesRes.json()) as { id: string; category: string }[];
-    const first = (key: string): string => {
-      const id = ref[key]?.[0]?.id;
-      if (!id)
-        throw new Error(
-          `/reference-data carries no ${key} — the walk database is not seeded`,
-        );
-      return id;
-    };
-
-    const certificatePaperId = await storeLivePaper(ctx, auth, 'licence.pdf');
-    const registered = await ctx.post('/provider/brokerage-offices', {
-      headers: auth,
-      data: {
-        code: `WO${upper}`.slice(0, 40),
-        legalName: `Walk Brokerage ${run}`,
-        legalNameAr,
-        legalFormId: first('legalForms'),
-        nationalEstablishmentNo: `NO${upper}`,
-        commercialRegistrationNo: `CO${upper}`,
-        taxNumber: `TO${upper}`,
-        subdomain: `wo${run}`,
-        brokerageKind: 'DIRECT',
-        brokerKind: 'CORPORATE',
-        licenseNumber: `LO${upper}`,
-        licensingAuthorityId: first('licensingAuthorities'),
-        licenseIssuedAt: '2026-03-01',
-        licenseExpiresAt: '2099-12-31',
-        certificatePaperId,
-        licensedLineIds: lines
-          .filter((l) => l.category === 'GENERAL')
-          .slice(0, 2)
-          .map((l) => l.id),
-        countryId: first('countries'),
-        cityId: first('cities'),
-        address: 'عمّان',
-        phone: '+962790000000',
-        email: `office.${run}@example.test`,
-        generalManagerName: 'مدير المكتب التجريبي',
-        complianceOfficerName: 'مسؤول الامتثال التجريبي',
-        complianceOfficerEmail: `compliance.${run}@example.test`,
-        piPolicyNumber: `PI${upper}`,
-        piInsurerName: 'شركة تأمين تجريبية',
-        piCoverageLimit: '250000.000',
-        piExpiresAt: '2099-12-31',
-        bankId: first('banks'),
-        iban: 'JO94CBJO0010000000000131000302',
-        currencyId: first('currencies'),
-        ...registrationExtras,
-      },
-    });
-    expect(
-      registered.ok(),
-      `POST /provider/brokerage-offices answered ${registered.status()}: ${(await registered.text()).slice(0, 300)}`,
-    ).toBe(true);
-    officeId = ((await registered.json()) as { id: string }).id;
+    officeId = registerOnTheScreen
+      ? await registerOnTheScreen({ run, legalNameAr })
+      : await registerThroughTheRoute(ctx, auth, run, legalNameAr, registrationExtras);
 
     const invited = await ctx.post(
       `/provider/brokerage-offices/${officeId}/administrator`,
@@ -1495,6 +1509,10 @@ export async function signInNewOfficeAdminLive(
     administratorEmail,
     accessToken,
     administratorUserId,
+    secondProof: async () => ({
+      password: chosen,
+      code: await nextUnspentCode(actorKey, secret),
+    }),
   };
 }
 

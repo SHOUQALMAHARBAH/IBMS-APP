@@ -21,6 +21,9 @@ export type LanguagePreference = 'AR' | 'EN';
 // only a masked display value (Part 10.6).
 export interface Customer {
   id: string;
+  /** The customer's serial number in this office (owner decision 240/8). Optional on this type
+   *  because a recorded response may predate it; the api always sends it. */
+  customerNumber?: number;
   prospectId: string | null;
   customerType: CustomerType;
   legalName: string;
@@ -240,10 +243,7 @@ export interface CreateCustomerDocumentInput {
 }
 
 export type RevealableField =
-  | 'nationalId'
-  | 'passportNumber'
-  | 'contactPhone'
-  | 'contactEmail';
+  'nationalId' | 'passportNumber' | 'contactPhone' | 'contactEmail';
 
 export function createCustomer(input: CreateCustomerInput): Promise<Customer> {
   return apiPost('/customers', input);
@@ -305,11 +305,16 @@ export function recordAbandonedDuplicate(input: {
 /**
  * What `GET /customers/search` returns — narrower than a list row, on purpose.
  *
- * No contact fields and no screening discriminators: a picker needs enough to tell two entries apart
- * and nothing more, and this endpoint is reachable by every holder of `customer.read`.
+ * No contact fields: a picker needs enough to tell two entries apart and nothing more, and this
+ * endpoint is reachable by every holder of `customer.read`. The birth year and the masked identity
+ * (owner decision 239) come only to a reader who may open the customer's file; the server decides.
  */
 export interface CustomerSearchResult {
   id: string;
+  /** Optional because a recorded response may predate it; the api always sends it. */
+  customerNumber?: number;
+  birthYear?: number | null;
+  maskedIdentity?: string | null;
   legalName: string;
   customerType: 'INDIVIDUAL' | 'CORPORATE';
   status: Customer['status'];
@@ -320,7 +325,7 @@ export interface CustomerSearchResult {
 /**
  * The one field that finds a named customer — NOT the list route with a filter.
  *
- * `q` is mandatory with a three-character floor server-side, the result is bounded at ten, and every
+ * `q` is mandatory: a customer number, or three characters of a name, server-side; the result is bounded at ten, and every
  * call writes an audit row. Those are the owner's four anti-browsing conditions and they are enforced by
  * the SERVER: this function exists so a screen cannot accidentally reach the unfiltered list instead.
  *
@@ -328,8 +333,15 @@ export interface CustomerSearchResult {
  * individual's national ID or a phone number — both are encrypted with a random IV per value, so there
  * is no equality to test. See `customer.repository.ts#searchForPicker`.
  */
-export function searchCustomers(term: string): Promise<CustomerSearchResult[]> {
-  return apiGet(`/customers/search?q=${encodeURIComponent(term)}`);
+export function searchCustomers(
+  term: string,
+  /** The screens that answer a customer's rights over his data: a blocked file is found too. */
+  purpose?: 'data-rights',
+): Promise<CustomerSearchResult[]> {
+  const query = `q=${encodeURIComponent(term)}`;
+  return apiGet(
+    `/customers/search?${query}${purpose ? `&purpose=${purpose}` : ''}`,
+  );
 }
 
 export function listCustomers(
@@ -365,7 +377,10 @@ export function revealCustomerField(
   return apiPost(`/customers/${id}/reveal-field`, { field, reason });
 }
 
-export function addUbo(customerId: string, input: CreateUboInput): Promise<Ubo> {
+export function addUbo(
+  customerId: string,
+  input: CreateUboInput,
+): Promise<Ubo> {
   return apiPost(`/customers/${customerId}/ubos`, input);
 }
 
@@ -380,7 +395,9 @@ export function addCustomerDocument(
   return apiPost(`/customers/${customerId}/documents`, input);
 }
 
-export function listCustomerDocuments(customerId: string): Promise<CustomerDocument[]> {
+export function listCustomerDocuments(
+  customerId: string,
+): Promise<CustomerDocument[]> {
   return apiGet(`/customers/${customerId}/documents`);
 }
 
@@ -444,7 +461,9 @@ export function updateCustomerContactDetails(
 
 /** At least one of the three fields carries a value — the service refuses an empty
  * correction with a 422, and a screen should not send one. */
-export function hasSomethingToCorrect(input: CustomerContactCorrection): boolean {
+export function hasSomethingToCorrect(
+  input: CustomerContactCorrection,
+): boolean {
   return [input.contactPhone, input.contactEmail, input.registeredAddress].some(
     (v) => (v ?? '').trim() !== '',
   );
@@ -526,15 +545,12 @@ export function hasAnIdentifierToCorrect(
     input.dateOfBirth,
     input.nationality,
     input.passportNumber,
-  ].some(
-    (v) => (v ?? '').trim() !== '',
-  );
+  ].some((v) => (v ?? '').trim() !== '');
   return (
     hasField &&
     input.reason.trim().length >= IDENTIFIER_CORRECTION_REASON_MIN_LENGTH
   );
 }
-
 
 /*
  * ═══════════════════════════════════════════════════════════════════════════════════════════
@@ -728,9 +744,7 @@ export interface CreateInsuredPersonInput {
 export function listInsuredPersons(
   customerId: string,
 ): Promise<InsuredPerson[]> {
-  return apiGet(
-    `/customers/${encodeURIComponent(customerId)}/insured-persons`,
-  );
+  return apiGet(`/customers/${encodeURIComponent(customerId)}/insured-persons`);
 }
 
 export function addInsuredPerson(

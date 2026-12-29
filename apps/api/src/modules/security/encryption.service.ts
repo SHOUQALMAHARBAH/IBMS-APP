@@ -78,6 +78,12 @@ export class EncryptionService {
     encoded: string,
     ctx: KeyUseContext,
   ): Promise<string> {
+    const { keyId, plaintext } = this.open(encoded);
+    await this.logKeyUse('decrypt', keyId, purpose, ctx);
+    return plaintext;
+  }
+
+  private open(encoded: string): { keyId: string; plaintext: string } {
     const [keyId, ivB64, authTagB64, ciphertextB64] = encoded.split(':');
     if (!keyId || !ivB64 || !authTagB64 || !ciphertextB64) {
       throw new Error('Malformed encrypted field value');
@@ -93,11 +99,34 @@ export class EncryptionService {
       decipher.update(Buffer.from(ciphertextB64, 'base64')),
       decipher.final(),
     ]);
-    await this.logKeyUse('decrypt', keyId, purpose, ctx);
-    return plaintext.toString('utf8');
+    return { keyId, plaintext: plaintext.toString('utf8') };
   }
 
   /** A stored FILE: iv(12) + tag(16) + ciphertext, with the key id kept beside it by the caller. */
+  /**
+   * Several short values for ONE screen, with one key-use row for the lot. For a page of search results
+   * only: a caller opening a record uses `decrypt`, whose row names that record.
+   */
+  async decryptMany(
+    purpose: EncryptionPurpose,
+    encoded: readonly (string | null)[],
+    ctx: KeyUseContext,
+  ): Promise<(string | null)[]> {
+    const out: (string | null)[] = [];
+    let keyId: string | null = null;
+    for (const value of encoded) {
+      if (value === null) {
+        out.push(null);
+        continue;
+      }
+      const opened = this.open(value);
+      keyId = opened.keyId;
+      out.push(opened.plaintext);
+    }
+    if (keyId !== null) await this.logKeyUse('decrypt', keyId, purpose, ctx);
+    return out;
+  }
+
   async encryptBytes(
     purpose: EncryptionPurpose,
     plain: Buffer,

@@ -433,6 +433,8 @@ export const SERVED_BY_THEIR_OWN_ROUTES: ReadonlySet<DocumentCategory> =
     'UNFILED_PAPER',
     // A customer's identity card is opened by whoever may read that customer, never by `document.read`.
     'CUSTOMER_PAPER',
+    // Module 11 — a copy of the whole office, opened only by whoever may take one.
+    'OFFICE_DATA_EXPORT',
   ]);
 
 /**
@@ -477,7 +479,8 @@ export async function storeUploadedFile(
       | 'BROKER_LICENSE_CERTIFICATE'
       | 'INSURER_LICENSE_CERTIFICATE'
       | 'OTHER'
-      | 'UNFILED_PAPER';
+      | 'UNFILED_PAPER'
+      | 'OFFICE_DATA_EXPORT';
     /** CONFIDENTIAL unless named: a medical paper is stored HIGHLY_CONFIDENTIAL. */
     classification?: 'CONFIDENTIAL' | 'HIGHLY_CONFIDENTIAL';
     fileName: string;
@@ -489,10 +492,11 @@ export async function storeUploadedFile(
   },
 ): Promise<Document> {
   if (
-    input.category === 'CUSTOMER_MEDICAL_REPORT' &&
+    (input.category === 'CUSTOMER_MEDICAL_REPORT' ||
+      input.category === 'OFFICE_DATA_EXPORT') &&
     input.encryptionKeyId === undefined
   ) {
-    throw new Error('A medical report is stored encrypted or not at all.');
+    throw new Error(`${input.category} is stored encrypted or not at all.`);
   }
   const document = await tx.document.create({
     data: {

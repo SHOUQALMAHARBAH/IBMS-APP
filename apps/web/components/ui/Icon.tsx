@@ -46,12 +46,30 @@ const PATHS = {
     </>
   ),
   /** Ranked quantities — a report, a dashboard. */
+  // The office's copy of its own data: what leaves the box is a copy, and the box stays.
+  'box-out': (
+    <>
+      <path d="M4 11v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8" />
+      <path d="M12 15V4" />
+      <path d="M8 8l4-4 4 4" />
+      <path d="M8 20v-3h8v3" />
+    </>
+  ),
   /** A closed register kept for its retention period. */
   archive: (
     <>
       <path d="M3 8h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
       <path d="M2 4h20v4H2z" />
       <path d="M10 12h4" />
+    </>
+  ),
+  /** The office's own record books, side by side on a shelf (module 11). */
+  'record-shelf': (
+    <>
+      <path d="M4 4h4v15H4z" />
+      <path d="M8 6h4v13H8z" />
+      <path d="m13.5 7.2 3.8-1 3.3 12.4-3.8 1z" />
+      <path d="M2 21h20" />
     </>
   ),
   /** A customer who arrives from another broker or leaves to one — two arrows that pass. */
@@ -255,6 +273,15 @@ const PATHS = {
       <path d="M8 3h8a1.5 1.5 0 0 1 1.5 1.7L16.8 12H7.2l-.7-7.3A1.5 1.5 0 0 1 8 3Z" />
       <path d="M5 15.5h14" />
       <path d="M12 15.5V19M8 21l4-2 4 2" />
+    </>
+  ),
+  /** An official form that people sign row by row. */
+  'signed-form': (
+    <>
+      <path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" />
+      <path d="M8 7h8" />
+      <path d="M8 11h4" />
+      <path d="M8 17.5c1.2-2.6 2.3-2.6 2.6-.6.2 1.3 1 1.3 1.8 0 .5 1 1.6 1 3.6.4" />
     </>
   ),
   /** Contracts served until they end, after the licence stops — time that is running out. */

@@ -1,9 +1,25 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
-import type { AuditAction, AuditLogEntry, Prisma } from '@ibms/db';
+import type {
+  AuditAction,
+  AuditLogEntry,
+  HistoryTextSide,
+  Prisma,
+} from '@ibms/db';
 import { PrismaService } from '../../prisma/prisma.service';
 import { OrgContextService } from '../../common/org-context/org-context.service';
 import type { TenantTransactionClient } from '../../prisma/tenant-scope.extension';
 import { AuditAnomalyDetectionService } from './audit-anomaly-detection.service';
+import { AuditTextVault } from './audit-text-vault.service';
+import {
+  WITHHELD,
+  idsIn,
+  isOwnEntityType,
+  isOwnRecordId,
+  withoutText,
+  type WithheldText,
+} from './audit-safe-value';
+import { customersOfRecords } from './customer-of-record';
 
 export interface RecordAuditEntryInput {
   userId: string;
@@ -13,7 +29,38 @@ export interface RecordAuditEntryInput {
   beforeValue?: Prisma.InputJsonValue;
   afterValue?: Prisma.InputJsonValue;
   isSensitiveDataAccess?: boolean;
+  /** Whose file this act belongs to. Found from the record itself where it hangs on a customer; a caller
+   * whose record does not (a message, a move of an office's own paper) names him here. */
+  customerId?: string | null;
 }
+
+interface PreparedEntry {
+  input: RecordAuditEntryInput;
+  row: Omit<RecordAuditEntryInput, 'customerId'> & {
+    id: string;
+    isSensitiveDataAccess: boolean;
+  };
+  sides: { side: HistoryTextSide; withheld: WithheldText[] }[];
+}
+
+/** The office's client, or the transaction the act itself is running in. */
+type TextWriter = Pick<TenantTransactionClient, '$queryRaw'>;
+
+/** Searches that look for a colleague or a supplier: no customer's erasure has to reach their word. */
+const NOT_FOR_A_CUSTOMER: ReadonlySet<string> = new Set([
+  'User',
+  'EmployeeSearch',
+  'UserSearch',
+  'VendorSearch',
+]);
+
+/** Does this row speak of a record, beside the person who acted? */
+const namesARecord = ({ input, row }: PreparedEntry): boolean =>
+  Boolean(input.customerId) ||
+  NOT_FOR_A_CUSTOMER.has(row.entityType) ||
+  idsIn(row.entityId.split(':'), input.beforeValue, input.afterValue).some(
+    (id) => id !== input.userId,
+  );
 
 /**
  * Thin, append-only wrapper around AuditLogEntry (Part 10.3 — immutable,
@@ -30,11 +77,9 @@ export interface RecordAuditEntryInput {
  * is a personal detail **no erasure request can ever remove** — the PDPL right becomes
  * unsatisfiable for that row, permanently, and no later decision can undo it.
  *
- * Record WHICH fields changed, not the values a person supplied. Where a value genuinely must be
- * recorded, it must be one the subject's own record does not make identifying — the customer
- * contact correction is the worked example: it names the fields that changed and never the
- * encrypted phone or email, while recording the address before and after because that column is
- * not encrypted and a correction history unable to say what the address was is not a history.
+ * Record WHICH fields changed and pass the values a history needs: since owner decision 240 the
+ * service itself takes every text out of the row and keeps it, encrypted, with the record it speaks
+ * about (`RecordHistoryText`). The address before and after a correction is the worked example.
  *
  * The live case that earned this note: the customer bulk import's per-row rejection reasons were
  * about to be persisted so the importer could read them later. One code path builds a reason from
@@ -49,7 +94,98 @@ export class AuditService {
     private readonly prisma: PrismaService,
     private readonly anomalyDetection: AuditAnomalyDetectionService,
     private readonly orgContext: OrgContextService,
+    private readonly vault: AuditTextVault,
   ) {}
+
+  /**
+   * OWNER DECISION 240/1 AND 240/2 — the row as it may stand in a trail nobody can edit, and the texts
+   * that were taken out of it. The texts are written FIRST: if the second write fails, what is left is
+   * an encrypted text that names no event, never an event whose reason was lost.
+   */
+  private prepare(input: RecordAuditEntryInput): PreparedEntry {
+    const id = randomUUID();
+    // Four constants of the encryption service's own, and the vault itself would be called for them.
+    const systemRow = input.action === 'ENCRYPTION_KEY_USED';
+    const before = systemRow
+      ? { value: input.beforeValue, withheld: [] }
+      : withoutText(input.beforeValue);
+    const after = systemRow
+      ? { value: input.afterValue, withheld: [] }
+      : withoutText(input.afterValue);
+    // Two columns more that a route could fill with what somebody typed.
+    const columns: WithheldText[] = [];
+    const kept = (field: string, value: string, own: boolean): string => {
+      if (own) return value;
+      columns.push({ field, text: value });
+      return WITHHELD;
+    };
+    return {
+      input,
+      row: {
+        id,
+        userId: input.userId,
+        action: input.action,
+        entityType: kept(
+          'entityType',
+          input.entityType,
+          isOwnEntityType(input.entityType),
+        ),
+        entityId: kept(
+          'entityId',
+          input.entityId,
+          isOwnRecordId(input.entityId),
+        ),
+        beforeValue: before.value,
+        afterValue: after.value,
+        isSensitiveDataAccess: input.isSensitiveDataAccess ?? false,
+      },
+      sides: [
+        { side: 'BEFORE', withheld: before.withheld },
+        { side: 'AFTER', withheld: [...after.withheld, ...columns] },
+      ],
+    };
+  }
+
+  /**
+   * The encrypted rows of what `prepare` took out, each with the customer it is erased with.
+   *
+   * ⚠️ He is looked up when the caller did not name him: a text that says «سامر» and belongs to nobody
+   * outlives his erasure. A text whose row names no record at all — a customer searched for and not found —
+   * has no file to be kept in and nobody to be erased with, so it is not kept. The row still says that
+   * somebody searched, and when.
+   */
+  private async textRows(
+    client: TextWriter,
+    prepared: readonly PreparedEntry[],
+  ): Promise<Prisma.RecordHistoryTextCreateManyInput[]> {
+    const withText = prepared.filter(
+      (p) => p.sides.some((s) => s.withheld.length > 0) && namesARecord(p),
+    );
+    if (withText.length === 0) return [];
+    const nameless = withText.filter((p) => !p.input.customerId);
+    const found =
+      nameless.length === 0
+        ? new Map<string, string>()
+        : await customersOfRecords(
+            client,
+            nameless.map((p) => p.row),
+          );
+    return withText.flatMap((p) =>
+      this.vault.rowsFor(
+        {
+          auditLogEntryId: p.row.id,
+          entityType: p.row.entityType,
+          entityId: p.row.entityId,
+          customerId:
+            p.input.customerId ??
+            found.get(`${p.row.entityType}:${p.row.entityId}`) ??
+            null,
+          mentioned: [p.input.beforeValue, p.input.afterValue],
+        },
+        p.sides,
+      ),
+    );
+  }
 
   /**
    * The roles the actor held AT THIS MOMENT, from the request context — never resolved later.
@@ -66,17 +202,13 @@ export class AuditService {
   }
 
   async record(input: RecordAuditEntryInput): Promise<void> {
+    const prepared = this.prepare(input);
+    const texts = await this.textRows(this.prisma.client, [prepared]);
+    if (texts.length > 0) {
+      await this.prisma.client.recordHistoryText.createMany({ data: texts });
+    }
     const entry = await this.prisma.client.auditLogEntry.create({
-      data: {
-        userId: input.userId,
-        action: input.action,
-        entityType: input.entityType,
-        entityId: input.entityId,
-        beforeValue: input.beforeValue,
-        afterValue: input.afterValue,
-        isSensitiveDataAccess: input.isSensitiveDataAccess ?? false,
-        ...this.actorRoles(),
-      },
+      data: { ...prepared.row, ...this.actorRoles() },
     });
     await this.anomalyDetection.evaluate(entry);
   }
@@ -96,17 +228,13 @@ export class AuditService {
     tx: TenantTransactionClient,
     input: RecordAuditEntryInput,
   ): Promise<AuditLogEntry> {
+    const prepared = this.prepare(input);
+    const texts = await this.textRows(tx, [prepared]);
+    if (texts.length > 0) {
+      await tx.recordHistoryText.createMany({ data: texts });
+    }
     return tx.auditLogEntry.create({
-      data: {
-        userId: input.userId,
-        action: input.action,
-        entityType: input.entityType,
-        entityId: input.entityId,
-        beforeValue: input.beforeValue,
-        afterValue: input.afterValue,
-        isSensitiveDataAccess: input.isSensitiveDataAccess ?? false,
-        ...this.actorRoles(),
-      },
+      data: { ...prepared.row, ...this.actorRoles() },
     });
   }
 
@@ -133,17 +261,13 @@ export class AuditService {
     // and reading per row would re-enter AsyncLocalStorage 45,000 times for one office's
     // access-recertification cycle.
     const actorRoles = this.actorRoles();
+    const prepared = inputs.map((input) => this.prepare(input));
+    const texts = await this.textRows(this.prisma.client, prepared);
+    if (texts.length > 0) {
+      await this.prisma.client.recordHistoryText.createMany({ data: texts });
+    }
     const entries = await this.prisma.client.auditLogEntry.createManyAndReturn({
-      data: inputs.map((input) => ({
-        userId: input.userId,
-        action: input.action,
-        entityType: input.entityType,
-        entityId: input.entityId,
-        beforeValue: input.beforeValue,
-        afterValue: input.afterValue,
-        isSensitiveDataAccess: input.isSensitiveDataAccess ?? false,
-        ...actorRoles,
-      })),
+      data: prepared.map((p) => ({ ...p.row, ...actorRoles })),
     });
     for (const entry of entries) {
       await this.anomalyDetection.evaluate(entry);

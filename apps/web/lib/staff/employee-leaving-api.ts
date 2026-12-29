@@ -13,13 +13,24 @@ export const LEAVING_WORK_KINDS = [
 ] as const;
 export type LeavingWorkKind = (typeof LEAVING_WORK_KINDS)[number];
 
-export const LEAVING_ELSEWHERE_KINDS = [
+/** Owner decision 239 — each of these goes to a colleague who holds its own permission. */
+export const LEAVING_CODED_KINDS = [
   'screeningCases',
   'dataSubjectRequests',
   'calendarItems',
   'accessReviews',
 ] as const;
-export type LeavingElsewhereKind = (typeof LEAVING_ELSEWHERE_KINDS)[number];
+export type LeavingCodedKind = (typeof LEAVING_CODED_KINDS)[number];
+
+export interface LeavingCodedWork {
+  kind: LeavingCodedKind;
+  /** A count, and no name: whoever hands work over need not be allowed to read a sanctions case. */
+  count: number;
+  /** How many somebody may take today. */
+  movable: number;
+  recipients: { id: string; fullName: string }[];
+  staysBecause: 'NOBODY_HOLDS_IT' | 'ONLY_THE_PERSON_REVIEWED' | null;
+}
 
 export interface LeavingWorkItem {
   id: string;
@@ -27,13 +38,15 @@ export interface LeavingWorkItem {
   label: string | null;
   /** Whose record it is, where the record itself is not a person's. */
   customerName: string | null;
+  /** His file is blocked: his name is not sent. */
+  blocked: boolean;
 }
 
 export interface LeavingHandOver {
   id: string;
   toName: string;
   reason: string;
-  moved: Partial<Record<LeavingWorkKind, number>>;
+  moved: Partial<Record<LeavingWorkKind | LeavingCodedKind, number>>;
   at: string;
 }
 
@@ -42,15 +55,18 @@ export interface EmployeeLeaving {
   fullName: string;
   account: { id: string; isActive: boolean } | null;
   work: Record<LeavingWorkKind, LeavingWorkItem[]> | null;
-  /** Also in his name, and passed on from its own screen. */
-  elsewhere: Record<LeavingElsewhereKind, number> | null;
+  codedWork: LeavingCodedWork[];
   total: number;
+  /** Of the total, how many can be handed over today. */
+  movable: number;
   recipients: { id: string; fullName: string }[];
   history: LeavingHandOver[];
 }
 
 export interface HandOverInput {
-  toUserId: string;
+  /** Absent when nothing of the seven ordinary kinds is open. */
+  toUserId?: string;
+  recipients?: Partial<Record<LeavingCodedKind, string>>;
   reason: string;
   closeAccount: boolean;
 }

@@ -56,6 +56,11 @@ export const NOTIFICATION_KINDS = [
   /* MODULE 16 ITEM 10 — acts declared after the longest term of a vacant post had passed. Rises
    * with every act, to the office's administrator (decision 141/3). */
   'staff_acts_after_term',
+  /* MODULE 11 — an approved erasure that may still be stopped, a paper attached to nothing, and
+   * refused import rows, the last two told two days before they are deleted. */
+  'erasure_waiting',
+  'paper_deletion_near',
+  'import_rows_deletion_near',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -195,6 +200,9 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   suspicion_report_new: 'notifSuspicionReportNew',
   // MODULE 16 ITEM 10 — decision 141/3, «ومعها إشعار لأدمن المكتب في كل مرة».
   staff_acts_after_term: 'm16oNotifAfterTerm',
+  erasure_waiting: 'm11NotifErasureWaiting',
+  paper_deletion_near: 'm11NotifPaperDeletion',
+  import_rows_deletion_near: 'm11NotifImportRowsDeletion',
 };
 
 /**

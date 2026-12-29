@@ -131,6 +131,15 @@ export class BrokerLicenseRepository {
     });
   }
 
+  /** This office's own document; the app connection sees no other's. */
+  async proofDocumentExists(documentId: string): Promise<boolean> {
+    const found = await this.prisma.client.document.findUnique({
+      where: { id: documentId },
+      select: { id: true },
+    });
+    return found !== null;
+  }
+
   /**
    * Records that the renewal application for the term AFTER this one has been filed.
    *

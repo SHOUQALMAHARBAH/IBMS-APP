@@ -536,6 +536,13 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'dpo-officer.read': 'يقرأ ملف مسؤول حماية البيانات',
   'dpo-officer.manage': 'يسجّل مسؤول حماية البيانات وأوراقه',
   'employee.hand-over': 'يسلّم أعمال موظف يترك العمل',
+  // MODULE 11 (2026-12-31) — six codes; the engineer's words, register §٧٠.
+  'backup-deletion.request': 'يطلب حذف نسخة احتياطية',
+  'backup-deletion.approve': 'يوافق على حذف نسخة احتياطية أو يرفضه',
+  'dpia-assessment.read': 'يقرأ تقييمات أثر حماية البيانات',
+  'dpia-assessment.manage': 'يعبّئ تقييم أثر حماية البيانات',
+  'dpia-assessment.sign': 'يوقّع تقييم أثر حماية البيانات',
+  'office-data.export': 'يُخرج نسخة من بيانات المكتب كلها',
   // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company; the engineer's words.
   'gate.request.read': 'يقرأ طلبات العروض الواردة إلى شركته',
   'gate.request.handle': 'يعالج الطلب الوارد: ينقل حالته ويطلب معلومات ويعتذر',

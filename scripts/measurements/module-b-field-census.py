@@ -780,7 +780,7 @@ _free(
     "cdEvidenceRefLabel", "claimEstimatedLossLabel", "correct-dsr", "correct-identifiers-dsr",
     "cycle-label", "dsrRetentionRefPlaceholder", "endorsementPremiumUnsigned",
     "customerFieldNationalId", "customerWizardFileNameLabel", "customerWizardRegistrationNumberLabel",
-    "customerWizardStorageRefLabel", "customerWizardTaxRegLabel", "leadsConsentTextVersionLabel",
+    "customerWizardStorageRefLabel", "customerWizardTaxRegLabel",
     "ownerId", "policy-search", "policyDocFileNamePlaceholder", "policyDocStorageRefPlaceholder",
     "policyIssuedPremiumLabel", "policyPolicyNumberLabel", "prosnExpectedPremium",
     "quoteCommissionRateLabel", "quotePremiumLabel", "rec-threshold", "retrieve-records",
@@ -1214,6 +1214,42 @@ _free(
     "m12lOpWarnReasonLabel",
     "kycHoldReasonLabel",
     "kycQueueRejectReasonPlaceholder",
+)
+
+# MODULE 11 — THE OFFICIAL IMPACT ASSESSMENT AND THE NOTICES OF A BREACH (9 fields, none a list; the
+# closed lists of the form are lists on the screen already).
+_free(
+    "a moment, entered as one: when the incident was discovered and when each notice was given.",
+    "m11dDiscoveredAtLabel",
+    "m11dNoticeGivenAt",
+)
+_free(
+    "what the writer himself says: why serious harm is or is not likely, what a notice said and how "
+    "it was given (the source names no channel), and the notes and the officer's recommendation on "
+    "the official form, which prints a line and no list.",
+    "m11dHarmReason",
+    "m11dNoticeChannel",
+    "m11dNoticeText",
+    "notes",
+    "summary",
+)
+_free(
+    "the subject of an impact assessment, and the job a signer writes beside his name: his listed "
+    "title is offered in the box, and an outside officer has none here.",
+    "m11dDpiaSubject",
+    "m11dDpiaSignJob",
+)
+
+_free(
+    "the serial number of ONE customer, typed to find him in the audit log. A search box and not a "
+    "known set: a list of every customer's number is the customer register itself",
+    "m11aCustomerNumberFilter",
+)
+
+_free(
+    "a search over the blocked customer files (module 11 item 4): a name or a customer's number, to "
+    "find a file. It offers no list because the names of blocked files are not offered anywhere.",
+    "m11BlockedSearch",
 )
 
 # MODULE 16 — A VACANT POST AND THE DATA-PROTECTION OFFICER (3 fields, none a list).

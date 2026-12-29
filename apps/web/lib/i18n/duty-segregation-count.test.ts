@@ -50,6 +50,13 @@ import { lookupOptional } from './translations';
  * their own review. The third pair carries `approvedByUserId` as its checker field, the SAME as
  * the second, so the display collided too — and she gave the qualifier «(اعتمد مراجعته)» for it
  * along with the count word. ⟶ The sentence says «ثماني عشرة» and this file measures eighteen.
+ *
+ * ## MODULE 11 — ONE ROW LEFT THE TABLE AND ONE CAME, AND THE WORD STANDS
+ *
+ * The settlement pair is not shown any more (owner decision 239/23): module 10 closed both of its
+ * acts, so nobody can do either. The registry keeps it for the old settlements, and the table draws
+ * the pairs whose act somebody can do. The same module brought the deletion of a backup copy, which
+ * one person asks for and another approves. Nineteen registered, eighteen shown.
  */
 
 const REPO = join(__dirname, '..', '..', '..', '..');
@@ -79,8 +86,18 @@ const REGISTRY = join(
  */
 const PAPER = join(REPO, 'docs', 'owner-words-message-68.md');
 
-/** The number of pairs the api registers, parsed from the file that declares them. */
-function registeredPairCount(): number {
+const CLOSED_CODES = join(
+  REPO,
+  'apps',
+  'api',
+  'src',
+  'modules',
+  'rbac',
+  'codes-that-open-nothing.config.ts',
+);
+
+/** The checker codes of the registered pairs, one per pair, parsed from the api's own file. */
+function registeredCheckerCodes(): string[] {
   const source = readFileSync(REGISTRY, 'utf8');
   const start = source.indexOf('export const MAKER_CHECKER_REGISTRY = [');
   expect(start, 'MAKER_CHECKER_REGISTRY not found').toBeGreaterThanOrEqual(0);
@@ -91,7 +108,21 @@ function registeredPairCount(): number {
     .slice(start)
     .replace(/\/\*[\s\S]*?\*\//g, ' ')
     .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
-  return [...body.matchAll(/^\s{4}entityType: '/gm)].length;
+  const codes = [...body.matchAll(/^\s{4}checkerPermission: '([^']+)'/gm)].map(
+    (m) => m[1],
+  );
+  // One checker code per pair, or a pair was written in a shape this does not read.
+  expect(codes).toHaveLength(
+    [...body.matchAll(/^\s{4}entityType: '/gm)].length,
+  );
+  return codes;
+}
+
+/** The pairs the table draws: the registered ones whose act is not closed for good. */
+function shownPairCount(): number {
+  const closed = readFileSync(CLOSED_CODES, 'utf8');
+  return registeredCheckerCodes().filter((c) => !closed.includes(`'${c}'`))
+    .length;
 }
 
 /** The count phrase the OWNER ratified, SLICED from the file that records her answer. */
@@ -129,10 +160,11 @@ function ratifiedCountPhrase(): string {
 }
 
 describe('owner decision 157 ruling 11 — the sentence counts the table', () => {
-  it('the registry holds exactly the eighteen pairs her word names', () => {
+  it('the table draws exactly the eighteen pairs her word names, of nineteen registered', () => {
+    expect(registeredCheckerCodes()).toHaveLength(19);
     expect(
-      registeredPairCount(),
-      'MAKER_CHECKER_REGISTRY has changed size. `dutySegIntro` states the count in WORDS, and a ' +
+      shownPairCount(),
+      'The number of pairs the table draws has changed. `dutySegIntro` states the count in WORDS, and a ' +
         "number word is the owner's to give — it cannot be computed here. Ask her for the new " +
         'word (decision 157 ruling 11; decision 180 ruling 5 is the last one she gave), then ' +
         'move this figure with it.',
@@ -162,7 +194,7 @@ describe('owner decision 157 ruling 11 — the sentence counts the table', () =>
     // matcher that found the SAME wrong thing in a comment would not. This pins both ends.
     const raw = readFileSync(REGISTRY, 'utf8');
     expect(raw).toContain('entityType');
-    expect(registeredPairCount()).toBeGreaterThan(0);
+    expect(shownPairCount()).toBeGreaterThan(0);
   });
 
   it('⛔ the NeedsAssessment rows are THREE rows now, and still not de-duplicated', () => {

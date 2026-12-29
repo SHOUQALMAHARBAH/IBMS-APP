@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 627 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 639 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -24,6 +24,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'access-recertification.review.routine',
     'aml.program.read',
     'audit.daily-report.read',
+    'backup-deletion.approve',
     'branch.read',
     'broker-move.manage',
     'broker-move.read',
@@ -65,6 +66,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'declared-act.staff-vacancy.declare',
     'declared-act.two-types.declare',
     'department.read',
+    'dpia-assessment.read',
+    'dpia-assessment.sign',
     'dpo-officer.manage',
     'dpo-officer.read',
     'email.integration.read',
@@ -100,6 +103,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'mandate.read',
     'needs-assessment.approve',
     'needs-assessment.read',
+    'office-data.export',
     'office-vacancy.manage',
     'office-vacancy.read',
     'opportunity.read',
@@ -209,6 +213,9 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'document-history.read',
     'document.create',
     'document.read',
+    'dpia-assessment.manage',
+    'dpia-assessment.read',
+    'dpia-assessment.sign',
     'dpo-officer.manage',
     'dpo-officer.read',
     'dsr.log',
@@ -274,6 +281,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'workflow-history.read',
   ],
   "DATA_PROTECTION_OFFICER": [
+    'backup-deletion.request',
     'consent.manage',
     'cross-border-transfer.approve',
     'customer.all-owners.read',
@@ -282,6 +290,9 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'data-transfer.read',
     'document.delete-override',
     'dpa.approve',
+    'dpia-assessment.manage',
+    'dpia-assessment.read',
+    'dpia-assessment.sign',
     'dpia.review',
     'dpo-officer.read',
     'dpo-workspace.view',
@@ -623,6 +634,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
   "SYSTEM_SECURITY_ADMINISTRATOR": [
     'access-recertification.cycle.start',
     'audit-log.read',
+    'backup-deletion.request',
     'bcp-dr.manage',
     'branch.create',
     'branch.deactivate',
@@ -686,7 +698,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 305 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 311 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -698,6 +710,8 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'access-recertification.cycle.start', module: 'admin', description: "Start an access-recertification cycle", scope: 'OFFICE' },
   { code: 'access-recertification.review', module: 'admin', description: "Review and decide an access-recertification item (never one's own)", scope: 'OFFICE' },
   { code: 'access-recertification.review.routine', module: 'admin', description: "Be assigned access-recertification items routinely, ahead of fallback reviewers — the assignment preference, not the right to decide (that is access-recertification.review)", scope: 'OFFICE' },
+  { code: 'backup-deletion.approve', module: 'admin', description: "Read the requests to delete a backup and approve or refuse each with a written reason. The deletion itself is done where the system is hosted.", scope: 'OFFICE' },
+  { code: 'backup-deletion.request', module: 'admin', description: "Ask for a backup to be deleted: which one, its date and the reason. Nothing is deleted before the office manager approves.", scope: 'OFFICE' },
   { code: 'branch.create', module: 'admin', description: "Create a branch in this office", scope: 'OFFICE' },
   { code: 'branch.deactivate', module: 'admin', description: "Retire a branch so it is no longer offered for new people (existing records keep it)", scope: 'OFFICE' },
   { code: 'branch.read', module: 'admin', description: "View the office's branches", scope: 'OFFICE' },
@@ -708,6 +722,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'department.update', module: 'admin', description: "Rename a department", scope: 'OFFICE' },
   { code: 'diagnostics.view', module: 'admin', description: "See raw technical detail when something fails — the server's own error text, meant for whoever maintains the system rather than for the person doing the work. Nothing is hidden from the audit trail by withholding this; it only decides whether a screen shows the underlying message or a plain sentence", scope: 'OFFICE' },
   { code: 'encryption-key.read', module: 'admin', description: "View encryption key metadata (key id, purpose, active/retired status) — never key material (Part 10.2 key-custodian access)", scope: 'OFFICE' },
+  { code: 'office-data.export', module: 'admin', description: "Ask for a full copy of the office's own data in the format the office chose, download it while it is available, and change the format and the period. Every request and every download is recorded.", scope: 'OFFICE' },
   { code: 'permission.read', module: 'admin', description: "View the global permission catalogue (the codes a role can be granted)", scope: 'OFFICE' },
   { code: 'provider.insurance-company.administrator.invite', module: 'admin', description: "Create the FIRST user account inside an insurance company the provider has registered, and grant it that company's administrator role. Like the brokerage-office invite it crosses a tenancy boundary and is refused once the company has any account. The company administrator it creates holds SIX self-administration codes and nothing more — a company reads its own registry record and has no other capability in this product. The invited administrator is created with NO usable password and signs in by requesting a password reset", scope: 'PLATFORM' },
   { code: 'provider.insurer.register', module: 'admin', description: "Register an insurance company on the platform: its legal identity, its licence number and certificate, the lines it is licensed to underwrite, its published quotation and claims channels, its integration method and its banking details. CREATES A TENANT. Does not touch any brokerage office's own record of that company — an office links its record itself, through its own permission. Grant it only to whoever operates the platform", scope: 'PLATFORM' },
@@ -950,6 +965,9 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'data-sharing.approve', module: 'pdpl', description: "Approve a third-party data-sharing request", scope: 'OFFICE' },
   { code: 'data-sharing.request', module: 'pdpl', description: "Request a one-off data share with a third party", scope: 'OFFICE' },
   { code: 'data-transfer.read', module: 'pdpl', description: "Read the register of data transfers to insurance companies: each time a request for quotes was sent, to which company, for which customer, for what purpose, which categories of data it carried, who sent it and when, and the customer's consent the send relied on. A row is written only by the send itself; this permission does not permit sending, changing or deleting anything", scope: 'OFFICE' },
+  { code: 'dpia-assessment.manage', module: 'pdpl', description: "Create a data-protection impact assessment, fill in the official form with its risks and measures, and close it for signature, after which its text no longer changes.", scope: 'OFFICE' },
+  { code: 'dpia-assessment.read', module: 'pdpl', description: "Open the data-protection impact assessments on the official form, with their risks, measures and signatures, and print them. It does not allow filling anything in.", scope: 'OFFICE' },
+  { code: 'dpia-assessment.sign', module: 'pdpl', description: "Sign one row of the assessment's sign-off table with one's name, job and date. A person signs two rows only in an office that declared combined duties, and the assessment says so.", scope: 'OFFICE' },
   { code: 'dpia.review', module: 'pdpl', description: "Review a DPIA screening result / escalate to a Full DPIA", scope: 'OFFICE' },
   { code: 'dpo-workspace.view', module: 'pdpl', description: "View the DPO Workspace aggregate screen (consent, DSR, incident, DPIA, Legal Hold, cross-border transfer registers)", scope: 'OFFICE' },
   { code: 'dsr.close', module: 'pdpl', description: "Close a Data Subject Request (never closeable while a retention flag is open)", scope: 'OFFICE' },

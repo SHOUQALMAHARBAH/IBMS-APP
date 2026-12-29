@@ -185,6 +185,7 @@ function makeService(
     { findJobTitle: vi.fn() } as unknown as StaffRepository,
     {
       openWork: vi.fn().mockResolvedValue({ customers: [] }),
+      codedWork: vi.fn().mockResolvedValue([]),
     } as unknown as EmployeeLeavingRepository,
   );
   return {

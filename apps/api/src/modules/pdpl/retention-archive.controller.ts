@@ -5,6 +5,7 @@ import { RetrieveBlockedRecordsDto } from './dto/retrieve-blocked-records.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * RETRIEVAL FROM THE BLOCKED PHASE — condition 3 of the archived state, batch 5 group 7c.
@@ -27,6 +28,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * the moment a period changed — the same reason the state itself has no column.
  */
 @ApiTags('pdpl')
+@ReachesBlockedRecords('it is the way in')
 @Controller('retention-archive')
 export class RetentionArchiveController {
   constructor(private readonly archive: RetentionArchiveService) {}

@@ -430,7 +430,9 @@ async function grantCode(roleId: string, code: string): Promise<void> {
 }
 
 async function someCustomerId(): Promise<string> {
+  // An open file: a former customer's is blocked, and the route refuses it before anything else.
   const customer = await rawPrisma.customer.findFirstOrThrow({
+    where: { blockedOn: null, identityErasedAt: null },
     select: { id: true },
   });
   return customer.id;

@@ -23,6 +23,11 @@ export function listDpiaScreenings(outcome?: string): Promise<DpiaScreening[]> {
   return apiGet(`/dpia-screenings${outcome ? `?outcome=${outcome}` : ''}`);
 }
 
+/** One screening, for the full assessment that starts from it. */
+export function getDpiaScreening(id: string): Promise<DpiaScreening> {
+  return apiGet(`/dpia-screenings/${encodeURIComponent(id)}`);
+}
+
 export function createDpiaScreening(body: {
   subjectDescription: string;
   qSensitiveData: boolean;

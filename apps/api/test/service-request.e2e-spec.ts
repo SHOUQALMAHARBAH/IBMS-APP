@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
+import { textsKeptWith } from './utils/history-text';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
 import { freshTotp } from './utils/totp';
@@ -322,6 +323,8 @@ describe('Customer Requests (e2e) — backlog Part C #41', () => {
     const actions = audit.map((a) => a.action);
     expect(actions).toContain('CREATE');
     expect(actions).toContain('UPDATE');
-    expect(JSON.stringify(audit)).toContain(NOTE);
+    // The note is kept beside the row, not in it (owner decision 240).
+    const texts = await textsKeptWith(app, audit);
+    expect(texts.map((t) => t.text)).toContain(NOTE);
   });
 });

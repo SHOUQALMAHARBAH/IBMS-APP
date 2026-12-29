@@ -155,8 +155,10 @@ describe('maker/checker pairs (e2e)', () => {
       status: string;
     }[];
 
-    // One row per pair — the list is the point, not a summary of it.
-    expect(rows).toHaveLength(MAKER_CHECKER_REGISTRY.length);
+    // One row per pair somebody can still act on — the list is the point, not a summary of it. The
+    // settlement pair is off it (owner decision 239/23): module 10 closed both of its acts.
+    expect(rows).toHaveLength(MAKER_CHECKER_REGISTRY.length - 1);
+    expect(rows.map((r) => r.entityType)).not.toContain('Settlement');
     for (const row of rows) {
       expect(['NOBODY', 'SINGLE_HOLDER', 'READY']).toContain(row.status);
       // The status is DERIVED from the count, so a row cannot say READY while reporting nobody.

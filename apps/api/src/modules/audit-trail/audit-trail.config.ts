@@ -4,6 +4,11 @@ import {
   type DocumentCategory,
 } from '@ibms/db';
 import type { Prisma } from '@ibms/db';
+import {
+  changedFieldNames,
+  split,
+  type AuditChange,
+} from './audit-disclosure.config';
 
 /**
  * Process 57 (backlog Part C #57's second checkbox, Domain F — closes
@@ -64,6 +69,22 @@ export interface AuditActorView {
   fullName: string;
 }
 
+/**
+ * Whose record a row is about, read from the LIVE file and never from the row (decision 240/1). `name` is
+ * null once his identity was erased: the number stays, and the screen says so.
+ */
+export interface AuditCustomerView {
+  id: string;
+  customerNumber: number;
+  name: string | null;
+  erased: boolean;
+}
+
+/** One entry opened on its own: what each field held, as far as this reader may read it. */
+export interface AuditEntryDetailView extends AuditLogEntryView {
+  changes: AuditChange[];
+}
+
 export interface AuditLogEntryView {
   id: string;
   userId: string;
@@ -87,6 +108,10 @@ export interface AuditLogEntryView {
    * second place a rename has to reach.
    */
   actorName: string | null;
+  /** Null when the record is nobody's, or when this reader may not be told whose it is. */
+  customer: AuditCustomerView | null;
+  /** The names of the fields this act changed. Their texts are on the entry's own page. */
+  changedFields: string[];
   action: string;
   entityType: string;
   entityId: string;
@@ -105,16 +130,24 @@ export function deriveAuditLogEntryView(
   row: AuditLogEntryRow,
   /** Resolved names for the page, keyed by user id. Absent for the two history reads. */
   names?: Map<string, string>,
+  /** Whose record it is, by audit entry id. */
+  customers?: Map<string, AuditCustomerView>,
 ): AuditLogEntryView {
+  // A row older than module 11 still holds its texts: the list never sends them.
+  const systemRow = row.action === 'ENCRYPTION_KEY_USED';
+  const before = systemRow ? row.beforeValue : split(row.beforeValue).kept;
+  const after = systemRow ? row.afterValue : split(row.afterValue).kept;
   return {
     id: row.id,
     userId: row.userId,
     actorName: names?.get(row.userId) ?? null,
+    customer: customers?.get(row.id) ?? null,
+    changedFields: changedFieldNames(row.action, before, after),
     action: row.action,
     entityType: row.entityType,
     entityId: row.entityId,
-    beforeValue: row.beforeValue,
-    afterValue: row.afterValue,
+    beforeValue: before,
+    afterValue: after,
     isSensitiveDataAccess: row.isSensitiveDataAccess,
     actorRoleIds: row.actorRoleIds,
     actorRoleNames: row.actorRoleNames,

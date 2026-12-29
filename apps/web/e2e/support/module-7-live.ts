@@ -218,7 +218,7 @@ export async function aPolicyToIssue(
 
 /** What every issuing act sends when it is not the thing being shown. */
 export const aContract = (over: Record<string, unknown> = {}) => ({
-  policyNumber: `POL-M7-${Date.now().toString(36).toUpperCase()}`,
+  policyNumber: `POL-M7-${String(Date.now()).slice(-9)}`,
   issuedPremium: '1000.000',
   inceptionDate: day(-30),
   expiryDate: day(335),

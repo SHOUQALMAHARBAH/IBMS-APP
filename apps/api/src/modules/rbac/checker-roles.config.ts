@@ -112,6 +112,8 @@ export const CHECKER_PERMISSIONS: readonly string[] = [
    * with an exception carved out of it.
    */
   'sanctions.screen',
+  // MODULE 11 item 8 — the answer to a request to delete a backup.
+  'backup-deletion.approve',
 ];
 
 /** One role being granted, with what it actually grants. The caller resolves the

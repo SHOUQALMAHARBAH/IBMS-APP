@@ -6,6 +6,7 @@ import { prisma as rawPrisma } from '@ibms/db';
 import {
   attempt,
   bearer,
+  getAs,
   isoDateDaysAgo,
   isoDateDaysFromNow,
   postAs,
@@ -207,12 +208,15 @@ export async function seedDemoModule15(
   }
 
   // ── item 3 — one customer who is not screened says why; the others on that list do not ───
-  const unscreened = await request(app.getHttpServer())
-    .get('/screening-coverage?filter=no-reason&pageSize=1')
-    .set(bearer(compliance.token));
-  const first = (unscreened.body as { items?: { customer: { id: string } }[] })
-    .items?.[0];
-  if (unscreened.status === 200 && first) {
+  const unscreened = await attempt(tally, 'm15NotScreenedRead', () =>
+    getAs<{ items?: { customer: { id: string } }[] }>(
+      app,
+      compliance.token,
+      '/screening-coverage?filter=no-reason&pageSize=1',
+    ),
+  );
+  const first = unscreened?.items?.[0];
+  if (first) {
     await attempt(tally, 'm15NotScreenedReason', () =>
       postAs(
         app,
@@ -252,11 +256,11 @@ async function seedDemoAmlProgramme(
 ): Promise<void> {
   const manages = actors.compliance ?? actors.manager;
   if (!manages) return;
-  const existing = await request(app.getHttpServer())
-    .get('/aml-program/officers')
-    .set(bearer(manages.token));
-  if (existing.status !== 200) return;
-  if (JSON.stringify(existing.body).includes('"OFFICER"')) return;
+  const existing = await attempt(tally, 'm15OfficersRead', () =>
+    getAs(app, manages.token, '/aml-program/officers'),
+  );
+  if (existing === undefined) return;
+  if (JSON.stringify(existing).includes('"OFFICER"')) return;
 
   const officer = manages;
   const deputy = [actors.manager, actors.officeAdmin, actors.finance].find(

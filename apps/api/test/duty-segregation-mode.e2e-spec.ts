@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { textKeptAs } from './utils/history-text';
 import type { App } from 'supertest/types';
 import { prisma, rawPrisma, TEST_ORGANIZATION_ID } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
@@ -242,11 +243,15 @@ describe('duty segregation mode — declaring it (e2e)', () => {
         action: 'UPDATE',
         entityType: 'Organization',
       },
-      select: { afterValue: true, beforeValue: true },
+      select: { id: true, afterValue: true, beforeValue: true },
     });
     expect(rows.length).toBe(1);
     const after = JSON.stringify(rows[0].afterValue);
-    expect(after).toContain('annual review');
+    // Decision 240: the reason is no longer in the row; it is kept, encrypted, beside it.
+    expect(after).not.toContain('annual review');
+    expect(await textKeptAs(app!, rows[0], 'reason')).toContain(
+      'annual review',
+    );
     expect(after).toContain('SEGREGATED');
     // The BEFORE half matters as much: "it was already segregated" is what distinguishes a confirmation from
     // a change, and without it the trail cannot tell them apart.

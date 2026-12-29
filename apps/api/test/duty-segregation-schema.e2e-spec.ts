@@ -327,10 +327,22 @@ describe('duty segregation mode — the database half (e2e)', () => {
     const EVIDENCE_ONLY_COLUMNS = [
       'decisionCombinedDutyActId', // AccessRecertificationItem — the act on the review
     ];
-    const columnRows = await rawPrisma.$queryRaw<{ column_name: string }[]>`
-      SELECT column_name FROM information_schema.columns
+    // MODULE 11 — an assessment's rows are four signatures, not one row with a maker and a checker, so
+    // no CHECK stands behind this column: it names the act that let one person sign a second row.
+    const ACROSS_ROWS = ['DpiaSignature'];
+    const columnRows = await rawPrisma.$queryRaw<
+      { table_name: string; column_name: string }[]
+    >`
+      SELECT table_name, column_name FROM information_schema.columns
        WHERE table_schema = 'public' AND column_name LIKE '%ombinedDutyActId'`;
+    for (const table of ACROSS_ROWS) {
+      expect(
+        columnRows.some((r) => r.table_name === table),
+        `${table} is listed as signing across rows but has no such column`,
+      ).toBe(true);
+    }
     const escapeColumns = columnRows
+      .filter((r) => !ACROSS_ROWS.includes(r.table_name))
       .map((r) => r.column_name)
       .filter((name) => !EVIDENCE_ONLY_COLUMNS.includes(name));
     expect(escapeColumns).toHaveLength(MAKER_CHECKER_REGISTRY.length);

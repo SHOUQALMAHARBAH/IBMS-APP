@@ -37,6 +37,8 @@ import {
 } from '../security/encrypted-fields';
 import {
   canReadAllCustomerOwners,
+  answersDataRights,
+  canReadCustomerFile,
   isCustomerVisibleTo,
 } from '../../common/rbac-visibility.util';
 import { composeFullName } from '../../common/person-name.util';
@@ -99,11 +101,15 @@ export const DUPLICATE_NAME_MATCH_LIMIT = 5;
  */
 export interface CustomerSearchResultView {
   id: string;
+  customerNumber: number;
   legalName: string;
   customerType: CustomerType;
   status: CustomerStatus;
   registrationNumber: string | null;
   taxRegistrationNumber: string | null;
+  /** An individual's, for whoever may open his file. Null for a company and for anybody else. */
+  birthYear: number | null;
+  maskedIdentity: string | null;
 }
 
 /** Masked view of a Customer's own `-- ENCRYPT` fields for the profile
@@ -387,6 +393,9 @@ export class CustomerService {
     // inferred from what was removed.
     return {
       id: customer.id,
+      customerNumber: customer.customerNumber,
+      blockedOn: customer.blockedOn,
+      identityErasedAt: customer.identityErasedAt,
       prospectId: customer.prospectId,
       customerType: customer.customerType,
       legalName: customer.legalName,
@@ -831,6 +840,7 @@ export class CustomerService {
       dto.q,
       CUSTOMER_SEARCH_MAX_RESULTS,
       canReadAllCustomerOwners(actor) ? undefined : actor.id,
+      dto.purpose === 'data-rights' && answersDataRights(actor),
     );
 
     await this.audit.record({
@@ -849,14 +859,62 @@ export class CustomerService {
       isSensitiveDataAccess: true,
     });
 
+    // A blocked file is found by its name and number and shows nothing more of itself.
+    const marks = await this.identityMarks(
+      rows.filter((r) => r.blockedOn === null),
+      actor,
+    );
     return rows.map((r) => ({
       id: r.id,
+      customerNumber: r.customerNumber,
       legalName: r.legalName,
       customerType: r.customerType,
       status: r.status,
       registrationNumber: r.registrationNumber,
       taxRegistrationNumber: r.taxRegistrationNumber,
+      birthYear: marks.get(r.id)?.birthYear ?? null,
+      maskedIdentity: marks.get(r.id)?.maskedIdentity ?? null,
     }));
+  }
+
+  /**
+   * Owner decision 239 — two customers of one name are told apart by the birth year and the last four
+   * characters of the national number or passport. For whoever may open the customer's file, where the
+   * same masked value already stands; anybody else tells them apart by the customer number.
+   *
+   * One key-use row for the page of results and not one per customer: five searches of one name would
+   * otherwise read as five unjustified openings of the same person.
+   */
+  private async identityMarks(
+    rows: readonly Customer[],
+    actor: AuthenticatedUser,
+  ): Promise<
+    Map<string, { birthYear: number | null; maskedIdentity: string | null }>
+  > {
+    const people = rows.filter((r) => r.customerType === 'INDIVIDUAL');
+    if (people.length === 0 || !canReadCustomerFile(actor)) return new Map();
+    const open = await this.encryption.decryptMany(
+      'pii',
+      people.map((r) => r.nationalIdEnc ?? r.passportNumberEnc),
+      {
+        userId: actor.id,
+        entityType: 'CustomerSearch',
+        entityId: actor.id,
+        field: 'nationalIdEnc',
+      },
+    );
+    return new Map(
+      people.map((r, i) => {
+        const value = open[i];
+        return [
+          r.id,
+          {
+            birthYear: r.dateOfBirth?.getUTCFullYear() ?? null,
+            maskedIdentity: value === null ? null : this.reveal.mask(value),
+          },
+        ];
+      }),
+    );
   }
 
   async list(
@@ -890,6 +948,9 @@ export class CustomerService {
         | 'noBeneficialOwnerReason'
         | 'noBeneficialOwnerReasonByUserId'
         | 'noBeneficialOwnerReasonAt'
+        // Neither is ever set on a row this list returns.
+        | 'blockedOn'
+        | 'identityErasedAt'
       > & {
         nationalityNameAr: string | null;
         countryNameAr: string | null;
@@ -956,6 +1017,7 @@ export class CustomerService {
     // what was removed.
     const items = customers.map((customer) => ({
       id: customer.id,
+      customerNumber: customer.customerNumber,
       prospectId: customer.prospectId,
       customerType: customer.customerType,
       legalName: customer.legalName,

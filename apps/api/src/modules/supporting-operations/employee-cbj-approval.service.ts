@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import { AuditService } from '../audit/audit.service';
+import { SlaTimerService } from '../sla/sla-timer.service';
 import { EmployeeRepository } from '../../repositories/employee.repository';
 import { EmployeeCbjApprovalRepository } from '../../repositories/employee-cbj-approval.repository';
 import { BrokerLicenseScopeRepository } from '../../repositories/broker-license-scope.repository';
@@ -33,6 +34,7 @@ import {
   dayOrNull,
   inOrder,
   isoOrNull,
+  staffAlertDays,
 } from '../staff/staff-shared';
 import { assertDeclaration } from '../staff/staff-vacancy-gate.service';
 import { isCalendarDate } from '../../common/is-calendar-date.validator';
@@ -70,6 +72,7 @@ export class EmployeeCbjApprovalService {
     private readonly staff: StaffRepository,
     private readonly acts: DeclaredActRepository,
     private readonly users: UserRepository,
+    private readonly durations: SlaTimerService,
   ) {}
 
   /** The approval as a screen reads it. A person with none reads as nulls and an empty list, never
@@ -77,10 +80,12 @@ export class EmployeeCbjApprovalService {
   async get(employeeId: string): Promise<CbjApprovalView> {
     const employee = await this.employees.findById(employeeId);
     if (!employee) throw new NotFoundException('Employee not found');
-    const today = todayInJordan(new Date());
-    const [branches, acts] = await Promise.all([
+    const now = new Date();
+    const today = todayInJordan(now);
+    const [branches, acts, alertDays] = await Promise.all([
       this.approvals.findBranches(employeeId),
       this.acts.findForRecord('Employee', employeeId),
+      staffAlertDays(this.durations, now),
     ]);
     const twoTypes = acts
       .filter((a) => a.site === ARTICLE_3_A_1_ACT.site)
@@ -101,7 +106,7 @@ export class EmployeeCbjApprovalService {
         code: b.code,
         approvedOn: isoOrNull(b.approvedOn),
         expiresOn: isoOrNull(b.expiresOn),
-        expiry: expiryState(b.expiresOn, today),
+        expiry: expiryState(b.expiresOn, today, alertDays),
         documentId: b.documentId,
       })),
       twoTypes: {

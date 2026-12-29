@@ -15,6 +15,7 @@ import {
 } from 'react';
 import { CONTROL, FieldError } from './Field';
 import { useClearFieldError, useFieldError } from './form-errors';
+import { withWesternDigits } from './normalize-for-search';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { formatDate } from '../../lib/i18n/format';
 import type { Language, TranslationKey } from '../../lib/i18n/translations';
@@ -116,7 +117,7 @@ import {
  */
 export type DetailPart =
   | string
-  | { key: TranslationKey }
+  | { key: TranslationKey; params?: Record<string, string> }
   | { date: string }
   /** A registration number, a reference: literal text that reads LEFT TO RIGHT (decision 233/3). */
   | { ltr: string };
@@ -167,6 +168,8 @@ interface EntitySource {
    * request it knows will 400 or withholds one the server would have answered.
    */
   minChars: number;
+  /** A term that is whole below the floor: a customer NUMBER names one customer at one digit. */
+  wholeBelowFloor?(term: string): boolean;
   /**
    * What to say when somebody has TYPED a term and chosen nothing, and the field is `required`.
    *
@@ -196,6 +199,7 @@ interface EntitySource {
 
 export type EntityKind =
   | 'customer'
+  | 'dataSubject'
   | 'auditActor'
   | 'employee'
   | 'insurer'
@@ -225,6 +229,41 @@ export type EntityKind =
 const VENDOR_TYPE_LABEL_KEY: Record<string, TranslationKey | undefined> =
   ENUM_LABEL.VendorType;
 
+async function findCustomers(
+  term: string,
+  purpose?: 'data-rights',
+): Promise<EntityOption[]> {
+  const rows = await searchCustomers(withWesternDigits(term), purpose);
+  return rows.map((c) => {
+    // The status is a KEY (translated at render); the rest is literal text off the record.
+    const literals = [c.registrationNumber, c.taxRegistrationNumber].filter(
+      (bit): bit is string => Boolean(bit),
+    );
+    const detail: DetailPart[] = [
+      ...(c.customerNumber === undefined
+        ? []
+        : [
+            {
+              key: 'm11sCustomerNumbered' as const,
+              params: { الرقم: String(c.customerNumber) },
+            },
+          ]),
+      ...(c.birthYear
+        ? [
+            {
+              key: 'm11sBornIn' as const,
+              params: { السنة: String(c.birthYear) },
+            },
+          ]
+        : []),
+      ...(c.maskedIdentity ? [{ ltr: c.maskedIdentity }] : []),
+      { key: ENUM_LABEL.CustomerStatus[c.status] },
+      ...literals.map((number) => ({ ltr: number })),
+    ];
+    return { id: c.id, name: c.legalName, detail };
+  });
+}
+
 export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
   /**
    * `GET /customers/search` — the narrow route, NOT `GET /customers?search=`.
@@ -242,9 +281,10 @@ export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
    * clerk's hand carries the NAME too, so nobody was blocked. A convenience does not buy a weakening
    * of that field's protection.
    *
-   * The disambiguation line carries the registration number because that is what tells two companies of
-   * the same name apart, and it is what a person searching BY that number needs echoed back to confirm
-   * they got the right record.
+   * The disambiguation line starts with the customer's number in this office (owner decision 240/8),
+   * then what tells two people of one name apart — the birth year and the last four characters of the
+   * identity (239), which the server sends only to whoever may see them. A company's registration
+   * number does the same work for two companies of one name.
    */
   customer: {
     searchLabel: 'customerPickerSearchLabel',
@@ -255,25 +295,29 @@ export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
     noMatches: 'customerPickerNoMatches',
     error: 'customerPickerSearchError',
     minChars: 3,
+    wholeBelowFloor: (term) => /^\d{1,9}$/.test(withWesternDigits(term)),
     // The two-control version's empty-option placeholder, which has been declared and rendered by
     // nothing since this field replaced it: «— اختر عميلاً —» / '— select a customer —'. Reused
     // rather than written, and the surrounding em dashes are sliced off at the call site because
     // they belong to a dropdown option and not to a validation message.
     chooseOne: 'customerPickerNonePlaceholder',
-    async search(term) {
-      const rows = await searchCustomers(term);
-      return rows.map((c) => {
-        // The status is a KEY (translated at render); the rest is literal text off the record.
-        const literals = [c.registrationNumber, c.taxRegistrationNumber].filter(
-          (bit): bit is string => Boolean(bit),
-        );
-        const detail: DetailPart[] = [
-          { key: ENUM_LABEL.CustomerStatus[c.status] },
-          ...literals.map((number) => ({ ltr: number })),
-        ];
-        return { id: c.id, name: c.legalName, detail };
-      });
-    },
+    search: (term) => findCustomers(term),
+  },
+  /**
+   * Module 11 — a customer on the screens that answer his rights over his own data. It also finds one
+   * whose file is blocked, because those rights did not end with the relationship; the server answers
+   * that only to a holder of those screens' codes, and never with more than his name and number.
+   */
+  dataSubject: {
+    searchLabel: 'customerPickerSearchLabel',
+    placeholder: 'customerPickerSearchLabel',
+    hint: 'entitySearchCustomerPlaceholder',
+    noMatches: 'customerPickerNoMatches',
+    error: 'customerPickerSearchError',
+    minChars: 3,
+    wholeBelowFloor: (term) => /^\d{1,9}$/.test(withWesternDigits(term)),
+    chooseOne: 'customerPickerNonePlaceholder',
+    search: (term) => findCustomers(term, 'data-rights'),
   },
 
   /**
@@ -404,15 +448,20 @@ export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
          * Arabic to an English reader.
          */
         detail: [
-          ...(r.policyNumber ? [] : [{ key: 'entitySearchPolicyUnnumbered' as const }]),
+          ...(r.policyNumber
+            ? []
+            : [{ key: 'entitySearchPolicyUnnumbered' as const }]),
           r.customerLegalName,
           r.insuranceLine,
           /* ⚠️ GUARDED, not cast: `status` is a bare `string` on the wire, and an unmapped
              value would render NOTHING through `translate()` — the silent blank this
              repository already paid for on `/vendors`. An unknown status shows as itself. */
-          (ENUM_LABEL.PolicyStatus as Record<string, TranslationKey | undefined>)[
-            r.status
-          ]
+          (
+            ENUM_LABEL.PolicyStatus as Record<
+              string,
+              TranslationKey | undefined
+            >
+          )[r.status]
             ? {
                 key: (
                   ENUM_LABEL.PolicyStatus as Record<string, TranslationKey>
@@ -684,7 +733,10 @@ const requiredMarkStyle: CSSProperties = {
   marginInlineStart: '0.15rem',
 };
 /** The label and its star on one line; the label keeps its own name. */
-const labelRowStyle: CSSProperties = { display: 'flex', alignItems: 'baseline' };
+const labelRowStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'baseline',
+};
 /** The box and the list that drops from it: the list hangs from the BOX, not from the hint. */
 const boxAndListStyle: CSSProperties = { position: 'relative' };
 const listStyle: CSSProperties = {
@@ -717,6 +769,7 @@ const listStyle: CSSProperties = {
 };
 const optionStyle = (active: boolean): CSSProperties => ({
   padding: 'var(--space-1) var(--space-2)',
+  overflowWrap: 'anywhere',
   cursor: 'pointer',
   background: active ? 'var(--surface-sunken)' : 'transparent',
 });
@@ -806,13 +859,13 @@ const chosenStyle: CSSProperties = {
  */
 function renderDetailPart(
   part: DetailPart,
-  t: (key: TranslationKey) => string,
+  t: (key: TranslationKey, params?: Record<string, string>) => string,
   language: Language,
 ): string {
   if (typeof part === 'string') return part;
   if ('ltr' in part) return part.ltr;
   if ('date' in part) return formatDate(part.date, language);
-  return t(part.key);
+  return t(part.key, part.params);
 }
 
 /** How long after the last keystroke the search runs. */
@@ -927,7 +980,9 @@ export function EntitySearch({
    * the better answer, because a stored copy of "is this term long enough" is a second source of truth
    * for something the term already says.
    */
-  const pastFloor = trimmed.length >= source.minChars;
+  const pastFloor =
+    trimmed.length >= source.minChars ||
+    (source.wholeBelowFloor?.(trimmed) ?? false);
 
   useEffect(() => {
     if (chosen !== null) return;
@@ -1021,9 +1076,25 @@ export function EntitySearch({
   const nameFor = (name: EntityName): string =>
     typeof name === 'string'
       ? name
-      : (language === 'AR' ? name.ar || name.en : name.en);
+      : language === 'AR'
+        ? name.ar || name.en
+        : name.en;
 
   const shown = selected ? nameFor(selected.name) : term;
+
+  /* Drawn piece by piece rather than joined into one string, so a number among the pieces can stand in
+     its own left-to-right box; the text read is unchanged. Translated HERE, so the reader's current
+     language decides — not the language in force when the request went out. */
+  const detailOf = (option: EntityOption) =>
+    (option.detail ?? []).map((part, at) => {
+      const text = renderDetailPart(part, t, language);
+      return (
+        <Fragment key={`${String(at)}-${text}`}>
+          {at > 0 ? ' · ' : ''}
+          {typeof part !== 'string' && 'ltr' in part ? <Ltr>{text}</Ltr> : text}
+        </Fragment>
+      );
+    });
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -1241,27 +1312,8 @@ export function EntitySearch({
         >
           {open
             ? options.map((option, index) => {
-                // Translated HERE, so the reader's current language decides — not the language in force
-                // when the request went out.
-                // Drawn piece by piece rather than joined into one string, so a number among
-                // the pieces can stand in its own left-to-right box; the text read is unchanged.
-                const parts = option.detail ?? [];
                 const detail =
-                  parts.length === 0
-                    ? null
-                    : parts.map((part, at) => {
-                        const text = renderDetailPart(part, t, language);
-                        return (
-                          <Fragment key={`${String(at)}-${text}`}>
-                            {at > 0 ? ' · ' : ''}
-                            {typeof part !== 'string' && 'ltr' in part ? (
-                              <Ltr>{text}</Ltr>
-                            ) : (
-                              text
-                            )}
-                          </Fragment>
-                        );
-                      });
+                  (option.detail ?? []).length === 0 ? null : detailOf(option);
                 return (
                   <li
                     key={option.id}
@@ -1305,7 +1357,15 @@ export function EntitySearch({
           style={belowHintStyle}
           data-entity-search-hint={kind}
         >
-          {t(source.hint)}
+          {/* Once somebody is chosen the box holds a name alone, and two customers may share it:
+              the line under it says which one, in place of a hint nobody needs any more. */}
+          {selected && (selected.detail ?? []).length > 0 ? (
+            <bdi data-entity-search-chosen={selected.id}>
+              {detailOf(selected)}
+            </bdi>
+          ) : (
+            t(source.hint)
+          )}
         </p>
       ) : null}
 

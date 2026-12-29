@@ -5,6 +5,10 @@ import {
   CLAIM_FIGURE_SELECT,
   figureAmountOf,
 } from '../modules/claim/claim-follow.config';
+import {
+  CUSTOMER_ON_A_FIGURE,
+  customerOnAFigure,
+} from '../common/customer-on-a-figure';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   INSURER_IDENTITY_SELECT,
@@ -143,7 +147,7 @@ export class LossRatioRepository {
         policyNumber: true,
         issuedPremium: true,
         requestedPremium: true,
-        customer: { select: { legalName: true } },
+        customer: { select: CUSTOMER_ON_A_FIGURE },
         insurer: { select: INSURER_IDENTITY_SELECT },
         // ⚠️ SPREAD INSIDE THE `select`, NOT ADDED AS AN `include`. Prisma refuses both keys on
         // one argument, so a shared relation constant written as an include is named here by its
@@ -160,7 +164,7 @@ export class LossRatioRepository {
     return policies.map((p) => ({
       id: p.id,
       customerId: p.customerId,
-      customerLegalName: p.customer.legalName,
+      customerLegalName: customerOnAFigure(p.customer),
       insuranceLine: p.insuranceLine,
       insuranceLineAr: insuranceLineNameAr(p),
       insurerId: p.insurerId,

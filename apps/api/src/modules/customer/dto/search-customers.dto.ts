@@ -1,4 +1,10 @@
-import { IsString, MaxLength, MinLength } from 'class-validator';
+import {
+  IsIn,
+  IsOptional,
+  IsString,
+  MaxLength,
+  Matches,
+} from 'class-validator';
 import { Transform } from 'class-transformer';
 import { trimIfString } from '../../../common/dto.util';
 
@@ -30,10 +36,21 @@ import { trimIfString } from '../../../common/dto.util';
 export class SearchCustomersDto {
   @Transform(trimIfString)
   @IsString()
-  @MinLength(3, {
+  /* A customer number is whole at one digit and names one customer; a name is three letters or more. */
+  @Matches(/^(\d{1,9}|[\s\S]{3,})$/, {
     message:
-      'q must be at least 3 characters — a customer search has no "list everyone" mode, by design',
+      'q must be a customer number or at least 3 characters — a customer search has no "list everyone" mode, by design',
   })
   @MaxLength(200)
   q!: string;
+
+  /**
+   * Module 11 — `data-rights`: the field on the data-subject-request and consent screens, which must
+   * also find a customer whose file is blocked, because his rights over his data did not end with the
+   * relationship. Answered only to a holder of one of those screens' own codes; for anybody else the
+   * blocked files stay absent, as they are from every other search.
+   */
+  @IsOptional()
+  @IsIn(['data-rights'])
+  purpose?: 'data-rights';
 }

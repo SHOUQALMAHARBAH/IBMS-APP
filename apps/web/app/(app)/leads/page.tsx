@@ -571,8 +571,7 @@ export default function LeadsPage() {
               /*
                * ⛔ THE SHIPPED INTAKE FORM, MOVED — not rebuilt. It carries the privacy notice
                * (Part D §5.1 touchpoint #1), decision 172's per-field sentences, decision 176's
-               * line above two or more, and the consent-text-version field the standing rule says
-               * is not touched until module 11. A second form in a panel would lose all four.
+               * line above two or more, and the marketing consent. A second form in a panel would lose all four.
                */
               <LeadIntakeForm
                 embedded

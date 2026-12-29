@@ -1,3 +1,4 @@
+import { OPEN_FILE } from './demo-open-file';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -43,7 +44,7 @@ interface Choices {
   insurers: { id: string }[];
 }
 
-async function send(
+export async function send(
   app: INestApplication<App>,
   token: string,
   method: 'post' | 'patch',
@@ -125,7 +126,7 @@ export async function seedDemoBrokerRelations(
   const withPolicy = [...new Set(inForce.map((p) => p.customerId))];
   const others = (
     await rawPrisma.customer.findMany({
-      where: { organizationId: orgId, id: { notIn: withPolicy } },
+      where: { organizationId: orgId, id: { notIn: withPolicy }, ...OPEN_FILE },
       select: { id: true },
       orderBy: { createdAt: 'asc' },
       take: 12,
@@ -287,13 +288,13 @@ export async function seedDemoBrokerRelations(
   }
 
   // ── Co-brokerage: one with all four conditions, two with a declared missing condition. ────
-  const paper = async (title: string) => {
+  const paper = async (customerId: string, title: string) => {
     const stored = await send(
       app,
       token,
       'post',
       '/co-brokerage-agreements/papers',
-      {},
+      { customerId },
       { name: 'ورقة-وساطة-مشتركة-تجريبية.pdf', title },
     );
     return stored.documentId as string;
@@ -306,9 +307,12 @@ export async function seedDemoBrokerRelations(
       otherBrokerName: 'مكتب الأفق للوساطة (وهمي)',
       otherBrokerLicenseNumber: 'DEMO-BRK-0101',
       otherBrokerLicenseExpiresOn: isoDateDaysFromNow(240),
-      customerConsentDocumentId: await paper('موافقة العميل الخطية'),
-      insurerConsentDocumentId: await paper('موافقة شركة التأمين'),
-      agreementDocumentId: await paper('اتفاقية الوساطة المشتركة الموقَّعة'),
+      customerConsentDocumentId: await paper(others[4], 'موافقة العميل الخطية'),
+      insurerConsentDocumentId: await paper(others[4], 'موافقة شركة التأمين'),
+      agreementDocumentId: await paper(
+        others[4],
+        'اتفاقية الوساطة المشتركة الموقَّعة',
+      ),
       duties:
         'مكتبنا يتولّى التفاوض مع الشركة، والوسيط الآخر يتولّى متابعة العميل.',
       ourSharePercent: '60',
@@ -323,7 +327,7 @@ export async function seedDemoBrokerRelations(
       otherBrokerName: 'مكتب الريادة للوساطة (وهمي)',
       otherBrokerLicenseNumber: 'DEMO-BRK-0202',
       otherBrokerLicenseExpiresOn: isoDateDaysFromNow(90),
-      customerConsentDocumentId: await paper('موافقة العميل الخطية'),
+      customerConsentDocumentId: await paper(others[5], 'موافقة العميل الخطية'),
       insurerConsentMissingReason: 'أُرسل الطلب إلى الشركة وننتظر ردّها الخطي.',
       agreementMissingReason: 'الاتفاقية عند الوسيط الآخر للتوقيع.',
     }),
@@ -340,6 +344,10 @@ export async function seedDemoBrokerRelations(
       insurerConsentMissingReason: 'لم يُرسَل الطلب إلى الشركة بعد.',
       agreementMissingReason: 'الاتفاقية قيد الصياغة بين المكتبين.',
     }),
+  );
+  // MODULE 11 — one paper nobody attached yet: it waits on the list, and is deleted after seven days.
+  await attempt(tally, 'coBrokerageLoosePaper', () =>
+    paper(others[1], 'موافقة لم تُربط باتفاقية بعد'),
   );
 }
 

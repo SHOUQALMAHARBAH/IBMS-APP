@@ -681,6 +681,19 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
           'retention.dispose.approve',
         ],
       },
+      // MODULE 11 items 1 and 8 — the nine records of art. 17/أ and what is kept beyond its period.
+      {
+        href: '/office-records',
+        icon: 'record-shelf',
+        labelKey: 'navOfficeRecords',
+        permissions: [
+          'retention-schedule.read',
+          'retention-schedule.update',
+          'retention-schedule.confirm',
+          'backup-deletion.request',
+          'backup-deletion.approve',
+        ],
+      },
       {
         href: '/cross-border-transfers',
         icon: 'globe',
@@ -705,6 +718,17 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         icon: 'shield-search',
         labelKey: 'navDpiaScreening',
         permissions: ['dpia.review'],
+      },
+      // MODULE 11 ITEM 9 — the full assessment, on the directorate's own form.
+      {
+        href: '/dpia-assessments',
+        icon: 'signed-form',
+        labelKey: 'navDpiaAssessments',
+        permissions: [
+          'dpia-assessment.read',
+          'dpia-assessment.manage',
+          'dpia-assessment.sign',
+        ],
       },
       {
         href: '/privacy-notices',
@@ -1273,6 +1297,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         icon: 'name-plate',
         labelKey: 'navJobTitles',
         permissions: ['job-title.manage'],
+      },
+      {
+        // Module 11 item 13 — a copy of everything the office has, for the day it leaves.
+        href: '/settings/office-copy',
+        icon: 'box-out',
+        labelKey: 'navOfficeCopy',
+        permissions: ['office-data.export'],
       },
       {
         href: '/settings/org-units',

@@ -17,6 +17,9 @@ import type { SlaTimerService } from '../sla/sla-timer.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { AuditService } from '../audit/audit.service';
 
+/** Module 11 — every outcome is recorded with its reason. */
+const REASON = 'Answered in writing.';
+
 const row = (over: Record<string, unknown> = {}) => ({
   id: 'dsr-1',
   customerId: 'cust-1',
@@ -40,6 +43,13 @@ const row = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+const NOT_ERASED = {
+  id: 'cust-1',
+  customerNumber: 1,
+  legalName: 'a',
+  identityErasedAt: null,
+};
+
 function makeService(
   over: {
     repo?: Record<string, unknown>;
@@ -55,12 +65,33 @@ function makeService(
     insuredPersonNames: vi
       .fn()
       .mockResolvedValue(new Map([['ip-1', 'هدى المثال']])),
+    customersNamed: vi
+      .fn()
+      .mockResolvedValue(
+        new Map([
+          [
+            'cust-1',
+            { customerNumber: 50, name: 'سامر المثال', erased: false },
+          ],
+        ]),
+      ),
     userExists: vi.fn().mockResolvedValue(true),
     create: vi.fn().mockResolvedValue(row()),
     findById: vi.fn().mockResolvedValue(row()),
     findMany: vi.fn().mockResolvedValue([]),
     recordHandlerAssignment: vi.fn().mockResolvedValue({ count: 1 }),
     applyExtension: vi.fn().mockResolvedValue({ count: 1 }),
+    // Module 11: his identity was erased by a disposal batch, which is what a DELETION marked done
+    // needs. The refusal without it is asserted in its own test below.
+    customerFile: vi.fn().mockResolvedValue({
+      id: 'cust-1',
+      customerNumber: 1,
+      legalName: 'a',
+      identityErasedAt: new Date('2026-09-10T09:00:00.000Z'),
+    }),
+    copyTakenAt: vi.fn().mockResolvedValue(null),
+    consentsOfSubject: vi.fn().mockResolvedValue([]),
+    recordOutcome: vi.fn().mockResolvedValue(undefined),
     ...over.repo,
   };
   // NOTHING IS IN THE BLOCKED RETENTION PHASE (batch 5 group 7c). An EMPTY array is what the real
@@ -548,9 +579,9 @@ describe('DsrService.fulfil (M04)', () => {
       customers: { countCorrectionsForDsr: vi.fn().mockResolvedValue(0) },
     });
 
-    await expect(service.fulfil('dsr-1', {}, 'u-dpo')).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
+    await expect(
+      service.fulfil('dsr-1', { reason: REASON }, 'u-dpo'),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
     expect(customers.countCorrectionsForDsr).toHaveBeenCalledWith('dsr-1');
     // Nothing moved. Asserted because a refusal that still transitioned would leave the request closed
     // and the refusal cosmetic.
@@ -573,7 +604,9 @@ describe('DsrService.fulfil (M04)', () => {
       customers: { countCorrectionsForDsr: vi.fn().mockResolvedValue(1) },
     });
 
-    await expect(service.fulfil('dsr-1', {}, 'u-dpo')).resolves.toBeDefined();
+    await expect(
+      service.fulfil('dsr-1', { reason: REASON }, 'u-dpo'),
+    ).resolves.toBeDefined();
     expect(workflow.transition).toHaveBeenCalled();
   });
 
@@ -585,9 +618,9 @@ describe('DsrService.fulfil (M04)', () => {
           .mockResolvedValue(row({ type: 'DELETION', status: 'IN_PROGRESS' })),
       },
     });
-    await expect(service.fulfil('dsr-1', {}, 'u-dpo')).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
+    await expect(
+      service.fulfil('dsr-1', { reason: REASON }, 'u-dpo'),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
   });
 
   it('422s a DELETION fulfil when an active Legal Hold names this subject, EVEN with confirmNoOpenRetentionHold: true — a live check the attestation cannot override', async () => {
@@ -602,7 +635,11 @@ describe('DsrService.fulfil (M04)', () => {
       },
     });
     await expect(
-      service.fulfil('dsr-1', { confirmNoOpenRetentionHold: true }, 'u-dpo'),
+      service.fulfil(
+        'dsr-1',
+        { confirmNoOpenRetentionHold: true, reason: REASON },
+        'u-dpo',
+      ),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
     expect(legalHolds.hasActiveHoldForSubject).toHaveBeenCalledWith({
       customerId: 'cust-1',
@@ -614,6 +651,8 @@ describe('DsrService.fulfil (M04)', () => {
   it('BATCH 5 GROUP 7c — CONDITION 4: refuses a DELETION fulfil while the subject has BLOCKED records, naming the articles', async () => {
     const { service, archive, workflow } = makeService({
       repo: {
+        // Still in the office's hands: nothing of his has been erased.
+        customerFile: vi.fn().mockResolvedValue(NOT_ERASED),
         findById: vi
           .fn()
           .mockResolvedValue(row({ type: 'DELETION', status: 'IN_PROGRESS' })),
@@ -628,21 +667,33 @@ describe('DsrService.fulfil (M04)', () => {
     });
 
     await expect(
-      service.fulfil('dsr-1', { confirmNoOpenRetentionHold: true }, 'u-dpo'),
+      service.fulfil(
+        'dsr-1',
+        { confirmNoOpenRetentionHold: true, reason: REASON },
+        'u-dpo',
+      ),
     ).rejects.toThrow(/PDPL art 10\/b and art 6\/a/);
 
     // THE ARTICLES ARE THE OWNER'S OWN, supplied in her brief for this item, and asserted here so a
     // reword cannot quietly turn this into the generic denial she said it must not be. Measured
     // before writing: neither article is cited anywhere else in this tree.
     await expect(
-      service.fulfil('dsr-1', { confirmNoOpenRetentionHold: true }, 'u-dpo'),
+      service.fulfil(
+        'dsr-1',
+        { confirmNoOpenRetentionHold: true, reason: REASON },
+        'u-dpo',
+      ),
     ).rejects.toThrow(/CommissionLedgerEntry \(3\)/);
 
     // AND IT NAMES THE WAY FORWARD. A refusal that reads as a flat denial is how an officer
     // concludes the right does not apply at all; partially-fulfil is the path the Legal Hold
     // refusal beside it already uses.
     await expect(
-      service.fulfil('dsr-1', { confirmNoOpenRetentionHold: true }, 'u-dpo'),
+      service.fulfil(
+        'dsr-1',
+        { confirmNoOpenRetentionHold: true, reason: REASON },
+        'u-dpo',
+      ),
     ).rejects.toThrow(/partially-fulfil/);
 
     expect(archive.blockedCountsForSubject).toHaveBeenCalledWith({
@@ -655,6 +706,8 @@ describe('DsrService.fulfil (M04)', () => {
   it('BATCH 5 GROUP 7c — and the blocked check runs BEFORE the attestation, so the officer is not asked to affirm something the system is about to contradict', async () => {
     const { service, archive } = makeService({
       repo: {
+        // Still in the office's hands: nothing of his has been erased.
+        customerFile: vi.fn().mockResolvedValue(NOT_ERASED),
         findById: vi
           .fn()
           .mockResolvedValue(row({ type: 'DELETION', status: 'IN_PROGRESS' })),
@@ -670,12 +723,12 @@ describe('DsrService.fulfil (M04)', () => {
     // and it must be the one the caller cannot change by editing the request — art. 3/a's own
     // ordering argument, applied here. A test asserting only "it throws" would pass either way,
     // which is why this asserts WHICH sentence comes back.
-    await expect(service.fulfil('dsr-1', {}, 'u-dpo')).rejects.toThrow(
-      /PDPL art 10\/b and art 6\/a/,
-    );
-    await expect(service.fulfil('dsr-1', {}, 'u-dpo')).rejects.not.toThrow(
-      /confirmNoOpenRetentionHold/,
-    );
+    await expect(
+      service.fulfil('dsr-1', { reason: REASON }, 'u-dpo'),
+    ).rejects.toThrow(/PDPL art 10\/b and art 6\/a/);
+    await expect(
+      service.fulfil('dsr-1', { reason: REASON }, 'u-dpo'),
+    ).rejects.not.toThrow(/confirmNoOpenRetentionHold/);
     expect(archive.blockedCountsForSubject).toHaveBeenCalled();
   });
 
@@ -688,7 +741,7 @@ describe('DsrService.fulfil (M04)', () => {
           .mockResolvedValue(row({ type: 'ACCESS', status: 'FULFILLED' })),
       },
     });
-    await service.fulfil('dsr-1', {}, 'u-dpo');
+    await service.fulfil('dsr-1', { reason: REASON }, 'u-dpo');
     // The cost assertion, the sibling's own shape: an ACCESS request is not an erasure, so the
     // blocked phase has nothing to say about it and the query must not run.
     expect(archive.blockedCountsForSubject).not.toHaveBeenCalled();
@@ -703,7 +756,7 @@ describe('DsrService.fulfil (M04)', () => {
           .mockResolvedValue(row({ type: 'ACCESS', status: 'FULFILLED' })),
       },
     });
-    await service.fulfil('dsr-1', {}, 'u-dpo');
+    await service.fulfil('dsr-1', { reason: REASON }, 'u-dpo');
     expect(legalHolds.hasActiveHoldForSubject).not.toHaveBeenCalled();
   });
 
@@ -726,7 +779,7 @@ describe('DsrService.fulfil (M04)', () => {
     });
     const v = await service.fulfil(
       'dsr-1',
-      { confirmNoOpenRetentionHold: true },
+      { confirmNoOpenRetentionHold: true, reason: REASON },
       'u-dpo',
     );
     // Review-fix regression: the attestation must be PERSISTED (and
@@ -753,7 +806,7 @@ describe('DsrService.fulfil (M04)', () => {
           .mockResolvedValue(row({ type: 'ACCESS', status: 'FULFILLED' })),
       },
     });
-    const v = await service.fulfil('dsr-1', {}, 'u-dpo');
+    const v = await service.fulfil('dsr-1', { reason: REASON }, 'u-dpo');
     expect(v.status).toBe('FULFILLED');
     expect(
       (
@@ -770,7 +823,7 @@ describe('DsrService.fulfil (M04)', () => {
         findById: vi.fn().mockResolvedValue(row({ status: 'FULFILLED' })),
       },
     });
-    const v = await service.fulfil('dsr-1', {}, 'u-dpo');
+    const v = await service.fulfil('dsr-1', { reason: REASON }, 'u-dpo');
     expect(v.status).toBe('FULFILLED');
   });
 
@@ -786,7 +839,7 @@ describe('DsrService.fulfil (M04)', () => {
     workflow.transition = vi
       .fn()
       .mockRejectedValue(new ConflictException('race'));
-    const v = await service.fulfil('dsr-1', {}, 'u-dpo');
+    const v = await service.fulfil('dsr-1', { reason: REASON }, 'u-dpo');
     expect(v.status).toBe('FULFILLED');
   });
 });
@@ -832,7 +885,7 @@ describe('DsrService.partiallyFulfil (M04)', () => {
     await expect(
       service.partiallyFulfil(
         'dsr-1',
-        { ...DTO, partialFulfilmentJustification: 'different' },
+        { ...DTO, partialFulfilmentJustification: 'different reasoning' },
         'u-dpo',
       ),
     ).rejects.toBeInstanceOf(ConflictException);
@@ -877,7 +930,7 @@ describe('DsrService.partiallyFulfil (M04)', () => {
     await expect(
       service.partiallyFulfil(
         'dsr-1',
-        { ...DTO, partialFulfilmentJustification: 'different' },
+        { ...DTO, partialFulfilmentJustification: 'different reasoning' },
         'u-dpo',
       ),
     ).rejects.toBeInstanceOf(ConflictException);
@@ -917,15 +970,22 @@ describe('DsrService.reject (M04)', () => {
   it('idempotent on a re-call with the same reason; 409 on different', async () => {
     const { service } = makeService({
       repo: {
-        findById: vi
-          .fn()
-          .mockResolvedValue(row({ status: 'REJECTED', rejectionReason: 'x' })),
+        findById: vi.fn().mockResolvedValue(
+          row({
+            status: 'REJECTED',
+            rejectionReason: 'Not a valid subject.',
+          }),
+        ),
       },
     });
-    const v = await service.reject('dsr-1', { reason: 'x' }, 'u-dpo');
+    const v = await service.reject(
+      'dsr-1',
+      { reason: 'Not a valid subject.' },
+      'u-dpo',
+    );
     expect(v.status).toBe('REJECTED');
     await expect(
-      service.reject('dsr-1', { reason: 'y' }, 'u-dpo'),
+      service.reject('dsr-1', { reason: 'Another reason.' }, 'u-dpo'),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
@@ -935,13 +995,22 @@ describe('DsrService.reject (M04)', () => {
         findById: vi
           .fn()
           .mockResolvedValueOnce(row({ status: 'RECEIVED' }))
-          .mockResolvedValue(row({ status: 'REJECTED', rejectionReason: 'x' })),
+          .mockResolvedValue(
+            row({
+              status: 'REJECTED',
+              rejectionReason: 'Not a valid subject.',
+            }),
+          ),
       },
     });
     workflow.transition = vi
       .fn()
       .mockRejectedValue(new ConflictException('race'));
-    const v = await service.reject('dsr-1', { reason: 'x' }, 'u-dpo');
+    const v = await service.reject(
+      'dsr-1',
+      { reason: 'Not a valid subject.' },
+      'u-dpo',
+    );
     expect(v.status).toBe('REJECTED');
   });
 });
@@ -1072,6 +1141,10 @@ describe('DsrService reads (M04) — audited (sensitive)', () => {
     });
     const views = await service.list({}, 'u-dpo');
     expect(views.map((v) => v.insuredPersonName)).toEqual(['هدى المثال', null]);
+    expect(views.map((v) => v.customer)).toEqual([
+      null,
+      { customerNumber: 50, name: 'سامر المثال', erased: false },
+    ]);
   });
 
   it('list() writes a READ audit row and passes filters through', async () => {
@@ -1191,5 +1264,146 @@ describe("DsrService — stopping the request's clock (IMPROVEMENTS § 1.61)", (
       pauseReason: 'Awaiting documents',
       pausedAt: '2026-09-28T00:00:00.000Z',
     });
+  });
+});
+
+describe('module 11 item 12 — an outcome is what was done, with its reason', () => {
+  const codeOf = async (act: Promise<unknown>): Promise<string> => {
+    const thrown: unknown = await act.then(
+      () => null,
+      (e: unknown) => e,
+    );
+    const body = (
+      thrown as { getResponse?: () => { code?: string } } | null
+    )?.getResponse?.();
+    return body?.code ?? `no refusal: ${String(thrown)}`;
+  };
+  const at = (day: string) => new Date(`2026-09-${day}T09:00:00.000Z`);
+  const consent = (over: Record<string, unknown> = {}) => ({
+    id: 'c-1',
+    purpose: 'MARKETING',
+    isMarketing: true,
+    granted: true,
+    grantedAt: at('01'),
+    withdrawnAt: null,
+    ...over,
+  });
+  const inProgress = (type: string, repo: Record<string, unknown> = {}) =>
+    makeService({
+      repo: {
+        findById: vi
+          .fn()
+          .mockResolvedValue(row({ type, status: 'IN_PROGRESS' })),
+        ...repo,
+      },
+    });
+
+  it('refuses each of the three outcomes at nine characters and takes ten', async () => {
+    const nine = 'ninechars';
+    const { service, workflow } = inProgress('ACCESS');
+    expect(
+      await codeOf(service.fulfil('dsr-1', { reason: nine }, 'u-dpo')),
+    ).toBe('DSR_OUTCOME_NEEDS_A_REASON');
+    expect(await codeOf(service.fulfil('dsr-1', {}, 'u-dpo'))).toBe(
+      'DSR_OUTCOME_NEEDS_A_REASON',
+    );
+    expect(
+      await codeOf(
+        service.partiallyFulfil(
+          'dsr-1',
+          {
+            retentionScheduleReference: 'r',
+            partialFulfilmentJustification: nine,
+          },
+          'u-dpo',
+        ),
+      ),
+    ).toBe('DSR_OUTCOME_NEEDS_A_REASON');
+    expect(
+      await codeOf(service.reject('dsr-1', { reason: nine }, 'u-dpo')),
+    ).toBe('DSR_OUTCOME_NEEDS_A_REASON');
+    expect(workflow.transition).not.toHaveBeenCalled();
+
+    await service.fulfil('dsr-1', { reason: `${nine}.` }, 'u-dpo');
+    expect(workflow.transition).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes the outcome inside the transition, naming only what is recorded as done', async () => {
+    const { service, repo, workflow } = inProgress('ACCESS', {
+      copyTakenAt: vi.fn().mockResolvedValue(at('05')),
+    });
+    await service.fulfil('dsr-1', { reason: REASON }, 'u-dpo');
+    const { inTransaction } = workflow.transition.mock.calls[0]?.[0] as {
+      inTransaction: (tx: unknown) => Promise<void>;
+    };
+    const tx = {};
+    await inTransaction(tx);
+    expect(repo.recordOutcome).toHaveBeenCalledWith(tx, {
+      dsrId: 'dsr-1',
+      outcome: 'DONE',
+      reason: REASON,
+      touched: ['COPY_GIVEN'],
+      recordedByUserId: 'u-dpo',
+    });
+  });
+
+  it('a DELETION is not «done» while his file stands', async () => {
+    const { service, workflow } = inProgress('DELETION', {
+      customerFile: vi.fn().mockResolvedValue(NOT_ERASED),
+    });
+    expect(
+      await codeOf(
+        service.fulfil(
+          'dsr-1',
+          { confirmNoOpenRetentionHold: true, reason: REASON },
+          'u-dpo',
+        ),
+      ),
+    ).toBe('DSR_ERASURE_NOT_DONE_YET');
+    expect(workflow.transition).not.toHaveBeenCalled();
+  });
+
+  it.each(['OBJECTION', 'RESTRICTION'])(
+    '%s is refused while a marketing consent stands, and taken once it is withdrawn',
+    async (type) => {
+      const stands = inProgress(type, {
+        consentsOfSubject: vi.fn().mockResolvedValue([consent()]),
+      });
+      expect(
+        await codeOf(
+          stands.service.fulfil('dsr-1', { reason: REASON }, 'u-dpo'),
+        ),
+      ).toBe('DSR_MARKETING_CONSENT_STANDS');
+
+      const ended = inProgress(type, {
+        consentsOfSubject: vi
+          .fn()
+          .mockResolvedValue([consent({ withdrawnAt: at('02') })]),
+      });
+      await ended.service.fulfil('dsr-1', { reason: REASON }, 'u-dpo');
+      expect(ended.workflow.transition).toHaveBeenCalled();
+    },
+  );
+
+  it('a withdrawal needs a consent withdrawn since the request arrived', async () => {
+    const before = inProgress('CONSENT_WITHDRAWAL', {
+      consentsOfSubject: vi
+        .fn()
+        // One millisecond before it was received.
+        .mockResolvedValue([
+          consent({ withdrawnAt: new Date(at('01').getTime() - 1) }),
+        ]),
+    });
+    expect(
+      await codeOf(before.service.fulfil('dsr-1', { reason: REASON }, 'u-dpo')),
+    ).toBe('DSR_NO_CONSENT_WITHDRAWN');
+
+    const since = inProgress('CONSENT_WITHDRAWAL', {
+      consentsOfSubject: vi
+        .fn()
+        .mockResolvedValue([consent({ withdrawnAt: at('01') })]),
+    });
+    await since.service.fulfil('dsr-1', { reason: REASON }, 'u-dpo');
+    expect(since.workflow.transition).toHaveBeenCalled();
   });
 });

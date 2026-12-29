@@ -323,6 +323,7 @@ describe('decision 131 — what the notification says a code controls', () => {
       // Module 7 item 16.
       ['invoices', ['finance', 'invoice.controller.ts']],
       ['opening-balances', ['finance', 'opening-balance.controller.ts']],
+      ['office-data-exports', ['office-export', 'office-export.controller.ts']],
       ['broker-license', ['compliance-risk', 'broker-license.controller.ts']],
       // 2026-11-30 — the three codes owner decisions 167/7, 167/9 and 168 minted. The spec
       // refused each of them BY NAME until its controller was listed here, which is the guard
@@ -364,6 +365,7 @@ describe('decision 131 — what the notification says a code controls', () => {
         ['customer-service', 'complaint-mechanism.controller.ts'],
       ],
       ['training', ['regulatory-returns', 'training.controller.ts']],
+      ['backup-deletions', ['record-life', 'backup-deletions.controller.ts']],
       [
         'regulator-submissions',
         ['regulatory-returns', 'regulator-submission.controller.ts'],
@@ -478,6 +480,8 @@ describe('decision 131 — what the notification says a code controls', () => {
         ['staff', 'office-staff.controller.ts'],
       ],
       ['data-protection-officers', ['staff', 'dpo-officer.controller.ts']],
+      // MODULE 11 item 9 — the full assessment on the directorate's own form.
+      ['dpia-assessments', ['pdpl', 'dpia-assessment.controller.ts']],
     ];
 
     const pairs: { code: string; route: string }[] = [];

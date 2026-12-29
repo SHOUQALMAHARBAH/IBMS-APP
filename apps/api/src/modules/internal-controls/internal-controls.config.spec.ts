@@ -46,6 +46,8 @@ describe('MAKER_CHECKER_REGISTRY', () => {
     ).toEqual(
       [
         'AccessRecertificationItem_maker_checker_distinct',
+        // MODULE 11 item 8 — a backup copy's deletion is asked for by one person and approved by another.
+        'BackupDeletionRequest_maker_checker_distinct',
         'Complaint_closure_maker_checker_distinct',
         'CommissionLedgerEntry_maker_checker_distinct',
         'DataProcessingAgreement_maker_checker_distinct',

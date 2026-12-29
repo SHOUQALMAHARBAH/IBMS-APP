@@ -56,6 +56,7 @@ import { UserRepository } from '../../repositories/user.repository';
 import { chosenJobTitle } from '../../common/chosen-job-title';
 import { StaffRepository } from '../../repositories/staff.repository';
 import { EmployeeLeavingRepository } from '../../repositories/employee-leaving.repository';
+import { movable } from '../staff/leaving-recipients.config';
 
 const TERMINATION_SLA_WORKFLOW = 'termination_access_revocation';
 
@@ -358,9 +359,10 @@ export class EmployeeService {
       : undefined;
 
     const title = await chosenJobTitle(this.staff, dto.jobTitleId);
+    const emptied = dto.jobTitleId === null;
     const updated = await this.employees.update(id, {
-      position: title?.nameAr ?? dto.position,
-      jobTitleId: title?.id,
+      position: emptied ? null : (title?.nameAr ?? dto.position),
+      jobTitleId: emptied ? null : title?.id,
       licensedRole: dto.licensedRole,
       confidentialityAgreementSignedAt,
       backgroundCheckCompletedAt,
@@ -651,8 +653,16 @@ export class EmployeeService {
     if (update.systemAccessRevokedAt) {
       const user = await this.employees.findUserByEmployeeId(employeeId);
       if (user) {
-        const work = await this.leaving.openWork(user.id);
-        if (Object.values(work).some((items) => items.length > 0)) {
+        const [work, coded] = await Promise.all([
+          this.leaving.openWork(user.id),
+          this.leaving.codedWork(user.id),
+        ]);
+        // What nobody in the office may take is not a reason to keep his account open: it stays in
+        // his name, and the leaving tab says so (owner decision 239).
+        if (
+          Object.values(work).some((items) => items.length > 0) ||
+          coded.some((c) => movable(c) > 0)
+        ) {
           throw new ConflictException(
             refusal(
               'LEAVING_WORK_STILL_OPEN',

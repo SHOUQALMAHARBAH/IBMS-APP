@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   NO_FLOOR_DECLARATION_REQUIRED,
   NO_FLOOR_REASON_MIN_LENGTH,
@@ -11,6 +13,8 @@ import {
   statutoryFloorRefusal,
 } from './retention-floors.config';
 import { DECLARATION_REASON_MIN_LENGTH } from '../../common/declaration-reason';
+
+const REPO = join(__dirname, '..', '..', '..', '..', '..');
 
 /**
  * MODULE 0 CLOSE — the statutory retention floor, and the guard that keeps "no invented floor"
@@ -155,25 +159,33 @@ describe('a category with NO decided floor takes the office’s own period', () 
 });
 
 describe('NO INVENTED FLOOR — the inventory guard', () => {
-  it('holds EXACTLY the two decided floors, so a third fails here', () => {
+  it('holds EXACTLY the three floors that have a source, so a fourth fails here', () => {
     /*
      * An exact key set, not a count: a count survives a substitution, and the thing being guarded
      * is which floors exist rather than how many.
      */
     expect(STATUTORY_RETENTION_FLOORS.map((f) => f.key)).toEqual([
       'AML_CDD_FIVE_YEARS',
+      // Module 11 item 3: article 17/أ of Instructions 2/2016, whose text is in `docs/legal/`.
+      'AML_INSTRUCTIONS_FIVE_YEARS',
       'COMMERCIAL_TEN_YEARS',
     ]);
   });
 
   it('requires every floor to name an APPROVED source, an instrument, an article and its own text', () => {
     for (const floor of STATUTORY_RETENTION_FLOORS) {
-      // The source has to be an owner decision. A figure that arrived any other way is the defect
-      // this whole item is written against.
-      expect(floor.source, floor.key).toContain('OWNER DECISION');
-      // And it must stay marked provisional until somebody reads the Gazette — the same marker the
-      // seed row already carries for both instruments.
-      expect(floor.source, floor.key).toMatch(/PROVISIONAL/);
+      // The source is either an owner decision, still marked provisional until somebody reads the
+      // Gazette, or an instrument whose text is held here — and then the file is opened and the
+      // article is in it. A figure that arrived any other way is the defect this item is about.
+      const held = /docs\/legal\/[\w.-]+\.md/.exec(floor.source)?.[0];
+      if (held) {
+        const text = readFileSync(join(REPO, held), 'utf8');
+        expect(text, floor.key).toContain('لمدة لا تقل عن خمس سنوات');
+        expect(text, floor.key).toContain('المادة ١٧');
+      } else {
+        expect(floor.source, floor.key).toContain('OWNER DECISION');
+        expect(floor.source, floor.key).toMatch(/PROVISIONAL/);
+      }
 
       expect(floor.instrument.length, floor.key).toBeGreaterThan(10);
       expect(floor.article.length, floor.key).toBeGreaterThan(3);
@@ -220,6 +232,7 @@ describe('NO INVENTED FLOOR — the inventory guard', () => {
     // one-character change in a config nobody re-reads.
     const byKey = new Map(STATUTORY_RETENTION_FLOORS.map((f) => [f.key, f]));
     expect(byKey.get('AML_CDD_FIVE_YEARS')?.floorMonths).toBe(5 * 12);
+    expect(byKey.get('AML_INSTRUCTIONS_FIVE_YEARS')?.floorMonths).toBe(5 * 12);
     expect(byKey.get('COMMERCIAL_TEN_YEARS')?.floorMonths).toBe(10 * 12);
   });
 });

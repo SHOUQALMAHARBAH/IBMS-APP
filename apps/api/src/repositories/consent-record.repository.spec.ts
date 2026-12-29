@@ -57,6 +57,8 @@ const INPUT = {
   channel: CHANNEL,
   capturedByUserId: 'user-7',
   grantedAt: new Date('2026-12-03T09:00:00.000Z'),
+  statedPurpose: null,
+  validUntil: null,
 };
 
 describe('ConsentRecordRepository.create — the data object carries every declared field', () => {
@@ -97,7 +99,7 @@ describe('ConsentRecordRepository.create — the data object carries every decla
     }
 
     // Non-vacuity: the loop really did compare something, and over every key.
-    expect(Object.keys(INPUT).length).toBe(12);
+    expect(Object.keys(INPUT).length).toBe(14);
   });
 
   it('⛔ and it does not invent a field the input never carried', async () => {

@@ -193,6 +193,11 @@ def tsx_files():
 # here, which is what stops this becoming a ceiling. Same design as the declared
 # parentheticals in `hardcoded-ui-english.py`.
 DECLARED_RAW = {
+    ('apps/web/components/compliance-risk/BreachNoticesSection.tsx', 'n.channel'):
+        'FREE TEXT. How the notice was given, in the words of whoever gave it '
+        '(`IncidentNotice.channel`, module 11 item 10).',
+    ('apps/web/components/employee/LeavingTab.tsx', 'work.kind'):
+        'NOT DRAWN. A React key and a `data-` attribute; the reader sees CODED_WORD[work.kind].',
     # (file, line-expression) -> why rendering the stored value is CORRECT here
     ('apps/web/app/(app)/dpo-workspace/page.tsx', 'h.scope'):
         'FREE TEXT. `LegalHold.scope` is `String // description / entity reference '

@@ -5,6 +5,7 @@ import type { App } from 'supertest/types';
 import { type RoleName } from '@ibms/db';
 import { TEST_ORGANIZATION_ID, ensureRole, prisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { textKeptAs } from './utils/history-text';
 import { freshTotp } from './utils/totp';
 
 /**
@@ -358,9 +359,12 @@ describe('password reset sends through the office mailbox (§6)', () => {
       orderBy: { occurredAt: 'desc' },
       take: 20,
     });
-    const mine = entries.find(
-      (e) => (e.afterValue as { to?: string } | null)?.to === email,
+    // The address is kept beside the trail, not in it (owner decision 240).
+    const addressed = await Promise.all(
+      entries.map((e) => textKeptAs(app!, e, 'to')),
     );
+    const mine = entries.find((_, i) => addressed[i] === email);
+    expect(JSON.stringify(entries)).not.toContain(email);
     expect(mine).toBeDefined();
     const after = mine!.afterValue as {
       outcome: string;

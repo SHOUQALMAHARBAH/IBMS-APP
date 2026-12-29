@@ -74,6 +74,8 @@ const AUDIT_ROWS = [
     beforeValue: null,
     afterValue: null,
     isSensitiveDataAccess: false,
+    customer: null,
+    changedFields: [],
     occurredAt: "2026-09-07T09:00:00.000Z",
   },
   {
@@ -86,6 +88,8 @@ const AUDIT_ROWS = [
     beforeValue: null,
     afterValue: null,
     isSensitiveDataAccess: true,
+    customer: null,
+    changedFields: [],
     occurredAt: "2026-09-07T10:00:00.000Z",
   },
 ];
@@ -169,7 +173,7 @@ async function openDsr(page: Page) {
  *
  * 🔴 SCOPED, BECAUSE THERE ARE TWO OF THEM ON THIS SCREEN NOW. Message 74 row 2 gave `/dsr` a
  * customer FILTER above its register — a second `EntitySearch kind="customer"` — so every bare
- * `[data-entity-search-term="customer"]` in this file became a strict-mode violation naming both.
+ * `[data-entity-search-term="dataSubject"]` in this file became a strict-mode violation naming both.
  *
  * ⚠️ AND ROW 2 CLOSED WITHOUT RUNNING THIS FILE, which is the lesson worth keeping: this spec is
  * named after the PRIMITIVE and drives `/dsr` only as a host, so running «the spec named after the
@@ -182,21 +186,21 @@ async function openDsr(page: Page) {
 function dsrCustomerPicker(page: Page) {
   return page
     .getByTestId("dsr-form")
-    .locator('[data-entity-search-term="customer"]');
+    .locator('[data-entity-search-term="dataSubject"]');
 }
 
 /** Its status line — scoped for the same reason. */
 function dsrCustomerStatus(page: Page) {
   return page
     .getByTestId("dsr-form")
-    .locator('[data-entity-search-status="customer"]');
+    .locator('[data-entity-search-status="dataSubject"]');
 }
 
 /** Its results list — scoped for the same reason the field above is. */
 function dsrCustomerList(page: Page) {
   return page
     .getByTestId("dsr-form")
-    .locator('[data-entity-search-list="customer"]');
+    .locator('[data-entity-search-list="dataSubject"]');
 }
 
 test("sends NOTHING before three characters, and nothing at all on an empty query", async ({
@@ -356,7 +360,7 @@ test("says the search FAILED, rather than reading as nobody matching", async ({ 
   await openDsr(page);
 
   await dsrCustomerPicker(page).fill("Ahm");
-  const alert = page.locator('[data-entity-search-error="customer"]');
+  const alert = page.locator('[data-entity-search-error="dataSubject"]');
   await expect(alert).toContainText("could not run");
   // The two states are different claims and must not collapse into one another: anchored on the error
   // above, so this cannot pass on a field that rendered neither.
@@ -384,10 +388,10 @@ test("clearing the field clears the SELECTION, not just the text", async ({ page
   await page.locator('[data-entity-search-option="cus-1"]').click();
   await expect(field).toHaveValue("Ahmad Al-Test");
 
-  await page.locator('[data-entity-search-clear="customer"]').click();
+  await page.locator('[data-entity-search-clear="dataSubject"]').click();
   await expect(field).toHaveValue("");
   // The clear button is gone with the selection, so there is nothing to clear twice.
-  await expect(page.locator('[data-entity-search-clear="customer"]')).toBeHidden();
+  await expect(page.locator('[data-entity-search-clear="dataSubject"]')).toBeHidden();
 });
 
 test("the SAME field finds a person in the audit trail, and filters by them", async ({ page }) => {

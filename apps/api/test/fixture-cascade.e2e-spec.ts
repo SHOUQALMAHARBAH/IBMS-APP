@@ -57,26 +57,30 @@ async function attachWhatTheSweepsAttach(organizationId: string) {
     },
   });
   // ensureBrokerLicenseTerms -> Document (the certificate) then BrokerLicense, both rows or neither
-  const certificate = await rawPrisma.document.create({
-    data: {
-      organizationId,
-      category: 'BROKER_LICENSE_CERTIFICATE',
-      classification: 'INTERNAL',
-      fileName: `fixture-cascade-certificate-${RUN}.pdf`,
-      storageRef: `fixture:cascade:${RUN}`,
-      uploadedByUserId: uploaderUserId,
-    },
-    select: { id: true },
-  });
-  const licence = await rawPrisma.brokerLicense.create({
-    data: {
-      organizationId,
-      licenseNumber: `CBJ-FIXTURE-${RUN}`,
-      issuedAt: new Date(Date.UTC(2030, 0, 1)),
-      expiresAt: new Date(Date.UTC(2032, 11, 31)),
-      certificateDocumentId: certificate.id,
-    },
-    select: { id: true },
+  // In one transaction, because a certificate that no licence names is refused when it ends.
+  const [certificate, licence] = await rawPrisma.$transaction(async (tx) => {
+    const paper = await tx.document.create({
+      data: {
+        organizationId,
+        category: 'BROKER_LICENSE_CERTIFICATE',
+        classification: 'INTERNAL',
+        fileName: `fixture-cascade-certificate-${RUN}.pdf`,
+        storageRef: `fixture:cascade:${RUN}`,
+        uploadedByUserId: uploaderUserId,
+      },
+      select: { id: true },
+    });
+    const term = await tx.brokerLicense.create({
+      data: {
+        organizationId,
+        licenseNumber: `CBJ-FIXTURE-${RUN}`,
+        issuedAt: new Date(Date.UTC(2030, 0, 1)),
+        expiresAt: new Date(Date.UTC(2032, 11, 31)),
+        certificateDocumentId: paper.id,
+      },
+      select: { id: true },
+    });
+    return [paper, term];
   });
   /*
    * And a scope line, because `BrokerLicenseScopeLine_brokerLicenseId_fkey` is RESTRICT too — a

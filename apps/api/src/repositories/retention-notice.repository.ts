@@ -144,9 +144,120 @@ export class RetentionNoticeRepository {
   ): Promise<string[]> {
     const rows = await this.prisma.client.retentionExtension.findMany({
       where: { recordCategory, extendedUntil: { gt: now } },
-      select: { recordId: true },
+      select: { recordId: true, basis: true, consentRecordId: true },
     });
-    return rows.map((r) => r.recordId);
+    // An extension that rests on the customer's consent ends the moment he withdraws it.
+    const consentIds = rows.flatMap((r) =>
+      r.basis === 'CUSTOMER_EXPLICIT_CONSENT' && r.consentRecordId
+        ? [r.consentRecordId]
+        : [],
+    );
+    const standing = new Set(
+      consentIds.length === 0
+        ? []
+        : (
+            await this.prisma.client.consentRecord.findMany({
+              where: {
+                id: { in: consentIds },
+                granted: true,
+                withdrawnAt: null,
+              },
+              select: { id: true },
+            })
+          ).map((c) => c.id),
+    );
+    return rows
+      .filter(
+        (r) =>
+          r.basis !== 'CUSTOMER_EXPLICIT_CONSENT' ||
+          standing.has(r.consentRecordId ?? ''),
+      )
+      .map((r) => r.recordId);
+  }
+
+  /** Whose each record is, for the five categories the clock counts. An id nobody holds is absent. */
+  async customersOfRecords(
+    resolution: CategoryResolution,
+    recordIds: readonly string[],
+  ): Promise<Map<string, string>> {
+    const where = { id: { in: [...recordIds] } };
+    const c = this.prisma.client;
+    switch (resolution.modelProperty) {
+      case 'receipt':
+        return new Map(
+          (
+            await c.receipt.findMany({
+              where,
+              select: { id: true, invoice: { select: { customerId: true } } },
+            })
+          ).map((r) => [r.id, r.invoice.customerId]),
+        );
+      case 'remittance':
+        return new Map(
+          (
+            await c.remittance.findMany({
+              where,
+              select: {
+                id: true,
+                receipt: {
+                  select: { invoice: { select: { customerId: true } } },
+                },
+              },
+            })
+          ).map((r) => [r.id, r.receipt.invoice.customerId]),
+        );
+      case 'commissionLedgerEntry':
+        return new Map(
+          (
+            await c.commissionLedgerEntry.findMany({
+              where,
+              select: { id: true, policy: { select: { customerId: true } } },
+            })
+          ).map((r) => [r.id, r.policy.customerId]),
+        );
+      case 'settlement':
+        return new Map(
+          (
+            await c.settlement.findMany({
+              where,
+              select: { id: true, claim: { select: { customerId: true } } },
+            })
+          ).map((r) => [r.id, r.claim.customerId]),
+        );
+      case 'quotation':
+        return new Map(
+          (
+            await c.quotation.findMany({
+              where,
+              select: {
+                id: true,
+                rfq: {
+                  select: { opportunity: { select: { customerId: true } } },
+                },
+              },
+            })
+          ).map((r) => [r.id, r.rfq.opportunity.customerId]),
+        );
+    }
+  }
+
+  /** For an extension on the customer's whole file, whose record id is the customer's own. */
+  async customersByOwnId(
+    customerIds: readonly string[],
+  ): Promise<Map<string, string>> {
+    const numbers = await this.customerNumbers(customerIds);
+    return new Map([...numbers.keys()].map((id) => [id, id]));
+  }
+
+  async customerNumbers(
+    customerIds: readonly string[],
+  ): Promise<Map<string, number>> {
+    if (customerIds.length === 0) return new Map();
+    const rows = await this.prisma.client.customer.findMany({
+      where: { id: { in: [...new Set(customerIds)] } },
+      select: { id: true, customerNumber: true },
+    });
+    return new Map(rows.map((r) => [r.id, r.customerNumber]));
   }
 
   createExtension(

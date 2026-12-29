@@ -32,11 +32,20 @@ import {
   sendDemoClaimToCompany,
 } from './seed-demo-claims';
 import { seedDemoBrokerRelations } from './seed-demo-broker-relations';
+import {
+  attempt,
+  bump,
+  type ExpectedRefusal,
+  type Tally,
+} from './demo-seed-steps';
 import { seedDemoModule15 } from './seed-demo-module-15';
 import { seedDemoMandates } from './seed-demo-mandates';
 import { seedDemoModule12 } from './seed-demo-module-12';
 import { seedDemoOpeningBalances } from './seed-demo-opening-balances';
 import { moneyDay } from './seed-demo-trend-dates';
+import { seedDemoModule11Dpia } from './seed-demo-module-11-dpia';
+import { seedDemoModule11Life } from './seed-demo-module-11-life';
+import { seedDemoModule11Rights } from './seed-demo-module-11-rights';
 import { seedDemoModule16 } from './seed-demo-module-16';
 import { SAMPLE_CONSENT_TEXT } from './seed-demo-sample-texts';
 import { lineCodeForProgrammeLine } from '../src/modules/insurance-program/insurance-program.config';
@@ -583,46 +592,17 @@ export function deliveryRecipient(
   }
 }
 
+// Module 11: how a step fails lives in its own file, so a unit test can hold it.
+export {
+  assertEveryStepWorked,
+  attempt,
+  bump,
+  newTally,
+  type Tally,
+} from './demo-seed-steps';
+
 export function bearer(token: string): { Authorization: string } {
   return { Authorization: `Bearer ${token}` };
-}
-
-export interface Tally {
-  created: Record<string, number>;
-  failed: Record<string, number>;
-  errors: string[];
-}
-
-export function newTally(): Tally {
-  return { created: {}, failed: {}, errors: [] };
-}
-
-export function bump(
-  tally: Tally,
-  bucket: 'created' | 'failed',
-  key: string,
-): void {
-  tally[bucket][key] = (tally[bucket][key] ?? 0) + 1;
-}
-
-/** Runs `fn`, tallies success/failure under `key`, and NEVER throws — a
- * single bad row (a validation edge case, a transient conflict) must not
- * abort a run that is otherwise creating hundreds of good rows. */
-export async function attempt<T>(
-  tally: Tally,
-  key: string,
-  fn: () => Promise<T>,
-): Promise<T | undefined> {
-  try {
-    const result = await fn();
-    bump(tally, 'created', key);
-    return result;
-  } catch (err) {
-    bump(tally, 'failed', key);
-    const message = err instanceof Error ? err.message : String(err);
-    tally.errors.push(`[${key}] ${message}`);
-    return undefined;
-  }
 }
 
 export async function postAs<T = Record<string, unknown>>(
@@ -1205,8 +1185,10 @@ export function randomQuestionnaire(): Record<string, boolean | number> {
   // 55%, from the CSPRNG — see `chance`. This was `Math.random() < 0.55` and is one of the
   // three lines code scanning named.
   const yes = () => chance(55);
+  const premises = yes();
+  const medical = yes();
   return {
-    ownsOrLeasesPremises: yes(),
+    ownsOrLeasesPremises: premises,
     holdsPhysicalStock: yes(),
     revenueDependsOnPremises: yes(),
     operatesSpecialisedMachinery: yes(),
@@ -1214,10 +1196,13 @@ export function randomQuestionnaire(): Record<string, boolean | number> {
     publicVisitsPremises: yes(),
     manufacturesOrSuppliesProducts: yes(),
     providesProfessionalAdvice: yes(),
-    operatesVehicleFleet: yes(),
+    // At least one line three demo companies write, as an individual always has a vehicle: a company
+    // that drew none of these ended its chain at the quote request (art. 15/d), and since module 11 a
+    // failed step fails the seed.
+    operatesVehicleFleet: yes() || !(premises || medical),
     movesGoodsByTransport: yes(),
     handlesPersonalOrPaymentData: yes(),
-    wantsStaffMedicalCover: yes(),
+    wantsStaffMedicalCover: medical,
     wantsStaffLifeCover: yes(),
   };
 }
@@ -1930,13 +1915,22 @@ export async function stepUpActor(
   app: INestApplication<App>,
   actor: Actor,
 ): Promise<void> {
-  const res = await request(app.getHttpServer())
-    .post('/auth/step-up')
-    .set(bearer(actor.token))
-    .send({
-      password: DEMO_PASSWORD,
-      code: authenticator.generate(actor.totpSecret),
-    });
+  const ask = () =>
+    request(app.getHttpServer())
+      .post('/auth/step-up')
+      .set(bearer(actor.token))
+      .send({
+        password: DEMO_PASSWORD,
+        code: authenticator.generate(actor.totpSecret),
+      });
+  let res = await ask();
+  if (res.status === 401) {
+    // A code is taken once. This person has already used the one of this half minute.
+    await new Promise((done) =>
+      setTimeout(done, 30_000 - (Date.now() % 30_000) + 500),
+    );
+    res = await ask();
+  }
   if (res.status < 200 || res.status >= 300) {
     throw new Error(
       /* ⛔ The body, never the code or the secret. */
@@ -2908,9 +2902,10 @@ export async function seedEmployees(
       })
     ).map((u) => u.id),
   );
-  const linkableActors = Object.values(actors).filter(
-    (a) => !alreadyLinked.has(a.id),
-  );
+  // By person, not by job: one account does every job in the third office.
+  const linkableActors = [
+    ...new Map(Object.values(actors).map((a) => [a.id, a])).values(),
+  ].filter((a) => !alreadyLinked.has(a.id));
   for (let i = 0; i < count; i += 1) {
     await attempt(tally, 'employee', async () => {
       const linkUser =
@@ -2985,8 +2980,13 @@ export async function seedCbjApprovals(
   tally: Tally,
 ): Promise<void> {
   if (!actors.admin) return;
+  // This office's own people: without the office, the third office's run was handed the first one's.
+  const { organizationId } = await rawPrisma.user.findUniqueOrThrow({
+    where: { id: actors.admin.id },
+    select: { organizationId: true },
+  });
   const candidates = await rawPrisma.employee.findMany({
-    where: { terminationDate: null, cbjApprovalStatus: null },
+    where: { organizationId, terminationDate: null, cbjApprovalStatus: null },
     select: { id: true },
     orderBy: { createdAt: 'desc' },
     take: 3,
@@ -3048,7 +3048,7 @@ export async function createLead(
     contactPhone: jordanianPhone(),
     contactEmail: uniqueEmail('lead'),
     marketingConsentGranted: true,
-    consentTextVersion: 'privacy-notice-v1.0',
+    marketingConsentChannel: 'IN_PERSON',
   });
 }
 
@@ -3212,6 +3212,8 @@ export function isHalted(
 
 /** The catalogue's motor line, and the offices whose run has already started a full chain on it. */
 const MOTOR_FLOOR_LINE = 'Motor Fleet';
+/** An office seeded with fewer customers than this has no chain halted at every stage. */
+const SMALL_OFFICE_BELOW = 50;
 const OFFICES_WITH_A_MOTOR_CHAIN = new Set<string>();
 
 /** The Risk Profile / Policy schedule figures — built once per pipeline run
@@ -3514,6 +3516,7 @@ export async function runFullPipeline(
    * through: the value is cleared before the request, not after, so a failed request does not
    * leave the flag armed for a second chain.
    */
+  const stopsAtApproval = APPROVAL_THRESHOLD_ONCE !== undefined;
   if (APPROVAL_THRESHOLD_ONCE !== undefined) {
     const threshold = APPROVAL_THRESHOLD_ONCE;
     APPROVAL_THRESHOLD_ONCE = undefined;
@@ -4030,13 +4033,24 @@ export async function runFullPipeline(
   );
   if (!recommendation) return undefined;
 
-  const sent = await attempt(tally, 'recommendationSend', () =>
-    postAs(
-      app,
-      actors.placement.token,
-      `/recommendations/${recommendation.id}/send`,
-      {},
-    ),
+  const sent = await attempt(
+    tally,
+    'recommendationSend',
+    () =>
+      postAs(
+        app,
+        actors.placement.token,
+        `/recommendations/${recommendation.id}/send`,
+        {},
+      ),
+    stopsAtApproval
+      ? [
+          {
+            code: 'DISCARD_RECORD_IS_COMMITTED',
+            why: 'this chain was given a threshold so that it waits for a manager',
+          },
+        ]
+      : [],
   );
   if (!sent) return undefined;
 
@@ -4574,6 +4588,17 @@ export async function seedComplianceObligations(
   return created;
 }
 
+const KYC_APPROVAL_REFUSALS: readonly ExpectedRefusal[] = [
+  {
+    code: 'KYC_SCREENING_HOLD_STANDS',
+    why: 'nobody sat down and accepted the hold in writing, and the seed does not pretend one did',
+  },
+  {
+    code: 'KYC_HIGH_RISK_NEEDS_EDD_FIRST',
+    why: 'a high-risk file waits at enhanced due diligence, which is work the demo leaves to do',
+  },
+];
+
 /**
  * 🔴 MESSAGE 53 §2 ITEM 2 — KYC, WHICH DECISION 158 §3 ASKED FOR AND MESSAGE 52 DID NOT BUILD.
  *
@@ -4672,16 +4697,20 @@ export async function approveKycForShare(
     // Module 3 — the api refuses the approval of an incomplete file and names what it lacks, so
     // these wait in the queue for somebody to complete them.
     if (isLeftIncomplete(customer.id)) continue;
-    // ⛔ NO `screeningHoldReason` — see the docblock. A 400 here is the hold doing its job and
-    // is recorded as such.
-    const decided = await attempt(tally, 'kycApprove', () =>
-      postAs(
-        app,
-        actors.compliance.token,
-        `/kyc-records/${record.id}/approve`,
-        /* ⚠️ The reason, where this office has declared one person may do both halves. */
-        { ...combinedDuty() },
-      ),
+    // ⛔ NO `screeningHoldReason` — see the docblock. The hold doing its job is declared below
+    // and counted as expected; any other refusal fails the run.
+    const decided = await attempt(
+      tally,
+      'kycApprove',
+      () =>
+        postAs(
+          app,
+          actors.compliance.token,
+          `/kyc-records/${record.id}/approve`,
+          /* ⚠️ The reason, where this office has declared one person may do both halves. */
+          { ...combinedDuty() },
+        ),
+      KYC_APPROVAL_REFUSALS,
     );
     if (decided) approved += 1;
   }
@@ -4728,8 +4757,17 @@ export async function recordCommission(
   policyId: string,
   tally: Tally,
 ): Promise<boolean> {
-  const entry = await attempt(tally, 'commissionEntry', () =>
-    postAs(app, actors.finance.token, '/commission/entries', { policyId }),
+  const entry = await attempt(
+    tally,
+    'commissionEntry',
+    () =>
+      postAs(app, actors.finance.token, '/commission/entries', { policyId }),
+    [
+      {
+        code: 'COMMISSION_NO_AGREEMENT_IN_FORCE',
+        why: 'two line names can share one managed line, which keeps one open agreement',
+      },
+    ],
   );
   return Boolean(entry);
 }
@@ -4926,6 +4964,8 @@ export async function seedIncidents(
         title: s.title,
         description: s.description,
         severity: pick(severities),
+        // Module 11 item 10: a report says when the incident was discovered, with its hour.
+        discoveredAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
       }),
     );
   }
@@ -5519,7 +5559,12 @@ export async function seedOrganization(
     num.fullPipelinePerOrg,
     num.fullPipelinePerOrg + schedule.length,
   );
-  if (haltTargets.length < schedule.length) {
+  if (num.customersPerOrg < SMALL_OFFICE_BELOW) {
+    // The third office is ten customers on purpose; the first two carry a chain at every stage.
+    if (haltTargets.length < schedule.length) {
+      bump(tally, 'expected', `haltedChains: ${orgSlug} is a small office`);
+    }
+  } else if (haltTargets.length < schedule.length) {
     tally.errors.push(
       `[haltedChains] ${orgSlug} has ${haltTargets.length} customers free for ${schedule.length} ` +
         `halted chains — raise DEMO_CUSTOMERS_PER_ORG or lower HALTED_CHAINS_PER_OFFICE. The ` +
@@ -5647,6 +5692,11 @@ export async function seedOrganization(
   // written above. Its own file.
   console.log('- staff: files, vacancies, data-protection officer...');
   await seedDemoModule16(app, orgId, orgSlug, actors, tally);
+  // MODULE 11 — people who left years ago, so that part F's disposal batches name somebody.
+  console.log('- files of customers who left...');
+  await seedDemoModule11Life(app, orgId, actors, tally);
+  await seedDemoModule11Dpia(app, orgId, orgSlug, actors, tally);
+  await seedDemoModule11Rights(app, orgId, actors, tally);
 
   return {
     orgId,

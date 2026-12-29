@@ -30,12 +30,15 @@ import {
  * deliberately out of scope here.
  */
 
-export const DISPOSAL_METHODS = [
-  'certified_secure_wipe_nist_800_88',
-  'physical_destruction',
-  'certified_shredding',
-] as const;
-export type DisposalMethod = (typeof DISPOSAL_METHODS)[number];
+/**
+ * What an EXECUTED batch did, since owner decision 240: the identity was written over inside this
+ * system. A batch closed before it carries one of the three words an employee attested to; those rows
+ * are history and are read as they stand.
+ */
+export const IDENTITY_ERASED_METHOD = 'identity_erased_in_system';
+
+/** The days in which an approved erasure may still be cancelled. The office's own row, seven or more. */
+export const ERASURE_WINDOW_WORKFLOW = 'erasure_cancellation_window';
 
 export const DISPOSAL_BATCH_SLA_WORKFLOW = 'disposal_batch_execution';
 
@@ -45,6 +48,7 @@ export interface DisposalBatchRow {
   status: string;
   nominatedByUserId: string;
   managerApprovedAt: Date | null;
+  managerApprovedByUserId: string | null;
   dpoApprovedByUserId: string | null;
   /** This pair's escape column relation — named per CONSTRAINT, so read it off the schema. */
   combinedDutyAct: CombinedDutyAct | null;
@@ -78,13 +82,81 @@ export interface DisposalBatchView {
   slaDueAt: string | null;
   createdAt: string;
   hasCertificateOfDestruction: boolean;
+  nominatedByName: string | null;
+  managerApprovedByName: string | null;
+  dpoApprovedByName: string | null;
+  /** From when the erasure may run; until then any record may be cancelled. Null before approval. */
+  runsAt: string | null;
+  items: DisposalItemView[];
+}
+
+export interface DisposalItemView {
+  id: string;
+  customerId: string;
+  customerNumber: number;
+  /** Null once his identity is erased. */
+  customerName: string | null;
+  state: 'OPEN' | 'CANCELLED' | 'ERASED';
+  cancelledAt: string | null;
+  cancelledByName: string | null;
+  cancelReason: string | null;
+  executedAt: string | null;
+  /**
+   * Rows of the audit trail written before owner decision 240 that still say his name. They are not
+   * touched. For whoever approves erasures alone; the controller drops it for everybody else.
+   */
+  oldAuditRowsRemaining: number | null;
+}
+
+export interface DisposalItemRow {
+  id: string;
+  customerId: string;
+  customer: {
+    customerNumber: number;
+    legalName: string;
+    identityErasedAt: Date | null;
+  };
+  cancelledAt: Date | null;
+  cancelledByUserId: string | null;
+  cancelReason: string | null;
+  executedAt: Date | null;
+  oldAuditRowsRemaining: number | null;
 }
 
 export function deriveDisposalBatchView(
   row: DisposalBatchRow,
   hasCertificateOfDestruction: boolean,
+  naming: {
+    items: readonly DisposalItemRow[];
+    names: ReadonlyMap<string, string>;
+    runsAt: Date | null;
+  },
 ): DisposalBatchView {
+  const nameOf = (id: string | null) =>
+    id === null ? null : (naming.names.get(id) ?? null);
   return {
+    nominatedByName: nameOf(row.nominatedByUserId),
+    managerApprovedByName: nameOf(row.managerApprovedByUserId),
+    dpoApprovedByName: nameOf(row.dpoApprovedByUserId),
+    runsAt: naming.runsAt?.toISOString() ?? null,
+    items: naming.items.map((i) => ({
+      id: i.id,
+      customerId: i.customerId,
+      customerNumber: i.customer.customerNumber,
+      customerName:
+        i.customer.identityErasedAt === null ? i.customer.legalName : null,
+      state:
+        i.executedAt !== null
+          ? 'ERASED'
+          : i.cancelledAt !== null
+            ? 'CANCELLED'
+            : 'OPEN',
+      cancelledAt: i.cancelledAt?.toISOString() ?? null,
+      cancelledByName: nameOf(i.cancelledByUserId),
+      cancelReason: i.cancelReason,
+      executedAt: i.executedAt?.toISOString() ?? null,
+      oldAuditRowsRemaining: i.oldAuditRowsRemaining,
+    })),
     id: row.id,
     retentionScheduleItemId: row.retentionScheduleItemId,
     status: row.status,

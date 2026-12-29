@@ -6,6 +6,7 @@ import { ListInsurerPerformanceQueryDto } from './dto/list-insurer-performance-q
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * Process 60 — `insurer-performance.view` (already pre-seeded, Manager/
@@ -18,6 +19,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
  * an HTTP "run for everybody" trigger.
  */
 @ApiTags('management-reporting')
+@ReachesBlockedRecords('a figure counts every record it always counted')
 @Controller('insurer-performance')
 export class InsurerPerformanceController {
   constructor(private readonly performance: InsurerPerformanceService) {}

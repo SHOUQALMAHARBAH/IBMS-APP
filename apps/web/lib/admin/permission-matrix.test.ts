@@ -253,7 +253,8 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
     // 294 → 293 — module 16 removed `kyc.review.schedule` (owner decision 236).
     // 293 → 303 — module 16’s ten codes.
     // 303 → 305 — module 7’s two.
-    expect(PERMISSION_CATALOGUE.length).toBe(305);
+    // 305 → 311 — module 11’s six.
+    expect(PERMISSION_CATALOGUE.length).toBe(311);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -299,8 +300,10 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        codes and `training.read` beside `training.record` stand alone). */
     /* 33 → 36 and 83 → 89 ON 2026-12-28 — module 16's `employee.fitness`, `office-vacancy` and
        `dpo-officer`, each a `read` + `manage` pair; its other four codes are toggles. */
-    expect(crud.length).toBe(36);
-    expect(crud.flatMap(codesOfRow).length).toBe(89);
+    /* 36 → 37 and 89 → 91 ON 2026-12-28 — module 11's `dpia-assessment` is a `read` + `manage` pair;
+       its `sign`, the two of `backup-deletion` and `office-data.export` are toggles. */
+    expect(crud.length).toBe(37);
+    expect(crud.flatMap(codesOfRow).length).toBe(91);
     // 160, not 161: `provider.office-state.read` is PLATFORM-scoped since item (j)'s gap closure
     // and the matrix no longer offers it — so the toggle list loses exactly the one code it added.
     /*
@@ -402,8 +405,9 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * 204 → 203 ON 2026-12-28: `kyc.review.schedule` removed (owner decision 236).
        * 203 → 207 the same day with four of module 16's ten.
        * 207 → 209 with module 7's two.
+       * 209 → 213 with four of module 11's six.
        */
-      209,
+      213,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

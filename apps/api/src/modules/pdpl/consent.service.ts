@@ -16,6 +16,8 @@ import {
   consentWithdrawalAuditSnapshot,
   deriveConsentView,
   hasExactlyOneConsentOwner,
+  LONGER_KEEPING,
+  STATED_PURPOSE_MIN_LENGTH,
   type ConsentRecordRow,
   type ConsentRecordView,
 } from './consent.config';
@@ -24,6 +26,8 @@ import type { ListConsentRecordsQueryDto } from './dto/list-consent-records-quer
 import { ConsentTextRepository } from '../../repositories/consent-text.repository';
 import type { ConsentChannel } from '@prisma/client';
 import { refusal } from '../../common/domain-refusal-codes';
+import { dayFromIso } from '../regulatory-returns/regulatory-returns.config';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 export interface RequestWithdrawalResult {
   consentRecordId: string;
@@ -127,6 +131,11 @@ export class ConsentService {
       }
     }
 
+    const longerKeeping = this.longerKeepingTerms(dto);
+    if (dto.customerId && dto.purpose !== LONGER_KEEPING) {
+      await this.assertFileIsOpen(dto.customerId);
+    }
+
     /*
      * 🔴 OWNER DECISION 189 — THE VERSION IS RESOLVED HERE, AND A MISSING TEXT REFUSES.
      *
@@ -187,6 +196,7 @@ export class ConsentService {
       channel: dto.channel as ConsentChannel,
       capturedByUserId: actorUserId,
       grantedAt,
+      ...longerKeeping,
     });
 
     await this.safeAudit({
@@ -342,6 +352,70 @@ export class ConsentService {
   }
 
   // --- helpers -------------------------------------------------
+
+  /** A blocked file takes one new consent, to longer keeping. Any other waits until he comes back. */
+  private async assertFileIsOpen(customerId: string): Promise<void> {
+    const blocked = await this.repo.blockedCustomerNumber(customerId);
+    if (blocked === null) return;
+    throw new ConflictException(
+      refusal(
+        'BLOCKED_RECORD_IS_NOT_CHANGED',
+        `Customer number ${blocked} is blocked: his relationship ended. Record that he came back before writing on his file.`,
+      ),
+    );
+  }
+
+  /**
+   * Module 11 — «Longer keeping needs the customer's consent for a stated purpose and period.»
+   * Asked for whether he agreed or declined: a refusal says what was offered to him too.
+   */
+  private longerKeepingTerms(dto: CreateConsentRecordDto): {
+    statedPurpose: string | null;
+    validUntil: Date | null;
+  } {
+    if (dto.purpose !== LONGER_KEEPING) {
+      if (dto.statedPurpose || dto.validUntil) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'CONSENT_PERIOD_ONLY_FOR_LONGER_KEEPING',
+            'A stated purpose and an end day belong to an agreement to longer keeping only.',
+          ),
+        );
+      }
+      return { statedPurpose: null, validUntil: null };
+    }
+    if (!dto.customerId) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CONSENT_LONGER_KEEPING_IS_FOR_A_CUSTOMER',
+          'Agreement to longer keeping is taken from a customer: the retention clock runs on his file.',
+        ),
+      );
+    }
+    const statedPurpose = dto.statedPurpose ?? '';
+    if (statedPurpose.length < STATED_PURPOSE_MIN_LENGTH) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CONSENT_LONGER_KEEPING_NEEDS_A_PURPOSE',
+          `An agreement to longer keeping states what for, in ${STATED_PURPOSE_MIN_LENGTH} characters at least.`,
+        ),
+      );
+    }
+    const validUntil = dto.validUntil ? dayFromIso(dto.validUntil) : null;
+    if (
+      validUntil === null ||
+      Number.isNaN(validUntil.getTime()) ||
+      validUntil.getTime() <= todayInJordan().getTime()
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CONSENT_LONGER_KEEPING_NEEDS_A_PERIOD',
+          'An agreement to longer keeping states its last day, and that day is after today.',
+        ),
+      );
+    }
+    return { statedPurpose, validUntil };
+  }
 
   private async load(id: string): Promise<ConsentRecordRow> {
     const record = await this.repo.findById(id);

@@ -5,6 +5,8 @@ import { LegalValueRepository } from '../../repositories/legal-value.repository'
 import { OwnerTransferRepository } from '../../repositories/owner-transfer.repository';
 import { StaffVacancyGateService } from '../staff/staff-vacancy-gate.service';
 import { InsurerGateRepository } from '../../repositories/insurer-gate.repository';
+import { ErasureRepository } from '../../repositories/erasure.repository';
+import { RecordDeletionRepository } from '../../repositories/record-deletion.repository';
 import { PermissionsService } from '../rbac/services/permissions.service';
 import { noticeFor } from '../rbac/new-permission-mark.config';
 import { legalValueNameAr } from '../compliance-risk/legal-value-names.config';
@@ -52,6 +54,8 @@ export class NotificationService {
     private readonly gate: InsurerGateRepository,
     /** Module 16 — global, exported beside the licence gate that asks the same question. */
     private readonly vacancies: StaffVacancyGateService,
+    private readonly erasures: ErasureRepository,
+    private readonly deletions: RecordDeletionRepository,
   ) {}
 
   async list(user: AuthenticatedUser): Promise<{
@@ -276,6 +280,43 @@ export class NotificationService {
         count: replies,
         severity: 'action',
         href: '/rfq-gate-replies',
+      });
+    }
+    const [waitingErasures, notices] = await Promise.all([
+      this.erasures.waitingErasures(
+        user.id,
+        granted.has('retention.dispose.nominate'),
+      ),
+      this.deletions.noticesFor(user.id, {
+        coBrokerage: granted.has('co-brokerage.manage'),
+        importCorrection: granted.has('customer-import.correct'),
+      }),
+    ]);
+    if (waitingErasures > 0) {
+      items.push({
+        kind: 'erasure_waiting',
+        count: waitingErasures,
+        severity: 'warning',
+        href: '/retention-disposal?tab=batches',
+      });
+    }
+    if (notices.papers.length > 0) {
+      items.push({
+        kind: 'paper_deletion_near',
+        count: notices.papers.length,
+        severity: 'action',
+        href: `/co-brokerage?tab=papers&paper=${notices.papers[0]}`,
+      });
+    }
+    if (notices.rows > 0) {
+      items.push({
+        kind: 'import_rows_deletion_near',
+        count: notices.rows,
+        severity: 'action',
+        href:
+          notices.importBatchIds.length === 1
+            ? `/settings/customer-import/${notices.importBatchIds[0]}`
+            : '/settings/customer-import',
       });
     }
     if (deemed > 0) {

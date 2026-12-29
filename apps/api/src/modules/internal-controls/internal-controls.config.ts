@@ -71,6 +71,7 @@ export const DECLARED_ACT_RELATIONS: Record<
   PolicyChecking_maker_checker_distinct: ['combinedDutyAct'],
   Refund_maker_checker_distinct: ['combinedDutyAct'],
   DisposalBatch_maker_checker_distinct: ['combinedDutyAct'],
+  BackupDeletionRequest_maker_checker_distinct: ['combinedDutyAct'],
   RetentionScheduleItem_maker_checker_distinct: ['combinedDutyAct'],
   DataSharingApproval_maker_checker_distinct: ['combinedDutyAct'],
   DataProcessingAgreement_maker_checker_distinct: ['combinedDutyAct'],
@@ -244,6 +245,8 @@ export interface MakerCheckerPairResult {
   dbCheckConstraint: string | null;
   dormant: boolean;
   truncated: boolean;
+  /** Nobody can do this act any more; listed only where the office has records of it. */
+  retired?: boolean;
 }
 
 export interface InternalControlsAuditReportByPair {
@@ -297,9 +300,11 @@ export function buildInternalControlsReport(
   userNames: Map<string, string>,
   recordNames: Map<string, RecordName>,
 ): InternalControlsAuditReport {
+  // A pair whose act was closed for good (239/23) is listed only by an office that has records of it.
+  const listed = pairResults.filter((r) => !r.retired || r.rowsChecked > 0);
   return {
     generatedAt: now.toISOString(),
-    pairsScanned: pairResults.length,
+    pairsScanned: listed.length,
     totalRowsChecked: pairResults.reduce((sum, r) => sum + r.rowsChecked, 0),
     violations: pairResults.flatMap((r) =>
       r.violations.map((v) => ({
@@ -308,7 +313,7 @@ export function buildInternalControlsReport(
         recordName: recordNames.get(v.entityId) ?? UNNAMED_RECORD,
       })),
     ),
-    byPair: pairResults.map((r) => ({
+    byPair: listed.map((r) => ({
       entityType: r.entityType,
       pairLabel: r.pairLabel,
       rowsChecked: r.rowsChecked,

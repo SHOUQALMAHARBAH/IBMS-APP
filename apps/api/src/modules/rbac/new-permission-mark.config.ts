@@ -504,6 +504,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       screen: '/co-brokerage',
       routes: [
         'GET /co-brokerage-agreements',
+        'GET /co-brokerage-agreements/papers/unattached',
         'GET /co-brokerage-agreements/papers/:documentId',
       ],
     },
@@ -511,6 +512,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       screen: '/co-brokerage',
       routes: [
         'GET /co-brokerage-agreements',
+        'GET /co-brokerage-agreements/papers/unattached',
         'GET /co-brokerage-agreements/papers/:documentId',
         'POST /co-brokerage-agreements/papers',
         'POST /co-brokerage-agreements',
@@ -680,6 +682,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /employees/:id/fitness/experiences',
         'POST /employees/:id/fitness/exams',
         'POST /employees/:id/fitness/declarations',
+        'POST /employees/:id/fitness/entry-papers',
         'POST /employees/:id/fitness/withdrawals',
       ],
     },
@@ -857,6 +860,54 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       routes: [
         'GET /company-gate/pricing-mode',
         'POST /company-gate/pricing-mode',
+      ],
+    },
+    'backup-deletion.request': {
+      screen: '/office-records',
+      routes: ['GET /backup-deletions', 'POST /backup-deletions'],
+    },
+    'backup-deletion.approve': {
+      screen: '/office-records',
+      routes: ['GET /backup-deletions', 'POST /backup-deletions/:id/decision'],
+    },
+    'dpia-assessment.read': {
+      screen: '/dpia-assessments',
+      routes: [
+        'GET /dpia-assessments',
+        'GET /dpia-assessments/official-form',
+        'GET /dpia-assessments/:id',
+        'GET /dpia-assessments/:id/sheet',
+      ],
+    },
+    'dpia-assessment.manage': {
+      screen: '/dpia-assessments',
+      routes: [
+        'GET /dpia-assessments',
+        'GET /dpia-assessments/official-form',
+        'GET /dpia-assessments/:id',
+        'GET /dpia-assessments/:id/sheet',
+        'POST /dpia-assessments',
+        'PATCH /dpia-assessments/:id',
+        'POST /dpia-assessments/:id/complete',
+      ],
+    },
+    'dpia-assessment.sign': {
+      screen: '/dpia-assessments',
+      routes: [
+        'GET /dpia-assessments',
+        'GET /dpia-assessments/official-form',
+        'GET /dpia-assessments/:id',
+        'GET /dpia-assessments/:id/sheet',
+        'POST /dpia-assessments/:id/signatures',
+      ],
+    },
+    'office-data.export': {
+      screen: '/settings/office-copy',
+      routes: [
+        'GET /office-data-exports',
+        'POST /office-data-exports',
+        'PATCH /office-data-exports/settings',
+        'GET /office-data-exports/:id/parts/:partId',
       ],
     },
     'calendar.working-week.declare': {

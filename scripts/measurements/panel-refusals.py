@@ -65,10 +65,18 @@ CLOSE_TAG = "</SidePanel>"
 #: ⛔ A NAME HERE IS A CLAIM, and the gate checks the file still renders a panel at all — a
 #: declaration describing nothing is one the next reader will trust.
 READ_ONLY: dict[str, str] = {
+    "apps/web/components/audit/AuditEntryPanel.tsx": (
+        "One entry of the audit log, read and closed. It raises no act; a failed or refused read is "
+        "an ErrorState inside the panel's own body, one component down."
+    ),
     "apps/web/components/ui/Pipeline.tsx": (
         "The PRIMITIVE's own host for a caller's panel. It raises no act and holds no error: "
         "whatever a caller mounts inside brings its own refusal, and giving this an `error` prop "
         "would be a second way to say the same thing one component out."
+    ),
+    "apps/web/components/record-life/NineRecordsPanel.tsx": (
+        "MODULE 11 item 1 -- the rows of one record, read only. A list that does not load says so "
+        "inside the panel, from `Rows`; nothing here is saved."
     ),
 }
 

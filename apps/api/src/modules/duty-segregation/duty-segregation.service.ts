@@ -128,6 +128,52 @@ export class DutySegregationService {
         `${constraint} is typed as a maker/checker constraint but is not in MAKER_CHECKER_REGISTRY. The registry and its derived union have diverged.`,
       );
     }
+    return this.recordAct({
+      entity: pair.entityType,
+      entityId: input.entityId,
+      constraintName: constraint,
+      checkerPermission: pair.checkerPermission,
+      context,
+      actorUserId,
+      reason: input.reason,
+    });
+  }
+
+  /**
+   * MODULE 11 item 9 — the same person signing a SECOND ROW of one paper that has several.
+   *
+   * Not a maker/checker pair: the official form has six rows and no first half, so there is no
+   * constraint to name. The rule is the same one: refused unless the office declared combined
+   * duties, and recorded with a written reason where it did.
+   */
+  async resolveSecondRow(input: {
+    entity: string;
+    entityId: string;
+    actName: string;
+    checkerPermission: string;
+    context: string;
+    actorUserId: string;
+    organizationId: string;
+    reason?: string | null;
+    /** The caller's own refusal, thrown in an office that keeps the duties apart. */
+    refuse: () => never;
+  }): Promise<string> {
+    const office = await this.organizations.findById(input.organizationId);
+    if (office?.dutySegregationMode !== 'COMBINED') return input.refuse();
+    return this.recordAct({ ...input, constraintName: input.actName });
+  }
+
+  /** Reads the hat and writes the act, for either of the two callers above. */
+  private async recordAct(input: {
+    entity: string;
+    entityId: string;
+    constraintName: string;
+    checkerPermission: string;
+    context: string;
+    actorUserId: string;
+    reason?: string | null;
+  }): Promise<string> {
+    const { context, actorUserId } = input;
     const reason = (input.reason ?? '').trim();
     if (reason.length < COMBINED_DUTY_REASON_MIN_LENGTH) {
       // The mode makes a self-approval possible, not silent. Without a reason the record would say only
@@ -150,13 +196,13 @@ export class DutySegregationService {
     const roleIds = held.map((r) => r.id);
     const granting = await this.permissions.findRolesGrantingCode(
       roleIds,
-      pair.checkerPermission,
+      input.checkerPermission,
     );
 
     const act = await this.acts.create({
-      entity: pair.entityType,
+      entity: input.entity,
       entityId: input.entityId,
-      constraintName: constraint,
+      constraintName: input.constraintName,
       actorUserId,
       reason,
       actorRoleIds: roleIds,

@@ -1797,6 +1797,7 @@ export class RfqService {
       action: 'CREATE',
       entityType: 'RfqCommunication',
       entityId: row.id,
+      customerId: opportunityCustomerId,
       afterValue: {
         rfqId,
         rfqInsurerId: dto.rfqInsurerId ?? null,

@@ -166,6 +166,19 @@ export const MAKER_CHECKER_REGISTRY = [
     source: 'PRIV-SRS-01 M06',
   },
   {
+    // MODULE 11 item 8 — «حذف نسخة احتياطية طلب يوافق عليه مدير المكتب» (2 decisions, one record).
+    entityType: 'BackupDeletionRequest',
+    pairLabel: 'requestedByUserId / decidedByUserId',
+    modelProperty: 'backupDeletionRequest',
+    makerField: 'requestedByUserId',
+    checkerField: 'decidedByUserId',
+    dbCheckConstraint: 'BackupDeletionRequest_maker_checker_distinct',
+    makerPermission: 'backup-deletion.request',
+    checkerPermission: 'backup-deletion.approve',
+    dormant: false,
+    source: 'module 11 item 8',
+  },
+  {
     /*
      * MODULE 0 CLOSE, DECISION 3 — THE SIXTEENTH PAIR, and the reason it was absent is the finding.
      *

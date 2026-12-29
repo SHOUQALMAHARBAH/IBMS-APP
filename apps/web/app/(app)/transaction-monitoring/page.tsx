@@ -108,6 +108,7 @@ export default function TransactionMonitoringPage() {
       });
       setCustomerId('');
       setDetailText('');
+      setPanelOpen(false);
     });
   }
 

@@ -2,6 +2,7 @@
 // dpo-workspace.view (DPO) gates the whole surface.
 
 import { apiGet } from '../auth/api-client';
+import type { BreachClocks } from '../compliance-risk/incident-api';
 
 export type DsrType = 'ACCESS' | 'CORRECTION' | 'DELETION' | 'OBJECTION';
 
@@ -25,7 +26,8 @@ export type IncidentStatus =
   | 'RECOVERED'
   | 'CLOSED';
 
-export type DpiaOutcome = 'AUTO_APPROVED' | 'DPO_REVIEW_REQUIRED' | 'ESCALATED_FULL_DPIA';
+export type DpiaOutcome =
+  'AUTO_APPROVED' | 'DPO_REVIEW_REQUIRED' | 'ESCALATED_FULL_DPIA';
 
 export interface DsrQueueItem {
   id: string;
@@ -40,6 +42,8 @@ export interface IncidentRegisterItem {
   title: string;
   severity: IncidentSeverity;
   status: IncidentStatus;
+  /** MODULE 11 item 10 — an open notice period is open work for the officer. */
+  breachClocks: BreachClocks;
 }
 export interface DpiaRegisterItem {
   id: string;
@@ -62,7 +66,11 @@ export interface CrossBorderTransferRegisterItem {
 
 export interface DpoWorkspaceSummary {
   generatedAt: string;
-  consentStatus: { activeCount: number; withdrawnCount: number; declinedCount: number };
+  consentStatus: {
+    activeCount: number;
+    withdrawnCount: number;
+    declinedCount: number;
+  };
   dsrQueue: DsrQueueItem[];
   incidentRegister: IncidentRegisterItem[];
   dpiaRegister: DpiaRegisterItem[];

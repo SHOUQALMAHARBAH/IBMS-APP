@@ -206,6 +206,7 @@ export default function PaymentChannelsPage() {
       setLabel('');
       setBankName('');
       setAccountLast4('');
+      setPanelOpen(false);
       await load();
     } catch (err) {
       addErrors.capture(err, 'pcAddError');

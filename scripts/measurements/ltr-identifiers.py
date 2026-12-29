@@ -27,7 +27,7 @@ an article, `iban`, `nationalId` — standing where it is DRAWN:
   5. a display fallback     `claim.policyNumber ?? t('commonNameNotResolved'),`
 
 and it is a FINDING unless it is inside `<Ltr>…</Ltr>` or inside `ltrIsolate(…)` /
-`ltrIsolateOrNull(…)`, or — for a display key — the same object says `ltr:` on that line or one
+`ltrIsolateOrNull(…)` / `textIsolate(…)`, or — for a display key — the same object says `ltr:` on that line or one
 of the two after it: a list row, a breadcrumb and a picker option each take that flag and draw
 the name through `Ltr` themselves. A bare `<bdi>` is NOT enough: it takes its direction from the
 first strong character, and a phone number has none.
@@ -122,7 +122,7 @@ QUOTED = re.compile(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"")
 
 T_CALL = re.compile(r"(?<![\w$.])t\($")
 # `invoiceNumberText` words the series and isolates the figure itself (lib/finance/invoice-number.ts).
-ISOLATE_CALL = re.compile(r"\b(?:ltrIsolate(?:OrNull)?|invoiceNumberText)\($")
+ISOLATE_CALL = re.compile(r"\b(?:ltrIsolate(?:OrNull)?|textIsolate|invoiceNumberText)\($")
 LTR_OPEN = re.compile(r"<Ltr\b[^>]*>")
 LTR_CLOSE = "</Ltr>"
 
@@ -335,6 +335,7 @@ def self_test() -> int:
         ("<Ltr>\n  {row.policyNumber}\n</Ltr>", False, "wrapped in Ltr over three lines"),
         ("name: ltrIsolate(policy.policyNumber ?? t('policiesNoNumberYet')),", False, "isolated in a string slot"),
         ("{t('x', { الرقم: ltrIsolate(entry.referenceNumber) })}", False, "isolated inside t()"),
+        ("{t('x', { النسخة: textIsolate(row.backupReference) })}", False, "a reference a person words, isolated by its first letter"),
         ("{invoiceNumberText(invoice.invoiceNumber, t)}", False, "worded by the helper that isolates it"),
         ("value={draft.email}", False, "a value in a box"),
         ("href={`mailto:${entry.companyEmail}`}", False, "an address in an href"),

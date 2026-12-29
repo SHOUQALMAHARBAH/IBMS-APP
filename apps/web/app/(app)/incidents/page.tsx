@@ -3,7 +3,7 @@
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import type { IncidentSeverity } from '../../../lib/compliance-risk/incident-api';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { Fragment } from 'react';
 import { CombinedDutyOnRecord } from '../../../components/ui/CombinedDutyOnRecord';
@@ -21,7 +21,6 @@ import {
   containIncident,
   coSignIncident,
   createIncident,
-  INCIDENT_REGULATORS,
   INCIDENT_SEVERITIES,
   listIncidents,
   notifyIncidentAffectedSubjects,
@@ -32,6 +31,11 @@ import {
   type IncidentRegulator,
   type IncidentReport,
 } from '../../../lib/compliance-risk/incident-api';
+import {
+  BreachNoticesSection,
+  EMPTY_BREACH_DRAFT,
+  type BreachDraft,
+} from '../../../components/compliance-risk/BreachNoticesSection';
 import {
   ActForm,
   ActionStatus,
@@ -137,6 +141,9 @@ const checkboxRowStyle: CSSProperties = {
  * Decision 144 §٦ ratifies all three Arabic names, and they are sliced from her paper at test
  * time by `decision-144-regulators.strings.test.ts`.
  *
+ * MODULE 11 item 10 — the Council's name stays for an incident stored before the body became the
+ * Unit: the record says what it said.
+ *
  * ⛔ A TOTAL `Record` over the closed union, which is the half that keeps it true: a fourth
  * regulator added to `INCIDENT_REGULATORS` is a COMPILE ERROR here rather than a raw code
  * rendered at a reader. The list gained `as const` in the same change for exactly that reason.
@@ -145,6 +152,7 @@ const INCIDENT_REGULATOR_LABEL_KEY: Record<IncidentRegulator, TranslationKey> =
   {
     CBJ: 'incRegulatorCbj',
     NCSC: 'incRegulatorNcsc',
+    Personal_Data_Protection_Unit: 'incRegulatorDataProtectionUnit',
     Personal_Data_Protection_Council: 'incRegulatorDataProtectionCouncil',
   };
 
@@ -204,7 +212,9 @@ export default function IncidentsPage() {
    * reader walks to another incident is a form that writes about the wrong one.
    */
   const [reportOpen, setReportOpen] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  /* `?incident=` opens one, for the officer's own page: the register is read whole, so it is here. */
+  const linked = useSearchParams().get('incident');
+  const [selectedId, setSelectedId] = useState<string | null>(linked);
 
   /*
    * ⚠️ DERIVED, never a second copy of the row. An incident the api has just re-sent (after a
@@ -262,9 +272,11 @@ export default function IncidentsPage() {
   const [rootCauseDrafts, setRootCauseDrafts] = useState<
     Record<string, string>
   >({});
-  const [regulatorDrafts, setRegulatorDrafts] = useState<
-    Record<string, string[]>
-  >({});
+  const [discoveredAt, setDiscoveredAt] = useState('');
+  /* MODULE 11 item 10 — per incident, and kept while the panel is closed: a notice's text is long. */
+  const [breachDrafts, setBreachDrafts] = useState<Record<string, BreachDraft>>(
+    {},
+  );
 
   const load = useCallback(async () => {
     try {
@@ -331,19 +343,16 @@ export default function IncidentsPage() {
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();
     await run(async () => {
-      await createIncident({ title, description, severity });
+      await createIncident({
+        title,
+        description,
+        severity,
+        discoveredAt: new Date(discoveredAt).toISOString(),
+      });
       setTitle('');
       setDescription('');
-    });
-  }
-
-  function toggleRegulator(incidentId: string, regulator: string) {
-    setRegulatorDrafts((d) => {
-      const current = d[incidentId] ?? [];
-      const next = current.includes(regulator)
-        ? current.filter((r) => r !== regulator)
-        : [...current, regulator];
-      return { ...d, [incidentId]: next };
+      setDiscoveredAt('');
+      setReportOpen(false);
     });
   }
 
@@ -797,6 +806,28 @@ export default function IncidentsPage() {
           : null}
       </DetailSection>
 
+      <BreachNoticesSection
+        incident={inc}
+        canRecord={canNotifyRegulators}
+        draft={breachDrafts[inc.id] ?? EMPTY_BREACH_DRAFT}
+        onDraft={(next) =>
+          setBreachDrafts((d) => ({
+            ...d,
+            [inc.id]: { ...(d[inc.id] ?? EMPTY_BREACH_DRAFT), ...next },
+          }))
+        }
+        onSaved={load}
+        /*
+         * ONE REGISTER: the bodies told are the ones with a recorded notice, so there is nothing to
+         * tick. A tick said «told» with no time, no channel and no text.
+         */
+        regulatorsTold={inc.notifiedRegulators.map((r) => (
+          <li key={r} data-regulator-told={r}>
+            {t(INCIDENT_REGULATOR_LABEL_KEY[r])}
+          </li>
+        ))}
+      />
+
       {/*
                           WHAT THIS RECORD IS WAITING FOR. Every remaining act in the chain —
                           classify, co-sign, the three notifications, recover, close — sits in one
@@ -929,50 +960,20 @@ export default function IncidentsPage() {
               ) : null}
               {canNotifyRegulators && inc.status === 'CLASSIFIED' ? (
                 <div style={actionStackStyle}>
-                  {INCIDENT_REGULATORS.map((r) => (
-                    <label key={r} style={checkboxRowStyle}>
-                      <input
-                        type="checkbox"
-                        aria-label={t('incNotifyRoleAria', {
-                          // CLOSURE B ITEM 6 — the NAME in the accessible name too,
-                          // or a screen reader announces the raw code.
-                          role: t(INCIDENT_REGULATOR_LABEL_KEY[r]),
-                          id: inc.id,
-                        })}
-                        checked={(regulatorDrafts[inc.id] ?? []).includes(r)}
-                        onChange={() => toggleRegulator(inc.id, r)}
-                      />
-                      {t(INCIDENT_REGULATOR_LABEL_KEY[r])}
-                    </label>
-                  ))}
-                  {/*
-                    🔴 WALK 2 ROW 14's OTHER HALF — «حيث يكون الزرّ معطَّلاً لسبب آخر … يقول ذلك
-                    السبب».
-
-                    ⛔ THIS ONE IS NOT AN `ActForm`, and the reason is the control: «at least one
-                    of these checkboxes» is the one common constraint HTML cannot express. `required`
-                    on a checkbox means THAT box must be ticked, and `required` on each of five
-                    would demand all five; the group semantics exist for RADIO buttons only.
-                    ⟶ So it stays disabled and SAYS why, with `errChooseAtLeastOne` —
-                    «اختر واحداً على الأقل.» — which already ships as the sentence for
-                    `@ArrayMinSize` on the server side of this very act.
-                  */}
                   <Button
                     type="button"
                     size="sm"
-                    disabled={
-                      busy || (regulatorDrafts[inc.id] ?? []).length === 0
-                    }
+                    disabled={busy || inc.notifiedRegulators.length === 0}
                     disabledReason={
-                      (regulatorDrafts[inc.id] ?? []).length === 0
-                        ? t('errChooseAtLeastOne')
+                      inc.notifiedRegulators.length === 0
+                        ? t('m11dRegulatorsFirst')
                         : undefined
                     }
                     onClick={() =>
                       void run(() =>
                         notifyIncidentRegulators(
                           inc.id,
-                          regulatorDrafts[inc.id] ?? [],
+                          inc.notifiedRegulators,
                         ),
                       )
                     }
@@ -987,7 +988,12 @@ export default function IncidentsPage() {
                 <Button
                   type="button"
                   size="sm"
-                  disabled={busy}
+                  disabled={busy || inc.breachClocks.people.givenAt === null}
+                  disabledReason={
+                    inc.breachClocks.people.givenAt === null
+                      ? t('m11dSubjectsFirst')
+                      : undefined
+                  }
                   onClick={() =>
                     void run(() => notifyIncidentAffectedSubjects(inc.id))
                   }
@@ -1130,7 +1136,9 @@ export default function IncidentsPage() {
         */
         above={
           <>
-            {actionError ? <ErrorState title={actionError} /> : null}
+            {actionError && !reportOpen && selected === null ? (
+              <ErrorState title={actionError} />
+            ) : null}
             {tiles && incidents && incidents.length > 0 ? (
               <Tiles>
                 {/*
@@ -1239,7 +1247,9 @@ export default function IncidentsPage() {
             onClose: () => {
               setReportOpen(false);
               setSelectedId(null);
+              setActionError(null);
             },
+            error: actionError,
             children:
               selected === null ? (
                 <>
@@ -1247,6 +1257,7 @@ export default function IncidentsPage() {
                     labels={{
                       title: t('incTitleLabel'),
                       description: t('incDescriptionLabel'),
+                      discoveredAt: t('m11dDiscoveredAtLabel'),
                     }}
                     onValidSubmit={submit}
                     style={incidentFormStyle}
@@ -1277,6 +1288,24 @@ export default function IncidentsPage() {
                           value={description}
                           onChange={(e) => setDescription(e.target.value)}
                           required
+                        />
+                      )}
+                    </Field>
+                    <Field
+                      label={t('m11dDiscoveredAtLabel')}
+                      name="discoveredAt"
+                      hint={t('m11dDiscoveredAtHint')}
+                      required
+                    >
+                      {(p) => (
+                        <TextInput
+                          {...p}
+                          name="discoveredAt"
+                          type="datetime-local"
+                          required
+                          value={discoveredAt}
+                          onChange={(e) => setDiscoveredAt(e.target.value)}
+                          data-testid="incident-discovered-at"
                         />
                       )}
                     </Field>

@@ -282,6 +282,9 @@ export function DisabilityPane({ customerId }: { customerId: string }) {
       {panel === 'upload' ? (
         <UploadPanel
           customerId={customerId}
+          replacesAfterDays={
+            held.reportStoredAt === null ? null : held.replacedReportDays
+          }
           needsReason={held.reportStoredAt !== null && allPermanent}
           onClose={() => setPanel(null)}
           onSaved={(next) => saved(next, 'm3ReportSaved')}
@@ -482,11 +485,13 @@ function RecordPanel({
 function UploadPanel({
   customerId,
   needsReason,
+  replacesAfterDays,
   onClose,
   onSaved,
 }: {
   customerId: string;
   needsReason: boolean;
+  replacesAfterDays: number | null;
   onClose: () => void;
   onSaved: (next: CustomerDisability) => void;
 }) {
@@ -540,6 +545,11 @@ function UploadPanel({
       >
         {needsReason ? (
           <Note tone="neutral">{t('m3ReportNotAgain')}</Note>
+        ) : null}
+        {replacesAfterDays !== null ? (
+          <Note tone="warning" data-testid="disability-replaced-deleted">
+            {t('m11ReportReplacedDeleted', { الأيام: replacesAfterDays })}
+          </Note>
         ) : null}
         <Field
           label={labels.file}

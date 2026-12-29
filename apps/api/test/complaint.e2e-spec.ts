@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { textsKeptWith } from './utils/history-text';
 import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
@@ -428,7 +429,11 @@ describe('Complaints Management (e2e) — backlog Part C #42', () => {
     expect(actions).toContain('CREATE');
     expect(actions).toContain('UPDATE');
     expect(actions).toContain('TRANSITION');
-    expect(JSON.stringify(complaintAudit)).toContain(RES);
+    // Decision 240: the words are no longer in the row; they are kept, encrypted, beside it.
+    expect(JSON.stringify(complaintAudit)).not.toContain(RES);
+    expect(
+      (await textsKeptWith(app, complaintAudit)).map((t) => t.text),
+    ).toContain(RES);
 
     const escAudit = await prisma.auditLogEntry.findMany({
       where: { entityType: 'EscalationRecord' },

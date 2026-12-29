@@ -3,6 +3,7 @@ import type {
   ExamOutcome,
   ExemptionGround,
   ExperienceKind,
+  ExperiencePaper,
   ExpiryState,
   FitnessGap,
   QualificationLevel,
@@ -73,6 +74,12 @@ export const EXPIRY_TONE: Record<
  * Each gap in words, and the act that puts it right. A paper cannot be added to an entry that is
  * already on the file, so those four say how it is done instead of offering a button.
  */
+export const EXPERIENCE_PAPER_WORD: Record<ExperiencePaper, TranslationKey> = {
+  CERTIFIED_LETTER: 'm16eExpLetter',
+  JOB_DESCRIPTION: 'm16eExpJobDescription',
+  SOCIAL_SECURITY: 'm16eExpSocialSecurity',
+};
+
 export type GapAct =
   | 'STANDING'
   | 'QUALIFICATION'

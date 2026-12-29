@@ -146,13 +146,14 @@ function download(path: string, as: Actor) {
 async function coPaper(
   as: Actor,
   marker: string,
+  customerId: string,
 ): Promise<{ id: string; bytes: Buffer }> {
   const bytes = pdf(marker);
   const res = await multipart(
     'post',
     '/co-brokerage-agreements/papers',
     as,
-    {},
+    { customerId },
     { file: bytes },
   ).expect(201);
   return { id: (res.body as { documentId: string }).documentId, bytes };
@@ -1374,11 +1375,14 @@ describe('item 8 — the co-brokerage agreement: four conditions, each with its 
       )
     ).body as { items: CoBrokerage[] };
     const id = list.items[0].id;
-    const consent = await coPaper(a, 'customer consent');
-    const insurer = await coPaper(a, 'insurer consent');
-    const signed = await coPaper(a, 'signed agreement');
-    // Uploaded and named by no agreement yet: served by no route.
-    await get(`/co-brokerage-agreements/papers/${consent.id}`, a).expect(404);
+    const consent = await coPaper(a, 'customer consent', customerId);
+    const insurer = await coPaper(a, 'insurer consent', customerId);
+    const signed = await coPaper(a, 'signed agreement', customerId);
+    // Uploaded and named by no agreement yet: opened by whoever may attach it, and by nobody else.
+    await get(`/co-brokerage-agreements/papers/${consent.id}`, a).expect(200);
+    await get(`/co-brokerage-agreements/papers/${consent.id}`, aReader).expect(
+      404,
+    );
     const res = await patchJson(`/co-brokerage-agreements/${id}`, a, {
       expectedUpdatedAt: list.items[0].updatedAt,
       duties: 'We place; they service the claims.',
@@ -1399,7 +1403,7 @@ describe('item 8 — the co-brokerage agreement: four conditions, each with its 
     await get(`/broker-moves/papers/${consent.id}`, a).expect(404);
   });
 
-  it('⛔ a paper cannot be attached by typing an id: one already on an agreement, one uploaded by somebody else, a paper of another kind and the same paper twice are each refused by name', async () => {
+  it('⛔ a paper cannot be attached by typing an id: one already on an agreement, one uploaded for another customer, a paper of another kind and the same paper twice are each refused by name', async () => {
     const REASONS = {
       licenseMissingReason: REASON,
       insurerConsentMissingReason: REASON,
@@ -1425,12 +1429,22 @@ describe('item 8 — the co-brokerage agreement: four conditions, each with its 
         select: { id: true },
       })
     ).id;
-    const others = await coPaper(aOther, 'somebody else');
-    const mine = await coPaper(a, 'twice');
+    // A colleague's paper for the SAME customer is attached now (owner decision 233/2); another
+    // customer's is not.
+    const others = await coPaper(
+      a,
+      'another customer',
+      await customerIn(OFFICE_A, a.userId),
+    );
+    const colleague = await coPaper(a, 'a colleague', customerId);
+    const mine = await coPaper(a, 'twice', customerId);
     const before = await rows();
     const attempts: [string, Record<string, string>][] = [
       ['already on an agreement', { customerConsentDocumentId: taken }],
-      ['uploaded by somebody else', { customerConsentDocumentId: others.id }],
+      [
+        'uploaded for another customer',
+        { customerConsentDocumentId: others.id },
+      ],
       ['a paper of another kind', { customerConsentDocumentId: arrivalPaper }],
       [
         'the same paper twice',
@@ -1451,12 +1465,16 @@ describe('item 8 — the co-brokerage agreement: four conditions, each with its 
       a,
       base({ ...REASONS, customerConsentDocumentId: mine.id }),
     ).expect(201);
+    await coPost(
+      aOther,
+      base({ ...REASONS, customerConsentDocumentId: colleague.id }),
+    ).expect(201);
     // And the upload route itself refuses a request with no file, by name.
     const empty = await multipart(
       'post',
       '/co-brokerage-agreements/papers',
       a,
-      {},
+      { customerId },
     );
     expect(empty.status).toBe(422);
     expect(codeOf(empty)).toBe('CO_BROKERAGE_PAPER_FILE_REQUIRED');
@@ -1652,25 +1670,27 @@ describe('item 6 — after the licence is suspended (art. 22/ي): contracts serv
   });
 
   it('suspended: each contract made before the act is listed with its days left — its own end when that is first, six months when that is first', async () => {
-    const certificate = await rawPrisma.document.create({
-      data: {
-        organizationId: OFFICE_A,
-        category: 'BROKER_LICENSE_CERTIFICATE',
-        classification: 'INTERNAL',
-        fileName: `${FIXTURE}-certificate.pdf`,
-        storageRef: `fixture:${FIXTURE}`,
-        uploadedByUserId: a.userId,
-      },
-      select: { id: true },
-    });
-    await rawPrisma.brokerLicense.create({
-      data: {
-        organizationId: OFFICE_A,
-        licenseNumber: `CBJ-${FIXTURE}`,
-        issuedAt: day('2026-01-01'),
-        expiresAt: day('2028-12-31'),
-        certificateDocumentId: certificate.id,
-      },
+    await rawPrisma.$transaction(async (tx) => {
+      const certificate = await tx.document.create({
+        data: {
+          organizationId: OFFICE_A,
+          category: 'BROKER_LICENSE_CERTIFICATE',
+          classification: 'INTERNAL',
+          fileName: `${FIXTURE}-certificate.pdf`,
+          storageRef: `fixture:${FIXTURE}`,
+          uploadedByUserId: a.userId,
+        },
+        select: { id: true },
+      });
+      await tx.brokerLicense.create({
+        data: {
+          organizationId: OFFICE_A,
+          licenseNumber: `CBJ-${FIXTURE}`,
+          issuedAt: day('2026-01-01'),
+          expiresAt: day('2028-12-31'),
+          certificateDocumentId: certificate.id,
+        },
+      });
     });
     const since = day(iso(-SINCE_DAYS_AGO));
     await rawPrisma.regulatoryAction.create({
@@ -2025,9 +2045,9 @@ describe('leftover 4 — search by customer name and paging, on the server', () 
     await coPost(a, incompleteFields(mine[0])).expect(201);
     await coPost(a, incompleteFields(mine[1])).expect(201);
     await coPost(aOther, incompleteFields(theirs)).expect(201);
-    const consent = await coPaper(a, 'paging customer consent');
-    const insurer = await coPaper(a, 'paging insurer consent');
-    const signed = await coPaper(a, 'paging signed agreement');
+    const consent = await coPaper(a, 'paging customer consent', mine[2]);
+    const insurer = await coPaper(a, 'paging insurer consent', mine[2]);
+    const signed = await coPaper(a, 'paging signed agreement', mine[2]);
     const whole = await coPost(a, {
       customerId: mine[2],
       insurerId: insurerA,

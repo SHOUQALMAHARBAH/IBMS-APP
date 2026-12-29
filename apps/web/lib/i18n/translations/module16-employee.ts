@@ -89,7 +89,7 @@ export const MODULE16_EMPLOYEE = {
     m16eGapApproval: 'لا اعتماد من البنك المركزي مسجَّلاً',
     m16eGapDeclaration: 'إقرار هذه السنة غير مسجَّل',
     m16eGapPaperNext:
-      'لإضافة ورقة إلى بند مسجَّل: اسحبه، ثم سجّله من جديد مع ورقته.',
+      'لإضافة ورقة إلى بند مسجَّل: اضغط «أضف ورقة» عند البند نفسه.',
     m16eGapAddQualification: 'سجّل مؤهّلاً',
     m16eGapAddExperience: 'سجّل خبرة',
     m16eGapAddExam: 'سجّل نتيجة أو إعفاء',
@@ -270,7 +270,7 @@ export const MODULE16_EMPLOYEE = {
     m16eLvLoadError:
       'تعذّر تحميل أعمال هذا الموظف. حدّث الصفحة وحاول مرة أخرى.',
     m16eLvIntro:
-      'كل ما هو مفتوح باسم الموظف ينتقل إلى زميل واحد في خطوة واحدة، ويبقى سجلّ التسليم هنا.',
+      'كل ما هو مفتوح باسم الموظف يُسلَّم في خطوة واحدة، ويبقى سجلّ التسليم هنا.',
     m16eLvNoAccount: 'ليس لهذا الموظف حساب في النظام',
     m16eLvNoAccountDetail:
       'لا يُسجَّل عمل باسم من لا حساب له، فلا شيء يُسلَّم.',
@@ -292,8 +292,6 @@ export const MODULE16_EMPLOYEE = {
     m16eLvDataSubjectRequests: 'طلبات أصحاب البيانات',
     m16eLvCalendarItems: 'بنود تقويم الالتزام',
     m16eLvAccessReviews: 'مراجعات الصلاحيات',
-    m16eLvElsewhere:
-      'باسمه أيضاً أعمال لا تُسلَّم من هنا: {الأعمال}. أنهِها أو سلّمها من شاشاتها قبل إقفال حسابه.',
     m16eLvKindCount: '{النوع} ({العدد})',
     m16eLvItemOf: '{السجل} — {العميل}',
     m16eLvNoLabel: 'سجلّ بلا اسم',
@@ -404,7 +402,7 @@ export const MODULE16_EMPLOYEE = {
     m16eGapApproval: 'No Central Bank approval is recorded',
     m16eGapDeclaration: 'This year’s declaration is not recorded',
     m16eGapPaperNext:
-      'To add a paper to a recorded entry: withdraw it, then record it again with its paper.',
+      'To add a paper to a recorded entry: press “Add a paper” on the entry itself.',
     m16eGapAddQualification: 'Record a qualification',
     m16eGapAddExperience: 'Record experience',
     m16eGapAddExam: 'Record a result or an exemption',
@@ -588,7 +586,7 @@ export const MODULE16_EMPLOYEE = {
     m16eLvLoadError:
       'Could not load this employee’s work. Refresh and try again.',
     m16eLvIntro:
-      'Everything open in the employee’s name passes to one colleague in one step, and the hand-over stays on record here.',
+      'Everything open in the employee’s name is handed over in one step, and the hand-over stays on record here.',
     m16eLvNoAccount: 'This employee has no account in the system',
     m16eLvNoAccountDetail:
       'No work is recorded in the name of someone without an account, so there is nothing to hand over.',
@@ -610,8 +608,6 @@ export const MODULE16_EMPLOYEE = {
     m16eLvDataSubjectRequests: 'Data-subject requests',
     m16eLvCalendarItems: 'Compliance calendar items',
     m16eLvAccessReviews: 'Access reviews',
-    m16eLvElsewhere:
-      'Work that does not pass from here also stands in this name: {الأعمال}. Finish it or pass it on from its own screen before closing the account.',
     m16eLvKindCount: '{النوع} ({العدد})',
     m16eLvItemOf: '{السجل} — {العميل}',
     m16eLvNoLabel: 'A record without a name',

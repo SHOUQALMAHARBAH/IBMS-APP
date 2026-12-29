@@ -118,7 +118,8 @@ describe('what the SHIPPED durations actually cite — the measurement', () => {
       // not REGULATORY on her own word — «يعدّله المكتب، ولا يُسمّى قانونياً».
       // 6 → 7: `mandate_link_expiry` (module 4), the office's own as well.
       // 7 → 8: `mandate_ending_soon` (module 7), the same.
-      INTERNAL_POLICY: 8,
+      // 8 → 14: module 11's five waits before a deletion, and the staff alert.
+      INTERNAL_POLICY: 14,
       OPERATIONAL: 3,
     });
   });

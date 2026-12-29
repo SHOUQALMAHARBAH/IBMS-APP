@@ -1,3 +1,4 @@
+import { NO_DISCOVERY_TIME } from "./fixtures/breach-clocks";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
@@ -38,7 +39,13 @@ const SUMMARY = {
     },
   ],
   incidentRegister: [
-    { id: "inc-1", title: "Phishing attempt", severity: "HIGH", status: "CONTAINED" },
+    {
+      id: "inc-1",
+      title: "Phishing attempt",
+      severity: "HIGH",
+      status: "CONTAINED",
+      breachClocks: NO_DISCOVERY_TIME.breachClocks,
+    },
   ],
   dpiaRegister: [
     {

@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { InsurerAccountingService } from './insurer-accounting.service';
 import { InsurerPayablesQueryDto } from './dto/insurer-payables-query.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
 /**
  * Process 34 (backlog Part C #34, Domain D) — Insurer Accounting.
@@ -21,6 +22,7 @@ import { RequirePermissions } from '../rbac/decorators/require-permissions.decor
  * accounting" screen at apps/web/app/(app)/insurer-accounting/.
  */
 @ApiTags('finance')
+@ReachesBlockedRecords('a figure counts every record it always counted')
 @Controller('insurer-accounting')
 export class InsurerAccountingController {
   constructor(private readonly insurerAccounting: InsurerAccountingService) {}

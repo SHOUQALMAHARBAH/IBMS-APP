@@ -20,6 +20,7 @@ import {
   type VacancyRow,
 } from '../../repositories/staff.repository';
 import { AuditService } from '../audit/audit.service';
+import { SlaTimerService } from '../sla/sla-timer.service';
 import { pickCurrentTerm } from '../compliance-risk/broker-license.config';
 import {
   notAfterToday,
@@ -39,10 +40,10 @@ import { ARTICLE_22_C, ARTICLE_22_D } from './fitness-ladder.config';
 import {
   addDays,
   expiryState,
+  hasEnded,
   isoDay,
   lineKey,
   staffStanding,
-  STAFF_EXPIRY_ALERT_DAYS,
   vacancyClocks,
   type VacancyClock,
   type VacancyFigures,
@@ -54,6 +55,7 @@ import {
   lineView,
   safeAudit,
   storeStaffPaper,
+  staffAlertDays,
 } from './staff-shared';
 import { StaffVacancyGateService } from './staff-vacancy-gate.service';
 
@@ -80,6 +82,7 @@ export class OfficeStaffService {
     private readonly documents: DocumentRepository,
     private readonly audit: AuditService,
     private readonly users: UserRepository,
+    private readonly durations: SlaTimerService,
   ) {}
 
   private async licensedLines(): Promise<ScopeLineRow[]> {
@@ -135,7 +138,7 @@ export class OfficeStaffService {
         capacity: p.regulatedCapacity,
         approvalStatus: p.cbjApprovalStatus,
         lineKeys: p.cbjApprovalBranches
-          .filter((b) => expiryState(b.expiresOn, today) !== 'ENDED')
+          .filter((b) => !hasEnded(b.expiresOn, today))
           .map(lineKey),
       })),
       /** Who may be named as the post's FORMER holder: the post is usually vacant because he left. */
@@ -572,7 +575,8 @@ export class OfficeStaffService {
   /** Approvals and certificates that end soon or have ended. An alert; it holds nothing. */
   async expiring(now: Date = new Date()) {
     const today = todayInJordan(now);
-    const until = addDays(today, STAFF_EXPIRY_ALERT_DAYS);
+    const alertDays = await staffAlertDays(this.durations, now);
+    const until = addDays(today, alertDays);
     const [approvals, papers] = await Promise.all([
       this.repo.expiringApprovals(until),
       this.repo.expiringCertificates(until),
@@ -585,7 +589,7 @@ export class OfficeStaffService {
         fullName: a.employee.fullName,
         what: (a.insuranceLine ?? a.officeInsuranceLine)?.nameAr ?? '',
         expiresOn: isoDay(a.expiresOn!),
-        state: expiryState(a.expiresOn, today),
+        state: expiryState(a.expiresOn, today, alertDays),
       })),
       ...papers.map((c) => ({
         kind: 'CERTIFICATE' as const,
@@ -594,7 +598,7 @@ export class OfficeStaffService {
         fullName: c.employee.fullName,
         what: c.subject,
         expiresOn: isoDay(c.expiresOn!),
-        state: expiryState(c.expiresOn, today),
+        state: expiryState(c.expiresOn, today, alertDays),
       })),
     ].sort((a, b) => a.expiresOn.localeCompare(b.expiresOn));
   }

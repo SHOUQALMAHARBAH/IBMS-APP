@@ -7,6 +7,7 @@ import {
 import { LeadService } from './lead.service';
 import type { LeadRepository } from '../../repositories/lead.repository';
 import type { OrganizationRepository } from '../../repositories/organization.repository';
+import type { ConsentTextRepository } from '../../repositories/consent-text.repository';
 import type { UserRepository } from '../../repositories/user.repository';
 import type { AuditService } from '../audit/audit.service';
 import type { WorkflowTransitionService } from '../workflow/workflow-transition.service';
@@ -118,7 +119,9 @@ function makeDeps(overrides?: { leadStaleAfterDays?: number }) {
   const workflow = { transition } as unknown as WorkflowTransitionService;
 
   return {
-    service: new LeadService(leads, users, organizations, audit, workflow),
+    service: new LeadService(leads, users, organizations, audit, workflow, {
+      findInForce: vi.fn(),
+    } as unknown as ConsentTextRepository),
     mocks: {
       create,
       findById,

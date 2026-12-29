@@ -47,6 +47,8 @@ export interface SlaPolicy {
   durationLocked: boolean;
   /** The article that locks it, for the sentence beside the figure. */
   lockedByArticle: string | null;
+  /** The fewest calendar days the office may write here; NULL or absent where there is no floor. */
+  durationFloorDays?: number | null;
   effectiveFrom: string;
   effectiveTo: string | null;
   escalationEnabled: boolean;

@@ -62,6 +62,8 @@ const ESCALATED_ELSEWHERE: Record<string, string> = {
   mandate_link_expiry: 'MandateLink.expiresAt',
   // Module 7: read by `MandateService.list` to choose which mandates it lists; nothing is timed.
   mandate_ending_soon: 'the «about to end» view of GET /mandates',
+  // Module 11: read by the database function that erases (`erase_under_rule`) and by the nightly run.
+  erasure_cancellation_window: 'erase_under_rule, case CUSTOMER',
   rfq_quote_response:
     'RFQInsurer.followUpAlertedAt + RfqFollowUpScheduler (Process 11)',
 };

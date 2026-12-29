@@ -417,7 +417,10 @@ function windDown(part: Partial<WindDownBook> = {}): WindDownBook {
 }
 
 const MOVES = `${API}/broker-moves**`;
-const CO = `${API}/co-brokerage-agreements**`;
+// Not the papers no agreement names: the page reads those by themselves (module 11).
+const CO =
+  /^http:\/\/localhost:4000\/co-brokerage-agreements(?!\/papers\/unattached)/;
+const LOOSE = `${API}/co-brokerage-agreements/papers/unattached`;
 const WD = `${API}/license-wind-down**`;
 const SERVER_ERROR = {
   status: 500,
@@ -427,6 +430,14 @@ const SERVER_ERROR = {
 for (const width of WIDTHS) {
   test.describe(`module 13 screens at ${width}`, () => {
     test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
+    test.beforeEach(({ page }) =>
+      page.route(LOOSE, (route) =>
+        route.fulfill({
+          status: 200,
+          json: { days: 7, mayAttach: false, items: [] },
+        }),
+      ),
+    );
 
     // ── /broker-moves ─────────────────────────────────────────────────────────────────────
 

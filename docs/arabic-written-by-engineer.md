@@ -7322,3 +7322,1317 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m7PaperStillUploading` | ما زال الملف يُرفَع. انتظر حتى يكتمل رفعه. |
 | `m7PaperFailedWaits` | لم يُرفَع الملف. اختره مرة أخرى، أو أكمل بلا ملف. |
 | `m7PaperGoOnWithout` | أكمل بلا ملف |
+## ٧٠. المديول ١١ — السجلات والاحتفاظ وحماية البيانات (٢٨ كانون الأول ٢٠٢٦)
+
+كلّ ما في هذا القسم كتبه المهندس بموجب القرارين ١٨٠ و١٩١، وتقرؤه الإدارة وتعدّل ما تريد. ⛔ ولا جملة منه تنقل نصّ مادة قانونية: نموذج تقييم الأثر ونصوص المواد منقولة بحرفها من `docs/forms/` و`docs/legal/`.
+
+### أسماء الصلاحيات الست الجديدة وأوصافها
+
+| الصلاحية | الاسم | الوصف |
+|---|---|---|
+| `backup-deletion.request` | «يطلب حذف نسخة احتياطية» | «يكتب حاملُها طلباً بحذف نسخة احتياطية: أيّ نسخة وتاريخها والسبب. ولا يُحذف شيء حتى يوافق مدير المكتب.» |
+| `backup-deletion.approve` | «يوافق على حذف نسخة احتياطية أو يرفضه» | «يقرأ حاملُها طلبات حذف النسخ الاحتياطية، ويوافق على كل طلب أو يرفضه بسبب مكتوب. والحذف نفسه يُنفَّذ في مكان الاستضافة.» |
+| `dpia-assessment.read` | «يقرأ تقييمات أثر حماية البيانات» | «يفتح حاملُها نماذج تقييم أثر حماية البيانات بنصّها الرسمي، مع مخاطرها وتدابيرها وتواقيعها، ويطبعها. ولا تسمح بتعبئة شيء.» |
+| `dpia-assessment.manage` | «يعبّئ تقييم أثر حماية البيانات» | «ينشئ حاملُها تقييم أثر حماية البيانات ويعبّئ نموذجه الرسمي ومخاطره وتدابيره، ثم يغلقه للتوقيع فلا يتغيّر نصّه.» |
+| `dpia-assessment.sign` | «يوقّع تقييم أثر حماية البيانات» | «يوقّع حاملُها سطراً من جدول توثيق التقييم باسمه ووظيفته وتاريخه. ولا يوقّع الشخص سطرين إلا في مكتب أقرّ دمج المهام، ويُكتب ذلك على التقييم.» |
+| `office-data.export` | «يُخرج نسخة من بيانات المكتب كلها» | «يطلب حاملُها نسخة كاملة من بيانات المكتب بالصيغة التي اختارها المكتب، وينزّلها ضمن مدّتها، ويغيّر الصيغة والمدّة. كل طلب وكل تنزيل يُسجَّل.» |
+
+### الكلمات والجمل الجديدة، كما تظهر على الشاشة
+
+#### سجل التدقيق
+
+| المفتاح | الجملة |
+|---|---|
+| `m11aCustomerNumberFilter` | رقم العميل |
+| `m11aCustomerNumberHint` | مثلاً 50 |
+| `m11aCustomerNumberInvalid` | اكتب رقم العميل بالأرقام فقط. |
+| `m11aCustomerNumberUnknown` | لا يوجد عميل بالرقم {الرقم} في مكتبك. تأكد من الرقم في ملف العميل. |
+| `m11aNoneMatched` | لا يوجد ما يطابق بحثك. غيّر الخانات أو وسّع المدة ثم استعرض من جديد. |
+| `m11aColChanged` | ما تغيّر |
+| `m11aMoreFields` | و{العدد} غيرها |
+| `m11aOtherField` | خانة أخرى |
+| `m11aOtherRecord` | سجل آخر |
+| `m11aDetails` | التفاصيل |
+| `m11aDetailsHeading` | تفاصيل السجل |
+| `m11aDetailsLoading` | جارٍ فتح التفاصيل… |
+| `m11aDetailsLoadError` | تعذّر فتح التفاصيل — حاول مرة أخرى. |
+| `m11aDetailsRefusalAct` | فتح تفاصيل السجل |
+| `m11aDetailsRecorded` | يُسجَّل في السجل أنك فتحت هذه التفاصيل. |
+| `m11aDetailsNoChanges` | لم تتغيّر خانات في هذا الإجراء. |
+| `m11aWho` | من |
+| `m11aWhen` | متى |
+| `m11aWhat` | الإجراء |
+| `m11aOnWhat` | السجل |
+| `m11aCustomer` | العميل |
+| `m11aBefore` | قبل |
+| `m11aAfter` | بعد |
+| `m11aEmptyValue` | بلا قيمة |
+| `m11aNotPermitted` | لا تملك صلاحية الاطلاع عليه |
+| `m11aErased` | مُحي مع بيانات العميل |
+| `m11aNotKept` | لم يُحفظ نصّه |
+| `m11aStoredWord` | قيمة محفوظة بلا تسمية |
+| `m11aKindAccessRecertificationCycle` | مراجعة دورية للصلاحيات |
+| `m11aKindAccessRecertificationItem` | صلاحيات موظف تحت المراجعة |
+| `m11aKindAdjuster` | مسوّي خسائر |
+| `m11aKindAmlOfficerDesignation` | تعيين مدير الإخطار |
+| `m11aKindAmlRiskAssessment` | تقييم مخاطر غسل الأموال |
+| `m11aKindAsset` | أصل مؤمَّن |
+| `m11aKindAuditLogEntry` | سجل التدقيق |
+| `m11aKindBcpDrPlan` | خطة استمرارية العمل |
+| `m11aKindBranch` | فرع |
+| `m11aKindBrokerArrival` | عميل انتقل إلى المكتب |
+| `m11aKindBrokerLicense` | ترخيص المكتب |
+| `m11aKindBrokerLicenseScopeLine` | فرع تأمين في الترخيص |
+| `m11aKindBrokerageStatement` | الكشف السنوي لأعمال الوساطة |
+| `m11aKindCancellation` | إلغاء وثيقة |
+| `m11aKindCentralBankComplaintsContact` | جهة الشكاوى في البنك المركزي |
+| `m11aKindClaimCompanyDecision` | قرار الشركة في مطالبة |
+| `m11aKindClaimCustomerNotice` | تبليغ العميل بقرار المطالبة |
+| `m11aKindClaimDocument` | ورقة مطالبة |
+| `m11aKindClaimFollowUpAlert` | تنبيه متابعة مطالبة |
+| `m11aKindClaimReopening` | إعادة فتح مطالبة |
+| `m11aKindClaimRequiredPaper` | ورقة مطلوبة للمطالبات |
+| `m11aKindClaimSearch` | بحث في المطالبات |
+| `m11aKindClaimsAnalytics` | تحليل المطالبات |
+| `m11aKindClaimsDashboard` | لوحة المطالبات |
+| `m11aKindClientDecision` | قرار العميل في العرض |
+| `m11aKindClientFundsLedgerEntry` | حركة في أموال العملاء |
+| `m11aKindCoBrokerageAgreement` | اتفاقية وساطة مشتركة |
+| `m11aKindCoBrokeragePaper` | ورقة وساطة مشتركة |
+| `m11aKindCombinedDutyActRow` | عمل بمهام مجموعة |
+| `m11aKindCommissionAgreement` | اتفاقية عمولة |
+| `m11aKindCommissionLedgerEntry` | قيد عمولة |
+| `m11aKindCommissionReversal` | عكس عمولة |
+| `m11aKindCommunicationLog` | مراسلة مع العميل |
+| `m11aKindComparisonMatrix` | جدول مقارنة العروض |
+| `m11aKindComplaintAction` | خطوة في شكوى |
+| `m11aKindComplaintLevelMove` | رفع شكوى إلى جهة أعلى |
+| `m11aKindComplianceCalendarItem` | موعد في تقويم الامتثال |
+| `m11aKindComplianceDashboard` | لوحة الامتثال |
+| `m11aKindConflictOfInterestDisclosure` | إفصاح عن تضارب مصالح |
+| `m11aKindConflictOfInterestRegisterEntry` | قيد في سجل تضارب المصالح |
+| `m11aKindConsentTextVersion` | نص الموافقة |
+| `m11aKindCoverNote` | مذكرة تغطية |
+| `m11aKindCrossBorderTransferRecord` | نقل بيانات خارج المملكة |
+| `m11aKindCustomerDeparture` | عميل ترك المكتب |
+| `m11aKindCustomerDisability` | معلومة صحية عن عميل |
+| `m11aKindCustomerFeedback` | رأي عميل |
+| `m11aKindCustomerFile` | ملف العميل |
+| `m11aKindCustomerIdentifierCorrection` | تصحيح هوية عميل |
+| `m11aKindCustomerMedicalReport` | تقرير طبي لعميل |
+| `m11aKindCustomerOnboardingDraft` | مسوّدة عميل جديد |
+| `m11aKindCustomerPepDeclaration` | إقرار عن منصب عام |
+| `m11aKindCustomerReturn` | عودة عميل |
+| `m11aKindCustomerScreeningNotDoneReason` | سبب عدم فحص عميل |
+| `m11aKindCustomerSearch` | بحث عن عميل |
+| `m11aKindDailyActivityReport` | تقرير أعمال اليوم السابق |
+| `m11aKindDataProcessingAgreement` | اتفاقية معالجة بيانات |
+| `m11aKindDataProtectionOfficer` | مسؤول حماية البيانات |
+| `m11aKindDataProtectionOfficerCondition` | شرط في مسؤول حماية البيانات |
+| `m11aKindDataSharingApproval` | موافقة على مشاركة بيانات |
+| `m11aKindDataSubjectRequestOutcome` | جواب طلب صاحب البيانات |
+| `m11aKindDeclaredActPlatformTotal` | مجموع الأعمال المصرَّح بها |
+| `m11aKindDeliveryRecord` | تسليم وثيقة |
+| `m11aKindDepartment` | قسم |
+| `m11aKindDisposalBatchItem` | عميل في دفعة إتلاف |
+| `m11aKindDocumentSearch` | بحث في المستندات |
+| `m11aKindDpiaAssessment` | تقييم أثر على حماية البيانات |
+| `m11aKindDpiaScreening` | فحص أولي للأثر على البيانات |
+| `m11aKindDpoWorkspace` | صفحة مسؤول حماية البيانات |
+| `m11aKindEmployeeCbjApprovalBranch` | موافقة البنك المركزي على موظف |
+| `m11aKindEmployeeHandOver` | تسليم أعمال موظف |
+| `m11aKindEmployeePerformanceRecord` | تقييم أداء موظف |
+| `m11aKindEmployeeSearch` | بحث عن موظف |
+| `m11aKindEscalationRecord` | تصعيد شكوى |
+| `m11aKindExecutiveDashboard` | لوحة الإدارة |
+| `m11aKindFinancialDashboard` | اللوحة المالية |
+| `m11aKindFinancialReport` | التقرير المالي |
+| `m11aKindGateApplication` | طلب تأمين أُرسل إلى الشركة |
+| `m11aKindGateApplicationResponse` | جواب الشركة على طلب تأمين |
+| `m11aKindGateInformationRequest` | طلب معلومات من الشركة |
+| `m11aKindGateQuotation` | عرض سعر من بوابة الشركات |
+| `m11aKindGateRequest` | طلب عرض أُرسل إلى الشركة |
+| `m11aKindIncidentNotice` | تبليغ عن حادث بيانات |
+| `m11aKindInformationAsset` | أصل معلومات |
+| `m11aKindInsuranceApplication` | طلب تأمين |
+| `m11aKindInsuranceApplicationResponse` | جواب على طلب تأمين |
+| `m11aKindInsuranceApplicationCorrection` | تصحيح في طلب تأمين |
+| `m11aKindInsuredPerson` | شخص مؤمَّن عليه |
+| `m11aKindInsuredPersonSearch` | بحث عن مؤمَّن عليه |
+| `m11aKindInsurerAgreement` | اتفاقية مع شركة تأمين |
+| `m11aKindInsurerConcentrationReason` | سبب التركّز لدى شركة |
+| `m11aKindInsurerFormTemplate` | نموذج شركة تأمين |
+| `m11aKindInsurerPerformanceScore` | تقييم أداء شركة تأمين |
+| `m11aKindInsurerProductReference` | منتج شركة تأمين |
+| `m11aKindInsurerViolationReport` | مخالفة شركة تأمين |
+| `m11aKindInteraction` | تواصل مع عميل |
+| `m11aKindInternalAuditFinding` | ملاحظة تدقيق داخلي |
+| `m11aKindInternalControlsAuditReport` | تقرير الرقابة الداخلية |
+| `m11aKindInternalControlsViolation` | مخالفة لفصل المهام |
+| `m11aKindJobTitle` | مسمّى وظيفي |
+| `m11aKindKnowledgeBaseArticle` | مقال في قاعدة المعرفة |
+| `m11aKindKpiDashboard` | لوحة المؤشرات |
+| `m11aKindLeadSearch` | بحث عن عميل محتمل |
+| `m11aKindLegacyCustomerImport` | استيراد عملاء من ملف |
+| `m11aKindLegacyImportIssue` | صف في ملف استيراد |
+| `m11aKindLicenseRenewalDeclaration` | تصريح تجديد الترخيص |
+| `m11aKindLicenseWindDownArrangement` | ترتيب عقد بعد توقف الترخيص |
+| `m11aKindLossRatio` | نسبة الخسارة |
+| `m11aKindMandateLink` | رابط تأكيد التفويض |
+| `m11aKindMandateTextVersion` | نص التفويض |
+| `m11aKindMandateWarning` | عمل بلا تفويض ساري |
+| `m11aKindMfaCredential` | رمز التحقق لحساب |
+| `m11aKindOfficeDataExport` | تصدير بيانات المكتب |
+| `m11aKindOfficeInsuranceLine` | فرع تأمين في المكتب |
+| `m11aKindOfficeInsurerFormTemplate` | نموذج شركة في المكتب |
+| `m11aKindOfficeRegulatorySetting` | إعداد رقابي للمكتب |
+| `m11aKindOfficeVacancy` | منصب شاغر |
+| `m11aKindOrganization` | المكتب |
+| `m11aKindOrganizationCapitalSplit` | توزيع رأس مال المكتب |
+| `m11aKindOrganizationEmailIntegration` | بريد المكتب |
+| `m11aKindOrganizationWorkingWeek` | أيام عمل المكتب |
+| `m11aKindOutboundEmail` | بريد مُرسَل |
+| `m11aKindOwnerTransfer` | نقل المسؤولية عن سجل |
+| `m11aKindPaymentChannel` | وسيلة دفع |
+| `m11aKindPlanningExport` | تصدير التخطيط |
+| `m11aKindPolicyDashboard` | لوحة الوثائق |
+| `m11aKindPolicyHeldThroughAnotherBroker` | وثيقة لدى وسيط آخر |
+| `m11aKindPolicySchedule` | جدول وثيقة |
+| `m11aKindPolicySearch` | بحث في الوثائق |
+| `m11aKindPortfolioAnalysis` | تحليل المحفظة |
+| `m11aKindPrivacyNotice` | إشعار الخصوصية |
+| `m11aKindPrivacyNoticeDelivery` | إرسال إشعار الخصوصية |
+| `m11aKindProfessionalIndemnityPolicy` | وثيقة المسؤولية المهنية |
+| `m11aKindProfessionalIndemnityRiskEvent` | حدث يمس المسؤولية المهنية |
+| `m11aKindProfitabilityAnalysis` | تحليل الربحية |
+| `m11aKindProviderOfficeState` | حالة المكاتب لدى المزوّد |
+| `m11aKindQuotation` | عرض سعر |
+| `m11aKindQuotationLetter` | كتاب إلى شركة التأمين |
+| `m11aKindQuotationValidityConfirmation` | تأكيد سريان عرض |
+| `m11aKindInvoiceInstalment` | دفعة من فاتورة |
+| `m11aKindMoneyMovement` | حركة مال |
+| `m11aKindReceipt` | سند قبض |
+| `m11aKindReconciliationException` | فرق في التسوية |
+| `m11aKindRecordDeletionNotice` | إشعار بحذف قريب |
+| `m11aKindRegulatorCorrespondence` | مراسلة مع البنك المركزي |
+| `m11aKindRegulatorCorrespondenceRegister` | سجل مراسلات البنك المركزي |
+| `m11aKindRegulatorSubmission` | تقديم إلى البنك المركزي |
+| `m11aKindRegulatoryAction` | إجراء رقابي |
+| `m11aKindRemittance` | توريد إلى شركة التأمين |
+| `m11aKindReplacedMedicalReport` | تقرير طبي مُستبدَل |
+| `m11aKindRetentionArchiveRetrieval` | فتح سجل محجوب |
+| `m11aKindRetentionCase` | متابعة احتفاظ بعميل |
+| `m11aKindRetentionExtension` | تمديد مدة الاحتفاظ |
+| `m11aKindRetentionScheduleItem` | مدة احتفاظ |
+| `m11aKindRfqArticle15DExemption` | تصريح بأقل من ثلاثة عروض |
+| `m11aKindRfqCommunication` | مراسلة حول طلب عروض |
+| `m11aKindRiskProfile` | ملف مخاطر |
+| `m11aKindRiskRating` | تصنيف مخاطر عميل |
+| `m11aKindRiskRatingReview` | مراجعة تصنيف مخاطر |
+| `m11aKindRiskRegisterItem` | خطر في سجل المخاطر |
+| `m11aKindRolePermission` | صلاحية في دور |
+| `m11aKindRoleSecurityAttributes` | إعدادات أمان الدور |
+| `m11aKindRopaEntry` | قيد في سجل المعالجة |
+| `m11aKindSalesDashboard` | لوحة المبيعات |
+| `m11aKindSalesPerformance` | أداء المبيعات |
+| `m11aKindSalesTarget` | هدف مبيعات |
+| `m11aKindScreeningCaseNote` | ملاحظة على تطابق |
+| `m11aKindScreeningHoldRelease` | رفع تعليق ملف |
+| `m11aKindScreeningListAgeLimits` | عمر قوائم الفحص |
+| `m11aKindScreeningOperationWarning` | تنبيه فحص قبل عملية |
+| `m11aKindScreeningResult` | نتيجة فحص |
+| `m11aKindSecurityAwarenessTraining` | تدريب أمن المعلومات |
+| `m11aKindSegregationOfDutiesSignal` | تنبيه فصل المهام |
+| `m11aKindSlaDashboard` | لوحة المواعيد |
+| `m11aKindSlaHoliday` | عطلة رسمية |
+| `m11aKindSlaPolicy` | مدة عمل |
+| `m11aKindSoleBrokerAppointment` | تعيين وسيط وحيد |
+| `m11aKindStaffApproval` | موافقة على موظف |
+| `m11aKindThirdPartyClaimant` | مطالب من الغير |
+| `m11aKindTrainingCourse` | دورة تدريبية |
+| `m11aKindTransactionMonitoringAlert` | تنبيه مراقبة عمليات |
+| `m11aKindUltimateBeneficialOwner` | مالك مستفيد |
+| `m11aKindUserRoleAssignment` | دور موظف |
+| `m11aKindUserSearch` | بحث عن مستخدم |
+| `m11aKindVendorSearch` | بحث عن مورّد |
+| `m11aKindWatchlistDatasetVersion` | قائمة فحص |
+| `m11aKindBackupDeletionRequest` | طلب حذف نسخة احتياطية |
+| `m11aKindMandate` | تفويض عميل |
+| `m11aKindScreeningMatch` | تطابق في الفحص |
+| `m11aKindAccessDeprovisioningChecklist` | قائمة مغادرة موظف |
+| `m11aKindConsentRecord` | موافقة عميل |
+| `m11aKindLegalHold` | حجز قانوني |
+| `m11aKindPolicyChecking` | تدقيق وثيقة |
+| `m11aKindRecommendation` | توصية للعميل |
+| `m11aKindRefund` | رد مبلغ |
+| `m11aKindServiceRequest` | طلب خدمة |
+| `m11aKindVendor` | مورّد |
+| `m11aKindRFQ` | طلب عروض |
+| `m11aKindSettlement` | تسوية مطالبة |
+| `m11aFieldAccessValidUntil` | آخر يوم لصلاحية الدخول |
+| `m11aFieldAccountClosed` | إغلاق الحساب |
+| `m11aFieldAction` | الإجراء |
+| `m11aFieldAmount` | المبلغ |
+| `m11aFieldAnnualReviewDueAt` | موعد المراجعة السنوية |
+| `m11aFieldAnswer` | الجواب |
+| `m11aFieldApproved` | الموافقة |
+| `m11aFieldApprovedAmount` | المبلغ الموافق عليه |
+| `m11aFieldApprovedOn` | تاريخ الموافقة |
+| `m11aFieldAsOf` | كما في تاريخ |
+| `m11aFieldAssignedAt` | تاريخ الإسناد |
+| `m11aFieldBankName` | البنك |
+| `m11aFieldBasis` | الأساس |
+| `m11aFieldBrokerKind` | نوع الوسيط |
+| `m11aFieldCategory` | الفئة |
+| `m11aFieldCbjApprovalDate` | تاريخ موافقة البنك المركزي |
+| `m11aFieldCbjApprovalStatus` | موافقة البنك المركزي |
+| `m11aFieldChannel` | طريقة التواصل |
+| `m11aFieldChangeNote` | ملاحظة التعديل |
+| `m11aFieldChangeType` | نوع التعديل |
+| `m11aFieldClaimNumber` | رقم المطالبة |
+| `m11aFieldClassification` | درجة السرية |
+| `m11aFieldClosedAt` | تاريخ الإغلاق |
+| `m11aFieldCode` | الرمز |
+| `m11aFieldCommissionRatePercent` | نسبة العمولة |
+| `m11aFieldCompanyAnswer` | جواب الشركة |
+| `m11aFieldCompanyAnsweredOn` | تاريخ جواب الشركة |
+| `m11aFieldCompanyLegalName` | اسم الشركة |
+| `m11aFieldComplaintsContact` | جهة تلقي الشكاوى |
+| `m11aFieldCompletedAt` | تاريخ الإنجاز |
+| `m11aFieldCondition` | الشرط |
+| `m11aFieldConditions` | الشروط |
+| `m11aFieldConfirmedAt` | تاريخ التأكيد |
+| `m11aFieldConnectedEmail` | البريد المربوط |
+| `m11aFieldConsentTextVersion` | إصدار نص الموافقة |
+| `m11aFieldContainedAt` | تاريخ الاحتواء |
+| `m11aFieldContentType` | نوع الملف |
+| `m11aFieldContractSignedOn` | تاريخ توقيع العقد |
+| `m11aFieldCoverageEffectiveFrom` | بداية التغطية |
+| `m11aFieldCoverageEffectiveTo` | نهاية التغطية |
+| `m11aFieldCurrency` | العملة |
+| `m11aFieldCustomerToldCompanyOn` | يوم أبلغ العميل الشركة |
+| `m11aFieldCustomerType` | نوع العميل |
+| `m11aFieldDecidedOn` | تاريخ القرار |
+| `m11aFieldDecision` | القرار |
+| `m11aFieldDeclaredAt` | تاريخ التصريح |
+| `m11aFieldDeclaredValue` | القيمة المصرَّح بها |
+| `m11aFieldDeductible` | التحمّل |
+| `m11aFieldDeliveredAt` | تاريخ التسليم |
+| `m11aFieldDepartmentName` | القسم |
+| `m11aFieldDescription` | الوصف |
+| `m11aFieldDetail` | التفاصيل |
+| `m11aFieldDestinationCountry` | بلد الوجهة |
+| `m11aFieldDirection` | الاتجاه |
+| `m11aFieldDiscardedReason` | سبب الاستبعاد |
+| `m11aFieldDisqualificationReason` | سبب الاستبعاد |
+| `m11aFieldDueAt` | آخر موعد |
+| `m11aFieldDueDate` | آخر موعد |
+| `m11aFieldDurationUnit` | وحدة المدة |
+| `m11aFieldDurationValue` | المدة |
+| `m11aFieldDutySegregationMode` | طريقة توزيع المهام |
+| `m11aFieldEffectiveFrom` | يسري من |
+| `m11aFieldEffectiveTo` | يسري حتى |
+| `m11aFieldEmail` | البريد الإلكتروني |
+| `m11aFieldEndedOn` | تاريخ الانتهاء |
+| `m11aFieldEntityType` | نوع السجل |
+| `m11aFieldEscalateTo` | التصعيد إلى |
+| `m11aFieldEscalatedTo` | صُعِّد إلى |
+| `m11aFieldEstimatedLoss` | الخسارة المقدَّرة |
+| `m11aFieldExpiresAt` | تاريخ الانتهاء |
+| `m11aFieldExpiresOn` | تاريخ الانتهاء |
+| `m11aFieldExpiryDate` | تاريخ الانتهاء |
+| `m11aFieldExtendedUntil` | مُدِّد حتى |
+| `m11aFieldExtensionReason` | سبب التمديد |
+| `m11aFieldFeesAmount` | الرسوم |
+| `m11aFieldFileName` | اسم الملف |
+| `m11aFieldFinding` | الملاحظة |
+| `m11aFieldFromAddress` | البريد المُرسِل |
+| `m11aFieldFullName` | الاسم الكامل |
+| `m11aFieldFullNameEn` | الاسم بالإنجليزية |
+| `m11aFieldGranted` | منح الموافقة |
+| `m11aFieldHasPaper` | ورقة مرفقة |
+| `m11aFieldHasReason` | سبب مكتوب |
+| `m11aFieldHireDate` | تاريخ التعيين |
+| `m11aFieldHours` | عدد الساعات |
+| `m11aFieldIdentityErased` | محو الهوية |
+| `m11aFieldIdentityVerifiedAt` | تاريخ التحقق من الهوية |
+| `m11aFieldInWriting` | كتابةً |
+| `m11aFieldInceptionDate` | بداية التأمين |
+| `m11aFieldInsuranceLine` | فرع التأمين |
+| `m11aFieldInsuranceLines` | فروع التأمين |
+| `m11aFieldInsurerClaimReference` | رقم المطالبة لدى الشركة |
+| `m11aFieldInsurerName` | شركة التأمين |
+| `m11aFieldInsurerToldOn` | تاريخ إبلاغ الشركة |
+| `m11aFieldIntakeChannel` | طريقة الاستلام |
+| `m11aFieldIsActive` | الحساب فعّال |
+| `m11aFieldIsEdd` | عناية مشددة |
+| `m11aFieldIsMarketing` | تسويقي |
+| `m11aFieldIsMedical` | ورقة طبية |
+| `m11aFieldIsPep` | شخص سياسي ممثل للمخاطر |
+| `m11aFieldIsRenewal` | تجديد |
+| `m11aFieldIssuedAt` | تاريخ الإصدار |
+| `m11aFieldIssuedOn` | تاريخ الإصدار |
+| `m11aFieldKind` | النوع |
+| `m11aFieldKnownOn` | تاريخ العلم |
+| `m11aFieldLabel` | التسمية |
+| `m11aFieldLanguage` | اللغة |
+| `m11aFieldLastDayToRefuse` | آخر يوم للرفض |
+| `m11aFieldLegalBasis` | الأساس القانوني |
+| `m11aFieldLegalName` | الاسم القانوني |
+| `m11aFieldLegalNameAr` | الاسم بالعربية |
+| `m11aFieldLevel` | المستوى |
+| `m11aFieldLevelReached` | الجهة التي وصلت إليها |
+| `m11aFieldLiabilityLimit` | حد المسؤولية |
+| `m11aFieldLicenseNumber` | رقم الترخيص |
+| `m11aFieldLikelihood` | الاحتمال |
+| `m11aFieldLine` | السطر |
+| `m11aFieldLines` | فروع التأمين |
+| `m11aFieldLossDate` | تاريخ الحادث |
+| `m11aFieldMatchType` | نوع التطابق |
+| `m11aFieldMethod` | الطريقة |
+| `m11aFieldMitigationAction` | إجراء المعالجة |
+| `m11aFieldMode` | الطريقة |
+| `m11aFieldMoved` | ما نُقل |
+| `m11aFieldName` | الاسم |
+| `m11aFieldNameAr` | الاسم بالعربية |
+| `m11aFieldNameEn` | الاسم بالإنجليزية |
+| `m11aFieldNationalNumber` | الرقم الوطني |
+| `m11aFieldNegotiationNotes` | ملاحظات التفاوض |
+| `m11aFieldNetSettlement` | صافي التسوية |
+| `m11aFieldNextReviewDueAt` | موعد المراجعة القادمة |
+| `m11aFieldNextReviewDueOn` | موعد المراجعة القادمة |
+| `m11aFieldNoBeneficialOwnerReason` | سبب عدم وجود مالك مستفيد |
+| `m11aFieldNote` | الملاحظة |
+| `m11aFieldNotes` | الملاحظات |
+| `m11aFieldNotifiedAt` | تاريخ التبليغ |
+| `m11aFieldOccurredAt` | وقت الحدوث |
+| `m11aFieldOperation` | العملية |
+| `m11aFieldOrganizationName` | اسم المكتب |
+| `m11aFieldOtherBrokerName` | الوسيط الآخر |
+| `m11aFieldOutcome` | النتيجة |
+| `m11aFieldOutcomeNote` | ملاحظة النتيجة |
+| `m11aFieldOverrideAmount` | المبلغ المعدَّل |
+| `m11aFieldOverrideReason` | سبب التعديل |
+| `m11aFieldPaidAmount` | المبلغ المدفوع |
+| `m11aFieldPaidAt` | تاريخ الدفع |
+| `m11aFieldPaper` | الورقة |
+| `m11aFieldPartialFulfilmentJustification` | سبب التلبية الجزئية |
+| `m11aFieldPaymentReference` | رقم عملية الدفع |
+| `m11aFieldPolicyNumber` | رقم الوثيقة |
+| `m11aFieldPosition` | المنصب |
+| `m11aFieldPost` | المنصب |
+| `m11aFieldPremium` | القسط |
+| `m11aFieldPremiumAmount` | القسط |
+| `m11aFieldPremiumAdjustment` | تعديل القسط |
+| `m11aFieldPurpose` | الغرض |
+| `m11aFieldRationale` | المبررات |
+| `m11aFieldRationaleFactors` | أسباب التوصية |
+| `m11aFieldReason` | السبب |
+| `m11aFieldReasonGiven` | السبب المكتوب |
+| `m11aFieldReceivedAt` | تاريخ الاستلام |
+| `m11aFieldRecipient` | المستلم |
+| `m11aFieldRecipients` | المستلمون |
+| `m11aFieldRecordCategory` | فئة السجل |
+| `m11aFieldReference` | الرقم المرجعي |
+| `m11aFieldReferenceNumber` | الرقم المرجعي |
+| `m11aFieldRegisteredAt` | تاريخ التسجيل |
+| `m11aFieldRejectionReason` | سبب الرفض |
+| `m11aFieldRemediationAction` | إجراء التصحيح |
+| `m11aFieldRemittedAt` | تاريخ التوريد |
+| `m11aFieldReplacedBecause` | سبب الاستبدال |
+| `m11aFieldReportedAt` | تاريخ الإبلاغ |
+| `m11aFieldReportedOn` | تاريخ الإبلاغ |
+| `m11aFieldRequestType` | نوع الطلب |
+| `m11aFieldRequestedPremium` | القسط المطلوب |
+| `m11aFieldResidualRisk` | الخطر المتبقي |
+| `m11aFieldResolution` | الحل |
+| `m11aFieldResolutionNote` | ملاحظة الحل |
+| `m11aFieldResolvedAt` | تاريخ الحل |
+| `m11aFieldResult` | النتيجة |
+| `m11aFieldRetentionPeriodMonths` | مدة الاحتفاظ بالأشهر |
+| `m11aFieldReturnPremium` | القسط المردود |
+| `m11aFieldReversalReason` | سبب العكس |
+| `m11aFieldReversedAmount` | المبلغ المعكوس |
+| `m11aFieldRiskNature` | طبيعة الخطر |
+| `m11aFieldRiskTier` | درجة الخطورة |
+| `m11aFieldRiskType` | نوع الخطر |
+| `m11aFieldRole` | الدور |
+| `m11aFieldRoleName` | الدور |
+| `m11aFieldRollbackReason` | سبب الرجوع |
+| `m11aFieldRootCauseAnalysis` | تحليل السبب |
+| `m11aFieldScope` | النطاق |
+| `m11aFieldScopeOfAuthorization` | نطاق التفويض |
+| `m11aFieldScore` | العلامة |
+| `m11aFieldSentAt` | تاريخ الإرسال |
+| `m11aFieldSentOn` | تاريخ الإرسال |
+| `m11aFieldSeverity` | الشدة |
+| `m11aFieldSignedAt` | تاريخ التوقيع |
+| `m11aFieldSignedOn` | تاريخ التوقيع |
+| `m11aFieldSiteLabel` | الموقع |
+| `m11aFieldSource` | المصدر |
+| `m11aFieldSourceFileName` | اسم الملف |
+| `m11aFieldStartedOn` | تاريخ البدء |
+| `m11aFieldStartsOn` | تاريخ البدء |
+| `m11aFieldState` | الحالة |
+| `m11aFieldStatus` | الحالة |
+| `m11aFieldSubject` | الموضوع |
+| `m11aFieldSubjectDescription` | وصف صاحب الطلب |
+| `m11aFieldSubmittedAt` | تاريخ التقديم |
+| `m11aFieldSummary` | الملخص |
+| `m11aFieldSuspendedUntil` | موقوف حتى |
+| `m11aFieldTargetPremiumThreshold` | القسط المستهدف |
+| `m11aFieldTemplate` | نوع الرسالة |
+| `m11aFieldTerm` | كلمة البحث |
+| `m11aFieldTerminationDate` | تاريخ الإنهاء |
+| `m11aFieldText` | النص |
+| `m11aFieldTextVersion` | إصدار النص |
+| `m11aFieldTitle` | العنوان |
+| `m11aFieldTo` | البريد المُرسَل إليه |
+| `m11aFieldToldAt` | وقت التبليغ |
+| `m11aFieldTotalAmount` | المبلغ الكلي |
+| `m11aFieldTouchpoint` | مكان أخذ الموافقة |
+| `m11aFieldType` | النوع |
+| `m11aFieldUnlinkReason` | سبب فك الربط |
+| `m11aFieldVacantSince` | شاغر منذ |
+| `m11aFieldValidFrom` | يسري من |
+| `m11aFieldValidTo` | يسري حتى |
+| `m11aFieldVarianceAmount` | مبلغ الفرق |
+| `m11aFieldVatAmount` | مبلغ الضريبة |
+| `m11aFieldVersion` | الإصدار |
+| `m11aFieldVersionNumber` | رقم الإصدار |
+| `m11aFieldWithdrawnAt` | تاريخ السحب |
+| `m11aFieldWorkflow` | المدة |
+| `m11aFieldYear` | السنة |
+| `m11aFieldIsLargeClaim` | مطالبة كبيرة |
+| `m11aFieldHasLossLocation` | مكان الحادث مسجَّل |
+| `m11aFieldIsThirdPartyInvolved` | يوجد طرف ثالث |
+| `m11aFieldWorkflowName` | المدة |
+| `m11aFieldListSource` | مصدر القائمة |
+| `m11aFieldScreeningType` | نوع الفحص |
+| `m11aFieldSlaDueAt` | آخر موعد |
+| `m11aFieldConflictOfInterestFlagged` | تضارب مصالح |
+| `m11aFieldApprovalRequired` | يحتاج إلى موافقة |
+| `m11aFieldResolvedTimerCount` | مواعيد أُغلقت |
+| `m11aFieldRetentionScheduleReference` | مدة الاحتفاظ المتَّبَعة |
+| `m11aFieldAccessExtensionAppliedAt` | تاريخ تمديد الدخول |
+| `m11aFieldNoOpenRetentionHoldConfirmedAt` | تأكيد عدم وجود حجز |
+| `m11aFieldLicensedRole` | الصفة المرخَّصة |
+| `m11aFieldLimitKeys` | حدود التغطية |
+| `m11aFieldRationaleFactorsComplete` | أسباب التوصية مكتملة |
+| `m11aFieldBiPeriodMonths` | مدة توقف الأعمال بالأشهر |
+| `m11aFieldHasConditions` | الشروط مسجَّلة |
+| `m11aFieldIsCurrentVersion` | الإصدار الحالي |
+| `m11aFieldHasNegotiationNotes` | ملاحظات تفاوض مسجَّلة |
+| `m11aFieldCoiCommissionDiffPercent` | فرق العمولة |
+| `m11aFieldHasExclusions` | الاستثناءات مسجَّلة |
+| `m11aFieldHasLimits` | حدود التغطية مسجَّلة |
+| `m11aFieldHasRationale` | المبررات مسجَّلة |
+| `m11aFieldEvidenceRef` | مرجع الدليل |
+| `m11aFieldEvidenceType` | نوع الدليل |
+| `m11aFieldHasNotes` | ملاحظات مسجَّلة |
+| `m11aFieldRoute` | طريقة الإرسال |
+| `m11aFieldCaseStatus` | حالة المتابعة |
+| `m11aFieldBranchName` | فرع المكتب |
+| `m11aFieldAccessValidFrom` | أول يوم لصلاحية الدخول |
+| `m11aFieldPoliciesRead` | وثائق قُرئت |
+| `m11aFieldRefused` | صفوف مرفوضة |
+| `m11aFieldNeedsReview` | تحتاج إلى مراجعة |
+| `m11aFieldNeedsEmployee` | تحتاج إلى موظف مسؤول |
+| `m11aFieldNamedPerilCount` | عدد الأخطار المذكورة |
+| `m11aFieldDocumentCount` | عدد المستندات |
+| `m11aFieldScheduleEffectiveFrom` | بداية الجدول |
+| `m11aFieldScreened` | عملاء فُحصوا |
+| `m11aFieldIssuedPremium` | قسط الإصدار |
+| `m11aFieldSumsInsuredKeys` | مبالغ التأمين |
+| `m11aFieldIncomplete` | ملفات ناقصة |
+| `m11aFieldExtensionCount` | عدد التمديدات |
+| `m11aFieldTotalDataRows` | عدد الصفوف |
+| `m11aFieldImported` | عملاء دخلوا |
+| `m11aFieldNotifiedRegulators` | الجهات التي أُبلغت |
+| `m11aFieldSeniorManagementNotifiedAt` | تاريخ إبلاغ الإدارة العليا |
+| `m11aFieldAffectedDataSubjectsNotifiedAt` | تاريخ إبلاغ أصحاب البيانات |
+| `m11aFieldDiscoveredAt` | تاريخ الاكتشاف |
+| `m11aFieldImpactAssessedAt` | تاريخ تقييم الأثر |
+| `m11aFieldNotices` | التبليغات |
+| `m11aFieldRecoveredAt` | تاريخ التعافي |
+| `m11aFieldSeriousHarmLikely` | احتمال ضرر جسيم |
+| `m11aFieldSeriousHarmReason` | سبب تقدير الضرر |
+| `m11aFieldView` | الصفحة المفتوحة |
+| `m11aFieldPermissionCodes` | الصلاحيات |
+| `m11aFieldCapitalMeetsRequirement` | رأس المال مستوفٍ |
+| `m11aFieldAdministratorGrantCount` | عدد صلاحيات المدير |
+| `m11aFieldLicensedTypes` | أنواع التأمين المرخَّصة |
+| `m11aFieldLicensedLineCount` | عدد الفروع المرخَّصة |
+| `m11aFieldOrganizationType` | نوع الجهة |
+| `m11aFieldBrokerageKind` | نوع الوساطة |
+| `m11aFieldCapitalIsUnrecorded` | رأس المال غير مسجَّل |
+| `m11aFieldIsConfirmed` | مؤكَّد |
+| `m11aFieldAnswersRequestType` | نوع الطلب المُجاب |
+| `m11aFieldFieldsCorrected` | الخانات المصحَّحة |
+| `m11aFieldReturnedToStatus` | الحالة التي عاد إليها |
+| `m11aFieldRescreened` | أُعيد الفحص |
+| `m11aFieldCommissionPaymentDays` | أيام دفع العمولة |
+| `m11aFieldPremiumCollectionBy` | من يقبض القسط |
+| `m11aFieldAgreementReference` | مرجع الاتفاقية |
+| `m11aFieldSignedFileRef` | النسخة الموقَّعة |
+| `m11aFieldIssue` | الموضوع |
+| `m11aFieldEndsOn` | تاريخ الانتهاء |
+| `m11aFieldDiscrepancyLoggedAsPiRiskEvent` | سُجِّل الفرق كحدث |
+| `m11aFieldDiscrepancyFound` | وُجد فرق |
+| `m11aFieldMarketingConsentGranted` | موافقة التسويق |
+| `m11aFieldMaxClientCreditDays` | أقصى أيام ائتمان للعميل |
+| `m11aFieldMismatchCount` | عدد الفروق |
+| `m11aFieldClaimResponseDays` | أيام رد الشركة على المطالبة |
+| `m11aFieldClaimStaleDays` | أيام اعتبار المطالبة راكدة |
+| `m11aFieldRemittanceDays` | أيام التوريد |
+| `m11aFieldRemittanceBasis` | أساس التوريد |
+| `m11aFieldQuoteResponseDays` | أيام الرد على طلب العرض |
+| `m11aFieldCommissionSettlementCycle` | دورة تسوية العمولة |
+| `m11aFieldLicenceExpiresOn` | تاريخ انتهاء الترخيص |
+| `m11aFieldHasLicenceNumber` | رقم الترخيص مسجَّل |
+| `m11aFieldFieldsBeforeCorrection` | القيم قبل التصحيح |
+| `m11aFieldTriggeredAt` | وقت التنبيه |
+| `m11aFieldKycStatusBefore` | الحالة السابقة |
+| `m11aFieldReviewReasonRecorded` | سبب المراجعة مكتوب |
+| `m11aFieldLineFamily` | مجموعة الفروع |
+| `m11aFieldRemoved` | ما أُزيل |
+| `m11aFieldAdded` | ما أُضيف |
+| `m11aFieldDataProcessingAgreementState` | حالة اتفاقية المعالجة |
+| `m11aFieldReportSeen` | اطُّلع على التقرير |
+| `m11aFieldEvent` | الحدث |
+| `m11aFieldDeclared` | ما أُفصِح عنه |
+| `m11aFieldFiled` | ضُمّت إلى سجل |
+| `m11aFieldUploaded` | رُفعت |
+| `m11aFieldReceiptAcknowledgedAt` | تاريخ تأكيد الاستلام |
+| `m11aFieldNoFloorNoticeShown` | التنبيه الذي ظهر |
+| `m11aFieldNoFloorReason` | سبب عدم وجود حد أدنى |
+| `m11aFieldRecordedAt` | تاريخ التسجيل |
+| `m11aFieldRecordedByNameShown` | اسم المسجِّل |
+| `m11aFieldClearanceProposalReasonRecorded` | سبب الاستبعاد مكتوب |
+| `m11aFieldSourceDate` | تاريخ المصدر |
+| `m11aFieldApprovalThresholdMatrixLevel` | مستوى الموافقة |
+| `m11aFieldPausedAt` | تاريخ الإيقاف |
+| `m11aFieldHasRefund` | يوجد ردّ مبلغ |
+| `m11aFieldFileDetailsChanged` | خانات تغيّرت في الملف |
+| `m11aFieldCycleLabel` | دورة المراجعة |
+| `m11aFieldItemCount` | العدد |
+| `m11aFieldDataProtectionOfficerName` | مسؤول حماية البيانات |
+| `m11aFieldCrossSellRatePercent` | نسبة البيع المتقاطع |
+| `m11aFieldHasDocument` | مستند مرفق |
+| `m11aFieldPeriodLabel` | الفترة |
+| `m11aFieldRenewalRatePercent` | نسبة التجديد |
+| `m11aFieldActionText` | الخطوة |
+| `m11aFieldPremiumWritten` | الأقساط المكتتبة |
+| `m11aFieldCommissionEarned` | العمولة المكتسبة |
+| `m11aFieldNewClients` | عملاء جدد |
+| `m11aFieldDecisionRef` | مرجع القرار |
+| `m11aFieldTrainingName` | اسم الدورة |
+| `m11aFieldDeviceReturnedAt` | تاريخ إعادة الأجهزة |
+| `m11aFieldKnowledgeTransferDoneAt` | تاريخ نقل المعرفة |
+| `m11aFieldHowTheySignIn` | طريقة الدخول |
+| `m11aFieldSystemAccessRevokedAt` | تاريخ إلغاء الدخول |
+| `m11aFieldPhysicalAccessRevokedAt` | تاريخ إلغاء دخول المبنى |
+| `m11aFieldThresholdDays` | الحد بالأيام |
+| `m11aFieldInvitationTemplateKind` | نوع الدعوة |
+| `m11aFieldInvitationOutcome` | نتيجة الدعوة |
+| `m11aFieldQCrossBorderTransfer` | نقل بيانات إلى الخارج |
+| `m11aFieldQSensitiveData` | بيانات حساسة |
+| `m11aFieldQNewTechnologyMonitoring` | تقنية مراقبة جديدة |
+| `m11aFieldQLargeScaleProcessing` | معالجة واسعة |
+| `m11aFieldQNewDigitalChannel` | قناة رقمية جديدة |
+| `m11aFieldPublishedVersion` | الإصدار المنشور |
+| `m11aFieldRenewalRequestedAt` | تاريخ طلب التجديد |
+| `m11aFieldOwnerFieldsChanged` | خانات المالك التي تغيّرت |
+| `m11aFieldResumedAt` | تاريخ الاستئناف |
+| `m11aFieldRetentionExtension` | تمديد الاحتفاظ |
+| `m11aFieldTrigger` | سبب التشغيل |
+| `m11aFieldRatio` | النسبة |
+| `m11aFieldRatePercent` | النسبة |
+| `m11aFieldRatePercentApplied` | النسبة المطبَّقة |
+| `m11aFieldVatRatePercent` | نسبة الضريبة |
+| `m11aFieldVatRatePercentApplied` | نسبة الضريبة المطبَّقة |
+| `m11aFieldDisclosure` | الإفصاح |
+| `m11aFieldSubrogationRecoveryFlag` | رجوع على الغير |
+| `m11aFieldRevoked` | أُلغي |
+| `m11aFieldVendorType` | نوع المورّد |
+| `m11aFieldRecordsAvailable` | السجلات متوفرة |
+| `m11aFieldRecommendedCoverageLines` | التغطيات الموصى بها |
+| `m11aFieldCombinedAssignmentNotice` | التنبيه الذي ظهر |
+| `m11aFieldChanged` | ما تغيّر |
+| `m11aFieldFilled` | خانات عُبِّئت |
+| `m11aFieldAnnualGrossProfit` | الربح الإجمالي السنوي |
+| `m11aFieldCurrentAssetValue` | قيمة الأصل الحالية |
+| `m11aFieldCurrentSumInsured` | مبلغ التأمين الحالي |
+| `m11aFieldCoverageLimit` | حد التغطية |
+| `m11aFieldIndemnityPeriodMonths` | مدة التعويض بالأشهر |
+| `m11aFieldLanguageUsed` | اللغة المستعملة |
+| `m11aFieldRegulatedCapacity` | الصفة الرقابية |
+| `m11aFieldResidesInJordan` | مقيم في الأردن |
+| `m11aFieldWorksFullTime` | دوام كامل |
+| `m11aFieldRetired` | أُوقف |
+| `m11aFieldSourceReference` | مرجع المصدر |
+| `m11aFieldSuspended` | موقوف |
+| `m11aFieldWithdrawn` | سُحب |
+| `m11aFieldShortfall` | النقص |
+| `m11aFieldTaxAmount` | مبلغ الضريبة |
+| `m11aFieldGeneralAmount` | حصة التأمينات العامة |
+| `m11aFieldLifeAmount` | حصة تأمين الحياة |
+| `m11aFieldProvider` | الجهة المقدِّمة |
+| `m11aFieldSubdomain` | عنوان الدخول |
+| `m11aFieldTerminationDataReturnConfirmedAt` | تاريخ تأكيد إعادة البيانات |
+| `m11aFieldSentToClientAt` | تاريخ الإرسال إلى العميل |
+| `m11aFieldSurveyCompletedAt` | تاريخ إتمام المعاينة |
+| `m11aFieldAnnualRevenue` | الإيرادات السنوية |
+| `m11aFieldDecisionReason` | سبب القرار |
+| `m11aFieldBackupTakenOn` | تاريخ النسخة الاحتياطية |
+
+#### تقييم الأثر ومهلتا الإبلاغ عن الخرق (نصّ النموذج الرسمي منقول بحرفه وليس هنا)
+
+| المفتاح | الجملة |
+|---|---|
+| `navDpiaAssessments` | تقييم أثر حماية البيانات |
+| `incRegulatorDataProtectionUnit` | وحدة حماية البيانات |
+| `m11dDiscoveredAtLabel` | يوم اكتشاف الحادثة وساعته |
+| `m11dDiscoveredAtHint` | من هذه الساعة تُحسب مهلتا الإبلاغ. |
+| `m11dBreachHeading` | إبلاغ الأشخاص المعنيين ووحدة حماية البيانات |
+| `m11dDiscoveredAt` | اكتُشفت في |
+| `m11dNoDiscovery` | لم تُسجَّل ساعة اكتشاف هذه الحادثة، فلا مهلة تُحسب لها. |
+| `m11dDiscoverySave` | سجّل ساعة الاكتشاف |
+| `m11dHarmQuestion` | هل يُحتمل أن يقع ضرر جسيم على الأشخاص المعنيين؟ |
+| `m11dHarmYes` | نعم، ضرر جسيم محتمل |
+| `m11dHarmNo` | لا، ضرر جسيم غير محتمل |
+| `m11dHarmUnanswered` | لم يُجب أحد عن هذا السؤال بعد. |
+| `m11dHarmWaiting` | المهلتان تنتظران هذا الجواب. هذان الموعدان يسريان إذا كان الضرر الجسيم محتملاً. |
+| `m11dHarmNotLikely` | الجواب المسجَّل أن الضرر الجسيم غير محتمل، فلا مهلة تُحسب. إذا تغيّر الأمر فسجّل جواباً جديداً. |
+| `m11dHarmReason` | سبب الجواب |
+| `m11dHarmReasonHint` | عشرة أحرف على الأقل. |
+| `m11dHarmSave` | سجّل الجواب |
+| `m11dHarmChange` | سجّل جواباً جديداً |
+| `m11dHarmChoose` | اختر الجواب |
+| `m11dClockSource` | المهلتان من جلسة البنك المركزي، اليوم الثاني، صفحة 29. لم تذكر الصفحة رقم مادة. |
+| `m11dClockPeople` | إبلاغ الأشخاص المعنيين |
+| `m11dClockUnit` | إبلاغ وحدة حماية البيانات |
+| `m11dClockDue` | خلال {hours} ساعة من الاكتشاف، حتى {at} |
+| `m11dClockWithin` | خلال {hours} ساعة من الاكتشاف |
+| `m11dClockNoHours` | لا مدّة مسجَّلة لهذا الإبلاغ في الأرقام القانونية. |
+| `m11dClockGivenAt` | سُجّل الإبلاغ في {at} |
+| `m11dStandingOpen` | لم يُسجَّل بعد |
+| `m11dStandingOverdue` | فاتت المهلة ولم يُسجَّل |
+| `m11dStandingInTime` | ضمن المهلة |
+| `m11dStandingLate` | بعد المهلة |
+| `m11dStandingNotCounted` | لا مهلة |
+| `m11dNoticesHeading` | الإبلاغات المسجَّلة |
+| `m11dNoticesNone` | لم يُسجَّل أي إبلاغ بعد. |
+| `m11dNoticesOnlyRecorded` | النظام يسجّل الإبلاغ ولا يرسله. أبلِغ أولاً ثم سجّل هنا متى وكيف وماذا كُتب. |
+| `m11dNoticeRecordedBy` | سجّله {name} في {at} |
+| `m11dNoticeRecordedByUnknown` | سُجّل في {at} |
+| `m11dNoticeParty` | الجهة التي أُبلغت |
+| `m11dNoticePartyChoose` | اختر الجهة |
+| `m11dPartyPeople` | الأشخاص المعنيون |
+| `m11dNoticeGivenAt` | يوم الإبلاغ وساعته |
+| `m11dNoticeChannel` | طريقة الإبلاغ |
+| `m11dNoticeChannelHint` | مثل: بريد إلكتروني، رسالة قصيرة، كتاب رسمي. |
+| `m11dNoticeText` | نصّ الإبلاغ |
+| `m11dNoticeTextHint` | كما كُتب للجهة نفسها. |
+| `m11dNoticeSave` | سجّل الإبلاغ |
+| `m11dRegulatorsTold` | الجهات الرقابية التي سُجّل إبلاغها |
+| `m11dRegulatorsNone` | لم يُسجَّل إبلاغ أي جهة رقابية بعد. |
+| `m11dRegulatorsFirst` | سجّل أولاً إبلاغ جهة رقابية واحدة على الأقل. |
+| `m11dSubjectsFirst` | سجّل أولاً إبلاغ الأشخاص المعنيين. |
+| `m11dDpowPeople` | مهلة إبلاغ المعنيين |
+| `m11dDpowUnit` | مهلة إبلاغ الوحدة |
+| `drIncidentMomentNeedsTheHour` | اكتب اليوم والساعة معاً. المهلة تُحسب بالساعات. |
+| `drIncidentDiscoveryAfterReport` | ساعة الاكتشاف بعد ساعة تسجيل الحادثة. تُكتشف الحادثة قبل أن تُسجَّل. |
+| `drIncidentDiscoveryAlreadyRecorded` | ساعة اكتشاف هذه الحادثة مسجَّلة من قبل ولا تتغيّر. |
+| `drIncidentDiscoveryAfterNotice` | في هذه الحادثة إبلاغ مسجَّل قبل هذه الساعة. راجع ساعة الاكتشاف. |
+| `drIncidentNoticeBeforeDiscovery` | ساعة الإبلاغ قبل ساعة اكتشاف الحادثة. راجع اليوم والساعة. |
+| `drIncidentRegulatorHasNoNotice` | لا إبلاغ مسجَّلاً لإحدى هذه الجهات. سجّل متى أُبلغت وكيف ونصّ الإبلاغ، ثم أكمل. |
+| `drIncidentSubjectsHaveNoNotice` | لا إبلاغ مسجَّلاً للأشخاص المعنيين. سجّل متى أُبلغوا وكيف ونصّ الإبلاغ، ثم أكمل. |
+| `drDpiaChangedSinceOpened` | حفظ شخص آخر هذا التقييم بعد أن فتحته، فلم يُحفظ ما كتبته الآن. ما كتبته باقٍ أمامك: افتح آخر نسخة ثم احفظ من جديد. |
+| `drDpiaIsClosed` | أُغلق هذا التقييم للتوقيع، ونصّه لا يتغيّر بعد ذلك. |
+| `drDpiaBoxesStillEmpty` | خانات النموذج التي لم تُعبَّأ بعد: {العدد}. أكملها ثم أغلق التقييم للتوقيع. |
+| `drDpiaNotClosedYet` | هذا التقييم ما زال قيد التعبئة. يُغلق للتوقيع أولاً ثم يُوقَّع. |
+| `drDpiaRowAlreadySigned` | وُقّع هذا البند من قبل، والتوقيع لا يُستبدل. |
+| `drDpiaNoRecommendationYet` | لا توصية تُعتمد بعد. يكتب مراقب حماية البيانات توصيته أولاً. |
+| `drDpiaRecommendationRequired` | اكتب ملخص التوصية. بند المراقب لا يُوقَّع بلا توصية. |
+| `drDpiaRowTakesNoText` | لا مكان في النموذج لهذا النصّ بجانب هذا البند. امسح النصّ ثم وقّع. |
+| `drDpiaSignerAlreadySigned` | وقّعتَ بنداً آخر في هذا التقييم. يوقّع كلَّ بند شخص مختلف، إلا إذا أعلن المكتب أن شخصاً واحداً قد يجمع مهمتين. |
+| `m11dDpiaIntro` | نموذج مديرية حماية البيانات الشخصية كاملاً: يُعبّأ قسماً قسماً، ثم يُوقَّع بنداً بنداً، ثم يُطبع. |
+| `m11dDpiaRefusalAct` | فتح تقييمات أثر حماية البيانات |
+| `m11dDpiaLoadError` | تعذّر فتح تقييمات الأثر. أعد المحاولة. |
+| `m11dDpiaRecordLoadError` | تعذّر فتح هذا التقييم. أعد المحاولة. |
+| `m11dDpiaActError` | لم يُحفظ. ما كتبته باقٍ أمامك، فأعد المحاولة. |
+| `m11dDpiaNew` | تقييم أثر جديد |
+| `m11dDpiaSubject` | موضوع التقييم |
+| `m11dDpiaSubjectHint` | المعالجة التي يُقيَّم أثرها، بكلماتك. |
+| `m11dDpiaStart` | ابدأ التقييم |
+| `m11dDpiaFromScreening` | هذا الموضوع من فحص انتهى إلى أن التقييم الكامل مطلوب. |
+| `m11dDpiaScreeningGone` | تعذّر جلب موضوع الفحص. اكتب الموضوع بنفسك. |
+| `m11dDpiaFullNeeded` | ابدأ التقييم الكامل |
+| `m11dDpiaSearch` | ابحث في موضوع التقييم |
+| `m11dDpiaStageWriting` | قيد التعبئة |
+| `m11dDpiaStageSigning` | بانتظار التواقيع |
+| `m11dDpiaStageSigned` | اكتملت التواقيع |
+| `m11dDpiaStrip` | مراحل التقييم |
+| `m11dDpiaColStage` | المرحلة |
+| `m11dDpiaColSigned` | التواقيع |
+| `m11dDpiaSignedOf` | {done} من {all} |
+| `m11dDpiaColBy` | بدأه |
+| `m11dDpiaColOn` | بدأ في |
+| `m11dDpiaEmptyWrite` | لا تقييمات بعد. ابدأ أول واحد من «تقييم أثر جديد». |
+| `m11dDpiaEmptyRead` | لا تقييمات بعد. يبدأها من يملك صلاحية تعبئة التقييم. |
+| `m11dDpiaEmptyFilter` | لا تقييم يطابق هذا الاختيار. غيّر المرحلة أو كلمات البحث. |
+| `m11dDpiaSections` | أقسام النموذج |
+| `m11dTabIntro` | مقدمة النموذج |
+| `m11dTabParties` | المسؤول والمراقب |
+| `m11dTabNeed` | الحاجة |
+| `m11dTabProcessing` | المعالجة |
+| `m11dTabConsultation` | الاستشارة |
+| `m11dTabCompliance` | الالتزام بالقانون |
+| `m11dTabRisks` | المخاطر |
+| `m11dTabMeasures` | التدابير |
+| `m11dTabSignatures` | التواقيع |
+| `m11dDpiaPrint` | اطبع النموذج |
+| `m11dDpiaPrintError` | تعذّر تجهيز النموذج للطباعة. أعد المحاولة. |
+| `m11dDpiaSaveSection` | احفظ هذا القسم |
+| `m11dDpiaSaved` | حُفظ القسم. |
+| `m11dDpiaUnsaved` | كتبتَ ولم تحفظ في: {sections} |
+| `m11dDpiaMissing` | أقسام لم تكتمل بعد. اضغط القسم لتفتحه: |
+| `m11dDpiaClose` | أغلقه للتوقيع |
+| `m11dDpiaCloseExplain` | بعد الإغلاق لا يتغيّر نصّ النموذج ولا يُفتح من جديد، ويبدأ التوقيع بنداً بنداً. |
+| `m11dDpiaCloseUnsaved` | احفظ ما كتبته أولاً. الإغلاق يأخذ المحفوظ فقط. |
+| `m11dDpiaCloseMissing` | لا يُغلق التقييم قبل أن تكتمل هذه الأقسام: |
+| `m11dDpiaOpenLatest` | افتح آخر نسخة |
+| `m11dDpiaLatestOpened` | هذه آخر نسخة، وما كتبته باقٍ في خاناته. راجعه ثم احفظ. |
+| `m11dDpiaTheirs` | كتب شخص آخر في الخانة نفسها: |
+| `m11dDpiaTheirsTable` | غيّر شخص آخر هذا الجدول أيضاً. الحفظ الآن يضع جدولك مكان جدوله. |
+| `m11dDpiaClosedMeanwhile` | أُغلق التقييم للتوقيع قبل أن تحفظ. هذا ما كتبته ولم يدخل فيه: |
+| `m11dDpiaTakeTheirs` | خذ ما كتبه |
+| `m11dDpiaEmptyBox` | لم تُعبَّأ |
+| `m11dDpiaRowN` | السطر {n} |
+| `m11dDpiaAddRow` | أضف سطراً |
+| `m11dDpiaDropRow` | احذف السطر |
+| `m11dDpiaNoRisks` | لا مخاطر في الجدول بعد. أضف سطراً لكل خطر. |
+| `m11dDpiaNoMeasures` | لا تدابير في الجدول بعد. أضف سطراً لكل خطر عالجته. |
+| `m11dDpiaChoose` | اختر |
+| `m11dDpiaSignAfterClose` | يبدأ التوقيع بعد إغلاق التقييم. |
+| `m11dDpiaSign` | وقّع بنداً |
+| `m11dDpiaSignRow` | البند الذي توقّعه |
+| `m11dDpiaSignRowChoose` | اختر البند |
+| `m11dDpiaSignName` | الاسم على النموذج |
+| `m11dDpiaSignJob` | وظيفتك كما تُكتب على النموذج |
+| `m11dDpiaSignExplain` | التوقيع لا يُمحى ولا يُعدَّل. يُسجَّل باسمك وبتاريخ اليوم. |
+| `m11dDpiaSignConfirm` | وقّع |
+| `m11dDpiaSignSecond` | وقّعتَ بنداً آخر في هذا التقييم. أعلن المكتب أن شخصاً واحداً قد يجمع مهمتين، فاكتب سبب توقيعك بنداً ثانياً. يُطبع السبب تحت النموذج. |
+| `m11dDpiaSignRefused` | وقّعتَ بنداً آخر في هذا التقييم. يوقّع بقيّة البنود أشخاص آخرون. |
+| `m11dDpiaSignedAll` | وُقّعت البنود الستة كلها. |
+| `m11dDpiaSecondRow` | وقّع {name} أكثر من بند في هذا التقييم: |
+| `m11dEditRopa` | عدّل النشاط |
+| `m11dEditPlan` | عدّل الخطة |
+| `m11dEditNotSaved` | لم يُحفظ التعديل. أعد المحاولة. |
+| `m11dListHint` | افصل بين كل واحد والذي بعده بفاصلة. |
+
+#### طلبات أصحاب البيانات والحفظ مدّة أطول ونسخة المكتب
+
+| المفتاح | الجملة |
+|---|---|
+| `drConsentLongerKeepingNeedsPurpose` | اكتب الغرض الذي وافق العميل على حفظ بياناته من أجله، بعشرة أحرف على الأقل. |
+| `drConsentLongerKeepingNeedsPeriod` | اختر اليوم الذي تنتهي فيه موافقة العميل. يكون يوماً بعد اليوم. |
+| `drConsentLongerKeepingIsForACustomer` | موافقة الحفظ مدّة أطول تُؤخذ من عميل فقط. اختر العميل. |
+| `drConsentPeriodOnlyForLongerKeeping` | الغرض المكتوب ويوم الانتهاء لموافقة الحفظ مدّة أطول فقط. اتركهما فارغين مع أي غرض آخر. |
+| `drExtensionConsentNotUsable` | هذه الموافقة لا تصلح لإطالة الحفظ: سُحبت، أو انتهت مدّتها، أو أُخذت لغرض آخر. خذ موافقة جديدة من العميل. |
+| `drExtensionConsentOfAnotherCustomer` | في القائمة سجلّات ليست لصاحب هذه الموافقة. موافقة عميل لا تطيل حفظ سجلّات غيره. |
+| `drExtensionBeyondConsent` | وافق العميل على الحفظ حتى {until} فقط. اختر مدّة تنتهي قبل هذا اليوم أو فيه. |
+| `drDsrOutcomeNeedsAReason` | اكتب ما الذي فُعل بشأن هذا الطلب ولماذا، بعشرة أحرف على الأقل. |
+| `drDsrErasureNotDoneYet` | ملف العميل لم يُمحَ بعد، فلا يُسجَّل الطلب «مُنفَّذاً». سجّل أن الملف باقٍ حتى تنتهي مدّة حفظه، أو نفّذ الطلب جزئياً. |
+| `drDsrMarketingConsentStands` | موافقة العميل على التسويق ما زالت سارية. اسحبها من صفحة هذا الطلب أولاً، ثم سجّله منفّذاً. |
+| `drDsrNoConsentWithdrawn` | لم تُسحب أي موافقة منذ وصل هذا الطلب. اسحب الموافقة التي طلب صاحبها سحبها، ثم سجّله منفّذاً. |
+| `drDsrConsentNotOfThisRequest` | لا يمكن سحب هذه الموافقة من هذا الطلب. افتح الطلب من جديد لترى موافقات صاحبه. |
+| `drDsrIdentityNotVerifiedYet` | لم تُسجَّل هوية صاحب الطلب بعد. تحقّق منها وسجّل ذلك أولاً. |
+| `drDsrCopyIsForAccessOnly` | نسخة البيانات لطلب الاطلاع فقط. هذا الطلب من نوع آخر. |
+| `drDsrCopyNeedsACustomer` | صاحب هذا الطلب شخص مؤمَّن عليه في ملف عميل آخر، فلا تُجهَّز له نسخة من هنا. اكتب له بياناته وسلّمها إليه بيدك. |
+| `drOfficeExportNeedsAReason` | اكتب لماذا تُؤخذ نسخة من بيانات المكتب كلها، بعشرة أحرف على الأقل. |
+| `drOfficeExportAlreadyRunning` | هناك نسخة قيد التجهيز الآن. انتظر حتى تنتهي، ثم اطلب غيرها. |
+| `drOfficeExportNotReady` | هذه النسخة لم تكتمل، فلا يُنزَّل منها شيء. اطلب نسخة جديدة. |
+| `drOfficeExportNoLongerAvailable` | انتهت مدّة تنزيل هذه النسخة في {until}. اطلب نسخة جديدة. |
+| `drOfficeExportDaysOutOfRange` | اختر مدّة بين {least} و{most} يوماً. |
+| `drOfficeExportEmptiedByErasure` | أُفرغت هذه النسخة لأن بيانات عميل مُحيت بعد أخذها. اطلب نسخة جديدة. |
+| `navOfficeCopy` | نسخة بيانات المكتب |
+| `drTypeRestriction` | إخفاء بياناته |
+| `drTypeWithdrawal` | سحب موافقة |
+| `drPurposeLongerKeeping` | حفظ البيانات مدّة أطول |
+| `drDownloadError` | تعذّر تنزيل الملف. حاول من جديد بعد قليل. |
+| `drDsrOpen` | افتح الطلب |
+| `drDsrBack` | كل الطلبات |
+| `drDsrLoadError` | تعذّر فتح هذا الطلب. حاول من جديد بعد قليل. |
+| `drDsrRefusalAct` | معالجة طلبات أصحاب البيانات |
+| `drDsrActError` | لم يُحفظ ما فعلته. حاول من جديد بعد قليل. |
+| `drDsrFrom` | صاحب الطلب |
+| `drDsrCustomerNumber` | عميل رقم {الرقم} |
+| `drDsrCustomerErased` | مُحيت بياناته |
+| `drDsrInsured` | شخص مؤمَّن عليه في ملف عميل |
+| `drDsrReceived` | وصل في |
+| `drDsrDue` | آخر يوم للرد |
+| `drDsrStatus` | حالته |
+| `drDsrVerifyFirst` | تحقّق أولاً من أن صاحب الطلب هو نفسه، ثم سجّل ذلك هنا. |
+| `drDsrStartNext` | الهوية مؤكّدة. ابدأ العمل على الطلب. |
+| `drDsrCopyHeading` | نسخة من بياناته |
+| `drDsrCopyWhat` | ملف Excel بالعربية فيه كل ما يحفظه المكتب عنه، وأرقامه مكتوبة كاملة لأن النسخة له. أقسامه واحدة لكل العملاء: |
+| `drDsrCopyGive` | سلّمها إليه بيدك أو أرسلها إلى عنوانه المسجَّل. ويُسجَّل اسم من ينزّلها ووقت التنزيل. |
+| `drDsrCopyAfterIdentity` | تُنزَّل النسخة بعد تسجيل التحقّق من هويته. |
+| `drDsrCopyDownload` | نزّل نسخته |
+| `drDsrCopyTaken` | نُزّلت في {التاريخ} |
+| `drDsrCopyFileName` | نسخة-بيانات-العميل-{الرقم}.xlsx |
+| `drDsrCorrectHeading` | تصحيح بياناته |
+| `drDsrCorrectHow` | افتح ملفه واضغط زر التصحيح، ثم اختر هذا الطلب في خانة الطلب. هكذا يُحفظ التصحيح جواباً عليه. |
+| `drDsrCorrectOpen` | افتح ملف العميل |
+| `drDsrCorrectCount` | تصحيحات سُجّلت على هذا الطلب: {العدد} |
+| `drDsrEraseHeading` | هل يُمحى ملفه الآن؟ |
+| `drDsrEraseLaw` | يُلزم القانون المكتب بحفظ سجلات العميل {السنوات} سنوات بعد انتهاء علاقته به. طلب المحو لا يقصّر هذه المدّة، ولا يستطيع أحد في المكتب تجاوزها. |
+| `drDsrEraseNotDue` | لم يحن موعد محو ملفه بعد. اكتب له ذلك، وسجّل النتيجة هنا. وعندما يحين الموعد يظهر اسمه في صفحة الحفظ والمحو، فيُمحى بموافقة شخصين. |
+| `drDsrEraseDue` | حان موعد محو ملفه. رشّحه للمحو من صفحة الحفظ والمحو، ثم عُد إلى هنا بعد أن يُمحى. |
+| `drDsrEraseHold` | على ملفه وقفٌ بسبب محكمة أو نزاع قائم. لا يُمحى منه شيء حتى يُرفع. |
+| `drDsrEraseDone` | مُحيت بياناته. سجّل الطلب منفّذاً. |
+| `drDsrEraseOpenPage` | افتح صفحة الحفظ والمحو |
+| `drDsrObjectHeading` | إيقاف استعمال بياناته |
+| `drDsrObjectHow` | ما يوقفه النظام هو التسويق: اسحب موافقته على التسويق إن كانت سارية. ويبقى استعمال بياناته لخدمة وثائقه ومطالباته ولما يطلبه القانون. |
+| `drDsrHideHeading` | إخفاء بياناته |
+| `drDsrHideHow` | تُسحب موافقته على التسويق، فلا يُرسل له المكتب عروضاً. ويبقى ملفه ظاهراً لمن يخدم وثائقه ومطالباته، فاشرح له ذلك في الجواب. |
+| `drDsrWithdrawHeading` | الموافقة التي يريد سحبها |
+| `drDsrWithdrawHow` | اسحب الموافقة التي ذكرها في طلبه، وحدها. |
+| `drDsrConsentStands` | سارية منذ {التاريخ} |
+| `drDsrConsentWithdrawn` | سُحبت في {التاريخ} |
+| `drDsrConsentRefused` | رفضها وقت سؤاله |
+| `drDsrConsentNone` | لا توجد موافقات مسجَّلة لصاحب هذا الطلب. |
+| `drDsrConsentTakeBack` | اسحبها |
+| `drDsrConsentTakeBackBody` | تُسحب موافقة «{الموافقة}» من اليوم. لا تعود إلا إذا وافق صاحبها من جديد. |
+| `drDsrOutcomeHeading` | النتيجة |
+| `drDsrOutcomeNone` | لم تُسجَّل نتيجة لهذا الطلب بعد. |
+| `drDsrOutcomeChoose` | اختر النتيجة |
+| `drDsrOutcomeDone` | نُفِّذ |
+| `drDsrOutcomePartly` | نُفِّذ بعضه |
+| `drDsrOutcomeRefused` | رُفض |
+| `drDsrOutcomeReason` | ماذا فُعل، ولماذا؟ |
+| `drDsrOutcomeReasonHint` | هذا ما يُجاب به صاحب الطلب إذا سأل، وما يُعرض على الجهة الرقابية. |
+| `drDsrOutcomeKept` | ما الذي يمنع تنفيذ الباقي؟ |
+| `drDsrOutcomeKeptHint` | مثلاً: مدّة حفظ ملف العميل لم تنتهِ. |
+| `drDsrOutcomeSave` | سجّل النتيجة |
+| `drDsrOutcomeSaved` | سُجّلت النتيجة. بقي إغلاق الطلب، ويغلقه موظف آخر من قائمة الطلبات. |
+| `drDsrOutcomeBy` | {الاسم}، {التاريخ} |
+| `drTouchedCopy` | أُعطي نسخة من بياناته |
+| `drTouchedDetails` | صُحّحت بياناته |
+| `drTouchedFile` | مُحي ملفه |
+| `drTouchedMarketing` | سُحبت موافقته على التسويق |
+| `drTouchedConsent` | سُحبت موافقة أخرى |
+| `drConsPurpose` | الغرض الذي وافق عليه |
+| `drConsPurposeHint` | بكلام بسيط، مثلاً: ليجد مطالباته القديمة إذا عاد إلى المكتب. |
+| `drConsUntil` | حتى أي يوم وافق؟ |
+| `drConsUntilLine` | حتى {التاريخ} |
+| `drConsEnded` | انتهت مدّتها |
+| `drKeepHeading` | عملاء وافقوا على حفظ ملفاتهم مدّة أطول |
+| `drKeepIntro` | ملف من انتهت علاقته بالمكتب يُمحى بعد مدّة حفظه. من وافق على مدّة أطول، تُمدَّد مدّة ملفه من هنا. |
+| `drKeepNone` | لا توجد موافقة سارية على حفظ أطول |
+| `drKeepNoneNext` | تُسجَّل الموافقة من صفحة الموافقات، بغرض «حفظ البيانات مدّة أطول». |
+| `drKeepLoadError` | تعذّر تحميل موافقات الحفظ. حاول من جديد بعد قليل. |
+| `drKeepColUntil` | وافق حتى |
+| `drKeepButton` | مدّد حفظ ملفه |
+| `drKeepAlready` | حفظه ممدَّد |
+| `drKeepMonths` | كم شهراً؟ |
+| `drKeepMonthsHint` | اتركها فارغة ليُحفظ حتى آخر يوم وافق عليه. |
+| `drKeepNote` | لماذا يُحفظ مدّة أطول؟ |
+| `drKeepSaved` | مُدّد حفظ ملفه. |
+| `drKeepError` | لم يُسجَّل التمديد. حاول من جديد بعد قليل. |
+| `drKeepWhich` | موافقة أي عميل؟ |
+| `drKeepWhichChoose` | اختر العميل |
+| `drKeepWhichNone` | لا يوجد بين أصحاب هذه السجلات من وافق على حفظ أطول. |
+| `drOcIntro` | نسخة كاملة من بيانات مكتبك، تأخذها إذا أراد المكتب الانتقال إلى نظام آخر أو حفظ نسخة عنده. |
+| `drOcRefusalAct` | أخذ نسخة من بيانات المكتب |
+| `drOcLoadError` | تعذّر تحميل هذه الصفحة. حاول من جديد بعد قليل. |
+| `drOcActError` | لم يُحفظ ما طلبته. حاول من جديد بعد قليل. |
+| `drOcHoldsHeading` | ما الذي في النسخة |
+| `drOcHoldsIntro` | كل ما سجّله مكتبك في هذه الأقسام. أرقام الهويات والهواتف فيها كاملة، فاحفظها في مكان آمن. |
+| `drOcFilesLine` | ومعها الملفات المرفوعة. التقارير الطبية تُذكر في القائمة ولا تُسلَّم. وإذا كانت الملفات كثيرة جداً ذُكرت كلها في القائمة فقط. |
+| `drOcEnglishNames` | أسماء الجداول داخل الملفات بالإنجليزية ليقرأها أي نظام، وملف «المحتويات» يشرحها بالعربية. |
+| `drOcNeverHeading` | ما لا يدخل أي نسخة |
+| `drOcLeftSignIn` | كلمات المرور ورموز الدخول وأجهزة الدخول وروابط العملاء. |
+| `drOcLeftSuspicion` | سجلّ الاشتباه وتنبيهات مراقبة العمليات. لا تدخل نسخة أي مكتب، سواء كان فيها شيء أم كانت فارغة، ومعها ما بُحث عنه في سجلّ الأعمال. |
+| `drOcLeftCompany` | ما تكتبه شركات التأمين لنفسها على بوابتها. |
+| `drOcLeftCopies` | النسخ التي أُخذت من قبل. |
+| `drOcRecorded` | يُسجَّل اسم من يطلب النسخة واسم من ينزّل أي جزء منها، مع الوقت. |
+| `drOcSettingsHeading` | شكل النسخة ومدّة تنزيلها |
+| `drOcSettingsNow` | {الشكل}. تبقى للتنزيل {الأيام} يوماً. |
+| `drOcFormat` | شكل الملفات |
+| `drOcFormatExcel` | ملفات Excel |
+| `drOcFormatCsv` | ملفات CSV النصّية، ويقرؤها أي نظام |
+| `drOcDays` | كم يوماً تبقى للتنزيل؟ |
+| `drOcDaysHint` | من يوم إلى 365 يوماً. يسري على النسخ الجديدة فقط. |
+| `drOcSettingsChange` | غيّر الشكل أو المدّة |
+| `drOcSettingsSave` | احفظ |
+| `drOcSettingsSaved` | حُفظ، ويسري على النسخ الجديدة. |
+| `drOcNew` | خذ نسخة جديدة |
+| `drOcReason` | لماذا تُؤخذ النسخة؟ |
+| `drOcReasonHint` | يُحفظ مع النسخة ويراه كل من يفتح هذه الصفحة. |
+| `drOcStart` | ابدأ تجهيز النسخة |
+| `drOcStarted` | بدأ تجهيز النسخة. تابع عملك، وستجدها هنا عندما تكتمل. |
+| `drOcListHeading` | النسخ التي أُخذت |
+| `drOcEmpty` | لم تُؤخذ أي نسخة بعد |
+| `drOcEmptyNext` | اضغط «خذ نسخة جديدة» عندما يحتاجها المكتب. |
+| `drOcRunning` | قيد التجهيز |
+| `drOcReady` | جاهزة للتنزيل |
+| `drOcFailed` | توقّفت قبل أن تكتمل |
+| `drOcExpired` | انتهت مدّة تنزيلها |
+| `drOcEmptied` | أُفرغت |
+| `drOcFailedNext` | لا يُنزَّل منها شيء. خذ نسخة جديدة. |
+| `drOcEmptiedWhy` | مُحيت بيانات عميل بعد أخذها، فأُفرغت حتى لا تبقى بياناته فيها. خذ نسخة جديدة. |
+| `drOcAskedBy` | طلبها {الاسم} في {التاريخ} |
+| `drOcUntil` | تُنزَّل حتى {التاريخ} |
+| `drOcCounts` | السجلات: {السجلات}. الملفات المرفقة: {المسلمة} من {المذكورة}. |
+| `drOcPartContents` | المحتويات (ابدأ به) |
+| `drOcPartData` | البيانات، ملف {الرقم} |
+| `drOcPartFiles` | الملفات المرفوعة، مجموعة {الرقم} |
+| `drOcPartFile` | ملف مرفوع كبير {الرقم} |
+| `drOcDownload` | نزّل |
+| `drAreaOffice` | المكتب وفروعه وإعداداته |
+| `drAreaStaff` | الموظفون وصلاحياتهم |
+| `drAreaLicences` | التراخيص والبنك المركزي |
+| `drAreaCustomers` | العملاء |
+| `drAreaLeads` | العملاء المحتملون |
+| `drAreaKyc` | اعرف عميلك وفحص القوائم |
+| `drAreaNeeds` | الاحتياجات والبرامج |
+| `drAreaInsurers` | شركات التأمين |
+| `drAreaQuotes` | طلبات الأسعار والعروض |
+| `drAreaPolicies` | الوثائق والتجديدات |
+| `drAreaClaims` | المطالبات |
+| `drAreaMoney` | المال والعمولات |
+| `drAreaComplaints` | الشكاوى والطلبات |
+| `drAreaMandates` | التفويضات والوسطاء الآخرون |
+| `drAreaPrivacy` | حماية البيانات |
+| `drAreaRetention` | مدد الحفظ والمحو |
+| `drAreaCompliance` | الالتزام والمخاطر |
+| `drAreaHistory` | سجلّ الأعمال والملفات |
+| `drDsrCopyInsured` | صاحب الطلب مؤمَّن عليه في ملف عميل، ولا ملف له وحده. اجمع بياناته من وثائق ذلك العميل، وسلّمه ما يخصّه هو فقط. |
+| `drDsrEraseInsured` | صاحب الطلب مؤمَّن عليه في ملف عميل، فبياناته تُمحى مع ملف ذلك العميل ولا تُمحى قبله. |
+| `drOcRunningNote` | قد تطول إذا كان في المكتب ملفات كثيرة. يمكنك ترك الصفحة والعودة إليها. |
+| `drOcFilesOnlyListed` | الملفات المرفوعة كثيرة، فذُكرت في القائمة ولم تُسلَّم. اطلبها ممن يشغّل النظام. |
+| `drDsrPageWhat` | ما طلبه العميل بشأن بياناته، وما يفعله المكتب لطلبه، وجوابه المكتوب مع سببه. |
+| `drDocOfficeCopy` | نسخة من بيانات المكتب |
+| `drRefExtensionNeedsMonths` | اكتب عدد الأشهر التي يُحفظ فيها السجل زيادة على مدّته. |
+
+#### ما بقي من المديول ١٦
+
+| المفتاح | الجملة |
+|---|---|
+| `m11sCustomerNumber` | رقم العميل |
+| `m11sCustomerNumbered` | العميل رقم {الرقم} |
+| `m11sBornIn` | مواليد {السنة} |
+| `m11sCustomersSearchHint` | الاسم أو رقم العميل |
+| `m11sTitleEmpty` | بلا مسمّى |
+| `m11sPaperAdd` | أضف ورقة |
+| `m11sPaperAddHeading` | إضافة ورقة إلى بند مسجَّل |
+| `m11sPaperAddWhat` | تُضاف الورقة إلى «{البند}» مع اسمك وتاريخ اليوم. الأوراق المحفوظة قبلها تبقى كما هي. |
+| `m11sPaperWhich` | أي ورقة؟ |
+| `m11sPaperChooseWhich` | اختر الورقة |
+| `m11sPaperFile` | ملف الورقة |
+| `m11sPaperSave` | أضف الورقة |
+| `m11sPaperAdded` | أُضيفت الورقة إلى البند. |
+| `m11sPaperAddedLine` | {الورقة}: أضافها {الاسم} في {التاريخ} |
+| `m11sPaperNumbered` | {الورقة} {الرقم} |
+| `m11sExamPaper` | ورقة الامتحان |
+| `m11sDecNoPaper` | حُفظ هذا الإقرار بلا ورقة، ولا يُعدَّل بعد حفظه. إن وصلت ورقته فسجّل إقراراً جديداً للسنة نفسها ومعه الورقة. |
+| `drStaffEntryChangedSinceOpened` | تغيّر هذا البند قبل لحظات. حدّث الصفحة، ثم أضف الورقة. |
+| `drDeclarationSavedWithoutPaper` | حُفظ هذا الإقرار بلا ورقة، ولا يُعدَّل بعد حفظه. سجّل إقراراً جديداً للسنة نفسها ومعه الورقة. |
+| `slaProcErasureWindow` | مهلة التراجع بين اعتماد محو عميل وتنفيذه |
+| `slaProcUnattachedPaper` | حذف ورقة وساطة مشتركة لم تُربط باتفاقية |
+| `slaProcDeletionNoticeLead` | التنبيه قبل حذف الأوراق غير المرتبطة والصفوف المرفوضة |
+| `slaProcReplacedReport` | حذف التقرير الطبي بعد استبداله |
+| `slaProcRefusedImportRow` | حذف صفّ مرفوض من ملف الاستيراد لم يُصحَّح |
+| `slaProcStaffExpiryAlert` | التنبيه قبل انتهاء اعتماد موظف أو شهادته |
+| `m11sDurationFloor` | الحدّ الأدنى {الأيام} |
+| `drDurationBelowFloor` | هذه المدة يمكن إطالتها ولا يمكن تقصيرها عن حدّها الأدنى. الحدّ الأدنى بالأيام: {days}، وتدخل فيها أيام العطل. |
+| `m11sLvCodedKind` | تُسلَّم إلى زميل يحمل صلاحيتها، تختاره أدناه. |
+| `m11sLvToKind` | يستلم {النوع} |
+| `m11sLvToKindRequired` | اختر الزميل الذي يستلم هذا النوع. |
+| `m11sLvRequestClock` | مهلة كل طلب تبقى كما هي، ولا تبدأ من جديد. |
+| `m11sLvNobodyHoldsIt` | لا زميل آخر في المكتب يحمل صلاحية هذا النوع، فيبقى باسمه ويُسلَّم الباقي. أعطِ الصلاحية لزميل من صفحة الأدوار، ثم عد إلى هنا. |
+| `m11sLvOnlyThePersonReviewed` | من يحمل صلاحية المراجعة هو نفسه من تُراجَع صلاحياته، ولا أحد يراجع نفسه. تبقى باسمه حتى يحملها زميل آخر. |
+| `m11sLvBlockedFile` | ملفّ محجوب |
+| `m11sLvNothingToMove` | لا شيء يمكن تسليمه الآن |
+| `m11sLvSomeStay` | ما بقي باسمه مذكور هنا مع السبب. |
+| `drLeavingKindRecipientMissing` | بعض الأعمال تحتاج صلاحية خاصة. اختر لكل نوع منها الزميل الذي يستلمه. إن لم يظهر لك النوع فحدّث الصفحة. |
+| `drLeavingRecipientLacksCode` | الزميل الذي اخترته لأحد الأنواع لم يعد يحمل صلاحيته. حدّث الصفحة واختر غيره. |
+
+#### حياة السجل: الحجب والمحو والأوراق غير المربوطة وسجلات المكتب والنسخ الاحتياطية
+
+| المفتاح | الجملة |
+|---|---|
+| `m11NotifErasureWaiting` | عملاء ستُمحى بياناتهم قريباً، ويمكن الإلغاء |
+| `m11HomeActErasureWaiting` | راجع قبل المحو |
+| `m11NotifPaperDeletion` | أوراق وساطة مشتركة غير مربوطة ستُحذَف قريباً |
+| `m11HomeActPaperDeletion` | اربط الورقة |
+| `m11NotifImportRowsDeletion` | صفوف مرفوضة من ملف استيراد ستُحذَف قريباً |
+| `m11HomeActImportRowsDeletion` | صحّح الصفوف |
+| `m11Choose` | اختر |
+| `m11CustomerLine` | العميل رقم {الرقم} · {الاسم} |
+| `m11CustomerErased` | عميل مُحيت بياناته |
+| `m11ErasedList` | قائمة من مُحيت بياناتهم |
+| `m11ErasedListNotKept` | قائمة من مُحيت بياناتهم لا تُحفَظ خارج قاعدة البيانات بعد. لو أُعيدت نسخة احتياطية قديمة لرجعت أسماؤهم معها. اطلب من مزوّد النظام ضبط مكان القائمة قبل أول محو. |
+| `m11DueHeading` | عملاء انتهت مدّة حفظ ملفاتهم |
+| `m11DueIntro` | تُحسَب المدّة من نهاية العلاقة أو من انتهاء آخر وثيقة، أيّهما أبعد. لا يُمحى أحد من تلقاء نفسه: تختار أنت، ويوافق المدير ثم مسؤول حماية البيانات. |
+| `m11DueNone` | لا عميل انتهت مدّة حفظ ملفه اليوم. |
+| `m11DueNoneNext` | تتجدّد هذه القائمة كل يوم. |
+| `m11ColChoose` | الاختيار |
+| `m11ColCustomer` | العميل |
+| `m11ColEnded` | انتهت العلاقة في |
+| `m11HoldsOnEveryone` | في المكتب حجز قانوني يشمل كل العملاء، فلا يُمحى أحد ما دام سارياً. راجعه في «الحجوزات القانونية». |
+| `m11HoldNamesNobody` | إن لم تختر فئة ولا شخصاً، شمل الحجز كل العملاء، ولا يُمحى أحد ما دام سارياً. |
+| `m11ColBlockedOn` | حُجب في |
+| `m11ColAction` | الإجراء |
+| `m11ChooseCustomer` | اختر العميل رقم {الرقم} |
+| `m11NominateNone` | رشّح للمحو |
+| `m11Nominate` | رشّح {العدد} للمحو |
+| `m11NominateChooseFirst` | اختر عميلاً واحداً على الأقل. |
+| `m11NominateConfirm` | ترشيح للمحو |
+| `m11NominateBody` | لا يُمحى شيء الآن. تذهب القائمة إلى المدير، ثم إلى مسؤول حماية البيانات، ثم تبقى أيام يمكن فيها الإلغاء. |
+| `m11NominateYes` | رشّح |
+| `m11BatchesHeading` | طلبات المحو |
+| `m11NoBatchesNext` | اختر عملاء من القائمة أعلاه ورشّحهم. |
+| `m11NoBatchesWait` | يظهر الطلب هنا حين يرشّح المدير عملاء انتهت مدّتهم. |
+| `m11BatchTitle` | طلب محو في {التاريخ} · عدد العملاء {العدد} |
+| `m11BatchNominatedBy` | رشّحه {الاسم} |
+| `m11BatchManagerBy` | اعتمده المدير {الاسم} |
+| `m11BatchDpoBy` | اعتمده لحماية البيانات {الاسم} |
+| `m11BatchNamesNobody` | طلب قديم من قبل هذا التغيير لا يسمّي أحداً. يُقرأ ولا يُكمَل. |
+| `m11BatchWaiting` | لا يُمحى أحد قبل {الوقت}. إلى ذلك الحين يمكن إخراج أيّ عميل بسبب مكتوب. |
+| `m11BatchDaysPassed` | انتهت أيام التراجع. من بقي يُمحى هذه الليلة، ومن لم تنتهِ مدّته بعد يبقى مكانه. |
+| `m11BatchSomeWait` | بقي عملاء لم تنتهِ مدّتهم بعد. يُعاد النظر فيهم كل ليلة. |
+| `m11DisposalItemOpen` | بانتظار المحو |
+| `m11DisposalItemCancelled` | أُخرج من الطلب |
+| `m11DisposalItemErased` | مُحيت بياناته |
+| `m11ItemCancelledBy` | أخرجه {الاسم} في {التاريخ}. السبب: {السبب} |
+| `m11ItemErasedOn` | مُحي اسمه وبياناته في {التاريخ}، وبقيت الأرقام بلا اسم. |
+| `m11ItemOldRows` | في سجلّ التدقيق صفوف قديمة كُتبت قبل هذا التغيير ولم تُمَسّ، وعددها {العدد}. |
+| `m11CancelErasure` | أخرجه من المحو |
+| `m11CancelHeading` | إخراج عميل من طلب المحو |
+| `m11CancelIntro` | يبقى ملفه كما هو، ويبقى السبب مع الطلب. |
+| `m11ReasonLabel` | السبب |
+| `m11ReasonHint` | عشرة أحرف على الأقل. |
+| `m11WriteReasonFirst` | اكتب سبب جمع المهمتين أولاً. |
+| `m11ShowAll` | اعرض الكل ({العدد}) |
+| `m11ShowFewer` | اعرض أقل |
+| `m11ApproveConfirm` | اعتماد المحو |
+| `m11ApproveBody` | بعد أيام التراجع تُمحى أسماء من في الطلب وأرقامهم وملفاتهم، وتبقى الأرقام المالية بلا اسم. |
+| `m11ApproveYes` | أعتمد |
+| `m11EraseNow` | امحُ الآن |
+| `m11EraseConfirm` | محو بيانات العملاء |
+| `m11EraseBody` | عدد من بقي في الطلب: {العدد}. تُمحى أسماؤهم وأرقامهم وملفاتهم. |
+| `m11EraseYes` | امحُ |
+| `m11CloseBatch` | أغلق الطلب |
+| `m11CertificateIssued` | صدرت شهادة الإتلاف |
+| `m11BlockedHeading` | ملفات العملاء المحجوبة |
+| `m11BlockedIntro` | انتهت علاقة هؤلاء العملاء بالمكتب، فخرجت ملفاتهم من القوائم والبحث والعمل اليومي. يُفتَح الملف ليوم واحد بسبب مكتوب. |
+| `m11BlockedSearch` | ابحث برقم العميل أو باسمه |
+| `m11BlockedLoadError` | تعذّر تحميل الملفات المحجوبة. حاول مرة أخرى. |
+| `m11BlockedNone` | لا ملف محجوب. |
+| `m11BlockedNoneNext` | يدخل الملف هنا من تلقاء نفسه بعد أن تنتهي علاقة العميل ولا يبقى له عمل مفتوح. |
+| `m11BlockedNoMatch` | لا ملف محجوب بهذا الرقم أو الاسم. |
+| `m11BlockedNoMatchNext` | تأكّد من الرقم، أو ابحث بجزء من الاسم. |
+| `m11BlockedCount` | عدد الملفات المحجوبة: {العدد} |
+| `m11ErasedOn` | مُحيت بياناته في {التاريخ} |
+| `m11OpenFile` | افتح الملف |
+| `m11GoToFile` | اذهب إلى الملف |
+| `m11OpenedToday` | مفتوح لك اليوم |
+| `m11CameBack` | عاد إلينا |
+| `m11OpenHeading` | فتح ملف محجوب |
+| `m11OpenIntro` | يُفتَح لك وحدك حتى نهاية اليوم. السبب يُحفَظ ولا يُعدَّل. |
+| `m11OpenBasis` | لماذا يُفتَح |
+| `m11OpenedDone` | فُتح ملف العميل رقم {الرقم} لك حتى نهاية اليوم. |
+| `m11CameBackHeading` | عميل عاد إلى المكتب |
+| `m11CameBackIntro` | يرجع ملفه إلى القوائم والعمل اليومي فوراً، وتبدأ مدّته من جديد حين تنتهي علاقته مرة أخرى. |
+| `m11CameBackDone` | رجع ملف العميل رقم {الرقم} إلى العمل اليومي. |
+| `m11PapersTab` | أوراق غير مربوطة |
+| `m11PapersIntro` | أوراق رُفعت ولم تُربط باتفاقية. ما لا يُربط خلال {الأيام} أيام يُحذَف، ويُنبَّه من رفعه قبل الحذف. |
+| `m11PapersNone` | لا أوراق غير مربوطة. |
+| `m11PapersNoneNext` | تظهر هنا كل ورقة رُفعت ولم تُحفَظ اتفاقيتها بعد. |
+| `m11PapersLoadError` | تعذّر تحميل الأوراق غير المربوطة. حاول مرة أخرى. |
+| `m11PaperGone` | الورقة التي نبّهناك إليها لم تعد هنا: رُبطت باتفاقية أو حُذفت. |
+| `m11PaperDaysLeft` | الأيام الباقية: {الأيام} |
+| `m11PaperUploaded` | رفعها {الاسم} في {التاريخ}. |
+| `m11PaperDeletedOn` | تُحذَف بعد {التاريخ} إن لم تُربط. |
+| `m11AttachPaper` | اربط الورقة |
+| `m11PaperKind` | ما هذه الورقة |
+| `m11PaperTarget` | تُربط بـ |
+| `m11PaperNewAgreement` | اتفاقية جديدة لهذا العميل |
+| `m11PaperContinue` | تابع إلى الاتفاقية الجديدة |
+| `m11PaperAttached` | رُبطت الورقة بالاتفاقية. |
+| `m11PaperStored` | الورقة المرفوعة: |
+| `m11PaperChooseOther` | اختر ملفاً آخر |
+| `m11PaperWaits` | إن لم تُحفَظ الاتفاقية خلال {الأيام} أيام من رفع الورقة تُحذَف الورقة. |
+| `navOfficeRecords` | سجلات المكتب |
+| `m11rHeading` | سجلات المكتب |
+| `m11rIntro` | السجلات التي يلزم المكتب أن يحفظها، وأين هي، وما الذي يُحفظ أطول من مدته ولماذا. |
+| `m11rRefusalAct` | فتح سجلات المكتب |
+| `m11rTabNine` | السجلات التسعة |
+| `m11rTabKept` | عقود محفوظة أطول |
+| `m11rTabOwnerless` | مستندات بلا سجل |
+| `m11rTabBackups` | حذف نسخة احتياطية |
+| `m11rNineIntro` | نصّ كل سجل من المادة 17/أ من التعليمات. اضغط أي رقم لترى ما عدّه. |
+| `m11rClause1` | الاتفاقيات الموقعة مع شركات التأمين — ان وجدت. |
+| `m11rClause2` | اسم وعنوان العميل الذي يمارس أعمال وساطة التأمين لصالحه وتاريخ اصدار عقد التأمين وأقساط التأمين المستوفاة. |
+| `m11rClause3` | التفويض او الاتفاق المبرم ما بين العميل ووسيط التأمين. |
+| `m11rClause4` | المذكرات والمراسلات الخاصة بأعماله. |
+| `m11rClause5` | طلبات التأمين والمستندات التي يستلمها من العميل. |
+| `m11rClause6` | صورة عن عقود التأمين والملاحق التي يبرمها العميل مع شركة التأمين. |
+| `m11rClause7` | مستندات ذات أرقام متسلسلة تتعلق بالقبض والصرف والقيد والتسويات وغير ذلك من المعاملات المالية الخاصة بأعماله. |
+| `m11rClause8` | كشوفات الحسابات البنكية الخاصة بأعماله. |
+| `m11rClause9` | سجل الشكاوى. |
+| `m11rPartAgreement` | اتفاقيات الشركات |
+| `m11rPartCustomer` | ملفات العملاء |
+| `m11rPartMandate` | تفويضات العملاء |
+| `m11rPartContactNote` | محاضر التواصل |
+| `m11rPartMessage` | رسائل أُرسلت من النظام |
+| `m11rPartApplication` | طلبات التأمين |
+| `m11rPartReceivedDocument` | مستندات استُلمت من العميل |
+| `m11rPartPolicy` | عقود التأمين |
+| `m11rPartEndorsement` | الملاحق |
+| `m11rPartCertificate` | شهادات التأمين |
+| `m11rPartInvoice` | الفواتير |
+| `m11rPartReceipt` | سندات القبض |
+| `m11rPartRemittance` | ما حُوّل إلى الشركات |
+| `m11rPartCommission` | قيود العمولة |
+| `m11rPartRefund` | المبالغ المستردة |
+| `m11rPartComplaint` | الشكاوى |
+| `m11rGapAgreementLine` | الاتفاقية مع الشركة لا مع نوع تأمين، فتُصنَّف بالفروع التي تعرضها الشركة. |
+| `m11rGapLetters` | كتاب أُرسل أو استُلم خارج النظام لا يظهر هنا إلا إذا سُجِّل في ملف العميل. |
+| `m11rGapSerials` | للفاتورة رقم متسلسل. سندات القبض والتوريد والعمولات والمبالغ المستردة ليس لها أرقام متسلسلة في النظام بعد. |
+| `m11rGapBank` | لا مكان لكشوفات البنك في النظام. يحفظها المكتب عنده. |
+| `m11rLife` | حياة {العدد} |
+| `m11rGeneral` | عامة {العدد} |
+| `m11rUnsorted` | بلا نوع {العدد} |
+| `m11rPeriod` | {السجل}: تُحفظ {الأشهر} شهراً. |
+| `m11rPeriodUnconfirmed` | {السجل}: {الأشهر} شهراً، ولم تؤكَّد المدة بعد فلا تُحسب. |
+| `m11rPeriodNone` | {السجل}: لم تُحدَّد مدة حفظه بعد. |
+| `m11rNineLoadError` | تعذّر تحميل السجلات التسعة. حاول مرة ثانية. |
+| `m11rRowsLoadError` | تعذّر تحميل ما عدّه هذا الرقم. حاول مرة ثانية. |
+| `m11rRowsNone` | لا شيء هنا بعد. |
+| `m11rRowsNoneNext` | يظهر هنا كل سجل فور حفظه في مكانه من النظام. |
+| `m11rColReference` | المرجع |
+| `m11rColDate` | التاريخ |
+| `m11rColInsurer` | شركة التأمين |
+| `m11rColType` | النوع |
+| `m11rTypeLife` | حياة |
+| `m11rTypeGeneral` | عامة |
+| `m11rTypeNone` | بلا نوع |
+| `m11rCustomerBlocked` | العميل رقم {الرقم} · ملفه محجوب |
+| `m11rKeptIntro` | عقود عملاء مُدّد حفظ ملفاتهم بعد المدة التي حدّدها المكتب، أو عليها حفظ بأمر قضائي. |
+| `m11rKeptNone` | لا عقد محفوظ أطول من مدته. |
+| `m11rKeptNoneNext` | يظهر هنا كل تمديد أو حفظ بأمر قضائي فور تسجيله في «الاحتفاظ والإتلاف». |
+| `m11rKeptLoadError` | تعذّر تحميل العقود المحفوظة أطول. حاول مرة ثانية. |
+| `m11rColContract` | العقد |
+| `m11rColWhy` | السبب |
+| `m11rColUntil` | تُحفظ حتى |
+| `m11rColBy` | من قرّر |
+| `m11rNoContract` | لا عقد له، والملف وحده محفوظ |
+| `m11rCourtHold` | حفظ بأمر قضائي |
+| `m11rUntilReleased` | حتى يُرفع الحفظ |
+| `m11rOwnerlessIntro` | مستندات في النظام لا تخصّ وثيقة ولا عميلاً ولا أي سجل. النظام لا يقبل مستنداً جديداً كهذا، إلا ورقة رُفعت ولم يُحفظ سجلها بعد. |
+| `m11rOwnerlessNext` | اسأل من رفع المستند أين مكانه، واحفظه هناك. |
+| `m11rOwnerlessNone` | كل مستند في النظام يخصّ سجلاً. |
+| `m11rOwnerlessNoneNext` | لا شيء عليك هنا. |
+| `m11rOwnerlessLoadError` | تعذّر تحميل المستندات التي بلا سجل. حاول مرة ثانية. |
+| `m11rColDocument` | المستند |
+| `m11rColKind` | نوعه |
+| `m11rColUploadedBy` | من رفعه |
+| `m11rBackupIntro` | النسخة الاحتياطية تحمل بيانات كل العملاء، فلا تُحذف إلا بطلب مكتوب يوافق عليه مدير المكتب. النظام لا يحذف النسخة بنفسه: الموافقة إذن لمن يستضيف النظام. |
+| `m11rBackupNew` | + طلب حذف نسخة احتياطية |
+| `m11rBackupNone` | لا طلبات بعد. |
+| `m11rBackupNoneNext` | حين يُطلب حذف نسخة يظهر الطلب هنا مع من طلبه وجواب المدير. |
+| `m11rBackupLoadError` | تعذّر تحميل الطلبات. حاول مرة ثانية. |
+| `m11rBackupActError` | لم يُحفظ. حاول مرة ثانية. |
+| `m11rBackupWhich` | اسم النسخة أو رقمها |
+| `m11rBackupWhichHint` | كما هو مكتوب عند من يستضيف النظام. |
+| `m11rBackupTakenOn` | تاريخ النسخة |
+| `m11rBackupWhy` | سبب الحذف |
+| `m11rBackupSend` | أرسل الطلب للمدير |
+| `m11rBackupSent` | أُرسل الطلب. ينتظر جواب مدير المكتب. |
+| `m11rBackupWaiting` | ينتظر جواب المدير |
+| `m11rBackupApproved` | وافق المدير |
+| `m11rBackupRefused` | رفض المدير |
+| `m11rBackupTitle` | نسخة {التاريخ}: {النسخة} |
+| `m11rBackupAskedBy` | طلبه {الاسم} في {التاريخ} |
+| `m11rBackupAnsweredBy` | أجاب {الاسم} في {التاريخ} |
+| `m11rBackupAnswer` | أجب على الطلب |
+| `m11rBackupDecision` | الجواب |
+| `m11rBackupApprove` | أوافق على حذفها |
+| `m11rBackupRefuse` | أرفض حذفها |
+| `m11rBackupDecisionWhy` | سبب الرفض |
+| `m11rBackupDecisionNote` | ملاحظة للطالب |
+| `m11rBackupSaveAnswer` | احفظ الجواب |
+| `m11rBackupOwnRequest` | أنت من طلب الحذف، فيجيب عليه شخص غيرك. |
+| `icPairBackupDeletion` | من طلب حذف نسخة احتياطية / من أجاب على طلبه |
+| `m11SrTabKeeping` | بلاغات تُبقي ملفًا |
+| `m11SrKeepingEmpty` | لا بلاغ يُبقي ملف عميل بعد انتهاء مدّته. |
+| `m11SrKeepingEmptyNext` | يظهر هنا البلاغ حين تمضي خمس سنوات على انتهاء علاقة العميل ويبقى ملفه بسبب البلاغ وحده. |
+| `m11SrKeepsUntil` | مضت خمس سنوات على انتهاء علاقة هذا العميل، ويبقى ملفه بسبب هذا البلاغ حتى {التاريخ}. لا يظهر هذا السبب لأحد خارج هذه الشاشة: يقرأ غيرك أن مدّة الملف لم تنتهِ. |
+| `m11SrKeepsUndecided` | مضت خمس سنوات على انتهاء علاقة هذا العميل، ويبقى ملفه ما دام هذا البلاغ مفتوحًا. لا يظهر هذا السبب لأحد خارج هذه الشاشة: يقرأ غيرك أن مدّة الملف لم تنتهِ. |
+| `drRecordIsBlocked` | هذا الملف محجوب لأن علاقة العميل انتهت. يفتحه من يحمل صلاحية فتح المحفوظات، بسبب مكتوب، من «ملفات العملاء المحجوبة». |
+| `drBlockedRecordNotChanged` | هذا الملف محجوب ومفتوح للقراءة فقط. إن عاد العميل، سجّل عودته أولًا. |
+| `drCustomerIdentityErased` | مُحيت بيانات هذا العميل، فلا شيء يُفتح أو يُغيَّر فيه. بقي رقمه والأرقام المالية وحدها. |
+| `drCustomerIsNotBlocked` | هذا الملف ليس محجوبًا. افتحه من ملفات العملاء مباشرة. |
+| `drCustomerNotDueForErasure` | لم تنتهِ مدّة حفظ أحد الملفات المختارة بعد. حدّث القائمة واختر منها. |
+| `drDisposalNamesNoRecord` | اختر عميلًا واحدًا على الأقل من قائمة من انتهت مدّتهم. |
+| `drDisposalRecordAlreadyNamed` | أحد العملاء المختارين مذكور في طلب محو قائم. راجع الطلب القائم أو أزل العميل من اختيارك. |
+| `drDisposalItemAlreadySettled` | هذا السطر انتهى أمره: مُحيت البيانات أو أُلغي. حدّث الصفحة. |
+| `drDisposalIsWaiting` | لم تنتهِ أيام التراجع بعد. يمكن المحو ابتداءً من {from}، ويمكن الإلغاء حتى ذلك اليوم. |
+| `drDisposalIsNotApproved` | هذا الطلب لم يُوافَق عليه بعد، فلا يُنفَّذ. ينتظر موافقة من يحمل صلاحيتها. |
+| `drBackupDateInTheFuture` | تاريخ النسخة الاحتياطية بعد اليوم. اختر اليوم الذي أُخذت فيه. |
+| `drBackupRequestAlreadyDecided` | سبق أن بُتّ في هذا الطلب. حدّث الصفحة لترى القرار. |
+| `drBackupRefusalNeedsAReason` | اكتب سبب الرفض، عشرة أحرف على الأقل، ليعرفه من طلب. |
+| `m11ReportReplacedDeleted` | يُحفظ التقرير الجديد مكان الحالي، ويُحذف التقرير الحالي نهائيًا بعد {الأيام} أيام من استبداله. يبقى في السجلّ أنه استُبدل وحُذف، دون محتواه. |
+| `m11ImpRowDeleted` | حُذفت بياناته في {التاريخ} |
+| `m11ImpDeletesFrom` | الصف المرفوض الذي لا يُصحَّح تُحذف بياناته، لا قبل {التاريخ}. يصل إشعار قبل الحذف إلى من استورد الملف ومن يصحّح الصفوف، ويبقى عدده في هذا التقرير. |
+| `m11ImpDeleted` | صفوف مرفوضة حُذفت بياناتها لأن أحدًا لم يصحّحها: {العدد} |
+| `m11rTabAml` | مكافحة غسل الأموال |
+| `m11rAmlIntro` | سجلات تُحفظ خمس سنوات على الأقل، ولكل نوع يوم يبدأ منه. ما لم يُسجَّل له انتهاء لا تُحسب له مدّة. |
+| `m11rAmlDueDiligence` | ملفات «اعرف عميلك» |
+| `m11rAmlOperations` | سجلات العمليات |
+| `m11rAmlUnitReports` | الإخطارات المرسلة إلى الوحدة |
+| `m11rAmlTraining` | دورات مكافحة غسل الأموال |
+| `m11rAmlFromRelationship` | تبدأ المدّة من انتهاء العلاقة أو آخر وثيقة، أيهما أبعد. |
+| `m11rAmlFromSending` | تبدأ المدّة من يوم الإرسال. |
+| `m11rAmlFromProgramme` | تبدأ المدّة من انتهاء البرنامج التدريبي. |
+| `m11rAmlNoClock` | لم تبدأ المدّة: {العدد} |
+| `m11rAmlKeeping` | داخل المدّة: {العدد} |
+| `m11rAmlPast` | انتهت المدّة: {العدد} |
+| `m11rAmlPeriodOwn` | المدّة: {الأشهر} شهرًا، أكّدها المكتب. |
+| `m11rAmlPeriodLeast` | المدّة: {الأشهر} شهرًا، وهي الحدّ الأدنى. لم يؤكّد المكتب مدّة له بعد. |
+| `m11rAmlUnitReportsWhere` | يراها مدير الإخطار وحده في «بلاغات الاشتباه». |
+| `m11rAmlLoadError` | تعذّر تحميل سجلات مكافحة غسل الأموال. حاول مرة أخرى. |
+
+#### في أخرى
+
+| المفتاح | الجملة |
+|---|---|
+| `perm:backup-deletion.request` | يكتب حاملُها طلباً بحذف نسخة احتياطية: أيّ نسخة وتاريخها والسبب. ولا يُحذف شيء حتى يوافق مدير المكتب. |
+| `perm:backup-deletion.approve` | يقرأ حاملُها طلبات حذف النسخ الاحتياطية، ويوافق على كل طلب أو يرفضه بسبب مكتوب. والحذف نفسه يُنفَّذ في مكان الاستضافة. |
+| `perm:dpia-assessment.read` | يفتح حاملُها نماذج تقييم أثر حماية البيانات بنصّها الرسمي، مع مخاطرها وتدابيرها وتواقيعها، ويطبعها. ولا تسمح بتعبئة شيء. |
+| `perm:dpia-assessment.manage` | ينشئ حاملُها تقييم أثر حماية البيانات ويعبّئ نموذجه الرسمي ومخاطره وتدابيره، ثم يغلقه للتوقيع فلا يتغيّر نصّه. |
+| `perm:dpia-assessment.sign` | يوقّع حاملُها سطراً من جدول توثيق التقييم باسمه ووظيفته وتاريخه. ولا يوقّع الشخص سطرين إلا في مكتب أقرّ دمج المهام، ويُكتب ذلك على التقييم. |
+| `perm:office-data.export` | يطلب حاملُها نسخة كاملة من بيانات المكتب بالصيغة التي اختارها المكتب، وينزّلها ضمن مدّتها، ويغيّر الصيغة والمدّة. كل طلب وكل تنزيل يُسجَّل. |
+
+### جمل موجودة تغيّرت لأن ما كانت تصفه تغيّر
+
+| المفتاح | كانت | صارت |
+|---|---|---|
+| `entitySearchCustomerPlaceholder` | الاسم أو رقم السجل التجاري — ثلاثة أحرف على الأقل | رقم العميل، أو ثلاثة أحرف على الأقل من الاسم أو من رقم السجل التجاري |
+| `m16eGapPaperNext` | لإضافة ورقة إلى بند مسجَّل: اسحبه، ثم سجّله من جديد مع ورقته. | لإضافة ورقة إلى بند مسجَّل: اضغط «أضف ورقة» عند البند نفسه. |
+| `m16eLvIntro` | كل ما هو مفتوح باسم الموظف ينتقل إلى زميل واحد في خطوة واحدة، ويبقى سجلّ التسليم هنا. | كل ما هو مفتوح باسم الموظف يُسلَّم في خطوة واحدة، ويبقى سجلّ التسليم هنا. |
+| `rdNoticeBasisConsent` | موافقةٌ صريحةٌ من العميل — غيرُ متاحة | موافقة العميل على الحفظ مدّة أطول |
+| `rdNoticeConsentWhy` | هذا الأساسُ يحتاجُ أن تَنُصَّ الموافقةُ المسجّلةُ على مدّتِها، حتى يُمكنَ رفضُ تمديدٍ يتجاوزُ ما وافقَ عليه العميل. والموافقاتُ في هذا النظامِ تحملُ غرضاً وتاريخَ منحٍ وتاريخَ سحبٍ، ولا تحملُ مدّة. فلا يُعرَضُ هذا الأساسُ حتى تُسجَّلَ المدّة. | تُحفظ سجلات صاحب الموافقة وحده، وحتى آخر يوم وافق عليه. وإذا سحب موافقته انتهى التمديد. |
+| `rdNoticeTwoChoices` | وأمامَ المكتبِ خيارانِ لا ثلاثة: تمديدُ المدّةِ على أحدِ الأسبابِ الثلاثة، أو ترشيحُ السجلّاتِ للإتلاف. وفصلُ المعرّفاتِ عن القيمِ الماليةِ غيرُ متاحٍ في هذا النظام — فالسجلّاتُ التي يقيسُ النظامُ مدّتَها لا تحملُ هويةً أصلاً، والهويةُ على سجلِّ العميلِ نفسِه وهي مشتركةٌ بين كلِّ سجلّاتِه، فلا يُمكنُ فصلُها عن بعضِها. فحتى تُعالَجَ الهوية، الطريقُ الوحيدُ بعد انتهاءِ المدّةِ هو الإتلاف. | أمام المكتب خياران: تمديد المدّة على أحد الأسباب الثلاثة، أو طلب محو بيانات العميل. يعتمد الطلب شخصان، وتمرّ مهلة يمكن فيها الرجوع عنه، ثم تُمحى هويته من كل سجلاته وتبقى الأرقام والتواريخ بلا اسم. |
+| `rdBlockedScopeLimit` | وهذه المرحلةُ تسري على الفئاتِ التي يستطيعُ النظامُ قياسَ مدّتِها فقط. أمّا ملفُّ العميلِ وسجلّاتُ العنايةِ الواجبةِ فلا تدخلُها: المادةُ 17/أ تَحسُبُ المدّةَ من إتمامِ العمليةِ أو من انتهاءِ العلاقةِ، أيُّهما أطول، ولا يُسجِّلُ هذا النظامُ تاريخاً لانتهاءِ العلاقة. فلا تُقاسُ مدّتُها، ولا يُقالُ إنّها محجوبة. | وملف العميل تُحسب مدّته لكل عميل وحده، من يوم انتهاء علاقته بالمكتب أو انتهاء آخر وثيقة له، أيهما أبعد. بعد ذلك اليوم يُحجب ملفه حتى تنتهي مدّة حفظه. |
+
+### جمل حُذفت مع ما كانت تصفه
+
+- `leadsConsentTextVersionLabel`: إصدار نص الموافقة
+- `m16eLvElsewhere`: باسمه أيضاً أعمال لا تُسلَّم من هنا: {الأعمال}. أنهِها أو سلّمها من شاشاتها قبل إقفال حسابه.
+- `incNotifyRoleAria`: إشعار {role} بخصوص {id}

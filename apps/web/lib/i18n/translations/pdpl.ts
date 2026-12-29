@@ -266,15 +266,16 @@ export const PDPL = {
     rdNoticeExtendSubmit: 'سجّلِ التمديد',
     rdNoticeBasisLegislative: 'نصٌّ تشريعيٌّ مُسمّى',
     rdNoticeBasisHold: 'حجزٌ قانونيٌّ أو نزاعٌ قائم',
-    rdNoticeBasisConsent: 'موافقةٌ صريحةٌ من العميل — غيرُ متاحة',
+    rdNoticeBasisConsent:
+      'موافقة العميل على الحفظ مدّة أطول',
     rdNoticeConsentWhy:
-      'هذا الأساسُ يحتاجُ أن تَنُصَّ الموافقةُ المسجّلةُ على مدّتِها، حتى يُمكنَ رفضُ تمديدٍ يتجاوزُ ما وافقَ عليه العميل. والموافقاتُ في هذا النظامِ تحملُ غرضاً وتاريخَ منحٍ وتاريخَ سحبٍ، ولا تحملُ مدّة. فلا يُعرَضُ هذا الأساسُ حتى تُسجَّلَ المدّة.',
+      'تُحفظ سجلات صاحب الموافقة وحده، وحتى آخر يوم وافق عليه. وإذا سحب موافقته انتهى التمديد.',
     rdBlockedHeading:
       'مرحلةُ الحجب',
     rdBlockedWhat:
       'السجلُّ الذي انتهت مدّةُ احتفاظِه يدخلُ مرحلةَ الحجب: يُحفَظُ لاستيفاءِ الحدِّ القانونيِّ الأدنى، ولا يُعالَج. أربعةُ شروطٍ تجعلُ هذا حجباً قانونياً وليس وصفاً: (1) لا يدخلُ أيَّ معالجةٍ جارية — فقد خرجَ من مسحِ مكافحةِ غسلِ الأموال، ومن تجميعِ العمولات، ومن صورةِ مستحقّاتِ الشركات؛ (2) لا يظهرُ للموظّفِ العادي؛ (3) لا يُستخرَجُ إلّا بطلبٍ قضائيٍّ أو بتدقيقٍ رسميٍّ من البنكِ المركزيِّ الأردني، بسببٍ مُدوَّنٍ وبصلاحيةٍ خاصة؛ (4) ولا يُمحى في هذه المرحلةِ ولو طلبَ العميلُ ذلك.',
     rdBlockedScopeLimit:
-      'وهذه المرحلةُ تسري على الفئاتِ التي يستطيعُ النظامُ قياسَ مدّتِها فقط. أمّا ملفُّ العميلِ وسجلّاتُ العنايةِ الواجبةِ فلا تدخلُها: المادةُ 17/أ تَحسُبُ المدّةَ من إتمامِ العمليةِ أو من انتهاءِ العلاقةِ، أيُّهما أطول، ولا يُسجِّلُ هذا النظامُ تاريخاً لانتهاءِ العلاقة. فلا تُقاسُ مدّتُها، ولا يُقالُ إنّها محجوبة.',
+      'وملف العميل تُحسب مدّته لكل عميل وحده، من يوم انتهاء علاقته بالمكتب أو انتهاء آخر وثيقة له، أيهما أبعد. بعد ذلك اليوم يُحجب ملفه حتى تنتهي مدّة حفظه.',
     rdRetrieveCategoryLabel:
       'الفئةُ التي تنتمي إليها هذه السجلّات',
     rdRetrieveHeading:
@@ -360,7 +361,7 @@ export const PDPL = {
     rdRetrieveDone:
       'تمّ تدوينُ الاستخراج.',
     rdNoticeTwoChoices:
-      'وأمامَ المكتبِ خيارانِ لا ثلاثة: تمديدُ المدّةِ على أحدِ الأسبابِ الثلاثة، أو ترشيحُ السجلّاتِ للإتلاف. وفصلُ المعرّفاتِ عن القيمِ الماليةِ غيرُ متاحٍ في هذا النظام — فالسجلّاتُ التي يقيسُ النظامُ مدّتَها لا تحملُ هويةً أصلاً، والهويةُ على سجلِّ العميلِ نفسِه وهي مشتركةٌ بين كلِّ سجلّاتِه، فلا يُمكنُ فصلُها عن بعضِها. فحتى تُعالَجَ الهوية، الطريقُ الوحيدُ بعد انتهاءِ المدّةِ هو الإتلاف.',
+      'أمام المكتب خياران: تمديد المدّة على أحد الأسباب الثلاثة، أو طلب محو بيانات العميل. يعتمد الطلب شخصان، وتمرّ مهلة يمكن فيها الرجوع عنه، ثم تُمحى هويته من كل سجلاته وتبقى الأرقام والتواريخ بلا اسم.',
     rdBackupLimit:
       'تنبيه: حذفُ السجلِّ من قاعدةِ البياناتِ الأساسيةِ ليس إتلافاً ما دامت نسخةٌ احتياطيةٌ تحملُه. لا يملكُ هذا النظامُ إتلافاً يشملُ النسخَ الاحتياطية، فلا تُوصَفُ أيُّ عمليةٍ هنا بأنها إتلافٌ كامل.',
     rdLoading: 'جارٍ التحميل…',
@@ -736,15 +737,15 @@ export const PDPL = {
     rdNoticeBasisLegislative: 'A named legislative provision',
     rdNoticeBasisHold: 'A live legal hold or dispute',
     rdNoticeBasisConsent:
-      'Explicit consent from the customer — not available',
+      'The customer’s agreement to longer keeping',
     rdNoticeConsentWhy:
-      'This basis needs the recorded consent to state its own duration, so an extension beyond what the customer agreed can be refused. Consent records in this system carry a purpose, a grant date and a withdrawal date — and no duration. It is not offered until a duration is recorded.',
+      'Only the records of the customer who agreed are kept longer, and only until the last day he agreed to. If he takes his consent back, the extension ends.',
     rdBlockedHeading:
       'The blocked phase',
     rdBlockedWhat:
       'A record whose retention period has ended enters the blocked phase: it is kept to satisfy the statutory minimum, and it is not processed. Four conditions are what make that a legal block rather than a label. (1) It enters no ongoing processing — it has left the anti-money-laundering receipt sweep, the commission roll-up and the insurer payables picture. (2) It is not visible to ordinary employees. (3) It is retrievable only on a judicial request or an official audit by the Central Bank of Jordan, on a recorded basis and behind its own permission. (4) And erasure is refused in this phase even if the customer asks.',
     rdBlockedScopeLimit:
-      'This phase applies only to the categories whose period this system can measure. The customer file and the due-diligence records are NOT among them: art. 17/a counts from completing the transaction or ending the relationship, whichever is longer, and this system records no date for a relationship ending. So their clock is not measured, and they are never described as blocked.',
+      'The customer’s file is counted for each customer on his own, from the day his relationship with the office ended or his last policy ended, whichever is later. After that day his file is blocked until its keeping period ends.',
     rdRetrieveCategoryLabel:
       'Which category the records belong to',
     rdRetrieveHeading:
@@ -822,7 +823,7 @@ export const PDPL = {
     rdRetrieveDone:
       'The retrieval has been recorded.',
     rdNoticeTwoChoices:
-      "The office has TWO choices here, not three: extend the period on one of the three bases, or nominate the records for destruction. Separating the identifiers from the financial values is NOT available in this system — the records whose period it can measure carry no identity at all, and the identity sits on the customer record and is shared across every one of that customer's records, so it cannot be separated for some of them. Until that is handled, the only route after a period elapses is destruction.",
+      'The office has two choices: extend the period on one of the three bases, or ask for the customer to be erased. Two people approve it, a period passes in which it can be taken back, and then his identity is erased from every record of his and the figures and dates stay without a name.',
     rdBackupLimit:
       'Note: deleting a record from the primary database is not destruction while a backup holds the row. This system has no backup-scoped destruction, so nothing here may be described as complete destruction.',
     rdLoading: 'Loading…',
