@@ -197,6 +197,7 @@ By an independent review, by using the running system, by its pictures and by CI
 | F18 | a box whose label is a question was refused with «أدخل لماذا يُحفظ مدّة أطول؟.», on every screen: it says «أكمل هذه الخانة.» now | a live act |
 | F19 | the retention screen still said that separating the identity from the figures is not available in this system: it says what an erasure does | a live act's own page |
 | F20 | the name of a backup typed in Arabic was drawn with its words turned round; and a phone that is turned lost the open tab again (F15) | the pictures of the last run |
+| F21 | between midnight and three in the morning in Jordan, an act declared on the first day after the ninety was not counted on the administrator's bell (module 16, on `main`): the day began at UTC's midnight | the checks of the pull request, which happened to run across that midnight |
 
 ## The full live walk — one database, 2026-12-28
 
