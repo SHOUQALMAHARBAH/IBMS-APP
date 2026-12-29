@@ -150,7 +150,9 @@ test("shows that one person both created and approved a KYC file, and why", asyn
   await page.locator("[data-kyc-needs-work-filter]").uncheck();
 
   const declared = page.getByTestId("combined-duty-kyc-kyc-2");
-  await expect(declared).toContainText("COMPLIANCE_OFFICER");
+  // The role by its word, never by its code (module 18, left from module 11 item 7).
+  await expect(declared).toContainText("Compliance Officer");
+  await expect(declared).not.toContainText("COMPLIANCE_OFFICER");
   await expect(declared).toContainText("Sole compliance officer on duty");
   // Tied to the database rule it excuses, so the record and the constraint cannot drift apart.
   await expect(declared).toHaveAttribute(

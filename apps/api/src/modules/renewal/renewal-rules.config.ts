@@ -266,7 +266,15 @@ export interface RenewalRequestStanding {
   lastDayToRefuse: string | null;
   requestedOn: string | null;
   reachedInsurerOn: string | null;
+  /**
+   * What the insurer answered, as recorded — whatever the state reads. A request made late, or
+   * one on a contract the article does not judge, still shows the answer that was written down,
+   * and the form that corrects it opens with it.
+   */
+  answer: 'ACCEPTED' | 'REFUSED' | null;
   answeredOn: string | null;
+  /** «Unless agreed otherwise», as recorded — also where no request is recorded yet. */
+  agreedOtherwise: boolean;
   /** A refusal dated after the last day stands BESIDE the deemed acceptance, never over it. */
   lateRefusalOn: string | null;
   /** The day the law began to apply, where the state is BEFORE_THE_LAW. */
@@ -307,7 +315,9 @@ export function renewalRequestStanding(input: {
     lastDayToRefuse: null as string | null,
     requestedOn: isoOrNull(input.requestedOn),
     reachedInsurerOn: isoOrNull(input.reachedInsurerOn),
+    answer: input.answer,
     answeredOn: isoOrNull(input.answeredOn),
+    agreedOtherwise: input.agreedOtherwise,
     lateRefusalOn: null as string | null,
     lawAppliesFrom: null as string | null,
   };

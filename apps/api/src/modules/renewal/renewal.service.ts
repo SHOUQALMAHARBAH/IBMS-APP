@@ -614,6 +614,11 @@ export class RenewalService {
     };
   }
 
+  /** How many renewals are open — the figure the work list's own strip shows. */
+  openCount(): Promise<number> {
+    return this.cases.countWork({ open: true }, OPEN_RENEWAL_STATUSES);
+  }
+
   private narrowed(query: object): boolean {
     return [
       'customerId',

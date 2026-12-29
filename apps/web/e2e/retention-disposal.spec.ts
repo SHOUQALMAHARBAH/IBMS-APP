@@ -169,9 +169,13 @@ const BATCHES = [
     items: [
       {
         id: 'item-1',
+        // Owner decision 242/1: a line says whether it names a customer or a lead.
+        kind: 'CUSTOMER',
         customerId: 'c-50',
         customerNumber: 50,
         customerName: 'Samer Khatib',
+        leadId: null,
+        leadName: null,
         state: 'OPEN',
         cancelledAt: null,
         cancelledByName: null,

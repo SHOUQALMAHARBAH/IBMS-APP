@@ -421,7 +421,8 @@ function DueSection({
 /** Whom a line names, in words: «العميل رقم 50 · …» or «عميل محتمل · …» (owner decision 242/1). */
 function SubjectLine({ item }: { item: DisposalItem }) {
   const { t } = useLanguage();
-  if (item.kind === 'CUSTOMER' && item.customerNumber !== null) {
+  // A line is a lead's only when it says so: every other line is a customer's, as every line was.
+  if (item.kind !== 'LEAD' && item.customerNumber !== null) {
     return (
       <CustomerLine number={item.customerNumber} name={item.customerName} />
     );
@@ -437,7 +438,7 @@ function SubjectLine({ item }: { item: DisposalItem }) {
 
 /** What a line's own controls are named by: a customer's number, as before, or a lead's id. */
 const lineKey = (item: DisposalItem): string =>
-  item.kind === 'CUSTOMER' ? String(item.customerNumber) : `lead-${item.id}`;
+  item.kind === 'LEAD' ? `lead-${item.id}` : String(item.customerNumber);
 
 function BatchCard({
   batch,

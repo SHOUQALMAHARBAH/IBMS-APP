@@ -297,6 +297,44 @@ describe('item 6 — art. 29/ج: a renewal request not refused in time is deemed
     ).toBe('NOT_DERIVED_COMPULSORY');
   });
 
+  it('what was recorded is sent whatever the state reads: the answer of a late request, and «agreed otherwise» with no request', () => {
+    // A late request is not judged, and its answer is still the answer that was written down.
+    const late = renewalRequestStanding({
+      ...base,
+      requestedOn: day('2027-06-01'),
+      reachedInsurerOn: day('2027-06-02'),
+      answer: 'REFUSED',
+      answeredOn: day('2027-06-03'),
+    });
+    expect(late).toMatchObject({
+      state: 'REQUEST_LATE',
+      answer: 'REFUSED',
+      answeredOn: '2027-06-03',
+      agreedOtherwise: false,
+    });
+    // No request yet: the state says so, and the agreement recorded beside it is not lost.
+    const none = renewalRequestStanding({
+      ...base,
+      requestedOn: null,
+      reachedInsurerOn: null,
+      agreedOtherwise: true,
+    });
+    expect(none).toMatchObject({
+      state: 'NO_REQUEST',
+      answer: null,
+      agreedOtherwise: true,
+    });
+    // And on a contract the article does not judge.
+    expect(
+      renewalRequestStanding({
+        ...base,
+        lineCode: 'MOTOR_TPL_COMPULSORY',
+        answer: 'ACCEPTED',
+        answeredOn: day('2027-05-25'),
+      }),
+    ).toMatchObject({ state: 'NOT_DERIVED_COMPULSORY', answer: 'ACCEPTED' });
+  });
+
   it('no request, and no figure', () => {
     expect(
       renewalRequestStanding({

@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 639 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 645 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -122,7 +122,10 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'regulator-correspondence.read',
     'regulator-submission.read',
     'renewal.manage',
+    'renewal.notice.record',
+    'renewal.rate.read',
     'renewal.read',
+    'renewal.window.manage',
     'retention-case.manage',
     'retention-schedule.read',
     'retention.dispose.nominate',
@@ -367,6 +370,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'quotation.read',
     'recommendation.all-owners.read',
     'recommendation.read',
+    'renewal.rate.read',
     'renewal.read',
     'rfq.read',
     'risk-profile.read',
@@ -544,6 +548,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'recommendation.send',
     'refund.raise',
     'renewal.manage',
+    'renewal.notice.record',
     'renewal.read',
     'rfq.communication.log',
     'rfq.create',
@@ -619,6 +624,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'quotation.read',
     'recommendation.read',
     'renewal.manage',
+    'renewal.notice.record',
     'renewal.read',
     'retention-case.manage',
     'rfq.read',
@@ -698,7 +704,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 311 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 314 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -934,7 +940,10 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'refund.disburse', module: 'insurance-operations', description: "Disburse an approved refund (stamp paidAt and book the client-funds out movement)", scope: 'OFFICE' },
   { code: 'refund.raise', module: 'insurance-operations', description: "NOT YET ENFORCED — reserved for a standalone refund raise (an overpayment not tied to an endorsement). Granting or withdrawing this changes nothing today: an endorsement-driven refund is raised under endorsement.apply", scope: 'OFFICE' },
   { code: 'renewal.manage', module: 'insurance-operations', description: "Run the renewal lead-time sweep, walk a renewal case through RenewalStatus, and set its re-marketing triggers", scope: 'OFFICE' },
+  { code: 'renewal.notice.record', module: 'insurance-operations', description: "Record the insurer's renewal notice with the day it arrived and the terms it offers, and record that the customer was told the end date of his policy or the insurer's wish to renew, by which channel and when.", scope: 'OFFICE' },
+  { code: 'renewal.rate.read', module: 'insurance-operations', description: "Read the renewal rate of a year by insurance line, by insurer and by employee, and open the renewals each figure counts.", scope: 'OFFICE' },
   { code: 'renewal.read', module: 'insurance-operations', description: "List/read renewal cases, their lead-time window and loss ratio", scope: 'OFFICE' },
+  { code: 'renewal.window.manage', module: 'insurance-operations', description: "Set how many days before a policy ends the office starts working on its renewal, for one insurance line. The office-wide figure is a row of the durations table. The law's own dates are not changed by it.", scope: 'OFFICE' },
   { code: 'rfq.communication.log', module: 'insurance-operations', description: "Record an inbound insurer query or an outbound response / additional-information note on an RFQ (Process 12). Reading the correspondence is covered by rfq.read.", scope: 'OFFICE' },
   { code: 'rfq.create', module: 'insurance-operations', description: "Create an RFQ and select an insurer shortlist", scope: 'OFFICE' },
   { code: 'rfq.insurer.update', module: 'insurance-operations', description: "Update an insurer's RFQ response status", scope: 'OFFICE' },

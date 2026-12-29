@@ -312,6 +312,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navDpiaScreening',
     codes: [
       'dpia-assessment.manage',
+      'dpia-assessment.read',
+      'dpia-assessment.sign',
       'dpia.review',
     ],
   },
@@ -672,7 +674,6 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navRegulatoryCompliance',
     codes: [
       'compliance-calendar.manage',
-      'document.read',
       'dpo-officer.read',
       'license-renewal.declare',
       'license.manage',
@@ -683,7 +684,14 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navRenewalCases',
     codes: [
       'renewal.manage',
+      'renewal.notice.record',
       'renewal.read',
+    ],
+  },
+  '/renewal-rate': {
+    labelKey: 'navRenewalRate',
+    codes: [
+      'renewal.rate.read',
     ],
   },
   '/retention-cases': {
@@ -842,6 +850,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'department.deactivate',
       'department.read',
       'department.update',
+    ],
+  },
+  '/settings/renewal': {
+    labelKey: 'navRenewalWindow',
+    codes: [
+      'renewal.window.manage',
     ],
   },
   '/settings/roles': {

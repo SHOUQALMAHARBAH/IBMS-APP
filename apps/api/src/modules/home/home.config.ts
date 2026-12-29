@@ -191,6 +191,11 @@ export const HOME_WORK_KINDS = [
   'staff_vacancy_clock',
   /** MODULE 16 — a Central Bank approval or a certificate ends soon, or has ended. */
   'staff_expiry_alert',
+  /**
+   * MODULE 18 item 10 — the open renewals of POLICIES, nearest end first. Scope: OFFICE-WIDE,
+   * because `/renewal-cases` has no owner filter and the row asks exactly what its screen asks.
+   */
+  'renewal_open',
 ] as const;
 
 export type HomeWorkKind = (typeof HOME_WORK_KINDS)[number];
@@ -625,6 +630,18 @@ export const HOME_WORK_SOURCES: {
     permission: ['office-vacancy.read'],
     href: '/office-staff?tab=expiry',
     severity: 'warning',
+    scope: 'office',
+  },
+  /*
+   * MODULE 18 item 10 — «the renewal list on the home of whoever holds the code». Either code
+   * that opens `/renewal-cases` opens the row: the reader of renewals, and whoever only records
+   * the notices (who reaches the same list and one case).
+   */
+  {
+    kind: 'renewal_open',
+    permission: ['renewal.read', 'renewal.notice.record'],
+    href: '/renewal-cases',
+    severity: 'action',
     scope: 'office',
   },
   {

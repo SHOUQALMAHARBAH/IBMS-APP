@@ -64,9 +64,7 @@ describe('OWNER DECISION 242/6 — which press on a link leaves the assessment f
     expect(leavesFor(press({ altKey: true }), away, HERE)).toBeNull();
     expect(leavesFor(press({ button: 1 }), away, HERE)).toBeNull();
     expect(leavesFor(press({ defaultPrevented: true }), away, HERE)).toBeNull();
-    expect(
-      leavesFor(press(), { ...away, target: '_blank' }, HERE),
-    ).toBeNull();
+    expect(leavesFor(press(), { ...away, target: '_blank' }, HERE)).toBeNull();
     expect(leavesFor(press(), { ...away, target: '_self' }, HERE)).toBe(
       '/customers',
     );
@@ -74,6 +72,8 @@ describe('OWNER DECISION 242/6 — which press on a link leaves the assessment f
     expect(
       leavesFor(press(), link('https://elsewhere.test/customers'), HERE),
     ).toBeNull();
-    expect(leavesFor(press(), link('mailto:someone@example.test'), HERE)).toBeNull();
+    expect(
+      leavesFor(press(), link('mailto:someone@example.test'), HERE),
+    ).toBeNull();
   });
 });

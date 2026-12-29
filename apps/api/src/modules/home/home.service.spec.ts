@@ -95,6 +95,11 @@ function build(granted: string[], over = repo()) {
       pressingVacancies: vi.fn().mockResolvedValue([]),
       expiring: vi.fn().mockResolvedValue([]),
     } as never,
+    /* MODULE 18 — no renewal is open. */
+    {
+      openCount: vi.fn().mockResolvedValue(0),
+      work: vi.fn().mockResolvedValue({ items: [] }),
+    } as never,
   );
   return { service, repo: over, notifications };
 }

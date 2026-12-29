@@ -3290,6 +3290,10 @@ function demoContract(
   };
 }
 
+/** MODULE 18 — the six-month demo policy: began four months ago, ends in two. */
+const SHORT_TERM_DAYS = 182;
+const SHORT_TERM_BEGAN_DAYS_AGO = 120;
+
 export async function runFullPipeline(
   app: INestApplication<App>,
   actors: Actors,
@@ -3357,9 +3361,27 @@ export async function runFullPipeline(
       designedLines: string[];
     };
     expiringSoon?: boolean;
+    /**
+     * MODULE 18 item 6 — a SIX-MONTH policy that began four months ago, so its contract was
+     * concluded after Law 11 of 2026 came into force and it ends inside the renewal window.
+     * Every other demo policy inside the window is a year old and therefore older than the law,
+     * and art. 29/ج is not judged on those.
+     */
+    shortTerm?: boolean;
+    /**
+     * MODULE 18 item 8 — this chain is the RENEWAL of a policy that ends in so many days: the new
+     * policy begins the day the old one ends, for a year.
+     */
+    renewsPolicyEndingInDays?: number;
   } = {},
 ): Promise<PipelineResult | HaltedChain | undefined> {
-  const { resumeFrom, resumeOpportunity, expiringSoon } = opts;
+  const {
+    resumeFrom,
+    resumeOpportunity,
+    expiringSoon,
+    shortTerm,
+    renewsPolicyEndingInDays,
+  } = opts;
   const halt = (stage: HaltedStage, extra: Partial<HaltedChain> = {}) => {
     bump(tally, 'created', `halted:${stage}`);
     return { halted: stage, customerId, customerLabel, ...extra };
@@ -3546,42 +3568,14 @@ export async function runFullPipeline(
   }
 
   /*
-   * 🔴 SOME OPPORTUNITIES ARE RENEWALS — AND THIS IS THE ONLY WAY TO SAY SO, BECAUSE
-   * `Opportunity.isRenewal` HAS THREE LIVE READERS AND NO WRITER AT ALL.
+   * ⛔ NO OPPORTUNITY IS MARKED A RENEWAL HERE ANY MORE (module 18 item 1).
    *
-   * Measured repo-wide 2026-11-11, for message 36 §2:
-   *
-   *   READERS  `sales-dashboard.repository.ts:64,82` filters policies by
-   *            `opportunity: { isRenewal }` — that IS the dashboard's "Premium written
-   *            (new vs. renewal)" split; `opportunities/page.tsx:102` renders «تجديد» or
-   *            «أعمال جديدة» per row; `opportunity-api.ts:25` carries it on the wire.
-   *   WRITERS  none. `CreateOpportunityInput` is exactly
-   *            `{ customerId, insuranceProgramId, createdByUserId }`, `CreateOpportunityDto`
-   *            accepts only `insuranceProgramId`, and no service, route or scheduler
-   *            anywhere sets `isRenewal` or `Opportunity.renewalCaseId`.
-   *
-   * So the sales dashboard's new-vs-renewal split can only ever report 100% new business,
-   * and every row of `/opportunities` reads «أعمال جديدة» — **not because the data says
-   * so, but because nothing in the system can set the flag.** That is the inverse of an
-   * absence claim: a screen reporting a fact that is structurally unobtainable.
-   *
-   * This write is consistent with this script's own documented rule — HTTP where an
-   * endpoint exists, Prisma where none does, with the reason named, as it already does for
-   * the first account in an Organization and for every `Insurer` row. ⛔ But it must NOT be
-   * read as evidence the feature works: **seeded renewals prove the READERS render, and
-   * prove nothing about a writer that does not exist.** Building one is a product decision
-   * (what makes an opportunity a renewal — a link to the expiring policy, presumably
-   * `RenewalCase`) and it belongs to the renewal module, not to a seed script.
-   *
-   * One in four, so both branches of every reader have data and neither is the whole set.
+   * Until 29 December 2026 one chain in four had `isRenewal` written straight into its row,
+   * because the flag had three readers and no writer and the sales board could otherwise only
+   * say «100% new business». The writer exists now: a renewal case opens its renewal opportunity
+   * (`RenewalCaseRepository.create`), and the demo's renewals come from the sweep in
+   * `seed-demo-module-18.ts`. A flag written by hand would be a renewal with no policy behind it.
    */
-  if (Math.random() < 0.25) {
-    await rawPrisma.opportunity.update({
-      where: { id: opportunity.id },
-      data: { isRenewal: true },
-    });
-    bump(tally, 'created', 'opportunityMarkedRenewal');
-  }
 
   /*
    * Pick from the INTERSECTION of what this programme designed and what each
@@ -4116,13 +4110,22 @@ export async function runFullPipeline(
    * inside it.
    */
   const ordinaryInceptionCeiling = insideRenewalWindowFloor - 10;
-  const inceptionDaysAgo = expiringSoon
-    ? randomInt(insideRenewalWindowFloor, 340)
-    : randomInt(45, ordinaryInceptionCeiling);
+  const renews = renewsPolicyEndingInDays !== undefined;
+  const inceptionDaysAgo = renews
+    ? 0
+    : shortTerm
+      ? SHORT_TERM_BEGAN_DAYS_AGO
+      : expiringSoon
+        ? randomInt(insideRenewalWindowFloor, 340)
+        : randomInt(45, ordinaryInceptionCeiling);
+  const termDays = shortTerm ? SHORT_TERM_DAYS : 365;
+  const beginsInDays = renews ? (renewsPolicyEndingInDays ?? 0) : 0;
   const policy = await attempt(tally, 'policy', () =>
     postAs<{ id: string }>(app, actors.placement.token, '/policies', {
       opportunityId: opportunity.id,
-      inceptionDate: isoDateDaysAgo(inceptionDaysAgo),
+      inceptionDate: renews
+        ? isoDateDaysFromNow(beginsInDays)
+        : isoDateDaysAgo(inceptionDaysAgo),
       /*
        * 🔴 MESSAGE 53 §2 ITEM 5 — THE EXPIRY DATE, WHICH READ «—» ON EVERY DEMO POLICY.
        *
@@ -4136,7 +4139,9 @@ export async function runFullPipeline(
        * `inceptionDate`, and `inceptionDaysAgo` is 45–200, so this always lands in the FUTURE —
        * which is also what makes the renewal screens have something to show.
        */
-      expiryDate: isoDateDaysFromNow(365 - inceptionDaysAgo),
+      expiryDate: isoDateDaysFromNow(
+        beginsInDays + termDays - inceptionDaysAgo,
+      ),
     }),
   );
   if (!policy) return undefined;
@@ -5541,7 +5546,15 @@ export async function seedOrganization(
        * subset. ⛔ And `i % 3` rather than `Math.random() < 0.33`, so the count is the same every
        * run and the report can state it — the halted-chain chooser's own lesson, one stage over.
        */
-      { expiringSoon: i % 3 === 0 },
+      /*
+       * MODULE 18 item 6 — the second, third and fifth chains are six-month policies concluded
+       * after Law 11 of 2026: three, so that one at least is on a line art. 29/ج is derived for
+       * (a chain's line is a draw, and compulsory motor is not derived).
+       */
+      {
+        expiringSoon: i % 3 === 0,
+        shortTerm: i === 1 || i === 2 || i === 4,
+      },
     );
     if (result && !isHalted(result)) policies.push(result);
     console.log(

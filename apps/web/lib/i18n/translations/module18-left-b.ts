@@ -20,7 +20,7 @@ export const MODULE18_LEFT_B = {
     m18bOfficerAccountNone: 'بلا حساب',
     m18bOfficerAccountFact: 'حسابه في النظام',
     m18bOfficerAccountsLoadError:
-      'تعذّر تحميل قائمة حسابات المكتب. أغلق النموذج وافتحه من جديد.',
+      'تعذّر تحميل قائمة حسابات المكتب — أغلق النموذج وافتحه ثم حاول مرة أخرى.',
 
     // 242/5 — the officer's row of an impact assessment.
     m18bDpiaOfficerRowHeading: 'بند المراقب',
@@ -36,7 +36,7 @@ export const MODULE18_LEFT_B = {
     m18bDpiaOfficerOutsideAsk:
       'المراقب {الاسم} من خارج المكتب ويوقّع على ورقة. يرفع الورقة من يحمل صلاحية التوقيع على التقييم.',
     m18bDpiaOfficerOpenRecord: 'افتح سجلّ المراقب',
-    m18bDpiaOfficerPaperAct: 'ارفع الورقة التي وقّعها المراقب',
+    m18bDpiaOfficerPaperUpload: 'ارفع الورقة التي وقّعها المراقب',
     m18bDpiaOfficerPaperField: 'الورقة التي وقّعها المراقب',
     m18bDpiaOfficerPaperJob: 'صفته كما في الورقة',
     m18bDpiaOfficerPaperJobDefault: 'مراقب حماية البيانات',
@@ -114,7 +114,7 @@ export const MODULE18_LEFT_B = {
     m18bOfficerAccountNone: 'No account',
     m18bOfficerAccountFact: 'His account in the system',
     m18bOfficerAccountsLoadError:
-      'The office’s accounts could not be loaded. Close the form and open it again.',
+      'The office’s accounts could not be loaded — close the form, open it and try again.',
 
     m18bDpiaOfficerRowHeading: 'The officer’s row',
     m18bDpiaOfficerNone:
@@ -130,7 +130,7 @@ export const MODULE18_LEFT_B = {
     m18bDpiaOfficerOutsideAsk:
       'The officer {الاسم} is from outside the office and signs on paper. Whoever may sign the assessment uploads the paper.',
     m18bDpiaOfficerOpenRecord: 'Open the officer’s record',
-    m18bDpiaOfficerPaperAct: 'Upload the paper the officer signed',
+    m18bDpiaOfficerPaperUpload: 'Upload the paper the officer signed',
     m18bDpiaOfficerPaperField: 'The paper the officer signed',
     m18bDpiaOfficerPaperJob: 'His capacity as on the paper',
     m18bDpiaOfficerPaperJobDefault: 'Data-protection officer',

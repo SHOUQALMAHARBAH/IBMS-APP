@@ -1,3 +1,4 @@
+import { buildPolicyListWhere } from './policy.repository';
 import { Injectable } from '@nestjs/common';
 import type {
   ClaimNoticeChannel,
@@ -353,8 +354,9 @@ export class RenewalCaseRepository {
 
   /** Policies in force with no end date: they have no renewal clock at all. */
   countPoliciesWithoutEndDate(): Promise<number> {
+    // The SAME question `/policies?gap=NO_EXPIRY` asks, so the figure and the list it opens agree.
     return this.prisma.client.policy.count({
-      where: { status: 'ACTIVE', expiryDate: null, discardedAt: null },
+      where: buildPolicyListWhere({ ownerUserId: null, gap: 'NO_EXPIRY' }),
     });
   }
 

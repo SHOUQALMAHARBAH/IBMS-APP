@@ -983,31 +983,32 @@ test.describe('«تقييم جديد من هذا» and where an assessment came 
     await expect(box(page, 'need')).toHaveValue('نصّ لم يُحفظ بعد');
 
     // The back button: the form is still on the screen when the question is asked.
-    page.on('console', (m) => console.log('PAGE>', m.text()));
-    page.on('dialog', (d) => { console.log('PAGE> DIALOG', d.type(), d.message()); void d.dismiss(); });
-    page.on('framenavigated', (f) => console.log('PAGE> NAV', f.url()));
-    await page.evaluate(() => {
-      window.addEventListener('popstate', () => console.log('T popstate capture', location.pathname), true);
-      window.addEventListener('beforeunload', () => console.log('T beforeunload'));
-      const nav = (window as unknown as { navigation?: { currentEntry?: { index: number }; entries?: () => { url: string; sameDocument: boolean }[] } }).navigation;
-      console.log('T dbg', JSON.stringify({ ...document.documentElement.dataset }));
-      console.log('T before', nav?.currentEntry?.index, history.length, JSON.stringify((nav?.entries?.() ?? []).map((e) => [e.url, e.sameDocument])));
-    });
     await page.evaluate(() => window.history.back());
-    await page.waitForTimeout(1500);
-    console.log('PAGE> URL after', page.url());
-    await page.evaluate(() => console.log('T after', location.pathname, JSON.stringify({ ...document.documentElement.dataset })));
     await expect(dialog).toBeVisible();
     await expect(page).toHaveURL(/\/dpia-assessments\/dpia-1$/);
     await expect(box(page, 'need')).toHaveValue('نصّ لم يُحفظ بعد');
     await dialog.getByRole('button', { name: ar('m18bUnsavedStay') }).click();
+    await expect(dialog).toBeHidden();
     await expect(box(page, 'need')).toHaveValue('نصّ لم يُحفظ بعد');
 
-    // And «غادِر» goes where he was going.
+    // «ابقَ» armed it again: a second press of «Back» asks again, and «غادِر» goes where he was going.
     await page.evaluate(() => window.history.back());
     await dialog.getByRole('button', { name: ar('m18bUnsavedLeave') }).click();
     await expect(page).toHaveURL(/\/dpia-assessments$/);
     await expect(page.getByTestId('dpia-new')).toBeVisible();
+
+    // What he typed was left unsaved, not thrown away. Saved, «Back» leaves in ONE press, unasked.
+    await page.getByRole('link', { name: assessment().subject }).click();
+    await tab(page, 'm11dTabNeed').click();
+    await expect(box(page, 'need')).toHaveValue('نصّ لم يُحفظ بعد');
+    await page.getByTestId('dpia-save').click();
+    await expect(page.locator('[data-app-content]')).toContainText(
+      ar('m11dDpiaSaved'),
+    );
+    await page.evaluate(() => window.history.back());
+    await expect(page).toHaveURL(/\/dpia-assessments$/);
+    await expect(page.getByTestId('dpia-new')).toBeVisible();
+    await expectNone(leaveDialog(page), page.getByTestId('dpia-new'));
   });
 
   test('closing the new-assessment panel over a typed subject asks; an untouched one closes', async ({

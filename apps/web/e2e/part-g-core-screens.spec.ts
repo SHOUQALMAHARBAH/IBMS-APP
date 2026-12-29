@@ -4,6 +4,7 @@ import type { Lead } from "../lib/lead/lead-api";
 import type { Policy } from "../lib/policy/policy-api";
 import type { Claim } from "../lib/claim/claim-api";
 import type { RenewalCase } from "../lib/renewal/renewal-api";
+import { renewalCase } from "./fixtures/renewal-work";
 import type { OpportunityWithDetailContext } from "../lib/opportunity/opportunity-api";
 import type { LeadPipelineRow } from "../lib/lead/lead-api";
 import { openOpportunityPane } from "./support/opportunity-pane";
@@ -645,7 +646,9 @@ for (const lang of LANGS) {
 // --- Renewal --------------------------------------------------------------
 
 const RENEWAL_CASES: RenewalCase[] = [
-  {
+  // Built from the one typed builder: a field module 18 adds to the row is a build failure
+  // there, never in this file.
+  renewalCase({
     id: "ren-1",
     policyId: "pol-1",
     customerId: "cust-1",
@@ -654,45 +657,31 @@ const RENEWAL_CASES: RenewalCase[] = [
     insuranceLine: "Property All Risks",
     insuranceLineAr: null,
     insurerId: "ins-1",
-    policyStatus: "ACTIVE",
     inceptionDate: "2026-10-01",
     expiryDate: "2027-10-01",
     status: "IN_PROGRESS",
-    leadTimeDays: 90,
-    triggeredAt: "2027-07-03T00:00:00.000Z",
     riskChangedSinceLastRenewal: true,
-    insurerTermsWorsened: false,
-    retentionEscalatedAt: null,
-    open: true,
     requiresRemarketing: true,
     lossRatio: {
       periodClaims: "48000.000",
       periodPremium: "118500.000",
       ratio: "0.4051",
     },
-  },
-  {
+  }),
+  renewalCase({
     id: "ren-2",
     policyId: "pol-2",
     customerId: "cust-2",
     customerLegalName: "Cedar Logistics PLC",
+    customerNumber: 51,
     policyNumber: "POL-2026-0388",
     insuranceLine: "Marine Cargo",
     insuranceLineAr: null,
     insurerId: "ins-2",
-    policyStatus: "ACTIVE",
     inceptionDate: "2026-09-15",
     expiryDate: "2027-09-15",
     status: "RENEWAL_DUE",
-    leadTimeDays: 90,
-    triggeredAt: "2027-06-17T00:00:00.000Z",
-    riskChangedSinceLastRenewal: false,
-    insurerTermsWorsened: false,
-    retentionEscalatedAt: null,
-    open: true,
-    requiresRemarketing: false,
-    lossRatio: null,
-  },
+  }),
 ];
 
 const RENEWAL_URL = "http://localhost:4000/renewal-cases";

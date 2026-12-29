@@ -76,6 +76,15 @@ const UNSCOPED_WRITERS: Record<string, string> = {
    */
   'modules/insurer-gate/gate-office.service.ts':
     "a copy of an already-scoped request's line onto the row the company reads — the send, not a new placement",
+  /*
+   * MODULE 18 — the renewal of policies. Two writes name a line and neither is a placement: the
+   * office's own WINDOW for a line (a setting behind `renewal.window.manage`, about when a
+   * reminder opens, for every employee alike), and the renewal opportunity, which COPIES the line
+   * of a policy that is already in the book. The placement that follows runs through the request
+   * for quotes, whose creation decides the scope (`rfq.service.ts`).
+   */
+  'modules/renewal/renewal.service.ts':
+    "the office's own window per line (a setting) and a copy of an issued policy's line onto its renewal opportunity — neither places anything",
   'modules/compliance-risk/broker-license-scope.service.ts':
     "the OFFICE's own licensed branches — the input to scope, item (e)",
   'modules/supporting-operations/employee-cbj-approval.service.ts':

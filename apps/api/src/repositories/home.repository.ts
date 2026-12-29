@@ -947,6 +947,8 @@ export class HomeRepository {
       case 'insurer_violation_unreported':
       case 'staff_vacancy_clock':
       case 'staff_expiry_alert':
+      // MODULE 18 — listed by `HomeService`, from the renewal work list's own service.
+      case 'renewal_open':
         return [];
       case 'aml_assessment_due': {
         // The last assessment on record — the one whose period the next one follows. Its title

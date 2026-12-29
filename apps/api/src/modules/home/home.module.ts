@@ -8,6 +8,7 @@ import { PermissionsModule } from '../rbac/permissions.module';
 import { RegulatoryReturnsModule } from '../regulatory-returns/regulatory-returns.module';
 
 import { StaffModule } from '../staff/staff.module';
+import { RenewalModule } from '../renewal/renewal.module';
 
 /**
  * Owner decisions 182 and 183 — the home screen's one read.
@@ -30,6 +31,7 @@ import { StaffModule } from '../staff/staff.module';
     NotificationModule,
     RegulatoryReturnsModule,
     StaffModule,
+    RenewalModule,
   ],
   controllers: [HomeController],
   providers: [HomeService, HomeRepository],

@@ -130,7 +130,7 @@ export function OfficerRow({
               onClick={onUpload}
               data-testid="dpia-officer-paper"
             >
-              {t('m18bDpiaOfficerPaperAct')}
+              {t('m18bDpiaOfficerPaperUpload')}
             </Button>
           </div>
         </>
@@ -191,7 +191,7 @@ export function OfficerPaperPanel({
   return (
     <SidePanel
       open={open}
-      heading={t('m18bDpiaOfficerPaperAct')}
+      heading={t('m18bDpiaOfficerPaperUpload')}
       closeLabel={t('commonClose')}
       onClose={onClose}
       error={error}

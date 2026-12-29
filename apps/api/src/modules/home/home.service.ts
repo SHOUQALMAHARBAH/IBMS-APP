@@ -90,6 +90,7 @@ const DUPLICATED_BY_WORK_KIND: Readonly<Record<string, string | undefined>> = {
 
 import { TrainingService } from '../regulatory-returns/training.service';
 import { RegulatorSubmissionService } from '../regulatory-returns/regulator-submission.service';
+import { RenewalService } from '../renewal/renewal.service';
 import { OfficeStaffService } from '../staff/office-staff.service';
 import { InsurerViolationService } from '../regulatory-returns/insurer-violation.service';
 
@@ -104,6 +105,8 @@ export class HomeService {
     private readonly submissions: RegulatorSubmissionService,
     private readonly violations: InsurerViolationService,
     private readonly staff: OfficeStaffService,
+    /* MODULE 18 — the renewal work list, read from the service its own screen reads. */
+    private readonly renewal: RenewalService,
   ) {}
 
   async forUser(user: AuthenticatedUser): Promise<{
@@ -381,6 +384,8 @@ export class HomeService {
         return this.staff.pressingVacancies().then((rows) => rows.length);
       case 'staff_expiry_alert':
         return this.staff.expiring().then((rows) => rows.length);
+      case 'renewal_open':
+        return this.renewal.openCount();
       case 'aml_assessment_due':
         // One fact about the office: 1 while the alert stands, 0 (and so no row) otherwise.
         return this.repo
@@ -517,6 +522,25 @@ export class HomeService {
           id: row.id,
           title: row.fullName,
           href: `/employees/${row.employeeId}?tab=fitness`,
+        }));
+      case 'renewal_open':
+        // The first page of the work list itself: nearest end first, blocked files left out.
+        return (
+          await this.renewal.work({
+            view: 'open',
+            page: 0,
+            pageSize: HOME_WORK_RECORD_LIMIT,
+          })
+        ).items.map((row) => ({
+          id: row.id,
+          title: row.customerLegalName,
+          subtitle: row.policyNumber ?? undefined,
+          renewal: {
+            endsOn: row.expiryDate,
+            workingDaysToEnd: row.workingDaysToEnd,
+            nextStep: row.nextStep,
+          },
+          href: `/renewal-cases/${row.id}`,
         }));
       case 'training_hours_alert':
         return (await this.training.register(undefined)).people

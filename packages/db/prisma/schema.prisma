@@ -6810,8 +6810,12 @@ model ConsentRecord {
   /**
    * 🔴 OWNER DECISION 189 RULING 2 — HOW THE CONSENT WAS TAKEN, and nothing more than that.
    * «ما النا دخل تسجيل المكالمات عندهم هما ع اجهزتهم نظامنا ما اله دخل بالتسجيل» — so `PHONE`
-   * records a CHANNEL. ⛔ There is no recording column, no file reference and no attachment on this
+   * records a CHANNEL. ⛔ There is no RECORDING column and no reference to a recording on this
    * model: the office's call recording is the office's business on the office's equipment.
+   *
+   * ⚠️ OWNER DECISION 242/4 (module 18) added ONE file, and it is not a recording: the paper the
+   * customer SIGNED, where the office has one (`signedPaperDocumentId`, optional). It is served
+   * by its own route alone and is erased with the customer.
    */
   channel               ConsentChannel?
   /**

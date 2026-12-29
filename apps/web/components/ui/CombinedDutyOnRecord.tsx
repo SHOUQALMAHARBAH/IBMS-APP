@@ -28,6 +28,7 @@
  * when the system cannot tell which.
  */
 
+import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { useLanguage } from '../../lib/i18n/language-context';
 
 /** Mirrors the api's `CombinedDutyActView`. One shape, so sixteen pairs cannot invent their own. */
@@ -52,6 +53,15 @@ export function CombinedDutyOnRecord({
 }) {
   const { t } = useLanguage();
   if (!act) return null;
+  /*
+   * MODULE 18 (left from module 11, item 7) — A ROLE IS SHOWN BY ITS WORD, NEVER BY ITS CODE.
+   * One of the eleven old roles arrives as its machine name (`COMPLIANCE_OFFICER`); a role the
+   * office made itself arrives as the name the office gave it, which is already its word.
+   */
+  const roleWord = (name: string): string =>
+    Object.prototype.hasOwnProperty.call(ENUM_LABEL.RoleName, name)
+      ? t(ENUM_LABEL.RoleName[name as keyof typeof ENUM_LABEL.RoleName])
+      : name;
 
   return (
     <p
@@ -63,7 +73,7 @@ export function CombinedDutyOnRecord({
         act.hatAmbiguous
           ? 'combinedDutyOnRecordAmbiguous'
           : 'combinedDutyOnRecord',
-        { roles: act.roles.join(', ') || '—' },
+        { roles: act.roles.map(roleWord).join(', ') || '—' },
       )}{' '}
       {act.reason}
     </p>
