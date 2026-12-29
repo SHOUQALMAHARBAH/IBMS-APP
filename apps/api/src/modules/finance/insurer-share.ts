@@ -1,0 +1,127 @@
+import { Prisma } from '@ibms/db';
+import {
+  compareMoney,
+  quantizeMoney,
+  subtractMoney,
+  sumMoney,
+  type MoneyInput,
+} from '../../common/money.util';
+
+/**
+ * 🔴 MODULE 8 — WHAT OF AN INSTALMENT IS THE INSURER'S (owner decision 241, point 1).
+ *
+ * «الضريبة والرسوم كلها لشركة التأمين، وتُورَّد لها مع القسط.» So what is remitted is the premium,
+ * the tax and the fees of the instalment, to the fils — and never less the commission
+ * (owner decision 225, «قرارات ٩ تشرين الأول» رقم ١).
+ *
+ * ⚠️ THE OWNER APPROVED THIS ON THE UNDERSTANDING THAT IT MAY CHANGE («لو في المستقبل تغير رح نغيره»).
+ * So the rule is written HERE and nowhere else:
+ *
+ *  - every invoice carries the name of the rule it was raised under (`Invoice.insurerShareRule`),
+ *    which the database refuses to change afterwards;
+ *  - every reader — the remittance, the insurer accounts, the bank matching, the reports, the
+ *    statement — calls `insurerShareOf` with that name;
+ *  - a later rule is a new name and a new branch below, and the invoices already raised keep theirs.
+ *
+ * ⛔ Nothing here reads the commission. The commission is computed on the premium alone
+ * (`commissionBaseOf`), never on the tax or the fees, and its calculation is module 9's.
+ */
+export const INSURER_SHARE_RULES = ['PREMIUM_TAX_FEES'] as const;
+export type InsurerShareRule = (typeof INSURER_SHARE_RULES)[number];
+
+/** The rule a new invoice is raised under. */
+export const CURRENT_INSURER_SHARE_RULE: InsurerShareRule = 'PREMIUM_TAX_FEES';
+
+/** The three amounts of an instalment or an invoice. */
+export interface ThreeAmounts {
+  premiumAmount: MoneyInput;
+  taxAmount: MoneyInput;
+  feesAmount: MoneyInput;
+}
+
+/** A share of the three, with its total. */
+export interface ShareByPart {
+  premium: Prisma.Decimal;
+  tax: Prisma.Decimal;
+  fees: Prisma.Decimal;
+  total: Prisma.Decimal;
+}
+
+function share(
+  premium: MoneyInput,
+  tax: MoneyInput,
+  fees: MoneyInput,
+): ShareByPart {
+  const p = quantizeMoney(premium);
+  const t = quantizeMoney(tax);
+  const f = quantizeMoney(fees);
+  return { premium: p, tax: t, fees: f, total: sumMoney([p, t, f]) };
+}
+
+/**
+ * What the insurer is owed of these three amounts, under the rule the invoice was raised with.
+ *
+ * An unknown rule is a programming fault and stops the act: guessing one would send somebody's
+ * money to the wrong side.
+ */
+export function insurerShareOf(rule: string, of: ThreeAmounts): ShareByPart {
+  switch (rule as InsurerShareRule) {
+    case 'PREMIUM_TAX_FEES':
+      return share(of.premiumAmount, of.taxAmount, of.feesAmount);
+    default:
+      throw new Error(`Unknown insurer-share rule: ${rule}`);
+  }
+}
+
+/** What has gone to the insurer so far, of each of the three. */
+export interface RemittedSoFar {
+  remittedPremium: MoneyInput;
+  remittedTax: MoneyInput;
+  remittedFees: MoneyInput;
+}
+
+export function remittedOf(of: RemittedSoFar): ShareByPart {
+  return share(of.remittedPremium, of.remittedTax, of.remittedFees);
+}
+
+/** What is still to go to the insurer: its share, less what has gone, part by part. */
+export function insurerShareLeft(
+  rule: string,
+  of: ThreeAmounts & RemittedSoFar,
+): ShareByPart {
+  const owed = insurerShareOf(rule, of);
+  return share(
+    subtractMoney(owed.premium, of.remittedPremium),
+    subtractMoney(owed.tax, of.remittedTax),
+    subtractMoney(owed.fees, of.remittedFees),
+  );
+}
+
+/** Nothing is left to go. */
+export function insurerShareIsSent(
+  rule: string,
+  of: ThreeAmounts & RemittedSoFar,
+): boolean {
+  return compareMoney(insurerShareLeft(rule, of).total, '0') <= 0;
+}
+
+/** Something has gone and something is left: «باقٍ لشركة التأمين». */
+export function insurerShareIsPartlySent(
+  rule: string,
+  of: ThreeAmounts & RemittedSoFar,
+): boolean {
+  return (
+    compareMoney(remittedOf(of).total, '0') > 0 && !insurerShareIsSent(rule, of)
+  );
+}
+
+/**
+ * The amount a commission is computed on: the premium, alone. ⛔ Never the tax, never the fees.
+ * This does not compute a commission — that is module 9's — it only names its base so a test can
+ * hold it.
+ */
+export function commissionBaseOf(of: {
+  premiumAmount: MoneyInput;
+}): Prisma.Decimal {
+  return quantizeMoney(of.premiumAmount);
+}

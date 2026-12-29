@@ -60,12 +60,21 @@ function makeDeps(over?: {
       .fn()
       .mockResolvedValue(over?.existing ?? null),
     lineCodeOfPolicy: vi.fn().mockResolvedValue(over?.line ?? null),
-    create: vi.fn((row: Record<string, unknown>) =>
+    // What the database gives a new row: the rule in force, and nothing sent yet of any part.
+    create: vi.fn((row: Record<string, unknown> & { instalments?: object[] }) =>
       Promise.resolve({
         id: 'inv-1',
         status: 'INVOICED',
         createdAt: new Date('2026-09-02T10:00:00.000Z'),
+        insurerShareRule: 'PREMIUM_TAX_FEES',
         ...row,
+        instalments: (row.instalments ?? []).map((n) => ({
+          remittedPremium: d('0'),
+          remittedTax: d('0'),
+          remittedFees: d('0'),
+          remittances: [],
+          ...n,
+        })),
       }),
     ),
     findById: vi.fn(),
@@ -122,11 +131,16 @@ const oneInstalment = (day: string) => ({
   sequence: 1,
   amount: d('1185.000'),
   premiumAmount: d('1000.000'),
+  taxAmount: d('160.000'),
+  feesAmount: d('25.000'),
+  remittedPremium: d('0'),
+  remittedTax: d('0'),
+  remittedFees: d('0'),
   dueDate: new Date(`${day}T00:00:00.000Z`),
   collectedAt: null,
   reconciledAt: null,
   remittedAt: null,
-  remittance: null,
+  remittances: [],
 });
 
 const dto = () => ({
@@ -228,6 +242,7 @@ describe('InvoiceService.create (Process 31)', () => {
       policyId: 'pol-1',
       customerId: 'cust-1',
       invoiceType: 'new_business_premium',
+      insurerShareRule: 'PREMIUM_TAX_FEES',
       premiumAmount: d('1000.000'),
       taxAmount: d('160.000'),
       feesAmount: d('25.000'),
@@ -252,6 +267,7 @@ describe('InvoiceService.create (Process 31)', () => {
       policyId: 'pol-1',
       customerId: 'cust-1',
       invoiceType: 'new_business_premium',
+      insurerShareRule: 'PREMIUM_TAX_FEES',
       premiumAmount: d('1000.000'),
       taxAmount: d('160.000'),
       feesAmount: d('25.000'),
@@ -275,6 +291,7 @@ describe('InvoiceService.create (Process 31)', () => {
       policyId: 'pol-1',
       customerId: 'cust-1',
       invoiceType: 'new_business_premium',
+      insurerShareRule: 'PREMIUM_TAX_FEES',
       premiumAmount: d('1000.000'),
       taxAmount: d('160.000'),
       feesAmount: d('99.000'), // different
@@ -385,6 +402,7 @@ describe('InvoiceService.cancel (module 7 item 4)', () => {
     policyId: 'pol-1',
     customerId: 'cust-1',
     invoiceType: 'new_business_premium',
+    insurerShareRule: 'PREMIUM_TAX_FEES',
     premiumAmount: d('1000'),
     taxAmount: d('0'),
     feesAmount: d('0'),
@@ -502,6 +520,7 @@ describe('InvoiceService.list (Process 31)', () => {
         policyId: 'pol-1',
         customerId: 'cust-1',
         invoiceType: 'new_business_premium',
+        insurerShareRule: 'PREMIUM_TAX_FEES',
         premiumAmount: d('1000'),
         taxAmount: d('0'),
         feesAmount: d('0'),
@@ -546,6 +565,7 @@ describe('InvoiceService.list — decision 167/13', () => {
     policyId: 'pol-1',
     customerId: 'cust-1',
     invoiceType: NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
+    insurerShareRule: 'PREMIUM_TAX_FEES',
     premiumAmount: d('1000.000'),
     taxAmount: d('0.000'),
     feesAmount: d('0.000'),
@@ -647,7 +667,7 @@ describe('InvoiceService.list — decision 167/13', () => {
     // AND THE DERIVED MONEY IS STILL THERE — the list row EXTENDS `InvoiceView` rather than
     // replacing it, so no figure is re-derived for the table.
     expect(row.outstandingAmount).toBe('1000.000');
-    expect(row.premiumToInsurer).toBe('1000.000');
+    expect(row.insurerShare.premium).toBe('1000.000');
   });
 
   it('an invoice with NO policy names no policy number and no insurer, rather than guessing', async () => {

@@ -1,3 +1,9 @@
+import {
+  jordanDayOf,
+  openTrustAccountId,
+  seriesOfPolicy,
+  writeVoucher,
+} from './money-paper';
 import { Injectable } from '@nestjs/common';
 import type {
   Cancellation,
@@ -348,6 +354,9 @@ export class EndorsementRepository {
     insurerId: string;
     policyId: string;
     recordedByUserId: string;
+    /** How it was paid and the bank's own reference, so it can be matched with the statement. */
+    means?: string | null;
+    reference?: string | null;
   }): Promise<{ refund: Refund; movement: MoneyMovement } | null> {
     return this.prisma.client.$transaction(async (tx) => {
       // Re-assert EVERY field the caller validated, not just `paidAt`
@@ -369,6 +378,23 @@ export class EndorsementRepository {
       });
       if (count === 0) return null;
 
+      // Module 8 — money that goes out goes on a numbered payment paper (art. 17/أ/٧), and what
+      // leaves the trust account says whose it was: this customer's.
+      const series = await seriesOfPolicy(tx, input.policyId);
+      const trustAccountId = await openTrustAccountId(tx, series);
+      const voucher = await writeVoucher(tx, {
+        book: 'PAYMENT',
+        purpose: 'REFUND_PAYOUT',
+        series,
+        occurredOn: jordanDayOf(input.paidAt),
+        means: input.means ?? null,
+        reference: input.reference ?? null,
+        totalAmount: input.amount,
+        customerId: input.customerId,
+        insurerId: input.insurerId,
+        trustAccountId,
+        recordedByUserId: input.recordedByUserId,
+      });
       const movement = await tx.moneyMovement.create({
         data: {
           kind: 'REFUND',
@@ -381,6 +407,9 @@ export class EndorsementRepository {
           refundId: input.refundId,
           occurredAt: input.paidAt,
           recordedByUserId: input.recordedByUserId,
+          heldFor: 'CUSTOMER',
+          voucherId: voucher.id,
+          trustAccountId,
         },
       });
       const refund = await tx.refund.findUniqueOrThrow({

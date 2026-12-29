@@ -68,6 +68,7 @@ export const LISTED_WHILE_BLOCKED: Readonly<Record<string, string>> = {
   DuplicateNameWarning: 'a decision of whoever created the file',
   LegacyImportIssue: 'a row of an imported file, deleted on its own clock',
   LegalHold: 'a court’s order stands whatever became of the file',
+  Cheque: 'money: the books keep every cheque',
   MoneyMovement: 'money: the books keep every movement',
   PaymentChannel: 'money: the books keep every channel',
   RecordHistoryText: 'read through the audit trail',
@@ -75,6 +76,7 @@ export const LISTED_WHILE_BLOCKED: Readonly<Record<string, string>> = {
   SuspicionReport: 'the officer’s case does not depend on the relationship',
   TransactionMonitoringAlert: 'an open alert is answered, whoever left',
   UltimateBeneficialOwner: 'read on one file, which the guard keeps',
+  Voucher: 'money: the books keep every numbered paper',
 };
 
 const NARROWED = new Set(['findMany', 'count', 'groupBy']);

@@ -1191,6 +1191,12 @@ _free(
     "financePaymentReferenceLabel",
     "m7PayRate",
 )
+# MODULE 8 — THE TRANSFER TO AN INSURER (1 field, not a list).
+_free(
+    "the bank's own reference of a transfer to an insurer, copied from the bank's advice (owner "
+    "decision 241/3). It is the bank's numbering: a closed set would be this product inventing it.",
+    "m8RemReference",
+)
 _free(
     "who published the exchange rate of that day, as the bank's paper names it. Asked of the owner "
     "as a question: no list of sources is held.",

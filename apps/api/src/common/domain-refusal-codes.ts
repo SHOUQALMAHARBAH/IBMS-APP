@@ -480,6 +480,27 @@ export const DOMAIN_REFUSAL_CODES = [
   'PAYMENT_IN_THE_INVOICE_CURRENCY',
   'PAYMENT_CURRENCY_NOT_OFFERED',
   'RECEIPT_REFERENCE_TAKEN',
+  // ─────────────────────────────────────────────────────────────────
+  // MODULE 8 — the tax and the fees are the insurer's, and a transfer keeps its real day.
+  // ─────────────────────────────────────────────────────────────────
+  /** Premium, tax and fees do not come to the invoice's total. */
+  'INVOICE_TOTAL_IS_NOT_ITS_THREE_AMOUNTS',
+  /** The instalments' amounts cannot carry the three figures to the fils. */
+  'INSTALMENTS_CANNOT_SHARE_THE_AMOUNTS',
+  /** The day of a transfer to an insurer has not come yet. */
+  'REMITTANCE_DAY_STILL_TO_COME',
+  /** The day of the transfer is before the instalment was collected. */
+  'REMITTANCE_BEFORE_ITS_COLLECTION',
+  /** This insurer already has a transfer with this reference, for other instalments. */
+  'REMITTANCE_REFERENCE_TAKEN',
+  /** All of the insurer's share of the instalment has gone already. */
+  'REMITTANCE_ALREADY_SENT',
+  /** An instalment named on a transfer is not this office's. */
+  'TRANSFER_NAMES_AN_UNKNOWN_INSTALMENT',
+  /** The instalments named belong to more than one insurer. */
+  'TRANSFER_IS_TO_ONE_INSURER',
+  /** The instalments named are of life and of general insurance together. */
+  'TRANSFER_IS_OF_ONE_TYPE_OF_INSURANCE',
   'REMITTANCE_WAITS_FOR_THE_DIFFERENCE',
   'INVOICE_IS_CANCELLED',
   'INVOICE_HAS_MONEY_ON_IT',

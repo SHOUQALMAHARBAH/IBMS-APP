@@ -1,0 +1,348 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  listInstalmentsToRemit,
+  recordInsurerTransfer,
+  type InstalmentToRemit,
+} from '../../lib/finance/invoice-api';
+import { fromFils, jordanDayOf, toFils } from '../../lib/finance/instalments';
+import { invoiceNameText } from '../../lib/finance/invoice-number';
+import { actionErrorText } from '../../lib/i18n/action-error';
+import { ltrIsolate } from '../../lib/i18n/bidi';
+import { formatDate, formatMoney } from '../../lib/i18n/format';
+import { useLanguage } from '../../lib/i18n/language-context';
+import { insurerDisplayName } from '../../lib/i18n/names';
+import { useAct } from '../employee/staff-form';
+import { sfCheckBoxStyle } from '../employee/staff-file.styles';
+import { cfQuietStyle, cfStackStyle } from '../claim/claim-follow.styles';
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  SkeletonList,
+  Table,
+  Td,
+  Th,
+  Tr,
+} from '../ui';
+import { ActForm } from '../ui/ActForm';
+import { Ltr } from '../ui/Ltr';
+import { SidePanel } from '../ui/SidePanel';
+import { Toast } from '../ui/Toast';
+import { financeFormStyle, listActionsStyle } from './invoice.styles';
+import {
+  TransferFields,
+  useTransferFields,
+  useTransferLabels,
+} from './TransferFields';
+
+/**
+ * MODULE 8 part 3 item 8 — one transfer may cover several instalments, and says which.
+ *
+ * The instalments that were collected and matched and still owe the insurer something, one card per
+ * insurer. The employee ticks the ones a transfer covered and writes the transfer once: its real day,
+ * the bank's reference and the means. The api writes ONE numbered payment paper that names each.
+ */
+interface InsurerGroup {
+  insurerId: string;
+  name: string;
+  rows: InstalmentToRemit[];
+}
+
+const sumOf = (rows: readonly InstalmentToRemit[]): string =>
+  fromFils(
+    rows.reduce((sum, row) => sum + (toFils(row.insurerShare.left) ?? 0), 0),
+  );
+
+export function InsurerTransferBoard() {
+  const { t, language } = useLanguage();
+  const [rows, setRows] = useState<InstalmentToRemit[] | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+  const [openFor, setOpenFor] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [toastToken, setToastToken] = useState(0);
+  const { busy, error, setError, run } = useAct('m8TrFailed');
+  const fields = useTransferFields();
+  const labels = useTransferLabels();
+  const money = useCallback(
+    (amount: string) => formatMoney(amount, language),
+    [language],
+  );
+
+  const load = useCallback(async () => {
+    try {
+      setRows(await listInstalmentsToRemit());
+      setFailed(null);
+    } catch (err) {
+      setFailed(actionErrorText(err, t, 'm8TrLoadError'));
+    }
+  }, [t]);
+
+  useEffect(() => {
+    void (async () => {
+      await load();
+    })();
+  }, [load]);
+
+  const groups = useMemo<InsurerGroup[]>(() => {
+    const byInsurer = new Map<string, InsurerGroup>();
+    for (const row of rows ?? []) {
+      // An old debt that names no insurer is sent to nobody, and the api does not list it.
+      if (row.insurerId === null) continue;
+      const group = byInsurer.get(row.insurerId) ?? {
+        insurerId: row.insurerId,
+        name: row.insurerName
+          ? insurerDisplayName(
+              { name: row.insurerName, nameAr: row.insurerNameAr },
+              language,
+            )
+          : t('m8TrNoInsurerName'),
+        rows: [],
+      };
+      group.rows.push(row);
+      byInsurer.set(row.insurerId, group);
+    }
+    return [...byInsurer.values()];
+  }, [rows, language, t]);
+
+  if (failed) {
+    return <ErrorState title={failed} data-testid="insurer-transfers-failed" />;
+  }
+  if (rows === null) {
+    return <SkeletonList rows={5} label={t('m8TrLoading')} />;
+  }
+  if (groups.length === 0) {
+    return (
+      <EmptyState
+        title={t('m8TrNone')}
+        description={t('m8TrNoneNext')}
+        action={<Link href="/invoices">{t('m8TrOpenInvoices')}</Link>}
+        data-testid="insurer-transfers-none"
+      />
+    );
+  }
+
+  const open = groups.find((g) => g.insurerId === openFor) ?? null;
+  const picked = open ? open.rows.filter((r) => chosen.has(r.instalmentId)) : [];
+  // The latest collection among what was chosen: the transfer cannot be dated before it.
+  const notBefore = picked
+    .map((r) => jordanDayOf(r.collectedAt))
+    .sort()
+    .at(-1);
+
+  function toggle(ids: readonly string[], on: boolean) {
+    setChosen((now) => {
+      const next = new Set(now);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  }
+
+  return (
+    <div style={cfStackStyle} data-testid="insurer-transfers">
+      {groups.map((group) => {
+        const ids = group.rows.map((r) => r.instalmentId);
+        const mine = group.rows.filter((r) => chosen.has(r.instalmentId));
+        return (
+          <Card
+            key={group.insurerId}
+            title={group.name}
+            description={t('m8TrWaiting', {
+              العدد: String(group.rows.length),
+              المبلغ: money(sumOf(group.rows)),
+            })}
+            data-transfer-insurer={group.insurerId}
+          >
+            <div style={cfStackStyle}>
+              <Table data-pipeline-table="" data-testid="instalments-to-remit">
+                <thead>
+                  <tr>
+                    <Th>{t('m8TrColChoose')}</Th>
+                    <Th>{t('m8TrColCustomer')}</Th>
+                    <Th>{t('m8TrColInvoice')}</Th>
+                    <Th>{t('m8TrColInstalment')}</Th>
+                    <Th>{t('m8TrColCollected')}</Th>
+                    <Th numeric>{t('m8TrColPremium')}</Th>
+                    <Th numeric>{t('m8TrColTax')}</Th>
+                    <Th numeric>{t('m8TrColFees')}</Th>
+                    <Th numeric>{t('m8TrColGoes')}</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {group.rows.map((row) => (
+                    <Tr
+                      key={row.instalmentId}
+                      data-instalment-to-remit={row.instalmentId}
+                    >
+                      <Td data-cell-label={t('m8TrColChoose')}>
+                        <input
+                          type="checkbox"
+                          style={sfCheckBoxStyle}
+                          checked={chosen.has(row.instalmentId)}
+                          onChange={(e) =>
+                            toggle([row.instalmentId], e.target.checked)
+                          }
+                          aria-label={t('m8TrChooseOne', {
+                            العميل: row.customerLegalName,
+                            المبلغ: money(row.insurerShare.left),
+                          })}
+                        />
+                      </Td>
+                      <Td data-cell-label={t('m8TrColCustomer')}>
+                        <bdi>{row.customerLegalName}</bdi>
+                      </Td>
+                      <Td data-cell-label={t('m8TrColInvoice')}>
+                        <Link href={`/invoices/${row.invoiceId}`}>
+                          {invoiceNameText(
+                            {
+                              invoiceNumber: row.invoiceNumber,
+                              openingBalance: row.isOpeningBalance
+                                ? { oldReference: null }
+                                : null,
+                            },
+                            t,
+                          )}
+                        </Link>
+                        {row.policyNumber ? (
+                          <>
+                            <br />
+                            <Ltr>{row.policyNumber}</Ltr>
+                          </>
+                        ) : null}
+                      </Td>
+                      <Td data-cell-label={t('m8TrColInstalment')}>
+                        {t('m8TrInstalmentOf', {
+                          الرقم: String(row.sequence),
+                          العدد: String(row.instalmentCount),
+                        })}
+                      </Td>
+                      <Td data-cell-label={t('m8TrColCollected')}>
+                        {formatDate(row.collectedAt, language)}
+                      </Td>
+                      <Td numeric data-cell-label={t('m8TrColPremium')}>
+                        {money(row.insurerShare.leftPremium)}
+                      </Td>
+                      <Td numeric data-cell-label={t('m8TrColTax')}>
+                        {money(row.insurerShare.leftTax)}
+                      </Td>
+                      <Td numeric data-cell-label={t('m8TrColFees')}>
+                        {money(row.insurerShare.leftFees)}
+                      </Td>
+                      <Td numeric data-cell-label={t('m8TrColGoes')}>
+                        <strong data-goes={row.insurerShare.left}>
+                          {money(row.insurerShare.left)}
+                        </strong>
+                        {row.partlyRemitted ? (
+                          <>
+                            <br />
+                            <span style={cfQuietStyle} data-left-for-insurer="">
+                              {t('m8TrLeftMark')}
+                            </span>
+                          </>
+                        ) : null}
+                      </Td>
+                    </Tr>
+                  ))}
+                </tbody>
+              </Table>
+              <div style={listActionsStyle}>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={busy}
+                  data-record-transfer={group.insurerId}
+                  onClick={() => {
+                    setError(null);
+                    // With nothing ticked the whole card goes: the common transfer is «all of it».
+                    if (mine.length === 0) toggle(ids, true);
+                    setOpenFor(group.insurerId);
+                  }}
+                >
+                  {t('m8TrRecord')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => toggle(ids, mine.length !== ids.length)}
+                >
+                  {t(
+                    mine.length === ids.length
+                      ? 'm8TrChooseNone'
+                      : 'm8TrChooseAll',
+                  )}
+                </Button>
+              </div>
+            </div>
+          </Card>
+        );
+      })}
+
+      {open === null ? null : (
+        <SidePanel
+          open
+          onClose={() => setOpenFor(null)}
+          heading={t('m8TrPanelHeading', { الشركة: open.name })}
+          closeLabel={t('commonClose')}
+          error={error}
+          testId="insurer-transfer-panel"
+        >
+          <ActForm
+            labels={labels}
+            blockedReason={picked.length === 0 ? t('m8TrNothingChosen') : null}
+            onValidSubmit={() =>
+              void run(async () => {
+                const written = await recordInsurerTransfer({
+                  instalmentIds: picked.map((r) => r.instalmentId),
+                  ...fields.input(),
+                });
+                setToast(
+                  written.repeated || !written.voucherNumber
+                    ? t('m8TrRepeated')
+                    : t('m8TrDone', {
+                        الرقم: ltrIsolate(written.voucherNumber),
+                        المبلغ: money(written.totalAmount ?? sumOf(picked)),
+                      }),
+                );
+                setToastToken((n) => n + 1);
+                toggle(
+                  picked.map((r) => r.instalmentId),
+                  false,
+                );
+                fields.clear();
+                setOpenFor(null);
+                await load();
+              })
+            }
+            submitLabel={t('m8TrSubmit')}
+            busy={busy}
+            variant="primary"
+            style={financeFormStyle}
+            submitTestId="record-insurer-transfer"
+          >
+            <p style={cfQuietStyle} data-transfer-chosen={String(picked.length)}>
+              {t('m8TrChosen', {
+                العدد: String(picked.length),
+                المبلغ: money(sumOf(picked)),
+              })}
+            </p>
+            <TransferFields fields={fields} notBefore={notBefore} />
+          </ActForm>
+        </SidePanel>
+      )}
+      <Toast
+        message={toast}
+        token={toastToken}
+        onDismiss={() => setToast(null)}
+        testId="insurer-transfer-toast"
+      />
+    </div>
+  );
+}

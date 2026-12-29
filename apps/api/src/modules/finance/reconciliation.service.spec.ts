@@ -16,6 +16,8 @@ const d = (v: string) => new Prisma.Decimal(v);
 const instalment = (id: string, premium: string) => ({
   id,
   premiumAmount: d(premium),
+  taxAmount: d('0'),
+  feesAmount: d('0'),
 });
 
 /** An invoice as InvoiceRepository.findById returns it (only the fields the
@@ -26,6 +28,7 @@ const invoiceRow = (over: Record<string, unknown> = {}) => ({
   customerId: 'cust-1',
   premiumAmount: d('120000.000'),
   commissionAmount: d('14400.000'),
+  insurerShareRule: 'PREMIUM_TAX_FEES',
   currency: 'JOD',
   status: 'RECONCILED',
   receipts: [],

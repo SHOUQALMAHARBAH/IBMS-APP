@@ -1,0 +1,146 @@
+/**
+ * MODULE 8 — collection, remittance and the trust account.
+ *
+ * Every Arabic sentence here is the engineer's (owner decisions 180 and 191) and is registered in
+ * `docs/arabic-written-by-engineer.md` §٧١, except the two that are the owner's own words in her
+ * brief: «كما هو مكتوب في فاتورة شركة التأمين» and «باقٍ لشركة التأمين».
+ */
+export const MODULE8 = {
+  AR: {
+    // What goes to the insurer (owner decision 241/1).
+    m8TaxFeesHint: 'كما هو مكتوب في فاتورة شركة التأمين',
+    m8ShareSent: 'وُرِّد منه',
+    m8ShareLeft: 'باقٍ لشركة التأمين',
+    m8ShareLeftParts:
+      '{المبلغ}: قسط {القسط}، ضريبة {الضريبة}، رسوم {الرسوم}',
+    m8InsColLeft: 'باقٍ لشركة التأمين',
+    m8InsNothingLeft: 'لا شيء',
+    m8MovRefundFromInsurer: 'مرتجع من شركة التأمين',
+    m8MovClaimIn: 'مال مطالبة من شركة التأمين',
+    m8MovClaimOut: 'مال مطالبة سُلِّم للعميل',
+    m8MovSurplusIn: 'زيادة من شركة التأمين',
+    m8MovSurplusOut: 'زيادة أُعيدت لشركة التأمين',
+    m8MovOtherIn: 'حركة لغرض آخر، داخلة',
+    m8MovOtherOut: 'حركة لغرض آخر، خارجة',
+
+    // The transfer itself (owner decision 241/3).
+    m8RemGoes:
+      'يُحوَّل إلى شركة التأمين {المبلغ}: قسط {القسط}، ضريبة {الضريبة}، رسوم {الرسوم}.',
+    m8RemChoice: 'الدفعة {الرقم}: {المبلغ}',
+    m8RemDay: 'يوم التحويل',
+    m8RemDayHint: 'اليوم الذي خرج فيه المال من البنك، لا يوم تسجيله هنا.',
+    m8RemReference: 'مرجع التحويل',
+    m8RemReferenceHint: 'رقم الحركة كما يظهر في كشف البنك.',
+    m8RemMeans: 'وسيلة التحويل',
+    m8MeansCliq: 'كليك',
+    m8MeansEfawateercom: 'إي فواتيركم',
+    m8RemRecorded: 'سُجِّل التوريد إلى شركة التأمين.',
+    m8RemOnPaper: 'سند صرف {الرقم}، مرجع {المرجع}',
+
+    // One transfer for several instalments (part 3 item 8).
+    m8TrNav: 'التوريد لشركات التأمين',
+    m8TrHeading: 'التوريد لشركات التأمين',
+    m8TrIntro:
+      'الدفعات التي قُبضت وطُوبقت وتنتظر التحويل إلى شركة التأمين. اختر دفعات شركة واحدة وسجِّل تحويلها مرة واحدة، فيُكتب سند صرف واحد يذكر كل دفعة.',
+    m8TrRefusalAct: 'تسجيل التوريد لشركات التأمين',
+    m8TrLoading: 'جارٍ تحميل الدفعات…',
+    m8TrLoadError: 'تعذّر تحميل الدفعات التي تنتظر التوريد. حاول مرة أخرى.',
+    m8TrNone: 'لا توجد دفعة تنتظر التوريد الآن.',
+    m8TrNoneNext: 'تظهر الدفعة هنا بعد قبضها ومطابقتها في شاشة الفواتير.',
+    m8TrOpenInvoices: 'افتح الفواتير',
+    m8TrInsurerCard: '{الشركة}',
+    m8TrNoInsurerName: 'شركة تأمين بلا اسم مسجَّل',
+    m8TrWaiting: 'تنتظر التوريد: {العدد}، ومجموعها {المبلغ}',
+    m8TrColChoose: 'اختر',
+    m8TrChooseOne: 'اختر دفعة {العميل}، {المبلغ}',
+    m8TrColCustomer: 'العميل',
+    m8TrColInvoice: 'الفاتورة',
+    m8TrColInstalment: 'الدفعة',
+    m8TrInstalmentOf: '{الرقم} من {العدد}',
+    m8TrColCollected: 'قُبضت في',
+    m8TrColPremium: 'القسط',
+    m8TrColTax: 'الضريبة',
+    m8TrColFees: 'الرسوم',
+    m8TrColGoes: 'يُحوَّل',
+    m8TrLeftMark: 'باقٍ لشركة التأمين',
+    m8TrChooseAll: 'اختر الكل',
+    m8TrChooseNone: 'ألغِ الاختيار',
+    m8TrRecord: 'سجِّل تحويلاً',
+    m8TrPanelHeading: 'تحويل إلى {الشركة}',
+    m8TrChosen: 'اخترت {العدد} من الدفعات، ومجموع التحويل {المبلغ}.',
+    m8TrNothingChosen: 'اختر دفعة واحدة على الأقل من دفعات هذه الشركة.',
+    m8TrSubmit: 'سجِّل التحويل',
+    m8TrDone: 'سُجِّل التحويل على سند الصرف {الرقم} بمبلغ {المبلغ}.',
+    m8TrRepeated: 'هذا التحويل مسجَّل من قبل، ولم يُكتب مرة ثانية.',
+    m8TrFailed: 'تعذّر تسجيل التحويل. حاول مرة أخرى.',
+  },
+  EN: {
+    m8TaxFeesHint: 'As written on the insurer’s own invoice',
+    m8ShareSent: 'Sent of it',
+    m8ShareLeft: 'Left for the insurer',
+    m8ShareLeftParts:
+      '{المبلغ}: premium {القسط}, tax {الضريبة}, fees {الرسوم}',
+    m8InsColLeft: 'Left for the insurer',
+    m8InsNothingLeft: 'Nothing',
+    m8MovRefundFromInsurer: 'Refund from the insurer',
+    m8MovClaimIn: 'Claim money from the insurer',
+    m8MovClaimOut: 'Claim money handed to the customer',
+    m8MovSurplusIn: 'Surplus from the insurer',
+    m8MovSurplusOut: 'Surplus returned to the insurer',
+    m8MovOtherIn: 'Movement of another purpose, in',
+    m8MovOtherOut: 'Movement of another purpose, out',
+
+    m8RemGoes:
+      '{المبلغ} goes to the insurer: premium {القسط}, tax {الضريبة}, fees {الرسوم}.',
+    m8RemChoice: 'Instalment {الرقم}: {المبلغ}',
+    m8RemDay: 'Day of the transfer',
+    m8RemDayHint:
+      'The day the money left the bank, not the day it is recorded here.',
+    m8RemReference: 'Transfer reference',
+    m8RemReferenceHint: 'The number of the movement as the bank statement shows it.',
+    m8RemMeans: 'Means of transfer',
+    m8MeansCliq: 'CliQ',
+    m8MeansEfawateercom: 'eFAWATEERcom',
+    m8RemRecorded: 'The remittance to the insurer was recorded.',
+    m8RemOnPaper: 'Payment voucher {الرقم}, reference {المرجع}',
+
+    m8TrNav: 'Remittance to insurers',
+    m8TrHeading: 'Remittance to insurers',
+    m8TrIntro:
+      'The instalments that were collected and matched and now wait to go to the insurer. Choose instalments of one insurer and record their transfer once: one payment voucher is written and names each instalment.',
+    m8TrRefusalAct: 'record a remittance to insurers',
+    m8TrLoading: 'Loading the instalments…',
+    m8TrLoadError:
+      'The instalments waiting to be remitted could not be loaded. Try again.',
+    m8TrNone: 'No instalment is waiting to be remitted now.',
+    m8TrNoneNext:
+      'An instalment appears here once it is collected and matched on the invoices screen.',
+    m8TrOpenInvoices: 'Open the invoices',
+    m8TrInsurerCard: '{الشركة}',
+    m8TrNoInsurerName: 'An insurer with no recorded name',
+    m8TrWaiting: 'Waiting: {العدد}, totalling {المبلغ}',
+    m8TrColChoose: 'Choose',
+    m8TrChooseOne: 'Choose the instalment of {العميل}, {المبلغ}',
+    m8TrColCustomer: 'Customer',
+    m8TrColInvoice: 'Invoice',
+    m8TrColInstalment: 'Instalment',
+    m8TrInstalmentOf: '{الرقم} of {العدد}',
+    m8TrColCollected: 'Collected on',
+    m8TrColPremium: 'Premium',
+    m8TrColTax: 'Tax',
+    m8TrColFees: 'Fees',
+    m8TrColGoes: 'To transfer',
+    m8TrLeftMark: 'Left for the insurer',
+    m8TrChooseAll: 'Choose all',
+    m8TrChooseNone: 'Clear the choice',
+    m8TrRecord: 'Record a transfer',
+    m8TrPanelHeading: 'Transfer to {الشركة}',
+    m8TrChosen: 'You chose {العدد} instalments; the transfer totals {المبلغ}.',
+    m8TrNothingChosen: 'Choose at least one instalment of this insurer.',
+    m8TrSubmit: 'Record the transfer',
+    m8TrDone:
+      'The transfer was recorded on payment voucher {الرقم} for {المبلغ}.',
+    m8TrRepeated: 'This transfer was recorded before and was not written again.',
+    m8TrFailed: 'The transfer could not be recorded. Try again.',
+  },
+} as const;

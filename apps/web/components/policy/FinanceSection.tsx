@@ -264,7 +264,7 @@ export function FinanceSection({
                 {invoice.remittance.remittedAt
                   ? t("m7InvRemittedOn", {
                       المبلغ: formatMoney(
-                        invoice.remittance.amount,
+                        invoice.remittedAmount,
                         language,
                         invoice.currency,
                       ),
@@ -274,7 +274,7 @@ export function FinanceSection({
                       ),
                     })
                   : formatMoney(
-                      invoice.remittance.amount,
+                      invoice.remittedAmount,
                       language,
                       invoice.currency,
                     )}

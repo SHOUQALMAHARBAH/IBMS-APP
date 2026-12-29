@@ -429,7 +429,13 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # outcome of a data-subject request.
 # 234 -> 237 ON 2026-12-29 (MODULE 18): `RenewalWindowLine`, `RenewalInsurerNotice` and
 # `PolicyEndNotice`, each ENABLEd and FORCEd with one policy.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 237   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 237 -> 254 ON 2026-12-29 (MODULE 8): seventeen tenant tables of the money that is not the office's —
+# the numbered papers and their counter, the trust account with its statements, their lines and what
+# each was matched with, differences, cheques and their events, means of payment switched off, a
+# premium the customer paid to the insurer directly, an unpaid premium the office carried, notices to
+# an insurer that a customer did not pay, the kinds of art. 16/ي/٨ and their lines, claim money, and
+# a debt closed without being collected.
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 254   "$(psql_scratch "$TENANT_TABLES_SQL")"
 # 🔴 MODULE 19 ITEM 7 — THE SIX TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
 # office AND the company and is readable by either; nothing else in this database is. So each
 # must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant

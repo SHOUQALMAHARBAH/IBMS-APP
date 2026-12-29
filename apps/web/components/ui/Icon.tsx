@@ -426,6 +426,14 @@ const PATHS = {
       <circle cx="12" cy="12" r="1" />
     </>
   ),
+  'transfer-out': (
+    <>
+      <path d="M3 6h13" />
+      <path d="M13 3l3 3-3 3" />
+      <path d="M21 11v8H3v-8" />
+      <path d="M7 15h4" />
+    </>
+  ),
   trend: (
     <>
       <path d="m22 7-8.5 8.5-5-5L2 17" />

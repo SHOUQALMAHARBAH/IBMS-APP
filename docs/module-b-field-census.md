@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 726 |
-| distinct fields | 535 |
-| decided `pick-list ✓` (done) | 186 |
+| text controls on screens | 729 |
+| distinct fields | 537 |
+| decided `pick-list ✓` (done) | 187 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 347 |
+| decided `free text` | 348 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -403,7 +403,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m7IipPolicy` | pick-list ✓ | components/finance/InvoiceIssuePanel | already a pick-list, fed from data |
 | `m7InsCount` | pick-list ✓ | components/finance/InvoiceIssueForm | already a pick-list, fed from data |
 | `m7InsSplitReason` | free text | components/finance/InvoiceIssueForm | module 7 item 5: what the insurer's own invoice adds to the premium, and why a compulsory motor policy is paid in parts; the number of parts is chosen from a list. |
-| `m7InsWhich` | pick-list ✓ | components/finance/ReceiptForm | already a pick-list, fed from data |
+| `m7InsWhich` | pick-list ✓ | components/finance/ReceiptForm · components/finance/RemittanceForm | already a pick-list, fed from data |
 | `m7InvCancelReason` | free text | /invoices/[id] | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `m7IssueSumKind` | pick-list ✓ | components/policy/CoverageRows | already a pick-list, fed from data |
 | `m7MoneyRoute` | pick-list ✓ | components/claim/ClaimFollowRecord | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
@@ -414,6 +414,8 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m7PayRate` | free text | components/finance/ReceiptForm | a figure copied from the bank's own advice of this one payment: the amount of an instalment, the payment's reference, and the day's exchange rate. A closed set of any of them would be this product inventing the figure. |
 | `m7PayRateSource` | free text | components/finance/ReceiptForm | who published the exchange rate of that day, as the bank's paper names it. Asked of the owner as a question: no list of sources is held. |
 | `m7PolicyGapLabel` | pick-list ✓ | /policies | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `m8RemMeans` | pick-list ✓ | components/finance/TransferFields | already a pick-list, fed from data |
+| `m8RemReference` | free text | components/finance/TransferFields | the bank's own reference of a transfer to an insurer, copied from the bank's advice (owner decision 241/3). It is the bank's numbering: a closed set would be this product inventing it. |
 | `met` | pick-list ✓ | components/staff/OfficerPanel | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `mitigationAction` | free text | /operational-pi-risk | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
 | `nadReviewReasonLabel` | free text | components/needs-assessment/NeedsAssessmentReviewPanel | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |

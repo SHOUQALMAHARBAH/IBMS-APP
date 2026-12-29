@@ -118,7 +118,8 @@ export function InvoiceIssueForm({
       style={financeFormStyle}
       submitTestId="finance-issue-invoice"
     >
-      <Field label={t('financeTaxAmountLabel')}>
+      {/* Owner decision 241/1: the employee copies both from the insurer's own invoice. No rate is computed. */}
+      <Field label={t('financeTaxAmountLabel')} hint={t('m8TaxFeesHint')}>
         {(fieldProps) => (
           <TextInput
             {...fieldProps}
@@ -128,7 +129,7 @@ export function InvoiceIssueForm({
           />
         )}
       </Field>
-      <Field label={t('financeFeesAmountLabel')}>
+      <Field label={t('financeFeesAmountLabel')} hint={t('m8TaxFeesHint')}>
         {(fieldProps) => (
           <TextInput
             {...fieldProps}

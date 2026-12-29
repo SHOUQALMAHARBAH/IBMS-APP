@@ -1,3 +1,4 @@
+import { insurerShareLeft } from '../modules/finance/insurer-share';
 import {
   invoiceNumberOf,
   type InvoiceNumberColumns,
@@ -151,7 +152,9 @@ function claimsCompanyLateWhere(
 /** Module 7 item 5 — an instalment the customer paid whole whose premium has not gone to the insurer. */
 const COLLECTED_AND_NOT_REMITTED = {
   collectedAt: { not: null },
-  remittance: { is: null },
+  // Module 8: «gone» is the whole of the insurer's share, tax and fees with the premium. An
+  // instalment whose premium went before and whose tax is left is still waiting.
+  remittedAt: null,
   // An opening balance that names no company waits for nobody (module 7 item 16).
   invoice: {
     status: { not: 'CANCELLED' },
@@ -870,9 +873,15 @@ export class HomeRepository {
             select: {
               id: true,
               premiumAmount: true,
+              taxAmount: true,
+              feesAmount: true,
+              remittedPremium: true,
+              remittedTax: true,
+              remittedFees: true,
               invoice: {
                 select: {
                   id: true,
+                  insurerShareRule: true,
                   numberSeries: true,
                   numberYear: true,
                   numberInSeries: true,
@@ -887,7 +896,11 @@ export class HomeRepository {
           id: row.id,
           title: row.invoice.customer.legalName,
           invoiceNumber: invoiceNumberOf(row.invoice),
-          subtitle: row.premiumAmount.toFixed(3),
+          // What is left of the insurer's share: premium, tax and fees (module 8).
+          subtitle: insurerShareLeft(
+            row.invoice.insurerShareRule,
+            row,
+          ).total.toFixed(3),
           href: `/invoices/${row.invoice.id}`,
         }));
 

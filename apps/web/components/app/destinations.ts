@@ -409,6 +409,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         permissions: ['insurer-accounting.read'],
       },
       {
+        // Module 8 part 3 item 8 — what waits to go to the insurers, and one transfer for several.
+        href: '/insurer-transfers',
+        icon: 'transfer-out',
+        labelKey: 'm8TrNav',
+        permissions: ['remittance.record'],
+      },
+      {
         href: '/commission',
         icon: 'coins',
         labelKey: 'navCommissionRates',

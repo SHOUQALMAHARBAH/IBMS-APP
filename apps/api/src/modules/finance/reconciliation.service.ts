@@ -21,8 +21,8 @@ import {
   quantizeMoney,
 } from '../../common/money.util';
 import {
-  computeRemittanceAmount,
   computeVariance,
+  insurerShareOf,
   deriveReconExceptionView,
   isReconExceptionTransition,
   reconExceptionAuditSnapshot,
@@ -211,9 +211,12 @@ export class ReconciliationService {
     const about = invoice.instalments.length > 1 ? instalment.id : null;
 
     const statementAmount = quantizeMoney(line.insurerStatementAmount);
-    const brokerRecordAmount = computeRemittanceAmount(
-      instalment.premiumAmount,
-    );
+    // Gross to gross (module 8, owner decision 241/1): the insurer's statement is set against the
+    // insurer's whole share of the instalment — its premium, its tax and its fees.
+    const brokerRecordAmount = insurerShareOf(
+      invoice.insurerShareRule,
+      instalment,
+    ).total;
     const varianceAmount = computeVariance(statementAmount, brokerRecordAmount);
     // Always report THIS run's freshly computed variance (fils-exact), even on
     // a conflict — an operator re-running detect with a corrected statement

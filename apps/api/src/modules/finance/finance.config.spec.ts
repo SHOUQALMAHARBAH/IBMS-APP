@@ -7,7 +7,6 @@ import {
   buildProfitability,
   buildReceivablesAgeing,
   computeInvoiceFigures,
-  computeRemittanceAmount,
   computeVariance,
   daysOverdue,
   derivePaymentChannelView,
@@ -150,6 +149,7 @@ describe('deriveInvoiceView', () => {
     cancelledAt: null,
     cancelReason: null,
     splitReason: null,
+    insurerShareRule: 'PREMIUM_TAX_FEES',
   };
 
   /** The whole invoice in one instalment. */
@@ -158,11 +158,16 @@ describe('deriveInvoiceView', () => {
     sequence: 1,
     amount: d('1185'),
     premiumAmount: d('1000'),
+    taxAmount: d('160'),
+    feesAmount: d('25'),
+    remittedPremium: d('0'),
+    remittedTax: d('0'),
+    remittedFees: d('0'),
     dueDate: new Date('2026-10-01T00:00:00.000Z'),
     collectedAt: new Date('2026-10-03T09:00:00.000Z'),
     reconciledAt: null,
     remittedAt: null,
-    remittance: null,
+    remittances: [],
   };
 
   it('one of two instalments sent is not the invoice sent; what went so far is said (module 7 item 5)', () => {
@@ -183,13 +188,24 @@ describe('deriveInvoiceView', () => {
           ...whole,
           amount: d('600'),
           premiumAmount: d('506.329'),
-          remittance: {
-            id: 'rem-1',
-            amount: d('506.329'),
-            insurerId: 'ins-1',
-            paymentChannelId: null,
-            remittedAt: new Date('2026-10-05T12:00:00.000Z'),
-          },
+          taxAmount: d('81.013'),
+          feesAmount: d('12.658'),
+          remittedPremium: d('506.329'),
+          remittedTax: d('81.013'),
+          remittedFees: d('12.658'),
+          remittedAt: new Date('2026-10-05T00:00:00.000Z'),
+          remittances: [
+            {
+              id: 'rem-1',
+              amount: d('600'),
+              premiumPart: d('506.329'),
+              taxPart: d('81.013'),
+              feesPart: d('12.658'),
+              insurerId: 'ins-1',
+              paymentChannelId: null,
+              remittedAt: new Date('2026-10-05T00:00:00.000Z'),
+            },
+          ],
         },
         {
           ...whole,
@@ -197,12 +213,24 @@ describe('deriveInvoiceView', () => {
           sequence: 2,
           amount: d('585'),
           premiumAmount: d('493.671'),
+          taxAmount: d('78.987'),
+          feesAmount: d('12.342'),
           collectedAt: null,
         },
       ],
     });
     expect(v.remittance).toBeNull();
-    expect(v.remittedAmount).toBe('506.329');
+    // Module 8: the whole instalment went — its premium, its tax and its fees.
+    expect(v.remittedAmount).toBe('600.000');
+    expect(v.insurerShare).toMatchObject({
+      total: '1185.000',
+      sent: '600.000',
+      left: '585.000',
+    });
+    expect(v.instalments.map((n) => n.insurerShare.left)).toEqual([
+      '0.000',
+      '585.000',
+    ]);
     expect(
       v.instalments.map((n) => [n.collectedAmount, n.outstandingAmount]),
     ).toEqual([
@@ -228,7 +256,19 @@ describe('deriveInvoiceView', () => {
       status: 'INVOICED',
       createdAt: '2026-09-02T10:00:00.000Z',
       invoiceNumber: { series: 'GENERAL', year: 2026, sequence: 14 },
-      premiumToInsurer: '1000.000', // the whole premium
+      // Module 8 (owner decision 241/1): the premium with its tax and its fees.
+      insurerShare: {
+        premium: '1000.000',
+        tax: '160.000',
+        fees: '25.000',
+        total: '1185.000',
+        sent: '0.000',
+        left: '1185.000',
+        leftPremium: '1000.000',
+        leftTax: '160.000',
+        leftFees: '25.000',
+      },
+      insurerShareRule: 'PREMIUM_TAX_FEES',
       grossCorrection: null,
       cancellation: null,
       receipts: [],
@@ -262,13 +302,23 @@ describe('deriveInvoiceView', () => {
       instalments: [
         {
           ...whole,
-          remittance: {
-            id: 'rem-1',
-            amount: d('1000'),
-            insurerId: 'ins-1',
-            paymentChannelId: 'pc-ins-1',
-            remittedAt: new Date('2026-10-05T12:00:00.000Z'),
-          },
+          remittedPremium: d('1000'),
+          remittedTax: d('160'),
+          remittedFees: d('25'),
+          remittedAt: new Date('2026-10-05T00:00:00.000Z'),
+          remittances: [
+            {
+              id: 'rem-1',
+              amount: d('1185'),
+              premiumPart: d('1000'),
+              taxPart: d('160'),
+              feesPart: d('25'),
+              insurerId: 'ins-1',
+              paymentChannelId: 'pc-ins-1',
+              remittedAt: new Date('2026-10-05T00:00:00.000Z'),
+              voucher: { year: 2026, number: 3, reference: 'TRF-77' },
+            },
+          ],
         },
       ],
     });
@@ -282,11 +332,18 @@ describe('deriveInvoiceView', () => {
     });
     expect(v.remittance).toEqual({
       id: 'rem-1',
-      amount: '1000.000',
+      amount: '1185.000',
+      premiumPart: '1000.000',
+      taxPart: '160.000',
+      feesPart: '25.000',
       insurerId: 'ins-1',
       paymentChannelId: 'pc-ins-1',
-      remittedAt: '2026-10-05T12:00:00.000Z',
+      // The real day of the transfer, the paper it is on and its own reference (241/3).
+      remittedAt: '2026-10-05T00:00:00.000Z',
+      voucherNumber: '2026/3',
+      reference: 'TRF-77',
     });
+    expect(v.insurerShare.left).toBe('0.000');
   });
 
   it('a receipt with no remittance yet leaves remittance null', () => {
@@ -308,16 +365,6 @@ describe('deriveInvoiceView', () => {
     expect(v.receipt?.method).toBeNull();
     expect(v.receipt?.paymentChannelId).toBeNull();
     expect(v.remittance).toBeNull();
-  });
-});
-
-describe('computeRemittanceAmount (Process 32, gross since module 7)', () => {
-  it('is the whole premium', () => {
-    expect(computeRemittanceAmount('120000.000').toFixed(3)).toBe('120000.000');
-  });
-
-  it('quantizes to fils and is scale-insensitive on the input', () => {
-    expect(computeRemittanceAmount(d('1000')).toFixed(3)).toBe('1000.000');
   });
 });
 
@@ -561,6 +608,12 @@ describe('buildInsurerPayables (Process 34)', () => {
     insurerName: `Insurer ${over.insurerId}`,
     isOpeningBalance: false,
     insurerNameAr: `شركة ${over.insurerId}`,
+    taxAmount: '0.000',
+    feesAmount: '0.000',
+    remittedPremium: '0.000',
+    remittedTax: '0.000',
+    remittedFees: '0.000',
+    insurerShareRule: 'PREMIUM_TAX_FEES',
     ...over,
   });
 

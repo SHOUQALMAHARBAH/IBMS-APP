@@ -1,5 +1,10 @@
 import type { TranslationKey } from '../i18n/translations';
-import type { Invoice, InvoiceInstalment, MoneyMovement } from './invoice-api';
+import type {
+  Invoice,
+  InvoiceInstalment,
+  MoneyMovement,
+  OutgoingMeans,
+} from './invoice-api';
 
 /** The api's own `MAX_INSTALMENTS`; `finance-instalments.test.ts` compares the two. */
 export const MAX_INSTALMENTS = 24;
@@ -126,6 +131,22 @@ export const MOVEMENT_KIND_LABEL: Record<
   RECEIPT: 'm7MovReceipt',
   REMITTANCE: 'm7MovRemittance',
   REFUND: 'm7MovRefund',
+  REFUND_FROM_INSURER: 'm8MovRefundFromInsurer',
+  CLAIM_MONEY_IN: 'm8MovClaimIn',
+  CLAIM_MONEY_OUT: 'm8MovClaimOut',
+  INSURER_SURPLUS_IN: 'm8MovSurplusIn',
+  INSURER_SURPLUS_OUT: 'm8MovSurplusOut',
+  OTHER_PURPOSE_IN: 'm8MovOtherIn',
+  OTHER_PURPOSE_OUT: 'm8MovOtherOut',
+};
+
+/** The words of the means a transfer to an insurer goes by. */
+export const OUTGOING_MEANS_LABEL: Record<OutgoingMeans, TranslationKey> = {
+  bank_transfer: 'financeMethodBank',
+  cliq: 'm8MeansCliq',
+  cheque: 'financeMethodCheque',
+  cash: 'financeMethodCash',
+  efawateercom: 'm8MeansEfawateercom',
 };
 
 export const MONEY_SIDE_LABEL: Record<
@@ -137,3 +158,13 @@ export const MONEY_SIDE_LABEL: Record<
   TRUST_ACCOUNT: 'm7SideTrust',
   OFFICE: 'm7SideOffice',
 };
+
+/** The calendar day in Jordan of a moment the api sent, as a date box holds it: YYYY-MM-DD. */
+export function jordanDayOf(moment: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Amman',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(moment));
+}

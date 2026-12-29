@@ -44,13 +44,36 @@ export function InvoiceMoneyCards({ invoice }: { invoice: Invoice }) {
               <Tr key={n.id} data-instalment-row={String(n.sequence)}>
                 <Td>{t('m7InsOne', { الرقم: String(n.sequence) })}</Td>
                 <Td numeric>{money(n.amount)}</Td>
-                <Td numeric>{money(n.premiumAmount)}</Td>
+                <Td numeric data-instalment-share={n.insurerShare.total}>
+                  {money(n.insurerShare.total)}
+                </Td>
                 <Td>{formatDate(n.dueDate, language)}</Td>
                 <Td>{collected(n)}</Td>
                 <Td>
                   {n.remittedAt
                     ? formatDate(n.remittedAt, language)
-                    : t('m7InsNotRemitted')}
+                    : n.partlyRemitted
+                      ? null
+                      : t('m7InsNotRemitted')}
+                  {n.partlyRemitted ? (
+                    <strong data-instalment-left={n.insurerShare.left}>
+                      {t('m8ShareLeft')} {money(n.insurerShare.left)}
+                    </strong>
+                  ) : null}
+                  {n.remittances.map((sent) =>
+                    sent.voucherNumber ? (
+                      <span
+                        key={sent.id}
+                        style={quietLineStyle}
+                        data-remittance-paper={sent.voucherNumber}
+                      >
+                        {t('m8RemOnPaper', {
+                          الرقم: ltrIsolate(sent.voucherNumber),
+                          المرجع: ltrIsolate(sent.reference ?? '—'),
+                        })}
+                      </span>
+                    ) : null,
+                  )}
                 </Td>
               </Tr>
             ))}

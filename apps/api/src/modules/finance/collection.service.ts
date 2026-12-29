@@ -11,9 +11,13 @@ import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import {
   InvoiceRepository,
+  type InsurerTransferRefusal,
   type InvoiceWithCycle,
   type MovementParties,
 } from '../../repositories/invoice.repository';
+import { voucherNumberText } from '../../repositories/money-paper';
+import { dayFromIso } from '../regulatory-returns/regulatory-returns.config';
+import type { InsurerTransferDto } from './dto/insurer-transfer.dto';
 import { PolicyRepository } from '../../repositories/policy.repository';
 import { PaymentChannelRepository } from '../../repositories/payment-channel.repository';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
@@ -30,14 +34,54 @@ import type { RecordRemittanceDto } from './dto/record-remittance.dto';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import { refusal } from '../../common/domain-refusal-codes';
 import {
-  computeRemittanceAmount,
+  deriveInvoiceListRowView,
   deriveInvoiceView,
+  insurerShareView,
   moneyMovementAuditSnapshot,
   receiptAuditSnapshot,
   remittanceAuditSnapshot,
+  type InsurerShareView,
+  type InvoiceNumberView,
   type InvoiceView,
 } from './finance.config';
-import { movedInDinars, movedMoney, type MovedMoney } from './instalments';
+import { movedMoney, type MovedMoney } from './instalments';
+
+/** What one transfer to an insurer wrote. */
+export interface InsurerTransferView {
+  voucherId: string;
+  /** «2026/14» — absent on a repeat, which answers only that it is the same transfer. */
+  voucherNumber?: string;
+  repeated: boolean;
+  totalAmount?: string;
+  lines: { invoiceId: string; instalmentId: string; amount: string }[];
+}
+
+/** One instalment that waits to go to its insurer. */
+export interface InstalmentToRemitView {
+  instalmentId: string;
+  sequence: number;
+  instalmentCount: number;
+  invoiceId: string;
+  invoiceNumber: InvoiceNumberView | null;
+  isOpeningBalance: boolean;
+  createdAt: string;
+  customerLegalName: string;
+  policyNumber: string | null;
+  insurerId: string | null;
+  insurerName: string | null;
+  insurerNameAr: string | null;
+  collectedAt: string;
+  insurerShare: InsurerShareView;
+  /** Something of it went before: what is listed is «باقٍ لشركة التأمين». */
+  partlyRemitted: boolean;
+}
+
+/** A unique index answered: somebody wrote the same thing at the same moment. */
+function isUniqueViolation(err: unknown): boolean {
+  return (
+    err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002'
+  );
+}
 
 /** One instalment of an invoice as the cycle reads it. */
 type Instalment = InvoiceWithCycle['instalments'][number];
@@ -512,6 +556,10 @@ export class CollectionService {
 
   // --- 3. Remittance ------------------------------------------------------
 
+  /**
+   * One instalment of one invoice goes to its insurer: the one-instalment form of
+   * `transferToInsurer`, kept on the invoice's own route.
+   */
   async recordRemittance(
     invoiceId: string,
     dto: RecordRemittanceDto,
@@ -519,10 +567,6 @@ export class CollectionService {
   ): Promise<InvoiceView> {
     const invoice = await this.loadInvoice(invoiceId);
     const instalment = this.instalmentFor(invoice, dto.instalmentId);
-    const remittedAt = dto.remittedAt
-      ? parseHistoricalInstant(dto.remittedAt, 'remittedAt')
-      : new Date();
-
     if (invoice.policyId == null && !invoice.openingBalance?.insurerId) {
       throw new UnprocessableEntityException(
         refusal(
@@ -531,126 +575,260 @@ export class CollectionService {
         ),
       );
     }
-    const { insurerId, ...parties } = await this.partiesOf(invoice, actor);
-    if (!insurerId) {
+    await this.transferToInsurer(
+      {
+        instalmentIds: [instalment.id],
+        transferredOn: dto.transferredOn,
+        reference: dto.reference,
+        means: dto.means,
+        paymentChannelId: dto.paymentChannelId,
+      },
+      actor,
+    );
+    return this.afterRemittance(await this.loadInvoice(invoiceId), actor);
+  }
+
+  /**
+   * 🔴 MODULE 8 — ONE TRANSFER TO AN INSURER (owner decision 241, points 1 and 3; part 3 item 8).
+   *
+   * What goes is what is LEFT of the insurer's share of each instalment named: its premium, its tax
+   * and its fees, to the fils — derived here, never typed. The transfer keeps the REAL day the money
+   * left and its reference: a day still to come is refused, and so is one before an instalment was
+   * collected. The seven working days of art. 15/ي/١ are measured by that day.
+   *
+   * The reference is the transfer's own, once for an insurer: the same transfer sent again changes
+   * nothing, and the same reference on other instalments is refused.
+   */
+  async transferToInsurer(
+    dto: InsurerTransferDto,
+    actor: AuthenticatedUser,
+  ): Promise<InsurerTransferView> {
+    const transferredOn = dayFromIso(dto.transferredOn);
+    if (Number.isNaN(transferredOn.getTime())) {
+      throw new UnprocessableEntityException(
+        refusal('DATE_IS_NOT_A_DAY', 'transferredOn is not a valid date'),
+      );
+    }
+    // The office's own day: a transfer made just after midnight in Jordan is not «tomorrow».
+    if (transferredOn.getTime() > todayInJordan().getTime()) {
       throw new UnprocessableEntityException(
         refusal(
-          'INVOICE_POLICY_NOT_FOUND',
-          `Invoice ${invoiceId}: its policy ${invoice.policyId} was not found.`,
+          'REMITTANCE_DAY_STILL_TO_COME',
+          `transferredOn ${dto.transferredOn} is a day still to come — a transfer is recorded once it has been made.`,
         ),
       );
     }
-    if (!invoice.receipts.some((r) => r.instalmentId === instalment.id)) {
-      throw this.nothingCollected(invoiceId, instalment);
-    }
-    // The whole premium of the instalment. ⛔ No other figure is read here (module 7,
-    // `gross-never-net.spec.ts`).
-    const amount = computeRemittanceAmount(instalment.premiumAmount);
-
-    // Load-only (404 on an unknown id) — after the "no collection" 422 so an
-    // unknown channel on a not-yet-collected invoice gets the more useful
-    // message; the usability checks come after the write-once resume.
+    const instalmentIds = [...new Set(dto.instalmentIds)];
+    // Load-only (404 on an unknown id); usable-now is asked only for a NEW transfer, below.
     const channel = await this.loadChannel(dto.paymentChannelId);
-    const paymentChannelId = channel?.id ?? null;
 
-    // Amount + insurer are derived; the channel is a caller input. A re-post with the same channel (or
-    // none) is a no-op; a different stored figure / insurer / channel is a 409, not a silent resume.
-    const landedAs = (now: InvoiceWithCycle): 'same' | 'other' | null => {
-      const landed = now.instalments.find(
-        (n) => n.id === instalment.id,
-      )?.remittance;
-      if (!landed) return null;
-      return compareMoney(landed.amount, amount) === 0 &&
-        landed.insurerId === insurerId &&
-        (landed.paymentChannelId ?? null) === paymentChannelId
-        ? 'same'
-        : 'other';
-    };
-    const already = landedAs(invoice);
-    if (already === 'other') throw this.sentDifferently(invoiceId);
-    if (already === 'same') return this.afterRemittance(invoice, actor);
-
-    // A NEW remittance — the supplied channel must be usable now.
-    if (channel) {
-      this.assertRemittanceChannelUsable(channel, insurerId, invoice.currency);
-    }
-    if (invoice.currency !== MONEY_CURRENCY) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'FOREIGN_PAYMENT_NEEDS_ITS_RATE',
-          `Invoice ${invoiceId} is in ${invoice.currency}; what goes to the insurer is recorded in dinars today.`,
-        ),
-      );
+    const write = () =>
+      this.invoices.recordInsurerTransfer({
+        instalmentIds,
+        transferredOn,
+        reference: dto.reference,
+        means: dto.means ?? channel?.channelType ?? null,
+        paymentChannelId: channel?.id ?? null,
+        recordedByUserId: actor.id,
+        assertChannelUsable: channel
+          ? (insurerId) =>
+              this.assertRemittanceChannelUsable(
+                channel,
+                insurerId,
+                MONEY_CURRENCY,
+              )
+          : undefined,
+      });
+    let written: Awaited<ReturnType<typeof write>>;
+    try {
+      written = await write();
+    } catch (err) {
+      // Two presses of the same transfer at the same moment: the second finds the first.
+      if (!isUniqueViolation(err)) throw err;
+      written = await write();
     }
 
-    const written = await this.invoices.recordRemittance({
-      invoiceId,
-      instalmentId: instalment.id,
-      insurerId,
-      ...parties,
-      moved: movedInDinars(amount),
-      paymentChannelId,
-      remittedAt,
-    });
     switch (written.outcome) {
-      case 'cancelled':
-        throw this.isCancelled(invoiceId);
-      case 'no_receipt':
-        throw this.nothingCollected(invoiceId, instalment);
-      case 'not_collected_in_full':
+      case 'unknown_instalment':
         throw new UnprocessableEntityException(
           refusal(
-            'REMITTANCE_NEEDS_THE_WHOLE_COLLECTION',
-            `Invoice ${invoiceId}, instalment ${instalment.sequence}: what was received does not cover it yet.`,
+            'TRANSFER_NAMES_AN_UNKNOWN_INSTALMENT',
+            'One of the instalments named is not one of this office.',
           ),
         );
-      case 'not_reconciled':
-        throw new UnprocessableEntityException(
+      case 'reference_taken':
+        throw new ConflictException(
           refusal(
-            'REMITTANCE_NEEDS_RECONCILIATION',
-            `Invoice ${invoiceId} is ${invoice.status}, instalment ${instalment.sequence}: a remittance follows reconciliation.`,
+            'REMITTANCE_REFERENCE_TAKEN',
+            `A transfer to this insurer with reference "${dto.reference}" is already recorded, for other instalments. A transfer is recorded once.`,
           ),
         );
-      case 'has_an_open_difference':
-        throw new UnprocessableEntityException(
-          refusal(
-            'REMITTANCE_WAITS_FOR_THE_DIFFERENCE',
-            `Invoice ${invoiceId}, instalment ${instalment.sequence}: a difference with the insurer's statement is still open.`,
-          ),
-        );
-      case 'already_sent': {
-        const now = await this.loadInvoice(invoiceId);
-        if (landedAs(now) === 'same') return this.afterRemittance(now, actor);
-        throw this.sentDifferently(invoiceId);
-      }
+      case 'same_transfer':
+        return { voucherId: written.voucherId, repeated: true, lines: [] };
+      case 'refused':
+        throw this.transferRefused(written, dto.transferredOn);
       case 'recorded':
         break;
     }
 
-    await this.safeAudit({
-      userId: actor.id,
-      action: 'CREATE',
-      entityType: 'Remittance',
-      entityId: written.remittance.id,
-      afterValue: remittanceAuditSnapshot({
-        remittanceId: written.remittance.id,
-        receiptId: written.remittance.receiptId,
-        invoiceId,
-        instalmentId: instalment.id,
-        insurerId,
-        amount: written.remittance.amount,
-        paymentChannelId: written.remittance.paymentChannelId,
-        remittedAt: written.remittance.remittedAt,
-      }),
+    for (const line of written.lines) {
+      await this.safeAudit({
+        userId: actor.id,
+        action: 'CREATE',
+        entityType: 'Remittance',
+        entityId: line.remittance.id,
+        customerId: line.customerId,
+        afterValue: remittanceAuditSnapshot({
+          remittanceId: line.remittance.id,
+          receiptId: line.remittance.receiptId,
+          invoiceId: line.invoiceId,
+          instalmentId: line.instalmentId,
+          insurerId: written.insurerId,
+          amount: line.remittance.amount,
+          premiumPart: line.remittance.premiumPart,
+          taxPart: line.remittance.taxPart,
+          feesPart: line.remittance.feesPart,
+          voucherId: written.voucher.id,
+          paymentChannelId: line.remittance.paymentChannelId,
+          remittedAt: line.remittance.remittedAt,
+        }),
+      });
+      await this.safeAudit({
+        userId: actor.id,
+        action: 'CREATE',
+        entityType: 'MoneyMovement',
+        entityId: line.movement.id,
+        customerId: line.customerId,
+        afterValue: moneyMovementAuditSnapshot(line.movement),
+      });
+    }
+    for (const [invoiceId, all] of Object.entries(written.allRemitted)) {
+      if (!all) continue;
+      const invoice = await this.loadInvoice(invoiceId);
+      await this.afterRemittance(invoice, actor);
+    }
+    return {
+      voucherId: written.voucher.id,
+      voucherNumber: voucherNumberText(written.voucher),
+      repeated: false,
+      totalAmount: formatMoney(written.voucher.totalAmount),
+      lines: written.lines.map((line) => ({
+        invoiceId: line.invoiceId,
+        instalmentId: line.instalmentId,
+        amount: formatMoney(line.remittance.amount),
+      })),
+    };
+  }
+
+  private transferRefused(
+    r: { why: InsurerTransferRefusal; invoiceId: string; sequence: number },
+    day: string,
+  ): Error {
+    const at = `Invoice ${r.invoiceId}, instalment ${r.sequence}`;
+    switch (r.why) {
+      case 'cancelled':
+        return this.isCancelled(r.invoiceId);
+      case 'no_insurer':
+        return new UnprocessableEntityException(
+          refusal(
+            'INVOICE_HAS_NO_POLICY_TO_REMIT',
+            `${at}: it names neither a policy nor a company — there is no insurer to remit to.`,
+          ),
+        );
+      case 'another_insurer':
+        return new UnprocessableEntityException(
+          refusal(
+            'TRANSFER_IS_TO_ONE_INSURER',
+            `${at} belongs to another insurer. One transfer goes to one insurer.`,
+          ),
+        );
+      case 'another_type_of_insurance':
+        return new UnprocessableEntityException(
+          refusal(
+            'TRANSFER_IS_OF_ONE_TYPE_OF_INSURANCE',
+            `${at} is of the other type of insurance. Life and general insurance have their own payment papers.`,
+          ),
+        );
+      case 'foreign_currency':
+        return new UnprocessableEntityException(
+          refusal(
+            'FOREIGN_PAYMENT_NEEDS_ITS_RATE',
+            `${at} is not in dinars; what goes to the insurer is recorded in dinars today.`,
+          ),
+        );
+      case 'already_sent':
+        return new ConflictException(
+          refusal(
+            'REMITTANCE_ALREADY_SENT',
+            `${at}: all of the insurer's share of it has gone already.`,
+          ),
+        );
+      case 'no_receipt':
+        return new UnprocessableEntityException(
+          refusal(
+            'REMITTANCE_NEEDS_A_COLLECTION',
+            `${at} has no recorded collection — collect and reconcile it before remitting.`,
+          ),
+        );
+      case 'not_collected_in_full':
+        return new UnprocessableEntityException(
+          refusal(
+            'REMITTANCE_NEEDS_THE_WHOLE_COLLECTION',
+            `${at}: what was received does not cover it yet.`,
+          ),
+        );
+      case 'has_an_open_difference':
+        return new UnprocessableEntityException(
+          refusal(
+            'REMITTANCE_WAITS_FOR_THE_DIFFERENCE',
+            `${at}: a difference with the insurer's statement is still open.`,
+          ),
+        );
+      case 'not_reconciled':
+        return new UnprocessableEntityException(
+          refusal(
+            'REMITTANCE_NEEDS_RECONCILIATION',
+            `${at}: a remittance follows reconciliation.`,
+          ),
+        );
+      case 'before_its_collection':
+        return new UnprocessableEntityException(
+          refusal(
+            'REMITTANCE_BEFORE_ITS_COLLECTION',
+            `${at} was collected after ${day}. The money cannot have gone to the insurer before it came in.`,
+          ),
+        );
+    }
+  }
+
+  /** What a transfer may carry, for the screen: collected, matched, and still owing the insurer. */
+  async instalmentsToRemit(
+    insurerId?: string,
+  ): Promise<InstalmentToRemitView[]> {
+    const rows = await this.invoices.findInstalmentsToRemit({ insurerId });
+    return rows.map((n) => {
+      const row = deriveInvoiceListRowView(n.invoice);
+      const insurer =
+        n.invoice.policy?.insurer ?? n.invoice.openingBalance?.insurer ?? null;
+      return {
+        instalmentId: n.id,
+        sequence: n.sequence,
+        instalmentCount: n.invoice.instalments.length,
+        invoiceId: n.invoiceId,
+        invoiceNumber: row.invoiceNumber,
+        isOpeningBalance: row.openingBalance !== null,
+        createdAt: row.createdAt,
+        customerLegalName: row.customerLegalName,
+        policyNumber: row.policyNumber,
+        insurerId: insurer?.id ?? null,
+        insurerName: row.insurerName,
+        insurerNameAr: row.insurerNameAr,
+        // Never null here: the read asks for collected instalments.
+        collectedAt: (n.collectedAt as Date).toISOString(),
+        insurerShare: insurerShareView(n.invoice.insurerShareRule, n),
+        partlyRemitted: n.remittances.length > 0,
+      };
     });
-    await this.safeAudit({
-      userId: actor.id,
-      action: 'CREATE',
-      entityType: 'MoneyMovement',
-      entityId: written.movement.id,
-      afterValue: moneyMovementAuditSnapshot(written.movement),
-    });
-    return this.afterRemittance(await this.loadInvoice(invoiceId), actor);
   }
 
   /** The invoice is REMITTED once every instalment was sent. Asked on a repeat too, so a move that did
@@ -661,7 +839,7 @@ export class CollectionService {
   ): Promise<InvoiceView> {
     if (
       invoice.status !== 'RECONCILED' ||
-      invoice.instalments.some((n) => !n.remittance)
+      invoice.instalments.some((n) => n.remittedAt === null)
     ) {
       return deriveInvoiceView(invoice);
     }
@@ -722,21 +900,6 @@ export class CollectionService {
       refusal(
         'RECEIPT_REFERENCE_TAKEN',
         `Invoice ${invoiceId} already has a receipt with reference "${reference}" and different figures. A receipt is recorded once.`,
-      ),
-    );
-  }
-
-  private sentDifferently(invoiceId: string) {
-    return new ConflictException(
-      `Invoice ${invoiceId} already has a remittance recorded with different figures.`,
-    );
-  }
-
-  private nothingCollected(invoiceId: string, instalment: Instalment) {
-    return new UnprocessableEntityException(
-      refusal(
-        'REMITTANCE_NEEDS_A_COLLECTION',
-        `Invoice ${invoiceId}, instalment ${instalment.sequence}, has no recorded collection — collect and reconcile it before remitting.`,
       ),
     );
   }

@@ -283,19 +283,13 @@ export default function InvoicePage() {
                     الباقي: money(invoice.outstandingAmount),
                   })}
                 </span>
-                {invoice.remittance &&
-                Number(invoice.remittance.amount) !==
-                  Number(invoice.premiumToInsurer) ? (
+                {Number(invoice.insurerShare.sent) > 0 &&
+                Number(invoice.insurerShare.left) > 0 ? (
                   <span data-testid="invoice-remitted-short">
                     {t('m7InvCorrectedRemitted', {
-                      المورَّد: money(invoice.remittance.amount),
-                      القسط: money(invoice.premiumToInsurer),
-                      الفرق: money(
-                        (
-                          Number(invoice.premiumToInsurer) -
-                          Number(invoice.remittance.amount)
-                        ).toFixed(3),
-                      ),
+                      المورَّد: money(invoice.insurerShare.sent),
+                      القسط: money(invoice.insurerShare.total),
+                      الفرق: money(invoice.insurerShare.left),
                     })}
                   </span>
                 ) : null}
@@ -327,8 +321,42 @@ export default function InvoicePage() {
                 { term: t('invColCollected'), value: money(invoice.collectedAmount) },
                 {
                   term: t('m7InvPremiumToInsurer'),
-                  value: money(invoice.premiumToInsurer),
+                  value: (
+                    <span data-testid="invoice-insurer-share">
+                      {money(invoice.insurerShare.total)}
+                    </span>
+                  ),
                 },
+                ...(Number(invoice.insurerShare.sent) > 0
+                  ? [
+                      {
+                        term: t('m8ShareSent'),
+                        value: (
+                          <span data-testid="invoice-insurer-sent">
+                            {money(invoice.insurerShare.sent)}
+                          </span>
+                        ),
+                      },
+                    ]
+                  : []),
+                ...(Number(invoice.insurerShare.sent) > 0 &&
+                Number(invoice.insurerShare.left) > 0
+                  ? [
+                      {
+                        term: t('m8ShareLeft'),
+                        value: (
+                          <strong data-testid="invoice-insurer-left">
+                            {t('m8ShareLeftParts', {
+                              المبلغ: money(invoice.insurerShare.left),
+                              القسط: money(invoice.insurerShare.leftPremium),
+                              الضريبة: money(invoice.insurerShare.leftTax),
+                              الرسوم: money(invoice.insurerShare.leftFees),
+                            })}
+                          </strong>
+                        ),
+                      },
+                    ]
+                  : []),
                 {
                   term: t('m7InvCommission'),
                   value: money(invoice.commissionAmount),

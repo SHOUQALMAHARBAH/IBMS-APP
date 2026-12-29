@@ -210,7 +210,7 @@ export async function remitReconciledInvoices(
     where: {
       organizationId: orgId,
       reconciledAt: { not: null },
-      remittance: { is: null },
+      remittedAt: null,
       invoice: { status: { in: ['INVOICED', 'COLLECTED', 'RECONCILED'] } },
       exceptions: { none: { status: { not: 'resolved' } } },
     },
@@ -227,13 +227,16 @@ export async function remitReconciledInvoices(
         `/invoices/${instalment.invoiceId}/remittance`,
         {
           instalmentId: instalment.id,
-          // A date in the past, after the money came in: a remittance reads as something that happened.
-          remittedAt: moneyDay(
+          // A day in the past, after the money came in: a remittance reads as something that happened.
+          // Module 8 (owner decision 241/3): the real day of the transfer and its own reference.
+          transferredOn: moneyDay(
             instalment.collectedAt ?? new Date(),
             `rem:${instalment.id}`,
             1,
             15,
-          ),
+          ).slice(0, 10),
+          reference: `TRF-${instalment.id.slice(0, 8).toUpperCase()}`,
+          means: 'bank_transfer',
         },
       ),
     );

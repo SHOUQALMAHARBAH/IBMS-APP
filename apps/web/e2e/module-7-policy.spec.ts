@@ -346,7 +346,6 @@ const oldDebt = paidAtOnce({
   feesAmount: '0.000',
   commissionAmount: '0.000',
   totalAmount: '750.000',
-  premiumToInsurer: '0.000',
   currency: 'JOD',
   dueDate: '2025-04-01T00:00:00.000Z',
   status: 'INVOICED',

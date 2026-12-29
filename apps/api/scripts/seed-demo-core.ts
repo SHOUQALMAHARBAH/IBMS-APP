@@ -88,6 +88,7 @@ import { authenticator } from 'otplib';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
+  ensurePremiumCollectionBarredKinds,
   ensureRetentionTemplate,
   prisma as rawPrisma,
   RoleName,
@@ -1668,6 +1669,8 @@ export async function ensureDefaultDurations(orgId: string): Promise<void> {
  */
 export async function ensureRetentionDefaults(orgId: string): Promise<void> {
   await ensureRetentionTemplate(rawPrisma, orgId);
+  // Module 8 — and the eleven kinds of art. 16/ي/٨ a registration writes.
+  await ensurePremiumCollectionBarredKinds(rawPrisma, orgId);
 }
 
 /** Direct-Prisma account creation, exactly like `packages/db/prisma/seed.ts`'s

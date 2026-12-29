@@ -418,6 +418,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'insurer-performance.view',
     ],
   },
+  '/insurer-transfers': {
+    labelKey: 'm8TrNav',
+    codes: [
+      'remittance.record',
+    ],
+  },
   '/insurers': {
     labelKey: 'navInsurers',
     codes: [

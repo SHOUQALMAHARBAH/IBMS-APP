@@ -648,7 +648,6 @@ const INVOICE = {
   status: "INVOICED",
   createdAt: "2026-09-08T00:00:00.000Z",
   invoiceNumber: { series: "GENERAL", year: 2026, sequence: 14 },
-  premiumToInsurer: "118500.000",
   grossCorrection: null,
   cancellation: null,
   // Process 32 — an invoice may be settled in instalments; the view carries

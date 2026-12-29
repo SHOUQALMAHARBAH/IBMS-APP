@@ -1,3 +1,4 @@
+import { transferToday } from './utils/transfer';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -305,16 +306,21 @@ describe('money on one instalment at a time (items 5 and 7)', () => {
     }).expect(201);
     const early = await post(`${at}/remittance`, a, {
       instalmentId: first.id,
+      ...transferToday(),
     }).expect(422);
     expect(codeOf(early)).toBe('REMITTANCE_NEEDS_RECONCILIATION');
     await post(`${at}/reconcile`, a, { instalmentId: first.id }).expect(201);
     const sent = (
-      await post(`${at}/remittance`, a, { instalmentId: first.id }).expect(201)
+      await post(`${at}/remittance`, a, {
+        instalmentId: first.id,
+        ...transferToday(),
+      }).expect(201)
     ).body as Body;
 
     expect(sent.status).toBe('INVOICED');
     expect(sent.remittance).toBeNull();
-    expect(sent.remittedAmount).toBe('333.333');
+    // The whole instalment went: its share of the premium with its share of the tax (module 8).
+    expect(sent.remittedAmount).toBe('360.000');
     expect(sent.outstandingAmount).toBe('720.000');
     const done = sent.instalments[0];
     expect(done.collectedAt).not.toBeNull();
@@ -330,12 +336,15 @@ describe('money on one instalment at a time (items 5 and 7)', () => {
         reference: 'R-1',
       }).expect(201);
       await post(`${at}/reconcile`, a, { instalmentId: n.id }).expect(201);
-      await post(`${at}/remittance`, a, { instalmentId: n.id }).expect(201);
+      await post(`${at}/remittance`, a, {
+        instalmentId: n.id,
+        ...transferToday(),
+      }).expect(201);
     }
     const whole = await read(invoice.id);
     expect(whole.status).toBe('REMITTED');
-    // The three shares come to the whole premium, to the fils.
-    expect(whole.remittance?.amount).toBe('1000.000');
+    // The three transfers come to the insurer's whole share — premium and tax — to the fils.
+    expect(whole.remittedAmount).toBe('1080.000');
     expect(whole.movements.map((m) => [m.kind, m.fromSide, m.toSide])).toEqual(
       expect.arrayContaining([
         ['RECEIPT', 'CUSTOMER', 'TRUST_ACCOUNT'],
@@ -391,8 +400,10 @@ describe('money on one instalment at a time (items 5 and 7)', () => {
       reference: 'S-1',
     }).expect(201);
     await post(`${at}/reconcile`, a, { instalmentId }).expect(201);
+    // One transfer pressed twice: the same day and the same reference.
+    const same = transferToday();
     const both = await Promise.all(
-      [1, 2].map(() => post(`${at}/remittance`, a, { instalmentId })),
+      [1, 2].map(() => post(`${at}/remittance`, a, { instalmentId, ...same })),
     );
     expect(both.map((r) => r.status)).toEqual([201, 201]);
     expect(
@@ -417,7 +428,7 @@ describe('money on one instalment at a time (items 5 and 7)', () => {
     const run = (
       await post('/reconciliation-exceptions/detect', a, {
         lines: [
-          { invoiceId: invoice.id, insurerStatementAmount: '333.333' },
+          { invoiceId: invoice.id, insurerStatementAmount: '360.000' },
           {
             invoiceId: invoice.id,
             instalmentId: first.id,
@@ -426,7 +437,7 @@ describe('money on one instalment at a time (items 5 and 7)', () => {
           {
             invoiceId: invoice.id,
             instalmentId: second.id,
-            insurerStatementAmount: '333.333',
+            insurerStatementAmount: '360.000',
           },
         ],
       }).expect(201)
@@ -438,9 +449,13 @@ describe('money on one instalment at a time (items 5 and 7)', () => {
     ]);
     const held = await post(`${at}/remittance`, a, {
       instalmentId: first.id,
+      ...transferToday(),
     }).expect(422);
     expect(codeOf(held)).toBe('REMITTANCE_WAITS_FOR_THE_DIFFERENCE');
-    await post(`${at}/remittance`, a, { instalmentId: second.id }).expect(201);
+    await post(`${at}/remittance`, a, {
+      instalmentId: second.id,
+      ...transferToday(),
+    }).expect(201);
   });
 
   it('ages each instalment from its own day and counts the invoice once', async () => {
@@ -512,17 +527,36 @@ describe('a movement of money (items 7 and 8)', () => {
       where: { id: invoice.id },
       select: { customerId: true },
     });
+    // Module 8: every movement is on a numbered paper, so the row names one — and what is
+    // refused below is refused for its SIDES, which is what this test is about.
+    const paper = await rawPrisma.voucher.create({
+      data: {
+        organizationId: OFFICE_A,
+        book: 'RECEIPT',
+        purpose: 'PREMIUM_RECEIPT',
+        series: 'GENERAL',
+        year: 0,
+        number: 0,
+        occurredOn: new Date(inDays(-1)),
+        totalAmount: '5.000',
+        customerId,
+      },
+    });
     const write = (from: string, to: string) =>
       rawPrisma.$executeRawUnsafe(
-        `INSERT INTO "MoneyMovement" (id, "organizationId", kind, "fromSide", "toSide", amount, "amountInJod", "customerId", "occurredAt")
-         VALUES (gen_random_uuid()::text, '${OFFICE_A}', 'RECEIPT', ${from}, ${to}, 5, 5, '${customerId}', now())`,
+        `INSERT INTO "MoneyMovement" (id, "organizationId", kind, "fromSide", "toSide", amount, "amountInJod", "customerId", "occurredAt", "voucherId")
+         VALUES (gen_random_uuid()::text, '${OFFICE_A}', 'RECEIPT', ${from}, ${to}, 5, 5, '${customerId}', now(), '${paper.id}')`,
       );
     await expect(write(`'CUSTOMER'`, 'NULL')).rejects.toThrow(/23502/);
     await expect(write('NULL', `'TRUST_ACCOUNT'`)).rejects.toThrow(/23502/);
     await expect(write(`'CUSTOMER'`, `'CUSTOMER'`)).rejects.toThrow(
       /MoneyMovement_/,
     );
-    await expect(write(`'CUSTOMER'`, `'OFFICE'`)).rejects.toThrow(
+    // Straight from the customer to the insurer is a fact the office records, never a movement
+    // in its books (module 8, part 1 item 2). ⚠️ Customer to OFFICE was the pair refused here
+    // until module 8: it is what a customer repays once the office paid his premium from its own
+    // money, the declared act of art. 19/أ/٣.
+    await expect(write(`'CUSTOMER'`, `'INSURER'`)).rejects.toThrow(
       /MoneyMovement_sides_of_its_kind/,
     );
   });

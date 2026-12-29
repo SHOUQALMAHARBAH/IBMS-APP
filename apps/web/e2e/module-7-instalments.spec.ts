@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { paidAtOnce } from './support/instalments';
+import { insurerShareOf, paidAtOnce } from './support/instalments';
 import { openDropdown } from './support/pick';
 import { mockSignedIn } from './support/signed-in';
 
@@ -9,19 +9,31 @@ const CODES = ['client-accounting.read', 'receipt.record', 'remittance.record'];
 const LONG =
   'شركة ناصر للتجارة والمقاولات العامة والاستيراد والتصدير محدودة المسؤولية';
 
-const part = (sequence: number, over: Record<string, unknown> = {}) => ({
-  id: `n-${sequence}`,
-  sequence,
-  amount: '360.000',
-  premiumAmount: '333.333',
-  dueDate: `2027-0${sequence}-15T00:00:00.000Z`,
-  collectedAmount: '0.000',
-  outstandingAmount: '360.000',
-  collectedAt: null as string | null,
-  reconciledAt: null as string | null,
-  remittedAt: null as string | null,
-  ...over,
-});
+const part = (sequence: number, over: Record<string, unknown> = {}) => {
+  const row = {
+    id: `n-${sequence}`,
+    sequence,
+    amount: '360.000',
+    premiumAmount: '333.333',
+    dueDate: `2027-0${sequence}-15T00:00:00.000Z`,
+    collectedAmount: '0.000',
+    outstandingAmount: '360.000',
+    collectedAt: null as string | null,
+    reconciledAt: null as string | null,
+    remittedAt: null as string | null,
+    remittances: [],
+    partlyRemitted: false,
+    ...over,
+  };
+  // Module 8 — the rest of the instalment after its premium is its tax; this invoice has no fees.
+  const tax = (Number(row.amount) - Number(row.premiumAmount)).toFixed(3);
+  return {
+    taxAmount: tax,
+    feesAmount: '0.000',
+    insurerShare: insurerShareOf({ premium: row.premiumAmount, tax }),
+    ...row,
+  };
+};
 
 const received = (over: Record<string, unknown> = {}) => ({
   id: 'mv-1',
@@ -51,7 +63,7 @@ const invoice = (over: Record<string, unknown> = {}) => ({
   feesAmount: '0.000',
   commissionAmount: '120.000',
   totalAmount: '1080.000',
-  premiumToInsurer: '1000.000',
+  insurerShare: insurerShareOf({ premium: '1000.000', tax: '80.000' }),
   currency: 'JOD',
   dueDate: '2027-01-15T00:00:00.000Z',
   status: 'INVOICED',
@@ -138,16 +150,25 @@ test('each instalment shows its three dates and offers the step it waits for', a
     'حساب الأمانة',
   );
 
-  await page
+  // Module 8 — the whole instalment goes, with its tax, on the day and under the reference written.
+  const remit = page.locator('[data-remittance-form="inv-1"]');
+  await expect(remit.locator('[data-remittance-goes]')).toHaveAttribute(
+    'data-remittance-goes',
+    '360.000',
+  );
+  await remit.getByLabel('مرجع التحويل').fill('TRF-9001');
+  await remit
     .locator('[data-record-remittance="inv-1"][data-instalment="1"]')
     .click();
+  await expect.poll(() => sent.length).toBe(1);
   await page.locator('[data-reconcile="inv-1"][data-instalment="2"]').click();
-  await expect
-    .poll(() => sent)
-    .toEqual([
-      { act: 'remittance', body: { instalmentId: 'n-1' } },
-      { act: 'reconcile', body: { instalmentId: 'n-2' } },
-    ]);
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[0]).toMatchObject({
+    act: 'remittance',
+    body: { instalmentId: 'n-1', reference: 'TRF-9001', means: 'bank_transfer' },
+  });
+  expect(String(sent[0].body['transferredOn'])).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(sent[1]).toEqual({ act: 'reconcile', body: { instalmentId: 'n-2' } });
   // The receipt form offers the third only: nothing is owed on the other two.
   await expect(page.locator('[data-outstanding]')).toContainText('260.000');
 });

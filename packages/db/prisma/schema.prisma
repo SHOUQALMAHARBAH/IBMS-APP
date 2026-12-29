@@ -840,7 +840,24 @@ model Organization {
 
   officeDataExportParts OfficeDataExportPart[]
 
-  dataSubjectRequestOutcomes DataSubjectRequestOutcome[]
+  dataSubjectRequestOutcomes    DataSubjectRequestOutcome[]
+  vouchers                      Voucher[]
+  voucherCounters               VoucherCounter[]
+  trustAccounts                 TrustAccount[]
+  trustAccountStatements        TrustAccountStatement[]
+  trustStatementLines           TrustStatementLine[]
+  moneyDifferences              MoneyDifference[]
+  cheques                       Cheque[]
+  chequeEvents                  ChequeEvent[]
+  paymentMeansSwitchedOffs      PaymentMeansSwitchedOff[]
+  directPremiumPayments         DirectPremiumPayment[]
+  unpaidPremiumCarriedByOffices UnpaidPremiumCarriedByOffice[]
+  insurerNonPaymentNotices      InsurerNonPaymentNotice[]
+  premiumCollectionBarredKinds  PremiumCollectionBarredKind[]
+  premiumCollectionBarredLines  PremiumCollectionBarredLine[]
+  claimMonies                   ClaimMoney[]
+  uncollectedDebtClosures       UncollectedDebtClosure[]
+  trustStatementMatches         TrustStatementMatch[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -1226,6 +1243,13 @@ model User {
   invoicesCancelled                 Invoice[]                         @relation("InvoiceCancelledBy")
   openingBalancesRecorded           OpeningBalance[]                  @relation("OpeningBalanceRecordedBy")
   moneyMovementsRecorded            MoneyMovement[]                   @relation("MoneyMovementRecordedBy")
+
+  // MODULE 8
+  vouchersRecorded        Voucher[]               @relation("VoucherRecordedBy")
+  trustAccountsRecorded   TrustAccount[]          @relation("TrustAccountRecordedBy")
+  trustStatementsUploaded TrustAccountStatement[] @relation("TrustAccountStatementUploadedBy")
+  moneyDifferencesClosed  MoneyDifference[]       @relation("MoneyDifferenceClosedBy")
+  chequesRecorded         Cheque[]                @relation("ChequeRecordedBy")
 
   @@unique([organizationId, email])
   @@index([email])
@@ -2422,6 +2446,8 @@ model Customer {
   blockedOn              DateTime?               @db.Date
   /// Set by the erasure alone: the identity is gone and the number, the ids and the figures stay.
   identityErasedAt       DateTime?
+  vouchers               Voucher[]
+  cheques                Cheque[]
 
   @@unique([organizationId, customerNumber])
   @@index([legalName])
@@ -4334,9 +4360,487 @@ model Refund {
   combinedDutyActId            String?
   combinedDutyAct              CombinedDutyAct? @relation("RefundCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
 
-  moneyMovement MoneyMovement?
+  /// MODULE 8 item 11 — what the insurer's own credit states, each of the three. Null until
+  /// somebody copies it from the credit; the tax and the fees are never worked out here.
+  creditPremium         Decimal?  @db.Decimal(18, 3)
+  creditTax             Decimal?  @db.Decimal(18, 3)
+  creditFees            Decimal?  @db.Decimal(18, 3)
+  /// The customer asked to keep it: it stands as his balance, with his consent on a paper.
+  keptAsBalanceAt       DateTime?
+  keptConsentDocumentId String?
+  keptConsentDocument   Document? @relation("RefundKeptConsentPaper", fields: [keptConsentDocumentId], references: [id], onDelete: Restrict)
+  keptByUserId          String?
+
+  moneyMovements MoneyMovement[]
 
   @@index([organizationId])
+}
+
+// ════════════════════════════════════════════════════════════════════════════════════════════
+// MODULE 8 — COLLECTION, REMITTANCE AND THE TRUST ACCOUNT
+// (CBJ Instructions 9/2026 art. 15/ح، ي، ك, 16/ي/٨, 17/أ/٧، ٨, 19/أ/٣، ج; owner decisions 126,
+//  225, 241 and ruling 242/2; «قرارات ٩ تشرين الأول» رقم ٤، ٦، ٧، ١٢)
+// ════════════════════════════════════════════════════════════════════════════════════════════
+
+/// What a numbered paper was written for. It decides nothing by itself: it is what the paper says.
+enum VoucherPurpose {
+  PREMIUM_RECEIPT
+  INSURER_TRANSFER
+  REFUND_PAYOUT
+  REFUND_FROM_INSURER
+  CLAIM_MONEY_RECEIVED
+  CLAIM_MONEY_HANDED_OVER
+  INSURER_SURPLUS
+  OTHER_PURPOSE
+}
+
+enum VoucherBook {
+  /// «سند قبض» — money coming in.
+  RECEIPT
+  /// «سند صرف» — money going out.
+  PAYMENT
+}
+
+/// ITEM 4 — A NUMBERED PAPER FOR EVERY RECEIPT AND EVERY PAYMENT (art. 17/أ/٧). One series per
+/// office, book, type of insurance and year; the number is given by the database inside the
+/// transaction that writes the paper, so there is no gap and none is given twice. It also carries
+/// what the bank will show: the REAL day, the means and the reference (owner decision 241/3).
+model Voucher {
+  id                    String         @id @default(uuid())
+  /// Supplied by `tenantScopeExtension`, never by hand.
+  organizationId        String         @default(dbgenerated())
+  organization          Organization   @relation(fields: [organizationId], references: [id])
+  book                  VoucherBook
+  purpose               VoucherPurpose
+  /// The type of insurance its book belongs to («قرارات ٩ تشرين الأول» رقم ٤).
+  series                InvoiceSeries
+  year                  Int
+  number                Int
+  /// The day the money really moved, as the office's own day. Never a day still to come.
+  occurredOn            DateTime       @db.Date
+  /// One of `PAYMENT_MEANS`. Null only on a paper written for a movement older than this module.
+  means                 String?
+  reference             String?
+  /// The wallet, the employer or the financier, where the means has one.
+  meansParty            String?
+  /// True where no bank line will ever show it: a kept balance used, a credit set against a transfer.
+  nonBank               Boolean        @default(false)
+  totalAmount           Decimal        @db.Decimal(18, 3)
+  customerId            String?
+  customer              Customer?      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  insurerId             String?
+  insurer               Insurer?       @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  trustAccountId        String?
+  trustAccount          TrustAccount?  @relation(fields: [trustAccountId], references: [id], onDelete: Restrict)
+  /// Art. 15/ك — a movement for another purpose says why, in the office's words.
+  otherPurposeReason    String?
+  /// Written by the migration for a movement that existed before the papers were numbered.
+  writtenForOldMovement Boolean        @default(false)
+  recordedByUserId      String?
+  recordedBy            User?          @relation("VoucherRecordedBy", fields: [recordedByUserId], references: [id], onDelete: Restrict)
+  createdAt             DateTime       @default(now())
+
+  movements      MoneyMovement[]
+  receipts       Receipt[]
+  remittances    Remittance[]
+  cheques        Cheque[]
+  statementMatch TrustStatementMatch?
+  claimMoneyIn   ClaimMoney[]         @relation("ClaimMoneyReceivedOn")
+  claimMoneyOut  ClaimMoney[]         @relation("ClaimMoneyHandedOverOn")
+  differences    MoneyDifference[]
+
+  @@unique([organizationId, book, series, year, number])
+  @@index([organizationId, occurredOn])
+  @@index([insurerId])
+  @@index([customerId])
+}
+
+model VoucherCounter {
+  id             String        @id @default(uuid())
+  organizationId String        @default(dbgenerated())
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  book           VoucherBook
+  series         InvoiceSeries
+  year           Int
+  lastNumber     Int
+
+  @@unique([organizationId, book, series, year])
+}
+
+enum TrustAccountServes {
+  GENERAL
+  LIFE
+  BOTH
+}
+
+/// ITEM 1 — THE TRUST ACCOUNT IS AN ENTITY (art. 15/ي، ك). The bank account that holds what is not
+/// the office's. The IBAN is encrypted and only its last four characters are shown.
+model TrustAccount {
+  id               String             @id @default(uuid())
+  organizationId   String             @default(dbgenerated())
+  organization     Organization       @relation(fields: [organizationId], references: [id])
+  bankName         String
+  ibanEnc          String // -- ENCRYPT
+  ibanLast4        String
+  openedOn         DateTime           @db.Date
+  serves           TrustAccountServes
+  closedOn         DateTime?          @db.Date
+  recordedByUserId String
+  recordedBy       User               @relation("TrustAccountRecordedBy", fields: [recordedByUserId], references: [id], onDelete: Restrict)
+  createdAt        DateTime           @default(now())
+
+  statements TrustAccountStatement[]
+  movements  MoneyMovement[]
+  vouchers   Voucher[]
+
+  @@index([organizationId])
+}
+
+/// ITEMS 14 AND 16 — A BANK STATEMENT OF THE TRUST ACCOUNT, UPLOADED AND KEPT (art. 17/أ/٨). Its
+/// lines are read from the file and matched with the numbered papers, gross to gross.
+model TrustAccountStatement {
+  id               String       @id @default(uuid())
+  organizationId   String       @default(dbgenerated())
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  trustAccountId   String
+  trustAccount     TrustAccount @relation(fields: [trustAccountId], references: [id], onDelete: Restrict)
+  periodFrom       DateTime     @db.Date
+  periodTo         DateTime     @db.Date
+  /// The uploaded file itself, kept as the office's record.
+  documentId       String       @unique
+  document         Document     @relation("TrustAccountStatementPaper", fields: [documentId], references: [id], onDelete: Restrict)
+  openingBalance   Decimal      @db.Decimal(18, 3)
+  closingBalance   Decimal      @db.Decimal(18, 3)
+  uploadedByUserId String
+  uploadedBy       User         @relation("TrustAccountStatementUploadedBy", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  createdAt        DateTime     @default(now())
+
+  lines TrustStatementLine[]
+
+  @@index([organizationId])
+  @@index([trustAccountId, periodFrom])
+}
+
+model TrustStatementLine {
+  id             String                @id @default(uuid())
+  organizationId String                @default(dbgenerated())
+  organization   Organization          @relation(fields: [organizationId], references: [id])
+  statementId    String
+  statement      TrustAccountStatement @relation(fields: [statementId], references: [id], onDelete: Restrict)
+  lineNumber     Int
+  bookedOn       DateTime              @db.Date
+  /// Signed: what came in is above zero, what went out below it.
+  amount         Decimal               @db.Decimal(18, 3)
+  reference      String?
+  /// The bank's own words for the line.
+  description    String?
+
+  matches     TrustStatementMatch[]
+  differences MoneyDifference[]
+
+  @@unique([statementId, lineNumber])
+  @@index([organizationId])
+}
+
+/// A line of the bank's statement and a numbered paper it shows. One line may show several papers
+/// (one transfer that paid two instalments), and together they come to the line, gross.
+model TrustStatementMatch {
+  id             String             @id @default(uuid())
+  organizationId String             @default(dbgenerated())
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  lineId         String
+  line           TrustStatementLine @relation(fields: [lineId], references: [id], onDelete: Restrict)
+  voucherId      String             @unique
+  voucher        Voucher            @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+  matchedAt      DateTime           @default(now())
+
+  @@index([organizationId])
+  @@index([lineId])
+}
+
+enum MoneyDifferenceKind {
+  /// The bank shows a line no paper of the office explains.
+  BANK_LINE_WITHOUT_PAPER
+  /// The reference is the office's, the amount is not.
+  BANK_LINE_AMOUNT_DIFFERS
+  /// An insurer paid the office more than its record says.
+  INSURER_OVERPAID
+  /// An insurer paid the office less than its record says.
+  INSURER_UNDERPAID
+}
+
+/// ITEM 13 — EVERY DIFFERENCE IS SHOWN AND MARKED «يتطلب مراجعة», AND CLOSED ONLY BY A PERSON WITH A
+/// REASON. ⛔ Nothing is written off in silence: the database refuses a closed row without who,
+/// when and why, and refuses the figure being changed after it is written.
+model MoneyDifference {
+  id              String              @id @default(uuid())
+  organizationId  String              @default(dbgenerated())
+  organization    Organization        @relation(fields: [organizationId], references: [id])
+  kind            MoneyDifferenceKind
+  /// What the other side shows, what the office's record shows, and the first less the second.
+  theirAmount     Decimal             @db.Decimal(18, 3)
+  ourAmount       Decimal             @db.Decimal(18, 3)
+  difference      Decimal             @db.Decimal(18, 3)
+  insurerId       String?
+  insurer         Insurer?            @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  statementLineId String?
+  statementLine   TrustStatementLine? @relation(fields: [statementLineId], references: [id], onDelete: Restrict)
+  voucherId       String?
+  voucher         Voucher?            @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+  raisedAt        DateTime            @default(now())
+  raisedByUserId  String?
+  closedAt        DateTime?
+  closedByUserId  String?
+  closedBy        User?               @relation("MoneyDifferenceClosedBy", fields: [closedByUserId], references: [id], onDelete: Restrict)
+  closeReason     String?
+
+  @@index([organizationId, closedAt])
+  @@index([insurerId])
+}
+
+enum ChequeDirection {
+  /// A cheque a customer gave the office.
+  INCOMING
+  /// A cheque the office wrote.
+  OUTGOING
+}
+
+enum ChequeStatus {
+  RECEIVED
+  DEPOSITED
+  COLLECTED
+  RETURNED
+  WRITTEN
+  HANDED_OVER
+  CASHED
+}
+
+/// ITEM 5 — A CHEQUE IS A RECORD WITH ITS OWN LIFE, NOT A BOX ON A RECEIPT. ⛔ A cheque received is
+/// not money until it is collected: no receipt and no movement is written before, and the
+/// instalment stays unpaid.
+model Cheque {
+  id                String             @id @default(uuid())
+  organizationId    String             @default(dbgenerated())
+  organization      Organization       @relation(fields: [organizationId], references: [id])
+  direction         ChequeDirection
+  chequeNumber      String
+  bankName          String
+  amount            Decimal            @db.Decimal(18, 3)
+  dueDate           DateTime           @db.Date
+  /// The name written on it: who drew it, or who it is payable to.
+  holderName        String
+  /// Its picture, where one was uploaded.
+  pictureDocumentId String?
+  pictureDocument   Document?          @relation("ChequePicture", fields: [pictureDocumentId], references: [id], onDelete: Restrict)
+  status            ChequeStatus
+  customerId        String?
+  customer          Customer?          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  insurerId         String?
+  insurer           Insurer?           @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  /// The instalment an incoming cheque is meant to pay.
+  instalmentId      String?
+  instalment        InvoiceInstalment? @relation(fields: [instalmentId], references: [id], onDelete: Restrict)
+  /// The numbered paper written when it became money (collected), or the payment it was handed over for.
+  voucherId         String?
+  voucher           Voucher?           @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+  returnReason      String?
+  recordedByUserId  String
+  recordedBy        User               @relation("ChequeRecordedBy", fields: [recordedByUserId], references: [id], onDelete: Restrict)
+  createdAt         DateTime           @default(now())
+
+  events ChequeEvent[]
+
+  @@unique([organizationId, direction, bankName, chequeNumber])
+  @@index([organizationId, status, dueDate])
+  @@index([customerId])
+  @@index([instalmentId])
+}
+
+/// Each step of a cheque's life, with its real day. Never changed and never deleted.
+model ChequeEvent {
+  id             String       @id @default(uuid())
+  organizationId String       @default(dbgenerated())
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  chequeId       String
+  cheque         Cheque       @relation(fields: [chequeId], references: [id], onDelete: Restrict)
+  toStatus       ChequeStatus
+  occurredOn     DateTime     @db.Date
+  byUserId       String
+  recordedAt     DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([chequeId, recordedAt])
+}
+
+/// ITEM 3 — the means of payment an office has switched off. A means with no row here is in use.
+model PaymentMeansSwitchedOff {
+  id             String       @id @default(uuid())
+  organizationId String       @default(dbgenerated())
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  means          String
+  byUserId       String
+  at             DateTime     @default(now())
+
+  @@unique([organizationId, means])
+}
+
+/// ITEM 2 — THE CUSTOMER PAID THE INSURER HIMSELF. A fact the office writes down: it moves no money
+/// in the office's books, and the instalment is settled all the same.
+model DirectPremiumPayment {
+  id               String            @id @default(uuid())
+  organizationId   String            @default(dbgenerated())
+  organization     Organization      @relation(fields: [organizationId], references: [id])
+  instalmentId     String            @unique
+  instalment       InvoiceInstalment @relation(fields: [instalmentId], references: [id], onDelete: Restrict)
+  paidOn           DateTime          @db.Date
+  /// The insurer's own receipt number or the transfer's reference.
+  reference        String?
+  /// The paper that shows it, where the office holds one.
+  proofDocumentId  String?
+  proofDocument    Document?         @relation("DirectPremiumPaymentProof", fields: [proofDocumentId], references: [id], onDelete: Restrict)
+  recordedByUserId String
+  recordedAt       DateTime          @default(now())
+
+  @@index([organizationId])
+}
+
+enum UnpaidPremiumCarriedWay {
+  /// Written as a debt on the office: the office pays the insurer from its own money.
+  OFFICE_DEBT
+  /// Set against the commission the insurer owes the office.
+  SET_AGAINST_COMMISSION
+}
+
+/// ITEM 10 — ART. 19/أ/٣, A DECLARED ACT (owner decision 126, place 2). An unpaid premium carried
+/// by the office. Written only with its declaration; the customer still owes it.
+model UnpaidPremiumCarriedByOffice {
+  id               String                  @id @default(uuid())
+  organizationId   String                  @default(dbgenerated())
+  organization     Organization            @relation(fields: [organizationId], references: [id])
+  instalmentId     String                  @unique
+  instalment       InvoiceInstalment       @relation(fields: [instalmentId], references: [id], onDelete: Restrict)
+  way              UnpaidPremiumCarriedWay
+  amount           Decimal                 @db.Decimal(18, 3)
+  occurredOn       DateTime                @db.Date
+  declaredActId    String                  @unique
+  declaredAct      DeclaredAct             @relation("UnpaidPremiumCarriedDeclaration", fields: [declaredActId], references: [id], onDelete: Restrict)
+  recordedByUserId String
+  recordedAt       DateTime                @default(now())
+
+  @@index([organizationId])
+}
+
+/// ITEM 9 — ART. 15/ح. The customer did not pay and the office told the insurer: the day and the paper.
+model InsurerNonPaymentNotice {
+  id               String            @id @default(uuid())
+  organizationId   String            @default(dbgenerated())
+  organization     Organization      @relation(fields: [organizationId], references: [id])
+  instalmentId     String
+  instalment       InvoiceInstalment @relation(fields: [instalmentId], references: [id], onDelete: Restrict)
+  insurerId        String
+  insurer          Insurer           @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  toldOn           DateTime          @db.Date
+  /// The letter or the message itself.
+  noticeDocumentId String
+  noticeDocument   Document          @relation("InsurerNonPaymentNoticePaper", fields: [noticeDocumentId], references: [id], onDelete: Restrict)
+  recordedByUserId String
+  recordedAt       DateTime          @default(now())
+
+  @@index([organizationId])
+  @@index([instalmentId])
+}
+
+/// ITEM 10 — ART. 16/ي/٨. The kinds of insurance whose premium the broker may not collect. A table
+/// the office can correct, born with the eleven of the instrument in its own words.
+model PremiumCollectionBarredKind {
+  id              String       @id @default(uuid())
+  organizationId  String       @default(dbgenerated())
+  organization    Organization @relation(fields: [organizationId], references: [id])
+  /// Its letter in the instrument (أ … ك), or empty for a kind the office added.
+  letter          String?
+  nameAr          String
+  inForce         Boolean      @default(true)
+  changedByUserId String?
+  changedAt       DateTime     @default(now())
+
+  lines PremiumCollectionBarredLine[]
+
+  @@index([organizationId])
+}
+
+/// The lines of insurance a barred kind covers in this office: one of the shared catalogue's, or one
+/// of the office's own.
+model PremiumCollectionBarredLine {
+  id                    String                      @id @default(uuid())
+  organizationId        String                      @default(dbgenerated())
+  organization          Organization                @relation(fields: [organizationId], references: [id])
+  kindId                String
+  kind                  PremiumCollectionBarredKind @relation(fields: [kindId], references: [id], onDelete: Cascade)
+  insuranceLineId       String?
+  insuranceLine         InsuranceLine?              @relation(fields: [insuranceLineId], references: [id], onDelete: Restrict)
+  officeInsuranceLineId String?
+  officeInsuranceLine   OfficeInsuranceLine?        @relation(fields: [officeInsuranceLineId], references: [id], onDelete: Restrict)
+
+  @@unique([kindId, insuranceLineId])
+  @@unique([kindId, officeInsuranceLineId])
+  @@index([organizationId])
+}
+
+/// ITEM 12 — CLAIM MONEY (owner decision 225/3, art. 15/ي/٢). Which way it went. Straight from the
+/// insurer to the customer is a fact with no movement; through the office it stands in the trust
+/// account under the customer's name until it is handed over, with a signed proof.
+model ClaimMoney {
+  id                  String       @id @default(uuid())
+  organizationId      String       @default(dbgenerated())
+  organization        Organization @relation(fields: [organizationId], references: [id])
+  claimId             String       @unique
+  claim               Claim        @relation(fields: [claimId], references: [id], onDelete: Restrict)
+  throughOffice       Boolean
+  amount              Decimal      @db.Decimal(18, 3)
+  /// Straight to the customer: the day the insurer paid him, as the office was told.
+  paidDirectOn        DateTime?    @db.Date
+  /// Through the office: the paper it was received on, the last day the law gives, the paper it
+  /// was handed over on and the customer's signed proof.
+  receivedVoucherId   String?
+  receivedVoucher     Voucher?     @relation("ClaimMoneyReceivedOn", fields: [receivedVoucherId], references: [id], onDelete: Restrict)
+  receivedOn          DateTime?    @db.Date
+  handOverDueOn       DateTime?    @db.Date
+  handedOverVoucherId String?
+  handedOverVoucher   Voucher?     @relation("ClaimMoneyHandedOverOn", fields: [handedOverVoucherId], references: [id], onDelete: Restrict)
+  handedOverOn        DateTime?    @db.Date
+  proofDocumentId     String?
+  proofDocument       Document?    @relation("ClaimMoneyHandOverProof", fields: [proofDocumentId], references: [id], onDelete: Restrict)
+  recordedByUserId    String
+  recordedAt          DateTime     @default(now())
+
+  @@index([organizationId])
+}
+
+enum DebtClosureDecision {
+  APPROVED
+  REFUSED
+}
+
+/// ITEM 15 (owner ruling 242/2) — A DEBT NOBODY WILL COLLECT, CLOSED BY TWO PEOPLE WITH A WRITTEN
+/// REASON. It is never counted as collected; what is owed to the insurer is not closed with it.
+model UncollectedDebtClosure {
+  id                String               @id @default(uuid())
+  organizationId    String               @default(dbgenerated())
+  organization      Organization         @relation(fields: [organizationId], references: [id])
+  instalmentId      String
+  instalment        InvoiceInstalment    @relation(fields: [instalmentId], references: [id], onDelete: Restrict)
+  /// What was still unpaid the day it was asked for.
+  amount            Decimal              @db.Decimal(18, 3)
+  reason            String
+  requestedByUserId String
+  requestedAt       DateTime             @default(now())
+  decision          DebtClosureDecision?
+  decisionReason    String?
+  decidedByUserId   String?
+  decidedAt         DateTime?
+
+  @@index([organizationId, requestedAt(sort: Desc)])
+  @@index([instalmentId])
 }
 
 /// Process 35-37 — commission reversal tied 1:1 to a negative
@@ -4491,6 +4995,10 @@ model Claim {
   adjuster           Adjuster?
   followUpAlerts     ClaimFollowUpAlert[]
   complaints         Complaint[]
+
+  // MODULE 8 item 12
+  moneyMovements MoneyMovement[]
+  claimMoney     ClaimMoney?
 
   @@unique([organizationId, claimNumber])
   @@index([policyId])
@@ -4909,6 +5417,11 @@ model Invoice {
   /// ⚠️ A warning with a reason, never a refusal: the instrument that says so is not held.
   splitReason String?
 
+  /// MODULE 8 (owner decision 241/1) — the rule that says what of this invoice is the insurer's.
+  /// Written when the invoice is raised and never changed after, so a later rule touches new
+  /// invoices only. Read through `insurerShareOf`, never compared at a call site.
+  insurerShareRule String @default("PREMIUM_TAX_FEES")
+
   instalments              InvoiceInstalment[]
   openingBalance           OpeningBalance?
   receipts                 Receipt[]
@@ -4967,28 +5480,45 @@ model InvoiceNumberCounter {
 /// invoice add up to it to the fils, and so do their premiums (`InvoiceInstalment_adds_up`, checked by
 /// the database when the transaction ends).
 model InvoiceInstalment {
-  id             String       @id @default(uuid())
+  id                  String       @id @default(uuid())
   /// Supplied by `tenantScopeExtension`, never by hand.
-  organizationId String       @default(dbgenerated())
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  invoiceId      String
-  invoice        Invoice      @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  sequence       Int
+  organizationId      String       @default(dbgenerated())
+  organization        Organization @relation(fields: [organizationId], references: [id])
+  invoiceId           String
+  invoice             Invoice      @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  sequence            Int
   /// What the customer pays on this instalment: its share of the premium, the tax and the fees.
-  amount         Decimal      @db.Decimal(18, 3)
+  amount              Decimal      @db.Decimal(18, 3)
   /// The part of `amount` that is premium, which is what goes to the insurer. ⛔ Never net.
-  premiumAmount  Decimal      @db.Decimal(18, 3)
-  dueDate        DateTime
+  premiumAmount       Decimal      @db.Decimal(18, 3)
+  /// MODULE 8 (owner decision 241/1) — the tax and the fees of this instalment, copied from the
+  /// insurer's own invoice and shared out with the premium. `amount` is the three together.
+  taxAmount           Decimal      @default(0) @db.Decimal(18, 3)
+  feesAmount          Decimal      @default(0) @db.Decimal(18, 3)
+  /// What has gone to the insurer of each of the three, so far.
+  remittedPremium     Decimal      @default(0) @db.Decimal(18, 3)
+  remittedTax         Decimal      @default(0) @db.Decimal(18, 3)
+  remittedFees        Decimal      @default(0) @db.Decimal(18, 3)
+  dueDate             DateTime
   /// When what was received reached `amount`.
-  collectedAt    DateTime?
-  reconciledAt   DateTime?
-  remittedAt     DateTime?
-  createdAt      DateTime     @default(now())
+  collectedAt         DateTime?
+  reconciledAt        DateTime?
+  /// When the whole of the insurer's share had gone: the REAL day of the last transfer.
+  remittedAt          DateTime?
+  /// MODULE 8 item 15 (owner ruling 242/2, written «القرار ٢٤٢» until its paper is filed) — a debt
+  /// nobody will collect, closed by two people. ⛔ Never counted as collected.
+  closedUncollectedAt DateTime?
+  createdAt           DateTime     @default(now())
 
-  receipts       Receipt[]
-  remittance     Remittance?
-  moneyMovements MoneyMovement[]
-  exceptions     ReconciliationException[]
+  receipts          Receipt[]
+  remittances       Remittance[]
+  moneyMovements    MoneyMovement[]
+  exceptions        ReconciliationException[]
+  directPayment     DirectPremiumPayment?
+  carriedByOffice   UnpaidPremiumCarriedByOffice?
+  cheques           Cheque[]
+  nonPaymentNotices InsurerNonPaymentNotice[]
+  debtClosures      UncollectedDebtClosure[]
 
   @@unique([invoiceId, sequence])
   @@index([organizationId])
@@ -5008,6 +5538,26 @@ enum MoneyMovementKind {
   RECEIPT
   REMITTANCE
   REFUND
+  /// MODULE 8 — what the insurer gives back for a customer, as its own credit states it.
+  REFUND_FROM_INSURER
+  /// Claim money received from the insurer for a customer, and handed over to him.
+  CLAIM_MONEY_IN
+  CLAIM_MONEY_OUT
+  /// Money of an insurer that no customer's record explains, and its going back.
+  INSURER_SURPLUS_IN
+  INSURER_SURPLUS_OUT
+  /// A movement on the trust account for another purpose, declared with its reason (art. 15/ك).
+  OTHER_PURPOSE_IN
+  OTHER_PURPOSE_OUT
+}
+
+/// MODULE 8 item 1 — whose money it is while it stands in the trust account. Every movement that
+/// touches the trust account names exactly one, so the accounts inside the ledger come to the
+/// balance of the trust account at every moment.
+enum MoneyHolder {
+  CUSTOMER
+  INSURER
+  OFFICE
 }
 
 /// MODULE 7 ITEMS 7 AND 8 — EVERY MOVEMENT OF MONEY HAS TWO SIDES FROM ITS FIRST LINE. Written in the
@@ -5032,8 +5582,9 @@ model MoneyMovement {
   rateDate       DateTime?
   rateSource     String?
 
-  customerId   String
-  customer     Customer           @relation(fields: [customerId], references: [id])
+  /// Null only where the money is an insurer's or the office's own (`heldFor`), with no customer in it.
+  customerId   String?
+  customer     Customer?          @relation(fields: [customerId], references: [id], onDelete: Restrict)
   insurerId    String?
   insurer      Insurer?           @relation(fields: [insurerId], references: [id], onDelete: Restrict)
   policyId     String?
@@ -5044,8 +5595,23 @@ model MoneyMovement {
   receipt      Receipt?           @relation(fields: [receiptId], references: [id], onDelete: Restrict)
   remittanceId String?            @unique
   remittance   Remittance?        @relation(fields: [remittanceId], references: [id], onDelete: Restrict)
-  refundId     String?            @unique
+  /// MODULE 8 item 11 — a refund has several movements now: what the insurer gave back, what was
+  /// paid out, and a kept balance used later. So this is no longer unique.
+  refundId     String?
   refund       Refund?            @relation(fields: [refundId], references: [id], onDelete: Restrict)
+
+  /// MODULE 8 item 4 — the numbered paper this movement is written on. One paper may carry several
+  /// movements (a transfer that pays several instalments).
+  voucherId      String?
+  voucher        Voucher?      @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+  /// MODULE 8 item 1 — the trust account it passed through, where the office has registered one.
+  trustAccountId String?
+  trustAccount   TrustAccount? @relation(fields: [trustAccountId], references: [id], onDelete: Restrict)
+  /// Whose money it is while it stands in the trust account. Set on every movement that touches it.
+  heldFor        MoneyHolder?
+  /// MODULE 8 item 12 — the claim whose money this is.
+  claimId        String?
+  claim          Claim?        @relation(fields: [claimId], references: [id], onDelete: Restrict)
 
   occurredAt               DateTime
   recordedAt               DateTime                @default(now())
@@ -5061,6 +5627,9 @@ model MoneyMovement {
   @@index([insurerId])
   @@index([policyId])
   @@index([instalmentId])
+  @@index([refundId])
+  @@index([voucherId])
+  @@index([claimId])
 }
 
 model Receipt {
@@ -5077,7 +5646,8 @@ model Receipt {
   /// In the invoice's own currency. What the customer handed over is on its `MoneyMovement`.
   amount           Decimal           @db.Decimal(18, 3)
   receivedAt       DateTime          @default(now())
-  method           String? // bank_transfer | cheque | card | cash
+  /// The means of payment: one of `PAYMENT_MEANS` (module 8 item 3). The four old words are among them.
+  method           String?
   /// Process 32 — the client's payment/bank/voucher reference for this
   /// instalment, and the idempotency key for the collection endpoint.
   ///
@@ -5094,13 +5664,17 @@ model Receipt {
   /// (optional). When set, `method` is derived from the channel's `channelType`.
   paymentChannelId String?
   paymentChannel   PaymentChannel?   @relation(fields: [paymentChannelId], references: [id])
+  /// MODULE 8 item 4 — the numbered receipt voucher («سند قبض») this receipt is written on.
+  voucherId        String?
+  voucher          Voucher?          @relation(fields: [voucherId], references: [id], onDelete: Restrict)
 
-  remittance    Remittance?
+  remittances   Remittance[]
   moneyMovement MoneyMovement?
 
   @@index([invoiceId, receivedAt])
   @@index([instalmentId])
   @@index([organizationId])
+  @@index([voucherId])
 }
 
 /// Process 32/34 — remittance to insurer per agreed arrangement (broker may
@@ -5111,14 +5685,23 @@ model Remittance {
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
   organizationId   String            @default(dbgenerated())
   organization     Organization      @relation(fields: [organizationId], references: [id])
-  receiptId        String            @unique
-  receipt          Receipt           @relation(fields: [receiptId], references: [id])
-  /// Module 7 item 5 — one remittance per instalment.
-  instalmentId     String            @unique
+  /// The receipt it follows. Null only where the office paid from its own money (art. 19/أ/٣, declared).
+  receiptId        String?
+  receipt          Receipt?          @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  /// MODULE 8 — an instalment may be remitted in more than one transfer (what was left of an old
+  /// invoice's tax and fees), so this is no longer unique. Once per transfer: `voucherId` + this.
+  instalmentId     String
   instalment       InvoiceInstalment @relation(fields: [instalmentId], references: [id])
   insurerId        String
   insurer          Insurer           @relation(fields: [insurerId], references: [id])
+  /// The three parts together.
   amount           Decimal           @db.Decimal(18, 3)
+  premiumPart      Decimal           @default(0) @db.Decimal(18, 3)
+  taxPart          Decimal           @default(0) @db.Decimal(18, 3)
+  feesPart         Decimal           @default(0) @db.Decimal(18, 3)
+  /// The transfer it went in: the payment voucher («سند صرف») with its real day and reference.
+  voucherId        String?
+  voucher          Voucher?          @relation(fields: [voucherId], references: [id], onDelete: Restrict)
   remittedAt       DateTime?
   /// Process 38 — the approved insurer PaymentChannel the funds went out on
   /// (optional).
@@ -5127,7 +5710,10 @@ model Remittance {
 
   moneyMovement MoneyMovement?
 
+  @@unique([voucherId, instalmentId])
   @@index([organizationId])
+  @@index([instalmentId])
+  @@index([receiptId])
 }
 
 /// Process 38 — a governed, approved payment channel for a customer (money IN,
@@ -8181,7 +8767,8 @@ model InsuranceLine {
   brokerRelationLines   BrokerRelationLine[]
 
   // MODULE 4
-  mandateLines MandateLine[]
+  mandateLines                 MandateLine[]
+  premiumCollectionBarredLines PremiumCollectionBarredLine[]
 
   @@index([category, displayOrder])
 }
@@ -8677,7 +9264,8 @@ model OfficeInsuranceLine {
   brokerRelationLines   BrokerRelationLine[]
 
   // MODULE 4
-  mandateLines MandateLine[]
+  mandateLines                 MandateLine[]
+  premiumCollectionBarredLines PremiumCollectionBarredLine[]
 
   /// Once per office, per script.
   @@unique([organizationId, canonicalEn])
@@ -9083,8 +9671,12 @@ model Insurer {
   violationReports InsurerViolationReport[]
 
   // MODULE 7
-  moneyMovements  MoneyMovement[]
-  openingBalances OpeningBalance[]
+  moneyMovements           MoneyMovement[]
+  openingBalances          OpeningBalance[]
+  vouchers                 Voucher[]
+  moneyDifferences         MoneyDifference[]
+  cheques                  Cheque[]
+  insurerNonPaymentNotices InsurerNonPaymentNotice[]
 
   @@unique([organizationId, insurerMasterId])
   /// The target of `InsurerOfferedLine`'s composite foreign key — the same
@@ -9445,6 +10037,14 @@ model Document {
   coBrokeragePaper      CoBrokeragePaper?
   replacedMedicalReport ReplacedMedicalReport?
   officeDataExportPart  OfficeDataExportPart?
+
+  // MODULE 8
+  refundKeptConsents         Refund[]                  @relation("RefundKeptConsentPaper")
+  trustAccountStatement      TrustAccountStatement?    @relation("TrustAccountStatementPaper")
+  chequePictures             Cheque[]                  @relation("ChequePicture")
+  directPremiumPaymentProofs DirectPremiumPayment[]    @relation("DirectPremiumPaymentProof")
+  insurerNonPaymentNotices   InsurerNonPaymentNotice[] @relation("InsurerNonPaymentNoticePaper")
+  claimMoneyProofs           ClaimMoney[]              @relation("ClaimMoneyHandOverProof")
 
   @@index([policyId])
   @@index([customerId])
@@ -10797,6 +11397,8 @@ model DeclaredAct {
   /// without a resolvable address (a scheduler, a console script), and a column that lies about
   /// having one is worse than one that admits it does not.
   networkAddress           String?
+
+  unpaidPremiumCarried UnpaidPremiumCarriedByOffice? @relation("UnpaidPremiumCarriedDeclaration")
 
   @@index([organizationId, actedAt(sort: Desc)])
   @@index([organizationId, site])

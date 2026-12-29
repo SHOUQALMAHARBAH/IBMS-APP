@@ -1,3 +1,4 @@
+import { transferToday } from './utils/transfer';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -57,7 +58,7 @@ interface InvoiceBody {
   status: string;
   totalAmount: string;
   commissionAmount: string;
-  premiumToInsurer: string;
+  insurerShare: { premium: string; tax: string; fees: string; total: string };
   invoiceNumber: { series: string; year: number; sequence: number } | null;
   cancellation: { byName: string | null; reason: string } | null;
   grossCorrection: { totalBefore: string; commissionBefore: string } | null;
@@ -108,6 +109,7 @@ const invoiceRow = (
     organizationId: as.organizationId,
     premiumAmount: '1000.000',
     totalAmount: (extra.totalAmount as string | undefined) ?? '1000.000',
+    taxAmount: (extra.taxAmount as string | undefined) ?? '0.000',
     dueDate: (extra.dueDate as Date | undefined) ?? new Date(inDays(30)),
   };
   return {
@@ -209,7 +211,12 @@ describe('gross, never net', () => {
         totalAmount: '1080.000',
       }),
     });
-    expect((await read(row.id)).premiumToInsurer).toBe('1000.000');
+    // Module 8 (owner decision 241/1): the insurer's share is the premium WITH its tax.
+    expect((await read(row.id)).insurerShare).toMatchObject({
+      premium: '1000.000',
+      tax: '80.000',
+      total: '1080.000',
+    });
     // The old net figure — premium + tax − commission — no longer settles it.
     const partial = await post(`/invoices/${row.id}/receipt`, a, {
       amount: '960.000',
@@ -221,11 +228,16 @@ describe('gross, never net', () => {
       reference: `${FIXTURE}-r2`,
     }).expect(201);
     await post(`/invoices/${row.id}/reconcile`, a).expect(201);
-    await post(`/invoices/${row.id}/remittance`, a).expect(201);
+    await post(`/invoices/${row.id}/remittance`, a, transferToday()).expect(
+      201,
+    );
     const sent = await rawPrisma.remittance.findFirstOrThrow({
       where: { receipt: { invoiceId: row.id } },
     });
-    expect(sent.amount.toFixed(3)).toBe('1000.000');
+    expect(sent.amount.toFixed(3)).toBe('1080.000');
+    expect(
+      [sent.premiumPart, sent.taxPart, sent.feesPart].map((p) => p.toFixed(3)),
+    ).toEqual(['1000.000', '80.000', '0.000']);
   });
 
   it('an invoice raised net before the change is recomputed, dated, and keeps what it was', async () => {
@@ -250,6 +262,16 @@ describe('gross, never net', () => {
         await tx.$executeRawUnsafe(
           'ALTER TABLE "Invoice" DROP CONSTRAINT "Invoice_total_is_gross"',
         );
+        // A net total is less than its premium, which an instalment's three amounts cannot say
+        // either (module 8): those rules did not exist then, and go with the same thrown-away work.
+        for (const rule of [
+          'InvoiceInstalment_figures',
+          'InvoiceInstalment_remitted_within_its_parts',
+        ]) {
+          await tx.$executeRawUnsafe(
+            `ALTER TABLE "InvoiceInstalment" DROP CONSTRAINT "${rule}"`,
+          );
+        }
         const net = await tx.invoice.create({
           data: invoiceRow(a, policy, { totalAmount: '880.000' }),
         });
@@ -351,7 +373,11 @@ describe('gross, never net', () => {
     const short = await written('880.000');
     const whole = await written('1000.000');
 
-    const refused = await post(`/invoices/${short}/remittance`, a).expect(422);
+    const refused = await post(
+      `/invoices/${short}/remittance`,
+      a,
+      transferToday(),
+    ).expect(422);
     expect((refused.body as { code: string }).code).toBe(
       'REMITTANCE_NEEDS_THE_WHOLE_COLLECTION',
     );
@@ -368,7 +394,7 @@ describe('gross, never net', () => {
       reference: `${FIXTURE}-left`,
     }).expect(201);
     await post(`/invoices/${short}/reconcile`, a).expect(201);
-    await post(`/invoices/${short}/remittance`, a).expect(201);
+    await post(`/invoices/${short}/remittance`, a, transferToday()).expect(201);
     expect((await read(short)).status).toBe('REMITTED');
   });
 });

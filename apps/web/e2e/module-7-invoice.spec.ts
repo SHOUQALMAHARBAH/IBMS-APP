@@ -19,7 +19,6 @@ const invoice = (over: Record<string, unknown> = {}) =>
     feesAmount: '5.000',
     commissionAmount: '120.000',
     totalAmount: '1085.000',
-    premiumToInsurer: '1000.000',
     currency: 'JOD',
     dueDate: '2026-12-31T00:00:00.000Z',
     status: 'INVOICED',

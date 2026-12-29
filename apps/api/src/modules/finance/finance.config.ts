@@ -15,6 +15,13 @@ import {
   sumMoney,
 } from '../../common/money.util';
 import { unanimousGroupName } from '../../common/group-name.util';
+import {
+  insurerShareLeft,
+  insurerShareOf,
+  remittedOf,
+  type RemittedSoFar,
+  type ThreeAmounts,
+} from './insurer-share';
 import { resolveInsurerNamePair } from '../../repositories/insurer-identity';
 import {
   insuranceLineNameAr,
@@ -380,25 +387,26 @@ export function paymentChannelAuditSnapshot(input: {
 }
 
 /**
- * Process 32 — what goes to the insurer once the customer has paid: THE WHOLE PREMIUM (module 7,
- * owner decision 225, and ruling 1 of 9 October). It was the premium less the commission until
- * 28 December 2026.
+ * Process 32 — what goes to the insurer once the customer has paid.
  *
- * 🔴 GROSS, NEVER NET. Premium 1,000 and commission 120 are two movements: a thousand goes to the
- * company, and a hundred and twenty comes from it to the office on a day of its own. 880 is a figure
- * nobody paid and nobody received, and it is what made the insurer's statement and this product
- * disagree on every policy.
+ * 🔴 GROSS, NEVER NET (module 7, owner decision 225, «قرارات ٩ تشرين الأول» رقم ١). Premium 1,000 and
+ * commission 120 are two movements: a thousand goes to the company, and a hundred and twenty comes
+ * from it to the office on a day of its own. 880 is a figure nobody paid and nobody received.
  *
- * ⛔ IT TAKES ONE ARGUMENT, and `gross-never-net.spec.ts` refuses the commission in all four places
- * that read it: the invoice, the remittance, the insurer accounts and the reconciliation.
- *
- * Tax and fees stay out of it, as they always did — who passes them on is a question for the owner.
+ * 🔴 AND WITH ITS TAX AND ITS FEES (module 8, owner decision 241/1): they are the insurer's, all of
+ * them. The rule is written once, in `insurer-share.ts`, and every reader calls `insurerShareOf`
+ * with the rule the invoice was raised under — the remittance, the insurer accounts, the bank
+ * matching, the reports, the statement. ⛔ None of them reads the commission
+ * (`gross-never-net.spec.ts`).
  */
-export function computeRemittanceAmount(
-  premiumAmount: Prisma.Decimal | string,
-): Prisma.Decimal {
-  return quantizeMoney(premiumAmount);
-}
+export {
+  commissionBaseOf,
+  CURRENT_INSURER_SHARE_RULE,
+  insurerShareIsSent,
+  insurerShareLeft,
+  insurerShareOf,
+  remittedOf,
+} from './insurer-share';
 
 export interface InvoiceFigureInputs {
   /** Carried from `Policy.issuedPremium`. */
@@ -522,10 +530,32 @@ export interface InvoiceReceiptView {
 export interface InvoiceRemittanceView {
   id: string;
   amount: string;
+  /** Module 8 — what of it is premium, tax and fees. */
+  premiumPart: string;
+  taxPart: string;
+  feesPart: string;
   insurerId: string;
   /** Process 38 — the approved insurer payment channel used (or null). */
   paymentChannelId: string | null;
+  /** The real day of the transfer (module 8, owner decision 241/3) — not the day it was written. */
   remittedAt: string | null;
+  /** The numbered payment paper it is on, «2026/14», and the transfer's own reference. Null on a
+   * remittance from before papers were numbered that the migration could not tie to one. */
+  voucherNumber: string | null;
+  reference: string | null;
+}
+
+/** Module 8 — the insurer's share of an instalment or an invoice: owed, gone and left, by part. */
+export interface InsurerShareView {
+  premium: string;
+  tax: string;
+  fees: string;
+  total: string;
+  sent: string;
+  left: string;
+  leftPremium: string;
+  leftTax: string;
+  leftFees: string;
 }
 
 /** Module 7 item 5 — one instalment with its three dates: due, collected, remitted. */
@@ -534,13 +564,23 @@ export interface InvoiceInstalmentView {
   sequence: number;
   amount: string;
   premiumAmount: string;
+  /** Module 8 — this instalment's part of the tax and of the fees. */
+  taxAmount: string;
+  feesAmount: string;
   dueDate: string;
   collectedAmount: string;
   outstandingAmount: string;
   collectedAt: string | null;
   reconciledAt: string | null;
+  /** Set once ALL of the insurer's share of it has gone. */
   remittedAt: string | null;
+  /** The last of what went, or null. Kept for callers that ask «was anything sent». */
   remittance: InvoiceRemittanceView | null;
+  /** Every transfer that carried a part of it, oldest first. */
+  remittances: InvoiceRemittanceView[];
+  insurerShare: InsurerShareView;
+  /** Something went to the insurer and something is left: «باقٍ لشركة التأمين». */
+  partlyRemitted: boolean;
 }
 
 /** Module 7 items 7 and 8 — what moved, from whom and to whom, in the currency it moved in. */
@@ -576,9 +616,12 @@ export interface InvoiceView {
   createdAt: string;
   /** Module 7 item 4 — null only on an opening balance. */
   invoiceNumber: InvoiceNumberView | null;
-  /** Process 32 — what goes to the insurer: the whole premium. Computed here so the UI never does
+  /** What goes to the insurer on the whole invoice: its premium, its tax and its fees (module 8,
+   * owner decision 241/1), with what has gone and what is left. Computed here so the UI never does
    * money math. */
-  premiumToInsurer: string;
+  insurerShare: InsurerShareView;
+  /** The name of the rule the invoice was raised under. */
+  insurerShareRule: string;
   /** Module 7 item 2 — an invoice raised while the commission was still subtracted: what it said
    * then, and the day it was recomputed. Null when it was gross from its first day. */
   grossCorrection: {
@@ -643,10 +686,14 @@ export interface MoneyMovementRow {
 export interface InvoiceRemittanceRow {
   id: string;
   amount: Prisma.Decimal;
+  premiumPart: Prisma.Decimal;
+  taxPart: Prisma.Decimal;
+  feesPart: Prisma.Decimal;
   insurerId: string;
   paymentChannelId: string | null;
   remittedAt: Date | null;
   moneyMovement?: MoneyMovementRow | null;
+  voucher?: { year: number; number: number; reference: string | null } | null;
 }
 
 export interface InvoiceInstalmentRow {
@@ -654,11 +701,16 @@ export interface InvoiceInstalmentRow {
   sequence: number;
   amount: Prisma.Decimal;
   premiumAmount: Prisma.Decimal;
+  taxAmount: Prisma.Decimal;
+  feesAmount: Prisma.Decimal;
+  remittedPremium: Prisma.Decimal;
+  remittedTax: Prisma.Decimal;
+  remittedFees: Prisma.Decimal;
   dueDate: Date;
   collectedAt: Date | null;
   reconciledAt: Date | null;
   remittedAt: Date | null;
-  remittance: InvoiceRemittanceRow | null;
+  remittances: InvoiceRemittanceRow[];
 }
 
 export interface InvoiceReceiptRow {
@@ -685,6 +737,7 @@ export interface InvoiceRow extends InvoiceNumberColumns {
   dueDate: Date;
   status: InvoiceStatus;
   createdAt: Date;
+  insurerShareRule: string;
   totalBeforeGrossCorrection: Prisma.Decimal | null;
   commissionBeforeGrossCorrection: Prisma.Decimal | null;
   grossCorrectedAt: Date | null;
@@ -830,9 +883,36 @@ function remittanceView(row: InvoiceRemittanceRow): InvoiceRemittanceView {
   return {
     id: row.id,
     amount: formatMoney(row.amount),
+    premiumPart: formatMoney(row.premiumPart),
+    taxPart: formatMoney(row.taxPart),
+    feesPart: formatMoney(row.feesPart),
     insurerId: row.insurerId,
     paymentChannelId: row.paymentChannelId,
     remittedAt: row.remittedAt?.toISOString() ?? null,
+    voucherNumber: row.voucher
+      ? `${row.voucher.year}/${row.voucher.number}`
+      : null,
+    reference: row.voucher?.reference ?? null,
+  };
+}
+
+/** The insurer's share of these amounts under `rule`, with what has gone and what is left. */
+export function insurerShareView(
+  rule: string,
+  of: ThreeAmounts & RemittedSoFar,
+): InsurerShareView {
+  const owed = insurerShareOf(rule, of);
+  const left = insurerShareLeft(rule, of);
+  return {
+    premium: formatMoney(owed.premium),
+    tax: formatMoney(owed.tax),
+    fees: formatMoney(owed.fees),
+    total: formatMoney(owed.total),
+    sent: formatMoney(remittedOf(of).total),
+    left: formatMoney(left.total),
+    leftPremium: formatMoney(left.premium),
+    leftTax: formatMoney(left.tax),
+    leftFees: formatMoney(left.fees),
   };
 }
 
@@ -846,10 +926,12 @@ function movementViews(
       row: r.moneyMovement,
       sequence: sequenceOf.get(r.instalmentId) ?? null,
     })),
-    ...instalments.map((n) => ({
-      row: n.remittance?.moneyMovement,
-      sequence: n.sequence,
-    })),
+    ...instalments.flatMap((n) =>
+      n.remittances.map((sent) => ({
+        row: sent.moneyMovement,
+        sequence: n.sequence,
+      })),
+    ),
   ]
     .flatMap(({ row, sequence }) => (row ? [{ row, sequence }] : []))
     .sort((a, b) => a.row.occurredAt.getTime() - b.row.occurredAt.getTime())
@@ -877,8 +959,15 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
   // once the invoice is settled, the one that completed it.
   const latest = receipts.length > 0 ? receipts[receipts.length - 1] : null;
   const instalments = row.instalments ?? [];
-  const sent = instalments.flatMap((n) => (n.remittance ? [n.remittance] : []));
-  const allSent = sent.length > 0 && sent.length === instalments.length;
+  const sent = instalments.flatMap((n) => n.remittances);
+  // Sent means the WHOLE of the insurer's share of every instalment has gone.
+  const allSent =
+    sent.length > 0 && instalments.every((n) => n.remittedAt !== null);
+  const remittedParts = {
+    remittedPremium: sumMoney(instalments.map((n) => n.remittedPremium)),
+    remittedTax: sumMoney(instalments.map((n) => n.remittedTax)),
+    remittedFees: sumMoney(instalments.map((n) => n.remittedFees)),
+  };
   const lastSent = sent.reduce<InvoiceRemittanceRow | null>(
     (latest, r) =>
       latest &&
@@ -909,7 +998,11 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
     status: row.status,
     createdAt: row.createdAt.toISOString(),
     invoiceNumber: invoiceNumberOf(row),
-    premiumToInsurer: formatMoney(computeRemittanceAmount(row.premiumAmount)),
+    insurerShare: insurerShareView(row.insurerShareRule, {
+      ...row,
+      ...remittedParts,
+    }),
+    insurerShareRule: row.insurerShareRule,
     grossCorrection:
       row.grossCorrectedAt &&
       row.totalBeforeGrossCorrection &&
@@ -955,6 +1048,9 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
         ? {
             ...remittanceView(lastSent),
             amount: formatMoney(sumMoney(sent.map((r) => r.amount))),
+            premiumPart: formatMoney(remittedParts.remittedPremium),
+            taxPart: formatMoney(remittedParts.remittedTax),
+            feesPart: formatMoney(remittedParts.remittedFees),
           }
         : null,
     remittedAmount: formatMoney(sumMoney(sent.map((r) => r.amount))),
@@ -968,13 +1064,24 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
         sequence: n.sequence,
         amount: formatMoney(n.amount),
         premiumAmount: formatMoney(n.premiumAmount),
+        taxAmount: formatMoney(n.taxAmount),
+        feesAmount: formatMoney(n.feesAmount),
         dueDate: n.dueDate.toISOString(),
         collectedAmount: formatMoney(paid),
         outstandingAmount: formatMoney(left.lessThan(0) ? '0' : left),
         collectedAt: n.collectedAt?.toISOString() ?? null,
         reconciledAt: n.reconciledAt?.toISOString() ?? null,
         remittedAt: n.remittedAt?.toISOString() ?? null,
-        remittance: n.remittance ? remittanceView(n.remittance) : null,
+        remittance:
+          n.remittances.length > 0
+            ? remittanceView(n.remittances[n.remittances.length - 1])
+            : null,
+        remittances: n.remittances.map(remittanceView),
+        insurerShare: insurerShareView(row.insurerShareRule, n),
+        partlyRemitted:
+          n.remittances.length > 0 &&
+          compareMoney(insurerShareLeft(row.insurerShareRule, n).total, '0') >
+            0,
       };
     }),
     movements: movementViews(receipts, instalments),
@@ -1069,11 +1176,15 @@ export function receiptAuditSnapshot(input: {
 /** Process 32 — CREATE audit `afterValue` for a `Remittance` to an insurer. */
 export function remittanceAuditSnapshot(input: {
   remittanceId: string;
-  receiptId: string;
+  receiptId: string | null;
   invoiceId: string;
   instalmentId: string;
   insurerId: string;
   amount: Prisma.Decimal;
+  premiumPart: Prisma.Decimal;
+  taxPart: Prisma.Decimal;
+  feesPart: Prisma.Decimal;
+  voucherId: string | null;
   paymentChannelId: string | null;
   remittedAt: Date | null;
 }): Prisma.InputJsonObject {
@@ -1084,6 +1195,10 @@ export function remittanceAuditSnapshot(input: {
     instalmentId: input.instalmentId,
     insurerId: input.insurerId,
     amount: formatMoney(input.amount),
+    premiumPart: formatMoney(input.premiumPart),
+    taxPart: formatMoney(input.taxPart),
+    feesPart: formatMoney(input.feesPart),
+    voucherId: input.voucherId,
     paymentChannelId: input.paymentChannelId,
     remittedAt: input.remittedAt?.toISOString() ?? null,
   };
@@ -1095,7 +1210,10 @@ export function remittanceAuditSnapshot(input: {
  * name), never anything about the customer.
  */
 export function moneyMovementAuditSnapshot(
-  row: MoneyMovementRow & { customerId: string; insurerId: string | null },
+  row: MoneyMovementRow & {
+    customerId: string | null;
+    insurerId: string | null;
+  },
 ): Prisma.InputJsonObject {
   return {
     movementId: row.id,
@@ -1399,8 +1517,8 @@ function receivablesOf(
  * `RECONCILED → REMITTED` hop). So an **outstanding** obligation is a
  * collected-but-not-yet-remitted invoice — the broker is holding the client's
  * money that belongs to the insurer (Part 7.3). The amount owed per invoice is
- * the whole premium — exactly #32's `computeRemittanceAmount`
- * / the eventual `Remittance.amount` (tax + fees stay with the broker). The
+ * the insurer's share of the instalment that has not gone yet (`insurerShareLeft`: its premium,
+ * its tax and its fees — module 8, owner decision 241/1). The
  * **remitted** side is straight from the `Remittance` rows. All money through
  * `money.util.ts`.
  *
@@ -1425,9 +1543,16 @@ export interface InsurerObligationRow {
   /** The insurer's Arabic name, or null — contents §أ row ١١. From `resolveInsurerNamePair`, so
    *  it comes from the SAME chosen source as `insurerName` beside it. */
   insurerNameAr: string | null;
-  /** What is owed to the insurer on one instalment: the premium inside it — ⛔ the commission is not
-   * read here. */
+  /** The three amounts of one instalment, what has gone of each by the report's date, and the rule
+   * its invoice was raised under: what is owed is `insurerShareLeft` of these — ⛔ the commission is
+   * not read here. */
   premiumAmount: Prisma.Decimal | string;
+  taxAmount: Prisma.Decimal | string;
+  feesAmount: Prisma.Decimal | string;
+  remittedPremium: Prisma.Decimal | string;
+  remittedTax: Prisma.Decimal | string;
+  remittedFees: Prisma.Decimal | string;
+  insurerShareRule: string;
   isOpeningBalance: boolean;
   /** `Receipt.receivedAt` — when the broker received the client's money and the
    * obligation to the insurer arose. */
@@ -1514,8 +1639,8 @@ interface InsurerPayableAcc {
 
 /**
  * Process 34 — the accounts-payable / remittance-obligations report, grouped by
- * insurer. `outstandingAmount` pools each collected-but-unremitted invoice's
- * premium (`computeRemittanceAmount`);
+ * insurer. `outstandingAmount` pools what is left of the insurer's share of each collected
+ * instalment (`insurerShareLeft`);
  * `remittedAmount` pools the `Remittance.amount`s already paid. Both through
  * `sumMoney` — never an averaged or re-derived figure. Rows worst-first:
  * largest days-outstanding, then largest amount owed, then insurer name (fixed
@@ -1576,7 +1701,7 @@ function payablesOf(input: {
   const counted = new Set<string>();
   for (const o of input.obligations) {
     const acc = accFor(o.insurerId, o.insurerName, o.insurerNameAr);
-    acc.outstanding.push(computeRemittanceAmount(o.premiumAmount));
+    acc.outstanding.push(insurerShareLeft(o.insurerShareRule, o).total);
     // Counted by invoice, whatever number of its instalments is waiting.
     if (!counted.has(o.invoiceId)) acc.outstandingCount += 1;
     counted.add(o.invoiceId);
@@ -1618,8 +1743,8 @@ function payablesOf(input: {
         a.insurerName.localeCompare(b.insurerName, 'ar'),
     );
 
-  const allOutstanding = input.obligations.map((o) =>
-    computeRemittanceAmount(o.premiumAmount),
+  const allOutstanding = input.obligations.map(
+    (o) => insurerShareLeft(o.insurerShareRule, o).total,
   );
   const allRemitted = input.remittances.map((r) => quantizeMoney(r.amount));
 

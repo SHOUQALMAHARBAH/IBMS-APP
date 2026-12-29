@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { RetentionArchiveRepository } from '../../repositories/retention-archive.repository';
 import { InvoiceController } from './invoice.controller';
+import { InsurerTransferController } from './insurer-transfer.controller';
 import { OpeningBalanceController } from './opening-balance.controller';
 import { OpeningBalanceService } from './opening-balance.service';
 import { InvoiceService } from './invoice.service';
@@ -38,8 +39,8 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
  * D — Finance). `InvoiceService` raises the new-business premium `Invoice`
  * against an issued policy (#31); `CollectionService` drives it through the
  * cycle `INVOICED → COLLECTED → RECONCILED → REMITTED` — recording the
- * client's receipt, reconciling the collected funds, and remitting the net
- * premium (`premium − commission`) to the insurer, booking a
+ * client's receipt, reconciling the collected funds, and remitting the insurer's
+ * whole share (premium, tax and fees) to the insurer, booking a
  * `MoneyMovement` at each money movement (Part 7.3).
  *
  *   - AuditModule          -> AuditService (CREATE Invoice / Receipt /
@@ -116,6 +117,7 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
   ],
   controllers: [
     InvoiceController,
+    InsurerTransferController,
     ClientAccountingController,
     InsurerAccountingController,
     PaymentChannelController,

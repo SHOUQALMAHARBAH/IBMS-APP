@@ -222,6 +222,9 @@ export class InvoiceService {
     const instalments = planInstalments({
       totalAmount: figures.totalAmount,
       premiumAmount: figures.premiumAmount,
+      // Module 8 (owner decision 241/1): each instalment carries its part of the tax and the fees.
+      taxAmount: figures.taxAmount,
+      feesAmount: figures.feesAmount,
       rows: dto.instalments
         ? dto.instalments.map((n) => ({
             amount: n.amount,
