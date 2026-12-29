@@ -70,6 +70,7 @@ import {
   wizardNavStyle,
   beforeKycStyle,
   cardIntroStyle,
+  kindCardContentStyle,
   kindCardStyle,
   kindCardsStyle,
   kindChosenStyle,
@@ -1179,10 +1180,13 @@ export function CustomerOnboardingWizard() {
               >
                 <Card
                   style={customerType === kind ? kindChosenStyle : kindCardStyle}
+                  contentStyle={kindCardContentStyle}
                 >
                   <IconBadge name={icon} />
-                  <strong>{t(TYPE_LABEL_KEY[kind])}</strong>
-                  <span style={cardIntroStyle}>{t(hint)}</span>
+                  <strong data-kind-name="">{t(TYPE_LABEL_KEY[kind])}</strong>
+                  <span data-kind-hint="" style={cardIntroStyle}>
+                    {t(hint)}
+                  </span>
                 </Card>
               </OpenableCard>
             ))}
