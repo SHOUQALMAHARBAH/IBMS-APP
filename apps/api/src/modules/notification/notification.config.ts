@@ -199,6 +199,17 @@ export const NOTIFICATION_KINDS = [
   'erasure_waiting',
   'paper_deletion_near',
   'import_rows_deletion_near',
+  /*
+   * OWNER DECISION 241/5 — a paper uploaded for a form and not saved with it.
+   *
+   * `unsaved_paper_waiting`: the work was cut off (the browser closed, the session ended) and the paper
+   * is still there. ONE item for each form, with the papers that wait in it, so that it opens that
+   * form; a form still open does not ring (`UNSAVED_PAPER_RINGS_AFTER_MINUTES`).
+   * `unsaved_paper_deletion_near`: the notice the deletion waits for was written, read from the notice
+   * row like the two above.
+   */
+  'unsaved_paper_waiting',
+  'unsaved_paper_deletion_near',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

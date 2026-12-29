@@ -7,6 +7,11 @@ import { StaffVacancyGateService } from '../staff/staff-vacancy-gate.service';
 import { InsurerGateRepository } from '../../repositories/insurer-gate.repository';
 import { ErasureRepository } from '../../repositories/erasure.repository';
 import { RecordDeletionRepository } from '../../repositories/record-deletion.repository';
+import { UnsavedPaperRepository } from '../../repositories/unsaved-paper.repository';
+import {
+  formAddressWithPapers,
+  UNSAVED_PAPER_RINGS_AFTER_MINUTES,
+} from '../paper/unsaved-paper.config';
 import { PermissionsService } from '../rbac/services/permissions.service';
 import { noticeFor } from '../rbac/new-permission-mark.config';
 import { legalValueNameAr } from '../compliance-risk/legal-value-names.config';
@@ -56,6 +61,7 @@ export class NotificationService {
     private readonly vacancies: StaffVacancyGateService,
     private readonly erasures: ErasureRepository,
     private readonly deletions: RecordDeletionRepository,
+    private readonly unsavedPapers: UnsavedPaperRepository,
   ) {}
 
   async list(user: AuthenticatedUser): Promise<{
@@ -308,6 +314,15 @@ export class NotificationService {
         href: `/co-brokerage?tab=papers&paper=${notices.papers[0]}`,
       });
     }
+    items.push(
+      ...unsavedPaperItems(
+        await this.unsavedPapers.forBell(
+          user.id,
+          OFFICE_RECORDS_CODES.some((code) => granted.has(code)),
+          UNSAVED_PAPER_RINGS_AFTER_MINUTES,
+        ),
+      ),
+    );
     if (notices.rows > 0) {
       items.push({
         kind: 'import_rows_deletion_near',
@@ -414,4 +429,67 @@ export class NotificationService {
         return Promise.resolve(0);
     }
   }
+}
+
+/** Whoever may open «مستندات بلا سجل», where a closed account's unsaved papers are listed with their days. */
+const OFFICE_RECORDS_CODES = [
+  'retention-schedule.read',
+  'retention-schedule.update',
+  'retention-schedule.confirm',
+] as const;
+
+/**
+ * OWNER DECISION 241/5 — «one notice for a form, not one for each paper».
+ *
+ * A person's own papers are grouped by the form they were chosen in, and the item opens that form with
+ * the papers named in its address. A form says «about to be deleted» as soon as ONE of its papers was
+ * told about; until then it says only that papers wait in it, and only once they were left behind.
+ * A paper sent with no address is told about with nothing to open. Papers of a closed account, which
+ * nobody can save any more, are one item for whoever reads the office's records.
+ */
+export function unsavedPaperItems(
+  papers: readonly {
+    id: string;
+    formPath: string | null;
+    mine: boolean;
+    noticed: boolean;
+    leftBehind: boolean;
+  }[],
+): NotificationItem[] {
+  const items: NotificationItem[] = [];
+  const forms = new Map<string | null, { ids: string[]; noticed: boolean }>();
+  let ofClosedAccounts = 0;
+  for (const paper of papers) {
+    if (!paper.mine) {
+      ofClosedAccounts += 1;
+      continue;
+    }
+    if (!paper.noticed && !paper.leftBehind) continue;
+    const form = forms.get(paper.formPath) ?? { ids: [], noticed: false };
+    form.ids.push(paper.id);
+    form.noticed ||= paper.noticed;
+    forms.set(paper.formPath, form);
+  }
+  for (const [formPath, form] of forms) {
+    // Nothing to open and nothing about to happen: there is no act to offer.
+    if (formPath === null && !form.noticed) continue;
+    items.push({
+      kind: form.noticed
+        ? 'unsaved_paper_deletion_near'
+        : 'unsaved_paper_waiting',
+      count: form.ids.length,
+      severity: 'action',
+      href:
+        formPath === null ? null : formAddressWithPapers(formPath, form.ids),
+    });
+  }
+  if (ofClosedAccounts > 0) {
+    items.push({
+      kind: 'unsaved_paper_deletion_near',
+      count: ofClosedAccounts,
+      severity: 'warning',
+      href: '/office-records?tab=ownerless',
+    });
+  }
+  return items;
 }

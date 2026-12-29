@@ -817,6 +817,7 @@ model Organization {
   disposalBatchItems DisposalBatchItem[]
 
   recordDeletionNotices RecordDeletionNotice[]
+  unsavedPapers         UnsavedPaper[]
 
   coBrokeragePapers CoBrokeragePaper[]
 
@@ -2525,7 +2526,7 @@ model UltimateBeneficialOwner {
 /// drafts would be a second inbox nobody asked for. Re-opening the wizard resumes the one draft;
 /// pressing «ابدأ من جديد» discards it.
 model CustomerOnboardingDraft {
-  id              String        @id @default(uuid())
+  id              String         @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
   ///
@@ -2534,18 +2535,20 @@ model CustomerOnboardingDraft {
   /// creates it. Message 73 row 20 is why that sentence is here: `OrganizationWorkingWeek` shipped
   /// with `organizationId` and no policy at all, and only `scripts/from-empty.sh` could see it,
   /// because a spec runs as one office and a missing tenant filter is invisible from inside one.
-  organizationId  String        @default(dbgenerated())
-  organization    Organization  @relation(fields: [organizationId], references: [id])
+  organizationId  String         @default(dbgenerated())
+  organization    Organization   @relation(fields: [organizationId], references: [id])
   /// Whose draft. A half-filled customer is personal work in progress, not the office's shared
   /// queue: two officers onboarding two customers must not meet each other's typing.
   createdByUserId String
-  createdBy       User          @relation("CustomerOnboardingDraftAuthor", fields: [createdByUserId], references: [id])
+  createdBy       User           @relation("CustomerOnboardingDraftAuthor", fields: [createdByUserId], references: [id])
   /// Nullable because step 1 IS the type question — a draft may exist before it is answered, which
   /// is the state «she opened the wizard and typed a document reference first».
   customerType    CustomerType?
   payloadEnc      String // -- ENCRYPT
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  /// The uploaded papers this draft names (owner decision 241/5): kept for as long as it is.
+  unsavedPapers   UnsavedPaper[]
 
   @@unique([organizationId, createdByUserId])
   @@index([organizationId])
@@ -13724,6 +13727,8 @@ model DisposalBatchItem {
 enum DeletionNoticeKind {
   CO_BROKERAGE_PAPER
   IMPORT_ROW
+  /// A paper uploaded for a form and never saved with it (owner decision 241/5).
+  UNSAVED_PAPER
 }
 
 /// The written notice without which nothing is deleted (owner decision 233/2). `writtenAt` is the
@@ -13737,6 +13742,9 @@ model RecordDeletionNotice {
   coBrokeragePaper   CoBrokeragePaper?  @relation(fields: [coBrokeragePaperId], references: [id], onDelete: Restrict)
   importIssueId      String?            @unique
   importIssue        LegacyImportIssue? @relation(fields: [importIssueId], references: [id], onDelete: Cascade)
+  /// A paper its uploader removes himself takes its notice with it.
+  unsavedPaperId     String?            @unique
+  unsavedPaper       UnsavedPaper?      @relation(fields: [unsavedPaperId], references: [id], onDelete: Cascade)
   /// Who is told by name. Null when his account is closed: then the holders of the code are told.
   notifiedUserId     String?
   writtenAt          DateTime           @default(now())
@@ -13761,6 +13769,37 @@ model CoBrokeragePaper {
 
   @@index([organizationId])
   @@index([customerId])
+}
+
+/// OWNER DECISION 241/5 — a paper uploaded for a form and not saved with it yet. One row for each,
+/// from the upload until the act that files the paper, or until its uploader removes it.
+///
+/// ⛔ `paperId` IS THE DOCUMENT'S ID, AND IT IS NEITHER A RELATION NOR NAMED «…documentId». A column
+/// of that name would make `document_owner_queries()` read this row as the paper's OWNER and take it
+/// off «مستندات بلا سجل»; a foreign key to `Document` would make `co_brokerage_paper_is_attached`
+/// count it as attached to a record. This row says where a paper came from, never whose it is.
+model UnsavedPaper {
+  id               String                   @id @default(uuid())
+  organizationId   String                   @default(dbgenerated())
+  organization     Organization             @relation(fields: [organizationId], references: [id])
+  paperId          String                   @unique
+  uploadedByUserId String
+  /// The form's own address inside the app, so the bell can open it again. Ids and fixed words only.
+  formPath         String?
+  /// The name of the box the paper was chosen in.
+  boxName          String?
+  /// The database's own clock: the seven days are measured from it.
+  uploadedAt       DateTime                 @default(now())
+  /// The kept draft that names this paper. While one does, the paper is never deleted for being unsaved.
+  keptByDraftId    String?
+  keptByDraft      CustomerOnboardingDraft? @relation(fields: [keptByDraftId], references: [id], onDelete: SetNull)
+  /// The day its bytes were removed for having stayed unsaved. Written by `erase_under_rule` alone.
+  deletedAt        DateTime?
+  notice           RecordDeletionNotice?
+
+  @@index([organizationId])
+  @@index([uploadedByUserId])
+  @@index([keptByDraftId])
 }
 
 /// A medical report that another one replaced (owner decision 234/9): its bytes go seven days later.

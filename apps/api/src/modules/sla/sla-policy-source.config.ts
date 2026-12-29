@@ -250,6 +250,14 @@ export const SLA_POLICY_SOURCES: Readonly<Record<string, SlaPolicySource>> = {
     rationale:
       'After how many days a co-brokerage paper that was attached to no agreement is deleted. An office default (owner decision 233/2), never fewer than seven.',
   },
+  unsaved_paper: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'After how many days a paper that was uploaded for a form and never saved with it is deleted. An office default (owner decision 241/5), never fewer than seven.',
+  },
   deletion_notice_lead: {
     sourceType: 'INTERNAL_POLICY',
     sourceReference: null,

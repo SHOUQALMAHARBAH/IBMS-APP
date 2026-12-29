@@ -6,12 +6,17 @@ import {
   type LoosePaper,
 } from '../../repositories/record-deletion.repository';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
+import {
+  UnsavedPaperRepository,
+  type WaitingUnsavedPaper,
+} from '../../repositories/unsaved-paper.repository';
 import { ErasureService } from './erasure.service';
 
 export const LOOSE_PAPER_WORKFLOW = 'unattached_paper';
 export const NOTICE_LEAD_WORKFLOW = 'deletion_notice_lead';
 export const REPLACED_REPORT_WORKFLOW = 'replaced_medical_report';
 export const REFUSED_ROW_WORKFLOW = 'refused_import_row';
+export const UNSAVED_PAPER_WORKFLOW = 'unsaved_paper';
 
 const DAY_MS = 86_400_000;
 
@@ -22,10 +27,11 @@ export interface SweepResult {
   rowsEmptied: number;
   /** OWNER DECISION 242/3 — copies of the office whose sealed file was deleted at the end of its period. */
   copiesDeleted: number;
+  unsavedPapersDeleted: number;
 }
 
 /**
- * MODULE 11 — the nightly half of owner decisions 233/2, 234/9 and 234/17.
+ * MODULE 11 — the nightly half of owner decisions 233/2, 234/9 and 234/17, and of 241/5.
  *
  * The order is the rule: a notice first, and the deletion only when that notice is old enough. A
  * scheduler that stood still for a month writes the notices on the first night and deletes two nights
@@ -40,6 +46,7 @@ export class RecordDeletionService {
     private readonly durations: SlaTimerService,
     private readonly erasure: ErasureService,
     private readonly audit: AuditService,
+    private readonly unsavedPapers: UnsavedPaperRepository,
   ) {}
 
   async sweep(systemUserId: string, now = new Date()): Promise<SweepResult> {
@@ -49,13 +56,16 @@ export class RecordDeletionService {
       reportsDeleted: 0,
       rowsEmptied: 0,
       copiesDeleted: 0,
+      unsavedPapersDeleted: 0,
     };
-    const [paperDays, leadDays, reportDays, rowDays] = await Promise.all([
-      this.days(LOOSE_PAPER_WORKFLOW, now),
-      this.days(NOTICE_LEAD_WORKFLOW, now),
-      this.days(REPLACED_REPORT_WORKFLOW, now),
-      this.days(REFUSED_ROW_WORKFLOW, now),
-    ]);
+    const [paperDays, leadDays, reportDays, rowDays, unsavedDays] =
+      await Promise.all([
+        this.days(LOOSE_PAPER_WORKFLOW, now),
+        this.days(NOTICE_LEAD_WORKFLOW, now),
+        this.days(REPLACED_REPORT_WORKFLOW, now),
+        this.days(REFUSED_ROW_WORKFLOW, now),
+        this.days(UNSAVED_PAPER_WORKFLOW, now),
+      ]);
     const before = (days: number) => new Date(now.getTime() - days * DAY_MS);
 
     // 1. Unattached co-brokerage papers.
@@ -147,6 +157,35 @@ export class RecordDeletionService {
         afterValue: { fileDeleted: true, periodEnded: true },
       });
     });
+
+    // 5. Papers uploaded for a form and never saved with it (owner decision 241/5). The list leaves out
+    //    every paper that was filed, that a record names or that a kept draft names; the erasure asks
+    //    again under its own lock.
+    const unsaved = await this.unsavedPapers.waiting();
+    const uploaders = await this.rows.activeUserIds(
+      unsaved.map((p) => p.uploadedByUserId),
+    );
+    await this.each(unsaved, async (paper) => {
+      if (
+        paper.noticeWrittenAt === null &&
+        paper.uploadedAt <= before(unsavedDays - leadDays)
+      ) {
+        await this.rows.writeNotice(
+          'UNSAVED_PAPER',
+          paper.id,
+          uploaders.has(paper.uploadedByUserId) ? paper.uploadedByUserId : null,
+        );
+        result.noticesWritten += 1;
+        return;
+      }
+      if (
+        paper.noticeWrittenAt !== null &&
+        paper.uploadedAt <= before(unsavedDays) &&
+        (await this.deleteUnsavedPaper(paper, systemUserId))
+      ) {
+        result.unsavedPapersDeleted += 1;
+      }
+    });
     if (Object.values(result).some((n) => n > 0)) {
       this.logger.log(`Deletion sweep: ${JSON.stringify(result)}`);
     }
@@ -193,6 +232,22 @@ export class RecordDeletionService {
         customerId: paper.customerId,
         unattached: true,
       },
+    });
+    return true;
+  }
+
+  private async deleteUnsavedPaper(
+    paper: WaitingUnsavedPaper,
+    systemUserId: string,
+  ): Promise<boolean> {
+    const answer = await this.erasure.run('UNSAVED_PAPER', paper.id);
+    if (!answer.erased) return false;
+    await this.audit.record({
+      userId: systemUserId,
+      action: 'DELETE',
+      entityType: 'UnsavedPaper',
+      entityId: paper.id,
+      afterValue: { documentId: paper.paperId, unsaved: true },
     });
     return true;
   }

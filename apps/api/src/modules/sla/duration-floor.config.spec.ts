@@ -3,10 +3,11 @@ import { DURATION_FLOOR_DAYS, isBelowFloor } from './duration-floor.config';
 import { SLA_REGISTRY } from './sla-registry.config';
 
 describe('the waits before a deletion (owner decisions 233/2, 234, 240)', () => {
-  it('names the five and the figure the decisions state', () => {
+  it('names the six and the figure the decisions state', () => {
     expect(DURATION_FLOOR_DAYS).toEqual({
       erasure_cancellation_window: 7,
       unattached_paper: 7,
+      unsaved_paper: 7,
       deletion_notice_lead: 2,
       replaced_medical_report: 7,
       refused_import_row: 30,

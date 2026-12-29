@@ -51,6 +51,8 @@ const EXPECTED_NON_PDPL_WORKFLOW_NAMES = [
   // Module 11 — the waits before a deletion, and the staff alert. The office's own.
   'erasure_cancellation_window',
   'unattached_paper',
+  // Module 8 — a paper uploaded for a form and never saved with it (owner decision 241/5).
+  'unsaved_paper',
   'deletion_notice_lead',
   'replaced_medical_report',
   'refused_import_row',
@@ -89,6 +91,7 @@ describe('SLA_REGISTRY', () => {
       'mandate_ending_soon',
       'erasure_cancellation_window',
       'unattached_paper',
+      'unsaved_paper',
       'deletion_notice_lead',
       'replaced_medical_report',
       'refused_import_row',
@@ -146,6 +149,7 @@ describe('SLA_REGISTRY', () => {
       mandate_ending_soon: /Owner decision 236/,
       erasure_cancellation_window: /Owner decision 240/,
       unattached_paper: /Owner decision 233\/2/,
+      unsaved_paper: /Owner decision 241\/5/,
       deletion_notice_lead: /Owner decision 233\/2/,
       replaced_medical_report: /Owner decision 234/,
       refused_import_row: /Owner decision 234/,

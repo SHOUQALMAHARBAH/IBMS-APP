@@ -36,6 +36,7 @@ const LATER_MIGRATIONS: Record<string, string> = {
   staff_approval_expiry_alert: '20270203110000_module_11_rows',
   renewal_idle: '20270204100000_module_18_renewal',
   lead_erasure_offer: '20270204100000_module_18_renewal',
+  unsaved_paper: '20270205130000_unsaved_papers',
 };
 
 const q = (v: string | null) =>

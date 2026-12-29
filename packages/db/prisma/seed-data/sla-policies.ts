@@ -560,6 +560,21 @@ export const SLA_POLICY_SEEDS: SlaPolicySeed[] = [
     escalations: [],
   },
   {
+    policyCode: "SLA-UNSAVED-PAPER",
+    policyName: "A paper uploaded for a form and not saved with it",
+    processType: "unsaved_paper",
+    description:
+      "After how many days a paper that was uploaded for a form and never saved with it is deleted. An office default (owner decision 241/5), never fewer than seven.",
+    durationValue: 7,
+    durationUnit: "CALENDAR_DAYS",
+    calendarType: "JORDAN_STANDARD",
+    sourceType: "INTERNAL_POLICY",
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    escalations: [],
+  },
+  {
     policyCode: "SLA-DELETION-NOTICE-LEAD",
     policyName: "Notice before a deletion",
     processType: "deletion_notice_lead",

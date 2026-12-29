@@ -269,6 +269,7 @@ export const COPIED_AREAS = {
     'DisposalBatchItem',
     'CertificateOfDestruction',
     'RecordDeletionNotice',
+    'UnsavedPaper',
     'ReplacedMedicalReport',
     'ErasedRecord',
     'BackupDeletionRequest',

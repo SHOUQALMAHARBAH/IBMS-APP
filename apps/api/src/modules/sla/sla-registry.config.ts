@@ -501,6 +501,15 @@ export const SLA_REGISTRY: readonly SlaRegistryEntry[] = [
       'Owner decision 233/2: deleted after seven days, not a legal period, an office default it may lengthen and not shorten. See docs/questions-for-owner-module-11.md',
   },
   {
+    workflowName: 'unsaved_paper',
+    label: 'A paper uploaded for a form and not saved with it',
+    entityType: 'UnsavedPaper',
+    duration: { value: 7, unit: 'calendarDays' },
+    escalationStages: [],
+    citation:
+      'Owner decision 241/5: deleted after seven days, as in decision 233/2; not a legal period, an office default it may lengthen and not shorten. See docs/questions-for-owner-module-8.md',
+  },
+  {
     workflowName: 'deletion_notice_lead',
     label: 'Notice before a deletion',
     entityType: 'RecordDeletionNotice',
