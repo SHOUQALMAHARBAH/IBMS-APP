@@ -249,6 +249,68 @@ test('each paper lands in the row it was chosen in, whatever ends first, and iss
   await expect(kind).toHaveValue('HIGHLY_CONFIDENTIAL');
 });
 
+test('at 390 the issuing button is in sight once a paper is in the form, and says it saves with the paper', async ({
+  page,
+}) => {
+  await page.route(`${API}/policies/pol-1/issuance-lists`, (route) =>
+    route.fulfill({ json: PROPERTY_LISTS }),
+  );
+  await openPolicy(page, ['policy.issue'], PLACED);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockPapers(page);
+  const panel = page.getByTestId('policy-issuance-panel');
+  await fillIssuancePanel(page);
+  const submit = panel.locator('[data-policy-issue-submit]');
+  const first = panel.locator('[name="policyNumber"]');
+
+  // Without a paper the button is where the form ends, and the form is longer than a phone.
+  await first.scrollIntoViewIfNeeded();
+  await expect(submit).not.toBeInViewport();
+
+  await choosePaper(panel, 'policy-doc-paper-0', 'الوثيقة.pdf');
+  await expect(panel.getByTestId('policy-doc-paper-0-name')).toHaveText(
+    'الوثيقة.pdf',
+  );
+  await expect(submit).toHaveText('احفظ مع الورقة');
+  await first.scrollIntoViewIfNeeded();
+  await expect(first).toBeInViewport();
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  // Inside the panel, edge to edge: nothing of it is cut on a phone.
+  const [button, edge] = await Promise.all([
+    submit.boundingBox(),
+    panel.boundingBox(),
+  ]);
+  expect(button!.x).toBeGreaterThanOrEqual(edge!.x);
+  expect(button!.x + button!.width).toBeLessThanOrEqual(edge!.x + edge!.width);
+});
+
+test('opened from the bell, the issuing panel opens by itself with the paper left behind in its row', async ({
+  page,
+}) => {
+  await page.route(`${API}/policies/pol-1/issuance-lists`, (route) =>
+    route.fulfill({ json: PROPERTY_LISTS }),
+  );
+  const left = {
+    id: '7a1f0c0d-0000-4000-8000-0000000000ee',
+    fileName: 'الوثيقة.pdf',
+    boxName: 'docPaper0',
+  };
+  await mockPapers(page, undefined, [left]);
+  await openPolicy(page, ['policy.issue'], PLACED);
+  await page.goto(`/policies/pol-1?unsavedPaper=${left.id}`);
+  const panel = page.getByTestId('policy-issuance-panel');
+  await expect(panel.locator(`[data-paper-offer="${left.id}"]`)).toContainText(
+    'الوثيقة.pdf',
+  );
+  await panel.getByTestId('policy-doc-paper-0-offer-use').click();
+  await expect(panel.getByTestId('policy-doc-paper-0-name')).toHaveText(
+    'الوثيقة.pdf',
+  );
+  await expect(panel.locator('[data-policy-issue-submit]')).toHaveText(
+    'احفظ مع الورقة',
+  );
+});
+
 test('a paper that failed holds the issuing until it is chosen again or left out', async ({
   page,
 }) => {

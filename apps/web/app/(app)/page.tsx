@@ -198,6 +198,8 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   erasure_waiting: 'm11HomeActErasureWaiting',
   paper_deletion_near: 'm11HomeActPaperDeletion',
   import_rows_deletion_near: 'm11HomeActImportRowsDeletion',
+  unsaved_paper_waiting: 'unsavedPaperHomeAct',
+  unsaved_paper_deletion_near: 'unsavedPaperHomeAct',
 };
 
 const FIGURE_LABEL: Record<HomeFigureKind, TranslationKey> = {
@@ -377,8 +379,9 @@ export default function HomePage() {
      */
     ...(home?.bookWide ?? [])
       .filter((n) => n.kind in NOTIFICATION_LABEL_KEY)
-      .map((n) => ({
-        id: `bell-${n.kind}`,
+      // One kind may come more than once: unsaved papers are one item for each form (241/5).
+      .map((n, index) => ({
+        id: `bell-${n.kind}-${index}`,
         what: t(NOTIFICATION_LABEL_KEY[n.kind]),
         about: String(n.count),
         href: n.href,

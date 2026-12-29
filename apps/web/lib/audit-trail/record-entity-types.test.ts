@@ -76,7 +76,8 @@ describe('owner decision 53: every record type on both screens has a word', () =
          17 → 18 ON 2026-12-27: module 4's link to the customer, `Mandate`.
          18 → 24 ON 2026-12-28: module 11's six waits.
          24 → 25 ON 2026-12-29: module 18's `lead_erasure_offer` tracks a `Lead` (decision 242/1);
-         `renewal_idle` tracks a `RenewalCase`, which was already counted. */
+         `renewal_idle` tracks a `RenewalCase`, which was already counted.
+         25 → 26 ON 2026-12-29: a paper uploaded in a form and not saved (decision 241/5). */
       'No entityType parsed out of sla-registry.config.ts. Twenty-five entity types are tracked.',
     ).toBe(25);
   });

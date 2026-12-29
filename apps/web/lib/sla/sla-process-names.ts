@@ -64,6 +64,8 @@ export const SLA_PROCESS_LABEL_KEY: Record<string, TranslationKey> = {
   // Module 11 — the waits before a deletion, and the staff alert (owner decisions 233, 234, 239, 240).
   erasure_cancellation_window: 'slaProcErasureWindow',
   unattached_paper: 'slaProcUnattachedPaper',
+  // Module 8, owner decision 241/5: a paper uploaded for a form and not saved with it.
+  unsaved_paper: 'slaProcUnsavedPaper',
   deletion_notice_lead: 'slaProcDeletionNoticeLead',
   replaced_medical_report: 'slaProcReplacedReport',
   refused_import_row: 'slaProcRefusedImportRow',

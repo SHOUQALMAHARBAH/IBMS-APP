@@ -34,6 +34,7 @@ import { ClientDecisionSection } from '../../../../components/client-decision/Cl
 import { QuotationValiditySection } from '../../../../components/module6/QuotationValiditySection';
 import { PlacementFollowUpSection } from '../../../../components/module6/PlacementFollowUpSection';
 import { PolicySection } from '../../../../components/policy/PolicySection';
+import { OpenForUnsavedPaper } from '../../../../components/paper/OfferedPapers';
 import { EndorsementSection } from '../../../../components/policy/EndorsementSection';
 import { ClaimSection } from '../../../../components/policy/ClaimSection';
 import { FinanceSection } from '../../../../components/policy/FinanceSection';
@@ -703,6 +704,15 @@ export default function OpportunityDetailPage() {
               </div>
             ) : null}
 
+            {/* The bell opens this record for a paper left behind in one of its panes: that pane comes
+                forward, whichever one was open. */}
+            <OpenForUnsavedPaper
+              onArrive={(address) => {
+                const asked = address.get('pane');
+                if (asked !== null && (PANE_KEYS as readonly string[]).includes(asked))
+                  setPane(asked as PaneKey);
+              }}
+            />
             {pane === 'policy' ? (
               <div data-testid="opportunity-pane-policy">
             <PolicySection

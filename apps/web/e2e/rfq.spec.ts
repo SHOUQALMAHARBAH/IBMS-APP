@@ -3288,6 +3288,36 @@ test("module 8 — the shares travel in the endorsement that changes the benefic
   await expect(
     page.getByText(/المستفيد يصبح هدى المثال \(\u2066?70%\u2069?\)، سعيد المثال \(\u2066?30%\u2069?\)/),
   ).toBeVisible();
+test("decision 241/5 — opened from the bell, the endorsement panel stands on the change that holds the paper left behind", async ({
+  page,
+}) => {
+  await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
+  await mockRfqApi(page, {
+    opportunityStatus: "PLACEMENT",
+    seedActivePolicy: true,
+    issuanceLists: { ...PROPERTY_LISTS, beneficiaryNeedsNotice: true },
+  });
+  const left = {
+    id: "7a1f0c0d-0000-4000-8000-0000000000dd",
+    fileName: "notice.pdf",
+    boxName: "noticePaperId",
+  };
+  await mockPapers(page, undefined, [left]);
+  // No pane is opened and no button is pressed: the address does both.
+  await page.goto(
+    `/opportunities/opp-1?pane=endorsements&unsavedPaper=${left.id}`,
+  );
+  const panel = page.getByTestId("endorsement-panel");
+  await expect(
+    panel.locator(`[data-paper-offer="${left.id}"]`),
+  ).toContainText("notice.pdf");
+  await expect(panel.getByTestId("endorsement-change-type")).toHaveValue(
+    "change_beneficiary",
+  );
+  await panel.getByTestId("endorsement-notice-offer-use").click();
+  await expect(panel.getByTestId("endorsement-notice-name")).toHaveText(
+    "notice.pdf",
+  );
 });
 
 test("module 7 item 11 — an endorsement that changes the cover opens on the terms in force and carries the new ones", async ({

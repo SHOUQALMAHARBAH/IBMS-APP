@@ -64,8 +64,10 @@ import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { Button } from '../../../components/ui/Button';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { Select } from '../../../components/ui/Select';
+import { OpenForUnsavedPaper } from '../../../components/paper/OfferedPapers';
 import { PaperUpload } from '../../../components/paper/PaperUpload';
 import { PaperOpen } from '../../../components/paper/PaperOpen';
+import { SaveWithPaperLabel } from '../../../components/ui/save-with-paper';
 import type { UploadedPaper } from '../../../lib/paper/paper-api';
 
 /**
@@ -541,6 +543,8 @@ export default function RegulatoryCompliancePage() {
 
   return (
     <main style={pageStackStyle}>
+      {/* The bell opens this screen for a licence paper left behind: its tab comes forward. */}
+      <OpenForUnsavedPaper onArrive={() => setTab('licence')} />
       <SettingsPage
         title={t('rcHeading')}
         description={t('rcIntro')}
@@ -1352,6 +1356,7 @@ export default function RegulatoryCompliancePage() {
                 required
                 value={certificatePaper}
                 onChange={setCertificatePaper}
+                formAddress="/regulatory-compliance"
                 testId="license-certificate-paper"
               />
               <label style={labelStyle}>
@@ -1377,11 +1382,13 @@ export default function RegulatoryCompliancePage() {
                 />
               </label>
               <button type="submit" disabled={busy} style={{ marginTop: '0.3rem' }}>
-                {busy
-                  ? t('rcSavingButton')
-                  : license
-                    ? t('rcRenewButton')
-                    : t('rcCreateButton')}
+                <SaveWithPaperLabel busy={busy}>
+                  {busy
+                    ? t('rcSavingButton')
+                    : license
+                      ? t('rcRenewButton')
+                      : t('rcCreateButton')}
+                </SaveWithPaperLabel>
               </button>
             </Form>
           ) : null}

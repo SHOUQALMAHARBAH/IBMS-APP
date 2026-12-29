@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { CustomerPapersPane } from '../../../../components/customer/CustomerPapersPane';
+import { OpenForUnsavedPaper } from '../../../../components/paper/OfferedPapers';
 import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
@@ -1272,6 +1273,8 @@ export default function CustomerProfilePage() {
               <DisabilityPane customerId={customer.id} />
             ) : null}
 
+            {/* The bell opens this file for a paper left behind in «إضافة ورقة»: its pane comes forward. */}
+            <OpenForUnsavedPaper onArrive={() => setPane('documents')} />
             {pane === 'documents' ? (
               <CustomerPapersPane
                 customerId={customer.id}

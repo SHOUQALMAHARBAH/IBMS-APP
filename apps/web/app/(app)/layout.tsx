@@ -9,6 +9,7 @@ import { AppNav } from '../../components/app/AppNav';
 import { AppNavbar } from '../../components/app/AppNavbar';
 import { RecordTrailProvider } from '../../components/app/record-trail';
 import { VacancyWindow } from '../../components/staff/VacancyWindow';
+import { UnsavedPaperLeaveGuard } from '../../components/paper/UnsavedPaperLeaveGuard';
 import {
   contentStyle,
   mfaBannerBodyStyle,
@@ -98,6 +99,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </div>
       {/* MODULE 16 item 10 — one window for every act the api stops while a post is vacant. */}
       <VacancyWindow />
+      {/* MODULE 8, decision 241/5 — one question before a form that holds an unsaved paper is left. */}
+      <UnsavedPaperLeaveGuard />
     </div>
     </RecordTrailProvider>
   );

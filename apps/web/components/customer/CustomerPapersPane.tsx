@@ -14,6 +14,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { useFieldErrors } from '../../lib/i18n/use-field-errors';
 import type { UploadedPaper } from '../../lib/paper/paper-api';
 import { PaperOpen } from '../paper/PaperOpen';
+import { OpenForUnsavedPaper } from '../paper/OfferedPapers';
 import { PaperUpload } from '../paper/PaperUpload';
 import {
   ActForm,
@@ -146,6 +147,8 @@ export function CustomerPapersPane({
 
   return (
     <div data-testid="customer-pane-documents">
+      {/* Opened from the bell for a paper left behind: the same panel, with the paper offered in it. */}
+      {canAdd ? <OpenForUnsavedPaper onArrive={() => setAdding(true)} /> : null}
       <Card title={t('customerDocumentsHeading')}>
         {canAdd ? (
           <Button
@@ -225,6 +228,7 @@ export function CustomerPapersPane({
                 value={paper}
                 onChange={setPaper}
                 error={errors.fieldError('paperId')}
+                formAddress={`/customers/${customerId}?pane=documents`}
                 testId="customer-paper"
               />
             </FormCell>

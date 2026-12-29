@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 import {
   ENDORSEMENT_CHANGE_TYPE_OPTIONS,
@@ -26,6 +27,7 @@ import {
   type PersonRow,
 } from '../../lib/policy/policy-issuance-form';
 import { MandateReasonField } from '../mandate/MandateReasonField';
+import { OpenForUnsavedPaper } from '../paper/OfferedPapers';
 import { PaperUpload } from '../paper/PaperUpload';
 import {
   ActForm,
@@ -63,6 +65,7 @@ export function EndorsementRequestPanel({
   onDone: () => Promise<void> | void;
 }) {
   const { t } = useLanguage();
+  const pathname = usePathname();
   const [lists, setLists] = useState<IssuanceLists | null>(null);
   const [listsFailed, setListsFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -151,6 +154,11 @@ export function EndorsementRequestPanel({
       error={errors.banner}
       testId="endorsement-panel"
     >
+      {/* The one paper of this panel is the notice of a new beneficiary: opened for one left behind,
+          the panel shows that change, where its box stands. */}
+      <OpenForUnsavedPaper
+        onArrive={() => setChangeType('change_beneficiary')}
+      />
       <ActForm
         labels={labels}
         serverError={errors.fieldError}
@@ -257,6 +265,7 @@ export function EndorsementRequestPanel({
                 required={lists?.beneficiaryNeedsNotice ?? false}
                 value={notice}
                 onChange={setNotice}
+                formAddress={`${pathname}?pane=endorsements`}
                 testId="endorsement-notice"
               />
               {lists?.beneficiaryNeedsNotice ? (

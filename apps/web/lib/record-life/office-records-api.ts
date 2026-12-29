@@ -100,6 +100,11 @@ export interface OwnerlessDocument {
   category: string;
   uploadedByName: string | null;
   createdAt: string;
+  /**
+   * For a paper uploaded in a form and not saved with it (decision 241/5), the one kind here that
+   * the system deletes: the days it has, or that a saved form names it. `null` for every other row.
+   */
+  unsavedPaper: { keptByDraft: boolean; daysLeft: number | null } | null;
 }
 
 export interface BackupDeletionRequest {

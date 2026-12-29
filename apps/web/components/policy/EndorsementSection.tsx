@@ -8,6 +8,7 @@ import { Button, EmptyState, SkeletonList } from '../ui';
 import { CancellationRequestPanel } from './CancellationRequestPanel';
 import { contractActionsStyle, contractQuietStyle } from './contract.styles';
 import { EndorsementRequestPanel } from './EndorsementRequestPanel';
+import { OpenForUnsavedPaper } from '../paper/OfferedPapers';
 import { endorsementChangeTypeWord } from '../../lib/i18n/stored-value-words';
 import {
   advanceEndorsement,
@@ -248,6 +249,10 @@ export function EndorsementSection({
         least legible thing in the block. It takes the declared `--ink-secondary` now.
       */}
       <p style={sectionIntroStyle}>{t('endorsementIntro')}</p>
+      {/* Opened from the bell for a paper left behind in the endorsement's panel: the same panel. */}
+      {canRaise ? (
+        <OpenForUnsavedPaper onArrive={() => setAsking('endorsement')} />
+      ) : null}
       {canRaise ? (
         <div style={contractActionsStyle}>
           <Button

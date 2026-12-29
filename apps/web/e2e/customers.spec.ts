@@ -2225,7 +2225,8 @@ test("the wizard goes forward, back, jumps a step, survives a reload, and create
   await choosePaper(page, "wizard-paper", "trade-licence.pdf");
   await expect(page.getByTestId("wizard-paper-name")).toHaveText("trade-licence.pdf");
   await page.getByTestId("wizard-paper-kind").selectOption("COMMERCIAL_REGISTER");
-  await page.getByRole("button", { name: "Attach document" }).click();
+  // The paper is in the store and not in the draft yet, so the step's button says so (decision 241/5).
+  await page.getByRole("button", { name: "Save with the paper" }).click();
   await expect(page.getByText("trade-licence.pdf")).toBeVisible();
 
   await page.reload();

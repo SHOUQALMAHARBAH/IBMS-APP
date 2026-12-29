@@ -61,6 +61,9 @@ export const NOTIFICATION_KINDS = [
   'erasure_waiting',
   'paper_deletion_near',
   'import_rows_deletion_near',
+  // MODULE 8, decision 241/5 — papers uploaded in a form and not saved; ONE item for each form.
+  'unsaved_paper_waiting',
+  'unsaved_paper_deletion_near',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -203,6 +206,8 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   erasure_waiting: 'm11NotifErasureWaiting',
   paper_deletion_near: 'm11NotifPaperDeletion',
   import_rows_deletion_near: 'm11NotifImportRowsDeletion',
+  unsaved_paper_waiting: 'unsavedPaperNotifWaiting',
+  unsaved_paper_deletion_near: 'unsavedPaperNotifDeletion',
 };
 
 /**

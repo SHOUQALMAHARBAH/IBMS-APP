@@ -36,6 +36,7 @@ import {
 import { ApiError } from '../../../lib/auth/api-client';
 import { Select } from '../../../components/ui/Select';
 import { PaperUpload } from '../../../components/paper/PaperUpload';
+import { SaveWithPaperLabel } from '../../../components/ui/save-with-paper';
 
 /**
  * 🔴 OWNER DECISION 167/3 + 179 ROW 2 — THE COMPANY IS ALREADY IN THE DIRECTORY.
@@ -362,6 +363,7 @@ export default function RegisterInsuranceCompanyPage() {
         set(`${key}Name`)(chosen?.fileName ?? '');
       }}
       error={errors.fieldError(`${key}Id`)}
+      formAddress="/provider-register-insurer"
       testId={`provider-${key}`}
     />
   );
@@ -572,7 +574,9 @@ export default function RegisterInsuranceCompanyPage() {
           submit={(
             <>
             <button type="submit" disabled={submitting}>
+            <SaveWithPaperLabel busy={submitting}>
             {submitting ? t('regInsSubmitting') : t('regInsSubmit')}
+            </SaveWithPaperLabel>
             </button>
             </>
           )}

@@ -4,6 +4,7 @@ import { forwardRef, useId, useState } from 'react';
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 
 import { VISUALLY_HIDDEN } from './a11y.styles';
+import { SaveWithPaperLabel } from './save-with-paper';
 import {
   buttonInert,
   buttonReasonBubble,
@@ -228,7 +229,19 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         ...style,
       }}
     >
-      {children}
+      {/*
+        OWNER DECISION 241/5 — a form's save button says «احفظ مع الورقة» while the form holds a paper
+        that is not saved. A button that names its own act among several (`name`) keeps its words.
+      */}
+      {rest.type === 'submit' && rest.name === undefined ? (
+        /* Not ready, with its reason said: still the save button, so it still says what it saves.
+           Inert with no reason is a form being sent, and it keeps the words it shows for that. */
+        <SaveWithPaperLabel busy={Boolean(isInert) && !explains}>
+          {children}
+        </SaveWithPaperLabel>
+      ) : (
+        children
+      )}
     </button>
   );
 

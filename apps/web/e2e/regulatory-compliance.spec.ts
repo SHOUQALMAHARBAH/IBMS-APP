@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { permissionsForRoles } from './fixtures/role-permissions';
+import { choosePaper, mockPapers, STORED_PAPER_ID } from './support/paper';
 
 const ME_BASE = {
   id: 'user-1',
@@ -1459,4 +1460,170 @@ test('item 26 — «انتهت بفعل» says no screen here lifts it, and does
    * already named in its own column — saying it twice is decision 153 ruling 1's defect.
    */
   await expect(line).not.toContainText('رفض التجديد');
+});
+
+/*
+ * OWNER DECISION 241/5 — a paper uploaded and not yet saved reminds the employee. This is the form
+ * that stands in the page itself (no side panel), so the two ways out of a page are proved here: a
+ * link of the app, and the browser's «back».
+ */
+test.describe('a paper chosen in the licence form and not saved yet', () => {
+  const form = (page: Page) =>
+    page.locator('form:has([data-testid="license-certificate-paper"])');
+
+  async function withPaper(page: Page) {
+    await mockAuth(page, ['COMPLIANCE_OFFICER']);
+    await mockRegulatoryCompliance(page);
+    const calls = await mockPapers(page);
+    // Two addresses of this same screen, so «back» has somewhere inside the app to go.
+    await page.goto('/regulatory-compliance?from=list');
+    await expect(page.getByTestId('license-certificate-paper-choose')).toBeVisible();
+    await page.goto('/regulatory-compliance');
+    const save = form(page).locator('button[type="submit"]');
+    await expect(save).not.toHaveText('Save with the paper');
+    await choosePaper(page, 'license-certificate-paper', 'cbj-licence.pdf');
+    await expect(page.getByTestId('license-certificate-paper-name')).toHaveText(
+      'cbj-licence.pdf',
+    );
+    return { calls, save };
+  }
+
+  test('the box says so beside the file, and the button says it saves with the paper', async ({
+    page,
+  }) => {
+    const { calls, save } = await withPaper(page);
+    await expect(form(page).locator('[data-paper-unsaved]')).toHaveText(
+      'Not saved yet',
+    );
+    await expect(save).toHaveText('Save with the paper');
+    expect(calls.origins).toEqual([
+      { formPath: '/regulatory-compliance', boxName: 'certificatePaperId' },
+    ]);
+  });
+
+  test('at 390 the button stays in sight while the form is read from its top', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { save } = await withPaper(page);
+    // A window shorter than the form, so that only a button that follows the reader is in sight.
+    const height = await form(page).evaluate((el) =>
+      Math.round(el.getBoundingClientRect().height),
+    );
+    expect(height, 'a form this short proves nothing').toBeGreaterThan(300);
+    await page.setViewportSize({ width: 390, height: height - 120 });
+    await form(page).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await expect(save).toBeInViewport({ ratio: 1 });
+    const box = await save.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  });
+
+  test('a link of the app asks first: staying keeps the page and the paper', async ({
+    page,
+  }) => {
+    const { calls } = await withPaper(page);
+    await page.locator('[data-app-rail] a.ws-nav-item[href="/"]').click();
+    const question = page.getByTestId('unsaved-paper-leave');
+    await expect(question).toBeVisible();
+    await question.getByRole('button', { name: 'Stay in the form' }).click();
+    await expect(question).toHaveCount(0);
+    await expect(page).toHaveURL(/\/regulatory-compliance$/);
+    await expect(page.getByTestId('license-certificate-paper-name')).toHaveText(
+      'cbj-licence.pdf',
+    );
+    expect(calls.removed).toEqual([]);
+  });
+
+  test('a link of the app asks first: «leave and delete» removes the paper and follows the link', async ({
+    page,
+  }) => {
+    const { calls } = await withPaper(page);
+    await page.locator('[data-app-rail] a.ws-nav-item[href="/"]').click();
+    await page
+      .getByTestId('unsaved-paper-leave')
+      .getByRole('button', { name: 'Leave and delete the paper' })
+      .click();
+    await expect(page).toHaveURL(/localhost:\d+\/$/);
+    expect(calls.removed).toEqual([STORED_PAPER_ID]);
+  });
+
+  test('the browser’s «back» asks too, and leaves only when told to', async ({
+    page,
+  }) => {
+    const { calls } = await withPaper(page);
+    await page.goBack();
+    const question = page.getByTestId('unsaved-paper-leave');
+    await expect(question).toBeVisible();
+    // Still on the form, with the paper in its box.
+    await expect(page).toHaveURL(/\/regulatory-compliance$/);
+    await question.getByRole('button', { name: 'Stay in the form' }).click();
+    await expect(page.getByTestId('license-certificate-paper-name')).toHaveText(
+      'cbj-licence.pdf',
+    );
+
+    await page.goBack();
+    await question
+      .getByRole('button', { name: 'Leave and delete the paper' })
+      .click();
+    await expect(page).toHaveURL(/\/regulatory-compliance\?from=list$/);
+    expect(calls.removed).toEqual([STORED_PAPER_ID]);
+  });
+
+  test('the bell brings the licence tab forward, with the paper left behind offered in its box', async ({
+    page,
+  }) => {
+    await mockAuth(page, ['COMPLIANCE_OFFICER']);
+    await mockRegulatoryCompliance(page);
+    const left = {
+      id: '7a1f0c0d-0000-4000-8000-0000000000ff',
+      fileName: 'cbj-licence.pdf',
+      boxName: 'certificatePaperId',
+    };
+    await mockPapers(page, undefined, [left]);
+    await page.route('http://localhost:4000/notifications**', (route) =>
+      route.fulfill({
+        json: {
+          items: [
+            {
+              kind: 'unsaved_paper_waiting',
+              count: 1,
+              severity: 'action',
+              href: `/regulatory-compliance?unsavedPaper=${left.id}`,
+            },
+          ],
+          total: 1,
+        },
+      }),
+    );
+    await page.goto('/regulatory-compliance');
+    // The reader stands on another tab of this same screen when the bell is pressed.
+    await openPanel(page, 'calendar');
+    await expect(page.getByTestId('license-certificate-paper-choose')).toHaveCount(0);
+    await page.getByRole('button', { name: /^Notifications/ }).click();
+    await page
+      .getByRole('button', {
+        name: /Papers you uploaded in a form and did not save/,
+      })
+      .click();
+    await expect(page.locator(`[data-paper-offer="${left.id}"]`)).toContainText(
+      'cbj-licence.pdf',
+    );
+    await page.getByTestId('license-certificate-paper-offer-use').click();
+    await expect(page.getByTestId('license-certificate-paper-name')).toHaveText(
+      'cbj-licence.pdf',
+    );
+  });
+
+  test('with no paper in the form a link is followed with no question', async ({
+    page,
+  }) => {
+    await mockAuth(page, ['COMPLIANCE_OFFICER']);
+    await mockRegulatoryCompliance(page);
+    await page.goto('/regulatory-compliance');
+    await expect(page.getByTestId('license-certificate-paper-choose')).toBeVisible();
+    await page.locator('[data-app-rail] a.ws-nav-item[href="/"]').click();
+    await expect(page).toHaveURL(/localhost:\d+\/$/);
+    await expect(page.getByTestId('unsaved-paper-leave')).toHaveCount(0);
+  });
 });

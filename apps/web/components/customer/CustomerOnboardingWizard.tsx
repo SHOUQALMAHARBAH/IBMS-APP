@@ -92,7 +92,9 @@ import {
 } from '../ui';
 import { bringIntoView } from '../ui/bring-into-view';
 import { Select } from '../ui/Select';
+import { OfferedPapers } from '../paper/OfferedPapers';
 import { PaperUpload } from '../paper/PaperUpload';
+import { SaveWithPaperLabel } from '../ui/save-with-paper';
 import { discardPaper, type UploadedPaper } from '../../lib/paper/paper-api';
 
 // Part 10.6 — "no pre-filled or pre-selected sensitive fields"
@@ -1105,6 +1107,19 @@ export function CustomerOnboardingWizard() {
   return (
     <section style={sectionStyle}>
       {/*
+        OWNER DECISION 241/5 — the bell opens this form for a paper left behind in its papers step.
+        That step is not the first, so the paper is offered here until the reader reaches it; taken
+        here, it stands in its box there.
+      */}
+      {step !== 'documents' ? (
+        <OfferedPapers
+          boxName="paperId"
+          empty={docPaper === null}
+          onUse={setDocPaper}
+          testId="wizard-paper"
+        />
+      ) : null}
+      {/*
         THE STEP LIST, EACH ONE A BUTTON. None is disabled: a press forward over an unfinished step
         opens that step and says what is missing (`moveTo`).
 
@@ -1921,6 +1936,7 @@ export function CustomerOnboardingWizard() {
                   onChange={setDocPaper}
                   onBusyChange={setDocPaperBusy}
                   error={docErrors.fieldError('paperId')}
+                  formAddress="/customers/new"
                   testId="wizard-paper"
                 />
               </div>
@@ -1970,7 +1986,9 @@ export function CustomerOnboardingWizard() {
               disabled={isSubmitting}
               style={{ ...buttonStyle, width: 'auto' }}
             >
-              {t('customerWizardAttachDocumentButton')}
+              <SaveWithPaperLabel busy={isSubmitting}>
+                {t('customerWizardAttachDocumentButton')}
+              </SaveWithPaperLabel>
             </button>
           </Form>
         </div>

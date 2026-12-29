@@ -82,8 +82,36 @@ test("looks up a policy's documents and shows the create-version form", async ({
   });
   await choosePaper(page, "document-version-paper", "endorsed.pdf");
   await expect(page.getByTestId("document-version-paper-name")).toHaveText("endorsed.pdf");
-  await page.getByRole("button", { name: "Save version" }).click();
+  // The paper is in the store and the version is not saved yet: the button says so (decision 241/5).
+  await expect(page.getByRole("button", { name: "Save version" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Save with the paper" }).click();
   await expect.poll(() => sent).toMatchObject({ paperId: STORED_PAPER_ID });
+});
+
+test("opened from the bell, the same document's «new version» panel opens with the paper left behind in it", async ({ page }) => {
+  await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
+  await page.route("http://localhost:4000/documents?policyId=policy-1", (route) =>
+    route.fulfill({ status: 200, json: [DOC] }),
+  );
+  const left = {
+    id: "7a1f0c0d-0000-4000-8000-0000000000cc",
+    fileName: "endorsed.pdf",
+    boxName: "paperId",
+  };
+  await mockPapers(page, undefined, [left]);
+  let sent: unknown = null;
+  await page.route(`http://localhost:4000/documents/${DOC.id}/versions`, (route) => {
+    sent = route.request().postDataJSON();
+    return route.fulfill({ status: 201, json: DOC });
+  });
+  // The address the upload gave the api, with the paper the bell adds to it.
+  await page.goto(`/documents?policy=policy-1&version=${DOC.id}&unsavedPaper=${left.id}`);
+  await expect(page.getByRole("heading", { name: "Record a new version" })).toBeVisible();
+  await expect(page.locator(`[data-paper-offer="${left.id}"]`)).toContainText("endorsed.pdf");
+  await page.getByTestId("document-version-paper-offer-use").click();
+  await expect(page.getByTestId("document-version-paper-name")).toHaveText("endorsed.pdf");
+  await page.getByRole("button", { name: "Save with the paper" }).click();
+  await expect.poll(() => sent).toMatchObject({ paperId: left.id });
 });
 
 test("a user without the permission sees a friendly message", async ({ page }) => {

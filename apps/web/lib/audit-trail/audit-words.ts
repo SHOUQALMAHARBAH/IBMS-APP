@@ -167,6 +167,7 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   RegulatoryAction: 'm11aKindRegulatoryAction',
   Remittance: 'm11aKindRemittance',
   ReplacedMedicalReport: 'm11aKindReplacedMedicalReport',
+  UnsavedPaper: 'unsavedPaperAuditKind',
   RetentionArchiveRetrieval: 'm11aKindRetentionArchiveRetrieval',
   RetentionCase: 'm11aKindRetentionCase',
   RetentionExtension: 'm11aKindRetentionExtension',

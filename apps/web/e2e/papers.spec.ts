@@ -443,11 +443,12 @@ test('the wizard uploads the paper; a draft’s old row says it holds none and i
   await expect(page.getByTestId('wizard-paper-name')).toHaveText('هوية.pdf');
   // Module 8: the kind is asked here too, nothing is chosen for her, and it travels in the draft.
   const kind = page.getByTestId('wizard-paper-kind');
-  await page.getByRole('button', { name: 'إرفاق مستند' }).click();
+  // The paper is in the store and not in the draft yet, so the step's button says so (decision 241/5).
+  await page.getByRole('button', { name: 'احفظ مع الورقة' }).click();
   await expect(kind).toHaveAttribute('aria-invalid', 'true');
   await expect(page.getByText('اختر نوع الورقة من القائمة.')).toBeVisible();
   await kind.selectOption('IDENTITY_CARD');
-  await page.getByRole('button', { name: 'إرفاق مستند' }).click();
+  await page.getByRole('button', { name: 'احفظ مع الورقة' }).click();
   await expect(page.locator('main')).toContainText('هوية.pdf');
   await expect(page.locator('[data-draft-paper-kind="1"]')).toHaveText(
     'بطاقة هوية',
@@ -455,6 +456,8 @@ test('the wizard uploads the paper; a draft’s old row says it holds none and i
   await expect
     .poll(() => drafts.at(-1)?.documents?.at(-1))
     .toMatchObject({ fileName: 'هوية.pdf', kind: 'IDENTITY_CARD' });
+  // Attached, the box is empty again and the button says its own words.
+  await expect(page.getByRole('button', { name: 'إرفاق مستند' })).toBeVisible();
   expect(calls.uploads).toHaveLength(1);
 
   await page.locator('nav [data-step="review"]').click();

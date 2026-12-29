@@ -341,8 +341,10 @@ export function NotificationBell() {
       {open ? (
         <div style={panelStyle} role="group" aria-label={t('notifPanelAria')}>
           {items.length > 0 ? (
+            /* One kind may come more than once — unsaved papers are one item for each form (241/5) —
+               so the address is part of what tells two rows apart. */
             items.map((item) => (
-              <div key={item.kind}>
+              <div key={`${item.kind}:${item.href ?? ''}`}>
                 {/*
                   🔴 AN ITEM WITH NO DESTINATION IS NOT A BUTTON — WALK FINDING S3. `href` is
                   `null` for the one kind whose content is complete in the bell itself, and the

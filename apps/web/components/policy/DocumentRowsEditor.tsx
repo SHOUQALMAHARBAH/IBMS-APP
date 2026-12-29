@@ -63,9 +63,12 @@ export function DocumentRowsEditor({
   rows,
   setRows,
   required = false,
+  formAddress,
 }: {
   rows: DocumentRow[];
   setRows: Dispatch<SetStateAction<DocumentRow[]>>;
+  /** Where the form these rows stand in is opened: see `PaperUpload`. Ids and fixed words only. */
+  formAddress?: string;
   /**
    * Whether every row drawn must be filled in.
    *
@@ -118,6 +121,7 @@ export function DocumentRowsEditor({
             required={required}
             value={row.paper}
             onChange={(paper) => update(row.id, { paper })}
+            formAddress={formAddress}
             testId={`policy-doc-paper-${i}`}
           />
           <Button

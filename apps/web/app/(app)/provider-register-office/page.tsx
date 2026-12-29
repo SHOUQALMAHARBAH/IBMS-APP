@@ -33,6 +33,7 @@ import {
 import { legalDisplayName } from '../../../lib/i18n/names';
 import { Select } from '../../../components/ui/Select';
 import { PaperUpload } from '../../../components/paper/PaperUpload';
+import { SaveWithPaperLabel } from '../../../components/ui/save-with-paper';
 
 /**
  * MODULE 0-ب ITEM (d) — THE REGISTRATION SCREEN, SECTIONED BY THE DICTIONARY'S OWN GROUPS.
@@ -425,6 +426,7 @@ export default function RegisterBrokerageOfficePage() {
         set(`${key}Name`)(chosen?.fileName ?? '');
       }}
       error={errors.fieldError(`${key}Id`)}
+      formAddress="/provider-register-office"
       testId={`provider-${key}`}
     />
   );
@@ -715,7 +717,9 @@ export default function RegisterBrokerageOfficePage() {
           submit={(
             <>
             <button type="submit" disabled={submitting}>
+            <SaveWithPaperLabel busy={submitting}>
             {submitting ? t('regOfficeSubmitting') : t('regOfficeSubmit')}
+            </SaveWithPaperLabel>
             </button>
             </>
           )}
