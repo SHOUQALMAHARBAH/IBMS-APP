@@ -683,15 +683,23 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/renewal-cases': {
     labelKey: 'navRenewalCases',
     codes: [
+      'broker-move.manage',
+      'broker-move.read',
+      'customer.360-view.read',
+      'opportunity.read',
+      'policy.read',
       'renewal.manage',
       'renewal.notice.record',
       'renewal.read',
+      'retention-case.manage',
     ],
   },
   '/renewal-rate': {
     labelKey: 'navRenewalRate',
     codes: [
+      'renewal.notice.record',
       'renewal.rate.read',
+      'renewal.read',
     ],
   },
   '/retention-cases': {
@@ -855,7 +863,9 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/settings/renewal': {
     labelKey: 'navRenewalWindow',
     codes: [
+      'renewal.read',
       'renewal.window.manage',
+      'sla.policy.read',
     ],
   },
   '/settings/roles': {

@@ -19,13 +19,14 @@ export const MODULE18_RENEWAL_RECORD = {
 
     // ── the facts ──
     m18kFactEnds: 'تنتهي في',
-    m18kEndsIn:
-      '{التاريخ} — بقي {المدّة}، منها {العمل} في تقويم عمل المكتب',
+    m18kEndsIn: '{التاريخ} — بقي {المدّة}، منها {العمل} في تقويم عمل المكتب',
+    m18kEndsInNoWorking: '{التاريخ} — بقي {المدّة}',
     m18kEndsToday: '{التاريخ} — تنتهي اليوم',
     m18kEndsPassed: '{التاريخ} — انتهت منذ {المدّة}',
     m18kPolicyNoNumber: 'وثيقة لم يُسجَّل رقمها',
     m18kFactOpportunity: 'فرصة التجديد',
     m18kOpportunityOpen: 'افتح فرصة التجديد',
+    m18kOpportunityNotYet: 'لم تُفتَح بعد',
     m18kNoOpportunity:
       'لم تُفتَح فرصة لهذا التجديد بعد. تُفتَح في الفحص الليلي القادم.',
     m18kFactStage: 'مرحلة العمل',
@@ -97,7 +98,6 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kNoticesNone: 'لم يُسجَّل إبلاغ بعد.',
     m18kActTell: 'سجّل إبلاغ العميل',
     m18kActTellEndDate: 'سجّل إبلاغ العميل بتاريخ الانتهاء',
-    m18kActTellIntent: 'سجّل إبلاغ العميل برغبة الشركة',
     m18kTellIntentAfterNotice:
       'يُسجَّل إبلاغ العميل برغبة الشركة بعد أن يُسجَّل إشعارها.',
     m18kFieldNoticeKind: 'ما أُبلِغ به العميل',
@@ -152,15 +152,13 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kTermsDeductibleAtPlacement:
       'التحمّل والاستثناءات في خانة الوثيقة السارية هي ما اتُّفق عليه عند إصدارها.',
     m18kStatementsHeading: 'ما يستدعي عروضاً جديدة',
-    m18kTermsWorsenedSet: 'ساءت شروط الشركة.',
-    m18kRiskChangedSet: 'تغيّر الخطر منذ آخر تجديد.',
     m18kNoStatement: 'لم يُسجَّل أن الشروط ساءت ولا أن الخطر تغيّر.',
     m18kFlagTermsWorsened: 'سجّل أن شروط الشركة ساءت',
     m18kFlagRiskChanged: 'سجّل أن الخطر تغيّر',
     m18kFlagsOneWay: 'كلٌّ منهما يُسجَّل مرة واحدة، ولا يُتراجَع عنه من هنا.',
     m18kRemarketingNeeded:
       'ساءت الشروط أو تغيّر الخطر، فتُطلَب عروض جديدة من الشركات.',
-    m18kWorseKinds: 'ما ساء من البنود: {البنود}',
+    m18kWorseKinds: 'ما ساء من البنود:',
     m18kInsurersAsked:
       'وصل طلب العروض إلى {العدد} من الشركات، والمطلوب {الحدّ}.',
     m18kInsurersAskedNoMin:
@@ -185,7 +183,6 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kOutcomeNotYet: 'لم تُسجَّل نتيجة بعد.',
     m18kOutcomeFinal: 'النتيجة تُسجَّل مرة واحدة، وبها ينتهي التجديد.',
     m18kFieldOutcome: 'النتيجة',
-    m18kOutcomeOptRenewed: 'جُدّدت',
     m18kOutcomeRenewedNames:
       'تُسجَّل مجدَّدةً بالوثيقة الجديدة {الوثيقة}. يقرأ النظام من الوثيقة نفسها أهي مع الشركة نفسها أم مع شركة أخرى.',
     m18kOutcomeRenewedNotOffered:
@@ -197,8 +194,6 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kNotRemarketedHint:
       'ساءت الشروط أو تغيّر الخطر، ووصل طلب العروض إلى {العدد} من الشركات والمطلوب {الحدّ}. اكتب السبب في {الأحرف} أحرف على الأقل.',
     m18kOutcomeReasonLine: 'السبب: {السبب}',
-    m18kOutcomeNoteLine: 'الملاحظة: {الملاحظة}',
-    m18kOutcomeNotRemarketedLine: 'سبب عدم طلب عروض جديدة: {السبب}',
     m18kOutcomeByLine: 'سجّلها {الاسم} في {الوقت}',
     m18kOutcomeNewPolicy: 'الوثيقة الجديدة',
     m18kOutcomeOpenRetention: 'افتح حالات الاحتفاظ بالعملاء',
@@ -228,11 +223,13 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kFactEnds: 'Ends on',
     m18kEndsIn:
       '{التاريخ} — {المدّة} left, {العمل} of them on the office’s working calendar',
+    m18kEndsInNoWorking: '{التاريخ} — {المدّة} left',
     m18kEndsToday: '{التاريخ} — ends today',
     m18kEndsPassed: '{التاريخ} — ended {المدّة} ago',
     m18kPolicyNoNumber: 'A policy with no recorded number',
     m18kFactOpportunity: 'Renewal opportunity',
     m18kOpportunityOpen: 'Open the renewal opportunity',
+    m18kOpportunityNotYet: 'Not opened yet',
     m18kNoOpportunity:
       'No opportunity has been opened for this renewal yet. It is opened by the next nightly sweep.',
     m18kFactStage: 'Working stage',
@@ -303,7 +300,6 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kNoticesNone: 'Nothing is recorded yet.',
     m18kActTell: 'Record telling the customer',
     m18kActTellEndDate: 'Record telling the customer the end date',
-    m18kActTellIntent: 'Record telling the customer the insurer’s wish',
     m18kTellIntentAfterNotice:
       'Telling the customer the insurer’s wish is recorded after its notice is recorded.',
     m18kFieldNoticeKind: 'What the customer was told',
@@ -356,8 +352,6 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kTermsDeductibleAtPlacement:
       'The deductible and exclusions in the in-force column are those agreed when the policy was issued.',
     m18kStatementsHeading: 'What asks for new quotations',
-    m18kTermsWorsenedSet: 'The insurer’s terms got worse.',
-    m18kRiskChangedSet: 'The risk changed since the last renewal.',
     m18kNoStatement:
       'It is not recorded that the terms got worse or that the risk changed.',
     m18kFlagTermsWorsened: 'Record that the insurer’s terms got worse',
@@ -365,7 +359,7 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kFlagsOneWay: 'Each is recorded once and is not undone from here.',
     m18kRemarketingNeeded:
       'The terms got worse or the risk changed, so new quotations are asked of insurers.',
-    m18kWorseKinds: 'The terms that got worse: {البنود}',
+    m18kWorseKinds: 'The terms that got worse:',
     m18kInsurersAsked:
       'The request for quotations reached {العدد} insurers; {الحدّ} are asked for.',
     m18kInsurersAskedNoMin:
@@ -388,21 +382,18 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kOutcomeNotYet: 'No outcome is recorded yet.',
     m18kOutcomeFinal: 'The outcome is recorded once, and it ends the renewal.',
     m18kFieldOutcome: 'Outcome',
-    m18kOutcomeOptRenewed: 'Renewed',
     m18kOutcomeRenewedNames:
       'It is recorded as renewed by the new policy {الوثيقة}. The system reads from that policy whether it is with the same insurer or another.',
     m18kOutcomeRenewedNotOffered:
       '“Renewed” is offered once the new policy is issued from the renewal opportunity.',
     m18kFieldLostReason: 'Why it was not renewed',
     m18kFieldOutcomeNote: 'Note',
-    m18kOutcomeNoteHintOther: 'Write the reason in at least {الحدّ} characters.',
+    m18kOutcomeNoteHintOther:
+      'Write the reason in at least {الحدّ} characters.',
     m18kFieldNotRemarketed: 'Why new quotations were not asked for',
     m18kNotRemarketedHint:
       'The terms got worse or the risk changed, and the request reached {العدد} insurers where {الحدّ} are asked for. Write the reason in at least {الأحرف} characters.',
     m18kOutcomeReasonLine: 'Reason: {السبب}',
-    m18kOutcomeNoteLine: 'Note: {الملاحظة}',
-    m18kOutcomeNotRemarketedLine:
-      'Why new quotations were not asked for: {السبب}',
     m18kOutcomeByLine: 'Recorded by {الاسم} on {الوقت}',
     m18kOutcomeNewPolicy: 'The new policy',
     m18kOutcomeOpenRetention: 'Open the customer retention cases',
@@ -412,8 +403,7 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kPolicyNoticesHeading: 'Telling the customer when the policy ends',
     m18kPolicyNoticesIntro:
       'Recorded here: that the customer was told when his policy ends, by which channel and when, whether or not he asked for the renewal service.',
-    m18kPolicyNoticesNone:
-      'It is not recorded yet that the customer was told.',
+    m18kPolicyNoticesNone: 'It is not recorded yet that the customer was told.',
     m18kPolicyNoticesNoEndDate:
       'This policy has no recorded end date, so no notice is recorded for it. Record its end date first.',
     m18kPolicyNoticesLoadError:

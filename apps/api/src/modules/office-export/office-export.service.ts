@@ -280,7 +280,7 @@ export class OfficeExportService {
     actor: AuthenticatedUser,
   ): Promise<void> {
     try {
-      const erasedAtStart = await this.repo.erasedCustomers();
+      const erasedAtStart = await this.repo.erasedIdentities();
       const store = this.partStore(id, actor, erasedAtStart);
       const tables = await this.writeTables(id, format, actor, store);
       const files = await this.writeFiles(id, actor, store);

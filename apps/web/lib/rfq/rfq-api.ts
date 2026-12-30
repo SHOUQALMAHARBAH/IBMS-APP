@@ -235,6 +235,12 @@ export interface Article15DOptions {
   /** The ceiling in force, as a string. Rendered INTO the fourth exemption's own label. */
   premiumCeilingJod: string;
   exemptions: { exemption: Article15DExemption; because: string }[];
+  /**
+   * MODULE 18 ITEM 7 — TRUE where this is the renewal of a medical policy whose renewals in a
+   * row already rested on exemption 2 as many times as the instruction allows. The server leaves
+   * that exemption out of `exemptions`; the screen says why it is missing.
+   */
+  groupMedicalYearsUsedUp?: boolean;
   mayDeclare: boolean;
   /** Exemption 5's candidates: this customer's inbound messages on an approved means. Carries
    *  no subject and no body — a communication's text is Confidential and this list is read by

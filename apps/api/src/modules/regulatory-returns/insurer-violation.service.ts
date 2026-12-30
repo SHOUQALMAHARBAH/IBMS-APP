@@ -12,6 +12,7 @@ import {
   addDays,
   insurerNoticeStanding,
   isInsurerNoticeFault,
+  countedInsurerNotice,
 } from '../renewal/renewal-rules.config';
 import { refusal } from '../../common/domain-refusal-codes';
 import {
@@ -89,7 +90,7 @@ export class InsurerViolationService {
     for (const row of cases) {
       const endsOn = row.policy.expiryDate;
       if (endsOn === null || recorded.has(row.policyId)) continue;
-      const newest = row.insurerNotices[0] ?? null;
+      const newest = countedInsurerNotice(row.insurerNotices);
       const standing = insurerNoticeStanding(
         newest,
         isoDay(addDays(endsOn, -figure.value)),

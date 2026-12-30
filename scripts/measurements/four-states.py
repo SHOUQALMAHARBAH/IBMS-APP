@@ -243,7 +243,8 @@ def probe(page_src, child_src):
 NO_LOAD_ERROR_BUDGET = 0
 # 9 → 8: module 10. The claim record names the permission it was refused for; it was on this
 # list until the page was rewritten around the claim's file.
-NO_PERMISSION_REFUSAL_BUDGET = 8
+# 8 → 7 ON 2026-12-29, module 18: a refused renewal list names the permission it was refused for.
+NO_PERMISSION_REFUSAL_BUDGET = 7
 
 # 🔴 2 → 4 ON 2026-11-29, AND IT IS A CORRECTED MEASUREMENT RATHER THAN A LOOSENING. READ THIS BEFORE
 # TOUCHING IT, because «the count never rises» is the rule this line appears to break.

@@ -3367,7 +3367,7 @@ export async function runFullPipeline(
      * Every other demo policy inside the window is a year old and therefore older than the law,
      * and art. 29/ج is not judged on those.
      */
-    shortTerm?: boolean;
+    shortTerm?: boolean | { beganDaysAgo: number };
     /**
      * MODULE 18 item 8 — this chain is the RENEWAL of a policy that ends in so many days: the new
      * policy begins the day the old one ends, for a year.
@@ -4114,7 +4114,9 @@ export async function runFullPipeline(
   const inceptionDaysAgo = renews
     ? 0
     : shortTerm
-      ? SHORT_TERM_BEGAN_DAYS_AGO
+      ? shortTerm === true
+        ? SHORT_TERM_BEGAN_DAYS_AGO
+        : shortTerm.beganDaysAgo
       : expiringSoon
         ? randomInt(insideRenewalWindowFloor, 340)
         : randomInt(45, ordinaryInceptionCeiling);

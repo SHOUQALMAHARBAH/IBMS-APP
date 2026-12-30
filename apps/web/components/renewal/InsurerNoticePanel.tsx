@@ -7,15 +7,21 @@ import { useFieldErrors } from '../../lib/i18n/use-field-errors';
 import type { UploadedPaper } from '../../lib/paper/paper-api';
 import {
   recordInsurerRenewalNotice,
+  type RenewalCaseRecord,
   type RenewalTermRow,
   type TermKind,
 } from '../../lib/renewal/renewal-api';
-import {
-  isAmount,
-  type RenewalRecord,
-} from '../../lib/renewal/renewal-record';
+import { isAmount } from '../../lib/renewal/renewal-record';
 import { PaperUpload } from '../paper/PaperUpload';
-import { ActForm, Field, Note, Select, SidePanel, TextArea, TextInput } from '../ui';
+import {
+  ActForm,
+  Field,
+  Note,
+  Select,
+  SidePanel,
+  TextArea,
+  TextInput,
+} from '../ui';
 import { DateField } from '../ui/DateField';
 import {
   rrCheckLabelStyle,
@@ -89,9 +95,9 @@ export function InsurerNoticePanel({
   onClose,
   onSaved,
 }: {
-  record: RenewalRecord;
+  record: RenewalCaseRecord;
   onClose: () => void;
-  onSaved: (record: RenewalRecord) => Promise<void> | void;
+  onSaved: (record: RenewalCaseRecord) => Promise<void> | void;
 }) {
   const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
@@ -170,7 +176,7 @@ export function InsurerNoticePanel({
           : {}),
         paperId: paper?.id,
       });
-      await onSaved(saved as unknown as RenewalRecord);
+      await onSaved(saved as unknown as RenewalCaseRecord);
     } catch (err) {
       errors.capture(err, 'm18kActionError');
     } finally {
@@ -183,7 +189,12 @@ export function InsurerNoticePanel({
     set: (next: string[]) => void,
     word: string,
     on: boolean,
-  ) => set(on ? [...list.filter((w) => w !== word), word] : list.filter((w) => w !== word));
+  ) =>
+    set(
+      on
+        ? [...list.filter((w) => w !== word), word]
+        : list.filter((w) => w !== word),
+    );
 
   const amountBox = (
     name: string,
@@ -307,7 +318,10 @@ export function InsurerNoticePanel({
         {withTerms ? (
           <>
             <h3 style={rrSubHeadingStyle}>{t('m18kOfferedHeading')}</h3>
-            <Note tone="info" data-testid="renewal-insurer-notice-offered-intro">
+            <Note
+              tone="info"
+              data-testid="renewal-insurer-notice-offered-intro"
+            >
               {t('m18kOfferedIntro')}
             </Note>
             {amountBox(

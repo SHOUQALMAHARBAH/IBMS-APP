@@ -124,7 +124,7 @@ export const CHAIN_BREAK_WORD: Record<RenewalChainBreak, TranslationKey> = {
 export const END_NOTICE_KIND_WORD: Record<PolicyEndNoticeKind, TranslationKey> =
   {
     END_DATE: 'm18rNoticeKindEndDate',
-    INSURER_INTENT: 'm18rNoticeKindInsurerIntent',
+    INSURER_WISHES_TO_RENEW: 'm18rNoticeKindInsurerIntent',
   };
 
 /**
@@ -142,6 +142,16 @@ export const NOTICE_CHANNEL_WORD: Record<
   LETTER: 'm10ChLetter',
   WHATSAPP: 'm10ChWhatsapp',
 };
+
+/**
+ * The instrument an article belongs to, in Arabic where the legal-values row holds its English
+ * name (the rows of Instructions 9/2026 do). Any other name is drawn as the row holds it.
+ */
+export function instrumentName(t: Translate, stored: string): string {
+  return stored === 'CBJ Instructions No. 9 of 2026'
+    ? t('m18rInstrumentCbj9')
+    : stored;
+}
 
 const isStep = (value: string): value is RenewalNextStep =>
   Object.prototype.hasOwnProperty.call(RENEWAL_STEP_WORD, value);

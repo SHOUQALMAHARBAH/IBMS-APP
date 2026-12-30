@@ -23,7 +23,8 @@ import { throughTheRail } from '../support/module-16-live';
 const OUT = path.resolve(__dirname, '../../../../docs/screens/module-11');
 const PICTURES = process.env.MODULE_11_PICTURES === '1';
 const TALLEST_PICTURE = 3600;
-const STAMP = Date.now().toString(36);
+// Nine digits: these words reach a list and free texts, where a base-36 stamp can spell a word.
+const STAMP = String(Date.now()).slice(-9);
 const SUBJECT = `أرشفة تقارير طبية ${STAMP}`;
 const INCIDENT = `كشف أُرسل إلى عنوان خاطئ ${STAMP}`;
 

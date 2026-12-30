@@ -1,3 +1,4 @@
+import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 import {
   Body,
   Controller,
@@ -70,7 +71,15 @@ export class RenewalController {
     return this.renewal.work(query);
   }
 
-  /** Item 10 — the renewal rate per line, insurer or employee. */
+  /**
+   * Item 10 — the renewal rate per line, insurer or employee.
+   *
+   * 🔴 A YEAR'S RATE DOES NOT MOVE WHEN A FILE IS BLOCKED. A customer whose renewal was lost is
+   * exactly the one whose relationship ends and whose file is blocked a night later; hidden from
+   * this count, last year's «six of ten» would read «six of six». So the figure counts every case
+   * it always counted, carries no name of his, and says how many of them the list will not show.
+   */
+  @ReachesBlockedRecords('a figure counts every record it always counted')
   @RequirePermissions('renewal.rate.read')
   @Get('rate')
   rate(@Query() query: RenewalRateQueryDto) {

@@ -113,6 +113,9 @@ export const MODULE18_RENEWAL = {
       'لم يُسجَّل بعد أن الشركة راغبة في التجديد. سجّل إشعار الشركة أولاً، ثم أبلِغ العميل.',
     drPolicyHasNoEndDateToTell:
       'هذه الوثيقة بلا تاريخ انتهاء مسجَّل. سجّل تاريخ انتهائها في ملفها أولاً.',
+    drRenewalRequestChangedMeanwhile:
+      'سجّل شخص آخر على هذا التجديد في اللحظة نفسها، فلم يُحفَظ ما كتبته. أعد فتح التجديد، واقرأ ما سُجِّل، ثم سجّل من جديد.',
+    m18rInstrumentCbj9: 'تعليمات البنك المركزي الأردني رقم 9 لسنة 2026',
     drRenewalRequestOutOfOrder:
       'التواريخ ليست بترتيبها: يُقدَّم الطلب، ثم يصل إلى الشركة، ثم تردّ. صحّح التواريخ ثم احفظ.',
     drRenewalEndsByItsOutcome:
@@ -121,6 +124,10 @@ export const MODULE18_RENEWAL = {
       'سُجّلت نتيجة هذا التجديد من قبل، والنتيجة لا تُسجَّل مرتين.',
     drRenewalHasNoNewPolicy:
       'لم تصدر وثيقة جديدة من فرصة التجديد بعد. أصدر الوثيقة أولاً، ثم سجّل أنها جُدّدت.',
+    drRenewalHasANewPolicy:
+      'صدرت لهذا التجديد وثيقة جديدة. سجّل أنها جُدّدت.',
+    drRenewalNoticeTermsNotReadable:
+      'الشروط المعروضة غير مقروءة. اكتب لكل حدّ أو مبلغ تأمين اسماً قصيراً ومبلغه بالأرقام، ولا تكتب رقماً طويلاً في اسم أو في خطر.',
     drRenewalLostNeedsAReason: 'اختر لماذا لم تُجدَّد الوثيقة.',
     drRenewalLostOtherNeedsANote:
       'اكتب السبب في عشرة أحرف على الأقل حين تختار «سبب آخر».',
@@ -228,6 +235,9 @@ export const MODULE18_RENEWAL = {
       'It is not recorded yet that the insurer wishes to renew. Record the insurer’s notice first, then tell the customer.',
     drPolicyHasNoEndDateToTell:
       'This policy has no recorded end date. Record its end date in its file first.',
+    drRenewalRequestChangedMeanwhile:
+      'Somebody else recorded something on this renewal at the same moment, so what you wrote was not saved. Open the renewal again, read what was recorded, then record it anew.',
+    m18rInstrumentCbj9: 'Central Bank of Jordan Instructions No. 9 of 2026',
     drRenewalRequestOutOfOrder:
       'The dates are out of order: the request is made, then reaches the insurer, then is answered. Correct the dates and save.',
     drRenewalEndsByItsOutcome:
@@ -236,6 +246,10 @@ export const MODULE18_RENEWAL = {
       'The outcome of this renewal was recorded before, and it is not recorded twice.',
     drRenewalHasNoNewPolicy:
       'No new policy has been issued from the renewal opportunity yet. Issue the policy first, then record that it was renewed.',
+    drRenewalHasANewPolicy:
+      'A new policy is already issued for this renewal. Record it as renewed.',
+    drRenewalNoticeTermsNotReadable:
+      'The offered terms cannot be read. Give each limit or sum insured a short name and its amount in figures, and write no long number in a name or a peril.',
     drRenewalLostNeedsAReason: 'Choose why the policy was not renewed.',
     drRenewalLostOtherNeedsANote:
       'Write the reason in at least ten characters when you choose “Another reason”.',

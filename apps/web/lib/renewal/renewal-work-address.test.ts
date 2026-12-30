@@ -41,9 +41,9 @@ describe('the address of the renewal work list', () => {
   it('the year and the outcome belong to ended renewals: the open list drops them', () => {
     expect(read('year=2026&outcome=LOST')).toEqual({ view: 'open' });
     expect(read('view=open&year=2026')).toEqual({ view: 'open' });
-    expect(
-      renewalWorkHref({ view: 'open', year: 2026, outcome: 'LOST' }),
-    ).toBe('/renewal-cases');
+    expect(renewalWorkHref({ view: 'open', year: 2026, outcome: 'LOST' })).toBe(
+      '/renewal-cases',
+    );
   });
 
   it('a value the api would refuse is left out, on each side of its boundary', () => {

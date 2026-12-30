@@ -121,11 +121,23 @@ export function Article15DWindow({
 
   const noExemption = choice.exemption === undefined;
 
+  /* MODULE 18 ITEM 7 — the group medical exemption whose consecutive years are used up is NOT
+     offered. The server already leaves it out; it is left out here too, so that an answer that
+     carried both the flag and the exemption could not put a choice the server will refuse in
+     front of an employee. */
+  const yearsUsedUp = options.groupMedicalYearsUsedUp === true;
+  const offers = yearsUsedUp
+    ? options.exemptions.filter(
+        (offer) =>
+          offer.exemption !== 'GROUP_MEDICAL_RENEWAL_UP_TO_THREE_YEARS',
+      )
+    : options.exemptions;
+
   return (
     <section style={a15dSectionStyle} data-article-15-d="question">
       <p style={a15dQuestionStyle}>{t('a15dQuestion')}</p>
 
-      {options.exemptions.map((offer) => (
+      {offers.map((offer) => (
         <label key={offer.exemption} style={a15dOptionStyle}>
           <input
             type="radio"
@@ -143,6 +155,13 @@ export function Article15DWindow({
           </span>
         </label>
       ))}
+
+      {/* Why one exemption is missing from the list above, beside the list, with its article. */}
+      {yearsUsedUp ? (
+        <p style={a15dProseStyle} data-article-15-d="years-used-up">
+          {t('m18wA15dYearsUsedUp')}
+        </p>
+      ) : null}
 
       {/* Exemption 4 — the premium the employee EXPECTS and declares, never one a quote
           returned. Her label says «المتوقَّع» for exactly that reason. */}

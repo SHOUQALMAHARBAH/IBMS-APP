@@ -94,6 +94,8 @@ export function DsrOutcomeCard({
     await onRecorded();
   }
 
+  const numberInFileName = request.customer?.customerNumber ?? '';
+
   return (
     <Card data-testid="dsr-outcome">
       <div style={cfStackStyle}>
@@ -202,8 +204,9 @@ export function DsrOutcomeCard({
                       label={t('drDsrCopyDownload')}
                       testId="dsr-outcome-copy-download"
                       fetchFile={() => downloadDsrCopy(request.id)}
+                      // The name of a saved FILE, not a drawn sentence: no isolate mark goes in it.
                       fileName={t('drDsrCopyFileName', {
-                        الرقم: request.customer?.customerNumber ?? '',
+                        الرقم: numberInFileName,
                       })}
                       after={onRecorded}
                     />

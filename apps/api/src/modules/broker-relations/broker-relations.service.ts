@@ -694,7 +694,7 @@ export class BrokerRelationsService {
   /** The office-wide renewal window in days, as its durations row counts it. NULL with none. */
   private async renewalLeadDays(now: Date): Promise<number | null> {
     const today = startOfDay(now);
-    const window = await this.renewal.window(today);
+    const window = await this.renewal.window(now);
     return window === null
       ? null
       : Math.round(
@@ -715,7 +715,7 @@ export class BrokerRelationsService {
     const today = startOfDay(now);
     // MODULE 18 ITEM 2 — the office's own window, and its own figure for a line it named. With
     // no window in force nothing is raised: no figure of the code stands in for the office's.
-    const window = await this.renewal.window(today);
+    const window = await this.renewal.window(now);
     if (window === null) return { raised: 0 };
     const lineEnd = new Map(
       window.perLine.map((line) => [line.insuranceLineId, line.windowEnd]),

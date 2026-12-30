@@ -1246,7 +1246,7 @@ PENDING_KYC with a DRAFT KYCRecord». و`KYC_AWAITING_DECISION` — مجموعة
 | الموضع (الرمز والمفتاح) | شرطُ الخادم بحرفه | الجملة |
 |---|---|---|
 | `REMARKETING_NEEDS_A_TRIGGER` (`drRemarketingNeedsTrigger`) | Supply at least one of riskChangedSinceLastRenewal / insurerTermsWorsened. | **«أشّر سبباً واحداً على الأقل: تغيّرُ الخطر عن التجديد السابق، أو سوءُ شروط الشركة.»** |
-| `RENEWAL_CASE_IS_CLOSED` (`drRenewalCaseIsClosed`) | Renewal case {} is {}; the re-marketing triggers are set while the case is still open. | **«تُحدَّد أسبابُ إعادة التسويق وحالةُ التجديد ما زالت مفتوحة. اقرأ حالتها عليها.»** |
+| `RENEWAL_CASE_IS_CLOSED` (`drRenewalCaseIsClosed`) | Renewal case {} is {}; it has ended and takes no further act (reworded in module 18: every write on an ended renewal answers it now). | **«انتهى هذا التجديد، فلا يُسجَّل عليه شيء بعد الآن. اقرأ نتيجته على صفحته.»** |
 
 ### التقارير الإدارية — 6  ·  مقيسة 2026-12-06
 
@@ -8765,10 +8765,14 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `drRenewalNoticeChannelNotApproved` | الواتساب غير معتمد وسيلةً لإبلاغ العميل. اختر وسيلة أخرى. |
 | `drRenewalIntentNotReceivedYet` | لم يُسجَّل بعد أن الشركة راغبة في التجديد. سجّل إشعار الشركة أولاً، ثم أبلِغ العميل. |
 | `drPolicyHasNoEndDateToTell` | هذه الوثيقة بلا تاريخ انتهاء مسجَّل. سجّل تاريخ انتهائها في ملفها أولاً. |
+| `drRenewalRequestChangedMeanwhile` | سجّل شخص آخر على هذا التجديد في اللحظة نفسها، فلم يُحفَظ ما كتبته. أعد فتح التجديد، واقرأ ما سُجِّل، ثم سجّل من جديد. |
+| `m18rInstrumentCbj9` | تعليمات البنك المركزي الأردني رقم 9 لسنة 2026 |
 | `drRenewalRequestOutOfOrder` | التواريخ ليست بترتيبها: يُقدَّم الطلب، ثم يصل إلى الشركة، ثم تردّ. صحّح التواريخ ثم احفظ. |
 | `drRenewalEndsByItsOutcome` | التجديد ينتهي بتسجيل نتيجته. سجّل النتيجة من «سجّل نتيجة التجديد». |
 | `drRenewalOutcomeAlreadyRecorded` | سُجّلت نتيجة هذا التجديد من قبل، والنتيجة لا تُسجَّل مرتين. |
 | `drRenewalHasNoNewPolicy` | لم تصدر وثيقة جديدة من فرصة التجديد بعد. أصدر الوثيقة أولاً، ثم سجّل أنها جُدّدت. |
+| `drRenewalHasANewPolicy` | صدرت لهذا التجديد وثيقة جديدة. سجّل أنها جُدّدت. |
+| `drRenewalNoticeTermsNotReadable` | الشروط المعروضة غير مقروءة. اكتب لكل حدّ أو مبلغ تأمين اسماً قصيراً ومبلغه بالأرقام، ولا تكتب رقماً طويلاً في اسم أو في خطر. |
 | `drRenewalLostNeedsAReason` | اختر لماذا لم تُجدَّد الوثيقة. |
 | `drRenewalLostOtherNeedsANote` | اكتب السبب في عشرة أحرف على الأقل حين تختار «سبب آخر». |
 | `drRenewalNeedsReasonForNoNewQuotations` | ساءت الشروط أو تغيّر الخطر، ووصل طلب العروض إلى {asked} من الشركات والمطلوب {min}. اكتب لماذا لم تُطلَب عروض جديدة في عشرة أحرف على الأقل، أو اطلب العروض أولاً. |
@@ -8824,7 +8828,6 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m18wNarrowResponsibleUnnamed` | موظف مسؤول واحد |
 | `m18wNarrowCustomer` | العميل «{الاسم}» |
 | `m18wNarrowCustomerUnnamed` | عميل واحد |
-| `m18wNarrowSeparator` | ،  |
 | `m18wClearNarrowing` | اعرض القائمة كلها |
 | `m18wWithoutEndDate` | وثائق سارية بلا تاريخ انتهاء: {العدد}. لا موعد تجديد لها، ولا تُفتح لها حالة حتى يُسجَّل تاريخ انتهائها. |
 | `m18wWithoutEndDateOpen` | افتح هذه الوثائق |
@@ -8847,6 +8850,8 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m18wRateNone` | لا نسبة بعد |
 | `m18wRateNoneWhy` | لم ينتهِ في هذه السنة تجديد سُجّلت نتيجته، فلا نسبة تُحسب. |
 | `m18wRateHow` | تُحسب النسبة هكذا: ما جُدّد، مع الشركة نفسها أو مع شركة أخرى، مقسوماً على كل ما انتهى بنتيجة مسجَّلة. ما انتهى بلا نتيجة مسجَّلة يظهر إلى جانبها ولا يدخل فيها، والوثائق لدى وسيط آخر ليست فيها. |
+| `m18wRateNotListed` | منها {العدد} لعملاء ملفاتهم محجوبة، فلا تظهر في القائمة. |
+| `m18wRateNotListedWhole` | من تجديدات هذه السنة {العدد} لعملاء ملفاتهم محجوبة: تدخل في الأرقام، ولا تظهر في القائمة التي يفتحها الرقم. |
 | `m18wRateOpenAria` | {النتيجة}: {العدد}. افتح هذه التجديدات |
 | `m18wRateOpenGroupAria` | {المجموعة} · {النتيجة}: {العدد}. افتح هذه التجديدات |
 | `m18wRateTabsLabel` | طريقة عرض نسبة التجديد |
@@ -8878,13 +8883,15 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m18wWinEdit` | عدّل |
 | `m18wWinEditAria` | عدّل مدّة فرع {الفرع} |
 | `m18wWinRemove` | أزل |
-| `m18wWinRemoveAria` | أزل مدّة فرع {الفرع} |
 | `m18wWinRemoveHeading` | إزالة مدّة الفرع |
 | `m18wWinRemoveBody` | يعود فرع «{الفرع}» إلى مدّة المكتب لكل الفروع. |
 | `m18wWinNew` | + مدّة لفرع تأمين |
 | `m18wWinEditHeading` | تعديل مدّة الفرع |
 | `m18wWinDaysLabel` | عدد الأيام قبل انتهاء الوثيقة |
 | `m18wWinDaysHint` | من 1 إلى 365. |
+| `m18wWinChooseLine` | اختر فرع التأمين |
+| `m18wWinAllLinesSet` | لكل فرع من فروع المكتب مدّته الخاصة، فلا فرع يُضاف. |
+| `m18wWinNotSetBy` | غير مسجَّل |
 | `m18wWinLinesEmpty` | لا فرع له مدّة خاصة: كل الفروع تتبع مدّة المكتب. |
 | `m18wWinLinesEmptyNext` | إن احتاج فرع وقتاً أطول أو أقصر، أضف مدّته من «+ مدّة لفرع تأمين». |
 | `m18wWinLinesEmptyReader` | تحديد مدّة لفرع بعينه يحتاج إلى صلاحية «{الصلاحية}». |
@@ -8921,11 +8928,13 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m18kNotRecorded` | غير مسجَّل |
 | `m18kFactEnds` | تنتهي في |
 | `m18kEndsIn` | {التاريخ} — بقي {المدّة}، منها {العمل} في تقويم عمل المكتب |
+| `m18kEndsInNoWorking` | {التاريخ} — بقي {المدّة} |
 | `m18kEndsToday` | {التاريخ} — تنتهي اليوم |
 | `m18kEndsPassed` | {التاريخ} — انتهت منذ {المدّة} |
 | `m18kPolicyNoNumber` | وثيقة لم يُسجَّل رقمها |
 | `m18kFactOpportunity` | فرصة التجديد |
 | `m18kOpportunityOpen` | افتح فرصة التجديد |
+| `m18kOpportunityNotYet` | لم تُفتَح بعد |
 | `m18kNoOpportunity` | لم تُفتَح فرصة لهذا التجديد بعد. تُفتَح في الفحص الليلي القادم. |
 | `m18kFactStage` | مرحلة العمل |
 | `m18kTabDates` | المواعيد والإبلاغ |
@@ -8979,7 +8988,6 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m18kNoticesNone` | لم يُسجَّل إبلاغ بعد. |
 | `m18kActTell` | سجّل إبلاغ العميل |
 | `m18kActTellEndDate` | سجّل إبلاغ العميل بتاريخ الانتهاء |
-| `m18kActTellIntent` | سجّل إبلاغ العميل برغبة الشركة |
 | `m18kTellIntentAfterNotice` | يُسجَّل إبلاغ العميل برغبة الشركة بعد أن يُسجَّل إشعارها. |
 | `m18kFieldNoticeKind` | ما أُبلِغ به العميل |
 | `m18kFieldToldOn` | يوم الإبلاغ |
@@ -9022,14 +9030,12 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m18kTermNothing` | لا شيء مسجَّل |
 | `m18kTermsDeductibleAtPlacement` | التحمّل والاستثناءات في خانة الوثيقة السارية هي ما اتُّفق عليه عند إصدارها. |
 | `m18kStatementsHeading` | ما يستدعي عروضاً جديدة |
-| `m18kTermsWorsenedSet` | ساءت شروط الشركة. |
-| `m18kRiskChangedSet` | تغيّر الخطر منذ آخر تجديد. |
 | `m18kNoStatement` | لم يُسجَّل أن الشروط ساءت ولا أن الخطر تغيّر. |
 | `m18kFlagTermsWorsened` | سجّل أن شروط الشركة ساءت |
 | `m18kFlagRiskChanged` | سجّل أن الخطر تغيّر |
 | `m18kFlagsOneWay` | كلٌّ منهما يُسجَّل مرة واحدة، ولا يُتراجَع عنه من هنا. |
 | `m18kRemarketingNeeded` | ساءت الشروط أو تغيّر الخطر، فتُطلَب عروض جديدة من الشركات. |
-| `m18kWorseKinds` | ما ساء من البنود: {البنود} |
+| `m18kWorseKinds` | ما ساء من البنود: |
 | `m18kInsurersAsked` | وصل طلب العروض إلى {العدد} من الشركات، والمطلوب {الحدّ}. |
 | `m18kInsurersAskedNoMin` | وصل طلب العروض إلى {العدد} من الشركات. الحدّ الأدنى غير مسجَّل في القيم القانونية. |
 | `m18kRequestQuotationsAt` | اطلب العروض من فرصة التجديد |
@@ -9045,7 +9051,6 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m18kOutcomeNotYet` | لم تُسجَّل نتيجة بعد. |
 | `m18kOutcomeFinal` | النتيجة تُسجَّل مرة واحدة، وبها ينتهي التجديد. |
 | `m18kFieldOutcome` | النتيجة |
-| `m18kOutcomeOptRenewed` | جُدّدت |
 | `m18kOutcomeRenewedNames` | تُسجَّل مجدَّدةً بالوثيقة الجديدة {الوثيقة}. يقرأ النظام من الوثيقة نفسها أهي مع الشركة نفسها أم مع شركة أخرى. |
 | `m18kOutcomeRenewedNotOffered` | «جُدّدت» تُعرَض بعد أن تصدر الوثيقة الجديدة من فرصة التجديد. |
 | `m18kFieldLostReason` | سبب عدم التجديد |
@@ -9054,8 +9059,6 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m18kFieldNotRemarketed` | سبب عدم طلب عروض جديدة |
 | `m18kNotRemarketedHint` | ساءت الشروط أو تغيّر الخطر، ووصل طلب العروض إلى {العدد} من الشركات والمطلوب {الحدّ}. اكتب السبب في {الأحرف} أحرف على الأقل. |
 | `m18kOutcomeReasonLine` | السبب: {السبب} |
-| `m18kOutcomeNoteLine` | الملاحظة: {الملاحظة} |
-| `m18kOutcomeNotRemarketedLine` | سبب عدم طلب عروض جديدة: {السبب} |
 | `m18kOutcomeByLine` | سجّلها {الاسم} في {الوقت} |
 | `m18kOutcomeNewPolicy` | الوثيقة الجديدة |
 | `m18kOutcomeOpenRetention` | افتح حالات الاحتفاظ بالعملاء |
@@ -9085,6 +9088,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m18aCancelLeadHeading` | إخراج عميل محتمل من طلب المحو |
 | `m18aCancelLeadIntro` | يبقى سجلّه كما هو، ويبقى السبب مع الطلب. |
 | `drLeadNotDueForErasure` | أحد العملاء المحتملين المختارين لا يُعرَض للمحو اليوم. حدّث القائمة واختر منها. |
+| `drProspectOfAnErasedLead` | مُحيت بيانات العميل المحتمل صاحب هذا الملف، فلا يُسجَّل منه عميل. إن عاد، سجِّله عميلاً جديداً. |
 | `m18aCopyFileDeletedBadge` | حُذف ملفها |
 | `m18aCopyFileDeleted` | أُخذت هذه النسخة، وحُذف ملفها في {التاريخ} لانتهاء مدّتها. يبقى هذا السطر ليُعرَف من أخذها ومتى ولماذا. |
 | `drOfficeExportFileDeletedAtEndOfPeriod` | حُذف ملف هذه النسخة في {on} لانتهاء مدّتها. اطلب نسخة جديدة. |

@@ -9,6 +9,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsDateString,
   IsEnum,
   IsIn,
   IsInt,
@@ -43,6 +44,7 @@ export class SetRenewalWindowLineDto {
 /** MODULE 18 ITEM 4 — the insurer's renewal notice, as it arrived. */
 export class RecordInsurerRenewalNoticeDto {
   @Matches(DAY)
+  @IsDateString({ strict: true })
   receivedOn!: string;
 
   @IsBoolean()
@@ -99,6 +101,7 @@ export class RecordPolicyEndNoticeDto {
   kind!: PolicyEndNoticeKind;
 
   @Matches(DAY)
+  @IsDateString({ strict: true })
   toldOn!: string;
 
   @IsEnum(ClaimNoticeChannel)
@@ -113,11 +116,13 @@ export class RecordRenewalRequestDto {
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @Matches(DAY)
+  @IsDateString({ strict: true })
   requestedOn?: string | null;
 
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @Matches(DAY)
+  @IsDateString({ strict: true })
   reachedInsurerOn?: string | null;
 
   @IsOptional()
@@ -128,6 +133,7 @@ export class RecordRenewalRequestDto {
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @Matches(DAY)
+  @IsDateString({ strict: true })
   answeredOn?: string | null;
 
   @IsOptional()

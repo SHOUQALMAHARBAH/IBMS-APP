@@ -554,7 +554,7 @@ describe('an erased customer does not live on in an older copy', () => {
     });
     const repo = app.get(OfficeExportRepository, { strict: false });
     await app.get(OrgContextService).runAs(A, async () => {
-      const now = await repo.erasedCustomers();
+      const now = await repo.erasedIdentities();
       const part = {
         exportId: running.id,
         position: 1,

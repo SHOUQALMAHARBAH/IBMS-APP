@@ -50,7 +50,7 @@ import {
   rwNoteBodyStyle,
 } from '../../../components/renewal/renewal-work.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
-import { formatDate, formatNumber } from '../../../lib/i18n/format';
+import { formatDate, formatList, formatNumber } from '../../../lib/i18n/format';
 import { ltrIsolate } from '../../../lib/i18n/bidi';
 import {
   lineDisplayName,
@@ -135,7 +135,11 @@ export default function RenewalWorkListPage() {
     key: string;
     data: RenewalWorkPage;
   } | null>(null);
-  const data = answer !== null && answer.key === addressKey ? answer.data : null;
+  const data =
+    answer !== null && answer.key === addressKey ? answer.data : null;
+  /* The two counts are the whole office's, whatever the list is narrowed to, so the last ones
+     read stay on the strip while another view is on its way or failed to arrive. */
+  const [counts, setCounts] = useState<RenewalWorkPage['counts'] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   /* The policies held elsewhere are sent with the FIRST page of the whole open list only, and
@@ -163,7 +167,16 @@ export default function RenewalWorkListPage() {
       try {
         const result = await listRenewalWork({ ...wanted, page });
         if (mine !== asked.current) return;
-        setAnswer({ key: renewalWorkHref(wanted) + `#${wanted.view}`, data: result });
+        // An answer that is not a page of the list is a read that failed: said as one, never
+        // drawn as «no renewal is open».
+        if (!Array.isArray(result.items) || !result.counts) {
+          throw new Error('GET /renewal-cases/work did not answer a page');
+        }
+        setAnswer({
+          key: renewalWorkHref(wanted) + `#${wanted.view}`,
+          data: result,
+        });
+        setCounts(result.counts ?? null);
         setLoadError(null);
         if (
           wanted.view === 'open' &&
@@ -177,7 +190,10 @@ export default function RenewalWorkListPage() {
         setAnswer(null);
         setLoadError(
           isPermissionRefused(err)
-            ? permissionRefusalAnyOf(t, 'm18wListRefusalAct', READ_CODES)
+            ? permissionRefusalAnyOf(t, 'm18wListRefusalAct', [
+                'renewal.read',
+                'renewal.notice.record',
+              ])
             : actionErrorText(err, t, 'm18wListLoadError'),
         );
       } finally {
@@ -221,8 +237,8 @@ export default function RenewalWorkListPage() {
       { legalName: row.insurerName, legalNameAr: row.insurerNameAr },
       language,
     ) || t('commonNameNotResolved');
-  const customerNumber = (n: number) =>
-    t('drDsrCustomerNumber', { الرقم: ltrIsolate(String(n)) });
+  const numberOf = (row: { customerNumber: number }) =>
+    t('drDsrCustomerNumber', { الرقم: ltrIsolate(String(row.customerNumber)) });
 
   /* What the address narrows the list to, in words. A name is read off the rows the filter
      itself returned — every row of a list narrowed to one insurer names that insurer — and where
@@ -279,9 +295,7 @@ export default function RenewalWorkListPage() {
   const stages: PipelineStage[] = VIEWS.map((view) => ({
     key: view,
     label: t(view === 'open' ? 'm18wStageOpen' : 'm18wStageEnded'),
-    // The api's own two counts, of the whole office, whatever the list is narrowed to.
-    count: answer?.data.counts?.[view] ?? 0,
-    terminal: view === 'ended',
+    count: counts?.[view] ?? 0,
   }));
 
   const openRecord = (row: RenewalCase) => {
@@ -325,7 +339,7 @@ export default function RenewalWorkListPage() {
           name: row.customerLegalName,
           href: `/renewal-cases/${row.id}`,
           // What tells two customers of one name apart, and what people say to each other.
-          meta: customerNumber(row.customerNumber),
+          meta: numberOf(row),
           cells:
             address.view === 'open'
               ? [
@@ -335,7 +349,10 @@ export default function RenewalWorkListPage() {
                 ]
               : [
                   ...shared(row),
-                  <span key="outcome" data-renewal-outcome={row.outcome ?? 'NONE'}>
+                  <span
+                    key="outcome"
+                    data-renewal-outcome={row.outcome ?? 'NONE'}
+                  >
                     {t(
                       row.outcome
                         ? (RENEWAL_OUTCOME_WORD[row.outcome] ??
@@ -452,9 +469,12 @@ export default function RenewalWorkListPage() {
               {narrowed && data !== null ? (
                 <Note tone="info" role="status" data-testid="renewal-narrowed">
                   <span style={rwNoteBodyStyle}>
-                    <span style={rwNarrowedTextStyle}>
+                    <span
+                      style={rwNarrowedTextStyle}
+                      data-renewal-narrowed-text=""
+                    >
                       {t('m18wNarrowedTo', {
-                        القيود: narrowedParts.join(t('m18wNarrowSeparator')),
+                        القيود: formatList(narrowedParts, language),
                         العدد: count(data.total ?? 0),
                       })}
                     </span>
@@ -476,7 +496,7 @@ export default function RenewalWorkListPage() {
           testId: 'renewal-work',
           /* No strip before the first answer: a stage without a figure draws its POSITION where a
              reader reads a count, and a zero would be a figure nobody sent. */
-          stages: mayRead && answer !== null ? stages : [],
+          stages: mayRead && counts !== null ? stages : [],
           selected: address.view,
           onSelectStage: (key: string) =>
             /* The other view of the SAME narrowing. The year and the outcome describe an ended
@@ -510,7 +530,10 @@ export default function RenewalWorkListPage() {
           /* A reader who holds neither code is told so without a request being made. */
           loadError: mayRead
             ? loadError
-            : permissionRefusalAnyOf(t, 'm18wListRefusalAct', READ_CODES),
+            : permissionRefusalAnyOf(t, 'm18wListRefusalAct', [
+                'renewal.read',
+                'renewal.notice.record',
+              ]),
           page: data?.page ?? page,
           pageSize: data?.pageSize ?? 0,
           total: data?.total ?? 0,
@@ -563,7 +586,7 @@ export default function RenewalWorkListPage() {
                     <bdi>{row.customerLegalName}</bdi>
                   </h3>
                   <span style={cfQuietStyle} data-held-customer-number="">
-                    {customerNumber(row.customerNumber)}
+                    {numberOf(row)}
                   </span>
                 </div>
                 <p style={cfLineStyle}>

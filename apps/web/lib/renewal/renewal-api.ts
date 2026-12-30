@@ -105,7 +105,8 @@ export const RENEWAL_NOTICE_CHANNELS = [
 ] as const;
 export type RenewalNoticeChannel = (typeof RENEWAL_NOTICE_CHANNELS)[number];
 
-export type PolicyEndNoticeKind = 'END_DATE' | 'INSURER_INTENT';
+/** What the customer was told: the day his policy ends (16/م), or that the insurer wishes to renew (15/ن). */
+export type PolicyEndNoticeKind = 'END_DATE' | 'INSURER_WISHES_TO_RENEW';
 
 export interface RenewalCase {
   id: string;
@@ -170,7 +171,10 @@ export interface RenewalCase {
     lastDayToRefuse: string | null;
     requestedOn: string | null;
     reachedInsurerOn: string | null;
+    /** What was recorded, whatever the state reads — the form that corrects it opens with it. */
+    answer: 'ACCEPTED' | 'REFUSED' | null;
     answeredOn: string | null;
+    agreedOtherwise: boolean;
     lateRefusalOn: string | null;
     lawAppliesFrom: string | null;
   };
@@ -254,6 +258,12 @@ export interface PolicyEndNotice {
   recordedAt: string;
 }
 
+export interface PolicyEndNotices {
+  /** `null`: the policy has no end date, so there is nothing a customer could have been told. */
+  expiryDate: string | null;
+  notices: PolicyEndNotice[];
+}
+
 /** A policy the customer holds through ANOTHER broker — a date to work towards, never edited here. */
 export interface HeldPolicyWorkRow {
   id: string;
@@ -313,6 +323,9 @@ export interface RenewalRateGroup {
   counts: RenewalRateCounts;
   /** `null` when nothing ended with an outcome — never drawn as 0%. */
   ratePercent: number | null;
+  /** Of the cases counted, those of a customer whose file is blocked today: counted here, and
+   *  NOT in the list a figure opens — so a figure can be larger than its list. */
+  notListed: number;
 }
 
 export type RenewalRateBy = 'line' | 'insurer' | 'employee';
@@ -320,7 +333,12 @@ export type RenewalRateBy = 'line' | 'insurer' | 'employee';
 export interface RenewalRate {
   by: RenewalRateBy;
   year: number;
-  whole: { counts: RenewalRateCounts; ratePercent: number | null };
+  whole: {
+    counts: RenewalRateCounts;
+    ratePercent: number | null;
+    /** As on a group: counted in the figures, absent from the list they open. */
+    notListed: number;
+  };
   groups: RenewalRateGroup[];
 }
 
@@ -373,7 +391,7 @@ export function runRenewalSweep(): Promise<RenewalSweepResult> {
 export function transitionRenewalCase(
   id: string,
   toStatus: RenewalStatus,
-): Promise<RenewalCase> {
+): Promise<RenewalCaseRecord> {
   return apiPost(`/renewal-cases/${encodeURIComponent(id)}/transition`, {
     toStatus,
   });
@@ -387,7 +405,7 @@ export function setRenewalFlags(
     riskChangedSinceLastRenewal?: boolean;
     insurerTermsWorsened?: boolean;
   },
-): Promise<RenewalCase> {
+): Promise<RenewalCaseRecord> {
   return apiPatch(`/renewal-cases/${encodeURIComponent(id)}/flags`, flags);
 }
 
@@ -465,20 +483,20 @@ export function recordRenewalOutcome(
 }
 
 /** Art. 16/م — per POLICY, with or without a renewal case. */
-export function listPolicyEndNotices(
+export function readPolicyEndNotices(
   policyId: string,
-): Promise<PolicyEndNotice[]> {
+): Promise<PolicyEndNotices> {
   return apiGet(`/policies/${enc(policyId)}/end-notices`);
 }
 
-export function recordPolicyEndNotice(
+export function writePolicyEndNotice(
   policyId: string,
   body: {
     kind: PolicyEndNoticeKind;
     toldOn: string;
     channel: RenewalNoticeChannel;
   },
-): Promise<PolicyEndNotice[]> {
+): Promise<PolicyEndNotices> {
   return apiPost(`/policies/${enc(policyId)}/end-notices`, body);
 }
 

@@ -130,7 +130,8 @@ MISSING_METHOD_BUDGET = 9
 # with its client helper, so both budgets fall by the same one again.
 # 12 -> 11 on 2026-12-29, module 12 item 5: the same route as the by-path fall — the service
 # request hand-over is called from its panel now.
-DEAD_ONLY_METHOD_BUDGET = 11
+# 11 -> 10 on 2026-12-29, module 18: `GET /renewal-cases/:id` has its record page now.
+DEAD_ONLY_METHOD_BUDGET = 10
 
 # Blank is not zero, on both sides — see the sibling's floors for the argument, which applies
 # identically here and for the same two failure shapes.

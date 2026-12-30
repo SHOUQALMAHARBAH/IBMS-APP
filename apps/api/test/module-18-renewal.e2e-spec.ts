@@ -34,6 +34,8 @@ const OFFICE_A = `zz-m18-a-${RUN}`;
 const OFFICE_B = `zz-m18-b-${RUN}`;
 /** An office with no durations row at all — the window is the office's, and nothing stands in for it. */
 const OFFICE_C = `zz-m18-c-${RUN}`;
+/** An office whose durations were written this moment, as a registration writes them. */
+const OFFICE_TODAY = `zz-m18-today-${RUN}`;
 const DAY_MS = 86_400_000;
 /** Words that must never reach an audit row: what somebody typed. */
 const TYPED_NOTE = `${FIXTURE} ملاحظة مكتوبة باليد`;
@@ -116,6 +118,9 @@ interface PolicyInput {
   premium?: string;
   opportunityId?: string;
   owner?: Actor;
+  /** In force unless a test is about a policy that is only placed, or cancelled. */
+  status?: 'ACTIVE' | 'PLACEMENT_CONFIRMED' | 'ISSUED' | 'CANCELLED';
+  discarded?: boolean;
 }
 
 /** A policy in force, planted the way `module-13.e2e-spec.ts` plants one. */
@@ -144,7 +149,14 @@ async function policyIn(input: PolicyInput): Promise<{
       insurerId: input.insurerId ?? (office === OFFICE_A ? insurerA : insurerB),
       insuranceLine: 'Fire and Allied Perils',
       insuranceLineId: input.lineId ?? lineFire,
-      status: 'ACTIVE',
+      status: input.status ?? 'ACTIVE',
+      ...(input.discarded
+        ? {
+            discardedAt: new Date(),
+            discardedByUserId: owner.userId,
+            discardedReason: 'review fixture',
+          }
+        : {}),
       policyNumber: `${FIXTURE}-P-${seq}`,
       requestedPremium: input.premium ?? '1000.000',
       issuedPremium: input.premium ?? '1000.000',
@@ -243,11 +255,16 @@ interface WorkPage {
 interface Rate {
   by: string;
   year: number;
-  whole: { counts: Record<string, number>; ratePercent: number | null };
+  whole: {
+    counts: Record<string, number>;
+    ratePercent: number | null;
+    notListed: number;
+  };
   groups: {
     key: string;
     counts: Record<string, number>;
     ratePercent: number | null;
+    notListed: number;
   }[];
 }
 
@@ -296,13 +313,20 @@ async function rate(as: Actor, by: string): Promise<Rate> {
 /** A new policy on the renewal's own opportunity — what issuing through it leaves behind. */
 async function issueOnRenewal(
   renewal: CaseView,
-  input: { insurerId?: string; premium?: string } = {},
+  input: {
+    insurerId?: string;
+    premium?: string;
+    status?: PolicyInput['status'];
+    discarded?: boolean;
+  } = {},
 ) {
   return policyIn({
     customerId: renewal.customerId,
     opportunityId: renewal.opportunityId!,
     insurerId: input.insurerId,
     premium: input.premium,
+    status: input.status,
+    discarded: input.discarded,
     endsIn: 400,
     inception: isoPlus(0),
   });
@@ -400,7 +424,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app?.close();
-  await removeGateFixture([OFFICE_A, OFFICE_B, OFFICE_C]);
+  await removeGateFixture([OFFICE_A, OFFICE_B, OFFICE_C, OFFICE_TODAY]);
 }, 300_000);
 
 // ════════════════════════════════════════════════════════════════════════════════════════════
@@ -1541,7 +1565,6 @@ describe('item 10 — the work list, nearest first on the working calendar, and 
           gte: new Date(Date.UTC(year, 0, 1) - 3 * 3_600_000),
           lt: new Date(Date.UTC(year + 1, 0, 1) - 3 * 3_600_000),
         },
-        policy: { customer: { blockedOn: null } },
       },
       _count: true,
     });
@@ -1716,5 +1739,304 @@ describe('what modules 7 and 11 changed under this one', () => {
     // Every customer, note and exclusion of this file carries the fixture's own mark.
     expect(text).not.toContain(FIXTURE);
     expect(text).not.toContain('مكتوبة باليد');
+  });
+});
+
+describe('what an independent review found, each with its test', () => {
+  const outcome = (id: string, body: object, as: Actor = a) =>
+    send('post', `/renewal-cases/${id}/outcome`, as, body);
+
+  it('a policy PLACED on the renewal opportunity is not an issued one: the sweep settles nothing and «renewed» is refused, until it is issued — and a cancelled or discarded one never counts', async () => {
+    const placed = await policyIn({ endsIn: 41 });
+    const cancelled = await policyIn({ endsIn: 42 });
+    const discarded = await policyIn({ endsIn: 43 });
+    await sweep(a);
+    const placedCase = await opened(placed.id);
+    const cancelledCase = await opened(cancelled.id);
+    const discardedCase = await opened(discarded.id);
+    const newPlaced = await issueOnRenewal(placedCase, {
+      status: 'PLACEMENT_CONFIRMED',
+    });
+    await issueOnRenewal(cancelledCase, { status: 'CANCELLED' });
+    await issueOnRenewal(discardedCase, { discarded: true });
+
+    await sweep(a);
+    for (const one of [placedCase, cancelledCase, discardedCase]) {
+      expect(await record(one.id)).toMatchObject({
+        open: true,
+        outcome: null,
+        newPolicy: null,
+      });
+      const said = await outcome(one.id, { outcome: 'RENEWED' });
+      expect([said.status, codeOf(said)]).toEqual([
+        422,
+        'RENEWAL_HAS_NO_NEW_POLICY',
+      ]);
+    }
+
+    // The other side: the insurer issues it, and the night's sweep settles it.
+    await rawPrisma.policy.update({
+      where: { id: newPlaced.id },
+      data: { status: 'ISSUED' },
+    });
+    expect((await sweep(a)).settled).toBeGreaterThanOrEqual(1);
+    expect(await record(placedCase.id)).toMatchObject({
+      status: 'RENEWED',
+      outcome: 'RENEWED_SAME_INSURER',
+      renewedPolicy: { id: newPlaced.id },
+    });
+    expect((await record(cancelledCase.id)).open).toBe(true);
+    expect((await record(discardedCase.id)).open).toBe(true);
+  });
+
+  it('a renewal whose new policy is issued is not recorded as lost or not wanted', async () => {
+    const policy = await policyIn({ endsIn: 44 });
+    await sweep(a);
+    const renewal = await opened(policy.id);
+    await issueOnRenewal(renewal);
+    for (const body of [
+      { outcome: 'LOST', reason: 'PRICE' },
+      { outcome: 'NOT_WANTED' },
+    ]) {
+      const said = await outcome(renewal.id, body);
+      expect([said.status, codeOf(said)]).toEqual([
+        422,
+        'RENEWAL_HAS_A_NEW_POLICY',
+      ]);
+    }
+    expect(
+      await rawPrisma.retentionCase.count({
+        where: { customerId: renewal.customerId },
+      }),
+    ).toBe(0);
+    must(await outcome(renewal.id, { outcome: 'RENEWED' }), 201);
+  });
+
+  it('an outcome written without its last move is finished by the night’s sweep, and by whoever tries again — never left open', async () => {
+    const bySweep = await policyIn({ endsIn: 45 });
+    const byPerson = await policyIn({ endsIn: 46 });
+    await sweep(a);
+    const first = await opened(bySweep.id);
+    const second = await opened(byPerson.id);
+    // What a process that died between the two writes leaves behind.
+    await rawPrisma.renewalCase.updateMany({
+      where: { id: { in: [first.id, second.id] } },
+      data: {
+        outcome: 'LOST',
+        outcomeReason: 'PRICE',
+        outcomeAt: new Date(),
+        outcomeByUserId: a.userId,
+      },
+    });
+    expect((await record(first.id)).open).toBe(true);
+
+    const again = await outcome(second.id, { outcome: 'NOT_WANTED' });
+    expect([again.status, codeOf(again)]).toEqual([
+      409,
+      'RENEWAL_OUTCOME_ALREADY_RECORDED',
+    ]);
+    // Finished as what was WRITTEN, not as what the second person asked for.
+    expect(await record(second.id)).toMatchObject({
+      status: 'LAPSED',
+      outcome: 'LOST',
+      open: false,
+    });
+
+    await sweep(a);
+    expect(await record(first.id)).toMatchObject({
+      status: 'LAPSED',
+      outcome: 'LOST',
+      open: false,
+    });
+    // And what follows a lost renewal followed: its retention case, its opportunity closed.
+    expect(
+      await rawPrisma.retentionCase.count({
+        where: { customerId: first.customerId },
+      }),
+    ).toBe(1);
+    expect(
+      (
+        await rawPrisma.opportunity.findUniqueOrThrow({
+          where: { id: first.opportunityId! },
+          select: { status: true },
+        })
+      ).status,
+    ).toBe('CLOSED_LOST');
+  });
+
+  it('of two notices, the day is the FIRST that arrived and the terms are the LAST: revised terms do not make an insurer late, in the case or in what module 12 is offered', async () => {
+    const policy = await policyIn({ endsIn: 40 });
+    await sweep(a);
+    const renewal = await opened(policy.id);
+    // Ends in forty days: the last day was five days ago. The first came ten days ago — on time.
+    must(
+      await send('post', `/renewal-cases/${renewal.id}/insurer-notices`, a, {
+        receivedOn: isoPlus(-10),
+        wishesToRenew: true,
+        premium: '1000.000',
+      }),
+      201,
+    );
+    // The revised terms came yesterday, after the last day — and are typed BEFORE an older letter
+    // somebody found in a drawer, so the order of typing says nothing.
+    must(
+      await send('post', `/renewal-cases/${renewal.id}/insurer-notices`, a, {
+        receivedOn: isoPlus(-1),
+        wishesToRenew: true,
+        premium: '1300.000',
+      }),
+      201,
+    );
+    must(
+      await send('post', `/renewal-cases/${renewal.id}/insurer-notices`, a, {
+        receivedOn: isoPlus(-8),
+        wishesToRenew: true,
+        premium: '1100.000',
+      }),
+      201,
+    );
+    const now = await record(renewal.id);
+    expect(now.insurerNotice).toMatchObject({
+      state: 'ON_TIME',
+      receivedOn: isoPlus(-10),
+      daysLate: null,
+    });
+    const premium = now.terms.find((row) => row.kind === 'PREMIUM');
+    expect(premium?.offered).toBe('1300.000');
+    const offered = (await get('/insurer-violations', a).expect(200)).body as {
+      fromRenewals: { policyId: string }[];
+    };
+    expect(offered.fromRenewals.some((r) => r.policyId === policy.id)).toBe(
+      false,
+    );
+
+    // The other side of the boundary: the only notice came after the last day — late, and offered.
+    const latePolicy = await policyIn({ endsIn: 40 });
+    await sweep(a);
+    const lateCase = await opened(latePolicy.id);
+    must(
+      await send('post', `/renewal-cases/${lateCase.id}/insurer-notices`, a, {
+        receivedOn: isoPlus(-1),
+        wishesToRenew: true,
+      }),
+      201,
+    );
+    expect((await record(lateCase.id)).insurerNotice.state).toBe('LATE');
+  });
+
+  it('a year’s rate does not move when a lost customer’s file is blocked: he is counted, and said as not listed', async () => {
+    const policy = await policyIn({ endsIn: 47 });
+    await sweep(a);
+    const renewal = await opened(policy.id);
+    must(
+      await outcome(renewal.id, { outcome: 'LOST', reason: 'PRICE' }),
+      201,
+    );
+    const before = await rate(a, 'insurer');
+    expect(before.whole.counts.lost).toBeGreaterThanOrEqual(1);
+
+    await rawPrisma.customer.update({
+      where: { id: renewal.customerId },
+      data: { blockedOn: new Date('2026-07-01') },
+    });
+    const after = await rate(a, 'insurer');
+    expect(after.whole.counts).toEqual(before.whole.counts);
+    expect(after.whole.ratePercent).toBe(before.whole.ratePercent);
+    expect(after.whole.notListed).toBe(before.whole.notListed + 1);
+    // The list the figure opens does not show him, which is what «not listed» says.
+    const listed = await work(
+      a,
+      `?view=ended&outcome=LOST&year=${TODAY.getUTCFullYear()}&pageSize=200`,
+    );
+    expect(listed.items.some((row) => row.id === renewal.id)).toBe(false);
+    // Every customer of this file is called «… عميل N»; the figure names none of them.
+    expect(JSON.stringify(after)).not.toContain(`${FIXTURE} عميل`);
+  });
+
+  it('the terms a notice carries are names and amounts: a number as an amount, a long run of digits in a name or a peril, and a day that is on no calendar are refused by name', async () => {
+    const policy = await policyIn({ endsIn: 48 });
+    await sweep(a);
+    const renewal = await opened(policy.id);
+    const notice = (body: object) =>
+      send('post', `/renewal-cases/${renewal.id}/insurer-notices`, a, {
+        receivedOn: isoPlus(0),
+        wishesToRenew: true,
+        premium: '1000.000',
+        ...body,
+      });
+    for (const body of [
+      { limits: { 'لكل حادث': 250000.1 } },
+      { limits: { 'السائق 0791234567890': '250000.000' } },
+      { sumsInsured: { المباني: '12,000' } },
+      { namedPerils: ['حريق 0791234567890'] },
+      { extensions: ['x'.repeat(201)] },
+    ]) {
+      const said = await notice(body);
+      expect([said.status, codeOf(said)]).toEqual([
+        422,
+        'RENEWAL_NOTICE_TERMS_NOT_READABLE',
+      ]);
+    }
+    must(await notice({ receivedOn: '2026-02-31' }), 400);
+    expect(
+      await rawPrisma.renewalInsurerNotice.count({
+        where: { renewalCaseId: renewal.id },
+      }),
+    ).toBe(0);
+    // The plant: the same notice with readable terms is taken.
+    must(
+      await notice({
+        limits: { 'لكل حادث': '250000.000' },
+        sumsInsured: { المباني: '900000.000' },
+        namedPerils: ['حريق'],
+      }),
+      201,
+    );
+  });
+
+  it('an office whose window was written TODAY has its window today: a durations row written this morning is in force this afternoon, not tomorrow', async () => {
+    const office = OFFICE_TODAY;
+    await standUpOffice(office, `${FIXTURE} today`);
+    const actor = await userIn(
+      app,
+      office,
+      await roleWith(office, 'M18_ALL', ALL_CODES),
+      'm18-today',
+    );
+    // As registration writes them: `effectiveFrom` is this moment (the column's own default).
+    await rawPrisma.slaPolicy.createMany({
+      data: officeDefaultDurationRows().map(({ escalations, ...row }) => {
+        void escalations;
+        return { ...row, organizationId: office, createdByUserId: actor.userId };
+      }),
+    });
+    const settings = (await get('/renewal-settings', actor).expect(200)).body as {
+      officeWideDays: number | null;
+    };
+    expect(settings.officeWideDays).toBe(90);
+    // A policy that ends inside it, through this office's own insurer.
+    const insurer = await insurerIn(office, `${FIXTURE} insurer today`, null);
+    const policy = await policyIn({
+      office,
+      owner: actor,
+      insurerId: insurer,
+      endsIn: 60,
+    });
+    expect((await sweep(actor)).opened).toBe(1);
+    expect(await caseOf(policy.id, actor)).not.toBeNull();
+  });
+
+  it('two first saves of one line’s window at once leave one row and no error', async () => {
+    const save = () =>
+      send('put', `/renewal-settings/lines/${lineMedical}`, a, {
+        daysBeforeEnd: 75,
+      });
+    const answers = await Promise.all([save(), save(), save()]);
+    expect(answers.map((r) => r.status).filter((s) => s >= 400)).toEqual([]);
+    expect(
+      await rawPrisma.renewalWindowLine.count({
+        where: { organizationId: OFFICE_A, insuranceLineId: lineMedical },
+      }),
+    ).toBe(1);
   });
 });

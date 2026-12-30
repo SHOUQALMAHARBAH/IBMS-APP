@@ -19,12 +19,17 @@ import {
 } from './utils/gate-fixture';
 import { PROVIDER_E2E_PASSWORD } from './utils/provider-user';
 import { freshTotp } from './utils/totp';
+import { nationalNumber } from './utils/national-number';
 import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
 import { todayInJordan } from '../src/modules/regulatory-returns/regulatory-shared';
 import { DisposalBatchService } from '../src/modules/pdpl/disposal-batch.service';
 import { RecordDeletionService } from '../src/modules/record-life/record-deletion.service';
 import { SYSTEM_ACCOUNT } from '../src/common/org-context/per-organization.runner';
 import { OrgContextService } from '../src/common/org-context/org-context.service';
+import {
+  ErasedMeanwhile,
+  OfficeExportRepository,
+} from '../src/repositories/office-export.repository';
 
 /**
  * MODULE 18, LEFT FROM MODULE 11 — THREE THINGS, ONE TEST EACH, OVER HTTP AND AT THE DATABASE:
@@ -35,6 +40,11 @@ import { OrgContextService } from '../src/common/org-context/org-context.service
  *   OWNER DECISION 242/3  the office's own copy: its file is deleted the night its period ends, and
  *                         the line stays
  *   item 9                «حدِّث القائمة الآن»: the list of blocked files written now instead of at night
+ *
+ * And what an independent review found in the first two, each with its own assertion: an erased lead
+ * leaves the office's copies too, the old trail is counted and not assumed, a lead never becomes a
+ * customer while he is being erased or after, an order of a court that names nobody stops the
+ * erasure itself, and the last day of a copy is written once.
  *
  * Offices of its own. A clock is moved by writing the date as the database's owner with the triggers
  * off, which the api's role cannot do.
@@ -52,6 +62,7 @@ const http = () => request(app.getHttpServer());
 let manager: Person;
 let officer: Person;
 let clerk: Person; // reads leads and customers and holds nothing of this module
+let seller: Person; // registers customers, from a prospect file of his own
 let managerB: Person;
 let ledgerDir: string;
 
@@ -154,6 +165,12 @@ beforeAll(async () => {
     A,
     await roleWith(A, 'M18A_CLERK', ['lead.list.read', 'customer.read']),
     'm18ac',
+  )) as Person;
+  seller = (await userIn(
+    app,
+    A,
+    await roleWith(A, 'M18A_SELLER', ['customer.create', 'customer.read']),
+    'm18as',
   )) as Person;
   managerB = (await userIn(
     app,
@@ -263,14 +280,43 @@ const approvedDaysAgo = (batchId: string, days: number, minutes = 0) =>
     ago(days, minutes),
   );
 
+/** The office wrote its own period: six months, not the year it was given. */
+const sixMonthsInOfficeA = () =>
+  asOwner(
+    `UPDATE "SlaPolicy" SET "durationValue" = 6, "durationUnit" = 'MONTHS'
+      WHERE "organizationId" = $1 AND "policyCode" = 'SLA-LEAD-ERASURE-OFFER'`,
+    A,
+  );
+/** The prospect file opened for a lead, as old as he is. */
+const prospectOf = (leadId: string, ownerUserId: string, at: Date) =>
+  rawPrisma.prospect.create({
+    data: {
+      organizationId: A,
+      leadId,
+      companyName: `شركة ${RUN}`,
+      salesOwnerUserId: ownerUserId,
+      createdAt: at,
+      updatedAt: at,
+    },
+  });
+/** A row of the old trail, written before texts left it, that says `said` about `entityId`. */
+const oldTrailRow = (entityType: string, entityId: string, said: string) =>
+  rawPrisma.auditLogEntry.create({
+    data: {
+      organizationId: A,
+      userId: manager.userId,
+      action: 'CREATE',
+      entityType,
+      entityId,
+      // A row of before module 11, dated as one: a text in a row of today is a fault.
+      occurredAt: new Date('2026-01-05'),
+      afterValue: { fullName: said },
+    },
+  });
+
 describe('a lead who never became a customer (owner decision 242/1)', () => {
   it('is offered after the office’s own period unless something stops it, and is erased by the same batch, the same two people and the same seven days', async () => {
-    // The office wrote its own period: six months, not the year it was given.
-    await asOwner(
-      `UPDATE "SlaPolicy" SET "durationValue" = 6, "durationUnit" = 'MONTHS'
-        WHERE "organizationId" = $1 AND "policyCode" = 'SLA-LEAD-ERASURE-OFFER'`,
-      A,
-    );
+    await sixMonthsInOfficeA();
     expect(
       await rawPrisma.slaPolicy.count({
         where: {
@@ -570,7 +616,16 @@ describe('a lead who never became a customer (owner decision 242/1)', () => {
     const rewrite = await asAppRole(A, [
       `UPDATE "Lead" SET "fullName" = 'x' WHERE "id" = '${victim.id}' RETURNING 1`,
     ]);
-    expect(rewrite.error).toBeTruthy();
+    expect(rewrite.error).toMatch(
+      /the identity was erased and nothing is written on this record again/,
+    );
+    // … and nobody but the erasure says of a living lead that he was erased.
+    const pretend = await asAppRole(A, [
+      `UPDATE "Lead" SET "identityErasedAt" = now() WHERE "id" = '${inside.id}' RETURNING 1`,
+    ]);
+    expect(pretend.error).toMatch(
+      /only the erasure says that an identity was erased/,
+    );
     // He left the leads' list and the search, and his address answers as nobody's.
     const listed = await ok<{ items: { id: string }[] }>(
       'get',
@@ -609,6 +664,252 @@ describe('a lead who never became a customer (owner decision 242/1)', () => {
       (await ok<Batch>('get', `/disposal-batches/${green.id}`, officer)).status,
     ).toBe('DPO_APPROVED');
   }, 180_000);
+
+  it('is stopped at the erasure itself by an order of a court that names nobody, takes the office’s copies with him, has the old trail counted, and never becomes a customer afterwards', async () => {
+    await sixMonthsInOfficeA();
+    await stepUp(officer);
+    const old = monthsAgo(6, 3);
+    const victim = await leadIn(A, seller.userId, 'مراجعة المزروع', old);
+    const living = await leadIn(A, seller.userId, 'باقٍ', new Date());
+    const hisFile = await prospectOf(victim.id, seller.userId, old);
+    const livingFile = await prospectOf(living.id, seller.userId, new Date());
+    const consent = await rawPrisma.consentRecord.create({
+      data: {
+        organizationId: A,
+        leadId: victim.id,
+        purpose: 'MARKETING',
+        isMarketing: true,
+        granted: true,
+        consentTextVersion: 'v1',
+        createdAt: old,
+      },
+    });
+    // The old trail says his name three times on records of his own — himself, his prospect file,
+    // his consent — once on a record that is not his, and once says nothing of him.
+    await oldTrailRow('Lead', victim.id, victim.name);
+    await oldTrailRow('Prospect', hisFile.id, `جهة الاتصال ${victim.name}`);
+    await oldTrailRow('ConsentRecord', consent.id, victim.name);
+    await oldTrailRow('Lead', living.id, victim.name);
+    await oldTrailRow('Lead', victim.id, 'لا اسم هنا');
+
+    // A copy of the office's data taken while he is in it, and one still being made.
+    const before = await taken(manager, `نسخة قبل المحو ${RUN}`);
+    expect(before.state).toBe('FINISHED');
+    await stepUp(manager);
+    expect((await download(before, manager)).status).toBe(200);
+    const running = await rawPrisma.officeDataExport.create({
+      data: {
+        organizationId: A,
+        format: 'CSV',
+        reason: REASON,
+        contents: {},
+        availableUntil: new Date(Date.now() + DAY_MS),
+        requestedByUserId: manager.userId,
+      },
+    });
+    const repo = app.get(OfficeExportRepository, { strict: false });
+    const inOffice = <T>(work: () => Promise<T>) =>
+      app.get(OrgContextService).runAs(A, work);
+    const part = (position: number) => ({
+      exportId: running.id,
+      position,
+      title: 'DATA',
+      fileName: `x-${position}.zip`,
+      contentType: 'application/zip',
+      bytes: Buffer.from('sealed'),
+      encryptionKeyId: 'k',
+      uploadedByUserId: manager.userId,
+    });
+    const atStart = await inOffice(() => repo.erasedIdentities());
+    // Nobody was erased since it began: its first part is written.
+    await inOffice(() => repo.addPart(part(1), atStart));
+    expect(await sealedBytes(running.id)).toEqual([6]);
+
+    const batch = await approvedLeadBatch([victim.id]);
+    const item = batch.items[0].id;
+    await approvedDaysAgo(batch.id, 8);
+
+    // ── an order of a court that names nobody, written after both approvals ───────────────
+    const hold = await rawPrisma.legalHold.create({
+      data: {
+        organizationId: A,
+        scope: 'كل سجلات المكتب',
+        reason: REASON,
+        nextReviewDueAt: new Date(),
+      },
+    });
+    expect(await asked(A, 'LEAD', item)).toEqual({ refused: 'COURT_HOLD' });
+    const held = await ok<Batch>(
+      'post',
+      `/disposal-batches/${batch.id}/execute`,
+      officer,
+    );
+    expect([held.status, held.items[0].state]).toEqual([
+      'DPO_APPROVED',
+      'OPEN',
+    ]);
+    expect(
+      await rawPrisma.lead.findUniqueOrThrow({ where: { id: victim.id } }),
+    ).toMatchObject({ fullName: victim.name, identityErasedAt: null });
+    await rawPrisma.legalHold.update({
+      where: { id: hold.id },
+      data: { releasedAt: new Date() },
+    });
+
+    const done = await ok<
+      Batch & { items: { oldAuditRowsRemaining: number }[] }
+    >('post', `/disposal-batches/${batch.id}/execute`, officer);
+    expect(done.status).toBe('EXECUTED');
+
+    // ── the old trail is counted, over the records that are his own ───────────────────────
+    expect(done.items[0]).toMatchObject({
+      state: 'ERASED',
+      oldAuditRowsRemaining: 3,
+    });
+    // Told to the approver alone.
+    const seen = await ok<{
+      items: { oldAuditRowsRemaining: number | null }[];
+    }>('get', `/disposal-batches/${batch.id}`, manager);
+    expect(seen.items[0].oldAuditRowsRemaining).toBeNull();
+
+    // ── the copies ────────────────────────────────────────────────────────────────────────
+    const emptied = await sealedBytes(before.id);
+    expect(emptied.length).toBe(before.parts.length);
+    expect(emptied.every((n) => n === 0)).toBe(true);
+    expect(
+      (await copies(manager)).find((c) => c.id === before.id),
+    ).toMatchObject({
+      emptiedByErasure: true,
+      available: false,
+      fileDeletedOn: null,
+    });
+    await refused(
+      'get',
+      `/office-data-exports/${before.id}/parts/${before.parts[0].id}`,
+      manager,
+      undefined,
+      422,
+      'OFFICE_EXPORT_EMPTIED_BY_ERASURE',
+    );
+    // The copy that was being made: what it had written is emptied, and it writes nothing more.
+    expect(await sealedBytes(running.id)).toEqual([0]);
+    await expect(
+      inOffice(() => repo.addPart(part(2), atStart)),
+    ).rejects.toThrow(ErasedMeanwhile);
+    await expect(
+      inOffice(() =>
+        repo.finish(
+          running.id,
+          { areas: [], files: { listed: 0, handedOver: 0 } },
+          atStart,
+        ),
+      ),
+    ).rejects.toThrow(ErasedMeanwhile);
+    expect(
+      await rawPrisma.officeDataExportPart.count({
+        where: { exportId: running.id },
+      }),
+    ).toBe(1);
+    await inOffice(() => repo.fail(running.id));
+
+    // ── he never becomes a customer through his old file ──────────────────────────────────
+    const person = (familyName: string, prospectId: string) => ({
+      customerType: 'INDIVIDUAL',
+      givenName: 'سالم',
+      familyName,
+      nationalId: nationalNumber(prospectId === hisFile.id ? '1801' : '1802'),
+      contactPhone: '+962-7-9000-1800',
+      contactEmail: `m18a-${RUN}@example.test`,
+      languagePreference: 'AR',
+      nationality: 'JO',
+      dateOfBirth: '1980-02-03',
+      prospectId,
+    });
+    await refused(
+      'post',
+      '/customers',
+      seller,
+      person(`العائد ${RUN}`, hisFile.id),
+      409,
+      'PROSPECT_OF_AN_ERASED_LEAD',
+    );
+    // Past the service too: the database refuses the row itself.
+    await expect(
+      rawPrisma.customer.create({
+        data: {
+          organizationId: A,
+          customerType: 'INDIVIDUAL',
+          legalName: `العائد ${RUN}`,
+          ownerUserId: seller.userId,
+          prospectId: hisFile.id,
+        },
+      }),
+    ).rejects.toThrow(/was erased and no customer is made from it/);
+    expect(
+      await rawPrisma.customer.count({ where: { prospectId: hisFile.id } }),
+    ).toBe(0);
+    // The refusal is about the erased lead: the file of a living one makes a customer as before.
+    const made = await ok<{ id: string }>(
+      'post',
+      '/customers',
+      seller,
+      person(`الباقي ${RUN}`, livingFile.id),
+    );
+    expect(
+      await rawPrisma.customer.findUniqueOrThrow({
+        where: { id: made.id },
+        select: { prospectId: true },
+      }),
+    ).toEqual({ prospectId: livingFile.id });
+  }, 240_000);
+
+  it('waits for a customer who is being made from his file at the same moment, and then finds that he became one', async () => {
+    await sixMonthsInOfficeA();
+    await stepUp(officer);
+    const old = monthsAgo(6, 3);
+    const lead = await leadIn(A, seller.userId, 'في اللحظة نفسها', old);
+    const file = await prospectOf(lead.id, seller.userId, old);
+    const batch = await approvedLeadBatch([lead.id]);
+    await approvedDaysAgo(batch.id, 8);
+
+    // The customer's row is written and not yet committed.
+    let written!: () => void;
+    const isWritten = new Promise<void>((resolve) => (written = resolve));
+    let commit!: () => void;
+    const mayCommit = new Promise<void>((resolve) => (commit = resolve));
+    const becoming = rawPrisma.$transaction(
+      async (tx) => {
+        await tx.customer.create({
+          data: {
+            organizationId: A,
+            customerType: 'INDIVIDUAL',
+            legalName: lead.name,
+            ownerUserId: seller.userId,
+            prospectId: file.id,
+          },
+        });
+        written();
+        await mayCommit;
+      },
+      { timeout: 60_000 },
+    );
+    await isWritten;
+
+    // The erasure is asked meanwhile. It holds his prospect file before it reads his standing, so
+    // it waits for the row above; without that it would read «never became a customer» and erase.
+    let answered = false;
+    const erasing = asked(A, 'LEAD', batch.items[0].id).finally(() => {
+      answered = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    expect(answered).toBe(false);
+    commit();
+    await becoming;
+    expect(await erasing).toEqual({ refused: 'BECAME_CUSTOMER' });
+    expect(
+      await rawPrisma.lead.findUniqueOrThrow({ where: { id: lead.id } }),
+    ).toMatchObject({ fullName: lead.name, identityErasedAt: null });
+  }, 120_000);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -711,6 +1012,39 @@ describe('the office’s own copy (owner decision 242/3)', () => {
     expect(direct.error).toMatch(
       /only the erasure says that the file was deleted/,
     );
+    // Nor is its last day moved, earlier or later: it was written once, when the copy was asked
+    // for, and it is the only thing the erasure of a copy reads.
+    for (const to of ['CURRENT_DATE - 30', 'CURRENT_DATE + 30']) {
+      const moved = await asAppRole(A, [
+        `UPDATE "OfficeDataExport" SET "availableUntil" = ${to} WHERE "id" = '${onItsLastDay.id}' RETURNING 1`,
+      ]);
+      expect([to, moved.error]).toEqual([
+        to,
+        expect.stringMatching(
+          /the last day of a copy is written once, when it is asked for/,
+        ),
+      ]);
+    }
+    expect(await asked(A, 'OFFICE_COPY', onItsLastDay.id)).toEqual({
+      refused: 'NOT_DUE',
+    });
+    // … and no copy is born already past its last day.
+    const born = (days: number) =>
+      rawPrisma.officeDataExport.create({
+        data: {
+          organizationId: A,
+          format: 'CSV',
+          reason: REASON,
+          contents: {},
+          availableUntil: new Date(todayInJordan().getTime() + days * DAY_MS),
+          requestedByUserId: manager.userId,
+          failedAt: new Date(),
+        },
+      });
+    await expect(born(-1)).rejects.toThrow(
+      /a copy is not born past its last day/,
+    );
+    await expect(born(0)).resolves.toMatchObject({ fileDeletedAt: null });
 
     // ── the night ─────────────────────────────────────────────────────────────────────────
     expect((await sweep(A)).copiesDeleted).toBe(1);

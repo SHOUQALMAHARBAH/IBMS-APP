@@ -40,11 +40,16 @@ import {
   todayInJordan,
 } from '../regulatory-returns/regulatory-shared';
 import { dayFromIso } from '../regulatory-returns/regulatory-returns.config';
+import {
+  MONEY_STRING,
+  NO_FULL_ACCOUNT_NUMBER,
+} from '../../common/dto.util';
 import { ARTICLE_15_D_LEGAL_VALUE_CODES } from '../compliance-risk/article-15-d.config';
 import {
   deriveRenewalCaseView,
   isOpenRenewalStatus,
   issuedForRenewal,
+  policyOnRenewal,
   OPEN_RENEWAL_STATUSES,
   RENEWAL_WINDOW_WORKFLOW,
   renewalCaseAuditSnapshot,
@@ -71,6 +76,8 @@ import {
   type TermKind,
   type TermRow,
   type TermsSide,
+  newestInsurerNotice,
+  unreadableNoticeTerms,
 } from './renewal-rules.config';
 import { LicenseGateService } from '../compliance-risk/license-gate.service';
 import {
@@ -144,6 +151,8 @@ export interface RenewalRateGroup {
   nameAr: string | null;
   counts: RateCounts;
   ratePercent: number | null;
+  /** Of the cases counted, those of a customer whose file is blocked today: counted, not listed. */
+  notListed: number;
 }
 
 @Injectable()
@@ -172,12 +181,15 @@ export class RenewalService {
    * own figure for each line it named. NULL where the office has no such row in force — then
    * nothing is opened, because no figure of the code stands in for the office's.
    */
-  async window(today: Date): Promise<RenewalWindow | null> {
+  async window(now: Date = new Date()): Promise<RenewalWindow | null> {
+    const today = todayInJordan(now);
     let officeWideEnd: Date;
     try {
-      officeWideEnd = await this.sla.computeDueAt(
-        RENEWAL_WINDOW_WORKFLOW,
-        today,
+      // 🔴 COUNTED FROM THIS INSTANT, NOT FROM MIDNIGHT. A row written this morning was not in
+      // force at midnight, so an office registered today — or one that changed its window today —
+      // read as an office with no window until tomorrow. The demo built from nothing found it.
+      officeWideEnd = todayInJordan(
+        await this.sla.computeDueAt(RENEWAL_WINDOW_WORKFLOW, now),
       );
     } catch (err) {
       this.logger.warn(
@@ -200,7 +212,7 @@ export class RenewalService {
     const [lines, standard, window] = await Promise.all([
       this.cases.findWindowLines(),
       this.cases.findStandardLines(),
-      this.window(today),
+      this.window(),
     ]);
     const names = await this.cases.userNames(lines.map((l) => l.setByUserId));
     const named = new Set(lines.map((l) => l.insuranceLineId));
@@ -288,7 +300,7 @@ export class RenewalService {
       settled: 0,
     };
 
-    const window = await this.window(today);
+    const window = await this.window();
     if (window !== null) {
       const candidates = await this.cases.findRenewalCandidates(window);
       result.scanned = candidates.length;
@@ -357,32 +369,41 @@ export class RenewalService {
    * where nothing more is asked of a person. One that still owes a written reason waits for it.
    */
   private async settleIssued(actorUserId: string): Promise<number> {
-    let settled = 0;
-    let page = 0;
-    for (;;) {
+    // The ids first: settling takes a case off the open list, and a list read by page while it
+    // shrinks skips what moved up into a page already read.
+    const due: { id: string; half: boolean }[] = [];
+    for (let page = 0; ; page += 1) {
       const { rows } = await this.cases.findWorkPage(
         { open: true },
         OPEN_RENEWAL_STATUSES,
         page,
         200,
       );
-      if (rows.length === 0) break;
       for (const row of rows) {
-        if (issuedForRenewal(row) === null) continue;
-        try {
-          await this.recordOutcome(row.id, { outcome: 'RENEWED' }, actorUserId);
-          settled += 1;
-        } catch (err) {
-          // It asks something of a person (a reason, a licence): it stays on the list for them.
-          if (!(err instanceof HttpException)) {
-            this.logger.error(
-              `Renewal sweep: case ${row.id} was not settled — ${(err as Error).name}`,
-            );
-          }
-        }
+        if (row.outcome !== null) due.push({ id: row.id, half: true });
+        else if (issuedForRenewal(row) !== null)
+          due.push({ id: row.id, half: false });
       }
       if (rows.length < 200) break;
-      page += 1;
+    }
+    let settled = 0;
+    for (const one of due) {
+      try {
+        if (one.half) {
+          // Its outcome was written and its last move was not: finished here, counted nowhere.
+          await this.finishHalfEnded(one.id, actorUserId);
+          continue;
+        }
+        await this.recordOutcome(one.id, { outcome: 'RENEWED' }, actorUserId);
+        settled += 1;
+      } catch (err) {
+        // It asks something of a person (a reason, a licence): it stays on the list for them.
+        if (!(err instanceof HttpException)) {
+          this.logger.error(
+            `Renewal sweep: case ${one.id} was not settled — ${(err as Error).name}`,
+          );
+        }
+      }
     }
     return settled;
   }
@@ -708,8 +729,9 @@ export class RenewalService {
   }
 
   private offeredTerms(row: RenewalCaseWithContext): TermsSide | null {
-    const notice = row.insurerNotices.find(
-      (n) => n.wishesToRenew && n.premium !== null,
+    // The terms the insurer offered LAST: a revised offer replaces the one before it.
+    const notice = newestInsurerNotice(
+      row.insurerNotices.filter((n) => n.wishesToRenew && n.premium !== null),
     );
     if (!notice) return null;
     return {
@@ -793,9 +815,15 @@ export class RenewalService {
     });
     const groups = new Map<
       string,
-      { name: string; nameAr: string | null; counts: RateCounts }
+      {
+        name: string;
+        nameAr: string | null;
+        counts: RateCounts;
+        notListed: number;
+      }
     >();
     const whole = empty();
+    let wholeNotListed = 0;
     for (const row of rows) {
       let key: string;
       let name: string;
@@ -823,8 +851,17 @@ export class RenewalService {
         name = line?.nameEn ?? row.policy.insuranceLine;
         nameAr = line?.nameAr ?? null;
       }
-      const group = groups.get(key) ?? { name, nameAr, counts: empty() };
+      const group = groups.get(key) ?? {
+        name,
+        nameAr,
+        counts: empty(),
+        notListed: 0,
+      };
       groups.set(key, group);
+      if (row.policy.customer.blockedOn !== null) {
+        group.notListed += 1;
+        wholeNotListed += 1;
+      }
       for (const counts of [group.counts, whole]) {
         if (row.outcome === 'RENEWED_SAME_INSURER')
           counts.renewedSameInsurer += 1;
@@ -842,6 +879,7 @@ export class RenewalService {
         nameAr: group.nameAr,
         counts: group.counts,
         ratePercent: renewalRatePercent(group.counts),
+        notListed: group.notListed,
       }),
     );
     list.sort(
@@ -852,7 +890,11 @@ export class RenewalService {
     return {
       by,
       year: chosen,
-      whole: { counts: whole, ratePercent: renewalRatePercent(whole) },
+      whole: {
+        counts: whole,
+        ratePercent: renewalRatePercent(whole),
+        notListed: wholeNotListed,
+      },
       groups: list,
     };
   }
@@ -956,6 +998,18 @@ export class RenewalService {
     const receivedOn = dayFromIso(dto.receivedOn);
     this.assertNotAhead(receivedOn);
     const withTerms = dto.wishesToRenew && dto.premium !== undefined;
+    const unreadable = unreadableNoticeTerms(dto, {
+      money: MONEY_STRING,
+      noLongDigitRun: NO_FULL_ACCOUNT_NUMBER,
+    });
+    if (unreadable !== null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'RENEWAL_NOTICE_TERMS_NOT_READABLE',
+          `The offered terms are not readable in ${unreadable}: each limit or sum is a short name with its amount as a decimal string, and no name or item carries a long run of digits.`,
+        ),
+      );
+    }
 
     const notice = await this.cases.createInsurerNotice(
       {
@@ -1174,7 +1228,26 @@ export class RenewalService {
         ),
       );
     }
-    await this.cases.updateRenewalRequest(id, next);
+    const written = await this.cases.updateRenewalRequest(
+      id,
+      {
+        renewalRequestedOn: row.renewalRequestedOn,
+        requestReachedInsurerOn: row.requestReachedInsurerOn,
+        insurerAnswer: row.insurerAnswer,
+        insurerAnsweredOn: row.insurerAnsweredOn,
+        agreedOtherwise: row.agreedOtherwise,
+      },
+      next,
+      OPEN_RENEWAL_STATUSES,
+    );
+    if (!written) {
+      throw new ConflictException(
+        refusal(
+          'RENEWAL_REQUEST_CHANGED_MEANWHILE',
+          `Renewal case ${id}: somebody else recorded something about this renewal at the same moment; nothing was written over it.`,
+        ),
+      );
+    }
     await this.safeAudit({
       userId: actorUserId,
       action: 'UPDATE',
@@ -1216,9 +1289,17 @@ export class RenewalService {
       notRemarketedReason?: string;
     },
     actorUserId: string,
+    /** MODULE 13 — the customer left on this line: the one caller that may end it as lost
+     * whatever stands on its opportunity. */
+    fromDeparture = false,
   ): Promise<RenewalCaseRecord> {
     const row = await this.found(id);
     if (row.outcome !== null) {
+      // Written, and the move to its last state never made: finished now, and still said as
+      // already recorded — whoever asks did not record this one.
+      if (isOpenRenewalStatus(row.status)) {
+        await this.finishHalfEnded(id, actorUserId);
+      }
       throw new ConflictException(
         refusal(
           'RENEWAL_OUTCOME_ALREADY_RECORDED',
@@ -1228,6 +1309,23 @@ export class RenewalService {
     }
     this.assertOpen(row);
     const note = dto.note?.trim() || null;
+    /*
+     * A renewal whose new policy is ISSUED is renewed, and is not recorded as lost or not wanted:
+     * it would be counted lost in the rate, open a retention case for a customer who renewed, and
+     * stand on the sales board as renewal premium all at once.
+     */
+    if (
+      dto.outcome !== 'RENEWED' &&
+      !fromDeparture &&
+      issuedForRenewal(row) !== null
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'RENEWAL_HAS_A_NEW_POLICY',
+          'A new policy is already issued for this renewal. Record it as renewed.',
+        ),
+      );
+    }
 
     let outcome: RenewalOutcome;
     let toStatus: RenewalStatus;
@@ -1338,9 +1436,76 @@ export class RenewalService {
         actorUserId,
       });
     } catch (err) {
-      await this.cases.clearOutcome(id);
+      // Taken back only while the case is still open: if somebody finished it meanwhile, the
+      // outcome stands with the state it belongs to.
+      await this.cases.clearOutcome(id, OPEN_RENEWAL_STATUSES);
       throw err;
     }
+    await this.afterEnded(
+      row,
+      {
+        toStatus,
+        outcome,
+        outcomeReason: outcome === 'LOST' ? dto.reason! : null,
+        renewedPolicyId,
+      },
+      actorUserId,
+    );
+    return this.get(id);
+  }
+
+  /**
+   * 🔴 AN OUTCOME WRITTEN WITHOUT ITS LAST MOVE IS FINISHED, NEVER LEFT.
+   *
+   * The outcome and the final state are two writes. A process that dies between them would leave
+   * a renewal that says how it ended and still stands on the open list — refused as «already
+   * recorded» by every later attempt, and counted in the rate while somebody is asked to work it.
+   * The night's sweep, and anybody who tries to record it again, finishes the move the outcome
+   * asks for.
+   */
+  private async finishHalfEnded(
+    id: string,
+    actorUserId: string,
+  ): Promise<void> {
+    const row = await this.found(id);
+    if (row.outcome === null || !isOpenRenewalStatus(row.status)) return;
+    const toStatus: RenewalStatus =
+      row.outcome === 'LOST'
+        ? 'LAPSED'
+        : row.outcome === 'NOT_WANTED'
+          ? 'CANCELLED'
+          : 'RENEWED';
+    await this.workflow.transition({
+      entityType: 'RenewalCase',
+      entityId: id,
+      toStatus,
+      actorUserId,
+    });
+    await this.afterEnded(
+      row,
+      {
+        toStatus,
+        outcome: row.outcome,
+        outcomeReason: row.outcomeReason,
+        renewedPolicyId: row.renewedPolicyId,
+      },
+      actorUserId,
+    );
+  }
+
+  /** What follows a renewal's end: its opportunity, its timer, the trail, the retention case. */
+  private async afterEnded(
+    row: RenewalCaseWithContext,
+    ended: {
+      toStatus: RenewalStatus;
+      outcome: RenewalOutcome;
+      outcomeReason: RenewalCaseWithContext['outcomeReason'];
+      renewedPolicyId: string | null;
+    },
+    actorUserId: string,
+  ): Promise<void> {
+    const id = row.id;
+    const { toStatus, outcome, renewedPolicyId } = ended;
 
     /*
      * A renewal that ended without a new policy closes its renewal opportunity as lost. Left open,
@@ -1353,7 +1518,7 @@ export class RenewalService {
       row.opportunity !== null &&
       row.opportunity.status !== 'CLOSED_LOST' &&
       row.opportunity.status !== 'PLACEMENT' &&
-      issuedForRenewal(row) === null
+      policyOnRenewal(row) === null
     ) {
       try {
         await this.workflow.transition({
@@ -1386,13 +1551,18 @@ export class RenewalService {
       action: 'UPDATE',
       entityType: 'RenewalCase',
       entityId: id,
-      beforeValue: renewalCaseAuditSnapshot(row),
+      beforeValue: renewalCaseAuditSnapshot({
+        ...row,
+        outcome: null,
+        outcomeReason: null,
+        renewedPolicyId: null,
+      }),
       // The reason is a CODE; the note a person typed is not in the trail.
       afterValue: renewalCaseAuditSnapshot({
         ...row,
         status: toStatus,
         outcome,
-        outcomeReason: outcome === 'LOST' ? dto.reason! : null,
+        outcomeReason: ended.outcomeReason,
         renewedPolicyId,
       }),
     });
@@ -1427,7 +1597,6 @@ export class RenewalService {
         );
       }
     }
-    return this.get(id);
   }
 
   /**
@@ -1441,6 +1610,7 @@ export class RenewalService {
       id,
       { outcome: 'LOST', reason: 'MOVED_TO_ANOTHER_BROKER' },
       actorUserId,
+      true,
     );
   }
 

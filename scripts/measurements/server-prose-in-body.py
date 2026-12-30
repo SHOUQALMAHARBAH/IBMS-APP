@@ -418,12 +418,6 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "the api's prose, so it is not this gate's class.",
         ),
     },
-    os.path.join("components", "ui", "CombinedDutyOnRecord.tsx"): {
-        "act.roles": (
-            VOCABULARY,
-            "The role names that granted the checker permission — the office's own words.",
-        ),
-    },
     os.path.join("components", "ui", "EntitySearch.tsx"): {
         "describedBy": (
             VOCABULARY,

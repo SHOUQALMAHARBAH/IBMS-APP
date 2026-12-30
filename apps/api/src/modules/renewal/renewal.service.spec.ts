@@ -102,6 +102,7 @@ function issuedOpportunity(insurerId: string, asked = 3) {
       policyNumber: 'POL-0002',
       insurerId,
       status: 'ACTIVE',
+      discardedAt: null,
     },
     rfqs: [{ id: 'rfq-1', _count: { insurerSubmissions: asked } }],
   };

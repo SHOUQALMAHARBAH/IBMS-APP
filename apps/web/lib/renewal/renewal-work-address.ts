@@ -130,7 +130,8 @@ export function rateFigureHref(
   outcome: RenewalOutcomeFilter,
   group?: { by: RenewalRateBy; key: string },
 ): string | null {
-  const filter = group === undefined ? {} : rateGroupFilter(group.by, group.key);
+  const filter =
+    group === undefined ? {} : rateGroupFilter(group.by, group.key);
   if (filter === null) return null;
   return renewalWorkHref({ view: 'ended', year, outcome, ...filter });
 }

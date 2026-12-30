@@ -59,7 +59,6 @@ export const MODULE18_RENEWAL_WORK = {
     m18wNarrowResponsibleUnnamed: 'موظف مسؤول واحد',
     m18wNarrowCustomer: 'العميل «{الاسم}»',
     m18wNarrowCustomerUnnamed: 'عميل واحد',
-    m18wNarrowSeparator: '، ',
     m18wClearNarrowing: 'اعرض القائمة كلها',
     m18wWithoutEndDate:
       'وثائق سارية بلا تاريخ انتهاء: {العدد}. لا موعد تجديد لها، ولا تُفتح لها حالة حتى يُسجَّل تاريخ انتهائها.',
@@ -92,6 +91,12 @@ export const MODULE18_RENEWAL_WORK = {
       'لم ينتهِ في هذه السنة تجديد سُجّلت نتيجته، فلا نسبة تُحسب.',
     m18wRateHow:
       'تُحسب النسبة هكذا: ما جُدّد، مع الشركة نفسها أو مع شركة أخرى، مقسوماً على كل ما انتهى بنتيجة مسجَّلة. ما انتهى بلا نتيجة مسجَّلة يظهر إلى جانبها ولا يدخل فيها، والوثائق لدى وسيط آخر ليست فيها.',
+    // The rate counts the renewals of customers whose file is blocked today, so a year's rate
+    // does not move when a file is blocked; the list a figure opens hides them.
+    m18wRateNotListed:
+      'منها {العدد} لعملاء ملفاتهم محجوبة، فلا تظهر في القائمة.',
+    m18wRateNotListedWhole:
+      'من تجديدات هذه السنة {العدد} لعملاء ملفاتهم محجوبة: تدخل في الأرقام، ولا تظهر في القائمة التي يفتحها الرقم.',
     m18wRateOpenAria: '{النتيجة}: {العدد}. افتح هذه التجديدات',
     m18wRateOpenGroupAria:
       '{المجموعة} · {النتيجة}: {العدد}. افتح هذه التجديدات',
@@ -132,13 +137,15 @@ export const MODULE18_RENEWAL_WORK = {
     m18wWinEdit: 'عدّل',
     m18wWinEditAria: 'عدّل مدّة فرع {الفرع}',
     m18wWinRemove: 'أزل',
-    m18wWinRemoveAria: 'أزل مدّة فرع {الفرع}',
     m18wWinRemoveHeading: 'إزالة مدّة الفرع',
     m18wWinRemoveBody: 'يعود فرع «{الفرع}» إلى مدّة المكتب لكل الفروع.',
     m18wWinNew: '+ مدّة لفرع تأمين',
     m18wWinEditHeading: 'تعديل مدّة الفرع',
     m18wWinDaysLabel: 'عدد الأيام قبل انتهاء الوثيقة',
     m18wWinDaysHint: 'من 1 إلى 365.',
+    m18wWinChooseLine: 'اختر فرع التأمين',
+    m18wWinAllLinesSet: 'لكل فرع من فروع المكتب مدّته الخاصة، فلا فرع يُضاف.',
+    m18wWinNotSetBy: 'غير مسجَّل',
     m18wWinLinesEmpty: 'لا فرع له مدّة خاصة: كل الفروع تتبع مدّة المكتب.',
     m18wWinLinesEmptyNext:
       'إن احتاج فرع وقتاً أطول أو أقصر، أضف مدّته من «+ مدّة لفرع تأمين».',
@@ -224,7 +231,6 @@ export const MODULE18_RENEWAL_WORK = {
     m18wNarrowResponsibleUnnamed: 'one responsible employee',
     m18wNarrowCustomer: 'the customer “{الاسم}”',
     m18wNarrowCustomerUnnamed: 'one customer',
-    m18wNarrowSeparator: ', ',
     m18wClearNarrowing: 'Show the whole list',
     m18wWithoutEndDate:
       'Policies in force with no end date: {العدد}. They have no renewal date, and no case opens for them until their end date is recorded.',
@@ -256,6 +262,10 @@ export const MODULE18_RENEWAL_WORK = {
       'No renewal whose outcome was recorded ended in this year, so there is no rate to count.',
     m18wRateHow:
       'The rate is counted like this: what was renewed, with the same insurer or with another, over everything that ended with a recorded outcome. What ended with no recorded outcome is shown beside it and is not in the rate, and policies with another broker are not in it.',
+    m18wRateNotListed:
+      'Of these, {العدد} belong to customers whose files are blocked, so they do not appear in the list.',
+    m18wRateNotListedWhole:
+      'Of this year’s renewals, {العدد} belong to customers whose files are blocked: they are in the figures, and not in the list a figure opens.',
     m18wRateOpenAria: '{النتيجة}: {العدد}. Open these renewals',
     m18wRateOpenGroupAria:
       '{المجموعة} · {النتيجة}: {العدد}. Open these renewals',
@@ -296,7 +306,6 @@ export const MODULE18_RENEWAL_WORK = {
     m18wWinEdit: 'Edit',
     m18wWinEditAria: 'Edit the period of the line {الفرع}',
     m18wWinRemove: 'Remove',
-    m18wWinRemoveAria: 'Remove the period of the line {الفرع}',
     m18wWinRemoveHeading: 'Remove the line’s period',
     m18wWinRemoveBody:
       'The line “{الفرع}” goes back to the office’s period for every line.',
@@ -304,6 +313,10 @@ export const MODULE18_RENEWAL_WORK = {
     m18wWinEditHeading: 'Edit the line’s period',
     m18wWinDaysLabel: 'Days before the policy ends',
     m18wWinDaysHint: 'From 1 to 365.',
+    m18wWinChooseLine: 'Choose the insurance line',
+    m18wWinAllLinesSet:
+      'Every line of the office has its own period, so there is no line to add.',
+    m18wWinNotSetBy: 'Not recorded',
     m18wWinLinesEmpty:
       'No line has its own period: every line follows the office’s period.',
     m18wWinLinesEmptyNext:

@@ -82,7 +82,9 @@ export function renewalCase(over: Partial<RenewalCase> = {}): RenewalCase {
       lastDayToRefuse: null,
       requestedOn: null,
       reachedInsurerOn: null,
+      answer: null,
       answeredOn: null,
+      agreedOtherwise: false,
       lateRefusalOn: null,
       lawAppliesFrom: null,
     },
@@ -179,15 +181,23 @@ export function rateGroup(
   nameAr: string | null,
   counts: Partial<RenewalRateCounts>,
   ratePercent: number | null,
+  notListed = 0,
 ): RenewalRateGroup {
-  return { key, name, nameAr, counts: rateCounts(counts), ratePercent };
+  return {
+    key,
+    name,
+    nameAr,
+    counts: rateCounts(counts),
+    ratePercent,
+    notListed,
+  };
 }
 
 export function renewalRate(over: Partial<RenewalRate> = {}): RenewalRate {
   return {
     by: 'line',
     year: 2026,
-    whole: { counts: rateCounts(), ratePercent: null },
+    whole: { counts: rateCounts(), ratePercent: null, notListed: 0 },
     groups: [],
     ...over,
   };

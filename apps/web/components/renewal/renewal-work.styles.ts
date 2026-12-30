@@ -30,6 +30,14 @@ export const rwNameCellStyle: CSSProperties = {
   minWidth: '8rem',
 };
 
+/** Under a group's name: how many of its renewals the list will not show. On its own line. */
+export const rwRowNoteStyle: CSSProperties = {
+  display: 'block',
+  fontSize: 'var(--text-sm, 0.875rem)',
+  color: 'var(--ink-secondary)',
+  overflowWrap: 'anywhere',
+};
+
 /** A figure that opens its cases: the number itself is the link, and reads left to right. */
 export const rwFigureLinkStyle: CSSProperties = {
   fontVariantNumeric: 'tabular-nums',

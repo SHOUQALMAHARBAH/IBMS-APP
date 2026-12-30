@@ -247,6 +247,7 @@ function DueList({
         chooseFirst: 'm11NominateChooseFirst',
       }}
       testIds={{
+        section: 'due-customers-section',
         table: 'due-for-erasure',
         none: 'due-none',
         nominate: 'nominate-for-erasure',
@@ -288,6 +289,7 @@ function DueLeadList({
         chooseFirst: 'm18aNominateLeadsChooseFirst',
       }}
       testIds={{
+        section: 'due-leads-section',
         table: 'leads-due-for-erasure',
         none: 'due-leads-none',
         nominate: 'nominate-leads-for-erasure',
@@ -317,7 +319,8 @@ function DueSection({
     | 'chooseFirst',
     TranslationKey
   >;
-  testIds: { table: string; none: string; nominate: string };
+  /** `section` holds the pager, the table and a refusal together: a list of many pages is turned inside it. */
+  testIds: { section: string; table: string; none: string; nominate: string };
   nominate: (ids: readonly string[]) => Promise<unknown>;
   onDone: () => Promise<void>;
 }) {
@@ -347,7 +350,7 @@ function DueSection({
           data-testid={testIds.none}
         />
       ) : (
-        <div style={cfStackStyle}>
+        <div style={cfStackStyle} data-testid={testIds.section}>
           <Pagination
             page={page}
             pageSize={DUE_PAGE}

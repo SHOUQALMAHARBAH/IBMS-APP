@@ -136,6 +136,48 @@ export interface InsurerNoticeStanding {
   wishesToRenew: boolean | null;
 }
 
+/**
+ * OF SEVERAL NOTICES FOR ONE RENEWAL, WHICH ONE COUNTS — and it is not one of them.
+ *
+ * An insurer that told the office in time and sent revised terms a month later was not late: art.
+ * 19/أ/٦ is about the day the office FIRST heard. What the insurer wishes and offers is what it
+ * said LAST. So the day is the earliest `receivedOn`, and the wish is the newest notice's — newest
+ * by the day it arrived, then by the moment it was recorded, never by the order of typing alone.
+ * The work list, the record and module 12's offer all read this one function.
+ */
+export function newestInsurerNotice<
+  T extends { receivedOn: Date; recordedAt: Date },
+>(notices: readonly T[]): T | null {
+  let newest: T | null = null;
+  for (const notice of notices) {
+    if (
+      newest === null ||
+      notice.receivedOn.getTime() > newest.receivedOn.getTime() ||
+      (notice.receivedOn.getTime() === newest.receivedOn.getTime() &&
+        notice.recordedAt.getTime() > newest.recordedAt.getTime())
+    )
+      newest = notice;
+  }
+  return newest;
+}
+
+export function countedInsurerNotice(
+  notices: readonly {
+    receivedOn: Date;
+    recordedAt: Date;
+    wishesToRenew: boolean;
+  }[],
+): { receivedOn: Date; wishesToRenew: boolean } | null {
+  const newest = newestInsurerNotice(notices);
+  if (newest === null) return null;
+  const first = notices.reduce(
+    (earliest, n) =>
+      n.receivedOn.getTime() < earliest.getTime() ? n.receivedOn : earliest,
+    newest.receivedOn,
+  );
+  return { receivedOn: first, wishesToRenew: newest.wishesToRenew };
+}
+
 export function insurerNoticeStanding(
   newest: { receivedOn: Date; wishesToRenew: boolean } | null,
   lastDayIso: string | null,
@@ -362,6 +404,62 @@ export function renewalRequestStanding(input: {
   }
   // A refusal recorded with a day after the last day cannot exist before that day has come.
   return as('AWAITING_INSURER', withPeriod);
+}
+
+// ─── Item 4 — the terms a notice may carry ───────────────────────────────────────────────────
+
+export const NOTICE_TERM_ROWS_MAX = 50;
+export const NOTICE_TERM_NAME_MAX = 120;
+export const NOTICE_TERM_ITEM_MAX = 200;
+
+/**
+ * 🔴 A NOTICE IS NEVER REWRITTEN, SO WHAT GOES INTO IT IS CHECKED BEFORE.
+ *
+ * Its limits and sums are a NAME and an AMOUNT each. A name is a short label with no long run of
+ * digits in it (a telephone or an account typed where «لكل حادث» belongs would be kept for good in
+ * a row nobody can correct), and an amount is a decimal STRING — a JSON number has already been
+ * through a floating-point value by the time it arrives. Says which part is wrong, or null.
+ */
+export function unreadableNoticeTerms(
+  terms: {
+    sumsInsured?: unknown;
+    limits?: unknown;
+    namedPerils?: readonly unknown[];
+    extensions?: readonly unknown[];
+  },
+  rules: { money: RegExp; noLongDigitRun: RegExp },
+): 'sumsInsured' | 'limits' | 'namedPerils' | 'extensions' | null {
+  for (const field of ['sumsInsured', 'limits'] as const) {
+    const value = terms[field];
+    if (value === undefined) continue;
+    if (value === null || typeof value !== 'object' || Array.isArray(value))
+      return field;
+    const rows = Object.entries(value as Record<string, unknown>);
+    if (rows.length > NOTICE_TERM_ROWS_MAX) return field;
+    for (const [name, amount] of rows) {
+      const label = name.trim();
+      if (
+        label.length === 0 ||
+        label.length > NOTICE_TERM_NAME_MAX ||
+        !rules.noLongDigitRun.test(label) ||
+        typeof amount !== 'string' ||
+        !rules.money.test(amount)
+      )
+        return field;
+    }
+  }
+  for (const field of ['namedPerils', 'extensions'] as const) {
+    for (const item of terms[field] ?? []) {
+      if (
+        typeof item !== 'string' ||
+        item.trim().length === 0 ||
+        item.length > NOTICE_TERM_ITEM_MAX ||
+        !rules.noLongDigitRun.test(item)
+      )
+        return field;
+    }
+  }
+  return null;
 }
 
 // ─── Item 7 — what changed ───────────────────────────────────────────────────────────────────

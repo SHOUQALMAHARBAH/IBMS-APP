@@ -11,7 +11,7 @@ import { permissionRefusalAnyOf } from '../../lib/i18n/permission-refusal';
 import {
   readPolicyEndNotices,
   type PolicyEndNotices as PolicyEndNoticesAnswer,
-} from '../../lib/renewal/renewal-record';
+} from '../../lib/renewal/renewal-api';
 import { Button, Note, SkeletonList } from '../ui';
 import { EndNoticeList } from './EndNoticeList';
 import { EndNoticePanel } from './EndNoticePanel';
@@ -51,7 +51,10 @@ export function PolicyEndNotices({ policyId }: { policyId: string }) {
       setAnswer(null);
       setLoadError(
         isPermissionRefused(err)
-          ? permissionRefusalAnyOf(t, 'm18kRefusalAct', READ_CODES)
+          ? permissionRefusalAnyOf(t, 'm18kRefusalAct', [
+              'renewal.read',
+              'renewal.notice.record',
+            ])
           : actionErrorText(err, t, 'm18kPolicyNoticesLoadError'),
       );
     }
@@ -97,7 +100,11 @@ export function PolicyEndNotices({ policyId }: { policyId: string }) {
 
       {loadError !== null ? (
         <div style={rrTightStackStyle}>
-          <Note tone="warning" role="alert" data-testid="policy-end-notices-error">
+          <Note
+            tone="warning"
+            role="alert"
+            data-testid="policy-end-notices-error"
+          >
             {loadError}
           </Note>
           <div>

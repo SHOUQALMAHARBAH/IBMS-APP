@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { permissionRefusalAnyOf } from '../../lib/i18n/permission-refusal';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { ltrIsolateOrNull } from '../../lib/i18n/bidi';
 import { formatDate, formatDateTimeToMinute } from '../../lib/i18n/format';
 import { legalDisplayName } from '../../lib/i18n/names';
 import type { TranslationKey } from '../../lib/i18n/translations';
@@ -15,6 +16,7 @@ import {
   recordViolationReport,
   type InsurerViolation,
   type InsurerViolations,
+  type RenewalNoticeFault,
   type ViolationKind,
 } from '../../lib/regulatory-returns/regulatory-returns-api';
 import {
@@ -32,6 +34,8 @@ import {
   TextArea,
 } from '../ui';
 import { FieldError } from '../ui/Field';
+import { LtrOr } from '../ui/Ltr';
+import { formatNumber } from '../../lib/i18n/format';
 import {
   cfCardStyle,
   cfFormStyle,
@@ -68,13 +72,29 @@ import {
  */
 
 const FIRST_ROWS = 25;
-const KINDS: readonly ViolationKind[] = ['LATE_RENEWAL_NOTICE', 'OTHER'];
+const KINDS: readonly ViolationKind[] = [
+  'LATE_RENEWAL_NOTICE',
+  'NO_RENEWAL_NOTICE',
+  'OTHER',
+];
 const KIND_LABEL: Record<ViolationKind, TranslationKey> = {
   LATE_RENEWAL_NOTICE: 'm12cKindLateNotice',
+  NO_RENEWAL_NOTICE: 'm18wViolKindNoNotice',
   OTHER: 'm12cKindOther',
 };
+/** Both kinds are about one contract's renewal notice, and carry that contract's end date. */
+const aboutRenewalNotice = (kind: ViolationKind) =>
+  kind === 'LATE_RENEWAL_NOTICE' || kind === 'NO_RENEWAL_NOTICE';
 
-type Panel = { kind: 'new' } | { kind: 'report'; row: InsurerViolation } | null;
+/*
+ * MODULE 18 ITEM 4 — `from` is a fault the renewal records offer: the panel opens with its
+ * insurer, its policy and its two dates already said, and the person writes what he knows.
+ * ⛔ Opening the panel records nothing.
+ */
+type Panel =
+  | { kind: 'new'; from?: RenewalNoticeFault }
+  | { kind: 'report'; row: InsurerViolation }
+  | null;
 type InsurerOption = { id: string; name: string; nameAr: string | null };
 
 interface Draft {
@@ -144,13 +164,25 @@ export function ViolationsTab({ canManage }: { canManage: boolean }) {
     );
 
   function open(next: Exclude<Panel, null>) {
+    const from = next.kind === 'new' ? next.from : undefined;
     setPanel(next);
-    setDraft(EMPTY_DRAFT);
+    setDraft(
+      from === undefined
+        ? EMPTY_DRAFT
+        : {
+            ...EMPTY_DRAFT,
+            insurerId: from.insurerId,
+            kind: from.kind,
+            contractEndsOn: from.contractEndsOn,
+            noticeReceivedOn: from.noticeReceivedOn ?? '',
+          },
+    );
     setFile(null);
     setAttempted(false);
     setPanelError(null);
     setMessage(null);
-    if (next.kind === 'new' && insurers === null) {
+    // The company of an offered fault is already named: the list of companies is not asked for.
+    if (next.kind === 'new' && from === undefined && insurers === null) {
       getViolationInsurers()
         .then(setInsurers)
         .catch((err: unknown) =>
@@ -167,17 +199,23 @@ export function ViolationsTab({ canManage }: { canManage: boolean }) {
     setPanelError(null);
     try {
       if (panel.kind === 'new') {
-        const late = draft.kind === 'LATE_RENEWAL_NOTICE';
         setData(
           await recordInsurerViolation(
             {
               insurerId: draft.insurerId,
               kind: draft.kind,
               event: draft.event.trim(),
-              contractEndsOn: late ? draft.contractEndsOn : undefined,
-              noticeReceivedOn: late ? draft.noticeReceivedOn : undefined,
+              contractEndsOn: aboutRenewalNotice(draft.kind)
+                ? draft.contractEndsOn
+                : undefined,
+              // A notice that never came has no day it arrived.
+              noticeReceivedOn:
+                draft.kind === 'LATE_RENEWAL_NOTICE'
+                  ? draft.noticeReceivedOn
+                  : undefined,
               knownOn: draft.knownOn,
               reportedOn: draft.reportedOn || undefined,
+              policyId: panel.from?.policyId,
             },
             file,
           ),
@@ -235,7 +273,7 @@ export function ViolationsTab({ canManage }: { canManage: boolean }) {
         <p style={rrPreStyle}>
           <bdi>{row.event}</bdi>
         </p>
-        {row.kind === 'LATE_RENEWAL_NOTICE' ? (
+        {aboutRenewalNotice(row.kind) ? (
           <>
             <p style={cfQuietStyle}>
               {row.contractEndsOn
@@ -298,6 +336,87 @@ export function ViolationsTab({ canManage }: { canManage: boolean }) {
     );
   }
 
+  /* How late, in days: the law's figure less the days before the end the notice did arrive. Said
+     only where the figure is held — without it «late» is still a fact and the number is not. */
+  function faultLine(fault: RenewalNoticeFault) {
+    if (fault.kind === 'NO_RENEWAL_NOTICE') return t('m18wViolNever');
+    const asked = view.noticeFigure?.value ?? null;
+    if (asked === null || fault.noticeDaysBeforeEnd === null) {
+      return t('m18wViolLateNoFigure');
+    }
+    return t('m18wViolLate', {
+      الأيام: formatNumber(asked - fault.noticeDaysBeforeEnd, language),
+    });
+  }
+
+  function faultFacts(fault: RenewalNoticeFault) {
+    return (
+      <>
+        <p style={cfQuietStyle}>
+          {t('m18wViolPolicy')}
+          {': '}
+          <LtrOr
+            value={fault.policyNumber}
+            fallback={t('m18wNoPolicyNumber')}
+          />
+        </p>
+        <p style={cfQuietStyle}>
+          {t('m12cContractEnds', { التاريخ: date(fault.contractEndsOn) })}
+          {fault.noticeReceivedOn ? (
+            <>
+              {' · '}
+              {t('m12cNoticeReceived', {
+                التاريخ: date(fault.noticeReceivedOn),
+              })}
+            </>
+          ) : null}
+        </p>
+      </>
+    );
+  }
+
+  function faultCard(fault: RenewalNoticeFault) {
+    return (
+      <li
+        key={fault.policyId}
+        style={cfCardStyle}
+        data-renewal-fault={fault.policyId}
+        data-renewal-fault-kind={fault.kind}
+      >
+        <div style={cfRowStyle}>
+          <h3 style={cfHeadingStyle}>
+            <bdi>{nameOf(fault)}</bdi>
+          </h3>
+        </div>
+        {faultFacts(fault)}
+        <p style={cfLineStyle} data-renewal-fault-line="">
+          {faultLine(fault)}
+        </p>
+        {canManage ? (
+          <div style={cfRowStyle}>
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label={t('m18wViolRecordAria', {
+                الشركة: nameOf(fault),
+                الرقم:
+                  ltrIsolateOrNull(fault.policyNumber) ??
+                  t('m18wNoPolicyNumber'),
+              })}
+              onClick={() => open({ kind: 'new', from: fault })}
+              data-testid={`rr-renewal-fault-record-${fault.policyId}`}
+            >
+              {t('m18wViolRecord')}
+            </Button>
+          </div>
+        ) : null}
+      </li>
+    );
+  }
+
+  const offered = view.fromRenewals ?? [];
+  const from = panel?.kind === 'new' ? panel.from : undefined;
+
   const labels: Record<string, string> = {
     kind: t('m12cViolationKind'),
     event: t('m12cEvent'),
@@ -342,61 +461,82 @@ export function ViolationsTab({ canManage }: { canManage: boolean }) {
         style={cfFormStyle}
         onValidSubmit={() => void save()}
       >
-        <div style={brPickFieldStyle} data-testid="rr-field-insurer-box">
-          {/* A drawn label: the list's own `label` names it for a screen reader only. */}
-          <span>
-            <span style={brLabelStyle}>{t('m12cColInsurer')}</span>
-            <span aria-hidden="true" style={brRequiredMarkStyle}>
-              *
-            </span>
-          </span>
-          {insurers === null ? (
-            <SkeletonList rows={2} label={t('commonLoading')} />
-          ) : (
-            <PickList
-              label={t('m12cColInsurer')}
-              searchLabel={t('m12cInsurerSearch')}
-              noMatchesLabel={t('commonNoMatches')}
-              // The api resolves each company's name (office-local or from the registry) and
-              // sends the pair; nothing here reads an insurer row's own name column.
-              options={insurers.map((choice) => ({
-                value: choice.id,
-                label: legalDisplayName(
-                  { legalName: choice.name, legalNameAr: choice.nameAr },
-                  language,
-                ),
-              }))}
-              selected={draft.insurerId === '' ? [] : [draft.insurerId]}
-              onChange={(next) => set({ insurerId: next[0] ?? '' })}
-              testId="rr-field-insurer"
-              invalid={insurerRefused}
-              describedBy={insurerRefused ? `${pickId}-error` : undefined}
-            />
-          )}
-          {insurerRefused ? (
-            <FieldError id={`${pickId}-error`}>
-              {t('m12cInsurerRequired')}
-            </FieldError>
-          ) : null}
-        </div>
-        <Field label={t('m12cViolationKind')} name="kind" required>
-          {(props) => (
-            <Select
-              {...props}
-              name="kind"
-              required
-              value={draft.kind}
-              onChange={(e) => set({ kind: e.target.value as ViolationKind })}
-              data-testid="rr-field-kind"
-            >
-              {KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {t(KIND_LABEL[kind])}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
+        {from !== undefined ? (
+          /* An offered fault: its company, its policy and its dates are SAID, not asked for —
+             they are the renewal record's own, and the api checks the policy is that company's. */
+          <div style={cfCardStyle} data-testid="rr-violation-from-renewal">
+            <div style={cfRowStyle}>
+              <h3 style={cfHeadingStyle}>
+                <bdi>{nameOf(from)}</bdi>
+              </h3>
+              <Badge tone="neutral" data-violation-kind={from.kind}>
+                {t(KIND_LABEL[from.kind])}
+              </Badge>
+            </div>
+            {faultFacts(from)}
+            <p style={cfQuietStyle}>{t('m18wViolFromRenewal')}</p>
+          </div>
+        ) : (
+          <>
+            <div style={brPickFieldStyle} data-testid="rr-field-insurer-box">
+              {/* A drawn label: the list's own `label` names it for a screen reader only. */}
+              <span>
+                <span style={brLabelStyle}>{t('m12cColInsurer')}</span>
+                <span aria-hidden="true" style={brRequiredMarkStyle}>
+                  *
+                </span>
+              </span>
+              {insurers === null ? (
+                <SkeletonList rows={2} label={t('commonLoading')} />
+              ) : (
+                <PickList
+                  label={t('m12cColInsurer')}
+                  searchLabel={t('m12cInsurerSearch')}
+                  noMatchesLabel={t('commonNoMatches')}
+                  // The api resolves each company's name (office-local or from the registry) and
+                  // sends the pair; nothing here reads an insurer row's own name column.
+                  options={insurers.map((choice) => ({
+                    value: choice.id,
+                    label: legalDisplayName(
+                      { legalName: choice.name, legalNameAr: choice.nameAr },
+                      language,
+                    ),
+                  }))}
+                  selected={draft.insurerId === '' ? [] : [draft.insurerId]}
+                  onChange={(next) => set({ insurerId: next[0] ?? '' })}
+                  testId="rr-field-insurer"
+                  invalid={insurerRefused}
+                  describedBy={insurerRefused ? `${pickId}-error` : undefined}
+                />
+              )}
+              {insurerRefused ? (
+                <FieldError id={`${pickId}-error`}>
+                  {t('m12cInsurerRequired')}
+                </FieldError>
+              ) : null}
+            </div>
+            <Field label={t('m12cViolationKind')} name="kind" required>
+              {(props) => (
+                <Select
+                  {...props}
+                  name="kind"
+                  required
+                  value={draft.kind}
+                  onChange={(e) =>
+                    set({ kind: e.target.value as ViolationKind })
+                  }
+                  data-testid="rr-field-kind"
+                >
+                  {KINDS.map((kind) => (
+                    <option key={kind} value={kind}>
+                      {t(KIND_LABEL[kind])}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          </>
+        )}
         <Field
           label={t('m12cEvent')}
           name="event"
@@ -417,7 +557,7 @@ export function ViolationsTab({ canManage }: { canManage: boolean }) {
             />
           )}
         </Field>
-        {draft.kind === 'LATE_RENEWAL_NOTICE' ? (
+        {from === undefined && aboutRenewalNotice(draft.kind) ? (
           <>
             <DateField
               label={t('m12cContractEndsOn')}
@@ -427,15 +567,17 @@ export function ViolationsTab({ canManage }: { canManage: boolean }) {
               required
               testId="rr-field-contractEndsOn"
             />
-            <DateField
-              label={t('m12cNoticeReceivedOn')}
-              name="noticeReceivedOn"
-              value={draft.noticeReceivedOn}
-              onChange={(next) => set({ noticeReceivedOn: next })}
-              notFuture
-              required
-              testId="rr-field-noticeReceivedOn"
-            />
+            {draft.kind === 'LATE_RENEWAL_NOTICE' ? (
+              <DateField
+                label={t('m12cNoticeReceivedOn')}
+                name="noticeReceivedOn"
+                value={draft.noticeReceivedOn}
+                onChange={(next) => set({ noticeReceivedOn: next })}
+                notFuture
+                required
+                testId="rr-field-noticeReceivedOn"
+              />
+            ) : null}
           </>
         ) : null}
         <DateField
@@ -513,6 +655,20 @@ export function ViolationsTab({ canManage }: { canManage: boolean }) {
         <Note tone="warning" data-testid="rr-violations-unreported">
           {t('m12cUnreportedCount', { العدد: view.unreported })}
         </Note>
+      ) : null}
+
+      {offered.length > 0 ? (
+        <section
+          style={brPanelStackStyle}
+          aria-labelledby={`${pickId}-from-renewals`}
+          data-testid="rr-renewal-faults"
+        >
+          <h2 id={`${pickId}-from-renewals`} style={cfHeadingStyle}>
+            {t('m18wViolHeading')}
+          </h2>
+          <p style={cfQuietStyle}>{t('m18wViolIntro')}</p>
+          <ul style={cfListStyle}>{offered.map(faultCard)}</ul>
+        </section>
       ) : null}
 
       {view.violations.length === 0 ? (

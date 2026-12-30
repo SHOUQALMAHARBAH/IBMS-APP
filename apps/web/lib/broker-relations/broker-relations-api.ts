@@ -138,7 +138,11 @@ interface BrokerMovesCommon {
   ownPoliciesInForce: ServedPolicy[];
   /** … beside the ones he holds through another broker. Empty when no customer is named. */
   heldElsewhere: HeldPolicy[];
-  renewalLeadDays: number;
+  /**
+   * The office's own renewal window in days, read off its durations row. `null` when the office
+   * has no row (MODULE 18 ITEM 2): no renewal opens then, and the screen says so in words.
+   */
+  renewalLeadDays: number | null;
   choices: BrokerChoices | null;
   /** How many rows each of the four lists holds on this search — counted by the server. */
   counts: Record<BrokerMoveTab, number>;

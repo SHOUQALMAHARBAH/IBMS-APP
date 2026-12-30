@@ -2,10 +2,10 @@
 
 import { formatDate, formatDateTime } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
+import type { PolicyEndNotice } from '../../lib/renewal/renewal-api';
 import {
   endNoticeKindWord,
   noticeChannelWord,
-  type EndNotice,
 } from '../../lib/renewal/renewal-record';
 import {
   rrLineStyle,
@@ -23,7 +23,7 @@ export function EndNoticeList({
   emptyLine,
   testId,
 }: {
-  notices: readonly EndNotice[];
+  notices: readonly PolicyEndNotice[];
   /** What the list says when nothing is recorded — each page words its own. */
   emptyLine: string;
   testId: string;
@@ -43,7 +43,11 @@ export function EndNoticeList({
       {notices.map((notice) => {
         const channel = noticeChannelWord(notice.channel);
         return (
-          <li key={notice.id} style={rrListRowStyle} data-end-notice={notice.id}>
+          <li
+            key={notice.id}
+            style={rrListRowStyle}
+            data-end-notice={notice.id}
+          >
             <p style={rrLineStyle}>
               <strong>{t(endNoticeKindWord(notice.kind))}</strong>
               {' — '}

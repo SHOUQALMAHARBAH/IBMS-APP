@@ -1,10 +1,10 @@
 import { buildPolicyListWhere } from './policy.repository';
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@ibms/db';
 import type {
   ClaimNoticeChannel,
   PolicyEndNotice,
   PolicyEndNoticeKind,
-  Prisma,
   RenewalCase,
   RenewalInsurerNotice,
   RenewalLostReason,
@@ -82,6 +82,7 @@ const RENEWAL_CASE_INCLUDE = {
           policyNumber: true,
           insurerId: true,
           status: true,
+          discardedAt: true,
         },
       },
       rfqs: {
@@ -208,6 +209,15 @@ export interface ChainLinkRow {
  * Part 3.9 — Renewal Management. Owns `RenewalCase`, the parent the dormant
  * `LossRatio` row and `RetentionCaseService.runSweep` both key off.
  */
+/** Item 6 — the facts of one renewal request, as the case holds them. */
+export interface RenewalRequestFacts {
+  renewalRequestedOn: Date | null;
+  requestReachedInsurerOn: Date | null;
+  insurerAnswer: RenewalRequestAnswer | null;
+  insurerAnsweredOn: Date | null;
+  agreedOtherwise: boolean;
+}
+
 @Injectable()
 export class RenewalCaseRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -542,18 +552,31 @@ export class RenewalCaseRepository {
     daysBeforeEnd: number;
     setByUserId: string;
   }): Promise<RenewalWindowLine> {
-    const existing = await this.findWindowLine(input.insuranceLineId);
-    if (existing) {
-      return this.prisma.client.renewalWindowLine.update({
-        where: { id: existing.id },
+    const write = (id: string) =>
+      this.prisma.client.renewalWindowLine.update({
+        where: { id },
         data: {
           daysBeforeEnd: input.daysBeforeEnd,
           setByUserId: input.setByUserId,
           setAt: new Date(),
         },
       });
+    const existing = await this.findWindowLine(input.insuranceLineId);
+    if (existing) return write(existing.id);
+    try {
+      return await this.prisma.client.renewalWindowLine.create({ data: input });
+    } catch (err) {
+      // Two first saves of one line at once: the index kept one row, and the later figure is
+      // written over it — the last one to save is the one that holds, as on any other save.
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        const now = await this.findWindowLine(input.insuranceLineId);
+        if (now) return write(now.id);
+      }
+      throw err;
     }
-    return this.prisma.client.renewalWindowLine.create({ data: input });
   }
 
   async clearWindowLine(insuranceLineId: string): Promise<boolean> {
@@ -628,17 +651,21 @@ export class RenewalCaseRepository {
 
   // ─── Item 6 — the renewal request of art. 29/ج ───────────────────────────────────────────
 
-  updateRenewalRequest(
+  /**
+   * Written only over what was READ, and only while the renewal is open: two people recording at
+   * once are told so, instead of one of them losing a day nobody notices. `false`: nothing written.
+   */
+  async updateRenewalRequest(
     id: string,
-    data: {
-      renewalRequestedOn?: Date | null;
-      requestReachedInsurerOn?: Date | null;
-      insurerAnswer?: RenewalRequestAnswer | null;
-      insurerAnsweredOn?: Date | null;
-      agreedOtherwise?: boolean;
-    },
-  ): Promise<RenewalCase> {
-    return this.prisma.client.renewalCase.update({ where: { id }, data });
+    read: RenewalRequestFacts,
+    data: RenewalRequestFacts,
+    openStatuses: readonly RenewalStatus[],
+  ): Promise<boolean> {
+    const written = await this.prisma.client.renewalCase.updateMany({
+      where: { id, status: { in: [...openStatuses] }, ...read },
+      data,
+    });
+    return written.count === 1;
   }
 
   // ─── Item 7 — the chain of consecutive years ─────────────────────────────────────────────
@@ -766,10 +793,16 @@ export class RenewalCaseRepository {
     return count === 1;
   }
 
-  /** Takes an outcome back when the move to its final state did not go through. */
-  async clearOutcome(id: string): Promise<void> {
+  /**
+   * Takes an outcome back when the move to its final state did not go through — and only while
+   * the case is still open: one that somebody finished meanwhile keeps the outcome it ended by.
+   */
+  async clearOutcome(
+    id: string,
+    openStatuses: readonly RenewalStatus[],
+  ): Promise<void> {
     await this.prisma.client.renewalCase.updateMany({
-      where: { id },
+      where: { id, status: { in: [...openStatuses] } },
       data: {
         outcome: null,
         outcomeReason: null,
@@ -821,6 +854,8 @@ export class RenewalCaseRepository {
             insuranceLine: true,
             ...INSURANCE_LINE_NAME_INCLUDE,
             insurer: { select: INSURER_IDENTITY_SELECT },
+            // Whether his file is blocked today: counted, and said as not listed. No name is read.
+            customer: { select: { blockedOn: true } },
           },
         },
       },
@@ -848,10 +883,9 @@ export class RenewalCaseRepository {
             insurer: { select: INSURER_IDENTITY_SELECT },
           },
         },
+        // All of them: the day is the first that arrived, the wish is the last one's.
         insurerNotices: {
-          orderBy: [{ receivedOn: 'desc' }, { recordedAt: 'desc' }],
-          take: 1,
-          select: { receivedOn: true, wishesToRenew: true },
+          select: { receivedOn: true, recordedAt: true, wishesToRenew: true },
         },
       },
       orderBy: { policy: { expiryDate: 'asc' } },

@@ -74,6 +74,11 @@ function dearer(premium: string): string {
   return `${more / 1000n}.${String(more % 1000n).padStart(3, '0')}`;
 }
 
+/** One renewal per state below, and one left exactly as the sweep opened it. */
+const RENEWALS_WANTED = 10;
+/** Six-month policies: they end in 62, 37, 52 and 30 days. */
+const BEGAN_DAYS_AGO = [120, 145, 130, 152];
+
 export interface DemoRenewalsReport {
   open: number;
   parts: Record<string, number>;
@@ -107,17 +112,60 @@ export async function seedDemoModule18(
   ]);
   if (insurerNotices + endNotices > 0) return report;
 
-  const page = await attempt(tally, 'm18WorkList', () =>
-    getAs<{ items: WorkItem[] }>(
-      app,
-      token,
-      '/renewal-cases/work?view=open&pageSize=200',
-    ),
-  );
-  const pool = (page?.items ?? []).filter(
-    (item): item is WorkItem & { daysToEnd: number } =>
-      item.daysToEnd !== null && item.daysToEnd > 0,
-  );
+  const readPool = async () => {
+    const page = await attempt(tally, 'm18WorkList', () =>
+      getAs<{ items: WorkItem[] }>(
+        app,
+        token,
+        '/renewal-cases/work?view=open&pageSize=200',
+      ),
+    );
+    return (page?.items ?? []).filter(
+      (item): item is WorkItem & { daysToEnd: number } =>
+        item.daysToEnd !== null && item.daysToEnd > 0,
+    );
+  };
+  const insurers = await ensureInsurersForOrg(orgId, tally);
+  let pool = await readPool();
+  /*
+   * An office whose book is small (the third one has three policies) has fewer renewals than there
+   * are states to show. It gets short policies of its own through the real pipeline, on customers
+   * who have none — the last days spread, so one insurer's notice is late and another's is not.
+   */
+  if (pool.length < RENEWALS_WANTED) {
+    const customers = await rawPrisma.customer.findMany({
+      where: {
+        organizationId: orgId,
+        blockedOn: null,
+        identityErasedAt: null,
+        policies: { none: {} },
+      },
+      select: { id: true, legalName: true },
+      orderBy: [{ opportunities: { _count: 'asc' } }, { createdAt: 'asc' }],
+      take: RENEWALS_WANTED - pool.length,
+    });
+    for (const [i, customer] of customers.entries()) {
+      await runFullPipeline(
+        app,
+        actors,
+        orgSlug,
+        insurers,
+        customer.id,
+        tally,
+        undefined,
+        customer.legalName,
+        {
+          shortTerm: {
+            beganDaysAgo: BEGAN_DAYS_AGO[i % BEGAN_DAYS_AGO.length],
+          },
+        },
+      );
+    }
+    await attempt(tally, 'm18SweepAgain', () =>
+      postAs(app, token, '/renewal-cases/detect', {}),
+    );
+    pool = await readPool();
+  }
   report.open = pool.length;
   if (pool.length === 0) {
     tally.errors.push(
@@ -208,7 +256,13 @@ export async function seedDemoModule18(
    * ── RENEWED: the notice came on time with the same terms, the customer was told, and the
    * renewal opportunity was carried to an issued policy that begins the day the old one ends.
    */
-  const renewed = take('renewed', (item) => item.opportunityId !== null);
+  // On a line three demo insurers write, or its request for quotations is refused by art. 15/د.
+  const writers = (line: string) =>
+    insurers.filter((insurer) => insurer.lines.includes(line)).length;
+  const renewed = take(
+    'renewed',
+    (item) => item.opportunityId !== null && writers(item.insuranceLine) >= 3,
+  );
   if (renewed?.opportunityId) {
     await tellEndDate(renewed, 'm18EndDateRenewed');
     const premium = await premiumOf(renewed);
@@ -219,12 +273,11 @@ export async function seedDemoModule18(
     });
     await attempt(tally, 'm18IntentRenewed', () =>
       postAs(app, token, `/policies/${renewed.policyId}/end-notices`, {
-        kind: 'INSURER_INTENT',
+        kind: 'INSURER_WISHES_TO_RENEW',
         toldOn: day(0),
         channel: 'EMAIL',
       }),
     );
-    const insurers = await ensureInsurersForOrg(orgId, tally);
     const issued = await runFullPipeline(
       app,
       actors,
@@ -301,7 +354,7 @@ export async function seedDemoModule18(
     });
     await attempt(tally, 'm18IntentTold', () =>
       postAs(app, token, `/policies/${told.policyId}/end-notices`, {
-        kind: 'INSURER_INTENT',
+        kind: 'INSURER_WISHES_TO_RENEW',
         toldOn: day(0),
         channel: 'TEXT_MESSAGE',
       }),

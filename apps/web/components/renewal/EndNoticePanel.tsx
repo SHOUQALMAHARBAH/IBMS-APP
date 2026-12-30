@@ -6,14 +6,14 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { useFieldErrors } from '../../lib/i18n/use-field-errors';
 import {
   RENEWAL_NOTICE_CHANNELS,
+  writePolicyEndNotice,
+  type PolicyEndNoticeKind,
+  type PolicyEndNotices,
   type RenewalNoticeChannel,
 } from '../../lib/renewal/renewal-api';
 import {
   endNoticeKindWord,
   noticeChannelWord,
-  writePolicyEndNotice,
-  type EndNoticeKind,
-  type PolicyEndNotices,
 } from '../../lib/renewal/renewal-record';
 import { ActForm, Field, Select, SidePanel } from '../ui';
 import { DateField } from '../ui/DateField';
@@ -42,8 +42,8 @@ export function EndNoticePanel({
 }: {
   policyId: string;
   /** The kinds this reader may record here. One kind is stated; two are chosen between. */
-  kinds: readonly EndNoticeKind[];
-  initialKind: EndNoticeKind;
+  kinds: readonly PolicyEndNoticeKind[];
+  initialKind: PolicyEndNoticeKind;
   /** A line under the kind — why the other kind is not offered yet. */
   note?: string | null;
   onClose: () => void;
@@ -51,7 +51,7 @@ export function EndNoticePanel({
 }) {
   const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
-  const [kind, setKind] = useState<EndNoticeKind>(
+  const [kind, setKind] = useState<PolicyEndNoticeKind>(
     kinds.includes(initialKind) ? initialKind : (kinds[0] ?? 'END_DATE'),
   );
   const [toldOn, setToldOn] = useState('');
@@ -113,7 +113,7 @@ export function EndNoticePanel({
                 name="kind"
                 required
                 value={kind}
-                onChange={(e) => setKind(e.target.value as EndNoticeKind)}
+                onChange={(e) => setKind(e.target.value as PolicyEndNoticeKind)}
                 data-testid="renewal-end-notice-kind"
               >
                 {kinds.map((k) => (

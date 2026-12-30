@@ -272,6 +272,7 @@ describe('deriveRenewalCaseView — module 18', () => {
             policyNumber: 'POL-0002',
             insurerId: 'ins-1',
             status: 'ACTIVE',
+            discardedAt: null,
           },
           rfqs: [{ id: 'rfq-1', _count: { insurerSubmissions: 3 } }],
         },

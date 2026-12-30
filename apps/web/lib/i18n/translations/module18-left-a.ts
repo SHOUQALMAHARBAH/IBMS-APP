@@ -25,6 +25,8 @@ export const MODULE18_LEFT_A = {
     m18aCancelLeadIntro: 'يبقى سجلّه كما هو، ويبقى السبب مع الطلب.',
     drLeadNotDueForErasure:
       'أحد العملاء المحتملين المختارين لا يُعرَض للمحو اليوم. حدّث القائمة واختر منها.',
+    drProspectOfAnErasedLead:
+      'مُحيت بيانات العميل المحتمل صاحب هذا الملف، فلا يُسجَّل منه عميل. إن عاد، سجِّله عميلاً جديداً.',
     m18aCopyFileDeletedBadge: 'حُذف ملفها',
     m18aCopyFileDeleted:
       'أُخذت هذه النسخة، وحُذف ملفها في {التاريخ} لانتهاء مدّتها. يبقى هذا السطر ليُعرَف من أخذها ومتى ولماذا.',
@@ -56,6 +58,8 @@ export const MODULE18_LEFT_A = {
       'His record stays as it is, and the reason stays with the request.',
     drLeadNotDueForErasure:
       'One of the chosen leads is not offered for erasure today. Refresh the list and choose from it.',
+    drProspectOfAnErasedLead:
+      'The data of the lead this file was opened for was erased, so no customer is registered from it. If he returns, register him as a new customer.',
     m18aCopyFileDeletedBadge: 'File deleted',
     m18aCopyFileDeleted:
       'This copy was taken, and its file was deleted on {التاريخ} because its period ended. This line stays to say who took it, when and why.',

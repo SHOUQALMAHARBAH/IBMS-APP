@@ -25,6 +25,7 @@ import {
   type RenewalLawDates,
   type RenewalNextStep,
   type RenewalRequestStanding,
+  countedInsurerNotice,
 } from './renewal-rules.config';
 
 /**
@@ -175,7 +176,7 @@ export function renewalStanding(
 ) {
   const endDay = row.policy.expiryDate ? dayOf(row.policy.expiryDate) : null;
   const lawDates = renewalLawDates(endDay, context.figures);
-  const newestNotice = row.insurerNotices[0] ?? null;
+  const newestNotice = countedInsurerNotice(row.insurerNotices);
   const told = (kind: 'END_DATE' | 'INSURER_WISHES_TO_RENEW') =>
     row.policy.endNotices.find((n) => n.kind === kind) ?? null;
   const endDateTold = told('END_DATE');
@@ -215,10 +216,33 @@ export function renewalStanding(
   };
 }
 
-/** A policy issued for the renewal opportunity that is not one thrown away. */
-export function issuedForRenewal(row: RenewalCaseWithContext) {
+/**
+ * The policy that stands on the renewal opportunity: placed or issued, and neither cancelled nor
+ * discarded. It is what stops the opportunity being closed as lost.
+ */
+export function policyOnRenewal(row: RenewalCaseWithContext) {
   const policy = row.opportunity?.policy ?? null;
-  return policy !== null && policy.status !== 'CANCELLED' ? policy : null;
+  return policy !== null &&
+    policy.status !== 'CANCELLED' &&
+    policy.discardedAt === null
+    ? policy
+    : null;
+}
+
+/**
+ * 🔴 THE POLICY ISSUED FOR THE RENEWAL — AND A PLACED ONE IS NOT ISSUED.
+ *
+ * A `Policy` row is born at `PLACEMENT_CONFIRMED`, the day the customer agrees, before the insurer
+ * has issued anything. Read as «issued», the night's sweep would record the renewal as renewed
+ * that same night; the insurer never issuing, or the placement being cancelled two days later,
+ * would leave a renewal counted as done for good and nobody working a policy about to end. So a
+ * renewal is renewed only from the day its new policy is ISSUED.
+ */
+export function issuedForRenewal(row: RenewalCaseWithContext) {
+  const policy = policyOnRenewal(row);
+  return policy !== null && policy.status !== 'PLACEMENT_CONFIRMED'
+    ? policy
+    : null;
 }
 
 export function deriveRenewalCaseView(
