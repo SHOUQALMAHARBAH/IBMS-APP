@@ -250,7 +250,7 @@ export const agreementStackStyle: CSSProperties = {
 /** The registered company it is linked to: a section of its own below the facts of the record. */
 export const companyLinkSectionStyle: CSSProperties = {
   ...agreementStackStyle,
-  marginTop: 'var(--space-6)',
+  marginTop: 'var(--space-5)',
 };
 
 /** A section's own heading on the agreement tab. */
