@@ -4016,9 +4016,9 @@ model Policy {
   insuredPersons          InsuredPerson[]
   complaints              Complaint[]
   serviceRequests         ServiceRequest[]
-  renewalCase             RenewalCase?           @relation("RenewalOfPolicy")
+  renewalCase             RenewalCase?            @relation("RenewalOfPolicy")
   /// MODULE 18 — the renewal this policy was issued for, where it was one.
-  cameFromRenewal         RenewalCase?           @relation("RenewedAsPolicy")
+  cameFromRenewal         RenewalCase?            @relation("RenewedAsPolicy")
   endNotices              PolicyEndNotice[]
   documents               Document[]              @relation("PolicyDocuments")
 
@@ -5732,27 +5732,27 @@ model RenewalCase {
 
   /// MODULE 18 item 10 — whose case this is: the customer's own employee on the day it opened.
   /// NULL on a case opened before this module, which says so and is never guessed.
-  responsibleUserId      String?
+  responsibleUserId       String?
   /// MODULE 18 item 8 — how it ended. NULL while the case is open, and on a case that ended
   /// before this module (its status still says renewed, lapsed or cancelled).
-  outcome                RenewalOutcome?
-  outcomeReason          RenewalLostReason?
-  outcomeNote            String?
-  outcomeAt              DateTime?
-  outcomeByUserId        String?
+  outcome                 RenewalOutcome?
+  outcomeReason           RenewalLostReason?
+  outcomeNote             String?
+  outcomeAt               DateTime?
+  outcomeByUserId         String?
   /// The policy that renews this one. Same insurer or another is read off the two policies.
-  renewedPolicyId        String?            @unique
-  renewedPolicy          Policy?            @relation("RenewedAsPolicy", fields: [renewedPolicyId], references: [id], onDelete: Restrict)
+  renewedPolicyId         String?               @unique
+  renewedPolicy           Policy?               @relation("RenewedAsPolicy", fields: [renewedPolicyId], references: [id], onDelete: Restrict)
   /// Item 7 — worse terms or a changed risk ask for new quotations. Renewing without them is
   /// allowed and written down: why none were asked for.
-  notRemarketedReason    String?
+  notRemarketedReason     String?
   /// Item 6 (Law 11/2026 art. 29/ج) — the customer's request to renew and what the insurer did.
-  renewalRequestedOn     DateTime?          @db.Date
-  requestReachedInsurerOn DateTime?         @db.Date
-  insurerAnswer          RenewalRequestAnswer?
-  insurerAnsweredOn      DateTime?          @db.Date
+  renewalRequestedOn      DateTime?             @db.Date
+  requestReachedInsurerOn DateTime?             @db.Date
+  insurerAnswer           RenewalRequestAnswer?
+  insurerAnsweredOn       DateTime?             @db.Date
   /// «ما لم يتمّ الاتفاق على خلاف ذلك»: the parties agreed otherwise, so nothing is deemed.
-  agreedOtherwise        Boolean            @default(false)
+  agreedOtherwise         Boolean               @default(false)
 
   opportunity    Opportunity?
   lossRatio      LossRatio?
@@ -6812,7 +6812,6 @@ model ConsentRecord {
    * «ما النا دخل تسجيل المكالمات عندهم هما ع اجهزتهم نظامنا ما اله دخل بالتسجيل» — so `PHONE`
    * records a CHANNEL. ⛔ There is no RECORDING column and no reference to a recording on this
    * model: the office's call recording is the office's business on the office's equipment.
-   *
    * ⚠️ OWNER DECISION 242/4 (module 18) added ONE file, and it is not a recording: the paper the
    * customer SIGNED, where the office has one (`signedPaperDocumentId`, optional). It is served
    * by its own route alone and is erased with the customer.
