@@ -286,7 +286,9 @@ SCREEN_BUDGET = 135
 # 13 -> 14 on 2026-12-27: `Select.tsx`, the closed box the owner asked every drop-down to be.
 # 14 -> 15 on 2026-12-28 (walk 3 row 7): `Tabs.tsx` draws a second control, the group button that
 # replaces nineteen tabs in one sliding row on a phone. It is a declared site already.
-UI_BUDGET = 15
+# 15 -> 13 on 2026-12-30: `DiscardControl` opens and cancels with `Button`, so withdrawing a record no
+# longer looks like the card's main act.
+UI_BUDGET = 13
 
 # The primitive-set sites, each with the reason it is correct. Checked as a SET, so a raw button
 # appearing in a new primitive fails by name even if another primitive lost one the same day.

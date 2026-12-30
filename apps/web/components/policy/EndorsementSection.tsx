@@ -6,7 +6,11 @@ import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { sectionIntroStyle } from './policy-section.styles';
 import { Button, EmptyState, SkeletonList } from '../ui';
 import { CancellationRequestPanel } from './CancellationRequestPanel';
-import { contractActionsStyle, contractQuietStyle } from './contract.styles';
+import {
+  contractActionsStyle,
+  contractCardActionsStyle,
+  contractQuietStyle,
+} from './contract.styles';
 import { EndorsementRequestPanel } from './EndorsementRequestPanel';
 import { endorsementChangeTypeWord } from '../../lib/i18n/stored-value-words';
 import {
@@ -452,6 +456,7 @@ export function EndorsementSection({
                   </p>
                 </div>
               ) : null}
+              <div style={contractCardActionsStyle}>
               {action && !e.discard ? (
                 <button
                   type="button"
@@ -487,6 +492,7 @@ export function EndorsementSection({
                 }
                 onDiscarded={load}
               />
+              </div>
             </div>
           );
         })

@@ -9,6 +9,7 @@ import {
 } from '../../lib/discard/discard-api';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
+import { Button } from './Button';
 import { rfqBadgeStyle } from '../rfq/rfq.styles';
 import { formatDateTime } from '../../lib/i18n/format';
 import { actionErrorText } from '../../lib/i18n/action-error';
@@ -72,14 +73,9 @@ export function DiscardControl({
 
   if (!open) {
     return (
-      <button
-        type="button"
-        data-testid={`discard-open-${id}`}
-        style={{ ...buttonStyle, width: 'auto', marginTop: 0 }}
-        onClick={() => setOpen(true)}
-      >
+      <Button data-testid={`discard-open-${id}`} onClick={() => setOpen(true)}>
         {t('discardButton')}
-      </button>
+      </Button>
     );
   }
 
@@ -116,18 +112,16 @@ export function DiscardControl({
         >
           {busy ? t('discardWorkingButton') : t('discardConfirmButton')}
         </button>
-        <button
-          type="button"
+        <Button
           data-testid={`discard-cancel-${id}`}
           disabled={busy}
-          style={{ ...buttonStyle, width: 'auto', marginTop: 0 }}
           onClick={() => {
             setOpen(false);
             setError(null);
           }}
         >
           {t('discardCancelButton')}
-        </button>
+        </Button>
       </div>
     </div>
   );
