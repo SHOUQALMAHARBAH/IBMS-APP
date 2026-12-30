@@ -18,7 +18,10 @@ import {
 import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
-import { OpeningBalancesCard } from '../../../components/finance/OpeningBalances';
+import {
+  ClosedUncollectedLine,
+  OpeningBalancesCard,
+} from '../../../components/finance/OpeningBalances';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate, formatMoney } from '../../../lib/i18n/format';
 import type { Language, TranslationKey } from '../../../lib/i18n/translations';
@@ -220,6 +223,7 @@ export default function ClientAccountingPage() {
           },
         }}
       />
+      <ClosedUncollectedLine amount={data?.closedUncollectedAmount} />
       {data?.openingBalances ? (
         <OpeningBalancesCard
           nameLabel={t('caColClient')}

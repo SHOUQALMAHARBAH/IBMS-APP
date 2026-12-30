@@ -1,4 +1,8 @@
-import { Injectable, UnprocessableEntityException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import type { DocumentCategory } from '@ibms/db';
 import { refusal } from '../../common/domain-refusal-codes';
 import { recordPaperFrom } from '../../common/record-paper.util';
@@ -11,6 +15,10 @@ import { createHash } from 'node:crypto';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { EncryptionService } from '../security/encryption.service';
+import {
+  releaseUnsavedPaper,
+  UnsavedPaperRepository,
+} from '../../repositories/unsaved-paper.repository';
 import { paperNotUsable } from './file-paper';
 
 export interface OpenedPaper {
@@ -44,11 +52,18 @@ export class PaperService {
     private readonly documents: DocumentRepository,
     private readonly encryption: EncryptionService,
     private readonly audit: AuditService,
+    private readonly unsaved: UnsavedPaperRepository,
   ) {}
 
+  /**
+   * `from` is the form the paper was chosen in and the box (owner decision 241/5). Every paper sent
+   * here is on the list of unsaved papers from this moment until an act files it; one sent without an
+   * address is reminded about all the same, and only cannot be opened from the bell.
+   */
   async upload(
     file: Express.Multer.File | undefined,
     actor: AuthenticatedUser,
+    from: { formPath?: string; boxName?: string } = {},
   ): Promise<{ id: string; fileName: string }> {
     const paper = recordPaperFrom(file, 'paper');
     if (paper === null) {
@@ -65,8 +80,8 @@ export class PaperService {
       entityId: actor.id,
       field: 'uploadedPaper',
     });
-    const stored = await this.prisma.client.$transaction((tx) =>
-      storeUploadedFile(tx, {
+    const stored = await this.prisma.client.$transaction(async (tx) => {
+      const document = await storeUploadedFile(tx, {
         category: 'UNFILED_PAPER',
         // Nobody has said what it is yet; the act that files it does.
         classification: 'HIGHLY_CONFIDENTIAL',
@@ -75,8 +90,17 @@ export class PaperService {
         bytes: sealed.bytes,
         encryptionKeyId: sealed.keyId,
         uploadedByUserId: actor.id,
-      }),
-    );
+      });
+      await tx.unsavedPaper.create({
+        data: {
+          paperId: document.id,
+          uploadedByUserId: actor.id,
+          formPath: from.formPath ?? null,
+          boxName: from.boxName ?? null,
+        },
+      });
+      return document;
+    });
     // ⛔ Not the file's name: it may name the person, and this trail is never corrected.
     await this.audit.record({
       userId: actor.id,
@@ -100,7 +124,11 @@ export class PaperService {
       },
       select: { id: true },
     });
-    const usable = new Set(found.map((row) => row.id));
+    // One the seven days emptied still reads as unfiled, and holds nothing.
+    const deleted = await this.unsaved.deletedAmong(ids);
+    const usable = new Set(
+      found.map((row) => row.id).filter((id) => !deleted.has(id)),
+    );
     for (const id of ids) {
       // The same paper named twice in one act is filed once and then refused.
       if (!usable.delete(id)) throw paperNotUsable(id);
@@ -113,12 +141,16 @@ export class PaperService {
     const removed = await this.prisma.client.$transaction(async (tx) => {
       // Locked first: an act filing the same paper at this moment either finds it gone, or keeps it whole.
       const mine = await tx.$queryRaw<{ id: string }[]>`
-        SELECT id FROM "Document"
-         WHERE id = ANY(${ids})
-           AND category = 'UNFILED_PAPER'
-           AND "uploadedByUserId" = ${actorId}
-           FOR UPDATE`;
+        SELECT d.id FROM "Document" d
+         WHERE d.id = ANY(${ids})
+           AND d.category = 'UNFILED_PAPER'
+           AND d."uploadedByUserId" = ${actorId}
+           -- One the seven days emptied is a record that it was deleted, and stays.
+           AND NOT EXISTS (SELECT 1 FROM "UnsavedPaper" u
+                            WHERE u."paperId" = d.id AND u."deletedAt" IS NOT NULL)
+           FOR UPDATE OF d`;
       const mineIds = mine.map((row) => row.id);
+      await tx.unsavedPaper.deleteMany({ where: { paperId: { in: mineIds } } });
       await tx.documentContent.deleteMany({
         where: { documentId: { in: mineIds } },
       });
@@ -138,20 +170,32 @@ export class PaperService {
     return { removed: removed.length };
   }
 
-  /** The bytes of a stored document, readable, and the reading on the record before they leave. */
-  async open(documentId: string, actorId: string): Promise<OpenedPaper | null> {
+  /**
+   * The bytes of a stored document, readable, and the reading on the record before they leave.
+   *
+   * `drillDown` is the written reason a paper is opened for (an identity card, a passport — owner
+   * decision 241/6). Such an opening has its row whether or not the file was stored encrypted.
+   */
+  async open(
+    documentId: string,
+    actorId: string,
+    drillDown?: { reason: string },
+  ): Promise<OpenedPaper | null> {
     const stored = await this.documents.findStoredContent(documentId);
     if (stored === null) return null;
     const { encryptionKeyId, ...plain } = stored;
-    if (encryptionKeyId === null) return plain;
+    if (encryptionKeyId === null && !drillDown) return plain;
     await this.audit.record({
       userId: actorId,
       action: 'READ',
       entityType: 'Document',
       entityId: documentId,
-      afterValue: { opened: true },
+      afterValue: drillDown
+        ? { opened: true, drillDown: true, reason: drillDown.reason }
+        : { opened: true },
       isSensitiveDataAccess: true,
     });
+    if (encryptionKeyId === null) return plain;
     const bytes = await this.encryption.decryptBytes(
       'pii',
       { keyId: encryptionKeyId, bytes: stored.bytes },
@@ -168,6 +212,21 @@ export class PaperService {
       byteSize: bytes.byteLength,
       sha256: createHash('sha256').update(bytes).digest('hex'),
     };
+  }
+
+  /** The same, under the name it was sent with, for a route that serves the file. */
+  async openNamed(
+    documentId: string | null | undefined,
+    actorId: string,
+  ): Promise<OpenedPaper & { fileName: string }> {
+    const document = documentId
+      ? await this.documents.findById(documentId)
+      : null;
+    const opened = document && (await this.open(document.id, actorId));
+    if (!opened) {
+      throw new NotFoundException('No paper is stored on this record.');
+    }
+    return { ...opened, fileName: document.fileName };
   }
 
   /**
@@ -196,13 +255,34 @@ export class PaperService {
     category: DocumentCategory,
     actorId: string,
   ): Promise<void> {
-    await this.prisma.client.document.updateMany({
-      where: {
-        id: paperId,
-        category: 'UNFILED_PAPER',
-        uploadedByUserId: actorId,
-      },
-      data: { category },
+    await this.prisma.client.$transaction(async (tx) => {
+      // Kept is saved: `sealed` has already refused one the seven days emptied.
+      await releaseUnsavedPaper(tx, paperId, actorId);
+      await tx.document.updateMany({
+        where: {
+          id: paperId,
+          category: 'UNFILED_PAPER',
+          uploadedByUserId: actorId,
+        },
+        data: { category },
+      });
     });
+  }
+
+  /**
+   * The papers a form was opened with from the bell: which of them this person may still save, and in
+   * which box each was chosen. One that is not his, that was saved since, or that is gone is simply not
+   * among them, and the caller is told nothing more about it.
+   */
+  async unsavedOfMine(
+    ids: string[],
+    actorId: string,
+  ): Promise<{
+    waiting: { id: string; fileName: string; boxName: string | null }[];
+    gone: string[];
+  }> {
+    const waiting = await this.unsaved.mine(actorId, ids);
+    const found = new Set(waiting.map((paper) => paper.id));
+    return { waiting, gone: ids.filter((id) => !found.has(id)) };
   }
 }

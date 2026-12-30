@@ -1,4 +1,5 @@
 import { paidAtOnce } from "./support/instalments";
+import { mockPaymentMeans } from "./support/payment-means";
 import { expect, test, type Page } from "@playwright/test";
 import { assertLoadedCleanly, shotAuth } from './support/shot';
 import AxeBuilder from "@axe-core/playwright";
@@ -318,7 +319,11 @@ async function mockRfqApi(
       type: string;
       changeType: string;
       premiumAmount: string;
-      newBeneficiaries?: { fullName: string; address?: string }[];
+      newBeneficiaries?: {
+        fullName: string;
+        address?: string;
+        sharePercent?: string;
+      }[];
       noticePaperId?: string;
       targetCoverage?: { limits: Record<string, unknown> };
     }) => void;
@@ -377,6 +382,7 @@ async function mockRfqApi(
     opportunityStatus?: string;
   } = {},
 ) {
+  await mockPaymentMeans(page);
   // The identity this fixture serves, honouring `insurerDeactivated`. Local rather
   // than a mutated module constant: these specs share a module instance within a
   // worker, and a test that flipped a shared object would change what the next one
@@ -874,6 +880,11 @@ async function mockRfqApi(
           type: "POSITIVE" | "NEGATIVE";
           changeType: string;
           premiumAmount: string;
+          newBeneficiaries?: {
+            fullName: string;
+            address?: string;
+            sharePercent?: string;
+          }[];
         };
         opts.onRequestEndorsement?.(b);
         const row = {
@@ -882,6 +893,12 @@ async function mockRfqApi(
           customerId: "cust-1",
           type: b.type,
           changeType: b.changeType,
+          // As the api answers: who the beneficiaries become, each with his share where one was written.
+          newBeneficiaries: (b.newBeneficiaries ?? []).map((person) => ({
+            fullName: person.fullName,
+            address: person.address ?? null,
+            sharePercent: person.sharePercent ?? null,
+          })),
           status: "REQUESTED",
           premiumAdjustment:
             (b.type === "NEGATIVE" ? "-" : "") + b.premiumAmount,
@@ -1190,9 +1207,10 @@ async function mockRfqApi(
       opts.onCollectionStep?.({ step: "remittance" });
       if (inv) {
         inv.status = "REMITTED";
+        // Module 8 — what goes to the insurer is the whole invoice: premium, tax and fees.
         inv.remittance = {
           id: "rem-1",
-          amount: PREMIUM.toFixed(3),
+          amount: inv.totalAmount as string,
           insurerId: "ins-1",
           remittedAt: "2026-09-25T00:00:00.000Z",
         };
@@ -1233,7 +1251,6 @@ async function mockRfqApi(
         status: "INVOICED",
         createdAt: "2026-09-16T00:00:00.000Z",
         invoiceNumber: { series: "GENERAL", year: 2026, sequence: 14 },
-        premiumToInsurer: PREMIUM.toFixed(3),
         grossCorrection: null,
         cancellation: null,
         // Process 32 — an invoice may be settled in instalments, so the view
@@ -2864,7 +2881,7 @@ test("walks the collection cycle from the Billing block: receipt -> reconcile ->
   // submit button stays disabled without one. While it was optional the cash
   // path had no duplicate protection at all: a double-click booked the
   // client's money twice (two Receipts, two `in` ledger rows).
-  await page.getByLabel("Payment reference").fill("E2E-INSTALMENT-1");
+  await page.getByLabel("Reference").fill("E2E-INSTALMENT-1");
 
   /*
    * ROW 21 — THE ASSERTION THAT MAKES THAT FIX REAL, added 2026-11-07 after noticing the
@@ -2933,7 +2950,7 @@ test("walks the collection cycle from the Billing block: receipt -> reconcile ->
    * booking a second.
    */
   await page.getByLabel("Instalment amount").fill("100000.000");
-  await page.getByLabel("Payment reference").fill("E2E-INSTALMENT-2");
+  await page.getByLabel("Reference").fill("E2E-INSTALMENT-2");
   await page.getByRole("button", { name: "Record collection" }).click();
   await expect(page.getByTestId("invoice-status")).toHaveText("Collected");
   // Collected is now the pooled total of BOTH instalments — which equals the
@@ -2949,13 +2966,18 @@ test("walks the collection cycle from the Billing block: receipt -> reconcile ->
   await page.getByRole("button", { name: "Reconcile collected funds" }).click();
   await expect(page.getByTestId("invoice-status")).toHaveText("Reconciled");
 
-  // 3. remit the whole premium
+  /*
+   * 3. remit — MODULE 8 (owner decisions 241/1 and 241/3): the tax and the fees are the insurer's
+   * too, so what goes is the whole 129,750.000 and not the premium alone; and the transfer is
+   * written with its real day and the bank's reference, so the act is a form and not one press.
+   */
+  await page.getByLabel("Transfer reference").fill("E2E-TRANSFER-1");
   await page
-    .getByRole("button", { name: /Remit JOD 120,000.000 to insurer/ })
+    .getByRole("button", { name: /Remit JOD\s129,750.000 to insurer/ })
     .click();
   await expect(page.getByTestId("invoice-status")).toHaveText("Remitted");
   await expect(page.getByText("Remitted to insurer")).toBeVisible();
-  await expect(page.getByText(/JOD\s120,000.000.* on/)).toBeVisible();
+  await expect(page.getByText(/JOD\s129,750.000.* on/)).toBeVisible();
 
   expect(steps).toEqual(["receipt", "receipt", "reconcile", "remittance"]);
 });
@@ -3219,6 +3241,87 @@ test("module 7 item 10 — a life beneficiary changes with who he becomes and th
     newBeneficiaries: [{ fullName: "Huda Example" }],
     noticePaperId: STORED_PAPER_ID,
   });
+});
+
+test("module 8 — the shares travel in the endorsement that changes the beneficiaries, and are read on it", async ({
+  page,
+}) => {
+  // In Arabic: the sentences under the boxes are the ones the office reads.
+  await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"], "AR");
+  let requested: Record<string, unknown> | null = null;
+  await mockRfqApi(page, {
+    opportunityStatus: "PLACEMENT",
+    seedActivePolicy: true,
+    onRequestEndorsement: (b) => {
+      requested = b as unknown as Record<string, unknown>;
+    },
+  });
+  await page.goto("/opportunities/opp-1");
+  await openOpportunityPane(page, "endorsements");
+  await page.getByTestId("endorsement-open").click();
+  const panel = page.getByTestId("endorsement-panel");
+  await panel
+    .getByTestId("endorsement-change-type")
+    .selectOption("change_beneficiary");
+  await panel.getByTestId("endorsement-premium").fill("1.000");
+  await panel.getByTestId("endorsement-effective-from").fill("2026-12-01");
+  await panel.getByTestId("party-BENEFICIARY-name-0").fill("هدى المثال");
+  await panel.getByTestId("party-BENEFICIARY-add").click();
+  await panel.getByTestId("party-BENEFICIARY-name-1").fill("سعيد المثال");
+
+  // One share written and the other left: asked for under its own box, and nothing is sent.
+  await panel.getByTestId("party-BENEFICIARY-share-0").fill("70");
+  await panel.getByTestId("endorsement-request").click();
+  const second = panel.getByTestId("party-BENEFICIARY-share-1");
+  await expect(second).toHaveAttribute("aria-invalid", "true");
+  await expect(panel.getByText("أدخل حصة المستفيد بالمئة.")).toBeVisible();
+  expect(requested).toBeNull();
+
+  await second.fill("30");
+  await panel.getByTestId("endorsement-request").click();
+  await expect.poll(() => requested).toMatchObject({
+    changeType: "change_beneficiary",
+    newBeneficiaries: [
+      { fullName: "هدى المثال", sharePercent: "70" },
+      { fullName: "سعيد المثال", sharePercent: "30" },
+    ],
+  });
+  // On the endorsement's own card: each name with its share, in Western digits.
+  await expect(
+    page.getByText(/المستفيد يصبح هدى المثال \(\u2066?70%\u2069?\)، سعيد المثال \(\u2066?30%\u2069?\)/),
+  ).toBeVisible();
+});
+
+test("decision 241/5 — opened from the bell, the endorsement panel stands on the change that holds the paper left behind", async ({
+  page,
+}) => {
+  await mockAuth(page, ["PLACEMENT_TECHNICAL_OFFICER"]);
+  await mockRfqApi(page, {
+    opportunityStatus: "PLACEMENT",
+    seedActivePolicy: true,
+    issuanceLists: { ...PROPERTY_LISTS, beneficiaryNeedsNotice: true },
+  });
+  const left = {
+    id: "7a1f0c0d-0000-4000-8000-0000000000dd",
+    fileName: "notice.pdf",
+    boxName: "noticePaperId",
+  };
+  await mockPapers(page, undefined, [left]);
+  // No pane is opened and no button is pressed: the address does both.
+  await page.goto(
+    `/opportunities/opp-1?pane=endorsements&unsavedPaper=${left.id}`,
+  );
+  const panel = page.getByTestId("endorsement-panel");
+  await expect(
+    panel.locator(`[data-paper-offer="${left.id}"]`),
+  ).toContainText("notice.pdf");
+  await expect(panel.getByTestId("endorsement-change-type")).toHaveValue(
+    "change_beneficiary",
+  );
+  await panel.getByTestId("endorsement-notice-offer-use").click();
+  await expect(panel.getByTestId("endorsement-notice-name")).toHaveText(
+    "notice.pdf",
+  );
 });
 
 test("module 7 item 11 — an endorsement that changes the cover opens on the terms in force and carries the new ones", async ({

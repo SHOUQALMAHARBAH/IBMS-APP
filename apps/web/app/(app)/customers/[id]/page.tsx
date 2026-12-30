@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { CustomerPapersPane } from '../../../../components/customer/CustomerPapersPane';
+import { OpenForUnsavedPaper } from '../../../../components/paper/OfferedPapers';
 import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
@@ -251,6 +252,11 @@ const PANE_KEYS = [
 
 type PaneKey = (typeof PANE_KEYS)[number];
 
+const paneIn = (address: {
+  get: (name: string) => string | null;
+}): PaneKey | null =>
+  PANE_KEYS.find((key) => key === address.get('pane')) ?? null;
+
 /** The part of the file each pane is drawn under. */
 const PANE_GROUP: Record<PaneKey, TranslationKey> = {
   identity: 'm7GroupFacts',
@@ -336,12 +342,9 @@ export default function CustomerProfilePage() {
    * link renders the identity pane, not an empty frame.
    */
   const searchParams = useSearchParams();
-  const [chosenPane, setPane] = useState<PaneKey>(() => {
-    const asked = searchParams.get('pane');
-    return asked !== null && (PANE_KEYS as readonly string[]).includes(asked)
-      ? (asked as PaneKey)
-      : 'identity';
-  });
+  const [chosenPane, setPane] = useState<PaneKey>(
+    () => paneIn(searchParams) ?? 'identity',
+  );
   // The same codes `GET /kyc-records` requires — `PermissionsGuard` ORs them, so either is enough.
   const canReadKyc =
     hasPermission(user, 'kyc.capture') || hasPermission(user, 'kyc.approve');
@@ -1251,6 +1254,7 @@ export default function CustomerProfilePage() {
                 ) : null}
                 <ConsentCaptureWidget
                   customerId={customer.id}
+                  formAddress={`/customers/${customer.id}?pane=identity`}
                   purpose="KYC_AML"
                   label={t('customerConsentLabel')}
                 />
@@ -1272,11 +1276,16 @@ export default function CustomerProfilePage() {
               <DisabilityPane customerId={customer.id} />
             ) : null}
 
+            {/* The bell opens this file for a paper left behind: the pane it was chosen in comes forward. */}
+            <OpenForUnsavedPaper
+              onArrive={(address) => setPane(paneIn(address) ?? 'documents')}
+            />
             {pane === 'documents' ? (
               <CustomerPapersPane
                 customerId={customer.id}
                 documents={documents}
                 canAdd={hasPermission(user, 'kyc.capture')}
+                canReveal={canRevealNationalId}
                 onAdded={async () =>
                   setDocuments(await listCustomerDocuments(customer.id))
                 }

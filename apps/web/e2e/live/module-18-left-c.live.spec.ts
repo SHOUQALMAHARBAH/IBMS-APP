@@ -195,11 +195,6 @@ test.describe('live — module 18, left from module 11: the three small faults, 
     }
     // One person did both halves of everything in office C: an empty register would prove nothing.
     expect(acts.length, 'office C declared no act').toBeGreaterThan(0);
-    const codes = [
-      ...new Set(
-        acts.flatMap((a) => [a.entity, a.pair, a.pairLabel ?? '', ...a.roles]),
-      ),
-    ].filter((code) => code.length >= 3);
     // Each role as the screen is to name it: the office's own name for it, or the standard
     // role's word. `roleDisplayName` is the one function that knows which.
     const roleWords = [
@@ -211,6 +206,13 @@ test.describe('live — module 18, left from module 11: the three small faults, 
         ),
       ),
     ];
+    // Since module 8 a role the office made itself is kept by the name the office gave it, so that
+    // stored name is a word the screen draws; a machine name is still one it must not.
+    const codes = [
+      ...new Set(
+        acts.flatMap((a) => [a.entity, a.pair, a.pairLabel ?? '', ...a.roles]),
+      ),
+    ].filter((code) => code.length >= 3 && !roleWords.includes(code));
     expect(
       codes.length,
       'the route named no entity, pair or role',
@@ -536,7 +538,6 @@ test.describe('live — module 18, left from module 11: the three small faults, 
       main.locator('[data-renewal-proof-held]'),
     );
     const attach = later.locator('[data-renewal-proof-attach]');
-    await expect(attach).toBeDisabled();
 
     // A SECOND WINDOW of the same person, left open on the same state.
     const stale = await context.newPage();
@@ -545,14 +546,14 @@ test.describe('live — module 18, left from module 11: the three small faults, 
     const staleLater = stale.locator('[data-renewal-proof-later]');
     await expect(staleLater).toBeVisible({ timeout: 30_000 });
 
-    // THE PROOF IS ATTACHED: the paper alone does not open the button, the paper and its number do.
+    // THE PROOF IS ATTACHED: the paper alone is refused with its number named; then both go.
     await choosePaper(later, 'license-renewal-proof-later-paper', firstName);
-    await expect(attach).toBeDisabled();
-    await later
-      .locator('[data-renewal-proof-later-reference]')
-      .fill(firstNumber);
+    const itsNumber = later.locator('[data-renewal-proof-later-reference]');
+    await attach.click();
+    await expect(itsNumber).toHaveAttribute('aria-invalid', 'true');
+    await expect(itsNumber).toBeFocused();
+    await itsNumber.fill(firstNumber);
     await atBothWidths(page, '8b-proof-to-attach');
-    await expect(attach).toBeEnabled();
     await attach.click();
     await expect(later).toBeHidden({ timeout: 30_000 });
     const held = page.locator('[data-renewal-proof-held]');

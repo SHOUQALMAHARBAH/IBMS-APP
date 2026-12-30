@@ -1,6 +1,11 @@
 'use client';
 
-import { useEffect, useRef, type InputHTMLAttributes } from 'react';
+import {
+  useEffect,
+  useRef,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
   importFileNameStyle,
@@ -35,6 +40,7 @@ export function FileChoice({
   chosenName,
   forgetAfterChoosing = false,
   waiting = '',
+  beside,
   testId,
 }: {
   control?: InputHTMLAttributes<HTMLInputElement>;
@@ -49,6 +55,8 @@ export function FileChoice({
   forgetAfterChoosing?: boolean;
   /** Why the form cannot be sent yet, as the sentence under this box. Empty when nothing holds it. */
   waiting?: string;
+  /** A mark that stands beside the chosen file's name. */
+  beside?: ReactNode;
   testId: string;
 }) {
   const { t } = useLanguage();
@@ -88,6 +96,7 @@ export function FileChoice({
           t('impFileNone')
         )}
       </span>
+      {beside}
     </div>
   );
 }

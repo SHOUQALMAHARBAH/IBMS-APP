@@ -72,12 +72,14 @@ export const RECORD_NAME_SOURCES: Record<string, Source> = {
   ),
   AccessRecertificationItem: byDate('accessRecertificationItem'),
   BackupDeletionRequest: byDate('backupDeletionRequest', 'requestedAt'),
+  UncollectedDebtClosure: byDate('uncollectedDebtClosure', 'requestedAt'),
   Claim: {
     model: 'claim',
     select: { ...CLAIM.select, createdAt: true },
     at: 'createdAt',
     reference: (row) => claimNumberOrReference(row as unknown as ClaimRef),
   },
+  Cheque: byColumn('cheque', 'chequeNumber', 'createdAt'),
   CoBrokeragePaper: byDate('coBrokeragePaper', 'uploadedAt'),
   CommissionLedgerEntry: byPolicy('commissionLedgerEntry'),
   // MODULE 18 (decision 242/1) — a lead has no number of its own: it is shown by its day, never by a name.
@@ -124,6 +126,7 @@ export const RECORD_NAME_SOURCES: Record<string, Source> = {
   },
   RenewalCase: byPolicy('renewalCase'),
   ReplacedMedicalReport: byDate('replacedMedicalReport', 'replacedAt'),
+  UnsavedPaper: byDate('unsavedPaper', 'uploadedAt'),
   RetentionScheduleItem: byColumn('retentionScheduleItem', 'recordCategory'),
   /* A match carries no day of its own: it is known by the day the check that raised it ran. */
   ScreeningMatch: {

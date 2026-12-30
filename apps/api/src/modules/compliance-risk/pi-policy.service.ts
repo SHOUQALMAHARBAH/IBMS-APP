@@ -98,20 +98,6 @@ export class PiPolicyService {
     return derivePiPolicyView(row, new Date(), current?.id ?? null);
   }
 
-  /** The broker's most-recently-expiring PI policy on record. 404 until
-   * Compliance logs the first one — the `BrokerLicense.get()` shape; this is
-   * a tracking record, not an issuance gate, so nothing else in this
-   * codebase depends on a configured value existing. */
-  async getCurrent(): Promise<PiPolicyView> {
-    const current = await this.repo.findCurrent();
-    if (!current) {
-      throw new NotFoundException(
-        'No Professional Indemnity policy record exists yet.',
-      );
-    }
-    return derivePiPolicyView(current, new Date(), current.id);
-  }
-
   async get(id: string): Promise<PiPolicyView> {
     const row = await this.mustFind(id);
     const current = await this.repo.findCurrent();

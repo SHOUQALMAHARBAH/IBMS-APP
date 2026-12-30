@@ -45,6 +45,8 @@ interface Props {
   label: string;
   customerId?: string;
   insuredPersonId?: string;
+  /** Where this control stands inside the app, for the bell of a paper left behind. */
+  formAddress: string;
 }
 
 export function ConsentCaptureWidget({
@@ -52,6 +54,7 @@ export function ConsentCaptureWidget({
   label,
   customerId,
   insuredPersonId,
+  formAddress,
 }: Props) {
   const { t, language } = useLanguage();
   const { user } = useAuth();
@@ -295,6 +298,8 @@ export function ConsentCaptureWidget({
                 value={signedPaper}
                 onChange={setSignedPaper}
                 onBusyChange={setPaperBusy}
+                formAddress={formAddress}
+                name={`signedPaper.${purpose}`}
                 testId={`consent-signed-paper-${purpose}`}
               />
             </>

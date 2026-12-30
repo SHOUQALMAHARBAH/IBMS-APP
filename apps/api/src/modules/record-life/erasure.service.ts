@@ -3,11 +3,17 @@ import { ErasureRepository } from '../../repositories/erasure.repository';
 import { ErasureLedgerService } from './erasure-ledger.service';
 
 /**
- * Five cases and no sixth. `LEAD` and `OFFICE_COPY` are OWNER DECISION 242/1 and 242/3 (module 18,
- * left from module 11); the first three are owner decision 240's.
+ * Six cases and no seventh. `LEAD` and `OFFICE_COPY` are OWNER DECISION 242/1 and 242/3 (module 18,
+ * left from module 11); `UNSAVED_PAPER` is owner decision 241/5 (module 8); the first three are owner
+ * decision 240's.
  */
 export type ErasureCase =
-  'CUSTOMER' | 'MEDICAL_REPORT' | 'CO_BROKERAGE_PAPER' | 'LEAD' | 'OFFICE_COPY';
+  | 'CUSTOMER'
+  | 'MEDICAL_REPORT'
+  | 'CO_BROKERAGE_PAPER'
+  | 'LEAD'
+  | 'OFFICE_COPY'
+  | 'UNSAVED_PAPER';
 
 export type ErasureRefusal =
   | 'NOT_FOUND'

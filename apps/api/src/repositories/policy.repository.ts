@@ -238,6 +238,8 @@ export interface PolicyDocumentInput {
 export interface PolicyBeneficiary {
   fullName: string;
   address: string | null;
+  /** Decision 241/4. Absent on an endorsement written before it. */
+  sharePercent?: string | null;
 }
 
 /**
@@ -589,6 +591,7 @@ export class PolicyRepository {
             role: 'BENEFICIARY' as const,
             fullName: person.fullName,
             address: person.address,
+            sharePercent: person.sharePercent ?? null,
             effectiveFrom: from,
             effectiveTo: later?.effectiveFrom ?? null,
             sourceEndorsementId: input.endorsementId,

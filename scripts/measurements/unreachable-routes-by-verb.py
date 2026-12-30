@@ -131,7 +131,9 @@ MISSING_METHOD_BUDGET = 9
 # 12 -> 11 on 2026-12-29, module 12 item 5: the same route as the by-path fall — the service
 # request hand-over is called from its panel now.
 # 11 -> 10 on 2026-12-29, module 18: `GET /renewal-cases/:id` has its record page now.
-DEAD_ONLY_METHOD_BUDGET = 10
+# 10 -> 5 on 2026-12-30, module 8 (decision 241, left from module 7 item 7): four client helpers
+# nothing called are deleted with the routes that had no other reader.
+DEAD_ONLY_METHOD_BUDGET = 5
 
 # Blank is not zero, on both sides — see the sibling's floors for the argument, which applies
 # identically here and for the same two failure shapes.
@@ -186,6 +188,12 @@ def web_calls_by_verb():
                         path = base.norm(raw)
                         if not path:
                             continue
+                        # `/cheques${query(input)}`: the query is glued to the last segment, so the
+                        # path is the segment. A wildcard that IS a segment (`/cheques/*`) stays.
+                        # The by-path pass has read it so since 2026-12; this one had not, and
+                        # module 8's `GET /cheques` showed it.
+                        if path.endswith('*') and not path.endswith('/*'):
+                            path = path[:-1]
                         if helper in OPAQUE:
                             # An opaque call stays opaque wherever it sits: the method is unknown,
                             # so "unknown AND dead" is not a sharper claim than "unknown".

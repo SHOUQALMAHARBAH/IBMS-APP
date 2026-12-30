@@ -1,6 +1,7 @@
 'use client';
 
 import { ClaimStaleUndecidedNote } from '../../../components/claim/ClaimStaleUndecidedNote';
+import { OfficeValueHistory } from '../../../components/compliance/OfficeValueHistory';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -98,6 +99,9 @@ export default function OfficeLegalValuesPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [filling, setFilling] = useState<OfficeSuppliedCode | null>(null);
+  /** The figure whose declarations are being read in the side panel (module 8). */
+  const [reading, setReading] = useState<OfficeSuppliedCode | null>(null);
+  const [readError, setReadError] = useState<string | null>(null);
 
   const errors = useFieldErrors({
     numericValue: t('officeValuesValue'),
@@ -363,6 +367,12 @@ export default function OfficeLegalValuesPage() {
                   return {
                     id: c.code,
                     name: t(c.labelKey),
+                    /* The row opens what the office declared for this figure: the list reads only
+                       what is in force today. */
+                    onOpen: () => {
+                      setReadError(null);
+                      setReading(c);
+                    },
                     cells: [
                       row === null ? (
                         <Badge tone="warning">
@@ -388,7 +398,8 @@ export default function OfficeLegalValuesPage() {
           onPageChange: () => undefined,
           labels: {
             name: t('officeValuesHeading'),
-            /* ⛔ NO `stage`, NO `daysInStage` AND NO `action` COLUMN.
+            /* ⛔ NO `stage`, NO `daysInStage` AND NO `action` COLUMN. A row's name opens what the
+             * office declared for it, to READ (module 8).
              *
              * 🔴 AND THE MISSING ACTION IS REPORTED RATHER THAN BUILT, which is the sharper half.
              * Measured: `openFill` has exactly ONE caller — the reminder's «fill now» control,
@@ -419,6 +430,24 @@ export default function OfficeLegalValuesPage() {
 
       {/* Decision 229 answer 10 — one more value the office decides, said while it is empty. */}
       <ClaimStaleUndecidedNote />
+
+      <SidePanel
+        open={reading !== null}
+        heading={reading === null ? '' : t(reading.labelKey)}
+        closeLabel={t('officeValuesHistoryClose')}
+        onClose={() => setReading(null)}
+        testId="office-value-history-panel"
+        error={readError}
+      >
+        {reading === null ? null : (
+          <OfficeValueHistory
+            code={reading.code}
+            inForceId={officeRowFor(reading.code)?.id ?? null}
+            figureOf={figureOf}
+            onLoadError={setReadError}
+          />
+        )}
+      </SidePanel>
 
       <SidePanel
         open={filling !== null}

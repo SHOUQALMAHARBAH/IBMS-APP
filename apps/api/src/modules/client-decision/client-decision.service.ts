@@ -376,17 +376,4 @@ export class ClientDecisionService {
     );
     return rows.map((r) => this.viewFromContext(r));
   }
-
-  async get(id: string, actor: AuthenticatedUser): Promise<ClientDecisionView> {
-    const row = await this.clientDecisions.findById(id);
-    if (!row) {
-      throw new NotFoundException('Client decision not found');
-    }
-    try {
-      await this.assertCustomerVisible(row.opportunity.customerId, actor);
-    } catch {
-      throw new NotFoundException('Client decision not found');
-    }
-    return this.viewFromContext(row);
-  }
 }

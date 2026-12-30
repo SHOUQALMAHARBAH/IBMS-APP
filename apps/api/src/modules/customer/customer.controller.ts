@@ -29,7 +29,11 @@ import {
 } from './dto/duplicate-name.dto';
 import { CreateUboDto } from './dto/create-ubo.dto';
 import { NoBeneficialOwnerReasonDto } from './dto/no-beneficial-owner-reason.dto';
-import { CreateCustomerDocumentDto } from './dto/create-customer-document.dto';
+import {
+  CreateCustomerDocumentDto,
+  OpenIdentityPaperDto,
+  SayCustomerPaperKindDto,
+} from './dto/create-customer-document.dto';
 import { RevealFieldDto } from './dto/reveal-field.dto';
 import { SaveOnboardingDraftDto } from './dto/save-onboarding-draft.dto';
 import { OnboardingDraftService } from './onboarding-draft.service';
@@ -369,5 +373,47 @@ export class CustomerController {
       'X-Content-Type-Options': 'nosniff',
     });
     return new StreamableFile(paper.bytes);
+  }
+
+  /**
+   * MODULE 8 (decision 241/6) — an identity card or a passport. The route asks what reading the file
+   * asks; the service adds the code the national number itself needs, and takes the written reason
+   * from the BODY: an address is kept in the log.
+   */
+  @RequirePermissions('customer.360-view.read')
+  @Post(':id/documents/:documentId/reveal')
+  async revealDocument(
+    @Param('id') id: string,
+    @Param('documentId') documentId: string,
+    @Body() dto: OpenIdentityPaperDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const paper = await this.customers.revealDocument(
+      id,
+      documentId,
+      dto.reason,
+      user,
+    );
+    response.set({
+      'Content-Type': paper.contentType,
+      'Content-Length': String(paper.byteSize),
+      'Content-Disposition': attachmentDisposition(paper.fileName),
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return new StreamableFile(paper.bytes);
+  }
+
+  /** What a paper is: said where nobody has said, or corrected. The service decides which way needs the code. */
+  @RequirePermissions('kyc.capture', 'customer.national-id.reveal')
+  @Post(':id/documents/:documentId/kind')
+  sayDocumentKind(
+    @Param('id') id: string,
+    @Param('documentId') documentId: string,
+    @Body() dto: SayCustomerPaperKindDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.customers.sayDocumentKind(id, documentId, dto.kind, user);
   }
 }

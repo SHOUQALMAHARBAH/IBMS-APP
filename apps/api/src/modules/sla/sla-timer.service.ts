@@ -19,13 +19,7 @@ import { UserRepository } from '../../repositories/user.repository';
 import { applyDuration } from '../../common/business-days.util';
 import type { SlaDurationUnit as SlaDurationUnitName } from '../../common/business-days.util';
 import { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
-import {
-  computePolicyDueAt,
-  effectiveDueAt,
-  remainingMs,
-  slaStatus,
-  type SlaStatus,
-} from './sla-status.config';
+import { computePolicyDueAt } from './sla-status.config';
 import { getSlaRegistryEntry } from './sla-registry.config';
 import { refusal } from '../../common/domain-refusal-codes';
 
@@ -723,63 +717,6 @@ export class SlaTimerService {
       },
     });
     return timer;
-  }
-
-  /**
-   * Where a timer stands right now, with the provenance of the deadline
-   * attached.
-   *
-   * `isRegulatory` travels with the status on purpose: a screen showing
-   * "BREACHED" needs to say whether what was breached is the law or an
-   * internal target, and it must not have to guess.
-   */
-  async checkSlaStatus(timerId: string): Promise<{
-    timerId: string;
-    workflowName: string;
-    status: SlaStatus;
-    dueAt: string;
-    effectiveDueAt: string;
-    remainingMs: number | null;
-    pausedTotalMs: number;
-    isRegulatory: boolean;
-    sourceType: string | null;
-    policyCode: string | null;
-    /**
-     * 🔴 WHAT THE OFFICE'S OWN HOLIDAYS DID TO THIS DEADLINE — owner decision 200 ruling 5.
-     *
-     * *«وبجانب كل موعد امتدّ بها: المهلة امتدّت بعطلة أعلنها المكتب»*. It is on the STATUS read
-     * rather than on a screen of its own because the ruling says BESIDE THE DATE, and this is what
-     * every screen showing a deadline already asks for.
-     *
-     * ⚠️ EMPTY is the ordinary answer and means nothing the office declared moved this. `null` on
-     * `dueAtWithoutOfficeHolidays` means the timer predates the record — not that nothing moved it.
-     */
-    extendedByOfficeHolidays: string[];
-    dueAtWithoutOfficeHolidays: string | null;
-  }> {
-    const timer = await this.prisma.client.slaTimer.findUnique({
-      where: { id: timerId },
-      include: { slaPolicy: true },
-    });
-    if (!timer) throw new NotFoundException(`SLA timer ${timerId} not found.`);
-
-    const now = new Date();
-    const warning = timer.slaPolicy?.warningThreshold ?? 0.8;
-    return {
-      timerId: timer.id,
-      workflowName: timer.workflowName,
-      status: slaStatus(timer, now, warning),
-      dueAt: timer.dueAt.toISOString(),
-      effectiveDueAt: effectiveDueAt(timer, now).toISOString(),
-      remainingMs: remainingMs(timer, now),
-      pausedTotalMs: timer.pausedTotalMs,
-      isRegulatory: timer.slaPolicy?.sourceType === 'REGULATORY',
-      sourceType: timer.slaPolicy?.sourceType ?? null,
-      policyCode: timer.slaPolicy?.policyCode ?? null,
-      extendedByOfficeHolidays: timer.extendedByOfficeHolidays,
-      dueAtWithoutOfficeHolidays:
-        timer.dueAtWithoutOfficeHolidays?.toISOString() ?? null,
-    };
   }
 
   /**

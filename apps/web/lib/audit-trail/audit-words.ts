@@ -12,6 +12,15 @@ import { FILE_FIELD_LABEL } from '../customer/file-fields';
  * `audit-words.test.ts` reads the api's own calls and fails when a new kind arrives without a word.
  */
 export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
+  // Module 8 — the money that is not the office's.
+  Cheque: 'm8ChCheque',
+  ClaimMoney: 'm8KindClaimMoney',
+  MoneyDifference: 'm8KindDifference',
+  PaymentMeansSwitchedOff: 'm8KindMeans',
+  PremiumCollectionBarredKind: 'm8KindBarredKind',
+  TrustAccount: 'm8TaNav',
+  TrustAccountStatement: 'm8KindStatement',
+  TrustStatementLine: 'm8KindStatementLine',
   AccessRecertificationCycle: 'm11aKindAccessRecertificationCycle',
   AccessRecertificationItem: 'm11aKindAccessRecertificationItem',
   Adjuster: 'm11aKindAdjuster',
@@ -167,6 +176,7 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   RegulatoryAction: 'm11aKindRegulatoryAction',
   Remittance: 'm11aKindRemittance',
   ReplacedMedicalReport: 'm11aKindReplacedMedicalReport',
+  UnsavedPaper: 'unsavedPaperAuditKind',
   RetentionArchiveRetrieval: 'm11aKindRetentionArchiveRetrieval',
   RetentionCase: 'm11aKindRetentionCase',
   RetentionExtension: 'm11aKindRetentionExtension',
@@ -204,6 +214,7 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   VendorSearch: 'm11aKindVendorSearch',
   WatchlistDatasetVersion: 'm11aKindWatchlistDatasetVersion',
   BackupDeletionRequest: 'm11aKindBackupDeletionRequest',
+  UncollectedDebtClosure: 'm8KindDebtClosure',
   Mandate: 'm11aKindMandate',
   ScreeningMatch: 'm11aKindScreeningMatch',
   AccessDeprovisioningChecklist: 'm11aKindAccessDeprovisioningChecklist',

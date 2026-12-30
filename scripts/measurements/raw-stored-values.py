@@ -193,6 +193,10 @@ def tsx_files():
 # here, which is what stops this becoming a ceiling. Same design as the declared
 # parentheticals in `hardcoded-ui-english.py`.
 DECLARED_RAW = {
+    ('apps/web/components/trust-account/DifferencesTab.tsx', 'd.closeReason'):
+        'FREE TEXT. Why a person closed a difference (`MoneyDifference.closeReason`, module 8 item 13).',
+    ('apps/web/components/trust-account/StatementRecord.tsx', 'line.difference.closeReason'):
+        'FREE TEXT. The same reason, beside the bank line it belongs to.',
     ('apps/web/components/compliance-risk/BreachNoticesSection.tsx', 'n.channel'):
         'FREE TEXT. How the notice was given, in the words of whoever gave it '
         '(`IncidentNotice.channel`, module 11 item 10).',

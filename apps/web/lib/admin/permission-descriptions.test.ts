@@ -5,8 +5,14 @@ import { describe, expect, it } from 'vitest';
 import { PERMISSION_CATALOGUE } from '../../e2e/fixtures/role-permissions';
 import { PERMISSIONS } from '../i18n/translations/permissions';
 import { OPERATIONS } from '../i18n/translations/operations';
-import { codeFromPermissionKey, permissionDescriptionKey } from '../i18n/permission-key';
-import { describePermission, hasWrittenDescription } from './permission-descriptions';
+import {
+  codeFromPermissionKey,
+  permissionDescriptionKey,
+} from '../i18n/permission-key';
+import {
+  describePermission,
+  hasWrittenDescription,
+} from './permission-descriptions';
 import { MODULE_AR } from './permission-descriptions-input';
 
 /*
@@ -82,7 +88,8 @@ const MISSING_DESCRIPTION_BUDGET = 0;
 // 241 -> 243 (module 7): `invoice.cancel` and `opening-balance.record`, the same way.
 // 243 -> 249 the same day (module 11): its six new codes carry the catalogue's own English.
 // 249 -> 252 (module 18): its three renewal codes, the same way.
-const CARRIED_ENGLISH_BUDGET = 252;
+// 252 -> 261 (module 8): its nine new codes, the same way.
+const CARRIED_ENGLISH_BUDGET = 261;
 
 /**
  * CODES WHOSE ARABIC IS **NOT** THE OWNER'S, and the balance check that stops this list rotting.
@@ -402,6 +409,16 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'renewal.window.manage',
   'renewal.notice.record',
   'renewal.rate.read',
+  // MODULE 8 (2027-01-03) — nine codes for the money that is not the office's. Register §٧٢.
+  'trust-account.read',
+  'trust-account.manage',
+  'money-settings.manage',
+  'cheque.record',
+  'claim-money.record',
+  'uncollected-debt.close.request',
+  'uncollected-debt.close.approve',
+  'declared-act.barred-premium.declare',
+  'declared-act.unpaid-premium.declare',
   // MODULE 16 (2026-12-30) — ten codes for the staff module. Register §٦٨.
   'declared-act.two-types.declare',
   'declared-act.staff-vacancy.declare',
@@ -479,12 +496,17 @@ describe('permission descriptions cover the catalogue', () => {
   it('is not vacuous — the catalogue and the dictionary are both really being read', () => {
     // Without this, an empty import or a renamed export would make every check below pass on nothing,
     // which is the failure mode this repo has paid for four times.
-    expect(CODES.length, 'the catalogue is empty or unreadable').toBeGreaterThan(200);
+    expect(
+      CODES.length,
+      'the catalogue is empty or unreadable',
+    ).toBeGreaterThan(200);
     expect(
       Object.keys(PERMISSIONS.AR).length,
       'the permissions dictionary is empty',
     ).toBeGreaterThan(0);
-    expect(Object.keys(PERMISSIONS.AR).length).toBe(Object.keys(PERMISSIONS.EN).length);
+    expect(Object.keys(PERMISSIONS.AR).length).toBe(
+      Object.keys(PERMISSIONS.EN).length,
+    );
   });
 
   it('has no more codes without a description than the recorded budget', () => {
@@ -508,7 +530,9 @@ describe('permission descriptions cover the catalogue', () => {
   it('has no more codes showing the carried English hint than the recorded budget', () => {
     // Mechanical, so no exemption list: a code whose EN value equals the catalogue's stored description has
     // not been given reviewed English yet. Both directions, like the Arabic ratchet.
-    const stored = new Map(PERMISSION_CATALOGUE.map((e) => [e.code, e.description]));
+    const stored = new Map(
+      PERMISSION_CATALOGUE.map((e) => [e.code, e.description]),
+    );
     const carried = CODES.filter((code) => {
       const en = (PERMISSIONS.EN as Record<string, string | undefined>)[
         permissionDescriptionKey(code)
@@ -546,7 +570,10 @@ describe('permission descriptions cover the catalogue', () => {
     for (const code of CODES) {
       expect(codeFromPermissionKey(permissionDescriptionKey(code))).toBe(code);
     }
-    expect(codeFromPermissionKey('commonSave'), 'a non-permission key must not parse as one').toBeNull();
+    expect(
+      codeFromPermissionKey('commonSave'),
+      'a non-permission key must not parse as one',
+    ).toBeNull();
   });
 });
 
@@ -556,13 +583,17 @@ describe('the stored English fallback', () => {
     // but `describePermission` is also reachable with a code the catalogue does not contain — a stale grant
     // row, or a code withdrawn between a page load and a render — and the stored hint beats nothing at all
     // for somebody deciding a grant.
-    expect(describePermission('role.read', 'AR', 'stored hint')).not.toBe('stored hint');
+    expect(describePermission('role.read', 'AR', 'stored hint')).not.toBe(
+      'stored hint',
+    );
     // NOT a catalogue code. Every one of the 219 now has a line, so the fallback is unreachable THROUGH the
     // catalogue — which is the design. It stays reachable with a code the catalogue does not contain: a
     // stale grant row, or a code withdrawn between a page load and a render. This assertion used
     // `claim.delete` until the owner's lines landed, and then correctly broke, because that code now has a
     // real Arabic line saying it does nothing today.
-    expect(describePermission('never.was.a.code', 'AR', 'stored hint')).toBe('stored hint');
+    expect(describePermission('never.was.a.code', 'AR', 'stored hint')).toBe(
+      'stored hint',
+    );
     // And with neither, NULL rather than the code: repeating the code beneath the code is noise that looks
     // like an explanation.
     expect(describePermission('never.was.a.code', 'AR', '   ')).toBeNull();
@@ -591,11 +622,22 @@ describe('OWNER DECISION 133 — the two legal-value descriptions are hers, byte
     const row = readFileSync(D133, 'utf8')
       .split('\n')
       .filter((line) => line.startsWith('|'))
-      .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()))
+      .map((line) =>
+        line
+          .split('|')
+          .slice(1, -1)
+          .map((cell) => cell.trim()),
+      )
       .find((cells) => cells.length >= 2 && cells[0] === site);
-    expect(row, `decision 133 has no row for «${site}» — the slice source moved`).toBeDefined();
+    expect(
+      row,
+      `decision 133 has no row for «${site}» — the slice source moved`,
+    ).toBeDefined();
     const match = /«(.+?)»/.exec(row![1]);
-    expect(match, `decision 133's row for «${site}» carries no quoted sentence`).not.toBeNull();
+    expect(
+      match,
+      `decision 133's row for «${site}» carries no quoted sentence`,
+    ).not.toBeNull();
     return match![1];
   }
 
@@ -604,7 +646,9 @@ describe('OWNER DECISION 133 — the two legal-value descriptions are hers, byte
     ['legal-value.declare', 'شرح `legal-value.declare`'],
   ])('%s says exactly what she wrote', (code, site) => {
     expect(
-      PERMISSIONS.AR[permissionDescriptionKey(code) as keyof typeof PERMISSIONS.AR],
+      PERMISSIONS.AR[
+        permissionDescriptionKey(code) as keyof typeof PERMISSIONS.AR
+      ],
       `the Arabic for ${code} is not byte-identical to OWNER DECISION 133's own table. It is HER ` +
         'sentence: re-slice it from docs/decision-133-strings-ratified.md rather than editing it ' +
         'here, and if the sentence itself needs to change that is hers, not ours.',
@@ -656,11 +700,22 @@ describe('OWNER DECISION 134 — both ratified strings, byte for byte', () => {
     const row = readFileSync(D134, 'utf8')
       .split(/\r?\n/)
       .filter((line) => line.startsWith('|'))
-      .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()))
+      .map((line) =>
+        line
+          .split('|')
+          .slice(1, -1)
+          .map((cell) => cell.trim()),
+      )
       .find((cells) => cells.length >= 2 && cells[0] === site);
-    expect(row, `decision 134 has no row for «${site}» — the slice source moved`).toBeDefined();
+    expect(
+      row,
+      `decision 134 has no row for «${site}» — the slice source moved`,
+    ).toBeDefined();
     const match = /«(.+?)»/.exec(row![1]);
-    expect(match, `decision 134's row for «${site}» carries no quoted string`).not.toBeNull();
+    expect(
+      match,
+      `decision 134's row for «${site}» carries no quoted string`,
+    ).not.toBeNull();
     return match![1];
   }
 
@@ -682,8 +737,13 @@ describe('OWNER DECISION 134 — both ratified strings, byte for byte', () => {
    */
   function correction144(): { was: string; became: string } {
     const annex = join(
-      __dirname, '..', '..', '..', '..',
-      'docs', 'decision-144-ratified-strings.md',
+      __dirname,
+      '..',
+      '..',
+      '..',
+      '..',
+      'docs',
+      'decision-144-ratified-strings.md',
     );
     const row = readFileSync(annex, 'utf8')
       // `/\r?\n/`, matching `ratified()` above: both annexes are LF today, and a
@@ -691,9 +751,17 @@ describe('OWNER DECISION 134 — both ratified strings, byte for byte', () => {
       // and silently match nothing.
       .split(/\r?\n/)
       .filter((line) => line.startsWith('|'))
-      .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()))
-      .find((cells) => cells.length === 3 &&
-        cells[0] === '`declared-act.article-15-d.declare`');
+      .map((line) =>
+        line
+          .split('|')
+          .slice(1, -1)
+          .map((cell) => cell.trim()),
+      )
+      .find(
+        (cells) =>
+          cells.length === 3 &&
+          cells[0] === '`declared-act.article-15-d.declare`',
+      );
     expect(
       row,
       'decision 144 annex §١ has no row for declared-act.article-15-d.declare — the slice ' +
@@ -702,7 +770,7 @@ describe('OWNER DECISION 134 — both ratified strings, byte for byte', () => {
     return { was: row![1], became: row![2] };
   }
 
-  it("the declaration permission says exactly what she wrote", () => {
+  it('the declaration permission says exactly what she wrote', () => {
     const { was, became } = correction144();
     const d134 = ratified('شرح الصلاحية `declared-act.article-15-d.declare`');
 
@@ -721,7 +789,7 @@ describe('OWNER DECISION 134 — both ratified strings, byte for byte', () => {
           'declared-act.article-15-d.declare',
         ) as keyof typeof PERMISSIONS.AR
       ],
-      "the Arabic for declared-act.article-15-d.declare is not byte-identical to OWNER DECISION " +
+      'the Arabic for declared-act.article-15-d.declare is not byte-identical to OWNER DECISION ' +
         "134's table with OWNER DECISION 144 §١'s single-span correction applied. Both are HERS: " +
         're-slice from docs/decision-134-two-words-ratified.md and ' +
         'docs/decision-144-ratified-strings.md rather than editing it here.',
@@ -764,11 +832,19 @@ describe('OWNER DECISION 134 — both ratified strings, byte for byte', () => {
  * purpose is not to fail.
  */
 describe('the module headings cover the catalogue, in both directions', () => {
-  const SLUGS = [...new Set(PERMISSION_CATALOGUE.map((perm) => perm.module))].sort();
+  const SLUGS = [
+    ...new Set(PERMISSION_CATALOGUE.map((perm) => perm.module)),
+  ].sort();
 
   it('is not vacuous — the catalogue and the heading map are both really being read', () => {
-    expect(SLUGS.length, 'the catalogue has no modules or is unreadable').toBeGreaterThan(10);
-    expect(Object.keys(MODULE_AR).length, 'the heading map is empty').toBeGreaterThan(10);
+    expect(
+      SLUGS.length,
+      'the catalogue has no modules or is unreadable',
+    ).toBeGreaterThan(10);
+    expect(
+      Object.keys(MODULE_AR).length,
+      'the heading map is empty',
+    ).toBeGreaterThan(10);
   });
 
   it('every module in the catalogue has an Arabic heading, so none falls back to its slug', () => {

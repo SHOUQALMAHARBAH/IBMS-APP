@@ -54,6 +54,10 @@ const DECLARED_READERS: Record<string, string> = {
     'quoteResponseDays ONLY — decides the line threshold: the agreement figure when there is one, else the request figure',
   'modules/rfq/rfq-package.service.ts':
     'quoteResponseDays ONLY — tells the sending screen where each company line threshold came from',
+  // MODULE 8 item 7 («قرارات ٩ تشرين الأول» رقم ٧): the agreed period beside the law's; the earlier
+  // of the two alerts, and a longer agreement never moves the law's date.
+  'modules/finance/money-deadline.service.ts':
+    'remittanceDays and remittanceFrom — the date the agreement gives, shown beside the date of art. 15/ي/١',
 };
 
 function strip(source: string): string {

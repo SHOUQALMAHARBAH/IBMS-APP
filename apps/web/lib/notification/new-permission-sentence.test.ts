@@ -183,8 +183,9 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
     /* ⚠️ 149 → 151 AND 303 → 305 — module 7’s two, both in the NAMED half.
      * ⚠️ 151 → 157 AND 305 → 311 — module 11’s six codes, all in the NAMED half. */
     /* ⚠️ 157 → 160 AND 311 → 314 — module 18’s three, all in the NAMED half. */
-    expect(named).toBe(160);
-    expect(contained + named).toBe(314);
+    /* ⚠️ 160 → 169 AND 314 → 323 — module 8’s nine, all in the NAMED half. */
+    expect(named).toBe(169);
+    expect(contained + named).toBe(323);
   });
 
   /*
@@ -226,9 +227,10 @@ describe('owner decision 160 ruling 2 — no route in the Arabic sentence', () =
         const child = translate(language, `${key}NoScreen` as TranslationKey);
         // NON-VACUITY: the clause must really be in the parent, or the derivation below is the
         // identity function and this test would pass against two identical strings.
-        expect(parent, `${key}/${language} no longer carries the clause`).toContain(
-          clause,
-        );
+        expect(
+          parent,
+          `${key}/${language} no longer carries the clause`,
+        ).toContain(clause);
         expect(child).toBe(parent.replace(clause, ''));
         expect(child).not.toBe(parent);
       }
@@ -251,7 +253,7 @@ describe('owner decision 160 ruling 2 — no route in the Arabic sentence', () =
     /* ⚠️ 256 → 262 ON 2026-12-25 — module 10's six claim codes. */
     /* ⚠️ 262 → 268 ON 2026-12-27 — module 13's six codes. */
     /* ⚠️ 268 → 269 ON 2026-12-27 — module 3's disability code. */
-    expect(PERMISSION_CATALOGUE.length).toBe(314);
+    expect(PERMISSION_CATALOGUE.length).toBe(323);
     const latinWord = /[A-Za-z]{2,}/;
     const offenders: string[] = [];
     for (const entry of PERMISSION_CATALOGUE) {

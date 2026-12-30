@@ -1104,6 +1104,16 @@ export const COMPLIANCE_RISK = {
     officeValuesCancel: 'إلغاء',
     officeValuesDeclaredBy: 'أدخله {name}',
     officeValuesAllFilled: 'عبّأ مكتبك كل الأرقام الثلاثة.',
+    // Module 8 — what the office declared for one figure, read from its row.
+    officeValuesHistoryIntro: 'كل ما أدخله مكتبك لهذا الرقم، الأحدث أولاً.',
+    officeValuesHistoryEmpty: 'لم يُدخل مكتبك هذا الرقم بعد.',
+    officeValuesHistoryLoadError:
+      'تعذّر تحميل ما أدخله مكتبك لهذا الرقم. حاول مرة أخرى.',
+    officeValuesHistoryLoading: 'جارٍ تحميل ما أدخله مكتبك',
+    officeValuesHistoryUntil: 'يُعمل به حتى',
+    officeValuesHistoryOpenEnded: 'بلا تاريخ انتهاء',
+    officeValuesHistoryInForce: 'المعمول به اليوم',
+    officeValuesHistoryClose: 'إغلاق',
     /*
      * 🔴 «دفتر الإقرارات» — OWNER DECISION 126 element 8, and HER WORDS ARE DECISION 173
      * ROWS 13-16: the title, the paragraph under it, the six column headings, and the sentence for
@@ -1997,6 +2007,16 @@ export const COMPLIANCE_RISK = {
     officeValuesCancel: 'Cancel',
     officeValuesDeclaredBy: 'Entered by {name}',
     officeValuesAllFilled: 'Your office has entered all three figures.',
+    officeValuesHistoryIntro:
+      'Everything your office entered for this figure, newest first.',
+    officeValuesHistoryEmpty: 'Your office has not entered this figure yet.',
+    officeValuesHistoryLoadError:
+      'Could not load what your office entered for this figure. Try again.',
+    officeValuesHistoryLoading: 'Loading what your office entered',
+    officeValuesHistoryUntil: 'Applies until',
+    officeValuesHistoryOpenEnded: 'No end date',
+    officeValuesHistoryInForce: 'In force today',
+    officeValuesHistoryClose: 'Close',
     // OWNER DECISION 126 element 8. The Arabic is hers (decision 173 rows 13-16); the English half
     // is the engineer's.
     declaredActsHeading: 'Register of declarations',

@@ -75,19 +75,14 @@ const PARTS: Record<number, NineRecord['parts'][number]['part'][]> = {
   4: ['CONTACT_NOTE', 'MESSAGE'],
   5: ['APPLICATION', 'RECEIVED_DOCUMENT'],
   6: ['POLICY', 'ENDORSEMENT', 'CERTIFICATE'],
-  7: ['INVOICE', 'RECEIPT', 'REMITTANCE', 'COMMISSION', 'REFUND'],
-  8: [],
+  7: ['INVOICE', 'RECEIPT', 'REMITTANCE', 'COMMISSION', 'REFUND', 'VOUCHER'],
+  8: ['BANK_STATEMENT'],
   9: ['COMPLAINT'],
 };
 const nine = (total: number): NineRecord[] =>
   [1, 2, 3, 4, 5, 6, 7, 8, 9].map((clause) => ({
     clause,
-    gaps:
-      clause === 8
-        ? ['BANK_STATEMENTS_NOT_KEPT']
-        : clause === 7
-          ? ['NO_SERIAL_NUMBERS']
-          : [],
+    gaps: [],
     parts: PARTS[clause].map((part) => ({
       part,
       total,
@@ -141,6 +136,7 @@ const loose = (n: number): OwnerlessDocument => ({
   category: 'EMPLOYEE_FILE_PAPER',
   uploadedByName: 'أمير الخطيب',
   createdAt: '2026-12-01T08:00:00.000Z',
+  unsavedPaper: null,
 });
 
 const backup = (
@@ -230,7 +226,7 @@ for (const width of [1440, 390] as const) {
       const cards = page.locator('[data-nine-record]');
       await expect(cards).toHaveCount(9);
       await expect(page.locator('[data-nine-record="8"]')).toContainText(
-        ar('m11rGapBank'),
+        ar('m8PartBankStatement'),
       );
       await expect(page.locator('[data-nine-record="9"]')).toContainText(
         'ولم تؤكَّد المدة بعد',
@@ -392,7 +388,19 @@ for (const width of [1440, 390] as const) {
             status,
             json:
               status === 200
-                ? [loose(1), loose(2)]
+                ? [
+                    loose(1),
+                    // Uploaded in a form and not saved (decision 241/5): deleted in two days.
+                    {
+                      ...loose(2),
+                      unsavedPaper: { keptByDraft: false, daysLeft: 2 },
+                    },
+                    // The same, and a saved draft names it: the seven days do not touch it.
+                    {
+                      ...loose(3),
+                      unsavedPaper: { keptByDraft: true, daysLeft: null },
+                    },
+                  ]
                 : { statusCode: 500, message: 'Internal server error' },
           }),
       );
@@ -400,6 +408,16 @@ for (const width of [1440, 390] as const) {
       const table = page.getByTestId('ownerless-table');
       await expect(table).toContainText('شهادة-2.pdf');
       await expect(table).toContainText(ar('docCategoryEmployeeFilePaper'));
+      // «مستندات بلا سجل» says what the system will do with each, and when.
+      await expect(table.locator('[data-ownerless-deletion="d-1"]')).toHaveText(
+        ar('unsavedPaperNeverDeleted'),
+      );
+      await expect(table.locator('[data-ownerless-deletion="d-2"]')).toHaveText(
+        ar('m11PaperDaysLeft').replace('{الأيام}', '2'),
+      );
+      await expect(table.locator('[data-ownerless-deletion="d-3"]')).toHaveText(
+        ar('unsavedPaperKeptByDraft'),
+      );
       await fits(page, 'the documents with no record');
       await shot(page, 'office-records-ownerless', width);
       status = 500;

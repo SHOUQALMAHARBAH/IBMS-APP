@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   Button,
   Card,
@@ -16,6 +16,7 @@ import {
 import { RecordPage } from '../../../../components/templates';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { Ltr } from '../../../../components/ui/Ltr';
+import { DirectPaymentPanel } from '../../../../components/finance/DirectPaymentPanel';
 import { InvoiceMoneyCards } from '../../../../components/finance/InvoiceMoneyCards';
 import { InvoiceCollectionControls } from '../../../../components/finance/InvoiceCollectionControls';
 import {
@@ -42,6 +43,7 @@ import { refusalSentence } from '../../../../lib/i18n/field-error';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { insurerDisplayName } from '../../../../lib/i18n/names';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
+import { usePickedSinceArrival } from '../../../../lib/navigation/arrival';
 
 /**
  * MODULE 7 — ONE INVOICE. Its number, its gross figures, what was paid on it and what went to the
@@ -50,6 +52,7 @@ import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 export default function InvoicePage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
+  const address = useSearchParams();
   const { user, isLoading } = useAuth();
   const { t, language } = useLanguage();
 
@@ -59,6 +62,13 @@ export default function InvoicePage() {
   const [busy, setBusy] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
+  // The instalment the customer paid the insurer himself; the declaration of a barred kind links to it.
+  const [directPicked, setDirectPicked] = usePickedSinceArrival<{
+    id: string | null;
+  }>();
+  const directFor = directPicked ? directPicked.id : address.get('direct');
+  const setDirectFor = (instalmentId: string | null) =>
+    setDirectPicked({ id: instalmentId });
   const [toast, setToast] = useState<string | null>(null);
   const [toastToken, setToastToken] = useState(0);
 
@@ -152,6 +162,8 @@ export default function InvoicePage() {
   }
 
   const money = (amount: string) => formatMoney(amount, language, invoice.currency);
+  const directInstalment =
+    invoice.instalments.find((n) => n.id === directFor) ?? null;
   const cancellable =
     canCancel && invoice.status === 'INVOICED' && invoice.receipts.length === 0;
   const insurer =
@@ -283,19 +295,13 @@ export default function InvoicePage() {
                     الباقي: money(invoice.outstandingAmount),
                   })}
                 </span>
-                {invoice.remittance &&
-                Number(invoice.remittance.amount) !==
-                  Number(invoice.premiumToInsurer) ? (
+                {Number(invoice.insurerShare.sent) > 0 &&
+                Number(invoice.insurerShare.left) > 0 ? (
                   <span data-testid="invoice-remitted-short">
                     {t('m7InvCorrectedRemitted', {
-                      المورَّد: money(invoice.remittance.amount),
-                      القسط: money(invoice.premiumToInsurer),
-                      الفرق: money(
-                        (
-                          Number(invoice.premiumToInsurer) -
-                          Number(invoice.remittance.amount)
-                        ).toFixed(3),
-                      ),
+                      المورَّد: money(invoice.insurerShare.sent),
+                      القسط: money(invoice.insurerShare.total),
+                      الفرق: money(invoice.insurerShare.left),
                     })}
                   </span>
                 ) : null}
@@ -327,8 +333,42 @@ export default function InvoicePage() {
                 { term: t('invColCollected'), value: money(invoice.collectedAmount) },
                 {
                   term: t('m7InvPremiumToInsurer'),
-                  value: money(invoice.premiumToInsurer),
+                  value: (
+                    <span data-testid="invoice-insurer-share">
+                      {money(invoice.insurerShare.total)}
+                    </span>
+                  ),
                 },
+                ...(Number(invoice.insurerShare.sent) > 0
+                  ? [
+                      {
+                        term: t('m8ShareSent'),
+                        value: (
+                          <span data-testid="invoice-insurer-sent">
+                            {money(invoice.insurerShare.sent)}
+                          </span>
+                        ),
+                      },
+                    ]
+                  : []),
+                ...(Number(invoice.insurerShare.sent) > 0 &&
+                Number(invoice.insurerShare.left) > 0
+                  ? [
+                      {
+                        term: t('m8ShareLeft'),
+                        value: (
+                          <strong data-testid="invoice-insurer-left">
+                            {t('m8ShareLeftParts', {
+                              المبلغ: money(invoice.insurerShare.left),
+                              القسط: money(invoice.insurerShare.leftPremium),
+                              الضريبة: money(invoice.insurerShare.leftTax),
+                              الرسوم: money(invoice.insurerShare.leftFees),
+                            })}
+                          </strong>
+                        ),
+                      },
+                    ]
+                  : []),
                 {
                   term: t('m7InvCommission'),
                   value: money(invoice.commissionAmount),
@@ -336,7 +376,12 @@ export default function InvoicePage() {
               ]}
             />
           </Card>
-          <InvoiceMoneyCards invoice={invoice} />
+          <InvoiceMoneyCards
+            invoice={invoice}
+            onPaidDirect={
+              canRecordReceipt ? (n) => setDirectFor(n.id) : undefined
+            }
+          />
           <InvoiceCollectionControls
             invoice={invoice}
             canRecordReceipt={canRecordReceipt}
@@ -352,6 +397,21 @@ export default function InvoicePage() {
           <WorkflowHistoryLink entityType="Invoice" entityId={invoice.id} />
         </div>
       </RecordPage>
+      <DirectPaymentPanel
+        instalment={
+          directInstalment && canRecordReceipt
+            ? { ...directInstalment, currency: invoice.currency }
+            : null
+        }
+        formAddress={`/invoices/${invoice.id}?direct=${directInstalment?.id ?? ''}`}
+        onClose={() => setDirectFor(null)}
+        onDone={async () => {
+          setDirectFor(null);
+          setToast(t('m8DpDone'));
+          setToastToken((n) => n + 1);
+          await load();
+        }}
+      />
       <SidePanel
         open={cancelling}
         onClose={() => setCancelling(false)}

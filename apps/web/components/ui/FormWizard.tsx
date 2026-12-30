@@ -60,6 +60,7 @@ import type { DataAttributes } from './data-attributes';
 import { Button } from './Button';
 import { wizardControlsStyle } from './design-system.styles';
 import { Stepper } from './Stepper';
+import { PAPER_OFFER_EVENT } from '../../lib/paper/unsaved-papers';
 
 export interface WizardStep {
   /** The step's own name — ⛔ the caller's existing `<legend>` word, never a new one. */
@@ -150,7 +151,12 @@ export function FormWizard({
     if (!form) return;
     const onInvalid = (event: Event) => reveal(event.target);
     form.addEventListener('invalid', onInvalid, true);
-    return () => form.removeEventListener('invalid', onInvalid, true);
+    // A paper box that offers a paper left behind (owner decision 241/5) brings its step forward too.
+    form.addEventListener(PAPER_OFFER_EVENT, onInvalid);
+    return () => {
+      form.removeEventListener('invalid', onInvalid, true);
+      form.removeEventListener(PAPER_OFFER_EVENT, onInvalid);
+    };
   }, [reveal]);
 
   /**

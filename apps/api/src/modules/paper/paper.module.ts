@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { DocumentRepository } from '../../repositories/document.repository';
+import { UnsavedPaperRepository } from '../../repositories/unsaved-paper.repository';
 import { SecurityModule } from '../security/security.module';
 import { PaperController } from './paper.controller';
 import { PaperService } from './paper.service';
@@ -9,7 +10,7 @@ import { PaperService } from './paper.service';
 @Module({
   imports: [SecurityModule],
   controllers: [PaperController],
-  providers: [PaperService, DocumentRepository],
-  exports: [PaperService],
+  providers: [PaperService, DocumentRepository, UnsavedPaperRepository],
+  exports: [PaperService, UnsavedPaperRepository],
 })
 export class PaperModule {}

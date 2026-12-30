@@ -1,3 +1,4 @@
+import { choosePaper, mockPapers } from "./support/paper";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
@@ -436,8 +437,27 @@ test("a signed paper goes with the consent by its id, nothing is saved while it 
   await expect(panel.getByTestId("consent-signed-paper-name")).toHaveText(
     "signed-consent.pdf",
   );
-  await expect(record).toBeEnabled();
-  await record.click();
+  // With a paper in it, the button says it is saved with the consent (owner decision 241/5).
+  const withPaper = panel.locator('button[type="submit"]');
+  await expect(withPaper).toHaveText("Save with the paper");
+  await expect(withPaper).toBeEnabled();
+  await withPaper.click();
   await expect.poll(() => body).not.toBeNull();
   expect(body).toMatchObject({ leadId: "lead-3", signedPaperId: "paper-9" });
+});
+
+test("the bell opens the consent form for a signed paper left behind in it", async ({ page }) => {
+  await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
+  await mockConsentRecords(page);
+  const papers = await mockPapers(page, undefined, [
+    { id: "left-behind", fileName: "signed-consent.pdf", boxName: "signedPaper" },
+  ]);
+  await page.goto("/consent?unsavedPaper=left-behind");
+  const panel = page.getByTestId("consent-panel");
+  await panel.getByTestId("consent-signed-paper-offer-use").click();
+  await expect(panel.getByTestId("consent-signed-paper-name")).toHaveText("signed-consent.pdf");
+  await choosePaper(panel, "consent-signed-paper", "other.pdf");
+  await expect
+    .poll(() => papers.origins)
+    .toEqual([{ formPath: "/consent", boxName: "signedPaper" }]);
 });

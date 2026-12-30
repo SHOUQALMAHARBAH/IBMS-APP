@@ -15,6 +15,20 @@ export interface LoosePaper {
   noticeWrittenAt: Date | null;
 }
 
+/** Which of its columns a notice names its record in. One for each kind, so a new kind cannot fall into another's. */
+const NOTICE_NAMES: Record<
+  DeletionNoticeKind,
+  (recordId: string) => {
+    coBrokeragePaperId?: string;
+    importIssueId?: string;
+    unsavedPaperId?: string;
+  }
+> = {
+  CO_BROKERAGE_PAPER: (coBrokeragePaperId) => ({ coBrokeragePaperId }),
+  IMPORT_ROW: (importIssueId) => ({ importIssueId }),
+  UNSAVED_PAPER: (unsavedPaperId) => ({ unsavedPaperId }),
+};
+
 /**
  * MODULE 11 — the three things that are deleted after some days, and the notice two of them wait for
  * (owner decisions 233/2, 234/9 and 234/17). What is due and what is told; the deletion of a file is
@@ -59,9 +73,7 @@ export class RecordDeletionRepository {
         {
           kind,
           notifiedUserId,
-          ...(kind === 'CO_BROKERAGE_PAPER'
-            ? { coBrokeragePaperId: recordId }
-            : { importIssueId: recordId }),
+          ...NOTICE_NAMES[kind](recordId),
         },
       ],
       skipDuplicates: true,

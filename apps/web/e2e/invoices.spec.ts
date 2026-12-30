@@ -1,4 +1,5 @@
 import { paidAtOnce } from './support/instalments';
+import { mockPaymentMeans } from './support/payment-means';
 import { expect, test, type Page } from '@playwright/test';
 import { expectNone } from './support/anchored';
 import { permissionsForRoles } from './fixtures/role-permissions';
@@ -95,7 +96,6 @@ const INVOICE = {
   status: 'INVOICED' as const,
   createdAt: '2026-11-01T00:00:00.000Z',
   invoiceNumber: { series: 'GENERAL', year: 2026, sequence: 14 },
-  premiumToInsurer: '1100.000',
   grossCorrection: null,
   cancellation: null,
   receipts: [],
@@ -123,6 +123,7 @@ async function mockInvoices(
   invoices: unknown[] = [INVOICE],
   opts: { status?: number } = {},
 ) {
+  await mockPaymentMeans(page);
   await page.route('http://localhost:4000/invoices**', (route) => {
     if (opts.status && opts.status !== 200) {
       return route.fulfill({ status: opts.status, json: { message: 'no', ...(opts.status === 403 ? { code: 'PERMISSION_IS_NOT_HELD' } : {}) } });
@@ -140,6 +141,25 @@ test('⛔ the row NAMES its customer, policy and insurer — no uuid is a displa
   await page.goto('/invoices');
   await expect(page.getByRole('heading', { name: 'Invoices' })).toBeVisible();
 
+  // A figure is never cut across two lines («JOD 0.0» over «00» at 1440).
+  await expect(
+    page
+      .getByRole('row')
+      .filter({ has: page.locator('[data-pipeline-name="inv-1"]') })
+      .getByRole('cell')
+      .nth(4),
+  ).toHaveCSS('white-space', 'nowrap');
+  // And the list does not slide sideways for it, on a wide screen or on a laptop.
+  for (const width of [1440, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() =>
+        page
+          .getByRole('table')
+          .evaluate((t) => t.scrollWidth - (t.parentElement?.clientWidth ?? 0)),
+      )
+      .toBeLessThanOrEqual(0);
+  }
   await expect(page.locator('[data-pipeline-name="inv-1"]')).toHaveText(
     'Nasser Trading Co',
   );
@@ -192,7 +212,7 @@ test('a finance officer records a RECEIPT from this screen, with her word on the
   await page.locator('[data-open-receipt="inv-1"]').click();
   await expect(page.locator('[role="dialog"]')).toBeVisible();
   await page.getByLabel('Instalment amount').fill('1100.000');
-  await page.getByLabel('Payment reference').fill('BANK-77120');
+  await page.getByLabel('Reference').fill('BANK-77120');
   // HER WORD — «تسجيل قبض» / its English mirror, on the invoice screen.
   /* ⚠️ BY ITS HOOK — the ROW's trigger carries the same shipped word («تسجيل قبض»), which is
      right for a reader (195/2: the button names its act) and ambiguous for a locator. */
@@ -208,18 +228,57 @@ test('a finance officer records a REMITTANCE once the invoice is RECONCILED', as
 }) => {
   await mockAuth(page, ['FINANCE_COLLECTIONS_OFFICER']);
   await mockInvoices(page, [{ ...INVOICE, status: 'RECONCILED' }]);
-  let called = false;
+  let body: Record<string, unknown> | null = null;
   await page.route(
     'http://localhost:4000/invoices/inv-1/remittance',
     (route) => {
-      called = true;
+      body = route.request().postDataJSON() as Record<string, unknown>;
       return route.fulfill({ status: 201, json: INVOICE });
     },
   );
 
   await page.goto('/invoices');
-  await page.getByRole('button', { name: 'Record a remittance' }).click();
-  await expect.poll(() => called).toBe(true);
+  /*
+   * MODULE 8 (owner decision 241/3) — the remittance keeps the REAL day of the transfer and the
+   * bank's reference, so the row's button opens the panel and the act is the panel's own.
+   */
+  await page.locator('[data-open-remittance="inv-1"]').click();
+  const panel = page.getByTestId('receipt-panel-inv-1');
+  await expect(panel.getByRole('heading', { name: 'Record a remittance' })).toBeVisible();
+  // What goes is the insurer's whole share: the fixture's total, with its tax and fees in it.
+  await expect(panel.locator('[data-remittance-goes]')).toHaveAttribute(
+    'data-remittance-goes',
+    INVOICE.totalAmount,
+  );
+  await panel.getByLabel('Transfer reference').fill('TRF-5521');
+  await panel.locator('[data-record-remittance="inv-1"]').click();
+  await expect
+    .poll(() => body)
+    .toMatchObject({
+      instalmentId: 'inv-1-1',
+      reference: 'TRF-5521',
+      means: 'bank_transfer',
+    });
+  expect(String(body!['transferredOn'])).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('🔴 a transfer is not sent without its reference — owner decision 241/3', async ({
+  page,
+}) => {
+  await mockAuth(page, ['FINANCE_COLLECTIONS_OFFICER']);
+  await mockInvoices(page, [{ ...INVOICE, status: 'RECONCILED' }]);
+  let called = false;
+  await page.route('http://localhost:4000/invoices/inv-1/remittance', (route) => {
+    called = true;
+    return route.fulfill({ status: 201, json: INVOICE });
+  });
+  await page.goto('/invoices');
+  await page.locator('[data-open-remittance="inv-1"]').click();
+  const panel = page.getByTestId('receipt-panel-inv-1');
+  await panel.locator('[data-record-remittance="inv-1"]').click();
+  const reference = panel.getByLabel('Transfer reference');
+  await expect(reference).toHaveAttribute('aria-invalid', 'true');
+  expect(called).toBe(false);
 });
 
 test('🔴 the row\'s acts share ONE spacing container — walk finding 14', async ({
@@ -256,7 +315,7 @@ test('🔴 the row\'s acts share ONE spacing container — walk finding 14', asy
 
   // The control really is INSIDE it — a wrapper that does not contain the buttons spaces nothing.
   await expect(
-    stack.locator('[data-record-remittance="inv-1"]'),
+    stack.locator('[data-open-remittance="inv-1"]'),
   ).toHaveCount(1);
 });
 
@@ -283,7 +342,12 @@ test('⛔ each act is gated on its OWN code — the read alone offers neither', 
      reader offered the button would reach the form behind it. */
   await expectNone(page.locator('[data-open-receipt="inv-1"]'), customer);
   await expectNone(page.locator('[data-record-receipt="inv-1"]'), customer);
-  await expectNone(page.locator('[data-record-remittance="inv-1"]'), customer);
+  await expectNone(
+    page.locator(
+      '[data-open-remittance="inv-1"], [data-record-remittance="inv-1"]',
+    ),
+    customer,
+  );
   await expectNone(page.locator('[data-reconcile="inv-1"]'), customer);
 });
 
@@ -314,7 +378,12 @@ test('🔴 the REMIT control needs `remittance.record`, not the receipt code', a
   await expect(customer).toHaveText('Nasser Trading Co');
 
   // ⛔ NO REMIT BUTTON. Gated on the receipt code it would render here and 403 on press.
-  await expectNone(page.locator('[data-record-remittance=\"inv-1\"]'), customer);
+  await expectNone(
+    page.locator(
+      '[data-open-remittance="inv-1"], [data-record-remittance="inv-1"]',
+    ),
+    customer,
+  );
 });
 
 test('… and the SAME reader still gets the receipt control, so the test above is not vacuous', async ({

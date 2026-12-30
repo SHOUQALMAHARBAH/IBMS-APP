@@ -70,7 +70,8 @@ export type DocumentCategory =
   | 'CORRESPONDENCE'
   | 'OTHER';
 
-export type DataClassification = 'PUBLIC' | 'INTERNAL' | 'CONFIDENTIAL' | 'HIGHLY_CONFIDENTIAL';
+export type DataClassification =
+  'PUBLIC' | 'INTERNAL' | 'CONFIDENTIAL' | 'HIGHLY_CONFIDENTIAL';
 
 /** One person who appears as an actor in the audit log — the actor picker's option shape. */
 export interface AuditActor {
@@ -201,7 +202,8 @@ export function browseAuditTrail(filters: {
   if (filters.action) params.set('action', filters.action);
   if (filters.from) params.set('from', filters.from);
   if (filters.to) params.set('to', filters.to);
-  if (filters.customerNumber) params.set('customerNumber', filters.customerNumber);
+  if (filters.customerNumber)
+    params.set('customerNumber', filters.customerNumber);
   if (filters.page) params.set('page', String(filters.page));
   const qs = params.toString();
   return apiGet(`/audit-trail${qs ? `?${qs}` : ''}`);

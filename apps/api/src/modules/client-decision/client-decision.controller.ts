@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ClientDecisionService } from './client-decision.service';
 import { CaptureClientDecisionDto } from './dto/capture-client-decision.dto';
@@ -33,11 +33,5 @@ export class ClientDecisionController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.clientDecisions.list(query, user);
-  }
-
-  @RequirePermissions('client-decision.read')
-  @Get(':id')
-  get(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
-    return this.clientDecisions.get(id, user);
   }
 }

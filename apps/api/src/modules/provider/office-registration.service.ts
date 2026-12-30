@@ -6,7 +6,11 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 
-import { ensureDefaultOrgUnits, ensureRetentionTemplate } from '@ibms/db';
+import {
+  ensureDefaultOrgUnits,
+  ensurePremiumCollectionBarredKinds,
+  ensureRetentionTemplate,
+} from '@ibms/db';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { TenantTransactionClient } from '../../prisma/tenant-scope.extension';
 import { OrgContextService } from '../../common/org-context/org-context.service';
@@ -412,6 +416,13 @@ export class OfficeRegistrationService {
          * an office registered afterwards read «لم يحدّد المكتب مدة حفظ الشكاوى».
          */
         await ensureRetentionTemplate(tx, organizationId);
+
+        /*
+         * MODULE 8 — THE ELEVEN KINDS OF ART. 16/ي/٨, IN THE OFFICE'S OWN REGISTRATION. The migration
+         * gave them to the offices of its day; without this an office registered afterwards would
+         * collect the premium of a ship or an aircraft and never be shown the article.
+         */
+        await ensurePremiumCollectionBarredKinds(tx, organizationId);
 
         /*
          * DECISION 88 — THE TWO ART. 10/a DOCUMENTS, EACH WRITTEN ONLY IF GIVEN.

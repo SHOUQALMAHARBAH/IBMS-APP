@@ -31,7 +31,7 @@ import {
 
 const APP = join(__dirname, '..', '..', 'app', '(app)');
 
-describe('the audit trail\'s record links', () => {
+describe("the audit trail's record links", () => {
   it('finds the app directory at all — a path that reads nothing passes everything', () => {
     /*
      * NON-VACUITY, and on a guard shaped as "every declared path exists" it is the whole ballgame:

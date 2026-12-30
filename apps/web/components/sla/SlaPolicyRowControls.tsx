@@ -103,7 +103,7 @@ export function SlaRowActions({
   canDeactivate: boolean;
   /** Told WHICH figure was saved: one typed while the save was on its way is not it. */
   onSaved: (savedDraft: string) => void;
-  run: (fn: () => Promise<unknown>) => void;
+  run: (fn: () => Promise<unknown>, settled?: () => void) => void;
 }) {
   const { t } = useLanguage();
   const current = draft ?? String(policy.durationValue);
@@ -116,12 +116,13 @@ export function SlaRowActions({
           size="sm"
           disabled={busy || current === String(policy.durationValue)}
           onClick={() =>
-            void run(async () => {
-              await updateSlaPolicy(policy.id, {
-                durationValue: Number(current),
-              });
-              onSaved(current);
-            })
+            void run(
+              () =>
+                updateSlaPolicy(policy.id, {
+                  durationValue: Number(current),
+                }),
+              () => onSaved(current),
+            )
           }
         >
           {t('slapSave')}

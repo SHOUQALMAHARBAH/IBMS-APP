@@ -28,6 +28,7 @@ describe('the nightly deletions', () => {
       { getPolicy: () => Promise.resolve({ durationValue: 7 }) } as never,
       { run: eraseUnderRule } as never,
       { record: () => Promise.resolve() } as never,
+      { waiting: () => Promise.resolve([]) } as never,
     );
     vi.spyOn(
       service as unknown as { days: () => Promise<number> },

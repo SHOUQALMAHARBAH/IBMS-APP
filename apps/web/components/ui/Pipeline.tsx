@@ -290,9 +290,10 @@ export interface PipelineProps extends DataAttributes {
   /**
    * What each middle column holds, where the list is wide enough for the browser to squeeze the
    * wrong one (walk 3, row 5): `name` keeps the width of a company's name on two lines, `code`
-   * keeps a number on one. Said on a wide screen only — on a phone each value has its own line.
+   * keeps a number on one, `null` leaves the width to the browser. Said on a wide screen only — on
+   * a phone each value has its own line.
    */
-  columnKinds?: readonly ('name' | 'person' | 'code')[];
+  columnKinds?: readonly ('name' | 'person' | 'code' | null)[];
   rows: readonly PipelineRow[] | null;
   /** A refusal or a failure, already turned into one of HER sentences by the caller. */
   loadError?: string | null;
@@ -609,7 +610,7 @@ export function Pipeline({
                         <Td
                           key={`${row.id}-${String(i)}`}
                           data-cell-label={columns[i] ?? ''}
-                          data-cell-kind={columnKinds?.[i]}
+                          data-cell-kind={columnKinds?.[i] ?? undefined}
                         >
                           {drawnCell(cell)}
                         </Td>

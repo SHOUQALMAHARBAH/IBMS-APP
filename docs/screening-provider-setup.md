@@ -194,8 +194,8 @@ outcome and is written once; notes are the working record.
 | `SCREENING_IDEMPOTENCY_WINDOW_MINUTES` | `15` | How long an identical attempt counts as a REPEAT rather than a new screening |
 
 `SCREENING_API_KEY` is read from the environment and **never** returned by any
-endpoint, not even masked. `GET /screening/providers/config` reports
-`apiKeyConfigured: true|false` and nothing more. There is deliberately no
+endpoint, not even masked. A key that is missing is named in `missing` on
+`GET /screening/providers/health`, and nothing more. There is deliberately no
 endpoint that writes provider settings: a credential that can be written
 through HTTP can be read back through HTTP, and every screen that edits a key
 eventually grows a "show" button.
@@ -287,8 +287,7 @@ screening finding waived, and demanding one would be a reason not to refuse.
 
 | Endpoint | Permission | Shows |
 |---|---|---|
-| `GET /screening/providers/config` | `sanctions-pep.screen` | Configuration in force, redacted |
-| `GET /screening/providers/health` | `sanctions-pep.screen` | Reachability, state, capabilities |
+| `GET /screening/providers/health` | `sanctions-pep.screen` | Reachability, state, capabilities, and what an office reads of the configuration: thresholds, what is missing, whether identifiers are sent |
 | `GET /screening/overview` | `sanctions-pep.screen` | What actually happened — attempt counts by outcome, unresolved rate, recent failures, hold policy, sync history |
 | `GET /screening/matches` | `sanctions-pep.screen` | The review queue |
 | `GET /kyc-records/:id/screening-hold` | `kyc.capture` \| `kyc.approve` | What is holding one file |

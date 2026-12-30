@@ -129,7 +129,6 @@ export function getHolidayYear(year: number): Promise<HolidayYearView> {
  *   office's own Arabic name, and «what this year still owes» tells it which occasion and how
  *   many days.
  *
- * ⚠️ The api route is left standing and is now addressed by nothing on the web. That is
- *   reported rather than hidden: removing a route is an api decision, and `DEAD_ONLY_BY_PATH`
- *   is where it is recorded until somebody takes it.
+ * And the api route went after it (module 8): nothing addressed it, and it could not be called
+ * without writing those English names.
  */

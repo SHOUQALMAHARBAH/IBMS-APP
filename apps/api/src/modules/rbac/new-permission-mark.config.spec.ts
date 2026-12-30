@@ -262,7 +262,9 @@ describe('decision 131 — what the notification says a code controls', () => {
      * BY NAME rather than contributing zero codes, because contributing zero is exactly what the
      * old matcher did and it looked like success.
      */
-    function codesIn(args: string): string[] {
+    function codesIn(decorator: string): string[] {
+      // An apostrophe in a comment between two codes («a cheque's picture») is not a quote.
+      const args = decorator.replace(/\/\/[^\n]*/g, '');
       const quoted = [...args.matchAll(/'([^']+)'/g)].map((m) => m[1]);
       if (quoted.length > 0) return quoted;
 
@@ -323,6 +325,13 @@ describe('decision 131 — what the notification says a code controls', () => {
       // Module 7 item 16.
       ['invoices', ['finance', 'invoice.controller.ts']],
       ['opening-balances', ['finance', 'opening-balance.controller.ts']],
+      // Module 8.
+      ['trust-account', ['finance', 'trust-account.controller.ts']],
+      ['money-settings', ['finance', 'money-settings.controller.ts']],
+      ['cheques', ['finance', 'cheque.controller.ts']],
+      ['unpaid-premiums', ['finance', 'unpaid-premium.controller.ts']],
+      ['claim-money', ['finance', 'claim-money.controller.ts']],
+      ['papers', ['paper', 'paper.controller.ts']],
       ['office-data-exports', ['office-export', 'office-export.controller.ts']],
       ['broker-license', ['compliance-risk', 'broker-license.controller.ts']],
       // 2026-11-30 — the three codes owner decisions 167/7, 167/9 and 168 minted. The spec

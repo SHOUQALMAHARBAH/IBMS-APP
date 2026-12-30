@@ -73,6 +73,8 @@ describe('ENCRYPTED_FIELDS — the exact Part 10.2 field map', () => {
       Employee: ['nationalIdEnc'],
       ThirdPartyClaimant: ['contactDetailsEnc'],
       OrganizationEmailIntegration: ['oauthRefreshTokenEnc'],
+      // Module 8 item 1 — the trust account's IBAN; the screen shows its last four characters.
+      TrustAccount: ['ibanEnc'],
     });
   });
 });

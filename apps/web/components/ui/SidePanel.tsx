@@ -8,6 +8,7 @@ import { bringIntoView } from './bring-into-view';
 import { Button } from './Button';
 import type { DataAttributes } from './data-attributes';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { leaveOrAsk, leaveQuestion } from '../../lib/paper/unsaved-papers';
 import {
   panelScrim,
   sidePanel,
@@ -113,7 +114,15 @@ export function SidePanel({
   const panel = useRef<HTMLDivElement | null>(null);
   const returnTo = useRef<Element | null>(null);
 
-  const close = useCallback(() => onClose(), [onClose]);
+  /*
+   * OWNER DECISION 241/5 — a panel that holds a paper uploaded and not saved does not close over it:
+   * the reader is asked first (save, leave and delete the paper, or stay). Every way of closing comes
+   * through here, and a panel that holds none closes at once.
+   */
+  const close = useCallback(
+    () => leaveOrAsk(panel.current, onClose),
+    [onClose],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -221,6 +230,8 @@ export function SidePanel({
          */
         /* A control inside has already acted on this keystroke — stand down for it. */
         if (escapeWasClaimed(event)) return;
+        // The question about an unsaved paper is open over the panel: Escape answers that one.
+        if (leaveQuestion() !== null) return;
         event.preventDefault();
         close();
         return;

@@ -106,6 +106,10 @@ export default function InvoicesPage() {
    * against — and the amount outstanding is the one figure on it that moves.
    */
   const [collectingId, setCollectingId] = useState<string | null>(null);
+  /** Which of the two forms the panel was opened for: the receipt, or the transfer to the insurer. */
+  const [collectingAct, setCollectingAct] = useState<'receipt' | 'remittance'>(
+    'receipt',
+  );
   /* 🔴 WALK FINDING F3 — see `run`. A message and a token, so a second receipt on the same
      invoice restarts the clock rather than reusing the first one's fading toast. */
   const [toast, setToast] = useState<string | null>(null);
@@ -432,6 +436,18 @@ export default function InvoicesPage() {
             t('invColDue'),
             t('invColStatus'),
           ],
+          // A figure is never cut across two lines; the other columns give the room for it, so the
+          // list fits a laptop beside the open menu.
+          columnKinds: [
+            null,
+            null,
+            null,
+            'code',
+            'code',
+            'code',
+            null,
+            null,
+          ],
           rows:
             page === null
               ? null
@@ -508,7 +524,10 @@ export default function InvoicesPage() {
                       run={run}
                       /* Walk finding F4, pattern n3: the cell is one named button. */
                       receiptForm={{
-                        openPanel: () => setCollectingId(invoice.id),
+                        openPanel: (act) => {
+                          setCollectingAct(act);
+                          setCollectingId(invoice.id);
+                        },
                       }}
                       receiptLabelKey="invRecordReceiptButton"
                       reconcileLabelKey="financeReconcileButton"
@@ -623,7 +642,11 @@ export default function InvoicesPage() {
         <SidePanel
           open
           onClose={() => setCollectingId(null)}
-          heading={t('invRecordReceiptButton')}
+          heading={t(
+            collectingAct === 'remittance'
+              ? 'invRecordRemittanceButton'
+              : 'invRecordReceiptButton',
+          )}
           closeLabel={t('commonClose')}
           /* 🔴 WALK 2 ROW 19 — the refusal is INSIDE the panel that caused it. */
           error={actionError}
@@ -685,6 +708,7 @@ export default function InvoicesPage() {
             busy={busy}
             run={run}
             receiptForm="inline"
+            only={collectingAct}
             receiptLabelKey="invRecordReceiptButton"
             reconcileLabelKey="financeReconcileButton"
             remitLabelKey="invRecordRemittanceButton"

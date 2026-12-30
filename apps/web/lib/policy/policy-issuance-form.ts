@@ -190,6 +190,8 @@ export interface ContractForm {
 export interface PersonRow {
   fullName: string;
   address: string;
+  /** A beneficiary's share in per cent, as typed; empty where none is written (decision 241/4). */
+  sharePercent: string;
 }
 
 export interface PeopleForm {
@@ -198,7 +200,60 @@ export interface PeopleForm {
   beneficiaries: PersonRow[];
 }
 
-export const EMPTY_PERSON: PersonRow = { fullName: '', address: '' };
+export const EMPTY_PERSON: PersonRow = {
+  fullName: '',
+  address: '',
+  sharePercent: '',
+};
+
+/** More than nothing and at most the whole, to two places. The api and the database hold the same. */
+export const SHARE_PERCENT_PATTERN =
+  '(?!0+(\\.0+)?$)(100(\\.0{1,2})?|[0-9]{1,2}(\\.[0-9]{1,2})?)';
+
+const SHARE = new RegExp(`^(?:${SHARE_PERCENT_PATTERN})$`);
+
+/** A share in hundredths of one per cent, so that three thirds are counted and never rounded. */
+function hundredths(share: string): number {
+  const [whole = '0', part = ''] = share.split('.');
+  return Number(whole) * 100 + Number(part.padEnd(2, '0'));
+}
+
+/**
+ * OWNER DECISION 241/4 — «إن كُتبت لأحدهم كُتبت للكل، ومجموعها مئة.»
+ * `anyWritten` makes every share box mandatory; `wrongTotal` is the sum as the reader would write it,
+ * once every box holds a share and they do not come to 100.
+ */
+export function beneficiaryShares(rows: readonly PersonRow[]): {
+  anyWritten: boolean;
+  wrongTotal: string | null;
+} {
+  const typed = rows.map((row) => row.sharePercent.trim());
+  const anyWritten = typed.some((share) => share !== '');
+  if (!anyWritten || typed.some((share) => !SHARE.test(share))) {
+    return { anyWritten, wrongTotal: null };
+  }
+  const total = typed.reduce((sum, share) => sum + hundredths(share), 0);
+  return {
+    anyWritten,
+    wrongTotal: total === 10_000 ? null : String(total / 100),
+  };
+}
+
+/** `60.00` is read «60%», `33.34` «33.34%». */
+export function sharePercentText(share: string): string {
+  return `${Number(share)}%`;
+}
+
+/** The beneficiaries an endorsement names, as the api takes them. */
+export function beneficiariesPayload(
+  rows: readonly PersonRow[],
+): { fullName: string; address?: string; sharePercent?: string }[] {
+  return rows.map((row) => ({
+    fullName: row.fullName.trim(),
+    address: row.address.trim() || undefined,
+    sharePercent: row.sharePercent.trim() || undefined,
+  }));
+}
 
 export const EMPTY_CONTRACT: ContractForm = {
   insurerAddress: '',
@@ -246,6 +301,9 @@ export function personsPayload(form: PeopleForm): PolicyPersonInput[] {
         role,
         fullName: row.fullName.trim(),
         address: row.address.trim() || undefined,
+        ...(role === 'BENEFICIARY' && row.sharePercent.trim() !== ''
+          ? { sharePercent: row.sharePercent.trim() }
+          : {}),
       }));
   return [
     ...of('INSURED', [form.insured]),

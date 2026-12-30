@@ -58,6 +58,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navBankReconciliation',
     codes: [
       'reconciliation-exception.investigate',
+      'trust-account.read',
     ],
   },
   '/bcp-dr-plans': {
@@ -71,6 +72,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'broker-move.manage',
       'broker-move.read',
+    ],
+  },
+  '/cheques': {
+    labelKey: 'm8ChNav',
+    codes: [
+      'cheque.record',
     ],
   },
   '/claims': {
@@ -418,6 +425,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'insurer-performance.view',
     ],
   },
+  '/insurer-transfers': {
+    labelKey: 'm8TrNav',
+    codes: [
+      'remittance.record',
+    ],
+  },
   '/insurers': {
     labelKey: 'navInsurers',
     codes: [
@@ -569,7 +582,6 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'recommendation.draft',
       'recommendation.send',
       'refund.approve',
-      'refund.disburse',
       'remittance.record',
     ],
   },
@@ -650,6 +662,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navProviderRegisterOffice',
     codes: [
       'provider.office.register',
+    ],
+  },
+  '/refunds': {
+    labelKey: 'm8RfNav',
+    codes: [
+      'claim-money.record',
+      'refund.disburse',
     ],
   },
   '/regulator-correspondence': {
@@ -841,6 +860,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'job-title.manage',
     ],
   },
+  '/settings/money': {
+    labelKey: 'm8MsNav',
+    codes: [
+      'money-settings.manage',
+    ],
+  },
   '/settings/office-copy': {
     labelKey: 'navOfficeCopy',
     codes: [
@@ -943,6 +968,23 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'aml.alert.close',
       'aml.alert.open',
       'aml.escalate',
+    ],
+  },
+  '/trust-account': {
+    labelKey: 'm8TaNav',
+    codes: [
+      'reconciliation-exception.investigate',
+      'reconciliation-exception.resolve',
+      'trust-account.manage',
+      'trust-account.read',
+    ],
+  },
+  '/unpaid-premiums': {
+    labelKey: 'm8UpNav',
+    codes: [
+      'receipt.record',
+      'uncollected-debt.close.approve',
+      'uncollected-debt.close.request',
     ],
   },
   '/up-sell': {

@@ -28,6 +28,7 @@ import type {
   PolicyPartyDto,
 } from './dto/policy-content.dto';
 import {
+  beneficiarySharesFault,
   inForceOn,
   isLifeLine,
   mayHaveAnInsuredLife,
@@ -69,6 +70,8 @@ export interface PolicyPartyView {
   role: string;
   fullName: string;
   address: string | null;
+  /** Decision 241/4 — two places, or null where none was written. */
+  sharePercent: string | null;
   effectiveFrom: Date;
   effectiveTo: Date | null;
   sourceEndorsementId: string | null;
@@ -149,6 +152,27 @@ export class PolicyContractService {
     return line !== null && (await this.lists(line)).beneficiaryNeedsNotice;
   }
 
+  /** Decision 241/4 — the beneficiaries who stand together: all with a share or none, and 100 in all. */
+  checkBeneficiaryShares(shares: readonly (string | null)[]): void {
+    const fault = beneficiarySharesFault(shares);
+    if (fault === 'SOME_WITHOUT_A_SHARE') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'BENEFICIARY_SHARE_FOR_ALL_OR_NONE',
+          'Once one beneficiary has a share, every beneficiary has one.',
+        ),
+      );
+    }
+    if (fault === 'NOT_THE_WHOLE') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'BENEFICIARY_SHARES_NOT_ONE_HUNDRED',
+          'The shares of the beneficiaries come to one hundred per cent.',
+        ),
+      );
+    }
+  }
+
   /** The content and the persons as they were typed, checked against each other and the line. */
   async read(
     policy: {
@@ -174,7 +198,25 @@ export class PolicyContractService {
       role: party.role,
       fullName: party.fullName,
       address: party.address ?? null,
+      sharePercent: party.sharePercent ?? null,
     }));
+    if (
+      people.some(
+        (party) => party.role !== 'BENEFICIARY' && party.sharePercent !== null,
+      )
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'SHARE_IS_FOR_A_BENEFICIARY_ONLY',
+          'A share in per cent is written for a beneficiary only.',
+        ),
+      );
+    }
+    this.checkBeneficiaryShares(
+      people
+        .filter((party) => party.role === 'BENEFICIARY')
+        .map((party) => party.sharePercent),
+    );
     if (
       people.some((party) => party.role === 'LIFE_INSURED') &&
       !mayHaveAnInsuredLife(
@@ -379,6 +421,7 @@ export class PolicyContractService {
         role: party.role,
         fullName: party.fullName,
         address: party.address,
+        sharePercent: party.sharePercent?.toFixed(2) ?? null,
         effectiveFrom: party.effectiveFrom,
         effectiveTo: party.effectiveTo,
         sourceEndorsementId: party.sourceEndorsementId,

@@ -231,15 +231,18 @@ export const kindCardsStyle: CSSProperties = {
   marginTop: 'var(--space-4)',
 };
 export const kindCardStyle: CSSProperties = {
-  display: 'grid',
-  gap: 'var(--space-2)',
   height: '100%',
-  justifyItems: 'start',
   textAlign: 'start',
 };
 export const kindChosenStyle: CSSProperties = {
   ...kindCardStyle,
   borderColor: 'var(--brand-600)',
+};
+/** The mark, the choice and what it means, each on its own line. */
+export const kindCardContentStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-2)',
+  justifyItems: 'start',
 };
 
 /** The identity pane: one card under another, never touching. */

@@ -110,7 +110,12 @@ export class OnboardingDraftService {
       },
     );
 
+    // The papers the draft names are marked with it, in one transaction (owner decision 241/5):
+    // a paper a kept draft names is never deleted for being unsaved.
     const saved = await this.drafts.upsertForUser({
+      paperIds: body.documents
+        .map((row) => (row as { paperId?: unknown }).paperId)
+        .filter((id): id is string => typeof id === 'string'),
       createdByUserId: user.id,
       /*
        * ⚠️ THIS IS A WHOLE-DOCUMENT SAVE, SO AN ABSENT TYPE MEANS «NO TYPE», NOT «UNCHANGED».

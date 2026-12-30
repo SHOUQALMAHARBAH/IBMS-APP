@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import type { Invoice, InvoiceInstalment } from '../../lib/finance/invoice-api';
 import {
   MONEY_SIDE_LABEL,
@@ -8,17 +9,38 @@ import {
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatMoney } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { CARRIED_LABEL } from '../../lib/finance/money-words';
+import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Table, Td, Th, Tr } from '../ui/Table';
 import { cardLinesStyle, quietLineStyle } from './invoice.styles';
 
 /** The invoice's instalments with their three dates, and every movement of money with its two sides. */
-export function InvoiceMoneyCards({ invoice }: { invoice: Invoice }) {
+export function InvoiceMoneyCards({
+  invoice,
+  onPaidDirect,
+}: {
+  invoice: Invoice;
+  /** Offered to the holder of `receipt.record`: the customer paid the insurer himself (module 8 item 2). */
+  onPaidDirect?: (instalment: InvoiceInstalment) => void;
+}) {
   const { t, language } = useLanguage();
   const money = (amount: string, currency = invoice.currency) =>
     formatMoney(amount, language, currency);
 
+  /** Nothing was received on it here, so the customer may have paid the insurer himself. */
+  const mayBeDirect = (n: InvoiceInstalment) =>
+    invoice.status !== 'CANCELLED' &&
+    n.collectedAt === null &&
+    Number(n.collectedAmount) === 0 &&
+    n.chequesWaiting.length === 0;
+
   const collected = (n: InvoiceInstalment) => {
+    if (n.paidDirect) {
+      return t('m8InvPaidDirect', {
+        التاريخ: formatDate(n.paidDirect.paidOn, language),
+      });
+    }
     if (n.collectedAt !== null) return formatDate(n.collectedAt, language);
     return Number(n.collectedAmount) > 0
       ? t('m7InsPartly', { المبلغ: money(n.collectedAmount) })
@@ -44,13 +66,74 @@ export function InvoiceMoneyCards({ invoice }: { invoice: Invoice }) {
               <Tr key={n.id} data-instalment-row={String(n.sequence)}>
                 <Td>{t('m7InsOne', { الرقم: String(n.sequence) })}</Td>
                 <Td numeric>{money(n.amount)}</Td>
-                <Td numeric>{money(n.premiumAmount)}</Td>
+                <Td numeric data-instalment-share={n.insurerShare.total}>
+                  {money(n.insurerShare.total)}
+                </Td>
                 <Td>{formatDate(n.dueDate, language)}</Td>
-                <Td>{collected(n)}</Td>
+                <Td>
+                  {collected(n)}
+                  {n.closedUncollectedAt ? (
+                    <strong style={quietLineStyle} data-instalment-closed="">
+                      {t('m8UpClosedName')}{' '}
+                      {formatDate(n.closedUncollectedAt, language)}
+                    </strong>
+                  ) : null}
+                  {n.carriedByOffice ? (
+                    <span style={quietLineStyle} data-instalment-carried="">
+                      {t(CARRIED_LABEL[n.carriedByOffice.way])}{' '}
+                      {formatDate(n.carriedByOffice.occurredOn, language)}
+                    </span>
+                  ) : null}
+                  {n.chequesWaiting.map((c) => (
+                    <Link
+                      key={c.id}
+                      href="/cheques"
+                      style={quietLineStyle}
+                      data-instalment-cheque={c.id}
+                    >
+                      {t('m8InvChequeWaits', {
+                        الرقم: ltrIsolate(c.chequeNumber),
+                        المبلغ: money(c.amount),
+                        التاريخ: formatDate(c.dueDate, language),
+                      })}
+                    </Link>
+                  ))}
+                  {onPaidDirect && mayBeDirect(n) ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onPaidDirect(n)}
+                      data-paid-direct={String(n.sequence)}
+                    >
+                      {t('m8DpHeading')}
+                    </Button>
+                  ) : null}
+                </Td>
                 <Td>
                   {n.remittedAt
                     ? formatDate(n.remittedAt, language)
-                    : t('m7InsNotRemitted')}
+                    : n.partlyRemitted
+                      ? null
+                      : t('m7InsNotRemitted')}
+                  {n.partlyRemitted ? (
+                    <strong data-instalment-left={n.insurerShare.left}>
+                      {t('m8ShareLeft')} {money(n.insurerShare.left)}
+                    </strong>
+                  ) : null}
+                  {n.remittances.map((sent) =>
+                    sent.voucherNumber ? (
+                      <span
+                        key={sent.id}
+                        style={quietLineStyle}
+                        data-remittance-paper={sent.voucherNumber}
+                      >
+                        {t('m8RemOnPaper', {
+                          الرقم: ltrIsolate(sent.voucherNumber),
+                          المرجع: ltrIsolate(sent.reference ?? '—'),
+                        })}
+                      </span>
+                    ) : null,
+                  )}
                 </Td>
               </Tr>
             ))}

@@ -37,6 +37,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionMayBeMissing, permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
+import { OpenForUnsavedPaper } from '../../../components/paper/OfferedPapers';
 import { PaperUpload } from '../../../components/paper/PaperUpload';
 import type { UploadedPaper } from '../../../lib/paper/paper-api';
 import { NotifyClaimPanel } from '../../../components/claim/NotifyClaimPanel';
@@ -113,6 +114,19 @@ export default function DocumentsPage() {
   async function onLookup() {
     if (!policyId) return;
     await load(policyId);
+  }
+
+  /**
+   * Opened from the bell for a paper left behind in «نسخة جديدة» (owner decision 241/5): the address
+   * names the policy and the document the version was for, so the same panel opens on the same row.
+   */
+  function onArriveForUnsavedPaper(address: { get(key: string): string | null }) {
+    const policy = address.get('policy');
+    const version = address.get('version');
+    if (policy === null || version === null) return;
+    setPolicyId(policy);
+    setVersioningId(version);
+    void load(policy);
   }
 
   /**
@@ -205,6 +219,7 @@ export default function DocumentsPage() {
 
   return (
     <main style={pageStackStyle}>
+      <OpenForUnsavedPaper onArrive={onArriveForUnsavedPaper} />
       {/*
         * `ListPage` — owner decision 195 ruling 1.
         *
@@ -397,6 +412,7 @@ export default function DocumentsPage() {
                     required
                     value={versionPaper}
                     onChange={setVersionPaper}
+                    formAddress={`/documents?policy=${policyId}&version=${versioningId}`}
                     testId="document-version-paper"
                   />
                   <Field label={t('docColClassification')} name="classification">

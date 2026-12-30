@@ -242,6 +242,7 @@ export default function CrossSellOpportunityDetailPage() {
             </p>
             <ConsentCaptureWidget
               customerId={opportunity.customerId}
+              formAddress={`/cross-sell/${opportunity.id}`}
               purpose="MARKETING"
               label={t('xsdConsent')}
             />

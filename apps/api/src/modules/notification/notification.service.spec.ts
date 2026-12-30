@@ -128,6 +128,8 @@ function makeService(
         .fn()
         .mockResolvedValue({ papers: [], importBatchIds: [], rows: 0 }),
     } as never,
+    { forBell: vi.fn().mockResolvedValue([]) } as never,
+    { count: vi.fn().mockResolvedValue(0) } as never,
   );
   return { service, repo, permissions, organizations, transfers, legalValues };
 }

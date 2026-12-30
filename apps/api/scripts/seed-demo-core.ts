@@ -88,6 +88,7 @@ import { authenticator } from 'otplib';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
+  ensurePremiumCollectionBarredKinds,
   ensureRetentionTemplate,
   prisma as rawPrisma,
   RoleName,
@@ -1668,6 +1669,8 @@ export async function ensureDefaultDurations(orgId: string): Promise<void> {
  */
 export async function ensureRetentionDefaults(orgId: string): Promise<void> {
   await ensureRetentionTemplate(rawPrisma, orgId);
+  // Module 8 — and the eleven kinds of art. 16/ي/٨ a registration writes.
+  await ensurePremiumCollectionBarredKinds(rawPrisma, orgId);
 }
 
 /** Direct-Prisma account creation, exactly like `packages/db/prisma/seed.ts`'s
@@ -4351,6 +4354,29 @@ export async function maybeInvoicePolicy(
 }
 
 /**
+ * MODULE 8 — money taken for a premium of the law's eleven kinds (art. 16/ي/٨) goes on only with its
+ * declaration, so the refusal that asks for it is answered with one. Every other premium needs none.
+ */
+export async function postCollecting<T = Record<string, unknown>>(
+  app: INestApplication<App>,
+  token: string,
+  path: string,
+  body: object,
+): Promise<T> {
+  try {
+    return await postAs<T>(app, token, path, body);
+  } catch (err) {
+    if (!String(err).includes('"BARRED_PREMIUM_NEEDS_DECLARATION"')) throw err;
+    return postAs<T>(app, token, path, {
+      ...body,
+      declarationReason:
+        'دفع العميل للمكتب مباشرة واتُّفق مع الشركة على تحويله في اليوم نفسه (بيانات تجريبية)',
+      declarationAcknowledged: true,
+    });
+  }
+}
+
+/**
  * 🔴 THE MONEY ACTUALLY ARRIVES ON A SHARE OF INVOICES — message 46 §2.5.
  *
  * The seed invoiced and never collected, so every invoice sat at `INVOICED` for ever and the
@@ -4387,10 +4413,11 @@ export async function collectInvoice(
   const [first, second] = invoice.instalments;
   const at = `/invoices/${invoice.id}`;
   const receipt = await attempt(tally, 'receipt', () =>
-    postAs(app, actors.finance.token, `${at}/receipt`, {
+    postCollecting(app, actors.finance.token, `${at}/receipt`, {
       instalmentId: first.id,
       amount: first.amount,
-      method: pick(['bank_transfer', 'cheque', 'card']),
+      // Module 8: a cheque is recorded on its own screen and is no receipt until it is collected.
+      method: pick(['bank_transfer', 'cliq', 'card']),
       receivedAt: moneyDay(
         policy?.inceptionDate ?? new Date(),
         `rcp:${invoice.id}`,
@@ -4411,7 +4438,7 @@ export async function collectInvoice(
   if (second && Number(second.amount) > 100) {
     // Module 7 item 8 — a part payment in dollars, with the rate it was taken at. Demo figures.
     await attempt(tally, 'receiptInDollars', () =>
-      postAs(app, actors.finance.token, `${at}/receipt`, {
+      postCollecting(app, actors.finance.token, `${at}/receipt`, {
         instalmentId: second.id,
         amount: '100.000',
         currency: 'USD',

@@ -96,6 +96,7 @@ import { seedDemoModule11Life } from './seed-demo-module-11-life';
 import { seedDemoModule11Rights } from './seed-demo-module-11-rights';
 import { seedDemoModule16 } from './seed-demo-module-16';
 import { seedDemoModule18 } from './seed-demo-module-18';
+import { seedDemoModule8 } from './seed-demo-module-8';
 
 /**
  * THE DEMO TOP-UP — message 69. Additive, run once, on a database `seed:demo` has already seeded.
@@ -1086,6 +1087,13 @@ it(
          * which is exactly the state the remit route needs.
          */
         const money = await remitReconciledInvoices(app, actors, orgId, tally);
+        // MODULE 8 — after the remittances above, so its own receipts still wait for theirs.
+        const trust = await seedDemoModule8(app, orgId, orgSlug, actors, tally);
+        console.log(
+          `- ${orgSlug}: the trust account — ${Object.entries(trust)
+            .map(([step, n]) => `${step} ${n}`)
+            .join(' · ')}`,
+        );
         const renewals = await seedRenewalCases(app, actors, orgId, tally);
         // MODULE 18 — the renewals in every state, after the sweep above. Its own file.
         const renewalParts = await seedDemoModule18(

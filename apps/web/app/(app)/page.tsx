@@ -198,6 +198,15 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   erasure_waiting: 'm11HomeActErasureWaiting',
   paper_deletion_near: 'm11HomeActPaperDeletion',
   import_rows_deletion_near: 'm11HomeActImportRowsDeletion',
+  unsaved_paper_waiting: 'unsavedPaperHomeAct',
+  unsaved_paper_deletion_near: 'unsavedPaperHomeAct',
+  remittance_due: 'm8HomeActRemittanceDue',
+  cheque_due: 'm8HomeActChequeDue',
+  cheque_returned: 'm8HomeActChequeReturned',
+  claim_money_held: 'm8HomeActClaimMoneyHeld',
+  refund_to_pay: 'm8HomeActRefundToPay',
+  money_difference_open: 'm8HomeActDifferenceOpen',
+  debt_closure_waiting: 'm8HomeActClosureWaiting',
 };
 
 const FIGURE_LABEL: Record<HomeFigureKind, TranslationKey> = {
@@ -377,8 +386,13 @@ export default function HomePage() {
      */
     ...(home?.bookWide ?? [])
       .filter((n) => n.kind in NOTIFICATION_LABEL_KEY)
-      .map((n) => ({
-        id: `bell-${n.kind}`,
+      // One kind may come more than once: unsaved papers are one item for each form (241/5). The first
+      // of a kind keeps the kind's own name.
+      .map((n, index, all) => ({
+        id:
+          all.findIndex((x) => x.kind === n.kind) === index
+            ? `bell-${n.kind}`
+            : `bell-${n.kind}-${index}`,
         what: t(NOTIFICATION_LABEL_KEY[n.kind]),
         about: String(n.count),
         href: n.href,

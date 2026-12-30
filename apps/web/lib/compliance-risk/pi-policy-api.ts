@@ -21,10 +21,6 @@ export function listPiPolicies(): Promise<PiPolicy[]> {
   return apiGet('/pi-policy');
 }
 
-export function getCurrentPiPolicy(): Promise<PiPolicy> {
-  return apiGet('/pi-policy/current');
-}
-
 export function createPiPolicy(body: {
   insurerName: string;
   coverageLimit: string;

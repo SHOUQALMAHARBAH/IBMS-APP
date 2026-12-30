@@ -80,7 +80,8 @@ describe("permission grid — every code is independent and traceable", () => {
     const ungranted = {
       code: "zz.decision-131-probe",
       module: "compliance-risk",
-      description: "A code that no role holds, which decision 131 makes the default.",
+      description:
+        "A code that no role holds, which decision 131 makes the default.",
       scope: "OFFICE" as const,
       roles: [] as string[],
     };
@@ -185,6 +186,8 @@ describe("permission grid — every code is independent and traceable", () => {
        * MODULE 10 (2026-12-25) — SIX for following a claim («قرارات ٩ تشرين الأول» رقم ٤٣ and owner decision 223). All dated,
        * no role in any real office, none in the new-office template; the demo offices only.
        */
+      "cheque.record", // MODULE 8
+      "claim-money.record", // MODULE 8
       "claim.adjuster.record",
       "claim.customer.inform",
       "claim.decision.record",
@@ -249,8 +252,10 @@ describe("permission grid — every code is independent and traceable", () => {
       "customer.pep.declare",
       "data-transfer.read",
       "declared-act.article-15-d.declare",
+      "declared-act.barred-premium.declare", // MODULE 8
       "declared-act.staff-vacancy.declare", // MODULE 16
       "declared-act.two-types.declare", // MODULE 16
+      "declared-act.unpaid-premium.declare", // MODULE 8
       "dpia-assessment.manage", // MODULE 11
       "dpia-assessment.read", // MODULE 11
       "dpia-assessment.sign", // MODULE 11
@@ -317,6 +322,7 @@ describe("permission grid — every code is independent and traceable", () => {
       "mandate.read",
       "mandate.request",
       "mandate.withdraw",
+      "money-settings.manage", // MODULE 8
       "office-data.export", // MODULE 11
       "office-vacancy.manage", // MODULE 16
       "office-vacancy.read", // MODULE 16
@@ -345,6 +351,10 @@ describe("permission grid — every code is independent and traceable", () => {
       "screening.list-age.manage",
       "suspicion.manage",
       "training.read", // MODULE 12
+      "trust-account.manage", // MODULE 8
+      "trust-account.read", // MODULE 8
+      "uncollected-debt.close.approve", // MODULE 8
+      "uncollected-debt.close.request", // MODULE 8
       "user.mfa.reset",
       "watchlist.national.import",
     ]);
@@ -357,7 +367,7 @@ describe("permission grid — every code is independent and traceable", () => {
     expect(
       undated.length,
       `${undated.length} codes carry no arrival date, expected 230. If you have just added a ` +
-        "permission, give it `introducedAt: \"YYYY-MM-DD\"` — the day it ships — so every " +
+        'permission, give it `introducedAt: "YYYY-MM-DD"` — the day it ships — so every ' +
         "office's administrator is told it exists. OWNER DECISION 131: we grant it to nobody, " +
         "so the mark and the notification are the whole of how anyone learns it is there.",
     ).toBe(229); // 230 → 229: `kyc.review.schedule` removed (owner decision 236)

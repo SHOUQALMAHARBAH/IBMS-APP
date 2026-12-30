@@ -164,6 +164,7 @@ export function CustomerConsentsPane({
             <ConsentCaptureWidget
               key={purpose}
               customerId={customerId}
+              formAddress={`/customers/${customerId}?pane=consents`}
               purpose={purpose}
               /* ⛔ The purpose's own shipped word, from the register's total map. No label is
                  written here — decision 180 ruling 1 covers refusals and errors, not names. */

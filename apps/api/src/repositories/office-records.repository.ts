@@ -171,6 +171,15 @@ const RECORDS = Prisma.sql`
            COALESCE(p.cat = 'LIFE', false), COALESCE(p.cat = 'GENERAL', false)
       FROM "Refund" f JOIN "Endorsement" e ON e."id" = f."endorsementId" JOIN pol p ON p."id" = e."policyId"
     UNION ALL
+    SELECT 'VOUCHER', v."id", v."year" || '/' || v."number", v."occurredOn", v."customerId", v."insurerId",
+           v."series"::text = 'LIFE', v."series"::text = 'GENERAL'
+      FROM "Voucher" v
+    UNION ALL
+    SELECT 'BANK_STATEMENT', s."id", d."fileName", s."periodTo", NULL, NULL,
+           a."serves"::text IN ('LIFE', 'BOTH'), a."serves"::text IN ('GENERAL', 'BOTH')
+      FROM "TrustAccountStatement" s JOIN "TrustAccount" a ON a."id" = s."trustAccountId"
+      JOIN "Document" d ON d."id" = s."documentId"
+    UNION ALL
     SELECT 'COMPLAINT', c."id",
            CASE WHEN c."serialNumber" IS NULL THEN NULL ELSE c."serialYear" || '/' || c."serialNumber" END,
            c."createdAt"${DAY}, c."customerId", NULL,

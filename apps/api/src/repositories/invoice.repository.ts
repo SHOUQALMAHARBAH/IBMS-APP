@@ -1,3 +1,4 @@
+import { closedUncollectedTotal } from './closed-uncollected';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type {
@@ -5,6 +6,7 @@ import type {
   MoneyMovement,
   Receipt,
   Remittance,
+  Voucher,
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
 import { RetentionArchiveRepository } from './retention-archive.repository';
@@ -25,6 +27,24 @@ import {
   type OutstandingInvoiceRow,
 } from '../modules/finance/finance.config';
 import { MONEY_CURRENCY } from '../common/money.util';
+import {
+  coveredByWhatWasPaid,
+  CURRENT_INSURER_SHARE_RULE,
+  insurerShareIsSent,
+  insurerShareLeft,
+  isClosedShort,
+} from '../modules/finance/insurer-share';
+import {
+  findWrittenCheque,
+  jordanDayOf,
+  openTrustAccountId,
+  seriesOfPolicy,
+  tieCheque,
+  voucherNumberText,
+  writeVoucher,
+  type MoneyTx,
+} from './money-paper';
+import type { DeclaredActRow } from './declared-act.repository';
 import type {
   InstalmentPlanRow,
   MovedMoney,
@@ -64,7 +84,7 @@ export interface MovementParties {
 /** A movement of money with the name of whoever recorded it. */
 const MONEY_MOVEMENT_INCLUDE = {
   include: { recordedBy: { select: { fullName: true } } },
-} as const;
+} satisfies Prisma.MoneyMovementDefaultArgs;
 
 /** What was paid on an invoice, and each of its instalments with what went to the insurer on it. */
 const MONEY_ON_INVOICE = {
@@ -75,10 +95,32 @@ const MONEY_ON_INVOICE = {
   instalments: {
     orderBy: { sequence: 'asc' },
     include: {
-      remittance: { include: { moneyMovement: MONEY_MOVEMENT_INCLUDE } },
+      // Module 8: an instalment may have gone to the insurer in more than one transfer (an old one
+      // that carried the premium alone, then its tax and fees).
+      remittances: {
+        orderBy: { remittedAt: 'asc' },
+        include: {
+          moneyMovement: MONEY_MOVEMENT_INCLUDE,
+          voucher: { select: { year: true, number: true, reference: true } },
+        },
+      },
+      // Module 8: paid straight to the insurer, carried by the office, waiting on a cheque.
+      directPayment: { select: { paidOn: true, reference: true } },
+      carriedByOffice: { select: { way: true, occurredOn: true } },
+      cheques: {
+        where: { status: { in: ['RECEIVED', 'DEPOSITED'] } },
+        select: {
+          id: true,
+          chequeNumber: true,
+          amount: true,
+          dueDate: true,
+          status: true,
+        },
+        orderBy: { dueDate: 'asc' },
+      },
     },
   },
-} as const;
+} satisfies Prisma.InvoiceInclude;
 
 /** Process 32 — an `Invoice` with its collection cycle, the shape every cycle read / write
  * returns. */
@@ -322,7 +364,12 @@ export class InvoiceRepository {
     ...input
   }: CreateInvoiceRow): Promise<InvoiceWithCycle> {
     return this.prisma.client.invoice.create({
-      data: { ...input, instalments: { create: instalments } },
+      data: {
+        ...input,
+        // The rule in force on the day it is raised; a later rule touches later invoices only.
+        insurerShareRule: CURRENT_INSURER_SHARE_RULE,
+        instalments: { create: instalments },
+      },
       include: INVOICE_CYCLE_INCLUDE,
     });
   }
@@ -536,6 +583,13 @@ export class InvoiceRepository {
     return { rows, total };
   }
 
+  /** «دين أُقفل بلا تحصيل» in the same scope as the ageing beside it. */
+  closedUncollected(
+    scope: NonNullable<Parameters<typeof closedUncollectedTotal>[1]>,
+  ): Promise<Prisma.Decimal> {
+    return closedUncollectedTotal(this.prisma.client, scope);
+  }
+
   /**
    * Process 33 — every outstanding receivable as at `asOfExclusiveUpper` (the
    * UTC midnight of the day AFTER the report's reference date): an `Invoice`
@@ -588,6 +642,8 @@ export class InvoiceRepository {
       Prisma.sql`i."createdAt" < ${scope.asOfExclusiveUpper}`,
       // Cancelled by then is owed by nobody; cancelled later was still owed at that date.
       Prisma.sql`(i."cancelledAt" IS NULL OR i."cancelledAt" >= ${scope.asOfExclusiveUpper})`,
+      // Paid straight to the insurer by then, or a debt closed uncollected by then (module 8).
+      Prisma.sql`NOT instalment_owed_no_more(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC')`,
     ];
     if (scope.customerId) {
       conditions.push(Prisma.sql`i."customerId" = ${scope.customerId}`);
@@ -703,15 +759,9 @@ export class InvoiceRepository {
     ownerUserIds?: string[];
     asOfExclusiveUpper: Date;
   }): Promise<InsurerObligationRow[]> {
-    const conditions: Prisma.Sql[] = [
-      // No Remittance had discharged it by the reference date. The receipt
-      // side is covered by the HAVING clause below.
-      Prisma.sql`NOT EXISTS (
-        SELECT 1 FROM "Remittance" rem
-        WHERE rem."instalmentId" = n.id
-          AND rem."remittedAt" < ${scope.asOfExclusiveUpper}
-      )`,
-    ];
+    // Whether anything is still owed by the reference date is decided below, from what had gone
+    // of each part by then: a remittance no longer discharges an instalment by existing (module 8).
+    const conditions: Prisma.Sql[] = [Prisma.sql`TRUE`];
     if (scope.insurerId) {
       conditions.push(Prisma.sql`ins.id = ${scope.insurerId}`);
     }
@@ -731,8 +781,16 @@ export class InvoiceRepository {
         insurerName: string;
         insurerNameAr: string | null;
         premiumAmount: Prisma.Decimal;
+        taxAmount: Prisma.Decimal;
+        feesAmount: Prisma.Decimal;
+        remittedPremium: Prisma.Decimal;
+        remittedTax: Prisma.Decimal;
+        remittedFees: Prisma.Decimal;
+        insurerShareRule: string;
         isOpeningBalance: boolean;
         collectedAt: Date;
+        received: Prisma.Decimal;
+        closedShort: boolean;
       }[]
     >(Prisma.sql`
       SELECT
@@ -760,10 +818,22 @@ export class InvoiceRepository {
         CASE WHEN im.id IS NOT NULL THEN im."legalNameAr"
              ELSE ins."legalNameAr" END AS "insurerNameAr",
         n."premiumAmount",
+        n."taxAmount",
+        n."feesAmount",
+        i."insurerShareRule",
+        -- What had gone to the insurer of each part by the reference date.
+        (SELECT COALESCE(SUM(rem."premiumPart"), 0) FROM "Remittance" rem
+          WHERE rem."instalmentId" = n.id AND rem."remittedAt" < ${scope.asOfExclusiveUpper}) AS "remittedPremium",
+        (SELECT COALESCE(SUM(rem."taxPart"), 0) FROM "Remittance" rem
+          WHERE rem."instalmentId" = n.id AND rem."remittedAt" < ${scope.asOfExclusiveUpper}) AS "remittedTax",
+        (SELECT COALESCE(SUM(rem."feesPart"), 0) FROM "Remittance" rem
+          WHERE rem."instalmentId" = n.id AND rem."remittedAt" < ${scope.asOfExclusiveUpper}) AS "remittedFees",
         ob.id IS NOT NULL AS "isOpeningBalance",
         -- The receipt that COMPLETED an instalment starts its clock: the
         -- broker owes nothing onward until that instalment is whole.
-        MAX(r."receivedAt") AS "collectedAt"
+        MAX(r."receivedAt") AS "collectedAt",
+        SUM(r.amount) AS received,
+        SUM(r.amount) < n.amount AS "closedShort"
       FROM "Invoice" i
       -- Module 7 item 5: what is owed onward is owed instalment by instalment.
       JOIN "InvoiceInstalment" n ON n."invoiceId" = i.id
@@ -793,22 +863,38 @@ export class InvoiceRepository {
        AND r."receivedAt" < ${scope.asOfExclusiveUpper}
       WHERE ${Prisma.join(conditions, ' AND ')}
       GROUP BY n.id, i.id, p.id, ob.id, ins.id, im.id
-      -- The obligation to the insurer arises only once the instalment
-      -- has been collected IN FULL.
-      HAVING SUM(r.amount) >= n.amount
+      -- The obligation to the insurer arises only once the instalment has been
+      -- collected IN FULL, or two people closed it with a part of it paid: that
+      -- part is the insurer's still (owner decision 242/2). And something of it is
+      -- left to go: the LIMIT counts what is owed, never what was sent before.
+      HAVING (SUM(r.amount) >= n.amount OR n."closedUncollectedAt" < ${scope.asOfExclusiveUpper})
+         AND LEAST(SUM(r.amount), n.amount) > (
+           SELECT COALESCE(SUM(rem."amount"), 0) FROM "Remittance" rem
+            WHERE rem."instalmentId" = n.id AND rem."remittedAt" < ${scope.asOfExclusiveUpper})
       ORDER BY i."createdAt" ASC, n.sequence ASC
       LIMIT ${INSURER_PAYABLES_ROW_LIMIT}
     `);
 
-    return rows.map((r) => ({
-      invoiceId: r.invoiceId,
-      insurerId: r.insurerId,
-      insurerName: r.insurerName,
-      insurerNameAr: r.insurerNameAr,
-      premiumAmount: r.premiumAmount,
-      isOpeningBalance: r.isOpeningBalance,
-      collectedAt: r.collectedAt,
-    }));
+    return rows
+      .map((r) =>
+        r.closedShort ? { ...r, ...coveredByWhatWasPaid(r, r.received) } : r,
+      )
+      .filter((r) => !insurerShareIsSent(r.insurerShareRule, r))
+      .map((r) => ({
+        invoiceId: r.invoiceId,
+        insurerId: r.insurerId,
+        insurerName: r.insurerName,
+        insurerNameAr: r.insurerNameAr,
+        premiumAmount: r.premiumAmount,
+        taxAmount: r.taxAmount,
+        feesAmount: r.feesAmount,
+        remittedPremium: r.remittedPremium,
+        remittedTax: r.remittedTax,
+        remittedFees: r.remittedFees,
+        insurerShareRule: r.insurerShareRule,
+        isOpeningBalance: r.isOpeningBalance,
+        collectedAt: r.collectedAt,
+      }));
   }
 
   /**
@@ -868,124 +954,11 @@ export class InvoiceRepository {
     }));
   }
 
-  /**
-   * One receipt on one instalment, with its movement of money, in ONE transaction: money never moves
-   * without its row, and no row is written for money that did not move.
-   *
-   * The `SELECT … FOR UPDATE` on the parent `Invoice` serialises everything written about its money, so
-   * the running total and the reference are read again under the lock (`race-safe-invariants.md`): two
-   * receipts that would together pass the instalment's amount cannot both succeed.
-   *
-   * Returns what happened rather than throwing, so the service owns the refusal.
-   */
-  recordReceipt(
-    input: {
-      invoiceId: string;
-      instalmentId: string;
-      /** In the invoice's currency — what the instalment is credited with. */
-      amount: Prisma.Decimal;
-      /** What the customer handed over, in the currency it was in. */
-      moved: MovedMoney;
-      method: string | null;
-      reference: string;
-      paymentChannelId: string | null;
-      receivedAt: Date;
-    } & MovementParties,
-  ): Promise<
-    | {
-        outcome: 'recorded';
-        receipt: Receipt;
-        movement: MoneyMovement;
-        /** Every instalment of the invoice is collected now. */
-        allCollected: boolean;
-      }
-    | {
-        outcome: 'exceeds_instalment';
-        collectedBefore: Prisma.Decimal;
-        instalmentAmount: Prisma.Decimal;
-      }
-    | { outcome: 'cancelled' }
-    | { outcome: 'reference_taken' }
-  > {
-    return this.prisma.client.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id = ${input.invoiceId} FOR UPDATE`;
-
-      const invoice = await tx.invoice.findUniqueOrThrow({
-        where: { id: input.invoiceId },
-        select: { status: true },
-      });
-      // Read under the lock: a cancellation that committed first wins, and no money lands on it.
-      if (invoice.status === 'CANCELLED') {
-        return { outcome: 'cancelled' as const };
-      }
-      const instalment = await tx.invoiceInstalment.findUniqueOrThrow({
-        where: { id: input.instalmentId },
-        select: { amount: true, receipts: true },
-      });
-      const prior = instalment.receipts;
-      if (prior.some((r) => r.reference === input.reference)) {
-        return { outcome: 'reference_taken' as const };
-      }
-      const collectedBefore = sumMoney(prior.map((r) => r.amount));
-      const collectedAfter = addMoney(collectedBefore, input.amount);
-      if (compareMoney(collectedAfter, instalment.amount) > 0) {
-        return {
-          outcome: 'exceeds_instalment' as const,
-          collectedBefore,
-          instalmentAmount: instalment.amount,
-        };
-      }
-
-      const receipt = await tx.receipt.create({
-        data: {
-          invoiceId: input.invoiceId,
-          instalmentId: input.instalmentId,
-          amount: input.amount,
-          method: input.method,
-          reference: input.reference,
-          paymentChannelId: input.paymentChannelId,
-          receivedAt: input.receivedAt,
-        },
-      });
-      const movement = await tx.moneyMovement.create({
-        data: {
-          kind: 'RECEIPT',
-          fromSide: 'CUSTOMER',
-          toSide: 'TRUST_ACCOUNT',
-          ...input.moved,
-          customerId: input.customerId,
-          insurerId: input.insurerId,
-          policyId: input.policyId,
-          recordedByUserId: input.recordedByUserId,
-          instalmentId: input.instalmentId,
-          receiptId: receipt.id,
-          occurredAt: input.receivedAt,
-        },
-      });
-
-      if (compareMoney(collectedAfter, instalment.amount) === 0) {
-        // The day it became whole is the latest of its receipts: they may be recorded out of order.
-        const collectedAt = new Date(
-          Math.max(
-            input.receivedAt.getTime(),
-            ...prior.map((r) => r.receivedAt.getTime()),
-          ),
-        );
-        await tx.invoiceInstalment.update({
-          where: { id: input.instalmentId },
-          data: { collectedAt },
-        });
-      }
-      const waiting = await tx.invoiceInstalment.count({
-        where: { invoiceId: input.invoiceId, collectedAt: null },
-      });
-      return {
-        outcome: 'recorded' as const,
-        receipt,
-        movement,
-        allCollected: waiting === 0,
-      };
-    });
+  /** One receipt on one instalment, in one transaction of its own. See `writePremiumReceipt`. */
+  recordReceipt(input: PremiumReceiptInput): Promise<PremiumReceiptOutcome> {
+    return this.prisma.client.$transaction((tx) =>
+      writePremiumReceipt(tx, input),
+    );
   }
 
   /**
@@ -1015,116 +988,569 @@ export class InvoiceRepository {
   }
 
   /**
-   * What goes to the insurer on one instalment, with its movement of money, in ONE transaction and
-   * under the invoice's lock. `Remittance.instalmentId` is unique: an instalment is sent once.
+   * 🔴 MODULE 8 — ONE TRANSFER TO AN INSURER, in ONE transaction (owner decision 241, points 1 and 3).
+   *
+   * It carries what is LEFT of the insurer's share of each instalment it names — premium, tax and
+   * fees, to the fils — on one numbered payment paper that keeps the REAL day of the transfer and
+   * its reference. One transfer may cover several instalments, of one invoice or of several, and
+   * says which: a `Remittance` and a movement of money for each.
+   *
+   * Every invoice it touches is locked first, in one order, so two transfers and a receipt on the
+   * same instalment take turns. Returns what happened rather than throwing: the service words it.
    */
-  recordRemittance(
-    input: {
-      invoiceId: string;
-      instalmentId: string;
-      insurerId: string;
-      moved: MovedMoney;
-      paymentChannelId: string | null;
-      remittedAt: Date;
-    } & Omit<MovementParties, 'insurerId'>,
-  ): Promise<
-    | {
-        outcome: 'recorded';
-        remittance: Remittance;
-        movement: MoneyMovement;
-        allRemitted: boolean;
-      }
-    | { outcome: 'already_sent' }
-    | { outcome: 'not_reconciled' }
-    | { outcome: 'not_collected_in_full' }
-    | { outcome: 'no_receipt' }
-    | { outcome: 'has_an_open_difference' }
-    | { outcome: 'cancelled' }
-  > {
+  recordInsurerTransfer(input: {
+    instalmentIds: readonly string[];
+    /** The day the money really left, as midnight UTC of the office's day. */
+    transferredOn: Date;
+    reference: string;
+    means: string | null;
+    paymentChannelId: string | null;
+    recordedByUserId: string;
+    /** Asked about a NEW transfer only, once its insurer is known and before anything is written:
+     * it throws where the channel named is not this insurer's or is closed. A repeat of a transfer
+     * already written is answered before it, so it still answers after the channel was closed. */
+    assertChannelUsable?: (insurerId: string) => void;
+  }): Promise<InsurerTransferOutcome> {
     return this.prisma.client.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id = ${input.invoiceId} FOR UPDATE`;
-      const invoice = await tx.invoice.findUniqueOrThrow({
-        where: { id: input.invoiceId },
-        select: { status: true },
+      const named = await tx.invoiceInstalment.findMany({
+        where: { id: { in: [...input.instalmentIds] } },
+        select: { id: true, invoiceId: true },
       });
-      if (invoice.status === 'CANCELLED') {
-        return { outcome: 'cancelled' as const };
+      if (named.length !== new Set(input.instalmentIds).size) {
+        return { outcome: 'unknown_instalment' as const };
       }
-      const instalment = await tx.invoiceInstalment.findUniqueOrThrow({
-        where: { id: input.instalmentId },
-        select: {
-          amount: true,
-          reconciledAt: true,
-          remittance: { select: { id: true } },
+      const invoiceIds = [...new Set(named.map((n) => n.invoiceId))].sort();
+      await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id IN (${Prisma.join(invoiceIds)}) ORDER BY id FOR UPDATE`;
+
+      // Read again, under the lock.
+      const instalments = await tx.invoiceInstalment.findMany({
+        where: { id: { in: [...input.instalmentIds] } },
+        orderBy: [{ invoiceId: 'asc' }, { sequence: 'asc' }],
+        include: {
           receipts: {
-            select: { id: true, amount: true },
+            select: { id: true, amount: true, receivedAt: true },
             orderBy: [{ receivedAt: 'asc' }, { id: 'asc' }],
           },
+          invoice: {
+            select: {
+              id: true,
+              status: true,
+              currency: true,
+              customerId: true,
+              policyId: true,
+              insurerShareRule: true,
+              policy: { select: { insurerId: true } },
+              openingBalance: { select: { insurerId: true } },
+            },
+          },
         },
       });
-      if (instalment.remittance) return { outcome: 'already_sent' as const };
-      const anchor = instalment.receipts[0];
-      if (!anchor) return { outcome: 'no_receipt' as const };
-      // ⛔ Never more than this customer paid: the rest would come out of other customers' money.
-      const received = sumMoney(instalment.receipts.map((r) => r.amount));
-      if (compareMoney(received, instalment.amount) < 0) {
-        return { outcome: 'not_collected_in_full' as const };
+
+      const refused = (
+        why: InsurerTransferRefusal,
+        n: (typeof instalments)[number],
+      ) => ({
+        outcome: 'refused' as const,
+        why,
+        instalmentId: n.id,
+        invoiceId: n.invoiceId,
+        sequence: n.sequence,
+      });
+
+      const insurerOf = (n: (typeof instalments)[number]) =>
+        n.invoice.policy?.insurerId ??
+        n.invoice.openingBalance?.insurerId ??
+        null;
+      const insurerId = insurerOf(instalments[0]);
+      for (const n of instalments) {
+        if (n.invoice.status === 'CANCELLED') return refused('cancelled', n);
+        if (!insurerOf(n)) return refused('no_insurer', n);
+        if (insurerOf(n) !== insurerId) return refused('another_insurer', n);
+        if (n.invoice.currency !== MONEY_CURRENCY) {
+          return refused('foreign_currency', n);
+        }
       }
-      if (
-        invoice.status === 'EXCEPTION_RAISED' ||
-        invoice.status === 'EXCEPTION_RESOLVED' ||
-        (await tx.reconciliationException.count({
-          where: {
-            invoiceId: input.invoiceId,
-            status: { not: 'resolved' },
-            OR: [{ instalmentId: null }, { instalmentId: input.instalmentId }],
-          },
-        })) > 0
-      ) {
-        return { outcome: 'has_an_open_difference' as const };
-      }
-      if (!instalment.reconciledAt) {
-        return { outcome: 'not_reconciled' as const };
+      if (!insurerId) return refused('no_insurer', instalments[0]);
+
+      // The same transfer sent again is the same transfer, whatever happened since.
+      const before = await tx.voucher.findFirst({
+        where: {
+          purpose: 'INSURER_TRANSFER',
+          writtenForOldMovement: false,
+          insurerId,
+          reference: input.reference,
+        },
+        select: { id: true, remittances: { select: { instalmentId: true } } },
+      });
+      if (before) {
+        const carried = new Set(before.remittances.map((r) => r.instalmentId));
+        const same =
+          carried.size === instalments.length &&
+          instalments.every((n) => carried.has(n.id));
+        return same
+          ? { outcome: 'same_transfer' as const, voucherId: before.id }
+          : { outcome: 'reference_taken' as const };
       }
 
-      const remittance = await tx.remittance.create({
-        data: {
-          receiptId: anchor.id,
-          instalmentId: input.instalmentId,
-          insurerId: input.insurerId,
-          amount: input.moved.amount,
-          paymentChannelId: input.paymentChannelId,
-          remittedAt: input.remittedAt,
-        },
+      input.assertChannelUsable?.(insurerId);
+      const lefts = instalments.map((n) => {
+        const received = sumMoney(n.receipts.map((r) => r.amount));
+        return insurerShareLeft(
+          n.invoice.insurerShareRule,
+          isClosedShort(n) ? { ...n, ...coveredByWhatWasPaid(n, received) } : n,
+        );
       });
-      const movement = await tx.moneyMovement.create({
-        data: {
-          kind: 'REMITTANCE',
-          fromSide: 'TRUST_ACCOUNT',
-          toSide: 'INSURER',
-          ...input.moved,
-          customerId: input.customerId,
-          insurerId: input.insurerId,
-          policyId: input.policyId,
-          recordedByUserId: input.recordedByUserId,
-          instalmentId: input.instalmentId,
-          remittanceId: remittance.id,
-          occurredAt: input.remittedAt,
-        },
+      const chequeAmount = sumMoney(lefts.map((l) => l.total));
+      const cheque =
+        input.means === 'cheque'
+          ? await findWrittenCheque(tx, {
+              chequeNumber: input.reference,
+              amount: chequeAmount,
+              insurerId,
+            })
+          : null;
+
+      let series: InvoiceSeries | null = null;
+      for (const [i, n] of instalments.entries()) {
+        const short = isClosedShort(n);
+        if (n.receipts.length === 0) return refused('no_receipt', n);
+        if (compareMoney(lefts[i].total, '0') <= 0)
+          return refused('already_sent', n);
+        // ⛔ Never more than this customer paid: the rest would come out of other customers' money.
+        const received = sumMoney(n.receipts.map((r) => r.amount));
+        if (!short && compareMoney(received, n.amount) < 0) {
+          return refused('not_collected_in_full', n);
+        }
+        if (
+          n.invoice.status === 'EXCEPTION_RAISED' ||
+          n.invoice.status === 'EXCEPTION_RESOLVED' ||
+          (await tx.reconciliationException.count({
+            where: {
+              invoiceId: n.invoiceId,
+              status: { not: 'resolved' },
+              OR: [{ instalmentId: null }, { instalmentId: n.id }],
+            },
+          })) > 0
+        ) {
+          return refused('has_an_open_difference', n);
+        }
+        // A debt closed short is never matched to its whole amount, so nothing waits for that.
+        if (!short && (!n.reconciledAt || !n.collectedAt)) {
+          return refused('not_reconciled', n);
+        }
+        // The money cannot have left before it came in.
+        const cameIn = Math.max(
+          ...n.receipts.map((r) => jordanDayOf(r.receivedAt).getTime()),
+        );
+        if (input.transferredOn.getTime() < cameIn) {
+          return refused('before_its_collection', n);
+        }
+        const mine = await seriesOfPolicy(tx, n.invoice.policyId);
+        if (series !== null && mine !== series) {
+          return refused('another_type_of_insurance', n);
+        }
+        series = mine;
+      }
+      if (series === null) return { outcome: 'unknown_instalment' as const };
+      if (input.means === 'cheque' && cheque === null) {
+        return { outcome: 'cheque_not_written' as const, amount: chequeAmount };
+      }
+
+      const trustAccountId = await openTrustAccountId(tx, series);
+      const voucher = await writeVoucher(tx, {
+        book: 'PAYMENT',
+        purpose: 'INSURER_TRANSFER',
+        series,
+        occurredOn: input.transferredOn,
+        means: input.means,
+        reference: input.reference,
+        totalAmount: sumMoney(lefts.map((l) => l.total)),
+        insurerId,
+        // One customer's money alone is named; a transfer for several names none.
+        customerId:
+          new Set(instalments.map((n) => n.invoice.customerId)).size === 1
+            ? instalments[0].invoice.customerId
+            : null,
+        trustAccountId,
+        recordedByUserId: input.recordedByUserId,
       });
-      await tx.invoiceInstalment.update({
-        where: { id: input.instalmentId },
-        data: { remittedAt: input.remittedAt },
-      });
-      const waiting = await tx.invoiceInstalment.count({
-        where: { invoiceId: input.invoiceId, remittedAt: null },
-      });
+      if (cheque) await tieCheque(tx, cheque, voucher, input.recordedByUserId);
+
+      const lines: InsurerTransferLine[] = [];
+      for (const [i, n] of instalments.entries()) {
+        const left = lefts[i];
+        const remittance = await tx.remittance.create({
+          data: {
+            receiptId: n.receipts[0].id,
+            instalmentId: n.id,
+            insurerId,
+            amount: left.total,
+            premiumPart: left.premium,
+            taxPart: left.tax,
+            feesPart: left.fees,
+            voucherId: voucher.id,
+            paymentChannelId: input.paymentChannelId,
+            remittedAt: input.transferredOn,
+          },
+        });
+        const movement = await tx.moneyMovement.create({
+          data: {
+            kind: 'REMITTANCE',
+            fromSide: 'TRUST_ACCOUNT',
+            toSide: 'INSURER',
+            // It leaves the trust account out of this customer's money.
+            heldFor: 'CUSTOMER',
+            voucherId: voucher.id,
+            trustAccountId,
+            amount: left.total,
+            currency: MONEY_CURRENCY,
+            amountInJod: left.total,
+            customerId: n.invoice.customerId,
+            insurerId,
+            policyId: n.invoice.policyId,
+            recordedByUserId: input.recordedByUserId,
+            instalmentId: n.id,
+            remittanceId: remittance.id,
+            occurredAt: input.transferredOn,
+          },
+        });
+        await tx.invoiceInstalment.update({
+          where: { id: n.id },
+          data: {
+            remittedPremium: { increment: left.premium },
+            remittedTax: { increment: left.tax },
+            remittedFees: { increment: left.fees },
+            // Of a debt closed short, the rest of the insurer's share has not gone.
+            ...(isClosedShort(n) ? {} : { remittedAt: input.transferredOn }),
+          },
+        });
+        lines.push({
+          remittance,
+          movement,
+          invoiceId: n.invoiceId,
+          instalmentId: n.id,
+          customerId: n.invoice.customerId,
+        });
+      }
+      const allRemitted: Record<string, boolean> = {};
+      for (const invoiceId of invoiceIds) {
+        allRemitted[invoiceId] =
+          (await tx.invoiceInstalment.count({
+            where: { invoiceId, remittedAt: null },
+          })) === 0;
+      }
       return {
         outcome: 'recorded' as const,
-        remittance,
-        movement,
-        allRemitted: waiting === 0,
+        voucher,
+        insurerId,
+        lines,
+        allRemitted,
       };
     });
   }
+
+  /** The instalments of one insurer that are collected, matched and still owe it something: what a
+   * transfer may carry. Oldest collection first. */
+  async findInstalmentsToRemit(scope: {
+    insurerId?: string;
+  }): Promise<InstalmentToRemit[]> {
+    const rows = await this.prisma.client.invoiceInstalment.findMany({
+      where: {
+        // One not yet matched is listed too: the law's days run from collecting, not from matching.
+        // And what was paid of a debt two people closed is the insurer's still (owner decision 242/2).
+        OR: [
+          { collectedAt: { not: null } },
+          { closedUncollectedAt: { not: null }, receipts: { some: {} } },
+        ],
+        remittedAt: null,
+        invoice: {
+          status: { notIn: ['CANCELLED'] },
+          ...(scope.insurerId
+            ? {
+                OR: [
+                  { policy: { insurerId: scope.insurerId } },
+                  { openingBalance: { insurerId: scope.insurerId } },
+                ],
+              }
+            : {}),
+        },
+      },
+      orderBy: [{ collectedAt: 'asc' }, { id: 'asc' }],
+      take: INSURER_PAYABLES_ROW_LIMIT,
+      include: {
+        remittances: { select: { id: true } },
+        receipts: { select: { amount: true, receivedAt: true } },
+        invoice: { include: INVOICE_LIST_INCLUDE },
+      },
+    });
+    return rows
+      .map((n) =>
+        isClosedShort(n)
+          ? {
+              ...n,
+              ...coveredByWhatWasPaid(
+                n,
+                sumMoney(n.receipts.map((r) => r.amount)),
+              ),
+            }
+          : n,
+      )
+      .filter((n) => !insurerShareIsSent(n.invoice.insurerShareRule, n));
+  }
 }
+
+export type PremiumReceiptInput = {
+  invoiceId: string;
+  instalmentId: string;
+  /** In the invoice's currency — what the instalment is credited with. */
+  amount: Prisma.Decimal;
+  /** What the customer handed over, in the currency it was in. */
+  moved: MovedMoney;
+  method: string | null;
+  /** The wallet, the employer or the financier behind the means. */
+  meansParty?: string | null;
+  /** None where the means gives none: cash. */
+  reference: string | null;
+  /** From a balance the office already holds: it never passes the bank. */
+  nonBank?: boolean;
+  /** True once a person said a second payment of the same amount on the same day is another one. */
+  anotherPayment?: boolean;
+  paymentChannelId: string | null;
+  /** The cheque the bank collected, where this receipt is its money. */
+  chequeId?: string;
+  receivedAt: Date;
+  /** Art. 16/ي/٨ — written with the receipt it was declared for, or not at all. */
+  declared?: DeclaredActRow | null;
+} & MovementParties;
+
+export type PremiumReceiptOutcome =
+  | {
+      outcome: 'recorded';
+      receipt: Receipt;
+      movement: MoneyMovement;
+      voucher: Voucher;
+      /** Every instalment of the invoice is collected now. */
+      allCollected: boolean;
+    }
+  | {
+      outcome: 'exceeds_instalment';
+      collectedBefore: Prisma.Decimal;
+      instalmentAmount: Prisma.Decimal;
+    }
+  | { outcome: 'cancelled' }
+  | { outcome: 'paid_direct' }
+  | { outcome: 'cheque_waiting' }
+  | { outcome: 'reference_taken' }
+  | { outcome: 'looks_repeated' };
+
+/**
+ * One receipt on one instalment, with its numbered paper and its movement of money, in the caller's
+ * transaction: money never moves without its row, and no row is written for money that did not move.
+ *
+ * The `SELECT … FOR UPDATE` on the parent `Invoice` serialises everything written about its money, so
+ * the running total and the reference are read again under the lock (`race-safe-invariants.md`): two
+ * receipts that would together pass the instalment's amount cannot both succeed.
+ *
+ * It answers what happened rather than throwing, so the service owns the refusal.
+ */
+export async function writePremiumReceipt(
+  tx: MoneyTx,
+  input: PremiumReceiptInput,
+): Promise<PremiumReceiptOutcome> {
+  await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id = ${input.invoiceId} FOR UPDATE`;
+
+  const invoice = await tx.invoice.findUniqueOrThrow({
+    where: { id: input.invoiceId },
+    select: { status: true },
+  });
+  // Read under the lock: a cancellation that committed first wins, and no money lands on it.
+  if (invoice.status === 'CANCELLED') return { outcome: 'cancelled' };
+  const instalment = await tx.invoiceInstalment.findUniqueOrThrow({
+    where: { id: input.instalmentId },
+    select: {
+      amount: true,
+      receipts: true,
+      directPayment: { select: { id: true } },
+      cheques: {
+        where: { status: { in: ['RECEIVED', 'DEPOSITED'] } },
+        select: { id: true, amount: true },
+      },
+    },
+  });
+  if (instalment.directPayment) return { outcome: 'paid_direct' };
+  const prior = instalment.receipts;
+  const day = jordanDayOf(input.receivedAt).getTime();
+  if (input.reference !== null) {
+    if (prior.some((r) => r.reference === input.reference)) {
+      return { outcome: 'reference_taken' };
+    }
+  } else if (
+    !input.anotherPayment &&
+    // Cash carries no reference, so the same amount the same day is asked about, never doubled.
+    prior.some(
+      (r) =>
+        r.reference === null &&
+        r.method === input.method &&
+        jordanDayOf(r.receivedAt).getTime() === day &&
+        compareMoney(r.amount, input.amount) === 0,
+    )
+  ) {
+    return { outcome: 'looks_repeated' };
+  }
+  const collectedBefore = sumMoney(prior.map((r) => r.amount));
+  const collectedAfter = addMoney(collectedBefore, input.amount);
+  if (compareMoney(collectedAfter, instalment.amount) > 0) {
+    return {
+      outcome: 'exceeds_instalment',
+      collectedBefore,
+      instalmentAmount: instalment.amount,
+    };
+  }
+  // A cheque in hand for the same money: with both of them the instalment would be paid twice, and the
+  // cheque could never be collected in the books.
+  const cheques = instalment.cheques.filter((c) => c.id !== input.chequeId);
+  if (
+    cheques.length > 0 &&
+    compareMoney(
+      sumMoney([collectedAfter, ...cheques.map((c) => c.amount)]),
+      instalment.amount,
+    ) > 0
+  ) {
+    return { outcome: 'cheque_waiting' };
+  }
+
+  // Module 8 item 4 — every receipt is on a numbered paper of its type of insurance.
+  const series = await seriesOfPolicy(tx, input.policyId);
+  const trustAccountId = await openTrustAccountId(tx, series);
+  const voucher = await writeVoucher(tx, {
+    book: 'RECEIPT',
+    purpose: 'PREMIUM_RECEIPT',
+    series,
+    occurredOn: jordanDayOf(input.receivedAt),
+    means: input.method,
+    meansParty: input.meansParty ?? null,
+    reference: input.reference,
+    nonBank: input.nonBank,
+    totalAmount: input.amount,
+    customerId: input.customerId,
+    insurerId: input.insurerId,
+    trustAccountId,
+    recordedByUserId: input.recordedByUserId,
+  });
+  const receipt = await tx.receipt.create({
+    data: {
+      invoiceId: input.invoiceId,
+      instalmentId: input.instalmentId,
+      amount: input.amount,
+      method: input.method,
+      reference: input.reference,
+      paymentChannelId: input.paymentChannelId,
+      receivedAt: input.receivedAt,
+      voucherId: voucher.id,
+    },
+  });
+  const movement = await tx.moneyMovement.create({
+    data: {
+      kind: 'RECEIPT',
+      fromSide: 'CUSTOMER',
+      toSide: 'TRUST_ACCOUNT',
+      // It stands in the trust account under this customer's name until it goes to the insurer.
+      heldFor: 'CUSTOMER',
+      voucherId: voucher.id,
+      trustAccountId,
+      ...input.moved,
+      customerId: input.customerId,
+      insurerId: input.insurerId,
+      policyId: input.policyId,
+      recordedByUserId: input.recordedByUserId,
+      instalmentId: input.instalmentId,
+      receiptId: receipt.id,
+      occurredAt: input.receivedAt,
+    },
+  });
+  if (input.declared) {
+    await tx.declaredAct.create({
+      data: {
+        ...input.declared,
+        entity: 'Receipt',
+        entityId: receipt.id,
+        transactionRef: `سند قبض ${voucherNumberText(voucher)}`,
+      },
+    });
+  }
+
+  if (compareMoney(collectedAfter, instalment.amount) === 0) {
+    // The day it became whole is the latest of its receipts: they may be recorded out of order.
+    const collectedAt = new Date(
+      Math.max(
+        input.receivedAt.getTime(),
+        ...prior.map((r) => r.receivedAt.getTime()),
+      ),
+    );
+    await tx.invoiceInstalment.update({
+      where: { id: input.instalmentId },
+      data: { collectedAt },
+    });
+  }
+  const waiting = await tx.invoiceInstalment.count({
+    where: { invoiceId: input.invoiceId, collectedAt: null },
+  });
+  return {
+    outcome: 'recorded',
+    receipt,
+    movement,
+    voucher,
+    allCollected: waiting === 0,
+  };
+}
+
+export type InstalmentToRemit = Prisma.InvoiceInstalmentGetPayload<{
+  include: {
+    remittances: { select: { id: true } };
+    receipts: { select: { amount: true; receivedAt: true } };
+    invoice: { include: typeof INVOICE_LIST_INCLUDE };
+  };
+}>;
+
+/** Why a transfer to an insurer was not written, about one instalment. */
+export type InsurerTransferRefusal =
+  | 'cancelled'
+  | 'no_insurer'
+  | 'another_insurer'
+  | 'another_type_of_insurance'
+  | 'foreign_currency'
+  | 'already_sent'
+  | 'no_receipt'
+  | 'not_collected_in_full'
+  | 'has_an_open_difference'
+  | 'not_reconciled'
+  | 'before_its_collection';
+
+export interface InsurerTransferLine {
+  remittance: Remittance;
+  movement: MoneyMovement;
+  invoiceId: string;
+  instalmentId: string;
+  customerId: string;
+}
+
+export type InsurerTransferOutcome =
+  | {
+      outcome: 'recorded';
+      voucher: Voucher;
+      insurerId: string;
+      lines: InsurerTransferLine[];
+      /** By invoice: every instalment of it has gone now. */
+      allRemitted: Record<string, boolean>;
+    }
+  | { outcome: 'same_transfer'; voucherId: string }
+  | { outcome: 'reference_taken' }
+  | { outcome: 'unknown_instalment' }
+  | { outcome: 'cheque_not_written'; amount: Prisma.Decimal }
+  | {
+      outcome: 'refused';
+      why: InsurerTransferRefusal;
+      instalmentId: string;
+      invoiceId: string;
+      sequence: number;
+    };

@@ -13,6 +13,7 @@ import { MODULE10 } from './translations/module10';
 import { MODULE3 } from './translations/module3';
 import { MODULE4 } from './translations/module4';
 import { MODULE7 } from './translations/module7';
+import { MODULE8 } from './translations/module8';
 import { MODULE13 } from './translations/module13';
 import { MODULE15 } from './translations/module15';
 import { MODULE15_PROGRAM } from './translations/module15-program';
@@ -33,6 +34,7 @@ import { MODULE18_LEFT_C } from './translations/module18-left-c';
 import { MODULE18_RENEWAL } from './translations/module18-renewal';
 import { MODULE18_RENEWAL_RECORD } from './translations/module18-renewal-record';
 import { MODULE18_RENEWAL_WORK } from './translations/module18-renewal-work';
+import { UNSAVED_PAPER } from './translations/unsavedPaper';
 import { MODULE19_PART0 } from './translations/module19-part0';
 import { MODULE19_OFFICE } from './translations/module19-office';
 import { MODULE19_COMPANY } from './translations/module19-company';
@@ -105,6 +107,7 @@ describe('the merged dictionary', () => {
     'module3.ts': MODULE3,
     'module4.ts': MODULE4,
     'module7.ts': MODULE7,
+    'module8.ts': MODULE8,
     'module13.ts': MODULE13,
     'module15.ts': MODULE15,
     'module15-program.ts': MODULE15_PROGRAM,
@@ -125,6 +128,7 @@ describe('the merged dictionary', () => {
     'module18-renewal.ts': MODULE18_RENEWAL,
     'module18-renewal-record.ts': MODULE18_RENEWAL_RECORD,
     'module18-renewal-work.ts': MODULE18_RENEWAL_WORK,
+    'unsavedPaper.ts': UNSAVED_PAPER,
     'module19-part0.ts': MODULE19_PART0,
     'module19-office.ts': MODULE19_OFFICE,
     'module19-company.ts': MODULE19_COMPANY,

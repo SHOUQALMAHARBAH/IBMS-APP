@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsIn,
   IsISO8601,
   IsOptional,
@@ -13,7 +14,8 @@ import {
   trimIfString,
   trimmedOrUndefined,
 } from '../../../common/dto.util';
-import { RECEIPT_METHODS } from '../finance.config';
+import { PAYMENT_MEANS } from '../payment-means';
+import { MoneyDeclarationDto } from './money-declaration.dto';
 import { EXCHANGE_RATE } from '../instalments';
 
 /**
@@ -25,11 +27,10 @@ import { EXCHANGE_RATE } from '../instalments';
  * silent write-off (`ibms-brain/meta/lex/money-decimal-jod.md`). The invoice
  * only walks `INVOICED -> COLLECTED` on the instalment that completes it.
  *
- * `reference` is MANDATORY — see the field. With several receipts legitimately
- * allowed per invoice, it is the only thing that can tell a retry from a
- * genuine second payment of the same amount.
+ * With several receipts allowed on an instalment, `reference` is what tells a retry from a second
+ * payment of the same amount — and where the means has none, a person does (`anotherPayment`).
  */
-export class RecordReceiptDto {
+export class RecordReceiptDto extends MoneyDeclarationDto {
   /** Module 7 item 5 — the instalment it is paid on. Needed when the invoice has more than one. */
   @IsOptional()
   @Transform(emptyStringToUndefined)
@@ -44,14 +45,20 @@ export class RecordReceiptDto {
   })
   amount!: string;
 
-  /** How it was received. Optional. When `paymentChannelId` is also supplied,
+  /** How it was received (module 8 item 3). When `paymentChannelId` is also supplied,
    * `method` is derived from the channel and any conflicting value is a 422. */
   @IsOptional()
   @Transform(trimIfString)
-  @IsIn([...RECEIPT_METHODS], {
-    message: `method must be one of: ${RECEIPT_METHODS.join(', ')}`,
+  @IsIn([...PAYMENT_MEANS], {
+    message: `method must be one of: ${PAYMENT_MEANS.join(', ')}`,
   })
   method?: string;
+
+  /** The wallet, the employer or the financing company, where the means has one. */
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @Length(1, 120)
+  meansParty?: string;
 
   /** Process 38 — the approved customer `PaymentChannel` the money came in on.
    * Optional; when set it must be an `active` channel belonging to the
@@ -66,31 +73,18 @@ export class RecordReceiptDto {
   @IsISO8601()
   receivedAt?: string;
 
-  /** The client's payment/bank/voucher reference for this instalment, and the
-   * IDEMPOTENCY KEY for this endpoint (partial UNIQUE per invoice, migration
-   * 20260909160000).
-   *
-   * MANDATORY, and that is a deliberate reversal. It was optional — "a cash
-   * collection may have none" — which left the cash path with NO duplicate
-   * protection at all once `Receipt.invoiceId @unique` was dropped for
-   * instalments. The row lock on the parent Invoice serialises concurrent
-   * writes but does not DEDUPLICATE them, and the partial UNIQUE only covers
-   * `reference IS NOT NULL`. So a retried or double-clicked 400.000 cash
-   * instalment against a 1,000.000 invoice recorded TWICE — two Receipts and
-   * two `in` ClientFundsLedgerEntry rows, client funds overstated by 400.000,
-   * no exception raised — and the client's genuine remaining 600.000 was then
-   * refused as an over payment, so the invoice could never be completed
-   * either. That is the P0 in IMPROVEMENTS.md §2 which migration
-   * 20260909160000's own header claims to have supplied a replacement for.
-   *
-   * A cash collection has a teller/voucher/receipt-book number: that is a real
-   * business artefact a broker already issues, not a burden invented here. */
-  @Transform(trimIfString)
-  @Length(1, 120, {
-    message:
-      'reference is required — the payment/bank/voucher reference doubles as the idempotency key that stops a retried instalment being booked twice',
-  })
-  reference!: string;
+  /** The payment's own reference, taken once on an instalment: a retry with the same one changes
+   * nothing. Each means says whether it has one (`PAYMENT_MEANS_NEEDS`); cash has none, and there the
+   * same amount on the same day is asked about instead (`anotherPayment`). */
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @Length(1, 120)
+  reference?: string;
+
+  /** A person said this is a second payment, not the same one pressed twice. */
+  @IsOptional()
+  @IsBoolean()
+  anotherPayment?: boolean;
 
   /** Module 7 item 8 — the currency the client paid in. Left out, it is the invoice's own. */
   @IsOptional()

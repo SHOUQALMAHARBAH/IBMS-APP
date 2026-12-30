@@ -33,6 +33,12 @@ const obligation = (
   insurerName: `Insurer ${insurerId}`,
   insurerNameAr: `شركة ${insurerId}`,
   premiumAmount: new Prisma.Decimal(premium),
+  taxAmount: new Prisma.Decimal(0),
+  feesAmount: new Prisma.Decimal(0),
+  remittedPremium: new Prisma.Decimal(0),
+  remittedTax: new Prisma.Decimal(0),
+  remittedFees: new Prisma.Decimal(0),
+  insurerShareRule: 'PREMIUM_TAX_FEES',
   collectedAt,
   isOpeningBalance: false,
 });

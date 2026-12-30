@@ -1,8 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  NotFoundException,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type { InsurerPerformanceScore } from '@ibms/db';
 import { InsurerPerformanceService } from './insurer-performance.service';
@@ -54,7 +51,6 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
       .fn()
       .mockResolvedValue({ row: SCORE_ROW, wasCreated: true }),
     findMany: vi.fn().mockResolvedValue([SCORE_ROW]),
-    findLatest: vi.fn().mockResolvedValue(SCORE_ROW),
     ...over.repo,
   };
   /* Item 1 — the one resolver for an insurer's name. Returns a REAL Map rather than an empty one,
@@ -243,7 +239,7 @@ describe('InsurerPerformanceService.computeScores', () => {
   });
 });
 
-describe('InsurerPerformanceService.list / latest', () => {
+describe('InsurerPerformanceService.list', () => {
   it('list() passes filters through and derives the view', async () => {
     const { service, repo } = makeService();
     const rows = await service.list({ insurerId: 'insurer-1' });
@@ -252,15 +248,6 @@ describe('InsurerPerformanceService.list / latest', () => {
       periodLabel: undefined,
     });
     expect(rows[0].id).toBe('score-1');
-  });
-
-  it('latest() 404s when no score has ever been computed', async () => {
-    const { service } = makeService({
-      repo: { findLatest: vi.fn().mockResolvedValue(null) },
-    });
-    await expect(service.latest('insurer-1')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
   });
 });
 

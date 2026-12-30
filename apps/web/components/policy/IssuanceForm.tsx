@@ -277,7 +277,11 @@ export function IssuanceForm({
 
       <FormSection title={t('policyIssuedDocumentsHeading')}>
         <FormCell>
-          <DocumentRowsEditor rows={papers} setRows={setPapers} />
+          <DocumentRowsEditor
+            rows={papers}
+            setRows={setPapers}
+            formAddress={`/policies/${policy.id}`}
+          />
         </FormCell>
       </FormSection>
 

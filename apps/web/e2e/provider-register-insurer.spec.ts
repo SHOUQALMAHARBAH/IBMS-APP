@@ -190,7 +190,11 @@ async function fillValidForm(page: Page) {
  * a direct click waits for a button the reader has not reached.
  */
 async function revealSubmit(page: Page, label: string): Promise<void> {
-  const button = page.getByRole('button', { name: label });
+  // With a paper chosen and not saved yet, the same button says «Save with the paper» (owner
+  // decision 241/5). It is one button either way, and its own test reads which words it carries.
+  const button = page
+    .getByRole('button', { name: label })
+    .or(page.getByRole('button', { name: 'Save with the paper' }));
   await reveal(page, button);
   await button.click();
 }

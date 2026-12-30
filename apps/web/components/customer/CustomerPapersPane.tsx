@@ -3,8 +3,11 @@
 import { useState } from 'react';
 import {
   addCustomerDocument,
+  CUSTOMER_PAPER_KINDS,
   openCustomerDocument,
+  sayCustomerDocumentKind,
   type CustomerDocument,
+  type CustomerPaperKind,
   type DocumentClassification,
 } from '../../lib/customer/customer-api';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
@@ -12,6 +15,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { useFieldErrors } from '../../lib/i18n/use-field-errors';
 import type { UploadedPaper } from '../../lib/paper/paper-api';
 import { PaperOpen } from '../paper/PaperOpen';
+import { OpenForUnsavedPaper } from '../paper/OfferedPapers';
 import { PaperUpload } from '../paper/PaperUpload';
 import {
   ActForm,
@@ -24,6 +28,8 @@ import {
   Select,
   SidePanel,
 } from '../ui';
+import { CustomerPaperKindField } from './CustomerPaperKindField';
+import { IdentityPaperOpen } from './IdentityPaperOpen';
 import { repeatableRowStyle } from './customer.styles';
 
 const CLASSIFICATIONS: readonly DocumentClassification[] = [
@@ -31,40 +37,130 @@ const CLASSIFICATIONS: readonly DocumentClassification[] = [
   'HIGHLY_CONFIDENTIAL',
 ];
 
+/** They show the national number: the api opens them with the code that reveals it, and a reason. */
+const IDENTITY_KINDS: readonly CustomerPaperKind[] = [
+  'IDENTITY_CARD',
+  'PASSPORT',
+];
+const isIdentity = (kind: CustomerPaperKind | null): boolean =>
+  kind === null || IDENTITY_KINDS.includes(kind);
+
+/**
+ * WHAT A PAPER IS — said where nobody has said it, and corrected where it was said wrongly.
+ *
+ * Until it is said the paper is treated as an identity paper (the api's own default). A picture of a
+ * card filed as «another paper» opens to everyone who reads the file, so whoever takes the papers closes
+ * it again. The other way needs the code that shows the number: nobody renames a paper to open it.
+ */
+function SayPaperKind({
+  customerId,
+  documentId,
+  current,
+  canReveal,
+  onSaid,
+}: {
+  customerId: string;
+  documentId: string;
+  current: CustomerPaperKind | null;
+  canReveal: boolean;
+  onSaid: () => Promise<void> | void;
+}) {
+  const { t } = useLanguage();
+  const [kind, setKind] = useState<CustomerPaperKind | ''>('');
+  const [busy, setBusy] = useState(false);
+  const labels = { kind: t('customerPaperKindLabel') };
+  const errors = useFieldErrors(labels);
+  const kinds = CUSTOMER_PAPER_KINDS.filter(
+    (k) =>
+      k !== current &&
+      (canReveal || !isIdentity(current) || IDENTITY_KINDS.includes(k)),
+  );
+
+  async function say() {
+    if (kind === '') return;
+    setBusy(true);
+    errors.clear();
+    try {
+      await sayCustomerDocumentKind(customerId, documentId, kind);
+      await onSaid();
+    } catch (err) {
+      errors.capture(err, 'customerPaperKindSaveError');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <ActForm
+      labels={labels}
+      onValidSubmit={() => void say()}
+      submitLabel={t('customerPaperKindSave')}
+      busy={busy}
+      variant="secondary"
+      size="sm"
+      serverError={errors.fieldError}
+      submitTestId={`customer-paper-kind-save-${documentId}`}
+      data-customer-paper-say-kind={documentId}
+    >
+      <CustomerPaperKindField
+        value={kind}
+        onChange={setKind}
+        hint={t(
+          current === null
+            ? 'customerPaperKindNotSaidHint'
+            : 'customerPaperKindCorrectHint',
+        )}
+        kinds={kinds}
+        error={errors.fieldError('kind')}
+        testId={`customer-paper-kind-${documentId}`}
+      />
+      {errors.banner ? <p role="alert">{errors.banner}</p> : null}
+    </ActForm>
+  );
+}
+
 /** THE CUSTOMER'S PAPERS: each opened by whoever reads the file, one added by whoever takes KYC. */
 export function CustomerPapersPane({
   customerId,
   documents,
   canAdd,
+  canReveal,
   onAdded,
 }: {
   customerId: string;
   documents: CustomerDocument[];
   canAdd: boolean;
+  /** Holds the code that shows the full national number: the picture of the card shows it too. */
+  canReveal: boolean;
   onAdded: () => Promise<void> | void;
 }) {
   const { t } = useLanguage();
   const [adding, setAdding] = useState(false);
+  const [correcting, setCorrecting] = useState<string | null>(null);
   const [paper, setPaper] = useState<UploadedPaper | null>(null);
   const [classification, setClassification] =
     useState<DocumentClassification>('CONFIDENTIAL');
+  const [kind, setKind] = useState<CustomerPaperKind | ''>('');
   const [busy, setBusy] = useState(false);
   const labels = {
     paperId: t('m7PaperFile'),
+    kind: t('customerPaperKindLabel'),
     classification: t('customerWizardClassificationLabel'),
   };
   const errors = useFieldErrors(labels);
 
   async function add() {
-    if (paper === null) return;
+    if (paper === null || kind === '') return;
     setBusy(true);
     errors.clear();
     try {
       await addCustomerDocument(customerId, {
         paperId: paper.id,
         classification,
+        kind,
       });
       setPaper(null);
+      setKind('');
       setAdding(false);
       await onAdded();
     } catch (err) {
@@ -76,6 +172,8 @@ export function CustomerPapersPane({
 
   return (
     <div data-testid="customer-pane-documents">
+      {/* Opened from the bell for a paper left behind: the same panel, with the paper offered in it. */}
+      {canAdd ? <OpenForUnsavedPaper onArrive={() => setAdding(true)} /> : null}
       <Card title={t('customerDocumentsHeading')}>
         {canAdd ? (
           <Button
@@ -95,12 +193,54 @@ export function CustomerPapersPane({
             <strong>
               <bdi>{d.fileName}</bdi>
             </strong>{' '}
-            — {t(ENUM_LABEL.DocumentClassification[d.classification])}{' '}
-            <PaperOpen
-              doc={d}
-              fetchPaper={() => openCustomerDocument(customerId, d.id)}
-              testId={`customer-paper-open-${d.id}`}
-            />
+            — {t(ENUM_LABEL.DocumentClassification[d.classification])}
+            {/* A row from before papers were uploaded has no file and so no kind to speak of. */}
+            {d.category === 'CUSTOMER_PAPER' ? (
+              <span data-customer-paper-kind={d.id}>
+                {' — '}
+                {d.customerPaperKind === null
+                  ? t('customerPaperKindNotSaid')
+                  : t(ENUM_LABEL.CustomerPaperKind[d.customerPaperKind])}
+              </span>
+            ) : null}{' '}
+            {d.opensWithReason ? (
+              <IdentityPaperOpen
+                customerId={customerId}
+                doc={d}
+                mayReveal={canReveal}
+              />
+            ) : (
+              <PaperOpen
+                doc={d}
+                fetchPaper={() => openCustomerDocument(customerId, d.id)}
+                testId={`customer-paper-open-${d.id}`}
+              />
+            )}
+            {!(canAdd || canReveal) ||
+            d.category !== 'CUSTOMER_PAPER' ? null : d.customerPaperKind ===
+                null || correcting === d.id ? (
+              <SayPaperKind
+                key={d.customerPaperKind}
+                customerId={customerId}
+                documentId={d.id}
+                current={d.customerPaperKind}
+                canReveal={canReveal}
+                onSaid={async () => {
+                  setCorrecting(null);
+                  await onAdded();
+                }}
+              />
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => setCorrecting(d.id)}
+                data-testid={`customer-paper-kind-correct-${d.id}`}
+              >
+                {t('customerPaperKindCorrect')}
+              </Button>
+            )}
           </div>
         ))}
       </Card>
@@ -129,7 +269,17 @@ export function CustomerPapersPane({
                 value={paper}
                 onChange={setPaper}
                 error={errors.fieldError('paperId')}
+                formAddress={`/customers/${customerId}?pane=documents`}
                 testId="customer-paper"
+              />
+            </FormCell>
+            <FormCell span={12}>
+              <CustomerPaperKindField
+                value={kind}
+                onChange={setKind}
+                hint={t('customerPaperKindHint')}
+                error={errors.fieldError('kind')}
+                testId="customer-paper-kind"
               />
             </FormCell>
             <FormCell span={12}>

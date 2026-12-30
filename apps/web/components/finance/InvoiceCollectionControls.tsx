@@ -1,17 +1,14 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import {
-  recordRemittance,
-  reconcileInvoice,
-  type Invoice,
-} from '../../lib/finance/invoice-api';
+import { reconcileInvoice, type Invoice } from '../../lib/finance/invoice-api';
 import { Button } from '../ui/Button';
 import { waitingFor } from '../../lib/finance/instalments';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { formatMoney } from '../../lib/i18n/format';
 import { ReceiptForm } from './ReceiptForm';
+import { RemittanceForm } from './RemittanceForm';
 
 /**
  * 🔴 THE COLLECTION CYCLE'S THREE CONTROLS, IN ONE PLACE — DECISION 167/13.
@@ -63,6 +60,7 @@ export function InvoiceCollectionControls({
   onDone,
   busy,
   receiptForm,
+  only,
   run,
   receiptLabelKey,
   reconcileLabelKey,
@@ -93,10 +91,17 @@ export function InvoiceCollectionControls({
    * would let the next table caller get the 400px row back by forgetting a line; a required
    * union makes each screen say which it is, and `tsc` names any that does not.
    *
-   * ⛔ ONLY THE RECEIPT FORM IS AFFECTED. The reconcile and remittance branches are already a
-   * single button each, and putting a button behind a button is a click for nothing.
+   * ⛔ THE RECONCILE BRANCH IS NOT AFFECTED: it is a single button, and putting a button behind a
+   * button is a click for nothing.
+   *
+   * MODULE 8 (owner decision 241/3) — the remittance is a FORM now too: the real day of the transfer
+   * and the bank's reference. So a cell shows its one named button and the caller opens the same
+   * panel, told which of the two acts it was opened for.
    */
-  receiptForm: 'inline' | { openPanel: () => void };
+  receiptForm:
+    'inline' | { openPanel: (act: 'receipt' | 'remittance') => void };
+  /** A panel opened for one act draws that act alone. Absent draws whatever the invoice waits for. */
+  only?: 'receipt' | 'remittance';
   /*
    * 🔴 `okMsg` IS OPTIONAL — WALK FINDING F3. The caller owns the runner and therefore owns where
    * the confirmation appears; these controls own only the WORDS, because they own the acts. ⛔ A
@@ -135,7 +140,9 @@ export function InvoiceCollectionControls({
   // A table cell offers the first instalment that waits; the invoice's own page offers them all.
   const upTo = receiptForm === 'inline' ? undefined : 1;
   const toReconcile = waitingFor(invoice, 'reconcile').slice(0, upTo);
-  const toRemit = waitingFor(invoice, 'remittance').slice(0, upTo);
+  const toRemit = waitingFor(invoice, 'remittance');
+  const shows = (act: 'receipt' | 'remittance') =>
+    only === undefined || only === act;
   const named = (label: string, sequence: number) =>
     inParts
       ? t('m7InsActOn', { الفعل: label, الرقم: String(sequence) })
@@ -162,13 +169,16 @@ export function InvoiceCollectionControls({
           variant="secondary"
           size="sm"
           disabled={busy}
-          onClick={receiptForm.openPanel}
+          onClick={() => receiptForm.openPanel('receipt')}
           data-open-receipt={invoice.id}
         >
           {t('invRecordReceiptButton')}
         </Button>
       ) : null}
-      {canRecordReceipt && owed.length > 0 && receiptForm === 'inline' ? (
+      {canRecordReceipt &&
+      owed.length > 0 &&
+      receiptForm === 'inline' &&
+      shows('receipt') ? (
         <ReceiptForm
           invoice={invoice}
           owed={owed}
@@ -179,7 +189,7 @@ export function InvoiceCollectionControls({
         />
       ) : null}
 
-      {canRecordReceipt
+      {canRecordReceipt && only === undefined
         ? toReconcile.map((instalment) => (
             <Button
               key={instalment.id}
@@ -207,39 +217,40 @@ export function InvoiceCollectionControls({
       {/* ⛔ `canRecordRemittance`, NOT `canRecordReceipt` — the route requires `remittance.record`
           and `FinanceSection` gated this on the receipt code, so it was a button that could only
           403 for a holder of one and not the other. See the header. */}
-      {canRecordRemittance
-        ? toRemit.map((instalment) => (
-            <Button
-              key={instalment.id}
-              variant={receiptForm === 'inline' ? 'primary' : 'secondary'}
-              size="sm"
-              disabled={busy}
-              data-record-remittance={invoice.id}
-              data-instalment={String(instalment.sequence)}
-              onClick={() =>
-                void run(async () => {
-                  const result = await recordRemittance(
-                    invoice.id,
-                    instalment.id,
-                  );
-                  await onDone();
-                  return result;
-                }, t('financeCreateError'))
-              }
-            >
-              {named(
-                t(remitLabelKey, {
-                  amount: formatMoney(
-                    instalment.premiumAmount,
-                    language,
-                    invoice.currency,
-                  ),
-                }),
-                instalment.sequence,
-              )}
-            </Button>
-          ))
-        : null}
+      {canRecordRemittance && toRemit.length > 0 && receiptForm !== 'inline' ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={busy}
+          onClick={() => receiptForm.openPanel('remittance')}
+          data-open-remittance={invoice.id}
+          data-instalment={String(toRemit[0].sequence)}
+        >
+          {named(
+            t(remitLabelKey, {
+              amount: formatMoney(
+                toRemit[0].insurerShare.left,
+                language,
+                invoice.currency,
+              ),
+            }),
+            toRemit[0].sequence,
+          )}
+        </Button>
+      ) : null}
+      {canRecordRemittance &&
+      toRemit.length > 0 &&
+      receiptForm === 'inline' &&
+      shows('remittance') ? (
+        <RemittanceForm
+          invoice={invoice}
+          waiting={toRemit}
+          busy={busy}
+          run={run}
+          onDone={onDone}
+          submitLabelKey={remitLabelKey}
+        />
+      ) : null}
     </div>
   );
 }

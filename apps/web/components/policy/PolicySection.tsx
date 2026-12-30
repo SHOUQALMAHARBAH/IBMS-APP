@@ -457,6 +457,7 @@ export function PolicySection({
                 rows={attachDocs}
                 setRows={setAttachDocs}
                 required
+                formAddress={`/opportunities/${opportunity.id}?pane=policy`}
               />
             </ActForm>
           ) : null}

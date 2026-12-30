@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { EmployeePerformanceService } from './employee-performance.service';
 import { ComputeEmployeePerformanceDto } from './dto/compute-employee-performance.dto';
@@ -41,11 +41,5 @@ export class EmployeePerformanceController {
   @Get()
   list(@Query() query: ListEmployeePerformanceQueryDto) {
     return this.performance.list(query);
-  }
-
-  @RequirePermissions('employee-performance.view')
-  @Get(':employeeId/latest')
-  latest(@Param('employeeId') employeeId: string) {
-    return this.performance.latest(employeeId);
   }
 }

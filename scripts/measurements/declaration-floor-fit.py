@@ -115,6 +115,7 @@ DB_FLOORS = {
     # nothing rewrites.
     ("CustomerReturn", "reason"),
     ("BackupDeletionRequest", "reason"),
+    ("UncollectedDebtClosure", "reason"),
     # MODULE 11 item 13 — why somebody takes a copy of the whole office's data. The same shape: a
     # person's written reason for an act, kept on a row nothing rewrites.
     ("OfficeDataExport", "reason"),

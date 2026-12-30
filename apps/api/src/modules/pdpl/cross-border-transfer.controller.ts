@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CrossBorderTransferService } from './cross-border-transfer.service';
 import { CreateCrossBorderTransferDto } from './dto/create-cross-border-transfer.dto';
@@ -29,11 +29,5 @@ export class CrossBorderTransferController {
   @Get()
   list(@Query() query: ListCrossBorderTransfersQueryDto) {
     return this.transfers.list(query);
-  }
-
-  @RequirePermissions('cross-border-transfer.approve')
-  @Get(':id')
-  get(@Param('id') id: string) {
-    return this.transfers.get(id);
   }
 }

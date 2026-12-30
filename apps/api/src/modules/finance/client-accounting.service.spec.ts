@@ -9,6 +9,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 function makeService(rows: OutstandingInvoiceRow[]) {
   const invoices = {
     loadOutstandingReceivables: vi.fn().mockResolvedValue(rows),
+    closedUncollected: vi.fn().mockResolvedValue(new Prisma.Decimal('0')),
   };
   const service = new ClientAccountingService(
     invoices as unknown as InvoiceRepository,

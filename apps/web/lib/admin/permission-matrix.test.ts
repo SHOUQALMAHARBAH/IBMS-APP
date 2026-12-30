@@ -255,7 +255,8 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
     // 303 → 305 — module 7’s two.
     // 305 → 311 — module 11’s six.
     // 311 → 314 — module 18’s three codes for renewal.
-    expect(PERMISSION_CATALOGUE.length).toBe(314);
+    // 314 → 323 — module 8’s nine codes for the money that is not the office's.
+    expect(PERMISSION_CATALOGUE.length).toBe(323);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -303,8 +304,9 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        `dpo-officer`, each a `read` + `manage` pair; its other four codes are toggles. */
     /* 36 → 37 and 89 → 91 ON 2026-12-28 — module 11's `dpia-assessment` is a `read` + `manage` pair;
        its `sign`, the two of `backup-deletion` and `office-data.export` are toggles. */
-    expect(crud.length).toBe(37);
-    expect(crud.flatMap(codesOfRow).length).toBe(91);
+    /* 37 → 38 and 91 → 93 ON 2026-12-30 — module 8's `trust-account`, a `read` + `manage` pair. */
+    expect(crud.length).toBe(38);
+    expect(crud.flatMap(codesOfRow).length).toBe(93);
     // 160, not 161: `provider.office-state.read` is PLATFORM-scoped since item (j)'s gap closure
     // and the matrix no longer offers it — so the toggle list loses exactly the one code it added.
     /*
@@ -408,8 +410,9 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * 207 → 209 with module 7's two.
        * 209 → 213 with four of module 11's six.
        * 213 → 216 with module 18's three, each one act beside the `renewal` family's own row.
+       * 216 → 223 with seven of module 8's nine; the other two are `trust-account`.
        */
-      216,
+      223,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

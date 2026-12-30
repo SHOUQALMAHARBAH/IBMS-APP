@@ -282,6 +282,8 @@ export interface PolicyPersonInput {
   role: PolicyPartyRole;
   fullName: string;
   address?: string;
+  /** A beneficiary's share in per cent (decision 241/4). */
+  sharePercent?: string;
 }
 
 /** A policy that resembles this one. The id, number and customer are null where the reader may not open it. */
@@ -314,6 +316,8 @@ export interface PolicyParty {
   role: PolicyPartyRole;
   fullName: string;
   address: string | null;
+  /** A beneficiary's share in per cent, or null where none was written (decision 241/4). */
+  sharePercent: string | null;
   effectiveFrom: string;
   effectiveTo: string | null;
   sourceEndorsementId: string | null;

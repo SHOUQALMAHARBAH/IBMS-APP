@@ -19,6 +19,22 @@ export function OpeningBalanceLine({ amount }: { amount: string | undefined }) {
   );
 }
 
+/** Module 8 item 15 — a debt two people closed as never to be collected, under its own name and in no
+ * other figure. Its rows are on the unpaid-premiums screen. */
+export function ClosedUncollectedLine({
+  amount,
+}: {
+  amount: string | undefined;
+}) {
+  const { t, language } = useLanguage();
+  if (!amount || Number(amount) === 0) return null;
+  return (
+    <p style={quietLineStyle} data-closed-uncollected-line="">
+      {t('m8ClosedApart', { المبلغ: formatMoney(amount, language) })}
+    </p>
+  );
+}
+
 /** The opening balances of an accounts screen, under the new business and never added to it. */
 export function OpeningBalancesCard({
   nameLabel,

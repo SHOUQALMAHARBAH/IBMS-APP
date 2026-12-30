@@ -13,14 +13,10 @@ import { SlaPolicyService } from './sla-policy.service';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
-import {
-  AddMovingHolidayDto,
-  CreateSlaHolidayDto,
-  PauseSlaTimerDto,
-} from './dto/sla-policy.dto';
+import { CreateSlaHolidayDto, PauseSlaTimerDto } from './dto/sla-policy.dto';
 
 /**
- * The running SLA clock: status, pause/resume, and the working calendar the
+ * The running SLA clock: pause/resume, and the working calendar the
  * business-day math walks.
  *
  * `sla.policy.read` to look, `sla.timer.pause` to stop or restart a clock.
@@ -36,15 +32,6 @@ export class SlaTimerController {
     private readonly policies: SlaPolicyRepository,
     private readonly policyService: SlaPolicyService,
   ) {}
-
-  /** Where a timer stands, with the provenance of its deadline attached: a
-   * screen showing BREACHED needs to say whether what was breached is the law
-   * or an internal target. */
-  @RequirePermissions('sla.policy.read')
-  @Get('timers/:id/status')
-  status(@Param('id') id: string) {
-    return this.timers.checkSlaStatus(id);
-  }
 
   @RequirePermissions('sla.timer.pause')
   @Post('timers/:id/pause')
@@ -93,27 +80,12 @@ export class SlaTimerController {
    * An office's OWN holidays are `POST /calendar/holidays`.
    */
 
-  /**
-   * Enter a moving occasion from the year's official announcement: a start date, which
-   * the server expands to the occasion's own length (Eid al-Adha is five days, Eid
-   * al-Fitr four). The length comes from the vocabulary rather than the request so an
-   * officer does not have to remember which is which.
-   *
-   * The DATE is never computed. Jordan's Islamic holidays are set by announcement and
-   * can differ by a day from any calendar conversion.
+  /*
+   * ⛔ THE ONE-PRESS «ENTER THIS OCCASION» ROUTE IS GONE TOO (module 8, left from module 7). It wrote
+   * each day under the occasion's ENGLISH name, and its button left the screen in message 73-b
+   * row 21 for that reason. An office enters an Eid through `POST /calendar/holidays`, with its own
+   * Arabic name and its days; «what this year still owes» says which occasion and how many.
    */
-  @RequirePermissions('sla.holiday.create')
-  @Post('holidays/occasion')
-  addOccasion(
-    @Body() dto: AddMovingHolidayDto,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return this.policyService.createMovingOccasion(
-      dto.occasionKey,
-      dto.startDate,
-      user,
-    );
-  }
 
   @RequirePermissions('sla.holiday.create')
   @Post('holidays')

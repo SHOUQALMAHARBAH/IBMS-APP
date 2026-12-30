@@ -1,0 +1,148 @@
+import type { Prisma } from '@ibms/db';
+import { compareMoney, sumMoney } from '../../common/money.util';
+import { latinDigits } from '../customer/import/import-template.config';
+
+/**
+ * MODULE 8 item 14 — THE BANK'S STATEMENT AGAINST THE OFFICE'S NUMBERED PAPERS, GROSS TO GROSS.
+ *
+ * A line and a paper are the same movement when they carry the same reference, go the same way and are
+ * of the same amount to the fils. One line may be several papers (a customer who paid two instalments in
+ * one transfer): their amounts together are the line's.
+ *
+ *  - the same reference and another amount is a DIFFERENCE, never a match;
+ *  - a line no reference explains is a DIFFERENCE too, however like a paper its amount is: a person says
+ *    which paper it is (`nearest` puts the likely ones first).
+ *
+ * Pure. ⛔ Nothing here closes anything or drops a fils.
+ */
+export interface BankLine {
+  id: string;
+  /** In above zero, out below it. */
+  amount: Prisma.Decimal;
+  reference: string | null;
+  description: string | null;
+  bookedOn: Date;
+}
+
+export interface NumberedPaper {
+  id: string;
+  book: 'RECEIPT' | 'PAYMENT';
+  totalAmount: Prisma.Decimal;
+  reference: string | null;
+  occurredOn: Date;
+  insurerId: string | null;
+}
+
+export interface MatchingResult {
+  matches: { lineId: string; voucherIds: string[] }[];
+  differences: {
+    kind: 'BANK_LINE_WITHOUT_PAPER' | 'BANK_LINE_AMOUNT_DIFFERS';
+    lineId: string;
+    /** The one paper of that reference, where there is one. */
+    voucherId: string | null;
+    theirAmount: Prisma.Decimal;
+    ourAmount: Prisma.Decimal;
+    insurerId: string | null;
+  }[];
+}
+
+/** A reference shorter than this is looked for in its own column only, not inside the bank's words. */
+const LONG_ENOUGH_FOR_THE_DESCRIPTION = 5;
+
+export function foldReference(reference: string | null): string {
+  return latinDigits(reference ?? '')
+    .toUpperCase()
+    .replace(/[^\p{L}\p{N}]/gu, '');
+}
+
+export function signedAmount(paper: NumberedPaper): Prisma.Decimal {
+  return paper.book === 'RECEIPT' ? paper.totalAmount : paper.totalAmount.neg();
+}
+
+export function matchStatement(
+  lines: readonly BankLine[],
+  papers: readonly NumberedPaper[],
+): MatchingResult {
+  const result: MatchingResult = { matches: [], differences: [] };
+  const free = new Map(papers.map((p) => [p.id, p]));
+  for (const line of lines) {
+    const mine = foldReference(line.reference);
+    const words = wordsOf(line.description);
+    const named = [...free.values()].filter((paper) => {
+      if ((paper.book === 'RECEIPT') !== line.amount.greaterThan(0)) {
+        return false;
+      }
+      const theirs = foldReference(paper.reference);
+      if (theirs === '') return false;
+      return (
+        theirs === mine ||
+        (theirs.length >= LONG_ENOUGH_FOR_THE_DESCRIPTION && words.has(theirs))
+      );
+    });
+    const same = paperOrAll(named, line.amount);
+    if (same !== null) {
+      result.matches.push({
+        lineId: line.id,
+        voucherIds: same.map((p) => p.id),
+      });
+      for (const p of same) free.delete(p.id);
+      continue;
+    }
+    const insurers = new Set(named.map((p) => p.insurerId));
+    result.differences.push({
+      kind:
+        named.length > 0
+          ? 'BANK_LINE_AMOUNT_DIFFERS'
+          : 'BANK_LINE_WITHOUT_PAPER',
+      lineId: line.id,
+      voucherId: named.length === 1 ? named[0].id : null,
+      theirAmount: line.amount,
+      ourAmount: sumMoney(named.map(signedAmount)),
+      insurerId: insurers.size === 1 ? [...insurers][0] : null,
+    });
+  }
+  return result;
+}
+
+/** One paper of exactly that amount, or all of that reference together. */
+function paperOrAll(
+  named: readonly NumberedPaper[],
+  amount: Prisma.Decimal,
+): readonly NumberedPaper[] | null {
+  if (named.length === 0) return null;
+  const alone = named.filter(
+    (p) => compareMoney(signedAmount(p), amount) === 0,
+  );
+  // Two papers of the same reference and amount: which one is a person's to say.
+  if (alone.length === 1) return alone;
+  if (alone.length > 1) return null;
+  return compareMoney(sumMoney(named.map(signedAmount)), amount) === 0
+    ? named
+    : null;
+}
+
+function wordsOf(description: string | null): ReadonlySet<string> {
+  return new Set(
+    (description ?? '')
+      .split(/[\s,;:()/\\|]+/)
+      .map(foldReference)
+      .filter((word) => word !== ''),
+  );
+}
+
+/** The papers a person is offered for a line, the likeliest first: the same amount, then the nearest day. */
+export function nearest(
+  line: BankLine,
+  papers: readonly NumberedPaper[],
+): NumberedPaper[] {
+  const days = (p: NumberedPaper) =>
+    Math.abs(p.occurredOn.getTime() - line.bookedOn.getTime());
+  const sameAmount = (p: NumberedPaper) =>
+    compareMoney(signedAmount(p), line.amount) === 0;
+  return papers
+    .filter((p) => (p.book === 'RECEIPT') === line.amount.greaterThan(0))
+    .sort(
+      (a, b) =>
+        Number(sameAmount(b)) - Number(sameAmount(a)) || days(a) - days(b),
+    );
+}

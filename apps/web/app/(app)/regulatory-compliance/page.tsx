@@ -5,6 +5,7 @@ import { CapitalSplitSection } from '../../../components/module6/CapitalSplitSec
 import { errorStyle } from '../../../components/auth/auth-form.styles';
 import {
   ActForm,
+  DateField,
   DateInput,
   ErrorState,
   SkeletonList,
@@ -12,6 +13,7 @@ import {
   Td,
   Th,
   Tr,
+  Field,
   Form,
   Ltr,
   TextInput,
@@ -64,8 +66,10 @@ import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { Button } from '../../../components/ui/Button';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { Select } from '../../../components/ui/Select';
+import { OpenForUnsavedPaper } from '../../../components/paper/OfferedPapers';
 import { PaperUpload } from '../../../components/paper/PaperUpload';
 import { PaperOpen } from '../../../components/paper/PaperOpen';
+import { SaveWithPaperLabel } from '../../../components/ui/save-with-paper';
 import type { UploadedPaper } from '../../../lib/paper/paper-api';
 
 /**
@@ -541,6 +545,8 @@ export default function RegulatoryCompliancePage() {
 
   return (
     <main style={pageStackStyle}>
+      {/* The bell opens this screen for a licence paper left behind: its tab comes forward. */}
+      <OpenForUnsavedPaper onArrive={() => setTab('licence')} />
       <SettingsPage
         title={t('rcHeading')}
         description={t('rcIntro')}
@@ -1106,20 +1112,26 @@ export default function RegulatoryCompliancePage() {
               {/* Write-once: art. 11 measures lateness from the filing date, so the control disappears
                   once one is recorded rather than offering an edit the API would refuse. */}
               {canManage && !license.renewalRequestedAt ? (
-                <div style={{ marginTop: '0.5rem' }} data-renewal-filing="">
+                <Form
+                  labels={{
+                    renewalRequestedAt: t('rcRenewalRequestedAtLabel'),
+                    proofPaperId: t('rcRenewalProofLabel'),
+                    renewalReference: t('rcRenewalReferenceLabel'),
+                  }}
+                  onValidSubmit={() => void submitRenewalRequest()}
+                  data-renewal-filing=""
+                >
                   {/* 🔴 ITEM 8 — the heading that separates this section from the regulator's own
                       recorded decisions above it. Two subjects, two headings. */}
                   <h3 style={licenceSubHeadingStyle}>
                     {t('rcRenewalFilingHeading')}
                   </h3>
-                  <label style={labelStyle}>
-                    {t('rcRenewalRequestedAtLabel')}
-                    <DateInput
-                      aria-label={t('rcRenewalRequestedAtLabel')}
-                      value={renewalRequestedAt}
-                      onChange={(e) => setRenewalRequestedAt(e.target.value)}
-                    />
-                  </label>
+                  <DateField
+                    label={t('rcRenewalRequestedAtLabel')}
+                    name="renewalRequestedAt"
+                    value={renewalRequestedAt}
+                    onChange={setRenewalRequestedAt}
+                  />
                   {/*
                     🔴 OWNER DECISION 128 — THE PROOF OPENS ISSUANCE, NOT THE DATE.
                     «الإثبات يفتح، لا التاريخ.» Before this decision a date typed into the field
@@ -1142,31 +1154,35 @@ export default function RegulatoryCompliancePage() {
                       name="proofPaperId"
                       value={renewalProofPaper}
                       onChange={setRenewalProofPaper}
+                      // One of the two is refused without the other.
+                      required={renewalReference.trim() !== ''}
+                      formAddress="/regulatory-compliance"
                       testId="license-renewal-proof-paper"
                     />
                   </div>
-                  <label style={labelStyle}>
-                    {t('rcRenewalReferenceLabel')}
-                    <TextInput
-                      type="text"
-                      aria-label={t('rcRenewalReferenceLabel')}
-                      data-renewal-reference=""
-                      value={renewalReference}
-                      onChange={(e) => setRenewalReference(e.target.value)}
-                    />
-                  </label>
+                  <Field
+                    label={t('rcRenewalReferenceLabel')}
+                    name="renewalReference"
+                    required={renewalProofPaper !== null}
+                  >
+                    {(props) => (
+                      <TextInput
+                        {...props}
+                        name="renewalReference"
+                        required={renewalProofPaper !== null}
+                        data-renewal-reference=""
+                        value={renewalReference}
+                        onChange={(e) => setRenewalReference(e.target.value)}
+                      />
+                    )}
+                  </Field>
                   {/* A stable hook, added with decision 153 §٢ row ٣: this screen now renders two
                       controls whose labels both open «تسجيل», and a test that located either by
                       text would follow whichever the DOM happened to give it first. */}
-                  <button
-                    type="button"
-                    data-renewal-file=""
-                    disabled={busy}
-                    onClick={() => void submitRenewalRequest()}
-                  >
+                  <Button type="submit" data-renewal-file="" loading={busy}>
                     {t('rcRecordRenewalButton')}
-                  </button>
-                </div>
+                  </Button>
+                </Form>
               ) : null}
               {/*
                 🔴 OWNER DECISION 242 — A FILING RECORDED WITHOUT ITS PROOF HAD NO WAY TO TAKE ONE.
@@ -1181,7 +1197,14 @@ export default function RegulatoryCompliancePage() {
                 never a policy's renewal.
               */}
               {canManage && license.renewalRequestedAt && renewalProof === null ? (
-                <div data-renewal-proof-later="">
+                <Form
+                  labels={{
+                    laterProofPaperId: t('rcRenewalProofLabel'),
+                    laterReference: t('rcRenewalReferenceLabel'),
+                  }}
+                  onValidSubmit={() => void submitLaterProof()}
+                  data-renewal-proof-later=""
+                >
                   <h3 style={licenceSubHeadingStyle}>
                     {t('m18cRenewalProofLaterHeading')}
                   </h3>
@@ -1191,41 +1214,35 @@ export default function RegulatoryCompliancePage() {
                     name="laterProofPaperId"
                     value={laterProofPaper}
                     onChange={setLaterProofPaper}
+                    required
+                    formAddress="/regulatory-compliance"
                     testId="license-renewal-proof-later-paper"
                   />
-                  <label style={labelStyle}>
-                    {t('rcRenewalReferenceLabel')}
-                    <TextInput
-                      type="text"
-                      aria-label={t('rcRenewalReferenceLabel')}
-                      data-renewal-proof-later-reference=""
-                      value={laterReference}
-                      onChange={(e) => setLaterReference(e.target.value)}
-                    />
-                  </label>
+                  <Field
+                    label={t('rcRenewalReferenceLabel')}
+                    name="laterReference"
+                    required
+                  >
+                    {(props) => (
+                      <TextInput
+                        {...props}
+                        name="laterReference"
+                        required
+                        data-renewal-proof-later-reference=""
+                        value={laterReference}
+                        onChange={(e) => setLaterReference(e.target.value)}
+                      />
+                    )}
+                  </Field>
                   <Button
-                    type="button"
+                    type="submit"
                     variant="primary"
                     data-renewal-proof-attach=""
-                    disabled={
-                      busy ||
-                      laterProofPaper === null ||
-                      laterReference.trim() === ''
-                    }
-                    disabledReason={
-                      laterProofPaper === null
-                        ? t('errRequired', { الخانة: t('rcRenewalProofLabel') })
-                        : laterReference.trim() === ''
-                          ? t('errRequired', {
-                              الخانة: t('rcRenewalReferenceLabel'),
-                            })
-                          : undefined
-                    }
-                    onClick={() => void submitLaterProof()}
+                    loading={busy}
                   >
                     {t('m18cRenewalProofAttach')}
                   </Button>
-                </div>
+                </Form>
               ) : null}
               {/*
                 OWNER DECISION 136(ب) — the sentence for an office that may not issue because nobody
@@ -1352,6 +1369,7 @@ export default function RegulatoryCompliancePage() {
                 required
                 value={certificatePaper}
                 onChange={setCertificatePaper}
+                formAddress="/regulatory-compliance"
                 testId="license-certificate-paper"
               />
               <label style={labelStyle}>
@@ -1377,11 +1395,13 @@ export default function RegulatoryCompliancePage() {
                 />
               </label>
               <button type="submit" disabled={busy} style={{ marginTop: '0.3rem' }}>
-                {busy
-                  ? t('rcSavingButton')
-                  : license
-                    ? t('rcRenewButton')
-                    : t('rcCreateButton')}
+                <SaveWithPaperLabel busy={busy}>
+                  {busy
+                    ? t('rcSavingButton')
+                    : license
+                      ? t('rcRenewButton')
+                      : t('rcCreateButton')}
+                </SaveWithPaperLabel>
               </button>
             </Form>
           ) : null}

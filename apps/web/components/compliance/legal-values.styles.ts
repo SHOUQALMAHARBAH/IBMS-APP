@@ -69,6 +69,13 @@ export const officeValuesReminderNoteStyle: CSSProperties = {
   margin: 0,
 };
 
+/** One figure's declarations, one under the other, in the office screen's side panel. */
+export const officeValuesHistoryStackStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-3)',
+  minWidth: 0,
+};
+
 /** The save/cancel pair at the foot of a side panel. */
 export const legalValuesFooterStyle: CSSProperties = {
   display: 'flex',

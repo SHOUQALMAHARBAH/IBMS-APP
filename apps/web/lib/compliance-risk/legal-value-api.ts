@@ -91,22 +91,18 @@ export function listLegalValuesInForce(): Promise<LegalValueRow[]> {
   return apiGet('/legal-values');
 }
 
-/*
- * ⛔ THERE IS NO CLIENT FOR `GET /legal-values/:code/history`, AND THAT IS DELIBERATE.
+/**
+ * Everything declared for one code, newest window first — the provider's rows for it, where there
+ * are any, beside this office's own.
  *
- * One was written and REMOVED the same hour, because `check:unreachable-routes` named it: the
- * dead-only-by-helper figure rose 9 → 10 with the message «a client function written with no
- * control». It was right — nothing on either screen calls it.
- *
- * ⟶ And nothing needs to. The provider screen's table IS the dated history (decision 173 row 2's
- *   columns include «انتهى العمل به في», so `GET /legal-values/instrument` already returns every
- *   row), and the office screen shows the three codes' CURRENT state, which is what decision 138
- *   is about.
- *
- * ⚠️ The ROUTE stays: `legal-value.read`'s own shipped description promises the whole dated
- * history, and that promise is to an office account calling the api, not to a screen. Deleting a
- * route to satisfy a gate about CLIENTS would be the wrong half.
+ * The office screen opens it from a figure's row (module 8). A client for this route was once
+ * written with no control and removed for that reason; the control is what was missing: the list
+ * reads only what is in force today, so a declaration dated ahead, and the value applied before the
+ * present one, were on no screen.
  */
+export function listLegalValueHistory(code: string): Promise<LegalValueRow[]> {
+  return apiGet(`/legal-values/${code}/history`);
+}
 
 export interface DeclareInstrumentValueInput {
   code: string;

@@ -3,14 +3,23 @@
 import { useEffect, useState } from 'react';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
-import { formatDate } from '../../lib/i18n/format';
+import { formatDate, formatNumber } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import {
   listDocumentsWithoutAnOwner,
   type OwnerlessDocument,
 } from '../../lib/record-life/office-records-api';
-import { EmptyState, ErrorState, SkeletonList, Table, Td, Th, Tr } from '../ui';
+import {
+  Badge,
+  EmptyState,
+  ErrorState,
+  SkeletonList,
+  Table,
+  Td,
+  Th,
+  Tr,
+} from '../ui';
 import { Pagination } from '../ui/Pagination';
 import {
   cfLineStyle,
@@ -21,6 +30,8 @@ import {
 /* MODULE 11 item 8 — a document that belongs to nothing: listed for a person, deleted by nobody. */
 
 const PAGE_SIZE = 25;
+/** From here on the days are drawn as urgent: the notice before a deletion is two days. */
+const URGENT_DAYS = 2;
 const KIND = ENUM_LABEL.DocumentCategory as Record<string, TranslationKey>;
 
 export function OwnerlessDocumentsPanel() {
@@ -69,6 +80,7 @@ export function OwnerlessDocumentsPanel() {
                 <Th>{t('m11rColKind')}</Th>
                 <Th>{t('m11rColUploadedBy')}</Th>
                 <Th>{t('m11rColDate')}</Th>
+                <Th>{t('unsavedPaperColDeletion')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -85,6 +97,32 @@ export function OwnerlessDocumentsPanel() {
                   </Td>
                   <Td data-cell-label={t('m11rColDate')}>
                     {formatDate(row.createdAt, language)}
+                  </Td>
+                  {/* Decision 241/5: only a paper left unsaved in a form is deleted, and it says when. */}
+                  <Td
+                    data-cell-label={t('unsavedPaperColDeletion')}
+                    data-ownerless-deletion={row.id}
+                  >
+                    {row.unsavedPaper === null ? (
+                      t('unsavedPaperNeverDeleted')
+                    ) : row.unsavedPaper.daysLeft === null ? (
+                      t('unsavedPaperKeptByDraft')
+                    ) : (
+                      <Badge
+                        tone={
+                          row.unsavedPaper.daysLeft <= URGENT_DAYS
+                            ? 'danger'
+                            : 'warning'
+                        }
+                      >
+                        {t('m11PaperDaysLeft', {
+                          الأيام: formatNumber(
+                            row.unsavedPaper.daysLeft,
+                            language,
+                          ),
+                        })}
+                      </Badge>
+                    )}
                   </Td>
                 </Tr>
               ))}

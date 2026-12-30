@@ -88,23 +88,6 @@ describe('PiPolicyService.recordClaimsHistory (Process 53-54)', () => {
   });
 });
 
-describe('PiPolicyService.getCurrent (Process 53-54)', () => {
-  it('404s when nothing has ever been logged', async () => {
-    const { service } = makeService({
-      repo: { findCurrent: vi.fn().mockResolvedValue(null) },
-    });
-    await expect(service.getCurrent()).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
-  });
-
-  it('returns the current record with isCurrent true', async () => {
-    const { service } = makeService();
-    const v = await service.getCurrent();
-    expect(v.isCurrent).toBe(true);
-  });
-});
-
 describe('PiPolicyService.get / list (Process 53-54)', () => {
   it('get() 404s an unknown id', async () => {
     const { service } = makeService({

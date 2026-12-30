@@ -278,6 +278,10 @@ test.describe('live — module 7: left from module 4, walk 3, and decision 237',
     await panel.getByTestId('customer-paper-submit').click();
     await expect(panel).toContainText('أدخل ');
     await addPaper(panel, 'customer-paper');
+    // Module 8: what the paper is, is asked. A commercial register opens as every paper did.
+    await panel
+      .getByTestId('customer-paper-kind')
+      .selectOption('COMMERCIAL_REGISTER');
     await panel.getByTestId('customer-paper-submit').click();
     await expect(panel).toBeHidden({ timeout: 30_000 });
     await expect(pane).toContainText('ورقة-تجريبية.pdf');

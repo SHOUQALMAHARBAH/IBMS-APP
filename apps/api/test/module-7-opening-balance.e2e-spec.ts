@@ -1,3 +1,4 @@
+import { transferToday } from './utils/transfer';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -236,6 +237,7 @@ describe('collecting one, and the reports', () => {
       [nobody, '90.000'],
     ] as const) {
       const paid = await post(`/invoices/${row.id}/receipt`, {
+        method: 'bank_transfer',
         amount,
         reference: `${row.id}-R`,
       });
@@ -255,14 +257,19 @@ describe('collecting one, and the reports', () => {
     expect(owed.totals).toEqual(before.totals);
     expect(owed.openingBalances.totals.outstandingAmount).toBe('250.000');
 
-    const sent = await post(`/invoices/${named.id}/remittance`);
+    const sent = await post(
+      `/invoices/${named.id}/remittance`,
+      transferToday(),
+    );
     expect(sent.status, JSON.stringify(sent.body)).toBe(201);
     expect(
       await rawPrisma.remittance.findFirstOrThrow({
         where: { receipt: { invoiceId: named.id } },
       }),
     ).toMatchObject({ insurerId });
-    await post(`/invoices/${nobody.id}/remittance`).expect(422);
+    await post(`/invoices/${nobody.id}/remittance`, transferToday()).expect(
+      422,
+    );
   });
 
   it('a line of the insurer’s statement is compared where the debt names him', async () => {

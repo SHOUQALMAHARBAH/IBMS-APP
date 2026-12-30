@@ -34,6 +34,7 @@ import { ClientDecisionSection } from '../../../../components/client-decision/Cl
 import { QuotationValiditySection } from '../../../../components/module6/QuotationValiditySection';
 import { PlacementFollowUpSection } from '../../../../components/module6/PlacementFollowUpSection';
 import { PolicySection } from '../../../../components/policy/PolicySection';
+import { OpenForUnsavedPaper } from '../../../../components/paper/OfferedPapers';
 import { EndorsementSection } from '../../../../components/policy/EndorsementSection';
 import { ClaimSection } from '../../../../components/policy/ClaimSection';
 import { FinanceSection } from '../../../../components/policy/FinanceSection';
@@ -328,10 +329,6 @@ export default function OpportunityDetailPage() {
   const canDeliverPolicy = hasPermission(user, 'policy.deliver');
   const canManageEndorsement = hasPermission(user, 'endorsement.create');
   const canApproveRefund = hasPermission(user, 'refund.approve');
-  // Finance pays the approved refund. Separate from the approval on purpose and by grant: `refund.approve`
-  // goes to Manager or Finance, `refund.disburse` to Finance alone — so approving and paying are not one
-  // capability, which is the whole point of a maker/checker pair having a payment step after it.
-  const canDisburseRefund = hasPermission(user, 'refund.disburse');
   const canInvoice = hasPermission(user, 'invoice.create');
   const canCollect = hasPermission(user, 'receipt.record');
   /*
@@ -703,6 +700,15 @@ export default function OpportunityDetailPage() {
               </div>
             ) : null}
 
+            {/* The bell opens this record for a paper left behind in one of its panes: that pane comes
+                forward, whichever one was open. */}
+            <OpenForUnsavedPaper
+              onArrive={(address) => {
+                const asked = address.get('pane');
+                if (asked !== null && (PANE_KEYS as readonly string[]).includes(asked))
+                  setPane(asked as PaneKey);
+              }}
+            />
             {pane === 'policy' ? (
               <div data-testid="opportunity-pane-policy">
             <PolicySection
@@ -722,7 +728,6 @@ export default function OpportunityDetailPage() {
               opportunityId={opportunity.id}
               canManage={canManageEndorsement}
               canApproveRefund={canApproveRefund}
-              canDisburseRefund={canDisburseRefund}
               canDiscard={canDiscardEndorsement}
               // Part 4 — from `/auth/me`, so the section can decide whether to ask the approver for a reason.
               dutySegregationMode={user.dutySegregationMode ?? 'SEGREGATED'}
@@ -762,6 +767,7 @@ export default function OpportunityDetailPage() {
             */}
             <ConsentCaptureWidget
               customerId={opportunity.customerId}
+              formAddress={`/opportunities/${opportunity.id}?pane=claims`}
               purpose="CLAIMS"
               label={t('oppClaimsConsentLabel')}
             />

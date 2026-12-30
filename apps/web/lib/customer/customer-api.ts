@@ -227,6 +227,15 @@ export interface CreateUboInput {
 
 export type DocumentClassification = 'CONFIDENTIAL' | 'HIGHLY_CONFIDENTIAL';
 
+/** What a paper of the file is (module 8, owner decision 241/6). */
+export const CUSTOMER_PAPER_KINDS = [
+  'IDENTITY_CARD',
+  'PASSPORT',
+  'COMMERCIAL_REGISTER',
+  'OTHER',
+] as const;
+export type CustomerPaperKind = (typeof CUSTOMER_PAPER_KINDS)[number];
+
 export interface CustomerDocument {
   id: string;
   category: string;
@@ -234,12 +243,22 @@ export interface CustomerDocument {
   fileName: string;
   storageRef: string;
   createdAt: string;
+  /** Null where nobody has said what the paper is. */
+  customerPaperKind: CustomerPaperKind | null;
+  /**
+   * The api's own answer to «does this picture show the national number»: an identity card, a
+   * passport, or a paper nobody has said the kind of. Such a paper opens with the code and the
+   * written reason the number itself asks for.
+   */
+  opensWithReason: boolean;
 }
 
 export interface CreateCustomerDocumentInput {
   classification: DocumentClassification;
   /** The answer of `uploadPaper`. */
   paperId: string;
+  /** Absent only for a row of a draft kept before the kind was asked. */
+  kind?: CustomerPaperKind;
 }
 
 export type RevealableField =
@@ -407,6 +426,31 @@ export function openCustomerDocument(
 ): Promise<Blob> {
   return apiFetchBlob(
     `/customers/${encodeURIComponent(customerId)}/documents/${encodeURIComponent(documentId)}/content`,
+  );
+}
+
+/** The picture of an identity card or a passport: opened with a written reason, which is recorded. */
+export function revealCustomerDocument(
+  customerId: string,
+  documentId: string,
+  reason: string,
+): Promise<Blob> {
+  return apiPost(
+    `/customers/${encodeURIComponent(customerId)}/documents/${encodeURIComponent(documentId)}/reveal`,
+    { reason },
+    { answer: 'file' },
+  );
+}
+
+/** Says what a paper is, where nobody has. Said once. */
+export function sayCustomerDocumentKind(
+  customerId: string,
+  documentId: string,
+  kind: CustomerPaperKind,
+): Promise<CustomerDocument> {
+  return apiPost(
+    `/customers/${encodeURIComponent(customerId)}/documents/${encodeURIComponent(documentId)}/kind`,
+    { kind },
   );
 }
 
@@ -615,6 +659,7 @@ export interface OnboardingDraftDocument {
   fileName?: string;
   paperId?: string;
   classification?: DocumentClassification;
+  kind?: CustomerPaperKind;
 }
 
 export interface OnboardingDraftBody {

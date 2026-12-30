@@ -1,0 +1,143 @@
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsUUID,
+  Length,
+  Matches,
+  Max,
+  Min,
+  ValidateIf,
+} from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import {
+  emptyStringToUndefined,
+  MONEY_STRING,
+  trimIfString,
+  trimmedOrUndefined,
+} from '../../../common/dto.util';
+import { DAY } from '../money-day';
+import { MoneyDeclarationDto } from './money-declaration.dto';
+
+import { CHEQUE_LIST_STATES, type ChequeListState } from '../cheque.config';
+const dayMessage = (field: string) => ({
+  message: `${field} must be a calendar date, YYYY-MM-DD`,
+});
+
+export class RecordChequeDto extends MoneyDeclarationDto {
+  @IsIn(['INCOMING', 'OUTGOING'])
+  direction!: 'INCOMING' | 'OUTGOING';
+
+  @Transform(trimIfString)
+  @Length(1, 60)
+  chequeNumber!: string;
+
+  @Transform(trimIfString)
+  @Length(2, 120)
+  bankName!: string;
+
+  @Transform(trimIfString)
+  @Matches(MONEY_STRING, {
+    message: 'amount must be a decimal amount with at most 3 places',
+  })
+  amount!: string;
+
+  @Transform(trimIfString)
+  @Matches(DAY, dayMessage('dueDate'))
+  dueDate!: string;
+
+  /** The day it was received, or written. */
+  @Transform(trimIfString)
+  @Matches(DAY, dayMessage('occurredOn'))
+  occurredOn!: string;
+
+  /** Who drew a cheque that was received; who a written one is payable to. */
+  @Transform(trimIfString)
+  @Length(2, 200)
+  holderName!: string;
+
+  /** For one received: the instalment it pays, which names its customer. */
+  @ValidateIf((o: RecordChequeDto) => o.direction === 'INCOMING')
+  @IsUUID()
+  instalmentId?: string;
+
+  /** For one written: the insurer it goes to, or the customer. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsUUID()
+  insurerId?: string;
+
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsUUID()
+  customerId?: string;
+
+  /** Its picture, uploaded first. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsUUID()
+  paperId?: string;
+}
+
+export class ChequeStepDto {
+  @IsIn([
+    'DEPOSITED',
+    'COLLECTED',
+    'RETURNED',
+    'HANDED_OVER',
+    'CASHED',
+    'VOIDED',
+  ])
+  to!:
+    | 'DEPOSITED'
+    | 'COLLECTED'
+    | 'RETURNED'
+    | 'HANDED_OVER'
+    | 'CASHED'
+    | 'VOIDED';
+
+  @Transform(trimIfString)
+  @Matches(DAY, dayMessage('occurredOn'))
+  occurredOn!: string;
+
+  /** Why the bank returned it. */
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @Length(2, 500)
+  reason?: string;
+}
+
+export class ChequeInstalmentsQueryDto {
+  @IsUUID()
+  customerId!: string;
+}
+
+export class ChequesQueryDto {
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsIn(['INCOMING', 'OUTGOING'])
+  direction?: 'INCOMING' | 'OUTGOING';
+
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsIn(CHEQUE_LIST_STATES)
+  state?: ChequeListState;
+
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @Length(1, 120)
+  search?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  page?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  pageSize?: number;
+}

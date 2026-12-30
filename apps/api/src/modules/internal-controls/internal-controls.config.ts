@@ -72,6 +72,7 @@ export const DECLARED_ACT_RELATIONS: Record<
   Refund_maker_checker_distinct: ['combinedDutyAct'],
   DisposalBatch_maker_checker_distinct: ['combinedDutyAct'],
   BackupDeletionRequest_maker_checker_distinct: ['combinedDutyAct'],
+  UncollectedDebtClosure_maker_checker_distinct: ['combinedDutyAct'],
   RetentionScheduleItem_maker_checker_distinct: ['combinedDutyAct'],
   DataSharingApproval_maker_checker_distinct: ['combinedDutyAct'],
   DataProcessingAgreement_maker_checker_distinct: ['combinedDutyAct'],

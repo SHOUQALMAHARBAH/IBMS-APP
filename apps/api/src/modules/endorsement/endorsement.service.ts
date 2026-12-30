@@ -423,9 +423,13 @@ export class EndorsementService {
         ),
       );
     }
+    this.contracts.checkBeneficiaryShares(
+      people.map((person) => person.sharePercent ?? null),
+    );
     return people.map((person) => ({
       fullName: person.fullName,
       address: person.address ?? null,
+      sharePercent: person.sharePercent ?? null,
     }));
   }
 
@@ -1084,7 +1088,14 @@ export class EndorsementService {
     }
 
     const e = refund.endorsement;
-    if (e.status !== 'REFUND_APPROVAL_PENDING') {
+    // MODULE 8 item 11 — the insurer's own credit replaced the amount somebody approved, so the approval
+    // is asked for again on a change that is applied already.
+    const askedAgain =
+      (e.status === 'APPLIED' || e.status === 'CLIENT_NOTIFIED') &&
+      refund.approvedByUserId === null &&
+      refund.paidAt === null &&
+      refundNeedsApproval(refund.amount);
+    if (e.status !== 'REFUND_APPROVAL_PENDING' && !askedAgain) {
       throw new UnprocessableEntityException(
         refusal(
           'ENDORSEMENT_NO_REFUND_APPROVAL_PENDING',
@@ -1130,9 +1141,9 @@ export class EndorsementService {
       afterValue: refundAuditSnapshot(updated),
     });
 
-    const reloaded = await this.endorsements.findById(e.id);
-    if (reloaded) {
-      await this.applyCore(reloaded, actor);
+    if (!askedAgain) {
+      const reloaded = await this.endorsements.findById(e.id);
+      if (reloaded) await this.applyCore(reloaded, actor);
     }
 
     return this.present(await this.loadVisibleEndorsement(e.id, actor));

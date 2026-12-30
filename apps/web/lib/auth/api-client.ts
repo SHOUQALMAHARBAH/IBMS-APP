@@ -390,16 +390,35 @@ export async function apiFetchBlob(
   return res.blob();
 }
 
+/**
+ * `answer: 'file'` — a file that is handed over only with something said first: a written reason,
+ * which belongs in a body and never in an address (the address is what a log keeps). It is this
+ * helper and not a new one so that the two route measurements, which know a call by its helper's
+ * name, read it as the POST it is.
+ */
+export function apiPost(
+  path: string,
+  body: unknown,
+  options: { answer: 'file' },
+): Promise<Blob>;
 export function apiPost<T>(
   path: string,
   body?: unknown,
   options?: { skipAuthRetry?: boolean },
-): Promise<T> {
-  return apiFetch<T>(
-    path,
-    { method: 'POST', body: body ? JSON.stringify(body) : undefined },
-    options,
-  );
+): Promise<T>;
+export function apiPost<T>(
+  path: string,
+  body?: unknown,
+  options: { skipAuthRetry?: boolean; answer?: 'file' } = {},
+): Promise<T | Blob> {
+  const init = {
+    method: 'POST',
+    body: body ? JSON.stringify(body) : undefined,
+  };
+  if (options.answer === 'file') {
+    return fetchWithRetry(path, init, options).then((res) => res.blob());
+  }
+  return apiFetch<T>(path, init, options);
 }
 
 /**
