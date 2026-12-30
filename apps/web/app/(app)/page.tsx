@@ -386,9 +386,13 @@ export default function HomePage() {
      */
     ...(home?.bookWide ?? [])
       .filter((n) => n.kind in NOTIFICATION_LABEL_KEY)
-      // One kind may come more than once: unsaved papers are one item for each form (241/5).
-      .map((n, index) => ({
-        id: `bell-${n.kind}-${index}`,
+      // One kind may come more than once: unsaved papers are one item for each form (241/5). The first
+      // of a kind keeps the kind's own name.
+      .map((n, index, all) => ({
+        id:
+          all.findIndex((x) => x.kind === n.kind) === index
+            ? `bell-${n.kind}`
+            : `bell-${n.kind}-${index}`,
         what: t(NOTIFICATION_LABEL_KEY[n.kind]),
         about: String(n.count),
         href: n.href,

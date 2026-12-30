@@ -14,6 +14,7 @@ import {
   type Tally,
 } from './seed-demo-core';
 import { attempt } from './demo-seed-steps';
+import { OPEN_FILE } from './demo-open-file';
 import { todayInJordan } from '../src/modules/regulatory-returns/regulatory-shared';
 
 /*
@@ -81,10 +82,15 @@ export async function seedDemoModule8(
       if (r !== undefined) made[step] = (made[step] ?? 0) + 1;
       return r;
     });
-  const paper = async (name: string): Promise<string> => {
+  const paper = async (
+    name: string,
+    /** The form and the box it was chosen in, for the one paper left unsaved. */
+    from: Record<string, string> = {},
+  ): Promise<string> => {
     const res = await request(app.getHttpServer())
       .post('/papers')
       .set(bearer(finance.token))
+      .field(from)
       .attach('file', PAPER, {
         filename: `not-a-real-document--${name}.pdf`,
         contentType: 'application/pdf',
@@ -120,6 +126,15 @@ export async function seedDemoModule8(
     },
   );
   if (!opened) return made;
+
+  // ── A cheque's picture chosen in its form and never saved: the bell says so half an hour later ─
+  const left = await attempt(tally, 'm8UnsavedPaper', () =>
+    paper('unsaved-cheque-picture', {
+      formPath: '/cheques?record=in',
+      boxName: 'picture',
+    }),
+  );
+  if (left) made.m8UnsavedPaper = 1;
 
   // ── Instalments still owed ─────────────────────────────────────────────────────────────────
   // A policy nobody invoiced yet is invoiced in three parts first, which gives a small office
@@ -373,6 +388,46 @@ export async function seedDemoModule8(
   }
 
   // ── Claim money: through the office and handed over, still held, and straight to him ───────
+  // Four of the company's decisions are raised here, so no state waits on what the claims drew.
+  const covered = await rawPrisma.policy.findMany({
+    where: {
+      organizationId: orgId,
+      status: { in: ['ISSUED', 'VERIFIED', 'DELIVERED', 'ACTIVE'] },
+      inceptionDate: { lt: new Date(Date.now() - 6 * 86_400_000) },
+      customer: OPEN_FILE,
+    },
+    select: { id: true },
+    orderBy: { inceptionDate: 'asc' },
+    take: 4,
+  });
+  if (covered.length === 0) lacks('مطالبة قرّرت الشركة مالها');
+  for (const [i, moneyThroughOffice] of [true, true, true, false].entries()) {
+    const policy = covered[i % (covered.length || 1)];
+    if (!policy) break;
+    await attempt(tally, 'm8DecidedClaim', async () => {
+      const act = (path: string, body: object) =>
+        postAs<{ id: string }>(app, actors.claims.token, path, body);
+      const { id } = await act('/claims', {
+        policyId: policy.id,
+        lossDate: day(-5),
+        causeOfLoss: 'ضرر ماء في المستودع (تجريبي)',
+        lossLocation: 'عمّان',
+        estimatedLoss: `${900 + i * 150}.000`,
+      });
+      await act(`/claims/${id}/sent`, {
+        sentOn: day(-4),
+        insurerClaimReference: `INS-M8-${orgSlug.toUpperCase()}-${i + 1}`,
+      });
+      await act(`/claims/${id}/papers-complete`, { completeOn: day(-3) });
+      await act(`/claims/${id}/company-decisions`, {
+        decision: 'APPROVED',
+        decidedOn: day(-1),
+        approvedAmount: `${800 + i * 125}.000`,
+        moneyThroughOffice,
+      });
+      return true;
+    });
+  }
   const claims = await attempt(tally, 'm8ClaimMoneyList', () =>
     getAs<{
       items: {

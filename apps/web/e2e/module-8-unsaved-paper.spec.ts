@@ -108,12 +108,13 @@ test('saved, the form is left with no question, and opened again its button says
   page,
 }) => {
   const { sent, calls, panel } = await openPanelWithPaper(page);
+  await panel.getByTestId('customer-paper-kind').selectOption('OTHER');
   await panel.getByTestId('customer-paper-submit').click();
   await expect(page.getByTestId('customer-paper-open-doc-added')).toBeVisible();
   await expect(panel).toBeHidden();
   await expect(page.getByTestId('unsaved-paper-leave')).toHaveCount(0);
   expect(sent).toEqual([
-    { classification: 'CONFIDENTIAL', paperId: STORED_PAPER_ID },
+    { classification: 'CONFIDENTIAL', kind: 'OTHER', paperId: STORED_PAPER_ID },
   ]);
   expect(calls.removed).toEqual([]);
 
@@ -175,15 +176,23 @@ test('«احفظ» sends the form the paper stands in, as its own button does', 
   page,
 }) => {
   const { sent, calls, panel } = await openPanelWithPaper(page);
+  // A box still empty is said in the form, and the paper stays.
   await panel.getByRole('button', { name: ar('commonClose') }).click();
-  await page
+  const save = page
     .getByTestId('unsaved-paper-leave')
-    .getByRole('button', { name: ar('unsavedPaperLeaveSave'), exact: true })
-    .click();
+    .getByRole('button', { name: ar('unsavedPaperLeaveSave'), exact: true });
+  await save.click();
+  const kind = panel.getByTestId('customer-paper-kind');
+  await expect(kind).toHaveAttribute('aria-invalid', 'true');
+  expect(sent).toEqual([]);
+
+  await kind.selectOption('OTHER');
+  await panel.getByRole('button', { name: ar('commonClose') }).click();
+  await save.click();
   await expect(page.getByTestId('customer-paper-open-doc-added')).toBeVisible();
   await expect(panel).toBeHidden();
   expect(sent).toEqual([
-    { classification: 'CONFIDENTIAL', paperId: STORED_PAPER_ID },
+    { classification: 'CONFIDENTIAL', kind: 'OTHER', paperId: STORED_PAPER_ID },
   ]);
   expect(calls.removed).toEqual([]);
 });
@@ -235,10 +244,17 @@ test('the bell opens the same form with the paper offered in its box; «استع
   await expect(page).toHaveURL(/\/customers\/cust-1\?pane=documents$/);
   expect(calls.uploads).toEqual([]);
 
+  await panel.getByTestId('customer-paper-kind').selectOption('OTHER');
   await panel.getByTestId('customer-paper-submit').click();
-  await expect.poll(() => sent).toEqual([
-    { classification: 'CONFIDENTIAL', paperId: LEFT_BEHIND.id },
-  ]);
+  await expect
+    .poll(() => sent)
+    .toEqual([
+      {
+        classification: 'CONFIDENTIAL',
+        kind: 'OTHER',
+        paperId: LEFT_BEHIND.id,
+      },
+    ]);
 });
 
 test('«احذفها» removes the offered paper and leaves the box empty', async ({
@@ -308,9 +324,7 @@ test('the bell has one row for each form, whatever the number of its papers', as
     }),
   );
   await page.reload();
-  await page
-    .getByRole('button', { name: /^الإشعارات/ })
-    .click();
+  await page.getByRole('button', { name: /^الإشعارات/ }).click();
   const list = page.getByRole('group', { name: ar('notifPanelAria') });
   await expect(list.getByRole('button')).toHaveText([
     new RegExp(ar('unsavedPaperNotifWaiting')),
@@ -380,6 +394,8 @@ test('the new-customer form offers the paper where the reader stands, and it is 
   await expect(page.getByTestId('wizard-paper-name')).toHaveText(
     'هوية-سلمى.pdf',
   );
-  await expect(page.getByRole('button', { name: SAVE_WITH_PAPER })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: SAVE_WITH_PAPER }),
+  ).toBeVisible();
   expect(calls.uploads).toEqual([]);
 });

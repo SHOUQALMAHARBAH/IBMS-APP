@@ -58,6 +58,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navBankReconciliation',
     codes: [
       'reconciliation-exception.investigate',
+      'trust-account.read',
     ],
   },
   '/bcp-dr-plans': {

@@ -74,6 +74,10 @@ READ_ONLY: dict[str, str] = {
         "whatever a caller mounts inside brings its own refusal, and giving this an `error` prop "
         "would be a second way to say the same thing one component out."
     ),
+    "apps/web/components/trust-account/LedgerTab.tsx": (
+        "MODULE 8 item 1 -- the movements of one customer or insurer, read and closed. It raises no "
+        "act; a read that fails is `MoneyLoadFailed` inside the panel, from `PartyMovements`."
+    ),
     "apps/web/components/record-life/NineRecordsPanel.tsx": (
         "MODULE 11 item 1 -- the rows of one record, read only. A list that does not load says so "
         "inside the panel, from `Rows`; nothing here is saved."

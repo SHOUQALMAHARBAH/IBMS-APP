@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { insurerShareOf, paidAtOnce } from './support/instalments';
+import { mockPaymentMeans } from './support/payment-means';
 import { openDropdown } from './support/pick';
 import { mockSignedIn } from './support/signed-in';
 
@@ -23,6 +24,10 @@ const part = (sequence: number, over: Record<string, unknown> = {}) => {
     remittedAt: null as string | null,
     remittances: [],
     partlyRemitted: false,
+    paidDirect: null,
+    carriedByOffice: null,
+    closedUncollectedAt: null,
+    chequesWaiting: [],
     ...over,
   };
   // Module 8 — the rest of the instalment after its premium is its tax; this invoice has no fees.
@@ -90,6 +95,7 @@ const invoice = (over: Record<string, unknown> = {}) => ({
 
 async function open(page: Page, row: object, path = '/invoices/inv-1') {
   await mockSignedIn(page, CODES);
+  await mockPaymentMeans(page);
   const sent: { act: string; body: Record<string, unknown> }[] = [];
   await page.route(`${API}/invoices**`, (route) =>
     route.fulfill({ json: { items: [row], total: 1, page: 0, pageSize: 50 } }),
@@ -187,7 +193,7 @@ test('a payment in dollars keeps its currency, its rate, the day and the source'
   await which.locator('[data-pick-option]').nth(1).click();
   await page.locator('[data-receipt-foreign="false"]').click();
   await form.getByLabel('مبلغ الدفعة').fill('100');
-  await form.getByLabel('مرجع الدفعة').fill('USD-1');
+  await form.getByLabel('المرجع').fill('USD-1');
   await page.locator('[data-record-receipt="inv-1"]').click();
   // The four boxes are needed once it is not dinars, and nothing was sent.
   await expect(form.getByText('اختر عملة الدفع من القائمة.')).toBeVisible();

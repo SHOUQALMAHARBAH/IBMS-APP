@@ -1552,6 +1552,10 @@ test.describe('a paper chosen in the licence form and not saved yet', () => {
     page,
   }) => {
     const { calls } = await withPaper(page);
+    // The guard's own entry goes on the history after the paper is drawn.
+    await page.waitForFunction(
+      () => Boolean((window.history.state as Record<string, unknown> | null)?.unsavedPaperGuard),
+    );
     await page.goBack();
     const question = page.getByTestId('unsaved-paper-leave');
     await expect(question).toBeVisible();

@@ -8503,8 +8503,6 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m11rPartComplaint` | الشكاوى |
 | `m11rGapAgreementLine` | الاتفاقية مع الشركة لا مع نوع تأمين، فتُصنَّف بالفروع التي تعرضها الشركة. |
 | `m11rGapLetters` | كتاب أُرسل أو استُلم خارج النظام لا يظهر هنا إلا إذا سُجِّل في ملف العميل. |
-| `m11rGapSerials` | للفاتورة رقم متسلسل. سندات القبض والتوريد والعمولات والمبالغ المستردة ليس لها أرقام متسلسلة في النظام بعد. |
-| `m11rGapBank` | لا مكان لكشوفات البنك في النظام. يحفظها المكتب عنده. |
 | `m11rLife` | حياة {العدد} |
 | `m11rGeneral` | عامة {العدد} |
 | `m11rUnsorted` | بلا نوع {العدد} |
@@ -8607,6 +8605,8 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m11rAmlPeriodLeast` | المدّة: {الأشهر} شهرًا، وهي الحدّ الأدنى. لم يؤكّد المكتب مدّة له بعد. |
 | `m11rAmlUnitReportsWhere` | يراها مدير الإخطار وحده في «بلاغات الاشتباه». |
 | `m11rAmlLoadError` | تعذّر تحميل سجلات مكافحة غسل الأموال. حاول مرة أخرى. |
+
+حُذِفت كلمتان من هذا الجدول في مديول ٨ لأنهما لم تعودا صحيحتين: `m11rGapSerials` و`m11rGapBank`. لسندات القبض والصرف أرقام متسلسلة الآن، وكشوفات البنك تُرفع في حساب الأمانة.
 
 #### في أخرى
 
@@ -9248,6 +9248,27 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m8ChTabWaiting` | بانتظار البنك |
 | `m8ChTabReturned` | شيكات راجعة |
 | `m8ChTabDone` | منتهية |
+| `m8NotifRemittanceDue` | أقساط قُبضت وحان موعد توريدها لشركة التأمين أو فات |
+| `m8HomeActRemittanceDue` | افتح التوريد |
+| `m8NotifChequeDue` | شيكات حان يومها أو اقترب أو فات |
+| `m8HomeActChequeDue` | افتح الشيكات |
+| `m8NotifChequeReturned` | شيكات أعادها البنك وما زال دينها قائماً |
+| `m8HomeActChequeReturned` | راجع الشيكات الراجعة |
+| `m8NotifClaimMoneyHeld` | مبالغ مطالبات في المكتب لم تُسلَّم لأصحابها بعد |
+| `m8HomeActClaimMoneyHeld` | سلِّم المبلغ |
+| `m8NotifRefundToPay` | مبالغ مرتجعة لم تُدفَع للعملاء بعد |
+| `m8HomeActRefundToPay` | ادفع المرتجع |
+| `m8NotifDifferenceOpen` | فروقات مالية مفتوحة تتطلب مراجعة |
+| `m8HomeActDifferenceOpen` | راجع الفروقات |
+| `m8NotifClosureWaiting` | طلبات إقفال دين بلا تحصيل تنتظر قرارك |
+| `m8HomeActClosureWaiting` | راجع الطلبات |
+| `m8ChTabDue` | حان يومها |
+| `m8ClosedApart` | دين أُقفل بلا تحصيل: {المبلغ}. لا يدخل في أي رقم أعلاه، ولا يُحسب مقبوضاً. |
+| `m8PartVoucher` | سندات القبض والصرف المرقّمة |
+| `m8PartBankStatement` | كشوفات حساب الأمانة |
+| `m8TrOnlyPressing` | تظهر هنا الأقساط التي اقترب موعد توريدها أو فات فقط. |
+| `m8TrShowAll` | اعرض كل الأقساط |
+| `m8TrNonePressing` | لا يوجد قسط اقترب موعد توريده أو فات. |
 | `m8ChAct` | عرض الشيكات وتسجيلها |
 | `m8DpDone` | سُجِّل أن العميل دفع لشركة التأمين مباشرة. |
 | `m8RfTab` | المرتجعات |
@@ -9286,6 +9307,9 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m8ChNoneWaiting` | لا شيك بانتظار البنك |
 | `m8ChNoneReturned` | لا شيك راجع |
 | `m8ChNoneDone` | لا شيك منتهٍ بعد |
+| `m8ChNoneDue` | لا شيك حان يومه أو اقترب |
+| `m8BrBankStatement` | هذه الشاشة لكشف شركة التأمين. أما كشف البنك فيُرفع ويُطابَق مع السندات في حساب الأمانة. |
+| `m8BrBankStatementLink` | كشوفات البنك |
 | `m8ChNoneNext` | سجِّل الشيك يوم تستلمه أو تكتبه، فيظهر هنا بموعده. |
 | `m8ChCheque` | الشيك |
 | `m8ChFor` | عن |
@@ -9571,9 +9595,10 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m8StClosing` | رصيد آخر المدة |
 | `m8StUploaded` | رُفع في |
 | `m8StTileWaiting` | سطور تنتظر مطابقة |
+| `m8StAllMatched` | كل سطوره مطابَقة |
+| `m8StTabs` | أقسام كشف البنك |
 | `m8StTileMatched` | سطور مطابَقة |
 | `m8StTileUnseen` | سندات لم يرها البنك |
-| `m8Shown` | معروضة الآن |
 | `m8StUnseenNone` | كل سند في هذه المدة ظهر في الكشف |
 | `m8StWaitingNone` | طوبقت كل السطور |
 | `m8StMatchedEmpty` | لم يُطابَق سطر بعد |
@@ -9823,6 +9848,9 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `drBeneficiaryShareAllOrNone` | اكتب حصة لكل مستفيد، أو لا تكتب حصة لأي منهم. |
 | `drBeneficiarySharesNotHundred` | مجموع حصص المستفيدين يجب أن يكون 100. |
 | `drCustomerPaperKindAlreadyRecorded` | نوع هذه الورقة مسجَّل من قبل، ولا يُغيَّر. |
+| `iaIntro` | ما يترتّب على الوسيط لكل شركة تأمين — القسط مع ضريبته ورسومه مما حُصِّل من العميل ولم يُورَّد بعد — إلى جانب المبلغ المورَّد حتى تاريخه. والصفوف مرتّبة من الأسوأ أولاً (الالتزام الأقدم غير المورَّد أولاً). |
+| `brIntro` | مقارنة كشف شركة التأمين بسجل الوسيط (القسط مع ضريبته ورسومه). وكل فرق غير صفري يفتح حالة عدم تطابق بالمبلغ الدقيق — ولا يُشطب أبداً. تُدرَس كل حالة وتُغلق بتفسير مكتوب، ولا يُعدَّل الرقم إطلاقاً. |
+| `m11rPartReceipt` | مقبوضات من العملاء |
 | `icPairDebtClosure` | من طلب إقفال دين لن يُحصَّل / من أجاب على طلبه |
 | `m7PartyShare` | حصة المستفيد بالمئة |
 | `m7PartyShareHint` | اختيارية. إن كتبتها لمستفيد فاكتبها لكل المستفيدين، ومجموعها 100. |

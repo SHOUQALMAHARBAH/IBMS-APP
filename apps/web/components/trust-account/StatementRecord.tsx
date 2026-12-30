@@ -32,7 +32,6 @@ import {
 import { CheckRow, NoteField, PanelSubmit } from '../employee/staff-form';
 import { useInsurerWord, useMoneyAct } from '../finance/money-act';
 import {
-  MoneyFacts,
   MoneyLoadFailed,
   useMoneyData,
 } from '../finance/money-list';
@@ -47,12 +46,10 @@ import {
   Button,
   EmptyState,
   Form,
-  PageHeader,
   SidePanel,
   SkeletonList,
-  Tile,
-  Tiles,
 } from '../ui';
+import { RecordPage } from '../templates/RecordPage';
 import { Ltr } from '../ui/Ltr';
 
 type Show = 'waiting' | 'matched' | 'unseen';
@@ -93,10 +90,27 @@ export function StatementRecord({
 
   return (
     <div style={cfStackStyle} data-testid="statement-record">
-      <PageHeader
-        title={t('m8StOneTitle', { المدة: period })}
-        description={accountText(data)}
-        actions={
+      <RecordPage
+        monogram={t('m8StBack').slice(0, 2)}
+        name={t('m8StOneTitle', { المدة: period })}
+        status={
+          waiting.length > 0
+            ? { label: t('m8StTileWaiting'), tone: 'warning' }
+            : { label: t('m8StAllMatched'), tone: 'success' }
+        }
+        facts={[
+          { label: null, value: accountText(data) },
+          { label: t('m8StOpening'), value: money(data.openingBalance) },
+          { label: t('m8StClosing'), value: money(data.closingBalance) },
+          {
+            label: t('m8StUploaded'),
+            value: `${formatDate(data.uploadedAt, language)}${
+              data.uploadedByName ? ` · ${data.uploadedByName}` : ''
+            }`,
+          },
+        ]}
+        primaryAction={null}
+        moreActions={
           <div style={cfRowStyle}>
             <StoredFileButton
               label={t('m8StOpenFile')}
@@ -130,64 +144,57 @@ export function StatementRecord({
             ) : null}
           </div>
         }
-      />
-      {act.error && matching === null ? (
-        <p role="alert" style={cfLineStyle}>
-          {act.error}
-        </p>
-      ) : null}
-      <MoneyFacts
-        facts={[
-          { term: t('m8StOpening'), value: money(data.openingBalance) },
-          { term: t('m8StClosing'), value: money(data.closingBalance) },
+        journey={[]}
+        journeyLabels={null}
+        alerts={
+          act.error && matching === null ? (
+            <p role="alert" style={cfLineStyle}>
+              {act.error}
+            </p>
+          ) : null
+        }
+        tabs={[
           {
-            term: t('m8StUploaded'),
-            value: `${formatDate(data.uploadedAt, language)}${
-              data.uploadedByName ? ` · ${data.uploadedByName}` : ''
-            }`,
+            key: 'waiting',
+            label: t('m8StTileWaiting'),
+            count: waiting.length,
+          },
+          {
+            key: 'matched',
+            label: t('m8StTileMatched'),
+            count: matched.length,
+          },
+          {
+            key: 'unseen',
+            label: t('m8StTileUnseen'),
+            count: data.notSeenByTheBank.length,
           },
         ]}
-      />
-      <Tiles>
-        {(
-          [
-            ['waiting', waiting.length, 'm8StTileWaiting', 'recheck'],
-            ['matched', matched.length, 'm8StTileMatched', 'check'],
-            ['unseen', data.notSeenByTheBank.length, 'm8StTileUnseen', 'eye'],
-          ] as const
-        ).map(([key, n, label, icon]) => (
-          <Tile
-            key={key}
-            icon={icon}
-            value={count(n)}
-            label={t(label)}
-            meta={show === key ? t('m8Shown') : undefined}
-            tone={key === 'waiting' && n > 0 ? 'alarm' : 'plain'}
-            onOpen={() => setShow(key)}
-            openLabel={t(label)}
-            data-statement-show={key}
+        activeTab={show}
+        onSelectTab={(key) => setShow(key as Show)}
+        tabStripLabel={t('m8StTabs')}
+      >
+        {show === 'unseen' ? (
+          <PaperList
+            papers={data.notSeenByTheBank}
+            empty={t('m8StUnseenNone')}
+            heading={t('m8StTileUnseen')}
           />
-        ))}
-      </Tiles>
-
-      {show === 'unseen' ? (
-        <PaperList
-          papers={data.notSeenByTheBank}
-          empty={t('m8StUnseenNone')}
-          heading={t('m8StTileUnseen')}
-        />
-      ) : (
-        <Lines
-          key={show}
-          lines={show === 'waiting' ? waiting : matched}
-          canManage={canManage}
-          empty={t(show === 'waiting' ? 'm8StWaitingNone' : 'm8StMatchedEmpty')}
-          onMatch={(line) => {
-            act.setError(null);
-            setMatching(line);
-          }}
-        />
-      )}
+        ) : (
+          <Lines
+            key={show}
+            lines={show === 'waiting' ? waiting : matched}
+            canManage={canManage}
+            empty={t(
+              show === 'waiting' ? 'm8StWaitingNone' : 'm8StMatchedEmpty',
+            )}
+            onMatch={(line) => {
+              act.setError(null);
+              setMatching(line);
+            }}
+          />
+        )}
+      </RecordPage>
 
       <SidePanel
         open={matching !== null}

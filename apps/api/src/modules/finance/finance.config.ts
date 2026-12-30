@@ -33,7 +33,7 @@ import type { ProfitabilityPolicyRow } from '../../repositories/profitability-po
  * Process 31–32 — Premium Billing + Collection (backlog Part C #31–32, Domain
  * D). The pure, deterministic core: composing an `Invoice`'s five figures from
  * the policy's issued premium + the placed commission rate + the Finance-
- * supplied tax and fees (#31), what is remitted — the whole premium (#32) — the
+ * supplied tax and fees (#31), what is remitted — premium, tax and fees (#32) — the
  * `Invoice` cycle view, and the audit `afterValue` snapshots.
  *
  * `ibms-brain/meta/context/finance-lifecycle.md` § "Premium Billing (Process
@@ -1630,7 +1630,7 @@ function receivablesOf(
  * precedent). */
 export const INSURER_PAYABLES_ROW_LIMIT = 5000;
 
-/** One collected-but-unremitted invoice — the whole premium the broker is
+/** One collected-but-unremitted invoice — premium, tax and fees the broker is
  * holding for an insurer, and when the client paid (the AP clock start).
  * Matches `InvoiceRepository.loadInsurerObligations`'s row. */
 export interface InsurerObligationRow {

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNone } from './support/anchored';
 import { insurerShareOf } from './support/instalments';
+import { mockPaymentMeans } from './support/payment-means';
 import { mockSignedIn } from './support/signed-in';
 
 /**
@@ -31,16 +32,33 @@ const waiting = (n: number, over: Record<string, unknown> = {}) => ({
     fees: '6.667',
   }),
   partlyRemitted: false,
+  reconciled: true,
+  deadline: {
+    lawDueOn: null,
+    lawWorkingDays: null,
+    agreementDueOn: null,
+    agreementWords: null,
+    dueOn: null,
+    daysLeft: null,
+    pressing: false,
+  },
   ...over,
 });
 
-async function open(page: Page, rows: object[] | 'fail', codes = ['remittance.record']) {
+async function open(
+  page: Page,
+  rows: object[] | 'fail',
+  codes = ['remittance.record'],
+) {
   await mockSignedIn(page, codes);
+  await mockPaymentMeans(page);
   const sent: Record<string, unknown>[] = [];
-  await page.route(`${API}/insurer-transfers/instalments-to-remit**`, (route) =>
-    rows === 'fail'
-      ? route.fulfill({ status: 500, json: { message: 'boom' } })
-      : route.fulfill({ json: rows }),
+  await page.route(
+    `${API}/insurer-transfers/instalments-to-remit**`,
+    (route) =>
+      rows === 'fail'
+        ? route.fulfill({ status: 500, json: { message: 'boom' } })
+        : route.fulfill({ json: rows }),
   );
   await page.route(`${API}/insurer-transfers`, (route) => {
     sent.push(route.request().postDataJSON() as Record<string, unknown>);
@@ -146,7 +164,10 @@ test('an instalment whose premium went before says «باقٍ لشركة الت�
   await expect(row.locator('[data-left-for-insurer]')).toHaveText(
     'باقٍ لشركة التأمين',
   );
-  await expect(row.locator('[data-goes]')).toHaveAttribute('data-goes', '180.000');
+  await expect(row.locator('[data-goes]')).toHaveAttribute(
+    'data-goes',
+    '180.000',
+  );
   await row.getByRole('checkbox').check();
   await page.locator('[data-record-transfer="ins-1"]').click();
   const panel = page.getByTestId('insurer-transfer-panel');
@@ -162,10 +183,9 @@ test('nothing waiting says what comes next; a failed load says so; and without t
   await open(page, []);
   const none = page.getByTestId('insurer-transfers-none');
   await expect(none).toContainText('لا توجد دفعة تنتظر التوريد الآن.');
-  await expect(none.getByRole('link', { name: 'افتح الفواتير' })).toHaveAttribute(
-    'href',
-    '/invoices',
-  );
+  await expect(
+    none.getByRole('link', { name: 'افتح الفواتير' }),
+  ).toHaveAttribute('href', '/invoices');
 
   await open(page, 'fail');
   // A fault of ours is said in the owner's own sentence for it, never as a status or a code.

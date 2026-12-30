@@ -1029,7 +1029,9 @@ ALTER TABLE "ClaimMoney" ADD CONSTRAINT "ClaimMoney_steps"
      AND ("handedOverOn" IS NULL OR ("receivedOn" IS NOT NULL AND "handedOverOn" >= "receivedOn" AND "proofDocumentId" IS NOT NULL)));
 
 ALTER TABLE "UncollectedDebtClosure" ADD CONSTRAINT "UncollectedDebtClosure_figures"
-  CHECK ("amount" > 0 AND length(btrim("reason")) >= 10);
+  CHECK ("amount" > 0);
+ALTER TABLE "UncollectedDebtClosure" ADD CONSTRAINT "UncollectedDebtClosure_reason_said"
+  CHECK (length(btrim("reason")) >= 10);
 ALTER TABLE "UncollectedDebtClosure" ADD CONSTRAINT "UncollectedDebtClosure_decided_whole"
   CHECK ((("decision" IS NULL) = ("decidedByUserId" IS NULL)) AND (("decision" IS NULL) = ("decidedAt" IS NULL))
      AND ("decision" IS DISTINCT FROM 'REFUSED' OR ("decisionReason" IS NOT NULL AND length(btrim("decisionReason")) >= 10)));

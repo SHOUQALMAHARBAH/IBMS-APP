@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { StatementRecord } from '../../../../../components/trust-account/StatementRecord';
 import { pageStackStyle } from '../../../../../components/lead/lead.styles';
-import { ErrorState } from '../../../../../components/ui';
 import { useAuth } from '../../../../../lib/auth/auth-context';
 import { hasPermission } from '../../../../../lib/auth/permissions';
 import { useLanguage } from '../../../../../lib/i18n/language-context';
@@ -27,10 +26,9 @@ export default function TrustStatementPage() {
           />
         </>
       ) : (
-        <ErrorState
-          title={permissionRefusal(t, 'm8TaAct', 'trust-account.read')}
-          data-testid="trust-statement-refused"
-        />
+        <p role="alert" data-testid="trust-statement-refused">
+          {permissionRefusal(t, 'm8TaAct', 'trust-account.read')}
+        </p>
       )}
     </main>
   );

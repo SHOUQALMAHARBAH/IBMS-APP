@@ -170,7 +170,9 @@ export function ChequeBoard({
               ? 'm8ChNoneWaiting'
               : state === 'returned'
                 ? 'm8ChNoneReturned'
-                : 'm8ChNoneDone',
+                : state === 'due'
+                  ? 'm8ChNoneDue'
+                  : 'm8ChNoneDone',
           ),
           next: state === 'waiting' ? t('m8ChNoneNext') : undefined,
         }}

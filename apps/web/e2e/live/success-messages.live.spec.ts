@@ -141,9 +141,9 @@ test.describe('live — a successful act says so, on every screen that met ن٢'
     const buttons = page.locator('[data-record-receipt]');
     await buttons.first().waitFor({ state: 'visible', timeout: 20_000 });
     const row = page.locator('[data-collection-form]').first();
-    await row.locator('input[inputmode="decimal"], input[type="text"]').first().fill('1');
-    const reference = row.locator('input').last();
-    await reference.fill(`REF-${Date.now()}`);
+    // Module 8 — the form asks for the means first, and a transfer carries its reference.
+    await row.locator('[name="amount"]').fill('1');
+    await row.locator('[name="reference"]').fill(`REF-${Date.now()}`);
 
     await buttons.first().click();
 

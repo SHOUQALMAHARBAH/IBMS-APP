@@ -1,4 +1,5 @@
 import { paidAtOnce } from './support/instalments';
+import { mockPaymentMeans } from './support/payment-means';
 import { expect, test, type Page } from '@playwright/test';
 import { expectNone } from './support/anchored';
 import { permissionsForRoles } from './fixtures/role-permissions';
@@ -122,6 +123,7 @@ async function mockInvoices(
   invoices: unknown[] = [INVOICE],
   opts: { status?: number } = {},
 ) {
+  await mockPaymentMeans(page);
   await page.route('http://localhost:4000/invoices**', (route) => {
     if (opts.status && opts.status !== 200) {
       return route.fulfill({ status: opts.status, json: { message: 'no', ...(opts.status === 403 ? { code: 'PERMISSION_IS_NOT_HELD' } : {}) } });
@@ -191,7 +193,7 @@ test('a finance officer records a RECEIPT from this screen, with her word on the
   await page.locator('[data-open-receipt="inv-1"]').click();
   await expect(page.locator('[role="dialog"]')).toBeVisible();
   await page.getByLabel('Instalment amount').fill('1100.000');
-  await page.getByLabel('Payment reference').fill('BANK-77120');
+  await page.getByLabel('Reference').fill('BANK-77120');
   // HER WORD — «تسجيل قبض» / its English mirror, on the invoice screen.
   /* ⚠️ BY ITS HOOK — the ROW's trigger carries the same shipped word («تسجيل قبض»), which is
      right for a reader (195/2: the button names its act) and ambiguous for a locator. */

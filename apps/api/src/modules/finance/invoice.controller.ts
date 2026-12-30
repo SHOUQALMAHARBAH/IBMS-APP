@@ -101,7 +101,7 @@ export class InvoiceController {
     return this.collection.reconcile(id, dto ?? {}, user);
   }
 
-  /** Process 32 — remit an instalment's whole premium to the insurer (gross — module 7), with its
+  /** Process 32 — remit an instalment's premium, tax and fees to the insurer (gross), with its
    * movement of money. The invoice is REMITTED once every instalment was sent. */
   @RequirePermissions('remittance.record')
   @Post(':id/remittance')

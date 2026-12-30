@@ -270,7 +270,7 @@ function ChequeForm({
         name="picture"
         value={picture}
         onChange={setPicture}
-        formAddress={`/cheques?record=${direction}`}
+        formAddress={incoming ? '/cheques?record=in' : '/cheques?record=out'}
         testId="cheque-picture"
       />
       {declaring ? (

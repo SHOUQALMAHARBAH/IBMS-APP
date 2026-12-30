@@ -436,8 +436,11 @@ test("a signed paper goes with the consent by its id, nothing is saved while it 
   await expect(panel.getByTestId("consent-signed-paper-name")).toHaveText(
     "signed-consent.pdf",
   );
-  await expect(record).toBeEnabled();
-  await record.click();
+  // With a paper in it, the button says it is saved with the consent (owner decision 241/5).
+  const withPaper = panel.locator('button[type="submit"]');
+  await expect(withPaper).toHaveText("Save with the paper");
+  await expect(withPaper).toBeEnabled();
+  await withPaper.click();
   await expect.poll(() => body).not.toBeNull();
   expect(body).toMatchObject({ leadId: "lead-3", signedPaperId: "paper-9" });
 });

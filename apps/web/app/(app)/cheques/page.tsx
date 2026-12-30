@@ -26,7 +26,7 @@ const TAB_LABEL: Record<ChequeState, TranslationKey> = {
   done: 'm8ChTabDone',
 };
 const directionIn = (text: string | null): ChequeDirection | null =>
-  text === 'INCOMING' || text === 'OUTGOING' ? text : null;
+  text === 'in' ? 'INCOMING' : text === 'out' ? 'OUTGOING' : null;
 
 /** MODULE 8 part 2 — cheques in and out. A cheque is not money until the bank collects it. */
 export default function ChequesPage() {

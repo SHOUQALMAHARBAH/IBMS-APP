@@ -1,4 +1,5 @@
 import { paidAtOnce } from "./support/instalments";
+import { mockPaymentMeans } from "./support/payment-means";
 import { expect, test, type Page } from "@playwright/test";
 import { assertLoadedCleanly, shotAuth } from './support/shot';
 import AxeBuilder from "@axe-core/playwright";
@@ -381,6 +382,7 @@ async function mockRfqApi(
     opportunityStatus?: string;
   } = {},
 ) {
+  await mockPaymentMeans(page);
   // The identity this fixture serves, honouring `insurerDeactivated`. Local rather
   // than a mutated module constant: these specs share a module instance within a
   // worker, and a test that flipped a shared object would change what the next one
@@ -2879,7 +2881,7 @@ test("walks the collection cycle from the Billing block: receipt -> reconcile ->
   // submit button stays disabled without one. While it was optional the cash
   // path had no duplicate protection at all: a double-click booked the
   // client's money twice (two Receipts, two `in` ledger rows).
-  await page.getByLabel("Payment reference").fill("E2E-INSTALMENT-1");
+  await page.getByLabel("Reference").fill("E2E-INSTALMENT-1");
 
   /*
    * ROW 21 — THE ASSERTION THAT MAKES THAT FIX REAL, added 2026-11-07 after noticing the
@@ -2948,7 +2950,7 @@ test("walks the collection cycle from the Billing block: receipt -> reconcile ->
    * booking a second.
    */
   await page.getByLabel("Instalment amount").fill("100000.000");
-  await page.getByLabel("Payment reference").fill("E2E-INSTALMENT-2");
+  await page.getByLabel("Reference").fill("E2E-INSTALMENT-2");
   await page.getByRole("button", { name: "Record collection" }).click();
   await expect(page.getByTestId("invoice-status")).toHaveText("Collected");
   // Collected is now the pooled total of BOTH instalments — which equals the

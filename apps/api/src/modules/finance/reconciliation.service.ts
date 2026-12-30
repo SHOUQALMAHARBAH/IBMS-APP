@@ -81,7 +81,7 @@ export interface DetectReconciliationResult {
  * `ReconciliationException` rows through their investigate / resolve path.
  *
  *   - `detect` compares each statement line's `insurerStatementAmount` against
- *     the broker's record (the whole premium, of the instalment the line is about) and raises a
+ *     the broker's record (premium, tax and fees, of the instalment the line is about) and raises a
  *     `ReconciliationException` for every non-zero variance (never silently
  *     written off — `money-decimal-jod.md`), driving the parent `Invoice`
  *     `COLLECTED|RECONCILED → EXCEPTION_RAISED` through the workflow engine
