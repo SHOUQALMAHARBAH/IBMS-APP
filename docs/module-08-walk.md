@@ -69,7 +69,7 @@ named by their first words. **M** = `module-8-money.live.spec.ts`, **L** =
 |---|---|---|---|---|---|---|---|
 | 1 | the account, its IBAN's last four, the ledger by customer and insurer | `GET /trust-account` · `POST /trust-account/accounts` · `GET /trust-account/ledger` · `POST /trust-account/other-movements` | `/trust-account` | 1 | `trust-account.read` · `trust-account.manage` | M «item 1 —»; after every kind of movement in `apps/api/test/module-8-trust-account.e2e-spec.ts` | `ready for the walk` |
 | 2 | paid straight to the insurer | `POST /unpaid-premiums/:instalmentId/direct-payment` | `/invoices/[id]`; `/unpaid-premiums` | 3 | `receipt.record` | M «item 2 —» | `ready for the walk` |
-| 3 | ten means, each asking for what it needs; the office switches off | `GET /money-settings/payment-means` · `PUT …/:means` | `/settings/money`; every receipt | 2 | `money-settings.manage` | M «left 1 · items 3 · 4 —», «item 3 —» | `ready for the walk` |
+| 3 | ten means, each asking for what it needs; the office switches off | `GET /money-settings/payment-means` · `PUT …/:code` | `/settings/money`; every receipt | 2 | `money-settings.manage` | M «left 1 · items 3 · 4 —», «item 3 —» | `ready for the walk` |
 | 4 | receipts and payments numbered with no gap, per type | `GET /trust-account/vouchers` | `/trust-account` › «السندات» | 2 | `trust-account.read` | M «left 1 · items 3 · 4 —», «item 1 —» | `ready for the walk` |
 
 ### Part 2 — cheques
@@ -86,7 +86,7 @@ named by their first words. **M** = `module-8-money.live.spec.ts`, **L** =
 | 7 | seven working days from collecting THAT instalment | `GET /insurer-transfers/instalments-to-remit` | `/insurer-transfers` | 1 | `remittance.record` | M «left 1 · 2 · items 7 · 8 —» | `ready for the walk` |
 | 8 | one transfer, several instalments, named | `POST /insurer-transfers` | `/insurer-transfers` | 2 | `remittance.record` | the same | `ready for the walk` |
 | 9 | the insurer is told of an unpaid premium | `POST /unpaid-premiums/:instalmentId/insurer-notices` | `/unpaid-premiums` | 2 | `receipt.record` | M «item 9 —» | `ready for the walk` |
-| 10 | the two declared windows, the lawful way first; the eleven kinds | `POST /unpaid-premiums/:instalmentId/carrying` · `POST /invoices/:id/receipt` · `GET /money-settings/declarations/:name` · `/money-settings/barred-kinds` | `/unpaid-premiums`; the receipt; `/settings/money` | 2 | the two declared-act codes · `money-settings.manage` | M both «item 10 —» | `ready for the walk` |
+| 10 | the two declared windows, the lawful way first; the eleven kinds | `POST /unpaid-premiums/:instalmentId/carrying` · `POST /invoices/:id/receipt` · `GET /money-settings/declarations/:kind` · `/money-settings/barred-kinds` | `/unpaid-premiums`; the receipt; `/settings/money` | 2 | the two declared-act codes · `money-settings.manage` | M both «item 10 —» | `ready for the walk` |
 
 ### Part 4 — going back out
 
@@ -119,7 +119,7 @@ them. The ones with no button of their own:
 | `POST /trust-account/statements/preview` | sent when the bank's file is chosen, before it is saved |
 | `GET /trust-account/ledger/party` | read when a row of the ledger is pressed |
 | `GET /cheques/instalments` · `GET /refunds/:id/instalments` | the lists inside the cheque's form and the balance's |
-| `GET /money-settings/declarations/:name` | read when a declared window opens |
+| `GET /money-settings/declarations/:kind` | read when a declared window opens |
 
 **The old routes nothing called (left 7).** The budget of `unreachable-routes` fell to the three of
 module 19.

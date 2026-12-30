@@ -979,7 +979,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /money-settings/payment-means',
         'PATCH /money-settings/barred-kinds/:id',
         'POST /money-settings/barred-kinds',
-        'PUT /money-settings/payment-means/:means',
+        'PUT /money-settings/payment-means/:code',
       ],
     },
     'cheque.record': {
@@ -990,7 +990,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /cheques',
         'GET /cheques/:id/picture',
         'GET /cheques/instalments',
-        'GET /money-settings/declarations/:name',
+        'GET /money-settings/declarations/:kind',
         'GET /money-settings/payment-means',
         'GET /papers/unsaved',
         'POST /cheques',
@@ -1030,12 +1030,12 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
     },
     'declared-act.barred-premium.declare': {
       screen: null,
-      routes: ['GET /money-settings/declarations/:name'],
+      routes: ['GET /money-settings/declarations/:kind'],
     },
     'declared-act.unpaid-premium.declare': {
       screen: null,
       routes: [
-        'GET /money-settings/declarations/:name',
+        'GET /money-settings/declarations/:kind',
         'POST /unpaid-premiums/:instalmentId/carrying',
       ],
     },

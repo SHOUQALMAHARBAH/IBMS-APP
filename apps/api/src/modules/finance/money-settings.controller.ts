@@ -54,9 +54,9 @@ export class MoneySettingsController {
   }
 
   @RequirePermissions('money-settings.manage')
-  @Put('payment-means/:means')
+  @Put('payment-means/:code')
   switchMeans(
-    @Param('means') means: string,
+    @Param('code') means: string,
     @Body() dto: SwitchMeansDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
@@ -95,9 +95,9 @@ export class MoneySettingsController {
     'declared-act.barred-premium.declare',
     'declared-act.unpaid-premium.declare',
   )
-  @Get('declarations/:name')
+  @Get('declarations/:kind')
   declaration(
-    @Param('name', new ParseEnumPipe(WINDOW_NAMES)) name: MoneyDeclarationName,
+    @Param('kind', new ParseEnumPipe(WINDOW_NAMES)) name: MoneyDeclarationName,
   ) {
     return this.declarations.window(name);
   }
