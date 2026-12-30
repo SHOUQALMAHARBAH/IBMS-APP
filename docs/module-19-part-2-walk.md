@@ -234,4 +234,4 @@ and both acts had passed in part 5 and used it up; a second run on the same data
 
 ## The questions
 
-`docs/questions-for-owner-module-19-part-2.md`: twenty-three, each with the default that is built.
+`docs/questions-for-owner-module-19-part-2.md`: twenty-five, each with the default that is built.
