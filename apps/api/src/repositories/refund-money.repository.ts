@@ -456,20 +456,6 @@ export class RefundMoneyRepository {
       return { outcome: 'used' as const, out: movement, receipt };
     });
   }
-
-  /** The kept balances of one customer, with what is left of each. */
-  async balancesOf(customerId: string) {
-    const rows = await this.prisma.client.refund.findMany({
-      where: {
-        paidAt: null,
-        keptAsBalanceAt: { not: null },
-        endorsement: { policy: { customerId } },
-      },
-      include: REFUND_MONEY_INCLUDE,
-      orderBy: { keptAsBalanceAt: 'asc' },
-    });
-    return rows.map((row) => ({ row, left: refundStanding(row).left }));
-  }
 }
 
 /** Answers what the work says, and undoes everything it wrote when it says to give up. */

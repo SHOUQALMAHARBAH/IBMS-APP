@@ -54,6 +54,9 @@ import { AuditModule } from '../audit/audit.module';
 import { PolicyModule } from '../policy/policy.module';
 import { RecommendationModule } from '../recommendation/recommendation.module';
 import { CustomerModule } from '../customer/customer.module';
+import { MandateWarningModule } from '../mandate/mandate-warning.module';
+import { PermissionsModule } from '../rbac/permissions.module';
+import { SecurityModule } from '../security/security.module';
 import { CommissionModule } from '../commission/commission.module';
 import { DocumentGenerationModule } from '../document-generation/document-generation.module';
 import { InsurerRepository } from '../../repositories/insurer.repository';
@@ -138,6 +141,12 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     // exports CommissionRepository. One-way: CommissionModule imports
     // AuditModule + PolicyModule only, so no cycle.
     CommissionModule,
+    // MODULE 8 — the IBAN and the bank statements are encrypted; claim money received without the
+    // collection mandate leaves module 4's warning.
+    SecurityModule,
+    MandateWarningModule,
+    // Who may declare one of the two acts of decision 126.
+    PermissionsModule,
   ],
   controllers: [
     InvoiceController,
