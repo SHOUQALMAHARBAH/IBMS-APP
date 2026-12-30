@@ -9,6 +9,7 @@ import {
   DIRECTION_LABEL,
   HOLDER_LABEL,
   PURPOSE_LABEL,
+  REFUND_REASON_LABEL,
 } from '../lib/finance/money-words';
 
 /**
@@ -45,5 +46,19 @@ describe('every stored word of the money has its label', () => {
     const stored = members(name);
     expect(stored.length).toBeGreaterThan(1);
     expect(Object.keys(labels).sort()).toEqual(stored);
+  });
+
+  it('the reasons of a refund, from the api’s own list', () => {
+    const config = readFileSync(
+      join(
+        __dirname,
+        '../../api/src/modules/endorsement/endorsement.config.ts',
+      ),
+      'utf8',
+    );
+    const list = /REFUND_REASONS = \[([^\]]*)\]/.exec(config)?.[1] ?? '';
+    const stored = [...list.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort();
+    expect(stored.length).toBeGreaterThan(1);
+    expect(Object.keys(REFUND_REASON_LABEL).sort()).toEqual(stored);
   });
 });

@@ -9467,6 +9467,10 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m8RfFromInsurer` | أعادته شركة التأمين |
 | `m8RfNotCredited` | لم يُسجَّل بعد |
 | `m8RfReason` | السبب |
+| `m8RfReasonCancellation` | إلغاء الوثيقة |
+| `m8RfReasonPremiumReduction` | تخفيض القسط |
+| `m8RfReasonCoverageChange` | تغيير التغطية |
+| `m8RfReasonOverpayment` | دفع زائد |
 | `m8RfCreditParts` | قسط {القسط} · ضريبة {الضريبة} · رسوم {الرسوم} |
 | `m8RfKeptOn` | رصيد باسم العميل منذ {التاريخ} |
 | `m8RfOpenConsent` | موافقة العميل |

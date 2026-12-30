@@ -115,6 +115,14 @@ export function policyLineText(
       );
 }
 
+/** Why a refund was raised: the api's own four words (`REFUND_REASONS`). */
+export const REFUND_REASON_LABEL: Record<string, TranslationKey> = {
+  cancellation: 'm8RfReasonCancellation',
+  premium_reduction: 'm8RfReasonPremiumReduction',
+  coverage_change: 'm8RfReasonCoverageChange',
+  overpayment: 'm8RfReasonOverpayment',
+};
+
 /** «سند قبض عام 2026/14». The figure is isolated, so an Arabic line does not turn it round. */
 export function voucherText(
   t: Words,

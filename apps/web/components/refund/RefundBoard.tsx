@@ -14,6 +14,7 @@ import {
   refundIsPayable,
 } from '../../lib/finance/money-api';
 import { fromFils, toFils } from '../../lib/finance/instalments';
+import { REFUND_REASON_LABEL } from '../../lib/finance/money-words';
 import { invoiceOfRowText } from '../../lib/finance/invoice-number';
 import { MOVEMENT_KIND_LABEL } from '../../lib/finance/instalments';
 import { meansText } from '../../lib/finance/payment-means';
@@ -294,8 +295,11 @@ function RefundCard({
                 ? t('m8RfNotCredited')
                 : money(row.creditedAmount),
           },
-          row.reason
-            ? { term: t('m8RfReason'), value: <bdi>{row.reason}</bdi> }
+          row.reason && REFUND_REASON_LABEL[row.reason]
+            ? {
+                term: t('m8RfReason'),
+                value: t(REFUND_REASON_LABEL[row.reason]),
+              }
             : null,
         ]}
       />

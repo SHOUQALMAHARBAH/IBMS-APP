@@ -268,7 +268,8 @@ test.describe('live — module 8: left from module 7, and decision 237', () => {
   test('left 7 — what an office’s own figure was before is read on its screen', async ({
     page,
   }) => {
-    await signInLive(page, 'compliance');
+    // The office of one person: no role of the other demo offices holds this code (decision 131).
+    await signInLive(page, 'manager', { orgSlug: LIVE_ORG_SLUG_C });
     await throughTheRail(page, '/office-legal-values');
     await page
       .locator('main tbody tr')
@@ -282,6 +283,48 @@ test.describe('live — module 8: left from module 7, and decision 237', () => {
       ),
     ).toBeVisible({ timeout: 30_000 });
     await shoot(page, 'an-offices-figure-and-its-history');
+  });
+
+  test('every list of the module, in each of its states, shows words and never a stored code', async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    // Office C: its one person opens all of them.
+    await signInLive(page, 'manager', { orgSlug: LIVE_ORG_SLUG_C });
+    const found: string[] = [];
+    for (const path of [
+      '/trust-account',
+      '/trust-account?tab=ledger',
+      '/trust-account?tab=papers',
+      '/trust-account?tab=statements',
+      '/trust-account?tab=differences',
+      '/cheques',
+      '/cheques?state=due',
+      '/cheques?state=returned',
+      '/cheques?state=done',
+      '/unpaid-premiums',
+      '/unpaid-premiums?state=waiting',
+      '/unpaid-premiums?state=closed',
+      '/refunds',
+      '/refunds?state=kept',
+      '/refunds?state=paid',
+      '/refunds?tab=claims',
+      '/refunds?tab=claims&state=held',
+      '/refunds?tab=claims&state=done',
+      '/insurer-transfers',
+      '/invoices',
+      '/settings/money',
+      '/financial-report',
+      '/office-records',
+    ]) {
+      await open(page, path);
+      const said = await page.locator('main').innerText();
+      const codes = said.match(
+        /\[object|\bundefined\b|\bNaN\b|\bnull\b|\b[a-z]+(?:_[a-z]+)+\b|\b[A-Z]+(?:_[A-Z]+)+\b|\b(?:RECEIVED|DEPOSITED|COLLECTED|RETURNED|CASHED|WRITTEN|PENDING|APPLIED|APPROVED|GENERAL|LIFE|cancellation|overpayment|cash|card)\b/g,
+      );
+      if (codes) found.push(`${path}: ${[...new Set(codes)].join(' ')}`);
+    }
+    expect(found).toEqual([]);
   });
 
   test('decision 237 — an office registered today, its one person of combined duties and an old session: the account, a receipt, a cheque and a debt closed alone', async ({
@@ -439,7 +482,7 @@ test.describe('live — module 8: left from module 7, and decision 237', () => {
     ).toBeVisible();
   });
 
-  test('decision 237 — an old session pays a refund: it is asked for its password, or goes on, and is never told it lacks the permission', async ({
+  test('decision 237 — an old session pays a refund: the step-up stands at the approval, so the payment goes on, and nobody is told he lacks the permission', async ({
     page,
   }) => {
     const cacheKeyOffice = LIVE_ORG_SLUG_C;
@@ -469,11 +512,10 @@ test.describe('live — module 8: left from module 7, and decision 237', () => {
         .getByTestId('refund-pay-means-reference')
         .fill(`M8-OLD-${STAMP}`);
       await panel.getByTestId('refund-pay-submit').click();
-      await expect(page.locator('[data-identity="step-up"]')).toBeVisible({
-        timeout: 30_000,
-      });
+      await throughTheScreeningWarning(page, panel);
+      await expect(page.getByTestId('money-act-done')).toBeVisible();
       await expect(page.locator('main')).not.toContainText('ليست لديك صلاحية');
-      await shoot(page, 'refund-asks-for-the-password');
+      await shoot(page, 'refund-paid-in-an-old-session');
     } finally {
       await set(was.stepUpMaxAgeMinutes);
       await manager.dispose();
