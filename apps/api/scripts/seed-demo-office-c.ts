@@ -540,7 +540,8 @@ export async function leaveClaimsInEveryStateForOfficeC(
         decision: 'APPROVED',
         decidedOn: isoDateDaysAgo(1),
         approvedAmount: money(1500),
-        moneyThroughOffice: false,
+        // Module 8: the one still open is paid through the office, the closed one straight to him.
+        moneyThroughOffice: state === 'COMPANY_DECIDED',
       });
       if (state === 'COMPANY_DECIDED') return true;
       await act(`/claims/${claim.id}/customer-notices`, {

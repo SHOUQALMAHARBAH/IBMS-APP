@@ -143,7 +143,11 @@ export async function followDemoClaim(
       decidedOn: isoDateDaysAgo(randomInt(0, completeDaysAgo)),
       ...(decision === 'REFUSED'
         ? {}
-        : { approvedAmount: money(approved), moneyThroughOffice: false }),
+        : {
+            approvedAmount: money(approved),
+            // Module 8 — half of the money comes through the office, half goes straight to him.
+            moneyThroughOffice: Math.random() < 0.5,
+          }),
       ...(decision === 'REFUSED'
         ? { companyReason: pick(REFUSAL_REASONS) }
         : decision === 'PARTIALLY_APPROVED'
