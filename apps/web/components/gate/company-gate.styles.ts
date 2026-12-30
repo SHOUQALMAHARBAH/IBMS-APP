@@ -63,3 +63,67 @@ export const cgPairStyle: CSSProperties = {
   gap: 'var(--space-3)',
   alignItems: 'end',
 };
+/** A pane whose cards and tables may be wider than a phone: nothing in it widens the page. */
+export const ciStackStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
+  gap: 'var(--space-4)',
+  overflowWrap: 'anywhere',
+};
+export const ciCardStyle: CSSProperties = {
+  ...cgCardStyle,
+  gridTemplateColumns: 'minmax(0, 1fr)',
+  gap: 'var(--space-3)',
+};
+/** A heading beside its badge, and the act of the block at the far edge. */
+export const ciHeadStyle: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 'var(--space-2) var(--space-3)',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+};
+/** One repeated row of a form (a limit, an instalment, a person). */
+export const ciFormRowStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
+  gap: 'var(--space-2)',
+  padding: 'var(--space-3)',
+  borderRadius: 'var(--radius-md)',
+  background: 'var(--surface-sunken)',
+};
+/** «في العرض» beside «في الوثيقة». */
+export const ciCompareStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 14rem), 1fr))',
+  gap: 'var(--space-1) var(--space-4)',
+  margin: 0,
+};
+export const ciCheckListStyle: CSSProperties = {
+  margin: 0,
+  padding: 0,
+  listStyle: 'none',
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
+};
+export const ciCheckRowStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
+  gap: 'var(--space-2)',
+  padding: 'var(--space-2) 0',
+  borderBlockEnd: '1px solid var(--border-subtle)',
+};
+export const ciDifferenceStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
+  gap: 'var(--space-1)',
+  paddingInlineStart: 'var(--space-3)',
+  borderInlineStart: '2px solid var(--border-default)',
+};
+/** Facts of a record, a line each: the word, then its value. */
+export const ciFactsStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 12rem), 1fr))',
+  gap: 'var(--space-2) var(--space-4)',
+  margin: 0,
+};

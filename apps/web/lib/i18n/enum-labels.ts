@@ -209,6 +209,7 @@ export const ENUM_LABEL = {
        through its own routes and is closed on the generic document register. */
     BROKER_RELATIONSHIP_PAPER: 'docCategoryBrokerRelationshipPaper',
     CO_BROKERAGE_PAPER: 'docCategoryCoBrokeragePaper',
+    COMPANY_PORTAL_PAPER: 'm19OiPaperFromPortal',
     LICENSE_WIND_DOWN_CONSENT: 'docCategoryLicenseWindDownConsent',
     CUSTOMER_MEDICAL_REPORT: 'docCategoryCustomerMedicalReport',
     /* MODULE 15 part 3 — the notification officer's non-objection paper, the yearly risk

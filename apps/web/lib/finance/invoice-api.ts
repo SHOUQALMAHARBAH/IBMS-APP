@@ -244,6 +244,15 @@ export interface PolicyToInvoice {
   customerLegalName: string;
   insurerName: string | null;
   insurerNameAr: string | null;
+  /** Set on a policy the company issued through the portal: its figures are the invoice's, as they are. */
+  statedByCompany?: StatedByCompany | null;
+}
+
+export interface StatedByCompany {
+  taxes: string;
+  fees: string;
+  instalments: { amount: string; dueDate: string }[];
+  splitReason: string | null;
 }
 
 export function listPoliciesToInvoice(): Promise<{

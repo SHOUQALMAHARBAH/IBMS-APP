@@ -23,6 +23,8 @@ import {
 import { GateLandingService } from './gate-landing.service';
 import {
   CAN_ASK_INFORMATION,
+  CAN_ASK_WHILE_ISSUING,
+  CAN_EXTEND,
   CAN_PREPARE_ORIGINAL,
   COMPANY_MOVES,
   GATE_REASON_MIN_LENGTH,
@@ -53,7 +55,7 @@ export class GateCompanyService {
     private readonly audit: AuditService,
   ) {}
 
-  private async nameOf(actor: AuthenticatedUser): Promise<string> {
+  async nameOf(actor: AuthenticatedUser): Promise<string> {
     return (await this.users.displayNameForUserId(actor.id)) ?? actor.email;
   }
 
@@ -61,7 +63,7 @@ export class GateCompanyService {
    * The portal is an insurance company's. A brokerage office cannot be GRANTED a company code
    * (`role-admin.service.ts` refuses it), so this is the second lock on the same door.
    */
-  private async company(actor: AuthenticatedUser) {
+  async company(actor: AuthenticatedUser) {
     const org = await this.gate.pricingMode(actor.organizationId);
     if (org === null || org.type !== 'INSURANCE_COMPANY') {
       throw new ForbiddenException(
@@ -74,10 +76,7 @@ export class GateCompanyService {
     return org;
   }
 
-  private async mine(
-    id: string,
-    actor: AuthenticatedUser,
-  ): Promise<GateParties> {
+  async mine(id: string, actor: AuthenticatedUser): Promise<GateParties> {
     await this.company(actor);
     const parties = await this.gate.parties(id);
     if (
@@ -89,7 +88,7 @@ export class GateCompanyService {
     return parties;
   }
 
-  private moved(result: unknown): void {
+  moved(result: unknown): void {
     if (result === null) {
       throw new ConflictException(
         refusal(
@@ -230,15 +229,28 @@ export class GateCompanyService {
       );
     }
     const name = await this.nameOf(actor);
+    const afterTheChoice = CAN_ASK_WHILE_ISSUING.includes(parties.state);
     const from = await this.gate.transaction(async (tx) => {
-      const moved = await this.gate.move(tx, parties, {
-        from: CAN_ASK_INFORMATION,
-        to: 'INFORMATION_REQUIRED',
+      const by = {
         side: 'COMPANY',
         actorUserId: actor.id,
         actorName: name,
         attention: true,
-      });
+      } as const;
+      if (afterTheChoice) {
+        await this.gate.note(tx, parties, {
+          ...by,
+          state: parties.state,
+          reason: 'INFORMATION_ASKED',
+        });
+      }
+      const moved = afterTheChoice
+        ? parties.state
+        : await this.gate.move(tx, parties, {
+            ...by,
+            from: CAN_ASK_INFORMATION,
+            to: 'INFORMATION_REQUIRED',
+          });
       if (moved === null) return null;
       await this.gate.createInformationRequest(tx, parties, {
         items: items as unknown as Prisma.InputJsonValue,
@@ -365,7 +377,72 @@ export class GateCompanyService {
       conditions: dto.conditions?.trim() || null,
       validUntil,
       amendmentReason,
+      ...this.amendedPeriod(dto, kind),
     };
+  }
+
+  /** Part 2 — an amendment may move the period the office asked for. No other version speaks of it. */
+  private amendedPeriod(
+    dto: DraftQuotationDto,
+    kind: GateQuotationKind,
+  ): Pick<DraftFigures, 'periodStart' | 'periodEnd'> {
+    if (kind === 'REVISION' || kind === 'ORIGINAL') {
+      return { periodStart: null, periodEnd: null };
+    }
+    const day = (text: string | undefined) =>
+      text ? new Date(`${text.slice(0, 10)}T00:00:00.000Z`) : null;
+    const periodStart = day(dto.periodStart);
+    const periodEnd = day(dto.periodEnd);
+    if (
+      (periodStart === null) !== (periodEnd === null) ||
+      (periodStart !== null && periodEnd !== null && periodEnd <= periodStart)
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'GATE_AMENDED_PERIOD_INVALID',
+          'A changed period states both of its days, and the last comes after the first.',
+        ),
+      );
+    }
+    return { periodStart, periodEnd };
+  }
+
+  /**
+   * 🔴 AN EXTENSION MOVES THE LAST DAY AND NOTHING ELSE. It skips what an amendment owes — a reason and the
+   * customer's agreement — so a price changed under the name of an extension is refused, on the first save
+   * and on every later one.
+   */
+  private async assertOnlyTheLastDayMoves(
+    parties: GateParties,
+    figures: DraftFigures,
+  ): Promise<void> {
+    const sent = await this.gate.latestQuotation(parties.id);
+    const said = (q: DraftFigures | NonNullable<typeof sent>) =>
+      JSON.stringify([
+        q.quotationNumber,
+        ...[q.premium, q.fees, q.taxes, q.deductible].map(
+          (v) => v?.toFixed(3) ?? null,
+        ),
+        ((q.sumsInsured ?? []) as { code: string; amount: string }[]).map(
+          (s) => [s.code, toMoney(s.amount).toFixed(3)],
+        ),
+        q.namedPerils,
+        q.extensions,
+        Object.entries((q.limits ?? {}) as Record<string, unknown>).sort(
+          ([a], [b]) => (a < b ? -1 : 1),
+        ),
+        q.exclusions,
+        q.conditions,
+        q.periodStart?.getTime() ?? null,
+        q.periodEnd?.getTime() ?? null,
+      ]);
+    if (sent !== null && said(sent) === said(figures)) return;
+    throw new UnprocessableEntityException(
+      refusal(
+        'GATE_EXTENSION_MOVES_ONLY_THE_DATE',
+        'Extending a quotation changes its last day only. Anything else is a new version with its own approval.',
+      ),
+    );
   }
 
   /**
@@ -373,7 +450,8 @@ export class GateCompanyService {
    *
    *   nothing sent yet                    -> the first price
    *   sent, or its validity passed        -> a new version; the old one stays (item 14)
-   *   the customer selected it            -> an amendment: its reason and a new approval (item 14)
+   *   the customer selected it            -> an amendment: its reason, a new approval (item 14) and, before
+   *                                          a policy is issued on it, his recorded agreement (part 2)
    */
   private async kindFor(
     parties: GateParties,
@@ -391,7 +469,9 @@ export class GateCompanyService {
       }
       return 'ORIGINAL';
     }
-    if (parties.state === 'SELECTED') return 'AMENDMENT';
+    if (parties.state === 'SELECTED' || parties.state === 'ISSUANCE_PENDING') {
+      return extendOnly ? 'EXTENSION' : 'AMENDMENT';
+    }
     if (parties.state === 'QUOTATION_SENT' || parties.state === 'EXPIRED') {
       return extendOnly ? 'EXTENSION' : 'REVISION';
     }
@@ -403,10 +483,15 @@ export class GateCompanyService {
     );
   }
 
-  async createDraft(
+  createDraft(id: string, dto: DraftQuotationDto, actor: AuthenticatedUser) {
+    return this.openDraft(id, dto, actor, false);
+  }
+
+  private async openDraft(
     id: string,
     dto: DraftQuotationDto,
     actor: AuthenticatedUser,
+    extendOnly: boolean,
   ) {
     const parties = await this.mine(id, actor);
     if ((await this.gate.openDraft(id)) !== null) {
@@ -417,8 +502,11 @@ export class GateCompanyService {
         ),
       );
     }
-    const kind = await this.kindFor(parties, dto.extendOnly === true);
+    const kind = await this.kindFor(parties, extendOnly);
     const figures = await this.figures(dto, parties, kind);
+    if (kind === 'EXTENSION') {
+      await this.assertOnlyTheLastDayMoves(parties, figures);
+    }
     await this.gate.createDraft(id, kind, figures, actor.id);
     return this.detail(id, actor);
   }
@@ -432,18 +520,15 @@ export class GateCompanyService {
   async extend(id: string, validUntil: string, actor: AuthenticatedUser) {
     const parties = await this.mine(id, actor);
     const latest = await this.gate.latestQuotation(parties.id);
-    if (
-      latest === null ||
-      (parties.state !== 'QUOTATION_SENT' && parties.state !== 'EXPIRED')
-    ) {
+    if (latest === null || !CAN_EXTEND.includes(parties.state)) {
       throw new UnprocessableEntityException(
         refusal(
           'GATE_NOTHING_TO_EXTEND',
-          'Only a quotation that was sent, or whose validity has passed, can be extended.',
+          'Only a quotation that was sent, and on which no policy was issued yet, can be extended.',
         ),
       );
     }
-    return this.createDraft(
+    return this.openDraft(
       id,
       {
         quotationNumber: latest.quotationNumber,
@@ -460,9 +545,11 @@ export class GateCompanyService {
         exclusions: latest.exclusions ?? undefined,
         conditions: latest.conditions ?? undefined,
         validUntil,
-        extendOnly: true,
+        periodStart: latest.periodStart?.toISOString(),
+        periodEnd: latest.periodEnd?.toISOString(),
       },
       actor,
+      true,
     );
   }
 
@@ -481,6 +568,9 @@ export class GateCompanyService {
   ) {
     const { draft, parties } = await this.draftOf(draftId, actor);
     const figures = await this.figures(dto, parties, draft.kind);
+    if (draft.kind === 'EXTENSION') {
+      await this.assertOnlyTheLastDayMoves(parties, figures);
+    }
     const { count } = await this.gate.updateDraft(draftId, figures);
     if (count === 0) {
       throw new ConflictException(
@@ -573,6 +663,8 @@ export class GateCompanyService {
           conditions: draft.conditions,
           validUntil: draft.validUntil,
           amendmentReason: draft.amendmentReason,
+          periodStart: draft.periodStart,
+          periodEnd: draft.periodEnd,
         },
       });
       const { count } = await this.gate.setDraftStatus(
@@ -594,10 +686,10 @@ export class GateCompanyService {
           ),
         );
       }
-      if (draft.kind === 'AMENDMENT') {
-        // The request stays «تمّ اختيار العرض»; the amendment is a recorded event on it.
+      if (CAN_ASK_WHILE_ISSUING.includes(parties.state)) {
+        // The customer's choice stands; the amendment, or the new last day, is a recorded event on it.
         await this.gate.note(tx, parties, {
-          state: 'SELECTED',
+          state: parties.state,
           side: 'COMPANY',
           actorUserId: actor.id,
           actorName: name,

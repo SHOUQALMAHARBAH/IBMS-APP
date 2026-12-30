@@ -456,6 +456,8 @@ describe('decision 131 — what the notification says a code controls', () => {
       ['data-transfers', ['rfq', 'data-transfer.controller.ts']],
       // Module 19 part 1 — the company's side of the portal, where all seven gate codes are read.
       ['company-gate', ['insurer-gate', 'gate-company.controller.ts']],
+      // Module 19 part 2 — issuing, the changes, the money and the renewal notice.
+      ['company-gate', ['gate-policy', 'gate-policy-company.controller.ts']],
       [
         'insurance-applications',
         ['placement-follow-up', 'insurance-application.controller.ts'],

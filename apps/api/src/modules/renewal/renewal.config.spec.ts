@@ -24,6 +24,7 @@ function caseFixture(
     insurerTermsWorsened: false,
     retentionEscalatedAt: null,
     createdAt: new Date('2026-09-01T00:00:00.000Z'),
+    statements: [],
     policy: {
       id: 'pol-1',
       customerId: 'cust-1',

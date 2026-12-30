@@ -259,6 +259,10 @@ export function ConsentCaptureWidget({
               fetchPaper={() => downloadConsentSignedPaper(record.id)}
               testId={`consent-signed-paper-open-${record.id}`}
             />
+          ) : record.signedPaperErased ? (
+            <span data-testid={`consent-signed-paper-erased-${record.id}`}>
+              {t('m18bConsentSignedPaperErased')}
+            </span>
           ) : null}
         </div>
       ) : (

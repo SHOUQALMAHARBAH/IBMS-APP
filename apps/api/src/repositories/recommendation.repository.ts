@@ -184,6 +184,45 @@ export class RecommendationRepository {
   }
 
   /**
+   * MODULE 19, PART 2 — the quotation the company amended AFTER the customer chose it, once his agreement was
+   * recorded. The recommendation goes on naming the version he chose; this is the one his policy follows.
+   */
+  async findAmendedQuotation(opportunityId: string) {
+    const amended = await this.prisma.client.gateQuotation.findFirst({
+      where: {
+        kind: 'AMENDMENT',
+        customerAgreedAt: { not: null },
+        officeQuotationId: { not: null },
+        gateRequest: {
+          state: {
+            in: [
+              'SELECTED',
+              'ISSUANCE_PENDING',
+              'POLICY_ISSUED',
+              'SENT_TO_BROKER',
+              'COMPLETED',
+            ],
+          },
+          rfqInsurer: { rfq: { opportunityId } },
+        },
+      },
+      orderBy: { versionNumber: 'desc' },
+      select: { officeQuotationId: true },
+    });
+    if (!amended?.officeQuotationId) return null;
+    return this.prisma.client.quotation.findUnique({
+      where: { id: amended.officeQuotationId },
+      select: {
+        premium: true,
+        limits: true,
+        sumsInsured: true,
+        namedPerils: true,
+        extensions: true,
+      },
+    });
+  }
+
+  /**
    * The AGREED coverage figures for an opportunity — the accepted quotation's `limits`, and nothing
    * else — for the policy quality check's form to prefill (message 60 §1).
    *
@@ -256,11 +295,15 @@ export class RecommendationRepository {
       },
     });
     if (!row) return null;
+    // Module 19 — what the customer agreed to last is what the policy is checked against.
+    const quoted =
+      (await this.findAmendedQuotation(opportunityId)) ??
+      row.recommendedQuotation;
     return {
-      limits: row.recommendedQuotation.limits,
-      quotedSumsInsured: row.recommendedQuotation.sumsInsured,
-      quotedNamedPerils: row.recommendedQuotation.namedPerils,
-      quotedExtensions: row.recommendedQuotation.extensions,
+      limits: quoted.limits,
+      quotedSumsInsured: quoted.sumsInsured,
+      quotedNamedPerils: quoted.namedPerils,
+      quotedExtensions: quoted.extensions,
       /*
        * ⚠️ DECIMAL → STRING AT THE BOUNDARY, never a number: `meta/lex/money-decimal-jod.md`,
        * and `JSON.stringify` on a Prisma Decimal is not a figure anybody can compare at fils

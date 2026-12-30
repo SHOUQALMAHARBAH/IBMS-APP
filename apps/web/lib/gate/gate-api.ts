@@ -1,4 +1,5 @@
 import { apiGet, apiPatch, apiPost } from '../auth/api-client';
+import type { GateDocument } from './gate-policy-company-api';
 
 /**
  * MODULE 19, PART 1 — the insurer's portal: pricing. ONE client file for both sides.
@@ -26,7 +27,12 @@ export type GateRequestState =
   | 'NOT_SELECTED'
   | 'DECLINED'
   | 'EXPIRED'
-  | 'CANCELLED';
+  | 'CANCELLED'
+  // Part 2: the policy is being issued, issued, arrived at the office, received by it.
+  | 'ISSUANCE_PENDING'
+  | 'POLICY_ISSUED'
+  | 'SENT_TO_BROKER'
+  | 'COMPLETED';
 
 export type GateQuotationKind =
   'ORIGINAL' | 'REVISION' | 'EXTENSION' | 'AMENDMENT';
@@ -67,6 +73,8 @@ export interface GateInformationRequest {
   answeredByName: string | null;
   answerBoxes: { label: string; value: string }[] | null;
   answerNote: string | null;
+  /** The papers the office answered with. */
+  documents?: GateDocument[];
 }
 
 export interface GateSumInsured {
@@ -94,6 +102,12 @@ export interface GateQuotation {
   conditions: string | null;
   validUntil: string;
   amendmentReason: string | null;
+  /** The period an amendment changes. */
+  periodStart?: string | null;
+  periodEnd?: string | null;
+  /** The customer's recorded agreement to an amendment made after his choice. */
+  customerAgreedAt?: string | null;
+  customerAgreedByName?: string | null;
   approvedByName: string | null;
   approvedAt: string;
   sentAt: string;
@@ -104,6 +118,9 @@ export interface GateQuotation {
 export interface GateApplication {
   id: string;
   applicationReference: string | null;
+  /** The period the customer asked to be covered for. */
+  requestedStart?: string | null;
+  requestedEnd?: string | null;
   sentAt: string;
   sentByName: string | null;
   openedAt: string | null;
@@ -152,6 +169,8 @@ export interface CompanyDraft {
   conditions: string | null;
   validUntil: string;
   amendmentReason: string | null;
+  periodStart?: string | null;
+  periodEnd?: string | null;
   returnReason: string | null;
   preparedByName: string | null;
   decidedByName: string | null;
@@ -208,6 +227,9 @@ export interface DraftQuotationInput {
   conditions?: string;
   validUntil: string;
   amendmentReason?: string;
+  /** On an amendment only, both days or neither. */
+  periodStart?: string;
+  periodEnd?: string;
 }
 
 export interface CompanyFigures {
@@ -378,20 +400,31 @@ export function officeSendThroughPortal(
 }
 export function officeAnswerInformation(
   informationRequestId: string,
-  body: { answers: { label: string; value: string }[]; note?: string },
+  body: {
+    answers: { label: string; value: string }[];
+    /** A paper the company asked for, uploaded first (`POST /papers`). */
+    papers?: { label: string; paperId: string; isMedical: boolean }[];
+    note?: string;
+  },
 ): Promise<OfficeGateView> {
   return apiPost(
     `/rfq-gate/information-requests/${id(informationRequestId)}/answer`,
     body,
   );
 }
+export interface ApplicationToSend {
+  requestedStart: string;
+  requestedEnd: string;
+  applicationReference?: string;
+}
 export function officeSendApplication(
   rfqInsurerId: string,
-  applicationReference?: string,
+  application: ApplicationToSend,
 ): Promise<OfficeGateView> {
-  return apiPost(`/rfq-gate/rfq-insurers/${id(rfqInsurerId)}/application`, {
-    applicationReference,
-  });
+  return apiPost(
+    `/rfq-gate/rfq-insurers/${id(rfqInsurerId)}/application`,
+    application,
+  );
 }
 export function officeGateAttention(): Promise<OfficeGateAttention[]> {
   return apiGet('/rfq-gate/attention');

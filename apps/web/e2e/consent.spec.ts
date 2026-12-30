@@ -51,6 +51,7 @@ const CONSENT_RECORDS = [
     withdrawnAt: null,
     isActive: true,
     hasSignedPaper: false,
+    signedPaperErased: false,
     createdAt: "2026-09-04T09:00:00.000Z",
   },
   {
@@ -68,6 +69,7 @@ const CONSENT_RECORDS = [
     withdrawnAt: null,
     isActive: false,
     hasSignedPaper: false,
+    signedPaperErased: false,
     createdAt: "2026-08-01T09:00:00.000Z",
   },
 ];
@@ -372,7 +374,9 @@ test("a signed paper goes with the consent by its id, nothing is saved while it 
       ? route.fulfill({
           status: 200,
           json: CONSENT_RECORDS.map((row) =>
-            row.id === "consent-1" ? { ...row, hasSignedPaper: true } : row,
+            row.id === "consent-1"
+              ? { ...row, hasSignedPaper: true }
+              : { ...row, signedPaperErased: true },
           ),
         })
       : route.fallback(),
@@ -398,12 +402,15 @@ test("a signed paper goes with the consent by its id, nothing is saved while it 
   });
   await page.goto("/consent");
 
-  // The consent that holds a paper offers it; the one that holds none offers nothing.
+  // The consent that holds a paper offers it; the one whose paper was erased says so and offers none.
   const saved = page.waitForEvent("download");
   await page.getByTestId("consent-signed-paper-open-consent-1").click();
   await saved;
   await expect(page.getByTestId("consent-signed-paper-open-consent-1")).toBeVisible();
   await expect(page.getByTestId("consent-signed-paper-open-consent-2")).toHaveCount(0);
+  await expect(page.getByTestId("consent-signed-paper-erased-consent-2")).toHaveText(
+    "The signed paper was erased",
+  );
 
   await page.getByTestId("consent-new").click();
   const panel = page.getByTestId("consent-panel");

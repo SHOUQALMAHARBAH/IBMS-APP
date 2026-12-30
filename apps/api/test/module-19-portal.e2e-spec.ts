@@ -982,13 +982,17 @@ describe('Module 19 part 1 — the insurer portal: pricing (e2e)', () => {
     const wrong = await http()
       .post(`/rfq-gate/rfq-insurers/${line.B}/application`)
       .set(bearer(office.accessToken))
-      .send({});
+      .send({ requestedStart: day(1), requestedEnd: day(365) });
     expect(code(wrong)).toBe('GATE_APPLICATION_NEEDS_THE_CUSTOMERS_CHOICE');
 
     await http()
       .post(`/rfq-gate/rfq-insurers/${line.A}/application`)
       .set(bearer(office.accessToken))
-      .send({ applicationReference: `APP-${RUN}` })
+      .send({
+        applicationReference: `APP-${RUN}`,
+        requestedStart: day(1),
+        requestedEnd: day(365),
+      })
       .expect(was201);
     // Sent is not received: no office application row, no clock.
     expect(

@@ -4,15 +4,20 @@ import {
   RenewalController,
   RenewalSettingsController,
 } from './renewal.controller';
+import { PolicyEndMessageService } from './policy-end-message.service';
 import { RenewalService } from './renewal.service';
 import { RenewalScheduler } from './renewal.scheduler';
 import { RenewalCaseRepository } from '../../repositories/renewal-case.repository';
 import { LegalValueRepository } from '../../repositories/legal-value.repository';
 import { RetentionCaseRepository } from '../../repositories/retention-case.repository';
 import { EndorsementRepository } from '../../repositories/endorsement.repository';
+import { OrganizationEmailIntegrationRepository } from '../../repositories/organization-email-integration.repository';
+import { OrganizationRepository } from '../../repositories/organization.repository';
 import { RenewalChainReader } from './renewal-chain.reader';
 import { AuditModule } from '../audit/audit.module';
 import { AuthModule } from '../auth/auth.module';
+import { EmailModule } from '../email/email.module';
+import { SecurityModule } from '../security/security.module';
 import { SlaModule } from '../sla/sla.module';
 import { LossRatioModule } from '../loss-ratio/loss-ratio.module';
 
@@ -38,7 +43,15 @@ import { LossRatioModule } from '../loss-ratio/loss-ratio.module';
  * seeded permissions (`renewal.read`, `renewal.manage`).
  */
 @Module({
-  imports: [AuditModule, AuthModule, SlaModule, LossRatioModule],
+  imports: [
+    AuditModule,
+    AuthModule,
+    SlaModule,
+    LossRatioModule,
+    // Owner decision 243/2 — the customer is sent the end of his policy from the office's mailbox.
+    EmailModule,
+    SecurityModule,
+  ],
   controllers: [
     RenewalController,
     PolicyEndNoticeController,
@@ -53,6 +66,9 @@ import { LossRatioModule } from '../loss-ratio/loss-ratio.module';
     RetentionCaseRepository,
     EndorsementRepository,
     RenewalChainReader,
+    PolicyEndMessageService,
+    OrganizationEmailIntegrationRepository,
+    OrganizationRepository,
   ],
   exports: [RenewalService],
 })

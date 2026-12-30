@@ -10,6 +10,7 @@ import {
   type PolicyEndNoticeKind,
   type RenewalCaseRecord,
   type RenewalNextStep,
+  type RenewalStatementKind,
   type RenewalStatus,
 } from '../../lib/renewal/renewal-api';
 import { EndNoticePanel } from './EndNoticePanel';
@@ -20,6 +21,7 @@ import { RenewalOutcomeTab } from './RenewalOutcomeTab';
 import { RenewalRequestPanel } from './RenewalRequestPanel';
 import { RenewalRequestSection } from './RenewalRequestSection';
 import { RenewalTermsTab } from './RenewalTermsTab';
+import { RenewalWithdrawPanel } from './RenewalWithdrawPanel';
 
 export type RenewalRecordTab = 'dates' | 'request' | 'terms' | 'outcome';
 
@@ -28,6 +30,7 @@ export type RenewalAct =
   | { kind: 'endNotice'; noticeKind: PolicyEndNoticeKind }
   | { kind: 'insurerNotice' }
   | { kind: 'request' }
+  | { kind: 'withdraw'; statement: RenewalStatementKind }
   | { kind: 'outcome' };
 
 /** What this reader may do and open — decided once, by the page, from his permissions. */
@@ -39,6 +42,8 @@ export interface RenewalAbilities {
   canOpenOpportunity: boolean;
   canOpenPolicy: boolean;
   canOpenRetention: boolean;
+  /** `insurer-violation.read` or `.manage` — the register of insurers' violations. */
+  canOpenViolations: boolean;
 }
 
 /**
@@ -155,6 +160,7 @@ export function RenewalRecordBody({
         <RenewalDatesTab
           record={record}
           canRecordNotices={abilities.canRecordNotices}
+          canOpenViolations={abilities.canOpenViolations}
           onInsurerNotice={() => onAct({ kind: 'insurerNotice' })}
           onEndNotice={(noticeKind) => onAct({ kind: 'endNotice', noticeKind })}
         />
@@ -176,6 +182,7 @@ export function RenewalRecordBody({
           onFlag={(flag) =>
             run('flags', () => setRenewalFlags(record.id, { [flag]: true }))
           }
+          onWithdraw={(statement) => onAct({ kind: 'withdraw', statement })}
         />
       ) : null}
       {tab === 'outcome' ? (
@@ -218,6 +225,14 @@ export function RenewalRecordBody({
       {open && act?.kind === 'request' && abilities.canManage ? (
         <RenewalRequestPanel
           record={record}
+          onClose={() => onAct(null)}
+          onSaved={saved}
+        />
+      ) : null}
+      {open && act?.kind === 'withdraw' && abilities.canManage ? (
+        <RenewalWithdrawPanel
+          record={record}
+          statement={act.statement}
           onClose={() => onAct(null)}
           onSaved={saved}
         />

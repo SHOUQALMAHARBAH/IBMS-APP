@@ -4,10 +4,11 @@ import type { GateRequestState } from '@prisma/client';
  * MODULE 19, PART 1 — THE INSURER'S PORTAL: PRICING. The declared facts of the portal.
  *
  * Source: `docs/forms/brokerage-gate-ins-brk-pr-001.md`, tasks 1–8 and sections 16–19, and owner
- * decisions 212 and 221, with «قرارات ٩ تشرين الأول» رقم ٣٣. The issuance half (tasks 9–12) is part 2 and nothing of it is here.
+ * decisions 212 and 221, with «قرارات ٩ تشرين الأول» رقم ٣٣. The issuance half (tasks 9–13) is part 2,
+ * in `modules/gate-policy`; what the two share — the codes, the states and their words — is here.
  */
 
-/** The seven codes that belong to an insurance company («قرارات ٩ تشرين الأول» رقم ٣٣). */
+/** The codes that belong to an insurance company («قرارات ٩ تشرين الأول» رقم ٣٣). */
 export const GATE_CODES = {
   read: 'gate.request.read',
   handle: 'gate.request.handle',
@@ -16,6 +17,11 @@ export const GATE_CODES = {
   application: 'gate.application.handle',
   figures: 'gate.figures.read',
   pricingMode: 'gate.pricing-mode.declare',
+  issue: 'gate.policy.issue',
+  medical: 'gate.medical-document.read',
+  renewalNotice: 'gate.renewal-notice.send',
+  receivable: 'gate.receivable.record',
+  profile: 'gate.company-profile.manage',
 } as const;
 
 /**
@@ -30,6 +36,10 @@ export const GATE_STATE_LABEL_AR: Record<GateRequestState, string> = {
   QUOTATION_PREPARED: 'العرض جاهز',
   QUOTATION_SENT: 'أُرسل العرض',
   SELECTED: 'تمّ اختيار العرض',
+  ISSUANCE_PENDING: 'قيد إصدار الوثيقة',
+  POLICY_ISSUED: 'صدرت الوثيقة',
+  SENT_TO_BROKER: 'أُرسلت الوثيقة إلى المكتب',
+  COMPLETED: 'اكتمل',
   NOT_SELECTED: 'لم يُختَر العرض',
   DECLINED: 'اعتذرت الشركة',
   EXPIRED: 'انتهت صلاحية العرض',
@@ -47,6 +57,10 @@ export const GATE_STATE_LABEL_AR: Record<GateRequestState, string> = {
  *   QUOTATION_PREPARED    <- a price submitted for approval
  *   QUOTATION_SENT        <- a price approved
  *   SELECTED/NOT_SELECTED <- the customer's choice, from the office
+ *   ISSUANCE_PENDING      <- the company beginning to issue, or the office returning a policy
+ *   POLICY_ISSUED         <- the policy issued
+ *   SENT_TO_BROKER        <- its file reaching the office, read whole
+ *   COMPLETED             <- the office receiving it
  *   EXPIRED               <- the quotation's validity passing
  *   CANCELLED             <- the office withdrawing the request
  */
@@ -65,6 +79,23 @@ export const CAN_ASK_INFORMATION: readonly GateRequestState[] = [
   'NEW',
   'UNDER_REVIEW',
   'UNDERWRITING',
+];
+
+/**
+ * After the customer's choice a missing paper is still asked for (item 9), and the request STAYS where it
+ * is: asking does not undo the choice, and the unanswered question is what stops the issue.
+ */
+export const CAN_ASK_WHILE_ISSUING: readonly GateRequestState[] = [
+  'SELECTED',
+  'ISSUANCE_PENDING',
+];
+
+/** «An expired quotation is extended or repriced first» — also while its policy is being issued. */
+export const CAN_EXTEND: readonly GateRequestState[] = [
+  'QUOTATION_SENT',
+  'EXPIRED',
+  'SELECTED',
+  'ISSUANCE_PENDING',
 ];
 
 /** States in which a FIRST price may be prepared. */

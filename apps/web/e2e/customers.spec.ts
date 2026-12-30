@@ -1186,7 +1186,7 @@ test("captures onboarding/KYC consent from the customer profile screen (Part D Â
         },
       });
     }
-    return route.fulfill({ status: 200, json: captured ? [{ id: "consent-1", isActive: true }] : [] });
+    return route.fulfill({ status: 200, json: captured ? [{ id: "consent-1", isActive: true, hasSignedPaper: false, signedPaperErased: true }] : [] });
   });
   await page.route("http://localhost:4000/privacy-notices/current**", (route) =>
     route.fulfill({ status: 200, json: { notice: null } }),
@@ -1211,6 +1211,11 @@ test("captures onboarding/KYC consent from the customer profile screen (Part D Â
   await page.locator('[data-consent-channel-option="IN_PERSON"]').check();
   await page.getByRole("button", { name: "Grant" }).click();
   await expect.poll(() => captured).toBe(true);
+  // A paper an erasure emptied is said to be erased, and nothing is offered to open.
+  await expect(page.getByTestId("consent-signed-paper-erased-consent-1")).toHaveText(
+    "The signed paper was erased",
+  );
+  await expect(page.getByTestId("consent-signed-paper-open-consent-1")).toHaveCount(0);
 });
 
 // Part 10.2 â€” `customer.national-id.reveal` split out of

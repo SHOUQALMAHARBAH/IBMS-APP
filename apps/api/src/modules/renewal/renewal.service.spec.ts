@@ -32,6 +32,7 @@ function caseRow(over: Record<string, unknown> = {}) {
     insurerTermsWorsened: false,
     retentionEscalatedAt: null,
     createdAt: new Date('2026-09-01T00:00:00.000Z'),
+    statements: [],
     policy: {
       id: 'pol-1',
       customerId: 'cust-1',
@@ -139,8 +140,7 @@ function makeDeps(over: Record<string, unknown> = {}) {
     clearOutcome: vi.fn().mockResolvedValue(undefined),
     findById: vi.fn().mockResolvedValue(caseRow()),
     findByPolicyId: vi.fn().mockResolvedValue(caseRow()),
-    findMany: vi.fn().mockResolvedValue([caseRow()]),
-    updateFlags: vi.fn().mockResolvedValue({
+    writeStatement: vi.fn().mockResolvedValue({
       id: 'rc-1',
       policyId: 'pol-1',
       status: 'RENEWAL_DUE',
@@ -382,9 +382,11 @@ describe('RenewalService.setFlags', () => {
       { riskChangedSinceLastRenewal: true },
       ACTOR,
     );
-    expect(deps.cases.updateFlags).toHaveBeenCalledWith('rc-1', {
-      riskChangedSinceLastRenewal: true,
-    });
+    expect(deps.cases.writeStatement).toHaveBeenCalledWith(
+      'rc-1',
+      { kind: 'RISK_CHANGED', act: 'STATED', byUserId: ACTOR },
+      expect.arrayContaining(['RENEWAL_DUE', 'IN_PROGRESS']),
+    );
     expect(deps.audit.record).toHaveBeenCalledWith(
       expect.objectContaining({
         entityType: 'RenewalCase',
@@ -398,6 +400,47 @@ describe('RenewalService.setFlags', () => {
     await expect(
       deps.service.setFlags('rc-1', {}, ACTOR),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
+  });
+
+  it('OWNER DECISION 243/3 — «false» is refused by name: a statement is withdrawn with its reason, never switched off', async () => {
+    const deps = makeDeps();
+    await expect(
+      deps.service.setFlags(
+        'rc-1',
+        { riskChangedSinceLastRenewal: true, insurerTermsWorsened: false },
+        ACTOR,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'RENEWAL_STATEMENT_IS_WITHDRAWN_WITH_A_REASON' },
+    });
+    expect(deps.cases.writeStatement).not.toHaveBeenCalled();
+  });
+
+  it('what is stated already is not stated twice', async () => {
+    const deps = makeDeps({
+      cases: {
+        findById: vi
+          .fn()
+          .mockResolvedValue(caseRow({ insurerTermsWorsened: true })),
+      },
+    });
+    await deps.service.setFlags('rc-1', { insurerTermsWorsened: true }, ACTOR);
+    expect(deps.cases.writeStatement).not.toHaveBeenCalled();
+  });
+
+  it('a renewal that ended between the read and the write says so, instead of answering as if it was stated', async () => {
+    const deps = makeDeps({
+      cases: {
+        writeStatement: vi.fn().mockResolvedValue(null),
+        findById: vi
+          .fn()
+          .mockResolvedValueOnce(caseRow())
+          .mockResolvedValue(caseRow({ status: 'LAPSED' })),
+      },
+    });
+    await expect(
+      deps.service.setFlags('rc-1', { insurerTermsWorsened: true }, ACTOR),
+    ).rejects.toMatchObject({ response: { code: 'RENEWAL_CASE_IS_CLOSED' } });
   });
 
   it('422s once the case has concluded — a closed renewal is not re-marketed', async () => {

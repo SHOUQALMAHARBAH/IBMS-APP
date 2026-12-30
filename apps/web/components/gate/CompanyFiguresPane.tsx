@@ -4,7 +4,10 @@ import { useEffect, useState } from 'react';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatNumber } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { companyGetFigures, type CompanyFigures } from '../../lib/gate/gate-api';
+import {
+  companyGetFigures,
+  type CompanyFigures,
+} from '../../lib/gate/gate-api';
 import { ErrorState, SkeletonList, Tile, Tiles } from '../ui';
 import { cgQuietStyle, cgStackStyle } from './company-gate.styles';
 

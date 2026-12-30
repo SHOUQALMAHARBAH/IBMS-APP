@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { permissionNameAr } from '../lib/admin/permission-names';
 import { ltrIsolate } from '../lib/i18n/bidi';
-import { formatDate, formatMoney } from '../lib/i18n/format';
+import { formatDate, formatDateTime, formatMoney } from '../lib/i18n/format';
 import { translatePlural } from '../lib/i18n/plurals';
 import { translate, type TranslationKey } from '../lib/i18n/translations';
 import { permissionsForRoles } from './fixtures/role-permissions';
@@ -12,6 +12,7 @@ import {
   expectAbsentWithin,
   shellPiecesOutsideWindow,
 } from './support/anchored';
+import { openDropdown } from './support/pick';
 import { choosePaper, mockPapers, STORED_PAPER_ID } from './support/paper';
 import { mockSignedIn } from './support/signed-in';
 
@@ -36,6 +37,7 @@ const days = (n: number) => translatePlural('AR', 'm7PeriodDays', n);
 const workingDays = (n: number) =>
   translatePlural('AR', 'm7PeriodWorkingDays', n);
 const day = (iso: string) => formatDate(iso, 'AR');
+const moment = (iso: string) => formatDateTime(iso, 'AR');
 const money = (amount: string) => formatMoney(amount, 'AR');
 
 /** A day `offset` days from today, as a date box takes it. */
@@ -146,6 +148,24 @@ const REQUEST = {
   lawAppliesFrom: null,
 };
 
+/** The policy's own line: two of the perils and one sum are not on the policy. */
+const LINE_TERMS = {
+  family: 'PROPERTY',
+  sumInsuredKinds: [
+    { code: 'BUILDINGS', nameAr: 'المباني', nameEn: 'Buildings' },
+    { code: 'STOCK', nameAr: 'البضائع', nameEn: 'Stock' },
+  ],
+  namedPerils: [
+    { code: 'FIRE', nameAr: 'الحريق', nameEn: 'Fire' },
+    { code: 'THEFT', nameAr: 'السرقة', nameEn: 'Theft' },
+    { code: 'FLOOD', nameAr: 'الفيضان', nameEn: 'Flood' },
+  ],
+  extensions: [
+    { code: 'EARTHQUAKE', nameAr: 'الزلازل', nameEn: 'Earthquake' },
+    { code: 'DEBRIS', nameAr: 'إزالة الأنقاض', nameEn: 'Debris removal' },
+  ],
+};
+
 /** One open renewal, forty days before its policy ends, as `GET /renewal-cases/:id` answers. */
 const record = (over: Json = {}): Json => ({
   id: 'ren-1',
@@ -222,6 +242,8 @@ const record = (over: Json = {}): Json => ({
   worseKinds: [],
   insurerNotices: [],
   endNotices: [],
+  statements: [],
+  coverageTerms: LINE_TERMS,
   chain: {
     consecutiveYears: 2,
     stoppedBy: 'ANOTHER_INSURER',
@@ -256,6 +278,17 @@ const withOffer = (over: Json = {}): Json =>
     remarketingReasons: ['TERMS_WORSENED'],
     insurersAsked: 1,
     insurerNotices: [INSURER_NOTICE_ROW],
+    statements: [
+      {
+        id: 'st-1',
+        kind: 'TERMS_WORSENED',
+        act: 'STATED',
+        reason: null,
+        raisedByNotice: true,
+        byName: 'سامر العبادي',
+        at: '2027-05-10T09:30:00.000Z',
+      },
+    ],
     insurerNotice: {
       state: 'ON_TIME',
       receivedOn: '2027-05-10',
@@ -272,6 +305,17 @@ const withOffer = (over: Json = {}): Json =>
     nextStep: 'TELL_CUSTOMER_OF_INTENT',
     ...over,
   });
+
+/** «The risk changed», as somebody recorded it. */
+const STATED = {
+  id: 'st-2',
+  kind: 'RISK_CHANGED',
+  act: 'STATED',
+  reason: null,
+  raisedByNotice: false,
+  byName: 'رنا الخطيب',
+  at: '2027-05-12T08:00:00.000Z',
+};
 
 const refusal = (
   status: number,
@@ -619,6 +663,7 @@ test.describe('one renewal — telling the customer', () => {
           kind: 'END_DATE',
           toldOn,
           channel: 'PHONE',
+          messageText: null,
           recordedByName: 'سامر العبادي',
           recordedAt: '2027-05-21T08:00:00.000Z',
         },
@@ -781,6 +826,152 @@ test.describe('one renewal — telling the customer', () => {
   });
 });
 
+// ─────────────── owner decision 243/2: sending it from the office's mailbox ───────────────
+
+test.describe('one renewal — sending the customer the message by e-mail', () => {
+  const NOTICES = `${API}/policies/pol-1/end-notices`;
+  const messageFor = (kind: string): Json => ({
+    mailboxConnected: true,
+    hasAddress: true,
+    customerId: 'cust-1',
+    subject:
+      kind === 'END_DATE'
+        ? 'تنتهي وثيقة تأمينك يوم 30/06/2027'
+        : 'شركة التأمين ترغب في تجديد وثيقتك',
+    body: `مرحباً شركة ناصر للتجارة،\n\nنصّ جاهز عن ${kind === 'END_DATE' ? 'يوم الانتهاء' : 'رغبة الشركة'}.`,
+  });
+  /** The ready text, and what the api answers a press. */
+  async function mailbox(
+    page: Page,
+    over: Json = {},
+  ): Promise<{ sent: Json[]; answer: (a: typeof next) => void }> {
+    let next: { status: number; json: unknown } = { status: 201, json: {} };
+    const sent: Json[] = [];
+    await page.route(`${NOTICES}/message**`, (route) =>
+      route.fulfill({
+        json: {
+          ...messageFor(
+            new URL(route.request().url()).searchParams.get('kind') ?? '',
+          ),
+          ...over,
+        },
+      }),
+    );
+    await page.route(`${NOTICES}/send`, (route) => {
+      sent.push(route.request().postDataJSON() as Json);
+      return route.fulfill(next);
+    });
+    return { sent, answer: (a) => (next = a) };
+  }
+
+  test('the ready message is read and changed, sent by the press alone, and recorded with what he was sent; one that did not leave says so and records nothing', async ({
+    page,
+  }) => {
+    const served = await serve(page, withOffer());
+    const box = await mailbox(page);
+    await open(page, ALL);
+    await page.getByTestId('renewal-next-step').click();
+    const panel = page.getByTestId('renewal-end-notice-panel');
+    await panel.getByTestId('renewal-end-notice-way').selectOption('SEND');
+
+    // The text follows the kind it is about.
+    const text = panel.getByTestId('renewal-send-body');
+    await expect(text).toHaveValue(/رغبة الشركة/);
+    await panel.getByTestId('renewal-end-notice-kind').selectOption('END_DATE');
+    await expect(text).toHaveValue(/يوم الانتهاء/);
+    await expect(panel.getByTestId('renewal-send-subject')).toHaveText(
+      ar('m18kSendSubject', { العنوان: 'تنتهي وثيقة تأمينك يوم 30/06/2027' }),
+    );
+    await expect(panel).toContainText(ar('m18kSendIntro'));
+    expect(box.sent, 'opening the message sent something').toEqual([]);
+
+    // Emptied, it is refused under the box.
+    const send = panel.getByTestId('renewal-end-notice-send');
+    await expect(send).toHaveText(ar('m18kTellSend'));
+    await expect(send).toHaveAttribute('data-variant', 'primary');
+    await text.fill('');
+    await send.click();
+    await expect(text).toHaveAttribute('aria-invalid', 'true');
+    expect(box.sent).toEqual([]);
+
+    // It did not leave: said, with the text kept and the panel open.
+    const BODY =
+      'مرحباً، تنتهي وثيقتك يوم 30/06/2027. اتصل بنا إن رغبت في التجديد.';
+    await text.fill(BODY);
+    box.answer(refusal(422, 'POLICY_END_NOTICE_NOT_SENT'));
+    await send.click();
+    await expect(panelRefusal(panel)).toHaveText(
+      ar('drPolicyEndNoticeNotSent'),
+    );
+    await expect(text).toHaveValue(BODY);
+
+    const notices = [
+      {
+        id: 'end-7',
+        kind: 'END_DATE',
+        toldOn: '2027-05-21',
+        channel: 'EMAIL',
+        messageText: BODY,
+        recordedByName: 'رنا الخطيب',
+        recordedAt: '2027-05-21T08:00:00.000Z',
+      },
+    ];
+    served.set(withOffer({ endNotices: notices }));
+    box.answer({ status: 201, json: { expiryDate: '2027-06-30', notices } });
+    await send.click();
+    await expect(panel).toHaveCount(0);
+    expect(box.sent).toEqual([
+      { kind: 'END_DATE', body: BODY },
+      { kind: 'END_DATE', body: BODY },
+    ]);
+
+    // What he was sent stands under its own line.
+    const row = page.locator('[data-end-notice="end-7"]');
+    const kept = row.locator('[data-end-notice-text]');
+    await expect(kept.getByText(BODY)).toBeHidden();
+    await kept.getByText(ar('m18kSentText')).click();
+    await expect(kept.getByText(BODY)).toBeVisible();
+  });
+
+  for (const [what, over, sentence, href, link] of [
+    [
+      'no mailbox',
+      { mailboxConnected: false, hasAddress: false },
+      'm4PnMailboxOff',
+      '/settings/email',
+      'm18kSendOpenMailbox',
+    ],
+    [
+      'no address',
+      { hasAddress: false },
+      'm18kSendNoAddress',
+      '/customers/cust-1',
+      'm18kSendOpenCustomer',
+    ],
+  ] as const) {
+    test(`with ${what} the act is off, and the sentence beside it says why and where it is put right`, async ({
+      page,
+    }) => {
+      await serve(page, record());
+      const box = await mailbox(page, over);
+      await open(page, [...ALL, 'email.integration.read']);
+      await page.getByTestId('renewal-end-notice-record').click();
+      const panel = page.getByTestId('renewal-end-notice-panel');
+      await panel.getByTestId('renewal-end-notice-way').selectOption('SEND');
+      const missing = panel.getByTestId('renewal-send-missing');
+      await expect(missing).toContainText(ar(sentence));
+      const way = missing.getByRole('link', { name: ar(link) });
+      await expect(way).toHaveAttribute('href', href);
+      await expect(way).toHaveCSS('text-decoration-line', 'underline');
+      await expect(panel.getByTestId('renewal-end-notice-send')).toBeDisabled();
+      expect(box.sent).toEqual([]);
+      // The other way of telling him is still open.
+      await panel.getByTestId('renewal-end-notice-way').selectOption('RECORD');
+      await expect(panel.getByTestId('renewal-end-notice-save')).toBeEnabled();
+    });
+  }
+});
+
 // ───────────────────────── the insurer's renewal notice ─────────────────────────
 
 test.describe('one renewal — the insurer’s notice', () => {
@@ -845,6 +1036,104 @@ test.describe('one renewal — the insurer’s notice', () => {
     await expect(
       section.getByTestId('renewal-insurer-notices-none'),
     ).toHaveText(ar('m18kInsurerNone'));
+  });
+
+  test('a notice that is late, or never came, leads to the register of violations on this policy — for who may open it', async ({
+    page,
+  }) => {
+    const insurerNotice = (state: string, daysLate: number | null) => ({
+      state,
+      receivedOn: state === 'NEVER_CAME' ? null : '2027-05-20',
+      daysLate,
+      wishesToRenew: null,
+    });
+    const served = await serve(
+      page,
+      record({ insurerNotice: insurerNotice('LATE', 4) }),
+    );
+    await open(page, [...ALL, 'insurer-violation.read']);
+    const link = page.getByTestId('renewal-open-violations');
+    await expect(link).toHaveText(ar('m18kOpenViolations'));
+    await expect(link).toHaveAttribute(
+      'href',
+      '/regulator-returns?tab=violations&policy=pol-1',
+    );
+    served.set(record({ insurerNotice: insurerNotice('NEVER_CAME', 12) }));
+    await page.reload();
+    await expect(link).toBeVisible();
+
+    const section = page.getByTestId('renewal-insurer-notice');
+    const noLink = () =>
+      expectAbsentWithin(section, (s) =>
+        s.getByTestId('renewal-open-violations'),
+      );
+    served.set(record({ insurerNotice: insurerNotice('ON_TIME', null) }));
+    await page.reload();
+    await expect(section.locator('[data-insurer-notice-state]')).toHaveText(
+      ar('m18rInsurerNoticeOnTime'),
+    );
+    await noLink();
+    served.set(record({ insurerNotice: insurerNotice('LATE', 4) }));
+    await open(page, ['renewal.read']);
+    await expect(section.locator('[data-insurer-notice-state]')).toHaveText(
+      ar('m18rInsurerNoticeLate'),
+    );
+    await noLink();
+  });
+
+  test('the notice carries a sum, a limit, a peril and an extension the policy did not have; one name is taken once (owner decision 243/4)', async ({
+    page,
+  }) => {
+    const served = await serve(page, record(), { next: () => withOffer() });
+    await open(page, ALL);
+    await page.getByTestId('renewal-insurer-notice-record').click();
+    const panel = page.getByTestId('renewal-insurer-notice-panel');
+    const box = (id: string) =>
+      panel.getByTestId(`renewal-insurer-notice-${id}`);
+    const receivedOn = isoDay(-2);
+    await box('received-on').fill(receivedOn);
+    await box('wishes').selectOption('yes');
+    await box('premium').fill('1100.000');
+
+    // A sum is chosen from the line's own list, and what the policy has is not offered again.
+    await box('add-sum').click();
+    const kinds = await openDropdown(box('new-sum-kind-0'));
+    await expect(kinds.locator('[data-pick-option]')).toHaveText(['البضائع']);
+    await kinds.locator('[data-pick-option]').click();
+    await box('new-sum-amount-0').fill('50000.000');
+    await expectAbsentWithin(panel, (p) =>
+      p.getByTestId('renewal-insurer-notice-add-sum'),
+    );
+
+    // A limit's name is typed; one the offer already holds is refused under its box.
+    await box('add-limit').click();
+    await box('new-limit-amount-0').fill('20000');
+    const name = box('new-limit-name-0');
+    await name.fill(' لكل حادث ');
+    await box('save').click();
+    await expect(name).toHaveAttribute('aria-invalid', 'true');
+    await expect(panel).toContainText(ar('m18kNewNameTwice'));
+    expect(served.sent).toEqual([]);
+    await name.fill('لكل شخص');
+    await expect(panel).not.toContainText(ar('m18kNewNameTwice'));
+
+    // The line's perils and extensions, less the ones the panel already asks about.
+    const perils = await openDropdown(box('new-perils'));
+    await expect(perils.locator('[data-pick-option]')).toHaveText(['الفيضان']);
+    await perils.locator('[data-pick-option]').click();
+    await page.keyboard.press('Escape');
+    const extensions = await openDropdown(box('new-extensions'));
+    await extensions.locator('[data-pick-option]').click();
+    await page.keyboard.press('Escape');
+
+    await box('save').click();
+    await expect(panel).toHaveCount(0);
+    expect(served.sent.at(-1)?.body).toMatchObject({
+      sumsInsured: { المباني: '900000.000', البضائع: '50000.000' },
+      limits: { 'لكل حادث': '80000.000', 'لكل شخص': '20000' },
+      namedPerils: ['الحريق', 'السرقة', 'الفيضان'],
+      extensions: ['الزلازل', 'إزالة الأنقاض'],
+    });
   });
 
   test('a notice with terms: the boxes open as the terms in force, what changed is sent in the policy’s own words, and the paper by its id', async ({
@@ -1283,10 +1572,14 @@ test.describe('one renewal — what changed', () => {
     await expect(
       statements.getByTestId('renewal-remarketing-opportunity'),
     ).toHaveAttribute('href', '/opportunities/opp-9');
+    // A link inside a sentence is told apart from its words by more than its colour.
+    await expect(
+      statements.getByTestId('renewal-remarketing-opportunity'),
+    ).toHaveCSS('text-decoration-line', 'underline');
     await expectNoStoredTokens(page.locator('main'));
   });
 
-  test('the two statements are one-way: each is confirmed, sent alone, and its button is gone once it is set', async ({
+  test('each of the two statements is confirmed, sent alone, and its button is gone once it is set', async ({
     page,
   }) => {
     const served = await serve(page, record(), {
@@ -1295,6 +1588,7 @@ test.describe('one renewal — what changed', () => {
         ...sent.body,
         requiresRemarketing: true,
         remarketingReasons: ['RISK_CHANGED'],
+        statements: [STATED],
       }),
     });
     await open(page, ALL);
@@ -1306,7 +1600,7 @@ test.describe('one renewal — what changed', () => {
     ).toHaveText(ar('m18kFlagTermsWorsened'));
     await statements.getByTestId('renewal-flag-risk-trigger').click();
     const dialog = page.getByTestId('renewal-flag-risk');
-    await expect(dialog).toContainText(ar('m18kFlagsOneWay'));
+    await expect(dialog).toContainText(ar('m18kFlagsWithdrawable'));
     await dialog.locator('[data-confirm="true"]').click();
 
     await expect(
@@ -1324,6 +1618,142 @@ test.describe('one renewal — what changed', () => {
       statements.getByTestId('renewal-flag-terms-trigger'),
     ).toBeVisible();
     await expect(statements.getByTestId('renewal-remarketing')).toBeVisible();
+    await expect(
+      statements.locator('[data-statement-said-by="RISK_CHANGED"]'),
+    ).toHaveText(
+      ar('m18kStatedBy', {
+        الاسم: 'رنا الخطيب',
+        الوقت: moment(STATED.at),
+      }),
+    );
+  });
+
+  test('a statement recorded by mistake is withdrawn with a written reason; both stay listed, and it may be recorded again (owner decision 243/3)', async ({
+    page,
+  }) => {
+    const REASON = 'سُجّل على تجديد وثيقة أخرى بالخطأ.';
+    const standing = record({
+      riskChangedSinceLastRenewal: true,
+      requiresRemarketing: true,
+      remarketingReasons: ['RISK_CHANGED'],
+      statements: [STATED],
+    });
+    let refuse: string | null = null;
+    const served = await serve(page, standing, {
+      answers: () => (refuse ? refusal(409, refuse) : undefined),
+      next: () =>
+        record({
+          statements: [
+            {
+              id: 'st-3',
+              kind: 'RISK_CHANGED',
+              act: 'WITHDRAWN',
+              reason: REASON,
+              raisedByNotice: false,
+              byName: 'سامر العبادي',
+              at: '2027-05-13T10:00:00.000Z',
+            },
+            STATED,
+          ],
+        }),
+    });
+    await open(page, ALL);
+    await tab(page, 'terms').click();
+    const statements = page.getByTestId('renewal-statements');
+    await statements.getByTestId('renewal-withdraw-RISK_CHANGED').click();
+    const panel = page.getByTestId('renewal-withdraw-panel');
+    await expect(panel).toContainText(ar('renRiskChanged'));
+    await expect(panel).toContainText(ar('m18kWithdrawIntro'));
+
+    // No reason, and one too short, are refused under the box; nothing is sent.
+    const reason = panel.getByTestId('renewal-withdraw-reason');
+    const save = panel.getByTestId('renewal-withdraw-save');
+    await save.click();
+    await expect(reason).toHaveAttribute('aria-invalid', 'true');
+    await reason.pressSequentially('خطأ');
+    await save.click();
+    await expect(reason).toHaveAttribute('aria-invalid', 'true');
+    expect(served.sent).toEqual([]);
+
+    // Somebody else withdrew it meanwhile: said in the panel, with what was typed kept.
+    await reason.fill(REASON);
+    refuse = 'RENEWAL_STATEMENT_NOT_STANDING';
+    await save.click();
+    await expect(panelRefusal(panel)).toHaveText(
+      ar('drRenewalStatementNotStanding'),
+    );
+    await expect(reason).toHaveValue(REASON);
+
+    refuse = null;
+    await save.click();
+    await expect(panel).toHaveCount(0);
+    expect(served.sent.at(-1)).toEqual({
+      method: 'POST',
+      path: '/renewal-cases/ren-1/statements/withdrawals',
+      body: { kind: 'RISK_CHANGED', reason: REASON },
+    });
+
+    // Nothing stands, and the two rows say who and when.
+    await expect(statements.getByTestId('renewal-statements-none')).toHaveText(
+      ar('m18kNoStatement'),
+    );
+    const history = statements.getByTestId('renewal-statement-history');
+    const taken = history.locator('[data-statement-act="WITHDRAWN"]');
+    await expect(taken).toContainText(
+      ar('m18kWithdrawnBy', {
+        الاسم: 'سامر العبادي',
+        الوقت: moment('2027-05-13T10:00:00.000Z'),
+      }),
+    );
+    await expect(taken).toContainText(REASON);
+    await expect(
+      history.locator('[data-statement-act="STATED"]'),
+    ).toContainText(
+      ar('m18kStatedBy', { الاسم: 'رنا الخطيب', الوقت: moment(STATED.at) }),
+    );
+    // It may be recorded again.
+    await expect(
+      statements.getByTestId('renewal-flag-risk-trigger'),
+    ).toBeVisible();
+  });
+
+  test('a statement the notice raised says so, one from before says who is not on record, and a reader or an ended renewal is offered no withdrawal', async ({
+    page,
+  }) => {
+    const OLD = { ...STATED, id: 'st-0', byName: null, at: null };
+    const both = {
+      insurerTermsWorsened: true,
+      riskChangedSinceLastRenewal: true,
+      statements: [...(withOffer().statements as Json[]), OLD],
+    };
+    const served = await serve(page, withOffer(both));
+    await open(page, ['renewal.read']);
+    await tab(page, 'terms').click();
+    const statements = page.getByTestId('renewal-statements');
+    await expect(
+      statements.locator('[data-statement-said-by="TERMS_WORSENED"]'),
+    ).toHaveText(
+      ar('m18kStatedByNotice', {
+        الاسم: 'سامر العبادي',
+        الوقت: moment('2027-05-10T09:30:00.000Z'),
+      }),
+    );
+    await expect(
+      statements.locator('[data-statement-said-by="RISK_CHANGED"]'),
+    ).toHaveText(ar('m18kStatedNotRecorded'));
+    await expectAbsentWithin(statements, (s) =>
+      s.locator('[data-testid^="renewal-withdraw-"]'),
+    );
+
+    served.set(withOffer({ ...both, open: false, status: 'CANCELLED' }));
+    await open(page, ALL);
+    await tab(page, 'terms').click();
+    await expect(
+      statements.locator('[data-renewal-statement="terms"]'),
+    ).toBeVisible();
+    await expectAbsentWithin(statements, (s) =>
+      s.locator('[data-testid^="renewal-withdraw-"]'),
+    );
   });
 
   test('the consecutive years are counted from the office’s own renewals; group medical says what is left, with its article', async ({
@@ -1969,6 +2399,7 @@ test.describe('the policy page — that the customer was told when it ends', () 
     kind: 'INSURER_WISHES_TO_RENEW',
     toldOn: '2027-05-22',
     channel: 'EMAIL',
+    messageText: null,
     recordedByName: 'رنا الخطيب',
     recordedAt: '2027-05-22T08:00:00.000Z',
   };
@@ -1999,6 +2430,7 @@ test.describe('the policy page — that the customer was told when it ends', () 
           {
             id: 'end-2',
             ...body,
+            messageText: null,
             recordedByName: 'سامر العبادي',
             recordedAt: '2027-05-25T08:00:00.000Z',
           },
@@ -2054,6 +2486,70 @@ test.describe('the policy page — that the customer was told when it ends', () 
       }),
     );
     expect(await anchoredCount(section.locator('[data-end-notice]'))).toBe(2);
+  });
+
+  test('the section stands after the policy’s facts and does not cut them in two', async ({
+    page,
+  }) => {
+    await page.route(NOTICES_URL, (route) =>
+      route.fulfill({ json: { expiryDate: '2027-06-30', notices: [NOTICE] } }),
+    );
+    await openPolicy(page, ['renewal.read']);
+    const details = page.getByTestId('policy-details');
+    const section = details.getByTestId('policy-end-notices');
+    const lastFact = details.getByText(ar('policyIssuedPremiumLabel'));
+    await expect(section).toBeVisible();
+    await expect(lastFact).toBeVisible();
+    const top = await section.boundingBox();
+    const fact = await lastFact.boundingBox();
+    expect(
+      top!.y,
+      'the card about telling the customer stands among the policy’s facts',
+    ).toBeGreaterThan(fact!.y + fact!.height);
+  });
+
+  test('from the policy’s own page he is sent the message about its end date (owner decision 243/2)', async ({
+    page,
+  }) => {
+    const BODY =
+      'مرحباً، تنتهي وثيقتك يوم 30/06/2027. تواصل معنا قبل هذا اليوم.';
+    const sent: Json[] = [];
+    await page.route(NOTICES_URL, (route) =>
+      route.fulfill({ json: { expiryDate: '2027-06-30', notices: [] } }),
+    );
+    await page.route(`${NOTICES_URL}/message**`, (route) =>
+      route.fulfill({
+        json: {
+          mailboxConnected: true,
+          hasAddress: true,
+          customerId: 'cust-1',
+          subject: 'تنتهي وثيقة تأمينك يوم 30/06/2027',
+          body: BODY,
+        },
+      }),
+    );
+    await page.route(`${NOTICES_URL}/send`, (route) => {
+      sent.push(route.request().postDataJSON() as Json);
+      return route.fulfill({
+        status: 201,
+        json: {
+          expiryDate: '2027-06-30',
+          notices: [{ ...NOTICE, kind: 'END_DATE', messageText: BODY }],
+        },
+      });
+    });
+    await openPolicy(page, ['renewal.notice.record']);
+    const section = page.getByTestId('policy-end-notices');
+    await section.getByTestId('policy-end-notice-record').click();
+    const panel = page.getByTestId('renewal-end-notice-panel');
+    await panel.getByTestId('renewal-end-notice-way').selectOption('SEND');
+    await expect(panel.getByTestId('renewal-send-body')).toHaveValue(BODY);
+    await panel.getByTestId('renewal-end-notice-send').click();
+    await expect(panel).toHaveCount(0);
+    expect(sent).toEqual([{ kind: 'END_DATE', body: BODY }]);
+    await expect(section.locator('[data-end-notice-text]')).toContainText(
+      ar('m18kSentText'),
+    );
   });
 
   test('nothing recorded yet says so and offers the act; a refusal of the api is worded in the panel', async ({

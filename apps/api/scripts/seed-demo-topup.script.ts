@@ -95,6 +95,7 @@ import { seedDemoModule11Dpia } from './seed-demo-module-11-dpia';
 import { seedDemoModule11Life } from './seed-demo-module-11-life';
 import { seedDemoModule11Rights } from './seed-demo-module-11-rights';
 import { seedDemoModule16 } from './seed-demo-module-16';
+import { seedDemoModule19Issuing } from './seed-demo-module-19-issuing';
 import { seedDemoModule18 } from './seed-demo-module-18';
 
 /**
@@ -1097,6 +1098,17 @@ it(
         );
         console.log(
           `- renewals: ${renewalParts.open} open, parts given: ${Object.keys(renewalParts.parts).length}`,
+        );
+        // MODULE 19, PART 2 — policies the demo companies issued through the portal. Its own file.
+        const portal = await seedDemoModule19Issuing(
+          app,
+          orgId,
+          orgSlug,
+          actors,
+          tally,
+        );
+        console.log(
+          `- policies through the portal, by state: ${JSON.stringify(portal.states)}`,
         );
         const dsrs = await seedDsrs(app, actors, orgId, tally);
         const shares = await seedDataSharingApprovals(

@@ -40,7 +40,11 @@ const MODE_KEY = {
  * `gate.pricing-mode.declare`: for everybody else the control is not on the screen at all, and
  * who set it and when is shown to both.
  */
-export function CompanyPricingModePane({ canDeclare }: { canDeclare: boolean }) {
+export function CompanyPricingModePane({
+  canDeclare,
+}: {
+  canDeclare: boolean;
+}) {
   const { t, language } = useLanguage();
   const [view, setView] = useState<PricingModeView | null>(null);
   const [choice, setChoice] = useState<PricingApprovalMode>('SEGREGATED');

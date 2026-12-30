@@ -26,6 +26,7 @@ const ENDORSEMENT_INCLUDE = {
       customerId: true,
       insurerId: true,
       status: true,
+      source: true,
       // The parent Opportunity — used to read the placed quotation's
       // commission rate for the auto-tied CommissionReversal.
       opportunityId: true,
@@ -413,5 +414,31 @@ export class EndorsementRepository {
       },
     });
     return { discarded: count > 0 };
+  }
+
+  /** Module 19 — where a change sent through the portal stands. Null: it never went there. */
+  async companyAnswer(id: string) {
+    const change = await this.prisma.client.gateChange.findUnique({
+      where: { officeEndorsementId: id },
+      select: { state: true },
+    });
+    return change?.state ?? null;
+  }
+
+  /** The company's own figure on the office's endorsement, before the adjustment is worked out from it. */
+  async takeCompanyFigure(
+    endorsementId: string,
+    premiumAdjustment: Prisma.Decimal,
+  ): Promise<void> {
+    await this.prisma.client.$transaction(async (tx) => {
+      await tx.endorsement.update({
+        where: { id: endorsementId },
+        data: { premiumAdjustment },
+      });
+      await tx.cancellation.updateMany({
+        where: { endorsementId },
+        data: { returnPremium: premiumAdjustment.abs() },
+      });
+    });
   }
 }

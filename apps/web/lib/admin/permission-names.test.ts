@@ -336,8 +336,9 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
      * 59 → 69 with module 16’s ten; 294 → 293 → 303.
      * 69 → 71 with module 7’s two; 303 → 305.
      * 71 → 77 with module 11’s six; 305 → 311.
-     * 77 → 80 with module 18’s three; 311 → 314. */
-    ).toHaveLength(80);
+     * 77 → 80 with module 18’s three; 311 → 314.
+     * 80 → 85 with module 19 part 2’s five; 314 → 319. */
+    ).toHaveLength(85);
     expect(
       CODES.filter(
         (c) =>
@@ -483,10 +484,15 @@ describe('the two names awaiting her ruling', () => {
       'employee.hand-over', // MODULE 16
       // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company.
       'gate.application.handle',
+      'gate.company-profile.manage',
       'gate.figures.read',
+      'gate.medical-document.read',
+      'gate.policy.issue',
       'gate.pricing-mode.declare',
       'gate.quotation.approve',
       'gate.quotation.prepare',
+      'gate.receivable.record',
+      'gate.renewal-notice.send',
       'gate.request.handle',
       'gate.request.read',
       'insurance-application.manage',

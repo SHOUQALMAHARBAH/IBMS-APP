@@ -12,6 +12,7 @@ import {
   rrListRowStyle,
   rrListStyle,
   rrQuietStyle,
+  rrTermTextStyle,
 } from './renewal-record.styles';
 
 /**
@@ -56,6 +57,14 @@ export function EndNoticeList({
                 الوسيلة: channel ? t(channel) : t('m18kNotRecorded'),
               })}
             </p>
+            {notice.messageText ? (
+              <details data-end-notice-text="">
+                <summary>{t('m18kSentText')}</summary>
+                <p dir="auto" style={rrTermTextStyle}>
+                  {notice.messageText}
+                </p>
+              </details>
+            ) : null}
             <p style={rrQuietStyle}>
               {t('m10RecordedBy', {
                 الاسم: notice.recordedByName ?? t('commonNameNotResolved'),

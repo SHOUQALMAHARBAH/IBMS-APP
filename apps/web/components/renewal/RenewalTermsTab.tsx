@@ -3,10 +3,17 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import { formatDate, formatMoney, formatNumber } from '../../lib/i18n/format';
+import {
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  formatNumber,
+} from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type {
   RenewalCaseRecord,
+  RenewalStatement,
+  RenewalStatementKind,
   RenewalTermRow,
   TermChange,
   TermKind,
@@ -14,19 +21,23 @@ import type {
 import { isAmount } from '../../lib/renewal/renewal-record';
 import {
   CHAIN_BREAK_WORD,
+  STATEMENT_WORD,
   TERM_CHANGE_WORD,
   TERM_KIND_WORD,
 } from '../../lib/renewal/renewal-words';
-import { Badge, ConfirmButton, Note, Table, Td, Th, Tr } from '../ui';
+import { Badge, Button, ConfirmButton, Note, Table, Td, Th, Tr } from '../ui';
 import type { BadgeTone } from '../ui';
 import {
   rrCardStyle,
   rrHeadingStyle,
   rrLineStyle,
+  rrListRowStyle,
+  rrListStyle,
   rrQuietStyle,
   rrRowStyle,
   rrStackStyle,
   rrTermTextStyle,
+  rrTightStackStyle,
   rrWorseCellStyle,
 } from './renewal-record.styles';
 import { rwTextLinkStyle } from './renewal-work.styles';
@@ -42,11 +53,6 @@ const CHANGE_TONE: Record<TermChange, BadgeTone> = {
 /** A peril or an extension is a word that is either on the schedule or not — never an amount. */
 const IS_A_WORD: readonly TermKind[] = ['PERIL', 'EXTENSION'];
 
-const REASON_WORD = {
-  RISK_CHANGED: 'renRiskChanged',
-  TERMS_WORSENED: 'renInsurerTermsWorsened',
-} as const;
-
 /**
  * MODULE 18 ITEM 7 — WHAT CHANGED: the terms IN FORCE ON THE POLICY'S LAST DAY (after its
  * endorsements) beside the ones the insurer offers, and what that asks of the office.
@@ -54,8 +60,9 @@ const REASON_WORD = {
  * A term that got worse for the customer is marked by its WORD and its weight, not by colour
  * alone. An empty offered side says that no notice carrying terms is recorded yet.
  *
- * The two statements («the insurer's terms got worse», «the risk changed») are one-way: each is
- * recorded once, by a holder of `renewal.manage`, and its button is gone once it is set.
+ * The two statements («the insurer's terms got worse», «the risk changed») are recorded by a holder
+ * of `renewal.manage`. One recorded by mistake is withdrawn with a written reason, and the
+ * statement and its withdrawal both stay listed (owner decision 243/3).
  */
 export function RenewalTermsTab({
   record,
@@ -64,6 +71,7 @@ export function RenewalTermsTab({
   busy,
   error,
   onFlag,
+  onWithdraw,
 }: {
   record: RenewalCaseRecord;
   canManage: boolean;
@@ -74,6 +82,7 @@ export function RenewalTermsTab({
   onFlag: (
     flag: 'insurerTermsWorsened' | 'riskChangedSinceLastRenewal',
   ) => Promise<void>;
+  onWithdraw: (statement: RenewalStatementKind) => void;
 }) {
   const { language, t } = useLanguage();
   const hasOffer =
@@ -81,6 +90,21 @@ export function RenewalTermsTab({
     record.insurerNotices.some((notice) => notice.premium !== null);
   const mayState = canManage && record.open;
   const chain = record.chain;
+  // What stands now, each with its own row; every other row is what was said before it.
+  const standing = (
+    [
+      ['TERMS_WORSENED', record.insurerTermsWorsened],
+      ['RISK_CHANGED', record.riskChangedSinceLastRenewal],
+    ] as const
+  )
+    .filter(([, stands]) => stands)
+    .map(([kind]) => ({
+      kind,
+      row: record.statements.find((s) => s.kind === kind && s.act === 'STATED'),
+    }));
+  const earlier = record.statements.filter(
+    (row) => !standing.some((now) => now.row === row),
+  );
 
   const cell = (row: RenewalTermRow, value: string | null): ReactNode => {
     if (IS_A_WORD.includes(row.kind)) {
@@ -94,6 +118,22 @@ export function RenewalTermsTab({
       <bdi dir="auto" style={rrTermTextStyle}>
         {value}
       </bdi>
+    );
+  };
+
+  /** Who said it or took it back, and when — or that the record does not hold it. */
+  const saidBy = (row: RenewalStatement | undefined): string => {
+    if (row === undefined || row.at === null) return t('m18kStatedNotRecorded');
+    return t(
+      row.act === 'WITHDRAWN'
+        ? 'm18kWithdrawnBy'
+        : row.raisedByNotice
+          ? 'm18kStatedByNotice'
+          : 'm18kStatedBy',
+      {
+        الاسم: row.byName ?? t('commonNameNotResolved'),
+        الوقت: formatDateTime(row.at, language),
+      },
     );
   };
 
@@ -204,24 +244,59 @@ export function RenewalTermsTab({
         <h2 id="renewal-statements-heading" style={rrHeadingStyle}>
           {t('m18kStatementsHeading')}
         </h2>
-        {record.insurerTermsWorsened || record.riskChangedSinceLastRenewal ? (
-          <div style={rrRowStyle}>
-            {record.insurerTermsWorsened ? (
-              <Badge tone="warning" data-renewal-statement="terms">
-                {t('renInsurerTermsWorsened')}
-              </Badge>
-            ) : null}
-            {record.riskChangedSinceLastRenewal ? (
-              <Badge tone="warning" data-renewal-statement="risk">
-                {t('renRiskChanged')}
-              </Badge>
-            ) : null}
-          </div>
+        {standing.length > 0 ? (
+          standing.map(({ kind, row }) => (
+            <div key={kind} style={rrTightStackStyle}>
+              <div style={rrRowStyle}>
+                <Badge
+                  tone="warning"
+                  data-renewal-statement={
+                    kind === 'TERMS_WORSENED' ? 'terms' : 'risk'
+                  }
+                >
+                  {t(STATEMENT_WORD[kind])}
+                </Badge>
+                {mayState ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-label={`${t('m18kWithdraw')}: ${t(STATEMENT_WORD[kind])}`}
+                    onClick={() => onWithdraw(kind)}
+                    data-testid={`renewal-withdraw-${kind}`}
+                  >
+                    {t('m18kWithdraw')}
+                  </Button>
+                ) : null}
+              </div>
+              <p style={rrQuietStyle} data-statement-said-by={kind}>
+                {saidBy(row)}
+              </p>
+            </div>
+          ))
         ) : (
           <p style={rrLineStyle} data-testid="renewal-statements-none">
             {t('m18kNoStatement')}
           </p>
         )}
+        {earlier.length > 0 ? (
+          <ul style={rrListStyle} data-testid="renewal-statement-history">
+            {earlier.map((row) => (
+              <li
+                key={row.id}
+                style={rrListRowStyle}
+                data-statement-act={row.act}
+              >
+                <p style={rrLineStyle}>{t(STATEMENT_WORD[row.kind])}</p>
+                <p style={rrQuietStyle}>{saidBy(row)}</p>
+                {row.reason !== null ? (
+                  <p dir="auto" style={rrTermTextStyle}>
+                    {t('m18kWithdrawnReason', { السبب: row.reason })}
+                  </p>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
         {record.requiresRemarketing ? (
           <Note tone="warning" data-testid="renewal-remarketing">
@@ -240,7 +315,7 @@ export function RenewalTermsTab({
           <div style={rrRowStyle} data-testid="renewal-remarketing-reasons">
             {reasonsNotStated.map((reason) => (
               <Badge key={reason} tone="neutral">
-                {t(REASON_WORD[reason])}
+                {t(STATEMENT_WORD[reason])}
               </Badge>
             ))}
           </div>
@@ -285,7 +360,7 @@ export function RenewalTermsTab({
                   confirmLabel={t('m18kFlagTermsWorsened')}
                   cancelLabel={t('commonCancel')}
                   heading={t('m18kFlagTermsWorsened')}
-                  body={t('m18kFlagsOneWay')}
+                  body={t('m18kFlagsWithdrawable')}
                   testId="renewal-flag-terms"
                 />
               ) : null}
@@ -300,12 +375,12 @@ export function RenewalTermsTab({
                   confirmLabel={t('m18kFlagRiskChanged')}
                   cancelLabel={t('commonCancel')}
                   heading={t('m18kFlagRiskChanged')}
-                  body={t('m18kFlagsOneWay')}
+                  body={t('m18kFlagsWithdrawable')}
                   testId="renewal-flag-risk"
                 />
               ) : null}
             </div>
-            <p style={rrQuietStyle}>{t('m18kFlagsOneWay')}</p>
+            <p style={rrQuietStyle}>{t('m18kFlagsWithdrawable')}</p>
           </>
         ) : null}
         {error !== null ? (

@@ -30,10 +30,19 @@ import {
   cgStackStyle,
   cgVerbatimStyle,
 } from './company-gate.styles';
+import { CompanyPapers } from './CompanyPapers';
 import { useGateAct } from './use-gate-act';
 
 /** States in which the company may still ask — the api's `CAN_ASK_INFORMATION`, mirrored. */
-const CAN_ASK: readonly string[] = ['NEW', 'UNDER_REVIEW', 'UNDERWRITING'];
+const CAN_ASK: readonly string[] = [
+  'NEW',
+  'UNDER_REVIEW',
+  'UNDERWRITING',
+  'SELECTED',
+  'ISSUANCE_PENDING',
+];
+/** After the customer's choice the request stays where it is while the office answers. */
+const STAYS: readonly string[] = ['SELECTED', 'ISSUANCE_PENDING'];
 
 /**
  * 🔴 MODULE 19 ITEM 12 — «Information required names the missing boxes or documents, goes back to
@@ -50,10 +59,14 @@ const CAN_ASK: readonly string[] = ['NEW', 'UNDER_REVIEW', 'UNDERWRITING'];
 export function CompanyQuestionsPane({
   detail,
   canHandle,
+  canOpenPapers,
+  canOpenMedical,
   onChanged,
 }: {
   detail: CompanyGateDetail;
   canHandle: boolean;
+  canOpenPapers: boolean;
+  canOpenMedical: boolean;
   onChanged: (next: CompanyGateDetail) => void;
 }) {
   const { t, language } = useLanguage();
@@ -136,7 +149,9 @@ export function CompanyQuestionsPane({
               </ul>
               {(question?.note ?? null) !== null ? (
                 <p style={cgVerbatimStyle}>
-                  <bdi>{t('m19CoQYourNote', { النص: question.note ?? '' })}</bdi>
+                  <bdi>
+                    {t('m19CoQYourNote', { النص: question.note ?? '' })}
+                  </bdi>
                 </p>
               ) : null}
               {answered ? (
@@ -169,6 +184,11 @@ export function CompanyQuestionsPane({
                       </bdi>
                     </p>
                   ) : null}
+                  <CompanyPapers
+                    documents={question?.documents ?? []}
+                    canOpen={canOpenPapers}
+                    canOpenMedical={canOpenMedical}
+                  />
                 </>
               ) : (
                 <p style={cgQuietStyle}>{t('m19CoQWaiting')}</p>
@@ -186,14 +206,23 @@ export function CompanyQuestionsPane({
         testId="company-gate-ask-panel"
       >
         <div style={cgPanelFormStyle}>
-          <p style={cgQuietStyle}>{t('m19CoAskIntro')}</p>
+          <p style={cgQuietStyle}>
+            {t(
+              STAYS.includes(detail.state)
+                ? 'm19CiAskIntroStays'
+                : 'm19CoAskIntro',
+            )}
+          </p>
           {/*
             TWO FORMS, AND THEY ARE SIBLINGS: «add to the list» has a required name, and nesting
             it inside the form that sends would make the parser drop it — and would make an empty
             name box refuse the send of a list that is already complete.
           */}
           <Form
-            labels={{ itemKind: t('m19CoAskKind'), itemLabel: t('m19CoAskLabel') }}
+            labels={{
+              itemKind: t('m19CoAskKind'),
+              itemLabel: t('m19CoAskLabel'),
+            }}
             onValidSubmit={add}
             style={cgPanelFormStyle}
             data-testid="company-gate-ask-add"
@@ -210,7 +239,9 @@ export function CompanyQuestionsPane({
                     }
                   >
                     <option value="BOX">{t('m19CoAskKindBox')}</option>
-                    <option value="DOCUMENT">{t('m19CoAskKindDocument')}</option>
+                    <option value="DOCUMENT">
+                      {t('m19CoAskKindDocument')}
+                    </option>
                   </Select>
                 )}
               </Field>

@@ -19,8 +19,10 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { OFFICE_OWN_FORM_TITLE } from '../rfq/rfq-package.config';
 import { RfqPackageService } from '../rfq/rfq-package.service';
 import { RfqService } from '../rfq/rfq.service';
+import { GateDocumentService, type GatePaper } from './gate-document.service';
 import { GateLandingService } from './gate-landing.service';
 import {
+  CAN_ASK_WHILE_ISSUING,
   GATE_STATE_LABEL_AR,
   type GateFormBox,
   type GateInformationItem,
@@ -46,6 +48,7 @@ export class GateOfficeService {
     private readonly users: UserRepository,
     private readonly organizations: OrganizationRepository,
     private readonly audit: AuditService,
+    private readonly documents: GateDocumentService,
   ) {}
 
   private async nameOf(actor: AuthenticatedUser): Promise<string> {
@@ -215,10 +218,17 @@ export class GateOfficeService {
    * recorded» — the request and its first transfer row are untouched by a refusal here, and the
    * answer simply does not go. An answer that does go writes its own transfer row with the
    * labels answered, never the values.
+   *
+   * Part 2, item 9 — a paper the company named goes the same way: the same consent, the same transfer row,
+   * which names it, and the same refusal when the consent is withdrawn.
    */
   async answerInformation(
     informationRequestId: string,
-    input: { answers: { label: string; value: string }[]; note: string | null },
+    input: {
+      answers: { label: string; value: string }[];
+      papers: { label: string; paperId: string; isMedical: boolean }[];
+      note: string | null;
+    },
     actor: AuthenticatedUser,
   ) {
     const asked = await this.gate.findInformationRequest(informationRequestId);
@@ -240,14 +250,19 @@ export class GateOfficeService {
         ),
       );
     }
-    const wanted = new Set(
-      (asked.items as unknown as GateInformationItem[]).map((i) => i.label),
+    const items = asked.items as unknown as GateInformationItem[];
+    const wanted = new Set(items.map((i) => i.label));
+    const wantedPapers = new Set(
+      items.filter((i) => i.kind === 'DOCUMENT').map((i) => i.label),
     );
     const answers = input.answers
       .map((a) => ({ label: a.label.trim(), value: a.value.trim() }))
       .filter((a) => a.value !== '');
-    const stray = answers.filter((a) => !wanted.has(a.label));
-    if (answers.length === 0 || stray.length > 0) {
+    const papers = input.papers.map((p) => ({ ...p, label: p.label.trim() }));
+    const stray =
+      answers.some((a) => !wanted.has(a.label)) ||
+      papers.some((p) => !wantedPapers.has(p.label));
+    if (answers.length + papers.length === 0 || stray) {
       throw new UnprocessableEntityException(
         refusal(
           'GATE_INFORMATION_ANSWER_DOES_NOT_MATCH',
@@ -256,6 +271,14 @@ export class GateOfficeService {
       );
     }
     const name = await this.nameOf(actor);
+    const ready: { label: string; isMedical: boolean; paper: GatePaper }[] = [];
+    for (const { label, isMedical, paperId } of papers) {
+      const paper = await this.documents.ready(paperId, actor);
+      ready.push({ label, isMedical, paper });
+    }
+    const leaving = [
+      ...new Set([...answers, ...papers].map((entry) => entry.label)),
+    ];
     await this.gate.transaction(async (tx) => {
       const { count } = await this.gate.answerInformationRequest(
         tx,
@@ -275,6 +298,20 @@ export class GateOfficeService {
           ),
         );
       }
+      for (const { label, isMedical, paper } of ready) {
+        await this.documents.send(
+          tx,
+          parties,
+          paper,
+          {
+            purpose: 'REQUESTED_PAPER',
+            label,
+            isMedical,
+            gateInformationRequestId: informationRequestId,
+          },
+          { side: 'OFFICE', id: actor.id, name },
+        );
+      }
       await tx.dataTransferRecord.create({
         data: {
           rfqInsurerId: parties.rfqInsurerId,
@@ -285,27 +322,49 @@ export class GateOfficeService {
           kind: 'INFORMATION_ANSWER',
           // What a company asks for before pricing is a description of the risk. The CATEGORY
           // is the coarse word the register is filtered by; the labels beside it are the record.
-          dataCategories: ['RISK_DESCRIPTION'],
-          sentBoxLabels: answers.map((a) => a.label),
+          dataCategories: [
+            'RISK_DESCRIPTION',
+            ...(papers.some((p) => p.isMedical) ? ['HEALTH'] : []),
+          ],
+          sentBoxLabels: leaving,
           channel: 'PORTAL',
           sentByUserId: actor.id,
           sentAt: new Date(),
         },
       });
-      await this.gate.move(tx, parties, {
-        from: ['INFORMATION_REQUIRED'],
-        to: 'UNDER_REVIEW',
+      const by = {
         side: 'OFFICE',
         actorUserId: actor.id,
         actorName: name,
+      } as const;
+      const back = await this.gate.move(tx, parties, {
+        ...by,
+        from: ['INFORMATION_REQUIRED'],
+        to: 'UNDER_REVIEW',
       });
+      // Asked after the customer's choice, the question had not moved the request, and nor does the answer.
+      if (back === null) {
+        await this.gate.note(tx, parties, {
+          ...by,
+          state: parties.state,
+          reason: 'INFORMATION_ANSWERED',
+        });
+      }
     });
+    await this.documents.letGo(
+      papers.map((p) => p.paperId),
+      actor,
+    );
     await this.audit.record({
       userId: actor.id,
       action: 'UPDATE',
       entityType: 'GateInformationRequest',
       entityId: informationRequestId,
-      afterValue: { answeredLabels: answers.map((a) => a.label) },
+      afterValue: {
+        answeredLabels: answers.map((a) => a.label),
+        paperCount: papers.length,
+        medicalPaperCount: papers.filter((p) => p.isMedical).length,
+      },
     });
     return this.view(parties.rfqInsurerId, actor);
   }
@@ -317,7 +376,11 @@ export class GateOfficeService {
    */
   async sendApplication(
     rfqInsurerId: string,
-    input: { applicationReference: string | null },
+    input: {
+      applicationReference: string | null;
+      requestedStart: string;
+      requestedEnd: string;
+    },
     actor: AuthenticatedUser,
   ) {
     await this.rfqs.findVisibleSubmission(rfqInsurerId, actor);
@@ -331,7 +394,19 @@ export class GateOfficeService {
     }
     const parties = await this.gate.partiesByLine(rfqInsurerId);
     if (parties === null) throw new NotFoundException('Request not found');
-    if (parties.state !== 'SELECTED') {
+    const day = (text: string) =>
+      new Date(`${text.slice(0, 10)}T00:00:00.000Z`);
+    const requestedStart = day(input.requestedStart);
+    const requestedEnd = day(input.requestedEnd);
+    if (requestedEnd <= requestedStart) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'GATE_PERIOD_ENDS_BEFORE_IT_STARTS',
+          'The last day of the period comes after its first.',
+        ),
+      );
+    }
+    if (!CAN_ASK_WHILE_ISSUING.includes(parties.state)) {
       throw new UnprocessableEntityException(
         refusal(
           'GATE_APPLICATION_NEEDS_THE_CUSTOMERS_CHOICE',
@@ -343,13 +418,9 @@ export class GateOfficeService {
     if (quotation === null || quotation.officeQuotationId === null) {
       throw new NotFoundException('Quotation not found');
     }
-    const already = await this.gate.officeApplicationByQuotation(
-      quotation.officeQuotationId,
-    );
-    if (
-      already !== null ||
-      (await this.gate.applicationForRequest(parties.id)) !== null
-    ) {
+    // ⚠️ One written down by hand does not count: the company never received it through the portal, and
+    // the policy is not issued without it. When the company opens this one, it becomes the same record.
+    if ((await this.gate.applicationForRequest(parties.id)) !== null) {
       throw new ConflictException(
         refusal(
           'GATE_APPLICATION_ALREADY_SENT',
@@ -362,11 +433,13 @@ export class GateOfficeService {
       const row = await this.gate.createApplication(tx, parties, {
         gateQuotationId: quotation.id,
         applicationReference: input.applicationReference,
+        requestedStart,
+        requestedEnd,
         sentByUserId: actor.id,
         sentByName: name,
       });
       await this.gate.note(tx, parties, {
-        state: 'SELECTED',
+        state: parties.state,
         side: 'OFFICE',
         actorUserId: actor.id,
         actorName: name,

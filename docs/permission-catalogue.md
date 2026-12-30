@@ -1,6 +1,6 @@
 # Permission catalogue — دليل الصلاحيات
 
-> **305 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
+> **319 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
 >
 > **The English text is the stored description.** It is developer-facing and often terse: a hint at what the code gates, not something to translate word for word.
 >
@@ -8,13 +8,15 @@
 >
 > **A code held by NO role is not a mistake.** It means the seeded grid grants it to nobody yet; an office can still grant it from the Role screen.
 
-## admin — الإدارة والأمن  (27)
+## admin — الإدارة والأمن  (30)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
 | `access-recertification.cycle.start` | Start an access-recertification cycle | COMPLIANCE_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `access-recertification.review` | Review and decide an access-recertification item (never one's own) | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT |
 | `access-recertification.review.routine` | Be assigned access-recertification items routinely, ahead of fallback reviewers — the assignment preference, not the right to decide (that is access-recertification.review) | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
+| `backup-deletion.approve` | Read the requests to delete a backup and approve or refuse each with a written reason. The deletion itself is done where the system is hosted. | BRANCH_DEPARTMENT_MANAGER |
+| `backup-deletion.request` | Ask for a backup to be deleted: which one, its date and the reason. Nothing is deleted before the office manager approves. | DATA_PROTECTION_OFFICER, SYSTEM_SECURITY_ADMINISTRATOR |
 | `branch.create` | Create a branch in this office | OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `branch.deactivate` | Retire a branch so it is no longer offered for new people (existing records keep it) | OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `branch.read` | View the office's branches | BRANCH_DEPARTMENT_MANAGER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
@@ -25,6 +27,7 @@
 | `department.update` | Rename a department | OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `diagnostics.view` | See raw technical detail when something fails — the server's own error text, meant for whoever maintains the system rather than for the person doing the work. Nothing is hidden from the audit trail by withholding this; it only decides whether a screen shows the underlying message or a plain sentence | SYSTEM_SECURITY_ADMINISTRATOR |
 | `encryption-key.read` | View encryption key metadata (key id, purpose, active/retired status) — never key material (Part 10.2 key-custodian access) | OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
+| `office-data.export` | Ask for a full copy of the office's own data in the format the office chose, download it while it is available, and change the format and the period. Every request and every download is recorded. | BRANCH_DEPARTMENT_MANAGER |
 | `permission.read` | View the global permission catalogue (the codes a role can be granted) | OFFICE_ADMINISTRATOR, PLATFORM_OPERATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `provider.insurance-company.administrator.invite` | Create the FIRST user account inside an insurance company the provider has registered, and grant it that company's administrator role. Like the brokerage-office invite it crosses a tenancy boundary and is refused once the company has any account. The company administrator it creates holds SIX self-administration codes and nothing more — a company reads its own registry record and has no other capability in this product. The invited administrator is created with NO usable password and signs in by requesting a password reset | PLATFORM_OPERATOR |
 | `provider.insurer.register` | Register an insurance company on the platform: its legal identity, its licence number and certificate, the lines it is licensed to underwrite, its published quotation and claims channels, its integration method and its banking details. CREATES A TENANT. Does not touch any brokerage office's own record of that company — an office links its record itself, through its own permission. Grant it only to whoever operates the platform | PLATFORM_OPERATOR |
@@ -213,7 +216,7 @@
 | `reconciliation-exception.resolve` | Close a reconciliation exception | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `remittance.record` | Record a remittance to an insurer | FINANCE_COLLECTIONS_OFFICER |
 
-## insurance-operations — العمليات التأمينية  (59)
+## insurance-operations — العمليات التأمينية  (62)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -271,21 +274,29 @@
 | `refund.disburse` | Disburse an approved refund (stamp paidAt and book the client-funds out movement) | FINANCE_COLLECTIONS_OFFICER |
 | `refund.raise` | NOT YET ENFORCED — reserved for a standalone refund raise (an overpayment not tied to an endorsement). Granting or withdrawing this changes nothing today: an endorsement-driven refund is raised under endorsement.apply | FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER |
 | `renewal.manage` | Run the renewal lead-time sweep, walk a renewal case through RenewalStatus, and set its re-marketing triggers | BRANCH_DEPARTMENT_MANAGER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
+| `renewal.notice.record` | Record the insurer's renewal notice with the day it arrived and the terms it offers, and record that the customer was told the end date of his policy or the insurer's wish to renew, by which channel and when. | BRANCH_DEPARTMENT_MANAGER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
+| `renewal.rate.read` | Read the renewal rate of a year by insurance line, by insurer and by employee, and open the renewals each figure counts. | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT |
 | `renewal.read` | List/read renewal cases, their lead-time window and loss ratio | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
+| `renewal.window.manage` | Set how many days before a policy ends the office starts working on its renewal, for one insurance line. The office-wide figure is a row of the durations table. The law's own dates are not changed by it. | BRANCH_DEPARTMENT_MANAGER |
 | `rfq.communication.log` | Record an inbound insurer query or an outbound response / additional-information note on an RFQ (Process 12). Reading the correspondence is covered by rfq.read. | PLACEMENT_TECHNICAL_OFFICER |
 | `rfq.create` | Create an RFQ and select an insurer shortlist | PLACEMENT_TECHNICAL_OFFICER |
 | `rfq.insurer.update` | Update an insurer's RFQ response status | PLACEMENT_TECHNICAL_OFFICER |
 | `rfq.read` | List/read RFQs and insurer submissions | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 
-## insurer-portal — insurer-portal  (7)
+## insurer-portal — insurer-portal  (12)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
 | `gate.application.handle` | Open the insurance application sent to this insurance company, which records its date of receipt, and record the company's written answer. Does not permit pricing or issuing a policy. | _(no seeded role)_ |
+| `gate.company-profile.manage` | Edit this insurance company's own weekly rest days and the contact details its brokerage offices read. Does not permit changing its name, licence or lines. | _(no seeded role)_ |
 | `gate.figures.read` | Read this insurance company's own portal figures: response time, response rate, information-request rate, decline rate. Does not permit opening a request. | _(no seeded role)_ |
+| `gate.medical-document.read` | Open a medical paper a brokerage office sent to this insurance company through the portal. Does not permit reading the requests themselves. | _(no seeded role)_ |
+| `gate.policy.issue` | Issue the policy of a request whose quotation the customer selected, send it again when it did not arrive, and answer the endorsements and cancellations asked for afterwards. Does not permit preparing or approving a price. | _(no seeded role)_ |
 | `gate.pricing-mode.declare` | Declare whether this insurance company prices and approves a quotation with two persons or one. Does not permit pricing or approving. | _(no seeded role)_ |
 | `gate.quotation.approve` | Approve a prepared price so the quotation is sent to the brokerage office, or return it to its preparer with a reason. Does not permit preparing a price. | _(no seeded role)_ |
 | `gate.quotation.prepare` | Prepare the price of a quotation for a request sent to this insurance company and submit it for approval; extend a sent quotation's validity. Does not permit approving it. | _(no seeded role)_ |
+| `gate.receivable.record` | Record what this insurance company received from a brokerage office for a policy it issued, and withdraw an entry with a reason. Does not permit issuing a policy. | _(no seeded role)_ |
+| `gate.renewal-notice.send` | Send a brokerage office this insurance company's notice of whether it wishes to renew a policy it issued, with its terms. Does not permit issuing a policy. | _(no seeded role)_ |
 | `gate.request.handle` | Handle a request sent to this insurance company: move its state, ask the office for information, write internal notes, decline with a reason. Does not permit preparing or approving a price. | _(no seeded role)_ |
 | `gate.request.read` | Read the requests for quotes sent to this insurance company through the portal, and be notified of a new one. Does not permit moving or pricing a request. | _(no seeded role)_ |
 
@@ -307,7 +318,7 @@
 | `profitability-analysis.view` | View profitability analysis (commission income vs. cost-to-serve) | EXECUTIVE_MANAGEMENT, FINANCE_COLLECTIONS_OFFICER |
 | `sales-target.manage` | Set and revise sales targets per employee/team | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT |
 
-## pdpl — حماية البيانات الشخصية  (23)
+## pdpl — حماية البيانات الشخصية  (26)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -317,6 +328,9 @@
 | `data-sharing.approve` | Approve a third-party data-sharing request | DATA_PROTECTION_OFFICER |
 | `data-sharing.request` | Request a one-off data share with a third party | CLAIMS_OFFICER, COMPLIANCE_OFFICER, FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `data-transfer.read` | Read the register of data transfers to insurance companies: each time a request for quotes was sent, to which company, for which customer, for what purpose, which categories of data it carried, who sent it and when, and the customer's consent the send relied on. A row is written only by the send itself; this permission does not permit sending, changing or deleting anything | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
+| `dpia-assessment.manage` | Create a data-protection impact assessment, fill in the official form with its risks and measures, and close it for signature, after which its text no longer changes. | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
+| `dpia-assessment.read` | Open the data-protection impact assessments on the official form, with their risks, measures and signatures, and print them. It does not allow filling anything in. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
+| `dpia-assessment.sign` | Sign one row of the assessment's sign-off table with one's name, job and date. A person signs two rows only in an office that declared combined duties, and the assessment says so. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 | `dpia.review` | Review a DPIA screening result / escalate to a Full DPIA | DATA_PROTECTION_OFFICER |
 | `dpo-workspace.view` | View the DPO Workspace aggregate screen (consent, DSR, incident, DPIA, Legal Hold, cross-border transfer registers) | DATA_PROTECTION_OFFICER |
 | `dsr.close` | Close a Data Subject Request (never closeable while a retention flag is open) | DATA_PROTECTION_OFFICER |
@@ -387,8 +401,8 @@
 
 ## Measured, so the numbers are checkable
 
-- **305** codes, **14** modules.
-- **13** held by no seeded role; **123** held by exactly one.
+- **319** codes, **14** modules.
+- **18** held by no seeded role; **126** held by exactly one.
 - **0** have no stored English description.
 
 Regenerate after any permission change. The sibling file `docs/permission-catalogue-for-descriptions.txt` is the one to TYPE INTO — it carries an `ar:` line per code and is regenerated without destroying what is already written there.

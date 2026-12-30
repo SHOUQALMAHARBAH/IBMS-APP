@@ -60,28 +60,13 @@ const NEXT_H3 = '\n### ';
 const NEXT_H2 = '\n## ';
 
 /**
- * 🔴 COMPOSED WITH OWNER DECISION 146 RULING 1-أ, ADDED 2026-11-19.
+ * REMOVED IN THE WORK OF OWNER DECISION 243, with the old list route it stood on. The sentence said «٩٠ يوماً افتراضياً» while the
+ * days are the office's own row, and no screen drew it any more.
  *
- * Decision 150's annex §٥ was generated before decision 146's digit sweep was applied, so its
- * cells still carry Eastern Arabic-Indic numerals where a string contains a number. Decision
- * 151's own annex states how the two meet: *«ما يغيّره القراران ١٤٦ و١٥٠ في النصوص نفسها
- * يُطبَّق بمقاطعه هو»* — each decision is applied by its OWN spans. 150 settles the WORDS; 146
- * settles the DIGITS, and its annex §٣ is explicit that nothing else moves: *«الرقم وحده
- * يتبدّل، حرفاً بحرف. لا تتغيّر كلمة.»*
- *
- * ⟶ So the annex's text is read unchanged and the DIGIT RULE is applied to it here, rather
- *   than editing her paper to match the code — which is the one thing this repository never
- *   does. Measured: exactly ONE of the forty-four carries a digit at all,
- *   `renARenewalCaseOpensAutomatically`'s «٩٠ يوماً».
- *
- * ⛔ This is a character mapping and NOT a normaliser. It cannot hide a changed word, so a
- *   string that drifted in any other way still fails this comparison by name.
+ * It was the only one of the forty-four that carried a digit, so decision 146's digit rule has
+ * nothing left to apply to here; the test below asserts that rather than assuming it.
  */
-function composeWithDecision146(text: string): string {
-  return text.replace(/[٠-٩]/g, (d) =>
-    String.fromCharCode(d.charCodeAt(0) - 0x0660 + 0x30),
-  );
-}
+const DELETED_BY_DECISION_243 = 'renARenewalCaseOpensAutomatically';
 
 /**
  * 🔴 COMPOSED WITH OWNER DECISION 153 §٢ ROW ١٨ TOO, ADDED 2026-11-22 (message 51 §1).
@@ -90,8 +75,7 @@ function composeWithDecision146(text: string): string {
  * the trailing parenthetical listing which modules the 360° timeline can reach yet is removed.
  * Decision 150's annex cannot know that — it predates the ruling.
  *
- * ⟶ So 153's span is applied TO HER 150 TEXT at comparison time, exactly as decision 146's digit
- *   rule already is above, and for the reason decision 151's annex states: «ما يغيّره القراران
+ * ⟶ So 153's span is applied TO HER 150 TEXT at comparison time, for the reason decision 151's annex states: «ما يغيّره القراران
  *   ١٤٦ و١٥٠ في النصوص نفسها يُطبَّق بمقاطعه هو» — each decision applies by its own spans.
  *   ⛔ Her paper is never edited.
  *
@@ -180,20 +164,18 @@ describe('OWNER DECISION 150 — the ratified strings, re-sliced from the annex'
     const want = ratifiedStrings();
     const mismatched: string[] = [];
 
-    let composed = 0;
     let composed153 = 0;
     let composed235 = 0;
     for (const [key, text] of want) {
-      if (key === DELETED_BY_SECTION_3) continue;
+      if (key === DELETED_BY_SECTION_3 || key === DELETED_BY_DECISION_243)
+        continue;
       // Counted SEPARATELY, so each composition carries its own non-vacuity floor. A single
       // counter would let one of the two silently become the identity function while the
       // other kept the total above zero.
       const after235 = composeWithDecision235(key, text);
       if (after235 !== text) composed235 += 1;
-      const after153 = composeWithDecision153(key, after235);
-      if (after153 !== after235) composed153 += 1;
-      const expected = composeWithDecision146(after153);
-      if (expected !== after153) composed += 1;
+      const expected = composeWithDecision153(key, after235);
+      if (expected !== after235) composed153 += 1;
       // `lookupOptional` rather than the raw map: `translations.ts` exports the lookup and not
       // the object, which is the same reason `article-15-d.strings.test.ts` uses it.
       const got = lookupOptional('AR', key);
@@ -204,26 +186,12 @@ describe('OWNER DECISION 150 — the ratified strings, re-sliced from the annex'
 
     expect(
       mismatched,
-      'a ratified string does not ship as decision 150 §٥ has it, with decision 146 ruling ' +
-        '1-أ’s digits applied. ⛔ Correct the dictionary, never the annex: her papers are the ' +
+      'a ratified string does not ship as decision 150 §٥ has it. ⛔ Correct the dictionary, never the annex: her papers are the ' +
         'authority and this file only reads them.',
     ).toEqual([]);
 
     /*
-     * The non-vacuity floor for the composition itself. If `composeWithDecision146` ever
-     * stopped matching — a changed code range, a regex typo — it would become the identity
-     * function and this whole comparison would silently go back to asserting the PRE-146 text,
-     * which is the direction that passes while being wrong.
-     */
-    expect(
-      composed,
-      'no ratified string needed decision 146’s digit rule applied, so the composition above ' +
-        'proved nothing. Exactly one of the forty-four carries a digit — ' +
-        '`renARenewalCaseOpensAutomatically`’s «٩٠ يوماً».',
-    ).toBe(1);
-
-    /*
-     * The same floor for decision 153’s span. If `SUPERSEDED_BY_153` were emptied, or its
+     * The non-vacuity floor for decision 153’s span. If `SUPERSEDED_BY_153` were emptied, or its
      * row id drifted, this comparison would go back to asserting the PRE-153 text for
      * `customerCrmIntro` — and pass, because the annex and the dictionary would then agree
      * about a sentence her later ruling shortened.
@@ -277,6 +245,15 @@ describe('OWNER DECISION 150 — the ratified strings, re-sliced from the annex'
         'sentence, that sentence is the owner’s to write — ⛔ it is not composed from the old one.',
     ).toBeUndefined();
     expect(lookupOptional('EN', DELETED_BY_SECTION_3)).toBeUndefined();
+  });
+
+  it(`⚠️ ${DELETED_BY_DECISION_243} is GONE, and it was the only one with a digit`, () => {
+    expect(lookupOptional('AR', DELETED_BY_DECISION_243)).toBeUndefined();
+    expect(lookupOptional('EN', DELETED_BY_DECISION_243)).toBeUndefined();
+    const withDigit = [...ratifiedStrings()]
+      .filter(([, text]) => /[٠-٩]/.test(text))
+      .map(([key]) => key);
+    expect(withDigit).toEqual([DELETED_BY_DECISION_243]);
   });
 
   it('⛔ and rfqNewRefusalAct still says «سعر» — a struck exception, not an oversight', () => {

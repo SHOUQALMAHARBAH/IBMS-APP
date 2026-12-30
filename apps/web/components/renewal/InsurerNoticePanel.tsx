@@ -14,6 +14,12 @@ import {
 import { isAmount } from '../../lib/renewal/renewal-record';
 import { PaperUpload } from '../paper/PaperUpload';
 import {
+  additionLabels,
+  NO_ADDITIONS,
+  NoticeNewTerms,
+  type NewAmount,
+} from './NoticeNewTerms';
+import {
   ActForm,
   Field,
   Note,
@@ -79,6 +85,17 @@ function nonEmpty(amounts: Record<string, string>): Record<string, string> {
   return kept;
 }
 
+/** The amounts in force, with what was added under its own name. */
+function withAdded(
+  amounts: Record<string, string>,
+  rows: readonly NewAmount[],
+): Record<string, string> {
+  return {
+    ...amounts,
+    ...Object.fromEntries(rows.map((row) => [row.name.trim(), row.amount])),
+  };
+}
+
 /**
  * MODULE 18 ITEM 4 — the insurer's renewal notice, with the day it ARRIVED.
  *
@@ -125,6 +142,7 @@ export function InsurerNoticePanel({
   const [exclusions, setExclusions] = useState(
     record.terms.find((r) => r.kind === 'EXCLUSIONS')?.old ?? '',
   );
+  const [added, setAdded] = useState(NO_ADDITIONS);
   const [paper, setPaper] = useState<UploadedPaper | null>(null);
 
   const sumWords = wordsOf(record.terms, 'SUM_INSURED');
@@ -150,6 +168,7 @@ export function InsurerNoticePanel({
   limitWords.forEach((word, i) => {
     labels[`limit-${i}`] = t('m18kFieldLimit', { البند: word });
   });
+  Object.assign(labels, additionLabels(added, t));
   const errors = useFieldErrors(labels);
 
   const wishesToRenew = wishes === 'yes';
@@ -167,10 +186,16 @@ export function InsurerNoticePanel({
           ? {
               premium: premium.trim(),
               deductible: deductible.trim() || undefined,
-              sumsInsured: nonEmpty(sums),
-              limits: nonEmpty(limits),
-              namedPerils: perilWords.filter((w) => perils.includes(w)),
-              extensions: extensionWords.filter((w) => extensions.includes(w)),
+              sumsInsured: nonEmpty(withAdded(sums, added.sums)),
+              limits: nonEmpty(withAdded(limits, added.limits)),
+              namedPerils: [
+                ...perilWords.filter((w) => perils.includes(w)),
+                ...added.perils,
+              ],
+              extensions: [
+                ...extensionWords.filter((w) => extensions.includes(w)),
+                ...added.extensions,
+              ],
               exclusions: exclusions.trim() || undefined,
             }
           : {}),
@@ -363,6 +388,18 @@ export function InsurerNoticePanel({
               setExtensions,
               'renewal-insurer-notice-extensions',
             )}
+            <NoticeNewTerms
+              value={added}
+              onChange={setAdded}
+              terms={record.coverageTerms}
+              held={{
+                sums: sumWords,
+                limits: limitWords,
+                perils: perilWords,
+                extensions: extensionWords,
+              }}
+              amountPattern={MONEY_PATTERN}
+            />
             <Field
               label={t('m18kFieldExclusions')}
               name="exclusions"

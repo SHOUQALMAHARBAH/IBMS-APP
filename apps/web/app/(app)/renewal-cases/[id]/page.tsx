@@ -173,6 +173,10 @@ export default function RenewalRecordPage() {
     canOpenOpportunity: hasPermission(user, 'opportunity.read'),
     canOpenPolicy: hasPermission(user, 'policy.read'),
     canOpenRetention: hasPermission(user, 'retention-case.manage'),
+    canOpenViolations: hasAnyPermission(user, [
+      'insurer-violation.read',
+      'insurer-violation.manage',
+    ]),
   };
   const canOpenCustomer = hasPermission(user, 'customer.360-view.read');
 

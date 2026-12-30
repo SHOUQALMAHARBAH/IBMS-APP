@@ -203,6 +203,10 @@ const NOT_ONE_CUSTOMERS: Record<string, readonly string[]> = {
     'LegacyCustomerImport',
     'LegacyImportIssue',
   ],
+  // MODULE 19 — what one office paid the company: an amount, a day and a reference in the company's own book.
+  'the insurance company’s own book, which names no customer': [
+    'CompanyReceipt',
+  ],
   'the log itself': ['AuditLogEntry'],
   'its values name the record it is about': [
     'CombinedDutyAct',

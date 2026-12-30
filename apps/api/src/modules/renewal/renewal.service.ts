@@ -13,6 +13,8 @@ import {
   type RenewalCase,
   type RenewalLostReason,
   type RenewalOutcome,
+  type RenewalStatementAct,
+  type RenewalStatementKind,
   type RenewalStatus,
 } from '@ibms/db';
 import {
@@ -35,6 +37,10 @@ import { WorkingCalendarService } from '../calendar/working-calendar.service';
 import { businessDayOptionsFor } from '../calendar/working-calendar.config';
 import { premiumInForce } from '../endorsement/endorsement.config';
 import { scheduleInForce } from '../policy/policy-content.config';
+import {
+  coverageTermsForLine,
+  type CoverageTermLists,
+} from '../quotation/coverage-terms.config';
 import {
   jordanDayBounds,
   todayInJordan,
@@ -110,6 +116,13 @@ export interface RenewalCaseRecord extends RenewalCaseView {
     wishesToRenew: boolean;
     premium: string | null;
     hasPaper: boolean;
+    /** Module 19 — the company sent it from its portal, at this moment, with these beside its premium. */
+    fromCompany: boolean;
+    sentAt: string | null;
+    taxes: string | null;
+    fees: string | null;
+    conditions: string | null;
+    /** Null when the company sent it. */
     recordedByName: string | null;
     recordedAt: string;
   }[];
@@ -118,9 +131,24 @@ export interface RenewalCaseRecord extends RenewalCaseView {
     kind: PolicyEndNoticeKind;
     toldOn: string;
     channel: ClaimNoticeChannel;
+    messageText: string | null;
     recordedByName: string | null;
     recordedAt: string;
   }[];
+  /** Newest first: each time the terms or the risk were stated, and each withdrawal. */
+  statements: {
+    id: string;
+    kind: RenewalStatementKind;
+    act: RenewalStatementAct;
+    reason: string | null;
+    /** The insurer's own notice raised it, and nobody had to state it. */
+    raisedByNotice: boolean;
+    /** NULL, with the time, on a statement whose author the audit trail does not name. */
+    byName: string | null;
+    at: string | null;
+  }[];
+  /** The sums insured, perils and extensions this line is written with, to choose a new one from. */
+  coverageTerms: CoverageTermLists;
   chain: RenewalChainReading;
   outcomeNote: string | null;
   notRemarketedReason: string | null;
@@ -172,6 +200,35 @@ export class RenewalService {
     private readonly endorsements: EndorsementRepository,
     private readonly chains: RenewalChainReader,
   ) {}
+
+  // ─── What the insurers sent from their portal (module 19, item 12) ────────────────────────
+
+  private readCompanyNotices: () => Promise<void> = () => Promise.resolve();
+
+  /**
+   * A notice a company sent before the office's renewal was open waits for it. Whoever holds those
+   * notices is handed in here, because that module reads this one and not the other way round.
+   */
+  companyNoticesComeFrom(read: () => Promise<void>): void {
+    this.readCompanyNotices = read;
+  }
+
+  /** ⛔ Never the caller's failure: what did not land waits, and the next read lands it. */
+  private async takeCompanyNotices(): Promise<void> {
+    try {
+      await this.readCompanyNotices();
+    } catch (err) {
+      this.logger.warn(
+        `Notices from the insurers' portal did not land and will be retried — ${(err as Error).name}`,
+      );
+    }
+  }
+
+  /** One renewal as it is opened on the screen, with whatever its insurer sent meanwhile. */
+  async open(id: string): Promise<RenewalCaseRecord> {
+    await this.takeCompanyNotices();
+    return this.get(id);
+  }
 
   // ─── The office's own window (item 2) ────────────────────────────────────────────────────
 
@@ -355,6 +412,7 @@ export class RenewalService {
       }
     }
 
+    await this.takeCompanyNotices();
     result.settled = await this.settleIssued(actorUserId);
 
     this.logger.log(
@@ -542,6 +600,7 @@ export class RenewalService {
           row.outcomeByUserId,
           ...row.insurerNotices.map((n) => n.recordedByUserId),
           ...row.policy.endNotices.map((n) => n.recordedByUserId),
+          ...row.statements.map((s) => s.byUserId),
         ]),
       ),
     ]);
@@ -556,20 +615,6 @@ export class RenewalService {
       },
       names,
     };
-  }
-
-  private async views(
-    rows: readonly RenewalCaseWithContext[],
-  ): Promise<RenewalCaseView[]> {
-    const context = await this.context(rows);
-    return rows.map((row) => deriveRenewalCaseView(row, context));
-  }
-
-  async list(filter: {
-    customerId?: string;
-    policyId?: string;
-  }): Promise<RenewalCaseView[]> {
-    return this.views(await this.cases.findMany(filter));
   }
 
   /**
@@ -766,7 +811,16 @@ export class RenewalService {
         wishesToRenew: n.wishesToRenew,
         premium: n.premium?.toFixed(3) ?? null,
         hasPaper: n.documentId !== null,
-        recordedByName: context.names.get(n.recordedByUserId) ?? null,
+        // Module 19 — sent by the company itself: nobody of this office wrote it down.
+        fromCompany: n.source === 'INSURER_PORTAL',
+        sentAt: n.sentAt?.toISOString() ?? null,
+        taxes: n.taxes?.toFixed(3) ?? null,
+        fees: n.fees?.toFixed(3) ?? null,
+        conditions: n.conditions,
+        recordedByName:
+          n.source === 'INSURER_PORTAL'
+            ? null
+            : (context.names.get(n.recordedByUserId) ?? null),
         recordedAt: n.recordedAt.toISOString(),
       })),
       endNotices: row.policy.endNotices.map((n) => ({
@@ -774,9 +828,23 @@ export class RenewalService {
         kind: n.kind,
         toldOn: iso(n.toldOn),
         channel: n.channel,
+        messageText: n.messageText,
         recordedByName: context.names.get(n.recordedByUserId) ?? null,
         recordedAt: n.recordedAt.toISOString(),
       })),
+      statements: row.statements.map((s) => ({
+        id: s.id,
+        kind: s.kind,
+        act: s.act,
+        reason: s.reason,
+        raisedByNotice: s.fromNoticeId !== null,
+        byName:
+          s.byUserId === null ? null : (context.names.get(s.byUserId) ?? null),
+        at: s.at?.toISOString() ?? null,
+      })),
+      coverageTerms: coverageTermsForLine(
+        row.policy.insuranceLine_managed?.code ?? null,
+      ),
       // The years left of the group-medical exemption are a fact about the medical line alone.
       chain:
         row.policy.insuranceLine_managed?.code ===
@@ -965,18 +1033,113 @@ export class RenewalService {
         ),
       );
     }
+    // OWNER DECISION 243/3 — what was stated is withdrawn with a reason, never switched off.
+    if (
+      flags.riskChangedSinceLastRenewal === false ||
+      flags.insurerTermsWorsened === false
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'RENEWAL_STATEMENT_IS_WITHDRAWN_WITH_A_REASON',
+          'A statement about the terms or the risk is not switched off. Withdraw it with a written reason; both stay on the record.',
+        ),
+      );
+    }
     this.assertOpen(row);
 
-    const updated = await this.cases.updateFlags(id, flags);
+    for (const [stated, kind, flag] of [
+      [flags.insurerTermsWorsened, 'TERMS_WORSENED', 'insurerTermsWorsened'],
+      [
+        flags.riskChangedSinceLastRenewal,
+        'RISK_CHANGED',
+        'riskChangedSinceLastRenewal',
+      ],
+    ] as const) {
+      // Stated already, by whoever it was: the first statement stands and nothing is added.
+      if (!stated || row[flag]) continue;
+      if (
+        await this.changeStatement(row, { kind, act: 'STATED' }, actorUserId)
+      ) {
+        continue;
+      }
+      // Not written: somebody stated it a moment ago, or the renewal ended meanwhile and says so.
+      const fresh = await this.found(id);
+      if (!fresh[flag]) {
+        this.assertNoOutcome(fresh);
+        this.assertOpen(fresh);
+      }
+    }
+    return this.get(id);
+  }
+
+  /** The flag and the row that says who, in one transaction. `false`: it was already so. */
+  private async changeStatement(
+    row: RenewalCaseWithContext,
+    statement: {
+      kind: RenewalStatementKind;
+      act: RenewalStatementAct;
+      reason?: string;
+      fromNoticeId?: string;
+    },
+    actorUserId: string,
+  ): Promise<boolean> {
+    const updated = await this.cases.writeStatement(
+      row.id,
+      { ...statement, byUserId: actorUserId },
+      OPEN_RENEWAL_STATUSES,
+    );
+    if (updated === null) return false;
     await this.safeAudit({
       userId: actorUserId,
       action: 'UPDATE',
       entityType: 'RenewalCase',
-      entityId: id,
+      entityId: row.id,
       beforeValue: renewalCaseAuditSnapshot(row),
       afterValue: renewalCaseAuditSnapshot(updated),
     });
+    return true;
+  }
+
+  /**
+   * OWNER DECISION 243/3 — «الموظف الذي أقرّ بأن الشروط ساءت أو أن الخطر تغيّر خطأً يقدر أن يسحب
+   * إقراره بسبب مكتوب، ويبقى الاثنان في السجل». New quotations stop being asked for on its account;
+   * a later statement, or a notice with worse terms, asks for them again.
+   */
+  async withdrawStatement(
+    id: string,
+    dto: { kind: RenewalStatementKind; reason: string },
+    actorUserId: string,
+  ): Promise<RenewalCaseRecord> {
+    const row = await this.found(id);
+    // The outcome first: a renewal that has one is over, even while its last move is unfinished.
+    this.assertNoOutcome(row);
+    this.assertOpen(row);
+    const withdrawn = await this.changeStatement(
+      row,
+      { kind: dto.kind, act: 'WITHDRAWN', reason: dto.reason },
+      actorUserId,
+    );
+    if (!withdrawn) {
+      this.assertNoOutcome(await this.found(id));
+      throw new ConflictException(
+        refusal(
+          'RENEWAL_STATEMENT_NOT_STANDING',
+          'There is no such statement to withdraw: it was not made, or somebody withdrew it a moment ago.',
+        ),
+      );
+    }
     return this.get(id);
+  }
+
+  private assertNoOutcome(row: RenewalCaseWithContext): void {
+    if (row.outcome !== null) {
+      throw new ConflictException(
+        refusal(
+          'RENEWAL_OUTCOME_ALREADY_RECORDED',
+          'The outcome of this renewal was recorded before, and it is not recorded twice.',
+        ),
+      );
+    }
   }
 
   // ─── Item 4 — the insurer's renewal notice ───────────────────────────────────────────────
@@ -996,6 +1159,14 @@ export class RenewalService {
       paperId?: string;
     },
     actorUserId: string,
+    /** Module 19 — sent by the company from its own portal, on the day and at the hour it was sent. */
+    fromCompany?: {
+      gateNoticeId: string;
+      sentAt: Date;
+      taxes: Prisma.Decimal | null;
+      fees: Prisma.Decimal | null;
+      conditions: string | null;
+    },
   ): Promise<RenewalCaseRecord> {
     const row = await this.found(id);
     this.assertOpen(row);
@@ -1031,6 +1202,7 @@ export class RenewalService {
         extensions: withTerms ? (dto.extensions ?? []) : [],
         exclusions: withTerms ? dto.exclusions?.trim() || null : null,
         recordedByUserId: actorUserId,
+        ...(fromCompany ? { source: 'INSURER_PORTAL', ...fromCompany } : {}),
       },
       dto.paperId
         ? {
@@ -1052,24 +1224,21 @@ export class RenewalService {
         wishesToRenew: dto.wishesToRenew,
         hasTerms: withTerms,
         hasPaper: notice.documentId !== null,
+        gateNoticeId: notice.gateNoticeId,
       },
     });
 
     // Item 7 — terms that got worse ask for new quotations by themselves, and the record says
-    // which terms. The flag is only ever raised here: a person lowers it, with the flags route.
+    // which terms. It is only ever raised here: a person withdraws it, with a written reason.
     if (withTerms && !row.insurerTermsWorsened) {
       const fresh = await this.found(id);
       const old = await this.oldTerms(fresh);
       if (termsAreWorse(compareTerms(old.side, this.offeredTerms(fresh)))) {
-        const updated = await this.cases.setInsurerTermsWorsened(id);
-        await this.safeAudit({
-          userId: actorUserId,
-          action: 'UPDATE',
-          entityType: 'RenewalCase',
-          entityId: id,
-          beforeValue: renewalCaseAuditSnapshot(row),
-          afterValue: renewalCaseAuditSnapshot(updated),
-        });
+        await this.changeStatement(
+          row,
+          { kind: 'TERMS_WORSENED', act: 'STATED', fromNoticeId: notice.id },
+          actorUserId,
+        );
       }
     }
     return this.get(id);
@@ -1098,6 +1267,7 @@ export class RenewalService {
       kind: n.kind,
       toldOn: iso(n.toldOn),
       channel: n.channel,
+      messageText: n.messageText,
       recordedByName: names.get(n.recordedByUserId) ?? null,
       recordedAt: n.recordedAt.toISOString(),
     }));
@@ -1121,6 +1291,23 @@ export class RenewalService {
     },
     actorUserId: string,
   ) {
+    await this.tellable(policyId, dto.kind);
+    // «قرارات ٩ تشرين الأول» رقم ٤٤ — WhatsApp is not an approved way of telling a customer.
+    if (dto.channel === 'WHATSAPP') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'RENEWAL_NOTICE_CHANNEL_NOT_APPROVED',
+          'WhatsApp is not an approved way of telling the customer. Choose the way he was actually told.',
+        ),
+      );
+    }
+    const toldOn = dayFromIso(dto.toldOn);
+    this.assertNotAhead(toldOn);
+    return this.fileEndNotice({ policyId, ...dto, toldOn }, actorUserId);
+  }
+
+  /** What must be true before the customer is told, by hand or by e-mail alike. */
+  async tellable(policyId: string, kind: PolicyEndNoticeKind) {
     const policy = await this.cases.findPolicyForEndNotice(policyId);
     if (!policy || policy.discardedAt !== null) {
       throw new NotFoundException(`Policy ${policyId} not found.`);
@@ -1133,35 +1320,36 @@ export class RenewalService {
         ),
       );
     }
-    // «قرارات ٩ تشرين الأول» رقم ٤٤ — WhatsApp is not an approved way of telling a customer.
-    if (dto.channel === 'WHATSAPP') {
+    if (kind !== 'INSURER_WISHES_TO_RENEW') {
+      return { expiryDate: policy.expiryDate, insurerNotices: [] };
+    }
+    // There is nothing to pass on until the insurer has said it wishes to renew.
+    const insurerNotices =
+      (await this.cases.findByPolicyId(policyId))?.insurerNotices ?? [];
+    if (!insurerNotices.some((n) => n.wishesToRenew)) {
       throw new UnprocessableEntityException(
         refusal(
-          'RENEWAL_NOTICE_CHANNEL_NOT_APPROVED',
-          'WhatsApp is not an approved way of telling the customer. Choose the way he was actually told.',
+          'RENEWAL_INTENT_NOT_RECEIVED_YET',
+          'No notice from the insurer saying it wishes to renew is recorded for this policy, so there is nothing to tell the customer yet. Record the insurer’s notice first.',
         ),
       );
     }
-    const toldOn = dayFromIso(dto.toldOn);
-    this.assertNotAhead(toldOn);
-    if (dto.kind === 'INSURER_WISHES_TO_RENEW') {
-      // There is nothing to pass on until the insurer has said it wishes to renew.
-      const renewalCase = await this.cases.findByPolicyId(policyId);
-      const said = renewalCase?.insurerNotices.some((n) => n.wishesToRenew);
-      if (!said) {
-        throw new UnprocessableEntityException(
-          refusal(
-            'RENEWAL_INTENT_NOT_RECEIVED_YET',
-            'No notice from the insurer saying it wishes to renew is recorded for this policy, so there is nothing to tell the customer yet. Record the insurer’s notice first.',
-          ),
-        );
-      }
-    }
+    return { expiryDate: policy.expiryDate, insurerNotices };
+  }
+
+  /** Writes that he was told. ⛔ Its two callers have already asked `tellable`. */
+  async fileEndNotice(
+    told: {
+      policyId: string;
+      kind: PolicyEndNoticeKind;
+      toldOn: Date;
+      channel: ClaimNoticeChannel;
+      messageText?: string;
+    },
+    actorUserId: string,
+  ) {
     const notice = await this.cases.createEndNotice({
-      policyId,
-      kind: dto.kind,
-      toldOn,
-      channel: dto.channel,
+      ...told,
       recordedByUserId: actorUserId,
     });
     await this.safeAudit({
@@ -1169,14 +1357,15 @@ export class RenewalService {
       action: 'CREATE',
       entityType: 'PolicyEndNotice',
       entityId: notice.id,
+      // ⛔ Not the text he was sent: it carries his name, and this row cannot be erased.
       afterValue: {
-        policyId,
-        kind: dto.kind,
-        toldOn: dto.toldOn,
-        channel: dto.channel,
+        policyId: told.policyId,
+        kind: told.kind,
+        toldOn: iso(told.toldOn),
+        channel: told.channel,
       },
     });
-    return this.endNotices(policyId);
+    return this.endNotices(told.policyId);
   }
 
   // ─── Item 6 — the renewal request of art. 29/ج ───────────────────────────────────────────

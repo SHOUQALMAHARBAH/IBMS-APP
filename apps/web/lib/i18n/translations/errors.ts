@@ -1129,6 +1129,65 @@ export const ERRORS = {
     drGateApplicationNeedsTheCustomersChoice:
       'يُرسَل طلب التأمين إلى الشركة التي وافق العميل على عرضها فقط.',
     drGateApplicationAlreadySent: 'لهذا العرض طلب تأمين مسجَّل من قبل.',
+    drGateAmendedPeriodInvalid:
+      'تغيير المدة يحتاج يومين: أول يوم وآخر يوم، وآخر يوم بعد الأول.',
+    drGateExtensionMovesOnlyTheDate:
+      'التمديد يغيّر آخر يوم لصلاحية العرض فقط. أيّ تغيير آخر نسخة جديدة تُعتمَد من جديد.',
+    drGatePeriodEndsBeforeItStarts:
+      'آخر يوم في مدة التأمين يجب أن يكون بعد أول يوم.',
+    drGateMedicalPaperNeedsItsCode:
+      'هذه ورقة طبية، ويفتحها فقط من أُعطي صلاحية فتح الأوراق الطبية.',
+    drGateIssuanceNotStarted:
+      'الوثيقة تُعبّأ وتُصدَر والطلب قيد الإصدار فقط. حدّث الصفحة لترى حالته الآن.',
+    drGateIssuerIsThePricer:
+      'شركتك اختارت شخصين، فلا يُصدر الوثيقة من حدّد سعرها. يُصدرها مستخدم آخر.',
+    drGatePolicyDraftChangedMeanwhile:
+      'حفظ زميل لك تغييراً على هذه الوثيقة بعد أن فتحتَها. افتحها من جديد وراجعها ثم أكمل.',
+    drGatePolicyFormIncomplete:
+      'الوثيقة ينقصها شيء لا تصدر من دونه. أكمل الخانات المذكورة.',
+    drGatePolicyDiffersFromTheQuotation:
+      'الوثيقة تختلف عن العرض الذي اختاره العميل. صحّحها، أو عدّل العرض واعتمده ثم أصدر.',
+    drGatePolicyNumberAlreadyUsed:
+      'أصدرت شركتك وثيقة أخرى بهذا الرقم. اكتب رقماً آخر.',
+    drGateCoverageTermUnknown:
+      'في الوثيقة خطر أو توسعة أو مبلغ ليس من قائمة هذا النوع من التأمين. اختر من القائمة.',
+    drGatePolicyNothingToSendAgain:
+      'وصلت هذه الوثيقة إلى المكتب، فلا حاجة إلى إرسالها مرة أخرى.',
+    drGateNoAmendmentToAgreeTo:
+      'لا يوجد عرض معدَّل بانتظار موافقة العميل. حدّث الصفحة.',
+    drGatePolicyHasNotArrived: 'أصدرت الشركة هذه الوثيقة ولم يصل ملفها بعد.',
+    drGatePolicyAlreadyReceived: 'استلم مكتبك هذه الوثيقة من قبل. حدّث الصفحة.',
+    drGatePolicyWasReturned:
+      'أُعيدت هذه الوثيقة إلى الشركة لتصحيحها. انتظر النسخة المصحَّحة.',
+    drGatePolicyReturnTooLate:
+      'دُقِّقت هذه الوثيقة واعتُمدت، فلا تُعاد. أيّ تغيير عليها يكون بملحق.',
+    drGatePolicyRecordedByHandDiffers:
+      'سجّل مكتبك وثيقة لهذا الطلب باليد، وهي تختلف عمّا أرسلته الشركة في الرقم أو القسط أو المدة. أعد ما أرسلته الشركة بسبب إن كان خطأ.',
+    drGateCorrectionInvoiceHasMoney:
+      'حُصِّل مبلغ على فاتورة النسخة السابقة، والنسخة المصحَّحة تغيّر أرقامها. راجع المالية أولاً.',
+    drPolicyArrivedFromTheCompany:
+      'أصدرت شركة التأمين هذه الوثيقة عبر البوابة، فلا تُكتَب باليد. استلمها من صفحة طلب العروض.',
+    drEndorsementGoesThroughThePortal:
+      'هذا التغيير يمرّ عبر بوابة شركة التأمين، والشركة هي التي تؤكّده أو ترفضه.',
+    drGateChangeNotForThisPolicy:
+      'لم تأتِ هذه الوثيقة عبر البوابة، فأرسل تغييرها إلى الشركة بالطريقة المعتادة.',
+    drGateChangeAlreadySent: 'أُرسل هذا التغيير إلى الشركة من قبل.',
+    drGateChangeAlreadyAnswered:
+      'ردّت شركتك على هذا التغيير من قبل. حدّث الصفحة.',
+    drGateChangeAmountsInvalid:
+      'اكتب قسط التغيير وضريبته ورسومه. إن لم يتغيّر شيء فاكتب صفراً.',
+    drGateChangeNeedsItsNumber: 'تأكيد التغيير يحتاج رقم الملحق ويوم إصداره.',
+    drGateChangeRefusalNeedsAReason:
+      'اكتب سبب رفض التغيير في 10 أحرف على الأقل.',
+    drGatePolicyHasEnded: 'انتهت هذه الوثيقة أو أُلغيت.',
+    drGateRenewalTermsInvalid:
+      'الرغبة في التجديد تحتاج قسطاً ومبالغ تأمين وحدوداً من قائمة هذا النوع من التأمين.',
+    drGateRenewalNotForThisPolicy:
+      'لم تصل هذه الوثيقة إلى المكتب بعد، فلا يُرسَل إشعار بتجديدها.',
+    drGateReceiptAboveWhatIsDue:
+      'المبلغ يجب أن يكون أكبر من صفر ولا يزيد على ما بقي لشركتك على هذه الوثيقة.',
+    drGateReceiptInTheFuture: 'سجّل المبلغ بيوم وصوله، اليوم أو قبله.',
+    drGateReceiptAlreadyWithdrawn: 'سُحب هذا المبلغ من قبل. حدّث الصفحة.',
     drQuotationFromPortalNotEditable:
       'هذا العرض أرسلته شركة التأمين عبر البوابة، فلا يعدّله المكتب. التعديل يأتي من الشركة نسخةً جديدة.',
     drCodeNotForAnInsuranceCompany:
@@ -2683,6 +2742,70 @@ export const ERRORS = {
       'The insurance application goes only to the company whose quotation the customer accepted.',
     drGateApplicationAlreadySent:
       'An insurance application is already recorded for this quotation.',
+    drGateAmendedPeriodInvalid:
+      'Changing the period needs both days, and the last comes after the first.',
+    drGateExtensionMovesOnlyTheDate:
+      'An extension changes only the last day of the quotation. Any other change is a new version with its own approval.',
+    drGatePeriodEndsBeforeItStarts:
+      'The last day of the insurance period must come after its first.',
+    drGateMedicalPaperNeedsItsCode:
+      'This is a medical paper. Only people given the permission for medical papers may open it.',
+    drGateIssuanceNotStarted:
+      'A policy is filled and issued only while its request is being issued. Reload the page to see its state.',
+    drGateIssuerIsThePricer:
+      'Your company chose two persons, so whoever set this price does not issue the policy. Another user issues it.',
+    drGatePolicyDraftChangedMeanwhile:
+      'A colleague saved a change to this policy after you opened it. Open it again, check it, then go on.',
+    drGatePolicyFormIncomplete:
+      'The policy is missing something it cannot be issued without. Complete the boxes listed.',
+    drGatePolicyDiffersFromTheQuotation:
+      'The policy differs from the quotation the customer chose. Correct it, or amend the quotation and approve it first.',
+    drGatePolicyNumberAlreadyUsed:
+      'Your company already issued another policy with this number. Enter a different one.',
+    drGateCoverageTermUnknown:
+      'The policy names a peril, an extension or a sum that is not on the list of this line. Choose from the list.',
+    drGatePolicyNothingToSendAgain:
+      'This policy has already reached the office. There is nothing to send again.',
+    drGateNoAmendmentToAgreeTo:
+      'There is no amended quotation waiting for the customer. Reload the page.',
+    drGatePolicyHasNotArrived:
+      'The company issued this policy, and its file has not arrived yet.',
+    drGatePolicyAlreadyReceived:
+      'Your office already received this policy. Reload the page.',
+    drGatePolicyWasReturned:
+      'This policy went back to the company to be corrected. Wait for the corrected version.',
+    drGatePolicyReturnTooLate:
+      'This policy was checked and verified, so it is not returned. A change to it is an endorsement.',
+    drGatePolicyRecordedByHandDiffers:
+      'Your office recorded a policy for this request by hand, and it differs from what the company sent in its number, premium or period. Return the company’s one with a reason if it is wrong.',
+    drGateCorrectionInvoiceHasMoney:
+      'Money was collected on the invoice of the version before, and this one changes its figures. See finance first.',
+    drPolicyArrivedFromTheCompany:
+      'The insurance company issued this policy through the portal, so it is not typed by hand. Receive it from the request for quotes.',
+    drEndorsementGoesThroughThePortal:
+      'This change goes through the insurer’s portal, and the company confirms or refuses it there.',
+    drGateChangeNotForThisPolicy:
+      'This policy did not come through the portal. Send its change to the company the usual way.',
+    drGateChangeAlreadySent: 'This change was already sent to the company.',
+    drGateChangeAlreadyAnswered:
+      'Your company already answered this change. Reload the page.',
+    drGateChangeAmountsInvalid:
+      'State the premium, tax and fees of the change. If nothing changes, write zero.',
+    drGateChangeNeedsItsNumber:
+      'Confirming a change needs the endorsement’s number and its day of issue.',
+    drGateChangeRefusalNeedsAReason:
+      'Write why the change is refused, in at least 10 characters.',
+    drGatePolicyHasEnded: 'This policy has ended or was cancelled.',
+    drGateRenewalTermsInvalid:
+      'A wish to renew needs a premium, sums insured and limits from the list of this line.',
+    drGateRenewalNotForThisPolicy:
+      'This policy has not reached the office yet, so no renewal notice is sent for it.',
+    drGateReceiptAboveWhatIsDue:
+      'The amount must be above zero and not more than what is still open to your company on this policy.',
+    drGateReceiptInTheFuture:
+      'Record the amount on the day it arrived, today or before.',
+    drGateReceiptAlreadyWithdrawn:
+      'This amount was already withdrawn. Reload the page.',
     drQuotationFromPortalNotEditable:
       'This quotation was sent by the insurance company through the portal, so the office cannot edit it. A change comes from the company as a new version.',
     drCodeNotForAnInsuranceCompany:

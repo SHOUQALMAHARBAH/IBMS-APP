@@ -166,6 +166,10 @@ export const MODULE18_RENEWAL_WORK = {
     m18wViolLateNoFigure: 'وصل الإشعار متأخراً.',
     m18wViolNever: 'لم يصل الإشعار.',
     m18wViolRecord: 'سجّل مخالفة',
+    m18wViolOnePolicy: 'يُعرَض هنا ما يخصّ وثيقة واحدة فقط.',
+    m18wViolOnePolicyNone:
+      'لا مخالفة مسجَّلة عن إشعار تجديد هذه الوثيقة، ولا تأخّر فيه ينتظر التسجيل.',
+    m18wViolShowAll: 'اعرض الكل',
     m18wViolRecordAria: 'سجّل مخالفة على {الشركة} عن الوثيقة {الرقم}',
     m18wViolKindNoNotice: 'إشعار تجديد لم يصل',
     m18wViolFromRenewal:
@@ -338,6 +342,10 @@ export const MODULE18_RENEWAL_WORK = {
     m18wViolLateNoFigure: 'The notice arrived late.',
     m18wViolNever: 'The notice did not arrive.',
     m18wViolRecord: 'Record a violation',
+    m18wViolOnePolicy: 'Only what concerns one policy is shown.',
+    m18wViolOnePolicyNone:
+      'No violation is recorded about this policy’s renewal notice, and no delay in it is waiting to be recorded.',
+    m18wViolShowAll: 'Show all',
     m18wViolRecordAria:
       'Record a violation against {الشركة} about policy {الرقم}',
     m18wViolKindNoNotice: 'Renewal notice that never came',

@@ -57,7 +57,11 @@ export class GateOfficeController {
   ) {
     return this.gate.answerInformation(
       id,
-      { answers: dto.answers, note: dto.note ?? null },
+      {
+        answers: dto.answers,
+        papers: dto.papers ?? [],
+        note: dto.note ?? null,
+      },
       user,
     );
   }
@@ -71,7 +75,11 @@ export class GateOfficeController {
   ) {
     return this.gate.sendApplication(
       id,
-      { applicationReference: dto.applicationReference ?? null },
+      {
+        applicationReference: dto.applicationReference ?? null,
+        requestedStart: dto.requestedStart,
+        requestedEnd: dto.requestedEnd,
+      },
       user,
     );
   }

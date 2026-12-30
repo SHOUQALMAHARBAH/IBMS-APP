@@ -67,7 +67,8 @@ export const MODULE18_RENEWAL = {
     m18rRequestAwaiting: 'بانتظار ردّ الشركة',
     m18rRequestAccepted: 'قبلت الشركة الطلب',
     m18rRequestRefused: 'رفضت الشركة الطلب ضمن المدّة',
-    m18rRequestDeemedAccepted: 'يُعدّ الطلب مقبولاً',
+    // OWNER DECISION 243/1 — the law's own word (Law 11 of 2026, art. 29/ج).
+    m18rRequestDeemedAccepted: 'يُعتبر الطلب مقبولاً حكماً',
 
     // ── what changed ──
     m18rTermPremium: 'القسط',
@@ -109,6 +110,18 @@ export const MODULE18_RENEWAL = {
       'هذا التاريخ بعد اليوم. يُسجَّل ما حدث فعلاً: صحّح التاريخ ثم احفظ.',
     drRenewalNoticeChannelNotApproved:
       'الواتساب غير معتمد وسيلةً لإبلاغ العميل. اختر وسيلة أخرى.',
+    drPolicyEndNoticeAlreadySentToday:
+      'أُرسلت إليه هذه الرسالة بالبريد اليوم وسُجّل إبلاغه. لا تُرسَل مرتين في يوم واحد.',
+    drPolicyEndNoticeNeedsMailbox:
+      'لم تُرسَل الرسالة: بريد المكتب غير متصل. اربطه من إعدادات البريد، ثم أرسل.',
+    drPolicyEndNoticeNeedsAddress:
+      'لم تُرسَل الرسالة: لا بريد إلكتروني مسجَّل لهذا العميل. أضف بريده في ملفه، ثم أرسل.',
+    drPolicyEndNoticeNotSent:
+      'لم تُرسَل الرسالة إلى العميل، ولم يُسجَّل إبلاغه. حاول مرة أخرى بعد قليل.',
+    drRenewalStatementIsWithdrawnWithAReason:
+      'لا يُلغى هذا الإقرار بلا سبب. اسحبه من «اسحب هذا الإقرار» واكتب السبب.',
+    drRenewalStatementNotStanding:
+      'هذا الإقرار غير قائم الآن: لم يُسجَّل، أو سُحب من قبل. حدّث الصفحة واقرأ ما في السجل.',
     drRenewalIntentNotReceivedYet:
       'لم يُسجَّل بعد أن الشركة راغبة في التجديد. سجّل إشعار الشركة أولاً، ثم أبلِغ العميل.',
     drPolicyHasNoEndDateToTell:
@@ -231,6 +244,18 @@ export const MODULE18_RENEWAL = {
       'This date is after today. Record what happened: correct the date and save.',
     drRenewalNoticeChannelNotApproved:
       'WhatsApp is not an approved way of telling the customer. Choose another.',
+    drPolicyEndNoticeAlreadySentToday:
+      'This message was sent to him by e-mail today and telling him is recorded. It is not sent twice in one day.',
+    drPolicyEndNoticeNeedsMailbox:
+      'The message was not sent: the office’s mailbox is not connected. Connect it in the e-mail settings, then send.',
+    drPolicyEndNoticeNeedsAddress:
+      'The message was not sent: no e-mail address is recorded for this customer. Add his address on his file, then send.',
+    drPolicyEndNoticeNotSent:
+      'The message was not sent to the customer, and telling him was not recorded. Try again shortly.',
+    drRenewalStatementIsWithdrawnWithAReason:
+      'This statement is not undone without a reason. Withdraw it with «Withdraw this statement» and write the reason.',
+    drRenewalStatementNotStanding:
+      'This statement does not stand now: it was not recorded, or it was withdrawn before. Refresh the page and read the record.',
     drRenewalIntentNotReceivedYet:
       'It is not recorded yet that the insurer wishes to renew. Record the insurer’s notice first, then tell the customer.',
     drPolicyHasNoEndDateToTell:

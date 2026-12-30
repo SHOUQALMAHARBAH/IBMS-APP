@@ -1275,6 +1275,57 @@ _free(
     "m18bDpiaOfficerPaperJob",
 )
 
+# MODULE 19 PART 2 — THE COMPANY ISSUES, AND WHAT WAS LEFT FROM MODULE 18.
+_free(
+    "a written REASON, at least ten characters, free by nature: why a price is paid in parts, why a "
+    "change is refused, why a recorded amount or statement is withdrawn, why the office sends a "
+    "policy back, and what a corrected version puts right. No list can hold a reason.",
+    "m19CiCorrectionNote",
+    "m19CiRefusalReason",
+    "m19CiSplitReason",
+    "m19CiWithdrawReason",
+    "m19OiReturnReason",
+    "m19OiSplitReason",
+    "m18kWithdrawReason",
+)
+_free(
+    "a number the COMPANY mints: its policy, its endorsement, and the reference of a payment as its "
+    "own books write it. No format this system knows (decision 219's product reference is the same).",
+    "m19CiPolicyNumber",
+    "m19CiEndorsementNumber",
+    "m19CiReference",
+)
+_free(
+    "the name of a limit as the policy words it («per accident»), beside its amount. The kinds of "
+    "sums insured, the perils and the extensions ARE lists on the same form; a limit has none, and "
+    "module 7's own schedule takes it as text for the same reason.",
+    "m19CiLimitName",
+    "m18kNewLimitName",
+)
+_free(
+    "an amount or a percentage a person types: what a limit is worth, and a beneficiary's share. A "
+    "figure is not a vocabulary.",
+    "m18kNewAmount",
+    "m19CiShare",
+)
+_free(
+    "the company's own address, telephone and web address on the card its offices read, as it "
+    "writes them.",
+    "m19CiCardAddress",
+    "m19CiCardPhone",
+    "m19CiCardWebsite",
+)
+_free(
+    "a search over the policies the company itself issued: a number or a customer's name, to find "
+    "one row of a list already on the page.",
+    "m19CiSearch",
+)
+_free(
+    "the letter to the customer about the end of his policy (decision 243): ready when it opens, and "
+    "the employee reads and edits it before it is sent.",
+    "m18kSendBody",
+)
+
 # MODULE 16 — A VACANT POST AND THE DATA-PROTECTION OFFICER (3 fields, none a list).
 _free(
     "the declaration's reason: why the office goes on with an act while a post is vacant, in the "

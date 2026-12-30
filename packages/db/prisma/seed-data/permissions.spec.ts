@@ -270,10 +270,15 @@ describe("permission grid — every code is independent and traceable", () => {
        * who holds it (decision 131). Only the two fictional demo companies' seeded roles hold them.
        */
       "gate.application.handle",
+      "gate.company-profile.manage",
       "gate.figures.read",
+      "gate.medical-document.read",
+      "gate.policy.issue",
       "gate.pricing-mode.declare",
       "gate.quotation.approve",
       "gate.quotation.prepare",
+      "gate.receivable.record",
+      "gate.renewal-notice.send",
       "gate.request.handle",
       "gate.request.read",
       "insurance-application.manage",

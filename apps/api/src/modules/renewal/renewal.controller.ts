@@ -11,6 +11,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { PolicyEndMessageService } from './policy-end-message.service';
 import { RenewalService } from './renewal.service';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -18,13 +19,16 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { TransitionRenewalCaseDto } from './dto/transition-renewal-case.dto';
 import { SetRenewalFlagsDto } from './dto/set-renewal-flags.dto';
 import {
+  PolicyEndMessageQueryDto,
   RecordInsurerRenewalNoticeDto,
   RecordPolicyEndNoticeDto,
   RecordRenewalOutcomeDto,
   RecordRenewalRequestDto,
   RenewalRateQueryDto,
   RenewalWorkQueryDto,
+  SendPolicyEndMessageDto,
   SetRenewalWindowLineDto,
+  WithdrawRenewalStatementDto,
 } from './dto/renewal-module-18.dto';
 
 /**
@@ -55,15 +59,6 @@ export class RenewalController {
     return this.renewal.runSweep(user.id);
   }
 
-  @RequirePermissions('renewal.read')
-  @Get()
-  list(
-    @Query('customerId') customerId?: string,
-    @Query('policyId') policyId?: string,
-  ) {
-    return this.renewal.list({ customerId, policyId });
-  }
-
   /** Item 10 — the work list, nearest end first. Declared before `:id`. */
   @RequirePermissions('renewal.read', 'renewal.notice.record')
   @Get('work')
@@ -89,7 +84,7 @@ export class RenewalController {
   @RequirePermissions('renewal.read', 'renewal.notice.record')
   @Get(':id')
   get(@Param('id') id: string) {
-    return this.renewal.get(id);
+    return this.renewal.open(id);
   }
 
   @RequirePermissions('renewal.manage')
@@ -110,6 +105,17 @@ export class RenewalController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.renewal.setFlags(id, dto, user.id);
+  }
+
+  /** OWNER DECISION 243/3 — a statement made by mistake, withdrawn with a written reason. */
+  @RequirePermissions('renewal.manage')
+  @Post(':id/statements/withdrawals')
+  withdrawStatement(
+    @Param('id') id: string,
+    @Body() dto: WithdrawRenewalStatementDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.renewal.withdrawStatement(id, dto, user.id);
   }
 
   /** Item 4 — the insurer's renewal notice, with the day it arrived. */
@@ -150,7 +156,10 @@ export class RenewalController {
 @ApiTags('renewal')
 @Controller('policies')
 export class PolicyEndNoticeController {
-  constructor(private readonly renewal: RenewalService) {}
+  constructor(
+    private readonly renewal: RenewalService,
+    private readonly messages: PolicyEndMessageService,
+  ) {}
 
   @RequirePermissions('renewal.read', 'renewal.notice.record')
   @Get(':policyId/end-notices')
@@ -166,6 +175,27 @@ export class PolicyEndNoticeController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.renewal.recordEndNotice(policyId, dto, user.id);
+  }
+
+  /** OWNER DECISION 243/2 — the ready text, for the employee to read before he sends it. */
+  @RequirePermissions('renewal.notice.record')
+  @Get(':policyId/end-notices/message')
+  endMessage(
+    @Param('policyId') policyId: string,
+    @Query() query: PolicyEndMessageQueryDto,
+  ) {
+    return this.messages.message(policyId, query.kind);
+  }
+
+  /** Sent from the office's mailbox, and recorded only once it left. */
+  @RequirePermissions('renewal.notice.record')
+  @Post(':policyId/end-notices/send')
+  sendEndMessage(
+    @Param('policyId') policyId: string,
+    @Body() dto: SendPolicyEndMessageDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.messages.send(policyId, dto, user.id);
   }
 }
 

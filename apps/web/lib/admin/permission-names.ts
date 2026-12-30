@@ -555,6 +555,15 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'gate.application.handle': 'يستلم طلب التأمين ويردّ عليه كتابةً',
   'gate.figures.read': 'يقرأ مؤشرات شركته في البوابة',
   'gate.pricing-mode.declare': 'يحدّد أن التسعير والاعتماد بشخصين أو بشخص واحد',
+  'gate.policy.issue':
+    'يُصدر الوثيقة على العرض الذي اختاره العميل، ويردّ على تغييراتها',
+  'gate.medical-document.read':
+    'يفتح الأوراق الطبية التي أرسلتها المكاتب إلى شركته',
+  'gate.renewal-notice.send':
+    'يُخبر المكتب إن كانت شركته ترغب في تجديد الوثيقة',
+  'gate.receivable.record': 'يسجّل ما وصل شركته من المكاتب عن وثائقها',
+  'gate.company-profile.manage':
+    'يعدّل أيام راحة شركته ومعلومات الاتصال التي تقرؤها المكاتب',
   /*
    * 🔴 OWNER DECISION 189 RULING 4's CODE, AND ITS NAME IS THE ENGINEER'S.
    *

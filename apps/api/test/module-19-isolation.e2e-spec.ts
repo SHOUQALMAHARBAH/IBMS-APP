@@ -619,8 +619,9 @@ describe('Module 19 part 1 — isolation between offices and insurance companies
       expect(offered).not.toContain('customer.read');
       expect(offered).not.toContain('rfq.read');
       expect(offered).not.toContain('commission-rate.read');
-      // Exactly the company set: the seven gate codes and the eight administration codes.
-      expect(offered).toHaveLength(15);
+      // Exactly the company set: the twelve gate codes and the eight administration codes.
+      expect(offered).toHaveLength(20);
+      expect(offered.filter((c) => c.startsWith('gate.'))).toHaveLength(12);
 
       const officeAdmin = await roleWith(OFFICE_2, 'ADMIN', [
         'role.read',

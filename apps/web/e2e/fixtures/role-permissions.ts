@@ -704,7 +704,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 314 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 319 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -949,10 +949,15 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'rfq.insurer.update', module: 'insurance-operations', description: "Update an insurer's RFQ response status", scope: 'OFFICE' },
   { code: 'rfq.read', module: 'insurance-operations', description: "List/read RFQs and insurer submissions", scope: 'OFFICE' },
   { code: 'gate.application.handle', module: 'insurer-portal', description: "Open the insurance application sent to this insurance company, which records its date of receipt, and record the company's written answer. Does not permit pricing or issuing a policy.", scope: 'INSURANCE_COMPANY' },
+  { code: 'gate.company-profile.manage', module: 'insurer-portal', description: "Edit this insurance company's own weekly rest days and the contact details its brokerage offices read. Does not permit changing its name, licence or lines.", scope: 'INSURANCE_COMPANY' },
   { code: 'gate.figures.read', module: 'insurer-portal', description: "Read this insurance company's own portal figures: response time, response rate, information-request rate, decline rate. Does not permit opening a request.", scope: 'INSURANCE_COMPANY' },
+  { code: 'gate.medical-document.read', module: 'insurer-portal', description: "Open a medical paper a brokerage office sent to this insurance company through the portal. Does not permit reading the requests themselves.", scope: 'INSURANCE_COMPANY' },
+  { code: 'gate.policy.issue', module: 'insurer-portal', description: "Issue the policy of a request whose quotation the customer selected, send it again when it did not arrive, and answer the endorsements and cancellations asked for afterwards. Does not permit preparing or approving a price.", scope: 'INSURANCE_COMPANY' },
   { code: 'gate.pricing-mode.declare', module: 'insurer-portal', description: "Declare whether this insurance company prices and approves a quotation with two persons or one. Does not permit pricing or approving.", scope: 'INSURANCE_COMPANY' },
   { code: 'gate.quotation.approve', module: 'insurer-portal', description: "Approve a prepared price so the quotation is sent to the brokerage office, or return it to its preparer with a reason. Does not permit preparing a price.", scope: 'INSURANCE_COMPANY' },
   { code: 'gate.quotation.prepare', module: 'insurer-portal', description: "Prepare the price of a quotation for a request sent to this insurance company and submit it for approval; extend a sent quotation's validity. Does not permit approving it.", scope: 'INSURANCE_COMPANY' },
+  { code: 'gate.receivable.record', module: 'insurer-portal', description: "Record what this insurance company received from a brokerage office for a policy it issued, and withdraw an entry with a reason. Does not permit issuing a policy.", scope: 'INSURANCE_COMPANY' },
+  { code: 'gate.renewal-notice.send', module: 'insurer-portal', description: "Send a brokerage office this insurance company's notice of whether it wishes to renew a policy it issued, with its terms. Does not permit issuing a policy.", scope: 'INSURANCE_COMPANY' },
   { code: 'gate.request.handle', module: 'insurer-portal', description: "Handle a request sent to this insurance company: move its state, ask the office for information, write internal notes, decline with a reason. Does not permit preparing or approving a price.", scope: 'INSURANCE_COMPANY' },
   { code: 'gate.request.read', module: 'insurer-portal', description: "Read the requests for quotes sent to this insurance company through the portal, and be notified of a new one. Does not permit moving or pricing a request.", scope: 'INSURANCE_COMPANY' },
   { code: 'dashboard.claims.view', module: 'management-reporting', description: "View the Claims dashboard", scope: 'OFFICE' },

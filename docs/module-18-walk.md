@@ -198,8 +198,8 @@ did not run in the full walk has passed since, except the skipped one.
 
 Routes that stood before and have a screen as before: `POST /renewal-cases/detect`,
 `GET /renewal-cases/:id`, `POST …/transition` (in-between stages only, refused by name for an end) and
-`PATCH …/flags`. ⚠️ **One route and its client function have no caller now: `GET /renewal-cases` and `listRenewalCases`,**
-the old flat list the work list replaced. Both stand on `main`, so both are kept and said here.
+`PATCH …/flags`. The old flat list the work list replaced, its route and its client function `listRenewalCases`, had no
+caller and were removed afterwards with module 19, together with the sentence that said «90 يوماً افتراضياً».
 
 ## What was NOT built, and why — 2026-12-30
 

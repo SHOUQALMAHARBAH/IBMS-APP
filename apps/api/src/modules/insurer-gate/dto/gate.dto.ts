@@ -4,6 +4,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsBoolean,
+  IsUUID,
   IsIn,
   IsISO8601,
   IsNumberString,
@@ -67,13 +68,35 @@ export class InformationAnswerDto {
   value!: string;
 }
 
+/** A paper the company asked for, already uploaded (`POST /papers`). */
+export class InformationPaperDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  label!: string;
+
+  @IsUUID()
+  paperId!: string;
+
+  /** It says something of a person's health: only whoever holds the code for it opens it. */
+  @IsBoolean()
+  isMedical!: boolean;
+}
+
+/** What was asked for, typed or on paper. The service refuses an answer that is neither. */
 export class AnswerInformationDto {
   @IsArray()
-  @ArrayMinSize(1)
   @ArrayMaxSize(40)
   @ValidateNested({ each: true })
   @Type(() => InformationAnswerDto)
   answers!: InformationAnswerDto[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(40)
+  @ValidateNested({ each: true })
+  @Type(() => InformationPaperDto)
+  papers?: InformationPaperDto[];
 
   @IsOptional()
   @Transform(emptyToUndefined)
@@ -171,10 +194,16 @@ export class DraftQuotationDto {
   @MaxLength(1000)
   amendmentReason?: string;
 
-  /** «The company can extend»: only the validity moves and every figure is the sent version's. */
+  /** The period an amendment changes. Read on an amendment only. */
   @IsOptional()
-  @IsBoolean()
-  extendOnly?: boolean;
+  @Transform(emptyToUndefined)
+  @IsISO8601({ strict: true })
+  periodStart?: string;
+
+  @IsOptional()
+  @Transform(emptyToUndefined)
+  @IsISO8601({ strict: true })
+  periodEnd?: string;
 }
 
 /** Extending a sent quotation needs one thing: the new last day. */
@@ -207,6 +236,13 @@ export class DeclarePricingModeDto {
 }
 
 export class SendApplicationDto {
+  /** The period the customer asked to be covered for: the policy is compared with it before it is issued. */
+  @IsISO8601({ strict: true })
+  requestedStart!: string;
+
+  @IsISO8601({ strict: true })
+  requestedEnd!: string;
+
   @IsOptional()
   @Transform(emptyToUndefined)
   @IsString()

@@ -13,19 +13,26 @@ import { describe, expect, it } from "vitest";
  */
 const MIGRATIONS = join(__dirname, "migrations");
 
-/** The columns the function writes over, read from the migrations that fill its list. */
+/** The columns the function writes over: what the migrations put in its list, less what one took out. */
 function columnsErased(): Set<string> {
   const sql = readdirSync(MIGRATIONS)
     .filter((d) => /^\d{14}_/.test(d))
     .map((d) => readFileSync(join(MIGRATIONS, d, "migration.sql"), "utf8"))
     .filter((text) => text.includes('"identity_column"'))
     .join("\n");
+  const taken = [
+    ...sql.matchAll(
+      /DELETE FROM "erasure_private"\."identity_column" WHERE "tbl" LIKE '(\w+)%'/g,
+    ),
+  ].map((m) => m[1]);
   return new Set(
     [
       ...sql.matchAll(
         /\('(\w+)',\s*'(\w+)',\s*'(?:NAME|NULL|TEXT|KEY|LIST|JSON|ENC)'\)/g,
       ),
-    ].map((m) => `${m[1]}.${m[2]}`),
+    ]
+      .filter((m) => !taken.some((prefix) => m[1].startsWith(prefix)))
+      .map((m) => `${m[1]}.${m[2]}`),
   );
 }
 
@@ -47,6 +54,27 @@ const NOT_HIS: ReadonlySet<string> = new Set([
   "Vendor",
 ]);
 
+/**
+ * MODULE 19 PART 2 — what an insurance company received in its portal is the COMPANY's own record, and
+ * the office's erasure does not reach it; the office stops seeing it instead (`officeErasedAt`). The
+ * last two are the company's rows about its own policies.
+ */
+const THE_COMPANYS_OWN: ReadonlySet<string> = new Set([
+  "GateRequest",
+  "GateRequestEvent",
+  "GateInformationRequest",
+  "GateQuotation",
+  "GateApplication",
+  "GateApplicationResponse",
+  "GatePolicy",
+  "GateDelivery",
+  "GateDocument",
+  "GateChange",
+  "GateRenewalNotice",
+  "CompanyPolicyDraft",
+  "CompanyReceipt",
+]);
+
 const POINTS_AT_HIM: ReadonlySet<string> = new Set([
   "customerId",
   "insuredPersonId",
@@ -63,6 +91,7 @@ function tablesOfHis(models: readonly Model[]): Model[] {
   for (let before = 0; before !== his.size;) {
     before = his.size;
     for (const m of models) {
+      if (THE_COMPANYS_OWN.has(m.name)) continue;
       const leads = m.fields.some(
         (f) =>
           (f.relationFromFields?.length ?? 0) > 0 &&
@@ -121,7 +150,7 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
      TransactionMonitoringAlert.sourceEntityType TransactionMonitoringAlert.status
      ScreeningMatch.entrySource ScreeningMatch.entryListProgram ScreeningMatch.algorithmVersion
      ScreeningMatch.matchType ScreeningMatch.status ConsentRecord.consentTextVersion
-     ScreeningHoldRelease.conditions ScreeningHoldRelease.workflow GateQuotation.currency
+     ScreeningHoldRelease.conditions ScreeningHoldRelease.workflow
      ScreeningOperationWarning.entityType ScreeningOperationWarning.conditions
      SuspicionReportEvent.kind MandateLink.sendOutcome MandateWarning.entityType
      PrivacyNoticeDelivery.channel RecordHistoryText.entityType RecordHistoryText.field
@@ -134,8 +163,7 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
     "the name of a line, a kind of property or a category, from the office's or the shared list",
     `CrossSellOpportunity.gapLine Asset.assetType NeedsAssessment.recommendedCoverageLines
      InsuranceProgramLine.insuranceLine RFQ.insuranceLine Policy.insuranceLine
-     GateRequest.insuranceLineCode GateRequest.insuranceLineNameAr GateRequest.insuranceLineNameEn
-     GateRequest.formTitle MandateLine.nameShown MandateWarning.lineNameShown
+     MandateLine.nameShown MandateWarning.lineNameShown
      RetentionArchiveRetrieval.recordCategory RetentionExtension.recordCategory
      DataTransferRecord.sentBoxLabels DataTransferRecord.dataCategories
      DataSubjectRequest.retentionScheduleReference RetentionExtension.legislativeInstrument
@@ -143,10 +171,7 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
   ),
   ...list(
     "the name of a colleague, of a company's employee, of the office or of another broker",
-    `RfqArticle15DExemption.chosenByNameShown GateRequest.officeNameAr GateRequest.officeNameEn
-     GateRequest.sentByName GateRequestEvent.actorName GateInformationRequest.askedByName
-     GateInformationRequest.answeredByName GateQuotation.approvedByName GateApplication.sentByName
-     GateApplication.openedByName GateApplicationResponse.respondedByName
+    `RfqArticle15DExemption.chosenByNameShown
      CoBrokerageAgreement.otherBrokerName CoBrokerageAgreement.otherBrokerLicenseNumber
      LicenseWindDownArrangement.otherBrokerName LicenseWindDownArrangement.otherBrokerLicenseNumber
      SuspicionReport.unitNotifiedBy Mandate.officeNameShown Mandate.createdByNameShown
@@ -159,17 +184,16 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
     `RFQ.requestNumber Quotation.quotationNumber Policy.policyNumber CoverNote.coverNoteNumber
      Claim.claimNumber Claim.insurerClaimReference Receipt.reference
      CommissionLedgerEntry.paymentReference ClientFundsLedgerEntry.reference
-     InsuranceApplication.applicationReference GateRequest.requestNumber
-     GateQuotation.quotationNumber GateApplication.applicationReference
+     InsuranceApplication.applicationReference
      ComplaintLevelMove.paperReference OpeningBalance.oldReference`,
   ),
   ...list(
     "figures of the cover by coverage key",
     `Quotation.limits Quotation.sumsInsured PolicySchedule.limits PolicySchedule.sumsInsured
-     GateQuotation.limits GateQuotation.sumsInsured PolicyChecking.checklistResult
+     PolicyChecking.checklistResult
      Endorsement.targetCoverage Quotation.namedPerils Quotation.extensions
-     PolicySchedule.namedPerils PolicySchedule.extensions GateQuotation.namedPerils
-     GateQuotation.extensions RenewalInsurerNotice.limits RenewalInsurerNotice.sumsInsured
+     PolicySchedule.namedPerils PolicySchedule.extensions
+     RenewalInsurerNotice.limits RenewalInsurerNotice.sumsInsured
      RenewalInsurerNotice.namedPerils RenewalInsurerNotice.extensions`,
   ),
   ...list(
@@ -198,6 +222,18 @@ describe("what is written over when a customer is erased, against the schema", (
 
   it("every column of his that can hold words is written over, or named with why not", () => {
     expect(forgotten(models, erased)).toEqual([]);
+  });
+
+  it("nothing of an insurance company's own is written over by an office's erasure", () => {
+    const theirs = (c: string) =>
+      THE_COMPANYS_OWN.has(c.split(".")[0]) || c.startsWith("Gate");
+    expect([...erased].filter(theirs)).toEqual([]);
+    expect(
+      models
+        .map((m) => m.name)
+        .filter((m) => /^Gate[A-Z]/.test(m))
+        .sort(),
+    ).toEqual([...THE_COMPANYS_OWN].filter((m) => m.startsWith("Gate")).sort());
   });
 
   it("both lists name columns that exist", () => {

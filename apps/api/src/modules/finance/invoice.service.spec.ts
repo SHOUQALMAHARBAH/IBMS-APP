@@ -59,6 +59,9 @@ function makeDeps(over?: {
     findNewBusinessPremiumInvoice: vi
       .fn()
       .mockResolvedValue(over?.existing ?? null),
+    // Module 19 — no policy in this file came from the company through the portal.
+    statedByCompany: vi.fn().mockResolvedValue(null),
+    statedByCompanies: vi.fn().mockResolvedValue(new Map()),
     lineCodeOfPolicy: vi.fn().mockResolvedValue(over?.line ?? null),
     create: vi.fn((row: Record<string, unknown>) =>
       Promise.resolve({

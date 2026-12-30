@@ -114,7 +114,7 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
       /* 34 -> 35: WALK 3, PART 2 — an uploaded paper no record has named yet. */
       /* 35 -> 36: A PAPER FILED IN A CUSTOMER'S FILE, READ THROUGH THAT FILE ONLY. */
       // 36 -> 37: MODULE 11 — a part of an office's copy of its own data.
-      ['DocumentCategory', 37],
+      ['DocumentCategory', 38],
       /*
        * 🔴 ADDED 2026-11-22 WITH MESSAGE 51 §1, AND IT IS NOT A PRECAUTION.
        *

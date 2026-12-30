@@ -6,6 +6,8 @@ import {
   apiPut,
 } from '../auth/api-client';
 
+import type { CoverageTermLists } from '../rfq/module-6-api';
+
 // Part 3.9 — Renewal Management. A RenewalCase opens automatically at the
 // configurable lead time before a policy expires (nightly sweep + on demand),
 // then walks RenewalStatus through the workflow engine.
@@ -219,6 +221,21 @@ export interface RenewalTermRow {
 export type RenewalChainBreak =
   'NO_RECORD_BEFORE' | 'ANOTHER_INSURER' | 'GAP_IN_COVER' | 'DATE_NOT_RECORDED';
 
+/** «The insurer's terms got worse» or «the risk changed», as it was recorded or withdrawn. */
+export type RenewalStatementKind = 'TERMS_WORSENED' | 'RISK_CHANGED';
+export interface RenewalStatement {
+  id: string;
+  kind: RenewalStatementKind;
+  act: 'STATED' | 'WITHDRAWN';
+  /** On a withdrawal. */
+  reason: string | null;
+  /** The insurer's notice raised it, because its terms are worse. */
+  raisedByNotice: boolean;
+  byName: string | null;
+  /** `null` on one from before statements were kept, when the trail does not say either. */
+  at: string | null;
+}
+
 /** ONE renewal case, with everything its record page shows. */
 export interface RenewalCaseRecord extends RenewalCase {
   terms: RenewalTermRow[];
@@ -234,8 +251,18 @@ export interface RenewalCaseRecord extends RenewalCase {
     hasPaper: boolean;
     recordedByName: string | null;
     recordedAt: string;
+    /** The company sent it itself through the portal: when, and the rest of its money and terms. */
+    fromCompany?: boolean;
+    sentAt?: string | null;
+    taxes?: string | null;
+    fees?: string | null;
+    conditions?: string | null;
   }[];
   endNotices: PolicyEndNotice[];
+  /** Newest first; nothing is ever taken off it. */
+  statements: RenewalStatement[];
+  /** The policy's own line: what a notice may add that the policy did not have. */
+  coverageTerms: CoverageTermLists;
   chain: {
     consecutiveYears: number;
     stoppedBy: RenewalChainBreak;
@@ -254,6 +281,8 @@ export interface PolicyEndNotice {
   kind: PolicyEndNoticeKind;
   toldOn: string;
   channel: RenewalNoticeChannel | 'WHATSAPP';
+  /** What he was sent, on a notice the office's mailbox carried. */
+  messageText: string | null;
   recordedByName: string | null;
   recordedAt: string;
 }
@@ -367,17 +396,6 @@ export interface RenewalSweepResult {
   settled: number;
 }
 
-export function listRenewalCases(params?: {
-  customerId?: string;
-  policyId?: string;
-}): Promise<RenewalCase[]> {
-  const qs = new URLSearchParams();
-  if (params?.customerId) qs.set('customerId', params.customerId);
-  if (params?.policyId) qs.set('policyId', params.policyId);
-  const suffix = qs.toString() ? `?${qs.toString()}` : '';
-  return apiGet(`/renewal-cases${suffix}`);
-}
-
 export function getRenewalCase(id: string): Promise<RenewalCaseRecord> {
   return apiGet(`/renewal-cases/${encodeURIComponent(id)}`);
 }
@@ -398,15 +416,26 @@ export function transitionRenewalCase(
 }
 
 /** The two re-marketing triggers: a materially changed risk needs a fresh
- * Risk Assessment, worsened insurer terms need full re-marketing. */
+ * Risk Assessment, worsened insurer terms need full re-marketing. Lowered only by a withdrawal. */
 export function setRenewalFlags(
   id: string,
   flags: {
-    riskChangedSinceLastRenewal?: boolean;
-    insurerTermsWorsened?: boolean;
+    riskChangedSinceLastRenewal?: true;
+    insurerTermsWorsened?: true;
   },
 ): Promise<RenewalCaseRecord> {
   return apiPatch(`/renewal-cases/${encodeURIComponent(id)}/flags`, flags);
+}
+
+/** A statement recorded by mistake is withdrawn with its reason, and both stay (decision 243/3). */
+export function withdrawRenewalStatement(
+  id: string,
+  body: { kind: RenewalStatementKind; reason: string },
+): Promise<RenewalCaseRecord> {
+  return apiPost(
+    `/renewal-cases/${encodeURIComponent(id)}/statements/withdrawals`,
+    body,
+  );
 }
 
 // ── module 18 ────────────────────────────────────────────────────────────────────────────────
@@ -498,6 +527,30 @@ export function writePolicyEndNotice(
   },
 ): Promise<PolicyEndNotices> {
   return apiPost(`/policies/${enc(policyId)}/end-notices`, body);
+}
+
+/** The ready message about the end of his policy, and what stands in the way of sending it. */
+export interface PolicyEndMessage {
+  mailboxConnected: boolean;
+  hasAddress: boolean;
+  customerId: string;
+  subject: string;
+  body: string;
+}
+
+export function readPolicyEndMessage(
+  policyId: string,
+  kind: PolicyEndNoticeKind,
+): Promise<PolicyEndMessage> {
+  return apiGet(`/policies/${enc(policyId)}/end-notices/message?kind=${kind}`);
+}
+
+/** Sent from the office's mailbox; the notice is recorded only once it left. */
+export function sendPolicyEndMessage(
+  policyId: string,
+  body: { kind: PolicyEndNoticeKind; body: string },
+): Promise<PolicyEndNotices> {
+  return apiPost(`/policies/${enc(policyId)}/end-notices/send`, body);
 }
 
 export function getRenewalSettings(): Promise<RenewalSettings> {

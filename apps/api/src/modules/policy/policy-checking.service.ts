@@ -206,6 +206,19 @@ export class PolicyCheckingService {
       );
     }
 
+    // Module 19 — it went back to the company with a reason: what is checked is the version that returns.
+    if (
+      policy.gatePolicyId !== null &&
+      (await this.policies.isBackWithTheCompany(policy.gatePolicyId))
+    ) {
+      throw new ConflictException(
+        refusal(
+          'GATE_POLICY_WAS_RETURNED',
+          'This policy went back to the company. Check the corrected version once it arrives.',
+        ),
+      );
+    }
+
     if (!CHECKABLE_FROM.includes(policy.status)) {
       throw new UnprocessableEntityException(
         refusal(

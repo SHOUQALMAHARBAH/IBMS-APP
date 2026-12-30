@@ -67,6 +67,7 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kInsurerRowNoPaper: 'بلا ورقة',
     m18kInsurerNeverRewritten:
       'الإشعار المسجَّل لا يُعدَّل: ما يصل بعده يُسجَّل سطراً جديداً.',
+    m18kOpenViolations: 'افتح سجلّ مخالفات الشركات على هذه الوثيقة',
     m18kActInsurerNotice: 'سجّل إشعار الشركة',
     m18kFieldReceivedOn: 'يوم وصول الإشعار',
     m18kFieldWishes: 'رغبة الشركة في التجديد',
@@ -83,6 +84,15 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kFieldLimit: 'حدّ التغطية: {البند}',
     m18kPerilsLegend: 'الأخطار المغطّاة في العرض',
     m18kExtensionsLegend: 'التغطيات الإضافية في العرض',
+    m18kAddSum: 'أضف مبلغ تأمين جديداً',
+    m18kAddLimit: 'أضف حدّ تغطية جديداً',
+    m18kNewSumKind: 'مبلغ التأمين الجديد',
+    m18kNewLimitName: 'اسم حدّ التغطية الجديد',
+    m18kNewAmount: 'مبلغه',
+    m18kNewPerils: 'أخطار جديدة لم تكن في الوثيقة',
+    m18kNewExtensions: 'تغطيات إضافية جديدة لم تكن في الوثيقة',
+    m18kNewNameTwice:
+      'هذا الاسم موجود في العرض. غيّر المبلغ في خانته، أو اكتب اسماً آخر.',
     m18kFieldExclusions: 'الاستثناءات في العرض',
     m18kFieldPaper: 'ورقة الإشعار',
 
@@ -96,14 +106,27 @@ export const MODULE18_RENEWAL_RECORD = {
       'وصل إشعار الشركة بعد آخر موعد لإبلاغ العميل، فلم يكن إبلاغه في الموعد ممكناً.',
     m18kNoticesHeading: 'ما أُبلِغ به العميل',
     m18kNoticesNone: 'لم يُسجَّل إبلاغ بعد.',
-    m18kActTell: 'سجّل إبلاغ العميل',
-    m18kActTellEndDate: 'سجّل إبلاغ العميل بتاريخ الانتهاء',
+    m18kActTell: 'أبلِغ العميل',
+    m18kActTellEndDate: 'أبلِغ العميل بتاريخ الانتهاء',
     m18kTellIntentAfterNotice:
       'يُسجَّل إبلاغ العميل برغبة الشركة بعد أن يُسجَّل إشعارها.',
     m18kFieldNoticeKind: 'ما أُبلِغ به العميل',
     m18kFieldToldOn: 'يوم الإبلاغ',
     m18kFieldChannel: 'وسيلة الإبلاغ',
     m18kChoose: 'اختر',
+    m18kTellHow: 'كيف تُبلِغ العميل؟',
+    m18kTellRecord: 'سجّل أنه أُبلِغ',
+    m18kTellSend: 'أرسل له بالبريد',
+    m18kSendIntro:
+      'اقرأ الرسالة وعدّل نصّها إن لزم. تُرسَل من بريد المكتب حين تضغط الزر، ويُسجَّل الإبلاغ وحده بعد نجاح الإرسال.',
+    m18kSendSubject: 'عنوان الرسالة: {العنوان}',
+    m18kSendBody: 'نصّ الرسالة',
+    m18kSendLoadError: 'تعذّر تحميل نصّ الرسالة — حاول مرة أخرى.',
+    m18kSendNoAddress:
+      'لا بريد إلكتروني مسجَّل لهذا العميل، فلا يمكن الإرسال إليه. أضف بريده في ملفه، ثم أرسل.',
+    m18kSendOpenCustomer: 'افتح ملف العميل',
+    m18kSendOpenMailbox: 'افتح إعدادات البريد',
+    m18kSentText: 'النصّ الذي أُرسل إليه',
 
     // ── the renewal request ──
     m18kRequestHeading: 'طلب التجديد',
@@ -152,10 +175,20 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kTermsDeductibleAtPlacement:
       'التحمّل والاستثناءات في خانة الوثيقة السارية هي ما اتُّفق عليه عند إصدارها.',
     m18kStatementsHeading: 'ما يستدعي عروضاً جديدة',
-    m18kNoStatement: 'لم يُسجَّل أن الشروط ساءت ولا أن الخطر تغيّر.',
+    m18kNoStatement: 'لا إقرار قائم بأن الشروط ساءت ولا بأن الخطر تغيّر.',
     m18kFlagTermsWorsened: 'سجّل أن شروط الشركة ساءت',
     m18kFlagRiskChanged: 'سجّل أن الخطر تغيّر',
-    m18kFlagsOneWay: 'كلٌّ منهما يُسجَّل مرة واحدة، ولا يُتراجَع عنه من هنا.',
+    m18kFlagsWithdrawable:
+      'من سجّل أحدهما بالخطأ يسحبه بسبب مكتوب، ويبقى الاثنان في السجل.',
+    m18kStatedBy: 'سجّله {الاسم} في {الوقت}.',
+    m18kStatedByNotice:
+      'سُجّل مع إشعار الشركة لأن شروطه أسوأ. سجّل الإشعار {الاسم} في {الوقت}.',
+    m18kStatedNotRecorded: 'لم يُسجَّل من سجّله ولا متى.',
+    m18kWithdrawnBy: 'سحبه {الاسم} في {الوقت}.',
+    m18kWithdrawnReason: 'سبب السحب: {السبب}',
+    m18kWithdraw: 'اسحب هذا الإقرار',
+    m18kWithdrawIntro: 'يبقى الإقرار في السجل، ويُكتَب بعده أنه سُحب ولماذا.',
+    m18kWithdrawReason: 'سبب السحب',
     m18kRemarketingNeeded:
       'ساءت الشروط أو تغيّر الخطر، فتُطلَب عروض جديدة من الشركات.',
     m18kWorseKinds: 'ما ساء من البنود:',
@@ -269,6 +302,8 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kInsurerRowNoPaper: 'No paper',
     m18kInsurerNeverRewritten:
       'A recorded notice is never edited: what arrives after it is a new line.',
+    m18kOpenViolations:
+      'Open the register of insurers’ violations on this policy',
     m18kActInsurerNotice: 'Record the insurer’s notice',
     m18kFieldReceivedOn: 'The day the notice arrived',
     m18kFieldWishes: 'The insurer’s wish to renew',
@@ -285,6 +320,15 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kFieldLimit: 'Limit of cover: {البند}',
     m18kPerilsLegend: 'Covered perils in the offer',
     m18kExtensionsLegend: 'Extensions of cover in the offer',
+    m18kAddSum: 'Add a new sum insured',
+    m18kAddLimit: 'Add a new limit',
+    m18kNewSumKind: 'The new sum insured',
+    m18kNewLimitName: 'Name of the new limit',
+    m18kNewAmount: 'Its amount',
+    m18kNewPerils: 'New perils the policy did not have',
+    m18kNewExtensions: 'New extensions of cover the policy did not have',
+    m18kNewNameTwice:
+      'This name is already in the offer. Change the amount in its own box, or write another name.',
     m18kFieldExclusions: 'Exclusions in the offer',
     m18kFieldPaper: 'The notice’s paper',
 
@@ -298,14 +342,27 @@ export const MODULE18_RENEWAL_RECORD = {
       'The insurer’s notice arrived after the last day for telling the customer, so telling him in time was not possible.',
     m18kNoticesHeading: 'What the customer was told',
     m18kNoticesNone: 'Nothing is recorded yet.',
-    m18kActTell: 'Record telling the customer',
-    m18kActTellEndDate: 'Record telling the customer the end date',
+    m18kActTell: 'Tell the customer',
+    m18kActTellEndDate: 'Tell the customer the end date',
     m18kTellIntentAfterNotice:
       'Telling the customer the insurer’s wish is recorded after its notice is recorded.',
     m18kFieldNoticeKind: 'What the customer was told',
     m18kFieldToldOn: 'The day he was told',
     m18kFieldChannel: 'How he was told',
     m18kChoose: 'Choose',
+    m18kTellHow: 'How are you telling the customer?',
+    m18kTellRecord: 'Record that he was told',
+    m18kTellSend: 'Send it to him by e-mail',
+    m18kSendIntro:
+      'Read the message and change its text if needed. It leaves from the office’s mailbox when you press the button, and telling him is recorded by itself once it was sent.',
+    m18kSendSubject: 'Subject of the message: {العنوان}',
+    m18kSendBody: 'Text of the message',
+    m18kSendLoadError: 'Could not load the text of the message — try again.',
+    m18kSendNoAddress:
+      'No e-mail address is recorded for this customer, so nothing can be sent to him. Add his address on his file, then send.',
+    m18kSendOpenCustomer: 'Open the customer’s file',
+    m18kSendOpenMailbox: 'Open the e-mail settings',
+    m18kSentText: 'The text he was sent',
 
     m18kRequestHeading: 'The renewal request',
     m18kRequestIssuesNothing:
@@ -353,10 +410,21 @@ export const MODULE18_RENEWAL_RECORD = {
       'The deductible and exclusions in the in-force column are those agreed when the policy was issued.',
     m18kStatementsHeading: 'What asks for new quotations',
     m18kNoStatement:
-      'It is not recorded that the terms got worse or that the risk changed.',
+      'No statement stands that the terms got worse or that the risk changed.',
     m18kFlagTermsWorsened: 'Record that the insurer’s terms got worse',
     m18kFlagRiskChanged: 'Record that the risk changed',
-    m18kFlagsOneWay: 'Each is recorded once and is not undone from here.',
+    m18kFlagsWithdrawable:
+      'Whoever recorded one of them by mistake withdraws it with a written reason, and both stay on the record.',
+    m18kStatedBy: 'Recorded by {الاسم} on {الوقت}.',
+    m18kStatedByNotice:
+      'Recorded with the insurer’s notice, because its terms are worse. The notice was recorded by {الاسم} on {الوقت}.',
+    m18kStatedNotRecorded: 'Who recorded it, and when, is not on record.',
+    m18kWithdrawnBy: 'Withdrawn by {الاسم} on {الوقت}.',
+    m18kWithdrawnReason: 'Reason for withdrawing: {السبب}',
+    m18kWithdraw: 'Withdraw this statement',
+    m18kWithdrawIntro:
+      'The statement stays on the record, and after it is written that it was withdrawn and why.',
+    m18kWithdrawReason: 'Reason for withdrawing',
     m18kRemarketingNeeded:
       'The terms got worse or the risk changed, so new quotations are asked of insurers.',
     m18kWorseKinds: 'The terms that got worse:',

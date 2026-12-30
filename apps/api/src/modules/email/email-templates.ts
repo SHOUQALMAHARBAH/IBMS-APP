@@ -89,6 +89,15 @@ export interface PrivacyNoticeChangeParams {
   noticeText: string;
 }
 
+/**
+ * OWNER DECISION 243/2 — the end of his policy, or that its insurer wishes to renew. The subject is
+ * ours; the body is the ready text as the employee read it and left it.
+ */
+export interface PolicyEndNoticeParams {
+  subject: string;
+  body: string;
+}
+
 /** Every message kind the platform can send. */
 export type NotificationTemplate =
   | { kind: 'password_reset'; params: PasswordResetParams }
@@ -99,7 +108,8 @@ export type NotificationTemplate =
     }
   | { kind: 'mandate_request'; params: MandateRequestParams }
   | { kind: 'mandate_withdrawal_link'; params: MandateLinkParams }
-  | { kind: 'privacy_notice_change'; params: PrivacyNoticeChangeParams };
+  | { kind: 'privacy_notice_change'; params: PrivacyNoticeChangeParams }
+  | { kind: 'policy_end_notice'; params: PolicyEndNoticeParams };
 
 export type NotificationKind = NotificationTemplate['kind'];
 
@@ -281,6 +291,11 @@ export function renderNotification(
       return mandateWithdrawalLink(template.params);
     case 'privacy_notice_change':
       return privacyNoticeChange(template.params);
+    case 'policy_end_notice':
+      return {
+        subject: template.params.subject,
+        bodyText: template.params.body,
+      };
     case 'mailbox_test':
       return mailboxTest(template.params, language);
     case 'organization_administrator_invitation':

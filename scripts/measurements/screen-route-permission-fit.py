@@ -105,9 +105,9 @@ def norm(path):
 
     THE TRAILING `*` IS DROPPED, and that is the other half of the 49.
 
-    `/audit-trail${qs ? `?${qs}` : ''}` collapses to `/audit-trail*`, and `/renewal-cases${suffix}`
-    to `/renewal-cases*` — but in both the interpolation is a QUERYSTRING, not a path segment, so
-    the route is `/audit-trail` and `/renewal-cases`. A `*` in the MIDDLE is a real segment
+    `/audit-trail${qs ? `?${qs}` : ''}` collapses to `/audit-trail*`, and `/renewal-cases/work${suffix}`
+    to `/renewal-cases/work*` — but in both the interpolation is a QUERYSTRING, not a path segment, so
+    the route is `/audit-trail` and `/renewal-cases/work`. A `*` in the MIDDLE is a real segment
     (`/customers/*/ubos`) and stays.
 
     This cannot confuse the two: a path parameter is always followed by more path, so it is never

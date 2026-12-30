@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import {
   formatDate,
   formatDateTime,
@@ -33,6 +35,7 @@ import {
   rrSubHeadingStyle,
   rrTightStackStyle,
 } from './renewal-record.styles';
+import { rwTextLinkStyle } from './renewal-work.styles';
 
 /** The insurer has said it wishes to renew — only then is there an intent to pass on. */
 export function insurerSaidItWishes(record: RenewalCaseRecord): boolean {
@@ -94,11 +97,13 @@ function LawDate({
 export function RenewalDatesTab({
   record,
   canRecordNotices,
+  canOpenViolations,
   onInsurerNotice,
   onEndNotice,
 }: {
   record: RenewalCaseRecord;
   canRecordNotices: boolean;
+  canOpenViolations: boolean;
   onInsurerNotice: () => void;
   onEndNotice: (kind: PolicyEndNoticeKind) => void;
 }) {
@@ -235,21 +240,62 @@ export function RenewalDatesTab({
                         المبلغ: formatMoney(notice.premium, language),
                       })
                     : t('m18kInsurerRowNoTerms')}
-                  {' · '}
-                  {notice.hasPaper
-                    ? t('m18kInsurerRowPaper')
-                    : t('m18kInsurerRowNoPaper')}
+                  {notice.taxes
+                    ? ` · ${t('m19OiNoticeTaxes', {
+                        المبلغ: formatMoney(notice.taxes, language),
+                      })}`
+                    : null}
+                  {notice.fees
+                    ? ` · ${t('m19OiNoticeFees', {
+                        المبلغ: formatMoney(notice.fees, language),
+                      })}`
+                    : null}
+                  {notice.fromCompany
+                    ? null
+                    : ` · ${t(
+                        notice.hasPaper
+                          ? 'm18kInsurerRowPaper'
+                          : 'm18kInsurerRowNoPaper',
+                      )}`}
                 </p>
+                {notice.conditions ? (
+                  <p style={rrQuietStyle}>
+                    {t('m19OiNoticeConditions', { الشروط: notice.conditions })}
+                  </p>
+                ) : null}
                 <p style={rrQuietStyle}>
-                  {t('m10RecordedBy', {
-                    الاسم: notice.recordedByName ?? t('commonNameNotResolved'),
-                    الوقت: formatDateTime(notice.recordedAt, language),
-                  })}
+                  {notice.fromCompany ? (
+                    <span data-notice-from-company="">
+                      {t('m19OiNoticeFromCompany', {
+                        الوقت: formatDateTime(
+                          notice.sentAt ?? notice.recordedAt,
+                          language,
+                        ),
+                      })}
+                    </span>
+                  ) : (
+                    t('m10RecordedBy', {
+                      الاسم:
+                        notice.recordedByName ?? t('commonNameNotResolved'),
+                      الوقت: formatDateTime(notice.recordedAt, language),
+                    })
+                  )}
                 </p>
               </li>
             ))}
           </ul>
         )}
+        {insurerIsLate && canOpenViolations ? (
+          <p style={rrLineStyle}>
+            <Link
+              href={`/regulator-returns?tab=violations&policy=${record.policyId}`}
+              style={rwTextLinkStyle}
+              data-testid="renewal-open-violations"
+            >
+              {t('m18kOpenViolations')}
+            </Link>
+          </p>
+        ) : null}
         <p style={rrQuietStyle}>{t('m18kInsurerNeverRewritten')}</p>
       </section>
 

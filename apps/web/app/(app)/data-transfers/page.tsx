@@ -22,6 +22,13 @@ const CATEGORY_KEY: Record<string, TranslationKey> = {
   CONTACT: 'm6DtCatContact',
   INSURANCE_REQUIREMENT: 'm6DtCatRequirement',
   RISK_DESCRIPTION: 'm6DtCatRisk',
+  HEALTH: 'm19OiSentHealth',
+};
+
+/** What a change of an issued policy carried; a box or a paper the company named is its own words. */
+const SENT_KEY: Record<string, TranslationKey> = {
+  REQUESTED_COVERAGE: 'm19OiSentRequestedCoverage',
+  NEW_BENEFICIARIES: 'm19OiSentNewBeneficiaries',
 };
 
 const CHANNEL_KEY: Record<string, TranslationKey> = {
@@ -113,7 +120,11 @@ export default function DataTransfersPage() {
                     (row?.sentBoxLabels ?? []).length > 0
                       ? t('m19DtBoxes', {
                           العدد: (row.sentBoxLabels ?? []).length,
-                          الخانات: (row.sentBoxLabels ?? []).join('، '),
+                          الخانات: (row.sentBoxLabels ?? [])
+                            .map((label) =>
+                              label in SENT_KEY ? t(SENT_KEY[label]) : label,
+                            )
+                            .join('، '),
                         })
                       : (row?.dataCategories ?? [])
                           .map((code) =>

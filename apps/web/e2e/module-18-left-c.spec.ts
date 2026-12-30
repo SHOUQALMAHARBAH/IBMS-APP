@@ -136,6 +136,41 @@ test.describe('7b — an insurer with no line of insurance says so, with the nex
     );
   });
 
+  for (const width of [1440, 390] as const) {
+    test(`at ${width} a form’s row keeps its two order buttons and its removal inside the panel`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openFormsTab(page, ['OFFICE_ADMINISTRATOR'], {
+        ...INSURER,
+        linesOffered: [MOTOR_LINE],
+      });
+      const panel = page.getByTestId('insurer-forms-panel');
+      // The panel slides in: measured until it stands still inside the window.
+      await expect(async () => {
+        const edge = (await panel.boundingBox())!;
+        expect(edge.x).toBeGreaterThanOrEqual(0);
+        for (const id of ['up', 'down', 'remove']) {
+          const button = (await panel
+            .getByTestId(`insurer-forms-${id}-0`)
+            .boundingBox())!;
+          expect(
+            button.x,
+            `«${id}» before the panel’s edge`,
+          ).toBeGreaterThanOrEqual(edge.x);
+          expect(
+            button.x + button.width,
+            `«${id}» past the panel’s edge`,
+          ).toBeLessThanOrEqual(edge.x + edge.width);
+        }
+      }).toPass({ timeout: 5_000 });
+      expect(
+        await panel.evaluate((el) => el.scrollWidth - el.clientWidth),
+        'the panel scrolls sideways',
+      ).toBeLessThanOrEqual(1);
+    });
+  }
+
   test('the other side — an insurer WITH a line is offered its list and no such sentence', async ({
     page,
   }) => {

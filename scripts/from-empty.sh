@@ -309,7 +309,8 @@ say "asserting the structure"
 #   ⚠️ 303 → 305 THE SAME DAY (MODULE 7): `invoice.cancel` and `opening-balance.record`, demo offices only.
 #   ⚠️ 305 → 311 THE SAME DAY (MODULE 11): six codes, demo offices only.
 #   ⚠️ 311 → 314 ON 2026-12-29 (MODULE 18): three renewal codes, demo offices only.
-check "permission codes seeded" 314 \
+#   ⚠️ 314 → 319 ON 2026-12-30 (MODULE 19 PART 2): five codes of an INSURANCE COMPANY, demo companies only.
+check "permission codes seeded" 319 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
@@ -429,14 +430,17 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # outcome of a data-subject request.
 # 234 -> 237 ON 2026-12-29 (MODULE 18): `RenewalWindowLine`, `RenewalInsurerNotice` and
 # `PolicyEndNotice`, each ENABLEd and FORCEd with one policy.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 237   "$(psql_scratch "$TENANT_TABLES_SQL")"
-# 🔴 MODULE 19 ITEM 7 — THE SIX TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
+# 237 -> 238 (LEFT FROM MODULE 18, OWNER DECISION 243/3): `RenewalStatement`.
+# 238 -> 240 (MODULE 19 PART 2): `CompanyPolicyDraft` and `CompanyReceipt`, an insurance company's own.
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 240   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 🔴 MODULE 19 ITEM 7 — THE TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
 # office AND the company and is readable by either; nothing else in this database is. So each
 # must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant
-# table — and the count is pinned, so a seventh cannot arrive without this line moving.
-check "two-party gate tables with RLS ENABLEd, FORCEd and a policy" 6 \
+# table — and the count is pinned, so another cannot arrive without this line moving.
+# 6 -> 11 (PART 2): `GatePolicy`, `GateDelivery`, `GateDocument`, `GateChange`, `GateRenewalNotice`.
+check "two-party gate tables with RLS ENABLEd, FORCEd and a policy" 11 \
   "$(psql_scratch 'SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = '"'"'public'"'"' WHERE c.relkind = '"'"'r'"'"' AND c.relrowsecurity AND c.relforcerowsecurity AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid) AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = '"'"'officeOrganizationId'"'"' AND NOT a.attisdropped) AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = '"'"'companyOrganizationId'"'"' AND NOT a.attisdropped)')"
-check "two-party gate tables found at all" 6 \
+check "two-party gate tables found at all" 11 \
   "$(psql_scratch 'SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = '"'"'public'"'"' WHERE c.relkind = '"'"'r'"'"' AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = '"'"'officeOrganizationId'"'"' AND NOT a.attisdropped) AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = '"'"'companyOrganizationId'"'"' AND NOT a.attisdropped)')"
 check "the one-provider partial unique still carries its WHERE" 1 \
   "$(psql_scratch 'SELECT count(*) FROM pg_indexes WHERE indexname = '"'"'Organization_one_provider'"'"' AND indexdef ILIKE '"'"'%WHERE%'"'"'')"

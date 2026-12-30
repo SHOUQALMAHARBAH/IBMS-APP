@@ -431,6 +431,8 @@ export const SERVED_BY_THEIR_OWN_ROUTES: ReadonlySet<DocumentCategory> =
     'REGULATOR_CORRESPONDENCE',
     // Uploaded and named by no act yet: it belongs to nobody's file, so it is on no list.
     'UNFILED_PAPER',
+    // MODULE 19, PART 2 — a company's policy file before it is issued: opened on the request alone.
+    'COMPANY_PORTAL_PAPER',
     // A customer's identity card is opened by whoever may read that customer, never by `document.read`.
     'CUSTOMER_PAPER',
     // Module 11 — a copy of the whole office, opened only by whoever may take one.

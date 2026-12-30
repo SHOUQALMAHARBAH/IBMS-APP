@@ -42,6 +42,9 @@ export class PaperController {
     'dpia-assessment.sign',
     // MODULE 18 item 4 — the insurer's renewal notice, as it arrived.
     'renewal.notice.record',
+    // MODULE 19, PART 2 — papers that cross between an office and a company.
+    'rfq.insurer.update',
+    'gate.policy.issue',
   )
   @Post()
   @ApiConsumes('multipart/form-data')
@@ -75,6 +78,9 @@ export class PaperController {
     'dpia-assessment.sign',
     // MODULE 18 item 4 — the insurer's renewal notice, as it arrived.
     'renewal.notice.record',
+    // MODULE 19, PART 2 — papers that cross between an office and a company.
+    'rfq.insurer.update',
+    'gate.policy.issue',
   )
   @Delete(':id')
   discard(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {

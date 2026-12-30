@@ -11,6 +11,7 @@ import {
   PolicyContractPane,
   PolicyTerms,
 } from '../../../../components/policy/PolicyContractPane';
+import { OfficeStatedTab } from '../../../../components/gate/OfficeStatedTab';
 import { IssuanceForm } from '../../../../components/policy/IssuanceForm';
 import { PolicyCheckingBlock } from '../../../../components/policy/PolicyCheckingBlock';
 import { PolicyCheckResult } from '../../../../components/policy/PolicyCheckResult';
@@ -247,6 +248,9 @@ export default function PolicyDetailPage() {
     ...(policy.schedules.length > 0
       ? [{ key: 'contract', label: t('m7ContractHeading'), count: null }]
       : []),
+    ...(policy.gatePolicyId
+      ? [{ key: 'stated', label: t('m19OiStatedTab'), count: null }]
+      : []),
     ...(canCheck || policy.checking
       ? [{ key: 'checking', label: t('policyQcHeading'), count: null }]
       : []),
@@ -302,7 +306,20 @@ export default function PolicyDetailPage() {
           )
         }
         status={{ label: displayStatus, tone: 'neutral' }}
-        facts={[]}
+        facts={
+          policy.gatePolicyId
+            ? [
+                {
+                  label: t('m19OiSource'),
+                  value: (
+                    <span data-testid="policy-from-company">
+                      {t('m19OiBadge')}
+                    </span>
+                  ),
+                },
+              ]
+            : []
+        }
         // A placed policy waits for its issuing, and this is the page the policies list opens.
         primaryAction={
           canIssue ? (
@@ -522,6 +539,10 @@ export default function PolicyDetailPage() {
               onChecked={load}
             />
           </div>
+        ) : null}
+
+        {activeTab === 'stated' ? (
+          <OfficeStatedTab policyId={policy.id} onReturned={load} />
         ) : null}
 
         {activeTab === 'claim' ? (

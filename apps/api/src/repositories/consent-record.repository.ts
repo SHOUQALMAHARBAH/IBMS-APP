@@ -34,9 +34,11 @@ export const WITH_SUBJECT = {
   },
 } as const;
 
-export type ConsentRecordWithSubject = Prisma.ConsentRecordGetPayload<
-  typeof WITH_SUBJECT
->;
+type ConsentRecordRead = Prisma.ConsentRecordGetPayload<typeof WITH_SUBJECT>;
+export type ConsentRecordWithSubject = ConsentRecordRead & {
+  /** The paper he signed was erased with his identity: the consent stays, its file is gone. */
+  signedPaperErased: boolean;
+};
 
 /**
  * M03 — Consent Management (backlog Part D §5.1). Owns the `ConsentRecord`
@@ -128,10 +130,34 @@ export class ConsentRecordRepository {
     statedPurpose: string | null;
     validUntil: Date | null;
   }): Promise<ConsentRecordWithSubject> {
-    return this.prisma.client.consentRecord.create({
-      ...WITH_SUBJECT,
-      data: this.columns(input),
-    });
+    return this.prisma.client.consentRecord
+      .create({ ...WITH_SUBJECT, data: this.columns(input) })
+      .then((row) => ({ ...row, signedPaperErased: false }));
+  }
+
+  /**
+   * Whether each consent's paper was erased. One read for the page: the consent names its paper by
+   * a bare id, so there is no relation to include.
+   */
+  private async withPaperState(
+    rows: ConsentRecordRead[],
+  ): Promise<ConsentRecordWithSubject[]> {
+    const papers = rows.flatMap((r) => r.signedPaperDocumentId ?? []);
+    const erased = new Set(
+      papers.length === 0
+        ? []
+        : (
+            await this.prisma.client.documentContent.findMany({
+              where: { documentId: { in: papers }, erasedAt: { not: null } },
+              select: { documentId: true },
+            })
+          ).map((c) => c.documentId),
+    );
+    return rows.map((r) => ({
+      ...r,
+      signedPaperErased:
+        r.signedPaperDocumentId !== null && erased.has(r.signedPaperDocumentId),
+    }));
   }
 
   /**
@@ -149,14 +175,15 @@ export class ConsentRecordRepository {
         category: SIGNED_CONSENT_PAPER_CATEGORY,
         classification: 'CONFIDENTIAL',
       });
-      return tx.consentRecord.create({
+      const row = await tx.consentRecord.create({
         ...WITH_SUBJECT,
         data: { ...this.columns(input), signedPaperDocumentId: paper.id },
       });
+      return { ...row, signedPaperErased: false };
     });
   }
 
-  /** The signed paper this consent holds, by its name in the store. Null: it holds none. */
+  /** The signed paper this consent holds, by its name in the store. Null: none, or erased. */
   async signedPaperOf(id: string): Promise<{
     documentId: string;
     fileName: string;
@@ -171,6 +198,7 @@ export class ConsentRecordRepository {
       where: {
         id: consent.signedPaperDocumentId,
         category: SIGNED_CONSENT_PAPER_CATEGORY,
+        content: { is: { erasedAt: null } },
       },
       select: { id: true, fileName: true },
     });
@@ -231,7 +259,7 @@ export class ConsentRecordRepository {
   }
 
   /** Module 11 — agreements to longer keeping a retention extension may rest on today. */
-  findLongerKeeping(today: Date): Promise<ConsentRecordWithSubject[]> {
+  findLongerKeeping(today: Date): Promise<ConsentRecordRead[]> {
     return this.prisma.client.consentRecord.findMany({
       ...WITH_SUBJECT,
       where: {
@@ -246,11 +274,12 @@ export class ConsentRecordRepository {
     });
   }
 
-  findById(id: string): Promise<ConsentRecordWithSubject | null> {
-    return this.prisma.client.consentRecord.findUnique({
+  async findById(id: string): Promise<ConsentRecordWithSubject | null> {
+    const row = await this.prisma.client.consentRecord.findUnique({
       where: { id },
       ...WITH_SUBJECT,
     });
+    return row === null ? null : (await this.withPaperState([row]))[0];
   }
 
   /**
@@ -291,7 +320,7 @@ export class ConsentRecordRepository {
     });
   }
 
-  findMany(
+  async findMany(
     scope: {
       customerId?: string;
       insuredPersonId?: string;
@@ -301,7 +330,7 @@ export class ConsentRecordRepository {
     },
     take: number,
   ): Promise<ConsentRecordWithSubject[]> {
-    return this.prisma.client.consentRecord.findMany({
+    const rows = await this.prisma.client.consentRecord.findMany({
       ...WITH_SUBJECT,
       where: {
         ...(scope.customerId ? { customerId: scope.customerId } : {}),
@@ -317,6 +346,7 @@ export class ConsentRecordRepository {
       orderBy: { createdAt: 'desc' },
       take,
     });
+    return this.withPaperState(rows);
   }
 
   /** `granted -> withdrawn`, stamping `withdrawnAt`. Status-conditional — 0

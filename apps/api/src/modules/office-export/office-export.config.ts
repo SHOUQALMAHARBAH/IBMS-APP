@@ -163,6 +163,7 @@ export const COPIED_AREAS = {
     'RenewalRecommendation',
     // MODULE 18 — the office's window per line, the insurer's notices and what the customer was told.
     'RenewalWindowLine',
+    'RenewalStatement',
     'RenewalInsurerNotice',
     'PolicyEndNotice',
     'LossRatio',
@@ -324,8 +325,13 @@ export const LEFT_OUT = [
   },
   {
     kind: 'COMPANY_SIDE',
-    tables: ['CompanyQuotationDraft', 'CompanyRequestNote'],
-    why: 'مسودّات شركات التأمين وملاحظاتها على بوابتها: بيانات تلك الشركات.',
+    tables: [
+      'CompanyQuotationDraft',
+      'CompanyRequestNote',
+      'CompanyPolicyDraft',
+      'CompanyReceipt',
+    ],
+    why: 'مسودّات شركات التأمين وملاحظاتها وما سجّلت أنه وصلها على بوابتها: بيانات تلك الشركات.',
   },
   {
     kind: 'COPIES',

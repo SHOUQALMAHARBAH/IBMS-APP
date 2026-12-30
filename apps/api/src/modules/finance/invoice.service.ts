@@ -12,6 +12,7 @@ import type { RecordAuditEntryInput } from '../audit/audit.service';
 import {
   InvoiceRepository,
   type InvoiceWithCycle,
+  type StatedByCompany,
 } from '../../repositories/invoice.repository';
 import { PolicyRepository } from '../../repositories/policy.repository';
 import { RecommendationRepository } from '../../repositories/recommendation.repository';
@@ -209,8 +210,10 @@ export class InvoiceService {
       );
     }
 
-    const taxAmount = quantizeMoney(dto.taxAmount);
-    const feesAmount = quantizeMoney(dto.feesAmount ?? '0');
+    // Module 19 — a policy the company sent carries its own tax, fees and instalments.
+    const stated = await this.invoices.statedByCompany(policy.gatePolicyId);
+    const taxAmount = quantizeMoney(stated?.taxes ?? dto.taxAmount);
+    const feesAmount = quantizeMoney(stated?.fees ?? dto.feesAmount ?? '0');
     const figures = computeInvoiceFigures({
       premiumAmount,
       commissionRatePercent,
@@ -222,17 +225,18 @@ export class InvoiceService {
     const instalments = planInstalments({
       totalAmount: figures.totalAmount,
       premiumAmount: figures.premiumAmount,
-      rows: dto.instalments
-        ? dto.instalments.map((n) => ({
-            amount: n.amount,
-            dueDate: parseDueDateInstant(n.dueDate),
-          }))
-        : [
-            {
-              amount: figures.totalAmount,
-              dueDate: parseDueDateInstant(dto.dueDate ?? ''),
-            },
-          ],
+      rows:
+        (stated?.instalments ?? dto.instalments)
+          ? (stated?.instalments ?? dto.instalments ?? []).map((n) => ({
+              amount: n.amount,
+              dueDate: parseDueDateInstant(n.dueDate),
+            }))
+          : [
+              {
+                amount: figures.totalAmount,
+                dueDate: parseDueDateInstant(dto.dueDate ?? ''),
+              },
+            ],
     });
     const dueDate = instalments[0].dueDate;
 
@@ -260,37 +264,12 @@ export class InvoiceService {
     }
 
     // --- new-invoice path: enforce every input bound here -------------------
-    instalments.forEach((n, i) =>
-      assertDueDateInWindow(
-        n.dueDate,
-        n.dueDate.toISOString().slice(0, 10),
-        instalments[i - 1]?.dueDate,
-      ),
-    );
-    if (taxAmount.lessThan(0)) {
-      throw new UnprocessableEntityException(
-        refusal('INVOICE_TAX_NEGATIVE', 'taxAmount cannot be negative.'),
-      );
-    }
-    if (feesAmount.lessThan(0)) {
-      throw new UnprocessableEntityException(
-        refusal('INVOICE_FEES_NEGATIVE', 'feesAmount cannot be negative.'),
-      );
-    }
-    if (compareMoney(taxAmount, premiumAmount) > 0) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'INVOICE_TAX_ABOVE_PREMIUM',
-          `taxAmount (${formatMoney(taxAmount)}) exceeds the premium (${formatMoney(premiumAmount)}) — check the figure.`,
-        ),
-      );
-    }
-    if (compareMoney(feesAmount, premiumAmount) > 0) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'INVOICE_FEES_ABOVE_PREMIUM',
-          `feesAmount (${formatMoney(feesAmount)}) exceeds the premium (${formatMoney(premiumAmount)}) — check the figure.`,
-        ),
+    if (stated === null) {
+      this.assertTypedFigures(
+        instalments,
+        premiumAmount,
+        taxAmount,
+        feesAmount,
       );
     }
     // Backstop on the commission rate — the quotation-capture validator (quotation.config.ts) is the
@@ -309,7 +288,7 @@ export class InvoiceService {
     const splitReason = await this.reasonForSplit(
       dto.policyId,
       instalments.length,
-      dto.splitReason,
+      stated?.splitReason ?? dto.splitReason,
     );
 
     let invoice: InvoiceWithCycle;
@@ -362,6 +341,48 @@ export class InvoiceService {
     });
 
     return deriveInvoiceView(invoice);
+  }
+
+  /** What a person typed is held to the window and to the premium. What the company stated is not typed. */
+  private assertTypedFigures(
+    instalments: { dueDate: Date }[],
+    premiumAmount: Prisma.Decimal,
+    taxAmount: Prisma.Decimal,
+    feesAmount: Prisma.Decimal,
+  ): void {
+    instalments.forEach((n, i) =>
+      assertDueDateInWindow(
+        n.dueDate,
+        n.dueDate.toISOString().slice(0, 10),
+        instalments[i - 1]?.dueDate,
+      ),
+    );
+    if (taxAmount.lessThan(0)) {
+      throw new UnprocessableEntityException(
+        refusal('INVOICE_TAX_NEGATIVE', 'taxAmount cannot be negative.'),
+      );
+    }
+    if (feesAmount.lessThan(0)) {
+      throw new UnprocessableEntityException(
+        refusal('INVOICE_FEES_NEGATIVE', 'feesAmount cannot be negative.'),
+      );
+    }
+    if (compareMoney(taxAmount, premiumAmount) > 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INVOICE_TAX_ABOVE_PREMIUM',
+          `taxAmount (${formatMoney(taxAmount)}) exceeds the premium (${formatMoney(premiumAmount)}) — check the figure.`,
+        ),
+      );
+    }
+    if (compareMoney(feesAmount, premiumAmount) > 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INVOICE_FEES_ABOVE_PREMIUM',
+          `feesAmount (${formatMoney(feesAmount)}) exceeds the premium (${formatMoney(premiumAmount)}) — check the figure.`,
+        ),
+      );
+    }
   }
 
   /**
@@ -542,13 +563,25 @@ export class InvoiceService {
 
   /** Module 7 — the policies that wait for an invoice, for whoever issues invoices. */
   async policiesToInvoice(): Promise<{
-    items: PolicyToInvoiceView[];
+    items: (PolicyToInvoiceView & {
+      /** Module 19 — the company's own tax, fees and instalments. The invoice is raised on them as they are. */
+      statedByCompany: StatedByCompany | null;
+    })[];
     total: number;
   }> {
     const { rows, total } = await this.invoices.findPoliciesToInvoice(
       POLICIES_TO_INVOICE_LIMIT,
     );
-    return { items: rows.map(derivePolicyToInvoiceView), total };
+    const stated = await this.invoices.statedByCompanies(
+      rows.flatMap((row) => row.gatePolicyId ?? []),
+    );
+    return {
+      items: rows.map((row) => ({
+        ...derivePolicyToInvoiceView(row),
+        statedByCompany: stated.get(row.gatePolicyId ?? '') ?? null,
+      })),
+      total,
+    };
   }
 
   /** Resolve the commission rate for an invoice: prefer the governed

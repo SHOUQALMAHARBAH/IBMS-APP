@@ -1183,12 +1183,12 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       /*
        * 🔴 MODULE 19, PART 1 — THE INSURANCE COMPANY'S INCOMING REQUESTS, AND BOTH GATES AT ONCE.
        *
-       * The first destination here that needs a code AND a type. The seven `gate.*` codes are
+       * The first destination here that needs a code AND a type. The `gate.*` codes are
        * INSURANCE_COMPANY-scoped, so no brokerage role can be granted one (the api refuses
        * `INSURANCE_COMPANY_CODE_CANNOT_BE_GRANTED`) — but a fixture or a stale session could
        * still carry one, and the type gate is what keeps the card off a brokerage's screen then.
        *
-       * ⚠️ ALL SEVEN CODES, not the five that read a request: `gate.figures.read` and
+       * ⚠️ EVERY CODE THAT OPENS A TAB, not only those that read a request: `gate.figures.read` and
        * `gate.pricing-mode.declare` each open a TAB of this same screen, and a company's analyst
        * holding the figures code alone must still find the door. The screen itself asks for the
        * request list only on behalf of a reader who holds one of the five.
@@ -1208,6 +1208,10 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
           'gate.application.handle',
           'gate.figures.read',
           'gate.pricing-mode.declare',
+          'gate.policy.issue',
+          'gate.renewal-notice.send',
+          'gate.receivable.record',
+          'gate.company-profile.manage',
         ],
         organizationTypes: ['INSURANCE_COMPANY'],
       },

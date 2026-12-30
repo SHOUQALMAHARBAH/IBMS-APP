@@ -32,6 +32,19 @@ export class GateLandingService {
     private readonly workflow: WorkflowTransitionService,
   ) {}
 
+  /**
+   * What part 2 lands: a policy, the answer to a change, a renewal notice. It is written with the policy,
+   * the invoice and the endorsement, whose modules read this one, so it registers here instead of being
+   * imported (`gate-policy.module.ts`).
+   */
+  private readonly further: ((
+    officeOrganizationId: string,
+  ) => Promise<void>)[] = [];
+
+  alsoLand(step: (officeOrganizationId: string) => Promise<void>): void {
+    this.further.push(step);
+  }
+
   /** Everything pending for one office. Safe to call from either side's request. */
   async land(officeOrganizationId: string): Promise<void> {
     try {
@@ -39,6 +52,7 @@ export class GateLandingService {
         await this.expireDue();
         await this.landQuotations(officeOrganizationId);
         await this.landApplications(officeOrganizationId);
+        for (const step of this.further) await step(officeOrganizationId);
       });
     } catch (err) {
       // Never the caller's failure: the gate row is committed and the next read lands it.
@@ -114,20 +128,32 @@ export class GateLandingService {
         const quotation = await this.gate.officeQuotation(officeQuotationId);
         if (quotation === null) continue;
         const openedOn = application.openedAt;
-        office = await this.gate.createOfficeApplication({
-          quotationId: quotation.id,
-          insurerId: quotation.insurerId,
-          opportunityId: quotation.rfq.opportunityId,
-          applicationReference: application.applicationReference,
-          receivedByInsurerOn: new Date(
-            Date.UTC(
-              openedOn.getUTCFullYear(),
-              openedOn.getUTCMonth(),
-              openedOn.getUTCDate(),
-            ),
+        const receivedByInsurerOn = new Date(
+          Date.UTC(
+            openedOn.getUTCFullYear(),
+            openedOn.getUTCMonth(),
+            openedOn.getUTCDate(),
           ),
-          gateApplicationId: id,
-        });
+        );
+        // One application a quotation: the one the office had recorded by hand is this one.
+        const byHand = await this.gate.officeApplicationByQuotation(
+          quotation.id,
+        );
+        office =
+          byHand === null
+            ? await this.gate.createOfficeApplication({
+                quotationId: quotation.id,
+                insurerId: quotation.insurerId,
+                opportunityId: quotation.rfq.opportunityId,
+                applicationReference: application.applicationReference,
+                receivedByInsurerOn,
+                gateApplicationId: id,
+              })
+            : await this.gate.adoptOfficeApplication(
+                byHand.id,
+                id,
+                receivedByInsurerOn,
+              );
       }
       await this.gate.stampApplicationLanded(id, office.id);
     }
