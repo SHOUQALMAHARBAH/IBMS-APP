@@ -191,7 +191,34 @@ tenant policy was widened.**
 
 ## The full live walk — one tree, one database
 
-@@WALK@@
+The branch after its last merge with `main` (module 8 in it), at `5ceb355a`. A database built from nothing (every
+migration, both seeds, the demo and its top-up), and every live file on it once, in five parts, one after another.
+`main` has not moved since, so no rebase came after it.
+
+| part | acts | passed | failed | skipped | not run |
+|---|---|---|---|---|---|
+| 1 — modules 18 and 11 | 58 | 57 | 0 | 1 | 0 |
+| 2 — modules 10, 12, 13 | 80 | 54 | 3 | 0 | 23 |
+| 3 — modules 15, 16, 19 | 108 | 108 | 0 | 0 | 0 |
+| 4 — modules 3, 4, 6, 7, 8 | 93 | 93 | 0 | 0 | 0 |
+| 5 — all the others | 125 | 124 | 1 | 0 | 0 |
+| **all** | **464** | **436** | **4** | **1** | **23** |
+
+| what failed | why | what was done |
+|---|---|---|
+| module 10's full act, «reported · sent · papers asked…» | the act took a motor policy whose cover starts in 2027. 🔴 And the sentence the employee read was the wrong one (R26) | the act takes a policy already in cover; the sentence is repaired in the product |
+| module 10's «item 1 — the record offers no assessment and no settlement…», and the 16 after it did not run | the same policy | the same |
+| module 12's «items 2 and 3 — a check that could not run reads «غير محدَّدة»…», and the 7 after it did not run | the act took a file nobody had screened yet | it takes a file whose check ran and could not finish |
+| «one person approves a KYC file alone…» (the one-account office) | the act took a company with no recorded owner, which the product refuses in words, as it should | it takes a person's file |
+
+**Skipped, by name:** the second act of `module-18-left-a.live.spec.ts`, an office copy whose file was deleted: a copy
+lives one day at the least, so a database built the same day holds none.
+
+Then, on the same database and at `a2ea067a` (the repairs above and the eight sentences of R28 were written after the
+walk), the four files that had failed were run again with this module's own acts and one file of module 18's: 53 acts, 51
+passed. The four failed acts and the 23 that had not run are among the 51. ⚠️ Two failed, in the one-account office: «one
+person approves a recommendation alone» and «one person closes a complaint alone». The demo leaves one of each to act on,
+and both acts had passed in part 5 and used it up; a second run on the same database finds none.
 
 ## What was not built, and why — 2026-12-30
 
