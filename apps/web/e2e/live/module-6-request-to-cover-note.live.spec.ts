@@ -157,13 +157,23 @@ test.describe('live — module 6: one request for quotes, from three companies t
     // ── ARRANGE: an opportunity ready for a request, and three companies ──────────────────
     const placement = await apiAs('placement');
     const manager = await apiAs('manager');
+    const consentReader = await apiAs('dpo');
     try {
-      const ready = await json<{ items: { id: string }[] }>(
+      const ready = await json<{ items: { id: string; customerId: string }[] }>(
         await placement.get('/opportunities?readyForRfq=true&pageSize=50'),
         'GET /opportunities?readyForRfq=true',
       );
       let line = '';
       for (const candidate of ready.items) {
+        // The act starts from a customer who has agreed to no company yet; another act may have
+        // taken the consent of any of these.
+        const consents = await json<{ insurerId: string | null }[]>(
+          await consentReader.get(
+            `/consent-records?customerId=${candidate.customerId}`,
+          ),
+          'GET /consent-records',
+        );
+        if (consents.some((c) => c.insurerId !== null)) continue;
         const lines = await json<{ insuranceLine: string }[]>(
           await placement.get(
             `/rfqs/available-lines?opportunityId=${candidate.id}`,
@@ -209,6 +219,11 @@ test.describe('live — module 6: one request for quotes, from three companies t
         );
       }
       // Decision 217: B's agreement is suspended. Lifted again in the last step.
+      // A run that stopped half way left it suspended: that one is lifted first (and a refusal
+      // because there is nothing to lift is not looked at).
+      await manager.post(`/insurers/${company[1].id}/agreement/lift-suspension`, {
+        data: { reason: `رفع تعليق من مشية سابقة ${stamp}` },
+      });
       await json(
         await manager.post(`/insurers/${company[1].id}/agreement/suspend`, {
           data: { reason: suspendReason },
@@ -285,6 +300,7 @@ test.describe('live — module 6: one request for quotes, from three companies t
       await expect(page.getByTestId(`rfq-mark-sent-${sub.b}`)).toBeEnabled();
     } finally {
       await placement.dispose();
+      await consentReader.dispose();
       await manager.dispose();
     }
   });

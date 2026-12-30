@@ -226,7 +226,7 @@ export async function seedDemoBrokerRelations(
         customerId: h.customerId,
         insurerId: insurer(i + 1),
         lineId: h.lineId,
-        policyNumber: `DEMO-OB-${String(i + 1).padStart(3, '0')}`,
+        policyNumber: `OB-2026-${String(i + 1).padStart(3, '0')}`,
         endsOn: isoDateDaysFromNow(h.ends),
       }),
     );

@@ -147,9 +147,36 @@ demo's own report; F16 to F18 were repaired by eye and have no test; F19, F20 an
 | F21 | the demo's top-up ended in an error by chance: the seed stops one insurer on purpose, and a line it wrote could be left with two companies where art. 15/د asks three (older than this module) | the demo rebuilt from nothing |
 | F22 | on the durations screen a figure typed while the one before it was being saved was lost (older than this module) | the full live walk |
 
-## The full live walk
+## The full live walk — one database, 2026-12-30
 
-Not run yet.
+A database built from nothing (every migration, both seeds, the demo and its top-up), and every live file
+on it once, in five parts, one after another. Part 1 ran on `d39d2403` and parts 2 to 5 on `4dc6c67f`:
+between them the durations screen changed (F22), the demo seed changed (F21, not run on this database) and
+nothing else. `main` did not move, so no rebase came after it.
+
+| part | acts | passed | failed | skipped | not run |
+|---|---|---|---|---|---|
+| 1 — modules 18 and 11 | 56 | 53 | 1 | 1 | 1 |
+| 2 — modules 10, 12, 13 | 80 | 80 | 0 | 0 | 0 |
+| 3 — modules 15, 16, 19 | 86 | 86 | 0 | 0 | 0 |
+| 4 — modules 3, 4, 6, 7 | 68 | 60 | 2 | 0 | 6 |
+| 5 — all the others | 125 | 124 | 1 | 0 | 0 |
+| **all** | **415** | **403** | **4** | **1** | **7** |
+
+| what failed | why | what was done |
+|---|---|---|
+| «durations — a minimum is said and kept…», and the one after it did not run | 🔴 the product: a figure typed while the last one was being saved was lost (F22) | the screen is repaired, with a fixture test |
+| «items 1 · 2 — consent per company…» (module 6), and the six after it did not run | the act took a customer who had already agreed to one of its three companies, by another act | it takes a customer who has agreed to none |
+| «(e) decision 219 — the product reference number…» (module 6) | it refused the word «إلزامي» anywhere on the pane, and a line of insurance is named with it | it reads the pane without the names of the lines |
+| «/renewal-cases prints no Latin name» | the policies held through another broker stand on that screen now, and the demo numbered them `DEMO-OB-…` | the demo numbers them `OB-2026-…`; on this database the twelve numbers were rewritten by hand |
+
+**Skipped, by name:** the second act of `module-18-left-a.live.spec.ts`, an office copy whose file was
+deleted: a copy lives one day at the least, so a database built the same day holds none.
+
+Then the four files that had failed were run again on the same database: 20 passed at once, and the
+module 6 act stopped at its first step, because the run that had failed left a company's agreement
+suspended. It lifts such a suspension first now, and its nine acts passed. So every act that failed or
+did not run in the full walk has passed since, except the skipped one.
 
 ## Every new route and the screen that reaches it — 2026-12-30
 
