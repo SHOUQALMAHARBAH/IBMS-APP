@@ -436,16 +436,17 @@ export default function InvoicesPage() {
             t('invColDue'),
             t('invColStatus'),
           ],
-          // A figure is never cut across two lines.
+          // A figure is never cut across two lines; the other columns give the room for it, so the
+          // list fits a laptop beside the open menu.
           columnKinds: [
-            'person',
-            'code',
-            'name',
-            'code',
-            'code',
+            null,
+            null,
+            null,
             'code',
             'code',
-            'person',
+            'code',
+            null,
+            null,
           ],
           rows:
             page === null
