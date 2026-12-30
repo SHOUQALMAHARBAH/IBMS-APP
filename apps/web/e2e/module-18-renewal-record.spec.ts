@@ -1272,9 +1272,10 @@ test.describe('one renewal — what changed', () => {
     await expect(statements.getByTestId('renewal-remarketing')).toContainText(
       ar('m18kInsurersAsked', { العدد: 1, الحدّ: 3 }),
     );
+    // The office stated it, so the reason stands once and is not said a second time beside it.
     await expect(
-      statements.getByTestId('renewal-remarketing-reasons'),
-    ).toHaveText(ar('renInsurerTermsWorsened'));
+      statements.getByText(ar('renInsurerTermsWorsened'), { exact: true }),
+    ).toHaveCount(1);
     const worse = statements.getByTestId('renewal-worse-kinds');
     await expect(worse).toContainText(ar('m18rTermPremium'));
     await expect(worse).toContainText(ar('m18rTermLimit'));

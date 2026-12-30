@@ -69,7 +69,7 @@ are `module-18-left-a`, `-b` and `-c.live.spec.ts`.
 |---|---|---|---|---|---|---|---|
 | 1 | a renewal opens with its opportunity, which is what marks it a renewal | the nightly sweep · `POST /renewal-cases/detect` | `/renewal-cases` › the button that runs the sweep now; `/dashboards/sales` | 2 | `renewal.manage` · `dashboard.sales.view` | «the full act —» and «item 1 —» in `N` | `ready for the walk` |
 | 2 | the office's period, and one per line; the idle days | `GET /renewal-settings` · `PUT` · `DELETE …/lines/:id`; the office-wide figure and the idle days: `PATCH /sla/policies/:id` | `/settings/renewal`; `/sla-policies` | 2 | `renewal.window.manage` · the durations' own | «item 2 —» in `N`; two offices with two periods: `module-18-renewal.e2e-spec.ts` | `ready for the walk` |
-| 3 | the law's two dates, from the register, moved by nothing | `GET /renewal-cases/:id` | `/renewal-cases/:id` › «المواعيد والإشعارات» | 3 | `renewal.read` or `renewal.notice.record` | «the full act —» and «item 2 —» in `N` | `ready for the walk` |
+| 3 | the law's two dates, from the register, moved by nothing | `GET /renewal-cases/:id` | `/renewal-cases/:id` › «المواعيد والإبلاغ» | 3 | `renewal.read` or `renewal.notice.record` | «the full act —» and «item 2 —» in `N` | `ready for the walk` |
 | 4 | the insurer's notice with its day; late or never came; offered to the violations register | `POST /renewal-cases/:id/insurer-notices` · `GET` · `POST /insurer-violations` | the same tab; `/regulator-returns` › violations | 4 | `renewal.notice.record` · `insurer-violation.manage` | «item 4 —» in `N` | `ready for the walk` |
 | 5 | the customer knows his end date, by which channel and when | `GET` · `POST /policies/:id/end-notices` | the renewal, and `/policies/:id` with no renewal | 3 | `renewal.notice.record` | «item 5 —» in `N` | `ready for the walk` |
 | 6 | art. 29/ج: requested, not refused in time, deemed accepted; issues nothing | `PATCH /renewal-cases/:id/renewal-request` | `/renewal-cases/:id` › the request tab | 4 | `renewal.manage` | «item 6 —» in `N` | `ready for the walk` |
@@ -118,7 +118,9 @@ in calendar days: thirty back from the end date, fifteen from the day the reques
 
 ## What was found and repaired
 
-Each has a test that fails without the repair, unless the row says otherwise.
+F1 to F13 each have a test now. ⚠️ The tests of F10 to F12 were written with the repair and were not
+run against the code before it. F15 is asserted by the live acts at both widths; F14 is the demo's own
+report; F16 to F18 were repaired by eye and have no test.
 
 | # | What was wrong | Found by |
 |---|---|---|
