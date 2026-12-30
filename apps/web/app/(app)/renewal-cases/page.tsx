@@ -48,6 +48,7 @@ import {
 import {
   rwNarrowedTextStyle,
   rwNoteBodyStyle,
+  rwTextLinkStyle,
 } from '../../../components/renewal/renewal-work.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDate, formatList, formatNumber } from '../../../lib/i18n/format';
@@ -633,6 +634,7 @@ export default function RenewalWorkListPage() {
                     <Link
                       href={`/broker-moves?customerId=${encodeURIComponent(row.customerId)}`}
                       prefetch={false}
+                      style={rwTextLinkStyle}
                       data-held-customer-link={row.id}
                     >
                       {t('m18wHeldOpenCustomer')}

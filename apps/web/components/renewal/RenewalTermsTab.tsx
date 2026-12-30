@@ -29,6 +29,7 @@ import {
   rrTermTextStyle,
   rrWorseCellStyle,
 } from './renewal-record.styles';
+import { rwTextLinkStyle } from './renewal-work.styles';
 
 const CHANGE_TONE: Record<TermChange, BadgeTone> = {
   SAME: 'neutral',
@@ -114,6 +115,13 @@ export function RenewalTermsTab({
           التاريخ: formatDate(record.termsAsOf, language),
         })
       : t('m18kTermsColOldNoDate');
+
+  // What the office itself stated stands above already; the same words are not drawn twice.
+  const reasonsNotStated = record.remarketingReasons.filter((reason) =>
+    reason === 'TERMS_WORSENED'
+      ? !record.insurerTermsWorsened
+      : !record.riskChangedSinceLastRenewal,
+  );
 
   return (
     <div style={rrStackStyle}>
@@ -228,9 +236,9 @@ export function RenewalTermsTab({
                 })}
           </Note>
         ) : null}
-        {record.requiresRemarketing && record.remarketingReasons.length > 0 ? (
+        {record.requiresRemarketing && reasonsNotStated.length > 0 ? (
           <div style={rrRowStyle} data-testid="renewal-remarketing-reasons">
-            {record.remarketingReasons.map((reason) => (
+            {reasonsNotStated.map((reason) => (
               <Badge key={reason} tone="neutral">
                 {t(REASON_WORD[reason])}
               </Badge>
@@ -253,6 +261,7 @@ export function RenewalTermsTab({
           <p style={rrLineStyle}>
             <Link
               href={`/opportunities/${record.opportunityId}`}
+              style={rwTextLinkStyle}
               data-testid="renewal-remarketing-opportunity"
             >
               {t('m18kRequestQuotationsAt')}

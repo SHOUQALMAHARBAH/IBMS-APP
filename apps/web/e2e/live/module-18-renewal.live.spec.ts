@@ -471,7 +471,7 @@ test.describe('live — module 18: the renewal of policies', () => {
       'sales',
       `/opportunities/${own.renewal.opportunityId}`,
     );
-    expect(opportunity.status).toBe('LOST');
+    expect(opportunity.status).toBe('CLOSED_LOST');
 
     // The retention screen that exists carries him.
     await signInLive(page, 'manager');

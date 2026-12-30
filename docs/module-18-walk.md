@@ -138,6 +138,8 @@ Each has a test that fails without the repair, unless the row says otherwise.
 | F14 | the demo's third office had two renewals for ten states, and one state was sent under a word the api does not know | the demo rebuilt from nothing |
 | F15 | the sales board's four rows of figures ran past a phone's window (518 wide at 390) | the pictures |
 | F16 | the card about telling the customer cut the policy's facts in two; it stands after them now, and a link inside a sentence is told apart from its words | the pictures |
+| F17 | the renewal's «what changed» said «the insurer's terms got worse» twice, side by side | the pictures |
+| F18 | the insurer's form panel cut its two order buttons off at the panel's edge (older than this module) | the pictures |
 
 ## The full live walk
 

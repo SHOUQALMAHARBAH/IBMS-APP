@@ -26,6 +26,7 @@ import {
   rrRowStyle,
   rrStackStyle,
 } from './renewal-record.styles';
+import { rwTextLinkStyle } from './renewal-work.styles';
 
 /**
  * ⛔ A renewal never reaches one of these by moving its stage: it ENDS by its outcome, which reads
@@ -130,7 +131,7 @@ export function RenewalOutcomeTab({
             {t('m18kOutcomeNewPolicy')}
             {': '}
             {canOpenPolicy ? (
-              <Link href={`/policies/${renewed.id}`}>
+              <Link href={`/policies/${renewed.id}`} style={rwTextLinkStyle}>
                 <LtrOr
                   value={renewed.policyNumber}
                   fallback={t('m18kPolicyNoNumber')}
@@ -163,6 +164,7 @@ export function RenewalOutcomeTab({
           <p style={rrLineStyle}>
             <Link
               href="/retention-cases"
+              style={rwTextLinkStyle}
               data-testid="renewal-outcome-retention"
             >
               {t('m18kOutcomeOpenRetention')}
@@ -254,7 +256,10 @@ export function RenewalOutcomeTab({
             {t('m18kOutcomeNewPolicy')}
             {': '}
             {canOpenPolicy ? (
-              <Link href={`/policies/${record.newPolicy.id}`}>
+              <Link
+                href={`/policies/${record.newPolicy.id}`}
+                style={rwTextLinkStyle}
+              >
                 <LtrOr
                   value={record.newPolicy.policyNumber}
                   fallback={t('m18kPolicyNoNumber')}

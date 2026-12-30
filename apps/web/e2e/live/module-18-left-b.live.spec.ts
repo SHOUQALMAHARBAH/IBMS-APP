@@ -87,12 +87,14 @@ async function atBothWidths(page: Page, name: string): Promise<void> {
       `«${name}» at ${String(width)} is wider than its window`,
     ).toBeLessThanOrEqual(1);
     if (!PICTURES) continue;
+    const panel = await page.getByRole('dialog').first().isVisible();
     await page.screenshot({
       path: path.join(OUT, `left-from-11-${name}-${String(width)}.jpg`),
       type: 'jpeg',
       quality: 55,
-      fullPage: true,
-      ...(tall > TALLEST_PICTURE
+      // With a panel open the page behind it is no part of the picture.
+      fullPage: !panel,
+      ...(!panel && tall > TALLEST_PICTURE
         ? { clip: { x: 0, y: 0, width, height: TALLEST_PICTURE } }
         : {}),
     });

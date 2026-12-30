@@ -208,8 +208,8 @@ export const formFieldsHeadStyle: CSSProperties = {
 /** One row of the builder in the side panel. */
 export const formBuilderRowStyle: CSSProperties = {
   display: 'grid',
-  gridTemplateColumns:
-    'minmax(8rem, 1fr) minmax(8rem, 1fr) minmax(7rem, 0.8fr) auto auto',
+  // As many as the panel holds: five in one line pushed the two buttons past its edge.
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 9rem), 1fr))',
   gap: 'var(--space-2)',
   alignItems: 'end',
   marginBlockEnd: 'var(--space-3)',
