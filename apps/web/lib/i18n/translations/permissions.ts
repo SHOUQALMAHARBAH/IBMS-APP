@@ -384,6 +384,24 @@ export const PERMISSIONS = {
       'يقرأ حاملُها بلاغات الاشتباه التي يرسلها الموظفون إلى مدير الإخطار، ويبتّ في كلٍّ منها: إخطار الوحدة أو الحفظ بسببٍ مبرَّر، ويسجّل متى وكيف أُخطرت الوحدة. لا يظهر شيء من هذه البلاغات في أي مكان آخر. موضوعةٌ لمدير الإخطار ونائبه.',
     'perm:invoice.cancel':
       'يلغي حاملُها فاتورةً لم يُحصَّل منها شيء، بسببٍ مكتوب. تبقى الفاتورة ورقمها في السجلّ، ويمكن بعدها إصدار فاتورة جديدة للوثيقة نفسها.',
+    'perm:trust-account.read':
+      'يرى حاملُها حساب مال العملاء: الحساب البنكي، وحساب كلّ عميل وكلّ شركة تأمين داخله، والسندات المرقّمة، وكشوف البنك. ولا يغيّر شيئاً.',
+    'perm:trust-account.manage':
+      'يسجّل حاملُها حساب الأمانة ويُغلقه، ويرفع كشف البنك ويطابق أسطره مع السندات، ويسجّل مالاً خرج منه لغرض آخر أو أُعيد لشركة تأمين.',
+    'perm:money-settings.manage':
+      'يوقف حاملُها وسائل الدفع التي لا يستعملها المكتب ويعيد فتحها، ويحدّد فروع التأمين التابعة لكلّ نوع لا يستلم الوسيط قسطه.',
+    'perm:cheque.record':
+      'يسجّل حاملُها شيكاً استلمه المكتب أو كتبه، وكلّ خطوة عليه: إيداعه وتحصيله وإعادته، أو تسليمه وصرفه.',
+    'perm:claim-money.record':
+      'يسجّل حاملُها طريق مال المطالبة: من شركة التأمين إلى العميل مباشرة، أو عبر المكتب مع يوم استلامه ويوم تسليمه للعميل.',
+    'perm:uncollected-debt.close.request':
+      'يطلب حاملُها إقفال دين لن يُحصَّل بسبب مكتوب، ويوافق عليه شخص آخر أو يرفضه.',
+    'perm:uncollected-debt.close.approve':
+      'يوافق حاملُها على إقفال دين لن يُحصَّل أو يرفضه. والدين المُقفَل لا يُحسب مقبوضاً، ويظهر في التقارير باسمه.',
+    'perm:declared-act.barred-premium.declare':
+      'يستلم حاملُها قسط نوع لا يستلمه الوسيط بعد قراءة نصّ المادة وكتابة السبب والإقرار، ويبقى كلّ إقرار في سجل الإقرارات.',
+    'perm:declared-act.unpaid-premium.declare':
+      'يسجّل حاملُها أنّ المكتب تحمّل قسطاً لم يدفعه العميل بعد قراءة نصّ المادة وكتابة السبب والإقرار، ويبقى كلّ إقرار في سجل الإقرارات.',
     'perm:opening-balance.record':
       'يُدخل حاملُها ديون العملاء التي كانت على المكتب قبل أن يبدأ العمل على النظام، بتاريخ استحقاقها الماضي وبسببٍ مكتوب. تظهر منفصلةً عن الأعمال الجديدة في كل تقرير.',
     'perm:complaint.mechanism.manage':
@@ -1011,6 +1029,24 @@ export const PERMISSIONS = {
       'Read the suspicion reports employees send to the notification officer, decide each — notify the Unit or file it with a justified reason — and record when and how the Unit was notified. Nothing of these reports is shown anywhere else. Meant for the notification officer and his deputy.',
     'perm:invoice.cancel':
       'Cancel an invoice nothing has been collected on, with a written reason. The invoice and its number stay in the register, and a new invoice can then be raised for the same policy.',
+    'perm:trust-account.read':
+      "See the account of customers' money: the bank account, the account of every customer and insurer inside it, the numbered papers and the bank's statements.",
+    'perm:trust-account.manage':
+      "Record the office's trust account, close it, upload the bank's statement, match its lines with the papers, and record money that left it for another purpose or back to an insurer.",
+    'perm:money-settings.manage':
+      'Switch off the means of payment the office does not use, and say which insurance lines belong to each kind of premium a broker does not receive.',
+    'perm:cheque.record':
+      'Record a cheque received or written, and every step of it: deposited, collected, returned, handed over, cashed.',
+    'perm:claim-money.record':
+      'Record which way the money of a claim went: from the insurer to the customer directly, or through the office, with the day it was received and the day it was handed over.',
+    'perm:uncollected-debt.close.request':
+      'Ask for a debt nobody will collect to be closed, with a written reason. Another person answers.',
+    'perm:uncollected-debt.close.approve':
+      'Approve or refuse closing a debt nobody will collect. A closed debt is never counted as collected.',
+    'perm:declared-act.barred-premium.declare':
+      "Receive the premium of a kind a broker does not receive, after reading the article's text, writing a reason and acknowledging it. Every such act is kept on the register of declared acts.",
+    'perm:declared-act.unpaid-premium.declare':
+      "Record that the office carried an unpaid premium, after reading the article's text, writing a reason and acknowledging it. Every such act is kept on the register of declared acts.",
     'perm:opening-balance.record':
       'Enter the debts customers already owed the office before it began working on the system, with their past due date and a written reason. They are shown apart from new business in every report.',
     'perm:complaint.mechanism.manage':

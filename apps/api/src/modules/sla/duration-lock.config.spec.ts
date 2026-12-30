@@ -121,7 +121,9 @@ describe('what the SHIPPED durations actually cite — the measurement', () => {
       // 8 → 14: module 11's five waits before a deletion, and the staff alert.
       // 14 → 16: module 18's idle renewal (`renewal_idle`) and the year after which a lead who
       // never became a customer is offered for erasure (`lead_erasure_offer`, decision 242).
-      INTERNAL_POLICY: 16,
+      // 16 → 17: `unsaved_paper` (module 8, owner decision 241/5), the office's own as well.
+      // 17 → 18: `cheque_due_alert` (module 8 item 6), the same.
+      INTERNAL_POLICY: 18,
       OPERATIONAL: 3,
     });
   });

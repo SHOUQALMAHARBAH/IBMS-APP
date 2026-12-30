@@ -427,6 +427,7 @@ export function InsurerNoticePanel({
           value={paper}
           onChange={setPaper}
           error={errors.fieldError('paperId')}
+          formAddress={`/renewal-cases/${record.id}`}
           testId="renewal-insurer-notice-paper"
         />
       </ActForm>

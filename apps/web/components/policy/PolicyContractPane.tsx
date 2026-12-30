@@ -11,6 +11,7 @@ import type {
   PolicyPartyRole,
   PolicySchedule,
 } from '../../lib/policy/policy-api';
+import { sharePercentText } from '../../lib/policy/policy-issuance-form';
 import { KeyValue, Ltr, Note } from '../ui';
 import { contentWord, LOSS_PERIOD, PARTY_ROLE_LABEL } from './ContractFields';
 import {
@@ -119,6 +120,11 @@ function Person({ person }: { person: PolicyParty }) {
       <div style={contractQuietStyle}>
         <bdi>{person.address ?? t('m7ContractNotRecorded')}</bdi>
       </div>
+      {person.sharePercent !== null ? (
+        <div style={contractQuietStyle} data-policy-person-share="">
+          {t('m7PartyShareIs')} <Ltr>{sharePercentText(person.sharePercent)}</Ltr>
+        </div>
+      ) : null}
       {person.sourceEndorsementId || !person.inForceToday ? (
         <div style={contractQuietStyle}>
           {person.effectiveTo

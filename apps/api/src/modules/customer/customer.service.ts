@@ -10,6 +10,7 @@ import {
 import {
   Prisma,
   type Customer,
+  type CustomerPaperKind,
   type CustomerStatus,
   type CustomerType,
   type Document,
@@ -52,6 +53,8 @@ import type { ListCustomersQueryDto } from './dto/list-customers-query.dto';
 import type { SearchCustomersDto } from './dto/search-customers.dto';
 import type { CreateUboDto } from './dto/create-ubo.dto';
 import type { CreateCustomerDocumentDto } from './dto/create-customer-document.dto';
+import { showsTheNationalNumber } from './customer-paper-kind';
+import { requireRevealReason } from '../security/reveal-reason';
 import type { RevealFieldDto } from './dto/reveal-field.dto';
 import { refusal } from '../../common/domain-refusal-codes';
 import { IdentityDocumentKeyService } from '../security/identity-document-key.service';
@@ -1130,16 +1133,8 @@ export class CustomerService {
     dto: RevealFieldDto,
     actor: AuthenticatedUser,
   ): Promise<{ field: string; value: string }> {
-    if (
-      (dto.field === 'nationalId' || dto.field === 'passportNumber') &&
-      !actor.permissions.has(CUSTOMER_NATIONAL_ID_REVEAL)
-    ) {
-      throw new ForbiddenException(
-        refusal(
-          'NATIONAL_ID_REVEAL_NEEDS_PERMISSION',
-          'Revealing a national ID or a passport number requires the customer.national-id.reveal permission.',
-        ),
-      );
+    if (dto.field === 'nationalId' || dto.field === 'passportNumber') {
+      this.requireNationalIdReveal(actor);
     }
     const customer = await this.findOwnedOrVisible(id, actor);
     const fieldMap: Record<typeof dto.field, string | null> = {
@@ -1163,6 +1158,17 @@ export class CustomerService {
       reason: dto.reason,
     });
     return { field: dto.field, value };
+  }
+
+  /** The national number, the passport number, and the picture that shows either (decision 241/6). */
+  private requireNationalIdReveal(actor: AuthenticatedUser): void {
+    if (actor.permissions.has(CUSTOMER_NATIONAL_ID_REVEAL)) return;
+    throw new ForbiddenException(
+      refusal(
+        'NATIONAL_ID_REVEAL_NEEDS_PERMISSION',
+        'Revealing a national ID or a passport number, or opening the picture of either, requires the customer.national-id.reveal permission.',
+      ),
+    );
   }
 
   /** Decrypts-then-masks a single UBO's nationalIdEnc — the UBO counterpart
@@ -1872,12 +1878,13 @@ export class CustomerService {
     customerId: string,
     dto: CreateCustomerDocumentDto,
     actor: AuthenticatedUser,
-  ): Promise<Document> {
+  ): Promise<CustomerPaperView> {
     await this.findOwnedOrVisible(customerId, actor);
 
     const document = await this.customers.createDocument({
       customerId,
       category: 'CUSTOMER_PAPER',
+      customerPaperKind: dto.kind,
       classification: dto.classification,
       paperId: dto.paperId,
       uploadedByUserId: actor.id,
@@ -1892,6 +1899,7 @@ export class CustomerService {
         afterValue: {
           customerId,
           category: document.category,
+          customerPaperKind: document.customerPaperKind,
           classification: document.classification,
           // ⛔ Not the file's name: it may name the person, and this trail is never corrected.
         },
@@ -1900,18 +1908,81 @@ export class CustomerService {
       // best-effort, same as create() above
     }
 
-    return document;
+    return paperView(document);
   }
 
   async listDocuments(
     customerId: string,
     actor: AuthenticatedUser,
-  ): Promise<Document[]> {
+  ): Promise<CustomerPaperView[]> {
     await this.findOwnedOrVisible(customerId, actor);
-    return this.customers.findDocumentsByCustomerId(customerId);
+    const documents =
+      await this.customers.findDocumentsByCustomerId(customerId);
+    return documents.map(paperView);
   }
 
-  /** The paper itself, for whoever reads this customer's file. */
+  /**
+   * What a paper is: said where nobody has said, or corrected where somebody said it wrong.
+   *
+   * ⛔ Saying that a paper shows no national number opens it to everyone who reads the file, so whoever
+   * takes the paper out of the identity papers holds the code that opens one (decision 241/6). The other
+   * way, an identity card filed under another name, closes it and asks nothing more.
+   */
+  async sayDocumentKind(
+    customerId: string,
+    documentId: string,
+    kind: CustomerPaperKind,
+    actor: AuthenticatedUser,
+  ): Promise<CustomerPaperView> {
+    await this.findOwnedOrVisible(customerId, actor);
+    const before = await this.customers.findCustomerDocument(
+      customerId,
+      documentId,
+    );
+    if (before === null || before.category !== 'CUSTOMER_PAPER') {
+      throw this.noStoredFile(customerId, documentId);
+    }
+    if (before.customerPaperKind === kind) return paperView(before);
+    const after = { ...before, customerPaperKind: kind };
+    if (showsTheNationalNumber(before) && !showsTheNationalNumber(after)) {
+      this.requireNationalIdReveal(actor);
+    }
+    const said = await this.customers.sayDocumentKind(
+      customerId,
+      documentId,
+      before.customerPaperKind,
+      kind,
+    );
+    if (!said) {
+      throw new ConflictException(
+        refusal(
+          'CUSTOMER_PAPER_KIND_ALREADY_RECORDED',
+          'Somebody else said what this paper is a moment ago.',
+        ),
+      );
+    }
+    await this.audit.record({
+      userId: actor.id,
+      action: 'UPDATE',
+      entityType: 'Document',
+      entityId: documentId,
+      customerId,
+      beforeValue: { customerPaperKind: before.customerPaperKind },
+      afterValue: { customerPaperKind: kind },
+    });
+    return paperView(after);
+  }
+
+  private noStoredFile(customerId: string, documentId: string) {
+    return new NotFoundException(
+      `Customer ${customerId} has no stored file ${documentId}.`,
+    );
+  }
+
+  /**
+   * The paper itself, for whoever reads this customer's file. ⛔ Not an identity card or a passport:
+   * the picture shows the national number, so it opens through `revealDocument` alone (decision 241/6).
+   */
   async openDocument(
     customerId: string,
     documentId: string,
@@ -1922,16 +1993,55 @@ export class CustomerService {
       customerId,
       documentId,
     );
+    if (document === null) throw this.noStoredFile(customerId, documentId);
+    if (showsTheNationalNumber(document)) {
+      this.requireNationalIdReveal(actor);
+      // This address carries no reason, and a holder of the code still gives one.
+      requireRevealReason('', 'an identity paper');
+    }
+    const opened = await this.papers.open(document.id, actor.id);
+    if (opened === null) throw this.noStoredFile(customerId, documentId);
+    return { ...opened, fileName: document.fileName };
+  }
+
+  /**
+   * An identity card or a passport, opened as the national number is revealed: under the same code and
+   * for a written reason, and the opening is on the record before the bytes leave.
+   */
+  async revealDocument(
+    customerId: string,
+    documentId: string,
+    reason: string,
+    actor: AuthenticatedUser,
+  ): Promise<OpenedPaper & { fileName: string }> {
+    this.requireNationalIdReveal(actor);
+    requireRevealReason(reason, 'an identity paper');
+    await this.findOwnedOrVisible(customerId, actor);
+    const document = await this.customers.findCustomerDocument(
+      customerId,
+      documentId,
+    );
     const opened = document
-      ? await this.papers.open(document.id, actor.id)
+      ? await this.papers.open(document.id, actor.id, { reason })
       : null;
     if (document === null || opened === null) {
-      throw new NotFoundException(
-        `Customer ${customerId} has no stored file ${documentId}.`,
-      );
+      throw this.noStoredFile(customerId, documentId);
     }
     return { ...opened, fileName: document.fileName };
   }
+}
+
+/** A paper of the customer's file as the screen is given it. */
+export type CustomerPaperView = Document & {
+  /** True where it opens only under the national number's code, for a written reason. */
+  opensWithReason: boolean;
+};
+
+function paperView(document: Document): CustomerPaperView {
+  return {
+    ...document,
+    opensWithReason: showsTheNationalNumber(document),
+  };
 }
 
 /**

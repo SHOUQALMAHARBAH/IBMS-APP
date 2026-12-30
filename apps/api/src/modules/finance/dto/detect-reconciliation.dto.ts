@@ -28,7 +28,7 @@ export class ReconciliationStatementLineDto {
   instalmentId?: string;
 
   /** The figure on the insurer's statement, fils-precision. Compared against
-   * the broker's own record (the whole premium — gross, module 7); any
+   * the broker's own record (premium, tax and fees — gross); any
    * non-zero variance ALWAYS raises a `ReconciliationException`
    * (`money-decimal-jod.md` — never silently written off). */
   @Transform(trimIfString)

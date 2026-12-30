@@ -126,10 +126,6 @@ describe('Insurer Performance (e2e) — backlog Part C #60', () => {
       .get('/insurer-performance')
       .set(bearer(outsider.accessToken))
       .expect(403);
-    await request(app.getHttpServer())
-      .get(`/insurer-performance/${insurer.id}/latest`)
-      .set(bearer(outsider.accessToken))
-      .expect(403);
   });
 
   it('rejects a partial period override', async () => {
@@ -300,13 +296,7 @@ describe('Insurer Performance (e2e) — backlog Part C #60', () => {
     expect(scoreA).toHaveLength(1);
     expect(scoreA[0].id).toBe(computeA1.id);
 
-    const latestA = (
-      await request(app.getHttpServer())
-        .get(`/insurer-performance/${insurerA.id}/latest`)
-        .set(bearer(manager.accessToken))
-        .expect(200)
-    ).body as InsurerPerformanceScoreBody;
-    expect(latestA.periodLabel).toBe(periodLabel);
+    expect(scoreA[0].periodLabel).toBe(periodLabel);
 
     // Recompute for the same insurer+period must UPSERT, not duplicate.
     const computeA2 = (

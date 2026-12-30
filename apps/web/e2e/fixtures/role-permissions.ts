@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 645 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 660 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -63,8 +63,10 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'dashboard.policy.view',
     'dashboard.sales.view',
     'data-transfer.read',
+    'declared-act.barred-premium.declare',
     'declared-act.staff-vacancy.declare',
     'declared-act.two-types.declare',
+    'declared-act.unpaid-premium.declare',
     'department.read',
     'dpia-assessment.read',
     'dpia-assessment.sign',
@@ -101,6 +103,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'lead.list.read',
     'license.wind-down.read',
     'mandate.read',
+    'money-settings.manage',
     'needs-assessment.approve',
     'needs-assessment.read',
     'office-data.export',
@@ -143,6 +146,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'sla.timer.pause',
     'training.read',
     'training.record',
+    'trust-account.read',
+    'uncollected-debt.close.approve',
     'up-sell.detect',
     'up-sell.read',
     'vendor.create',
@@ -381,6 +386,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'sla.policy.deactivate',
     'sla.policy.read',
     'sla.policy.update',
+    'trust-account.read',
     'up-sell.read',
   ],
   "EXTERNAL_AUDITOR": [
@@ -398,9 +404,12 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'internal-controls.view',
     'sla-dashboard.view',
     'sla.policy.read',
+    'trust-account.read',
     'workflow-history.read',
   ],
   "FINANCE_COLLECTIONS_OFFICER": [
+    'cheque.record',
+    'claim-money.record',
     'claim.settle.second-approve',
     'client-accounting.read',
     'commission-override.raise',
@@ -413,6 +422,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'customer.read',
     'dashboard.financial.view',
     'data-sharing.request',
+    'declared-act.barred-premium.declare',
+    'declared-act.unpaid-premium.declare',
     'document.create',
     'document.read',
     'dsr.log',
@@ -425,6 +436,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'interaction.log',
     'invoice.cancel',
     'invoice.create',
+    'money-settings.manage',
     'opening-balance.record',
     'payment-channel.create',
     'payment-channel.deactivate',
@@ -437,6 +449,9 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'refund.disburse',
     'refund.raise',
     'remittance.record',
+    'trust-account.manage',
+    'trust-account.read',
+    'uncollected-debt.close.request',
   ],
   "OFFICE_ADMINISTRATOR": [
     'access-recertification.cycle.start',
@@ -704,7 +719,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 319 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 328 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -813,7 +828,9 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'compliance-calendar.manage', module: 'compliance-risk', description: "Manage the regulatory compliance calendar", scope: 'OFFICE' },
   { code: 'conflict-of-interest.register.read', module: 'compliance-risk', description: "Read the conflict-of-interest disclosure register — the conflicts this office's people have declared about themselves", scope: 'OFFICE' },
   { code: 'declared-act.article-15-d.declare', module: 'compliance-risk', description: "Declare that a quote request is going to fewer than three insurance companies with none of art. 15/d's five exemptions applying — writing the reason, ticking the acknowledgement, and recording the act against the request. SEPARATE from the permission to send a quote request, deliberately: whoever may act is not thereby able to admit a breach on the office's behalf. It does not permit editing or deleting a declaration once made, which no permission does", scope: 'OFFICE' },
+  { code: 'declared-act.barred-premium.declare', module: 'compliance-risk', description: "Receive the premium of a kind a broker does not receive, after reading the article's text, writing a reason and acknowledging it. Every such act is kept on the register of declared acts.", scope: 'OFFICE' },
   { code: 'declared-act.staff-vacancy.declare', module: 'compliance-risk', description: "Go on with an act of the office while the manager's or a practitioner's post is vacant with no matching substitute, after reading the article's text, writing a reason and acknowledging. It is kept in the declared-acts register.", scope: 'OFFICE' },
+  { code: 'declared-act.unpaid-premium.declare', module: 'compliance-risk', description: "Record that the office carried an unpaid premium, after reading the article's text, writing a reason and acknowledging it. Every such act is kept on the register of declared acts.", scope: 'OFFICE' },
   { code: 'document-history.read', module: 'compliance-risk', description: "Read document version/workflow history", scope: 'OFFICE' },
   { code: 'dpo-officer.manage', module: 'compliance-risk', description: "Record the data-protection officer, inside or outside, with the contract, the notice to the Unit and the conditions, and end the record. An outside officer is a name and papers, not an account.", scope: 'OFFICE' },
   { code: 'dpo-officer.read', module: 'compliance-risk', description: "See the office's data-protection officer, inside or outside: contacts, contract, the notice to the Unit, the conditions with the evidence for each, and which papers are missing.", scope: 'OFFICE' },
@@ -867,6 +884,8 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'retention-case.manage', module: 'customer-service', description: "Manage a retention case opened on renewal inactivity/lapse risk", scope: 'OFFICE' },
   { code: 'service-request.manage', module: 'customer-service', description: "Handle a customer service request (certificate/copy/change)", scope: 'OFFICE' },
   { code: 'sla-dashboard.view', module: 'customer-service', description: "Monitor the SLA dashboard across modules", scope: 'OFFICE' },
+  { code: 'cheque.record', module: 'finance', description: "Record a cheque received or written, and every step of it: deposited, collected, returned, handed over, cashed.", scope: 'OFFICE' },
+  { code: 'claim-money.record', module: 'finance', description: "Record which way the money of a claim went: from the insurer to the customer directly, or through the office, with the day it was received and the day it was handed over.", scope: 'OFFICE' },
   { code: 'client-accounting.read', module: 'finance', description: "View the client accounts-receivable/ageing report", scope: 'OFFICE' },
   { code: 'commission-override.approve', module: 'finance', description: "Approve a manual commission override (separately logged from the raiser)", scope: 'OFFICE' },
   { code: 'commission-override.raise', module: 'finance', description: "Raise a manual commission override with a mandatory reason", scope: 'OFFICE' },
@@ -878,6 +897,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'insurer-accounting.read', module: 'finance', description: "View insurer accounts-payable/remittance obligations", scope: 'OFFICE' },
   { code: 'invoice.cancel', module: 'finance', description: "Cancel an invoice nothing has been collected on, with a written reason. The invoice and its number stay in the register, and a new invoice can then be raised for the same policy.", scope: 'OFFICE' },
   { code: 'invoice.create', module: 'finance', description: "Raise a premium invoice", scope: 'OFFICE' },
+  { code: 'money-settings.manage', module: 'finance', description: "Switch off the means of payment the office does not use, and say which insurance lines belong to each kind of premium a broker does not receive.", scope: 'OFFICE' },
   { code: 'opening-balance.record', module: 'finance', description: "Enter the debts customers already owed the office before it began working on the system, with their past due date and a written reason. They are shown apart from new business in every report.", scope: 'OFFICE' },
   { code: 'payment-channel.create', module: 'finance', description: "Add a payment channel to the approved list for a customer or insurer", scope: 'OFFICE' },
   { code: 'payment-channel.deactivate', module: 'finance', description: "Disable an approved payment channel so no further money is sent to it", scope: 'OFFICE' },
@@ -886,6 +906,10 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'reconciliation-exception.investigate', module: 'finance', description: "Investigate a bank-reconciliation variance exception", scope: 'OFFICE' },
   { code: 'reconciliation-exception.resolve', module: 'finance', description: "Close a reconciliation exception", scope: 'OFFICE' },
   { code: 'remittance.record', module: 'finance', description: "Record a remittance to an insurer", scope: 'OFFICE' },
+  { code: 'trust-account.manage', module: 'finance', description: "Record the office's trust account, close it, upload the bank's statement, match its lines with the papers, and record money that left it for another purpose or back to an insurer.", scope: 'OFFICE' },
+  { code: 'trust-account.read', module: 'finance', description: "See the account of customers' money: the bank account, the account of every customer and insurer inside it, the numbered papers and the bank's statements.", scope: 'OFFICE' },
+  { code: 'uncollected-debt.close.approve', module: 'finance', description: "Approve or refuse closing a debt nobody will collect. A closed debt is never counted as collected.", scope: 'OFFICE' },
+  { code: 'uncollected-debt.close.request', module: 'finance', description: "Ask for a debt nobody will collect to be closed, with a written reason. Another person answers.", scope: 'OFFICE' },
   { code: 'cancellation.create', module: 'insurance-operations', description: "Raise a cancellation request (short-period/pro-rata)", scope: 'OFFICE' },
   { code: 'client-decision.capture', module: 'insurance-operations', description: "Capture the client's single decision on a sent recommendation (Process 17) — routes the Opportunity to placement / close / renewed negotiation", scope: 'OFFICE' },
   { code: 'client-decision.read', module: 'insurance-operations', description: "List/read the client decision and its routing outcome", scope: 'OFFICE' },

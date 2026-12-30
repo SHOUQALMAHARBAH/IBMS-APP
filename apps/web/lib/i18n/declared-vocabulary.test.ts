@@ -43,13 +43,15 @@ function schemaEnumMembers(name: string): string[] {
   const source = readFileSync(SCHEMA, 'utf8');
   const block = new RegExp(`enum ${name} \\{([^}]*)\\}`).exec(source);
   if (!block) throw new Error(`enum ${name} not found in schema.prisma`);
-  return block[1]
-    .split('\n')
-    // `///` doc comments sit between members in this schema — a member named only in
-    // prose must not read as declared.
-    .map((line) => line.replace(/\/\/.*$/, '').trim())
-    .filter((line) => /^[A-Z][A-Z0-9_]*$/.test(line))
-    .sort();
+  return (
+    block[1]
+      .split('\n')
+      // `///` doc comments sit between members in this schema — a member named only in
+      // prose must not read as declared.
+      .map((line) => line.replace(/\/\/.*$/, '').trim())
+      .filter((line) => /^[A-Z][A-Z0-9_]*$/.test(line))
+      .sort()
+  );
 }
 
 describe('owner decision 59: every declared vocabulary the screens render has a word', () => {
@@ -114,7 +116,9 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
       /* 34 -> 35: WALK 3, PART 2 — an uploaded paper no record has named yet. */
       /* 35 -> 36: A PAPER FILED IN A CUSTOMER'S FILE, READ THROUGH THAT FILE ONLY. */
       // 36 -> 37: MODULE 11 — a part of an office's copy of its own data.
-      ['DocumentCategory', 38],
+      // 37 -> 39: MODULE 8 — a trust account's bank statement, and the paper of a movement of money.
+      // 39 -> 40: MODULE 19 PART 2 — a paper of a company's own draft in its portal.
+      ['DocumentCategory', 40],
       /*
        * 🔴 ADDED 2026-11-22 WITH MESSAGE 51 §1, AND IT IS NOT A PRECAUTION.
        *
@@ -184,10 +188,17 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
       'utf8',
     );
     const found = /@IsIn\(\[('pending'[^\]]*)\]/.exec(dto);
-    expect(found, 'the status @IsIn vocabulary was not found in the DTO').toBeTruthy();
-    const members = [...found![1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort();
+    expect(
+      found,
+      'the status @IsIn vocabulary was not found in the DTO',
+    ).toBeTruthy();
+    const members = [...found![1].matchAll(/'([a-z_]+)'/g)]
+      .map((m) => m[1])
+      .sort();
     expect(members.length, 'parsed no members out of the DTO').toBe(3);
-    expect(Object.keys(ENUM_LABEL.ScreeningMatchStatus).sort()).toEqual(members);
+    expect(Object.keys(ENUM_LABEL.ScreeningMatchStatus).sort()).toEqual(
+      members,
+    );
   });
 
   /*
@@ -208,7 +219,10 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
       'utf8',
     );
     const found = /export const CLAIM_DOC_TYPES = \[([^\]]*)\]/.exec(config);
-    expect(found, 'CLAIM_DOC_TYPES was not found in claim.config.ts').toBeTruthy();
+    expect(
+      found,
+      'CLAIM_DOC_TYPES was not found in claim.config.ts',
+    ).toBeTruthy();
     const members = [...found![1].matchAll(/'([a-z_]+)'/g)]
       .map((m) => m[1])
       .sort();
@@ -226,7 +240,9 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
 
   describe("decision 59's word has ONE home and ONE consumer", () => {
     it('`matchStatusPending` carries it, and it is the label the map points at', () => {
-      expect(ENUM_LABEL.ScreeningMatchStatus.pending).toBe('matchStatusPending');
+      expect(ENUM_LABEL.ScreeningMatchStatus.pending).toBe(
+        'matchStatusPending',
+      );
       expect(lookupOptional('AR', 'matchStatusPending')).toBe(PENDING_AR);
     });
 
@@ -290,7 +306,10 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
       const line = /patternType\s+String \/\/ (.+)/.exec(
         readFileSync(SCHEMA, 'utf8'),
       );
-      expect(line, 'the patternType vocabulary comment was not found').toBeTruthy();
+      expect(
+        line,
+        'the patternType vocabulary comment was not found',
+      ).toBeTruthy();
       const documented = line![1]
         .split('|')
         .map((v) => v.trim())
@@ -330,14 +349,18 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
         'the fallback renders no tooltip, so the stored value is dressed up as a name',
       ).toBe(true);
       expect(
-        screen.includes('ENUM_LABEL.TransactionMonitoringPattern[r.patternType]'),
+        screen.includes(
+          'ENUM_LABEL.TransactionMonitoringPattern[r.patternType]',
+        ),
         'the declared branch does not reach the label map',
       ).toBe(true);
     });
 
     it('the predicate is DERIVED from the map rather than a second list of five', () => {
       for (const key of Object.keys(ENUM_LABEL.TransactionMonitoringPattern)) {
-        expect(isDeclaredTransactionPattern(key), `${key} is declared`).toBe(true);
+        expect(isDeclaredTransactionPattern(key), `${key} is declared`).toBe(
+          true,
+        );
       }
       // The whole point of the fallback: a value nobody has decided a word for must be
       // recognised as undecided, never handed to `t()` as `undefined`.
@@ -381,11 +404,16 @@ describe('owner decision 60: three words for the em dash, and only three', () =>
   it('ships all three in BOTH languages, and the Arabic is hers verbatim', () => {
     for (const language of LANGUAGES) {
       for (const key of Object.keys(DECISION_60)) {
-        expect(lookupOptional(language, key), `${key} is missing in ${language}`).toBeTruthy();
+        expect(
+          lookupOptional(language, key),
+          `${key} is missing in ${language}`,
+        ).toBeTruthy();
       }
     }
     for (const [key, word] of Object.entries(DECISION_60)) {
-      expect(lookupOptional('AR', key), `${key}'s Arabic is not hers`).toBe(word);
+      expect(lookupOptional('AR', key), `${key}'s Arabic is not hers`).toBe(
+        word,
+      );
     }
   });
 
@@ -435,7 +463,9 @@ describe('owner decision 60: three words for the em dash, and only three', () =>
           .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
         for (const word of Object.values(DECISION_60)) {
           if (code.includes(word)) {
-            offenders.push(`${full.slice(WEB.length + 1).replace(/\\/g, '/')} spells «${word}»`);
+            offenders.push(
+              `${full.slice(WEB.length + 1).replace(/\\/g, '/')} spells «${word}»`,
+            );
           }
         }
       }
@@ -476,13 +506,21 @@ describe('owner decision 2026-11-04: the branch word says WHICH branch', () => {
    */
   const BARE = 'الفرع';
 
-  const arabicValues = (): { file: string; line: number; key: string; value: string }[] => {
+  const arabicValues = (): {
+    file: string;
+    line: number;
+    key: string;
+    value: string;
+  }[] => {
     const dir = join(__dirname, 'translations');
-    const out: { file: string; line: number; key: string; value: string }[] = [];
+    const out: { file: string; line: number; key: string; value: string }[] =
+      [];
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.ts'))) {
       const lines = readFileSync(join(dir, file), 'utf8').split('\n');
       lines.forEach((line, i) => {
-        const m = /^\s*([a-zA-Z][a-zA-Z0-9_]*)\s*:\s*'([^']*)'\s*,?\s*$/.exec(line);
+        const m = /^\s*([a-zA-Z][a-zA-Z0-9_]*)\s*:\s*'([^']*)'\s*,?\s*$/.exec(
+          line,
+        );
         if (m) out.push({ file, line: i + 1, key: m[1], value: m[2] });
       });
     }

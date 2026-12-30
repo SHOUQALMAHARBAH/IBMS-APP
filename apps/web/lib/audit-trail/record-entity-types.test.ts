@@ -66,9 +66,9 @@ describe('owner decision 53: every record type on both screens has a word', () =
     expect(
       makerChecker.length,
       'No entityType parsed out of maker-checker-pairs.config.ts. That is this parser breaking, ' +
-        'not the pairs going away — there are nineteen pairs across seventeen entity types ' +
-        '(NeedsAssessment carries two).',
-    ).toBe(17);
+        'not the pairs going away — there are twenty pairs across eighteen entity types ' +
+        '(NeedsAssessment carries three).',
+    ).toBe(18);
     expect(
       sla.length,
       /* 16 → 17 ON 2026-12-24: module 5's `rfq_quote_response` tracks an `RFQ` (owner decision
@@ -76,9 +76,11 @@ describe('owner decision 53: every record type on both screens has a word', () =
          17 → 18 ON 2026-12-27: module 4's link to the customer, `Mandate`.
          18 → 24 ON 2026-12-28: module 11's six waits.
          24 → 25 ON 2026-12-29: module 18's `lead_erasure_offer` tracks a `Lead` (decision 242/1);
-         `renewal_idle` tracks a `RenewalCase`, which was already counted. */
-      'No entityType parsed out of sla-registry.config.ts. Twenty-five entity types are tracked.',
-    ).toBe(25);
+         `renewal_idle` tracks a `RenewalCase`, which was already counted.
+         25 → 26 ON 2026-12-29: a paper uploaded in a form and not saved (decision 241/5).
+         26 → 27 ON 2026-12-30: a cheque and the day it is due. */
+      'No entityType parsed out of sla-registry.config.ts. Twenty-seven entity types are tracked.',
+    ).toBe(27);
   });
 
   it('the maker/checker map is TOTAL over the registry — nothing renders a member name', () => {
@@ -202,19 +204,19 @@ describe('closure B item 17: every maker/checker PAIR has a word', () => {
     ].map((m) => ({ entityType: m[1], pairLabel: m[2] }));
   }
 
-  it('parses the nineteen pairs — a clean nothing here is a broken parser', () => {
+  it('parses the twenty pairs — a clean nothing here is a broken parser', () => {
     const pairs = pairsIn();
     expect(
       pairs.length,
       'No (entityType, pairLabel) couple parsed out of maker-checker-pairs.config.ts. That is ' +
-        'this parser breaking, not the pairs going away — there are NINETEEN (module 11: backup deletion).',
-    ).toBe(19);
+        'this parser breaking, not the pairs going away — there are TWENTY (module 8: a debt closed uncollected).',
+    ).toBe(20);
     // And the couple really is the identity: two pairs share an entity.
     expect(
       new Set(pairs.map((p) => p.entityType)).size,
-      'Seventeen DISTINCT entity types across nineteen pairs — NeedsAssessment carries THREE. If ' +
-        'this is 19, the duplicates went away and the key could have been the entity alone.',
-    ).toBe(17);
+      'Eighteen DISTINCT entity types across twenty pairs — NeedsAssessment carries THREE. If ' +
+        'this is 20, the duplicates went away and the key could have been the entity alone.',
+    ).toBe(18);
   });
 
   it('the pair map is TOTAL over the registry — nothing renders a column pair', () => {
@@ -414,9 +416,7 @@ describe('owner decision 242: every declared act has words, in both directions',
     );
     const constants = new Map<string, string>();
     for (const source of sources) {
-      for (const m of source.matchAll(
-        /export const (\w+)\s*=\s*'([^']+)'/g,
-      )) {
+      for (const m of source.matchAll(/export const (\w+)\s*=\s*'([^']+)'/g)) {
         constants.set(m[1], m[2]);
       }
     }
@@ -437,9 +437,9 @@ describe('owner decision 242: every declared act has words, in both directions',
   }
 
   it('parses both sets — a clean nothing here is a broken parser', () => {
-    // All nineteen registry pairs are a constraint. (The policy issuer's pair, which spans two
+    // All twenty registry pairs are a constraint. (The policy issuer's pair, which spans two
     // tables, is not in the registry and cannot be declared.)
-    expect(enforcedPairs().length).toBe(19);
+    expect(enforcedPairs().length).toBe(20);
     expect(secondRowActs()).toEqual([
       { entity: 'DpiaAssessment', act: 'DpiaSignature_one_person_one_row' },
     ]);
@@ -524,9 +524,9 @@ describe('owner decision 242: a role is shown by the name the office gave it', (
   const t = (key: Parameters<typeof translate>[1]) => translate('AR', key);
 
   it('one of the eleven original roles keeps its translated word', () => {
-    expect(
-      roleDisplayName({ name: 'COMPLIANCE_OFFICER' }, t, 'AR'),
-    ).toBe(translate('AR', 'roleNameComplianceOfficer'));
+    expect(roleDisplayName({ name: 'COMPLIANCE_OFFICER' }, t, 'AR')).toBe(
+      translate('AR', 'roleNameComplianceOfficer'),
+    );
   });
 
   it('a role the office defined is shown by its own name in the reader’s language', () => {

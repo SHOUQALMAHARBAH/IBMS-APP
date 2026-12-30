@@ -7,6 +7,8 @@ export interface UpsertCustomerOnboardingDraftInput {
   createdByUserId: string;
   customerType: CustomerType | null;
   payloadEnc: string;
+  /** The uploaded papers this draft names. */
+  paperIds: readonly string[];
 }
 
 /**
@@ -50,50 +52,61 @@ export class CustomerOnboardingDraftRepository {
   async upsertForUser(
     input: UpsertCustomerOnboardingDraftInput,
   ): Promise<CustomerOnboardingDraft> {
-    const data = {
-      customerType: input.customerType,
-      payloadEnc: input.payloadEnc,
-    };
+    try {
+      return await this.writeWithItsPapers(input);
+    } catch (err) {
+      // P2002 = unique constraint. Another tab created the draft between the `updateMany` and the
+      // `create`. The row exists and carries the other tab's payload; this one is the later write,
+      // so it is run again and wins by updating rather than by failing the save.
+      if (
+        !(err instanceof Prisma.PrismaClientKnownRequestError) ||
+        err.code !== 'P2002'
+      ) {
+        throw err;
+      }
+      return this.writeWithItsPapers(input);
+    }
+  }
 
-    const updated = await this.prisma.client.customerOnboardingDraft.updateMany(
-      {
-        where: { createdByUserId: input.createdByUserId },
+  /**
+   * OWNER DECISION 241/5 — THE DRAFT AND THE MARK ON EACH PAPER IT NAMES, IN ONE TRANSACTION.
+   *
+   * The papers a draft names are inside its ciphertext, where the nightly deletion of unsaved papers
+   * cannot see them. So the mark is written here, with the draft: a paper named now is kept for as
+   * long as the draft is, and one named before and no longer goes back to its own seven days.
+   * ⛔ Only this person's own papers, and never one the rule already deleted.
+   */
+  private writeWithItsPapers(
+    input: UpsertCustomerOnboardingDraftInput,
+  ): Promise<CustomerOnboardingDraft> {
+    const { createdByUserId, paperIds, ...data } = input;
+    return this.prisma.client.$transaction(async (tx) => {
+      const { count } = await tx.customerOnboardingDraft.updateMany({
+        where: { createdByUserId },
         data,
-      },
-    );
-
-    if (updated.count === 0) {
-      try {
-        return await this.prisma.client.customerOnboardingDraft.create({
-          data: { createdByUserId: input.createdByUserId, ...data },
-        });
-      } catch (err) {
-        // P2002 = unique constraint. Another tab created the draft between the `updateMany` above
-        // and this `create`. The row exists and carries the other tab's payload; this one is the
-        // later write, so it wins by updating rather than by failing the save.
-        if (
-          !(err instanceof Prisma.PrismaClientKnownRequestError) ||
-          err.code !== 'P2002'
-        ) {
-          throw err;
-        }
-        await this.prisma.client.customerOnboardingDraft.updateMany({
-          where: { createdByUserId: input.createdByUserId },
-          data,
+      });
+      if (count === 0) {
+        await tx.customerOnboardingDraft.create({
+          data: { createdByUserId, ...data },
         });
       }
-    }
-
-    const draft = await this.findForUser(input.createdByUserId);
-    if (!draft) {
-      // Only reachable if the row was deleted between the write and this read -- another tab
-      // pressing «ابدأ من جديد». Saving a draft that no longer exists is not an error the person
-      // filling the form can act on, so it is re-created rather than reported.
-      return this.prisma.client.customerOnboardingDraft.create({
-        data: { createdByUserId: input.createdByUserId, ...data },
+      const draft = await tx.customerOnboardingDraft.findFirstOrThrow({
+        where: { createdByUserId },
       });
-    }
-    return draft;
+      await tx.unsavedPaper.updateMany({
+        where: { keptByDraftId: draft.id, paperId: { notIn: [...paperIds] } },
+        data: { keptByDraftId: null },
+      });
+      await tx.unsavedPaper.updateMany({
+        where: {
+          paperId: { in: [...paperIds] },
+          uploadedByUserId: createdByUserId,
+          deletedAt: null,
+        },
+        data: { keptByDraftId: draft.id },
+      });
+      return draft;
+    });
   }
 
   /** Returns how many rows went, so a caller can tell «discarded» from «there was nothing». */

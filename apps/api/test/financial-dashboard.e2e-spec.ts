@@ -2,7 +2,12 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { ensureRole, prisma } from './tenant-prisma';
+import {
+  ensureRole,
+  prisma,
+  rawPrisma,
+  TEST_ORGANIZATION_ID,
+} from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
@@ -295,14 +300,26 @@ describe('Financial Dashboard (e2e) — backlog Part E / Process #64', () => {
         receivedAt: daysAgo(10),
       },
     });
-    await prisma.remittance.create({
-      data: {
-        receiptId: remittedReceipt.id,
-        instalmentId: remittedInvoice.instalments[0].id,
-        insurerId: insurer.id,
-        amount: '900.000',
-        remittedAt: daysAgo(8),
-      },
+    // Module 8: what an instalment says has gone is what its remittances carry, checked when the
+    // transaction ends — so the two are written together, as the product writes them. The scoped
+    // client gives every call a transaction of its own, so this pair goes through the unscoped one.
+    await rawPrisma.$transaction(async (tx) => {
+      await tx.remittance.create({
+        data: {
+          organizationId: TEST_ORGANIZATION_ID,
+          receiptId: remittedReceipt.id,
+          instalmentId: remittedInvoice.instalments[0].id,
+          insurerId: insurer.id,
+          amount: '900.000',
+          // This invoice has no tax and no fees: the whole of it is premium.
+          premiumPart: '900.000',
+          remittedAt: daysAgo(8),
+        },
+      });
+      await tx.invoiceInstalment.update({
+        where: { id: remittedInvoice.instalments[0].id },
+        data: { remittedPremium: '900.000' },
+      });
     });
 
     // Commission: earned 300, paid 100 -> outstanding 200.

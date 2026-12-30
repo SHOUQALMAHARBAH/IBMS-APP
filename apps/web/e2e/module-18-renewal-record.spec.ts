@@ -1241,6 +1241,26 @@ test.describe('one renewal — the insurer’s notice', () => {
     );
   });
 
+  test('the bell opens the notice’s form for a paper left behind in it', async ({
+    page,
+  }) => {
+    await serve(page, record({ nextStep: 'RECORD_INSURER_NOTICE' }));
+    const papers = await mockPapers(page, undefined, [
+      { id: 'left-behind', fileName: 'notice.pdf', boxName: 'paperId' },
+    ]);
+    await open(page, ALL);
+    await page.goto('/renewal-cases/ren-1?unsavedPaper=left-behind');
+    const panel = page.getByTestId('renewal-insurer-notice-panel');
+    await panel.getByTestId('renewal-insurer-notice-paper-offer-use').click();
+    await expect(
+      panel.getByTestId('renewal-insurer-notice-paper-name'),
+    ).toHaveText('notice.pdf');
+    await choosePaper(panel, 'renewal-insurer-notice-paper', 'other.pdf');
+    await expect
+      .poll(() => papers.origins)
+      .toEqual([{ formPath: '/renewal-cases/ren-1', boxName: 'paperId' }]);
+  });
+
   test('an insurer that does not wish to renew is recorded with no terms; the api’s refusals are worded', async ({
     page,
   }) => {

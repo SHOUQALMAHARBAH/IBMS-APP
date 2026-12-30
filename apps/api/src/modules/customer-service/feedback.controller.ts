@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { FeedbackService } from './feedback.service';
 import { CreateFeedbackDto } from './dto/create-feedback.dto';
@@ -32,11 +32,5 @@ export class FeedbackController {
   @Get()
   list(@Query() query: ListFeedbackQueryDto) {
     return this.feedback.list(query);
-  }
-
-  @RequirePermissions('feedback.log')
-  @Get(':id')
-  get(@Param('id') id: string) {
-    return this.feedback.get(id);
   }
 }

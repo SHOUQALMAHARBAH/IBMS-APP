@@ -35,6 +35,12 @@ describe('buildFinancialDashboardSummary', () => {
         insurerName: 'National Insurance',
         insurerNameAr: 'شركة التأمين الوطنية',
         premiumAmount: d('2000.000'),
+        taxAmount: d('0'),
+        feesAmount: d('0'),
+        remittedPremium: d('0'),
+        remittedTax: d('0'),
+        remittedFees: d('0'),
+        insurerShareRule: 'PREMIUM_TAX_FEES',
         collectedAt: new Date('2026-08-20T00:00:00.000Z'),
         isOpeningBalance: false,
       },
@@ -79,6 +85,7 @@ describe('buildFinancialDashboardSummary', () => {
     const summary = buildFinancialDashboardSummary({
       now,
       asOf,
+      closedUncollected: new Prisma.Decimal(0),
       outstandingInvoices,
       obligations,
       remittances,
@@ -112,6 +119,7 @@ describe('buildFinancialDashboardSummary', () => {
     const summary = buildFinancialDashboardSummary({
       now: new Date('2026-09-07T00:00:00.000Z'),
       asOf: new Date('2026-09-01T00:00:00.000Z'),
+      closedUncollected: new Prisma.Decimal(0),
       outstandingInvoices: [],
       obligations: [],
       remittances: [],

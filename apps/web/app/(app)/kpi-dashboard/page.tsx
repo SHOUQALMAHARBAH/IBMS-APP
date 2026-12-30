@@ -27,7 +27,10 @@ import {
   dashSupportGrid,
 } from '../../../components/templates/templates.styles';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
-import { OpeningBalanceLine } from '../../../components/finance/OpeningBalances';
+import {
+  ClosedUncollectedLine,
+  OpeningBalanceLine,
+} from '../../../components/finance/OpeningBalances';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatMoney } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
@@ -259,6 +262,9 @@ export default function KpiDashboardPage() {
                   vocabulary={INVOICE_STATUS_LABEL_KEY}
                 />
                 <OpeningBalanceLine amount={summary.finance.openingBalancesJod} />
+                <ClosedUncollectedLine
+                  amount={summary.finance.closedUncollectedJod}
+                />
               </Card>
             </div>
 

@@ -38,6 +38,9 @@ export const ENCRYPTED_FIELDS = {
   // reads the row or a backup of it. The sheet marks it mandatory and says to store it
   // encrypted; this is that.
   Organization: ['ibanEnc'],
+  // Module 8 part 1 item 1 — the trust account's IBAN, for the reason the office's own is: the
+  // screen shows its last four characters and nothing more.
+  TrustAccount: ['ibanEnc'],
   InsuredPerson: ['nationalIdEnc', 'passportNumberEnc'],
   // Module 3 item 5. One column for the whole answer, as the onboarding draft is.
   CustomerDisability: ['payloadEnc'],

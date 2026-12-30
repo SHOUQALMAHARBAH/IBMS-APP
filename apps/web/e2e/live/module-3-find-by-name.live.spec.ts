@@ -63,7 +63,9 @@ async function registerPerson(page: Page, documentName?: string) {
     await expect(page.getByTestId('wizard-paper-name')).toHaveText(
       documentName,
     );
-    await page.getByRole('button', { name: 'إرفاق مستند' }).click();
+    await page.getByTestId('wizard-paper-kind').selectOption('OTHER');
+    // With the paper chosen and not saved yet, the step's button reads «احفظ مع الورقة» (241/5).
+    await page.getByRole('button', { name: 'احفظ مع الورقة' }).click();
     await expect(page.getByTestId('draft-remove-document')).toBeVisible();
   }
   await expect(async () => {

@@ -3,6 +3,7 @@ import { ONBOARDING_CONSENT_PURPOSE } from '../modules/customer/onboarding-conse
 import { Prisma } from '@ibms/db';
 import type {
   Customer,
+  CustomerPaperKind,
   CustomerSource,
   CustomerStatus,
   CustomerType,
@@ -143,6 +144,8 @@ export interface CreateInsuredPersonInput {
 export interface CreateCustomerDocumentInput {
   customerId: string;
   category: DocumentCategory;
+  /** Absent for a row an onboarding draft kept before the kind existed. */
+  customerPaperKind?: CustomerPaperKind;
   classification: DataClassification;
   paperId: string;
   uploadedByUserId: string;
@@ -968,6 +971,28 @@ export class CustomerRepository {
         ],
       },
     });
+  }
+
+  /**
+   * Says what a paper is. One conditional write on the kind that was read: of two people saying it at
+   * once the first is kept.
+   */
+  async sayDocumentKind(
+    customerId: string,
+    documentId: string,
+    from: CustomerPaperKind | null,
+    kind: CustomerPaperKind,
+  ): Promise<boolean> {
+    const { count } = await this.prisma.client.document.updateMany({
+      where: {
+        id: documentId,
+        customerId,
+        category: 'CUSTOMER_PAPER',
+        customerPaperKind: from,
+      },
+      data: { customerPaperKind: kind },
+    });
+    return count === 1;
   }
 
   findDocumentsByCustomerId(customerId: string): Promise<Document[]> {

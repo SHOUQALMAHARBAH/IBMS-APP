@@ -9,11 +9,44 @@ import {
 import { AuditService } from '../audit/audit.service';
 import { ScreeningOperationGateService } from '../customer/screening-operation-gate.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
-import { EndorsementRepository } from '../../repositories/endorsement.repository';
+import type { MoneyMovement } from '@ibms/db';
+import {
+  RefundMoneyRepository,
+  refundStanding,
+  type RefundMoneyRow,
+} from '../../repositories/refund-money.repository';
 import type { AuthenticatedUser } from '../auth/auth.types';
-import { formatMoney, quantizeMoney } from '../../common/money.util';
+import {
+  compareMoney,
+  formatMoney,
+  quantizeMoney,
+  sumMoney,
+} from '../../common/money.util';
+import { pageWindow } from '../../common/pagination';
+import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
+import { resolveInsurerNamePair } from '../../repositories/insurer-identity';
+import {
+  leftOf,
+  UnpaidPremiumRepository,
+} from '../../repositories/unpaid-premium.repository';
+import { InvoiceRepository } from '../../repositories/invoice.repository';
+import { voucherNumberText } from '../../repositories/money-paper';
+import { PaperService } from '../paper/paper.service';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
+import { noonInJordan } from './cheque.service';
+import { CollectionService } from './collection.service';
+import type {
+  DisburseRefundDto,
+  InsurerCreditDto,
+  KeepRefundDto,
+  RefundsQueryDto,
+  UseBalanceDto,
+} from './dto/refund-money.dto';
+import { moneyDay, isoDay } from './money-day';
+import { MoneyDeclarationService } from './money-declaration.service';
+import { MoneySettingsService } from './money-settings.service';
 import { refundNeedsApproval } from '../endorsement/endorsement.config';
-import { moneyMovementAuditSnapshot } from './finance.config';
+import { invoiceNumberOf, moneyMovementAuditSnapshot } from './finance.config';
 import { refusal } from '../../common/domain-refusal-codes';
 
 export interface RefundDisbursementView {
@@ -46,127 +79,402 @@ export interface RefundDisbursementView {
  *     endorsement never reached APPLIED describes a premium adjustment that
  *     was never made to the policy — paying it would return premium the
  *     client is still being charged.
- *  3. **The stamp and the movement of money are one transaction**, with the
- *     stamp status-conditional on `paidAt: null` — the same shape the `in`
- *     side (`InvoiceRepository.recordReceipt`) already uses.
+ *  3. **The stamp and the movement of money are one transaction**, under a lock on the refund's own
+ *     row, so two people cannot both pay it.
+ *
+ * MODULE 8 item 11: what the insurer gives back is recorded first as its own credit states it, the
+ * customer may ask the office to keep it, and paying him carries the means, the reference and the real day.
  */
 @Injectable()
 export class RefundService {
   private readonly logger = new Logger(RefundService.name);
 
   constructor(
-    private readonly endorsements: EndorsementRepository,
+    private readonly refunds: RefundMoneyRepository,
+    private readonly settings: MoneySettingsService,
+    private readonly collection: CollectionService,
+    private readonly papers: PaperService,
+    private readonly unpaid: UnpaidPremiumRepository,
     private readonly audit: AuditService,
+    private readonly declarations: MoneyDeclarationService,
+    private readonly invoices: InvoiceRepository,
     @Optional() private readonly screeningGate?: ScreeningOperationGateService,
   ) {}
 
-  async disburse(
+  /** Finance's own list: what is to be paid out, what the customer asked to keep, what was paid. */
+  async list(query: RefundsQueryDto) {
+    const window = pageWindow(query.page, query.pageSize);
+    const { rows, total, counts } = await this.refunds.list({
+      state: query.state ?? 'to_pay',
+      search: query.search,
+      only: query.only,
+      skip: window.skip,
+      take: window.take,
+    });
+    return {
+      items: rows.map(refundMoneyView),
+      total,
+      page: window.page,
+      pageSize: window.pageSize,
+      counts,
+    };
+  }
+
+  async get(refundId: string) {
+    return refundMoneyView(await this.load(refundId));
+  }
+
+  /** What the insurer gave back, copied from its own credit (owner decision 241/1). */
+  async recordCredit(
     refundId: string,
+    dto: InsurerCreditDto,
     actor: AuthenticatedUser,
-    /** Decision 235/3 — what the employee wrote when shown the screening warning. Optional. */
-    screeningWarningReason?: string,
-  ): Promise<RefundDisbursementView> {
-    const refund = await this.endorsements.findRefundById(refundId);
-    if (!refund) throw new NotFoundException(`Refund ${refundId} not found.`);
-
-    if (refund.paidAt !== null) {
-      throw new ConflictException(
-        `Refund ${refundId} was already disbursed on ${refund.paidAt.toISOString()}. A refund is paid once — there is no re-payment path.`,
-      );
-    }
-
-    const endorsement = refund.endorsement;
-    if (
-      endorsement.status !== 'APPLIED' &&
-      endorsement.status !== 'CLIENT_NOTIFIED'
-    ) {
+  ) {
+    const refund = await this.load(refundId);
+    this.assertApplied(refund);
+    const credit = {
+      premium: quantizeMoney(dto.premium),
+      tax: quantizeMoney(dto.tax),
+      fees: quantizeMoney(dto.fees),
+    };
+    if (compareMoney(sumMoney(Object.values(credit)), '0') <= 0) {
       throw new UnprocessableEntityException(
         refusal(
-          'REFUND_NEEDS_AN_APPLIED_ENDORSEMENT',
-          `Endorsement ${endorsement.id} is ${endorsement.status}; a refund is disbursed only once its premium adjustment has been APPLIED to the policy.`,
+          'COLLECTION_AMOUNT_NOT_POSITIVE',
+          'The credit must be more than zero.',
         ),
       );
     }
-
-    const amount = quantizeMoney(refund.amount);
-    if (refundNeedsApproval(amount) && refund.approvedByUserId === null) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'REFUND_NEEDS_APPROVAL',
-          `Refund ${refundId} (${formatMoney(amount)}) is at or above the approval threshold and has not been approved. Approve it via POST /refunds/${refundId}/approve first (maker/checker: never the raiser).`,
-        ),
-      );
-    }
-
-    const paidAt = new Date();
-    const result = await this.endorsements.recordRefundDisbursement({
+    const means = await this.settings.assertMeansUsable({
+      means: dto.means,
+      reference: dto.reference,
+      meansParty: dto.meansParty,
+      fromInsurer: true,
+    });
+    const written = await this.refunds.recordCredit({
       refundId,
-      customerId: endorsement.policy.customerId,
-      amount,
-      // Re-asserted in the conditional write, so a refund cannot be paid
-      // against an approval state that changed after the check above.
-      approvedByUserId: refund.approvedByUserId,
-      paidAt,
-      insurerId: endorsement.policy.insurerId,
-      policyId: endorsement.policyId,
+      credit,
+      occurredOn: moneyDay(dto.occurredOn),
+      means,
+      reference: dto.reference ?? null,
+      meansParty: dto.meansParty ?? null,
+      needsApproval: refundNeedsApproval,
       recordedByUserId: actor.id,
     });
-    if (!result) {
-      // 0 rows — a concurrent disbursement stamped paidAt first. Deterministic
-      // 409, matching the "already disbursed" branch above.
+    if (written.outcome === 'already_credited') {
       throw new ConflictException(
-        `Refund ${refundId} was disbursed concurrently by another request.`,
+        refusal(
+          'REFUND_ALREADY_CREDITED',
+          'What the insurer gave back on this refund is recorded already.',
+        ),
+      );
+    }
+    await this.auditRefund(refund, actor, {
+      creditPremium: formatMoney(credit.premium),
+      creditTax: formatMoney(credit.tax),
+      creditFees: formatMoney(credit.fees),
+      occurredOn: dto.occurredOn,
+      approvalAskedAgain: written.approvalAskedAgain,
+    });
+    await this.auditMovement(written.movement, actor);
+    return this.get(refundId);
+  }
+
+  /** Decision 225/4 — kept for him, on his consent. */
+  async keep(refundId: string, dto: KeepRefundDto, actor: AuthenticatedUser) {
+    const refund = await this.load(refundId);
+    this.assertApplied(refund);
+    if (!refundStanding(refund).isCredited) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'REFUND_NOT_WITH_THE_OFFICE_YET',
+          'The insurer has not given this money back yet, so there is nothing to keep.',
+        ),
+      );
+    }
+    this.assertApproved(refund);
+    await this.papers.assertUnfiled([dto.paperId], actor.id);
+    const kept = await this.refunds.keep({
+      refundId,
+      paperId: dto.paperId,
+      keptByUserId: actor.id,
+    });
+    if (!kept) throw this.changedMeanwhile();
+    await this.auditRefund(refund, actor, {
+      keptAsBalance: true,
+      keptConsentDocumentId: dto.paperId,
+    });
+    return this.get(refundId);
+  }
+
+  /** Later he pays an instalment with it: out to him, and in from him, each on its own paper. */
+  async useBalance(
+    refundId: string,
+    dto: UseBalanceDto,
+    actor: AuthenticatedUser,
+    networkAddress: string | null = null,
+  ) {
+    const refund = await this.load(refundId);
+    const amount = quantizeMoney(dto.amount);
+    if (compareMoney(amount, '0') <= 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'COLLECTION_AMOUNT_NOT_POSITIVE',
+          'amount must be greater than zero.',
+        ),
+      );
+    }
+    // Art. 16/ي/٨ — his balance pays a premium as any other money does, so the same question is asked.
+    const invoice = await this.invoices.findById(dto.invoiceId);
+    if (invoice?.customerId !== refund.endorsement.policy.customerId) {
+      throw new NotFoundException('Instalment not found.');
+    }
+    const declaration = await this.declarations.forCollecting(
+      invoice.policyId,
+      {
+        reason: dto.declarationReason,
+        acknowledged: dto.declarationAcknowledged,
+        networkAddress,
+      },
+      actor,
+    );
+    const at = new Date();
+    const written = await this.refunds.useBalance({
+      refundId,
+      invoiceId: dto.invoiceId,
+      instalmentId: dto.instalmentId,
+      amount,
+      at,
+      occurredOn: todayInJordan(at),
+      anotherPayment: dto.anotherPayment ?? false,
+      declared: declaration
+        ? await this.declarations.row(declaration, actor)
+        : null,
+      recordedByUserId: actor.id,
+    });
+    switch (written.outcome) {
+      case 'another_currency':
+        throw new UnprocessableEntityException(
+          refusal(
+            'BALANCE_PAYS_DINARS_ONLY',
+            'His balance is in dinars and this invoice is in another currency.',
+          ),
+        );
+      case 'not_kept':
+        throw this.changedMeanwhile();
+      case 'not_his_instalment':
+        throw new NotFoundException('Instalment not found.');
+      case 'more_than_the_balance':
+        throw new UnprocessableEntityException(
+          refusal(
+            'BALANCE_HOLDS_LESS',
+            `His balance is ${formatMoney(written.left)}.`,
+            { الموجود: formatMoney(written.left) },
+          ),
+        );
+      case 'receipt_refused':
+        if (written.receipt.outcome === 'looks_repeated') {
+          throw new ConflictException(
+            refusal(
+              'RECEIPT_LOOKS_REPEATED',
+              'The same amount was received on this instalment on the same day. Say it is another payment, or leave it.',
+            ),
+          );
+        }
+        if (written.receipt.outcome === 'cheque_waiting') {
+          throw new ConflictException(
+            refusal(
+              'INSTALMENT_WAITS_FOR_A_CHEQUE',
+              'A cheque in hand covers this instalment.',
+            ),
+          );
+        }
+        throw new UnprocessableEntityException(
+          refusal(
+            'BALANCE_DOES_NOT_FIT_THE_INSTALMENT',
+            'This instalment cannot take that amount: it is paid, cancelled, or less is left of it.',
+          ),
+        );
+    }
+    await this.auditRefund(refund, actor, {
+      usedOnInstalmentId: dto.instalmentId,
+      usedAmount: formatMoney(amount),
+    });
+    await this.auditMovement(written.out, actor);
+    await this.collection.afterReceiptOn(
+      dto.invoiceId,
+      dto.instalmentId,
+      written.receipt,
+      actor,
+    );
+    return this.get(refundId);
+  }
+
+  /** What this customer still owes, instalment by instalment, whichever policy it is on. */
+  async instalmentsHeOwes(refundId: string) {
+    const refund = await this.load(refundId);
+    const rows = await this.unpaid.owedBy(refund.endorsement.policy.customerId);
+    return rows.map((n) => ({
+      instalmentId: n.id,
+      invoiceId: n.invoice.id,
+      invoiceNumber: invoiceNumberOf(n.invoice),
+      policyNumber: n.invoice.policy?.policyNumber ?? null,
+      sequence: n.sequence,
+      instalmentCount: n.invoice._count.instalments,
+      dueDate: isoDay(n.dueDate),
+      left: formatMoney(leftOf(n)),
+    }));
+  }
+
+  async consentPaper(refundId: string, actor: AuthenticatedUser) {
+    const refund = await this.load(refundId);
+    return this.papers.openNamed(refund.keptConsentDocumentId, actor.id);
+  }
+
+  async disburse(
+    refundId: string,
+    dto: DisburseRefundDto,
+    actor: AuthenticatedUser,
+  ): Promise<RefundDisbursementView> {
+    const refund = await this.load(refundId);
+    const { left } = refundStanding(refund);
+    if (compareMoney(left, '0') <= 0) {
+      throw new ConflictException(
+        refusal(
+          'REFUND_ALREADY_PAID',
+          'Nothing is left to pay of this refund.',
+        ),
+      );
+    }
+    this.assertApplied(refund);
+    this.assertApproved(refund);
+    const occurredOn = moneyDay(dto.paidOn);
+    const means = await this.settings.assertMeansUsable({
+      means: dto.means,
+      reference: dto.reference,
+      outgoing: true,
+    });
+    const result = await this.refunds.payOut({
+      refundId,
+      left,
+      // Read again under the lock, so a refund cannot be paid against an approval that changed.
+      approvedByUserId: refund.approvedByUserId,
+      paidAt: noonInJordan(occurredOn),
+      occurredOn,
+      means,
+      reference: dto.reference ?? null,
+      recordedByUserId: actor.id,
+    });
+    if (result.outcome === 'changed') throw this.changedMeanwhile();
+    if (result.outcome === 'cheque_not_written') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'OUTGOING_CHEQUE_NOT_WRITTEN',
+          `No cheque of ${formatMoney(left)} with this number was written to this customer.`,
+          { المبلغ: formatMoney(left) },
+        ),
       );
     }
 
     // MODULE 15 item 7 — a payment out asks whether the customer's sanctions screening is valid.
-    // A warning is recorded with what was wrong; the payment is never refused by it, and no
-    // amount, ledger line or approval rule here is touched.
+    // A warning is recorded with what was wrong; the payment is never refused by it.
     await this.screeningGate?.check({
-      customerId: endorsement.policy.customerId,
+      customerId: refund.endorsement.policy.customerId,
       operation: 'PAYMENT_OUT',
       entityType: 'Refund',
       entityId: refundId,
       actorUserId: actor.id,
-      reason: screeningWarningReason,
+      reason: dto.screeningWarningReason,
     });
-
-    // Money as fixed 3dp strings, the maker/checker ids, and the ledger
-    // pointer — never `reason` free text (endorsement.config.ts's
-    // refundAuditSnapshot convention).
-    await this.safeAudit({
-      userId: actor.id,
-      action: 'UPDATE',
-      entityType: 'Refund',
-      entityId: refundId,
-      afterValue: {
-        refundId,
-        endorsementId: refund.endorsementId,
-        policyId: endorsement.policyId,
-        customerId: endorsement.policy.customerId,
-        amount: formatMoney(amount),
-        raisedByUserId: refund.raisedByUserId,
-        approvedByUserId: refund.approvedByUserId,
-        approvalThresholdMatrixLevel: refund.approvalThresholdMatrixLevel,
-        paidAt: paidAt.toISOString(),
-        moneyMovementId: result.movement.id,
-      },
+    await this.auditRefund(refund, actor, {
+      amount: formatMoney(left),
+      paidAt: result.paidAt.toISOString(),
+      moneyMovementId: result.movement.id,
     });
-    await this.safeAudit({
-      userId: actor.id,
-      action: 'CREATE',
-      entityType: 'MoneyMovement',
-      entityId: result.movement.id,
-      afterValue: moneyMovementAuditSnapshot(result.movement),
-    });
-
+    await this.auditMovement(result.movement, actor);
     return {
       id: refundId,
       endorsementId: refund.endorsementId,
-      amount: formatMoney(amount),
-      paidAt: paidAt.toISOString(),
+      amount: formatMoney(left),
+      paidAt: result.paidAt.toISOString(),
       moneyMovementId: result.movement.id,
     };
+  }
+
+  private assertApplied(refund: RefundMoneyRow): void {
+    const { status, id } = refund.endorsement;
+    if (status !== 'APPLIED' && status !== 'CLIENT_NOTIFIED') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'REFUND_NEEDS_AN_APPLIED_ENDORSEMENT',
+          `Endorsement ${id} is ${status}; a refund is disbursed only once its premium adjustment has been APPLIED to the policy.`,
+        ),
+      );
+    }
+  }
+
+  private assertApproved(refund: RefundMoneyRow): void {
+    if (
+      refundNeedsApproval(refund.amount) &&
+      refund.approvedByUserId === null
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'REFUND_NEEDS_APPROVAL',
+          `Refund ${refund.id} (${formatMoney(refund.amount)}) is at or above the approval threshold and has not been approved. Approve it via POST /refunds/${refund.id}/approve first (maker/checker: never the raiser).`,
+        ),
+      );
+    }
+  }
+
+  private changedMeanwhile() {
+    return new ConflictException(
+      refusal(
+        'REFUND_CHANGED_MEANWHILE',
+        'This refund changed a moment ago. Open it again.',
+      ),
+    );
+  }
+
+  private async load(id: string): Promise<RefundMoneyRow> {
+    const refund = await this.refunds.find(id);
+    if (!refund) throw new NotFoundException(`Refund ${id} not found.`);
+    return refund;
+  }
+
+  private auditRefund(
+    refund: RefundMoneyRow,
+    actor: AuthenticatedUser,
+    afterValue: Record<string, unknown>,
+  ) {
+    const { policy } = refund.endorsement;
+    return this.safeAudit({
+      userId: actor.id,
+      action: 'UPDATE',
+      entityType: 'Refund',
+      entityId: refund.id,
+      customerId: policy.customerId,
+      afterValue: {
+        refundId: refund.id,
+        endorsementId: refund.endorsementId,
+        policyId: policy.id,
+        customerId: policy.customerId,
+        raisedByUserId: refund.raisedByUserId,
+        approvedByUserId: refund.approvedByUserId,
+        approvalThresholdMatrixLevel: refund.approvalThresholdMatrixLevel,
+        ...afterValue,
+      },
+    });
+  }
+
+  private auditMovement(movement: MoneyMovement, actor: AuthenticatedUser) {
+    return this.safeAudit({
+      userId: actor.id,
+      action: 'CREATE',
+      entityType: 'MoneyMovement',
+      entityId: movement.id,
+      afterValue: moneyMovementAuditSnapshot(movement),
+    });
   }
 
   /** Audit failures never fail the request — the write has already committed
@@ -180,4 +488,50 @@ export class RefundService {
       );
     }
   }
+}
+
+export function refundMoneyView(row: RefundMoneyRow) {
+  const { policy } = row.endorsement;
+  const insurer = resolveInsurerNamePair(policy.insurer);
+  const standing = refundStanding(row);
+  return {
+    id: row.id,
+    amount: formatMoney(row.amount),
+    /** What is still the customer's of it. */
+    left: formatMoney(standing.left),
+    reason: row.reason,
+    createdAt: row.createdAt.toISOString(),
+    endorsementStatus: row.endorsement.status,
+    ready:
+      row.endorsement.status === 'APPLIED' ||
+      row.endorsement.status === 'CLIENT_NOTIFIED',
+    needsApproval:
+      refundNeedsApproval(row.amount) && row.approvedByUserId === null,
+    customerId: policy.customer.id,
+    customerName: policy.customer.legalName,
+    policyId: policy.id,
+    policyNumber: policy.policyNumber,
+    insuranceLine: policy.insuranceLine,
+    insuranceLineAr: insuranceLineNameAr(policy),
+    insurerName: insurer.name,
+    insurerNameAr: insurer.nameAr,
+    credit: row.creditPremium && {
+      premium: formatMoney(row.creditPremium),
+      tax: formatMoney(row.creditTax ?? '0'),
+      fees: formatMoney(row.creditFees ?? '0'),
+    },
+    creditedAmount: standing.isCredited ? formatMoney(standing.credited) : null,
+    keptAsBalanceAt: row.keptAsBalanceAt?.toISOString() ?? null,
+    paidAt: row.paidAt?.toISOString() ?? null,
+    movements: row.moneyMovements.map((m) => ({
+      id: m.id,
+      kind: m.kind,
+      amount: formatMoney(m.amount),
+      occurredOn: isoDay(m.occurredAt),
+      voucherNumber: m.voucher ? voucherNumberText(m.voucher) : null,
+      means: m.voucher?.means ?? null,
+      reference: m.voucher?.reference ?? null,
+      fromBalance: m.voucher?.nonBank ?? false,
+    })),
+  };
 }

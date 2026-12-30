@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { OpenForUnsavedPaper } from '../../../components/paper/OfferedPapers';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
   CONSENT_PURPOSES,
@@ -341,6 +342,8 @@ export default function ConsentPage() {
 
   return (
     <main style={pageStackStyle}>
+      {/* The bell: a signed consent paper was uploaded and not saved. */}
+      <OpenForUnsavedPaper onArrive={() => setPanelOpen(true)} />
       {/*
         * `ListPage` — owner decision 195 ruling 1. Her note is «بدي فيها بيانات».
         *
@@ -717,6 +720,7 @@ export default function ConsentPage() {
                   value={signedPaper}
                   onChange={setSignedPaper}
                   onBusyChange={setPaperBusy}
+                  formAddress="/consent"
                 />
 
                 {/*

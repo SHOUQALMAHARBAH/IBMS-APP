@@ -26,6 +26,11 @@ import { orphanListStyle } from './form.styles';
 import { formInteractiveFieldsetStyle } from './design-system.styles';
 import { FormErrors, type FormErrorState } from './form-errors';
 import type { DataAttributes } from './data-attributes';
+import { SavesWithPaper } from './save-with-paper';
+import {
+  subscribeUnsavedPapers,
+  unsavedPapersWithin,
+} from '../../lib/paper/unsaved-papers';
 
 /*
  * THE FORM, AND IT EXISTS TO KILL ONE ENGLISH SENTENCE — «Please fill out this field».
@@ -290,10 +295,23 @@ export function Form({
     getIsInteractiveOnTheServer,
   );
 
+  /*
+   * OWNER DECISION 241/5 — whether a paper box inside this form holds a paper that is not saved yet.
+   * The save button says so (`SavesWithPaper`), and the form's foot stays in sight while it does
+   * (`[data-saves-with-paper]` in `globals.css`). Asked of the one list every box writes to, so no
+   * screen passes anything.
+   */
+  const savesWithPaper = useSyncExternalStore(
+    subscribeUnsavedPapers,
+    () => unsavedPapersWithin(ref.current).length > 0,
+    () => false,
+  );
+
   const summary = fieldSummaryLine(errors, t);
   const unshown = orphans.filter((name) => name in errors);
 
   return (
+    <SavesWithPaper.Provider value={savesWithPaper}>
     <FormErrors.Provider value={value}>
       {/*
         🔴 `method="post"` — AND IT IS A CREDENTIAL FIX, NOT A FORMALITY.
@@ -332,6 +350,7 @@ export function Form({
         noValidate
         onSubmit={submit}
         style={style}
+        data-saves-with-paper={savesWithPaper ? 'true' : undefined}
         {...dataAttributes}
       >
         {/*
@@ -401,5 +420,6 @@ export function Form({
         </fieldset>
       </form>
     </FormErrors.Provider>
+    </SavesWithPaper.Provider>
   );
 }

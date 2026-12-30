@@ -569,10 +569,11 @@ export class GatePolicyOfficeService {
         otherData: orLeft(content.otherData),
       },
       parties: (row.parties as unknown as GateParty[]).map(
-        ({ role, fullName, address }) => ({
+        ({ role, fullName, address, sharePercent }) => ({
           role,
           fullName,
           address: orLeft(address),
+          sharePercent: orLeft(sharePercent),
         }),
       ),
       missingContentReason: reasons.missingContentReason,

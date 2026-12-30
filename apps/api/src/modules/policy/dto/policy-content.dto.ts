@@ -17,6 +17,7 @@ import {
   trimmedOrUndefined,
 } from '../../../common/dto.util';
 import {
+  BENEFICIARY_SHARE_PATTERN,
   LOSS_REPORTING_UNITS,
   type LossReportingUnit,
 } from '../policy-content.config';
@@ -99,6 +100,12 @@ export class PolicyPersonDto {
   @IsString()
   @MaxLength(500)
   address?: string;
+
+  /** Decision 241/4 — a beneficiary's share in per cent (`"33.34"`). Optional; all of them or none. */
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @Matches(BENEFICIARY_SHARE_PATTERN)
+  sharePercent?: string;
 }
 
 export class PolicyPartyDto extends PolicyPersonDto {

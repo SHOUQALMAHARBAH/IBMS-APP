@@ -133,7 +133,8 @@ export function CustomerContactCorrection({
   return (
     <Card
       title={t('customerCorrectHeading')}
-      style={{ display: 'grid', gap: 'var(--space-2)', maxWidth: '32rem' }}
+      style={{ maxWidth: '32rem' }}
+      contentStyle={{ display: 'grid', gap: 'var(--space-2)' }}
       data-testid="customer-correct-form"
     >
       <p style={muted}>{t('customerCorrectIntro')}</p>

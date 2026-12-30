@@ -7,7 +7,10 @@ import {
   Post,
   Query,
   StreamableFile,
+  Req,
 } from '@nestjs/common';
+import type { Request } from 'express';
+import { clientIpForRecord } from '../../common/client-ip';
 import { ApiTags } from '@nestjs/swagger';
 import { InvoiceService } from './invoice.service';
 import { CollectionService } from './collection.service';
@@ -76,8 +79,14 @@ export class InvoiceController {
     @Param('id') id: string,
     @Body() dto: RecordReceiptDto,
     @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
   ) {
-    return this.collection.recordReceipt(id, dto, user);
+    return this.collection.recordReceipt(
+      id,
+      dto,
+      user,
+      clientIpForRecord(request),
+    );
   }
 
   /** Process 32 — confirm that what was collected on an instalment is its amount. The invoice is
@@ -92,7 +101,7 @@ export class InvoiceController {
     return this.collection.reconcile(id, dto ?? {}, user);
   }
 
-  /** Process 32 — remit an instalment's whole premium to the insurer (gross — module 7), with its
+  /** Process 32 — remit an instalment's premium, tax and fees to the insurer (gross), with its
    * movement of money. The invoice is REMITTED once every instalment was sent. */
   @RequirePermissions('remittance.record')
   @Post(':id/remittance')

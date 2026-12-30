@@ -72,6 +72,13 @@ export interface ConfirmDialogProps extends DataAttributes {
   cancelLabel: string;
   onConfirm: () => void;
   onCancel: () => void;
+  /**
+   * A THIRD ANSWER, for the one question that has three — leaving a form that holds an unsaved paper
+   * (owner decision 241/5): save, leave and delete the paper, or stay. It stands between the other
+   * two, and it is the destructive one of the three.
+   */
+  alternativeLabel?: string;
+  onAlternative?: () => void;
   /** `danger` for a destroying act, `primary` for a publishing one. */
   tone?: 'danger' | 'primary';
   busy?: boolean;
@@ -87,6 +94,8 @@ export function ConfirmDialog({
   cancelLabel,
   onConfirm,
   onCancel,
+  alternativeLabel,
+  onAlternative,
   tone = 'danger',
   busy = false,
   testId = 'confirm-dialog',
@@ -189,6 +198,16 @@ export function ConfirmDialog({
           <Button ref={cancelButton} variant="secondary" onClick={cancel} disabled={busy}>
             {cancelLabel}
           </Button>
+          {alternativeLabel && onAlternative ? (
+            <Button
+              variant="danger"
+              onClick={onAlternative}
+              loading={busy}
+              data-confirm-alternative="true"
+            >
+              {alternativeLabel}
+            </Button>
+          ) : null}
           <Button
             variant={tone === 'danger' ? 'danger' : 'primary'}
             onClick={onConfirm}

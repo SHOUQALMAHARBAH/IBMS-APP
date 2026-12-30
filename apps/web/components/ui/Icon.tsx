@@ -293,6 +293,55 @@ const PATHS = {
       <path d="M7 21v-3a5 5 0 0 1 10 0v3" />
     </>
   ),
+  /** The trust account: money kept for others. */
+  safe: (
+    <>
+      <path d="M4 4h16v14H4z" />
+      <path d="M6 18v2" />
+      <path d="M18 18v2" />
+      <path d="M12 8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" />
+      <path d="M12 5.5V8" />
+      <path d="M12 14v2.5" />
+    </>
+  ),
+  /** A cheque, with its line for the amount and its signature. */
+  cheque: (
+    <>
+      <path d="M2 6h20v12H2z" />
+      <path d="M5 10h8" />
+      <path d="M5 14h4" />
+      <path d="M14 15c1-2 2-2 2.5-.5S18 16 19.5 13.5" />
+    </>
+  ),
+  /** A date that passed with nothing paid. */
+  'calendar-x': (
+    <>
+      <path d="M4 5h16v16H4z" />
+      <path d="M8 3v4" />
+      <path d="M16 3v4" />
+      <path d="M4 10h16" />
+      <path d="m10 13 4 4" />
+      <path d="m14 13-4 4" />
+    </>
+  ),
+  /** Money that goes back to a customer. */
+  'cash-back': (
+    <>
+      <path d="M9 5 5 9l4 4" />
+      <path d="M5 9h9a5 5 0 0 1 0 10H8" />
+      <path d="M12 14h.01" />
+    </>
+  ),
+  /** The means of payment an office uses. */
+  'card-settings': (
+    <>
+      <path d="M2 5h20v8" />
+      <path d="M2 5v13h10" />
+      <path d="M2 9h20" />
+      <path d="M18 16v6" />
+      <path d="M15 19h6" />
+    </>
+  ),
   /** A queue somebody works through. */
   inbox: (
     <>
@@ -424,6 +473,14 @@ const PATHS = {
       <circle cx="12" cy="12" r="9" />
       <circle cx="12" cy="12" r="5" />
       <circle cx="12" cy="12" r="1" />
+    </>
+  ),
+  'transfer-out': (
+    <>
+      <path d="M3 6h13" />
+      <path d="M13 3l3 3-3 3" />
+      <path d="M21 11v8H3v-8" />
+      <path d="M7 15h4" />
     </>
   ),
   trend: (

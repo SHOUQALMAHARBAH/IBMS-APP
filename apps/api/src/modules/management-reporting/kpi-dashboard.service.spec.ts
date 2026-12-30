@@ -16,6 +16,7 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
     sumOutstandingInvoiced: vi
       .fn()
       .mockResolvedValue(new Prisma.Decimal('1200.500')),
+    sumClosedUncollected: vi.fn().mockResolvedValue(new Prisma.Decimal('70')),
     sumCommissionSince: vi.fn().mockResolvedValue(null),
     ...over.repo,
   };
@@ -37,6 +38,8 @@ describe('KpiDashboardService.summary (Process 58)', () => {
     expect(summary.policy.totalIssuedPremiumJod).toBe('50000.000');
     expect(summary.finance.outstandingInvoicedJod).toBe('1200.500');
     expect(summary.finance.commissionThisMonthJod).toBe('0.000');
+    // A debt nobody will collect stands under its own name, and in no other figure.
+    expect(summary.finance.closedUncollectedJod).toBe('70.000');
     expect(summary.customerService.openServiceRequests).toBe(3);
     expect(summary.complianceRisk.openRiskRegisterItems).toBe(1);
     expect(summary.complianceRisk.openIncidents).toBe(0);

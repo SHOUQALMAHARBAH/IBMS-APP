@@ -778,6 +778,7 @@ describe('CustomerService', () => {
           {
             classification: 'CONFIDENTIAL',
             paperId: 'paper-1',
+            kind: 'OTHER',
           },
           makeUser({ id: 'sales-1' }),
         ),
@@ -797,12 +798,16 @@ describe('CustomerService', () => {
         {
           classification: 'HIGHLY_CONFIDENTIAL',
           paperId: 'paper-1',
+          kind: 'PASSPORT',
         },
         makeUser({ id: 'sales-1' }),
       );
 
       expect(mocks.createDocument).toHaveBeenCalledWith(
-        expect.objectContaining({ category: 'CUSTOMER_PAPER' }),
+        expect.objectContaining({
+          category: 'CUSTOMER_PAPER',
+          customerPaperKind: 'PASSPORT',
+        }),
       );
       expect(document.category).toBe('CUSTOMER_PAPER');
     });

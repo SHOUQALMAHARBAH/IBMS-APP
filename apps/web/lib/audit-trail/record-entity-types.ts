@@ -63,6 +63,7 @@ export const MAKER_CHECKER_ENTITY_LABEL = {
   // --- the six decision 41 already worded, pointed at the SAME keys it uses, so the two maps
   //     cannot drift into two words for one entity.
   BackupDeletionRequest: 'm11aKindBackupDeletionRequest',
+  UncollectedDebtClosure: 'm8KindDebtClosure',
   Complaint: 'complaintsHeading',
   DataSubjectRequest: 'dsrHeading',
   /** BROADER — the whole retention-and-disposal module. Decision 41's own choice, kept. */
@@ -119,6 +120,8 @@ export const SLA_ENTITY_LABEL = {
   /** MODULE 18 (decision 242/1) — the twenty-fifth: a lead who never became a customer is
    *  offered for erasure a year after the last contact. BROADER — the leads screen's own word. */
   Lead: 'leadsHeading',
+  /** MODULE 8 — the twenty-seventh: the day a cheque is due. */
+  Cheque: 'm8ChNav',
   /** MODULE 5 — the seventeenth: the quote-response period is tracked on a request for quotes.
    *  The nav's own word for that screen, so `/sla-dashboard` and the rail say the same thing. */
   RFQ: 'navRfqs',
@@ -131,6 +134,7 @@ export const SLA_ENTITY_LABEL = {
   LegacyImportIssue: 'slaProcRefusedImportRow',
   RecordDeletionNotice: 'slaProcDeletionNoticeLead',
   ReplacedMedicalReport: 'slaProcReplacedReport',
+  UnsavedPaper: 'unsavedPaperAuditKind',
   Employee: 'empHeading',
 
   // --- the nine batch eight reported as wordless.
@@ -229,6 +233,8 @@ export const MAKER_CHECKER_PAIR_LABEL = {
     'icPairDisposalBatch',
   'BackupDeletionRequest::requestedByUserId / decidedByUserId':
     'icPairBackupDeletion',
+  'UncollectedDebtClosure::requestedByUserId / decidedByUserId':
+    'icPairDebtClosure',
   'RetentionScheduleItem::setByUserId / confirmedByLegalCounselByUserId':
     'icPairRetentionScheduleItem',
   'DataSharingApproval::requestedByUserId / approvedByUserId':

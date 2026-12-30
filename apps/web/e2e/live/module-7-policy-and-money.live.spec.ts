@@ -32,6 +32,7 @@ interface LiveInstalment {
   amount: string;
   premiumAmount: string;
   outstandingAmount: string;
+  insurerShare: { total: string };
 }
 
 interface LiveInvoice {
@@ -397,12 +398,15 @@ test.describe('live — module 7: the policy, its invoice and its money', () => 
     const reconcile = page.locator(
       `[data-reconcile="${invoiceId}"][data-instalment="1"]`,
     );
-    const remit = page.locator(
-      `[data-record-remittance="${invoiceId}"][data-instalment="1"]`,
+    const openRemittance = page.locator(
+      `[data-open-remittance="${invoiceId}"][data-instalment="1"]`,
     );
     await reconcile.click();
-    await expect(remit).toBeVisible({ timeout: 30_000 });
-    await remit.click();
+    await expect(openRemittance).toBeVisible({ timeout: 30_000 });
+    await openRemittance.click();
+    // Module 8 — the transfer carries its real day and the bank's reference (decision 241/3).
+    await page.getByTestId('transfer-means-reference').fill(`M7-OUT-${STAMP}`);
+    await page.locator(`[data-record-remittance="${invoiceId}"]`).click();
     await expect
       .poll(async () => Number((await invoiceOf(invoiceId)).remittedAmount), {
         timeout: 30_000,
@@ -410,8 +414,11 @@ test.describe('live — module 7: the policy, its invoice and its money', () => 
       .toBeGreaterThan(0);
 
     const invoice = await invoiceOf(invoiceId);
-    // The company is sent the whole premium of that part: the commission is taken out of nothing.
-    expect(invoice.remittedAmount).toBe(invoice.instalments[0].premiumAmount);
+    // The company is sent the whole of that part, with its tax and fees (decision 241/1): the
+    // commission is taken out of nothing.
+    expect(invoice.remittedAmount).toBe(
+      invoice.instalments[0].insurerShare.total,
+    );
     for (const movement of invoice.movements) {
       expect(movement.fromSide, movement.kind).toBeTruthy();
       expect(movement.toSide, movement.kind).toBeTruthy();

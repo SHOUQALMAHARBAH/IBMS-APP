@@ -10,6 +10,7 @@ import {
   type GatePolicyVersion,
   type IssuanceView,
 } from '../../lib/gate/gate-policy-company-api';
+import { OpenForUnsavedPaper } from '../paper/OfferedPapers';
 import { PaperUpload } from '../paper/PaperUpload';
 import { Badge, Button, Form, Note, SidePanel, type BadgeTone } from '../ui';
 import { Ltr } from '../ui/Ltr';
@@ -64,11 +65,13 @@ function standingOf(version: GatePolicyVersion): Standing {
  * another file.
  */
 export function CompanyPolicyVersions({
+  requestId,
   versions,
   canIssue,
   canOpenMedical,
   onChanged,
 }: {
+  requestId: string;
   versions: readonly GatePolicyVersion[];
   canIssue: boolean;
   canOpenMedical: boolean;
@@ -79,6 +82,11 @@ export function CompanyPolicyVersions({
   const [again, setAgain] = useState<string | null>(null);
   const [paper, setPaper] = useState<UploadedPaper | null>(null);
 
+  function openAgain(id: string) {
+    act.clearError();
+    setPaper(null);
+    setAgain(id);
+  }
   async function sendAgain() {
     if (again === null) return;
     const ok = await act.run('m19CiSendAgainError', () =>
@@ -89,6 +97,13 @@ export function CompanyPolicyVersions({
 
   return (
     <div style={ciStackStyle} data-testid="company-policy-versions">
+      <OpenForUnsavedPaper
+        onArrive={(address) => {
+          const failed = versions.find((v) => v.id === address.get('again'));
+          if (failed && canIssue && standingOf(failed) === 'FAILED')
+            openAgain(failed.id);
+        }}
+      />
       {versions.map((version) => {
         const standing = standingOf(version);
         const failure = lastTry(version);
@@ -122,11 +137,7 @@ export function CompanyPolicyVersions({
                 <Button
                   variant="primary"
                   size="sm"
-                  onClick={() => {
-                    act.clearError();
-                    setPaper(null);
-                    setAgain(version.id);
-                  }}
+                  onClick={() => openAgain(version.id)}
                   data-testid={`company-policy-send-again-${version.id}`}
                 >
                   {t('m19CiSendAgain')}
@@ -239,10 +250,16 @@ export function CompanyPolicyVersions({
               name="policyFile"
               value={paper}
               onChange={setPaper}
+              formAddress={`/company-gate/${requestId}?tab=issuance&again=${again}`}
               testId="company-send-again-file"
             />
             <div data-act-submit="">
-              <Button type="submit" variant="primary" disabled={act.busy}>
+              <Button
+                type="submit"
+                name="send"
+                variant="primary"
+                disabled={act.busy}
+              >
                 {t('m19CiSendAgain')}
               </Button>
             </div>

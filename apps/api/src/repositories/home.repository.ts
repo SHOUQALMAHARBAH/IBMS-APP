@@ -15,6 +15,7 @@ import { nextAssessmentDue } from '../modules/aml-program/aml-program.config';
 import type { HomeWorkKind } from '../modules/home/home.config';
 import type { HomeWorkRecord } from '../modules/home/home-work-records.config';
 import { PrismaService } from '../prisma/prisma.service';
+import { waitingForInsurer } from './waiting-for-insurer';
 import { SYSTEM_ACCOUNT_EMAIL } from '../common/org-context/per-organization.runner';
 import { WORKFLOW_TRANSITIONS } from '../modules/workflow/workflow-transitions.config';
 import { CLAIM_OPEN_STATUSES } from '../modules/claim/claim.config';
@@ -147,20 +148,6 @@ function claimsCompanyLateWhere(
     ...(ownerUserId ? { customer: { ownerUserId } } : {}),
   };
 }
-
-/** Module 7 item 5 — an instalment the customer paid whole whose premium has not gone to the insurer. */
-const COLLECTED_AND_NOT_REMITTED = {
-  collectedAt: { not: null },
-  remittance: { is: null },
-  // An opening balance that names no company waits for nobody (module 7 item 16).
-  invoice: {
-    status: { not: 'CANCELLED' },
-    OR: [
-      { policyId: { not: null } },
-      { openingBalance: { insurerId: { not: null } } },
-    ],
-  },
-} satisfies Prisma.InvoiceInstalmentWhereInput;
 
 @Injectable()
 export class HomeRepository {
@@ -441,6 +428,7 @@ export class HomeRepository {
         LEFT JOIN "Receipt" r ON r."instalmentId" = n.id
         WHERE n."dueDate" < ${todayUtcMidnight}
           AND i.status <> 'CANCELLED'
+          AND NOT instalment_owed_no_more(n.id, now()::timestamp)
         GROUP BY i.id, n.id
         HAVING COALESCE(SUM(r.amount), 0) < n.amount
       ) AS overdue
@@ -491,6 +479,7 @@ export class HomeRepository {
           SELECT n."invoiceId", n."dueDate"
           FROM "InvoiceInstalment" n
           LEFT JOIN "Receipt" r ON r."instalmentId" = n.id
+          WHERE NOT instalment_owed_no_more(n.id, now()::timestamp)
           GROUP BY n.id
           HAVING COALESCE(SUM(r.amount), 0) < n.amount
         ) AS owed ON owed."invoiceId" = i.id
@@ -520,15 +509,8 @@ export class HomeRepository {
    * places whose value the owner has not entered (message 77 row 4) and `SLA_REGISTRY` carries no
    * entry for it — so this counts what is outstanding and does NOT say it is late.
    */
-  countInstalmentsNotRemitted(): Promise<number> {
-    /*
-     * MODULE 7 ITEM 5 — an INSTALMENT collected in full whose premium has not gone to the insurer. It
-     * was a receipt with no remittance, which called the second receipt of one payment outstanding for
-     * good.
-     */
-    return this.prisma.client.invoiceInstalment.count({
-      where: COLLECTED_AND_NOT_REMITTED,
-    });
+  async countInstalmentsNotRemitted(): Promise<number> {
+    return (await waitingForInsurer(this.prisma.client)).length;
   }
 
   /* ---- the records behind a row's count — walk 2 rows 25 and 35 ------------------------ */
@@ -864,32 +846,16 @@ export class HomeRepository {
         }));
 
       case 'premium_collected_not_remitted':
-        return (
-          await this.prisma.client.invoiceInstalment.findMany({
-            where: COLLECTED_AND_NOT_REMITTED,
-            select: {
-              id: true,
-              premiumAmount: true,
-              invoice: {
-                select: {
-                  id: true,
-                  numberSeries: true,
-                  numberYear: true,
-                  numberInSeries: true,
-                  customer: { select: { legalName: true } },
-                },
-              },
-            },
-            orderBy: [{ collectedAt: 'asc' }, { id: 'asc' }],
-            take,
-          })
-        ).map((row) => ({
-          id: row.id,
-          title: row.invoice.customer.legalName,
-          invoiceNumber: invoiceNumberOf(row.invoice),
-          subtitle: row.premiumAmount.toFixed(3),
-          href: `/invoices/${row.invoice.id}`,
-        }));
+        return (await waitingForInsurer(this.prisma.client))
+          .slice(0, take)
+          .map((row) => ({
+            id: row.id,
+            title: row.invoice.customer.legalName,
+            invoiceNumber: invoiceNumberOf(row.invoice),
+            // What is left of the insurer's share: premium, tax and fees (module 8).
+            subtitle: row.left.toFixed(3),
+            href: `/invoices/${row.invoice.id}`,
+          }));
 
       case 'user_without_role':
         return (
@@ -1017,6 +983,7 @@ export class HomeRepository {
         SELECT n."invoiceId", n."dueDate"
         FROM "InvoiceInstalment" n
         LEFT JOIN "Receipt" r ON r."instalmentId" = n.id
+        WHERE NOT instalment_owed_no_more(n.id, now()::timestamp)
         GROUP BY n.id
         HAVING COALESCE(SUM(r.amount), 0) < n.amount
       ) AS owed ON owed."invoiceId" = i.id

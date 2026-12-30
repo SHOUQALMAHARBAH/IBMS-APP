@@ -1821,3 +1821,37 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
 [data-mandate-text] form [data-act-submit] {
   justify-self: start;
 }
+
+/*
+ * OWNER DECISION 241/5 — WHILE A FORM HOLDS A PAPER THAT IS NOT SAVED, ITS SAVE BUTTON STAYS IN SIGHT.
+ * `Form` sets the attribute; the button reads «احفظ مع الورقة» by itself. The foot is the button where
+ * it stands in the form directly, and the row of a step-by-step form's buttons. Nothing else carries
+ * this attribute, so no other form moves.
+ *
+ * ⚠️ NO SHADOW ON THE BUTTON ITSELF: the one focus style of the app is a shadow, and a rule here
+ * would take it from a keyboard reader exactly on the button this is about.
+ */
+form[data-saves-with-paper='true'] > fieldset > button[type='submit'],
+form[data-saves-with-paper='true'] [data-wizard-controls] {
+  position: sticky;
+  inset-block-end: var(--space-3);
+  z-index: 2;
+}
+
+form[data-saves-with-paper='true'] [data-wizard-controls] {
+  background: var(--surface-card);
+  box-shadow: 0 0 0 var(--space-2) var(--surface-card);
+}
+
+/*
+ * AND ON A PHONE THE PAGE IS THE SCROLLER, WHERE `body`'s `overflow-x: hidden` MADE THAT FOOT STAND
+ * STILL. Hidden on one axis makes `body` a scroller of its own that never scrolls, and a sticky box
+ * follows the nearest scroller: measured at 390, the foot of a page form sat 600 pixels under the
+ * window. `clip` cuts the same sideways overflow and makes no scroller. ⛔ Only while a form holds
+ * such a paper, so that no other page's measure changes; `html` still keeps the window from moving
+ * sideways. In a side panel and above 64rem the scroller is a box of the shell, and this changes
+ * nothing there.
+ */
+body:has(form[data-saves-with-paper='true']) {
+  overflow-x: clip;
+}

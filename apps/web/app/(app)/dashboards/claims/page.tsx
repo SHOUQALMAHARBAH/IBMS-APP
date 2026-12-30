@@ -400,7 +400,10 @@ export default function ClaimsDashboardPage() {
 
           {/* THREE CUTS OF ONE THING, in one card — by client, by line, by insurer. Three
               separate sections read as three screens. */}
-          <Card title={t('dclmLossRatio')} style={{ display: 'grid', gap: 'var(--space-4)' }}>
+          <Card
+            title={t('dclmLossRatio')}
+            contentStyle={{ display: 'grid', gap: 'var(--space-4)' }}
+          >
             <LossRatioTable
               title={t('dclmByClient')}
               rows={summary.lossRatioByClient}

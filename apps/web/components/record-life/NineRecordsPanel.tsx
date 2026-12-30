@@ -76,13 +76,13 @@ const PART_WORD: Record<NineRecordPart, TranslationKey> = {
   REMITTANCE: 'm11rPartRemittance',
   COMMISSION: 'm11rPartCommission',
   REFUND: 'm11rPartRefund',
+  VOUCHER: 'm8PartVoucher',
+  BANK_STATEMENT: 'm8PartBankStatement',
   COMPLAINT: 'm11rPartComplaint',
 };
 const GAP_TEXT: Record<NineRecordGap, TranslationKey> = {
   AGREEMENT_HAS_NO_LINE: 'm11rGapAgreementLine',
   LETTERS_OUTSIDE_THE_SYSTEM: 'm11rGapLetters',
-  NO_SERIAL_NUMBERS: 'm11rGapSerials',
-  BANK_STATEMENTS_NOT_KEPT: 'm11rGapBank',
 };
 
 interface Opened {

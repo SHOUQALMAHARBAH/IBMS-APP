@@ -21,13 +21,13 @@ export type NineRecordPart =
   | 'REMITTANCE'
   | 'COMMISSION'
   | 'REFUND'
+  | 'VOUCHER'
+  | 'BANK_STATEMENT'
   | 'COMPLAINT';
 
 export type NineRecordGap =
   | 'AGREEMENT_HAS_NO_LINE'
-  | 'LETTERS_OUTSIDE_THE_SYSTEM'
-  | 'NO_SERIAL_NUMBERS'
-  | 'BANK_STATEMENTS_NOT_KEPT';
+  | 'LETTERS_OUTSIDE_THE_SYSTEM';
 
 export type RecordType = 'LIFE' | 'GENERAL' | 'UNSORTED';
 
@@ -100,6 +100,11 @@ export interface OwnerlessDocument {
   category: string;
   uploadedByName: string | null;
   createdAt: string;
+  /**
+   * For a paper uploaded in a form and not saved with it (decision 241/5), the one kind here that
+   * the system deletes: the days it has, or that a saved form names it. `null` for every other row.
+   */
+  unsavedPaper: { keptByDraft: boolean; daysLeft: number | null } | null;
 }
 
 export interface BackupDeletionRequest {

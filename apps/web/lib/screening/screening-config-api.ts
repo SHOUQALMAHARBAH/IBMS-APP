@@ -231,28 +231,8 @@ export interface ScreeningHealth {
   sanctionsOperational: boolean;
 }
 
-export interface ScreeningConfig {
-  provider: ScreeningProviderKind;
-  baseUrl: string | null;
-  /** Presence only. The key itself is never returned by the API. */
-  apiKeyConfigured: boolean;
-  tenantId: string | null;
-  dataset: string | null;
-  timeoutMs: number;
-  maxRetries: number;
-  sendIdentifiers: boolean;
-  datasetStaleAfterHours: number;
-  thresholds: { high: number; review: number; low: number };
-  missing: string[];
-  thresholdProblems: string[];
-}
-
 export function getScreeningHealth(): Promise<ScreeningHealth> {
   return apiGet("/screening/providers/health");
-}
-
-export function getScreeningConfig(): Promise<ScreeningConfig> {
-  return apiGet("/screening/providers/config");
 }
 
 export type ScreeningFailureKind =

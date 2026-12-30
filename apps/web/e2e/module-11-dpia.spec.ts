@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { choosePaper, mockPapers } from './support/paper';
 import { DPIA_OFFICIAL_FORM } from './support/dpia-official-form';
 import type {
   DpiaAssessment,
@@ -773,6 +774,27 @@ test.describe('the officer’s row is the officer’s (owner decision 242/5)', (
       .getByTestId('dpia-sign-row')
       .selectOption('OFFICER_RECOMMENDATION');
     await expect(page.getByTestId('dpia-sign-summary')).toBeVisible();
+  });
+
+  test('the bell opens the panel of the officer’s paper that was left behind', async ({
+    page,
+  }) => {
+    await signIn(page, ALL);
+    await mockRecord(page, assessment(CLOSED), OUTSIDE_OFFICER);
+    const papers = await mockPapers(page, undefined, [
+      { id: 'left-behind', fileName: 'توصية.pdf', boxName: 'officerPaper' },
+    ]);
+    await open(page);
+    const { pathname } = new URL(page.url());
+    await page.goto(`${pathname}?unsavedPaper=left-behind`);
+    await page.getByTestId('dpia-officer-paper-file-offer-use').click();
+    await expect(page.getByTestId('dpia-officer-paper-file-name')).toHaveText(
+      'توصية.pdf',
+    );
+    await choosePaper(page, 'dpia-officer-paper-file', 'أخرى.pdf');
+    await expect
+      .poll(() => papers.origins)
+      .toEqual([{ formPath: pathname, boxName: 'officerPaper' }]);
   });
 
   test('an officer from outside signs on paper: uploaded for him, kept with who uploaded it and when, and opened', async ({

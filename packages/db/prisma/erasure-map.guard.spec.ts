@@ -155,7 +155,8 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
      SuspicionReportEvent.kind MandateLink.sendOutcome MandateWarning.entityType
      PrivacyNoticeDelivery.channel RecordHistoryText.entityType RecordHistoryText.field
      RetentionExtension.consentDuration DataSubjectRequestOutcome.outcome
-     MoneyMovement.currency MoneyMovement.rateSource PolicyContractContent.inceptionTime
+     MoneyMovement.currency MoneyMovement.rateSource Invoice.insurerShareRule Voucher.means
+     PolicyContractContent.inceptionTime
      PolicyContractContent.lossReportingUnit PolicyIssuanceDeclaration.missing
      DataSubjectRequestOutcome.touched`,
   ),
@@ -177,7 +178,7 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
      SuspicionReport.unitNotifiedBy Mandate.officeNameShown Mandate.createdByNameShown
      MandateEvent.actorNameShown MandateWarning.recordedByNameShown
      MandateWarning.reasonByNameShown PrivacyNoticeDelivery.sentByNameShown
-     PolicyContractContent.insurerAddress PaymentChannel.bankName Adjuster.name Adjuster.firm Adjuster.licenceNumber`,
+     PolicyContractContent.insurerAddress PaymentChannel.bankName Cheque.bankName Adjuster.name Adjuster.firm Adjuster.licenceNumber`,
   ),
   ...list(
     "the number of a contract or of a payment: it points at the paper, and the figures stay (decision 239)",
@@ -185,7 +186,8 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
      Claim.claimNumber Claim.insurerClaimReference Receipt.reference
      CommissionLedgerEntry.paymentReference ClientFundsLedgerEntry.reference
      InsuranceApplication.applicationReference
-     ComplaintLevelMove.paperReference OpeningBalance.oldReference`,
+     ComplaintLevelMove.paperReference OpeningBalance.oldReference Voucher.reference
+     Cheque.chequeNumber DirectPremiumPayment.reference`,
   ),
   ...list(
     "figures of the cover by coverage key",

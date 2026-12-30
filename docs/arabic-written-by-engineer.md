@@ -8503,8 +8503,6 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m11rPartComplaint` | الشكاوى |
 | `m11rGapAgreementLine` | الاتفاقية مع الشركة لا مع نوع تأمين، فتُصنَّف بالفروع التي تعرضها الشركة. |
 | `m11rGapLetters` | كتاب أُرسل أو استُلم خارج النظام لا يظهر هنا إلا إذا سُجِّل في ملف العميل. |
-| `m11rGapSerials` | للفاتورة رقم متسلسل. سندات القبض والتوريد والعمولات والمبالغ المستردة ليس لها أرقام متسلسلة في النظام بعد. |
-| `m11rGapBank` | لا مكان لكشوفات البنك في النظام. يحفظها المكتب عنده. |
 | `m11rLife` | حياة {العدد} |
 | `m11rGeneral` | عامة {العدد} |
 | `m11rUnsorted` | بلا نوع {العدد} |
@@ -8607,6 +8605,8 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m11rAmlPeriodLeast` | المدّة: {الأشهر} شهرًا، وهي الحدّ الأدنى. لم يؤكّد المكتب مدّة له بعد. |
 | `m11rAmlUnitReportsWhere` | يراها مدير الإخطار وحده في «بلاغات الاشتباه». |
 | `m11rAmlLoadError` | تعذّر تحميل سجلات مكافحة غسل الأموال. حاول مرة أخرى. |
+
+حُذِفت كلمتان من هذا الجدول في مديول ٨ لأنهما لم تعودا صحيحتين: `m11rGapSerials` و`m11rGapBank`. لسندات القبض والصرف أرقام متسلسلة الآن، وكشوفات البنك تُرفع في حساب الأمانة.
 
 #### في أخرى
 
@@ -9179,6 +9179,751 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `drBrokerRenewalNotFiledYet` | لم يُسجَّل تقديم طلب تجديد الترخيص بعد. سجّل تقديمه أولاً، ومعه الإثبات. |
 
 <!-- §٧١ generated: end -->
+
+## ٧٢. مديول ٨ — التحصيل والتوريد وحساب الأمانة (٢٩ كانون الأول ٢٠٢٦)
+
+كلّ ما في هذا القسم كتبه المهندس بموجب القرارين ١٨٠ و١٩١، وتقرؤه الإدارة وتعدّل ما تريد. ⛔ ولا جملة منه تنقل نصّ مادة قانونية، ونصّا النافذتين المعلنتين منقولان بحرفهما من `docs/answers/legal-counsel-five-items-verbatim.md`. وجملتان هما كلام الإدارة نفسها في رسالة المديول وليستا من كتابة المهندس: «كما هو مكتوب في فاتورة شركة التأمين» و«باقٍ لشركة التأمين».
+
+### الكلمات والجمل الجديدة، كما تظهر على الشاشة
+
+| المفتاح | الجملة |
+|---|---|
+| `m8KindDebtClosure` | طلب إقفال دين لن يُحصَّل |
+| `m8ShareSent` | وُرِّد منه |
+| `m8ShareLeftParts` | {المبلغ}: قسط {القسط}، ضريبة {الضريبة}، رسوم {الرسوم} |
+| `m8MovRefundFromInsurer` | مرتجع من شركة التأمين |
+| `m8MovClaimIn` | مال مطالبة من شركة التأمين |
+| `m8MovClaimOut` | مال مطالبة سُلِّم للعميل |
+| `m8MovSurplusIn` | زيادة من شركة التأمين |
+| `m8MovSurplusOut` | زيادة أُعيدت لشركة التأمين |
+| `m8MovOtherIn` | حركة لغرض آخر، داخلة |
+| `m8MovOtherOut` | حركة لغرض آخر، خارجة |
+| `m8RemGoes` | يُحوَّل إلى شركة التأمين {المبلغ}: قسط {القسط}، ضريبة {الضريبة}، رسوم {الرسوم}. |
+| `m8RemChoice` | الدفعة {الرقم}: {المبلغ} |
+| `m8RemDay` | يوم التحويل |
+| `m8RemDayHint` | اليوم الذي خرج فيه المال من البنك، لا يوم تسجيله هنا. |
+| `m8RemReference` | مرجع التحويل |
+| `m8RemReferenceHint` | رقم الحركة كما يظهر في كشف البنك. |
+| `m8RemMeans` | وسيلة التحويل |
+| `m8MeansCliq` | كليك |
+| `m8MeansEfawateercom` | إي فواتيركم |
+| `m8RemRecorded` | سُجِّل التوريد إلى شركة التأمين. |
+| `m8RemOnPaper` | سند صرف {الرقم}، مرجع {المرجع} |
+| `m8TrNav` | التوريد لشركات التأمين |
+| `m8TrHeading` | التوريد لشركات التأمين |
+| `m8TrIntro` | الدفعات التي قُبضت وطُوبقت وتنتظر التحويل إلى شركة التأمين. اختر دفعات شركة واحدة وسجِّل تحويلها مرة واحدة، فيُكتب سند صرف واحد يذكر كل دفعة. |
+| `m8TrRefusalAct` | تسجيل التوريد لشركات التأمين |
+| `m8TrLoading` | جارٍ تحميل الدفعات… |
+| `m8TrLoadError` | تعذّر تحميل الدفعات التي تنتظر التوريد. حاول مرة أخرى. |
+| `m8TrNone` | لا توجد دفعة تنتظر التوريد الآن. |
+| `m8TrNoneNext` | تظهر الدفعة هنا بعد قبضها ومطابقتها في شاشة الفواتير. |
+| `m8TrOpenInvoices` | افتح الفواتير |
+| `m8TrNoInsurerName` | شركة تأمين بلا اسم مسجَّل |
+| `m8TrWaiting` | تنتظر التوريد: {العدد}، ومجموعها {المبلغ} |
+| `m8TrColChoose` | اختر |
+| `m8TrChooseOne` | اختر دفعة {العميل}، {المبلغ} |
+| `m8TrColCustomer` | العميل |
+| `m8TrColInvoice` | الفاتورة |
+| `m8TrColInstalment` | الدفعة |
+| `m8TrInstalmentOf` | {الرقم} من {العدد} |
+| `m8TrColCollected` | قُبضت في |
+| `m8TrColPremium` | القسط |
+| `m8TrColTax` | الضريبة |
+| `m8TrColFees` | الرسوم |
+| `m8TrColGoes` | يُحوَّل |
+| `m8TrChooseAll` | اختر الكل |
+| `m8TrChooseNone` | ألغِ الاختيار |
+| `m8TrRecord` | سجِّل تحويلاً |
+| `m8TrPanelHeading` | تحويل إلى {الشركة} |
+| `m8TrChosen` | اخترت {العدد} من الدفعات، ومجموع التحويل {المبلغ}. |
+| `m8TrNothingChosen` | اختر دفعة واحدة على الأقل من دفعات هذه الشركة. |
+| `m8TrSubmit` | سجِّل التحويل |
+| `m8TrDone` | سُجِّل التحويل على سند الصرف {الرقم} بمبلغ {المبلغ}. |
+| `m8TrRepeated` | هذا التحويل مسجَّل من قبل، ولم يُكتب مرة ثانية. |
+| `m8TrFailed` | تعذّر تسجيل التحويل. حاول مرة أخرى. |
+| `m8ChNav` | الشيكات |
+| `m8ChIntro` | الشيكات التي استلمها المكتب والتي كتبها، وما استحق منها. الشيك ليس مالاً حتى يحصّله البنك. |
+| `m8ChRecordIn` | + شيك مستلَم |
+| `m8ChRecordOut` | + شيك صادر |
+| `m8ChTabWaiting` | بانتظار البنك |
+| `m8ChTabReturned` | شيكات راجعة |
+| `m8ChTabDone` | منتهية |
+| `m8NotifRemittanceDue` | أقساط قُبضت وحان موعد توريدها لشركة التأمين أو فات |
+| `m8HomeActRemittanceDue` | افتح التوريد |
+| `m8NotifChequeDue` | شيكات حان يومها أو اقترب أو فات |
+| `m8HomeActChequeDue` | افتح الشيكات |
+| `m8NotifChequeReturned` | شيكات أعادها البنك وما زال دينها قائماً |
+| `m8HomeActChequeReturned` | راجع الشيكات الراجعة |
+| `m8NotifClaimMoneyHeld` | مبالغ مطالبات في المكتب لم تُسلَّم لأصحابها بعد |
+| `m8HomeActClaimMoneyHeld` | سلِّم المبلغ |
+| `m8NotifRefundToPay` | مبالغ مرتجعة لم تُدفَع للعملاء بعد |
+| `m8HomeActRefundToPay` | ادفع المرتجع |
+| `m8NotifDifferenceOpen` | فروقات مالية مفتوحة تتطلب مراجعة |
+| `m8HomeActDifferenceOpen` | راجع الفروقات |
+| `m8NotifClosureWaiting` | طلبات إقفال دين بلا تحصيل تنتظر قرارك |
+| `m8HomeActClosureWaiting` | راجع الطلبات |
+| `m8ChTabDue` | حان يومها |
+| `m8ClosedApart` | دين أُقفل بلا تحصيل: {المبلغ}. لا يدخل في أي رقم أعلاه، ولا يُحسب مقبوضاً. |
+| `m8PartVoucher` | سندات القبض والصرف المرقّمة |
+| `m8PartBankStatement` | كشوفات حساب الأمانة |
+| `m8TrOnlyPressing` | تظهر هنا الأقساط التي اقترب موعد توريدها أو فات فقط. |
+| `m8TrShowAll` | اعرض كل الأقساط |
+| `m8TrNonePressing` | لا يوجد قسط اقترب موعد توريده أو فات. |
+| `m8ChAct` | عرض الشيكات وتسجيلها |
+| `m8DpDone` | سُجِّل أن العميل دفع لشركة التأمين مباشرة. |
+| `m8RfTab` | المرتجعات |
+| `m8CmTab` | أموال المطالبات |
+| `m8RfAct` | عرض المرتجعات وأموال المطالبات |
+| `m8RfNav` | المرتجعات وأموال المطالبات |
+| `m8RfIntro` | ما يعود إلى العملاء: المرتجع عن وثيقة، ومال المطالبة الذي يمرّ من المكتب. |
+| `m8MsNav` | إعدادات الدفع |
+| `m8MsIntro` | وسائل الدفع التي يستعملها المكتب، والأنواع التي يمنع القانون قبض أقساطها. |
+| `m8MsMeansTab` | وسائل الدفع |
+| `m8MsBarredTab` | أنواع لا يُقبض قسطها |
+| `m8MsAct` | تعديل وسائل الدفع |
+| `m8TaTabBalance` | الرصيد |
+| `m8TaTabLedger` | حسابات العملاء والشركات |
+| `m8TaTabPapers` | السندات |
+| `m8TaTabStatements` | كشوف البنك |
+| `m8TaTabDifferences` | الفروق |
+| `m8TaAct` | عرض حساب الأمانة |
+| `m8TaNav` | حساب الأمانة |
+| `m8TaIntro` | المال الذي في يد المكتب وليس له: لمن هو، وعلى أي سند دخل أو خرج، وهل رآه البنك. |
+| `m8StBack` | كشوف البنك |
+| `m8UpNav` | الأقساط غير المدفوعة |
+| `m8UpIntro` | دفعات فات موعدها ولم تُقبض، وما فعله المكتب بشأن كل واحدة. |
+| `m8UpTabOwed` | على العملاء |
+| `m8UpTabWaiting` | طلبات الإقفال |
+| `m8UpClosedName` | دين أُقفل بلا تحصيل |
+| `m8UpAct` | عرض الأقساط غير المدفوعة |
+| `m8ChStepFailed` | لم تُسجَّل حالة الشيك. حاول مرة أخرى. |
+| `m8ChLoadError` | تعذّر تحميل الشيكات. حاول مرة أخرى. |
+| `m8ChTileIn` | شيكات مستلَمة لم تُحصَّل ({العدد}) |
+| `m8ChTileOut` | شيكات صادرة لم تُصرف ({العدد}) |
+| `m8ChTileMeta` | فات موعدها: {فات} · اليوم: {اليوم} · قريباً (الأيام: {الأيام}): {قريب} · راجعة: {عاد} |
+| `m8ChOpenDirection` | اعرض {الاتجاه} |
+| `m8ChDirection` | مستلَم أم صادر |
+| `m8FilterAll` | الكل |
+| `m8ChNoneWaiting` | لا شيك بانتظار البنك |
+| `m8ChNoneReturned` | لا شيك راجع |
+| `m8ChNoneDone` | لا شيك منتهٍ بعد |
+| `m8ChNoneDue` | لا شيك حان يومه أو اقترب |
+| `m8BrBankStatement` | هذه الشاشة لكشف شركة التأمين. أما كشف البنك فيُرفع ويُطابَق مع السندات في حساب الأمانة. |
+| `m8BrBankStatementLink` | كشوفات البنك |
+| `m8ChNoneNext` | سجِّل الشيك يوم تستلمه أو تكتبه، فيظهر هنا بموعده. |
+| `m8ChCheque` | الشيك |
+| `m8ChFor` | عن |
+| `m8ChDueDate` | تاريخ الاستحقاق |
+| `m8ChStatus` | الحالة |
+| `m8ColActions` | الإجراء |
+| `m8UpInstalment` | الدفعة {الرقم} من {العدد} |
+| `m8ChOnReceipt` | على سند القبض {الرقم} |
+| `m8ChOnPayment` | على سند الصرف {الرقم} |
+| `m8ChOpenPicture` | صورة الشيك |
+| `m8ChMoved` | الشيك {الرقم}: {الحالة}. |
+| `m8ChDone` | سُجِّل الشيك {الرقم}. |
+| `m8ColDay` | اليوم |
+| `m8ChReturnReason` | سبب الرجوع |
+| `m8ChStepIntro` | الشيك {الرقم} بمبلغ {المبلغ}. |
+| `m8ChCollectNote` | بعد هذا يُكتب سند قبض وتصير الدفعة مقبوضة. |
+| `m8ChReturnNote` | تبقى الدفعة ديناً على العميل، ويصل تنبيه إلى المالية. |
+| `m8ChFailed` | لم يُسجَّل الشيك. حاول مرة أخرى. |
+| `m8ChReceivedOn` | يوم استلامه |
+| `m8ChWrittenOn` | يوم كتابته |
+| `m8ChHolderIn` | صاحب الشيك |
+| `m8ChHolderOut` | لأمر من كُتب |
+| `m8ColInsurer` | شركة التأمين |
+| `m8ChPayee` | لمن الشيك |
+| `m8ChNumber` | رقم الشيك |
+| `m8ChBank` | البنك المسحوب عليه |
+| `m8ChPicture` | صورة الشيك |
+| `m8ChIntroIn` | تبقى الدفعة غير مدفوعة حتى يحصّل البنك الشيك. |
+| `m8ChIntroOut` | بعد كتابة الشيك هنا يمكن اختياره عند تسجيل التوريد أو المرتجع. |
+| `m8ChPayeeInsurer` | لشركة تأمين |
+| `m8ChPayeeCustomer` | لعميل |
+| `m8ChDueDateHint` | التاريخ المكتوب على الشيك. |
+| `m8LawfulBarred` | الطريق السليم: يدفع العميل القسط لشركة التأمين مباشرة، ويُسجَّل ذلك هنا. |
+| `m8DecSubmit` | أعلن وسجِّل |
+| `m8ChSubmit` | سجِّل الشيك |
+| `m8ChInstalmentsFailed` | تعذّر تحميل دفعات العميل. حاول مرة أخرى. |
+| `m8ChNoInstalment` | لا دفعة على هذا العميل تنتظر الدفع. |
+| `m8ChInstalmentOption` | {الفاتورة} · {الوثيقة} · الدفعة {الرقم} من {العدد} · {المبلغ} · تستحق {التاريخ} |
+| `m8DpFailed` | لم يُسجَّل الدفع المباشر. حاول مرة أخرى. |
+| `m8DpHeading` | دفع العميل لشركة التأمين مباشرة |
+| `m8DpDay` | يوم الدفع |
+| `m8DpReference` | مرجع الدفع عند الشركة |
+| `m8DpPaper` | إثبات الدفع |
+| `m8DpIntro` | دفع العميل {المبلغ} لشركة التأمين بنفسه. لا يدخل دفاتر المكتب مال، وتُغلق الدفعة، وتبقى عمولتها مستحقة. |
+| `m8DpReferenceHint` | رقم الإيصال الذي أعطته الشركة للعميل، إن وُجد. |
+| `m8DpSubmit` | سجِّل الدفع المباشر |
+| `m8TrNoFigure` | لا موعد: المدة القانونية غير مُدخلة في سجل القيم القانونية. |
+| `m8TrNoAgreement` | لا مدة فيها |
+| `m8TrDueToday` | اليوم آخر يوم |
+| `m8TrLateBy` | أيام التأخير: {الأيام} |
+| `m8TrDaysLeft` | الأيام الباقية: {الأيام} |
+| `m8TrLawAndAgreement` | القانون: {القانون} · الاتفاقية: {الاتفاقية} |
+| `m8TrNoFigureShort` | غير مُدخل |
+| `m8TrColDue` | آخر يوم للتوريد |
+| `m8TrNotMatched` | لم تُطابَق بعد |
+| `m8InvPaidDirect` | دُفعت لشركة التأمين مباشرة في {التاريخ} |
+| `m8InvChequeWaits` | شيك {الرقم} بمبلغ {المبلغ} يستحق {التاريخ} |
+| `m8MeansReference` | المرجع |
+| `m8MeansField` | وسيلة الدفع |
+| `m8MeansLoadError` | تعذّر تحميل وسائل الدفع. حاول مرة أخرى. |
+| `m8Retry` | حاول مرة أخرى |
+| `m8MeansReferenceHint` | رقم الحركة كما يظهر في كشف البنك أو إيصال الدفع. |
+| `m8MeansChequeFirst` | اكتب الشيك أولاً في شاشة الشيكات بالمبلغ نفسه، ثم أدخل رقمه هنا. |
+| `m8DecActBarred` | قبض قسط من نوع لا يُقبض قسطه |
+| `m8DecActUnpaid` | تحميل المكتب قسطاً لم يُدفع |
+| `m8DecLoadError` | تعذّر تحميل نص الإعلان. حاول مرة أخرى. |
+| `m8RcChequeBlocked` | الشيك لا يُسجَّل قبضاً. سجِّله في شاشة الشيكات. |
+| `m8RcChequeNote` | الشيك ليس مالاً حتى يحصّله البنك، فيُسجَّل في شاشة الشيكات. |
+| `m8RcAnother` | سُجِّل اليوم قبض بالمبلغ نفسه على هذه الدفعة. هذا قبض ثانٍ غيره. |
+| `m8NothingFound` | لا نتيجة لهذا البحث |
+| `m8NothingFoundNext` | غيِّر كلمة البحث أو أزل التصفية. |
+| `m8MsFailed` | لم يُحفظ التغيير. حاول مرة أخرى. |
+| `m8BkLoadError` | تعذّر تحميل الأنواع. حاول مرة أخرى. |
+| `m8BkIntro` | قسط هذه الأنواع يدفعه العميل لشركة التأمين مباشرة. إذا قبضه المكتب طُلب منه إعلان وسبب مكتوب. |
+| `m8BkAdd` | + نوع جديد |
+| `m8BkNotInForce` | لا يُعمل به |
+| `m8BkNoLines` | لا فرع مرتبط به، فلا يُطلب إعلان بسببه. |
+| `m8BkEditNamed` | عدِّل {النوع} |
+| `m8BkEdit` | عدِّل |
+| `m8BkSaved` | حُفظ النوع. |
+| `m8BkName` | اسم النوع |
+| `m8BkLawWords` | هذا الاسم من نص التعليمات فلا يُعدَّل. تختار أنت الفروع التي ينطبق عليها. |
+| `m8BkInForce` | يُعمل به |
+| `m8BkLines` | الفروع التي ينطبق عليها |
+| `m8BkSave` | احفظ النوع |
+| `m8MsMeansIntro` | أوقف الوسيلة التي لا يستعملها المكتب فلا تظهر في النماذج. ما سُجِّل بها سابقاً يبقى كما هو. |
+| `m8MsSwitchedOff` | موقوفة |
+| `m8MsLastOne` | الوسيلة الوحيدة الباقية، فلا توقَف. |
+| `m8MsTurnOffNamed` | أوقف {الوسيلة} |
+| `m8MsTurnOnNamed` | شغِّل {الوسيلة} |
+| `m8MsTurnedOff` | أُوقفت {الوسيلة}. |
+| `m8MsTurnedOn` | عادت {الوسيلة} إلى النماذج. |
+| `m8MsTurnOff` | أوقفها |
+| `m8MsTurnOn` | شغِّلها |
+| `m8CmDirectHeading` | دفعت الشركة للعميل مباشرة |
+| `m8CmReceiveHeading` | استلام مال المطالبة |
+| `m8CmHandHeading` | تسليم المال للعميل |
+| `m8CmFailed` | لم يُسجَّل مال المطالبة. حاول مرة أخرى. |
+| `m8CmLoadError` | تعذّر تحميل أموال المطالبات. حاول مرة أخرى. |
+| `m8CmShow` | اعرض |
+| `m8CmExpected` | لم يصل بعد |
+| `m8CmHeld` | عند المكتب |
+| `m8CmDone` | وصل إلى العميل |
+| `m8CmNoneExpected` | لا مطالبة موافَق عليها تنتظر مالها |
+| `m8CmNoneHeld` | لا مال مطالبة عند المكتب |
+| `m8CmNoneDone` | لم يصل مال مطالبة إلى عميل بعد |
+| `m8CmNoneNext` | تظهر المطالبة هنا بعد أن تسجِّل المطالباتُ موافقةَ الشركة. |
+| `m8OnClaim` | المطالبة |
+| `m8OnPolicy` | الوثيقة |
+| `m8CmDecidedOn` | يوم قرار الشركة |
+| `m8CmDecided` | المبلغ الذي قررته الشركة |
+| `m8CmReceivedOn` | يوم وصوله إلى المكتب |
+| `m8CmDueOn` | آخر يوم لتسليمه |
+| `m8CmLate` | أيام التأخير: {العدد} |
+| `m8ChDueToday` | يستحق اليوم |
+| `m8CmLeft` | الأيام الباقية: {العدد} |
+| `m8CmSaidOffice` | عند الموافقة سُجِّل أن المال يمرّ من المكتب. |
+| `m8CmSaidDirect` | عند الموافقة سُجِّل أن الشركة تدفع للعميل مباشرة. |
+| `m8CmWentDirect` | دفعته الشركة للعميل مباشرة في {التاريخ}. |
+| `m8CmNoDeadline` | لا موعد للتسليم: المدة القانونية غير مُدخلة في سجل القيم القانونية. |
+| `m8CmHandedOn` | سُلِّم للعميل في {التاريخ}. |
+| `m8CmHandedLate` | بعد موعده |
+| `m8CmOpenProof` | إثبات الاستلام |
+| `m8CmDirectDone` | سُجِّل أن الشركة دفعت للعميل مباشرة. |
+| `m8CmReceiveDone` | دخل المال حساب الأمانة باسم العميل. |
+| `m8CmHandDone` | سُجِّل تسليم المال للعميل. |
+| `m8RfAbout` | {العميل}: {المبلغ} |
+| `m8CmPaidDay` | يوم الدفع للعميل |
+| `m8CmDirectIntro` | واقعة لا حركة: لا يدخل دفاتر المكتب شيء. |
+| `m8CmDirectSubmit` | سجِّل الدفع للعميل |
+| `m8CmReceiveIntro` | يدخل حساب الأمانة باسم العميل، ويُسلَّم له خلال المدة القانونية. |
+| `m8CmReceiveSubmit` | سجِّل استلام المال |
+| `m8CmHandDay` | يوم التسليم |
+| `m8CmProof` | إثبات استلام موقّع من العميل |
+| `m8CmHandSubmit` | سجِّل التسليم |
+| `m8RfCreditHeading` | ما أعادته شركة التأمين |
+| `m8RfPayHeading` | صرف المرتجع للعميل |
+| `m8RfKeepHeading` | إبقاؤه رصيداً باسم العميل |
+| `m8RfSpendHeading` | دفع قسط من الرصيد |
+| `m8RfFailed` | لم يُسجَّل المرتجع. حاول مرة أخرى. |
+| `m8RfLoadError` | تعذّر تحميل المرتجعات. حاول مرة أخرى. |
+| `m8RfShow` | اعرض |
+| `m8RfToPay` | بانتظار الصرف |
+| `m8RfKept` | رصيد للعملاء |
+| `m8RfPaid` | صُرفت |
+| `m8RfNoneToPay` | لا مرتجع بانتظار الصرف |
+| `m8RfNoneKept` | لا رصيد باقياً لعميل |
+| `m8RfNonePaid` | لم يُصرف مرتجع بعد |
+| `m8RfNoneNext` | يظهر المرتجع هنا بعد حساب ملحق يخفض القسط أو يلغي الوثيقة. |
+| `m8RfCreditDone` | سُجِّل ما أعادته شركة التأمين. |
+| `m8RfPayDone` | صُرف للعميل {المبلغ}. |
+| `m8RfKeepDone` | بقي المبلغ رصيداً باسم العميل. |
+| `m8RfSpendDone` | دُفع القسط من رصيد العميل: حركتان، صرف وقبض. |
+| `m8RfWhole` | المرتجع كله |
+| `m8RfFromInsurer` | أعادته شركة التأمين |
+| `m8RfNotCredited` | لم يُسجَّل بعد |
+| `m8RfReason` | السبب |
+| `m8RfReasonCancellation` | إلغاء الوثيقة |
+| `m8RfReasonPremiumReduction` | تخفيض القسط |
+| `m8RfReasonCoverageChange` | تغيير التغطية |
+| `m8RfReasonOverpayment` | دفع زائد |
+| `m8RfCreditParts` | قسط {القسط} · ضريبة {الضريبة} · رسوم {الرسوم} |
+| `m8RfKeptOn` | رصيد باسم العميل منذ {التاريخ} |
+| `m8RfOpenConsent` | موافقة العميل |
+| `m8RfFromBalance` | دُفع منه قسط |
+| `m8RfWaitsEndorsement` | يُصرف بعد تطبيق الملحق على الوثيقة. |
+| `m8RfWaitsApproval` | يُصرف بعد موافقة شخص ثانٍ. |
+| `m8SharePremium` | القسط |
+| `m8ShareTax` | الضريبة |
+| `m8ShareFees` | الرسوم |
+| `m8RfCreditIntro` | انقل الأرقام الثلاثة كما هي في إشعار شركة التأمين، وصفر حيث لم تُعِد شيئاً. |
+| `m8RfCreditTotal` | المجموع {المبلغ} |
+| `m8RfCreditDiffers` | المرتجع المحسوب {المبلغ}. بعد الحفظ يصير المرتجع كما أعادته الشركة، وتُطلب الموافقة من جديد إن كانت لازمة. |
+| `m8RfCreditSubmit` | سجِّل ما أعادته الشركة |
+| `m8RfBeforeCredit` | لم تُسجَّل إعادة المبلغ من شركة التأمين بعد. إن صرفته الآن يُصرف قبل وصوله. |
+| `m8RfPaySubmit` | اصرف المرتجع |
+| `m8RfConsentPaper` | موافقة العميل المكتوبة على إبقاء المبلغ |
+| `m8RfKeepIntro` | يبقى المبلغ باسم العميل في حساب الأمانة، ولا يُخصم من قسط قادم. استعماله لاحقاً حركتان: صرف ثم قبض. |
+| `m8RfKeepSubmit` | أبقِه رصيداً |
+| `m8RfOwedFailed` | تعذّر تحميل دفعات العميل. حاول مرة أخرى. |
+| `m8RfOwesNothing` | لا دفعة على العميل |
+| `m8RfOwesNothingNext` | اصرف الرصيد له، أو أبقِه حتى تستحق عليه دفعة. |
+| `m8RfSpendIntro` | اختر الدفعة. يُكتب سند صرف من رصيده وسند قبض على الدفعة بالمبلغ نفسه. |
+| `m8RfSpendSubmit` | ادفع القسط من الرصيد |
+| `m8TaLoadError` | تعذّر تحميل حساب الأمانة. حاول مرة أخرى. |
+| `m8TaActFailed` | لم يُحفظ الحساب. حاول مرة أخرى. |
+| `m8TaBalance` | رصيد حساب الأمانة |
+| `m8TaBalanceMeta` | كل ما دخل ناقص كل ما خرج |
+| `m8TaBelow` | حسابات تحت الصفر: {العدد} |
+| `m8TaOfficeMeta` | لا للعملاء ولا للشركات |
+| `m8TaParties` | عدد الأسماء: {العدد} |
+| `m8TaOpenHolder` | اعرض حسابات {لمن} |
+| `m8TaAgrees` | مجموع الحسابات يساوي رصيد حساب الأمانة. |
+| `m8TaDisagrees` | مجموع الحسابات لا يساوي رصيد حساب الأمانة. أبلغ مدير النظام قبل تسجيل أي حركة. |
+| `m8TaAccounts` | الحساب في البنك |
+| `m8TaOpenAnother` | + حساب بنك جديد |
+| `m8TaNoAccount` | لم يُسجَّل حساب بنك للأمانة |
+| `m8TaNoAccountNext` | سجِّل حساب البنك المخصّص لأموال العملاء والشركات، ثم ارفع كشوفه. |
+| `m8TaNoAccountAsk` | يسجِّله من يملك صلاحية إدارة حساب الأمانة. |
+| `m8TaOpenAccount` | سجِّل حساب البنك |
+| `m8TaInUse` | مستعمل |
+| `m8TaClosed` | مُغلق |
+| `m8TaServes` | يخدم |
+| `m8TaOpenedOn` | فُتح في |
+| `m8TaClosedOn` | أُغلق في |
+| `m8TaStatements` | كشوفه |
+| `m8TaCloseAccount` | أغلق الحساب |
+| `m8TaBank` | اسم البنك |
+| `m8TaIban` | رقم الآيبان |
+| `m8TaOpened` | سُجِّل حساب البنك. |
+| `m8TaIbanHint` | يُحفظ مشفَّراً، وتظهر منه آخر أربع خانات فقط. |
+| `m8TaServesHint` | حساب واحد يكفي للنوعين، إلا إن فتح المكتب حساباً لكل نوع. |
+| `m8TaOpenSubmit` | احفظ الحساب |
+| `m8TaClosedDone` | أُغلق الحساب، وبقيت كشوفه. |
+| `m8TaCloseIntro` | {الحساب}. بعد الإغلاق لا يُرفع له كشف جديد، وتبقى كشوفه محفوظة. |
+| `m8DiffFailed` | لم يُغلق الفرق. حاول مرة أخرى. |
+| `m8DiffLoadError` | تعذّر تحميل الفروق. حاول مرة أخرى. |
+| `m8DiffShow` | اعرض |
+| `m8DiffOpen` | مفتوحة |
+| `m8DiffClosed` | مُغلقة |
+| `m8DiffNone` | لا فرق مفتوح |
+| `m8DiffNoneNext` | يظهر الفرق هنا حين يخالف كشف البنك أو كشف شركة التأمين دفاتر المكتب. |
+| `m8DiffNoneClosed` | لم يُغلق فرق بعد |
+| `m8DiffNeedsReview` | يتطلب مراجعة |
+| `m8DiffIsClosed` | أُغلق |
+| `m8DiffFigure` | الفرق |
+| `m8DiffTheirs` | في الكشف |
+| `m8DiffOurs` | في دفاتر المكتب |
+| `m8ColPaper` | السند |
+| `m8DiffBankDay` | يومه في البنك |
+| `m8DiffClosedBy` | أغلقه {الموظف} في {التاريخ}: |
+| `m8DiffClose` | أغلق الفرق |
+| `m8DiffOpenStatement` | افتح الكشف |
+| `m8Reason` | السبب |
+| `m8DiffDone` | أُغلق الفرق وحُفظ سببه. |
+| `m8DiffCloseIntro` | الفرق {المبلغ}. الإغلاق لا يكتب حركة مال ولا يغيّر رقماً: يحفظ السبب ومن كتبه. |
+| `m8DiffReasonHint` | ما سبب الفرق وكيف سُوِّي مع البنك أو الشركة. |
+| `m8TaLedgerOf` | حسابات من |
+| `m8TaLedgerLoadError` | تعذّر تحميل الحسابات. حاول مرة أخرى. |
+| `m8SearchCustomer` | ابحث باسم العميل |
+| `m8SearchInsurer` | ابحث باسم شركة التأمين |
+| `m8TaLedgerEmpty` | لا مال محفوظ هنا |
+| `m8TaLedgerEmptyNext` | يظهر الحساب بعد أول قبض أو صرف. |
+| `m8TaHeld` | المحفوظ له |
+| `m8TaMovements` | الحركات |
+| `m8TaBelowZero` | تحت الصفر |
+| `m8TaShowMovements` | اعرض الحركات |
+| `m8TaNoMovements` | لا حركة على هذا الحساب |
+| `m8TaNoOfficeMovementsNext` | تظهر هنا الحركات المعلَنة لغرض آخر. |
+| `m8TaHeldNow` | المحفوظ الآن |
+| `m8TaInto` | دخل {المبلغ} |
+| `m8TaOutOf` | خرج {المبلغ} |
+| `m8TaAfterIt` | الرصيد بعدها {المبلغ} |
+| `m8OtherFailed` | لم تُسجَّل الحركة. حاول مرة أخرى. |
+| `m8PapersLoadError` | تعذّر تحميل السندات. حاول مرة أخرى. |
+| `m8BookTitle` | {السند}: {النوع} {السنة} |
+| `m8BookWhole` | متسلسل بلا فجوة |
+| `m8BookGap` | رقم ناقص |
+| `m8BookLine` | من {الأول} إلى {الأخير}، والعدد {العدد} |
+| `m8FilterBook` | نوع السند |
+| `m8OtherOpen` | + حركة لغرض آخر |
+| `m8PapersEmpty` | لا سند بعد |
+| `m8PapersEmptyNext` | يُكتب السند وحده مع كل قبض وصرف. |
+| `m8ColFor` | عن ماذا |
+| `m8ColParty` | لمن أو ممن |
+| `m8ColBank` | في كشف البنك |
+| `m8VoucherOld` | حركة سُجِّلت قبل ترقيم السندات. |
+| `m8BankSeen` | ظهر في {التاريخ} |
+| `m8BankNotSeen` | لم يظهر بعد |
+| `m8OtherDone` | سُجِّلت الحركة بالسند {الرقم}. |
+| `m8OtherIntro` | حساب الأمانة لأموال العملاء والشركات. أي حركة لغرض آخر تُعلَن هنا بسببها وتبقى ظاهرة. |
+| `m8OtherWay` | دخل أم خرج |
+| `m8OtherIn` | مال دخل الحساب |
+| `m8OtherOut` | مال خرج من الحساب |
+| `m8OtherInsurer` | شركة التأمين، إن كان المال لها |
+| `m8OtherReasonHint` | لأي غرض، ولماذا مرّ من حساب الأمانة. |
+| `m8OtherSubmit` | أعلن الحركة |
+| `m8StOneLoadError` | تعذّر تحميل الكشف. حاول مرة أخرى. |
+| `m8StMatchFailed` | لم تُسجَّل المطابقة. حاول مرة أخرى. |
+| `m8StFromTo` | {من} إلى {إلى} |
+| `m8StOneTitle` | كشف البنك: {المدة} |
+| `m8StOpenFile` | ملف الكشف |
+| `m8StMatchedNow` | طوبقت سطور جديدة: {العدد}. |
+| `m8StMatchedNone` | لم يُطابَق سطر جديد. |
+| `m8StMatchAgain` | طابِق من جديد |
+| `m8StOpening` | رصيد أول المدة |
+| `m8StClosing` | رصيد آخر المدة |
+| `m8StUploaded` | رُفع في |
+| `m8StTileWaiting` | سطور تنتظر مطابقة |
+| `m8StAllMatched` | كل سطوره مطابَقة |
+| `m8StTabs` | أقسام كشف البنك |
+| `m8StTileMatched` | سطور مطابَقة |
+| `m8StTileUnseen` | سندات لم يرها البنك |
+| `m8StUnseenNone` | كل سند في هذه المدة ظهر في الكشف |
+| `m8StWaitingNone` | طوبقت كل السطور |
+| `m8StMatchedEmpty` | لم يُطابَق سطر بعد |
+| `m8StMatchLine` | طابِق بسند |
+| `m8StLineDone` | طوبق السطر. |
+| `m8StLineOut` | خرج {المبلغ} في {التاريخ} |
+| `m8StLineIn` | دخل {المبلغ} في {التاريخ} |
+| `m8StLineNumber` | السطر {الرقم} في الكشف |
+| `m8StNoCandidate` | لا سند بهذا المبلغ. سجِّل الحركة إن نُسيت، أو راجع البنك. |
+| `m8StUnseenIntro` | سندات كُتبت في مدة الكشف ولم تظهر فيه. |
+| `m8StMatchIntro` | سطر الكشف: {المبلغ} في {التاريخ}. اختر السند أو السندات التي مجموعها هذا المبلغ. |
+| `m8StMatchSum` | مجموع ما اخترته {المبلغ} |
+| `m8StMatchReasonHint` | كيف عرفت أن هذا السند هو هذا السطر. |
+| `m8StMatchSubmit` | سجِّل المطابقة |
+| `m8StMatchNotEqual` | تُسجَّل المطابقة حين يساوي المجموع مبلغ السطر. |
+| `m8StFailed` | لم يُحفظ الكشف. حاول مرة أخرى. |
+| `m8StLoadError` | تعذّر تحميل الكشوف. حاول مرة أخرى. |
+| `m8StUpload` | + كشف بنك |
+| `m8StNone` | لا كشف بعد |
+| `m8StNeedsAccount` | سجِّل حساب البنك أولاً من صفحة الرصيد. |
+| `m8StNoneNext` | ارفع كشف البنك كما وصلك، فتُطابَق سطوره بالسندات. |
+| `m8StPeriod` | المدة |
+| `m8StAccount` | الحساب |
+| `m8StLines` | السطور المطابَقة |
+| `m8StMatchedOf` | {العدد} من {الكل} |
+| `m8StOpenDiffs` | فروق مفتوحة: {العدد} |
+| `m8StDone` | حُفظ الكشف وطوبقت سطوره. |
+| `m8StReadFailed` | تعذّرت قراءة الملف. حاول مرة أخرى. |
+| `m8StFile` | ملف الكشف |
+| `m8StFrom` | من يوم |
+| `m8StTo` | إلى يوم |
+| `m8StLineDay` | يوم الحركة |
+| `m8StFileHint` | ملف إكسل أو CSV يُقرأ وحده إن كان أول صفّ فيه عناوين الأعمدة: التاريخ، ثم دائن أو إيداع، ومدين أو سحب، أو عمود مبلغ واحد. ملف PDF أو الصورة يُحفظ وتُكتب سطوره باليد. |
+| `m8StReading` | يُقرأ الملف… |
+| `m8StRead` | السطور المقروءة: {العدد}، ومجموعها {المبلغ}. |
+| `m8StTypedIntro` | لا تُقرأ سطور هذا الملف وحدها. اكتبها كما في الكشف: المبلغ الخارج بإشارة ناقص. |
+| `m8StRemoveLine` | احذف السطر |
+| `m8StAddLine` | + سطر |
+| `m8StSubmit` | احفظ الكشف |
+| `m8UpFailed` | لم يُسجَّل الإجراء. حاول مرة أخرى. |
+| `m8UpLoadError` | تعذّر تحميل الأقساط غير المدفوعة. حاول مرة أخرى. |
+| `m8UpTileOwed` | دفعات فات موعدها |
+| `m8UpTileWaiting` | طلبات إقفال تنتظر قراراً |
+| `m8UpClosedMeta` | عددها {العدد}، ولا تُحسب مقبوضة |
+| `m8UpNoneOwed` | لا دفعة فات موعدها |
+| `m8UpNoneWaiting` | لا طلب إقفال ينتظر قراراً |
+| `m8UpNoneClosed` | لا دين أُقفل بلا تحصيل |
+| `m8UpNoneOwedNext` | تظهر الدفعة هنا في اليوم التالي لموعدها إن لم تُقبض. |
+| `m8TellDone` | سُجِّل تبليغ شركة التأمين. |
+| `m8CarryDone` | سُجِّل ما حمله المكتب، ويبقى القسط ديناً على العميل. |
+| `m8CloseAsked` | أُرسل طلب الإقفال، وينتظر موافقة شخص ثانٍ. |
+| `m8CloseApproved` | أُقفل الدين بلا تحصيل. |
+| `m8CloseRefusedDone` | رُفض الطلب، ويبقى الدين على العميل. |
+| `m8TellHeading` | تبليغ شركة التأمين |
+| `m8CarryHeading` | تحميل المكتب القسط |
+| `m8CloseHeading` | طلب إقفال الدين بلا تحصيل |
+| `m8CloseDecideHeading` | قرار إقفال الدين |
+| `m8UpDaysLate` | أيام التأخير: {العدد} |
+| `m8UpDue` | استحقت في |
+| `m8UpChequeWaits` | شيك {الرقم} بمبلغ {المبلغ} يستحق {التاريخ} |
+| `m8UpPaidDirect` | دفعها العميل لشركة التأمين مباشرة في {التاريخ} |
+| `m8UpTold` | أُبلغت شركة التأمين في {التاريخ} |
+| `m8UpOpenPaper` | الورقة |
+| `m8UpCarried` | {الطريقة} في {التاريخ}، والعميل ما زال مديناً به |
+| `m8UpClosureAsked` | طلب {الموظف} إقفاله في {التاريخ}: |
+| `m8UpClosureApproved` | وافق {الموظف} في {التاريخ} |
+| `m8UpClosureRefused` | رفض {الموظف} في {التاريخ} |
+| `m8CloseApprove` | وافق على الإقفال |
+| `m8CloseRefuse` | ارفض الطلب |
+| `m8UpClosureWaits` | ينتظر قرار من يملك صلاحية الموافقة. |
+| `m8UpAbout` | {العميل}: الدفعة {الرقم}، والباقي {المبلغ} |
+| `m8TellDay` | يوم التبليغ |
+| `m8TellPaper` | ورقة التبليغ |
+| `m8TellIntro` | تُبلَّغ شركة التأمين فور امتناع العميل عن الدفع. ارفع الكتاب أو الرسالة التي أُرسلت. |
+| `m8TellSubmit` | سجِّل التبليغ |
+| `m8CarryWay` | كيف حمله المكتب |
+| `m8LawfulUnpaid` | الطريق السليم: يبقى القسط ديناً على العميل، وتُبلَّغ شركة التأمين. |
+| `m8LawfulUnpaidButton` | أبقِه ديناً على العميل |
+| `m8CarrySubmit` | أعلن وسجِّل |
+| `m8CloseIntro` | بعد الموافقة لا يُطلب من العميل، ولا يُحسب مقبوضاً، ويبقى ما لشركة التأمين كما هو. |
+| `m8CloseReasonHint` | لماذا لن يُحصَّل، وما الذي جُرِّب. |
+| `m8CloseSubmit` | أرسل الطلب |
+| `m8UpClosureReason` | سبب الطلب: |
+| `m8CloseRefuseNote` | يبقى الدين على العميل، ويمكن طلب الإقفال مرة أخرى. |
+| `m8CloseApproveNote` | يظهر في التقارير باسم «دين أُقفل بلا تحصيل»، ولا يُحسب مقبوضاً. إن دفع العميل لاحقاً يُسجَّل قبضاً عليه. |
+| `m8CloseSecondPerson` | أنت من طلب الإقفال، فيقرره شخص آخر. |
+| `m8SeriesGeneral` | تأمينات عامة |
+| `m8SeriesLife` | تأمين حياة |
+| `m8SeriesBoth` | النوعان |
+| `m8HolderCustomers` | العملاء |
+| `m8HolderInsurers` | شركات التأمين |
+| `m8HolderOffice` | غرض آخر معلَن |
+| `m8BookReceipt` | سند قبض |
+| `m8BookPayment` | سند صرف |
+| `m8ChIn` | الشيكات المستلَمة |
+| `m8ChOut` | الشيكات الصادرة |
+| `m8ChReceived` | مستلَم |
+| `m8ChDeposited` | أُودع في البنك |
+| `m8ChCollected` | حُصِّل |
+| `m8ChReturned` | رجع |
+| `m8ChWritten` | مكتوب |
+| `m8ChHandedOver` | سُلِّم |
+| `m8ChCashed` | صُرف |
+| `m8ChVoided` | أُلغي |
+| `m8ChDoVoid` | ألغِ الشيك |
+| `m8ChVoidReason` | سبب الإلغاء |
+| `m8ChVoidNote` | الشيك الملغى يبقى في القائمة بسببه، ولا يدفع شيئاً. |
+| `m8ChWaitsPayment` | لم يُسجَّل بعد ما دفعه هذا الشيك. سجِّله في التوريد أو المرتجع أو مال المطالبة بمبلغه ورقمه. |
+| `m8ArrivedNotWaiting` | ما رُفعت له هذه الورقة لم يعد ينتظر هذا الإجراء، فلن تُستعمَل. |
+| `m8MeansChequeCollected` | شيك شركة التأمين يُسجَّل بعد أن يحصّله البنك. اكتب يوم التحصيل، لا يوم استلام الشيك. |
+| `m8LawfulBalance` | الطريق السليم: يُدفع الرصيد للعميل، ثم يدفع القسط لشركة التأمين مباشرة. |
+| `m8OtherAnother` | سُجِّلت اليوم حركة بالمبلغ نفسه. هذه حركة ثانية غيرها. |
+| `m8TrClosedShort` | أُقفل باقي الدين. يُورَّد ما دفعه العميل. |
+| `m8ChDoDeposit` | سجِّل الإيداع |
+| `m8ChDoCollect` | سجِّل التحصيل |
+| `m8ChDoReturn` | سجِّل الرجوع |
+| `m8ChDoHandOver` | سجِّل التسليم |
+| `m8ChDoCash` | سجِّل الصرف |
+| `m8ChDueOverdue` | فات موعده |
+| `m8ChDueSoon` | يستحق قريباً |
+| `m8ChDueLater` | موعده لاحق |
+| `m8CarryOfficeDebt` | سجَّله المكتب ديناً عليه |
+| `m8CarryCommission` | أُخذ من عمولة المكتب |
+| `m8DiffNoPaper` | سطر في البنك بلا سند |
+| `m8DiffAmount` | مبلغ البنك يخالف السند |
+| `m8DiffOverpaid` | دفعت شركة التأمين زيادة |
+| `m8DiffUnderpaid` | دفعت شركة التأمين أقل |
+| `m8DiffOther` | فرق |
+| `m8VoucherNone` | بلا رقم |
+| `m8VoucherName` | {السند} {النوع} {الرقم} |
+| `m8MeansPostDated` | شيك مؤجل |
+| `m8MeansWallet` | محفظة إلكترونية |
+| `m8MeansSalary` | اقتطاع من الراتب |
+| `m8MeansFinancing` | تمويل |
+| `m8PartyWallet` | اسم المحفظة |
+| `m8PartyEmployer` | جهة العمل |
+| `m8PartyFinancer` | جهة التمويل |
+| `m8PartyOther` | الجهة |
+| `m8MeansNone` | بلا وسيلة مسجَّلة |
+| `m8ChSearch` | ابحث برقم الشيك أو صاحبه أو البنك أو العميل |
+| `m8CmSearch` | ابحث برقم المطالبة أو الوثيقة أو اسم العميل |
+| `m8UpSearch` | ابحث باسم العميل أو رقم الوثيقة |
+| `m8KindClaimMoney` | مال مطالبة |
+| `m8KindDifference` | فرق في المال |
+| `m8KindMeans` | وسيلة دفع |
+| `m8KindBarredKind` | نوع لا يُقبض قسطه |
+| `m8KindStatement` | كشف بنك |
+| `m8KindStatementLine` | سطر في كشف بنك |
+| `m8DocStatement` | كشف حساب الأمانة |
+| `m8DocMoneyPaper` | ورقة حركة مال |
+
+### جمل الرفض الجديدة
+
+| الرمز | الجملة |
+|---|---|
+| `INVOICE_TOTAL_IS_NOT_ITS_THREE_AMOUNTS` (`m8DrTotalNotThree`) | مجموع الفاتورة لا يساوي القسط والضريبة والرسوم معاً. راجع المبالغ الثلاثة ثم أعد المحاولة. |
+| `INSTALMENTS_CANNOT_SHARE_THE_AMOUNTS` (`m8DrInstalmentsCannotShare`) | لا يمكن توزيع القسط والضريبة والرسوم على هذه الدفعات بمبالغها الحالية. عدّل مبالغ الدفعات ثم أعد المحاولة. |
+| `REMITTANCE_DAY_STILL_TO_COME` (`m8DrTransferDayToCome`) | يوم التحويل لم يأتِ بعد. اكتب اليوم الذي خرج فيه المال فعلاً. |
+| `INSTALMENT_WAITS_FOR_A_CHEQUE` (`m8DrWaitsCheque`) | يوجد شيك لهذه الدفعة لم يُحصَّل ولم يُعَد بعد، ومع هذا المبلغ تُدفَع مرّتين. سجّل رجوع الشيك أولاً، أو انتظر حتى يحصّله البنك. |
+| `CHEQUE_HAS_NO_PAYMENT` (`m8DrChequeNoPayment`) | لم تُسجَّل بعد الدفعة التي كُتِب لها هذا الشيك. سجّلها أولاً: توريد لشركة تأمين، أو مرتجع، أو مال مطالبة. |
+| `CHEQUE_PAID_FOR_SOMETHING` (`m8DrChequePaid`) | سُجِّلت دفعة بهذا الشيك، فلا يُلغى. |
+| `CHEQUE_VOID_NEEDS_A_REASON` (`m8DrChequeVoidReason`) | اكتب سبب إلغاء الشيك. |
+| `INSTALMENT_CHANGED_MEANWHILE` (`m8DrInstalmentChanged`) | تغيّرت هذه الدفعة قبل لحظات: أُلغيت فاتورتها أو دفعها العميل لشركة التأمين. حدّث الصفحة وراجعها. |
+| `MONEY_LOOKS_REPEATED` (`m8DrMoneyRepeated`) | سُجِّل المبلغ نفسه في اليوم نفسه من قبل. إن كانت حركة أخرى فأكّد ذلك، وإلا فلا تسجّلها مرّة ثانية. |
+| `INSURER_CHEQUE_NOT_COLLECTED_YET` (`m8DrInsurerCheque`) | الشيك المؤجل ليس مالاً بعد. سجّل المبلغ يوم يحصّله البنك. |
+| `BALANCE_PAYS_DINARS_ONLY` (`m8DrBalanceDinars`) | رصيد العميل بالدينار، وهذه الفاتورة بعملة أخرى. |
+| `MONEY_DAY_STILL_TO_COME` (`m8DrDayToCome`) | هذا اليوم لم يأتِ بعد. اكتب اليوم الذي تحرّك فيه المال فعلاً. |
+| `IBAN_NOT_VALID` (`m8DrIban`) | رقم الآيبان غير صحيح. انقله كما هو على كشف البنك. |
+| `TRUST_ACCOUNT_ALREADY_OPEN` (`m8DrTrustOpen`) | يوجد حساب أمانة مفتوح لهذا النوع من التأمين. أغلقه أولاً ثم سجّل الجديد. |
+| `TRUST_ACCOUNT_CLOSED_BEFORE_IT_OPENED` (`m8DrTrustCloseEarly`) | يوم الإغلاق قبل يوم فتح الحساب. راجع التاريخ. |
+| `TRUST_ACCOUNT_ALREADY_CLOSED` (`m8DrTrustClosed`) | هذا الحساب مغلق من قبل. |
+| `TRUST_ACCOUNT_NOT_RECORDED` (`m8DrTrustNone`) | لا يوجد حساب أمانة مفتوح لهذا النوع من التأمين. سجّله أولاً من شاشة حساب الأمانة. |
+| `TRUST_ACCOUNT_HOLDS_LESS` (`m8DrTrustHoldsLess`) | الموجود من هذا المال في حساب الأمانة {الموجود} فقط، والباقي مال غيره. اكتب مبلغاً لا يزيد عليه. |
+| `STATEMENT_PERIOD_OUT_OF_ORDER` (`m8DrStPeriod`) | آخر يوم في الكشف قبل أول يوم فيه. راجع التاريخين. |
+| `STATEMENT_LINES_NEEDED` (`m8DrStLinesNeeded`) | ملف PDF أو الصورة يُحفَظ ولا تُقرأ أسطره. اكتب الأسطر في الجدول ثم احفظ. |
+| `STATEMENT_LINE_OUTSIDE_ITS_PERIOD` (`m8DrStLineOutside`) | تاريخ السطر رقم {السطر} خارج أيام الكشف. راجع تاريخه أو أيام الكشف. |
+| `STATEMENT_DOES_NOT_ADD_UP` (`m8DrStNotAddUp`) | رصيد أول المدة مع الأسطر يساوي {المحسوب}، ورصيد آخر المدة المكتوب {المكتوب}. راجع الأسطر والرصيدين. |
+| `STATEMENT_DAYS_ALREADY_KEPT` (`m8DrStDaysKept`) | يوجد كشف محفوظ لهذا الحساب من {من} إلى {إلى}، وأيامه تتداخل مع هذا الكشف. |
+| `STATEMENT_LINE_OR_PAPER_TAKEN` (`m8DrStTaken`) | هذا السطر أو أحد السندات المختارة مُطابَق من قبل. حدّث الصفحة واختر من الباقي. |
+| `STATEMENT_MATCH_AMOUNTS_DIFFER` (`m8DrStAmounts`) | مجموع السندات {السندات} والسطر {السطر}. اختر سندات مجموعها يساوي السطر. |
+| `DIFFERENCE_NEEDS_A_REASON` (`m8DrDiffReason`) | يوجد فرق مفتوح على هذا السطر. اكتب لماذا هذه السندات هي نفسها السطر. |
+| `DIFFERENCE_ALREADY_CLOSED` (`m8DrDiffClosed`) | هذا الفرق مُقفَل من قبل. |
+| `STATEMENT_FILE_NOT_READABLE` (`m8DrStUnreadable`) | لم نستطع قراءة هذا الملف. ارفع كشف البنك بصيغة إكسل أو CSV، أو اكتب الأسطر بيدك. |
+| `STATEMENT_HEADINGS_NOT_FOUND` (`m8DrStHeadings`) | لم نجد في الملف عمود التاريخ وعمود المبلغ. تأكّد أنّ صفّ العناوين موجود فيه، أو اكتب الأسطر بيدك. |
+| `STATEMENT_LINE_NOT_READABLE` (`m8DrStLineBad`) | السطر رقم {السطر} بلا تاريخ أو بلا مبلغ يُقرأ. صحّحه ثم أعد المحاولة. |
+| `STATEMENT_HAS_NO_LINES` (`m8DrStEmpty`) | لا توجد أسطر في هذا الملف. |
+| `PAYMENT_MEANS_ONE_STAYS_ON` (`m8DrMeansOne`) | يجب أن تبقى وسيلة دفع واحدة على الأقل مفتوحة. |
+| `PAYMENT_MEANS_UNKNOWN` (`m8DrMeansUnknown`) | وسيلة الدفع هذه غير موجودة في القائمة. اختر واحدة منها. |
+| `PAYMENT_MEANS_SWITCHED_OFF` (`m8DrMeansOff`) | مكتبك أوقف وسيلة الدفع هذه. اختر غيرها، أو أعد فتحها من إعدادات المال. |
+| `CHEQUE_IS_NOT_MONEY_YET` (`m8DrChequeNotMoney`) | الشيك لا يُحسب مقبوضاً حتى يحصّله البنك. سجّله في شاشة الشيكات. |
+| `PAYMENT_REFERENCE_NEEDED` (`m8DrReferenceNeeded`) | اكتب مرجع هذه الدفعة كما يظهر على إشعار البنك أو الوسيلة. |
+| `PAYMENT_PARTY_NEEDED` (`m8DrPartyNeeded`) | اكتب اسم الجهة التي دفعت بهذه الوسيلة: جهة العمل أو جهة التمويل. |
+| `PAYMENT_MEANS_NEEDED` (`m8DrMeansNeeded`) | اختر كيف دُفِع المبلغ. |
+| `BARRED_KIND_NAME_IS_THE_LAWS` (`m8DrKindLaw`) | اسم هذا النوع منقول من التعليمات ولا يُعدَّل. يمكنك تعديل الفروع المرتبطة به. |
+| `BARRED_PREMIUM_NEEDS_DECLARATION` (`m8DrBarredNeeds`) | قسط هذا النوع لا يستلمه الوسيط: {النوع}. يدفعه العميل لشركة التأمين مباشرة، أو تكتب إقراراً بسبب. |
+| `MONEY_DECLARATION_NOT_HELD` (`m8DrDeclarationNotHeld`) | ليس لديك صلاحية هذا الإقرار. اطلب ممّن يملكها في مكتبك أن يسجّله. |
+| `INSTALMENT_PAID_TO_THE_INSURER` (`m8DrPaidDirect`) | دفع العميل هذه الدفعة لشركة التأمين مباشرة، فلا يُقبَض عليها شيء. |
+| `RECEIPT_LOOKS_REPEATED` (`m8DrRepeated`) | قُبِض المبلغ نفسه على هذه الدفعة في اليوم نفسه. إن كانت دفعة أخرى فأكّد ذلك، وإلا فلا تسجّلها مرّة ثانية. |
+| `OUTGOING_CHEQUE_NOT_WRITTEN` (`m8DrChequeNotWritten`) | لا يوجد شيك مكتوب بهذا الرقم وبمبلغ {المبلغ} لهذه الجهة. سجّله أولاً في شاشة الشيكات. |
+| `CHEQUE_ALREADY_RECORDED` (`m8DrChequeTaken`) | شيك بهذا الرقم من هذا البنك مسجَّل من قبل. |
+| `CHEQUE_STEP_NOT_OPEN` (`m8DrChequeStep`) | لا يمكن نقل الشيك إلى هذه الحالة من حالته الآن. حدّث الصفحة وراجع حالته. |
+| `CHEQUE_STEP_BEFORE_THE_LAST` (`m8DrChequeStepEarly`) | آخر خطوة على هذا الشيك كانت يوم {اليوم}. اكتب ذلك اليوم أو يوماً بعده. |
+| `CHEQUE_RETURN_NEEDS_A_REASON` (`m8DrChequeReason`) | اكتب سبب إعادة الشيك كما ذكره البنك. |
+| `CHEQUE_MOVED_MEANWHILE` (`m8DrChequeMoved`) | غيّر زميل حالة هذا الشيك قبل لحظات. حدّث الصفحة وراجع حالته. |
+| `CHEQUE_IS_IN_DINARS` (`m8DrChequeDinars`) | الشيك يُسجَّل بالدينار، وهذه الفاتورة بعملة أخرى. |
+| `CHEQUE_NAMES_ONE_PAYEE` (`m8DrChequePayee`) | اختر لمن كُتِب الشيك: شركة تأمين واحدة أو عميل واحد. |
+| `CHEQUE_MORE_THAN_LEFT` (`m8DrChequeMore`) | مبلغ الشيك أكبر ممّا بقي على هذه الدفعة، بعد حساب الشيكات الأخرى المستلَمة لها. |
+| `INSTALMENT_HAS_MONEY_ON_IT` (`m8DrHasMoney`) | قُبِض شيء على هذه الدفعة أو يوجد شيك لها، فلا تُسجَّل أنّها دُفِعت كلّها لشركة التأمين. |
+| `INSTALMENT_NAMES_NO_INSURER` (`m8DrNoInsurer`) | هذا الرصيد الافتتاحي لا يذكر شركة تأمين، فلا توجد شركة تُبلَّغ. |
+| `NOTICE_BEFORE_THE_DUE_DAY` (`m8DrNoticeEarly`) | موعد هذه الدفعة {اليوم}، ولا تُعدّ غير مدفوعة قبله. راجع تاريخ الإبلاغ. |
+| `INSTALMENT_ALREADY_CARRIED` (`m8DrCarried`) | سُجِّل من قبل أنّ المكتب تحمّل هذه الدفعة. |
+| `INSTALMENT_NOTHING_OWED` (`m8DrNothingOwed`) | لا شيء باقٍ على العميل في هذه الدفعة. |
+| `DEBT_CLOSURE_ALREADY_ASKED` (`m8DrClosureAsked`) | طُلِب إقفال هذا الدين من قبل، والطلب ينتظر الموافقة. |
+| `DEBT_HAS_A_CHEQUE_WAITING` (`m8DrDebtCheque`) | يوجد شيك لهذه الدفعة لم يُحصَّل ولم يُعَد بعد. انتظر نتيجته قبل طلب الإقفال. |
+| `DEBT_REFUSAL_NEEDS_A_REASON` (`m8DrDebtRefusal`) | اكتب سبب الرفض في عشرة أحرف على الأقل، ليعرف صاحب الطلب ماذا يفعل. |
+| `DEBT_CHANGED_SINCE_ASKED` (`m8DrDebtChanged`) | وصل مال أو شيك لهذا الدين بعد الطلب. ارفض الطلب، ثم اطلب إقفال ما بقي. |
+| `DEBT_CLOSURE_ALREADY_DECIDED` (`m8DrClosureDecided`) | بُتَّ في هذا الطلب من قبل. حدّث الصفحة. |
+| `REFUND_ALREADY_CREDITED` (`m8DrCredited`) | ما أعادته شركة التأمين عن هذا المرتجع مسجَّل من قبل. |
+| `REFUND_NOT_WITH_THE_OFFICE_YET` (`m8DrNotCredited`) | لم تُعِد شركة التأمين هذا المال بعد، فلا يوجد رصيد يبقى للعميل. سجّل أولاً ما أعادته الشركة. |
+| `BALANCE_HOLDS_LESS` (`m8DrBalanceLess`) | رصيد العميل {الموجود}. اكتب مبلغاً لا يزيد عليه. |
+| `BALANCE_DOES_NOT_FIT_THE_INSTALMENT` (`m8DrBalanceFit`) | هذه الدفعة لا تأخذ هذا المبلغ: إمّا مدفوعة أو ملغاة، أو الباقي عليها أقلّ منه. |
+| `REFUND_ALREADY_PAID` (`m8DrRefundPaid`) | دُفِع هذا المرتجع للعميل كلّه من قبل. |
+| `REFUND_CHANGED_MEANWHILE` (`m8DrRefundChanged`) | تغيّر هذا المرتجع قبل لحظات. حدّث الصفحة وراجعه. |
+| `CLAIM_MONEY_HANDED_BEFORE_RECEIVED` (`m8DrHandedEarly`) | استلم المكتب هذا المال يوم {اليوم}. اكتب ذلك اليوم أو يوماً بعده. |
+| `CLAIM_MONEY_BEFORE_THE_DECISION` (`m8DrBeforeDecision`) | قرّرت شركة التأمين يوم {اليوم}. اكتب ذلك اليوم أو يوماً بعده. |
+| `CLAIM_HAS_NO_DECIDED_AMOUNT` (`m8DrNoDecided`) | لم تقرّر شركة التأمين مبلغاً لهذه المطالبة بعد. |
+| `CLAIM_MONEY_ALREADY_RECORDED` (`m8DrClaimRecorded`) | سُجِّل من قبل كيف ذهب مال هذه المطالبة. حدّث الصفحة. |
+| `CLAIM_MONEY_NOT_HELD` (`m8DrClaimNotHeld`) | لا يوجد عند المكتب مال لهذه المطالبة: لم يُستلَم، أو سُلِّم من قبل. |
+| `REMITTANCE_BEFORE_ITS_COLLECTION` (`m8DrTransferBeforeCollection`) | يوم التحويل قبل يوم قبض الدفعة من العميل. راجع التاريخ. |
+| `REMITTANCE_REFERENCE_TAKEN` (`m8DrTransferReferenceTaken`) | هذا المرجع مسجَّل على تحويل آخر لشركة التأمين نفسها. اكتب مرجع هذا التحويل كما في كشف البنك. |
+| `REMITTANCE_ALREADY_SENT` (`m8DrTransferAlreadySent`) | وُرِّد كل ما لشركة التأمين من هذه الدفعة من قبل. لا شيء باقٍ ليُحوَّل. |
+| `TRANSFER_NAMES_AN_UNKNOWN_INSTALMENT` (`m8DrTransferUnknownInstalment`) | إحدى الدفعات المختارة لم تعد تنتظر التوريد. حدّث الصفحة واختر من جديد. |
+| `TRANSFER_IS_TO_ONE_INSURER` (`m8DrTransferOneInsurer`) | التحويل الواحد لشركة تأمين واحدة. اختر دفعات شركة واحدة فقط. |
+| `TRANSFER_IS_OF_ONE_TYPE_OF_INSURANCE` (`m8DrTransferOneType`) | سند الصرف الواحد لنوع واحد من التأمين. سجّل دفعات تأمين الحياة في تحويل، ودفعات التأمينات العامة في تحويل آخر. |
+
+### كلمات كُتبت خارج ملف المديول
+
+| المفتاح | الجملة |
+|---|---|
+| `dutySegIntro` | «تسع عشرة عملية». كانت ثماني عشرة، وهي كلمة الإدارة؛ أمر القرار ٢٤٢/٢ بزوج جديد (إقفال دين بلا تحصيل) ولم يعطِ كلمة العدد، فكُتبت هنا وسُئلت عنها. بقية الجملة كما هي. |
+| `officeValuesHistoryIntro` | كل ما أدخله مكتبك لهذا الرقم، الأحدث أولاً. |
+| `officeValuesHistoryEmpty` | لم يُدخل مكتبك هذا الرقم بعد. |
+| `officeValuesHistoryLoadError` | تعذّر تحميل ما أدخله مكتبك لهذا الرقم. حاول مرة أخرى. |
+| `officeValuesHistoryLoading` | جارٍ تحميل ما أدخله مكتبك |
+| `officeValuesHistoryUntil` | يُعمل به حتى |
+| `officeValuesHistoryOpenEnded` | بلا تاريخ انتهاء |
+| `officeValuesHistoryInForce` | المعمول به اليوم |
+| `officeValuesHistoryClose` | إغلاق |
+| `customerPaperKindLabel` | نوع الورقة |
+| `customerPaperKindIdentityCard` | بطاقة هوية |
+| `customerPaperKindPassport` | جواز سفر |
+| `customerPaperKindCommercialRegister` | سجل تجاري |
+| `customerPaperKindOther` | ورقة أخرى |
+| `customerPaperKindHint` | صورة الهوية أو جواز السفر تُظهر الرقم الوطني، فلا تُفتح إلا بصلاحية كشفه وبسبب مكتوب. |
+| `customerPaperKindNotSaid` | لم يُحدَّد نوعها |
+| `customerPaperKindNotSaidHint` | إلى أن يُحدَّد نوعها تُعامَل كصورة هوية. من لا يملك صلاحية كشف الرقم الوطني يسجّلها هوية أو جواز سفر فقط. |
+| `customerPaperKindCorrect` | صحّح النوع |
+| `customerPaperKindCorrectHint` | صورة الهوية أو جواز السفر لا تُحوَّل إلى نوع آخر إلا بصلاحية كشف الرقم الوطني. |
+| `customerPaperKindSave` | احفظ النوع |
+| `customerPaperKindSaveError` | تعذر حفظ نوع الورقة. حاول مرة أخرى. |
+| `customerPaperNeedsRevealCode` | هذه الصورة تُظهر الرقم الوطني. فتحها يحتاج صلاحية كشف الرقم الوطني. |
+| `customerPaperUnsaidNeedsRevealCode` | لم يُحدَّد نوع هذه الورقة، فتُعامَل كصورة هوية. فتحها يحتاج صلاحية كشف الرقم الوطني. |
+| `customerPaperOpenReason` | سبب فتح الصورة |
+| `customerPaperOpenReasonHint` | الصورة تُظهر الرقم الوطني، والسبب يُسجَّل. |
+| `customerPaperOpenConfirm` | تأكيد الفتح |
+| `drShareBeneficiaryOnly` | الحصة تُكتب للمستفيد فقط. |
+| `drBeneficiaryShareAllOrNone` | اكتب حصة لكل مستفيد، أو لا تكتب حصة لأي منهم. |
+| `drBeneficiarySharesNotHundred` | مجموع حصص المستفيدين يجب أن يكون 100. |
+| `drCustomerPaperKindAlreadyRecorded` | غيَّر شخص آخر نوع هذه الورقة قبلك. حدِّث الصفحة وانظر ما سُجِّل. |
+| `iaIntro` | ما يترتّب على الوسيط لكل شركة تأمين — القسط مع ضريبته ورسومه مما حُصِّل من العميل ولم يُورَّد بعد — إلى جانب المبلغ المورَّد حتى تاريخه. والصفوف مرتّبة من الأسوأ أولاً (الالتزام الأقدم غير المورَّد أولاً). |
+| `brIntro` | مقارنة كشف شركة التأمين بسجل الوسيط (القسط مع ضريبته ورسومه). وكل فرق غير صفري يفتح حالة عدم تطابق بالمبلغ الدقيق — ولا يُشطب أبداً. تُدرَس كل حالة وتُغلق بتفسير مكتوب، ولا يُعدَّل الرقم إطلاقاً. |
+| `m11rPartReceipt` | مقبوضات من العملاء |
+| `icPairDebtClosure` | من طلب إقفال دين لن يُحصَّل / من أجاب على طلبه |
+| `m7PartyShare` | حصة المستفيد بالمئة |
+| `m7PartyShareHint` | اختيارية. إن كتبتها لمستفيد فاكتبها لكل المستفيدين، ومجموعها 100. |
+| `m7PartySharesNotHundred` | مجموع الحصص {المجموع}، ويجب أن يكون 100. |
+| `m7PartyShareIs` | حصته: |
+| `perm:trust-account.read` | يرى حاملُها حساب مال العملاء: الحساب البنكي، وحساب كلّ عميل وكلّ شركة تأمين داخله، والسندات المرقّمة، وكشوف البنك. ولا يغيّر شيئاً. |
+| `perm:trust-account.manage` | يسجّل حاملُها حساب الأمانة ويُغلقه، ويرفع كشف البنك ويطابق أسطره مع السندات، ويسجّل مالاً خرج منه لغرض آخر أو أُعيد لشركة تأمين. |
+| `perm:money-settings.manage` | يوقف حاملُها وسائل الدفع التي لا يستعملها المكتب ويعيد فتحها، ويحدّد فروع التأمين التابعة لكلّ نوع لا يستلم الوسيط قسطه. |
+| `perm:cheque.record` | يسجّل حاملُها شيكاً استلمه المكتب أو كتبه، وكلّ خطوة عليه: إيداعه وتحصيله وإعادته، أو تسليمه وصرفه. |
+| `perm:claim-money.record` | يسجّل حاملُها طريق مال المطالبة: من شركة التأمين إلى العميل مباشرة، أو عبر المكتب مع يوم استلامه ويوم تسليمه للعميل. |
+| `perm:uncollected-debt.close.request` | يطلب حاملُها إقفال دين لن يُحصَّل بسبب مكتوب، ويوافق عليه شخص آخر أو يرفضه. |
+| `perm:uncollected-debt.close.approve` | يوافق حاملُها على إقفال دين لن يُحصَّل أو يرفضه. والدين المُقفَل لا يُحسب مقبوضاً، ويظهر في التقارير باسمه. |
+| `perm:declared-act.barred-premium.declare` | يستلم حاملُها قسط نوع لا يستلمه الوسيط بعد قراءة نصّ المادة وكتابة السبب والإقرار، ويبقى كلّ إقرار في سجل الإقرارات. |
+| `perm:declared-act.unpaid-premium.declare` | يسجّل حاملُها أنّ المكتب تحمّل قسطاً لم يدفعه العميل بعد قراءة نصّ المادة وكتابة السبب والإقرار، ويبقى كلّ إقرار في سجل الإقرارات. |
+| `unsavedPaperNotSavedYet` | لم تُحفَظ بعد |
+| `unsavedPaperSaveWith` | احفظ مع الورقة |
+| `unsavedPaperUseIt` | استعملها |
+| `unsavedPaperDeleteIt` | احذفها |
+| `unsavedPaperLeaveHeading` | في النموذج ورقة لم تُحفَظ |
+| `unsavedPaperLeaveBody` | رفعتَ ورقة في هذا النموذج ولم تحفظه بعد. إن خرجتَ بلا حفظ بقيت الورقة بلا سجل. |
+| `unsavedPaperLeaveSave` | احفظ |
+| `unsavedPaperLeaveDelete` | اخرج واحذف الورقة |
+| `unsavedPaperLeaveStay` | ابقَ في النموذج |
+| `unsavedPaperDeleteError` | تعذّر حذف الورقة. حاول مرة أخرى. |
+| `unsavedPaperOffer` | ورقة رفعتَها هنا ولم تحفظها: |
+| `unsavedPaperGone` | الورقة التي كانت تنتظر هنا لم تعد موجودة: حُفظت أو حُذفت. |
+| `unsavedPaperNotifWaiting` | أوراق رفعتَها في نموذج ولم تحفظها |
+| `unsavedPaperNotifDeletion` | أوراق لم تُحفَظ ستُحذَف قريباً |
+| `unsavedPaperHomeAct` | افتح النموذج |
+| `unsavedPaperColDeletion` | الحذف |
+| `unsavedPaperKeptByDraft` | يسمّيها نموذج محفوظ، فلا تُحذَف |
+| `unsavedPaperNeverDeleted` | لا يحذفه النظام |
+| `slaProcChequeDueAlert` | التنبيه قبل موعد الشيك |
+| `slaProcUnsavedPaper` | حذف ورقة رُفعت في نموذج ولم تُحفَظ معه |
+| `unsavedPaperAuditKind` | ورقة لم تُحفَظ مع نموذجها |
+
+### أسماء الصلاحيات التسع
+
+| الرمز | الاسم |
+|---|---|
+| `trust-account.read` | يطّلع على حساب الأمانة |
+| `trust-account.manage` | يدير حساب الأمانة وكشوف البنك |
+| `money-settings.manage` | يحدّد وسائل الدفع وأنواع الأقساط التي لا يستلمها المكتب |
+| `cheque.record` | يسجّل الشيكات وخطواتها |
+| `claim-money.record` | يسجّل كيف ذهب مال المطالبة |
+| `uncollected-debt.close.request` | يطلب إقفال دين لن يُحصَّل |
+| `uncollected-debt.close.approve` | يوافق على إقفال دين لن يُحصَّل |
+| `declared-act.barred-premium.declare` | يستلم قسطاً من الأنواع الممنوعة بإقرار مكتوب |
+| `declared-act.unpaid-premium.declare` | يسجّل قسطاً غير مدفوع على المكتب بإقرار مكتوب |
 
 ## ٧٣. المديول ١٩، الجزء الثاني — الإصدار عبر بوابة الشركات، وما بقي من المديول ١٨ (٣٠ كانون الأول ٢٠٢٦)
 

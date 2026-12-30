@@ -12,8 +12,7 @@ import { IsCalendarDate } from '../../../common/is-calendar-date.validator';
  * ## ⚠️ A RANGE, NOT A DAY
  *
  * Eid runs several days, and the number of them is a fact about the occasion rather than something
- * a caller supplies — which `AddMovingHolidayDto` already says in its own words («a request that
- * could say four would let a five-day Eid be entered short»). Here the caller gives the first and
+ * a caller supplies. Here the caller gives the first and
  * the last day they are closed, which is what an office actually knows about its own closure.
  *
  * ⛔ `endsOn` IS OPTIONAL AND MEANS «one day», not «open-ended». A holiday with no end would keep

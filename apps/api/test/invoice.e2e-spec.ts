@@ -1,3 +1,4 @@
+import { transferToday } from './utils/transfer';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -752,7 +753,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/remittance`)
       .set(bearer(fin.accessToken))
-      .send({})
+      .send(transferToday())
       .expect(422);
 
     // 1a. A SHORT payment is a legitimate instalment (partial payments,
@@ -837,7 +838,11 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
-      .send({ amount: '99.000', reference: 'BANK-REF-FINAL' })
+      .send({
+        method: 'bank_transfer',
+        amount: '99.000',
+        reference: 'BANK-REF-FINAL',
+      })
       .expect(409);
 
     // 2. reconcile -> RECONCILED (idempotent)
@@ -851,21 +856,33 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .set(bearer(fin.accessToken))
       .expect(201);
 
-    // 3. remittance -> REMITTED, amount = premium - commission
+    // 3. remittance -> REMITTED. What goes is the insurer's whole share: the premium with its tax
+    //    and its fees (module 8, owner decision 241/1), on the real day and under its reference.
+    const transfer = transferToday();
     const remitted = await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/remittance`)
       .set(bearer(fin.accessToken))
-      .send({})
+      .send(transfer)
       .expect(201);
     expect((remitted.body as InvoiceBody).status).toBe('REMITTED');
     expect((remitted.body as InvoiceBody).remittance?.amount).toBe(
-      '120000.000',
-    ); // the whole premium
+      '129750.000',
+    );
+    // The same transfer sent again is the same transfer.
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/remittance`)
       .set(bearer(fin.accessToken))
-      .send({})
+      .send(transfer)
       .expect(201);
+    // Another transfer for an instalment that has wholly gone is refused, and says so.
+    const again = await request(app.getHttpServer())
+      .post(`/invoices/${invoiceId}/remittance`)
+      .set(bearer(fin.accessToken))
+      .send(transferToday())
+      .expect(409);
+    expect((again.body as { code?: string }).code).toBe(
+      'REMITTANCE_ALREADY_SENT',
+    );
 
     // exactly three TRANSITION audit rows for this invoice
     const transitions = await prisma.auditLogEntry.findMany({
@@ -893,7 +910,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     ).toEqual([
       ['CUSTOMER', 'TRUST_ACCOUNT', '100000.000'],
       ['CUSTOMER', 'TRUST_ACCOUNT', '29750.000'],
-      ['TRUST_ACCOUNT', 'INSURER', '120000.000'],
+      ['TRUST_ACCOUNT', 'INSURER', '129750.000'],
     ]);
   });
 
@@ -1103,7 +1120,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     expect(owedBody.rows).toHaveLength(1);
     expect(owedBody.rows[0]).toMatchObject({
       insurerId,
-      outstandingAmount: '120000.000', // the whole premium
+      outstandingAmount: '129750.000', // the premium with its tax and its fees
       outstandingCount: 1,
       remittedAmount: '0.000',
       remittedCount: 0,
@@ -1111,7 +1128,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     expect(owedBody.rows[0]?.oldestDaysOutstanding).toBeGreaterThanOrEqual(0);
     expect(owedBody.rows[0]?.oldestDaysOutstanding).toBeLessThanOrEqual(1);
     expect(owedBody.totals).toMatchObject({
-      outstandingAmount: '120000.000',
+      outstandingAmount: '129750.000',
       outstandingCount: 1,
       remittedAmount: '0.000',
       remittedCount: 0,
@@ -1135,7 +1152,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/remittance`)
       .set(bearer(fin.accessToken))
-      .send({})
+      .send(transferToday())
       .expect(201);
 
     const remitted = await request(app.getHttpServer())
@@ -1149,12 +1166,12 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       outstandingCount: 0,
       oldestCollectedAt: null,
       oldestDaysOutstanding: -1,
-      remittedAmount: '120000.000',
+      remittedAmount: '129750.000',
       remittedCount: 1,
     });
     expect(remittedBody.totals).toMatchObject({
       outstandingAmount: '0.000',
-      remittedAmount: '120000.000',
+      remittedAmount: '129750.000',
       remittedCount: 1,
       insurerCount: 1,
     });
@@ -1258,7 +1275,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     expect(localBody.rows[0]).toMatchObject({
       insurerId: local.id,
       insurerName: local.name,
-      outstandingAmount: '120000.000',
+      outstandingAmount: '129750.000',
       outstandingCount: 1,
     });
 
@@ -1371,7 +1388,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .send({
         ownerType: 'insurer',
         insurerId,
-        channelType: 'cheque',
+        channelType: 'bank_transfer',
         label: 'Insurer settlement',
       })
       .expect(201);
@@ -1510,7 +1527,11 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
-      .send({ amount: '129750.000', reference: 'BANK-REF-1' })
+      .send({
+        method: 'bank_transfer',
+        amount: '129750.000',
+        reference: 'BANK-REF-1',
+      })
       .expect(409);
     // byte-identical re-post on the same reference -> idempotent resume
     await request(app.getHttpServer())
@@ -1532,14 +1553,14 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/remittance`)
       .set(bearer(fin.accessToken))
-      .send({ paymentChannelId: custChanId })
+      .send({ ...transferToday(), paymentChannelId: custChanId })
       .expect(422);
 
     // a clean remittance against the approved insurer channel
     const remitted = await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/remittance`)
       .set(bearer(fin.accessToken))
-      .send({ paymentChannelId: insChanId })
+      .send({ ...transferToday(), paymentChannelId: insChanId })
       .expect(201);
     expect((remitted.body as InvoiceBody).status).toBe('REMITTED');
     expect((remitted.body as InvoiceBody).remittance?.paymentChannelId).toBe(
@@ -1647,13 +1668,17 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       })
       .expect(201);
     const invoiceId = (raised.body as InvoiceBody).id;
-    // broker record for reconciliation = the whole premium
-    const BROKER_RECORD = '120000.000';
+    // broker record for reconciliation = the insurer's whole share: premium, tax and fees
+    const BROKER_RECORD = '129750.000';
 
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
-      .send({ amount: '129750.000', reference: 'E2E-REF-1330' })
+      .send({
+        method: 'bank_transfer',
+        amount: '129750.000',
+        reference: 'E2E-REF-1330',
+      })
       .expect(201);
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/reconcile`)
@@ -1684,7 +1709,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .post('/reconciliation-exceptions/detect')
       .set(bearer(fin.accessToken))
       .send({
-        lines: [{ invoiceId, insurerStatementAmount: '125000.000' }], // +5000
+        lines: [{ invoiceId, insurerStatementAmount: '134750.000' }], // +5000
       })
       .expect(201);
     const dBody = detected.body as {
@@ -1712,7 +1737,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     const reDetect = await request(app.getHttpServer())
       .post('/reconciliation-exceptions/detect')
       .set(bearer(fin.accessToken))
-      .send({ lines: [{ invoiceId, insurerStatementAmount: '125000.000' }] })
+      .send({ lines: [{ invoiceId, insurerStatementAmount: '134750.000' }] })
       .expect(201);
     expect(
       (reDetect.body as { results: { outcome: string }[] }).results[0]?.outcome,
@@ -1773,7 +1798,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/remittance`)
       .set(bearer(fin.accessToken))
-      .send({})
+      .send(transferToday())
       .expect(201);
 
     // idempotent re-resolve
@@ -1837,7 +1862,11 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
-      .send({ amount: '129750.000', reference: 'E2E-REF-1508' })
+      .send({
+        method: 'bank_transfer',
+        amount: '129750.000',
+        reference: 'E2E-REF-1508',
+      })
       .expect(201);
 
     /*

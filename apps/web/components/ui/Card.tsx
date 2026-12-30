@@ -9,6 +9,12 @@ import type { DataAttributes } from './data-attributes';
  * It forwards `data-*` — see `data-attributes.ts` for why a named `data-testid` was not enough.
  * `/retention-disposal` hangs `data-testid` on two of its sections, and before this those two
  * hooks type-checked and went nowhere.
+ *
+ * `style` IS THE BOX, `contentStyle` IS WHAT IS IN IT. The children sit in the card's own inner
+ * block, so a grid or a gap written in `style` lays out one child — the block — and the children
+ * themselves run together in one line: the customer wizard's first step read «فردله رقم وطني».
+ * A caller that wants its children in a column or a grid says so in `contentStyle`;
+ * `card-layout.guard.test.ts` refuses a `display` in `style`.
  */
 export function Card({
   title,
@@ -17,6 +23,7 @@ export function Card({
   children,
   padded = true,
   style,
+  contentStyle,
   ...dataAttributes
 }: {
   title?: ReactNode;
@@ -25,7 +32,10 @@ export function Card({
   actions?: ReactNode;
   children?: ReactNode;
   padded?: boolean;
+  /** The card's own box: its width, its border, its place in the page. */
   style?: CSSProperties;
+  /** How the children are laid out inside the card. */
+  contentStyle?: CSSProperties;
 } & DataAttributes) {
   const hasHeader = Boolean(title || description || actions);
   return (
@@ -66,7 +76,15 @@ export function Card({
           {actions ? <div style={{ display: 'flex', gap: 'var(--space-2)', flexShrink: 0 }}>{actions}</div> : null}
         </header>
       ) : null}
-      {children ? <div style={padded ? { padding: 'var(--space-5)' } : undefined}>{children}</div> : null}
+      {children ? (
+        <div
+          style={
+            padded ? { padding: 'var(--space-5)', ...contentStyle } : contentStyle
+          }
+        >
+          {children}
+        </div>
+      ) : null}
     </section>
   );
 }

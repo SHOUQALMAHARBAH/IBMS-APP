@@ -251,6 +251,7 @@ export default function UpSellRecommendationDetailPage() {
             </p>
             <ConsentCaptureWidget
               customerId={recommendation.customerId}
+              formAddress={`/up-sell/${recommendation.id}`}
               purpose="MARKETING"
               label={t('upsdConsent')}
             />

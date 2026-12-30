@@ -22,10 +22,21 @@ export function invoiceNameText(
   },
   t: (key: TranslationKey, values?: Record<string, string>) => string,
 ): string {
-  if (!invoice.openingBalance) return invoiceNumberText(invoice.invoiceNumber, t);
+  if (!invoice.openingBalance)
+    return invoiceNumberText(invoice.invoiceNumber, t);
   const { oldReference } = invoice.openingBalance;
   return oldReference
     ? t('m7ObNameRef', { الرقم: ltrIsolate(oldReference) })
+    : t('m7ObName');
+}
+
+/** The same for a row that carries the number alone: only an old debt has none. */
+export function invoiceOfRowText(
+  row: { invoiceNumber: InvoiceNumber | null },
+  t: (key: TranslationKey, values?: Record<string, string>) => string,
+): string {
+  return row.invoiceNumber
+    ? invoiceNumberText(row.invoiceNumber, t)
     : t('m7ObName');
 }
 

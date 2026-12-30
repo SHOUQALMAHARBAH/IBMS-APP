@@ -1,3 +1,4 @@
+import { Prisma } from '@ibms/db';
 import { describe, expect, it, vi } from 'vitest';
 import { FinancialDashboardService } from './financial-dashboard.service';
 import type { FinancialDashboardRepository } from '../../repositories/financial-dashboard.repository';
@@ -22,6 +23,7 @@ function makeService(
   };
   const invoices = {
     loadOutstandingReceivables: vi.fn().mockResolvedValue([]),
+    closedUncollected: vi.fn().mockResolvedValue(new Prisma.Decimal('0')),
     loadInsurerObligations: vi.fn().mockResolvedValue([]),
     loadInsurerRemittances: vi.fn().mockResolvedValue([]),
     ...over.invoices,

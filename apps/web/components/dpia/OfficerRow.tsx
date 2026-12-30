@@ -221,6 +221,7 @@ export function OfficerPaperPanel({
           required
           value={paper}
           onChange={setPaper}
+          formAddress={`/dpia-assessments/${record.id}`}
           testId="dpia-officer-paper-file"
         />
         <Field label={t('m18bDpiaOfficerPaperJob')} name="job" required>

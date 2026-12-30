@@ -123,6 +123,33 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
   'InvoiceInstalment.premiumAmount',
   'MoneyMovement.amount',
   'MoneyMovement.amountInJod',
+  // Module 8 (owner decision 241/1) — the tax and the fees inside an instalment, what went to the
+  // insurer of each of its three parts, and the three parts of one remittance.
+  'InvoiceInstalment.taxAmount',
+  'InvoiceInstalment.feesAmount',
+  'InvoiceInstalment.remittedPremium',
+  'InvoiceInstalment.remittedTax',
+  'InvoiceInstalment.remittedFees',
+  'Remittance.premiumPart',
+  'Remittance.taxPart',
+  'Remittance.feesPart',
+  // Module 8 — a numbered paper's total, the trust account's statements and their lines, a
+  // difference, a cheque, claim money, an unpaid premium the office carried, a debt closed
+  // uncollected, and what the insurer's own credit says a refund returns of each part.
+  'Voucher.totalAmount',
+  'TrustAccountStatement.openingBalance',
+  'TrustAccountStatement.closingBalance',
+  'TrustStatementLine.amount',
+  'MoneyDifference.theirAmount',
+  'MoneyDifference.ourAmount',
+  'MoneyDifference.difference',
+  'Cheque.amount',
+  'UnpaidPremiumCarriedByOffice.amount',
+  'ClaimMoney.amount',
+  'UncollectedDebtClosure.amount',
+  'Refund.creditPremium',
+  'Refund.creditTax',
+  'Refund.creditFees',
   'CommissionLedgerEntry.amount',
   'CommissionLedgerEntry.vatAmount',
   'CommissionLedgerEntry.overrideAmount',
@@ -194,6 +221,9 @@ export const NON_MONEY_DECIMAL_FIELDS: readonly string[] = [
   // computed by nothing until commission sharing is built (part 2, after module 9).
   'CoBrokerageAgreement.ourSharePercent',
   'CoBrokerageAgreement.otherSharePercent',
+  // Module 8 (decision 241/4) — a beneficiary's share of the benefit, in per cent to two decimals.
+  // A share of whatever the insurer pays, and never a JOD amount.
+  'PolicyParty.sharePercent',
   'CommissionAgreement.ratePercent',
   'CommissionAgreement.vatRatePercent',
   'CommissionLedgerEntry.vatRatePercent',

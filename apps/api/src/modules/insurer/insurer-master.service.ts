@@ -42,10 +42,10 @@ export class InsurerMasterService {
     return rows.map(deriveMasterView);
   }
 
-  async get(id: string): Promise<InsurerMasterView> {
+  /** The catalogue row the forms hang on is there, or the answer is 404 rather than an empty shape. */
+  private async assertMasterExists(id: string): Promise<void> {
     const master = await this.masters.findMaster(id);
     if (!master) throw new NotFoundException('Insurer master not found');
-    return deriveMasterView(master);
   }
 
   /**
@@ -59,7 +59,7 @@ export class InsurerMasterService {
     insurerMasterId: string,
     insuranceLineId?: string,
   ): Promise<InsurerFormTemplateView[]> {
-    await this.get(insurerMasterId);
+    await this.assertMasterExists(insurerMasterId);
     // Validated even on a READ. A filter on an id that does not exist returns an empty list,
     // which reads as "nobody has mapped this line" when the truth is "that is not a line" —
     // two different answers the caller cannot tell apart.
@@ -100,7 +100,7 @@ export class InsurerMasterService {
     dto: MapInsurerFormDto,
     actorUserId: string,
   ): Promise<InsurerFormTemplateView> {
-    await this.get(insurerMasterId);
+    await this.assertMasterExists(insurerMasterId);
     await this.assertGlobalLine(dto.insuranceLineId);
 
     const duplicates = duplicateFieldKeys(dto.fields);

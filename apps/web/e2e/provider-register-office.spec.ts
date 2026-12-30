@@ -12,7 +12,11 @@ import { choosePaper, mockPapers, STORED_PAPER_ID } from './support/paper';
  * reader does: they finish the form and then submit it.
  */
 async function revealSubmit(page: Page, label: string): Promise<void> {
-  const button = page.getByRole('button', { name: label });
+  // With a paper chosen and not saved yet, the same button says «Save with the paper» (owner
+  // decision 241/5). It is one button either way, and its own test reads which words it carries.
+  const button = page
+    .getByRole('button', { name: label })
+    .or(page.getByRole('button', { name: 'Save with the paper' }));
   await reveal(page, button);
   await button.click();
 }
@@ -431,6 +435,57 @@ test.describe('registering a brokerage office', () => {
       'computed from the permission catalogue',
     );
     await expect(page.getByTestId('licensed-types')).toContainText('GENERAL');
+  });
+
+  test('with the licence paper chosen the form’s button says it saves with the paper, in sight on a phone', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await page.goto('/provider-register-office');
+    const submit = page.locator('form button[type="submit"]');
+    await reveal(page, submit);
+    await expect(submit).toHaveText('Register office');
+
+    await fillValidForm(page);
+    await expect(
+      page
+        .getByTestId('provider-certificatePaper-choose')
+        .locator('xpath=ancestor::*[@data-paper-box][1]')
+        .locator('[data-paper-unsaved]'),
+    ).toHaveText('Not saved yet');
+    await reveal(page, submit);
+    await expect(submit).toHaveText('Save with the paper');
+    // Wherever the reader stands in the form, its foot is on the screen: read from the form's top,
+    // in a window shorter than the step, the button is still there.
+    const form = page.locator('form:has([data-wizard-controls])');
+    const height = await form.evaluate((el) =>
+      Math.round(el.getBoundingClientRect().height),
+    );
+    expect(height, 'a step this short proves nothing').toBeGreaterThan(300);
+    await page.setViewportSize({ width: 390, height: height - 120 });
+    await form.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await expect(submit).toBeInViewport({ ratio: 1 });
+  });
+
+  test('opened from the bell, the wizard stands on the step of the paper left behind and offers it there', async ({
+    page,
+  }) => {
+    const left = {
+      id: '7a1f0c0d-0000-4000-8000-0000000000bb',
+      fileName: 'cbj-licence.pdf',
+      boxName: 'certificatePaperId',
+    };
+    const calls = await mockPapers(page, undefined, [left]);
+    await page.goto(`/provider-register-office?unsavedPaper=${left.id}`);
+    const offer = page.locator(`[data-paper-offer="${left.id}"]`);
+    await expect(offer).toBeVisible();
+    await expect(offer).toContainText('cbj-licence.pdf');
+    await page.getByTestId('provider-certificatePaper-offer-use').click();
+    await expect(page.getByTestId('provider-certificatePaper-name')).toHaveText(
+      'cbj-licence.pdf',
+    );
+    await expect(page).toHaveURL(/\/provider-register-office$/);
+    expect(calls.uploads).toEqual([]);
   });
 
   test('renders "no capital recorded" and "capital short" as DIFFERENT facts', async ({

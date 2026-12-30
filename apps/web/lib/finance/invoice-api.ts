@@ -22,14 +22,6 @@ export interface InvoiceNumber {
   sequence: number;
 }
 
-export const RECEIPT_METHOD_OPTIONS = [
-  "bank_transfer",
-  "cheque",
-  "card",
-  "cash",
-] as const;
-export type ReceiptMethod = (typeof RECEIPT_METHOD_OPTIONS)[number];
-
 export interface InvoiceReceipt {
   id: string;
   amount: string;
@@ -37,34 +29,92 @@ export interface InvoiceReceipt {
   receivedAt: string;
 }
 
+/**
+ * Module 8 (owner decision 241/1) — what belongs to the insurer of an invoice or of one instalment:
+ * the premium, the tax and the fees, what went of them and what is left. The api computes it; no
+ * screen adds the three up by itself.
+ */
+export interface InsurerShare {
+  premium: string;
+  tax: string;
+  fees: string;
+  total: string;
+  sent: string;
+  left: string;
+  leftPremium: string;
+  leftTax: string;
+  leftFees: string;
+}
+
 export interface InvoiceRemittance {
   id: string;
   amount: string;
+  premiumPart: string;
+  taxPart: string;
+  feesPart: string;
   insurerId: string;
+  /** The real day of the transfer, as the employee wrote it. */
   remittedAt: string | null;
+  /** The numbered payment paper it is on; null on one from before papers were numbered. */
+  voucherNumber: string | null;
+  reference: string | null;
 }
 
+/** The means a transfer to an insurer may go by — the api's own `OUTGOING_PAYMENT_MEANS`. */
 /** Module 7 item 5 — one part of an invoice, with its three dates. An invoice paid at once has one. */
 export interface InvoiceInstalment {
   id: string;
   sequence: number;
   amount: string;
-  /** The premium inside it — what goes to the insurer. */
+  /** The premium inside it. */
   premiumAmount: string;
+  taxAmount: string;
+  feesAmount: string;
   dueDate: string;
   collectedAmount: string;
   outstandingAmount: string;
   collectedAt: string | null;
   reconciledAt: string | null;
+  /** Set once ALL of the insurer's share of it has gone. */
   remittedAt: string | null;
+  /** Every transfer that carried a part of it, oldest first. */
+  remittances: InvoiceRemittance[];
+  insurerShare: InsurerShare;
+  /** Something went to the insurer and something is left. */
+  partlyRemitted: boolean;
+  /** Module 8 item 2 — the customer paid the insurer himself. */
+  paidDirect: { paidOn: string; reference: string | null } | null;
+  /** Item 10 — the office carried it, declared. The customer still owes it. */
+  carriedByOffice: { way: CarriedWay; occurredOn: string } | null;
+  /** Item 15 — «دين أُقفل بلا تحصيل». Never counted as collected. */
+  closedUncollectedAt: string | null;
+  /** Item 5 — cheques received for it that the bank has not collected. */
+  chequesWaiting: {
+    id: string;
+    chequeNumber: string;
+    amount: string;
+    dueDate: string;
+  }[];
 }
+/** How an office carried a premium its customer did not pay (art. 19/أ/٣). */
+export type CarriedWay = 'OFFICE_DEBT' | 'SET_AGAINST_COMMISSION';
 
 type MoneySide = 'CUSTOMER' | 'INSURER' | 'TRUST_ACCOUNT' | 'OFFICE';
 
 /** Module 7 items 7 and 8 — what moved, from whom, to whom, and in which currency. */
 export interface MoneyMovement {
   id: string;
-  kind: 'RECEIPT' | 'REMITTANCE' | 'REFUND';
+  kind:
+    | 'RECEIPT'
+    | 'REMITTANCE'
+    | 'REFUND'
+    | 'REFUND_FROM_INSURER'
+    | 'CLAIM_MONEY_IN'
+    | 'CLAIM_MONEY_OUT'
+    | 'INSURER_SURPLUS_IN'
+    | 'INSURER_SURPLUS_OUT'
+    | 'OTHER_PURPOSE_IN'
+    | 'OTHER_PURPOSE_OUT';
   fromSide: MoneySide;
   toSide: MoneySide;
   amount: string;
@@ -95,8 +145,8 @@ export interface Invoice {
   createdAt: string;
   /** Null only on an opening balance, which takes no number out of the series. */
   invoiceNumber: InvoiceNumber | null;
-  /** The whole premium — what goes to the insurer. */
-  premiumToInsurer: string;
+  /** What goes to the insurer: the premium, the tax and the fees. */
+  insurerShare: InsurerShare;
   /** Raised while the commission was still subtracted; null when it was gross from its first day. */
   grossCorrection: {
     totalBefore: string;
@@ -121,6 +171,9 @@ export interface Invoice {
   collectedAmount: string;
   /** `totalAmount − collectedAmount`; `0.000` once settled. */
   outstandingAmount: string;
+  /** Paid by the customer straight to the insurer, and closed uncollected: neither is «collected». */
+  paidDirectAmount: string;
+  closedUncollectedAmount: string;
   fullyCollected: boolean;
   /** The remittance, once every instalment was sent; `remittedAmount` says what went so far. */
   remittance: InvoiceRemittance | null;
@@ -300,9 +353,15 @@ export function recordReceipt(
    */
   input: {
     amount: string;
-    method?: string;
+    method: string;
+    /** The wallet, the employer or the financer, where the means has one. */
+    meansParty?: string;
     paymentChannelId?: string;
-    reference: string;
+    reference?: string;
+    /** «هذا قبض ثانٍ»: the same sum came again on the same day. */
+    anotherPayment?: boolean;
+    declarationReason?: string;
+    declarationAcknowledged?: boolean;
     instalmentId?: string;
     receivedAt?: string;
     currency?: string;
@@ -323,13 +382,82 @@ export function reconcileInvoice(
   return apiPost(`/invoices/${invoiceId}/reconcile`, { instalmentId });
 }
 
-/** Process 32 — remit the whole premium to the insurer. Drives
- * `RECONCILED → REMITTED`. */
+/** What the employee writes about a transfer to an insurer (module 8, owner decision 241/3). */
+export interface TransferInput {
+  /** The real day of the transfer, YYYY-MM-DD: never a day still to come, never before the collection. */
+  transferredOn: string;
+  /** The bank's own reference. The same reference to the same insurer is the same transfer. */
+  reference: string;
+  means?: string;
+}
+
+/** Process 32 — send an instalment's whole share to the insurer: its premium, tax and fees. */
 export function recordRemittance(
   invoiceId: string,
-  instalmentId?: string,
+  input: TransferInput & { instalmentId?: string },
 ): Promise<Invoice> {
-  return apiPost(`/invoices/${invoiceId}/remittance`, { instalmentId });
+  return apiPost(`/invoices/${invoiceId}/remittance`, input);
+}
+
+/** One instalment that waits to go to its insurer. */
+export interface InstalmentToRemit {
+  instalmentId: string;
+  sequence: number;
+  instalmentCount: number;
+  invoiceId: string;
+  invoiceNumber: InvoiceNumber | null;
+  isOpeningBalance: boolean;
+  createdAt: string;
+  customerLegalName: string;
+  policyNumber: string | null;
+  insurerId: string | null;
+  insurerName: string | null;
+  insurerNameAr: string | null;
+  collectedAt: string;
+  /** What was collected on it was matched: a transfer may carry it. */
+  reconciled: boolean;
+  /** The debt was closed with a part of it paid: what he did pay is the insurer's. */
+  closedShort: boolean;
+  /** Art. 15/ي/١ beside the insurer's agreement, and the earlier of the two. */
+  deadline: {
+    lawDueOn: string | null;
+    lawWorkingDays: number | null;
+    agreementDueOn: string | null;
+    agreementDays: number | null;
+    dueOn: string | null;
+    daysLeft: number | null;
+    /** Near, today or past: what the bell counted. */
+    pressing: boolean;
+  };
+  insurerShare: InsurerShare;
+  /** Something of it went before: what is listed is what is left for the insurer. */
+  partlyRemitted: boolean;
+}
+
+export function listInstalmentsToRemit(
+  insurerId?: string,
+): Promise<InstalmentToRemit[]> {
+  return apiGet(
+    `/insurer-transfers/instalments-to-remit${
+      insurerId ? `?insurerId=${encodeURIComponent(insurerId)}` : ''
+    }`,
+  );
+}
+
+/** What one transfer wrote. `repeated` says the same transfer had been recorded already. */
+export interface InsurerTransfer {
+  voucherId: string;
+  voucherNumber?: string;
+  repeated: boolean;
+  totalAmount?: string;
+  lines: { invoiceId: string; instalmentId: string; amount: string }[];
+}
+
+/** One transfer that covers several instalments of one insurer, and says which. */
+export function recordInsurerTransfer(
+  input: TransferInput & { instalmentIds: string[] },
+): Promise<InsurerTransfer> {
+  return apiPost('/insurer-transfers', input);
 }
 
 // Part F item #7 — bilingual invoice PDF, generated on demand. Omitting

@@ -207,13 +207,6 @@ describe('the global insurer master registry', () => {
     expect(found!.legalNameAr).toBe(`شركة تأمين اختبارية ${tag}`);
   });
 
-  it('404s an unknown master rather than returning an empty shape', async () => {
-    await request(app!.getHttpServer())
-      .get('/insurer-masters/00000000-0000-0000-0000-0000000000ff')
-      .set(bearer(reader.accessToken))
-      .expect(404);
-  });
-
   it('refuses a caller holding neither insurer permission', async () => {
     await request(app!.getHttpServer())
       .get('/insurer-masters')

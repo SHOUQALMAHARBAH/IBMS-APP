@@ -48,6 +48,7 @@ const contract: PolicyContract = {
       role: 'INSURED',
       fullName: 'شركة ناصر للتجارة',
       address: null,
+      sharePercent: null,
       effectiveFrom: '2026-01-01T00:00:00.000Z',
       effectiveTo: null,
       sourceEndorsementId: null,
@@ -58,6 +59,7 @@ const contract: PolicyContract = {
       role: 'BENEFICIARY',
       fullName: 'هدى المثال',
       address: null,
+      sharePercent: null,
       effectiveFrom: '2026-06-01T00:00:00.000Z',
       effectiveTo: null,
       sourceEndorsementId: 'end-1',
@@ -68,6 +70,7 @@ const contract: PolicyContract = {
       role: 'BENEFICIARY',
       fullName: 'سعيد السابق',
       address: null,
+      sharePercent: null,
       effectiveFrom: '2026-01-01T00:00:00.000Z',
       effectiveTo: '2026-06-01T00:00:00.000Z',
       sourceEndorsementId: null,
@@ -246,6 +249,68 @@ test('each paper lands in the row it was chosen in, whatever ends first, and iss
   await expect(kind).toHaveValue('HIGHLY_CONFIDENTIAL');
 });
 
+test('at 390 the issuing button is in sight once a paper is in the form, and says it saves with the paper', async ({
+  page,
+}) => {
+  await page.route(`${API}/policies/pol-1/issuance-lists`, (route) =>
+    route.fulfill({ json: PROPERTY_LISTS }),
+  );
+  await openPolicy(page, ['policy.issue'], PLACED);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockPapers(page);
+  const panel = page.getByTestId('policy-issuance-panel');
+  await fillIssuancePanel(page);
+  const submit = panel.locator('[data-policy-issue-submit]');
+  const first = panel.locator('[name="policyNumber"]');
+
+  // Without a paper the button is where the form ends, and the form is longer than a phone.
+  await first.scrollIntoViewIfNeeded();
+  await expect(submit).not.toBeInViewport();
+
+  await choosePaper(panel, 'policy-doc-paper-0', 'الوثيقة.pdf');
+  await expect(panel.getByTestId('policy-doc-paper-0-name')).toHaveText(
+    'الوثيقة.pdf',
+  );
+  await expect(submit).toHaveText('احفظ مع الورقة');
+  await first.scrollIntoViewIfNeeded();
+  await expect(first).toBeInViewport();
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  // Inside the panel, edge to edge: nothing of it is cut on a phone.
+  const [button, edge] = await Promise.all([
+    submit.boundingBox(),
+    panel.boundingBox(),
+  ]);
+  expect(button!.x).toBeGreaterThanOrEqual(edge!.x);
+  expect(button!.x + button!.width).toBeLessThanOrEqual(edge!.x + edge!.width);
+});
+
+test('opened from the bell, the issuing panel opens by itself with the paper left behind in its row', async ({
+  page,
+}) => {
+  await page.route(`${API}/policies/pol-1/issuance-lists`, (route) =>
+    route.fulfill({ json: PROPERTY_LISTS }),
+  );
+  const left = {
+    id: '7a1f0c0d-0000-4000-8000-0000000000ee',
+    fileName: 'الوثيقة.pdf',
+    boxName: 'docPaper0',
+  };
+  await mockPapers(page, undefined, [left]);
+  await openPolicy(page, ['policy.issue'], PLACED);
+  await page.goto(`/policies/pol-1?unsavedPaper=${left.id}`);
+  const panel = page.getByTestId('policy-issuance-panel');
+  await expect(panel.locator(`[data-paper-offer="${left.id}"]`)).toContainText(
+    'الوثيقة.pdf',
+  );
+  await panel.getByTestId('policy-doc-paper-0-offer-use').click();
+  await expect(panel.getByTestId('policy-doc-paper-0-name')).toHaveText(
+    'الوثيقة.pdf',
+  );
+  await expect(panel.locator('[data-policy-issue-submit]')).toHaveText(
+    'احفظ مع الورقة',
+  );
+});
+
 test('a paper that failed holds the issuing until it is chosen again or left out', async ({
   page,
 }) => {
@@ -318,6 +383,111 @@ test('items 9, 10, 13, 14 — the contract, its persons, what it was issued with
   await expect(pane).not.toContainText('NATURE_OF_RISKS');
 });
 
+test('module 8 — a beneficiary’s share is all or none and 100 in all, said under its own box', async ({
+  page,
+}) => {
+  await page.route(`${API}/policies/pol-1/issuance-lists`, (route) =>
+    route.fulfill({ json: PROPERTY_LISTS }),
+  );
+  let sent: { parties?: Record<string, unknown>[] } | null = null;
+  await page.route(`${API}/policies/pol-1/issuance/check`, async (route) => {
+    sent = route.request().postDataJSON() as typeof sent;
+    // Something to answer, so the form stops at its check step and issues nothing.
+    await route.fulfill({
+      json: { missing: ['NATURE_OF_RISKS'], similar: [], exactDuplicate: null },
+    });
+  });
+  await openPolicy(page, ['policy.issue'], PLACED);
+  await fillIssuancePanel(page);
+  const panel = page.getByTestId('policy-issuance-panel');
+  const add = panel.getByTestId('party-BENEFICIARY-add');
+  await add.click();
+  await add.click();
+  await panel.getByTestId('party-BENEFICIARY-name-0').fill('هدى المثال');
+  await panel.getByTestId('party-BENEFICIARY-name-1').fill('سعيد المثال');
+  const [first, second] = [0, 1].map((i) =>
+    panel.getByTestId(`party-BENEFICIARY-share-${i}`),
+  );
+  const submit = panel.locator('[data-policy-issue-submit]');
+
+  // One written: the other is asked for, under its own box.
+  await first!.fill('60');
+  await submit.click();
+  await expect(second!).toHaveAttribute('aria-invalid', 'true');
+  await expect(panel.getByText('أدخل حصة المستفيد بالمئة.')).toBeVisible();
+  expect(sent).toBeNull();
+
+  // Both written and short of the whole: the last box says what they come to.
+  await second!.fill('30');
+  await submit.click();
+  await expect(second!).toHaveAttribute('aria-invalid', 'true');
+  await expect(
+    panel.getByText('مجموع الحصص 90، ويجب أن يكون 100.'),
+  ).toBeVisible();
+  expect(sent).toBeNull();
+
+  // Nothing, and more than the whole, are not shares.
+  await first!.fill('0');
+  await submit.click();
+  await expect(first!).toHaveAttribute('aria-invalid', 'true');
+  await expect(
+    panel.getByText('صيغة حصة المستفيد بالمئة غير صحيحة.'),
+  ).toBeVisible();
+  expect(sent).toBeNull();
+
+  await first!.fill('60');
+  await second!.fill('40');
+  await submit.click();
+  await expect.poll(() => sent).not.toBeNull();
+  expect(sent!.parties).toEqual([
+    expect.objectContaining({
+      role: 'BENEFICIARY',
+      fullName: 'هدى المثال',
+      sharePercent: '60',
+    }),
+    expect.objectContaining({
+      role: 'BENEFICIARY',
+      fullName: 'سعيد المثال',
+      sharePercent: '40',
+    }),
+  ]);
+});
+
+test('module 8 — the share is shown with its beneficiary, and a beneficiary without one reads as before', async ({
+  page,
+}) => {
+  const [insured, now, before] = contract.parties;
+  await openPolicy(page, [], {
+    contract: {
+      ...contract,
+      parties: [
+        insured,
+        { ...now, sharePercent: '60.00' },
+        { ...now, id: 'p4', fullName: 'ريم المثال', sharePercent: '40.00' },
+        before,
+      ],
+    },
+  });
+  await page.locator('[data-tab="contract"]').click();
+  const people = page
+    .getByTestId('policy-contract')
+    .locator('[data-policy-person="BENEFICIARY"]');
+  await expect(people.nth(0)).toContainText('هدى المثال');
+  const share = people.nth(0).locator('[data-policy-person-share]');
+  await expect(share).toContainText('حصته:');
+  // Western digits, and the sign after them: drawn left to right inside the Arabic line.
+  await expect(share.locator('bdi[dir="ltr"]')).toHaveText('60%');
+  await expect(
+    people.nth(1).locator('[data-policy-person-share] bdi[dir="ltr"]'),
+  ).toHaveText('40%');
+  // The one who stood before has no share, and no line about one.
+  await page.getByTestId('policy-contract').locator('summary').click();
+  await expect(people.nth(2)).toContainText('سعيد السابق');
+  await expect(people.nth(2).locator('[data-policy-person-share]')).toHaveCount(
+    0,
+  );
+});
+
 test('item 15 — the old policies are found by what they lack', async ({
   page,
 }) => {
@@ -346,7 +516,6 @@ const oldDebt = paidAtOnce({
   feesAmount: '0.000',
   commissionAmount: '0.000',
   totalAmount: '750.000',
-  premiumToInsurer: '0.000',
   currency: 'JOD',
   dueDate: '2025-04-01T00:00:00.000Z',
   status: 'INVOICED',

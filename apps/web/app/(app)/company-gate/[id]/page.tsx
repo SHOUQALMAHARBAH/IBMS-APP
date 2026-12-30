@@ -4,7 +4,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { isPermissionRefused } from '../../../../lib/auth/api-client';
 import { useAuth } from '../../../../lib/auth/auth-context';
-import { hasAnyPermission, hasPermission } from '../../../../lib/auth/permissions';
+import {
+  hasAnyPermission,
+  hasPermission,
+} from '../../../../lib/auth/permissions';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { formatDateTime } from '../../../../lib/i18n/format';
 import { useLanguage } from '../../../../lib/i18n/language-context';
@@ -29,6 +32,7 @@ import {
   type BadgeTone,
 } from '../../../../components/ui';
 import { usePublishRecordTrail } from '../../../../components/app/record-trail';
+import { OpenForUnsavedPaper } from '../../../../components/paper/OfferedPapers';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { CompanyApplicationPane } from '../../../../components/gate/CompanyApplicationPane';
 import { CompanyIssuancePane } from '../../../../components/gate/CompanyIssuancePane';
@@ -230,7 +234,9 @@ export default function CompanyGateRequestPage() {
   return (
     <main style={pageStackStyle}>
       {loadError ? <ErrorState title={loadError} /> : null}
-      {detail === null && loadError === null ? <SkeletonList label={t('commonLoading')} /> : null}
+      {detail === null && loadError === null ? (
+        <SkeletonList label={t('commonLoading')} />
+      ) : null}
       {detail ? (
         <RecordPage
           data-testid="company-gate-record"
@@ -312,6 +318,11 @@ export default function CompanyGateRequestPage() {
           onSelectTab={setTab}
           tabStripLabel={detail.requestNumber}
         >
+          <OpenForUnsavedPaper
+            onArrive={(address) => {
+              if (address.get('tab') === 'issuance') setTab('issuance');
+            }}
+          />
           {activeTab === 'request' ? (
             <CompanyRequestPane detail={detail} />
           ) : null}

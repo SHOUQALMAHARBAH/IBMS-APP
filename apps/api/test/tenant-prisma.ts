@@ -278,6 +278,13 @@ export async function deleteOrganizationCascade(
   await rawPrisma.retentionScheduleItem.deleteMany({
     where: { organizationId },
   });
+  // Module 8 — the kinds of art. 16/ي/٨ written at registration, and the lines each one names.
+  await rawPrisma.premiumCollectionBarredLine.deleteMany({
+    where: { organizationId },
+  });
+  await rawPrisma.premiumCollectionBarredKind.deleteMany({
+    where: { organizationId },
+  });
 
   /*
    * SWEEP THREE: `ensureBrokerLicenseTerms` — the one the first version of this comment MISSED

@@ -24,7 +24,10 @@ import {
 } from '../../../lib/finance/financial-report-api';
 import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
-import { OpeningBalanceLine } from '../../../components/finance/OpeningBalances';
+import {
+  ClosedUncollectedLine,
+  OpeningBalanceLine,
+} from '../../../components/finance/OpeningBalances';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { groupLabelDisplayName, insurerDisplayName } from '../../../lib/i18n/names';
 import { formatMoney } from '../../../lib/i18n/format';
@@ -197,6 +200,7 @@ export default function FinancialReportPage() {
                 <OpeningBalanceLine
                   amount={data.openingBalances?.outstandingTotal}
                 />
+                <ClosedUncollectedLine amount={data.closedUncollectedAmount} />
               </Card>
 
               <Card title={t('frInsurerPayables')}>

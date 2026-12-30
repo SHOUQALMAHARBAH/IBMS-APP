@@ -144,7 +144,11 @@ function sliceSingleNames(): Map<string, string> {
 
   /* Owner decision 232 ruling 4: «برنامج تأميني» leaves every sentence, the permission names
      included, and the approved name is «ملف العميل». The row it changes is annex 144's own. */
-  if (!readFileSync(DECISION_232, 'utf8').includes('«برنامج تأميني» يخرج من كل الجمل'))
+  if (
+    !readFileSync(DECISION_232, 'utf8').includes(
+      '«برنامج تأميني» يخرج من كل الجمل',
+    )
+  )
     throw new Error('decision 232 does not retire the term');
   out.set(
     'program.assemble',
@@ -158,7 +162,8 @@ function sliceSingleNames(): Map<string, string> {
   const training = readFileSync(DECISION_236, 'utf8').match(
     /«(يسجّل دورة تدريبية لموظف)»/,
   );
-  if (!training) throw new Error('decision 236 does not name the training code');
+  if (!training)
+    throw new Error('decision 236 does not name the training code');
   out.set('training.record', training[1]);
   if (!out.delete('kyc.review.schedule'))
     throw new Error('annex 144 no longer has the row decision 236 retires');
@@ -319,26 +324,27 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
      */
     expect(
       CODES.filter((c) => PERMISSION_NAMES_AWAITING_RATIFICATION[c]),
-    /*
-     * ⚠ 7 → 9 ON 2026-12-24 with module 5's two agreement codes (owner decision 211 answer 6), and
-     * the DENOMINATOR moved 242 → 244 in the same commit. This half rose, so both names are the
-     * ENGINEER's: her answer settled who holds the codes and stated no name for either.
-     */
-    /* ⚠ 9 → 14 ON 2026-12-24 with module 6's five codes; the denominator moved 244 → 249. */
-    /* ⚠ 14 → 21 ON 2026-12-24 with module 19's seven company codes; 249 → 256. */
-    /* ⚠ 21 → 27 ON 2026-12-25 with module 10's six claim-follow codes; 256 → 262. */
-    /* ⚠ 27 → 33 ON 2026-12-27 with module 13's six codes; 262 → 268. */
-    /* ⚠ 33 → 34 ON 2026-12-27 with module 3's disability code; 268 → 269.
-     * 34 → 35 the same day with `customer-import.correct`; 269 → 270. */
-    /* ⚠ 35 → 43 ON 2026-12-28 with module 15's eight codes; 270 → 278.
-     * 43 → 48 with module 4's five; 278 → 283.
-     * 48 → 59 with module 12's eleven; 283 → 294.
-     * 59 → 69 with module 16’s ten; 294 → 293 → 303.
-     * 69 → 71 with module 7’s two; 303 → 305.
-     * 71 → 77 with module 11’s six; 305 → 311.
-     * 77 → 80 with module 18’s three; 311 → 314.
-     * 80 → 85 with module 19 part 2’s five; 314 → 319. */
-    ).toHaveLength(85);
+      /*
+       * ⚠ 7 → 9 ON 2026-12-24 with module 5's two agreement codes (owner decision 211 answer 6), and
+       * the DENOMINATOR moved 242 → 244 in the same commit. This half rose, so both names are the
+       * ENGINEER's: her answer settled who holds the codes and stated no name for either.
+       */
+      /* ⚠ 9 → 14 ON 2026-12-24 with module 6's five codes; the denominator moved 244 → 249. */
+      /* ⚠ 14 → 21 ON 2026-12-24 with module 19's seven company codes; 249 → 256. */
+      /* ⚠ 21 → 27 ON 2026-12-25 with module 10's six claim-follow codes; 256 → 262. */
+      /* ⚠ 27 → 33 ON 2026-12-27 with module 13's six codes; 262 → 268. */
+      /* ⚠ 33 → 34 ON 2026-12-27 with module 3's disability code; 268 → 269.
+       * 34 → 35 the same day with `customer-import.correct`; 269 → 270. */
+      /* ⚠ 35 → 43 ON 2026-12-28 with module 15's eight codes; 270 → 278.
+       * 43 → 48 with module 4's five; 278 → 283.
+       * 48 → 59 with module 12's eleven; 283 → 294.
+       * 59 → 69 with module 16’s ten; 294 → 293 → 303.
+       * 69 → 71 with module 7’s two; 303 → 305.
+       * 71 → 77 with module 11’s six; 305 → 311.
+       * 77 → 80 with module 18’s three; 311 → 314.
+       * 80 → 89 with module 8’s nine; 314 → 323.
+       * 89 → 94 with module 19 part 2’s five; 323 → 328. */
+    ).toHaveLength(94);
     expect(
       CODES.filter(
         (c) =>
@@ -454,6 +460,8 @@ describe('the two names awaiting her ruling', () => {
       'brokerage-statement.read', // MODULE 12
       'calendar.working-week.declare',
       // MODULE 10 (2026-12-25) — six for following a claim, the engineer's words.
+      'cheque.record', // MODULE 8
+      'claim-money.record', // MODULE 8
       'claim.adjuster.record',
       'claim.customer.inform',
       'claim.decision.record',
@@ -472,8 +480,10 @@ describe('the two names awaiting her ruling', () => {
       'customer.disability.manage',
       'customer.pep.declare', // MODULE 15
       'data-transfer.read',
+      'declared-act.barred-premium.declare', // MODULE 8
       'declared-act.staff-vacancy.declare', // MODULE 16
       'declared-act.two-types.declare', // MODULE 16
+      'declared-act.unpaid-premium.declare', // MODULE 8
       'dpia-assessment.manage', // MODULE 11
       'dpia-assessment.read', // MODULE 11
       'dpia-assessment.sign', // MODULE 11
@@ -509,6 +519,7 @@ describe('the two names awaiting her ruling', () => {
       'mandate.read',
       'mandate.request',
       'mandate.withdraw',
+      'money-settings.manage', // MODULE 8
       'office-data.export', // MODULE 11
       'office-vacancy.manage', // MODULE 16
       'office-vacancy.read', // MODULE 16
@@ -528,6 +539,10 @@ describe('the two names awaiting her ruling', () => {
       'screening.list-age.manage', // MODULE 15
       'suspicion.manage', // MODULE 15
       'training.read', // MODULE 12
+      'trust-account.manage', // MODULE 8
+      'trust-account.read', // MODULE 8
+      'uncollected-debt.close.approve', // MODULE 8
+      'uncollected-debt.close.request', // MODULE 8
       'user.mfa.reset',
       'watchlist.national.import', // MODULE 15
     ]);
@@ -589,7 +604,7 @@ describe('owner decision 221 — the three family names modules 5 and 6 left raw
       'insurer-violation', // MODULE 12
       'license.wind-down',
       'regulator-submission', // MODULE 12
-]);
+    ]);
     for (const family of Object.keys(PERMISSION_FAMILY_NAMES_BY_ENGINEER)) {
       expect(PERMISSION_FAMILY_NAMES[family]).toBeUndefined();
       expect(
@@ -605,7 +620,10 @@ describe('owner decision 221 — the three family names modules 5 and 6 left raw
       // Non-vacuity: two CRUD-verb codes of this family are in the catalogue, which is what makes
       // it a row — a name for a family that is never a row would be a name nobody reads.
       const members = CODES.filter((code) => familyOf(code) === family);
-      expect(members.length, `«${family}» is not a matrix row`).toBeGreaterThanOrEqual(2);
+      expect(
+        members.length,
+        `«${family}» is not a matrix row`,
+      ).toBeGreaterThanOrEqual(2);
       expect(familyDisplayName(family, 'AR')).toBe(heading);
       expect(familyDisplayName(family, 'AR')).not.toBe(family);
     }

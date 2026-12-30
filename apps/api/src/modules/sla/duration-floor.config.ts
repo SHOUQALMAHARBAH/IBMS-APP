@@ -1,5 +1,5 @@
 /**
- * MODULE 11 — the days an office may lengthen and may not shorten (owner decisions 233/2, 234, 240).
+ * MODULE 11 — the days an office may lengthen and may not shorten (owner decisions 233/2, 234, 240, 241/5).
  *
  * Each is the wait before something is deleted for good. They are the owner's figures, not the law's,
  * and they are counted in calendar days: another unit would let «7» mean seven hours.
@@ -7,6 +7,7 @@
 export const DURATION_FLOOR_DAYS: Readonly<Record<string, number>> = {
   erasure_cancellation_window: 7,
   unattached_paper: 7,
+  unsaved_paper: 7,
   deletion_notice_lead: 2,
   replaced_medical_report: 7,
   refused_import_row: 30,

@@ -217,11 +217,4 @@ export class EmployeePerformanceRepository {
       orderBy: { periodLabel: 'desc' },
     });
   }
-
-  findLatest(employeeId: string): Promise<EmployeePerformanceRecord | null> {
-    return this.prisma.client.employeePerformanceRecord.findFirst({
-      where: { employeeId },
-      orderBy: { periodLabel: 'desc' },
-    });
-  }
 }

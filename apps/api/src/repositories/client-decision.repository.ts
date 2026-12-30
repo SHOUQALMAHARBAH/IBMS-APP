@@ -38,13 +38,6 @@ export class ClientDecisionRepository {
     return this.prisma.client.clientDecision.create({ data: input });
   }
 
-  findById(id: string): Promise<ClientDecisionWithContext | null> {
-    return this.prisma.client.clientDecision.findUnique({
-      where: { id },
-      include: CLIENT_DECISION_INCLUDE,
-    });
-  }
-
   findByOpportunityId(
     opportunityId: string,
   ): Promise<ClientDecisionWithContext | null> {

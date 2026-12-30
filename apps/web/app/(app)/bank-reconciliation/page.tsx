@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 /*
@@ -16,7 +17,7 @@ import {
 } from '../../../lib/finance/reconciliation-api';
 import { formatMoney } from '../../../lib/i18n/format';
 import { isPermissionRefused } from '../../../lib/auth/api-client';
-import { ActionStatus, Button, SidePanel } from '../../../components/ui';
+import { ActionStatus, Button, Note, SidePanel } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
 import {
   ExceptionActions,
@@ -242,6 +243,15 @@ export default function BankReconciliationPage() {
           ) : null
         }
         above={
+          <>
+          {hasPermission(user, 'trust-account.read') ? (
+            <Note tone="info" data-testid="br-bank-statement">
+              {t('m8BrBankStatement')}{' '}
+              <Link href="/trust-account?tab=statements">
+                {t('m8BrBankStatementLink')}
+              </Link>
+            </Note>
+          ) : null}
           <ActionStatus
             outcome={
               detectResult
@@ -257,6 +267,7 @@ export default function BankReconciliationPage() {
             error={actionError ?? undefined}
             testId="br-action"
           />
+          </>
         }
         list={{
           testId: 'reconciliation-exceptions',

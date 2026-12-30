@@ -273,7 +273,7 @@ export async function fillIssuance(
   return panel;
 }
 
-const OUT = path.resolve(__dirname, '../../../../docs/screens/module-07');
+const SCREENS = path.resolve(__dirname, '../../../../docs/screens');
 
 /** Nothing runs off the side at either width; the picture itself only under `MODULE_07_PICTURES=1`. */
 /** What the open panel, or the page when none is open, draws past its own edge. A table, a strip of
@@ -301,7 +301,12 @@ export async function contentPastTheEdge(page: Page): Promise<string[]> {
   });
 }
 
-export async function shoot(page: Page, name: string): Promise<void> {
+export async function shoot(
+  page: Page,
+  name: string,
+  /** The module whose folder keeps the picture; its own flag turns the pictures on. */
+  module = '07',
+): Promise<void> {
   const before = page.viewportSize();
   for (const [width, height] of [
     [1440, 900],
@@ -336,13 +341,13 @@ export async function shoot(page: Page, name: string): Promise<void> {
         message: `${name} at ${width}: drawn past the edge`,
       })
       .toEqual([]);
-    if (process.env.MODULE_07_PICTURES !== '1') continue;
+    if (process.env[`MODULE_${module}_PICTURES`] !== '1') continue;
     await page.waitForTimeout(500);
     const tall = await page.evaluate(() => document.body.scrollHeight);
     // With a panel open the page behind it is no part of the picture.
     const panel = await page.getByRole('dialog').first().isVisible();
     await page.screenshot({
-      path: path.join(OUT, `${name}-${width}.jpg`),
+      path: path.join(SCREENS, `module-${module}`, `${name}-${width}.jpg`),
       type: 'jpeg',
       quality: 60,
       fullPage: !panel,

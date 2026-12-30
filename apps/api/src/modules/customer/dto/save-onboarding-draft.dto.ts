@@ -11,6 +11,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { CustomerType, DataClassification } from '@ibms/db';
+import { CUSTOMER_PAPER_KINDS } from '../customer-paper-kind';
 
 /**
  * MESSAGE 74 ROW 1 — one step of the onboarding wizard, saved as she goes.
@@ -61,6 +62,8 @@ class OnboardingDraftDocumentDto {
   @IsOptional()
   @IsEnum(DataClassification)
   classification?: DataClassification;
+  /** Module 8 (decision 241/6) — which paper of the file it is. A row kept before this has none. */
+  @IsOptional() @IsIn(CUSTOMER_PAPER_KINDS) kind?: string;
 }
 
 class OnboardingDraftProfileDto {

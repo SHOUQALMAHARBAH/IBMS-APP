@@ -142,9 +142,10 @@ export const STATUTORY_DEADLINE_PLACES: readonly StatutoryDeadlinePlace[] = [
         'remittance is raised against',
       direction: 'FORWARD_FROM_THE_ACT',
       wiredAt:
-        'docs/modules/module-08-collection-remittance-trust-account.md — that module owns the ' +
-        'act, and §٤.٥’s own rule is that the figure comes from the legal-values table rather ' +
-        'than from that module. Nothing computes this deadline today.',
+        'apps/api/src/modules/finance/money-deadline.service.ts — computed per instalment from ' +
+        'the day it was collected, on the office’s working calendar, with the figure read from ' +
+        'this register. Shown on /insurer-transfers and counted by the bell. With no figure in ' +
+        'force there is no date and the screen says so.',
     },
   },
   {
@@ -168,10 +169,9 @@ export const STATUTORY_DEADLINE_PLACES: readonly StatutoryDeadlinePlace[] = [
         'notification, which is a different act and was this row’s clock until 2026-12-22',
       direction: 'FORWARD_FROM_THE_ACT',
       wiredAt:
-        'apps/api/src/modules/claim/claim.service.ts — the settlement is recorded there, and ' +
-        'the receipt of the insurer’s payment is the event this clock hangs on. ⚠️ MEASURED ' +
-        '2026-12-22: `Settlement` records that the insurer paid, so the act exists; the ' +
-        'statutory deadline attaches to that write once the figure and its unit are entered.',
+        'apps/api/src/modules/finance/claim-money.service.ts — the last day is computed when the ' +
+        'money is recorded as received, on the office’s working calendar, with the figure read ' +
+        'from this register. Shown on /refunds and counted by the bell.',
     },
   },
   {

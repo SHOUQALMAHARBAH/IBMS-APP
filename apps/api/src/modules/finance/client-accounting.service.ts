@@ -65,10 +65,16 @@ export class ClientAccountingService {
     // invoice's `createdAt` and any receipt's `receivedAt`.
     const asOfExclusiveUpper = new Date(asOfMidnight.getTime() + DAY_MS);
 
-    const invoices = await this.invoices.loadOutstandingReceivables({
-      customerId: query.customerId,
-      asOfExclusiveUpper,
-    });
+    const [invoices, closedUncollected] = await Promise.all([
+      this.invoices.loadOutstandingReceivables({
+        customerId: query.customerId,
+        asOfExclusiveUpper,
+      }),
+      this.invoices.closedUncollected({
+        customerId: query.customerId,
+        before: asOfExclusiveUpper,
+      }),
+    ]);
 
     if (invoices.length >= AR_AGEING_INVOICE_LIMIT) {
       this.logger.warn(
@@ -77,6 +83,10 @@ export class ClientAccountingService {
       );
     }
 
-    return buildReceivablesAgeing({ asOf: asOfMidnight, invoices });
+    return buildReceivablesAgeing({
+      asOf: asOfMidnight,
+      invoices,
+      closedUncollected,
+    });
   }
 }

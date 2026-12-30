@@ -329,6 +329,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // exists, and it belongs next to the policy a claim is made against —
       // Policy -> Claims -> Renewals is the lifecycle order.
       { href: '/claims', icon: 'alert', labelKey: 'navClaims', permissions: ['claim.read'] },
+      {
+        // Module 8 items 3 and 10 — the means the office uses, and the kinds whose premium is not collected.
+        href: '/settings/money',
+        icon: 'card-settings',
+        labelKey: 'm8MsNav',
+        permissions: ['money-settings.manage'],
+      },
       /*
        * MODULE 10 — what the office itself decides about claims: the papers it requires per line,
        * its own «راكد» limit, and passing on the claims of an employee who left. Any of the three
@@ -407,6 +414,49 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         icon: 'ledger-insurer',
         labelKey: 'navInsurerAccounting',
         permissions: ['insurer-accounting.read'],
+      },
+      {
+        // Module 8 part 3 item 8 — what waits to go to the insurers, and one transfer for several.
+        href: '/insurer-transfers',
+        icon: 'transfer-out',
+        labelKey: 'm8TrNav',
+        permissions: ['remittance.record'],
+      },
+      {
+        // Module 8 part 1 — the money that is not the office's: accounts, papers, statements.
+        href: '/trust-account',
+        icon: 'safe',
+        labelKey: 'm8TaNav',
+        permissions: [
+          'trust-account.read',
+          'trust-account.manage',
+          'reconciliation-exception.investigate',
+        ],
+      },
+      {
+        // Part 2 — cheques in and out, and what is due.
+        href: '/cheques',
+        icon: 'cheque',
+        labelKey: 'm8ChNav',
+        permissions: ['cheque.record'],
+      },
+      {
+        // Part 3 items 9 and 10, part 4 item 15 — what a customer did not pay.
+        href: '/unpaid-premiums',
+        icon: 'calendar-x',
+        labelKey: 'm8UpNav',
+        permissions: [
+          'receipt.record',
+          'uncollected-debt.close.request',
+          'uncollected-debt.close.approve',
+        ],
+      },
+      {
+        // Part 4 items 11 and 12 — what goes back to customers.
+        href: '/refunds',
+        icon: 'cash-back',
+        labelKey: 'm8RfNav',
+        permissions: ['refund.disburse', 'claim-money.record'],
       },
       {
         href: '/commission',

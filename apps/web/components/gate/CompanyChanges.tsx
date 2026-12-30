@@ -13,6 +13,7 @@ import {
   companyAnswerChange,
   type GateChange,
 } from '../../lib/gate/gate-policy-company-api';
+import { OpenForUnsavedPaper } from '../paper/OfferedPapers';
 import { PaperUpload } from '../paper/PaperUpload';
 import {
   Badge,
@@ -122,6 +123,7 @@ function Asked({ change }: { change: GateChange }) {
  * the amounts are named so, and they are typed without a sign.
  */
 export function CompanyChanges({
+  formAddress,
   changes,
   policyLine,
   canAnswer,
@@ -129,6 +131,8 @@ export function CompanyChanges({
   canOpenMedical,
   onAnswered,
 }: {
+  /** Where the answer to one change is written, for a paper left behind in it. */
+  formAddress: (changeId: string) => string;
   changes: readonly GateChange[];
   /** Which policy a change is about, where the list holds more than one policy's. */
   policyLine?: (change: GateChange) => string | null;
@@ -198,6 +202,13 @@ export function CompanyChanges({
 
   return (
     <div style={ciStackStyle} data-testid="company-changes">
+      <OpenForUnsavedPaper
+        onArrive={(address) => {
+          const asked = changes.find((c) => c.id === address.get('change'));
+          if (asked && canAnswer && asked.state === 'SENT')
+            start(asked, 'CONFIRMED');
+        }}
+      />
       {changes.map((change) => {
         const about = policyLine?.(change) ?? null;
         return (
@@ -404,6 +415,7 @@ export function CompanyChanges({
                   value={paper}
                   onChange={setPaper}
                   onBusyChange={setUploading}
+                  formAddress={formAddress(open.change.id)}
                   testId="company-change-file"
                 />
                 {uploading ? (
@@ -414,6 +426,7 @@ export function CompanyChanges({
             <div data-act-submit="">
               <Button
                 type="submit"
+                name="send"
                 variant="primary"
                 disabled={act.busy || uploading}
                 data-testid="company-change-send"

@@ -72,14 +72,6 @@ export class FeedbackService {
     return deriveFeedbackView(row);
   }
 
-  async get(id: string): Promise<FeedbackView> {
-    const row = await this.repo.findById(id);
-    if (!row) {
-      throw new NotFoundException(`Feedback ${id} not found.`);
-    }
-    return deriveFeedbackView(row);
-  }
-
   async list(query: ListFeedbackQueryDto): Promise<FeedbackView[]> {
     const rows = await this.repo.findMany(
       { customerId: query.customerId, context: query.context },

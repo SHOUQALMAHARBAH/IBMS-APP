@@ -26,6 +26,12 @@ import type {
   RequestBackupDeletionDto,
 } from './dto/office-records.dto';
 import { AML_RECORD_KINDS, NINE_RECORDS } from './nine-records.config';
+import { UnsavedPaperRepository } from '../../repositories/unsaved-paper.repository';
+import {
+  NOTICE_LEAD_WORKFLOW,
+  RecordDeletionService,
+  UNSAVED_PAPER_WORKFLOW,
+} from './record-deletion.service';
 
 const isoDay = (at: Date | null): string | null =>
   at === null ? null : at.toISOString().slice(0, 10);
@@ -41,6 +47,8 @@ export class OfficeRecordsService {
     private readonly users: UserRepository,
     private readonly dutySegregation: DutySegregationService,
     private readonly audit: AuditService,
+    private readonly unsavedPapers: UnsavedPaperRepository,
+    private readonly deletions: RecordDeletionService,
   ) {}
 
   async nine() {
@@ -160,10 +168,49 @@ export class OfficeRecordsService {
     const names = await this.users.displayNamesForUserIds(
       rows.map((r) => r.uploadedByUserId),
     );
-    return rows.map(({ uploadedByUserId, ...row }) => ({
-      ...row,
-      uploadedByName: names.get(uploadedByUserId) ?? null,
-    }));
+    /*
+     * OWNER DECISION 241/5 — a paper uploaded for a form and never saved with it is the one kind on
+     * this list that something deletes, so each says how many days it has. Never before its notice is
+     * old enough: a late notice moves the day, as it does for a loose co-brokerage paper. One a kept
+     * draft names has no day, and says that instead.
+     */
+    const standing = await this.unsavedPapers.standingOf(rows.map((r) => r.id));
+    // Asked only when a paper needs them: the list of an office that has none does not depend on them.
+    const [days, lead] =
+      standing.length === 0
+        ? [0, 0]
+        : await Promise.all([
+            this.deletions.days(UNSAVED_PAPER_WORKFLOW),
+            this.deletions.days(NOTICE_LEAD_WORKFLOW),
+          ]);
+    const unsaved = new Map(standing.map((s) => [s.paperId, s]));
+    const now = Date.now();
+    const DAY_MS = 86_400_000;
+    return rows.map(({ uploadedByUserId, ...row }) => {
+      const paper =
+        row.category === 'UNFILED_PAPER' ? unsaved.get(row.id) : undefined;
+      const deletedOn =
+        paper === undefined || paper.keptByDraftId !== null
+          ? null
+          : Math.max(
+              paper.uploadedAt.getTime() + days * DAY_MS,
+              (paper.notice?.writtenAt.getTime() ?? now) + lead * DAY_MS,
+            );
+      return {
+        ...row,
+        uploadedByName: names.get(uploadedByUserId) ?? null,
+        unsavedPaper:
+          paper === undefined
+            ? null
+            : {
+                keptByDraft: paper.keptByDraftId !== null,
+                daysLeft:
+                  deletedOn === null
+                    ? null
+                    : Math.max(0, Math.ceil((deletedOn - now) / DAY_MS)),
+              },
+      };
+    });
   }
 
   async backupRequests() {

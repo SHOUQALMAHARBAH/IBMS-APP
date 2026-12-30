@@ -1,7 +1,6 @@
 import {
   Injectable,
   Logger,
-  NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
@@ -193,19 +192,6 @@ export class InsurerPerformanceService {
       rows.map((r) => r.insurerId),
     );
     return rows.map((r) => deriveInsurerPerformanceScoreView(r, names));
-  }
-
-  async latest(insurerId: string): Promise<InsurerPerformanceScoreView> {
-    const row = await this.repo.findLatest(insurerId);
-    if (!row) {
-      throw new NotFoundException(
-        `No performance score has been computed yet for insurer ${insurerId}.`,
-      );
-    }
-    return deriveInsurerPerformanceScoreView(
-      row,
-      await this.insurerRepo.namePairsForInsurerIds([row.insurerId]),
-    );
   }
 
   private async computeQuoteResponseScore(

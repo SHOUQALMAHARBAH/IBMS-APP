@@ -47,9 +47,3 @@ export function listEmployeePerformance(filters: {
   const qs = params.toString();
   return apiGet(`/employee-performance${qs ? `?${qs}` : ''}`);
 }
-
-export function getLatestEmployeePerformance(
-  employeeId: string,
-): Promise<EmployeePerformanceRecord> {
-  return apiGet(`/employee-performance/${employeeId}/latest`);
-}

@@ -1,0 +1,267 @@
+import type { Prisma } from '@ibms/db';
+import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
+import { MONEY_CURRENCY } from '../common/money.util';
+import type {
+  Cheque,
+  InvoiceSeries,
+  MoneyHolder,
+  MoneyMovement,
+  MoneyMovementKind,
+  MoneySide,
+  Voucher,
+  VoucherBook,
+  VoucherPurpose,
+} from '@ibms/db';
+
+/**
+ * MODULE 8 — WHAT EVERY MOVEMENT OF MONEY IS WRITTEN WITH, in one place.
+ *
+ * Each act that moves money (a receipt, a transfer to an insurer, a refund paid out, claim money in
+ * and out, an insurer's surplus) runs inside its own `$transaction` and calls these:
+ *
+ *  - `seriesOfPolicy` — life or general, asked of the database's own function so the invoice's
+ *    number and the paper's number can never disagree about the type («قرارات ٩ تشرين الأول» رقم ٤);
+ *  - `openTrustAccountId` — the office's open trust account for that type, or null where the
+ *    office has registered none. ⛔ A money act is never refused for that: the screen says it;
+ *  - `writeMovement` — the movement itself, with its two sides and whose money it is;
+ *  - `writeVoucher` — the numbered paper («سند قبض» / «سند صرف», art. 17/أ/٧). The database gives
+ *    the year and the number inside this transaction and refuses a day still to come.
+ */
+export type MoneyTx = TenantTransactionClient;
+
+export async function seriesOfPolicy(
+  tx: MoneyTx,
+  policyId: string | null,
+): Promise<InvoiceSeries> {
+  const rows = await tx.$queryRaw<
+    { series: InvoiceSeries }[]
+  >`SELECT invoice_series_of(${policyId}) AS series`;
+  return rows[0].series;
+}
+
+export async function openTrustAccountId(
+  tx: MoneyTx,
+  series: InvoiceSeries,
+): Promise<string | null> {
+  const account = await tx.trustAccount.findFirst({
+    where: { closedOn: null, serves: { in: [series, 'BOTH'] } },
+    select: { id: true },
+  });
+  return account?.id ?? null;
+}
+
+export interface VoucherInput {
+  book: VoucherBook;
+  purpose: VoucherPurpose;
+  series: InvoiceSeries;
+  /** The day it really happened, as midnight UTC of the office's day. */
+  occurredOn: Date;
+  /** One of `PAYMENT_MEANS`, or null where the act names none. */
+  means: string | null;
+  reference: string | null;
+  meansParty?: string | null;
+  nonBank?: boolean;
+  totalAmount: Prisma.Decimal;
+  customerId?: string | null;
+  insurerId?: string | null;
+  trustAccountId: string | null;
+  otherPurposeReason?: string | null;
+  recordedByUserId: string;
+}
+
+export function writeVoucher(
+  tx: MoneyTx,
+  input: VoucherInput,
+): Promise<Voucher> {
+  return tx.voucher.create({
+    data: {
+      book: input.book,
+      purpose: input.purpose,
+      series: input.series,
+      // Both are the database's: `voucher_takes_its_number` writes them inside this transaction.
+      year: 0,
+      number: 0,
+      occurredOn: input.occurredOn,
+      means: input.means,
+      reference: input.reference,
+      meansParty: input.meansParty ?? null,
+      nonBank: input.nonBank ?? false,
+      totalAmount: input.totalAmount,
+      customerId: input.customerId ?? null,
+      insurerId: input.insurerId ?? null,
+      trustAccountId: input.trustAccountId,
+      otherPurposeReason: input.otherPurposeReason ?? null,
+      recordedByUserId: input.recordedByUserId,
+    },
+  });
+}
+
+/** The two sides of a movement through the trust account, and whose money it is while it stands there.
+ * The database checks the same pairs (`MoneyMovement_sides_of_its_kind`). */
+const THROUGH_TRUST: Record<
+  MoneyMovementKind,
+  { fromSide: MoneySide; toSide: MoneySide; heldFor: MoneyHolder }
+> = {
+  RECEIPT: {
+    fromSide: 'CUSTOMER',
+    toSide: 'TRUST_ACCOUNT',
+    heldFor: 'CUSTOMER',
+  },
+  REMITTANCE: {
+    fromSide: 'TRUST_ACCOUNT',
+    toSide: 'INSURER',
+    heldFor: 'CUSTOMER',
+  },
+  REFUND: {
+    fromSide: 'TRUST_ACCOUNT',
+    toSide: 'CUSTOMER',
+    heldFor: 'CUSTOMER',
+  },
+  REFUND_FROM_INSURER: {
+    fromSide: 'INSURER',
+    toSide: 'TRUST_ACCOUNT',
+    heldFor: 'CUSTOMER',
+  },
+  CLAIM_MONEY_IN: {
+    fromSide: 'INSURER',
+    toSide: 'TRUST_ACCOUNT',
+    heldFor: 'CUSTOMER',
+  },
+  CLAIM_MONEY_OUT: {
+    fromSide: 'TRUST_ACCOUNT',
+    toSide: 'CUSTOMER',
+    heldFor: 'CUSTOMER',
+  },
+  INSURER_SURPLUS_IN: {
+    fromSide: 'INSURER',
+    toSide: 'TRUST_ACCOUNT',
+    heldFor: 'INSURER',
+  },
+  INSURER_SURPLUS_OUT: {
+    fromSide: 'TRUST_ACCOUNT',
+    toSide: 'INSURER',
+    heldFor: 'INSURER',
+  },
+  OTHER_PURPOSE_IN: {
+    fromSide: 'OFFICE',
+    toSide: 'TRUST_ACCOUNT',
+    heldFor: 'OFFICE',
+  },
+  OTHER_PURPOSE_OUT: {
+    fromSide: 'TRUST_ACCOUNT',
+    toSide: 'OFFICE',
+    heldFor: 'OFFICE',
+  },
+};
+
+/** One movement in dinars through the trust account, on its paper. Its day and its account are the
+ * paper's own. */
+export function writeMovement(
+  tx: MoneyTx,
+  input: {
+    kind: MoneyMovementKind;
+    amount: Prisma.Decimal;
+    voucher: Voucher;
+    customerId?: string | null;
+    insurerId?: string | null;
+    policyId?: string | null;
+    instalmentId?: string | null;
+    receiptId?: string | null;
+    remittanceId?: string | null;
+    refundId?: string | null;
+    claimId?: string | null;
+    recordedByUserId: string;
+  },
+): Promise<MoneyMovement> {
+  const { voucher, kind, amount, ...rest } = input;
+  return tx.moneyMovement.create({
+    data: {
+      kind,
+      ...THROUGH_TRUST[kind],
+      amount,
+      currency: MONEY_CURRENCY,
+      amountInJod: amount,
+      voucherId: voucher.id,
+      trustAccountId: voucher.trustAccountId,
+      occurredAt: voucher.occurredOn,
+      ...rest,
+    },
+  });
+}
+
+/** A paper's number as it is read: «2026/14». */
+export function voucherNumberText(voucher: {
+  year: number;
+  number: number;
+}): string {
+  return `${voucher.year}/${voucher.number}`;
+}
+
+/** The office's calendar day of an instant, as midnight UTC of that day. */
+export function jordanDayOf(at: Date): Date {
+  const text = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Amman',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(at);
+  return new Date(`${text}T00:00:00.000Z`);
+}
+
+/** The cheque the office wrote for this payment: its number, its amount and its party, not yet handed
+ * over for another. ⛔ A payment by cheque is written against a cheque that was recorded first. */
+export async function findWrittenCheque(
+  tx: MoneyTx,
+  input: {
+    chequeNumber: string | null;
+    amount: Prisma.Decimal;
+    customerId?: string;
+    insurerId?: string;
+  },
+): Promise<Cheque | null> {
+  if (!input.chequeNumber) return null;
+  const cheque = await tx.cheque.findFirst({
+    where: {
+      direction: 'OUTGOING',
+      voucherId: null,
+      status: { not: 'VOIDED' },
+      chequeNumber: input.chequeNumber,
+      amount: input.amount,
+      customerId: input.customerId,
+      insurerId: input.insurerId,
+    },
+    orderBy: { createdAt: 'asc' },
+  });
+  if (!cheque) return null;
+  // Two payments naming one cheque take turns, and the second finds it taken.
+  await tx.$queryRaw`SELECT "id" FROM "Cheque" WHERE "id" = ${cheque.id} FOR UPDATE`;
+  const now = await tx.cheque.findUniqueOrThrow({ where: { id: cheque.id } });
+  return now.voucherId === null && now.status !== 'VOIDED' ? now : null;
+}
+
+/** The cheque is handed over for this payment. */
+export async function tieCheque(
+  tx: MoneyTx,
+  cheque: Cheque,
+  voucher: Voucher,
+  byUserId: string,
+): Promise<void> {
+  const handsOver = cheque.status === 'WRITTEN';
+  await tx.cheque.update({
+    where: { id: cheque.id },
+    data: {
+      voucherId: voucher.id,
+      ...(handsOver ? { status: 'HANDED_OVER' } : {}),
+    },
+  });
+  if (handsOver) {
+    await tx.chequeEvent.create({
+      data: {
+        chequeId: cheque.id,
+        toStatus: 'HANDED_OVER',
+        occurredOn: voucher.occurredOn,
+        byUserId,
+      },
+    });
+  }
+}

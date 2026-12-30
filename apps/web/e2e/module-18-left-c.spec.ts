@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectAbsentWithin } from './support/anchored';
+import { mockPapers } from './support/paper';
 import { shotAuth } from './support/shot';
 import { translate } from '../lib/i18n/translations';
 import type { TranslationKey } from '../lib/i18n/translations';
@@ -297,6 +298,32 @@ test.describe('8a — a business-continuity plan carries its document', () => {
     });
   });
 
+  test('the bell opens the plan its document was left for, and a new plan where it was left for one', async ({
+    page,
+  }) => {
+    await openPlans(page);
+    const calls = await mockPapers(page, undefined, [
+      { id: 'left-behind', fileName: pdf.name, boxName: 'planPaperId' },
+    ]);
+    await page.locator('[data-new-plan]').click();
+    const panel = page.getByTestId('bcp-create-panel');
+    await panel.getByTestId('bcp-plan-paper').setInputFiles(pdf);
+    await expect
+      .poll(() => calls.origins)
+      .toEqual([
+        { formPath: '/bcp-dr-plans?plan=new', boxName: 'planPaperId' },
+      ]);
+    const offered = panel.getByTestId('bcp-plan-paper-offer-use');
+    for (const [plan, heading] of [
+      ['new', 'bcpCreateHeading'],
+      ['plan-1', 'm11dEditPlan'],
+    ] as const) {
+      await page.goto(`/bcp-dr-plans?plan=${plan}&unsavedPaper=left-behind`);
+      await expect(offered).toBeVisible();
+      await expect(panel).toContainText(ar(heading));
+    }
+  });
+
   test('editing a plan that has a document says a new one takes its place, and leaves it alone when none is uploaded', async ({
     page,
   }) => {
@@ -508,16 +535,19 @@ test.describe('8b — the proof that the licence renewal was filed', () => {
     await expect(later).toContainText(ar('m18cRenewalProofLaterHeading'));
     await expect(later).toContainText(ar('m18cRenewalProofLaterIntro'));
     const attach = later.locator('[data-renewal-proof-attach]');
-    // Neither half alone is sent: the act waits for the paper AND its number.
-    await expect(attach).toBeDisabled();
+    // Neither half alone is sent: the paper is named first, then its number.
+    await attach.click();
+    const number = later.locator('[data-renewal-proof-later-reference]');
+    await expect(number).toHaveAttribute('aria-invalid', 'true');
     await later
       .getByTestId('license-renewal-proof-later-paper')
       .setInputFiles(pdf);
-    await expect(attach).toBeDisabled();
+    await attach.click();
+    await expect(number).toBeFocused();
+    expect(sent).toEqual([]);
     await later
       .locator('[data-renewal-proof-later-reference]')
       .fill('2026/4471');
-    await expect(attach).toBeEnabled();
     await attach.click();
 
     await expect.poll(() => sent).toHaveLength(1);
@@ -530,6 +560,32 @@ test.describe('8b — the proof that the licence renewal was filed', () => {
     await expectAbsentWithin(page.locator('main'), (m) =>
       m.locator('[data-renewal-proof-later]'),
     );
+  });
+
+  test('the bell opens the licence for a proof left behind, in the box it was chosen in', async ({
+    page,
+  }) => {
+    await openLicence(page, () => seriesOf(FILED, null));
+    const calls = await mockPapers(page, undefined, [
+      { id: 'left-behind', fileName: pdf.name, boxName: 'laterProofPaperId' },
+    ]);
+    const later = page.locator('[data-renewal-proof-later]');
+    await later
+      .getByTestId('license-renewal-proof-later-paper')
+      .setInputFiles(pdf);
+    await expect(later.locator('[data-renewal-proof-attach]')).toHaveText(
+      ar('unsavedPaperSaveWith'),
+    );
+    expect(calls.origins).toEqual([
+      { formPath: '/regulatory-compliance', boxName: 'laterProofPaperId' },
+    ]);
+    await page.goto('/regulatory-compliance?unsavedPaper=left-behind');
+    await later
+      .getByTestId('license-renewal-proof-later-paper-offer-use')
+      .click();
+    await expect(
+      later.getByTestId('license-renewal-proof-later-paper-name'),
+    ).toHaveText(pdf.name);
   });
 
   test('a second proof refused by the api is said in its own words', async ({

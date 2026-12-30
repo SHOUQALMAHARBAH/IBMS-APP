@@ -309,8 +309,10 @@ say "asserting the structure"
 #   ⚠️ 303 → 305 THE SAME DAY (MODULE 7): `invoice.cancel` and `opening-balance.record`, demo offices only.
 #   ⚠️ 305 → 311 THE SAME DAY (MODULE 11): six codes, demo offices only.
 #   ⚠️ 311 → 314 ON 2026-12-29 (MODULE 18): three renewal codes, demo offices only.
-#   ⚠️ 314 → 319 ON 2026-12-30 (MODULE 19 PART 2): five codes of an INSURANCE COMPANY, demo companies only.
-check "permission codes seeded" 319 \
+#   ⚠️ 314 → 323 ON 2026-12-30 (MODULE 8): nine codes for the trust account, cheques, claim money, a
+#   debt closed uncollected and the two declared acts, demo offices only.
+#   ⚠️ 323 → 328 ON 2026-12-30 (MODULE 19 PART 2): five codes of an INSURANCE COMPANY, demo companies only.
+check "permission codes seeded" 328 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
@@ -430,9 +432,16 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # outcome of a data-subject request.
 # 234 -> 237 ON 2026-12-29 (MODULE 18): `RenewalWindowLine`, `RenewalInsurerNotice` and
 # `PolicyEndNotice`, each ENABLEd and FORCEd with one policy.
-# 237 -> 238 (LEFT FROM MODULE 18, OWNER DECISION 243/3): `RenewalStatement`.
-# 238 -> 240 (MODULE 19 PART 2): `CompanyPolicyDraft` and `CompanyReceipt`, an insurance company's own.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 240   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 237 -> 254 ON 2026-12-29 (MODULE 8): seventeen tenant tables of the money that is not the office's —
+# the numbered papers and their counter, the trust account with its statements, their lines and what
+# each was matched with, differences, cheques and their events, means of payment switched off, a
+# premium the customer paid to the insurer directly, an unpaid premium the office carried, notices to
+# an insurer that a customer did not pay, the kinds of art. 16/ي/٨ and their lines, claim money, and
+# a debt closed without being collected.
+# 254 -> 255 THE NEXT DAY (MODULE 8): `UnsavedPaper`, a paper uploaded for a form and not saved with it.
+# 255 -> 256 (LEFT FROM MODULE 18, OWNER DECISION 243/3): `RenewalStatement`.
+# 256 -> 258 (MODULE 19 PART 2): `CompanyPolicyDraft` and `CompanyReceipt`, an insurance company's own.
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 258   "$(psql_scratch "$TENANT_TABLES_SQL")"
 # 🔴 MODULE 19 ITEM 7 — THE TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
 # office AND the company and is readable by either; nothing else in this database is. So each
 # must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant
@@ -552,7 +561,9 @@ check "the provider Arabic name" "جو جلوبال" \
 # 18 -> 19 ON 2026-12-28 (MODULE 11): `BackupDeletionRequest_maker_checker_distinct` — whoever asks for a
 # backup to be deleted is not the office manager who approves it, except where the office declared
 # combined duties.
-check "maker/checker CHECK constraints" 19 \
+# 19 -> 20 ON 2026-12-30 (MODULE 8): `UncollectedDebtClosure_maker_checker_distinct` — whoever asks for a
+# debt to be closed uncollected is not the one who approves it (owner decision 242/2).
+check "maker/checker CHECK constraints" 20 \
   "$(psql_scratch "SELECT count(*) FROM pg_constraint WHERE conname LIKE '%maker%checker%'")"
 check "zero RegulatoryAction rows — no migration invents a regulator's act" 0 \
   "$(psql_scratch 'SELECT count(*) FROM "RegulatoryAction"')"

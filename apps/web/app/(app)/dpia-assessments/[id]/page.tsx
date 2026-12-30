@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { OpenForUnsavedPaper } from '../../../../components/paper/OfferedPapers';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import {
@@ -567,6 +568,13 @@ export default function DpiaAssessmentPage() {
         )}
       </RecordPage>
 
+      {/* The bell: the paper the officer signed was uploaded and not saved. */}
+      <OpenForUnsavedPaper
+        onArrive={() => {
+          setSection('signatures');
+          setPanel('officer-paper');
+        }}
+      />
       <UnsavedLeaveGuard active={writing && canWrite && hasUnsaved} />
 
       <SidePanel

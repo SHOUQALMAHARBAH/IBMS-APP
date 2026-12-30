@@ -27,6 +27,7 @@ import {
 } from '../ui';
 import { CompanyChanges } from './CompanyChanges';
 import { CompanyIssueChecks, FAULT_KEY } from './CompanyIssueChecks';
+import { OpenForUnsavedPaper } from '../paper/OfferedPapers';
 import { CompanyPolicyForm, readyToSave } from './CompanyPolicyForm';
 import { CompanyPolicyVersions } from './CompanyPolicyVersions';
 import {
@@ -142,6 +143,11 @@ export function CompanyIssuancePane({
       setFilling(false);
     }
   }
+  function openForm() {
+    act.clearError();
+    setTyped((prev) => prev ?? form);
+    setFilling(true);
+  }
   /** Closed as it was opened: nothing was typed, so nothing is waiting to be saved. */
   function closeForm() {
     if (JSON.stringify(typed) === JSON.stringify(form)) setTyped(null);
@@ -157,6 +163,13 @@ export function CompanyIssuancePane({
 
   return (
     <section style={ciStackStyle} data-testid="company-issuance">
+      {/* The bell opens this form for a file left behind in it; the two below open their own. */}
+      <OpenForUnsavedPaper
+        onArrive={(address) => {
+          if (address.has('again') || address.has('change')) return;
+          if (canIssue && form !== null) openForm();
+        }}
+      />
       {!filling && act.error ? (
         <Note tone="warning" role="alert">
           {act.error}
@@ -197,11 +210,7 @@ export function CompanyIssuancePane({
             {canIssue ? (
               <Button
                 variant={off === undefined ? 'secondary' : 'primary'}
-                onClick={() => {
-                  act.clearError();
-                  setTyped((prev) => prev ?? form);
-                  setFilling(true);
-                }}
+                onClick={openForm}
                 data-testid="company-policy-fill"
               >
                 {t(view.savedAt === null ? 'm19CiFill' : 'm19CiGoOn')}
@@ -297,6 +306,7 @@ export function CompanyIssuancePane({
         <>
           <h2 style={cgHeadingStyle}>{t('m19CiVersions')}</h2>
           <CompanyPolicyVersions
+            requestId={requestId}
             versions={versions}
             canIssue={canIssue}
             canOpenMedical={canOpenMedical}
@@ -308,6 +318,9 @@ export function CompanyIssuancePane({
         <>
           <h2 style={cgHeadingStyle}>{t('m19CiChanges')}</h2>
           <CompanyChanges
+            formAddress={(id) =>
+              `/company-gate/${requestId}?tab=issuance&change=${id}`
+            }
             changes={changes}
             canAnswer={canIssue}
             canOpen
@@ -342,6 +355,7 @@ export function CompanyIssuancePane({
               </div>
             ) : null}
             <CompanyPolicyForm
+              formAddress={`/company-gate/${requestId}?tab=issuance`}
               form={typed}
               onForm={setTyped}
               paper={paper}

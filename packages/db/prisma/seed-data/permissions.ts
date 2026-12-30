@@ -1919,6 +1919,80 @@ const complianceRisk: PermissionSeed[] = [
     roles: [FINANCE, MANAGER],
   },
   // MODULE 7 — demo offices only: no role in any real office and none in the new-office template.
+  // MODULE 8 (2027-01-03) — nine codes for the money that is not the office's. Demo offices only:
+  // nothing is granted to a role in a real office and nothing is in the new-office template.
+  {
+    code: "trust-account.read",
+    module: "finance",
+    description:
+      "See the account of customers' money: the bank account, the account of every customer and insurer inside it, the numbered papers and the bank's statements.",
+    introducedAt: "2027-01-03",
+    roles: [FINANCE, MANAGER, EXEC, AUDITOR],
+  },
+  {
+    code: "trust-account.manage",
+    module: "finance",
+    description:
+      "Record the office's trust account, close it, upload the bank's statement, match its lines with the papers, and record money that left it for another purpose or back to an insurer.",
+    introducedAt: "2027-01-03",
+    roles: [FINANCE],
+  },
+  {
+    code: "money-settings.manage",
+    module: "finance",
+    description:
+      "Switch off the means of payment the office does not use, and say which insurance lines belong to each kind of premium a broker does not receive.",
+    introducedAt: "2027-01-03",
+    roles: [FINANCE, MANAGER],
+  },
+  {
+    code: "cheque.record",
+    module: "finance",
+    description:
+      "Record a cheque received or written, and every step of it: deposited, collected, returned, handed over, cashed.",
+    introducedAt: "2027-01-03",
+    roles: [FINANCE],
+  },
+  {
+    code: "claim-money.record",
+    module: "finance",
+    description:
+      "Record which way the money of a claim went: from the insurer to the customer directly, or through the office, with the day it was received and the day it was handed over.",
+    introducedAt: "2027-01-03",
+    roles: [FINANCE],
+  },
+  {
+    code: "uncollected-debt.close.request",
+    module: "finance",
+    description:
+      "Ask for a debt nobody will collect to be closed, with a written reason. Another person answers.",
+    introducedAt: "2027-01-03",
+    roles: [FINANCE],
+  },
+  {
+    code: "uncollected-debt.close.approve",
+    module: "finance",
+    description:
+      "Approve or refuse closing a debt nobody will collect. A closed debt is never counted as collected.",
+    introducedAt: "2027-01-03",
+    roles: [MANAGER],
+  },
+  {
+    code: "declared-act.barred-premium.declare",
+    module: "compliance-risk",
+    description:
+      "Receive the premium of a kind a broker does not receive, after reading the article's text, writing a reason and acknowledging it. Every such act is kept on the register of declared acts.",
+    introducedAt: "2027-01-03",
+    roles: [FINANCE, MANAGER],
+  },
+  {
+    code: "declared-act.unpaid-premium.declare",
+    module: "compliance-risk",
+    description:
+      "Record that the office carried an unpaid premium, after reading the article's text, writing a reason and acknowledging it. Every such act is kept on the register of declared acts.",
+    introducedAt: "2027-01-03",
+    roles: [FINANCE, MANAGER],
+  },
   {
     code: "opening-balance.record",
     module: "finance",

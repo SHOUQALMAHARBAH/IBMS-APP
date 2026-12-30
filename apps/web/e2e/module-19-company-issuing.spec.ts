@@ -1184,6 +1184,64 @@ test.describe('on a phone, with very long names', () => {
   }
 });
 
+test.describe('a file left behind in a form of the company (owner decision 241/5)', () => {
+  const LEFT = { id: 'left-1', fileName: 'وثيقة-الشمال.pdf' };
+  async function arrive(
+    page: Page,
+    address: string,
+    boxName: string,
+    opts: Opts = {},
+  ) {
+    await signIn(page, [READ, ISSUE]);
+    await mockGate(page, opts);
+    await page.route('http://localhost:4000/papers/unsaved**', (route) =>
+      route.fulfill({
+        json: { waiting: [{ ...LEFT, boxName }], gone: [] },
+      }),
+    );
+    await page.goto(`${address}&unsavedPaper=${LEFT.id}`);
+  }
+
+  test('the bell opens the policy form on its own tab, with the file offered', async ({
+    page,
+  }) => {
+    await arrive(page, '/company-gate/gate-1?tab=issuance', 'policyFile');
+    const form = page.getByTestId('company-policy-form');
+    await expect(form.locator('[data-paper-offer="left-1"]')).toContainText(
+      LEFT.fileName,
+    );
+    await form.getByTestId('company-policy-file-offer-use').click();
+    await expect(form.getByTestId('company-policy-file-name')).toHaveText(
+      LEFT.fileName,
+    );
+  });
+
+  test('…the file of a policy that did not arrive', async ({ page }) => {
+    await arrive(
+      page,
+      '/company-gate/gate-1?tab=issuance&again=ver-1',
+      'policyFile',
+      {
+        detail: { ...DETAIL, state: 'POLICY_ISSUED' },
+        view: { ...VIEW, form: null, checks: [], policies: [FAILED] },
+      },
+    );
+    await expect(page.locator('[data-paper-offer="left-1"]')).toContainText(
+      LEFT.fileName,
+    );
+    await expect(page.getByTestId('company-policy-form')).toHaveCount(0);
+  });
+
+  test('…and the paper of a change, on the list of changes', async ({
+    page,
+  }) => {
+    await arrive(page, '/company-gate?pane=changes&change=chg-1', 'changeFile');
+    await expect(page.locator('[data-paper-offer="left-1"]')).toContainText(
+      LEFT.fileName,
+    );
+  });
+});
+
 test('no serious/critical accessibility violations on any of them @a11y', async ({
   page,
 }) => {

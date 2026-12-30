@@ -114,6 +114,8 @@ export const CHECKER_PERMISSIONS: readonly string[] = [
   'sanctions.screen',
   // MODULE 11 item 8 — the answer to a request to delete a backup.
   'backup-deletion.approve',
+  // MODULE 8 item 15 — the answer to a request to close a debt uncollected.
+  'uncollected-debt.close.approve',
 ];
 
 /** One role being granted, with what it actually grants. The caller resolves the

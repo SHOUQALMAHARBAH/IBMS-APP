@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { OpenForUnsavedPaper } from '../../../../components/paper/OfferedPapers';
 import { useParams, useRouter } from 'next/navigation';
 
 import { usePublishRecordTrail } from '../../../../components/app/record-trail';
@@ -487,6 +488,10 @@ export default function RenewalRecordPage() {
               : t('m18kHeadingNoNumber')
           }
         >
+          {/* The bell: the insurer's notice was uploaded and not saved. */}
+          <OpenForUnsavedPaper
+            onArrive={() => setAct({ kind: 'insurerNotice' })}
+          />
           <RenewalRecordBody
             record={record}
             tab={tab}

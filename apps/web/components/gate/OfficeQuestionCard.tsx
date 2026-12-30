@@ -26,11 +26,13 @@ export interface InformationAnswer {
  * is uploaded, each under the company's own words for it; the office says itself which paper is medical.
  */
 export function OfficeQuestionCard({
+  rfqId,
   question,
   canAnswer,
   busy,
   onAnswer,
 }: {
+  rfqId: string;
   question: GateInformationRequest;
   canAnswer: boolean;
   busy: boolean;
@@ -45,7 +47,9 @@ export function OfficeQuestionCard({
   const [note, setNote] = useState('');
 
   const items = question.items ?? [];
-  const nameOf = (label: string) => `gate-answer-${question.id}-${label}`;
+  // The company's own words are not a box's name: its place in the question is.
+  const nameOf = (label: string) =>
+    `gate-answer-${question.id}-${items.findIndex((i) => i.label === label)}`;
   const noteName = `gate-answer-note-${question.id}`;
 
   function send() {
@@ -131,6 +135,7 @@ export function OfficeQuestionCard({
                   onChange={(paper) =>
                     setPapers((prev) => ({ ...prev, [item.label]: paper }))
                   }
+                  formAddress={`/rfqs/${rfqId}`}
                   testId={`gate-answer-paper-${question.id}`}
                 />
                 <label style={m6CheckLabelStyle}>
@@ -161,7 +166,7 @@ export function OfficeQuestionCard({
               />
             )}
           </Field>
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" name="send" disabled={busy}>
             {t('m19OfAnswer')}
           </Button>
         </Form>

@@ -21,12 +21,14 @@ import {
   saveOnboardingDraft,
   type DuplicateNameCheck,
   type DuplicateNameMatch,
+  type CustomerPaperKind,
   type CustomerType,
   type OnboardingDraftDocument,
   type OnboardingDraftUbo,
   type DocumentClassification,
   type LanguagePreference,
 } from '../../lib/customer/customer-api';
+import { CustomerPaperKindField } from './CustomerPaperKindField';
 import { startKyc, submitKyc } from '../../lib/kyc/kyc-api';
 import { assertNoPresetSensitiveDefaults } from '../../lib/forms/privacy-by-default';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
@@ -70,6 +72,7 @@ import {
   wizardNavStyle,
   beforeKycStyle,
   cardIntroStyle,
+  kindCardContentStyle,
   kindCardStyle,
   kindCardsStyle,
   kindChosenStyle,
@@ -89,7 +92,9 @@ import {
 } from '../ui';
 import { bringIntoView } from '../ui/bring-into-view';
 import { Select } from '../ui/Select';
+import { OfferedPapers } from '../paper/OfferedPapers';
 import { PaperUpload } from '../paper/PaperUpload';
+import { SaveWithPaperLabel } from '../ui/save-with-paper';
 import { discardPaper, type UploadedPaper } from '../../lib/paper/paper-api';
 
 // Part 10.6 — "no pre-filled or pre-selected sensitive fields"
@@ -326,6 +331,8 @@ export function CustomerOnboardingWizard() {
   const [docPaperBusy, setDocPaperBusy] = useState(false);
   const [docClassification, setDocClassification] =
     useState<DocumentClassification>('CONFIDENTIAL');
+  // Nothing chosen until she chooses: an identity card and a passport open differently afterwards.
+  const [docKind, setDocKind] = useState<CustomerPaperKind | ''>('');
 
   const [error, setError] = useState<string | null>(null);
 
@@ -416,6 +423,7 @@ export function CustomerOnboardingWizard() {
   });
   const docErrors = useFieldErrors({
     paperId: t('m7PaperFile'),
+    kind: t('customerPaperKindLabel'),
     classification: t('customerWizardClassificationLabel'),
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -825,9 +833,12 @@ export function CustomerOnboardingWizard() {
       for (const d of documents) {
         // A row an older draft kept has no file behind it; its row says so and is not sent.
         if (!d.paperId) continue;
+        // A row kept before the kind was asked has none: the api files it as a paper whose kind
+        // nobody has said, which opens as an identity paper until somebody says.
         await addCustomerDocument(createdCustomer.id, {
           classification: d.classification ?? 'CONFIDENTIAL',
           paperId: d.paperId,
+          kind: d.kind,
         });
       }
 
@@ -1067,17 +1078,19 @@ export function CustomerOnboardingWizard() {
   /** Same as `handleAddUbo`: a row in the draft, written once by `finishOnboarding`. */
   function handleAddDocument(e: FormEvent) {
     e.preventDefault();
-    if (docPaper === null) return;
+    if (docPaper === null || docKind === '') return;
     setError(null);
     docErrors.clear();
     const row: OnboardingDraftDocument = {
       classification: docClassification,
       fileName: docPaper.fileName,
       paperId: docPaper.id,
+      kind: docKind,
     };
     const next = [...documents, row];
     setDocuments(next);
     setDocPaper(null);
+    setDocKind('');
     setDocClassification('CONFIDENTIAL');
     void saveDraftWith({ documents: next });
   }
@@ -1093,6 +1106,19 @@ export function CustomerOnboardingWizard() {
 
   return (
     <section style={sectionStyle}>
+      {/*
+        OWNER DECISION 241/5 — the bell opens this form for a paper left behind in its papers step.
+        That step is not the first, so the paper is offered here until the reader reaches it; taken
+        here, it stands in its box there.
+      */}
+      {step !== 'documents' ? (
+        <OfferedPapers
+          boxName="paperId"
+          empty={docPaper === null}
+          onUse={setDocPaper}
+          testId="wizard-paper"
+        />
+      ) : null}
       {/*
         THE STEP LIST, EACH ONE A BUTTON. None is disabled: a press forward over an unfinished step
         opens that step and says what is missing (`moveTo`).
@@ -1179,10 +1205,13 @@ export function CustomerOnboardingWizard() {
               >
                 <Card
                   style={customerType === kind ? kindChosenStyle : kindCardStyle}
+                  contentStyle={kindCardContentStyle}
                 >
                   <IconBadge name={icon} />
-                  <strong>{t(TYPE_LABEL_KEY[kind])}</strong>
-                  <span style={cardIntroStyle}>{t(hint)}</span>
+                  <strong data-kind-name="">{t(TYPE_LABEL_KEY[kind])}</strong>
+                  <span data-kind-hint="" style={cardIntroStyle}>
+                    {t(hint)}
+                  </span>
                 </Card>
               </OpenableCard>
             ))}
@@ -1866,7 +1895,13 @@ export function CustomerOnboardingWizard() {
               <strong>
                 <bdi>{d.fileName}</bdi>
               </strong>{' '}
-              — {t(CLASSIFICATION_LABEL_KEY[d.classification ?? 'CONFIDENTIAL'])}{' '}
+              — {t(CLASSIFICATION_LABEL_KEY[d.classification ?? 'CONFIDENTIAL'])}
+              {' — '}
+              <span data-draft-paper-kind={i}>
+                {d.kind
+                  ? t(ENUM_LABEL.CustomerPaperKind[d.kind])
+                  : t('customerPaperKindNotSaid')}
+              </span>{' '}
               {d.paperId ? null : (
                 <span role="note" data-draft-paper-lost={i}>
                   {t('m7PaperDraftLost')}{' '}
@@ -1885,6 +1920,7 @@ export function CustomerOnboardingWizard() {
           <Form
             labels={{
               paperId: t('m7PaperFile'),
+              kind: t('customerPaperKindLabel'),
             }}
 
             onValidSubmit={(e) => void handleAddDocument(e)}
@@ -1900,7 +1936,17 @@ export function CustomerOnboardingWizard() {
                   onChange={setDocPaper}
                   onBusyChange={setDocPaperBusy}
                   error={docErrors.fieldError('paperId')}
+                  formAddress="/customers/new"
                   testId="wizard-paper"
+                />
+              </div>
+              <div style={fieldStyle}>
+                <CustomerPaperKindField
+                  value={docKind}
+                  onChange={setDocKind}
+                  hint={t('customerPaperKindHint')}
+                  error={docErrors.fieldError('kind')}
+                  testId="wizard-paper-kind"
                 />
               </div>
               <div style={fieldStyle}>
@@ -1940,7 +1986,9 @@ export function CustomerOnboardingWizard() {
               disabled={isSubmitting}
               style={{ ...buttonStyle, width: 'auto' }}
             >
-              {t('customerWizardAttachDocumentButton')}
+              <SaveWithPaperLabel busy={isSubmitting}>
+                {t('customerWizardAttachDocumentButton')}
+              </SaveWithPaperLabel>
             </button>
           </Form>
         </div>

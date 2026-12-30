@@ -1,4 +1,4 @@
-import { apiDelete, apiPostFormData } from '../auth/api-client';
+import { apiDelete, apiGet, apiPostFormData } from '../auth/api-client';
 import { shrinkImage } from '../shrink-image';
 
 /** The api's own limit (`STORED_FILE_MAX_BYTES`); an image above it is shrunk before it is sent. */
@@ -10,11 +10,45 @@ export interface UploadedPaper {
   fileName: string;
 }
 
-export async function uploadPaper(file: File): Promise<UploadedPaper> {
+/**
+ * Where a paper was chosen: the form's own address inside the app and the name of its box, so that a
+ * paper left behind can be offered again in the same place (owner decision 241/5).
+ *
+ * ⛔ The address is built by the screen from ids and fixed words. Never from the address bar: a search
+ * may stand there, and what a person typed is not kept with a file.
+ */
+export interface PaperOrigin {
+  formPath?: string;
+  boxName?: string;
+}
+
+export async function uploadPaper(
+  file: File,
+  from: PaperOrigin = {},
+): Promise<UploadedPaper> {
   const form = new FormData();
   const sent = await shrinkImage(file, PAPER_MAX_BYTES);
+  if (from.formPath) form.append('formPath', from.formPath);
+  if (from.boxName) form.append('boxName', from.boxName);
   form.append('file', sent, file.name);
   return apiPostFormData('/papers', form);
+}
+
+/** A paper of this person's that still waits, with the box it was chosen in. */
+export interface WaitingPaper extends UploadedPaper {
+  boxName: string | null;
+}
+export interface UnsavedPapersAnswer {
+  waiting: WaitingPaper[];
+  /** Saved, removed, deleted, or never this person's: the api does not say which. */
+  gone: string[];
+}
+
+export function listUnsavedPapers(
+  ids: readonly string[],
+): Promise<UnsavedPapersAnswer> {
+  const query = ids.map((id) => `ids=${encodeURIComponent(id)}`).join('&');
+  return apiGet(`/papers/unsaved?${query}`);
 }
 
 /** Removes a paper this person sent and filed nowhere. A filed one is left alone by the api. */

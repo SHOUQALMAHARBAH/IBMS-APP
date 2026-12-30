@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { InsurerPerformanceService } from './insurer-performance.service';
 import { ComputeInsurerPerformanceDto } from './dto/compute-insurer-performance.dto';
@@ -42,11 +42,5 @@ export class InsurerPerformanceController {
   @Get()
   list(@Query() query: ListInsurerPerformanceQueryDto) {
     return this.performance.list(query);
-  }
-
-  @RequirePermissions('insurer-performance.view')
-  @Get(':insurerId/latest')
-  latest(@Param('insurerId') insurerId: string) {
-    return this.performance.latest(insurerId);
   }
 }

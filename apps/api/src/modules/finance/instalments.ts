@@ -29,21 +29,44 @@ export interface InstalmentPlanRow {
   sequence: number;
   amount: Prisma.Decimal;
   premiumAmount: Prisma.Decimal;
+  /** MODULE 8 (owner decision 241/1) — this instalment's part of the tax and of the fees. */
+  taxAmount: Prisma.Decimal;
+  feesAmount: Prisma.Decimal;
   dueDate: Date;
 }
 
+const ZERO = quantizeMoney('0');
+const ONE_FILS = quantizeMoney('0.001');
+
 /**
- * The instalments of one invoice. Their amounts are the office's; the premium inside each is its share
- * of the invoice's premium, and the last one takes what the rounding left, so both columns come to the
- * invoice exactly.
+ * The instalments of one invoice. Their amounts are the office's. Inside each stand its part of the
+ * premium, of the tax and of the fees, so that
+ *
+ *  - every instalment is exactly its three parts, and
+ *  - every one of the three comes to the invoice's own figure, to the fils.
+ *
+ * Each part is the instalment's share of the invoice; the last instalment takes what the rounding
+ * left, and inside an instalment the last amount the invoice really has takes what its own rounding
+ * left. Where that leaves a part one fils below zero, the fils is moved from a neighbour, which keeps
+ * both sums.
+ *
+ * `taxAmount` and `feesAmount` are left out by a caller that has none: an opening balance, an old test.
  */
 export function planInstalments(input: {
   totalAmount: MoneyInput;
   premiumAmount: MoneyInput;
+  taxAmount?: MoneyInput;
+  feesAmount?: MoneyInput;
   rows: readonly { amount: MoneyInput; dueDate: Date }[];
 }): InstalmentPlanRow[] {
   const total = quantizeMoney(input.totalAmount);
   const premium = quantizeMoney(input.premiumAmount);
+  const given = input.taxAmount !== undefined || input.feesAmount !== undefined;
+  // A caller that names neither puts everything that is not premium under tax-and-fees as one.
+  const tax = given ? quantizeMoney(input.taxAmount ?? '0') : ZERO;
+  const fees = given
+    ? quantizeMoney(input.feesAmount ?? '0')
+    : subtractMoney(total, premium);
   const amounts = input.rows.map((row) => quantizeMoney(row.amount));
 
   if (amounts.length > 1 && amounts.some((a) => compareMoney(a, '0') <= 0)) {
@@ -64,6 +87,14 @@ export function planInstalments(input: {
       ),
     );
   }
+  if (compareMoney(sumMoney([premium, tax, fees]), total) !== 0) {
+    throw new UnprocessableEntityException(
+      refusal(
+        'INVOICE_TOTAL_IS_NOT_ITS_THREE_AMOUNTS',
+        'The invoice is its premium, its tax and its fees together.',
+      ),
+    );
+  }
   for (let i = 1; i < input.rows.length; i += 1) {
     if (
       input.rows[i].dueDate.getTime() <= input.rows[i - 1].dueDate.getTime()
@@ -77,20 +108,83 @@ export function planInstalments(input: {
     }
   }
 
-  let placed = quantizeMoney('0');
-  return input.rows.map((row, i) => {
-    const last = i === input.rows.length - 1;
-    const share = last
-      ? subtractMoney(premium, placed)
-      : quantizeMoney(premium.times(amounts[i]).dividedBy(total));
-    placed = quantizeMoney(placed.plus(share));
-    return {
-      sequence: i + 1,
-      amount: amounts[i],
-      premiumAmount: share,
-      dueDate: row.dueDate,
-    };
+  const parts = shareOut(amounts, total, [premium, tax, fees]);
+  return input.rows.map((row, i) => ({
+    sequence: i + 1,
+    amount: amounts[i],
+    premiumAmount: parts[i][0],
+    taxAmount: parts[i][1],
+    feesAmount: parts[i][2],
+    dueDate: row.dueDate,
+  }));
+}
+
+/**
+ * Shares `columns` (each a figure of the invoice) over `rows` (the instalments), so that every row
+ * comes to its own amount and every column to its own figure.
+ */
+function shareOut(
+  rows: readonly Prisma.Decimal[],
+  total: Prisma.Decimal,
+  columns: readonly Prisma.Decimal[],
+): Prisma.Decimal[][] {
+  // The last column the invoice really has takes what is left of each row.
+  let residual = columns.length - 1;
+  while (residual > 0 && compareMoney(columns[residual], '0') === 0) {
+    residual -= 1;
+  }
+  const placed = columns.map(() => ZERO);
+  const out = rows.map((amount, i) => {
+    const last = i === rows.length - 1;
+    const cells = columns.map((column, c) => {
+      if (last) return subtractMoney(column, placed[c]);
+      if (c > residual || compareMoney(total, '0') === 0) return ZERO;
+      return quantizeMoney(column.times(amount).dividedBy(total));
+    });
+    if (!last) {
+      const others = sumMoney(cells.filter((_, c) => c !== residual));
+      cells[residual] = subtractMoney(amount, others);
+    }
+    cells.forEach((cell, c) => {
+      placed[c] = quantizeMoney(placed[c].plus(cell));
+    });
+    return cells;
   });
+
+  // A fils below zero is taken from a neighbour: one fils across in the same instalment, and the
+  // same fils back in another instalment, so neither sum moves.
+  for (let guard = 0; guard < 1000; guard += 1) {
+    let i = -1;
+    let c = -1;
+    out.forEach((cells, row) =>
+      cells.forEach((cell, column) => {
+        if (i < 0 && compareMoney(cell, '0') < 0) {
+          i = row;
+          c = column;
+        }
+      }),
+    );
+    if (i < 0) return out;
+    let moved = false;
+    for (let k = 0; k < columns.length && !moved; k += 1) {
+      if (k === c || compareMoney(out[i][k], ONE_FILS) < 0) continue;
+      for (let m = 0; m < rows.length && !moved; m += 1) {
+        if (m === i || compareMoney(out[m][c], ONE_FILS) < 0) continue;
+        out[i][c] = quantizeMoney(out[i][c].plus(ONE_FILS));
+        out[i][k] = subtractMoney(out[i][k], ONE_FILS);
+        out[m][c] = subtractMoney(out[m][c], ONE_FILS);
+        out[m][k] = quantizeMoney(out[m][k].plus(ONE_FILS));
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  throw new UnprocessableEntityException(
+    refusal(
+      'INSTALMENTS_CANNOT_SHARE_THE_AMOUNTS',
+      'These instalments cannot share the premium, the tax and the fees to the fils. Change an amount by a fils.',
+    ),
+  );
 }
 
 /** Two schedules are the same one: amount by amount and day by day. */

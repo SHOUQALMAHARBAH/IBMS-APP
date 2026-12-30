@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { CrossBorderTransferService } from './cross-border-transfer.service';
 import type { CrossBorderTransferRepository } from '../../repositories/cross-border-transfer.repository';
 import type { AuditService } from '../audit/audit.service';
@@ -19,7 +19,6 @@ const row = (over: Record<string, unknown> = {}) => ({
 function makeService(over: { repo?: Record<string, unknown> } = {}) {
   const repo = {
     create: vi.fn().mockResolvedValue(row()),
-    findById: vi.fn().mockResolvedValue(row()),
     findMany: vi.fn().mockResolvedValue([row()]),
     ...over.repo,
   };
@@ -94,14 +93,7 @@ describe('CrossBorderTransferService.create', () => {
   });
 });
 
-describe('CrossBorderTransferService.get/list', () => {
-  it('404s an unknown record', async () => {
-    const { service } = makeService({
-      repo: { findById: vi.fn().mockResolvedValue(null) },
-    });
-    await expect(service.get('nope')).rejects.toBeInstanceOf(NotFoundException);
-  });
-
+describe('CrossBorderTransferService.list', () => {
   it('lists, forwarding legalBasis/destinationCountry filters', async () => {
     const { service, repo } = makeService();
     await service.list({

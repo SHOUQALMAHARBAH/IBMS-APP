@@ -67,7 +67,9 @@ describe('every kind the api writes into the trail has a word', () => {
       ...Object.keys(WORKFLOW_ENTITY_LABEL),
       ...Object.keys(AUDIT_ENTITY_LABEL),
     ]);
-    expect(Object.keys(AUDIT_KIND_WORD).filter((k) => named.has(k))).toEqual([]);
+    expect(Object.keys(AUDIT_KIND_WORD).filter((k) => named.has(k))).toEqual(
+      [],
+    );
   });
 
   it('is written in both languages', () => {

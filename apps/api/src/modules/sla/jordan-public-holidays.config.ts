@@ -101,26 +101,3 @@ export function fixedHolidaysForYear(
 export function utcDayKey(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
-
-/**
- * `count` consecutive whole UTC days starting at `start`.
- *
- * Used for an Eid, which is four or five days rather than one. Deliberately a plain day
- * increment and NOT a business-day walk: a public holiday falls on the day it falls on,
- * including a Friday, and skipping the weekend here would move Eid.
- */
-export function consecutiveDays(start: Date, count: number): Date[] {
-  const out: Date[] = [];
-  for (let i = 0; i < count; i += 1) {
-    out.push(
-      new Date(
-        Date.UTC(
-          start.getUTCFullYear(),
-          start.getUTCMonth(),
-          start.getUTCDate() + i,
-        ),
-      ),
-    );
-  }
-  return out;
-}

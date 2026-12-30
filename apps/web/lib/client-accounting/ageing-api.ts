@@ -76,6 +76,8 @@ export interface ReceivablesAgeingReport {
     rows: CustomerReceivablesRow[];
     totals: ReceivablesAgeingTotals;
   };
+  /** Module 8 item 15 — «دين أُقفل بلا تحصيل». In none of the figures above. */
+  closedUncollectedAmount?: string;
 }
 
 export function getReceivablesAgeing(

@@ -13,6 +13,7 @@ import {
 } from '../../../../components/policy/PolicyContractPane';
 import { OfficeStatedTab } from '../../../../components/gate/OfficeStatedTab';
 import { IssuanceForm } from '../../../../components/policy/IssuanceForm';
+import { OpenForUnsavedPaper } from '../../../../components/paper/OfferedPapers';
 import { PolicyCheckingBlock } from '../../../../components/policy/PolicyCheckingBlock';
 import { PolicyCheckResult } from '../../../../components/policy/PolicyCheckResult';
 import { NotifyClaimForm } from '../../../../components/claim/NotifyClaimForm';
@@ -566,6 +567,10 @@ export default function PolicyDetailPage() {
           </div>
         ) : null}
       </RecordPage>
+      {/* Opened from the bell for a paper left behind in the issuance panel: the same panel. */}
+      {canIssue ? (
+        <OpenForUnsavedPaper onArrive={() => setIssuing(true)} />
+      ) : null}
       {canIssue ? (
         <IssuanceForm
           policy={policy}

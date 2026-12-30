@@ -1,6 +1,7 @@
 'use client';
 
 import { type CSSProperties, type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { OpenForUnsavedPaper } from '../../../components/paper/OfferedPapers';
 import { useRouter } from 'next/navigation';
 
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
@@ -440,6 +441,19 @@ export default function BcpDrPlansPage() {
           while «هجوم سيبراني» is open files a plan for THAT scenario. The field is still a
           control, because a reader may mean another one.
         */}
+        {/* The bell opens the plan a document was left for, once the plans are here to be found. */}
+        {coverage === null ? null : (
+          <OpenForUnsavedPaper
+            onArrive={(address) => {
+              const id = address.get('plan');
+              openPanel(
+                coverage
+                  .flatMap((entry) => entry.plans)
+                  .find((plan) => plan.id === id) ?? null,
+              );
+            }}
+          />
+        )}
         <SidePanel
           open={panel !== null}
           heading={t(editing ? 'm11dEditPlan' : 'bcpCreateHeading')}
@@ -513,6 +527,7 @@ export default function BcpDrPlansPage() {
               value={planPaper}
               onChange={setPlanPaper}
               error={refusal.fieldError('planPaperId')}
+              formAddress={`/bcp-dr-plans?plan=${editing?.id ?? 'new'}`}
               testId="bcp-plan-paper"
             />
             {editing?.planDocument ? (

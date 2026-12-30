@@ -99,6 +99,7 @@ export function readyToSave(form: PolicyForm): PolicyForm {
  * ⚠️ THE TOTAL IS SHOWN AND NEVER TYPED, in fils, and so is what the instalments come to.
  */
 export function CompanyPolicyForm({
+  formAddress,
   form,
   onForm,
   paper,
@@ -110,6 +111,8 @@ export function CompanyPolicyForm({
   busy,
   onSave,
 }: {
+  /** Where this form is opened, for a paper left behind in it. */
+  formAddress: string;
   form: PolicyForm;
   onForm: (next: PolicyForm) => void;
   paper: UploadedPaper | null;
@@ -296,6 +299,7 @@ export function CompanyPolicyForm({
             value={paper}
             onChange={onPaper}
             onBusyChange={setUploading}
+            formAddress={formAddress}
             testId="company-policy-file"
           />
         </FormCell>

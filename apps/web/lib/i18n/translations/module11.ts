@@ -159,7 +159,7 @@ export const MODULE11 = {
     m11rPartEndorsement: 'الملاحق',
     m11rPartCertificate: 'شهادات التأمين',
     m11rPartInvoice: 'الفواتير',
-    m11rPartReceipt: 'سندات القبض',
+    m11rPartReceipt: 'مقبوضات من العملاء',
     m11rPartRemittance: 'ما حُوّل إلى الشركات',
     m11rPartCommission: 'قيود العمولة',
     m11rPartRefund: 'المبالغ المستردة',
@@ -168,9 +168,6 @@ export const MODULE11 = {
       'الاتفاقية مع الشركة لا مع نوع تأمين، فتُصنَّف بالفروع التي تعرضها الشركة.',
     m11rGapLetters:
       'كتاب أُرسل أو استُلم خارج النظام لا يظهر هنا إلا إذا سُجِّل في ملف العميل.',
-    m11rGapSerials:
-      'للفاتورة رقم متسلسل. سندات القبض والتوريد والعمولات والمبالغ المستردة ليس لها أرقام متسلسلة في النظام بعد.',
-    m11rGapBank: 'لا مكان لكشوفات البنك في النظام. يحفظها المكتب عنده.',
     m11rLife: 'حياة {العدد}',
     m11rGeneral: 'عامة {العدد}',
     m11rUnsorted: 'بلا نوع {العدد}',
@@ -242,6 +239,7 @@ export const MODULE11 = {
     m11rBackupSaveAnswer: 'احفظ الجواب',
     m11rBackupOwnRequest: 'أنت من طلب الحذف، فيجيب عليه شخص غيرك.',
     icPairBackupDeletion: 'من طلب حذف نسخة احتياطية / من أجاب على طلبه',
+    icPairDebtClosure: 'من طلب إقفال دين لن يُحصَّل / من أجاب على طلبه',
     m11SrTabKeeping: 'بلاغات تُبقي ملفًا',
     m11SrKeepingEmpty: 'لا بلاغ يُبقي ملف عميل بعد انتهاء مدّته.',
     m11SrKeepingEmptyNext:
@@ -467,7 +465,7 @@ export const MODULE11 = {
     m11rPartEndorsement: 'Endorsements',
     m11rPartCertificate: 'Insurance certificates',
     m11rPartInvoice: 'Invoices',
-    m11rPartReceipt: 'Receipts',
+    m11rPartReceipt: 'Received from customers',
     m11rPartRemittance: 'Remittances to insurers',
     m11rPartCommission: 'Commission entries',
     m11rPartRefund: 'Refunds',
@@ -476,10 +474,6 @@ export const MODULE11 = {
       'An agreement is with a company and not for one insurance type, so it is sorted by the lines the company offers.',
     m11rGapLetters:
       "A letter sent or received outside the system appears here only if it was recorded on the customer's file.",
-    m11rGapSerials:
-      'An invoice has its serial number. Receipts, remittances, commissions and refunds have none in the system yet.',
-    m11rGapBank:
-      'The system has no place for bank statements. The office keeps them itself.',
     m11rLife: 'Life {العدد}',
     m11rGeneral: 'General {العدد}',
     m11rUnsorted: 'No type {العدد}',
@@ -556,6 +550,8 @@ export const MODULE11 = {
     m11rBackupSaveAnswer: 'Save the answer',
     m11rBackupOwnRequest: 'You asked for this, so somebody else answers it.',
     icPairBackupDeletion: 'Who asked for a backup deletion / who answered',
+    icPairDebtClosure:
+      'Who asked for a debt to be closed uncollected / who answered',
     m11SrTabKeeping: 'Reports that keep a file',
     m11SrKeepingEmpty: "No report keeps a customer's file past its period.",
     m11SrKeepingEmptyNext:

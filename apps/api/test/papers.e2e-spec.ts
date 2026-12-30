@@ -26,6 +26,7 @@ let app: INestApplication<App>;
 let sales: Person;
 let other: Person;
 let auditor: Person;
+let compliance: Person;
 
 async function login(label: string, role: RoleName): Promise<Person> {
   const email = `${label}-${run()}@ibms.test`;
@@ -96,10 +97,32 @@ async function customer(): Promise<string> {
   return id;
 }
 
-const file = (paperId: string) => ({
+/** A paper of the file that is not an identity paper, unless the test says which it is. */
+const file = (paperId: string, kind: string | null = 'OTHER') => ({
   classification: 'HIGHLY_CONFIDENTIAL',
   paperId,
+  ...(kind === null ? {} : { kind }),
 });
+/** The same read over POST, with the written reason in the body. */
+const reveal = (path: string, person: Person, body: object) =>
+  request(app.getHttpServer())
+    .post(path)
+    .set({ Authorization: `Bearer ${person.token}` })
+    .send(body)
+    .buffer(true)
+    .parse((res, done) => {
+      const parts: Buffer[] = [];
+      res.on('data', (part: Buffer) => parts.push(part));
+      res.on('end', () => done(null, Buffer.concat(parts)));
+    });
+const refusedAs = (res: { status: number; body: unknown }) => [
+  res.status,
+  (JSON.parse((res.body as Buffer).toString('utf8')) as { code?: string }).code,
+];
+const readings = (documentId: string, userId: string) =>
+  prisma.auditLogEntry.findMany({
+    where: { entityId: documentId, action: 'READ', userId },
+  });
 const read = (path: string, person: Person) =>
   request(app.getHttpServer())
     .get(path)
@@ -117,13 +140,14 @@ beforeAll(async () => {
   sales = await login('paper-sales', 'SALES_RELATIONSHIP_OFFICER');
   other = await login('paper-other', 'SALES_RELATIONSHIP_OFFICER');
   auditor = await login('paper-auditor', 'EXTERNAL_AUDITOR');
+  compliance = await login('paper-compliance', 'COMPLIANCE_OFFICER');
 }, 120_000);
 
 afterAll(async () => {
   await app.close();
 });
 
-describe('an identity card, uploaded and opened again', () => {
+describe('a paper of the file, uploaded and opened again', () => {
   it('is stored encrypted, filed on the customer, read back whole, and the reading is recorded', async () => {
     const id = await customer();
     const name = 'هوية-سلمى.pdf';
@@ -239,6 +263,189 @@ describe('an identity card, uploaded and opened again', () => {
       sales,
       404,
     );
+  });
+});
+
+describe('the picture of an identity card or a passport (module 8, decision 241/6)', () => {
+  const REASON = 'مطابقة الصورة مع الأصل عند مراجعة الملف';
+  const filed = async (kind: string | null) => {
+    const id = await customer();
+    const paperId = await uploadPaper(app, sales.token);
+    await call(
+      'post',
+      `/customers/${id}/documents`,
+      sales,
+      201,
+      file(paperId, kind),
+    );
+    return {
+      id,
+      paperId,
+      content: `/customers/${id}/documents/${paperId}/content`,
+      reveal: `/customers/${id}/documents/${paperId}/reveal`,
+      kind: `/customers/${id}/documents/${paperId}/kind`,
+    };
+  };
+
+  for (const kind of ['IDENTITY_CARD', 'PASSPORT']) {
+    it(`${kind} asks for the code and the reason the national number asks for`, async () => {
+      const paper = await filed(kind);
+      const listed = await call<
+        { id: string; customerPaperKind: string; opensWithReason: boolean }[]
+      >('get', `/customers/${paper.id}/documents`, sales, 200);
+      expect(listed).toContainEqual(
+        expect.objectContaining({
+          id: paper.paperId,
+          customerPaperKind: kind,
+          opensWithReason: true,
+        }),
+      );
+
+      // Without the code: neither address, with or without a reason. Nothing was read.
+      const needsCode = [403, 'NATIONAL_ID_REVEAL_NEEDS_PERMISSION'];
+      expect(refusedAs(await read(paper.content, sales))).toEqual(needsCode);
+      expect(
+        refusedAs(await reveal(paper.reveal, sales, { reason: REASON })),
+      ).toEqual(needsCode);
+      expect(await readings(paper.paperId, sales.id)).toEqual([]);
+
+      // With the code: the old address carries no reason, so it still refuses; a short one is refused.
+      expect(refusedAs(await read(paper.content, compliance))).toEqual([
+        400,
+        'REVEAL_NEEDS_A_JUSTIFICATION',
+      ]);
+      expect(
+        (await reveal(paper.reveal, compliance, { reason: 'قصير' })).status,
+      ).toBe(400);
+      expect((await reveal(paper.reveal, compliance, {})).status).toBe(400);
+      expect(await readings(paper.paperId, compliance.id)).toEqual([]);
+
+      const opened = await reveal(paper.reveal, compliance, { reason: REASON });
+      expect(opened.status).toBe(201);
+      expect((opened.body as Buffer).equals(PAPER_PDF)).toBe(true);
+      expect(opened.headers['cache-control']).toContain('no-store');
+
+      // The opening is on the record, as a drill-down with a reason — and the words themselves are
+      // not in the row (decision 240): they are kept apart, encrypted, with the customer's file.
+      const rows = await readings(paper.paperId, compliance.id);
+      const drillDown = rows.filter(
+        (row) => (row.afterValue as { drillDown?: boolean }).drillDown,
+      );
+      expect(drillDown).toHaveLength(1);
+      expect(drillDown[0].isSensitiveDataAccess).toBe(true);
+      expect(JSON.stringify(rows)).not.toContain(REASON);
+      expect(
+        await rawPrisma.recordHistoryText.count({
+          where: { auditLogEntryId: drillDown[0].id },
+        }),
+      ).toBeGreaterThan(0);
+    });
+  }
+
+  it('the other papers of the file open as they did', async () => {
+    for (const kind of ['COMMERCIAL_REGISTER', 'OTHER']) {
+      const paper = await filed(kind);
+      const opened = await read(paper.content, sales);
+      expect([kind, opened.status]).toEqual([kind, 200]);
+      expect((opened.body as Buffer).equals(PAPER_PDF)).toBe(true);
+    }
+    await call('post', `/customers/${await customer()}/documents`, sales, 400, {
+      ...file(await uploadPaper(app, sales.token)),
+      kind: 'DRIVING_LICENCE',
+    });
+  });
+
+  it('a paper nobody has said the kind of is an identity paper until somebody says', async () => {
+    const paper = await filed(null);
+    const [row] = await call<
+      { customerPaperKind: string | null; opensWithReason: boolean }[]
+    >('get', `/customers/${paper.id}/documents`, sales, 200);
+    expect(row).toMatchObject({
+      customerPaperKind: null,
+      opensWithReason: true,
+    });
+    expect(refusedAs(await read(paper.content, sales))).toEqual([
+      403,
+      'NATIONAL_ID_REVEAL_NEEDS_PERMISSION',
+    ]);
+
+    // ⛔ Nobody renames a paper to open it: taking it out of the identity papers needs the same code.
+    const needsCode = 'NATIONAL_ID_REVEAL_NEEDS_PERMISSION';
+    await call('post', paper.kind, auditor, 403, { kind: 'OTHER' });
+    await call('post', paper.kind, sales, 400, { kind: 'A_LETTER' });
+    for (const kind of ['COMMERCIAL_REGISTER', 'OTHER']) {
+      const refused = await call('post', paper.kind, sales, 403, { kind });
+      expect(refused.code).toBe(needsCode);
+    }
+    const said = await call<{
+      customerPaperKind: string;
+      opensWithReason: boolean;
+    }>('post', paper.kind, compliance, 201, { kind: 'COMMERCIAL_REGISTER' });
+    expect(said).toMatchObject({
+      customerPaperKind: 'COMMERCIAL_REGISTER',
+      opensWithReason: false,
+    });
+    expect((await read(paper.content, sales)).status).toBe(200);
+    // Between two papers that show no number nothing opens or closes.
+    await call('post', paper.kind, sales, 201, { kind: 'OTHER' });
+
+    // An identity card filed as «another paper»: whoever takes the papers closes it again himself.
+    const card = await filed('OTHER');
+    expect((await read(card.content, sales)).status).toBe(200);
+    await call('post', card.kind, sales, 201, { kind: 'IDENTITY_CARD' });
+    expect(refusedAs(await read(card.content, sales))).toEqual([
+      403,
+      needsCode,
+    ]);
+    const back = await call('post', card.kind, sales, 403, { kind: 'OTHER' });
+    expect(back.code).toBe(needsCode);
+    const rows = await prisma.auditLogEntry.findMany({
+      where: { entityId: card.paperId, action: 'UPDATE', userId: sales.id },
+    });
+    expect(rows.map((r) => [r.beforeValue, r.afterValue])).toEqual([
+      [{ customerPaperKind: 'OTHER' }, { customerPaperKind: 'IDENTITY_CARD' }],
+    ]);
+  });
+
+  it('an identity paper stored unencrypted is recorded all the same', async () => {
+    const id = await customer();
+    const plain = await prisma.document.create({
+      data: {
+        customerId: id,
+        category: 'CUSTOMER_PAPER',
+        customerPaperKind: 'IDENTITY_CARD',
+        classification: 'HIGHLY_CONFIDENTIAL',
+        fileName: 'id.pdf',
+        storageRef: 'db',
+        uploadedByUserId: sales.id,
+        content: {
+          create: {
+            bytes: PAPER_PDF,
+            byteSize: PAPER_PDF.byteLength,
+            contentType: 'application/pdf',
+            sha256: 'a'.repeat(64),
+          },
+        },
+      },
+    });
+    const opened = await reveal(
+      `/customers/${id}/documents/${plain.id}/reveal`,
+      compliance,
+      { reason: REASON },
+    );
+    expect(opened.status).toBe(201);
+    expect((opened.body as Buffer).equals(PAPER_PDF)).toBe(true);
+    expect(await readings(plain.id, compliance.id)).toHaveLength(1);
+  });
+
+  it('the database keeps a kind on a customer’s paper only', async () => {
+    const paperId = await uploadPaper(app, sales.token);
+    await expect(
+      prisma.document.update({
+        where: { id: paperId },
+        data: { customerPaperKind: 'PASSPORT' },
+      }),
+    ).rejects.toThrow(/Document_kind_is_a_customer_papers/);
   });
 });
 

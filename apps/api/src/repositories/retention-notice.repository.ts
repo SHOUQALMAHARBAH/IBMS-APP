@@ -199,12 +199,12 @@ export class RetentionNoticeRepository {
               where,
               select: {
                 id: true,
-                receipt: {
+                instalment: {
                   select: { invoice: { select: { customerId: true } } },
                 },
               },
             })
-          ).map((r) => [r.id, r.receipt.invoice.customerId]),
+          ).map((r) => [r.id, r.instalment.invoice.customerId]),
         );
       case 'commissionLedgerEntry':
         return new Map(
@@ -331,9 +331,15 @@ export class RetentionNoticeRepository {
       case 'remittance': {
         const rows = await this.prisma.client.remittance.findMany({
           where: { id: { in: ids } },
-          select: { id: true, receipt: { select: { reference: true } } },
+          select: {
+            id: true,
+            receipt: { select: { reference: true } },
+            voucher: { select: { reference: true } },
+          },
         });
-        for (const r of rows) out.set(r.id, r.receipt.reference ?? null);
+        for (const r of rows) {
+          out.set(r.id, r.voucher?.reference ?? r.receipt?.reference ?? null);
+        }
         return out;
       }
       case 'commissionLedgerEntry': {

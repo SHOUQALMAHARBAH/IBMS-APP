@@ -58,3 +58,11 @@ export {
   type RetentionTemplateSeed,
   type RetentionTemplateWriter,
 } from "./retention-template";
+
+/** Module 8 — every brokerage office gets the eleven kinds of art. 16/ي/٨ at registration. */
+export {
+  PREMIUM_COLLECTION_BARRED_KINDS,
+  ensurePremiumCollectionBarredKinds,
+  type PremiumCollectionBarredKindSeed,
+  type PremiumCollectionBarredKindWriter,
+} from "./premium-collection-barred-kinds";

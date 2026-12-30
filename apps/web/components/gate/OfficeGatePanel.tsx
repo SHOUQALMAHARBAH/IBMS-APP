@@ -229,6 +229,7 @@ export function OfficeGatePanel({
                 {questions.map((q) => (
                   <OfficeQuestionCard
                     key={q.id}
+                    rfqId={rfqId}
                     question={q}
                     canAnswer={canAct}
                     busy={busy === id}

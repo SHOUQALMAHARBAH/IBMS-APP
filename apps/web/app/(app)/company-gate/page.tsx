@@ -27,6 +27,7 @@ import {
   Tabs,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { OpenForUnsavedPaper } from '../../../components/paper/OfferedPapers';
 import { CompanyCardPane } from '../../../components/gate/CompanyCardPane';
 import { CompanyChanges } from '../../../components/gate/CompanyChanges';
 import { CompanyFiguresPane } from '../../../components/gate/CompanyFiguresPane';
@@ -35,12 +36,7 @@ import { CompanyPolicyFigures } from '../../../components/gate/CompanyPolicyFigu
 import { CompanyPricingModePane } from '../../../components/gate/CompanyPricingModePane';
 
 type Pane =
-  | 'requests'
-  | 'policies'
-  | 'changes'
-  | 'figures'
-  | 'pricing'
-  | 'card';
+  'requests' | 'policies' | 'changes' | 'figures' | 'pricing' | 'card';
 const ALL = '';
 
 /**
@@ -86,7 +82,10 @@ export default function CompanyGatePage() {
   // The pricing choice is READ by whoever prepares or approves a price; only its holder sets it.
   const canSeeMode =
     canDeclare ||
-    hasAnyPermission(user, ['gate.quotation.prepare', 'gate.quotation.approve']);
+    hasAnyPermission(user, [
+      'gate.quotation.prepare',
+      'gate.quotation.approve',
+    ]);
 
   const [pane, setPane] = useState<Pane>('requests');
   const [rows, setRows] = useState<CompanyGateListRow[] | null>(null);
@@ -243,6 +242,11 @@ export default function CompanyGatePage() {
 
   return (
     <main style={pageStackStyle}>
+      <OpenForUnsavedPaper
+        onArrive={(address) => {
+          if (address.get('pane') === 'changes') setPane('changes');
+        }}
+      />
       {activePane === 'requests' ? (
         <ListPage
           title={t('m19CoTitle')}
@@ -353,6 +357,7 @@ export default function CompanyGatePage() {
               <EmptyState title={t('m19CiNoChanges')} />
             ) : (
               <CompanyChanges
+                formAddress={(id) => `/company-gate?pane=changes&change=${id}`}
                 changes={waiting.map((row) => row.change)}
                 policyLine={(change) => {
                   const about = waiting.find((w) => w.change.id === change.id);

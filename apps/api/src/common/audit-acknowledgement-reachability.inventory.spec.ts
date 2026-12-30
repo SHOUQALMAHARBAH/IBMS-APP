@@ -185,6 +185,11 @@ const KNOWN_MULTIPART_ENTRY_POINTS = [
   // `license.manage`, `provider.office.register`, `provider.insurer.register`). Several real roles
   // hold those, unlike most of this list. 8 MiB at the interceptor, 2 MiB at the store, the kind
   // read from the bytes; nothing is parsed, and the bytes are encrypted as they are stored.
+  // MODULE 8 item 1 (2026-12-30) — `scripts/audit-check.mjs` RE-READ first: `ACKNOWLEDGED` is still
+  // empty. A bank statement: ONE file per request (`files: 1`, 2 MiB at the interceptor itself) under
+  // `trust-account.manage`. An Excel or CSV one IS parsed, by this repository's own reader that opens
+  // no formula, macro or link (module 3); any other file is only stored, encrypted.
+  'modules/finance/trust-account.controller.ts',
   'modules/paper/paper.controller.ts',
   'modules/placement-follow-up/cover-note.controller.ts',
 ];

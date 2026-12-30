@@ -57,6 +57,7 @@ DECLARED: dict[str, str] = {
         'a WORK QUEUE whose own heading names it; its rows are the subject, and the screen it '
         'is reached from already says what the queue is'
     ),
+    '/trust-account/statements/[id]': 'a record file: `StatementRecord`, which the page mounts, wears RecordPage',
     '/settings/duty-segregation': 'a pane of the merged settings screen',
     '/settings/roles': 'a pane of the merged settings screen',
     '/settings/users': 'a pane of the merged settings screen',

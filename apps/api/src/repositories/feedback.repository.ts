@@ -59,13 +59,6 @@ export class FeedbackRepository {
     });
   }
 
-  findById(id: string): Promise<FeedbackWithCustomer | null> {
-    return this.prisma.client.customerFeedback.findUnique({
-      where: { id },
-      ...WITH_CUSTOMER,
-    });
-  }
-
   findMany(
     scope: FeedbackScope,
     take: number,

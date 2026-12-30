@@ -91,10 +91,15 @@ export class GateJourney {
     return this.http().get(path).set(bearer(as.accessToken));
   }
 
-  async upload(as: Actor, name = 'policy.pdf'): Promise<string> {
+  async upload(
+    as: Actor,
+    name = 'policy.pdf',
+    from: Record<string, string> = {},
+  ): Promise<string> {
     const res = await this.http()
       .post('/papers')
       .set(bearer(as.accessToken))
+      .field(from)
       .attach('file', Buffer.from(`%PDF-1.4\n% ${name} ${seq++}\n%%EOF\n`), {
         filename: name,
         contentType: 'application/pdf',

@@ -272,22 +272,29 @@ export function ConsentSignedPaper({
   value,
   onChange,
   onBusyChange,
+  formAddress,
+  name = 'signedPaper',
   testId = 'consent-signed-paper',
 }: {
   value: UploadedPaper | null;
   onChange: (paper: UploadedPaper | null) => void;
   /** While the file is on its way the consent is not recorded: the caller keeps its buttons inert. */
   onBusyChange: (busy: boolean) => void;
+  /** Where this box stands inside the app: the bell opens it again for a paper left behind. */
+  formAddress: string;
+  /** Its own name where several consents are taken on one screen. */
+  name?: string;
   testId?: string;
 }) {
   const { t } = useLanguage();
   return (
     <PaperUpload
       label={t('m18bConsentSignedPaper')}
-      name="signedPaper"
+      name={name}
       value={value}
       onChange={onChange}
       onBusyChange={onBusyChange}
+      formAddress={formAddress}
       testId={testId}
     />
   );

@@ -50,6 +50,7 @@ export class KpiDashboardService {
       openIncidents,
       openInternalAuditFindings,
       openingBalances,
+      closedUncollected,
     ] = await Promise.all([
       this.repo.countCustomers(),
       this.repo.countByStatus('lead'),
@@ -67,6 +68,7 @@ export class KpiDashboardService {
       this.repo.countOpenIncidents(),
       this.repo.countOpenInternalAuditFindings(),
       this.repo.sumOutstandingInvoiced(true),
+      this.repo.sumClosedUncollected(),
     ]);
 
     const summary: KpiDashboardSummary = {
@@ -87,6 +89,7 @@ export class KpiDashboardService {
       finance: {
         outstandingInvoicedJod: formatMoneySum(outstandingInvoiced),
         openingBalancesJod: formatMoneySum(openingBalances),
+        closedUncollectedJod: formatMoneySum(closedUncollected),
         invoicesByStatus: buildStatusCountMap(invoicesByStatus),
         commissionThisMonthJod: formatMoneySum(commissionThisMonth),
       },

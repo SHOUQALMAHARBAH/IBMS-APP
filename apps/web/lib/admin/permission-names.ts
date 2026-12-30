@@ -515,11 +515,14 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'complaint.mechanism.manage': 'يكتب جهة اتصال الشكاوى في المكتب',
   'training.read': 'يقرأ سجلّ التدريب وساعات كل موظف',
   'regulator-submission.read': 'يقرأ ما أُرسل إلى البنك المركزي عن كل سنة',
-  'regulator-submission.manage': 'يسجّل ما أُرسل إلى البنك المركزي ونهاية السنة المالية',
+  'regulator-submission.manage':
+    'يسجّل ما أُرسل إلى البنك المركزي ونهاية السنة المالية',
   'brokerage-statement.read': 'يقرأ كشف أعمال الوساطة السنوي ويُنزّله',
-  'brokerage-statement.manage': 'يكتب أسباب قلّة الشركات أو تركّز النشاط ونسبة المكتب',
+  'brokerage-statement.manage':
+    'يكتب أسباب قلّة الشركات أو تركّز النشاط ونسبة المكتب',
   'insurer-violation.read': 'يقرأ سجلّ مخالفات شركات التأمين',
-  'insurer-violation.manage': 'يسجّل مخالفة شركة التأمين وتاريخ إعلام البنك المركزي',
+  'insurer-violation.manage':
+    'يسجّل مخالفة شركة التأمين وتاريخ إعلام البنك المركزي',
   'regulator-correspondence.record': 'يسجّل مراسلة مع البنك المركزي',
   'opening-balance.record': 'يُدخل الأرصدة الافتتاحية', // MODULE 7, §٦٩
   'invoice.cancel': 'يلغي فاتورة لم يُحصَّل منها شيء', // MODULE 7, §٦٩
@@ -547,6 +550,19 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'renewal.window.manage': 'يحدّد متى يبدأ المكتب العمل على تجديد الوثائق',
   'renewal.notice.record': 'يسجّل إشعار التجديد من الشركة وإبلاغ العميل',
   'renewal.rate.read': 'يقرأ نسبة تجديد الوثائق',
+  // MODULE 8, §٧٢
+  'trust-account.read': 'يطّلع على حساب الأمانة',
+  'trust-account.manage': 'يدير حساب الأمانة وكشوف البنك',
+  'money-settings.manage':
+    'يحدّد وسائل الدفع وأنواع الأقساط التي لا يستلمها المكتب',
+  'cheque.record': 'يسجّل الشيكات وخطواتها',
+  'claim-money.record': 'يسجّل كيف ذهب مال المطالبة',
+  'uncollected-debt.close.request': 'يطلب إقفال دين لن يُحصَّل',
+  'uncollected-debt.close.approve': 'يوافق على إقفال دين لن يُحصَّل',
+  'declared-act.barred-premium.declare':
+    'يستلم قسطاً من الأنواع الممنوعة بإقرار مكتوب',
+  'declared-act.unpaid-premium.declare':
+    'يسجّل قسطاً غير مدفوع على المكتب بإقرار مكتوب',
   // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company; the engineer's words.
   'gate.request.read': 'يقرأ طلبات العروض الواردة إلى شركته',
   'gate.request.handle': 'يعالج الطلب الوارد: ينقل حالته ويطلب معلومات ويعتذر',

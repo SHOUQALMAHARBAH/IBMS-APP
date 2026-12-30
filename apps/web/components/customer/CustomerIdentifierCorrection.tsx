@@ -144,7 +144,8 @@ export function CustomerIdentifierCorrection({
   return (
     <Card
       title={t('m3CorrectIdentifiersOpen')}
-      style={{ display: 'grid', gap: 'var(--space-2)', maxWidth: '32rem' }}
+      style={{ maxWidth: '32rem' }}
+      contentStyle={{ display: 'grid', gap: 'var(--space-2)' }}
       data-testid="customer-correct-identifiers-form"
     >
       <p style={muted}>

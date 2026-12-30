@@ -79,6 +79,7 @@ import {
   REGULATORY_ACTION_KIND_DESCRIPTIONS,
 } from "./seed-data/enum-descriptions";
 import { ensureDefaultOrgUnits } from "../src/default-org-units";
+import { ensurePremiumCollectionBarredKinds } from "../src/premium-collection-barred-kinds";
 import { SAMPLE_USERS, SAMPLE_USER_PASSWORD } from "./seed-data/sample-users";
 import { validatePasswordPolicy } from "../src/password-policy";
 import { SAMPLE_INSURERS } from "./seed-data/insurers";
@@ -1885,6 +1886,7 @@ async function main() {
   // `SEED_SAMPLE_DATA` above, so a sweep placed earlier would miss it on a from-empty run.
   await ensureDefaultOrgUnitsForEveryOrganization();
   await ensureWorkingWeekForEveryOrganization();
+  await ensurePremiumCollectionBarredKindsForEveryOffice();
   await ensureJordanFixedHolidays();
 
   // Runs in EVERY environment: in dev it is an optional extra alongside the
@@ -1919,6 +1921,30 @@ async function main() {
  * Idempotent per (office, date) — the table carries a partial unique on an
  * all-calendars entry per date, so a re-run must skip rather than collide.
  */
+/**
+ * MODULE 8, part 3 item 10 — the eleven kinds of art. 16/ي/٨ for every brokerage office.
+ *
+ * The migration wrote them for the offices that existed on its day. On a database built from
+ * nothing there was none that day — the default office is created by THIS seed — so without this
+ * step the first office would hold an empty table and the article would never be shown to it.
+ * After the insurance lines, because a kind is tied to the lines of the catalogue that name it.
+ * Missing letters only: the table is the office's to edit.
+ */
+async function ensurePremiumCollectionBarredKindsForEveryOffice(): Promise<void> {
+  const offices = await prisma.organization.findMany({
+    where: { type: "BROKERAGE_OFFICE" },
+    select: { id: true },
+  });
+  let written = 0;
+  for (const office of offices) {
+    written += await ensurePremiumCollectionBarredKinds(prisma, office.id);
+  }
+  console.log(
+    `Seeded ${written} kind(s) of insurance whose premium the broker does not collect ` +
+      `(art. 16/ي/٨) across ${offices.length} brokerage office(s); a kind an office already holds is left as it is.`,
+  );
+}
+
 /**
  * ITEM 1 HALF B — A DEFAULT BRANCH AND A DEFAULT DEPARTMENT FOR EVERY ORGANIZATION.
  *

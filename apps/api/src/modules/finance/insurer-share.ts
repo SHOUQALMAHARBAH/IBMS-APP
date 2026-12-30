@@ -97,6 +97,36 @@ export function insurerShareLeft(
   );
 }
 
+/**
+ * What this customer's money covers of the three amounts, the premium first, as an old remittance is read.
+ * Asked about a debt two people closed as never to be collected (owner decision 242/2): what he did pay is
+ * the insurer's still, and ⛔ never more than he paid is sent, for the rest is other people's money.
+ */
+export function coveredByWhatWasPaid(
+  of: ThreeAmounts,
+  received: MoneyInput,
+): { [K in keyof ThreeAmounts]: Prisma.Decimal } {
+  let left = quantizeMoney(received);
+  const take = (amount: MoneyInput) => {
+    const taken = compareMoney(amount, left) < 0 ? quantizeMoney(amount) : left;
+    left = subtractMoney(left, taken);
+    return taken;
+  };
+  return {
+    premiumAmount: take(of.premiumAmount),
+    taxAmount: take(of.taxAmount),
+    feesAmount: take(of.feesAmount),
+  };
+}
+
+/** Closed uncollected with only a part of it paid: what was paid is what may go. */
+export function isClosedShort(of: {
+  closedUncollectedAt: Date | null;
+  collectedAt: Date | null;
+}): boolean {
+  return of.closedUncollectedAt !== null && of.collectedAt === null;
+}
+
 /** Nothing is left to go. */
 export function insurerShareIsSent(
   rule: string,

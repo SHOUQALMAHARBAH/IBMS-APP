@@ -57,7 +57,12 @@ export interface Endorsement {
   premiumAdjustment: string;
   /** The day its terms begin (module 7 item 11). */
   effectiveFrom?: string | null;
-  newBeneficiaries?: { fullName: string; address: string | null }[];
+  newBeneficiaries?: {
+    fullName: string;
+    address: string | null;
+    /** Absent on an endorsement written before decision 241/4. */
+    sharePercent?: string | null;
+  }[];
   requestedByUserId: string;
   submittedToInsurerAt: string | null;
   insurerConfirmedAt: string | null;
@@ -113,7 +118,11 @@ export interface RequestEndorsementInput {
   /** Module 4 — why this act goes on without a mandate; the server records it. */
   mandateReason?: string;
   /** Module 7 item 10 — only on `change_beneficiary`. */
-  newBeneficiaries?: { fullName: string; address?: string }[];
+  newBeneficiaries?: {
+    fullName: string;
+    address?: string;
+    sharePercent?: string;
+  }[];
   /** The customer's written notice, uploaded first. */
   noticePaperId?: string;
   targetCoverage?: {
@@ -197,49 +206,6 @@ export function approveEndorsementRefund(
   return apiPost(
     `/refunds/${encodeURIComponent(refundId)}/approve`,
     combinedDutyReason ? { combinedDutyReason } : {},
-  );
-}
-
-/**
- * Is there a refund here that can actually be PAID?
- *
- * Exported and tested rather than inlined in the button, for the reason `needsCombinedDutyDeclaration` is:
- * the condition decides whether money can leave the office, and three separate facts have to agree. A
- * condition of that kind written inside JSX is a condition nothing can observe.
- *
- * Three facts, each with a reason:
- *   - a refund EXISTS (a positive endorsement produces none);
- *   - it is UNPAID (`paidAt`), so the button does not reappear after a payment — the service refuses a
- *     second attempt with a 409 regardless, because a status-conditional write is the real guard and a
- *     disabled button is only a courtesy;
- *   - it is APPROVED, or was cleared below the value threshold. That second branch matters: a
- *     below-threshold refund is auto-cleared with `approvedByUserId` left NULL and `needsApproval` false,
- *     so testing only for an approver would make every small refund unpayable.
- */
-export function refundIsPayable(
-  refund: Endorsement['refund'],
-): refund is NonNullable<Endorsement['refund']> {
-  if (refund === null) return false;
-  if (refund.paidAt !== null) return false;
-  return refund.approvedByUserId !== null || !refund.needsApproval;
-}
-
-/**
- * Pay an approved refund: stamps `paidAt` and books the client-funds `out` movement in one transaction.
- *
- * IMPROVEMENTS § 1.44 — this route existed with NO web caller, so **money left the office through a path
- * nothing could invoke**. An approved refund could not be paid from the application at all. It is the first
- * of the 33 unreachable routes to close, on the owner's instruction, because it is the one where the
- * unreachability has a balance attached to it.
- */
-export function disburseRefund(
-  refundId: string,
-  /** As on `applyEndorsement`: the reason written at the screening warning, when one was shown. */
-  screeningWarningReason?: string,
-): Promise<{ paidAt: string }> {
-  return apiPost(
-    `/refunds/${encodeURIComponent(refundId)}/disburse`,
-    screeningWarningReason ? { screeningWarningReason } : {},
   );
 }
 

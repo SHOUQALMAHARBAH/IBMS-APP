@@ -91,12 +91,6 @@ export class InsurerMasterController {
   }
 
   @RequirePermissions('insurer.master.read')
-  @Get(':id')
-  get(@Param('id') id: string) {
-    return this.masters.get(id);
-  }
-
-  @RequirePermissions('insurer.master.read')
   @Get(':id/form-templates')
   listForms(@Param('id') id: string, @Query() query: ListFormsQueryDto) {
     return this.masters.listForms(id, query.insuranceLineId);

@@ -117,6 +117,7 @@ export class FinancialReportService {
       currency: 'JOD',
       receivables: ageing.totals,
       openingBalances: ageing.openingBalances.totals,
+      closedUncollectedAmount: ageing.closedUncollectedAmount,
       payables: {
         outstandingAmount: payables.totals.outstandingAmount,
         outstandingCount: payables.totals.outstandingCount,

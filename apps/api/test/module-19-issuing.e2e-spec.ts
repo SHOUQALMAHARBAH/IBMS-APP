@@ -631,6 +631,38 @@ describe('item 5 — it lands in the office', () => {
   });
 });
 
+describe("a file left behind in the company's own form (owner decision 241/5)", () => {
+  it('is found again by whoever sent it, and stops waiting once it is saved', async () => {
+    const j = await go.accepted();
+    await go
+      .post(`/company-gate/requests/${j.requestId}/issuance/start`, issuer)
+      .expect(was201);
+    const id = await go.upload(issuer, 'policy.pdf', {
+      formPath: `/company-gate/${j.requestId}?tab=issuance`,
+      boxName: 'policyFile',
+    });
+    const waiting = async () =>
+      (await go.get(`/papers/unsaved?ids=${id}`, issuer).expect(200)).body;
+    expect(await waiting()).toMatchObject({
+      waiting: [{ id, boxName: 'policyFile' }],
+      gone: [],
+    });
+    const view = (
+      await go
+        .get(`/company-gate/requests/${j.requestId}/issuance`, issuer)
+        .expect(200)
+    ).body as { form: unknown; savedAt: string | null };
+    await go
+      .put(`/company-gate/requests/${j.requestId}/issuance/draft`, issuer, {
+        form: view.form,
+        paperId: id,
+        savedAt: view.savedAt,
+      })
+      .expect(200);
+    expect(await waiting()).toEqual({ waiting: [], gone: [id] });
+  });
+});
+
 describe('another company and another office', () => {
   it('reach none of it, by the same answer as a thing that does not exist', async () => {
     const j = await go.received();

@@ -1191,6 +1191,30 @@ _free(
     "financePaymentReferenceLabel",
     "m7PayRate",
 )
+# MODULE 8 — THE TRANSFER TO AN INSURER (1 field, not a list).
+_free(
+    "the bank's own reference of a transfer to an insurer, copied from the bank's advice (owner "
+    "decision 241/3). It is the bank's numbering: a closed set would be this product inventing it.",
+    "m8RemReference",
+)
+# MODULE 8 — THE OTHER MONEY FORMS (4 fields, none a list).
+_free(
+    "a figure or a number copied from the paper in the employee's hand: the amount on a cheque, on a "
+    "payment or on the insurer's credit, the bank's own reference, and the share of a beneficiary as "
+    "the customer gave it. A closed set of any of them would be this product inventing it.",
+    "m7InsColAmount",
+    "m8MeansReference", "rcRenewalReferenceLabel",
+    "m7PartyShare",
+)
+_free(
+    "who stands on the other side of a payment, as the means asks: the name on a cheque or a card, "
+    "the employer who deducted, the company that financed. People and firms the office does not list.",
+    "meansParty",
+)
+_free(
+    "the written reason of a declared act (owner decision 126), in the words of whoever declares it.",
+    "declarationReason",
+)
 _free(
     "who published the exchange rate of that day, as the bank's paper names it. Asked of the owner "
     "as a question: no list of sources is held.",
