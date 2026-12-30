@@ -7,6 +7,7 @@ import { saveBlob } from '../../lib/download-blob';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { useFieldErrors } from '../../lib/i18n/use-field-errors';
 import { ActForm, Button, Field, TextArea } from '../ui';
+import { cfQuietStyle } from '../claim/claim-follow.styles';
 import { repeatableRowStyle } from './customer.styles';
 
 /** What the api asks of the reason: the same two limits the number's own reveal has. */
@@ -57,13 +58,17 @@ export function IdentityPaperOpen({
 
   if (!mayReveal || refused) {
     return (
-      <span role="note" data-identity-paper-needs-code={doc.id}>
+      <p
+        role="note"
+        style={cfQuietStyle}
+        data-identity-paper-needs-code={doc.id}
+      >
         {t(
           doc.customerPaperKind === null
             ? 'customerPaperUnsaidNeedsRevealCode'
             : 'customerPaperNeedsRevealCode',
         )}
-      </span>
+      </p>
     );
   }
   if (!asking) {

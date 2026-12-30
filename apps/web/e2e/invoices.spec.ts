@@ -141,6 +141,14 @@ test('⛔ the row NAMES its customer, policy and insurer — no uuid is a displa
   await page.goto('/invoices');
   await expect(page.getByRole('heading', { name: 'Invoices' })).toBeVisible();
 
+  // A figure is never cut across two lines («JOD 0.0» over «00» at 1440).
+  await expect(
+    page
+      .getByRole('row')
+      .filter({ has: page.locator('[data-pipeline-name="inv-1"]') })
+      .getByRole('cell')
+      .nth(4),
+  ).toHaveCSS('white-space', 'nowrap');
   await expect(page.locator('[data-pipeline-name="inv-1"]')).toHaveText(
     'Nasser Trading Co',
   );

@@ -436,6 +436,17 @@ export default function InvoicesPage() {
             t('invColDue'),
             t('invColStatus'),
           ],
+          // A figure is never cut across two lines.
+          columnKinds: [
+            'person',
+            'code',
+            'name',
+            'code',
+            'code',
+            'code',
+            'code',
+            'person',
+          ],
           rows:
             page === null
               ? null

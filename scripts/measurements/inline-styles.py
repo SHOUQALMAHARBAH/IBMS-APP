@@ -482,7 +482,7 @@ SCREEN_BUDGET = 458
 # 122 -> 121 on 2026-12-22, for the same reason and in the same commit: one of the counted
 # sites was `EntitySearch`'s own docblock explaining why its style is a named constant.
 # 120 -> 119 on 2026-12-27: `Select` and `PickList` take every style from `dropdown.styles.ts`.
-UI_BUDGET = 119
+UI_BUDGET = 118
 
 UI_DIR = pathlib.Path("apps/web/components/ui")
 
