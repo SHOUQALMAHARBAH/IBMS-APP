@@ -1,5 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { expectNone, shellPiecesOutsideWindow } from './support/anchored';
+import {
+  anchoredAttributes,
+  expectNone,
+  shellPiecesOutsideWindow,
+} from './support/anchored';
 import {
   choosePaper,
   mockPapers,
@@ -305,9 +309,7 @@ async function sayKinds(
   return said;
 }
 const kindsOffered = (kind: Locator) =>
-  kind
-    .locator('option')
-    .evaluateAll((all) => all.map((o) => o.getAttribute('value')));
+  anchoredAttributes(kind.locator('option'), 'value', kind);
 
 test('module 8 — who may not open an identity picture names an unsaid paper as one, and as nothing else', async ({
   page,
