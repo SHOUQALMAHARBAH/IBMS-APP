@@ -63,7 +63,9 @@ describe('availableExemptions — «والنظام يعرض الإعفاءات �
     expect(offered(0)).toContain('INDIVIDUAL_MEDICAL_RENEWAL');
     // One left, nothing proved, and not a renewal at all: offered as it always was.
     for (const left of [1, null, undefined]) {
-      expect(offered(left)).toContain('GROUP_MEDICAL_RENEWAL_UP_TO_THREE_YEARS');
+      expect(offered(left)).toContain(
+        'GROUP_MEDICAL_RENEWAL_UP_TO_THREE_YEARS',
+      );
     }
   });
 

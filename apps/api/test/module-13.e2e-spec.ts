@@ -1138,14 +1138,12 @@ describe('item 5 — a customer leaves: policies stay served, reminders stop, no
       insuranceLineId: lineMedical,
       expiryDate: day('2001-01-03'),
     });
-    const candidates = await app
-      .get(OrgContextService)
-      .runAs(OFFICE_A, () =>
-        app
-          .get(RenewalCaseRepository)
-          // Module 18 — the window is the office's own; here, every policy that ends by today.
-          .findRenewalCandidates({ officeWideEnd: new Date(), perLine: [] }),
-      );
+    const candidates = await app.get(OrgContextService).runAs(OFFICE_A, () =>
+      app
+        .get(RenewalCaseRepository)
+        // Module 18 — the window is the office's own; here, every policy that ends by today.
+        .findRenewalCandidates({ officeWideEnd: new Date(), perLine: [] }),
+    );
     const ids = new Set(candidates.map((c) => c.id));
     expect(ids.has(departedAgain)).toBe(false);
     expect(ids.has(control)).toBe(true);

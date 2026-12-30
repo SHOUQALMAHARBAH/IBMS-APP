@@ -84,7 +84,9 @@ describe('classifyRenewalCaseForRetention (Process 46)', () => {
     expect(classifyRenewalCaseForRetention(open, NOW, IDLE_AFTER(10))).toBe(
       'renewal_inactivity',
     );
-    expect(classifyRenewalCaseForRetention(open, NOW, IDLE_AFTER(90))).toBeNull();
+    expect(
+      classifyRenewalCaseForRetention(open, NOW, IDLE_AFTER(90)),
+    ).toBeNull();
   });
 
   it('module 18 item 2: an office with no such row in force has no idle case — no figure of the code stands in', () => {

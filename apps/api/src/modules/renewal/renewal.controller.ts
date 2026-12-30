@@ -144,7 +144,6 @@ export class RenewalController {
   ) {
     return this.renewal.recordOutcome(id, dto, user.id);
   }
-
 }
 
 /** Item 5 — the customer knows his end date (art. 16/م): recorded per policy. */
@@ -168,7 +167,6 @@ export class PolicyEndNoticeController {
   ) {
     return this.renewal.recordEndNotice(policyId, dto, user.id);
   }
-
 }
 
 /** Item 2 — the office's own window. */

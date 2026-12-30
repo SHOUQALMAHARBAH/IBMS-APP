@@ -201,8 +201,8 @@ function makeDeps(over: Record<string, unknown> = {}) {
       consecutiveYears: 1,
       stoppedBy: 'NO_RECORD_BEFORE',
       exemptRenewalsInARow: 0,
-      groupMedicalYearsLeft: null,
-      maxYears: null,
+      groupMedicalYearsLeft: 3,
+      maxYears: 3,
       article: null,
     }),
   };
@@ -431,7 +431,7 @@ describe('RenewalService.runSweep — module 18', () => {
       expect.objectContaining({
         entityType: 'Opportunity',
         entityId: 'opp-1',
-        afterValue: expect.objectContaining({ isRenewal: true }),
+        afterValue: expect.objectContaining({ isRenewal: true }) as unknown,
       }),
     );
   });
@@ -453,7 +453,8 @@ describe('RenewalService.runSweep — module 18', () => {
       },
     });
     await deps.service.runSweep(ACTOR);
-    const window = deps.cases.findRenewalCandidates.mock.calls[0]![0];
+    const [[window]] = deps.cases.findRenewalCandidates.mock
+      .calls as unknown as [[{ perLine: { insuranceLineId: string }[] }]];
     expect(window.perLine).toHaveLength(1);
     expect(window.perLine[0].insuranceLineId).toBe('line-1');
     const days = deps.cases.create.mock.calls.map(
@@ -737,5 +738,28 @@ describe('RenewalService.recordEndNotice (module 18 item 5)', () => {
     ).rejects.toMatchObject({
       response: { code: 'RENEWAL_INTENT_NOT_RECEIVED_YET' },
     });
+  });
+});
+
+describe('RenewalService.get — the group-medical exemption (module 18 item 7)', () => {
+  const leftOn = async (code: string) => {
+    const row = caseRow();
+    const deps = makeDeps({
+      cases: {
+        findById: vi.fn().mockResolvedValue({
+          ...row,
+          policy: {
+            ...row.policy,
+            insuranceLine_managed: { nameEn: 'x', nameAr: 'x', code },
+          },
+        }),
+      },
+    });
+    return (await deps.service.get('rc-1')).chain.groupMedicalYearsLeft;
+  };
+
+  it('says how many of its years are left on the medical line, and nothing about them on a motor one', async () => {
+    expect(await leftOn('MEDICAL_HEALTH')).toBe(3);
+    expect(await leftOn('MOTOR_COMPREHENSIVE')).toBeNull();
   });
 });

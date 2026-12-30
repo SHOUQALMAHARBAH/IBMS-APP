@@ -40,11 +40,11 @@ import {
   todayInJordan,
 } from '../regulatory-returns/regulatory-shared';
 import { dayFromIso } from '../regulatory-returns/regulatory-returns.config';
+import { MONEY_STRING, NO_FULL_ACCOUNT_NUMBER } from '../../common/dto.util';
 import {
-  MONEY_STRING,
-  NO_FULL_ACCOUNT_NUMBER,
-} from '../../common/dto.util';
-import { ARTICLE_15_D_LEGAL_VALUE_CODES } from '../compliance-risk/article-15-d.config';
+  ARTICLE_15_D_LEGAL_VALUE_CODES,
+  ARTICLE_15_D_MEDICAL_LINE_CODE,
+} from '../compliance-risk/article-15-d.config';
 import {
   deriveRenewalCaseView,
   isOpenRenewalStatus,
@@ -54,7 +54,6 @@ import {
   RENEWAL_WINDOW_WORKFLOW,
   renewalCaseAuditSnapshot,
   renewalDueAt,
-  renewalStanding,
   workingDaysUntil,
   type RenewalCaseView,
   type RenewalViewContext,
@@ -778,7 +777,12 @@ export class RenewalService {
         recordedByName: context.names.get(n.recordedByUserId) ?? null,
         recordedAt: n.recordedAt.toISOString(),
       })),
-      chain,
+      // The years left of the group-medical exemption are a fact about the medical line alone.
+      chain:
+        row.policy.insuranceLine_managed?.code ===
+        ARTICLE_15_D_MEDICAL_LINE_CODE
+          ? chain
+          : { ...chain, groupMedicalYearsLeft: null },
       outcomeNote: row.outcomeNote,
       notRemarketedReason: row.notRemarketedReason,
       minInsurers: minInsurers?.value ?? null,

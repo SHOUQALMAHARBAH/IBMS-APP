@@ -7,11 +7,7 @@ import { ErasureLedgerService } from './erasure-ledger.service';
  * left from module 11); the first three are owner decision 240's.
  */
 export type ErasureCase =
-  | 'CUSTOMER'
-  | 'MEDICAL_REPORT'
-  | 'CO_BROKERAGE_PAPER'
-  | 'LEAD'
-  | 'OFFICE_COPY';
+  'CUSTOMER' | 'MEDICAL_REPORT' | 'CO_BROKERAGE_PAPER' | 'LEAD' | 'OFFICE_COPY';
 
 export type ErasureRefusal =
   | 'NOT_FOUND'

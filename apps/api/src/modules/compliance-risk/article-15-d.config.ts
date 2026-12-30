@@ -134,11 +134,11 @@ export function availableExemptions(
     // Used up, and the register proves it: offering it would be offering a reason that cannot
     // be true.
     if (groupMedicalYearsLeft !== 0)
-    offers.push({
-      exemption: 'GROUP_MEDICAL_RENEWAL_UP_TO_THREE_YEARS',
-      because:
-        'the request is on the medical line, so a group medical renewal is possible — the three-consecutive-year limit is part of the declaration, because the consecutive count is not recorded anywhere',
-    });
+      offers.push({
+        exemption: 'GROUP_MEDICAL_RENEWAL_UP_TO_THREE_YEARS',
+        because:
+          'the request is on the medical line, so a group medical renewal is possible — the three-consecutive-year limit is part of the declaration, because the count is proved only where the earlier renewals are recorded here',
+      });
   }
 
   offers.push({

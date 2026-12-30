@@ -538,9 +538,7 @@ export class RenewalCaseRepository {
     });
   }
 
-  findStandardLine(
-    id: string,
-  ): Promise<{ id: string; nameAr: string } | null> {
+  findStandardLine(id: string): Promise<{ id: string; nameAr: string } | null> {
     return this.prisma.client.insuranceLine.findUnique({
       where: { id },
       select: { id: true, nameAr: true },
