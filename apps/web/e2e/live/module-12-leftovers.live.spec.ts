@@ -122,9 +122,20 @@ test.describe('live — module 12: what was left from modules 15 and 3', () => {
         const res = await api.get(`/policies?page=${index}`);
         expect(res.status()).toBe(200);
         const { items } = (await res.json()) as {
-          items: { id: string; status: string; opportunityId: string }[];
+          items: {
+            id: string;
+            status: string;
+            opportunityId: string;
+            inceptionDate: string | null;
+          }[];
         };
-        policy = items.find((p) => p.status === 'ACTIVE');
+        // One whose cover has begun: a renewal issued ahead refuses an amendment dated today.
+        policy = items.find(
+          (p) =>
+            p.status === 'ACTIVE' &&
+            p.inceptionDate !== null &&
+            p.inceptionDate.slice(0, 10) <= day(0),
+        );
         if (items.length === 0) break;
       }
       expect(policy, 'an active policy in the demo office').toBeDefined();

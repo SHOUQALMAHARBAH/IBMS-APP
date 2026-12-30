@@ -112,12 +112,17 @@ export default function SlaPoliciesPage() {
     })();
   }, [user, status, load, t]);
 
-  async function run(action: () => Promise<unknown>): Promise<void> {
+  /** `settled` runs once the new list is here: before it, the box would show the figure of the old one. */
+  async function run(
+    action: () => Promise<unknown>,
+    settled?: () => void,
+  ): Promise<void> {
     setBusy(true);
     setActionError(null);
     try {
       await action();
       await load(status);
+      settled?.();
     } catch (err) {
       setActionError(actionErrorText(err, t, 'slapThatActionFailedTryAgain'));
     } finally {
