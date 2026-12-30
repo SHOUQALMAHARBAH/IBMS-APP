@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { Prisma } from '@ibms/db';
 import {
   compareTerms,
+  countedInsurerNotice,
   customerIntentNoticeStanding,
   groupMedicalYearsLeft,
   insurerNoticeStanding,
   isInsurerNoticeFault,
   monthsBefore,
+  newestInsurerNotice,
   renewalChain,
   renewalLawDates,
   renewalNextStep,
@@ -14,6 +16,7 @@ import {
   renewalRequestStanding,
   renewedOutcome,
   termsAreWorse,
+  unreadableNoticeTerms,
   worseKinds,
   type ChainLink,
   type RenewalFigure,
@@ -120,6 +123,68 @@ describe("item 4 — the insurer's renewal notice: on time, late, or never came"
         .state,
     ).toBe('NO_FIGURE');
     expect(isInsurerNoticeFault('NO_FIGURE')).toBe(false);
+  });
+});
+
+describe('item 4 — more than one notice: the first gives the day, the last gives the wish and the terms', () => {
+  const notice = (receivedOn: string, at: string, wishesToRenew: boolean) => ({
+    receivedOn: day(receivedOn),
+    recordedAt: new Date(`2027-05-01T${at}:00.000Z`),
+    wishesToRenew,
+  });
+
+  it('none is none; revised terms do not move the day; the order they are read in does not matter', () => {
+    expect(countedInsurerNotice([])).toBeNull();
+    const first = notice('2027-04-01', '08:00', true);
+    const revised = notice('2027-04-20', '09:00', false);
+    for (const both of [
+      [first, revised],
+      [revised, first],
+    ])
+      expect(countedInsurerNotice(both)).toEqual({
+        receivedOn: day('2027-04-01'),
+        wishesToRenew: false,
+      });
+  });
+
+  it('two of one day: the one recorded last counts', () => {
+    const wrong = notice('2027-04-01', '08:00', true);
+    const corrected = notice('2027-04-01', '09:00', false);
+    expect(newestInsurerNotice([corrected, wrong])).toBe(corrected);
+    expect(newestInsurerNotice([wrong, corrected])).toBe(corrected);
+  });
+});
+
+describe('item 4 — the terms a notice carries are names and amounts', () => {
+  const rules = {
+    money: /^\d{1,15}(\.\d{1,3})?$/,
+    noLongDigitRun: /^(?!.*\d{12})/s,
+  };
+  it('readable terms name no field; each unreadable one names its own', () => {
+    expect(
+      unreadableNoticeTerms(
+        {
+          sumsInsured: { المباني: '900000.000' },
+          limits: { 'لكل حادث': '50000' },
+          namedPerils: ['الحريق'],
+          extensions: [],
+        },
+        rules,
+      ),
+    ).toBeNull();
+    expect(unreadableNoticeTerms({}, rules)).toBeNull();
+    for (const [field, value] of [
+      ['sumsInsured', { المباني: 900000 }],
+      ['sumsInsured', ['المباني']],
+      ['limits', { 'لكل حادث': 'خمسون ألفاً' }],
+      ['limits', { ' ': '1' }],
+      ['limits', { 'هوية 987654321012': '1' }],
+      ['namedPerils', [5]],
+      ['extensions', ['هوية 987654321012']],
+    ] as const)
+      expect(unreadableNoticeTerms({ [field]: value }, rules), field).toBe(
+        field,
+      );
   });
 });
 
