@@ -143,6 +143,8 @@ export interface RenewalCaseRecord extends RenewalCaseView {
     reason: string | null;
     /** The insurer's own notice raised it, and nobody had to state it. */
     raisedByNotice: boolean;
+    /** …and that notice came from the company itself: nobody of this office wrote it down. */
+    raisedByCompany: boolean;
     /** NULL, with the time, on a statement whose author the audit trail does not name. */
     byName: string | null;
     at: string | null;
@@ -832,16 +834,24 @@ export class RenewalService {
         recordedByName: context.names.get(n.recordedByUserId) ?? null,
         recordedAt: n.recordedAt.toISOString(),
       })),
-      statements: row.statements.map((s) => ({
-        id: s.id,
-        kind: s.kind,
-        act: s.act,
-        reason: s.reason,
-        raisedByNotice: s.fromNoticeId !== null,
-        byName:
-          s.byUserId === null ? null : (context.names.get(s.byUserId) ?? null),
-        at: s.at?.toISOString() ?? null,
-      })),
+      statements: row.statements.map((s) => {
+        const raisedByCompany = row.insurerNotices.some(
+          (n) => n.id === s.fromNoticeId && n.source === 'INSURER_PORTAL',
+        );
+        return {
+          id: s.id,
+          kind: s.kind,
+          act: s.act,
+          reason: s.reason,
+          raisedByNotice: s.fromNoticeId !== null,
+          raisedByCompany,
+          byName:
+            s.byUserId === null || raisedByCompany
+              ? null
+              : (context.names.get(s.byUserId) ?? null),
+          at: s.at?.toISOString() ?? null,
+        };
+      }),
       coverageTerms: coverageTermsForLine(
         row.policy.insuranceLine_managed?.code ?? null,
       ),

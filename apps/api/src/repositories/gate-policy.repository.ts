@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { SYSTEM_ACCOUNT_EMAIL } from '../common/org-context/per-organization.runner';
 import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
 import { CAN_ASK_WHILE_ISSUING } from '../modules/insurer-gate/insurer-gate.config';
 import {
@@ -633,6 +634,15 @@ export class GatePolicyRepository {
    * Notices for policies this office holds and whose renewal is open, that its own record does not name
    * yet. With no open renewal a notice waits: it opens nothing by itself.
    */
+  /** The office's own system account: what a company sent is not the act of any of its employees. */
+  async officeSystemUserId(): Promise<string | null> {
+    const system = await this.db.user.findFirst({
+      where: { email: SYSTEM_ACCOUNT_EMAIL },
+      select: { id: true },
+    });
+    return system?.id ?? null;
+  }
+
   async noticesToLand() {
     const cases = await this.db.renewalCase.findMany({
       where: {

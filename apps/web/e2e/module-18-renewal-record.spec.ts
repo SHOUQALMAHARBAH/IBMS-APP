@@ -285,6 +285,7 @@ const withOffer = (over: Json = {}): Json =>
         act: 'STATED',
         reason: null,
         raisedByNotice: true,
+        raisedByCompany: false,
         byName: 'سامر العبادي',
         at: '2027-05-10T09:30:00.000Z',
       },
@@ -313,6 +314,7 @@ const STATED = {
   act: 'STATED',
   reason: null,
   raisedByNotice: false,
+  raisedByCompany: false,
   byName: 'رنا الخطيب',
   at: '2027-05-12T08:00:00.000Z',
 };
@@ -1650,6 +1652,7 @@ test.describe('one renewal — what changed', () => {
               act: 'WITHDRAWN',
               reason: REASON,
               raisedByNotice: false,
+              raisedByCompany: false,
               byName: 'سامر العبادي',
               at: '2027-05-13T10:00:00.000Z',
             },
@@ -1745,6 +1748,21 @@ test.describe('one renewal — what changed', () => {
       s.locator('[data-testid^="renewal-withdraw-"]'),
     );
 
+    // The company's own notice raised it: no employee is named for it.
+    const fromPortal = {
+      ...both.statements[0],
+      raisedByCompany: true,
+      byName: null,
+    };
+    served.set(withOffer({ ...both, statements: [fromPortal, OLD] }));
+    await open(page, ['renewal.read']);
+    await tab(page, 'terms').click();
+    await expect(
+      statements.locator('[data-statement-said-by="TERMS_WORSENED"]'),
+    ).toHaveText(
+      ar('m18kStatedByCompany', { الوقت: moment('2027-05-10T09:30:00.000Z') }),
+    );
+
     served.set(withOffer({ ...both, open: false, status: 'CANCELLED' }));
     await open(page, ALL);
     await tab(page, 'terms').click();
@@ -1821,11 +1839,11 @@ test.describe('one renewal — its stages and its outcome', () => {
       ar('m18kMoveTo', { المرحلة: ar('renStatusQuotesObtained') }),
     ]);
     await offered.click();
-    expect(served.sent[0].path).toBe('/renewal-cases/ren-1/transition');
-    expect(served.sent[0].body).toEqual({ toStatus: 'QUOTES_OBTAINED' });
     await expect(head(page).locator('[data-record-status]')).toHaveText(
       ar('renStatusQuotesObtained'),
     );
+    expect(served.sent[0].path).toBe('/renewal-cases/ren-1/transition');
+    expect(served.sent[0].body).toEqual({ toStatus: 'QUOTES_OBTAINED' });
     await expect(move.getByTestId('renewal-stage-word')).toHaveText(
       ar('renStatusQuotesObtained'),
     );

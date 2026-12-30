@@ -222,6 +222,8 @@ test.describe('live — module 19 part 2: one policy, from the choice to the mon
     await form
       .locator('[name="subjectMatter"]')
       .fill('بضاعة مستودع في منطقة ماركا، عمّان');
+    // A corrected policy is a new paper: the first version's file stays with the first version.
+    await addPaper(form, 'company-policy-file');
     await submitPanel(page, 'company-policy-panel', 'company-policy-save');
     await pane.getByTestId('company-policy-issue').click();
     await expect(
@@ -267,18 +269,21 @@ test.describe('live — module 19 part 2: one policy, from the choice to the mon
     const { items } = await call<{
       items: {
         policyId: string;
-        premium: string;
-        taxes: string;
-        fees: string;
-        total: string;
+        premiumAmount: string;
+        taxAmount: string;
+        feesAmount: string;
+        totalAmount: string;
       }[];
     }>(['finance'], 'get', `/invoices?customerId=${j.customer.id}`);
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({ policyId });
     expect(
-      [items[0].premium, items[0].taxes, items[0].fees, items[0].total].map(
-        Number,
-      ),
+      [
+        items[0].premiumAmount,
+        items[0].taxAmount,
+        items[0].feesAmount,
+        items[0].totalAmount,
+      ].map(Number),
     ).toEqual([1000, 160, 20, 1180]);
   });
 

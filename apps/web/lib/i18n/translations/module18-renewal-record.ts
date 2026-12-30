@@ -183,6 +183,8 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kStatedBy: 'سجّله {الاسم} في {الوقت}.',
     m18kStatedByNotice:
       'سُجّل مع إشعار الشركة لأن شروطه أسوأ. سجّل الإشعار {الاسم} في {الوقت}.',
+    m18kStatedByCompany:
+      'سُجّل حين وصل إشعار الشركة من بوابتها في {الوقت}، لأن شروطه أسوأ.',
     m18kStatedNotRecorded: 'لم يُسجَّل من سجّله ولا متى.',
     m18kWithdrawnBy: 'سحبه {الاسم} في {الوقت}.',
     m18kWithdrawnReason: 'سبب السحب: {السبب}',
@@ -418,6 +420,8 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kStatedBy: 'Recorded by {الاسم} on {الوقت}.',
     m18kStatedByNotice:
       'Recorded with the insurer’s notice, because its terms are worse. The notice was recorded by {الاسم} on {الوقت}.',
+    m18kStatedByCompany:
+      'Recorded when the company’s notice arrived from its portal on {الوقت}, because its terms are worse.',
     m18kStatedNotRecorded: 'Who recorded it, and when, is not on record.',
     m18kWithdrawnBy: 'Withdrawn by {الاسم} on {الوقت}.',
     m18kWithdrawnReason: 'Reason for withdrawing: {السبب}',

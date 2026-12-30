@@ -661,6 +661,16 @@ describe('Module 19 part 1 — isolation between offices and insurance companies
     it("with the read policy replaced by one that admits everybody, company A reads company B's request; restored, it does not", async () => {
       const probe = [`SELECT id FROM "GateRequest" WHERE id = '${gateB1}'`];
       expect((await asAppRole(COMPANY_A, probe)).rows).toEqual([]);
+      const written = async (): Promise<string> => {
+        const rows = await rawPrisma.$queryRawUnsafe<{ qual: string }[]>(
+          `SELECT qual FROM pg_policies WHERE tablename = 'GateRequest' AND policyname = 'GateRequest_two_party_read'`,
+        );
+        return rows[0].qual;
+      };
+      // What the migrations left, read and not retyped: a later one adds to it, and a typed copy
+      // put the older rule back under every spec that ran after this one.
+      const theMigrations = await written();
+      expect(theMigrations).toContain('officeErasedAt');
 
       await rawPrisma.$executeRawUnsafe(
         `ALTER POLICY "GateRequest_two_party_read" ON "GateRequest" USING (true)`,
@@ -670,17 +680,12 @@ describe('Module 19 part 1 — isolation between offices and insurance companies
         expect(broken.rows.map((r) => r.id)).toEqual([gateB1]);
       } finally {
         await rawPrisma.$executeRawUnsafe(
-          `ALTER POLICY "GateRequest_two_party_read" ON "GateRequest" USING ("officeOrganizationId" = "gate_current_org"() OR "companyOrganizationId" = "gate_current_org"())`,
+          `ALTER POLICY "GateRequest_two_party_read" ON "GateRequest" USING (${theMigrations})`,
         );
       }
       expect((await asAppRole(COMPANY_A, probe)).rows).toEqual([]);
       // And the restored policy is byte-for-byte the migration's.
-      const policy = await rawPrisma.$queryRawUnsafe<{ qual: string }[]>(
-        `SELECT qual FROM pg_policies WHERE tablename = 'GateRequest' AND policyname = 'GateRequest_two_party_read'`,
-      );
-      expect(policy[0].qual).toMatch(
-        /officeOrganizationId.*OR.*companyOrganizationId/s,
-      );
+      expect(await written()).toBe(theMigrations);
     });
 
     it("with the api's own party filter bypassed, the database still refuses: a raw read as company A of B's notes is empty", async () => {

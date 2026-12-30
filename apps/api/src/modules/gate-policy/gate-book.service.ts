@@ -278,10 +278,10 @@ export class GateBookService {
 
   /** Runs in the office's context: a notice waits for the office's renewal to open, and opens none. */
   async landNotices(): Promise<void> {
-    for (const {
-      renewalCaseId,
-      notice,
-    } of await this.policies.noticesToLand()) {
+    const waiting = await this.policies.noticesToLand();
+    if (waiting.length === 0) return;
+    const system = await this.policies.officeSystemUserId();
+    for (const { renewalCaseId, notice } of waiting) {
       const words = scheduleInWords({
         sumsInsured: Object.fromEntries(
           coverFigures(notice.sumsInsured).map((s) => [s.code, s.amount]),
@@ -305,7 +305,7 @@ export class GateBookService {
             extensions: words.extensions,
             exclusions: notice.exclusions ?? undefined,
           },
-          notice.gateRequest.sentByUserId,
+          system ?? notice.gateRequest.sentByUserId,
           {
             gateNoticeId: notice.id,
             sentAt: notice.sentAt,

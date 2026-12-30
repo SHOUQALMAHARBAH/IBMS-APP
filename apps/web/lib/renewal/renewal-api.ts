@@ -231,6 +231,8 @@ export interface RenewalStatement {
   reason: string | null;
   /** The insurer's notice raised it, because its terms are worse. */
   raisedByNotice: boolean;
+  /** That notice came from the company itself, through its portal. */
+  raisedByCompany: boolean;
   byName: string | null;
   /** `null` on one from before statements were kept, when the trail does not say either. */
   at: string | null;

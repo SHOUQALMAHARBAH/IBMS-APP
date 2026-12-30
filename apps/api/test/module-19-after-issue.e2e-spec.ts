@@ -673,6 +673,7 @@ describe('item 12 — the company sends its renewal notice', () => {
       .body as {
       status: string;
       insurerNotices: Record<string, unknown>[];
+      statements: Record<string, unknown>[];
     };
     expect(record.insurerNotices).toHaveLength(1);
     expect(record.insurerNotices[0]).toMatchObject({
@@ -685,6 +686,15 @@ describe('item 12 — the company sends its renewal notice', () => {
       recordedByName: null,
     });
     expect(record.insurerNotices[0].sentAt).toBeTruthy();
+    // Its dearer price is said to be worse, and no employee of the office is said to have recorded it.
+    expect(record.statements).toMatchObject([
+      {
+        kind: 'TERMS_WORSENED',
+        raisedByNotice: true,
+        raisedByCompany: true,
+        byName: null,
+      },
+    ]);
     const status = record.status;
     const again = (await go.get(`/renewal-cases/${caseId}`, desk).expect(200))
       .body as typeof record;

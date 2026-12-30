@@ -47,6 +47,7 @@ export function OfficeApplicationForm({
         <DateField
           label={t('m19OiApplicationFrom')}
           name={names.from}
+          testId={names.from}
           value={from}
           onChange={setFrom}
           required
@@ -54,6 +55,7 @@ export function OfficeApplicationForm({
         <DateField
           label={t('m19OiApplicationTo')}
           name={names.to}
+          testId={names.to}
           value={to}
           min={from || undefined}
           onChange={setTo}
