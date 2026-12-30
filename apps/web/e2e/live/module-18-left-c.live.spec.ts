@@ -195,11 +195,6 @@ test.describe('live — module 18, left from module 11: the three small faults, 
     }
     // One person did both halves of everything in office C: an empty register would prove nothing.
     expect(acts.length, 'office C declared no act').toBeGreaterThan(0);
-    const codes = [
-      ...new Set(
-        acts.flatMap((a) => [a.entity, a.pair, a.pairLabel ?? '', ...a.roles]),
-      ),
-    ].filter((code) => code.length >= 3);
     // Each role as the screen is to name it: the office's own name for it, or the standard
     // role's word. `roleDisplayName` is the one function that knows which.
     const roleWords = [
@@ -211,6 +206,13 @@ test.describe('live — module 18, left from module 11: the three small faults, 
         ),
       ),
     ];
+    // Since module 8 a role the office made itself is kept by the name the office gave it, so that
+    // stored name is a word the screen draws; a machine name is still one it must not.
+    const codes = [
+      ...new Set(
+        acts.flatMap((a) => [a.entity, a.pair, a.pairLabel ?? '', ...a.roles]),
+      ),
+    ].filter((code) => code.length >= 3 && !roleWords.includes(code));
     expect(
       codes.length,
       'the route named no entity, pair or role',

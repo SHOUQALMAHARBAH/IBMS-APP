@@ -573,6 +573,44 @@ test("a figure typed while the one before it is being saved stays in its box", a
   await expect(box).toHaveValue("17");
 });
 
+// The box went back to the old figure while the list was being read again, and that old figure,
+// typed at that moment, was no change at all: the new list then wrote over it.
+test("the figure of before, typed while the list is being read again, stays in its box", async ({
+  page,
+}) => {
+  await mockAuthWithCodes(page, ["sla.policy.read", "sla.policy.update"]);
+  let stored = 15;
+  let answer: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route("**/sla/policies*", async (route) => {
+    if (stored === 16) await held;
+    await route.fulfill({
+      status: 200,
+      json: [policy({ durationValue: stored })],
+    });
+  });
+  await page.route("**/sla/policies/p-1", async (route) => {
+    stored = 16;
+    await route.fulfill({ status: 200, json: policy({ durationValue: 16 }) });
+  });
+  await page.goto("/sla-policies");
+  const box = page.locator('[data-sla-duration="p-1"]');
+  const save = page.getByRole("button", { name: "Save" });
+  await box.fill("16");
+  const readAgain = page.waitForRequest(
+    (r) => r.method() === "GET" && /\/sla\/policies(\?|$)/.test(r.url()),
+  );
+  await save.click();
+  await readAgain;
+  await expect(box).toHaveValue("16");
+  await box.fill("15");
+  answer();
+  await expect(save).toBeEnabled();
+  await expect(box).toHaveValue("15");
+});
+
 test("the deactivate code alone offers the off switch and NOT Save", async ({
   page,
 }) => {

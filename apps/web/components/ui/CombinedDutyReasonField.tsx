@@ -1,6 +1,7 @@
 'use client';
 
 import { useLanguage } from '../../lib/i18n/language-context';
+import { TextArea } from './Field';
 
 /** Mirrors `COMBINED_DUTY_REASON_MIN_LENGTH`. The server is the authority; this only gates the button. */
 export const COMBINED_DUTY_MIN_LENGTH = 10;
@@ -54,13 +55,12 @@ export function CombinedDutyReasonField({
   return (
     <div style={{ margin: '0.5rem 0', maxWidth: '32rem' }}>
       <label htmlFor={`cd-reason-${id}`}>{t('combinedDutyReasonLabel')}</label>
-      <textarea
+      <TextArea
         id={`cd-reason-${id}`}
         data-testid={`combined-duty-reason-${id}`}
         value={value}
         rows={2}
         onChange={(e) => onChange(e.target.value)}
-        style={{ width: '100%', marginTop: '0.25rem' }}
       />
       <p
         style={{

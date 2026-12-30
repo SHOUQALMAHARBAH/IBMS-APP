@@ -9225,7 +9225,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m8TrColCustomer` | العميل |
 | `m8TrColInvoice` | الفاتورة |
 | `m8TrColInstalment` | الدفعة |
-| `m8TrInstalmentOf` | {الرقم} من {العدد} |
+| `m8TrInstalmentOf` | {الرقم}\u00a0من\u00a0{العدد} |
 | `m8TrColCollected` | قُبضت في |
 | `m8TrColPremium` | القسط |
 | `m8TrColTax` | الضريبة |
@@ -9608,8 +9608,8 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m8StMatchedEmpty` | لم يُطابَق سطر بعد |
 | `m8StMatchLine` | طابِق بسند |
 | `m8StLineDone` | طوبق السطر. |
-| `m8StLineOut` | خرج {المبلغ} في {التاريخ} |
-| `m8StLineIn` | دخل {المبلغ} في {التاريخ} |
+| `m8StLineOut` | خرج في {التاريخ} |
+| `m8StLineIn` | دخل في {التاريخ} |
 | `m8StLineNumber` | السطر {الرقم} في الكشف |
 | `m8StNoCandidate` | لا سند بهذا المبلغ. سجِّل الحركة إن نُسيت، أو راجع البنك. |
 | `m8StUnseenIntro` | سندات كُتبت في مدة الكشف ولم تظهر فيه. |

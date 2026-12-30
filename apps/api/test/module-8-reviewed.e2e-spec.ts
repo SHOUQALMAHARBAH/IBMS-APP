@@ -413,6 +413,9 @@ describe('the bell opens one record’s form', () => {
     const one = await list(`&only=${n.id}`);
     expect(one.items.map((r) => r.instalmentId)).toEqual([n.id]);
     expect(one).toMatchObject({ total: 1, counts: all.counts });
+    // A search narrows the list and not the figures above it: they stand beside the office's sum.
+    const none = await list('&search=لا-أحد-بهذا-الاسم');
+    expect(none).toMatchObject({ total: 0, items: [], counts: all.counts });
     // Paid meanwhile: it is not in the list its form belongs to.
     await o.receipt(first, first.instalments[0]);
     expect((await list(`&only=${first.instalments[0].id}`)).items).toEqual([]);

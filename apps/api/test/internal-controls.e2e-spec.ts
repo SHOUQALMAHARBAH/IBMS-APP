@@ -14,6 +14,8 @@ import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { makeInsurer } from './insurer-fixture';
 import { freshTotp } from './utils/totp';
+import { MAKER_CHECKER_REGISTRY } from '../src/common/maker-checker-pairs.config';
+import { opensNothing } from '../src/modules/rbac/codes-that-open-nothing.config';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -369,13 +371,27 @@ describe('Internal Controls — self-approval audit (e2e) — backlog Part C #56
      * table. ⚠️ Both figures below move together for the reason the note under the first one
      * already records, and that note is why this edit took one pass rather than two.
      */
-    // 19 -> 20 BY MODULE 11 — a backup copy's deletion is asked for by one person and approved by
-    // another, the nineteenth registry entry.
-    expect(body.pairsScanned).toBe(20);
+    // 20 -> 21 BY MODULE 8 — a debt nobody will collect, the twentieth registry entry.
+    // ⚠️ A pair whose act was closed for good is listed only where records of it exist, so its
+    // presence depends on what other files wrote before this one: it is allowed to be absent, and
+    // it is the only one that is.
+    const inTheRegistry = MAKER_CHECKER_REGISTRY.length + 1;
+    expect(inTheRegistry).toBe(21);
+    const absent = MAKER_CHECKER_REGISTRY.filter(
+      (pair) =>
+        !body.byPair.some(
+          (p) =>
+            p.entityType === pair.entityType && p.pairLabel === pair.pairLabel,
+        ),
+    );
+    expect(absent.filter((p) => !opensNothing(p.checkerPermission))).toEqual(
+      [],
+    );
+    expect(body.pairsScanned).toBe(inTheRegistry - absent.length);
     // ⚠️ AND `byPair` IS THE SAME FIGURE. I moved only the first figure once, reasoning that `byPair`
     // listed the REGISTRY; it lists what was SCANNED, which is the registry plus the issuer pair
     // — so the two are the same number by construction and always were.
-    expect(body.byPair).toHaveLength(20);
+    expect(body.byPair).toHaveLength(body.pairsScanned);
     expect(typeof body.generatedAt).toBe('string');
     // DisposalBatch/DataSharingApproval/DataProcessingAgreement all gained a
     // real writer this session (M06/M07/M08) — none of the registry's pairs

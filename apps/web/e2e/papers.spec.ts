@@ -249,6 +249,8 @@ test('module 8 — without the code the reader is told why, and is offered no bu
   const pane = page.getByTestId('customer-pane-documents');
   const told = pane.locator('[data-identity-paper-needs-code="doc-card"]');
   await expect(told).toHaveText(NEEDS_CODE);
+  // On a line of its own: it ran on from the paper's kind as one sentence.
+  await expect(told).toHaveCSS('display', 'block');
   await expect(
     pane.locator('[data-identity-paper-needs-code="doc-unsaid"]'),
   ).toHaveText(

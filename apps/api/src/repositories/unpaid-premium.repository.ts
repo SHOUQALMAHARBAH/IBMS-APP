@@ -136,33 +136,41 @@ export class UnpaidPremiumRepository {
       ...states[state],
       invoice,
     });
+    // The three figures above the list are the whole office's, like the sum that stands with them.
     const count = (state: UnpaidState) =>
-      this.prisma.client.invoiceInstalment.count({ where: where(state) });
-    const [rows, owed, waiting, closed, closedTotal] = await Promise.all([
-      this.prisma.client.invoiceInstalment.findMany({
-        where: {
-          ...where(input.state),
-          ...(input.only ? { id: input.only } : {}),
-        },
-        include: UNPAID_INCLUDE,
-        orderBy: [
-          input.state === 'closed'
-            ? { closedUncollectedAt: 'desc' }
-            : { dueDate: 'asc' },
-          { id: 'asc' },
-        ],
-        skip: input.skip,
-        take: input.take,
-      }),
-      count('owed'),
-      count('waiting'),
-      count('closed'),
-      closedUncollectedTotal(this.prisma.client),
-    ]);
+      this.prisma.client.invoiceInstalment.count({
+        where: { ...states[state], invoice: live },
+      });
+    const [rows, found, owed, waiting, closed, closedTotal] = await Promise.all(
+      [
+        this.prisma.client.invoiceInstalment.findMany({
+          where: {
+            ...where(input.state),
+            ...(input.only ? { id: input.only } : {}),
+          },
+          include: UNPAID_INCLUDE,
+          orderBy: [
+            input.state === 'closed'
+              ? { closedUncollectedAt: 'desc' }
+              : { dueDate: 'asc' },
+            { id: 'asc' },
+          ],
+          skip: input.skip,
+          take: input.take,
+        }),
+        this.prisma.client.invoiceInstalment.count({
+          where: where(input.state),
+        }),
+        count('owed'),
+        count('waiting'),
+        count('closed'),
+        closedUncollectedTotal(this.prisma.client),
+      ],
+    );
     const counts = { owed, waiting, closed };
     return {
       rows,
-      total: input.only ? rows.length : counts[input.state],
+      total: input.only ? rows.length : found,
       counts,
       closedTotal,
     };

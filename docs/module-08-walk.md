@@ -180,6 +180,19 @@ green. Each finding is repaired and has a test (`apps/api/test/module-8-reviewed
 | screens, items 3 · 12 | an insurer's post-dated cheque was offered as money received | not offered, and the day is the day of collection |
 | screens, every tick box a form requires | a box left unticked was refused with a sentence above the form and no mark on it | the sentence is under the box, which takes the focus |
 
+## What the pictures and the acts of the older modules found — 2026-12-30
+
+Eighty-eight pictures were looked at one by one, and the older modules' live acts were run on this code.
+
+| found by | what | what was done |
+|---|---|---|
+| a picture, item 14 | 🔴 a line of the bank's statement was drawn with its raw slot: «دخل {المبلغ} في …» | the sentence says the day and the figure stands beside it; `sentence-slots-are-filled.test.ts` reads every sentence of the whole system for a slot nobody fills |
+| a picture, item 15 | 🔴 the total of the debts closed uncollected was the office's, and the number under it followed the search: «72.250، عددها 0» | the three figures above the list are the office's, whatever is searched |
+| a picture, items 11 · 15 | the box for the reason of an act done by one person was drawn in another typeface, on every screen that has it | it is the shared box now |
+| a picture, left 5 | the sentence about an identity picture ran on from the paper's kind | it stands on its own line |
+| a picture, left 1 | on the invoices' list a figure was cut in two («JOD 0.0» over «00»). ⚠️ Older than this module | a figure and a number keep one line |
+| module 11's live act on durations | 🔴 a duration typed while the list was being read again was lost when it was the figure of before. ⚠️ Older than this module | the box gives up what was typed only after the list was read |
+
 ## What was NOT built, and why — 2026-12-30
 
 | what | why |
