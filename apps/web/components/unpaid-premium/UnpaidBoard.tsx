@@ -98,13 +98,11 @@ export function UnpaidBoard({
   const [answered, setAnswered] = useState(false);
   const act = useMoneyAct('m8UpFailed');
   const fetcher = useCallback(
-    () => listUnpaidPremiums({ state, search, page, pageSize: MONEY_PAGE_SIZE }),
+    () =>
+      listUnpaidPremiums({ state, search, page, pageSize: MONEY_PAGE_SIZE }),
     [state, search, page],
   );
-  const { data, failed, busy, reload } = useMoneyData(
-    fetcher,
-    'm8UpLoadError',
-  );
+  const { data, failed, busy, reload } = useMoneyData(fetcher, 'm8UpLoadError');
 
   const arrived =
     arrivedFor === null || answered
@@ -206,7 +204,9 @@ export function UnpaidBoard({
             : null
         }
         formAddress={
-          panel ? formAddress('direct', panel.row.instalmentId) : '/unpaid-premiums'
+          panel
+            ? formAddress('direct', panel.row.instalmentId)
+            : '/unpaid-premiums'
         }
         onClose={close}
         onDone={() => done(t('m8DpDone'))}

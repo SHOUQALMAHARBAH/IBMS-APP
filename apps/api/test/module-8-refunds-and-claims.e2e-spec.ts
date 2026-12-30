@@ -14,7 +14,7 @@ import { jordanDay } from './utils/transfer';
 /** MODULE 8 items 11 and 12 — money going back out: a refund, and the money of a claim. */
 let app: INestApplication<App>;
 let o: MoneyOffice;
-let removeDays: () => Promise<void> = async () => undefined;
+let removeDays: () => Promise<void> = () => Promise.resolve();
 
 interface Refund {
   id: string;

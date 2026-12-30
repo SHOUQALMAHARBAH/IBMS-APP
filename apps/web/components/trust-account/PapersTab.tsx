@@ -25,11 +25,7 @@ import {
   cfQuietStyle,
   cfStackStyle,
 } from '../claim/claim-follow.styles';
-import {
-  ChoiceField,
-  NoteField,
-  PanelSubmit,
-} from '../employee/staff-form';
+import { ChoiceField, NoteField, PanelSubmit } from '../employee/staff-form';
 import {
   MeansFields,
   useMeansFields,

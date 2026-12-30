@@ -169,9 +169,7 @@ export const WORKFLOW_ENTITY_TYPES = Object.keys(
  * rather than a boolean, so `WORKFLOW_ENTITY_LABEL[type]` is reachable without a cast at the call
  * site, and a cast is where a guard becomes optional.
  */
-export function isWorkflowEntityType(
-  type: string,
-): type is WorkflowEntityType {
+export function isWorkflowEntityType(type: string): type is WorkflowEntityType {
   return Object.prototype.hasOwnProperty.call(WORKFLOW_ENTITY_LABEL, type);
 }
 

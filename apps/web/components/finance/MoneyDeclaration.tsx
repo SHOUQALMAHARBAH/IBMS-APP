@@ -12,7 +12,6 @@ import {
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { permissionRefusal } from '../../lib/i18n/permission-refusal';
-import type { TranslationKey } from '../../lib/i18n/translations';
 import { cfLineStyle, cfQuietStyle } from '../claim/claim-follow.styles';
 import { CheckRow } from '../employee/staff-form';
 import { ErrorState, SkeletonList } from '../ui';
@@ -27,11 +26,6 @@ const CODE = {
   'barred-premium': 'declared-act.barred-premium.declare',
   'unpaid-premium': 'declared-act.unpaid-premium.declare',
 } as const satisfies Record<MoneyDeclarationText['name'], string>;
-const ACT: Record<MoneyDeclarationText['name'], TranslationKey> = {
-  'barred-premium': 'm8DecActBarred',
-  'unpaid-premium': 'm8DecActUnpaid',
-};
-
 /** The two halves the window collects, and what the api is sent. */
 export function useMoneyDeclaration() {
   const [reason, setReason] = useState('');
@@ -141,7 +135,17 @@ export function MoneyDeclaration({
             </>
           ) : (
             <p style={cfLineStyle} role="status" data-declaration-refused="">
-              {permissionRefusal(t, ACT[name], CODE[name])}
+              {name === 'barred-premium'
+                ? permissionRefusal(
+                    t,
+                    'm8DecActBarred',
+                    'declared-act.barred-premium.declare',
+                  )
+                : permissionRefusal(
+                    t,
+                    'm8DecActUnpaid',
+                    'declared-act.unpaid-premium.declare',
+                  )}
             </p>
           )}
         </>

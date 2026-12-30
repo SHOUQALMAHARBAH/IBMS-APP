@@ -88,7 +88,8 @@ const MISSING_DESCRIPTION_BUDGET = 0;
 // 241 -> 243 (module 7): `invoice.cancel` and `opening-balance.record`, the same way.
 // 243 -> 249 the same day (module 11): its six new codes carry the catalogue's own English.
 // 249 -> 252 (module 18): its three renewal codes, the same way.
-const CARRIED_ENGLISH_BUDGET = 252;
+// 252 -> 261 (module 8): its nine new codes, the same way.
+const CARRIED_ENGLISH_BUDGET = 261;
 
 /**
  * CODES WHOSE ARABIC IS **NOT** THE OWNER'S, and the balance check that stops this list rotting.

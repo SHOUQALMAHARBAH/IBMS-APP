@@ -307,7 +307,7 @@ function decision180Phrase(): string {
  *
  * ⟶ `docs/owner-words-message-68.md`, which records the question beside the answer.
  */
-function currentCountPhrase(): string {
+function ownersLastCountPhrase(): string {
   const body = readFileSync(
     join(REPO, 'docs', 'owner-words-message-68.md'),
     'utf8',
@@ -326,6 +326,24 @@ function currentCountPhrase(): string {
     counts,
     'the answer line must quote exactly one count phrase',
   ).toHaveLength(1);
+  return counts[0];
+}
+
+/**
+ * 🔴 AND A FOURTH MOVE, 2026-12-30: decision 242/2 ordered the nineteenth drawn pair (a debt closed
+ * uncollected) and gave no count word. The engineer wrote it under decisions 180 and 191 and
+ * registered it; the question stands in `docs/questions-for-owner-module-08.md`.
+ */
+function currentCountPhrase(): string {
+  const rows = readFileSync(
+    join(REPO, 'docs', 'arabic-written-by-engineer.md'),
+    'utf8',
+  )
+    .split('\n')
+    .filter((line) => line.startsWith('| `dutySegIntro`'));
+  expect(rows, 'the register must carry one dutySegIntro row').toHaveLength(1);
+  const counts = [...rows[0].matchAll(/«([^»]*عملية[^»]*)»/g)].map((m) => m[1]);
+  expect(counts, 'the row must quote exactly one count phrase').toHaveLength(1);
   return counts[0];
 }
 
@@ -349,7 +367,7 @@ describe('owner decision 157 table د — the dual-control sentence', () => {
    * byte-for-byte the sentence she first ratified. That catches a reword smuggled in beside either
    * number, which asserting the presence of a span never could.
    */
-  it('carries the word she gave on 2026-12-06, and not one other word moved since 157', () => {
+  it('carries the registered count word, and not one other word moved since 157', () => {
     const r = [...section(P157, SEC_D).matchAll(/^\|([^\n]*)\|\s*$/gm)]
       .map((m) => m[1].split('|').map((c) => c.trim()))
       .filter((c) => c.length === 4 && c[0].includes('dutySegIntro'));
@@ -361,11 +379,12 @@ describe('owner decision 157 table د — the dual-control sentence', () => {
     const sentence = lookupOptional('AR', 'dutySegIntro');
     expect(sentence).toBeTruthy();
 
-    // All THREE earlier spans are history — pinned in the NOT-PRESENT direction, because a
+    // All FOUR earlier spans are history — pinned in the NOT-PRESENT direction, because a
     // sentence that somehow carried two counts would satisfy any presence check.
     expect(sentence).not.toContain(original);
     expect(sentence).not.toContain(supersededBy180);
     expect(sentence).not.toContain(decision180Phrase());
+    expect(sentence).not.toContain(ownersLastCountPhrase());
 
     // The phrase that DOES ship is decision 180 ruling 5's, sliced from its own row rather than
     // retyped. `duty-segregation-count.test.ts` is where that slice and the registry size are
@@ -378,8 +397,14 @@ describe('owner decision 157 table د — the dual-control sentence', () => {
      * content, and it reaches back to the FIRST ratified sentence rather than the previous one.
      */
     expect(
-      new Set([original, supersededBy180, decision180Phrase(), current]).size,
-    ).toBe(4);
+      new Set([
+        original,
+        supersededBy180,
+        decision180Phrase(),
+        ownersLastCountPhrase(),
+        current,
+      ]).size,
+    ).toBe(5);
     expect(sentence?.split(current).join(original)).toBe(
       'خمس عشرة عملية في هذا النظام لا يمكن أن ينفّذها شخص واحد: من يسجّل الإجراء لا يمكن أن يكون من يعتمده. هذه قائمة بها، ومعها ما إذا كان مكتبك يملك شخصاً ثانياً لكل منها اليوم.',
     );

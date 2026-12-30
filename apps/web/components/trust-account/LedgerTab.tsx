@@ -117,7 +117,7 @@ function Parties({ holder }: { holder: 'CUSTOMER' | 'INSURER' }) {
                 <Th>{party}</Th>
                 <Th numeric>{t('m8TaHeld')}</Th>
                 <Th numeric>{t('m8TaMovements')}</Th>
-                <Th>{t('m8ColAct')}</Th>
+                <Th>{t('m8ColActions')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -142,7 +142,7 @@ function Parties({ holder }: { holder: 'CUSTOMER' | 'INSURER' }) {
                     <Td numeric data-cell-label={t('m8TaMovements')}>
                       {formatNumber(row.movements, language)}
                     </Td>
-                    <Td data-cell-label={t('m8ColAct')}>
+                    <Td data-cell-label={t('m8ColActions')}>
                       <Button
                         variant="secondary"
                         size="sm"
@@ -199,7 +199,9 @@ function PartyMovements({
       <EmptyState
         title={t('m8TaNoMovements')}
         description={t(
-          holder === 'OFFICE' ? 'm8TaNoOfficeMovementsNext' : 'm8TaLedgerEmptyNext',
+          holder === 'OFFICE'
+            ? 'm8TaNoOfficeMovementsNext'
+            : 'm8TaLedgerEmptyNext',
         )}
         data-testid="party-ledger-empty"
       />
@@ -220,7 +222,9 @@ function PartyMovements({
             <div style={moneyHeadStyle}>
               <p style={moneyNameStyle}>{t(MOVEMENT_KIND_LABEL[m.kind])}</p>
               <strong>
-                {t(m.into ? 'm8TaInto' : 'm8TaOutOf', { المبلغ: money(m.amount) })}
+                {t(m.into ? 'm8TaInto' : 'm8TaOutOf', {
+                  المبلغ: money(m.amount),
+                })}
               </strong>
             </div>
             <p style={cfQuietStyle}>

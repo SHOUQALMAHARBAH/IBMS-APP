@@ -230,6 +230,9 @@ export const ENUM_LABEL = {
     /* MODULE 16 — certificates and evidence on an employee's file, opened through its own routes. */
     EMPLOYEE_FILE_PAPER: 'docCategoryEmployeeFilePaper',
     OFFICE_DATA_EXPORT: 'drDocOfficeCopy',
+    /* MODULE 8 — each opened through its own record alone. */
+    TRUST_ACCOUNT_STATEMENT: 'm8DocStatement',
+    MONEY_PAPER: 'm8DocMoneyPaper',
     BROKER_LICENSE_CERTIFICATE: 'docCategoryBrokerLicenseCertificate',
     INSURER_LICENSE_CERTIFICATE: 'docCategoryInsurerLicenseCertificate',
     REGULATORY_DECISION: 'docCategoryRegulatoryDecision',

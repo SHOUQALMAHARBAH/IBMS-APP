@@ -120,6 +120,8 @@ export const SLA_ENTITY_LABEL = {
   /** MODULE 18 (decision 242/1) — the twenty-fifth: a lead who never became a customer is
    *  offered for erasure a year after the last contact. BROADER — the leads screen's own word. */
   Lead: 'leadsHeading',
+  /** MODULE 8 — the twenty-seventh: the day a cheque is due. */
+  Cheque: 'm8ChNav',
   /** MODULE 5 — the seventeenth: the quote-response period is tracked on a request for quotes.
    *  The nav's own word for that screen, so `/sla-dashboard` and the rail say the same thing. */
   RFQ: 'navRfqs',

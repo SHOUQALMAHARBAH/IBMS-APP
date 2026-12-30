@@ -205,7 +205,9 @@ export function ClaimMoneyBoard({
                                 <>
                                   {' '}
                                   <Badge
-                                    tone={m.daysLeft < 2 ? 'warning' : 'neutral'}
+                                    tone={
+                                      m.daysLeft < 2 ? 'warning' : 'neutral'
+                                    }
                                   >
                                     {m.daysLeft < 0
                                       ? t('m8CmLate', {

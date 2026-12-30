@@ -27,14 +27,7 @@ import {
 } from '../finance/MoneyDeclaration';
 import { MoneyLoadFailed, useMoneyData } from '../finance/money-list';
 import { PaperUpload } from '../paper/PaperUpload';
-import {
-  Field,
-  Form,
-  Note,
-  SidePanel,
-  SkeletonList,
-  TextInput,
-} from '../ui';
+import { Field, Form, Note, SidePanel, SkeletonList, TextInput } from '../ui';
 import { DateField } from '../ui/DateField';
 import { EntitySearch } from '../ui/EntitySearch';
 import { todayForDateInput } from '../ui/Field';
@@ -101,7 +94,9 @@ function ChequeForm({
 }) {
   const { t } = useLanguage();
   const incoming = direction === 'INCOMING';
-  const [customerId, setCustomerId] = useState(incoming ? presetCustomerId : '');
+  const [customerId, setCustomerId] = useState(
+    incoming ? presetCustomerId : '',
+  );
   const [insurerId, setInsurerId] = useState('');
   const [payee, setPayee] = useState<'insurer' | 'customer' | ''>('insurer');
   const [instalment, setInstalment] = useState<ChequeInstalment | null>(null);
@@ -310,7 +305,10 @@ function InstalmentChoice({
     () => listChequeInstalments(customerId),
     [customerId],
   );
-  const { data, failed, reload } = useMoneyData(fetcher, 'm8ChInstalmentsFailed');
+  const { data, failed, reload } = useMoneyData(
+    fetcher,
+    'm8ChInstalmentsFailed',
+  );
   const preset = data?.find((n) => n.instalmentId === presetId) ?? null;
   useEffect(() => {
     if (preset !== null) onChange(preset);
@@ -346,7 +344,9 @@ function InstalmentChoice({
           الفاتورة: invoiceNameText(
             {
               invoiceNumber: n.invoiceNumber,
-              openingBalance: n.isOpeningBalance ? { oldReference: null } : null,
+              openingBalance: n.isOpeningBalance
+                ? { oldReference: null }
+                : null,
             },
             t,
           ),

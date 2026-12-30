@@ -98,7 +98,8 @@ export function InvoiceCollectionControls({
    * and the bank's reference. So a cell shows its one named button and the caller opens the same
    * panel, told which of the two acts it was opened for.
    */
-  receiptForm: 'inline' | { openPanel: (act: 'receipt' | 'remittance') => void };
+  receiptForm:
+    'inline' | { openPanel: (act: 'receipt' | 'remittance') => void };
   /** A panel opened for one act draws that act alone. Absent draws whatever the invoice waits for. */
   only?: 'receipt' | 'remittance';
   /*
@@ -216,9 +217,7 @@ export function InvoiceCollectionControls({
       {/* ⛔ `canRecordRemittance`, NOT `canRecordReceipt` — the route requires `remittance.record`
           and `FinanceSection` gated this on the receipt code, so it was a button that could only
           403 for a holder of one and not the other. See the header. */}
-      {canRecordRemittance &&
-      toRemit.length > 0 &&
-      receiptForm !== 'inline' ? (
+      {canRecordRemittance && toRemit.length > 0 && receiptForm !== 'inline' ? (
         <Button
           variant="secondary"
           size="sm"

@@ -165,7 +165,9 @@ export function InsurerTransferBoard() {
   }
 
   const open = groups.find((g) => g.insurerId === openFor) ?? null;
-  const picked = open ? open.rows.filter((r) => chosen.has(r.instalmentId)) : [];
+  const picked = open
+    ? open.rows.filter((r) => chosen.has(r.instalmentId))
+    : [];
   // The latest collection among what was chosen: the transfer cannot be dated before it.
   const notBefore = picked
     .map((r) => jordanDayOf(r.collectedAt))
@@ -381,7 +383,10 @@ export function InsurerTransferBoard() {
             style={financeFormStyle}
             submitTestId="record-insurer-transfer"
           >
-            <p style={cfQuietStyle} data-transfer-chosen={String(picked.length)}>
+            <p
+              style={cfQuietStyle}
+              data-transfer-chosen={String(picked.length)}
+            >
               {t('m8TrChosen', {
                 العدد: String(picked.length),
                 المبلغ: money(sumOf(picked)),

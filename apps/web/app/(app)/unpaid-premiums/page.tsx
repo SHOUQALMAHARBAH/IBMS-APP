@@ -79,7 +79,11 @@ function UnpaidPremiumsScreen() {
         </SettingsPage>
       ) : (
         <ErrorState
-          title={permissionRefusalAnyOf(t, 'm8UpAct', [...CODES])}
+          title={permissionRefusalAnyOf(t, 'm8UpAct', [
+            'receipt.record',
+            'uncollected-debt.close.request',
+            'uncollected-debt.close.approve',
+          ])}
           data-testid="unpaid-premiums-refused"
         />
       )}

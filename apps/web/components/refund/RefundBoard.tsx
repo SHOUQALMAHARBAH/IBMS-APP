@@ -105,7 +105,8 @@ export function RefundBoard({ keepPaperFor }: { keepPaperFor: string | null }) {
     keepPaperFor === null || answered
       ? undefined
       : data?.items.find((r) => r.id === keepPaperFor);
-  const panel = picked ?? (arrived ? { act: 'keep' as const, row: arrived } : null);
+  const panel =
+    picked ?? (arrived ? { act: 'keep' as const, row: arrived } : null);
   const close = () => {
     setPicked(null);
     setAnswered(true);
@@ -196,20 +197,22 @@ export function RefundBoard({ keepPaperFor }: { keepPaperFor: string | null }) {
             row={panel.row}
             busy={act.busy || gate.asking}
             onSend={(input) =>
-              void gate.ask(panel.row.customerId, (screeningWarningReason) =>
-                void act.run(async () => {
-                  const paid = await payRefund(panel.row.id, {
-                    ...input,
-                    ...(screeningWarningReason
-                      ? { screeningWarningReason }
-                      : {}),
-                  });
-                  done(
-                    t('m8RfPayDone', {
-                      المبلغ: ltrIsolate(formatMoney(paid.amount, language)),
-                    }),
-                  );
-                }),
+              void gate.ask(
+                panel.row.customerId,
+                (screeningWarningReason) =>
+                  void act.run(async () => {
+                    const paid = await payRefund(panel.row.id, {
+                      ...input,
+                      ...(screeningWarningReason
+                        ? { screeningWarningReason }
+                        : {}),
+                    });
+                    done(
+                      t('m8RfPayDone', {
+                        المبلغ: ltrIsolate(formatMoney(paid.amount, language)),
+                      }),
+                    );
+                  }),
               )
             }
           />
@@ -325,7 +328,11 @@ function RefundCard({
           {row.movements.map((m) => (
             <li key={m.id} style={cfListRowStyle} data-refund-movement={m.kind}>
               <span>
-                {t(m.fromBalance ? 'm8RfFromBalance' : MOVEMENT_KIND_LABEL[m.kind])}
+                {t(
+                  m.fromBalance
+                    ? 'm8RfFromBalance'
+                    : MOVEMENT_KIND_LABEL[m.kind],
+                )}
                 {' · '}
                 {formatDate(m.occurredOn, language)}
                 {m.means && !m.fromBalance ? ` · ${meansText(t, m.means)}` : ''}
@@ -508,7 +515,11 @@ function PayForm({
 }: {
   row: RefundRow;
   busy: boolean;
-  onSend: (input: { paidOn: string; means: string; reference?: string }) => void;
+  onSend: (input: {
+    paidOn: string;
+    means: string;
+    reference?: string;
+  }) => void;
 }) {
   const { t } = useLanguage();
   const [paidOn, setPaidOn] = useState(() => todayForDateInput());

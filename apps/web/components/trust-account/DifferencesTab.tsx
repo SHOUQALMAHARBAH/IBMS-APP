@@ -97,7 +97,11 @@ export function DifferencesTab({
               <div style={moneyHeadStyle}>
                 <h2 style={moneyNameStyle}>{differenceKindText(t, d.kind)}</h2>
                 <Badge tone={d.closedAt === null ? 'warning' : 'neutral'}>
-                  {t(d.closedAt === null ? 'm8DiffNeedsReview' : 'm8DiffIsClosed')}
+                  {t(
+                    d.closedAt === null
+                      ? 'm8DiffNeedsReview'
+                      : 'm8DiffIsClosed',
+                  )}
                 </Badge>
               </div>
               <p style={cfLineStyle}>

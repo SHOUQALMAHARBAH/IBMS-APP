@@ -53,11 +53,7 @@ interface TypedLine {
 }
 
 /** MODULE 8 item 14 — the bank's own statements, kept as they came and compared line by line. */
-export function StatementsTab({
-  canManage,
-}: {
-  canManage: boolean;
-}) {
+export function StatementsTab({ canManage }: { canManage: boolean }) {
   const { t, language } = useLanguage();
   const [uploading, setUploading] = useState(false);
   const act = useMoneyAct('m8StFailed');
@@ -237,7 +233,8 @@ function StatementForm({
       setRead(answer);
       if (answer.from) setPeriodFrom(answer.from);
       if (answer.to) setPeriodTo(answer.to);
-      if (!answer.readable) setLines((now) => (now.length > 0 ? now : [emptyLine(0)]));
+      if (!answer.readable)
+        setLines((now) => (now.length > 0 ? now : [emptyLine(0)]));
     });
   }
   const change = (row: number, part: Partial<TypedLine>) =>
@@ -293,7 +290,12 @@ function StatementForm({
         emptyLabel={t('m10ChooseOne')}
         testId="statement-account"
       />
-      <Field label={t('m8StFile')} name="file" hint={t('m8StFileHint')} required>
+      <Field
+        label={t('m8StFile')}
+        name="file"
+        hint={t('m8StFileHint')}
+        required
+      >
         {(props) => (
           <FileChoice
             control={props}

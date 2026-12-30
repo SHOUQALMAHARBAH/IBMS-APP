@@ -119,6 +119,8 @@ SWEEP = r"\borganization\.findMany\b"
 # Where a sweep's writes live when they are one call away. Measured, not guessed.
 HELPER_SOURCES = [
     os.path.join("packages", "db", "src", "default-org-units.ts"),
+    # MODULE 8 item 10 — the eleven kinds of art. 16/ي/٨, written at registration and by the seed.
+    os.path.join("packages", "db", "src", "premium-collection-barred-kinds.ts"),
 ]
 
 # A model a sweep writes that the cascade deliberately does not clear, with the reason. EMPTY today.

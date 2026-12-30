@@ -130,6 +130,34 @@ describe('a cheque received', () => {
     await o.expectAgrees();
   });
 
+  it('a cheque is written against a payment the customer still owes, and no other', async () => {
+    const invoice = await o.invoice({
+      parts: [
+        { amount: '500.000', dueDate: jordanDay(10) },
+        { amount: '680.000', dueDate: jordanDay(40) },
+      ],
+    });
+    const owed = () =>
+      o.read<{ instalmentId: string; left: string; dueDate: string }[]>(
+        `/cheques/instalments?customerId=${invoice.customerId}`,
+      );
+    const [first, second] = invoice.instalments;
+    expect(await owed()).toMatchObject([
+      { instalmentId: first.id, left: '500.000', dueDate: jordanDay(10) },
+      { instalmentId: second.id, left: '680.000', dueDate: jordanDay(40) },
+    ]);
+    // What a waiting cheque covers is not offered to a second one.
+    await o.done('/cheques', cheque(first.id, { amount: '500.000' }));
+    expect(await owed()).toMatchObject([
+      { instalmentId: second.id, left: '680.000' },
+    ]);
+    const reader = await o.get(
+      `/cheques/instalments?customerId=${invoice.customerId}`,
+      o.manager,
+    );
+    expect(reader.status).toBe(403);
+  });
+
   it('the report counts by the office’s own days: past, today, soon, later', async () => {
     const parts = ['100.000', '100.000', '100.000', '880.000'].map(
       (amount, i) => ({ amount, dueDate: jordanDay(10 + i) }),
@@ -171,9 +199,9 @@ describe('a cheque received', () => {
       });
     const answers = await Promise.all([press(), press()]);
     expect(answers.map((r) => r.status).sort()).toEqual([201, 409]);
-    const now = (await o.read(`/invoices/${invoice.id}`)) as {
-      collectedAmount: string;
-    };
+    const now = await o.read<{ collectedAmount: string }>(
+      `/invoices/${invoice.id}`,
+    );
     expect(now.collectedAmount).toBe('1180.000');
     await o.expectAgrees();
   });

@@ -17,7 +17,7 @@ import { jordanDay, transferToday } from './utils/transfer';
  */
 let app: INestApplication<App>;
 let o: MoneyOffice;
-let removeDays: () => Promise<void> = async () => undefined;
+let removeDays: () => Promise<void> = () => Promise.resolve();
 
 const REASON = 'العميل طلب ذلك كتابياً والمستند محفوظ في ملفه';
 interface Owed {

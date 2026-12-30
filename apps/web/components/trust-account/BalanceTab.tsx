@@ -111,7 +111,9 @@ export function BalanceTab({
               }
               tone={h.below > 0 ? 'alarm' : 'plain'}
               onOpen={() => onOpenHolder(h.holder)}
-              openLabel={t('m8TaOpenHolder', { لمن: t(HOLDER_LABEL[h.holder]) })}
+              openLabel={t('m8TaOpenHolder', {
+                لمن: t(HOLDER_LABEL[h.holder]),
+              })}
               data-trust-holder={h.holder}
             />
           ))}

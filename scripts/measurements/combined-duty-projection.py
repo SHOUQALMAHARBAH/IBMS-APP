@@ -78,6 +78,7 @@ BY_CALL_SITE = {
     ('data-sharing-approval.config.ts', 'row.combinedDutyAct'): 'DataSharingApproval_maker_checker_distinct',
     ('disposal-batch.config.ts', 'row.combinedDutyAct'): 'DisposalBatch_maker_checker_distinct',
     ('office-records.service.ts', 'row.combinedDutyAct'): 'BackupDeletionRequest_maker_checker_distinct',
+    ('unpaid-premium.service.ts', 'c.combinedDutyAct'): 'UncollectedDebtClosure_maker_checker_distinct',
     ('retention-schedule.config.ts', 'row.combinedDutyAct'): 'RetentionScheduleItem_maker_checker_distinct',
     # Two entries for ONE pair: this module has no view layer, so the controller projects — once for the
     # single-row handlers and once for the list. KYC is the other module shaped this way (§ 1.80).

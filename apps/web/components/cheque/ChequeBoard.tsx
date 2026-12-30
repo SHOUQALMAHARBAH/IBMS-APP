@@ -91,10 +91,7 @@ export function ChequeBoard({
       }),
     [state, direction, search, page],
   );
-  const { data, failed, busy, reload } = useMoneyData(
-    fetcher,
-    'm8ChLoadError',
-  );
+  const { data, failed, busy, reload } = useMoneyData(fetcher, 'm8ChLoadError');
   const money = (amount: string) => formatMoney(amount, language);
   const count = (n: number) => formatNumber(n, language);
 
@@ -125,7 +122,9 @@ export function ChequeBoard({
                 onOpen={() => {
                   setPage(0);
                   setDirection(d.direction);
-                  onState(waiting === 0 && d.returned > 0 ? 'returned' : 'waiting');
+                  onState(
+                    waiting === 0 && d.returned > 0 ? 'returned' : 'waiting',
+                  );
                 }}
                 openLabel={t('m8ChOpenDirection', {
                   الاتجاه: t(DIRECTION_LABEL[d.direction]),
@@ -186,7 +185,7 @@ export function ChequeBoard({
                 <Th numeric>{t('m7InsColAmount')}</Th>
                 <Th>{t('m8ChDueDate')}</Th>
                 <Th>{t('m8ChStatus')}</Th>
-                <Th>{t('m8ColAct')}</Th>
+                <Th>{t('m8ColActions')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -203,7 +202,9 @@ export function ChequeBoard({
                   <Td data-cell-label={t('m8ChFor')}>
                     <bdi>
                       {c.customerName ??
-                        (c.insurerName === null ? c.holderName : insurerWord(c))}
+                        (c.insurerName === null
+                          ? c.holderName
+                          : insurerWord(c))}
                     </bdi>
                     {c.invoiceId ? (
                       <p style={cfQuietStyle}>
@@ -272,7 +273,7 @@ export function ChequeBoard({
                       </p>
                     ) : null}
                   </Td>
-                  <Td data-cell-label={t('m8ColAct')}>
+                  <Td data-cell-label={t('m8ColActions')}>
                     <div style={cfRowStyle}>
                       {c.nextSteps.map((to) => (
                         <Button
@@ -343,9 +344,7 @@ export function ChequeBoard({
         onDone={(cheque) => {
           onRecording(null);
           onState('waiting');
-          act.say(
-            t('m8ChDone', { الرقم: ltrIsolate(cheque.chequeNumber) }),
-          );
+          act.say(t('m8ChDone', { الرقم: ltrIsolate(cheque.chequeNumber) }));
           void reload();
         }}
       />
@@ -389,9 +388,7 @@ function StepForm({
       {to === 'COLLECTED' ? (
         <p style={cfQuietStyle}>{t('m8ChCollectNote')}</p>
       ) : null}
-      {returned ? (
-        <p style={cfQuietStyle}>{t('m8ChReturnNote')}</p>
-      ) : null}
+      {returned ? <p style={cfQuietStyle}>{t('m8ChReturnNote')}</p> : null}
       <DateField
         label={t('m8ColDay')}
         name="occurredOn"

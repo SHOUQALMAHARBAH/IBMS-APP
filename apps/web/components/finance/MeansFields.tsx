@@ -145,7 +145,11 @@ export function MeansFields({
         )}
       </Field>
       {chosen?.party ? (
-        <Field label={t(meansPartyLabel(chosen.means))} name="meansParty" required>
+        <Field
+          label={t(meansPartyLabel(chosen.means))}
+          name="meansParty"
+          required
+        >
           {(props) => (
             <TextInput
               {...props}
@@ -183,8 +187,7 @@ export function MeansFields({
       ) : null}
       {chosen?.cheque && state.way === 'out' ? (
         <Note tone="info" data-testid={`${testId}-cheque-first`}>
-          {t('m8MeansChequeFirst')}{' '}
-          <Link href="/cheques">{t('m8ChNav')}</Link>
+          {t('m8MeansChequeFirst')} <Link href="/cheques">{t('m8ChNav')}</Link>
         </Note>
       ) : null}
     </>

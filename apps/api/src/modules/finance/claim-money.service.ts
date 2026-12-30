@@ -214,7 +214,7 @@ export class ClaimMoneyService {
   private async view(claim: ClaimMoneyRow) {
     const insurer = resolveInsurerNamePair(claim.policy.insurer);
     const money = claim.claimMoney;
-    const decision = claim.companyDecisions[0] ?? null;
+    const told = lastDecision(claim);
     const due = await this.dueOn(claim);
     return {
       claimId: claim.id,
@@ -225,12 +225,12 @@ export class ClaimMoneyService {
       policyNumber: claim.policy.policyNumber,
       insurerName: insurer.name,
       insurerNameAr: insurer.nameAr,
-      decidedAmount: decision?.approvedAmount
-        ? formatMoney(decision.approvedAmount)
+      decidedAmount: told?.approvedAmount
+        ? formatMoney(told.approvedAmount)
         : null,
-      decidedOn: decision && isoDay(decision.decidedOn),
+      decidedOn: told && isoDay(told.decidedOn),
       /** The way the claims employee said it would go, or null where he said none. */
-      expectedThroughOffice: decision?.moneyThroughOffice ?? null,
+      expectedThroughOffice: told?.moneyThroughOffice ?? null,
       money: money && {
         throughOffice: money.throughOffice,
         amount: formatMoney(money.amount),
@@ -258,7 +258,7 @@ export class ClaimMoneyService {
   /** The money comes after the company decided it, and the day has come. */
   private dayAfterDecision(claim: ClaimMoneyRow, text: string): Date {
     const day = moneyDay(text);
-    const decidedOn = claim.companyDecisions[0]?.decidedOn;
+    const decidedOn = lastDecision(claim)?.decidedOn;
     if (decidedOn && day.getTime() < decidedOn.getTime()) {
       throw new UnprocessableEntityException(
         refusal(
@@ -353,8 +353,14 @@ export class ClaimMoneyService {
   }
 }
 
+/** What the company decided last. The rows arrive newest first. */
+function lastDecision(claim: ClaimMoneyRow) {
+  const [latest] = claim.companyDecisions;
+  return latest ?? null;
+}
+
 function decidedAmount(claim: ClaimMoneyRow): Prisma.Decimal {
-  return quantizeMoney(claim.companyDecisions[0]?.approvedAmount ?? '0');
+  return quantizeMoney(lastDecision(claim)?.approvedAmount ?? '0');
 }
 
 function positive(text: string): Prisma.Decimal {

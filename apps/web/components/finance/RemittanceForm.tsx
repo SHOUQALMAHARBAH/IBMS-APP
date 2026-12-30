@@ -124,7 +124,9 @@ export function RemittanceForm({
       <TransferFields
         fields={fields}
         notBefore={
-          instalment.collectedAt ? jordanDayOf(instalment.collectedAt) : undefined
+          instalment.collectedAt
+            ? jordanDayOf(instalment.collectedAt)
+            : undefined
         }
       />
     </ActForm>

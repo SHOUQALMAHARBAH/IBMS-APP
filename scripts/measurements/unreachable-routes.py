@@ -700,7 +700,12 @@ if _positional:
 #    routes had been reachable from nothing since the Q9 work — decision 170's «built and
 #    hidden» — and `resolved`, her ruling's FALLBACK half, which the by-verb pass is what
 #    found missing. ⛔ A ratchet may only FALL.
-UNREACHED_BY_PATH_BUDGET = 10
+# 10 -> 3 on 2026-12-30, module 8 (decision 241, left from module 7 item 7): six old routes nothing
+# called are deleted with their reasons in `docs/module-08-walk.md`, and
+# `GET /legal-values/:code/history` has its screen on `/office-legal-values`. The three left map an
+# insurer's official form for EVERY office (`insurer.form.map`). They are the company's own act,
+# so they wait for the company's side of the system (module 19); the office's own copy is decision 204's.
+UNREACHED_BY_PATH_BUDGET = 3
 
 # The second figure. 9 here against 19 in the verb-aware pass, and the gap is the point: this pass is
 # verb-agnostic, so a route reads as addressed whenever ANY verb on its path is called live —
@@ -720,7 +725,8 @@ UNREACHED_BY_PATH_BUDGET = 10
 # its DTO and the client helper `scheduleReview` — so it left the bucket by leaving the api.
 # 5 -> 4 on 2026-12-29, module 12 item 5: `POST /service-requests/:id/assign` has its screen —
 # the hand-over panel on the customer-requests list calls `assignServiceRequest`.
-DEAD_ONLY_BY_PATH_BUDGET = 4
+# 4 -> 0 on 2026-12-30, module 8: the four helpers nothing called are gone.
+DEAD_ONLY_BY_PATH_BUDGET = 0
 # 11 -> 10 in the same move. `provider.controller.ts` leaves the list entirely, which is also the
 # controller whose TWO `@Controller` prefixes failure mode 6 collapsed into one — so the file that
 # produced both of this measurement's known defects is the file both fixes remove from the findings.
@@ -761,7 +767,8 @@ DEAD_ONLY_BY_PATH_BUDGET = 4
 # ⚠️ 8 → 7 IN MESSAGE 75 ROW 2, lowered in the commit that earned it: the
 #    office-insurer-form controller has a caller now, and the controller count is gated
 #    beside the route count because the two can move in opposite directions.
-UNREACHED_CONTROLLER_BUDGET = 6
+# 6 -> 1 on 2026-12-30, module 8, with the fall above.
+UNREACHED_CONTROLLER_BUDGET = 1
 
 # Blank is not zero, in BOTH tables. A route parser that breaks reports zero unreached (nothing to
 # compare) and a web parser that breaks reports every route unreached — so the floor is on both

@@ -359,7 +359,8 @@ SITE = re.compile(r"style=\{\{")
 # of their own whose styles are tokens in `contract.styles.ts`.
 # 466 -> 465 the same day, with module 16 beside it.
 # lower again with module 11 beside it: the continuity plans' and the leaver's forms take shared styles.
-SCREEN_BUDGET = 460
+# 460 -> 459 on 2026-12-30, module 8: the refund's pay button left the opportunity page.
+SCREEN_BUDGET = 459
 # 1099 -> 1083: the sixteen redundant table scrollers (finding 7). `Table` has carried its own
 # `overflow-x: auto` with `tabIndex={0}` since batch 3, so an UNFOCUSABLE wrapper around it was
 # batch 3's keyboard trap one level out — and axe cannot see it, because it raises

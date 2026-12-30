@@ -5,7 +5,6 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
-import type { InvoiceSeries } from '@ibms/db';
 import { refusal } from '../../common/domain-refusal-codes';
 import {
   compareMoney,
@@ -791,13 +790,7 @@ export class TrustAccountService {
       };
     } catch (err) {
       if (err instanceof StatementRefused) {
-        throw new UnprocessableEntityException(
-          refusal(
-            err.code,
-            `The bank's file was not read: ${err.code}.`,
-            err.line === undefined ? undefined : { السطر: err.line },
-          ),
-        );
+        throw statementNotRead(err);
       }
       throw err;
     }
@@ -918,4 +911,39 @@ export function differenceView(d: DifferenceRow) {
     closedByName: d.closedBy?.fullName ?? null,
     closeReason: d.closeReason,
   };
+}
+
+/** Why the bank's file was not read, with the line where the reader stopped. */
+function statementNotRead(err: StatementRefused): UnprocessableEntityException {
+  switch (err.code) {
+    case 'STATEMENT_HEADINGS_NOT_FOUND':
+      return new UnprocessableEntityException(
+        refusal(
+          'STATEMENT_HEADINGS_NOT_FOUND',
+          'The file has no row of headings that names a day and an amount.',
+        ),
+      );
+    case 'STATEMENT_LINE_NOT_READABLE':
+      return new UnprocessableEntityException(
+        refusal(
+          'STATEMENT_LINE_NOT_READABLE',
+          'A line of the file has a day or an amount that cannot be read.',
+          { السطر: err.line ?? 0 },
+        ),
+      );
+    case 'STATEMENT_HAS_NO_LINES':
+      return new UnprocessableEntityException(
+        refusal(
+          'STATEMENT_HAS_NO_LINES',
+          'The file has headings and no lines under them.',
+        ),
+      );
+    default:
+      return new UnprocessableEntityException(
+        refusal(
+          'STATEMENT_FILE_NOT_READABLE',
+          "The bank's file could not be opened.",
+        ),
+      );
+  }
 }

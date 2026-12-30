@@ -581,7 +581,6 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'recommendation.draft',
       'recommendation.send',
       'refund.approve',
-      'refund.disburse',
       'remittance.record',
     ],
   },
@@ -860,6 +859,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'job-title.manage',
     ],
   },
+  '/settings/money': {
+    labelKey: 'm8MsNav',
+    codes: [
+      'money-settings.manage',
+    ],
+  },
   '/settings/office-copy': {
     labelKey: 'navOfficeCopy',
     codes: [
@@ -968,6 +973,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'm8TaNav',
     codes: [
       'reconciliation-exception.investigate',
+      'reconciliation-exception.resolve',
       'trust-account.manage',
       'trust-account.read',
     ],

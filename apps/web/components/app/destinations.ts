@@ -329,11 +329,6 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // exists, and it belongs next to the policy a claim is made against —
       // Policy -> Claims -> Renewals is the lifecycle order.
       { href: '/claims', icon: 'alert', labelKey: 'navClaims', permissions: ['claim.read'] },
-      /*
-       * MODULE 10 — what the office itself decides about claims: the papers it requires per line,
-       * its own «راكد» limit, and passing on the claims of an employee who left. Any of the three
-       * codes opens it, and each tab is asked for only by its own holders.
-       */
       {
         // Module 8 items 3 and 10 — the means the office uses, and the kinds whose premium is not collected.
         href: '/settings/money',
@@ -341,6 +336,11 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         labelKey: 'm8MsNav',
         permissions: ['money-settings.manage'],
       },
+      /*
+       * MODULE 10 — what the office itself decides about claims: the papers it requires per line,
+       * its own «راكد» limit, and passing on the claims of an employee who left. Any of the three
+       * codes opens it, and each tab is asked for only by its own holders.
+       */
       {
         href: '/settings/claims',
         icon: 'settings',
