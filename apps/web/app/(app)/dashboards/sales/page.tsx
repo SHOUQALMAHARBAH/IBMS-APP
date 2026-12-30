@@ -411,7 +411,7 @@ export default function SalesDashboardPage() {
 
           <section style={sectionStyle}>
             <h2>{t('kpiLeads')}</h2>
-            <div style={{ display: 'flex', gap: '2rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2rem' }}>
               <div>
                 <div style={statStyle}>{summary.leads.newLeadsCount}</div>
                 <div>{t('dsalNewLeads')}</div>
@@ -453,7 +453,7 @@ export default function SalesDashboardPage() {
 
           <section style={sectionStyle}>
             <h2>{t('dsalPremiumWritten')}</h2>
-            <div style={{ display: 'flex', gap: '2rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2rem' }}>
               <div>
                 <div style={statStyle}>
                   {formatMoney(summary.premiumWritten.newJod, language)}
@@ -508,7 +508,7 @@ export default function SalesDashboardPage() {
 
           <section style={sectionStyle}>
             <h2>{t('dsalCrossSellConversion')}</h2>
-            <div style={{ display: 'flex', gap: '2rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2rem' }}>
               <div>
                 <div style={statStyle}>{summary.crossSell.totalCount}</div>
                 <div>{t('dsalOpportunities')}</div>
@@ -548,7 +548,7 @@ export default function SalesDashboardPage() {
 
           <section style={sectionStyle}>
             <h2>{t('dsalUpSellConversion')}</h2>
-            <div style={{ display: 'flex', gap: '2rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2rem' }}>
               <div>
                 <div style={statStyle}>{summary.upSell.totalCount}</div>
                 <div>{t('dsalRecommendations')}</div>

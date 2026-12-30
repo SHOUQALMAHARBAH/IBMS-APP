@@ -61,6 +61,7 @@ import {
   rwNameCellStyle,
   rwRowActsStyle,
   rwSectionStyle,
+  rwTextLinkStyle,
 } from '../../../../components/renewal/renewal-work.styles';
 
 /*
@@ -247,6 +248,7 @@ export default function RenewalWindowPage() {
                     <Link
                       href="/sla-policies"
                       prefetch={false}
+                      style={rwTextLinkStyle}
                       data-testid="renewal-window-durations-link"
                     >
                       {t('m18wWinOpenDurations')}

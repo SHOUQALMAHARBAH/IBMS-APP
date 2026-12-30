@@ -3,6 +3,7 @@ import type { App } from 'supertest/types';
 import { prisma as rawPrisma } from '@ibms/db';
 
 import {
+  createCorporateCustomer,
   ensureInsurersForOrg,
   getAs,
   isHalted,
@@ -169,7 +170,10 @@ export async function seedDemoModule18(
     )
       .sort((x, y) => x._count.policies - y._count.policies)
       .slice(0, RENEWALS_WANTED - pool.length);
-    for (const [i, customer] of customers.entries()) {
+    const place = async (
+      customer: { id: string; legalName: string },
+      i: number,
+    ) => {
       await runFullPipeline(
         app,
         actors,
@@ -185,11 +189,24 @@ export async function seedDemoModule18(
           },
         },
       );
+    };
+    const sweepAgain = async () => {
+      await attempt(tally, 'm18SweepAgain', () =>
+        postAs(app, token, '/renewal-cases/detect', {}),
+      );
+      pool = await readPool();
+    };
+    for (const [i, customer] of customers.entries()) await place(customer, i);
+    await sweepAgain();
+    // The third office has five companies in all: what is still short comes from new ones.
+    const short = RENEWALS_WANTED - pool.length;
+    for (let i = 0; i < short; i += 1) {
+      const customer = await attempt(tally, 'm18NewCompany', () =>
+        createCorporateCustomer(app, actors),
+      );
+      if (customer) await place(customer, i);
     }
-    await attempt(tally, 'm18SweepAgain', () =>
-      postAs(app, token, '/renewal-cases/detect', {}),
-    );
-    pool = await readPool();
+    if (short > 0) await sweepAgain();
   }
   report.open = pool.length;
   if (pool.length === 0) {

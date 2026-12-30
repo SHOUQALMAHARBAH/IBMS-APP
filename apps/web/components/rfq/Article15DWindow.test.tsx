@@ -38,7 +38,7 @@ function options(part: Partial<Article15DOptions>): Article15DOptions {
     mayDeclare: true,
     evidence: [],
     window: {
-      title: 'المادة ١٥/د',
+      title: 'المادة 15/د',
       text: 'نص المستشار',
       reasonHint: 'السبب',
       acknowledgement: 'إقرار',
@@ -83,7 +83,7 @@ describe('art. 15/د — the group medical exemption whose years are used up', (
   it('says so beside the exemptions, naming the article, and offers the other exemptions only', () => {
     draw(options({ groupMedicalYearsUsedUp: true }));
     expect(usedUp()?.textContent).toBe(translate('AR', 'm18wA15dYearsUsedUp'));
-    expect(usedUp()?.textContent).toContain('المادة ١٥/د');
+    expect(usedUp()?.textContent).toContain('المادة 15/د');
     expect(offered()).toEqual(['AT_CUSTOMER_REQUEST']);
   });
 

@@ -143,10 +143,45 @@ export async function picture(page: Page, name: string): Promise<void> {
         message: `${name} at ${width}: drawn past the edge`,
       })
       .toEqual([]);
+    // A row of figures runs past the window without any of the boxes above: the page itself says so.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const main = document.querySelector('main');
+            return Math.max(
+              document.documentElement.scrollWidth - window.innerWidth,
+              main ? main.scrollWidth - main.clientWidth : 0,
+            );
+          }),
+        { message: `${name} at ${width}: wider than the window` },
+      )
+      .toBeLessThanOrEqual(1);
     if (process.env.MODULE_18_PICTURES !== '1') continue;
+    if (!(await page.getByRole('dialog').first().isVisible())) {
+      // From its top; at 1440 the page scrolls inside its own frame, so the window is made as tall.
+      const tall = await page.evaluate(() => {
+        const main = document.querySelector('main');
+        for (const el of [document.scrollingElement, main, main?.parentElement])
+          el?.scrollTo({ top: 0 });
+        return Math.max(
+          main?.scrollHeight ?? 0,
+          main?.parentElement?.scrollHeight ?? 0,
+        );
+      });
+      if (width === 1440)
+        await page.setViewportSize({
+          width,
+          height: Math.min(Math.max(height, tall + 60), 2400),
+        });
+    }
     await settleLive(page);
     await page.waitForFunction(() =>
-      document.getAnimations().every((a) => a.playState !== 'running'),
+      document
+        .getAnimations()
+        // One that never ends is a mark that pulses, not a panel on its way in.
+        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+        .every((a) => a.playState !== 'running'),
     );
     const panel = await page.getByRole('dialog').first().isVisible();
     const tall = await page.evaluate(() => document.body.scrollHeight);

@@ -74,7 +74,11 @@ async function atBothWidths(page: Page, name: string): Promise<void> {
       .toEqual([]);
     // A side panel slides in: the picture is taken once it has stopped.
     await page.waitForFunction(() =>
-      document.getAnimations().every((a) => a.playState !== 'running'),
+      document
+        .getAnimations()
+        // One that never ends is a mark that pulses, not a panel on its way in.
+        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+        .every((a) => a.playState !== 'running'),
     );
     if (process.env.MODULE_18_PICTURES === '1') {
       await page.screenshot({

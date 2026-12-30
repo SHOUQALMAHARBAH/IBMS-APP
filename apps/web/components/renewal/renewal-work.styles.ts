@@ -44,6 +44,12 @@ export const rwFigureLinkStyle: CSSProperties = {
   textDecoration: 'underline',
 };
 
+/** A link inside a sentence, told apart from the words round it. */
+export const rwTextLinkStyle: CSSProperties = {
+  color: 'var(--ink-brand)',
+  textDecoration: 'underline',
+};
+
 /** The two acts of one line of the window table, side by side, wrapping on a phone. */
 export const rwRowActsStyle: CSSProperties = {
   display: 'flex',

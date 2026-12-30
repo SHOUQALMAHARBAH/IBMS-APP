@@ -441,9 +441,6 @@ export default function PolicyDetailPage() {
             </div>
           </div>
         </div>
-        {/* MODULE 18 ITEM 5 (art. 16/م) — that the customer was told when this policy ends, beside
-            its dates. It draws nothing for a reader with neither renewal code. */}
-        <PolicyEndNotices policyId={policy.id} />
       <div style={detailSectionStyle}>
         <div style={profileGridStyle}>
           {/* ROWS 16 AND 71 — fixed 2026-11-06 (module 0-c batch 6).
@@ -486,6 +483,9 @@ export default function PolicyDetailPage() {
           )}
         </div>
       </div>
+            {/* MODULE 18 ITEM 5 (art. 16/م) — that the customer was told when this policy ends. After
+                its facts, so it does not cut them in two; nothing for a reader with neither code. */}
+            <PolicyEndNotices policyId={policy.id} />
             <PolicyTerms schedules={policy.schedules} />
           </div>
         ) : null}

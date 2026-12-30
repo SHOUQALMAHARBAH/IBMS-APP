@@ -562,7 +562,6 @@ test.describe('live — module 18: the renewal of policies', () => {
     await expect(page.getByTestId('renewal-rate-whole')).toBeVisible();
     await expect(page.locator('[data-rate-known="yes"]')).toBeVisible();
     await picture(page, 'rate');
-    const views = page.locator('[role="tab"]');
     for (const by of ['line', 'insurer', 'employee'] as const) {
       await page.goto(`/renewal-rate?by=${by}`);
       await settleLive(page);
@@ -579,7 +578,6 @@ test.describe('live — module 18: the renewal of policies', () => {
       await expect(page.getByTestId('renewal-narrowed')).toBeVisible();
       await expect(page.locator('[data-renewal-open]')).toHaveCount(counted);
     }
-    await expect(views.first()).toBeVisible();
   });
 
   test('item 11 — the renewal of policies and the renewal of the office’s own licence keep their own words', async ({

@@ -136,6 +136,8 @@ Each has a test that fails without the repair, unless the row says otherwise.
 | F12 | the last day of an office's copy could be moved by the api's own role | the review |
 | F13 | raw role codes beside «one person did both» on every record | item 7 of decision 242 |
 | F14 | the demo's third office had two renewals for ten states, and one state was sent under a word the api does not know | the demo rebuilt from nothing |
+| F15 | the sales board's four rows of figures ran past a phone's window (518 wide at 390) | the pictures |
+| F16 | the card about telling the customer cut the policy's facts in two; it stands after them now, and a link inside a sentence is told apart from its words | the pictures |
 
 ## The full live walk
 
