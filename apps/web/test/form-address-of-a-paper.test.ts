@@ -1,10 +1,16 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  BOX_NAME_PATTERN,
-  FORM_PATH_PATTERN,
-} from '../../api/src/modules/paper/unsaved-paper.config';
+
+// Loaded by its path: the image of the web is built, and its tests type-checked, without the api.
+const apiRule = join(
+  __dirname,
+  '../../api/src/modules/paper/unsaved-paper.config.ts',
+);
+const { BOX_NAME_PATTERN, FORM_PATH_PATTERN } = (await import(apiRule)) as {
+  BOX_NAME_PATTERN: RegExp;
+  FORM_PATH_PATTERN: RegExp;
+};
 
 /**
  * A FILE BOX SENDS ITS FORM'S ADDRESS, AND THE API REFUSES AN ADDRESS OF ANOTHER SHAPE — together with
