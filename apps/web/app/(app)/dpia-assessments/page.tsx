@@ -17,6 +17,7 @@ import {
   type DpiaStage,
 } from '../../../lib/pdpl/dpia-assessment-api';
 import { getDpiaScreening } from '../../../lib/pdpl/dpia-screening-api';
+import { UnsavedLeaveDialog } from '../../../components/dpia/UnsavedLeaveGuard';
 import {
   DPIA_ROW_COUNT,
   DPIA_STAGE_LABEL,
@@ -68,6 +69,10 @@ export default function DpiaAssessmentsPage() {
   const [origin, setOrigin] = useState<'found' | 'gone' | null>(null);
   const [panelError, setPanelError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  /* OWNER DECISION 242/6 — closing the panel over a subject that was typed asks first. `fetched`
+     is what the screening put in the box: text nobody typed is not text to lose. */
+  const [fetched, setFetched] = useState('');
+  const [askingToClose, setAskingToClose] = useState(false);
 
   // Only the newest question may answer: an earlier one can arrive after it.
   const asked = useRef(0);
@@ -116,6 +121,7 @@ export default function DpiaAssessmentsPage() {
         // The panel says the subject could not be fetched and leaves the box to be written.
       }
       setSubject(found.slice(0, SUBJECT_MAX));
+      setFetched(found.slice(0, SUBJECT_MAX));
       setOrigin(found === '' ? 'gone' : 'found');
       setPanelOpen(true);
     })();
@@ -139,7 +145,11 @@ export default function DpiaAssessmentsPage() {
     setStarting(true);
     setPanelError(null);
     try {
-      const made = await createDpiaAssessment(subject.trim());
+      // OWNER DECISION 242/6 — opened from a screening that was found: each then names the other.
+      const made = await createDpiaAssessment(
+        subject.trim(),
+        origin === 'found' && screeningId !== null ? screeningId : undefined,
+      );
       router.push(`/dpia-assessments/${made.id}`);
     } catch (err) {
       setPanelError(actionErrorText(err, t, 'm11dDpiaActError'));
@@ -160,6 +170,7 @@ export default function DpiaAssessmentsPage() {
               variant="primary"
               onClick={() => {
                 setOrigin(null);
+                setFetched(subject);
                 setPanelError(null);
                 setPanelOpen(true);
               }}
@@ -244,7 +255,11 @@ export default function DpiaAssessmentsPage() {
             open: panelOpen,
             heading: t('m11dDpiaNew'),
             closeLabel: t('commonClose'),
-            onClose: () => setPanelOpen(false),
+            onClose: () => {
+              if (subject.trim() === fetched.trim() || starting)
+                setPanelOpen(false);
+              else setAskingToClose(true);
+            },
             error: panelError,
             children: (
               <ActForm
@@ -286,6 +301,15 @@ export default function DpiaAssessmentsPage() {
               </ActForm>
             ),
           },
+        }}
+      />
+      <UnsavedLeaveDialog
+        open={askingToClose}
+        onStay={() => setAskingToClose(false)}
+        onLeave={() => {
+          setAskingToClose(false);
+          setSubject(fetched);
+          setPanelOpen(false);
         }}
       />
     </main>

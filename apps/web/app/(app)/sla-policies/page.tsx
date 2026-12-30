@@ -412,8 +412,9 @@ export default function SlaPoliciesPage() {
                         busy={busy}
                         canUpdate={canUpdate && !p.durationLocked}
                         canDeactivate={canDeactivate}
-                        onSaved={() =>
+                        onSaved={(savedDraft) =>
                           setDrafts((d) => {
+                            if (d[p.id] !== savedDraft) return d;
                             const next = { ...d };
                             delete next[p.id];
                             return next;

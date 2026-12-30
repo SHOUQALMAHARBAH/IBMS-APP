@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { addBusinessDays } from '../../common/business-days.util';
 import {
   classifyRenewalCaseForRetention,
   deriveRetentionCaseView,
@@ -17,6 +18,12 @@ import {
  * the week stopped being a constant and became an organisation's answer.
  */
 const JORDAN_WEEK = { weekendDays: [5, 6], holidays: new Set<string>() };
+/*
+ * MODULE 18 ITEM 2 — the thirty working days are the OFFICE's row now, handed in. This is that
+ * row's first value on the same week, so every claim below is the one it always was.
+ */
+const IDLE_AFTER = (days: number) => (from: Date) =>
+  addBusinessDays(from, days, JORDAN_WEEK);
 const NOW = new Date('2026-09-04T00:00:00.000Z');
 // Well past the 30-business-day threshold from NOW.
 const LONG_AGO = new Date('2026-06-01T00:00:00.000Z');
@@ -29,7 +36,7 @@ describe('classifyRenewalCaseForRetention (Process 46)', () => {
       classifyRenewalCaseForRetention(
         { status: 'LAPSED', triggeredAt: RECENTLY },
         NOW,
-        JORDAN_WEEK,
+        IDLE_AFTER(30),
       ),
     ).toBe('lapse_risk');
   });
@@ -39,7 +46,7 @@ describe('classifyRenewalCaseForRetention (Process 46)', () => {
       classifyRenewalCaseForRetention(
         { status: 'RENEWAL_DUE', triggeredAt: LONG_AGO },
         NOW,
-        JORDAN_WEEK,
+        IDLE_AFTER(30),
       ),
     ).toBe('renewal_inactivity');
   });
@@ -55,7 +62,7 @@ describe('classifyRenewalCaseForRetention (Process 46)', () => {
         classifyRenewalCaseForRetention(
           { status, triggeredAt: LONG_AGO },
           NOW,
-          JORDAN_WEEK,
+          IDLE_AFTER(30),
         ),
       ).toBe('renewal_inactivity');
     }
@@ -66,7 +73,28 @@ describe('classifyRenewalCaseForRetention (Process 46)', () => {
       classifyRenewalCaseForRetention(
         { status: 'RENEWAL_DUE', triggeredAt: RECENTLY },
         NOW,
-        JORDAN_WEEK,
+        IDLE_AFTER(30),
+      ),
+    ).toBeNull();
+  });
+
+  it('module 18 item 2: the same case is idle for an office that waits 10 days and not for one that waits 90', () => {
+    const triggeredAt = new Date('2026-08-03T00:00:00.000Z');
+    const open = { status: 'IN_PROGRESS' as const, triggeredAt };
+    expect(classifyRenewalCaseForRetention(open, NOW, IDLE_AFTER(10))).toBe(
+      'renewal_inactivity',
+    );
+    expect(
+      classifyRenewalCaseForRetention(open, NOW, IDLE_AFTER(90)),
+    ).toBeNull();
+  });
+
+  it('module 18 item 2: an office with no such row in force has no idle case — no figure of the code stands in', () => {
+    expect(
+      classifyRenewalCaseForRetention(
+        { status: 'RENEWAL_DUE', triggeredAt: LONG_AGO },
+        NOW,
+        () => null,
       ),
     ).toBeNull();
   });
@@ -76,7 +104,7 @@ describe('classifyRenewalCaseForRetention (Process 46)', () => {
       classifyRenewalCaseForRetention(
         { status: 'RENEWED', triggeredAt: LONG_AGO },
         NOW,
-        JORDAN_WEEK,
+        IDLE_AFTER(30),
       ),
     ).toBeNull();
   });
@@ -86,7 +114,7 @@ describe('classifyRenewalCaseForRetention (Process 46)', () => {
       classifyRenewalCaseForRetention(
         { status: 'CANCELLED', triggeredAt: LONG_AGO },
         NOW,
-        JORDAN_WEEK,
+        IDLE_AFTER(30),
       ),
     ).toBeNull();
   });

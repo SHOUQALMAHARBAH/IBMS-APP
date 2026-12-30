@@ -27,6 +27,12 @@ import { MODULE11_AUDIT } from './translations/module11-audit';
 import { MODULE11_DPIA } from './translations/module11-dpia';
 import { MODULE11_RIGHTS } from './translations/module11-rights';
 import { MODULE11_STAFF } from './translations/module11-staff';
+import { MODULE18_LEFT_A } from './translations/module18-left-a';
+import { MODULE18_LEFT_B } from './translations/module18-left-b';
+import { MODULE18_LEFT_C } from './translations/module18-left-c';
+import { MODULE18_RENEWAL } from './translations/module18-renewal';
+import { MODULE18_RENEWAL_RECORD } from './translations/module18-renewal-record';
+import { MODULE18_RENEWAL_WORK } from './translations/module18-renewal-work';
 import { MODULE19_PART0 } from './translations/module19-part0';
 import { MODULE19_OFFICE } from './translations/module19-office';
 import { MODULE19_COMPANY } from './translations/module19-company';
@@ -113,6 +119,12 @@ describe('the merged dictionary', () => {
     'module11-dpia.ts': MODULE11_DPIA,
     'module11-rights.ts': MODULE11_RIGHTS,
     'module11-staff.ts': MODULE11_STAFF,
+    'module18-left-a.ts': MODULE18_LEFT_A,
+    'module18-left-b.ts': MODULE18_LEFT_B,
+    'module18-left-c.ts': MODULE18_LEFT_C,
+    'module18-renewal.ts': MODULE18_RENEWAL,
+    'module18-renewal-record.ts': MODULE18_RENEWAL_RECORD,
+    'module18-renewal-work.ts': MODULE18_RENEWAL_WORK,
     'module19-part0.ts': MODULE19_PART0,
     'module19-office.ts': MODULE19_OFFICE,
     'module19-company.ts': MODULE19_COMPANY,

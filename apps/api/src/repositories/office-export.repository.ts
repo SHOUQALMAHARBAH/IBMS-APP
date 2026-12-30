@@ -43,6 +43,7 @@ const EXPORT_SELECT = {
   requestedAt: true,
   finishedAt: true,
   failedAt: true,
+  fileDeletedAt: true,
   parts: {
     select: {
       id: true,
@@ -137,27 +138,43 @@ export class OfficeExportRepository {
     });
   }
 
-  /** How many identities this office has erased. The same number at the end means nobody since. */
-  erasedCustomers(): Promise<number> {
-    return this.prisma.client.customer.count({
-      where: { identityErasedAt: { not: null } },
-    });
+  /**
+   * How many identities this office has erased — customers, and the leads who never became one
+   * (OWNER DECISION 242/1): a copy holds both. The same number at the end means nobody since.
+   */
+  async erasedIdentities(): Promise<number> {
+    const [customers, leads] = await Promise.all([
+      this.prisma.client.customer.count({
+        where: { identityErasedAt: { not: null } },
+      }),
+      this.prisma.client.lead.count({
+        where: { identityErasedAt: { not: null } },
+      }),
+    ]);
+    return customers + leads;
   }
 
   /**
-   * The erasure locks the customer's row and then empties every copy it can see. Holding every
-   * customer's row here means it either ran before, and the count says so, or waits for this part to
-   * be committed and empties it too. ⛔ Without the lock a part written in between would keep him.
+   * The erasure locks the customer's row, or the lead's, and then empties every copy it can see.
+   * Holding every customer's row and every lead's here means it either ran before, and the count
+   * says so, or waits for this part to be committed and empties it too. ⛔ Without the lock a part
+   * written in between would keep him. Customers first, then leads: the erasure of a customer writes
+   * over his lead after it has locked him, so the two never wait for each other.
    */
   private async nobodyErasedSince(
     tx: TenantTransactionClient,
     erasedAtStart: number,
   ): Promise<void> {
-    const rows = await tx.$queryRaw<{ n: bigint }[]>`
+    const customers = await tx.$queryRaw<{ n: bigint }[]>`
       SELECT count(*) AS n FROM (
         SELECT "identityErasedAt" FROM "Customer" ORDER BY "id" FOR SHARE
       ) c WHERE c."identityErasedAt" IS NOT NULL`;
-    if (Number(rows[0]?.n ?? 0) !== erasedAtStart) throw new ErasedMeanwhile();
+    const leads = await tx.$queryRaw<{ n: bigint }[]>`
+      SELECT count(*) AS n FROM (
+        SELECT "identityErasedAt" FROM "Lead" ORDER BY "id" FOR SHARE
+      ) l WHERE l."identityErasedAt" IS NOT NULL`;
+    const erasedNow = Number(customers[0]?.n ?? 0) + Number(leads[0]?.n ?? 0);
+    if (erasedNow !== erasedAtStart) throw new ErasedMeanwhile();
   }
 
   async addPart(

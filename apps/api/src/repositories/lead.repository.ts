@@ -31,6 +31,12 @@ export interface LeadFilter {
   search?: string;
 }
 
+/**
+ * OWNER DECISION 242/1 — a lead who never became a customer and was erased by `erase_under_rule`.
+ * Every list, search and read of a lead for work carries this.
+ */
+export const NOT_ERASED = { identityErasedAt: null } as const;
+
 @Injectable()
 export class LeadRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -42,7 +48,11 @@ export class LeadRepository {
     ownerUserId: string | undefined,
   ): Promise<{ id: string; fullName: string; status: LeadStatus }[]> {
     return this.prisma.client.lead.findMany({
-      where: { fullName: { contains: term, mode: 'insensitive' }, ownerUserId },
+      where: {
+        fullName: { contains: term, mode: 'insensitive' },
+        ownerUserId,
+        ...NOT_ERASED,
+      },
       select: { id: true, fullName: true, status: true },
       orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
       take,
@@ -105,8 +115,14 @@ export class LeadRepository {
     });
   }
 
+  /**
+   * OWNER DECISION 242/1 — an erased lead is not found: his row stays for the records that name him,
+   * and nothing opens or moves it again (the database refuses every write on it).
+   */
   findById(id: string): Promise<Lead | null> {
-    return this.prisma.client.lead.findUnique({ where: { id } });
+    return this.prisma.client.lead.findFirst({
+      where: { id, ...NOT_ERASED },
+    });
   }
 
   /**
@@ -121,6 +137,8 @@ export class LeadRepository {
   private listWhere(filter: LeadFilter) {
     const search = filter.search?.trim();
     return {
+      // OWNER DECISION 242/1 — an erased lead is in no list, no search and no count of a stage.
+      ...NOT_ERASED,
       source: filter.source,
       ownerUserId: filter.ownerUserId,
       status: filter.statusIn
@@ -278,7 +296,7 @@ export class LeadRepository {
     reason: LeadDisqualificationReason,
   ): Promise<number> {
     const result = await this.prisma.client.lead.updateMany({
-      where: { id: leadId, status: 'DISQUALIFIED' },
+      where: { id: leadId, status: 'DISQUALIFIED', ...NOT_ERASED },
       data: { disqualificationReason: reason },
     });
     return result.count;

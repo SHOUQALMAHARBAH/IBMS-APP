@@ -254,7 +254,8 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
     // 293 → 303 — module 16’s ten codes.
     // 303 → 305 — module 7’s two.
     // 305 → 311 — module 11’s six.
-    expect(PERMISSION_CATALOGUE.length).toBe(311);
+    // 311 → 314 — module 18’s three codes for renewal.
+    expect(PERMISSION_CATALOGUE.length).toBe(314);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -406,8 +407,9 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * 203 → 207 the same day with four of module 16's ten.
        * 207 → 209 with module 7's two.
        * 209 → 213 with four of module 11's six.
+       * 213 → 216 with module 18's three, each one act beside the `renewal` family's own row.
        */
-      213,
+      216,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

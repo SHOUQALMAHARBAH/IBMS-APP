@@ -310,12 +310,6 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
         "scan.benchmarkLines": (VOCABULARY, "Insurance LINE names from the managed catalogue."),
         "scan.gapLines": (VOCABULARY, "Insurance LINE names from the managed catalogue."),
     },
-    os.path.join("app", "(app)", "internal-controls", "page.tsx"): {
-        "row.roles": (
-            VOCABULARY,
-            "Role NAMES as the office defined them — the office's own words, not ours.",
-        ),
-    },
     os.path.join("app", "(app)", "prospects", "[id]", "page.tsx"): {
         "prospect.productsOfInterest": (
             VOCABULARY,
@@ -422,12 +416,6 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "FIELD names on the quotation that a negotiation round changed. ⚠️ Worth a later look "
             "— a field name is not a broker's word either — but it is an identifier rather than "
             "the api's prose, so it is not this gate's class.",
-        ),
-    },
-    os.path.join("components", "ui", "CombinedDutyOnRecord.tsx"): {
-        "act.roles": (
-            VOCABULARY,
-            "The role names that granted the checker permission — the office's own words.",
         ),
     },
     os.path.join("components", "ui", "EntitySearch.tsx"): {

@@ -1,11 +1,8 @@
-import { IsIn, IsISO8601, IsString, Length, Matches } from 'class-validator';
+import { IsIn, IsISO8601, IsString, Length } from 'class-validator';
 import { Transform } from 'class-transformer';
-import {
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-  trimIfString,
-} from '../../../common/dto.util';
+import { trimIfString } from '../../../common/dto.util';
 import { INCIDENT_SEVERITIES } from '../incident.config';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * Process 55 — `POST /incidents` (`incident.report` — deliberately broad:
@@ -24,17 +21,13 @@ export class CreateIncidentDto {
   @Transform(trimIfString)
   @IsString()
   @Length(1, 300)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `title ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   title!: string;
 
   @Transform(trimIfString)
   @IsString()
   @Length(1, 4000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `description ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   description!: string;
 
   @IsIn(INCIDENT_SEVERITIES, {

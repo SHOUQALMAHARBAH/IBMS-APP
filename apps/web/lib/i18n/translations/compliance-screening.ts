@@ -268,6 +268,9 @@ export const COMPLIANCE_SCREENING = {
     slaProcLegalHoldReview: 'مراجعة الحاجة إلى الحجز القانوني',
     slaProcQuarterlyAccessReview: 'مراجعة الصلاحيات الربعية',
     slaProcRenewalStart: 'بدء مسار التجديد',
+    // MODULE 18 — register §٧١.
+    slaProcRenewalIdle: 'تجديد وثيقة لم يحرّكه أحد',
+    slaProcLeadErasureOffer: 'عرض محو بيانات عميل محتمل لم يصبح عميلاً',
     slaProcSanctionsMatchReview: 'البتّ في مطابقة قوائم العقوبات',
     slaProcServiceRequest: 'تلبية طلب العميل',
     slaProcTerminationRevocation: 'إلغاء صلاحيات الموظف عند انتهاء الخدمة',
@@ -795,6 +798,8 @@ export const COMPLIANCE_SCREENING = {
     slaProcLegalHoldReview: 'Legal Hold necessity review',
     slaProcQuarterlyAccessReview: 'Quarterly access review',
     slaProcRenewalStart: 'Renewal workflow start',
+    slaProcRenewalIdle: 'A policy renewal nobody moved',
+    slaProcLeadErasureOffer: 'Offering to erase a lead who never became a customer',
     slaProcSanctionsMatchReview: 'Sanctions match review (Compliance adjudication)',
     slaProcServiceRequest: 'Customer service request fulfilment',
     slaProcTerminationRevocation: 'Termination access revocation',

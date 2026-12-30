@@ -5,6 +5,7 @@ import {
   RecordDeletionRepository,
   type LoosePaper,
 } from '../../repositories/record-deletion.repository';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import { ErasureService } from './erasure.service';
 
 export const LOOSE_PAPER_WORKFLOW = 'unattached_paper';
@@ -19,6 +20,8 @@ export interface SweepResult {
   papersDeleted: number;
   reportsDeleted: number;
   rowsEmptied: number;
+  /** OWNER DECISION 242/3 — copies of the office whose sealed file was deleted at the end of its period. */
+  copiesDeleted: number;
 }
 
 /**
@@ -45,6 +48,7 @@ export class RecordDeletionService {
       papersDeleted: 0,
       reportsDeleted: 0,
       rowsEmptied: 0,
+      copiesDeleted: 0,
     };
     const [paperDays, leadDays, reportDays, rowDays] = await Promise.all([
       this.days(LOOSE_PAPER_WORKFLOW, now),
@@ -124,6 +128,24 @@ export class RecordDeletionService {
           afterValue: { batchId: row.batchId, cellsDeleted: true },
         });
       }
+    });
+    // 4. OWNER DECISION 242/3 — the office's own copy: its sealed file goes the night its period
+    //    ends. Nothing is approved and no notice waits: the office chose the period when it asked for
+    //    the copy. The function reads the day again itself, and the row stays to say it was taken.
+    const copies = await this.rows.officeCopiesPastTheirPeriod(
+      todayInJordan(now),
+    );
+    await this.each(copies, async (copy) => {
+      const answer = await this.erasure.run('OFFICE_COPY', copy.id);
+      if (!answer.erased) return;
+      result.copiesDeleted += 1;
+      await this.audit.record({
+        userId: systemUserId,
+        action: 'DELETE',
+        entityType: 'OfficeDataExport',
+        entityId: copy.id,
+        afterValue: { fileDeleted: true, periodEnded: true },
+      });
     });
     if (Object.values(result).some((n) => n > 0)) {
       this.logger.log(`Deletion sweep: ${JSON.stringify(result)}`);

@@ -72,10 +72,19 @@ function CopyCard({
   onChanged: () => Promise<void>;
 }) {
   const { t, language } = useLanguage();
+  // OWNER DECISION 242/7 — how the copy was handed over, kept with the request it closed.
+  const handedOver = request.copy?.handedOverNote ? (
+    <Note tone="info" data-testid="dsr-copy-handed-over">
+      <span dir="auto">
+        {t('m18bDsrCopyHandedOver', { النص: request.copy.handedOverNote })}
+      </span>
+    </Note>
+  ) : null;
   if (!request.customer) {
     return (
       <AnswerCard heading="drDsrCopyHeading" testId="dsr-copy">
         <p style={cfLineStyle}>{t('drDsrCopyInsured')}</p>
+        {handedOver}
       </AnswerCard>
     );
   }
@@ -106,6 +115,7 @@ function CopyCard({
           })}
         </Note>
       ) : null}
+      {handedOver}
       <p style={cfQuietStyle}>{t('drDsrCopyGive')}</p>
     </AnswerCard>
   );

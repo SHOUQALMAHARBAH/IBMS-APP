@@ -169,7 +169,8 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
      GateQuotation.limits GateQuotation.sumsInsured PolicyChecking.checklistResult
      Endorsement.targetCoverage Quotation.namedPerils Quotation.extensions
      PolicySchedule.namedPerils PolicySchedule.extensions GateQuotation.namedPerils
-     GateQuotation.extensions`,
+     GateQuotation.extensions RenewalInsurerNotice.limits RenewalInsurerNotice.sumsInsured
+     RenewalInsurerNotice.namedPerils RenewalInsurerNotice.extensions`,
   ),
   ...list(
     "a digest, a key of the file store, or counts the function itself writes",

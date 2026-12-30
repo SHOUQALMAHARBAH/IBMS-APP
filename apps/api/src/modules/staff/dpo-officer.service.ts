@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma, type DpoCondition } from '@ibms/db';
 import { refusal } from '../../common/domain-refusal-codes';
@@ -122,6 +123,7 @@ export class DpoOfficerService {
     const names = await this.repo.userNames(
       officers.flatMap((o) => [
         o.recordedByUserId,
+        o.userId,
         ...o.conditions.map((c) => c.recordedByUserId),
       ]),
     );
@@ -136,6 +138,11 @@ export class DpoOfficerService {
         address: o.address,
         startedOn: isoDay(o.startedOn),
         endedOn: isoOrNull(o.endedOn),
+        // OWNER DECISION 242/5 — the account of an officer from inside the office, where linked.
+        account:
+          o.userId === null
+            ? null
+            : { userId: o.userId, name: names.get(o.userId) ?? null },
         contract: {
           signedOn: isoOrNull(o.contractSignedOn),
           endsOn: isoOrNull(o.contractEndsOn),
@@ -170,6 +177,36 @@ export class DpoOfficerService {
       gaps: officerGaps(serving, today),
       earlier: officers.filter((o) => o.endedOn !== null).map(show),
     };
+  }
+
+  /** OWNER DECISION 242/5 — the people an inside officer's account is chosen from. */
+  accounts() {
+    return this.repo.activeAccounts();
+  }
+
+  /**
+   * OWNER DECISION 242/5 — the account is named only for an officer from INSIDE the office (the
+   * database refuses another), and it is one of this office's own people who can sign in.
+   */
+  private async checkedAccount(dto: OfficerDto): Promise<string | null> {
+    if (dto.userId === undefined) return null;
+    if (dto.placement !== 'INSIDE') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DPO_ACCOUNT_IS_FOR_AN_INSIDE_OFFICER',
+          'An account is linked only to an officer from inside the office. An officer from outside signs on paper.',
+        ),
+      );
+    }
+    if (!(await this.repo.isActiveAccount(dto.userId))) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DPO_ACCOUNT_NOT_FOUND',
+          'The account chosen for the officer is not one of this office’s active accounts.',
+        ),
+      );
+    }
+    return dto.userId;
   }
 
   uploadPaper(file: Express.Multer.File | undefined, actorUserId: string) {
@@ -224,6 +261,7 @@ export class DpoOfficerService {
       if (on !== null) notAfterToday(on, today);
     }
     inOrder(contractSignedOn, contractEndsOn);
+    const userId = await this.checkedAccount(dto);
     await claimPapers(
       this.repo,
       PAPERS,
@@ -244,6 +282,7 @@ export class DpoOfficerService {
       contractDocumentId: dto.contractDocumentId ?? null,
       unitNotifiedOn,
       unitNoticeDocumentId: dto.unitNoticeDocumentId ?? null,
+      userId,
     };
   }
 
@@ -270,7 +309,11 @@ export class DpoOfficerService {
       action: 'CREATE',
       entityType: 'DataProtectionOfficer',
       entityId: row.id,
-      afterValue: { placement: dto.placement, startedOn: dto.startedOn },
+      afterValue: {
+        placement: dto.placement,
+        startedOn: dto.startedOn,
+        accountUserId: data.userId,
+      },
     });
     return this.view(now);
   }
@@ -318,11 +361,13 @@ export class DpoOfficerService {
         placement: before.placement,
         contractSignedOn: isoOrNull(before.contractSignedOn),
         unitNotifiedOn: isoOrNull(before.unitNotifiedOn),
+        accountUserId: before.userId,
       },
       afterValue: {
         placement: dto.placement,
         contractSignedOn: dto.contractSignedOn ?? null,
         unitNotifiedOn: dto.unitNotifiedOn ?? null,
+        accountUserId: data.userId,
       },
     });
     return this.view(now);

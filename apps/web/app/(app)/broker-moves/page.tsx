@@ -327,7 +327,9 @@ export default function BrokerMovesPage() {
   const heldTab = (v: MovesPage, rows: HeldPolicy[]) => (
     <div style={cfStackStyle}>
       <Note tone="info">
-        {t('m13HeldIntro', { الأيام: v.renewalLeadDays })}
+        {v.renewalLeadDays === null
+          ? t('m18wHeldIntroNoWindow')
+          : t('m13HeldIntro', { الأيام: v.renewalLeadDays })}
       </Note>
       {customerFilter ? (
         <section style={cfCardStyle} data-testid="broker-two-sides">
@@ -406,7 +408,13 @@ export default function BrokerMovesPage() {
                     {t('m13HeldRenewalRaised')}
                   </Link>
                 ) : (
-                  t('m13HeldRenewalLater', { الأيام: v.renewalLeadDays })
+                  /* An office with no window opens no renewal: a number of days here would be
+                     one nobody set. */
+                  <span data-held-window={v.renewalLeadDays === null ? 'none' : 'set'}>
+                    {v.renewalLeadDays === null
+                      ? t('m18wHeldRenewalNoWindow')
+                      : t('m13HeldRenewalLater', { الأيام: v.renewalLeadDays })}
+                  </span>
                 )}
               </p>
             </li>

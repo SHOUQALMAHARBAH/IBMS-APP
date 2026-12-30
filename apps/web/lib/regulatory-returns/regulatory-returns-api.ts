@@ -385,7 +385,30 @@ export function saveConcentrationThreshold(
 
 // ── Part 3 item 12 — an insurer's violation, and telling the Central Bank ────────────────────
 
-export type ViolationKind = 'LATE_RENEWAL_NOTICE' | 'OTHER';
+export type ViolationKind =
+  | 'LATE_RENEWAL_NOTICE'
+  /** MODULE 18 — the renewal notice never came at all. */
+  | 'NO_RENEWAL_NOTICE'
+  | 'OTHER';
+
+/**
+ * MODULE 18 ITEM 4 — a renewal notice that arrived late or never came, for a policy no violation
+ * is recorded for yet. OFFERED by the renewal records and recorded by a person: nothing here is
+ * a violation until somebody writes it down. ⛔ It names no customer.
+ */
+export interface RenewalNoticeFault {
+  renewalCaseId: string;
+  policyId: string;
+  policyNumber: string | null;
+  insurerId: string;
+  insurerName: string;
+  insurerNameAr: string | null;
+  kind: 'LATE_RENEWAL_NOTICE' | 'NO_RENEWAL_NOTICE';
+  contractEndsOn: string;
+  noticeReceivedOn: string | null;
+  /** Days before the contract's end the notice arrived; `null` when it never came. */
+  noticeDaysBeforeEnd: number | null;
+}
 
 export interface InsurerViolation {
   id: string;
@@ -393,6 +416,8 @@ export interface InsurerViolation {
   insurerName: string;
   insurerNameAr: string | null;
   kind: ViolationKind;
+  /** The policy a renewal-notice violation is about; one violation per policy. */
+  policyId?: string | null;
   event: string;
   contractEndsOn: string | null;
   noticeReceivedOn: string | null;
@@ -411,6 +436,8 @@ export interface InsurerViolations {
   today: string;
   /** The days before a contract ends by which the renewal notice is due. */
   noticeFigure: LegalFigure | null;
+  /** What the renewal records offer for recording; absent from an answer older than module 18. */
+  fromRenewals?: RenewalNoticeFault[];
   violations: InsurerViolation[];
   unreported: number;
 }
@@ -433,6 +460,8 @@ export interface RecordViolationInput {
   noticeReceivedOn?: string;
   knownOn: string;
   reportedOn?: string;
+  /** The policy the notice was about, when the violation is recorded from a renewal. */
+  policyId?: string;
 }
 
 export function recordInsurerViolation(

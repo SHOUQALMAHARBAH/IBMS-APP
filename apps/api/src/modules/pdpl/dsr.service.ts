@@ -500,6 +500,7 @@ export class DsrService {
       }
     }
     if (endsConsents(dsr.type)) await this.assertConsentsEnded(dsr);
+    const copyHandedOverNote = await this.assertCopyHandedOver(dsr, dto);
     if (dsr.type === 'CORRECTION') {
       // NO FALSE CLOSURE. The owner's requirement 4.
       //
@@ -542,6 +543,7 @@ export class DsrService {
           ...(dsr.type === 'DELETION'
             ? { noOpenRetentionHoldConfirmedAt: new Date() }
             : {}),
+          ...(copyHandedOverNote === null ? {} : { copyHandedOverNote }),
         },
         inTransaction: (tx) =>
           this.repo.recordOutcome(tx, {
@@ -563,6 +565,58 @@ export class DsrService {
     }
 
     return this.reloadAndAuditUpdate(id, actorUserId);
+  }
+
+  /**
+   * OWNER DECISION 242/7 — «نسخة من بياناته» is done only after the copy was downloaded, or with a
+   * written line on how it was handed over.
+   *
+   * The download is a fact this system holds (the audit row `GET /dsr/:id/copy` writes before the
+   * file leaves), so it is READ and never attested. A request of an insured person has no copy
+   * here to download — his data stands on another customer's file — so his is done with the line
+   * alone. Answering in part and refusing are other acts and ask for neither.
+   */
+  private async assertCopyHandedOver(
+    dsr: DataSubjectRequest,
+    dto: FulfilDsrDto,
+  ): Promise<string | null> {
+    const note = dto.copyHandedOverNote?.trim() ?? '';
+    if (dsr.type !== 'ACCESS') {
+      if (note === '') return null;
+      throw new UnprocessableEntityException(
+        refusal(
+          'DSR_COPY_NOTE_IS_FOR_ACCESS_ONLY',
+          `Data Subject Request ${dsr.id} is ${dsr.type}: how a copy was handed over belongs to a request to see his data.`,
+        ),
+      );
+    }
+    if (note !== '' && note.length < DECLARATION_REASON_MIN_LENGTH) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DSR_COPY_HAND_OVER_NOTE_TOO_SHORT',
+          `Data Subject Request ${dsr.id}: how the copy was handed over is written in ${DECLARATION_REASON_MIN_LENGTH} characters at least.`,
+          { العدد: DECLARATION_REASON_MIN_LENGTH },
+        ),
+      );
+    }
+    if (note !== '') return note;
+    if (dsr.customerId === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DSR_COPY_HAND_OVER_NOT_WRITTEN',
+          `Data Subject Request ${dsr.id} is an insured person's: no copy is downloaded here, so write how his data was handed to him.`,
+        ),
+      );
+    }
+    if ((await this.repo.copyTakenAt(dsr.id)) === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DSR_COPY_NOT_YET_HANDED_OVER',
+          `Data Subject Request ${dsr.id}: the copy of his data was not downloaded. Download it, or write how the copy was handed over.`,
+        ),
+      );
+    }
+    return null;
   }
 
   /** Module 11 item 12 — an objection, a hiding or a withdrawal is not «done» while nothing stopped. */

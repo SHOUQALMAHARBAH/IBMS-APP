@@ -51,11 +51,18 @@ export interface CombinedDutyReportRow {
   at: string;
   entity: string;
   entityId: string;
-  /** The CHECK constraint the act excuses, so the act and the database rule cannot drift apart. */
+  /**
+   * The CHECK constraint the act excuses, so the act and the database rule cannot drift apart.
+   * ⛔ Never drawn: it is how the act is KEYED, and `declaredActWords` turns it into words.
+   */
   pair: string;
+  /** The registry's key for which of the entity's pairs this is; `null` for an act that is no pair. */
+  pairLabel: string | null;
   reason: string;
-  /** The HAT — the roles that actually granted the checker permission. */
+  /** The HAT — the roles that actually granted the checker permission, by machine name. ⛔ Never drawn. */
   roles: string[];
+  /** The same roles as the office named them — what the screen shows (`roleDisplayName`). */
+  roleNames: { name: string; nameAr: string | null; nameEn: string | null }[];
   hatAmbiguous: boolean;
   /** A person reviewing their OWN access. These sort first and render flagged. */
   accessSelfReview: boolean;

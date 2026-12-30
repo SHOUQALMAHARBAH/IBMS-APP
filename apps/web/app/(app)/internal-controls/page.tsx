@@ -34,9 +34,11 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDateTime, formatNumber } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import {
+  declaredActWords,
   makerCheckerEntityLabel,
   makerCheckerPairLabel,
 } from '../../../lib/audit-trail/record-entity-types';
+import { roleDisplayName } from '../../../lib/admin/role-display-name';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /*
@@ -80,12 +82,6 @@ const footNoteWrapStyle: CSSProperties = {
 
 const accessFlagStyle: CSSProperties = {
   marginInlineEnd: 'var(--space-2)',
-};
-
-/** Machine text — a constraint name, a pair key — in the mono face, so nobody reads it as prose. */
-const monoStyle: CSSProperties = {
-  fontFamily: 'var(--font-mono, monospace)',
-  fontSize: 'var(--text-sm)',
 };
 
 const unlabelledStyle: CSSProperties = {
@@ -428,11 +424,39 @@ export default function InternalControlsPage() {
                       */}
                       {row.actorName}
                     </Td>
-                    <Td>
-                      {row.entity} · <code style={monoStyle}>{row.pair}</code>
+                    {/*
+                      🔴 OWNER DECISION 242 — THIS CELL READ «KYCRecord · KYCRecord_maker_checker_distinct»
+                      AND THE NEXT ONE «COMPLIANCE_OFFICER»: an entity's member name, a database
+                      constraint's name and a role's machine name, at a compliance officer and an
+                      external auditor.
+
+                      ⟶ The entity's own word and the two acts of the pair, which are the words the
+                        controls tab already shows for the same pair; and each role by the name the
+                        office gave it.
+
+                      ⛔ AND NOTHING TECHNICAL IS KEPT ON A `title`. `docs/frontend-ux-directive.md`
+                      keeps implementation detail to the system administrator's own tools, and this
+                      screen's readers are whoever holds `internal-controls.view`. The constraint's
+                      name stays on the wire, where the act and the rule are tied together.
+                    */}
+                    <Td data-declared-act="">
+                      {(() => {
+                        const words = declaredActWords(row);
+                        return words === null
+                          ? t('m18cDeclaredActUnnamed')
+                          : `${t(words.entity)} · ${t(words.act)}`;
+                      })()}
                     </Td>
-                    <Td>
-                      {row.roles.join(', ') || '—'}
+                    <Td data-declared-roles="">
+                      {row.roleNames.length === 0
+                        ? '—'
+                        : row.roleNames
+                            .map(
+                              (role) =>
+                                roleDisplayName(role, t, language) ??
+                                t('m18cRoleNameNotKept'),
+                            )
+                            .join(language === 'AR' ? '، ' : ', ')}
                       {row.hatAmbiguous ? ` — ${t('icDeclaredHatAmbiguous')}` : ''}
                     </Td>
                     <Td>{row.reason}</Td>

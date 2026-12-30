@@ -17,6 +17,8 @@ export interface DpiaScreening {
   dpoSpotCheckedAt: string | null;
   escalatedToFullDpiaAt: string | null;
   createdAt: string;
+  /** Owner decision 242/6 — the full assessments opened from this screening: which, and the day. */
+  assessments: { id: string; createdAt: string }[];
 }
 
 export function listDpiaScreenings(outcome?: string): Promise<DpiaScreening[]> {

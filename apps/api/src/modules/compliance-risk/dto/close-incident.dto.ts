@@ -1,10 +1,7 @@
-import { IsString, Length, Matches } from 'class-validator';
+import { IsString, Length } from 'class-validator';
 import { Transform } from 'class-transformer';
-import {
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-  trimIfString,
-} from '../../../common/dto.util';
+import { trimIfString } from '../../../common/dto.util';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * Process 55 — `POST /incidents/:id/close` (`incident.contain`) — backlog
@@ -15,8 +12,6 @@ export class CloseIncidentDto {
   @Transform(trimIfString)
   @IsString()
   @Length(1, 4000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `rootCauseAnalysis ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   rootCauseAnalysis!: string;
 }

@@ -22,10 +22,13 @@ import {
   dpiaAssessmentView,
   dpiaAuditSnapshot,
   dpiaListItem,
+  dpiaLinkView,
   dpiaMissing,
+  signedInOwnName,
   type DpiaAssessmentRow,
   type DpiaAssessmentView,
 } from './dpia-assessment.config';
+import { PaperService, type OpenedPaper } from '../paper/paper.service';
 import { renderDpiaForm } from './dpia-form.template';
 import {
   DPIA_OFFICIAL_FORM,
@@ -34,6 +37,7 @@ import {
 } from './dpia-official-form.config';
 import type {
   CreateDpiaAssessmentDto,
+  DpiaOfficerPaperDto,
   ListDpiaAssessmentsQuery,
   SignDpiaAssessmentDto,
   UpdateDpiaAssessmentDto,
@@ -55,6 +59,8 @@ export class DpiaAssessmentService {
     private readonly audit: AuditService,
     private readonly dutySegregation: DutySegregationService,
     private readonly pdf: PdfRendererService,
+    /** Owner decision 242/5 — the papers store, for opening the paper an outside officer signed. */
+    private readonly papers: PaperService,
   ) {}
 
   officialForm() {
@@ -102,7 +108,23 @@ export class DpiaAssessmentService {
         nameShown: await this.users.displayNameForUserId(actor.id),
         jobShown: await this.repo.jobTitleOf(actor.id),
       },
+      // OWNER DECISION 242/5 — whose the officer's row is, so that the screen offers this reader
+      // the one act that is his: to sign it, to upload the paper, or to be told who signs.
+      officer: await this.officerFor(actor),
     };
+  }
+
+  /** The serving officer as this reader meets him. Null: the office has recorded none. */
+  private async officerFor(actor: AuthenticatedUser) {
+    const officer = await this.repo.servingOfficer();
+    return (
+      officer && {
+        placement: officer.placement,
+        fullName: officer.fullName,
+        hasAccount: officer.userId !== null,
+        isReader: officer.userId === actor.id,
+      }
+    );
   }
 
   /** The new form starts with the office's own name and the officer it has recorded. */
@@ -110,7 +132,15 @@ export class DpiaAssessmentService {
     const { office, officer } = await this.repo.officeAndOfficer(
       actor.organizationId,
     );
+    // The short screening it is opened from is stored, so that each names the other.
+    if (
+      dto.screeningId !== undefined &&
+      (await this.repo.screeningDay(dto.screeningId)) === null
+    ) {
+      throw new NotFoundException('Screening not found');
+    }
     const row = await this.repo.create({
+      screeningId: dto.screeningId ?? null,
       subject: dto.subject,
       controllerName: office?.legalNameAr || office?.legalName || '',
       officerName:
@@ -179,6 +209,35 @@ export class DpiaAssessmentService {
     return this.reloaded(id, actor, before);
   }
 
+  /**
+   * OWNER DECISION 242/6 — «تقييم جديد من هذا». A closed assessment stays as it was signed; what
+   * is wrong in it is put right in a NEW one that begins with its content and no signature.
+   */
+  async copy(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<DpiaAssessmentView> {
+    const source = await this.load(id);
+    if (source.completedAt === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DPIA_COPY_NEEDS_A_CLOSED_ONE',
+          'This assessment is still being written: change it where it is. A new one is begun from a closed assessment only.',
+        ),
+      );
+    }
+    const made = await this.repo.copyOf(id, actor.id);
+    if (made === null) throw new NotFoundException('Assessment not found');
+    await this.safeAudit({
+      userId: actor.id,
+      action: 'CREATE',
+      entityType: 'DpiaAssessment',
+      entityId: made.id,
+      afterValue: { ...dpiaAuditSnapshot(made), copiedFromId: id },
+    });
+    return this.view(made);
+  }
+
   /** Close it for signature. From here its text does not change, for anybody. */
   async complete(
     id: string,
@@ -225,9 +284,13 @@ export class DpiaAssessmentService {
     await this.users.withCapabilityLocked(`dpia-assessment:${id}`, async () => {
       const now = await this.load(id);
       this.refuseUnsignable(now, dto.row);
+      if (dto.row === 'OFFICER_RECOMMENDATION') {
+        await this.refuseUnlessTheOfficer(actor);
+      }
       const nameShown =
         (await this.users.displayNameForUserId(actor.id)) ?? actor.email;
-      const signedBefore = now.signatures.some(
+      // A paper he uploaded for the officer is the officer's signature, not his.
+      const signedBefore = signedInOwnName(now.signatures).some(
         (s) => s.signedByUserId === actor.id,
       );
       const combinedDutyActId = signedBefore
@@ -283,13 +346,154 @@ export class DpiaAssessmentService {
     return this.view(after);
   }
 
+  /**
+   * OWNER DECISION 242/5 — the officer's row is signed ONLY by the person the office recorded as
+   * its officer. The five other rows are untouched by this.
+   */
+  private async refuseUnlessTheOfficer(
+    actor: AuthenticatedUser,
+  ): Promise<void> {
+    const officer = await this.repo.servingOfficer();
+    if (officer === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DPIA_NO_OFFICER_RECORDED',
+          'The office has recorded no data-protection officer. Record the officer first: his row is signed by him alone.',
+        ),
+      );
+    }
+    if (officer.placement === 'OUTSIDE') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DPIA_OFFICER_SIGNS_ON_PAPER',
+          'The officer is from outside the office and has no account. Upload the paper he signed.',
+        ),
+      );
+    }
+    if (officer.userId === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DPIA_OFFICER_HAS_NO_ACCOUNT',
+          'The officer’s record names no account. Link his account on the officer’s record; then he signs his row.',
+        ),
+      );
+    }
+    if (officer.userId !== actor.id) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DPIA_OFFICER_ROW_IS_THE_OFFICERS',
+          'This row is signed by the data-protection officer the office recorded, and by nobody else.',
+        ),
+      );
+    }
+  }
+
+  /**
+   * OWNER DECISION 242/5 — the officer is from OUTSIDE the office: he signed on paper, and whoever
+   * may sign uploads that paper. The row carries the officer's own name, the paper, who uploaded
+   * it and when; the upload is not the uploader's signature, so it asks no second-row declaration
+   * and does not stop him signing a row of his own.
+   */
+  async signOfficerRowOnPaper(
+    id: string,
+    dto: DpiaOfficerPaperDto,
+    actor: AuthenticatedUser,
+  ): Promise<DpiaAssessmentView> {
+    const row = 'OFFICER_RECOMMENDATION' as const;
+    const notes = dto.notes || null;
+    const summary = dto.summary || null;
+    this.refuseMisplacedText(row, notes, summary);
+    const before = await this.load(id);
+    await this.users.withCapabilityLocked(`dpia-assessment:${id}`, async () => {
+      this.refuseUnsignable(await this.load(id), row);
+      const officer = await this.repo.servingOfficer();
+      if (officer === null) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'DPIA_NO_OFFICER_RECORDED',
+            'The office has recorded no data-protection officer. Record the officer first: the paper is his.',
+          ),
+        );
+      }
+      if (officer.placement !== 'OUTSIDE') {
+        throw new UnprocessableEntityException(
+          refusal(
+            'DPIA_OFFICER_SIGNS_HIMSELF',
+            'The officer is from inside the office: he signs his row himself. A paper is uploaded only for an officer from outside.',
+          ),
+        );
+      }
+      try {
+        await this.repo.signOnPaper(
+          {
+            assessmentId: id,
+            row,
+            signedByUserId: actor.id,
+            nameShown: officer.fullName,
+            jobShown: dto.jobShown,
+            notes,
+            summary,
+            combinedDutyActId: null,
+          },
+          dto.paperId,
+        );
+      } catch (err) {
+        if (
+          err instanceof Prisma.PrismaClientKnownRequestError &&
+          err.code === 'P2002'
+        ) {
+          throw this.rowAlreadySigned();
+        }
+        throw err;
+      }
+    });
+    const after = await this.load(id);
+    await this.safeAudit({
+      userId: actor.id,
+      action: 'APPROVE',
+      entityType: 'DpiaAssessment',
+      entityId: id,
+      beforeValue: { signedRows: before.signatures.map((s) => s.row) },
+      afterValue: {
+        signedRows: after.signatures.map((s) => s.row),
+        officerSignedOnPaper: true,
+      },
+    });
+    return this.view(after);
+  }
+
+  /** The paper the officer signed, for whoever may read the assessment. The opening is recorded. */
+  async openOfficerPaper(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<OpenedPaper & { fileName: string }> {
+    await this.load(id);
+    const paper = await this.repo.officerPaperOf(id);
+    const noPaper = () =>
+      new NotFoundException('This assessment holds no paper of the officer.');
+    if (paper === null) throw noPaper();
+    await this.audit.record({
+      userId: actor.id,
+      action: 'READ',
+      entityType: 'DpiaAssessment',
+      entityId: id,
+      afterValue: { officerPaperOpened: true },
+      isSensitiveDataAccess: true,
+    });
+    const opened = await this.papers.open(paper.documentId, actor.id);
+    if (opened === null) throw noPaper();
+    return { ...opened, fileName: paper.fileName };
+  }
+
   /** The form as it is printed, filled with what this record holds today. */
   async sheet(
     id: string,
     actor: AuthenticatedUser,
   ): Promise<{ bytes: Buffer; fileName: string }> {
     const row = await this.load(id);
-    const bytes = await this.pdf.renderHtmlToPdf(renderDpiaForm(row));
+    const bytes = await this.pdf.renderHtmlToPdf(
+      renderDpiaForm(row, await this.namesOn(row)),
+    );
     await this.safeAudit({
       userId: actor.id,
       action: 'EXPORT',
@@ -388,11 +592,30 @@ export class DpiaAssessmentService {
     return row;
   }
 
+  /** Who began it, and who uploaded a paper the officer signed. */
+  private namesOn(row: DpiaAssessmentRow): Promise<Map<string, string>> {
+    return this.users.displayNamesForUserIds([
+      row.createdByUserId,
+      ...row.signatures
+        .filter((s) => s.paperDocumentId !== null)
+        .map((s) => s.signedByUserId),
+    ]);
+  }
+
   private async view(row: DpiaAssessmentRow): Promise<DpiaAssessmentView> {
-    return dpiaAssessmentView(
-      row,
-      await this.users.displayNamesForUserIds([row.createdByUserId]),
-    );
+    const [names, links, screening] = await Promise.all([
+      this.namesOn(row),
+      this.repo.copyLinks(row),
+      row.screeningId === null ? null : this.repo.screeningDay(row.screeningId),
+    ]);
+    return dpiaAssessmentView(row, names, {
+      copiedFrom: links.copiedFrom && dpiaLinkView(links.copiedFrom),
+      copies: links.copies.map(dpiaLinkView),
+      screening: screening && {
+        id: screening.id,
+        createdAt: screening.createdAt.toISOString(),
+      },
+    });
   }
 
   private async reloaded(

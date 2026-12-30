@@ -727,6 +727,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       screen: null,
       routes: [
         'POST /data-protection-officers',
+        'GET /data-protection-officers/accounts',
         'POST /data-protection-officers/papers',
         'PATCH /data-protection-officers/:id',
         'POST /data-protection-officers/:id/conditions',
@@ -877,6 +878,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /dpia-assessments/official-form',
         'GET /dpia-assessments/:id',
         'GET /dpia-assessments/:id/sheet',
+        'GET /dpia-assessments/:id/officer-paper',
       ],
     },
     'dpia-assessment.manage': {
@@ -886,9 +888,11 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /dpia-assessments/official-form',
         'GET /dpia-assessments/:id',
         'GET /dpia-assessments/:id/sheet',
+        'GET /dpia-assessments/:id/officer-paper',
         'POST /dpia-assessments',
         'PATCH /dpia-assessments/:id',
         'POST /dpia-assessments/:id/complete',
+        'POST /dpia-assessments/:id/copy',
       ],
     },
     'dpia-assessment.sign': {
@@ -898,7 +902,9 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /dpia-assessments/official-form',
         'GET /dpia-assessments/:id',
         'GET /dpia-assessments/:id/sheet',
+        'GET /dpia-assessments/:id/officer-paper',
         'POST /dpia-assessments/:id/signatures',
+        'POST /dpia-assessments/:id/officer-paper',
       ],
     },
     'office-data.export': {
@@ -909,6 +915,29 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'PATCH /office-data-exports/settings',
         'GET /office-data-exports/:id/parts/:partId',
       ],
+    },
+    // MODULE 18 — three codes for renewal.
+    'renewal.window.manage': {
+      screen: '/settings/renewal',
+      routes: [
+        'GET /renewal-settings',
+        'PUT /renewal-settings/lines/:insuranceLineId',
+        'DELETE /renewal-settings/lines/:insuranceLineId',
+      ],
+    },
+    'renewal.notice.record': {
+      screen: '/renewal-cases',
+      routes: [
+        'GET /renewal-cases/work',
+        'GET /renewal-cases/:id',
+        'POST /renewal-cases/:id/insurer-notices',
+        'GET /policies/:policyId/end-notices',
+        'POST /policies/:policyId/end-notices',
+      ],
+    },
+    'renewal.rate.read': {
+      screen: '/renewal-rate',
+      routes: ['GET /renewal-cases/rate'],
     },
     'calendar.working-week.declare': {
       screen: '/settings/working-calendar',

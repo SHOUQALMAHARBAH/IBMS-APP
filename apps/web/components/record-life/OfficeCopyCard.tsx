@@ -30,7 +30,7 @@ type Tone = 'info' | 'success' | 'warning' | 'neutral';
 
 /** What a copy is today, in one word and what to do about it. */
 function standing(copy: OfficeCopy): {
-  key: 'RUNNING' | 'FAILED' | 'EMPTIED' | 'EXPIRED' | 'READY';
+  key: 'RUNNING' | 'FAILED' | 'DELETED' | 'EMPTIED' | 'EXPIRED' | 'READY';
   word: TranslationKey;
   tone: Tone;
   next: TranslationKey | null;
@@ -48,6 +48,15 @@ function standing(copy: OfficeCopy): {
       word: 'drOcFailed',
       tone: 'warning',
       next: 'drOcFailedNext',
+    };
+  // OWNER DECISION 242/3 — its period ended and its file was deleted that night. Said before
+  // «emptied»: the same files are empty, and for another reason.
+  if (copy.fileDeletedOn !== null)
+    return {
+      key: 'DELETED',
+      word: 'm18aCopyFileDeletedBadge',
+      tone: 'neutral',
+      next: null,
     };
   if (copy.emptiedByErasure)
     return {
@@ -91,6 +100,13 @@ export function OfficeCopyCard({ copy }: { copy: OfficeCopy }) {
         {copy.reason}
       </p>
       {state.next ? <p style={cfQuietStyle}>{t(state.next)}</p> : null}
+      {state.key === 'DELETED' && copy.fileDeletedOn !== null ? (
+        <p style={cfQuietStyle} data-testid="office-copy-file-deleted">
+          {t('m18aCopyFileDeleted', {
+            التاريخ: formatDate(copy.fileDeletedOn, language),
+          })}
+        </p>
+      ) : null}
       {state.key === 'READY' || state.key === 'EXPIRED' ? (
         <p style={cfQuietStyle}>
           {t('drOcUntil', {

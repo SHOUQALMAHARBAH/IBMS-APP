@@ -112,6 +112,11 @@ export async function aPolicyToIssue(
   customer: LiveCompany,
   site: string,
   premium = '1000.000',
+  /** MODULE 18 — a policy that ends when the act needs it to; the usual year where not given. */
+  dates: { inceptionDate: string; expiryDate: string } = {
+    inceptionDate: day(-30),
+    expiryDate: day(335),
+  },
 ): Promise<PlacedPolicy> {
   const profile = await send<{ id: string }>('sales', '/risk-profiles', {
     customerId: customer.id,
@@ -135,6 +140,19 @@ export async function aPolicyToIssue(
     '/opportunities',
     { insuranceProgramId: program.id },
   );
+  return throughAnOpportunity(customer, opportunity.id, premium, dates);
+}
+
+/**
+ * From an opportunity to a policy the customer agreed to: three companies asked, one of them answers,
+ * it is recommended and accepted. MODULE 18 — a renewal opportunity goes the same way as a new one.
+ */
+export async function throughAnOpportunity(
+  customer: LiveCompany,
+  opportunityId: string,
+  premium: string,
+  dates: { inceptionDate: string; expiryDate: string },
+): Promise<PlacedPolicy> {
   const offered = await read<{ id: string; isActive?: boolean }[]>(
     'placement',
     '/rfqs/selectable-insurers',
@@ -145,7 +163,7 @@ export async function aPolicyToIssue(
     .slice(0, 3);
   expect(three.length, 'companies this office can ask').toBe(3);
   const rfq = await send<{ id: string }>('placement', '/rfqs', {
-    opportunityId: opportunity.id,
+    opportunityId,
     insuranceLine: PROPERTY,
     insurerIds: three,
   });
@@ -184,7 +202,7 @@ export async function aPolicyToIssue(
     'placement',
     '/recommendations',
     {
-      opportunityId: opportunity.id,
+      opportunityId,
       recommendedQuotationId: quotationId,
       rationale: 'أفضل توازن بين التغطية والسعر لهذا الخطر (مشية المديول ٧).',
       rationaleFactors: {
@@ -199,20 +217,19 @@ export async function aPolicyToIssue(
   );
   await send('placement', `/recommendations/${recommendation.id}/send`, {});
   await send('sales', '/client-decisions', {
-    opportunityId: opportunity.id,
+    opportunityId,
     decision: 'ACCEPT',
     evidenceType: 'e-signature',
-    evidenceRef: `M7-${opportunity.id.slice(0, 8)}`,
+    evidenceRef: `M7-${opportunityId.slice(0, 8)}`,
   });
   const policy = await send<{ id: string }>('placement', '/policies', {
-    opportunityId: opportunity.id,
-    inceptionDate: day(-30),
-    expiryDate: day(335),
+    opportunityId,
+    ...dates,
   });
   return {
     policyId: policy.id,
     insurerId: three[0],
-    opportunityId: opportunity.id,
+    opportunityId,
   };
 }
 
@@ -261,7 +278,7 @@ const OUT = path.resolve(__dirname, '../../../../docs/screens/module-07');
 /** Nothing runs off the side at either width; the picture itself only under `MODULE_07_PICTURES=1`. */
 /** What the open panel, or the page when none is open, draws past its own edge. A table, a strip of
  * tabs and a stage path slide sideways on purpose. */
-async function contentPastTheEdge(page: Page): Promise<string[]> {
+export async function contentPastTheEdge(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const root =
       document.querySelector('[role="dialog"]') ??

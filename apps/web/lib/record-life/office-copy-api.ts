@@ -44,6 +44,11 @@ export interface OfficeCopy {
   available: boolean;
   /** A customer's identity was erased after it was taken, so nothing of it is left. */
   emptiedByErasure: boolean;
+  /**
+   * OWNER DECISION 242/3 — the day the sealed file was deleted because the copy's period ended. The
+   * line stays; nothing of it is downloaded. Null while the file stands.
+   */
+  fileDeletedOn: string | null;
   contents: {
     areas: { area: OfficeCopyArea; records: number }[];
     files: { listed: number; handedOver: number };

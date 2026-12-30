@@ -359,7 +359,7 @@ test("shows that one person both assessed and DPO-approved an agreement, and why
   // longer scrolls past the other four.
   await page.getByRole("tab", { name: "Data Processing Agreements" }).click();
   const declared = page.getByTestId("combined-duty-dpa-dpa-9");
-  await expect(declared).toContainText("COMPLIANCE_OFFICER");
+  await expect(declared).toContainText("Compliance Officer");
   await expect(declared).toContainText("Sole compliance officer");
   // Tied to the database rule it excuses, so the record and the constraint cannot drift apart.
   await expect(declared).toHaveAttribute(

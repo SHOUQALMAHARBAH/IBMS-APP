@@ -59,6 +59,15 @@ export interface HomeWorkRecord {
   subtitle?: string;
   /** An invoice's own number. The screen words the series (عام / حياة) in the reader's language. */
   invoiceNumber?: InvoiceNumberView | null;
+  /**
+   * MODULE 18 — a policy renewal's end date, the working days left to it and its next step. The
+   * step is a KIND the screen words, like an invoice's series; ⛔ never a sentence from here.
+   */
+  renewal?: {
+    endsOn: string | null;
+    workingDaysToEnd: number | null;
+    nextStep: string;
+  } | null;
   /** The record's own page. ⛔ Always a route that exists; the screen gates itself. */
   href: string;
 }
@@ -114,6 +123,8 @@ export const KINDS_WITH_RECORDS: readonly HomeWorkKind[] = [
   // MODULE 16 — the same, from the staff screen's own service.
   'staff_vacancy_clock',
   'staff_expiry_alert',
+  // MODULE 18 — the first of the work list, in the work list's own order (nearest end first).
+  'renewal_open',
 ];
 
 /**

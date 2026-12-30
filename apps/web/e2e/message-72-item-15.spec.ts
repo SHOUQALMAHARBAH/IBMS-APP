@@ -128,6 +128,7 @@ test.describe('item 15 — the four empty screens, with data', () => {
       id: `p${i}`,
       scenario: s.scenario,
       planDocumentId: null,
+      planDocument: null,
       rtoHours: s.rtoHours,
       rpoHours: s.rpoHours,
       /* Two tested, three never — the distinction `isTestOverdue` exists to draw. */

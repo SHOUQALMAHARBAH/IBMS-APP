@@ -3,10 +3,9 @@ import { Transform } from 'class-transformer';
 import {
   emptyStringToUndefined,
   MONEY_STRING,
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
   trimIfString,
 } from '../../../common/dto.util';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * Process 53-54 — `POST /pi-policy` (`pi-policy.manage` / Compliance). Logs
@@ -51,8 +50,6 @@ export class CreatePiPolicyDto {
   @Transform(emptyStringToUndefined)
   @IsString()
   @Length(1, 4000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `claimsHistorySummary ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   claimsHistorySummary?: string;
 }

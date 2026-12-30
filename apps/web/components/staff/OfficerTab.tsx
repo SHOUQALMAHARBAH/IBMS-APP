@@ -119,6 +119,19 @@ export function OfficerTab({ canManage }: { canManage: boolean }) {
     return (
       <dl style={osFactsStyle}>
         {fact('m16oPlacement', t(o.placement === 'INSIDE' ? 'm16oInside' : 'm16oOutside'))}
+        {/* OWNER DECISION 242/5 — whose account signs the officer's row of an impact assessment. */}
+        {o.placement === 'INSIDE'
+          ? fact(
+              'm18bOfficerAccountFact',
+              o.account ? (
+                <bdi data-os-officer-account="">
+                  {o.account.name ?? t('commonNameNotResolved')}
+                </bdi>
+              ) : (
+                missing
+              ),
+            )
+          : null}
         {fact(
           'm16oOfficerPhone',
           <LtrOr value={o.phone} fallback={t('m16oNotRecorded')} />,

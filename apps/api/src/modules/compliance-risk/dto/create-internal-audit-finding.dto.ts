@@ -1,17 +1,7 @@
-import {
-  IsISO8601,
-  IsOptional,
-  IsString,
-  Length,
-  Matches,
-} from 'class-validator';
+import { IsISO8601, IsOptional, IsString, Length } from 'class-validator';
 import { Transform } from 'class-transformer';
-import {
-  emptyStringToUndefined,
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-  trimIfString,
-} from '../../../common/dto.util';
+import { emptyStringToUndefined, trimIfString } from '../../../common/dto.util';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * Process 57 — `POST /internal-audit-findings` (`internal-audit.record` /
@@ -50,9 +40,7 @@ export class CreateInternalAuditFindingDto {
   @Transform(trimIfString)
   @IsString()
   @Length(1, 4000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `finding ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   finding!: string;
 
   @IsOptional()
@@ -60,9 +48,7 @@ export class CreateInternalAuditFindingDto {
   @Transform(emptyStringToUndefined)
   @IsString()
   @Length(1, 2000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `remediationAction ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   remediationAction?: string;
 
   @IsOptional()

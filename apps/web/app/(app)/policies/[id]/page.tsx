@@ -44,6 +44,7 @@ import { RecordPage } from '../../../../components/templates';
 import { usePublishRecordTrail } from '../../../../components/app/record-trail';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { IssuedFromBranch } from '../../../../components/compliance/IssuedFromBranch';
+import { PolicyEndNotices } from '../../../../components/renewal/PolicyEndNotices';
 
 /**
  * DERIVED from the API client's own `Policy`, not re-declared beside it.
@@ -482,6 +483,9 @@ export default function PolicyDetailPage() {
           )}
         </div>
       </div>
+            {/* MODULE 18 ITEM 5 (art. 16/م) — that the customer was told when this policy ends. After
+                its facts, so it does not cut them in two; nothing for a reader with neither code. */}
+            <PolicyEndNotices policyId={policy.id} />
             <PolicyTerms schedules={policy.schedules} />
           </div>
         ) : null}

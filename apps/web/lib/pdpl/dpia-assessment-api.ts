@@ -70,6 +70,27 @@ export interface DpiaSignature {
   summary: string | null;
   signedAt: string;
   combinedDutyAct: CombinedDutyActOnRecord | null;
+  /**
+   * Owner decision 242/5 — the officer signed this row on PAPER: who uploaded it and when. Then
+   * `nameShown` is the officer and `signedByUserId` the uploader, whose upload is not his signature.
+   */
+  onPaper: { uploadedByName: string | null; uploadedAt: string } | null;
+}
+
+/** Another assessment as this one names it: which, and the day it was begun. */
+export interface DpiaLink {
+  id: string;
+  subject: string;
+  createdAt: string;
+}
+
+/** Owner decision 242/5 — the officer the office records, as this reader meets him. */
+export interface DpiaOfficer {
+  placement: 'INSIDE' | 'OUTSIDE';
+  fullName: string;
+  hasAccount: boolean;
+  /** This reader is the officer: the row is his to sign. */
+  isReader: boolean;
 }
 
 export interface DpiaListItem {
@@ -92,6 +113,11 @@ export interface DpiaAssessment
   missing: DpiaMissing[];
   signatures: DpiaSignature[];
   updatedAt: string;
+  /** Owner decision 242/6 — the closed assessment this one began as, and those begun from it. */
+  copiedFrom: DpiaLink | null;
+  copies: DpiaLink[];
+  /** The short screening it was opened from: its id and its day, never its text. */
+  screening: { id: string; createdAt: string } | null;
 }
 
 interface Choice<K extends string> {
@@ -185,12 +211,43 @@ export function getDpiaAssessment(id: string): Promise<{
   assessment: DpiaAssessment;
   /** What this reader's own signature would say. The job is offered, never decided for him. */
   signer: { nameShown: string | null; jobShown: string | null };
+  /** Null: the office has recorded no officer. */
+  officer: DpiaOfficer | null;
 }> {
   return apiGet(`/dpia-assessments/${encodeURIComponent(id)}`);
 }
 
-export function createDpiaAssessment(subject: string): Promise<DpiaAssessment> {
-  return apiPost('/dpia-assessments', { subject });
+/** `screeningId`: the short screening it is opened from, so that each names the other. */
+export function createDpiaAssessment(
+  subject: string,
+  screeningId?: string,
+): Promise<DpiaAssessment> {
+  return apiPost('/dpia-assessments', {
+    subject,
+    ...(screeningId ? { screeningId } : {}),
+  });
+}
+
+/** Owner decision 242/6 — «تقييم جديد من هذا»: a new draft with a closed one's content, unsigned. */
+export function copyDpiaAssessment(id: string): Promise<DpiaAssessment> {
+  return apiPost(`/dpia-assessments/${encodeURIComponent(id)}/copy`);
+}
+
+/** Owner decision 242/5 — the paper an officer from outside the office signed his row on. */
+export function signDpiaOfficerRowOnPaper(
+  id: string,
+  body: { paperId: string; jobShown: string; summary: string; notes?: string },
+): Promise<DpiaAssessment> {
+  return apiPost(
+    `/dpia-assessments/${encodeURIComponent(id)}/officer-paper`,
+    body,
+  );
+}
+
+export function downloadDpiaOfficerPaper(id: string): Promise<Blob> {
+  return apiFetchBlob(
+    `/dpia-assessments/${encodeURIComponent(id)}/officer-paper`,
+  );
 }
 
 export type DpiaSection = Partial<Record<DpiaBox, string>> & {

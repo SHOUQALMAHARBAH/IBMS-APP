@@ -34,6 +34,14 @@ export class PaperController {
     'license.manage',
     'provider.office.register',
     'provider.insurer.register',
+    // OWNER DECISION 242 — the business-continuity plan's own document.
+    'bcp-dr.manage',
+    // OWNER DECISION 242/4 — the signed consent paper, beside the consent.
+    'consent.manage',
+    // OWNER DECISION 242/5 — the paper an officer from outside the office signed.
+    'dpia-assessment.sign',
+    // MODULE 18 item 4 — the insurer's renewal notice, as it arrived.
+    'renewal.notice.record',
   )
   @Post()
   @ApiConsumes('multipart/form-data')
@@ -59,6 +67,14 @@ export class PaperController {
     'license.manage',
     'provider.office.register',
     'provider.insurer.register',
+    // OWNER DECISION 242 — the business-continuity plan's own document.
+    'bcp-dr.manage',
+    // OWNER DECISION 242/4 — the signed consent paper, beside the consent.
+    'consent.manage',
+    // OWNER DECISION 242/5 — the paper an officer from outside the office signed.
+    'dpia-assessment.sign',
+    // MODULE 18 item 4 — the insurer's renewal notice, as it arrived.
+    'renewal.notice.record',
   )
   @Delete(':id')
   discard(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {

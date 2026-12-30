@@ -624,7 +624,10 @@ model Organization {
   refunds                             Refund[]
   remittances                         Remittance[]
   renewalCases                        RenewalCase[]
+  renewalInsurerNotices               RenewalInsurerNotice[]
   renewalRecommendations              RenewalRecommendation[]
+  renewalWindowLines                  RenewalWindowLine[]
+  policyEndNotices                    PolicyEndNotice[]
   retentionCases                      RetentionCase[]
   roles                               Role[]
   rolePermissions                     RolePermission[]
@@ -2079,10 +2082,14 @@ model Lead {
   /// rows that cannot satisfy it, so the requirement lives in `LeadService.disqualify` — which is
   /// the only path to that status — and `lead.service.spec.ts` pins it in both directions.
   disqualificationReason  LeadDisqualificationReason?
+  /// Owner decision 242/1 — a lead who never became a customer, erased by `erase_under_rule`.
+  /// From then his name reads as erased and he is in no list.
+  identityErasedAt        DateTime?
 
   prospect         Prospect?
   consentRecords   ConsentRecord[] // Part D §5.1 — marketing consent, pre-Customer
   stageTransitions LeadStageTransition[]
+  disposalItems    DisposalBatchItem[]
 
   @@index([ownerUserId])
   @@index([source])
@@ -4009,7 +4016,10 @@ model Policy {
   insuredPersons          InsuredPerson[]
   complaints              Complaint[]
   serviceRequests         ServiceRequest[]
-  renewalCase             RenewalCase?
+  renewalCase             RenewalCase?            @relation("RenewalOfPolicy")
+  /// MODULE 18 — the renewal this policy was issued for, where it was one.
+  cameFromRenewal         RenewalCase?            @relation("RenewedAsPolicy")
+  endNotices              PolicyEndNotice[]
   documents               Document[]              @relation("PolicyDocuments")
 
   // MODULE 13 item 6
@@ -5711,7 +5721,7 @@ model RenewalCase {
   organizationId              String        @default(dbgenerated())
   organization                Organization  @relation(fields: [organizationId], references: [id])
   policyId                    String        @unique
-  policy                      Policy        @relation(fields: [policyId], references: [id])
+  policy                      Policy        @relation("RenewalOfPolicy", fields: [policyId], references: [id])
   status                      RenewalStatus @default(RENEWAL_DUE)
   leadTimeDays                Int           @default(90)
   triggeredAt                 DateTime      @default(now())
@@ -5720,11 +5730,135 @@ model RenewalCase {
   retentionEscalatedAt        DateTime?
   createdAt                   DateTime      @default(now())
 
+  /// MODULE 18 item 10 — whose case this is: the customer's own employee on the day it opened.
+  /// NULL on a case opened before this module, which says so and is never guessed.
+  responsibleUserId       String?
+  /// MODULE 18 item 8 — how it ended. NULL while the case is open, and on a case that ended
+  /// before this module (its status still says renewed, lapsed or cancelled).
+  outcome                 RenewalOutcome?
+  outcomeReason           RenewalLostReason?
+  outcomeNote             String?
+  outcomeAt               DateTime?
+  outcomeByUserId         String?
+  /// The policy that renews this one. Same insurer or another is read off the two policies.
+  renewedPolicyId         String?               @unique
+  renewedPolicy           Policy?               @relation("RenewedAsPolicy", fields: [renewedPolicyId], references: [id], onDelete: Restrict)
+  /// Item 7 — worse terms or a changed risk ask for new quotations. Renewing without them is
+  /// allowed and written down: why none were asked for.
+  notRemarketedReason     String?
+  /// Item 6 (Law 11/2026 art. 29/ج) — the customer's request to renew and what the insurer did.
+  renewalRequestedOn      DateTime?             @db.Date
+  requestReachedInsurerOn DateTime?             @db.Date
+  insurerAnswer           RenewalRequestAnswer?
+  insurerAnsweredOn       DateTime?             @db.Date
+  /// «ما لم يتمّ الاتفاق على خلاف ذلك»: the parties agreed otherwise, so nothing is deemed.
+  agreedOtherwise         Boolean               @default(false)
+
   opportunity    Opportunity?
   lossRatio      LossRatio?
   recommendation RenewalRecommendation?
+  insurerNotices RenewalInsurerNotice[]
 
   @@index([organizationId])
+  @@index([organizationId, status])
+  @@index([responsibleUserId])
+}
+
+/// MODULE 18 item 8 — the four ways a renewal ends.
+enum RenewalOutcome {
+  RENEWED_SAME_INSURER
+  RENEWED_OTHER_INSURER
+  LOST
+  NOT_WANTED
+}
+
+/// Why a renewal was lost, or why the customer does not want one.
+enum RenewalLostReason {
+  PRICE
+  COVER
+  SERVICE
+  MOVED_TO_ANOTHER_BROKER
+  WENT_DIRECT_TO_INSURER
+  INSURER_REFUSED
+  RISK_ENDED
+  CUSTOMER_UNREACHABLE
+  OTHER
+}
+
+/// Item 6 — what the insurer answered to the renewal request.
+enum RenewalRequestAnswer {
+  ACCEPTED
+  REFUSED
+}
+
+/// MODULE 18 item 2 — the office's own window for ONE insurance line: how many days before a
+/// policy's end its renewal opens. The office-wide figure is the durations row
+/// `renewal_workflow_start`; a line without a row here follows it.
+model RenewalWindowLine {
+  id              String        @id @default(uuid())
+  organizationId  String        @default(dbgenerated())
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+  insuranceLineId String
+  insuranceLine   InsuranceLine @relation(fields: [insuranceLineId], references: [id], onDelete: Restrict)
+  daysBeforeEnd   Int
+  setByUserId     String
+  setAt           DateTime      @default(now())
+
+  @@unique([organizationId, insuranceLineId])
+  @@index([organizationId])
+}
+
+/// MODULE 18 item 4 (art. 19/أ/6) — the insurer's renewal notice as it arrived, with its day.
+/// Never edited: a corrected notice is a new row and the newest one counts. Item 7 — the terms
+/// it offers, in the words the policy's own schedule uses, so the two are compared like with like.
+model RenewalInsurerNotice {
+  id               String       @id @default(uuid())
+  organizationId   String       @default(dbgenerated())
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  renewalCaseId    String
+  renewalCase      RenewalCase  @relation(fields: [renewalCaseId], references: [id], onDelete: Restrict)
+  receivedOn       DateTime     @db.Date
+  wishesToRenew    Boolean
+  premium          Decimal?     @db.Decimal(18, 3)
+  deductible       Decimal?     @db.Decimal(18, 3)
+  sumsInsured      Json?
+  limits           Json?
+  namedPerils      String[]     @default([])
+  extensions       String[]     @default([])
+  exclusions       String?
+  /// The paper itself, in the papers store.
+  documentId       String?
+  recordedByUserId String
+  recordedAt       DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([renewalCaseId, recordedAt])
+}
+
+/// What the customer was told about a policy that is ending.
+enum PolicyEndNoticeKind {
+  /// art. 15/ن — the insurer wishes to renew.
+  INSURER_WISHES_TO_RENEW
+  /// art. 16/م — he knows the day his contract ends, renewal service or not.
+  END_DATE
+}
+
+/// MODULE 18 items 3 and 5 — the customer was told, per POLICY: what, when, by which channel.
+/// Never edited and never deleted.
+model PolicyEndNotice {
+  id               String              @id @default(uuid())
+  organizationId   String              @default(dbgenerated())
+  organization     Organization        @relation(fields: [organizationId], references: [id])
+  policyId         String
+  policy           Policy              @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  kind             PolicyEndNoticeKind
+  toldOn           DateTime            @db.Date
+  channel          ClaimNoticeChannel
+  recordedByUserId String
+  recordedAt       DateTime            @default(now())
+
+  @@index([organizationId])
+  @@index([policyId, kind])
 }
 
 /// Process 30/9 — Claims ÷ Premium for a given client/policy/line/period.
@@ -6676,8 +6810,11 @@ model ConsentRecord {
   /**
    * 🔴 OWNER DECISION 189 RULING 2 — HOW THE CONSENT WAS TAKEN, and nothing more than that.
    * «ما النا دخل تسجيل المكالمات عندهم هما ع اجهزتهم نظامنا ما اله دخل بالتسجيل» — so `PHONE`
-   * records a CHANNEL. ⛔ There is no recording column, no file reference and no attachment on this
+   * records a CHANNEL. ⛔ There is no RECORDING column and no reference to a recording on this
    * model: the office's call recording is the office's business on the office's equipment.
+   * ⚠️ OWNER DECISION 242/4 (module 18) added ONE file, and it is not a recording: the paper the
+   * customer SIGNED, where the office has one (`signedPaperDocumentId`, optional). It is served
+   * by its own route alone and is erased with the customer.
    */
   channel               ConsentChannel?
   /**
@@ -6693,6 +6830,9 @@ model ConsentRecord {
   /// what and until when. Null on every other purpose.
   statedPurpose         String?
   validUntil            DateTime?            @db.Date
+  /// Owner decision 242/4 — the signed consent paper, where the office has one. Optional. The
+  /// paper is in the papers store; this is not a call recording (decision 189 ruling 2 stands).
+  signedPaperDocumentId String?
   createdAt             DateTime             @default(now())
 
   communicationLogs CommunicationLog[] // Process 44 — marketing sends that relied on this consent
@@ -6875,6 +7015,9 @@ model DataSubjectRequest {
   extensionReason                String?
   retentionScheduleReference     String? // required if partially-fulfilled deletion
   partialFulfilmentJustification String?
+  /// Owner decision 242/7 — a request for a copy of his data is done only after the copy was
+  /// downloaded, or with this line: how the copy was handed over.
+  copyHandedOverNote             String?
   closedAt                       DateTime?
   dpoHandlerUserId               String?
   createdAt                      DateTime                       @default(now())
@@ -8022,6 +8165,7 @@ model InsuranceLine {
   licenceScopeLines          BrokerLicenseScopeLine[]
   regulatoryActionScopeLines RegulatoryActionScopeLine[]
   officeVacancyLines         OfficeVacancyLine[]
+  renewalWindowLines         RenewalWindowLine[]
   cbjApprovalBranches        EmployeeCbjApprovalBranch[]
   roleScopeBranches          RoleScopeBranch[]
   formTemplates              InsurerFormTemplate[]
@@ -12415,6 +12559,8 @@ model InsurerConcentrationReason {
 
 enum InsurerViolationKind {
   LATE_RENEWAL_NOTICE
+  /// MODULE 18 item 4 — the renewal notice never came at all.
+  NO_RENEWAL_NOTICE
   OTHER
 }
 
@@ -12813,6 +12959,10 @@ model DataProtectionOfficer {
   unitNotifiedOn       DateTime?                        @db.Date
   unitNoticeDocumentId String?
   endedOn              DateTime?                        @db.Date
+  /// Owner decision 242/5 — an officer from INSIDE the office: which account is his, so that his
+  /// row of an impact assessment is signed by him alone. Recording an officer still creates no
+  /// account; this names one that exists. NULL for an officer from outside, who signs on paper.
+  userId               String?
   recordedByUserId     String
   recordedAt           DateTime                         @default(now())
   updatedAt            DateTime                         @updatedAt
@@ -12931,8 +13081,12 @@ model DisposalBatchItem {
   organization          Organization  @relation(fields: [organizationId], references: [id])
   disposalBatchId       String
   disposalBatch         DisposalBatch @relation(fields: [disposalBatchId], references: [id], onDelete: Restrict)
-  customerId            String
-  customer              Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  /// A customer or a lead, never both and never neither (`DisposalBatchItem_one_subject`).
+  customerId            String?
+  customer              Customer?     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  /// Owner decision 242/1 — a lead who never became a customer, named for erasure the same way.
+  leadId                String?
+  lead                  Lead?         @relation(fields: [leadId], references: [id], onDelete: Restrict)
   addedAt               DateTime      @default(now())
   cancelledAt           DateTime?
   cancelledByUserId     String?
@@ -12944,8 +13098,10 @@ model DisposalBatchItem {
   oldAuditRowsRemaining Int?
 
   @@unique([disposalBatchId, customerId])
+  @@unique([disposalBatchId, leadId])
   @@index([organizationId])
   @@index([customerId])
+  @@index([leadId])
 }
 
 enum DeletionNoticeKind {
@@ -13072,6 +13228,10 @@ model DpiaAssessment {
   complianceProcedures String?
   /// Null while it is being filled. A signed assessment is a record and its text no longer moves.
   completedAt          DateTime?
+  /// Owner decision 242/6 — «تقييم جديد من هذا»: the closed assessment whose content this began as.
+  copiedFromId         String?
+  /// The short screening this full assessment was opened from, so the screening links to it.
+  screeningId          String?
   createdByUserId      String
   createdAt            DateTime        @default(now())
   updatedAt            DateTime        @updatedAt
@@ -13163,6 +13323,10 @@ model DpiaSignature {
   /// «ملخص توصية مراقب حماية البيانات الشخصية» — on the officer's row alone.
   summary           String?
   signedAt          DateTime         @default(now())
+  /// Owner decision 242/5 — the officer signed on PAPER: the paper, and who uploaded it. On such
+  /// a row `signedByUserId` is the uploader, `nameShown` the officer's own name, and it is not
+  /// counted as the uploader's one signature.
+  paperDocumentId   String?
   /// The same person already signed another row: only where the office declared combined duties.
   combinedDutyActId String?
   combinedDutyAct   CombinedDutyAct? @relation("DpiaSignatureCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
@@ -13216,6 +13380,9 @@ model OfficeDataExport {
   requestedAt       DateTime               @default(now())
   finishedAt        DateTime?
   failedAt          DateTime?
+  /// Owner decision 242/3 — its sealed file was deleted the night its period ended. The row
+  /// stays: it says the copy was taken, by whom and when, and that it was deleted.
+  fileDeletedAt     DateTime?
   parts             OfficeDataExportPart[]
 
   @@index([organizationId, requestedAt(sort: Desc)])

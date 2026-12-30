@@ -534,6 +534,10 @@ export class CustomerService {
       if (!prospect || prospect.salesOwnerUserId !== actorUserId) {
         throw new NotFoundException('Prospect not found');
       }
+      // OWNER DECISION 242/1 — a lead who was erased never becomes a customer through his old file.
+      if (await this.prospects.leadWasErased(dto.prospectId)) {
+        throw prospectOfAnErasedLead();
+      }
     }
 
     // Belt-and-braces with CreateCustomerDto's CustomerTypeFieldCoherence
@@ -690,6 +694,18 @@ export class CustomerService {
         throw new ConflictException(
           `Prospect ${dto.prospectId} has already been converted to a Customer.`,
         );
+      }
+      /*
+       * OWNER DECISION 242/1 — the lead was erased between the read above and this write: the
+       * database held the write until the erasure ended and then refused it
+       * ("Customer_is_not_made_from_an_erased_lead"). The refusal is not read from the error's
+       * text: whatever failed, a file whose lead is erased now gives the same answer as above.
+       */
+      if (
+        dto.prospectId &&
+        (await this.prospects.leadWasErased(dto.prospectId))
+      ) {
+        throw prospectOfAnErasedLead();
       }
 
       const duplicatePerson = duplicatePersonConflict(err);
@@ -1934,4 +1950,14 @@ export function parseDateOnly(value: string | undefined): Date | undefined {
 /** One name per line, blanks dropped — the shape both the create and the edit send. */
 export function cleanNames(names: readonly string[] | undefined): string[] {
   return (names ?? []).map((name) => name.trim()).filter((name) => name !== '');
+}
+
+/** OWNER DECISION 242/1 — the one answer for a prospect file whose lead was erased. */
+function prospectOfAnErasedLead(): ConflictException {
+  return new ConflictException(
+    refusal(
+      'PROSPECT_OF_AN_ERASED_LEAD',
+      'The lead this prospect file was opened for was erased: no customer is made from it.',
+    ),
+  );
 }

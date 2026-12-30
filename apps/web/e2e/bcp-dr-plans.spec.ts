@@ -37,6 +37,8 @@ const PLAN = {
   id: "plan-1",
   scenario: "system_outage",
   planDocumentId: null as string | null,
+  // Owner decision 242: the plan's document by name, as the api sends it. None on this plan.
+  planDocument: null as { id: string; fileName: string; storageRef: string } | null,
   rtoHours: 4,
   rpoHours: 24,
   lastTestedAt: null as string | null,

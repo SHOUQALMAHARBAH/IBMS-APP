@@ -1,11 +1,7 @@
-import { IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import { Transform } from 'class-transformer';
-import {
-  emptyStringToUndefined,
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-  trimIfString,
-} from '../../../common/dto.util';
+import { emptyStringToUndefined, trimIfString } from '../../../common/dto.util';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * Process 54 — `POST /pi-risk-events` (`pi-policy.manage` / Compliance). A
@@ -21,9 +17,7 @@ export class CreatePiRiskEventDto {
   @Transform(trimIfString)
   @IsString()
   @Length(1, 4000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `description ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   description!: string;
 
   @IsOptional()

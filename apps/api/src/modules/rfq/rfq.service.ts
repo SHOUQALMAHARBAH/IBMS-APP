@@ -42,6 +42,7 @@ import {
   RFQ_QUOTE_RESPONSE_SLA_WORKFLOW,
 } from './rfq.config';
 import { UserRepository } from '../../repositories/user.repository';
+import { RenewalChainReader } from '../renewal/renewal-chain.reader';
 import { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { CreateRfqDto } from './dto/create-rfq.dto';
@@ -329,7 +330,21 @@ export class RfqService {
     private readonly slaPolicies: SlaPolicyRepository,
     /* MODULE 16 item 15 — the responsible employee's NAME on the record. LAST, as above. */
     private readonly users: UserRepository,
+    /* MODULE 18 item 7 — the consecutive years behind a renewal, for art. 15/د/2. LAST. */
+    private readonly renewalChains: RenewalChainReader,
   ) {}
+
+  /**
+   * MODULE 18 ITEM 7 — how many renewals in a row may still rest on the group-medical exemption,
+   * where this opportunity is the renewal of a policy of this office. NULL for anything else,
+   * which leaves art. 15/د exactly as it was for every request that is not such a renewal.
+   */
+  private async groupMedicalYearsLeft(
+    opportunityId: string,
+  ): Promise<number | null> {
+    const chain = await this.renewalChains.forOpportunity(opportunityId);
+    return chain?.groupMedicalYearsLeft ?? null;
+  }
 
   /**
    * The follow-up threshold a NEW request starts on.
@@ -694,12 +709,35 @@ export class RfqService {
    * programme (not reachable in this backlog item — `POST /opportunities`
    * always sets one — but modelled ahead of new-business Opportunities). */
   private async assertLineInProgramme(
-    insuranceProgramId: string | null,
+    opportunity: { id: string; insuranceProgramId: string | null },
     insuranceLine: string,
   ): Promise<{
     insuranceLineId: string | null;
     officeInsuranceLineId: string | null;
   }> {
+    const { insuranceProgramId } = opportunity;
+    if (!insuranceProgramId) {
+      /*
+       * MODULE 18 ITEM 1 — a renewal opportunity has no programme; its line is the old policy's.
+       * A request on any other line is refused, as an off-programme line is: the renewal is of
+       * ONE policy, and a second line would be new business under a renewal's name.
+       */
+      const renewal = await this.opportunities.findRenewalLine(opportunity.id);
+      if (renewal !== null) {
+        if (renewal.insuranceLine !== insuranceLine) {
+          throw new UnprocessableEntityException(
+            refusal(
+              'LINE_NOT_ON_THE_RENEWAL',
+              'This opportunity is the renewal of one policy, and the request is on another line. Ask for quotations on the line of the policy being renewed.',
+            ),
+          );
+        }
+        return {
+          insuranceLineId: renewal.insuranceLineId,
+          officeInsuranceLineId: renewal.officeInsuranceLineId,
+        };
+      }
+    }
     // RETURNS the matched programme line's managed-line reference rather than void, and that is
     // the change: the RFQ INHERITS its line identity from the programme line it was taken to
     // market from. "A programme line becomes an RFQ" then means the same line by construction,
@@ -870,10 +908,7 @@ export class RfqService {
           actor,
           'Opportunity not found',
         );
-        return this.assertLineInProgramme(
-          scoped.insuranceProgramId,
-          dto.insuranceLine,
-        );
+        return this.assertLineInProgramme(scoped, dto.insuranceLine);
       },
       undefined,
       undefined,
@@ -908,7 +943,7 @@ export class RfqService {
     }
 
     const inheritedLine = await this.assertLineInProgramme(
-      opportunity.insuranceProgramId,
+      opportunity,
       dto.insuranceLine,
     );
 
@@ -975,6 +1010,7 @@ export class RfqService {
       // The REQUEST's own moment, so decision 129's criterion 4 holds: change the ceiling row
       // with a new effective date and this request keeps the value it was sent under.
       at: new Date(),
+      groupMedicalYearsLeft: await this.groupMedicalYearsLeft(opportunity.id),
     });
 
     const rfq = await this.insertRfqRow(dto, actor.id, inheritedLine, stamp);
@@ -1044,7 +1080,7 @@ export class RfqService {
       'Opportunity not found',
     );
     const inherited = await this.assertLineInProgramme(
-      opportunity.insuranceProgramId,
+      opportunity,
       query.insuranceLine,
     );
     return this.article15D.optionsFor({
@@ -1053,6 +1089,7 @@ export class RfqService {
       customerId: opportunity.customerId ?? null,
       grantedCodes: await this.permissions.getCodesForRoles(actor.roleIds),
       at: new Date(),
+      groupMedicalYearsLeft: await this.groupMedicalYearsLeft(opportunity.id),
     });
   }
 
@@ -1092,7 +1129,20 @@ export class RfqService {
       actor,
       'Opportunity not found',
     );
-    if (!opportunity.insuranceProgramId) return [];
+    if (!opportunity.insuranceProgramId) {
+      // Module 18 item 1 — a renewal's one line, until its request exists.
+      const renewal = await this.opportunities.findRenewalLine(opportunityId);
+      if (renewal === null) return [];
+      const asked = await this.rfqs.findRfqsByOpportunityId(opportunityId);
+      return asked.some((r) => r.insuranceLine === renewal.insuranceLine)
+        ? []
+        : [
+            {
+              insuranceLine: renewal.insuranceLine,
+              insuranceLineAr: renewal.insuranceLineAr,
+            },
+          ];
+    }
     const programme = await this.programs.findById(
       opportunity.insuranceProgramId,
     );

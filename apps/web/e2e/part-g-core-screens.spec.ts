@@ -4,6 +4,12 @@ import type { Lead } from "../lib/lead/lead-api";
 import type { Policy } from "../lib/policy/policy-api";
 import type { Claim } from "../lib/claim/claim-api";
 import type { RenewalCase } from "../lib/renewal/renewal-api";
+import {
+  RENEWAL_WORK_URL,
+  renewalCase,
+  renewalWorkPage,
+} from "./fixtures/renewal-work";
+import { MODULE18_RENEWAL_WORK } from "../lib/i18n/translations/module18-renewal-work";
 import type { OpportunityWithDetailContext } from "../lib/opportunity/opportunity-api";
 import type { LeadPipelineRow } from "../lib/lead/lead-api";
 import { openOpportunityPane } from "./support/opportunity-pane";
@@ -79,9 +85,11 @@ const COPY = {
   claimsHeading: { EN: "Claims", AR: "المطالبات" },
   claimsNoneYet: { EN: "No claims yet.", AR: "لا توجد مطالبات بعد." },
   renewalHeading: { EN: "Renewal cases", AR: "حالات التجديد" },
+  // MODULE 18 — the list is the WORK LIST now, and its empty state says what happens next to a
+  // reader who may run the sweep (this role may). Sliced from the dictionary, not retyped.
   renewalNoneYet: {
-    EN: "No renewal cases — nothing is inside the lead-time window yet.",
-    AR: "لا توجد حالات تجديد.",
+    EN: MODULE18_RENEWAL_WORK.EN.m18wEmptyOpenManager,
+    AR: MODULE18_RENEWAL_WORK.AR.m18wEmptyOpenManager,
   },
 } satisfies Record<string, Record<Lang, string>>;
 
@@ -645,7 +653,9 @@ for (const lang of LANGS) {
 // --- Renewal --------------------------------------------------------------
 
 const RENEWAL_CASES: RenewalCase[] = [
-  {
+  // Built from the one typed builder: a field module 18 adds to the row is a build failure
+  // there, never in this file.
+  renewalCase({
     id: "ren-1",
     policyId: "pol-1",
     customerId: "cust-1",
@@ -654,48 +664,36 @@ const RENEWAL_CASES: RenewalCase[] = [
     insuranceLine: "Property All Risks",
     insuranceLineAr: null,
     insurerId: "ins-1",
-    policyStatus: "ACTIVE",
     inceptionDate: "2026-10-01",
     expiryDate: "2027-10-01",
     status: "IN_PROGRESS",
-    leadTimeDays: 90,
-    triggeredAt: "2027-07-03T00:00:00.000Z",
     riskChangedSinceLastRenewal: true,
-    insurerTermsWorsened: false,
-    retentionEscalatedAt: null,
-    open: true,
     requiresRemarketing: true,
     lossRatio: {
       periodClaims: "48000.000",
       periodPremium: "118500.000",
       ratio: "0.4051",
     },
-  },
-  {
+  }),
+  renewalCase({
     id: "ren-2",
     policyId: "pol-2",
     customerId: "cust-2",
     customerLegalName: "Cedar Logistics PLC",
+    customerNumber: 51,
     policyNumber: "POL-2026-0388",
     insuranceLine: "Marine Cargo",
     insuranceLineAr: null,
     insurerId: "ins-2",
-    policyStatus: "ACTIVE",
     inceptionDate: "2026-09-15",
     expiryDate: "2027-09-15",
     status: "RENEWAL_DUE",
-    leadTimeDays: 90,
-    triggeredAt: "2027-06-17T00:00:00.000Z",
-    riskChangedSinceLastRenewal: false,
-    insurerTermsWorsened: false,
-    retentionEscalatedAt: null,
-    open: true,
-    requiresRemarketing: false,
-    lossRatio: null,
-  },
+  }),
 ];
 
-const RENEWAL_URL = "http://localhost:4000/renewal-cases";
+// MODULE 18 — the screen reads `GET /renewal-cases/work`, a page with its two counts; the bare
+// array `GET /renewal-cases` answered is no longer what the list is made of.
+const RENEWAL_URL = `${RENEWAL_WORK_URL}**`;
 
 for (const lang of LANGS) {
   test(`Part G item 7 — Renewal (/renewal-cases) four states in ${lang}`, async ({
@@ -704,7 +702,7 @@ for (const lang of LANGS) {
     await mockAuth(page, lang);
 
     // loading
-    const g = gate(RENEWAL_CASES);
+    const g = gate(renewalWorkPage(RENEWAL_CASES));
     await page.route(RENEWAL_URL, g.route);
     await page.goto("/renewal-cases");
     await expect(
@@ -717,12 +715,16 @@ for (const lang of LANGS) {
     g.resolve();
     await expect(page.getByText("POL-2026-0451")).toBeVisible();
     await expect(page.getByText("POL-2026-0388")).toBeVisible();
+    // Each renewal has ONE act, and it opens the renewal's own record.
+    for (const id of ["ren-1", "ren-2"]) {
+      await expect(page.locator(`[data-renewal-open="${id}"]`)).toBeVisible();
+    }
     await capture(page, "renewal", lang, "populated");
     await page.unroute(RENEWAL_URL);
 
     // empty
     await page.route(RENEWAL_URL, (route) =>
-      route.fulfill({ status: 200, json: [] }),
+      route.fulfill({ status: 200, json: renewalWorkPage([]) }),
     );
     await page.goto("/renewal-cases");
     await expect(page.getByText(COPY.renewalNoneYet[lang])).toBeVisible();

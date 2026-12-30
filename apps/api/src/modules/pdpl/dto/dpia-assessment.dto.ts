@@ -8,8 +8,8 @@ import {
   IsISO8601,
   IsOptional,
   IsString,
+  IsUUID,
   Length,
-  Matches,
   MaxLength,
   ValidateIf,
   ValidateNested,
@@ -23,14 +23,10 @@ import {
   type DpiaSignatureRow,
 } from '@ibms/db';
 import { CombinedDutyDeclarationDto } from '../../../common/dto/combined-duty-declaration.dto';
-import {
-  emptyStringToUndefined,
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-  trimIfString,
-} from '../../../common/dto.util';
+import { emptyStringToUndefined, trimIfString } from '../../../common/dto.util';
 import { DPIA_SIGNATURE_ROWS } from '../dpia-official-form.config';
 import { DPIA_STAGES, type DpiaStage } from '../dpia-assessment.config';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 const SHORT = 300;
 const LONG = 8_000;
@@ -50,9 +46,7 @@ function Box(max: number): PropertyDecorator {
 function Prose(max: number): PropertyDecorator {
   return (target, key) => {
     Box(max)(target, key);
-    Matches(NO_FULL_ACCOUNT_NUMBER, {
-      message: `${String(key)} ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-    })(target, key);
+    NoLongDigitRun()(target, key);
   };
 }
 
@@ -84,10 +78,14 @@ export class CreateDpiaAssessmentDto {
   @Transform(trimIfString)
   @IsString()
   @Length(1, SHORT)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `subject ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   subject!: string;
+
+  /** The short screening this full assessment is opened from, so that the two name each other. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsUUID()
+  screeningId?: string;
 }
 
 export class DpiaRiskDto {
@@ -189,6 +187,24 @@ export class SignDpiaAssessmentDto extends CombinedDutyDeclarationDto {
   row!: DpiaSignatureRow;
 
   /** «الوظيفة» — as the signer writes it on the form. */
+  @Transform(trimIfString)
+  @IsString()
+  @Length(1, 120)
+  jobShown!: string;
+
+  @Prose(4_000) notes?: string;
+  @Prose(LONG) summary?: string;
+}
+
+/**
+ * OWNER DECISION 242/5 — the officer's row, signed on paper by an officer from outside the office.
+ * The paper is the answer of `POST /papers`; the summary is the recommendation as the paper has
+ * it, and the job is the one written beside his name on it.
+ */
+export class DpiaOfficerPaperDto {
+  @IsUUID()
+  paperId!: string;
+
   @Transform(trimIfString)
   @IsString()
   @Length(1, 120)

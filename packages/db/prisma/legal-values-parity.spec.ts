@@ -156,6 +156,14 @@ describe("legal values — the catalogue's own invariants", () => {
       EXAM_REAPPLY_WAIT_MONTHS: ["المادة ٩/ج", "12"],
       EXAM_REAPPLY_COURSE_HOURS_MIN: ["المادة ٩/ج", "15"],
     };
+    const MODULE_18: Record<string, [string, string]> = {
+      RENEWAL_INTENT_NOTICE_TO_CUSTOMER: ["المادة ١٥/ن", "1"],
+      GROUP_MEDICAL_RENEWAL_EXEMPTION_MAX_YEARS: ["المادة ١٥/د/٢", "3"],
+    };
+    const ART_29: Record<string, string> = {
+      RENEWAL_REQUEST_MIN_DAYS_BEFORE_END: "30",
+      RENEWAL_DEEMED_ACCEPTANCE_CALENDAR_DAYS: "15",
+    };
     const AML = [
       "AML_CDD_TRIGGER_CASES_COUNT",
       "AML_SIMPLIFIED_CDD_LIFE_ANNUAL_PREMIUM_MAX_JOD",
@@ -196,6 +204,10 @@ describe("legal values — the catalogue's own invariants", () => {
         "MIN_INSURERS_PER_YEAR",
         // 18 → 35 (MODULE 16): the staff figures of the same instrument, read the same way.
         ...Object.keys(MODULE_16),
+        // 37 → 41 (MODULE 18): two figures of the same instrument, and two of art. 29/ج of the
+        // Insurance Contracts Law, whose Gazette issue is recorded and the article's page is not.
+        ...Object.keys(MODULE_18),
+        ...Object.keys(ART_29),
       ].sort(),
     );
     const articleless = PROVIDER_LEGAL_VALUES.filter((v) => !v.article).map((v) => v.code);
@@ -265,6 +277,7 @@ describe("legal values — the catalogue's own invariants", () => {
     for (const [code, [article, value]] of Object.entries({
       ...MODULE_12,
       ...MODULE_16,
+      ...MODULE_18,
     })) {
       const entry = figure(code);
       expect(entry.article, code).toContain(article);
@@ -274,12 +287,19 @@ describe("legal values — the catalogue's own invariants", () => {
       );
       expect(entry.sourceReference, code).toContain("لم تُخمَّن");
     }
+    for (const [code, value] of Object.entries(ART_29)) {
+      expect(figure(code).article, code).toBe("المادة ٢٩/ج");
+      expect(figure(code).value, code).toBe(value);
+      expect(figure(code).kind, code).toBe("CALENDAR_DAYS");
+      expect(figure(code).effectiveFrom, code).toBe("2026-08-04");
+    }
     for (const code of pageless.filter(
       (c) =>
         !MOTOR.includes(c) &&
         !AML.includes(c) &&
         !(c in MODULE_12) &&
         !(c in MODULE_16) &&
+        !(c in MODULE_18) &&
         !(c in BREACH) &&
         c !== "LICENSE_END_CONTRACT_SERVICE_MAX_MONTHS",
     )) {

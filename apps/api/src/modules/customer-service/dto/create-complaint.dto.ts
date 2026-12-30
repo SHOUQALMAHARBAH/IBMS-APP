@@ -2,19 +2,14 @@ import {
   IsIn,
   IsOptional,
   IsUUID,
-  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
-import {
-  emptyStringToUndefined,
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-  trimIfString,
-} from '../../../common/dto.util';
+import { emptyStringToUndefined, trimIfString } from '../../../common/dto.util';
 import { COMPLAINT_CATEGORIES } from '../complaint.config';
 import { COMPLAINT_CHANNELS } from '../complaint-register.config';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * Process 42 — `POST /complaints` (`complaint.log`). Logs a customer complaint
@@ -30,9 +25,7 @@ export class CreateComplaintDto {
   @Transform(trimIfString)
   @MinLength(3)
   @MaxLength(5000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `issue ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   issue!: string;
 
   @IsOptional()
@@ -89,8 +82,6 @@ export class CreateComplaintDto {
   @Transform(emptyStringToUndefined)
   @Transform(trimIfString)
   @MaxLength(200)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `complainantContact ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   complainantContact?: string;
 }

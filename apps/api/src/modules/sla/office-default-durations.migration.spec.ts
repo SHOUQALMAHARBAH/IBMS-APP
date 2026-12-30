@@ -34,6 +34,8 @@ const LATER_MIGRATIONS: Record<string, string> = {
   replaced_medical_report: '20270203110000_module_11_rows',
   refused_import_row: '20270203110000_module_11_rows',
   staff_approval_expiry_alert: '20270203110000_module_11_rows',
+  renewal_idle: '20270204100000_module_18_renewal',
+  lead_erasure_offer: '20270204100000_module_18_renewal',
 };
 
 const q = (v: string | null) =>

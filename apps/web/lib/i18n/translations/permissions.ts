@@ -438,6 +438,13 @@ export const PERMISSIONS = {
       'يوقّع حاملُها سطراً من جدول توثيق التقييم باسمه ووظيفته وتاريخه. ولا يوقّع الشخص سطرين إلا في مكتب أقرّ دمج المهام، ويُكتب ذلك على التقييم.',
     'perm:office-data.export':
       'يطلب حاملُها نسخة كاملة من بيانات المكتب بالصيغة التي اختارها المكتب، وينزّلها ضمن مدّتها، ويغيّر الصيغة والمدّة. كل طلب وكل تنزيل يُسجَّل.',
+    // MODULE 18 — register §٧١.
+    'perm:renewal.window.manage':
+      'يحدّد حاملُها قبل كم يوماً من انتهاء الوثيقة يبدأ المكتب العمل على تجديدها، لفرع تأمين بعينه. والمدّة العامة للمكتب سطر في جدول المدد. ومواعيد القانون لا تتغيّر بذلك.',
+    'perm:renewal.notice.record':
+      'يسجّل حاملُها إشعار التجديد الوارد من شركة التأمين بيوم وصوله والشروط التي تعرضها، ويسجّل أن العميل أُبلِغ بتاريخ انتهاء وثيقته أو برغبة الشركة في التجديد، بأي وسيلة ومتى.',
+    'perm:renewal.rate.read':
+      'يقرأ حاملُها نسبة التجديد في السنة بحسب فرع التأمين وشركة التأمين والموظف، ويفتح التجديدات التي يعدّها كل رقم.',
     'perm:employee.hand-over':
       'يرى حاملُها كل ما هو مفتوح باسم موظف — عملاءه وطلباته ومطالباته وشكاواه — ويسلّمه كلَّه إلى زميل بسبب مكتوب، ويغلق حسابه في الخطوة نفسها إن شاء.',
     'perm:license.wind-down.read':
@@ -1048,6 +1055,12 @@ export const PERMISSIONS = {
       "Sign one row of the assessment's sign-off table with one's name, job and date. A person signs two rows only in an office that declared combined duties, and the assessment says so.",
     'perm:office-data.export':
       "Ask for a full copy of the office's own data in the format the office chose, download it while it is available, and change the format and the period. Every request and every download is recorded.",
+    'perm:renewal.window.manage':
+      "Set how many days before a policy ends the office starts working on its renewal, for one insurance line. The office-wide figure is a row of the durations table. The law's own dates are not changed by it.",
+    'perm:renewal.notice.record':
+      "Record the insurer's renewal notice with the day it arrived and the terms it offers, and record that the customer was told the end date of his policy or the insurer's wish to renew, by which channel and when.",
+    'perm:renewal.rate.read':
+      'Read the renewal rate of a year by insurance line, by insurer and by employee, and open the renewals each figure counts.',
     'perm:employee.hand-over':
       "See everything open in an employee's name — customers, requests, claims and complaints — and hand all of it to a colleague with a written reason, closing the account in the same step if wanted.",
     'perm:license.wind-down.read':

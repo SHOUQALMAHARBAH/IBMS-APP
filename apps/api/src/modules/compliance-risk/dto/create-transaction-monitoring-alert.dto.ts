@@ -1,18 +1,8 @@
-import {
-  IsIn,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Length,
-  Matches,
-} from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import { Transform } from 'class-transformer';
-import {
-  emptyStringToUndefined,
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-} from '../../../common/dto.util';
+import { emptyStringToUndefined } from '../../../common/dto.util';
 import { TRANSACTION_MONITORING_PATTERN_TYPES } from '../transaction-monitoring.config';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * Process 48 — `POST /transaction-monitoring-alerts` (`aml.alert.open` /
@@ -36,8 +26,6 @@ export class CreateTransactionMonitoringAlertDto {
   @Transform(emptyStringToUndefined)
   @IsString()
   @Length(1, 1000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `detailText ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   detailText?: string;
 }

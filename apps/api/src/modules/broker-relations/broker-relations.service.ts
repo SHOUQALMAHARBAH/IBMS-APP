@@ -48,7 +48,6 @@ import {
   ARRIVAL_AUTHORIZATION_KIND,
   BROKER_MOVE_MANAGE,
   CO_BROKERAGE_MANAGE,
-  HELD_POLICY_RENEWAL_LEAD_DAYS,
   LICENSE_WIND_DOWN_MANAGE,
   WIND_DOWN_MAX_MONTHS_CODE,
   WRITTEN_REASON_MIN,
@@ -480,7 +479,7 @@ export class BrokerRelationsService {
         expiryDate: dayOrNull(p.expiryDate),
       })),
       heldElsewhere: heldElsewhere.map((row) => this.heldView(row, now)),
-      renewalLeadDays: HELD_POLICY_RENEWAL_LEAD_DAYS,
+      renewalLeadDays: await this.renewalLeadDays(now),
       choices: mayManage ? await this.choices() : null,
       tab,
       counts,
@@ -692,6 +691,17 @@ export class BrokerRelationsService {
     return this.heldView(fresh ?? row, now);
   }
 
+  /** The office-wide renewal window in days, as its durations row counts it. NULL with none. */
+  private async renewalLeadDays(now: Date): Promise<number | null> {
+    const today = startOfDay(now);
+    const window = await this.renewal.window(now);
+    return window === null
+      ? null
+      : Math.round(
+          (window.officeWideEnd.getTime() - today.getTime()) / 86_400_000,
+        );
+  }
+
   /**
    * Raise a renewal opportunity for every held policy that ends within the lead time and has
    * none yet. Run nightly per office, and once on recording. ⛔ The opportunity carries no
@@ -703,11 +713,28 @@ export class BrokerRelationsService {
     now: Date = new Date(),
   ): Promise<{ raised: number }> {
     const today = startOfDay(now);
-    const windowEnd = new Date(today);
-    windowEnd.setUTCDate(
-      windowEnd.getUTCDate() + HELD_POLICY_RENEWAL_LEAD_DAYS,
+    // MODULE 18 ITEM 2 — the office's own window, and its own figure for a line it named. With
+    // no window in force nothing is raised: no figure of the code stands in for the office's.
+    const window = await this.renewal.window(now);
+    if (window === null) return { raised: 0 };
+    const lineEnd = new Map(
+      window.perLine.map((line) => [line.insuranceLineId, line.windowEnd]),
     );
-    const due = await this.rows.heldPoliciesDueForRenewal(windowEnd, today);
+    const latest = window.perLine.reduce(
+      (end, line) => (line.windowEnd > end ? line.windowEnd : end),
+      window.officeWideEnd,
+    );
+    const due = (
+      await this.rows.heldPoliciesDueForRenewal(latest, today)
+    ).filter(
+      (held) =>
+        held.endsOn.getTime() <=
+        (
+          (held.insuranceLineId
+            ? lineEnd.get(held.insuranceLineId)
+            : undefined) ?? window.officeWideEnd
+        ).getTime(),
+    );
     let raised = 0;
     for (const held of due) {
       try {
@@ -788,7 +815,7 @@ export class BrokerRelationsService {
     );
     for (const renewalCase of open) {
       try {
-        await this.renewal.transition(renewalCase.id, 'LAPSED', actor.id);
+        await this.renewal.closeForDeparture(renewalCase.id, actor.id);
       } catch (err) {
         this.logger.error(
           `Departure ${row.id}: renewal case ${renewalCase.id} was not lapsed — ${(err as Error).message}`,

@@ -5,6 +5,7 @@ import { formatDate } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import {
+  downloadDsrCopy,
   fulfilDsr,
   partiallyFulfilDsr,
   rejectDsr,
@@ -12,6 +13,7 @@ import {
   type DsrOutcome,
   type DsrTouched,
 } from '../../lib/pdpl/dsr-api';
+import { ConfirmedDownloadButton } from '../auth/ConfirmedDownload';
 import { Badge, Card, ErrorState, Form, Note } from '../ui';
 import {
   cfHeadingStyle,
@@ -60,7 +62,16 @@ export function DsrOutcomeCard({
   const [outcome, setOutcome] = useState<DsrOutcome | ''>('');
   const [reason, setReason] = useState('');
   const [kept, setKept] = useState('');
+  const [handedOver, setHandedOver] = useState('');
   const open = request.status === 'IN_PROGRESS';
+  /* OWNER DECISION 242/7 — «a copy of his data» is done once the copy was downloaded, or once it is
+     written how it was handed over. An insured person has no file to download here, so for him it
+     is always written. The api refuses the rest by name; this only asks for what it will ask. */
+  const closesACopy = request.type === 'ACCESS' && outcome === 'DONE';
+  const copyTakenAt = request.copy?.takenAt ?? null;
+  const forInsuredPerson = request.customer === null;
+  const mustWriteHandOver =
+    closesACopy && (forInsuredPerson || copyTakenAt === null);
 
   async function record() {
     const why = reason.trim();
@@ -70,6 +81,7 @@ export function DsrOutcomeCard({
         request.id,
         request.type === 'DELETION' ? true : undefined,
         why,
+        closesACopy ? handedOver.trim() : undefined,
       );
     } else if (outcome === 'PARTLY_DONE') {
       await partiallyFulfilDsr(request.id, {
@@ -81,6 +93,8 @@ export function DsrOutcomeCard({
     }
     await onRecorded();
   }
+
+  const numberInFileName = request.customer?.customerNumber ?? '';
 
   return (
     <Card data-testid="dsr-outcome">
@@ -134,6 +148,7 @@ export function DsrOutcomeCard({
               outcome: t('drDsrOutcomeHeading'),
               reason: t('drDsrOutcomeReason'),
               kept: t('drDsrOutcomeKept'),
+              handedOver: t('m18bDsrCopyHowHandedOver'),
             }}
             onValidSubmit={() => void act.run(record)}
             style={cfStackStyle}
@@ -163,6 +178,53 @@ export function DsrOutcomeCard({
                 onChange={setKept}
                 testId="dsr-outcome-kept"
               />
+            ) : null}
+            {closesACopy ? (
+              <div style={cfTightStackStyle} data-dsr-copy-state="">
+                {forInsuredPerson ? (
+                  <Note tone="info" data-testid="dsr-outcome-copy-insured">
+                    {t('m18bDsrCopyInsuredNote')}
+                  </Note>
+                ) : copyTakenAt !== null ? (
+                  <Note tone="info" data-testid="dsr-outcome-copy-taken">
+                    {t('drDsrCopyTaken', {
+                      التاريخ: formatDate(copyTakenAt, language),
+                    })}
+                  </Note>
+                ) : (
+                  <Note tone="warning" data-testid="dsr-outcome-copy-missing">
+                    {t('m18bDsrCopyNotDownloaded')}
+                  </Note>
+                )}
+                {!forInsuredPerson &&
+                copyTakenAt === null &&
+                request.identityVerified ? (
+                  <div>
+                    <ConfirmedDownloadButton
+                      label={t('drDsrCopyDownload')}
+                      testId="dsr-outcome-copy-download"
+                      fetchFile={() => downloadDsrCopy(request.id)}
+                      // The name of a saved FILE, not a drawn sentence: no isolate mark goes in it.
+                      fileName={t('drDsrCopyFileName', {
+                        الرقم: numberInFileName,
+                      })}
+                      after={onRecorded}
+                    />
+                  </div>
+                ) : null}
+                {mustWriteHandOver ? (
+                  <NoteField
+                    label={t('m18bDsrCopyHowHandedOver')}
+                    hint={t('m18bDsrCopyHowHandedOverHint')}
+                    name="handedOver"
+                    required
+                    minLength={REASON_MIN}
+                    value={handedOver}
+                    onChange={setHandedOver}
+                    testId="dsr-outcome-copy-handed-over"
+                  />
+                ) : null}
+              </div>
             ) : null}
             <NoteField
               label={t('drDsrOutcomeReason')}

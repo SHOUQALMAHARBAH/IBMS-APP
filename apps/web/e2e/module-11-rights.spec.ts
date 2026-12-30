@@ -70,6 +70,7 @@ for (const width of [1440, 390] as const) {
           copy: {
             sections: ['بياناته', 'وثائقه', 'مطالباته', 'موافقاته'],
             takenAt: null,
+            handedOverNote: null,
           },
         }),
       );
@@ -101,6 +102,167 @@ for (const width of [1440, 390] as const) {
       expect(file.asked).toEqual([{ password: 'a password', code: '123456' }]);
       expect(file.taken).toBe(1);
       await expect(proof).toBeHidden();
+    });
+
+    /*
+     * OWNER DECISION 242/7 — «a copy of his data» is done once the copy was downloaded, or once it
+     * is written how it was handed over. What the api refuses is proved in
+     * `module-18-left-b.e2e-spec.ts`; this is what the screen asks, says and sends.
+     */
+    test('a copy is done after it was downloaded, or with how it was handed over', async ({
+      page,
+    }) => {
+      const SECTIONS = ['بياناته', 'وثائقه', 'مطالباته', 'موافقاته'];
+      const HOW = 'سُلِّمت له ورقياً في المكتب.';
+      await signIn(page, HANDLE);
+      let view = request({
+        copy: { sections: SECTIONS, takenAt: null, handedOverNote: null },
+      });
+      await page.route(`${API}/dsr/r-1/handling`, (r) =>
+        r.fulfill({ status: 200, json: view }),
+      );
+      const sent: unknown[] = [];
+      let refuse = true;
+      await page.route(`${API}/dsr/r-1/fulfil`, (r) => {
+        sent.push(r.request().postDataJSON());
+        if (refuse) {
+          refuse = false;
+          return r.fulfill({
+            status: 422,
+            json: {
+              statusCode: 422,
+              code: 'DSR_COPY_HAND_OVER_NOTE_TOO_SHORT',
+              message: 'English from the server',
+              params: { العدد: 10 },
+            },
+          });
+        }
+        view = {
+          ...view,
+          status: 'FULFILLED',
+          copy: { sections: SECTIONS, takenAt: null, handedOverNote: HOW },
+          outcomes: [
+            {
+              outcome: 'DONE',
+              reason: REASON,
+              touched: ['COPY_GIVEN'],
+              recordedByName: 'لينا حداد',
+              recordedAt: '2026-12-28T09:00:00.000Z',
+            },
+          ],
+        };
+        return r.fulfill({ status: 201, json: {} });
+      });
+      await page.goto('/dsr/r-1');
+      const outcome = page.getByTestId('dsr-outcome');
+      // Nothing is asked about a copy before «done» is chosen, nor for a refusal.
+      await expect(outcome.getByTestId('dsr-outcome-choice')).toBeVisible();
+      await expectAbsentWithin(outcome, (scope) =>
+        scope.getByTestId('dsr-outcome-copy-handed-over'),
+      );
+      await outcome.getByTestId('dsr-outcome-choice').selectOption('REFUSED');
+      await expectAbsentWithin(outcome, (scope) =>
+        scope.getByTestId('dsr-outcome-copy-handed-over'),
+      );
+      await outcome.getByTestId('dsr-outcome-choice').selectOption('DONE');
+      await expect(
+        outcome.getByTestId('dsr-outcome-copy-missing'),
+      ).toContainText(ar('m18bDsrCopyNotDownloaded'));
+      await expect(
+        outcome.getByTestId('dsr-outcome-copy-download'),
+      ).toBeVisible();
+      await outcome.getByTestId('dsr-outcome-reason').fill(REASON);
+      // Not downloaded and nothing written: the form stops at the box and sends nothing.
+      await outcome.getByTestId('dsr-outcome-save').click();
+      // The box's label is a question, so the sentence under it does not repeat it.
+      await expect(
+        outcome.getByTestId('dsr-outcome-copy-handed-over'),
+      ).toHaveAttribute('aria-invalid', 'true');
+      await expect(
+        outcome.locator('[data-dsr-copy-state]'),
+      ).toContainText(ar('errRequiredUnnamed'));
+      expect(sent, 'a copy that was neither taken nor described').toEqual([]);
+      await fits(page, 'a copy that was not downloaded');
+      await shot(page, 'dsr-copy-how-handed-over', width);
+
+      await outcome.getByTestId('dsr-outcome-copy-handed-over').fill(HOW);
+      await outcome.getByTestId('dsr-outcome-save').click();
+      // The api's own refusal is said in the form, in Arabic, and what was typed stays.
+      await expect(outcome).toContainText(
+        ar('drDsrCopyHandOverNoteTooShort', { العدد: 10 }),
+      );
+      await expect(
+        outcome.getByTestId('dsr-outcome-copy-handed-over'),
+      ).toHaveValue(HOW);
+      await outcome.getByTestId('dsr-outcome-save').click();
+      expect(sent).toEqual([
+        { reason: REASON, copyHandedOverNote: HOW },
+        { reason: REASON, copyHandedOverNote: HOW },
+      ]);
+      await expect(page.getByTestId('dsr-copy-handed-over')).toContainText(
+        ar('m18bDsrCopyHandedOver', { النص: HOW }),
+      );
+      await fits(page, 'a copy handed over on paper');
+    });
+
+    test('a downloaded copy is said with its day and asks nothing more; an insured person’s is always written', async ({
+      page,
+    }) => {
+      await signIn(page, HANDLE);
+      const sent: unknown[] = [];
+      await page.route(`${API}/dsr/*/fulfil`, (r) => {
+        sent.push(r.request().postDataJSON());
+        return r.fulfill({ status: 201, json: {} });
+      });
+      await serve(
+        page,
+        '/dsr/r-1/handling',
+        request({
+          copy: {
+            sections: ['بياناته'],
+            takenAt: '2026-12-27T09:00:00.000Z',
+            handedOverNote: null,
+          },
+        }),
+      );
+      await page.goto('/dsr/r-1');
+      const outcome = page.getByTestId('dsr-outcome');
+      await outcome.getByTestId('dsr-outcome-choice').selectOption('DONE');
+      await expect(outcome.getByTestId('dsr-outcome-copy-taken')).toBeVisible();
+      await expectAbsentWithin(outcome, (scope) =>
+        scope.getByTestId('dsr-outcome-copy-handed-over'),
+      );
+      await expectAbsentWithin(outcome, (scope) =>
+        scope.getByTestId('dsr-outcome-copy-download'),
+      );
+      await outcome.getByTestId('dsr-outcome-reason').fill(REASON);
+      await outcome.getByTestId('dsr-outcome-save').click();
+      await expect.poll(() => sent).toEqual([{ reason: REASON }]);
+
+      // An insured person: no file is downloaded for him here, so it is always written.
+      await serve(
+        page,
+        '/dsr/r-2/handling',
+        request({
+          id: 'r-2',
+          customer: null,
+          insuredPersonName: 'سلمى الخطيب',
+          copy: { sections: ['بياناته'], takenAt: null, handedOverNote: null },
+        }),
+      );
+      await page.goto('/dsr/r-2');
+      const second = page.getByTestId('dsr-outcome');
+      await second.getByTestId('dsr-outcome-choice').selectOption('DONE');
+      await expect(
+        second.getByTestId('dsr-outcome-copy-insured'),
+      ).toContainText(ar('m18bDsrCopyInsuredNote'));
+      await expectAbsentWithin(second, (scope) =>
+        scope.getByTestId('dsr-outcome-copy-download'),
+      );
+      await expect(
+        second.getByTestId('dsr-outcome-copy-handed-over'),
+      ).toBeVisible();
+      await fits(page, 'an insured person’s copy');
     });
 
     test('an erasure: the law in plain words, and one of four answers', async ({

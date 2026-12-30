@@ -176,7 +176,8 @@ function arrival(n: number, name = `عميل تجريبي ${n}`): BrokerArrival 
 interface MovesBook {
   mayManage: boolean;
   ownPoliciesInForce: ServedPolicy[];
-  renewalLeadDays: number;
+  /** `null` — the office has no renewal window of its own (module 18 item 2). */
+  renewalLeadDays: number | null;
   choices: BrokerMovesPage['choices'];
   arrivals: BrokerArrival[];
   heldPolicies: HeldPolicy[];
@@ -1421,6 +1422,60 @@ for (const width of WIDTHS) {
       );
       await expectNoSidewaysScroll(page, 'wind-down, cancelled');
       await picture(page, '14-wind-down-cancelled-made-up-rows', width);
+    });
+
+    // ── MODULE 18 ITEM 2 — a policy held elsewhere, in an office with no renewal window ──────
+
+    test('a policy held elsewhere — with a window the days are said; with none the screen says so in words and invents no number', async ({
+      page,
+    }) => {
+      await mockAuth(page, ['BRANCH_DEPARTMENT_MANAGER']);
+      const policy: HeldPolicy = {
+        id: 'held-1',
+        customer: { id: 'cust-1', name: 'عميل تجريبي 1' },
+        insurer: INSURER,
+        line: LINES[0],
+        policyNumber: 'EXT-1',
+        endsOn: '2027-06-01',
+        daysLeft: 150,
+        renewalOpportunityId: null,
+        renewalRaisedAt: null,
+        recordedAt: '2026-12-02T08:00:00.000Z',
+      };
+      let window: number | null = 90;
+      await page.route(MOVES, (route) =>
+        route.fulfill({
+          status: 200,
+          json: movesPage(
+            overview({ heldPolicies: [policy], renewalLeadDays: window }),
+            route.request().url(),
+          ),
+        }),
+      );
+      await page.goto('/broker-moves');
+      await page.locator('[role="tab"][data-tab="held"]').click();
+      const line = page.locator('[data-held-renewal="held-1"]');
+      await expect(line).toHaveText(ar('m13HeldRenewalLater', { الأيام: 90 }));
+      await expect(line.locator('[data-held-window]')).toHaveAttribute(
+        'data-held-window',
+        'set',
+      );
+
+      window = null;
+      await page.reload();
+      await page.locator('[role="tab"][data-tab="held"]').click();
+      await expect(line).toHaveText(ar('m18wHeldRenewalNoWindow'));
+      await expect(line.locator('[data-held-window]')).toHaveAttribute(
+        'data-held-window',
+        'none',
+      );
+      // No number of days is drawn where nobody set one, and no English reaches the reader.
+      expect(await line.innerText()).not.toMatch(/\d/);
+      await expectPlainArabic(line);
+      await expect(page.locator('main')).toContainText(
+        ar('m18wHeldIntroNoWindow'),
+      );
+      await expectNoSidewaysScroll(page, 'broker moves, held, no window');
     });
   });
 }

@@ -5,18 +5,14 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { LanguagePreference } from '@ibms/db';
 import { emptyStringToUndefined, trimIfString } from '../../../common/dto.util';
-import {
-  COMMUNICATION_CHANNELS,
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-} from '../communication.config';
+import { COMMUNICATION_CHANNELS } from '../communication.config';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * Process 44 — `POST /communications` (`communication.send`). Logs one
@@ -81,9 +77,7 @@ export class CreateCommunicationDto {
   @Transform(emptyStringToUndefined)
   @IsString()
   @MaxLength(200)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `subject ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   subject?: string;
 
   /** The message content. A Confidential-tier business note — returned
@@ -93,9 +87,7 @@ export class CreateCommunicationDto {
   @IsString()
   @MinLength(1)
   @MaxLength(4000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `body ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   body!: string;
 
   @IsOptional()

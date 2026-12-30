@@ -1,11 +1,8 @@
-import { IsIn, IsOptional, Matches, MaxLength } from 'class-validator';
+import { IsIn, IsOptional, MaxLength } from 'class-validator';
 import { Transform } from 'class-transformer';
-import {
-  emptyStringToUndefined,
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-} from '../../../common/dto.util';
+import { emptyStringToUndefined } from '../../../common/dto.util';
 import { COMPLAINT_ESCALATION_TARGETS } from '../complaint.config';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /** Process 42 — `POST /complaints/:id/escalate` (`complaint.escalate` /
  * MANAGER, COMPLIANCE). Routes an internally-unresolved complaint out; the
@@ -27,8 +24,6 @@ export class EscalateComplaintDto {
   @IsOptional()
   @Transform(emptyStringToUndefined)
   @MaxLength(2000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `reason ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   reason?: string;
 }

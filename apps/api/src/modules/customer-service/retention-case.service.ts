@@ -11,6 +11,7 @@ import type { RecordAuditEntryInput } from '../audit/audit.service';
 import { RetentionCaseRepository } from '../../repositories/retention-case.repository';
 import {
   classifyRenewalCaseForRetention,
+  RENEWAL_IDLE_WORKFLOW,
   deriveRetentionCaseView,
   retentionCaseAuditSnapshot,
   RETENTION_CASE_READ_LIMIT,
@@ -19,6 +20,8 @@ import {
 import type { CreateRetentionCaseDto } from './dto/create-retention-case.dto';
 import type { ListRetentionCasesQueryDto } from './dto/list-retention-cases-query.dto';
 import { refusal } from '../../common/domain-refusal-codes';
+import { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
+import { computePolicyDueAt } from '../sla/sla-status.config';
 
 export interface RetentionSweepResult {
   scanned: number;
@@ -59,6 +62,8 @@ export class RetentionCaseService {
      * and `tsc` only notices when two of them happen to have different types.
      */
     private readonly calendars: WorkingCalendarService,
+    /** Module 18 item 2 — the office's own durations table. */
+    private readonly slaPolicies: SlaPolicyRepository,
   ) {}
 
   // --- 1. manual open -------------------------------------------------
@@ -122,6 +127,35 @@ export class RetentionCaseService {
      * can sit with two companies on two different weeks.
      */
     const calendar = businessDayOptionsFor(await this.calendars.forOffice(now));
+    /*
+     * MODULE 18 ITEM 2 — how long a case may sit is the office's own row (`renewal_idle`), read
+     * ONCE for the sweep. No row in force: nothing is idle tonight, and the log says why.
+     */
+    const idleRow = await this.slaPolicies.findActiveFor(
+      RENEWAL_IDLE_WORKFLOW,
+      null,
+      now,
+    );
+    if (idleRow === null) {
+      this.logger.warn(
+        'Retention sweep: no renewal_idle duration is in force for this office, so no open renewal case is counted idle.',
+      );
+    }
+    const idleFrom = (triggeredAt: Date): Date | null =>
+      idleRow === null
+        ? null
+        : computePolicyDueAt(
+            {
+              ...idleRow,
+              calendarType:
+                idleRow.calendarType === 'CONTINUOUS_24_7'
+                  ? 'CONTINUOUS_24_7'
+                  : 'CUSTOM',
+              customWeekendDays: [...(calendar.weekendDays ?? [])],
+            },
+            triggeredAt,
+            calendar.holidays ?? new Set<string>(),
+          );
 
     let openedRenewalInactivity = 0;
     let openedLapseRisk = 0;
@@ -132,7 +166,7 @@ export class RetentionCaseService {
       const reason = classifyRenewalCaseForRetention(
         { status: renewalCase.status, triggeredAt: renewalCase.triggeredAt },
         now,
-        calendar,
+        idleFrom,
       );
       if (reason === null) continue;
 

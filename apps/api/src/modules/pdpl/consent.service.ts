@@ -28,6 +28,7 @@ import type { ConsentChannel } from '@prisma/client';
 import { refusal } from '../../common/domain-refusal-codes';
 import { dayFromIso } from '../regulatory-returns/regulatory-returns.config';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
+import { PaperService, type OpenedPaper } from '../paper/paper.service';
 
 export interface RequestWithdrawalResult {
   consentRecordId: string;
@@ -82,6 +83,8 @@ export class ConsentService {
      * writes one, which is a different code (`consent-text.publish`) and a different audience.
      */
     private readonly consentTexts: ConsentTextRepository,
+    /** Owner decision 242/4 — the papers store, for opening a consent's signed paper. */
+    private readonly papers: PaperService,
   ) {}
 
   // --- 1. capture (grant or explicit decline) -------------------------
@@ -175,7 +178,7 @@ export class ConsentService {
     const isMarketing = dto.purpose === 'MARKETING';
     const grantedAt = dto.granted ? new Date() : null;
 
-    const row = await this.repo.create({
+    const columns = {
       customerId: dto.customerId ?? null,
       insuredPersonId: dto.insuredPersonId ?? null,
       leadId: dto.leadId ?? null,
@@ -197,6 +200,24 @@ export class ConsentService {
       capturedByUserId: actorUserId,
       grantedAt,
       ...longerKeeping,
+    };
+    // OWNER DECISION 242/4 — the signed paper is optional. One that is named is filed with the
+    // consent or the consent is not written: the papers store refuses a paper that is not this
+    // person's own upload, or that another record already holds.
+    const write = () =>
+      dto.signedPaperId
+        ? this.repo.createWithSignedPaper(columns, {
+            paperId: dto.signedPaperId,
+            uploadedByUserId: actorUserId,
+          })
+        : this.repo.create(columns);
+    const row = await write().catch(async (err: unknown) => {
+      // OWNER DECISION 242/1 — a lead erased between the read above and this write: the database
+      // refuses the consent, and the answer is the one for any lead that is not there.
+      if (dto.leadId && !(await this.repo.leadExists(dto.leadId))) {
+        throw new NotFoundException(`Lead ${dto.leadId} not found.`);
+      }
+      throw err;
     });
 
     await this.safeAudit({
@@ -349,6 +370,34 @@ export class ConsentService {
       );
     }
     return rows.map((r) => deriveConsentView(r));
+  }
+
+  /**
+   * OWNER DECISION 242/4 — the signed paper of one consent, for whoever may read the consent.
+   * The opening is on the record before the bytes leave (`PaperService.open` writes it too, on
+   * the document), and a consent without a paper answers as a paper that does not exist.
+   */
+  async openSignedPaper(
+    id: string,
+    actorUserId: string,
+  ): Promise<OpenedPaper & { fileName: string }> {
+    await this.load(id);
+    const paper = await this.repo.signedPaperOf(id);
+    const noPaper = () =>
+      new NotFoundException(`Consent record ${id} holds no signed paper.`);
+    if (paper === null) throw noPaper();
+    await this.audit.record({
+      userId: actorUserId,
+      action: 'READ',
+      entityType: 'ConsentRecord',
+      entityId: id,
+      afterValue: { signedPaperOpened: true },
+      customerId: paper.customerId,
+      isSensitiveDataAccess: true,
+    });
+    const opened = await this.papers.open(paper.documentId, actorUserId);
+    if (opened === null) throw noPaper();
+    return { ...opened, fileName: paper.fileName };
   }
 
   // --- helpers -------------------------------------------------

@@ -64,6 +64,9 @@ const ESCALATED_ELSEWHERE: Record<string, string> = {
   mandate_ending_soon: 'the «about to end» view of GET /mandates',
   // Module 11: read by the database function that erases (`erase_under_rule`) and by the nightly run.
   erasure_cancellation_window: 'erase_under_rule, case CUSTOMER',
+  // Module 18, owner decision 242/1: read by `lead_erasure_standing` in the database.
+  lead_erasure_offer:
+    'lead_erasure_standing, read by erase_under_rule case LEAD',
   rfq_quote_response:
     'RFQInsurer.followUpAlertedAt + RfqFollowUpScheduler (Process 11)',
 };

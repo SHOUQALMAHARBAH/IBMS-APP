@@ -54,6 +54,18 @@ export class BlockedRecordsService {
     };
   }
 
+  /**
+   * MODULE 18, LEFT FROM MODULE 11 (OWNER DECISION 242) — «حدِّث القائمة الآن». The same writing the
+   * nightly job does, for this office and at once: whoever's relationship ended is blocked, whoever
+   * came back is not. It decides nothing of its own, and answers two numbers and no name. Like the
+   * nightly run it writes no audit row: nobody's record is opened, and the rule is the database's.
+   */
+  async refresh(actor: AuthenticatedUser) {
+    const changed = await this.blocked.refresh(actor.organizationId);
+    const blocked = await this.blocked.countBlocked();
+    return { changed, blocked };
+  }
+
   /** One person, one file, until the day ends in Jordan. The reason stays on a record nobody edits. */
   async open(
     customerId: string,

@@ -677,6 +677,8 @@ const NEVER_DRIVEN: Record<string, string> = {
     'module-11-erasure.e2e-spec.ts',
   'PATCH /dpia-assessments/:id': 'module-11-dpia.e2e-spec.ts',
   'POST /dpia-assessments/:id/complete': 'module-11-dpia.e2e-spec.ts',
+  'POST /dpia-assessments/:id/copy': 'module-18-left-b.e2e-spec.ts',
+  'POST /dpia-assessments/:id/officer-paper': 'module-18-left-b.e2e-spec.ts',
   'POST /dpia-assessments/:id/signatures': 'module-11-dpia.e2e-spec.ts',
   'POST /incidents/:id/discovery': 'module-11-breach.e2e-spec.ts',
   'POST /claims/:id/assessment/decision':

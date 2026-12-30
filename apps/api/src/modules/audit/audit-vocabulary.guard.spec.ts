@@ -179,6 +179,8 @@ const NOT_ONE_CUSTOMERS: Record<string, readonly string[]> = {
     'PrivacyNotice',
     'ProfessionalIndemnityPolicy',
     'RegulatorCorrespondence',
+    // MODULE 18 — the office's own window for a line: a setting, about no customer.
+    'RenewalWindowLine',
     'RegulatorSubmission',
     'RegulatoryAction',
     'RetentionScheduleItem',

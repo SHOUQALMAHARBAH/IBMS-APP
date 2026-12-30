@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 708 |
-| distinct fields | 521 |
-| decided `pick-list ✓` (done) | 177 |
+| text controls on screens | 726 |
+| distinct fields | 535 |
+| decided `pick-list ✓` (done) | 186 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 342 |
+| decided `free text` | 347 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -344,6 +344,19 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m15pSrReason` | free text | /suspicion-reports | prose in the writer's own words: what the employee saw, and the officer's reason for filing a report without notifying the Unit (art. 15 asks for the reason, not for a category). |
 | `m16eCbjLine` | pick-list ✓ | components/employee/CbjBranches | already a pick-list, fed from data |
 | `m16oWinReason` | free text | components/staff/VacancyWindow | the declaration's reason: why the office goes on with an act while a post is vacant, in the words of whoever declares it (decision 126). A list would write the declaration for him. |
+| `m18bDpiaOfficerPaperJob` | free text | components/dpia/OfficerRow | the job of an officer from outside the office, copied off the paper he signed. He is not an employee, so none of the office's titles is his. |
+| `m18kFieldAnswer` | pick-list ✓ | components/renewal/RenewalRequestPanel | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `m18kFieldChannel` | pick-list ✓ | components/renewal/EndNoticePanel | already a pick-list, fed from data |
+| `m18kFieldExclusions` | free text | components/renewal/InsurerNoticePanel | what the insurer wrote under exclusions in its offer, as it wrote it. The policy's own box for exclusions is a text for the same reason: no list of them exists. |
+| `m18kFieldLostReason` | pick-list ✓ | components/renewal/RenewalOutcomePanel | already a pick-list, fed from data |
+| `m18kFieldNotRemarketed` | free text | components/renewal/RenewalOutcomePanel | a reason or a note in the writer's own words: why a renewal is made without new quotations (art. 15/d asks for the office's reason), and what he adds to a list-chosen outcome. |
+| `m18kFieldNoticeKind` | pick-list ✓ | components/renewal/EndNoticePanel | already a pick-list, fed from data |
+| `m18kFieldOutcome` | pick-list ✓ | components/renewal/RenewalOutcomePanel | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `m18kFieldOutcomeNote` | free text | components/renewal/RenewalOutcomePanel | a reason or a note in the writer's own words: why a renewal is made without new quotations (art. 15/d asks for the office's reason), and what he adds to a list-chosen outcome. |
+| `m18kFieldWishes` | pick-list ✓ | components/renewal/InsurerNoticePanel | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `m18wColLine` | pick-list ✓ | /settings/renewal | already a pick-list, fed from data |
+| `m18wRateYearLabel` | pick-list ✓ | /renewal-rate | already a pick-list, fed from data |
+| `m18wWinDaysLabel` | free text | /settings/renewal | how many days before a policy ends the office starts, between one and 365. A count is not a vocabulary. |
 | `m19AppReason` | free text | components/module6/ApplicationCorrections | the employee's own reason for correcting a mistyped receipt date or withdrawing a mistyped company answer (module 19 part 0 item 5). At least ten characters; free by nature — it is what explains the difference between two rows. |
 | `m19CoApRefuseReason` | free text | components/gate/CompanyApplicationPane | a written REASON, at least ten characters, free by nature: why a company declines a request, returns a price to its preparer, amends a quotation the customer already chose, or refuses an insurance application (a written refusal is what the law asks for). No list can hold a reason. |
 | `m19CoAskKind` | pick-list ✓ | components/gate/CompanyQuestionsPane | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
@@ -412,7 +425,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `newPassword` | free text | /change-password · /reset-password · /settings/security | a password, which is typed by the person it belongs to and is never shown, offered or stored in a readable form. ⛔ A pick-list of passwords is the one thing this census must never ask for |
 | `noFloorReason` | free text | /retention-disposal | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
 | `note` | free text | /retention-disposal · components/screening/ScreeningCasePanel | a NOTE a reviewer adds to one record — a screening case's working note and a disposal batch's. ⚠️ The two share a `name` because they are the same KIND of thing, and the census counts by name: one decision covers both, which is correct here and is why the duplicate-declaration guard did not fire. ⛔ Never a list: a note that could be chosen from a menu is a status, and both screens already have one of those. |
-| `notes` | free text | components/dpia/SignRowPanel | what the writer himself says: why serious harm is or is not likely, what a notice said and how it was given (the source names no channel), and the notes and the officer's recommendation on the official form, which prints a line and no list. |
+| `notes` | free text | components/dpia/OfficerRow · components/dpia/SignRowPanel | what the writer himself says: why serious harm is or is not likely, what a notice said and how it was given (the source names no channel), and the notes and the officer's recommendation on the official form, which prints a line and no list. |
 | `officeValuesNote` | free text | /office-legal-values | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `officeValuesReference` | free text | /office-legal-values | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `officeValuesValue` | free text | /office-legal-values | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -520,7 +533,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `srTypeLabel` | pick-list ✓ | /service-requests | already a pick-list, fed from data |
 | `status` | pick-list ✓ | components/supporting-operations/CbjApprovalPanel | already a pick-list, fed from data |
 | `structure` | pick-list ✓ | /insurers/new | already a pick-list, fed from data |
-| `summary` | free text | components/dpia/SignRowPanel | what the writer himself says: why serious harm is or is not likely, what a notice said and how it was given (the source names no channel), and the notes and the officer's recommendation on the official form, which prints a line and no list. |
+| `summary` | free text | components/dpia/OfficerRow · components/dpia/SignRowPanel | what the writer himself says: why serious harm is or is not likely, what a notice said and how it was given (the source names no channel), and the notes and the officer's recommendation on the official form, which prints a line and no list. |
 | `targetPremiumThreshold` | free text | components/recommendation/RecommendationSection | a MONEY figure the person types, in the system's one currency. ⛔ Never a closed set — a premium, an instalment, a sum insured and a threshold are amounts, and the only thing a pick-list could offer is a guess at a round number. ⚠️ Each of these became visible when walk 2 row 14 moved its emptiness check out of a button's `disabled` and onto the box as `required`, which is also what gave it a `name`. |
 | `taxRegistrationNumber` | free text | components/customer/CustomerOnboardingWizard | who a customer is, as his own identity card or commercial register says it: his four names, the company's number, address, business and tax number, and the e-mail he gives. |
 | `tmDetailLabel` | free text | components/compliance/AlertControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
@@ -529,6 +542,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `ubo-given-name` | free text | components/customer/CustomerOnboardingWizard | a person's own name, which is the thing a register exists to record and no list contains (the same reading as the twenty name fields declared above) |
 | `upsWhyNotPursued` | free text | /up-sell | why a flagged opportunity is not being pursued — a judgement in the broker's own words, recorded so somebody can read it later. ⛔ A list of reasons here would be the `DeclineReason` register's shape applied to a decision nobody has codified, and row 7h's register is about an INSURER declining a quote request, which is a different act by a different party |
 | `upsdWhyNotPursued` | free text | /up-sell/[id] | why a flagged opportunity is not being pursued — a judgement in the broker's own words, recorded so somebody can read it later. ⛔ A list of reasons here would be the `DeclineReason` register's shape applied to a decision nobody has codified, and row 7h's register is about an INSURER declining a quote request, which is a different act by a different party |
+| `userId` | pick-list ✓ | components/staff/OfficerPanel | already a pick-list, fed from data |
 | `usrBranch` | pick-list ✓ | components/admin/UserAdminScreen | already a pick-list, fed from data |
 | `usrDepartment` | pick-list ✓ | components/admin/UserAdminScreen | already a pick-list, fed from data |
 | `usrEmail` | free text | components/admin/UserAdminScreen | an e-mail address — the office types the mailbox it actually uses, and no register of this product's contains the set of addresses a person may own |

@@ -387,6 +387,16 @@ export class OfficerDto {
   @IsOptional()
   @Matches(ID_SHAPE)
   unitNoticeDocumentId?: string;
+
+  /**
+   * OWNER DECISION 242/5 — an officer from INSIDE the office: which account is his, so that his
+   * row of an impact assessment is signed by him alone. Optional, and refused for an officer from
+   * outside. ⛔ It names an account that exists; recording an officer still creates none.
+   */
+  @Transform(trimmedOrUndefined)
+  @IsOptional()
+  @Matches(ID_SHAPE)
+  userId?: string;
 }
 
 /** The whole form again, and the `updatedAt` it was opened with: a second save overwrites nothing. */

@@ -47,8 +47,10 @@ import {
 import {
   ConsentBoxes,
   ConsentChannelChoice,
+  ConsentSignedPaper,
   ConsentTextShown,
 } from '../../../components/compliance/ConsentCapture';
+import type { UploadedPaper } from '../../../lib/paper/paper-api';
 
 
 export default function ConsentPage() {
@@ -102,6 +104,10 @@ export default function ConsentPage() {
   const [grantMarketing, setGrantMarketing] = useState(false);
   /** Her row 27. ⛔ `null` until somebody presses one — there is no safe default channel. */
   const [channel, setChannel] = useState<string | null>(null);
+  /* OWNER DECISION 242/4 — the paper he signed, where there is one; nothing is recorded while it
+     is still on its way. */
+  const [signedPaper, setSignedPaper] = useState<UploadedPaper | null>(null);
+  const [paperBusy, setPaperBusy] = useState(false);
   /** Separate from `loadError`: the records list and the text fail for different reasons. */
   const [textLoadError, setTextLoadError] = useState<string | null>(null);
   /*
@@ -253,7 +259,11 @@ export default function ConsentPage() {
         ...(keepsLonger
           ? { statedPurpose: statedPurpose.trim(), validUntil }
           : {}),
+        /* OWNER DECISION 242/4 — the paper is filed once, under the consent it was signed for:
+           this row, never the optional marketing row written after it. */
+        signedPaperId: signedPaper?.id,
       });
+      setSignedPaper(null);
       /* ⚠️ AND A DECLINE WRITES NOTHING FOR MARKETING, whatever the second box says: a customer
          declining the processing has not opted into marketing, and a declined marketing row
          would be a second refusal they were never asked for. */
@@ -701,6 +711,14 @@ export default function ConsentPage() {
                 */}
                 <ConsentChannelChoice value={channel} onChange={setChannel} />
 
+                {/* OWNER DECISION 242/4 — the signed consent paper, optional. ⛔ A paper, never a
+                    call recording: the rule above about `PHONE` stands. */}
+                <ConsentSignedPaper
+                  value={signedPaper}
+                  onChange={setSignedPaper}
+                  onBusyChange={setPaperBusy}
+                />
+
                 {/*
                   🔴 WALK FINDING L5 — TWO ACTS, AND THE RECORD BUTTON NEEDS THE BOX.
 
@@ -719,6 +737,7 @@ export default function ConsentPage() {
                     variant="primary"
                     disabled={
                       busy ||
+                      paperBusy ||
                       consentText?.inForce == null ||
                       channel === null ||
                       !grantProcessing
@@ -730,7 +749,10 @@ export default function ConsentPage() {
                     type="button"
                     variant="secondary"
                     disabled={
-                      busy || consentText?.inForce == null || channel === null
+                      busy ||
+                      paperBusy ||
+                      consentText?.inForce == null ||
+                      channel === null
                     }
                     onClick={() => void submit('decline')}
                   >

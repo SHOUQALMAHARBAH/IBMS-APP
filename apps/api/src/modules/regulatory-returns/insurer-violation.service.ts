@@ -5,7 +5,15 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { Prisma } from '@ibms/db';
 import { AuditService } from '../audit/audit.service';
+import { RenewalCaseRepository } from '../../repositories/renewal-case.repository';
+import {
+  addDays,
+  insurerNoticeStanding,
+  isInsurerNoticeFault,
+  countedInsurerNotice,
+} from '../renewal/renewal-rules.config';
 import { refusal } from '../../common/domain-refusal-codes';
 import {
   recordPaperFrom,
@@ -50,7 +58,66 @@ export class InsurerViolationService {
     private readonly legalValues: LegalValueRepository,
     private readonly documents: DocumentRepository,
     private readonly audit: AuditService,
+    /* MODULE 18 item 4 — the renewals whose notice is late or never came. LAST, so a spec that
+     * builds this service by hand keeps its positions. */
+    private readonly renewals: RenewalCaseRepository,
   ) {}
+
+  /**
+   * MODULE 18 ITEM 4 — what the renewals found: an insurer's notice that came late, or never
+   * came, for a policy no violation is recorded for yet. Offered, never recorded by itself: a
+   * violation is somebody's written record with the day he came to know of it.
+   */
+  private async fromRenewals(today: Date, figure: { value: number } | null) {
+    if (figure === null) return [];
+    const [cases, recorded] = await Promise.all([
+      // A year back is as far as a notice that never came is still worth offering.
+      this.renewals.findForNoticeFaults(addDays(today, -365)),
+      this.repo.violationPolicyIds(),
+    ]);
+    const found: {
+      renewalCaseId: string;
+      policyId: string;
+      policyNumber: string | null;
+      insurerId: string;
+      insurerName: string;
+      insurerNameAr: string | null;
+      kind: 'LATE_RENEWAL_NOTICE' | 'NO_RENEWAL_NOTICE';
+      contractEndsOn: string;
+      noticeReceivedOn: string | null;
+      noticeDaysBeforeEnd: number | null;
+    }[] = [];
+    for (const row of cases) {
+      const endsOn = row.policy.expiryDate;
+      if (endsOn === null || recorded.has(row.policyId)) continue;
+      const newest = countedInsurerNotice(row.insurerNotices);
+      const standing = insurerNoticeStanding(
+        newest,
+        isoDay(addDays(endsOn, -figure.value)),
+        today,
+      );
+      if (!isInsurerNoticeFault(standing.state)) continue;
+      const insurer = insurerNamePair(row.policy.insurer);
+      found.push({
+        renewalCaseId: row.id,
+        policyId: row.policyId,
+        policyNumber: row.policy.policyNumber,
+        insurerId: row.policy.insurerId,
+        insurerName: insurer.legalName,
+        insurerNameAr: insurer.legalNameAr,
+        kind:
+          standing.state === 'LATE'
+            ? 'LATE_RENEWAL_NOTICE'
+            : 'NO_RENEWAL_NOTICE',
+        contractEndsOn: isoDay(endsOn),
+        noticeReceivedOn: newest ? isoDay(newest.receivedOn) : null,
+        noticeDaysBeforeEnd: newest
+          ? renewalNoticeDaysBeforeEnd(endsOn, newest.receivedOn)
+          : null,
+      });
+    }
+    return found;
+  }
 
   private async safeAudit(
     input: Parameters<AuditService['record']>[0],
@@ -82,6 +149,7 @@ export class InsurerViolationService {
         insurerNameAr: insurer.legalNameAr,
         kind: r.kind,
         event: r.event,
+        policyId: r.policyId,
         contractEndsOn: r.contractEndsOn ? isoDay(r.contractEndsOn) : null,
         noticeReceivedOn: r.noticeReceivedOn
           ? isoDay(r.noticeReceivedOn)
@@ -104,9 +172,11 @@ export class InsurerViolationService {
             : (names.get(r.reportRecordedByUserId) ?? null),
       };
     });
+    const noticeFigure = legalFigure(noticeRow);
     return {
       today: isoDay(today),
-      noticeFigure: legalFigure(noticeRow),
+      noticeFigure,
+      fromRenewals: await this.fromRenewals(today, noticeFigure),
       violations: views,
       unreported: views.filter((v) => v.reportedOn === null).length,
     };
@@ -157,6 +227,48 @@ export class InsurerViolationService {
 
     let contractEndsOn: Date | null = null;
     let noticeReceivedOn: Date | null = null;
+    if (dto.policyId !== undefined) {
+      // The policy is this office's and is this insurer's, or the record names the wrong one.
+      const policy = await this.repo.findPolicyForViolation(dto.policyId);
+      if (policy === null || policy.insurerId !== dto.insurerId) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'INSURER_VIOLATION_POLICY_NOT_THIS_INSURERS',
+            'The policy named is not a policy of this office with the chosen insurer.',
+          ),
+        );
+      }
+    }
+    if (dto.kind === 'NO_RENEWAL_NOTICE') {
+      if (!dto.contractEndsOn) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'INSURER_VIOLATION_NOTICE_DATES_REQUIRED',
+            'A renewal notice that never came needs the day the contract ends.',
+          ),
+        );
+      }
+      contractEndsOn = dayFromIso(dto.contractEndsOn);
+      const figure = legalFigure(
+        await this.legalValues.findInForce(
+          'INSURER_RENEWAL_NOTICE_MIN_DAYS',
+          today,
+        ),
+      );
+      // The last day the notice could still have come on time has to have passed.
+      if (
+        figure !== null &&
+        today.getTime() <= addDays(contractEndsOn, -figure.value).getTime()
+      ) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'INSURER_VIOLATION_NOTICE_NOT_DUE_YET',
+            `The insurer still has until ${figure.value} days before the contract ends to send its notice. That day has not passed.`,
+            { min: figure.value },
+          ),
+        );
+      }
+    }
     if (dto.kind === 'LATE_RENEWAL_NOTICE') {
       if (!dto.contractEndsOn || !dto.noticeReceivedOn) {
         throw new UnprocessableEntityException(
@@ -193,11 +305,11 @@ export class InsurerViolationService {
     }
 
     const paper = recordPaperFrom(file, 'insurer-violation');
-    const row = await this.repo.createViolation({
+    const row = await this.createOnce({
       insurerId: dto.insurerId,
       kind: dto.kind,
       event: dto.event,
-      policyId: null,
+      policyId: dto.policyId ?? null,
       contractEndsOn,
       noticeReceivedOn,
       knownOn,
@@ -218,6 +330,28 @@ export class InsurerViolationService {
       },
     });
     return this.list(now);
+  }
+
+  /** One renewal-notice violation per policy: the database refuses a second, and it is said. */
+  private async createOnce(
+    input: Parameters<RegulatoryReturnsRepository['createViolation']>[0],
+  ) {
+    try {
+      return await this.repo.createViolation(input);
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          refusal(
+            'INSURER_VIOLATION_ALREADY_RECORDED_FOR_POLICY',
+            'A renewal-notice violation is already recorded for this policy. Nothing was recorded again.',
+          ),
+        );
+      }
+      throw err;
+    }
   }
 
   private reportedAfterKnown(reportedOn: Date, knownOn: Date): void {

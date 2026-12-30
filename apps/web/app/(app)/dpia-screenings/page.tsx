@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
@@ -79,6 +80,13 @@ export default function DpiaScreeningsPage() {
   const canManage = hasAnyPermission(user, ROLES);
   // MODULE 11 item 9 — the full form is written on its own screen, under its own code.
   const canStartFull = hasAnyPermission(user, ['dpia-assessment.manage']);
+  // OWNER DECISION 242/6 — a screening names the full assessment opened from it, to whoever may
+  // open that assessment.
+  const opensFull = hasAnyPermission(user, [
+    'dpia-assessment.read',
+    'dpia-assessment.manage',
+    'dpia-assessment.sign',
+  ]);
 
   const [rows, setRows] = useState<DpiaScreening[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -163,7 +171,23 @@ export default function DpiaScreeningsPage() {
               id: r.id,
               name: r.subjectDescription,
               cells: [
-                t(ENUM_LABEL.DpiaOutcome[r.outcome]),
+                opensFull && r.assessments.length > 0 ? (
+                  <span key="outcome" data-screening-assessments={r.id}>
+                    {t(ENUM_LABEL.DpiaOutcome[r.outcome])}
+                    {r.assessments.map((a) => (
+                      <span key={a.id}>
+                        {' · '}
+                        <Link href={`/dpia-assessments/${a.id}`}>
+                          {t('m18bScreeningAssessment', {
+                            التاريخ: formatDate(a.createdAt, language),
+                          })}
+                        </Link>
+                      </span>
+                    ))}
+                  </span>
+                ) : (
+                  t(ENUM_LABEL.DpiaOutcome[r.outcome])
+                ),
                 r.dpoReviewDueAt ? formatDate(r.dpoReviewDueAt, language) : '—',
               ],
               /*

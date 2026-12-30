@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import {
   hasAnyPermission,
@@ -16,11 +17,13 @@ import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { saveBlob } from '../../../../lib/download-blob';
 import {
   closeDpiaForSignature,
+  copyDpiaAssessment,
   getDpiaAssessment,
   getDpiaOfficialForm,
   printDpiaForm,
   saveDpiaSection,
   type DpiaAssessment,
+  type DpiaOfficer,
   type DpiaOfficialForm,
 } from '../../../../lib/pdpl/dpia-assessment-api';
 import {
@@ -55,8 +58,14 @@ import {
 } from '../../../../components/dpia/OfficialForm';
 import { SignRowPanel } from '../../../../components/dpia/SignRowPanel';
 import {
+  OfficerPaperPanel,
+  OfficerRow,
+} from '../../../../components/dpia/OfficerRow';
+import { UnsavedLeaveGuard } from '../../../../components/dpia/UnsavedLeaveGuard';
+import {
   dfAnswerStyle,
   dfButtonsStyle,
+  dfCopiesStyle,
   dfLineStyle,
   dfOutsideStyle,
 } from '../../../../components/dpia/dpia.styles';
@@ -84,6 +93,7 @@ interface Opened {
   form: DpiaOfficialForm;
   record: DpiaAssessment;
   signer: { nameShown: string | null; jobShown: string | null };
+  officer: DpiaOfficer | null;
 }
 
 /**
@@ -95,6 +105,7 @@ interface Opened {
  */
 export default function DpiaAssessmentPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const { user } = useAuth();
   const { t, language } = useLanguage();
   const canRead = hasAnyPermission(user, READ_CODES);
@@ -110,16 +121,18 @@ export default function DpiaAssessmentPage() {
   const [error, setError] = useState<string | null>(null);
   const [outdated, setOutdated] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [panel, setPanel] = useState<'close' | 'sign' | null>(null);
+  const [panel, setPanel] = useState<
+    'close' | 'sign' | 'officer-paper' | null
+  >(null);
   const userId = user?.id;
 
   const load = useCallback(async () => {
     if (!canRead || userId === undefined) return;
     try {
       const form = await getDpiaOfficialForm();
-      const { assessment, signer } = await getDpiaAssessment(id);
+      const { assessment, signer, officer } = await getDpiaAssessment(id);
       const kept = keptUnsaved(userId, id);
-      setOpened({ form, record: assessment, signer });
+      setOpened({ form, record: assessment, signer, officer });
       setEdits(kept?.edits ?? NO_EDITS);
       const moved =
         kept !== null && kept.opened.updatedAt !== assessment.updatedAt;
@@ -205,7 +218,7 @@ export default function DpiaAssessmentPage() {
       </main>
     );
 
-  const { form, signer } = opened;
+  const { form, signer, officer } = opened;
   const writing = record.stage === 'WRITING';
   const shape = DPIA_SECTIONS.find((s) => s.id === section) ?? DPIA_SECTIONS[0];
   const fillable = shape.boxes.length > 0 || shape.table !== undefined;
@@ -275,6 +288,20 @@ export default function DpiaAssessmentPage() {
     } catch (err) {
       setError(actionErrorText(err, t, 'm11dDpiaPrintError'));
     } finally {
+      setBusy(false);
+    }
+  };
+
+  /* OWNER DECISION 242/6 — «تقييم جديد من هذا». A closed assessment stays as it was signed; what is
+     wrong in it is put right in a new one, begun with its content and none of its signatures. */
+  const copy = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const made = await copyDpiaAssessment(record.id);
+      router.push(`/dpia-assessments/${made.id}`);
+    } catch (err) {
+      setError(actionErrorText(err, t, 'm18bDpiaCopyError'));
       setBusy(false);
     }
   };
@@ -368,14 +395,26 @@ export default function DpiaAssessmentPage() {
         ]}
         primaryAction={mainAct}
         moreActions={
-          <Button
-            variant="secondary"
-            loading={busy}
-            onClick={() => void print()}
-            data-testid="dpia-print"
-          >
-            {t('m11dDpiaPrint')}
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              loading={busy}
+              onClick={() => void print()}
+              data-testid="dpia-print"
+            >
+              {t('m11dDpiaPrint')}
+            </Button>
+            {!writing && canWrite ? (
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => void copy()}
+                data-testid="dpia-copy"
+              >
+                {t('m18bDpiaCopy')}
+              </Button>
+            ) : null}
+          </>
         }
         journey={[]}
         journeyLabels={null}
@@ -417,6 +456,7 @@ export default function DpiaAssessmentPage() {
                 {sectionButtons(missing)}
               </div>
             ) : null}
+            <Origins record={record} canCopy={!writing && canWrite} />
           </div>
         }
         tabs={DPIA_SECTIONS.map((s) => ({
@@ -510,11 +550,24 @@ export default function DpiaAssessmentPage() {
               edit={null}
             />
             {section === 'signatures' ? (
-              <SignatureFacts record={record} />
+              <>
+                <SignatureFacts record={record} />
+                <OfficerRow
+                  record={record}
+                  officer={officer}
+                  canSign={canSign}
+                  onUpload={() => {
+                    setError(null);
+                    setPanel('officer-paper');
+                  }}
+                />
+              </>
             ) : null}
           </div>
         )}
       </RecordPage>
+
+      <UnsavedLeaveGuard active={writing && canWrite && hasUnsaved} />
 
       <SidePanel
         open={panel === 'close'}
@@ -560,6 +613,7 @@ export default function DpiaAssessmentPage() {
           form={form}
           record={record}
           signer={signer}
+          officer={officer}
           user={user}
           onClose={() => setPanel(null)}
           onSigned={(after) => {
@@ -569,7 +623,91 @@ export default function DpiaAssessmentPage() {
           }}
         />
       ) : null}
+      {canSign &&
+      record.stage === 'SIGNING' &&
+      officer !== null &&
+      officer.placement === 'OUTSIDE' ? (
+        <OfficerPaperPanel
+          key={`paper-${record.signedRows}`}
+          open={panel === 'officer-paper'}
+          form={form}
+          record={record}
+          officer={officer}
+          onClose={() => setPanel(null)}
+          onSigned={(after) => {
+            setOpened({ ...opened, record: after });
+            setPanel(null);
+            setNotice(null);
+          }}
+        />
+      ) : null}
     </main>
+  );
+}
+
+/**
+ * OWNER DECISION 242/6 — where this assessment came from and what came from it: the closed one it
+ * was begun from, the screening it was opened from, and the new ones begun from it. Ours, so it
+ * stands above the form and never inside its frame.
+ */
+function Origins({
+  record,
+  canCopy,
+}: {
+  record: DpiaAssessment;
+  canCopy: boolean;
+}) {
+  const { t, language } = useLanguage();
+  const { copiedFrom, copies, screening } = record;
+  if (copiedFrom === null && screening === null && copies.length === 0)
+    return canCopy ? (
+      <p style={dfLineStyle} data-dpia-origins="">
+        {t('m18bDpiaCopyExplain')}
+      </p>
+    ) : null;
+  return (
+    <div style={dfOutsideStyle} data-dpia-origins="">
+      {copiedFrom ? (
+        <p style={dfLineStyle}>
+          <Link
+            href={`/dpia-assessments/${copiedFrom.id}`}
+            data-testid="dpia-copied-from"
+          >
+            {t('m18bDpiaCopiedFrom', {
+              التاريخ: formatDate(copiedFrom.createdAt, language),
+              الموضوع: copiedFrom.subject,
+            })}
+          </Link>
+        </p>
+      ) : null}
+      {screening ? (
+        <p style={dfLineStyle}>
+          <Link href="/dpia-screenings" data-testid="dpia-from-screening">
+            {t('m18bDpiaFromScreening', {
+              التاريخ: formatDate(screening.createdAt, language),
+            })}
+          </Link>
+        </p>
+      ) : null}
+      {canCopy ? <p style={dfLineStyle}>{t('m18bDpiaCopyExplain')}</p> : null}
+      {copies.length > 0 ? (
+        <div data-dpia-copies="">
+          <p style={dfLineStyle}>{t('m18bDpiaCopiesHeading')}</p>
+          <ul style={dfCopiesStyle}>
+            {copies.map((made) => (
+              <li key={made.id}>
+                <Link href={`/dpia-assessments/${made.id}`}>
+                  {t('m18bDpiaCopyLine', {
+                    الموضوع: made.subject,
+                    التاريخ: formatDate(made.createdAt, language),
+                  })}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

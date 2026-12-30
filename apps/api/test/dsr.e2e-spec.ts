@@ -406,7 +406,11 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     const fulfilled = await request(app.getHttpServer())
       .post(`/dsr/${dsr.id}/fulfil`)
       .set(bearer(dpo1.accessToken))
-      .send({ reason: 'Answered in writing.' })
+      // Owner decision 242/7: his copy was not downloaded here, so how it reached him is written.
+      .send({
+        reason: 'Answered in writing.',
+        copyHandedOverNote: 'Handed to him on paper, in person.',
+      })
       .expect(201);
     expect((fulfilled.body as DsrBody).status).toBe('FULFILLED');
     expect((fulfilled.body as DsrBody).processedByUserId).toBe(dpo1.userId);

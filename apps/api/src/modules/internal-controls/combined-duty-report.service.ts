@@ -4,6 +4,8 @@ import { CombinedDutyActRepository } from '../../repositories/combined-duty-act.
 import { AccessRecertificationRepository } from '../../repositories/access-recertification.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { UserRepository } from '../../repositories/user.repository';
+import { RoleRepository } from '../../repositories/role.repository';
+import { pairByConstraint } from '../../common/maker-checker-pairs.config';
 import type { AuthenticatedUser } from '../auth/auth.types';
 
 /**
@@ -33,8 +35,23 @@ export interface CombinedDutyReportRow {
   /** The pair, named by the CHECK constraint it excuses, so the act and the database rule cannot drift. */
   pair: string;
   reason: string;
+  /**
+   * OWNER DECISION 242 — WHICH of an entity's pairs this act is about, as the registry calls it, so
+   * the screen can word the two halves. `pair` above is a database constraint's name, which no
+   * reader is shown; this is the key the web's words are filed under (`NeedsAssessment` has three
+   * pairs and each has its own words). NULL for a declared act that is not a maker/checker pair —
+   * a second row signed on one paper — which the web words by `pair` itself.
+   */
+  pairLabel: string | null;
   /** THE HAT — the roles that actually granted the checker permission, not every role the actor held. */
   roles: string[];
+  /**
+   * OWNER DECISION 242 — the same roles, as the office named them. `roles` holds what the act
+   * stored: the role's machine name, which for a role the office defined is not a word anybody
+   * reads. `name` is that stored name (the eleven original roles are worded from it); `nameAr` and
+   * `nameEn` are the role's own names today, NULL only where the role's row cannot be read.
+   */
+  roleNames: { name: string; nameAr: string | null; nameEn: string | null }[];
   hatAmbiguous: boolean;
   /**
    * True for a person reviewing their OWN access. These sort first, ahead of every transaction act, whatever
@@ -97,6 +114,7 @@ export class CombinedDutyReportService {
     // A REPOSITORY across modules, which is this codebase's rule — never a service. The report needs one
     // fact from the recertification tables (which act is the review) and nothing else.
     private readonly recertification: AccessRecertificationRepository,
+    private readonly roles: RoleRepository,
   ) {}
 
   async run(actor: AuthenticatedUser): Promise<CombinedDutyReport> {
@@ -149,6 +167,16 @@ export class CombinedDutyReportService {
           )
         : new Set<string>();
 
+    // OWNER DECISION 242 — the granting roles by the names the office gave them. ONE query over the
+    // page's distinct role ids; a retired or deleted role still answers with its name.
+    const roleNamesById = new Map(
+      (
+        await this.roles.findDisplayNamesByIds(
+          page.flatMap((a) => a.grantingRoleIds),
+        )
+      ).map((role) => [role.id, role]),
+    );
+
     const rows: CombinedDutyReportRow[] = page.map((act) => ({
       id: act.id,
       actorUserId: act.actorUserId,
@@ -158,7 +186,17 @@ export class CombinedDutyReportService {
       entityId: act.entityId,
       pair: act.constraintName,
       reason: act.reason,
+      pairLabel: pairByConstraint(act.constraintName)?.pairLabel ?? null,
       roles: act.grantingRoleNames,
+      // The ids and the names were written together, in one order, by `DutySegregationService`.
+      roleNames: act.grantingRoleNames.map((name, index) => {
+        const role = roleNamesById.get(act.grantingRoleIds[index] ?? '');
+        return {
+          name,
+          nameAr: role?.nameAr ?? null,
+          nameEn: role?.nameEn ?? null,
+        };
+      }),
       hatAmbiguous: act.multipleGrantingRoles,
       // The flag drives BOTH the ordering and the ⚑ on screen, so it names the act that happened.
       accessSelfReview:

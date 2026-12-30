@@ -26,6 +26,25 @@ export class RoleRepository {
   }
 
   /**
+   * What each of these roles is CALLED, for a record that names roles it stored by id — the
+   * register of declared acts (OWNER DECISION 242).
+   *
+   * Retired and deleted roles INCLUDED, which is the opposite of every query that offers or
+   * decides: this one only names. A declared act keeps the roles that granted it for good, and a
+   * role the office later retired must still read as its own name there, never as a machine name.
+   * Still the caller's own office, by the tenant scope.
+   */
+  findDisplayNamesByIds(
+    ids: readonly string[],
+  ): Promise<{ id: string; name: string; nameAr: string; nameEn: string }[]> {
+    if (ids.length === 0) return Promise.resolve([]);
+    return this.prisma.client.role.findMany({
+      where: { id: { in: [...new Set(ids)] } },
+      select: { id: true, name: true, nameAr: true, nameEn: true },
+    });
+  }
+
+  /**
    * The catalogue as the Role screen needs it: every role the office has,
    * RETIRED ONES INCLUDED, with enough context to decide what to do next.
    *

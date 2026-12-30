@@ -68,6 +68,8 @@ export const SLA_PROCESS_LABEL_KEY: Record<string, TranslationKey> = {
   replaced_medical_report: 'slaProcReplacedReport',
   refused_import_row: 'slaProcRefusedImportRow',
   staff_approval_expiry_alert: 'slaProcStaffExpiryAlert',
+  renewal_idle: 'slaProcRenewalIdle',
+  lead_erasure_offer: 'slaProcLeadErasureOffer',
   vendor_annual_review: 'slaProcVendorAnnualReview',
   vendor_termination_access_revocation: 'slaProcVendorRevocation',
 };

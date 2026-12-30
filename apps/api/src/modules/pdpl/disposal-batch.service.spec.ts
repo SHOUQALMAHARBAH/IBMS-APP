@@ -148,7 +148,11 @@ describe('DisposalBatchService.nominate', () => {
       manager,
     );
     expect(v.status).toBe('NOMINATED');
-    expect(repo.createNaming).toHaveBeenCalledWith(['c-1', 'c-2'], 'u-manager');
+    expect(repo.createNaming).toHaveBeenCalledWith(
+      ['c-1', 'c-2'],
+      [],
+      'u-manager',
+    );
     expect(audit.record).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'CREATE',
@@ -164,6 +168,46 @@ describe('DisposalBatchService.nominate', () => {
       response: { code: 'CUSTOMER_NOT_DUE_FOR_ERASURE' },
     });
     await expect(refused).rejects.not.toThrow(/c-9/);
+    expect(repo.createNaming).not.toHaveBeenCalled();
+  });
+
+  // OWNER DECISION 242/1 — a lead who never became a customer is named by the same act.
+  it('names leads who are offered today, on the same batch, and says only their ids in the trail', async () => {
+    const { service, repo, audit, erasures } = makeService({
+      erasures: {
+        leadsDueForErasure: vi
+          .fn()
+          .mockResolvedValue([{ leadId: 'l-1' }, { leadId: 'l-2' }]),
+      },
+    });
+    await service.nominate({ leadIds: ['l-1', 'l-1', 'l-2'] }, manager);
+    expect(erasures.countNamed).toHaveBeenCalledWith([], ['l-1', 'l-2']);
+    expect(repo.createNaming).toHaveBeenCalledWith(
+      [],
+      ['l-1', 'l-2'],
+      'u-manager',
+    );
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        afterValue: expect.objectContaining({
+          customerIds: [],
+          leadIds: ['l-1', 'l-2'],
+        }) as unknown,
+      }),
+    );
+  });
+
+  it('refuses a lead who is not offered, without saying which one or why', async () => {
+    const { service, repo } = makeService({
+      erasures: {
+        leadsDueForErasure: vi.fn().mockResolvedValue([{ leadId: 'l-1' }]),
+      },
+    });
+    const refused = service.nominate({ leadIds: ['l-1', 'l-9'] }, manager);
+    await expect(refused).rejects.toMatchObject({
+      response: { code: 'LEAD_NOT_DUE_FOR_ERASURE' },
+    });
+    await expect(refused).rejects.not.toThrow(/l-9/);
     expect(repo.createNaming).not.toHaveBeenCalled();
   });
 
@@ -324,6 +368,43 @@ describe('DisposalBatchService.execute', () => {
     expect(call.data.method).toBe('identity_erased_in_system');
     await call.sideEffect();
     expect(slaTimer.resolve).toHaveBeenCalled();
+  });
+
+  // OWNER DECISION 242/1 — a lead's line goes to the function's LEAD case, a customer's to CUSTOMER.
+  it('runs a lead’s line as the LEAD case and writes his id, never a customer’s, in the trail', async () => {
+    const leadLine = () =>
+      item({
+        id: 'i-2',
+        customerId: null,
+        customer: null,
+        leadId: 'l-1',
+        lead: { fullName: 'سامر', identityErasedAt: null },
+      });
+    const { service, erasure, audit } = makeService({
+      repo: approved,
+      erasures: {
+        itemsOf: vi
+          .fn()
+          .mockResolvedValueOnce([item(), leadLine()])
+          .mockResolvedValueOnce([item(), leadLine()])
+          .mockResolvedValue([
+            item({ executedAt: new Date() }),
+            { ...leadLine(), executedAt: new Date() },
+          ]),
+      },
+    });
+    await service.execute('db-1', 'u-dpo');
+    expect(erasure.run.mock.calls).toEqual([
+      ['CUSTOMER', 'i-1'],
+      ['LEAD', 'i-2'],
+    ]);
+    const said = audit.record.mock.calls
+      .map(([call]) => call as { entityId: string; afterValue: unknown })
+      .filter((call) => call.entityId === 'i-2');
+    expect(said.map((call) => call.afterValue)).toEqual([
+      expect.objectContaining({ leadId: 'l-1' }),
+    ]);
+    expect(JSON.stringify(said)).not.toContain('سامر');
   });
 
   it('erases nothing while the days to change one’s mind run', async () => {

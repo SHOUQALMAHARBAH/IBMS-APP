@@ -1,5 +1,7 @@
 import path from 'node:path';
+import { permissionNameAr } from '../lib/admin/permission-names';
 import { ltrIsolate } from '../lib/i18n/bidi';
+import { formatDate, formatNumber } from '../lib/i18n/format';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import {
   expectAbsentWithin,
@@ -10,6 +12,7 @@ import type {
   DisposalBatch,
   DisposalItem,
   DueCustomer,
+  DueLead,
 } from '../lib/record-life/disposal-api';
 import type { BlockedRecord } from '../lib/record-life/blocked-records-api';
 import type {
@@ -84,9 +87,12 @@ const due = (n: number): DueCustomer => ({
 
 const item = (n: number, part: Partial<DisposalItem> = {}): DisposalItem => ({
   id: `item-${n}`,
+  kind: 'CUSTOMER',
   customerId: `c-${n}`,
   customerNumber: n,
   customerName: NAMES[n % NAMES.length],
+  leadId: null,
+  leadName: null,
   state: 'OPEN',
   cancelledAt: null,
   cancelledByName: null,
@@ -94,6 +100,28 @@ const item = (n: number, part: Partial<DisposalItem> = {}): DisposalItem => ({
   executedAt: null,
   oldAuditRowsRemaining: null,
   ...part,
+});
+
+/** Owner decision 242/1 — a line that names a lead who never became a customer. */
+const leadItem = (
+  n: number,
+  part: Partial<DisposalItem> = {},
+): DisposalItem => ({
+  ...item(n),
+  id: `lead-item-${n}`,
+  kind: 'LEAD',
+  customerId: null,
+  customerNumber: null,
+  customerName: null,
+  leadId: `lead-${n}`,
+  leadName: n === 1 ? LONG_NAME : NAMES[n % NAMES.length],
+  ...part,
+});
+
+const dueLead = (n: number): DueLead => ({
+  leadId: `lead-${n}`,
+  fullName: n === 1 ? LONG_NAME : NAMES[n % NAMES.length],
+  lastContactOn: '2025-03-04',
 });
 
 const batch = (part: Partial<DisposalBatch> = {}): DisposalBatch => ({
@@ -120,6 +148,7 @@ async function mockDisposal(
   page: Page,
   data: {
     due?: DueCustomer[];
+    dueLeads?: DueLead[];
     batches?: DisposalBatch[];
     kept?: boolean;
     holdsOnEveryone?: number;
@@ -147,6 +176,9 @@ async function mockDisposal(
   );
   await page.route(`${API}/disposal-batches/due`, (route) =>
     answer(route, data.due ?? []),
+  );
+  await page.route(`${API}/disposal-batches/due-leads`, (route) =>
+    answer(route, data.dueLeads ?? []),
   );
   await page.route(`${API}/disposal-batches/erased-list`, (route) =>
     answer(route, {
@@ -264,6 +296,28 @@ for (const width of WIDTHS) {
       await expect(panel.getByText(ar('rdNoBatches'))).toBeVisible();
       await expect(panel.getByText(ar('m11NoBatchesNext'))).toBeVisible();
       await fits(page, 'erasure, empty');
+    });
+
+    test('refused — who holds none of the screen reads one sentence with the permissions’ names, no code and no empty card', async ({
+      page,
+    }) => {
+      await signIn(page, ['customer.read']);
+      await page.route(`${API}/**`, (route) =>
+        /\/(auth|notifications)/.test(route.request().url())
+          ? route.fallback()
+          : route.fulfill({
+              status: 403,
+              json: { code: 'PERMISSION_IS_NOT_HELD', message: 'forbidden' },
+            }),
+      );
+      await page.goto('/retention-disposal');
+      const refusal = page.getByTestId('retention-refused');
+      await expect(refusal).toContainText(
+        permissionNameAr('retention-schedule.read'),
+      );
+      await expect(refusal).not.toContainText('retention-schedule');
+      await expect(page.locator('[data-retention-tabs]')).toHaveCount(0);
+      await fits(page, 'retention, refused');
     });
 
     test('erasure — a failed read is said in Arabic and nothing is claimed empty', async ({
@@ -426,6 +480,140 @@ for (const width of WIDTHS) {
       await shot(page, 'erasure-done', width);
     });
 
+    // ── leads who never became customers (owner decision 242/1) ────────────────────────────
+
+    test('erasure — leads stand in a list of their own: none with the reason nobody is told, then chosen and sent as lead ids', async ({
+      page,
+    }) => {
+      await signIn(page, [NOMINATE]);
+      await mockDisposal(page, { due: [due(2)] });
+      await page.goto('/retention-disposal?tab=batches');
+      const none = page.getByTestId('due-leads-none');
+      await expect(none).toContainText(ar('m18aDueLeadsNone'));
+      await expect(none).toContainText(ar('m18aDueLeadsNoneNext'));
+      // The customers' list is not the leads' list.
+      await expect(page.locator('[data-due-customer="2"]')).toBeVisible();
+      await fits(page, 'erasure, no lead due');
+
+      await mockDisposal(page, {
+        due: [due(2)],
+        dueLeads: Array.from({ length: 30 }, (_, i) => dueLead(i + 1)),
+      });
+      let sent: unknown = null;
+      await page.route(`${API}/disposal-batches`, (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        sent = route.request().postDataJSON();
+        return route.fulfill({ status: 201, json: batch() });
+      });
+      await page.reload();
+      const leads = page.getByTestId('leads-due-for-erasure');
+      await expect(leads.locator('[data-due-lead="lead-1"]')).toContainText(
+        LONG_NAME,
+      );
+      await expect(leads.locator('[data-due-lead="lead-2"]')).toContainText(
+        formatDate('2025-03-04', 'AR'),
+      );
+      // A lead is not in the customers' list, and a customer is not in the leads'.
+      await expectAbsentWithin(leads, (s) => s.locator('[data-due-customer]'));
+      await expectAbsentWithin(page.getByTestId('due-for-erasure'), (s) =>
+        s.locator('[data-due-lead]'),
+      );
+      const nominate = page.getByTestId('nominate-leads-for-erasure-trigger');
+      await expect(nominate).toHaveAttribute('aria-disabled', 'true');
+      await fits(page, 'erasure, thirty leads due');
+      await shot(page, 'erasure-leads-due', width);
+
+      await leads
+        .getByRole('checkbox', {
+          name: ar('m18aChooseLead', { الاسم: NAMES[2] }),
+          exact: true,
+        })
+        .first()
+        .check();
+      await nominate.click();
+      const dialog = page.getByTestId('nominate-leads-for-erasure');
+      await expect(dialog).toContainText(ar('m11NominateBody'));
+      await dialog
+        .getByRole('button', { name: ar('m11NominateYes'), exact: true })
+        .click();
+      await expect.poll(() => sent).toEqual({ leadIds: ['lead-2'] });
+    });
+
+    test('erasure — a request says of each line whether it names a customer or a lead, and an erased lead has no name', async ({
+      page,
+    }) => {
+      await signIn(page, [NOMINATE, APPROVE]);
+      await mockDisposal(page, {
+        batches: [
+          batch({
+            status: 'DPO_APPROVED',
+            managerApprovedAt: '2026-12-21T09:00:00.000Z',
+            dpoApprovedAt: '2026-12-22T09:00:00.000Z',
+            runsAt: '2099-01-01T09:00:00.000Z',
+            items: [
+              item(7),
+              leadItem(1),
+              leadItem(2, {
+                leadName: null,
+                state: 'ERASED',
+                executedAt: '2026-12-27T09:00:00.000Z',
+              }),
+            ],
+          }),
+        ],
+      });
+      let body: unknown = null;
+      await page.route(
+        `${API}/disposal-batches/batch-1/items/lead-item-1/cancel`,
+        (route) => {
+          body = route.request().postDataJSON();
+          return route.fulfill({ status: 201, json: batch() });
+        },
+      );
+      await page.goto('/retention-disposal?tab=batches');
+      const card = page.locator('[data-disposal-batch="batch-1"]');
+      await expect(card).toContainText(
+        ar('m18aBatchTitleWithLeads', {
+          التاريخ: formatDate('2026-12-20T09:00:00.000Z', 'AR'),
+          العملاء: formatNumber(1, 'AR'),
+          المحتملون: formatNumber(2, 'AR'),
+        }),
+      );
+      await expect(card.locator('[data-disposal-item="7"]')).toHaveAttribute(
+        'data-kind',
+        'CUSTOMER',
+      );
+      const lead = card.locator('[data-disposal-lead="lead-1"]');
+      await expect(lead).toHaveAttribute('data-kind', 'LEAD');
+      await expect(lead).toContainText(
+        ar('m18aLeadLine', { الاسم: LONG_NAME }),
+      );
+      const erased = card.locator('[data-disposal-lead="lead-2"]');
+      await expect(erased).toContainText(
+        ar('m18aLeadLine', { الاسم: ar('m18aLeadErasedName') }),
+      );
+      await expect(erased).toContainText(
+        ar('m18aLeadErasedOn', {
+          التاريخ: formatDate('2026-12-27T09:00:00.000Z', 'AR'),
+        }),
+      );
+      await fits(page, 'erasure, a request with leads');
+      await shot(page, 'erasure-leads-request', width);
+
+      // A lead is taken out with a reason, exactly as a customer is.
+      await page.getByTestId('cancel-erasure-lead-lead-item-1').click();
+      const panel = page.getByTestId('cancel-erasure-panel');
+      await expect(panel).toContainText(ar('m18aCancelLeadHeading'));
+      await expect(panel).toContainText(ar('m18aCancelLeadIntro'));
+      await page
+        .getByTestId('cancel-erasure-reason')
+        .fill('عاد وطلب عرضاً جديداً من المكتب');
+      await page.getByTestId('cancel-erasure-submit').click();
+      await expect
+        .poll(() => body)
+        .toEqual({ reason: 'عاد وطلب عرضاً جديداً من المكتب' });
+    });
+
     // ── the blocked files ─────────────────────────────────────────────────────────────────
 
     const blockedPage = (items: BlockedRecord[], total = items.length) => ({
@@ -450,6 +638,48 @@ for (const width of WIDTHS) {
       await page.getByTestId('blocked-search').fill('99');
       await expect(list).toContainText(ar('m11BlockedNoMatch'));
       await fits(page, 'blocked, empty');
+    });
+
+    test('blocked files — «حدِّث القائمة الآن» writes the list again and says how many are blocked, and a failure is said in Arabic', async ({
+      page,
+    }) => {
+      await signIn(page, ['retention.archive.retrieve']);
+      await mockDisposal(page);
+      let rows: BlockedRecord[] = [];
+      let refreshes = 0;
+      let fails = false;
+      await page.route(`${API}/blocked-records**`, (route) =>
+        route.fulfill({ status: 200, json: blockedPage(rows) }),
+      );
+      await page.route(`${API}/blocked-records/refresh`, (route) => {
+        if (fails)
+          return route.fulfill({
+            status: 500,
+            json: { statusCode: 500, message: 'Internal server error' },
+          });
+        refreshes += 1;
+        rows = [blocked(7)];
+        return route.fulfill({ status: 201, json: { changed: 1, blocked: 1 } });
+      });
+      await page.goto('/retention-disposal?tab=blocked');
+      const list = page.getByTestId('blocked-records');
+      await expect(list).toContainText(ar('m11BlockedNone'));
+      await expect(list).toContainText(ar('m18aBlockedRefreshHint'));
+      await page.getByTestId('blocked-refresh').click();
+      await expect(page.getByTestId('blocked-done')).toHaveText(
+        ar('m18aBlockedRefreshed', { العدد: formatNumber(1, 'AR') }),
+      );
+      // The list was read again after it: whoever was blocked a moment ago is in it.
+      await expect(page.locator('[data-blocked="7"]')).toBeVisible();
+      expect(refreshes).toBe(1);
+      await fits(page, 'blocked, refreshed');
+
+      fails = true;
+      await page.getByTestId('blocked-refresh').click();
+      await expect(list.getByRole('alert')).toBeVisible();
+      await expect(list).not.toContainText('Internal server error');
+      // The list that was there stays.
+      await expect(page.locator('[data-blocked="7"]')).toBeVisible();
     });
 
     test('blocked files — the whole list arriving late does not cover what was searched for', async ({

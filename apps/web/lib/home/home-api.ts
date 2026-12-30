@@ -74,6 +74,8 @@ export const HOME_WORK_KINDS = [
   /** Module 16 — a vacant post whose term is near its end, and approvals or certificates ending. */
   'staff_vacancy_clock',
   'staff_expiry_alert',
+  /** Module 18 — the open renewals of policies, nearest end first. */
+  'renewal_open',
 ] as const;
 
 export type HomeWorkKind = (typeof HOME_WORK_KINDS)[number];
@@ -119,6 +121,12 @@ export interface HomeWorkRecord {
   subtitle?: string;
   /** An invoice's own number; the screen words its series. */
   invoiceNumber?: InvoiceNumber | null;
+  /** Module 18 — a policy renewal's end date, working days left and next step; the screen words them. */
+  renewal?: {
+    endsOn: string | null;
+    workingDaysToEnd: number | null;
+    nextStep: string;
+  } | null;
   href: string;
 }
 

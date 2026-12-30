@@ -80,6 +80,8 @@ export const RECORD_NAME_SOURCES: Record<string, Source> = {
   },
   CoBrokeragePaper: byDate('coBrokeragePaper', 'uploadedAt'),
   CommissionLedgerEntry: byPolicy('commissionLedgerEntry'),
+  // MODULE 18 (decision 242/1) — a lead has no number of its own: it is shown by its day, never by a name.
+  Lead: byDate('lead'),
   Complaint: {
     model: 'complaint',
     select: { serialYear: true, serialNumber: true, createdAt: true },

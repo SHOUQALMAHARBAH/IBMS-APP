@@ -82,6 +82,8 @@ export function secondRowLines(a: DpiaAssessmentRow): string[] {
     .filter((s) => s.combinedDutyAct !== null)
     .map((s) => {
       const rows = a.signatures
+        // A paper he uploaded for the officer is the officer's row, not one of his.
+        .filter((o) => o.paperDocumentId === null)
         .filter((o) => o.signedByUserId === s.signedByUserId)
         .filter((o) => o.signedAt <= s.signedAt)
         .map((o) => `«${rowName(o.row)}»`)
@@ -90,11 +92,30 @@ export function secondRowLines(a: DpiaAssessmentRow): string[] {
     });
 }
 
+/**
+ * OWNER DECISION 242/5 — the officer signed on paper: who uploaded the paper and when. The
+ * office's own statement, so it stands below the frame with the other one.
+ */
+export function paperRowLines(
+  a: DpiaAssessmentRow,
+  names: ReadonlyMap<string, string> = new Map(),
+): string[] {
+  return a.signatures
+    .filter((s) => s.paperDocumentId !== null)
+    .map((s) => {
+      const uploader = names.get(s.signedByUserId);
+      return `ملاحظة من المكتب: وقّع ${s.nameShown} بند «${rowName(s.row)}» على ورقة محفوظة في النظام، رفعها ${uploader ?? 'موظف في المكتب'} في ${formatDocumentDate(s.signedAt, 'ar')}.`;
+    });
+}
+
 function rowName(row: DpiaSignatureRow): string {
   return FORM.documentation.rows[row].replace(/\s*من قبل:$/u, '');
 }
 
-export function renderDpiaForm(a: DpiaAssessmentRow): string {
+export function renderDpiaForm(
+  a: DpiaAssessmentRow,
+  names: ReadonlyMap<string, string> = new Map(),
+): string {
   const { controller, officer, need, processing, consultation, compliance } =
     FORM;
   const r = FORM.risks;
@@ -180,7 +201,7 @@ export function renderDpiaForm(a: DpiaAssessmentRow): string {
 </td></tr></tbody>
 <tfoot><tr><td><div class="foot"></div></td></tr></tfoot>
 </table>
-${secondRowLines(a)
+${[...secondRowLines(a), ...paperRowLines(a, names)]
   .map((l) => `<p class="office">${escapeHtml(l)}</p>`)
   .join('\n')}
 </body>

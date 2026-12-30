@@ -1,12 +1,8 @@
-import { IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsIn, IsOptional, IsString, Length } from 'class-validator';
 import { Transform } from 'class-transformer';
-import {
-  emptyStringToUndefined,
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-  trimIfString,
-} from '../../../common/dto.util';
+import { emptyStringToUndefined, trimIfString } from '../../../common/dto.util';
 import { RISK_REGISTER_TYPES } from '../risk-register.config';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /**
  * Process 53 — `POST /risk-register` (`risk-register.manage` / Compliance
@@ -23,9 +19,7 @@ export class CreateRiskRegisterItemDto {
   @Transform(trimIfString)
   @IsString()
   @Length(1, 4000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `description ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   description!: string;
 
   @IsOptional()
@@ -33,9 +27,7 @@ export class CreateRiskRegisterItemDto {
   @Transform(emptyStringToUndefined)
   @IsString()
   @Length(1, 2000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `mitigationAction ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   mitigationAction?: string;
 
   @IsOptional()

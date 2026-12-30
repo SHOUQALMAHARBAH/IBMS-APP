@@ -724,8 +724,6 @@ export const OPERATIONS = {
     homeNoRole: 'لم يتم تعيين دور',
     usrLoading: 'جارٍ التحميل…',
     usrRefusalAct: 'عرض المستخدمين',
-    renLoading: 'جارٍ التحميل…',
-    renRefusalAct: 'عرض حالات التجديد',
 
     // ---- settings/users + renewal-cases — CONVERTED, not rewritten ------
     // Both screens were already bilingual via inline ternaries; the Arabic
@@ -869,24 +867,10 @@ export const OPERATIONS = {
     usrDeactivate: 'تعطيل',
     usrActivate: 'تفعيل',
     usrRoleToGrantAria: 'الدور المراد منحه لـ {email}',
-    renCouldNotLoadRenewalCases: 'تعذّر تحميل حالات التجديد — حاول مرة أخرى.',
-    renScanSummary:
-      'تم فحص {scanned} وثيقة — فُتحت {opened}، وتُخطِّيت {skipped} لأنها مفتوحة أصلًا، وفشلت {failed}.',
-    renThatActionFailedTryAgain: 'فشل الإجراء — حاول مرة أخرى.',
     renRenewalCases: 'حالات التجديد',
     renARenewalCaseOpensAutomatically:
       'تُفتح حالة التجديد تلقائياً قبل انتهاء الوثيقة بمدة الإشعار المحددة (90 يوماً افتراضياً).',
     renRunRenewalSweepNow: 'تشغيل فحص التجديد الآن',
-    renNoRenewalCasesNothingIs: 'لا توجد حالات تجديد.',
-    renCustomer: 'العميل',
-    renPolicy: 'الوثيقة',
-    renLine: 'فرع التأمين',
-    renExpires: 'الانتهاء',
-    renStatus: 'الحالة',
-    renLossRatio: 'معدّل الخسارة',
-    renReMarketing: 'إعادة التسويق',
-    renAction: 'إجراء',
-    renRequired: 'مطلوبة',
     renInsurerTermsWorsened: 'شروط المؤمِّن ساءت',
     renRiskChanged: 'تغيّر الخطر',
     secDevicesHeading: 'الأجهزة الموثوقة',
@@ -1699,8 +1683,6 @@ export const OPERATIONS = {
     homeNoRole: 'no role assigned',
     usrLoading: 'Loading…',
     usrRefusalAct: 'view user accounts',
-    renLoading: 'Loading…',
-    renRefusalAct: 'view renewals',
 
     // ---- settings/users + renewal-cases — CONVERTED, not rewritten ------
     // Both screens were already bilingual via inline ternaries; the Arabic
@@ -1757,25 +1739,10 @@ export const OPERATIONS = {
     usrDeactivate: 'Deactivate',
     usrActivate: 'Activate',
     usrRoleToGrantAria: 'Role to grant to {email}',
-    renCouldNotLoadRenewalCases: 'Could not load renewal cases — try again.',
-    renScanSummary:
-      'Scanned {scanned} policy/policies — opened {opened}, skipped {skipped} already open, {failed} failed.',
-    renThatActionFailedTryAgain: 'That action failed — try again.',
     renRenewalCases: 'Renewal cases',
     renARenewalCaseOpensAutomatically:
       'A renewal case opens automatically at the configured lead time before a policy expires (90 days by default). It is the record the loss-ratio recompute, the retention sweep and the renewal SLA timer all key off.',
     renRunRenewalSweepNow: 'Run renewal sweep now',
-    renNoRenewalCasesNothingIs:
-      'No renewal cases — nothing is inside the lead-time window yet.',
-    renCustomer: 'Customer',
-    renPolicy: 'Policy',
-    renLine: 'Line',
-    renExpires: 'Expires',
-    renStatus: 'Status',
-    renLossRatio: 'Loss ratio',
-    renReMarketing: 'Re-marketing',
-    renAction: 'Action',
-    renRequired: 'Required',
     renInsurerTermsWorsened: 'Insurer terms worsened',
     renRiskChanged: 'Risk changed',
     secDevicesHeading: 'Trusted devices',

@@ -95,6 +95,7 @@ import { seedDemoModule11Dpia } from './seed-demo-module-11-dpia';
 import { seedDemoModule11Life } from './seed-demo-module-11-life';
 import { seedDemoModule11Rights } from './seed-demo-module-11-rights';
 import { seedDemoModule16 } from './seed-demo-module-16';
+import { seedDemoModule18 } from './seed-demo-module-18';
 
 /**
  * THE DEMO TOP-UP — message 69. Additive, run once, on a database `seed:demo` has already seeded.
@@ -1086,6 +1087,17 @@ it(
          */
         const money = await remitReconciledInvoices(app, actors, orgId, tally);
         const renewals = await seedRenewalCases(app, actors, orgId, tally);
+        // MODULE 18 — the renewals in every state, after the sweep above. Its own file.
+        const renewalParts = await seedDemoModule18(
+          app,
+          orgId,
+          orgSlug,
+          actors,
+          tally,
+        );
+        console.log(
+          `- renewals: ${renewalParts.open} open, parts given: ${Object.keys(renewalParts.parts).length}`,
+        );
         const dsrs = await seedDsrs(app, actors, orgId, tally);
         const shares = await seedDataSharingApprovals(
           app,

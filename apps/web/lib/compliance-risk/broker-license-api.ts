@@ -11,7 +11,7 @@
 // render with nothing failing at compile time. When `BrokerLicenseView` or the `GET /broker-license`
 // envelope changes in apps/api, this file has to change in the same commit.
 
-import { apiGet, apiPost } from '../auth/api-client';
+import { apiFetchBlob, apiGet, apiPost } from '../auth/api-client';
 
 // `BrokerLicenseStatus` IS GONE: the api stopped sending it when the column was dropped, and a
 // hand-copied type for a field nothing sends is how a screen starts indexing on `undefined`.
@@ -79,6 +79,15 @@ export interface BrokerLicenseSeries {
    * `renewalFiled` is reported BESIDE the stage rather than suppressing it: a filing is not a
    * decision, and the block lifts on the new term being recorded with its certificate.
    */
+  /**
+   * OWNER DECISION 242 — the current term's filing proof, by name, and the Central Bank's number
+   * for it. `null` where the term holds none: beside a recorded filing date, that is the state in
+   * which the proof may still be attached, once (`attachRenewalProof`).
+   */
+  renewalProof: {
+    document: { id: string; fileName: string; storageRef: string };
+    referenceNumber: string;
+  } | null;
   renewalNotice: {
     stage: 'NONE' | 'FIRST' | 'SECOND' | 'CONTINUING' | 'EXPIRED';
     daysToExpiry: number | null;
@@ -230,10 +239,32 @@ export function recordRenewalRequest(input: {
    * ONE without the other with a 422, and a CHECK makes the half-state unreachable — so the
    * pairing is enforced where it cannot be forgotten rather than by this type.
    */
-  proofDocumentId?: string;
+  /** OWNER DECISION 242 — the id `POST /papers` answered with for the uploaded proof. */
+  proofPaperId?: string;
   referenceNumber?: string;
 }): Promise<BrokerLicense> {
   return apiPost('/broker-license/renewal-requested', input);
+}
+
+/**
+ * OWNER DECISION 242 — the proof of a filing that was recorded without one, attached later.
+ *
+ * ONCE: the api answers `BROKER_RENEWAL_PROOF_ALREADY_HELD` for a term that holds a proof, and
+ * `BROKER_RENEWAL_NOT_FILED_YET` before a filing is recorded. Both halves are required here.
+ * ⚠️ The office's own licence renewal with the Central Bank — never a policy's renewal.
+ */
+export function attachRenewalProof(input: {
+  proofPaperId: string;
+  referenceNumber: string;
+}): Promise<BrokerLicense> {
+  return apiPost('/broker-license/renewal-proof', input);
+}
+
+/** OWNER DECISION 242 — one term's filing proof, opened from the licence screen (`license.manage`). */
+export function openRenewalProof(termId: string): Promise<Blob> {
+  return apiFetchBlob(
+    `/broker-license/terms/${encodeURIComponent(termId)}/renewal-proof`,
+  );
 }
 
 /**

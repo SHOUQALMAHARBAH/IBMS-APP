@@ -92,10 +92,18 @@ export interface DisposalBatchView {
 
 export interface DisposalItemView {
   id: string;
-  customerId: string;
-  customerNumber: number;
-  /** Null once his identity is erased. */
+  /**
+   * OWNER DECISION 242/1 — whom the line names: a customer whose period ended, or a lead who never
+   * became a customer. Exactly one of the two halves below is filled.
+   */
+  kind: 'CUSTOMER' | 'LEAD';
+  customerId: string | null;
+  customerNumber: number | null;
+  /** Null once his identity is erased, and on a lead's line. */
   customerName: string | null;
+  leadId: string | null;
+  /** Null once his identity is erased, and on a customer's line. */
+  leadName: string | null;
   state: 'OPEN' | 'CANCELLED' | 'ERASED';
   cancelledAt: string | null;
   cancelledByName: string | null;
@@ -110,12 +118,15 @@ export interface DisposalItemView {
 
 export interface DisposalItemRow {
   id: string;
-  customerId: string;
+  customerId: string | null;
   customer: {
     customerNumber: number;
     legalName: string;
     identityErasedAt: Date | null;
-  };
+  } | null;
+  /** Optional on the row TYPE (older fixtures build rows without them); the repository always selects them. */
+  leadId?: string | null;
+  lead?: { fullName: string; identityErasedAt: Date | null } | null;
   cancelledAt: Date | null;
   cancelledByUserId: string | null;
   cancelReason: string | null;
@@ -141,10 +152,16 @@ export function deriveDisposalBatchView(
     runsAt: naming.runsAt?.toISOString() ?? null,
     items: naming.items.map((i) => ({
       id: i.id,
+      kind: i.customer ? ('CUSTOMER' as const) : ('LEAD' as const),
       customerId: i.customerId,
-      customerNumber: i.customer.customerNumber,
+      customerNumber: i.customer?.customerNumber ?? null,
       customerName:
-        i.customer.identityErasedAt === null ? i.customer.legalName : null,
+        i.customer && i.customer.identityErasedAt === null
+          ? i.customer.legalName
+          : null,
+      leadId: i.leadId ?? null,
+      leadName:
+        i.lead && i.lead.identityErasedAt === null ? i.lead.fullName : null,
       state:
         i.executedAt !== null
           ? 'ERASED'

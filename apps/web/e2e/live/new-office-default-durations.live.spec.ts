@@ -72,9 +72,10 @@ test.describe('live — module 5: a registered office starts on the default dura
 
       const marks = page.locator('main table [data-regulatory]');
       await expect(marks.first()).toBeVisible({ timeout: 20_000 });
-      // Every default row is here — twenty-nine since module 11, the registry's own count, not one…
-      await expect(marks).toHaveCount(29);
-      // …and ⛔ not one of them is marked legal. Anchored to the 29 rows counted above.
+      // Every default row is here — thirty-one since module 18 (a renewal nobody moved, and a lead
+      // offered for erasure), the registry's own count, not one…
+      await expect(marks).toHaveCount(31);
+      // …and ⛔ not one of them is marked legal. Anchored to the 31 rows counted above.
       await expect(
         page.locator('main table [data-regulatory="true"]'),
       ).toHaveCount(0);

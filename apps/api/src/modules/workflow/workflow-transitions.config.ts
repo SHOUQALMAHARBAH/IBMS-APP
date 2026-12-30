@@ -292,11 +292,16 @@ export const WORKFLOW_TRANSITIONS: {
   // from every non-terminal stage (a client can go silent at any point),
   // while CANCELLED stays only reachable from CLIENT_DECISION since the
   // source draws it solely as that explicit fork's outcome.
+  //
+  // MODULE 18 ITEM 8 — a renewal ends by its OUTCOME, and an outcome can come at any working
+  // stage: the customer says he does not want it on the first call, or a policy is issued for it
+  // before anybody moved the stage. So RENEWED and CANCELLED are reachable from every working
+  // stage, as LAPSED always was. The api reaches the three only through `recordOutcome`.
   RenewalCase: {
-    RENEWAL_DUE: ['IN_PROGRESS', 'LAPSED'],
-    IN_PROGRESS: ['QUOTES_OBTAINED', 'LAPSED'],
-    QUOTES_OBTAINED: ['RECOMMENDED', 'LAPSED'],
-    RECOMMENDED: ['CLIENT_DECISION', 'LAPSED'],
+    RENEWAL_DUE: ['IN_PROGRESS', 'RENEWED', 'LAPSED', 'CANCELLED'],
+    IN_PROGRESS: ['QUOTES_OBTAINED', 'RENEWED', 'LAPSED', 'CANCELLED'],
+    QUOTES_OBTAINED: ['RECOMMENDED', 'RENEWED', 'LAPSED', 'CANCELLED'],
+    RECOMMENDED: ['CLIENT_DECISION', 'RENEWED', 'LAPSED', 'CANCELLED'],
     CLIENT_DECISION: ['RENEWED', 'LAPSED', 'CANCELLED'],
     RENEWED: [],
     LAPSED: [],

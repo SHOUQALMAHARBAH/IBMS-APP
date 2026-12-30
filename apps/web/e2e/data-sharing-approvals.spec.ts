@@ -163,7 +163,7 @@ test("shows that one person both requested and approved a data-sharing decision"
   await page.goto("/data-sharing-approvals");
 
   const declared = page.getByTestId("combined-duty-sharing-dsa-2");
-  await expect(declared).toContainText("DATA_PROTECTION_OFFICER");
+  await expect(declared).toContainText("Data Protection Officer");
   await expect(declared).toContainText("Sole DPO available");
   // Tied to the database rule it excuses, so the record and the constraint cannot drift apart.
   await expect(declared).toHaveAttribute(

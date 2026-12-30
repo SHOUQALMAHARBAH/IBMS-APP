@@ -6,6 +6,7 @@ import { useAuth } from '../../lib/auth/auth-context';
 import {
   confirmConsentWithdrawal,
   createConsentRecord,
+  downloadConsentSignedPaper,
   listConsentRecords,
   requestConsentWithdrawal,
   type ConsentRecord,
@@ -22,8 +23,11 @@ import {
 } from '../../lib/pdpl/consent-text-api';
 import {
   ConsentChannelChoice,
+  ConsentSignedPaper,
   ConsentTextShown,
 } from '../compliance/ConsentCapture';
+import type { UploadedPaper } from '../../lib/paper/paper-api';
+import { OpenPaperButton } from '../regulatory-returns/shared';
 
 // Part D §5.1 — the shared, reusable consent-capture control mounted at each
 // of the backlog's named touchpoints that already has an existing customer-
@@ -75,6 +79,11 @@ export function ConsentCaptureWidget({
   const [consentText, setConsentText] = useState<ConsentTextView | null>(null);
   /** Her row 27. ⛔ `null` until pressed — there is no safe default channel. */
   const [channel, setChannel] = useState<string | null>(null);
+  /* OWNER DECISION 242/4 — the paper he signed, where there is one. While it is on its way neither
+     decision is recorded: a consent saved without the paper its employee chose would say nothing
+     about it. */
+  const [signedPaper, setSignedPaper] = useState<UploadedPaper | null>(null);
+  const [paperBusy, setPaperBusy] = useState(false);
 
   /*
    * The office's own published consent text. ⚠️ A SEPARATE read from the record's, because a
@@ -146,7 +155,9 @@ export function ConsentCaptureWidget({
          * is chosen, which is what makes «القناة بكبسة» a positive act rather than a default.
          */
         channel: channel ?? 'IN_PERSON',
+        signedPaperId: signedPaper?.id,
       });
+      setSignedPaper(null);
       await load();
     } catch (err) {
       setError(
@@ -240,6 +251,15 @@ export function ConsentCaptureWidget({
           <button type="button" disabled={busy} onClick={() => void withdraw()}>
             {busy ? t('consWithdrawing') : t('consWithdrawButton')}
           </button>
+          {record.hasSignedPaper ? (
+            <OpenPaperButton
+              label={t('m18bConsentSignedPaperOpen')}
+              fileName={null}
+              fallbackName={t('m18bConsentSignedPaperFile')}
+              fetchPaper={() => downloadConsentSignedPaper(record.id)}
+              testId={`consent-signed-paper-open-${record.id}`}
+            />
+          ) : null}
         </div>
       ) : (
         <div style={{ display: 'grid', gap: '0.4rem', maxWidth: '24rem' }}>
@@ -271,19 +291,35 @@ export function ConsentCaptureWidget({
             <>
               <ConsentTextShown text={consentText} />
               <ConsentChannelChoice value={channel} onChange={setChannel} />
+              <ConsentSignedPaper
+                value={signedPaper}
+                onChange={setSignedPaper}
+                onBusyChange={setPaperBusy}
+                testId={`consent-signed-paper-${purpose}`}
+              />
             </>
           )}
           <div style={{ display: 'flex', gap: '0.5rem' }}>
             <button
               type="button"
-              disabled={busy || consentText?.inForce == null || channel === null}
+              disabled={
+                busy ||
+                paperBusy ||
+                consentText?.inForce == null ||
+                channel === null
+              }
               onClick={() => void capture('grant')}
             >
               {t('consGrant')}
             </button>
             <button
               type="button"
-              disabled={busy || consentText?.inForce == null || channel === null}
+              disabled={
+                busy ||
+                paperBusy ||
+                consentText?.inForce == null ||
+                channel === null
+              }
               onClick={() => void capture('decline')}
             >
               {t('consDecline')}

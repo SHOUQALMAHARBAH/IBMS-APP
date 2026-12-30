@@ -96,6 +96,16 @@ export class CreateConsentRecordDto {
   @Transform(emptyStringToUndefined)
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   validUntil?: string;
+
+  /**
+   * OWNER DECISION 242/4 — the signed consent paper, where the office has one. Optional. The
+   * answer of `POST /papers`: the paper is uploaded first and named here by its id. ⛔ Not a call
+   * recording (decision 189 ruling 2 stands): a PDF or a picture of the paper he signed.
+   */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsUUID()
+  signedPaperId?: string;
 }
 
 /*

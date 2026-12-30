@@ -149,6 +149,8 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   ProfessionalIndemnityPolicy: 'm11aKindProfessionalIndemnityPolicy',
   ProfessionalIndemnityRiskEvent: 'm11aKindProfessionalIndemnityRiskEvent',
   ProfitabilityAnalysis: 'm11aKindProfitabilityAnalysis',
+  // MODULE 18 — what the customer was told about the end of his policy.
+  PolicyEndNotice: 'm18rKindPolicyEndNotice',
   ProviderOfficeState: 'm11aKindProviderOfficeState',
   Quotation: 'm11aKindQuotation',
   QuotationLetter: 'm11aKindQuotationLetter',
@@ -159,6 +161,9 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   RegulatorCorrespondence: 'm11aKindRegulatorCorrespondence',
   RegulatorCorrespondenceRegister: 'm11aKindRegulatorCorrespondenceRegister',
   RegulatorSubmission: 'm11aKindRegulatorSubmission',
+  // MODULE 18 — the insurer's renewal notice, and the office's own window for a line.
+  RenewalInsurerNotice: 'm18rKindRenewalInsurerNotice',
+  RenewalWindowLine: 'm18rKindRenewalWindowLine',
   RegulatoryAction: 'm11aKindRegulatoryAction',
   Remittance: 'm11aKindRemittance',
   ReplacedMedicalReport: 'm11aKindReplacedMedicalReport',

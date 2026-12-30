@@ -19,7 +19,11 @@ import {
 import { parseCalendarDate } from '../../common/calendar-date.util';
 import type { CreateBrokerLicenseDto } from './dto/create-broker-license.dto';
 import type { RenewBrokerLicenseDto } from './dto/renew-broker-license.dto';
-import type { RecordRenewalRequestDto } from './dto/record-renewal-request.dto';
+import type {
+  AttachRenewalProofDto,
+  RecordRenewalRequestDto,
+} from './dto/record-renewal-request.dto';
+import { PaperService, type OpenedPaper } from '../paper/paper.service';
 import type { BrokerLicenseTermDto } from './dto/broker-license-term.dto';
 import { RegulatoryActionRepository } from '../../repositories/regulatory-action.repository';
 import { RecordRegulatoryActionDto } from './dto/record-regulatory-action.dto';
@@ -67,6 +71,21 @@ export interface BrokerLicenseSeriesView {
    * fact running out, which is the defect the first half of this batch removed one layer up.
    */
   renewalNotice: RenewalNotice;
+  /**
+   * OWNER DECISION 242 — THE CURRENT TERM'S FILING PROOF, AS A SCREEN CAN SHOW AND OPEN IT.
+   *
+   * The document by name, with `storageRef` (how a screen tells a file this system holds from a
+   * reference recorded before uploading was possible), and the Central Bank's number for it.
+   * `null` where the current term holds no proof — which, beside a recorded filing date, is the
+   * state in which the proof may still be attached (`POST /broker-license/renewal-proof`).
+   *
+   * Beside `current` and not inside it: `deriveBrokerLicenseView` is pure and is rendered by the
+   * provider's dashboard, which must not learn a document's name.
+   */
+  renewalProof: {
+    document: { id: string; fileName: string; storageRef: string };
+    referenceNumber: string;
+  } | null;
   /**
    * 🔴 OWNER DECISION 173 ROWS 18-20 — «حالة الإيقاف», THE OFFICE'S OWN VIEW OF A PARTIAL
    * SUSPENSION.
@@ -187,6 +206,8 @@ export class BrokerLicenseService {
     /** OWNER DECISION 48 — the name AS IT STANDS on a declaration, through
      *  `displayNameForUserId` and never `User.fullName`. */
     private readonly users: UserRepository,
+    /** OWNER DECISION 242 — opens the filing proof, which the store holds encrypted. */
+    private readonly papers: PaperService,
   ) {}
 
   /** This office's FIRST term. 409 if it already holds one — per office now, where the old 409 was
@@ -238,9 +259,9 @@ export class BrokerLicenseService {
      * Refused HERE as well as by a CHECK constraint, deliberately: the CHECK is what makes the
      * state unreachable, and this is what makes the refusal legible to the person who typed it.
      */
-    const proofDocumentId = dto.proofDocumentId;
+    const proofPaperId = dto.proofPaperId;
     const referenceNumber = dto.referenceNumber;
-    if ((proofDocumentId === undefined) !== (referenceNumber === undefined)) {
+    if ((proofPaperId === undefined) !== (referenceNumber === undefined)) {
       throw new UnprocessableEntityException(
         refusal(
           'BROKER_FILING_PROOF_NEEDS_BOTH',
@@ -249,14 +270,20 @@ export class BrokerLicenseService {
         ),
       );
     }
+    /*
+     * OWNER DECISION 242 — the proof is the paper this person uploaded. One that is somebody
+     * else's, or already filed, is refused by the store itself
+     * (`PAPER_NOT_UPLOADED_OR_ALREADY_FILED`) inside the repository's transaction, before the
+     * filing date is written.
+     */
     const proof =
-      proofDocumentId !== undefined && referenceNumber !== undefined
-        ? { documentId: proofDocumentId, referenceNumber }
+      proofPaperId !== undefined && referenceNumber !== undefined
+        ? {
+            paperId: proofPaperId,
+            uploadedByUserId: actorUserId,
+            referenceNumber,
+          }
         : undefined;
-    // Asked here, not left to the foreign key: that answered the office with a 500.
-    if (proof && !(await this.repo.proofDocumentExists(proof.documentId))) {
-      throw new NotFoundException('Document not found');
-    }
 
     const res = await this.repo.recordRenewalRequest(
       current.id,
@@ -419,8 +446,21 @@ export class BrokerLicenseService {
      */
     const { standing, branches, geographicBranches } =
       await this.licenseGate.standingAndSuspensionState(now);
+    const proofDocument =
+      current?.renewalProofDocumentId == null
+        ? null
+        : await this.repo.findRenewalProofDocument(
+            current.renewalProofDocumentId,
+          );
     return {
       current: current ? deriveBrokerLicenseView(current, now, figures) : null,
+      renewalProof:
+        proofDocument === null
+          ? null
+          : {
+              document: proofDocument,
+              referenceNumber: current?.renewalReferenceNumber ?? '',
+            },
       terms: terms.map((t) => deriveBrokerLicenseView(t, now, figures)),
       /*
        * THE STANDING — the ONE answer, and the screen's replacement for the stored `status` it used
@@ -522,6 +562,109 @@ export class BrokerLicenseService {
       );
     }
     return current;
+  }
+
+  /**
+   * OWNER DECISION 242 — THE PROOF OF A FILING THAT WAS NOTED WITHOUT ONE, ATTACHED LATER.
+   *
+   * The filing route has always allowed a date with no proof — an office notes the filing before
+   * it has scanned the stamped copy — and then answered 409 to every later call, so the proof
+   * had no way in at all. This is that way, and it is a different act from the filing: it does
+   * not touch the date art. 11 is measured against.
+   *
+   * ONCE. A proof is the evidence an inspector follows, so one already held is never replaced:
+   * `BROKER_RENEWAL_PROOF_ALREADY_HELD`. And there is nothing to prove before a filing is
+   * recorded: `BROKER_RENEWAL_NOT_FILED_YET`.
+   *
+   * ⚠️ This is the OFFICE'S OWN LICENCE renewal with the Central Bank — never a policy's.
+   */
+  async attachRenewalProof(
+    dto: AttachRenewalProofDto,
+    actorUserId: string,
+  ): Promise<BrokerLicenseView> {
+    const current = await this.mustFindCurrentTerm();
+    this.refuseUnlessProofCanBeAttached(current);
+
+    const res = await this.repo.attachRenewalProof(current.id, {
+      paperId: dto.proofPaperId,
+      uploadedByUserId: actorUserId,
+      referenceNumber: dto.referenceNumber,
+    });
+    const after = await this.mustFindCurrentTerm();
+    if (res.count === 0) {
+      // Somebody attached one between the read above and the write. The same two refusals,
+      // decided on the row as it is now; and if neither fits, the write itself was refused.
+      this.refuseUnlessProofCanBeAttached(after);
+      throw new ConflictException(
+        refusal(
+          'BROKER_RENEWAL_PROOF_ALREADY_HELD',
+          'The proof could not be attached to the current term.',
+        ),
+      );
+    }
+
+    await this.safeAudit({
+      userId: actorUserId,
+      action: 'UPDATE',
+      entityType: 'BrokerLicense',
+      entityId: after.id,
+      afterValue: {
+        ...brokerLicenseAuditSnapshot(after),
+        // An id and a flag. ⛔ The reference number is what a person typed, and stays on the row.
+        renewalProofDocumentId: after.renewalProofDocumentId,
+        renewalProofAttachedAfterFiling: true,
+      },
+    });
+    const now = new Date();
+    return deriveBrokerLicenseView(
+      after,
+      now,
+      await this.legalValues.licenceFigures(now),
+    );
+  }
+
+  private refuseUnlessProofCanBeAttached(term: BrokerLicense): void {
+    if (term.renewalRequestedAt === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'BROKER_RENEWAL_NOT_FILED_YET',
+          'No renewal application is recorded for the current term, so there is nothing to attach a proof to — record the filing first.',
+        ),
+      );
+    }
+    if (term.renewalProofDocumentId !== null) {
+      throw new ConflictException(
+        refusal(
+          'BROKER_RENEWAL_PROOF_ALREADY_HELD',
+          'The current term already holds a filing proof; a proof is not replaced.',
+        ),
+      );
+    }
+  }
+
+  /**
+   * OWNER DECISION 242 — the filing proof of one term, for whoever manages the licence.
+   *
+   * Reached only through the term that points at it. The store writes the READ row before the
+   * bytes leave (`PaperService.open`). A term with no proof, and one whose proof is a reference
+   * recorded before uploading was possible, answer the same 404: there is no file to send.
+   */
+  async openRenewalProof(
+    termId: string,
+    actorUserId: string,
+  ): Promise<OpenedPaper & { fileName: string }> {
+    const term = await this.repo.findTermById(termId);
+    const document =
+      term?.renewalProofDocumentId == null
+        ? null
+        : await this.repo.findRenewalProofDocument(term.renewalProofDocumentId);
+    const opened = document
+      ? await this.papers.open(document.id, actorUserId)
+      : null;
+    if (document === null || opened === null) {
+      throw new NotFoundException('No file is stored for this filing proof.');
+    }
+    return { ...opened, fileName: document.fileName };
   }
 
   /**

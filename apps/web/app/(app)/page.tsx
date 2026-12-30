@@ -1,6 +1,7 @@
 'use client';
 
 import { invoiceNumberText } from '../../lib/finance/invoice-number';
+import { renewalHomeLine } from '../../lib/renewal/renewal-words';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -118,6 +119,8 @@ const WORK_LABEL: Record<HomeWorkKind, TranslationKey> = {
   /* Module 16 — the vacant posts' terms, and what is ending in the employees' files. */
   staff_vacancy_clock: 'm16oHomeVacancy',
   staff_expiry_alert: 'm16oHomeExpiry',
+  /* MODULE 18 — the renewal of policies. */
+  renewal_open: 'm18rHomeOpen',
 };
 
 /**
@@ -158,6 +161,7 @@ const WORK_ACT: Record<HomeWorkKind, TranslationKey> = {
   insurer_violation_unreported: 'm12HomeActViolationUnreported',
   staff_vacancy_clock: 'm16oHomeActVacancy',
   staff_expiry_alert: 'm16oHomeActExpiry',
+  renewal_open: 'm18rHomeActOpen',
 };
 
 /**
@@ -572,7 +576,16 @@ export default function HomePage() {
                             title: invoiceNumberText(record.invoiceNumber, t),
                             subtitle: record.title,
                           }
-                        : record,
+                        : record.renewal
+                          ? {
+                              ...record,
+                              /*
+                               * MODULE 18 item 10 — the next step and how near the end is, in
+                               * the reader's words; the line opens the renewal itself.
+                               */
+                              subtitle: renewalHomeLine(record.renewal, language, t),
+                            }
+                          : record,
                     ),
                   }));
                 } catch {

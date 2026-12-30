@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import {
   endPrivacyOfficer,
+  getOfficerAccounts,
   recordOfficerCondition,
   savePrivacyOfficer,
   type OfficerCondition,
@@ -51,6 +52,7 @@ function draftOf(officer: PrivacyOfficer | null): OfficerInput {
     contractSignedOn: officer?.contract.signedOn ?? '',
     contractEndsOn: officer?.contract.endsOn ?? '',
     unitNotifiedOn: officer?.unitNotice.on ?? '',
+    userId: officer?.account?.userId ?? '',
   };
 }
 
@@ -73,6 +75,28 @@ export function OfficerPanel({
   const [endedOn, setEndedOn] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /* OWNER DECISION 242/5 — the office's people, from whom an inside officer's account is chosen.
+     Null while loading; the list never holds the system account (the api leaves it out). */
+  const [accounts, setAccounts] = useState<
+    { id: string; fullName: string }[] | null
+  >(null);
+  const [accountsFailed, setAccountsFailed] = useState(false);
+  const choosesAccount = panel.kind === 'new' || panel.kind === 'edit';
+  useEffect(() => {
+    if (!choosesAccount) return;
+    let live = true;
+    getOfficerAccounts()
+      .then((rows) => {
+        if (live) setAccounts(rows);
+      })
+      .catch(() => {
+        // Said under the box: the rest of the form is still his to fill and to save.
+        if (live) setAccountsFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [choosesAccount]);
 
   const set = (part: Partial<OfficerInput>) =>
     setDraft((d) => ({ ...d, ...part }));
@@ -115,6 +139,7 @@ export function OfficerPanel({
     contractSignedOn: t('m16oContractSigned'),
     contractEndsOn: t('m16oContractEnds'),
     unitNotifiedOn: t('m16oUnitNoticeOn'),
+    userId: t('m18bOfficerAccount'),
     met: t('m16oCondIsMet'),
     evidence: t('m16oCondEvidence'),
     endedOn: t('m16oEndedOn'),
@@ -267,6 +292,34 @@ export function OfficerPanel({
           )}
         </Field>
         {text('fullName', { required: true, min: 2, max: 200 })}
+        {draft.placement === 'INSIDE' ? (
+          <Field
+            label={labels.userId}
+            name="userId"
+            hint={t('m18bOfficerAccountHint')}
+            error={
+              accountsFailed ? t('m18bOfficerAccountsLoadError') : undefined
+            }
+          >
+            {(props) => (
+              <Select
+                {...props}
+                name="userId"
+                value={draft.userId}
+                disabled={accounts === null}
+                onChange={(e) => set({ userId: e.target.value })}
+                data-testid="os-officer-account"
+              >
+                <option value="">{t('m18bOfficerAccountNone')}</option>
+                {(accounts ?? []).map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.fullName}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        ) : null}
         {text('phone', { max: 40 })}
         <Field label={labels.email} name="email">
           {(props) => (

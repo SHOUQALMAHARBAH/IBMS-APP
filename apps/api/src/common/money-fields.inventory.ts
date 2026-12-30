@@ -84,6 +84,9 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
   'Settlement.netSettlement',
   // MODULE 10 — the amount the insurance company approved, recorded as it arrived.
   'ClaimCompanyDecision.approvedAmount',
+  // MODULE 18 item 4 — the premium and the deductible an insurer offers for the renewal, recorded as its notice arrived.
+  'RenewalInsurerNotice.premium',
+  'RenewalInsurerNotice.deductible',
   'ThirdPartyClaimant.recoveryAmount',
   'PremiumTransaction.amount',
   'Invoice.premiumAmount',

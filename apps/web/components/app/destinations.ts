@@ -365,7 +365,15 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         href: '/renewal-cases',
         icon: 'renew',
         labelKey: 'navRenewalCases',
-        permissions: ['renewal.read'],
+        // Module 18 — whoever records what arrived opens the case it arrived for.
+        permissions: ['renewal.read', 'renewal.notice.record'],
+      },
+      {
+        // Module 18 item 10 — the renewal rate per line, insurer and employee.
+        href: '/renewal-rate',
+        icon: 'renew-rate',
+        labelKey: 'navRenewalRate',
+        permissions: ['renewal.rate.read'],
       },
     ],
   },
@@ -1297,6 +1305,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         icon: 'name-plate',
         labelKey: 'navJobTitles',
         permissions: ['job-title.manage'],
+      },
+      {
+        // Module 18 item 2 — how long before its end the office starts on a renewal.
+        href: '/settings/renewal',
+        icon: 'renew-window',
+        labelKey: 'navRenewalWindow',
+        permissions: ['renewal.window.manage'],
       },
       {
         // Module 11 item 13 — a copy of everything the office has, for the day it leaves.

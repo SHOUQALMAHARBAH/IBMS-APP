@@ -4,6 +4,9 @@ import { Module } from '@nestjs/common';
 import { RfqController } from './rfq.controller';
 import { RfqInsurerController } from './rfq-insurer.controller';
 import { RfqService } from './rfq.service';
+import { RenewalChainReader } from '../renewal/renewal-chain.reader';
+import { RenewalCaseRepository } from '../../repositories/renewal-case.repository';
+import { LegalValueRepository } from '../../repositories/legal-value.repository';
 import { RfqPackageService } from './rfq-package.service';
 import { RfqLineFormController } from './rfq-line-form.controller';
 import { RfqSendReadinessController } from './rfq-send-readiness.controller';
@@ -78,6 +81,11 @@ import { BranchStampService } from '../../common/branch-stamp.service';
      */
     BranchStampService,
     RfqService,
+    // MODULE 18 item 7 — the chain reader and the two Prisma-only repositories it takes. Provided
+    // here rather than imported with `RenewalModule`, for the reason given above this list.
+    RenewalChainReader,
+    RenewalCaseRepository,
+    LegalValueRepository,
     RfqRepository,
     // MODULE 6 — the form, the package and the transfer register of a request for quotes.
     RfqPackageService,

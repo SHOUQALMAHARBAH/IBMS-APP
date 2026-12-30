@@ -76,6 +76,19 @@ export class RecordDeletionRepository {
     });
   }
 
+  /**
+   * OWNER DECISION 242/3 — the office's own copies whose last day was before `today` (the office's
+   * day) and whose sealed file still stands. One that stopped before its end holds sealed parts too,
+   * so it is answered with the finished ones.
+   */
+  officeCopiesPastTheirPeriod(today: Date) {
+    return this.prisma.client.officeDataExport.findMany({
+      where: { fileDeletedAt: null, availableUntil: { lt: today } },
+      select: { id: true },
+      orderBy: [{ availableUntil: 'asc' }, { id: 'asc' }],
+    });
+  }
+
   /** Refused rows nobody corrected, of files brought in before this moment, still holding their cells. */
   refusedRows(broughtInBefore: Date) {
     return this.prisma.client.legacyImportIssue.findMany({

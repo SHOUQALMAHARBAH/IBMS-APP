@@ -48,6 +48,16 @@ export class DisposalBatchController {
   }
 
   /**
+   * OWNER DECISION 242/1 — the leads who never became customers and may be offered today. Before `:id`.
+   * The same code as the customers' list: the same person names both on the same batch.
+   */
+  @RequirePermissions('retention.dispose.nominate')
+  @Get('due-leads')
+  dueLeads(@CurrentUser() user: AuthenticatedUser) {
+    return this.disposalBatches.dueLeads(user.organizationId);
+  }
+
+  /**
    * What the officer is told before the list: whether the list of erased ids leaves the database, so that
    * a restored copy brings nobody back, and how many orders of a court stop every erasure today.
    */

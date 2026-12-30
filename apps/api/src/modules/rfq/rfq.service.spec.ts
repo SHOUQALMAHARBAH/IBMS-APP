@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import { RfqService } from './rfq.service';
+import type { RenewalChainReader } from '../renewal/renewal-chain.reader';
 import type { RfqRepository } from '../../repositories/rfq.repository';
 import type { OpportunityRepository } from '../../repositories/opportunity.repository';
 import type { InsuranceProgramRepository } from '../../repositories/insurance-program.repository';
@@ -347,6 +348,11 @@ function makeDeps() {
       {
         displayNamesForUserIds: vi.fn().mockResolvedValue(new Map()),
       } as unknown as UserRepository,
+      // Module 18 item 7 — NULL: no opportunity in this file is the renewal of a policy, so
+      // art. 15/d is asked exactly what it was asked before.
+      {
+        forOpportunity: vi.fn().mockResolvedValue(null),
+      } as unknown as RenewalChainReader,
     ),
     mocks: {
       /* Module 5, owner decision 211 answer 5: the office's general quote-response row. */

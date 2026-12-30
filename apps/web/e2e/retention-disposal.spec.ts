@@ -169,9 +169,13 @@ const BATCHES = [
     items: [
       {
         id: 'item-1',
+        // Owner decision 242/1: a line says whether it names a customer or a lead.
+        kind: 'CUSTOMER',
         customerId: 'c-50',
         customerNumber: 50,
         customerName: 'Samer Khatib',
+        leadId: null,
+        leadName: null,
         state: 'OPEN',
         cancelledAt: null,
         cancelledByName: null,
@@ -185,6 +189,10 @@ const BATCHES = [
 /** The two small reads beside the batches: who is due, and where the list of erased ids is kept. */
 async function mockDisposalSides(page: Page) {
   await page.route('http://localhost:4000/disposal-batches/due', (route) =>
+    route.fulfill({ status: 200, json: [] }),
+  );
+  // Owner decision 242/1: the leads who never became customers, read beside the customers.
+  await page.route('http://localhost:4000/disposal-batches/due-leads', (route) =>
     route.fulfill({ status: 200, json: [] }),
   );
   await page.route(
@@ -831,7 +839,7 @@ test('shows that one person both nominated and approved a disposal batch, and wh
   await openPanel(page, 'Disposal batches');
 
   const declared = page.getByTestId('combined-duty-disposal-db-2');
-  await expect(declared).toContainText('DATA_PROTECTION_OFFICER');
+  await expect(declared).toContainText('Data Protection Officer');
   await expect(declared).toContainText('only officer present');
   // Tied to the database rule it excuses, so the record and the constraint cannot drift apart.
   await expect(declared).toHaveAttribute(

@@ -112,12 +112,18 @@ export function InsurerFormTemplatesPane({
   insurerId,
   lines,
   canMap,
+  onAddLines,
 }: {
   insurerId: string;
   /** The lines this insurer writes — the only legitimate referents for a form. */
   lines: InsuranceLine[];
   /** `insurer.office-form.map`. ⛔ A control a role cannot use does not exist on their screen. */
   canMap: boolean;
+  /**
+   * OWNER DECISION 242 — opens the place this company's lines are added, for a reader who may add
+   * them (`insurer.update`). Absent for one who may not: the pane then says who does.
+   */
+  onAddLines?: () => void;
 }) {
   const { t, language } = useLanguage();
   const [forms, setForms] = useState<OfficeInsurerFormTemplate[] | null>(null);
@@ -512,9 +518,12 @@ export function InsurerFormTemplatesPane({
               onClick={() => void save()}
               disabled={saving || lineId === ''}
               disabledReason={
-                lineId === ''
-                  ? t('errRequired', { الخانة: t('insFormsLineLabel') })
-                  : undefined
+                lines.length === 0
+                  ? // Not «أدخل فرع التأمين»: there is no line to enter (owner decision 242).
+                    t('m6PrNoLines')
+                  : lineId === ''
+                    ? t('errRequired', { الخانة: t('insFormsLineLabel') })
+                    : undefined
               }
               data-testid="insurer-forms-save"
             >
@@ -631,23 +640,55 @@ export function InsurerFormTemplatesPane({
           for a line that is not this insurer's, which a reader would meet as a refusal they could
           not have avoided.
         */}
-        <Field label={t('insFormsLineLabel')} name="lineId">
-          {(fieldProps) => (
-            <Select
-              {...fieldProps}
-              value={lineId}
-              onChange={(e) => setLineId(e.target.value)}
-              data-testid="insurer-forms-line"
-            >
-              <option value="">{t('insFormsLinePlaceholder')}</option>
-              {lines.map((line) => (
-                <option key={line.id} value={line.id}>
-                  {lineName(line)}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
+        {lines.length === 0 ? (
+          /*
+           * 🔴 OWNER DECISION 242 — A COMPANY WITH NO LINE OPENED AN EMPTY LIST AND SAID NOTHING.
+           * The list held its placeholder and no choice, the save button waited for a line, and
+           * nothing on the screen said that the company has none or where one is added.
+           *
+           * ⟶ The fact, in the sentence the pane below this one already uses for it, and the
+           *   next step: the button that opens the company's file for whoever may edit it, and
+           *   otherwise who does. ⛔ No list is drawn: there is nothing to choose.
+           */
+          <Note tone="warning" data-testid="insurer-forms-no-lines">
+            <p>{t('m6PrNoLines')}</p>
+            {onAddLines ? (
+              <>
+                <p>{t('m18cNoLinesAddFirst')}</p>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setPanelOpen(false);
+                    onAddLines();
+                  }}
+                  data-testid="insurer-forms-add-lines"
+                >
+                  {t('m18cNoLinesOpenEdit')}
+                </Button>
+              </>
+            ) : (
+              <p>{t('m18cNoLinesAskHolder')}</p>
+            )}
+          </Note>
+        ) : (
+          <Field label={t('insFormsLineLabel')} name="lineId">
+            {(fieldProps) => (
+              <Select
+                {...fieldProps}
+                value={lineId}
+                onChange={(e) => setLineId(e.target.value)}
+                data-testid="insurer-forms-line"
+              >
+                <option value="">{t('insFormsLinePlaceholder')}</option>
+                {lines.map((line) => (
+                  <option key={line.id} value={line.id}>
+                    {lineName(line)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        )}
 
         {resolved === null || resolved.lineId !== lineId ? null : (
           <p data-testid="insurer-forms-resolved">

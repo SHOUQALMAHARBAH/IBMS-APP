@@ -282,6 +282,22 @@ export const SLA_POLICY_SOURCES: Readonly<Record<string, SlaPolicySource>> = {
     rationale:
       'How many days before an approval or a certificate ends the office is told. An office default (owner decision 239): not a legal period, and editable by the office.',
   },
+  renewal_idle: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'After how many working days an open renewal that nobody moved goes to customer retention. An office default (module 18): not a legal period, and editable by the office.',
+  },
+  lead_erasure_offer: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'How long after the last contact with a lead who never became a customer his data is offered for erasure. An office default (owner decision 242): not a legal period, and editable by the office.',
+  },
   complaint_resolution: {
     sourceType: 'INTERNAL_POLICY',
     sourceReference: null,

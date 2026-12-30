@@ -112,6 +112,9 @@ export const NAV = {
     navKnowledgeBase: 'قاعدة المعرفة',
     navAccessRecertification: 'إعادة اعتماد الصلاحيات',
     navRenewalCases: 'حالات التجديد',
+    // MODULE 18 — register §٧١.
+    navRenewalRate: 'نسبة تجديد الوثائق',
+    navRenewalWindow: 'موعد بدء تجديد الوثائق',
     navClaims: 'المطالبات',
     navScreeningMatches: 'مطابقات العقوبات',
     navScreeningHealth: 'حالة الفحص',
@@ -350,6 +353,8 @@ export const NAV = {
     navKnowledgeBase: 'Knowledge base',
     navAccessRecertification: 'Access recertification',
     navRenewalCases: 'Renewal cases',
+    navRenewalRate: 'Policy renewal rate',
+    navRenewalWindow: 'When policy renewal starts',
     navClaims: 'Claims',
     navScreeningMatches: 'Sanctions matches',
     navScreeningHealth: 'Screening health',

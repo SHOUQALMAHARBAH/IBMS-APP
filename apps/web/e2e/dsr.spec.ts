@@ -419,7 +419,7 @@ test("shows on a request that one person both logged and closed it, and why", as
   await page.goto("/dsr");
 
   const declared = page.getByTestId("combined-duty-dsr-dsr-3");
-  await expect(declared).toContainText("DATA_PROTECTION_OFFICER");
+  await expect(declared).toContainText("Data Protection Officer");
   await expect(declared).toContainText("Sole DPO on duty");
   // Tied to the database rule it excuses, so the record and the constraint cannot drift apart.
   await expect(declared).toHaveAttribute(

@@ -1252,6 +1252,29 @@ _free(
     "m11BlockedSearch",
 )
 
+# MODULE 18 — RENEWAL, AND WHAT WAS LEFT FROM MODULE 11 (5 fields, none a list).
+_free(
+    "what the insurer wrote under exclusions in its offer, as it wrote it. The policy's own box for "
+    "exclusions is a text for the same reason: no list of them exists.",
+    "m18kFieldExclusions",
+)
+_free(
+    "a reason or a note in the writer's own words: why a renewal is made without new quotations "
+    "(art. 15/d asks for the office's reason), and what he adds to a list-chosen outcome.",
+    "m18kFieldNotRemarketed",
+    "m18kFieldOutcomeNote",
+)
+_free(
+    "how many days before a policy ends the office starts, between one and 365. A count is not a "
+    "vocabulary.",
+    "m18wWinDaysLabel",
+)
+_free(
+    "the job of an officer from outside the office, copied off the paper he signed. He is not an "
+    "employee, so none of the office's titles is his.",
+    "m18bDpiaOfficerPaperJob",
+)
+
 # MODULE 16 — A VACANT POST AND THE DATA-PROTECTION OFFICER (3 fields, none a list).
 _free(
     "the declaration's reason: why the office goes on with an act while a post is vacant, in the "

@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { permissionsForRoles } from "./fixtures/role-permissions";
-import { expectNone } from "./support/anchored";
+import {
+  anchoredAttributes,
+  anchoredTexts,
+  expectNone,
+} from "./support/anchored";
 
 /**
  * PART 4 STEP 6 — the self-approval report on screen, which is the shipping gate for COMBINED mode.
@@ -58,8 +62,19 @@ const ACCESS_ROW = {
   entity: "AccessRecertificationItem",
   entityId: "item-1",
   pair: "AccessRecertificationItem_maker_checker_distinct",
+  // OWNER DECISION 242 — the wire carries the registry's own key for the pair and each role as the
+  // office named it. The first role is one the office defined; the second is one of the eleven.
+  pairLabel: "subjectUserId / reviewerUserId",
   reason: "The only person in this office reviewed her own access.",
   roles: ["OFFICE_ADMINISTRATOR", "BRANCH_DEPARTMENT_MANAGER"],
+  roleNames: [
+    { name: "OFFICE_ADMINISTRATOR", nameAr: "مدير المكتب", nameEn: "Office administrator" },
+    {
+      name: "BRANCH_DEPARTMENT_MANAGER",
+      nameAr: "مدير فرع المكتب أو القسم",
+      nameEn: "Branch / Department Manager",
+    },
+  ],
   hatAmbiguous: true,
   accessSelfReview: true,
 };
@@ -72,8 +87,16 @@ const REFUND_ROW = {
   entity: "Refund",
   entityId: "refund-1",
   pair: "Refund_maker_checker_distinct",
+  pairLabel: "raisedByUserId / approvedByUserId",
   reason: "The owner raised and approved this refund herself.",
   roles: ["BRANCH_DEPARTMENT_MANAGER"],
+  roleNames: [
+    {
+      name: "BRANCH_DEPARTMENT_MANAGER",
+      nameAr: "مدير فرع المكتب أو القسم",
+      nameEn: "Branch / Department Manager",
+    },
+  ],
   hatAmbiguous: false,
   accessSelfReview: false,
 };
@@ -85,6 +108,7 @@ async function mockReport(
     declaredStatus?: number;
     scanStatus?: number;
     office?: Record<string, unknown>;
+    language?: "AR" | "EN";
   } = {},
 ) {
   const roles = ["COMPLIANCE_OFFICER"];
@@ -94,7 +118,12 @@ async function mockReport(
   await page.route("**/auth/me", (route) =>
     route.fulfill({
       status: 200,
-      json: { ...ME_BASE, roles, permissions: permissionsForRoles(roles) },
+      json: {
+        ...ME_BASE,
+        languagePreference: opts.language ?? ME_BASE.languagePreference,
+        roles,
+        permissions: permissionsForRoles(roles),
+      },
     }),
   );
   await page.route(
@@ -195,6 +224,71 @@ test.describe("the self-approval report", () => {
     await expect(page.getByTestId("declared-office-mode")).toContainText(
       "Office Administrator",
     );
+  });
+
+  test("owner decision 242 — a declared act is named in words and its roles by the office's own names", async ({
+    page,
+  }) => {
+    /*
+     * The row read «AccessRecertificationItem · AccessRecertificationItem_maker_checker_distinct»
+     * and «OFFICE_ADMINISTRATOR, BRANCH_DEPARTMENT_MANAGER»: an entity's member name, a database
+     * constraint's name and two machine names, at a compliance officer.
+     *
+     * The third row is an act nobody has worded and a role whose name is not held — the two cases
+     * where the screen has nothing of its own to say and must still print nothing of ours.
+     */
+    const UNNAMED_ROW = {
+      ...REFUND_ROW,
+      id: "act-unnamed",
+      entity: "SomethingNew",
+      pair: "SomethingNew_maker_checker_distinct",
+      pairLabel: null,
+      roles: ["CLAIMS_TRIAGE_DESK"],
+      roleNames: [{ name: "CLAIMS_TRIAGE_DESK", nameAr: null, nameEn: null }],
+    };
+    await mockReport(page, {
+      rows: [ACCESS_ROW, REFUND_ROW, UNNAMED_ROW],
+      language: "AR",
+    });
+    await page.goto("/internal-controls");
+    await page.getByRole("tab", { name: "اعتمادات ذاتية معلنة" }).click();
+
+    const access = page.getByTestId("declared-row-access");
+    await expect(access).toBeVisible();
+    await expect(access.locator("[data-declared-act]")).toHaveText(
+      "إعادة اعتماد الصلاحيات · صاحب الوصول المُراجَع / من راجعه",
+    );
+    // The office's own role first, by ITS name; then one of the eleven, by its translated word.
+    await expect(access.locator("[data-declared-roles]")).toHaveText(
+      "مدير المكتب، مدير فرع المكتب أو القسم — أكثر من دور يمنح الاعتماد",
+    );
+
+    const refund = page.getByTestId("declared-row").first();
+    await expect(refund.locator("[data-declared-act]")).toHaveText(
+      "استرداد · من طلب الاسترداد / من اعتمده",
+    );
+    await expect(refund.locator("[data-declared-roles]")).toHaveText(
+      "مدير فرع المكتب أو القسم",
+    );
+
+    const unnamed = page.getByTestId("declared-row").nth(1);
+    await expect(unnamed.locator("[data-declared-act]")).toHaveText(
+      "عملية لم تُسمَّ بعد",
+    );
+    await expect(unnamed.locator("[data-declared-roles]")).toHaveText(
+      "دور لم يعد اسمه محفوظاً",
+    );
+
+    /*
+     * ⛔ AND NO LATIN IDENTIFIER IN EITHER CELL, OR ON A `title`. Anchored on the three rows above,
+     * all asserted visible — a table that never rendered has no Latin in it either.
+     */
+    const cells = page.locator("[data-declared-act], [data-declared-roles]");
+    const drawn = await anchoredTexts(cells, access);
+    expect(drawn).toHaveLength(6);
+    for (const text of drawn) expect(text).not.toMatch(/[A-Za-z_]{2,}/);
+    const titles = await anchoredAttributes(cells, "title", access);
+    expect(titles.filter((title) => title !== null)).toEqual([]);
   });
 
   test('"nobody has done this" is not the same as "the report failed"', async ({

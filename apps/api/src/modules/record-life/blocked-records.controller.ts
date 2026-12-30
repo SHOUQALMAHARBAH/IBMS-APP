@@ -29,6 +29,16 @@ export class BlockedRecordsController {
     return this.records.list(query, user);
   }
 
+  /**
+   * The list written again now instead of at night (module 18, left from module 11 — OWNER DECISION
+   * 242). No `:customerId` route answers to one segment, so «refresh» is never read as a customer.
+   */
+  @RequirePermissions('retention.archive.retrieve')
+  @Post('refresh')
+  refresh(@CurrentUser() user: AuthenticatedUser) {
+    return this.records.refresh(user);
+  }
+
   @RequirePermissions('retention.archive.retrieve')
   @Post(':customerId/open')
   open(

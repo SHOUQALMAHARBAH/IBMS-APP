@@ -543,6 +543,10 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'dpia-assessment.manage': 'يعبّئ تقييم أثر حماية البيانات',
   'dpia-assessment.sign': 'يوقّع تقييم أثر حماية البيانات',
   'office-data.export': 'يُخرج نسخة من بيانات المكتب كلها',
+  // MODULE 18 (2027-01-02) — three codes for renewal; the engineer's words, register §٧١.
+  'renewal.window.manage': 'يحدّد متى يبدأ المكتب العمل على تجديد الوثائق',
+  'renewal.notice.record': 'يسجّل إشعار التجديد من الشركة وإبلاغ العميل',
+  'renewal.rate.read': 'يقرأ نسبة تجديد الوثائق',
   // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company; the engineer's words.
   'gate.request.read': 'يقرأ طلبات العروض الواردة إلى شركته',
   'gate.request.handle': 'يعالج الطلب الوارد: ينقل حالته ويطلب معلومات ويعتذر',

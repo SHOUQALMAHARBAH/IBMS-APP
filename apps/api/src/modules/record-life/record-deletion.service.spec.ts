@@ -23,6 +23,7 @@ describe('the nightly deletions', () => {
         replacedReports: () =>
           Promise.resolve([report('one'), report('broken'), report('three')]),
         refusedRows: () => Promise.resolve([]),
+        officeCopiesPastTheirPeriod: () => Promise.resolve([]),
       } as never,
       { getPolicy: () => Promise.resolve({ durationValue: 7 }) } as never,
       { run: eraseUnderRule } as never,

@@ -7,14 +7,20 @@ import {
   ParseUUIDPipe,
   Post,
   Req,
+  Res,
+  StreamableFile,
 } from '@nestjs/common';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
+import { attachmentDisposition } from '../../common/content-disposition.util';
 import { clientIpForRecord } from '../../common/client-ip';
 import { ApiTags } from '@nestjs/swagger';
 import { BrokerLicenseService } from './broker-license.service';
 import { CreateBrokerLicenseDto } from './dto/create-broker-license.dto';
 import { RenewBrokerLicenseDto } from './dto/renew-broker-license.dto';
-import { RecordRenewalRequestDto } from './dto/record-renewal-request.dto';
+import {
+  AttachRenewalProofDto,
+  RecordRenewalRequestDto,
+} from './dto/record-renewal-request.dto';
 import { AddScopeBranchDto } from './dto/add-scope-branch.dto';
 import { BrokerLicenseScopeService } from './broker-license-scope.service';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
@@ -102,6 +108,39 @@ export class BrokerLicenseController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.licenses.recordRenewalRequest(dto, user.id);
+  }
+
+  /**
+   * OWNER DECISION 242 — the proof of a filing that was noted without one, attached later, once.
+   * `license.manage`, the code the filing itself is recorded under: attaching a document is
+   * recording a fact, and no code is minted for it.
+   */
+  @RequirePermissions('license.manage')
+  @Post('renewal-proof')
+  attachRenewalProof(
+    @Body() dto: AttachRenewalProofDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.licenses.attachRenewalProof(dto, user.id);
+  }
+
+  /** OWNER DECISION 242 — the filing proof of one term, opened from the licence's own screen. */
+  @RequirePermissions('license.manage')
+  @Get('terms/:id/renewal-proof')
+  async renewalProof(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const paper = await this.licenses.openRenewalProof(id, user.id);
+    response.set({
+      'Content-Type': paper.contentType,
+      'Content-Length': String(paper.byteSize),
+      'Content-Disposition': attachmentDisposition(paper.fileName),
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return new StreamableFile(paper.bytes);
   }
 
   /**

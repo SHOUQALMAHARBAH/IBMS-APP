@@ -328,6 +328,9 @@ describe("permission grid — every code is independent and traceable", () => {
       "regulator-correspondence.record", // MODULE 12
       "regulator-submission.manage", // MODULE 12
       "regulator-submission.read", // MODULE 12
+      "renewal.notice.record", // MODULE 18
+      "renewal.rate.read", // MODULE 18
+      "renewal.window.manage", // MODULE 18
       "retention-schedule.read",
       /*
        * 🔴 WALK FINDING S7, 2026-12-22 — AND THE «جديدة» MARK IS THE WHOLE DELIVERY MECHANISM.

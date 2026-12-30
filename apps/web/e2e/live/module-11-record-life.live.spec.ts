@@ -8,9 +8,14 @@ import {
 } from '../support/anchored';
 import { A_PDF, apiFor, getJson } from '../support/broker-relations-live';
 import { openTab } from '../support/claims-live';
-import { liveStackReason, settleLive, signInLive } from '../support/live';
+import {
+  liveNationalNumber,
+  liveStackReason,
+  settleLive,
+  signInLive,
+} from '../support/live';
 import { answerIdentityIfAsked } from '../support/module-11-identity-live';
-import { fillDay, throughTheRail } from '../support/module-16-live';
+import { fillDay, officeDay, throughTheRail } from '../support/module-16-live';
 
 /**
  * MODULE 11, PART 1 — THE LIFE OF A RECORD, on the real api: one act per item. Nothing here intercepts
@@ -26,6 +31,8 @@ import { fillDay, throughTheRail } from '../support/module-16-live';
 const OUT = path.resolve(__dirname, '../../../../docs/screens/module-11');
 const STAMP = Date.now().toString(36);
 const WHY = `طلب نسخة من وثيقته القديمة ${STAMP}`;
+/** Nine digits: this one reaches a list, where a base-36 stamp can spell a Latin word. */
+const NINE = String(Date.now()).slice(-9);
 
 interface Blocked {
   customerId: string;
@@ -38,7 +45,8 @@ interface Batch {
   createdAt: string;
   items: {
     id: string;
-    customerNumber: number;
+    /** Null on a line that names a lead who never became a customer (owner decision 242/1). */
+    customerNumber: number | null;
     state: string;
     customerName: string | null;
   }[];
@@ -155,20 +163,71 @@ test.describe('live — module 11: the life of a record', () => {
     page,
   }) => {
     test.setTimeout(300_000);
-    const { items } = await read<{ items: Blocked[] }>(
-      'compliance',
-      '/blocked-records?pageSize=50',
+    // The act makes its own former customer and spends nobody the demo seeded (module 18, left from
+    // module 11): a customer recorded now, whose one line left the office a year ago. A year, so he
+    // is blocked and not due — the erasure acts are left their people.
+    const family = `الراحل${NINE}`;
+    let customerId = '';
+    let customerNumber = 0;
+    const sales = await apiFor('sales');
+    try {
+      const created = await sales.post('/customers', {
+        data: {
+          customerType: 'INDIVIDUAL',
+          givenName: 'سامر',
+          familyName: family,
+          nationality: 'JO',
+          nationalId: liveNationalNumber(),
+          dateOfBirth: '1981-05-01',
+          contactPhone: '+962790000118',
+          contactEmail: `gone.${NINE}@example.test`,
+          languagePreference: 'AR',
+        },
+      });
+      expect(created.status(), 'POST /customers').toBe(201);
+      ({ id: customerId, customerNumber } = (await created.json()) as {
+        id: string;
+        customerNumber: number;
+      });
+      const lines = await sales.get('/insurance-lines');
+      expect(lines.status(), 'GET /insurance-lines').toBe(200);
+      const [line] = (await lines.json()) as { id: string }[];
+      const left = await sales.post('/broker-moves/departures', {
+        multipart: {
+          customerId,
+          lineIds: line.id,
+          leftOn: officeDay(-365),
+          note: `انتقل إلى وسيط آخر قبل سنة ${NINE}`,
+        },
+      });
+      expect(left.status(), 'POST /broker-moves/departures').toBe(201);
+    } finally {
+      await sales.dispose();
+    }
+    const blockedNow = async () =>
+      (
+        await read<{ items: Blocked[] }>(
+          'compliance',
+          `/blocked-records?search=${String(customerNumber)}&pageSize=50`,
+        )
+      ).items.find((r) => r.customerId === customerId);
+    // The night has not come: he left, and his file is not blocked yet.
+    expect(await blockedNow(), 'blocked before the list was written').toBe(
+      undefined,
     );
-    const now = await read<Batch[]>('manager', '/disposal-batches');
-    const named = new Set(
-      now.flatMap((b) => b.items.map((i) => i.customerNumber)),
-    );
-    // One who left and is named on no batch: the erasure acts are left their people.
-    const gone = items.find((r) => !named.has(r.customerNumber));
-    expect(gone, 'no blocked customer in the demo').toBeDefined();
-    const { customerId, customerName, customerNumber } = gone!;
 
     await signInLive(page, 'compliance');
+    // «حدِّث القائمة الآن» writes tonight's list now, and says how many files are blocked.
+    await openRetention(page, 'blocked');
+    await page.getByTestId('blocked-refresh').click();
+    await expect(page.getByTestId('blocked-done')).toContainText(
+      'حُدّثت القائمة',
+    );
+    const gone = await blockedNow();
+    expect(gone, 'he is not blocked after the list was written').toBeDefined();
+    const { customerName } = gone!;
+    expect(customerName).toContain(family);
+
     await throughTheRail(page, '/customers');
     const search = page.getByPlaceholder('الاسم أو رقم العميل');
     await search.fill(String(customerNumber));

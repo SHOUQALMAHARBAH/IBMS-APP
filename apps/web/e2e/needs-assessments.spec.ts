@@ -429,7 +429,7 @@ test('shows that one person both captured and reviewed an assessment, and why', 
   });
 
   const declared = page.getByTestId('combined-duty-assessment-reviewer');
-  await expect(declared).toContainText('BRANCH_DEPARTMENT_MANAGER');
+  await expect(declared).toContainText('Branch / Department Manager');
   await expect(declared).toContainText('Sole officer covering this branch');
   await expect(declared).toHaveAttribute(
     'data-combined-duty-pair',

@@ -1,5 +1,16 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  Res,
+  StreamableFile,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
+import { attachmentDisposition } from '../../common/content-disposition.util';
 import { ConsentService } from './consent.service';
 import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 import { CreateConsentRecordDto } from './dto/create-consent-record.dto';
@@ -62,5 +73,27 @@ export class ConsentController {
   @Get(':id')
   get(@Param('id') id: string) {
     return this.consent.get(id);
+  }
+
+  /**
+   * OWNER DECISION 242/4 — the signed consent paper, where one was uploaded. Served here and
+   * nowhere else: its category is one the general document register neither lists nor opens.
+   */
+  @RequirePermissions('consent.manage')
+  @Get(':id/signed-paper')
+  async signedPaper(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const paper = await this.consent.openSignedPaper(id, user.id);
+    response.set({
+      'Content-Type': paper.contentType,
+      'Content-Length': String(paper.byteSize),
+      'Content-Disposition': attachmentDisposition(paper.fileName),
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return new StreamableFile(paper.bytes);
   }
 }

@@ -4,12 +4,15 @@ import { emptyStringToUndefined } from '../../../common/dto.util';
 
 /** Process 72-73 — `PATCH /bcp-dr-plans/:id` (`bcp-dr.manage`). `scenario`
  * is immutable once created — a plan is FOR one scenario; reclassifying it
- * would just be a new plan. */
+ * would just be a new plan.
+ *
+ * OWNER DECISION 242 — `planPaperId` names a newly uploaded document, which takes the place of
+ * the one the plan has. Left out, the plan keeps its document. */
 export class UpdateBcpDrPlanDto {
   @IsOptional()
   @Transform(emptyStringToUndefined)
   @IsUUID()
-  planDocumentId?: string;
+  planPaperId?: string;
 
   @IsOptional()
   @IsInt()

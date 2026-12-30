@@ -65,7 +65,12 @@ export interface DsrHandlingView {
   insuredPersonName: string | null;
   outcomes: DsrOutcomeView[];
   /** ACCESS: what the file contains — the same list for everybody — and when it was last handed over. */
-  copy: { sections: string[]; takenAt: string | null } | null;
+  copy: {
+    sections: string[];
+    takenAt: string | null;
+    /** Owner decision 242/7 — how the copy was handed over, where the office wrote it. */
+    handedOverNote: string | null;
+  } | null;
   /** CORRECTION: how many corrections of the customer's file name this request. */
   correctionsRecorded: number | null;
   erasure: { answer: ErasureAnswer; keptYears: number } | null;
@@ -151,6 +156,7 @@ export class DsrHandlingService {
           ? {
               sections: [...COPY_SECTIONS],
               takenAt: copyTakenAt?.toISOString() ?? null,
+              handedOverNote: dsr.copyHandedOverNote,
             }
           : null,
       correctionsRecorded:

@@ -352,6 +352,9 @@ export async function seedDemoModule16(
         {
           placement: outside ? 'OUTSIDE' : 'INSIDE',
           fullName: outside ? 'سامر النجار (تجريبي)' : inside.fullName,
+          // OWNER DECISION 242/5 — an inside officer's record names his account, so that he signs
+          // the officer's row of an impact assessment himself.
+          ...(outside ? {} : { userId: actors.dpo.id }),
           phone: '+962 6 000 0001',
           email: 'privacy@demo.ibms.internal',
           startedOn: dayFromToday(-90),

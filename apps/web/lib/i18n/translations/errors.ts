@@ -1634,7 +1634,7 @@ export const ERRORS = {
     drRenameIsEmpty:
       'أعِد التسمية باسم عربي أو باسم إنجليزي أو بكليهما. حفظٌ بلا اسم يقول «تمّ» ولا يغيّر شيئاً.',
     drRenewalCaseIsClosed:
-      'تُحدَّد أسبابُ إعادة التسويق وحالةُ التجديد ما زالت مفتوحة. اقرأ حالتها عليها.',
+      'انتهى هذا التجديد، فلا يُسجَّل عليه شيء بعد الآن. اقرأ نتيجته على صفحته.',
     drRetentionCaseCannotClose:
       'حالة حالة الاستبقاء هذه لا تسمح بإغلاقها. اقرأ حالتها على الحالة نفسها.',
     drRetentionItemAlreadyConfirmed:
@@ -3178,7 +3178,7 @@ export const ERRORS = {
     drRenameIsEmpty:
       'Rename with an Arabic name, an English name, or both. Saving with neither reports success and changes nothing.',
     drRenewalCaseIsClosed:
-      'The re-marketing triggers are set while the renewal case is still open. Read its status on it.',
+      'This renewal has ended, so nothing more is recorded on it. Read its outcome on its page.',
     drRetentionCaseCannotClose:
       "This retention case's status does not allow closing it. Read its status on the case.",
     drRetentionItemAlreadyConfirmed:

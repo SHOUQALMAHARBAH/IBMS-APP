@@ -6,6 +6,7 @@
  * module reads or writes another office's rows, and the other broker is text this office typed.
  */
 
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import {
   canReadAllCustomerOwners,
   type VisibilityActor,
@@ -39,8 +40,9 @@ export function customerOwnerScope(actor: VisibilityActor): string | null {
 /** A written reason is ten characters at least — the floor every written reason here has. */
 export const WRITTEN_REASON_MIN = 10;
 
-/** How long before its end a policy held through another broker raises a renewal opportunity. */
-export const HELD_POLICY_RENEWAL_LEAD_DAYS = 90;
+// MODULE 18 ITEM 2 — how long before its end a policy held through another broker raises a renewal
+// opportunity is the OFFICE's own renewal window now (`RenewalService.window`). The ninety days
+// that stood here are that window's first value.
 
 /** The legal-values row of art. 22/ي: six months at most. */
 export const WIND_DOWN_MAX_MONTHS_CODE =
@@ -50,11 +52,13 @@ export function isoDay(value: Date): string {
   return value.toISOString().slice(0, 10);
 }
 
-/** Midnight UTC of the day `value` falls on. */
+/**
+ * The office's own day `value` falls on, as midnight UTC — the way a day is stored. A stored day
+ * is itself; an instant after midnight in Jordan is already tomorrow there (module 18: a held
+ * policy's days are counted beside the renewals', on one day).
+ */
 export function startOfDay(value: Date): Date {
-  return new Date(
-    Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()),
-  );
+  return todayInJordan(value);
 }
 
 export function addMonths(value: Date, months: number): Date {

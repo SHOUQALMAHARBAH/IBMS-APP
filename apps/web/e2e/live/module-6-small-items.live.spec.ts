@@ -77,7 +77,14 @@ test.describe('live — module 6, part 0: product reference, capital split, and 
     const save = pane.getByTestId(`product-reference-save-${lineId}`);
     const row = pane.getByTestId(`product-reference-${lineId}`);
     // ⛔ Optional: nothing on the pane says the number is required by law, filled or empty.
-    await expect(pane).not.toContainText('إلزامي');
+    // ⚠️ Read without the labels: «تأمين المركبات الإلزامي» is the NAME of a line, not a demand.
+    const said = await pane.evaluate((node) => {
+      const copy = node.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll('label').forEach((label) => label.remove());
+      return copy.textContent ?? '';
+    });
+    expect(said).toContain('اختياري');
+    expect(said).not.toContain('إلزامي');
     await expect(pane).not.toContainText('يُحظَر');
 
     const stamp = Date.now().toString(36);

@@ -92,8 +92,11 @@ function makeDeps() {
   } as unknown as CustomerRepository;
 
   const findProspectById = vi.fn();
+  // OWNER DECISION 242/1 — whether the lead a prospect file was opened for was erased.
+  const leadWasErased = vi.fn().mockResolvedValue(false);
   const prospects = {
     findById: findProspectById,
+    leadWasErased,
   } as unknown as ProspectRepository;
 
   const record = vi.fn().mockResolvedValue(undefined);
@@ -209,6 +212,7 @@ function makeDeps() {
       findLegalForm,
       countryExists,
       findProspectById,
+      leadWasErased,
       record,
       recordWarning,
       encrypt,
@@ -291,6 +295,63 @@ describe('CustomerService', () => {
       expect(mocks.create).toHaveBeenCalledWith(
         expect.objectContaining({ prospectId: 'prospect-1' }),
       );
+    });
+
+    it('refuses by name a prospect file whose lead was erased, and writes nothing (owner decision 242/1)', async () => {
+      const { service, mocks } = makeDeps();
+      mocks.findProspectById.mockResolvedValue({
+        id: 'prospect-1',
+        salesOwnerUserId: 'sales-1',
+      });
+      mocks.leadWasErased.mockResolvedValue(true);
+
+      await expect(
+        service.create(
+          { ...INDIVIDUAL_DTO, prospectId: 'prospect-1' },
+          makeUser(),
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'PROSPECT_OF_AN_ERASED_LEAD' },
+      });
+      expect(mocks.create).not.toHaveBeenCalled();
+    });
+
+    it('gives the same refusal when the lead was erased between the read and the write, whatever the database said', async () => {
+      const { service, mocks } = makeDeps();
+      mocks.findProspectById.mockResolvedValue({
+        id: 'prospect-1',
+        salesOwnerUserId: 'sales-1',
+      });
+      // Alive when it was read, erased by the time the database refused the row.
+      mocks.leadWasErased
+        .mockResolvedValueOnce(false)
+        .mockResolvedValueOnce(true);
+      mocks.create.mockRejectedValue(new Error('refused by the database'));
+
+      await expect(
+        service.create(
+          { ...INDIVIDUAL_DTO, prospectId: 'prospect-1' },
+          makeUser(),
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'PROSPECT_OF_AN_ERASED_LEAD' },
+      });
+    });
+
+    it('leaves a failed write as it was when the lead is alive', async () => {
+      const { service, mocks } = makeDeps();
+      mocks.findProspectById.mockResolvedValue({
+        id: 'prospect-1',
+        salesOwnerUserId: 'sales-1',
+      });
+      mocks.create.mockRejectedValue(new Error('refused by the database'));
+
+      await expect(
+        service.create(
+          { ...INDIVIDUAL_DTO, prospectId: 'prospect-1' },
+          makeUser(),
+        ),
+      ).rejects.toThrow('refused by the database');
     });
   });
 

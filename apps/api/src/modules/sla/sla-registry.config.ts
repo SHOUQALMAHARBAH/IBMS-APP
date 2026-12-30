@@ -536,6 +536,24 @@ export const SLA_REGISTRY: readonly SlaRegistryEntry[] = [
     citation:
       'Owner decision 239: sixty days before, not a legal period, an office default editable by the office. See docs/questions-for-owner-module-11.md',
   },
+  {
+    workflowName: 'renewal_idle',
+    label: 'A renewal nobody moved',
+    entityType: 'RenewalCase',
+    duration: { value: 30, unit: 'businessDays' },
+    escalationStages: [],
+    citation:
+      'Module 18 item 2: thirty working days, not a legal period, an office default editable by the office. It was a literal in the retention sweep. See docs/questions-for-owner-module-18.md',
+  },
+  {
+    workflowName: 'lead_erasure_offer',
+    label: 'A lead who never became a customer',
+    entityType: 'Lead',
+    duration: { value: 12, unit: 'months' },
+    escalationStages: [],
+    citation:
+      'Owner decision 242/1: a year after the last contact, not a legal period («لا نص قانونياً عندنا يحدد المدة»), an office default editable by the office.',
+  },
 ];
 
 const SLA_REGISTRY_BY_NAME = new Map(

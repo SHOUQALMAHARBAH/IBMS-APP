@@ -161,6 +161,10 @@ export const COPIED_AREAS = {
     'Cancellation',
     'RenewalCase',
     'RenewalRecommendation',
+    // MODULE 18 — the office's window per line, the insurer's notices and what the customer was told.
+    'RenewalWindowLine',
+    'RenewalInsurerNotice',
+    'PolicyEndNotice',
     'LossRatio',
     'Article15DPremiumAlert',
   ],

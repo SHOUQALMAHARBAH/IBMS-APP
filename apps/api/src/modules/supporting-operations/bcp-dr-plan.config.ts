@@ -65,9 +65,12 @@ export interface BcpDrPlanRow {
   nextTestDueAt: Date | null;
 }
 
-export interface ScenarioCoverageView {
+/** `Plan` is the row as the caller holds it: the screen's rows carry their document's name. */
+export interface ScenarioCoverageView<
+  Plan extends BcpDrPlanRow = BcpDrPlanRow,
+> {
   scenario: BcpDrScenario;
-  plans: BcpDrPlanRow[];
+  plans: Plan[];
   hasPlan: boolean;
 }
 
@@ -77,9 +80,9 @@ export interface ScenarioCoverageView {
  * one. `allPlans` may contain zero, one, or several rows per scenario
  * (this model carries no timestamp to resolve a single "current" row, so
  * none is invented). */
-export function computeScenarioCoverage(
-  allPlans: BcpDrPlanRow[],
-): ScenarioCoverageView[] {
+export function computeScenarioCoverage<Plan extends BcpDrPlanRow>(
+  allPlans: Plan[],
+): ScenarioCoverageView<Plan>[] {
   return BCP_DR_SCENARIOS.map((scenario) => {
     const plans = allPlans.filter((p) => p.scenario === scenario);
     return { scenario, plans, hasPlan: plans.length > 0 };

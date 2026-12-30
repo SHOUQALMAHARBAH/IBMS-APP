@@ -1,18 +1,8 @@
-import {
-  IsBoolean,
-  IsIn,
-  IsISO8601,
-  IsString,
-  Length,
-  Matches,
-} from 'class-validator';
+import { IsBoolean, IsIn, IsISO8601, IsString, Length } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { IncidentNoticeParty } from '@ibms/db';
-import {
-  NO_FULL_ACCOUNT_NUMBER,
-  NO_FULL_ACCOUNT_NUMBER_MESSAGE,
-  trimIfString,
-} from '../../../common/dto.util';
+import { trimIfString } from '../../../common/dto.util';
+import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
 
 /** `POST /incidents/:id/discovery` — for a report written before the field existed. */
 export class RecordIncidentDiscoveryDto {
@@ -28,9 +18,7 @@ export class AnswerSeriousHarmDto {
   @Transform(trimIfString)
   @IsString()
   @Length(10, 2000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `reason ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   reason!: string;
 }
 
@@ -50,8 +38,6 @@ export class RecordIncidentNoticeDto {
   @Transform(trimIfString)
   @IsString()
   @Length(1, 8000)
-  @Matches(NO_FULL_ACCOUNT_NUMBER, {
-    message: `text ${NO_FULL_ACCOUNT_NUMBER_MESSAGE}`,
-  })
+  @NoLongDigitRun()
   text!: string;
 }

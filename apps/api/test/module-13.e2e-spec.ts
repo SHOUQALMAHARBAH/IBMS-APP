@@ -19,6 +19,7 @@ import {
 import { OrgContextService } from '../src/common/org-context/org-context.service';
 import { BrokerRelationsService } from '../src/modules/broker-relations/broker-relations.service';
 import { RenewalCaseRepository } from '../src/repositories/renewal-case.repository';
+import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
 
 /**
  * MODULE 13 PART 1 — CUSTOMERS MOVING BETWEEN BROKERS, AND CO-BROKERAGE, OVER HTTP AND DATABASE.
@@ -346,6 +347,24 @@ beforeAll(async () => {
   aReader = await userIn(app, OFFICE_A, read, 'm13-a-read');
   aNobody = await userIn(app, OFFICE_A, none, 'm13-a-none');
   b = await userIn(app, OFFICE_B, allB, 'm13-b');
+  /*
+   * MODULE 18 — the ninety days left the code: a held policy's renewal is raised inside the
+   * office's OWN window, a row of its durations table. Office A is given the rows a registered
+   * office starts with (decision 137 §9), so item 2 below still measures day ninety against day
+   * ninety-one — of the office's row now, not of a constant.
+   */
+  await rawPrisma.slaPolicy.createMany({
+    data: officeDefaultDurationRows().map(({ escalations, ...row }) => {
+      void escalations;
+      return {
+        ...row,
+        organizationId: OFFICE_A,
+        createdByUserId: a.userId,
+        effectiveFrom: new Date('2025-01-01'),
+      };
+    }),
+    skipDuplicates: true,
+  });
   insurerA = await insurerIn(OFFICE_A, `${FIXTURE} insurer A`, null);
   insurerB = await insurerIn(OFFICE_B, `${FIXTURE} insurer B`, null);
   const lines = await rawPrisma.insuranceLine.findMany({
@@ -1119,11 +1138,12 @@ describe('item 5 — a customer leaves: policies stay served, reminders stop, no
       insuranceLineId: lineMedical,
       expiryDate: day('2001-01-03'),
     });
-    const candidates = await app
-      .get(OrgContextService)
-      .runAs(OFFICE_A, () =>
-        app.get(RenewalCaseRepository).findRenewalCandidates(new Date()),
-      );
+    const candidates = await app.get(OrgContextService).runAs(OFFICE_A, () =>
+      app
+        .get(RenewalCaseRepository)
+        // Module 18 — the window is the office's own; here, every policy that ends by today.
+        .findRenewalCandidates({ officeWideEnd: new Date(), perLine: [] }),
+    );
     const ids = new Set(candidates.map((c) => c.id));
     expect(ids.has(departedAgain)).toBe(false);
     expect(ids.has(control)).toBe(true);

@@ -1,8 +1,16 @@
 import { Module } from '@nestjs/common';
-import { RenewalController } from './renewal.controller';
+import {
+  PolicyEndNoticeController,
+  RenewalController,
+  RenewalSettingsController,
+} from './renewal.controller';
 import { RenewalService } from './renewal.service';
 import { RenewalScheduler } from './renewal.scheduler';
 import { RenewalCaseRepository } from '../../repositories/renewal-case.repository';
+import { LegalValueRepository } from '../../repositories/legal-value.repository';
+import { RetentionCaseRepository } from '../../repositories/retention-case.repository';
+import { EndorsementRepository } from '../../repositories/endorsement.repository';
+import { RenewalChainReader } from './renewal-chain.reader';
 import { AuditModule } from '../audit/audit.module';
 import { AuthModule } from '../auth/auth.module';
 import { SlaModule } from '../sla/sla.module';
@@ -31,8 +39,21 @@ import { LossRatioModule } from '../loss-ratio/loss-ratio.module';
  */
 @Module({
   imports: [AuditModule, AuthModule, SlaModule, LossRatioModule],
-  controllers: [RenewalController],
-  providers: [RenewalService, RenewalScheduler, RenewalCaseRepository],
+  controllers: [
+    RenewalController,
+    PolicyEndNoticeController,
+    RenewalSettingsController,
+  ],
+  providers: [
+    RenewalService,
+    RenewalScheduler,
+    RenewalCaseRepository,
+    // Module 18 — plain readers over the one Prisma client, each with no dependency of its own.
+    LegalValueRepository,
+    RetentionCaseRepository,
+    EndorsementRepository,
+    RenewalChainReader,
+  ],
   exports: [RenewalService],
 })
 export class RenewalModule {}

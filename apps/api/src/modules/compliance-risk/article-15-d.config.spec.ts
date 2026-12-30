@@ -55,6 +55,20 @@ describe('availableExemptions — «والنظام يعرض الإعفاءات �
     expect(codes).toContain('GROUP_MEDICAL_RENEWAL_UP_TO_THREE_YEARS');
   });
 
+  it('MODULE 18 ITEM 7 — the group renewal is not offered once its years in a row are PROVED used up, and is otherwise', () => {
+    const offered = (left: number | null | undefined) =>
+      availableExemptions('MEDICAL_HEALTH', left).map((o) => o.exemption);
+    // Used up: gone, and only it — the individual renewal has no such limit.
+    expect(offered(0)).not.toContain('GROUP_MEDICAL_RENEWAL_UP_TO_THREE_YEARS');
+    expect(offered(0)).toContain('INDIVIDUAL_MEDICAL_RENEWAL');
+    // One left, nothing proved, and not a renewal at all: offered as it always was.
+    for (const left of [1, null, undefined]) {
+      expect(offered(left)).toContain(
+        'GROUP_MEDICAL_RENEWAL_UP_TO_THREE_YEARS',
+      );
+    }
+  });
+
   it('DECISION 129 CRITERION 2, THE OTHER DIRECTION — change the line to non-medical and they go', () => {
     // «غيِّر الفرع إلى غير الطبي ⟶ يزول الوسم، وتظهر الإعفاءات المتاحة أو النافذة.» Offering a
     // *medical renewal* exemption on a motor request would be offering a reason that cannot be

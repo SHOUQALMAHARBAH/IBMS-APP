@@ -41,3 +41,19 @@ export async function deleteDocumentsOf(organizationId: string): Promise<void> {
     await tx.document.deleteMany({ where: { organizationId } });
   });
 }
+
+/**
+ * ONE stored paper, taken out of a database that other tests share (module 18).
+ *
+ * `deleteDocumentsOf` empties a whole office and is for an office a test created. A test that
+ * files a paper in the SHARED office removes that one paper: its content first (which a trigger
+ * keeps, so the trigger is set aside for this transaction only), then its row. The record that
+ * pointed at it must have let go already — the foreign keys still apply.
+ */
+export async function deletePaper(documentId: string): Promise<void> {
+  await rawPrisma.$transaction(async (tx) => {
+    await tx.$executeRawUnsafe(`SET LOCAL session_replication_role = replica`);
+    await tx.documentContent.deleteMany({ where: { documentId } });
+    await tx.document.deleteMany({ where: { id: documentId } });
+  });
+}

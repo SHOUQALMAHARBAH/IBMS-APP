@@ -134,6 +134,69 @@ export class OpportunityRepository {
     return this.prisma.client.opportunity.create({ data: input });
   }
 
+  /**
+   * MODULE 18 ITEM 1 — the ONE line a renewal opportunity is about.
+   *
+   * A renewal opportunity has no designed programme: its line is the old policy's own (the
+   * renewal case it was opened for), or the line of the policy the customer holds through another
+   * broker (module 13). NULL for an opportunity that is neither.
+   */
+  async findRenewalLine(opportunityId: string): Promise<{
+    insuranceLine: string;
+    insuranceLineAr: string | null;
+    insuranceLineId: string | null;
+    officeInsuranceLineId: string | null;
+  } | null> {
+    const row = await this.prisma.client.opportunity.findUnique({
+      where: { id: opportunityId },
+      select: {
+        renewalCase: {
+          select: {
+            policy: {
+              select: {
+                insuranceLine: true,
+                insuranceLineId: true,
+                officeInsuranceLineId: true,
+                insuranceLine_managed: { select: { nameAr: true } },
+                officeInsuranceLine: { select: { nameAr: true } },
+              },
+            },
+          },
+        },
+        heldElsewherePolicy: {
+          select: {
+            insuranceLineId: true,
+            officeInsuranceLineId: true,
+            insuranceLine: { select: { nameEn: true, nameAr: true } },
+            officeInsuranceLine: { select: { nameEn: true, nameAr: true } },
+          },
+        },
+      },
+    });
+    const policy = row?.renewalCase?.policy;
+    if (policy) {
+      return {
+        insuranceLine: policy.insuranceLine,
+        insuranceLineAr:
+          (policy.officeInsuranceLine ?? policy.insuranceLine_managed)
+            ?.nameAr ?? null,
+        insuranceLineId: policy.insuranceLineId,
+        officeInsuranceLineId: policy.officeInsuranceLineId,
+      };
+    }
+    const held = row?.heldElsewherePolicy;
+    const line = held?.officeInsuranceLine ?? held?.insuranceLine;
+    if (held && line) {
+      return {
+        insuranceLine: line.nameEn,
+        insuranceLineAr: line.nameAr,
+        insuranceLineId: held.insuranceLineId,
+        officeInsuranceLineId: held.officeInsuranceLineId,
+      };
+    }
+    return null;
+  }
+
   findById(id: string): Promise<Opportunity | null> {
     return this.prisma.client.opportunity.findUnique({ where: { id } });
   }

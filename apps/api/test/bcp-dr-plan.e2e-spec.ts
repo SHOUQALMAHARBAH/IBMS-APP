@@ -6,6 +6,7 @@ import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
+import { uploadPaper } from './paper-fixture';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -136,7 +137,12 @@ describe('Business Continuity & Disaster Recovery (e2e) — backlog Part C #72-7
       .expect(400);
   });
 
-  it('404s creating a plan with a planDocumentId that does not reference a real Document', async () => {
+  /*
+   * OWNER DECISION 242 — REPOINTED. This asserted a 404 for a `planDocumentId` that named no
+   * document: the plan's document is an uploaded paper now (`planPaperId`), and a paper that is
+   * not this person's unfiled upload is refused by the store's own code, with no plan written.
+   */
+  it('refuses, by the store’s own code, a planPaperId that is no uploaded paper of this person', async () => {
     const app = await boot();
     const compliance = await makeUser(
       app,
@@ -148,9 +154,14 @@ describe('Business Continuity & Disaster Recovery (e2e) — backlog Part C #72-7
       .set(bearer(compliance.accessToken))
       .send({
         scenario: 'office_site_loss',
-        planDocumentId: '00000000-0000-0000-0000-000000000000',
+        planPaperId: '00000000-0000-0000-0000-000000000000',
       })
-      .expect(404);
+      .expect(422)
+      .expect((res) => {
+        expect((res.body as { code?: string }).code).toBe(
+          'PAPER_NOT_UPLOADED_OR_ALREADY_FILED',
+        );
+      });
   });
 
   it('walks create -> list (filtered) -> get -> update -> record-test for a plan with a real linked Document', async () => {
@@ -160,15 +171,14 @@ describe('Business Continuity & Disaster Recovery (e2e) — backlog Part C #72-7
       'bcp-admin',
       'SYSTEM_SECURITY_ADMINISTRATOR',
     );
-    const doc = await prisma.document.create({
-      data: {
-        category: 'CORRESPONDENCE',
-        classification: 'INTERNAL',
-        fileName: 'cyberattack-response-plan.pdf',
-        storageRef: 's3://ibms/bcp-dr-e2e/cyber-plan.pdf',
-        uploadedByUserId: admin.userId,
-      },
-    });
+    // OWNER DECISION 242 — the document is uploaded, as the screen does it, and named by its id.
+    const doc = {
+      id: await uploadPaper(
+        app,
+        admin.accessToken,
+        'cyberattack-response-plan.pdf',
+      ),
+    };
 
     const created = (
       await request(app.getHttpServer())
@@ -176,7 +186,7 @@ describe('Business Continuity & Disaster Recovery (e2e) — backlog Part C #72-7
         .set(bearer(admin.accessToken))
         .send({
           scenario: 'cyberattack_ransomware',
-          planDocumentId: doc.id,
+          planPaperId: doc.id,
           rtoHours: 8,
           rpoHours: 24,
         })

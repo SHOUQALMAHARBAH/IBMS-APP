@@ -38,11 +38,24 @@ export class ProspectRepository {
     return this.prisma.client.prospect.findUnique({ where: { id } });
   }
 
+  /**
+   * OWNER DECISION 242/1 — whether the lead this file was opened for was erased. The file itself
+   * stays, written over; nothing new is made from it.
+   */
+  async leadWasErased(id: string): Promise<boolean> {
+    const erased = await this.prisma.client.prospect.count({
+      where: { id, lead: { identityErasedAt: { not: null } } },
+    });
+    return erased > 0;
+  }
+
   findMany(filter: ProspectFilter): Promise<Prospect[]> {
     return this.prisma.client.prospect.findMany({
       where: {
         salesOwnerUserId: filter.salesOwnerUserId,
         id: filter.id ? { in: filter.id } : undefined,
+        // OWNER DECISION 242/1 — the file of a lead who was erased goes out of the list with him.
+        NOT: { lead: { identityErasedAt: { not: null } } },
       },
       orderBy: { createdAt: 'desc' },
     });

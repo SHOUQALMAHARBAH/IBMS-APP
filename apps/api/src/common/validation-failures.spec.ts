@@ -32,6 +32,7 @@ import { QuotationTermsDto } from '../modules/quotation/dto/quotation-terms.dto'
 
 import { IsCalendarDate } from './is-calendar-date.validator';
 import { IsMoneyString } from './is-money-string.validator';
+import { NoLongDigitRun } from './no-long-digit-run.validator';
 import {
   UNKNOWN_PROPERTY_RULE,
   VALIDATION_FAILED,
@@ -270,6 +271,7 @@ describe('the field path, and the shapes a screen has to survive', () => {
       ['is-calendar-date.validator.ts', 'isCalendarDate'],
       ['is-not-cbj-approval.validator.ts', 'isNotCbjApproval'],
       ['is-money-string.validator.ts', 'isMoneyString'],
+      ['no-long-digit-run.validator.ts', 'noLongDigitRun'],
     ] as const;
 
     for (const [file, name] of roots) {
@@ -540,5 +542,69 @@ describe('an empty box is told that it is empty', () => {
     expect(told({ ...person, nationality: 'IQ', nationalId: '123' })).toEqual({
       nationalId: 'isLength',
     });
+  });
+});
+
+/**
+ * OWNER DECISION 242 — a free text that holds twelve digits in a row is refused WITH ITS REASON.
+ *
+ * It used to fail as `matches`, the name a telephone number or a nationality code fails under, so
+ * a screen could only say the format was wrong. The rule has a name of its own now, and what it
+ * refuses has not moved: eleven digits pass and twelve do not.
+ */
+describe('a long run of digits in a free text has a rule name of its own', () => {
+  class Note {
+    @IsString()
+    @NoLongDigitRun()
+    reason!: string;
+
+    @IsString()
+    @Matches(/^[A-Z]{2}$/)
+    nationality!: string;
+  }
+
+  function rulesFor(reason: string): string[] {
+    const note = new Note();
+    note.reason = reason;
+    note.nationality = 'JO';
+    return fieldFailures(validateSync(note))
+      .filter((f) => f.field === 'reason')
+      .map((f) => f.rule);
+  }
+
+  it('twelve digits in a row fail as `noLongDigitRun`, and never as `matches`', () => {
+    expect(rulesFor('paid from 123456789012 today')).toEqual([
+      'noLongDigitRun',
+    ]);
+  });
+
+  it('eleven digits in a row pass', () => {
+    expect(rulesFor('paid from 12345678901 today')).toEqual([]);
+  });
+
+  it('a record id whose last group is all digits still passes', () => {
+    expect(rulesFor('see 0f8fad5b-d9cb-469f-a165-123456789012')).toEqual([]);
+  });
+
+  it('⛔ and another pattern on the same form still fails as `matches`', () => {
+    const note = new Note();
+    note.reason = 'a short note';
+    note.nationality = 'jordan';
+    expect(
+      fieldFailures(validateSync(note)).map((f) => [f.field, f.rule]),
+    ).toEqual([['nationality', 'matches']]);
+  });
+
+  it('carries no figure and keeps the English a developer reads', () => {
+    const note = new Note();
+    note.reason = '123456789012';
+    note.nationality = 'JO';
+    const errors = validateSync(note);
+    expect(fieldFailures(errors)).toEqual([
+      { field: 'reason', rule: 'noLongDigitRun' },
+    ]);
+    expect(errors[0]?.constraints?.noLongDigitRun).toBe(
+      'reason must not contain a run of 12+ digits — record a payment-method / account change through an approved payment channel (Process 38), not free text',
+    );
   });
 });

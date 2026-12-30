@@ -755,6 +755,19 @@ export default function InsurerDetailPage() {
               insurerId={insurer.id}
               lines={insurer.linesOffered}
               canMap={canMapForm}
+              // OWNER DECISION 242 — a company with no line: the way to add one is the file's own
+              // edit panel, offered only to whoever may use it.
+              onAddLines={
+                canCorrect
+                  ? () => {
+                      setEditing(true);
+                      if (lines === null)
+                        void (async () => {
+                          setLines(await listInsuranceLines().catch(() => []));
+                        })();
+                    }
+                  : undefined
+              }
             />
             {/*
               🔴 OWNER DECISION 219 — the product reference number, per line, on the tab that

@@ -116,6 +116,9 @@ export const SLA_ENTITY_LABEL = {
   /** BROADER — see the maker/checker map. */
   KYCRecord: 'kycQueuePageHeading',
   RenewalCase: 'renRenewalCases',
+  /** MODULE 18 (decision 242/1) — the twenty-fifth: a lead who never became a customer is
+   *  offered for erasure a year after the last contact. BROADER — the leads screen's own word. */
+  Lead: 'leadsHeading',
   /** MODULE 5 — the seventeenth: the quote-response period is tracked on a request for quotes.
    *  The nav's own word for that screen, so `/sla-dashboard` and the rail say the same thing. */
   RFQ: 'navRfqs',
@@ -271,6 +274,65 @@ export function makerCheckerPairLabel(
   const key = `${entityType}::${pairLabel}`;
   return Object.prototype.hasOwnProperty.call(MAKER_CHECKER_PAIR_LABEL, key)
     ? MAKER_CHECKER_PAIR_LABEL[key as keyof typeof MAKER_CHECKER_PAIR_LABEL]
+    : null;
+}
+
+/**
+ * 🔴 OWNER DECISION 242 — THE REGISTER OF DECLARED ACTS NAMED ITS ROWS IN OUR OWN IDENTIFIERS.
+ *
+ * Item 17 above worded the register of CONTROLS. The tab beside it, the acts one person declared,
+ * went on printing `KYCRecord · KYCRecord_maker_checker_distinct` — an entity's member name and a
+ * database constraint's name — at the same two readers.
+ *
+ * ## WHAT A DECLARED ACT IS KEYED BY, AND WHY IT IS NOT ONE MAP
+ *
+ * A declared act stores the CONSTRAINT it excuses, and the constraint is the pair's identity in the
+ * api's registry. The api therefore sends, beside it, the registry's own `pairLabel` for that
+ * constraint, and the two words are the ones the controls tab already uses: the entity's from
+ * `MAKER_CHECKER_ENTITY_LABEL`, the pair's from `MAKER_CHECKER_PAIR_LABEL`. ⛔ No second copy of
+ * those nineteen rows keyed by constraint: a copy is the one that drifts.
+ *
+ * ⚠️ AND NOT EVERY DECLARED ACT IS A PAIR. Module 11 item 9 records the same person signing a
+ * SECOND ROW of one paper under the same rule, and that act has no constraint and no pair in the
+ * registry: the api sends `pairLabel: null` and the act's own name. Those are worded HERE, by that
+ * name, and `record-entity-types.test.ts` reads the api for every such act — a second one that is
+ * added without words fails there by name.
+ */
+export const DECLARED_ACT_OUTSIDE_PAIRS_LABEL = {
+  /** `DPIA_SECOND_ROW_ACT` — a second row of the official impact-assessment form. */
+  DpiaSignature_one_person_one_row: {
+    entity: 'navDpiaAssessments',
+    act: 'm18cActDpiaSecondRow',
+  },
+} as const satisfies Record<
+  string,
+  { entity: TranslationKey; act: TranslationKey }
+>;
+
+/**
+ * The two words of one declared act, or `null` where it has none.
+ *
+ * `null` and never the stored names: the caller says «عملية لم تُسمَّ بعد» rather than printing a
+ * constraint. `pair` is the act's stored name (a constraint's, or a second-row act's own) and
+ * `pairLabel` the registry's key for it, `null` for an act that is no pair.
+ */
+export function declaredActWords(act: {
+  entity: string;
+  pair: string;
+  pairLabel?: string | null;
+}): { entity: TranslationKey; act: TranslationKey } | null {
+  if (act.pairLabel != null) {
+    const entity = makerCheckerEntityLabel(act.entity);
+    const pair = makerCheckerPairLabel(act.entity, act.pairLabel);
+    return entity !== null && pair !== null ? { entity, act: pair } : null;
+  }
+  return Object.prototype.hasOwnProperty.call(
+    DECLARED_ACT_OUTSIDE_PAIRS_LABEL,
+    act.pair,
+  )
+    ? DECLARED_ACT_OUTSIDE_PAIRS_LABEL[
+        act.pair as keyof typeof DECLARED_ACT_OUTSIDE_PAIRS_LABEL
+      ]
     : null;
 }
 
