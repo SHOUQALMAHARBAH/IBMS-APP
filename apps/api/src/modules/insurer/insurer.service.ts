@@ -176,7 +176,7 @@ export class InsurerService {
     const identity = resolveIdentityPath(dto);
     if ('error' in identity) {
       throw new UnprocessableEntityException(
-        refusal('DISCARD_RECORD_IS_COMMITTED', identity.error),
+        refusal('INSURER_NEEDS_CATALOGUE_OR_BOTH_NAMES', identity.error),
       );
     }
 

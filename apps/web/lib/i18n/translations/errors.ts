@@ -1576,6 +1576,22 @@ export const ERRORS = {
       'ورقة المطالبة ملف PDF أو صورة (PNG أو JPEG). يُقرأ الملف من محتواه لا من اسمه.',
     drClaimMedicalPaperNeedsItsCode:
       'التقرير الطبي لا يفتحه إلا من يحمل صلاحيته.',
+    drInsurerNeedsCatalogueOrBothNames:
+      'اختر الشركة من القائمة المشتركة، أو اكتب اسمها بالعربية وبالإنجليزية معاً. لا يُجمَع بين الطريقتين.',
+    drRetentionPeriodBelowLegalMinimum:
+      'هذه المدة أقصر من الحدّ الأدنى الذي يفرضه القانون لهذه الفئة. اكتب مدة تساويه أو تزيد عليه.',
+    drDsrBlockedRecordsStopErasure:
+      'لصاحب الطلب سجلّات محجوبة لم تنتهِ مدة حفظها القانونية، فلا تُمحى الآن ولو طلب ذلك. استعمل «تنفيذ جزئي» واذكر ما لم يُمحَ.',
+    drCommunicationChannelIsNotHis:
+      'القناة التي اخترتها غير القناة المفضّلة المسجّلة في ملف العميل. اترك الخانة على التفضيل المسجّل، أو عدّل ملفه أولاً.',
+    drCommunicationChannelMissing:
+      'لا قناة مفضّلة مسجّلة في ملف العميل تصلح للإرسال. اختر القناة من القائمة.',
+    drCommunicationLanguageIsNotHis:
+      'لغة الرسالة غير اللغة المسجّلة في ملف العميل. اكتبها بلغته المسجّلة، أو عدّل ملفه أولاً.',
+    drRecommendationNeedsApprovalFirst:
+      'لا تُرسَل التوصية ولا تُطبَع قبل موافقة مسؤول أعلى، لأن قسط العرض الموصى به فوق الحدّ المستهدف. اطلب موافقته أولاً.',
+    drRecommendationNeedsDisclosureFirst:
+      'لا تُرسَل التوصية ولا تُطبَع قبل تسجيل إفصاح تضارب المصالح. يسجّله من عليه التضارب بنفسه.',
     drClaimLossBeforeCover:
       'تاريخ الخسارة قبل بداية التغطية في هذه الوثيقة. تأكّد من التاريخ، أو اختر الوثيقة التي كانت سارية يومها.',
     drClaimLossAfterCover:
@@ -3294,6 +3310,22 @@ export const ERRORS = {
       'A claim paper is a PDF or an image (PNG or JPEG). The file is read by its content, not its name.',
     drClaimMedicalPaperNeedsItsCode:
       'A medical paper is opened only by whoever holds the permission for it.',
+    drInsurerNeedsCatalogueOrBothNames:
+      'Choose the company from the shared list, or type its name in Arabic and in English. Not both ways at once.',
+    drRetentionPeriodBelowLegalMinimum:
+      'This period is shorter than the legal minimum for this category. Enter one equal to it or longer.',
+    drDsrBlockedRecordsStopErasure:
+      'This person has blocked records whose legal retention has not ended, so they are not erased now even at their request. Use partial fulfilment and say what was not erased.',
+    drCommunicationChannelIsNotHis:
+      'The channel you chose is not the one recorded in the customer’s file. Leave the box on the recorded preference, or change the file first.',
+    drCommunicationChannelMissing:
+      'The customer’s file records no preferred channel that can be used. Choose the channel from the list.',
+    drCommunicationLanguageIsNotHis:
+      'The language of the message is not the one recorded in the customer’s file. Write it in that language, or change the file first.',
+    drRecommendationNeedsApprovalFirst:
+      'The recommendation is neither sent nor printed before a senior officer approves it, because the recommended premium is above the target. Ask for the approval first.',
+    drRecommendationNeedsDisclosureFirst:
+      'The recommendation is neither sent nor printed before the conflict of interest is disclosed. Whoever has the conflict records it.',
     drClaimLossBeforeCover:
       'The date of loss is before the cover of this policy began. Check the date, or choose the policy that was in force then.',
     drClaimLossAfterCover:

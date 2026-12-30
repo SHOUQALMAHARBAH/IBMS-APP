@@ -30,6 +30,16 @@ const REPO = join(__dirname, '..', '..', '..', '..', '..');
  */
 
 describe('the statutory retention floor REFUSES below it', () => {
+  it('is refused by its own code, so the screen says the period is too short', () => {
+    expect(() => assertMeetsStatutoryFloor('KYCRecord', 12)).toThrow(
+      expect.objectContaining({
+        response: expect.objectContaining({
+          code: 'RETENTION_PERIOD_BELOW_LEGAL_MINIMUM',
+        }) as unknown,
+      }) as Error,
+    );
+  });
+
   it('REFUSES a KYC due-diligence period under five years, carrying art. 17/a and its own text', () => {
     let message = '';
     try {

@@ -236,7 +236,7 @@ export function assertMeetsStatutoryFloor(
   if (floor && retentionPeriodMonths < floor.floorMonths) {
     throw new UnprocessableEntityException(
       refusal(
-        'DISCARD_RECORD_IS_COMMITTED',
+        'RETENTION_PERIOD_BELOW_LEGAL_MINIMUM',
         statutoryFloorRefusal(floor, recordCategory, retentionPeriodMonths),
       ),
     );

@@ -187,6 +187,7 @@ tenant policy was widened.**
 | R25 | the heading «بيانات العقد» stood over nothing when the company had written none of them; it says so now | the pictures | `module-19-office-issuing.spec.ts` |
 | R26 | an employee who reported a claim with a loss date outside the cover read «هذا السجلّ مضى عن الحدّ الذي يُلغى قبله», a sentence about cancelling a record (older than this module). It names the date now: before the cover, after it, or not covered that day | the full live walk | `claim.e2e-spec.ts` reads the code of each |
 | R27 | a test of this module returned an untyped answer, and the lint step of the checks refused it | the checks on GitHub | `npm run lint` |
+| R28 | eight more refusals carried the same wrong sentence about cancelling a record: a password against the rules, an insurer with neither a catalogue entry nor both names, a retention period under the legal minimum, an erasure stopped by blocked records, a customer message by another channel or in another language, a recommendation sent or printed before its approval or its disclosure (all older than this module; done here on the owner's word). Each says its own reason now | reading every use of the code | one test per place asserts the code by name |
 
 ## The full live walk — one tree, one database
 

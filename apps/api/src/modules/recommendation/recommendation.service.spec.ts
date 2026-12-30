@@ -560,9 +560,9 @@ describe('RecommendationService', () => {
       mocks.findById.mockResolvedValue(
         recommendationRow({ approvalRequired: true }),
       );
-      await expect(service.send('rec-1', placement())).rejects.toThrow(
-        UnprocessableEntityException,
-      );
+      await expect(service.send('rec-1', placement())).rejects.toMatchObject({
+        response: { code: 'RECOMMENDATION_NEEDS_APPROVAL_FIRST' },
+      });
     });
 
     it('422 when a required COI disclosure is missing', async () => {
@@ -570,10 +570,27 @@ describe('RecommendationService', () => {
       mocks.findById.mockResolvedValue(
         recommendationRow({ conflictOfInterestFlagged: true }),
       );
-      await expect(service.send('rec-1', placement())).rejects.toThrow(
-        UnprocessableEntityException,
-      );
+      await expect(service.send('rec-1', placement())).rejects.toMatchObject({
+        response: { code: 'RECOMMENDATION_NEEDS_DISCLOSURE_FIRST' },
+      });
     });
+
+    it.each([
+      [{ approvalRequired: true }, 'RECOMMENDATION_NEEDS_APPROVAL_FIRST'],
+      [
+        { conflictOfInterestFlagged: true },
+        'RECOMMENDATION_NEEDS_DISCLOSURE_FIRST',
+      ],
+    ])(
+      'the printed letter is refused for the same reason: %o',
+      async (row, code) => {
+        const { service, mocks } = makeDeps();
+        mocks.findById.mockResolvedValue(recommendationRow(row));
+        await expect(
+          service.getByIdWithCustomer('rec-1', placement()),
+        ).rejects.toMatchObject({ response: { code } });
+      },
+    );
 
     it('sends when all gates are clear and advances the Opportunity', async () => {
       const { service, mocks } = makeDeps();

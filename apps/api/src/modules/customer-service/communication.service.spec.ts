@@ -113,7 +113,9 @@ describe('CommunicationService.create (Process 44)', () => {
         { customerId: 'cust-1', channel: 'SMS', body: 'hi' },
         'u-1',
       ),
-    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    ).rejects.toMatchObject({
+      response: { code: 'COMMUNICATION_CHANNEL_IS_NOT_HIS' },
+    });
     expect(repo.create).not.toHaveBeenCalled();
   });
 
@@ -124,7 +126,9 @@ describe('CommunicationService.create (Process 44)', () => {
         { customerId: 'cust-1', languageUsed: 'EN', body: 'hi' },
         'u-1',
       ),
-    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    ).rejects.toMatchObject({
+      response: { code: 'COMMUNICATION_LANGUAGE_IS_NOT_HIS' },
+    });
   });
 
   it('422s when channel is omitted and the customer has no recorded preference', async () => {
@@ -139,7 +143,9 @@ describe('CommunicationService.create (Process 44)', () => {
     });
     await expect(
       service.create({ customerId: 'cust-1', body: 'hi' }, 'u-1'),
-    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    ).rejects.toMatchObject({
+      response: { code: 'COMMUNICATION_CHANNEL_MISSING' },
+    });
   });
 
   it('a marketing send with granted consent records the consentRecordId', async () => {

@@ -343,9 +343,16 @@ describe('registering an insurer — both paths through one endpoint', () => {
     expect((latinOnly.body as { message: string }).message).toContain(
       'legalNameAr',
     );
-    await register({
+    const arabicOnly = await register({
       legalNameAr: `${FIXTURE_PREFIX} عربي فقط`,
     }).expect(422);
+
+    // One sentence on the screen for all four: choose from the list, or type both names.
+    for (const refused of [both, neither, latinOnly, arabicOnly]) {
+      expect(refused.body).toMatchObject({
+        code: 'INSURER_NEEDS_CATALOGUE_OR_BOTH_NAMES',
+      });
+    }
   }, 300_000);
 
   it('refuses a catalogue id that is not in the catalogue', async () => {

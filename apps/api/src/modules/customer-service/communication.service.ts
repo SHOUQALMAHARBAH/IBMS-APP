@@ -71,7 +71,9 @@ export class CommunicationService {
     );
     if (channelRes.error !== null) {
       throw new UnprocessableEntityException(
-        refusal('DISCARD_RECORD_IS_COMMITTED', channelRes.error),
+        dto.channel === undefined
+          ? refusal('COMMUNICATION_CHANNEL_MISSING', channelRes.error)
+          : refusal('COMMUNICATION_CHANNEL_IS_NOT_HIS', channelRes.error),
       );
     }
     const channel = channelRes.value!;
@@ -82,7 +84,7 @@ export class CommunicationService {
     );
     if (languageRes.error !== null) {
       throw new UnprocessableEntityException(
-        refusal('DISCARD_RECORD_IS_COMMITTED', languageRes.error),
+        refusal('COMMUNICATION_LANGUAGE_IS_NOT_HIS', languageRes.error),
       );
     }
     const languageUsed = languageRes.value!;

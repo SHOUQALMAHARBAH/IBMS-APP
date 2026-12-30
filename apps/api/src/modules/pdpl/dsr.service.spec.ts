@@ -700,6 +700,17 @@ describe('DsrService.fulfil (M04)', () => {
       ),
     ).rejects.toThrow(/partially-fulfil/);
 
+    // On the screen the officer reads why, by this refusal's own code.
+    await expect(
+      service.fulfil(
+        'dsr-1',
+        { confirmNoOpenRetentionHold: true, reason: REASON },
+        'u-dpo',
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'DSR_BLOCKED_RECORDS_STOP_ERASURE' },
+    });
+
     expect(archive.blockedCountsForSubject).toHaveBeenCalledWith({
       customerId: 'cust-1',
       insuredPersonId: null,
