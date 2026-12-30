@@ -910,6 +910,80 @@ describe('a lead who never became a customer (owner decision 242/1)', () => {
       await rawPrisma.lead.findUniqueOrThrow({ where: { id: lead.id } }),
     ).toMatchObject({ fullName: lead.name, identityErasedAt: null });
   }, 120_000);
+
+  it('and the other way round: a prospect file, a consent or a stage asked for while he is being erased waits, and is then refused', async () => {
+    await sixMonthsInOfficeA();
+    await stepUp(officer);
+    const old = monthsAgo(6, 4);
+    const lead = await leadIn(A, seller.userId, 'يُفتَح ملفه وهو يُمحى', old);
+    const living = await leadIn(A, seller.userId, 'باقٍ بلا ملف', old);
+    const text = await rawPrisma.consentRecord.findFirst({
+      where: { organizationId: A },
+      select: { consentTextVersion: true },
+    });
+    const about = (leadId: string) => [
+      () => prospectOf(leadId, seller.userId, old),
+      () =>
+        rawPrisma.leadStageTransition.create({
+          data: {
+            organizationId: A,
+            leadId,
+            toStatus: 'QUALIFIED',
+            movedByUserId: seller.userId,
+          },
+        }),
+      () =>
+        rawPrisma.consentRecord.create({
+          data: {
+            organizationId: A,
+            leadId,
+            purpose: 'MARKETING',
+            isMarketing: true,
+            granted: false,
+            consentTextVersion: text?.consentTextVersion ?? 'v1',
+            channel: 'PHONE',
+            capturedByUserId: seller.userId,
+          },
+        }),
+    ];
+
+    // The erasure holds his row and has not committed.
+    let held!: () => void;
+    const isHeld = new Promise<void>((resolve) => (held = resolve));
+    let commit!: () => void;
+    const mayCommit = new Promise<void>((resolve) => (commit = resolve));
+    const erasing = rawPrisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SET LOCAL session_replication_role = replica`;
+        await tx.$queryRaw`SELECT 1 AS "one" FROM "Lead" WHERE "id" = ${lead.id} FOR UPDATE`;
+        await tx.$executeRaw`UPDATE "Lead" SET "identityErasedAt" = now() WHERE "id" = ${lead.id}`;
+        held();
+        await mayCommit;
+      },
+      { timeout: 60_000 },
+    );
+    await isHeld;
+    let answered = 0;
+    const asking = about(lead.id).map((write) =>
+      write().then(
+        () => 'written',
+        (err: unknown) => String(err),
+      ),
+    );
+    for (const one of asking) void one.then(() => (answered += 1));
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    expect(answered).toBe(0);
+    commit();
+    await erasing;
+    for (const said of await Promise.all(asking))
+      expect(said).toMatch(/was erased and nothing new is written about him/);
+    expect(await rawPrisma.prospect.count({ where: { leadId: lead.id } })).toBe(
+      0,
+    );
+
+    // The other side: a living lead takes all three.
+    for (const write of about(living.id)) await write();
+  }, 120_000);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────

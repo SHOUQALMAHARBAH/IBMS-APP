@@ -14,6 +14,12 @@ whose new policy was already issued through its own opportunity.
   on a contract from before the law; the screen says so and shows the day.
 - **Group medical in its third exempt year.** The demo has no chain of three recorded renewals, and
   one cannot be made in a day. The count is proved by `module-18-renewal.e2e-spec.ts`.
+- **A copy of the office's data whose file was deleted.** A copy lives one day at the least and the
+  night's work deletes it, so a database built today holds none; the act of L2 says so and is skipped
+  until the second night. The deletion is proved by `module-18-left-a.e2e-spec.ts`, and the card by
+  `module-11-export.spec.ts`.
+- **A renewal recorded as «renewed» in demo office B.** Its licence awaits a declaration on purpose,
+  so it issues nothing until the presenter declares.
 - **A lead really erased.** The seven days after an approval cannot be shortened, as in module 11.
   The offer, the request and the refusals show; the erasure is proved by
   `module-18-left-a.e2e-spec.ts`.
@@ -112,7 +118,24 @@ in calendar days: thirty back from the end date, fifteen from the day the reques
 
 ## What was found and repaired
 
-Written with the full walk.
+Each has a test that fails without the repair, unless the row says otherwise.
+
+| # | What was wrong | Found by |
+|---|---|---|
+| F1 | 🔴 an office registered today opened no renewal until the next day: its period was read at midnight | the demo rebuilt from nothing |
+| F2 | 🔴 a policy only PLACED on the renewal opportunity was read as «renewed» | an independent review |
+| F3 | 🔴 a renewal whose new policy was issued could be recorded as lost | the review |
+| F4 | an outcome written without its last move left the renewal open for good; the night's sweep finishes it | the review |
+| F5 | a second notice with revised terms made a punctual insurer late: the day is the first notice's, the terms are the last's | the review |
+| F6 | a past year's rate moved when a customer's file was blocked; he is counted, and the screen says how many are not listed | the review |
+| F7 | the terms of a notice were stored unread: a number where an amount belongs, twelve digits in a name | the review |
+| F8 | two people recording one renewal request at once lost one of the two days | the review |
+| F9 | a lost renewal left its opportunity open, so its customer could never read as a former one | the test of item 8 |
+| F10 | 🔴 an erased lead stayed inside the office's own copies, and the old trail about him was reported as nothing without being counted | the review |
+| F11 | 🔴 a customer, a prospect file or a consent could be written about a lead at the moment he was erased, and stay | the review and its repair |
+| F12 | the last day of an office's copy could be moved by the api's own role | the review |
+| F13 | raw role codes beside «one person did both» on every record | item 7 of decision 242 |
+| F14 | the demo's third office had two renewals for ten states, and one state was sent under a word the api does not know | the demo rebuilt from nothing |
 
 ## The full live walk
 
@@ -149,4 +172,6 @@ the old flat list the work list replaced. Both stand on `main`, so both are kept
 - **A second insurer notice's NEW sum, limit or peril** — the panel compares what the policy has; a
   wholly new term is written in the exclusions box or on the paper.
 - **The unsaved-paper sweep (decision 241/5) and closing a debt nobody will collect (242/2)** — module 8.
+- **A menu entry for whoever only reads renewals to the office's period** — the screen answers him by
+  its address, and the entry is for whoever may change it.
 - **Paying, receiving or posting anything** — no ledger account is read here.

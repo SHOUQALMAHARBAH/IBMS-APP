@@ -104,6 +104,11 @@ export class ProspectService {
           `Lead ${dto.leadId} has already been converted to a Prospect.`,
         );
       }
+      // OWNER DECISION 242/1 — erased between the read above and this write: the database refuses the
+      // file, and whoever asked is told what he is told of any lead that is not there.
+      if (!(await this.leads.findById(dto.leadId))) {
+        throw new NotFoundException('Lead not found');
+      }
       throw err;
     }
 

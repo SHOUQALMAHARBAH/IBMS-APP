@@ -237,6 +237,18 @@ export default function RenewalWorkListPage() {
       { legalName: row.insurerName, legalNameAr: row.insurerNameAr },
       language,
     ) || t('commonNameNotResolved');
+  /** A policy held elsewhere may name no line at all; the words are the reader's own language. */
+  const heldLineOf = ({
+    insuranceLine: stored,
+    insuranceLineAr,
+  }: {
+    insuranceLine: string | null;
+    insuranceLineAr: string | null;
+  }) =>
+    lineDisplayName(
+      { insuranceLine: stored ?? '', insuranceLineAr },
+      language,
+    ) || t('m18wHeldNoLine');
   const numberOf = (row: { customerNumber: number }) =>
     t('drDsrCustomerNumber', { الرقم: ltrIsolate(String(row.customerNumber)) });
 
@@ -592,17 +604,7 @@ export default function RenewalWorkListPage() {
                 <p style={cfLineStyle}>
                   <bdi>{insurerOf(row)}</bdi>
                   {' · '}
-                  <bdi>
-                    {row.insuranceLine
-                      ? lineDisplayName(
-                          {
-                            insuranceLine: row.insuranceLine,
-                            insuranceLineAr: row.insuranceLineAr,
-                          },
-                          language,
-                        )
-                      : (row.insuranceLineAr ?? t('m18wHeldNoLine'))}
-                  </bdi>
+                  <bdi>{heldLineOf(row)}</bdi>
                 </p>
                 <p style={cfQuietStyle}>
                   {t('m18wColPolicy')}

@@ -32,6 +32,7 @@ const FIGURES = [
   'management-reporting/sales-dashboard.controller.ts',
   'management-reporting/sales-performance.controller.ts',
   'pdpl/dpo-workspace.controller.ts',
+  'renewal/renewal.controller.ts',
   'sla-dashboard/sla-dashboard.controller.ts',
 ];
 

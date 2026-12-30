@@ -3637,7 +3637,7 @@ test("shows on the policy that one person both placed and checked it, and why", 
   const declared = page.getByTestId("combined-duty-policy-checking");
   // The hat and the reason. The reason is what a reader is entitled to — a bare "self-approved" says
   // nothing about whether it was reasonable.
-  await expect(declared).toContainText("POLICY_CHECKING_OFFICER");
+  await expect(declared).toContainText("Policy Checking Officer");
   await expect(declared).toContainText("Only qualified checker present");
   // Tied to the database rule it excuses, so the record and the constraint cannot drift apart.
   await expect(declared).toHaveAttribute(
@@ -3668,7 +3668,7 @@ test("says the authorising role cannot be determined when more than one granted 
   // resolve it either — naming one would assert something the system cannot know.
   const declared = page.getByTestId("combined-duty-policy-checking");
   await expect(declared).toContainText("cannot be determined");
-  await expect(declared).toContainText("BRANCH_DEPARTMENT_MANAGER");
+  await expect(declared).toContainText("Branch / Department Manager");
 });
 
 test("says nothing on an ordinary two-person check", async ({ page }) => {
@@ -3729,7 +3729,7 @@ test("shows on the recommendation that one person both drafted and approved it, 
 
   const declared = page.getByTestId("combined-duty-recommendation-rec-1");
   // The hat and the reason. A bare "self-approved" says nothing about whether it was reasonable.
-  await expect(declared).toContainText("BRANCH_DEPARTMENT_MANAGER");
+  await expect(declared).toContainText("Branch / Department Manager");
   await expect(declared).toContainText("Sole senior officer in this branch");
   // Tied to the database rule it excuses, so the record and the constraint cannot drift apart.
   await expect(declared).toHaveAttribute(

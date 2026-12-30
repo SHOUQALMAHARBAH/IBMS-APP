@@ -234,6 +234,10 @@ NOT_A_LEGAL_NUMBER = {
         "two years). This constant is the same two years in MONTHS, held beside the database's own "
         "CHECK (`RiskRatingReview_next_within_two_years`), which cannot read a table row -- so the "
         "service refuses with a sentence before the constraint does. A spec pins the two together.",
+    "apps/api/src/modules/renewal/renewal-chain.reader.ts:CHAIN_READ_LIMIT":
+        "HOW FAR BACK THE CHAIN IS READ, never compared with a year anybody is told of. The figure "
+        "of art. 15/d/2 is the legal-values row `GROUP_MEDICAL_RENEWAL_EXEMPTION_MAX_YEARS`, read "
+        "at the time; twelve only stops a long chain from being read whole.",
     "apps/api/src/modules/staff/fitness-ladder.config.ts:ARTICLE_6":
         "THE NUMBER OF THE ARTICLE ITSELF (`article: '6'`), drawn in the reference and never "
         "compared with anything. Western digits since module 11 (decision 146), which is what made "

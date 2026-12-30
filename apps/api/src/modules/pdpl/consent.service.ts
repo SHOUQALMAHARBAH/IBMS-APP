@@ -204,12 +204,21 @@ export class ConsentService {
     // OWNER DECISION 242/4 — the signed paper is optional. One that is named is filed with the
     // consent or the consent is not written: the papers store refuses a paper that is not this
     // person's own upload, or that another record already holds.
-    const row = dto.signedPaperId
-      ? await this.repo.createWithSignedPaper(columns, {
-          paperId: dto.signedPaperId,
-          uploadedByUserId: actorUserId,
-        })
-      : await this.repo.create(columns);
+    const write = () =>
+      dto.signedPaperId
+        ? this.repo.createWithSignedPaper(columns, {
+            paperId: dto.signedPaperId,
+            uploadedByUserId: actorUserId,
+          })
+        : this.repo.create(columns);
+    const row = await write().catch(async (err: unknown) => {
+      // OWNER DECISION 242/1 — a lead erased between the read above and this write: the database
+      // refuses the consent, and the answer is the one for any lead that is not there.
+      if (dto.leadId && !(await this.repo.leadExists(dto.leadId))) {
+        throw new NotFoundException(`Lead ${dto.leadId} not found.`);
+      }
+      throw err;
+    });
 
     await this.safeAudit({
       userId: actorUserId,

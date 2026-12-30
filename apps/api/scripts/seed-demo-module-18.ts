@@ -132,18 +132,43 @@ export async function seedDemoModule18(
    * are states to show. It gets short policies of its own through the real pipeline, on customers
    * who have none — the last days spread, so one insurer's notice is late and another's is not.
    */
-  if (pool.length < RENEWALS_WANTED) {
-    const customers = await rawPrisma.customer.findMany({
-      where: {
-        organizationId: orgId,
-        blockedOn: null,
-        identityErasedAt: null,
-        policies: { none: {} },
-      },
-      select: { id: true, legalName: true },
-      orderBy: [{ opportunities: { _count: 'asc' } }, { createdAt: 'asc' }],
-      take: RENEWALS_WANTED - pool.length,
-    });
+  const writers = (line: string) =>
+    insurers.filter((insurer) => insurer.lines.includes(line)).length;
+  /*
+   * The second demo office's licence is past its date and awaits a declaration ON PURPOSE
+   * (`expireOfficeLicenceAwaitingDeclaration`): it issues nothing until the presenter declares. So it
+   * gets no new policy here and no renewal recorded as renewed, and a state its own book cannot
+   * show is said and is not a failure of the run.
+   */
+  const lastTerm = await rawPrisma.brokerLicense.findFirst({
+    where: { organizationId: orgId },
+    orderBy: { expiresAt: 'desc' },
+    select: { expiresAt: true },
+  });
+  const issues = lastTerm !== null && lastTerm.expiresAt.getTime() > Date.now();
+  if (issues && pool.length < RENEWALS_WANTED) {
+    const customers = (
+      await rawPrisma.customer.findMany({
+        where: {
+          organizationId: orgId,
+          blockedOn: null,
+          identityErasedAt: null,
+          // An individual is designed a private car; with fewer than three companies writing it his
+          // request for quotations is refused by art. 15/د.
+          ...(writers('Motor Comprehensive') >= 3
+            ? {}
+            : { customerType: 'CORPORATE' as const }),
+        },
+        select: {
+          id: true,
+          legalName: true,
+          _count: { select: { policies: true } },
+        },
+        orderBy: { createdAt: 'asc' },
+      })
+    )
+      .sort((x, y) => x._count.policies - y._count.policies)
+      .slice(0, RENEWALS_WANTED - pool.length);
     for (const [i, customer] of customers.entries()) {
       await runFullPipeline(
         app,
@@ -181,10 +206,10 @@ export async function seedDemoModule18(
   ) => {
     const found = pool.find((item) => !taken.has(item.id) && fits(item));
     if (!found) {
-      // Named, never silent: the run's report says which state the demo lacks, and why.
-      tally.errors.push(
-        `[module18] ${orgSlug}: no open renewal fits the part «${part}» (${pool.length} open, ${taken.size} already given a part)`,
-      );
+      // Named, never silent: the run says which state the demo lacks, and why.
+      const lacks = `[module18] ${orgSlug}: no open renewal fits the part «${part}» (${pool.length} open, ${taken.size} already given a part)`;
+      if (issues) tally.errors.push(lacks);
+      else console.log(`  - ${lacks}; its licence awaits a declaration`);
       return undefined;
     }
     taken.add(found.id);
@@ -216,6 +241,13 @@ export async function seedDemoModule18(
     attempt(tally, key, () =>
       postAs(app, token, `/renewal-cases/${item.id}/insurer-notices`, body),
     );
+
+  // Chosen FIRST, before a part that would take any renewal: the law's last day has passed with no
+  // notice (the api says so), so one arriving now is late.
+  const late = take(
+    'insurer notice late, terms worse',
+    (item) => item.insurerNotice.state === 'NEVER_CAME',
+  );
 
   /*
    * ── ART. 29/ج — only where the article is derived: the contract is younger than the law and
@@ -257,12 +289,13 @@ export async function seedDemoModule18(
    * renewal opportunity was carried to an issued policy that begins the day the old one ends.
    */
   // On a line three demo insurers write, or its request for quotations is refused by art. 15/د.
-  const writers = (line: string) =>
-    insurers.filter((insurer) => insurer.lines.includes(line)).length;
-  const renewed = take(
-    'renewed',
-    (item) => item.opportunityId !== null && writers(item.insuranceLine) >= 3,
-  );
+  const renewed = issues
+    ? take(
+        'renewed',
+        (item) =>
+          item.opportunityId !== null && writers(item.insuranceLine) >= 3,
+      )
+    : undefined;
   if (renewed?.opportunityId) {
     await tellEndDate(renewed, 'm18EndDateRenewed');
     const premium = await premiumOf(renewed);
@@ -309,11 +342,6 @@ export async function seedDemoModule18(
   }
 
   // ── THE NOTICE CAME LATE AND DEARER: worse terms, so new quotations are asked for. Left open.
-  // The law's last day has passed with no notice (the api says so), so one arriving now is late.
-  const late = take(
-    'insurer notice late, terms worse',
-    (item) => item.insurerNotice.state === 'NEVER_CAME',
-  );
   if (late) {
     const premium = await premiumOf(late);
     await insurerNotice(late, 'm18NoticeLate', {
