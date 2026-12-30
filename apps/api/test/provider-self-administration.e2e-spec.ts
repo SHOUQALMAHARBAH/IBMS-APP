@@ -436,7 +436,8 @@ describe('the authorised mailbox widening — the sets, by name', () => {
     // ⚠️ 305 -> 311 (module 11): six codes for records, data protection and the office's copy.
     // ⚠️ 311 -> 314 (module 18): three codes for renewal.
     // ⚠️ 314 -> 323 (module 8): nine codes for the money that is not the office's.
-    expect(total).toBe(323);
+    // ⚠️ 323 -> 328 (module 19 part 2): five codes of an insurance company, demo companies only.
+    expect(total).toBe(328);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {

@@ -53,6 +53,7 @@ import {
   rfqBadgeStyle,
   rfqFieldStyle,
   paneIntroStyle,
+  rfqSectionsStyle,
   rfqTableBoxStyle,
   rfqDeclineFieldStyle,
   rfqDeclineReadbackStyle,
@@ -655,7 +656,7 @@ export default function RfqDetailPage() {
             })}
           >
             {pane === 'insurers' ? (
-              <div data-testid="rfq-insurers">
+              <div data-testid="rfq-insurers" style={rfqSectionsStyle}>
                 {/*
             🔴 OWNER DECISION 173 ROW 23 — «الطلب», the second of her three surfaces. Owner
             decision 124's stamp: frozen at creation, so the quote request keeps the branch it was

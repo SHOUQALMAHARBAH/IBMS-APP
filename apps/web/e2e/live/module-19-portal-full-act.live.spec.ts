@@ -183,12 +183,22 @@ test.describe('live — module 19 part 1: one request, three companies, from arr
     // ── ARRANGE: a request for quotes to the two demo companies and one local company ───────
     const placement = await apiAs('placement');
     try {
-      const ready = await json<{ items: { id: string }[] }>(
+      const ready = await json<{
+        items: { id: string; customer: { id: string } }[];
+      }>(
         await placement.get('/opportunities?readyForRfq=true&pageSize=50'),
         'GET /opportunities?readyForRfq=true',
       );
       let line = '';
       for (const candidate of ready.items) {
+        // The first send is refused for want of the customer's agreement, so he may have given none yet.
+        const consents = await json<unknown>(
+          await placement.get(
+            `/consent-records?customerId=${candidate.customer.id}&granted=true`,
+          ),
+          'GET /consent-records',
+        );
+        if (JSON.stringify(consents).includes('"insurerId":"')) continue;
         const lines = await json<{ insuranceLine: string }[]>(
           await placement.get(
             `/rfqs/available-lines?opportunityId=${candidate.id}`,
@@ -203,7 +213,7 @@ test.describe('live — module 19 part 1: one request, three companies, from arr
       }
       expect(
         opportunityId,
-        `none of the ${ready.items.length} opportunities ready for a request has a line without one`,
+        `none of the ${ready.items.length} opportunities ready for a request has a line without one and a customer who agreed to no company yet`,
       ).not.toBe('');
 
       const selectable = await json<

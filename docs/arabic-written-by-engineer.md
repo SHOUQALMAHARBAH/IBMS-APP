@@ -10032,6 +10032,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m18kFlagsWithdrawable` | من سجّل أحدهما بالخطأ يسحبه بسبب مكتوب، ويبقى الاثنان في السجل. | — |
 | `m18kStatedBy` | سجّله {الاسم} في {الوقت}. | — |
 | `m18kStatedByNotice` | سُجّل مع إشعار الشركة لأن شروطه أسوأ. سجّل الإشعار {الاسم} في {الوقت}. | — |
+| `m18kStatedByCompany` | سُجّل حين وصل إشعار الشركة من بوابتها في {الوقت}، لأن شروطه أسوأ. | — |
 | `m18kStatedNotRecorded` | لم يُسجَّل من سجّله ولا متى. | — |
 | `m18kWithdrawnBy` | سحبه {الاسم} في {الوقت}. | — |
 | `m18kWithdrawnReason` | سبب السحب: {السبب} | — |
@@ -10424,6 +10425,12 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m19OiSentRequestedCoverage` | التغطية المطلوبة |
 | `m19OiSentNewBeneficiaries` | المستفيدون الجدد |
 | `m19OiSentHealth` | بيانات صحية |
+
+#### شاشات المكتب: ما تغيّر على ما سبق
+
+| المفتاح | الجملة | كانت |
+|---|---|---|
+| `m19OfQuotationLine` | الإصدار {الإصدار} — رقم العرض {الرقم} — الإجمالي {الإجمالي} — صالح حتى {التاريخ} | الإصدار {الإصدار} — رقم العرض {الرقم} — الإجمالي {الإجمالي} {العملة} — صالح حتى {التاريخ} |
 
 #### أوصاف الصلاحيات الخمس الجديدة
 

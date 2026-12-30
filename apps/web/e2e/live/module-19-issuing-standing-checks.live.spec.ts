@@ -5,6 +5,7 @@ import {
   request as playwrightRequest,
   test,
   type APIRequestContext,
+  type Locator,
   type Page,
 } from '@playwright/test';
 import { DOMAIN_REFUSAL_SENTENCE } from '../../lib/i18n/domain-refusal';
@@ -14,20 +15,20 @@ import { openTab } from '../support/claims-live';
 import {
   LIVE_API_URL,
   LIVE_ORG_SLUG_C,
+  liveAccessToken,
   liveStackReason,
   settleLive,
   signInLive,
   signInNewOfficeAdminLive,
 } from '../support/live';
 import { giveMandateReason } from '../support/mandate-reason';
-import { throughTheRail } from '../support/module-16-live';
 import { addPaper, throughTheScreeningWarning } from '../support/module-7-live';
 import {
-  answerOf,
   apiOf,
   aPolicyNumber,
   asTheOnlyPersonOf,
   call,
+  type GateJourney,
   issueByRoute,
   LIVE_COMPANY_ONE,
   openCompanyTab,
@@ -83,6 +84,25 @@ async function ok<T>(
     `${what} answered ${String(res.status())}: ${text.slice(0, 300)}`,
   ).toBe(true);
   return (text === '' ? null : JSON.parse(text)) as T;
+}
+
+/** The company's policy that arrived is received on the screen, with what the act asks for. */
+async function receiveAtTheOffice(
+  page: Page,
+  j: GateJourney,
+): Promise<Locator> {
+  const line = await openRequestAtOffice(page, j);
+  const part = line.getByTestId(`gate-issuance-${j.submissionId}`);
+  await part.getByTestId('gate-receive').click();
+  const panel = page.getByTestId('gate-receive-panel');
+  const missing = panel.locator('[name="missingContentReason"]');
+  if (await missing.isVisible())
+    await missing.fill('طُلبت البيانات الناقصة من الشركة هاتفياً.');
+  await giveMandateReason(page, panel);
+  await panel.getByTestId('gate-receive-submit').click();
+  await throughTheScreeningWarning(page, panel);
+  await expect(part.getByTestId('gate-policy-received')).toBeVisible();
+  return part;
 }
 
 test.describe('live — module 19 part 2: the four standing checks', () => {
@@ -155,6 +175,17 @@ test.describe('live — module 19 part 2: the four standing checks', () => {
             'POST /insurers/:id/company-link',
           );
       }
+      // An office registered today has no consent text, and nothing about a customer leaves before it has.
+      await ok(
+        api.post('/consent-text', {
+          data: {
+            purposeAr: 'نصّ تجريبي: طلب عروض الأسعار من شركات التأمين.',
+            dataCategoriesAr: 'نصّ تجريبي: بيانات العميل وما يطلب تأمينه.',
+            sharingPartiesAr: 'نصّ تجريبي: الشركة التي يوافق عليها العميل.',
+          },
+        }),
+        'POST /consent-text',
+      );
       // One minute, so the session is old by the time the policy is received.
       await ok(
         api.put('/auth/security-config', { data: { stepUpMaxAgeMinutes: 1 } }),
@@ -172,17 +203,7 @@ test.describe('live — module 19 part 2: the four standing checks', () => {
       const issued = await issueByRoute(j);
       await page.reload();
       await settleLive(page);
-      const line = await openRequestAtOffice(page, j);
-      const part = line.getByTestId(`gate-issuance-${j.submissionId}`);
-      await part.getByTestId('gate-receive').click();
-      const panel = page.getByTestId('gate-receive-panel');
-      const missing = panel.locator('[name="missingContentReason"]');
-      if (await missing.isVisible())
-        await missing.fill('طُلبت البيانات الناقصة من الشركة هاتفياً.');
-      await giveMandateReason(page, panel);
-      await panel.getByTestId('gate-receive-submit').click();
-      await throughTheScreeningWarning(page, panel);
-      await expect(part.getByTestId('gate-policy-received')).toBeVisible();
+      const part = await receiveAtTheOffice(page, j);
       // The office agreed no commission rate with the company yet: received all the same, and it says so.
       await expect(part.getByTestId('gate-issuance-said')).toBeVisible();
       await picture(page, 'new-office-received');
@@ -212,9 +233,12 @@ test.describe('live — module 19 part 2: the four standing checks', () => {
       })
       .toBeGreaterThan(612_000);
     // The limit has passed: an act that asks for a fresh proof says so to a session of the same age.
-    const old = await administrator.patch('/rbac/roles/none/security-attributes', {
-      data: {},
-    });
+    const old = await administrator.patch(
+      '/rbac/roles/none/security-attributes',
+      {
+        data: {},
+      },
+    );
     expect(await old.text()).toContain('STEP_UP_REQUIRED');
     const number = aPolicyNumber();
     await page.getByTestId('company-issuance-start').click();
@@ -229,37 +253,33 @@ test.describe('live — module 19 part 2: the four standing checks', () => {
     ).toHaveAttribute('data-company-policy-standing', 'ARRIVED');
     const look = await openIssuedPolicy(page, number);
     await expect(look).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(look).toBeHidden();
     await openCompanyTab(page, 'card');
     await expect(page.getByTestId('company-card-form')).toBeVisible();
     await neverToldItLacksOne(page);
   });
 
-  test('an office of combined duties: its one person finds the company’s policy that arrived, and what it stated beside it', async ({
+  test('an office of combined duties: its one person receives the company’s policy, and reads what it stated beside it', async ({
     page,
   }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(420_000);
+    const token = await liveAccessToken('manager', LIVE_ORG_SLUG_C);
     await signInLive(page, 'manager', { orgSlug: LIVE_ORG_SLUG_C });
-    await throughTheRail(page, '/policies');
-    const { items } = await call<{
-      items: { id: string; policyNumber: string | null }[];
-    }>(['manager', LIVE_ORG_SLUG_C], 'get', '/policies?pageSize=100');
-    let opened = false;
-    for (const row of items) {
-      const stated = await answerOf<{ id?: string } | null>(
-        ['manager', LIVE_ORG_SLUG_C],
-        'get',
-        `/rfq-gate/office-policies/${row.id}`,
+    await asTheOnlyPersonOf(token, async () => {
+      const j = await readyToIssue(
+        LIVE_COMPANY_ONE,
+        `شركة البيادر للتجارة ${String(Date.now()).slice(-6)}`,
       );
-      if (stated.status !== 200 || !stated.body?.id) continue;
-      await page.goto(`/policies/${row.id}`);
-      await settleLive(page);
+      const issued = await issueByRoute(j);
+      const part = await receiveAtTheOffice(page, j);
+      await part.getByRole('link', { name: ar('m19OiOpenPolicy') }).click();
+      await expect(page.locator('main')).toContainText(issued.policyNumber);
       await expect(page.getByTestId('policy-from-company')).toBeVisible();
       await openTab(page, 'stated');
       await expect(page.getByTestId('policy-stated')).toBeVisible();
-      opened = true;
-      break;
-    }
-    expect(opened, 'no policy of a company in office C').toBe(true);
+      await neverToldItLacksOne(page);
+    });
   });
 
   test('the api’s log names no customer, whether the office or the company read him', async ({

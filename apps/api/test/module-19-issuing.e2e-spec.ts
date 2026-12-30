@@ -677,8 +677,8 @@ describe('another company and another office', () => {
       ],
     ] as const) {
       const id = path.includes('requests') ? j.requestId : j.gatePolicyId;
-      const theirs = await go.post(path.replace('%', id), stranger, body);
-      const none = await go.post(path.replace('%', missing), stranger, body);
+      const theirs = await go.post(path.replaceAll('%', id), stranger, body);
+      const none = await go.post(path.replaceAll('%', missing), stranger, body);
       expect(theirs.status, path).toBe(404);
       expect(theirs.body, path).toEqual(none.body);
     }

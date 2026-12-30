@@ -575,9 +575,14 @@ test.describe('live — module 19 part 2: one act per item', () => {
       await expect(
         office.locator('[data-notice-from-company]').first(),
       ).toBeVisible();
+      await picture(office, 'office-renewal-from-company');
       await openTab(office, 'terms');
       await expect(notice).toContainText('1,100');
-      await picture(office, 'office-renewal-from-company');
+      // The company wrote it: no employee of the office is named for it.
+      await expect(
+        office.locator('[data-statement-said-by="TERMS_WORSENED"]'),
+      ).toContainText('حين وصل إشعار الشركة من بوابتها');
+      await picture(office, 'office-renewal-terms');
     } finally {
       await context.close();
     }

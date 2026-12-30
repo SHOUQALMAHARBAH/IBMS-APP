@@ -127,9 +127,11 @@ export function RenewalTermsTab({
     return t(
       row.act === 'WITHDRAWN'
         ? 'm18kWithdrawnBy'
-        : row.raisedByNotice
-          ? 'm18kStatedByNotice'
-          : 'm18kStatedBy',
+        : row.raisedByCompany
+          ? 'm18kStatedByCompany'
+          : row.raisedByNotice
+            ? 'm18kStatedByNotice'
+            : 'm18kStatedBy',
       {
         الاسم: row.byName ?? t('commonNameNotResolved'),
         الوقت: formatDateTime(row.at, language),
