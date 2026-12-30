@@ -16,8 +16,8 @@ forty-five fields. A list shorter than the message it came from goes green about
 | distinct fields | 559 |
 | decided `pick-list ✓` (done) | 191 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 364 |
-| **undecided** | **2** |
+| decided `free text` | 366 |
+| **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
 |---|---|---|---|
@@ -364,9 +364,9 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m18wRateYearLabel` | pick-list ✓ | /renewal-rate | already a pick-list, fed from data |
 | `m18wWinDaysLabel` | free text | /settings/renewal | how many days before a policy ends the office starts, between one and 365. A count is not a vocabulary. |
 | `m19AppReason` | free text | components/module6/ApplicationCorrections | the employee's own reason for correcting a mistyped receipt date or withdrawing a mistyped company answer (module 19 part 0 item 5). At least ten characters; free by nature — it is what explains the difference between two rows. |
-| `m19CiCardAddress` | free text | components/gate/CompanyCardPane | the company's own address on the card its offices read, as it writes it. |
-| `m19CiCardPhone` | **—** | components/gate/CompanyCardPane | **not decided** |
-| `m19CiCardWebsite` | **—** | components/gate/CompanyCardPane | **not decided** |
+| `m19CiCardAddress` | free text | components/gate/CompanyCardPane | the company's own address, telephone and web address on the card its offices read, as it writes them. |
+| `m19CiCardPhone` | free text | components/gate/CompanyCardPane | the company's own address, telephone and web address on the card its offices read, as it writes them. |
+| `m19CiCardWebsite` | free text | components/gate/CompanyCardPane | the company's own address, telephone and web address on the card its offices read, as it writes them. |
 | `m19CiCorrectionNote` | free text | components/gate/CompanyPolicyForm | a written REASON, at least ten characters, free by nature: why a price is paid in parts, why a change is refused, why a recorded amount or statement is withdrawn, why the office sends a policy back, and what a corrected version puts right. No list can hold a reason. |
 | `m19CiEndorsementNumber` | free text | components/gate/CompanyChanges | a number the COMPANY mints: its policy, its endorsement, and the reference of a payment as its own books write it. No format this system knows (decision 219's product reference is the same). |
 | `m19CiLimitName` | free text | components/gate/CompanyCoverFields | the name of a limit as the policy words it («per accident»), beside its amount. The kinds of sums insured, the perils and the extensions ARE lists on the same form; a limit has none, and module 7's own schedule takes it as text for the same reason. |

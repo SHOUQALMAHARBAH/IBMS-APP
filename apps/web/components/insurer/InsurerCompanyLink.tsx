@@ -52,7 +52,7 @@ import {
   agreementFormStyle,
   agreementHeadRowStyle,
   agreementHeadingStyle,
-  agreementStackStyle,
+  companyLinkSectionStyle,
   detailGridStyle,
   fieldLabelStyle,
   fieldValueStyle,
@@ -188,7 +188,7 @@ export function InsurerCompanyLink({
 
   return (
     <section
-      style={agreementStackStyle}
+      style={companyLinkSectionStyle}
       data-insurer-company-link={isLinked ? 'linked' : 'not-linked'}
     >
       <div style={agreementHeadRowStyle}>

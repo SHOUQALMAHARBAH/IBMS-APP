@@ -65,18 +65,18 @@ An empty cell means not done. «clicks» are counted from the first screen throu
 
 | item | what | api route | screen | clicks | permission code | live act | state |
 |---|---|---|---|---|---|---|---|
-| 1 | four more states, each with who and when | `POST /company-gate/requests/:id/issuance/start` · `…/issue` · `POST /rfq-gate/policies/:id/receive` | company: «الطلبات الواردة» › the request › «الإصدار» and «السجلّ»; office: the request › the company's line | 3 · 3 | `gate.policy.issue` · `policy.issue` | «items 1 · 4 —» and «items 1 · 5 —» in `F` | `ready for the walk` |
-| 2 | eight checks against the chosen quotation; a difference stops the issue until an amendment the customer agreed to | `GET …/issuance` · `POST …/issue` · `POST /rfq-gate/quotations/:id/customer-agreed` | company: «الإصدار»; office: the company's line | 3 · 3 | `gate.policy.issue` · `client-decision.capture` | «item 2 —» in `F` and in `I` | `ready for the walk` |
-| 3 | no policy without a request, a valid quotation and the choice | the same, and the database's own trigger | «الإصدار» says what is missing | 3 | `gate.policy.issue` | «item 3 —» in `I` | `ready for the walk` |
-| 4 | the company writes the policy and its file; one prices, another issues, unless one person was declared | `PUT …/issuance/draft` · `POST …/issue` | «الإصدار» › the policy's form | 4 | `gate.policy.issue` | «items 3 · 4 · 6 —» in `F`, «item 4 —» in `I` | `ready for the walk` |
+| 1 | four more states, each with who and when | `POST /company-gate/requests/:id/issuance/start` · `…/issue` · `POST /rfq-gate/policies/:id/receive` | company: «الطلبات الواردة» › the request › «إصدار الوثيقة» and «السجلّ»; office: the request › the company's line | 3 · 3 | `gate.policy.issue` · `policy.issue` | «items 1 · 4 —» and «items 1 · 5 —» in `F` | `ready for the walk` |
+| 2 | eight checks against the chosen quotation; a difference stops the issue until an amendment the customer agreed to | `GET …/issuance` · `POST …/issue` · `POST /rfq-gate/quotations/:id/customer-agreed` | company: «إصدار الوثيقة»; office: the company's line | 3 · 3 | `gate.policy.issue` · `client-decision.capture` | «item 2 —» in `F` and in `I` | `ready for the walk` |
+| 3 | no policy without a request, a valid quotation and the choice | the same, and the database's own trigger | «إصدار الوثيقة» says what is missing | 3 | `gate.policy.issue` | «item 3 —» in `I` | `ready for the walk` |
+| 4 | the company writes the policy and its file; one prices, another issues, unless one person was declared | `PUT …/issuance/draft` · `POST …/issue` | «إصدار الوثيقة» › the policy's form | 4 | `gate.policy.issue` | «items 3 · 4 · 6 —» in `F`, «item 4 —» in `I` | `ready for the walk` |
 | 5 | it lands as an ordinary policy with its file, instalments and invoice; the office edits nothing the company stated and sends a mistake back with its reason | `GET /rfq-gate/rfq-insurers/:id/issuance` · `POST …/policies/:id/receive` · `…/return` · `GET …/office-policies/:id` | the request › the company's line; `/policies/:id` › what the company stated | 3 · 2 | `policy.issue` · the return: `policy.issue` or `policy.check` | the four acts of «item 5» in `F` | `ready for the walk` |
-| 6 | a number already used is refused; delivery and its retry | `POST …/issue` · `POST /company-gate/policies/:id/send-again` | «الإصدار» | 3 | `gate.policy.issue` | «item 6 —» in `I`; the failed delivery: `module-19-issuing.e2e-spec.ts` | `ready for the walk` |
-| 7 | a change and a cancellation, asked in the office, answered by the company | `POST /rfq-gate/endorsements/:id/send` · `POST /company-gate/changes/:id/answer` | `/policies/:id` › the changes; company: «التعديلات» | 3 · 2 | `endorsement.create` · `gate.policy.issue` | «item 7 —» in `F` and in `I` | `ready for the walk` |
-| 8 | each side its own amount, gross | `GET /company-gate/policies` · `POST …/receipts` · `POST /company-gate/receipts/:id/withdrawal` | company: «الوثائق»; office: `/policies/:id` | 2 · 2 | `gate.request.read` · `gate.receivable.record` | «item 8 —» in `F` | `ready for the walk` |
-| 9 | the paper is named, uploaded, opened; a medical one by its code | `POST …/information-requests` · `POST /rfq-gate/information-requests/:id/answer` · `GET /company-gate/documents/:id/file` · `GET /rfq-gate/documents/:id/file` | company: «الاستفسارات»; office: the company's line | 3 · 3 | `gate.medical-document.read` · `claim.medical-document.read` for a medical one | «item 9 —» in `I` | `ready for the walk` |
-| 10 | the company's own details and rest days, read by its offices | `GET` · `PUT /company-gate/card` | company: «بطاقة الشركة»; office: `/insurers/:id` | 2 · 2 | `gate.company-profile.manage` | «item 10 —» in `I` | `ready for the walk` |
+| 6 | a number already used is refused; delivery and its retry | `POST …/issue` · `POST /company-gate/policies/:id/send-again` | «إصدار الوثيقة» | 3 | `gate.policy.issue` | «item 6 —» in `I`; the failed delivery: `module-19-issuing.e2e-spec.ts` | `ready for the walk` |
+| 7 | a change and a cancellation, asked in the office, answered by the company | `POST /rfq-gate/endorsements/:id/send` · `POST /company-gate/changes/:id/answer` | `/policies/:id` › the changes; company: «تغييرات بانتظار الردّ» | 3 · 2 | `endorsement.create` · `gate.policy.issue` | «item 7 —» in `F` and in `I` | `ready for the walk` |
+| 8 | each side its own amount, gross | `GET /company-gate/policies` · `POST …/receipts` · `POST /company-gate/receipts/:id/withdrawal` | company: «الوثائق الصادرة»; office: `/policies/:id` | 2 · 2 | `gate.request.read` · `gate.receivable.record` | «item 8 —» in `F` | `ready for the walk` |
+| 9 | the paper is named, uploaded, opened; a medical one by its code | `POST …/information-requests` · `POST /rfq-gate/information-requests/:id/answer` · `GET /company-gate/documents/:id/file` · `GET /rfq-gate/documents/:id/file` | company: «طلبات المعلومات»; office: the company's line | 3 · 3 | `gate.medical-document.read` · `claim.medical-document.read` for a medical one | «item 9 —» in `I` | `ready for the walk` |
+| 10 | the company's own details and rest days, read by its offices | `GET` · `PUT /company-gate/card` | company: «بيانات الشركة وأيام العطلة»; office: `/insurers/:id` | 2 · 2 | `gate.company-profile.manage` | «item 10 —» in `I` | `ready for the walk` |
 | 11 | four figures of the company's own rows | `GET /company-gate/policy-figures` | company: «المؤشرات» | 2 | `gate.figures.read` | «item 11 —» in `I` | `ready for the walk` |
-| 12 | the renewal notice from the portal; judged by the day it was sent | `POST /company-gate/policies/:id/renewal-notices` | company: «الوثائق»; office: `/renewal-cases/:id` › «المواعيد والإبلاغ» | 3 · 3 | `gate.renewal-notice.send` | «item 12 —» in `I` | `ready for the walk` |
+| 12 | the renewal notice from the portal; judged by the day it was sent | `POST /company-gate/policies/:id/renewal-notices` | company: «الوثائق الصادرة»; office: `/renewal-cases/:id` › «المواعيد والإبلاغ» | 3 · 3 | `gate.renewal-notice.send` | «item 12 —» in `I` | `ready for the walk` |
 
 ### Left from module 18 (decision 243)
 
@@ -110,7 +110,7 @@ shows there as a workflow run, `completed` · `success`, beside `CI`, `completed
 | S3 | combined duties, one person | the same office, and «an office of combined duties —» in `C` | 🔴 demo office C was linked to no company, so its one person had nothing to receive | `ready for the walk` |
 | S4 | the api's log | «the api’s log names no customer —» in `C`, for an account of the office and one of the company | nothing | `ready for the walk` |
 
-## Routes and screens, compared
+## Routes and screens, compared — 2026-12-30
 
 Twenty-four new routes, and each has the client function that calls it and the control that presses that function. No new
 route is without a screen and no new button is without a route. One route is gone: `GET /renewal-cases`, with its client
@@ -118,19 +118,19 @@ function.
 
 | route | client function | where it is pressed |
 |---|---|---|
-| `GET /company-gate/requests/:id/issuance` | `companyGetIssuance` | «الإصدار» of a request |
+| `GET /company-gate/requests/:id/issuance` | `companyGetIssuance` | «إصدار الوثيقة» of a request |
 | `POST …/issuance/start` | `companyStartIssuance` | the same |
 | `PUT …/issuance/draft` | `companySavePolicyDraft` | the policy's form |
 | `POST …/issuance/issue` | `companyIssuePolicy` | the policy's form |
 | `POST /company-gate/policies/:id/send-again` | `companySendPolicyAgain` | the versions below it, only when a delivery failed |
-| `GET /company-gate/documents/:id/file` | `companySaveDocument` | «الاستفسارات» |
-| `POST /company-gate/changes/:id/answer` | `companyAnswerChange` | «التعديلات» |
-| `GET /company-gate/policies` | `companyListPolicies` | «الوثائق» |
+| `GET /company-gate/documents/:id/file` | `companySaveDocument` | «طلبات المعلومات» |
+| `POST /company-gate/changes/:id/answer` | `companyAnswerChange` | «تغييرات بانتظار الردّ» |
+| `GET /company-gate/policies` | `companyListPolicies` | «الوثائق الصادرة» |
 | `POST …/policies/:id/renewal-notices` | `companySendRenewalNotice` | the policy's side panel |
 | `POST …/policies/:id/receipts` | `companyRecordReceipt` | the same |
 | `POST /company-gate/receipts/:id/withdrawal` | `companyWithdrawReceipt` | the same |
 | `GET /company-gate/policy-figures` | `companyGetPolicyFigures` | «المؤشرات» |
-| `GET /company-gate/card` | `companyGetCard` | «بطاقة الشركة» |
+| `GET /company-gate/card` | `companyGetCard` | «بيانات الشركة وأيام العطلة» |
 | `PUT /company-gate/card` | `companySaveCard` | the same |
 | `GET /rfq-gate/rfq-insurers/:id/issuance` | `officeIssuance` | the company's line in a request |
 | `POST /rfq-gate/quotations/:id/customer-agreed` | `officeCustomerAgreed` | the same |
@@ -177,14 +177,16 @@ tenant policy was widened.**
 | R15 | a corrected policy lost the receipts and the renewal notice written on its earlier version | the review | `module-19-review.e2e-spec.ts` |
 | R16 | «today» was read in universal time: refused for three hours after midnight in Jordan | the review | `gate-issue.config.spec.ts` |
 | R17 | a colleague who may not see a customer could open the papers sent about him through the portal | the review | `module-19-review.e2e-spec.ts` |
-| R18 | `/rfqs` ran past a phone's window: a hidden file box stood 123 to 268 points outside it (older than this module) | the live acts | `module-19-office-issuing.spec.ts` |
+| R18 | a request's page ran past a phone's window: three tables (the companies, the correspondence, the quotations) and a hidden file box stood 123 to 268 points outside it (older than this module) | the live acts | `module-19-office-issuing.spec.ts` |
 | R19 | demo office C was linked to no company, so its one person had no company's policy to receive | the demo rebuilt from nothing | «an office of combined duties —» in `C` |
+| R20 | a cancellation was headed by its stored code, «cancellation», in the changes of a policy (older than this module) | the pictures | `stored-value-words.test.ts`, and «item 7 —» in `I` |
+| R21 | on a request's page the policy that had arrived stood below the companies nothing was sent to, and the price's total had no fils | the pictures | — (order and wording, seen in the pictures) |
 
 ## The full live walk — one tree, one database
 
 @@WALK@@
 
-## What was not built, and why
+## What was not built, and why — 2026-12-30
 
 - **A change or a cancellation started by the company.** The message says «go through the same path», which starts in the
   office. A question (13).

@@ -290,6 +290,7 @@ test.describe('live — module 19 part 2: one act per item', () => {
     await page.reload();
     await settleLive(page);
     await expect(main).toContainText(reason);
+    await expect(main).not.toContainText(/cancellation/i);
     await picture(page, 'office-cancellation-refused');
     const { body } = await answerOf<{ status: string }>(
       ['placement'],

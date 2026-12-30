@@ -516,6 +516,8 @@ export const ENUM_LABEL = {
     add_location: 'endChangeTypeAddLocation',
     change_beneficiary: 'endChangeTypeChangeBeneficiary',
     coverage_amendment: 'endChangeTypeCoverageAmendment',
+    // Written by a cancellation, never chosen from the list.
+    cancellation: 'endorsementCancellationLabel',
   } satisfies Labels<string>,
   InteractionChannel: {
     MEETING: 'crmChannelMeeting',

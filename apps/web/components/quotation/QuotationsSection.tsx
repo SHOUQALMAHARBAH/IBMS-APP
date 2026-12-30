@@ -40,7 +40,7 @@ import { useFocusFirstFieldError } from '../../lib/i18n/use-field-errors';
 import { FieldError, Hint } from '../ui/Field';
 import { ActForm } from '../ui/ActForm';
 import { PickList } from '../ui/PickList';
-import { Note } from '../ui';
+import { Note, Table } from '../ui';
 import {
   listCurrencies,
   type BankRow,
@@ -51,7 +51,7 @@ import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import {
   rfqBadgeStyle,
   rfqCellStyle,
-  rfqTableStyle,
+  rfqTableBoxStyle,
   paneIntroStyle,
 } from '../rfq/rfq.styles';
 import {
@@ -585,7 +585,7 @@ export function QuotationsSection({
               </div>
 
               {isOpen ? (
-                <table style={rfqTableStyle}>
+                <Table style={rfqTableBoxStyle}>
                   <thead>
                     <tr>
                       <th style={rfqCellStyle}>{t('quoteColumnRound')}</th>
@@ -658,7 +658,7 @@ export function QuotationsSection({
                       );
                     })}
                   </tbody>
-                </table>
+                </Table>
               ) : null}
             </div>
           );

@@ -3545,7 +3545,7 @@ ibms-brain/meta… 120 months (10 years) is the longer-side candidate…». وك
 | `m19OfAnswered` | أُجيب {الوقت} — {الاسم} |
 | `m19OfAnswerError` | تعذّر إرسال الجواب. |
 | `m19OfQuotations` | عروض الشركة المعتمدة |
-| `m19OfQuotationLine` | الإصدار {الإصدار} — رقم العرض {الرقم} — الإجمالي {الإجمالي} {العملة} — صالح حتى {التاريخ} |
+| `m19OfQuotationLine` | الإصدار {الإصدار} — رقم العرض {الرقم} — الإجمالي {الإجمالي} — صالح حتى {التاريخ} |
 | `m19OfQuotationNote` | وصل العرض من الشركة كما اعتمدته، ودخل المقارنة دون إعادة كتابة. لا يعدّله المكتب. |
 | `m19OfKindOriginal` | عرض أول |
 | `m19OfKindRevision` | إصدار معدَّل |

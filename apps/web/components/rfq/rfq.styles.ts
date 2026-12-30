@@ -51,6 +51,9 @@ export const rfqTableStyle: CSSProperties = {
   marginTop: '1rem',
 };
 
+/** The shared table's own box: it scrolls inside a phone's window instead of widening the page. */
+export const rfqTableBoxStyle: CSSProperties = { marginTop: '1rem' };
+
 export const rfqCellStyle: CSSProperties = {
   textAlign: 'start',
   padding: '0.5rem 0.6rem',

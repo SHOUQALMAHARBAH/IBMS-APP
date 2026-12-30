@@ -196,7 +196,7 @@ export function CompanyIssuancePane({
             </h2>
             {canIssue ? (
               <Button
-                variant="secondary"
+                variant={off === undefined ? 'secondary' : 'primary'}
                 onClick={() => {
                   act.clearError();
                   setTyped((prev) => prev ?? form);

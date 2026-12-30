@@ -78,7 +78,9 @@ test.describe('live — module 19 part 2: one policy, from the choice to the mon
     await expect(form.getByTestId('company-policy-total')).toContainText(
       '1,180.000',
     );
-    await expect(form.locator('[name="limitName-0"]')).toHaveValue('لكل حادث');
+    await expect(form.locator('[name^="limitName-"]').first()).toHaveValue(
+      'لكل حادث',
+    );
     await expect(form.locator('[name="deductible"]')).toHaveValue(/^250/);
     await picture(page, 'company-policy-form');
 

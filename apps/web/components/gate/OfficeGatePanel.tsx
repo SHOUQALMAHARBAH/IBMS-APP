@@ -6,7 +6,7 @@ import { isPermissionRefused } from '../../lib/auth/api-client';
 import { hasPermission } from '../../lib/auth/permissions';
 import { useAuth } from '../../lib/auth/auth-context';
 import { actionErrorText } from '../../lib/i18n/action-error';
-import { formatDate, formatDateTime } from '../../lib/i18n/format';
+import { formatDate, formatDateTime, formatMoney } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import {
@@ -153,12 +153,16 @@ export function OfficeGatePanel({
 
   if (loadError) return <p role="alert">{loadError}</p>;
   if (routes === null || routes.length === 0) return null;
+  // What came back from a company is read before the companies nothing was sent to.
+  const sentFirst = [...routes].sort(
+    (a, b) => Number(a.gate === null) - Number(b.gate === null),
+  );
 
   return (
     <section style={m6StackStyle} data-testid="rfq-gate">
       <h3 style={m6HeadingStyle}>{t('m19OfTitle')}</h3>
       <p style={m6QuietStyle}>{t('m19OfIntro')}</p>
-      {routes.map((line) => {
+      {sentFirst.map((line) => {
         const id = line.rfqInsurerId;
         const view = views[id] ?? null;
         const portal = line.route === 'PORTAL';
@@ -253,8 +257,7 @@ export function OfficeGatePanel({
                       {t('m19OfQuotationLine', {
                         الإصدار: q.versionNumber,
                         الرقم: ltrIsolate(q.quotationNumber),
-                        الإجمالي: q.total,
-                        العملة: q.currency,
+                        الإجمالي: formatMoney(q.total, language, q.currency),
                         التاريخ: formatDate(q.validUntil, language),
                       })}
                       {q.amendmentReason ? (

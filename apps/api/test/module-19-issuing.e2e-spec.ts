@@ -75,7 +75,7 @@ const officeSide = async (j: Journey) =>
     state: string;
     canReceive: boolean;
     customerId: string;
-    check: { similar: unknown[] } | null;
+    check: { missing: unknown[]; similar: unknown[] } | null;
     canReturn: boolean;
     amendmentToAgreeTo: string | null;
     officePolicy: { id: string; status: string; invoiceId: string | null };
@@ -405,8 +405,6 @@ describe('item 6 — the number, and the delivery', () => {
     expect(arrived.state).toBe('SENT_TO_BROKER');
     expect(arrived.canReceive).toBe(true);
     expect(arrived.customerId).toBe(j.customerId);
-    // What the office is told before it accepts: nothing resembles this policy.
-    expect(arrived.check?.similar).toEqual([]);
   });
 });
 
@@ -469,6 +467,10 @@ describe('item 5 — it lands in the office', () => {
     const bare = await go.receive(id, { missingContentReason: undefined });
     expect(bare.status).toBeGreaterThanOrEqual(400);
     expect(code(bare)).toMatch(/^POLICY_/);
+    // The screen reads what is missing, and that no other policy resembles this one.
+    const { check } = await officeSide(j);
+    expect(check?.missing).not.toEqual([]);
+    expect(check?.similar).toEqual([]);
     expect(
       await rawPrisma.policy.count({
         where: { opportunityId: j.opportunityId, status: 'ISSUED' },
