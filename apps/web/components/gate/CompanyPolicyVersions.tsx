@@ -79,7 +79,7 @@ export function CompanyPolicyVersions({
 }) {
   const { t, language } = useLanguage();
   const act = useCompanyAct(onChanged);
-  const [again, setAgain] = useState<string | null>(null);
+  const [againId, setAgain] = useState<string | null>(null);
   const [paper, setPaper] = useState<UploadedPaper | null>(null);
 
   function openAgain(id: string) {
@@ -88,9 +88,9 @@ export function CompanyPolicyVersions({
     setAgain(id);
   }
   async function sendAgain() {
-    if (again === null) return;
+    if (againId === null) return;
     const ok = await act.run('m19CiSendAgainError', () =>
-      companySendPolicyAgain(again, paper?.id),
+      companySendPolicyAgain(againId, paper?.id),
     );
     if (ok) setAgain(null);
   }
@@ -230,14 +230,14 @@ export function CompanyPolicyVersions({
       })}
 
       <SidePanel
-        open={again !== null}
+        open={againId !== null}
         heading={t('m19CiSendAgain')}
         closeLabel={t('commonClose')}
         onClose={() => setAgain(null)}
         error={act.error}
         testId="company-send-again-panel"
       >
-        {again === null ? null : (
+        {againId === null ? null : (
           <Form
             labels={{ policyFile: t('m19CiAnotherFile') }}
             onValidSubmit={() => void sendAgain()}
@@ -250,7 +250,7 @@ export function CompanyPolicyVersions({
               name="policyFile"
               value={paper}
               onChange={setPaper}
-              formAddress={`/company-gate/${requestId}?tab=issuance&again=${again}`}
+              formAddress={`/company-gate/${requestId}?tab=issuance&again=${againId}`}
               testId="company-send-again-file"
             />
             <div data-act-submit="">
