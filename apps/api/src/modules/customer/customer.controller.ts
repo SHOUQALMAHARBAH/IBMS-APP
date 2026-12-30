@@ -405,8 +405,8 @@ export class CustomerController {
     return new StreamableFile(paper.bytes);
   }
 
-  /** What a paper filed before the kind existed is, said from its row. */
-  @RequirePermissions('kyc.capture')
+  /** What a paper is: said where nobody has said, or corrected. The service decides which way needs the code. */
+  @RequirePermissions('kyc.capture', 'customer.national-id.reveal')
   @Post(':id/documents/:documentId/kind')
   sayDocumentKind(
     @Param('id') id: string,

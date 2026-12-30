@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectNone, shellPiecesOutsideWindow } from './support/anchored';
 import {
   choosePaper,
@@ -280,47 +280,102 @@ test('module 8 — a code taken away since he signed in: the api refuses by its 
   await expectNone(pane.locator('[data-testid^="customer-paper-open-"]'), told);
 });
 
-test('module 8 — a paper nobody has said the kind of is named by whoever takes the file’s papers, once', async ({
-  page,
-}) => {
-  const rows: (typeof STORED)[] = [{ ...UNSAID }];
-  await openPapers(page, ['customer.360-view.read', 'kyc.capture'], rows);
+/** The file's papers, and what is said of the kind of one of them. */
+async function sayKinds(
+  page: Page,
+  codes: string[],
+  first: typeof STORED,
+): Promise<unknown[]> {
+  const rows: (typeof STORED)[] = [{ ...first }];
+  await openPapers(page, ['customer.360-view.read', ...codes], rows);
   const said: unknown[] = [];
   await page.route(
-    `${API}/customers/cust-1/documents/doc-unsaid/kind`,
+    `${API}/customers/cust-1/documents/${first.id}/kind`,
     (route) => {
-      said.push(route.request().postDataJSON());
+      const { kind } = route.request().postDataJSON() as { kind: string };
+      said.push(kind);
       rows[0] = {
-        ...UNSAID,
-        customerPaperKind: 'OTHER',
-        opensWithReason: false,
-      };
+        ...first,
+        customerPaperKind: kind,
+        opensWithReason: ['IDENTITY_CARD', 'PASSPORT'].includes(kind),
+      } as typeof STORED;
       return route.fulfill({ status: 201, json: rows[0] });
     },
   );
+  return said;
+}
+const kindsOffered = (kind: Locator) =>
+  kind
+    .locator('option')
+    .evaluateAll((all) => all.map((o) => o.getAttribute('value')));
+
+test('module 8 — who may not open an identity picture names an unsaid paper as one, and as nothing else', async ({
+  page,
+}) => {
+  const said = await sayKinds(page, ['kyc.capture'], UNSAID);
   const pane = page.getByTestId('customer-pane-documents');
   await expect(
     pane.locator('[data-customer-paper-kind="doc-unsaid"]'),
   ).toContainText('لم يُحدَّد نوعها');
   await expect(pane).toContainText(
-    'إلى أن يُحدَّد نوعها تُعامَل كصورة هوية. يُحدَّد النوع مرة واحدة.',
+    'من لا يملك صلاحية كشف الرقم الوطني يسجّلها هوية أو جواز سفر فقط.',
   );
   const kind = pane.getByTestId('customer-paper-kind-doc-unsaid');
   await pane.getByTestId('customer-paper-kind-save-doc-unsaid').click();
   await expect(kind).toHaveAttribute('aria-invalid', 'true');
   await expect(pane.getByText('اختر نوع الورقة من القائمة.')).toBeVisible();
   expect(said).toEqual([]);
+  expect(await kindsOffered(kind)).toEqual(['', 'IDENTITY_CARD', 'PASSPORT']);
 
-  await kind.selectOption('OTHER');
+  await kind.selectOption('PASSPORT');
   await pane.getByTestId('customer-paper-kind-save-doc-unsaid').click();
   await expect(
     pane.locator('[data-customer-paper-kind="doc-unsaid"]'),
-  ).toContainText('ورقة أخرى');
-  expect(said).toEqual([{ kind: 'OTHER' }]);
-  // Said: it opens as the other papers do, and is not asked about again.
+  ).toContainText('جواز سفر');
+  expect(said).toEqual(['PASSPORT']);
+});
+
+test('module 8 — an identity card filed as «another paper» is closed again by whoever takes the papers', async ({
+  page,
+}) => {
+  const said = await sayKinds(page, ['kyc.capture'], {
+    ...UNSAID,
+    customerPaperKind: 'OTHER',
+    opensWithReason: false,
+  } as typeof STORED);
+  const pane = page.getByTestId('customer-pane-documents');
+  // It opens as every other paper does, which is what is wrong with it.
   const open = pane.getByTestId('customer-paper-open-doc-unsaid');
   await expect(open).toBeVisible();
-  await expectNone(pane.locator('[data-customer-paper-say-kind]'), open);
+  await pane.getByTestId('customer-paper-kind-correct-doc-unsaid').click();
+  await pane
+    .getByTestId('customer-paper-kind-doc-unsaid')
+    .selectOption('IDENTITY_CARD');
+  await pane.getByTestId('customer-paper-kind-save-doc-unsaid').click();
+  const told = pane.locator('[data-identity-paper-needs-code="doc-unsaid"]');
+  await expect(told).toBeVisible();
+  await expectNone(open, told);
+  expect(said).toEqual(['IDENTITY_CARD']);
+  // The way back is not his: only an identity kind is offered to him.
+  await pane.getByTestId('customer-paper-kind-correct-doc-unsaid').click();
+  expect(
+    await kindsOffered(pane.getByTestId('customer-paper-kind-doc-unsaid')),
+  ).toEqual(['', 'PASSPORT']);
+});
+
+test('module 8 — who holds the code that shows the number names a paper as any kind', async ({
+  page,
+}) => {
+  const said = await sayKinds(page, ['customer.national-id.reveal'], UNSAID);
+  const pane = page.getByTestId('customer-pane-documents');
+  await pane
+    .getByTestId('customer-paper-kind-doc-unsaid')
+    .selectOption('OTHER');
+  await pane.getByTestId('customer-paper-kind-save-doc-unsaid').click();
+  await expect(
+    pane.getByTestId('customer-paper-open-doc-unsaid'),
+  ).toBeVisible();
+  expect(said).toEqual(['OTHER']);
 });
 
 test('a refused file is said under its box, and the act waits for one that is stored', async ({

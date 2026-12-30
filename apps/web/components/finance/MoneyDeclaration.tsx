@@ -47,8 +47,9 @@ export function useMoneyDeclaration() {
 }
 
 /** The api answered that this premium is one a broker does not receive (art. 16/ي/٨). */
+export const BARRED_PREMIUM = 'BARRED_PREMIUM_NEEDS_DECLARATION';
 export const asksBarredDeclaration = (err: unknown): boolean =>
-  err instanceof ApiError && err.code === 'BARRED_PREMIUM_NEEDS_DECLARATION';
+  err instanceof ApiError && err.code === BARRED_PREMIUM;
 
 /**
  * MODULE 8 item 10 — ONE OF THE TWO DECLARED ACTS (owner decision 126, places 2 and 3).

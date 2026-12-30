@@ -536,7 +536,6 @@ test.describe('live — module 18, left from module 11: the three small faults, 
       main.locator('[data-renewal-proof-held]'),
     );
     const attach = later.locator('[data-renewal-proof-attach]');
-    await expect(attach).toBeDisabled();
 
     // A SECOND WINDOW of the same person, left open on the same state.
     const stale = await context.newPage();
@@ -545,14 +544,14 @@ test.describe('live — module 18, left from module 11: the three small faults, 
     const staleLater = stale.locator('[data-renewal-proof-later]');
     await expect(staleLater).toBeVisible({ timeout: 30_000 });
 
-    // THE PROOF IS ATTACHED: the paper alone does not open the button, the paper and its number do.
+    // THE PROOF IS ATTACHED: the paper alone is refused with its number named; then both go.
     await choosePaper(later, 'license-renewal-proof-later-paper', firstName);
-    await expect(attach).toBeDisabled();
-    await later
-      .locator('[data-renewal-proof-later-reference]')
-      .fill(firstNumber);
+    const itsNumber = later.locator('[data-renewal-proof-later-reference]');
+    await attach.click();
+    await expect(itsNumber).toHaveAttribute('aria-invalid', 'true');
+    await expect(itsNumber).toBeFocused();
+    await itsNumber.fill(firstNumber);
     await atBothWidths(page, '8b-proof-to-attach');
-    await expect(attach).toBeEnabled();
     await attach.click();
     await expect(later).toBeHidden({ timeout: 30_000 });
     const held = page.locator('[data-renewal-proof-held]');

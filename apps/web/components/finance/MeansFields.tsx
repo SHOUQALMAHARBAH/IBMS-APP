@@ -22,7 +22,10 @@ import { Select } from '../ui/Select';
  * MODULE 8 item 3 — HOW A PAYMENT CAME OR WENT. Each means asks only for what it needs, and one the
  * office switched off is not offered. What it needs is the api's own answer, so the two cannot differ.
  */
-export function useMeansFields(way: 'in' | 'out') {
+export function useMeansFields(
+  /** `insurer` is money an insurer paid in: its cheque is recorded on the day the bank collected it. */
+  way: 'in' | 'out' | 'insurer',
+) {
   const [choices, setChoices] = useState<MeansChoice[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState<PaymentMeans | ''>('');
@@ -33,7 +36,10 @@ export function useMeansFields(way: 'in' | 'out') {
     try {
       setChoices(
         (await listPaymentMeans()).filter(
-          (m) => m.on && (way === 'in' || m.outgoing),
+          (m) =>
+            m.on &&
+            (way === 'in' ||
+              (way === 'out' ? m.outgoing : m.means !== 'post_dated_cheque')),
         ),
       );
       setFailed(false);
@@ -184,6 +190,11 @@ export function MeansFields({
             />
           )}
         </Field>
+      ) : null}
+      {chosen?.cheque && state.way === 'insurer' ? (
+        <Note tone="info" data-testid={`${testId}-cheque-collected`}>
+          {t('m8MeansChequeCollected')}
+        </Note>
       ) : null}
       {chosen?.cheque && state.way === 'out' ? (
         <Note tone="info" data-testid={`${testId}-cheque-first`}>

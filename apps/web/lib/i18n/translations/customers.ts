@@ -182,7 +182,10 @@ export const CUSTOMERS = {
       "صورة الهوية أو جواز السفر تُظهر الرقم الوطني، فلا تُفتح إلا بصلاحية كشفه وبسبب مكتوب.",
     customerPaperKindNotSaid: "لم يُحدَّد نوعها",
     customerPaperKindNotSaidHint:
-      "إلى أن يُحدَّد نوعها تُعامَل كصورة هوية. يُحدَّد النوع مرة واحدة.",
+      "إلى أن يُحدَّد نوعها تُعامَل كصورة هوية. من لا يملك صلاحية كشف الرقم الوطني يسجّلها هوية أو جواز سفر فقط.",
+    customerPaperKindCorrect: "صحّح النوع",
+    customerPaperKindCorrectHint:
+      "صورة الهوية أو جواز السفر لا تُحوَّل إلى نوع آخر إلا بصلاحية كشف الرقم الوطني.",
     customerPaperKindSave: "احفظ النوع",
     customerPaperKindSaveError: "تعذر حفظ نوع الورقة. حاول مرة أخرى.",
     customerPaperNeedsRevealCode:
@@ -480,7 +483,10 @@ export const CUSTOMERS = {
       "The picture of an identity card or a passport shows the national number, so it opens only with the permission to reveal it and a written reason.",
     customerPaperKindNotSaid: "its kind is not recorded",
     customerPaperKindNotSaidHint:
-      "Until its kind is recorded it is treated as an identity paper. The kind is recorded once.",
+      "Until its kind is recorded it is treated as an identity paper. Without the permission to reveal the national number it can only be recorded as an identity card or a passport.",
+    customerPaperKindCorrect: "Correct the kind",
+    customerPaperKindCorrectHint:
+      "An identity card or a passport is changed to another kind only with the permission to reveal the national number.",
     customerPaperKindSave: "Save the kind",
     customerPaperKindSaveError: "The kind could not be saved. Try again.",
     customerPaperNeedsRevealCode:

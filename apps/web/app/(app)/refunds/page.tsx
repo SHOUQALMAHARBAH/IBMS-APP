@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { ClaimMoneyBoard } from '../../../components/refund/ClaimMoneyBoard';
@@ -11,7 +11,7 @@ import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
-import { UNSAVED_PAPER_QUERY_KEY } from '../../../lib/paper/unsaved-papers';
+import { usePickedSinceArrival } from '../../../lib/navigation/arrival';
 
 /** MODULE 8 part 4 — money on its way back to a customer: a refund, and the money of his claim. */
 export default function RefundsPage() {
@@ -26,7 +26,7 @@ function RefundsScreen() {
   const { user } = useAuth();
   const { t } = useLanguage();
   const address = useSearchParams();
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = usePickedSinceArrival<string>();
   if (!user) return null;
   const tabs = [
     ...(hasPermission(user, 'refund.disburse')
@@ -37,7 +37,6 @@ function RefundsScreen() {
       : []),
   ];
   const offered = tabs.map(({ key }) => key);
-  const arrivedForPaper = address.has(UNSAVED_PAPER_QUERY_KEY);
   const wanted =
     offered.find((name) => name === (picked ?? address.get('tab'))) ??
     offered[0];
@@ -64,13 +63,12 @@ function RefundsScreen() {
           data-testid="refunds-page"
         >
           {wanted === 'refunds' ? (
-            <RefundBoard
-              keepPaperFor={arrivedForPaper ? address.get('keep') : null}
-            />
+            <RefundBoard />
           ) : (
             <ClaimMoneyBoard
-              handOverPaperFor={arrivedForPaper ? address.get('claim') : null}
-              arrivedAt={address.get('state')}
+              opensOnHeld={
+                address.has('claim') || address.get('state') === 'held'
+              }
             />
           )}
         </SettingsPage>

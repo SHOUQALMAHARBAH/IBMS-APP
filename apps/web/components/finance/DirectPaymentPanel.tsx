@@ -24,16 +24,13 @@ export function DirectPaymentPanel({
   onDone,
 }: {
   /** Null while the panel is closed. */
-  instalment: { id: string; amount: string; currency: string } | null;
+  instalment: PaidInstalment | null;
   formAddress: string;
   onClose: () => void;
   onDone: () => void | Promise<void>;
 }) {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const act = useAct('m8DpFailed');
-  const [paidOn, setPaidOn] = useState(() => todayForDateInput());
-  const [reference, setReference] = useState('');
-  const [paper, setPaper] = useState<UploadedPaper | null>(null);
   return (
     <SidePanel
       open={instalment !== null}
@@ -47,67 +44,96 @@ export function DirectPaymentPanel({
       testId="direct-payment-panel"
     >
       {instalment === null ? null : (
-        <Form
-          labels={{
-            paidOn: t('m8DpDay'),
-            reference: t('m8DpReference'),
-            paper: t('m8DpPaper'),
-          }}
-          style={cfFormStyle}
-          onValidSubmit={() =>
+        <DirectPaymentForm
+          // What was typed for one instalment never stands on the next.
+          key={instalment.id}
+          instalment={instalment}
+          formAddress={formAddress}
+          busy={act.busy}
+          onSend={(input) =>
             void act.run(async () => {
-              await recordDirectPayment(instalment.id, {
-                paidOn,
-                ...(reference.trim() ? { reference: reference.trim() } : {}),
-                ...(paper ? { paperId: paper.id } : {}),
-              });
-              setReference('');
-              setPaper(null);
+              await recordDirectPayment(instalment.id, input);
               await onDone();
             })
           }
-        >
-          <p style={cfQuietStyle}>
-            {t('m8DpIntro', {
-              المبلغ: formatMoney(
-                instalment.amount,
-                language,
-                instalment.currency,
-              ),
-            })}
-          </p>
-          <DateField
-            label={t('m8DpDay')}
-            name="paidOn"
-            value={paidOn}
-            onChange={setPaidOn}
-            notFuture
-            required
-          />
-          <TextField
-            label={t('m8DpReference')}
-            hint={t('m8DpReferenceHint')}
-            name="reference"
-            maxLength={120}
-            value={reference}
-            onChange={setReference}
-            testId="direct-payment-reference"
-          />
-          <PaperUpload
-            label={t('m8DpPaper')}
-            name="paper"
-            value={paper}
-            onChange={setPaper}
-            formAddress={formAddress}
-            testId="direct-payment-paper"
-          />
-          <PanelSubmit
-            label={t('m8DpSubmit')}
-            busy={act.busy}
-            testId="direct-payment-submit"
-          />
-        </Form>
+        />
       )}
     </SidePanel>
+  );
+}
+
+interface PaidInstalment {
+  id: string;
+  amount: string;
+  currency: string;
+}
+
+function DirectPaymentForm({
+  instalment,
+  formAddress,
+  busy,
+  onSend,
+}: {
+  instalment: PaidInstalment;
+  formAddress: string;
+  busy: boolean;
+  onSend: (input: Parameters<typeof recordDirectPayment>[1]) => void;
+}) {
+  const { t, language } = useLanguage();
+  const [paidOn, setPaidOn] = useState(() => todayForDateInput());
+  const [reference, setReference] = useState('');
+  const [paper, setPaper] = useState<UploadedPaper | null>(null);
+  return (
+    <Form
+      labels={{
+        paidOn: t('m8DpDay'),
+        reference: t('m8DpReference'),
+        paper: t('m8DpPaper'),
+      }}
+      style={cfFormStyle}
+      onValidSubmit={() =>
+        onSend({
+          paidOn,
+          ...(reference.trim() ? { reference: reference.trim() } : {}),
+          ...(paper ? { paperId: paper.id } : {}),
+        })
+      }
+    >
+      <p style={cfQuietStyle}>
+        {t('m8DpIntro', {
+          المبلغ: formatMoney(instalment.amount, language, instalment.currency),
+        })}
+      </p>
+      <DateField
+        label={t('m8DpDay')}
+        name="paidOn"
+        value={paidOn}
+        onChange={setPaidOn}
+        notFuture
+        required
+      />
+      <TextField
+        label={t('m8DpReference')}
+        hint={t('m8DpReferenceHint')}
+        name="reference"
+        maxLength={120}
+        value={reference}
+        onChange={setReference}
+        testId="direct-payment-reference"
+      />
+      <PaperUpload
+        label={t('m8DpPaper')}
+        name="paper"
+        value={paper}
+        onChange={setPaper}
+        formAddress={formAddress}
+        testId="direct-payment-paper"
+      />
+      <PanelSubmit
+        label={t('m8DpSubmit')}
+        busy={busy}
+        testId="direct-payment-submit"
+      />
+    </Form>
   );
 }

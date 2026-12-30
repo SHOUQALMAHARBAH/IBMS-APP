@@ -14,6 +14,7 @@ import {
 } from '../../lib/provider/office-registration-api';
 import { formatDate, formatMoney } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { announceArrival } from '../../lib/navigation/arrival';
 import { ActForm } from '../ui/ActForm';
 import { Button } from '../ui/Button';
 import { DateField } from '../ui/DateField';
@@ -24,6 +25,7 @@ import { CheckRow } from '../employee/staff-form';
 import { Note } from '../ui/Panels';
 import { financeFormStyle, otherCurrencyStyle } from './invoice.styles';
 import { MeansFields, useMeansFields, useMeansLabels } from './MeansFields';
+import { REPEATED_RECEIPT } from './money-act';
 import {
   asksBarredDeclaration,
   MoneyDeclaration,
@@ -36,9 +38,8 @@ const owedOn = (n: InvoiceInstalment): string =>
     ? n.outstandingAmount
     : fromFils((toFils(n.amount) ?? 0) - (toFils(n.collectedAmount) ?? 0));
 
-/** The api found the same money on the same day: it asks before it is written a second time. */
 const looksRepeated = (err: unknown): boolean =>
-  err instanceof ApiError && err.code === 'RECEIPT_LOOKS_REPEATED';
+  err instanceof ApiError && err.code === REPEATED_RECEIPT;
 
 /**
  * Money received from the customer, on ONE instalment. The one receipt form of the product: the invoice's
@@ -146,6 +147,9 @@ export function ReceiptForm({
             means.clear();
             setRepeated(false);
             setAnother(false);
+            // The next receipt is asked for itself: one declaration covers one act.
+            setBarred(false);
+            declaration.clear();
             await onDone();
             return result;
           },
@@ -317,6 +321,7 @@ export function ReceiptForm({
               <span>{t('m8LawfulBarred')}</span>
               <Link
                 href={`/invoices/${invoice.id}?direct=${instalment.id}`}
+                onClick={announceArrival}
                 data-testid="lawful-direct"
               >
                 {t('m8DpHeading')}

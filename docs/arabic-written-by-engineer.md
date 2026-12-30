@@ -9706,6 +9706,16 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m8ChWritten` | مكتوب |
 | `m8ChHandedOver` | سُلِّم |
 | `m8ChCashed` | صُرف |
+| `m8ChVoided` | أُلغي |
+| `m8ChDoVoid` | ألغِ الشيك |
+| `m8ChVoidReason` | سبب الإلغاء |
+| `m8ChVoidNote` | الشيك الملغى يبقى في القائمة بسببه، ولا يدفع شيئاً. |
+| `m8ChWaitsPayment` | لم يُسجَّل بعد ما دفعه هذا الشيك. سجِّله في التوريد أو المرتجع أو مال المطالبة بمبلغه ورقمه. |
+| `m8ArrivedNotWaiting` | ما رُفعت له هذه الورقة لم يعد ينتظر هذا الإجراء، فلن تُستعمَل. |
+| `m8MeansChequeCollected` | شيك شركة التأمين يُسجَّل بعد أن يحصّله البنك. اكتب يوم التحصيل، لا يوم استلام الشيك. |
+| `m8LawfulBalance` | الطريق السليم: يُدفع الرصيد للعميل، ثم يدفع القسط لشركة التأمين مباشرة. |
+| `m8OtherAnother` | سُجِّلت اليوم حركة بالمبلغ نفسه. هذه حركة ثانية غيرها. |
+| `m8TrClosedShort` | أُقفل باقي الدين. يُورَّد ما دفعه العميل. |
 | `m8ChDoDeposit` | سجِّل الإيداع |
 | `m8ChDoCollect` | سجِّل التحصيل |
 | `m8ChDoReturn` | سجِّل الرجوع |
@@ -9751,6 +9761,14 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `INVOICE_TOTAL_IS_NOT_ITS_THREE_AMOUNTS` (`m8DrTotalNotThree`) | مجموع الفاتورة لا يساوي القسط والضريبة والرسوم معاً. راجع المبالغ الثلاثة ثم أعد المحاولة. |
 | `INSTALMENTS_CANNOT_SHARE_THE_AMOUNTS` (`m8DrInstalmentsCannotShare`) | لا يمكن توزيع القسط والضريبة والرسوم على هذه الدفعات بمبالغها الحالية. عدّل مبالغ الدفعات ثم أعد المحاولة. |
 | `REMITTANCE_DAY_STILL_TO_COME` (`m8DrTransferDayToCome`) | يوم التحويل لم يأتِ بعد. اكتب اليوم الذي خرج فيه المال فعلاً. |
+| `INSTALMENT_WAITS_FOR_A_CHEQUE` (`m8DrWaitsCheque`) | يوجد شيك لهذه الدفعة لم يُحصَّل ولم يُعَد بعد، ومع هذا المبلغ تُدفَع مرّتين. سجّل رجوع الشيك أولاً، أو انتظر حتى يحصّله البنك. |
+| `CHEQUE_HAS_NO_PAYMENT` (`m8DrChequeNoPayment`) | لم تُسجَّل بعد الدفعة التي كُتِب لها هذا الشيك. سجّلها أولاً: توريد لشركة تأمين، أو مرتجع، أو مال مطالبة. |
+| `CHEQUE_PAID_FOR_SOMETHING` (`m8DrChequePaid`) | سُجِّلت دفعة بهذا الشيك، فلا يُلغى. |
+| `CHEQUE_VOID_NEEDS_A_REASON` (`m8DrChequeVoidReason`) | اكتب سبب إلغاء الشيك. |
+| `INSTALMENT_CHANGED_MEANWHILE` (`m8DrInstalmentChanged`) | تغيّرت هذه الدفعة قبل لحظات: أُلغيت فاتورتها أو دفعها العميل لشركة التأمين. حدّث الصفحة وراجعها. |
+| `MONEY_LOOKS_REPEATED` (`m8DrMoneyRepeated`) | سُجِّل المبلغ نفسه في اليوم نفسه من قبل. إن كانت حركة أخرى فأكّد ذلك، وإلا فلا تسجّلها مرّة ثانية. |
+| `INSURER_CHEQUE_NOT_COLLECTED_YET` (`m8DrInsurerCheque`) | الشيك المؤجل ليس مالاً بعد. سجّل المبلغ يوم يحصّله البنك. |
+| `BALANCE_PAYS_DINARS_ONLY` (`m8DrBalanceDinars`) | رصيد العميل بالدينار، وهذه الفاتورة بعملة أخرى. |
 | `MONEY_DAY_STILL_TO_COME` (`m8DrDayToCome`) | هذا اليوم لم يأتِ بعد. اكتب اليوم الذي تحرّك فيه المال فعلاً. |
 | `IBAN_NOT_VALID` (`m8DrIban`) | رقم الآيبان غير صحيح. انقله كما هو على كشف البنك. |
 | `TRUST_ACCOUNT_ALREADY_OPEN` (`m8DrTrustOpen`) | يوجد حساب أمانة مفتوح لهذا النوع من التأمين. أغلقه أولاً ثم سجّل الجديد. |
@@ -9840,7 +9858,9 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `customerPaperKindOther` | ورقة أخرى |
 | `customerPaperKindHint` | صورة الهوية أو جواز السفر تُظهر الرقم الوطني، فلا تُفتح إلا بصلاحية كشفه وبسبب مكتوب. |
 | `customerPaperKindNotSaid` | لم يُحدَّد نوعها |
-| `customerPaperKindNotSaidHint` | إلى أن يُحدَّد نوعها تُعامَل كصورة هوية. يُحدَّد النوع مرة واحدة. |
+| `customerPaperKindNotSaidHint` | إلى أن يُحدَّد نوعها تُعامَل كصورة هوية. من لا يملك صلاحية كشف الرقم الوطني يسجّلها هوية أو جواز سفر فقط. |
+| `customerPaperKindCorrect` | صحّح النوع |
+| `customerPaperKindCorrectHint` | صورة الهوية أو جواز السفر لا تُحوَّل إلى نوع آخر إلا بصلاحية كشف الرقم الوطني. |
 | `customerPaperKindSave` | احفظ النوع |
 | `customerPaperKindSaveError` | تعذر حفظ نوع الورقة. حاول مرة أخرى. |
 | `customerPaperNeedsRevealCode` | هذه الصورة تُظهر الرقم الوطني. فتحها يحتاج صلاحية كشف الرقم الوطني. |
@@ -9851,7 +9871,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `drShareBeneficiaryOnly` | الحصة تُكتب للمستفيد فقط. |
 | `drBeneficiaryShareAllOrNone` | اكتب حصة لكل مستفيد، أو لا تكتب حصة لأي منهم. |
 | `drBeneficiarySharesNotHundred` | مجموع حصص المستفيدين يجب أن يكون 100. |
-| `drCustomerPaperKindAlreadyRecorded` | نوع هذه الورقة مسجَّل من قبل، ولا يُغيَّر. |
+| `drCustomerPaperKindAlreadyRecorded` | غيَّر شخص آخر نوع هذه الورقة قبلك. حدِّث الصفحة وانظر ما سُجِّل. |
 | `iaIntro` | ما يترتّب على الوسيط لكل شركة تأمين — القسط مع ضريبته ورسومه مما حُصِّل من العميل ولم يُورَّد بعد — إلى جانب المبلغ المورَّد حتى تاريخه. والصفوف مرتّبة من الأسوأ أولاً (الالتزام الأقدم غير المورَّد أولاً). |
 | `brIntro` | مقارنة كشف شركة التأمين بسجل الوسيط (القسط مع ضريبته ورسومه). وكل فرق غير صفري يفتح حالة عدم تطابق بالمبلغ الدقيق — ولا يُشطب أبداً. تُدرَس كل حالة وتُغلق بتفسير مكتوب، ولا يُعدَّل الرقم إطلاقاً. |
 | `m11rPartReceipt` | مقبوضات من العملاء |

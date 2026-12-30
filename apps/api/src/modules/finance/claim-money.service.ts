@@ -59,6 +59,7 @@ export class ClaimMoneyService {
     const { rows, total, counts } = await this.repo.list({
       state: query.state ?? 'expected',
       search: query.search,
+      only: query.only,
       skip: window.skip,
       take: window.take,
     });

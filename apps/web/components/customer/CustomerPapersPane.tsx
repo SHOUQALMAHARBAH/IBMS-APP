@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import {
   addCustomerDocument,
+  CUSTOMER_PAPER_KINDS,
   openCustomerDocument,
   sayCustomerDocumentKind,
   type CustomerDocument,
@@ -36,19 +37,32 @@ const CLASSIFICATIONS: readonly DocumentClassification[] = [
   'HIGHLY_CONFIDENTIAL',
 ];
 
+/** They show the national number: the api opens them with the code that reveals it, and a reason. */
+const IDENTITY_KINDS: readonly CustomerPaperKind[] = [
+  'IDENTITY_CARD',
+  'PASSPORT',
+];
+const isIdentity = (kind: CustomerPaperKind | null): boolean =>
+  kind === null || IDENTITY_KINDS.includes(kind);
+
 /**
- * A PAPER NOBODY HAS SAID THE KIND OF — whoever takes the file's papers says it, once.
+ * WHAT A PAPER IS — said where nobody has said it, and corrected where it was said wrongly.
  *
- * Until then it is treated as an identity paper (the api's own default), so a paper filed before
- * the kind was asked is not opened more easily than a picture of the card.
+ * Until it is said the paper is treated as an identity paper (the api's own default). A picture of a
+ * card filed as «another paper» opens to everyone who reads the file, so whoever takes the papers closes
+ * it again. The other way needs the code that shows the number: nobody renames a paper to open it.
  */
 function SayPaperKind({
   customerId,
   documentId,
+  current,
+  canReveal,
   onSaid,
 }: {
   customerId: string;
   documentId: string;
+  current: CustomerPaperKind | null;
+  canReveal: boolean;
   onSaid: () => Promise<void> | void;
 }) {
   const { t } = useLanguage();
@@ -56,6 +70,11 @@ function SayPaperKind({
   const [busy, setBusy] = useState(false);
   const labels = { kind: t('customerPaperKindLabel') };
   const errors = useFieldErrors(labels);
+  const kinds = CUSTOMER_PAPER_KINDS.filter(
+    (k) =>
+      k !== current &&
+      (canReveal || !isIdentity(current) || IDENTITY_KINDS.includes(k)),
+  );
 
   async function say() {
     if (kind === '') return;
@@ -86,7 +105,12 @@ function SayPaperKind({
       <CustomerPaperKindField
         value={kind}
         onChange={setKind}
-        hint={t('customerPaperKindNotSaidHint')}
+        hint={t(
+          current === null
+            ? 'customerPaperKindNotSaidHint'
+            : 'customerPaperKindCorrectHint',
+        )}
+        kinds={kinds}
         error={errors.fieldError('kind')}
         testId={`customer-paper-kind-${documentId}`}
       />
@@ -112,6 +136,7 @@ export function CustomerPapersPane({
 }) {
   const { t } = useLanguage();
   const [adding, setAdding] = useState(false);
+  const [correcting, setCorrecting] = useState<string | null>(null);
   const [paper, setPaper] = useState<UploadedPaper | null>(null);
   const [classification, setClassification] =
     useState<DocumentClassification>('CONFIDENTIAL');
@@ -191,15 +216,31 @@ export function CustomerPapersPane({
                 testId={`customer-paper-open-${d.id}`}
               />
             )}
-            {canAdd &&
-            d.category === 'CUSTOMER_PAPER' &&
-            d.customerPaperKind === null ? (
+            {!(canAdd || canReveal) ||
+            d.category !== 'CUSTOMER_PAPER' ? null : d.customerPaperKind ===
+                null || correcting === d.id ? (
               <SayPaperKind
+                key={d.customerPaperKind}
                 customerId={customerId}
                 documentId={d.id}
-                onSaid={onAdded}
+                current={d.customerPaperKind}
+                canReveal={canReveal}
+                onSaid={async () => {
+                  setCorrecting(null);
+                  await onAdded();
+                }}
               />
-            ) : null}
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => setCorrecting(d.id)}
+                data-testid={`customer-paper-kind-correct-${d.id}`}
+              >
+                {t('customerPaperKindCorrect')}
+              </Button>
+            )}
           </div>
         ))}
       </Card>

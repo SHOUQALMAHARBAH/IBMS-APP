@@ -360,6 +360,8 @@ export function recordOtherMovement(input: {
   reference?: string;
   meansParty?: string;
   reason: string;
+  /** The same movement was written today, and this is another one. */
+  anotherPayment?: boolean;
 }): Promise<{ voucherId: string; voucherNumber: string }> {
   return apiPost('/trust-account/other-movements', input);
 }
@@ -431,7 +433,8 @@ export type ChequeStatus =
   | 'RETURNED'
   | 'WRITTEN'
   | 'HANDED_OVER'
-  | 'CASHED';
+  | 'CASHED'
+  | 'VOIDED';
 export type ChequeDue = 'OVERDUE' | 'TODAY' | 'SOON' | 'LATER';
 export type ChequeDirection = 'INCOMING' | 'OUTGOING';
 
@@ -604,6 +607,8 @@ export interface UnpaidPage extends Paged<UnpaidPremium> {
 export function listUnpaidPremiums(input: {
   state: UnpaidState;
   search?: string;
+  /** One record by itself, on whatever page of the list it stands. */
+  only?: string;
   page: number;
   pageSize: number;
 }): Promise<UnpaidPage> {
@@ -690,6 +695,8 @@ export interface ClaimMoneyPage extends Paged<ClaimMoneyRow> {
 export function listClaimMoney(input: {
   state: ClaimMoneyState;
   search?: string;
+  /** One record by itself, on whatever page of the list it stands. */
+  only?: string;
   page: number;
   pageSize: number;
 }): Promise<ClaimMoneyPage> {
@@ -780,6 +787,8 @@ export interface RefundPage extends Paged<RefundRow> {
 export function listRefunds(input: {
   state: RefundState;
   search?: string;
+  /** One record by itself, on whatever page of the list it stands. */
+  only?: string;
   page: number;
   pageSize: number;
 }): Promise<RefundPage> {
@@ -825,7 +834,13 @@ export function listRefundInstalments(id: string): Promise<OwedInstalment[]> {
 }
 export function spendRefundBalance(
   id: string,
-  input: { invoiceId: string; instalmentId: string; amount: string },
+  input: {
+    invoiceId: string;
+    instalmentId: string;
+    amount: string;
+    /** The same money was received today, and this is another payment. */
+    anotherPayment?: boolean;
+  } & Partial<MoneyDeclarationInput>,
 ): Promise<RefundRow> {
   return apiPost(`/refunds/${at(id)}/balance-uses`, input);
 }

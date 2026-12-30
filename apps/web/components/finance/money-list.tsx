@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import type { ReadonlyURLSearchParams } from 'next/navigation';
 import type { Paged } from '../../lib/finance/money-api';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatNumber } from '../../lib/i18n/format';
@@ -14,6 +15,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { CustomerNameSearch } from '../broker-relations/shared';
 import { cfRowStyle, cfStackStyle } from '../claim/claim-follow.styles';
+import { OpenForUnsavedPaper } from '../paper/OfferedPapers';
 import { Button, EmptyState, ErrorState, SkeletonList } from '../ui';
 import { Pagination } from '../ui/Pagination';
 import {
@@ -46,27 +48,31 @@ export function useMoneyData<T>(
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const asked = useRef(0);
+  // An act that ends after another tab was opened reads that tab, and not the one it began on.
+  const newest = useRef(fetcher);
 
   const reload = useCallback(async () => {
     const mine = ++asked.current;
+    const ask = newest.current;
     setBusy(true);
     try {
-      const data = await fetcher();
+      const data = await ask();
       if (mine !== asked.current) return;
-      setAnswer({ fetcher, data });
+      setAnswer({ fetcher: ask, data });
       setFailed(null);
     } catch (err) {
       if (mine === asked.current) setFailed(actionErrorText(err, t, failKey));
     } finally {
       if (mine === asked.current) setBusy(false);
     }
-  }, [fetcher, t, failKey]);
+  }, [t, failKey]);
 
   useEffect(() => {
+    newest.current = fetcher;
     void (async () => {
       await reload();
     })();
-  }, [reload]);
+  }, [fetcher, reload]);
 
   return {
     data: answer?.data ?? null,
@@ -76,6 +82,37 @@ export function useMoneyData<T>(
     busy,
     reload,
   };
+}
+
+/**
+ * The bell opened a list for ONE record's form. The record is read by itself, whatever page of the list
+ * it stands on, and handed to the screen, which keeps it: the address forgets the paper the moment it is
+ * used, and the form stays open all the same. `null` says that it does not wait for that act any more.
+ */
+export function OpenForRecord<T>({
+  read,
+  onFound,
+}: {
+  /** `null` where the address names no record of this list. */
+  read: (address: ReadonlyURLSearchParams) => Promise<{ items: T[] }> | null;
+  onFound: (record: T | null, address: ReadonlyURLSearchParams) => void;
+}) {
+  const newest = useRef(0);
+  return (
+    <OpenForUnsavedPaper
+      onArrive={(address) => {
+        const mine = ++newest.current;
+        void read(address)?.then(
+          (found) => {
+            if (mine === newest.current)
+              onFound(found.items[0] ?? null, address);
+          },
+          // Not answered: the list stands, and the bell still rings for the paper.
+          () => undefined,
+        );
+      }}
+    />
+  );
 }
 
 /** A failed read, with the button that asks again. */

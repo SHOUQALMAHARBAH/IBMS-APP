@@ -117,6 +117,7 @@ export class RefundMoneyRepository {
   async list(input: {
     state: RefundMoneyState;
     search?: string;
+    only?: string;
     skip: number;
     take: number;
   }): Promise<{
@@ -149,7 +150,10 @@ export class RefundMoneyRepository {
       this.prisma.client.refund.count({ where: where(state) });
     const [rows, toPay, kept, paid] = await Promise.all([
       this.prisma.client.refund.findMany({
-        where: where(input.state),
+        where: {
+          ...where(input.state),
+          ...(input.only ? { id: input.only } : {}),
+        },
         include: REFUND_MONEY_INCLUDE,
         orderBy: [
           input.state === 'paid' ? { paidAt: 'desc' } : { createdAt: 'asc' },
@@ -163,7 +167,11 @@ export class RefundMoneyRepository {
       count('paid'),
     ]);
     const counts = { to_pay: toPay, kept, paid };
-    return { rows, total: counts[input.state], counts };
+    return {
+      rows,
+      total: input.only ? rows.length : counts[input.state],
+      counts,
+    };
   }
 
   /**

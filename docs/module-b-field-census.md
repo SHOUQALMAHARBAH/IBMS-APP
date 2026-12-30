@@ -13,10 +13,10 @@ forty-five fields. A list shorter than the message it came from goes green about
 | figure | count |
 |---|---|
 | text controls on screens | 740 |
-| distinct fields | 541 |
+| distinct fields | 542 |
 | decided `pick-list ✓` (done) | 187 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 352 |
+| decided `free text` | 353 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -487,6 +487,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `quoteInsurerLabel` | pick-list ✓ | components/quotation/QuotationsSection | already a pick-list, fed from data |
 | `quoteLiabilityLimitLabel` | free text | components/quotation/QuotationsSection | a term of THIS contract, copied from the policy the insurer issued. ⚠️ Recorded for module 6 rather than picked: decision 175 puts the sums insured, the perils and the extensions on the QUOTE so policy checking can compare them, and «الأخطار والتوسعات قوائم» is that module's own note — a list invented here would be a second vocabulary for the same terms |
 | `quoteNegotiationNotesLabel` | free text | components/quotation/QuotationsSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
+| `rcRenewalReferenceLabel` | free text | /regulatory-compliance | a figure or a number copied from the paper in the employee's hand: the amount on a cheque, on a payment or on the insurer's credit, the bank's own reference, and the share of a beneficiary as the customer gave it. A closed set of any of them would be this product inventing it. |
 | `rdNoticeHoldLabel` | pick-list ✓ | /retention-disposal | already a pick-list, fed from data |
 | `rdReasonAria` | free text | /retention-disposal | a legal hold's own scope and reason, in the words of the person who places it — which case, which investigation. ⚠️ They were raw boxes until module 3 made them `Field`s, which is when this census first saw them; what a hold is ABOUT (a category, a person) is chosen by name. |
 | `rdScopeAria` | free text | /retention-disposal | a legal hold's own scope and reason, in the words of the person who places it — which case, which investigation. ⚠️ They were raw boxes until module 3 made them `Field`s, which is when this census first saw them; what a hold is ABOUT (a category, a person) is chosen by name. |

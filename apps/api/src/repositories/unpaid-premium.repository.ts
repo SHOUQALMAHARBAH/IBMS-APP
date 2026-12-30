@@ -103,6 +103,7 @@ export class UnpaidPremiumRepository {
   async list(input: {
     state: UnpaidState;
     search?: string;
+    only?: string;
     today: Date;
     skip: number;
     take: number;
@@ -139,7 +140,10 @@ export class UnpaidPremiumRepository {
       this.prisma.client.invoiceInstalment.count({ where: where(state) });
     const [rows, owed, waiting, closed, closedTotal] = await Promise.all([
       this.prisma.client.invoiceInstalment.findMany({
-        where: where(input.state),
+        where: {
+          ...where(input.state),
+          ...(input.only ? { id: input.only } : {}),
+        },
         include: UNPAID_INCLUDE,
         orderBy: [
           input.state === 'closed'
@@ -156,7 +160,12 @@ export class UnpaidPremiumRepository {
       closedUncollectedTotal(this.prisma.client),
     ]);
     const counts = { owed, waiting, closed };
-    return { rows, total: counts[input.state], counts, closedTotal };
+    return {
+      rows,
+      total: input.only ? rows.length : counts[input.state],
+      counts,
+      closedTotal,
+    };
   }
 
   /** What one customer still owes, nearest day first. */

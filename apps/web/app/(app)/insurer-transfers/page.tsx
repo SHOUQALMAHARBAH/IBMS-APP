@@ -1,11 +1,12 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { usePickedSinceArrival } from '../../../lib/navigation/arrival';
 import { SettingsPage } from '../../../components/templates';
 import { ErrorState } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
@@ -28,8 +29,7 @@ function InsurerTransfersScreen() {
   const { t } = useLanguage();
   const address = useSearchParams();
   // The bell's link opens on what it counted; «اعرض كل الأقساط» lifts it for this visit.
-  const [liftedFor, setLiftedFor] = useState<string | null>(null);
-  const arrival = address.toString();
+  const [lifted, setLifted] = usePickedSinceArrival<true>();
   if (!user) return null;
 
   return (
@@ -46,8 +46,8 @@ function InsurerTransfersScreen() {
           data-testid="insurer-transfers-page"
         >
           <InsurerTransferBoard
-            pressingOnly={address.has('due') && liftedFor !== arrival}
-            onShowAll={() => setLiftedFor(arrival)}
+            pressingOnly={address.has('due') && lifted === null}
+            onShowAll={() => setLifted(true)}
           />
         </SettingsPage>
       ) : (

@@ -107,6 +107,7 @@ export class RefundService {
     const { rows, total, counts } = await this.refunds.list({
       state: query.state ?? 'to_pay',
       search: query.search,
+      only: query.only,
       skip: window.skip,
       take: window.take,
     });

@@ -1,11 +1,13 @@
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { uploadFitnessPaper } from '../../lib/staff/employee-fitness-api';
 import { Button, Field, Select, TextArea, TextInput } from '../ui';
+import { FieldError } from '../ui/Field';
+import { useFieldError } from '../ui/form-errors';
 import { sfCheckBoxStyle, sfCheckRowStyle } from './staff-file.styles';
 
 // MODULE 16 — the boxes the panels of an employee's file are built from.
@@ -183,19 +185,26 @@ export function CheckRow({
   children: ReactNode;
   testId: string;
 }) {
+  const id = useId();
+  const refused = useFieldError(name);
   return (
-    <label style={sfCheckRowStyle}>
-      <input
-        type="checkbox"
-        name={name}
-        required={required}
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        style={sfCheckBoxStyle}
-        data-testid={testId}
-      />
-      <span>{children}</span>
-    </label>
+    <>
+      <label style={sfCheckRowStyle}>
+        <input
+          type="checkbox"
+          name={name}
+          required={required}
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+          style={sfCheckBoxStyle}
+          data-testid={testId}
+          aria-invalid={refused ? true : undefined}
+          aria-describedby={refused ? id : undefined}
+        />
+        <span>{children}</span>
+      </label>
+      {refused ? <FieldError id={id}>{refused}</FieldError> : null}
+    </>
   );
 }
 

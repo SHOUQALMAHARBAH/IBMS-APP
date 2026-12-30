@@ -17,6 +17,7 @@ import type {
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import { usePickedSinceArrival } from '../../../lib/navigation/arrival';
 
 const STATES = ['due', 'waiting', 'returned', 'done'] as const;
 const TAB_LABEL: Record<ChequeState, TranslationKey> = {
@@ -43,9 +44,9 @@ function ChequesScreen() {
   const address = useSearchParams();
   const customerId = address.get('customer') ?? '';
   const instalmentId = address.get('instalment') ?? '';
-  const [state, setState] = useState<ChequeState>(
-    () => STATES.find((s) => s === address.get('state')) ?? 'waiting',
-  );
+  const [picked, setState] = usePickedSinceArrival<ChequeState>();
+  const state =
+    picked ?? STATES.find((s) => s === address.get('state')) ?? 'waiting';
   // «سجِّل الشيك» on an invoice arrives with the customer and the instalment, and opens the form.
   const [recording, setRecording] = useState<ChequeDirection | null>(() =>
     customerId === '' ? null : 'INCOMING',

@@ -30,8 +30,16 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
  */
 const GUARD = 'unsavedPaperGuard';
 const askTheBrowser = (event: BeforeUnloadEvent) => event.preventDefault();
-const isOnGuardEntry = () =>
-  Boolean((window.history.state as Record<string, unknown> | null)?.[GUARD]);
+/** On the page's own entry, under one of ours: which of ours. */
+const BELOW = 'unsavedPaperBelow';
+const markOf = (key: typeof GUARD | typeof BELOW): string | null => {
+  const mark = (window.history.state as Record<string, unknown> | null)?.[key];
+  return typeof mark === 'string' ? mark : null;
+};
+const stateWith = (mark: Record<string, string>) => ({
+  ...(window.history.state as object | null),
+  ...mark,
+});
 
 export function UnsavedPaperLeaveGuard() {
   const { t } = useLanguage();
@@ -81,25 +89,35 @@ export function UnsavedPaperLeaveGuard() {
       leaveOrAsk(null, () => router.push(`${to.pathname}${to.search}${to.hash}`));
     };
 
-    /* Whether an entry of ours stands above the page's own. */
-    let guarded = false;
+    /* Our entries that «back» has not met yet. The page's own entry is marked with the one that stands
+       above it, so an entry left behind by an earlier form is told from the page the reader goes to
+       next, and never makes one press of «back» leave two screens. */
+    const standing = new Set<string>();
+    let made = 0;
     const guard = () => {
+      const mark = `${Date.now()}-${++made}`;
+      const here = window.location.href;
+      window.history.replaceState(stateWith({ [BELOW]: mark }), '', here);
       window.history.pushState(
-        { ...(window.history.state as object | null), [GUARD]: true },
+        stateWith({ [BELOW]: '', [GUARD]: mark }),
         '',
-        window.location.href,
+        here,
       );
-      guarded = true;
+      standing.add(mark);
     };
     const onHeldChange = () => {
-      const holding = unsavedPapersWithin(null).length > 0;
-      if (holding) window.addEventListener('beforeunload', askTheBrowser);
-      else window.removeEventListener('beforeunload', askTheBrowser);
-      if (holding && !guarded) guard();
+      if (unsavedPapersWithin(null).length === 0) {
+        window.removeEventListener('beforeunload', askTheBrowser);
+        return;
+      }
+      window.addEventListener('beforeunload', askTheBrowser);
+      const mine = markOf(GUARD);
+      if (mine === null) guard();
+      else standing.add(mine);
     };
     const onBack = () => {
-      if (!guarded || isOnGuardEntry()) return;
-      guarded = false;
+      const met = markOf(BELOW);
+      if (met === null || !standing.delete(met)) return;
       // Nothing is held any more: the entry of ours is stepped over, and «back» does what it meant.
       if (unsavedPapersWithin(null).length === 0) {
         window.history.back();
@@ -107,7 +125,7 @@ export function UnsavedPaperLeaveGuard() {
       }
       guard();
       leaveOrAsk(null, () => {
-        guarded = false;
+        standing.clear();
         window.history.go(-2);
       });
     };
@@ -158,10 +176,13 @@ export function UnsavedPaperLeaveGuard() {
     }
   };
 
+  // A paper that stands outside any form has nothing to be sent by: it is not offered a save that saves nothing.
+  const sends = question.papers.some((paper) => paper.node()?.closest('form'));
+
   return (
     <ConfirmDialog
       open
-      tone="primary"
+      tone={sends ? 'primary' : 'danger'}
       heading={t('unsavedPaperLeaveHeading')}
       body={
         <>
@@ -174,10 +195,10 @@ export function UnsavedPaperLeaveGuard() {
           ) : null}
         </>
       }
-      confirmLabel={t('unsavedPaperLeaveSave')}
-      alternativeLabel={t('unsavedPaperLeaveDelete')}
+      confirmLabel={t(sends ? 'unsavedPaperLeaveSave' : 'unsavedPaperLeaveDelete')}
+      alternativeLabel={sends ? t('unsavedPaperLeaveDelete') : undefined}
       cancelLabel={t('unsavedPaperLeaveStay')}
-      onConfirm={save}
+      onConfirm={sends ? save : () => void leaveAndDelete()}
       onAlternative={() => void leaveAndDelete()}
       onCancel={stay}
       busy={busy}

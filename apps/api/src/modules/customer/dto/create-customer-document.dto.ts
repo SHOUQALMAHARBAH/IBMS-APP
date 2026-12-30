@@ -32,7 +32,7 @@ export class CreateCustomerDocumentDto {
   kind?: CustomerPaperKind;
 }
 
-/** What a paper filed before the kind existed is, said once by whoever captures the file. */
+/** What a paper of the file is. */
 export class SayCustomerPaperKindDto {
   @IsIn(CUSTOMER_PAPER_KINDS)
   kind!: CustomerPaperKind;

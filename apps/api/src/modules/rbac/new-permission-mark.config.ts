@@ -961,6 +961,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
     'trust-account.manage': {
       screen: '/trust-account',
       routes: [
+        'GET /insurers/search',
         'GET /money-settings/payment-means',
         'POST /trust-account/accounts',
         'POST /trust-account/accounts/:id/closing',
@@ -984,6 +985,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
     'cheque.record': {
       screen: '/cheques',
       routes: [
+        'GET /insurers/search',
         'DELETE /papers/:id',
         'GET /cheques',
         'GET /cheques/:id/picture',

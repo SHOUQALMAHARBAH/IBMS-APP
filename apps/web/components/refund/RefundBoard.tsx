@@ -33,18 +33,28 @@ import {
   cfRowStyle,
   cfStackStyle,
 } from '../claim/claim-follow.styles';
-import { ChoiceField, PanelSubmit } from '../employee/staff-form';
+import { CheckRow, ChoiceField, PanelSubmit } from '../employee/staff-form';
 import {
   MeansFields,
   useMeansFields,
   useMeansLabels,
 } from '../finance/MeansFields';
-import { useInsurerWord, useMoneyAct } from '../finance/money-act';
+import {
+  BARRED_PREMIUM,
+  MoneyDeclaration,
+  useMoneyDeclaration,
+} from '../finance/MoneyDeclaration';
+import {
+  REPEATED_RECEIPT,
+  useInsurerWord,
+  useMoneyAct,
+} from '../finance/money-act';
 import {
   MoneyFacts,
   MoneyList,
   MoneyLoadFailed,
   MONEY_PAGE_SIZE,
+  OpenForRecord,
   StateButtons,
   useMoneyData,
   usePageOf,
@@ -85,16 +95,15 @@ const HEADING = {
  * is paid it, or asks the office to keep it, with his signed consent. ⛔ It is never taken off his next
  * premium in one figure: a kept balance that pays an instalment is two movements.
  */
-export function RefundBoard({ keepPaperFor }: { keepPaperFor: string | null }) {
+export function RefundBoard() {
   const { t, language } = useLanguage();
   const [state, setState] = useState<RefundState>('to_pay');
   const [search, setSearch] = useState('');
   const [page, setPage] = usePageOf(state);
-  const [picked, setPicked] = useState<{
+  const [panel, setPanel] = useState<{
     act: RefundAct;
     row: RefundRow;
   } | null>(null);
-  const [answered, setAnswered] = useState(false);
   const act = useMoneyAct('m8RfFailed');
   const gate = useScreeningWarningGate();
   const fetcher = useCallback(
@@ -102,16 +111,11 @@ export function RefundBoard({ keepPaperFor }: { keepPaperFor: string | null }) {
     [state, search, page],
   );
   const { data, failed, busy, reload } = useMoneyData(fetcher, 'm8RfLoadError');
-  const arrived =
-    keepPaperFor === null || answered
-      ? undefined
-      : data?.items.find((r) => r.id === keepPaperFor);
-  const panel =
-    picked ?? (arrived ? { act: 'keep' as const, row: arrived } : null);
-  const close = () => {
-    setPicked(null);
-    setAnswered(true);
+  const open = (next: { act: RefundAct; row: RefundRow }) => {
+    act.start();
+    setPanel(next);
   };
+  const close = () => setPanel(null);
   const done = (text: string) => {
     close();
     act.say(text);
@@ -120,6 +124,20 @@ export function RefundBoard({ keepPaperFor }: { keepPaperFor: string | null }) {
 
   return (
     <div style={cfStackStyle}>
+      {/* The bell: his signed consent was uploaded and not saved. */}
+      <OpenForRecord
+        read={(address) => {
+          const only = address.get('keep');
+          return only === null
+            ? null
+            : listRefunds({ state: 'to_pay', only, page: 0, pageSize: 1 });
+        }}
+        onFound={(row) =>
+          row === null
+            ? act.say(t('m8ArrivedNotWaiting'))
+            : open({ act: 'keep', row })
+        }
+      />
       <StateButtons
         label={t('m8RfShow')}
         value={state}
@@ -164,10 +182,7 @@ export function RefundBoard({ keepPaperFor }: { keepPaperFor: string | null }) {
             <RefundCard
               key={row.id}
               row={row}
-              onOpen={(what) => {
-                act.setError(null);
-                setPicked({ act: what, row });
-              }}
+              onOpen={(what) => open({ act: what, row })}
             />
           ))
         }
@@ -234,6 +249,7 @@ export function RefundBoard({ keepPaperFor }: { keepPaperFor: string | null }) {
             key={panel.row.id}
             row={panel.row}
             busy={act.busy}
+            asked={act.asked}
             onSend={(input) =>
               void act.run(async () => {
                 await spendRefundBalance(panel.row.id, input);
@@ -437,7 +453,7 @@ function CreditForm({
   const { t, language } = useLanguage();
   const [parts, setParts] = useState({ premium: '', tax: '', fees: '' });
   const [occurredOn, setOccurredOn] = useState(() => todayForDateInput());
-  const means = useMeansFields('in');
+  const means = useMeansFields('insurer');
   const labels = {
     premium: t('m8SharePremium'),
     tax: t('m8ShareTax'),
@@ -601,10 +617,13 @@ function KeepForm({
 function SpendForm({
   row,
   busy,
+  asked,
   onSend,
 }: {
   row: RefundRow;
   busy: boolean;
+  /** What the api asked before it writes: the same money again, or a premium a broker does not receive. */
+  asked: readonly string[];
   onSend: (input: Parameters<typeof spendRefundBalance>[1]) => void;
 }) {
   const { t, language } = useLanguage();
@@ -612,6 +631,10 @@ function SpendForm({
   const { data, failed, reload } = useMoneyData(fetcher, 'm8RfOwedFailed');
   const [instalmentId, setInstalmentId] = useState('');
   const [amount, setAmount] = useState('');
+  const [another, setAnother] = useState(false);
+  const declaration = useMoneyDeclaration();
+  const repeated = asked.includes(REPEATED_RECEIPT);
+  const barred = asked.includes(BARRED_PREMIUM);
   if (failed) {
     return <MoneyLoadFailed title={failed} onRetry={() => void reload()} />;
   }
@@ -640,6 +663,8 @@ function SpendForm({
             invoiceId: chosen.invoiceId,
             instalmentId: chosen.instalmentId,
             amount: amount.trim(),
+            ...(repeated && another ? { anotherPayment: true } : {}),
+            ...(barred ? declaration.input() : {}),
           });
         }
       }}
@@ -689,8 +714,26 @@ function SpendForm({
           />
         )}
       </Field>
+      {repeated ? (
+        <CheckRow
+          name="anotherPayment"
+          required
+          checked={another}
+          onChange={setAnother}
+          testId="refund-spend-another"
+        >
+          {t('m8RcAnother')}
+        </CheckRow>
+      ) : null}
+      {barred ? (
+        <MoneyDeclaration
+          name="barred-premium"
+          state={declaration}
+          lawfulWay={<span>{t('m8LawfulBalance')}</span>}
+        />
+      ) : null}
       <PanelSubmit
-        label={t('m8RfSpendSubmit')}
+        label={t(barred ? 'm8DecSubmit' : 'm8RfSpendSubmit')}
         busy={busy}
         testId="refund-spend-submit"
       />

@@ -66,6 +66,7 @@ export class ClaimMoneyRepository {
   async list(input: {
     state: ClaimMoneyState;
     search?: string;
+    only?: string;
     skip: number;
     take: number;
   }) {
@@ -104,7 +105,10 @@ export class ClaimMoneyRepository {
       this.prisma.client.claim.count({ where: where(state) });
     const [rows, expected, held, done] = await Promise.all([
       this.prisma.client.claim.findMany({
-        where: where(input.state),
+        where: {
+          ...where(input.state),
+          ...(input.only ? { id: input.only } : {}),
+        },
         select: CLAIM_MONEY_SELECT,
         orderBy: [
           input.state === 'held'
@@ -122,7 +126,11 @@ export class ClaimMoneyRepository {
       count('done'),
     ]);
     const counts = { expected, held, done };
-    return { rows, total: counts[input.state], counts };
+    return {
+      rows,
+      total: input.only ? rows.length : counts[input.state],
+      counts,
+    };
   }
 
   /** Straight from the insurer to him: a fact. ⛔ No movement, no paper number. */

@@ -17,7 +17,6 @@ import { RecordPage } from '../../../../components/templates';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { Ltr } from '../../../../components/ui/Ltr';
 import { DirectPaymentPanel } from '../../../../components/finance/DirectPaymentPanel';
-import { OpenForUnsavedPaper } from '../../../../components/paper/OfferedPapers';
 import { InvoiceMoneyCards } from '../../../../components/finance/InvoiceMoneyCards';
 import { InvoiceCollectionControls } from '../../../../components/finance/InvoiceCollectionControls';
 import {
@@ -44,6 +43,7 @@ import { refusalSentence } from '../../../../lib/i18n/field-error';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { insurerDisplayName } from '../../../../lib/i18n/names';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
+import { usePickedSinceArrival } from '../../../../lib/navigation/arrival';
 
 /**
  * MODULE 7 — ONE INVOICE. Its number, its gross figures, what was paid on it and what went to the
@@ -63,7 +63,12 @@ export default function InvoicePage() {
   const [cancelling, setCancelling] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   // The instalment the customer paid the insurer himself; the declaration of a barred kind links to it.
-  const [directFor, setDirectFor] = useState<string | null>(() => address.get('direct'));
+  const [directPicked, setDirectPicked] = usePickedSinceArrival<{
+    id: string | null;
+  }>();
+  const directFor = directPicked ? directPicked.id : address.get('direct');
+  const setDirectFor = (instalmentId: string | null) =>
+    setDirectPicked({ id: instalmentId });
   const [toast, setToast] = useState<string | null>(null);
   const [toastToken, setToastToken] = useState(0);
 
@@ -371,9 +376,6 @@ export default function InvoicePage() {
               ]}
             />
           </Card>
-          <OpenForUnsavedPaper
-            onArrive={(address) => setDirectFor(address.get('direct'))}
-          />
           <InvoiceMoneyCards
             invoice={invoice}
             onPaidDirect={

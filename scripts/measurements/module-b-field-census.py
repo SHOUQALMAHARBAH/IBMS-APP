@@ -1203,7 +1203,7 @@ _free(
     "payment or on the insurer's credit, the bank's own reference, and the share of a beneficiary as "
     "the customer gave it. A closed set of any of them would be this product inventing it.",
     "m7InsColAmount",
-    "m8MeansReference",
+    "m8MeansReference", "rcRenewalReferenceLabel",
     "m7PartyShare",
 )
 _free(

@@ -47,6 +47,12 @@ export class ClaimMoneyQueryDto {
   @Min(1)
   @Max(200)
   pageSize?: number;
+
+  /** One record by itself: the bell opens its form whatever page of the list it stands on. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsUUID()
+  only?: string;
 }
 
 export class ClaimPaidDirectDto {

@@ -289,6 +289,13 @@ export function ChequeBoard({
                           {t(CHEQUE_STEP_LABEL[to])}
                         </Button>
                       ))}
+                      {c.direction === 'OUTGOING' &&
+                      c.voucherNumber === null &&
+                      c.nextSteps.length > 0 ? (
+                        <p style={cfQuietStyle} data-cheque-unpaid="">
+                          {t('m8ChWaitsPayment')}
+                        </p>
+                      ) : null}
                       {c.hasPicture ? (
                         <StoredFileButton
                           label={t('m8ChOpenPicture')}
@@ -368,14 +375,17 @@ function StepForm({
   const [occurredOn, setOccurredOn] = useState(() => todayForDateInput());
   const [reason, setReason] = useState('');
   const returned = to === 'RETURNED';
+  const voided = to === 'VOIDED';
+  const saysWhy = returned || voided;
+  const reasonLabel = t(voided ? 'm8ChVoidReason' : 'm8ChReturnReason');
   return (
     <Form
-      labels={{ occurredOn: t('m8ColDay'), reason: t('m8ChReturnReason') }}
+      labels={{ occurredOn: t('m8ColDay'), reason: reasonLabel }}
       style={cfFormStyle}
       onValidSubmit={() =>
         onSend({
           occurredOn,
-          ...(returned ? { reason: reason.trim() } : {}),
+          ...(saysWhy ? { reason: reason.trim() } : {}),
         })
       }
     >
@@ -388,7 +398,11 @@ function StepForm({
       {to === 'COLLECTED' ? (
         <p style={cfQuietStyle}>{t('m8ChCollectNote')}</p>
       ) : null}
-      {returned ? <p style={cfQuietStyle}>{t('m8ChReturnNote')}</p> : null}
+      {saysWhy ? (
+        <p style={cfQuietStyle}>
+          {t(voided ? 'm8ChVoidNote' : 'm8ChReturnNote')}
+        </p>
+      ) : null}
       <DateField
         label={t('m8ColDay')}
         name="occurredOn"
@@ -398,9 +412,9 @@ function StepForm({
         notFuture
         required
       />
-      {returned ? (
+      {saysWhy ? (
         <NoteField
-          label={t('m8ChReturnReason')}
+          label={reasonLabel}
           name="reason"
           required
           value={reason}

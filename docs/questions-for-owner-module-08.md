@@ -38,7 +38,7 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 15 | A cheque payable today, is it money when it is received? | **No. Every cheque is money only when the bank collects it**, not the post-dated one alone. |
 | 16 | A cheque in another currency | **Not accepted.** Dinars only. |
 | 17 | How early does the cheque's alert come? | **Three days before its date, and on it.** The office changes it in its durations table. |
-| 18 | A cheque received as a claim's money, as an insurer's credit or for another purpose | **Recorded on the day it was received**, because it covers no instalment that would read as paid. |
+| 18 | A cheque received as a claim's money or as an insurer's credit | **Recorded on the day the bank collected it**, and a post-dated one is not offered. The screen says so. |
 
 ## An unpaid premium
 
@@ -55,6 +55,7 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 22 | The office pays the customer before the insurer returned the money | **Allowed and shown**, not refused. |
 | 23 | The insurer credits another figure than the one that was approved | **The insurer's figure becomes the refund's**, and an approval given for the old figure is asked again. |
 | 24 | Keeping the refund as the customer's balance | **Needs the insurer's credit first and the customer's signed consent.** It may be used in part, and the rest paid out. |
+| 32 | A claim whose money comes in two parts | **One claim takes one payment.** A second part is not recorded today; say if insurers pay you in parts and it will be built. |
 | 25 | The mandate to collect claim money | **The warning of module 4 is used, once for a claim.** Work without a mandate is recorded and not held. |
 
 ## Papers and what is kept
@@ -65,6 +66,7 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 27 | An unsaved paper while a court hold may cover its customer | **It is not deleted.** |
 | 28 | An old paper in a customer's file whose kind was never recorded | **Treated as an identity paper**: it asks for the code and the reason until somebody says what it is. |
 | 29 | A former customer's data is erased. What stays of his cheques and numbered papers? | **The number, the bank and the figures.** The holder's name and whatever was typed are written over. |
+| 33 | The bank's own statement carries names of payers. When one of them is erased, what of the statement? | **The bank's file and its lines stay as the bank wrote them** until the period of the accounts ends: they are a record the law asks for (art. 17/أ/٨), one file names many people, and only who holds `trust-account.read` opens them. |
 | 30 | A legal figure of the office's own that was filled by mistake | **It is not declared again from its screen**; its earlier values are read there. |
 
 ## For another module

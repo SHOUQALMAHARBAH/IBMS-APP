@@ -369,34 +369,42 @@ describe('the picture of an identity card or a passport (module 8, decision 241/
       'NATIONAL_ID_REVEAL_NEEDS_PERMISSION',
     ]);
 
-    // Said by whoever captures the file, once; nobody renames a paper to open it.
+    // ⛔ Nobody renames a paper to open it: taking it out of the identity papers needs the same code.
+    const needsCode = 'NATIONAL_ID_REVEAL_NEEDS_PERMISSION';
     await call('post', paper.kind, auditor, 403, { kind: 'OTHER' });
     await call('post', paper.kind, sales, 400, { kind: 'A_LETTER' });
+    for (const kind of ['COMMERCIAL_REGISTER', 'OTHER']) {
+      const refused = await call('post', paper.kind, sales, 403, { kind });
+      expect(refused.code).toBe(needsCode);
+    }
     const said = await call<{
       customerPaperKind: string;
       opensWithReason: boolean;
-    }>('post', paper.kind, sales, 201, { kind: 'COMMERCIAL_REGISTER' });
+    }>('post', paper.kind, compliance, 201, { kind: 'COMMERCIAL_REGISTER' });
     expect(said).toMatchObject({
       customerPaperKind: 'COMMERCIAL_REGISTER',
       opensWithReason: false,
     });
     expect((await read(paper.content, sales)).status).toBe(200);
-    const again = await call('post', paper.kind, sales, 409, {
-      kind: 'OTHER',
-    });
-    expect(again.code).toBe('CUSTOMER_PAPER_KIND_ALREADY_RECORDED');
-    expect(
-      await prisma.auditLogEntry.count({
-        where: { entityId: paper.paperId, action: 'UPDATE', userId: sales.id },
-      }),
-    ).toBe(1);
+    // Between two papers that show no number nothing opens or closes.
+    await call('post', paper.kind, sales, 201, { kind: 'OTHER' });
 
-    const identity = await filed('PASSPORT');
-    const kept = await call('post', identity.kind, sales, 409, {
-      kind: 'OTHER',
+    // An identity card filed as «another paper»: whoever takes the papers closes it again himself.
+    const card = await filed('OTHER');
+    expect((await read(card.content, sales)).status).toBe(200);
+    await call('post', card.kind, sales, 201, { kind: 'IDENTITY_CARD' });
+    expect(refusedAs(await read(card.content, sales))).toEqual([
+      403,
+      needsCode,
+    ]);
+    const back = await call('post', card.kind, sales, 403, { kind: 'OTHER' });
+    expect(back.code).toBe(needsCode);
+    const rows = await prisma.auditLogEntry.findMany({
+      where: { entityId: card.paperId, action: 'UPDATE', userId: sales.id },
     });
-    expect(kept.code).toBe('CUSTOMER_PAPER_KIND_ALREADY_RECORDED');
-    expect(refusedAs(await read(identity.content, sales))[0]).toBe(403);
+    expect(rows.map((r) => [r.beforeValue, r.afterValue])).toEqual([
+      [{ customerPaperKind: 'OTHER' }, { customerPaperKind: 'IDENTITY_CARD' }],
+    ]);
   });
 
   it('an identity paper stored unencrypted is recorded all the same', async () => {

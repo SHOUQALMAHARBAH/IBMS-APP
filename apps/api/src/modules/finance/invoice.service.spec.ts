@@ -413,6 +413,7 @@ describe('InvoiceService.cancel (module 7 item 4)', () => {
     status: 'INVOICED',
     createdAt: new Date('2026-09-02T10:00:00.000Z'),
     receipts: [] as unknown[],
+    instalments: [{ directPayment: null, cheques: [] }] as unknown[],
   };
   const reason = { reason: 'صدرت على وثيقة أخرى بالخطأ' };
 
@@ -421,6 +422,7 @@ describe('InvoiceService.cancel (module 7 item 4)', () => {
     invoices.findById.mockResolvedValue(invoiced);
     invoices.findByIdWithNames.mockResolvedValue({
       ...invoiced,
+      instalments: [],
       customer: { legalName: 'x' },
       policy: null,
     });
@@ -456,6 +458,19 @@ describe('InvoiceService.cancel (module 7 item 4)', () => {
     await expect(service.cancel('inv-1', reason, actor)).rejects.toBeInstanceOf(
       UnprocessableEntityException,
     );
+    // Paid straight to the insurer, or with a cheque in hand: somebody's money too (module 8).
+    for (const touched of [
+      { directPayment: { id: 'd' }, cheques: [] },
+      { directPayment: null, cheques: [{ id: 'c' }] },
+    ]) {
+      invoices.findById.mockResolvedValue({
+        ...invoiced,
+        instalments: [touched],
+      });
+      await expect(
+        service.cancel('inv-1', reason, actor),
+      ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    }
     invoices.findById.mockResolvedValue({ ...invoiced, status: 'CANCELLED' });
     await expect(service.cancel('inv-1', reason, actor)).rejects.toBeInstanceOf(
       ConflictException,

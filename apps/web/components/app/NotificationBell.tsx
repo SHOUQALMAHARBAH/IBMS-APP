@@ -14,6 +14,7 @@ import {
   type NotificationFeed,
 } from '../../lib/notification/notification-api';
 import { legalValueSentence } from '../../lib/notification/legal-value-sentence';
+import { announceArrival } from '../../lib/navigation/arrival';
 import { newPermissionSentence } from '../../lib/notification/new-permission-sentence';
 import {
   legalValueNoticeHref,
@@ -368,6 +369,7 @@ export function NotificationBell() {
                        be an assertion about exactly the value this row exists to make optional. */
                     onClick={() => {
                       setOpen(false);
+                      announceArrival();
                       router.push(href);
                     }}
                   >

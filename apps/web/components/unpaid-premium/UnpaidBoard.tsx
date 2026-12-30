@@ -41,6 +41,7 @@ import {
   MoneyFacts,
   MoneyList,
   MONEY_PAGE_SIZE,
+  OpenForRecord,
   useMoneyData,
   usePageOf,
 } from '../finance/money-list';
@@ -71,6 +72,13 @@ type Panel =
       decision: 'APPROVED' | 'REFUSED';
     };
 
+const paperActOf = (address: {
+  get: (name: string) => string | null;
+}): 'direct' | 'tell' | null => {
+  const act = address.get('act');
+  return act === 'direct' || act === 'tell' ? act : null;
+};
+
 export const UNPAID_STATES = ['owed', 'waiting', 'closed'] as const;
 
 /**
@@ -82,19 +90,15 @@ export const UNPAID_STATES = ['owed', 'waiting', 'closed'] as const;
 export function UnpaidBoard({
   state,
   onState,
-  arrivedFor,
 }: {
   state: UnpaidState;
   onState: (next: UnpaidState) => void;
-  /** The bell opened this screen for a paper left in one of its two paper forms. */
-  arrivedFor: { act: 'direct' | 'tell'; instalmentId: string } | null;
 }) {
   const { t, language } = useLanguage();
   const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [page, setPage] = usePageOf(state);
-  const [picked, setPicked] = useState<Panel | null>(null);
-  const [answered, setAnswered] = useState(false);
+  const [panel, setPanel] = useState<Panel | null>(null);
   const act = useMoneyAct('m8UpFailed');
   const fetcher = useCallback(
     () =>
@@ -103,21 +107,11 @@ export function UnpaidBoard({
   );
   const { data, failed, busy, reload } = useMoneyData(fetcher, 'm8UpLoadError');
 
-  const arrived =
-    arrivedFor === null || answered
-      ? undefined
-      : data?.items.find((r) => r.instalmentId === arrivedFor.instalmentId);
-  const panel: Panel | null =
-    picked ??
-    (arrived && arrivedFor ? { act: arrivedFor.act, row: arrived } : null);
   const open = (next: Panel) => {
-    act.setError(null);
-    setPicked(next);
+    act.start();
+    setPanel(next);
   };
-  const close = () => {
-    setPicked(null);
-    setAnswered(true);
-  };
+  const close = () => setPanel(null);
   const done = (text: string) => {
     close();
     act.say(text);
@@ -129,6 +123,20 @@ export function UnpaidBoard({
 
   return (
     <div style={cfStackStyle}>
+      {/* The bell opens this screen for a paper left in one of its two paper forms. */}
+      <OpenForRecord
+        read={(address) => {
+          const only = address.get('instalment');
+          return only === null || paperActOf(address) === null
+            ? null
+            : listUnpaidPremiums({ state: 'owed', only, page: 0, pageSize: 1 });
+        }}
+        onFound={(row, address) => {
+          const what = paperActOf(address);
+          if (row === null || what === null) act.say(t('m8ArrivedNotWaiting'));
+          else open({ act: what, row });
+        }}
+      />
       {data ? (
         <Tiles>
           <Tile

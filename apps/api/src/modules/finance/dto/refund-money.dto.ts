@@ -51,6 +51,12 @@ export class RefundsQueryDto {
   @Min(1)
   @Max(200)
   pageSize?: number;
+
+  /** One record by itself: the bell opens its form whatever page of the list it stands on. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsUUID()
+  only?: string;
 }
 
 /** The three figures as the insurer's own credit writes them. */

@@ -68,7 +68,7 @@ export function DocumentRowsEditor({
   rows: DocumentRow[];
   setRows: Dispatch<SetStateAction<DocumentRow[]>>;
   /** Where the form these rows stand in is opened: see `PaperUpload`. Ids and fixed words only. */
-  formAddress?: string;
+  formAddress: string;
   /**
    * Whether every row drawn must be filled in.
    *

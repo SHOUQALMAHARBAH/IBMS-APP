@@ -584,6 +584,20 @@ export const MODULE8 = {
     m8ChWritten: 'مكتوب',
     m8ChHandedOver: 'سُلِّم',
     m8ChCashed: 'صُرف',
+    m8ChVoided: 'أُلغي',
+    m8ChDoVoid: 'ألغِ الشيك',
+    m8ChVoidReason: 'سبب الإلغاء',
+    m8ChVoidNote: 'الشيك الملغى يبقى في القائمة بسببه، ولا يدفع شيئاً.',
+    m8ChWaitsPayment:
+      'لم يُسجَّل بعد ما دفعه هذا الشيك. سجِّله في التوريد أو المرتجع أو مال المطالبة بمبلغه ورقمه.',
+    m8ArrivedNotWaiting:
+      'ما رُفعت له هذه الورقة لم يعد ينتظر هذا الإجراء، فلن تُستعمَل.',
+    m8MeansChequeCollected:
+      'شيك شركة التأمين يُسجَّل بعد أن يحصّله البنك. اكتب يوم التحصيل، لا يوم استلام الشيك.',
+    m8LawfulBalance:
+      'الطريق السليم: يُدفع الرصيد للعميل، ثم يدفع القسط لشركة التأمين مباشرة.',
+    m8OtherAnother: 'سُجِّلت اليوم حركة بالمبلغ نفسه. هذه حركة ثانية غيرها.',
+    m8TrClosedShort: 'أُقفل باقي الدين. يُورَّد ما دفعه العميل.',
     m8ChDoDeposit: 'سجِّل الإيداع',
     m8ChDoCollect: 'سجِّل التحصيل',
     m8ChDoReturn: 'سجِّل الرجوع',
@@ -1235,6 +1249,23 @@ export const MODULE8 = {
     m8ChWritten: 'Written',
     m8ChHandedOver: 'Handed over',
     m8ChCashed: 'Cashed',
+    m8ChVoided: 'Voided',
+    m8ChDoVoid: 'Void the cheque',
+    m8ChVoidReason: 'Why it is voided',
+    m8ChVoidNote:
+      'A voided cheque stays in the list with its reason, and pays nothing.',
+    m8ChWaitsPayment:
+      'What this cheque paid is not recorded yet. Record it as a remittance, a refund or claim money, with its amount and number.',
+    m8ArrivedNotWaiting:
+      'What this paper was uploaded for no longer waits for this act, so the paper will not be used.',
+    m8MeansChequeCollected:
+      "An insurer's cheque is recorded after the bank collected it. Enter the day of collection, not the day the cheque arrived.",
+    m8LawfulBalance:
+      'The lawful way: the balance is paid to the customer, and he pays the premium straight to the insurer.',
+    m8OtherAnother:
+      'A movement of the same amount was recorded today. This is another one.',
+    m8TrClosedShort:
+      'The rest of the debt was closed. What the customer paid is sent on.',
     m8ChDoDeposit: 'Record the deposit',
     m8ChDoCollect: 'Record the collection',
     m8ChDoReturn: 'Record the return',

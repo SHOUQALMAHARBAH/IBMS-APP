@@ -11,6 +11,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
 
 import { useLanguage } from '../../lib/i18n/language-context';
+import { useArrivalPresses } from '../../lib/navigation/arrival';
 import {
   discardPaper,
   listUnsavedPapers,
@@ -67,6 +68,7 @@ function Arrival({
 }) {
   const searchParams = useSearchParams();
   const asked = searchParams.getAll(UNSAVED_PAPER_QUERY_KEY).join(',');
+  const presses = useArrivalPresses();
   const arrive = useRef(onArrive);
   const address = useRef(searchParams);
   useEffect(() => {
@@ -75,7 +77,8 @@ function Arrival({
   });
   useEffect(() => {
     if (asked !== '') arrive.current(address.current);
-  }, [asked]);
+    // The same notice pressed again, after its form was closed with the paper still waiting.
+  }, [asked, presses]);
   return null;
 }
 

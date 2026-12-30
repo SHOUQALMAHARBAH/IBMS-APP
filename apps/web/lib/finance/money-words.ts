@@ -68,6 +68,7 @@ export const CHEQUE_STATUS_LABEL: Record<ChequeStatus, TranslationKey> = {
   WRITTEN: 'm8ChWritten',
   HANDED_OVER: 'm8ChHandedOver',
   CASHED: 'm8ChCashed',
+  VOIDED: 'm8ChVoided',
 };
 /** The act that takes a cheque to a state, as its button reads. */
 export const CHEQUE_STEP_LABEL: Record<ChequeStatus, TranslationKey> = {
@@ -77,6 +78,7 @@ export const CHEQUE_STEP_LABEL: Record<ChequeStatus, TranslationKey> = {
   RETURNED: 'm8ChDoReturn',
   HANDED_OVER: 'm8ChDoHandOver',
   CASHED: 'm8ChDoCash',
+  VOIDED: 'm8ChDoVoid',
 };
 export const CHEQUE_DUE_LABEL: Record<ChequeDue, TranslationKey> = {
   OVERDUE: 'm8ChDueOverdue',

@@ -407,6 +407,8 @@ export interface InstalmentToRemit {
   collectedAt: string;
   /** What was collected on it was matched: a transfer may carry it. */
   reconciled: boolean;
+  /** The debt was closed with a part of it paid: what he did pay is the insurer's. */
+  closedShort: boolean;
   /** Art. 15/ي/١ beside the insurer's agreement, and the earlier of the two. */
   deadline: {
     lawDueOn: string | null;

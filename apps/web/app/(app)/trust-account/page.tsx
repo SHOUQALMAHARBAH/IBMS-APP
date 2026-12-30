@@ -16,6 +16,7 @@ import type { TrustHolder } from '../../../lib/finance/money-api';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
 import type { TranslationKey } from '../../../lib/i18n/translations';
+import { usePickedSinceArrival } from '../../../lib/navigation/arrival';
 
 const TABS = [
   'balance',
@@ -49,7 +50,7 @@ function TrustAccountScreen() {
   const { user } = useAuth();
   const { t } = useLanguage();
   const asked = useSearchParams().get('tab');
-  const [picked, setPicked] = useState<Tab | null>(null);
+  const [picked, setPicked] = usePickedSinceArrival<Tab>();
   const [holder, setHolder] = useState<TrustHolder>('CUSTOMER');
   if (!user) return null;
 
@@ -83,7 +84,11 @@ function TrustAccountScreen() {
         title={t('m8TaNav')}
         description={t('m8TaIntro')}
         createAction={null}
-        tabs={offered.map((key) => ({ key, label: t(TAB_LABEL[key]), count: null }))}
+        tabs={offered.map((key) => ({
+          key,
+          label: t(TAB_LABEL[key]),
+          count: null,
+        }))}
         activeTab={wanted}
         onSelectTab={(key) => setPicked(key as Tab)}
         tabStripLabel={t('m8TaNav')}

@@ -155,6 +155,31 @@ Every api test and every fixture was green when these were met. Each is repaired
 | live act over every list in every state | 🔴 where one person did both halves of an act, the role that allowed it was shown by its generated machine name when the office had made the role itself. ⚠️ Older than this module, on every record that shows such an act | the act keeps the name the office gave the role; acts written before it keep the old word |
 | the whole suite of screens | the rows of the bell on the home page had lost the name the acts and tests know them by | the first row of a kind keeps it |
 
+## What two independent reviews found — 2026-12-30
+
+Two readers who had not written the code read it, one the api and one the screens. Every test was
+green. Each finding is repaired and has a test (`apps/api/test/module-8-reviewed.e2e-spec.ts`,
+`apps/web/e2e/module-8-reviewed.spec.ts`, `papers.spec.ts`), or is named below as not built.
+
+| where | what | what was done |
+|---|---|---|
+| api, item 11 | 🔴 a refund paid on the office's figure, whose insurer then gave back more, stayed closed and the rest was owed to nobody | it opens again for the rest, and the rest waits for its approval |
+| api, item 15 | 🔴 what a customer had paid of a debt that was then closed never went to the insurer, and the day home did not count it | it is listed, counted and sent, premium first, and no more than he paid |
+| api, item 2 | 🔴 an invoice paid straight to the insurer, or with a cheque in hand, could be cancelled | refused |
+| api, item 5 | a cheque the office wrote was «cashed» with no payment behind it | cashed only for a recorded payment, or voided with a reason |
+| api, item 13 | the list of what is owed to insurers was cut before it was summed | counted before its limit |
+| api, items 1 · 11 | the same statement, use of a balance or other movement could go in twice | kept once, or asked about |
+| api, items 10 · 11 | a balance could pay a premium of an art. 16/ي/٨ kind with no declaration | it asks as a receipt does |
+| screens, left 4 | 🔴 the bell opened the first page of a list, so a paper left on a record of another page had no form to go back to | the list is asked for that one record; one that no longer waits is said |
+| screens, left 4 | 🔴 once the paper was used the form closed with it | the form stays |
+| screens, left 4 | six more file boxes of older modules had no address, so their papers could not be offered back | each has one, and the box asks for it as a required part |
+| screens, left 4 | after a save with a paper, «back» had to be pressed twice | one press, one screen |
+| screens, left 5 | an identity card filed as «another paper» stayed open to everybody | its kind is corrected; taking a paper OUT of the identity kinds needs the code that shows the number |
+| screens, items 7–12 | what was typed for one instalment or insurer stood on the next one opened | each form starts empty |
+| screens, item 10 | the declaration of one receipt stayed on for the next | one declaration, one act |
+| screens, items 3 · 12 | an insurer's post-dated cheque was offered as money received | not offered, and the day is the day of collection |
+| screens, every tick box a form requires | a box left unticked was refused with a sentence above the form and no mark on it | the sentence is under the box, which takes the focus |
+
 ## What was NOT built, and why — 2026-12-30
 
 | what | why |
@@ -165,14 +190,16 @@ Every api test and every fixture was green when these were met. Each is repaired
 | the declared window of art. 16/ي/٧ (pay from both sides) | the brief leaves it to module 9 |
 | cheques in another currency | question 16 |
 | the insurer's own forms | question 31: module 19 |
+| a claim's money in two parts | question 32: one claim takes one payment |
+| a cheque of the office that bounces after its payment was recorded | the payment stands as recorded; the office records the difference by hand (item 13) |
 
 ## Screens and states — 2026-12-30
 
 Loading, empty with its next step, error in Arabic, refused with the permission's name, a very long name
 and two hundred rows, at 1440 and 390: `apps/web/e2e/module-8-money.spec.ts`,
-`module-8-insurer-transfers.spec.ts` and `module-8-unsaved-paper.spec.ts`. Pictures at both widths are in
+`module-8-insurer-transfers.spec.ts`, `module-8-unsaved-paper.spec.ts` and `module-8-reviewed.spec.ts`. Pictures at both widths are in
 `docs/screens/module-08/`, written only under `MODULE_08_PICTURES=1`.
 
 ## Questions
 
-`docs/questions-for-owner-module-08.md` — thirty-one, each with the default that is built.
+`docs/questions-for-owner-module-08.md` — thirty-three, each with the default that is built.

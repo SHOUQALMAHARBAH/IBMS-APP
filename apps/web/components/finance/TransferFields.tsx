@@ -24,7 +24,10 @@ export function useTransferFields() {
       reference: means.reference.trim(),
       means: means.chosen?.means,
     }),
-    clear: means.clear,
+    clear: () => {
+      setTransferredOn(todayForDateInput());
+      means.clear();
+    },
   };
 }
 

@@ -974,12 +974,13 @@ export class CustomerRepository {
   }
 
   /**
-   * Says what a paper is, where nobody has said yet. One conditional write: of two people saying it at
-   * once the first is kept, and a kind already recorded is never replaced here.
+   * Says what a paper is. One conditional write on the kind that was read: of two people saying it at
+   * once the first is kept.
    */
   async sayDocumentKind(
     customerId: string,
     documentId: string,
+    from: CustomerPaperKind | null,
     kind: CustomerPaperKind,
   ): Promise<boolean> {
     const { count } = await this.prisma.client.document.updateMany({
@@ -987,7 +988,7 @@ export class CustomerRepository {
         id: documentId,
         customerId,
         category: 'CUSTOMER_PAPER',
-        customerPaperKind: null,
+        customerPaperKind: from,
       },
       data: { customerPaperKind: kind },
     });

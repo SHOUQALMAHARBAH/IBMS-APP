@@ -517,6 +517,7 @@ export default function NeedsAssessmentDetailPage() {
 
             <ConsentCaptureWidget
               customerId={assessment.customerId}
+              formAddress={`/needs-assessments/${assessment.id}`}
               purpose="UNDERWRITING"
               label={t('nadConsent')}
             />

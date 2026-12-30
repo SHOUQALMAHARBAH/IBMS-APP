@@ -59,9 +59,9 @@ export function PaperUpload({
   /**
    * Where this form is opened inside the app, so that the bell can open it again for a paper left
    * behind. ⛔ Built by the screen from fixed words and record ids alone, never from the address bar:
-   * a search may stand there. Without it the paper is still counted, and its notice opens nothing.
+   * a search may stand there. The screen it names opens the form again (`OpenForUnsavedPaper`).
    */
-  formAddress?: string;
+  formAddress: string;
   testId: string;
 }) {
   const { t } = useLanguage();

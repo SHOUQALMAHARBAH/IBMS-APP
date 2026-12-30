@@ -14,6 +14,7 @@ import { meansText } from '../../lib/finance/payment-means';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatMoney, formatNumber } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { usePickedSinceArrival } from '../../lib/navigation/arrival';
 import type { UploadedPaper } from '../../lib/paper/paper-api';
 import {
   cfCardStyle,
@@ -34,6 +35,7 @@ import {
   MoneyFacts,
   MoneyList,
   MONEY_PAGE_SIZE,
+  OpenForRecord,
   StateButtons,
   useMoneyData,
   usePageOf,
@@ -64,41 +66,32 @@ const HEADING = {
  * over with his signed proof, inside the days art. 15/ي/٢ gives.
  */
 export function ClaimMoneyBoard({
-  handOverPaperFor,
-  arrivedAt,
+  opensOnHeld,
 }: {
-  handOverPaperFor: string | null;
-  /** From the bell: the list to open on. */
-  arrivedAt: string | null;
+  /** From the bell: what stands with the office. */
+  opensOnHeld: boolean;
 }) {
   const { t, language } = useLanguage();
   const insurerWord = useInsurerWord();
-  const [state, setState] = useState<ClaimMoneyState>(
-    handOverPaperFor !== null || arrivedAt === 'held' ? 'held' : 'expected',
-  );
+  const [pickedState, setState] = usePickedSinceArrival<ClaimMoneyState>();
+  const state = pickedState ?? (opensOnHeld ? 'held' : 'expected');
   const [search, setSearch] = useState('');
   const [page, setPage] = usePageOf(state);
-  const [picked, setPicked] = useState<{
+  const [panel, setPanel] = useState<{
     act: ClaimMoneyAct;
     row: ClaimMoneyRow;
   } | null>(null);
-  const [answered, setAnswered] = useState(false);
   const act = useMoneyAct('m8CmFailed');
   const fetcher = useCallback(
     () => listClaimMoney({ state, search, page, pageSize: MONEY_PAGE_SIZE }),
     [state, search, page],
   );
   const { data, failed, busy, reload } = useMoneyData(fetcher, 'm8CmLoadError');
-  const arrived =
-    handOverPaperFor === null || answered
-      ? undefined
-      : data?.items.find((r) => r.claimId === handOverPaperFor);
-  const panel =
-    picked ?? (arrived ? { act: 'handOver' as const, row: arrived } : null);
-  const close = () => {
-    setPicked(null);
-    setAnswered(true);
+  const openPanel = (next: { act: ClaimMoneyAct; row: ClaimMoneyRow }) => {
+    act.start();
+    setPanel(next);
   };
+  const close = () => setPanel(null);
   const done = (text: string) => {
     close();
     act.say(text);
@@ -109,6 +102,20 @@ export function ClaimMoneyBoard({
 
   return (
     <div style={cfStackStyle}>
+      {/* The bell: the proof he signed was uploaded and not saved. */}
+      <OpenForRecord
+        read={(address) => {
+          const only = address.get('claim');
+          return only === null
+            ? null
+            : listClaimMoney({ state: 'held', only, page: 0, pageSize: 1 });
+        }}
+        onFound={(row) =>
+          row === null
+            ? act.say(t('m8ArrivedNotWaiting'))
+            : openPanel({ act: 'handOver', row })
+        }
+      />
       <StateButtons
         label={t('m8CmShow')}
         value={state}
@@ -152,10 +159,7 @@ export function ClaimMoneyBoard({
           items.map((row) => {
             const m = row.money;
             const name = row.claimNumber ?? row.insurerClaimReference;
-            const open = (what: ClaimMoneyAct) => {
-              act.setError(null);
-              setPicked({ act: what, row });
-            };
+            const open = (what: ClaimMoneyAct) => openPanel({ act: what, row });
             return (
               <article
                 key={row.claimId}
@@ -466,7 +470,7 @@ function ReceiveForm({
   const [amount, setAmount] = useState(row.decidedAmount ?? '');
   const [receivedOn, setReceivedOn] = useState(() => todayForDateInput());
   const [mandateReason, setMandateReason] = useState('');
-  const means = useMeansFields('in');
+  const means = useMeansFields('insurer');
   const meansLabels = useMeansLabels(means);
   return (
     <Form

@@ -767,6 +767,7 @@ export default function OpportunityDetailPage() {
             */}
             <ConsentCaptureWidget
               customerId={opportunity.customerId}
+              formAddress={`/opportunities/${opportunity.id}?pane=claims`}
               purpose="CLAIMS"
               label={t('oppClaimsConsentLabel')}
             />

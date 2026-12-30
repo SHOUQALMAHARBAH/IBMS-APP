@@ -25,13 +25,22 @@ import {
   cfQuietStyle,
   cfStackStyle,
 } from '../claim/claim-follow.styles';
-import { ChoiceField, NoteField, PanelSubmit } from '../employee/staff-form';
+import {
+  CheckRow,
+  ChoiceField,
+  NoteField,
+  PanelSubmit,
+} from '../employee/staff-form';
 import {
   MeansFields,
   useMeansFields,
   useMeansLabels,
 } from '../finance/MeansFields';
-import { useInsurerWord, useMoneyAct } from '../finance/money-act';
+import {
+  REPEATED_MOVEMENT,
+  useInsurerWord,
+  useMoneyAct,
+} from '../finance/money-act';
 import {
   MoneyList,
   MONEY_PAGE_SIZE,
@@ -157,7 +166,7 @@ export function PapersTab({ canManage }: { canManage: boolean }) {
           <Button
             variant="secondary"
             onClick={() => {
-              act.setError(null);
+              act.start();
               setRecording(true);
             }}
             data-testid="other-movement-open"
@@ -251,6 +260,7 @@ export function PapersTab({ canManage }: { canManage: boolean }) {
       >
         <OtherMovementForm
           busy={act.busy}
+          asksAnother={act.asked.includes(REPEATED_MOVEMENT)}
           onSend={(input) =>
             void act.run(async () => {
               const written = await recordOtherMovement(input);
@@ -271,9 +281,12 @@ export function PapersTab({ canManage }: { canManage: boolean }) {
 /** Art. 15/ك: the account is used for nothing else, so a movement of another purpose says why. */
 function OtherMovementForm({
   busy,
+  asksAnother,
   onSend,
 }: {
   busy: boolean;
+  /** The same movement was written today: the api asks whether this is another one. */
+  asksAnother: boolean;
   onSend: (input: Parameters<typeof recordOtherMovement>[0]) => void;
 }) {
   const { t } = useLanguage();
@@ -295,7 +308,13 @@ function OtherMovementForm({
         testId="other-movement-way"
       />
       {way === '' ? null : (
-        <OtherMovementFields key={way} way={way} busy={busy} onSend={onSend} />
+        <OtherMovementFields
+          key={way}
+          way={way}
+          busy={busy}
+          asksAnother={asksAnother}
+          onSend={onSend}
+        />
       )}
     </div>
   );
@@ -304,14 +323,17 @@ function OtherMovementForm({
 function OtherMovementFields({
   way,
   busy,
+  asksAnother,
   onSend,
 }: {
   way: 'in' | 'out';
   busy: boolean;
+  asksAnother: boolean;
   onSend: (input: Parameters<typeof recordOtherMovement>[0]) => void;
 }) {
   const { t } = useLanguage();
-  const means = useMeansFields(way);
+  const means = useMeansFields(way === 'in' ? 'insurer' : 'out');
+  const [another, setAnother] = useState(false);
   const meansLabels = useMeansLabels(means);
   const [insurerId, setInsurerId] = useState('');
   const [series, setSeries] = useState<NumberSeries | ''>('');
@@ -338,6 +360,7 @@ function OtherMovementFields({
           occurredOn,
           ...means.input(),
           reason: reason.trim(),
+          ...(asksAnother && another ? { anotherPayment: true } : {}),
         })
       }
     >
@@ -394,6 +417,17 @@ function OtherMovementFields({
         onChange={setReason}
         testId="other-movement-reason"
       />
+      {asksAnother ? (
+        <CheckRow
+          name="anotherPayment"
+          required
+          checked={another}
+          onChange={setAnother}
+          testId="other-movement-another"
+        >
+          {t('m8OtherAnother')}
+        </CheckRow>
+      ) : null}
       <PanelSubmit
         label={t('m8OtherSubmit')}
         busy={busy}

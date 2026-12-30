@@ -57,6 +57,7 @@ export class UnpaidPremiumService {
     const { rows, total, counts, closedTotal } = await this.repo.list({
       state: query.state ?? 'owed',
       search: query.search,
+      only: query.only,
       today,
       skip: window.skip,
       take: window.take,

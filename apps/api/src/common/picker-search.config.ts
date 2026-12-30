@@ -105,6 +105,8 @@ export const CUSTOMER_SEARCH_CODES = [
   'dsr.log',
   'consent.manage',
   'opening-balance.record',
+  // MODULE 8 — a cheque names the customer it came from.
+  'cheque.record',
 ] as const;
 
 /**
@@ -130,6 +132,9 @@ export const INSURER_SEARCH_CODES = [
   'dashboard.sales.view',
   'insurer-performance.view',
   'opening-balance.record',
+  // MODULE 8 — a cheque written to an insurer, and another movement of the trust account.
+  'cheque.record',
+  'trust-account.manage',
 ] as const;
 
 /**

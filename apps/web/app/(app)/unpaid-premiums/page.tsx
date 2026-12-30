@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { SettingsPage } from '../../../components/templates';
@@ -14,7 +14,7 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import type { UnpaidState } from '../../../lib/finance/money-api';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
-import { UNSAVED_PAPER_QUERY_KEY } from '../../../lib/paper/unsaved-papers';
+import { usePickedSinceArrival } from '../../../lib/navigation/arrival';
 
 const CODES = [
   'receipt.record',
@@ -35,19 +35,10 @@ function UnpaidPremiumsScreen() {
   const { user } = useAuth();
   const { t } = useLanguage();
   const address = useSearchParams();
-  const [state, setState] = useState<UnpaidState>(
-    () => UNPAID_STATES.find((s) => s === address.get('state')) ?? 'owed',
-  );
+  const [picked, setState] = usePickedSinceArrival<UnpaidState>();
+  const state =
+    picked ?? UNPAID_STATES.find((s) => s === address.get('state')) ?? 'owed';
   if (!user) return null;
-  const act = address.get('act');
-  const instalmentId = address.get('instalment');
-  const arrivedFor =
-    address.has(UNSAVED_PAPER_QUERY_KEY) &&
-    instalmentId !== null &&
-    (act === 'direct' || act === 'tell')
-      ? ({ act, instalmentId } as const)
-      : null;
-
   return (
     <main style={pageStackStyle}>
       {CODES.some((code) => hasPermission(user, code)) ? (
@@ -71,11 +62,7 @@ function UnpaidPremiumsScreen() {
           tabStripLabel={t('m8UpNav')}
           data-testid="unpaid-premiums-page"
         >
-          <UnpaidBoard
-            state={state}
-            onState={setState}
-            arrivedFor={arrivedFor}
-          />
+          <UnpaidBoard state={state} onState={setState} />
         </SettingsPage>
       ) : (
         <ErrorState

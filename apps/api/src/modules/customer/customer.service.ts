@@ -1922,8 +1922,11 @@ export class CustomerService {
   }
 
   /**
-   * What a paper filed before the kind existed is. Said once, by whoever captures the file; a kind
-   * already recorded is not replaced here, so nobody renames an identity card to open it freely.
+   * What a paper is: said where nobody has said, or corrected where somebody said it wrong.
+   *
+   * ⛔ Saying that a paper shows no national number opens it to everyone who reads the file, so whoever
+   * takes the paper out of the identity papers holds the code that opens one (decision 241/6). The other
+   * way, an identity card filed under another name, closes it and asks nothing more.
    */
   async sayDocumentKind(
     customerId: string,
@@ -1932,23 +1935,29 @@ export class CustomerService {
     actor: AuthenticatedUser,
   ): Promise<CustomerPaperView> {
     await this.findOwnedOrVisible(customerId, actor);
+    const before = await this.customers.findCustomerDocument(
+      customerId,
+      documentId,
+    );
+    if (before === null || before.category !== 'CUSTOMER_PAPER') {
+      throw this.noStoredFile(customerId, documentId);
+    }
+    if (before.customerPaperKind === kind) return paperView(before);
+    const after = { ...before, customerPaperKind: kind };
+    if (showsTheNationalNumber(before) && !showsTheNationalNumber(after)) {
+      this.requireNationalIdReveal(actor);
+    }
     const said = await this.customers.sayDocumentKind(
       customerId,
       documentId,
+      before.customerPaperKind,
       kind,
     );
-    const document = await this.customers.findCustomerDocument(
-      customerId,
-      documentId,
-    );
-    if (document === null || document.category !== 'CUSTOMER_PAPER') {
-      throw this.noStoredFile(customerId, documentId);
-    }
     if (!said) {
       throw new ConflictException(
         refusal(
           'CUSTOMER_PAPER_KIND_ALREADY_RECORDED',
-          'The kind of this paper is already recorded.',
+          'Somebody else said what this paper is a moment ago.',
         ),
       );
     }
@@ -1958,10 +1967,10 @@ export class CustomerService {
       entityType: 'Document',
       entityId: documentId,
       customerId,
-      beforeValue: { customerPaperKind: null },
+      beforeValue: { customerPaperKind: before.customerPaperKind },
       afterValue: { customerPaperKind: kind },
     });
-    return paperView(document);
+    return paperView(after);
   }
 
   private noStoredFile(customerId: string, documentId: string) {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   listInstalmentsToRemit,
@@ -109,6 +109,7 @@ export function InsurerTransferBoard({
   const [failed, setFailed] = useState<string | null>(null);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [openFor, setOpenFor] = useState<string | null>(null);
+  const typedFor = useRef<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [toastToken, setToastToken] = useState(0);
   const { busy, error, setError, run } = useAct('m8TrFailed');
@@ -292,6 +293,11 @@ export function InsurerTransferBoard({
                       </Td>
                       <Td data-cell-label={t('m8TrColCollected')}>
                         {formatDate(row.collectedAt, language)}
+                        {row.closedShort ? (
+                          <p style={cfQuietStyle} data-closed-short="">
+                            {t('m8TrClosedShort')}
+                          </p>
+                        ) : null}
                         {ready(row) ? null : (
                           <>
                             <br />
@@ -344,6 +350,9 @@ export function InsurerTransferBoard({
                       setError(null);
                       // With nothing ticked the whole card goes: the common transfer is «all of it».
                       if (mine.length === 0) toggle(ids, true);
+                      // What was typed for one insurer's transfer never stands on another's.
+                      if (typedFor.current !== group.insurerId) fields.clear();
+                      typedFor.current = group.insurerId;
                       setOpenFor(group.insurerId);
                     }}
                   >

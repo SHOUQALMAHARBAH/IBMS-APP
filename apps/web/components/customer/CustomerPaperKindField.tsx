@@ -19,12 +19,15 @@ export function CustomerPaperKindField({
   onChange,
   hint,
   error,
+  kinds = CUSTOMER_PAPER_KINDS,
   testId,
 }: {
   value: CustomerPaperKind | '';
   onChange: (kind: CustomerPaperKind | '') => void;
   hint?: string;
   error?: string;
+  /** The kinds he may say, where not all of them are his to say. */
+  kinds?: readonly CustomerPaperKind[];
   testId: string;
 }) {
   const { t } = useLanguage();
@@ -46,7 +49,7 @@ export function CustomerPaperKindField({
           data-testid={testId}
         >
           <option value="">{t('m3NoChoice')}</option>
-          {CUSTOMER_PAPER_KINDS.map((kind) => (
+          {kinds.map((kind) => (
             <option key={kind} value={kind}>
               {t(ENUM_LABEL.CustomerPaperKind[kind])}
             </option>

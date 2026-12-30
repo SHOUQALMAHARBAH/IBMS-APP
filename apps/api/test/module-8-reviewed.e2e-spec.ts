@@ -89,6 +89,14 @@ const toRemit = async (instalmentId: string) =>
     (n) => n.instalmentId === instalmentId,
   );
 
+/** The day home's own list of what waits to be sent on; its count is the same rows. */
+const onTheHomePage = async (invoiceId: string) =>
+  (
+    await o.read<{ href: string; subtitle: string }[]>(
+      '/home/work/premium_collected_not_remitted/records',
+    )
+  ).filter((r) => r.href.endsWith(invoiceId));
+
 describe('a refund paid before the insurer gave back more', () => {
   it('is open again for the rest, and the rest waits for its approval', async () => {
     const { refundId } = await o.refund({ amount: '4000.000' });
@@ -153,6 +161,9 @@ describe('a debt closed with a part of it paid', () => {
         leftTax: '80.000',
       },
     });
+    expect(await onTheHomePage(invoice.id)).toMatchObject([
+      { subtitle: '1080.000' },
+    ]);
     const payables = async () => {
       const { rows } = await o.read<{
         rows: { insurerId: string; outstandingAmount: string }[];
@@ -168,6 +179,7 @@ describe('a debt closed with a part of it paid', () => {
     await o.expectAgrees('0.000');
     expect(await payables()).toBe('0.000');
     expect(await toRemit(n.id)).toBeUndefined();
+    expect(await onTheHomePage(invoice.id)).toEqual([]);
     expect(
       await o.refused(409, '/insurer-transfers', {
         instalmentIds: [n.id],
@@ -384,6 +396,37 @@ describe('pressed twice', () => {
       answers.map((r) => r.status).sort(),
       JSON.stringify(answers.map((r) => r.body as unknown)),
     ).toEqual([201, 409]);
+  });
+});
+
+describe('the bell opens one record’s form', () => {
+  it('reads that record by itself, on whatever page of its list it stands', async () => {
+    const first = await o.invoice({ dueDate: jordanDay(-120) });
+    const later = await o.invoice({ dueDate: jordanDay(-2) });
+    const [n] = later.instalments;
+    const list = (only: string) =>
+      o.read<{ total: number; items: Owed[]; counts: { owed: number } }>(
+        `/unpaid-premiums?state=owed&page=0&pageSize=1${only}`,
+      );
+    const all = await list('');
+    expect(all.items[0].instalmentId).not.toBe(n.id);
+    const one = await list(`&only=${n.id}`);
+    expect(one.items.map((r) => r.instalmentId)).toEqual([n.id]);
+    expect(one).toMatchObject({ total: 1, counts: all.counts });
+    // Paid meanwhile: it is not in the list its form belongs to.
+    await o.receipt(first, first.instalments[0]);
+    expect((await list(`&only=${first.instalments[0].id}`)).items).toEqual([]);
+
+    const { refundId } = await o.refund({ amount: '15.000' });
+    const refunds = await o.read<{ items: Refund[] }>(
+      `/refunds?state=to_pay&only=${refundId}`,
+    );
+    expect(refunds.items.map((r) => r.id)).toEqual([refundId]);
+    const { claimId } = await o.decidedClaim('100.000');
+    const claims = await o.read<{ items: { claimId: string }[] }>(
+      `/claim-money?state=expected&only=${claimId}`,
+    );
+    expect(claims.items.map((c) => c.claimId)).toEqual([claimId]);
   });
 });
 
