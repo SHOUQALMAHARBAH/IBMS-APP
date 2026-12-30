@@ -480,6 +480,10 @@ test.describe('live — module 8: left from module 7, and decision 237', () => {
     await expect(
       page.locator('[data-testid^="closure-combined-"]').first(),
     ).toBeVisible();
+    // The role is said by the name the office gave it.
+    await expect(
+      page.locator('[data-testid^="closure-combined-"]').first(),
+    ).toContainText('محاسب المكتب');
   });
 
   test('decision 237 — an old session pays a refund: the step-up stands at the approval, so the payment goes on, and nobody is told he lacks the permission', async ({

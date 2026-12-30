@@ -103,7 +103,7 @@ named by their first words. **M** = `module-8-money.live.spec.ts`, **L** =
 
 | situation | live act | state |
 |---|---|---|
-| an old session | L «decision 237 — an old session pays a refund —» | `ready for the walk` |
+| an old session | L «decision 237 — an old session pays a refund —»: the password is asked again at the APPROVAL of a refund, which is where the money is committed; paying what was approved goes on | `ready for the walk` |
 | an office registered today | L «decision 237 — an office registered today —» | `ready for the walk` |
 | combined duties, one person | the same act: its one person closes a debt alone, and the act is written down | `ready for the walk` |
 | the api's log | L «decision 237 — the api’s log —» | `ready for the walk` |
@@ -151,6 +151,8 @@ Every api test and every fixture was green when these were met. Each is repaired
 | live act, items 5 · 6 | 🔴 the picture of a cheque could not be uploaded at all: the form's address held an upper-case word, the api refuses that shape, and the paper was refused with it | the address is `record=in`; `form-address-of-a-paper.test.ts` puts every form's address to the api's own rule |
 | live act, items 13 · 14 | 🔴 the bank's file, once chosen, said «[object Object]» where the number of its lines belongs | the screen counts the lines the api sends; a test of the screen, and the act reads the sentence |
 | the api's own answers put to the web's types | 🔴 the list of numbered papers had no word for what a paper is for: the web read it as a kind of movement, another list | each paper has its word, with the way a surplus went; `money-words.test.ts` compares the web's words with the schema |
+| live act, decision 237 | 🔴 the reason of a refund stood on finance's screen as a stored code («premium_reduction») | the api's four reasons have their words, compared with its list by a test |
+| live act over every list in every state | 🔴 where one person did both halves of an act, the role that allowed it was shown by its generated machine name when the office had made the role itself. ⚠️ Older than this module, on every record that shows such an act | the act keeps the name the office gave the role; acts written before it keep the old word |
 | the whole suite of screens | the rows of the bell on the home page had lost the name the acts and tests know them by | the first row of a kind keeps it |
 
 ## What was NOT built, and why — 2026-12-30

@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { InsuranceLineCategory, Permission } from '@ibms/db';
+import {
+  RoleName,
+  type InsuranceLineCategory,
+  type Permission,
+} from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -244,6 +248,10 @@ export class PermissionRepository {
    *
    * `status: 'ACTIVE'` matches the authorization read exactly: a retired role grants nothing, so it cannot be
    * the hat either. Diverging on that would let an act record a role that could not have permitted it.
+   *
+   * MODULE 8: `name` is a WORD. One of the eleven original roles keeps its machine name, which every
+   * screen words; a role the office made itself has a machine name the screen GENERATED, which nobody
+   * chose and no screen can word, so what is kept is the name the office gave it.
    */
   async findRolesGrantingCode(
     roleIds: string[],
@@ -256,9 +264,14 @@ export class PermissionRepository {
         role: { status: 'ACTIVE' },
         permission: { code },
       },
-      select: { role: { select: { id: true, name: true } } },
+      select: { role: { select: { id: true, name: true, nameAr: true } } },
     });
-    const byId = new Map(links.map((l) => [l.role.id, l.role.name]));
+    const byId = new Map(
+      links.map(({ role }) => [
+        role.id,
+        role.name in RoleName ? role.name : role.nameAr || role.name,
+      ]),
+    );
     return [...byId].map(([id, name]) => ({ id, name }));
   }
 }
