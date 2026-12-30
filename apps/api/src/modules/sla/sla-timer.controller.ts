@@ -33,9 +33,6 @@ export class SlaTimerController {
     private readonly policyService: SlaPolicyService,
   ) {}
 
-  /** Where a timer stands, with the provenance of its deadline attached: a
-   * screen showing BREACHED needs to say whether what was breached is the law
-   * or an internal target. */
   @RequirePermissions('sla.timer.pause')
   @Post('timers/:id/pause')
   pause(

@@ -1103,11 +1103,11 @@ END $$;
 -- the papers, the bank's name and every figure stay. A paper these rows name (a cheque's picture, a
 -- consent, a signed proof) is uploaded with its customer on it, and goes by the step module 11 has.
 INSERT INTO "erasure_private"."reach" ("step", "tbl", "fk", "parent") VALUES
-  (150, 'InvoiceInstalment',      'invoiceId',    'Invoice'),
-  (151, 'Voucher',                'customerId',   'Customer'),
-  (152, 'Cheque',                 'customerId',   'Customer'),
-  (153, 'MoneyDifference',        'voucherId',    'Voucher'),
-  (154, 'UncollectedDebtClosure', 'instalmentId', 'InvoiceInstalment');
+  (160, 'InvoiceInstalment',      'invoiceId',    'Invoice'),
+  (161, 'Voucher',                'customerId',   'Customer'),
+  (162, 'Cheque',                 'customerId',   'Customer'),
+  (163, 'MoneyDifference',        'voucherId',    'Voucher'),
+  (164, 'UncollectedDebtClosure', 'instalmentId', 'InvoiceInstalment');
 INSERT INTO "erasure_private"."identity_column" ("tbl", "col", "mode") VALUES
   ('Voucher', 'meansParty', 'NULL'), ('Voucher', 'otherPurposeReason', 'TEXT'),
   ('Cheque', 'holderName', 'NAME'), ('Cheque', 'returnReason', 'TEXT'),

@@ -3288,6 +3288,8 @@ test("module 8 — the shares travel in the endorsement that changes the benefic
   await expect(
     page.getByText(/المستفيد يصبح هدى المثال \(\u2066?70%\u2069?\)، سعيد المثال \(\u2066?30%\u2069?\)/),
   ).toBeVisible();
+});
+
 test("decision 241/5 — opened from the bell, the endorsement panel stands on the change that holds the paper left behind", async ({
   page,
 }) => {

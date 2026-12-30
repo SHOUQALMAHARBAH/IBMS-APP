@@ -40,7 +40,12 @@ function declared(name: string): string | null {
 /** True when the expression, or a constant it names, sets `display`. */
 function setsDisplay(expression: string, seen = new Set<string>()): boolean {
   if (/\bdisplay\s*:/.test(expression)) return true;
-  const names = expression.match(/\b[A-Za-z_]\w*\b/g) ?? [];
+  // A word inside quotes, a property's own name and what a choice is made ON are not constants.
+  const values = expression
+    .replace(/'[^']*'/g, '')
+    .replace(/[^?:{}]*\?(?![.?])/g, '')
+    .replace(/(^|[,{\n])\s*\w+\s*:/g, '$1');
+  const names = values.match(/\b[A-Za-z_]\w*\b/g) ?? [];
   return names.some((name) => {
     if (seen.has(name)) return false;
     seen.add(name);
