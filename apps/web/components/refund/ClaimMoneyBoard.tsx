@@ -297,11 +297,11 @@ export function ClaimMoneyBoard({
                     <span>
                       {t('m8CmHandedOn', { التاريخ: day(m.handedOverOn) })}
                       {m.means ? ` · ${meansText(t, m.means)}` : ''}
-                      {m.handedOverVoucherNumber
-                        ? ` · ${t('m8ChOnPayment', {
+                      {m.handedOverVoucherNumber === null
+                        ? ''
+                        : ` · ${t('m8ChOnPayment', {
                             الرقم: ltrIsolate(m.handedOverVoucherNumber),
-                          })}`
-                        : ''}
+                          })}`}
                     </span>
                     {m.handedOverLate ? (
                       <Badge tone="warning">{t('m8CmHandedLate')}</Badge>

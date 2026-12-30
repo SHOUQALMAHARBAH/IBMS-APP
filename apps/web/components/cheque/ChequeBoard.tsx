@@ -17,7 +17,7 @@ import {
   CHEQUE_STEP_LABEL,
   DIRECTION_LABEL,
 } from '../../lib/finance/money-words';
-import { invoiceNumberText } from '../../lib/finance/invoice-number';
+import { invoiceOfRowText } from '../../lib/finance/invoice-number';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatMoney, formatNumber } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -211,9 +211,7 @@ export function ChequeBoard({
                     {c.invoiceId ? (
                       <p style={cfQuietStyle}>
                         <Link href={`/invoices/${c.invoiceId}`}>
-                          {c.invoiceNumber
-                            ? invoiceNumberText(c.invoiceNumber, t)
-                            : t('m7ObName')}
+                          {invoiceOfRowText(c, t)}
                         </Link>
                         {c.instalmentSequence && c.instalmentCount
                           ? ` · ${t('m8UpInstalment', {

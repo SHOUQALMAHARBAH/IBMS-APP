@@ -244,6 +244,10 @@ test.describe('live — module 8: collecting, sending on and the trust account',
 
     await open(page, '/trust-account?tab=papers');
     await expect(page.locator('[data-whole="false"]')).toBeHidden();
+    // Every paper says what it is for: a word the screen does not know would be an empty cell.
+    await expect(
+      page.locator('[data-voucher]').first().locator('td').nth(1),
+    ).not.toBeEmpty();
     await shoot(page, 'numbered-vouchers');
     await page.getByTestId('other-movement-open').click();
     const panel = page.getByTestId('other-movement-panel');
@@ -379,12 +383,7 @@ test.describe('live — module 8: collecting, sending on and the trust account',
 
     const card = page.locator(`[data-cheque="${number}"]`);
     const step = async (to: string, reason?: string) => {
-      await page
-        .locator('tr, article, li')
-        .filter({ has: card })
-        .first()
-        .locator(`[data-cheque-step="${to}"]`)
-        .click();
+      await card.locator(`[data-cheque-step="${to}"]`).click();
       if (reason) await page.getByTestId('cheque-return-reason').fill(reason);
       await saved(page, 'cheque-step-panel', 'cheque-step-submit');
     };
@@ -648,9 +647,19 @@ test.describe('live — module 8: collecting, sending on and the trust account',
   }) => {
     test.setTimeout(240_000);
     const loose = `M8-LOOSE-${STAMP}`;
+    // One day the bank's saved statements do not cover: today, or the day before the first of them.
+    const kept = await read<{ periodFrom: string; periodTo: string }[]>(
+      'finance',
+      '/trust-account/statements',
+    );
+    const today = day(0);
+    const firstKept = kept.map((k) => k.periodFrom.slice(0, 10)).sort()[0];
+    const booked = kept.some((k) => k.periodTo.slice(0, 10) >= today)
+      ? new Date(Date.parse(firstKept) - 86_400_000).toISOString().slice(0, 10)
+      : today;
     const lines = [
-      [day(-3), `M8-IN-${STAMP}-first`, '393.333'],
-      [day(-1), loose, '12.345'],
+      [booked, `M8-IN-${STAMP}-first`, '393.333'],
+      [booked, loose, '12.345'],
     ];
     const invoice = await invoiceOf(invoiceId);
     lines[0][2] = invoice.instalments[0].amount;
@@ -671,9 +680,10 @@ test.describe('live — module 8: collecting, sending on and the trust account',
       mimeType: 'text/csv',
       buffer: Buffer.from(csv, 'utf8'),
     });
-    await expect(panel.getByTestId('statement-read')).toBeVisible({
-      timeout: 30_000,
-    });
+    await expect(panel.getByTestId('statement-read')).toContainText(
+      'السطور المقروءة: 2،',
+      { timeout: 30_000 },
+    );
     await panel.getByTestId('statement-openingBalance').fill('0.000');
     // The two balances must come to the lines.
     await panel.getByTestId('statement-closingBalance').fill('1.000');

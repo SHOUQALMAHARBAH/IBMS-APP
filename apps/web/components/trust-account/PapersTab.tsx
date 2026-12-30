@@ -10,9 +10,9 @@ import {
 import {
   BOOK_LABEL,
   SERIES_LABEL,
+  voucherPurposeLabel,
   voucherText,
 } from '../../lib/finance/money-words';
-import { MOVEMENT_KIND_LABEL } from '../../lib/finance/instalments';
 import { meansText } from '../../lib/finance/payment-means';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatMoney, formatNumber } from '../../lib/i18n/format';
@@ -199,7 +199,7 @@ export function PapersTab({ canManage }: { canManage: boolean }) {
                     ) : null}
                   </Td>
                   <Td data-cell-label={t('m8ColFor')}>
-                    {t(MOVEMENT_KIND_LABEL[v.purpose])}
+                    {t(voucherPurposeLabel(v))}
                     {v.otherPurposeReason ? (
                       <p style={cfQuietStyle}>
                         <bdi>{v.otherPurposeReason}</bdi>

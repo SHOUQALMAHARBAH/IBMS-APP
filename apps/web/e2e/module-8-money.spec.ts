@@ -3,6 +3,19 @@ import { expectNone } from './support/anchored';
 
 import { MEANS } from './support/payment-means';
 import { mockSignedIn } from './support/signed-in';
+import type {
+  BarredKinds,
+  Cheque,
+  ChequePage,
+  ClaimMoneyRow,
+  MoneyDifference,
+  RefundRow,
+  StatementDetail,
+  StatementPreview,
+  TrustSummary,
+  UnpaidPremium,
+  Voucher,
+} from '../lib/finance/money-api';
 
 /**
  * MODULE 8 — the six screens of the money that is not the office's: the trust account and one of its
@@ -12,7 +25,7 @@ import { mockSignedIn } from './support/signed-in';
 const API = 'http://localhost:4000';
 const LONG =
   'شركة ناصر للتجارة والمقاولات العامة والاستيراد والتصدير والخدمات اللوجستية محدودة المسؤولية';
-const INVOICE = { series: 'GENERAL', year: 2026, sequence: 14 };
+const INVOICE = { series: 'GENERAL', year: 2026, sequence: 14 } as const;
 const ALL = [
   'trust-account.read',
   'trust-account.manage',
@@ -27,7 +40,7 @@ const ALL = [
   'money-settings.manage',
   'declared-act.unpaid-premium.declare',
 ];
-const paged = (items: object[], over: object = {}) => ({
+const paged = <T, O extends object>(items: T[], over?: O) => ({
   items,
   total: items.length,
   page: 0,
@@ -35,12 +48,12 @@ const paged = (items: object[], over: object = {}) => ({
   ...over,
 });
 
-const voucher = (over: object = {}) => ({
+const voucher = (over: Partial<Voucher> = {}): Voucher => ({
   id: 'v-1',
   book: 'RECEIPT',
   series: 'GENERAL',
   number: '2026/7',
-  purpose: 'RECEIPT',
+  purpose: 'PREMIUM_RECEIPT',
   occurredOn: '2026-12-20',
   totalAmount: '1180.000',
   means: 'bank_transfer',
@@ -56,7 +69,7 @@ const voucher = (over: object = {}) => ({
   seenByTheBankOn: null,
   ...over,
 });
-const difference = {
+const difference: MoneyDifference = {
   id: 'd-1',
   kind: 'BANK_LINE_AMOUNT_DIFFERS',
   theirAmount: '1170.000',
@@ -78,7 +91,7 @@ const difference = {
   closedByName: null,
   closeReason: null,
 };
-const summary = {
+const summary: TrustSummary = {
   accounts: [
     {
       id: 'ta-1',
@@ -99,7 +112,7 @@ const summary = {
   ],
   agrees: true,
 };
-const statement = {
+const statement: StatementDetail = {
   id: 's-1',
   trustAccountId: 'ta-1',
   bankName: 'بنك الأردن',
@@ -141,7 +154,7 @@ const statement = {
   ],
   notSeenByTheBank: [voucher({ id: 'v-4', number: '2026/10' })],
 };
-const cheque = (over: object = {}) => ({
+const cheque = (over: Partial<Cheque> = {}): Cheque => ({
   id: 'c-1',
   direction: 'INCOMING',
   status: 'RECEIVED',
@@ -168,7 +181,7 @@ const cheque = (over: object = {}) => ({
   steps: [{ status: 'RECEIVED', occurredOn: '2026-12-10' }],
   ...over,
 });
-const cheques = (items: object[]) => ({
+const cheques = (items: Cheque[]): ChequePage => ({
   ...paged(items),
   soonDays: 3,
   due: [
@@ -192,7 +205,7 @@ const cheques = (items: object[]) => ({
     },
   ],
 });
-const unpaid = (over: object = {}) => ({
+const unpaid = (over: Partial<UnpaidPremium> = {}): UnpaidPremium => ({
   instalmentId: 'n-1',
   invoiceId: 'inv-1',
   invoiceNumber: INVOICE,
@@ -222,7 +235,7 @@ const unpaid = (over: object = {}) => ({
   closures: [],
   ...over,
 });
-const closure = {
+const closure: UnpaidPremium['closures'][number] = {
   id: 'cl-1',
   amount: '1180.000',
   reason: 'غادر العميل البلاد ولا عنوان له',
@@ -240,7 +253,7 @@ const unpaidPage = (items: object[]) =>
     counts: { owed: items.length, waiting: 1, closed: 2 },
     closedUncollectedTotal: '72.250',
   });
-const refund = (over: object = {}) => ({
+const refund = (over: Partial<RefundRow> = {}): RefundRow => ({
   id: 'r-1',
   amount: '50.000',
   left: '50.000',
@@ -266,7 +279,7 @@ const refund = (over: object = {}) => ({
 });
 const refunds = (items: object[]) =>
   paged(items, { counts: { to_pay: items.length, kept: 0, paid: 0 } });
-const claimRow = (over: object = {}) => ({
+const claimRow = (over: Partial<ClaimMoneyRow> = {}): ClaimMoneyRow => ({
   claimId: 'cm-1',
   claimNumber: '2026/3',
   insurerClaimReference: 'INS-44',
@@ -281,7 +294,7 @@ const claimRow = (over: object = {}) => ({
   money: null,
   ...over,
 });
-const barredKinds = {
+const barredKinds: BarredKinds = {
   kinds: [
     {
       id: 'k-1',
@@ -639,6 +652,72 @@ test('a bank line is matched only when the vouchers come to it, and an open diff
     path: '/trust-account/statement-lines/l-2/match',
     body: { voucherIds: ['v-2', 'v-3'] },
   });
+});
+
+test('every numbered paper says what it is for, and which way a surplus went', async ({
+  page,
+}) => {
+  const kinds: [Voucher['purpose'], Voucher['book'], string][] = [
+    ['PREMIUM_RECEIPT', 'RECEIPT', 'قبض'],
+    ['INSURER_TRANSFER', 'PAYMENT', 'توريد'],
+    ['CLAIM_MONEY_HANDED_OVER', 'PAYMENT', 'مال مطالبة سُلِّم للعميل'],
+    ['INSURER_SURPLUS', 'RECEIPT', 'زيادة من شركة التأمين'],
+    ['INSURER_SURPLUS', 'PAYMENT', 'زيادة أُعيدت لشركة التأمين'],
+  ];
+  await serve(page, {
+    '/trust-account': summary,
+    '/trust-account/vouchers': paged(
+      kinds.map(([purpose, book], i) =>
+        voucher({ id: `v-${i}`, number: `2026/${i + 1}`, purpose, book }),
+      ),
+      { books: [] },
+    ),
+  });
+  await page.goto('/trust-account?tab=papers');
+  for (const [i, [, , word]] of kinds.entries()) {
+    await expect(
+      page.locator(`[data-voucher="2026/${i + 1}"]`).getByText(word, {
+        exact: true,
+      }),
+    ).toBeVisible();
+  }
+});
+
+test('the bank’s file is read on being chosen: how many lines, and what they come to', async ({
+  page,
+}) => {
+  const line = {
+    lineNumber: 1,
+    bookedOn: '2026-12-20',
+    amount: '1180.000',
+    reference: 'BNK-100',
+    description: 'حوالة واردة',
+  };
+  const read: StatementPreview = {
+    readable: true,
+    lines: [line, { ...line, lineNumber: 2, amount: '20.000' }],
+    total: '1200.000',
+    from: '2026-12-20',
+    to: '2026-12-20',
+  };
+  await serve(page, {
+    '/trust-account': summary,
+    '/trust-account/statements': [],
+  });
+  await page.route(
+    (url) => url.pathname === '/trust-account/statements/preview',
+    (route) => route.fulfill({ json: read }),
+  );
+  await page.goto('/trust-account?tab=statements');
+  await page.getByTestId('statement-upload-open').click();
+  await page.getByTestId('statement-file').setInputFiles({
+    name: 'december.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('x', 'utf8'),
+  });
+  await expect(page.getByTestId('statement-read')).toHaveText(
+    /^السطور المقروءة: 2، ومجموعها .*1,200\.000.*\.$/,
+  );
 });
 
 test('a difference is closed only with a reason', async ({ page }) => {

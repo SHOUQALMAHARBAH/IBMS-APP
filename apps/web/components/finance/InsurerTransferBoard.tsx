@@ -8,7 +8,7 @@ import {
   type InstalmentToRemit,
 } from '../../lib/finance/invoice-api';
 import { fromFils, jordanDayOf, toFils } from '../../lib/finance/instalments';
-import { invoiceNameText } from '../../lib/finance/invoice-number';
+import { invoiceOfRowText } from '../../lib/finance/invoice-number';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatMoney } from '../../lib/i18n/format';
@@ -275,15 +275,7 @@ export function InsurerTransferBoard({
                       </Td>
                       <Td data-cell-label={t('m8TrColInvoice')}>
                         <Link href={`/invoices/${row.invoiceId}`}>
-                          {invoiceNameText(
-                            {
-                              invoiceNumber: row.invoiceNumber,
-                              openingBalance: row.isOpeningBalance
-                                ? { oldReference: null }
-                                : null,
-                            },
-                            t,
-                          )}
+                          {invoiceOfRowText(row, t)}
                         </Link>
                         {row.policyNumber ? (
                           <>
@@ -341,34 +333,36 @@ export function InsurerTransferBoard({
                   ))}
                 </tbody>
               </Table>
-              <div style={listActionsStyle}>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  disabled={busy || ids.length === 0}
-                  data-record-transfer={group.insurerId}
-                  onClick={() => {
-                    setError(null);
-                    // With nothing ticked the whole card goes: the common transfer is «all of it».
-                    if (mine.length === 0) toggle(ids, true);
-                    setOpenFor(group.insurerId);
-                  }}
-                >
-                  {t('m8TrRecord')}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={busy || ids.length === 0}
-                  onClick={() => toggle(ids, mine.length !== ids.length)}
-                >
-                  {t(
-                    mine.length === ids.length
-                      ? 'm8TrChooseNone'
-                      : 'm8TrChooseAll',
-                  )}
-                </Button>
-              </div>
+              {ids.length === 0 ? null : (
+                <div style={listActionsStyle}>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={busy}
+                    data-record-transfer={group.insurerId}
+                    onClick={() => {
+                      setError(null);
+                      // With nothing ticked the whole card goes: the common transfer is «all of it».
+                      if (mine.length === 0) toggle(ids, true);
+                      setOpenFor(group.insurerId);
+                    }}
+                  >
+                    {t('m8TrRecord')}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => toggle(ids, mine.length !== ids.length)}
+                  >
+                    {t(
+                      mine.length === ids.length
+                        ? 'm8TrChooseNone'
+                        : 'm8TrChooseAll',
+                    )}
+                  </Button>
+                </div>
+              )}
             </div>
           </Card>
         );

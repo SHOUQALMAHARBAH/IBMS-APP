@@ -31,10 +31,7 @@ import {
 } from '../claim/claim-follow.styles';
 import { CheckRow, NoteField, PanelSubmit } from '../employee/staff-form';
 import { useInsurerWord, useMoneyAct } from '../finance/money-act';
-import {
-  MoneyLoadFailed,
-  useMoneyData,
-} from '../finance/money-list';
+import { MoneyLoadFailed, useMoneyData } from '../finance/money-list';
 import {
   moneyFigureStyle,
   moneyHeadStyle,

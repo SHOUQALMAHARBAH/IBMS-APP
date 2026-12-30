@@ -1,4 +1,6 @@
 import { ltrIsolate } from '../i18n/bidi';
+import type { Language } from '../i18n/translations';
+import { lineDisplayName } from '../i18n/names';
 import type { TranslationKey } from '../i18n/translations';
 import type {
   CarriedWay,
@@ -9,6 +11,7 @@ import type {
   TrustAccount,
   TrustHolder,
   VoucherBook,
+  VoucherPurpose,
 } from './money-api';
 
 type Words = (key: TranslationKey, values?: Record<string, string>) => string;
@@ -30,6 +33,29 @@ export const BOOK_LABEL: Record<VoucherBook, TranslationKey> = {
   RECEIPT: 'm8BookReceipt',
   PAYMENT: 'm8BookPayment',
 };
+/** What a paper is for; a surplus and another purpose say which way they went. */
+export const PURPOSE_LABEL: Record<
+  VoucherPurpose,
+  Record<VoucherBook, TranslationKey>
+> = {
+  PREMIUM_RECEIPT: oneWord('m7MovReceipt'),
+  INSURER_TRANSFER: oneWord('m7MovRemittance'),
+  REFUND_PAYOUT: oneWord('m7MovRefund'),
+  REFUND_FROM_INSURER: oneWord('m8MovRefundFromInsurer'),
+  CLAIM_MONEY_RECEIVED: oneWord('m8MovClaimIn'),
+  CLAIM_MONEY_HANDED_OVER: oneWord('m8MovClaimOut'),
+  INSURER_SURPLUS: { RECEIPT: 'm8MovSurplusIn', PAYMENT: 'm8MovSurplusOut' },
+  OTHER_PURPOSE: { RECEIPT: 'm8MovOtherIn', PAYMENT: 'm8MovOtherOut' },
+};
+function oneWord(key: TranslationKey): Record<VoucherBook, TranslationKey> {
+  return { RECEIPT: key, PAYMENT: key };
+}
+export function voucherPurposeLabel(paper: {
+  purpose: VoucherPurpose;
+  book: VoucherBook;
+}): TranslationKey {
+  return PURPOSE_LABEL[paper.purpose][paper.book];
+}
 export const DIRECTION_LABEL: Record<ChequeDirection, TranslationKey> = {
   INCOMING: 'm8ChIn',
   OUTGOING: 'm8ChOut',
@@ -63,7 +89,7 @@ export const CARRIED_LABEL: Record<CarriedWay, TranslationKey> = {
   SET_AGAINST_COMMISSION: 'm8CarryCommission',
 };
 
-const DIFFERENCE_LABEL: Record<string, TranslationKey> = {
+export const DIFFERENCE_LABEL: Record<string, TranslationKey> = {
   BANK_LINE_WITHOUT_PAPER: 'm8DiffNoPaper',
   BANK_LINE_AMOUNT_DIFFERS: 'm8DiffAmount',
   INSURER_OVERPAID: 'm8DiffOverpaid',
@@ -71,6 +97,22 @@ const DIFFERENCE_LABEL: Record<string, TranslationKey> = {
 };
 export function differenceKindText(t: Words, kind: string): string {
   return t(DIFFERENCE_LABEL[kind] ?? 'm8DiffOther');
+}
+
+/** The policy's line in the reader's language, or nothing where the debt has no policy behind it. */
+export function policyLineText(
+  row: { insuranceLine: string | null; insuranceLineAr: string | null },
+  language: Language,
+): string | null {
+  return row.insuranceLine === null
+    ? null
+    : lineDisplayName(
+        {
+          insuranceLine: row.insuranceLine,
+          insuranceLineAr: row.insuranceLineAr,
+        },
+        language,
+      );
 }
 
 /** «سند قبض عام 2026/14». The figure is isolated, so an Arabic line does not turn it round. */

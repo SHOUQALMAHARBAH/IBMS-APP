@@ -8,7 +8,7 @@ import {
   type ChequeDirection,
   type ChequeInstalment,
 } from '../../lib/finance/money-api';
-import { invoiceNameText } from '../../lib/finance/invoice-number';
+import { invoiceOfRowText } from '../../lib/finance/invoice-number';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatMoney } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -341,15 +341,7 @@ function InstalmentChoice({
       options={data.map((n) => ({
         value: n.instalmentId,
         label: t('m8ChInstalmentOption', {
-          الفاتورة: invoiceNameText(
-            {
-              invoiceNumber: n.invoiceNumber,
-              openingBalance: n.isOpeningBalance
-                ? { oldReference: null }
-                : null,
-            },
-            t,
-          ),
+          الفاتورة: invoiceOfRowText(n, t),
           الوثيقة: n.policyNumber ? ltrIsolate(n.policyNumber) : '—',
           الرقم: String(n.sequence),
           العدد: String(n.instalmentCount),

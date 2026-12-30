@@ -14,7 +14,7 @@ import {
   refundIsPayable,
 } from '../../lib/finance/money-api';
 import { fromFils, toFils } from '../../lib/finance/instalments';
-import { invoiceNumberText } from '../../lib/finance/invoice-number';
+import { invoiceOfRowText } from '../../lib/finance/invoice-number';
 import { MOVEMENT_KIND_LABEL } from '../../lib/finance/instalments';
 import { meansText } from '../../lib/finance/payment-means';
 import { ltrIsolate } from '../../lib/i18n/bidi';
@@ -660,9 +660,7 @@ function SpendForm({
         options={data.map((n) => ({
           value: n.instalmentId,
           label: t('m8ChInstalmentOption', {
-            الفاتورة: n.invoiceNumber
-              ? invoiceNumberText(n.invoiceNumber, t)
-              : t('m7ObName'),
+            الفاتورة: invoiceOfRowText(n, t),
             الوثيقة: n.policyNumber ? ltrIsolate(n.policyNumber) : '—',
             الرقم: String(n.sequence),
             العدد: String(n.instalmentCount),

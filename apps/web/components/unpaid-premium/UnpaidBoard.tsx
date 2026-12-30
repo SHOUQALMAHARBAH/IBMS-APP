@@ -16,12 +16,11 @@ import {
   type UnpaidPremium,
   type UnpaidState,
 } from '../../lib/finance/money-api';
-import { CARRIED_LABEL } from '../../lib/finance/money-words';
-import { invoiceNameText } from '../../lib/finance/invoice-number';
+import { CARRIED_LABEL, policyLineText } from '../../lib/finance/money-words';
+import { invoiceOfRowText } from '../../lib/finance/invoice-number';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatMoney, formatNumber } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { lineDisplayName } from '../../lib/i18n/names';
 import type { UploadedPaper } from '../../lib/paper/paper-api';
 import {
   cfCardStyle,
@@ -313,6 +312,7 @@ function UnpaidCard({
     row.collected ||
     row.closedUncollectedAt !== null;
   const mayRecord = hasPermission(user, 'receipt.record');
+  const policyLine = policyLineText(row, language);
   return (
     <article style={cfCardStyle} data-unpaid={row.instalmentId}>
       <div style={moneyHeadStyle}>
@@ -340,15 +340,7 @@ function UnpaidCard({
             term: t('m8TrColInvoice'),
             value: (
               <Link href={`/invoices/${row.invoiceId}`}>
-                {invoiceNameText(
-                  {
-                    invoiceNumber: row.invoiceNumber,
-                    openingBalance: row.isOpeningBalance
-                      ? { oldReference: null }
-                      : null,
-                  },
-                  t,
-                )}
+                {invoiceOfRowText(row, t)}
               </Link>
             ),
           },
@@ -367,15 +359,7 @@ function UnpaidCard({
                 value: (
                   <>
                     <Ltr>{row.policyNumber}</Ltr>
-                    {row.insuranceLine
-                      ? ` · ${lineDisplayName(
-                          {
-                            insuranceLine: row.insuranceLine,
-                            insuranceLineAr: row.insuranceLineAr,
-                          },
-                          language,
-                        )}`
-                      : ''}
+                    {policyLine === null ? '' : ` · ${policyLine}`}
                   </>
                 ),
               },

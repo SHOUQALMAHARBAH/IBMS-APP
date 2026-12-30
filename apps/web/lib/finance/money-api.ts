@@ -188,12 +188,22 @@ export interface PartyLedger {
   balance: string;
   movements: PartyMovement[];
 }
+/** What a paper is for. Its own list: a paper is not a movement, and one word covers both ways. */
+export type VoucherPurpose =
+  | 'PREMIUM_RECEIPT'
+  | 'INSURER_TRANSFER'
+  | 'REFUND_PAYOUT'
+  | 'REFUND_FROM_INSURER'
+  | 'CLAIM_MONEY_RECEIVED'
+  | 'CLAIM_MONEY_HANDED_OVER'
+  | 'INSURER_SURPLUS'
+  | 'OTHER_PURPOSE';
 export interface Voucher {
   id: string;
   book: VoucherBook;
   series: NumberSeries;
   number: string;
-  purpose: MoneyMovement['kind'];
+  purpose: VoucherPurpose;
   occurredOn: string;
   totalAmount: string;
   means: string | null;
@@ -287,8 +297,15 @@ export interface TypedStatementLine {
 export interface StatementPreview {
   /** False for a PDF or a picture: its lines are typed. */
   readable: boolean;
-  lines: number;
-  total: string | null;
+  /** The lines themselves, as they were read. */
+  lines: {
+    lineNumber: number;
+    bookedOn: string;
+    amount: string;
+    reference: string | null;
+    description: string | null;
+  }[];
+  total: string;
   from: string | null;
   to: string | null;
 }
@@ -552,7 +569,12 @@ export interface UnpaidPremium {
   dueDate: string;
   daysLate: number;
   collected: boolean;
-  chequesWaiting: { id: string; chequeNumber: string; dueDate: string; amount: string }[];
+  chequesWaiting: {
+    id: string;
+    chequeNumber: string;
+    dueDate: string;
+    amount: string;
+  }[];
   directPayment: {
     paidOn: string;
     reference: string | null;

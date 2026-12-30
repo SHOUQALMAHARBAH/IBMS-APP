@@ -321,8 +321,8 @@ function StatementForm({
       {read?.readable ? (
         <Note tone="info" role="status" data-testid="statement-read">
           {t('m8StRead', {
-            العدد: formatNumber(read.lines, language),
-            المبلغ: ltrIsolate(formatMoney(read.total ?? '0', language)),
+            العدد: formatNumber(read.lines.length, language),
+            المبلغ: ltrIsolate(formatMoney(read.total, language)),
           })}
         </Note>
       ) : null}
