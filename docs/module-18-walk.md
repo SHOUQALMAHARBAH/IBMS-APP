@@ -119,8 +119,8 @@ in calendar days: thirty back from the end date, fifteen from the day the reques
 ## What was found and repaired
 
 F1 to F13 each have a test now. ⚠️ The tests of F10 to F12 were written with the repair and were not
-run against the code before it. F15 is asserted by the live acts at both widths; F14 is the demo's own
-report; F16 to F18 were repaired by eye and have no test; F19 and F20 have one.
+run against the code before it. F15 is asserted by the live acts at both widths; F14 and F21 are the
+demo's own report; F16 to F18 were repaired by eye and have no test; F19, F20 and F22 have one.
 
 | # | What was wrong | Found by |
 |---|---|---|
@@ -144,6 +144,8 @@ report; F16 to F18 were repaired by eye and have no test; F19 and F20 have one.
 | F18 | the insurer's form panel cut its two order buttons off at the panel's edge (older than this module) | the pictures |
 | F19 | every renewal, a motor one too, said how many years of the group-medical exemption are left; the medical line alone says it now | pressing every button of the running system |
 | F20 | the retention screen showed three raw permission codes and an empty card to who holds none of it (older than this module) | walking each screen as an employee without its codes |
+| F21 | the demo's top-up ended in an error by chance: the seed stops one insurer on purpose, and a line it wrote could be left with two companies where art. 15/د asks three (older than this module) | the demo rebuilt from nothing |
+| F22 | on the durations screen a figure typed while the one before it was being saved was lost (older than this module) | the full live walk |
 
 ## The full live walk
 

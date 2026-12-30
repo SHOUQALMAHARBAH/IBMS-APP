@@ -36,3 +36,5 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 23 | A request for a copy of his data closed with «handed over another way». | **A written line of ten characters** says how; it is kept on the request. |
 | 24 | A lead erased from the lists is still in the sales board's COUNT of leads. | **Yes.** A figure counts what it always counted (question 4 of module 11's paper). |
 | 25 | A lead-only erasure request has no row of the retention table behind it. | **None is invented.** The period is the durations row «عرض محو بيانات عميل محتمل لم يصبح عميلاً», twelve months until the office changes it. |
+| 26 | An article is written «المادة ١٥/ن» in the legal-values register and «المادة 15/د» inside this module's sentences: which digits? | **Both stand.** The register's text is shown as it is stored, on this module's screens as on the others; every sentence written here uses the digits the rest of the screen uses. |
+| 27 | Whoever may READ renewals but not change the office's period: does he get a menu entry to it? | **No.** The screen answers him by its address, read only; the entry is for whoever may change it. |

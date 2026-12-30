@@ -1198,8 +1198,9 @@ export function randomQuestionnaire(): Record<string, boolean | number> {
     providesProfessionalAdvice: yes(),
     // At least one line three demo companies write, as an individual always has a vehicle: a company
     // that drew none of these ended its chain at the quote request (art. 15/d), and since module 11 a
-    // failed step fails the seed.
-    operatesVehicleFleet: yes() || !(premises || medical),
+    // failed step fails the seed. ⚠️ And the seed stops one company on purpose: property and group
+    // medical have three writers and may be left with two, never both; a fleet has four.
+    operatesVehicleFleet: yes() || !(premises && medical),
     movesGoodsByTransport: yes(),
     handlesPersonalOrPaymentData: yes(),
     wantsStaffMedicalCover: medical,

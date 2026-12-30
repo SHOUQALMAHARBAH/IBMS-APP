@@ -101,7 +101,8 @@ export function SlaRowActions({
   busy: boolean;
   canUpdate: boolean;
   canDeactivate: boolean;
-  onSaved: () => void;
+  /** Told WHICH figure was saved: one typed while the save was on its way is not it. */
+  onSaved: (savedDraft: string) => void;
   run: (fn: () => Promise<unknown>) => void;
 }) {
   const { t } = useLanguage();
@@ -119,7 +120,7 @@ export function SlaRowActions({
               await updateSlaPolicy(policy.id, {
                 durationValue: Number(current),
               });
-              onSaved();
+              onSaved(current);
             })
           }
         >
