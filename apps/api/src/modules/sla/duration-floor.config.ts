@@ -11,8 +11,6 @@ export const DURATION_FLOOR_DAYS: Readonly<Record<string, number>> = {
   deletion_notice_lead: 2,
   replaced_medical_report: 7,
   refused_import_row: 30,
-  // Module 8 item 6: not a deletion. An alert «before the date» is at least the day before.
-  cheque_due_alert: 1,
 };
 
 /** The fewest days this process may carry, or NULL where the office's figure has no floor. */

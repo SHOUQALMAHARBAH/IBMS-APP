@@ -79,6 +79,7 @@ export const RECORD_NAME_SOURCES: Record<string, Source> = {
     at: 'createdAt',
     reference: (row) => claimNumberOrReference(row as unknown as ClaimRef),
   },
+  Cheque: byColumn('cheque', 'chequeNumber', 'createdAt'),
   CoBrokeragePaper: byDate('coBrokeragePaper', 'uploadedAt'),
   CommissionLedgerEntry: byPolicy('commissionLedgerEntry'),
   // MODULE 18 (decision 242/1) — a lead has no number of its own: it is shown by its day, never by a name.

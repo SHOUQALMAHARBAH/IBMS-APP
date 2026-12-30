@@ -112,8 +112,8 @@ export class UnpaidPremiumController {
   }
 
   /** and answered by another. */
-  @RequirePermissions('uncollected-debt.close.approve')
   @HttpCode(200)
+  @RequirePermissions('uncollected-debt.close.approve')
   @Post('closures/:id/decision')
   decide(
     @Param('id', ParseUUIDPipe) id: string,

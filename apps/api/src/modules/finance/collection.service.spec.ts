@@ -322,7 +322,7 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
 
     const view = await deps.service.recordReceipt(
       'inv-1',
-      { amount: '100000.000', reference: 'REF-AUTO' },
+      { amount: '100000.000', method: 'bank_transfer', reference: 'REF-AUTO' },
       actor,
     );
 
@@ -412,7 +412,11 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
     await expect(
       deps.service.recordReceipt(
         'inv-1',
-        { amount: '129750.000', reference: 'BANK-REF-9' },
+        {
+          amount: '129750.000',
+          method: 'bank_transfer',
+          reference: 'BANK-REF-9',
+        },
         actor,
       ),
     ).rejects.toBeInstanceOf(ConflictException);
@@ -503,7 +507,7 @@ describe('CollectionService.recordReceipt (Process 32)', () => {
     });
     const view = await deps.service.recordReceipt(
       'inv-1',
-      { amount: '79750.000', reference: 'REF-AUTO' },
+      { amount: '79750.000', method: 'bank_transfer', reference: 'REF-AUTO' },
       actor,
     );
     expect(deps.invoices.recordReceipt).toHaveBeenCalledTimes(1);
@@ -861,6 +865,7 @@ describe('CollectionService in instalments (module 7 items 5 to 8)', () => {
         exchangeRate: '0.709',
         rateDate: '2026-09-20',
         rateSource: 'البنك المركزي الأردني',
+        method: 'bank_transfer',
         reference: 'R-USD',
       },
       actor,

@@ -65,10 +65,10 @@ export class MoneySettingsService {
       await this.audit.record({
         userId: actor.id,
         action: 'UPDATE',
-        entityType: 'PaymentMeans',
+        entityType: 'PaymentMeansSwitchedOff',
         entityId: means,
-        beforeValue: { on: !on },
-        afterValue: { on },
+        beforeValue: { switchedOn: !on },
+        afterValue: { switchedOn: on },
       });
     }
     return this.means();

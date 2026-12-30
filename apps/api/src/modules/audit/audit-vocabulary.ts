@@ -142,6 +142,10 @@ export const AUDIT_FIELD_WORDS: ReadonlySet<string> = new Set([
   'workflow',
   'workflows',
   'nationalId',
+  // MODULE 8 — a means of payment switched on or off, and what a bank statement's matching left.
+  'switchedOn',
+  'matchedLines',
+  'differencesRaised',
 ]);
 
 const words = (text: string): string[] => text.trim().split(/\s+/);

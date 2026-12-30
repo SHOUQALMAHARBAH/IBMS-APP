@@ -237,6 +237,7 @@ describe('collecting one, and the reports', () => {
       [nobody, '90.000'],
     ] as const) {
       const paid = await post(`/invoices/${row.id}/receipt`, {
+        method: 'bank_transfer',
         amount,
         reference: `${row.id}-R`,
       });

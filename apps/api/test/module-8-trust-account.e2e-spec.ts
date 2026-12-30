@@ -443,3 +443,27 @@ describe('the means of payment (item 3)', () => {
     await o.expectAgrees();
   });
 });
+
+describe('closing the bank account', () => {
+  it('is closed once, never before the day it was opened, and another takes its place', async () => {
+    const now = await o.read<{ accounts: { id: string }[] }>('/trust-account');
+    const at = `/trust-account/accounts/${now.accounts[0].id}/closing`;
+    expect(await o.refused(422, at, { closedOn: '2020-01-01' })).toBe(
+      'TRUST_ACCOUNT_CLOSED_BEFORE_IT_OPENED',
+    );
+    const after = await o.done<{ accounts: { closedOn: string | null }[] }>(
+      at,
+      { closedOn: jordanDay() },
+    );
+    expect(after.accounts[0].closedOn).toContain(jordanDay());
+    expect(await o.refused(409, at, { closedOn: jordanDay() })).toBe(
+      'TRUST_ACCOUNT_ALREADY_CLOSED',
+    );
+    await o.done('/trust-account/accounts', {
+      bankName: 'بنك آخر',
+      iban: TEST_IBAN,
+      openedOn: jordanDay(),
+      serves: 'BOTH',
+    });
+  });
+});

@@ -838,7 +838,11 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
-      .send({ amount: '99.000', reference: 'BANK-REF-FINAL' })
+      .send({
+        method: 'bank_transfer',
+        amount: '99.000',
+        reference: 'BANK-REF-FINAL',
+      })
       .expect(409);
 
     // 2. reconcile -> RECONCILED (idempotent)
@@ -1384,7 +1388,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .send({
         ownerType: 'insurer',
         insurerId,
-        channelType: 'cheque',
+        channelType: 'bank_transfer',
         label: 'Insurer settlement',
       })
       .expect(201);
@@ -1523,7 +1527,11 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
-      .send({ amount: '129750.000', reference: 'BANK-REF-1' })
+      .send({
+        method: 'bank_transfer',
+        amount: '129750.000',
+        reference: 'BANK-REF-1',
+      })
       .expect(409);
     // byte-identical re-post on the same reference -> idempotent resume
     await request(app.getHttpServer())
@@ -1666,7 +1674,11 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
-      .send({ amount: '129750.000', reference: 'E2E-REF-1330' })
+      .send({
+        method: 'bank_transfer',
+        amount: '129750.000',
+        reference: 'E2E-REF-1330',
+      })
       .expect(201);
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/reconcile`)
@@ -1850,7 +1862,11 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     await request(app.getHttpServer())
       .post(`/invoices/${invoiceId}/receipt`)
       .set(bearer(fin.accessToken))
-      .send({ amount: '129750.000', reference: 'E2E-REF-1508' })
+      .send({
+        method: 'bank_transfer',
+        amount: '129750.000',
+        reference: 'E2E-REF-1508',
+      })
       .expect(201);
 
     /*

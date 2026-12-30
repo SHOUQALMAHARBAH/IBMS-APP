@@ -323,6 +323,12 @@ describe('decision 131 — what the notification says a code controls', () => {
       // Module 7 item 16.
       ['invoices', ['finance', 'invoice.controller.ts']],
       ['opening-balances', ['finance', 'opening-balance.controller.ts']],
+      // Module 8.
+      ['trust-account', ['finance', 'trust-account.controller.ts']],
+      ['money-settings', ['finance', 'money-settings.controller.ts']],
+      ['cheques', ['finance', 'cheque.controller.ts']],
+      ['unpaid-premiums', ['finance', 'unpaid-premium.controller.ts']],
+      ['claim-money', ['finance', 'claim-money.controller.ts']],
       ['office-data-exports', ['office-export', 'office-export.controller.ts']],
       ['broker-license', ['compliance-risk', 'broker-license.controller.ts']],
       // 2026-11-30 — the three codes owner decisions 167/7, 167/9 and 168 minted. The spec

@@ -648,6 +648,9 @@ async function standUpHisRecords(): Promise<void> {
     },
   });
   await act('post', '/refunds/:id/disburse', `/refunds/${refund.id}/disburse`, {
+    paidOn: new Date().toISOString().slice(0, 10),
+    means: 'bank_transfer',
+    reference: 'RF-11',
     screeningWarningReason: plant('screeningWarningReason'),
   });
   await rawPrisma.renewalCase.create({
@@ -689,6 +692,34 @@ describe('every write route of his life is driven to a success somewhere', () =>
 
 /** Not driven to a success here, and the scan below cannot read it: where it is driven, or why it is not. */
 const NEVER_DRIVEN: Record<string, string> = {
+  // MODULE 8 — through `MoneyOffice.done`, whose verb this scan does not see. Each spec is watched.
+  'POST /cheques': 'module-8-cheques.e2e-spec.ts',
+  'POST /claim-money/:claimId/direct':
+    'module-8-refunds-and-claims.e2e-spec.ts',
+  'POST /claim-money/:claimId/hand-over':
+    'module-8-refunds-and-claims.e2e-spec.ts',
+  'POST /claim-money/:claimId/receipt':
+    'module-8-refunds-and-claims.e2e-spec.ts',
+  'POST /refunds/:id/balance-uses': 'module-8-refunds-and-claims.e2e-spec.ts',
+  'POST /refunds/:id/keeping': 'module-8-refunds-and-claims.e2e-spec.ts',
+  'POST /trust-account/accounts': 'module-8-trust-account.e2e-spec.ts',
+  'POST /trust-account/accounts/:id/closing':
+    'module-8-trust-account.e2e-spec.ts',
+  'POST /trust-account/statement-lines/:id/match':
+    'module-8-trust-account.e2e-spec.ts',
+  'POST /trust-account/statements/:id/matching':
+    'module-8-trust-account.e2e-spec.ts',
+  'POST /money-settings/barred-kinds': 'module-8-unpaid-premiums.e2e-spec.ts',
+  'POST /unpaid-premiums/:instalmentId/carrying':
+    'module-8-unpaid-premiums.e2e-spec.ts',
+  'POST /unpaid-premiums/:instalmentId/closures':
+    'module-8-unpaid-premiums.e2e-spec.ts',
+  'POST /unpaid-premiums/:instalmentId/direct-payment':
+    'module-8-unpaid-premiums.e2e-spec.ts',
+  'POST /unpaid-premiums/:instalmentId/insurer-notices':
+    'module-8-unpaid-premiums.e2e-spec.ts',
+  'POST /unpaid-premiums/closures/:id/decision':
+    'module-8-unpaid-premiums.e2e-spec.ts',
   'POST /broker-moves/held-policies': 'module-13.e2e-spec.ts',
   'POST /central-bank-complaints-contact': 'module-12.e2e-spec.ts',
   'POST /complaints/:id/level-moves': 'module-12.e2e-spec.ts',

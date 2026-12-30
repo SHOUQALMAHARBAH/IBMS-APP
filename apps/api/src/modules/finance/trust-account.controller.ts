@@ -92,8 +92,8 @@ export class TrustAccountController {
   }
 
   /** Reads the bank's file and shows its lines. Nothing is stored. */
-  @RequirePermissions('trust-account.manage')
   @HttpCode(200)
+  @RequirePermissions('trust-account.manage')
   @Post('statements/preview')
   @UseInterceptors(
     FileInterceptor('file', { limits: { fileSize: 2_097_152, files: 1 } }),
@@ -139,8 +139,8 @@ export class TrustAccountController {
   }
 
   /** Compares every line still open with every paper still open, gross to gross. */
-  @RequirePermissions('trust-account.manage')
   @HttpCode(200)
+  @RequirePermissions('trust-account.manage')
   @Post('statements/:id/matching')
   match(
     @Param('id', ParseUUIDPipe) id: string,
@@ -149,8 +149,8 @@ export class TrustAccountController {
     return this.trust.match(id, user);
   }
 
-  @RequirePermissions('trust-account.manage')
   @HttpCode(200)
+  @RequirePermissions('trust-account.manage')
   @Post('statement-lines/:id/match')
   matchLine(
     @Param('id', ParseUUIDPipe) id: string,

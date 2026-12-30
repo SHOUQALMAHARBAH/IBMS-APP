@@ -9,52 +9,42 @@ function validate(payload: Record<string, unknown>): string[] {
 }
 
 /**
- * `reference` is the idempotency key for the collection endpoint, and it is
- * MANDATORY. That is a deliberate reversal of its original optionality, and
- * this file is the guard on it — the failure it prevents is a client-money
- * double-count, not a validation nicety:
- *
- * `Receipt.invoiceId @unique` was dropped so an invoice can carry instalments.
- * The replacement invariants are a row lock on the parent Invoice and a
- * partial UNIQUE on `(invoiceId, reference) WHERE reference IS NOT NULL`. The
- * lock SERIALISES concurrent writes but does not DEDUPLICATE them, and the
- * partial UNIQUE does not constrain NULLs — so while `reference` was optional,
- * a retried or double-clicked cash instalment wrote a second Receipt AND a
- * second `in` ClientFundsLedgerEntry, overstating client funds, with no
- * exception raised.
+ * MODULE 8 item 3 — each means asks only for what it needs, so a reference is no longer asked of every
+ * payment: cash has none. What stopped a double count has two halves now, and both are proven over HTTP
+ * (`module-8-trust-account.e2e-spec.ts`): the means that has a reference is refused without it
+ * (`PAYMENT_REFERENCE_NEEDED`), and one that has none is asked about when the same amount arrives on the
+ * same instalment the same day (`RECEIPT_LOOKS_REPEATED`), until a person says it is another payment.
  */
-describe('RecordReceiptDto.reference is mandatory (client-money duplicate guard)', () => {
-  it('rejects a receipt with no reference at all', () => {
-    const errors = validate({ amount: '400.000' });
-    expect(errors.join(' ')).toMatch(/reference is required/);
+describe('RecordReceiptDto (client-money duplicate guard)', () => {
+  it('takes cash with no reference', () => {
+    expect(validate({ amount: '400.000', method: 'cash' })).toEqual([]);
   });
 
-  it('rejects an empty or whitespace-only reference', () => {
+  it('an empty or whitespace-only reference is no reference, never a key two payments share', () => {
     for (const reference of ['', '   ']) {
-      const errors = validate({ amount: '400.000', reference });
-      expect(errors.join(' ')).toMatch(/reference is required/);
+      const dto = plainToInstance(RecordReceiptDto, {
+        amount: '400.000',
+        reference,
+      });
+      expect(validateSync(dto)).toEqual([]);
+      expect(dto.reference).toBeUndefined();
     }
   });
 
-  it('accepts a real payment/voucher reference', () => {
+  it('accepts a real payment reference, and caps its length', () => {
     expect(validate({ amount: '400.000', reference: 'TT-99213' })).toEqual([]);
-  });
-
-  it('accepts a cash collection — it carries a voucher number like any other', () => {
-    // The old justification for optionality was "a cash collection may have
-    // none". A broker issues a numbered receipt for cash; that number is the
-    // reference, and requiring it is what closes the duplicate hole.
     expect(
-      validate({
-        amount: '400.000',
-        method: 'cash',
-        reference: 'CASH-BOOK-00412',
-      }),
-    ).toEqual([]);
+      validate({ amount: '400.000', reference: 'x'.repeat(121) }).join(' '),
+    ).toMatch(/120/);
   });
 
-  it('still caps the reference length', () => {
-    const errors = validate({ amount: '400.000', reference: 'x'.repeat(121) });
-    expect(errors.join(' ')).toMatch(/reference is required|121|120/);
+  it('⛔ saying it is another payment is a yes or nothing, never a word', () => {
+    expect(
+      validate({ amount: '400.000', method: 'cash', anotherPayment: 'yes' }),
+    ).not.toEqual([]);
+  });
+
+  it('refuses a means that is not on the list', () => {
+    expect(validate({ amount: '400.000', method: 'barter' })).not.toEqual([]);
   });
 });

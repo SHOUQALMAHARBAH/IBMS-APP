@@ -11,7 +11,6 @@ describe('the waits before a deletion (owner decisions 233/2, 234, 240)', () => 
       deletion_notice_lead: 2,
       replaced_medical_report: 7,
       refused_import_row: 30,
-      cheque_due_alert: 1,
     });
   });
 

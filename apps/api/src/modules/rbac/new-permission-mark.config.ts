@@ -1020,11 +1020,11 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       ],
     },
     'declared-act.barred-premium.declare': {
-      screen: '/invoices',
+      screen: null,
       routes: ['GET /money-settings/declarations/:name'],
     },
     'declared-act.unpaid-premium.declare': {
-      screen: '/unpaid-premiums',
+      screen: null,
       routes: [
         'GET /money-settings/declarations/:name',
         'POST /unpaid-premiums/:instalmentId/carrying',

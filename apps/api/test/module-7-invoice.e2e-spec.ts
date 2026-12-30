@@ -219,11 +219,13 @@ describe('gross, never net', () => {
     });
     // The old net figure — premium + tax − commission — no longer settles it.
     const partial = await post(`/invoices/${row.id}/receipt`, a, {
+      method: 'bank_transfer',
       amount: '960.000',
       reference: `${FIXTURE}-r1`,
     }).expect(201);
     expect((partial.body as InvoiceBody).status).toBe('INVOICED');
     await post(`/invoices/${row.id}/receipt`, a, {
+      method: 'bank_transfer',
       amount: '120.000',
       reference: `${FIXTURE}-r2`,
     }).expect(201);
@@ -390,6 +392,7 @@ describe('gross, never net', () => {
     expect(waiting.items.map((i) => i.id)).toContain(whole);
     expect((await read(short)).status).toBe('INVOICED');
     await post(`/invoices/${short}/receipt`, a, {
+      method: 'bank_transfer',
       amount: '120.000',
       reference: `${FIXTURE}-left`,
     }).expect(201);
@@ -520,6 +523,7 @@ describe('cancelling an invoice', () => {
     expect(again.numberInSeries).toBe((before?.sequence ?? 0) + 1);
 
     const money = await post(`/invoices/${row.id}/receipt`, a, {
+      method: 'bank_transfer',
       amount: '10.000',
       reference: `${FIXTURE}-late`,
     });
@@ -546,6 +550,7 @@ describe('cancelling an invoice', () => {
     await post(path, aReader, reason).expect(403);
     await post(path, b, reason).expect(404);
     await post(`/invoices/${row.id}/receipt`, a, {
+      method: 'bank_transfer',
       amount: '10.000',
       reference: `${FIXTURE}-m`,
     }).expect(201);
@@ -563,6 +568,7 @@ describe('cancelling an invoice', () => {
       });
       await Promise.all([
         post(`/invoices/${row.id}/receipt`, a, {
+          method: 'bank_transfer',
           amount: '100.000',
           reference: `${FIXTURE}-race-${i}`,
         }),

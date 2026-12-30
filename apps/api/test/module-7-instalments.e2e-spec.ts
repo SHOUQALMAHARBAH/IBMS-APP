@@ -279,6 +279,7 @@ describe('what customers still owe is one figure on every screen', () => {
     };
     const before = await owed();
     await post(`/invoices/${invoice.id}/receipt`, a, {
+      method: 'bank_transfer',
       instalmentId: invoice.instalments[0].id,
       amount: '100.500',
       reference: 'KPI-1',
@@ -294,12 +295,14 @@ describe('money on one instalment at a time (items 5 and 7)', () => {
     const at = `/invoices/${invoice.id}`;
 
     const unnamed = await post(`${at}/receipt`, a, {
+      method: 'bank_transfer',
       amount: '360.000',
       reference: 'R-1',
     }).expect(422);
     expect(codeOf(unnamed)).toBe('INSTALMENT_NEEDED');
 
     await post(`${at}/receipt`, a, {
+      method: 'bank_transfer',
       instalmentId: first.id,
       amount: '360.000',
       reference: 'R-1',
@@ -331,6 +334,7 @@ describe('money on one instalment at a time (items 5 and 7)', () => {
     // The same reference on ANOTHER instalment is another payment.
     for (const n of [second, third]) {
       await post(`${at}/receipt`, a, {
+        method: 'bank_transfer',
         instalmentId: n.id,
         amount: '360.000',
         reference: 'R-1',
@@ -361,7 +365,12 @@ describe('money on one instalment at a time (items 5 and 7)', () => {
     const at = `/invoices/${invoice.id}/receipt`;
     const both = await Promise.all(
       ['X-1', 'X-2'].map((reference) =>
-        post(at, a, { instalmentId, amount: '360.000', reference }),
+        post(at, a, {
+          method: 'bank_transfer',
+          instalmentId,
+          amount: '360.000',
+          reference,
+        }),
       ),
     );
     expect(both.map((r) => r.status).sort()).toEqual([201, 422]);
@@ -370,6 +379,7 @@ describe('money on one instalment at a time (items 5 and 7)', () => {
     const twice = await Promise.all(
       [1, 2].map(() =>
         post(at, a, {
+          method: 'bank_transfer',
           instalmentId: second,
           amount: '100.000',
           reference: 'X-3',
@@ -395,6 +405,7 @@ describe('money on one instalment at a time (items 5 and 7)', () => {
     const instalmentId = invoice.instalments[0].id;
     const at = `/invoices/${invoice.id}`;
     await post(`${at}/receipt`, a, {
+      method: 'bank_transfer',
       instalmentId,
       amount: '360.000',
       reference: 'S-1',
@@ -419,6 +430,7 @@ describe('money on one instalment at a time (items 5 and 7)', () => {
     const [first, second] = invoice.instalments;
     for (const n of [first, second]) {
       await post(`${at}/receipt`, a, {
+        method: 'bank_transfer',
         instalmentId: n.id,
         amount: '360.000',
         reference: 'D-1',
@@ -509,6 +521,7 @@ describe('the day home counts invoices, not their parts', () => {
 
     // Its first part collected: money waits to go to the insurer, and the invoice is no longer late.
     await post(`/invoices/${invoice.id}/receipt`, a, {
+      method: 'bank_transfer',
       instalmentId: invoice.instalments[0].id,
       amount: '360.000',
       receivedAt: `${inDays(-800)}T08:00:00.000Z`,
@@ -569,6 +582,7 @@ describe('a movement of money (items 7 and 8)', () => {
     });
     const at = `/invoices/${invoice.id}/receipt`;
     const dollars = {
+      method: 'bank_transfer',
       amount: '1000.000',
       currency: 'USD',
       reference: 'USD-1',
@@ -655,6 +669,7 @@ describe('a movement of money (items 7 and 8)', () => {
     const invoice = await raise(inThree);
     await get(`/invoices/${invoice.id}`, b).expect(404);
     await post(`/invoices/${invoice.id}/receipt`, b, {
+      method: 'bank_transfer',
       instalmentId: invoice.instalments[0].id,
       amount: '1.000',
       reference: 'B-1',

@@ -73,6 +73,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'broker-move.read',
     ],
   },
+  '/cheques': {
+    labelKey: 'm8ChNav',
+    codes: [
+      'cheque.record',
+    ],
+  },
   '/claims': {
     labelKey: 'navClaims',
     codes: [
@@ -658,6 +664,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'provider.office.register',
     ],
   },
+  '/refunds': {
+    labelKey: 'm8RfNav',
+    codes: [
+      'claim-money.record',
+      'refund.disburse',
+    ],
+  },
   '/regulator-correspondence': {
     labelKey: 'navRegulatorCorrespondence',
     codes: [
@@ -949,6 +962,22 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'aml.alert.close',
       'aml.alert.open',
       'aml.escalate',
+    ],
+  },
+  '/trust-account': {
+    labelKey: 'm8TaNav',
+    codes: [
+      'reconciliation-exception.investigate',
+      'trust-account.manage',
+      'trust-account.read',
+    ],
+  },
+  '/unpaid-premiums': {
+    labelKey: 'm8UpNav',
+    codes: [
+      'receipt.record',
+      'uncollected-debt.close.approve',
+      'uncollected-debt.close.request',
     ],
   },
   '/up-sell': {

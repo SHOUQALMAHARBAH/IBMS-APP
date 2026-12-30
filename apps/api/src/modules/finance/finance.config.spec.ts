@@ -278,6 +278,8 @@ describe('deriveInvoiceView', () => {
       fullyCollected: false,
       remittance: null,
       remittedAmount: '0.000',
+      paidDirectAmount: '0.000',
+      closedUncollectedAmount: '0.000',
       instalments: [],
       movements: [],
       openingBalance: null,

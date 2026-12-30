@@ -627,7 +627,7 @@ export class InvoiceRepository {
       // Cancelled by then is owed by nobody; cancelled later was still owed at that date.
       Prisma.sql`(i."cancelledAt" IS NULL OR i."cancelledAt" >= ${scope.asOfExclusiveUpper})`,
       // Paid straight to the insurer by then, or a debt closed uncollected by then (module 8).
-      Prisma.sql`NOT instalment_owed_no_more(n.id, ${scope.asOfExclusiveUpper})`,
+      Prisma.sql`NOT instalment_owed_no_more(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC')`,
     ];
     if (scope.customerId) {
       conditions.push(Prisma.sql`i."customerId" = ${scope.customerId}`);

@@ -624,7 +624,7 @@ export class TrustAccountService {
         action: 'UPDATE',
         entityType: 'TrustAccountStatement',
         entityId: statementId,
-        afterValue: { matched, raised },
+        afterValue: { matchedLines: matched, differencesRaised: raised },
       });
     }
     return this.statement(statementId);

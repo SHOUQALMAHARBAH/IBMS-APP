@@ -715,22 +715,23 @@ export class CollectionService {
       );
     }
     const instalmentIds = [...new Set(dto.instalmentIds)];
-    if (dto.means) {
+    // Load-only (404 on an unknown id); usable-now is asked only for a NEW transfer, below.
+    const channel = await this.loadChannel(dto.paymentChannelId);
+    const means = dto.means ?? channel?.channelType ?? null;
+    if (means !== null) {
       await this.settings.assertMeansUsable({
-        means: dto.means,
+        means,
         reference: dto.reference,
         outgoing: true,
       });
     }
-    // Load-only (404 on an unknown id); usable-now is asked only for a NEW transfer, below.
-    const channel = await this.loadChannel(dto.paymentChannelId);
 
     const write = () =>
       this.invoices.recordInsurerTransfer({
         instalmentIds,
         transferredOn,
         reference: dto.reference,
-        means: dto.means ?? channel?.channelType ?? null,
+        means,
         paymentChannelId: channel?.id ?? null,
         recordedByUserId: actor.id,
         assertChannelUsable: channel

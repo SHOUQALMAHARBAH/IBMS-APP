@@ -322,19 +322,31 @@ describe('module 12 leftovers, item 1 — the screening warning is read BEFORE t
 
   it('the three operations take the reason in their body: shorter than ten characters is refused before anything is looked up, a written one is not', async () => {
     const absent = '00000000-0000-4000-8000-000000000000';
-    for (const path of [
-      `/endorsements/${absent}/apply`,
-      `/refunds/${absent}/disburse`,
-    ]) {
-      const short = await post(path, maker, { screeningWarningReason: 'قصير' });
+    for (const [path, body] of [
+      [`/endorsements/${absent}/apply`, {}],
+      // Module 8 item 11: what was paid is written with its day, means and reference.
+      [
+        `/refunds/${absent}/disburse`,
+        {
+          paidOn: new Date().toISOString().slice(0, 10),
+          means: 'bank_transfer',
+          reference: 'RF-12',
+        },
+      ],
+    ] as const) {
+      const short = await post(path, maker, {
+        ...body,
+        screeningWarningReason: 'قصير',
+      });
       expect(short.status, path).toBe(400);
       // With a written reason — and with none at all — the body is accepted and the route goes
       // on to look the record up.
       const written = await post(path, maker, {
+        ...body,
         screeningWarningReason: 'سبب مكتوب من عشرة أحرف أو أكثر',
       });
       expect(written.status, path).toBe(404);
-      expect((await post(path, maker)).status, path).toBe(404);
+      expect((await post(path, maker, { ...body })).status, path).toBe(404);
     }
   });
 });

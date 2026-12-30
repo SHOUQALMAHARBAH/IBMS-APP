@@ -173,6 +173,7 @@ async function collected(
 ): Promise<void> {
   const at = `/invoices/${invoice.id}`;
   await post(`${at}/receipt`, {
+    method: 'bank_transfer',
     instalmentId: n.id,
     amount: n.amount,
     reference: `${FIXTURE}-R-${n.id.slice(0, 8)}`,
