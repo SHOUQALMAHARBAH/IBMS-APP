@@ -120,7 +120,7 @@ in calendar days: thirty back from the end date, fifteen from the day the reques
 
 F1 to F13 each have a test now. ⚠️ The tests of F10 to F12 were written with the repair and were not
 run against the code before it. F15 is asserted by the live acts at both widths; F14 is the demo's own
-report; F16 to F18 were repaired by eye and have no test; F19 has one.
+report; F16 to F18 were repaired by eye and have no test; F19 and F20 have one.
 
 | # | What was wrong | Found by |
 |---|---|---|
@@ -143,6 +143,7 @@ report; F16 to F18 were repaired by eye and have no test; F19 has one.
 | F17 | the renewal's «what changed» said «the insurer's terms got worse» twice, side by side | the pictures |
 | F18 | the insurer's form panel cut its two order buttons off at the panel's edge (older than this module) | the pictures |
 | F19 | every renewal, a motor one too, said how many years of the group-medical exemption are left; the medical line alone says it now | pressing every button of the running system |
+| F20 | the retention screen showed three raw permission codes and an empty card to who holds none of it (older than this module) | walking each screen as an employee without its codes |
 
 ## The full live walk
 

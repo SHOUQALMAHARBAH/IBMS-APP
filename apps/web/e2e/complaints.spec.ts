@@ -273,7 +273,7 @@ test("shows that one person both resolved and closed a complaint, and why", asyn
 
   await page.goto("/complaints");
   const declared = page.getByTestId("combined-duty-complaint-c-9");
-  await expect(declared).toContainText("BRANCH_DEPARTMENT_MANAGER");
+  await expect(declared).toContainText("Branch / Department Manager");
   await expect(declared).toContainText(
     "Sole officer covering customer service",
   );

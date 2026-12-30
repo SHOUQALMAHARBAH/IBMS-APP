@@ -237,7 +237,7 @@ test("shows that one person both requested and approved an override, and why", a
   await openOpportunityPane(page, "commission");
 
   const declared = page.getByTestId("combined-duty-commission-cle-2");
-  await expect(declared).toContainText("BRANCH_DEPARTMENT_MANAGER");
+  await expect(declared).toContainText("Branch / Department Manager");
   await expect(declared).toContainText("Sole signatory present at month end");
   // Tied to the database rule it excuses, so the record and the constraint cannot drift apart.
   await expect(declared).toHaveAttribute(

@@ -92,7 +92,7 @@ import {
   loadIndependently,
   namedFailures,
 } from '../../../lib/load-independently';
-import { permissionRefusalAllOf } from '../../../lib/i18n/permission-refusal';
+import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /*
@@ -331,6 +331,8 @@ function RetentionDisposal() {
   const [schedule, setSchedule] = useState<RetentionScheduleItem[] | null>(null);
   const [holds, setHolds] = useState<LegalHold[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  /** Nothing of this screen is his to read: the refusal stands alone, with no empty card under it. */
+  const [refused, setRefused] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Part 4 — the combined-duty reason, keyed by record so two rows cannot share one box.
@@ -493,13 +495,14 @@ function RetentionDisposal() {
           (canRetrieve ? 2 : 0) +
           (canSeeNotices ? 1 : 0) &&
       failures.every((f) => isPermissionRefused(f.error));
+    setRefused(allRefused);
     setLoadError(
       failures.length === 0
         ? null
         : allRefused
-          ? permissionRefusalAllOf(t, 'rdRefusalAct', [
-              'retention-schedule.read / retention-schedule.update / retention-schedule.confirm',
-              'legal-hold.manage',
+          ? permissionRefusalAnyOf(t, 'rdRefusalAct', [
+              'retention-schedule.read',
+              ...SCHEDULE_ROLES,
             ])
           : `${t('commonListsMissing')} ${namedFailures(failures)}`,
     );
@@ -687,6 +690,15 @@ function RetentionDisposal() {
   }
 
   if (isLoading || !user) return null;
+
+  const holdsAnotherTab =
+    canSeeNotices || canRetrieve || canSeeHolds || canSeeBatches;
+  if (refused && loadError && !holdsAnotherTab)
+    return (
+      <main style={pageStackStyle}>
+        <ErrorState title={loadError} data-testid="retention-refused" />
+      </main>
+    );
 
   return (
     <main style={pageStackStyle}>

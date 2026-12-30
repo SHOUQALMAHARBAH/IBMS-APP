@@ -839,7 +839,7 @@ test('shows that one person both nominated and approved a disposal batch, and wh
   await openPanel(page, 'Disposal batches');
 
   const declared = page.getByTestId('combined-duty-disposal-db-2');
-  await expect(declared).toContainText('DATA_PROTECTION_OFFICER');
+  await expect(declared).toContainText('Data Protection Officer');
   await expect(declared).toContainText('only officer present');
   // Tied to the database rule it excuses, so the record and the constraint cannot drift apart.
   await expect(declared).toHaveAttribute(

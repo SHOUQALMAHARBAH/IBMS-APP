@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { permissionNameAr } from '../lib/admin/permission-names';
 import { ltrIsolate } from '../lib/i18n/bidi';
 import { formatDate, formatNumber } from '../lib/i18n/format';
 import { expect, test, type Page, type Route } from '@playwright/test';
@@ -295,6 +296,28 @@ for (const width of WIDTHS) {
       await expect(panel.getByText(ar('rdNoBatches'))).toBeVisible();
       await expect(panel.getByText(ar('m11NoBatchesNext'))).toBeVisible();
       await fits(page, 'erasure, empty');
+    });
+
+    test('refused — who holds none of the screen reads one sentence with the permissions’ names, no code and no empty card', async ({
+      page,
+    }) => {
+      await signIn(page, ['customer.read']);
+      await page.route(`${API}/**`, (route) =>
+        /\/(auth|notifications)/.test(route.request().url())
+          ? route.fallback()
+          : route.fulfill({
+              status: 403,
+              json: { code: 'PERMISSION_IS_NOT_HELD', message: 'forbidden' },
+            }),
+      );
+      await page.goto('/retention-disposal');
+      const refusal = page.getByTestId('retention-refused');
+      await expect(refusal).toContainText(
+        permissionNameAr('retention-schedule.read'),
+      );
+      await expect(refusal).not.toContainText('retention-schedule');
+      await expect(page.locator('[data-retention-tabs]')).toHaveCount(0);
+      await fits(page, 'retention, refused');
     });
 
     test('erasure — a failed read is said in Arabic and nothing is claimed empty', async ({
