@@ -224,6 +224,19 @@ test.describe('the company’s policy on the request it answers', () => {
     ).toEqual([]);
   });
 
+  test('contract details the company left empty are said to be so, not a heading over nothing', async ({
+    page,
+  }) => {
+    const nothing = Object.fromEntries(
+      Object.keys(arrived().content as Json).map((key) => [key, null]),
+    );
+    const part = await openRequest(page, RECEIVES, {
+      issuance: issuance({ policies: [arrived({ content: nothing })] }),
+    });
+    await part.getByTestId('gate-show-policy').click();
+    await expect(part).toContainText('لم تكتب الشركة شيئاً منها.');
+  });
+
   test('taking it asks only for what is missing, sends the reason, and says where the invoice waits', async ({
     page,
   }) => {

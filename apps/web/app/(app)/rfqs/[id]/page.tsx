@@ -666,6 +666,7 @@ export default function RfqDetailPage() {
             keeps its own `IssuedFromBranch` inside its first pane with `facts={[]}`. ⛔ It cannot
             be a head FACT — it renders a `<p>`, and a fact's value lands inside a `<span><bdi>`.
           */}
+                <div>
                 <IssuedFromBranch branch={rfq.issuedFromBranch} />
                 {rfq.responsibleName ? (
                   <div style={cardMetaStyle} data-testid="rfq-responsible">
@@ -689,6 +690,7 @@ export default function RfqDetailPage() {
                       count: rfq.followUpThresholdDays,
                     },
                   )}
+                </div>
                 </div>
 
                 {/*

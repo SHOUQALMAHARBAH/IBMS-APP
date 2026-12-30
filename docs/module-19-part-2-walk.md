@@ -181,6 +181,10 @@ tenant policy was widened.**
 | R19 | demo office C was linked to no company, so its one person had no company's policy to receive | the demo rebuilt from nothing | «an office of combined duties —» in `C` |
 | R20 | a cancellation was headed by its stored code, «cancellation», in the changes of a policy (older than this module) | the pictures | `stored-value-words.test.ts`, and «item 7 —» in `I` |
 | R21 | on a request's page the policy that had arrived stood below the companies nothing was sent to, and the price's total had no fils | the pictures | — (order and wording, seen in the pictures) |
+| R22 | the line «the terms got worse», raised by a notice the company sent through its portal, named an employee of the office who had recorded nothing | the pictures | `module-19-after-issue.e2e-spec.ts`, `module-18-renewal-record.spec.ts` |
+| R23 | part 1's own test planted a weaker database rule and put back an OLDER one than it had found, so every test after it ran without this module's rule | the checks on GitHub | `module-19-isolation.e2e-spec.ts` compares the rule word for word, before and after |
+| R24 | on a change's card «سحب السجل» was drawn as the main act and touched the button beside it (older than this module) | the pictures | the budgets of `check:raw-controls` and `check:inline-styles` |
+| R25 | the heading «بيانات العقد» stood over nothing when the company had written none of them; it says so now | the pictures | `module-19-office-issuing.spec.ts` |
 
 ## The full live walk — one tree, one database
 

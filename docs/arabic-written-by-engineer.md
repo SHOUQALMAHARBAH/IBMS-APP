@@ -9638,6 +9638,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m19OiCover` | التغطية |
 | `m19OiPersons` | الأشخاص |
 | `m19OiContent` | بيانات العقد |
+| `m19OiNothingStated` | لم تكتب الشركة شيئاً منها. |
 | `m19OiOtherData` | بيانات أخرى |
 | `m19OiInstalments` | الدفعات |
 | `m19OiInstalmentLine` | {المبلغ} تُستحقّ في {التاريخ} |

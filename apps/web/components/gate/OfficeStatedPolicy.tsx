@@ -51,15 +51,19 @@ export function OfficeStatedPolicy({
       {children}
     </section>
   );
-  const facts = (rows: { term: string; value: ReactNode | null }[]) => (
-    <CompanyFacts
-      rows={rows.flatMap((row) =>
-        row.value === null || row.value === ''
-          ? []
-          : [{ term: row.term, value: row.value }],
-      )}
-    />
-  );
+  const facts = (rows: { term: string; value: ReactNode | null }[]) => {
+    const filled = rows.flatMap((row) =>
+      row.value === null || row.value === ''
+        ? []
+        : [{ term: row.term, value: row.value }],
+    );
+    // A heading over nothing reads as a fault of the screen; it is the company that wrote nothing.
+    return filled.length === 0 ? (
+      <p style={contractQuietStyle}>{t('m19OiNothingStated')}</p>
+    ) : (
+      <CompanyFacts rows={filled} />
+    );
+  };
   return (
     <div style={contractStackStyle} data-stated-policy={policy.id}>
       {block(
