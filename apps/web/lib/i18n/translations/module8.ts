@@ -7,6 +7,7 @@
  */
 export const MODULE8 = {
   AR: {
+    m8KindDebtClosure: 'طلب إقفال دين لن يُحصَّل',
     // What goes to the insurer (owner decision 241/1).
     m8TaxFeesHint: 'كما هو مكتوب في فاتورة شركة التأمين',
     m8ShareSent: 'وُرِّد منه',
@@ -75,6 +76,7 @@ export const MODULE8 = {
     m8TrFailed: 'تعذّر تسجيل التحويل. حاول مرة أخرى.',
   },
   EN: {
+    m8KindDebtClosure: 'Request to close a debt uncollected',
     m8TaxFeesHint: 'As written on the insurer’s own invoice',
     m8ShareSent: 'Sent of it',
     m8ShareLeft: 'Left for the insurer',

@@ -255,7 +255,8 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
     // 303 → 305 — module 7’s two.
     // 305 → 311 — module 11’s six.
     // 311 → 314 — module 18’s three codes for renewal.
-    expect(PERMISSION_CATALOGUE.length).toBe(314);
+    // 314 → 323 — module 8’s nine codes for the money that is not the office's.
+    expect(PERMISSION_CATALOGUE.length).toBe(323);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *

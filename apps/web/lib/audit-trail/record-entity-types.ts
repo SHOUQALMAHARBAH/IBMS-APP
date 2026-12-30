@@ -63,6 +63,7 @@ export const MAKER_CHECKER_ENTITY_LABEL = {
   // --- the six decision 41 already worded, pointed at the SAME keys it uses, so the two maps
   //     cannot drift into two words for one entity.
   BackupDeletionRequest: 'm11aKindBackupDeletionRequest',
+  UncollectedDebtClosure: 'm8KindDebtClosure',
   Complaint: 'complaintsHeading',
   DataSubjectRequest: 'dsrHeading',
   /** BROADER — the whole retention-and-disposal module. Decision 41's own choice, kept. */
@@ -230,6 +231,8 @@ export const MAKER_CHECKER_PAIR_LABEL = {
     'icPairDisposalBatch',
   'BackupDeletionRequest::requestedByUserId / decidedByUserId':
     'icPairBackupDeletion',
+  'UncollectedDebtClosure::requestedByUserId / decidedByUserId':
+    'icPairDebtClosure',
   'RetentionScheduleItem::setByUserId / confirmedByLegalCounselByUserId':
     'icPairRetentionScheduleItem',
   'DataSharingApproval::requestedByUserId / approvedByUserId':

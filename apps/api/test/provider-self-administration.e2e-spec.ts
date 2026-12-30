@@ -435,7 +435,8 @@ describe('the authorised mailbox widening — the sets, by name', () => {
     // ⚠️ 303 -> 305 (module 7): `invoice.cancel` and `opening-balance.record`.
     // ⚠️ 305 -> 311 (module 11): six codes for records, data protection and the office's copy.
     // ⚠️ 311 -> 314 (module 18): three codes for renewal.
-    expect(total).toBe(314);
+    // ⚠️ 314 -> 323 (module 8): nine codes for the money that is not the office's.
+    expect(total).toBe(323);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {

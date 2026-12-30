@@ -6,7 +6,12 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import { RefundService } from './refund.service';
-import type { EndorsementRepository } from '../../repositories/endorsement.repository';
+import type { RefundMoneyRepository } from '../../repositories/refund-money.repository';
+import type { UnpaidPremiumRepository } from '../../repositories/unpaid-premium.repository';
+import type { PaperService } from '../paper/paper.service';
+import type { CollectionService } from './collection.service';
+import type { DisburseRefundDto } from './dto/refund-money.dto';
+import type { MoneySettingsService } from './money-settings.service';
 import type { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 
@@ -17,6 +22,18 @@ const d = (v: string) => new Prisma.Decimal(v);
 const SMALL = '1200.000';
 /** At/above the threshold — a distinct approver is mandatory. */
 const LARGE = '9000.000';
+
+/** How finance sends one: the real day, the means and the bank's reference. */
+const PAY: DisburseRefundDto = {
+  paidOn: '2026-09-05',
+  means: 'bank_transfer',
+  reference: 'BANK-1',
+};
+const POLICY = {
+  id: 'pol-1',
+  customerId: 'cust-1',
+  insurerId: 'ins-1',
+};
 
 function refundFixture(over: Record<string, unknown> = {}) {
   return {
@@ -29,21 +46,18 @@ function refundFixture(over: Record<string, unknown> = {}) {
     approvalThresholdMatrixLevel: 'below_threshold_auto',
     paidAt: null,
     createdAt: new Date('2026-09-01T00:00:00.000Z'),
-    endorsement: {
-      id: 'end-1',
-      policyId: 'pol-1',
-      status: 'APPLIED',
-      policy: { id: 'pol-1', customerId: 'cust-1', insurerId: 'ins-1' },
-    },
+    moneyMovements: [],
+    endorsement: { id: 'end-1', status: 'APPLIED', policy: POLICY },
     ...over,
   };
 }
 
 function makeDeps(refund: unknown = refundFixture()) {
-  const endorsements = {
-    findRefundById: vi.fn().mockResolvedValue(refund),
-    recordRefundDisbursement: vi.fn().mockResolvedValue({
-      refund: { id: 'ref-1' },
+  const refunds = {
+    find: vi.fn().mockResolvedValue(refund),
+    payOut: vi.fn().mockResolvedValue({
+      outcome: 'paid',
+      paidAt: new Date('2026-09-05T09:00:00.000Z'),
       movement: {
         id: 'mov-1',
         kind: 'REFUND',
@@ -61,24 +75,32 @@ function makeDeps(refund: unknown = refundFixture()) {
     }),
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
+  const settings = {
+    assertMeansUsable: ({ means }: { means: string }) => Promise.resolve(means),
+  };
   const service = new RefundService(
-    endorsements as unknown as EndorsementRepository,
+    refunds as unknown as RefundMoneyRepository,
+    settings as unknown as MoneySettingsService,
+    {} as unknown as CollectionService,
+    {} as unknown as PaperService,
+    {} as unknown as UnpaidPremiumRepository,
     audit as unknown as AuditService,
   );
-  return { service, endorsements, audit };
+  return { service, refunds, audit };
 }
 
 describe('RefundService.disburse (Process 37 — IMPROVEMENTS §3.2)', () => {
   it('stamps paidAt and books the client-funds OUT movement together', async () => {
     const deps = makeDeps();
-    const view = await deps.service.disburse('ref-1', actor);
+    const view = await deps.service.disburse('ref-1', PAY, actor);
 
-    expect(deps.endorsements.recordRefundDisbursement).toHaveBeenCalledWith(
+    expect(deps.refunds.payOut).toHaveBeenCalledWith(
       expect.objectContaining({
         refundId: 'ref-1',
-        customerId: 'cust-1',
-        insurerId: 'ins-1',
-        policyId: 'pol-1',
+        left: d(SMALL),
+        means: 'bank_transfer',
+        reference: 'BANK-1',
+        occurredOn: new Date('2026-09-05T00:00:00.000Z'),
         recordedByUserId: actor.id,
       }),
     );
@@ -94,18 +116,18 @@ describe('RefundService.disburse (Process 37 — IMPROVEMENTS §3.2)', () => {
     const deps = makeDeps(
       refundFixture({ amount: d(LARGE), approvedByUserId: null }),
     );
-    await expect(deps.service.disburse('ref-1', actor)).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
-    expect(deps.endorsements.recordRefundDisbursement).not.toHaveBeenCalled();
+    await expect(
+      deps.service.disburse('ref-1', PAY, actor),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(deps.refunds.payOut).not.toHaveBeenCalled();
   });
 
   it('allows an at-threshold refund once a distinct approver has signed it', async () => {
     const deps = makeDeps(
       refundFixture({ amount: d(LARGE), approvedByUserId: 'mgr-1' }),
     );
-    await deps.service.disburse('ref-1', actor);
-    expect(deps.endorsements.recordRefundDisbursement).toHaveBeenCalled();
+    await deps.service.disburse('ref-1', PAY, actor);
+    expect(deps.refunds.payOut).toHaveBeenCalled();
   });
 
   it('re-derives the threshold from the live amount, not the stored matrix level', async () => {
@@ -118,9 +140,9 @@ describe('RefundService.disburse (Process 37 — IMPROVEMENTS §3.2)', () => {
         approvalThresholdMatrixLevel: 'below_threshold_auto',
       }),
     );
-    await expect(deps.service.disburse('ref-1', actor)).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
+    await expect(
+      deps.service.disburse('ref-1', PAY, actor),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
   });
 
   it('422s while the endorsement has not been APPLIED to the policy', async () => {
@@ -128,16 +150,15 @@ describe('RefundService.disburse (Process 37 — IMPROVEMENTS §3.2)', () => {
       refundFixture({
         endorsement: {
           id: 'end-1',
-          policyId: 'pol-1',
           status: 'REFUND_APPROVAL_PENDING',
-          policy: { id: 'pol-1', customerId: 'cust-1' },
+          policy: POLICY,
         },
       }),
     );
-    await expect(deps.service.disburse('ref-1', actor)).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
-    expect(deps.endorsements.recordRefundDisbursement).not.toHaveBeenCalled();
+    await expect(
+      deps.service.disburse('ref-1', PAY, actor),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(deps.refunds.payOut).not.toHaveBeenCalled();
   });
 
   it('accepts a CLIENT_NOTIFIED endorsement (past APPLIED)', async () => {
@@ -145,45 +166,47 @@ describe('RefundService.disburse (Process 37 — IMPROVEMENTS §3.2)', () => {
       refundFixture({
         endorsement: {
           id: 'end-1',
-          policyId: 'pol-1',
           status: 'CLIENT_NOTIFIED',
-          policy: { id: 'pol-1', customerId: 'cust-1' },
+          policy: POLICY,
         },
       }),
     );
-    await deps.service.disburse('ref-1', actor);
-    expect(deps.endorsements.recordRefundDisbursement).toHaveBeenCalled();
+    await deps.service.disburse('ref-1', PAY, actor);
+    expect(deps.refunds.payOut).toHaveBeenCalled();
   });
 
   it('409s an already-disbursed refund — a refund is paid once', async () => {
     const deps = makeDeps(
-      refundFixture({ paidAt: new Date('2026-09-05T00:00:00.000Z') }),
+      refundFixture({
+        paidAt: new Date('2026-09-05T00:00:00.000Z'),
+        moneyMovements: [{ kind: 'REFUND', amount: d(SMALL) }],
+      }),
     );
-    await expect(deps.service.disburse('ref-1', actor)).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    await expect(
+      deps.service.disburse('ref-1', PAY, actor),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('409s when a concurrent disbursement won the status-conditional write', async () => {
     const deps = makeDeps();
-    deps.endorsements.recordRefundDisbursement.mockResolvedValueOnce(null);
-    await expect(deps.service.disburse('ref-1', actor)).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    deps.refunds.payOut.mockResolvedValueOnce({ outcome: 'changed' });
+    await expect(
+      deps.service.disburse('ref-1', PAY, actor),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('404s an unknown refund', async () => {
     const deps = makeDeps(null);
-    await expect(deps.service.disburse('nope', actor)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      deps.service.disburse('nope', PAY, actor),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('never puts the refund reason free text into the audit trail', async () => {
     const deps = makeDeps(
       refundFixture({ reason: 'client complained about pricing' }),
     );
-    await deps.service.disburse('ref-1', actor);
+    await deps.service.disburse('ref-1', PAY, actor);
     expect(JSON.stringify(deps.audit.record.mock.calls)).not.toContain(
       'complained',
     );

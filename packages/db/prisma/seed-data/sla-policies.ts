@@ -575,6 +575,21 @@ export const SLA_POLICY_SEEDS: SlaPolicySeed[] = [
     escalations: [],
   },
   {
+    policyCode: "SLA-CHEQUE-DUE-ALERT",
+    policyName: "Alert before the date of a cheque",
+    processType: "cheque_due_alert",
+    description:
+      "How many days before the date written on a cheque the finance page starts to say it. An office default (module 8 item 6), at least one.",
+    durationValue: 3,
+    durationUnit: "CALENDAR_DAYS",
+    calendarType: "JORDAN_STANDARD",
+    sourceType: "INTERNAL_POLICY",
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    escalations: [],
+  },
+  {
     policyCode: "SLA-DELETION-NOTICE-LEAD",
     policyName: "Notice before a deletion",
     processType: "deletion_notice_lead",

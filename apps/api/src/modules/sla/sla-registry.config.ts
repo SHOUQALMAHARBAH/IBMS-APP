@@ -510,6 +510,15 @@ export const SLA_REGISTRY: readonly SlaRegistryEntry[] = [
       'Owner decision 241/5: deleted after seven days, as in decision 233/2; not a legal period, an office default it may lengthen and not shorten. See docs/questions-for-owner-module-8.md',
   },
   {
+    workflowName: 'cheque_due_alert',
+    label: 'Alert before the date of a cheque',
+    entityType: 'Cheque',
+    duration: { value: 3, unit: 'calendarDays' },
+    escalationStages: [],
+    citation:
+      'Module 8 item 6 («the office sets how early»): not a legal period, an office default. See docs/questions-for-owner-module-08.md',
+  },
+  {
     workflowName: 'deletion_notice_lead',
     label: 'Notice before a deletion',
     entityType: 'RecordDeletionNotice',

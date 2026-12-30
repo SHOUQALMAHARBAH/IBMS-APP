@@ -939,6 +939,97 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       screen: '/renewal-rate',
       routes: ['GET /renewal-cases/rate'],
     },
+    // MODULE 8 — nine codes for the money that is not the office's.
+    'trust-account.read': {
+      screen: '/trust-account',
+      routes: [
+        'GET /trust-account',
+        'GET /trust-account/ledger',
+        'GET /trust-account/ledger/party',
+        'GET /trust-account/statements',
+        'GET /trust-account/statements/:id',
+        'GET /trust-account/statements/:id/file',
+        'GET /trust-account/vouchers',
+      ],
+    },
+    'trust-account.manage': {
+      screen: '/trust-account',
+      routes: [
+        'GET /money-settings/payment-means',
+        'POST /trust-account/accounts',
+        'POST /trust-account/accounts/:id/closing',
+        'POST /trust-account/accounts/:id/statements',
+        'POST /trust-account/other-movements',
+        'POST /trust-account/statement-lines/:id/match',
+        'POST /trust-account/statements/:id/matching',
+        'POST /trust-account/statements/preview',
+      ],
+    },
+    'money-settings.manage': {
+      screen: '/settings/money',
+      routes: [
+        'GET /money-settings/barred-kinds',
+        'GET /money-settings/payment-means',
+        'PATCH /money-settings/barred-kinds/:id',
+        'POST /money-settings/barred-kinds',
+        'PUT /money-settings/payment-means/:means',
+      ],
+    },
+    'cheque.record': {
+      screen: '/cheques',
+      routes: [
+        'DELETE /papers/:id',
+        'GET /cheques',
+        'GET /cheques/:id/picture',
+        'GET /money-settings/declarations/:name',
+        'GET /money-settings/payment-means',
+        'GET /papers/unsaved',
+        'POST /cheques',
+        'POST /cheques/:id/steps',
+        'POST /papers',
+      ],
+    },
+    'claim-money.record': {
+      screen: '/refunds',
+      routes: [
+        'DELETE /papers/:id',
+        'GET /claim-money',
+        'GET /claim-money/:claimId/proof',
+        'GET /money-settings/payment-means',
+        'GET /papers/unsaved',
+        'POST /claim-money/:claimId/direct',
+        'POST /claim-money/:claimId/hand-over',
+        'POST /claim-money/:claimId/receipt',
+        'POST /papers',
+      ],
+    },
+    'uncollected-debt.close.request': {
+      screen: '/unpaid-premiums',
+      routes: [
+        'GET /unpaid-premiums',
+        'GET /unpaid-premiums/:instalmentId/papers/:documentId',
+        'POST /unpaid-premiums/:instalmentId/closures',
+      ],
+    },
+    'uncollected-debt.close.approve': {
+      screen: '/unpaid-premiums',
+      routes: [
+        'GET /unpaid-premiums',
+        'GET /unpaid-premiums/:instalmentId/papers/:documentId',
+        'POST /unpaid-premiums/closures/:id/decision',
+      ],
+    },
+    'declared-act.barred-premium.declare': {
+      screen: '/invoices',
+      routes: ['GET /money-settings/declarations/:name'],
+    },
+    'declared-act.unpaid-premium.declare': {
+      screen: '/unpaid-premiums',
+      routes: [
+        'GET /money-settings/declarations/:name',
+        'POST /unpaid-premiums/:instalmentId/carrying',
+      ],
+    },
     'calendar.working-week.declare': {
       screen: '/settings/working-calendar',
       /*

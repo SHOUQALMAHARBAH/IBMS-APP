@@ -11,16 +11,24 @@ import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import {
   InvoiceRepository,
+  type PremiumReceiptOutcome,
   type InsurerTransferRefusal,
   type InvoiceWithCycle,
   type MovementParties,
 } from '../../repositories/invoice.repository';
-import { voucherNumberText } from '../../repositories/money-paper';
+import { jordanDayOf, voucherNumberText } from '../../repositories/money-paper';
 import { dayFromIso } from '../regulatory-returns/regulatory-returns.config';
 import type { InsurerTransferDto } from './dto/insurer-transfer.dto';
 import { PolicyRepository } from '../../repositories/policy.repository';
 import { PaymentChannelRepository } from '../../repositories/payment-channel.repository';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
+import {
+  MoneyDeadlineService,
+  NO_DEADLINE,
+  type RemittanceDeadline,
+} from './money-deadline.service';
+import { MoneyDeclarationService } from './money-declaration.service';
+import { MoneySettingsService } from './money-settings.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import {
   compareMoney,
@@ -71,6 +79,10 @@ export interface InstalmentToRemitView {
   insurerName: string | null;
   insurerNameAr: string | null;
   collectedAt: string;
+  /** What was collected on it was matched: a transfer may carry it. */
+  reconciled: boolean;
+  /** Art. 15/ي/١ beside the insurer's agreement, and the earlier of the two. */
+  deadline: RemittanceDeadline;
   insurerShare: InsurerShareView;
   /** Something of it went before: what is listed is «باقٍ لشركة التأمين». */
   partlyRemitted: boolean;
@@ -120,6 +132,9 @@ export class CollectionService {
     private readonly channels: PaymentChannelRepository,
     private readonly workflow: WorkflowTransitionService,
     private readonly audit: AuditService,
+    private readonly settings: MoneySettingsService,
+    private readonly declarations: MoneyDeclarationService,
+    private readonly deadlines: MoneyDeadlineService,
   ) {}
 
   /**
@@ -330,6 +345,7 @@ export class CollectionService {
     invoiceId: string,
     dto: RecordReceiptDto,
     actor: AuthenticatedUser,
+    networkAddress: string | null = null,
   ): Promise<InvoiceView> {
     const invoice = await this.loadInvoice(invoiceId);
     const instalment = this.instalmentFor(invoice, dto.instalmentId);
@@ -339,15 +355,15 @@ export class CollectionService {
     const channel = await this.loadChannel(dto.paymentChannelId);
     const paymentChannelId = channel?.id ?? null;
     const method = this.receiptMethodFor(channel, dto.method ?? null);
-    const reference = dto.reference;
+    const reference = dto.reference ?? null;
     const receivedAt = dto.receivedAt
       ? parseHistoricalInstant(dto.receivedAt, 'receivedAt')
       : new Date();
 
-    // Idempotent retry: the client's payment `reference` is the key, once on an instalment. It is
-    // MANDATORY precisely so this branch always applies: when it was optional, a cash instalment had no
-    // duplicate protection whatsoever and a double-submit booked the client's money twice.
+    // Idempotent retry: the payment's `reference` is the key, once on an instalment. Cash has none, and
+    // there the write asks about the same amount on the same day (`looks_repeated`).
     const landedAs = (now: InvoiceWithCycle): 'same' | 'other' | null => {
+      if (reference === null) return null;
       const already = now.receipts.find(
         (r) => r.instalmentId === instalment.id && r.reference === reference,
       );
@@ -364,6 +380,7 @@ export class CollectionService {
     if (already === 'other') throw this.referenceTaken(invoiceId, reference);
 
     if (invoice.status === 'CANCELLED') throw this.isCancelled(invoiceId);
+    if (instalment.directPayment) throw this.paidDirect();
     if (invoice.status !== 'INVOICED' && invoice.status !== 'COLLECTED') {
       throw new UnprocessableEntityException(
         refusal(
@@ -394,7 +411,18 @@ export class CollectionService {
       );
     }
 
-    // A NEW receipt — the supplied channel must be usable now.
+    // A NEW receipt — the means is one this office uses, with what it asks for, and the supplied
+    // channel must be usable now.
+    if (method === null) {
+      throw new UnprocessableEntityException(
+        refusal('PAYMENT_MEANS_NEEDED', 'Say how it was paid.'),
+      );
+    }
+    await this.settings.assertMeansUsable({
+      means: method,
+      reference,
+      meansParty: dto.meansParty,
+    });
     if (channel) {
       this.assertReceiptChannelUsable(
         channel,
@@ -403,6 +431,17 @@ export class CollectionService {
         dto.method ?? null,
       );
     }
+
+    // Art. 16/ي/٨ — one of the eleven kinds goes on only with its declaration.
+    const declaration = await this.declarations.forCollecting(
+      invoice.policyId,
+      {
+        reason: dto.declarationReason,
+        acknowledged: dto.declarationAcknowledged,
+        networkAddress,
+      },
+      actor,
+    );
 
     // The write re-derives the instalment's running total, and looks for the reference again, under a
     // row lock on the parent Invoice; the checks above are friendly early answers, not the gate.
@@ -413,14 +452,28 @@ export class CollectionService {
       amount: credited,
       moved,
       method,
+      meansParty: dto.meansParty ?? null,
       reference,
+      anotherPayment: dto.anotherPayment,
       paymentChannelId,
       receivedAt,
+      declared: declaration
+        ? await this.declarations.row(declaration, actor)
+        : null,
     });
 
     switch (written.outcome) {
       case 'cancelled':
         throw this.isCancelled(invoiceId);
+      case 'paid_direct':
+        throw this.paidDirect();
+      case 'looks_repeated':
+        throw new ConflictException(
+          refusal(
+            'RECEIPT_LOOKS_REPEATED',
+            'The same amount was received on this instalment on the same day. Say it is another payment, or leave it.',
+          ),
+        );
       case 'reference_taken': {
         const now = await this.loadInvoice(invoice.id);
         if (landedAs(now) === 'same') return deriveInvoiceView(now);
@@ -439,6 +492,18 @@ export class CollectionService {
         break;
     }
 
+    await this.afterReceipt(invoice, instalment.id, written, actor);
+    return deriveInvoiceView(await this.loadInvoice(invoiceId));
+  }
+
+  /** What follows a receipt that was written, here or by a cheque the bank collected: its two audit rows,
+   * and the invoice moved on by the one that completes the last instalment. */
+  async afterReceipt(
+    invoice: { id: string; customerId: string; status: string },
+    instalmentId: string,
+    written: Extract<PremiumReceiptOutcome, { outcome: 'recorded' }>,
+    actor: AuthenticatedUser,
+  ): Promise<void> {
     const { receipt, movement } = written;
     await this.safeAudit({
       userId: actor.id,
@@ -448,7 +513,7 @@ export class CollectionService {
       afterValue: receiptAuditSnapshot({
         receiptId: receipt.id,
         invoiceId: invoice.id,
-        instalmentId: instalment.id,
+        instalmentId,
         customerId: invoice.customerId,
         amount: receipt.amount,
         method: receipt.method,
@@ -463,12 +528,43 @@ export class CollectionService {
       entityId: movement.id,
       afterValue: moneyMovementAuditSnapshot(movement),
     });
-
-    // Only the receipt that COMPLETES the last instalment moves the invoice on.
     if (written.allCollected && invoice.status === 'INVOICED') {
-      await this.follow(invoiceId, 'COLLECTED', actor);
+      await this.follow(invoice.id, 'COLLECTED', actor);
     }
-    return deriveInvoiceView(await this.loadInvoice(invoiceId));
+  }
+
+  /** The same, where only the invoice's id is in hand. */
+  async afterReceiptOn(
+    invoiceId: string,
+    instalmentId: string,
+    written: Extract<PremiumReceiptOutcome, { outcome: 'recorded' }>,
+    actor: AuthenticatedUser,
+  ): Promise<void> {
+    await this.afterReceipt(
+      await this.loadInvoice(invoiceId),
+      instalmentId,
+      written,
+      actor,
+    );
+  }
+
+  /** The invoice after an instalment was settled without the office's money: it follows as far as its
+   * instalments go. Each step is asked for on what the rows say now. */
+  async catchUp(invoiceId: string, actor: AuthenticatedUser): Promise<void> {
+    const steps = [
+      ['INVOICED', 'COLLECTED', 'collectedAt'],
+      ['COLLECTED', 'RECONCILED', 'reconciledAt'],
+      ['RECONCILED', 'REMITTED', 'remittedAt'],
+    ] as const;
+    for (const [from, to, stamp] of steps) {
+      const invoice = await this.loadInvoice(invoiceId);
+      if (
+        invoice.status === from &&
+        invoice.instalments.every((n) => n[stamp] !== null)
+      ) {
+        await this.follow(invoiceId, to, actor);
+      }
+    }
   }
 
   // --- 2. Reconciliation --------------------------------------------------
@@ -619,6 +715,13 @@ export class CollectionService {
       );
     }
     const instalmentIds = [...new Set(dto.instalmentIds)];
+    if (dto.means) {
+      await this.settings.assertMeansUsable({
+        means: dto.means,
+        reference: dto.reference,
+        outgoing: true,
+      });
+    }
     // Load-only (404 on an unknown id); usable-now is asked only for a NEW transfer, below.
     const channel = await this.loadChannel(dto.paymentChannelId);
 
@@ -649,6 +752,14 @@ export class CollectionService {
     }
 
     switch (written.outcome) {
+      case 'cheque_not_written':
+        throw new UnprocessableEntityException(
+          refusal(
+            'OUTGOING_CHEQUE_NOT_WRITTEN',
+            `No cheque of ${formatMoney(written.amount)} with this number was written to this insurer.`,
+            { المبلغ: formatMoney(written.amount) },
+          ),
+        );
       case 'unknown_instalment':
         throw new UnprocessableEntityException(
           refusal(
@@ -806,6 +917,18 @@ export class CollectionService {
     insurerId?: string,
   ): Promise<InstalmentToRemitView[]> {
     const rows = await this.invoices.findInstalmentsToRemit({ insurerId });
+    const deadlines = await this.deadlines.remittanceDeadlines(
+      rows.map((n) => ({
+        id: n.id,
+        // Never null here: the read asks for collected instalments.
+        collectedOn: jordanDayOf(n.collectedAt as Date),
+        insurerId:
+          n.invoice.policy?.insurer.id ??
+          n.invoice.openingBalance?.insurer?.id ??
+          null,
+      })),
+      todayInJordan(),
+    );
     return rows.map((n) => {
       const row = deriveInvoiceListRowView(n.invoice);
       const insurer =
@@ -825,6 +948,8 @@ export class CollectionService {
         insurerNameAr: row.insurerNameAr,
         // Never null here: the read asks for collected instalments.
         collectedAt: (n.collectedAt as Date).toISOString(),
+        reconciled: n.reconciledAt !== null,
+        deadline: deadlines.get(n.id) ?? NO_DEADLINE,
         insurerShare: insurerShareView(n.invoice.insurerShareRule, n),
         partlyRemitted: n.remittances.length > 0,
       };
@@ -895,7 +1020,16 @@ export class CollectionService {
     );
   }
 
-  private referenceTaken(invoiceId: string, reference: string) {
+  private paidDirect(): ConflictException {
+    return new ConflictException(
+      refusal(
+        'INSTALMENT_PAID_TO_THE_INSURER',
+        'The customer paid this instalment straight to the insurer.',
+      ),
+    );
+  }
+
+  private referenceTaken(invoiceId: string, reference: string | null) {
     return new ConflictException(
       refusal(
         'RECEIPT_REFERENCE_TAKEN',

@@ -164,7 +164,7 @@ export const AUDIT_VALUE_WORDS: ReadonlySet<string> = new Set([
     legal_hold_necessity_review mandate_link_expiry quarterly_access_review refused_import_row
     renewal_workflow_start replaced_medical_report rfq_quote_response sanctions_match_review
     service_request_fulfilment staff_approval_expiry_alert termination_access_revocation
-    unattached_paper unsaved_paper vendor_annual_review vendor_termination_access_revocation
+    unattached_paper unsaved_paper cheque_due_alert vendor_annual_review vendor_termination_access_revocation
     BRANCH_DEPARTMENT_MANAGER CUSTOMER_RETENTION DPO_AND_LEGAL_COUNSEL IT_MANAGEMENT
     INSURANCE_COMPANY_ADMINISTRATOR INSURER_PORTAL_USER OFFICE_ADMINISTRATOR PLATFORM_OPERATOR
     SLA_PAUSED SLA_RESUMED REQUEST_CANCELLED WITHDRAWAL_RECORDED`),

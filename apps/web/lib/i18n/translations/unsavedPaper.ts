@@ -22,7 +22,8 @@ export const UNSAVED_PAPER = {
 
     // ── the form opened again from the bell ──
     unsavedPaperOffer: 'ورقة رفعتَها هنا ولم تحفظها:',
-    unsavedPaperGone: 'الورقة التي كانت تنتظر هنا لم تعد موجودة: حُفظت أو حُذفت.',
+    unsavedPaperGone:
+      'الورقة التي كانت تنتظر هنا لم تعد موجودة: حُفظت أو حُذفت.',
 
     // ── the bell and the day home ──
     unsavedPaperNotifWaiting: 'أوراق رفعتَها في نموذج ولم تحفظها',
@@ -35,6 +36,7 @@ export const UNSAVED_PAPER = {
     unsavedPaperNeverDeleted: 'لا يحذفه النظام',
 
     // ── the office's durations, and the audit trail ──
+    slaProcChequeDueAlert: 'التنبيه قبل موعد الشيك',
     slaProcUnsavedPaper: 'حذف ورقة رُفعت في نموذج ولم تُحفَظ معه',
     unsavedPaperAuditKind: 'ورقة لم تُحفَظ مع نموذجها',
   },
@@ -64,6 +66,7 @@ export const UNSAVED_PAPER = {
     unsavedPaperKeptByDraft: 'A saved form names it, so it is not deleted',
     unsavedPaperNeverDeleted: 'The system does not delete it',
 
+    slaProcChequeDueAlert: 'Alert before the date of a cheque',
     slaProcUnsavedPaper:
       'Deleting a paper uploaded in a form and not saved with it',
     unsavedPaperAuditKind: 'A paper not saved with its form',

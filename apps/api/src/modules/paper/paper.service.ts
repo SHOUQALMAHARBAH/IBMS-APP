@@ -1,4 +1,8 @@
-import { Injectable, UnprocessableEntityException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import type { DocumentCategory } from '@ibms/db';
 import { refusal } from '../../common/domain-refusal-codes';
 import { recordPaperFrom } from '../../common/record-paper.util';
@@ -208,6 +212,21 @@ export class PaperService {
       byteSize: bytes.byteLength,
       sha256: createHash('sha256').update(bytes).digest('hex'),
     };
+  }
+
+  /** The same, under the name it was sent with, for a route that serves the file. */
+  async openNamed(
+    documentId: string | null | undefined,
+    actorId: string,
+  ): Promise<OpenedPaper & { fileName: string }> {
+    const document = documentId
+      ? await this.documents.findById(documentId)
+      : null;
+    const opened = document && (await this.open(document.id, actorId));
+    if (!opened) {
+      throw new NotFoundException('No paper is stored on this record.');
+    }
+    return { ...opened, fileName: document.fileName };
   }
 
   /**

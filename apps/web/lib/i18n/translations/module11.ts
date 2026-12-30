@@ -242,6 +242,7 @@ export const MODULE11 = {
     m11rBackupSaveAnswer: 'احفظ الجواب',
     m11rBackupOwnRequest: 'أنت من طلب الحذف، فيجيب عليه شخص غيرك.',
     icPairBackupDeletion: 'من طلب حذف نسخة احتياطية / من أجاب على طلبه',
+    icPairDebtClosure: 'من طلب إقفال دين لن يُحصَّل / من أجاب على طلبه',
     m11SrTabKeeping: 'بلاغات تُبقي ملفًا',
     m11SrKeepingEmpty: 'لا بلاغ يُبقي ملف عميل بعد انتهاء مدّته.',
     m11SrKeepingEmptyNext:
@@ -556,6 +557,8 @@ export const MODULE11 = {
     m11rBackupSaveAnswer: 'Save the answer',
     m11rBackupOwnRequest: 'You asked for this, so somebody else answers it.',
     icPairBackupDeletion: 'Who asked for a backup deletion / who answered',
+    icPairDebtClosure:
+      'Who asked for a debt to be closed uncollected / who answered',
     m11SrTabKeeping: 'Reports that keep a file',
     m11SrKeepingEmpty: "No report keeps a customer's file past its period.",
     m11SrKeepingEmptyNext:

@@ -37,6 +37,7 @@ const LATER_MIGRATIONS: Record<string, string> = {
   renewal_idle: '20270204100000_module_18_renewal',
   lead_erasure_offer: '20270204100000_module_18_renewal',
   unsaved_paper: '20270205130000_unsaved_papers',
+  cheque_due_alert: '20270205170000_module_8_acts',
 };
 
 const q = (v: string | null) =>

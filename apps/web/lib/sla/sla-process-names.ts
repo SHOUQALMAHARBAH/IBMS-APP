@@ -66,6 +66,7 @@ export const SLA_PROCESS_LABEL_KEY: Record<string, TranslationKey> = {
   unattached_paper: 'slaProcUnattachedPaper',
   // Module 8, owner decision 241/5: a paper uploaded for a form and not saved with it.
   unsaved_paper: 'slaProcUnsavedPaper',
+  cheque_due_alert: 'slaProcChequeDueAlert',
   deletion_notice_lead: 'slaProcDeletionNoticeLead',
   replaced_medical_report: 'slaProcReplacedReport',
   refused_import_row: 'slaProcRefusedImportRow',

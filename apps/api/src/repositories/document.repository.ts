@@ -435,6 +435,9 @@ export const SERVED_BY_THEIR_OWN_ROUTES: ReadonlySet<DocumentCategory> =
     'CUSTOMER_PAPER',
     // Module 11 — a copy of the whole office, opened only by whoever may take one.
     'OFFICE_DATA_EXPORT',
+    // Module 8 — the bank's statement and the papers of the movements, each read from its own record.
+    'TRUST_ACCOUNT_STATEMENT',
+    'MONEY_PAPER',
   ]);
 
 /**
@@ -480,7 +483,8 @@ export async function storeUploadedFile(
       | 'INSURER_LICENSE_CERTIFICATE'
       | 'OTHER'
       | 'UNFILED_PAPER'
-      | 'OFFICE_DATA_EXPORT';
+      | 'OFFICE_DATA_EXPORT'
+      | 'TRUST_ACCOUNT_STATEMENT';
     /** CONFIDENTIAL unless named: a medical paper is stored HIGHLY_CONFIDENTIAL. */
     classification?: 'CONFIDENTIAL' | 'HIGHLY_CONFIDENTIAL';
     fileName: string;
@@ -493,7 +497,8 @@ export async function storeUploadedFile(
 ): Promise<Document> {
   if (
     (input.category === 'CUSTOMER_MEDICAL_REPORT' ||
-      input.category === 'OFFICE_DATA_EXPORT') &&
+      input.category === 'OFFICE_DATA_EXPORT' ||
+      input.category === 'TRUST_ACCOUNT_STATEMENT') &&
     input.encryptionKeyId === undefined
   ) {
     throw new Error(`${input.category} is stored encrypted or not at all.`);

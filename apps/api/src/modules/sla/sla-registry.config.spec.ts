@@ -53,6 +53,7 @@ const EXPECTED_NON_PDPL_WORKFLOW_NAMES = [
   'unattached_paper',
   // Module 8 — a paper uploaded for a form and never saved with it (owner decision 241/5).
   'unsaved_paper',
+  'cheque_due_alert',
   'deletion_notice_lead',
   'replaced_medical_report',
   'refused_import_row',
@@ -92,6 +93,7 @@ describe('SLA_REGISTRY', () => {
       'erasure_cancellation_window',
       'unattached_paper',
       'unsaved_paper',
+      'cheque_due_alert',
       'deletion_notice_lead',
       'replaced_medical_report',
       'refused_import_row',
@@ -150,6 +152,7 @@ describe('SLA_REGISTRY', () => {
       erasure_cancellation_window: /Owner decision 240/,
       unattached_paper: /Owner decision 233\/2/,
       unsaved_paper: /Owner decision 241\/5/,
+      cheque_due_alert: /Module 8 item 6/,
       deletion_notice_lead: /Owner decision 233\/2/,
       replaced_medical_report: /Owner decision 234/,
       refused_import_row: /Owner decision 234/,

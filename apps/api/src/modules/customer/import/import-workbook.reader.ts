@@ -316,6 +316,8 @@ function readSheet(input: {
   name: string;
   strings: readonly string[];
   percent: readonly boolean[];
+  /** A bank's own file works out its balances: what is shown is read, and the formula is not. */
+  formulas?: 'READ_WHAT_IS_SHOWN';
 }): Raw[] {
   const rows: Raw[] = [];
   let line = 0;
@@ -341,7 +343,7 @@ function readSheet(input: {
         type = attributes.t ?? 'n';
         style = Number(attributes.s ?? 0);
         value = '';
-      } else if (local === 'f' && row) {
+      } else if (local === 'f' && row && !input.formulas) {
         throw new ImportFileRefused('IMPORT_HAS_FORMULA', {
           sheet: input.name,
           cell: `${columnLetters(Math.max(0, column))}${line}`,
@@ -447,6 +449,52 @@ function isUntouchedExample(
     if (column.example === '') return true;
     return foldWord(cells[column.field]) === foldWord(column.example);
   });
+}
+
+/** A sheet as it is written, for a file that is nobody's template: the bank's own statement. */
+export interface PlainSheet {
+  name: string;
+  date1904: boolean;
+  rows: {
+    line: number;
+    /** By column, blank cells left out. `value` where the cell holds a number. */
+    cells: ReadonlyMap<number, { text: string; value?: number }>;
+  }[];
+}
+
+/** Every sheet of a workbook, cell by cell. The same refusals of macros and of content from outside. */
+export function readPlainWorkbook(file: Buffer): PlainSheet[] {
+  try {
+    const { parts, workbook } = openParts(file);
+    const slash = workbook.lastIndexOf('/');
+    const folder = slash < 0 ? '' : workbook.slice(0, slash);
+    const { sheets, date1904 } = sheetParts(parts, workbook);
+    const strings = sharedStrings(parts, folder);
+    const percent = percentStyles(parts, folder);
+    return sheets.flatMap(({ name, part }) => {
+      const xml = partText(parts, part);
+      return xml === null
+        ? []
+        : [
+            {
+              name,
+              date1904,
+              rows: readSheet({
+                xml,
+                name,
+                strings,
+                percent,
+                formulas: 'READ_WHAT_IS_SHOWN',
+              }),
+            },
+          ];
+    });
+  } catch (err) {
+    if (err instanceof XmlUnreadable) {
+      throw new ImportFileRefused('IMPORT_NOT_EXCEL');
+    }
+    throw err;
+  }
 }
 
 /** Every data row of the file, in the order of the sheets. Throws `ImportFileRefused` otherwise. */

@@ -581,6 +581,19 @@ export interface InvoiceInstalmentView {
   insurerShare: InsurerShareView;
   /** Something went to the insurer and something is left: «باقٍ لشركة التأمين». */
   partlyRemitted: boolean;
+  /** Module 8 item 2 — the customer paid the insurer himself: the day, and the insurer's reference. */
+  paidDirect: { paidOn: string; reference: string | null } | null;
+  /** Module 8 item 10 — the office carried it (declared). The customer still owes it. */
+  carriedByOffice: { way: string; occurredOn: string } | null;
+  /** Module 8 item 15 — «دين أُقفل بلا تحصيل». ⛔ Never counted as collected. */
+  closedUncollectedAt: string | null;
+  /** Module 8 item 5 — cheques received for it that the bank has not collected yet. */
+  chequesWaiting: {
+    id: string;
+    amount: string;
+    dueDate: string;
+    status: string;
+  }[];
 }
 
 /** Module 7 items 7 and 8 — what moved, from whom and to whom, in the currency it moved in. */
@@ -644,6 +657,10 @@ export interface InvoiceView {
   /** Process 32 — `totalAmount − collectedAmount`; `0.000` once settled. This
    * is the figure the #33 ageing report buckets. */
   outstandingAmount: string;
+  /** Module 8 — paid by the customer straight to the insurer; and closed uncollected. Neither is in
+   * `collectedAmount` or in `outstandingAmount`. */
+  paidDirectAmount: string;
+  closedUncollectedAmount: string;
   /** True once `collectedAmount` reaches `totalAmount` — the condition that
    * lets the invoice leave `INVOICED`. */
   fullyCollected: boolean;
@@ -711,6 +728,17 @@ export interface InvoiceInstalmentRow {
   reconciledAt: Date | null;
   remittedAt: Date | null;
   remittances: InvoiceRemittanceRow[];
+  /** Module 8 item 15 — a debt nobody will collect, closed by two people. */
+  closedUncollectedAt?: Date | null;
+  directPayment?: { paidOn: Date; reference: string | null } | null;
+  carriedByOffice?: { way: string; occurredOn: Date } | null;
+  /** Cheques received for it that are not money yet. */
+  cheques?: {
+    id: string;
+    amount: Prisma.Decimal;
+    dueDate: Date;
+    status: string;
+  }[];
 }
 
 export interface InvoiceReceiptRow {
@@ -952,6 +980,22 @@ function movementViews(
     }));
 }
 
+/** What reached the insurer of this instalment: what the office sent, or all of it where the customer
+ * paid the insurer himself. */
+function reachedTheInsurer<
+  T extends ThreeAmounts &
+    RemittedSoFar & { directPayment?: { paidOn: Date } | null },
+>(n: T): T {
+  return n.directPayment
+    ? {
+        ...n,
+        remittedPremium: n.premiumAmount,
+        remittedTax: n.taxAmount,
+        remittedFees: n.feesAmount,
+      }
+    : n;
+}
+
 export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
   const receipts = row.receipts ?? [];
   // Most recent instalment. `receipts` arrives ordered `receivedAt asc`
@@ -963,11 +1007,26 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
   // Sent means the WHOLE of the insurer's share of every instalment has gone.
   const allSent =
     sent.length > 0 && instalments.every((n) => n.remittedAt !== null);
+  const paidOn = (instalmentId: string) =>
+    sumMoney(
+      receipts
+        .filter((r) => r.instalmentId === instalmentId)
+        .map((r) => r.amount),
+    );
+  const reached = instalments.map(reachedTheInsurer);
   const remittedParts = {
-    remittedPremium: sumMoney(instalments.map((n) => n.remittedPremium)),
-    remittedTax: sumMoney(instalments.map((n) => n.remittedTax)),
-    remittedFees: sumMoney(instalments.map((n) => n.remittedFees)),
+    remittedPremium: sumMoney(reached.map((n) => n.remittedPremium)),
+    remittedTax: sumMoney(reached.map((n) => n.remittedTax)),
+    remittedFees: sumMoney(reached.map((n) => n.remittedFees)),
   };
+  const paidDirect = sumMoney(
+    instalments.filter((n) => n.directPayment).map((n) => n.amount),
+  );
+  const closedUncollected = sumMoney(
+    instalments
+      .filter((n) => n.closedUncollectedAt)
+      .map((n) => subtractMoney(n.amount, paidOn(n.id))),
+  );
   const lastSent = sent.reduce<InvoiceRemittanceRow | null>(
     (latest, r) =>
       latest &&
@@ -977,7 +1036,10 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
     null,
   );
   const collected = sumMoney(receipts.map((r) => r.amount));
-  const outstandingRaw = subtractMoney(row.totalAmount, collected);
+  const outstandingRaw = subtractMoney(
+    row.totalAmount,
+    sumMoney([collected, paidDirect, closedUncollected]),
+  );
   // Never surface a negative balance: the write path caps collection at the
   // invoiced total, so this can only be legacy data.
   const outstanding = outstandingRaw.lessThan(0)
@@ -1041,24 +1103,28 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
       : null,
     collectedAmount: formatMoney(collected),
     outstandingAmount: formatMoney(outstanding),
+    paidDirectAmount: formatMoney(paidDirect),
+    closedUncollectedAmount: formatMoney(closedUncollected),
     fullyCollected:
-      receipts.length > 0 && compareMoney(collected, row.totalAmount) >= 0,
+      sumMoney([collected, paidDirect]).greaterThan(0) &&
+      compareMoney(sumMoney([collected, paidDirect]), row.totalAmount) >= 0,
     remittance:
       allSent && lastSent
         ? {
             ...remittanceView(lastSent),
             amount: formatMoney(sumMoney(sent.map((r) => r.amount))),
-            premiumPart: formatMoney(remittedParts.remittedPremium),
-            taxPart: formatMoney(remittedParts.remittedTax),
-            feesPart: formatMoney(remittedParts.remittedFees),
+            premiumPart: formatMoney(sumMoney(sent.map((r) => r.premiumPart))),
+            taxPart: formatMoney(sumMoney(sent.map((r) => r.taxPart))),
+            feesPart: formatMoney(sumMoney(sent.map((r) => r.feesPart))),
           }
         : null,
     remittedAmount: formatMoney(sumMoney(sent.map((r) => r.amount))),
     instalments: instalments.map((n) => {
-      const paid = sumMoney(
-        receipts.filter((r) => r.instalmentId === n.id).map((r) => r.amount),
-      );
-      const left = subtractMoney(n.amount, paid);
+      const paid = paidOn(n.id);
+      const left =
+        n.directPayment || n.closedUncollectedAt
+          ? quantizeMoney('0')
+          : subtractMoney(n.amount, paid);
       return {
         id: n.id,
         sequence: n.sequence,
@@ -1077,11 +1143,35 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
             ? remittanceView(n.remittances[n.remittances.length - 1])
             : null,
         remittances: n.remittances.map(remittanceView),
-        insurerShare: insurerShareView(row.insurerShareRule, n),
+        insurerShare: insurerShareView(
+          row.insurerShareRule,
+          reachedTheInsurer(n),
+        ),
         partlyRemitted:
           n.remittances.length > 0 &&
           compareMoney(insurerShareLeft(row.insurerShareRule, n).total, '0') >
             0,
+        paidDirect: n.directPayment
+          ? {
+              paidOn: n.directPayment.paidOn.toISOString().slice(0, 10),
+              reference: n.directPayment.reference,
+            }
+          : null,
+        carriedByOffice: n.carriedByOffice
+          ? {
+              way: n.carriedByOffice.way,
+              occurredOn: n.carriedByOffice.occurredOn
+                .toISOString()
+                .slice(0, 10),
+            }
+          : null,
+        closedUncollectedAt: n.closedUncollectedAt?.toISOString() ?? null,
+        chequesWaiting: (n.cheques ?? []).map((c) => ({
+          id: c.id,
+          amount: formatMoney(c.amount),
+          dueDate: c.dueDate.toISOString().slice(0, 10),
+          status: c.status,
+        })),
       };
     }),
     movements: movementViews(receipts, instalments),

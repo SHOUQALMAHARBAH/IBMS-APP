@@ -6,6 +6,9 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { CollectionService } from './collection.service';
+import type { MoneySettingsService } from './money-settings.service';
+import type { MoneyDeclarationService } from './money-declaration.service';
+import type { MoneyDeadlineService } from './money-deadline.service';
 import type {
   InvoiceRepository,
   InvoiceWithCycle,
@@ -119,6 +122,9 @@ function instalmentFixture(
     remittedTax: d('0'),
     remittedFees: d('0'),
     closedUncollectedAt: null,
+    directPayment: null,
+    carriedByOffice: null,
+    cheques: [],
     dueDate: new Date('2026-10-01T00:00:00.000Z'),
     collectedAt: null,
     reconciledAt: null,
@@ -255,6 +261,14 @@ function makeDeps(sequence: InvoiceWithCycle[]) {
     channels as unknown as PaymentChannelRepository,
     workflow as unknown as WorkflowTransitionService,
     audit as unknown as AuditService,
+    {
+      assertMeansUsable: ({ means }: { means: string }) =>
+        Promise.resolve(means),
+    } as unknown as MoneySettingsService,
+    {
+      forCollecting: () => Promise.resolve(null),
+    } as unknown as MoneyDeclarationService,
+    {} as unknown as MoneyDeadlineService,
   );
   return { service, invoices, policies, channels, workflow, audit };
 }

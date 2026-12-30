@@ -4841,9 +4841,12 @@ model UncollectedDebtClosure {
   decisionReason    String?
   decidedByUserId   String?
   decidedAt         DateTime?
+  combinedDutyActId String?
+  combinedDutyAct   CombinedDutyAct?     @relation("UncollectedDebtClosureCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
 
   @@index([organizationId, requestedAt(sort: Desc)])
   @@index([instalmentId])
+  @@index([combinedDutyActId])
 }
 
 /// Process 35-37 — commission reversal tied 1:1 to a negative
@@ -9948,6 +9951,11 @@ enum DocumentCategory {
   CUSTOMER_PAPER
   /// MODULE 11 item 13 — a part of the office's own data, exported at its request, encrypted.
   OFFICE_DATA_EXPORT
+  /// MODULE 8 item 1 — the bank's own statement of the trust account. Read through its own route.
+  TRUST_ACCOUNT_STATEMENT
+  /// MODULE 8 — a paper of a movement of money: a cheque's picture, the proof of a payment, the
+  /// notice to the insurer, the customer's consent to keep a balance. Read from its own record.
+  MONEY_PAPER
 }
 
 /// MODULE 8 (owner decision 241/6) — what a paper of the customer's file IS. An identity card and a
@@ -11131,8 +11139,9 @@ model CombinedDutyAct {
   /// OWNER DECISION 167/6 — the seventeenth pair: a false-positive clearance of a sanctions match.
   screeningClearances            ScreeningMatch[]            @relation("ScreeningClearanceCombinedDuty")
 
-  backupDeletions BackupDeletionRequest[] @relation("BackupDeletionCombinedDuty")
-  dpiaSignatures  DpiaSignature[]         @relation("DpiaSignatureCombinedDuty")
+  backupDeletions BackupDeletionRequest[]  @relation("BackupDeletionCombinedDuty")
+  debtClosures    UncollectedDebtClosure[] @relation("UncollectedDebtClosureCombinedDuty")
+  dpiaSignatures  DpiaSignature[]          @relation("DpiaSignatureCombinedDuty")
 
   @@index([organizationId, actedAt(sort: Desc)])
   @@index([entity, entityId])

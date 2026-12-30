@@ -1,0 +1,47 @@
+import type { ChequeDirection, ChequeStatus } from '@ibms/db';
+
+/**
+ * MODULE 8 items 5 and 6 — A CHEQUE IS A SYSTEM, NOT A FIELD.
+ *
+ * In: received, deposited, collected or returned. Out: written, handed over, cashed. ⛔ A cheque that was
+ * received is not money until the bank collected it: its receipt is written that day and not before.
+ *
+ * A returned one may be presented again, so it may be deposited or collected afterwards; what was collected
+ * or cashed has moved money and goes nowhere.
+ */
+export const CHEQUE_STEPS: Record<ChequeStatus, readonly ChequeStatus[]> = {
+  RECEIVED: ['DEPOSITED', 'COLLECTED', 'RETURNED'],
+  DEPOSITED: ['COLLECTED', 'RETURNED'],
+  RETURNED: ['DEPOSITED', 'COLLECTED'],
+  COLLECTED: [],
+  WRITTEN: ['HANDED_OVER'],
+  HANDED_OVER: ['CASHED'],
+  CASHED: [],
+};
+
+export const FIRST_STEP: Record<ChequeDirection, ChequeStatus> = {
+  INCOMING: 'RECEIVED',
+  OUTGOING: 'WRITTEN',
+};
+
+/** Still to become money, or still to leave the account: what the report of cheques due counts. */
+export const CHEQUES_STILL_WAITING: readonly ChequeStatus[] = [
+  'RECEIVED',
+  'DEPOSITED',
+  'WRITTEN',
+  'HANDED_OVER',
+];
+
+export type ChequeDue = 'OVERDUE' | 'TODAY' | 'SOON' | 'LATER';
+
+/** Where a waiting cheque stands against its day. `soonDays` is the office's own duration. */
+export function chequeDue(
+  dueDate: Date,
+  today: Date,
+  soonDays: number,
+): ChequeDue {
+  const days = Math.round((dueDate.getTime() - today.getTime()) / 86_400_000);
+  if (days < 0) return 'OVERDUE';
+  if (days === 0) return 'TODAY';
+  return days <= soonDays ? 'SOON' : 'LATER';
+}

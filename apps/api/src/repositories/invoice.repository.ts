@@ -32,11 +32,16 @@ import {
   insurerShareLeft,
 } from '../modules/finance/insurer-share';
 import {
+  findWrittenCheque,
   jordanDayOf,
   openTrustAccountId,
   seriesOfPolicy,
+  tieCheque,
+  voucherNumberText,
   writeVoucher,
+  type MoneyTx,
 } from './money-paper';
+import type { DeclaredActRow } from './declared-act.repository';
 import type {
   InstalmentPlanRow,
   MovedMoney,
@@ -76,7 +81,7 @@ export interface MovementParties {
 /** A movement of money with the name of whoever recorded it. */
 const MONEY_MOVEMENT_INCLUDE = {
   include: { recordedBy: { select: { fullName: true } } },
-} as const;
+} satisfies Prisma.MoneyMovementDefaultArgs;
 
 /** What was paid on an invoice, and each of its instalments with what went to the insurer on it. */
 const MONEY_ON_INVOICE = {
@@ -96,9 +101,17 @@ const MONEY_ON_INVOICE = {
           voucher: { select: { year: true, number: true, reference: true } },
         },
       },
+      // Module 8: paid straight to the insurer, carried by the office, waiting on a cheque.
+      directPayment: { select: { paidOn: true, reference: true } },
+      carriedByOffice: { select: { way: true, occurredOn: true } },
+      cheques: {
+        where: { status: { in: ['RECEIVED', 'DEPOSITED'] } },
+        select: { id: true, amount: true, dueDate: true, status: true },
+        orderBy: { dueDate: 'asc' },
+      },
     },
   },
-} as const;
+} satisfies Prisma.InvoiceInclude;
 
 /** Process 32 — an `Invoice` with its collection cycle, the shape every cycle read / write
  * returns. */
@@ -613,6 +626,8 @@ export class InvoiceRepository {
       Prisma.sql`i."createdAt" < ${scope.asOfExclusiveUpper}`,
       // Cancelled by then is owed by nobody; cancelled later was still owed at that date.
       Prisma.sql`(i."cancelledAt" IS NULL OR i."cancelledAt" >= ${scope.asOfExclusiveUpper})`,
+      // Paid straight to the insurer by then, or a debt closed uncollected by then (module 8).
+      Prisma.sql`NOT instalment_owed_no_more(n.id, ${scope.asOfExclusiveUpper})`,
     ];
     if (scope.customerId) {
       conditions.push(Prisma.sql`i."customerId" = ${scope.customerId}`);
@@ -911,147 +926,11 @@ export class InvoiceRepository {
     }));
   }
 
-  /**
-   * One receipt on one instalment, with its movement of money, in ONE transaction: money never moves
-   * without its row, and no row is written for money that did not move.
-   *
-   * The `SELECT … FOR UPDATE` on the parent `Invoice` serialises everything written about its money, so
-   * the running total and the reference are read again under the lock (`race-safe-invariants.md`): two
-   * receipts that would together pass the instalment's amount cannot both succeed.
-   *
-   * Returns what happened rather than throwing, so the service owns the refusal.
-   */
-  recordReceipt(
-    input: {
-      invoiceId: string;
-      instalmentId: string;
-      /** In the invoice's currency — what the instalment is credited with. */
-      amount: Prisma.Decimal;
-      /** What the customer handed over, in the currency it was in. */
-      moved: MovedMoney;
-      method: string | null;
-      reference: string;
-      paymentChannelId: string | null;
-      receivedAt: Date;
-    } & MovementParties,
-  ): Promise<
-    | {
-        outcome: 'recorded';
-        receipt: Receipt;
-        movement: MoneyMovement;
-        voucher: Voucher;
-        /** Every instalment of the invoice is collected now. */
-        allCollected: boolean;
-      }
-    | {
-        outcome: 'exceeds_instalment';
-        collectedBefore: Prisma.Decimal;
-        instalmentAmount: Prisma.Decimal;
-      }
-    | { outcome: 'cancelled' }
-    | { outcome: 'reference_taken' }
-  > {
-    return this.prisma.client.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id = ${input.invoiceId} FOR UPDATE`;
-
-      const invoice = await tx.invoice.findUniqueOrThrow({
-        where: { id: input.invoiceId },
-        select: { status: true },
-      });
-      // Read under the lock: a cancellation that committed first wins, and no money lands on it.
-      if (invoice.status === 'CANCELLED') {
-        return { outcome: 'cancelled' as const };
-      }
-      const instalment = await tx.invoiceInstalment.findUniqueOrThrow({
-        where: { id: input.instalmentId },
-        select: { amount: true, receipts: true },
-      });
-      const prior = instalment.receipts;
-      if (prior.some((r) => r.reference === input.reference)) {
-        return { outcome: 'reference_taken' as const };
-      }
-      const collectedBefore = sumMoney(prior.map((r) => r.amount));
-      const collectedAfter = addMoney(collectedBefore, input.amount);
-      if (compareMoney(collectedAfter, instalment.amount) > 0) {
-        return {
-          outcome: 'exceeds_instalment' as const,
-          collectedBefore,
-          instalmentAmount: instalment.amount,
-        };
-      }
-
-      // Module 8 item 4 — every receipt is on a numbered paper of its type of insurance.
-      const series = await seriesOfPolicy(tx, input.policyId);
-      const trustAccountId = await openTrustAccountId(tx, series);
-      const voucher = await writeVoucher(tx, {
-        book: 'RECEIPT',
-        purpose: 'PREMIUM_RECEIPT',
-        series,
-        occurredOn: jordanDayOf(input.receivedAt),
-        means: input.method,
-        reference: input.reference,
-        totalAmount: input.amount,
-        customerId: input.customerId,
-        insurerId: input.insurerId,
-        trustAccountId,
-        recordedByUserId: input.recordedByUserId,
-      });
-      const receipt = await tx.receipt.create({
-        data: {
-          invoiceId: input.invoiceId,
-          instalmentId: input.instalmentId,
-          amount: input.amount,
-          method: input.method,
-          reference: input.reference,
-          paymentChannelId: input.paymentChannelId,
-          receivedAt: input.receivedAt,
-          voucherId: voucher.id,
-        },
-      });
-      const movement = await tx.moneyMovement.create({
-        data: {
-          kind: 'RECEIPT',
-          fromSide: 'CUSTOMER',
-          toSide: 'TRUST_ACCOUNT',
-          // It stands in the trust account under this customer's name until it goes to the insurer.
-          heldFor: 'CUSTOMER',
-          voucherId: voucher.id,
-          trustAccountId,
-          ...input.moved,
-          customerId: input.customerId,
-          insurerId: input.insurerId,
-          policyId: input.policyId,
-          recordedByUserId: input.recordedByUserId,
-          instalmentId: input.instalmentId,
-          receiptId: receipt.id,
-          occurredAt: input.receivedAt,
-        },
-      });
-
-      if (compareMoney(collectedAfter, instalment.amount) === 0) {
-        // The day it became whole is the latest of its receipts: they may be recorded out of order.
-        const collectedAt = new Date(
-          Math.max(
-            input.receivedAt.getTime(),
-            ...prior.map((r) => r.receivedAt.getTime()),
-          ),
-        );
-        await tx.invoiceInstalment.update({
-          where: { id: input.instalmentId },
-          data: { collectedAt },
-        });
-      }
-      const waiting = await tx.invoiceInstalment.count({
-        where: { invoiceId: input.invoiceId, collectedAt: null },
-      });
-      return {
-        outcome: 'recorded' as const,
-        receipt,
-        movement,
-        voucher,
-        allCollected: waiting === 0,
-      };
-    });
+  /** One receipt on one instalment, in one transaction of its own. See `writePremiumReceipt`. */
+  recordReceipt(input: PremiumReceiptInput): Promise<PremiumReceiptOutcome> {
+    return this.prisma.client.$transaction((tx) =>
+      writePremiumReceipt(tx, input),
+    );
   }
 
   /**
@@ -1186,6 +1065,19 @@ export class InvoiceRepository {
       }
 
       input.assertChannelUsable?.(insurerId);
+      const chequeAmount = sumMoney(
+        instalments.map(
+          (n) => insurerShareLeft(n.invoice.insurerShareRule, n).total,
+        ),
+      );
+      const cheque =
+        input.means === 'cheque'
+          ? await findWrittenCheque(tx, {
+              chequeNumber: input.reference,
+              amount: chequeAmount,
+              insurerId,
+            })
+          : null;
 
       let series: InvoiceSeries | null = null;
       for (const n of instalments) {
@@ -1227,6 +1119,9 @@ export class InvoiceRepository {
         series = mine;
       }
       if (series === null) return { outcome: 'unknown_instalment' as const };
+      if (input.means === 'cheque' && cheque === null) {
+        return { outcome: 'cheque_not_written' as const, amount: chequeAmount };
+      }
 
       const lefts = instalments.map((n) =>
         insurerShareLeft(n.invoice.insurerShareRule, n),
@@ -1249,6 +1144,7 @@ export class InvoiceRepository {
         trustAccountId,
         recordedByUserId: input.recordedByUserId,
       });
+      if (cheque) await tieCheque(tx, cheque, voucher, input.recordedByUserId);
 
       const lines: InsurerTransferLine[] = [];
       for (const [i, n] of instalments.entries()) {
@@ -1329,8 +1225,8 @@ export class InvoiceRepository {
   }): Promise<InstalmentToRemit[]> {
     const rows = await this.prisma.client.invoiceInstalment.findMany({
       where: {
+        // One not yet matched is listed too: the law's days run from collecting, not from matching.
         collectedAt: { not: null },
-        reconciledAt: { not: null },
         remittedAt: null,
         invoice: {
           status: { notIn: ['CANCELLED'] },
@@ -1355,6 +1251,192 @@ export class InvoiceRepository {
       (n) => !insurerShareIsSent(n.invoice.insurerShareRule, n),
     );
   }
+}
+
+export type PremiumReceiptInput = {
+  invoiceId: string;
+  instalmentId: string;
+  /** In the invoice's currency — what the instalment is credited with. */
+  amount: Prisma.Decimal;
+  /** What the customer handed over, in the currency it was in. */
+  moved: MovedMoney;
+  method: string | null;
+  /** The wallet, the employer or the financier behind the means. */
+  meansParty?: string | null;
+  /** None where the means gives none: cash. */
+  reference: string | null;
+  /** From a balance the office already holds: it never passes the bank. */
+  nonBank?: boolean;
+  /** True once a person said a second payment of the same amount on the same day is another one. */
+  anotherPayment?: boolean;
+  paymentChannelId: string | null;
+  receivedAt: Date;
+  /** Art. 16/ي/٨ — written with the receipt it was declared for, or not at all. */
+  declared?: DeclaredActRow | null;
+} & MovementParties;
+
+export type PremiumReceiptOutcome =
+  | {
+      outcome: 'recorded';
+      receipt: Receipt;
+      movement: MoneyMovement;
+      voucher: Voucher;
+      /** Every instalment of the invoice is collected now. */
+      allCollected: boolean;
+    }
+  | {
+      outcome: 'exceeds_instalment';
+      collectedBefore: Prisma.Decimal;
+      instalmentAmount: Prisma.Decimal;
+    }
+  | { outcome: 'cancelled' }
+  | { outcome: 'paid_direct' }
+  | { outcome: 'reference_taken' }
+  | { outcome: 'looks_repeated' };
+
+/**
+ * One receipt on one instalment, with its numbered paper and its movement of money, in the caller's
+ * transaction: money never moves without its row, and no row is written for money that did not move.
+ *
+ * The `SELECT … FOR UPDATE` on the parent `Invoice` serialises everything written about its money, so
+ * the running total and the reference are read again under the lock (`race-safe-invariants.md`): two
+ * receipts that would together pass the instalment's amount cannot both succeed.
+ *
+ * It answers what happened rather than throwing, so the service owns the refusal.
+ */
+export async function writePremiumReceipt(
+  tx: MoneyTx,
+  input: PremiumReceiptInput,
+): Promise<PremiumReceiptOutcome> {
+  await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id = ${input.invoiceId} FOR UPDATE`;
+
+  const invoice = await tx.invoice.findUniqueOrThrow({
+    where: { id: input.invoiceId },
+    select: { status: true },
+  });
+  // Read under the lock: a cancellation that committed first wins, and no money lands on it.
+  if (invoice.status === 'CANCELLED') return { outcome: 'cancelled' };
+  const instalment = await tx.invoiceInstalment.findUniqueOrThrow({
+    where: { id: input.instalmentId },
+    select: {
+      amount: true,
+      receipts: true,
+      directPayment: { select: { id: true } },
+    },
+  });
+  if (instalment.directPayment) return { outcome: 'paid_direct' };
+  const prior = instalment.receipts;
+  const day = jordanDayOf(input.receivedAt).getTime();
+  if (input.reference !== null) {
+    if (prior.some((r) => r.reference === input.reference)) {
+      return { outcome: 'reference_taken' };
+    }
+  } else if (
+    !input.anotherPayment &&
+    // Cash carries no reference, so the same amount the same day is asked about, never doubled.
+    prior.some(
+      (r) =>
+        r.reference === null &&
+        r.method === input.method &&
+        jordanDayOf(r.receivedAt).getTime() === day &&
+        compareMoney(r.amount, input.amount) === 0,
+    )
+  ) {
+    return { outcome: 'looks_repeated' };
+  }
+  const collectedBefore = sumMoney(prior.map((r) => r.amount));
+  const collectedAfter = addMoney(collectedBefore, input.amount);
+  if (compareMoney(collectedAfter, instalment.amount) > 0) {
+    return {
+      outcome: 'exceeds_instalment',
+      collectedBefore,
+      instalmentAmount: instalment.amount,
+    };
+  }
+
+  // Module 8 item 4 — every receipt is on a numbered paper of its type of insurance.
+  const series = await seriesOfPolicy(tx, input.policyId);
+  const trustAccountId = await openTrustAccountId(tx, series);
+  const voucher = await writeVoucher(tx, {
+    book: 'RECEIPT',
+    purpose: 'PREMIUM_RECEIPT',
+    series,
+    occurredOn: jordanDayOf(input.receivedAt),
+    means: input.method,
+    meansParty: input.meansParty ?? null,
+    reference: input.reference,
+    nonBank: input.nonBank,
+    totalAmount: input.amount,
+    customerId: input.customerId,
+    insurerId: input.insurerId,
+    trustAccountId,
+    recordedByUserId: input.recordedByUserId,
+  });
+  const receipt = await tx.receipt.create({
+    data: {
+      invoiceId: input.invoiceId,
+      instalmentId: input.instalmentId,
+      amount: input.amount,
+      method: input.method,
+      reference: input.reference,
+      paymentChannelId: input.paymentChannelId,
+      receivedAt: input.receivedAt,
+      voucherId: voucher.id,
+    },
+  });
+  const movement = await tx.moneyMovement.create({
+    data: {
+      kind: 'RECEIPT',
+      fromSide: 'CUSTOMER',
+      toSide: 'TRUST_ACCOUNT',
+      // It stands in the trust account under this customer's name until it goes to the insurer.
+      heldFor: 'CUSTOMER',
+      voucherId: voucher.id,
+      trustAccountId,
+      ...input.moved,
+      customerId: input.customerId,
+      insurerId: input.insurerId,
+      policyId: input.policyId,
+      recordedByUserId: input.recordedByUserId,
+      instalmentId: input.instalmentId,
+      receiptId: receipt.id,
+      occurredAt: input.receivedAt,
+    },
+  });
+  if (input.declared) {
+    await tx.declaredAct.create({
+      data: {
+        ...input.declared,
+        entity: 'Receipt',
+        entityId: receipt.id,
+        transactionRef: `سند قبض ${voucherNumberText(voucher)}`,
+      },
+    });
+  }
+
+  if (compareMoney(collectedAfter, instalment.amount) === 0) {
+    // The day it became whole is the latest of its receipts: they may be recorded out of order.
+    const collectedAt = new Date(
+      Math.max(
+        input.receivedAt.getTime(),
+        ...prior.map((r) => r.receivedAt.getTime()),
+      ),
+    );
+    await tx.invoiceInstalment.update({
+      where: { id: input.instalmentId },
+      data: { collectedAt },
+    });
+  }
+  const waiting = await tx.invoiceInstalment.count({
+    where: { invoiceId: input.invoiceId, collectedAt: null },
+  });
+  return {
+    outcome: 'recorded',
+    receipt,
+    movement,
+    voucher,
+    allCollected: waiting === 0,
+  };
 }
 
 export type InstalmentToRemit = Prisma.InvoiceInstalmentGetPayload<{
@@ -1398,6 +1480,7 @@ export type InsurerTransferOutcome =
   | { outcome: 'same_transfer'; voucherId: string }
   | { outcome: 'reference_taken' }
   | { outcome: 'unknown_instalment' }
+  | { outcome: 'cheque_not_written'; amount: Prisma.Decimal }
   | {
       outcome: 'refused';
       why: InsurerTransferRefusal;

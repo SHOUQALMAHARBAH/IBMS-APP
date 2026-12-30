@@ -103,6 +103,7 @@ export class KpiDashboardRepository {
         ) x
        WHERE i."cancelledAt" IS NULL
          AND x.received < n.amount
+         AND NOT instalment_owed_no_more(n.id, now()::timestamp)
          AND EXISTS (SELECT 1 FROM "OpeningBalance" ob WHERE ob."invoiceId" = i.id) = ${openingBalances}
     `;
     return row?.owed ?? null;

@@ -46,6 +46,11 @@ export class PaperController {
     'dpia-assessment.sign',
     // MODULE 18 item 4 — the insurer's renewal notice, as it arrived.
     'renewal.notice.record',
+    // MODULE 8 — a notice to an insurer, a proof the customer signed, a cheque's picture, his consent.
+    'receipt.record',
+    'cheque.record',
+    'claim-money.record',
+    'refund.disburse',
   )
   @Post()
   @ApiConsumes('multipart/form-data')
@@ -71,6 +76,15 @@ export class PaperController {
     'license.manage',
     'provider.office.register',
     'provider.insurer.register',
+    'bcp-dr.manage',
+    'consent.manage',
+    'dpia-assessment.sign',
+    'renewal.notice.record',
+    // MODULE 8 — a notice to an insurer, a proof the customer signed, a cheque's picture, his consent.
+    'receipt.record',
+    'cheque.record',
+    'claim-money.record',
+    'refund.disburse',
   )
   @Get('unsaved')
   unsaved(
@@ -98,6 +112,11 @@ export class PaperController {
     'dpia-assessment.sign',
     // MODULE 18 item 4 — the insurer's renewal notice, as it arrived.
     'renewal.notice.record',
+    // MODULE 8 — a notice to an insurer, a proof the customer signed, a cheque's picture, his consent.
+    'receipt.record',
+    'cheque.record',
+    'claim-money.record',
+    'refund.disburse',
   )
   @Delete(':id')
   discard(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {

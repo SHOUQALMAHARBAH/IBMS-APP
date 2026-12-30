@@ -444,6 +444,7 @@ export class HomeRepository {
         LEFT JOIN "Receipt" r ON r."instalmentId" = n.id
         WHERE n."dueDate" < ${todayUtcMidnight}
           AND i.status <> 'CANCELLED'
+          AND NOT instalment_owed_no_more(n.id, now()::timestamp)
         GROUP BY i.id, n.id
         HAVING COALESCE(SUM(r.amount), 0) < n.amount
       ) AS overdue
@@ -494,6 +495,7 @@ export class HomeRepository {
           SELECT n."invoiceId", n."dueDate"
           FROM "InvoiceInstalment" n
           LEFT JOIN "Receipt" r ON r."instalmentId" = n.id
+          WHERE NOT instalment_owed_no_more(n.id, now()::timestamp)
           GROUP BY n.id
           HAVING COALESCE(SUM(r.amount), 0) < n.amount
         ) AS owed ON owed."invoiceId" = i.id
@@ -1030,6 +1032,7 @@ export class HomeRepository {
         SELECT n."invoiceId", n."dueDate"
         FROM "InvoiceInstalment" n
         LEFT JOIN "Receipt" r ON r."instalmentId" = n.id
+        WHERE NOT instalment_owed_no_more(n.id, now()::timestamp)
         GROUP BY n.id
         HAVING COALESCE(SUM(r.amount), 0) < n.amount
       ) AS owed ON owed."invoiceId" = i.id

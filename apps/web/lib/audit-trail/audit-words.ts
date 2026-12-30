@@ -205,6 +205,7 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   VendorSearch: 'm11aKindVendorSearch',
   WatchlistDatasetVersion: 'm11aKindWatchlistDatasetVersion',
   BackupDeletionRequest: 'm11aKindBackupDeletionRequest',
+  UncollectedDebtClosure: 'm8KindDebtClosure',
   Mandate: 'm11aKindMandate',
   ScreeningMatch: 'm11aKindScreeningMatch',
   AccessDeprovisioningChecklist: 'm11aKindAccessDeprovisioningChecklist',

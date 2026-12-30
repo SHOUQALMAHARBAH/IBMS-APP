@@ -1,21 +1,13 @@
-import {
-  jordanDayOf,
-  openTrustAccountId,
-  seriesOfPolicy,
-  writeVoucher,
-} from './money-paper';
 import { Injectable } from '@nestjs/common';
 import type {
   Cancellation,
   Endorsement,
   EndorsementType,
-  MoneyMovement,
   Prisma,
   Refund,
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
 import { quantizeMoney } from '../common/money.util';
-import { movedInDinars } from '../modules/finance/instalments';
 import { filePaper } from '../modules/paper/file-paper';
 import type { PolicyBeneficiary } from './policy.repository';
 
@@ -335,89 +327,6 @@ export class EndorsementRepository {
     return this.prisma.client.refund.findUniqueOrThrow({ where: { id } });
   }
 
-  /** Stamp `Refund.paidAt` AND write the money that moved — from the trust account to the customer —
-   * in ONE `$transaction`, so a disbursement can never exist without its movement (the same guarantee
-   * `InvoiceRepository.recordReceipt` gives what comes in — Part 7.3 client-money segregation).
-   *
-   * The stamp is a status-conditional `updateMany` on `paidAt: null`
-   * (`race-safe-invariants.md`) — two concurrent disbursements cannot both
-   * pay out, the loser matches 0 rows and the transaction is abandoned
-   * before the movement is written. */
-  async recordRefundDisbursement(input: {
-    refundId: string;
-    customerId: string;
-    amount: Prisma.Decimal;
-    /** Re-asserted in the `where` below. `null` when the amount is under the
-     * approval threshold and no approval was required. */
-    approvedByUserId: string | null;
-    paidAt: Date;
-    insurerId: string;
-    policyId: string;
-    recordedByUserId: string;
-    /** How it was paid and the bank's own reference, so it can be matched with the statement. */
-    means?: string | null;
-    reference?: string | null;
-  }): Promise<{ refund: Refund; movement: MoneyMovement } | null> {
-    return this.prisma.client.$transaction(async (tx) => {
-      // Re-assert EVERY field the caller validated, not just `paidAt`
-      // (`race-safe-invariants.md` § Rule). `RefundService.disburse` checked
-      // the amount and the approval before getting here; if either moved in
-      // between, this must match 0 rows rather than pay out against a stale
-      // read. Today `Refund.amount` is write-once and `approvedByUserId` only
-      // ever goes null -> set, so no interleaving currently misbehaves — but
-      // that is incidental, not enforced, and the day either becomes mutable
-      // this would silently disburse a figure nobody approved.
-      const { count } = await tx.refund.updateMany({
-        where: {
-          id: input.refundId,
-          paidAt: null,
-          amount: input.amount,
-          approvedByUserId: input.approvedByUserId,
-        },
-        data: { paidAt: input.paidAt },
-      });
-      if (count === 0) return null;
-
-      // Module 8 — money that goes out goes on a numbered payment paper (art. 17/أ/٧), and what
-      // leaves the trust account says whose it was: this customer's.
-      const series = await seriesOfPolicy(tx, input.policyId);
-      const trustAccountId = await openTrustAccountId(tx, series);
-      const voucher = await writeVoucher(tx, {
-        book: 'PAYMENT',
-        purpose: 'REFUND_PAYOUT',
-        series,
-        occurredOn: jordanDayOf(input.paidAt),
-        means: input.means ?? null,
-        reference: input.reference ?? null,
-        totalAmount: input.amount,
-        customerId: input.customerId,
-        insurerId: input.insurerId,
-        trustAccountId,
-        recordedByUserId: input.recordedByUserId,
-      });
-      const movement = await tx.moneyMovement.create({
-        data: {
-          kind: 'REFUND',
-          fromSide: 'TRUST_ACCOUNT',
-          toSide: 'CUSTOMER',
-          ...movedInDinars(input.amount),
-          customerId: input.customerId,
-          insurerId: input.insurerId,
-          policyId: input.policyId,
-          refundId: input.refundId,
-          occurredAt: input.paidAt,
-          recordedByUserId: input.recordedByUserId,
-          heldFor: 'CUSTOMER',
-          voucherId: voucher.id,
-          trustAccountId,
-        },
-      });
-      const refund = await tx.refund.findUniqueOrThrow({
-        where: { id: input.refundId },
-      });
-      return { refund, movement };
-    });
-  }
   /**
    * Mark this record discarded — raised in error, never took effect.
    *

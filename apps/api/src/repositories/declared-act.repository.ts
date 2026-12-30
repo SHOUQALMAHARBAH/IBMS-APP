@@ -23,6 +23,12 @@ export interface CreateDeclaredActInput {
   networkAddress: string | null;
 }
 
+/** A declaration still to be tied to its record: written in that record's own transaction. */
+export type DeclaredActRow = Omit<
+  CreateDeclaredActInput,
+  'entity' | 'entityId' | 'transactionRef'
+>;
+
 /**
  * THE DECLARED-ACT RECORD — module-1 paper §٨, OWNER DECISION 126.
  *

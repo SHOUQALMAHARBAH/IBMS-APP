@@ -179,6 +179,19 @@ export const MAKER_CHECKER_REGISTRY = [
     source: 'module 11 item 8',
   },
   {
+    // MODULE 8 item 15 (owner decision 242/2) — a debt nobody will collect is closed by two people.
+    entityType: 'UncollectedDebtClosure',
+    pairLabel: 'requestedByUserId / decidedByUserId',
+    modelProperty: 'uncollectedDebtClosure',
+    makerField: 'requestedByUserId',
+    checkerField: 'decidedByUserId',
+    dbCheckConstraint: 'UncollectedDebtClosure_maker_checker_distinct',
+    makerPermission: 'uncollected-debt.close.request',
+    checkerPermission: 'uncollected-debt.close.approve',
+    dormant: false,
+    source: 'owner decision 242/2',
+  },
+  {
     /*
      * MODULE 0 CLOSE, DECISION 3 — THE SIXTEENTH PAIR, and the reason it was absent is the finding.
      *

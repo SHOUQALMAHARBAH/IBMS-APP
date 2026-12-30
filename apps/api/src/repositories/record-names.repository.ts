@@ -72,6 +72,7 @@ export const RECORD_NAME_SOURCES: Record<string, Source> = {
   ),
   AccessRecertificationItem: byDate('accessRecertificationItem'),
   BackupDeletionRequest: byDate('backupDeletionRequest', 'requestedAt'),
+  UncollectedDebtClosure: byDate('uncollectedDebtClosure', 'requestedAt'),
   Claim: {
     model: 'claim',
     select: { ...CLAIM.select, createdAt: true },
