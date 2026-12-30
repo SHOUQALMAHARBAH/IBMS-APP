@@ -149,6 +149,17 @@ test('⛔ the row NAMES its customer, policy and insurer — no uuid is a displa
       .getByRole('cell')
       .nth(4),
   ).toHaveCSS('white-space', 'nowrap');
+  // And the list does not slide sideways for it, on a wide screen or on a laptop.
+  for (const width of [1440, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() =>
+        page
+          .getByRole('table')
+          .evaluate((t) => t.scrollWidth - (t.parentElement?.clientWidth ?? 0)),
+      )
+      .toBeLessThanOrEqual(0);
+  }
   await expect(page.locator('[data-pipeline-name="inv-1"]')).toHaveText(
     'Nasser Trading Co',
   );

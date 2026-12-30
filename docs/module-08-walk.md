@@ -190,8 +190,37 @@ Eighty-eight pictures were looked at one by one, and the older modules' live act
 | a picture, item 15 | 🔴 the total of the debts closed uncollected was the office's, and the number under it followed the search: «72.250، عددها 0» | the three figures above the list are the office's, whatever is searched |
 | a picture, items 11 · 15 | the box for the reason of an act done by one person was drawn in another typeface, on every screen that has it | it is the shared box now |
 | a picture, left 5 | the sentence about an identity picture ran on from the paper's kind | it stands on its own line |
-| a picture, left 1 | on the invoices' list a figure was cut in two («JOD 0.0» over «00»). ⚠️ Older than this module | a figure and a number keep one line |
+| a picture, left 1 | on the invoices' list a figure was cut in two («JOD 0.0» over «00»). ⚠️ Older than this module | a figure keeps one line, and the list no longer slides sideways at 1440 or 1280 |
 | module 11's live act on durations | 🔴 a duration typed while the list was being read again was lost when it was the figure of before. ⚠️ Older than this module | the box gives up what was typed only after the list was read |
+
+## The full live walk — 2026-12-30
+
+Four hundred and forty acts, each run once, on two databases built from nothing with the demo data. No
+act uses a made-up answer (`page.route`).
+
+| part | acts | passed | failed | skipped | not run |
+|---|---|---|---|---|---|
+| from the first file to module 16 | 238 | 227 | 2 | 0 | 9 |
+| modules 18 and 19 | 53 | 51 | 1 | 1 | 0 |
+| module 3 to the end of the list, module 8 among them | 149 | 148 | 1 | 0 | 0 |
+| **the whole** | **440** | **426** | **4** | **1** | **9** |
+
+| what failed | why | what was done |
+|---|---|---|
+| module 11 — a duration's minimum | 🔴 a defect of the screen: a figure typed while the list was read again was lost | repaired, with a test |
+| module 12 — item 1, an amendment (the nine that did not run follow this one and the one above) | the act chose a policy that has not started yet | it chooses one in force |
+| module 18 — «7a», the declared acts | the act took the office's own name of a role for a stored code | it follows module 8, which keeps that name |
+| a registered office's durations | the act counted 31; module 8 added two | it counts 33 |
+
+Then a third database was built from nothing on the repaired code, and those four files and all of module
+8's acts were run on it: 45 passed and one failed. That one had not been reached before: the operations
+that need two people were eighteen and are nineteen since module 8. Repaired, its file passed, 5 of 5. So
+every act that failed or did not run in the full walk has passed since.
+
+- **Skipped, one:** module 18, «a copy of the office's data whose period ended». A database built today
+  holds no copy that old, and the act says so.
+- ⚠️ The act «an old session pays a refund» pays the one refund the demo leaves in office C, so it passes
+  once on a database and not a second time.
 
 ## What was NOT built, and why — 2026-12-30
 
