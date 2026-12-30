@@ -44,6 +44,7 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 21 | «أرسل له بالبريد»: the message was sent and then our own record of it failed. | **The screen says it was not recorded.** Sent again, he would receive it twice. The other order would record a notice that never went. |
 | 22 | After a statement is withdrawn, may the same statement be made again? | **Yes**, as a new row. |
 | 24 | A company's renewal notice came with worse terms. «It changes nothing by itself»: is the line «the terms got worse» a change? | **It is written with the notice**, as for a notice recorded by hand (module 18), it says the company's notice raised it and names no employee, and it may be withdrawn with a reason. The renewal's own state does not move. |
+| 25 | A paper chosen in a form and not saved is deleted after seven days (241/5), by the night's work. An insurance company has no nightly work. | **A company's unsaved paper stays in its bell until it is saved or removed by hand.** |
 
 ## The words
 
