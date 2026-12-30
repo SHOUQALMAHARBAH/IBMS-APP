@@ -81,6 +81,7 @@ export const MODULE19_COMPANY_ISSUING = {
     m19CiFaultLimits: 'أضف حدّاً واحداً على الأقل باسمه ومبلغه.',
     m19CiFaultDeductible: 'صحّح مبلغ التحمّل.',
     m19CiFaultInsured: 'اكتب اسم المؤمَّن له.',
+    m19CiFaultPartyName: 'اكتب اسم كل شخص أضفته، أو احذف سطره.',
     m19CiFaultLossUnit: 'اكتب مدة التبليغ عن الحادث مع وحدتها.',
     m19CiFaultShares:
       'اكتب حصة كل مستفيد حتى يكون مجموع الحصص 100%، أو اترك الحصص كلها فارغة.',
@@ -386,6 +387,8 @@ export const MODULE19_COMPANY_ISSUING = {
     m19CiFaultLimits: 'Add at least one limit with its name and amount.',
     m19CiFaultDeductible: 'Correct the deductible.',
     m19CiFaultInsured: 'Enter the insured’s name.',
+    m19CiFaultPartyName:
+      'Enter the name of every person you added, or remove the row.',
     m19CiFaultLossUnit: 'Enter the period for reporting a loss with its unit.',
     m19CiFaultShares:
       'Enter every beneficiary’s share so that they come to 100%, or leave all shares empty.',

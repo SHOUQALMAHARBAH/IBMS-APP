@@ -109,7 +109,11 @@ beforeAll(async () => {
   checker = await userIn(
     app,
     OFFICE,
-    await roleWith(OFFICE, 'CHECK', ['policy.read', 'policy.check', 'policy.all-owners.read']),
+    await roleWith(OFFICE, 'CHECK', [
+      'policy.read',
+      'policy.check',
+      'policy.all-owners.read',
+    ]),
     'm19i-ch',
   );
   finance = await userIn(
@@ -401,6 +405,8 @@ describe('item 6 — the number, and the delivery', () => {
     expect(arrived.state).toBe('SENT_TO_BROKER');
     expect(arrived.canReceive).toBe(true);
     expect(arrived.customerId).toBe(j.customerId);
+    // What the office is told before it accepts: nothing resembles this policy.
+    expect(arrived.check?.similar).toEqual([]);
   });
 });
 

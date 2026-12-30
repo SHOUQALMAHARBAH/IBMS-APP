@@ -18,6 +18,7 @@ import {
 import { attempt } from './demo-seed-steps';
 import {
   DEMO_INSURER_COMPANIES,
+  linkDemoCompaniesIn,
   demoCompanyActorEmail,
 } from './seed-demo-insurer-companies';
 import { todayInJordan } from '../src/modules/regulatory-returns/regulatory-shared';
@@ -224,6 +225,7 @@ export async function seedDemoModule19Issuing(
     return report;
   }
 
+  await linkDemoCompaniesIn(orgId);
   const slugs = DEMO_INSURER_COMPANIES.filter((c) => c.linkedBySeed).map(
     (c) => c.slug,
   );

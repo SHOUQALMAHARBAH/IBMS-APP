@@ -349,6 +349,7 @@ export function CompanyIssuancePane({
               savedFileName={view.fileName}
               isCorrection={view.isCorrection}
               lists={detail.coverage}
+              mayHaveAnInsuredLife={view.mayHaveAnInsuredLife}
               busy={act.busy}
               onSave={() => void save()}
             />

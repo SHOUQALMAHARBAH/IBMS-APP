@@ -5,7 +5,12 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { Prisma, type GateQuotationKind } from '@prisma/client';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
+import {
+  Prisma,
+  type GateQuotationKind,
+  type GateRequestState,
+} from '@prisma/client';
 import { refusal } from '../../common/domain-refusal-codes';
 import { addMoney, compareMoney, toMoney } from '../../common/money.util';
 import {
@@ -327,13 +332,7 @@ export class GateCompanyService {
       );
     }
     const validUntil = new Date(`${dto.validUntil.slice(0, 10)}T00:00:00.000Z`);
-    const now = new Date();
-    const today = Date.UTC(
-      now.getUTCFullYear(),
-      now.getUTCMonth(),
-      now.getUTCDate(),
-    );
-    if (validUntil.getTime() < today) {
+    if (validUntil < todayInJordan()) {
       throw new UnprocessableEntityException(
         refusal(
           'GATE_QUOTATION_VALIDITY_IN_THE_PAST',
@@ -561,17 +560,54 @@ export class GateCompanyService {
     return { draft, parties };
   }
 
+  private mustBecomeAnAmendment(
+    kind: GateQuotationKind,
+    state: GateRequestState,
+  ): boolean {
+    return (
+      CAN_ASK_WHILE_ISSUING.includes(state) &&
+      kind !== 'AMENDMENT' &&
+      kind !== 'EXTENSION'
+    );
+  }
+
+  /**
+   * 🔴 A PRICE OPENED BEFORE THE CUSTOMER CHOSE DOES NOT GO OUT AS IT IS AFTER HE CHOSE ANOTHER. Neither
+   * submitted nor approved: opened again, it asks why, and it waits for his agreement like any amendment.
+   */
+  private assertNotOvertakenByTheChoice(
+    kind: GateQuotationKind,
+    state: GateRequestState,
+  ): void {
+    if (!this.mustBecomeAnAmendment(kind, state)) return;
+    throw new ConflictException(
+      refusal(
+        'GATE_PRICE_IS_AN_AMENDMENT_NOW',
+        'The customer chose the price sent before this one. Open this one again and state why it changes.',
+      ),
+    );
+  }
+
   async updateDraft(
     draftId: string,
     dto: DraftQuotationDto,
     actor: AuthenticatedUser,
   ) {
     const { draft, parties } = await this.draftOf(draftId, actor);
-    const figures = await this.figures(dto, parties, draft.kind);
-    if (draft.kind === 'EXTENSION') {
+    // The customer chose while this price was still being written: it is an amendment now, with its reason.
+    const kind = this.mustBecomeAnAmendment(draft.kind, parties.state)
+      ? 'AMENDMENT'
+      : draft.kind;
+    const figures = await this.figures(dto, parties, kind);
+    if (kind === 'EXTENSION') {
       await this.assertOnlyTheLastDayMoves(parties, figures);
     }
-    const { count } = await this.gate.updateDraft(draftId, figures);
+    const { count } = await this.gate.updateDraft(
+      draftId,
+      kind,
+      figures,
+      actor.id,
+    );
     if (count === 0) {
       throw new ConflictException(
         refusal(
@@ -586,6 +622,7 @@ export class GateCompanyService {
   /** The preparer hands the price to whoever approves. A first price shows as «العرض جاهز». */
   async submitDraft(draftId: string, actor: AuthenticatedUser) {
     const { draft, parties } = await this.draftOf(draftId, actor);
+    this.assertNotOvertakenByTheChoice(draft.kind, parties.state);
     const name = await this.nameOf(actor);
     await this.gate.transaction(async (tx) => {
       const { count } = await this.gate.setDraftStatus(
@@ -642,6 +679,10 @@ export class GateCompanyService {
     const name = await this.nameOf(actor);
     const approvedAt = new Date();
     const created = await this.gate.transaction(async (tx) => {
+      // As it stands now, and held: the customer's choice may be landing at this moment.
+      const state =
+        (await this.gate.heldState(tx, parties.id)) ?? parties.state;
+      this.assertNotOvertakenByTheChoice(draft.kind, state);
       const latest = await this.gate.latestQuotation(parties.id, tx);
       const quotation = await this.gate.createQuotation(tx, parties, {
         versionNumber: (latest?.versionNumber ?? 0) + 1,
@@ -677,6 +718,7 @@ export class GateCompanyService {
           decidedAt: approvedAt,
           gateQuotationId: quotation.id,
         },
+        draft.updatedAt,
       );
       if (count === 0) {
         throw new ConflictException(
@@ -686,17 +728,17 @@ export class GateCompanyService {
           ),
         );
       }
-      if (CAN_ASK_WHILE_ISSUING.includes(parties.state)) {
+      if (CAN_ASK_WHILE_ISSUING.includes(state)) {
         // The customer's choice stands; the amendment, or the new last day, is a recorded event on it.
         await this.gate.note(tx, parties, {
-          state: parties.state,
+          state,
           side: 'COMPANY',
           actorUserId: actor.id,
           actorName: name,
           reason: draft.amendmentReason,
           attention: true,
         });
-      } else if (parties.state === 'QUOTATION_SENT') {
+      } else if (state === 'QUOTATION_SENT') {
         await this.gate.note(tx, parties, {
           state: 'QUOTATION_SENT',
           side: 'COMPANY',

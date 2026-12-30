@@ -1111,6 +1111,10 @@ export const ERRORS = {
       'يُمدَّد العرض الذي أُرسل أو الذي انتهت صلاحيته فقط.',
     drGateDraftNotEditable:
       'السعر الذي أُرسل للاعتماد أو اعتُمد لا يُعدَّل. التغيير نسخة جديدة.',
+    drGatePriceIsAnAmendmentNow:
+      'اختار العميل السعر الذي أُرسل قبل هذا. افتح هذا السعر من جديد واكتب سبب التعديل، ثم أرسله للاعتماد.',
+    drEndorsementFigureIsTheCompanys:
+      'شركة التأمين حدّدت هذا المبلغ حين أكّدت التغيير عبر البوابة، فلا يُكتَب غيره هنا. اتركه كما هو، أو اطلب من الشركة تغييراً آخر.',
     drGateApproverIsThePreparer:
       'شركتك اختارت أن يكون التسعير والاعتماد بشخصين، فلا يعتمد السعر من أعدّه. يعتمده مستخدم آخر.',
     drGateDraftNotAwaitingApproval:
@@ -1164,7 +1168,7 @@ export const ERRORS = {
     drGatePolicyRecordedByHandDiffers:
       'سجّل مكتبك وثيقة لهذا الطلب باليد، وهي تختلف عمّا أرسلته الشركة في الرقم أو القسط أو المدة. أعد ما أرسلته الشركة بسبب إن كان خطأ.',
     drGateCorrectionInvoiceHasMoney:
-      'حُصِّل مبلغ على فاتورة النسخة السابقة، والنسخة المصحَّحة تغيّر أرقامها. راجع المالية أولاً.',
+      'حُصِّل مبلغ على فاتورة النسخة السابقة، والنسخة المصحَّحة تغيّر أرقامها. أعدها إلى الشركة لتُرسلها بالأرقام السابقة، ثم اطلب الفرق بملحق.',
     drPolicyArrivedFromTheCompany:
       'أصدرت شركة التأمين هذه الوثيقة عبر البوابة، فلا تُكتَب باليد. استلمها من صفحة طلب العروض.',
     drEndorsementGoesThroughThePortal:
@@ -2720,6 +2724,10 @@ export const ERRORS = {
       'Only a quotation that was sent, or whose validity has passed, can be extended.',
     drGateDraftNotEditable:
       'A price that was submitted for approval or approved is not edited. A change is a new version.',
+    drGatePriceIsAnAmendmentNow:
+      'The customer chose the price sent before this one. Open this price again, enter why it changes, then submit it for approval.',
+    drEndorsementFigureIsTheCompanys:
+      'The insurance company stated this amount when it confirmed the change through the portal, so another is not entered here. Leave it as it is, or ask the company for another change.',
     drGateApproverIsThePreparer:
       'Your company prices and approves with two persons, so the one who prepared this price cannot approve it. Another user approves it.',
     drGateDraftNotAwaitingApproval:
@@ -2779,7 +2787,7 @@ export const ERRORS = {
     drGatePolicyRecordedByHandDiffers:
       'Your office recorded a policy for this request by hand, and it differs from what the company sent in its number, premium or period. Return the company’s one with a reason if it is wrong.',
     drGateCorrectionInvoiceHasMoney:
-      'Money was collected on the invoice of the version before, and this one changes its figures. See finance first.',
+      'Money was collected on the invoice of the version before, and this one changes its figures. Return it to the company to send it with the earlier figures, then ask for the difference as an endorsement.',
     drPolicyArrivedFromTheCompany:
       'The insurance company issued this policy through the portal, so it is not typed by hand. Receive it from the request for quotes.',
     drEndorsementGoesThroughThePortal:

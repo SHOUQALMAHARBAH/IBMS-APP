@@ -11676,8 +11676,8 @@ model GateQuotation {
   /// The office's own `Quotation` row this landed as, stamped by the OFFICE side once.
   officeQuotationId     String?           @unique
   landedAt              DateTime?
-  /// PART 2 — an AMENDMENT comes after the customer chose. The office records that the customer agreed
-  /// to it; until then nothing is issued on it.
+  /// PART 2 — the price the customer agreed to: stamped on the version he chose when he chose it, and on an
+  /// AMENDMENT when the office records that he agreed. Nothing is issued on a price without it.
   customerAgreedAt      DateTime?
   customerAgreedByName  String?
 

@@ -111,7 +111,7 @@ export class GatePolicyOfficeService {
     const [versions, changes, amendment, office] = await Promise.all([
       this.arrived.policiesOfRequest(parties.id),
       this.arrived.changesForOffice(parties.id),
-      this.arrived.lastAmendment(parties.id),
+      this.arrived.priceToAgreeTo(parties.id),
       this.arrived.officePolicy(line.rfq.opportunityId),
     ]);
     const last = versions.at(0) ?? null;
@@ -129,10 +129,7 @@ export class GatePolicyOfficeService {
       coverage: coverageLists(parties.insuranceLineCode),
       policies: versions.map((row) => this.versionView(row)),
       changes,
-      amendmentToAgreeTo:
-        amendment !== null && amendment.customerAgreedAt === null
-          ? amendment.id
-          : null,
+      amendmentToAgreeTo: amendment,
       officePolicy:
         office === null
           ? null
@@ -147,15 +144,29 @@ export class GatePolicyOfficeService {
       // Module 7's own look before it issues. It needs the policy, which the first press of «استلم» places.
       check:
         canReceive && office !== null && actor.permissions.has('policy.issue')
-          ? await this.policies.checkIssuance(
-              office.id,
-              this.issuanceOf(last, '', {}),
-              actor,
-            )
+          ? await this.lookBefore(office.id, last, actor)
           : null,
       canReturn:
         last !== null && mayGoBack(last, recorded ? office.status : null),
     };
+  }
+
+  /** ⚠️ A policy module 7 refuses to read is still shown, and still goes back: the refusal is said on receiving it. */
+  private async lookBefore(
+    officePolicyId: string,
+    row: GatePolicyRow,
+    actor: AuthenticatedUser,
+  ) {
+    try {
+      return await this.policies.checkIssuance(
+        officePolicyId,
+        this.issuanceOf(row, '', {}),
+        actor,
+      );
+    } catch (err) {
+      if (codeOf(err) === null) throw err;
+      return null;
+    }
   }
 
   /** The policy file and its terms are the office's once they arrived; before that it is told one is coming. */
@@ -254,10 +265,10 @@ export class GatePolicyOfficeService {
     const parties = await this.gate.parties(quotation.gateRequestId);
     if (parties === null) throw new NotFoundException('Quotation not found');
     await this.rfqs.findVisibleSubmission(parties.rfqInsurerId, actor);
-    const amendment = await this.arrived.lastAmendment(parties.id);
+    const amendment = await this.arrived.priceToAgreeTo(parties.id);
     const name = await this.nameOf(actor);
     const stamped =
-      amendment?.id === gateQuotationId &&
+      amendment === gateQuotationId &&
       (await this.arrived.stampCustomerAgreed(gateQuotationId, name)).count > 0;
     if (!stamped) {
       throw new ConflictException(
@@ -308,13 +319,21 @@ export class GatePolicyOfficeService {
     const before = await this.arrived.officePolicy(opportunityId);
     this.assertInvoiceCanFollow(before, row);
 
-    const officePolicyId = await this.record(
-      row,
-      before,
-      opportunityId,
-      dto,
-      actor,
-    );
+    let officePolicyId: string;
+    try {
+      officePolicyId = await this.record(
+        row,
+        before,
+        opportunityId,
+        dto,
+        actor,
+      );
+    } catch (err) {
+      // A colleague sent it back meanwhile, and the database held the policy where it was.
+      const now = await this.arrived.policy(row.id);
+      if (now === null || now.returnedAt !== null) throw this.wentBack();
+      throw err;
+    }
     const name = await this.nameOf(actor);
     await this.gate.transaction(async (tx) => {
       const { count } = await this.arrived.stampPolicy(
@@ -323,14 +342,18 @@ export class GatePolicyOfficeService {
         'acceptedAt',
         { acceptedAt: new Date(), acceptedByName: name, officePolicyId },
       );
-      if (count === 0) return;
-      await this.gate.move(tx, parties, {
-        from: ['SENT_TO_BROKER'],
-        to: 'COMPLETED',
-        side: 'OFFICE',
-        actorUserId: actor.id,
-        actorName: name,
-      });
+      const moved =
+        count === 0
+          ? null
+          : await this.gate.move(tx, parties, {
+              from: ['SENT_TO_BROKER'],
+              to: 'COMPLETED',
+              side: 'OFFICE',
+              actorUserId: actor.id,
+              actorName: name,
+            });
+      // A colleague sent it back, or received it, while this was being written.
+      if (moved === null) throw this.wentBack();
     });
     await this.audit.record({
       userId: actor.id,
@@ -351,7 +374,10 @@ export class GatePolicyOfficeService {
     };
   }
 
-  /** A corrected amount cannot reach an invoice somebody already paid on: that is finance's to undo first. */
+  /**
+   * A corrected amount cannot reach an invoice somebody already paid on. The way out is the company's: it
+   * sends the policy again with the amounts it was paid on, and the difference comes as an endorsement.
+   */
   private assertInvoiceCanFollow(before: OfficePolicy, row: Arrived): void {
     const invoice = before?.invoices.at(0);
     if (
@@ -364,7 +390,7 @@ export class GatePolicyOfficeService {
     throw new UnprocessableEntityException(
       refusal(
         'GATE_CORRECTION_INVOICE_HAS_MONEY',
-        'Money was already collected on the invoice of the version before. Finance settles it first.',
+        'Money was already collected on the invoice of the version before, so this one keeps its amounts. Return it to the company, and ask for the difference as an endorsement once it is received.',
       ),
     );
   }
@@ -394,7 +420,10 @@ export class GatePolicyOfficeService {
     dto: ReceivePolicyDto,
     actor: AuthenticatedUser,
   ): Promise<string> {
-    if (before?.gatePolicyId === row.id) return before.id;
+    // Written whole already, and only the stamp was missing. Without its terms it is finished below.
+    if (before?.gatePolicyId === row.id && before._count.schedules > 0) {
+      return before.id;
+    }
     if (
       before !== null &&
       before.status !== 'PLACEMENT_CONFIRMED' &&
@@ -417,7 +446,11 @@ export class GatePolicyOfficeService {
     const paperId = await this.companyFile(row, actor);
     const issuance = this.issuanceOf(row, paperId, dto);
     try {
-      if (before === null || before.gatePolicyId === null) {
+      if (
+        before === null ||
+        before.gatePolicyId === null ||
+        before.gatePolicyId === row.id
+      ) {
         await this.policies.recordIssuance(policyId, issuance, actor, row.id);
       } else {
         await this.policies.receiveCorrection(
@@ -481,13 +514,22 @@ export class GatePolicyOfficeService {
         ),
       );
     }
-    await this.arrived.adoptOfficePolicy(office.id, row.id);
+    // The file first: the mark is what says this step is done.
     const paperId = await this.companyFile(row, actor);
     await this.policies.attachDocuments(
       office.id,
       { documents: [this.policyPaper(paperId)] },
       actor,
     );
+    const { count } = await this.arrived.adoptOfficePolicy(office.id, row.id);
+    if (count === 0) {
+      throw new ConflictException(
+        refusal(
+          'GATE_POLICY_ALREADY_RECEIVED',
+          'This policy has already been received.',
+        ),
+      );
+    }
     return office.id;
   }
 
@@ -583,6 +625,24 @@ export class GatePolicyOfficeService {
 
   // ── returning ────────────────────────────────────────────────────────────────────────────
 
+  private tooLate(): UnprocessableEntityException {
+    return new UnprocessableEntityException(
+      refusal(
+        'GATE_POLICY_RETURN_TOO_LATE',
+        'This policy was already verified. A change to it is an endorsement.',
+      ),
+    );
+  }
+
+  private wentBack(): ConflictException {
+    return new ConflictException(
+      refusal(
+        'GATE_POLICY_WAS_RETURNED',
+        'This policy went back to the company. Wait for the corrected version.',
+      ),
+    );
+  }
+
   /** Item 5 — the office does not edit what the company stated: a mistake goes back with its reason. */
   async giveBack(
     gatePolicyId: string,
@@ -595,15 +655,17 @@ export class GatePolicyOfficeService {
       row.acceptedAt !== null &&
       (office === null || !RETURNABLE.includes(office.status))
     ) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'GATE_POLICY_RETURN_TOO_LATE',
-          'This policy was already verified. A change to it is an endorsement.',
-        ),
-      );
+      throw this.tooLate();
     }
     const name = await this.nameOf(actor);
     await this.gate.transaction(async (tx) => {
+      // Held while it goes back: a check finishing at this moment is before it, or refused after it.
+      if (
+        row.acceptedAt !== null &&
+        !(await this.arrived.holdIfReturnable(tx, office!.id, RETURNABLE))
+      ) {
+        throw this.tooLate();
+      }
       const { count } = await this.arrived.stampPolicy(
         tx,
         row.id,
@@ -621,14 +683,7 @@ export class GatePolicyOfficeService {
               actorName: name,
               reason,
             });
-      if (moved === null) {
-        throw new ConflictException(
-          refusal(
-            'GATE_POLICY_WAS_RETURNED',
-            'This policy went back to the company. Wait for the corrected version.',
-          ),
-        );
-      }
+      if (moved === null) throw this.wentBack();
     });
     await this.audit.record({
       userId: actor.id,

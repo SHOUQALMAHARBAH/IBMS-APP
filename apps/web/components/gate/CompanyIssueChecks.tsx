@@ -77,6 +77,7 @@ export const FAULT_KEY: Record<PolicyFormFault, TranslationKey> = {
   LIMITS: 'm19CiFaultLimits',
   DEDUCTIBLE: 'm19CiFaultDeductible',
   INSURED: 'm19CiFaultInsured',
+  PARTY_WITHOUT_A_NAME: 'm19CiFaultPartyName',
   LOSS_PERIOD_UNIT: 'm19CiFaultLossUnit',
   BENEFICIARY_SHARES: 'm19CiFaultShares',
   INSTALMENTS: 'm19CiFaultInstalments',

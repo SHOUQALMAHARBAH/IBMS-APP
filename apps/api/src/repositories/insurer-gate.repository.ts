@@ -639,13 +639,21 @@ export class InsurerGateRepository {
     });
   }
 
-  updateDraft(id: string, figures: DraftFigures): Promise<{ count: number }> {
+  /** Whoever wrote these figures last is the one who prepared the price: the second person is measured from him. */
+  updateDraft(
+    id: string,
+    kind: GateQuotationKind,
+    figures: DraftFigures,
+    preparedByUserId: string,
+  ): Promise<{ count: number }> {
     return this.db.companyQuotationDraft.updateMany({
       where: { id, status: { in: ['DRAFT', 'RETURNED'] } },
       data: {
         ...figures,
         sumsInsured: figures.sumsInsured ?? undefined,
         limits: figures.limits ?? undefined,
+        kind,
+        preparedByUserId,
         status: 'DRAFT',
       },
     });
@@ -656,9 +664,11 @@ export class InsurerGateRepository {
     id: string,
     from: readonly ('DRAFT' | 'AWAITING_APPROVAL' | 'RETURNED')[],
     data: Prisma.CompanyQuotationDraftUncheckedUpdateManyInput,
+    /** What was read and judged: a draft written again since is not the one decided on. */
+    asRead?: Date,
   ): Promise<{ count: number }> {
     return tx.companyQuotationDraft.updateMany({
-      where: { id, status: { in: [...from] } },
+      where: { id, status: { in: [...from] }, updatedAt: asRead },
       data,
     });
   }
@@ -950,12 +960,49 @@ export class InsurerGateRepository {
       this.db.recommendation.findFirst({
         where: { opportunityId, discardedAt: null },
         select: {
-          recommendedQuotation: { select: { rfqId: true, insurerId: true } },
+          recommendedQuotation: {
+            select: { id: true, rfqId: true, insurerId: true },
+          },
         },
       }),
     ]);
     if (decision?.decision !== 'ACCEPT') return null;
     return recommendation?.recommendedQuotation ?? null;
+  }
+
+  /** The price under the version he chose — its author's own, whatever extended it — is what he agreed to. */
+  async stampChosen(
+    tx: Db,
+    gateRequestId: string,
+    officeQuotationId: string,
+    byName: string | null,
+  ): Promise<void> {
+    const chosen = await tx.gateQuotation.findFirst({
+      where: { gateRequestId, officeQuotationId },
+      select: { versionNumber: true },
+    });
+    if (chosen === null) return;
+    const priced = await tx.gateQuotation.findFirst({
+      where: {
+        gateRequestId,
+        kind: { not: 'EXTENSION' },
+        versionNumber: { lte: chosen.versionNumber },
+      },
+      orderBy: { versionNumber: 'desc' },
+      select: { id: true },
+    });
+    if (priced === null) return;
+    await tx.gateQuotation.updateMany({
+      where: { id: priced.id, customerAgreedAt: null },
+      data: { customerAgreedAt: new Date(), customerAgreedByName: byName },
+    });
+  }
+
+  /** The state now, with the request held until this transaction ends. */
+  async heldState(tx: Db, id: string): Promise<GateRequestState | null> {
+    const rows = await tx.$queryRaw<{ state: GateRequestState }[]>`
+      SELECT "state"::text AS "state" FROM "GateRequest" WHERE "id" = ${id} FOR UPDATE`;
+    return rows.at(0)?.state ?? null;
   }
 
   gateRequestsOfRfq(rfqId: string) {

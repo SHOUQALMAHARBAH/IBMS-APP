@@ -169,6 +169,15 @@ export class InvoiceService {
     if (!policy) {
       throw new NotFoundException(`Policy ${dto.policyId} not found.`);
     }
+    // Module 19 — it went back to the company: its figures are the ones about to change.
+    if (await this.invoices.isBackWithTheCompany(policy.gatePolicyId)) {
+      throw new ConflictException(
+        refusal(
+          'GATE_POLICY_WAS_RETURNED',
+          'This policy went back to the company. Wait for the corrected version.',
+        ),
+      );
+    }
     if (policy.issuedPremium == null) {
       throw new UnprocessableEntityException(
         refusal(

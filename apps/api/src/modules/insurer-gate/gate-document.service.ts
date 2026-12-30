@@ -11,6 +11,7 @@ import {
   InsurerGateRepository,
   type GateParties,
 } from '../../repositories/insurer-gate.repository';
+import { RfqService } from '../rfq/rfq.service';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { PaperService, type OpenedPaper } from '../paper/paper.service';
@@ -60,6 +61,7 @@ export class GateDocumentService {
     private readonly papers: PaperService,
     private readonly encryption: EncryptionService,
     private readonly audit: AuditService,
+    private readonly rfqs: RfqService,
   ) {}
 
   /** Read before the act, so a paper that cannot be used refuses it whole. */
@@ -188,6 +190,13 @@ export class GateDocumentService {
         : row?.officeOrganizationId;
     if (row === null || mine !== actor.organizationId) {
       throw new NotFoundException('Paper not found');
+    }
+    // In the office it is a paper of a customer: whoever may not open him, or a file closed since, does not.
+    if (side === 'OFFICE') {
+      await this.rfqs.findVisibleSubmission(
+        row.gateRequest.rfqInsurerId,
+        actor,
+      );
     }
     const code = MEDICAL_PAPER_CODE[side];
     if (row.isMedical && !actor.permissions.has(code)) {

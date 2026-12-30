@@ -440,6 +440,15 @@ export class InvoiceRepository {
     );
   }
 
+  async isBackWithTheCompany(gatePolicyId: string | null): Promise<boolean> {
+    return (
+      gatePolicyId !== null &&
+      (await this.prisma.client.gatePolicy.count({
+        where: { id: gatePolicyId, returnedAt: { not: null } },
+      })) > 0
+    );
+  }
+
   async statedByCompanies(
     gatePolicyIds: string[],
   ): Promise<Map<string, StatedByCompany>> {
@@ -474,9 +483,18 @@ export class InvoiceRepository {
   async findPoliciesToInvoice(
     take: number,
   ): Promise<{ rows: PolicyToInvoice[]; total: number }> {
+    // A policy that went back to its company is billed from the corrected version.
+    const returned = await this.prisma.client.gatePolicy.findMany({
+      where: { returnedAt: { not: null } },
+      select: { id: true },
+    });
     const where: Prisma.PolicyWhereInput = {
       issuedPremium: { not: null },
       discardedAt: null,
+      OR: [
+        { gatePolicyId: null },
+        { gatePolicyId: { notIn: returned.map((row) => row.id) } },
+      ],
       invoices: {
         none: {
           invoiceType: NEW_BUSINESS_PREMIUM_INVOICE_TYPE,

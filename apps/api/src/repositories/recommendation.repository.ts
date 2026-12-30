@@ -190,7 +190,7 @@ export class RecommendationRepository {
   async findAmendedQuotation(opportunityId: string) {
     const amended = await this.prisma.client.gateQuotation.findFirst({
       where: {
-        kind: 'AMENDMENT',
+        kind: { not: 'EXTENSION' },
         customerAgreedAt: { not: null },
         officeQuotationId: { not: null },
         gateRequest: {

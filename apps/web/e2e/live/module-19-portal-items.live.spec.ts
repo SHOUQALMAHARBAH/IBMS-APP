@@ -18,6 +18,7 @@ import {
   signInProviderLive,
   type LiveActor,
 } from '../support/live';
+import { fillDay, officeDay } from '../support/module-16-live';
 import { anchoredAttributes, anchoredCount } from '../support/anchored';
 
 /**
@@ -687,6 +688,9 @@ test.describe('live — module 19 part 1: one act per item', () => {
     await openOfficeRequest(page, rfqId);
     const form = page.getByTestId(`rfq-gate-application-form-${sub.one}`);
     await expect(form).toBeVisible({ timeout: 30_000 });
+    // Part 2: the policy's period is asked for with the application.
+    await fillDay(form, `gate-application-from-${sub.one}`, officeDay(0));
+    await fillDay(form, `gate-application-to-${sub.one}`, officeDay(364));
     await form
       .locator(`input[name="gate-application-reference-${sub.one}"]`)
       .fill(`REF-${stamp}`);

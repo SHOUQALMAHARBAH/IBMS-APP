@@ -860,7 +860,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
     },
     'gate.figures.read': {
       screen: '/company-gate',
-      routes: ['GET /company-gate/figures'],
+      routes: ['GET /company-gate/figures', 'GET /company-gate/policy-figures'],
     },
     'gate.pricing-mode.declare': {
       screen: '/company-gate',
@@ -872,6 +872,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
     'gate.policy.issue': {
       screen: '/company-gate',
       routes: [
+        'GET /company-gate/documents/:id/file',
         'GET /company-gate/requests',
         'GET /company-gate/requests/:id',
         'GET /company-gate/requests/:id/issuance',
@@ -886,7 +887,9 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
     // It opens a button on the portal, not the portal itself: `gate.request.read` does that.
     'gate.medical-document.read': {
       screen: null,
-      routes: ['GET /company-gate/documents/:id/file'],
+      routes: [
+        'GET /company-gate/documents/:id/file (the medical paper branch)',
+      ],
     },
     'gate.renewal-notice.send': {
       screen: '/company-gate',

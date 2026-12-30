@@ -3,7 +3,10 @@ import {
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
+  Logger,
 } from '@nestjs/common';
+import { NO_FULL_ACCOUNT_NUMBER } from '../../common/dto.util';
+import { NOTICE_TERM_NAME_MAX } from '../renewal/renewal-rules.config';
 import { Prisma } from '@prisma/client';
 import { refusal } from '../../common/domain-refusal-codes';
 import { addMoney, compareMoney, toMoney } from '../../common/money.util';
@@ -45,6 +48,8 @@ const ended = (row: Pick<IssuedPolicyRow, 'expiryDate' | 'changes'>): boolean =>
  */
 @Injectable()
 export class GateBookService {
+  private readonly logger = new Logger(GateBookService.name);
+
   constructor(
     private readonly gate: InsurerGateRepository,
     private readonly policies: GatePolicyRepository,
@@ -59,9 +64,13 @@ export class GateBookService {
   async book(actor: AuthenticatedUser) {
     await this.company.company(actor);
     const rows = await this.policies.issuedByCompany(actor.organizationId);
-    const receipts = await this.policies.receipts(rows.map((r) => r.id));
+    const receipts = await this.policies.receipts(
+      rows.map((r) => r.gateRequestId),
+    );
     return rows.map((row) => {
-      const mine = receipts.filter((r) => r.gatePolicyId === row.id);
+      const mine = receipts.filter(
+        (r) => r.gateRequestId === row.gateRequestId,
+      );
       const money = companyMoney(row.total, row.changes, mine);
       return {
         ...row,
@@ -117,6 +126,7 @@ export class GateBookService {
       );
     }
     const created = await this.policies.createReceipt(
+      row.gateRequestId,
       {
         gatePolicyId: id,
         amount,
@@ -227,7 +237,12 @@ export class GateBookService {
       sums.length > 0 &&
       limits.length > 0 &&
       [...sums, ...limits].every(
-        (f) => f.code !== '' && /^\d{1,15}(\.\d{1,3})?$/.test(f.amount),
+        (f) =>
+          f.code !== '' &&
+          /^\d{1,15}(\.\d{1,3})?$/.test(f.amount) &&
+          // The office's record of a notice takes no name with an account or a telephone in it.
+          NO_FULL_ACCOUNT_NUMBER.test(f.code) &&
+          f.code.length <= NOTICE_TERM_NAME_MAX,
       ) &&
       codesNotOffered(
         sums.map((s) => s.code),
@@ -307,7 +322,10 @@ export class GateBookService {
         ) {
           continue;
         }
-        throw err;
+        // One notice the office's record will not take does not hold up the ones after it.
+        this.logger.warn(
+          `Renewal notice ${notice.id} did not land and is tried again on the next read: ${(err as Error).name}`,
+        );
       }
     }
   }

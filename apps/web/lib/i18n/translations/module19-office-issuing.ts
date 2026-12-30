@@ -102,6 +102,8 @@ export const MODULE19_OFFICE_ISSUING = {
     m19OiSendChange: 'أرسل إلى الشركة عبر البوابة',
     m19OiSendChangeError: 'تعذّر إرسال التعديل إلى الشركة.',
     m19OiChangeWaits: 'بانتظار جواب الشركة عبر البوابة',
+    m19OiRestDaysByCompany:
+      '{الأيام}. كتبتها الشركة بنفسها في بوابتها، وعليها تُحسب مدة ردّها.',
     m19OiInvoiceFigures:
       'الأرقام كما كتبتها الشركة في وثيقتها، ولا تُعدَّل هنا.',
     m19OiNoticeFromCompany: 'أرسلته الشركة عبر البوابة في {الوقت}',
@@ -219,6 +221,8 @@ export const MODULE19_OFFICE_ISSUING = {
     m19OiSendChange: 'Send to the company through the portal',
     m19OiSendChangeError: 'The change could not be sent to the company.',
     m19OiChangeWaits: 'Waiting for the company’s answer through the portal',
+    m19OiRestDaysByCompany:
+      '{الأيام}. The company wrote these itself in its portal, and its time to answer is counted on them.',
     m19OiInvoiceFigures:
       'The figures are as the company stated them on its policy, and are not changed here.',
     m19OiNoticeFromCompany: 'Sent by the company through the portal on {الوقت}',

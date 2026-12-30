@@ -3,6 +3,7 @@ import { OrgContextService } from '../../common/org-context/org-context.service'
 import { InsurerGateRepository } from '../../repositories/insurer-gate.repository';
 import { QuotationService } from '../quotation/quotation.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import { LETTER_BODY } from '../placement-follow-up/placement-follow-up.config';
 import type { GateParties } from '../../repositories/insurer-gate.repository';
 
@@ -67,11 +68,7 @@ export class GateLandingService {
    * Derived on read and recorded as a SYSTEM move, so the history shows when it was noticed.
    */
   async expireDue(): Promise<void> {
-    const now = new Date();
-    const today = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-    );
-    for (const parties of await this.gate.dueToExpire(today)) {
+    for (const parties of await this.gate.dueToExpire(todayInJordan())) {
       await this.gate.transaction((tx) =>
         this.gate.move(tx, parties, {
           from: ['QUOTATION_SENT'],
@@ -127,14 +124,7 @@ export class GateLandingService {
       if (office === null) {
         const quotation = await this.gate.officeQuotation(officeQuotationId);
         if (quotation === null) continue;
-        const openedOn = application.openedAt;
-        const receivedByInsurerOn = new Date(
-          Date.UTC(
-            openedOn.getUTCFullYear(),
-            openedOn.getUTCMonth(),
-            openedOn.getUTCDate(),
-          ),
-        );
+        const receivedByInsurerOn = todayInJordan(application.openedAt);
         // One application a quotation: the one the office had recorded by hand is this one.
         const byHand = await this.gate.officeApplicationByQuotation(
           quotation.id,
@@ -164,13 +154,10 @@ export class GateLandingService {
           ?.id ??
         null;
       if (officeApplicationId === null) continue;
-      const at = response.respondedAt;
       const office = await this.gate.createOfficeResponse({
         applicationId: officeApplicationId,
         kind: response.kind,
-        respondedOn: new Date(
-          Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()),
-        ),
+        respondedOn: todayInJordan(response.respondedAt),
         note: response.note,
       });
       await this.gate.stampResponseLanded(response.id, office.id);
@@ -229,7 +216,7 @@ export class GateLandingService {
       const quoted = request._count.quotations > 0;
       await this.gate.transaction(async (tx) => {
         if (isChosen) {
-          await this.gate.move(tx, request, {
+          const from = await this.gate.move(tx, request, {
             from: ['QUOTATION_SENT', 'EXPIRED'],
             to: 'SELECTED',
             side: 'OFFICE',
@@ -237,6 +224,9 @@ export class GateLandingService {
             actorName: actor.name,
             message: LETTER_BODY.ACCEPTANCE,
           });
+          if (from !== null) {
+            await this.gate.stampChosen(tx, request.id, chosen.id, actor.name);
+          }
         } else if (quoted) {
           await this.gate.move(tx, request, {
             from: ['QUOTATION_SENT', 'EXPIRED'],

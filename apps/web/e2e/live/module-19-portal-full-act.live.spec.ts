@@ -17,6 +17,7 @@ import {
   signInLive,
   type LiveActor,
 } from '../support/live';
+import { fillDay, officeDay } from '../support/module-16-live';
 
 /**
  * MODULE 19, PART 1 — THE WHOLE ACT, from the request arriving at the company to the customer's
@@ -698,6 +699,9 @@ test.describe('live — module 19 part 1: one request, three companies, from arr
     await expect(
       page.getByTestId(`rfq-gate-application-form-${sub.two}`),
     ).toHaveCount(0);
+    // Part 2: the policy's period is asked for with the application.
+    await fillDay(form, `gate-application-from-${sub.one}`, officeDay(0));
+    await fillDay(form, `gate-application-to-${sub.one}`, officeDay(364));
     await form
       .locator(`input[name="gate-application-reference-${sub.one}"]`)
       .fill(`APP-${stamp}`);

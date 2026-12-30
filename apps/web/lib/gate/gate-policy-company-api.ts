@@ -150,7 +150,8 @@ export type PolicyFormFault =
   | 'INSTALMENTS'
   | 'INSTALMENT_DATES'
   | 'INSTALMENTS_DO_NOT_ADD_UP'
-  | 'CORRECTION_NOTE';
+  | 'CORRECTION_NOTE'
+  | 'PARTY_WITHOUT_A_NAME';
 
 /** The cover as the api sends it: sums by code, limits by name (a list or an object). */
 export interface GateCover {
@@ -236,6 +237,8 @@ export interface IssuanceView {
   requestId: string;
   state: GateRequestState;
   canStart: boolean;
+  /** An insured life is offered on insurance of persons only. */
+  mayHaveAnInsuredLife: boolean;
   form: PolicyForm | null;
   savedAt: string | null;
   fileName: string | null;

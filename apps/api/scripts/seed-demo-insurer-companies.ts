@@ -353,6 +353,13 @@ async function ensureLinkedInsurer(
   return insurer.id;
 }
 
+/** The demo companies on the portal, linked in one office: an office made after `seed:demo` has none. */
+export async function linkDemoCompaniesIn(officeId: string): Promise<void> {
+  for (const company of DEMO_INSURER_COMPANIES) {
+    if (company.linkedBySeed) await ensureLinkedInsurer(officeId, company);
+  }
+}
+
 /**
  * The first demo company's sample form in one office — one template per catalogue line the
  * company offers, version 1, written once. An office that has since typed a form of its own for

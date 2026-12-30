@@ -49,6 +49,7 @@ const code = (res: { body: unknown }) => (res.body as { code?: string }).code;
 
 interface Row {
   id: string;
+  coverage: { sumInsuredKinds: { code: string }[] };
   total: string;
   ended: boolean;
   money: { due: string; received: string; open: string };
@@ -89,7 +90,7 @@ beforeAll(async () => {
       'policy.check',
       'policy.deliver',
       'policy.all-owners.read',
-      'customer.all-owners.read',
+      'customer-file.all-owners.read',
       'claim.medical-document.read',
       'rfq.read',
       'renewal.read',
@@ -357,6 +358,68 @@ describe('item 8 — each side its own amount', () => {
   });
 });
 
+describe('an independent review — a change that stopped half way, and a figure that is the company’s', () => {
+  const asked = async (policyId: string) => {
+    const res = await go
+      .post(`/policies/${policyId}/endorsements`, office, {
+        type: 'POSITIVE',
+        changeType: 'sum_insured_increase',
+        premiumAmount: '90.000',
+        effectiveFrom: inDays(0),
+        targetCoverage: {
+          limits: { 'المسؤولية تجاه الغير': '50000.000' },
+          sumsInsured: { 'قيمة المركبة': '20000.000' },
+          namedPerils: ['حريق', 'سرقة'],
+          extensions: ['مساعدة على الطريق'],
+        },
+      })
+      .expect(was201);
+    return (res.body as { id: string }).id;
+  };
+  /** What a request that died after the change left, and before the office's own mark, leaves behind. */
+  const forgetTheMark = (id: string) =>
+    rawPrisma.endorsement.update({
+      where: { id },
+      data: { status: 'REQUESTED', submittedToInsurerAt: null },
+    });
+
+  it('it left and the office’s own mark did not: pressed again it is marked and not sent twice; answered first, the answer lands', async () => {
+    const j = await activePolicy();
+    const first = await asked(j.policyId);
+    await go
+      .post(`/rfq-gate/endorsements/${first}/send`, office)
+      .expect(was201);
+    await forgetTheMark(first);
+    const again = await go
+      .post(`/rfq-gate/endorsements/${first}/send`, office)
+      .expect(was201);
+    expect(again.body).toMatchObject({ status: 'SUBMITTED_TO_INSURER' });
+    const { changes } = await inBook(j.gatePolicyId);
+    expect(changes).toHaveLength(1);
+
+    await forgetTheMark(first);
+    await go
+      .post(`/company-gate/changes/${changes[0].id}/answer`, issuer, {
+        answer: 'CONFIRMED',
+        endorsementNumber: `EH-${RUN}`,
+        issuedOn: inDays(0),
+        premium: '100.000',
+      })
+      .expect(was201);
+    const landed = await go.get(`/endorsements/${first}`, office).expect(200);
+    expect(landed.body).toMatchObject({
+      status: 'INSURER_CONFIRMED',
+      premiumAdjustment: '100.000',
+    });
+
+    // The figure is the company's: another is refused by name, its own is taken.
+    const path = `/endorsements/${first}/calculate-adjustment`;
+    const other = await go.post(path, office, { premiumAmount: '40.000' });
+    expect(code(other)).toBe('ENDORSEMENT_FIGURE_IS_THE_COMPANYS');
+    await go.post(path, office, { premiumAmount: '100.000' }).expect(was201);
+  });
+});
+
 describe('item 9 — a missing paper through the portal', () => {
   it('the company names it, the office uploads it, a transfer row names it, and a medical one opens only by its code', async () => {
     const j = await go.chosen();
@@ -547,12 +610,39 @@ describe('item 12 — the company sends its renewal notice', () => {
       select: { id: true },
     });
     await activate(go, policyId, desk);
+    // What the form offers to choose from comes with the policy.
+    expect(
+      (await inBook(gatePolicyId)).coverage.sumInsuredKinds.map((k) => k.code),
+    ).toContain('VEHICLE');
     const path = `/company-gate/policies/${gatePolicyId}/renewal-notices`;
     const poor = await go.post(path, issuer, {
       wishesToRenew: true,
       premium: '1100.000',
     });
     expect(code(poor)).toBe('GATE_RENEWAL_TERMS_INVALID');
+    // A name with a telephone in it is refused where it is typed: the office's record would not take it.
+    const terms = {
+      wishesToRenew: true,
+      premium: '1100.000',
+      sumsInsured: [{ code: 'VEHICLE', amount: '17000.000' }],
+      limits: [{ code: 'لكل حادث 962790000000', amount: '50000.000' }],
+      namedPerils: ['FIRE', 'THEFT'],
+      extensions: [],
+    };
+    const numbered = await go.post(path, issuer, terms);
+    expect(code(numbered)).toBe('GATE_RENEWAL_TERMS_INVALID');
+    // One that got past it all the same is written straight into the table: it holds up none after it.
+    const parties = await rawPrisma.gatePolicy.findUniqueOrThrow({
+      where: { id: gatePolicyId },
+      select: {
+        officeOrganizationId: true,
+        companyOrganizationId: true,
+        gateRequestId: true,
+      },
+    });
+    await rawPrisma.gateRenewalNotice.create({
+      data: { ...parties, ...terms, gatePolicyId, sentByUserId: issuer.userId },
+    });
     await go
       .post(path, issuer, {
         wishesToRenew: true,

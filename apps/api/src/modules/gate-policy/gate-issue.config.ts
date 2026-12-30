@@ -416,7 +416,8 @@ export type FormFault =
   | 'INSTALMENTS'
   | 'INSTALMENT_DATES'
   | 'INSTALMENTS_DO_NOT_ADD_UP'
-  | 'CORRECTION_NOTE';
+  | 'CORRECTION_NOTE'
+  | 'PARTY_WITHOUT_A_NAME';
 
 /** An instalment list past this is a mistaken entry (module 7's own ceiling). */
 export const GATE_MAX_INSTALMENTS = 24;
@@ -479,6 +480,9 @@ export function formFaults(
   if (!whole(form.limits)) faults.push('LIMITS');
   if (!form.parties.some((p) => p.role === 'INSURED' && words(p.fullName))) {
     faults.push('INSURED');
+  }
+  if (form.parties.some((p) => words(p.fullName) === '')) {
+    faults.push('PARTY_WITHOUT_A_NAME');
   }
   if (
     (form.content.lossReportingPeriod === null) !==

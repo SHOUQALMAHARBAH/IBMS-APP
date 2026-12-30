@@ -553,6 +553,18 @@ test('a paper the company asked for is uploaded and sent under the company’s o
   await choosePaper(form, 'gate-answer-paper-q-1', 'report.pdf');
   await expect(form).toContainText('report.pdf');
   await form.getByRole('checkbox').check();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const main = document.querySelector('main')!;
+        return Math.max(
+          document.documentElement.scrollWidth - window.innerWidth,
+          main.scrollWidth - main.clientWidth,
+        );
+      }),
+    )
+    .toBeLessThanOrEqual(1);
   await form.getByRole('button', { name: 'إرسال الجواب إلى الشركة' }).click();
   await expect
     .poll(() => sent)

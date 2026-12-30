@@ -135,7 +135,10 @@ function datedCodesFromCatalogue(): string[] {
  * read them. Declared here with the test that asserts what the declaration claims instead —
  * never a path skip, which would swallow every future entry too.
  */
-const BRANCH_GUARDED = new Set(['declared-act.article-15-d.declare']);
+const BRANCH_GUARDED = new Set([
+  'declared-act.article-15-d.declare',
+  'gate.medical-document.read',
+]);
 
 const OFFICE_CREATED = new Date('2026-11-09T11:03:01.399Z');
 const AFTER = new Date('2026-11-11T00:00:00.000Z');
@@ -595,7 +598,10 @@ describe('decision 131 — what the notification says a code controls', () => {
         controls.routes[0],
         `${code} is branch-guarded, so its declared control must say so — otherwise an ` +
           'administrator reads it as gating the whole route',
-      ).toMatch(/^POST \/rfqs \(.*branch\)$/);
+      ).toMatch(
+        // Module 19: a medical paper is the branch of the route that opens every paper.
+        /^(POST \/rfqs|GET \/company-gate\/documents\/:id\/file) \(.*branch\)$/,
+      );
     }
 
     // Non-vacuity, and the second direction: the exemption list must not name a code that is

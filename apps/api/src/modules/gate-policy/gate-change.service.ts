@@ -5,6 +5,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import { Prisma } from '@prisma/client';
 import { refusal } from '../../common/domain-refusal-codes';
 import { DECLARATION_REASON_MIN_LENGTH } from '../../common/declaration-reason';
@@ -60,6 +61,10 @@ export class GateChangeService {
     if (asked.status !== 'REQUESTED' || asked.discardedAt !== null) {
       throw this.alreadySent();
     }
+    // It left, and only the office's own mark after it did not: that mark is made, and nothing is sent twice.
+    if (await this.policies.isWaitingForAnAnswer(endorsementId)) {
+      return this.endorsements.advance(endorsementId, {}, actor, true);
+    }
     const policy =
       asked.policy.gatePolicyId === null
         ? null
@@ -101,7 +106,7 @@ export class GateChangeService {
           isCancellation,
           direction: asked.type,
           changeType: asked.changeType,
-          effectiveFrom: asked.effectiveFrom ?? new Date(),
+          effectiveFrom: asked.effectiveFrom ?? todayInJordan(),
           requestedCoverage: asked.targetCoverage ?? undefined,
           newBeneficiaries: asked.newBeneficiaries ?? undefined,
           reason: asked.cancellation?.reason ?? null,
@@ -313,6 +318,7 @@ export class GateChangeService {
         await this.endorsements.landCompanyConfirmation(
           change.officeEndorsementId,
           {
+            sentAt: change.sentAt,
             at: change.answeredAt,
             premium: change.premium,
             onBehalfOfUserId: change.sentByUserId,

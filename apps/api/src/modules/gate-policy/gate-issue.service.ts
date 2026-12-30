@@ -31,6 +31,7 @@ import {
   codesNotOffered,
   coverageTermsForLine,
 } from '../quotation/coverage-terms.config';
+import { mayHaveAnInsuredLife } from '../policy/policy-content.config';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import type { PolicyFormDto } from './dto/gate-policy.dto';
 import {
@@ -118,6 +119,7 @@ export class GateIssueService {
       requestId: id,
       state: parties.state,
       canStart: parties.state === 'SELECTED',
+      mayHaveAnInsuredLife: mayHaveAnInsuredLife(parties.insuranceLineCode),
       form,
       savedAt: draft?.updatedAt.toISOString() ?? null,
       fileName: file?.fileName ?? null,
@@ -159,14 +161,13 @@ export class GateIssueService {
   ): IssueFacts | null {
     const quotation = facts.quotations.at(0);
     if (quotation === undefined) return null;
-    const amendment = facts.quotations.find((q) => q.kind === 'AMENDMENT');
+    const priced = facts.quotations.find((q) => q.kind !== 'EXTENSION');
     const answer = facts.application?.responses.at(0)?.kind;
     return {
       customerName: facts.request.customerName,
       quotation: {
         ...quotation,
-        amendmentAwaitsCustomer:
-          amendment !== undefined && amendment.customerAgreedAt === null,
+        amendmentAwaitsCustomer: priced?.customerAgreedAt == null,
       },
       application:
         facts.application === null
@@ -341,6 +342,17 @@ export class GateIssueService {
       );
     }
     this.assertTermsOffered(form, parties.insuranceLineCode);
+    if (
+      form.parties.some((p) => p.role === 'LIFE_INSURED') &&
+      !mayHaveAnInsuredLife(parties.insuranceLineCode)
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'POLICY_LIFE_INSURED_ONLY_FOR_PERSONS',
+          'An insured life belongs to insurance of persons only (Insurance Contracts Law, art. 2).',
+        ),
+      );
+    }
     if (compareWithQuotation(form, judged).some((c) => !c.passed)) {
       throw new UnprocessableEntityException(
         refusal(

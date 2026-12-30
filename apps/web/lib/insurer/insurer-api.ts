@@ -57,7 +57,14 @@ export interface Insurer {
    * the field, and an api one deploy behind this web, send neither — read as `?? null`.
    */
   insuranceCompanyId?: string | null;
-  linkedCompany?: RegisteredCompany | null;
+  linkedCompany?:
+    | (RegisteredCompany & {
+        /** What the company wrote on its own card (module 19, part 2). */
+        quotationEmail?: string | null;
+        claimsEmail?: string | null;
+        restDays?: number[];
+      })
+    | null;
 
   companyPhone: string | null;
   companyEmail: string | null;

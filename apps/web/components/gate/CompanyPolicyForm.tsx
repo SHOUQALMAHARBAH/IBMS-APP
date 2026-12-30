@@ -106,6 +106,7 @@ export function CompanyPolicyForm({
   savedFileName,
   isCorrection,
   lists,
+  mayHaveAnInsuredLife,
   busy,
   onSave,
 }: {
@@ -116,6 +117,7 @@ export function CompanyPolicyForm({
   savedFileName: string | null;
   isCorrection: boolean;
   lists: CoverageLists;
+  mayHaveAnInsuredLife: boolean;
   busy: boolean;
   onSave: () => void;
 }) {
@@ -517,7 +519,12 @@ export function CompanyPolicyForm({
                       setParty(i, { role: e.target.value as PolicyPartyRole })
                     }
                   >
-                    {ROLES.map((role) => (
+                    {ROLES.filter(
+                      (role) =>
+                        role !== 'LIFE_INSURED' ||
+                        mayHaveAnInsuredLife ||
+                        role === party.role,
+                    ).map((role) => (
                       <option key={role} value={role}>
                         {t(PARTY_ROLE_LABEL[role])}
                       </option>

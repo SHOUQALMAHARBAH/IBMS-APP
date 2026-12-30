@@ -463,7 +463,7 @@ describe('a customer who left: blocked, then erased, in the office', () => {
     expect(lines).toContainEqual(
       expect.objectContaining({ recordId: policy.customerId }),
     );
-    await reapplyErasures(rawPrisma as never, lines);
+    await reapplyErasures(rawPrisma, lines);
     const kept = await rawPrisma.gateRequest.findUniqueOrThrow({
       where: { id: policy.requestId },
       select: { customerName: true, officeErasedAt: true },

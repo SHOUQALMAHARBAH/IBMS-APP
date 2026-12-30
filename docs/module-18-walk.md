@@ -118,9 +118,9 @@ in calendar days: thirty back from the end date, fifteen from the day the reques
 
 ## What was found and repaired
 
-F1 to F13 each have a test now. ⚠️ The tests of F10 to F12 were written with the repair and were not
-run against the code before it. F15 is asserted by the live acts at both widths; F14 and F21 are the
-demo's own report; F16 to F18 were repaired by eye and have no test; F19, F20 and F22 have one.
+Each has a test. ✅ Completed 2026-12-30 with module 19 part 2 (decision 243): the tests of F10 to F12, written with the
+repair, were run against the code before it and fail there; F16 to F18, repaired by eye, have one each. F15 is asserted
+by the live acts at both widths; F14 and F21 are the demo's own report.
 
 | # | What was wrong | Found by |
 |---|---|---|

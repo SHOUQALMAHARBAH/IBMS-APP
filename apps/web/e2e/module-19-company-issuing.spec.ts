@@ -177,6 +177,7 @@ const VIEW = {
   requestId: 'gate-1',
   state: 'ISSUANCE_PENDING',
   canStart: false,
+  mayHaveAnInsuredLife: false,
   form: FORM,
   savedAt: '2026-12-29T09:00:00.000Z',
   fileName: 'policy.pdf',

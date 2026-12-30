@@ -420,17 +420,46 @@ BEGIN
   IF q."validUntil" < "today_in_jordan"() THEN
     RAISE EXCEPTION 'GatePolicy: the quotation ended on %', q."validUntil" USING ERRCODE = 'restrict_violation';
   END IF;
-  -- The last amendment, whatever came after it: extending an amended quotation does not agree to it.
+  -- The price in force, whatever extended it since, is one the customer chose or agreed to afterwards.
   SELECT x."customerAgreedAt" INTO agreed FROM "GateQuotation" x
-   WHERE x."gateRequestId" = NEW."gateRequestId" AND x."kind"::text = 'AMENDMENT' ORDER BY x."versionNumber" DESC LIMIT 1;
-  IF FOUND AND agreed IS NULL THEN
-    RAISE EXCEPTION 'GatePolicy: the customer has not agreed to the amended quotation' USING ERRCODE = 'restrict_violation';
+   WHERE x."gateRequestId" = NEW."gateRequestId" AND x."kind"::text <> 'EXTENSION' ORDER BY x."versionNumber" DESC LIMIT 1;
+  IF agreed IS NULL THEN
+    RAISE EXCEPTION 'GatePolicy: the customer has not agreed to the price in force' USING ERRCODE = 'restrict_violation';
   END IF;
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 CREATE TRIGGER "GatePolicy_may_be_issued" BEFORE INSERT ON "GatePolicy"
   FOR EACH ROW EXECUTE FUNCTION "GatePolicy_may_be_issued"();
+
+-- After the customer's choice a price is an amendment or a longer validity, never a silent new version. The
+-- request is held, so a choice and an approval at one moment do not pass each other.
+CREATE FUNCTION "GateQuotation_after_the_choice"() RETURNS trigger AS $$
+DECLARE
+  st text;
+BEGIN
+  SELECT r."state"::text INTO st FROM "GateRequest" r WHERE r."id" = NEW."gateRequestId" FOR UPDATE;
+  IF st IN ('SELECTED', 'ISSUANCE_PENDING') AND NEW."kind"::text NOT IN ('AMENDMENT', 'EXTENSION') THEN
+    RAISE EXCEPTION 'GateQuotation: the customer chose already, so another price is an amendment' USING ERRCODE = 'restrict_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER "GateQuotation_after_the_choice" BEFORE INSERT ON "GateQuotation"
+  FOR EACH ROW EXECUTE FUNCTION "GateQuotation_after_the_choice"();
+
+-- A policy that went back to the company waits for the corrected version: nobody's check moves it meanwhile.
+CREATE FUNCTION "Policy_back_with_the_company_waits"() RETURNS trigger AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM "GatePolicy" p WHERE p."id" = NEW."gatePolicyId" AND p."returnedAt" IS NOT NULL) THEN
+    RAISE EXCEPTION 'Policy: it went back to the company' USING ERRCODE = 'restrict_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER "Policy_back_with_the_company_waits" BEFORE UPDATE OF "status" ON "Policy"
+  FOR EACH ROW WHEN (NEW."gatePolicyId" IS NOT NULL AND NEW."status" IS DISTINCT FROM OLD."status")
+  EXECUTE FUNCTION "Policy_back_with_the_company_waits"();
 
 ALTER TABLE "GatePolicy"
   ADD CONSTRAINT "GatePolicy_total_adds_up" CHECK ("total" = "premium" + "taxes" + "fees"),
@@ -473,6 +502,14 @@ CREATE TRIGGER "GatePolicy_record" BEFORE UPDATE OR DELETE ON "GatePolicy"
     '{deliveredAt,acceptedAt,acceptedByName,officePolicyId,returnedAt,returnedByName,returnReason}',
     '{deliveredAt,acceptedAt,acceptedByName,officePolicyId,returnedAt,returnedByName,returnReason}');
 DROP TRIGGER "GateQuotation_record" ON "GateQuotation";
+-- Requests chosen before this migration: the price in force when he chose is the one he agreed to, unless it
+-- is an amendment, which still waits for him.
+UPDATE "GateQuotation" q SET "customerAgreedAt" = c."at"
+  FROM (SELECT DISTINCT ON (e."gateRequestId") e."gateRequestId" AS id, e."occurredAt" AS at
+          FROM "GateRequestEvent" e WHERE e."toState"::text = 'SELECTED' ORDER BY e."gateRequestId", e."occurredAt") c
+ WHERE q."id" = (SELECT x."id" FROM "GateQuotation" x
+                  WHERE x."gateRequestId" = c.id AND x."kind"::text NOT IN ('EXTENSION', 'AMENDMENT') AND x."approvedAt" <= c."at"
+                  ORDER BY x."versionNumber" DESC LIMIT 1);
 CREATE TRIGGER "GateQuotation_record" BEFORE UPDATE OR DELETE ON "GateQuotation"
   FOR EACH ROW EXECUTE FUNCTION "gate_only_these_columns_move"(
     '{officeQuotationId,landedAt,customerAgreedAt,customerAgreedByName}',

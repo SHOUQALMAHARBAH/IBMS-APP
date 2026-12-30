@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
+import { CAN_ASK_WHILE_ISSUING } from '../modules/insurer-gate/insurer-gate.config';
 import {
   GATE_DOCUMENT_SELECT,
   type GateParties,
@@ -380,7 +381,26 @@ export class GatePolicyRepository {
     empty: 'deliveredAt' | 'acceptedAt' | 'returnedAt',
     data: Prisma.GatePolicyUncheckedUpdateManyInput,
   ): Promise<{ count: number }> {
-    return tx.gatePolicy.updateMany({ where: { id, [empty]: null }, data });
+    return tx.gatePolicy.updateMany({
+      // Received after it went back, or the other way round, is refused by the row itself.
+      where: {
+        id,
+        ...(empty === 'acceptedAt' ? { returnedAt: null } : {}),
+        [empty]: null,
+      },
+      data,
+    });
+  }
+
+  /** Locks the office's policy, and says whether it still stands where it may go back. */
+  async holdIfReturnable(
+    tx: Db,
+    policyId: string,
+    statuses: readonly string[],
+  ): Promise<boolean> {
+    const rows = await tx.$queryRaw<{ status: string }[]>`
+      SELECT "status"::text AS "status" FROM "Policy" WHERE "id" = ${policyId} FOR UPDATE`;
+    return statuses.includes(rows.at(0)?.status ?? '');
   }
 
   stampCustomerAgreed(
@@ -400,12 +420,21 @@ export class GatePolicyRepository {
     });
   }
 
-  lastAmendment(gateRequestId: string) {
-    return this.db.gateQuotation.findFirst({
-      where: { gateRequestId, kind: 'AMENDMENT' },
+  /** The price in force after his choice that he has not agreed to yet: an amendment, extended since or not. */
+  async priceToAgreeTo(gateRequestId: string): Promise<string | null> {
+    const priced = await this.db.gateQuotation.findFirst({
+      where: { gateRequestId, kind: { not: 'EXTENSION' } },
       orderBy: { versionNumber: 'desc' },
-      select: { id: true, customerAgreedAt: true },
+      select: {
+        id: true,
+        customerAgreedAt: true,
+        gateRequest: { select: { state: true } },
+      },
     });
+    if (priced === null || priced.customerAgreedAt !== null) return null;
+    return CAN_ASK_WHILE_ISSUING.includes(priced.gateRequest.state)
+      ? priced.id
+      : null;
   }
 
   // ── the company's issued book ────────────────────────────────────────────────────────────
@@ -414,8 +443,8 @@ export class GatePolicyRepository {
    * The policies this company issued and an office received, by end date. A returned version is not in
    * force and is left out; the version that corrected it stands instead.
    */
-  issuedByCompany(companyOrganizationId: string) {
-    return this.db.gatePolicy.findMany({
+  async issuedByCompany(companyOrganizationId: string) {
+    const rows = await this.db.gatePolicy.findMany({
       where: { companyOrganizationId, returnedAt: null },
       orderBy: [{ expiryDate: 'asc' }, { id: 'asc' }],
       select: {
@@ -439,11 +468,25 @@ export class GatePolicyRepository {
         conditions: true,
         deliveredAt: true,
         acceptedAt: true,
-        gateRequest: { select: REQUEST_OF_POLICY },
+        gateRequest: {
+          select: {
+            ...REQUEST_OF_POLICY,
+            renewalNotices: {
+              orderBy: { sentAt: 'desc' },
+              select: NOTICE_SELECT,
+            },
+          },
+        },
         changes: { orderBy: { sentAt: 'asc' }, select: CHANGE_SELECT },
-        renewalNotices: { orderBy: { sentAt: 'desc' }, select: NOTICE_SELECT },
       },
     });
+    return rows.map(
+      ({ gateRequest: { renewalNotices, ...gateRequest }, ...row }) => ({
+        ...row,
+        gateRequest,
+        renewalNotices,
+      }),
+    );
   }
 
   /** Every request whose price the customer chose, with the moment the company was told. */
@@ -529,6 +572,15 @@ export class GatePolicyRepository {
     });
   }
 
+  /** A change that reached the company while the office's own step after it did not finish. */
+  async isWaitingForAnAnswer(officeEndorsementId: string): Promise<boolean> {
+    return (
+      (await this.db.gateChange.count({
+        where: { officeEndorsementId, state: 'SENT' },
+      })) > 0
+    );
+  }
+
   answerChange(
     tx: Db,
     id: string,
@@ -544,6 +596,7 @@ export class GatePolicyRepository {
       select: {
         id: true,
         officeEndorsementId: true,
+        sentAt: true,
         isCancellation: true,
         direction: true,
         state: true,
@@ -592,22 +645,29 @@ export class GatePolicyRepository {
         insurerNotices: { select: { gateNoticeId: true } },
       },
     });
+    // By request: a notice sent on a version the company corrected afterwards is about the same policy.
+    const versions = await this.db.gatePolicy.findMany({
+      where: { id: { in: cases.flatMap((c) => c.policy.gatePolicyId ?? []) } },
+      select: { id: true, gateRequestId: true },
+    });
     const caseOf = new Map(
-      cases.flatMap((c) =>
-        c.policy.gatePolicyId === null ? [] : [[c.policy.gatePolicyId, c]],
-      ),
+      versions.flatMap((v) => {
+        const open = cases.find((c) => c.policy.gatePolicyId === v.id);
+        return open === undefined ? [] : [[v.gateRequestId, open] as const];
+      }),
     );
     if (caseOf.size === 0) return [];
     const notices = await this.db.gateRenewalNotice.findMany({
-      where: { gatePolicyId: { in: [...caseOf.keys()] } },
+      where: { gateRequestId: { in: [...caseOf.keys()] } },
       orderBy: { sentAt: 'asc' },
       select: {
         ...NOTICE_SELECT,
+        gateRequestId: true,
         gateRequest: { select: { sentByUserId: true } },
       },
     });
     return notices.flatMap((notice) => {
-      const open = caseOf.get(notice.gatePolicyId);
+      const open = caseOf.get(notice.gateRequestId);
       if (
         open === undefined ||
         open.insurerNotices.some((n) => n.gateNoticeId === notice.id)
@@ -620,11 +680,21 @@ export class GatePolicyRepository {
 
   // ── the company's own receipts ───────────────────────────────────────────────────────────
 
-  receipts(gatePolicyIds: string[]) {
-    return this.db.companyReceipt.findMany({
-      where: { gatePolicyId: { in: gatePolicyIds } },
+  /** What was received stays received when the policy is corrected: it is read by request, not by version. */
+  async receipts(gateRequestIds: string[], db: Db = this.db) {
+    const versions = await db.gatePolicy.findMany({
+      where: { gateRequestId: { in: gateRequestIds } },
+      select: { id: true, gateRequestId: true },
+    });
+    const requestOf = new Map(versions.map((v) => [v.id, v.gateRequestId]));
+    const rows = await db.companyReceipt.findMany({
+      where: { gatePolicyId: { in: [...requestOf.keys()] } },
       orderBy: [{ receivedOn: 'asc' }, { recordedAt: 'asc' }],
     });
+    return rows.map((row) => ({
+      ...row,
+      gateRequestId: requestOf.get(row.gatePolicyId),
+    }));
   }
 
   receipt(id: string) {
@@ -633,19 +703,15 @@ export class GatePolicyRepository {
 
   /** Two receipts written at one moment are read one after the other: neither passes what is due. */
   async createReceipt(
+    gateRequestId: string,
     data: Omit<Prisma.CompanyReceiptUncheckedCreateInput, 'organizationId'>,
     mayBeTaken: (
       already: { amount: Prisma.Decimal; withdrawnAt: Date | null }[],
     ) => void,
   ) {
     return this.db.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('company-receipt:' || ${data.gatePolicyId}, 0))`;
-      mayBeTaken(
-        await tx.companyReceipt.findMany({
-          where: { gatePolicyId: data.gatePolicyId },
-          select: { amount: true, withdrawnAt: true },
-        }),
-      );
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('company-receipt:' || ${gateRequestId}, 0))`;
+      mayBeTaken(await this.receipts([gateRequestId], tx));
       return tx.companyReceipt.create({ data, select: { id: true } });
     });
   }
@@ -729,6 +795,7 @@ export class GatePolicyRepository {
         issuedPremium: true,
         inceptionDate: true,
         expiryDate: true,
+        _count: { select: { schedules: { where: { effectiveTo: null } } } },
         invoices: {
           where: { status: { not: 'CANCELLED' }, openingBalance: { is: null } },
           orderBy: { createdAt: 'desc' },

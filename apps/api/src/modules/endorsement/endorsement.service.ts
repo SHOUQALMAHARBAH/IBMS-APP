@@ -710,10 +710,23 @@ export class EndorsementService {
    */
   async landCompanyConfirmation(
     id: string,
-    answer: { at: Date; premium: Prisma.Decimal; onBehalfOfUserId: string },
+    answer: {
+      sentAt: Date;
+      at: Date;
+      premium: Prisma.Decimal;
+      onBehalfOfUserId: string;
+    },
   ): Promise<void> {
     const e = await this.endorsements.findById(id);
-    if (e === null || e.status !== 'SUBMITTED_TO_INSURER') return;
+    // The company answered before the office's own mark that it was sent: that mark comes first.
+    if (e?.status === 'REQUESTED') {
+      await this.transition(
+        id,
+        'SUBMITTED_TO_INSURER',
+        answer.onBehalfOfUserId,
+        { submittedToInsurerAt: answer.sentAt },
+      );
+    } else if (e?.status !== 'SUBMITTED_TO_INSURER') return;
     const premiumAdjustment = signedPremiumAdjustment(e.type, answer.premium);
     await this.endorsements.takeCompanyFigure(id, premiumAdjustment);
     await this.transition(id, 'INSURER_CONFIRMED', answer.onBehalfOfUserId, {
@@ -817,6 +830,18 @@ export class EndorsementService {
     let premiumAdjustment = e.premiumAdjustment;
     if (dto.premiumAmount && !isCancellation) {
       const overridden = signedPremiumAdjustment(e.type, dto.premiumAmount);
+      // Module 19 — the company stated this figure when it confirmed the change. It is not rewritten here.
+      if (
+        e.policy.source === 'INSURER_PORTAL' &&
+        compareMoney(overridden, e.premiumAdjustment) !== 0
+      ) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'ENDORSEMENT_FIGURE_IS_THE_COMPANYS',
+            `The company confirmed this change at ${formatMoney(e.premiumAdjustment)} through the portal. Another figure is another change, sent to it.`,
+          ),
+        );
+      }
       if (e.status === 'INSURER_CONFIRMED') {
         premiumAdjustment = overridden;
         await this.endorsements.updatePremiumAdjustment(id, premiumAdjustment);

@@ -83,6 +83,10 @@ export class GateJourney {
     return this.http().put(path).set(bearer(as.accessToken)).send(body);
   }
 
+  patch(path: string, as: Actor, body: object = {}) {
+    return this.http().patch(path).set(bearer(as.accessToken)).send(body);
+  }
+
   get(path: string, as: Actor) {
     return this.http().get(path).set(bearer(as.accessToken));
   }
@@ -120,8 +124,11 @@ export class GateJourney {
     ).expect(was201);
   }
 
-  /** Priced and chosen; the application is not sent yet. */
-  async chosen(overrides: object = {}): Promise<Journey> {
+  /** Priced and chosen; the application is not sent yet. `beforeTheChoice` runs once the price is out. */
+  async chosen(
+    overrides: object = {},
+    beforeTheChoice?: (requestId: string) => Promise<void>,
+  ): Promise<Journey> {
     const { office, insurerId, tag, underwriter } = this.cast;
     const n = ++seq;
     const customerName = `${tag} عميل ${n}`;
@@ -199,6 +206,7 @@ export class GateJourney {
       `/recommendations/${(recommended.body as { id: string }).id}/send`,
       office,
     ).expect(was201);
+    await beforeTheChoice?.(requestId);
     await this.post('/client-decisions', office, {
       opportunityId: chain.opportunityId,
       decision: 'ACCEPT',

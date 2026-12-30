@@ -31,6 +31,8 @@ export const visuallyHiddenFileInput: CSSProperties = {
 
 /** The Arabic «choose a file» control and the chosen name beside it. */
 export const importFileRowStyle: CSSProperties = {
+  // The hidden box is placed by this row: without it, inside a wide list on a phone, it widened the page.
+  position: 'relative',
   display: 'flex',
   alignItems: 'center',
   gap: 'var(--space-3)',

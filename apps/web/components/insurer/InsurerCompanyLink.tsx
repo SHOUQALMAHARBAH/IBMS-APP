@@ -224,6 +224,27 @@ export function InsurerCompanyLink({
             </bdi>
           </div>
           {linked !== null ? numbers(linked) : null}
+          {linked !== null ? (
+            // What the company wrote on its own card, module 19: its offices write to these two.
+            <div style={detailGridStyle} data-company-card="">
+              {(
+                [
+                  ['companyQuotationEmail', linked.quotationEmail],
+                  ['companyClaimsEmail', linked.claimsEmail],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label}>
+                  <div style={fieldLabelStyle}>{t(label)}</div>
+                  <div style={fieldValueStyle}>
+                    <LtrOr
+                      value={value ?? null}
+                      fallback={t('insLinkNumberNotRecorded')}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </>
       ) : (
         <Note role="status">{t('insLinkNotLinked')}</Note>

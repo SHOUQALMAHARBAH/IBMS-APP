@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { WEEKDAY_KEYS } from '../../lib/calendar/weekday-words';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import {
@@ -28,16 +29,6 @@ import {
   ciStackStyle,
 } from './company-gate.styles';
 
-/** 0 is Sunday, as the calendar the api counts with. */
-const DAYS: readonly TranslationKey[] = [
-  'calDaySunday',
-  'calDayMonday',
-  'calDayTuesday',
-  'calDayWednesday',
-  'calDayThursday',
-  'calDayFriday',
-  'calDaySaturday',
-];
 const EMAILS = [
   { key: 'email', label: 'm19CiCardEmail' },
   { key: 'quotationEmail', label: 'm19CiCardQuotationEmail' },
@@ -196,7 +187,7 @@ export function CompanyCardPane() {
                 label={t('m19CiRestDays')}
                 searchLabel={t('m19CoPrListSearch')}
                 noMatchesLabel={t('commonNoMatches')}
-                options={DAYS.map((key, i) => ({
+                options={WEEKDAY_KEYS.map((key, i) => ({
                   value: String(i),
                   label: t(key),
                 }))}

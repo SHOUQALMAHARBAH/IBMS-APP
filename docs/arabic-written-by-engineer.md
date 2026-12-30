@@ -9215,6 +9215,8 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 
 | المفتاح | الجملة |
 |---|---|
+| `drGatePriceIsAnAmendmentNow` | اختار العميل السعر الذي أُرسل قبل هذا. افتح هذا السعر من جديد واكتب سبب التعديل، ثم أرسله للاعتماد. |
+| `drEndorsementFigureIsTheCompanys` | شركة التأمين حدّدت هذا المبلغ حين أكّدت التغيير عبر البوابة، فلا يُكتَب غيره هنا. اتركه كما هو، أو اطلب من الشركة تغييراً آخر. |
 | `drGateAmendedPeriodInvalid` | تغيير المدة يحتاج يومين: أول يوم وآخر يوم، وآخر يوم بعد الأول. |
 | `drGateExtensionMovesOnlyTheDate` | التمديد يغيّر آخر يوم لصلاحية العرض فقط. أيّ تغيير آخر نسخة جديدة تُعتمَد من جديد. |
 | `drGatePeriodEndsBeforeItStarts` | آخر يوم في مدة التأمين يجب أن يكون بعد أول يوم. |
@@ -9233,7 +9235,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `drGatePolicyWasReturned` | أُعيدت هذه الوثيقة إلى الشركة لتصحيحها. انتظر النسخة المصحَّحة. |
 | `drGatePolicyReturnTooLate` | دُقِّقت هذه الوثيقة واعتُمدت، فلا تُعاد. أيّ تغيير عليها يكون بملحق. |
 | `drGatePolicyRecordedByHandDiffers` | سجّل مكتبك وثيقة لهذا الطلب باليد، وهي تختلف عمّا أرسلته الشركة في الرقم أو القسط أو المدة. أعد ما أرسلته الشركة بسبب إن كان خطأ. |
-| `drGateCorrectionInvoiceHasMoney` | حُصِّل مبلغ على فاتورة النسخة السابقة، والنسخة المصحَّحة تغيّر أرقامها. راجع المالية أولاً. |
+| `drGateCorrectionInvoiceHasMoney` | حُصِّل مبلغ على فاتورة النسخة السابقة، والنسخة المصحَّحة تغيّر أرقامها. أعدها إلى الشركة لتُرسلها بالأرقام السابقة، ثم اطلب الفرق بملحق. |
 | `drPolicyArrivedFromTheCompany` | أصدرت شركة التأمين هذه الوثيقة عبر البوابة، فلا تُكتَب باليد. استلمها من صفحة طلب العروض. |
 | `drEndorsementGoesThroughThePortal` | هذا التغيير يمرّ عبر بوابة شركة التأمين، والشركة هي التي تؤكّده أو ترفضه. |
 | `drGateChangeNotForThisPolicy` | لم تأتِ هذه الوثيقة عبر البوابة، فأرسل تغييرها إلى الشركة بالطريقة المعتادة. |
@@ -9384,6 +9386,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m19CiFaultLimits` | أضف حدّاً واحداً على الأقل باسمه ومبلغه. |
 | `m19CiFaultDeductible` | صحّح مبلغ التحمّل. |
 | `m19CiFaultInsured` | اكتب اسم المؤمَّن له. |
+| `m19CiFaultPartyName` | اكتب اسم كل شخص أضفته، أو احذف سطره. |
 | `m19CiFaultLossUnit` | اكتب مدة التبليغ عن الحادث مع وحدتها. |
 | `m19CiFaultShares` | اكتب حصة كل مستفيد حتى يكون مجموع الحصص 100%، أو اترك الحصص كلها فارغة. |
 | `m19CiFaultInstalments` | اكتب مبلغ كل دفعة وتاريخ استحقاقها. |
@@ -9410,7 +9413,6 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m19CiInstalmentsDiffer` | مجموع الدفعات: {المجموع}، والإجمالي: {الإجمالي}. يجب أن يتساويا. |
 | `m19CiSplitReason` | سبب التقسيط (اختياري) |
 | `m19CiCover` | التغطية |
-| `m19CiCoverAsItIs` | تُرسَل مبالغ التأمين والأخطار والتوسعات كما هي في الوثيقة. |
 | `m19CiLimits` | حدود التغطية |
 | `m19CiLimitsHint` | كل حدّ باسمه ومبلغه، مثل حدّ الحادث الواحد. |
 | `m19CiLimitName` | اسم الحدّ |
@@ -9668,6 +9670,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m19OiSendChange` | أرسل إلى الشركة عبر البوابة |
 | `m19OiSendChangeError` | تعذّر إرسال التعديل إلى الشركة. |
 | `m19OiChangeWaits` | بانتظار جواب الشركة عبر البوابة |
+| `m19OiRestDaysByCompany` | {الأيام}. كتبتها الشركة بنفسها في بوابتها، وعليها تُحسب مدة ردّها. |
 | `m19OiInvoiceFigures` | الأرقام كما كتبتها الشركة في وثيقتها، ولا تُعدَّل هنا. |
 | `m19OiNoticeFromCompany` | أرسلته الشركة عبر البوابة في {الوقت} |
 | `m19OiNoticeTaxes` | الضرائب: {المبلغ} |
