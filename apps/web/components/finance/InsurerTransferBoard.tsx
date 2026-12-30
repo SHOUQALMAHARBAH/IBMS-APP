@@ -23,6 +23,7 @@ import {
   Card,
   EmptyState,
   ErrorState,
+  Note,
   SkeletonList,
   Table,
   Td,
@@ -95,7 +96,14 @@ function RemittanceDay({ row }: { row: InstalmentToRemit }) {
   );
 }
 
-export function InsurerTransferBoard() {
+export function InsurerTransferBoard({
+  pressingOnly,
+  onShowAll,
+}: {
+  /** Arrived from the bell: exactly the instalments it counted. */
+  pressingOnly: boolean;
+  onShowAll: () => void;
+}) {
   const { t, language } = useLanguage();
   const [rows, setRows] = useState<InstalmentToRemit[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -131,6 +139,7 @@ export function InsurerTransferBoard() {
     for (const row of rows ?? []) {
       // An old debt that names no insurer is sent to nobody, and the api does not list it.
       if (row.insurerId === null) continue;
+      if (pressingOnly && !row.deadline.pressing) continue;
       const group = byInsurer.get(row.insurerId) ?? {
         insurerId: row.insurerId,
         name: row.insurerName
@@ -145,13 +154,32 @@ export function InsurerTransferBoard() {
       byInsurer.set(row.insurerId, group);
     }
     return [...byInsurer.values()];
-  }, [rows, language, t]);
+  }, [rows, pressingOnly, language, t]);
 
   if (failed) {
     return <ErrorState title={failed} data-testid="insurer-transfers-failed" />;
   }
   if (rows === null) {
     return <SkeletonList rows={5} label={t('m8TrLoading')} />;
+  }
+  const showAll = pressingOnly ? (
+    <Button
+      variant="secondary"
+      size="sm"
+      onClick={onShowAll}
+      data-testid="insurer-transfers-show-all"
+    >
+      {t('m8TrShowAll')}
+    </Button>
+  ) : null;
+  if (groups.length === 0 && pressingOnly) {
+    return (
+      <EmptyState
+        title={t('m8TrNonePressing')}
+        action={showAll}
+        data-testid="insurer-transfers-none-pressing"
+      />
+    );
   }
   if (groups.length === 0) {
     return (
@@ -187,6 +215,11 @@ export function InsurerTransferBoard() {
 
   return (
     <div style={cfStackStyle} data-testid="insurer-transfers">
+      {pressingOnly ? (
+        <Note tone="info">
+          {t('m8TrOnlyPressing')} {showAll}
+        </Note>
+      ) : null}
       {groups.map((group) => {
         const ids = group.rows.filter(ready).map((r) => r.instalmentId);
         const mine = group.rows.filter((r) => chosen.has(r.instalmentId));

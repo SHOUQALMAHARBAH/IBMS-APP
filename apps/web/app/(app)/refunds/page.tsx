@@ -70,6 +70,7 @@ function RefundsScreen() {
           ) : (
             <ClaimMoneyBoard
               handOverPaperFor={arrivedForPaper ? address.get('claim') : null}
+              arrivedAt={address.get('state')}
             />
           )}
         </SettingsPage>

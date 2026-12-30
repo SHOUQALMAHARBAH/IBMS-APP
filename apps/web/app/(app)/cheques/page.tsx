@@ -14,10 +14,17 @@ import type {
   ChequeDirection,
   ChequeState,
 } from '../../../lib/finance/money-api';
+import type { TranslationKey } from '../../../lib/i18n/translations';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 
-const STATES = ['waiting', 'returned', 'done'] as const;
+const STATES = ['due', 'waiting', 'returned', 'done'] as const;
+const TAB_LABEL: Record<ChequeState, TranslationKey> = {
+  due: 'm8ChTabDue',
+  waiting: 'm8ChTabWaiting',
+  returned: 'm8ChTabReturned',
+  done: 'm8ChTabDone',
+};
 const directionIn = (text: string | null): ChequeDirection | null =>
   text === 'INCOMING' || text === 'OUTGOING' ? text : null;
 
@@ -72,13 +79,7 @@ function ChequesScreen() {
           tabs={STATES.map((key) => ({
             key,
             count: null,
-            label: t(
-              key === 'waiting'
-                ? 'm8ChTabWaiting'
-                : key === 'returned'
-                  ? 'm8ChTabReturned'
-                  : 'm8ChTabDone',
-            ),
+            label: t(TAB_LABEL[key]),
           }))}
           activeTab={state}
           onSelectTab={(key) => setState(key as ChequeState)}

@@ -27,7 +27,12 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { PaperService } from '../paper/paper.service';
 import { addDays } from '../regulatory-returns/regulatory-returns.config';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
-import { CHEQUE_STEPS, chequeDue, FIRST_STEP } from './cheque.config';
+import {
+  CHEQUE_DUE_ALERT,
+  CHEQUE_STEPS,
+  chequeDue,
+  FIRST_STEP,
+} from './cheque.config';
 import { CollectionService } from './collection.service';
 import type {
   ChequesQueryDto,
@@ -41,7 +46,6 @@ import { calendarDay, isoDay, moneyDay } from './money-day';
 import { MoneySettingsService } from './money-settings.service';
 
 /** The office's own duration: how many days before its day a cheque is spoken of. */
-export const CHEQUE_DUE_ALERT = 'cheque_due_alert';
 
 @Injectable()
 export class ChequeService {
@@ -65,6 +69,7 @@ export class ChequeService {
       this.repo.list({
         direction: query.direction,
         state: query.state,
+        dueBy: addDays(today, soonDays),
         search: query.search,
         skip: window.skip,
         take: window.take,

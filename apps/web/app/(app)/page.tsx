@@ -200,6 +200,13 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   import_rows_deletion_near: 'm11HomeActImportRowsDeletion',
   unsaved_paper_waiting: 'unsavedPaperHomeAct',
   unsaved_paper_deletion_near: 'unsavedPaperHomeAct',
+  remittance_due: 'm8HomeActRemittanceDue',
+  cheque_due: 'm8HomeActChequeDue',
+  cheque_returned: 'm8HomeActChequeReturned',
+  claim_money_held: 'm8HomeActClaimMoneyHeld',
+  refund_to_pay: 'm8HomeActRefundToPay',
+  money_difference_open: 'm8HomeActDifferenceOpen',
+  debt_closure_waiting: 'm8HomeActClosureWaiting',
 };
 
 const FIGURE_LABEL: Record<HomeFigureKind, TranslationKey> = {

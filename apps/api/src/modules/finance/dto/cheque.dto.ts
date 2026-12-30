@@ -19,6 +19,7 @@ import {
 import { DAY } from '../money-day';
 import { MoneyDeclarationDto } from './money-declaration.dto';
 
+import { CHEQUE_LIST_STATES, type ChequeListState } from '../cheque.config';
 const dayMessage = (field: string) => ({
   message: `${field} must be a calendar date, YYYY-MM-DD`,
 });
@@ -104,11 +105,10 @@ export class ChequesQueryDto {
   @IsIn(['INCOMING', 'OUTGOING'])
   direction?: 'INCOMING' | 'OUTGOING';
 
-  /** `waiting` — not money yet, nearest day first; `returned`; `done`. */
   @IsOptional()
   @Transform(emptyStringToUndefined)
-  @IsIn(['waiting', 'returned', 'done'])
-  state?: 'waiting' | 'returned' | 'done';
+  @IsIn(CHEQUE_LIST_STATES)
+  state?: ChequeListState;
 
   @IsOptional()
   @Transform(trimmedOrUndefined)

@@ -32,7 +32,12 @@ export interface RemittanceDeadline {
   dueOn: string | null;
   /** Days left to it, from the day asked about; negative once it passed. */
   daysLeft: number | null;
+  /** Its day is near, today, or past: what the bell counts and the screen can show alone. */
+  pressing: boolean;
 }
+
+/** How many days before the last day an instalment starts to press. The days themselves are the law's. */
+export const REMITTANCE_ALERT_DAYS_BEFORE = 2;
 
 export const NO_DEADLINE: RemittanceDeadline = {
   lawDueOn: null,
@@ -41,6 +46,7 @@ export const NO_DEADLINE: RemittanceDeadline = {
   agreementDays: null,
   dueOn: null,
   daysLeft: null,
+  pressing: false,
 };
 
 /** The agreement's last day: so many days from collecting, or from the end of that month. */
@@ -75,13 +81,15 @@ export function deadlineOf(input: {
   const due = days.length
     ? new Date(Math.min(...days.map((d) => d.getTime())))
     : null;
+  const daysLeft = due && daysBetween(input.asOf, due);
   return {
     lawDueOn: input.lawLastDay && isoDay(input.lawLastDay),
     lawWorkingDays: input.lawWorkingDays,
     agreementDueOn: input.agreementLastDay && isoDay(input.agreementLastDay),
     agreementDays: input.agreementDays,
     dueOn: due && isoDay(due),
-    daysLeft: due && daysBetween(input.asOf, due),
+    daysLeft,
+    pressing: daysLeft !== null && daysLeft <= REMITTANCE_ALERT_DAYS_BEFORE,
   };
 }
 

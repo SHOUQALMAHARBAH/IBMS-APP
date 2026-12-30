@@ -81,6 +81,34 @@ export const MODULE8 = {
     m8ChTabWaiting: 'بانتظار البنك',
     m8ChTabReturned: 'شيكات راجعة',
     m8ChTabDone: 'منتهية',
+    m8NotifRemittanceDue:
+      'أقساط قُبضت وحان موعد توريدها لشركة التأمين أو فات',
+    m8HomeActRemittanceDue: 'افتح التوريد',
+    m8NotifChequeDue:
+      'شيكات حان يومها أو اقترب أو فات',
+    m8HomeActChequeDue: 'افتح الشيكات',
+    m8NotifChequeReturned:
+      'شيكات أعادها البنك وما زال دينها قائماً',
+    m8HomeActChequeReturned: 'راجع الشيكات الراجعة',
+    m8NotifClaimMoneyHeld:
+      'مبالغ مطالبات في المكتب لم تُسلَّم لأصحابها بعد',
+    m8HomeActClaimMoneyHeld: 'سلِّم المبلغ',
+    m8NotifRefundToPay:
+      'مبالغ مرتجعة لم تُدفَع للعملاء بعد',
+    m8HomeActRefundToPay: 'ادفع المرتجع',
+    m8NotifDifferenceOpen:
+      'فروقات مالية مفتوحة تتطلب مراجعة',
+    m8HomeActDifferenceOpen: 'راجع الفروقات',
+    m8NotifClosureWaiting:
+      'طلبات إقفال دين بلا تحصيل تنتظر قرارك',
+    m8HomeActClosureWaiting: 'راجع الطلبات',
+    m8ChTabDue: 'حان يومها',
+    m8ClosedApart: 'دين أُقفل بلا تحصيل: {المبلغ}. لا يدخل في أي رقم أعلاه، ولا يُحسب مقبوضاً.',
+    m8PartVoucher: 'سندات القبض والصرف المرقّمة',
+    m8PartBankStatement: 'كشوفات حساب الأمانة',
+    m8TrOnlyPressing: 'تظهر هنا الأقساط التي اقترب موعد توريدها أو فات فقط.',
+    m8TrShowAll: 'اعرض كل الأقساط',
+    m8TrNonePressing: 'لا يوجد قسط اقترب موعد توريده أو فات.',
     m8ChAct: 'عرض الشيكات وتسجيلها',
     m8DpDone: 'سُجِّل أن العميل دفع لشركة التأمين مباشرة.',
     m8RfTab: 'المرتجعات',
@@ -661,6 +689,34 @@ export const MODULE8 = {
     m8ChTabWaiting: 'Waiting for the bank',
     m8ChTabReturned: 'Returned',
     m8ChTabDone: 'Finished',
+    m8NotifRemittanceDue:
+      'Collected instalments whose day to go to the insurer is near or past',
+    m8HomeActRemittanceDue: 'Open the transfers',
+    m8NotifChequeDue:
+      'Cheques whose day is near, today or past',
+    m8HomeActChequeDue: 'Open the cheques',
+    m8NotifChequeReturned:
+      'Cheques the bank returned, their debt still standing',
+    m8HomeActChequeReturned: 'Review the returned cheques',
+    m8NotifClaimMoneyHeld:
+      'Claim money held by the office and not yet handed over',
+    m8HomeActClaimMoneyHeld: 'Hand the money over',
+    m8NotifRefundToPay:
+      'Refunds not yet paid to customers',
+    m8HomeActRefundToPay: 'Pay the refund',
+    m8NotifDifferenceOpen:
+      'Money differences open and needing review',
+    m8HomeActDifferenceOpen: 'Review the differences',
+    m8NotifClosureWaiting:
+      'Requests to close a debt uncollected, waiting for your decision',
+    m8HomeActClosureWaiting: 'Review the requests',
+    m8ChTabDue: 'Due',
+    m8ClosedApart: 'Debt closed uncollected: {المبلغ}. It is in no figure above and is not counted as collected.',
+    m8PartVoucher: 'Numbered receipt and payment vouchers',
+    m8PartBankStatement: 'Trust account statements',
+    m8TrOnlyPressing: 'Only the instalments whose day is near or past are shown here.',
+    m8TrShowAll: 'Show every instalment',
+    m8TrNonePressing: 'No instalment has its day near or past.',
     m8ChAct: 'view and record cheques',
     m8DpDone: 'Recorded: the customer paid the insurer directly.',
     m8RfTab: 'Refunds',

@@ -30,6 +30,8 @@ export interface ReceivablesAgeingReport {
   };
   /** Module 7 item 16 — in none of the figures above. */
   openingBalances?: { totals: { outstandingTotal: string } };
+  /** Module 8 item 15 — «دين أُقفل بلا تحصيل». In none of the figures above. */
+  closedUncollectedAmount?: string;
 }
 
 export interface InsurerPayableRow {

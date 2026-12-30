@@ -1,3 +1,4 @@
+import type { Prisma } from '@ibms/db';
 import {
   buildCommissionRollup,
   buildInsurerPayables,
@@ -92,6 +93,7 @@ export function buildFinancialDashboardSummary(input: {
   now: Date;
   asOf: Date;
   outstandingInvoices: OutstandingInvoiceRow[];
+  closedUncollected: Prisma.Decimal;
   obligations: InsurerObligationRow[];
   remittances: InsurerRemittanceRow[];
   commissionEntries: CommissionRollupEntryRow[];
@@ -104,6 +106,7 @@ export function buildFinancialDashboardSummary(input: {
     receivables: buildReceivablesAgeing({
       asOf: input.asOf,
       invoices: input.outstandingInvoices,
+      closedUncollected: input.closedUncollected,
     }),
     payables: buildInsurerPayables({
       asOf: input.asOf,

@@ -8,7 +8,10 @@ import {
   sumMoney,
 } from '../common/money.util';
 import { PrismaService } from '../prisma/prisma.service';
-import { CHEQUES_STILL_WAITING } from '../modules/finance/cheque.config';
+import {
+  CHEQUES_STILL_WAITING,
+  type ChequeListState,
+} from '../modules/finance/cheque.config';
 import { filePaper } from '../modules/paper/file-paper';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
 import {
@@ -64,7 +67,9 @@ export class ChequeRepository {
 
   async list(input: {
     direction?: ChequeDirection;
-    state?: 'waiting' | 'returned' | 'done';
+    state?: ChequeListState;
+    /** With `due`: the last day that counts as near. */
+    dueBy: Date;
     search?: string;
     skip: number;
     take: number;
@@ -76,7 +81,7 @@ export class ChequeRepository {
         ? {
             status: {
               in:
-                input.state === 'waiting'
+                input.state === 'waiting' || input.state === 'due'
                   ? [...CHEQUES_STILL_WAITING]
                   : input.state === 'returned'
                     ? ['RETURNED']
@@ -84,6 +89,7 @@ export class ChequeRepository {
             },
           }
         : {}),
+      ...(input.state === 'due' ? { dueDate: { lte: input.dueBy } } : {}),
       ...(input.search
         ? {
             OR: [

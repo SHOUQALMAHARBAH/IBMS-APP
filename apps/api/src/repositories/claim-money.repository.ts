@@ -125,16 +125,6 @@ export class ClaimMoneyRepository {
     return { rows, total: counts[input.state], counts };
   }
 
-  /** What stands with the office now, for the clock of art. 15/ي/٢. */
-  held(): Promise<
-    { claimId: string; receivedOn: Date | null; handOverDueOn: Date | null }[]
-  > {
-    return this.prisma.client.claimMoney.findMany({
-      where: { receivedOn: { not: null }, handedOverOn: null },
-      select: { claimId: true, receivedOn: true, handOverDueOn: true },
-    });
-  }
-
   /** Straight from the insurer to him: a fact. ⛔ No movement, no paper number. */
   async recordDirect(input: {
     claimId: string;

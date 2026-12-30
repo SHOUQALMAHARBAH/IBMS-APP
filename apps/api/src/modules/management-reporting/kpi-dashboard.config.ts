@@ -42,6 +42,8 @@ export interface KpiDashboardSummary {
     outstandingInvoicedJod: string;
     /** Module 7 item 16 — ⛔ not inside the figure above. */
     openingBalancesJod: string;
+    /** Module 8 — «دين أُقفل بلا تحصيل». In no figure above. */
+    closedUncollectedJod: string;
     invoicesByStatus: Record<string, number>;
     commissionThisMonthJod: string;
   };

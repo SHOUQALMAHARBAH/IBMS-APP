@@ -76,6 +76,8 @@ export interface FinancialReportSummary {
   receivables: FinancialReportReceivables;
   /** Module 7 item 16 — in none of the figures above. */
   openingBalances?: FinancialReportReceivables;
+  /** Module 8 item 15 — «دين أُقفل بلا تحصيل». In none of the figures above. */
+  closedUncollectedAmount?: string;
   payables: FinancialReportPayables;
   commission: CommissionRollup;
   profitability: ProfitabilitySection;

@@ -1,3 +1,4 @@
+import { closedUncollectedTotal } from './closed-uncollected';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type {
@@ -152,7 +153,7 @@ export class UnpaidPremiumRepository {
       count('owed'),
       count('waiting'),
       count('closed'),
-      this.closedUncollectedTotal(),
+      closedUncollectedTotal(this.prisma.client),
     ]);
     const counts = { owed, waiting, closed };
     return { rows, total: counts[input.state], counts, closedTotal };
@@ -173,24 +174,6 @@ export class UnpaidPremiumRepository {
       include: UNPAID_INCLUDE,
       orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
     });
-  }
-
-  /** «دين أُقفل بلا تحصيل» — what is still unpaid of every debt closed that way. ⛔ Its own figure
-   * everywhere, never inside what was collected or what is owed. */
-  async closedUncollectedTotal(before?: Date): Promise<Prisma.Decimal> {
-    const [row] = await this.prisma.client.$queryRaw<
-      { total: Prisma.Decimal }[]
-    >`
-      SELECT COALESCE(SUM(n."amount" - COALESCE(r.paid, 0)), 0) AS total
-        FROM "InvoiceInstalment" n
-        JOIN "Invoice" i ON i."id" = n."invoiceId" AND i."status" <> 'CANCELLED'
-        LEFT JOIN LATERAL (
-          SELECT SUM(x."amount") AS paid FROM "Receipt" x WHERE x."instalmentId" = n."id"
-        ) r ON true
-       WHERE n."closedUncollectedAt" IS NOT NULL
-         AND n."closedUncollectedAt" < ${before ?? new Date('9999-12-31')}
-    `;
-    return row.total;
   }
 
   /** The customer paid the insurer himself: a fact with its day. No money moves in the office's books. */
@@ -398,37 +381,6 @@ export class UnpaidPremiumRepository {
       }
       return 'decided';
     });
-  }
-
-  /** Collected, not wholly sent, whoever still has to match it: what the clock of art. 15/ي runs on. */
-  async waitingForRemittance(): Promise<
-    { id: string; collectedAt: Date; insurerId: string | null }[]
-  > {
-    const rows = await this.prisma.client.invoiceInstalment.findMany({
-      where: {
-        collectedAt: { not: null },
-        remittedAt: null,
-        invoice: { status: { not: 'CANCELLED' } },
-      },
-      select: {
-        id: true,
-        collectedAt: true,
-        invoice: {
-          select: {
-            policy: { select: { insurerId: true } },
-            openingBalance: { select: { insurerId: true } },
-          },
-        },
-      },
-    });
-    return rows.map((n) => ({
-      id: n.id,
-      collectedAt: n.collectedAt as Date,
-      insurerId:
-        n.invoice.policy?.insurerId ??
-        n.invoice.openingBalance?.insurerId ??
-        null,
-    }));
   }
 }
 

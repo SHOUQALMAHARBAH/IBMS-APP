@@ -454,7 +454,7 @@ export interface ChequeDueCounts {
   returned: number;
   waitingAmount: string;
 }
-export type ChequeState = 'waiting' | 'returned' | 'done';
+export type ChequeState = 'due' | 'waiting' | 'returned' | 'done';
 export interface ChequePage extends Paged<Cheque> {
   /** How early the office asked to be told. */
   soonDays: number;

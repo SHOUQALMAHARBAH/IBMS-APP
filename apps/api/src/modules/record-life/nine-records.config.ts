@@ -21,15 +21,14 @@ export const NINE_RECORD_PARTS = [
   'REMITTANCE',
   'COMMISSION',
   'REFUND',
+  'VOUCHER',
+  'BANK_STATEMENT',
   'COMPLAINT',
 ] as const;
 export type NineRecordPart = (typeof NINE_RECORD_PARTS)[number];
 
 export type NineRecordGap =
-  | 'AGREEMENT_HAS_NO_LINE'
-  | 'LETTERS_OUTSIDE_THE_SYSTEM'
-  | 'NO_SERIAL_NUMBERS'
-  | 'BANK_STATEMENTS_NOT_KEPT';
+  'AGREEMENT_HAS_NO_LINE' | 'LETTERS_OUTSIDE_THE_SYSTEM';
 
 /**
  * MODULE 11 item 3 — what art. 17 of the anti-money-laundering instructions keeps, and the row of the
@@ -92,20 +91,27 @@ export const NINE_RECORDS: readonly NineRecord[] = [
   },
   {
     clause: 7,
-    parts: ['INVOICE', 'RECEIPT', 'REMITTANCE', 'COMMISSION', 'REFUND'],
+    parts: [
+      'INVOICE',
+      'RECEIPT',
+      'REMITTANCE',
+      'COMMISSION',
+      'REFUND',
+      'VOUCHER',
+    ],
     retentionCategories: [
       'Invoice',
       'Receipt',
       'Remittance',
       'CommissionLedgerEntry',
     ],
-    gaps: ['NO_SERIAL_NUMBERS'],
+    gaps: [],
   },
   {
     clause: 8,
-    parts: [],
+    parts: ['BANK_STATEMENT'],
     retentionCategories: ['BankStatement'],
-    gaps: ['BANK_STATEMENTS_NOT_KEPT'],
+    gaps: [],
   },
   {
     clause: 9,

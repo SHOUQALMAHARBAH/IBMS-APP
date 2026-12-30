@@ -45,3 +45,15 @@ export function chequeDue(
   if (days === 0) return 'TODAY';
   return days <= soonDays ? 'SOON' : 'LATER';
 }
+
+/** `due` — still waiting and its day is near, today or past; `waiting` — not money yet, nearest first. */
+export const CHEQUE_LIST_STATES = [
+  'due',
+  'waiting',
+  'returned',
+  'done',
+] as const;
+export type ChequeListState = (typeof CHEQUE_LIST_STATES)[number];
+
+/** The office's own duration row: how many days before its day a cheque starts to ring. */
+export const CHEQUE_DUE_ALERT = 'cheque_due_alert';

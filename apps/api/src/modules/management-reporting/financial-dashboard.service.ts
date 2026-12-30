@@ -60,6 +60,7 @@ export class FinancialDashboardService {
 
     const [
       outstandingInvoices,
+      closedUncollected,
       obligations,
       remittances,
       commissionEntries,
@@ -68,6 +69,10 @@ export class FinancialDashboardService {
       this.invoices.loadOutstandingReceivables({
         ...scope,
         asOfExclusiveUpper,
+      }),
+      this.invoices.closedUncollected({
+        ...scope,
+        before: asOfExclusiveUpper,
       }),
       this.invoices.loadInsurerObligations({
         insurerId: scope.insurerId,
@@ -114,6 +119,7 @@ export class FinancialDashboardService {
       now,
       asOf,
       outstandingInvoices,
+      closedUncollected,
       obligations,
       remittances,
       commissionEntries,

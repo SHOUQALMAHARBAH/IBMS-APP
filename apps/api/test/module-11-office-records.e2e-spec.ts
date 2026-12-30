@@ -177,15 +177,16 @@ afterAll(async () => {
 }, 120_000);
 
 describe('item 1 — the nine records of art. 17/أ', () => {
-  it('are nine, in the article’s order; the bank statements say they are not kept here', async () => {
+  it('are nine, in the article’s order; the vouchers and the bank statements have a home', async () => {
     const all = await nine(reader);
     expect(all.map((r) => r.clause)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     const bank = all[7];
-    expect(bank.parts).toEqual([]);
-    expect(bank.gaps).toEqual(['BANK_STATEMENTS_NOT_KEPT']);
+    expect(bank.parts.map((p) => p.part)).toEqual(['BANK_STATEMENT']);
+    expect(all[6].parts.map((p) => p.part)).toContain('VOUCHER');
+    expect([...all[6].gaps, ...bank.gaps]).toEqual([]);
     // Every other clause has a home, and every clause has a row in the retention table to name.
     for (const r of all) {
-      if (r.clause !== 8) expect(r.parts.length).toBeGreaterThan(0);
+      expect(r.parts.length).toBeGreaterThan(0);
       expect(r.periods.length).toBeGreaterThan(0);
     }
   });

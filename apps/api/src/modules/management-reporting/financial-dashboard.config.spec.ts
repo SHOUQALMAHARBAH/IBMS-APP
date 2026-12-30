@@ -85,6 +85,7 @@ describe('buildFinancialDashboardSummary', () => {
     const summary = buildFinancialDashboardSummary({
       now,
       asOf,
+      closedUncollected: new Prisma.Decimal(0),
       outstandingInvoices,
       obligations,
       remittances,
@@ -118,6 +119,7 @@ describe('buildFinancialDashboardSummary', () => {
     const summary = buildFinancialDashboardSummary({
       now: new Date('2026-09-07T00:00:00.000Z'),
       asOf: new Date('2026-09-01T00:00:00.000Z'),
+      closedUncollected: new Prisma.Decimal(0),
       outstandingInvoices: [],
       obligations: [],
       remittances: [],

@@ -210,6 +210,16 @@ export const NOTIFICATION_KINDS = [
    */
   'unsaved_paper_waiting',
   'unsaved_paper_deletion_near',
+  // MODULE 8 — the money that is not the office's: a transfer whose day is near or past, a cheque's day,
+  // a cheque the bank returned, a claimant's money still here, a refund not paid out, a difference
+  // nobody closed, and a debt somebody asked to close uncollected.
+  'remittance_due',
+  'cheque_due',
+  'cheque_returned',
+  'claim_money_held',
+  'refund_to_pay',
+  'money_difference_open',
+  'debt_closure_waiting',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -356,6 +366,49 @@ export const BOOK_WIDE_SOURCES: {
     kind: 'suspicion_report_new',
     permission: 'suspicion.manage',
     href: '/suspicion-reports',
+    severity: 'action',
+  },
+  /* MODULE 8 — each opens its own screen on exactly the rows it counted. */
+  {
+    kind: 'remittance_due',
+    permission: 'remittance.record',
+    href: '/insurer-transfers?due=1',
+    severity: 'warning',
+  },
+  {
+    kind: 'cheque_due',
+    permission: 'cheque.record',
+    href: '/cheques?state=due',
+    severity: 'action',
+  },
+  {
+    kind: 'cheque_returned',
+    permission: 'cheque.record',
+    href: '/cheques?state=returned',
+    severity: 'warning',
+  },
+  {
+    kind: 'claim_money_held',
+    permission: 'claim-money.record',
+    href: '/refunds?tab=claims&state=held',
+    severity: 'warning',
+  },
+  {
+    kind: 'refund_to_pay',
+    permission: 'refund.disburse',
+    href: '/refunds?tab=refunds',
+    severity: 'action',
+  },
+  {
+    kind: 'money_difference_open',
+    permission: 'reconciliation-exception.investigate',
+    href: '/trust-account?tab=differences',
+    severity: 'action',
+  },
+  {
+    kind: 'debt_closure_waiting',
+    permission: 'uncollected-debt.close.approve',
+    href: '/unpaid-premiums?state=waiting',
     severity: 'action',
   },
 ];

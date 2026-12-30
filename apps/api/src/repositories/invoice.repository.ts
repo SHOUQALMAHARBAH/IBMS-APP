@@ -1,3 +1,4 @@
+import { closedUncollectedTotal } from './closed-uncollected';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type {
@@ -578,6 +579,13 @@ export class InvoiceRepository {
     });
     const total = await this.prisma.client.invoice.count({ where });
     return { rows, total };
+  }
+
+  /** «دين أُقفل بلا تحصيل» in the same scope as the ageing beside it. */
+  closedUncollected(
+    scope: NonNullable<Parameters<typeof closedUncollectedTotal>[1]>,
+  ): Promise<Prisma.Decimal> {
+    return closedUncollectedTotal(this.prisma.client, scope);
   }
 
   /**

@@ -1,3 +1,4 @@
+import { closedUncollectedTotal } from './closed-uncollected';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
@@ -107,6 +108,11 @@ export class KpiDashboardRepository {
          AND EXISTS (SELECT 1 FROM "OpeningBalance" ob WHERE ob."invoiceId" = i.id) = ${openingBalances}
     `;
     return row?.owed ?? null;
+  }
+
+  /** «دين أُقفل بلا تحصيل» — in no figure above. */
+  sumClosedUncollected(): Promise<Prisma.Decimal> {
+    return closedUncollectedTotal(this.prisma.client);
   }
 
   /** Sum of `CommissionLedgerEntry.amount` logged on or after `since`. */

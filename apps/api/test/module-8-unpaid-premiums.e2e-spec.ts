@@ -384,16 +384,22 @@ describe('a debt nobody will collect (item 15, owner decision 242/2)', () => {
   it('while he owes his file stays open; after the closing his clock may start', async () => {
     const invoice = await o.invoice({ dueDate: jordanDay(-90) });
     const [n] = invoice.instalments;
-    const owes = async () => {
-      const [row] = await rawPrisma.$queryRaw<
-        { open: boolean }[]
-      >`SELECT EXISTS (
-          SELECT 1 FROM "InvoiceInstalment" i JOIN "Invoice" v ON v."id" = i."invoiceId"
-          WHERE v."customerId" = ${invoice.customerId} AND i."collectedAt" IS NULL
-            AND i."closedUncollectedAt" IS NULL) AS "open"`;
-      return row.open;
+    // His policy has ended, so the debt alone keeps the file open.
+    await rawPrisma.policy.updateMany({
+      where: { customerId: invoice.customerId },
+      data: { expiryDate: new Date(jordanDay(-40)) },
+    });
+    const file = async () => {
+      const rows = await rawPrisma.$queryRaw<
+        { state: string; endedOn: Date | null }[]
+      >`SELECT "state", "endedOn" FROM "customer_relationship"(${o.id})
+         WHERE "customerId" = ${invoice.customerId}`;
+      return {
+        state: rows[0].state,
+        endedOn: rows[0].endedOn?.toISOString().slice(0, 10) ?? null,
+      };
     };
-    expect(await owes()).toBe(true);
+    expect(await file()).toEqual({ state: 'IN_USE', endedOn: null });
     const asked = await o.done<Owed>(`/unpaid-premiums/${n.id}/closures`, {
       reason: REASON,
     });
@@ -402,7 +408,7 @@ describe('a debt nobody will collect (item 15, owner decision 242/2)', () => {
       { decision: 'APPROVED' },
       o.manager,
     );
-    expect(await owes()).toBe(false);
+    expect(await file()).toEqual({ state: 'ENDED', endedOn: jordanDay(-40) });
   });
 
   it('a cheque that waits at the bank keeps the debt open; the one who asked cannot answer himself', async () => {

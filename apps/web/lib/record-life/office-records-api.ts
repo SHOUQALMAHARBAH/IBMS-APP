@@ -21,13 +21,13 @@ export type NineRecordPart =
   | 'REMITTANCE'
   | 'COMMISSION'
   | 'REFUND'
+  | 'VOUCHER'
+  | 'BANK_STATEMENT'
   | 'COMPLAINT';
 
 export type NineRecordGap =
   | 'AGREEMENT_HAS_NO_LINE'
-  | 'LETTERS_OUTSIDE_THE_SYSTEM'
-  | 'NO_SERIAL_NUMBERS'
-  | 'BANK_STATEMENTS_NOT_KEPT';
+  | 'LETTERS_OUTSIDE_THE_SYSTEM';
 
 export type RecordType = 'LIFE' | 'GENERAL' | 'UNSORTED';
 

@@ -1447,6 +1447,8 @@ export interface ReceivablesAgeingReport {
   totals: ReceivablesAgeingTotals;
   /** Module 7 item 16 — the debts from before the office worked on the system. ⛔ In no figure above. */
   openingBalances: ReceivablesSection;
+  /** Module 8 item 15 — «دين أُقفل بلا تحصيل», as at the same day. ⛔ In no figure above. */
+  closedUncollectedAmount: string;
 }
 
 interface ReceivablesSection {
@@ -1508,6 +1510,7 @@ interface CustomerAgeingAcc {
 export function buildReceivablesAgeing(input: {
   asOf: Date;
   invoices: OutstandingInvoiceRow[];
+  closedUncollected: Prisma.Decimal;
 }): ReceivablesAgeingReport {
   const section = (isOpeningBalance: boolean): ReceivablesSection =>
     receivablesOf(
@@ -1519,6 +1522,7 @@ export function buildReceivablesAgeing(input: {
     currency: 'JOD',
     ...section(false),
     openingBalances: section(true),
+    closedUncollectedAmount: formatMoney(input.closedUncollected),
   };
 }
 
@@ -2213,6 +2217,8 @@ export interface FinancialReportSummary {
   receivables: FinancialReportReceivables;
   /** Module 7 item 16 — apart from the line above, and in none of its figures. */
   openingBalances: FinancialReportReceivables;
+  /** Module 8 item 15 — «دين أُقفل بلا تحصيل». ⛔ In no figure above. */
+  closedUncollectedAmount: string;
   payables: FinancialReportPayables;
   commission: CommissionRollup;
   profitability: ProfitabilitySection;

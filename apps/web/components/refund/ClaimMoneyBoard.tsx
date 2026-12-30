@@ -65,13 +65,16 @@ const HEADING = {
  */
 export function ClaimMoneyBoard({
   handOverPaperFor,
+  arrivedAt,
 }: {
   handOverPaperFor: string | null;
+  /** From the bell: the list to open on. */
+  arrivedAt: string | null;
 }) {
   const { t, language } = useLanguage();
   const insurerWord = useInsurerWord();
   const [state, setState] = useState<ClaimMoneyState>(
-    handOverPaperFor === null ? 'expected' : 'held',
+    handOverPaperFor !== null || arrivedAt === 'held' ? 'held' : 'expected',
   );
   const [search, setSearch] = useState('');
   const [page, setPage] = usePageOf(state);

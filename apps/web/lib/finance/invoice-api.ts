@@ -415,6 +415,8 @@ export interface InstalmentToRemit {
     agreementDays: number | null;
     dueOn: string | null;
     daysLeft: number | null;
+    /** Near, today or past: what the bell counted. */
+    pressing: boolean;
   };
   insurerShare: InsurerShare;
   /** Something of it went before: what is listed is what is left for the insurer. */

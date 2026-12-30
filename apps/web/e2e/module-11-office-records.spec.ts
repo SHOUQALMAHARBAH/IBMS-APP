@@ -75,19 +75,14 @@ const PARTS: Record<number, NineRecord['parts'][number]['part'][]> = {
   4: ['CONTACT_NOTE', 'MESSAGE'],
   5: ['APPLICATION', 'RECEIVED_DOCUMENT'],
   6: ['POLICY', 'ENDORSEMENT', 'CERTIFICATE'],
-  7: ['INVOICE', 'RECEIPT', 'REMITTANCE', 'COMMISSION', 'REFUND'],
-  8: [],
+  7: ['INVOICE', 'RECEIPT', 'REMITTANCE', 'COMMISSION', 'REFUND', 'VOUCHER'],
+  8: ['BANK_STATEMENT'],
   9: ['COMPLAINT'],
 };
 const nine = (total: number): NineRecord[] =>
   [1, 2, 3, 4, 5, 6, 7, 8, 9].map((clause) => ({
     clause,
-    gaps:
-      clause === 8
-        ? ['BANK_STATEMENTS_NOT_KEPT']
-        : clause === 7
-          ? ['NO_SERIAL_NUMBERS']
-          : [],
+    gaps: [],
     parts: PARTS[clause].map((part) => ({
       part,
       total,
@@ -231,7 +226,7 @@ for (const width of [1440, 390] as const) {
       const cards = page.locator('[data-nine-record]');
       await expect(cards).toHaveCount(9);
       await expect(page.locator('[data-nine-record="8"]')).toContainText(
-        ar('m11rGapBank'),
+        ar('m8PartBankStatement'),
       );
       await expect(page.locator('[data-nine-record="9"]')).toContainText(
         'ولم تؤكَّد المدة بعد',

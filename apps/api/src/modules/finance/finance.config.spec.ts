@@ -426,6 +426,7 @@ describe('buildReceivablesAgeing (Process 33)', () => {
   it('keeps an opening balance apart from new business (module 7 item 16)', () => {
     const one = { customerId: 'A', dueDate: due(-40) };
     const report = buildReceivablesAgeing({
+      closedUncollected: new Prisma.Decimal(0),
       asOf,
       invoices: [
         inv({ ...one, id: 'new', totalAmount: '100.000' }),
@@ -451,6 +452,7 @@ describe('buildReceivablesAgeing (Process 33)', () => {
 
   it('groups by customer, buckets each invoice, and pools the totals', () => {
     const report = buildReceivablesAgeing({
+      closedUncollected: new Prisma.Decimal(0),
       asOf,
       invoices: [
         inv({
@@ -516,6 +518,7 @@ describe('buildReceivablesAgeing (Process 33)', () => {
 
   it('breaks an equal-age tie by outstanding balance, then by name', () => {
     const report = buildReceivablesAgeing({
+      closedUncollected: new Prisma.Decimal(0),
       asOf,
       invoices: [
         inv({
@@ -549,6 +552,7 @@ describe('buildReceivablesAgeing (Process 33)', () => {
     // not an artificial fixture. Proves the code actually passes 'ar', not
     // just that customer names happen to render correctly either way.
     const report = buildReceivablesAgeing({
+      closedUncollected: new Prisma.Decimal(0),
       asOf,
       invoices: [
         inv({
@@ -571,7 +575,11 @@ describe('buildReceivablesAgeing (Process 33)', () => {
   });
 
   it('is empty (zeroed totals) when nothing is outstanding', () => {
-    const report = buildReceivablesAgeing({ asOf, invoices: [] });
+    const report = buildReceivablesAgeing({
+      closedUncollected: new Prisma.Decimal(0),
+      asOf,
+      invoices: [],
+    });
     expect(report.rows).toEqual([]);
     expect(report.totals).toEqual({
       current: '0.000',
@@ -587,6 +595,7 @@ describe('buildReceivablesAgeing (Process 33)', () => {
 
   it('normalises the asOf output to UTC midnight', () => {
     const report = buildReceivablesAgeing({
+      closedUncollected: new Prisma.Decimal(0),
       asOf: new Date('2026-09-03T14:22:00.000Z'),
       invoices: [],
     });

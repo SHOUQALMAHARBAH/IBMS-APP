@@ -64,6 +64,14 @@ export const NOTIFICATION_KINDS = [
   // MODULE 8, decision 241/5 — papers uploaded in a form and not saved; ONE item for each form.
   'unsaved_paper_waiting',
   'unsaved_paper_deletion_near',
+  // MODULE 8 — the money that is not the office's.
+  'remittance_due',
+  'cheque_due',
+  'cheque_returned',
+  'claim_money_held',
+  'refund_to_pay',
+  'money_difference_open',
+  'debt_closure_waiting',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -208,6 +216,13 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   import_rows_deletion_near: 'm11NotifImportRowsDeletion',
   unsaved_paper_waiting: 'unsavedPaperNotifWaiting',
   unsaved_paper_deletion_near: 'unsavedPaperNotifDeletion',
+  remittance_due: 'm8NotifRemittanceDue',
+  cheque_due: 'm8NotifChequeDue',
+  cheque_returned: 'm8NotifChequeReturned',
+  claim_money_held: 'm8NotifClaimMoneyHeld',
+  refund_to_pay: 'm8NotifRefundToPay',
+  money_difference_open: 'm8NotifDifferenceOpen',
+  debt_closure_waiting: 'm8NotifClosureWaiting',
 };
 
 /**

@@ -1,3 +1,4 @@
+import { MoneyAlertService } from '../finance/money-alert.service';
 import { Injectable } from '@nestjs/common';
 import { NotificationRepository } from '../../repositories/notification.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
@@ -62,6 +63,8 @@ export class NotificationService {
     private readonly erasures: ErasureRepository,
     private readonly deletions: RecordDeletionRepository,
     private readonly unsavedPapers: UnsavedPaperRepository,
+    /** Module 8 — a service, because «near its day» is a law's row on the office's calendar. */
+    private readonly money: MoneyAlertService,
   ) {}
 
   async list(user: AuthenticatedUser): Promise<{
@@ -425,6 +428,14 @@ export class NotificationService {
         return this.vacancies.actsAfterTheTerm();
       case 'suspicion_report_new':
         return this.repo.countSuspicionReportsAwaitingDecision();
+      case 'remittance_due':
+      case 'cheque_due':
+      case 'cheque_returned':
+      case 'claim_money_held':
+      case 'refund_to_pay':
+      case 'money_difference_open':
+      case 'debt_closure_waiting':
+        return this.money.count(kind);
       default:
         return Promise.resolve(0);
     }

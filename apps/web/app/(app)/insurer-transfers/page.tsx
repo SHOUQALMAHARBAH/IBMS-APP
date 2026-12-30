@@ -1,5 +1,7 @@
 'use client';
 
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -14,8 +16,20 @@ import { InsurerTransferBoard } from '../../../components/finance/InsurerTransfe
  * Reached from the finance menu by whoever holds `remittance.record`, the code both routes ask for.
  */
 export default function InsurerTransfersPage() {
+  return (
+    <Suspense fallback={null}>
+      <InsurerTransfersScreen />
+    </Suspense>
+  );
+}
+
+function InsurerTransfersScreen() {
   const { user } = useAuth();
   const { t } = useLanguage();
+  const address = useSearchParams();
+  // The bell's link opens on what it counted; «اعرض كل الأقساط» lifts it for this visit.
+  const [liftedFor, setLiftedFor] = useState<string | null>(null);
+  const arrival = address.toString();
   if (!user) return null;
 
   return (
@@ -31,7 +45,10 @@ export default function InsurerTransfersPage() {
           tabStripLabel={t('m8TrHeading')}
           data-testid="insurer-transfers-page"
         >
-          <InsurerTransferBoard />
+          <InsurerTransferBoard
+            pressingOnly={address.has('due') && liftedFor !== arrival}
+            onShowAll={() => setLiftedFor(arrival)}
+          />
         </SettingsPage>
       ) : (
         <ErrorState
