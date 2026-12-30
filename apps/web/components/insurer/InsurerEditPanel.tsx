@@ -24,7 +24,7 @@ import {
   type RatingScale,
 } from '../../lib/provider/office-registration-api';
 import { insurerCheckboxRowStyle, insurerFieldLabelStyle } from './insurer.styles';
-import { WEEKDAY_KEYS } from '../../lib/calendar/weekday-words';
+import { restDayWords, WEEKDAY_KEYS } from '../../lib/calendar/weekday-words';
 
 /**
  * CORRECTING AN INSURER RECORD — the first and only caller of `updateInsurer`.
@@ -175,6 +175,8 @@ export function InsurerEditPanel({
    * recorded falls back to the office's days when its response time is counted, and the detail
    * page says so; ticking nothing here leaves it that way.
    */
+  /** The week the company wrote on its own card: this office's own is not used while it stands. */
+  const statedByCompany = insurer.linkedCompany?.restDays ?? [];
   const [restDays, setRestDays] = useState<number[]>(() => [...insurer.restDays]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -341,27 +343,38 @@ export function InsurerEditPanel({
       {textField('companyCorrespondenceAddress', 'insDetailAddressLabel')}
       {/* ⛔ TICK BOXES AND NOT A `Field` — a checkbox reads as its label's subject only when the
           words sit beside it, which is the call `/settings/working-calendar` records. */}
-      <fieldset data-insurer-rest-days="">
-        <legend>{t('insDetailRestDaysLabel')}</legend>
-        <p style={editIntroStyle}>{t('insRestDaysHint')}</p>
-        {WEEKDAY_KEYS.map((key, day) => (
-          <label key={key} style={insurerCheckboxRowStyle}>
-            <input
-              type="checkbox"
-              name={`restDay-${day}`}
-              checked={restDays.includes(day)}
-              onChange={(e) =>
-                setRestDays((prev) =>
-                  e.target.checked
-                    ? [...prev, day].sort((a, b) => a - b)
-                    : prev.filter((d) => d !== day),
-                )
-              }
-            />
-            {t(key)}
-          </label>
-        ))}
-      </fieldset>
+      {statedByCompany.length > 0 ? (
+        <div data-insurer-rest-days="by-company">
+          <strong>{t('insDetailRestDaysLabel')}</strong>
+          <p style={editIntroStyle}>
+            {t('m19OiRestDaysByCompany', {
+              الأيام: restDayWords(statedByCompany, t),
+            })}
+          </p>
+        </div>
+      ) : (
+        <fieldset data-insurer-rest-days="">
+          <legend>{t('insDetailRestDaysLabel')}</legend>
+          <p style={editIntroStyle}>{t('insRestDaysHint')}</p>
+          {WEEKDAY_KEYS.map((key, day) => (
+            <label key={key} style={insurerCheckboxRowStyle}>
+              <input
+                type="checkbox"
+                name={`restDay-${day}`}
+                checked={restDays.includes(day)}
+                onChange={(e) =>
+                  setRestDays((prev) =>
+                    e.target.checked
+                      ? [...prev, day].sort((a, b) => a - b)
+                      : prev.filter((d) => d !== day),
+                  )
+                }
+              />
+              {t(key)}
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       <InsurerLinesPick lines={lines} value={lineIds} onChange={setLineIds} />
 

@@ -4,7 +4,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { isPermissionRefused } from '../../../../lib/auth/api-client';
 import { useAuth } from '../../../../lib/auth/auth-context';
-import { hasPermission } from '../../../../lib/auth/permissions';
+import {
+  hasAnyPermission,
+  hasPermission,
+} from '../../../../lib/auth/permissions';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { formatDateTime } from '../../../../lib/i18n/format';
 import { useLanguage } from '../../../../lib/i18n/language-context';
@@ -29,8 +32,10 @@ import {
   type BadgeTone,
 } from '../../../../components/ui';
 import { usePublishRecordTrail } from '../../../../components/app/record-trail';
+import { OpenForUnsavedPaper } from '../../../../components/paper/OfferedPapers';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { CompanyApplicationPane } from '../../../../components/gate/CompanyApplicationPane';
+import { CompanyIssuancePane } from '../../../../components/gate/CompanyIssuancePane';
 import { CompanyHistoryPane } from '../../../../components/gate/CompanyHistoryPane';
 import { CompanyPricingPane } from '../../../../components/gate/CompanyPricingPane';
 import { CompanyQuestionsPane } from '../../../../components/gate/CompanyQuestionsPane';
@@ -77,14 +82,26 @@ const TONE: Record<GateRequestState, BadgeTone> = {
   DECLINED: 'neutral',
   EXPIRED: 'warning',
   CANCELLED: 'neutral',
+  ISSUANCE_PENDING: 'info',
+  POLICY_ISSUED: 'info',
+  SENT_TO_BROKER: 'info',
+  COMPLETED: 'success',
 };
+/** From the customer's choice on, the request has a policy to issue or one already issued. */
+const HAS_ISSUANCE: readonly GateRequestState[] = [
+  'SELECTED',
+  'ISSUANCE_PENDING',
+  'POLICY_ISSUED',
+  'SENT_TO_BROKER',
+  'COMPLETED',
+];
 
 /**
  * 🔴 MODULE 19, PART 1 — ONE REQUEST AS THE INSURANCE COMPANY READS IT (brief items 11 to 17).
  *
- * Five tabs, and each is a thing the company does or reads: the request as it left the office,
- * the questions asked of the office and their answers, the price and its approval, the insurance
- * application, and the history with the company's own internal notes.
+ * Each tab is a thing the company does or reads: the request as it left the office, the questions
+ * asked of the office and their answers, the price and its approval, the insurance application, from
+ * the customer's choice on the policy itself, and the history with the company's own internal notes.
  *
  * ⚠️ OPENING THIS PAGE IS ITSELF RECORDED. `GET /company-gate/requests/:id` stamps the first look
  * once, and the office's line follows it — so there is one read of the request per visit, here,
@@ -93,7 +110,8 @@ const TONE: Record<GateRequestState, BadgeTone> = {
  * ⛔ EACH CODE GATES ITS OWN CONTROLS AND NOTHING ELSE: `gate.request.handle` the moves, the
  * decline, the questions and the notes; `gate.quotation.prepare` and `gate.quotation.approve` the
  * two halves of a price; `gate.application.handle` the application. A reader holding only
- * `gate.request.read` is shown all five tabs and not one button.
+ * `gate.request.read` is shown every tab and not one button. `gate.policy.issue` issues, answers a
+ * change and sends a file again; a medical paper is opened by `gate.medical-document.read` alone.
  */
 export default function CompanyGateRequestPage() {
   const router = useRouter();
@@ -105,6 +123,17 @@ export default function CompanyGateRequestPage() {
   const canPrepare = hasPermission(user, 'gate.quotation.prepare');
   const canApprove = hasPermission(user, 'gate.quotation.approve');
   const canApplication = hasPermission(user, 'gate.application.handle');
+  const canIssue = hasPermission(user, 'gate.policy.issue');
+  const canOpenMedical = hasPermission(user, 'gate.medical-document.read');
+  const canReadIssuance = hasAnyPermission(user, [
+    'gate.policy.issue',
+    'gate.request.read',
+  ]);
+  const canOpenPapers = hasAnyPermission(user, [
+    'gate.request.read',
+    'gate.request.handle',
+    'gate.policy.issue',
+  ]);
 
   const [detail, setDetail] = useState<CompanyGateDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -127,11 +156,23 @@ export default function CompanyGateRequestPage() {
               'gate.quotation.prepare',
               'gate.quotation.approve',
               'gate.application.handle',
+              'gate.policy.issue',
             ])
           : actionErrorText(err, t, 'm19CoDLoadError'),
       );
     }
   }, [requestId, t]);
+
+  /** What the policy's own acts moved on the request. A failed read keeps what is on the screen. */
+  const refresh = useCallback(() => {
+    void (async () => {
+      try {
+        setDetail(await companyGetRequest(requestId));
+      } catch {
+        // The act itself was said where it was made; the next visit reads the request again.
+      }
+    })();
+  }, [requestId]);
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -181,6 +222,9 @@ export default function CompanyGateRequestPage() {
       label: t('m19CoDTabApplication'),
       count: applications.length,
     },
+    ...(canReadIssuance && HAS_ISSUANCE.includes(state)
+      ? [{ key: 'issuance', label: t('m19CiTab'), count: null }]
+      : []),
     { key: 'history', label: t('m19CoDTabHistory'), count: null },
   ];
   const activeTab = tabs.some((item) => item.key === tab) ? tab : 'request';
@@ -190,7 +234,9 @@ export default function CompanyGateRequestPage() {
   return (
     <main style={pageStackStyle}>
       {loadError ? <ErrorState title={loadError} /> : null}
-      {detail === null && loadError === null ? <SkeletonList label={t('commonLoading')} /> : null}
+      {detail === null && loadError === null ? (
+        <SkeletonList label={t('commonLoading')} />
+      ) : null}
       {detail ? (
         <RecordPage
           data-testid="company-gate-record"
@@ -272,6 +318,11 @@ export default function CompanyGateRequestPage() {
           onSelectTab={setTab}
           tabStripLabel={detail.requestNumber}
         >
+          <OpenForUnsavedPaper
+            onArrive={(address) => {
+              if (address.get('tab') === 'issuance') setTab('issuance');
+            }}
+          />
           {activeTab === 'request' ? (
             <CompanyRequestPane detail={detail} />
           ) : null}
@@ -279,6 +330,8 @@ export default function CompanyGateRequestPage() {
             <CompanyQuestionsPane
               detail={detail}
               canHandle={canHandle}
+              canOpenPapers={canOpenPapers}
+              canOpenMedical={canOpenMedical}
               onChanged={setDetail}
             />
           ) : null}
@@ -295,6 +348,14 @@ export default function CompanyGateRequestPage() {
               detail={detail}
               canHandle={canApplication}
               onChanged={setDetail}
+            />
+          ) : null}
+          {activeTab === 'issuance' ? (
+            <CompanyIssuancePane
+              detail={detail}
+              canIssue={canIssue}
+              canOpenMedical={canOpenMedical}
+              onMoved={refresh}
             />
           ) : null}
           {activeTab === 'history' ? (

@@ -243,6 +243,9 @@ export default function InsurerDetailPage() {
     return <main style={pageStackStyle}>{t('insListLoading')}</main>;
 
   const dash = t('insDetailEmptyField');
+  // The week the company stated itself counts before the one this office typed (decision 200/2).
+  const stated = insurer.linkedCompany?.restDays ?? [];
+  const restDaysInUse = stated.length > 0 ? stated : insurer.restDays;
   const field = (
     labelKey: TranslationKey,
     value: string | null,
@@ -563,8 +566,8 @@ export default function InsurerDetailPage() {
                */}
               {field(
                 'insDetailRestDaysLabel',
-                insurer.restDays.length > 0
-                  ? restDayWords(insurer.restDays, t)
+                restDaysInUse.length > 0
+                  ? restDayWords(restDaysInUse, t)
                   : t('insDetailRestDaysUnknown'),
               )}
               {field(

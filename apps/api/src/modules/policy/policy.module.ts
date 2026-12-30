@@ -112,6 +112,6 @@ import { BranchStampService } from '../../common/branch-stamp.service';
     OrganizationRepository,
     PiPolicyRepository,
   ],
-  exports: [PolicyContractService, PolicyRepository],
+  exports: [PolicyContractService, PolicyRepository, PolicyService],
 })
 export class PolicyModule {}

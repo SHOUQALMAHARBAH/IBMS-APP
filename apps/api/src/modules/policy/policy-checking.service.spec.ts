@@ -73,6 +73,7 @@ function makeDeps(opts: Opts = {}) {
     customerId: 'cust-1',
     insurerId: 'ins-1',
     policyNumber: 'POL-1',
+    gatePolicyId: null,
     insuranceLine: 'Property All Risks',
     status: state.status,
     placedByUserId:

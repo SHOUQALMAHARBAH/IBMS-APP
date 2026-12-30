@@ -250,6 +250,33 @@ export class PaperService {
     };
   }
 
+  /**
+   * MODULE 19, PART 2 — a paper that reached this organization through the insurer's portal, kept in its own
+   * store as this person's unfiled paper. The act that follows files it like any other.
+   */
+  async take(
+    paper: {
+      fileName: string;
+      contentType: string;
+      bytes: Uint8Array;
+      encryptionKeyId: string;
+    },
+    actorId: string,
+  ): Promise<string> {
+    const stored = await this.prisma.client.$transaction((tx) =>
+      storeUploadedFile(tx, {
+        category: 'UNFILED_PAPER',
+        classification: 'HIGHLY_CONFIDENTIAL',
+        fileName: paper.fileName,
+        contentType: paper.contentType,
+        bytes: Buffer.from(paper.bytes),
+        encryptionKeyId: paper.encryptionKeyId,
+        uploadedByUserId: actorId,
+      }),
+    );
+    return stored.id;
+  }
+
   async keepCopy(
     paperId: string,
     category: DocumentCategory,

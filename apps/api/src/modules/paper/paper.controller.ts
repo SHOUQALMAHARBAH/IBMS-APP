@@ -46,6 +46,9 @@ export class PaperController {
     'dpia-assessment.sign',
     // MODULE 18 item 4 — the insurer's renewal notice, as it arrived.
     'renewal.notice.record',
+    // MODULE 19, PART 2 — papers that cross between an office and a company.
+    'rfq.insurer.update',
+    'gate.policy.issue',
     // MODULE 8 — a notice to an insurer, a proof the customer signed, a cheque's picture, his consent.
     'receipt.record',
     'cheque.record',
@@ -80,6 +83,9 @@ export class PaperController {
     'consent.manage',
     'dpia-assessment.sign',
     'renewal.notice.record',
+    // MODULE 19, PART 2 — a paper left behind in an answer to a company, or in the company's own form.
+    'rfq.insurer.update',
+    'gate.policy.issue',
     // MODULE 8 — a notice to an insurer, a proof the customer signed, a cheque's picture, his consent.
     'receipt.record',
     'cheque.record',
@@ -112,6 +118,9 @@ export class PaperController {
     'dpia-assessment.sign',
     // MODULE 18 item 4 — the insurer's renewal notice, as it arrived.
     'renewal.notice.record',
+    // MODULE 19, PART 2 — papers that cross between an office and a company.
+    'rfq.insurer.update',
+    'gate.policy.issue',
     // MODULE 8 — a notice to an insurer, a proof the customer signed, a cheque's picture, his consent.
     'receipt.record',
     'cheque.record',

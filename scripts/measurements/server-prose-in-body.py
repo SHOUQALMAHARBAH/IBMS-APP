@@ -431,6 +431,13 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "DOM element ids for `aria-describedby`. Built by this component, never from the api.",
         ),
     },
+    os.path.join("components", "gate", "CompanyChanges.tsx"): {
+        "list.items": (
+            VOCABULARY,
+            "The perils and extensions an office asks an insurance company to add or remove, in the "
+            "words of the line's own lists. Names, drawn one per line; never a sentence the api wrote.",
+        ),
+    },
     os.path.join("lib", "admin", "permission-descriptions-input.ts"): {
         "lines": (VOCABULARY, "A local build-up of text this module composes for an export."),
         "blocks": (VOCABULARY, "As `lines` — composed here, not received."),

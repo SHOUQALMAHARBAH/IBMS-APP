@@ -18,6 +18,7 @@ import {
   cgTightStackStyle,
   cgVerbatimStyle,
 } from './company-gate.styles';
+import { EVENT_REASON } from './company-words';
 import { useGateAct } from './use-gate-act';
 
 /**
@@ -80,7 +81,11 @@ export function CompanyHistoryPane({
               <strong>{event?.toStateLabelAr ?? event.toState}</strong>
               {(event?.reason ?? null) !== null ? (
                 <span>
-                  <bdi>{t('m19CoHiReason', { السبب: event.reason ?? '' })}</bdi>
+                  <bdi>
+                    {EVENT_REASON[event.reason ?? '']
+                      ? t(EVENT_REASON[event.reason ?? ''])
+                      : t('m19CoHiReason', { السبب: event.reason ?? '' })}
+                  </bdi>
                 </span>
               ) : null}
               {(event?.message ?? null) !== null ? (

@@ -269,6 +269,8 @@ function makeDeps(opts: Opts = {}) {
     countForActor,
     createIssuanceArtifacts,
     attachDocuments,
+    // Module 19 — nothing in this file came from the company through the portal.
+    arrivedFromTheCompany: vi.fn().mockResolvedValue(false),
   } as unknown as PolicyRepository;
 
   const findOpportunityById = vi.fn().mockResolvedValue({
@@ -316,6 +318,7 @@ function makeDeps(opts: Opts = {}) {
   const recommendations = {
     findByOpportunityId: findRecommendationByOpportunityId,
     findAcceptedCoverageForOpportunity,
+    findAmendedQuotation: vi.fn().mockResolvedValue(null),
   } as unknown as RecommendationRepository;
 
   const findClientDecisionByOpportunityId = vi

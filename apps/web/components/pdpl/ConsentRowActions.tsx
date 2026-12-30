@@ -37,7 +37,8 @@ export function ConsentRowActions({
      `consent.manage` may not act at all — so the cell says so with the declared em dash rather
      than drawing two controls whose press can only fail. */
   /* OWNER DECISION 242/4 — a consent whose signed paper the office holds says so here, on every
-     list, and opens it. It outlives a withdrawal: the paper is the proof of what was agreed. */
+     list, and opens it. It outlives a withdrawal: the paper is the proof of what was agreed. One
+     an erasure emptied is said to be erased, with nothing to open. */
   const signedPaper =
     canManage && record.hasSignedPaper ? (
       <OpenPaperButton
@@ -47,6 +48,10 @@ export function ConsentRowActions({
         fetchPaper={() => downloadConsentSignedPaper(record.id)}
         testId={`consent-signed-paper-open-${record.id}`}
       />
+    ) : record.signedPaperErased ? (
+      <span data-testid={`consent-signed-paper-erased-${record.id}`}>
+        {t('m18bConsentSignedPaperErased')}
+      </span>
     ) : null;
 
   if (!canManage || !record.isActive) {

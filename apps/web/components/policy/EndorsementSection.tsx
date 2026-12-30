@@ -6,7 +6,11 @@ import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { sectionIntroStyle } from './policy-section.styles';
 import { Button, EmptyState, SkeletonList } from '../ui';
 import { CancellationRequestPanel } from './CancellationRequestPanel';
-import { contractActionsStyle, contractQuietStyle } from './contract.styles';
+import {
+  contractActionsStyle,
+  contractCardActionsStyle,
+  contractQuietStyle,
+} from './contract.styles';
 import { EndorsementRequestPanel } from './EndorsementRequestPanel';
 import { OpenForUnsavedPaper } from '../paper/OfferedPapers';
 import { endorsementChangeTypeWord } from '../../lib/i18n/stored-value-words';
@@ -37,6 +41,12 @@ import { formatDate, formatMoney } from '../../lib/i18n/format';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { sharePercentText } from '../../lib/policy/policy-issuance-form';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { OfficeChangeAnswer } from '../gate/OfficeChangeAnswer';
+import {
+  officeSendChange,
+  officeStatedOnPolicy,
+  type OfficeGateChange,
+} from '../../lib/gate/gate-policy-office-api';
 import { useScreeningWarningGate } from '../module15/ScreeningWarningGate';
 
 interface Props {
@@ -79,6 +89,8 @@ function nextAction(
   t: (key: TranslationKey) => string,
   /** Part 4 — sent only on the refund approval, and only when the screen asked for it. */
   combinedDutyReason?: string,
+  /** Module 19 part 2 — the company issued this policy through the portal, and answers there. */
+  throughPortal = false,
 ):
   | {
       label: string;
@@ -93,6 +105,11 @@ function nextAction(
   switch (e.status) {
     case 'REQUESTED':
     case 'SUBMITTED_TO_INSURER':
+      if (throughPortal) {
+        return canManage && e.status === 'REQUESTED'
+          ? { label: t('m19OiSendChange'), run: () => officeSendChange(e.id) }
+          : null;
+      }
       return canManage
         ? { label: t('endorsementAdvanceButton'), run: () => advanceEndorsement(e.id) }
         : null;
@@ -155,6 +172,10 @@ export function EndorsementSection({
     Record<string, string>
   >({});
 
+  /* What the company answered. Its own read: without it the endorsements are shown as they were. */
+  const [changes, setChanges] = useState<OfficeGateChange[]>([]);
+  const [changesError, setChangesError] = useState(false);
+
   const load = useCallback(async () => {
     try {
       const policies = await listPoliciesForOpportunity(opportunityId);
@@ -162,6 +183,14 @@ export function EndorsementSection({
       setPolicy(p);
       setRows(p ? await listEndorsementsForPolicy(p.id) : []);
       setLoadError(null);
+      if (p?.gatePolicyId) {
+        try {
+          setChanges((await officeStatedOnPolicy(p.id))?.changes ?? []);
+          setChangesError(false);
+        } catch {
+          setChangesError(true);
+        }
+      }
     } catch (err) {
       setPolicy(null);
       setRows([]);
@@ -210,6 +239,7 @@ export function EndorsementSection({
   }
 
   const canRaise = canManage && policy.status === 'ACTIVE';
+  const fromPortal = Boolean(policy.gatePolicyId);
 
   return (
     <section>
@@ -251,6 +281,11 @@ export function EndorsementSection({
           {loadError}
         </p>
       ) : null}
+      {changesError ? (
+        <p role="alert" style={errorStyle}>
+          {t('m19OiLoadError')}
+        </p>
+      ) : null}
       {formError ? (
         <p role="alert" style={errorStyle}>
           {formError}
@@ -279,7 +314,9 @@ export function EndorsementSection({
             canApproveRefund,
             t,
             needsDeclaration ? declaration : undefined,
+            fromPortal,
           );
+          const change = changes.find((c) => c.officeEndorsementId === e.id);
           const declarationTooShort =
             needsDeclaration && declaration.trim().length < 10;
           return (
@@ -367,6 +404,11 @@ export function EndorsementSection({
                   ? t('endorsementNewVersionOpened')
                   : t('endorsementNoVersionYet')}
               </p>
+              {change ? (
+                <OfficeChangeAnswer change={change} />
+              ) : fromPortal && e.status === 'SUBMITTED_TO_INSURER' ? (
+                <p style={contractQuietStyle}>{t('m19OiChangeWaits')}</p>
+              ) : null}
               <DiscardedNotice discard={e.discard} />
               {needsDeclaration && e.refund ? (
                 <div style={{ margin: '0.5rem 0', maxWidth: '32rem' }}>
@@ -399,6 +441,7 @@ export function EndorsementSection({
                   </p>
                 </div>
               ) : null}
+              <div style={contractCardActionsStyle}>
               {action && !e.discard ? (
                 <button
                   type="button"
@@ -434,6 +477,7 @@ export function EndorsementSection({
                 }
                 onDiscarded={load}
               />
+              </div>
             </div>
           );
         })

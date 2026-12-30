@@ -17,6 +17,7 @@ import type {
   RenewalNoticeChannel,
   RenewalOutcome,
   RenewalRequestState,
+  RenewalStatementKind,
   TermChange,
   TermKind,
 } from './renewal-api';
@@ -119,6 +120,12 @@ export const CHAIN_BREAK_WORD: Record<RenewalChainBreak, TranslationKey> = {
   ANOTHER_INSURER: 'm18rChainAnotherInsurer',
   GAP_IN_COVER: 'm18rChainGapInCover',
   DATE_NOT_RECORDED: 'm18rChainDateNotRecorded',
+};
+
+/** The two statements about a renewal, wherever they are shown. */
+export const STATEMENT_WORD: Record<RenewalStatementKind, TranslationKey> = {
+  RISK_CHANGED: 'renRiskChanged',
+  TERMS_WORSENED: 'renInsurerTermsWorsened',
 };
 
 export const END_NOTICE_KIND_WORD: Record<PolicyEndNoticeKind, TranslationKey> =

@@ -38,7 +38,7 @@ export function needsAnAnswer(check: IssuanceCheck): boolean {
   );
 }
 
-function PolicyFacts({ row }: { row: ResemblingPolicy }) {
+export function PolicyFacts({ row }: { row: ResemblingPolicy }) {
   const { t, language } = useLanguage();
   return (
     <div style={contractCardStyle} data-resembling-policy={row.id ?? ''}>

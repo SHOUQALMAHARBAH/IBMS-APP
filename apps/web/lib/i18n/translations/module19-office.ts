@@ -32,7 +32,7 @@ export const MODULE19_OFFICE = {
     m19OfAnswerError: 'تعذّر إرسال الجواب.',
     m19OfQuotations: 'عروض الشركة المعتمدة',
     m19OfQuotationLine:
-      'الإصدار {الإصدار} — رقم العرض {الرقم} — الإجمالي {الإجمالي} {العملة} — صالح حتى {التاريخ}',
+      'الإصدار {الإصدار} — رقم العرض {الرقم} — الإجمالي {الإجمالي} — صالح حتى {التاريخ}',
     m19OfQuotationNote:
       'وصل العرض من الشركة كما اعتمدته، ودخل المقارنة دون إعادة كتابة. لا يعدّله المكتب.',
     m19OfKindOriginal: 'عرض أول',
@@ -101,7 +101,7 @@ export const MODULE19_OFFICE = {
     m19OfAnswerError: 'Could not send the answer.',
     m19OfQuotations: 'The company’s approved quotations',
     m19OfQuotationLine:
-      'Version {الإصدار} — quotation no. {الرقم} — total {الإجمالي} {العملة} — valid until {التاريخ}',
+      'Version {الإصدار} — quotation no. {الرقم} — total {الإجمالي} — valid until {التاريخ}',
     m19OfQuotationNote:
       'The quotation arrived as the company approved it and entered the comparison with no retyping. The office does not edit it.',
     m19OfKindOriginal: 'First quotation',

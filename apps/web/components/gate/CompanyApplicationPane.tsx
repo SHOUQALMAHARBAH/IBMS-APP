@@ -2,7 +2,7 @@
 
 import { LtrOr } from '../ui/Ltr';
 import { useState } from 'react';
-import { formatDateTime } from '../../lib/i18n/format';
+import { formatDate, formatDateTime } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
   companyOpenApplication,
@@ -111,6 +111,27 @@ export function CompanyApplicationPane({
                   term: t('m19CoApSent'),
                   value: formatDateTime(application.sentAt, language),
                 },
+                ...(application.requestedStart && application.requestedEnd
+                  ? [
+                      {
+                        term: t('m19CiRequestedPeriod'),
+                        value: (
+                          <bdi>
+                            {t('m19CiPeriodValue', {
+                              من: formatDate(
+                                application.requestedStart,
+                                language,
+                              ),
+                              إلى: formatDate(
+                                application.requestedEnd,
+                                language,
+                              ),
+                            })}
+                          </bdi>
+                        ),
+                      },
+                    ]
+                  : []),
                 {
                   term: t('m19CoApOpened'),
                   value:

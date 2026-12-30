@@ -799,14 +799,22 @@ export class ClaimService {
       lossDate,
     });
     if (!coverage.ok) {
+      const said = coverageGapMessage(coverage.reason, {
+        lossDate,
+        expiryDate: policy.expiryDate,
+      });
+      if (coverage.reason === 'before_inception') {
+        throw new UnprocessableEntityException(
+          refusal('CLAIM_LOSS_BEFORE_COVER', said),
+        );
+      }
+      if (coverage.reason === 'after_cover_ended') {
+        throw new UnprocessableEntityException(
+          refusal('CLAIM_LOSS_AFTER_COVER', said),
+        );
+      }
       throw new UnprocessableEntityException(
-        refusal(
-          'DISCARD_RECORD_IS_COMMITTED',
-          coverageGapMessage(coverage.reason, {
-            lossDate,
-            expiryDate: policy.expiryDate,
-          }),
-        ),
+        refusal('CLAIM_LOSS_OUTSIDE_COVER', said),
       );
     }
 

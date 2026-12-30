@@ -473,7 +473,7 @@ export class DsrService {
       if (blocked.length > 0) {
         throw new UnprocessableEntityException(
           refusal(
-            'DISCARD_RECORD_IS_COMMITTED',
+            'DSR_BLOCKED_RECORDS_STOP_ERASURE',
             erasureRefusedWhileBlocked({ dsrId: id, blocked }),
           ),
         );

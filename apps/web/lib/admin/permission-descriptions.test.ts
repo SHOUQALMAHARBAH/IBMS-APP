@@ -271,6 +271,12 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'gate.application.handle',
   'gate.figures.read',
   'gate.pricing-mode.declare',
+  // MODULE 19 PART 2 — five more of a company's codes.
+  'gate.policy.issue',
+  'gate.medical-document.read',
+  'gate.renewal-notice.send',
+  'gate.receivable.record',
+  'gate.company-profile.manage',
   /*
    * EMPTY SINCE 2026-11-10, AND THAT IS AN APPROVAL RATHER THAN A CLEARED LIST.
    *

@@ -10,6 +10,7 @@ import type {
   RenewalLostReason,
   RenewalOutcome,
   RenewalRequestAnswer,
+  RenewalStatementKind,
   RenewalStatus,
   RenewalWindowLine,
 } from '@ibms/db';
@@ -51,7 +52,7 @@ const RENEWAL_CASE_INCLUDE = {
        * 🔴 WALK FINDING ن6 — THE ARABIC LINE NAME, WHICH WAS ALREADY STORED.
        *
        * `/renewal-cases` printed `Policy.insuranceLine`, the stored ENGLISH string, and the
-       * screen's own comment recorded why: «GET /renewal-cases sends no `insuranceLineAr`». All
+       * screen's own comment recorded why: the route sent no `insuranceLineAr`. All
        * 32 `InsuranceLine` rows on a seeded database carry `nameAr`, so the name existed and was
        * dropped at this join — the same shape as `namesForInsurerIds` returning half a pair.
        *
@@ -72,6 +73,8 @@ const RENEWAL_CASE_INCLUDE = {
   },
   lossRatio: true,
   insurerNotices: { orderBy: { recordedAt: 'desc' } },
+  // Newest first; one with no known day is older than this table, so it is the last.
+  statements: { orderBy: { at: { sort: 'desc', nulls: 'last' } } },
   opportunity: {
     select: {
       id: true,
@@ -233,24 +236,6 @@ export class RenewalCaseRepository {
     return this.prisma.client.renewalCase.findUnique({
       where: { policyId },
       include: RENEWAL_CASE_INCLUDE,
-    });
-  }
-
-  findMany(filter: {
-    customerId?: string;
-    policyId?: string;
-    status?: RenewalCase['status'];
-  }): Promise<RenewalCaseWithContext[]> {
-    return this.prisma.client.renewalCase.findMany({
-      where: {
-        policyId: filter.policyId,
-        status: filter.status,
-        ...(filter.customerId
-          ? { policy: { is: { customerId: filter.customerId } } }
-          : {}),
-      },
-      include: RENEWAL_CASE_INCLUDE,
-      orderBy: { triggeredAt: 'desc' },
     });
   }
 
@@ -643,8 +628,36 @@ export class RenewalCaseRepository {
     toldOn: Date;
     channel: ClaimNoticeChannel;
     recordedByUserId: string;
+    messageText?: string;
   }): Promise<PolicyEndNotice> {
     return this.prisma.client.policyEndNotice.create({ data });
+  }
+
+  /** What the ready message names (owner decision 243/2). His address leaves here encrypted. */
+  findPolicyForEndMessage(policyId: string) {
+    return this.prisma.client.policy.findUniqueOrThrow({
+      where: { id: policyId },
+      select: {
+        policyNumber: true,
+        organizationId: true,
+        ...INSURANCE_LINE_NAME_INCLUDE,
+        insurer: { select: INSURER_IDENTITY_SELECT },
+        customer: {
+          select: { id: true, legalName: true, contactEmailEnc: true },
+        },
+      },
+    });
+  }
+
+  async emailedEndNoticeOn(
+    policyId: string,
+    kind: PolicyEndNoticeKind,
+    day: Date,
+  ): Promise<boolean> {
+    const count = await this.prisma.client.policyEndNotice.count({
+      where: { policyId, kind, channel: 'EMAIL', toldOn: day },
+    });
+    return count > 0;
   }
 
   // ─── Item 6 — the renewal request of art. 29/ج ───────────────────────────────────────────
@@ -826,10 +839,44 @@ export class RenewalCaseRepository {
     });
   }
 
-  setInsurerTermsWorsened(id: string): Promise<RenewalCase> {
-    return this.prisma.client.renewalCase.update({
-      where: { id },
-      data: { insurerTermsWorsened: true },
+  // ─── Item 7 — what asks for new quotations: stated, and withdrawn (owner decision 243/3) ─
+
+  /**
+   * Raises or lowers the flag and writes the row that says who did, together or not at all. The
+   * conditional write is the race gate: of two people one writes, and `null` tells the other that
+   * nothing was his to change — already so, or the renewal has ended.
+   */
+  async writeStatement(
+    id: string,
+    statement: {
+      kind: RenewalStatementKind;
+      act: 'STATED' | 'WITHDRAWN';
+      byUserId: string;
+      reason?: string;
+      fromNoticeId?: string;
+    },
+    openStatuses: readonly RenewalStatus[],
+  ): Promise<RenewalCase | null> {
+    const flag =
+      statement.kind === 'TERMS_WORSENED'
+        ? 'insurerTermsWorsened'
+        : 'riskChangedSinceLastRenewal';
+    const raised = statement.act === 'STATED';
+    return this.prisma.client.$transaction(async (tx) => {
+      const { count } = await tx.renewalCase.updateMany({
+        where: {
+          id,
+          [flag]: !raised,
+          outcome: null,
+          status: { in: [...openStatuses] },
+        },
+        data: { [flag]: raised },
+      });
+      if (count === 0) return null;
+      await tx.renewalStatement.create({
+        data: { renewalCaseId: id, ...statement },
+      });
+      return tx.renewalCase.findUniqueOrThrow({ where: { id } });
     });
   }
 
@@ -911,17 +958,5 @@ export class RenewalCaseRepository {
       select: { id: true, fullName: true },
     });
     return new Map(rows.map((row) => [row.id, row.fullName]));
-  }
-
-  /** Set the two re-marketing trigger flags. Plain field writes — neither is
-   * a status, so neither goes through the workflow engine. */
-  updateFlags(
-    id: string,
-    data: {
-      riskChangedSinceLastRenewal?: boolean;
-      insurerTermsWorsened?: boolean;
-    },
-  ): Promise<RenewalCase> {
-    return this.prisma.client.renewalCase.update({ where: { id }, data });
   }
 }

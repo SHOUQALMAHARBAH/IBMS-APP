@@ -56,6 +56,12 @@ export const contractActionsStyle: CSSProperties = {
   gap: 'var(--space-2)',
 };
 
+/** The acts at the foot of a card, apart from the facts above them. */
+export const contractCardActionsStyle: CSSProperties = {
+  ...contractActionsStyle,
+  marginBlockStart: 'var(--space-3)',
+};
+
 export const documentRowStyle: CSSProperties = {
   display: 'flex',
   gap: '0.4rem',

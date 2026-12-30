@@ -50,8 +50,8 @@ const TONE: Record<RenewalRequestState, BadgeTone> = {
  * sent. A refusal that arrived after the last day is shown as LATE, beside the state it could not
  * undo.
  *
- * ⛔ The screen says in so many words that the system issues nothing by itself: «يُعدّ الطلب
- * مقبولاً» is a state to read, never a policy.
+ * ⛔ The screen says in so many words that the system issues nothing by itself: «يُعتبر الطلب
+ * مقبولاً حكماً» is a state to read, never a policy.
  */
 export function RenewalRequestSection({
   record,

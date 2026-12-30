@@ -87,6 +87,10 @@ export interface InsurerView {
     name: string;
     commercialRegistrationNo: string | null;
     nationalEstablishmentNo: string | null;
+    /** What the company wrote on its own card and the office's own columns have no place for. */
+    quotationEmail: string | null;
+    claimsEmail: string | null;
+    restDays: number[];
   } | null;
   /** Whether this office may still EDIT the local company columns. FALSE once linked — the company's
    *  own record answers, and letting an office type over it would recreate the second source of truth
@@ -198,6 +202,9 @@ export function deriveInsurerView(row: InsurerRecord): InsurerView {
               row.insuranceCompany.commercialRegistrationNo ?? null,
             nationalEstablishmentNo:
               row.insuranceCompany.nationalEstablishmentNo ?? null,
+            quotationEmail: row.insuranceCompany.quotationEmail ?? null,
+            claimsEmail: row.insuranceCompany.claimsEmail ?? null,
+            restDays: row.insuranceCompany.companyRestDays ?? [],
           },
     officeMayEditCompanyFacts: mayEdit,
     officeRecorded: mayEdit

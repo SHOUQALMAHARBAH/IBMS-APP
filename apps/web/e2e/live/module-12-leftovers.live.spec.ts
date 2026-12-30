@@ -244,11 +244,12 @@ test.describe('live — module 12: what was left from modules 15 and 3', () => {
     }>('compliance', '/kyc-records?page=0&pageSize=50');
     let unchecked: string | undefined;
     for (const file of queue.items) {
-      const { body } = await getJson<{ levelDetermined?: boolean }>(
-        'compliance',
-        `/risk-rating-reviews?kycRecordId=${file.id}`,
-      );
-      if (body.levelDetermined === false) {
+      const { body } = await getJson<{
+        level: string | null;
+        levelDetermined?: boolean;
+      }>('compliance', `/risk-rating-reviews?kycRecordId=${file.id}`);
+      // A file sent and not screened yet has no level at all; it is not this act's file either.
+      if (body.level !== null && body.levelDetermined === false) {
         unchecked = file.customerId;
         break;
       }

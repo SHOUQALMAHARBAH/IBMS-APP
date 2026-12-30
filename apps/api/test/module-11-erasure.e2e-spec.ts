@@ -64,6 +64,7 @@ const MANAGER = [
   'customer.360-view.read',
   'legal-hold.manage',
   'policy.read',
+  'consent.manage',
 ] as const;
 
 let app: INestApplication<App>;
@@ -921,6 +922,168 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
     });
     expect(open).toBe(0);
   });
+
+  it('and the same for a lead who never became a customer: his row, his prospect file, his consent, its signed paper and a hand-over are erased again', async () => {
+    const old = yearsAgo(2);
+    const lead = `سعد المزروع ${RUN}`;
+    const phone = `+96278${String(Date.now()).slice(-7)}`;
+    const by = manager.userId;
+    const { id: leadId } = await rawPrisma.lead.create({
+      data: {
+        organizationId: A,
+        fullName: lead,
+        source: 'referral',
+        ownerUserId: by,
+        contactPhone: phone,
+        contactEmail: `lead-${phone.slice(1)}@ibms.test`,
+        firstContactAt: old,
+        createdAt: old,
+      },
+    });
+    await rawPrisma.prospect.create({
+      data: {
+        organizationId: A,
+        leadId,
+        companyName: `مؤسسة ${lead}`,
+        contactPerson: lead,
+        salesOwnerUserId: by,
+        createdAt: old,
+        updatedAt: old,
+      },
+    });
+    const paper = Buffer.from(`موافقة موقّعة من ${lead}`, 'utf8');
+    // The paper names nobody by itself: it stands because his consent names it, in one transaction.
+    const paperId = await rawPrisma.$transaction(async (tx) => {
+      const { id } = await tx.document.create({
+        data: {
+          organizationId: A,
+          category: 'CUSTOMER_PAPER',
+          classification: 'CONFIDENTIAL',
+          fileName: `${lead}.pdf`,
+          storageRef: 'db:documentContent/planted',
+          uploadedByUserId: by,
+          content: {
+            create: {
+              organizationId: A,
+              bytes: new Uint8Array(paper),
+              byteSize: paper.byteLength,
+              contentType: 'application/pdf',
+              sha256: createHash('sha256').update(paper).digest('hex'),
+            },
+          },
+        },
+        select: { id: true },
+      });
+      await tx.consentRecord.create({
+        data: {
+          organizationId: A,
+          leadId,
+          purpose: 'MARKETING',
+          isMarketing: true,
+          granted: true,
+          consentTextVersion: 'v1',
+          statedPurpose: `عروض لـ${lead}`,
+          signedPaperDocumentId: id,
+          createdAt: old,
+        },
+      });
+      return id;
+    });
+    // OWNER DECISION 242/4 — what the consent’s row says of its paper, and whether it opens.
+    const paperSaid = async () => {
+      const [consent] = await ok<
+        { id: string; hasSignedPaper: boolean; signedPaperErased: boolean }[]
+      >('get', `/consent-records?leadId=${leadId}`, manager);
+      const opened = await call(
+        'get',
+        `/consent-records/${consent.id}/signed-paper`,
+        manager,
+      );
+      return [consent.hasSignedPaper, consent.signedPaperErased, opened.status];
+    };
+    expect(await paperSaid()).toEqual([true, false, 200]);
+    await rawPrisma.ownerTransfer.create({
+      data: {
+        organizationId: A,
+        recordKind: 'LEAD',
+        recordId: leadId,
+        fromUserId: by,
+        toUserId: clerk.userId,
+        transferredByUserId: by,
+        reason: `طلب ${lead} موظفاً آخر`,
+        at: old,
+        acknowledgedAt: old,
+      },
+    });
+    const planted = [
+      'ConsentRecord',
+      'Document',
+      'DocumentContent',
+      'Lead',
+      'OwnerTransfer',
+      'Prospect',
+    ];
+    expect(await whereIs(lead)).toEqual(planted);
+
+    const named = await ok<Batch>('post', '/disposal-batches', manager, {
+      leadIds: [leadId],
+    });
+    await ok('post', `/disposal-batches/${named.id}/manager-approve`, manager);
+    await ok('post', `/disposal-batches/${named.id}/dpo-approve`, officer);
+    const older = await copyOf(leadId);
+    older.set('Document', (await copyOf(paperId)).get('Document')!);
+    older.set(
+      'DocumentContent',
+      (
+        await rawPrisma.$queryRawUnsafe<{ j: unknown }[]>(
+          `SELECT to_jsonb(x) AS j FROM "DocumentContent" x WHERE x."documentId" = $1`,
+          paperId,
+        )
+      ).map((r) => r.j),
+    );
+    await approvedDaysAgo(named.id, 8);
+    expect(
+      await ok<Batch>('post', `/disposal-batches/${named.id}/execute`, officer),
+    ).toMatchObject({ status: 'EXECUTED' });
+    expect(await whereIs(lead)).toEqual([]);
+    expect(await whereIs(phone)).toEqual([]);
+    // The consent stays and says that its paper was erased; there is nothing to open.
+    expect(await paperSaid()).toEqual([false, true, 404]);
+
+    const { lines } = readLedger(
+      await readFile(process.env.ERASURE_LEDGER_PATH as string, 'utf8'),
+    );
+    expect(lines).toContainEqual(
+      expect.objectContaining({ kind: 'LEAD', recordId: leadId }),
+    );
+    expect(JSON.stringify(lines)).not.toContain('سعد');
+
+    await putBack(older, leadId);
+    expect(await whereIs(lead)).toEqual(planted);
+    expect(
+      (await rawPrisma.lead.findUniqueOrThrow({ where: { id: leadId } }))
+        .identityErasedAt,
+    ).toBeNull();
+    expect(await reapplyErasures(rawPrisma as never, lines)).toEqual({
+      applied: 1,
+      already: lines.length - 1,
+    });
+    expect(await whereIs(lead)).toEqual([]);
+    expect(await whereIs(phone)).toEqual([]);
+    expect(await paperSaid()).toEqual([false, true, 404]);
+    expect(
+      await rawPrisma.lead.findUniqueOrThrow({ where: { id: leadId } }),
+    ).toMatchObject({ contactPhone: null, contactEmail: null });
+    expect(await reapplyErasures(rawPrisma as never, lines)).toMatchObject({
+      applied: 0,
+    });
+    // His line on the batch is settled too, so the batch can be closed.
+    expect(
+      await rawPrisma.disposalBatchItem.count({
+        where: { leadId, executedAt: null, cancelledAt: null },
+      }),
+    ).toBe(0);
+  }, 120_000);
 
   it('a line cut short in the list stops nobody else, and is closed before the next is written', async () => {
     const path = process.env.ERASURE_LEDGER_PATH as string;

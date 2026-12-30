@@ -6,6 +6,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { useFieldErrors } from '../../lib/i18n/use-field-errors';
 import {
   RENEWAL_NOTICE_CHANNELS,
+  sendPolicyEndMessage,
   writePolicyEndNotice,
   type PolicyEndNoticeKind,
   type PolicyEndNotices,
@@ -17,6 +18,7 @@ import {
 } from '../../lib/renewal/renewal-record';
 import { ActForm, Field, Select, SidePanel } from '../ui';
 import { DateField } from '../ui/DateField';
+import { EndNoticeMessage } from './EndNoticeMessage';
 import {
   rrFormStyle,
   rrLineStyle,
@@ -28,6 +30,9 @@ import {
  *
  * One panel for the renewal's record and for the policy's own page: the notice belongs to the
  * POLICY, with a renewal case or without one.
+ *
+ * Two ways (owner decision 243/2): he was told already and that is recorded, or he is sent the
+ * ready message from here and the notice records itself once it left.
  *
  * ⛔ WhatsApp is not offered (the api refuses it by name), and the day is the day he was told —
  * never a day after today.
@@ -54,31 +59,84 @@ export function EndNoticePanel({
   const [kind, setKind] = useState<PolicyEndNoticeKind>(
     kinds.includes(initialKind) ? initialKind : (kinds[0] ?? 'END_DATE'),
   );
+  const [way, setWay] = useState<'RECORD' | 'SEND'>('RECORD');
   const [toldOn, setToldOn] = useState('');
   const [channel, setChannel] = useState('');
   const labels = {
+    way: t('m18kTellHow'),
+    body: t('m18kSendBody'),
     kind: t('m18kFieldNoticeKind'),
     toldOn: t('m18kFieldToldOn'),
     channel: t('m18kFieldChannel'),
   };
   const errors = useFieldErrors(labels);
 
-  async function save() {
+  async function run(write: () => Promise<PolicyEndNotices>) {
     setBusy(true);
     errors.clear();
     try {
-      const answer = await writePolicyEndNotice(policyId, {
-        kind,
-        toldOn,
-        channel: channel as RenewalNoticeChannel,
-      });
-      await onSaved(answer);
+      await onSaved(await write());
     } catch (err) {
       errors.capture(err, 'm18kActionError');
     } finally {
       setBusy(false);
     }
   }
+
+  const head = (
+    <>
+      <Field label={t('m18kTellHow')} name="way" required>
+        {(props) => (
+          <Select
+            {...props}
+            name="way"
+            required
+            value={way}
+            onChange={(e) => {
+              setWay(e.target.value as 'RECORD' | 'SEND');
+              errors.clear();
+            }}
+            data-testid="renewal-end-notice-way"
+          >
+            <option value="RECORD">{t('m18kTellRecord')}</option>
+            <option value="SEND">{t('m18kTellSend')}</option>
+          </Select>
+        )}
+      </Field>
+      {kinds.length > 1 ? (
+        <Field
+          label={t('m18kFieldNoticeKind')}
+          name="kind"
+          required
+          error={errors.fieldError('kind')}
+        >
+          {(props) => (
+            <Select
+              {...props}
+              name="kind"
+              required
+              value={kind}
+              onChange={(e) => setKind(e.target.value as PolicyEndNoticeKind)}
+              data-testid="renewal-end-notice-kind"
+            >
+              {kinds.map((k) => (
+                <option key={k} value={k}>
+                  {t(endNoticeKindWord(k))}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      ) : (
+        <p style={rrLineStyle} data-testid="renewal-end-notice-kind-stated">
+          {t('m18kFieldNoticeKind')}
+          {': '}
+          <strong>{t(endNoticeKindWord(kind))}</strong>
+        </p>
+      )}
+      {note ? <p style={rrQuietStyle}>{note}</p> : null}
+    </>
+  );
 
   return (
     <SidePanel
@@ -89,87 +147,79 @@ export function EndNoticePanel({
       error={errors.banner}
       testId="renewal-end-notice-panel"
     >
-      <ActForm
-        labels={labels}
-        serverError={errors.fieldError}
-        onValidSubmit={save}
-        submitLabel={t('m18kActTell')}
-        busyLabel={t('commonWorking')}
-        busy={busy}
-        variant="primary"
-        style={rrFormStyle}
-        submitTestId="renewal-end-notice-save"
-      >
-        {kinds.length > 1 ? (
-          <Field
-            label={t('m18kFieldNoticeKind')}
-            name="kind"
+      {way === 'SEND' ? (
+        <EndNoticeMessage
+          // Another kind is another message: it is read anew, never kept under the wrong subject.
+          key={kind}
+          policyId={policyId}
+          kind={kind}
+          head={head}
+          errors={errors}
+          busy={busy}
+          onSend={(body) =>
+            run(() => sendPolicyEndMessage(policyId, { kind, body }))
+          }
+        />
+      ) : (
+        <ActForm
+          labels={labels}
+          serverError={errors.fieldError}
+          onValidSubmit={() =>
+            run(() =>
+              writePolicyEndNotice(policyId, {
+                kind,
+                toldOn,
+                channel: channel as RenewalNoticeChannel,
+              }),
+            )
+          }
+          submitLabel={t('m18kTellRecord')}
+          busyLabel={t('commonWorking')}
+          busy={busy}
+          variant="primary"
+          style={rrFormStyle}
+          submitTestId="renewal-end-notice-save"
+        >
+          {head}
+          <DateField
+            label={t('m18kFieldToldOn')}
+            name="toldOn"
             required
-            error={errors.fieldError('kind')}
+            notFuture
+            value={toldOn}
+            onChange={setToldOn}
+            error={errors.fieldError('toldOn')}
+            testId="renewal-end-notice-told-on"
+          />
+          <Field
+            label={t('m18kFieldChannel')}
+            name="channel"
+            required
+            error={errors.fieldError('channel')}
           >
             {(props) => (
               <Select
                 {...props}
-                name="kind"
+                name="channel"
                 required
-                value={kind}
-                onChange={(e) => setKind(e.target.value as PolicyEndNoticeKind)}
-                data-testid="renewal-end-notice-kind"
+                value={channel}
+                onChange={(e) => setChannel(e.target.value)}
+                data-testid="renewal-end-notice-channel"
               >
-                {kinds.map((k) => (
-                  <option key={k} value={k}>
-                    {t(endNoticeKindWord(k))}
-                  </option>
-                ))}
+                <option value="">{t('m18kChoose')}</option>
+                {RENEWAL_NOTICE_CHANNELS.map((c) => {
+                  const word = noticeChannelWord(c);
+                  return word ? (
+                    <option key={c} value={c}>
+                      {t(word)}
+                    </option>
+                  ) : null;
+                })}
               </Select>
             )}
           </Field>
-        ) : (
-          <p style={rrLineStyle} data-testid="renewal-end-notice-kind-stated">
-            {t('m18kFieldNoticeKind')}
-            {': '}
-            <strong>{t(endNoticeKindWord(kind))}</strong>
-          </p>
-        )}
-        {note ? <p style={rrQuietStyle}>{note}</p> : null}
-        <DateField
-          label={t('m18kFieldToldOn')}
-          name="toldOn"
-          required
-          notFuture
-          value={toldOn}
-          onChange={setToldOn}
-          error={errors.fieldError('toldOn')}
-          testId="renewal-end-notice-told-on"
-        />
-        <Field
-          label={t('m18kFieldChannel')}
-          name="channel"
-          required
-          error={errors.fieldError('channel')}
-        >
-          {(props) => (
-            <Select
-              {...props}
-              name="channel"
-              required
-              value={channel}
-              onChange={(e) => setChannel(e.target.value)}
-              data-testid="renewal-end-notice-channel"
-            >
-              <option value="">{t('m18kChoose')}</option>
-              {RENEWAL_NOTICE_CHANNELS.map((c) => {
-                const word = noticeChannelWord(c);
-                return word ? (
-                  <option key={c} value={c}>
-                    {t(word)}
-                  </option>
-                ) : null;
-              })}
-            </Select>
-          )}
-        </Field>
-      </ActForm>
+        </ActForm>
+      )}
     </SidePanel>
   );
 }

@@ -98,6 +98,10 @@ export const INSURER_RECORD_SELECT = {
       email: true,
       website: true,
       address: true,
+      // MODULE 19 PART 2, ITEM 10 — the rest of what the company writes on its own card.
+      quotationEmail: true,
+      claimsEmail: true,
+      companyRestDays: true,
     },
   },
   // MODULE 0-ب ITEM (e) — the rating's own date and agency. SELECTED, not merely writable: the

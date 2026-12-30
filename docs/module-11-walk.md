@@ -115,7 +115,11 @@ named by their first words. `L` is `module-11-record-life.live.spec.ts`, `D` is
 
 ## Every append-only table that carries an identity — read from the database, 2026-12-28
 
-30 tables whose own trigger refuses an update or a deletion, and the columns the function writes
+⚠️ Corrected 2026-12-30 (module 19, part 2): this list held five tables of the insurer's portal
+(`GateRequest`, `GateRequestEvent`, `GateInformationRequest`, `GateApplicationResponse`, `GateQuotation`). They are the
+COMPANY's own copy, and what a company received is its own record: the function no longer writes over them.
+
+25 tables whose own trigger refuses an update or a deletion, and the columns the function writes
 over. The function is the only way past; as the api's role a direct `UPDATE` or `DELETE` is refused.
 
 | table | columns erased |
@@ -132,11 +136,6 @@ over. The function is the only way past; as the api's role a direct `UPDATE` or 
 | `CustomerScreeningNotDoneReason` | `reason` |
 | `DataSubjectRequestOutcome` | `reason` |
 | `DeclaredAct` | `reason`, `transactionRef` |
-| `GateApplicationResponse` | `note` |
-| `GateInformationRequest` | `answerBoxes`, `answerNote`, `items`, `note` |
-| `GateQuotation` | `amendmentReason` |
-| `GateRequest` | `customerName`, `declineReason`, `formBoxes` |
-| `GateRequestEvent` | `message`, `reason` |
 | `InsuranceApplicationCorrection` | `reason` |
 | `InsuranceApplicationResponse` | `note` |
 | `LicenseWindDownArrangement` | `note` |

@@ -51,6 +51,21 @@ const EVENT_SELECT = {
   occurredAt: true,
 } as const satisfies Prisma.GateRequestEventSelect;
 
+/** A paper that crossed, without its bytes. Both sides read the same row. */
+export const GATE_DOCUMENT_SELECT = {
+  id: true,
+  purpose: true,
+  label: true,
+  isMedical: true,
+  uploadedBySide: true,
+  gatePolicyId: true,
+  gateChangeId: true,
+  fileName: true,
+  byteSize: true,
+  uploadedByName: true,
+  uploadedAt: true,
+} as const satisfies Prisma.GateDocumentSelect;
+
 const INFORMATION_SELECT = {
   id: true,
   items: true,
@@ -61,6 +76,7 @@ const INFORMATION_SELECT = {
   answeredByName: true,
   answerBoxes: true,
   answerNote: true,
+  documents: { orderBy: { uploadedAt: 'asc' }, select: GATE_DOCUMENT_SELECT },
 } as const satisfies Prisma.GateInformationRequestSelect;
 
 const QUOTATION_SELECT = {
@@ -82,6 +98,10 @@ const QUOTATION_SELECT = {
   conditions: true,
   validUntil: true,
   amendmentReason: true,
+  periodStart: true,
+  periodEnd: true,
+  customerAgreedAt: true,
+  customerAgreedByName: true,
   approvedByName: true,
   approvedAt: true,
   sentAt: true,
@@ -91,6 +111,8 @@ const APPLICATION_SELECT = {
   id: true,
   gateQuotationId: true,
   applicationReference: true,
+  requestedStart: true,
+  requestedEnd: true,
   sentAt: true,
   sentByName: true,
   openedAt: true,
@@ -152,6 +174,9 @@ export interface DraftFigures {
   conditions: string | null;
   validUntil: Date;
   amendmentReason: string | null;
+  /** The period an amendment changes. Both or neither. */
+  periodStart: Date | null;
+  periodEnd: Date | null;
 }
 
 @Injectable()
@@ -461,6 +486,27 @@ export class InsurerGateRepository {
     ]);
   }
 
+  /** One paper with its bytes, for whoever is asked about it by the service. Never in a list. */
+  documentWithBytes(id: string) {
+    return this.db.gateDocument.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        officeOrganizationId: true,
+        companyOrganizationId: true,
+        gateRequestId: true,
+        isMedical: true,
+        fileName: true,
+        contentType: true,
+        byteSize: true,
+        sha256: true,
+        bytes: true,
+        encryptionKeyId: true,
+        gateRequest: { select: { rfqInsurerId: true } },
+      },
+    });
+  }
+
   stampFirstOpened(id: string): Promise<{ count: number }> {
     return this.db.gateRequest.updateMany({
       where: { id, firstOpenedAt: null },
@@ -593,13 +639,21 @@ export class InsurerGateRepository {
     });
   }
 
-  updateDraft(id: string, figures: DraftFigures): Promise<{ count: number }> {
+  /** Whoever wrote these figures last is the one who prepared the price: the second person is measured from him. */
+  updateDraft(
+    id: string,
+    kind: GateQuotationKind,
+    figures: DraftFigures,
+    preparedByUserId: string,
+  ): Promise<{ count: number }> {
     return this.db.companyQuotationDraft.updateMany({
       where: { id, status: { in: ['DRAFT', 'RETURNED'] } },
       data: {
         ...figures,
         sumsInsured: figures.sumsInsured ?? undefined,
         limits: figures.limits ?? undefined,
+        kind,
+        preparedByUserId,
         status: 'DRAFT',
       },
     });
@@ -610,9 +664,11 @@ export class InsurerGateRepository {
     id: string,
     from: readonly ('DRAFT' | 'AWAITING_APPROVAL' | 'RETURNED')[],
     data: Prisma.CompanyQuotationDraftUncheckedUpdateManyInput,
+    /** What was read and judged: a draft written again since is not the one decided on. */
+    asRead?: Date,
   ): Promise<{ count: number }> {
     return tx.companyQuotationDraft.updateMany({
-      where: { id, status: { in: [...from] } },
+      where: { id, status: { in: [...from] }, updatedAt: asRead },
       data,
     });
   }
@@ -711,6 +767,8 @@ export class InsurerGateRepository {
     input: {
       gateQuotationId: string;
       applicationReference: string | null;
+      requestedStart: Date;
+      requestedEnd: Date;
       sentByUserId: string;
       sentByName: string | null;
     },
@@ -865,6 +923,19 @@ export class InsurerGateRepository {
     });
   }
 
+  /** The office had recorded this application by hand; the portal's is the same one, and is hung on it. */
+  adoptOfficeApplication(
+    id: string,
+    gateApplicationId: string,
+    receivedByInsurerOn: Date,
+  ) {
+    return this.db.insuranceApplication.update({
+      where: { id },
+      data: { gateApplicationId, receivedByInsurerOn },
+      select: { id: true },
+    });
+  }
+
   createOfficeResponse(data: {
     applicationId: string;
     kind: InsuranceApplicationResponseKind;
@@ -889,12 +960,49 @@ export class InsurerGateRepository {
       this.db.recommendation.findFirst({
         where: { opportunityId, discardedAt: null },
         select: {
-          recommendedQuotation: { select: { rfqId: true, insurerId: true } },
+          recommendedQuotation: {
+            select: { id: true, rfqId: true, insurerId: true },
+          },
         },
       }),
     ]);
     if (decision?.decision !== 'ACCEPT') return null;
     return recommendation?.recommendedQuotation ?? null;
+  }
+
+  /** The price under the version he chose — its author's own, whatever extended it — is what he agreed to. */
+  async stampChosen(
+    tx: Db,
+    gateRequestId: string,
+    officeQuotationId: string,
+    byName: string | null,
+  ): Promise<void> {
+    const chosen = await tx.gateQuotation.findFirst({
+      where: { gateRequestId, officeQuotationId },
+      select: { versionNumber: true },
+    });
+    if (chosen === null) return;
+    const priced = await tx.gateQuotation.findFirst({
+      where: {
+        gateRequestId,
+        kind: { not: 'EXTENSION' },
+        versionNumber: { lte: chosen.versionNumber },
+      },
+      orderBy: { versionNumber: 'desc' },
+      select: { id: true },
+    });
+    if (priced === null) return;
+    await tx.gateQuotation.updateMany({
+      where: { id: priced.id, customerAgreedAt: null },
+      data: { customerAgreedAt: new Date(), customerAgreedByName: byName },
+    });
+  }
+
+  /** The state now, with the request held until this transaction ends. */
+  async heldState(tx: Db, id: string): Promise<GateRequestState | null> {
+    const rows = await tx.$queryRaw<{ state: GateRequestState }[]>`
+      SELECT "state"::text AS "state" FROM "GateRequest" WHERE "id" = ${id} FOR UPDATE`;
+    return rows.at(0)?.state ?? null;
   }
 
   gateRequestsOfRfq(rfqId: string) {

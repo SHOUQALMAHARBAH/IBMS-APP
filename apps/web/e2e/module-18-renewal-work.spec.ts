@@ -1877,5 +1877,69 @@ for (const width of WIDTHS) {
       ).toBeVisible();
       await expectAbsentWithin(offered, (o) => o.locator('button'));
     });
+
+    test('a link from one renewal shows that policy’s fault or its recorded violation alone, says so with «اعرض الكل», and says plainly when there is none', async ({
+      page,
+    }) => {
+      const RECORDED = {
+        id: 'vio-3',
+        insurerId: 'ins-1',
+        insurerName: 'Jordan First Insurance',
+        insurerNameAr: 'شركة الأردن الأولى للتأمين',
+        kind: 'LATE_RENEWAL_NOTICE',
+        policyId: 'pol-3',
+        event: 'وصل إشعار التجديد متأخراً.',
+        contractEndsOn: '2026-12-20',
+        noticeReceivedOn: '2026-12-01',
+        noticeDaysBeforeEnd: 19,
+        knownOn: '2026-12-02',
+        reportedOn: null,
+        daysKnownUnreported: 27,
+        hasPaper: false,
+        recordedByName: 'سامر العبادي',
+        recordedAt: '2026-12-02T09:00:00.000Z',
+        reportRecordedByName: null,
+      };
+      await mockSignedIn(page, ['insurer-violation.read']);
+      await page.route(VIOLATIONS, (route) =>
+        route.fulfill({
+          json: {
+            ...register([LATE, NEVER]),
+            violations: [RECORDED],
+            unreported: 1,
+          },
+        }),
+      );
+      const tab = page.getByTestId('rr-violations');
+      const only = tab.getByTestId('rr-violations-one-policy');
+      const fault = tab.locator('[data-renewal-fault]');
+      const recorded = tab.locator('[data-violation]');
+
+      // The fault its renewal offers, and no other policy's.
+      await page.goto('/regulator-returns?tab=violations&policy=pol-1');
+      await expect(only).toContainText(ar('m18wViolOnePolicy'));
+      await expect(fault).toHaveCount(1);
+      await expect(fault).toContainText('POL-2026-0451');
+      await expect(recorded).toHaveCount(0);
+      await expect(only).not.toContainText(ar('m18wViolOnePolicyNone'));
+      await expectNoSidewaysScroll(page, 'violations, one policy');
+
+      // One already recorded is shown as the violation it is.
+      await page.goto('/regulator-returns?tab=violations&policy=pol-3');
+      await expect(recorded).toHaveCount(1);
+      await expect(recorded).toContainText(RECORDED.event);
+      await expect(fault).toHaveCount(0);
+
+      // Neither: said in words, never an empty screen.
+      await page.goto('/regulator-returns?tab=violations&policy=pol-9');
+      await expect(only).toContainText(ar('m18wViolOnePolicyNone'));
+      await expect(fault).toHaveCount(0);
+      await expect(recorded).toHaveCount(0);
+      await only.getByRole('button', { name: ar('m18wViolShowAll') }).click();
+      await expect(only).toHaveCount(0);
+      await expect(fault).toHaveCount(2);
+      await expect(recorded).toHaveCount(1);
+      await expect(page).toHaveURL(/\/regulator-returns\?tab=violations$/);
+    });
   });
 }

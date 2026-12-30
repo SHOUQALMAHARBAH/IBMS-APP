@@ -294,10 +294,11 @@ async function sweep(as: Actor) {
 }
 /** The renewal case of one policy, or null where the sweep opened none. */
 async function caseOf(policyId: string, as: Actor): Promise<CaseView | null> {
-  const rows = (
-    await get(`/renewal-cases?policyId=${policyId}`, as).expect(200)
-  ).body as CaseView[];
-  return rows[0] ?? null;
+  const row = await rawPrisma.renewalCase.findUnique({
+    where: { policyId },
+    select: { id: true },
+  });
+  return row === null ? null : record(row.id, as);
 }
 async function opened(policyId: string, as: Actor = a): Promise<CaseView> {
   const found = await caseOf(policyId, as);
@@ -1691,7 +1692,7 @@ describe('what modules 7 and 11 changed under this one', () => {
       (await work(a, '?pageSize=200')).items.some((r) => r.id === renewal.id),
     ).toBe(false);
     // Asked for by name, his record is refused as blocked — it is not served as if it were open.
-    const named = await get(`/renewal-cases?policyId=${mine.id}`, a);
+    const named = await get(`/renewal-cases/${renewal.id}`, a);
     expect([named.status, codeOf(named)]).toEqual([409, 'RECORD_IS_BLOCKED']);
     const violations = (await get('/insurer-violations', a).expect(200))
       .body as {

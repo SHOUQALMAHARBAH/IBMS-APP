@@ -143,7 +143,8 @@ export const LEGAL_VALUE_NAME_AR: Readonly<Record<string, string>> = {
   RENEWAL_REQUEST_MIN_DAYS_BEFORE_END:
     'أقلُّ مدّةٍ قبل انتهاءِ العقدِ يُقدَّم فيها طلبُ التجديد',
   RENEWAL_DEEMED_ACCEPTANCE_CALENDAR_DAYS:
-    'المدّةُ التي يُعَدّ بعدها طلبُ التجديدِ مقبولاً إن لم ترفضه الشركة',
+    // The law's own word for art. 29/ج (owner decision 243/1).
+    'المدّةُ التي يُعتبر بعدها طلبُ التجديدِ مقبولاً حكماً إن لم ترفضه الشركة',
   // Module 16 — the engineer's names (decision 191), registered in §٦٨.
   VACANCY_CBJ_NOTICE_MAX_DAYS:
     'أقصى مدّةٍ لإعلامِ البنكِ المركزيِّ بشغورِ مركز',

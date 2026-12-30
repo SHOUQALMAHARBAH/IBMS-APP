@@ -37,7 +37,9 @@ import { MODULE18_RENEWAL_WORK } from './translations/module18-renewal-work';
 import { UNSAVED_PAPER } from './translations/unsavedPaper';
 import { MODULE19_PART0 } from './translations/module19-part0';
 import { MODULE19_OFFICE } from './translations/module19-office';
+import { MODULE19_OFFICE_ISSUING } from './translations/module19-office-issuing';
 import { MODULE19_COMPANY } from './translations/module19-company';
+import { MODULE19_COMPANY_ISSUING } from './translations/module19-company-issuing';
 import { POLICY } from './translations/policy';
 import { COMPLAINTS } from './translations/complaints';
 import { CUSTOMER_SERVICE } from './translations/customer-service';
@@ -131,7 +133,9 @@ describe('the merged dictionary', () => {
     'unsavedPaper.ts': UNSAVED_PAPER,
     'module19-part0.ts': MODULE19_PART0,
     'module19-office.ts': MODULE19_OFFICE,
+    'module19-office-issuing.ts': MODULE19_OFFICE_ISSUING,
     'module19-company.ts': MODULE19_COMPANY,
+    'module19-company-issuing.ts': MODULE19_COMPANY_ISSUING,
     'policy.ts': POLICY,
     'complaints.ts': COMPLAINTS,
     'customer-service.ts': CUSTOMER_SERVICE,

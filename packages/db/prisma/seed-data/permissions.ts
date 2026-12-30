@@ -872,6 +872,56 @@ const insuranceOperations: PermissionSeed[] = [
     introducedAt: "2026-12-24",
     roles: [],
   },
+  /*
+   * MODULE 19, PART 2 — FIVE MORE OF A COMPANY'S CODES: issuing, and what follows a policy. The same
+   * rules as the seven above: a company's matrix alone offers them, no role holds one, and no
+   * new-organization template names one.
+   */
+  {
+    code: "gate.policy.issue",
+    module: "insurer-portal",
+    scope: "INSURANCE_COMPANY",
+    description:
+      "Issue the policy of a request whose quotation the customer selected, send it again when it did not arrive, and answer the endorsements and cancellations asked for afterwards. Does not permit preparing or approving a price.",
+    introducedAt: "2026-12-30",
+    roles: [],
+  },
+  {
+    code: "gate.medical-document.read",
+    module: "insurer-portal",
+    scope: "INSURANCE_COMPANY",
+    description:
+      "Open a medical paper a brokerage office sent to this insurance company through the portal. Does not permit reading the requests themselves.",
+    introducedAt: "2026-12-30",
+    roles: [],
+  },
+  {
+    code: "gate.renewal-notice.send",
+    module: "insurer-portal",
+    scope: "INSURANCE_COMPANY",
+    description:
+      "Send a brokerage office this insurance company's notice of whether it wishes to renew a policy it issued, with its terms. Does not permit issuing a policy.",
+    introducedAt: "2026-12-30",
+    roles: [],
+  },
+  {
+    code: "gate.receivable.record",
+    module: "insurer-portal",
+    scope: "INSURANCE_COMPANY",
+    description:
+      "Record what this insurance company received from a brokerage office for a policy it issued, and withdraw an entry with a reason. Does not permit issuing a policy.",
+    introducedAt: "2026-12-30",
+    roles: [],
+  },
+  {
+    code: "gate.company-profile.manage",
+    module: "insurer-portal",
+    scope: "INSURANCE_COMPANY",
+    description:
+      "Edit this insurance company's own weekly rest days and the contact details its brokerage offices read. Does not permit changing its name, licence or lines.",
+    introducedAt: "2026-12-30",
+    roles: [],
+  },
   {
     /*
      * MODULE 0-ب ITEM (e), DECISION 63 — LINKING THIS OFFICE'S COUNTERPARTY RECORD TO A REGISTERED

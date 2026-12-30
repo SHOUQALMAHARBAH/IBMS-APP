@@ -10,7 +10,7 @@
  *   1. Two insurance-company ORGANIZATIONS whose names say they are fictional in both languages.
  *   2. In each: the administrator role exactly as a registration writes it (the eight
  *      administration grants and nothing else), and two WORKING roles that hold the portal's
- *      seven new codes between them.
+ *      codes between them.
  *   3. Three accounts per company under `DEMO_PASSWORD`, at `demo.<key>@<slug>.ibms.internal` —
  *      the one address shape `demo:release` matches, so the existing release reaches them.
  *   4. In EACH demo office, one insurer record linked to each company, offering lines — which is
@@ -19,7 +19,7 @@
  *      shows both of owner decision 221 ruling 4's modes. The first keeps two persons.
  *   6. Both demo offices' commission switch OFF (owner decision 221 ruling 1).
  *
- * ⛔ THE SEVEN GATE CODES GO TO THESE DEMO ROLES AND NOWHERE ELSE. Not to the administrator role
+ * ⛔ THE GATE CODES GO TO THESE DEMO ROLES AND NOWHERE ELSE. Not to the administrator role
  * (which mirrors the registration template, and the template gains nothing), not to any role in
  * a real company, not to any new-organization template. Owner decision 131: a real company's
  * administrator sees them marked new and decides.
@@ -149,12 +149,13 @@ export const DEMO_COMPANY_ROLES: Record<
     nameAr: 'مكتتب (تجريبي)',
     nameEn: 'Underwriter (demo)',
     description:
-      'Demo role: reads and handles the requests sent to the company, prepares a price, and handles the insurance application.',
+      'Demo role: reads and handles the requests sent to the company, prepares a price, handles the insurance application, and tells the office whether the company wishes to renew.',
     codes: [
       'gate.request.read',
       'gate.request.handle',
       'gate.quotation.prepare',
       'gate.application.handle',
+      'gate.renewal-notice.send',
     ],
   },
   approver: {
@@ -162,13 +163,17 @@ export const DEMO_COMPANY_ROLES: Record<
     nameAr: 'معتمِد التسعير (تجريبي)',
     nameEn: 'Pricing approver (demo)',
     description:
-      'Demo role: reads the requests, approves or returns a prepared price, reads the company’s figures and declares how the company prices.',
+      'Demo role: reads the requests, approves or returns a prepared price, reads the company’s figures, declares how the company prices, issues the policy, and keeps what each office owes the company.',
     codes: [
       'gate.request.read',
       'gate.quotation.prepare',
       'gate.quotation.approve',
       'gate.figures.read',
       'gate.pricing-mode.declare',
+      'gate.policy.issue',
+      'gate.medical-document.read',
+      'gate.receivable.record',
+      'gate.company-profile.manage',
     ],
   },
 };
@@ -346,6 +351,13 @@ async function ensureLinkedInsurer(
     });
   }
   return insurer.id;
+}
+
+/** The demo companies on the portal, linked in one office: an office made after `seed:demo` has none. */
+export async function linkDemoCompaniesIn(officeId: string): Promise<void> {
+  for (const company of DEMO_INSURER_COMPANIES) {
+    if (company.linkedBySeed) await ensureLinkedInsurer(officeId, company);
+  }
 }
 
 /**

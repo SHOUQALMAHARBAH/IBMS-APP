@@ -3,6 +3,7 @@ import {
   PolicyEndNoticeKind,
   RenewalLostReason,
   RenewalOutcome,
+  RenewalStatementKind,
 } from '@ibms/db';
 import { Transform, Type } from 'class-transformer';
 import {
@@ -20,11 +21,13 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
   ValidateIf,
 } from 'class-validator';
-import { emptyStringToUndefined } from '../../../common/dto.util';
+import { emptyStringToUndefined, trimIfString } from '../../../common/dto.util';
 import { IsMoneyString } from '../../../common/is-money-string.validator';
 import { NoLongDigitRun } from '../../../common/no-long-digit-run.validator';
+import { RENEWAL_NOTE_MIN_LENGTH } from '../renewal-rules.config';
 
 /** A calendar day, `YYYY-MM-DD`. */
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -106,6 +109,37 @@ export class RecordPolicyEndNoticeDto {
 
   @IsEnum(ClaimNoticeChannel)
   channel!: ClaimNoticeChannel;
+}
+
+/** OWNER DECISION 243/2 — the ready message for one of the two notices. */
+export class PolicyEndMessageQueryDto {
+  @IsEnum(PolicyEndNoticeKind)
+  kind!: PolicyEndNoticeKind;
+}
+
+/** The message as the employee left it. Its subject is ours and is not sent. */
+export class SendPolicyEndMessageDto {
+  @IsEnum(PolicyEndNoticeKind)
+  kind!: PolicyEndNoticeKind;
+
+  @Transform(trimIfString)
+  @IsString()
+  @MinLength(20)
+  @MaxLength(4000)
+  body!: string;
+}
+
+/** OWNER DECISION 243/3 — a statement made by mistake is withdrawn, with a written reason. */
+export class WithdrawRenewalStatementDto {
+  @IsEnum(RenewalStatementKind)
+  kind!: RenewalStatementKind;
+
+  @Transform(trimIfString)
+  @IsString()
+  @MinLength(RENEWAL_NOTE_MIN_LENGTH)
+  @MaxLength(1000)
+  @NoLongDigitRun()
+  reason!: string;
 }
 
 /**

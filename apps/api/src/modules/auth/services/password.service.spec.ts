@@ -105,3 +105,19 @@ describe('Part 10.1 password policy — the bcrypt 72-byte ceiling', () => {
     expect(service.validatePolicy('Str0ng!Passphrase-2026')).toEqual([]);
   });
 });
+
+describe('assertMeetsPolicy', () => {
+  it('refuses by the code the screen words as the rules under the box', () => {
+    const service = new PasswordService();
+    let refused: unknown;
+    try {
+      service.assertMeetsPolicy('short');
+    } catch (err) {
+      refused = err;
+    }
+    expect(refused).toMatchObject({
+      response: { code: 'PASSWORD_DOES_NOT_MEET_POLICY' },
+    });
+    expect(() => service.assertMeetsPolicy('Correct-Horse-9')).not.toThrow();
+  });
+});

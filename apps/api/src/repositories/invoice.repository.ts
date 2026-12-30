@@ -173,6 +173,7 @@ const INVOICE_LIST_INCLUDE = {
 /** What the finance employee needs to recognise a policy that waits for its invoice. */
 const POLICY_TO_INVOICE_SELECT = {
   id: true,
+  gatePolicyId: true,
   policyNumber: true,
   issuedPremium: true,
   currency: true,
@@ -181,6 +182,14 @@ const POLICY_TO_INVOICE_SELECT = {
   customer: { select: { legalName: true } },
   insurer: { select: INSURER_IDENTITY_SELECT },
 } as const;
+
+/** MODULE 19 — what the company stated on a policy it sent through the portal. */
+export interface StatedByCompany {
+  taxes: string;
+  fees: string;
+  instalments: { amount: string; dueDate: string }[];
+  splitReason: string | null;
+}
 
 export type PolicyToInvoice = Prisma.PolicyGetPayload<{
   select: typeof POLICY_TO_INVOICE_SELECT;
@@ -468,13 +477,71 @@ export class InvoiceRepository {
     });
   }
 
+  /** Module 19 — the company's tax, fees and instalments on a policy it sent; `null` for one it did not. */
+  async statedByCompany(
+    gatePolicyId: string | null,
+  ): Promise<StatedByCompany | null> {
+    if (gatePolicyId === null) return null;
+    return (
+      (await this.statedByCompanies([gatePolicyId])).get(gatePolicyId) ?? null
+    );
+  }
+
+  async isBackWithTheCompany(gatePolicyId: string | null): Promise<boolean> {
+    return (
+      gatePolicyId !== null &&
+      (await this.prisma.client.gatePolicy.count({
+        where: { id: gatePolicyId, returnedAt: { not: null } },
+      })) > 0
+    );
+  }
+
+  async statedByCompanies(
+    gatePolicyIds: string[],
+  ): Promise<Map<string, StatedByCompany>> {
+    if (gatePolicyIds.length === 0) return new Map();
+    const rows = await this.prisma.client.gatePolicy.findMany({
+      where: { id: { in: gatePolicyIds } },
+      select: {
+        id: true,
+        taxes: true,
+        fees: true,
+        instalments: true,
+        splitReason: true,
+      },
+    });
+    return new Map(
+      rows.map((row) => [
+        row.id,
+        {
+          taxes: row.taxes.toFixed(3),
+          fees: row.fees.toFixed(3),
+          instalments: row.instalments as unknown as {
+            amount: string;
+            dueDate: string;
+          }[],
+          splitReason: row.splitReason,
+        },
+      ]),
+    );
+  }
+
   /** Issued policies with no living new-business invoice, the oldest first. */
   async findPoliciesToInvoice(
     take: number,
   ): Promise<{ rows: PolicyToInvoice[]; total: number }> {
+    // A policy that went back to its company is billed from the corrected version.
+    const returned = await this.prisma.client.gatePolicy.findMany({
+      where: { returnedAt: { not: null } },
+      select: { id: true },
+    });
     const where: Prisma.PolicyWhereInput = {
       issuedPremium: { not: null },
       discardedAt: null,
+      OR: [
+        { gatePolicyId: null },
+        { gatePolicyId: { notIn: returned.map((row) => row.id) } },
+      ],
       invoices: {
         none: {
           invoiceType: NEW_BUSINESS_PREMIUM_INVOICE_TYPE,

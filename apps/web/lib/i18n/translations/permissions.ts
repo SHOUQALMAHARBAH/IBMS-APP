@@ -495,6 +495,16 @@ export const PERMISSIONS = {
       'يقرأ حاملُها مؤشراتِ شركته في البوابة: مدة الرد على الطلبات، ونسبة الرد، ونسبة طلب المعلومات، ونسبة الاعتذار. تُحسَب من طلبات شركته وحدها. لا تسمح بفتح طلب.',
     'perm:gate.pricing-mode.declare':
       'يحدّد حاملُها لشركته هل يكون تسعيرُ العرض واعتمادُه بشخصين مختلفين أم بالشخص نفسه (القرار 221). يُسجَّل من حدّد ومتى. لا تسمح بتسعير ولا باعتماد.',
+    'perm:gate.policy.issue':
+      'يُصدر حاملُها الوثيقةَ على العرض الذي اختاره العميل: رقمها ومدتها وقسطها وضريبتها ورسومها وملفها، ويعيد إرسالها إن لم تصل، ويردّ على ما يطلبه المكتب بعدها من ملحق أو إلغاء. إن اختارت الشركة شخصين فلا يُصدر الوثيقةَ من حدّد سعرها. لا تسمح بإعداد سعر ولا باعتماده.',
+    'perm:gate.medical-document.read':
+      'يفتح حاملُها الورقةَ الطبية التي أرسلها مكتب الوساطة إلى شركته عبر البوابة، ويُسجَّل كل فتح. ومن لا يحملها يرى اسم الورقة ولا يُفتَح له ملفها. لا تسمح بقراءة الطلبات نفسها.',
+    'perm:gate.renewal-notice.send':
+      'يقرأ حاملُها الوثائقَ التي أصدرتها شركته مرتّبة حسب يوم انتهائها، ويُرسل عن كل واحدة هل ترغب الشركة في التجديد، بقسطها وضريبتها ورسومها وشروطها. يصل ذلك إلى المكتب إشعاراً من شركة التأمين ولا يغيّر شيئاً وحده. لا تسمح بإصدار وثيقة.',
+    'perm:gate.receivable.record':
+      'يسجّل حاملُها المبلغَ الذي وصل شركته من مكتب الوساطة عن وثيقة أصدرتها، بيومه ومرجعه، ويسحب ما سُجِّل خطأً بسبب مكتوب، ويرى ما بقي مفتوحاً على كل وثيقة. لا يرى المكتبُ ما يُسجَّل هنا. لا تسمح بإصدار وثيقة.',
+    'perm:gate.company-profile.manage':
+      'يعدّل حاملُها أيامَ راحة شركته الأسبوعية التي تُحسَب بها مواعيد ردّها، وعنوانَها وهاتفَها وبريدَها وموقعَها كما تقرؤها المكاتب التي تعمل معها. لا تسمح بتعديل اسم الشركة ولا ترخيصها ولا أنواع التأمين المرخَّصة لها.',
     'perm:insurer.company.link':
       'يُسجّل حاملُها أنّ المكتبَ يعمل مع شركةِ تأمينٍ مسجَّلةٍ في النظام. لا يُنشئ الشركةَ ولا يُعدّل بياناتها ولا رخصَها.',
     'perm:insurer.company.unlink':
@@ -1129,6 +1139,16 @@ export const PERMISSIONS = {
       "The holder reads their company's portal figures: response time, response rate, information-request rate and decline rate, each counted from their own company's requests alone. It does not permit opening a request.",
     'perm:gate.pricing-mode.declare':
       'The holder sets, for their company, whether a quotation is priced and approved by two different persons or by the same person (decision 221). Who set it and when is recorded. It does not permit pricing or approving.',
+    'perm:gate.policy.issue':
+      'The holder issues the policy on the quotation the customer chose: its number, period, premium, tax, fees and file; sends it again if it did not arrive; and answers what the office asks for after it, an endorsement or a cancellation. If the company chose two persons, whoever set the price does not issue. It does not permit preparing or approving a price.',
+    'perm:gate.medical-document.read':
+      "The holder opens a medical paper a brokerage office sent to their company through the portal, and each opening is recorded. Without it the paper's name is shown and its file does not open. It does not permit reading the requests themselves.",
+    'perm:gate.renewal-notice.send':
+      "The holder reads the policies their company issued by the day they end, and sends for each whether the company wishes to renew, with its premium, tax, fees and terms. The office receives it as the insurer's notice; by itself it changes nothing. It does not permit issuing a policy.",
+    'perm:gate.receivable.record':
+      'The holder records an amount their company received from a brokerage office for a policy it issued, with its day and reference, withdraws one recorded by mistake with a written reason, and sees what is still open on each policy. The office does not see what is recorded here. It does not permit issuing a policy.',
+    'perm:gate.company-profile.manage':
+      "The holder edits their company's weekly rest days, by which its answer times are counted, and the address, phone, e-mail and website the offices working with it read. It does not permit changing the company's name, its licence or its licensed lines.",
     'perm:insurer.read':
       "Read this office's own insurer relationships — contacts, credit terms, financial strength and the lines they offer",
     'perm:insurer.update':

@@ -708,12 +708,67 @@ export class EndorsementService {
     });
   }
 
+  /**
+   * MODULE 19, PART 2, ITEM 7 — the company's answer, sent from its own portal, on the office's endorsement.
+   * Its figure takes the place of the office's estimate before the adjustment is worked out from it.
+   */
+  async landCompanyConfirmation(
+    id: string,
+    answer: {
+      sentAt: Date;
+      at: Date;
+      premium: Prisma.Decimal;
+      onBehalfOfUserId: string;
+    },
+  ): Promise<void> {
+    const e = await this.endorsements.findById(id);
+    // The company answered before the office's own mark that it was sent: that mark comes first.
+    if (e?.status === 'REQUESTED') {
+      await this.transition(
+        id,
+        'SUBMITTED_TO_INSURER',
+        answer.onBehalfOfUserId,
+        { submittedToInsurerAt: answer.sentAt },
+      );
+    } else if (e?.status !== 'SUBMITTED_TO_INSURER') return;
+    const premiumAdjustment = signedPremiumAdjustment(e.type, answer.premium);
+    await this.endorsements.takeCompanyFigure(id, premiumAdjustment);
+    await this.transition(id, 'INSURER_CONFIRMED', answer.onBehalfOfUserId, {
+      insurerConfirmedAt: answer.at,
+    });
+    await this.safeAudit({
+      userId: answer.onBehalfOfUserId,
+      action: 'UPDATE',
+      entityType: 'Endorsement',
+      entityId: id,
+      beforeValue: { premiumAdjustment: formatMoney(e.premiumAdjustment) },
+      afterValue: {
+        premiumAdjustment: formatMoney(premiumAdjustment),
+        source: 'INSURER_PORTAL',
+      },
+    });
+  }
+
+  /** `throughPortal` — sent to the company inside the system (`GateChangeService`), and only once. */
   async advance(
     id: string,
     dto: AdvanceEndorsementDto,
     actor: AuthenticatedUser,
+    throughPortal = false,
   ): Promise<EndorsementView> {
     const e = await this.loadVisibleEndorsement(id, actor);
+    if (
+      !throughPortal &&
+      e.policy.source === 'INSURER_PORTAL' &&
+      (e.status === 'REQUESTED' || e.status === 'SUBMITTED_TO_INSURER')
+    ) {
+      throw new ConflictException(
+        refusal(
+          'ENDORSEMENT_GOES_THROUGH_THE_PORTAL',
+          'The company issued this policy through the portal, so a change to it is sent and answered there.',
+        ),
+      );
+    }
     const at = dto.occurredAt
       ? parseHistoricalInstant(dto.occurredAt, 'occurredAt')
       : new Date();
@@ -779,6 +834,18 @@ export class EndorsementService {
     let premiumAdjustment = e.premiumAdjustment;
     if (dto.premiumAmount && !isCancellation) {
       const overridden = signedPremiumAdjustment(e.type, dto.premiumAmount);
+      // Module 19 — the company stated this figure when it confirmed the change. It is not rewritten here.
+      if (
+        e.policy.source === 'INSURER_PORTAL' &&
+        compareMoney(overridden, e.premiumAdjustment) !== 0
+      ) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'ENDORSEMENT_FIGURE_IS_THE_COMPANYS',
+            `The company confirmed this change at ${formatMoney(e.premiumAdjustment)} through the portal. Another figure is another change, sent to it.`,
+          ),
+        );
+      }
       if (e.status === 'INSURER_CONFIRMED') {
         premiumAdjustment = overridden;
         await this.endorsements.updatePremiumAdjustment(id, premiumAdjustment);
@@ -1219,6 +1286,16 @@ export class EndorsementService {
   ): Promise<EndorsementView> {
     const row = await this.loadVisibleEndorsement(id, actor);
     assertDiscardable('Endorsement', id, row, dto.reason);
+    // Module 19 — it is with the company, or the company confirmed it: only what it refused is withdrawn.
+    const answer = await this.endorsements.companyAnswer(id);
+    if (answer === 'SENT' || answer === 'CONFIRMED') {
+      throw new ConflictException(
+        refusal(
+          'ENDORSEMENT_GOES_THROUGH_THE_PORTAL',
+          'This change is with the company, which answers it in the portal.',
+        ),
+      );
+    }
 
     const { discarded } = await this.endorsements.discard(id, {
       discardedByUserId: actor.id,

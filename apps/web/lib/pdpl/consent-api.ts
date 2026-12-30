@@ -59,6 +59,8 @@ export interface ConsentRecord {
   hasEnded: boolean;
   /** Owner decision 242/4 — the office holds the paper he signed; it opens from this record. */
   hasSignedPaper: boolean;
+  /** There was one, and an approved erasure emptied it. */
+  signedPaperErased: boolean;
 }
 
 export interface RequestWithdrawalResult {

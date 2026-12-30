@@ -691,8 +691,7 @@ const RENEWAL_CASES: RenewalCase[] = [
   }),
 ];
 
-// MODULE 18 — the screen reads `GET /renewal-cases/work`, a page with its two counts; the bare
-// array `GET /renewal-cases` answered is no longer what the list is made of.
+// MODULE 18 — the screen reads `GET /renewal-cases/work`, a page with its two counts.
 const RENEWAL_URL = `${RENEWAL_WORK_URL}**`;
 
 for (const lang of LANGS) {

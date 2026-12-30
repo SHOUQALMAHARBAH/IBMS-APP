@@ -54,5 +54,6 @@ import { BranchStampService } from '../../common/branch-stamp.service';
      */
     BranchStampService,
   ],
+  exports: [EndorsementService],
 })
 export class EndorsementModule {}

@@ -33,6 +33,7 @@ export class GateCompanyController {
     'gate.quotation.prepare',
     'gate.quotation.approve',
     'gate.application.handle',
+    'gate.policy.issue',
   )
   @Get('requests')
   list(@CurrentUser() user: AuthenticatedUser) {
@@ -70,6 +71,7 @@ export class GateCompanyController {
     'gate.quotation.prepare',
     'gate.quotation.approve',
     'gate.application.handle',
+    'gate.policy.issue',
   )
   @Get('requests/:id')
   detail(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {

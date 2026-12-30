@@ -108,6 +108,7 @@ export interface ConsentRecordRow {
   validUntil?: Date | null;
   /** Owner decision 242/4 — the signed paper in the papers store, where there is one. */
   signedPaperDocumentId?: string | null;
+  signedPaperErased?: boolean;
   lead: { fullName: string } | null;
   insuredPerson: { fullName: string } | null;
 }
@@ -140,6 +141,8 @@ export interface ConsentRecordView {
    * from `GET /consent-records/:id/signed-paper`; its id and its name are not on the wire.
    */
   hasSignedPaper: boolean;
+  /** There was one, and it was erased with his identity. */
+  signedPaperErased: boolean;
   createdAt: string;
   /**
    * Whichever subject this record names, BY NAME. Null only when the record names none — which the
@@ -178,7 +181,9 @@ export function deriveConsentView(
     statedPurpose: row.statedPurpose ?? null,
     validUntil: row.validUntil?.toISOString().slice(0, 10) ?? null,
     hasEnded: consentHasEnded(row.validUntil, today),
-    hasSignedPaper: (row.signedPaperDocumentId ?? null) !== null,
+    hasSignedPaper:
+      (row.signedPaperDocumentId ?? null) !== null && !row.signedPaperErased,
+    signedPaperErased: row.signedPaperErased ?? false,
     createdAt: row.createdAt.toISOString(),
     /*
      * The ORDER is immaterial rather than a precedence rule: the service allows at most one of the

@@ -545,7 +545,7 @@ describe('Claim Notification + Registration + Documentation + Assessment + Follo
     );
 
     // before inception
-    await request(app.getHttpServer())
+    const early = await request(app.getHttpServer())
       .post('/claims')
       .set(bearer(plc.accessToken))
       .send({
@@ -555,9 +555,10 @@ describe('Claim Notification + Registration + Documentation + Assessment + Follo
         estimatedLoss: '5000.000',
       })
       .expect(422);
+    expect(early.body).toMatchObject({ code: 'CLAIM_LOSS_BEFORE_COVER' });
 
     // on/after expiry (open schedule row is still open — the period is the bound)
-    await request(app.getHttpServer())
+    const late = await request(app.getHttpServer())
       .post('/claims')
       .set(bearer(plc.accessToken))
       .send({
@@ -567,6 +568,7 @@ describe('Claim Notification + Registration + Documentation + Assessment + Follo
         estimatedLoss: '5000.000',
       })
       .expect(422);
+    expect(late.body).toMatchObject({ code: 'CLAIM_LOSS_AFTER_COVER' });
   });
 
   it('records a third party with encrypted contact details that never reach the response or the audit trail', async () => {

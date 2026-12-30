@@ -39,7 +39,7 @@ export class PasswordService {
     const violations = validatePasswordPolicy(password);
     if (violations.length > 0) {
       throw new UnprocessableEntityException(
-        refusal('DISCARD_RECORD_IS_COMMITTED', violations.join(' ')),
+        refusal('PASSWORD_DOES_NOT_MEET_POLICY', violations.join(' ')),
       );
     }
   }

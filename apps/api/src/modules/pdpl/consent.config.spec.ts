@@ -32,6 +32,20 @@ const row = (over: Partial<ConsentRecordRow> = {}): ConsentRecordRow => ({
   ...over,
 });
 
+describe('the paper he signed', () => {
+  const papers = (over: Partial<ConsentRecordRow>) => {
+    const v = deriveConsentView(row(over));
+    return [v.hasSignedPaper, v.signedPaperErased];
+  };
+  it('is held, was erased, or never was: three things, and an erased one is not said to be held', () => {
+    expect(papers({ signedPaperDocumentId: 'd' })).toEqual([true, false]);
+    expect(
+      papers({ signedPaperDocumentId: 'd', signedPaperErased: true }),
+    ).toEqual([false, true]);
+    expect(papers({ signedPaperDocumentId: null })).toEqual([false, false]);
+  });
+});
+
 describe('hasExactlyOneConsentOwner', () => {
   it('is true for exactly one of customerId / insuredPersonId / leadId', () => {
     expect(hasExactlyOneConsentOwner({ customerId: 'cust-1' })).toBe(true);

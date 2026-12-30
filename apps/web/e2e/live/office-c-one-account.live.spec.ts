@@ -276,9 +276,12 @@ test.describe('live — owner decision 220: one account walks every screen', () 
      * skipping and reporting green. That distinction is message 78 item 8's: «a `test.skip` on a
      * missing locator and one on an empty database are the same line of code».
      */
+    /* A person's file, not a company's: a company with no recorded owner is refused until somebody
+       writes why, which is another act (`module-12-leftovers`, item 10). */
     const approve = page
+      .locator('[data-pipeline="kyc-queue"] tbody tr')
+      .filter({ has: page.getByText('فرد', { exact: true }) })
       .locator('[data-testid^="kyc-approve-"]')
-      .filter({ hasNot: page.locator('[data-testid="kyc-approve-confirm"]') })
       .first();
     await expect(
       approve,

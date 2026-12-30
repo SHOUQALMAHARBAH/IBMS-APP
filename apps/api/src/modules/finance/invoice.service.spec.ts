@@ -59,6 +59,10 @@ function makeDeps(over?: {
     findNewBusinessPremiumInvoice: vi
       .fn()
       .mockResolvedValue(over?.existing ?? null),
+    // Module 19 — no policy in this file came from the company through the portal.
+    isBackWithTheCompany: vi.fn().mockResolvedValue(false),
+    statedByCompany: vi.fn().mockResolvedValue(null),
+    statedByCompanies: vi.fn().mockResolvedValue(new Map()),
     lineCodeOfPolicy: vi.fn().mockResolvedValue(over?.line ?? null),
     // What the database gives a new row: the rule in force, and nothing sent yet of any part.
     create: vi.fn((row: Record<string, unknown> & { instalments?: object[] }) =>
@@ -192,6 +196,15 @@ describe('InvoiceService.create (Process 31)', () => {
     await expect(service.create(dto(), actor)).rejects.toBeInstanceOf(
       UnprocessableEntityException,
     );
+  });
+
+  it('409s on a policy that is back with its company: its figures are about to change', async () => {
+    const { service, invoices } = makeDeps();
+    invoices.isBackWithTheCompany.mockResolvedValue(true);
+    await expect(service.create(dto(), actor)).rejects.toMatchObject({
+      response: { code: 'GATE_POLICY_WAS_RETURNED' },
+    });
+    expect(invoices.create).not.toHaveBeenCalled();
   });
 
   it('422s when the placed quotation captured no commission rate', async () => {

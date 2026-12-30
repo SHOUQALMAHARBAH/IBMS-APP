@@ -7,8 +7,17 @@ import type {
   CompanyGateDetail,
   CoverageTermOption,
   DraftQuotationInput,
+  GateSumInsured,
 } from '../../lib/gate/gate-api';
-import { Button, Field, Form, Note, PickList, TextArea, TextInput } from '../ui';
+import {
+  Button,
+  Field,
+  Form,
+  Note,
+  PickList,
+  TextArea,
+  TextInput,
+} from '../ui';
 import { DateField } from '../ui/DateField';
 import { todayForDateInput } from '../ui/Field';
 import {
@@ -17,6 +26,8 @@ import {
   cgPlainTextStyle,
   cgQuietStyle,
 } from './company-gate.styles';
+import { CompanyLimits } from './CompanyCoverFields';
+import { fils, limitsByName } from './company-words';
 import { GATE_REASON_MIN_LENGTH } from './use-gate-act';
 
 /** A JOD amount as it is typed: digits, and at most three decimals (fils). */
@@ -30,13 +41,16 @@ export interface PriceFormSeed {
   sumsInsured: { code: string; amount: string }[];
   namedPerils: string[];
   extensions: string[];
-  /** Not edited on any screen — carried from the version a change starts from. */
-  limits: Record<string, unknown> | null;
+  /** `code` is the limit's own name. The policy is compared with them at issuing. */
+  limits: GateSumInsured[];
   deductible: string;
   exclusions: string;
   conditions: string;
   validUntil: string;
   amendmentReason: string;
+  /** An amendment's own period; carried by every change made after it. */
+  periodStart: string;
+  periodEnd: string;
 }
 
 export const EMPTY_PRICE: PriceFormSeed = {
@@ -47,19 +61,15 @@ export const EMPTY_PRICE: PriceFormSeed = {
   sumsInsured: [],
   namedPerils: [],
   extensions: [],
-  limits: null,
+  limits: [],
   deductible: '',
   exclusions: '',
   conditions: '',
   validUntil: '',
   amendmentReason: '',
+  periodStart: '',
+  periodEnd: '',
 };
-
-/** Fils, as an integer — a total shown beside three typed amounts must not be a float's guess. */
-function fils(value: string): number {
-  const n = Number(value.trim() === '' ? '0' : value);
-  return Number.isFinite(n) ? Math.round(n * 1000) : 0;
-}
 
 /**
  * 🔴 MODULE 19 ITEM 13 — the quotation's own fields: number, premium, fees, taxes, total, sums
@@ -94,8 +104,10 @@ export function CompanyPriceForm({
 }) {
   const { t, language } = useLanguage();
   const [form, setForm] = useState<PriceFormSeed>(seed);
-  const set = <K extends keyof PriceFormSeed>(key: K, value: PriceFormSeed[K]) =>
-    setForm((prev) => ({ ...prev, [key]: value }));
+  const set = <K extends keyof PriceFormSeed>(
+    key: K,
+    value: PriceFormSeed[K],
+  ) => setForm((prev) => ({ ...prev, [key]: value }));
 
   const sumKinds = coverage?.sumInsuredKinds ?? [];
   const perils = coverage?.namedPerils ?? [];
@@ -121,7 +133,13 @@ export function CompanyPriceForm({
     conditions: t('m19CoPrConditions'),
     validUntil: t('m19CoPrValidUntil'),
     amendmentReason: t('m19CoPrAmendReason'),
+    periodStart: t('m19CiAmendFrom'),
+    periodEnd: t('m19CiAmendTo'),
   };
+  form.limits.forEach((_, i) => {
+    labels[`limitName-${String(i)}`] = t('m19CiLimitName');
+    labels[`limitAmount-${String(i)}`] = t('m19CiLimitAmount');
+  });
   for (const sum of form.sumsInsured) {
     const kind = sumKinds.find((k) => k.code === sum.code);
     labels[`sum-${sum.code}`] = t('m19CoPrSumAmount', {
@@ -140,7 +158,7 @@ export function CompanyPriceForm({
         .map((sum) => ({ code: sum.code, amount: sum.amount.trim() })),
       namedPerils: form.namedPerils,
       extensions: form.extensions,
-      limits: form.limits ?? undefined,
+      limits: limitsByName(form.limits),
       deductible: form.deductible.trim() || undefined,
       exclusions: form.exclusions.trim() || undefined,
       conditions: form.conditions.trim() || undefined,
@@ -148,6 +166,8 @@ export function CompanyPriceForm({
       amendmentReason: needsAmendmentReason
         ? form.amendmentReason.trim()
         : undefined,
+      periodStart: form.periodStart || undefined,
+      periodEnd: form.periodEnd || undefined,
     });
   }
 
@@ -255,6 +275,12 @@ export function CompanyPriceForm({
         </>
       ) : null}
 
+      <CompanyLimits
+        limits={form.limits}
+        required
+        onChange={(limits) => set('limits', limits)}
+      />
+
       {perils.length > 0 ? (
         <>
           <span id="company-gate-perils">{t('m19CoPrPerils')}</span>
@@ -321,6 +347,25 @@ export function CompanyPriceForm({
         required
         testId="company-gate-price-valid-until"
       />
+      {needsAmendmentReason ? (
+        <>
+          <p style={cgQuietStyle}>{t('m19CiAmendPeriodHint')}</p>
+          <div style={cgPairStyle}>
+            {(['periodStart', 'periodEnd'] as const).map((key) => (
+              <DateField
+                key={key}
+                label={labels[key]}
+                name={key}
+                // Both days or neither: one of them typed asks for the other.
+                required={form.periodStart !== '' || form.periodEnd !== ''}
+                value={form[key]}
+                onChange={(next) => set(key, next)}
+                testId={`company-gate-price-${key}`}
+              />
+            ))}
+          </div>
+        </>
+      ) : null}
       {needsAmendmentReason ? (
         <Field
           label={labels.amendmentReason}

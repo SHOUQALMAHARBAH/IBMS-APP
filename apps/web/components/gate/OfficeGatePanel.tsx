@@ -6,7 +6,7 @@ import { isPermissionRefused } from '../../lib/auth/api-client';
 import { hasPermission } from '../../lib/auth/permissions';
 import { useAuth } from '../../lib/auth/auth-context';
 import { actionErrorText } from '../../lib/i18n/action-error';
-import { formatDate, formatDateTime } from '../../lib/i18n/format';
+import { formatDate, formatDateTime, formatMoney } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import {
@@ -15,12 +15,15 @@ import {
   officeGateView,
   officeSendApplication,
   officeSendThroughPortal,
-  type GateInformationRequest,
   type GateQuotationKind,
+  type GateRequestState,
   type OfficeGateRoute,
   type OfficeGateView,
 } from '../../lib/gate/gate-api';
-import { Button, Field, Form, Note, TextArea, TextInput } from '../ui';
+import { Button, Note } from '../ui';
+import { OfficeApplicationForm } from './OfficeApplicationForm';
+import { OfficeIssuancePart } from './OfficeIssuancePart';
+import { OfficeQuestionCard } from './OfficeQuestionCard';
 import {
   m6CardStyle,
   m6HeadingStyle,
@@ -37,6 +40,15 @@ const KIND_KEY: Record<GateQuotationKind, TranslationKey> = {
   EXTENSION: 'm19OfKindExtension',
   AMENDMENT: 'm19OfKindAmendment',
 };
+
+/** The states in which the chosen company issues the policy, or has. */
+const ISSUING: readonly GateRequestState[] = [
+  'SELECTED',
+  'ISSUANCE_PENDING',
+  'POLICY_ISSUED',
+  'SENT_TO_BROKER',
+  'COMPLETED',
+];
 
 /**
  * 🔴 MODULE 19 ITEMS 8, 10, 12, 13 AND 17 — THE OFFICE'S SIDE OF THE PORTAL, ONE CARD PER COMPANY.
@@ -79,9 +91,6 @@ export function OfficeGatePanel({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [rowError, setRowError] = useState<Record<string, string>>({});
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [notes, setNotes] = useState<Record<string, string>>({});
-  const [reference, setReference] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     try {
@@ -142,29 +151,18 @@ export function OfficeGatePanel({
     }
   }
 
-  function answer(rowId: string, question: GateInformationRequest) {
-    const boxes = (question.items ?? []).filter((i) => i.kind === 'BOX');
-    return act(rowId, 'm19OfAnswerError', () =>
-      officeAnswerInformation(question.id, {
-        answers: boxes
-          .map((box) => ({
-            label: box.label,
-            value: (answers[`${question.id}:${box.label}`] ?? '').trim(),
-          }))
-          .filter((a) => a.value !== ''),
-        note: (notes[question.id] ?? '').trim() || undefined,
-      }),
-    );
-  }
-
   if (loadError) return <p role="alert">{loadError}</p>;
   if (routes === null || routes.length === 0) return null;
+  // What came back from a company is read before the companies nothing was sent to.
+  const sentFirst = [...routes].sort(
+    (a, b) => Number(a.gate === null) - Number(b.gate === null),
+  );
 
   return (
     <section style={m6StackStyle} data-testid="rfq-gate">
       <h3 style={m6HeadingStyle}>{t('m19OfTitle')}</h3>
       <p style={m6QuietStyle}>{t('m19OfIntro')}</p>
-      {routes.map((line) => {
+      {sentFirst.map((line) => {
         const id = line.rfqInsurerId;
         const view = views[id] ?? null;
         const portal = line.route === 'PORTAL';
@@ -228,108 +226,20 @@ export function OfficeGatePanel({
             {questions.length > 0 ? (
               <div style={m6StackStyle}>
                 <h4 style={m6HeadingStyle}>{t('m19OfQuestions')}</h4>
-                {questions.map((q) => {
-                  const items = q.items ?? [];
-                  return (
-                    <div
-                      key={q.id}
-                      style={m6StackStyle}
-                      data-testid={`rfq-gate-question-${q.id}`}
-                    >
-                      <p>
-                        {t('m19OfQuestionAsked', {
-                          الوقت: formatDateTime(q.askedAt, language),
-                        })}
-                      </p>
-                      <ul style={m6ListStyle}>
-                        {items.map((item) => (
-                          <li key={`${item.kind}:${item.label}`}>
-                            {t(
-                              item.kind === 'BOX'
-                                ? 'm19OfItemBox'
-                                : 'm19OfItemDocument',
-                            )}
-                            {': '}
-                            {item.label}
-                          </li>
-                        ))}
-                      </ul>
-                      {q.note ? <p>{q.note}</p> : null}
-                      {q.answeredAt ? (
-                        <p style={m6QuietStyle}>
-                          {t('m19OfAnswered', {
-                            الوقت: formatDateTime(q.answeredAt, language),
-                            الاسم: q.answeredByName ?? '',
-                          })}
-                        </p>
-                      ) : canAct ? (
-                        <Form
-                          labels={{
-                            ...Object.fromEntries(
-                              items.map((item) => [
-                                `gate-answer-${q.id}-${item.label}`,
-                                item.label,
-                              ]),
-                            ),
-                            [`gate-answer-note-${q.id}`]: t('m19OfAnswerNote'),
-                          }}
-                          onValidSubmit={() => void answer(id, q)}
-                          data-testid={`rfq-gate-answer-form-${q.id}`}
-                        >
-                          <p style={m6QuietStyle}>{t('m19OfAnswerHint')}</p>
-                          {items
-                            .filter((item) => item.kind === 'BOX')
-                            .map((item) => (
-                              <Field
-                                key={item.label}
-                                label={item.label}
-                                name={`gate-answer-${q.id}-${item.label}`}
-                              >
-                                {(props) => (
-                                  <TextInput
-                                    {...props}
-                                    name={`gate-answer-${q.id}-${item.label}`}
-                                    value={
-                                      answers[`${q.id}:${item.label}`] ?? ''
-                                    }
-                                    onChange={(e) =>
-                                      setAnswers((prev) => ({
-                                        ...prev,
-                                        [`${q.id}:${item.label}`]:
-                                          e.target.value,
-                                      }))
-                                    }
-                                  />
-                                )}
-                              </Field>
-                            ))}
-                          <Field
-                            label={t('m19OfAnswerNote')}
-                            name={`gate-answer-note-${q.id}`}
-                          >
-                            {(props) => (
-                              <TextArea
-                                {...props}
-                                name={`gate-answer-note-${q.id}`}
-                                rows={2}
-                                value={notes[q.id] ?? ''}
-                                onChange={(e) =>
-                                  setNotes((prev) => ({
-                                    ...prev,
-                                    [q.id]: e.target.value,
-                                  }))
-                                }
-                              />
-                            )}
-                          </Field>
-                          <Button type="submit" disabled={busy === id}>
-                            {t('m19OfAnswer')}
-                          </Button>
-                        </Form>
-                      ) : null}
-                    </div>
-                  );
-                })}
+                {questions.map((q) => (
+                  <OfficeQuestionCard
+                    key={q.id}
+                    rfqId={rfqId}
+                    question={q}
+                    canAnswer={canAct}
+                    busy={busy === id}
+                    onAnswer={(body) =>
+                      void act(id, 'm19OfAnswerError', () =>
+                        officeAnswerInformation(q.id, body),
+                      )
+                    }
+                  />
+                ))}
               </div>
             ) : null}
 
@@ -348,8 +258,7 @@ export function OfficeGatePanel({
                       {t('m19OfQuotationLine', {
                         الإصدار: q.versionNumber,
                         الرقم: ltrIsolate(q.quotationNumber),
-                        الإجمالي: q.total,
-                        العملة: q.currency,
+                        الإجمالي: formatMoney(q.total, language, q.currency),
                         التاريخ: formatDate(q.validUntil, language),
                       })}
                       {q.amendmentReason ? (
@@ -398,47 +307,29 @@ export function OfficeGatePanel({
                   </div>
                 ))}
                 {applications.length === 0 && canApply ? (
-                  <Form
-                    labels={{
-                      [`gate-application-reference-${id}`]: t(
-                        'm19OfApplicationReference',
-                      ),
-                    }}
-                    onValidSubmit={() =>
+                  <OfficeApplicationForm
+                    rfqInsurerId={id}
+                    busy={busy === id}
+                    onSend={(application) =>
                       void act(id, 'm19OfApplicationError', () =>
-                        officeSendApplication(
-                          id,
-                          (reference[id] ?? '').trim() || undefined,
-                        ),
+                        officeSendApplication(id, application),
                       )
                     }
-                    data-testid={`rfq-gate-application-form-${id}`}
-                  >
-                    <p style={m6QuietStyle}>{t('m19OfApplicationHint')}</p>
-                    <Field
-                      label={t('m19OfApplicationReference')}
-                      name={`gate-application-reference-${id}`}
-                    >
-                      {(props) => (
-                        <TextInput
-                          {...props}
-                          name={`gate-application-reference-${id}`}
-                          value={reference[id] ?? ''}
-                          onChange={(e) =>
-                            setReference((prev) => ({
-                              ...prev,
-                              [id]: e.target.value,
-                            }))
-                          }
-                        />
-                      )}
-                    </Field>
-                    <Button type="submit" disabled={busy === id}>
-                      {t('m19OfApplicationSend')}
-                    </Button>
-                  </Form>
+                  />
                 ) : null}
               </div>
+            ) : null}
+
+            {view !== null && ISSUING.includes(view.state) ? (
+              <OfficeIssuancePart
+                rfqInsurerId={id}
+                rfqId={rfqId}
+                reloadSignal={reloadSignal}
+                onChanged={async () => {
+                  await load();
+                  onChanged();
+                }}
+              />
             ) : null}
 
             {letter !== null ? (

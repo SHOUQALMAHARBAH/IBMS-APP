@@ -474,6 +474,22 @@ export class RecommendationService {
     return blocked;
   }
 
+  /** The first thing that stops the letter, by its own code: one refusal says one thing to do. */
+  private assertNothingBlocks(
+    blocked: readonly RecommendationSendBlocker[],
+  ): void {
+    if (blocked.includes('APPROVAL_REQUIRED')) {
+      throw new UnprocessableEntityException(
+        refusal('RECOMMENDATION_NEEDS_APPROVAL_FIRST', blocked.join(' ')),
+      );
+    }
+    if (blocked.includes('COI_DISCLOSURE_REQUIRED')) {
+      throw new UnprocessableEntityException(
+        refusal('RECOMMENDATION_NEEDS_DISCLOSURE_FIRST', blocked.join(' ')),
+      );
+    }
+  }
+
   private async toView(
     rec: RecommendationWithContext,
   ): Promise<RecommendationView> {
@@ -894,11 +910,7 @@ export class RecommendationService {
     // still blocks the send (`@code-reviewer` MAJOR, Part C #16).
     const gates = await this.effectiveGates(rec);
     const blocked = this.computeBlocked(rec, gates);
-    if (blocked.length > 0) {
-      throw new UnprocessableEntityException(
-        refusal('DISCARD_RECORD_IS_COMMITTED', blocked.join(' ')),
-      );
-    }
+    this.assertNothingBlocks(blocked);
 
     const updated = await this.recommendations.recordSent(
       id,
@@ -1002,11 +1014,7 @@ export class RecommendationService {
       actor,
     );
     const view = await this.toView(recommendation);
-    if (view.blockedFromSend.length > 0) {
-      throw new UnprocessableEntityException(
-        refusal('DISCARD_RECORD_IS_COMMITTED', view.blockedFromSend.join(' ')),
-      );
-    }
+    this.assertNothingBlocks(view.blockedFromSend);
     // The raw `recommendation` (real Prisma.Decimal fields on
     // `recommendedQuotation`) is also returned, alongside the already-
     // formatted `view` — the recommendation-report document reads

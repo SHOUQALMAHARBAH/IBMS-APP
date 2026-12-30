@@ -495,6 +495,66 @@ export class PolicyRepository {
     });
   }
 
+  /** MODULE 19 — returned to the company, and its corrected version not received yet. */
+  async isBackWithTheCompany(gatePolicyId: string): Promise<boolean> {
+    return (
+      (await this.prisma.client.gatePolicy.count({
+        where: { id: gatePolicyId, returnedAt: { not: null } },
+      })) > 0
+    );
+  }
+
+  /** MODULE 19 — a policy the company sent through the portal waits to be received, or was received. */
+  async arrivedFromTheCompany(opportunityId: string): Promise<boolean> {
+    return (
+      (await this.prisma.client.gatePolicy.count({
+        where: {
+          deliveredAt: { not: null },
+          returnedAt: null,
+          gateRequest: { rfqInsurer: { rfq: { opportunityId } } },
+        },
+      })) > 0
+    );
+  }
+
+  /**
+   * MODULE 19 — the corrected version in the place of the returned one. The version it replaces stays
+   * whole on the company's own row (`GatePolicy`), which nobody edits.
+   */
+  replaceIssuance(
+    policyId: string,
+    input: {
+      facts: {
+        policyNumber: string;
+        issuedPremium: Prisma.Decimal;
+        inceptionDate: Date;
+        expiryDate: Date;
+      };
+      schedule: PolicyScheduleInput;
+      documents: PolicyDocumentInput[];
+      contract: PolicyContractInput;
+      gatePolicyId: string;
+    },
+  ): Promise<boolean> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const { count } = await tx.policy.updateMany({
+        where: { id: policyId, status: { in: ['ISSUED', 'DISCREPANCY'] } },
+        data: { ...input.facts, gatePolicyId: input.gatePolicyId },
+      });
+      if (count === 0) return false;
+      // Before the first check there is one version of the terms and no endorsement on it.
+      await tx.policySchedule.updateMany({
+        where: { policyId, effectiveTo: null },
+        data: input.schedule,
+      });
+      await tx.policyContractContent.deleteMany({ where: { policyId } });
+      await tx.policyParty.deleteMany({ where: { policyId } });
+      await filePolicyPapers(tx, policyId, input.documents);
+      await writePolicyContract(tx, policyId, input.contract);
+      return true;
+    });
+  }
+
   /**
    * Process 22 — version the coverage schedule for an APPLIED endorsement.
    * ONE interactive transaction (same local-exception rationale as

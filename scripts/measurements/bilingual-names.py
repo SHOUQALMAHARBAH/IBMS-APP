@@ -131,7 +131,7 @@ LINE_DECLARED: dict[str, str] = {
     # 🔴 PAID 2026-12-23 (message 77, row 12 / walk finding ن6), AND THE STALE DIRECTION IS WHAT
     # FORCED THE DELETION INTO THIS COMMIT — the third time this list has worked that way.
     #
-    # `renewal-cases/page.tsx` was here with the reason «`GET /renewal-cases` sends no
+    # `renewal-cases/page.tsx` was here with the reason «the renewals list (a route gone since) sends no
     # `insuranceLineAr`», which was true and was the whole of the debt. The live act read
     # «Motor Fleet · Public Liability · Group Life» off that screen as a reader sees it, and the
     # measurement was that all 32 `InsuranceLine` rows carry `nameAr` — so the name existed and

@@ -189,6 +189,8 @@ export interface Policy {
    * row lets a reader conclude the branch was never asked for.
    */
   issuedFromBranch: { name: string; nameAr: string | null } | null;
+  /** Set when the company issued it through the portal (module 19 part 2). */
+  gatePolicyId?: string | null;
   status: PolicyStatus;
   inceptionDate: string | null;
   expiryDate: string | null;

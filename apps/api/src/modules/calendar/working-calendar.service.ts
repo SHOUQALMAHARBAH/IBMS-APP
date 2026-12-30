@@ -96,12 +96,15 @@ export class WorkingCalendarService {
           select: {
             restDays: true,
             insurerMaster: { select: { restDays: true } },
+            // Owner decision 200/2 — the week the company stated itself, in its own portal.
+            insuranceCompany: { select: { companyRestDays: true } },
           },
         })
       : null;
 
     /*
-     * 🔴 THE OFFICE'S OWN RECORD FIRST, THEN THE CATALOGUE, THEN THIS OFFICE'S WEEK.
+     * 🔴 WHAT THE COMPANY STATED ITSELF, THEN THE OFFICE'S OWN RECORD, THEN THE CATALOGUE, THEN THIS
+     * OFFICE'S WEEK. (Module 19, part 2: a company on the portal knows its own days off.)
      *
      * ⚠️ AND «EMPTY» IS NOT A WEEK. A company with no recorded rest days is one nobody has asked,
      * and answering «open seven days» there would make every reply deadline SHORTER than it should
@@ -112,12 +115,15 @@ export class WorkingCalendarService {
      * ⛔ An office that HAS recorded a week overrides the catalogue, because it is the one dealing
      * with that company and the catalogue entry may be stale.
      */
+    const stated = insurer?.insuranceCompany?.companyRestDays ?? [];
     const restDays =
-      insurer && insurer.restDays.length > 0
-        ? insurer.restDays
-        : insurer?.insurerMaster && insurer.insurerMaster.restDays.length > 0
-          ? insurer.insurerMaster.restDays
-          : officeWeek;
+      stated.length > 0
+        ? stated
+        : insurer && insurer.restDays.length > 0
+          ? insurer.restDays
+          : insurer?.insurerMaster && insurer.insurerMaster.restDays.length > 0
+            ? insurer.insurerMaster.restDays
+            : officeWeek;
 
     return {
       restDays,

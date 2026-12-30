@@ -166,6 +166,8 @@ interface PolicyDeliveryView {
  * true once the policy has moved past `PLACEMENT_CONFIRMED` and carries at
  * least one coverage schedule. */
 export interface PolicyView {
+  /** Module 19 — the company's own row, when it issued this policy through the portal. */
+  gatePolicyId: string | null;
   /**
    * 🔴 OWNER DECISION 124 / 173 ROW 23 — «فرع المكتب عند الإصدار: {الاسم}».
    *
@@ -713,6 +715,7 @@ export class PolicyService {
         : null,
       insurerId: policy.insurerId,
       insurer: policy.insurer === null ? null : insurerIdentity(policy.insurer),
+      gatePolicyId: policy.gatePolicyId,
       policyNumber: policy.policyNumber,
       insuranceLine: policy.insuranceLine,
       insuranceLineAr: insuranceLineNameAr(policy),
@@ -952,7 +955,11 @@ export class PolicyService {
         officeInsuranceLineId: quote.rfq.officeInsuranceLineId,
         inceptionDate,
         expiryDate,
-        requestedPremium: quantizeMoney(quote.premium),
+        // Module 19 — the customer agreed to an amendment after he chose: its price is the one placed.
+        requestedPremium: quantizeMoney(
+          (await this.recommendations.findAmendedQuotation(dto.opportunityId))
+            ?.premium ?? quote.premium,
+        ),
         currency: quote.currency,
         placedByUserId: actor.id,
         /* 🔴 OWNER DECISION 128 — THE STAMP, from the gate that just permitted this act.
@@ -1064,14 +1071,13 @@ export class PolicyService {
     return this.contracts.lists(await this.loadVisible(id, actor));
   }
 
-  async recordIssuance(
-    id: string,
+  /** What an issuance writes, read and judged before anything is written. */
+  private async readIssuance(
+    policy: PolicyWithContext,
     dto: RecordPolicyIssuanceDto,
     actor: AuthenticatedUser,
-  ): Promise<PolicyView> {
-    const policy = await this.loadVisible(id, actor);
+  ) {
     const facts = this.issuanceFacts(policy, dto);
-    const { issuedPremium } = facts;
 
     const limits = assertCoverageFigures(
       dto.schedule.limits,
@@ -1095,7 +1101,7 @@ export class PolicyService {
       actor,
     );
 
-    const documentInputs: PolicyDocumentInput[] = dto.documents.map((d) => ({
+    const documents: PolicyDocumentInput[] = dto.documents.map((d) => ({
       category: d.category,
       classification: d.classification,
       paperId: d.paperId,
@@ -1104,9 +1110,87 @@ export class PolicyService {
 
     // Before the status moves: an issued policy whose paper is then refused is half an issuance.
     await this.papers?.assertUnfiled(
-      documentInputs.map((d) => d.paperId),
+      documents.map((d) => d.paperId),
       actor.id,
     );
+    return {
+      facts,
+      schedule: { effectiveFrom: scheduleEffectiveFrom, limits, ...coverage },
+      contract,
+      documents,
+    };
+  }
+
+  /**
+   * MODULE 19, PART 2 — a policy the company sent and the office returned, issued again. The corrected
+   * version takes the place of the one before it, all of it or none, and only while the office has not
+   * verified the policy: after that a change is an endorsement.
+   */
+  async receiveCorrection(
+    id: string,
+    dto: RecordPolicyIssuanceDto,
+    actor: AuthenticatedUser,
+    gatePolicyId: string,
+  ): Promise<PolicyView> {
+    const policy = await this.loadVisible(id, actor);
+    const input = await this.readIssuance(policy, dto, actor);
+    const replaced = await this.policies.replaceIssuance(id, {
+      ...input,
+      gatePolicyId,
+    });
+    if (!replaced) {
+      throw new ConflictException(
+        refusal(
+          'POLICY_ISSUANCE_NEEDS_CONFIRMED_PLACEMENT',
+          `Policy ${id} can no longer take a corrected version.`,
+        ),
+      );
+    }
+    await this.safeAudit({
+      userId: actor.id,
+      action: 'UPDATE',
+      entityType: 'Policy',
+      entityId: id,
+      afterValue: {
+        ...policyIssuanceAuditSnapshot({
+          policyNumber: input.facts.policyNumber,
+          issuedPremium: input.facts.issuedPremium,
+          issuedByUserId: actor.id,
+          scheduleEffectiveFrom: input.schedule.effectiveFrom,
+          documentCount: input.documents.length,
+          declarations: input.contract.declarations,
+        }),
+        gatePolicyId,
+      },
+    });
+    return this.present(await this.loadVisible(id, actor));
+  }
+
+  /** `gatePolicyId` — this policy came from the company through the portal, and says so from then on. */
+  async recordIssuance(
+    id: string,
+    dto: RecordPolicyIssuanceDto,
+    actor: AuthenticatedUser,
+    gatePolicyId?: string,
+  ): Promise<PolicyView> {
+    const policy = await this.loadVisible(id, actor);
+    if (
+      gatePolicyId === undefined &&
+      (await this.policies.arrivedFromTheCompany(policy.opportunityId))
+    ) {
+      throw new ConflictException(
+        refusal(
+          'POLICY_ARRIVED_FROM_THE_COMPANY',
+          'The company sent this policy through the portal. Receive it instead of typing it.',
+        ),
+      );
+    }
+    const { facts, schedule, contract, documents } = await this.readIssuance(
+      policy,
+      dto,
+      actor,
+    );
+    const { issuedPremium } = facts;
 
     const hasOpenSchedule = policy.schedules.some(
       (s) => s.effectiveTo === null,
@@ -1121,6 +1205,7 @@ export class PolicyService {
       const data: Record<string, unknown> = {
         ...facts,
         issuedByUserId: actor.id,
+        ...(gatePolicyId ? { source: 'INSURER_PORTAL', gatePolicyId } : {}),
       };
       try {
         await this.workflow.transition({
@@ -1172,12 +1257,8 @@ export class PolicyService {
     try {
       artifacts = await this.policies.createIssuanceArtifacts(
         id,
-        {
-          effectiveFrom: scheduleEffectiveFrom,
-          limits,
-          ...coverage,
-        },
-        documentInputs,
+        schedule,
+        documents,
         contract,
       );
     } catch (err) {
@@ -1206,8 +1287,8 @@ export class PolicyService {
           policyNumber: dto.policyNumber,
           issuedPremium,
           issuedByUserId: actor.id,
-          scheduleEffectiveFrom,
-          documentCount: documentInputs.length,
+          scheduleEffectiveFrom: schedule.effectiveFrom,
+          documentCount: documents.length,
           declarations: contract.declarations,
         }),
       });

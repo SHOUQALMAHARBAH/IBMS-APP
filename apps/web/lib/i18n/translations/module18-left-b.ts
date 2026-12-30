@@ -12,6 +12,7 @@ export const MODULE18_LEFT_B = {
     m18bConsentSignedPaper: 'ورقة الموافقة الموقَّعة (اختياري)',
     m18bConsentSignedPaperOpen: 'افتح الورقة الموقَّعة',
     m18bConsentSignedPaperFile: 'ورقة-الموافقة-الموقَّعة',
+    m18bConsentSignedPaperErased: 'مُحيت الورقة الموقَّعة',
 
     // 242/5 — the officer's record: which account is his.
     m18bOfficerAccount: 'حسابه في النظام (اختياري)',
@@ -107,6 +108,7 @@ export const MODULE18_LEFT_B = {
     m18bConsentSignedPaper: 'The signed consent paper (optional)',
     m18bConsentSignedPaperOpen: 'Open the signed paper',
     m18bConsentSignedPaperFile: 'signed-consent-paper',
+    m18bConsentSignedPaperErased: 'The signed paper was erased',
 
     m18bOfficerAccount: 'His account in the system (optional)',
     m18bOfficerAccountHint:

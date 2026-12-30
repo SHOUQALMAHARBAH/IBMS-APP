@@ -48,6 +48,8 @@ import {
   cgRowStyle,
   cgStackStyle,
 } from './company-gate.styles';
+import { CoverFacts } from './CoverFacts';
+import { coverFigures, fils, limitsByName } from './company-words';
 import { GATE_REASON_MIN_LENGTH, useGateAct } from './use-gate-act';
 
 const KIND_KEY: Record<GateQuotationKind, TranslationKey> = {
@@ -87,12 +89,14 @@ function seedFrom(source: CompanyDraft | GateQuotation): PriceFormSeed {
     })),
     namedPerils: [...(source.namedPerils ?? [])],
     extensions: [...(source.extensions ?? [])],
-    limits: source.limits ?? null,
+    limits: coverFigures(source.limits),
     deductible: source.deductible ?? '',
     exclusions: source.exclusions ?? '',
     conditions: source.conditions ?? '',
     validUntil: (source.validUntil ?? '').split('T')[0],
     amendmentReason: source.amendmentReason ?? '',
+    periodStart: (source.periodStart ?? '').split('T')[0],
+    periodEnd: (source.periodEnd ?? '').split('T')[0],
   };
 }
 
@@ -108,7 +112,8 @@ function seedFrom(source: CompanyDraft | GateQuotation): PriceFormSeed {
  * ⚠️ WHICH ACT THE BUTTON NAMES IS DECIDED BY THE REQUEST'S STATE, the api's own rule mirrored:
  *   no version yet, request still open ........ «إعداد سعر العرض»
  *   sent, or its validity passed .............. «إعادة تسعير العرض» and «تمديد صلاحية العرض»
- *   the customer selected it .................. «تعديل العرض بعد الاختيار», with a written reason
+ *   the customer selected it, until issued .... «تعديل العرض بعد الاختيار», with a written reason,
+ *                                               and «تمديد صلاحية العرض»
  *
  * ⛔ AND THE APPROVE BUTTON DOES NOT EXIST FOR THE PREPARER WHEN THE COMPANY SEPARATES THE TWO
  * (owner decision 221 answer 4). The api refuses it regardless — `GATE_APPROVER_IS_THE_PREPARER`
@@ -146,6 +151,8 @@ export function CompanyPricingPane({
   const state = detail.state;
 
   const afterSend = state === 'QUOTATION_SENT' || state === 'EXPIRED';
+  /** The customer chose it: a change is an amendment, until the policy is issued. */
+  const chosen = state === 'SELECTED' || state === 'ISSUANCE_PENDING';
   const createKey: TranslationKey | null =
     draft !== null || !canPrepare
       ? null
@@ -153,13 +160,13 @@ export function CompanyPricingPane({
         ? CAN_PREPARE_ORIGINAL.includes(state)
           ? 'm19CoPrPrepare'
           : null
-        : state === 'SELECTED'
+        : chosen
           ? 'm19CoPrAmend'
           : afterSend
             ? 'm19CoPrReprice'
             : null;
   const mayExtend =
-    draft === null && canPrepare && latest !== null && afterSend;
+    draft === null && canPrepare && latest !== null && (afterSend || chosen);
   const draftEditable =
     draft !== null &&
     canPrepare &&
@@ -219,7 +226,7 @@ export function CompanyPricingPane({
   const priceHeading: TranslationKey =
     draft !== null ? 'm19CoPrEdit' : (createKey ?? 'm19CoPrPrepare');
   const needsAmendmentReason =
-    draft !== null ? draft.kind === 'AMENDMENT' : state === 'SELECTED';
+    draft !== null ? draft.kind === 'AMENDMENT' : chosen;
 
   return (
     <section style={cgStackStyle} data-testid="company-gate-pricing">
@@ -284,6 +291,21 @@ export function CompanyPricingPane({
               { term: t('m19CoPrFees'), value: money(draft.fees) },
               { term: t('m19CoPrTaxes'), value: money(draft.taxes) },
               {
+                term: t('m19CoPrTotal'),
+                value: (
+                  <strong>
+                    {money(
+                      (
+                        (fils(draft.premium) +
+                          fils(draft.fees) +
+                          fils(draft.taxes)) /
+                        1000
+                      ).toFixed(3),
+                    )}
+                  </strong>
+                ),
+              },
+              {
                 term: t('m19CoPrValidUntil'),
                 value: formatDate(draft.validUntil, language),
               },
@@ -295,6 +317,8 @@ export function CompanyPricingPane({
               },
             ]}
           />
+          {/* Whoever approves reads what the price covers, not the money alone. */}
+          <CoverFacts cover={draft} lists={detail.coverage} />
           {draft.status === 'RETURNED' &&
           (draft.returnReason ?? null) !== null ? (
             <Note tone="warning" data-draft-returned="">
@@ -400,7 +424,26 @@ export function CompanyPricingPane({
                   data-gate-version={String(version.versionNumber)}
                 >
                   <Td>{String(version.versionNumber)}</Td>
-                  <Td>{t(KIND_KEY[version.kind] ?? 'm19CoKindOriginal')}</Td>
+                  <Td>
+                    {t(KIND_KEY[version.kind] ?? 'm19CoKindOriginal')}
+                    {version.kind === 'AMENDMENT' ? (
+                      <p
+                        style={cgQuietStyle}
+                        data-amendment-agreed={
+                          version.customerAgreedAt ? 'true' : 'false'
+                        }
+                      >
+                        {version.customerAgreedAt
+                          ? t('m19CiAgreedAt', {
+                              الوقت: formatDateTime(
+                                version.customerAgreedAt,
+                                language,
+                              ),
+                            })
+                          : t('m19CiNotAgreed')}
+                      </p>
+                    ) : null}
+                  </Td>
                   <Td>
                     <Ltr>{version.quotationNumber}</Ltr>
                   </Td>
@@ -533,10 +576,12 @@ function seedToInput(seed: PriceFormSeed): DraftQuotationInput {
     sumsInsured: seed.sumsInsured,
     namedPerils: seed.namedPerils,
     extensions: seed.extensions,
-    limits: seed.limits ?? undefined,
+    limits: limitsByName(seed.limits),
     deductible: seed.deductible || undefined,
     exclusions: seed.exclusions || undefined,
     conditions: seed.conditions || undefined,
     validUntil: seed.validUntil,
+    periodStart: seed.periodStart || undefined,
+    periodEnd: seed.periodEnd || undefined,
   };
 }

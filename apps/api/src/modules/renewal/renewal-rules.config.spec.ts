@@ -460,6 +460,32 @@ describe('item 7 — the old terms beside the new ones', () => {
     expect(rows.find((row) => row.kind === 'PREMIUM')?.change).toBe('BETTER');
   });
 
+  it('OWNER DECISION 243/4 — a limit, a sum insured, a peril and an extension the old policy did not have are BETTER, each on a row of its own', () => {
+    const rows = compareTerms(old, {
+      ...old,
+      limits: { ...old.limits, 'لكل سنة': '90000.000' },
+      sumsInsured: { ...old.sumsInsured, المحتويات: '15000.000' },
+      namedPerils: [...old.namedPerils, 'فيضان'],
+      extensions: [...old.extensions, 'أضرار المياه'],
+    });
+    const added = (item: string) => rows.find((row) => row.word === item);
+    for (const [kind, item, now] of [
+      ['LIMIT', 'لكل سنة', '90000.000'],
+      ['SUM_INSURED', 'المحتويات', '15000.000'],
+      ['PERIL', 'فيضان', null],
+      ['EXTENSION', 'أضرار المياه', null],
+    ] as const) {
+      expect(added(item), item).toMatchObject({ kind, change: 'BETTER' });
+      if (now !== null)
+        expect(added(item)).toMatchObject({ old: null, offered: now });
+    }
+    expect(termsAreWorse(rows)).toBe(false);
+    // An addition does not hide what was taken away beside it.
+    expect(
+      worseKinds(compareTerms(old, { ...old, namedPerils: ['حريق', 'فيضان'] })),
+    ).toEqual(['PERIL']);
+  });
+
   it('changed exclusions are CHANGED — a text is not ranked — and still ask for a look', () => {
     const rows = compareTerms(old, { ...old, exclusions: 'الحرب والشغب' });
     expect(rows.find((row) => row.kind === 'EXCLUSIONS')?.change).toBe(

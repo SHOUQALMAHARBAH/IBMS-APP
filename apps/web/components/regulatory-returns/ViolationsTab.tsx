@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { permissionRefusalAnyOf } from '../../lib/i18n/permission-refusal';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { actionErrorText } from '../../lib/i18n/action-error';
@@ -129,6 +130,9 @@ export function ViolationsTab({ canManage }: { canManage: boolean }) {
     refusal,
   );
 
+  // A link from one renewal opens the register on its policy alone, until «اعرض الكل».
+  const searchParams = useSearchParams();
+  const [onePolicy, setOnePolicy] = useState(() => searchParams.get('policy'));
   const [panel, setPanel] = useState<Panel>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [file, setFile] = useState<File | null>(null);
@@ -139,7 +143,10 @@ export function ViolationsTab({ canManage }: { canManage: boolean }) {
   const [message, setMessage] = useState<string | null>(null);
   const pickId = useId();
 
-  const rows = useShownRows(data?.violations ?? [], FIRST_ROWS);
+  const inView = (row: { policyId?: string | null }) =>
+    onePolicy === null || row.policyId === onePolicy;
+  const listed = (data?.violations ?? []).filter(inView);
+  const rows = useShownRows(listed, FIRST_ROWS);
 
   if (error) {
     return (
@@ -162,6 +169,13 @@ export function ViolationsTab({ canManage }: { canManage: boolean }) {
       { legalName: row.insurerName, legalNameAr: row.insurerNameAr },
       language,
     );
+
+  function showEveryPolicy() {
+    setOnePolicy(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('policy');
+    window.history.replaceState(null, '', url);
+  }
 
   function open(next: Exclude<Panel, null>) {
     const from = next.kind === 'new' ? next.from : undefined;
@@ -414,7 +428,7 @@ export function ViolationsTab({ canManage }: { canManage: boolean }) {
     );
   }
 
-  const offered = view.fromRenewals ?? [];
+  const offered = (view.fromRenewals ?? []).filter(inView);
   const from = panel?.kind === 'new' ? panel.from : undefined;
 
   const labels: Record<string, string> = {
@@ -651,7 +665,23 @@ export function ViolationsTab({ canManage }: { canManage: boolean }) {
           {message}
         </Note>
       ) : null}
-      {view.unreported > 0 ? (
+      {onePolicy !== null ? (
+        <Note tone="neutral" data-testid="rr-violations-one-policy">
+          {t('m18wViolOnePolicy')}{' '}
+          {offered.length === 0 && listed.length === 0
+            ? t('m18wViolOnePolicyNone')
+            : null}{' '}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={showEveryPolicy}
+            data-testid="rr-violations-every-policy"
+          >
+            {t('m18wViolShowAll')}
+          </Button>
+        </Note>
+      ) : null}
+      {onePolicy === null && view.unreported > 0 ? (
         <Note tone="warning" data-testid="rr-violations-unreported">
           {t('m12cUnreportedCount', { العدد: view.unreported })}
         </Note>
@@ -671,23 +701,25 @@ export function ViolationsTab({ canManage }: { canManage: boolean }) {
         </section>
       ) : null}
 
-      {view.violations.length === 0 ? (
-        <EmptyState
-          title={t('m12cViolationsEmpty')}
-          description={
-            canManage
-              ? t('m12cViolationsEmptyNext')
-              : t('m12cViolationsEmptyNextReader')
-          }
-          data-testid="rr-violations-empty"
-        />
+      {listed.length === 0 ? (
+        onePolicy !== null ? null : (
+          <EmptyState
+            title={t('m12cViolationsEmpty')}
+            description={
+              canManage
+                ? t('m12cViolationsEmptyNext')
+                : t('m12cViolationsEmptyNextReader')
+            }
+            data-testid="rr-violations-empty"
+          />
+        )
       ) : (
         <>
           <ul style={cfListStyle} data-testid="rr-violations-list">
             {rows.shown.map(card)}
           </ul>
           <ShowAllButton
-            total={view.violations.length}
+            total={listed.length}
             all={rows.all}
             hidden={rows.hidden}
             onToggle={() => rows.setAll(!rows.all)}

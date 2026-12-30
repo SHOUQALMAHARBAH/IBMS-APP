@@ -868,8 +868,6 @@ export const OPERATIONS = {
     usrActivate: 'تفعيل',
     usrRoleToGrantAria: 'الدور المراد منحه لـ {email}',
     renRenewalCases: 'حالات التجديد',
-    renARenewalCaseOpensAutomatically:
-      'تُفتح حالة التجديد تلقائياً قبل انتهاء الوثيقة بمدة الإشعار المحددة (90 يوماً افتراضياً).',
     renRunRenewalSweepNow: 'تشغيل فحص التجديد الآن',
     renInsurerTermsWorsened: 'شروط المؤمِّن ساءت',
     renRiskChanged: 'تغيّر الخطر',
@@ -1740,8 +1738,6 @@ export const OPERATIONS = {
     usrActivate: 'Activate',
     usrRoleToGrantAria: 'Role to grant to {email}',
     renRenewalCases: 'Renewal cases',
-    renARenewalCaseOpensAutomatically:
-      'A renewal case opens automatically at the configured lead time before a policy expires (90 days by default). It is the record the loss-ratio recompute, the retention sweep and the renewal SLA timer all key off.',
     renRunRenewalSweepNow: 'Run renewal sweep now',
     renInsurerTermsWorsened: 'Insurer terms worsened',
     renRiskChanged: 'Risk changed',

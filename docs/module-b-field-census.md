@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 740 |
-| distinct fields | 542 |
-| decided `pick-list ✓` (done) | 187 |
+| text controls on screens | 777 |
+| distinct fields | 566 |
+| decided `pick-list ✓` (done) | 192 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 353 |
+| decided `free text` | 372 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -354,10 +354,32 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m18kFieldOutcome` | pick-list ✓ | components/renewal/RenewalOutcomePanel | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `m18kFieldOutcomeNote` | free text | components/renewal/RenewalOutcomePanel | a reason or a note in the writer's own words: why a renewal is made without new quotations (art. 15/d asks for the office's reason), and what he adds to a list-chosen outcome. |
 | `m18kFieldWishes` | pick-list ✓ | components/renewal/InsurerNoticePanel | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `m18kNewAmount` | free text | components/renewal/NoticeNewTerms | an amount or a percentage a person types: what a limit is worth, and a beneficiary's share. A figure is not a vocabulary. |
+| `m18kNewLimitName` | free text | components/renewal/NoticeNewTerms | the name of a limit as the policy words it («per accident»), beside its amount. The kinds of sums insured, the perils and the extensions ARE lists on the same form; a limit has none, and module 7's own schedule takes it as text for the same reason. |
+| `m18kNewSumKind` | pick-list ✓ | components/renewal/NoticeNewTerms | already a pick-list, fed from data |
+| `m18kSendBody` | free text | components/renewal/EndNoticeMessage | the letter to the customer about the end of his policy (decision 243): ready when it opens, and the employee reads and edits it before it is sent. |
+| `m18kTellHow` | pick-list ✓ | components/renewal/EndNoticePanel | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `m18kWithdrawReason` | free text | components/renewal/RenewalWithdrawPanel | a written REASON, at least ten characters, free by nature: why a price is paid in parts, why a change is refused, why a recorded amount or statement is withdrawn, why the office sends a policy back, and what a corrected version puts right. No list can hold a reason. |
 | `m18wColLine` | pick-list ✓ | /settings/renewal | already a pick-list, fed from data |
 | `m18wRateYearLabel` | pick-list ✓ | /renewal-rate | already a pick-list, fed from data |
 | `m18wWinDaysLabel` | free text | /settings/renewal | how many days before a policy ends the office starts, between one and 365. A count is not a vocabulary. |
 | `m19AppReason` | free text | components/module6/ApplicationCorrections | the employee's own reason for correcting a mistyped receipt date or withdrawing a mistyped company answer (module 19 part 0 item 5). At least ten characters; free by nature — it is what explains the difference between two rows. |
+| `m19CiCardAddress` | free text | components/gate/CompanyCardPane | the company's own address, telephone and web address on the card its offices read, as it writes them. |
+| `m19CiCardPhone` | free text | components/gate/CompanyCardPane | the company's own address, telephone and web address on the card its offices read, as it writes them. |
+| `m19CiCardWebsite` | free text | components/gate/CompanyCardPane | the company's own address, telephone and web address on the card its offices read, as it writes them. |
+| `m19CiCorrectionNote` | free text | components/gate/CompanyPolicyForm | a written REASON, at least ten characters, free by nature: why a price is paid in parts, why a change is refused, why a recorded amount or statement is withdrawn, why the office sends a policy back, and what a corrected version puts right. No list can hold a reason. |
+| `m19CiEndorsementNumber` | free text | components/gate/CompanyChanges | a number the COMPANY mints: its policy, its endorsement, and the reference of a payment as its own books write it. No format this system knows (decision 219's product reference is the same). |
+| `m19CiLimitName` | free text | components/gate/CompanyCoverFields | the name of a limit as the policy words it («per accident»), beside its amount. The kinds of sums insured, the perils and the extensions ARE lists on the same form; a limit has none, and module 7's own schedule takes it as text for the same reason. |
+| `m19CiPartyRole` | pick-list ✓ | components/gate/CompanyPolicyForm | already a pick-list, fed from data |
+| `m19CiPolicyNumber` | free text | components/gate/CompanyPolicyForm | a number the COMPANY mints: its policy, its endorsement, and the reference of a payment as its own books write it. No format this system knows (decision 219's product reference is the same). |
+| `m19CiReference` | free text | components/gate/CompanyIssuedPolicies | a number the COMPANY mints: its policy, its endorsement, and the reference of a payment as its own books write it. No format this system knows (decision 219's product reference is the same). |
+| `m19CiRefusalReason` | free text | components/gate/CompanyChanges | a written REASON, at least ten characters, free by nature: why a price is paid in parts, why a change is refused, why a recorded amount or statement is withdrawn, why the office sends a policy back, and what a corrected version puts right. No list can hold a reason. |
+| `m19CiRestDays` | pick-list ✓ | components/gate/CompanyCardPane | already a pick-list, fed from data |
+| `m19CiSearch` | free text | components/gate/CompanyIssuedPolicies | a search over the policies the company itself issued: a number or a customer's name, to find one row of a list already on the page. |
+| `m19CiShare` | free text | components/gate/CompanyPolicyForm | an amount or a percentage a person types: what a limit is worth, and a beneficiary's share. A figure is not a vocabulary. |
+| `m19CiSplitReason` | free text | components/gate/CompanyPolicyForm | a written REASON, at least ten characters, free by nature: why a price is paid in parts, why a change is refused, why a recorded amount or statement is withdrawn, why the office sends a policy back, and what a corrected version puts right. No list can hold a reason. |
+| `m19CiWishes` | pick-list ✓ | components/gate/CompanyRenewalNoticeForm | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `m19CiWithdrawReason` | free text | components/gate/CompanyIssuedPolicies | a written REASON, at least ten characters, free by nature: why a price is paid in parts, why a change is refused, why a recorded amount or statement is withdrawn, why the office sends a policy back, and what a corrected version puts right. No list can hold a reason. |
 | `m19CoApRefuseReason` | free text | components/gate/CompanyApplicationPane | a written REASON, at least ten characters, free by nature: why a company declines a request, returns a price to its preparer, amends a quotation the customer already chose, or refuses an insurance application (a written refusal is what the law asks for). No list can hold a reason. |
 | `m19CoAskKind` | pick-list ✓ | components/gate/CompanyQuestionsPane | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `m19CoAskLabel` | free text | components/gate/CompanyQuestionsPane | what a company ASKS the office for and what it says about it: the name of a missing box or document that is NOT on the company's form (the form's own boxes are ticked from a list beside it), and a note on the question. The office's answer note is the same kind. |
@@ -368,9 +390,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m19CoPrExtensions` | pick-list ✓ | components/gate/CompanyPriceForm | already a pick-list, fed from data |
 | `m19CoPrPerils` | pick-list ✓ | components/gate/CompanyPriceForm | already a pick-list, fed from data |
 | `m19CoPrReturnReason` | free text | components/gate/CompanyPricingPane | a written REASON, at least ten characters, free by nature: why a company declines a request, returns a price to its preparer, amends a quotation the customer already chose, or refuses an insurance application (a written refusal is what the law asks for). No list can hold a reason. |
-| `m19CoPrSums` | pick-list ✓ | components/gate/CompanyPriceForm | already a pick-list, fed from data |
-| `m19OfAnswerNote` | free text | components/gate/OfficeGatePanel | what a company ASKS the office for and what it says about it: the name of a missing box or document that is NOT on the company's form (the form's own boxes are ticked from a list beside it), and a note on the question. The office's answer note is the same kind. |
-| `m19OfApplicationReference` | free text | components/gate/OfficeGatePanel | the company's OWN quotation number, and the office's own reference on the application it sends: identifiers minted by whoever types them, with no format this system knows (the same ruling as decision 219's product reference number). |
+| `m19CoPrSums` | pick-list ✓ | components/gate/CompanyCoverFields · components/gate/CompanyPriceForm | already a pick-list, fed from data |
+| `m19OfAnswerNote` | free text | components/gate/OfficeQuestionCard | what a company ASKS the office for and what it says about it: the name of a missing box or document that is NOT on the company's form (the form's own boxes are ticked from a list beside it), and a note on the question. The office's answer note is the same kind. |
+| `m19OfApplicationReference` | free text | components/gate/OfficeApplicationForm | the company's OWN quotation number, and the office's own reference on the application it sends: identifiers minted by whoever types them, with no format this system knows (the same ruling as decision 219's product reference number). |
+| `m19OiReturnReason` | free text | components/gate/OfficeReturnPanel | a written REASON, at least ten characters, free by nature: why a price is paid in parts, why a change is refused, why a recorded amount or statement is withdrawn, why the office sends a policy back, and what a corrected version puts right. No list can hold a reason. |
+| `m19OiSplitReason` | free text | components/finance/StatedInvoiceForm | a written REASON, at least ten characters, free by nature: why a price is paid in parts, why a change is refused, why a recorded amount or statement is withdrawn, why the office sends a policy back, and what a corrected version puts right. No list can hold a reason. |
 | `m19SetHours` | free text | components/module6/Decision221SettingsSection | a whole number of hours the OFFICE decides — how long before a cover note's end it is alerted (decision 221 ruling 2). Any number from 1 to 720; the default is 48. |
 | `m3FilterIncomplete` | pick-list ✓ | /customers | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `m3FilterKyc` | pick-list ✓ | /customers | already a pick-list, fed from data |
@@ -395,11 +419,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m6OvdLabel` | free text | components/module6/QuotationValidityDaysSection | a whole number of days the OFFICE decides — how long a quotation stands when the company gave no date (decision 218 ruling 4). Any number from 1 to 365; empty means the office has stated none, and then nothing is assumed. |
 | `m7ContentInsurerAddress` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
 | `m7ContentOther` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
-| `m7ContentPeriod` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
-| `m7ContentPeriodUnit` | pick-list ✓ | components/policy/ContractFields | already a pick-list, fed from data |
+| `m7ContentPeriod` | free text | components/gate/CompanyPolicyForm · components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
+| `m7ContentPeriodUnit` | pick-list ✓ | components/gate/CompanyPolicyForm · components/policy/ContractFields | already a pick-list, fed from data |
 | `m7ContentRisks` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
 | `m7ContentSubject` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
-| `m7ContentTime` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
+| `m7ContentTime` | free text | components/gate/CompanyPolicyForm · components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
 | `m7IipPolicy` | pick-list ✓ | components/finance/InvoiceIssuePanel | already a pick-list, fed from data |
 | `m7InsColAmount` | free text | components/cheque/ChequeForm · components/refund/ClaimMoneyBoard · components/refund/RefundBoard · components/trust-account/PapersTab … | a figure or a number copied from the paper in the employee's hand: the amount on a cheque, on a payment or on the insurer's credit, the bank's own reference, and the share of a beneficiary as the customer gave it. A closed set of any of them would be this product inventing it. |
 | `m7InsCount` | pick-list ✓ | components/finance/InvoiceIssueForm | already a pick-list, fed from data |

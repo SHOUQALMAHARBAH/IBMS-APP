@@ -51,6 +51,16 @@ export const rfqTableStyle: CSSProperties = {
   marginTop: '1rem',
 };
 
+/** The parts of a request, one under the other. A track of `minmax(0, 1fr)` holds a wide table in the window. */
+export const rfqSectionsStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
+  gap: 'var(--space-5)',
+};
+
+/** The shared table's own box: it scrolls inside a phone's window instead of widening the page. */
+export const rfqTableBoxStyle: CSSProperties = { marginTop: '1rem' };
+
 export const rfqCellStyle: CSSProperties = {
   textAlign: 'start',
   padding: '0.5rem 0.6rem',

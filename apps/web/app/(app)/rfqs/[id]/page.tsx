@@ -8,6 +8,7 @@ import {
   Field,
   Note,
   SidePanel,
+  Table,
   Td,
   TextArea,
   Th,
@@ -52,7 +53,8 @@ import {
   rfqBadgeStyle,
   rfqFieldStyle,
   paneIntroStyle,
-  rfqTableStyle,
+  rfqSectionsStyle,
+  rfqTableBoxStyle,
   rfqDeclineFieldStyle,
   rfqDeclineReadbackStyle,
 } from '../../../../components/rfq/rfq.styles';
@@ -654,7 +656,7 @@ export default function RfqDetailPage() {
             })}
           >
             {pane === 'insurers' ? (
-              <div data-testid="rfq-insurers">
+              <div data-testid="rfq-insurers" style={rfqSectionsStyle}>
                 {/*
             🔴 OWNER DECISION 173 ROW 23 — «الطلب», the second of her three surfaces. Owner
             decision 124's stamp: frozen at creation, so the quote request keeps the branch it was
@@ -664,6 +666,7 @@ export default function RfqDetailPage() {
             keeps its own `IssuedFromBranch` inside its first pane with `facts={[]}`. ⛔ It cannot
             be a head FACT — it renders a `<p>`, and a fact's value lands inside a `<span><bdi>`.
           */}
+                <div>
                 <IssuedFromBranch branch={rfq.issuedFromBranch} />
                 {rfq.responsibleName ? (
                   <div style={cardMetaStyle} data-testid="rfq-responsible">
@@ -687,6 +690,7 @@ export default function RfqDetailPage() {
                       count: rfq.followUpThresholdDays,
                     },
                   )}
+                </div>
                 </div>
 
                 {/*
@@ -728,36 +732,47 @@ export default function RfqDetailPage() {
             channel and the text version; a company without one is held by the api and the
             others go.
           */}
-                <SendReadinessPanel
-                  rfqId={rfq.id}
-                  names={Object.fromEntries(
-                    rfq.insurerSubmissions.map((submission) => [
-                      submission.id,
-                      insurerDisplayName(submission.insurer, language),
-                    ]),
-                  )}
-                  heldSubmissionId={held?.submissionId ?? null}
-                  heldSentence={held?.sentence ?? null}
-                  reloadSignal={readinessSignal}
-                  onChanged={() => setHeld(null)}
-                />
                 {/*
             🔴 MODULE 19 ITEM 8 — WHICH ROUTE EACH COMPANY HAS, BEFORE SENDING. A company linked to
             a portal organization receives inside the system; one this office registered itself
             keeps the download above. What comes back through the portal — a question, an approved
             price, a decline, the two letters — is read on the same card.
           */}
-                <OfficeGatePanel
-                  rfqId={rfq.id}
-                  names={Object.fromEntries(
-                    rfq.insurerSubmissions.map((submission) => [
-                      submission.id,
-                      insurerDisplayName(submission.insurer, language),
-                    ]),
-                  )}
-                  reloadSignal={readinessSignal}
-                  onChanged={() => void load()}
-                />
+                {/* Once a company received it, its answer is the work: it comes before asking consent. */}
+                {(rfq.insurerSubmissions.some((submission) => submission.sentAt)
+                  ? ['portal', 'consent']
+                  : ['consent', 'portal']
+                ).map((part) =>
+                  part === 'consent' ? (
+                    <SendReadinessPanel
+                      key="consent"
+                      rfqId={rfq.id}
+                      names={Object.fromEntries(
+                        rfq.insurerSubmissions.map((submission) => [
+                          submission.id,
+                          insurerDisplayName(submission.insurer, language),
+                        ]),
+                      )}
+                      heldSubmissionId={held?.submissionId ?? null}
+                      heldSentence={held?.sentence ?? null}
+                      reloadSignal={readinessSignal}
+                      onChanged={() => setHeld(null)}
+                    />
+                  ) : (
+                    <OfficeGatePanel
+                      key="portal"
+                      rfqId={rfq.id}
+                      names={Object.fromEntries(
+                        rfq.insurerSubmissions.map((submission) => [
+                          submission.id,
+                          insurerDisplayName(submission.insurer, language),
+                        ]),
+                      )}
+                      reloadSignal={readinessSignal}
+                      onChanged={() => void load()}
+                    />
+                  ),
+                )}
                 <PrivacyNoticeDisplay
                   touchpoint="rfq_market_placement"
                   canRead={hasPermission(user, 'privacy-notice.read')}
@@ -780,7 +795,7 @@ export default function RfqDetailPage() {
                     {t('rfqSubmissionsNone')}
                   </p>
                 ) : (
-                  <table style={rfqTableStyle}>
+                  <Table style={rfqTableBoxStyle}>
                     <thead>
                       <tr>
                         <Th>{t('rfqColumnInsurer')}</Th>
@@ -937,7 +952,7 @@ export default function RfqDetailPage() {
                         </Tr>
                       ))}
                     </tbody>
-                  </table>
+                  </Table>
                 )}
 
                 {rowError ? <ErrorState title={rowError} /> : null}
@@ -1089,7 +1104,7 @@ export default function RfqDetailPage() {
                     {t('rfqCorrespondenceNone')}
                   </p>
                 ) : (
-                  <table style={rfqTableStyle}>
+                  <Table style={rfqTableBoxStyle}>
                     <thead>
                       <tr>
                         <Th>{t('rfqColumnWhen')}</Th>
@@ -1134,7 +1149,7 @@ export default function RfqDetailPage() {
                         </Tr>
                       ))}
                     </tbody>
-                  </table>
+                  </Table>
                 )}
 
                 {isPlacement ? (

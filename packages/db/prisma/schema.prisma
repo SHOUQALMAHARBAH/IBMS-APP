@@ -509,6 +509,8 @@ model Organization {
   /// an office's `Insurer` row is linked. The office's own named contact inside the company stays
   /// on `Insurer`, because each broker deals with a different person.
   quotationEmail                      String?
+  /// Owner decision 200/2 — an insurance company's own weekly days off, 0 = Sunday. Empty: not stated.
+  companyRestDays                     Int[]              @default([])
   claimsEmail                         String?
 
   /// Who registered and last amended this organization. PLAIN IDS, NOT FOREIGN KEYS: `User` is
@@ -625,6 +627,7 @@ model Organization {
   remittances                         Remittance[]
   renewalCases                        RenewalCase[]
   renewalInsurerNotices               RenewalInsurerNotice[]
+  renewalStatements                   RenewalStatement[]
   renewalRecommendations              RenewalRecommendation[]
   renewalWindowLines                  RenewalWindowLine[]
   policyEndNotices                    PolicyEndNotice[]
@@ -702,6 +705,8 @@ model Organization {
   pricingApprovalModeDeclaredByUserId String?
   gateRequestsAsOffice                GateRequest[]                     @relation("GateRequestOffice")
   gateRequestsAsCompany               GateRequest[]                     @relation("GateRequestCompany")
+  companyPolicyDrafts                 CompanyPolicyDraft[]
+  companyReceipts                     CompanyReceipt[]
   companyQuotationDrafts              CompanyQuotationDraft[]
   companyRequestNotes                 CompanyRequestNote[]
   insuranceApplicationCorrections     InsuranceApplicationCorrection[]
@@ -4021,6 +4026,12 @@ model Policy {
   /// Null only on an old row that nobody recorded.
   placedByUserId            String?
   issuedByUserId            String?
+  /// MODULE 19 PART 2 — INSURER_PORTAL when the company itself stated what this policy says. The office
+  /// does not edit such a policy: a mistake goes back to the company with a reason.
+  source                    RecordSource         @default(RECORDED_BY_OFFICE)
+  /// The version of the company's own record this policy was last written from. A bare id: the row is
+  /// the company's too, and an office that erased the customer no longer sees it.
+  gatePolicyId              String?              @unique
   /// DISCARD (Class B piece 1) — raised in error, never took effect, cannot advance.
   ///
   /// Three columns that are set together or not at all, enforced by a CHECK: a discarded row with no
@@ -6351,6 +6362,7 @@ model RenewalCase {
   lossRatio      LossRatio?
   recommendation RenewalRecommendation?
   insurerNotices RenewalInsurerNotice[]
+  statements     RenewalStatement[]
 
   @@index([organizationId])
   @@index([organizationId, status])
@@ -6421,11 +6433,56 @@ model RenewalInsurerNotice {
   exclusions       String?
   /// The paper itself, in the papers store.
   documentId       String?
+  /// MODULE 19 PART 2 (owner decision 243/5) — a notice the company sent from its own portal, with its
+  /// tax and fees and the moment it was sent. `receivedOn` is that moment's day in Jordan.
+  source           RecordSource @default(RECORDED_BY_OFFICE)
+  taxes            Decimal?     @db.Decimal(18, 3)
+  fees             Decimal?     @db.Decimal(18, 3)
+  conditions       String?
+  sentAt           DateTime?
+  gateNoticeId     String?      @unique
   recordedByUserId String
   recordedAt       DateTime     @default(now())
 
+  raised RenewalStatement[]
+
   @@index([organizationId])
   @@index([renewalCaseId, recordedAt])
+}
+
+/// What asks for new quotations at renewal: the insurer's terms got worse, or the risk changed.
+enum RenewalStatementKind {
+  TERMS_WORSENED
+  RISK_CHANGED
+}
+
+enum RenewalStatementAct {
+  STATED
+  WITHDRAWN
+}
+
+/// OWNER DECISION 243/3 — every time the terms are stated to be worse or the risk changed, and
+/// every time such a statement is withdrawn, with its reason. The two flags on the case say what
+/// holds now; these rows are what was said, and neither is edited or deleted.
+model RenewalStatement {
+  id             String                @id @default(uuid())
+  organizationId String                @default(dbgenerated())
+  organization   Organization          @relation(fields: [organizationId], references: [id])
+  renewalCaseId  String
+  renewalCase    RenewalCase           @relation(fields: [renewalCaseId], references: [id], onDelete: Restrict)
+  kind           RenewalStatementKind
+  act            RenewalStatementAct
+  /// Why it was withdrawn: ten characters at least, by a CHECK.
+  reason         String?
+  /// The insurer's notice whose worse terms raised it by themselves. NULL when a person stated it.
+  fromNoticeId   String?
+  fromNotice     RenewalInsurerNotice? @relation(fields: [fromNoticeId], references: [id], onDelete: Restrict)
+  /// NULL, with its time, only on a statement older than this table whose author is not known.
+  byUserId       String?
+  at             DateTime?             @default(now())
+
+  @@index([organizationId])
+  @@index([renewalCaseId, at])
 }
 
 /// What the customer was told about a policy that is ending.
@@ -6447,6 +6504,8 @@ model PolicyEndNotice {
   kind             PolicyEndNoticeKind
   toldOn           DateTime            @db.Date
   channel          ClaimNoticeChannel
+  /// What he was sent, when the office sent it by e-mail from here (owner decision 243/2).
+  messageText      String?
   recordedByUserId String
   recordedAt       DateTime            @default(now())
 
@@ -9952,6 +10011,9 @@ enum DocumentCategory {
   CUSTOMER_PAPER
   /// MODULE 11 item 13 — a part of the office's own data, exported at its request, encrypted.
   OFFICE_DATA_EXPORT
+  /// MODULE 19 PART 2 — a paper of an insurance company's own draft in its portal. Read only from the
+  /// request it belongs to.
+  COMPANY_PORTAL_PAPER
   /// MODULE 8 item 1 — the bank's own statement of the trust account. Read through its own route.
   TRUST_ACCOUNT_STATEMENT
   /// MODULE 8 — a paper of a movement of money: a cheque's picture, the proof of a payment, the
@@ -11895,6 +11957,8 @@ model DataTransferRecord {
 enum DataTransferKind {
   REQUEST_PACKAGE
   INFORMATION_ANSWER
+  /// MODULE 19, PART 2 — a change asked for after issue: its new cover, its beneficiaries, its notice.
+  POLICY_CHANGE
 }
 
 enum ValidityConfirmationMethod {
@@ -12025,8 +12089,7 @@ model QuotationLetter {
 // from the two columns instead.
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 
-/// The company's states, from the source paper `brokerage-gate-ins-brk-pr-001.md` tasks 1–8.
-/// The four issuance states (Issuance Pending … Completed) are part 2 and are not here.
+/// The company's states, from the source paper `brokerage-gate-ins-brk-pr-001.md` tasks 1–13.
 enum GateRequestState {
   NEW
   UNDER_REVIEW
@@ -12039,6 +12102,14 @@ enum GateRequestState {
   DECLINED
   EXPIRED
   CANCELLED
+  /// PART 2 — the company has begun to issue; an office's return comes back here.
+  ISSUANCE_PENDING
+  /// The company issued it; it has not reached the office yet.
+  POLICY_ISSUED
+  /// It reached the office, whose employee has not received it yet.
+  SENT_TO_BROKER
+  /// The office received it. What is still owed on it stays open in the figures.
+  COMPLETED
 }
 
 enum GateActorSide {
@@ -12068,6 +12139,32 @@ enum CompanyQuotationDraftStatus {
 enum QuotationSource {
   CAPTURED_BY_OFFICE
   INSURER_PORTAL
+}
+
+/// MODULE 19 PART 2 — who stated what a policy or a renewal notice says.
+enum RecordSource {
+  RECORDED_BY_OFFICE
+  INSURER_PORTAL
+}
+
+enum GateDocumentPurpose {
+  /// The policy as the company issued it.
+  POLICY_FILE
+  /// A paper the company asked for, sent by the office.
+  REQUESTED_PAPER
+  /// The paper of an endorsement or a cancellation, from either side.
+  CHANGE_FILE
+}
+
+enum GateDeliveryOutcome {
+  DELIVERED
+  FAILED
+}
+
+enum GateChangeState {
+  SENT
+  CONFIRMED
+  REFUSED
 }
 
 /// One request for quotes as ONE company received it.
@@ -12102,12 +12199,20 @@ model GateRequest {
   /// Set when something came back from the company (a question, a quotation, a decline); cleared
   /// when the employee who sent the request opens it. What the sender's notice counts.
   officeAttentionAt     DateTime?
+  /// The office erased this customer's identity (module 11). The row stays whole: it is the
+  /// company's own record of what it received. The OFFICE stops seeing it from this moment, by the
+  /// database's own read policy, and everything that hangs on it with it.
+  officeErasedAt        DateTime?
   createdAt             DateTime         @default(now())
 
   events              GateRequestEvent[]
   informationRequests GateInformationRequest[]
   quotations          GateQuotation[]
   applications        GateApplication[]
+  policies            GatePolicy[]
+  documents           GateDocument[]
+  changes             GateChange[]
+  renewalNotices      GateRenewalNotice[]
 
   @@index([companyOrganizationId, state])
   @@index([officeOrganizationId])
@@ -12157,6 +12262,8 @@ model GateInformationRequest {
   answerBoxes           Json?
   answerNote            String?
 
+  documents GateDocument[]
+
   @@index([gateRequestId])
   @@index([companyOrganizationId])
   @@index([officeOrganizationId])
@@ -12187,14 +12294,22 @@ model GateQuotation {
   conditions            String?
   validUntil            DateTime          @db.Date
   amendmentReason       String?
+  /// Written on an amendment that changes the period the office asked for; empty on every other version.
+  periodStart           DateTime?         @db.Date
+  periodEnd             DateTime?         @db.Date
   approvedByName        String?
   approvedAt            DateTime
   sentAt                DateTime          @default(now())
   /// The office's own `Quotation` row this landed as, stamped by the OFFICE side once.
   officeQuotationId     String?           @unique
   landedAt              DateTime?
+  /// PART 2 — the price the customer agreed to: stamped on the version he chose when he chose it, and on an
+  /// AMENDMENT when the office records that he agreed. Nothing is issued on a price without it.
+  customerAgreedAt      DateTime?
+  customerAgreedByName  String?
 
   applications GateApplication[]
+  policies     GatePolicy[]
 
   @@unique([gateRequestId, versionNumber])
   @@unique([companyOrganizationId, quotationNumber, versionNumber])
@@ -12211,6 +12326,10 @@ model GateApplication {
   gateQuotationId       String
   gateQuotation         GateQuotation @relation(fields: [gateQuotationId], references: [id], onDelete: Restrict)
   applicationReference  String?
+  /// PART 2 — the period the office asked for, which the policy is checked against. Null on an
+  /// application sent before it was asked for.
+  requestedStart        DateTime?     @db.Date
+  requestedEnd          DateTime?     @db.Date
   sentAt                DateTime      @default(now())
   sentByUserId          String
   sentByName            String?
@@ -12269,6 +12388,9 @@ model CompanyQuotationDraft {
   conditions       String?
   validUntil       DateTime                    @db.Date
   amendmentReason  String?
+  /// Written on an amendment that changes the period the office asked for; empty on every other version.
+  periodStart      DateTime?                   @db.Date
+  periodEnd        DateTime?                   @db.Date
   status           CompanyQuotationDraftStatus @default(DRAFT)
   preparedByUserId String
   submittedAt      DateTime?
@@ -12296,6 +12418,249 @@ model CompanyRequestNote {
 
   @@index([organizationId])
   @@index([gateRequestId])
+}
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+// MODULE 19, PART 2 — THE INSURER'S PORTAL: ISSUING.
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+
+/// A policy the company ISSUED, as it states it. Written once. A mistake is a new version on the same
+/// request, after the office sent the last one back with its reason.
+///
+/// ⛔ All money here is gross: `premium`, `taxes` and `fees` are the three figures that belong to the
+/// company (owner decision 241/1), and nothing on this row knows of a commission.
+model GatePolicy {
+  id                    String        @id @default(uuid())
+  officeOrganizationId  String
+  companyOrganizationId String
+  gateRequestId         String
+  gateRequest           GateRequest   @relation(fields: [gateRequestId], references: [id], onDelete: Restrict)
+  gateQuotationId       String
+  gateQuotation         GateQuotation @relation(fields: [gateQuotationId], references: [id], onDelete: Restrict)
+  versionNumber         Int
+  policyNumber          String
+  issuedOn              DateTime      @db.Date
+  inceptionDate         DateTime      @db.Date
+  expiryDate            DateTime      @db.Date
+  premium               Decimal       @db.Decimal(18, 3)
+  taxes                 Decimal       @default(0) @db.Decimal(18, 3)
+  fees                  Decimal       @default(0) @db.Decimal(18, 3)
+  total                 Decimal       @db.Decimal(18, 3)
+  currency              String        @default("JOD")
+  sumsInsured           Json?
+  namedPerils           String[]      @default([])
+  extensions            String[]      @default([])
+  limits                Json?
+  deductible            Decimal?      @db.Decimal(18, 3)
+  exclusions            String?
+  conditions            String?
+  /// Art. 7 as far as the company states it: the address, the subject, the risks, the days.
+  content               Json
+  /// `[{ role, fullName, address, sharePercent }]`
+  parties               Json
+  /// `[{ amount, dueDate }]` — they come to `total`.
+  instalments           Json
+  splitReason           String?
+  /// What a later version says was put right.
+  correctionNote        String?
+  issuedByUserId        String
+  issuedByName          String?
+  issuedAt              DateTime      @default(now())
+  /// Stamped by the OFFICE side when the file reached it whole.
+  deliveredAt           DateTime?
+  /// Stamped by the OFFICE side: received, sent back with a reason, or received and later sent back.
+  acceptedAt            DateTime?
+  acceptedByName        String?
+  officePolicyId        String?
+  returnedAt            DateTime?
+  returnedByName        String?
+  returnReason          String?
+
+  deliveries     GateDelivery[]
+  documents      GateDocument[]
+  changes        GateChange[]
+  renewalNotices GateRenewalNotice[]
+
+  @@unique([gateRequestId, versionNumber])
+  @@index([companyOrganizationId, policyNumber])
+  @@index([officeOrganizationId])
+}
+
+/// One attempt to bring an issued policy to the office. A failure stays on the record beside the
+/// attempt that succeeded.
+model GateDelivery {
+  id                    String              @id @default(uuid())
+  officeOrganizationId  String
+  companyOrganizationId String
+  gateRequestId         String
+  gatePolicyId          String
+  gatePolicy            GatePolicy          @relation(fields: [gatePolicyId], references: [id], onDelete: Restrict)
+  gateDocumentId        String?
+  outcome               GateDeliveryOutcome
+  /// A code (`gate-delivery.config.ts`), never a sentence.
+  failureKind           String?
+  attemptedAt           DateTime            @default(now())
+
+  @@index([gatePolicyId, attemptedAt])
+  @@index([companyOrganizationId])
+  @@index([officeOrganizationId])
+}
+
+/// A paper that crossed between the two, encrypted like every stored paper. Each side opens it by its
+/// own route and each opening is on that side's own trail.
+model GateDocument {
+  id                       String                  @id @default(uuid())
+  officeOrganizationId     String
+  companyOrganizationId    String
+  gateRequestId            String
+  gateRequest              GateRequest             @relation(fields: [gateRequestId], references: [id], onDelete: Restrict)
+  uploadedBySide           GateActorSide
+  purpose                  GateDocumentPurpose
+  /// The name the company gave the paper it asked for, or what the sender calls it.
+  label                    String
+  /// ⛔ Listed for everybody who reads the request; opened only by a holder of the medical code.
+  isMedical                Boolean                 @default(false)
+  gatePolicyId             String?
+  gatePolicy               GatePolicy?             @relation(fields: [gatePolicyId], references: [id], onDelete: Restrict)
+  gateInformationRequestId String?
+  gateInformationRequest   GateInformationRequest? @relation(fields: [gateInformationRequestId], references: [id], onDelete: Restrict)
+  gateChangeId             String?
+  gateChange               GateChange?             @relation(fields: [gateChangeId], references: [id], onDelete: Restrict)
+  fileName                 String
+  contentType              String
+  byteSize                 Int
+  sha256                   String
+  bytes                    Bytes
+  encryptionKeyId          String
+  uploadedByUserId         String
+  uploadedByName           String?
+  uploadedAt               DateTime                @default(now())
+
+  @@index([gateRequestId])
+  @@index([gatePolicyId])
+  @@index([companyOrganizationId])
+  @@index([officeOrganizationId])
+}
+
+/// An endorsement or a cancellation the office asked for, and what the company answered.
+model GateChange {
+  id                    String          @id @default(uuid())
+  officeOrganizationId  String
+  companyOrganizationId String
+  gateRequestId         String
+  gateRequest           GateRequest     @relation(fields: [gateRequestId], references: [id], onDelete: Restrict)
+  gatePolicyId          String
+  gatePolicy            GatePolicy      @relation(fields: [gatePolicyId], references: [id], onDelete: Restrict)
+  /// The office's own `Endorsement`. ⛔ Never selected on the company's side.
+  officeEndorsementId   String          @unique
+  isCancellation        Boolean
+  /// Does it add cover or take cover away, as the office asked for it.
+  direction             EndorsementType
+  changeType            String
+  effectiveFrom         DateTime        @db.Date
+  /// `{ limits, sumsInsured, namedPerils, extensions }` the office asks for, or null when unchanged.
+  requestedCoverage     Json?
+  /// `[{ fullName, address }]`
+  newBeneficiaries      Json?
+  /// Why the policy is cancelled, in the office's words.
+  reason                String?
+  sentAt                DateTime        @default(now())
+  sentByUserId          String
+  sentByName            String?
+  state                 GateChangeState @default(SENT)
+  /// The company's own number for it, and its three figures: added on an increase, given back on a
+  /// decrease. Always a positive number; `direction` says which way.
+  endorsementNumber     String?
+  issuedOn              DateTime?       @db.Date
+  premium               Decimal?        @db.Decimal(18, 3)
+  taxes                 Decimal?        @db.Decimal(18, 3)
+  fees                  Decimal?        @db.Decimal(18, 3)
+  total                 Decimal?        @db.Decimal(18, 3)
+  refusalReason         String?
+  answeredAt            DateTime?
+  answeredByUserId      String?
+  answeredByName        String?
+  /// Stamped by the OFFICE side once the answer is on its own endorsement.
+  landedAt              DateTime?
+
+  documents GateDocument[]
+
+  @@index([gateRequestId])
+  @@index([companyOrganizationId, state])
+  @@index([officeOrganizationId])
+}
+
+/// OWNER DECISION 243/5 — the company says from its portal whether it wishes to renew a policy it
+/// issued, and on what terms. A later notice is another row: the first one's day is the day the law asks
+/// about, the last one's terms are what it offers.
+model GateRenewalNotice {
+  id                    String      @id @default(uuid())
+  officeOrganizationId  String
+  companyOrganizationId String
+  gateRequestId         String
+  gateRequest           GateRequest @relation(fields: [gateRequestId], references: [id], onDelete: Restrict)
+  gatePolicyId          String
+  gatePolicy            GatePolicy  @relation(fields: [gatePolicyId], references: [id], onDelete: Restrict)
+  wishesToRenew         Boolean
+  premium               Decimal?    @db.Decimal(18, 3)
+  taxes                 Decimal?    @db.Decimal(18, 3)
+  fees                  Decimal?    @db.Decimal(18, 3)
+  total                 Decimal?    @db.Decimal(18, 3)
+  sumsInsured           Json?
+  namedPerils           String[]    @default([])
+  extensions            String[]    @default([])
+  limits                Json?
+  deductible            Decimal?    @db.Decimal(18, 3)
+  exclusions            String?
+  conditions            String?
+  sentAt                DateTime    @default(now())
+  sentByUserId          String
+  sentByName            String?
+  // ⛔ No landing stamp here: the day it lands is the day the office opened its renewal, which is the
+  // office's own window. The office's row names this one instead (`RenewalInsurerNotice.gateNoticeId`).
+
+  @@index([gatePolicyId, sentAt])
+  @@index([companyOrganizationId])
+  @@index([officeOrganizationId])
+}
+
+/// The policy being typed, the company's own until it is issued. One per request, and it stays after
+/// the issue so that a correction starts from what was sent.
+model CompanyPolicyDraft {
+  id              String       @id @default(uuid())
+  organizationId  String       @default(dbgenerated())
+  organization    Organization @relation(fields: [organizationId], references: [id])
+  gateRequestId   String       @unique
+  /// What the form holds, as typed (`gate-policy-form.dto.ts`). Judged when it is issued.
+  form            Json
+  /// The policy's file, in the company's own store until it is issued.
+  fileDocumentId  String?
+  startedByUserId String
+  updatedByUserId String
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([organizationId])
+}
+
+/// Money the company says it received from an office for one policy: what makes «still owed» its own
+/// figure. Never edited; a mistake is withdrawn with its reason and stays.
+model CompanyReceipt {
+  id                String       @id @default(uuid())
+  organizationId    String       @default(dbgenerated())
+  organization      Organization @relation(fields: [organizationId], references: [id])
+  gatePolicyId      String
+  amount            Decimal      @db.Decimal(18, 3)
+  receivedOn        DateTime     @db.Date
+  reference         String?
+  recordedByUserId  String
+  recordedAt        DateTime     @default(now())
+  withdrawnAt       DateTime?
+  withdrawnByUserId String?
+  withdrawnReason   String?
+
+  @@index([organizationId])
+  @@index([gatePolicyId])
 }
 
 /// 🔴 MODULE 19 PART 0 ITEM 5 — a mistyped receipt date, or a mistyped company answer, is

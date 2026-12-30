@@ -809,7 +809,12 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
     },
     'gate.request.read': {
       screen: '/company-gate',
-      routes: ['GET /company-gate/requests', 'GET /company-gate/requests/:id'],
+      routes: [
+        'GET /company-gate/requests',
+        'GET /company-gate/requests/:id',
+        'GET /company-gate/requests/:id/issuance',
+        'GET /company-gate/documents/:id/file',
+      ],
     },
     'gate.request.handle': {
       screen: '/company-gate',
@@ -819,6 +824,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /company-gate/requests/:id/move',
         'POST /company-gate/requests/:id/information-requests',
         'POST /company-gate/requests/:id/notes',
+        'GET /company-gate/documents/:id/file',
       ],
     },
     'gate.quotation.prepare': {
@@ -854,7 +860,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
     },
     'gate.figures.read': {
       screen: '/company-gate',
-      routes: ['GET /company-gate/figures'],
+      routes: ['GET /company-gate/figures', 'GET /company-gate/policy-figures'],
     },
     'gate.pricing-mode.declare': {
       screen: '/company-gate',
@@ -862,6 +868,50 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /company-gate/pricing-mode',
         'POST /company-gate/pricing-mode',
       ],
+    },
+    'gate.policy.issue': {
+      screen: '/company-gate',
+      routes: [
+        'GET /company-gate/documents/:id/file',
+        'GET /company-gate/requests',
+        'GET /company-gate/requests/:id',
+        'GET /company-gate/requests/:id/issuance',
+        'POST /company-gate/requests/:id/issuance/start',
+        'PUT /company-gate/requests/:id/issuance/draft',
+        'POST /company-gate/requests/:id/issuance/issue',
+        'POST /company-gate/policies/:id/send-again',
+        'POST /company-gate/changes/:id/answer',
+        'GET /company-gate/policies',
+        'POST /papers',
+        'GET /papers/unsaved',
+        'DELETE /papers/:id',
+      ],
+    },
+    // It opens a button on the portal, not the portal itself: `gate.request.read` does that.
+    'gate.medical-document.read': {
+      screen: null,
+      routes: [
+        'GET /company-gate/documents/:id/file (the medical paper branch)',
+      ],
+    },
+    'gate.renewal-notice.send': {
+      screen: '/company-gate',
+      routes: [
+        'GET /company-gate/policies',
+        'POST /company-gate/policies/:id/renewal-notices',
+      ],
+    },
+    'gate.receivable.record': {
+      screen: '/company-gate',
+      routes: [
+        'GET /company-gate/policies',
+        'POST /company-gate/policies/:id/receipts',
+        'POST /company-gate/receipts/:id/withdrawal',
+      ],
+    },
+    'gate.company-profile.manage': {
+      screen: '/company-gate',
+      routes: ['GET /company-gate/card', 'PUT /company-gate/card'],
     },
     'backup-deletion.request': {
       screen: '/office-records',
@@ -936,6 +986,8 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /renewal-cases/:id/insurer-notices',
         'GET /policies/:policyId/end-notices',
         'POST /policies/:policyId/end-notices',
+        'GET /policies/:policyId/end-notices/message',
+        'POST /policies/:policyId/end-notices/send',
         'DELETE /papers/:id',
         'GET /papers/unsaved',
         'POST /papers',

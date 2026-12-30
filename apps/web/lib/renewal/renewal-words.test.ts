@@ -1,9 +1,15 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MODULE18_RENEWAL } from '../i18n/translations/module18-renewal';
 import { MODULE18_RENEWAL_RECORD } from '../i18n/translations/module18-renewal-record';
 import { MODULE18_RENEWAL_WORK } from '../i18n/translations/module18-renewal-work';
 import { translate } from '../i18n/translations';
-import { RENEWAL_STEP_WORD, renewalHomeLine } from './renewal-words';
+import {
+  RENEWAL_REQUEST_WORD,
+  RENEWAL_STEP_WORD,
+  renewalHomeLine,
+} from './renewal-words';
 
 /**
  * MODULE 18 ITEM 11 — «A renewal under study of the office's own licence (decision 128) is a
@@ -52,6 +58,40 @@ describe('module 18 item 11: the renewal of a policy never borrows the licence�
   it('the day home’s renewal row says it is about policies', () => {
     expect(translate('AR', 'm18rHomeOpen')).toMatch(/وثيق|وثائق/);
     expect(translate('EN', 'm18rHomeOpen')).toMatch(/polic/i);
+  });
+});
+
+describe('OWNER DECISION 243/1: a request nobody refused in time is named by the law’s own word', () => {
+  const bare = (text: string) =>
+    text.replace(/[\u0610-\u061A\u064B-\u065F\u0670]/g, '');
+  /** Read from the law's file, so a word changed here cannot agree with itself. */
+  const article = readFileSync(
+    join(
+      __dirname,
+      '../../../../docs/legal/insurance-contracts-law-11-2026.md',
+    ),
+    'utf8',
+  )
+    .split('\n')
+    .find((line) => line.startsWith('**(٢٩/ج)'));
+
+  it('the screen says exactly what art. 29/ج says', () => {
+    const words = /يعتبر الطلب مقبولا حكما/.exec(bare(article ?? ''));
+    expect(words, 'art. 29/ج in the law’s file').not.toBeNull();
+    expect(bare(translate('AR', RENEWAL_REQUEST_WORD.DEEMED_ACCEPTED))).toBe(
+      words![0],
+    );
+  });
+
+  it('and the word used before it is on no renewal screen', () => {
+    const old: string[] = [];
+    for (const [file, dictionary] of Object.entries(DICTIONARIES)) {
+      for (const [key, sentence] of Object.entries(dictionary.AR)) {
+        if (/يعد (?:\S+ )?مقبولا/.test(bare(sentence)))
+          old.push(`${file}: ${key}`);
+      }
+    }
+    expect(old).toEqual([]);
   });
 });
 

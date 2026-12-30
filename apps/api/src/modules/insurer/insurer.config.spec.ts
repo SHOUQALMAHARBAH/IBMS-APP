@@ -315,6 +315,9 @@ describe('the view keeps company-level and relationship data distinguishable', (
         email: 'info@registered.test',
         website: 'https://registered.test',
         address: 'The address the company published',
+        quotationEmail: 'quotes@registered.test',
+        claimsEmail: null,
+        companyRestDays: [5, 6],
       },
       companyPhone: '+962-6-111-1111',
       companyEmail: 'office-typed@example.test',
@@ -330,6 +333,10 @@ describe('the view keeps company-level and relationship data distinguishable', (
       name: 'Registered Insurance Company',
       commercialRegistrationNo: 'CR-12345',
       nationalEstablishmentNo: null,
+      // MODULE 19 PART 2, ITEM 10 — and what the company wrote on its own card.
+      quotationEmail: 'quotes@registered.test',
+      claimsEmail: null,
+      restDays: [5, 6],
     });
     expect(deriveInsurerView(LINKED).linkedCompany).toBeNull();
 

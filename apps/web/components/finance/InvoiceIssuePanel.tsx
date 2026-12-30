@@ -17,6 +17,7 @@ import {
 } from '../ui';
 import { PickList } from '../ui/PickList';
 import { InvoiceIssueForm } from './InvoiceIssueForm';
+import { StatedInvoiceForm } from './StatedInvoiceForm';
 import { invoiceSectionStyle, quietLineStyle } from './invoice.styles';
 
 /** Issuing an invoice from the invoices list: the policy that waits for it, then the invoice. */
@@ -88,21 +89,33 @@ export function InvoiceIssuePanel({
           </Field>
           {policy ? (
             <>
-              <p style={quietLineStyle} data-testid="invoice-issue-premium">
-                {t('m7IipPremium', {
-                  المبلغ: formatMoney(
-                    policy.issuedPremium,
-                    language,
-                    policy.currency,
-                  ),
-                })}
-              </p>
-              <InvoiceIssueForm
-                key={policy.id}
-                policy={policy}
-                onIssued={onIssued}
-                onRefused={setRefused}
-              />
+              {policy.statedByCompany ? null : (
+                <p style={quietLineStyle} data-testid="invoice-issue-premium">
+                  {t('m7IipPremium', {
+                    المبلغ: formatMoney(
+                      policy.issuedPremium,
+                      language,
+                      policy.currency,
+                    ),
+                  })}
+                </p>
+              )}
+              {policy.statedByCompany ? (
+                <StatedInvoiceForm
+                  key={policy.id}
+                  policy={policy}
+                  stated={policy.statedByCompany}
+                  onIssued={onIssued}
+                  onRefused={setRefused}
+                />
+              ) : (
+                <InvoiceIssueForm
+                  key={policy.id}
+                  policy={policy}
+                  onIssued={onIssued}
+                  onRefused={setRefused}
+                />
+              )}
             </>
           ) : null}
         </div>

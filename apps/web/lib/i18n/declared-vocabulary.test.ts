@@ -117,7 +117,8 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
       /* 35 -> 36: A PAPER FILED IN A CUSTOMER'S FILE, READ THROUGH THAT FILE ONLY. */
       // 36 -> 37: MODULE 11 — a part of an office's copy of its own data.
       // 37 -> 39: MODULE 8 — a trust account's bank statement, and the paper of a movement of money.
-      ['DocumentCategory', 39],
+      // 39 -> 40: MODULE 19 PART 2 — a paper of a company's own draft in its portal.
+      ['DocumentCategory', 40],
       /*
        * 🔴 ADDED 2026-11-22 WITH MESSAGE 51 §1, AND IT IS NOT A PRECAUTION.
        *

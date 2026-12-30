@@ -33,6 +33,11 @@ export const ALL_GATE_CODES = [
   'gate.application.handle',
   'gate.figures.read',
   'gate.pricing-mode.declare',
+  'gate.policy.issue',
+  'gate.medical-document.read',
+  'gate.renewal-notice.send',
+  'gate.receivable.record',
+  'gate.company-profile.manage',
 ] as const;
 
 export function bearer(token: string): { Authorization: string } {
@@ -326,6 +331,46 @@ export async function removeGateFixture(
         },
         data: { gateApplicationId: null },
       });
+      const gatePolicies = (
+        await tx.gatePolicy.findMany({
+          where: { gateRequestId: { in: requestIds } },
+          select: { id: true },
+        })
+      ).map((p) => p.id);
+      const gateNotices = (
+        await tx.gateRenewalNotice.findMany({
+          where: { gateRequestId: { in: requestIds } },
+          select: { id: true },
+        })
+      ).map((n) => n.id);
+      await tx.policy.updateMany({
+        where: { gatePolicyId: { in: gatePolicies } },
+        data: { gatePolicyId: null, source: 'RECORDED_BY_OFFICE' },
+      });
+      await tx.renewalInsurerNotice.updateMany({
+        where: { gateNoticeId: { in: gateNotices } },
+        data: {
+          gateNoticeId: null,
+          source: 'RECORDED_BY_OFFICE',
+          sentAt: null,
+          taxes: null,
+          fees: null,
+          conditions: null,
+        },
+      });
+      // Part 2's rows, from what hangs on a policy to the policy itself.
+      const ofRequests = { where: { gateRequestId: { in: requestIds } } };
+      await tx.companyReceipt.deleteMany({
+        where: { gatePolicyId: { in: gatePolicies } },
+      });
+      await tx.companyPolicyDraft.deleteMany(ofRequests);
+      await tx.gateDocument.deleteMany(ofRequests);
+      await tx.gateDelivery.deleteMany({
+        where: { gatePolicyId: { in: gatePolicies } },
+      });
+      await tx.gateRenewalNotice.deleteMany(ofRequests);
+      await tx.gateChange.deleteMany(ofRequests);
+      await tx.gatePolicy.deleteMany(ofRequests);
       await tx.companyQuotationDraft.deleteMany({
         where: { gateRequestId: { in: requestIds } },
       });
