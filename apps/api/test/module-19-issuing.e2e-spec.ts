@@ -642,7 +642,8 @@ describe("a file left behind in the company's own form (owner decision 241/5)", 
       boxName: 'policyFile',
     });
     const waiting = async () =>
-      (await go.get(`/papers/unsaved?ids=${id}`, issuer).expect(200)).body;
+      (await go.get(`/papers/unsaved?ids=${id}`, issuer).expect(200))
+        .body as Record<string, unknown>;
     expect(await waiting()).toMatchObject({
       waiting: [{ id, boxName: 'policyFile' }],
       gone: [],

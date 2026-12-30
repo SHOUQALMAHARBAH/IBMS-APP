@@ -185,6 +185,8 @@ tenant policy was widened.**
 | R23 | part 1's own test planted a weaker database rule and put back an OLDER one than it had found, so every test after it ran without this module's rule | the checks on GitHub | `module-19-isolation.e2e-spec.ts` compares the rule word for word, before and after |
 | R24 | on a change's card «سحب السجل» was drawn as the main act and touched the button beside it (older than this module) | the pictures | the budgets of `check:raw-controls` and `check:inline-styles` |
 | R25 | the heading «بيانات العقد» stood over nothing when the company had written none of them; it says so now | the pictures | `module-19-office-issuing.spec.ts` |
+| R26 | an employee who reported a claim with a loss date outside the cover read «هذا السجلّ مضى عن الحدّ الذي يُلغى قبله», a sentence about cancelling a record (older than this module). It names the date now: before the cover, after it, or not covered that day | the full live walk | `claim.e2e-spec.ts` reads the code of each |
+| R27 | a test of this module returned an untyped answer, and the lint step of the checks refused it | the checks on GitHub | `npm run lint` |
 
 ## The full live walk — one tree, one database
 

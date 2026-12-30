@@ -37,10 +37,12 @@ export interface PolicyRow {
   policyNumber: string | null;
   insuranceLine: string;
   status: string;
+  inceptionDate: string | null;
 }
 
 /**
- * A motor policy of the demo, issued and numbered.
+ * A motor policy of the demo, issued and numbered, whose cover began long enough ago for a loss
+ * (a renewed one is issued months before its own cover begins).
  *
  * ⚠️ FOUND AS A READER OF THE WHOLE BOOK, deliberately. `GET /policies` answers a reader's OWN customers unless
  * he holds `policy.all-owners.read`, and the claims employee owns none and does not hold it
@@ -66,6 +68,8 @@ export async function aMotorPolicy(): Promise<PolicyRow> {
           (p) =>
             /motor/i.test(p.insuranceLine) &&
             p.policyNumber !== null &&
+            p.inceptionDate !== null &&
+            p.inceptionDate.slice(0, 10) <= day(-60) &&
             ['VERIFIED', 'DELIVERED', 'ACTIVE'].includes(p.status),
         );
         if (hit) return hit;

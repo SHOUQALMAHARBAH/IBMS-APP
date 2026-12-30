@@ -9995,6 +9995,9 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `drGateReceiptAboveWhatIsDue` | المبلغ يجب أن يكون أكبر من صفر ولا يزيد على ما بقي لشركتك على هذه الوثيقة. |
 | `drGateReceiptInTheFuture` | سجّل المبلغ بيوم وصوله، اليوم أو قبله. |
 | `drGateReceiptAlreadyWithdrawn` | سُحب هذا المبلغ من قبل. حدّث الصفحة. |
+| `drClaimLossBeforeCover` | تاريخ الخسارة قبل بداية التغطية في هذه الوثيقة. تأكّد من التاريخ، أو اختر الوثيقة التي كانت سارية يومها. |
+| `drClaimLossAfterCover` | تاريخ الخسارة بعد انتهاء التغطية في هذه الوثيقة. تأكّد من التاريخ، أو اختر الوثيقة التي كانت سارية يومها. |
+| `drClaimLossOutsideCover` | لا تغطية سارية في هذه الوثيقة في تاريخ الخسارة. تأكّد من التاريخ ومن أن الوثيقة صادرة. |
 
 #### التجديد وما بقي من المديول ١٨: module18-left-b
 

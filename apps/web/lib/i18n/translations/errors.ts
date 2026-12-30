@@ -1576,6 +1576,12 @@ export const ERRORS = {
       'ورقة المطالبة ملف PDF أو صورة (PNG أو JPEG). يُقرأ الملف من محتواه لا من اسمه.',
     drClaimMedicalPaperNeedsItsCode:
       'التقرير الطبي لا يفتحه إلا من يحمل صلاحيته.',
+    drClaimLossBeforeCover:
+      'تاريخ الخسارة قبل بداية التغطية في هذه الوثيقة. تأكّد من التاريخ، أو اختر الوثيقة التي كانت سارية يومها.',
+    drClaimLossAfterCover:
+      'تاريخ الخسارة بعد انتهاء التغطية في هذه الوثيقة. تأكّد من التاريخ، أو اختر الوثيقة التي كانت سارية يومها.',
+    drClaimLossOutsideCover:
+      'لا تغطية سارية في هذه الوثيقة في تاريخ الخسارة. تأكّد من التاريخ ومن أن الوثيقة صادرة.',
     drClaimNotSentYet:
       'لم تُرسَل المطالبة إلى الشركة بعد، فلا قرار للشركة عليها. سجِّل إرسالها أولاً.',
     drClaimDecisionNeedsKind:
@@ -3288,6 +3294,12 @@ export const ERRORS = {
       'A claim paper is a PDF or an image (PNG or JPEG). The file is read by its content, not its name.',
     drClaimMedicalPaperNeedsItsCode:
       'A medical paper is opened only by whoever holds the permission for it.',
+    drClaimLossBeforeCover:
+      'The date of loss is before the cover of this policy began. Check the date, or choose the policy that was in force then.',
+    drClaimLossAfterCover:
+      'The date of loss is after the cover of this policy ended. Check the date, or choose the policy that was in force then.',
+    drClaimLossOutsideCover:
+      'No cover of this policy was in force on the date of loss. Check the date, and that the policy is issued.',
     drClaimNotSentYet:
       'The claim has not been sent to the company yet, so the company has decided nothing on it. Record that it was sent first.',
     drClaimDecisionNeedsKind:
