@@ -80,8 +80,21 @@ export class RecordChequeDto extends MoneyDeclarationDto {
 }
 
 export class ChequeStepDto {
-  @IsIn(['DEPOSITED', 'COLLECTED', 'RETURNED', 'HANDED_OVER', 'CASHED'])
-  to!: 'DEPOSITED' | 'COLLECTED' | 'RETURNED' | 'HANDED_OVER' | 'CASHED';
+  @IsIn([
+    'DEPOSITED',
+    'COLLECTED',
+    'RETURNED',
+    'HANDED_OVER',
+    'CASHED',
+    'VOIDED',
+  ])
+  to!:
+    | 'DEPOSITED'
+    | 'COLLECTED'
+    | 'RETURNED'
+    | 'HANDED_OVER'
+    | 'CASHED'
+    | 'VOIDED';
 
   @Transform(trimIfString)
   @Matches(DAY, dayMessage('occurredOn'))

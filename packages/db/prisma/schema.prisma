@@ -4616,6 +4616,7 @@ enum ChequeStatus {
   WRITTEN
   HANDED_OVER
   CASHED
+  VOIDED
 }
 
 /// ITEM 5 — A CHEQUE IS A RECORD WITH ITS OWN LIFE, NOT A BOX ON A RECEIPT. ⛔ A cheque received is

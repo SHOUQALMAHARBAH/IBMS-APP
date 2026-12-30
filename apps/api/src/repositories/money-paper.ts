@@ -224,6 +224,7 @@ export async function findWrittenCheque(
     where: {
       direction: 'OUTGOING',
       voucherId: null,
+      status: { not: 'VOIDED' },
       chequeNumber: input.chequeNumber,
       amount: input.amount,
       customerId: input.customerId,
@@ -235,7 +236,7 @@ export async function findWrittenCheque(
   // Two payments naming one cheque take turns, and the second finds it taken.
   await tx.$queryRaw`SELECT "id" FROM "Cheque" WHERE "id" = ${cheque.id} FOR UPDATE`;
   const now = await tx.cheque.findUniqueOrThrow({ where: { id: cheque.id } });
-  return now.voucherId === null ? now : null;
+  return now.voucherId === null && now.status !== 'VOIDED' ? now : null;
 }
 
 /** The cheque is handed over for this payment. */

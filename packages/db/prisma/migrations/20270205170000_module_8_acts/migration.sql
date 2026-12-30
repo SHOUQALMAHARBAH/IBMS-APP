@@ -142,10 +142,12 @@ RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog, public, pg_tem
 $$;
 
 -- ════════ The insurer's credit may bring a refund's own amount to what it states ════════
--- An amount already approved is asked about again (the service clears the approval); a paid one stays.
+-- An amount already approved is asked about again (the service clears the approval). A paid one stays,
+-- save where the insurer then gives back more than was paid: it is open again for the rest.
 CREATE FUNCTION "paid_refund_keeps_its_amount"() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF OLD."paidAt" IS NOT NULL AND (NEW."amount" <> OLD."amount" OR NEW."paidAt" IS DISTINCT FROM OLD."paidAt") THEN
+  IF OLD."paidAt" IS NOT NULL AND (NEW."amount" <> OLD."amount" OR NEW."paidAt" IS DISTINCT FROM OLD."paidAt")
+     AND NOT (NEW."paidAt" IS NULL AND NEW."amount" > OLD."amount" AND OLD."creditPremium" IS NULL AND NEW."creditPremium" IS NOT NULL) THEN
     RAISE EXCEPTION 'a refund that was paid out keeps its amount and its day' USING ERRCODE = 'check_violation';
   END IF;
   RETURN NEW;

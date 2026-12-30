@@ -3,7 +3,8 @@ import type { ChequeDirection, ChequeStatus } from '@ibms/db';
 /**
  * MODULE 8 items 5 and 6 — A CHEQUE IS A SYSTEM, NOT A FIELD.
  *
- * In: received, deposited, collected or returned. Out: written, handed over, cashed. ⛔ A cheque that was
+ * In: received, deposited, collected or returned. Out: written, handed over, cashed; or voided, when it was
+ * written and never used for a payment. ⛔ A cheque that was
  * received is not money until the bank collected it: its receipt is written that day and not before.
  *
  * A returned one may be presented again, so it may be deposited or collected afterwards; what was collected
@@ -14,9 +15,10 @@ export const CHEQUE_STEPS: Record<ChequeStatus, readonly ChequeStatus[]> = {
   DEPOSITED: ['COLLECTED', 'RETURNED'],
   RETURNED: ['DEPOSITED', 'COLLECTED'],
   COLLECTED: [],
-  WRITTEN: ['HANDED_OVER'],
-  HANDED_OVER: ['CASHED'],
+  WRITTEN: ['HANDED_OVER', 'VOIDED'],
+  HANDED_OVER: ['CASHED', 'VOIDED'],
   CASHED: [],
+  VOIDED: [],
 };
 
 export const FIRST_STEP: Record<ChequeDirection, ChequeStatus> = {

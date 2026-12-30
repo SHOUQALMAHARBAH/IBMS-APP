@@ -30,7 +30,7 @@ CREATE TYPE "MoneyDifferenceKind" AS ENUM ('BANK_LINE_WITHOUT_PAPER', 'BANK_LINE
 CREATE TYPE "ChequeDirection" AS ENUM ('INCOMING', 'OUTGOING');
 
 -- CreateEnum
-CREATE TYPE "ChequeStatus" AS ENUM ('RECEIVED', 'DEPOSITED', 'COLLECTED', 'RETURNED', 'WRITTEN', 'HANDED_OVER', 'CASHED');
+CREATE TYPE "ChequeStatus" AS ENUM ('RECEIVED', 'DEPOSITED', 'COLLECTED', 'RETURNED', 'WRITTEN', 'HANDED_OVER', 'CASHED', 'VOIDED');
 
 -- CreateEnum
 CREATE TYPE "UnpaidPremiumCarriedWay" AS ENUM ('OFFICE_DEBT', 'SET_AGAINST_COMMISSION');
@@ -1000,10 +1000,13 @@ ALTER TABLE "Cheque" ADD CONSTRAINT "Cheque_figures"
   CHECK ("amount" > 0 AND length(btrim("chequeNumber")) > 0 AND length(btrim("bankName")) > 0 AND length(btrim("holderName")) > 0);
 ALTER TABLE "Cheque" ADD CONSTRAINT "Cheque_states_of_its_direction"
   CHECK (("direction" = 'INCOMING' AND "status" IN ('RECEIVED', 'DEPOSITED', 'COLLECTED', 'RETURNED') AND "customerId" IS NOT NULL)
-      OR ("direction" = 'OUTGOING' AND "status" IN ('WRITTEN', 'HANDED_OVER', 'CASHED')));
+      OR ("direction" = 'OUTGOING' AND "status" IN ('WRITTEN', 'HANDED_OVER', 'CASHED', 'VOIDED')));
 -- A cheque received is money only once it is collected, and then it has its numbered paper.
 ALTER TABLE "Cheque" ADD CONSTRAINT "Cheque_incoming_is_money_when_collected"
   CHECK ("direction" <> 'INCOMING' OR (("status" = 'COLLECTED') = ("voucherId" IS NOT NULL)));
+-- And one the office wrote is paid by the bank only for a payment on a numbered paper; a voided one paid nothing.
+ALTER TABLE "Cheque" ADD CONSTRAINT "Cheque_outgoing_pays_on_a_paper"
+  CHECK (("status" <> 'CASHED' OR "voucherId" IS NOT NULL) AND ("status" <> 'VOIDED' OR "voucherId" IS NULL));
 CREATE FUNCTION cheque_event_is_kept() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   RAISE EXCEPTION 'a step of a cheque''s life is never changed or deleted' USING ERRCODE = 'check_violation';

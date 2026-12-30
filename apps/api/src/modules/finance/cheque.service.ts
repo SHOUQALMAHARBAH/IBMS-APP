@@ -196,6 +196,14 @@ export class ChequeService {
       throw err;
     }
     if (cheque === 'covered') throw this.overCovers();
+    if (cheque === 'changed') {
+      throw new ConflictException(
+        refusal(
+          'INSTALMENT_CHANGED_MEANWHILE',
+          'This instalment was cancelled or paid a moment ago. Open it again.',
+        ),
+      );
+    }
     await this.audit.record({
       userId: actor.id,
       action: 'CREATE',
@@ -224,6 +232,23 @@ export class ChequeService {
         ),
       );
     }
+    // ⛔ The bank pays a cheque out of the trust account, so it was written for a payment on a paper.
+    if (dto.to === 'CASHED' && cheque.voucher === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CHEQUE_HAS_NO_PAYMENT',
+          'Record the payment this cheque was written for first: the transfer, the refund or the claim money.',
+        ),
+      );
+    }
+    if (dto.to === 'VOIDED' && cheque.voucher !== null) {
+      throw new ConflictException(
+        refusal(
+          'CHEQUE_PAID_FOR_SOMETHING',
+          'A payment is recorded by this cheque, so it is not voided.',
+        ),
+      );
+    }
     const occurredOn = moneyDay(dto.occurredOn);
     const last = cheque.events.at(-1);
     if (last && occurredOn.getTime() < last.occurredOn.getTime()) {
@@ -235,12 +260,15 @@ export class ChequeService {
         ),
       );
     }
-    if (dto.to === 'RETURNED' && !dto.reason) {
+    const givesReason = dto.to === 'RETURNED' || dto.to === 'VOIDED';
+    if (givesReason && !dto.reason) {
       throw new UnprocessableEntityException(
-        refusal(
-          'CHEQUE_RETURN_NEEDS_A_REASON',
-          'Say why the bank returned it.',
-        ),
+        dto.to === 'VOIDED'
+          ? refusal('CHEQUE_VOID_NEEDS_A_REASON', 'Say why it was voided.')
+          : refusal(
+              'CHEQUE_RETURN_NEEDS_A_REASON',
+              'Say why the bank returned it.',
+            ),
       );
     }
     const paid =
@@ -264,6 +292,7 @@ export class ChequeService {
                 ? 'post_dated_cheque'
                 : 'cheque',
             reference: cheque.chequeNumber,
+            chequeId: cheque.id,
             paymentChannelId: null,
             receivedAt: noonInJordan(occurredOn),
             customerId: paid.invoice.customerId,
@@ -308,7 +337,7 @@ export class ChequeService {
       afterValue: {
         status: dto.to,
         occurredOn: dto.occurredOn,
-        ...(dto.to === 'RETURNED' ? { reason: dto.reason } : {}),
+        ...(givesReason ? { reason: dto.reason } : {}),
       },
     });
     if (moved.receipt?.outcome === 'recorded' && paid) {
@@ -438,7 +467,12 @@ function view(row: ChequeRow, today: Date, soonDays: number) {
     voucherNumber: row.voucher ? voucherNumberText(row.voucher) : null,
     returnReason: row.returnReason,
     recordedByName: row.recordedBy.fullName,
-    nextSteps: [...CHEQUE_STEPS[row.status]],
+    // The two steps of a written cheque that ask whether a payment was recorded by it.
+    nextSteps: CHEQUE_STEPS[row.status].filter((to) =>
+      to === 'CASHED'
+        ? row.voucher !== null
+        : to !== 'VOIDED' || row.voucher === null,
+    ),
     steps: row.events.map((e) => ({
       status: e.toStatus,
       occurredOn: isoDay(e.occurredOn),

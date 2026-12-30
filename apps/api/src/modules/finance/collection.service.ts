@@ -11,6 +11,7 @@ import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import {
   InvoiceRepository,
+  type InstalmentToRemit,
   type PremiumReceiptOutcome,
   type InsurerTransferRefusal,
   type InvoiceWithCycle,
@@ -53,6 +54,7 @@ import {
   type InvoiceView,
 } from './finance.config';
 import { movedMoney, type MovedMoney } from './instalments';
+import { isClosedShort } from './insurer-share';
 
 /** What one transfer to an insurer wrote. */
 export interface InsurerTransferView {
@@ -93,6 +95,11 @@ function isUniqueViolation(err: unknown): boolean {
   return (
     err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002'
   );
+}
+
+/** The day the insurer's share of it became due: collected whole, or closed with a part of it paid. */
+function collectedOrClosed(n: InstalmentToRemit): Date {
+  return n.collectedAt ?? n.closedUncollectedAt ?? n.receipts[0].receivedAt;
 }
 
 /** One instalment of an invoice as the cycle reads it. */
@@ -467,6 +474,13 @@ export class CollectionService {
         throw this.isCancelled(invoiceId);
       case 'paid_direct':
         throw this.paidDirect();
+      case 'cheque_waiting':
+        throw new ConflictException(
+          refusal(
+            'INSTALMENT_WAITS_FOR_A_CHEQUE',
+            'A cheque in hand covers this instalment. Record it as returned first, or wait for the bank to collect it.',
+          ),
+        );
       case 'looks_repeated':
         throw new ConflictException(
           refusal(
@@ -921,8 +935,7 @@ export class CollectionService {
     const deadlines = await this.deadlines.remittanceDeadlines(
       rows.map((n) => ({
         id: n.id,
-        // Never null here: the read asks for collected instalments.
-        collectedOn: jordanDayOf(n.collectedAt as Date),
+        collectedOn: jordanDayOf(collectedOrClosed(n)),
         insurerId:
           n.invoice.policy?.insurer.id ??
           n.invoice.openingBalance?.insurer?.id ??
@@ -947,9 +960,10 @@ export class CollectionService {
         insurerId: insurer?.id ?? null,
         insurerName: row.insurerName,
         insurerNameAr: row.insurerNameAr,
-        // Never null here: the read asks for collected instalments.
-        collectedAt: (n.collectedAt as Date).toISOString(),
-        reconciled: n.reconciledAt !== null,
+        collectedAt: collectedOrClosed(n).toISOString(),
+        /** Two people closed the rest of it uncollected: what stands here is what he did pay. */
+        closedShort: isClosedShort(n),
+        reconciled: n.reconciledAt !== null || isClosedShort(n),
         deadline: deadlines.get(n.id) ?? NO_DEADLINE,
         insurerShare: insurerShareView(n.invoice.insurerShareRule, n),
         partlyRemitted: n.remittances.length > 0,

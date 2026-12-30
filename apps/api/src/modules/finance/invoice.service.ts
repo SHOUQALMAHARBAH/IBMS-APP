@@ -411,7 +411,12 @@ export class InvoiceService {
         refusal('INVOICE_IS_CANCELLED', `Invoice ${id} is already cancelled.`),
       );
     }
-    if (invoice.status !== 'INVOICED' || invoice.receipts.length > 0) {
+    // Money that came, money the insurer received straight from the customer, or a cheque in hand.
+    if (
+      invoice.status !== 'INVOICED' ||
+      invoice.receipts.length > 0 ||
+      invoice.instalments.some((n) => n.directPayment || n.cheques.length > 0)
+    ) {
       throw this.hasMoney(id);
     }
     await this.workflow.transition({
@@ -424,9 +429,23 @@ export class InvoiceService {
         cancelledByUserId: actor.id,
         cancelReason: dto.reason,
       },
-      // A receipt that landed between the read above and this write refuses the cancellation.
+      // One that landed between the read above and this write refuses the cancellation.
       inTransaction: async (tx) => {
-        if ((await tx.receipt.count({ where: { invoiceId: id } })) > 0) {
+        const touched = await tx.invoiceInstalment.count({
+          where: {
+            invoiceId: id,
+            OR: [
+              { receipts: { some: {} } },
+              { directPayment: { isNot: null } },
+              {
+                cheques: {
+                  some: { status: { in: ['RECEIVED', 'DEPOSITED'] } },
+                },
+              },
+            ],
+          },
+        });
+        if (touched > 0) {
           throw this.hasMoney(id);
         }
       },

@@ -85,7 +85,7 @@ export class ChequeRepository {
                   ? [...CHEQUES_STILL_WAITING]
                   : input.state === 'returned'
                     ? ['RETURNED']
-                    : ['COLLECTED', 'CASHED'],
+                    : ['COLLECTED', 'CASHED', 'VOIDED'],
             },
           }
         : {}),
@@ -237,7 +237,7 @@ export class ChequeRepository {
     paperId: string | null;
     recordedByUserId: string;
     declared: DeclaredActRow | null;
-  }): Promise<Cheque | 'covered'> {
+  }): Promise<Cheque | 'covered' | 'changed'> {
     const { occurredOn, paperId, declared, ...row } = input;
     return this.prisma.client.$transaction(async (tx) => {
       if (row.instalmentId) {
@@ -247,6 +247,8 @@ export class ChequeRepository {
           where: { id: row.instalmentId },
           select: {
             amount: true,
+            directPayment: { select: { id: true } },
+            invoice: { select: { status: true } },
             receipts: { select: { amount: true } },
             cheques: {
               where: { status: { in: ['RECEIVED', 'DEPOSITED'] } },
@@ -254,6 +256,10 @@ export class ChequeRepository {
             },
           },
         });
+        // Asked again under the lock: it may have been cancelled, or paid to the insurer, meanwhile.
+        if (n.directPayment || n.invoice.status === 'CANCELLED') {
+          return 'changed' as const;
+        }
         const covered = sumMoney(
           [...n.receipts, ...n.cheques].map((r) => r.amount),
         );
@@ -316,9 +322,13 @@ export class ChequeRepository {
       await tx.$queryRaw`SELECT "id" FROM "Cheque" WHERE "id" = ${input.id} FOR UPDATE`;
       const now = await tx.cheque.findUniqueOrThrow({
         where: { id: input.id },
-        select: { status: true },
+        select: { status: true, voucherId: true },
       });
-      if (now.status !== input.from) {
+      // A payment recorded by it meanwhile makes voiding it another question.
+      if (
+        now.status !== input.from ||
+        (input.to === 'VOIDED' && now.voucherId !== null)
+      ) {
         return { outcome: 'moved_by_another' as const };
       }
       const receipt = input.receipt
@@ -332,7 +342,10 @@ export class ChequeRepository {
         where: { id: input.id },
         data: {
           status: input.to,
-          returnReason: input.to === 'RETURNED' ? input.returnReason : null,
+          returnReason:
+            input.to === 'RETURNED' || input.to === 'VOIDED'
+              ? input.returnReason
+              : null,
           ...(receipt ? { voucherId: receipt.voucher.id } : {}),
         },
       });

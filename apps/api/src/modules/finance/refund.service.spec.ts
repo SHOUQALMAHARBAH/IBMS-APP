@@ -11,7 +11,9 @@ import type { UnpaidPremiumRepository } from '../../repositories/unpaid-premium.
 import type { PaperService } from '../paper/paper.service';
 import type { CollectionService } from './collection.service';
 import type { DisburseRefundDto } from './dto/refund-money.dto';
+import type { MoneyDeclarationService } from './money-declaration.service';
 import type { MoneySettingsService } from './money-settings.service';
+import type { InvoiceRepository } from '../../repositories/invoice.repository';
 import type { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 
@@ -85,6 +87,8 @@ function makeDeps(refund: unknown = refundFixture()) {
     {} as unknown as PaperService,
     {} as unknown as UnpaidPremiumRepository,
     audit as unknown as AuditService,
+    {} as unknown as MoneyDeclarationService,
+    {} as unknown as InvoiceRepository,
   );
   return { service, refunds, audit };
 }

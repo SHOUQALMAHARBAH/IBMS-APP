@@ -302,8 +302,7 @@ export class TrustAccountService {
       reference: dto.reference,
       meansParty: dto.meansParty,
       outgoing: !dto.into,
-      // No instalment waits for it, so a cheque in hand is recorded the day it was received.
-      chequeIsRecorded: dto.into,
+      fromInsurer: dto.into,
     });
     const written = await this.repo.recordOther({
       into: dto.into,
@@ -315,8 +314,17 @@ export class TrustAccountService {
       reference: dto.reference ?? null,
       meansParty: dto.meansParty ?? null,
       reason: dto.reason,
+      anotherPayment: dto.anotherPayment ?? false,
       recordedByUserId: actor.id,
     });
+    if (written.outcome === 'looks_repeated') {
+      throw new ConflictException(
+        refusal(
+          'MONEY_LOOKS_REPEATED',
+          'The same amount was recorded on the same day. Say it is another payment, or leave it.',
+        ),
+      );
+    }
     if (written.outcome === 'no_account') {
       throw new UnprocessableEntityException(
         refusal(
@@ -470,18 +478,7 @@ export class TrustAccountService {
       from,
       to,
     });
-    if (crossing) {
-      throw new ConflictException(
-        refusal(
-          'STATEMENT_DAYS_ALREADY_KEPT',
-          'A statement of this account already covers some of these days.',
-          {
-            من: isoDay(crossing.periodFrom),
-            إلى: isoDay(crossing.periodTo),
-          },
-        ),
-      );
-    }
+    if (crossing) throw this.daysAlreadyKept(crossing);
     const sealed = await this.encryption.encryptBytes('pii', bytes, {
       userId: actor.id,
       entityType: 'Document',
@@ -503,6 +500,9 @@ export class TrustAccountService {
       lines,
       uploadedByUserId: actor.id,
     });
+    if (statement === 'days_already_kept') {
+      throw this.daysAlreadyKept({ periodFrom: from, periodTo: to });
+    }
     await this.audit.record({
       userId: actor.id,
       action: 'CREATE',
@@ -521,6 +521,16 @@ export class TrustAccountService {
     // Matched at once: what does not match is on the screen the person lands on.
     await this.match(statement.id, actor);
     return this.statement(statement.id);
+  }
+
+  private daysAlreadyKept(kept: { periodFrom: Date; periodTo: Date }) {
+    return new ConflictException(
+      refusal(
+        'STATEMENT_DAYS_ALREADY_KEPT',
+        'A statement of this account already covers some of these days.',
+        { من: isoDay(kept.periodFrom), إلى: isoDay(kept.periodTo) },
+      ),
+    );
   }
 
   async statements() {

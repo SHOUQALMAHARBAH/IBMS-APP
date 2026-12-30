@@ -4,12 +4,14 @@ import type { MoneyMovement, Voucher } from '@ibms/db';
 import {
   addMoney,
   compareMoney,
+  MONEY_CURRENCY,
   subtractMoney,
   sumMoney,
 } from '../common/money.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { movedInDinars } from '../modules/finance/instalments';
 import { filePaper } from '../modules/paper/file-paper';
+import type { DeclaredActRow } from './declared-act.repository';
 import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
 import {
@@ -232,12 +234,16 @@ export class RefundMoneyRepository {
         });
       }
       const sameAmount = compareMoney(total, refund.amount) === 0;
+      // Paid already, and the insurer gave back more: the rest is still the customer's, so the refund is
+      // open again for it. What was paid stays on its own paper with its own day.
+      const opensAgain =
+        refund.paidAt !== null && compareMoney(total, refund.amount) > 0;
       const approvalAskedAgain =
         !sameAmount &&
-        refund.paidAt === null &&
+        (refund.paidAt === null || opensAgain) &&
         refund.approvedByUserId !== null &&
         input.needsApproval(total);
-      if (sameAmount || refund.paidAt === null) {
+      if (sameAmount || refund.paidAt === null || opensAgain) {
         await tx.refund.update({
           where: { id: refund.id },
           data: {
@@ -245,6 +251,7 @@ export class RefundMoneyRepository {
             creditPremium: premium,
             creditTax: tax,
             creditFees: fees,
+            ...(opensAgain ? { paidAt: null } : {}),
             ...(approvalAskedAgain
               ? {
                   approvedByUserId: null,
@@ -367,6 +374,9 @@ export class RefundMoneyRepository {
     amount: Prisma.Decimal;
     at: Date;
     occurredOn: Date;
+    /** A person said it is another payment of the same amount on the same day. */
+    anotherPayment: boolean;
+    declared: DeclaredActRow | null;
     recordedByUserId: string;
   }): Promise<
     | {
@@ -377,6 +387,7 @@ export class RefundMoneyRepository {
     | { outcome: 'more_than_the_balance'; left: Prisma.Decimal }
     | { outcome: 'not_kept' }
     | { outcome: 'not_his_instalment' }
+    | { outcome: 'another_currency' }
     | { outcome: 'receipt_refused'; receipt: PremiumReceiptOutcome }
   > {
     return rollingBack(this.prisma, async (tx, giveUp) => {
@@ -395,6 +406,7 @@ export class RefundMoneyRepository {
           invoice: {
             select: {
               customerId: true,
+              currency: true,
               policyId: true,
               policy: { select: { insurerId: true } },
               openingBalance: { select: { insurerId: true } },
@@ -404,6 +416,10 @@ export class RefundMoneyRepository {
       });
       if (instalment?.invoice.customerId !== policy.customerId) {
         return { outcome: 'not_his_instalment' as const };
+      }
+      // His balance is in dinars, and nothing here says what a dinar was worth that day.
+      if (instalment.invoice.currency !== MONEY_CURRENCY) {
+        return { outcome: 'another_currency' as const };
       }
       const paper = await refundPaper(tx, refund, {
         book: 'PAYMENT',
@@ -433,7 +449,8 @@ export class RefundMoneyRepository {
         method: null,
         reference: null,
         nonBank: true,
-        anotherPayment: true,
+        anotherPayment: input.anotherPayment,
+        declared: input.declared,
         paymentChannelId: null,
         receivedAt: input.at,
         customerId: policy.customerId,

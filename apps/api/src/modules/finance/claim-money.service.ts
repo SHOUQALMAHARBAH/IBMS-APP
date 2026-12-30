@@ -111,8 +111,7 @@ export class ClaimMoneyService {
       means: dto.means,
       reference: dto.reference,
       meansParty: dto.meansParty,
-      // The insurer's own cheque is in hand; the day it was received is what is recorded.
-      chequeIsRecorded: true,
+      fromInsurer: true,
     });
     const handOverDueOn = await this.deadlines.lawLastDay(
       CLAIM_MONEY_TO_CUSTOMER,

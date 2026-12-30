@@ -6,9 +6,11 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Req,
   Res,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
+import { clientIpForRecord } from '../../common/client-ip';
 import { ApiTags } from '@nestjs/swagger';
 import { RefundService } from './refund.service';
 import { streamed } from '../regulatory-returns/regulatory-shared';
@@ -88,8 +90,9 @@ export class RefundController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UseBalanceDto,
     @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
   ) {
-    return this.refunds.useBalance(id, dto, user);
+    return this.refunds.useBalance(id, dto, user, clientIpForRecord(request));
   }
 
   /** His own unpaid instalments, which the balance may pay. */

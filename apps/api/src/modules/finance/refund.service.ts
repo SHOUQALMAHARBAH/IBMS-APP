@@ -29,6 +29,7 @@ import {
   leftOf,
   UnpaidPremiumRepository,
 } from '../../repositories/unpaid-premium.repository';
+import { InvoiceRepository } from '../../repositories/invoice.repository';
 import { voucherNumberText } from '../../repositories/money-paper';
 import { PaperService } from '../paper/paper.service';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
@@ -42,6 +43,7 @@ import type {
   UseBalanceDto,
 } from './dto/refund-money.dto';
 import { moneyDay, isoDay } from './money-day';
+import { MoneyDeclarationService } from './money-declaration.service';
 import { MoneySettingsService } from './money-settings.service';
 import { refundNeedsApproval } from '../endorsement/endorsement.config';
 import { invoiceNumberOf, moneyMovementAuditSnapshot } from './finance.config';
@@ -94,6 +96,8 @@ export class RefundService {
     private readonly papers: PaperService,
     private readonly unpaid: UnpaidPremiumRepository,
     private readonly audit: AuditService,
+    private readonly declarations: MoneyDeclarationService,
+    private readonly invoices: InvoiceRepository,
     @Optional() private readonly screeningGate?: ScreeningOperationGateService,
   ) {}
 
@@ -144,7 +148,7 @@ export class RefundService {
       means: dto.means,
       reference: dto.reference,
       meansParty: dto.meansParty,
-      chequeIsRecorded: true,
+      fromInsurer: true,
     });
     const written = await this.refunds.recordCredit({
       refundId,
@@ -207,6 +211,7 @@ export class RefundService {
     refundId: string,
     dto: UseBalanceDto,
     actor: AuthenticatedUser,
+    networkAddress: string | null = null,
   ) {
     const refund = await this.load(refundId);
     const amount = quantizeMoney(dto.amount);
@@ -218,6 +223,20 @@ export class RefundService {
         ),
       );
     }
+    // Art. 16/ي/٨ — his balance pays a premium as any other money does, so the same question is asked.
+    const invoice = await this.invoices.findById(dto.invoiceId);
+    if (invoice?.customerId !== refund.endorsement.policy.customerId) {
+      throw new NotFoundException('Instalment not found.');
+    }
+    const declaration = await this.declarations.forCollecting(
+      invoice.policyId,
+      {
+        reason: dto.declarationReason,
+        acknowledged: dto.declarationAcknowledged,
+        networkAddress,
+      },
+      actor,
+    );
     const at = new Date();
     const written = await this.refunds.useBalance({
       refundId,
@@ -226,9 +245,20 @@ export class RefundService {
       amount,
       at,
       occurredOn: todayInJordan(at),
+      anotherPayment: dto.anotherPayment ?? false,
+      declared: declaration
+        ? await this.declarations.row(declaration, actor)
+        : null,
       recordedByUserId: actor.id,
     });
     switch (written.outcome) {
+      case 'another_currency':
+        throw new UnprocessableEntityException(
+          refusal(
+            'BALANCE_PAYS_DINARS_ONLY',
+            'His balance is in dinars and this invoice is in another currency.',
+          ),
+        );
       case 'not_kept':
         throw this.changedMeanwhile();
       case 'not_his_instalment':
@@ -242,6 +272,22 @@ export class RefundService {
           ),
         );
       case 'receipt_refused':
+        if (written.receipt.outcome === 'looks_repeated') {
+          throw new ConflictException(
+            refusal(
+              'RECEIPT_LOOKS_REPEATED',
+              'The same amount was received on this instalment on the same day. Say it is another payment, or leave it.',
+            ),
+          );
+        }
+        if (written.receipt.outcome === 'cheque_waiting') {
+          throw new ConflictException(
+            refusal(
+              'INSTALMENT_WAITS_FOR_A_CHEQUE',
+              'A cheque in hand covers this instalment.',
+            ),
+          );
+        }
         throw new UnprocessableEntityException(
           refusal(
             'BALANCE_DOES_NOT_FIT_THE_INSTALMENT',

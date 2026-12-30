@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -17,6 +18,7 @@ import {
   trimmedOrUndefined,
 } from '../../../common/dto.util';
 import { DAY } from '../money-day';
+import { MoneyDeclarationDto } from './money-declaration.dto';
 import { OUTGOING_PAYMENT_MEANS, PAYMENT_MEANS } from '../payment-means';
 
 const dayMessage = (field: string) => ({
@@ -104,7 +106,7 @@ export class KeepRefundDto {
   paperId!: string;
 }
 
-export class UseBalanceDto {
+export class UseBalanceDto extends MoneyDeclarationDto {
   @IsUUID()
   invoiceId!: string;
 
@@ -114,4 +116,9 @@ export class UseBalanceDto {
   @Transform(trimIfString)
   @Matches(MONEY_STRING, moneyMessage('amount'))
   amount!: string;
+
+  /** A person said this is another payment, not the same one pressed twice. */
+  @IsOptional()
+  @IsBoolean()
+  anotherPayment?: boolean;
 }

@@ -28,9 +28,11 @@ import {
 } from '../modules/finance/finance.config';
 import { MONEY_CURRENCY } from '../common/money.util';
 import {
+  coveredByWhatWasPaid,
   CURRENT_INSURER_SHARE_RULE,
   insurerShareIsSent,
   insurerShareLeft,
+  isClosedShort,
 } from '../modules/finance/insurer-share';
 import {
   findWrittenCheque,
@@ -787,6 +789,8 @@ export class InvoiceRepository {
         insurerShareRule: string;
         isOpeningBalance: boolean;
         collectedAt: Date;
+        received: Prisma.Decimal;
+        closedShort: boolean;
       }[]
     >(Prisma.sql`
       SELECT
@@ -827,7 +831,9 @@ export class InvoiceRepository {
         ob.id IS NOT NULL AS "isOpeningBalance",
         -- The receipt that COMPLETED an instalment starts its clock: the
         -- broker owes nothing onward until that instalment is whole.
-        MAX(r."receivedAt") AS "collectedAt"
+        MAX(r."receivedAt") AS "collectedAt",
+        SUM(r.amount) AS received,
+        SUM(r.amount) < n.amount AS "closedShort"
       FROM "Invoice" i
       -- Module 7 item 5: what is owed onward is owed instalment by instalment.
       JOIN "InvoiceInstalment" n ON n."invoiceId" = i.id
@@ -857,14 +863,22 @@ export class InvoiceRepository {
        AND r."receivedAt" < ${scope.asOfExclusiveUpper}
       WHERE ${Prisma.join(conditions, ' AND ')}
       GROUP BY n.id, i.id, p.id, ob.id, ins.id, im.id
-      -- The obligation to the insurer arises only once the instalment
-      -- has been collected IN FULL.
-      HAVING SUM(r.amount) >= n.amount
+      -- The obligation to the insurer arises only once the instalment has been
+      -- collected IN FULL, or two people closed it with a part of it paid: that
+      -- part is the insurer's still (owner decision 242/2). And something of it is
+      -- left to go: the LIMIT counts what is owed, never what was sent before.
+      HAVING (SUM(r.amount) >= n.amount OR n."closedUncollectedAt" < ${scope.asOfExclusiveUpper})
+         AND LEAST(SUM(r.amount), n.amount) > (
+           SELECT COALESCE(SUM(rem."amount"), 0) FROM "Remittance" rem
+            WHERE rem."instalmentId" = n.id AND rem."remittedAt" < ${scope.asOfExclusiveUpper})
       ORDER BY i."createdAt" ASC, n.sequence ASC
       LIMIT ${INSURER_PAYABLES_ROW_LIMIT}
     `);
 
     return rows
+      .map((r) =>
+        r.closedShort ? { ...r, ...coveredByWhatWasPaid(r, r.received) } : r,
+      )
       .filter((r) => !insurerShareIsSent(r.insurerShareRule, r))
       .map((r) => ({
         invoiceId: r.invoiceId,
@@ -1014,7 +1028,7 @@ export class InvoiceRepository {
         orderBy: [{ invoiceId: 'asc' }, { sequence: 'asc' }],
         include: {
           receipts: {
-            select: { id: true, amount: true },
+            select: { id: true, amount: true, receivedAt: true },
             orderBy: [{ receivedAt: 'asc' }, { id: 'asc' }],
           },
           invoice: {
@@ -1079,11 +1093,14 @@ export class InvoiceRepository {
       }
 
       input.assertChannelUsable?.(insurerId);
-      const chequeAmount = sumMoney(
-        instalments.map(
-          (n) => insurerShareLeft(n.invoice.insurerShareRule, n).total,
-        ),
-      );
+      const lefts = instalments.map((n) => {
+        const received = sumMoney(n.receipts.map((r) => r.amount));
+        return insurerShareLeft(
+          n.invoice.insurerShareRule,
+          isClosedShort(n) ? { ...n, ...coveredByWhatWasPaid(n, received) } : n,
+        );
+      });
+      const chequeAmount = sumMoney(lefts.map((l) => l.total));
       const cheque =
         input.means === 'cheque'
           ? await findWrittenCheque(tx, {
@@ -1094,14 +1111,14 @@ export class InvoiceRepository {
           : null;
 
       let series: InvoiceSeries | null = null;
-      for (const n of instalments) {
-        const left = insurerShareLeft(n.invoice.insurerShareRule, n);
-        if (compareMoney(left.total, '0') <= 0)
-          return refused('already_sent', n);
+      for (const [i, n] of instalments.entries()) {
+        const short = isClosedShort(n);
         if (n.receipts.length === 0) return refused('no_receipt', n);
+        if (compareMoney(lefts[i].total, '0') <= 0)
+          return refused('already_sent', n);
         // ⛔ Never more than this customer paid: the rest would come out of other customers' money.
         const received = sumMoney(n.receipts.map((r) => r.amount));
-        if (compareMoney(received, n.amount) < 0) {
+        if (!short && compareMoney(received, n.amount) < 0) {
           return refused('not_collected_in_full', n);
         }
         if (
@@ -1117,13 +1134,15 @@ export class InvoiceRepository {
         ) {
           return refused('has_an_open_difference', n);
         }
-        if (!n.reconciledAt || !n.collectedAt) {
+        // A debt closed short is never matched to its whole amount, so nothing waits for that.
+        if (!short && (!n.reconciledAt || !n.collectedAt)) {
           return refused('not_reconciled', n);
         }
         // The money cannot have left before it came in.
-        if (
-          input.transferredOn.getTime() < jordanDayOf(n.collectedAt).getTime()
-        ) {
+        const cameIn = Math.max(
+          ...n.receipts.map((r) => jordanDayOf(r.receivedAt).getTime()),
+        );
+        if (input.transferredOn.getTime() < cameIn) {
           return refused('before_its_collection', n);
         }
         const mine = await seriesOfPolicy(tx, n.invoice.policyId);
@@ -1137,9 +1156,6 @@ export class InvoiceRepository {
         return { outcome: 'cheque_not_written' as const, amount: chequeAmount };
       }
 
-      const lefts = instalments.map((n) =>
-        insurerShareLeft(n.invoice.insurerShareRule, n),
-      );
       const trustAccountId = await openTrustAccountId(tx, series);
       const voucher = await writeVoucher(tx, {
         book: 'PAYMENT',
@@ -1204,7 +1220,8 @@ export class InvoiceRepository {
             remittedPremium: { increment: left.premium },
             remittedTax: { increment: left.tax },
             remittedFees: { increment: left.fees },
-            remittedAt: input.transferredOn,
+            // Of a debt closed short, the rest of the insurer's share has not gone.
+            ...(isClosedShort(n) ? {} : { remittedAt: input.transferredOn }),
           },
         });
         lines.push({
@@ -1240,7 +1257,11 @@ export class InvoiceRepository {
     const rows = await this.prisma.client.invoiceInstalment.findMany({
       where: {
         // One not yet matched is listed too: the law's days run from collecting, not from matching.
-        collectedAt: { not: null },
+        // And what was paid of a debt two people closed is the insurer's still (owner decision 242/2).
+        OR: [
+          { collectedAt: { not: null } },
+          { closedUncollectedAt: { not: null }, receipts: { some: {} } },
+        ],
         remittedAt: null,
         invoice: {
           status: { notIn: ['CANCELLED'] },
@@ -1258,12 +1279,23 @@ export class InvoiceRepository {
       take: INSURER_PAYABLES_ROW_LIMIT,
       include: {
         remittances: { select: { id: true } },
+        receipts: { select: { amount: true, receivedAt: true } },
         invoice: { include: INVOICE_LIST_INCLUDE },
       },
     });
-    return rows.filter(
-      (n) => !insurerShareIsSent(n.invoice.insurerShareRule, n),
-    );
+    return rows
+      .map((n) =>
+        isClosedShort(n)
+          ? {
+              ...n,
+              ...coveredByWhatWasPaid(
+                n,
+                sumMoney(n.receipts.map((r) => r.amount)),
+              ),
+            }
+          : n,
+      )
+      .filter((n) => !insurerShareIsSent(n.invoice.insurerShareRule, n));
   }
 }
 
@@ -1284,6 +1316,8 @@ export type PremiumReceiptInput = {
   /** True once a person said a second payment of the same amount on the same day is another one. */
   anotherPayment?: boolean;
   paymentChannelId: string | null;
+  /** The cheque the bank collected, where this receipt is its money. */
+  chequeId?: string;
   receivedAt: Date;
   /** Art. 16/ي/٨ — written with the receipt it was declared for, or not at all. */
   declared?: DeclaredActRow | null;
@@ -1305,6 +1339,7 @@ export type PremiumReceiptOutcome =
     }
   | { outcome: 'cancelled' }
   | { outcome: 'paid_direct' }
+  | { outcome: 'cheque_waiting' }
   | { outcome: 'reference_taken' }
   | { outcome: 'looks_repeated' };
 
@@ -1336,6 +1371,10 @@ export async function writePremiumReceipt(
       amount: true,
       receipts: true,
       directPayment: { select: { id: true } },
+      cheques: {
+        where: { status: { in: ['RECEIVED', 'DEPOSITED'] } },
+        select: { id: true, amount: true },
+      },
     },
   });
   if (instalment.directPayment) return { outcome: 'paid_direct' };
@@ -1366,6 +1405,18 @@ export async function writePremiumReceipt(
       collectedBefore,
       instalmentAmount: instalment.amount,
     };
+  }
+  // A cheque in hand for the same money: with both of them the instalment would be paid twice, and the
+  // cheque could never be collected in the books.
+  const cheques = instalment.cheques.filter((c) => c.id !== input.chequeId);
+  if (
+    cheques.length > 0 &&
+    compareMoney(
+      sumMoney([collectedAfter, ...cheques.map((c) => c.amount)]),
+      instalment.amount,
+    ) > 0
+  ) {
+    return { outcome: 'cheque_waiting' };
   }
 
   // Module 8 item 4 — every receipt is on a numbered paper of its type of insurance.
@@ -1456,6 +1507,7 @@ export async function writePremiumReceipt(
 export type InstalmentToRemit = Prisma.InvoiceInstalmentGetPayload<{
   include: {
     remittances: { select: { id: true } };
+    receipts: { select: { amount: true; receivedAt: true } };
     invoice: { include: typeof INVOICE_LIST_INCLUDE };
   };
 }>;

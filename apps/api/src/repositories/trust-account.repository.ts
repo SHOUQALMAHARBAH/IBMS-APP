@@ -346,18 +346,22 @@ export class TrustAccountRepository {
     reference: string | null;
     meansParty: string | null;
     reason: string;
+    /** A person said it is another movement of the same amount on the same day. */
+    anotherPayment: boolean;
     recordedByUserId: string;
   }): Promise<
     | { outcome: 'recorded'; voucher: Voucher; movement: MoneyMovement }
     | { outcome: 'no_account' }
     | { outcome: 'more_than_held'; held: Prisma.Decimal }
+    | { outcome: 'looks_repeated' }
   > {
     return this.prisma.client.$transaction(async (tx) => {
       const trustAccountId = await openTrustAccountId(tx, input.series);
       if (trustAccountId === null) return { outcome: 'no_account' as const };
       if (!input.into) {
-        // Two at once take turns on the account they both draw on.
-        await tx.$queryRaw`SELECT "id" FROM "TrustAccount" WHERE "id" = ${trustAccountId} FOR UPDATE`;
+        // Two at once take turns on the money they both draw on,
+        // and one party's money may stand in both of the office's accounts, so all of them are taken.
+        await tx.$queryRaw`SELECT "id" FROM "TrustAccount" ORDER BY "id" FOR UPDATE`;
         const held = await heldInTrust(
           tx,
           input.insurerId === null
@@ -369,16 +373,35 @@ export class TrustAccountRepository {
           return { outcome: 'more_than_held' as const, held };
         }
       }
+      const paper = {
+        book: input.into ? ('RECEIPT' as const) : ('PAYMENT' as const),
+        purpose:
+          input.insurerId === null
+            ? ('OTHER_PURPOSE' as const)
+            : ('INSURER_SURPLUS' as const),
+        insurerId: input.insurerId,
+      };
+      // The same money the same day is asked about, never doubled: a button pressed twice, or two people.
+      if (!input.anotherPayment) {
+        await tx.$queryRaw`SELECT "id" FROM "TrustAccount" ORDER BY "id" FOR UPDATE`;
+        const same = await tx.voucher.count({
+          where: {
+            ...paper,
+            totalAmount: input.amount,
+            occurredOn: input.occurredOn,
+            reference: input.reference,
+          },
+        });
+        if (same > 0) return { outcome: 'looks_repeated' as const };
+      }
       const voucher = await writeVoucher(tx, {
-        book: input.into ? 'RECEIPT' : 'PAYMENT',
-        purpose: input.insurerId === null ? 'OTHER_PURPOSE' : 'INSURER_SURPLUS',
+        ...paper,
         series: input.series,
         occurredOn: input.occurredOn,
         means: input.means,
         reference: input.reference,
         meansParty: input.meansParty,
         totalAmount: input.amount,
-        insurerId: input.insurerId,
         trustAccountId,
         otherPurposeReason: input.reason,
         recordedByUserId: input.recordedByUserId,
@@ -472,9 +495,18 @@ export class TrustAccountRepository {
     };
     lines: readonly NewStatementLine[];
     uploadedByUserId: string;
-  }): Promise<{ id: string }> {
+  }): Promise<{ id: string } | 'days_already_kept'> {
     return this.prisma.client.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "TrustAccount" WHERE "id" = ${input.trustAccountId} FOR UPDATE`;
+      // Asked again under the lock: two people sending one statement at once keep it once.
+      const kept = await tx.trustAccountStatement.count({
+        where: {
+          trustAccountId: input.trustAccountId,
+          periodFrom: { lte: input.periodTo },
+          periodTo: { gte: input.periodFrom },
+        },
+      });
+      if (kept > 0) return 'days_already_kept' as const;
       const document = await storeUploadedFile(tx, {
         ...input.file,
         category: 'TRUST_ACCOUNT_STATEMENT',

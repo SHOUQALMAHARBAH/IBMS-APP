@@ -85,6 +85,9 @@ export class MoneySettingsService {
     outgoing?: boolean;
     /** True where the caller has a recorded cheque in hand. */
     chequeIsRecorded?: boolean;
+    /** An insurer's own money coming in. No instalment waits for its cheque, so it is recorded once, on
+     * the day the bank collected it; one that falls due later is not money yet. */
+    fromInsurer?: boolean;
   }): Promise<PaymentMeans> {
     const { means } = input;
     if (
@@ -104,8 +107,21 @@ export class MoneySettingsService {
         ),
       );
     }
+    if (input.fromInsurer && means === 'post_dated_cheque') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INSURER_CHEQUE_NOT_COLLECTED_YET',
+          'Record it on the day the bank collects it, as a cheque.',
+        ),
+      );
+    }
     const needs = PAYMENT_MEANS_NEEDS[means];
-    if (needs.cheque && !input.outgoing && !input.chequeIsRecorded) {
+    if (
+      needs.cheque &&
+      !input.outgoing &&
+      !input.chequeIsRecorded &&
+      !input.fromInsurer
+    ) {
       throw new UnprocessableEntityException(
         refusal(
           'CHEQUE_IS_NOT_MONEY_YET',

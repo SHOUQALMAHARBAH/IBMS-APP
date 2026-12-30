@@ -117,7 +117,7 @@ export class UnpaidPremiumRepository {
         dueDate: { lt: input.today },
       },
       waiting: { debtClosures: { some: { decision: null } } },
-      closed: { closedUncollectedAt: { not: null } },
+      closed: { closedUncollectedAt: { not: null }, directPayment: null },
     };
     const contains = { contains: input.search, mode: 'insensitive' as const };
     const invoice: Prisma.InvoiceWhereInput = {

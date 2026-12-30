@@ -99,6 +99,11 @@ export class OtherMovementDto {
   @Transform(trimIfString)
   @Length(10, 1000)
   reason!: string;
+
+  /** A person said this is another movement, not the same one pressed twice. */
+  @IsOptional()
+  @IsBoolean()
+  anotherPayment?: boolean;
 }
 
 export class LedgerQueryDto {

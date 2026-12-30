@@ -40,6 +40,13 @@ export async function closedUncollectedTotal(
       Prisma.sql`p."placedByUserId" = ANY(${scope.ownerUserIds})`,
     );
   }
+  // He paid the insurer himself afterwards: it is not a debt nobody collected any more.
+  const paidDirect = scope.before
+    ? Prisma.sql`AND d."paidOn" < ${scope.before}`
+    : Prisma.empty;
+  conditions.push(
+    Prisma.sql`NOT EXISTS (SELECT 1 FROM "DirectPremiumPayment" d WHERE d."instalmentId" = n."id" ${paidDirect})`,
+  );
   const received = scope.before
     ? Prisma.sql`AND x."receivedAt" < ${scope.before}`
     : Prisma.empty;
