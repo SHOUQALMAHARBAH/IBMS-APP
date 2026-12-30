@@ -93,6 +93,11 @@ export class ChequeStepDto {
   reason?: string;
 }
 
+export class ChequeInstalmentsQueryDto {
+  @IsUUID()
+  customerId!: string;
+}
+
 export class ChequesQueryDto {
   @IsOptional()
   @Transform(emptyStringToUndefined)

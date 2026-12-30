@@ -422,6 +422,7 @@ export class UnpaidPremiumService {
         collected: n.collectedAt !== null && n.directPayment === null,
         chequesWaiting: n.cheques.map((c) => ({
           id: c.id,
+          chequeNumber: c.chequeNumber,
           amount: formatMoney(c.amount),
           dueDate: isoDay(c.dueDate),
           status: c.status,

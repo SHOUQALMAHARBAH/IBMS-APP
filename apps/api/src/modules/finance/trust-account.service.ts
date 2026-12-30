@@ -303,6 +303,8 @@ export class TrustAccountService {
       reference: dto.reference,
       meansParty: dto.meansParty,
       outgoing: !dto.into,
+      // No instalment waits for it, so a cheque in hand is recorded the day it was received.
+      chequeIsRecorded: dto.into,
     });
     const written = await this.repo.recordOther({
       into: dto.into,

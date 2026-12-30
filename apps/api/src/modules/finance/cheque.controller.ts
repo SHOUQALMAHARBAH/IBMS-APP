@@ -18,6 +18,7 @@ import { RequirePermissions } from '../rbac/decorators/require-permissions.decor
 import { streamed } from '../regulatory-returns/regulatory-shared';
 import { ChequeService } from './cheque.service';
 import {
+  ChequeInstalmentsQueryDto,
   ChequesQueryDto,
   ChequeStepDto,
   RecordChequeDto,
@@ -33,6 +34,13 @@ export class ChequeController {
   @Get()
   list(@Query() query: ChequesQueryDto) {
     return this.cheques.list(query);
+  }
+
+  /** The instalments of one customer a cheque may pay, each with what no other cheque covers yet. */
+  @RequirePermissions('cheque.record')
+  @Get('instalments')
+  instalments(@Query() query: ChequeInstalmentsQueryDto) {
+    return this.cheques.instalmentsOf(query.customerId);
   }
 
   @RequirePermissions('cheque.record')

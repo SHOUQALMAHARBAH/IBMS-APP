@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   Button,
   Card,
@@ -16,6 +16,8 @@ import {
 import { RecordPage } from '../../../../components/templates';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { Ltr } from '../../../../components/ui/Ltr';
+import { DirectPaymentPanel } from '../../../../components/finance/DirectPaymentPanel';
+import { OpenForUnsavedPaper } from '../../../../components/paper/OfferedPapers';
 import { InvoiceMoneyCards } from '../../../../components/finance/InvoiceMoneyCards';
 import { InvoiceCollectionControls } from '../../../../components/finance/InvoiceCollectionControls';
 import {
@@ -50,6 +52,7 @@ import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 export default function InvoicePage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
+  const address = useSearchParams();
   const { user, isLoading } = useAuth();
   const { t, language } = useLanguage();
 
@@ -59,6 +62,8 @@ export default function InvoicePage() {
   const [busy, setBusy] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
+  // The instalment the customer paid the insurer himself; the declaration of a barred kind links to it.
+  const [directFor, setDirectFor] = useState<string | null>(() => address.get('direct'));
   const [toast, setToast] = useState<string | null>(null);
   const [toastToken, setToastToken] = useState(0);
 
@@ -152,6 +157,8 @@ export default function InvoicePage() {
   }
 
   const money = (amount: string) => formatMoney(amount, language, invoice.currency);
+  const directInstalment =
+    invoice.instalments.find((n) => n.id === directFor) ?? null;
   const cancellable =
     canCancel && invoice.status === 'INVOICED' && invoice.receipts.length === 0;
   const insurer =
@@ -364,7 +371,15 @@ export default function InvoicePage() {
               ]}
             />
           </Card>
-          <InvoiceMoneyCards invoice={invoice} />
+          <OpenForUnsavedPaper
+            onArrive={(address) => setDirectFor(address.get('direct'))}
+          />
+          <InvoiceMoneyCards
+            invoice={invoice}
+            onPaidDirect={
+              canRecordReceipt ? (n) => setDirectFor(n.id) : undefined
+            }
+          />
           <InvoiceCollectionControls
             invoice={invoice}
             canRecordReceipt={canRecordReceipt}
@@ -380,6 +395,21 @@ export default function InvoicePage() {
           <WorkflowHistoryLink entityType="Invoice" entityId={invoice.id} />
         </div>
       </RecordPage>
+      <DirectPaymentPanel
+        instalment={
+          directInstalment && canRecordReceipt
+            ? { ...directInstalment, currency: invoice.currency }
+            : null
+        }
+        formAddress={`/invoices/${invoice.id}?direct=${directInstalment?.id ?? ''}`}
+        onClose={() => setDirectFor(null)}
+        onDone={async () => {
+          setDirectFor(null);
+          setToast(t('m8DpDone'));
+          setToastToken((n) => n + 1);
+          await load();
+        }}
+      />
       <SidePanel
         open={cancelling}
         onClose={() => setCancelling(false)}

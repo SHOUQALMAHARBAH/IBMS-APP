@@ -106,7 +106,13 @@ const MONEY_ON_INVOICE = {
       carriedByOffice: { select: { way: true, occurredOn: true } },
       cheques: {
         where: { status: { in: ['RECEIVED', 'DEPOSITED'] } },
-        select: { id: true, amount: true, dueDate: true, status: true },
+        select: {
+          id: true,
+          chequeNumber: true,
+          amount: true,
+          dueDate: true,
+          status: true,
+        },
         orderBy: { dueDate: 'asc' },
       },
     },

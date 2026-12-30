@@ -3,7 +3,6 @@ import type {
   Invoice,
   InvoiceInstalment,
   MoneyMovement,
-  OutgoingMeans,
 } from './invoice-api';
 
 /** The api's own `MAX_INSTALMENTS`; `finance-instalments.test.ts` compares the two. */
@@ -138,15 +137,6 @@ export const MOVEMENT_KIND_LABEL: Record<
   INSURER_SURPLUS_OUT: 'm8MovSurplusOut',
   OTHER_PURPOSE_IN: 'm8MovOtherIn',
   OTHER_PURPOSE_OUT: 'm8MovOtherOut',
-};
-
-/** The words of the means a transfer to an insurer goes by. */
-export const OUTGOING_MEANS_LABEL: Record<OutgoingMeans, TranslationKey> = {
-  bank_transfer: 'financeMethodBank',
-  cliq: 'm8MeansCliq',
-  cheque: 'financeMethodCheque',
-  cash: 'financeMethodCash',
-  efawateercom: 'm8MeansEfawateercom',
 };
 
 export const MONEY_SIDE_LABEL: Record<

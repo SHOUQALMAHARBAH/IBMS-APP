@@ -1,16 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  OUTGOING_MEANS_OPTIONS,
-  type OutgoingMeans,
-  type TransferInput,
-} from '../../lib/finance/invoice-api';
-import { OUTGOING_MEANS_LABEL } from '../../lib/finance/instalments';
+import type { TransferInput } from '../../lib/finance/invoice-api';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { DateField } from '../ui/DateField';
-import { Field, TextInput, todayForDateInput } from '../ui/Field';
-import { Select } from '../ui/Select';
+import { todayForDateInput } from '../ui/Field';
+import { MeansFields, useMeansFields } from './MeansFields';
 
 /**
  * What an employee writes about one transfer to an insurer (module 8, owner decision 241/3): the real
@@ -19,21 +14,17 @@ import { Select } from '../ui/Select';
  */
 export function useTransferFields() {
   const [transferredOn, setTransferredOn] = useState(() => todayForDateInput());
-  const [reference, setReference] = useState('');
-  const [means, setMeans] = useState<OutgoingMeans>(OUTGOING_MEANS_OPTIONS[0]);
+  const means = useMeansFields('out');
   return {
     transferredOn,
     setTransferredOn,
-    reference,
-    setReference,
     means,
-    setMeans,
     input: (): TransferInput => ({
       transferredOn,
-      reference: reference.trim(),
-      means,
+      reference: means.reference.trim(),
+      means: means.chosen?.means,
     }),
-    clear: () => setReference(''),
+    clear: means.clear,
   };
 }
 
@@ -68,41 +59,11 @@ export function TransferFields({
         hint={t('m8RemDayHint')}
         required
       />
-      <Field
-        label={t('m8RemReference')}
-        name="reference"
-        hint={t('m8RemReferenceHint')}
-        required
-      >
-        {(fieldProps) => (
-          <TextInput
-            {...fieldProps}
-            name="reference"
-            value={fields.reference}
-            onChange={(e) => fields.setReference(e.target.value)}
-            maxLength={120}
-            dir="auto"
-            required
-          />
-        )}
-      </Field>
-      <Field label={t('m8RemMeans')} name="means">
-        {(fieldProps) => (
-          <Select
-            {...fieldProps}
-            name="means"
-            value={fields.means}
-            onChange={(e) => fields.setMeans(e.target.value as OutgoingMeans)}
-            data-transfer-means
-          >
-            {OUTGOING_MEANS_OPTIONS.map((m) => (
-              <option key={m} value={m}>
-                {t(OUTGOING_MEANS_LABEL[m])}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
+      <MeansFields
+        state={fields.means}
+        testId="transfer-means"
+        ownReference={{ label: 'm8RemReference', hint: 'm8RemReferenceHint' }}
+      />
     </>
   );
 }

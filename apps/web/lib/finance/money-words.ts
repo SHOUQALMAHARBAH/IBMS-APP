@@ -1,0 +1,101 @@
+import { ltrIsolate } from '../i18n/bidi';
+import type { TranslationKey } from '../i18n/translations';
+import type {
+  CarriedWay,
+  ChequeDirection,
+  ChequeDue,
+  ChequeStatus,
+  NumberSeries,
+  TrustAccount,
+  TrustHolder,
+  VoucherBook,
+} from './money-api';
+
+type Words = (key: TranslationKey, values?: Record<string, string>) => string;
+
+export const SERIES_LABEL: Record<NumberSeries, TranslationKey> = {
+  GENERAL: 'm8SeriesGeneral',
+  LIFE: 'm8SeriesLife',
+};
+export const SERVES_LABEL: Record<TrustAccount['serves'], TranslationKey> = {
+  ...SERIES_LABEL,
+  BOTH: 'm8SeriesBoth',
+};
+export const HOLDER_LABEL: Record<TrustHolder, TranslationKey> = {
+  CUSTOMER: 'm8HolderCustomers',
+  INSURER: 'm8HolderInsurers',
+  OFFICE: 'm8HolderOffice',
+};
+export const BOOK_LABEL: Record<VoucherBook, TranslationKey> = {
+  RECEIPT: 'm8BookReceipt',
+  PAYMENT: 'm8BookPayment',
+};
+export const DIRECTION_LABEL: Record<ChequeDirection, TranslationKey> = {
+  INCOMING: 'm8ChIn',
+  OUTGOING: 'm8ChOut',
+};
+export const CHEQUE_STATUS_LABEL: Record<ChequeStatus, TranslationKey> = {
+  RECEIVED: 'm8ChReceived',
+  DEPOSITED: 'm8ChDeposited',
+  COLLECTED: 'm8ChCollected',
+  RETURNED: 'm8ChReturned',
+  WRITTEN: 'm8ChWritten',
+  HANDED_OVER: 'm8ChHandedOver',
+  CASHED: 'm8ChCashed',
+};
+/** The act that takes a cheque to a state, as its button reads. */
+export const CHEQUE_STEP_LABEL: Record<ChequeStatus, TranslationKey> = {
+  ...CHEQUE_STATUS_LABEL,
+  DEPOSITED: 'm8ChDoDeposit',
+  COLLECTED: 'm8ChDoCollect',
+  RETURNED: 'm8ChDoReturn',
+  HANDED_OVER: 'm8ChDoHandOver',
+  CASHED: 'm8ChDoCash',
+};
+export const CHEQUE_DUE_LABEL: Record<ChequeDue, TranslationKey> = {
+  OVERDUE: 'm8ChDueOverdue',
+  TODAY: 'm8ChDueToday',
+  SOON: 'm8ChDueSoon',
+  LATER: 'm8ChDueLater',
+};
+export const CARRIED_LABEL: Record<CarriedWay, TranslationKey> = {
+  OFFICE_DEBT: 'm8CarryOfficeDebt',
+  SET_AGAINST_COMMISSION: 'm8CarryCommission',
+};
+
+const DIFFERENCE_LABEL: Record<string, TranslationKey> = {
+  BANK_LINE_WITHOUT_PAPER: 'm8DiffNoPaper',
+  BANK_LINE_AMOUNT_DIFFERS: 'm8DiffAmount',
+  INSURER_OVERPAID: 'm8DiffOverpaid',
+  INSURER_UNDERPAID: 'm8DiffUnderpaid',
+};
+export function differenceKindText(t: Words, kind: string): string {
+  return t(DIFFERENCE_LABEL[kind] ?? 'm8DiffOther');
+}
+
+/** «سند قبض عام 2026/14». The figure is isolated, so an Arabic line does not turn it round. */
+export function voucherText(
+  t: Words,
+  paper: {
+    book: VoucherBook | null;
+    series: NumberSeries | null;
+    number: string | null;
+  },
+): string {
+  if (paper.number === null || paper.book === null || paper.series === null) {
+    return t('m8VoucherNone');
+  }
+  return t('m8VoucherName', {
+    السند: t(BOOK_LABEL[paper.book]),
+    النوع: t(SERIES_LABEL[paper.series]),
+    الرقم: ltrIsolate(paper.number),
+  });
+}
+
+/** An account by its bank and the last four of its IBAN. */
+export function accountText(account: {
+  bankName: string;
+  ibanLast4: string;
+}): string {
+  return `${account.bankName} ${ltrIsolate(`•••• ${account.ibanLast4}`)}`;
+}

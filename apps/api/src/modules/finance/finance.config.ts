@@ -590,6 +590,7 @@ export interface InvoiceInstalmentView {
   /** Module 8 item 5 — cheques received for it that the bank has not collected yet. */
   chequesWaiting: {
     id: string;
+    chequeNumber: string;
     amount: string;
     dueDate: string;
     status: string;
@@ -735,6 +736,7 @@ export interface InvoiceInstalmentRow {
   /** Cheques received for it that are not money yet. */
   cheques?: {
     id: string;
+    chequeNumber: string;
     amount: Prisma.Decimal;
     dueDate: Date;
     status: string;
@@ -1168,6 +1170,7 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
         closedUncollectedAt: n.closedUncollectedAt?.toISOString() ?? null,
         chequesWaiting: (n.cheques ?? []).map((c) => ({
           id: c.id,
+          chequeNumber: c.chequeNumber,
           amount: formatMoney(c.amount),
           dueDate: c.dueDate.toISOString().slice(0, 10),
           status: c.status,

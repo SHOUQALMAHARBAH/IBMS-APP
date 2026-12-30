@@ -97,6 +97,22 @@ export class ChequeService {
     return view(await this.load(id), todayInJordan(), await this.soonDays());
   }
 
+  /** What a cheque of this customer may pay, nearest day first. */
+  async instalmentsOf(customerId: string) {
+    const rows = await this.repo.instalmentsOfCustomer(customerId);
+    return rows.map((n) => ({
+      instalmentId: n.id,
+      sequence: n.sequence,
+      instalmentCount: n.invoice._count.instalments,
+      invoiceId: n.invoice.id,
+      invoiceNumber: invoiceNumberOf(n.invoice),
+      isOpeningBalance: n.invoice.openingBalance !== null,
+      policyNumber: n.invoice.policy?.policyNumber ?? null,
+      dueDate: isoDay(n.dueDate),
+      left: formatMoney(n.left),
+    }));
+  }
+
   async record(
     dto: RecordChequeDto,
     actor: AuthenticatedUser,

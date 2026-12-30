@@ -30,7 +30,13 @@ const UNPAID_INCLUDE = {
   debtClosures: { orderBy: { requestedAt: 'desc' }, include: CLOSURE_INCLUDE },
   cheques: {
     where: { status: { in: ['RECEIVED', 'DEPOSITED'] } },
-    select: { id: true, amount: true, dueDate: true, status: true },
+    select: {
+      id: true,
+      chequeNumber: true,
+      amount: true,
+      dueDate: true,
+      status: true,
+    },
     orderBy: { dueDate: 'asc' },
   },
   invoice: {

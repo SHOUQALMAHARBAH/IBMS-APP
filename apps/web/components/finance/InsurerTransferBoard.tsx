@@ -18,6 +18,7 @@ import { useAct } from '../employee/staff-form';
 import { sfCheckBoxStyle } from '../employee/staff-file.styles';
 import { cfQuietStyle, cfStackStyle } from '../claim/claim-follow.styles';
 import {
+  Badge,
   Button,
   Card,
   EmptyState,
@@ -52,10 +53,47 @@ interface InsurerGroup {
   rows: InstalmentToRemit[];
 }
 
+/** Only what was matched with the bank can be sent; the rest is listed with its day all the same. */
+const ready = (row: InstalmentToRemit): boolean => row.reconciled;
+
 const sumOf = (rows: readonly InstalmentToRemit[]): string =>
   fromFils(
     rows.reduce((sum, row) => sum + (toFils(row.insurerShare.left) ?? 0), 0),
   );
+
+/**
+ * Item 7 — the last day for sending it: the law's working days from the day THIS instalment was
+ * collected, the insurer's own agreement beside it, and the earlier of the two is the one that alerts.
+ */
+function RemittanceDay({ row }: { row: InstalmentToRemit }) {
+  const { t, language } = useLanguage();
+  const { dueOn, daysLeft, lawDueOn, agreementDueOn } = row.deadline;
+  if (dueOn === null) {
+    return <span style={cfQuietStyle}>{t('m8TrNoFigure')}</span>;
+  }
+  const late = daysLeft !== null && daysLeft < 0;
+  const day = (iso: string | null) =>
+    iso === null ? t('m8TrNoAgreement') : formatDate(iso, language);
+  return (
+    <span data-remit-by={dueOn} data-late={String(late)}>
+      <strong>{formatDate(dueOn, language)}</strong>{' '}
+      <Badge tone={late ? 'danger' : 'neutral'}>
+        {daysLeft === 0
+          ? t('m8TrDueToday')
+          : t(late ? 'm8TrLateBy' : 'm8TrDaysLeft', {
+              الأيام: String(Math.abs(daysLeft ?? 0)),
+            })}
+      </Badge>
+      <br />
+      <span style={cfQuietStyle}>
+        {t('m8TrLawAndAgreement', {
+          القانون: lawDueOn === null ? t('m8TrNoFigureShort') : day(lawDueOn),
+          الاتفاقية: day(agreementDueOn),
+        })}
+      </span>
+    </span>
+  );
+}
 
 export function InsurerTransferBoard() {
   const { t, language } = useLanguage();
@@ -148,7 +186,7 @@ export function InsurerTransferBoard() {
   return (
     <div style={cfStackStyle} data-testid="insurer-transfers">
       {groups.map((group) => {
-        const ids = group.rows.map((r) => r.instalmentId);
+        const ids = group.rows.filter(ready).map((r) => r.instalmentId);
         const mine = group.rows.filter((r) => chosen.has(r.instalmentId));
         return (
           <Card
@@ -169,6 +207,7 @@ export function InsurerTransferBoard() {
                     <Th>{t('m8TrColInvoice')}</Th>
                     <Th>{t('m8TrColInstalment')}</Th>
                     <Th>{t('m8TrColCollected')}</Th>
+                    <Th>{t('m8TrColDue')}</Th>
                     <Th numeric>{t('m8TrColPremium')}</Th>
                     <Th numeric>{t('m8TrColTax')}</Th>
                     <Th numeric>{t('m8TrColFees')}</Th>
@@ -184,6 +223,7 @@ export function InsurerTransferBoard() {
                       <Td data-cell-label={t('m8TrColChoose')}>
                         <input
                           type="checkbox"
+                          disabled={!ready(row)}
                           style={sfCheckBoxStyle}
                           checked={chosen.has(row.instalmentId)}
                           onChange={(e) =>
@@ -225,6 +265,20 @@ export function InsurerTransferBoard() {
                       </Td>
                       <Td data-cell-label={t('m8TrColCollected')}>
                         {formatDate(row.collectedAt, language)}
+                        {ready(row) ? null : (
+                          <>
+                            <br />
+                            <Link
+                              href={`/invoices/${row.invoiceId}`}
+                              data-testid="transfer-not-matched"
+                            >
+                              {t('m8TrNotMatched')}
+                            </Link>
+                          </>
+                        )}
+                      </Td>
+                      <Td data-cell-label={t('m8TrColDue')}>
+                        <RemittanceDay row={row} />
                       </Td>
                       <Td numeric data-cell-label={t('m8TrColPremium')}>
                         {money(row.insurerShare.leftPremium)}
@@ -256,7 +310,7 @@ export function InsurerTransferBoard() {
                 <Button
                   variant="primary"
                   size="sm"
-                  disabled={busy}
+                  disabled={busy || ids.length === 0}
                   data-record-transfer={group.insurerId}
                   onClick={() => {
                     setError(null);
@@ -270,7 +324,7 @@ export function InsurerTransferBoard() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  disabled={busy}
+                  disabled={busy || ids.length === 0}
                   onClick={() => toggle(ids, mine.length !== ids.length)}
                 >
                   {t(

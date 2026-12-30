@@ -1,14 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import {
   recordReceipt,
-  RECEIPT_METHOD_OPTIONS,
   type Invoice,
   type InvoiceInstalment,
 } from '../../lib/finance/invoice-api';
-import { RECEIPT_METHOD_LABEL_KEY } from '../../lib/finance/invoice-status';
-import { inDinars } from '../../lib/finance/instalments';
+import { fromFils, inDinars, toFils } from '../../lib/finance/instalments';
 import {
   listCurrencies,
   type BankRow,
@@ -20,7 +19,26 @@ import { Button } from '../ui/Button';
 import { DateField } from '../ui/DateField';
 import { Field, TextInput, todayForDateInput } from '../ui/Field';
 import { Select } from '../ui/Select';
+import { ApiError } from '../../lib/auth/api-client';
+import { CheckRow } from '../employee/staff-form';
+import { Note } from '../ui/Panels';
 import { financeFormStyle, otherCurrencyStyle } from './invoice.styles';
+import { MeansFields, useMeansFields, useMeansLabels } from './MeansFields';
+import {
+  asksBarredDeclaration,
+  MoneyDeclaration,
+  useMoneyDeclaration,
+} from './MoneyDeclaration';
+
+/** What a customer owes on it. A debt closed uncollected is still his: money that comes late lands here. */
+const owedOn = (n: InvoiceInstalment): string =>
+  n.closedUncollectedAt === null
+    ? n.outstandingAmount
+    : fromFils((toFils(n.amount) ?? 0) - (toFils(n.collectedAmount) ?? 0));
+
+/** The api found the same money on the same day: it asks before it is written a second time. */
+const looksRepeated = (err: unknown): boolean =>
+  err instanceof ApiError && err.code === 'RECEIPT_LOOKS_REPEATED';
 
 /**
  * Money received from the customer, on ONE instalment. The one receipt form of the product: the invoice's
@@ -51,9 +69,7 @@ export function ReceiptForm({
 }) {
   const { t, language } = useLanguage();
   const [chosenId, setChosenId] = useState('');
-  const [method, setMethod] = useState<string>(RECEIPT_METHOD_OPTIONS[0]);
   const [amount, setAmount] = useState('');
-  const [reference, setReference] = useState('');
   const [receivedOn, setReceivedOn] = useState(() => todayForDateInput());
   const [currencies, setCurrencies] = useState<BankRow[] | null>(null);
   const [foreign, setForeign] = useState(false);
@@ -61,6 +77,12 @@ export function ReceiptForm({
   const [rate, setRate] = useState('');
   const [rateDate, setRateDate] = useState('');
   const [rateSource, setRateSource] = useState('');
+  const means = useMeansFields('in');
+  const meansLabels = useMeansLabels(means);
+  const [repeated, setRepeated] = useState(false);
+  const [another, setAnother] = useState(false);
+  const [barred, setBarred] = useState(false);
+  const declaration = useMoneyDeclaration();
 
   const instalment = owed.find((n) => n.id === chosenId) ?? owed[0];
   const money = (value: string) =>
@@ -81,7 +103,7 @@ export function ReceiptForm({
     <ActForm
       labels={{
         amount: t('financeInstalmentAmountLabel'),
-        reference: t('financePaymentReferenceLabel'),
+        ...meansLabels,
         receivedOn: t('m7PayReceivedOn'),
         currency: t('m7PayCurrency'),
         exchangeRate: t('m7PayRate'),
@@ -91,29 +113,39 @@ export function ReceiptForm({
       onValidSubmit={() =>
         void run(
           async () => {
-            const result = await recordReceipt(invoice.id, {
-              instalmentId: instalment.id,
-              amount: amount.trim(),
-              method,
-              // Mandatory: it is the idempotency key. Without it a double-click books the client's payment
-              // twice.
-              reference: reference.trim(),
-              // Today is left to the server, which knows the moment; an earlier day is sent as a day.
-              ...(receivedOn === todayForDateInput()
-                ? {}
-                : { receivedAt: receivedOn }),
-              ...(foreign
-                ? {
-                    currency,
-                    exchangeRate: rate.trim(),
-                    rateDate,
-                    rateSource: rateSource.trim(),
-                  }
-                : {}),
-            });
+            const { means: method, ...how } = means.input();
+            let result: Awaited<ReturnType<typeof recordReceipt>>;
+            try {
+              result = await recordReceipt(invoice.id, {
+                instalmentId: instalment.id,
+                amount: amount.trim(),
+                method,
+                ...how,
+                // Today is left to the server, which knows the moment; an earlier day is sent as a day.
+                ...(receivedOn === todayForDateInput()
+                  ? {}
+                  : { receivedAt: receivedOn }),
+                ...(foreign
+                  ? {
+                      currency,
+                      exchangeRate: rate.trim(),
+                      rateDate,
+                      rateSource: rateSource.trim(),
+                    }
+                  : {}),
+                ...(repeated && another ? { anotherPayment: true } : {}),
+                ...(barred ? declaration.input() : {}),
+              });
+            } catch (err) {
+              if (asksBarredDeclaration(err)) setBarred(true);
+              if (looksRepeated(err)) setRepeated(true);
+              throw err;
+            }
             setChosenId('');
             setAmount('');
-            setReference('');
+            means.clear();
+            setRepeated(false);
+            setAnother(false);
             await onDone();
             return result;
           },
@@ -121,7 +153,8 @@ export function ReceiptForm({
           t('finReceiptRecordedToast'),
         )
       }
-      submitLabel={submitLabel}
+      submitLabel={barred ? t('m8DecSubmit') : submitLabel}
+      blockedReason={means.chosen?.cheque ? t('m8RcChequeBlocked') : undefined}
       busy={busy}
       variant="primary"
       style={financeFormStyle}
@@ -142,7 +175,7 @@ export function ReceiptForm({
                 <option key={n.id} value={n.id}>
                   {t('m7InsChoice', {
                     الرقم: String(n.sequence),
-                    المبلغ: money(n.outstandingAmount),
+                    المبلغ: money(owedOn(n)),
                     التاريخ: formatDate(n.dueDate, language),
                   })}
                 </option>
@@ -151,21 +184,17 @@ export function ReceiptForm({
           )}
         </Field>
       ) : null}
-      <Field label={t('financeReceivedViaLabel')}>
-        {(fieldProps) => (
-          <Select
-            {...fieldProps}
-            value={method}
-            onChange={(e) => setMethod(e.target.value)}
+      <MeansFields state={means} testId="receipt-means" />
+      {means.chosen?.cheque ? (
+        <Note tone="info" data-testid="receipt-is-a-cheque">
+          {t('m8RcChequeNote')}{' '}
+          <Link
+            href={`/cheques?customer=${invoice.customerId}&instalment=${instalment.id}`}
           >
-            {RECEIPT_METHOD_OPTIONS.map((m) => (
-              <option key={m} value={m}>
-                {t(RECEIPT_METHOD_LABEL_KEY[m])}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
+            {t('m8ChRecordIn')}
+          </Link>
+        </Note>
+      ) : null}
       {/* The balance stands beside the box and never inside it, where grey text reads as the value. */}
       <Field
         label={t('financeInstalmentAmountLabel')}
@@ -173,7 +202,7 @@ export function ReceiptForm({
         required
         hint={
           <span data-outstanding={invoice.id}>
-            {t('financeOutstandingLabel')} {money(instalment.outstandingAmount)}
+            {t('financeOutstandingLabel')} {money(owedOn(instalment))}
             {equals ? (
               <strong data-receipt-in-dinars>
                 {' · '}
@@ -268,22 +297,34 @@ export function ReceiptForm({
         notFuture
         required
       />
-      <Field
-        label={t('financePaymentReferenceLabel')}
-        name="reference"
-        required
-      >
-        {(fieldProps) => (
-          <TextInput
-            {...fieldProps}
-            name="reference"
-            value={reference}
-            onChange={(e) => setReference(e.target.value)}
-            dir="auto"
-            required
-          />
-        )}
-      </Field>
+      {repeated ? (
+        <CheckRow
+          name="anotherPayment"
+          required
+          checked={another}
+          onChange={setAnother}
+          testId="receipt-another-payment"
+        >
+          {t('m8RcAnother')}
+        </CheckRow>
+      ) : null}
+      {barred ? (
+        <MoneyDeclaration
+          name="barred-premium"
+          state={declaration}
+          lawfulWay={
+            <>
+              <span>{t('m8LawfulBarred')}</span>
+              <Link
+                href={`/invoices/${invoice.id}?direct=${instalment.id}`}
+                data-testid="lawful-direct"
+              >
+                {t('m8DpHeading')}
+              </Link>
+            </>
+          }
+        />
+      ) : null}
     </ActForm>
   );
 }

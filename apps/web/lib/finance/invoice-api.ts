@@ -22,14 +22,6 @@ export interface InvoiceNumber {
   sequence: number;
 }
 
-export const RECEIPT_METHOD_OPTIONS = [
-  "bank_transfer",
-  "cheque",
-  "card",
-  "cash",
-] as const;
-export type ReceiptMethod = (typeof RECEIPT_METHOD_OPTIONS)[number];
-
 export interface InvoiceReceipt {
   id: string;
   amount: string;
@@ -69,15 +61,6 @@ export interface InvoiceRemittance {
 }
 
 /** The means a transfer to an insurer may go by — the api's own `OUTGOING_PAYMENT_MEANS`. */
-export const OUTGOING_MEANS_OPTIONS = [
-  'bank_transfer',
-  'cliq',
-  'cheque',
-  'cash',
-  'efawateercom',
-] as const;
-export type OutgoingMeans = (typeof OUTGOING_MEANS_OPTIONS)[number];
-
 /** Module 7 item 5 — one part of an invoice, with its three dates. An invoice paid at once has one. */
 export interface InvoiceInstalment {
   id: string;
@@ -99,7 +82,22 @@ export interface InvoiceInstalment {
   insurerShare: InsurerShare;
   /** Something went to the insurer and something is left. */
   partlyRemitted: boolean;
+  /** Module 8 item 2 — the customer paid the insurer himself. */
+  paidDirect: { paidOn: string; reference: string | null } | null;
+  /** Item 10 — the office carried it, declared. The customer still owes it. */
+  carriedByOffice: { way: CarriedWay; occurredOn: string } | null;
+  /** Item 15 — «دين أُقفل بلا تحصيل». Never counted as collected. */
+  closedUncollectedAt: string | null;
+  /** Item 5 — cheques received for it that the bank has not collected. */
+  chequesWaiting: {
+    id: string;
+    chequeNumber: string;
+    amount: string;
+    dueDate: string;
+  }[];
 }
+/** How an office carried a premium its customer did not pay (art. 19/أ/٣). */
+export type CarriedWay = 'OFFICE_DEBT' | 'SET_AGAINST_COMMISSION';
 
 type MoneySide = 'CUSTOMER' | 'INSURER' | 'TRUST_ACCOUNT' | 'OFFICE';
 
@@ -173,6 +171,9 @@ export interface Invoice {
   collectedAmount: string;
   /** `totalAmount − collectedAmount`; `0.000` once settled. */
   outstandingAmount: string;
+  /** Paid by the customer straight to the insurer, and closed uncollected: neither is «collected». */
+  paidDirectAmount: string;
+  closedUncollectedAmount: string;
   fullyCollected: boolean;
   /** The remittance, once every instalment was sent; `remittedAmount` says what went so far. */
   remittance: InvoiceRemittance | null;
@@ -343,9 +344,15 @@ export function recordReceipt(
    */
   input: {
     amount: string;
-    method?: string;
+    method: string;
+    /** The wallet, the employer or the financer, where the means has one. */
+    meansParty?: string;
     paymentChannelId?: string;
-    reference: string;
+    reference?: string;
+    /** «هذا قبض ثانٍ»: the same sum came again on the same day. */
+    anotherPayment?: boolean;
+    declarationReason?: string;
+    declarationAcknowledged?: boolean;
     instalmentId?: string;
     receivedAt?: string;
     currency?: string;
@@ -372,7 +379,7 @@ export interface TransferInput {
   transferredOn: string;
   /** The bank's own reference. The same reference to the same insurer is the same transfer. */
   reference: string;
-  means?: OutgoingMeans;
+  means?: string;
 }
 
 /** Process 32 — send an instalment's whole share to the insurer: its premium, tax and fees. */
@@ -398,6 +405,17 @@ export interface InstalmentToRemit {
   insurerName: string | null;
   insurerNameAr: string | null;
   collectedAt: string;
+  /** What was collected on it was matched: a transfer may carry it. */
+  reconciled: boolean;
+  /** Art. 15/ي/١ beside the insurer's agreement, and the earlier of the two. */
+  deadline: {
+    lawDueOn: string | null;
+    lawWorkingDays: number | null;
+    agreementDueOn: string | null;
+    agreementDays: number | null;
+    dueOn: string | null;
+    daysLeft: number | null;
+  };
   insurerShare: InsurerShare;
   /** Something of it went before: what is listed is what is left for the insurer. */
   partlyRemitted: boolean;

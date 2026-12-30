@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type { Cheque, ChequeDirection, ChequeStatus } from '@ibms/db';
-import { compareMoney, subtractMoney, sumMoney } from '../common/money.util';
+import {
+  compareMoney,
+  MONEY_CURRENCY,
+  subtractMoney,
+  sumMoney,
+} from '../common/money.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { CHEQUES_STILL_WAITING } from '../modules/finance/cheque.config';
 import { filePaper } from '../modules/paper/file-paper';
@@ -165,6 +170,50 @@ export class ChequeRepository {
         sumMoney([...n.receipts, ...n.cheques].map((r) => r.amount)),
       ),
     };
+  }
+
+  /** The instalments of a customer with something left that no waiting cheque covers. */
+  async instalmentsOfCustomer(customerId: string) {
+    const rows = await this.prisma.client.invoiceInstalment.findMany({
+      where: {
+        collectedAt: null,
+        directPayment: null,
+        invoice: {
+          customerId,
+          status: { not: 'CANCELLED' },
+          currency: MONEY_CURRENCY,
+        },
+      },
+      include: {
+        receipts: { select: { amount: true } },
+        cheques: {
+          where: { status: { in: ['RECEIVED', 'DEPOSITED'] } },
+          select: { amount: true },
+        },
+        invoice: {
+          select: {
+            id: true,
+            numberSeries: true,
+            numberYear: true,
+            numberInSeries: true,
+            policy: { select: { policyNumber: true } },
+            openingBalance: { select: { insurerId: true } },
+            _count: { select: { instalments: true } },
+          },
+        },
+      },
+      orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
+      take: 200,
+    });
+    return rows
+      .map((n) => ({
+        ...n,
+        left: subtractMoney(
+          n.amount,
+          sumMoney([...n.receipts, ...n.cheques].map((r) => r.amount)),
+        ),
+      }))
+      .filter((n) => compareMoney(n.left, '0') > 0);
   }
 
   create(input: {

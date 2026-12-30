@@ -335,6 +335,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
        * codes opens it, and each tab is asked for only by its own holders.
        */
       {
+        // Module 8 items 3 and 10 — the means the office uses, and the kinds whose premium is not collected.
+        href: '/settings/money',
+        icon: 'card-settings',
+        labelKey: 'm8MsNav',
+        permissions: ['money-settings.manage'],
+      },
+      {
         href: '/settings/claims',
         icon: 'settings',
         labelKey: 'navClaimSettings',
