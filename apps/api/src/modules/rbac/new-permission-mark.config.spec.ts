@@ -343,6 +343,7 @@ describe('decision 131 — what the notification says a code controls', () => {
       // refused each of them BY NAME until its controller was listed here, which is the guard
       // doing exactly what its message says: a declared route proven by nothing is a guess.
       ['commission', ['commission', 'commission.controller.ts']],
+      ['ledger', ['ledger', 'ledger.controller.ts']],
       // Module 18 — one file, three controllers: the cases, a policy's end notices, the window.
       [
         'renewal-cases,policies,renewal-settings',

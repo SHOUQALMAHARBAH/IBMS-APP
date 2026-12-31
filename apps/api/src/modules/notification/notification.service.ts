@@ -438,6 +438,7 @@ export class NotificationService {
       case 'money_difference_open':
       case 'debt_closure_waiting':
       case 'voucher_cancellation_waiting':
+      case 'ledger_request_waiting':
         return this.money.count(kind);
       case 'commission_late':
       case 'commission_late_life':

@@ -1091,6 +1091,78 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /trust-account/voucher-cancellations/:id/decision',
       ],
     },
+    'ledger.read': {
+      screen: '/ledger',
+      routes: [
+        'GET /ledger/accounts',
+        'GET /ledger/accounts/:id/file',
+        'GET /ledger/accounts/:id/lines',
+        'GET /ledger/entries',
+        'GET /ledger/entries/:id',
+        'GET /ledger/insurers',
+        'GET /ledger/insurers/:id/statement',
+        'GET /ledger/insurers/:id/statement/file',
+        'GET /ledger/net-equity',
+        'GET /ledger/periods',
+        'GET /ledger/reports/balance-sheet',
+        'GET /ledger/reports/file',
+        'GET /ledger/reports/income-statement',
+        'GET /ledger/reports/trial-balance',
+        'GET /ledger/rules',
+        'GET /ledger/waiting',
+      ],
+    },
+    'ledger.accounts.manage': {
+      screen: '/ledger/setup',
+      routes: [
+        'DELETE /ledger/accounts/:id',
+        'DELETE /ledger/years/:id',
+        'GET /ledger/accounts',
+        'GET /ledger/accounts/template',
+        'GET /ledger/periods',
+        'GET /ledger/rules',
+        'POST /ledger/accounts',
+        'POST /ledger/accounts/:id/restore',
+        'POST /ledger/accounts/:id/retire',
+        'POST /ledger/accounts/import',
+        'POST /ledger/years',
+        'PUT /ledger/accounts/:id',
+        'PUT /ledger/rules/:eventKind/:part',
+      ],
+    },
+    'ledger.entry.prepare': {
+      screen: '/ledger',
+      routes: [
+        'GET /ledger/accounts',
+        'GET /ledger/requests',
+        'POST /ledger/entries/:id/reversal',
+        'POST /ledger/requests',
+      ],
+    },
+    'ledger.entry.approve': {
+      screen: '/ledger',
+      routes: [
+        'GET /ledger/requests',
+        'POST /ledger/requests/:id/decision',
+      ],
+    },
+    'ledger.period.close': {
+      screen: '/ledger/setup',
+      routes: [
+        'GET /ledger/accounts',
+        'GET /ledger/periods',
+        'POST /ledger/periods/close',
+        'POST /ledger/required-capital',
+        'POST /ledger/years/:id/close',
+      ],
+    },
+    'ledger.period.reopen': {
+      screen: '/ledger/setup',
+      routes: [
+        'GET /ledger/periods',
+        'POST /ledger/periods/reopen',
+      ],
+    },
     'uncollected-debt.close.request': {
       screen: '/unpaid-premiums',
       routes: [

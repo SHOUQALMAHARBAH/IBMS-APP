@@ -300,6 +300,12 @@ describe("permission grid — every code is independent and traceable", () => {
       "insurer-violation.read", // MODULE 12
       "invoice.cancel", // MODULE 7
       "job-title.manage", // MODULE 16
+      "ledger.accounts.manage", // MODULE 14
+      "ledger.entry.approve", // MODULE 14
+      "ledger.entry.prepare", // MODULE 14
+      "ledger.period.close", // MODULE 14
+      "ledger.period.reopen", // MODULE 14
+      "ledger.read", // MODULE 14
       "legal-value.declare",
       "legal-value.read",
       "license-renewal.declare",

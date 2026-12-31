@@ -258,8 +258,8 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
     // 314 → 323 — module 8’s nine codes for the money that is not the office's.
     // 323 → 328 — module 19 part 2’s five, for the companies on the portal.
     // 328 → 329 — module 9’s `customer-fee.record`.
-    // 329 → 331 — module 14’s two of a cancelled voucher.
-    expect(PERMISSION_CATALOGUE.length).toBe(331);
+    // 329 → 337 — module 14’s two of a cancelled voucher and six of the ledger.
+    expect(PERMISSION_CATALOGUE.length).toBe(337);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -416,9 +416,9 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * 216 → 223 with seven of module 8's nine; the other two are `trust-account`.
        * 223 → 228 with module 19's five of part 2, each one act of an insurance company.
        * 228 → 229 with module 9's `customer-fee.record`.
-       * 229 → 231 with module 14's two of a cancelled voucher.
+       * 229 → 237 with module 14's two of a cancelled voucher and six of the ledger.
        */
-      231,
+      237,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

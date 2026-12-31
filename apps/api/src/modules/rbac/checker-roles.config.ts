@@ -117,6 +117,7 @@ export const CHECKER_PERMISSIONS: readonly string[] = [
   // MODULE 8 item 15 — the answer to a request to close a debt uncollected.
   'uncollected-debt.close.approve',
   // MODULE 14 — the answer to a request to cancel a paper of money.
+  'ledger.entry.approve',
   'voucher.cancel.approve',
 ];
 

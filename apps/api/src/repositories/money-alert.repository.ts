@@ -66,6 +66,13 @@ export class MoneyAlertRepository {
     });
   }
 
+  /** Module 14 — entries of the ledger, and reversals, that wait for a second person. */
+  ledgerRequestsWaiting(): Promise<number> {
+    return this.prisma.client.journalRequest.count({
+      where: { decision: null },
+    });
+  }
+
   /** Module 14 — papers somebody asked to cancel. */
   voucherCancellationsWaiting(): Promise<number> {
     return this.prisma.client.voucherCancellation.count({

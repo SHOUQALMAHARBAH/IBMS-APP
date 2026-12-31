@@ -1104,7 +1104,7 @@ export const OPERATIONS = {
     roleNoRoles: 'لا توجد أدوار بعد.',
     dutySegHeading: 'عمليات تحتاج شخصين مختلفين',
     dutySegIntro:
-      'عشرون عملية في هذا النظام لا يمكن أن ينفّذها شخص واحد: من يسجّل الإجراء لا يمكن أن يكون من يعتمده. هذه قائمة بها، ومعها ما إذا كان مكتبك يملك شخصاً ثانياً لكل منها اليوم.',
+      'إحدى وعشرون عملية في هذا النظام لا يمكن أن ينفّذها شخص واحد: من يسجّل الإجراء لا يمكن أن يكون من يعتمده. هذه قائمة بها، ومعها ما إذا كان مكتبك يملك شخصاً ثانياً لكل منها اليوم.',
     /*
      * 🔴 HER WORD, GIVEN 6 DECEMBER 2026 — the qualifier for the dual-control table's THIRD
      * needs-assessment row (decision 193 ruling 1's reviewer/approver pair).
@@ -1910,7 +1910,7 @@ export const OPERATIONS = {
     roleNoRoles: 'No roles yet.',
     dutySegHeading: 'Operations that need two different people',
     dutySegIntro:
-      'Twenty operations in this system cannot be done by one person: whoever records the action cannot be the one who approves it. This is the list, with whether your office has a second person for each of them today.',
+      'Twenty-one operations in this system cannot be done by one person: whoever records the action cannot be the one who approves it. This is the list, with whether your office has a second person for each of them today.',
     /* Decision 127: no English permission name is ruled, so the English half is the engineer's.
        «approved their own review» is what the Arabic says, in the voice the other two use. */
     dutySegQualifierApprovedOwnReview: 'approved their own review',

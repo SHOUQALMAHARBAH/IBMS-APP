@@ -508,6 +508,29 @@ const PATHS = {
    * ⚠️ These are geometry only, like every entry above: `Icon` supplies the stroke, its
    * width and its caps, which is what keeps one weight enforceable across the whole set.
    */
+  /** The two sides of an entry: a T account (module 14). */
+  'two-sides': (
+    <>
+      <path d="M3 5h18" />
+      <path d="M12 5v15" />
+      <path d="M5 9h4M5 13h4M15 9h4M15 13h2" />
+    </>
+  ),
+  /** Accounts standing under the one that gathers them (module 14). */
+  'account-tree': (
+    <>
+      <rect x="9" y="3" width="6" height="4" rx="1" />
+      <path d="M12 7v4M5 15v-4h14v4M12 11v4" />
+      <path d="M3 15h4v5H3zM10 15h4v5h-4zM17 15h4v5h-4z" />
+    </>
+  ),
+  /** A sheet that is added up (module 14). */
+  'sum-sheet': (
+    <>
+      <rect x="4" y="2" width="16" height="20" rx="2" />
+      <path d="M15 7H9l4 5-4 5h6" />
+    </>
+  ),
   'alert-chart': (
     <>
       <path d="M12 3 3 19h18L12 3z" />

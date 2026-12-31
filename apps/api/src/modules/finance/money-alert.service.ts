@@ -35,6 +35,8 @@ export class MoneyAlertService {
         return this.repo.debtClosuresWaiting();
       case 'voucher_cancellation_waiting':
         return this.repo.voucherCancellationsWaiting();
+      case 'ledger_request_waiting':
+        return this.repo.ledgerRequestsWaiting();
     }
   }
 

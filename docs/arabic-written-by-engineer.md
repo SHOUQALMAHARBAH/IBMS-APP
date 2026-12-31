@@ -9842,7 +9842,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 
 | المفتاح | الجملة |
 |---|---|
-| `dutySegIntro` | «عشرون عملية». وكانت تسع عشرة حتى المديول ١٤، الذي زاد إلغاء السند (القرار ٢٥٠/٤). كانت ثماني عشرة، وهي كلمة الإدارة؛ أمر القرار ٢٤٢/٢ بزوج جديد (إقفال دين بلا تحصيل) ولم يعطِ كلمة العدد، فكُتبت هنا وسُئلت عنها. بقية الجملة كما هي. |
+| `dutySegIntro` | «إحدى وعشرون عملية». عُدّلت مرّة أخرى في اليوم نفسه: القيد اليدوي يطلبه شخص ويوافق عليه آخر. وكانت تسع عشرة حتى المديول ١٤، الذي زاد إلغاء السند (القرار ٢٥٠/٤). كانت ثماني عشرة، وهي كلمة الإدارة؛ أمر القرار ٢٤٢/٢ بزوج جديد (إقفال دين بلا تحصيل) ولم يعطِ كلمة العدد، فكُتبت هنا وسُئلت عنها. بقية الجملة كما هي. |
 | `officeValuesHistoryIntro` | كل ما أدخله مكتبك لهذا الرقم، الأحدث أولاً. |
 | `officeValuesHistoryEmpty` | لم يُدخل مكتبك هذا الرقم بعد. |
 | `officeValuesHistoryLoadError` | تعذّر تحميل ما أدخله مكتبك لهذا الرقم. حاول مرة أخرى. |
@@ -10813,6 +10813,365 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 
 | المفتاح | الجملة |
 |---|---|
+| `m14lKindRequest` | قيد ينتظر الموافقة |
+| `m14lPair` | من كتب القيد أو طلب عكسه / من وافق عليه |
+| `m14lNotifWaiting` | قيود تنتظر موافقتك |
+| `m14lKindAccount` | حساب في دليل الحسابات |
+| `m14lKindRule` | قاعدة ترحيل |
+| `m14lKindYear` | سنة مالية |
+| `m14lKindPeriod` | إقفال شهر أو فتحه |
+| `m14lKindReport` | تقرير محاسبي |
+| `m14lKindInsurerStatement` | كشف حساب شركة تأمين |
+| `m14lEvent_INVOICE_ISSUED` | إصدار فاتورة |
+| `m14lEvent_INVOICE_CANCELLED` | إلغاء فاتورة |
+| `m14lEvent_OPENING_BALANCE` | رصيد افتتاحي |
+| `m14lEvent_PREMIUM_RECEIVED` | قبض دفعة من عميل |
+| `m14lEvent_PREMIUM_RECEIVED_CANCELLED` | إلغاء قبض دفعة من عميل |
+| `m14lEvent_PREMIUM_PAID_DIRECT` | دفعة دفعها العميل لشركة التأمين مباشرة |
+| `m14lEvent_PREMIUM_SENT` | توريد لشركة التأمين |
+| `m14lEvent_PREMIUM_SENT_RETURNED` | رجوع توريد لشركة التأمين |
+| `m14lEvent_PREMIUM_CARRIED_AS_DEBT` | قسط تحمّله المكتب ديناً على العميل |
+| `m14lEvent_PREMIUM_SET_OFF` | قسط خصمته شركة التأمين من العمولة |
+| `m14lEvent_PREMIUM_SET_OFF_RELEASED` | إلغاء خصم قسط من العمولة |
+| `m14lEvent_PREMIUM_TAKEN_TO_OFFICE` | قسط صار من مال المكتب |
+| `m14lEvent_PREMIUM_TAKEN_TO_OFFICE_CANCELLED` | إلغاء نقل قسط إلى مال المكتب |
+| `m14lEvent_DEBT_CLOSED_UNCOLLECTED` | دين أُقفل بلا تحصيل |
+| `m14lEvent_REFUND_OWED` | مرتجع مستحق لعميل |
+| `m14lEvent_REFUND_CREDITED` | مرتجع وصل من شركة التأمين |
+| `m14lEvent_REFUND_CREDIT_CANCELLED` | إلغاء وصول مرتجع من شركة التأمين |
+| `m14lEvent_REFUND_PAID` | دفع مرتجع لعميل |
+| `m14lEvent_REFUND_PAID_RETURNED` | رجوع مرتجع دُفع لعميل |
+| `m14lEvent_CLAIM_MONEY_RECEIVED` | وصول مال مطالبة |
+| `m14lEvent_CLAIM_MONEY_RECEIVED_CANCELLED` | إلغاء وصول مال مطالبة |
+| `m14lEvent_CLAIM_MONEY_HANDED_OVER` | تسليم مال مطالبة |
+| `m14lEvent_CLAIM_MONEY_HANDED_OVER_RETURNED` | رجوع مال مطالبة سُلِّم |
+| `m14lEvent_INSURER_SURPLUS_RECEIVED` | مبلغ زائد وصل من شركة التأمين |
+| `m14lEvent_INSURER_SURPLUS_SENT` | ردّ مبلغ زائد لشركة التأمين |
+| `m14lEvent_OTHER_PURPOSE_IN` | دخول مال لغرض آخر |
+| `m14lEvent_OTHER_PURPOSE_OUT` | خروج مال لغرض آخر |
+| `m14lEvent_BANK_DIFFERENCE_CLOSED` | فرق مع البنك أُقفل بسبب |
+| `m14lEvent_BANK_DIFFERENCE_EXPLAINED` | فرق مع البنك تبيّن سنده |
+| `m14lEvent_COMMISSION_EARNED` | عمولة مستحقة |
+| `m14lEvent_COMMISSION_CORRECTED` | تصحيح عمولة مستحقة |
+| `m14lEvent_COMMISSION_RECEIVED` | قبض عمولة |
+| `m14lEvent_COMMISSION_BEFORE_LEDGER` | عمولة قُبضت قبل دفتر العمولة |
+| `m14lEvent_COMMISSION_DIFFERENCE_CLOSED` | فرق تسوية عمولة أُقفل بسبب |
+| `m14lEvent_CUSTOMER_FEE` | أجر من عميل |
+| `m14lPart_PREMIUM` | القسط |
+| `m14lPart_TAX` | الضريبة |
+| `m14lPart_FEES` | الرسوم |
+| `m14lPart_OWED_TO_INSURER` | ما هو لشركة تأمين |
+| `m14lPart_OWED_TO_OFFICE` | ما هو للمكتب |
+| `m14lPart_TO_TRUST` | إلى حساب الأمانة |
+| `m14lPart_TO_OFFICE` | إلى حساب المكتب |
+| `m14lPart_FROM_TRUST` | من حساب الأمانة |
+| `m14lPart_FROM_OFFICE` | من حساب المكتب |
+| `m14lPart_OF_DEBT` | ما كان مستحقاً على شركة التأمين |
+| `m14lPart_OF_INCOME` | ما يُعدّ إيراداً عند قبضه |
+| `m14lPart_OF_TAX` | ضريبة ما يُعدّ إيراداً عند قبضه |
+| `m14lPart_AMOUNT` | المبلغ |
+| `m14lPart_NET` | العمولة قبل الضريبة |
+| `m14lPart_DIFFERENCE` | الفرق عمّا حُسب |
+| `m14sNavLedger` | دفتر القيود |
+| `m14sNavSetup` | الحسابات والفترات |
+| `m14sNavReports` | التقارير المحاسبية |
+| `m14sRefusalLedger` | عرض دفتر القيود |
+| `m14sRefusalSetup` | عرض دليل الحسابات والفترات |
+| `m14sRefusalReports` | عرض التقارير المحاسبية |
+| `m14sLedgerIntro` | كل حركة مال تصير قيداً بطرفين حسب قواعد المكتب، ومعها ما كتبه الموظفون بأيديهم. |
+| `m14sSetupIntro` | ما يقوم عليه الدفتر: حسابات المكتب، وأين تذهب كل حركة، وسنوات المكتب المالية وشهورها. |
+| `m14sReportsIntro` | تُجمع الأرقام من القيود عند فتح الشاشة، واضغط أي رقم لترى قيوده. |
+| `m14sTabEntries` | القيود |
+| `m14sTabRequests` | بانتظار الموافقة |
+| `m14sTabWaiting` | بلا حساب |
+| `m14sTabChart` | دليل الحسابات |
+| `m14sTabRules` | قواعد الترحيل |
+| `m14sTabPeriods` | السنوات والشهور |
+| `m14sTabTrial` | ميزان المراجعة |
+| `m14sTabIncome` | قائمة الدخل |
+| `m14sTabBalance` | الميزانية العمومية |
+| `m14sTabAccount` | دفتر حساب |
+| `m14sTabInsurer` | كشف شركة تأمين |
+| `m14sTabEquity` | صافي حقوق الملكية |
+| `m14sLoadError` | تعذّر تحميل الدفتر. حاول مرة أخرى. |
+| `m14sFailed` | لم يُحفظ. حاول مرة أخرى. |
+| `m14sSave` | احفظ |
+| `m14sKindAsset` | أصول |
+| `m14sKindLiability` | التزامات |
+| `m14sKindEquity` | حقوق ملكية |
+| `m14sKindIncome` | إيرادات |
+| `m14sKindExpense` | مصروفات |
+| `m14sEntryEvent` | قيد حركة |
+| `m14sEntryManual` | قيد كتبه موظف |
+| `m14sEntryReversal` | قيد عكسي |
+| `m14sEntryYearClose` | قيد إقفال سنة |
+| `m14sEntryNo` | قيد {الرقم} |
+| `m14sEntryTitle` | تفاصيل القيد |
+| `m14sClosingOf` | إقفال السنة المنتهية في {التاريخ} |
+| `m14sReverses` | يعكس |
+| `m14sReversedBy` | عكسه |
+| `m14sReversed` | معكوس |
+| `m14sSeries` | نوع التأمين |
+| `m14sSeriesAll` | التأمينات العامة والحياة معاً |
+| `m14sSeriesHint` | اكتب المصروف المشترك بين النوعين في قيدين، لكل نوع نصيبه. |
+| `m14sMovement` | الحركة |
+| `m14sEveryMovement` | كل الحركات |
+| `m14sFrom` | من يوم |
+| `m14sTo` | إلى يوم |
+| `m14sToHint` | إذا تركته فارغاً حُسبت حتى اليوم. |
+| `m14sOnDay` | كما هي في يوم |
+| `m14sSearchNumber` | ابحث عن قيد برقمه |
+| `m14sNoEntries` | لا قيود بعد. |
+| `m14sNoEntriesNext` | يكتب النظام القيود بعد أن يضع المكتب حساباته ويحدّد أين تذهب كل حركة. |
+| `m14sColEntry` | القيد |
+| `m14sColDay` | اليوم |
+| `m14sColWhose` | لمن |
+| `m14sColAmount` | المبلغ |
+| `m14sColAmounts` | المبالغ |
+| `m14sColAccount` | الحساب |
+| `m14sColKind` | النوع |
+| `m14sColStanding` | الحال |
+| `m14sColDo` | الإجراء |
+| `m14sHappenedOn` | حدثت في {التاريخ} |
+| `m14sOccurred` | يوم الحركة |
+| `m14sLaterDay` | كان شهر هذه الحركة مقفلاً، فكُتب القيد في أول يوم بعد آخر إقفال. |
+| `m14sRecorded` | سُجّل |
+| `m14sRecordedBy` | سجّله |
+| `m14sBySystem` | النظام |
+| `m14sDebit` | مدين |
+| `m14sCredit` | دائن |
+| `m14sTotal` | المجموع |
+| `m14sForeign` | {المبلغ} بسعر {السعر} المحفوظ مع الحركة |
+| `m14sReversalReason` | سبب العكس |
+| `m14sReversalDay` | يوم القيد العكسي |
+| `m14sReversalNoteEvent` | اعكس قيد الحركة بعد أن تصحّح قاعدة ترحيلها. يُكتب قيد عكسي، ثم قيد جديد على الحسابات الصحيحة. القيد الأول لا يتغيّر. |
+| `m14sReversalNoteManual` | يُكتب قيد عكسي بالمبالغ نفسها. القيد الأول لا يتغيّر. |
+| `m14sAskReversal` | اطلب عكس القيد |
+| `m14sReversalAsked` | أُرسل طلب العكس. |
+| `m14sReversalWaits` | طلب عكس هذا القيد ينتظر موافقة شخص آخر. |
+| `m14sWriteEntry` | اكتب قيداً |
+| `m14sWriteIntro` | لما لا يسجّله النظام بنفسه، مثل الإيجار والرواتب. يدخل القيد الدفتر بعد أن يوافق عليه شخص آخر. |
+| `m14sDescription` | البيان |
+| `m14sDescriptionHint` | مثلاً: إيجار المكتب عن شهر آذار. |
+| `m14sNeedsAccounts` | لا يوجد في دليل المكتب حسابان يُقيَّد عليهما بعد. |
+| `m14sOpenChart` | افتح دليل الحسابات |
+| `m14sChooseAccount` | اختر حساباً |
+| `m14sAddLine` | أضف سطراً |
+| `m14sRemoveLine` | احذف السطر |
+| `m14sSums` | المدين {المدين}، والدائن {الدائن}. |
+| `m14sSumsDiffer` | المدين {المدين}، والدائن {الدائن}. الفرق {الفرق}. |
+| `m14sSendEntry` | أرسله للموافقة |
+| `m14sEntrySent` | أُرسل القيد، وينتظر الموافقة. |
+| `m14sNoRequests` | لا قيد ينتظر الموافقة. |
+| `m14sNoRequestsNext` | يظهر هنا كل قيد كتبه موظف أو طلب عكسه. |
+| `m14sNoRequestsAnswered` | لم يُجَب على أي طلب بعد. |
+| `m14sRequestManual` | قيد كتبه موظف |
+| `m14sRequestReversal` | طلب عكس قيد |
+| `m14sRequestOn` | بتاريخ {التاريخ} · {النوع} |
+| `m14sWrittenBy` | طلبه {الاسم} في {التاريخ} |
+| `m14sApprove` | وافق على القيد |
+| `m14sApproved` | دخل الدفتر |
+| `m14sApprovedDone` | دخل القيد الدفتر. |
+| `m14sApproveNote` | يأخذ القيد رقماً ويدخل الدفتر، ولا يُعدَّل بعدها. |
+| `m14sApproveReversalNote` | يُكتب القيد العكسي، وتُقيَّد الحركة من جديد حسب القاعدة الحالية. |
+| `m14sRefuseNote` | لا يدخل القيد الدفتر، ويبقى الطلب في السجل مع سبب الرفض. |
+| `m14sSecondPerson` | أنت من طلب هذا القيد. يوافق عليه شخص آخر. |
+| `m14sWaitingIntro` | حركات حدثت ولم تدخل الدفتر بعد. لا يخمّن النظام لها حساباً، وتقول التقارير كم ينتظر منها. |
+| `m14sWaitFor` | ما الذي ينقصها |
+| `m14sNothingWaits` | لا حركة تنتظر حساباً. |
+| `m14sWaitNoRule` | بلا قاعدة |
+| `m14sWaitNoRuleWhy` | لم يحدّد المكتب حسابين لهذه الحركة. |
+| `m14sWaitNoRate` | بلا سعر صرف |
+| `m14sWaitNoRateWhy` | دُفعت بعملة أخرى ولم يُحفظ سعر صرفها يومها. |
+| `m14sWaitNoYear` | بلا سنة مالية |
+| `m14sWaitNoYearWhy` | عمولة في يوم لا تغطّيه سنة مالية سجّلها المكتب. |
+| `m14sWaitOriginal` | حركتها الأولى تنتظر |
+| `m14sWaitOriginalWhy` | تلغي حركة لم تُقيَّد هي نفسها بعد. |
+| `m14sPartAmount` | {الجزء}: {المبلغ} |
+| `m14sSetRule` | حدّد الحسابين |
+| `m14sChangeRule` | غيّر القاعدة |
+| `m14sStillWaiting` | حركات لم تُقيَّد بعد ولا تدخل في هذه الأرقام: {العدد}. |
+| `m14sSeeWaiting` | اعرضها |
+| `m14sNoEntryCount` | حركات قرّر المكتب ألّا يقيّدها: {العدد} |
+| `m14sNewAccount` | حساب جديد |
+| `m14sEditAccount` | تعديل الحساب |
+| `m14sEdit` | عدّل |
+| `m14sEditNamed` | عدّل {الحساب} |
+| `m14sImportChart` | استورد من إكسل |
+| `m14sChartEmpty` | دليل الحسابات فارغ. |
+| `m14sChartEmptyNext` | لا يضع النظام دليلاً جاهزاً. اكتب حسابات مكتبك واحداً واحداً، أو استوردها من ملف إكسل. |
+| `m14sChartEmptyReader` | يضع موظف المالية حسابات المكتب هنا. |
+| `m14sRetiredOn` | موقوف منذ {التاريخ} |
+| `m14sGathers` | يجمع ما تحته |
+| `m14sGathersNote` | هذا الحساب يجمع ما تحته، وهذه قيودها كلها. |
+| `m14sInUse` | مستعمل |
+| `m14sNotUsed` | لم يُستعمل بعد |
+| `m14sCode` | رقم الحساب |
+| `m14sCodeHint` | رقم الحساب في دليل مكتبك، مثل 1100. |
+| `m14sNameAr` | الاسم بالعربية |
+| `m14sNameEn` | الاسم بالإنجليزية |
+| `m14sUnder` | تحت أي حساب |
+| `m14sUnderHint` | اتركه فارغاً إذا كان حساباً رئيسياً. |
+| `m14sUnderNone` | حساب رئيسي |
+| `m14sOnlyNames` | استُعمل هذا الحساب، فيتغيّر اسمه فقط. |
+| `m14sRetire` | أوقف الحساب |
+| `m14sRestore` | أعد الحساب |
+| `m14sDelete` | احذف الحساب |
+| `m14sRetireNote` | لا يُحذف حساب استُعمل. إذا أوقفته بقيت قيوده ولم يُقيَّد عليه جديد. |
+| `m14sRestoreNote` | هذا الحساب موقوف. إذا أعدته عاد يُقيَّد عليه. |
+| `m14sDeleteNote` | لم يُستعمل هذا الحساب، فيمكنك أن توقفه أو تحذفه. |
+| `m14sAccountSaved` | حُفظ الحساب. |
+| `m14sAccountRetired` | أُوقف الحساب. |
+| `m14sAccountRestored` | عاد الحساب. |
+| `m14sAccountDeleted` | حُذف الحساب. |
+| `m14sImportIntro` | نزّل النموذج، واكتب حساباتك فيه، ثم ارفعه. تدخل الحسابات كلها معاً: إذا كان في سطر خطأ لم يدخل منها شيء. |
+| `m14sTemplate` | نزّل النموذج |
+| `m14sImportFile` | ملف إكسل |
+| `m14sImportHint` | بصيغة xlsx، وحتى 2 ميغابايت. |
+| `m14sImportSend` | استورد الحسابات |
+| `m14sImported` | دخل {العدد} حساباً. |
+| `m14sImportRefused` | لم يدخل شيء من الملف. السطور التي فيها خطأ: {العدد} من {الكل}. صحّحها في الملف وارفعه من جديد. |
+| `m14sImportLine` | السطر {السطر}: |
+| `m14sImpCodeMissing` | لا رقم للحساب. |
+| `m14sImpCodeLong` | رقم الحساب أطول من 20 خانة. |
+| `m14sImpCodeTwice` | هذا الرقم مكتوب في سطر آخر من الملف. |
+| `m14sImpCodeTaken` | هذا الرقم لحساب في دليل المكتب. |
+| `m14sImpNameMissing` | لا اسم بالعربية. |
+| `m14sImpNameLong` | الاسم أطول من 200 حرف. |
+| `m14sImpKindMissing` | لا نوع للحساب. |
+| `m14sImpKindUnknown` | النوع واحد من هذه: أصول، التزامات، حقوق ملكية، إيرادات، مصروفات. |
+| `m14sImpParentUnknown` | رقم الحساب الأعلى ليس في الملف ولا في دليل المكتب. |
+| `m14sImpParentKind` | نوعه غير نوع الحساب الأعلى منه. |
+| `m14sImpParentEntries` | الحساب الأعلى عليه قيود أو قاعدة، فلا تُوضع تحته حسابات. |
+| `m14sImpParentRetired` | الحساب الأعلى موقوف. |
+| `m14sImpUnderItself` | هذا الحساب تحت نفسه. |
+| `m14sRulesIntro` | حدّد مرة واحدة أين تذهب كل حركة: الحساب المدين والحساب الدائن. ثم يكتب النظام القيود بنفسه. |
+| `m14sRulesWaited` | تنتظرها حركات |
+| `m14sRulesUnset` | بلا قاعدة |
+| `m14sRulesAllSet` | لكل حركة قاعدة. |
+| `m14sNoRuleYet` | بلا قاعدة |
+| `m14sNotPosted` | لا يُقيَّد |
+| `m14sNotPostedWhy` | لماذا لا يُقيَّد |
+| `m14sWaitsFor` | حركات تنتظر هذه القاعدة: {العدد} |
+| `m14sSetBy` | {الاسم}، {التاريخ} |
+| `m14sRuleTitle` | أين تذهب هذه الحركة |
+| `m14sRuleWay` | ماذا يفعل الدفتر بهذه الحركة |
+| `m14sRulePost` | يُقيَّد |
+| `m14sRuleNone` | لا يُقيَّد |
+| `m14sRuleFromNow` | تسري القاعدة الجديدة على ما يُقيَّد من الآن. القيود السابقة لا تتغيّر، ويمكنك أن تطلب عكس قيد منها. |
+| `m14sRuleSaved` | حُفظت القاعدة. |
+| `m14sRuleSavedPosted` | حُفظت القاعدة، ودخل الدفتر {العدد} من القيود التي كانت تنتظر. |
+| `m14sClosedThrough` | الدفتر مقفل لغاية {التاريخ}. |
+| `m14sNothingClosed` | لا شهر مقفلاً بعد. |
+| `m14sYears` | السنوات المالية |
+| `m14sMonths` | الشهور |
+| `m14sHistory` | ما أُقفل وما فُتح |
+| `m14sNoYears` | لم يسجّل المكتب سنة مالية بعد. |
+| `m14sNoYearsNext` | سجّل سنة المكتب المالية واختر أساس إيراد عمولتها. قبل ذلك تبقى حركات العمولة بلا قيد. |
+| `m14sNoYearsReader` | يسجّلها موظف المالية. |
+| `m14sDeclareYear` | سجّل سنة مالية |
+| `m14sYear` | السنة المالية |
+| `m14sOtherDays` | أيام أخرى |
+| `m14sYearSpan` | من {من} إلى {إلى} |
+| `m14sYearStarts` | أول يوم في السنة |
+| `m14sYearEnds` | آخر يوم في السنة |
+| `m14sBasisOf` | أساس إيراد العمولة |
+| `m14sBasisHint` | يُختار مرة واحدة للسنة، ولا يتغيّر بعد أول قيد فيها. |
+| `m14sBasisEarned` | العمولة المستحقة |
+| `m14sBasisReceived` | العمولة المقبوضة |
+| `m14sBasisUnknown` | لا سنة مالية مسجّلة لهذه الأيام، فلا قيد لعمولتها. |
+| `m14sBasisInYear` | إيراد العمولة من {من} إلى {إلى}: {الأساس} |
+| `m14sYearSaved` | سُجّلت السنة المالية. |
+| `m14sYearClosed` | مقفلة |
+| `m14sYearToClose` | انتهت ولم تُقفل |
+| `m14sYearRunning` | جارية |
+| `m14sDeclaredBy` | سجّلها {الاسم} |
+| `m14sWithdrawYear` | احذف هذه السنة |
+| `m14sYearWithdrawn` | حُذفت السنة. |
+| `m14sColMonth` | الشهر |
+| `m14sColEntries` | القيود |
+| `m14sColWaiting` | حركات بلا قيد |
+| `m14sMonthClosed` | مقفل |
+| `m14sMonthOpen` | مفتوح |
+| `m14sMonthRunning` | لم ينتهِ |
+| `m14sClosesWithYear` | يُقفل مع سنته المالية. |
+| `m14sCloseMonth` | أقفل الشهر |
+| `m14sCloseNote` | بعد الإقفال لا يُكتب قيد في هذا الشهر. ما يُسجَّل متأخراً عنه يُقيَّد في أول يوم مفتوح. |
+| `m14sCloseFirstNote` | هذا أول إقفال، فيُقفل معه كل ما قبله. بعده لا يُكتب قيد في هذه الشهور، وما يُسجَّل متأخراً يُقيَّد في أول يوم مفتوح. |
+| `m14sCloseWaiting` | حركات لغاية هذا الشهر لم تُقيَّد: {العدد}. اكتب لماذا تقفل قبلها، أو قيّدها أولاً. |
+| `m14sMonthSaved` | أُقفل الشهر. |
+| `m14sReopenMonth` | افتح الشهر |
+| `m14sReopenNote` | يُفتح آخر شهر مقفل فقط. إذا أُقفلت معه سنته المالية أُلغي قيد إقفالها بقيد عكسي. |
+| `m14sMonthReopened` | فُتح الشهر. |
+| `m14sWasClosed` | أقفل {الاسم} {الشهر} في {الوقت} |
+| `m14sWasReopened` | فتح {الاسم} {الشهر} في {الوقت} |
+| `m14sCloseYear` | أقفل السنة |
+| `m14sCloseYearNote` | تُنقل الإيرادات والمصروفات إلى حساب من حقوق الملكية بقيد إقفال، ويُقفل معها آخر شهر في السنة. |
+| `m14sEquityAccount` | الحساب الذي تذهب إليه نتيجة السنة |
+| `m14sEquityAccountHint` | مثل الأرباح المدوّرة. |
+| `m14sEquityNone` | لا حساب من حقوق الملكية يُقيَّد عليه في دليل المكتب. أضفه أولاً. |
+| `m14sYearClosedDone` | أُقفلت السنة. |
+| `m14sFinalAccounts` | الحسابات الختامية |
+| `m14sFinalAccountsNote` | الحسابات الختامية من قيود الدفتر، لتعطيها للمدقّق. لم تُدقَّق بعد. |
+| `m14sAsOn` | كما هي في {التاريخ} |
+| `m14sThrough` | حتى {التاريخ} |
+| `m14sNoFigures` | لا قيود في هذه الأيام. |
+| `m14sWithClosing` | مع قيد إقفال السنة |
+| `m14sTrialDiffers` | المدين لا يساوي الدائن. أبلغ مزوّد النظام. |
+| `m14sOpeningDebit` | أول المدة: مدين |
+| `m14sOpeningCredit` | أول المدة: دائن |
+| `m14sMovedDebit` | الحركة: مدين |
+| `m14sMovedCredit` | الحركة: دائن |
+| `m14sClosingDebit` | آخر المدة: مدين |
+| `m14sClosingCredit` | آخر المدة: دائن |
+| `m14sTotalIncome` | مجموع الإيرادات |
+| `m14sTotalExpense` | مجموع المصروفات |
+| `m14sResult` | نتيجة المدة |
+| `m14sTotalAssets` | مجموع الأصول |
+| `m14sTotalLiabilities` | مجموع الالتزامات |
+| `m14sTotalEquity` | مجموع حسابات حقوق الملكية |
+| `m14sOpenResult` | نتيجة لم تُقفل بعد |
+| `m14sNetEquity` | صافي حقوق الملكية |
+| `m14sBalanceNote` | الالتزامات وصافي حقوق الملكية معاً يساويان الأصول: {الأصول}. |
+| `m14sPickAccount` | اختر حساباً لترى قيوده. |
+| `m14sAccountEmpty` | لا قيود على هذا الحساب في هذه الأيام. |
+| `m14sOpening` | الرصيد أول المدة |
+| `m14sBeforePage` | الرصيد قبل هذه الصفحة |
+| `m14sClosing` | الرصيد آخر المدة |
+| `m14sBalance` | الرصيد |
+| `m14sBalanceDebit` | {المبلغ} مدين |
+| `m14sBalanceCredit` | {المبلغ} دائن |
+| `m14sInsurer` | شركة التأمين |
+| `m14sPickInsurer` | اختر شركة تأمين لترى كشفها. |
+| `m14sNoInsurers` | لا وثائق ولا مال بين المكتب وأي شركة تأمين بعد. |
+| `m14sInsurerEmpty` | لا حركة مع هذه الشركة في هذا النوع من التأمين. |
+| `m14sBookPremiums` | المستحق لشركة التأمين من الأقساط |
+| `m14sBookPremiumsNote` | ما للشركة على المكتب والعملاء: القسط والضريبة والرسوم، ناقص ما وصلها. |
+| `m14sBookTrust` | ما دفعه العملاء من الأقساط ولم يُورَّد بعد |
+| `m14sBookTrustNote` | جزء من حساب الأمانة، ويدخل في المستحق للشركة أعلاه. |
+| `m14sBookCommission` | العمولة المستحقة على شركة التأمين |
+| `m14sBookCommissionNote` | ما على الشركة للمكتب من عمولة وضريبتها، ناقص ما قبضه. |
+| `m14sBookEmpty` | لا حركة في هذه الأيام. |
+| `m14sWithoutRate` | حركات بعملة أخرى بلا سعر صرف محفوظ، تظهر ولا تدخل في الرصيد: {العدد} |
+| `m14sEquityLaw` | ما يقوله النص |
+| `m14sEquityNoVerdict` | يعرض النظام الأرقام ولا يحكم. النص يقرأ الحسابات الختامية المدقّقة، وهذه أرقام دفتر المكتب. |
+| `m14sEquityFigures` | أرقام المكتب |
+| `m14sRequiredCapital` | رأس المال المطلوب |
+| `m14sEquityPercent` | الصافي من رأس المال المطلوب |
+| `m14sEquityYear` | الصافي في آخر سنة أُقفلت، في {التاريخ}. |
+| `m14sEquityNoYear` | يظهر الصافي بعد أن تُقفل أول سنة مالية. |
+| `m14sEquitySent` | سُجّل إرسال حساباتها المدقّقة إلى البنك المركزي في {التاريخ}. |
+| `m14sEquityNotSent` | لم يُسجَّل بعد إرسال حساباتها المدقّقة إلى البنك المركزي. |
+| `m14sRequiredOwn` | رأس المال المطلوب رقم يكتبه المكتب، ولا يحسبه النظام. |
+| `m14sRequiredRecorded` | سُجّل في {التاريخ}. |
+| `m14sRequiredEnter` | اكتب رأس المال المطلوب |
+| `m14sRequiredSaved` | حُفظ رأس المال المطلوب. |
+| `m14sNotEntered` | لم يكتبه المكتب بعد |
+| `m14sPrepared` | الحسابات الختامية من الدفتر |
+| `m14sPreparedFor` | السنة المالية من {من} إلى {إلى}. |
+| `m14sPreparedOpenYear` | لم تُقفل هذه السنة بعد، فقد تتغيّر أرقامها. |
+| `m14sPreparedNoYear` | لا سنة مالية في الدفتر تنتهي في {السنة}، فلا حسابات ختامية تُنزَّل منه. |
+| `m14sPreparedNext` | نزّلها للمدقّق، ثم ارفع النسخة المدقّقة الموقّعة عندما تسجّل إرسالها. |
 | `m14vKind` | طلب إلغاء سند |
 | `m14vPair` | من طلب إلغاء السند / من أجاب على طلبه |
 | `m14vNotifWaiting` | طلبات إلغاء سندات تنتظر قرارك |
@@ -10898,6 +11257,50 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `VOUCHER_HAS_AN_OPEN_DIFFERENCE` (`m14vDrDifference`) | على هذه الدفعة فرق مفتوح. أقفله أولاً. |
 | `VOUCHER_DEBT_WAS_CLOSED` (`m14vDrDebt`) | أُقفل باقي هذا الدين بلا تحصيل على أساس ما قُبض بهذا السند، فلا يُلغى. |
 | `VOUCHER_MONEY_WENT_ON` (`m14vDrWentOn`) | المال الذي دخل بهذا السند دُفع أو حُفظ للعميل. ألغِ سند خروجه أولاً. |
+| `LEDGER_ACCOUNT_IN_USE_KEEPS_ITS_PLACE` (`m14lDrInUse`) | على هذا الحساب قيود أو قاعدة، فلا يتغيّر إلا اسمه. |
+| `LEDGER_ACCOUNT_HAS_ACCOUNTS_UNDER_IT` (`m14lDrHasUnder`) | تحت هذا الحساب حسابات أخرى. ابدأ بها. |
+| `LEDGER_ACCOUNT_A_RULE_NAMES_IT` (`m14lDrRuleNames`) | قاعدة ترحيل ما زالت ترسل إلى هذا الحساب. غيّر القاعدة أولاً. |
+| `LEDGER_ACCOUNT_PARENT_IS_RETIRED` (`m14lDrParentRetired`) | الحساب الأعلى موقوف. أعده أولاً أو اختر غيره. |
+| `LEDGER_CHART_FILE_MISSING` (`m14lDrFileMissing`) | اختر ملف إكسل أولاً. |
+| `LEDGER_CHART_FILE_NOT_READABLE` (`m14lDrFileRead`) | لم نستطع قراءة هذا الملف. احفظه من إكسل بصيغة xlsx ثم ارفعه. |
+| `LEDGER_CHART_HEADINGS_NOT_FOUND` (`m14lDrFileHeads`) | عناوين الأعمدة ليست عناوين النموذج. نزّل النموذج واكتب حساباتك فيه. |
+| `LEDGER_CHART_HAS_NO_ROWS` (`m14lDrFileEmpty`) | لا حساب في هذا الملف. |
+| `LEDGER_CHART_HAS_TOO_MANY_ROWS` (`m14lDrFileLong`) | الملف الواحد يتّسع لـ {الحد} حساب على الأكثر. قسّمه على أكثر من ملف. |
+| `LEDGER_ACCOUNT_CODE_TAKEN` (`m14lDrCodeTaken`) | هذا الرقم لحساب آخر في الدليل. |
+| `LEDGER_ACCOUNT_IN_USE_IS_RETIRED` (`m14lDrUsed`) | استُعمل هذا الحساب، فلا يُحذف. أوقفه بدل ذلك. |
+| `LEDGER_ACCOUNT_PARENT_OF_ANOTHER_KIND` (`m14lDrParentKind`) | نوع الحساب من نوع الحساب الأعلى منه. |
+| `LEDGER_ACCOUNT_PARENT_TAKES_ENTRIES` (`m14lDrParentTakes`) | الحساب الأعلى عليه قيود أو قاعدة، فلا تُوضع تحته حسابات. |
+| `LEDGER_ACCOUNT_UNDER_ITSELF` (`m14lDrUnderItself`) | لا يكون الحساب تحت نفسه. |
+| `LEDGER_ACCOUNT_UNKNOWN` (`m14lDrUnknown`) | هذا الحساب ليس في دليل المكتب. |
+| `LEDGER_RULE_NEEDS_TWO_ACCOUNTS` (`m14lDrTwoAccounts`) | اختر الحساب المدين والحساب الدائن، أو اكتب لماذا لا يُقيَّد. |
+| `LEDGER_RULE_NEEDS_TWO_DIFFERENT_ACCOUNTS` (`m14lDrTwoDifferent`) | المدين والدائن حساب واحد. اختر حسابين مختلفين. |
+| `LEDGER_ACCOUNT_TAKES_NO_ENTRIES` (`m14lDrNoEntries`) | الحساب «{الحساب}» موقوف أو يجمع حسابات تحته، فلا يُقيَّد عليه. اختر غيره. |
+| `LEDGER_LINE_HAS_ONE_SIDE` (`m14lDrOneSide`) | في كل سطر مبلغ واحد: مدين أو دائن. |
+| `LEDGER_ENTRY_DOES_NOT_BALANCE` (`m14lDrBalance`) | القيد غير متوازن: المدين {المدين} والدائن {الدائن}. |
+| `LEDGER_REVERSAL_BEFORE_ITS_ENTRY` (`m14lDrRevBefore`) | تاريخ العكس قبل تاريخ القيد ({التاريخ}). اختر يومه أو بعده. |
+| `LEDGER_REVERSAL_ALREADY_ASKED` (`m14lDrRevAsked`) | طُلب عكس هذا القيد من قبل، وينتظر الردّ. |
+| `LEDGER_REFUSAL_NEEDS_A_REASON` (`m14lDrRefusalReason`) | اكتب سبب الرفض ليعرف من طلب القيد ما يفعل. |
+| `LEDGER_PERIOD_IS_CLOSED` (`m14lDrClosed`) | الدفتر مقفل لغاية {التاريخ}. اختر يوماً بعده. |
+| `LEDGER_REQUEST_ALREADY_ANSWERED` (`m14lDrAnswered`) | رُدّ على هذا الطلب من قبل. |
+| `LEDGER_ENTRY_ALREADY_REVERSED` (`m14lDrReversed`) | عُكس هذا القيد من قبل. |
+| `LEDGER_ENTRY_IS_NOT_REVERSED` (`m14lDrNotReversed`) | القيد العكسي لا يُعكس. وإقفال السنة يُلغى بفتح شهرها الأخير. |
+| `LEDGER_ENTRY_FOLLOWS_ANOTHER` (`m14lDrFollows`) | هذا القيد يلغي قيداً قبله. اعكس القيد الأول، ويُعكس هذا معه. |
+| `LEDGER_REVERSAL_WOULD_REPEAT` (`m14lDrRepeat`) | قاعدة الترحيل لم تتغيّر، فيعود القيد إلى الحسابات نفسها. صحّح القاعدة أولاً ثم اعكسه. |
+| `LEDGER_YEAR_DAYS_ARE_WRONG` (`m14lDrYearDays`) | تنتهي السنة المالية بعد أن تبدأ، وفي أقل من سنتين. |
+| `LEDGER_YEAR_OVERLAPS` (`m14lDrYearOverlaps`) | بعض هذه الأيام في سنة مالية أخرى سجّلتها. |
+| `LEDGER_YEAR_HAS_ENTRIES` (`m14lDrYearEntries`) | في هذه السنة قيود، فتبقى أيامها وأساس إيراد عمولتها. |
+| `LEDGER_MONTH_HAS_NOT_ENDED` (`m14lDrMonthEnded`) | يُقفل الشهر بعد أن ينتهي. |
+| `LEDGER_MONTH_IS_CLOSED` (`m14lDrMonthClosed`) | هذا الشهر مقفل. |
+| `LEDGER_MONTHS_CLOSE_IN_ORDER` (`m14lDrMonthOrder`) | تُقفل الشهور بالترتيب. أقفل الشهر الأسبق أولاً. |
+| `LEDGER_MONTH_CLOSES_WITH_ITS_YEAR` (`m14lDrMonthYear`) | في هذا الشهر أو قبله تنتهي سنة مالية لم تُقفل. أقفل السنة، ويُقفل شهرها الأخير معها. |
+| `LEDGER_YEAR_IS_CLOSED` (`m14lDrYearClosed`) | هذه السنة مقفلة. |
+| `LEDGER_YEAR_HAS_NOT_ENDED` (`m14lDrYearEnded`) | لم تنتهِ هذه السنة بعد. |
+| `LEDGER_EARLIER_YEAR_IS_OPEN` (`m14lDrYearEarlier`) | سنة مالية قبلها ما زالت مفتوحة. أقفلها أولاً. |
+| `LEDGER_YEAR_CLOSES_TO_EQUITY` (`m14lDrYearEquity`) | اختر حساباً من حقوق الملكية يُقيَّد عليه. |
+| `LEDGER_ONLY_LAST_MONTH_REOPENS` (`m14lDrReopenLast`) | يُفتح آخر شهر مقفل فقط. |
+| `LEDGER_CLOSING_WITH_WAITING_NEEDS_A_REASON` (`m14lDrCloseWaiting`) | عدد الحركات التي لم تُقيَّد لغاية هذا الشهر: {العدد}. قيّدها، أو اكتب لماذا تقفل قبلها. |
+| `LEDGER_PERIOD_CHANGED_MEANWHILE` (`m14lDrPeriodChanged`) | أقفل زميل شهراً أو فتحه بعد أن فتحت هذه الصفحة. حدّث الصفحة. |
+| `LEDGER_RANGE_ENDS_BEFORE_IT_BEGINS` (`m14lDrRange`) | آخر يوم قبل أول يوم. صحّح التاريخين. |
 
 ### رموز الصلاحيات
 
@@ -10905,6 +11308,12 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 |---|---|---|
 | `voucher.cancel.request` | يطلب إلغاء سند قبض أو صرف | يطلب حاملُها إلغاء سند بسبب مكتوب، ويوافق عليه شخص آخر أو يرفضه. ويبقى السند ورقمه في السجلّ. |
 | `voucher.cancel.approve` | يوافق على إلغاء سند قبض أو صرف | يوافق حاملُها على إلغاء سند أو يرفضه. وبالموافقة تُكتب حركة معاكسة، ويعود ما سدّده السند ديناً. |
+| `ledger.read` | يطّلع على الدفتر المحاسبي وقوائمه | الاطلاع على الدفتر المحاسبي: القيود، ودليل الحسابات، وما بقي بلا حساب، وميزان المراجعة وقائمة الدخل والميزانية العمومية، وكشف حساب كل شركة تأمين، وتنزيلها. |
+| `ledger.accounts.manage` | يدير دليل الحسابات وقواعد الترحيل | كتابة دليل حسابات المكتب أو استيراده من إكسل، وتحديد الحسابين لكل نوع حركة، وتسجيل السنة المالية وأساس إيراد العمولة فيها. |
+| `ledger.entry.prepare` | يطلب قيداً يدوياً أو عكس قيد | طلب قيد يدوي، مثل الإيجار والرواتب، أو طلب عكس قيد مع سببه. لا يُقيَّد شيء حتى يوافق شخص آخر. |
+| `ledger.entry.approve` | يوافق على القيود اليدوية وعكس القيود | الموافقة على قيد يدوي أو على عكس قيد، أو رفضه مع السبب. |
+| `ledger.period.close` | يقفل الشهور والسنة المالية | إقفال الشهر بعد انتهائه، وإقفال السنة المالية ونقل نتيجتها إلى حقوق الملكية، وتسجيل رأس المال المطلوب من المكتب. |
+| `ledger.period.reopen` | يفتح شهراً مقفلاً | فتح آخر شهر مقفل من جديد مع كتابة السبب. وإن كان آخر شهور سنة مالية، فُتحت السنة معه. |
 
 ### جمل تتبع الأسماء الواحدة (القرار 250/5 و250/6)
 

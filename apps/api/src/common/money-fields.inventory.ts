@@ -171,6 +171,13 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
   'CommissionLedgerEntry.increasesAmount',
   'CommissionLedgerEntry.increasesTax',
   'CommissionLedgerEntry.increasesPremium',
+  // Module 14 — the ledger, and the capital the office says is required of it.
+  'JournalRequestLine.debit',
+  'JournalRequestLine.credit',
+  'JournalLine.debit',
+  'JournalLine.credit',
+  'JournalLine.foreignAmount',
+  'RequiredCapital.amount',
   'CommissionLedgerEntry.overrideAmount',
   'CommissionLedgerEntry.paidAmount',
   'CommissionLedgerEntry.reversedAmount',
@@ -221,6 +228,7 @@ export const NON_MONEY_DECIMAL_FIELDS: readonly string[] = [
   // Module 7 item 8 — dinars for one unit of the currency that was paid. Decimal(18, 6): a rate, not
   // an amount; what it produces is quantized to fils in `finance/instalments.ts`.
   'MoneyMovement.exchangeRate',
+  'JournalLine.exchangeRate',
   // Module 12 item 7 — a course's HOURS (art. 15/ل counts fifteen a year); two decimals so a
   // half-day course is recorded as it was given. Not an amount of money.
   'TrainingCourse.hours',

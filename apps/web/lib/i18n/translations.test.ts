@@ -19,6 +19,8 @@ import { MODULE9_COMMISSION } from './translations/module9Commission';
 import { MODULE9_MONEY } from './translations/module9Money';
 import { MODULE9_PAPER } from './translations/module9Paper';
 import { MODULE14_LEFT } from './translations/module14Left';
+import { MODULE14_LEDGER } from './translations/module14Ledger';
+import { MODULE14_LEDGER_SCREENS } from './translations/module14LedgerScreens';
 import { MODULE13 } from './translations/module13';
 import { MODULE15 } from './translations/module15';
 import { MODULE15_PROGRAM } from './translations/module15-program';
@@ -120,6 +122,8 @@ describe('the merged dictionary', () => {
     'module9Money.ts': MODULE9_MONEY,
     'module9Paper.ts': MODULE9_PAPER,
     'module14Left.ts': MODULE14_LEFT,
+    'module14Ledger.ts': MODULE14_LEDGER,
+    'module14LedgerScreens.ts': MODULE14_LEDGER_SCREENS,
     'module13.ts': MODULE13,
     'module15.ts': MODULE15,
     'module15-program.ts': MODULE15_PROGRAM,

@@ -876,6 +876,17 @@ model Organization {
 
   // MODULE 14
   voucherCancellations VoucherCancellation[]
+  // MODULE 14
+  ledgerAccounts       LedgerAccount[]
+  postingRules         PostingRule[]
+  ledgerYears          LedgerYear[]
+  ledgerPeriodEvents   LedgerPeriodEvent[]
+  journalRequests      JournalRequest[]
+  journalRequestLines  JournalRequestLine[]
+  journalCounters      JournalCounter[]
+  journalLines         JournalLine[]
+  journalEntries       JournalEntry[]
+  requiredCapital      RequiredCapital[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -2468,7 +2479,9 @@ model Customer {
   cheques                Cheque[]
 
   // MODULE 9
-  customerFees CustomerFee[]
+  customerFees   CustomerFee[]
+  // MODULE 14
+  journalEntries JournalEntry[]
 
   @@unique([organizationId, customerNumber])
   @@index([legalName])
@@ -4096,6 +4109,8 @@ model Policy {
   issuedOn            DateTime?            @db.Date
   commissionMovements CommissionMovement[]
   customerFees        CustomerFee[]
+  // MODULE 14
+  journalEntries      JournalEntry[]
 
   @@index([organizationId, policyNumber])
   @@index([customerId])
@@ -10088,6 +10103,8 @@ model Insurer {
   taxNumber             String?
   commissionMovements   CommissionMovement[]
   commissionSettlements CommissionSettlement[]
+  // MODULE 14
+  journalEntries        JournalEntry[]
 
   @@unique([organizationId, insurerMasterId])
   /// The target of `InsurerOfferedLine`'s composite foreign key — the same
@@ -11557,6 +11574,8 @@ model CombinedDutyAct {
   dpiaSignatures  DpiaSignature[]          @relation("DpiaSignatureCombinedDuty")
 
   voucherCancellations VoucherCancellation[] @relation("VoucherCancellationCombinedDuty")
+  // MODULE 14
+  journalRequests      JournalRequest[]      @relation("JournalRequestCombinedDuty")
 
   @@index([organizationId, actedAt(sort: Desc)])
   @@index([entity, entityId])
@@ -14808,4 +14827,283 @@ model DataSubjectRequestOutcome {
 
   @@index([organizationId])
   @@index([dsrId])
+}
+
+// ═══════════ MODULE 14 — the double-entry ledger: a layer over the movements of modules 7, 8 and 9 ═══════════
+
+enum LedgerAccountKind {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+enum CommissionIncomeBasis {
+  EARNED
+  RECEIVED
+}
+
+enum JournalEntryKind {
+  EVENT
+  MANUAL
+  REVERSAL
+  YEAR_CLOSE
+}
+
+enum JournalRequestKind {
+  MANUAL
+  REVERSAL
+}
+
+enum LedgerPeriodAction {
+  CLOSE
+  REOPEN
+}
+
+enum LedgerEventKind {
+  INVOICE_ISSUED
+  INVOICE_CANCELLED
+  OPENING_BALANCE
+  PREMIUM_RECEIVED
+  PREMIUM_RECEIVED_CANCELLED
+  PREMIUM_PAID_DIRECT
+  PREMIUM_SENT
+  PREMIUM_SENT_RETURNED
+  PREMIUM_CARRIED_AS_DEBT
+  PREMIUM_SET_OFF
+  PREMIUM_SET_OFF_RELEASED
+  PREMIUM_TAKEN_TO_OFFICE
+  PREMIUM_TAKEN_TO_OFFICE_CANCELLED
+  DEBT_CLOSED_UNCOLLECTED
+  REFUND_OWED
+  REFUND_CREDITED
+  REFUND_CREDIT_CANCELLED
+  REFUND_PAID
+  REFUND_PAID_RETURNED
+  CLAIM_MONEY_RECEIVED
+  CLAIM_MONEY_RECEIVED_CANCELLED
+  CLAIM_MONEY_HANDED_OVER
+  CLAIM_MONEY_HANDED_OVER_RETURNED
+  INSURER_SURPLUS_RECEIVED
+  INSURER_SURPLUS_SENT
+  OTHER_PURPOSE_IN
+  OTHER_PURPOSE_OUT
+  BANK_DIFFERENCE_CLOSED
+  BANK_DIFFERENCE_EXPLAINED
+  COMMISSION_EARNED
+  COMMISSION_CORRECTED
+  COMMISSION_RECEIVED
+  COMMISSION_BEFORE_LEDGER
+  COMMISSION_DIFFERENCE_CLOSED
+  CUSTOMER_FEE
+}
+
+/// Item 1 — the office's own chart of accounts. ⛔ Never planted: not by a migration, at registration or by a seed.
+model LedgerAccount {
+  id              String               @id @default(uuid())
+  organizationId  String               @default(dbgenerated())
+  organization    Organization         @relation(fields: [organizationId], references: [id])
+  code            String
+  nameAr          String
+  nameEn          String?
+  kind            LedgerAccountKind
+  parentId        String?
+  parent          LedgerAccount?       @relation("LedgerAccountParent", fields: [parentId], references: [id], onDelete: Restrict)
+  children        LedgerAccount[]      @relation("LedgerAccountParent")
+  /// An account that was used is retired and never deleted.
+  retiredAt       DateTime?
+  createdAt       DateTime             @default(now())
+  createdByUserId String
+  lines           JournalLine[]
+  requestLines    JournalRequestLine[]
+  debitOf         PostingRule[]        @relation("PostingRuleDebit")
+  creditOf        PostingRule[]        @relation("PostingRuleCredit")
+
+  @@unique([organizationId, code])
+  @@index([parentId])
+}
+
+/// Item 2 — the accounts one kind of movement goes to, or the office's reason for posting nothing.
+model PostingRule {
+  id              String          @id @default(uuid())
+  organizationId  String          @default(dbgenerated())
+  organization    Organization    @relation(fields: [organizationId], references: [id])
+  eventKind       LedgerEventKind
+  /// Of a movement in several parts: the premium, the tax and the fees of an invoice.
+  part            String
+  debitAccountId  String?
+  debitAccount    LedgerAccount?  @relation("PostingRuleDebit", fields: [debitAccountId], references: [id], onDelete: Restrict)
+  creditAccountId String?
+  creditAccount   LedgerAccount?  @relation("PostingRuleCredit", fields: [creditAccountId], references: [id], onDelete: Restrict)
+  noEntryReason   String?
+  setByUserId     String
+  setAt           DateTime        @default(now())
+
+  @@unique([organizationId, eventKind, part])
+  @@index([debitAccountId])
+  @@index([creditAccountId])
+}
+
+/// Item 7 — a financial year, and the basis its commission income is read on: chosen once, never changed.
+model LedgerYear {
+  id               String                @id @default(uuid())
+  organizationId   String                @default(dbgenerated())
+  organization     Organization          @relation(fields: [organizationId], references: [id])
+  startsOn         DateTime              @db.Date
+  endsOn           DateTime              @db.Date
+  commissionBasis  CommissionIncomeBasis
+  declaredByUserId String
+  declaredAt       DateTime              @default(now())
+  entries          JournalEntry[]
+
+  @@unique([organizationId, endsOn])
+}
+
+/// Item 5 — a month closed or reopened. The last row says through which day the ledger is closed.
+model LedgerPeriodEvent {
+  id             String             @id @default(uuid())
+  organizationId String             @default(dbgenerated())
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  number         Int
+  action         LedgerPeriodAction
+  month          DateTime           @db.Date
+  closedThrough  DateTime           @db.Date
+  reason         String?
+  actedByUserId  String
+  actedAt        DateTime           @default(now())
+
+  @@unique([organizationId, number])
+}
+
+/// Item 4 — an entry a person asks for, or the reversal of one: written when a second person approves it.
+model JournalRequest {
+  id                String               @id @default(uuid())
+  organizationId    String               @default(dbgenerated())
+  organization      Organization         @relation(fields: [organizationId], references: [id])
+  kind              JournalRequestKind
+  series            InvoiceSeries
+  entryDate         DateTime             @db.Date
+  reversesEntryId   String?
+  reversesEntry     JournalEntry?        @relation("JournalRequestReverses", fields: [reversesEntryId], references: [id], onDelete: Restrict)
+  description       String
+  requestedByUserId String
+  requestedAt       DateTime             @default(now())
+  decision          DebtClosureDecision?
+  decisionReason    String?
+  decidedByUserId   String?
+  decidedAt         DateTime?
+  combinedDutyActId String?
+  combinedDutyAct   CombinedDutyAct?     @relation("JournalRequestCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
+  lines             JournalRequestLine[]
+  entries           JournalEntry[]       @relation("JournalEntryRequest")
+
+  @@index([organizationId, requestedAt(sort: Desc)])
+  @@index([reversesEntryId])
+  @@index([combinedDutyActId])
+}
+
+model JournalRequestLine {
+  id             String         @id @default(uuid())
+  organizationId String         @default(dbgenerated())
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  requestId      String
+  request        JournalRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  position       Int
+  accountId      String
+  account        LedgerAccount  @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  debit          Decimal        @default(0) @db.Decimal(18, 3)
+  credit         Decimal        @default(0) @db.Decimal(18, 3)
+
+  @@unique([requestId, position])
+  @@index([accountId])
+}
+
+model JournalCounter {
+  id             String        @id @default(uuid())
+  organizationId String        @default(dbgenerated())
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  series         InvoiceSeries
+  year           Int
+  lastNumber     Int
+
+  @@unique([organizationId, series, year])
+}
+
+/// Item 3 — a posted entry. ⛔ Never edited or deleted; its number is given by the database, with none missing.
+model JournalEntry {
+  id               String           @id @default(uuid())
+  organizationId   String           @default(dbgenerated())
+  organization     Organization     @relation(fields: [organizationId], references: [id])
+  series           InvoiceSeries
+  year             Int
+  number           Int
+  kind             JournalEntryKind
+  /// The day it counts on: the day it happened, or the first open day where that month was closed already.
+  entryDate        DateTime         @db.Date
+  occurredOn       DateTime         @db.Date
+  eventKind        LedgerEventKind?
+  sourceId         String?
+  /// 1, and one more each time the entry of the same movement was reversed and posted again.
+  round            Int?
+  reversesEntryId  String?          @unique
+  reversesEntry    JournalEntry?    @relation("JournalEntryReverses", fields: [reversesEntryId], references: [id], onDelete: Restrict)
+  reversedBy       JournalEntry?    @relation("JournalEntryReverses")
+  requestId        String?
+  request          JournalRequest?  @relation("JournalEntryRequest", fields: [requestId], references: [id], onDelete: Restrict)
+  ledgerYearId     String?
+  ledgerYear       LedgerYear?      @relation(fields: [ledgerYearId], references: [id], onDelete: Restrict)
+  /// ⛔ The number and never the name: an erased customer's entries keep their figures (owner decision 240).
+  customerId       String?
+  customer         Customer?        @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  insurerId        String?
+  insurer          Insurer?         @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  policyId         String?
+  policy           Policy?          @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  recordedByUserId String?
+  recordedAt       DateTime         @default(now())
+  lines            JournalLine[]
+  reversalRequests JournalRequest[] @relation("JournalRequestReverses")
+
+  @@unique([organizationId, series, year, number])
+  @@unique([organizationId, eventKind, sourceId, round])
+  @@index([organizationId, entryDate])
+  @@index([requestId])
+  @@index([ledgerYearId])
+  @@index([customerId])
+  @@index([insurerId])
+  @@index([policyId])
+}
+
+model JournalLine {
+  id             String        @id @default(uuid())
+  organizationId String        @default(dbgenerated())
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  entryId        String
+  entry          JournalEntry  @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  position       Int
+  accountId      String
+  account        LedgerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  part           String?
+  debit          Decimal       @default(0) @db.Decimal(18, 3)
+  credit         Decimal       @default(0) @db.Decimal(18, 3)
+  /// Item 10 — what moved in another currency, at the rate stored on the movement. ⛔ No rate is fetched.
+  currency       String?
+  foreignAmount  Decimal?      @db.Decimal(18, 3)
+  exchangeRate   Decimal?      @db.Decimal(18, 6)
+
+  @@unique([entryId, position])
+  @@index([accountId])
+}
+
+/// Item 8 — the required capital as the OFFICE enters it (owner decision 20 is unresolved). The last row counts.
+model RequiredCapital {
+  id               String       @id @default(uuid())
+  organizationId   String       @default(dbgenerated())
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  amount           Decimal      @db.Decimal(18, 3)
+  recordedByUserId String
+  recordedAt       DateTime     @default(now())
+
+  @@index([organizationId, recordedAt(sort: Desc)])
 }

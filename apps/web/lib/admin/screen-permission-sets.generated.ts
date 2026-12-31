@@ -504,6 +504,31 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'lead.transition',
     ],
   },
+  '/ledger': {
+    labelKey: 'm14sNavLedger',
+    codes: [
+      'ledger.accounts.manage',
+      'ledger.entry.approve',
+      'ledger.entry.prepare',
+      'ledger.read',
+    ],
+  },
+  '/ledger/reports': {
+    labelKey: 'm14sNavReports',
+    codes: [
+      'ledger.period.close',
+      'ledger.read',
+    ],
+  },
+  '/ledger/setup': {
+    labelKey: 'm14sNavSetup',
+    codes: [
+      'ledger.accounts.manage',
+      'ledger.period.close',
+      'ledger.period.reopen',
+      'ledger.read',
+    ],
+  },
   '/license-wind-down': {
     labelKey: 'navLicenseWindDown',
     codes: [

@@ -208,6 +208,7 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   money_difference_open: 'm8HomeActDifferenceOpen',
   debt_closure_waiting: 'm8HomeActClosureWaiting',
   voucher_cancellation_waiting: 'm8HomeActClosureWaiting',
+  ledger_request_waiting: 'm8HomeActClosureWaiting',
   commission_late: 'm9cHomeLateAct',
   commission_late_life: 'm9cHomeLateAct',
   commission_difference: 'm9cHomeDiffAct',

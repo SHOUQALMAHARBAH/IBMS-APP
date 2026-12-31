@@ -205,6 +205,19 @@ export const MAKER_CHECKER_REGISTRY = [
     source: 'owner decision 250',
   },
   {
+    // MODULE 14 item 4 — an entry a person writes, or a reversal he asks for, is approved by another.
+    entityType: 'JournalRequest',
+    pairLabel: 'requestedByUserId / decidedByUserId',
+    modelProperty: 'journalRequest',
+    makerField: 'requestedByUserId',
+    checkerField: 'decidedByUserId',
+    dbCheckConstraint: 'JournalRequest_maker_checker_distinct',
+    makerPermission: 'ledger.entry.prepare',
+    checkerPermission: 'ledger.entry.approve',
+    dormant: false,
+    source: 'module 14 item 4',
+  },
+  {
     /*
      * MODULE 0 CLOSE, DECISION 3 — THE SIXTEENTH PAIR, and the reason it was absent is the finding.
      *
