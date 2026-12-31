@@ -9,6 +9,8 @@ import type {
   CompanyGateDetail,
   GateRequestState,
   GateSumInsured,
+  PricingApprovalMode,
+  PricingModeView,
 } from './gate-api';
 
 /**
@@ -230,6 +232,34 @@ export interface GateChange {
   refusalReason: string | null;
   answeredAt: string | null;
   answeredByName: string | null;
+  /** The company began it, and the office recorded it from this notice (module 17). */
+  gateCompanyNoticeId?: string | null;
+  documents: GateDocument[];
+}
+
+/** MODULE 17 — a cancellation or a change the company began itself, and the office's answer to it. */
+export interface CompanyNotice {
+  id: string;
+  gatePolicyId: string;
+  isCancellation: boolean;
+  direction: 'POSITIVE' | 'NEGATIVE' | 'ZERO';
+  changeType: string;
+  basis: string | null;
+  effectiveFrom: string;
+  reason: string;
+  endorsementNumber: string | null;
+  premium: string;
+  taxes: string;
+  fees: string;
+  total: string;
+  /** In words, as an endorsement keeps them: names, never codes. */
+  newCoverage: GateChange['requestedCoverage'];
+  sentAt: string;
+  sentByName: string | null;
+  state: 'SENT' | 'RECORDED' | 'DECLINED';
+  answeredAt: string | null;
+  answeredByName: string | null;
+  declineReason: string | null;
   documents: GateDocument[];
 }
 
@@ -309,8 +339,88 @@ export type AnswerChangeInput =
 export function companyAnswerChange(
   changeId: string,
   body: AnswerChangeInput,
-): Promise<unknown> {
+): Promise<SentOrWaits> {
   return apiPost(`/company-gate/changes/${id(changeId)}/answer`, body);
+}
+
+/** It left for the office, or it waits for a colleague where the company chose two people. */
+export interface SentOrWaits {
+  waitsForSecondPerson: boolean;
+}
+
+export interface CompanyNoticeInput {
+  changeType: string;
+  direction?: string;
+  basis?: string;
+  effectiveFrom: string;
+  reason: string;
+  endorsementNumber?: string;
+  premium?: string;
+  taxes?: string;
+  fees?: string;
+  newCoverage?: Pick<
+    RenewalNoticeInput,
+    'sumsInsured' | 'limits' | 'namedPerils' | 'extensions'
+  >;
+  paperId: string;
+}
+
+export function companyBeginChange(
+  gatePolicyId: string,
+  body: CompanyNoticeInput,
+): Promise<SentOrWaits> {
+  return apiPost(
+    `/company-gate/policies/${id(gatePolicyId)}/change-notices`,
+    body,
+  );
+}
+
+/** What one person wrote and another confirms, where the company chose it so. */
+export interface ChangeDraft {
+  id: string;
+  /** The office's change it answers; none where the company began it. */
+  gateChangeId: string | null;
+  /** What the first person typed, as it will be sent. */
+  form: Partial<CompanyNoticeInput> & { issuedOn?: string };
+  preparedByName: string;
+  preparedAt: string;
+  state: 'WAITING' | 'RETURNED';
+  decidedByName: string | null;
+  returnReason: string | null;
+  mine: boolean;
+  hasPaper: boolean;
+  change: GateChange | null;
+  policy: Pick<
+    CompanyIssuedPolicy,
+    'id' | 'policyNumber' | 'gateRequest'
+  > | null;
+}
+
+export function companyChangeDrafts(): Promise<ChangeDraft[]> {
+  return apiGet('/company-gate/change-drafts');
+}
+export function companyConfirmDraft(draftId: string): Promise<unknown> {
+  return apiPost(`/company-gate/change-drafts/${id(draftId)}/confirmation`, {});
+}
+export function companyReturnDraft(
+  draftId: string,
+  reason: string,
+): Promise<unknown> {
+  return apiPost(`/company-gate/change-drafts/${id(draftId)}/return`, {
+    reason,
+  });
+}
+export function companySawReturn(draftId: string): Promise<unknown> {
+  return apiPost(`/company-gate/change-drafts/${id(draftId)}/seen`, {});
+}
+
+export function companyGetChangeMode(): Promise<PricingModeView> {
+  return apiGet('/company-gate/change-mode');
+}
+export function companyDeclareChangeMode(
+  mode: PricingApprovalMode,
+): Promise<PricingModeView> {
+  return apiPost('/company-gate/change-mode', { mode });
 }
 
 // ── the company's own book ───────────────────────────────────────────────────────────────
@@ -363,6 +473,8 @@ export interface CompanyIssuedPolicy extends GateCover {
     state: GateRequestState;
   };
   changes: GateChange[];
+  /** Newest first. */
+  companyNotices: CompanyNotice[];
   /** Newest first. */
   renewalNotices: CompanyRenewalNotice[];
   /** Its last day passed, or the company confirmed its cancellation. */

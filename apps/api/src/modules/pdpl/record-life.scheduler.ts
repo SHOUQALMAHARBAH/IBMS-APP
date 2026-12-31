@@ -46,5 +46,15 @@ export class RecordLifeScheduler {
         }
       },
     );
+    // MODULE 17 — what the platform runs for the insurance companies: their unsaved papers and the
+    // list of what was erased, and nothing else of the offices' records.
+    await this.perOrganization.forEachCompany(
+      'Unsaved papers of insurance companies',
+      this.logger,
+      async (systemUserId) => {
+        await this.deletions.sweepUnsavedPapers(systemUserId);
+        await this.ledger.writeMissing();
+      },
+    );
   }
 }

@@ -18,6 +18,8 @@ import {
 import { OrgContextService } from '../src/common/org-context/org-context.service';
 import { EmailProviderRegistry } from '../src/modules/email/email-provider.registry';
 import type { OutboundMessage } from '../src/modules/email/email-provider.types';
+import { RenewalService } from '../src/modules/renewal/renewal.service';
+import { CustomerMessageRepository } from '../src/repositories/customer-message.repository';
 import { EncryptionService } from '../src/modules/security/encryption.service';
 import { todayInJordan } from '../src/modules/regulatory-returns/regulatory-shared';
 
@@ -55,6 +57,11 @@ const TODAY = todayInJordan();
 const dayPlus = (n: number) => new Date(TODAY.getTime() + n * DAY_MS);
 const isoPlus = (n: number) => dayPlus(n).toISOString().slice(0, 10);
 const slashed = (n: number) => isoPlus(n).split('-').reverse().join('/');
+const messagesOf = (customerId: string) =>
+  rawPrisma.customerMessage.findMany({
+    where: { customerId },
+    orderBy: { claimedAt: 'asc' },
+  });
 const codeOf = (res: { body: unknown }) => (res.body as { code?: string }).code;
 const get = (path: string, as: Actor) =>
   http().get(path).set(bearer(as.accessToken));
@@ -174,6 +181,7 @@ interface Message {
   hasAddress: boolean;
   subject: string;
   body: string;
+  mayHaveArrived: { at: string; byName: string } | null;
 }
 interface Notices {
   notices: { kind: string; channel: string; messageText: string | null }[];
@@ -336,6 +344,98 @@ describe('the customer is sent the end of his policy (owner decision 243/2)', ()
     expect(await noticesOf(of.policyId)).toHaveLength(0);
     await sendMessage(of.policyId, body).expect(201);
     expect(await noticesOf(of.policyId)).toHaveLength(1);
+  });
+
+  it('cut off BEFORE its result was written (247/3): the screen is told he may have it, a second send is refused by name, and only «send it again» sends', async () => {
+    const of = await renewalOf();
+    const { body } = await messageOf(of.policyId);
+    // The office's own act stops between the message and the record of its result.
+    const rows = app.get(CustomerMessageRepository);
+    const settle = vi
+      .spyOn(rows, 'settle')
+      .mockRejectedValue(new Error('connection lost'));
+    const before = outbox.length;
+    const cut = await sendMessage(of.policyId, body);
+    settle.mockRestore();
+    expect([cut.status, codeOf(cut)]).toEqual([
+      409,
+      'CUSTOMER_MESSAGE_MAY_HAVE_ARRIVED',
+    ]);
+    expect(outbox.length - before).toBe(1);
+    const [row] = await messagesOf(of.customerId);
+    expect(row).toMatchObject({ state: 'SENDING', settledAt: null });
+    expect((await messageOf(of.policyId)).mayHaveArrived).toMatchObject({
+      byName: row.sentByNameShown,
+    });
+  });
+
+  it('cut off before the notice was filed: nothing goes out in silence, and the answer closes the old row and opens one', async () => {
+    const of = await renewalOf();
+    const { body } = await messageOf(of.policyId);
+    const file = vi
+      .spyOn(app.get(RenewalService), 'fileEndNotice')
+      .mockRejectedValue(new Error('connection lost'));
+    const before = outbox.length;
+    expect(codeOf(await sendMessage(of.policyId, body))).toBe(
+      'CUSTOMER_MESSAGE_MAY_HAVE_ARRIVED',
+    );
+    file.mockRestore();
+    expect(await noticesOf(of.policyId)).toHaveLength(0);
+    // Pressed again without an answer: refused, and nothing leaves.
+    const again = await sendMessage(of.policyId, body);
+    expect([again.status, codeOf(again)]).toEqual([
+      409,
+      'CUSTOMER_MESSAGE_MAY_HAVE_ARRIVED',
+    ]);
+    expect(outbox.length - before).toBe(1);
+    // Two people answer «send it again» together: one message.
+    const answers = await Promise.all(
+      [1, 2].map(() =>
+        send('post', `/policies/${of.policyId}/end-notices/send`, a, {
+          kind: 'END_DATE',
+          body,
+          evenIfArrived: true,
+        }),
+      ),
+    );
+    expect(answers.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(outbox.length - before).toBe(2);
+    expect(await noticesOf(of.policyId)).toHaveLength(1);
+    const rows = await messagesOf(of.customerId);
+    expect(rows.map((r) => r.state)).toEqual(['SENDING', 'SENT']);
+    expect(rows[0].answeredAt).not.toBeNull();
+    expect((await messageOf(of.policyId)).mayHaveArrived).toBeNull();
+  });
+
+  it('cut off BEFORE it left: the row stands, and it is asked about in the same way', async () => {
+    const of = await renewalOf();
+    const { body } = await messageOf(of.policyId);
+    // What the process leaves behind when it dies between the row and the mailbox.
+    await rawPrisma.customerMessage.create({
+      data: {
+        organizationId: A,
+        customerId: of.customerId,
+        kind: 'policy_end_notice',
+        aboutEntityType: 'Policy',
+        aboutEntityId: `${of.policyId}:END_DATE`,
+        sentByUserId: a.userId,
+        sentByNameShown: 'موظف الاختبار',
+      },
+    });
+    const before = outbox.length;
+    expect((await messageOf(of.policyId)).mayHaveArrived).toMatchObject({
+      byName: 'موظف الاختبار',
+    });
+    expect(codeOf(await sendMessage(of.policyId, body))).toBe(
+      'CUSTOMER_MESSAGE_MAY_HAVE_ARRIVED',
+    );
+    expect(outbox.length).toBe(before);
+    // ⛔ The other notice about the same policy is another message.
+    expect(
+      await rawPrisma.customerMessage.count({
+        where: { customerId: of.customerId },
+      }),
+    ).toBe(1);
   });
 
   it('two employees pressing together send one message, and the second is told he was told today', async () => {

@@ -1,12 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  formatCoverTerm,
-  formatDate,
-  formatDateTime,
-  formatMoney,
-} from '../../lib/i18n/format';
+import { formatDate, formatDateTime, formatMoney } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { UploadedPaper } from '../../lib/paper/paper-api';
 import {
@@ -41,7 +36,8 @@ import {
   ciCardStyle,
   ciStackStyle,
 } from './company-gate.styles';
-import { changeWord, coverFigures, fils } from './company-words';
+import { changeWord, fils } from './company-words';
+import { CoverInWords } from './NoticeFacts';
 import { GATE_REASON_MIN_LENGTH } from './use-gate-act';
 import { useCompanyAct } from './use-company-act';
 
@@ -53,41 +49,13 @@ const STATE = {
 
 /** What the office asks for, in the office's own words: names and figures, never a code. */
 function Asked({ change }: { change: GateChange }) {
-  const { t, language } = useLanguage();
-  const asked = change.requestedCoverage;
-  const figures = [
-    ...coverFigures(asked?.sumsInsured),
-    ...coverFigures(asked?.limits),
-  ];
-  const lists = [
-    { term: t('m19CoPrPerils'), items: asked?.namedPerils ?? [] },
-    { term: t('m19CoPrExtensions'), items: asked?.extensions ?? [] },
-  ].filter((list) => list.items.length > 0);
+  const { t } = useLanguage();
   const people = change.newBeneficiaries ?? [];
-  if (figures.length + lists.length + people.length === 0) return null;
   return (
-    <div style={ciStackStyle} data-change-asked="">
-      <strong>{t('m19CiChangeAsked')}</strong>
-      {figures.length > 0 ? (
-        <CompanyFacts
-          rows={figures.map((f) => ({
-            term: f.code,
-            value: <bdi>{formatCoverTerm(f.amount, language)}</bdi>,
-          }))}
-        />
-      ) : null}
-      {lists.map((list) => (
-        <div key={list.term}>
-          <span style={cgQuietStyle}>{list.term}</span>
-          <ul style={cgListStyle}>
-            {list.items.map((item) => (
-              <li key={item}>
-                <bdi>{item}</bdi>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+    <CoverInWords
+      cover={change.requestedCoverage}
+      heading={t('m19CiChangeAsked')}
+    >
       {people.length > 0 ? (
         <div>
           <span style={cgQuietStyle}>{t('m19CiNewBeneficiaries')}</span>
@@ -111,7 +79,7 @@ function Asked({ change }: { change: GateChange }) {
           </ul>
         </div>
       ) : null}
-    </div>
+    </CoverInWords>
   );
 }
 
@@ -139,7 +107,8 @@ export function CompanyChanges({
   canAnswer: boolean;
   canOpen: boolean;
   canOpenMedical: boolean;
-  onAnswered: () => Promise<void>;
+  /** What to say once it left, or once it waits for a colleague. */
+  onAnswered: (said: string) => Promise<void>;
 }) {
   const { t, language } = useLanguage();
   const act = useCompanyAct<unknown>(() => undefined);
@@ -170,7 +139,7 @@ export function CompanyChanges({
   async function send() {
     if (open === null) return;
     const ok = await act.run('m19CiAnswerError', async () => {
-      await companyAnswerChange(
+      const { waitsForSecondPerson } = await companyAnswerChange(
         open.change.id,
         open.answer === 'REFUSED'
           ? { answer: 'REFUSED', reason: reason.trim() }
@@ -184,7 +153,9 @@ export function CompanyChanges({
               paperId: paper?.id,
             },
       );
-      await onAnswered();
+      await onAnswered(
+        t(waitsForSecondPerson ? 'm17CnWaitsSecond' : 'm17CnAnswerSent'),
+      );
     });
     if (ok) setOpen(null);
   }
@@ -241,16 +212,23 @@ export function CompanyChanges({
                 },
                 ...(change.state === 'CONFIRMED'
                   ? [
-                      {
-                        term: t('m19CiEndorsementNumber'),
-                        value: <Ltr>{change.endorsementNumber ?? ''}</Ltr>,
-                      },
-                      {
-                        term: t('m19CiIssuedOn'),
-                        value: change.issuedOn
-                          ? formatDate(change.issuedOn, language)
-                          : t('commonEmptyField'),
-                      },
+                      // One the company began by a notice may have neither.
+                      ...(change.endorsementNumber
+                        ? [
+                            {
+                              term: t('m19CiEndorsementNumber'),
+                              value: <Ltr>{change.endorsementNumber}</Ltr>,
+                            },
+                          ]
+                        : []),
+                      ...(change.issuedOn
+                        ? [
+                            {
+                              term: t('m19CiIssuedOn'),
+                              value: formatDate(change.issuedOn, language),
+                            },
+                          ]
+                        : []),
                       { term: t('m19CiAmount'), value: money(change) },
                     ]
                   : []),

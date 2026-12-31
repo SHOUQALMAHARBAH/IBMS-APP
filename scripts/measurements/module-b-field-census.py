@@ -1203,6 +1203,12 @@ _free(
     "copied from its bank's statement, which no list could hold.",
     "m17TrArrivedAmount",
 )
+# MODULE 17 — THE NOTICE A COMPANY SENDS (1 field, not a list).
+_free(
+    "the number of the endorsement at the insurance company, where it has given it one already: its "
+    "own numbering, copied from its paper.",
+    "m17CnNumber",
+)
 # MODULE 8 — THE OTHER MONEY FORMS (4 fields, none a list).
 _free(
     "a figure or a number copied from the paper in the employee's hand: the amount on a cheque, on a "

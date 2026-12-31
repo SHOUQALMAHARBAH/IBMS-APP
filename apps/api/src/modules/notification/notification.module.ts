@@ -1,6 +1,7 @@
 import { MoneyAlertModule } from '../finance/money-alert.module';
 import { ErasureRepository } from '../../repositories/erasure.repository';
 import { RecordDeletionRepository } from '../../repositories/record-deletion.repository';
+import { CompanyNoticeRepository } from '../../repositories/company-notice.repository';
 import { InsurerGateRepository } from '../../repositories/insurer-gate.repository';
 import { Module } from '@nestjs/common';
 import { NotificationController } from './notification.controller';
@@ -35,6 +36,7 @@ import { TransferModule } from '../transfer/transfer.module';
     // Module 19: the gate's two counts. The repository alone, not the gate module — that module
     // imports the request and quotation modules, and a bell needs neither.
     InsurerGateRepository,
+    CompanyNoticeRepository,
     // Module 11: the three notices of what is about to be deleted.
     ErasureRepository,
     RecordDeletionRepository,

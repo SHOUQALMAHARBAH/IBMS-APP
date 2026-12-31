@@ -502,6 +502,7 @@ export class InsurerGateRepository {
         officeOrganizationId: true,
         companyOrganizationId: true,
         gateRequestId: true,
+        gateCompanyNoticeId: true,
         isMedical: true,
         fileName: true,
         contentType: true,

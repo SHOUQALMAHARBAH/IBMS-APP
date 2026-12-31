@@ -15,10 +15,13 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { GateDocumentService } from '../insurer-gate/gate-document.service';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import {
+  CompanyNoticesQueryDto,
   GateReasonDto,
   ReceivePolicyDto,
+  RecordCompanyNoticeDto,
   TransfersQueryDto,
 } from './dto/gate-policy.dto';
+import { CompanyNoticeService } from './company-notice.service';
 import { GateChangeService } from './gate-change.service';
 import { GateTransferService } from './gate-transfer.service';
 import { fileAnswer } from './gate-file-answer';
@@ -36,7 +39,54 @@ export class GatePolicyOfficeController {
     private readonly changes: GateChangeService,
     private readonly documents: GateDocumentService,
     private readonly transfers: GateTransferService,
+    private readonly notices: CompanyNoticeService,
   ) {}
+
+  /** MODULE 17 — what an insurance company began itself, and waits for the office's answer. */
+  @RequirePermissions('endorsement.create', 'cancellation.create')
+  @Get('company-notices')
+  listNotices(
+    @Query() query: CompanyNoticesQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.notices.ofOffice(query, user);
+  }
+
+  /** The company's paper, for whoever may answer the notice it came with. */
+  @RequirePermissions('endorsement.create', 'cancellation.create')
+  @Get('company-notices/:id/papers/:paperId/file')
+  async noticePaper(
+    @Param('id') id: string,
+    @Param('paperId') paperId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    return fileAnswer(
+      await this.notices.openPaper(id, paperId, user),
+      response,
+    );
+  }
+
+  /** ⛔ The code of the act itself is read in the service: a cancellation is not an endorsement. */
+  @RequirePermissions('endorsement.create', 'cancellation.create')
+  @Post('company-notices/:id/recording')
+  recordNotice(
+    @Param('id') id: string,
+    @Body() dto: RecordCompanyNoticeDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.notices.record(id, dto.mandateReason, user);
+  }
+
+  @RequirePermissions('endorsement.create', 'cancellation.create')
+  @Post('company-notices/:id/decline')
+  declineNotice(
+    @Param('id') id: string,
+    @Body() dto: GateReasonDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.notices.decline(id, dto.reason, user);
+  }
 
   /** MODULE 17 — what each insurer of the portal said about the transfers made to it. */
   @RequirePermissions('remittance.record')

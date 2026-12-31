@@ -226,6 +226,7 @@ export class CustomerPageService {
       const link = await this.links.prepare('WITHDRAW', null);
       const row = await this.rows.createLink(open.link.mandateId, link.row);
       const { outcome } = await this.links.send({
+        mandateId: open.link.mandateId,
         linkId: row.id,
         link,
         customer: open.link.mandate.customer,

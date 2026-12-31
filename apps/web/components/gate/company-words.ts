@@ -87,7 +87,10 @@ export function fils(value: string | null | undefined): number {
   return Number.isFinite(n) ? Math.round(n * 1000) : 0;
 }
 
-export function changeWord(change: GateChange, t: Translate): string {
+export function changeWord(
+  change: Pick<GateChange, 'isCancellation' | 'changeType'>,
+  t: Translate,
+): string {
   if (change.isCancellation) return t('m19CiChangeCancel');
   const key = (
     ENUM_LABEL.EndorsementChangeType as Record<string, TranslationKey>
@@ -97,6 +100,7 @@ export function changeWord(change: GateChange, t: Translate): string {
 
 export function paperWord(doc: GateDocument, t: Translate): string {
   if (doc.purpose === 'POLICY_FILE') return t('m19CiPaperPolicy');
+  if (doc.purpose === 'COMPANY_NOTICE') return t('m17CnPaper');
   if (doc.purpose === 'CHANGE_FILE') {
     return t(
       doc.uploadedBySide === 'OFFICE' ? 'm19CiPaperNotice' : 'm19CiPaperChange',
@@ -114,4 +118,7 @@ export const EVENT_REASON: Record<string, TranslationKey> = {
   CHANGE_CONFIRMED: 'm19CiEvChangeConfirmed',
   CHANGE_REFUSED: 'm19CiEvChangeRefused',
   AMENDMENT_AGREED: 'm19CiEvAgreed',
+  COMPANY_NOTICE_SENT: 'm17CnEvSent',
+  COMPANY_NOTICE_RECORDED: 'm17CnEvRecorded',
+  COMPANY_NOTICE_DECLINED: 'm17CnEvDeclined',
 };

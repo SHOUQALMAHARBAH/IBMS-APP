@@ -65,6 +65,8 @@ export interface CreateEndorsementInput {
    *  existing business and continues in all three states, so it is not an issuance act and
    *  there is nothing to stamp. */
   issuedUnderStudyLicenseId: string | null;
+  /** MODULE 17 — the company's own notice it was recorded from. */
+  gateCompanyNoticeId?: string | null;
 }
 
 export interface CreateCancellationInput {
@@ -157,6 +159,7 @@ export class EndorsementRepository {
        *   the layer above went to trouble to compute.
        */
       issuedUnderStudyLicenseId: input.issuedUnderStudyLicenseId,
+      gateCompanyNoticeId: input.gateCompanyNoticeId ?? null,
     };
   }
 

@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 778 |
-| distinct fields | 567 |
-| decided `pick-list ✓` (done) | 192 |
+| text controls on screens | 782 |
+| distinct fields | 570 |
+| decided `pick-list ✓` (done) | 194 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 373 |
+| decided `free text` | 374 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -155,7 +155,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `empRevealReasonLabel` | free text | components/employee/EmployeeRevealSearch | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `empRevealSearchLabel` | free text | components/employee/EmployeeRevealSearch | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
 | `empTempPassword` | free text | /employees | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
-| `endorsementCancellationBasisLabel` | pick-list ✓ | components/policy/CancellationRequestPanel | already a pick-list, fed from data |
+| `endorsementCancellationBasisLabel` | pick-list ✓ | components/gate/CompanyNoticeForm · components/policy/CancellationRequestPanel | already a pick-list, fed from data |
 | `endorsementCancellationReasonLabel` | free text | components/policy/CancellationRequestPanel | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `endorsementChangeTypeLabel` | pick-list ✓ | components/policy/EndorsementRequestPanel | already a pick-list, fed from data |
 | `endorsementPremiumUnsigned` | free text | components/policy/EndorsementRequestPanel | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -344,6 +344,9 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m15pSrReason` | free text | /suspicion-reports | prose in the writer's own words: what the employee saw, and the officer's reason for filing a report without notifying the Unit (art. 15 asks for the reason, not for a category). |
 | `m16eCbjLine` | pick-list ✓ | components/employee/CbjBranches | already a pick-list, fed from data |
 | `m16oWinReason` | free text | components/staff/VacancyWindow | the declaration's reason: why the office goes on with an act while a post is vacant, in the words of whoever declares it (decision 126). A list would write the declaration for him. |
+| `m17CnKind` | pick-list ✓ | components/gate/CompanyNoticeForm | already a pick-list, fed from data |
+| `m17CnMoney` | pick-list ✓ | components/gate/CompanyNoticeForm | already a pick-list, fed from data |
+| `m17CnNumber` | free text | components/gate/CompanyNoticeForm | the number of the endorsement at the insurance company, where it has given it one already: its own numbering, copied from its paper. |
 | `m17TrArrivedAmount` | free text | components/gate/GateTransfers | the amount an insurance company found in its own bank account (owner decision 247/2): a figure copied from its bank's statement, which no list could hold. |
 | `m18bDpiaOfficerPaperJob` | free text | components/dpia/OfficerRow | the job of an officer from outside the office, copied off the paper he signed. He is not an employee, so none of the office's titles is his. |
 | `m18kFieldAnswer` | pick-list ✓ | components/renewal/RenewalRequestPanel | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
@@ -387,7 +390,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m19CoAskNote` | free text | components/gate/CompanyQuestionsPane | what a company ASKS the office for and what it says about it: the name of a missing box or document that is NOT on the company's form (the form's own boxes are ticked from a list beside it), and a note on the question. The office's answer note is the same kind. |
 | `m19CoDeclineReason` | free text | /company-gate/[id] | a written REASON, at least ten characters, free by nature: why a company declines a request, returns a price to its preparer, amends a quotation the customer already chose, or refuses an insurance application (a written refusal is what the law asks for). No list can hold a reason. |
 | `m19CoHiNoteField` | free text | components/gate/CompanyHistoryPane | a company's INTERNAL note on a request — never sent to the office; prose by nature. |
-| `m19CoPmField` | pick-list ✓ | components/gate/CompanyPricingModePane | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `m19CoPrExtensions` | pick-list ✓ | components/gate/CompanyPriceForm | already a pick-list, fed from data |
 | `m19CoPrPerils` | pick-list ✓ | components/gate/CompanyPriceForm | already a pick-list, fed from data |
 | `m19CoPrReturnReason` | free text | components/gate/CompanyPricingPane | a written REASON, at least ten characters, free by nature: why a company declines a request, returns a price to its preparer, amends a quotation the customer already chose, or refuses an insurance application (a written refusal is what the law asks for). No list can hold a reason. |
@@ -446,6 +448,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `meansParty` | free text | components/finance/MeansFields | who stands on the other side of a payment, as the means asks: the name on a cheque or a card, the employer who deducted, the company that financed. People and firms the office does not list. |
 | `met` | pick-list ✓ | components/staff/OfficerPanel | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `mitigationAction` | free text | /operational-pi-risk | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
+| `mode` | pick-list ✓ | components/gate/CompanyPricingModePane | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `nadReviewReasonLabel` | free text | components/needs-assessment/NeedsAssessmentReviewPanel | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `nanExistingProfile` | pick-list ✓ | /needs-assessments/new | already a pick-list, fed from data |
 | `nanNewProfileSite` | free text | /needs-assessments/new | a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that ask for one, and an address field that forced a governorate would lose the rest of it |

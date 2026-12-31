@@ -76,6 +76,9 @@ export async function standUpCompany(
       type: 'INSURANCE_COMPANY',
     },
   });
+  await rawPrisma.user.create({
+    data: { organizationId: id, ...SYSTEM_ACCOUNT },
+  });
   const roleId = await roleWith(id, 'GATE_E2E', codes);
   return { id, roleId };
 }
@@ -376,12 +379,16 @@ export async function removeGateFixture(
         where: { gatePolicyId: { in: gatePolicies } },
       });
       await tx.companyPolicyDraft.deleteMany(ofRequests);
+      await tx.companyChangeDraft.deleteMany({
+        where: { gatePolicyId: { in: gatePolicies } },
+      });
       await tx.gateDocument.deleteMany(ofRequests);
       await tx.gateDelivery.deleteMany({
         where: { gatePolicyId: { in: gatePolicies } },
       });
       await tx.gateRenewalNotice.deleteMany(ofRequests);
       await tx.gateChange.deleteMany(ofRequests);
+      await tx.gateCompanyNotice.deleteMany(ofRequests);
       await tx.gatePolicy.deleteMany(ofRequests);
       await tx.companyQuotationDraft.deleteMany({
         where: { gateRequestId: { in: requestIds } },

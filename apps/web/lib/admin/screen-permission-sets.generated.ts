@@ -750,6 +750,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/rfq-gate-replies': {
     labelKey: 'navRfqGateReplies',
     codes: [
+      'cancellation.create',
+      'endorsement.create',
       'rfq.insurer.update',
       'rfq.read',
     ],

@@ -703,9 +703,16 @@ model Organization {
   pricingApprovalMode                 DutySegregationMode               @default(SEGREGATED)
   pricingApprovalModeDeclaredAt       DateTime?
   pricingApprovalModeDeclaredByUserId String?
+  /// MODULE 17 (owner decision 247/5) — an insurance company's own choice: does a second person confirm
+  /// an endorsement or a cancellation before it leaves. COMBINED (one person) until it says otherwise.
+  changeApprovalMode                  DutySegregationMode               @default(COMBINED)
+  changeApprovalModeDeclaredAt        DateTime?
+  changeApprovalModeDeclaredByUserId  String?
   gateRequestsAsOffice                GateRequest[]                     @relation("GateRequestOffice")
   gateRequestsAsCompany               GateRequest[]                     @relation("GateRequestCompany")
   companyPolicyDrafts                 CompanyPolicyDraft[]
+  companyChangeDrafts                 CompanyChangeDraft[]
+  customerMessages                    CustomerMessage[]
   companyReceipts                     CompanyReceipt[]
   companyQuotationDrafts              CompanyQuotationDraft[]
   companyRequestNotes                 CompanyRequestNote[]
@@ -2436,6 +2443,7 @@ model Customer {
   mandates                   Mandate[]
   mandateWarnings            MandateWarning[]
   privacyNoticeDeliveries    PrivacyNoticeDelivery[]
+  customerMessages           CustomerMessage[]
 
   // MODULE 7
   moneyMovements MoneyMovement[]
@@ -4298,6 +4306,10 @@ model Endorsement {
   /// Module 7 item 10 — who the beneficiaries become, `[{ fullName, address }]`, written as
   /// `PolicyParty` rows when the endorsement is applied, and the customer's written notice.
   newBeneficiaries                Json?
+  /// MODULE 17 (owner decision 247/1) — the company's own notice this was recorded from. Unique, so
+  /// one notice is recorded once however often it is pressed. ⛔ Not a relation: a tenant's row names a
+  /// two-party row by its id only.
+  gateCompanyNoticeId             String?           @unique
   noticeDocumentId                String?
   noticeDocument                  Document?         @relation("EndorsementNotice", fields: [noticeDocumentId], references: [id], onDelete: Restrict)
   /// DISCARD (Class B piece 1) — raised in error, never took effect, cannot advance.
@@ -12160,6 +12172,8 @@ enum GateDocumentPurpose {
   REQUESTED_PAPER
   /// The paper of an endorsement or a cancellation, from either side.
   CHANGE_FILE
+  /// The paper of a cancellation or a change the company began itself.
+  COMPANY_NOTICE
 }
 
 enum GateDeliveryOutcome {
@@ -12219,6 +12233,7 @@ model GateRequest {
   documents           GateDocument[]
   changes             GateChange[]
   renewalNotices      GateRenewalNotice[]
+  companyNotices      GateCompanyNotice[]
 
   @@index([companyOrganizationId, state])
   @@index([officeOrganizationId])
@@ -12486,6 +12501,7 @@ model GatePolicy {
   documents      GateDocument[]
   changes        GateChange[]
   renewalNotices GateRenewalNotice[]
+  companyNotices GateCompanyNotice[]
 
   @@unique([gateRequestId, versionNumber])
   @@index([companyOrganizationId, policyNumber])
@@ -12532,6 +12548,9 @@ model GateDocument {
   gateInformationRequest   GateInformationRequest? @relation(fields: [gateInformationRequestId], references: [id], onDelete: Restrict)
   gateChangeId             String?
   gateChange               GateChange?             @relation(fields: [gateChangeId], references: [id], onDelete: Restrict)
+  /// MODULE 17 — the paper of a notice the company sent.
+  gateCompanyNoticeId      String?
+  gateCompanyNotice        GateCompanyNotice?      @relation(fields: [gateCompanyNoticeId], references: [id], onDelete: Restrict)
   fileName                 String
   contentType              String
   byteSize                 Int
@@ -12589,6 +12608,11 @@ model GateChange {
   /// Stamped by the OFFICE side once the answer is on its own endorsement.
   landedAt              DateTime?
 
+  /// MODULE 17 (owner decision 247/1) — the company began this change itself, by its notice, and the
+  /// office recorded it. The row is then born answered, with the notice's own figures.
+  gateCompanyNoticeId String?            @unique
+  gateCompanyNotice   GateCompanyNotice? @relation(fields: [gateCompanyNoticeId], references: [id], onDelete: Restrict)
+
   documents GateDocument[]
 
   @@index([gateRequestId])
@@ -12628,6 +12652,122 @@ model GateRenewalNotice {
   @@index([gatePolicyId, sentAt])
   @@index([companyOrganizationId])
   @@index([officeOrganizationId])
+}
+
+/// MODULE 17 (owner decision 247/1) — the company begins a cancellation or a change from its portal.
+/// ⛔ It changes no policy, no invoice and no movement: the office reads it and records it as its own
+/// ordinary endorsement or cancellation, or answers with a reason.
+model GateCompanyNotice {
+  id                    String                 @id @default(uuid())
+  officeOrganizationId  String
+  companyOrganizationId String
+  gateRequestId         String
+  gateRequest           GateRequest            @relation(fields: [gateRequestId], references: [id], onDelete: Restrict)
+  gatePolicyId          String
+  gatePolicy            GatePolicy             @relation(fields: [gatePolicyId], references: [id], onDelete: Restrict)
+  isCancellation        Boolean
+  direction             EndorsementType
+  changeType            String
+  /// How the company worked out what it gives back on a cancellation: short_period | pro_rata.
+  basis                 String?
+  effectiveFrom         DateTime               @db.Date
+  reason                String
+  /// The company's own number for the endorsement, where it has given it one.
+  endorsementNumber     String?
+  /// Always positive, `direction` says which way; zero where no money moves.
+  premium               Decimal                @db.Decimal(18, 3)
+  taxes                 Decimal                @db.Decimal(18, 3)
+  fees                  Decimal                @db.Decimal(18, 3)
+  total                 Decimal                @db.Decimal(18, 3)
+  /// `{ limits, sumsInsured, namedPerils, extensions }` after the change, or null when they stay.
+  newCoverage           Json?
+  sentAt                DateTime               @default(now())
+  sentByUserId          String
+  sentByName            String?
+  state                 GateCompanyNoticeState @default(SENT)
+  /// Stamped by the OFFICE side.
+  answeredAt            DateTime?
+  answeredByName        String?
+  declineReason         String?
+
+  documents GateDocument[]
+  change    GateChange?
+
+  @@index([gateRequestId])
+  @@index([companyOrganizationId, state])
+  @@index([officeOrganizationId, state])
+}
+
+/// MODULE 17 (owner decision 247/5) — where a company chose that a second person confirms: what the first
+/// one wrote, waiting for the other. The company's own row; the office learns of it when it is sent.
+model CompanyChangeDraft {
+  id               String                  @id @default(uuid())
+  organizationId   String                  @default(dbgenerated())
+  organization     Organization            @relation(fields: [organizationId], references: [id])
+  gatePolicyId     String
+  /// The office's change being confirmed. Null where the draft is a notice the company begins.
+  gateChangeId     String?
+  /// What was written, as the act takes it (`AnswerChangeDto` or `CompanyNoticeDto`).
+  form             Json
+  paperDocumentId  String?
+  preparedByUserId String
+  preparedByName   String?
+  preparedAt       DateTime                @default(now())
+  state            CompanyChangeDraftState @default(WAITING)
+  decidedAt        DateTime?
+  decidedByUserId  String?
+  decidedByName    String?
+  returnReason     String?
+  /// Whoever wrote it read why it came back.
+  returnSeenAt     DateTime?
+
+  @@index([organizationId, state])
+  @@index([gatePolicyId])
+}
+
+/// MODULE 17 (owner decision 247/3, and item 7) — every message to a customer, written «قيد الإرسال»
+/// before it leaves. One whose result was never written may have reached him, and is asked about before it
+/// is sent again. ⛔ No address and no text: who, what about, when, and what became of it.
+model CustomerMessage {
+  id              String               @id @default(uuid())
+  organizationId  String               @default(dbgenerated())
+  organization    Organization         @relation(fields: [organizationId], references: [id])
+  customerId      String
+  customer        Customer             @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  /// The template's own name (`email-templates.ts`).
+  kind            String
+  /// The record it is about, so that a second press finds the first message.
+  aboutEntityType String
+  aboutEntityId   String
+  state           CustomerMessageState @default(SENDING)
+  claimedAt       DateTime             @default(now())
+  settledAt       DateTime?
+  /// Set by whoever was asked «it may have arrived» and chose to send again.
+  answeredAt      DateTime?
+  sentByUserId    String
+  sentByNameShown String
+
+  @@index([organizationId, claimedAt])
+  @@index([customerId])
+  @@index([aboutEntityId, kind])
+}
+
+enum GateCompanyNoticeState {
+  SENT
+  RECORDED
+  DECLINED
+}
+
+enum CompanyChangeDraftState {
+  WAITING
+  SENT
+  RETURNED
+}
+
+enum CustomerMessageState {
+  SENDING
+  SENT
+  FAILED
 }
 
 /// The policy being typed, the company's own until it is issued. One per request, and it stays after

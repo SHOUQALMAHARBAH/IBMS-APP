@@ -194,6 +194,8 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   gate_request_new: 'homeActGateRequestNew',
   gate_reply_received: 'homeActGateReplyReceived',
   gate_transfer_new: 'homeActGateTransferNew',
+  gate_change_to_confirm: 'homeActGateChangeToConfirm',
+  company_notice_new: 'homeActCompanyNoticeNew',
   suspicion_report_new: 'homeActSuspicionReportNew',
   staff_acts_after_term: 'm16oHomeActAfterTerm',
   erasure_waiting: 'm11HomeActErasureWaiting',

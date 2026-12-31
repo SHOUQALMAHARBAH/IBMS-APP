@@ -91,7 +91,11 @@ export function canReach(
   );
 }
 
-export const HOME: Destination = { href: '/', labelKey: 'navHome', icon: 'layout' };
+export const HOME: Destination = {
+  href: '/',
+  labelKey: 'navHome',
+  icon: 'layout',
+};
 
 /** Declaration order is the DEFAULT group order, used by any role without an
  *  entry in NAV_ORDER_BY_ROLE. */
@@ -100,7 +104,12 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     labelKey: 'navGroupNewBusiness',
     icon: 'plus',
     items: [
-      { href: '/leads', icon: 'flag', labelKey: 'navLeads', permissions: ['lead.list.read'] },
+      {
+        href: '/leads',
+        icon: 'flag',
+        labelKey: 'navLeads',
+        permissions: ['lead.list.read'],
+      },
       {
         href: '/prospects',
         icon: 'target',
@@ -168,7 +177,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         href: '/rfq-gate-replies',
         icon: 'gate-reply',
         labelKey: 'navRfqGateReplies',
-        permissions: ['rfq.read', 'rfq.insurer.update'],
+        // The last two: what a company began itself, for whoever records it (module 17).
+        permissions: [
+          'rfq.read',
+          'rfq.insurer.update',
+          'endorsement.create',
+          'cancellation.create',
+        ],
       },
       /*
        * MODULE 6 PART 3 — the formal applications and the cover notes, after the request for
@@ -328,7 +343,12 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // operational claims screen to sit beside; the operational screen now
       // exists, and it belongs next to the policy a claim is made against —
       // Policy -> Claims -> Renewals is the lifecycle order.
-      { href: '/claims', icon: 'alert', labelKey: 'navClaims', permissions: ['claim.read'] },
+      {
+        href: '/claims',
+        icon: 'alert',
+        labelKey: 'navClaims',
+        permissions: ['claim.read'],
+      },
       {
         // Module 8 items 3 and 10 — the means the office uses, and the kinds whose premium is not collected.
         href: '/settings/money',
@@ -463,41 +483,41 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         icon: 'coins',
         labelKey: 'navCommissionRates',
         /*
-     * ROW 30 — NARROWED 2026-11-06 (module 0-c batch 6).
-     *
-     * This was an ANY-OF of `commission-rate.manage` and `financial-report.view`, while
-     * `app/(app)/commission/page.tsx:49` requires `commission-rate.manage` alone and renders a
-     * permission refusal otherwise. So anybody holding only `financial-report.view` saw
-     * "Commission rates" in their sidebar and was refused on arrival — a link whose only
-     * function was to tell somebody no.
-     *
-     * Narrowed to the code the SCREEN enforces, never widened to match the link: the directive's
-     * rule is that a control a role cannot use does not exist on their screen, and widening the
-     * screen would have granted the rate table to every reader of the financial report.
-     *
-     * ⚠️ WIDENED AGAIN 2026-11-30 (owner decision 167/7), and the narrowing above still holds: the
-     * second code is the one the ROUTE now accepts for the two GET routes, so this is still «the
-     * code the screen enforces» — there are two of them. The screen's own `canManage` already
-     * gated the form separately, so a read-code holder sees the table and no «add» form.
-     *
-     * 🔴 AND WIDENED A THIRD TIME 2026-12-05 (owner decision 192/7 · closure B item 39). Her item
-     * reads «لا يصل وحده إلى «حساب العمولة»» — the FINANCE officer could not reach it. MEASURED:
-     * `commission.calculate` and `commission.reconcile` are FINANCE_COLLECTIONS_OFFICER's and
-     * neither `commission-rate` code is, so the role that computes commission could not open the
-     * governed table it computes at.
-     *
-     * ⛔ STILL «the codes the screen enforces», which is what keeps the 2026-11-06 narrowing
-     * intact: the api's two GET routes accept the same four, and `canManage` still gates the
-     * «add» form on the manage code alone — so Finance sees the table and cannot alter it, which
-     * is `roles-and-segregation-of-duties.md`'s own rule. ⛔ A ROUTE WIDENING, NEVER A GRANT
-     * (decision 170 ruling 2): no role received a code.
-     */
-    permissions: [
-      'commission-rate.manage',
-      'commission-rate.read',
-      'commission.calculate',
-      'commission.reconcile',
-    ],
+         * ROW 30 — NARROWED 2026-11-06 (module 0-c batch 6).
+         *
+         * This was an ANY-OF of `commission-rate.manage` and `financial-report.view`, while
+         * `app/(app)/commission/page.tsx:49` requires `commission-rate.manage` alone and renders a
+         * permission refusal otherwise. So anybody holding only `financial-report.view` saw
+         * "Commission rates" in their sidebar and was refused on arrival — a link whose only
+         * function was to tell somebody no.
+         *
+         * Narrowed to the code the SCREEN enforces, never widened to match the link: the directive's
+         * rule is that a control a role cannot use does not exist on their screen, and widening the
+         * screen would have granted the rate table to every reader of the financial report.
+         *
+         * ⚠️ WIDENED AGAIN 2026-11-30 (owner decision 167/7), and the narrowing above still holds: the
+         * second code is the one the ROUTE now accepts for the two GET routes, so this is still «the
+         * code the screen enforces» — there are two of them. The screen's own `canManage` already
+         * gated the form separately, so a read-code holder sees the table and no «add» form.
+         *
+         * 🔴 AND WIDENED A THIRD TIME 2026-12-05 (owner decision 192/7 · closure B item 39). Her item
+         * reads «لا يصل وحده إلى «حساب العمولة»» — the FINANCE officer could not reach it. MEASURED:
+         * `commission.calculate` and `commission.reconcile` are FINANCE_COLLECTIONS_OFFICER's and
+         * neither `commission-rate` code is, so the role that computes commission could not open the
+         * governed table it computes at.
+         *
+         * ⛔ STILL «the codes the screen enforces», which is what keeps the 2026-11-06 narrowing
+         * intact: the api's two GET routes accept the same four, and `canManage` still gates the
+         * «add» form on the manage code alone — so Finance sees the table and cannot alter it, which
+         * is `roles-and-segregation-of-duties.md`'s own rule. ⛔ A ROUTE WIDENING, NEVER A GRANT
+         * (decision 170 ruling 2): no role received a code.
+         */
+        permissions: [
+          'commission-rate.manage',
+          'commission-rate.read',
+          'commission.calculate',
+          'commission.reconcile',
+        ],
       },
       {
         href: '/payment-channels',
@@ -719,7 +739,12 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
           'mandate-text.publish',
         ],
       },
-      { href: '/dsr', icon: 'person-question', labelKey: 'navDsr', permissions: ['dsr.log'] },
+      {
+        href: '/dsr',
+        icon: 'person-question',
+        labelKey: 'navDsr',
+        permissions: ['dsr.log'],
+      },
       {
         href: '/retention-disposal',
         icon: 'archive',

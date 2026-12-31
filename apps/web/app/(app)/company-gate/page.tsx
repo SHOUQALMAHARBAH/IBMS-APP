@@ -29,6 +29,7 @@ import {
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { CompanyCardPane } from '../../../components/gate/CompanyCardPane';
+import { CompanyChangeDrafts } from '../../../components/gate/CompanyChangeDrafts';
 import { CompanyChanges } from '../../../components/gate/CompanyChanges';
 import { CompanyFiguresPane } from '../../../components/gate/CompanyFiguresPane';
 import { CompanyIssuedPolicies } from '../../../components/gate/CompanyIssuedPolicies';
@@ -101,17 +102,19 @@ function CompanyGateScreen() {
       'gate.quotation.prepare',
       'gate.quotation.approve',
     ]);
+  const canSeeChangeMode = canDeclare || canIssue;
 
   // A bell's item opens the tab it speaks of, also on a screen that is open already.
   const address = useSearchParams();
   const [picked, setPane] = usePickedSinceArrival<Pane>();
+  /** What the last answer came to, and how many were written: the list beside it is read again. */
+  const [said, setSaid] = useState<string | null>(null);
+  const [written, setWritten] = useState(0);
   const pane: Pane =
     picked ??
-    (address.get('pane') === 'transfers'
-      ? 'transfers'
-      : address.get('pane') === 'changes'
-        ? 'changes'
-        : 'requests');
+    // Checked against the reader's own tabs below.
+    (address.get('pane') as Pane | null) ??
+    'requests';
   const [rows, setRows] = useState<CompanyGateListRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [stage, setStage] = useState<string>(ALL);
@@ -224,7 +227,7 @@ function CompanyGateScreen() {
     ...(canFigures
       ? [{ key: 'figures', label: t('m19CoTabFigures'), count: null }]
       : []),
-    ...(canSeeMode
+    ...(canSeeMode || canSeeChangeMode
       ? [{ key: 'pricing', label: t('m19CoTabPricing'), count: null }]
       : []),
     ...(canCard
@@ -349,7 +352,10 @@ function CompanyGateScreen() {
           loadError={bookError}
           canReceive={canReceive}
           canNotify={canNotify}
+          canIssue={canIssue}
+          canOpenMedical={canOpenMedical}
           onRows={setBook}
+          onReload={loadBook}
         />
       ) : (
         <>
@@ -374,6 +380,12 @@ function CompanyGateScreen() {
             }
           />
           {strip}
+          {activePane === 'changes' ? (
+            <>
+              {said ? <p role="status">{said}</p> : null}
+              <CompanyChangeDrafts version={written} onSent={loadBook} />
+            </>
+          ) : null}
           {activePane === 'changes' ? (
             bookError ? (
               <ErrorState title={bookError} />
@@ -404,7 +416,11 @@ function CompanyGateScreen() {
                 canAnswer={canIssue}
                 canOpen={canIssue}
                 canOpenMedical={canOpenMedical}
-                onAnswered={loadBook}
+                onAnswered={async (done) => {
+                  setSaid(done);
+                  setWritten((n) => n + 1);
+                  await loadBook();
+                }}
               />
             )
           ) : null}
@@ -417,7 +433,11 @@ function CompanyGateScreen() {
           ) : null}
           {activePane === 'card' ? <CompanyCardPane /> : null}
           {activePane === 'pricing' ? (
-            <CompanyPricingModePane canDeclare={canDeclare} />
+            <CompanyPricingModePane
+              canDeclare={canDeclare}
+              canSeePricing={canSeeMode}
+              canSeeChanges={canSeeChangeMode}
+            />
           ) : null}
         </>
       )}

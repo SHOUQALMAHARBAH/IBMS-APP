@@ -11,9 +11,12 @@ import { PolicyModule } from '../policy/policy.module';
 import { RenewalService } from '../renewal/renewal.service';
 import { RenewalModule } from '../renewal/renewal.module';
 import { RfqModule } from '../rfq/rfq.module';
+import { CompanyNoticeRepository } from '../../repositories/company-notice.repository';
 import { DocumentRepository } from '../../repositories/document.repository';
 import { GatePolicyRepository } from '../../repositories/gate-policy.repository';
 import { GateTransferRepository } from '../../repositories/gate-transfer.repository';
+import { CompanyNoticeService } from './company-notice.service';
+import { CompanySecondPersonService } from './company-second-person.service';
 import { GateBookService } from './gate-book.service';
 import { GateChangeService } from './gate-change.service';
 import { GateDeliveryService } from './gate-delivery.service';
@@ -53,6 +56,9 @@ import { GateTransferService } from './gate-transfer.service';
     GateChangeService,
     GateBookService,
     GateTransferService,
+    CompanyNoticeRepository,
+    CompanyNoticeService,
+    CompanySecondPersonService,
   ],
 })
 export class GatePolicyModule implements OnModuleInit {

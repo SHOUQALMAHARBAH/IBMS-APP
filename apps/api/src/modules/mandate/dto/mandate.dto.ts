@@ -1,5 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
   ArrayMaxSize,
   ArrayNotEmpty,
   IsArray,
@@ -69,6 +70,13 @@ export class MandatePaperDto extends MandateTermsDto {
 
   @Matches(ID_LIST_SHAPE)
   lineIds!: string;
+}
+
+export class SendMandateLinkDto {
+  /** The last one may have reached the customer, and the employee sends another knowing that. */
+  @IsOptional()
+  @IsBoolean()
+  evenIfArrived?: boolean;
 }
 
 export class WithdrawMandateDto {

@@ -19,6 +19,8 @@ import {
   AnswerChangeDto,
   AnswerTransferDto,
   CompanyCardDto,
+  CompanyNoticeDto,
+  DeclareChangeModeDto,
   GateReasonDto,
   IssuePolicyDto,
   RecordReceiptDto,
@@ -27,8 +29,8 @@ import {
   SendAgainDto,
   TransfersQueryDto,
 } from './dto/gate-policy.dto';
+import { CompanySecondPersonService } from './company-second-person.service';
 import { GateBookService } from './gate-book.service';
-import { GateChangeService } from './gate-change.service';
 import { GateIssueService } from './gate-issue.service';
 import { GateTransferService } from './gate-transfer.service';
 import { fileAnswer } from './gate-file-answer';
@@ -42,10 +44,10 @@ import { fileAnswer } from './gate-file-answer';
 export class GatePolicyCompanyController {
   constructor(
     private readonly issuing: GateIssueService,
-    private readonly changes: GateChangeService,
     private readonly book: GateBookService,
     private readonly documents: GateDocumentService,
     private readonly transfers: GateTransferService,
+    private readonly secondPerson: CompanySecondPersonService,
   ) {}
 
   @RequirePermissions('gate.policy.issue', 'gate.request.read')
@@ -113,7 +115,65 @@ export class GatePolicyCompanyController {
     @Body() dto: AnswerChangeDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.changes.answer(id, dto, user);
+    return this.secondPerson.answer(id, dto, user);
+  }
+
+  /** MODULE 17 — the company begins a cancellation or a change of a policy it issued. */
+  @RequirePermissions('gate.policy.issue')
+  @Post('policies/:id/change-notices')
+  beginChange(
+    @Param('id') id: string,
+    @Body() dto: CompanyNoticeDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.secondPerson.begin(id, dto, user);
+  }
+
+  /** What waits at the company for its second person, where it chose to have one. */
+  @RequirePermissions('gate.policy.issue')
+  @Get('change-drafts')
+  changeDrafts(@CurrentUser() user: AuthenticatedUser) {
+    return this.secondPerson.waiting(user);
+  }
+
+  @RequirePermissions('gate.policy.issue')
+  @Post('change-drafts/:id/confirmation')
+  confirmDraft(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.secondPerson.confirm(id, user);
+  }
+
+  @RequirePermissions('gate.policy.issue')
+  @Post('change-drafts/:id/return')
+  returnDraft(
+    @Param('id') id: string,
+    @Body() dto: GateReasonDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.secondPerson.giveBack(id, dto.reason, user);
+  }
+
+  @RequirePermissions('gate.policy.issue')
+  @Post('change-drafts/:id/seen')
+  sawReturn(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.secondPerson.seen(id, user);
+  }
+
+  @RequirePermissions('gate.pricing-mode.declare', 'gate.policy.issue')
+  @Get('change-mode')
+  changeMode(@CurrentUser() user: AuthenticatedUser) {
+    return this.secondPerson.mode(user);
+  }
+
+  @RequirePermissions('gate.pricing-mode.declare')
+  @Post('change-mode')
+  declareChangeMode(
+    @Body() dto: DeclareChangeModeDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.secondPerson.declareMode(dto.mode, user);
   }
 
   /** Items 8 and 12 — the policies this company issued, by the day they end. */

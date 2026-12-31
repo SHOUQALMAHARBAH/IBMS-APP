@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { formatDateTime } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { FormErrors } from '../../lib/i18n/use-field-errors';
 import {
@@ -34,6 +35,7 @@ export function EndNoticeMessage({
   head,
   errors,
   busy,
+  cutOff,
   onSend,
 }: {
   policyId: string;
@@ -42,9 +44,11 @@ export function EndNoticeMessage({
   head: ReactNode;
   errors: FormErrors;
   busy: boolean;
-  onSend: (body: string) => Promise<void>;
+  /** The one just sent was cut off: he may have it. */
+  cutOff: boolean;
+  onSend: (body: string, evenIfArrived: boolean) => Promise<void>;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { user } = useAuth();
   const [message, setMessage] = useState<PolicyEndMessage | null>(null);
   const [body, setBody] = useState('');
@@ -101,12 +105,16 @@ export function EndNoticeMessage({
         }
       : null;
 
+  // 247/3 — «تقول الشاشة إن الرسالة ربما وصلت، وتسأل قبل إرسالها ثانية.»
+  const earlier = message.mayHaveArrived ?? null;
+  const again = cutOff || earlier !== null;
+
   return (
     <ActForm
       labels={{ body: t('m18kSendBody') }}
       serverError={errors.fieldError}
-      onValidSubmit={() => onSend(body.trim())}
-      submitLabel={t('m18kTellSend')}
+      onValidSubmit={() => onSend(body.trim(), again)}
+      submitLabel={t(again ? 'm17MsgSendAgain' : 'm18kTellSend')}
       busyLabel={t('commonWorking')}
       busy={busy}
       blockedReason={missing?.sentence ?? null}
@@ -116,6 +124,21 @@ export function EndNoticeMessage({
     >
       {head}
       <p style={rrQuietStyle}>{t('m18kSendIntro')}</p>
+      {again ? (
+        <Note tone="warning" data-testid="renewal-send-may-have-arrived">
+          {earlier !== null ? (
+            <>
+              <bdi>
+                {t('m17MsgCutOff', {
+                  الموظف: earlier.byName,
+                  الوقت: formatDateTime(earlier.at, language),
+                })}
+              </bdi>{' '}
+            </>
+          ) : null}
+          <strong>{t('m17MsgAgainQuestion')}</strong>
+        </Note>
+      ) : null}
       {missing ? (
         <Note tone="warning" data-testid="renewal-send-missing">
           {missing.sentence}

@@ -45,12 +45,16 @@ export function OfficeChangeAnswer({
       ) : (
         <>
           <p>
-            {t('m19OiChangeConfirmed', {
-              الرقم: ltrIsolate(change.endorsementNumber ?? ''),
-              التاريخ: change.issuedOn
-                ? formatDate(change.issuedOn, language)
-                : '',
-            })}
+            {change.gateCompanyNoticeId
+              ? t('m17CnRecordedLine', {
+                  التاريخ: formatDate(change.effectiveFrom, language),
+                })
+              : t('m19OiChangeConfirmed', {
+                  الرقم: ltrIsolate(change.endorsementNumber ?? ''),
+                  التاريخ: change.issuedOn
+                    ? formatDate(change.issuedOn, language)
+                    : '',
+                })}
           </p>
           <p style={contractQuietStyle}>
             {change.direction === 'POSITIVE'

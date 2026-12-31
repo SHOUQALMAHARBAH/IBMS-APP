@@ -437,6 +437,8 @@ export class EndorsementService {
     policyId: string,
     dto: CreateEndorsementDto,
     actor: AuthenticatedUser,
+    /** MODULE 17 — recorded from the company's own notice, and never from the browser. */
+    gateCompanyNoticeId: string | null = null,
   ): Promise<EndorsementView> {
     /*
      * ز.١ — AN ENDORSEMENT THAT INCREASES COVER, and only that one.
@@ -525,6 +527,7 @@ export class EndorsementService {
       newBeneficiaries,
       noticePaperId: dto.noticePaperId ?? null,
       issuedUnderStudyLicenseId: stamp.issuedUnderStudyLicenseId,
+      gateCompanyNoticeId,
     });
 
     await this.safeAudit({
@@ -542,6 +545,7 @@ export class EndorsementService {
     policyId: string,
     dto: CreateCancellationDto,
     actor: AuthenticatedUser,
+    gateCompanyNoticeId: string | null = null,
   ): Promise<EndorsementView> {
     const policy = await this.loadVisiblePolicy(policyId, actor);
     if (policy.status !== 'ACTIVE') {
@@ -654,6 +658,7 @@ export class EndorsementService {
              `LICENCE_UNGATED_ACTS`, it continues in all three states, and it is not an
              issuance act — so there is no gap for it to have been issued in. */
           issuedUnderStudyLicenseId: null,
+          gateCompanyNoticeId,
         },
         {
           reason: dto.reason,

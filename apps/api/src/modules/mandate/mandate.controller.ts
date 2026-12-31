@@ -23,6 +23,7 @@ import {
   MandatePaperDto,
   MandateStandingQuery,
   RequestMandateDto,
+  SendMandateLinkDto,
   WithdrawMandateDto,
   WriteMandateReasonDto,
 } from './dto/mandate.dto';
@@ -121,8 +122,12 @@ export class MandateController {
 
   @RequirePermissions('mandate.request')
   @Post(':id/link')
-  sendAgain(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
-    return this.mandates.sendAgain(id, user);
+  sendAgain(
+    @Param('id') id: string,
+    @Body() dto: SendMandateLinkDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.mandates.sendAgain(id, user, dto.evenIfArrived);
   }
 
   @RequirePermissions('mandate.request')

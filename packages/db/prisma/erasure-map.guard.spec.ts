@@ -74,6 +74,8 @@ const THE_COMPANYS_OWN: ReadonlySet<string> = new Set([
   "GateTransferLine",
   "GateTransferAnswer",
   "GateRenewalNotice",
+  "GateCompanyNotice",
+  "CompanyChangeDraft",
   "CompanyPolicyDraft",
   "CompanyReceipt",
 ]);
@@ -156,7 +158,8 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
      ScreeningHoldRelease.conditions ScreeningHoldRelease.workflow
      ScreeningOperationWarning.entityType ScreeningOperationWarning.conditions
      SuspicionReportEvent.kind MandateLink.sendOutcome MandateWarning.entityType
-     PrivacyNoticeDelivery.channel RecordHistoryText.entityType RecordHistoryText.field
+     PrivacyNoticeDelivery.channel CustomerMessage.kind CustomerMessage.aboutEntityType
+     RecordHistoryText.entityType RecordHistoryText.field
      RetentionExtension.consentDuration DataSubjectRequestOutcome.outcome
      MoneyMovement.currency MoneyMovement.rateSource Invoice.insurerShareRule Voucher.means
      PolicyContractContent.inceptionTime
@@ -181,6 +184,7 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
      SuspicionReport.unitNotifiedBy Mandate.officeNameShown Mandate.createdByNameShown
      MandateEvent.actorNameShown MandateWarning.recordedByNameShown
      MandateWarning.reasonByNameShown PrivacyNoticeDelivery.sentByNameShown
+     CustomerMessage.sentByNameShown
      PolicyContractContent.insurerAddress PaymentChannel.bankName Cheque.bankName Adjuster.name Adjuster.firm Adjuster.licenceNumber`,
   ),
   ...list(

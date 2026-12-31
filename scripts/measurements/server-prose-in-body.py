@@ -431,7 +431,14 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "DOM element ids for `aria-describedby`. Built by this component, never from the api.",
         ),
     },
-    os.path.join("components", "gate", "CompanyChanges.tsx"): {
+    os.path.join("components", "gate", "CompanyIssuedPolicies.tsx"): {
+        "p.companyNotices": (
+            VOCABULARY,
+            "The company's own notices, each drawn through NoticeCard with its state, day and figures "
+            "from the web's dictionary, and its reason in the words the company typed.",
+        ),
+    },
+    os.path.join("components", "gate", "NoticeFacts.tsx"): {
         "list.items": (
             VOCABULARY,
             "The perils and extensions an office asks an insurance company to add or remove, in the "

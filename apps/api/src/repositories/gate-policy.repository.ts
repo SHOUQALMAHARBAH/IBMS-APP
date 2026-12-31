@@ -85,8 +85,35 @@ const CHANGE_SELECT = {
   refusalReason: true,
   answeredAt: true,
   answeredByName: true,
+  /** MODULE 17 — the company began it, and the office recorded it from this notice. */
+  gateCompanyNoticeId: true,
   documents: { orderBy: { uploadedAt: 'asc' }, select: GATE_DOCUMENT_SELECT },
 } as const satisfies Prisma.GateChangeSelect;
+
+/** What a company began, as both sides read it. */
+export const COMPANY_NOTICE_SELECT = {
+  id: true,
+  gatePolicyId: true,
+  isCancellation: true,
+  direction: true,
+  changeType: true,
+  basis: true,
+  effectiveFrom: true,
+  reason: true,
+  endorsementNumber: true,
+  premium: true,
+  taxes: true,
+  fees: true,
+  total: true,
+  newCoverage: true,
+  sentAt: true,
+  sentByName: true,
+  state: true,
+  answeredAt: true,
+  answeredByName: true,
+  declineReason: true,
+  documents: { orderBy: { uploadedAt: 'asc' }, select: GATE_DOCUMENT_SELECT },
+} as const satisfies Prisma.GateCompanyNoticeSelect;
 
 const NOTICE_SELECT = {
   id: true,
@@ -479,6 +506,10 @@ export class GatePolicyRepository {
           },
         },
         changes: { orderBy: { sentAt: 'asc' }, select: CHANGE_SELECT },
+        companyNotices: {
+          orderBy: { sentAt: 'desc' },
+          select: COMPANY_NOTICE_SELECT,
+        },
       },
     });
     return rows.map(
@@ -544,6 +575,14 @@ export class GatePolicyRepository {
       where: { gateRequestId },
       orderBy: { sentAt: 'asc' },
       select: { ...CHANGE_SELECT, officeEndorsementId: true },
+    });
+  }
+
+  companyNoticesOf(gateRequestId: string) {
+    return this.db.gateCompanyNotice.findMany({
+      where: { gateRequestId },
+      orderBy: { sentAt: 'desc' },
+      select: COMPANY_NOTICE_SELECT,
     });
   }
 

@@ -31,6 +31,7 @@ export const PATH_TO_CUSTOMER: Readonly<Record<string, readonly string[]>> = {
   CrossSellOpportunity: ['customer'],
   CustomerDeparture: ['customer'],
   CustomerFeedback: ['customer'],
+  CustomerMessage: ['customer'],
   CustomerPepDeclaration: ['customer'],
   CustomerScreeningNotDoneReason: ['customer'],
   InsuranceProgram: ['riskProfile', 'customer'],

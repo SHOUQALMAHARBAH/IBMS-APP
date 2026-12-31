@@ -441,16 +441,19 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # 254 -> 255 THE NEXT DAY (MODULE 8): `UnsavedPaper`, a paper uploaded for a form and not saved with it.
 # 255 -> 256 (LEFT FROM MODULE 18, OWNER DECISION 243/3): `RenewalStatement`.
 # 256 -> 258 (MODULE 19 PART 2): `CompanyPolicyDraft` and `CompanyReceipt`, an insurance company's own.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 258   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 258 -> 260 (MODULE 17): `CompanyChangeDraft`, a change waiting for the company's second person, and
+# `CustomerMessage`, a message to a customer written before it leaves (owner decision 247).
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 260   "$(psql_scratch "$TENANT_TABLES_SQL")"
 # 🔴 MODULE 19 ITEM 7 — THE TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
 # office AND the company and is readable by either; nothing else in this database is. So each
 # must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant
 # table — and the count is pinned, so another cannot arrive without this line moving.
 # 6 -> 11 (PART 2): `GatePolicy`, `GateDelivery`, `GateDocument`, `GateChange`, `GateRenewalNotice`.
-# 11 -> 14 (MODULE 17, OWNER DECISION 247/2): `GateTransfer`, `GateTransferLine`, `GateTransferAnswer`.
-check "two-party gate tables with RLS ENABLEd, FORCEd and a policy" 14 \
+# 11 -> 15 (MODULE 17, OWNER DECISION 247): `GateTransfer`, `GateTransferLine`, `GateTransferAnswer`
+# and `GateCompanyNotice`.
+check "two-party gate tables with RLS ENABLEd, FORCEd and a policy" 15 \
   "$(psql_scratch 'SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = '"'"'public'"'"' WHERE c.relkind = '"'"'r'"'"' AND c.relrowsecurity AND c.relforcerowsecurity AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid) AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = '"'"'officeOrganizationId'"'"' AND NOT a.attisdropped) AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = '"'"'companyOrganizationId'"'"' AND NOT a.attisdropped)')"
-check "two-party gate tables found at all" 14 \
+check "two-party gate tables found at all" 15 \
   "$(psql_scratch 'SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = '"'"'public'"'"' WHERE c.relkind = '"'"'r'"'"' AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = '"'"'officeOrganizationId'"'"' AND NOT a.attisdropped) AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = '"'"'companyOrganizationId'"'"' AND NOT a.attisdropped)')"
 check "the one-provider partial unique still carries its WHERE" 1 \
   "$(psql_scratch 'SELECT count(*) FROM pg_indexes WHERE indexname = '"'"'Organization_one_provider'"'"' AND indexdef ILIKE '"'"'%WHERE%'"'"'')"
