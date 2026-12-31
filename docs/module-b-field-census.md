@@ -13,8 +13,8 @@ forty-five fields. A list shorter than the message it came from goes green about
 | figure | count |
 |---|---|
 | text controls on screens | 779 |
-| distinct fields | 572 |
-| decided `pick-list ✓` (done) | 193 |
+| distinct fields | 571 |
+| decided `pick-list ✓` (done) | 192 |
 | decided `pick-list` (owed) | 1 |
 | decided `free text` | 377 |
 | **undecided** | **0** |
@@ -424,7 +424,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m7ContentRisks` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
 | `m7ContentSubject` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
 | `m7ContentTime` | free text | components/gate/CompanyPolicyForm · components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
-| `m7IipPolicy` | pick-list ✓ | components/finance/InvoiceIssuePanel | already a pick-list, fed from data |
 | `m7InsColAmount` | free text | components/cheque/ChequeForm · components/refund/ClaimMoneyBoard · components/refund/RefundBoard · components/trust-account/PapersTab … | a figure or a number copied from the paper in the employee's hand: the amount on a cheque, on a payment or on the insurer's credit, the bank's own reference, and the share of a beneficiary as the customer gave it. A closed set of any of them would be this product inventing it. |
 | `m7InsCount` | pick-list ✓ | components/finance/InvoiceIssueForm | already a pick-list, fed from data |
 | `m7InsSplitReason` | free text | components/finance/InvoiceIssueForm | module 7 item 5: what the insurer's own invoice adds to the premium, and why a compulsory motor policy is paid in parts; the number of parts is chosen from a list. |

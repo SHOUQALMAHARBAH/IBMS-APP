@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
+import { Prisma } from '@ibms/db';
 import { rawPrisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
 import {
@@ -41,6 +42,7 @@ let app: INestApplication<App>;
 let go: GateJourney;
 let office: Actor;
 let desk: Actor;
+let finance: Actor;
 let underwriter: Actor;
 let issuer: Actor;
 let stranger: Actor;
@@ -97,6 +99,12 @@ beforeAll(async () => {
       'renewal.manage',
     ]),
     'm19a-d',
+  );
+  finance = await userIn(
+    app,
+    OFFICE,
+    await roleWith(OFFICE, 'FIN', ['invoice.create']),
+    'm19a-f',
   );
   underwriter = await userIn(app, COMPANY, company.roleId, 'm19a-u');
   issuer = await userIn(app, COMPANY, company.roleId, 'm19a-i');
@@ -215,6 +223,53 @@ describe('item 7 — a change and a cancellation go through the same path', () =
       .get(`/rfq-gate/office-policies/${j.policyId}`, office)
       .expect(200);
     expect(page.body).toMatchObject({ dueFromChanges: '118' });
+
+    // Module 14 (owner decision 250/1) — once applied, the change waits for its own invoice, and that invoice
+    // carries the company's three figures: whatever the office sends for the tax and the fees.
+    const waits = async () =>
+      (
+        (await go.get('/invoices/endorsements-to-invoice', finance).expect(200))
+          .body as { items: { id: string; statedByCompany: object | null }[] }
+      ).items.find((row) => row.id === id);
+    expect(await waits()).toBeUndefined();
+    await go
+      .post(`/endorsements/${id}/calculate-adjustment`, office, {
+        premiumAmount: '100.000',
+      })
+      .expect(was201);
+    await go.post(`/endorsements/${id}/apply`, office, {}).expect(was201);
+    expect(await waits()).toMatchObject({
+      statedByCompany: { taxes: '16.000', fees: '2.000' },
+    });
+    const billed = await go
+      .post('/invoices', finance, {
+        policyId: j.policyId,
+        endorsementId: id,
+        dueDate: inDays(30),
+        taxAmount: '1.000',
+        feesAmount: '7.000',
+      })
+      .expect(was201);
+    const { id: invoiceId } = billed.body as { id: string };
+    expect(
+      await rawPrisma.invoice.findUniqueOrThrow({
+        where: { id: invoiceId },
+        select: {
+          endorsementId: true,
+          premiumAmount: true,
+          taxAmount: true,
+          feesAmount: true,
+          totalAmount: true,
+        },
+      }),
+    ).toEqual({
+      endorsementId: id,
+      premiumAmount: new Prisma.Decimal(100),
+      taxAmount: new Prisma.Decimal(16),
+      feesAmount: new Prisma.Decimal(2),
+      totalAmount: new Prisma.Decimal(118),
+    });
+    expect(await waits()).toBeUndefined();
   });
 
   it('a cancellation goes the same way, refused with a reason or confirmed; the office learns either by itself', async () => {

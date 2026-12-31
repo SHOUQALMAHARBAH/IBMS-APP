@@ -21,7 +21,7 @@ import {
   type PremiumReceiptOutcome,
 } from './invoice.repository';
 import type { DeclaredActRow } from './declared-act.repository';
-import { undoPaymentByCheque, type ReturnedPayment } from './returned-payment';
+import { undoPayment, type UndonePaper } from './returned-payment';
 
 /** ⛔ A returned cheque the office wrote waits for nothing: what it paid waits, on its own screen. */
 const IN_STATE: Record<ChequeListState, Prisma.ChequeWhereInput> = {
@@ -333,7 +333,7 @@ export class ChequeRepository {
         outcome: 'moved';
         receipt: PremiumReceiptOutcome | null;
         /** What the office had paid by it, owed again. */
-        undone: ReturnedPayment | null;
+        undone: UndonePaper | null;
       }
     | { outcome: 'moved_by_another' }
     | { outcome: 'receipt_refused'; receipt: PremiumReceiptOutcome }
@@ -360,9 +360,9 @@ export class ChequeRepository {
       }
       const undone =
         input.to === 'RETURNED' && now.direction === 'OUTGOING' && now.voucherId
-          ? await undoPaymentByCheque(tx, {
+          ? await undoPayment(tx, {
               voucherId: now.voucherId,
-              returnedOn: input.occurredOn,
+              on: input.occurredOn,
               byUserId: input.byUserId,
             })
           : null;

@@ -126,6 +126,13 @@ export class InvoiceController {
     return this.invoices.policiesToInvoice();
   }
 
+  /** Owner decision 250 — endorsements that raised a premium nobody billed for. */
+  @RequirePermissions('invoice.create')
+  @Get('endorsements-to-invoice')
+  endorsementsToInvoice() {
+    return this.invoices.endorsementsToInvoice();
+  }
+
   @RequirePermissions('client-accounting.read')
   @Get(':id')
   get(@Param('id') id: string) {

@@ -5,6 +5,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import type { PremiumToOfficeRepository } from '../../repositories/premium-to-office.repository';
 import { CollectionService } from './collection.service';
 import type { MoneySettingsService } from './money-settings.service';
 import type { CommissionAccrualService } from '../commission/commission-accrual.service';
@@ -84,6 +85,8 @@ function invoiceFixture(over?: {
     policyId: over?.policyId === undefined ? 'pol-1' : over.policyId,
     customerId: 'cust-1',
     invoiceType: 'new_business_premium',
+    endorsementId: null,
+    endorsement: null,
     premiumAmount: d('120000.000'),
     taxAmount: d('9600.000'),
     feesAmount: d('150.000'),
@@ -126,6 +129,7 @@ function instalmentFixture(
     closedUncollectedAt: null,
     directPayments: [],
     carriedByOffice: null,
+    moneyMovements: [],
     cheques: [],
     dueDate: new Date('2026-10-01T00:00:00.000Z'),
     collectedAt: null,
@@ -200,6 +204,8 @@ function receiptFixture(over?: Partial<ReceiptFixture>): ReceiptFixture {
     reference: null,
     paymentChannelId: null,
     voucherId: null,
+    cancelledAt: null,
+    cancelsReceiptId: null,
     receivedAt: new Date('2026-09-20T00:00:00.000Z'),
     moneyMovement: null,
     ...over,
@@ -275,6 +281,7 @@ function makeDeps(sequence: InvoiceWithCycle[]) {
     } as unknown as MoneyDeclarationService,
     {} as unknown as MoneyDeadlineService,
     commission as unknown as CommissionAccrualService,
+    {} as unknown as PremiumToOfficeRepository,
   );
   return { service, invoices, policies, channels, workflow, audit, commission };
 }

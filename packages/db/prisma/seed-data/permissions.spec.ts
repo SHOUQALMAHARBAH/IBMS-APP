@@ -362,6 +362,8 @@ describe("permission grid — every code is independent and traceable", () => {
       "uncollected-debt.close.approve", // MODULE 8
       "uncollected-debt.close.request", // MODULE 8
       "user.mfa.reset",
+      "voucher.cancel.approve", // MODULE 14
+      "voucher.cancel.request", // MODULE 14
       "watchlist.national.import",
     ]);
 

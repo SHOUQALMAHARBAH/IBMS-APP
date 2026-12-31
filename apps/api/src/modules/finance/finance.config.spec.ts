@@ -131,6 +131,7 @@ describe('deriveInvoiceView', () => {
     policyId: 'pol-1',
     customerId: 'cust-1',
     invoiceType: NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
+    endorsementId: null,
     premiumAmount: d('1000'),
     taxAmount: d('160'),
     feesAmount: d('25'),
@@ -246,6 +247,7 @@ describe('deriveInvoiceView', () => {
       policyId: 'pol-1',
       customerId: 'cust-1',
       invoiceType: 'new_business_premium',
+      endorsement: null,
       premiumAmount: '1000.000',
       taxAmount: '160.000',
       feesAmount: '25.000',
@@ -331,6 +333,8 @@ describe('deriveInvoiceView', () => {
       method: 'bank_transfer',
       paymentChannelId: 'pc-cust-1',
       receivedAt: '2026-10-03T09:00:00.000Z',
+      cancelledAt: null,
+      takesBack: false,
     });
     expect(v.remittance).toEqual({
       id: 'rem-1',

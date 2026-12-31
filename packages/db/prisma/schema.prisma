@@ -873,6 +873,9 @@ model Organization {
   commissionReceipts        CommissionReceipt[]
   commissionTaxDocuments    CommissionTaxDocument[]
   customerFees              CustomerFee[]
+
+  // MODULE 14
+  voucherCancellations VoucherCancellation[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -4340,6 +4343,9 @@ model Endorsement {
   // MODULE 9
   commissionMovements CommissionMovement[]
 
+  // MODULE 14
+  invoices Invoice[]
+
   @@index([policyId])
   @@index([organizationId])
   @@index([noticeDocumentId])
@@ -4429,6 +4435,8 @@ enum VoucherPurpose {
   CLAIM_MONEY_HANDED_OVER
   INSURER_SURPLUS
   OTHER_PURPOSE
+  /// MODULE 14 — see `MoneyMovementKind.PREMIUM_TAKEN_TO_OFFICE`.
+  PREMIUM_TAKEN_TO_OFFICE
 }
 
 enum VoucherBook {
@@ -4486,10 +4494,39 @@ model Voucher {
   claimMoneyOut    ClaimMoney[]          @relation("ClaimMoneyHandedOverOn")
   differences      MoneyDifference[]
 
+  // MODULE 14 (owner decision 250)
+  /// The day two people cancelled it. It keeps its number, and an opposite movement stands beside its own.
+  cancelledOn   DateTime?             @db.Date
+  cancellations VoucherCancellation[]
+
   @@unique([organizationId, book, series, year, number])
   @@index([organizationId, occurredOn])
   @@index([insurerId])
   @@index([customerId])
+}
+
+/// MODULE 14 (owner decision 250) — A PAPER WRITTEN BY MISTAKE IS CANCELLED BY TWO PEOPLE WITH A REASON,
+/// never deleted: it keeps its number and prints «ملغى», and the opposite of its movement stands beside it.
+/// The twenty-first maker/checker pair.
+model VoucherCancellation {
+  id                String               @id @default(uuid())
+  organizationId    String               @default(dbgenerated())
+  organization      Organization         @relation(fields: [organizationId], references: [id])
+  voucherId         String
+  voucher           Voucher              @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+  reason            String
+  requestedByUserId String
+  requestedAt       DateTime             @default(now())
+  decision          DebtClosureDecision?
+  decisionReason    String?
+  decidedByUserId   String?
+  decidedAt         DateTime?
+  combinedDutyActId String?
+  combinedDutyAct   CombinedDutyAct?     @relation("VoucherCancellationCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, requestedAt(sort: Desc)])
+  @@index([voucherId])
+  @@index([combinedDutyActId])
 }
 
 model VoucherCounter {
@@ -4857,6 +4894,8 @@ model ClaimMoney {
   handedOverOn        DateTime?    @db.Date
   proofDocumentId     String?
   proofDocument       Document?    @relation("ClaimMoneyHandOverProof", fields: [proofDocumentId], references: [id], onDelete: Restrict)
+  /// MODULE 14 — the paper it was received on was cancelled: this part never came.
+  cancelledOn         DateTime?    @db.Date
   recordedByUserId    String
   recordedAt          DateTime     @default(now())
 
@@ -5482,10 +5521,15 @@ model Invoice {
   receipts                 Receipt[]
   reconciliationExceptions ReconciliationException[]
 
+  // MODULE 14 (owner decision 250) — the endorsement that raised the premium, on its own invoice and on no other.
+  endorsementId String?
+  endorsement   Endorsement? @relation(fields: [endorsementId], references: [id], onDelete: Restrict)
+
   @@unique([organizationId, numberSeries, numberYear, numberInSeries], map: "Invoice_organizationId_numberSeries_numberYear_numberInSeri_key")
   @@index([customerId])
   @@index([status])
   @@index([policyId])
+  @@index([endorsementId])
   @@index([organizationId])
 }
 
@@ -5611,6 +5655,14 @@ enum MoneyMovementKind {
   /// A movement on the trust account for another purpose, declared with its reason (art. 15/ك).
   OTHER_PURPOSE_IN
   OTHER_PURPOSE_OUT
+  /// MODULE 14 (owner decision 250) — a premium the insurer took off the commission and the customer paid
+  /// afterwards: it is the office's own, and leaves the trust account for the office's account.
+  PREMIUM_TAKEN_TO_OFFICE
+  /// The opposite of each, written on a paper that was cancelled.
+  PREMIUM_TAKEN_TO_OFFICE_CANCELLED
+  RECEIPT_CANCELLED
+  REFUND_FROM_INSURER_CANCELLED
+  CLAIM_MONEY_IN_CANCELLED
 }
 
 /// MODULE 8 item 1 — whose money it is while it stands in the trust account. Every movement that
@@ -5732,6 +5784,12 @@ model Receipt {
 
   remittances   Remittance[]
   moneyMovement MoneyMovement?
+
+  // MODULE 14 — its paper was cancelled: a second row, below zero, names this one and is dated its own day.
+  cancelledAt      DateTime?
+  cancelsReceiptId String?   @unique
+  cancelsReceipt   Receipt?  @relation("ReceiptCancelled", fields: [cancelsReceiptId], references: [id], onDelete: Restrict)
+  cancelledBy      Receipt?  @relation("ReceiptCancelled")
 
   @@index([invoiceId, receivedAt])
   @@index([instalmentId])
@@ -5975,6 +6033,13 @@ model CommissionLedgerEntry {
   settledBeforeLedger Boolean              @default(false)
   movements           CommissionMovement[]
 
+  // MODULE 14 (owner decision 250)
+  /// What of `amount`, `vatAmount` and `premiumAmount` came with the invoices of endorsements that raised the
+  /// premium. The rest is the policy's as it was issued.
+  increasesAmount  Decimal @default(0) @db.Decimal(18, 3)
+  increasesTax     Decimal @default(0) @db.Decimal(18, 3)
+  increasesPremium Decimal @default(0) @db.Decimal(18, 3)
+
   @@unique([policyId])
   @@index([organizationId])
 }
@@ -6046,7 +6111,8 @@ model CommissionMovement {
   recordedByUserId String?
   recordedAt       DateTime               @default(now())
 
-  settlementLine CommissionSettlementLine?
+  /// One that is not released, and the ones of settlements that were withdrawn.
+  settlementLines CommissionSettlementLine[]
 
   @@unique([organizationId, series, year, number])
   @@index([entryId])
@@ -6099,6 +6165,12 @@ model CommissionSettlement {
   receipts     CommissionReceipt[]
   taxDocuments CommissionTaxDocument[]
 
+  // MODULE 14 (owner decision 250) — withdrawn while nothing was paid of it: it keeps its number and its
+  /// figures, and its lines are free for another settlement.
+  withdrawnAt       DateTime?
+  withdrawnByUserId String?
+  withdrawReason    String?
+
   @@unique([organizationId, series, year, number])
   @@index([insurerId, series])
 }
@@ -6110,15 +6182,18 @@ model CommissionSettlementLine {
   organization     Organization                  @relation(fields: [organizationId], references: [id])
   settlementId     String
   settlement       CommissionSettlement          @relation(fields: [settlementId], references: [id], onDelete: Restrict)
-  movementId       String?                       @unique
+  movementId       String?
   movement         CommissionMovement?           @relation(fields: [movementId], references: [id], onDelete: Restrict)
   carriedPremiumId String?
   carriedPremium   UnpaidPremiumCarriedByOffice? @relation(fields: [carriedPremiumId], references: [id], onDelete: Restrict)
   setOffAmount     Decimal?                      @db.Decimal(18, 3)
+  /// MODULE 14 — its settlement was withdrawn. One line that is not released names a movement.
+  releasedAt       DateTime?
 
   @@unique([settlementId, carriedPremiumId])
   @@index([organizationId])
   @@index([carriedPremiumId])
+  @@index([movementId])
 }
 
 /// What the insurer paid of a settlement. It goes to the office's own account, never to the trust account.
@@ -11480,6 +11555,8 @@ model CombinedDutyAct {
   backupDeletions BackupDeletionRequest[]  @relation("BackupDeletionCombinedDuty")
   debtClosures    UncollectedDebtClosure[] @relation("UncollectedDebtClosureCombinedDuty")
   dpiaSignatures  DpiaSignature[]          @relation("DpiaSignatureCombinedDuty")
+
+  voucherCancellations VoucherCancellation[] @relation("VoucherCancellationCombinedDuty")
 
   @@index([organizationId, actedAt(sort: Desc)])
   @@index([entity, entityId])

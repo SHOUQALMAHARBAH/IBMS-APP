@@ -31,6 +31,13 @@ export async function mockSignedIn(
       },
     }),
   );
+  // Module 14 — two short lists that stand above others; a test that means them gives its own.
+  await page.route(`${API}/invoices/endorsements-to-invoice`, (route) =>
+    route.fulfill({ json: { items: [], total: 0 } }),
+  );
+  await page.route(`${API}/insurer-transfers/premiums-for-office`, (route) =>
+    route.fulfill({ json: [] }),
+  );
   await page.route(`${API}/notifications**`, (route) =>
     route.fulfill({ json: { items: [], total: 0 } }),
   );

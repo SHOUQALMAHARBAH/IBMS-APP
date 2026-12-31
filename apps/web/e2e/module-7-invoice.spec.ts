@@ -71,6 +71,9 @@ async function open(page: Page, codes: string[], path: string) {
       json: { items, total: items.length, page: 0, pageSize: 50 },
     });
   });
+  await page.route(`${API}/invoices/endorsements-to-invoice`, (route) =>
+    route.fulfill({ json: { items: [], total: 0 } }),
+  );
   await page.route(`${API}/invoices/inv-2`, (route) =>
     route.fulfill({ json: corrected }),
   );

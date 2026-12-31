@@ -40,7 +40,11 @@ export class MoneyAlertRepository {
       where: {
         discardedAt: null,
         claimMoney: {
-          some: { receivedOn: { not: null }, handedOverOn: null },
+          some: {
+            receivedOn: { not: null },
+            handedOverOn: null,
+            cancelledOn: null,
+          },
         },
       },
     });
@@ -59,6 +63,13 @@ export class MoneyAlertRepository {
   differencesOpen(): Promise<number> {
     return this.prisma.client.moneyDifference.count({
       where: { closedAt: null },
+    });
+  }
+
+  /** Module 14 — papers somebody asked to cancel. */
+  voucherCancellationsWaiting(): Promise<number> {
+    return this.prisma.client.voucherCancellation.count({
+      where: { decision: null },
     });
   }
 

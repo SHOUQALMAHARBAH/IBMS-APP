@@ -310,7 +310,7 @@ export const PERMISSIONS = {
       'يقرأ تعديلات الوثائق وفرق القسط وارتجاع العمولة المرتبط به وحالة اعتماد الاسترداد وجدول التغطية بنسخه',
     'perm:feedback.log': 'يسجّل ملاحظة أو رأي عميل، دون أن تكون شكوى',
     'perm:financial-report.view':
-      'أكشف شاشة في النظام. تُظهر العمولة المكتسبة والضريبة والمرتجَع والصافي والمقبوض والمستحق — ولكل شركة تأمين على حدة — مع أعمار ديون العملاء وما يُستحق لكل شركة ونتيجة الدفتر بكل نوع تأمين. إن كانت شاشة واحدة تستحق أضيق منح فهي هذه',
+      'أكشف شاشة في النظام. تُظهر العمولة المحسوبة وضريبتها والمردود منها والعمولة بعد المردود والمقبوضة وغير المقبوضة — ولكل شركة تأمين على حدة — مع أعمار ديون العملاء وما يُستحق لكل شركة ونتيجة الدفتر بكل نوع تأمين. إن كانت شاشة واحدة تستحق أضيق منح فهي هذه',
     'perm:incident.classification.co-sign':
       'يوقّع ثانياً على تصنيف حادثة بأنها جوهرية، بوصفه الإدارة العليا. الطرف المستقل — ولا يجوز أن يكون هو من صنّفها',
     'perm:incident.classify':
@@ -394,6 +394,10 @@ export const PERMISSIONS = {
       'يسجّل حاملُها شيكاً استلمه المكتب أو كتبه، وكلّ خطوة عليه: إيداعه وتحصيله وإعادته، أو تسليمه وصرفه.',
     'perm:claim-money.record':
       'يسجّل حاملُها طريق مال المطالبة: من شركة التأمين إلى العميل مباشرة، أو عبر المكتب مع يوم استلامه ويوم تسليمه للعميل.',
+    'perm:voucher.cancel.request':
+      'يطلب حاملُها إلغاء سند بسبب مكتوب، ويوافق عليه شخص آخر أو يرفضه. ويبقى السند ورقمه في السجلّ.',
+    'perm:voucher.cancel.approve':
+      'يوافق حاملُها على إلغاء سند أو يرفضه. وبالموافقة تُكتب حركة معاكسة، ويعود ما سدّده السند ديناً.',
     'perm:uncollected-debt.close.request':
       'يطلب حاملُها إقفال دين لن يُحصَّل بسبب مكتوب، ويوافق عليه شخص آخر أو يرفضه.',
     'perm:uncollected-debt.close.approve':
@@ -1041,6 +1045,10 @@ export const PERMISSIONS = {
       'Record a cheque received or written, and every step of it: deposited, collected, returned, handed over, cashed.',
     'perm:claim-money.record':
       'Record which way the money of a claim went: from the insurer to the customer directly, or through the office, with the day it was received and the day it was handed over.',
+    'perm:voucher.cancel.request':
+      'Ask for a receipt or payment voucher to be cancelled, with a written reason. Another person answers, and the voucher keeps its number.',
+    'perm:voucher.cancel.approve':
+      'Approve or refuse cancelling a voucher. An approval writes the opposite movement, and what the voucher had settled is owed again.',
     'perm:uncollected-debt.close.request':
       'Ask for a debt nobody will collect to be closed, with a written reason. Another person answers.',
     'perm:uncollected-debt.close.approve':

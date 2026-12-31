@@ -5,11 +5,15 @@ import type {
   CommissionTaxDocumentKind,
   InvoiceSeries,
 } from '@ibms/db';
-import { NEW_BUSINESS_PREMIUM_INVOICE_TYPE } from '../modules/finance/finance.config';
+import {
+  ENDORSEMENT_INVOICE_TYPE,
+  NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
+} from '../modules/finance/finance.config';
 import { filePaper } from '../modules/paper/file-paper';
 import { PrismaService } from '../prisma/prisma.service';
 import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
+import type { MoneyTx } from './money-paper';
 
 const POLICY = {
   id: true,
@@ -31,6 +35,9 @@ const SETTLEMENT_MONEY = {
   receipts: { select: { amount: true, receivedOn: true } },
 } satisfies Prisma.CommissionSettlementSelect;
 
+/** A line of a withdrawn settlement was let go, and is free for another. */
+const HELD = { releasedAt: null } as const;
+
 const MOVEMENT = {
   id: true,
   entryId: true,
@@ -51,7 +58,7 @@ const MOVEMENT = {
       series: true,
       year: true,
       number: true,
-      settlementLine: { select: { settlementId: true } },
+      settlementLines: { where: HELD, select: { settlementId: true } },
     },
   },
   policy: { select: POLICY },
@@ -63,7 +70,10 @@ const MOVEMENT = {
       invoice: { select: { _count: { select: { instalments: true } } } },
     },
   },
-  settlementLine: { select: { settlement: { select: SETTLEMENT_MONEY } } },
+  settlementLines: {
+    where: HELD,
+    select: { settlement: { select: SETTLEMENT_MONEY } },
+  },
 } satisfies Prisma.CommissionMovementSelect;
 
 export type LedgerMovement = Prisma.CommissionMovementGetPayload<{
@@ -107,7 +117,7 @@ const CARRIED = {
   id: true,
   amount: true,
   occurredOn: true,
-  commissionSetOffs: { select: { setOffAmount: true } },
+  commissionSetOffs: { where: HELD, select: { setOffAmount: true } },
   instalment: {
     select: {
       sequence: true,
@@ -184,7 +194,7 @@ export class CommissionSettlementRepository {
       where: {
         insurerId,
         series,
-        settlementLine: null,
+        settlementLines: { none: HELD },
         occurredOn: { lte: until },
       },
       select: MOVEMENT,
@@ -247,7 +257,10 @@ export class CommissionSettlementRepository {
             where: { id: s.carriedPremiumId },
             select: {
               amount: true,
-              commissionSetOffs: { select: { setOffAmount: true } },
+              commissionSetOffs: {
+                where: HELD,
+                select: { setOffAmount: true },
+              },
             },
           });
           const taken = row.commissionSetOffs.reduce(
@@ -319,7 +332,9 @@ export class CommissionSettlementRepository {
         amount: { lte: 0 },
         original: {
           is: {
-            settlementLine: { is: { settlementId: { in: settlementIds } } },
+            settlementLines: {
+              some: { ...HELD, settlementId: { in: settlementIds } },
+            },
           },
         },
       },
@@ -335,12 +350,12 @@ export class CommissionSettlementRepository {
     means: string;
     reference: string;
     recordedByUserId: string;
-  }): Promise<{ id: string } | 'closed' | 'repeated'> {
+  }): Promise<{ id: string } | 'closed' | 'withdrawn' | 'repeated'> {
     try {
       return await this.prisma.client.$transaction(async (tx) => {
-        const [row] = await tx.$queryRaw<{ closedAt: Date | null }[]>`
-          SELECT "closedAt" FROM "CommissionSettlement" WHERE id = ${input.settlementId} FOR UPDATE`;
+        const row = await lockSettlement(tx, input.settlementId);
         if (!row || row.closedAt) return 'closed';
+        if (row.withdrawnAt) return 'withdrawn';
         return tx.commissionReceipt.create({
           data: input,
           select: { id: true },
@@ -362,8 +377,7 @@ export class CommissionSettlementRepository {
     receipts: number;
   }): Promise<boolean> {
     return this.prisma.client.$transaction(async (tx) => {
-      const [row] = await tx.$queryRaw<{ closedAt: Date | null }[]>`
-        SELECT "closedAt" FROM "CommissionSettlement" WHERE id = ${input.id} FOR UPDATE`;
+      const row = await lockSettlement(tx, input.id);
       const receipts = await tx.commissionReceipt.count({
         where: { settlementId: input.id },
       });
@@ -381,6 +395,39 @@ export class CommissionSettlementRepository {
     });
   }
 
+  /**
+   * MODULE 14 (decision 250) — nothing was paid of it and no invoice recorded: its lines are free for another
+   * settlement, and it keeps its number. The database refuses it otherwise, whoever asks.
+   */
+  async withdraw(input: {
+    id: string;
+    withdrawnByUserId: string;
+    withdrawReason: string;
+  }): Promise<'withdrawn' | 'already' | 'closed' | 'paid' | 'invoiced'> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const row = await lockSettlement(tx, input.id);
+      if (!row || row.withdrawnAt) return 'already';
+      if (row.closedAt) return 'closed';
+      const of = { where: { settlementId: input.id } };
+      if ((await tx.commissionReceipt.count(of)) > 0) return 'paid';
+      if ((await tx.commissionTaxDocument.count(of)) > 0) return 'invoiced';
+      const at = new Date();
+      await tx.commissionSettlement.update({
+        where: { id: input.id },
+        data: {
+          withdrawnAt: at,
+          withdrawnByUserId: input.withdrawnByUserId,
+          withdrawReason: input.withdrawReason,
+        },
+      });
+      await tx.commissionSettlementLine.updateMany({
+        ...of,
+        data: { releasedAt: at },
+      });
+      return 'withdrawn';
+    });
+  }
+
   async addTaxDocument(input: {
     settlementId: string;
     kind: CommissionTaxDocumentKind;
@@ -390,10 +437,12 @@ export class CommissionSettlementRepository {
     taxAmount: Prisma.Decimal;
     paperId: string;
     recordedByUserId: string;
-  }): Promise<{ id: string } | 'repeated'> {
+  }): Promise<{ id: string } | 'withdrawn' | 'repeated'> {
     const { paperId, ...row } = input;
     try {
       return await this.prisma.client.$transaction(async (tx) => {
+        const settlement = await lockSettlement(tx, input.settlementId);
+        if (settlement?.withdrawnAt) return 'withdrawn';
         const paper = await filePaper(tx, {
           paperId,
           uploadedByUserId: input.recordedByUserId,
@@ -427,10 +476,21 @@ export class CommissionSettlementRepository {
 
   /** Item 13 — policies whose customer was billed and whose insurer has no rate for the day of issue. */
   async awaitingRate(input: { skip: number; take: number }) {
-    const where: Prisma.InvoiceWhereInput = {
+    const own = {
       invoiceType: NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
       status: { not: 'CANCELLED' },
+    } satisfies Prisma.InvoiceWhereInput;
+    const where: Prisma.InvoiceWhereInput = {
+      status: { not: 'CANCELLED' },
       commissionAmount: null,
+      OR: [
+        own,
+        // Billed only for what an endorsement added.
+        {
+          invoiceType: ENDORSEMENT_INVOICE_TYPE,
+          policy: { is: { invoices: { none: own } } },
+        },
+      ],
       policy: { is: { commissionLedgerEntries: { none: {} } } },
     };
     const [items, total] = await Promise.all([
@@ -469,7 +529,9 @@ export class CommissionSettlementRepository {
         commissionLedgerEntries: { none: {} },
         invoices: {
           some: {
-            invoiceType: NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
+            invoiceType: {
+              in: [NEW_BUSINESS_PREMIUM_INVOICE_TYPE, ENDORSEMENT_INVOICE_TYPE],
+            },
             status: { not: 'CANCELLED' },
           },
         },
@@ -478,6 +540,13 @@ export class CommissionSettlementRepository {
     });
     return rows.map((r) => r.id);
   }
+}
+
+async function lockSettlement(tx: MoneyTx, id: string) {
+  const [row] = await tx.$queryRaw<
+    { closedAt: Date | null; withdrawnAt: Date | null }[]
+  >`SELECT "closedAt", "withdrawnAt" FROM "CommissionSettlement" WHERE id = ${id} FOR UPDATE`;
+  return row;
 }
 
 function isTaken(err: unknown): boolean {

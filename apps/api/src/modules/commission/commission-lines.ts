@@ -52,18 +52,22 @@ export const dueLineOf = (m: LedgerMovement): DueLine => ({
   concludedOn: m.policy.contractContent?.concludedOn ?? m.policy.issuedOn,
 });
 
+/** The settlement a line stands in now: a withdrawn one let it go. */
+export const settlementOf = (m: Pick<LedgerMovement, 'settlementLines'>) =>
+  m.settlementLines[0]?.settlement ?? null;
+
 /** What came of every line, settlement by settlement. ⚠️ `lines` holds the whole of each settlement. */
 export function standingsOf(
   lines: readonly LedgerMovement[],
 ): Map<string, LineStanding> {
   const settlements = new Map<string, LedgerMovement[]>();
   for (const l of lines) {
-    const id = l.settlementLine?.settlement.id;
+    const id = settlementOf(l)?.id;
     if (id) settlements.set(id, [...(settlements.get(id) ?? []), l]);
   }
   const out = new Map<string, LineStanding>();
   for (const of of settlements.values()) {
-    const s = of[0].settlementLine!.settlement;
+    const s = settlementOf(of[0]);
     const standing = standingOfLines(of, {
       setOffAmount: s.setOffAmount,
       closed: s.closedAt !== null,
@@ -90,6 +94,7 @@ export function dueView(due: DueWithItsSource | undefined) {
 export type DueView = ReturnType<typeof dueView>;
 
 export function movementView(m: LedgerMovement) {
+  const settlement = settlementOf(m);
   return {
     id: m.id,
     number: bookNumber(m),
@@ -107,9 +112,9 @@ export function movementView(m: LedgerMovement) {
     netAmount: formatMoney(m.amount),
     taxAmount: formatMoney(m.taxAmount),
     totalAmount: formatMoney(grossOf(m)),
-    settlement: m.settlementLine && {
-      id: m.settlementLine.settlement.id,
-      number: bookNumber(m.settlementLine.settlement),
+    settlement: settlement && {
+      id: settlement.id,
+      number: bookNumber(settlement),
     },
   };
 }

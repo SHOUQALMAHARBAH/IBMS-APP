@@ -431,6 +431,8 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
           'trust-account.read',
           'trust-account.manage',
           'reconciliation-exception.investigate',
+          'voucher.cancel.request',
+          'voucher.cancel.approve',
         ],
       },
       {

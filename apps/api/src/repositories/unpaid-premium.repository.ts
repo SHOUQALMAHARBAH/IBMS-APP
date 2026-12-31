@@ -18,14 +18,17 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { DeclaredActRow } from './declared-act.repository';
 import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
-import type { MoneyTx } from './money-paper';
+import { STANDING_RECEIPT, type MoneyTx } from './money-paper';
 
 const CLOSURE_INCLUDE = {
   combinedDutyAct: true,
 } satisfies Prisma.UncollectedDebtClosureInclude;
 
 const UNPAID_INCLUDE = {
-  receipts: { select: { amount: true, receivedAt: true } },
+  receipts: {
+    where: STANDING_RECEIPT,
+    select: { amount: true, receivedAt: true },
+  },
   directPayments: { orderBy: [{ paidOn: 'asc' }, { recordedAt: 'asc' }] },
   carriedByOffice: true,
   nonPaymentNotices: { orderBy: { toldOn: 'asc' } },

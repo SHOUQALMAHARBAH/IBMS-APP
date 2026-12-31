@@ -42,6 +42,7 @@ import {
   insurerView,
   movementView,
   policyView,
+  settlementOf,
 } from './commission-lines';
 import {
   creditNoteOwed,
@@ -72,7 +73,7 @@ const taxLine = (m: LineOfSettlement): TaxLine => ({
   amount: m.amount,
   taxAmount: m.taxAmount,
   originalId: m.originalId,
-  originalSettlementId: m.original?.settlementLine?.settlementId ?? null,
+  originalSettlementId: m.original?.settlementLines[0]?.settlementId ?? null,
 });
 
 /**
@@ -323,11 +324,12 @@ export class CommissionSettlementService {
               row.id,
               corrections
                 .filter(
-                  (c) => c.original?.settlementLine?.settlementId === row.id,
+                  (c) =>
+                    c.original?.settlementLines[0]?.settlementId === row.id,
                 )
                 .map((c) => ({
                   ...taxLine(c),
-                  settlementId: c.settlementLine?.settlement.id ?? null,
+                  settlementId: settlementOf(c)?.id ?? null,
                 })),
               row.taxDocuments.filter((d) => d.kind === 'CREDIT_NOTE'),
             );
@@ -359,6 +361,7 @@ export class CommissionSettlementService {
         /** Nothing to bill when all it holds are corrections of commission billed in another settlement. */
         invoiceOwed:
           invoice === undefined &&
+          row.withdrawnAt === null &&
           Number(taxInvoiceOf(row.id, lines.map(taxLine)).total) > 0,
         creditNoteOwed: credit && figuresView(credit),
       };
@@ -373,6 +376,7 @@ export class CommissionSettlementService {
     const names = await this.staff.userNames([
       row.preparedByUserId,
       row.closedByUserId,
+      row.withdrawnByUserId,
       ...row.receipts.map((r) => r.recordedByUserId),
       ...row.taxDocuments.map((d) => d.recordedByUserId),
     ]);
@@ -409,6 +413,11 @@ export class CommissionSettlementService {
         reason: row.closeReason,
         difference: formatMoney(row.differenceClosed ?? '0'),
       },
+      withdrawn: row.withdrawnAt && {
+        at: row.withdrawnAt.toISOString(),
+        byName: name(row.withdrawnByUserId),
+        reason: row.withdrawReason,
+      },
       /** What the office writes on the national system by hand (owner decision 244/6). */
       taxInvoiceFigures: {
         insurerName: summary.insurer.nameAr?.trim() || summary.insurer.name,
@@ -437,7 +446,7 @@ export class CommissionSettlementService {
     actor: AuthenticatedUser,
   ) {
     const row = await this.load(id);
-    if (row.closedAt) throw closed();
+    assertOpen(row);
     const amount = positive(dto.amount);
     const receivedOn = moneyDay(dto.receivedOn);
     await this.means.assertMeansUsable({
@@ -454,6 +463,7 @@ export class CommissionSettlementService {
       recordedByUserId: actor.id,
     });
     if (written === 'closed') throw closed();
+    if (written === 'withdrawn') throw withdrawn();
     if (written === 'repeated') {
       throw new ConflictException(
         refusal(
@@ -474,7 +484,7 @@ export class CommissionSettlementService {
 
   async close(id: string, dto: CloseSettlementDto, actor: AuthenticatedUser) {
     const row = await this.load(id);
-    if (row.closedAt) throw closed();
+    assertOpen(row);
     const { difference } = settlementStanding(row);
     if (compareMoney(difference, '0') === 0) {
       throw new UnprocessableEntityException(
@@ -516,6 +526,44 @@ export class CommissionSettlementService {
     return this.get(id);
   }
 
+  /** Decision 250: nothing was paid of it, so it may be taken back; what it held is free for another. */
+  async withdraw(
+    id: string,
+    dto: CloseSettlementDto,
+    actor: AuthenticatedUser,
+  ) {
+    const row = await this.load(id);
+    const done = await this.repo.withdraw({
+      id,
+      withdrawnByUserId: actor.id,
+      withdrawReason: dto.reason,
+    });
+    if (done === 'already') throw withdrawn();
+    if (done === 'closed') throw closed();
+    if (done === 'paid') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'COMMISSION_SETTLEMENT_HAS_A_PAYMENT',
+          'The insurer paid something of it: it is not withdrawn. Close its difference instead.',
+        ),
+      );
+    }
+    if (done === 'invoiced') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'COMMISSION_SETTLEMENT_HAS_A_TAX_DOCUMENT',
+          'A tax document is recorded for it: it is not withdrawn.',
+        ),
+      );
+    }
+    await this.record('UPDATE', 'CommissionSettlement', id, actor, {
+      withdrawn: true,
+      withdrawReason: dto.reason,
+    });
+    await this.bring(row, actor);
+    return this.get(id);
+  }
+
   // ── its invoice in the national system ───────────────────────────────────────────────────────
 
   async recordTaxDocument(
@@ -524,6 +572,7 @@ export class CommissionSettlementService {
     actor: AuthenticatedUser,
   ) {
     const row = await this.load(id);
+    if (row.withdrawnAt) throw withdrawn();
     const issuedOn = calendarDay(dto.issuedOn);
     if (issuedOn.getTime() > todayInJordan().getTime()) {
       throw new UnprocessableEntityException(
@@ -563,6 +612,7 @@ export class CommissionSettlementService {
       paperId: dto.paperId,
       recordedByUserId: actor.id,
     });
+    if (written === 'withdrawn') throw withdrawn();
     if (written === 'repeated') {
       const now = await this.load(id);
       if (
@@ -654,6 +704,20 @@ export class CommissionSettlementService {
       );
     }
   }
+}
+
+function assertOpen(row: SettlementRow): void {
+  if (row.withdrawnAt) throw withdrawn();
+  if (row.closedAt) throw closed();
+}
+
+function withdrawn(): UnprocessableEntityException {
+  return new UnprocessableEntityException(
+    refusal(
+      'COMMISSION_SETTLEMENT_IS_WITHDRAWN',
+      'This settlement was withdrawn; nothing more is recorded on it.',
+    ),
+  );
 }
 
 function closed(): UnprocessableEntityException {

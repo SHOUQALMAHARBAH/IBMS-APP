@@ -90,7 +90,8 @@ const MISSING_DESCRIPTION_BUDGET = 0;
 // 249 -> 252 (module 18): its three renewal codes, the same way.
 // 252 -> 261 (module 8): its nine new codes, the same way.
 // 261 -> 262 (module 9): `customer-fee.record`, the same way.
-const CARRIED_ENGLISH_BUDGET = 262;
+// 262 -> 264 (module 14): the two codes of a cancelled voucher, the same way.
+const CARRIED_ENGLISH_BUDGET = 264;
 
 /**
  * CODES WHOSE ARABIC IS **NOT** THE OWNER'S, and the balance check that stops this list rotting.
@@ -426,6 +427,9 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'uncollected-debt.close.approve',
   'declared-act.barred-premium.declare',
   'declared-act.unpaid-premium.declare',
+  // MODULE 14 (2027-01-06). Register §٧٥.
+  'voucher.cancel.request',
+  'voucher.cancel.approve',
   // MODULE 16 (2026-12-30) — ten codes for the staff module. Register §٦٨.
   'declared-act.two-types.declare',
   'declared-act.staff-vacancy.declare',

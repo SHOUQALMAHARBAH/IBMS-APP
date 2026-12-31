@@ -172,7 +172,10 @@ export default function InvoicePage() {
   const directInstalment =
     invoice.instalments.find((n) => n.id === directFor) ?? null;
   const cancellable =
-    canCancel && invoice.status === 'INVOICED' && invoice.receipts.length === 0;
+    canCancel &&
+    invoice.status === 'INVOICED' &&
+    // Its receipts were all cancelled, so nothing is left on it.
+    Number(invoice.collectedAmount) === 0;
   const insurer =
     invoice.insurerName === null
       ? null
@@ -278,6 +281,18 @@ export default function InvoicePage() {
                   })}
                 </span>
               </div>
+            ) : null}
+            {invoice.endorsement ? (
+              <p data-testid="invoice-of-endorsement">
+                {invoice.endorsement.effectiveFrom
+                  ? t('m14iOfDay', {
+                      التاريخ: formatDate(
+                        invoice.endorsement.effectiveFrom,
+                        language,
+                      ),
+                    })
+                  : t('m14iOf')}
+              </p>
             ) : null}
             {invoice.openingBalance ? (
               <div

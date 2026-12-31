@@ -344,8 +344,9 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
        * 77 → 80 with module 18’s three; 311 → 314.
        * 80 → 89 with module 8’s nine; 314 → 323.
        * 89 → 94 with module 19 part 2’s five; 323 → 328.
-       * 94 → 95 with module 9’s one; 328 → 329. */
-    ).toHaveLength(95);
+       * 94 → 95 with module 9’s one; 328 → 329.
+       * 95 → 97 with module 14’s two; 329 → 331. */
+    ).toHaveLength(97);
     expect(
       CODES.filter(
         (c) =>
@@ -546,6 +547,8 @@ describe('the two names awaiting her ruling', () => {
       'uncollected-debt.close.approve', // MODULE 8
       'uncollected-debt.close.request', // MODULE 8
       'user.mfa.reset',
+      'voucher.cancel.approve', // MODULE 14
+      'voucher.cancel.request', // MODULE 14
       'watchlist.national.import', // MODULE 15
     ]);
   });

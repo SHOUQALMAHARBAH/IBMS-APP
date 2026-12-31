@@ -42,6 +42,7 @@ export const MAKER_CHECKER_PAIR_CODES: readonly (readonly [string, string])[] =
     ['retention.dispose.nominate', 'retention.dispose.approve'],
     ['backup-deletion.request', 'backup-deletion.approve'],
     ['uncollected-debt.close.request', 'uncollected-debt.close.approve'],
+    ['voucher.cancel.request', 'voucher.cancel.approve'],
     ['retention-schedule.update', 'retention-schedule.confirm'],
     ['data-sharing.request', 'data-sharing.approve'],
     ['vendor.update', 'dpa.approve'],

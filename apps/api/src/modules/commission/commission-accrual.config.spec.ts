@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatMoney, sumMoney } from '../../common/money.util';
 import {
-  linesTakenBackOfAnOldPayment,
   linesToWrite,
   type AccrualFacts,
   type LedgerLine,
@@ -288,11 +287,18 @@ describe('what the independent review of module 9 found', () => {
         { endorsementId: 'e1', premium: '500.000', occurredOn: TODAY },
       ],
     };
-    const lines = linesTakenBackOfAnOldPayment(f, []);
+    const old = { ...f, paidBeforeLedger: true };
+    const lines = linesToWrite(old, [], TODAY);
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ kind: 'REVERSED', originalId: null });
     expect(formatMoney(lines[0].amount)).toBe('-62.500');
-    expect(linesTakenBackOfAnOldPayment(f, kept([], lines))).toEqual([]);
-    expect(linesTakenBackOfAnOldPayment(facts({ paid: 4 }), [])).toEqual([]);
+    expect(linesToWrite(old, kept([], lines), TODAY)).toEqual([]);
+    expect(
+      linesToWrite(
+        { ...facts({ paid: 4 }), paidBeforeLedger: true },
+        [],
+        TODAY,
+      ),
+    ).toEqual([]);
   });
 });

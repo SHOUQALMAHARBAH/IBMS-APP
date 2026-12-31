@@ -1076,6 +1076,21 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /papers',
       ],
     },
+    'voucher.cancel.request': {
+      screen: '/trust-account',
+      routes: [
+        'GET /trust-account/voucher-cancellations',
+        'GET /trust-account/vouchers',
+        'POST /trust-account/vouchers/:id/cancellation',
+      ],
+    },
+    'voucher.cancel.approve': {
+      screen: '/trust-account',
+      routes: [
+        'GET /trust-account/voucher-cancellations',
+        'POST /trust-account/voucher-cancellations/:id/decision',
+      ],
+    },
     'uncollected-debt.close.request': {
       screen: '/unpaid-premiums',
       routes: [

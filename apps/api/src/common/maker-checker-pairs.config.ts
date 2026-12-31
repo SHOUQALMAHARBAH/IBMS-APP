@@ -192,6 +192,19 @@ export const MAKER_CHECKER_REGISTRY = [
     source: 'owner decision 242/2',
   },
   {
+    // MODULE 14 (owner decision 250) — a paper of money is cancelled by two people.
+    entityType: 'VoucherCancellation',
+    pairLabel: 'requestedByUserId / decidedByUserId',
+    modelProperty: 'voucherCancellation',
+    makerField: 'requestedByUserId',
+    checkerField: 'decidedByUserId',
+    dbCheckConstraint: 'VoucherCancellation_maker_checker_distinct',
+    makerPermission: 'voucher.cancel.request',
+    checkerPermission: 'voucher.cancel.approve',
+    dormant: false,
+    source: 'owner decision 250',
+  },
+  {
     /*
      * MODULE 0 CLOSE, DECISION 3 — THE SIXTEENTH PAIR, and the reason it was absent is the finding.
      *

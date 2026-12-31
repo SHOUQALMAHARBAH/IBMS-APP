@@ -2002,6 +2002,22 @@ const complianceRisk: PermissionSeed[] = [
     roles: [FINANCE, MANAGER],
   },
   {
+    code: "voucher.cancel.request",
+    module: "finance",
+    description:
+      "Ask for a receipt or payment voucher to be cancelled, with a written reason. Another person answers, and the voucher keeps its number.",
+    introducedAt: "2027-01-06",
+    roles: [FINANCE],
+  },
+  {
+    code: "voucher.cancel.approve",
+    module: "finance",
+    description:
+      "Approve or refuse cancelling a voucher. An approval writes the opposite movement, and what the voucher had settled is owed again.",
+    introducedAt: "2027-01-06",
+    roles: [MANAGER],
+  },
+  {
     code: "opening-balance.record",
     module: "finance",
     description:

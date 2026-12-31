@@ -167,6 +167,10 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
   'CommissionTaxDocument.taxAmount',
   'CustomerFee.amount',
   'CommissionLedgerEntry.vatAmount',
+  // Module 14 — what endorsements added to the policy's premium, and to its commission.
+  'CommissionLedgerEntry.increasesAmount',
+  'CommissionLedgerEntry.increasesTax',
+  'CommissionLedgerEntry.increasesPremium',
   'CommissionLedgerEntry.overrideAmount',
   'CommissionLedgerEntry.paidAmount',
   'CommissionLedgerEntry.reversedAmount',

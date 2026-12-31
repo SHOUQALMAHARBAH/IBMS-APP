@@ -558,6 +558,8 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
     'يحدّد وسائل الدفع وأنواع الأقساط التي لا يستلمها المكتب',
   'cheque.record': 'يسجّل الشيكات وخطواتها',
   'claim-money.record': 'يسجّل كيف ذهب مال المطالبة',
+  'voucher.cancel.request': 'يطلب إلغاء سند قبض أو صرف',
+  'voucher.cancel.approve': 'يوافق على إلغاء سند قبض أو صرف',
   'uncollected-debt.close.request': 'يطلب إقفال دين لن يُحصَّل',
   'uncollected-debt.close.approve': 'يوافق على إقفال دين لن يُحصَّل',
   'declared-act.barred-premium.declare':

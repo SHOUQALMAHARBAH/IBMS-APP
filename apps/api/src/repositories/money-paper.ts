@@ -167,6 +167,33 @@ const THROUGH_TRUST: Record<
     toSide: 'OFFICE',
     heldFor: 'OFFICE',
   },
+  // MODULE 14 (owner decision 250). It leaves the customer's money, for the premium it stood for was paid
+  // out of the office's commission before he paid it.
+  PREMIUM_TAKEN_TO_OFFICE: {
+    fromSide: 'TRUST_ACCOUNT',
+    toSide: 'OFFICE',
+    heldFor: 'CUSTOMER',
+  },
+  PREMIUM_TAKEN_TO_OFFICE_CANCELLED: {
+    fromSide: 'OFFICE',
+    toSide: 'TRUST_ACCOUNT',
+    heldFor: 'CUSTOMER',
+  },
+  RECEIPT_CANCELLED: {
+    fromSide: 'TRUST_ACCOUNT',
+    toSide: 'CUSTOMER',
+    heldFor: 'CUSTOMER',
+  },
+  REFUND_FROM_INSURER_CANCELLED: {
+    fromSide: 'TRUST_ACCOUNT',
+    toSide: 'INSURER',
+    heldFor: 'CUSTOMER',
+  },
+  CLAIM_MONEY_IN_CANCELLED: {
+    fromSide: 'TRUST_ACCOUNT',
+    toSide: 'INSURER',
+    heldFor: 'CUSTOMER',
+  },
 };
 
 /** One movement in dinars through the trust account, on its paper. Its day and its account are the
@@ -187,10 +214,12 @@ export function writeMovement(
     claimId?: string | null;
     /** Another day than the paper's: the money of a returned cheque comes back on its own day. */
     occurredAt?: Date;
+    /** The movement it takes back: the money goes the other way, in the same currency at the same rate. */
+    opposes?: MoneyMovement;
     recordedByUserId: string;
   },
 ): Promise<MoneyMovement> {
-  const { voucher, kind, amount, ...rest } = input;
+  const { voucher, kind, amount, opposes, ...rest } = input;
   return tx.moneyMovement.create({
     data: {
       kind,
@@ -201,10 +230,44 @@ export function writeMovement(
       voucherId: voucher.id,
       trustAccountId: voucher.trustAccountId,
       occurredAt: voucher.occurredOn,
+      ...(opposes
+        ? {
+            fromSide: opposes.toSide,
+            toSide: opposes.fromSide,
+            heldFor: opposes.heldFor,
+            trustAccountId: opposes.trustAccountId,
+            amount: opposes.amount,
+            currency: opposes.currency,
+            amountInJod: opposes.amountInJod,
+            exchangeRate: opposes.exchangeRate,
+            rateDate: opposes.rateDate,
+            rateSource: opposes.rateSource,
+            customerId: opposes.customerId,
+            insurerId: opposes.insurerId,
+            policyId: opposes.policyId,
+            instalmentId: opposes.instalmentId,
+            refundId: opposes.refundId,
+            claimId: opposes.claimId,
+          }
+        : {}),
       ...rest,
     },
   });
 }
+
+/** A receipt that stands: neither one whose paper was cancelled nor the row that took it back (module 14). A sum
+ * over all the rows of an instalment comes to the same figure; a list, a day or a count reads these alone. */
+export const STANDING_RECEIPT = {
+  cancelledAt: null,
+  cancelsReceiptId: null,
+} as const satisfies Prisma.ReceiptWhereInput;
+
+/** The kinds that say what of an instalment went to the office's own money. */
+export const TAKEN_TO_OFFICE = {
+  kind: {
+    in: ['PREMIUM_TAKEN_TO_OFFICE', 'PREMIUM_TAKEN_TO_OFFICE_CANCELLED'],
+  },
+} satisfies Prisma.MoneyMovementWhereInput;
 
 /** A paper's number as it is read: «2026/14». */
 export function voucherNumberText(voucher: {

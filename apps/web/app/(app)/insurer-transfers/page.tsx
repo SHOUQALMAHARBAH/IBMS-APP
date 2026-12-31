@@ -11,6 +11,7 @@ import { SettingsPage } from '../../../components/templates';
 import { ErrorState } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { InsurerTransferBoard } from '../../../components/finance/InsurerTransferBoard';
+import { PremiumsForOffice } from '../../../components/finance/PremiumsForOffice';
 
 /**
  * MODULE 8 part 3 item 8 — what waits to go to the insurers, and one transfer for several instalments.
@@ -45,6 +46,7 @@ function InsurerTransfersScreen() {
           tabStripLabel={t('m8TrHeading')}
           data-testid="insurer-transfers-page"
         >
+          <PremiumsForOffice />
           <InsurerTransferBoard
             pressingOnly={address.has('due') && lifted === null}
             onShowAll={() => setLifted(true)}

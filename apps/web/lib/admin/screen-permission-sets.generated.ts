@@ -985,6 +985,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'reconciliation-exception.resolve',
       'trust-account.manage',
       'trust-account.read',
+      'voucher.cancel.approve',
+      'voucher.cancel.request',
     ],
   },
   '/unpaid-premiums': {

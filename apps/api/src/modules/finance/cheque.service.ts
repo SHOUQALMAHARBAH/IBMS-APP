@@ -347,7 +347,7 @@ export class ChequeService {
       },
     });
     if (moved.undone) {
-      await this.collection.afterReturnedCheque(moved.undone, actor);
+      await this.collection.afterUndone(moved.undone, actor);
     }
     if (moved.receipt?.outcome === 'recorded' && paid) {
       await this.collection.afterReceipt(

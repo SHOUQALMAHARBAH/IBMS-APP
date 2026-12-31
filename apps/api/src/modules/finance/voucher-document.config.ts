@@ -29,6 +29,7 @@ const OPENED_BY: Record<VoucherPurpose, readonly string[]> = {
   CLAIM_MONEY_HANDED_OVER: ['claim-money.record'],
   INSURER_SURPLUS: [],
   OTHER_PURPOSE: [],
+  PREMIUM_TAKEN_TO_OFFICE: ['client-accounting.read', 'remittance.record'],
 };
 
 /** Whoever may see the record a paper stands on may print it, and nobody else. */
@@ -155,6 +156,8 @@ function sidesOf(
     CLAIM_MONEY_HANDED_OVER: customer,
     INSURER_SURPLUS: insurer,
     OTHER_PURPOSE: null,
+    // It leaves the trust account for the office itself.
+    PREMIUM_TAKEN_TO_OFFICE: null,
   };
   // The office's own money moves between it and the trust account, and an old row may name nobody.
   const party = other[row.purpose];
@@ -171,8 +174,11 @@ function sidesOf(
 function subjectsOf(row: VoucherPaperRow): PaperSubject[] {
   return row.movements.flatMap((m) => {
     // An insurer's surplus on a claim is said beside the amount, not as a second subject; and the money of
-    // a returned cheque coming back is the paper's mark, not another thing it paid.
-    if (m.kind === 'INSURER_SURPLUS_IN' || m.kind.endsWith('_RETURNED')) {
+    // a returned cheque or a cancelled paper coming back is the paper's mark, not another thing it paid.
+    if (
+      m.kind === 'INSURER_SURPLUS_IN' ||
+      /_(RETURNED|CANCELLED)$/.test(m.kind)
+    ) {
       return [];
     }
     const amount = m.amountInJod ?? m.amount;
@@ -219,8 +225,9 @@ function policyOf(
   };
 }
 
-/** A payment whose cheque came back, or a receipt whose invoice was cancelled. */
+/** A paper two people cancelled, a payment whose cheque came back, or a receipt whose invoice was cancelled. */
 function markOf(row: VoucherPaperRow): PaperMark | null {
+  if (row.cancelledOn) return { word: 'CANCELLED', on: row.cancelledOn };
   const back = row.cheques.find((c) => c.status === 'RETURNED');
   if (back) {
     return { word: 'RETURNED', on: back.events.at(0)?.occurredOn ?? null };

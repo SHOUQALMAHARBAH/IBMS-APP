@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { IsOptional, IsUUID } from 'class-validator';
 import { Transform } from 'class-transformer';
@@ -7,8 +15,10 @@ import {
   CollectionService,
   type InsurerTransferView,
   type InstalmentToRemitView,
+  type PremiumForOfficeView,
 } from './collection.service';
 import { InsurerTransferDto } from './dto/insurer-transfer.dto';
+import { PremiumToOfficeDto } from './dto/voucher-cancellation.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -36,6 +46,23 @@ export class InsurerTransferController {
     @Query() query: InstalmentsToRemitQueryDto,
   ): Promise<InstalmentToRemitView[]> {
     return this.collection.instalmentsToRemit(query.insurerId);
+  }
+
+  /** Owner decision 250 — premiums the insurer took off the commission and the customer paid afterwards. */
+  @RequirePermissions('remittance.record')
+  @Get('premiums-for-office')
+  premiumsForOffice(): Promise<PremiumForOfficeView[]> {
+    return this.collection.premiumsForOffice();
+  }
+
+  @RequirePermissions('remittance.record')
+  @Post('premiums-for-office/:instalmentId')
+  takeToOffice(
+    @Param('instalmentId', ParseUUIDPipe) instalmentId: string,
+    @Body() dto: PremiumToOfficeDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.collection.takeToOffice(instalmentId, dto, user);
   }
 
   @RequirePermissions('remittance.record')

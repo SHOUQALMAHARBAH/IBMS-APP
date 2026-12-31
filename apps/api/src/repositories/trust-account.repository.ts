@@ -53,6 +53,10 @@ export const VOUCHER_INCLUDE = {
   customer: { select: { id: true, legalName: true } },
   insurer: { select: INSURER_IDENTITY_SELECT },
   recordedBy: { select: { fullName: true } },
+  cancellations: {
+    where: { OR: [{ decision: null }, { decision: 'APPROVED' }] },
+    select: { decision: true, reason: true },
+  },
   statementMatches: {
     select: { isReturn: true, line: { select: { bookedOn: true } } },
   },
@@ -408,6 +412,7 @@ export class TrustAccountRepository {
             totalAmount: input.amount,
             occurredOn: input.occurredOn,
             reference: input.reference,
+            cancelledOn: null,
           },
         });
         if (same > 0) return { outcome: 'looks_repeated' as const };
@@ -561,6 +566,7 @@ export class TrustAccountRepository {
     return this.prisma.client.voucher.findMany({
       where: {
         nonBank: false,
+        cancelledOn: null,
         occurredOn: { lte: until },
         AND: [
           { OR: [{ trustAccountId }, { trustAccountId: null }] },

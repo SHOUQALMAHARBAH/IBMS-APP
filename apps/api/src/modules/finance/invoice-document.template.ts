@@ -63,6 +63,8 @@ export interface InvoiceDocumentData {
   /** Null when the invoice carries no `policyId` (schema-permitted, though
    * every invoice created by #31 today always has one). */
   policyNumber: string | null;
+  /** The endorsement this invoice bills (owner decision 250/1), or null for the policy's own premium. */
+  endorsement?: { effectiveFrom: Date | null } | null;
   insuranceLine: string | null;
   /** The line's Arabic name from the policy's catalogue join, or null where none is known
    *  (and always null where the invoice carries no policy). */
@@ -173,12 +175,35 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
       ]
     : [];
 
+  // An endorsement's invoice says so: the policy's number alone would read as a second bill for the policy.
+  const endorsedOn = data.endorsement?.effectiveFrom;
+  const endorsementRow: [string, string][] = !data.endorsement
+    ? []
+    : lang === 'ar'
+      ? [
+          [
+            'عن ماذا',
+            endorsedOn
+              ? `ملحق زاد القسط، ساري من ${formatDocumentDate(endorsedOn, 'ar')}`
+              : 'ملحق زاد القسط',
+          ],
+        ]
+      : [
+          [
+            'What for',
+            endorsedOn
+              ? `Endorsement that raised the premium, effective ${formatDocumentDate(endorsedOn, 'en')}`
+              : 'Endorsement that raised the premium',
+          ],
+        ];
+
   const metaRows: [string, string][] =
     lang === 'ar'
       ? [
           ...numberRow,
           ['العميل', escapeHtml(data.customerLegalName)],
           ['رقم الوثيقة', escapeHtml(data.policyNumber ?? '—')],
+          ...endorsementRow,
           // 🔴 «خط التأمين» -> «فرع التأمين», decision 150 ruling 5, as on the certificate.
           ['فرع التأمين', escapeHtml(line ?? '—')],
           ['شركة التأمين', escapeHtml(insurer ?? '—')],
@@ -190,6 +215,7 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
           ...numberRow,
           ['Customer', escapeHtml(data.customerLegalName)],
           ['Policy Number', escapeHtml(data.policyNumber ?? '—')],
+          ...endorsementRow,
           ['Insurance Line', escapeHtml(line ?? '—')],
           ['Insurer', escapeHtml(insurer ?? '—')],
           ['Invoice Date', formatDocumentDate(data.invoiceDate, 'en')],

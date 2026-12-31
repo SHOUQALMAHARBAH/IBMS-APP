@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { SettingsPage } from '../../../components/templates';
 import { BalanceTab } from '../../../components/trust-account/BalanceTab';
+import { CancellationsTab } from '../../../components/trust-account/CancellationsTab';
 import { DifferencesTab } from '../../../components/trust-account/DifferencesTab';
 import { LedgerTab } from '../../../components/trust-account/LedgerTab';
 import { PapersTab } from '../../../components/trust-account/PapersTab';
@@ -24,6 +25,7 @@ const TABS = [
   'papers',
   'statements',
   'differences',
+  'cancellations',
 ] as const;
 type Tab = (typeof TABS)[number];
 const TAB_LABEL: Record<Tab, TranslationKey> = {
@@ -32,6 +34,7 @@ const TAB_LABEL: Record<Tab, TranslationKey> = {
   papers: 'm8TaTabPapers',
   statements: 'm8TaTabStatements',
   differences: 'm8TaTabDifferences',
+  cancellations: 'm14vTab',
 };
 
 /**
@@ -60,9 +63,18 @@ function TrustAccountScreen() {
     user,
     'reconciliation-exception.investigate',
   );
-  const offered = TABS.filter((tab) =>
-    tab === 'differences' ? canInvestigate : canRead,
-  );
+  const canAskToCancel = hasPermission(user, 'voucher.cancel.request');
+  const canDecideCancel = hasPermission(user, 'voucher.cancel.approve');
+  const mayOpen: Record<Tab, boolean> = {
+    balance: canRead,
+    ledger: canRead,
+    // Whoever may ask for a voucher to be cancelled reads the vouchers.
+    papers: canRead || canAskToCancel,
+    statements: canRead,
+    differences: canInvestigate,
+    cancellations: canAskToCancel || canDecideCancel,
+  };
+  const offered = TABS.filter((tab) => mayOpen[tab]);
   const wanted = picked ?? offered.find((tab) => tab === asked) ?? offered[0];
 
   if (wanted === undefined) {
@@ -72,6 +84,8 @@ function TrustAccountScreen() {
           title={permissionRefusalAnyOf(t, 'm8TaAct', [
             'trust-account.read',
             'reconciliation-exception.investigate',
+            'voucher.cancel.request',
+            'voucher.cancel.approve',
           ])}
           data-testid="trust-account-refused"
         />
@@ -105,9 +119,11 @@ function TrustAccountScreen() {
         ) : wanted === 'ledger' ? (
           <LedgerTab holder={holder} onHolder={setHolder} />
         ) : wanted === 'papers' ? (
-          <PapersTab canManage={canManage} />
+          <PapersTab canManage={canManage} canAskToCancel={canAskToCancel} />
         ) : wanted === 'statements' ? (
           <StatementsTab canManage={canManage} />
+        ) : wanted === 'cancellations' ? (
+          <CancellationsTab canDecide={canDecideCancel} />
         ) : (
           <DifferencesTab
             canClose={hasPermission(user, 'reconciliation-exception.resolve')}

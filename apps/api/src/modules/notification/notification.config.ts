@@ -220,6 +220,7 @@ export const NOTIFICATION_KINDS = [
   'refund_to_pay',
   'money_difference_open',
   'debt_closure_waiting',
+  'voucher_cancellation_waiting',
   // MODULE 9 — the insurers' debt: late, short or over, not billed yet, or with no rate; one ledger each.
   'commission_late',
   'commission_late_life',
@@ -419,6 +420,12 @@ export const BOOK_WIDE_SOURCES: {
     kind: 'debt_closure_waiting',
     permission: 'uncollected-debt.close.approve',
     href: '/unpaid-premiums?state=waiting',
+    severity: 'action',
+  },
+  {
+    kind: 'voucher_cancellation_waiting',
+    permission: 'voucher.cancel.approve',
+    href: '/trust-account?tab=cancellations',
     severity: 'action',
   },
   /* MODULE 9 — the same rule: each opens the rows it counted, in its own ledger. */

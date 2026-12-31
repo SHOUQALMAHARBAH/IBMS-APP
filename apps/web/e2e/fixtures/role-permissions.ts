@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 662 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 664 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -155,6 +155,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'vendor.deactivate',
     'vendor.read',
     'vendor.update',
+    'voucher.cancel.approve',
   ],
   "CLAIMS_OFFICER": [
     'claim.adjuster.record',
@@ -454,6 +455,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'trust-account.manage',
     'trust-account.read',
     'uncollected-debt.close.request',
+    'voucher.cancel.request',
   ],
   "OFFICE_ADMINISTRATOR": [
     'access-recertification.cycle.start',
@@ -721,7 +723,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 329 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 331 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -913,6 +915,8 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'trust-account.read', module: 'finance', description: "See the account of customers' money: the bank account, the account of every customer and insurer inside it, the numbered papers and the bank's statements.", scope: 'OFFICE' },
   { code: 'uncollected-debt.close.approve', module: 'finance', description: "Approve or refuse closing a debt nobody will collect. A closed debt is never counted as collected.", scope: 'OFFICE' },
   { code: 'uncollected-debt.close.request', module: 'finance', description: "Ask for a debt nobody will collect to be closed, with a written reason. Another person answers.", scope: 'OFFICE' },
+  { code: 'voucher.cancel.approve', module: 'finance', description: "Approve or refuse cancelling a voucher. An approval writes the opposite movement, and what the voucher had settled is owed again.", scope: 'OFFICE' },
+  { code: 'voucher.cancel.request', module: 'finance', description: "Ask for a receipt or payment voucher to be cancelled, with a written reason. Another person answers, and the voucher keeps its number.", scope: 'OFFICE' },
   { code: 'cancellation.create', module: 'insurance-operations', description: "Raise a cancellation request (short-period/pro-rata)", scope: 'OFFICE' },
   { code: 'client-decision.capture', module: 'insurance-operations', description: "Capture the client's single decision on a sent recommendation (Process 17) — routes the Opportunity to placement / close / renewed negotiation", scope: 'OFFICE' },
   { code: 'client-decision.read', module: 'insurance-operations', description: "List/read the client decision and its routing outcome", scope: 'OFFICE' },

@@ -21,7 +21,9 @@ import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   listInvoices,
   type InvoiceListRow,
+  listEndorsementsToInvoice,
   listPoliciesToInvoice,
+  type EndorsementToInvoice,
   type PolicyToInvoice,
 } from '../../../lib/finance/invoice-api';
 import {
@@ -39,6 +41,10 @@ import { OpeningBalancePanel } from '../../../components/finance/OpeningBalanceP
 import { InvoiceCollectionControls } from '../../../components/finance/InvoiceCollectionControls';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import {
+  loadIndependently,
+  namedFailures,
+} from '../../../lib/load-independently';
 import { formatDate, formatMoney } from '../../../lib/i18n/format';
 import { insurerDisplayName } from '../../../lib/i18n/names';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
@@ -122,15 +128,19 @@ export default function InvoicesPage() {
   const [correctedCount, setCorrectedCount] = useState(0);
   /* Issued policies with no invoice yet. Finance opens neither the policies nor the opportunities. */
   const [waiting, setWaiting] = useState<PolicyToInvoice[] | null>(null);
-  const [waitingFailed, setWaitingFailed] = useState(false);
+  const [waitingFailed, setWaitingFailed] = useState<string | null>(null);
   const [waitingTotal, setWaitingTotal] = useState(0);
+  /* Endorsements that raised a premium nobody billed (owner decision 250). */
+  const [endorsements, setEndorsements] = useState<EndorsementToInvoice[]>([]);
+  const [endorsementTotal, setEndorsementTotal] = useState(0);
   const [issuing, setIssuing] = useState(false);
   const [pageIndex, setPageIndex] = useState(0);
 
   const canRead = !!user && hasPermission(user, 'client-accounting.read');
   const canRecordReceipt = !!user && hasPermission(user, 'receipt.record');
   const canIssue = !!user && hasPermission(user, 'invoice.create');
-  const canRecordOpening = !!user && hasPermission(user, 'opening-balance.record');
+  const canRecordOpening =
+    !!user && hasPermission(user, 'opening-balance.record');
   const canRecordRemittance =
     !!user && hasPermission(user, 'remittance.record');
 
@@ -153,7 +163,9 @@ export default function InvoicesPage() {
           ...(urlCustomerId ? { customerId: urlCustomerId } : {}),
           search: search || undefined,
           page: pageIndex,
-          ...(correctedOnly ? { correctedWithMoney: true, includeSettled: true } : {}),
+          ...(correctedOnly
+            ? { correctedWithMoney: true, includeSettled: true }
+            : {}),
           ...(openingOnly ? { openingBalances: true } : {}),
         }),
       );
@@ -220,16 +232,30 @@ export default function InvoicesPage() {
   }, [user, canRead]);
 
   const loadWaiting = useCallback(async () => {
-    setWaitingFailed(false);
-    try {
-      const found = await listPoliciesToInvoice();
-      setWaiting(found.items);
-      setWaitingTotal(found.total);
-    } catch {
-      // Said inside the panel, where «none waits» would otherwise be claimed without having asked.
-      setWaitingFailed(true);
-    }
-  }, []);
+    setWaitingFailed(null);
+    const { values, failures } = await loadIndependently([
+      {
+        key: 'policies',
+        label: t('m7IipFailed'),
+        load: listPoliciesToInvoice,
+      },
+      {
+        key: 'endorsements',
+        label: t('m14iFailed'),
+        load: listEndorsementsToInvoice,
+      },
+    ]);
+    const found = values.policies as
+      Awaited<ReturnType<typeof listPoliciesToInvoice>> | undefined;
+    const raised = values.endorsements as
+      Awaited<ReturnType<typeof listEndorsementsToInvoice>> | undefined;
+    setWaiting(found?.items ?? []);
+    setWaitingTotal(found?.total ?? 0);
+    setEndorsements(raised?.items ?? []);
+    setEndorsementTotal(raised?.total ?? 0);
+    // Said inside the panel, where «none waits» would otherwise be claimed without having asked.
+    if (failures.length > 0) setWaitingFailed(namedFailures(failures));
+  }, [t]);
 
   useEffect(() => {
     if (!user || !canRead || !canIssue) return;
@@ -337,24 +363,24 @@ export default function InvoicesPage() {
   return (
     <main style={pageStackStyle}>
       {/*
-        * `ListPage` — owner decision 195 ruling 1, on a STAGE-LESS list.
-        *
-        * ✅ NO DESCRIPTION, AND THAT CELL IS REMOVED RATHER THAN EMPTY — decision 169 ruling 2:
-        * «لا فقرة. الخانة تُشال، لا تُملأ». Message 57 reported it as an empty Arabic cell, because
-        * `PageHeader`'s `description` is optional while every sibling finance screen has a ruled
-        * intro paragraph (`caIntro`, `iaIntro`, `brIntro`) — so the absence read as something owed.
-        * It is not owed: she ruled this screen has no intro. ⛔ So nothing is composed here.
-        *
-        * ⚠️ WHAT ACTUALLY CHANGED FOR THE READER IS THE PAGING, which her walk asks for twice by
-        * name: `Pagination` was BELOW the table, so «عرض ١–٢٥ من …» was the last thing on a page of
-        * twenty-five invoices. `Pipeline` draws it above, and ⛔ not also below, which would be
-        * decision 153 ruling 1's two-copies defect.
-        *
-        * ⛔ NO STAGES. An invoice's `status` is a finance state the two acts below move it through
-        * on the row itself, not a position in a pipeline this screen walks — and a strip over it
-        * would promise a filter this api does not take.
-        *
-        */}
+       * `ListPage` — owner decision 195 ruling 1, on a STAGE-LESS list.
+       *
+       * ✅ NO DESCRIPTION, AND THAT CELL IS REMOVED RATHER THAN EMPTY — decision 169 ruling 2:
+       * «لا فقرة. الخانة تُشال، لا تُملأ». Message 57 reported it as an empty Arabic cell, because
+       * `PageHeader`'s `description` is optional while every sibling finance screen has a ruled
+       * intro paragraph (`caIntro`, `iaIntro`, `brIntro`) — so the absence read as something owed.
+       * It is not owed: she ruled this screen has no intro. ⛔ So nothing is composed here.
+       *
+       * ⚠️ WHAT ACTUALLY CHANGED FOR THE READER IS THE PAGING, which her walk asks for twice by
+       * name: `Pagination` was BELOW the table, so «عرض ١–٢٥ من …» was the last thing on a page of
+       * twenty-five invoices. `Pipeline` draws it above, and ⛔ not also below, which would be
+       * decision 153 ruling 1's two-copies defect.
+       *
+       * ⛔ NO STAGES. An invoice's `status` is a finance state the two acts below move it through
+       * on the row itself, not a position in a pipeline this screen walks — and a strip over it
+       * would promise a filter this api does not take.
+       *
+       */}
       <ListPage
         title={t('invHeading')}
         /*
@@ -377,6 +403,11 @@ export default function InvoicesPage() {
                 {t('m7IipWaiting', { العدد: String(waitingTotal) })}
               </p>
             ) : null}
+            {endorsementTotal > 0 ? (
+              <p style={quietLineStyle} data-testid="endorsements-to-invoice">
+                {t('m14iWaiting', { العدد: String(endorsementTotal) })}
+              </p>
+            ) : null}
             {correctedCount > 0 ? (
               <div style={correctedBannerStyle} data-corrected-invoices>
                 <span>
@@ -392,7 +423,9 @@ export default function InvoicesPage() {
                     setPageIndex(0);
                   }}
                 >
-                  {t(correctedOnly ? 'm7InvCorrectedBack' : 'm7InvCorrectedShow')}
+                  {t(
+                    correctedOnly ? 'm7InvCorrectedBack' : 'm7InvCorrectedShow',
+                  )}
                 </Button>
               </div>
             ) : null}
@@ -438,16 +471,7 @@ export default function InvoicesPage() {
           ],
           // A figure is never cut across two lines; the other columns give the room for it, so the
           // list fits a laptop beside the open menu.
-          columnKinds: [
-            null,
-            null,
-            null,
-            'code',
-            'code',
-            'code',
-            null,
-            null,
-          ],
+          columnKinds: [null, null, null, 'code', 'code', 'code', null, null],
           rows:
             page === null
               ? null
@@ -486,8 +510,16 @@ export default function InvoicesPage() {
                             language,
                           )}
                     </bdi>,
-                    formatMoney(invoice.totalAmount, language, invoice.currency),
-                    formatMoney(invoice.collectedAmount, language, invoice.currency),
+                    formatMoney(
+                      invoice.totalAmount,
+                      language,
+                      invoice.currency,
+                    ),
+                    formatMoney(
+                      invoice.collectedAmount,
+                      language,
+                      invoice.currency,
+                    ),
                     // What went to the insurer so far; an invoice in parts sends each on its own.
                     Number(invoice.remittedAmount) === 0
                       ? t('commonEmptyField')
@@ -599,6 +631,7 @@ export default function InvoicesPage() {
       {issuing ? (
         <InvoiceIssuePanel
           waiting={waiting}
+          endorsements={endorsements}
           failed={waitingFailed}
           onRetry={() => void loadWaiting()}
           onClose={() => setIssuing(false)}
@@ -672,7 +705,9 @@ export default function InvoicesPage() {
               {
                 term: t('poldCustomer'),
                 value: (
-                  <bdi data-receipt-customer={collectingInvoice.customerLegalName}>
+                  <bdi
+                    data-receipt-customer={collectingInvoice.customerLegalName}
+                  >
                     {collectingInvoice.customerLegalName}
                   </bdi>
                 ),

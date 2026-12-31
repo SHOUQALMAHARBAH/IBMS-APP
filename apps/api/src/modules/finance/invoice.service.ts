@@ -12,8 +12,10 @@ import type { RecordAuditEntryInput } from '../audit/audit.service';
 import {
   InvoiceRepository,
   type InvoiceWithCycle,
+  type RaisingEndorsement,
   type StatedByCompany,
 } from '../../repositories/invoice.repository';
+import { STANDING_RECEIPT } from '../../repositories/money-paper';
 import { PolicyRepository } from '../../repositories/policy.repository';
 import { CommissionAccrualService } from '../commission/commission-accrual.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -28,12 +30,15 @@ import type { CreateInvoiceDto } from './dto/create-invoice.dto';
 import type { ListInvoicesQueryDto } from './dto/list-invoices-query.dto';
 import {
   computeInvoiceFigures,
+  deriveEndorsementToInvoiceView,
   deriveInvoiceListRowView,
   deriveInvoiceView,
   invoiceAuditSnapshot,
   invoiceFiguresMatch,
   INVOICE_MAX_DUE_DAYS_AHEAD,
+  ENDORSEMENT_INVOICE_TYPE,
   NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
+  type EndorsementToInvoiceView,
   type InvoiceListRowView,
   type InvoiceView,
   derivePolicyToInvoiceView,
@@ -128,6 +133,16 @@ function assertDueDateInWindow(
   }
 }
 
+function assertDaysInWindow(instalments: { dueDate: Date }[]): void {
+  instalments.forEach((n, i) =>
+    assertDueDateInWindow(
+      n.dueDate,
+      n.dueDate.toISOString().slice(0, 10),
+      instalments[i - 1]?.dueDate,
+    ),
+  );
+}
+
 /**
  * Process 31 — Premium Billing (backlog Part C #31, Domain D). Raises the
  * new-business premium `Invoice` against an issued policy: premium carried
@@ -187,16 +202,26 @@ export class InvoiceService {
     // was ISSUED and later CANCELLED / EXPIRED is still billable for its
     // new-business premium (the mid-term return is a separate #22 Refund) —
     // ibms-brain/meta/context/finance-lifecycle.md.
-    const premiumAmount = quantizeMoney(policy.issuedPremium);
+    const raise = dto.endorsementId
+      ? await this.raisingEndorsement(dto.policyId, dto.endorsementId)
+      : null;
+    const premiumAmount = quantizeMoney(
+      raise?.premiumAdjustment ?? policy.issuedPremium,
+    );
 
     // Module 9 items 2 and 13 — the rate in force on the day the policy was ISSUED, from the office's own
     // table and nowhere else. With none recorded the customer is still billed what he owes: the commission
     // stands «not recorded» for finance, and is worked out the day the rate is (owner decision 241/2).
-    const commissionRatePercent =
-      (await this.commission.rateOf(dto.policyId))?.ratePercent ?? null;
+    // ⚠️ An endorsement's is written by the ledger itself, at the rate the policy's own entry holds.
+    const commissionRatePercent = raise
+      ? null
+      : ((await this.commission.rateOf(dto.policyId))?.ratePercent ?? null);
 
     // Module 19 — a policy the company sent carries its own tax, fees and instalments.
-    const stated = await this.invoices.statedByCompany(policy.gatePolicyId);
+    const stated = raise
+      ? ((await this.invoices.statedOnChanges([raise.id])).get(raise.id) ??
+        null)
+      : await this.invoices.statedByCompany(policy.gatePolicyId);
     const taxAmount = quantizeMoney(stated?.taxes ?? dto.taxAmount);
     const feesAmount = quantizeMoney(stated?.fees ?? dto.feesAmount ?? '0');
     const figures = computeInvoiceFigures({
@@ -234,9 +259,9 @@ export class InvoiceService {
     // gate runs BEFORE the input-bound checks below (the #28 recordSettlement
     // ordering) so a genuine idempotent retry is not rejected by a bound that
     // only matters when raising a NEW invoice (e.g. an elapsed due date).
-    const existing = await this.invoices.findNewBusinessPremiumInvoice(
-      dto.policyId,
-    );
+    const existing = raise
+      ? await this.invoices.findEndorsementInvoice(raise.id)
+      : await this.invoices.findNewBusinessPremiumInvoice(dto.policyId);
     if (existing) {
       if (
         !invoiceFiguresMatch(existing, { ...figures, dueDate }) ||
@@ -252,13 +277,9 @@ export class InvoiceService {
     }
 
     // --- new-invoice path: enforce every input bound here -------------------
+    if (!stated?.instalments) assertDaysInWindow(instalments);
     if (stated === null) {
-      this.assertTypedFigures(
-        instalments,
-        premiumAmount,
-        taxAmount,
-        feesAmount,
-      );
+      this.assertTypedFigures(premiumAmount, taxAmount, feesAmount);
     }
     const splitReason = await this.reasonForSplit(
       dto.policyId,
@@ -271,7 +292,10 @@ export class InvoiceService {
       invoice = await this.invoices.create({
         policyId: dto.policyId,
         customerId: policy.customerId,
-        invoiceType: NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
+        invoiceType: raise
+          ? ENDORSEMENT_INVOICE_TYPE
+          : NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
+        endorsementId: raise?.id ?? null,
         premiumAmount: figures.premiumAmount,
         taxAmount: figures.taxAmount,
         feesAmount: figures.feesAmount,
@@ -301,6 +325,7 @@ export class InvoiceService {
         policyId: invoice.policyId,
         customerId: invoice.customerId,
         invoiceType: invoice.invoiceType,
+        endorsementId: invoice.endorsementId,
         premiumAmount: invoice.premiumAmount,
         taxAmount: invoice.taxAmount,
         feesAmount: invoice.feesAmount,
@@ -315,24 +340,42 @@ export class InvoiceService {
       }),
     });
     await this.commission.bringQuietly(dto.policyId, actor.id);
+    // The ledger has written what this increase adds to the commission.
+    if (raise) invoice = (await this.invoices.findById(invoice.id)) ?? invoice;
 
     return deriveInvoiceView(invoice);
   }
 
-  /** What a person typed is held to the window and to the premium. What the company stated is not typed. */
+  /** The endorsement of this policy that raised its premium, once it is in force. */
+  private async raisingEndorsement(
+    policyId: string,
+    id: string,
+  ): Promise<RaisingEndorsement> {
+    const row = await this.invoices.findRaisingEndorsement(id);
+    if (!row || row.policyId !== policyId) {
+      throw new NotFoundException(`Endorsement ${id} not found.`);
+    }
+    if (
+      row.discardedAt !== null ||
+      row.appliedAt === null ||
+      row.premiumAdjustment.lessThanOrEqualTo(0)
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INVOICE_ENDORSEMENT_ADDED_NO_PREMIUM',
+          'Only an endorsement in force that raised the premium has an invoice of its own.',
+        ),
+      );
+    }
+    return row;
+  }
+
+  /** What a person typed is held to the premium. What the company stated is not typed. */
   private assertTypedFigures(
-    instalments: { dueDate: Date }[],
     premiumAmount: Prisma.Decimal,
     taxAmount: Prisma.Decimal,
     feesAmount: Prisma.Decimal,
   ): void {
-    instalments.forEach((n, i) =>
-      assertDueDateInWindow(
-        n.dueDate,
-        n.dueDate.toISOString().slice(0, 10),
-        instalments[i - 1]?.dueDate,
-      ),
-    );
     if (taxAmount.lessThan(0)) {
       throw new UnprocessableEntityException(
         refusal('INVOICE_TAX_NEGATIVE', 'taxAmount cannot be negative.'),
@@ -409,7 +452,9 @@ export class InvoiceService {
     // the office carried: its commission is earned and it may be set against the insurer's debt already.
     if (
       invoice.status !== 'INVOICED' ||
-      invoice.receipts.length > 0 ||
+      invoice.receipts.some(
+        (r) => r.cancelledAt === null && r.cancelsReceiptId === null,
+      ) ||
       invoice.instalments.some(
         (n) =>
           n.directPayments.length > 0 ||
@@ -435,7 +480,7 @@ export class InvoiceService {
           where: {
             invoiceId: id,
             OR: [
-              { receipts: { some: {} } },
+              { receipts: { some: STANDING_RECEIPT } },
               { directPayments: { some: {} } },
               { carriedByOffice: { isNot: null } },
               {
@@ -582,6 +627,26 @@ export class InvoiceService {
         ...derivePolicyToInvoiceView(row),
         statedByCompany: stated.get(row.gatePolicyId ?? '') ?? null,
       })),
+      total,
+    };
+  }
+
+  /**
+   * Owner decision 250 — endorsements that raised a premium and have no invoice, those issued before there was
+   * one included. ⛔ Nothing is billed by itself: whoever issues invoices raises each.
+   */
+  async endorsementsToInvoice(): Promise<{
+    items: EndorsementToInvoiceView[];
+    total: number;
+  }> {
+    const { rows, total } = await this.invoices.findEndorsementsToInvoice(
+      POLICIES_TO_INVOICE_LIMIT,
+    );
+    const stated = await this.invoices.statedOnChanges(rows.map((r) => r.id));
+    return {
+      items: rows.map((row) =>
+        deriveEndorsementToInvoiceView(row, stated.get(row.id) ?? null),
+      ),
       total,
     };
   }

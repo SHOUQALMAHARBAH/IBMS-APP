@@ -453,6 +453,8 @@ describe('InvoiceService.cancel (module 7 item 4)', () => {
           method: null,
           paymentChannelId: null,
           receivedAt: new Date(),
+          cancelledAt: null,
+          cancelsReceiptId: null,
           remittance: null,
         },
       ],

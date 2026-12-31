@@ -2,9 +2,11 @@
 
 import { useCallback, useState } from 'react';
 import {
+  askToCancelVoucher,
   listVouchers,
   recordOtherMovement,
   type NumberSeries,
+  type Voucher,
   type VoucherBook,
 } from '../../lib/finance/money-api';
 import {
@@ -23,6 +25,7 @@ import {
   cfGridStyle,
   cfHeadingStyle,
   cfQuietStyle,
+  cfRowStyle,
   cfStackStyle,
 } from '../claim/claim-follow.styles';
 import {
@@ -70,7 +73,14 @@ import { Ltr } from '../ui/Ltr';
  * type of insurance and year (art. 17/أ/٧). The books come first, because «is a number missing» is what
  * an inspector asks; the papers themselves come under them.
  */
-export function PapersTab({ canManage }: { canManage: boolean }) {
+export function PapersTab({
+  canManage,
+  canAskToCancel,
+}: {
+  canManage: boolean;
+  /** Owner decision 250: asks for a voucher to be cancelled; another person answers. */
+  canAskToCancel: boolean;
+}) {
   const { t, language } = useLanguage();
   const insurerWord = useInsurerWord();
   const [page, setPage] = useState(0);
@@ -78,6 +88,8 @@ export function PapersTab({ canManage }: { canManage: boolean }) {
   const [series, setSeries] = useState<NumberSeries | ''>('');
   const [recording, setRecording] = useState(false);
   const act = useMoneyAct('m8OtherFailed');
+  const [cancelling, setCancelling] = useState<Voucher | null>(null);
+  const cancelAct = useMoneyAct('m14vFailed');
   const fetcher = useCallback(
     () =>
       listVouchers({
@@ -207,8 +219,37 @@ export function PapersTab({ canManage }: { canManage: boolean }) {
                     {v.writtenForOldMovement ? (
                       <p style={cfQuietStyle}>{t('m8VoucherOld')}</p>
                     ) : null}
-                    <div>
+                    {v.cancelledOn ? (
+                      <p style={cfQuietStyle} data-voucher-cancelled="">
+                        <Badge tone="danger">{t('m14vCancelledMark')}</Badge>{' '}
+                        {t('m14vCancelledLine', {
+                          التاريخ: formatDate(v.cancelledOn, language),
+                          السبب: v.cancelReason ?? '—',
+                        })}
+                      </p>
+                    ) : v.cancellationWaits ? (
+                      <p style={cfQuietStyle} data-voucher-cancel-waits="">
+                        <Badge tone="warning">{t('m14vWaits')}</Badge>
+                      </p>
+                    ) : null}
+                    <div style={cfRowStyle}>
                       <PrintVoucherButton voucherId={v.id} />
+                      {canAskToCancel &&
+                      !v.cancelledOn &&
+                      !v.cancellationWaits &&
+                      !v.returnedOn ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            cancelAct.start();
+                            setCancelling(v);
+                          }}
+                          data-ask-cancel={v.number}
+                        >
+                          {t('m14vAsk')}
+                        </Button>
+                      ) : null}
                     </div>
                   </Td>
                   <Td data-cell-label={t('m8ColFor')}>
@@ -288,7 +329,76 @@ export function PapersTab({ canManage }: { canManage: boolean }) {
         />
       </SidePanel>
       {act.toast}
+
+      <SidePanel
+        open={cancelling !== null}
+        heading={t('m14vAsk')}
+        closeLabel={t('commonClose')}
+        onClose={() => setCancelling(null)}
+        error={cancelAct.error}
+        testId="voucher-cancel-panel"
+      >
+        {cancelling === null ? null : (
+          <AskToCancelForm
+            key={cancelling.id}
+            voucher={cancelling}
+            busy={cancelAct.busy}
+            onSend={(reason) =>
+              void cancelAct.run(async () => {
+                await askToCancelVoucher(cancelling.id, reason);
+                setCancelling(null);
+                cancelAct.say(t('m14vAskDone'));
+                await reload();
+              })
+            }
+          />
+        )}
+      </SidePanel>
+      {cancelAct.toast}
     </div>
+  );
+}
+
+function AskToCancelForm({
+  voucher,
+  busy,
+  onSend,
+}: {
+  voucher: Voucher;
+  busy: boolean;
+  onSend: (reason: string) => void;
+}) {
+  const { t, language } = useLanguage();
+  const [reason, setReason] = useState('');
+  return (
+    <Form
+      labels={{ reason: t('m14vReason') }}
+      style={cfFormStyle}
+      onValidSubmit={() => onSend(reason.trim())}
+    >
+      <p>
+        <strong>{voucherText(t, voucher)}</strong>
+        {' · '}
+        {formatMoney(voucher.totalAmount, language)}
+      </p>
+      <p style={cfQuietStyle}>
+        {t('m14vAskIntro', { الرقم: ltrIsolate(voucher.number) })}
+      </p>
+      <NoteField
+        label={t('m14vReason')}
+        name="reason"
+        required
+        minLength={10}
+        value={reason}
+        onChange={setReason}
+        testId="voucher-cancel-reason"
+      />
+      <PanelSubmit
+        label={t('m14vAsk')}
+        busy={busy}
+        testId="voucher-cancel-submit"
+      />
+    </Form>
   );
 }
 

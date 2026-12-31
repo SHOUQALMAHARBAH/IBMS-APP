@@ -8,6 +8,7 @@ import {
   recordCommissionReceipt,
   recordTaxDocument,
   saveInsurerTaxNumber,
+  withdrawCommissionSettlement,
   type Settlement,
   type TaxDocumentKind,
 } from '../../lib/commission/commission-ledger-api';
@@ -81,7 +82,8 @@ const TAB_LABEL: Record<Tab, TranslationKey> = {
   invoice: 'm9cColInvoice',
   lines: 'm9cLinesTitle',
 };
-type Panel = 'receive' | 'close' | 'tax-number' | 'invoice' | 'credit-note';
+type Panel =
+  'receive' | 'close' | 'withdraw' | 'tax-number' | 'invoice' | 'credit-note';
 const without = (sign: string) => (sign.startsWith('-') ? sign.slice(1) : sign);
 
 /** MODULE 9 items 5 and 14 — one settlement: what it asks for, what came, the difference and its invoice. */
@@ -138,12 +140,20 @@ function TheSettlement({
   const day = (iso: string) => formatDate(iso, language);
   const number = invoiceNumberText(data.number, t);
   const person = (name: string | null) => name ?? t('m9cUnknownPerson');
-  const closed = data.closed !== null;
+  const withdrawn = data.withdrawn ?? null;
+  const closed = data.closed !== null || withdrawn !== null;
+  // Nothing was paid of it and no tax invoice is recorded: it may still be taken back.
+  const mayBeWithdrawn =
+    canAct &&
+    !closed &&
+    data.receipts.length === 0 &&
+    data.taxDocuments.length === 0;
   const differs = data.state === 'SHORT' || data.state === 'OVER';
   const billable = Number(data.taxInvoiceFigures.total) > 0;
   const heading: Record<Panel, string> = {
     receive: t('m9cReceive'),
     close: t('m9cClose'),
+    withdraw: t('m14cWithdraw'),
     'tax-number': t('m9cTaxNumberEdit'),
     invoice: t('m9cTaxRecord'),
     'credit-note': t('m9cTaxRecordCredit'),
@@ -194,7 +204,17 @@ function TheSettlement({
             </Button>
           ) : null
         }
-        moreActions={null}
+        moreActions={
+          mayBeWithdrawn ? (
+            <Button
+              variant="secondary"
+              onClick={() => open('withdraw')}
+              data-testid="commission-withdraw-open"
+            >
+              {t('m14cWithdraw')}
+            </Button>
+          ) : null
+        }
         journey={[]}
         journeyLabels={null}
         alerts={
@@ -224,6 +244,17 @@ function TheSettlement({
                     </Button>
                   </div>
                 ) : null}
+              </section>
+            ) : null}
+            {withdrawn ? (
+              <section style={cfCardStyle} data-settlement-withdrawn="">
+                <p style={cfLineStyle}>
+                  {t('m14cWithdrawnLine', {
+                    الاسم: person(withdrawn.byName),
+                    التاريخ: day(withdrawn.at),
+                    السبب: withdrawn.reason,
+                  })}
+                </p>
               </section>
             ) : null}
             {data.closed ? (
@@ -314,7 +345,7 @@ function TheSettlement({
             data={data}
             number={number}
             billable={billable}
-            canAct={canAct}
+            canAct={canAct && withdrawn === null}
             onOpen={open}
           />
         ) : (
@@ -380,8 +411,30 @@ function TheSettlement({
               )
             }
           />
+        ) : panel === 'withdraw' ? (
+          <CloseForm
+            key="withdraw"
+            words={{
+              intro: 'm14cWithdrawIntro',
+              reason: 'm14cWithdrawReason',
+              act: 'm14cWithdraw',
+            }}
+            busy={act.busy}
+            onSend={(reason) =>
+              send(
+                () => withdrawCommissionSettlement(id, reason),
+                t('m14cWithdrawDone'),
+              )
+            }
+          />
         ) : panel === 'close' ? (
           <CloseForm
+            key="close"
+            words={{
+              intro: 'm9cCloseIntro',
+              reason: 'm9cCloseReason',
+              act: 'm9cClose',
+            }}
             busy={act.busy}
             onSend={(reason) =>
               send(
@@ -639,10 +692,13 @@ function ReceiveForm({
   );
 }
 
+/** A reason and one act: closing the difference, or taking the settlement back. */
 function CloseForm({
+  words,
   busy,
   onSend,
 }: {
+  words: Record<'intro' | 'reason' | 'act', TranslationKey>;
   busy: boolean;
   onSend: (reason: string) => void;
 }) {
@@ -650,13 +706,13 @@ function CloseForm({
   const [reason, setReason] = useState('');
   return (
     <Form
-      labels={{ reason: t('m9cCloseReason') }}
+      labels={{ reason: t(words.reason) }}
       style={cfFormStyle}
       onValidSubmit={() => onSend(reason.trim())}
     >
-      <p style={cfQuietStyle}>{t('m9cCloseIntro')}</p>
+      <p style={cfQuietStyle}>{t(words.intro)}</p>
       <NoteField
-        label={t('m9cCloseReason')}
+        label={t(words.reason)}
         name="reason"
         required
         minLength={10}
@@ -665,7 +721,7 @@ function CloseForm({
         testId="commission-close-reason"
       />
       <PanelSubmit
-        label={t('m9cClose')}
+        label={t(words.act)}
         busy={busy}
         testId="commission-close-submit"
       />

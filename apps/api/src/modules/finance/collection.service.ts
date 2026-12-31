@@ -7,7 +7,11 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type { PaymentChannel } from '@ibms/db';
-import type { ReturnedPayment } from '../../repositories/returned-payment';
+import type { UndonePaper } from '../../repositories/returned-payment';
+import {
+  PremiumToOfficeRepository,
+  sharesOf,
+} from '../../repositories/premium-to-office.repository';
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import {
@@ -40,6 +44,7 @@ import {
   sumMoney,
 } from '../../common/money.util';
 import { parseHistoricalInstant } from '../../common/historical-instant.util';
+import type { PremiumToOfficeDto } from './dto/voucher-cancellation.dto';
 import type { RecordReceiptDto } from './dto/record-receipt.dto';
 import type { RecordRemittanceDto } from './dto/record-remittance.dto';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
@@ -57,7 +62,6 @@ import {
 } from './finance.config';
 import { movedMoney, type MovedMoney } from './instalments';
 import { isClosedShort, paidDirectOf, remittedOf } from './insurer-share';
-import { alreadyTakenByInsurer } from '../../repositories/waiting-for-insurer';
 
 /** What one transfer to an insurer wrote. */
 export interface InsurerTransferView {
@@ -89,11 +93,35 @@ export interface InstalmentToRemitView {
   /** Art. 15/ي/١ beside the insurer's agreement, and the earlier of the two. */
   deadline: RemittanceDeadline;
   insurerShare: InsurerShareView;
-  /** The insurer took it from the office's commission before the customer paid it: a transfer would pay it twice. */
-  alreadyTaken: boolean;
   /** Something of it went before: what is listed is «باقٍ لشركة التأمين». */
   partlyRemitted: boolean;
 }
+
+/** A premium the insurer took off the commission and the customer paid afterwards: the office's own money. */
+export interface PremiumForOfficeView {
+  instalmentId: string;
+  sequence: number;
+  instalmentCount: number;
+  invoiceId: string;
+  invoiceNumber: InvoiceNumberView | null;
+  isOpeningBalance: boolean;
+  createdAt: string;
+  customerLegalName: string;
+  policyNumber: string | null;
+  insurerName: string | null;
+  insurerNameAr: string | null;
+  /** The day the insurer took it off the commission. */
+  takenOn: string;
+  amount: string;
+  reconciled: boolean;
+}
+
+/** What an invoice stands at after its last instalment was collected. */
+const COLLECTED_OR_LATER: ReadonlySet<string> = new Set([
+  'COLLECTED',
+  'RECONCILED',
+  'EXCEPTION_RESOLVED',
+]);
 
 /** A unique index answered: somebody wrote the same thing at the same moment. */
 function isUniqueViolation(err: unknown): boolean {
@@ -148,6 +176,7 @@ export class CollectionService {
     private readonly declarations: MoneyDeclarationService,
     private readonly deadlines: MoneyDeadlineService,
     private readonly commission: CommissionAccrualService,
+    private readonly premiumsToOffice: PremiumToOfficeRepository,
   ) {}
 
   /**
@@ -378,7 +407,10 @@ export class CollectionService {
     const landedAs = (now: InvoiceWithCycle): 'same' | 'other' | null => {
       if (reference === null) return null;
       const already = now.receipts.find(
-        (r) => r.instalmentId === instalment.id && r.reference === reference,
+        (r) =>
+          r.instalmentId === instalment.id &&
+          r.reference === reference &&
+          !r.cancelledAt,
       );
       if (!already) return null;
       return compareMoney(already.amount, credited) === 0 &&
@@ -605,10 +637,10 @@ export class CollectionService {
     await this.countCommission(invoiceId, actor);
   }
 
-  /** A cheque of the office came back: the money moved in the cheque's own transaction, and what follows
-   * is its audit rows and the invoice, which owes the insurer again. */
-  async afterReturnedCheque(
-    undone: ReturnedPayment,
+  /** A cheque of the office came back, or a paper was cancelled: the money moved in that act's own
+   * transaction, and what follows is its audit rows and the invoice, which owes again what it settled. */
+  async afterUndone(
+    undone: UndonePaper,
     actor: AuthenticatedUser,
   ): Promise<void> {
     for (const movement of undone.movements) {
@@ -625,8 +657,106 @@ export class CollectionService {
       const invoice = await this.loadInvoice(invoiceId);
       if (invoice.status === 'REMITTED') {
         await this.follow(invoiceId, 'RECONCILED', actor);
+      } else if (
+        COLLECTED_OR_LATER.has(invoice.status) &&
+        invoice.instalments.some((n) => n.collectedAt === null)
+      ) {
+        await this.follow(invoiceId, 'INVOICED', actor);
       }
+      await this.countCommission(invoiceId, actor);
     }
+  }
+
+  /** The premiums the insurer took off the commission and the customer paid afterwards (decision 250). */
+  async premiumsForOffice(): Promise<PremiumForOfficeView[]> {
+    return (await this.premiumsToOffice.waiting()).map((n) => {
+      const row = deriveInvoiceListRowView(n.invoice);
+      return {
+        instalmentId: n.id,
+        sequence: n.sequence,
+        instalmentCount: n.invoice.instalments.length,
+        invoiceId: n.invoiceId,
+        invoiceNumber: row.invoiceNumber,
+        isOpeningBalance: row.openingBalance !== null,
+        createdAt: row.createdAt,
+        customerLegalName: row.customerLegalName,
+        policyNumber: row.policyNumber,
+        insurerName: row.insurerName,
+        insurerNameAr: row.insurerNameAr,
+        takenOn: n.carriedByOffice!.occurredOn.toISOString().slice(0, 10),
+        amount: formatMoney(sharesOf(n).owed),
+        reconciled: n.reconciledAt !== null || isClosedShort(n),
+      };
+    });
+  }
+
+  /** One act moves it from the trust account to the office's own money, on its own numbered paper. */
+  async takeToOffice(
+    instalmentId: string,
+    dto: PremiumToOfficeDto,
+    actor: AuthenticatedUser,
+  ) {
+    const occurredOn = new Date(`${dto.occurredOn}T00:00:00.000Z`);
+    if (
+      Number.isNaN(occurredOn.getTime()) ||
+      occurredOn.getTime() > todayInJordan().getTime()
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'PREMIUM_TO_OFFICE_DAY_NOT_COME',
+          `${dto.occurredOn} is not a day that has come.`,
+        ),
+      );
+    }
+    const written = await this.premiumsToOffice.take({
+      instalmentId,
+      occurredOn,
+      means: 'bank_transfer',
+      reference: dto.reference,
+      recordedByUserId: actor.id,
+    });
+    switch (written.outcome) {
+      case 'unknown':
+        throw new NotFoundException('Instalment not found.');
+      case 'nothing':
+        throw new ConflictException(
+          refusal(
+            'PREMIUM_TO_OFFICE_NOTHING_LEFT',
+            "Nothing of this instalment is the office's own in the trust account.",
+          ),
+        );
+      case 'not_matched':
+        throw new UnprocessableEntityException(
+          refusal(
+            'PREMIUM_TO_OFFICE_NEEDS_MATCHING',
+            'The instalment is not collected in full and matched yet.',
+          ),
+        );
+      case 'before_it_came_in':
+        throw new UnprocessableEntityException(
+          refusal(
+            'PREMIUM_TO_OFFICE_BEFORE_IT_CAME_IN',
+            `The customer paid after ${dto.occurredOn}.`,
+          ),
+        );
+      case 'recorded':
+        break;
+    }
+    await this.safeAudit({
+      userId: actor.id,
+      action: 'CREATE',
+      entityType: 'MoneyMovement',
+      entityId: written.movement.id,
+      customerId: written.movement.customerId ?? undefined,
+      afterValue: moneyMovementAuditSnapshot(written.movement),
+    });
+    await this.catchUp(written.invoiceId, actor);
+    return {
+      voucherId: written.voucher.id,
+      voucherNumber: voucherNumberText(written.voucher),
+      amount: formatMoney(written.voucher.totalAmount),
+      invoiceId: written.invoiceId,
+    };
   }
 
   // --- 2. Reconciliation --------------------------------------------------
@@ -940,6 +1070,13 @@ export class CollectionService {
             `${at}: all of the insurer's share of it has gone already.`,
           ),
         );
+      case 'taken_off_the_commission':
+        return new ConflictException(
+          refusal(
+            'REMITTANCE_TAKEN_OFF_THE_COMMISSION',
+            `${at}: the insurer took this premium off what it owes the office. What the customer paid is the office's own.`,
+          ),
+        );
       case 'no_receipt':
         return new UnprocessableEntityException(
           refusal(
@@ -1017,7 +1154,6 @@ export class CollectionService {
         reconciled: n.reconciledAt !== null || isClosedShort(n),
         deadline: deadlines.get(n.id) ?? NO_DEADLINE,
         insurerShare: insurerShareView(n.invoice.insurerShareRule, n),
-        alreadyTaken: alreadyTakenByInsurer(n),
         partlyRemitted: compareMoney(remittedOf(n).total, '0') > 0,
       };
     });
@@ -1043,7 +1179,7 @@ export class CollectionService {
    * somebody else may have moved the invoice first. */
   private async follow(
     invoiceId: string,
-    toStatus: 'COLLECTED' | 'RECONCILED' | 'REMITTED',
+    toStatus: 'INVOICED' | 'COLLECTED' | 'RECONCILED' | 'REMITTED',
     actor: AuthenticatedUser,
   ): Promise<void> {
     try {

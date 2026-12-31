@@ -8,9 +8,10 @@ import {
   sumMoney,
 } from '../common/money.util';
 import {
-  commissionKept,
-  linesTakenBackOfAnOldPayment,
+  commissionTaken,
   linesToWrite,
+  shareOf,
+  splitOfIncreases,
   type LineToWrite,
   type AccrualFacts,
   type AccrualInstalment,
@@ -25,7 +26,10 @@ import {
   resolveGovernedRate,
   type CommissionAgreementLike,
 } from '../modules/commission/commission.config';
-import { NEW_BUSINESS_PREMIUM_INVOICE_TYPE } from '../modules/finance/finance.config';
+import {
+  ENDORSEMENT_INVOICE_TYPE,
+  NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
+} from '../modules/finance/finance.config';
 import {
   coveredByWhatWasPaid,
   isClosedShort,
@@ -33,7 +37,7 @@ import {
 import { todayInJordan } from '../modules/regulatory-returns/regulatory-shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { agreementLineMatch } from './commission.repository';
-import { jordanDayOf, type MoneyTx } from './money-paper';
+import { jordanDayOf, STANDING_RECEIPT, type MoneyTx } from './money-paper';
 
 const POLICY_SELECT = {
   id: true,
@@ -57,7 +61,10 @@ const INSTALMENT_SELECT = {
   feesAmount: true,
   collectedAt: true,
   closedUncollectedAt: true,
-  receipts: { select: { amount: true, receivedAt: true } },
+  receipts: {
+    where: STANDING_RECEIPT,
+    select: { amount: true, receivedAt: true },
+  },
   directPayments: { select: { amount: true, paidOn: true } },
   carriedByOffice: { select: { amount: true, occurredOn: true } },
 } satisfies Prisma.InvoiceInstalmentSelect;
@@ -104,6 +111,40 @@ function instalmentFacts(n: InstalmentRow): AccrualInstalment {
   return { ...base, paidOn: null, premiumPaid: '0' };
 }
 
+/** What an endorsement added, from the invoice it was billed on (owner decision 250). */
+interface RaisedPremium {
+  invoiceId: string;
+  premium: Prisma.Decimal;
+  commission: Prisma.Decimal | null;
+  /** When its figure was settled, among the reductions. */
+  at: Date;
+  instalments: AccrualInstalment[];
+}
+
+/** The rate the policy is governed by on what an endorsement added; an old entry that names no rate, its own proportion. */
+function commissionOnMore(
+  entry: Pick<
+    CommissionLedgerEntry,
+    | 'ratePercent'
+    | 'amount'
+    | 'calculatedAmount'
+    | 'increasesAmount'
+    | 'premiumAmount'
+    | 'increasesPremium'
+  >,
+  issuedPremium: Prisma.Decimal,
+  premium: Prisma.Decimal,
+): Prisma.Decimal {
+  if (entry.ratePercent !== null) {
+    return computeCommissionAmount(premium, entry.ratePercent);
+  }
+  const own = subtractMoney(
+    entry.calculatedAmount ?? entry.amount,
+    entry.increasesAmount,
+  );
+  return shareOf(own, premium, issuedPremium);
+}
+
 export type AccrualOutcome =
   | { outcome: 'nothing_to_count' }
   | { outcome: 'no_rate' }
@@ -113,6 +154,67 @@ export type AccrualOutcome =
       opened: boolean;
       written: CommissionMovement[];
     };
+
+type Reductions = Awaited<
+  ReturnType<CommissionAccrualRepository['reductionsOf']>
+>;
+
+type PolicyFacts = Omit<AccrualFacts, 'reductions'> & {
+  reductions: Reductions;
+};
+
+/** The facts of a policy: its own commission, and that of each premium an endorsement added. */
+function factsOf(of: {
+  entry: Pick<
+    CommissionLedgerEntry,
+    | 'amount'
+    | 'vatAmount'
+    | 'vatRatePercent'
+    | 'earning'
+    | 'settledBeforeLedger'
+  >;
+  premium: Prisma.Decimal;
+  instalments: AccrualInstalment[];
+  reductions: Reductions;
+  raised: RaisedPremium[];
+}): PolicyFacts {
+  const { entry, raised } = of;
+  const commission = splitOfIncreases(
+    entry.amount,
+    raised.map((r) => r.commission!),
+  );
+  const tax = splitOfIncreases(
+    entry.vatAmount,
+    raised.map((r) =>
+      computeCommissionVat(r.commission!, entry.vatRatePercent),
+    ),
+  );
+  return {
+    commission: commission.base,
+    tax: tax.base,
+    premium: of.premium,
+    earning: entry.earning,
+    instalments: of.instalments,
+    reductions: of.reductions,
+    paidBeforeLedger: entry.settledBeforeLedger,
+    increases: raised.map((r, i) => ({
+      commission: commission.increases[i],
+      tax: tax.increases[i],
+      premium: r.premium,
+      instalments: r.instalments,
+      after: of.reductions.filter((x) => x.at.getTime() < r.at.getTime())
+        .length,
+    })),
+  };
+}
+
+/** The commission of what each reduction gave back. */
+const takenOf = (facts: AccrualFacts): Prisma.Decimal[] =>
+  commissionTaken(
+    { whole: facts.commission, premium: facts.premium },
+    facts.reductions,
+    (facts.increases ?? []).map((x) => ({ ...x, whole: x.commission })),
+  );
 
 /**
  * MODULE 9 — the one writer of the commission's ledger. Reads what a policy's payments and endorsements say,
@@ -178,12 +280,15 @@ export class CommissionAccrualRepository {
             instalments: { select: INSTALMENT_SELECT },
           },
         });
+        const raised = await this.raisedPremiums(tx, policyId);
         let entry = await tx.commissionLedgerEntry.findUnique({
           where: { policyId },
         });
         const opened = entry === null;
         if (!entry) {
-          if (!invoice && !input.open) return { outcome: 'nothing_to_count' };
+          if (!invoice && raised.length === 0 && !input.open) {
+            return { outcome: 'nothing_to_count' };
+          }
           const rate = await this.rateOnIssue(policy, tx);
           if (!rate) return { outcome: 'no_rate' };
           entry = await this.open(tx, policy, rate);
@@ -199,39 +304,137 @@ export class CommissionAccrualRepository {
           // the company issued again.
           await tx.invoice.update({
             where: { id: invoice.id },
-            data: { commissionAmount: entry.calculatedAmount ?? entry.amount },
+            data: {
+              commissionAmount: subtractMoney(
+                entry.calculatedAmount ?? entry.amount,
+                entry.increasesAmount,
+              ),
+            },
           });
         }
-        const reductions = await this.reductionsOf(tx, policyId);
-        const facts: AccrualFacts = {
-          commission: entry.amount,
-          tax: entry.vatAmount,
+        entry = await this.withIncreases(
+          tx,
+          entry,
+          policy.issuedPremium,
+          raised,
+          input.reissued === true,
+        );
+        const facts = factsOf({
+          entry,
           premium: invoice?.premiumAmount ?? policy.issuedPremium,
-          earning: entry.earning,
           instalments: (invoice?.instalments ?? []).map(instalmentFacts),
-          reductions,
-        };
+          reductions: await this.reductionsOf(tx, policyId),
+          raised,
+        });
         await this.fillReversals(tx, facts);
 
         const ledger = await tx.commissionMovement.findMany({
           where: { entryId: entry.id },
           orderBy: [{ year: 'asc' }, { number: 'asc' }],
         });
-        // One settled before there was a ledger was paid once, whole: only what is taken back of it is added.
         const written = await this.write(
           tx,
           entry,
           policy.insurerId,
           input.byUserId,
-          entry.settledBeforeLedger
-            ? linesTakenBackOfAnOldPayment(facts, ledger)
-            : linesToWrite(facts, ledger, todayInJordan()),
+          linesToWrite(facts, ledger, todayInJordan()),
         );
         entry = await this.standing(tx, entry, facts);
         return { outcome: 'counted', entry, opened, written };
       },
       { timeout: 30_000 },
     );
+  }
+
+  /** The invoices of endorsements that added premium, in the order they were raised. */
+  private async raisedPremiums(
+    tx: MoneyTx,
+    policyId: string,
+  ): Promise<RaisedPremium[]> {
+    const rows = await tx.invoice.findMany({
+      where: {
+        policyId,
+        invoiceType: ENDORSEMENT_INVOICE_TYPE,
+        status: { not: 'CANCELLED' },
+      },
+      select: {
+        id: true,
+        premiumAmount: true,
+        commissionAmount: true,
+        instalments: { select: INSTALMENT_SELECT },
+        endorsement: {
+          select: { financialAdjustmentCalculatedAt: true, createdAt: true },
+        },
+      },
+    });
+    return rows
+      .map((row) => ({
+        invoiceId: row.id,
+        premium: row.premiumAmount,
+        commission: row.commissionAmount,
+        at:
+          row.endorsement!.financialAdjustmentCalculatedAt ??
+          row.endorsement!.createdAt,
+        instalments: row.instalments.map(instalmentFacts),
+      }))
+      .sort((a, b) => a.at.getTime() - b.at.getTime());
+  }
+
+  /**
+   * Brings the policy's commission to what its invoiced increases add to it, each at the rate the policy was
+   * issued under. ⛔ An approved override keeps its figure, and what is added later is added to it.
+   */
+  private async withIncreases(
+    tx: MoneyTx,
+    entry: CommissionLedgerEntry,
+    issuedPremium: Prisma.Decimal,
+    raised: RaisedPremium[],
+    again: boolean,
+  ): Promise<CommissionLedgerEntry> {
+    for (const more of raised) {
+      if (more.commission !== null && !again) continue;
+      more.commission = commissionOnMore(entry, issuedPremium, more.premium);
+      await tx.invoice.update({
+        where: { id: more.invoiceId },
+        data: { commissionAmount: more.commission },
+      });
+    }
+    const amount = sumMoney(raised.map((r) => r.commission!));
+    const tax = sumMoney(
+      raised.map((r) =>
+        computeCommissionVat(r.commission!, entry.vatRatePercent),
+      ),
+    );
+    const premium = sumMoney(raised.map((r) => r.premium));
+    const more = subtractMoney(amount, entry.increasesAmount);
+    if (
+      compareMoney(more, '0') === 0 &&
+      compareMoney(tax, entry.increasesTax) === 0 &&
+      compareMoney(premium, entry.increasesPremium) === 0
+    ) {
+      return entry;
+    }
+    return tx.commissionLedgerEntry.update({
+      where: { id: entry.id },
+      data: {
+        amount: addMoney(entry.amount, more),
+        calculatedAmount:
+          entry.calculatedAmount && addMoney(entry.calculatedAmount, more),
+        vatAmount: addMoney(
+          entry.vatAmount,
+          subtractMoney(tax, entry.increasesTax),
+        ),
+        premiumAmount:
+          entry.premiumAmount &&
+          addMoney(
+            entry.premiumAmount,
+            subtractMoney(premium, entry.increasesPremium),
+          ),
+        increasesAmount: amount,
+        increasesTax: tax,
+        increasesPremium: premium,
+      },
+    });
   }
 
   private async open(
@@ -302,9 +505,10 @@ export class CommissionAccrualRepository {
       });
       return null;
     }
-    const calculated = computeCommissionAmount(
-      policy.issuedPremium!,
-      rate.ratePercent,
+    // What its increases add is brought to the new rate straight after this, by `withIncreases`.
+    const calculated = addMoney(
+      computeCommissionAmount(policy.issuedPremium!, rate.ratePercent),
+      entry.increasesAmount,
     );
     const amount =
       entry.overrideApprovedByUserId === null ? calculated : entry.amount;
@@ -315,15 +519,19 @@ export class CommissionAccrualRepository {
         amount,
         calculatedAmount: calculated,
         ratePercent: rate.ratePercent,
-        premiumAmount: policy.issuedPremium,
+        premiumAmount: addMoney(policy.issuedPremium!, entry.increasesPremium),
         vatRatePercent: rate.vatRatePercent,
         vatAmount: computeCommissionVat(amount, rate.vatRatePercent),
+        increasesTax: computeCommissionVat(
+          entry.increasesAmount,
+          rate.vatRatePercent,
+        ),
       },
     });
   }
 
   /** The endorsements that gave premium back, in the order their figure was settled. */
-  private async reductionsOf(tx: MoneyTx, policyId: string) {
+  async reductionsOf(tx: MoneyTx, policyId: string) {
     const rows = await tx.endorsement.findMany({
       where: { policyId, type: 'NEGATIVE', refund: { isNot: null } },
       select: {
@@ -348,25 +556,19 @@ export class CommissionAccrualRepository {
   }
 
   /** The commission of each reduction that waited for a rate, now that there is one. */
-  private async fillReversals(tx: MoneyTx, facts: AccrualFacts): Promise<void> {
-    const kept = commissionKept(
-      facts.commission,
-      facts.premium,
-      facts.reductions,
-    );
+  private async fillReversals(tx: MoneyTx, facts: PolicyFacts): Promise<void> {
+    const taken = takenOf(facts);
     for (const [i, r] of facts.reductions.entries()) {
-      const reversal = (
-        r as { reversal?: { id: string; amount: Prisma.Decimal | null } | null }
-      ).reversal;
-      if (!reversal || reversal.amount !== null) continue;
+      const { reversal } = r;
+      // An increase billed late stands before it, and what it took back is another figure then.
+      const stands =
+        reversal?.amount != null &&
+        (!facts.increases?.length ||
+          compareMoney(reversal.amount, taken[i]) === 0);
+      if (!reversal || stands) continue;
       await tx.commissionReversal.update({
         where: { id: reversal.id },
-        data: {
-          amount: subtractMoney(
-            i === 0 ? facts.commission : kept[i - 1],
-            kept[i],
-          ),
-        },
+        data: { amount: taken[i] },
       });
     }
   }
@@ -415,19 +617,21 @@ export class CommissionAccrualRepository {
     facts: AccrualFacts,
   ): Promise<CommissionLedgerEntry> {
     const settledBefore = entry.settledBeforeLedger;
-    const kept =
-      commissionKept(facts.commission, facts.premium, facts.reductions).at(
-        -1,
-      ) ?? entry.amount;
-    const reversed = subtractMoney(entry.amount, kept);
+    const reversed = sumMoney(takenOf(facts));
+    const kept = subtractMoney(entry.amount, reversed);
     const isReversed =
       compareMoney(entry.amount, '0') > 0 && compareMoney(kept, '0') === 0;
-    const paid = settledBefore ? null : await this.receivedOf(tx, entry.id);
+    // Paid before there was a ledger: what came later with an increase is all that can still be owed.
+    const waited = settledBefore ? entry.increasesAmount : kept;
+    const ledgerSays =
+      settledBefore && compareMoney(waited, '0') === 0
+        ? null
+        : await this.receivedOf(tx, entry.id);
+    const paid = settledBefore ? null : ledgerSays;
     const isPaid =
-      settledBefore ||
-      (paid !== null &&
-        compareMoney(kept, '0') > 0 &&
-        compareMoney(paid.done, kept) >= 0);
+      ledgerSays === null ||
+      (compareMoney(waited, '0') > 0 &&
+        compareMoney(ledgerSays.done, waited) >= 0);
     const status = isReversed ? 'reversed' : isPaid ? 'paid' : 'outstanding';
     /*
      * NOT REFUSED FOR A BLOCKED RECORD, AND THAT IS A DECISION. A commission whose period ended is still
@@ -466,7 +670,9 @@ export class CommissionAccrualRepository {
   /** What came of it from the insurer, through the settlements that hold its lines. */
   private async receivedOf(tx: MoneyTx, entryId: string) {
     const settlements = await tx.commissionSettlement.findMany({
-      where: { lines: { some: { movement: { is: { entryId } } } } },
+      where: {
+        lines: { some: { releasedAt: null, movement: { is: { entryId } } } },
+      },
       select: {
         setOffAmount: true,
         closedAt: true,
@@ -526,24 +732,46 @@ export class CommissionAccrualRepository {
   ): Promise<Prisma.Decimal | null> {
     const policy = await this.findRatedPolicy(policyId);
     if (!policy?.issuedPremium) return null;
+    const issued = policy.issuedPremium;
     const entry = await this.prisma.client.commissionLedgerEntry.findUnique({
       where: { policyId },
-      select: { amount: true },
     });
-    let whole = entry?.amount ?? null;
-    if (whole === null) {
-      const rate = await this.rateOnIssue(policy);
-      if (!rate) return null;
-      whole = computeCommissionAmount(policy.issuedPremium, rate.ratePercent);
-    }
-    const before = await this.prisma.client.$transaction((tx) =>
-      this.reductionsOf(tx, policyId),
-    );
-    const kept = commissionKept(whole, policy.issuedPremium, [
-      ...before,
-      { premium },
-    ]);
-    return subtractMoney(kept.at(-2) ?? whole, kept.at(-1)!);
+    const rate = entry ? null : await this.rateOnIssue(policy);
+    if (!entry && !rate) return null;
+    return this.prisma.client.$transaction(async (tx) => {
+      const raised = await this.raisedPremiums(tx, policyId);
+      for (const more of raised) {
+        more.commission ??= entry
+          ? commissionOnMore(entry, issued, more.premium)
+          : computeCommissionAmount(more.premium, rate!.ratePercent);
+      }
+      const facts = factsOf({
+        entry: entry ?? {
+          amount: addMoney(
+            computeCommissionAmount(issued, rate!.ratePercent),
+            sumMoney(raised.map((r) => r.commission!)),
+          ),
+          vatAmount: sumMoney([]),
+          vatRatePercent: rate!.vatRatePercent,
+          earning: 'PER_INSTALMENT',
+          settledBeforeLedger: false,
+        },
+        premium: issued,
+        instalments: [],
+        reductions: [
+          ...(await this.reductionsOf(tx, policyId)),
+          {
+            endorsementId: '',
+            premium,
+            at: new Date(),
+            occurredOn: new Date(),
+            reversal: null,
+          },
+        ],
+        raised,
+      });
+      return takenOf(facts).at(-1)!;
+    });
   }
 
   /** Every policy whose commission the nightly run looks at. */
@@ -559,7 +787,12 @@ export class CommissionAccrualRepository {
           {
             invoices: {
               some: {
-                invoiceType: NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
+                invoiceType: {
+                  in: [
+                    NEW_BUSINESS_PREMIUM_INVOICE_TYPE,
+                    ENDORSEMENT_INVOICE_TYPE,
+                  ],
+                },
                 status: { not: 'CANCELLED' },
               },
             },

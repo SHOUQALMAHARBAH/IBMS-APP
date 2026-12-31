@@ -33,6 +33,8 @@ export class MoneyAlertService {
         return this.repo.differencesOpen();
       case 'debt_closure_waiting':
         return this.repo.debtClosuresWaiting();
+      case 'voucher_cancellation_waiting':
+        return this.repo.voucherCancellationsWaiting();
     }
   }
 

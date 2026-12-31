@@ -54,7 +54,9 @@ const CLAIM_MONEY_SELECT = {
     select: { approvedAmount: true, decidedOn: true, moneyThroughOffice: true },
   },
   // Each part by itself, in the order they came (owner decision 244/2).
+  // One whose paper was cancelled never came: the paper itself keeps it, with its opposite (decision 250).
   claimMoney: {
+    where: { cancelledOn: null },
     orderBy: [{ recordedAt: 'asc' }, { id: 'asc' }],
     include: { receivedVoucher: VOUCHER, handedOverVoucher: VOUCHER },
   },
@@ -119,7 +121,7 @@ export class ClaimMoneyRepository {
                MIN(m."receivedOn") FILTER (WHERE m."receivedOn" IS NOT NULL AND m."handedOverOn" IS NULL) AS "heldSince",
                MAX(m."recordedAt") AS "lastAt"
           FROM "Claim" c
-          LEFT JOIN "ClaimMoney" m ON m."claimId" = c."id"
+          LEFT JOIN "ClaimMoney" m ON m."claimId" = c."id" AND m."cancelledOn" IS NULL
           JOIN "Customer" k ON k."id" = c."customerId"
           JOIN "Policy" p ON p."id" = c."policyId"
          WHERE c."discardedAt" IS NULL
@@ -316,7 +318,11 @@ export class ClaimMoneyRepository {
       const now = await tx.claimMoney.findUniqueOrThrow({
         where: { id: input.partId },
       });
-      if (now.receivedOn === null || now.handedOverOn !== null) {
+      if (
+        now.receivedOn === null ||
+        now.handedOverOn !== null ||
+        now.cancelledOn !== null
+      ) {
         return { outcome: 'already' as const };
       }
       const cheque =

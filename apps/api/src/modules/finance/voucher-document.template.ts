@@ -148,6 +148,10 @@ const PURPOSE: Record<VoucherPurpose, Record<VoucherBook, Words>> = {
     ),
   },
   OTHER_PURPOSE: eitherWay('غرض آخر', 'Another purpose'),
+  PREMIUM_TAKEN_TO_OFFICE: eitherWay(
+    'قسط أخذته شركة التأمين من عمولة المكتب',
+    "Premium the insurer took off the office's commission",
+  ),
 };
 function eitherWay(ar: string, en: string): Record<VoucherBook, Words> {
   return { RECEIPT: words(ar, en), PAYMENT: words(ar, en) };
@@ -179,10 +183,8 @@ const MARK: Record<PaperMark['word'], Words> = {
 };
 
 const LABEL = {
-  registration: words(
-    'رقم القيد لدى البنك المركزي',
-    'Central Bank registration number',
-  ),
+  // Owner decision 250/6: one name for it, on every screen and every paper.
+  registration: words('رقم الترخيص', 'Licence number'),
   printedOn: words('طُبع في', 'Printed on'),
   number: words('رقم السند', 'Voucher number'),
   day: words('التاريخ', 'Date'),

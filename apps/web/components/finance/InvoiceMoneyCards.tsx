@@ -102,6 +102,24 @@ export function InvoiceMoneyCards({
                       {formatDate(n.carriedByOffice.occurredOn, language)}
                     </span>
                   ) : null}
+                  {Number(n.carriedByOffice?.takenToOffice ?? 0) > 0 ? (
+                    <span style={quietBlockStyle} data-instalment-to-office="">
+                      {t('m14oTookLine', {
+                        المبلغ: money(n.carriedByOffice?.takenToOffice ?? '0'),
+                      })}
+                    </span>
+                  ) : null}
+                  {Number(n.carriedByOffice?.owedToOffice ?? 0) > 0 ? (
+                    <Link
+                      href="/insurer-transfers"
+                      style={quietBlockStyle}
+                      data-instalment-for-office=""
+                    >
+                      {t('m14oOwedLine', {
+                        المبلغ: money(n.carriedByOffice?.owedToOffice ?? '0'),
+                      })}
+                    </Link>
+                  ) : null}
                   {n.chequesWaiting.map((c) => (
                     <Link
                       key={c.id}

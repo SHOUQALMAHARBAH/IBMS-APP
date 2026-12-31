@@ -224,6 +224,7 @@ export const COPIED_AREAS = {
     'PremiumCollectionBarredLine',
     'ClaimMoney',
     'UncollectedDebtClosure',
+    'VoucherCancellation',
   ],
   COMPLAINTS: [
     'Complaint',

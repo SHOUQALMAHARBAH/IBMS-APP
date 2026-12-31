@@ -3,10 +3,10 @@ import { compareMoney } from '../common/money.util';
 import { writeMovement, type MoneyTx } from './money-paper';
 import { refundStanding } from './refund-money.repository';
 
-/** What the bank returned: the payment a cheque of the office had made. */
-export interface ReturnedPayment {
+/** What was taken back: a payment whose cheque the bank returned, or a paper that was cancelled. */
+export interface UndonePaper {
   movements: MoneyMovement[];
-  /** The invoices that owe the insurer again. */
+  /** The invoices whose money it was: each owes again what the paper had settled. */
   invoiceIds: string[];
 }
 
@@ -27,26 +27,27 @@ const RETURNED_INCLUDE = {
 } satisfies Prisma.VoucherInclude;
 
 /**
- * MODULE 9, LEFT FROM MODULE 8 (owner decision 244/3) — A CHEQUE THE OFFICE WROTE CAME BACK.
+ * A PAYMENT OF THE OFFICE THAT DID NOT STAND: its cheque came back (module 9, owner decision 244/3), or its
+ * paper was cancelled by two people (module 14, owner decision 250).
  *
  * What it paid is owed again: the remittance, the refund or the claim money. The money is in the trust
- * account again, on the paper it left by, the day the bank returned the cheque. ⛔ The clock is NOT started
+ * account again, on the paper it left by, on the day given. ⛔ The clock is NOT started
  * again: the instalment keeps the day it was collected and the claim money the day it was received, so the
  * working days are counted from there. ⛔ And no difference is raised, for there is none.
  *
- * Runs inside the transaction that marks the cheque.
+ * Runs inside the transaction that marks the cheque or the paper.
  */
-export async function undoPaymentByCheque(
+export async function undoPayment(
   tx: MoneyTx,
-  input: { voucherId: string; returnedOn: Date; byUserId: string },
-): Promise<ReturnedPayment> {
+  input: { voucherId: string; on: Date; byUserId: string },
+): Promise<UndonePaper> {
   const paper = await tx.voucher.findUniqueOrThrow({
     where: { id: input.voucherId },
     include: RETURNED_INCLUDE,
   });
   const back = {
     voucher: paper,
-    occurredAt: input.returnedOn,
+    occurredAt: input.on,
     recordedByUserId: input.byUserId,
   };
   switch (paper.purpose) {
@@ -72,7 +73,7 @@ export async function undoPaymentByCheque(
             feesPart: went.feesPart.neg(),
             voucherId: paper.id,
             paymentChannelId: went.paymentChannelId,
-            remittedAt: input.returnedOn,
+            remittedAt: input.on,
           },
         });
         movements.push(
@@ -80,6 +81,7 @@ export async function undoPaymentByCheque(
             ...back,
             kind: 'REMITTANCE_RETURNED',
             amount: went.amount,
+            opposes: paper.movements.find((m) => m.remittanceId === went.id),
             customerId: went.instalment.invoice.customerId,
             insurerId: went.insurerId,
             policyId: went.instalment.invoice.policyId,
@@ -107,10 +109,7 @@ export async function undoPaymentByCheque(
         ...back,
         kind: 'REFUND_RETURNED',
         amount: paid.amount,
-        customerId: paid.customerId,
-        insurerId: paid.insurerId,
-        policyId: paid.policyId,
-        refundId: paid.refundId,
+        opposes: paid,
       });
       const refund = await tx.refund.findUniqueOrThrow({
         where: { id: paid.refundId },
@@ -141,20 +140,16 @@ export async function undoPaymentByCheque(
         ...back,
         kind: 'CLAIM_MONEY_OUT_RETURNED',
         amount: given.amount,
-        customerId: given.customerId,
-        insurerId: given.insurerId,
-        policyId: given.policyId,
-        claimId: given.claimId,
+        opposes: given,
       });
       return { movements: [movement], invoiceIds: [] };
     }
     default:
-      // No other payment names a cheque (`tieCheque` has three callers).
       throw noPayment(paper.id);
   }
 }
 
 const noPayment = (voucherId: string) =>
   new Error(
-    `Voucher ${voucherId} is not a payment a cheque of the office makes.`,
+    `Voucher ${voucherId} is not a payment that is taken back this way.`,
   );

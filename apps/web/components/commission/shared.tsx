@@ -55,6 +55,7 @@ export const SETTLEMENT_STATE: Record<
   PAID: { label: 'm9cSPaid', tone: 'success' },
   OVER: { label: 'm9cSOver', tone: 'warning' },
   CLOSED: { label: 'm9cSClosed', tone: 'neutral' },
+  WITHDRAWN: { label: 'm14cSWithdrawn', tone: 'neutral' },
 };
 
 export function useInsurerName() {

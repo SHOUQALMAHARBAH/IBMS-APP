@@ -157,6 +157,7 @@ const RECORDS = Prisma.sql`
     SELECT 'RECEIPT', r."id", r."reference", r."receivedAt"${DAY}, i."customerId", p."insurerId",
            COALESCE(p.cat = 'LIFE', false), COALESCE(p.cat = 'GENERAL', false)
       FROM "Receipt" r JOIN "Invoice" i ON i."id" = r."invoiceId" LEFT JOIN pol p ON p."id" = i."policyId"
+     WHERE r."cancelsReceiptId" IS NULL
     UNION ALL
     SELECT 'REMITTANCE', m."id", r."reference", m."remittedAt"${DAY}, i."customerId", m."insurerId",
            COALESCE(p.cat = 'LIFE', false), COALESCE(p.cat = 'GENERAL', false)

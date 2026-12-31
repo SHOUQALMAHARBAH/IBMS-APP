@@ -313,7 +313,8 @@ say "asserting the structure"
 #   debt closed uncollected and the two declared acts, demo offices only.
 #   ⚠️ 323 → 328 ON 2026-12-30 (MODULE 19 PART 2): five codes of an INSURANCE COMPANY, demo companies only.
 #   ⚠️ 328 → 329 ON 2026-12-31 (MODULE 9): `customer-fee.record`, demo offices only.
-check "permission codes seeded" 329 \
+#   ⚠️ 329 → 331 THE SAME DAY (MODULE 14): `voucher.cancel.request` and `voucher.cancel.approve`, demo offices only.
+check "permission codes seeded" 331 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
@@ -444,7 +445,8 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # 256 -> 258 (MODULE 19 PART 2): `CompanyPolicyDraft` and `CompanyReceipt`, an insurance company's own.
 # 258 -> 265 (MODULE 9): the commission ledger and its counter, settlements with their lines, payments and
 # tax documents, and a fee from the customer.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 265   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 265 -> 266 (MODULE 14): `VoucherCancellation`.
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 266   "$(psql_scratch "$TENANT_TABLES_SQL")"
 # 🔴 MODULE 19 ITEM 7 — THE TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
 # office AND the company and is readable by either; nothing else in this database is. So each
 # must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant
@@ -566,7 +568,9 @@ check "the provider Arabic name" "جو جلوبال" \
 # combined duties.
 # 19 -> 20 ON 2026-12-30 (MODULE 8): `UncollectedDebtClosure_maker_checker_distinct` — whoever asks for a
 # debt to be closed uncollected is not the one who approves it (owner decision 242/2).
-check "maker/checker CHECK constraints" 20 \
+# 20 -> 21 ON 2026-12-31 (MODULE 14): `VoucherCancellation_maker_checker_distinct` — a paper of money is
+# cancelled by two people (owner decision 250).
+check "maker/checker CHECK constraints" 21 \
   "$(psql_scratch "SELECT count(*) FROM pg_constraint WHERE conname LIKE '%maker%checker%'")"
 check "zero RegulatoryAction rows — no migration invents a regulator's act" 0 \
   "$(psql_scratch 'SELECT count(*) FROM "RegulatoryAction"')"

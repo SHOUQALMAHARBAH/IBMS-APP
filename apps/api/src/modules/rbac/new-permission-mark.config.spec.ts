@@ -334,6 +334,8 @@ describe('decision 131 — what the notification says a code controls', () => {
       ['cheques', ['finance', 'cheque.controller.ts']],
       ['unpaid-premiums', ['finance', 'unpaid-premium.controller.ts']],
       ['claim-money', ['finance', 'claim-money.controller.ts']],
+      // Module 14.
+      ['trust-account', ['finance', 'voucher-cancellation.controller.ts']],
       ['papers', ['paper', 'paper.controller.ts']],
       ['office-data-exports', ['office-export', 'office-export.controller.ts']],
       ['broker-license', ['compliance-risk', 'broker-license.controller.ts']],
