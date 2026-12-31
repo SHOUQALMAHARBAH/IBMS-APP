@@ -364,6 +364,8 @@ test.describe('live — module 17: what was left of the insurer’s portal', () 
       await office.getByTestId('cheque-return-reason').fill('توقيع غير مطابق');
       await submitPanel(office, 'cheque-step-panel', 'cheque-step-submit');
 
+      await page.reload();
+      await settleLive(page);
       await openCompanyTab(page, 'transfers');
       await expect(card).toHaveAttribute('data-transfer-state', 'RETURNED', {
         timeout: 30_000,
@@ -378,6 +380,8 @@ test.describe('live — module 17: what was left of the insurer’s portal', () 
       // The office pays again: another transfer, waiting for its own answer.
       const again = `TRF-${number}`;
       await transferredTo(made.part, again);
+      await page.reload();
+      await settleLive(page);
       await openCompanyTab(page, 'transfers');
       await expect(transferCard(page, again)).toHaveAttribute(
         'data-transfer-state',
