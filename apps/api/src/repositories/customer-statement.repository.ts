@@ -124,7 +124,10 @@ export class CustomerStatementRepository {
               taxAmount: true,
               feesAmount: true,
               dueDate: true,
-              directPayment: { select: { paidOn: true, reference: true } },
+              directPayments: {
+                orderBy: [{ paidOn: 'asc' }, { recordedAt: 'asc' }],
+                select: { paidOn: true, amount: true, reference: true },
+              },
               cheques: {
                 where: {
                   direction: 'INCOMING',
@@ -140,7 +143,9 @@ export class CustomerStatementRepository {
       this.prisma.client.moneyMovement.findMany({
         where: {
           customerId,
-          kind: { in: ['RECEIPT', 'REFUND', 'REFUND_FROM_INSURER'] },
+          kind: {
+            in: ['RECEIPT', 'REFUND', 'REFUND_RETURNED', 'REFUND_FROM_INSURER'],
+          },
         },
         orderBy: [{ occurredAt: 'asc' }, { id: 'asc' }],
         select: {

@@ -72,7 +72,12 @@ export interface InvoiceRow {
     taxAmount: Amount;
     feesAmount: Amount;
     dueDate: Date;
-    directPayment: { paidOn: Date; reference: string | null } | null;
+    /** What he paid the insurer himself, in as many parts as he paid it. */
+    directPayments: {
+      paidOn: Date;
+      amount: Amount;
+      reference: string | null;
+    }[];
     /** Cheques of his that the office holds and the bank has not paid yet. */
     chequesInHand: { number: string; dueOn: Date; receivedAt: Date }[];
   }[];
@@ -140,7 +145,12 @@ export interface StatementRefund {
   on: string | null;
   amount: string;
   state:
-    'PAID_TO_HIM' | 'USED_FOR_AN_INSTALMENT' | 'KEPT_FOR_HIM' | 'TO_BE_PAID';
+    | 'PAID_TO_HIM'
+    /** The cheque it was paid by came back from the bank: the amount is his again. */
+    | 'CAME_BACK'
+    | 'USED_FOR_AN_INSTALMENT'
+    | 'KEPT_FOR_HIM'
+    | 'TO_BE_PAID';
   means: string | null;
   reference: string | null;
   paper: InvoiceNumberView | null;
@@ -186,8 +196,10 @@ const before = (a: Date, b: Date) => a.getTime() < b.getTime();
 const within = (day: Date, from: Date, to: Date) =>
   !before(day, from) && !before(to, day);
 
+/** The day of its paper; money that came back stands on the paper it left by, and has its own day. */
 const movedOn = (m: MovementRow) =>
-  m.voucher?.occurredOn ?? dayOf(m.occurredAt);
+  (m.kind === 'REFUND_RETURNED' ? null : m.voucher?.occurredOn) ??
+  dayOf(m.occurredAt);
 const paperOf = (m: MovementRow): InvoiceNumberView | null =>
   m.voucher === null
     ? null
@@ -251,26 +263,22 @@ export function statementFacts(
         };
       });
       // Paid, and never as money the office received (owner decision 241/1).
-      const direct: Paid[] = n.directPayment
-        ? [
-            {
-              on: n.directPayment.paidOn,
-              amount: n.amount,
-              view: {
-                on: iso(n.directPayment.paidOn),
-                amount: formatMoney(n.amount),
-                currency: invoice.currency,
-                handedOver: null,
-                way: 'INSURER',
-                means: null,
-                reference: n.directPayment.reference,
-                paper: null,
-                policyNumber: numberOf(invoice.policyId),
-                sequence: n.sequence,
-              },
-            },
-          ]
-        : [];
+      const direct = n.directPayments.map((d): Paid => ({
+        on: d.paidOn,
+        amount: d.amount,
+        view: {
+          on: iso(d.paidOn),
+          amount: formatMoney(d.amount),
+          currency: invoice.currency,
+          handedOver: null,
+          way: 'INSURER',
+          means: null,
+          reference: d.reference,
+          paper: null,
+          policyNumber: numberOf(invoice.policyId),
+          sequence: n.sequence,
+        },
+      }));
       return [...through, ...direct];
     });
 
@@ -433,11 +441,19 @@ function refundsOf(
       (m) => m.refundId === refund.id && !before(to, movedOn(m)),
     );
     const paid = until.filter((m) => m.kind === 'REFUND');
-    for (const m of paid.filter((p) => within(movedOn(p), from, to))) {
+    const back = until.filter((m) => m.kind === 'REFUND_RETURNED');
+    for (const m of [...paid, ...back].filter((p) =>
+      within(movedOn(p), from, to),
+    )) {
       out.push({
         on: iso(movedOn(m)),
         amount: formatMoney(m.amount),
-        state: m.voucher?.nonBank ? 'USED_FOR_AN_INSTALMENT' : 'PAID_TO_HIM',
+        state:
+          m.kind === 'REFUND_RETURNED'
+            ? 'CAME_BACK'
+            : m.voucher?.nonBank
+              ? 'USED_FOR_AN_INSTALMENT'
+              : 'PAID_TO_HIM',
         means: m.voucher?.means ?? null,
         reference: m.voucher?.reference ?? null,
         paper: paperOf(m),
@@ -456,12 +472,15 @@ function refundsOf(
         .filter((m) => m.kind === 'REFUND_FROM_INSURER')
         .map((m) => m.amount),
     );
-    const given = sumMoney(paid.map((m) => m.amount));
+    const given = subtractMoney(
+      sumMoney(paid.map((m) => m.amount)),
+      sumMoney(back.map((m) => m.amount)),
+    );
     // What the insurer gave back is his; before it did, what the office calculated.
     const his =
       compareMoney(credited, '0') > 0
         ? credited
-        : paid.length > 0
+        : paid.length > 0 && back.length === 0
           ? given
           : refund.amount;
     const left = subtractMoney(his, given);

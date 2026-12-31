@@ -73,6 +73,7 @@ const THE_COMPANYS_OWN: ReadonlySet<string> = new Set([
   "GateTransfer",
   "GateTransferLine",
   "GateTransferAnswer",
+  "GateTransferReturn",
   "GateRenewalNotice",
   "GateCompanyNotice",
   "CompanyChangeDraft",

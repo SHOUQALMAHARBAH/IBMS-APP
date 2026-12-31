@@ -265,7 +265,7 @@ test.describe('the company’s policy on the request it answers', () => {
         status: 201,
         json: {
           ...state.issuance,
-          invoiceWaitsFor: 'INVOICE_HAS_NO_COMMISSION_RATE',
+          invoiceWaitsFor: 'COMPULSORY_MOTOR_SPLIT_NEEDS_A_REASON',
         },
       });
     });
@@ -742,7 +742,7 @@ test('finance reads the company’s three figures and instalments, and types non
       sent = route.request().postDataJSON();
       return route.fulfill({
         status: 422,
-        json: { statusCode: 422, code: 'INVOICE_HAS_NO_COMMISSION_RATE' },
+        json: { statusCode: 422, code: 'GATE_POLICY_WAS_RETURNED' },
       });
     }
     return route.fulfill({

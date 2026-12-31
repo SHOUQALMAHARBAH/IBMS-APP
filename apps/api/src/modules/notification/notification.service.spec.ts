@@ -135,6 +135,7 @@ function makeService(
     } as never,
     { forBell: vi.fn().mockResolvedValue([]) } as never,
     { count: vi.fn().mockResolvedValue(0) } as never,
+    { count: vi.fn().mockResolvedValue(0) } as never,
   );
   return { service, repo, permissions, organizations, transfers, legalValues };
 }

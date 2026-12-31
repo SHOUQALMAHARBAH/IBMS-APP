@@ -88,9 +88,10 @@ first words. **C** = `module-17-customer.live.spec.ts`, **P** = `module-17-compa
 Checked by a machine on every run: axe in three languages, the width of the page, 200%, the order of reading, the tags
 in the PDF.
 
-The papers: the invoice · the comparison of quotations · the recommendation · the certificate of insurance · the summary
-of the policy · the acknowledgement of a complaint · the page of the complaints path · the statement, and the statement in
-large type.
+The papers, thirteen: the invoice · the comparison of quotations · the recommendation · the certificate of insurance · the
+summary of the policy · the acknowledgement of a complaint · the page of the complaints path · the statement, and the
+statement in large type · the receipt · the payment voucher · the notice of a cheque received, and the same notice when the
+cheque came back.
 
 | what failed | where | repaired |
 |---|---|---|
@@ -100,11 +101,13 @@ large type.
 | sizes were fixed, so the letters did not grow with the page | every paper | every size follows the page's own |
 | in large type a table ran past its page | the statement | its rows are laid out one under another |
 | «نسخة سابقة» was drawn too pale to read | the comparison | a darker colour |
+| no tags, no language, no title, heads that head nothing, fixed sizes | the receipt, the payment voucher and the notice of a cheque, which came to `main` with module 9 on 31 December | they are drawn in the same frame, `documentPage()` |
 
 ⚠️ **Not a customer's paper, so not in the check:** letters asking for quotations and the RFQ package go to insurers; an
 e-mail is plain text; a Word form is the insurer's own document, filled and unchanged.
-⚠️ **The receipt and the payment voucher** (decision 244/1) are the first engineer's, in module 9. They were not on
-`main` when this module was finished. `customer-papers-accessibility.e2e-spec.ts` is where they are added.
+⚠️ **One mark is left out of the machine's contrast rule by name:** the pale «مرتجع» printed across a voucher or a notice.
+It is drawing, hidden from a screen reader, and the same check refuses the paper if the word is not also in a row of its
+table.
 
 ## Routes and buttons (decision 226 item 2) — 2026-12-31
 
@@ -134,7 +137,7 @@ Found by using the running system, by the machine's checks and by the runs, and 
 |---|---|---|
 | R1 | 🔴 no nightly job ran for an insurance company: it had no system account, so its reminders, its bells and the seven days of an unsaved paper never happened | registration writes one, a migration gave one to the companies that lacked it |
 | R2 | 🔴 three messages to a customer (his mandate, his policy's end, the decision on his claim) were written down only after they left: a cut lost the record and a second press sent it again | one way out for every message, `CustomerMessageService.deliver`; the row is written first |
-| R3 | every PDF for a customer was untagged, with no language and no title | tagged, titled, in its language; the machine reads nine papers on every run |
+| R3 | every PDF for a customer was untagged, with no language and no title | tagged, titled, in its language; the machine reads thirteen papers on every run |
 | R4 | after the company confirmed a transfer, its own policy went on saying that nothing was received until the page was opened again | the policies are read again with the answer |
 | R5 | the bell's link to a company's unsaved notice opened the page and not the form: the address was read before the policies were | the form opens when they are read |
 | R6 | whoever holds neither code of «ردود شركات التأمين» saw a page that went on loading | he is told which permission is missing, as before this module |
@@ -155,6 +158,10 @@ Found by using the running system, by the machine's checks and by the runs, and 
 | R21 | the pictures: a notice was recorded in a window that did not show its amount or its day | both stand in it; the same file |
 | R22 | the pictures: what was told by telephone or handed over read «أُرسل», and an English statement's record carried two Latin letters on an Arabic screen | «أُبلغ», and Arabic letters; `module-17-statement.spec.ts` |
 | R23 | the file itself, opened: a paper whose last page was full ended with an empty page, on every paper a customer receives | none does; `customer-papers-accessibility.e2e-spec.ts` |
+| R24 | 🔴 the cheque that paid a transfer came back, and the company still read the transfer as made and its receipts as money (module 9's own act, met when it came to `main`) | the transfer says «رجع شيكه» with its day and asks for nothing, what the company had confirmed is withdrawn by itself, and the office's second payment is a new transfer; `module-17-transfer-to-insurer.e2e-spec.ts` |
+| R25 | 🔴 the statement told the customer that a refund was paid to him after the cheque that paid it came back | both days are said, and the amount is owed to him again; `module-17-statement.e2e-spec.ts` |
+| R26 | a premium he paid to the insurer in parts (244/4) stood on the statement as its first part alone | every part, with its day; the same file |
+| R27 | the receipt, the voucher and the notice were saved as «voucher» and «cheque-notice-…» | «سند 2026-4» and «إشعار استلام شيك …» |
 
 ## The full walk (left 7) — 2026-12-31
 
@@ -185,9 +192,8 @@ one day at the least, so a database built the same day holds none.
 
 - **A text message as a second channel** (the rulings of 9 October, no. 44, name e-mail and text messages): no provider
   is connected on any installation, so only e-mail sends. A text message is a way of handing over that a person records.
-- **The receipt and the payment voucher** (item 8): they are module 9's and were not on `main`.
 - **A new link asked for by the customer himself**: he asks the office. His page says nothing about him before the
   digits, so it cannot take a request either.
 - **Module 14's equality of its accounts with these movements**: module 14 proves it, as the brief says.
 
-The thirteen questions and the default built for each: `docs/questions-for-owner-module-17.md`.
+The seventeen questions and the default built for each: `docs/questions-for-owner-module-17.md`.

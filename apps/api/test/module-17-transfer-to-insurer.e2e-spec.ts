@@ -39,11 +39,13 @@ const TABLES = [
   'GateTransfer',
   'GateTransferLine',
   'GateTransferAnswer',
+  'GateTransferReturn',
 ] as const;
 
 interface Transfer {
   id: string;
   state: string;
+  returnedOn: string | null;
   reference: string;
   transferredOn: string;
   premium: string;
@@ -101,7 +103,9 @@ let withoutTheCode: Actor;
 /** Issued through the portal by company A. */
 let portal: { policyId: string; gatePolicyId: string; customerName: string };
 let outside: { policyId: string; customerName: string };
-let toA: { reference: string; transferredOn: string };
+let toA: { reference: string; transferredOn: string; means: string };
+/** The cheque of the office that paid it. */
+let chequeOfA: string;
 let toB: { reference: string; transferredOn: string };
 
 const company = (who = atA, query = '') =>
@@ -205,7 +209,17 @@ beforeAll(async () => {
   await collected(first);
   await collected(second);
   await collected(elsewhere);
-  toA = transferToday(`${TAG}-A`);
+  toA = { ...transferToday('771177'), means: 'cheque' };
+  ({ id: chequeOfA } = await office.done<{ id: string }>('/cheques', {
+    direction: 'OUTGOING',
+    chequeNumber: toA.reference,
+    bankName: 'بنك الاختبار',
+    amount: '1775.000',
+    dueDate: jordanDay(),
+    occurredOn: jordanDay(),
+    holderName: 'شركة التأمين',
+    insurerId: office.insurerId,
+  }));
   toB = transferToday(`${TAG}-B`);
   await send([first.instalments[0].id, second.instalments[0].id], toA);
   await send([elsewhere.instalments[0].id], toB);
@@ -220,7 +234,7 @@ describe('what the company reads', () => {
   it('its transfer: amount, reference, day, and each policy and instalment in premium, tax and fees', async () => {
     const { items, total, counts } = await company();
     expect(total).toBe(1);
-    expect(counts).toEqual({ SENT: 1, DIFFERS: 0, CONFIRMED: 0 });
+    expect(counts).toEqual({ SENT: 1, DIFFERS: 0, CONFIRMED: 0, RETURNED: 0 });
     const [mine] = items;
     expect(mine).toMatchObject({
       state: 'SENT',
@@ -350,7 +364,7 @@ describe('at the database, as the role the policies apply to', () => {
       `SELECT count(*)::int AS n FROM pg_class WHERE relname = ANY($1) AND relrowsecurity AND relforcerowsecurity`,
       [...TABLES],
     );
-    expect(forced[0].n).toBe(3);
+    expect(forced[0].n).toBe(TABLES.length);
     const { id } = await rawPrisma.gateTransfer.findFirstOrThrow({
       where: { companyOrganizationId: COMPANY_A },
       select: { id: true },
@@ -588,5 +602,97 @@ describe('what the company answers', () => {
     );
     expect(again.repeated).toBe(true);
     expect((await company(atB)).total).toBe(1);
+  });
+});
+
+describe('the cheque that paid it comes back from the bank (owner decision 244/3)', () => {
+  const insertReturn = (transferId: string, companyId: string) =>
+    `INSERT INTO "GateTransferReturn" ("id","officeOrganizationId","companyOrganizationId","gateTransferId","returnedOn") VALUES (gen_random_uuid(),'${office.id}','${companyId}','${transferId}','${jordanDay()}') RETURNING id`;
+
+  it('🔴 the company is told, its receipt stands no more, and it is not asked to answer', async () => {
+    const [sent] = (await company()).items;
+    expect(sent).toMatchObject({ state: 'CONFIRMED', returnedOn: null });
+    expect((await book()).money.received).toBe('1185.000');
+    // ⛔ Nobody says it of a transfer whose money did not come back.
+    expect(
+      (await asAppRole(office.id, [insertReturn(sent.id, COMPANY_A)])).error,
+    ).not.toBeNull();
+
+    await office.done(`/cheques/${chequeOfA}/steps`, {
+      to: 'RETURNED',
+      occurredOn: jordanDay(),
+      reason: 'رجع الشيك من البنك بلا رصيد كاف',
+    });
+    expect((await book()).money).toEqual({
+      due: '1185.000',
+      received: '0.000',
+      open: '1185.000',
+    });
+    const page = await company(atA, '?state=RETURNED');
+    expect(page.counts).toEqual({
+      SENT: 0,
+      DIFFERS: 0,
+      CONFIRMED: 0,
+      RETURNED: 1,
+    });
+    // What was sent is still read as it was sent, in its parts, with the day the bank gave it back.
+    expect(page.items[0]).toEqual({
+      ...sent,
+      state: 'RETURNED',
+      returnedOn: jordanDay(),
+    });
+    expect((await company(atA, '?state=CONFIRMED')).items).toEqual([]);
+    for (const body of [
+      { answer: 'ARRIVED', arrivedOn: jordanDay() },
+      { answer: 'DIFFERS', arrivedAmount: '0', note: 'لم يصلنا منه شيء' },
+    ]) {
+      expect(
+        await office.refused(
+          409,
+          `/company-gate/transfers/${sent.id}/answer`,
+          body,
+          atA,
+        ),
+      ).toBe('GATE_TRANSFER_CAME_BACK');
+    }
+    expect(
+      (await office.read<Page>('/rfq-gate/transfers?state=RETURNED')).items.map(
+        (t) => t.id,
+      ),
+    ).toEqual([sent.id]);
+    // ⛔ The other company learns nothing of it, and neither company writes it.
+    expect((await company(atB)).counts.RETURNED).toBe(0);
+    const rows = await asAppRole(COMPANY_B, [
+      'SELECT "id" FROM "GateTransferReturn"',
+    ]);
+    expect(rows).toMatchObject({ error: null, rows: [] });
+    expect(
+      (await asAppRole(COMPANY_A, [insertReturn(sent.id, COMPANY_A)])).error,
+    ).not.toBeNull();
+  });
+
+  it('the office pays again, and that is another transfer to confirm', async () => {
+    const instalments = await rawPrisma.remittance.findMany({
+      where: {
+        organizationId: office.id,
+        returnsRemittanceId: null,
+        voucher: { reference: toA.reference },
+      },
+      select: { instalmentId: true },
+    });
+    const again = transferToday(`${TAG}-AGAIN`);
+    await send(
+      instalments.map((r) => r.instalmentId),
+      again,
+    );
+    const waiting = await company(atA, '?state=SENT');
+    expect(waiting.items).toMatchObject([
+      { reference: again.reference, total: '1775.000', returnedOn: null },
+    ]);
+    await answer(waiting.items[0].id, {
+      answer: 'ARRIVED',
+      arrivedOn: jordanDay(),
+    });
+    expect((await book()).money.received).toBe('1185.000');
   });
 });

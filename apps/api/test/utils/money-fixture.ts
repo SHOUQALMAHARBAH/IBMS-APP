@@ -202,7 +202,12 @@ export class MoneyOffice {
   }
 
   async policy(
-    input: { insurerId?: string; customerId?: string; lineCode?: string } = {},
+    input: {
+      insurerId?: string;
+      customerId?: string;
+      lineCode?: string;
+      issuedOn?: string;
+    } = {},
   ): Promise<{ policyId: string; customerId: string; customerName: string }> {
     const n = ++this.seq;
     const customerName = `${this.label} عميل ${n}`;
@@ -223,6 +228,7 @@ export class MoneyOffice {
         issuedPremium: '1000.000',
         placedByUserId: this.finance.userId,
         inceptionDate: new Date(jordanDay()),
+        issuedOn: input.issuedOn ? new Date(input.issuedOn) : null,
       },
       select: { id: true },
     });

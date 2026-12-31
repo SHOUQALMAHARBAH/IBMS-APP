@@ -185,9 +185,10 @@ describe('owner decision 156 ruling 2 — the new-permission sentence', () => {
     /* ⚠️ 157 → 160 AND 311 → 314 — module 18’s three, all in the NAMED half. */
     /* ⚠️ 160 → 169 AND 314 → 323 — module 8’s nine, all in the NAMED half. */
     /* ⚠️ 169 → 174 AND 323 → 328 — module 19 part 2’s five, all in the NAMED half. */
-    /* ⚠️ 174 → 177 AND 328 → 331 — module 17’s three, all in the NAMED half. */
-    expect(named).toBe(177);
-    expect(contained + named).toBe(331);
+    /* ⚠️ 174 → 175 AND 328 → 329 — module 9’s `customer-fee.record`, in the NAMED half. */
+    /* ⚠️ 175 → 178 AND 329 → 332 — module 17’s three, all in the NAMED half. */
+    expect(named).toBe(178);
+    expect(contained + named).toBe(332);
   });
 
   /*
@@ -255,7 +256,7 @@ describe('owner decision 160 ruling 2 — no route in the Arabic sentence', () =
     /* ⚠️ 256 → 262 ON 2026-12-25 — module 10's six claim codes. */
     /* ⚠️ 262 → 268 ON 2026-12-27 — module 13's six codes. */
     /* ⚠️ 268 → 269 ON 2026-12-27 — module 3's disability code. */
-    expect(PERMISSION_CATALOGUE.length).toBe(331);
+    expect(PERMISSION_CATALOGUE.length).toBe(332);
     const latinWord = /[A-Za-z]{2,}/;
     const offenders: string[] = [];
     for (const entry of PERMISSION_CATALOGUE) {

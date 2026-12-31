@@ -1,8 +1,8 @@
 import { compareMoney, sumMoney } from '../../common/money.util';
-import { paymentMeansWord } from './payment-means-words';
 import { printedInvoiceNumber, type InvoiceNumberView } from './finance.config';
+import { officePaper, paperRows } from './office-paper';
+import { meansInWords } from './voucher-document.template';
 import {
-  documentPage,
   escapeHtml,
   formatDocumentDate,
   formatDocumentMoney,
@@ -107,13 +107,15 @@ export interface InvoiceDocumentData {
   bodyAr: string;
 }
 
-/** OWNER DECISION 155 RULING 3 — how the money arrived, in words, and never as it is stored. */
-function receiptMethodLabel(
+/**
+ * 🔴 OWNER DECISION 155 RULING 3 — how the money arrived, in words, from the ten means the vouchers
+ * print too. `Receipt.method` is a free string, so a value outside them prints as it is stored: the
+ * alternative is a paper that omits how the customer paid.
+ */
+const receiptMethodLabel = (
   method: string | null | undefined,
   lang: 'en' | 'ar',
-): string {
-  return method ? paymentMeansWord(method, lang) : '—';
-}
+): string => (method ? meansInWords(method, lang) : '—');
 
 function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -289,7 +291,7 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
       <h1>${title}</h1>
       <p class="meta">${formatDocumentDate(new Date(), lang)}</p>
       <table>
-        ${metaRows.map(([k, v]) => `<tr><th scope="row">${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}
+        ${paperRows(metaRows)}
       </table>
       ${body
         .split('\n')
@@ -298,7 +300,7 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
         .join('')}
       <h2>${escapeHtml(lineItemHeading)}</h2>
       <table>
-        ${lineRows.map(([k, v]) => `<tr><th scope="row">${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}
+        ${paperRows(lineRows)}
       </table>
       ${
         data.commissionAmount
@@ -319,16 +321,5 @@ export function buildInvoiceHtml(
   data: InvoiceDocumentData,
   language: DocumentLanguage,
 ): string {
-  const sections =
-    language === 'DUAL'
-      ? `${renderSection(data, 'ar')}<div class="page-break"></div>${renderSection(data, 'en')}`
-      : renderSection(data, language === 'AR' ? 'ar' : 'en');
-
-  return documentPage({
-    language,
-    body: sections,
-    css: `
-  h2 { font-size: 1rem; margin: 20px 0 8px; }
-`,
-  });
+  return officePaper((lang) => renderSection(data, lang), language);
 }

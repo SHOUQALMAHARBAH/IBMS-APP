@@ -412,6 +412,7 @@ function MatchForm({
           testId={`candidate-${c.id}`}
         >
           {voucherText(t, c)}
+          {c.isReturn ? ` · ${t('m9mBankBack')}` : ''}
           {' · '}
           {formatMoney(c.totalAmount, language)}
           {' · '}

@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { LiveActor } from './live';
-import { settleLive } from './live';
+import { settleLive, openMenuGroup } from './live';
 import { openDropdown } from './pick';
 import { A_PDF, apiFor, fillDate, getJson } from './broker-relations-live';
 
@@ -73,11 +73,7 @@ export async function openFromMenu(page: Page, href: string): Promise<void> {
   const door = rail.locator(`a[href="${href}"]`).first();
   await expect(door, `the menu has no door to ${href}`).toHaveCount(1);
   if (!(await door.isVisible())) {
-    await rail
-      .locator('[data-nav-group]')
-      .filter({ has: page.locator(`a[href="${href}"]`) })
-      .locator('[data-nav-group-toggle]')
-      .click();
+    await openMenuGroup(page, href);
   }
   await expect(door, `opening the group did not show ${href}`).toBeVisible();
   await door.click();
@@ -160,8 +156,9 @@ export async function aPersonWithACourse(): Promise<LiveTrainingPerson> {
   const again = (await trainingRegister('manager')).people.find(
     (p) => p.employeeId === person.employeeId,
   );
-  expect(again && has(again), 'the recorded course is not on the register').toBe(
-    true,
-  );
+  expect(
+    again && has(again),
+    'the recorded course is not on the register',
+  ).toBe(true);
   return again as LiveTrainingPerson;
 }

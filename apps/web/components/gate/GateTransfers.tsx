@@ -59,7 +59,9 @@ const TONE: Record<GateTransferState, BadgeTone> = {
   SENT: 'neutral',
   DIFFERS: 'warning',
   CONFIRMED: 'success',
+  RETURNED: 'danger',
 };
+const STATES = ['SENT', 'DIFFERS', 'CONFIRMED', 'RETURNED'] as const;
 type Shown = GateTransferState | 'ALL';
 
 /** The list both sides read: which transfers, how many wait, and one card each. */
@@ -97,6 +99,7 @@ function TransferList<T extends GateTransfer>({
     SENT: sentWord,
     DIFFERS: 'm17TrDiffers',
     CONFIRMED: 'm17TrConfirmed',
+    RETURNED: 'm17TrReturned',
   };
   const counts = data?.counts;
   return (
@@ -112,9 +115,9 @@ function TransferList<T extends GateTransfer>({
           {
             value: 'ALL',
             label: t('m17TrAll'),
-            count: counts && counts.SENT + counts.DIFFERS + counts.CONFIRMED,
+            count: counts && STATES.reduce((sum, key) => sum + counts[key], 0),
           },
-          ...(['SENT', 'DIFFERS', 'CONFIRMED'] as const).map((key) => ({
+          ...STATES.map((key) => ({
             value: key,
             label: t(word[key]),
             count: counts?.[key],
@@ -255,6 +258,13 @@ function TransferBody({
           ))}
         </tbody>
       </Table>
+      {transfer.returnedOn === null ? null : (
+        <Note tone="warning">
+          {t('m17TrReturnedOn', {
+            اليوم: formatDate(transfer.returnedOn, language),
+          })}
+        </Note>
+      )}
       {transfer.answers.map((answer) => (
         <div key={answer.id} data-transfer-answer={answer.kind}>
           <p style={cgPlainTextStyle}>
@@ -326,30 +336,32 @@ export function CompanyTransfers({
                 t('commonEmptyField')
               }
             />
-            <div style={cgRowStyle}>
-              <Button
-                variant={
-                  transfer.state === 'CONFIRMED' ? 'secondary' : 'primary'
-                }
-                size="sm"
-                onClick={() => start({ answer: 'ARRIVED', transfer, reload })}
-                data-confirm-transfer={transfer.id}
-              >
-                {t(
-                  transfer.state === 'CONFIRMED'
-                    ? 'm17TrConfirmAgain'
-                    : 'm17TrConfirm',
-                )}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => start({ answer: 'DIFFERS', transfer, reload })}
-                data-transfer-differs={transfer.id}
-              >
-                {t('m17TrSayDiffers')}
-              </Button>
-            </div>
+            {transfer.state === 'RETURNED' ? null : (
+              <div style={cgRowStyle}>
+                <Button
+                  variant={
+                    transfer.state === 'CONFIRMED' ? 'secondary' : 'primary'
+                  }
+                  size="sm"
+                  onClick={() => start({ answer: 'ARRIVED', transfer, reload })}
+                  data-confirm-transfer={transfer.id}
+                >
+                  {t(
+                    transfer.state === 'CONFIRMED'
+                      ? 'm17TrConfirmAgain'
+                      : 'm17TrConfirm',
+                  )}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => start({ answer: 'DIFFERS', transfer, reload })}
+                  data-transfer-differs={transfer.id}
+                >
+                  {t('m17TrSayDiffers')}
+                </Button>
+              </div>
+            )}
           </>
         )}
       />

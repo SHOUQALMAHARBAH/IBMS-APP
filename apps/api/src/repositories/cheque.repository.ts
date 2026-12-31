@@ -12,6 +12,7 @@ import {
   CHEQUES_STILL_WAITING,
   type ChequeListState,
 } from '../modules/finance/cheque.config';
+import { paidDirectOf } from '../modules/finance/insurer-share';
 import { filePaper } from '../modules/paper/file-paper';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
 import {
@@ -20,6 +21,33 @@ import {
   type PremiumReceiptOutcome,
 } from './invoice.repository';
 import type { DeclaredActRow } from './declared-act.repository';
+import { undoPaymentByCheque, type ReturnedPayment } from './returned-payment';
+
+/** ⛔ A returned cheque the office wrote waits for nothing: what it paid waits, on its own screen. */
+const IN_STATE: Record<ChequeListState, Prisma.ChequeWhereInput> = {
+  due: { status: { in: [...CHEQUES_STILL_WAITING] } },
+  waiting: { status: { in: [...CHEQUES_STILL_WAITING] } },
+  returned: { status: 'RETURNED', direction: 'INCOMING' },
+  done: {
+    OR: [
+      { status: { in: ['COLLECTED', 'CASHED', 'VOIDED'] } },
+      { status: 'RETURNED', direction: 'OUTGOING' },
+    ],
+  },
+};
+
+type Amounts = readonly { amount: Prisma.Decimal }[];
+
+/** What came for an instalment, what he paid the insurer himself, and the cheques waiting for it. */
+function coveredOf(n: {
+  receipts: Amounts;
+  directPayments: Amounts;
+  cheques: Amounts;
+}): Prisma.Decimal {
+  return sumMoney(
+    [...n.receipts, ...n.directPayments, ...n.cheques].map((r) => r.amount),
+  );
+}
 
 const CHEQUE_INCLUDE = {
   customer: { select: { id: true, legalName: true } },
@@ -79,14 +107,7 @@ export class ChequeRepository {
       direction: input.direction,
       ...(input.state
         ? {
-            status: {
-              in:
-                input.state === 'waiting' || input.state === 'due'
-                  ? [...CHEQUES_STILL_WAITING]
-                  : input.state === 'returned'
-                    ? ['RETURNED']
-                    : ['COLLECTED', 'CASHED', 'VOIDED'],
-            },
+            AND: [IN_STATE[input.state]],
           }
         : {}),
       ...(input.state === 'due' ? { dueDate: { lte: input.dueBy } } : {}),
@@ -140,7 +161,7 @@ export class ChequeRepository {
              COUNT(*) FILTER (WHERE ${waiting} AND c."dueDate" = ${today}::date)::int AS today,
              COUNT(*) FILTER (WHERE ${waiting} AND c."dueDate" > ${today}::date AND c."dueDate" <= ${soon}::date)::int AS soon,
              COUNT(*) FILTER (WHERE ${waiting} AND c."dueDate" > ${soon}::date)::int AS later,
-             COUNT(*) FILTER (WHERE c."status" = 'RETURNED')::int AS returned,
+             COUNT(*) FILTER (WHERE c."status" = 'RETURNED' AND c."direction" = 'INCOMING')::int AS returned,
              COALESCE(SUM(c."amount") FILTER (WHERE ${waiting}), 0) AS "waitingAmount"
         FROM "Cheque" c GROUP BY c."direction"
     `;
@@ -152,7 +173,7 @@ export class ChequeRepository {
       where: { id: instalmentId },
       include: {
         receipts: { select: { amount: true } },
-        directPayment: { select: { id: true } },
+        directPayments: { select: { amount: true } },
         cheques: {
           where: { status: { in: ['RECEIVED', 'DEPOSITED'] } },
           select: { amount: true },
@@ -171,10 +192,7 @@ export class ChequeRepository {
     if (!n) return null;
     return {
       ...n,
-      left: subtractMoney(
-        n.amount,
-        sumMoney([...n.receipts, ...n.cheques].map((r) => r.amount)),
-      ),
+      left: subtractMoney(n.amount, coveredOf(n)),
     };
   }
 
@@ -183,7 +201,6 @@ export class ChequeRepository {
     const rows = await this.prisma.client.invoiceInstalment.findMany({
       where: {
         collectedAt: null,
-        directPayment: null,
         invoice: {
           customerId,
           status: { not: 'CANCELLED' },
@@ -192,6 +209,7 @@ export class ChequeRepository {
       },
       include: {
         receipts: { select: { amount: true } },
+        directPayments: { select: { amount: true } },
         cheques: {
           where: { status: { in: ['RECEIVED', 'DEPOSITED'] } },
           select: { amount: true },
@@ -214,10 +232,7 @@ export class ChequeRepository {
     return rows
       .map((n) => ({
         ...n,
-        left: subtractMoney(
-          n.amount,
-          sumMoney([...n.receipts, ...n.cheques].map((r) => r.amount)),
-        ),
+        left: subtractMoney(n.amount, coveredOf(n)),
       }))
       .filter((n) => compareMoney(n.left, '0') > 0);
   }
@@ -247,7 +262,7 @@ export class ChequeRepository {
           where: { id: row.instalmentId },
           select: {
             amount: true,
-            directPayment: { select: { id: true } },
+            directPayments: { select: { amount: true } },
             invoice: { select: { status: true } },
             receipts: { select: { amount: true } },
             cheques: {
@@ -257,13 +272,13 @@ export class ChequeRepository {
           },
         });
         // Asked again under the lock: it may have been cancelled, or paid to the insurer, meanwhile.
-        if (n.directPayment || n.invoice.status === 'CANCELLED') {
+        if (
+          n.invoice.status === 'CANCELLED' ||
+          compareMoney(paidDirectOf(n), n.amount) >= 0
+        ) {
           return 'changed' as const;
         }
-        const covered = sumMoney(
-          [...n.receipts, ...n.cheques].map((r) => r.amount),
-        );
-        if (compareMoney(sumMoney([covered, row.amount]), n.amount) > 0) {
+        if (compareMoney(sumMoney([coveredOf(n), row.amount]), n.amount) > 0) {
           return 'covered' as const;
         }
       }
@@ -314,7 +329,12 @@ export class ChequeRepository {
     byUserId: string;
     receipt: PremiumReceiptInput | null;
   }): Promise<
-    | { outcome: 'moved'; receipt: PremiumReceiptOutcome | null }
+    | {
+        outcome: 'moved';
+        receipt: PremiumReceiptOutcome | null;
+        /** What the office had paid by it, owed again. */
+        undone: ReturnedPayment | null;
+      }
     | { outcome: 'moved_by_another' }
     | { outcome: 'receipt_refused'; receipt: PremiumReceiptOutcome }
   > {
@@ -322,7 +342,7 @@ export class ChequeRepository {
       await tx.$queryRaw`SELECT "id" FROM "Cheque" WHERE "id" = ${input.id} FOR UPDATE`;
       const now = await tx.cheque.findUniqueOrThrow({
         where: { id: input.id },
-        select: { status: true, voucherId: true },
+        select: { status: true, direction: true, voucherId: true },
       });
       // A payment recorded by it meanwhile makes voiding it another question.
       if (
@@ -338,6 +358,14 @@ export class ChequeRepository {
         // Nothing was written: every refusal of `writePremiumReceipt` comes before its first write.
         return { outcome: 'receipt_refused' as const, receipt };
       }
+      const undone =
+        input.to === 'RETURNED' && now.direction === 'OUTGOING' && now.voucherId
+          ? await undoPaymentByCheque(tx, {
+              voucherId: now.voucherId,
+              returnedOn: input.occurredOn,
+              byUserId: input.byUserId,
+            })
+          : null;
       await tx.cheque.update({
         where: { id: input.id },
         data: {
@@ -357,7 +385,7 @@ export class ChequeRepository {
           byUserId: input.byUserId,
         },
       });
-      return { outcome: 'moved' as const, receipt };
+      return { outcome: 'moved' as const, receipt, undone };
     });
   }
 }

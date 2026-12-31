@@ -53,6 +53,8 @@ import {
   COLLECTION_BY_LABEL_KEY,
   REMITTANCE_BASIS_LABEL_KEY,
   SETTLEMENT_CYCLES,
+  COMMISSION_EARNINGS,
+  COMMISSION_EARNING_LABEL_KEY,
   SETTLEMENT_CYCLE_LABEL_KEY,
   SIGNED_COPY_MAX_BYTES,
   attachAgreementSignedCopy,
@@ -95,6 +97,7 @@ interface Draft {
   claimResponseDays: string;
   commissionPaymentDays: string;
   commissionSettlementCycle: string;
+  commissionEarning: string;
   changeNote: string;
 }
 
@@ -111,6 +114,7 @@ const EMPTY_DRAFT: Draft = {
   claimResponseDays: '',
   commissionPaymentDays: '',
   commissionSettlementCycle: '',
+  commissionEarning: '',
   changeNote: '',
 };
 
@@ -135,6 +139,7 @@ function draftFrom(version: InsurerAgreementVersion | null): Draft {
     claimResponseDays: n(version.claimResponseDays ?? null),
     commissionPaymentDays: n(version.commissionPaymentDays),
     commissionSettlementCycle: version.commissionSettlementCycle ?? '',
+    commissionEarning: version.commissionEarning ?? '',
     changeNote: '',
   };
 }
@@ -334,6 +339,12 @@ export function InsurerAgreementPane({
         v.commissionSettlementCycle === null
           ? unset
           : t(SETTLEMENT_CYCLE_LABEL_KEY[v.commissionSettlementCycle]),
+    },
+    {
+      term: t('m9cEarnLabel'),
+      value: v.commissionEarning
+        ? t(COMMISSION_EARNING_LABEL_KEY[v.commissionEarning])
+        : unset,
     },
   ];
 
@@ -800,6 +811,7 @@ export function InsurerAgreementPane({
               claimResponseDays: t('m10AgrClaimResponseLabel'),
               commissionPaymentDays: t('insAgrCommissionPaymentLabel'),
               commissionSettlementCycle: t('insAgrSettlementCycleLabel'),
+              commissionEarning: t('m9cEarnLabel'),
               changeNote: t('insAgrChangeNoteLabel'),
             }}
             style={agreementFormStyle}
@@ -871,6 +883,27 @@ export function InsurerAgreementPane({
                   {SETTLEMENT_CYCLES.map((cycle) => (
                     <option key={cycle} value={cycle}>
                       {t(SETTLEMENT_CYCLE_LABEL_KEY[cycle])}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field
+              label={t('m9cEarnLabel')}
+              name="commissionEarning"
+              hint={t('m9cEarnHint')}
+            >
+              {(props) => (
+                <Select
+                  {...props}
+                  name="commissionEarning"
+                  value={draft.commissionEarning}
+                  onChange={(e) => set('commissionEarning')(e.target.value)}
+                >
+                  <option value="">{unset}</option>
+                  {COMMISSION_EARNINGS.map((way) => (
+                    <option key={way} value={way}>
+                      {t(COMMISSION_EARNING_LABEL_KEY[way])}
                     </option>
                   ))}
                 </Select>

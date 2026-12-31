@@ -11,6 +11,13 @@ import { statementContentFixture } from './utils/statement-content';
 import type { DocumentLanguage } from '../src/modules/document-generation/document-html.util';
 import { PdfRendererService } from '../src/modules/document-generation/pdf-renderer.service';
 import { buildInvoiceHtml } from '../src/modules/finance/invoice-document.template';
+import {
+  buildChequeNoticeHtml,
+  buildVoucherHtml,
+  type ChequeNoticeData,
+  type PaperSubject,
+  type VoucherPaperData,
+} from '../src/modules/finance/voucher-document.template';
 import { buildCertificateOfInsuranceHtml } from '../src/modules/policy/certificate-of-insurance.template';
 import { buildPolicyScheduleSummaryHtml } from '../src/modules/policy/policy-schedule-summary.template';
 import { buildRecommendationReportHtml } from '../src/modules/recommendation/recommendation-report.template';
@@ -53,6 +60,69 @@ const terms = {
   commissionRatePercent: null,
   exclusions: 'أخطار الحرب',
   conditions: 'معاينة سنوية',
+};
+
+/** Module 9's papers of money: a receipt, a voucher whose cheque came back, a cheque that waits. */
+const office = {
+  name: 'Al Nour',
+  nameAr: 'مكتب النور',
+  registrationNumber: '114/2024',
+};
+const customer = { name: LONG, nameAr: null };
+const cheque = {
+  chequeNumber: '100204',
+  bankName: 'البنك الأردني',
+  dueDate: day('2026-04-01'),
+};
+const instalment = (sequence: number): PaperSubject => ({
+  policyNumber: 'POL-2026-114',
+  insuranceLine: names.insuranceLine,
+  insuranceLineAr: names.insuranceLineAr,
+  instalment: { sequence, count: 2 },
+  invoiceNumber: { series: 'GENERAL', year: 2026, sequence: 14 },
+  openingBalance: null,
+  claimNumber: null,
+  amount: '295.000',
+});
+const receiptVoucher: VoucherPaperData = {
+  office,
+  book: 'RECEIPT',
+  purpose: 'PREMIUM_RECEIPT',
+  number: { series: 'GENERAL', year: 2026, sequence: 4 },
+  occurredOn: day('2026-03-02'),
+  payer: customer,
+  payee: office,
+  customer: null,
+  insurer: { name: names.insurerName, nameAr: names.insurerNameAr },
+  subjects: [instalment(1), instalment(2)],
+  amount: '590.000',
+  foreign: {
+    amount: '832.000',
+    currency: 'USD',
+    exchangeRate: '0.709',
+    rateDate: day('2026-03-02'),
+    rateSource: 'البنك المركزي',
+  },
+  surplus: null,
+  means: 'cliq',
+  meansParty: 'البنك الأردني',
+  reference: 'TRX-88120-2026',
+  fromBalance: false,
+  cheques: [],
+  reason: null,
+  recordedByName: 'سارة خليل',
+  mark: null,
+};
+const chequeNotice: ChequeNoticeData = {
+  office,
+  receivedOn: day('2026-03-02'),
+  from: customer,
+  holderName: LONG,
+  cheque,
+  amount: '295.000',
+  subject: instalment(1),
+  recordedByName: 'سارة خليل',
+  mark: null,
 };
 
 /** The office's printable complaints page is made inside its service: the same page, asked of it. */
@@ -155,6 +225,31 @@ const PAPERS: Record<string, Paper> = {
           { sequence: 2, amount: '295.000', dueDate: day('2026-09-15') },
         ],
       },
+      language,
+    ),
+  'the receipt': (language) => buildVoucherHtml(receiptVoucher, language),
+  'the payment voucher of a cheque that came back': (language) =>
+    buildVoucherHtml(
+      {
+        ...receiptVoucher,
+        book: 'PAYMENT',
+        purpose: 'REFUND_PAYOUT',
+        payer: office,
+        payee: customer,
+        subjects: [instalment(1)],
+        foreign: null,
+        means: 'cheque',
+        reference: null,
+        cheques: [cheque],
+        mark: { word: 'RETURNED', on: day('2026-04-03') },
+      },
+      language,
+    ),
+  'the notice of a cheque received': (language) =>
+    buildChequeNoticeHtml(chequeNotice, language),
+  'the notice of a cheque that came back': (language) =>
+    buildChequeNoticeHtml(
+      { ...chequeNotice, mark: { word: 'RETURNED', on: day('2026-04-03') } },
       language,
     ),
   'the comparison of quotations': (language) =>
@@ -266,14 +361,22 @@ describe.each(Object.keys(PAPERS))('%s', (name) => {
         ).toBeLessThanOrEqual(0);
         await page.addScriptTag({ content: axe });
         const found = await page.evaluate<string[]>(
-          `axe.run(document, { runOnly: ['wcag2a','wcag2aa','wcag21a','wcag21aa','best-practice'] })
+          `axe.run({ exclude: [['.mark[aria-hidden=true]']] }, { runOnly: ['wcag2a','wcag2aa','wcag21a','wcag21aa','best-practice'] })
              .then((r) => r.violations.map((v) => v.id + ': ' + v.nodes.map((n) => n.html).join(' | ')))`,
         );
         expect(found).toEqual([]);
+        // The pale word across a paper that no longer stands is drawing: whoever cannot see it reads it in a row.
+        const unsaid = await page.evaluate<string[]>(
+          `[...document.querySelectorAll('.mark')].filter((m) => ![...m.closest('section').querySelectorAll('td')]
+             .some((td) => td.textContent.includes(m.textContent.trim()))).map((m) => m.textContent)`,
+        );
+        expect(unsaid).toEqual([]);
         // Read in the order it is seen: nothing is placed above what stands before it.
         const outOfOrder = await page.evaluate<string[]>(
           `(() => { let last = 0; const bad = [];
              for (const e of document.querySelectorAll('h1,h2,h3,caption,tr,p')) {
+               // The word printed across a paper that no longer stands: its status is a row as well.
+               if (e.closest('[aria-hidden=true]')) continue;
                const top = e.getBoundingClientRect().top;
                if (top < last - 1) bad.push(e.textContent.trim().slice(0, 60));
                last = top; }

@@ -579,8 +579,8 @@ export class AnswerTransferDto {
 
 export class TransfersQueryDto {
   @IsOptional()
-  @IsIn(['SENT', 'CONFIRMED', 'DIFFERS'])
-  state?: 'SENT' | 'CONFIRMED' | 'DIFFERS';
+  @IsIn(['SENT', 'CONFIRMED', 'DIFFERS', 'RETURNED'])
+  state?: 'SENT' | 'CONFIRMED' | 'DIFFERS' | 'RETURNED';
 
   @IsOptional()
   @Type(() => Number)

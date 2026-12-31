@@ -1,10 +1,11 @@
 import type { Prisma } from '@ibms/db';
 import { sumMoney } from '../common/money.util';
 import {
-  coveredByWhatWasPaid,
   insurerShareIsSent,
   insurerShareLeft,
   isClosedShort,
+  paidDirectOf,
+  throughTheOffice,
 } from '../modules/finance/insurer-share';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -34,12 +35,11 @@ export async function waitingForInsurer(
     // An old debt that names no insurer is sent to nobody, and the screen does not list it.
     const since = n.collectedAt ?? n.closedUncollectedAt;
     if (!insurerId || !since) return [];
-    const owed = isClosedShort(n)
-      ? {
-          ...n,
-          ...coveredByWhatWasPaid(n, sumMoney(n.receipts.map((r) => r.amount))),
-        }
-      : n;
+    const owed = throughTheOffice(n, {
+      received: sumMoney(n.receipts.map((r) => r.amount)),
+      direct: paidDirectOf(n),
+      closedShort: isClosedShort(n),
+    });
     const rule = n.invoice.insurerShareRule;
     return insurerShareIsSent(rule, owed)
       ? []
@@ -60,6 +60,7 @@ const WAITING_SELECT = {
   collectedAt: true,
   closedUncollectedAt: true,
   receipts: { select: { amount: true } },
+  directPayments: { select: { amount: true } },
   premiumAmount: true,
   taxAmount: true,
   feesAmount: true,
@@ -90,3 +91,12 @@ export interface WaitingForInsurer {
   }>['invoice'];
   left: Prisma.Decimal;
 }
+
+/**
+ * MODULE 9 — the insurer took this premium off the office's commission before the customer paid it, so a
+ * transfer would pay him twice. ⛔ It says so and changes no figure: what goes to an insurer never reads the
+ * commission.
+ */
+export const alreadyTakenByInsurer = (n: {
+  carriedByOffice: { way: string } | null;
+}): boolean => n.carriedByOffice?.way === 'SET_AGAINST_COMMISSION';

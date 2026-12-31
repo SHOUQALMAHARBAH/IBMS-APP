@@ -244,6 +244,7 @@ describe("permission grid — every code is independent and traceable", () => {
        */
       "cover-note.manage",
       "cover-note.read",
+      "customer-fee.record", // MODULE 9
       // Module 3 item 11 (2026-12-27): correcting a refused import row, demo offices only.
       "customer-import.correct",
       "customer-message.read", // MODULE 17

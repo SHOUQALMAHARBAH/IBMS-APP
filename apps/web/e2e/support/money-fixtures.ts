@@ -58,6 +58,8 @@ export const voucher = (over: Partial<Voucher> = {}): Voucher => ({
   otherPurposeReason: null,
   recordedByName: 'سامر العبادي',
   writtenForOldMovement: false,
+  returnedOn: null,
+  isReturn: false,
   seenByTheBankOn: null,
   ...over,
 });
@@ -168,6 +170,7 @@ export const cheque = (over: Partial<Cheque> = {}): Cheque => ({
   policyNumber: 'POL-2026-0451',
   instalmentSequence: 2,
   instalmentCount: 3,
+  voucherId: null,
   voucherNumber: null,
   returnReason: null,
   recordedByName: 'سامر العبادي',
@@ -222,7 +225,7 @@ export const unpaid = (over: Partial<UnpaidPremium> = {}): UnpaidPremium => ({
   daysLate: 45,
   collected: false,
   chequesWaiting: [],
-  directPayment: null,
+  directPayments: [],
   notices: [],
   carried: null,
   closedUncollectedAt: null,
@@ -285,7 +288,10 @@ export const claimRow = (over: Partial<ClaimMoneyRow> = {}): ClaimMoneyRow => ({
   decidedAmount: '700.000',
   decidedOn: '2026-12-18',
   expectedThroughOffice: true,
-  money: null,
+  movedAmount: '0.000',
+  leftAmount: '700.000',
+  overAmount: null,
+  parts: [],
   ...over,
 });
 export const barredKinds: BarredKinds = {

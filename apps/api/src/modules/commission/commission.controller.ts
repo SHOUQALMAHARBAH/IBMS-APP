@@ -1,4 +1,38 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+  Req,
+  Res,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { clientIpForRecord } from '../../common/client-ip';
+import { generated } from '../regulatory-returns/regulatory-shared';
+import { CommissionSettlementService } from './commission-settlement.service';
+import { CommissionStatementService } from './commission-statement.service';
+import { CustomerFeeService } from './customer-fee.service';
+import {
+  CloseSettlementDto,
+  CommissionBookQueryDto,
+  CommissionSettlementsQueryDto,
+  CommissionStatementFileQueryDto,
+  CommissionStatementQueryDto,
+  CreateSettlementDto,
+  InsurerTaxNumberDto,
+  PageQueryDto,
+  RecordCommissionReceiptDto,
+  RecordTaxDocumentDto,
+  SettlementDraftQueryDto,
+} from './dto/commission-settlement.dto';
+import {
+  CustomerFeesQueryDto,
+  RecordCustomerFeeDto,
+} from './dto/customer-fee.dto';
 import { CombinedDutyDeclarationDto } from '../../common/dto/combined-duty-declaration.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { CommissionAgreementService } from './commission-agreement.service';
@@ -8,11 +42,17 @@ import { ListCommissionAgreementsQueryDto } from './dto/list-commission-agreemen
 import { CalculateCommissionDto } from './dto/calculate-commission.dto';
 import { ListCommissionEntriesQueryDto } from './dto/list-commission-entries-query.dto';
 import { RaiseCommissionOverrideDto } from './dto/raise-commission-override.dto';
-import { SettleCommissionDto } from './dto/settle-commission.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
+
+/** Who reads the commission's ledger: whoever computes it, settles it, or reads the finance reports. */
+export const COMMISSION_READS = [
+  'commission.calculate',
+  'commission.reconcile',
+  'financial-report.view',
+] as const;
 
 /**
  * Process 35 (backlog Part C #35, Domain D) — Commission Calculation.
@@ -40,6 +80,9 @@ export class CommissionController {
   constructor(
     private readonly agreements: CommissionAgreementService,
     private readonly ledger: CommissionLedgerService,
+    private readonly settlements: CommissionSettlementService,
+    private readonly statements: CommissionStatementService,
+    private readonly fees: CustomerFeeService,
   ) {}
 
   // --- governed rate table -------------------------------------------
@@ -149,17 +192,158 @@ export class CommissionController {
     return this.ledger.approveOverride(id, user.id, dto.combinedDutyReason);
   }
 
-  /** Process 36 — reconcile the entry against an insurer statement and mark it
-   * `paid` (`commission.reconcile` / Finance). The `-> reversed` move is not an
-   * endpoint: it is driven by a Process 22 cancellation / negative endorsement
-   * minting a `CommissionReversal` for the policy. */
+  // --- MODULE 9: the ledger's lines, the statement and the settlements --------------------------
+
+  /** One of the two ledgers, as it was written: general or life (art. 17/د). */
+  @RequirePermissions(...COMMISSION_READS)
+  @Get('movements')
+  movements(@Query() query: CommissionBookQueryDto) {
+    return this.statements.ledger(query);
+  }
+
+  @RequirePermissions(...COMMISSION_READS)
+  @Get('statement')
+  statementByInsurer(@Query() query: CommissionBookQueryDto) {
+    return this.statements.insurers(query.series);
+  }
+
+  @RequirePermissions(...COMMISSION_READS)
+  @Get('statement/:insurerId')
+  statement(
+    @Param('insurerId', ParseUUIDPipe) insurerId: string,
+    @Query() query: CommissionStatementQueryDto,
+  ) {
+    return this.statements.statement(insurerId, query);
+  }
+
+  @RequirePermissions(...COMMISSION_READS)
+  @Get('statement/:insurerId/file')
+  async statementFile(
+    @Param('insurerId', ParseUUIDPipe) insurerId: string,
+    @Query() query: CommissionStatementFileQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return generated(
+      await this.statements.file(insurerId, query.series, query.format, user),
+      response,
+    );
+  }
+
+  @RequirePermissions(...COMMISSION_READS)
+  @Get('settlements')
+  listSettlements(@Query() query: CommissionSettlementsQueryDto) {
+    return this.settlements.list(query);
+  }
+
+  /** What a settlement made now would hold. It writes nothing. */
   @RequirePermissions('commission.reconcile')
-  @Post('entries/:id/settle')
-  settle(
-    @Param('id') id: string,
-    @Body() dto: SettleCommissionDto,
+  @Get('settlements/draft')
+  settlementDraft(@Query() query: SettlementDraftQueryDto) {
+    return this.settlements.draft(query);
+  }
+
+  @RequirePermissions('commission.reconcile')
+  @Post('settlements')
+  createSettlement(
+    @Body() dto: CreateSettlementDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.ledger.settle(id, dto, user.id);
+    return this.settlements.create(dto, user);
+  }
+
+  @RequirePermissions(...COMMISSION_READS)
+  @Get('settlements/:id')
+  getSettlement(@Param('id', ParseUUIDPipe) id: string) {
+    return this.settlements.get(id);
+  }
+
+  @RequirePermissions('commission.reconcile')
+  @Post('settlements/:id/receipts')
+  receive(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RecordCommissionReceiptDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.settlements.receive(id, dto, user);
+  }
+
+  @RequirePermissions('commission.reconcile')
+  @Post('settlements/:id/close')
+  closeSettlement(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CloseSettlementDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.settlements.close(id, dto, user);
+  }
+
+  /** The tax invoice the office issued itself, or the credit note that corrected it. */
+  @RequirePermissions('commission.reconcile')
+  @Post('settlements/:id/tax-documents')
+  recordTaxDocument(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RecordTaxDocumentDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.settlements.recordTaxDocument(id, dto, user);
+  }
+
+  @RequirePermissions(...COMMISSION_READS)
+  @Get('settlements/:id/tax-documents/:documentId/paper')
+  async taxDocumentPaper(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('documentId', ParseUUIDPipe) documentId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return generated(
+      await this.settlements.taxDocumentFile(id, documentId, user),
+      response,
+    );
+  }
+
+  /** The insurer's tax number, for the invoice the office writes by hand. */
+  @RequirePermissions('commission.reconcile')
+  @Put('insurers/:id/tax-number')
+  setTaxNumber(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: InsurerTaxNumberDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.settlements.setTaxNumber(id, dto, user);
+  }
+
+  /** Item 13 — billed policies whose rate nobody recorded. Whoever records rates sees them too. */
+  @RequirePermissions(
+    ...COMMISSION_READS,
+    'commission-rate.manage',
+    'commission-rate.read',
+  )
+  @Get('awaiting-rate')
+  awaitingRate(@Query() query: PageQueryDto) {
+    return this.settlements.awaitingRate(query);
+  }
+
+  // --- item 10: a fee from the customer ---------------------------------------------------------
+
+  @RequirePermissions(
+    'customer-fee.record',
+    'commission.calculate',
+    'financial-report.view',
+  )
+  @Get('customer-fees')
+  customerFees(@Query() query: CustomerFeesQueryDto) {
+    return this.fees.ofPolicy(query.policyId);
+  }
+
+  @RequirePermissions('customer-fee.record')
+  @Post('customer-fees')
+  recordCustomerFee(
+    @Body() dto: RecordCustomerFeeDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ) {
+    return this.fees.record(dto, user, clientIpForRecord(request));
   }
 }

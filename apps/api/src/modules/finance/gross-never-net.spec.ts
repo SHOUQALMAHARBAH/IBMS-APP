@@ -103,7 +103,7 @@ describe('gross, never net', () => {
     expect(total('0').totalAmount.toFixed(3)).toBe('1085.000');
     expect(total('12').totalAmount.toFixed(3)).toBe('1085.000');
     // Non-vacuity: the commission is still worked out, beside the total.
-    expect(total('12').commissionAmount.toFixed(3)).toBe('120.000');
+    expect(total('12').commissionAmount?.toFixed(3)).toBe('120.000');
   });
 
   const THREE = {
@@ -138,7 +138,7 @@ describe('gross, never net', () => {
         commissionRatePercent: '12',
         taxAmount,
         feesAmount,
-      }).commissionAmount.toFixed(3);
+      }).commissionAmount?.toFixed(3);
     expect(commission('160.000', '20.000')).toBe('120.000');
     expect(commission('0.000', '0.000')).toBe('120.000');
   });

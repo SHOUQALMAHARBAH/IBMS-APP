@@ -29,3 +29,12 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 11 | Does sending by hand also need his recorded consent to e-mail? | **No.** Only the scheduled sending asks for it, as the brief says. The screen shows whether he agreed. |
 | 12 | A scheduled statement did not leave. Is it sent again by itself? | **No.** It stands in «ما أُرسل للعملاء» as «لم يُرسَل», and a person sends it. One that was prepared and never began to leave, because the system stopped, goes at the next run. |
 | 13 | How often may the office's own schedule run? | **Every month or every three months**, each for the whole period that ended. It is off until the office chooses. |
+| 14 | The fee the office takes from the customer beside its commission (module 9, art. 16/ي/٧): is it on his statement? | **No.** Module 9 records that he agreed to it, its amount and its day, and records no payment of it; the statement is built from money that moved. |
+| 15 | The office's cheque to the customer for a refund came back from the bank. What does he read? | **Both days**: «دُفع لك», then «رجع الشيك الذي دُفع لك به», and the amount stands again as «يعود لك ولم يُدفع بعد». |
+
+## The cheque that paid a transfer came back (module 9, decision 244/3)
+
+| # | question | the default it is built on |
+|---|---|---|
+| 16 | The bank returned the office's cheque to the insurer. What happens on the company's side? | **The transfer says «رجع شيكه» with its day, and asks for no answer.** If the company had confirmed it, what it had written as received is withdrawn by itself with that reason. The office pays again, and that is a new transfer to confirm. |
+| 17 | Does the bell ring at the company for it? | **No.** Its own bank told it first. It stands on the transfer, under its own filter. |

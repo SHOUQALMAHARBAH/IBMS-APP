@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { expectAbsentWithin } from "./support/anchored";
+import { expectNoCardCutsItsText } from "./support/nothing-cut";
 
 const ME_BASE = {
   id: "user-1",
@@ -144,4 +145,41 @@ test("kpi dashboard screen has no serious/critical accessibility violations @a11
       (v) => v.impact === "serious" || v.impact === "critical",
     ),
   ).toEqual([]);
+});
+
+test("at 390 every figure is read whole: the cards stand one under the other", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockAuth(page, ["EXECUTIVE_MANAGEMENT"]);
+  await mockSummary(page);
+
+  await page.goto("/kpi-dashboard");
+  await expectNoCardCutsItsText(page);
+});
+
+test("at 1440 a book of a hundred millions is read whole in its tile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockAuth(page, ["EXECUTIVE_MANAGEMENT"]);
+  await page.route("http://localhost:4000/kpi-dashboard", (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        ...SUMMARY,
+        policy: { ...SUMMARY.policy, totalIssuedPremiumJod: "123456789.000" },
+        finance: {
+          ...SUMMARY.finance,
+          outstandingInvoicedJod: "123456789.000",
+          commissionThisMonthJod: "123456789.000",
+        },
+      },
+    }),
+  );
+
+  await page.goto("/kpi-dashboard");
+  // The first figure counts up; the test reads it once it stands.
+  await expect(page.getByText("JOD 123,456,789.000")).toHaveCount(3);
+  await expectNoCardCutsItsText(page);
 });

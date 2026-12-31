@@ -18,6 +18,7 @@ import {
 } from '../../lib/finance/money-api';
 import { CARRIED_LABEL, policyLineText } from '../../lib/finance/money-words';
 import { invoiceOfRowText } from '../../lib/finance/invoice-number';
+import { leftToPayDirect } from '../../lib/finance/instalments';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatMoney, formatNumber } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -205,7 +206,7 @@ export function UnpaidBoard({
           panel?.act === 'direct'
             ? {
                 id: panel.row.instalmentId,
-                amount: panel.row.amount,
+                left: leftToPayDirect(panel.row.left, panel.row.chequesWaiting),
                 currency: panel.row.currency,
               }
             : null
@@ -316,9 +317,7 @@ function UnpaidCard({
   const money = (amount: string) => formatMoney(amount, language, row.currency);
   const waitingClosure = row.closures.find((c) => c.decision === null) ?? null;
   const settled =
-    row.directPayment !== null ||
-    row.collected ||
-    row.closedUncollectedAt !== null;
+    row.collected || Number(row.left) === 0 || row.closedUncollectedAt !== null;
   const mayRecord = hasPermission(user, 'receipt.record');
   const policyLine = policyLineText(row, language);
   return (
@@ -383,11 +382,26 @@ function UnpaidCard({
           })}
         </p>
       ))}
-      {row.directPayment ? (
-        <p style={cfLineStyle} data-paid-direct="">
-          {t('m8UpPaidDirect', { التاريخ: day(row.directPayment.paidOn) })}
-        </p>
-      ) : null}
+      {row.directPayments.map((d) => (
+        <div key={d.id} style={cfRowStyle} data-paid-direct={d.amount}>
+          <span>
+            {t('m9mPaidDirect', {
+              المبلغ: money(d.amount),
+              التاريخ: day(d.paidOn),
+            })}
+          </span>
+          {d.paperId && mayRecord ? (
+            <StoredFileButton
+              label={t('m8UpOpenPaper')}
+              fileName="direct-payment"
+              fetchFile={() =>
+                openUnpaidPaper(row.instalmentId, d.paperId ?? '')
+              }
+              testId={`direct-paper-${d.id}`}
+            />
+          ) : null}
+        </div>
+      ))}
       {row.notices.map((n) => (
         <div key={n.id} style={cfRowStyle} data-insurer-told={n.toldOn}>
           <span>{t('m8UpTold', { التاريخ: day(n.toldOn) })}</span>
@@ -490,14 +504,16 @@ function UnpaidCard({
               >
                 {t('m8TellHeading')}
               </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => onOpen({ act: 'direct', row })}
-                data-direct-payment={row.instalmentId}
-              >
-                {t('m8DpHeading')}
-              </Button>
+              {Number(leftToPayDirect(row.left, row.chequesWaiting)) > 0 ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => onOpen({ act: 'direct', row })}
+                  data-direct-payment={row.instalmentId}
+                >
+                  {t('m8DpHeading')}
+                </Button>
+              ) : null}
             </>
           ) : null}
           {row.carried === null &&
@@ -639,9 +655,10 @@ function CarryForm({
         required
         value={way}
         onChange={setWay}
-        options={(['OFFICE_DEBT', 'SET_AGAINST_COMMISSION'] as const).map(
-          (value) => ({ value, label: t(CARRIED_LABEL[value]) }),
-        )}
+        options={(['OFFICE_DEBT', 'SET_AGAINST_COMMISSION'] as const)
+          // A balance from the old books names no policy, so no commission stands against it.
+          .filter((value) => value === 'OFFICE_DEBT' || !row.isOpeningBalance)
+          .map((value) => ({ value, label: t(CARRIED_LABEL[value]) }))}
         emptyLabel={t('m10ChooseOne')}
         testId="carry-way"
       />

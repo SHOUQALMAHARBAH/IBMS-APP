@@ -36,6 +36,7 @@ const transfer = (over: object = {}) => ({
   total: '1180.000',
   lines: [line(1), line(2, { policyNumber: null })],
   answers: [],
+  returnedOn: null,
   officeNameAr: LONG,
   officeNameEn: null,
   insurerName: 'Jordan Insurance',
@@ -67,6 +68,7 @@ const listed = (items: { state: string }[]) => ({
     SENT: items.filter((i) => i.state === 'SENT').length,
     DIFFERS: items.filter((i) => i.state === 'DIFFERS').length,
     CONFIRMED: items.filter((i) => i.state === 'CONFIRMED').length,
+    RETURNED: items.filter((i) => i.state === 'RETURNED').length,
   },
 });
 
@@ -236,6 +238,35 @@ test('the office reads what it sent and what the company said', async ({
   await page.locator('[data-tab="waiting"]').click();
   await expect(card).toHaveCount(0);
 });
+
+for (const width of [1440, 390]) {
+  test(`a transfer whose cheque came back says its day and asks nothing, at ${width} @a11y`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, 'company', () =>
+      listed([
+        transfer({
+          state: 'RETURNED',
+          returnedOn: '2026-12-29',
+          answers: [ARRIVED],
+        }),
+      ]),
+    );
+    const card = page.locator('[data-gate-transfer="t-1"]');
+    await expect(card).toContainText('رجع شيكه');
+    await expect(card).toContainText('المبلغ ما زال مستحقاً لشركة التأمين');
+    await expect(page.locator('[data-confirm-transfer]')).toHaveCount(0);
+    await expect(page.locator('[data-transfer-differs]')).toHaveCount(0);
+    await staysInside(page);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(
+      violations.filter(
+        (v) => v.impact === 'serious' || v.impact === 'critical',
+      ),
+    ).toEqual([]);
+  });
+}
 
 for (const side of ['company', 'office'] as const) {
   test(`${side}: nothing yet, then a failed read that is tried again`, async ({

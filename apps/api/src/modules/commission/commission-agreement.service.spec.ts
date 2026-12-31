@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { Prisma } from '@ibms/db';
 import { CommissionAgreementService } from './commission-agreement.service';
 import type { CommissionRepository } from '../../repositories/commission.repository';
+import type { CommissionSettlementRepository } from '../../repositories/commission-settlement.repository';
+import type { CommissionAccrualService } from './commission-accrual.service';
 import type { AuditService } from '../audit/audit.service';
 import type { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -13,6 +15,7 @@ function makeService(over: Partial<Record<string, unknown>> = {}) {
     insurerExists: vi.fn().mockResolvedValue(true),
     listInsurers: vi.fn().mockResolvedValue([]),
     findOpenAgreement: vi.fn().mockResolvedValue(null),
+    firstWindowOf: vi.fn().mockResolvedValue(null),
     findAgreements: vi.fn().mockResolvedValue([]),
     findAgreementsForPair: vi.fn().mockResolvedValue([]),
     supersedeAndCreateAgreement: vi.fn(),
@@ -39,12 +42,18 @@ function makeService(over: Partial<Record<string, unknown>> = {}) {
     },
   ]);
   const lines = { listStandard };
+  const settlements = {
+    policiesAwaitingRate: vi.fn().mockResolvedValue([]),
+  };
+  const accrual = { bringQuietly: vi.fn() };
   const service = new CommissionAgreementService(
     commission as unknown as CommissionRepository,
     audit as unknown as AuditService,
     lines as unknown as InsuranceLineRepository,
+    settlements as unknown as CommissionSettlementRepository,
+    accrual as unknown as CommissionAccrualService,
   );
-  return { service, commission, audit, lines };
+  return { service, commission, audit, lines, settlements, accrual };
 }
 
 const agreementRow = (over: Record<string, unknown> = {}) => ({
@@ -204,6 +213,10 @@ describe('CommissionAgreementService.create (Process 35)', () => {
         effectiveFrom: new Date('2026-06-01T00:00:00.000Z'),
         ratePercent: d('12'),
       }),
+      // That day has a rate already, from a window before the open one.
+      firstWindowOf: vi
+        .fn()
+        .mockResolvedValue(new Date('2025-06-01T00:00:00.000Z')),
     });
     await expect(
       service.create(
@@ -216,6 +229,40 @@ describe('CommissionAgreementService.create (Process 35)', () => {
         ACTOR,
       ),
     ).rejects.toThrow(/earlier/i);
+  });
+
+  it('module 9 items 11 and 13: a rate for the days before the first window is a closed window, changes no other, and the policies that waited are counted', async () => {
+    const first = new Date('2026-06-01T00:00:00.000Z');
+    const { service, commission, settlements, accrual } = makeService({
+      findOpenAgreement: vi.fn().mockResolvedValue({
+        id: 'ag-old',
+        effectiveFrom: first,
+        ratePercent: d('12'),
+      }),
+      firstWindowOf: vi.fn().mockResolvedValue(first),
+      supersedeAndCreateAgreement: vi.fn().mockResolvedValue(agreementRow()),
+    });
+    settlements.policiesAwaitingRate.mockResolvedValue(['pol-1', 'pol-2']);
+    await service.create(
+      {
+        insurerId: 'ins-1',
+        insuranceLine: 'Property All Risks',
+        ratePercent: '15',
+        effectiveFrom: '2026-01-01',
+      },
+      ACTOR,
+    );
+    expect(commission.supersedeAndCreateAgreement).toHaveBeenCalledWith({
+      create: expect.objectContaining({
+        effectiveFrom: new Date('2026-01-01T00:00:00.000Z'),
+        effectiveTo: first,
+      }) as unknown,
+      supersedeId: null,
+    });
+    expect(accrual.bringQuietly.mock.calls).toEqual([
+      ['pol-1', ACTOR.id],
+      ['pol-2', ACTOR.id],
+    ]);
   });
 
   it('refuses an effectiveFrom that is shaped like a date but is not one', async () => {
@@ -311,7 +358,7 @@ describe('CommissionAgreementService.create (Process 35)', () => {
     };
     const { service, commission } = makeService({
       findOpenAgreement: vi.fn().mockResolvedValue(open),
-      findAgreements: vi
+      findAgreementsForPair: vi
         .fn()
         .mockResolvedValue([agreementRow({ id: 'ag-open' })]),
     });
@@ -351,7 +398,7 @@ describe('CommissionAgreementService.create — the managed line is resolved, no
     expect(commission.supersedeAndCreateAgreement).not.toHaveBeenCalled();
   });
 
-  it('accepts a catalogue CODE as well as a catalogue name, and stores the resolved id', async () => {
+  it('accepts a catalogue CODE as well as a catalogue name, and stores the resolved id and name', async () => {
     const { service, commission } = makeService({
       supersedeAndCreateAgreement: vi
         .fn()
@@ -371,9 +418,10 @@ describe('CommissionAgreementService.create — the managed line is resolved, no
         mock: { calls: { 0: { create: Record<string, unknown> } }[] };
       }
     ).mock.calls[0][0];
-    // The FK is the resolved catalogue id; the typed string is stored as typed, not rewritten.
+    // The FK is the resolved catalogue id, and the name stored is the catalogue's own: stored as typed, a
+    // code and a name were two lines, and a rate could not be changed from the screen (module 9).
     expect(call.create.insuranceLineId).toBe('line-cyber');
-    expect(call.create.insuranceLine).toBe('CYBER');
+    expect(call.create.insuranceLine).toBe('Cyber');
   });
 
   it('matches a catalogue NAME case-insensitively but never by similarity', async () => {

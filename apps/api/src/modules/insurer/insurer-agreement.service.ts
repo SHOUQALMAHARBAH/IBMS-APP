@@ -104,6 +104,7 @@ export class InsurerAgreementService {
       claimResponseDays: dto.claimResponseDays ?? null,
       commissionPaymentDays: dto.commissionPaymentDays ?? null,
       commissionSettlementCycle: dto.commissionSettlementCycle ?? null,
+      commissionEarning: dto.commissionEarning ?? null,
     };
 
     if (

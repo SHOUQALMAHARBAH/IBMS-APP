@@ -525,6 +525,7 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
     'يسجّل مخالفة شركة التأمين وتاريخ إعلام البنك المركزي',
   'regulator-correspondence.record': 'يسجّل مراسلة مع البنك المركزي',
   'opening-balance.record': 'يُدخل الأرصدة الافتتاحية', // MODULE 7, §٦٩
+  'customer-fee.record': 'يسجّل أجراً من العميل بإقرار مكتوب', // MODULE 9, §٧٤
   'invoice.cancel': 'يلغي فاتورة لم يُحصَّل منها شيء', // MODULE 7, §٦٩
   'regulator-correspondence.read': 'يقرأ مراسلات البنك المركزي',
   'audit.daily-report.read': 'يقرأ تقرير ما فعله الموظفون في اليوم السابق',
@@ -546,7 +547,7 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'dpia-assessment.manage': 'يعبّئ تقييم أثر حماية البيانات',
   'dpia-assessment.sign': 'يوقّع تقييم أثر حماية البيانات',
   'office-data.export': 'يُخرج نسخة من بيانات المكتب كلها',
-  // MODULE 17 (2027-01-04) — what the customer receives; the engineer's words, register §٧٤.
+  // MODULE 17 (2027-01-04) — what the customer receives; the engineer's words, register §٧٥.
   'customer-statement.prepare': 'يُعدّ كشف حساب العميل ويرسله',
   'customer-message.read': 'يقرأ ما أُرسل للعملاء وما لم يصل',
   'customer-statement.schedule.manage': 'يختار إرسال كشوف الحساب تلقائياً',

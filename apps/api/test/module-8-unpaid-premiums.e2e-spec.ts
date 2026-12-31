@@ -23,7 +23,7 @@ const REASON = 'العميل طلب ذلك كتابياً والمستند مح�
 interface Owed {
   instalmentId: string;
   left: string;
-  directPayment: { paidOn: string } | null;
+  directPayments: { paidOn: string; amount: string }[];
   notices: { toldOn: string }[];
   carried: { way: string } | null;
   closedUncollectedAt: string | null;
@@ -69,7 +69,9 @@ describe('two ways a premium is paid (item 2)', () => {
       reference: 'INS-RCPT-9',
       paperId: await o.paper(),
     });
-    expect(paid.directPayment?.paidOn).toBe(jordanDay(-1));
+    expect(paid.directPayments).toMatchObject([
+      { paidOn: jordanDay(-1), amount: '1180.000' },
+    ]);
     expect(paid.left).toBe('0.000');
     await o.expectAgrees('1180.000');
     expect(
@@ -92,14 +94,14 @@ describe('two ways a premium is paid (item 2)', () => {
         method: 'cash',
       }),
     ).toBeDefined();
-    // And money already with the office means it was not paid straight to the insurer whole.
+    // And what the office received whole is owed no more: nothing is left to pay the insurer.
     expect(
       await o.refused(
-        409,
+        422,
         `/unpaid-premiums/${through.instalments[0].id}/direct-payment`,
         { paidOn: jordanDay() },
       ),
-    ).toBe('INSTALMENT_HAS_MONEY_ON_IT');
+    ).toBe('INSTALMENT_NOTHING_OWED');
   });
 });
 

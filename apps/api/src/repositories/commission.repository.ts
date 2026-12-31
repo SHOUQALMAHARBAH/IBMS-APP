@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { CommissionAgreement, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
-import { INSURER_IDENTITY_SELECT, insurerName } from './insurer-identity';
+import {
+  INSURER_IDENTITY_SELECT,
+  insurerName,
+  resolveInsurerNamePair,
+} from './insurer-identity';
 
 /** An agreement row joined to its insurer name — the shape the commission
  * reads return. */
@@ -46,6 +50,8 @@ export interface CreateAgreementRow {
   ratePercent: Prisma.Decimal;
   vatRatePercent: Prisma.Decimal;
   effectiveFrom: Date;
+  /** Set only on a window recorded for the days BEFORE the first one. */
+  effectiveTo?: Date;
 }
 
 /**
@@ -159,18 +165,26 @@ export class CommissionRepository {
       .then((n) => n > 0);
   }
 
-  async listInsurers(): Promise<{ id: string; name: string }[]> {
+  async listInsurers(): Promise<
+    { id: string; name: string; nameAr: string | null }[]
+  > {
     const rows = await this.prisma.client.insurer.findMany({
       select: INSURER_IDENTITY_SELECT,
     });
-    const insurers = rows.map((r) => ({ id: r.id, name: insurerName(r) }));
+    const insurers = rows.map((r) => ({
+      id: r.id,
+      name: insurerName(r),
+      nameAr: resolveInsurerNamePair(r).nameAr,
+    }));
     // Sorted in JS, not via Prisma `orderBy` (plain Postgres default
     // collation) — the insurer's legal name is genuinely bilingual (Part F
     // item #4), and
     // a fixed 'ar' locale is the only way to get Arabic-aware ordering
     // without a DB-level ICU collation migration. A small, unpaginated
     // lookup list, so an in-memory sort is negligible cost.
-    return insurers.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    return insurers.sort((a, b) =>
+      (a.nameAr ?? a.name).localeCompare(b.nameAr ?? b.name, 'ar'),
+    );
   }
 
   /** Every agreement for a pair, newest window first — the input to
@@ -205,10 +219,23 @@ export class CommissionRepository {
         ...(scope.insurerId ? { insurerId: scope.insurerId } : {}),
         ...(scope.insuranceLine
           ? {
-              insuranceLine: {
-                equals: scope.insuranceLine.trim(),
-                mode: 'insensitive',
-              },
+              OR: [
+                {
+                  insuranceLine: {
+                    equals: scope.insuranceLine.trim(),
+                    mode: 'insensitive',
+                  },
+                },
+                // One recorded under the line's code is the same line.
+                {
+                  insuranceLine_managed: {
+                    nameEn: {
+                      equals: scope.insuranceLine.trim(),
+                      mode: 'insensitive',
+                    },
+                  },
+                },
+              ],
             }
           : {}),
       },
@@ -217,45 +244,29 @@ export class CommissionRepository {
     });
   }
 
-  /** The currently-open agreement for a pair (or null) — mirrors the partial
-   * UNIQUE index. Case-insensitive / trimmed `insuranceLine` so a supersede
-   * catches a casing variant of the same line rather than opening a near-
-   * duplicate window. */
+  /** The currently-open agreement for a pair (or null) — mirrors the partial UNIQUE index.
+   * ⚠️ By the line's IDENTITY, as the policy's own rate is found: a window recorded under the line's name
+   * and one asked for under its code are the same pair, and only the string said otherwise. */
   findOpenAgreement(
     insurerId: string,
-    insuranceLine: string,
+    line: PolicyLineRef,
   ): Promise<CommissionAgreement | null> {
     return this.prisma.client.commissionAgreement.findFirst({
-      where: {
-        insurerId,
-        insuranceLine: { equals: insuranceLine.trim(), mode: 'insensitive' },
-        effectiveTo: null,
-      },
+      where: { insurerId, ...agreementLineMatch(line), effectiveTo: null },
     });
   }
 
-  /** The agreement effective at a specific date for a pair (or null) — used
-   * during invoice creation to determine the governed commission rate at the
-   * time of billing. Returns the most-recent agreement whose effectiveFrom is
-   * before-or-at the given date and whose effectiveTo is after the date (or
-   * null if still open). */
-  findEffectiveAgreement(
+  /** Where the recorded windows of a pair begin: what lies before has no rate at all. */
+  async firstWindowOf(
     insurerId: string,
-    insuranceLine: string,
-    asOfDate: Date,
-  ): Promise<CommissionAgreement | null> {
-    return this.prisma.client.commissionAgreement.findFirst({
-      where: {
-        insurerId,
-        insuranceLine: { equals: insuranceLine.trim(), mode: 'insensitive' },
-        effectiveFrom: { lte: asOfDate },
-        OR: [
-          { effectiveTo: null }, // Open agreement
-          { effectiveTo: { gt: asOfDate } }, // Closed but still in effect
-        ],
-      },
-      orderBy: { effectiveFrom: 'desc' }, // Most recent first
+    line: PolicyLineRef,
+  ): Promise<Date | null> {
+    const row = await this.prisma.client.commissionAgreement.findFirst({
+      where: { insurerId, ...agreementLineMatch(line) },
+      orderBy: { effectiveFrom: 'asc' },
+      select: { effectiveFrom: true },
     });
+    return row?.effectiveFrom ?? null;
   }
 
   /**
@@ -287,30 +298,6 @@ export class CommissionRepository {
   }
 
   // --- CommissionLedgerEntry --------------------------------------------
-
-  createLedgerEntry(input: {
-    policyId: string;
-    commissionAgreementId: string;
-    amount: Prisma.Decimal;
-    vatRatePercent: Prisma.Decimal;
-    vatAmount: Prisma.Decimal;
-  }): Promise<CommissionLedgerEntryWithAct> {
-    return this.prisma.client.commissionLedgerEntry.create({
-      data: {
-        policyId: input.policyId,
-        commissionAgreementId: input.commissionAgreementId,
-        amount: input.amount,
-        vatRatePercent: input.vatRatePercent,
-        vatAmount: input.vatAmount,
-        status: 'outstanding',
-        isManualOverride: false,
-      },
-      // Same shape as every read, so the row type needs no optional field — and an optional field
-      // is what lets the next caller pass a row whose act state nobody knows. A newly calculated
-      // entry has no override at all, so this always yields null.
-      include: LEDGER_INCLUDE,
-    });
-  }
 
   findLedgerEntryById(
     id: string,
@@ -419,92 +406,5 @@ export class CommissionRepository {
         ...(combinedDutyActId === null ? {} : { combinedDutyActId }),
       },
     });
-  }
-
-  // --- Process 36 — reconciliation lifecycle --------------------------
-
-  /**
-   * Reconcile an entry against an insurer statement: `outstanding -> paid`.
-   * Status-conditional `updateMany` — the `where` re-asserts EVERY condition
-   * the service validated between its read and this write
-   * (`race-safe-invariants.md`): `status`; the exact `amount` the statement was
-   * reconciled against (a concurrent override-approve that changed `amount`
-   * lands 0 rows -> 409, never a stale settle); "no PENDING override"
-   * (`OR: isManualOverride false | already approved`); and "no Process 22
-   * `CommissionReversal` on the policy" as a relation filter, so a
-   * `CommissionReversal` minted concurrently (between the service's live
-   * `findCommissionReversalAmountsForPolicy` read and here) also lands 0 rows
-   * -> 409 rather than settling commission on cancelled cover.
-   */
-  recordEntrySettlement(
-    id: string,
-    input: {
-      expectedAmount: Prisma.Decimal;
-      paidAmount: Prisma.Decimal;
-      paymentReference: string;
-    },
-  ): Promise<Prisma.BatchPayload> {
-    return this.prisma.client.commissionLedgerEntry.updateMany({
-      where: {
-        id,
-        status: 'outstanding',
-        amount: input.expectedAmount,
-        OR: [
-          { isManualOverride: false },
-          { overrideApprovedByUserId: { not: null } },
-        ],
-        policy: {
-          is: {
-            endorsements: { none: { commissionReversal: { isNot: null } } },
-          },
-        },
-      },
-      data: {
-        status: 'paid',
-        paidAmount: input.paidAmount,
-        paidAt: new Date(),
-        paymentReference: input.paymentReference,
-      },
-    });
-  }
-
-  /**
-   * Reflect a Process 22 CommissionReversal on the policy's ledger entry:
-   * accumulate `reversedAmount` and, once the full earned commission is clawed
-   * back, flip `status -> reversed`. Status-conditional — 0 rows when the entry
-   * is already `reversed`. `toReversed` decides whether this call is the one
-   * that makes the status terminal.
-   */
-  recordEntryReversal(
-    id: string,
-    input: {
-      reversedAmount: Prisma.Decimal;
-      reversedAt: Date;
-      reversalReason: string;
-      toReversed: boolean;
-    },
-  ): Promise<Prisma.BatchPayload> {
-    return this.prisma.client.commissionLedgerEntry.updateMany({
-      where: { id, status: { in: ['outstanding', 'paid'] } },
-      data: {
-        reversedAmount: input.reversedAmount,
-        reversedAt: input.reversedAt,
-        reversalReason: input.reversalReason,
-        ...(input.toReversed ? { status: 'reversed' as const } : {}),
-      },
-    });
-  }
-
-  /** The amounts of every CommissionReversal tied to the policy's endorsements
-   * (Process 22) — the input to `computeReversalState`. */
-  findCommissionReversalAmountsForPolicy(
-    policyId: string,
-  ): Promise<Prisma.Decimal[]> {
-    return this.prisma.client.commissionReversal
-      .findMany({
-        where: { endorsement: { policyId } },
-        select: { amount: true },
-      })
-      .then((rows) => rows.map((r) => r.amount));
   }
 }

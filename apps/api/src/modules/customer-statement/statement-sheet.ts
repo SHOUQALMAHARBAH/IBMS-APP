@@ -7,7 +7,7 @@ import {
   printedInvoiceNumber,
   type InvoiceNumberView,
 } from '../finance/finance.config';
-import { paymentMeansWord } from '../finance/payment-means-words';
+import { meansInWords } from '../finance/voucher-document.template';
 import type { ComplaintMechanism } from '../customer-service/complaint-mechanism.config';
 import type {
   StatementFacts,
@@ -149,6 +149,7 @@ const AR = {
   headsRefunds: ['اليوم', 'الوثيقة', 'البيان', 'رقم الإيصال', 'المبلغ'],
   refundStates: {
     PAID_TO_HIM: 'دُفع لك',
+    CAME_BACK: 'رجع الشيك الذي دُفع لك به',
     USED_FOR_AN_INSTALMENT: 'سُدّدت منه دفعة',
     KEPT_FOR_HIM: 'محفوظ لك لدى المكتب بطلبك',
     TO_BE_PAID: 'يعود لك ولم يُدفع بعد',
@@ -225,6 +226,7 @@ const EN: typeof AR = {
   headsRefunds: ['Day', 'Policy', 'What it is', 'Receipt number', 'Amount'],
   refundStates: {
     PAID_TO_HIM: 'Paid to you',
+    CAME_BACK: 'The cheque you were paid by came back',
     USED_FOR_AN_INSTALMENT: 'Used to pay an instalment',
     KEPT_FOR_HIM: 'Kept for you at the office, as you asked',
     TO_BE_PAID: 'Yours, and not paid yet',
@@ -254,7 +256,7 @@ export function statementSheet(
   const paper = (n: InvoiceNumberView | null) =>
     n === null ? '—' : printedInvoiceNumber(n, language);
   const how = (p: StatementPayment | StatementRefund) =>
-    p.means === null ? null : paymentMeansWord(p.means, language);
+    p.means === null ? null : meansInWords(p.means, language);
   const joined = (parts: (string | null)[]) =>
     parts
       .filter((p): p is string => p !== null && p !== '')

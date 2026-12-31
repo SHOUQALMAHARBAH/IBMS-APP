@@ -7,6 +7,8 @@ import { OpeningBalanceService } from './opening-balance.service';
 import { InvoiceService } from './invoice.service';
 import { CollectionService } from './collection.service';
 import { InvoiceDocumentService } from './invoice-document.service';
+import { VoucherDocumentController } from './voucher-document.controller';
+import { VoucherDocumentService } from './voucher-document.service';
 import { ClientAccountingController } from './client-accounting.controller';
 import { ClientAccountingService } from './client-accounting.service';
 import { InsurerAccountingController } from './insurer-accounting.controller';
@@ -45,6 +47,8 @@ import { StaffRepository } from '../../repositories/staff.repository';
 import { DocumentRepository } from '../../repositories/document.repository';
 import { InvoiceRepository } from '../../repositories/invoice.repository';
 import { EndorsementRepository } from '../../repositories/endorsement.repository';
+import { BrokerLicenseRepository } from '../../repositories/broker-license.repository';
+import { VoucherPaperRepository } from '../../repositories/voucher-paper.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { PaymentChannelRepository } from '../../repositories/payment-channel.repository';
 import { ReconciliationRepository } from '../../repositories/reconciliation.repository';
@@ -164,6 +168,7 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     ChequeController,
     UnpaidPremiumController,
     ClaimMoneyController,
+    VoucherDocumentController,
   ],
   providers: [
     /* Item 1 — `PaymentChannelService` resolves an insurer owner's NAME through
@@ -176,6 +181,10 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     InvoiceService,
     CollectionService,
     InvoiceDocumentService,
+    // Module 9 — the receipt, the payment voucher and the notice of a cheque received.
+    VoucherDocumentService,
+    VoucherPaperRepository,
+    BrokerLicenseRepository,
     ClientAccountingService,
     InsurerAccountingService,
     PaymentChannelService,

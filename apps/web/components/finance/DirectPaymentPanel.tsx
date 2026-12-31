@@ -8,13 +8,14 @@ import type { UploadedPaper } from '../../lib/paper/paper-api';
 import { cfFormStyle, cfQuietStyle } from '../claim/claim-follow.styles';
 import { PanelSubmit, TextField, useAct } from '../employee/staff-form';
 import { PaperUpload } from '../paper/PaperUpload';
-import { Form, SidePanel } from '../ui';
+import { Field, Form, SidePanel, TextInput } from '../ui';
 import { DateField } from '../ui/DateField';
 import { todayForDateInput } from '../ui/Field';
 
 /**
- * MODULE 8 item 2 — the customer paid the insurer himself. A fact and not a movement: nothing enters the
- * office's books, the instalment is settled, and the commission on it is still earned. The one form of
+ * MODULE 8 item 2 — the customer paid the insurer himself, all that is left of the instalment or a part of
+ * it (owner decision 244/4). A fact and not a movement: nothing enters the office's books, the commission
+ * on it is still earned, and what he did not pay stays owed. The one form of
  * it: the invoice's page and the unpaid instalments both open this.
  */
 export function DirectPaymentPanel({
@@ -64,7 +65,8 @@ export function DirectPaymentPanel({
 
 interface PaidInstalment {
   id: string;
-  amount: string;
+  /** What he may still have paid: not received, not paid directly, on no waiting cheque. */
+  left: string;
   currency: string;
 }
 
@@ -80,12 +82,14 @@ function DirectPaymentForm({
   onSend: (input: Parameters<typeof recordDirectPayment>[1]) => void;
 }) {
   const { t, language } = useLanguage();
+  const [amount, setAmount] = useState(instalment.left);
   const [paidOn, setPaidOn] = useState(() => todayForDateInput());
   const [reference, setReference] = useState('');
   const [paper, setPaper] = useState<UploadedPaper | null>(null);
   return (
     <Form
       labels={{
+        amount: t('m9mDirectAmount'),
         paidOn: t('m8DpDay'),
         reference: t('m8DpReference'),
         paper: t('m8DpPaper'),
@@ -93,6 +97,7 @@ function DirectPaymentForm({
       style={cfFormStyle}
       onValidSubmit={() =>
         onSend({
+          amount: amount.trim(),
           paidOn,
           ...(reference.trim() ? { reference: reference.trim() } : {}),
           ...(paper ? { paperId: paper.id } : {}),
@@ -100,10 +105,24 @@ function DirectPaymentForm({
       }
     >
       <p style={cfQuietStyle}>
-        {t('m8DpIntro', {
-          المبلغ: formatMoney(instalment.amount, language, instalment.currency),
+        {t('m9mDirectIntro', {
+          المبلغ: formatMoney(instalment.left, language, instalment.currency),
         })}
       </p>
+      <Field label={t('m9mDirectAmount')} name="amount" required>
+        {(props) => (
+          <TextInput
+            {...props}
+            name="amount"
+            required
+            inputMode="decimal"
+            dir="ltr"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            data-testid="direct-payment-amount"
+          />
+        )}
+      </Field>
       <DateField
         label={t('m8DpDay')}
         name="paidOn"

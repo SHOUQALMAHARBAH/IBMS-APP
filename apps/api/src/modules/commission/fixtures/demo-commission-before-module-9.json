@@ -1,0 +1,1764 @@
+{
+  "takenFrom": "main 0657fb7c, a walk database built from nothing",
+  "policies": [
+    {
+      "key": "15bd20f1",
+      "office": "A",
+      "insurer": "1a6657",
+      "line": "LIFE_GROUP",
+      "status": "ACTIVE",
+      "issuedPremium": "16370.000",
+      "inceptionDate": "2026-08-08",
+      "concludedOn": "2026-08-06",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "12.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "1b458866",
+      "office": "A",
+      "insurer": "9126f2",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "16481.000",
+      "inceptionDate": "2026-09-02",
+      "concludedOn": "2026-08-31",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "20.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "3296.200",
+        "tax": "527.392",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "2060.125",
+      "instalments": [
+        {
+          "premium": "5493.666",
+          "collectedOn": null
+        },
+        {
+          "premium": "5493.666",
+          "collectedOn": null
+        },
+        {
+          "premium": "5493.668",
+          "collectedOn": null
+        }
+      ]
+    },
+    {
+      "key": "323e6197",
+      "office": "A",
+      "insurer": "cbcdf2",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "8892.000",
+      "inceptionDate": "2026-09-23",
+      "concludedOn": "2026-09-21",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "11.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "978.120",
+        "tax": "156.499",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "1111.500",
+      "instalments": [
+        {
+          "premium": "2963.999",
+          "collectedOn": "2026-10-04"
+        },
+        {
+          "premium": "2963.999",
+          "collectedOn": null
+        },
+        {
+          "premium": "2964.002",
+          "collectedOn": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "key": "399cc4e7",
+      "office": "A",
+      "insurer": "9126f2",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "5898.000",
+      "inceptionDate": "2026-09-02",
+      "concludedOn": "2026-08-31",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "20.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "42921254",
+      "office": "A",
+      "insurer": "bd18a5",
+      "line": "PROPERTY_ALL_RISKS",
+      "status": "ACTIVE",
+      "issuedPremium": "3252.000",
+      "inceptionDate": "2026-08-23",
+      "concludedOn": "2026-08-21",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "12.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "5be3506f",
+      "office": "A",
+      "insurer": "41bc11",
+      "line": "PROPERTY_ALL_RISKS",
+      "status": "ACTIVE",
+      "issuedPremium": "1600.000",
+      "inceptionDate": "2026-12-31",
+      "concludedOn": null,
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "19.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": null,
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": "304.000",
+      "instalments": [
+        {
+          "premium": "1600.000",
+          "collectedOn": null
+        }
+      ]
+    },
+    {
+      "key": "6b281de2",
+      "office": "A",
+      "insurer": "9126f2",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "15282.000",
+      "inceptionDate": "2026-02-17",
+      "concludedOn": "2026-02-15",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "20.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "3056.400",
+        "tax": "489.024",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "6b91994d",
+      "office": "A",
+      "insurer": "bd18a5",
+      "line": "PROPERTY_ALL_RISKS",
+      "status": "ACTIVE",
+      "issuedPremium": "11119.000",
+      "inceptionDate": "2026-08-25",
+      "concludedOn": "2026-08-23",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "12.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": [
+        {
+          "returnPremium": "50.000",
+          "reversed": "6.250"
+        }
+      ],
+      "ledger": {
+        "amount": "1334.280",
+        "tax": "213.485",
+        "reversed": "6.250",
+        "status": "outstanding"
+      },
+      "invoiceCommission": "1334.280",
+      "instalments": [
+        {
+          "premium": "11119.000",
+          "collectedOn": "2026-12-29"
+        }
+      ]
+    },
+    {
+      "key": "74f751d6",
+      "office": "A",
+      "insurer": "cbcdf2",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "27961.000",
+      "inceptionDate": "2026-10-07",
+      "concludedOn": "2026-10-05",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "11.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "3075.710",
+        "tax": "492.114",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "3495.125",
+      "instalments": [
+        {
+          "premium": "9320.333",
+          "collectedOn": null
+        },
+        {
+          "premium": "9320.333",
+          "collectedOn": null
+        },
+        {
+          "premium": "9320.334",
+          "collectedOn": null
+        }
+      ]
+    },
+    {
+      "key": "76bfb100",
+      "office": "A",
+      "insurer": "cbcdf2",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "6757.000",
+      "inceptionDate": "2026-05-27",
+      "concludedOn": "2026-05-25",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "11.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "743.270",
+        "tax": "118.923",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "844.625",
+      "instalments": [
+        {
+          "premium": "6757.000",
+          "collectedOn": null
+        }
+      ]
+    },
+    {
+      "key": "7e213315",
+      "office": "A",
+      "insurer": "14eae4",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "17975.000",
+      "inceptionDate": "2026-02-02",
+      "concludedOn": "2026-01-31",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "18.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "3235.500",
+        "tax": "517.680",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "3235.500",
+      "instalments": [
+        {
+          "premium": "17975.000",
+          "collectedOn": null
+        }
+      ]
+    },
+    {
+      "key": "81b19304",
+      "office": "A",
+      "insurer": "41bc11",
+      "line": "PROPERTY_ALL_RISKS",
+      "status": "ACTIVE",
+      "issuedPremium": "2750.000",
+      "inceptionDate": "2026-12-31",
+      "concludedOn": null,
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "19.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": null,
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": "522.500",
+      "instalments": [
+        {
+          "premium": "2750.000",
+          "collectedOn": null
+        }
+      ]
+    },
+    {
+      "key": "9a2f1904",
+      "office": "A",
+      "insurer": "9126f2",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "4066.000",
+      "inceptionDate": "2026-09-01",
+      "concludedOn": "2026-08-30",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "20.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": [
+        {
+          "returnPremium": "80.000",
+          "reversed": "10.000"
+        }
+      ],
+      "ledger": {
+        "amount": "813.200",
+        "tax": "130.112",
+        "reversed": "10.000",
+        "status": "outstanding"
+      },
+      "invoiceCommission": "508.250",
+      "instalments": [
+        {
+          "premium": "4066.000",
+          "collectedOn": "2026-12-28"
+        }
+      ]
+    },
+    {
+      "key": "9c0dd6e6",
+      "office": "A",
+      "insurer": "9126f2",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "18774.000",
+      "inceptionDate": "2026-05-02",
+      "concludedOn": "2026-04-30",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "20.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "3754.800",
+        "tax": "600.768",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "a5453bd0",
+      "office": "A",
+      "insurer": "4572a7",
+      "line": "PROPERTY_ALL_RISKS",
+      "status": "ACTIVE",
+      "issuedPremium": "6058.000",
+      "inceptionDate": "2026-03-23",
+      "concludedOn": "2026-03-21",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "19.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "1151.020",
+        "tax": "184.163",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "1151.020",
+      "instalments": [
+        {
+          "premium": "2019.333",
+          "collectedOn": null
+        },
+        {
+          "premium": "2019.333",
+          "collectedOn": null
+        },
+        {
+          "premium": "2019.334",
+          "collectedOn": null
+        }
+      ]
+    },
+    {
+      "key": "ae7c614f",
+      "office": "A",
+      "insurer": "f6c59d",
+      "line": "PUBLIC_GENERAL_LIABILITY",
+      "status": "ACTIVE",
+      "issuedPremium": "829.000",
+      "inceptionDate": "2026-09-02",
+      "concludedOn": "2026-08-31",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "12.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "99.480",
+        "tax": "15.917",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "99.480",
+      "instalments": [
+        {
+          "premium": "829.000",
+          "collectedOn": "2026-09-20"
+        }
+      ]
+    },
+    {
+      "key": "baa5ec9e",
+      "office": "A",
+      "insurer": "cbcdf2",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "16190.000",
+      "inceptionDate": "2026-02-04",
+      "concludedOn": "2026-02-02",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "11.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "1780.900",
+        "tax": "284.944",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "2023.750",
+      "instalments": [
+        {
+          "premium": "16190.000",
+          "collectedOn": "2026-03-07"
+        }
+      ]
+    },
+    {
+      "key": "bd104eff",
+      "office": "A",
+      "insurer": "cbcdf2",
+      "line": "PROPERTY_ALL_RISKS",
+      "status": "ACTIVE",
+      "issuedPremium": "1582.000",
+      "inceptionDate": "2026-04-22",
+      "concludedOn": "2026-04-20",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "14.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "221.480",
+        "tax": "35.437",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "221.480",
+      "instalments": [
+        {
+          "premium": "1582.000",
+          "collectedOn": "2026-04-30"
+        }
+      ]
+    },
+    {
+      "key": "bd53dda4",
+      "office": "A",
+      "insurer": "cbcdf2",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ISSUED",
+      "issuedPremium": "5995.000",
+      "inceptionDate": "2026-09-25",
+      "concludedOn": "2026-09-23",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "11.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "cdd99756",
+      "office": "A",
+      "insurer": "1a6657",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "11053.000",
+      "inceptionDate": "2026-09-02",
+      "concludedOn": "2026-08-31",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "11.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "1215.830",
+        "tax": "194.533",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "1381.625",
+      "instalments": [
+        {
+          "premium": "11053.000",
+          "collectedOn": "2026-09-30"
+        }
+      ]
+    },
+    {
+      "key": "ed841ced",
+      "office": "A",
+      "insurer": "1a6657",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "31715.000",
+      "inceptionDate": "2026-03-12",
+      "concludedOn": "2026-03-10",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "11.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": [
+        {
+          "returnPremium": "35.500",
+          "reversed": "4.438"
+        }
+      ],
+      "ledger": {
+        "amount": "3488.650",
+        "tax": "558.184",
+        "reversed": "4.438",
+        "status": "outstanding"
+      },
+      "invoiceCommission": "3964.375",
+      "instalments": [
+        {
+          "premium": "10571.666",
+          "collectedOn": "2026-03-27"
+        },
+        {
+          "premium": "10571.666",
+          "collectedOn": null
+        },
+        {
+          "premium": "10571.668",
+          "collectedOn": "2026-12-30"
+        }
+      ]
+    },
+    {
+      "key": "edd9301b",
+      "office": "A",
+      "insurer": "41bc11",
+      "line": "PROPERTY_ALL_RISKS",
+      "status": "ACTIVE",
+      "issuedPremium": "1200.000",
+      "inceptionDate": "2026-12-31",
+      "concludedOn": null,
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "19.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": null,
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": "228.000",
+      "instalments": [
+        {
+          "premium": "1200.000",
+          "collectedOn": null
+        }
+      ]
+    },
+    {
+      "key": "f3dbcbc7",
+      "office": "A",
+      "insurer": "1a6657",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "15600.000",
+      "inceptionDate": "2027-02-17",
+      "concludedOn": "2026-12-29",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "11.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "0ae4905c",
+      "office": "B",
+      "insurer": "2cc617",
+      "line": "PUBLIC_GENERAL_LIABILITY",
+      "status": "ACTIVE",
+      "issuedPremium": "6587.000",
+      "inceptionDate": "2026-06-07",
+      "concludedOn": "2026-06-05",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "16.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "1053.920",
+        "tax": "168.627",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "1053.920",
+      "instalments": [
+        {
+          "premium": "6587.000",
+          "collectedOn": "2026-07-16"
+        }
+      ]
+    },
+    {
+      "key": "2a70c94d",
+      "office": "B",
+      "insurer": "01e634",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "3026.000",
+      "inceptionDate": "2026-02-04",
+      "concludedOn": "2026-02-02",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "15.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "453.900",
+        "tax": "72.624",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "378.250",
+      "instalments": [
+        {
+          "premium": "3026.000",
+          "collectedOn": "2026-02-09"
+        }
+      ]
+    },
+    {
+      "key": "43702310",
+      "office": "B",
+      "insurer": "957440",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "5820.000",
+      "inceptionDate": "2026-10-29",
+      "concludedOn": "2026-10-27",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "16.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "931.200",
+        "tax": "148.992",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "931.200",
+      "instalments": [
+        {
+          "premium": "5820.000",
+          "collectedOn": "2026-11-29"
+        }
+      ]
+    },
+    {
+      "key": "47498047",
+      "office": "B",
+      "insurer": "0ff948",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "39305.000",
+      "inceptionDate": "2026-09-02",
+      "concludedOn": "2026-08-31",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "11.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "4323.550",
+        "tax": "691.768",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "4913.125",
+      "instalments": [
+        {
+          "premium": "13101.667",
+          "collectedOn": "2026-12-28"
+        },
+        {
+          "premium": "13101.667",
+          "collectedOn": "2026-12-29"
+        },
+        {
+          "premium": "13101.666",
+          "collectedOn": null
+        }
+      ]
+    },
+    {
+      "key": "475b587b",
+      "office": "B",
+      "insurer": "0ff948",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "7768.000",
+      "inceptionDate": "2026-09-23",
+      "concludedOn": "2026-09-21",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "11.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "854.480",
+        "tax": "136.717",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "971.000",
+      "instalments": [
+        {
+          "premium": "7768.000",
+          "collectedOn": "2026-11-01"
+        }
+      ]
+    },
+    {
+      "key": "4f6885c4",
+      "office": "B",
+      "insurer": "54616e",
+      "line": "PROPERTY_ALL_RISKS",
+      "status": "ACTIVE",
+      "issuedPremium": "7309.000",
+      "inceptionDate": "2026-09-02",
+      "concludedOn": "2026-08-31",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "17.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "1242.530",
+        "tax": "198.805",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "1242.530",
+      "instalments": [
+        {
+          "premium": "2436.333",
+          "collectedOn": "2026-09-29"
+        },
+        {
+          "premium": "2436.333",
+          "collectedOn": null
+        },
+        {
+          "premium": "2436.334",
+          "collectedOn": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "key": "61940448",
+      "office": "B",
+      "insurer": "0ff948",
+      "line": "PROPERTY_ALL_RISKS",
+      "status": "ACTIVE",
+      "issuedPremium": "30434.000",
+      "inceptionDate": "2026-02-22",
+      "concludedOn": "2026-02-20",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "16.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "4869.440",
+        "tax": "779.110",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "4869.440",
+      "instalments": [
+        {
+          "premium": "10144.666",
+          "collectedOn": "2026-03-21"
+        },
+        {
+          "premium": "10144.666",
+          "collectedOn": null
+        },
+        {
+          "premium": "10144.668",
+          "collectedOn": "2026-12-30"
+        }
+      ]
+    },
+    {
+      "key": "6bc8f866",
+      "office": "B",
+      "insurer": "0ff948",
+      "line": "PROPERTY_ALL_RISKS",
+      "status": "ACTIVE",
+      "issuedPremium": "1792.000",
+      "inceptionDate": "2026-09-02",
+      "concludedOn": "2026-08-31",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "16.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "286.720",
+        "tax": "45.875",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "286.720",
+      "instalments": [
+        {
+          "premium": "1792.000",
+          "collectedOn": null
+        }
+      ]
+    },
+    {
+      "key": "829946f2",
+      "office": "B",
+      "insurer": "5606f7",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "21676.000",
+      "inceptionDate": "2026-03-17",
+      "concludedOn": "2026-03-15",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "20.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": [
+        {
+          "returnPremium": "35.500",
+          "reversed": "4.438"
+        }
+      ],
+      "ledger": {
+        "amount": "4335.200",
+        "tax": "693.632",
+        "reversed": "4.438",
+        "status": "outstanding"
+      },
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "94c4bc75",
+      "office": "B",
+      "insurer": "0ff948",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "16249.000",
+      "inceptionDate": "2026-08-20",
+      "concludedOn": "2026-08-18",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "11.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": [
+        {
+          "returnPremium": "80.000",
+          "reversed": "10.000"
+        }
+      ],
+      "ledger": {
+        "amount": "1787.390",
+        "tax": "285.982",
+        "reversed": "10.000",
+        "status": "outstanding"
+      },
+      "invoiceCommission": "2031.125",
+      "instalments": [
+        {
+          "premium": "16249.000",
+          "collectedOn": "2026-08-27"
+        }
+      ]
+    },
+    {
+      "key": "ae3b3db4",
+      "office": "B",
+      "insurer": "0ff948",
+      "line": "PROPERTY_ALL_RISKS",
+      "status": "ACTIVE",
+      "issuedPremium": "979.000",
+      "inceptionDate": "2026-05-05",
+      "concludedOn": "2026-05-03",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "16.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "156.640",
+        "tax": "25.062",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "156.640",
+      "instalments": [
+        {
+          "premium": "326.333",
+          "collectedOn": null
+        },
+        {
+          "premium": "326.333",
+          "collectedOn": null
+        },
+        {
+          "premium": "326.334",
+          "collectedOn": null
+        }
+      ]
+    },
+    {
+      "key": "b6314772",
+      "office": "B",
+      "insurer": "54616e",
+      "line": "PROPERTY_ALL_RISKS",
+      "status": "ACTIVE",
+      "issuedPremium": "24909.000",
+      "inceptionDate": "2026-02-07",
+      "concludedOn": "2026-02-05",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "17.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "4234.530",
+        "tax": "677.525",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "4234.530",
+      "instalments": [
+        {
+          "premium": "24909.000",
+          "collectedOn": "2026-02-11"
+        }
+      ]
+    },
+    {
+      "key": "b811fcdf",
+      "office": "B",
+      "insurer": "54616e",
+      "line": "PROPERTY_ALL_RISKS",
+      "status": "ISSUED",
+      "issuedPremium": "3225.000",
+      "inceptionDate": "2026-07-20",
+      "concludedOn": "2026-07-18",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "17.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "bd6d3ae3",
+      "office": "B",
+      "insurer": "0ff948",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "38681.000",
+      "inceptionDate": "2026-05-08",
+      "concludedOn": "2026-05-06",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "11.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": [
+        {
+          "returnPremium": "50.000",
+          "reversed": "6.250"
+        }
+      ],
+      "ledger": {
+        "amount": "4254.910",
+        "tax": "680.786",
+        "reversed": "6.250",
+        "status": "outstanding"
+      },
+      "invoiceCommission": "4835.125",
+      "instalments": [
+        {
+          "premium": "38681.000",
+          "collectedOn": "2026-05-27"
+        }
+      ]
+    },
+    {
+      "key": "d380a8d2",
+      "office": "B",
+      "insurer": "43727b",
+      "line": "MEDICAL_HEALTH",
+      "status": "ACTIVE",
+      "issuedPremium": "11803.000",
+      "inceptionDate": "2026-10-30",
+      "concludedOn": "2026-10-28",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "16.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "1888.480",
+        "tax": "302.157",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "1888.480",
+      "instalments": [
+        {
+          "premium": "3934.333",
+          "collectedOn": null
+        },
+        {
+          "premium": "3934.333",
+          "collectedOn": null
+        },
+        {
+          "premium": "3934.334",
+          "collectedOn": null
+        }
+      ]
+    },
+    {
+      "key": "e626e54f",
+      "office": "B",
+      "insurer": "5606f7",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "9058.000",
+      "inceptionDate": "2026-03-05",
+      "concludedOn": "2026-03-03",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "20.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": {
+        "amount": "1811.600",
+        "tax": "289.856",
+        "reversed": null,
+        "status": "outstanding"
+      },
+      "invoiceCommission": "1132.250",
+      "instalments": [
+        {
+          "premium": "9058.000",
+          "collectedOn": null
+        }
+      ]
+    },
+    {
+      "key": "35dd4d10",
+      "office": "C",
+      "insurer": "c6746c",
+      "line": "PROPERTY_ALL_RISKS",
+      "status": "ACTIVE",
+      "issuedPremium": "1600.000",
+      "inceptionDate": "2026-12-31",
+      "concludedOn": null,
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "11.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": null,
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": "176.000",
+      "instalments": [
+        {
+          "premium": "1600.000",
+          "collectedOn": null
+        }
+      ]
+    },
+    {
+      "key": "3ab011de",
+      "office": "C",
+      "insurer": "a8de35",
+      "line": "PUBLIC_GENERAL_LIABILITY",
+      "status": "ACTIVE",
+      "issuedPremium": "2010.000",
+      "inceptionDate": "2026-08-01",
+      "concludedOn": "2026-07-30",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "11.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "3b45431e",
+      "office": "C",
+      "insurer": "38f201",
+      "line": "PUBLIC_GENERAL_LIABILITY",
+      "status": "ACTIVE",
+      "issuedPremium": "15653.000",
+      "inceptionDate": "2026-08-23",
+      "concludedOn": "2026-08-21",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "17.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "49e873c6",
+      "office": "C",
+      "insurer": "a8de35",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "3978.000",
+      "inceptionDate": "2026-08-08",
+      "concludedOn": "2026-08-06",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "17.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "5871e6a9",
+      "office": "C",
+      "insurer": "f92fe8",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "1000.000",
+      "inceptionDate": "2026-06-14",
+      "concludedOn": null,
+      "createdOn": "2026-06-14",
+      "windows": null,
+      "quotationRate": null,
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "646ec201",
+      "office": "C",
+      "insurer": "6ba2ce",
+      "line": "PROPERTY_ALL_RISKS",
+      "status": "ACTIVE",
+      "issuedPremium": "9169.000",
+      "inceptionDate": "2026-08-08",
+      "concludedOn": "2026-08-06",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "17.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "66d905fc",
+      "office": "C",
+      "insurer": "a8de35",
+      "line": "PROPERTY_ALL_RISKS",
+      "status": "ACTIVE",
+      "issuedPremium": "12713.000",
+      "inceptionDate": "2026-08-23",
+      "concludedOn": "2026-08-21",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "14.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "6a21fabf",
+      "office": "C",
+      "insurer": "0ab770",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "2771.000",
+      "inceptionDate": "2026-08-01",
+      "concludedOn": "2026-07-30",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "16.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "7932348b",
+      "office": "C",
+      "insurer": "55dc8a",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "4979.000",
+      "inceptionDate": "2026-09-02",
+      "concludedOn": "2026-08-31",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "17.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "7c179516",
+      "office": "C",
+      "insurer": "a8d117",
+      "line": "PUBLIC_GENERAL_LIABILITY",
+      "status": "ACTIVE",
+      "issuedPremium": "1889.000",
+      "inceptionDate": "2026-02-12",
+      "concludedOn": "2026-02-10",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "16.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": [
+        {
+          "returnPremium": "50.000",
+          "reversed": "6.250"
+        }
+      ],
+      "ledger": {
+        "amount": "302.240",
+        "tax": "48.358",
+        "reversed": "6.250",
+        "status": "outstanding"
+      },
+      "invoiceCommission": "302.240",
+      "instalments": [
+        {
+          "premium": "1889.000",
+          "collectedOn": "2026-03-20"
+        }
+      ]
+    },
+    {
+      "key": "af6656a6",
+      "office": "C",
+      "insurer": "0a431b",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "11566.000",
+      "inceptionDate": "2026-09-02",
+      "concludedOn": "2026-08-31",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "19.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "b473b3d0",
+      "office": "C",
+      "insurer": "a8de35",
+      "line": "PUBLIC_GENERAL_LIABILITY",
+      "status": "ACTIVE",
+      "issuedPremium": "4319.000",
+      "inceptionDate": "2027-01-30",
+      "concludedOn": "2026-12-29",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "11.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "c22b05c7",
+      "office": "C",
+      "insurer": "0ab770",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "3248.000",
+      "inceptionDate": "2026-09-02",
+      "concludedOn": "2026-08-31",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "16.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": [
+        {
+          "returnPremium": "80.000",
+          "reversed": "10.000"
+        }
+      ],
+      "ledger": {
+        "amount": "519.680",
+        "tax": "83.149",
+        "reversed": "10.000",
+        "status": "outstanding"
+      },
+      "invoiceCommission": "519.680",
+      "instalments": [
+        {
+          "premium": "3248.000",
+          "collectedOn": "2026-09-23"
+        }
+      ]
+    },
+    {
+      "key": "e021a36c",
+      "office": "C",
+      "insurer": "55dc8a",
+      "line": "MOTOR_COMPREHENSIVE",
+      "status": "ACTIVE",
+      "issuedPremium": "4657.000",
+      "inceptionDate": "2026-09-02",
+      "concludedOn": "2026-08-31",
+      "createdOn": "2026-12-31",
+      "windows": [
+        {
+          "ratePercent": "17.00",
+          "vatRatePercent": "16.00",
+          "effectiveFrom": "2025-12-31T00:00:00",
+          "effectiveTo": null
+        }
+      ],
+      "quotationRate": "12.50",
+      "reductions": [
+        {
+          "returnPremium": "35.500",
+          "reversed": "4.438"
+        }
+      ],
+      "ledger": {
+        "amount": "791.690",
+        "tax": "126.670",
+        "reversed": "4.438",
+        "status": "outstanding"
+      },
+      "invoiceCommission": "791.690",
+      "instalments": [
+        {
+          "premium": "4657.000",
+          "collectedOn": "2026-10-17"
+        }
+      ]
+    },
+    {
+      "key": "e3a70906",
+      "office": "C",
+      "insurer": "f92fe8",
+      "line": "MEDICAL_HEALTH",
+      "status": "ACTIVE",
+      "issuedPremium": "1000.000",
+      "inceptionDate": "2026-06-14",
+      "concludedOn": null,
+      "createdOn": "2026-06-14",
+      "windows": null,
+      "quotationRate": null,
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    },
+    {
+      "key": "e644c735",
+      "office": "C",
+      "insurer": "f92fe8",
+      "line": "FIRE_ALLIED_PERILS",
+      "status": "ACTIVE",
+      "issuedPremium": "1000.000",
+      "inceptionDate": "2026-06-14",
+      "concludedOn": null,
+      "createdOn": "2026-06-14",
+      "windows": null,
+      "quotationRate": null,
+      "reductions": null,
+      "ledger": null,
+      "invoiceCommission": null,
+      "instalments": null
+    }
+  ]
+}

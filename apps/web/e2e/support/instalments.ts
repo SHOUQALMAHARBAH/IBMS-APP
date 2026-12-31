@@ -82,7 +82,7 @@ export function paidAtOnce<T extends object>(row: T) {
         remittances: [],
         insurerShare: share,
         partlyRemitted: fils(share.sent) > 0 && fils(share.left) > 0,
-        paidDirect: null,
+        paidDirect: [],
         carriedByOffice: null,
         closedUncollectedAt: null,
         chequesWaiting: [],

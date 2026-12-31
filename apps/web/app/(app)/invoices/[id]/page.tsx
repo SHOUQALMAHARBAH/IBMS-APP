@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
+  Badge,
   Button,
   Card,
   ErrorState,
@@ -17,12 +18,16 @@ import { RecordPage } from '../../../../components/templates';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { Ltr } from '../../../../components/ui/Ltr';
 import { DirectPaymentPanel } from '../../../../components/finance/DirectPaymentPanel';
-import { InvoiceMoneyCards } from '../../../../components/finance/InvoiceMoneyCards';
+import {
+  directlyPayable,
+  InvoiceMoneyCards,
+} from '../../../../components/finance/InvoiceMoneyCards';
 import { InvoiceCollectionControls } from '../../../../components/finance/InvoiceCollectionControls';
 import {
   correctedBannerStyle,
   invoiceSectionStyle,
 } from '../../../../components/finance/invoice.styles';
+import { InvoiceCommission } from '../../../../components/finance/InvoiceCommission';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { ApiError } from '../../../../lib/auth/api-client';
 import { useAuth } from '../../../../lib/auth/auth-context';
@@ -75,7 +80,8 @@ export default function InvoicePage() {
   const canRead = !!user && hasPermission(user, 'client-accounting.read');
   const canCancel = !!user && hasPermission(user, 'invoice.cancel');
   const canRecordReceipt = !!user && hasPermission(user, 'receipt.record');
-  const canRecordRemittance = !!user && hasPermission(user, 'remittance.record');
+  const canRecordRemittance =
+    !!user && hasPermission(user, 'remittance.record');
 
   const load = useCallback(async () => {
     try {
@@ -161,7 +167,8 @@ export default function InvoicePage() {
     );
   }
 
-  const money = (amount: string) => formatMoney(amount, language, invoice.currency);
+  const money = (amount: string) =>
+    formatMoney(amount, language, invoice.currency);
   const directInstalment =
     invoice.instalments.find((n) => n.id === directFor) ?? null;
   const cancellable =
@@ -220,18 +227,23 @@ export default function InvoicePage() {
           ...(insurer
             ? [{ label: t('invColInsurer'), value: <bdi>{insurer}</bdi> }]
             : []),
-          { label: t('invColDue'), value: formatDate(invoice.dueDate, language) },
+          {
+            label: t('invColDue'),
+            value: formatDate(invoice.dueDate, language),
+          },
         ]}
         /* An old debt was billed on the office's own paper; the system has none to print. */
         primaryAction={
-          invoice.openingBalance ? null : <Button
-            variant="secondary"
-            disabled={busy}
-            onClick={() => void run(download, t('polFinInvoiceError'))}
-            data-testid="invoice-download"
-          >
-            {t('policyDownloadInvoiceButton')}
-          </Button>
+          invoice.openingBalance ? null : (
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void run(download, t('polFinInvoiceError'))}
+              data-testid="invoice-download"
+            >
+              {t('policyDownloadInvoiceButton')}
+            </Button>
+          )
         }
         moreActions={
           cancellable ? (
@@ -251,13 +263,16 @@ export default function InvoicePage() {
         journeyLabels={null}
         alerts={
           <>
-            {actionError && !cancelling ? <ErrorState title={actionError} /> : null}
+            {actionError && !cancelling ? (
+              <ErrorState title={actionError} />
+            ) : null}
             {invoice.cancellation ? (
               <div style={correctedBannerStyle} data-testid="invoice-cancelled">
                 <strong>{t('m7InvCancelledTitle')}</strong>
                 <span>
                   {t('m7InvCancelledLine', {
-                    الموظف: invoice.cancellation.byName ?? t('m7InvUnknownPerson'),
+                    الموظف:
+                      invoice.cancellation.byName ?? t('m7InvUnknownPerson'),
                     التاريخ: formatDate(invoice.cancellation.at, language),
                     السبب: invoice.cancellation.reason,
                   })}
@@ -265,7 +280,10 @@ export default function InvoicePage() {
               </div>
             ) : null}
             {invoice.openingBalance ? (
-              <div style={correctedBannerStyle} data-testid="invoice-opening-balance">
+              <div
+                style={correctedBannerStyle}
+                data-testid="invoice-opening-balance"
+              >
                 <strong>{t('m7ObName')}</strong>
                 <span>
                   {t('m7ObRecordedBy', {
@@ -319,7 +337,10 @@ export default function InvoicePage() {
           <Card title={t('m7InvFiguresTitle')}>
             <KeyValue
               rows={[
-                { term: t('m7InvPremium'), value: money(invoice.premiumAmount) },
+                {
+                  term: t('m7InvPremium'),
+                  value: money(invoice.premiumAmount),
+                },
                 { term: t('m7InvTax'), value: money(invoice.taxAmount) },
                 { term: t('m7InvFees'), value: money(invoice.feesAmount) },
                 {
@@ -330,7 +351,10 @@ export default function InvoicePage() {
                     </strong>
                   ),
                 },
-                { term: t('invColCollected'), value: money(invoice.collectedAmount) },
+                {
+                  term: t('invColCollected'),
+                  value: money(invoice.collectedAmount),
+                },
                 {
                   term: t('m7InvPremiumToInsurer'),
                   value: (
@@ -371,7 +395,14 @@ export default function InvoicePage() {
                   : []),
                 {
                   term: t('m7InvCommission'),
-                  value: money(invoice.commissionAmount),
+                  value:
+                    invoice.commissionAmount === null ? (
+                      <Badge tone="warning" data-testid="invoice-commission-unrecorded">
+                        {t('m9cNotRecorded')}
+                      </Badge>
+                    ) : (
+                      money(invoice.commissionAmount)
+                    ),
                 },
               ]}
             />
@@ -394,13 +425,20 @@ export default function InvoicePage() {
             reconcileLabelKey="financeReconcileButton"
             remitLabelKey="invRecordRemittanceButton"
           />
+          {invoice.policyId !== null && invoice.openingBalance === null ? (
+            <InvoiceCommission policyId={invoice.policyId} />
+          ) : null}
           <WorkflowHistoryLink entityType="Invoice" entityId={invoice.id} />
         </div>
       </RecordPage>
       <DirectPaymentPanel
         instalment={
           directInstalment && canRecordReceipt
-            ? { ...directInstalment, currency: invoice.currency }
+            ? {
+                id: directInstalment.id,
+                left: directlyPayable(directInstalment),
+                currency: invoice.currency,
+              }
             : null
         }
         formAddress={`/invoices/${invoice.id}?direct=${directInstalment?.id ?? ''}`}
@@ -426,7 +464,9 @@ export default function InvoicePage() {
           onValidSubmit={() =>
             void run(
               async () => {
-                setInvoice(await cancelInvoice(invoice.id, cancelReason.trim()));
+                setInvoice(
+                  await cancelInvoice(invoice.id, cancelReason.trim()),
+                );
                 setCancelling(false);
                 setCancelReason('');
               },
@@ -448,7 +488,11 @@ export default function InvoicePage() {
               />
             )}
           </Field>
-          <Button type="submit" disabled={busy} data-testid="invoice-cancel-submit">
+          <Button
+            type="submit"
+            disabled={busy}
+            data-testid="invoice-cancel-submit"
+          >
             {t('m7InvCancelButton')}
           </Button>
         </Form>

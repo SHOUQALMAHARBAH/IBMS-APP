@@ -167,7 +167,7 @@ describe('OWNER DECISION 192/7 — the two commission READ routes', () => {
     expect(writeHolders).not.toContain('FINANCE_COLLECTIONS_OFFICER');
   });
 
-  it('and the SCREEN names the same four codes, so the sidebar cannot offer what the route refuses', () => {
+  it('and the SCREEN names the same four codes, and beside them the one that opens the statement', () => {
     const destinations = readSrc(
       'apps',
       'web',
@@ -200,6 +200,11 @@ describe('OWNER DECISION 192/7 — the two commission READ routes', () => {
     const declared = [...list![1].matchAll(/'([a-z0-9.-]+)'/g)]
       .map((m) => m[1])
       .sort();
-    expect(declared).toEqual(READ_CODES);
+    /*
+     * MODULE 9 — the page is the statement and the settlements too, whose routes answer whoever reads
+     * the office's money (`financial-report.view`). The rates tab is offered to the four alone, and the
+     * two routes above are untouched by it.
+     */
+    expect(declared).toEqual([...READ_CODES, 'financial-report.view'].sort());
   });
 });

@@ -74,7 +74,9 @@ test.describe('live — a successful act says so, on every screen that met ن٢'
      * asked the one way the control allows.
      */
     const customer = page
-      .locator('[data-entity-search-term="customer"], [data-entity-search="customer"] input')
+      .locator(
+        '[data-entity-search-term="customer"], [data-entity-search="customer"] input',
+      )
       .first();
     await customer.fill('شركة');
     const options = page.locator(
@@ -137,18 +139,34 @@ test.describe('live — a successful act says so, on every screen that met ن٢'
       'no invoice on this screen offers «تسجيل قبض», so F3 cannot be observed',
     ).toBeGreaterThan(0);
 
-    await openers.first().click();
-    const buttons = page.locator('[data-record-receipt]');
-    await buttons.first().waitFor({ state: 'visible', timeout: 20_000 });
-    const row = page.locator('[data-collection-form]').first();
-    // Module 8 — the form asks for the means first, and a transfer carries its reference.
-    await row.locator('[name="amount"]').fill('1');
-    await row.locator('[name="reference"]').fill(`REF-${Date.now()}`);
-
-    await buttons.first().click();
-
     const toast = page.locator('[data-testid="invoice-act-toast"]');
-    await expect(toast).toBeVisible({ timeout: 20_000 });
+    const lawAsksFirst = page.locator(
+      '[data-money-declaration="barred-premium"]',
+    );
+    /*
+     * Module 9 — a premium of a kind art. 16/ي/٨ keeps from the broker opens its declared window and records
+     * nothing. That is the system being right, so the act goes on to an invoice the office may collect.
+     */
+    for (let index = 0; index < n; index += 1) {
+      await openers.nth(index).click();
+      const button = page.locator('[data-record-receipt]').first();
+      await button.waitFor({ state: 'visible', timeout: 20_000 });
+      const row = page.locator('[data-collection-form]').first();
+      // Module 8 — the form asks for the means first, and a transfer carries its reference.
+      await row.locator('[name="amount"]').fill('1');
+      await row.locator('[name="reference"]').fill(`REF-${Date.now()}`);
+      await button.click();
+      await expect(toast.or(lawAsksFirst).first()).toBeVisible({
+        timeout: 20_000,
+      });
+      if (await toast.isVisible()) break;
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'إغلاق' })
+        .click();
+      await expect(page.getByRole('dialog')).toBeHidden();
+    }
+    await expect(toast).toBeVisible();
     await expect(toast).toContainText('سُجِّل القبض');
 
     /*

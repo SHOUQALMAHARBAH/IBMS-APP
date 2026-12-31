@@ -94,6 +94,7 @@ export class MoneySettingsController {
     'cheque.record',
     'declared-act.barred-premium.declare',
     'declared-act.unpaid-premium.declare',
+    'customer-fee.record',
   )
   @Get('declarations/:kind')
   declaration(

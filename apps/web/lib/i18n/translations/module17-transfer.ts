@@ -18,6 +18,9 @@ export const MODULE17_TRANSFER = {
     m17TrSentOffice: 'لم تُجب الشركة بعد',
     m17TrDiffers: 'فيه فرق',
     m17TrConfirmed: 'وصل',
+    m17TrReturned: 'رجع شيكه',
+    m17TrReturnedOn:
+      'رجع الشيك الذي دُفع به هذا التحويل يوم {اليوم}، والمبلغ ما زال مستحقاً لشركة التأمين.',
     m17TrNone: 'لا تحويلات بعد',
     m17TrNoneCompany: 'يظهر التحويل هنا حين يسجّله المكتب.',
     m17TrNoneOffice:
@@ -73,6 +76,8 @@ export const MODULE17_TRANSFER = {
       'يُؤكَّد التحويل بعد أن يصل: اليوم أو قبله.',
     drGateTransferAlreadyWrittenByHand:
       'على الوثيقة {الرقم} مبلغ كتبته شركتك بيدها ويغطي هذا التحويل. اسحبه أولاً ثم أكّد.',
+    drGateTransferCameBack:
+      'رجع الشيك الذي دُفع به هذا التحويل، فلا جواب عليه. يحوّل المكتب المبلغ من جديد.',
   },
   EN: {
     m17TrTab: 'Transfers',
@@ -89,6 +94,9 @@ export const MODULE17_TRANSFER = {
     m17TrSentOffice: 'Not answered yet',
     m17TrDiffers: 'Differs',
     m17TrConfirmed: 'Arrived',
+    m17TrReturned: 'Its cheque came back',
+    m17TrReturnedOn:
+      'The cheque that paid this transfer came back on {اليوم}. The amount is still owed to the insurer.',
     m17TrNone: 'No transfers yet',
     m17TrNoneCompany: 'A transfer appears here when the office records it.',
     m17TrNoneOffice:
@@ -144,5 +152,7 @@ export const MODULE17_TRANSFER = {
       'A transfer is confirmed once it arrived: today or before.',
     drGateTransferAlreadyWrittenByHand:
       'Policy {الرقم} has an amount your company typed that already covers this transfer. Withdraw it first, then confirm.',
+    drGateTransferCameBack:
+      'The cheque that paid this transfer came back, so there is nothing to answer. The office transfers the amount again.',
   },
 } as const;

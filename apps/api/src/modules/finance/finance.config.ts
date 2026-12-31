@@ -16,13 +16,16 @@ import {
 } from '../../common/money.util';
 import { unanimousGroupName } from '../../common/group-name.util';
 import {
+  coveredByWhatWasPaid,
   insurerShareLeft,
   insurerShareOf,
+  paidDirectOf,
   remittedOf,
   type RemittedSoFar,
   type ThreeAmounts,
 } from './insurer-share';
 import { resolveInsurerNamePair } from '../../repositories/insurer-identity';
+import { voucherNumberText } from '../../repositories/money-paper';
 import {
   insuranceLineNameAr,
   type InsuranceLineNameSources,
@@ -413,7 +416,7 @@ export interface InvoiceFigureInputs {
   premiumAmount: Prisma.Decimal | string;
   /** `Recommendation.recommendedQuotation.commissionRatePercent` — the rate
    * (e.g. `12.5` for 12.5%), not a fraction. */
-  commissionRatePercent: Prisma.Decimal | string;
+  commissionRatePercent: Prisma.Decimal | string | null;
   /** Finance input — the applicable premium tax. `>= 0`. */
   taxAmount: Prisma.Decimal | string;
   /** Finance input — broker / issuance fees. `>= 0`. */
@@ -424,15 +427,14 @@ export interface InvoiceFigures {
   premiumAmount: Prisma.Decimal;
   taxAmount: Prisma.Decimal;
   feesAmount: Prisma.Decimal;
-  /** Beside the figures, never inside them. */
-  commissionAmount: Prisma.Decimal;
+  /** Beside the figures, never inside them. NULL: no rate is recorded for the day it was issued. */
+  commissionAmount: Prisma.Decimal | null;
   totalAmount: Prisma.Decimal;
 }
 
 /**
  * Composes the five stored figures: `totalAmount = premium + tax + fees`, exactly, on the persisted
- * 3dp values. The commission (`premium x rate%`) is worked out as it always was — ⛔ its computation is
- * locked until module 9 — and is not part of the total.
+ * 3dp values. The commission (`premium x rate%`) is no part of the total.
  */
 export function computeInvoiceFigures(
   input: InvoiceFigureInputs,
@@ -444,10 +446,10 @@ export function computeInvoiceFigures(
     premiumAmount,
     taxAmount,
     feesAmount,
-    commissionAmount: applyPercentage(
-      premiumAmount,
-      input.commissionRatePercent,
-    ),
+    commissionAmount:
+      input.commissionRatePercent === null
+        ? null
+        : applyPercentage(premiumAmount, input.commissionRatePercent),
     totalAmount: addMoney(premiumAmount, taxAmount, feesAmount),
   };
 }
@@ -497,7 +499,6 @@ export function invoiceFiguresMatch(
     premiumAmount: Prisma.Decimal;
     taxAmount: Prisma.Decimal;
     feesAmount: Prisma.Decimal;
-    commissionAmount: Prisma.Decimal;
     totalAmount: Prisma.Decimal;
     dueDate: Date;
   },
@@ -507,7 +508,6 @@ export function invoiceFiguresMatch(
     compareMoney(a.premiumAmount, b.premiumAmount) === 0 &&
     compareMoney(a.taxAmount, b.taxAmount) === 0 &&
     compareMoney(a.feesAmount, b.feesAmount) === 0 &&
-    compareMoney(a.commissionAmount, b.commissionAmount) === 0 &&
     compareMoney(a.totalAmount, b.totalAmount) === 0 &&
     a.dueDate.getTime() === b.dueDate.getTime()
   );
@@ -543,6 +543,8 @@ export interface InvoiceRemittanceView {
    * remittance from before papers were numbered that the migration could not tie to one. */
   voucherNumber: string | null;
   reference: string | null;
+  /** Below zero: the cheque of an earlier one came back, and the money with it. */
+  returned: boolean;
 }
 
 /** Module 8 — the insurer's share of an instalment or an invoice: owed, gone and left, by part. */
@@ -582,7 +584,8 @@ export interface InvoiceInstalmentView {
   /** Something went to the insurer and something is left: «باقٍ لشركة التأمين». */
   partlyRemitted: boolean;
   /** Module 8 item 2 — the customer paid the insurer himself: the day, and the insurer's reference. */
-  paidDirect: { paidOn: string; reference: string | null } | null;
+  /** What he paid the insurer himself, payment by payment. */
+  paidDirect: { amount: string; paidOn: string; reference: string | null }[];
   /** Module 8 item 10 — the office carried it (declared). The customer still owes it. */
   carriedByOffice: { way: string; occurredOn: string } | null;
   /** Module 8 item 15 — «دين أُقفل بلا تحصيل». ⛔ Never counted as collected. */
@@ -612,6 +615,10 @@ export interface MoneyMovementView {
   instalmentSequence: number | null;
   occurredAt: string;
   recordedByName: string | null;
+  /** The numbered paper it is on, to print it (module 9). */
+  voucherId: string | null;
+  /** Its number, which the saved paper is named by. */
+  voucherNumber: string | null;
 }
 
 export interface InvoiceView {
@@ -622,7 +629,8 @@ export interface InvoiceView {
   premiumAmount: string;
   taxAmount: string;
   feesAmount: string;
-  commissionAmount: string;
+  /** NULL: «not recorded», shown to finance alone. */
+  commissionAmount: string | null;
   totalAmount: string;
   currency: string;
   dueDate: string;
@@ -699,6 +707,8 @@ export interface MoneyMovementRow {
   rateSource: string | null;
   occurredAt: Date;
   recordedBy?: { fullName: string } | null;
+  voucherId?: string | null;
+  voucher?: { year: number; number: number } | null;
 }
 
 export interface InvoiceRemittanceRow {
@@ -710,6 +720,8 @@ export interface InvoiceRemittanceRow {
   insurerId: string;
   paymentChannelId: string | null;
   remittedAt: Date | null;
+  /** On the row of one whose cheque came back: the one that went. */
+  returnsRemittanceId?: string | null;
   moneyMovement?: MoneyMovementRow | null;
   voucher?: { year: number; number: number; reference: string | null } | null;
 }
@@ -731,7 +743,12 @@ export interface InvoiceInstalmentRow {
   remittances: InvoiceRemittanceRow[];
   /** Module 8 item 15 — a debt nobody will collect, closed by two people. */
   closedUncollectedAt?: Date | null;
-  directPayment?: { paidOn: Date; reference: string | null } | null;
+  /** What he paid the insurer himself: all of it, or a part (owner decision 244/4). */
+  directPayments?: {
+    amount: Prisma.Decimal;
+    paidOn: Date;
+    reference: string | null;
+  }[];
   carriedByOffice?: { way: string; occurredOn: Date } | null;
   /** Cheques received for it that are not money yet. */
   cheques?: {
@@ -753,6 +770,10 @@ export interface InvoiceReceiptRow {
   moneyMovement?: MoneyMovementRow | null;
 }
 
+interface LedgerOfThePolicy {
+  commissionLedgerEntries?: { amount: Prisma.Decimal }[];
+}
+
 export interface InvoiceRow extends InvoiceNumberColumns {
   id: string;
   policyId: string | null;
@@ -761,7 +782,9 @@ export interface InvoiceRow extends InvoiceNumberColumns {
   premiumAmount: Prisma.Decimal;
   taxAmount: Prisma.Decimal;
   feesAmount: Prisma.Decimal;
-  commissionAmount: Prisma.Decimal;
+  commissionAmount: Prisma.Decimal | null;
+  /** The commission's ledger, where the policy has one. */
+  policy?: LedgerOfThePolicy | null;
   totalAmount: Prisma.Decimal;
   currency: string;
   dueDate: Date;
@@ -797,14 +820,16 @@ export interface InvoiceRow extends InvoiceNumberColumns {
  */
 export interface InvoiceListRow extends InvoiceRow {
   customer: { id: string; legalName: string };
-  policy: {
-    id: string;
-    policyNumber: string | null;
-    /* `id` beside the pair sources: `resolveInsurerNamePair` answers about NAMES and its input type
-     * carries none, so the id is named here. The table filters by it without the screen resolving
-     * anything. */
-    insurer: Parameters<typeof resolveInsurerNamePair>[0] & { id: string };
-  } | null;
+  policy:
+    | (LedgerOfThePolicy & {
+        id: string;
+        policyNumber: string | null;
+        /* `id` beside the pair sources: `resolveInsurerNamePair` answers about NAMES and its input type
+         * carries none, so the id is named here. The table filters by it without the screen resolving
+         * anything. */
+        insurer: Parameters<typeof resolveInsurerNamePair>[0] & { id: string };
+      })
+    | null;
   openingBalance:
     | (NonNullable<InvoiceRow['openingBalance']> & {
         insurer:
@@ -909,6 +934,11 @@ export function derivePolicyToInvoiceView(
   };
 }
 
+function lastOf(rows: InvoiceRemittanceRow[]): InvoiceRemittanceView | null {
+  const last = rows.at(-1);
+  return last ? remittanceView(last) : null;
+}
+
 function remittanceView(row: InvoiceRemittanceRow): InvoiceRemittanceView {
   return {
     id: row.id,
@@ -923,6 +953,7 @@ function remittanceView(row: InvoiceRemittanceRow): InvoiceRemittanceView {
       ? `${row.voucher.year}/${row.voucher.number}`
       : null,
     reference: row.voucher?.reference ?? null,
+    returned: row.returnsRemittanceId != null,
   };
 }
 
@@ -979,24 +1010,31 @@ function movementViews(
       instalmentSequence: sequence,
       occurredAt: row.occurredAt.toISOString(),
       recordedByName: row.recordedBy?.fullName ?? null,
+      voucherId: row.voucherId ?? null,
+      voucherNumber: row.voucher ? voucherNumberText(row.voucher) : null,
     }));
 }
 
-/** What reached the insurer of this instalment: what the office sent, or all of it where the customer
- * paid the insurer himself. */
+/** What reached the insurer of this instalment: what the office sent, and what the customer paid the
+ * insurer himself. */
 function reachedTheInsurer<
   T extends ThreeAmounts &
-    RemittedSoFar & { directPayment?: { paidOn: Date } | null },
+    RemittedSoFar & { directPayments?: { amount: Prisma.Decimal }[] },
 >(n: T): T {
-  return n.directPayment
-    ? {
-        ...n,
-        remittedPremium: n.premiumAmount,
-        remittedTax: n.taxAmount,
-        remittedFees: n.feesAmount,
-      }
-    : n;
+  const direct = coveredByWhatWasPaid(n, paidDirectOf(n));
+  return {
+    ...n,
+    remittedPremium: sumMoney([n.remittedPremium, direct.premiumAmount]),
+    remittedTax: sumMoney([n.remittedTax, direct.taxAmount]),
+    remittedFees: sumMoney([n.remittedFees, direct.feesAmount]),
+  };
 }
+
+/** What the policy's ledger says; the invoice's own figure where it has no ledger yet. */
+export const commissionOfInvoice = (
+  row: Pick<InvoiceRow, 'commissionAmount' | 'policy'>,
+): Prisma.Decimal | null =>
+  row.policy?.commissionLedgerEntries?.[0]?.amount ?? row.commissionAmount;
 
 export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
   const receipts = row.receipts ?? [];
@@ -1021,22 +1059,24 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
     remittedTax: sumMoney(reached.map((n) => n.remittedTax)),
     remittedFees: sumMoney(reached.map((n) => n.remittedFees)),
   };
-  const paidDirect = sumMoney(
-    instalments.filter((n) => n.directPayment).map((n) => n.amount),
-  );
+  const paidDirect = sumMoney(instalments.map(paidDirectOf));
   const closedUncollected = sumMoney(
     instalments
       .filter((n) => n.closedUncollectedAt)
-      .map((n) => subtractMoney(n.amount, paidOn(n.id))),
+      .map((n) =>
+        subtractMoney(n.amount, sumMoney([paidOn(n.id), paidDirectOf(n)])),
+      ),
   );
-  const lastSent = sent.reduce<InvoiceRemittanceRow | null>(
-    (latest, r) =>
-      latest &&
-      (latest.remittedAt?.getTime() ?? 0) > (r.remittedAt?.getTime() ?? 0)
-        ? latest
-        : r,
-    null,
-  );
+  const lastSent = sent
+    .filter((r) => r.returnsRemittanceId == null)
+    .reduce<InvoiceRemittanceRow | null>(
+      (latest, r) =>
+        latest &&
+        (latest.remittedAt?.getTime() ?? 0) > (r.remittedAt?.getTime() ?? 0)
+          ? latest
+          : r,
+      null,
+    );
   const collected = sumMoney(receipts.map((r) => r.amount));
   const outstandingRaw = subtractMoney(
     row.totalAmount,
@@ -1047,6 +1087,7 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
   const outstanding = outstandingRaw.lessThan(0)
     ? quantizeMoney('0')
     : outstandingRaw;
+  const commission = commissionOfInvoice(row);
   return {
     id: row.id,
     policyId: row.policyId,
@@ -1055,7 +1096,7 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
     premiumAmount: formatMoney(row.premiumAmount),
     taxAmount: formatMoney(row.taxAmount),
     feesAmount: formatMoney(row.feesAmount),
-    commissionAmount: formatMoney(row.commissionAmount),
+    commissionAmount: commission === null ? null : formatMoney(commission),
     totalAmount: formatMoney(row.totalAmount),
     currency: row.currency,
     dueDate: row.dueDate.toISOString(),
@@ -1123,10 +1164,9 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
     remittedAmount: formatMoney(sumMoney(sent.map((r) => r.amount))),
     instalments: instalments.map((n) => {
       const paid = paidOn(n.id);
-      const left =
-        n.directPayment || n.closedUncollectedAt
-          ? quantizeMoney('0')
-          : subtractMoney(n.amount, paid);
+      const left = n.closedUncollectedAt
+        ? quantizeMoney('0')
+        : subtractMoney(n.amount, sumMoney([paid, paidDirectOf(n)]));
       return {
         id: n.id,
         sequence: n.sequence,
@@ -1140,25 +1180,25 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
         collectedAt: n.collectedAt?.toISOString() ?? null,
         reconciledAt: n.reconciledAt?.toISOString() ?? null,
         remittedAt: n.remittedAt?.toISOString() ?? null,
-        remittance:
-          n.remittances.length > 0
-            ? remittanceView(n.remittances[n.remittances.length - 1])
-            : null,
+        remittance: lastOf(
+          n.remittances.filter((r) => r.returnsRemittanceId == null),
+        ),
         remittances: n.remittances.map(remittanceView),
         insurerShare: insurerShareView(
           row.insurerShareRule,
           reachedTheInsurer(n),
         ),
         partlyRemitted:
-          n.remittances.length > 0 &&
-          compareMoney(insurerShareLeft(row.insurerShareRule, n).total, '0') >
-            0,
-        paidDirect: n.directPayment
-          ? {
-              paidOn: n.directPayment.paidOn.toISOString().slice(0, 10),
-              reference: n.directPayment.reference,
-            }
-          : null,
+          compareMoney(remittedOf(n).total, '0') > 0 &&
+          compareMoney(
+            insurerShareLeft(row.insurerShareRule, reachedTheInsurer(n)).total,
+            '0',
+          ) > 0,
+        paidDirect: (n.directPayments ?? []).map((d) => ({
+          amount: formatMoney(d.amount),
+          paidOn: d.paidOn.toISOString().slice(0, 10),
+          reference: d.reference,
+        })),
         carriedByOffice: n.carriedByOffice
           ? {
               way: n.carriedByOffice.way,
@@ -1205,9 +1245,9 @@ export function invoiceAuditSnapshot(input: {
   premiumAmount: Prisma.Decimal;
   taxAmount: Prisma.Decimal;
   feesAmount: Prisma.Decimal;
-  commissionAmount: Prisma.Decimal;
+  commissionAmount: Prisma.Decimal | null;
   totalAmount: Prisma.Decimal;
-  commissionRatePercent: string;
+  commissionRatePercent: string | null;
   currency: string;
   dueDate: Date;
   status: InvoiceStatus;
@@ -1226,7 +1266,10 @@ export function invoiceAuditSnapshot(input: {
     premiumAmount: formatMoney(input.premiumAmount),
     taxAmount: formatMoney(input.taxAmount),
     feesAmount: formatMoney(input.feesAmount),
-    commissionAmount: formatMoney(input.commissionAmount),
+    commissionAmount:
+      input.commissionAmount === null
+        ? null
+        : formatMoney(input.commissionAmount),
     totalAmount: formatMoney(input.totalAmount),
     commissionRatePercent: input.commissionRatePercent,
     currency: input.currency,
@@ -1813,7 +1856,7 @@ function payablesOf(input: {
   for (const r of input.remittances) {
     const acc = accFor(r.insurerId, r.insurerName, r.insurerNameAr);
     acc.remitted.push(quantizeMoney(r.amount));
-    acc.remittedCount += 1;
+    acc.remittedCount += compareMoney(r.amount, '0') < 0 ? -1 : 1;
   }
 
   const rows: InsurerPayableRow[] = [...byInsurer.entries()]
@@ -1851,7 +1894,7 @@ function payablesOf(input: {
       outstandingAmount: formatMoney(sumMoney(allOutstanding)),
       outstandingCount: counted.size,
       remittedAmount: formatMoney(sumMoney(allRemitted)),
-      remittedCount: allRemitted.length,
+      remittedCount: rows.reduce((n, r) => n + r.remittedCount, 0),
       insurerCount: byInsurer.size,
     },
   };

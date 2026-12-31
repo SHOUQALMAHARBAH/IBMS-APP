@@ -89,8 +89,9 @@ const MISSING_DESCRIPTION_BUDGET = 0;
 // 243 -> 249 the same day (module 11): its six new codes carry the catalogue's own English.
 // 249 -> 252 (module 18): its three renewal codes, the same way.
 // 252 -> 261 (module 8): its nine new codes, the same way.
-// 261 -> 264 (module 17): its three new codes, the same way.
-const CARRIED_ENGLISH_BUDGET = 264;
+// 261 -> 262 (module 9): `customer-fee.record`, the same way.
+// 262 -> 265 (module 17): its three new codes, the same way.
+const CARRIED_ENGLISH_BUDGET = 265;
 
 /**
  * CODES WHOSE ARABIC IS **NOT** THE OWNER'S, and the balance check that stops this list rotting.
@@ -412,7 +413,7 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'dpia-assessment.manage',
   'dpia-assessment.sign',
   'office-data.export',
-  // MODULE 17 (2027-01-04) — three codes for what the customer receives. Register §٧٤.
+  // MODULE 17 (2027-01-04) — three codes for what the customer receives. Register §٧٥.
   'customer-statement.prepare',
   'customer-message.read',
   'customer-statement.schedule.manage',
@@ -453,6 +454,7 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'insurer-violation.read',
   'invoice.cancel', // MODULE 7, register §٦٩
   'opening-balance.record', // MODULE 7, register §٦٩
+  'customer-fee.record', // MODULE 9, register §٧٤
   'regulator-correspondence.read',
   'regulator-correspondence.record',
   'regulator-submission.manage',

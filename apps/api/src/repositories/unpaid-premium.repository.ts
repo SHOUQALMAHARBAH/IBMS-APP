@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type {
   DebtClosureDecision,
+  DirectPremiumPayment,
   UncollectedDebtClosure,
   UnpaidPremiumCarriedWay,
 } from '@ibms/db';
@@ -24,8 +25,8 @@ const CLOSURE_INCLUDE = {
 } satisfies Prisma.UncollectedDebtClosureInclude;
 
 const UNPAID_INCLUDE = {
-  receipts: { select: { amount: true } },
-  directPayment: true,
+  receipts: { select: { amount: true, receivedAt: true } },
+  directPayments: { orderBy: [{ paidOn: 'asc' }, { recordedAt: 'asc' }] },
   carriedByOffice: true,
   nonPaymentNotices: { orderBy: { toldOn: 'asc' } },
   debtClosures: { orderBy: { requestedAt: 'desc' }, include: CLOSURE_INCLUDE },
@@ -76,13 +77,23 @@ export type UnpaidInstalmentRow = Prisma.InvoiceInstalmentGetPayload<{
   include: typeof UNPAID_INCLUDE;
 }>;
 
+export type DirectPaymentOutcome =
+  | { outcome: 'recorded'; payment: DirectPremiumPayment }
+  | { outcome: 'more_than_left'; left: Prisma.Decimal }
+  | { outcome: 'cancelled' | 'repeated' | 'nothing_owed' | 'cheque_waiting' };
+
 export type UnpaidState = 'owed' | 'waiting' | 'closed';
 
+/** What the customer still owes: neither the office received it nor did he pay the insurer himself. */
 export function leftOf(n: {
   amount: Prisma.Decimal;
   receipts: readonly { amount: Prisma.Decimal }[];
+  directPayments: readonly { amount: Prisma.Decimal }[];
 }): Prisma.Decimal {
-  return subtractMoney(n.amount, sumMoney(n.receipts.map((r) => r.amount)));
+  return subtractMoney(
+    n.amount,
+    sumMoney([...n.receipts, ...n.directPayments].map((r) => r.amount)),
+  );
 }
 
 /**
@@ -114,11 +125,10 @@ export class UnpaidPremiumRepository {
       owed: {
         collectedAt: null,
         closedUncollectedAt: null,
-        directPayment: null,
         dueDate: { lt: input.today },
       },
       waiting: { debtClosures: { some: { decision: null } } },
-      closed: { closedUncollectedAt: { not: null }, directPayment: null },
+      closed: { closedUncollectedAt: { not: null }, collectedAt: null },
     };
     const contains = { contains: input.search, mode: 'insensitive' as const };
     const invoice: Prisma.InvoiceWhereInput = {
@@ -181,7 +191,6 @@ export class UnpaidPremiumRepository {
     return this.prisma.client.invoiceInstalment.findMany({
       where: {
         collectedAt: null,
-        directPayment: null,
         invoice: {
           customerId,
           status: { in: ['INVOICED', 'COLLECTED'] },
@@ -193,25 +202,48 @@ export class UnpaidPremiumRepository {
     });
   }
 
-  /** The customer paid the insurer himself: a fact with its day. No money moves in the office's books. */
+  /**
+   * The customer paid the insurer himself, all that is left of the instalment or a part of it (owner
+   * decision 244/4): a fact with its day. No money moves in the office's books, and the rest stays owed.
+   */
   recordDirectPayment(input: {
     instalmentId: string;
     invoiceId: string;
+    /** All that is left, where it is not said. */
+    amount: Prisma.Decimal | null;
     paidOn: Date;
     reference: string | null;
     paperId: string | null;
     recordedByUserId: string;
-  }): Promise<'recorded' | 'has_money' | 'cancelled'> {
+  }): Promise<DirectPaymentOutcome> {
     return this.prisma.client.$transaction(async (tx) => {
       const n = await lockInstalment(tx, input);
-      if (n.invoice.status === 'CANCELLED') return 'cancelled';
+      if (n.invoice.status === 'CANCELLED') return { outcome: 'cancelled' };
+      const { amount: said } = input;
       if (
-        n.directPayment ||
-        n.collectedAt ||
-        n.receipts.length > 0 ||
-        n.cheques.length > 0
+        said !== null &&
+        n.directPayments.some(
+          (d) =>
+            d.paidOn.getTime() === input.paidOn.getTime() &&
+            d.reference === input.reference &&
+            compareMoney(d.amount, said) === 0,
+        )
       ) {
-        return 'has_money';
+        return { outcome: 'repeated' };
+      }
+      const left = leftOf(n);
+      if (n.collectedAt || compareMoney(left, '0') <= 0) {
+        return { outcome: 'nothing_owed' };
+      }
+      // A cheque in hand is meant for its amount until the bank answers.
+      const free = subtractMoney(
+        left,
+        sumMoney(n.cheques.map((c) => c.amount)),
+      );
+      if (compareMoney(free, '0') <= 0) return { outcome: 'cheque_waiting' };
+      const amount = said ?? free;
+      if (compareMoney(amount, free) > 0) {
+        return { outcome: 'more_than_left', left: free };
       }
       const proof = input.paperId
         ? await filePaper(tx, {
@@ -223,25 +255,37 @@ export class UnpaidPremiumRepository {
             policyId: n.invoice.policyId,
           })
         : null;
-      await tx.directPremiumPayment.create({
+      const payment = await tx.directPremiumPayment.create({
         data: {
           instalmentId: n.id,
+          amount,
           paidOn: input.paidOn,
           reference: input.reference,
           proofDocumentId: proof?.id ?? null,
           recordedByUserId: input.recordedByUserId,
         },
       });
-      // Paid, with nothing to match and nothing to send: the insurer has it.
-      await tx.invoiceInstalment.update({
-        where: { id: n.id },
-        data: {
-          collectedAt: input.paidOn,
-          reconciledAt: input.paidOn,
-          remittedAt: input.paidOn,
-        },
-      });
-      return 'recorded';
+      if (compareMoney(amount, left) === 0) {
+        // Paid, all of it, the day the last of it was. Where nothing came to the office there is
+        // nothing to match and nothing to send: the insurer has it.
+        const paidInFullOn = new Date(
+          Math.max(
+            input.paidOn.getTime(),
+            ...n.directPayments.map((d) => d.paidOn.getTime()),
+            ...n.receipts.map((r) => r.receivedAt.getTime()),
+          ),
+        );
+        await tx.invoiceInstalment.update({
+          where: { id: n.id },
+          data: {
+            collectedAt: paidInFullOn,
+            ...(n.receipts.length === 0
+              ? { reconciledAt: paidInFullOn, remittedAt: paidInFullOn }
+              : {}),
+          },
+        });
+      }
+      return { outcome: 'recorded', payment };
     });
   }
 
@@ -291,9 +335,7 @@ export class UnpaidPremiumRepository {
       const n = await lockInstalment(tx, input);
       if (n.carriedByOffice) return 'already';
       const left = leftOf(n);
-      if (n.directPayment || compareMoney(left, '0') <= 0) {
-        return 'nothing_owed';
-      }
+      if (compareMoney(left, '0') <= 0) return 'nothing_owed';
       const act = await tx.declaredAct.create({
         data: {
           ...input.declared,
@@ -328,7 +370,6 @@ export class UnpaidPremiumRepository {
       const n = await lockInstalment(tx, input);
       const left = leftOf(n);
       if (
-        n.directPayment ||
         n.closedUncollectedAt ||
         n.invoice.status === 'CANCELLED' ||
         compareMoney(left, '0') <= 0
@@ -373,9 +414,7 @@ export class UnpaidPremiumRepository {
       if (asked.decision !== null) return 'already_decided';
       if (
         input.decision === 'APPROVED' &&
-        (n.directPayment ||
-          n.cheques.length > 0 ||
-          compareMoney(leftOf(n), asked.amount) !== 0)
+        (n.cheques.length > 0 || compareMoney(leftOf(n), asked.amount) !== 0)
       ) {
         return 'debt_changed';
       }

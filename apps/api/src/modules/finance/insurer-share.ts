@@ -1,5 +1,6 @@
 import { Prisma } from '@ibms/db';
 import {
+  addMoney,
   compareMoney,
   quantizeMoney,
   subtractMoney,
@@ -116,6 +117,33 @@ export function coveredByWhatWasPaid(
     premiumAmount: take(of.premiumAmount),
     taxAmount: take(of.taxAmount),
     feesAmount: take(of.feesAmount),
+  };
+}
+
+/** What a customer paid the insurer himself of an instalment. */
+export function paidDirectOf(n: {
+  directPayments?: readonly { amount: MoneyInput }[];
+}): Prisma.Decimal {
+  return sumMoney((n.directPayments ?? []).map((d) => d.amount));
+}
+
+/**
+ * The amounts of an instalment that go to the insurer THROUGH THE OFFICE: what he paid the insurer himself
+ * is there already (owner decision 244/4), and of a debt closed short only what the office received may go.
+ */
+export function throughTheOffice<T extends ThreeAmounts>(
+  n: T,
+  paid: { received: MoneyInput; direct: MoneyInput; closedShort: boolean },
+): T {
+  const direct = coveredByWhatWasPaid(n, paid.direct);
+  const all = paid.closedShort
+    ? coveredByWhatWasPaid(n, addMoney(paid.received, paid.direct))
+    : n;
+  return {
+    ...n,
+    premiumAmount: subtractMoney(all.premiumAmount, direct.premiumAmount),
+    taxAmount: subtractMoney(all.taxAmount, direct.taxAmount),
+    feesAmount: subtractMoney(all.feesAmount, direct.feesAmount),
   };
 }
 

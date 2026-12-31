@@ -12,8 +12,7 @@ export const MODULE8 = {
     m8TaxFeesHint: 'كما هو مكتوب في فاتورة شركة التأمين',
     m8ShareSent: 'وُرِّد منه',
     m8ShareLeft: 'باقٍ لشركة التأمين',
-    m8ShareLeftParts:
-      '{المبلغ}: قسط {القسط}، ضريبة {الضريبة}، رسوم {الرسوم}',
+    m8ShareLeftParts: '{المبلغ}: قسط {القسط}، ضريبة {الضريبة}، رسوم {الرسوم}',
     m8MovRefundFromInsurer: 'مرتجع من شركة التأمين',
     m8MovClaimIn: 'مال مطالبة من شركة التأمين',
     m8MovClaimOut: 'مال مطالبة سُلِّم للعميل',
@@ -81,29 +80,23 @@ export const MODULE8 = {
     m8ChTabWaiting: 'بانتظار البنك',
     m8ChTabReturned: 'شيكات راجعة',
     m8ChTabDone: 'منتهية',
-    m8NotifRemittanceDue:
-      'أقساط قُبضت وحان موعد توريدها لشركة التأمين أو فات',
+    m8NotifRemittanceDue: 'أقساط قُبضت وحان موعد توريدها لشركة التأمين أو فات',
     m8HomeActRemittanceDue: 'افتح التوريد',
-    m8NotifChequeDue:
-      'شيكات حان يومها أو اقترب أو فات',
+    m8NotifChequeDue: 'شيكات حان يومها أو اقترب أو فات',
     m8HomeActChequeDue: 'افتح الشيكات',
-    m8NotifChequeReturned:
-      'شيكات أعادها البنك وما زال دينها قائماً',
+    m8NotifChequeReturned: 'شيكات أعادها البنك وما زال دينها قائماً',
     m8HomeActChequeReturned: 'راجع الشيكات الراجعة',
-    m8NotifClaimMoneyHeld:
-      'مبالغ مطالبات في المكتب لم تُسلَّم لأصحابها بعد',
+    m8NotifClaimMoneyHeld: 'مبالغ مطالبات في المكتب لم تُسلَّم لأصحابها بعد',
     m8HomeActClaimMoneyHeld: 'سلِّم المبلغ',
-    m8NotifRefundToPay:
-      'مبالغ مرتجعة لم تُدفَع للعملاء بعد',
+    m8NotifRefundToPay: 'مبالغ مرتجعة لم تُدفَع للعملاء بعد',
     m8HomeActRefundToPay: 'ادفع المرتجع',
-    m8NotifDifferenceOpen:
-      'فروقات مالية مفتوحة تتطلب مراجعة',
+    m8NotifDifferenceOpen: 'فروقات مالية مفتوحة تتطلب مراجعة',
     m8HomeActDifferenceOpen: 'راجع الفروقات',
-    m8NotifClosureWaiting:
-      'طلبات إقفال دين بلا تحصيل تنتظر قرارك',
+    m8NotifClosureWaiting: 'طلبات إقفال دين بلا تحصيل تنتظر قرارك',
     m8HomeActClosureWaiting: 'راجع الطلبات',
     m8ChTabDue: 'حان يومها',
-    m8ClosedApart: 'دين أُقفل بلا تحصيل: {المبلغ}. لا يدخل في أي رقم أعلاه، ولا يُحسب مقبوضاً.',
+    m8ClosedApart:
+      'دين أُقفل بلا تحصيل: {المبلغ}. لا يدخل في أي رقم أعلاه، ولا يُحسب مقبوضاً.',
     m8PartVoucher: 'سندات القبض والصرف المرقّمة',
     m8PartBankStatement: 'كشوفات حساب الأمانة',
     m8TrOnlyPressing: 'تظهر هنا الأقساط التي اقترب موعد توريدها أو فات فقط.',
@@ -201,12 +194,9 @@ export const MODULE8 = {
     m8DpDay: 'يوم الدفع',
     m8DpReference: 'مرجع الدفع عند الشركة',
     m8DpPaper: 'إثبات الدفع',
-    m8DpIntro:
-      'دفع العميل {المبلغ} لشركة التأمين بنفسه. لا يدخل دفاتر المكتب مال، وتُغلق الدفعة، وتبقى عمولتها مستحقة.',
     m8DpReferenceHint: 'رقم الإيصال الذي أعطته الشركة للعميل، إن وُجد.',
     m8DpSubmit: 'سجِّل الدفع المباشر',
-    m8TrNoFigure:
-      'لا موعد: المدة القانونية غير مُدخلة في سجل القيم القانونية.',
+    m8TrNoFigure: 'لا موعد: المدة القانونية غير مُدخلة في سجل القيم القانونية.',
     m8TrNoAgreement: 'لا مدة فيها',
     m8TrDueToday: 'اليوم آخر يوم',
     m8TrLateBy: 'أيام التأخير: {الأيام}',
@@ -215,7 +205,6 @@ export const MODULE8 = {
     m8TrNoFigureShort: 'غير مُدخل',
     m8TrColDue: 'آخر يوم للتوريد',
     m8TrNotMatched: 'لم تُطابَق بعد',
-    m8InvPaidDirect: 'دُفعت لشركة التأمين مباشرة في {التاريخ}',
     m8InvChequeWaits: 'شيك {الرقم} بمبلغ {المبلغ} يستحق {التاريخ}',
     m8MeansReference: 'المرجع',
     m8MeansField: 'وسيلة الدفع',
@@ -386,8 +375,7 @@ export const MODULE8 = {
     m8TaIban: 'رقم الآيبان',
     m8TaOpened: 'سُجِّل حساب البنك.',
     m8TaIbanHint: 'يُحفظ مشفَّراً، وتظهر منه آخر أربع خانات فقط.',
-    m8TaServesHint:
-      'حساب واحد يكفي للنوعين، إلا إن فتح المكتب حساباً لكل نوع.',
+    m8TaServesHint: 'حساب واحد يكفي للنوعين، إلا إن فتح المكتب حساباً لكل نوع.',
     m8TaOpenSubmit: 'احفظ الحساب',
     m8TaClosedDone: 'أُغلق الحساب، وبقيت كشوفه.',
     m8TaCloseIntro:
@@ -537,7 +525,6 @@ export const MODULE8 = {
     m8UpDaysLate: 'أيام التأخير: {العدد}',
     m8UpDue: 'استحقت في',
     m8UpChequeWaits: 'شيك {الرقم} بمبلغ {المبلغ} يستحق {التاريخ}',
-    m8UpPaidDirect: 'دفعها العميل لشركة التأمين مباشرة في {التاريخ}',
     m8UpTold: 'أُبلغت شركة التأمين في {التاريخ}',
     m8UpOpenPaper: 'الورقة',
     m8UpCarried: '{الطريقة} في {التاريخ}، والعميل ما زال مديناً به',
@@ -641,8 +628,7 @@ export const MODULE8 = {
     m8TaxFeesHint: 'As written on the insurer’s own invoice',
     m8ShareSent: 'Sent of it',
     m8ShareLeft: 'Left for the insurer',
-    m8ShareLeftParts:
-      '{المبلغ}: premium {القسط}, tax {الضريبة}, fees {الرسوم}',
+    m8ShareLeftParts: '{المبلغ}: premium {القسط}, tax {الضريبة}, fees {الرسوم}',
     m8MovRefundFromInsurer: 'Refund from the insurer',
     m8MovClaimIn: 'Claim money from the insurer',
     m8MovClaimOut: 'Claim money handed to the customer',
@@ -658,7 +644,8 @@ export const MODULE8 = {
     m8RemDayHint:
       'The day the money left the bank, not the day it is recorded here.',
     m8RemReference: 'Transfer reference',
-    m8RemReferenceHint: 'The number of the movement as the bank statement shows it.',
+    m8RemReferenceHint:
+      'The number of the movement as the bank statement shows it.',
     m8RemMeans: 'Means of transfer',
     m8MeansCliq: 'CliQ',
     m8MeansEfawateercom: 'eFAWATEERcom',
@@ -700,7 +687,8 @@ export const MODULE8 = {
     m8TrSubmit: 'Record the transfer',
     m8TrDone:
       'The transfer was recorded on payment voucher {الرقم} for {المبلغ}.',
-    m8TrRepeated: 'This transfer was recorded before and was not written again.',
+    m8TrRepeated:
+      'This transfer was recorded before and was not written again.',
     m8TrFailed: 'The transfer could not be recorded. Try again.',
 
     // The screens of the money that is not the office's.
@@ -715,8 +703,7 @@ export const MODULE8 = {
     m8NotifRemittanceDue:
       'Collected instalments whose day to go to the insurer is near or past',
     m8HomeActRemittanceDue: 'Open the transfers',
-    m8NotifChequeDue:
-      'Cheques whose day is near, today or past',
+    m8NotifChequeDue: 'Cheques whose day is near, today or past',
     m8HomeActChequeDue: 'Open the cheques',
     m8NotifChequeReturned:
       'Cheques the bank returned, their debt still standing',
@@ -724,20 +711,20 @@ export const MODULE8 = {
     m8NotifClaimMoneyHeld:
       'Claim money held by the office and not yet handed over',
     m8HomeActClaimMoneyHeld: 'Hand the money over',
-    m8NotifRefundToPay:
-      'Refunds not yet paid to customers',
+    m8NotifRefundToPay: 'Refunds not yet paid to customers',
     m8HomeActRefundToPay: 'Pay the refund',
-    m8NotifDifferenceOpen:
-      'Money differences open and needing review',
+    m8NotifDifferenceOpen: 'Money differences open and needing review',
     m8HomeActDifferenceOpen: 'Review the differences',
     m8NotifClosureWaiting:
       'Requests to close a debt uncollected, waiting for your decision',
     m8HomeActClosureWaiting: 'Review the requests',
     m8ChTabDue: 'Due',
-    m8ClosedApart: 'Debt closed uncollected: {المبلغ}. It is in no figure above and is not counted as collected.',
+    m8ClosedApart:
+      'Debt closed uncollected: {المبلغ}. It is in no figure above and is not counted as collected.',
     m8PartVoucher: 'Numbered receipt and payment vouchers',
     m8PartBankStatement: 'Trust account statements',
-    m8TrOnlyPressing: 'Only the instalments whose day is near or past are shown here.',
+    m8TrOnlyPressing:
+      'Only the instalments whose day is near or past are shown here.',
     m8TrShowAll: 'Show every instalment',
     m8TrNonePressing: 'No instalment has its day near or past.',
     m8ChAct: 'view and record cheques',
@@ -838,8 +825,6 @@ export const MODULE8 = {
     m8DpDay: 'Day of the payment',
     m8DpReference: "The insurer's reference",
     m8DpPaper: 'Proof of the payment',
-    m8DpIntro:
-      "The customer paid {المبلغ} to the insurer himself. No money enters the office's books, the instalment is settled, and its commission is still earned.",
     m8DpReferenceHint:
       'The number of the receipt the insurer gave the customer, if there is one.',
     m8DpSubmit: 'Record the direct payment',
@@ -853,7 +838,6 @@ export const MODULE8 = {
     m8TrNoFigureShort: 'Not entered',
     m8TrColDue: 'Remit by',
     m8TrNotMatched: 'Not matched yet',
-    m8InvPaidDirect: 'Paid straight to the insurer on {التاريخ}',
     m8InvChequeWaits: 'Cheque {الرقم} for {المبلغ}, due {التاريخ}',
     m8MeansReference: 'Reference',
     m8MeansField: 'Means of payment',
@@ -1200,8 +1184,6 @@ export const MODULE8 = {
     m8UpDaysLate: 'Days late: {العدد}',
     m8UpDue: 'Was due on',
     m8UpChequeWaits: 'Cheque {الرقم} for {المبلغ}, due {التاريخ}',
-    m8UpPaidDirect:
-      'The customer paid it straight to the insurer on {التاريخ}',
     m8UpTold: 'The insurer was told on {التاريخ}',
     m8UpOpenPaper: 'The paper',
     m8UpCarried: '{الطريقة} on {التاريخ}, and the customer still owes it',

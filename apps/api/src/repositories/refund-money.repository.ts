@@ -79,7 +79,8 @@ export function refundStanding(refund: {
       refund.moneyMovements.filter((m) => m.kind === kind).map((m) => m.amount),
     );
   const credited = of('REFUND_FROM_INSURER');
-  const out = of('REFUND');
+  // What a returned cheque had paid did not leave after all.
+  const out = subtractMoney(of('REFUND'), of('REFUND_RETURNED'));
   const isCredited = compareMoney(credited, '0') > 0;
   // Before the insurer's credit the office may pay the amount it calculated; after it, what is his is
   // what the insurer gave back.

@@ -31,6 +31,7 @@ import {
   ClosedUncollectedLine,
   OpeningBalanceLine,
 } from '../../../components/finance/OpeningBalances';
+import { underTableStyle } from '../../../components/finance/invoice.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatMoney } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
@@ -215,7 +216,7 @@ export default function KpiDashboardPage() {
               funnel rather than three unrelated tables. Splitting them into three cards would
               have been the restructure saying something the data does not.
             */}
-            <div style={dashChartRow}>
+            <div style={dashChartRow} data-dash-row>
               <Card title={t('kpiSales')}>
                 <div style={dashSupportGrid}>
                   <div>
@@ -249,7 +250,7 @@ export default function KpiDashboardPage() {
               </Card>
             </div>
 
-            <div style={dashHalfRow}>
+            <div style={dashHalfRow} data-dash-row>
               <Card title={t('kpiClaims')} padded={false}>
                 <StatusTable
                   counts={summary.claims.claimsByStatus}
@@ -261,10 +262,17 @@ export default function KpiDashboardPage() {
                   counts={summary.finance.invoicesByStatus}
                   vocabulary={INVOICE_STATUS_LABEL_KEY}
                 />
-                <OpeningBalanceLine amount={summary.finance.openingBalancesJod} />
-                <ClosedUncollectedLine
-                  amount={summary.finance.closedUncollectedJod}
-                />
+                {Number(summary.finance.openingBalancesJod ?? 0) !== 0 ||
+                Number(summary.finance.closedUncollectedJod ?? 0) !== 0 ? (
+                  <div style={underTableStyle}>
+                    <OpeningBalanceLine
+                      amount={summary.finance.openingBalancesJod}
+                    />
+                    <ClosedUncollectedLine
+                      amount={summary.finance.closedUncollectedJod}
+                    />
+                  </div>
+                ) : null}
               </Card>
             </div>
 
@@ -281,7 +289,7 @@ export default function KpiDashboardPage() {
               fifth tile would land in it and read as a second hero — a figure made to look more
               important by where it happened to fall.
             */}
-            <div style={dashHalfRow}>
+            <div style={dashHalfRow} data-dash-row>
               <Card title={t('kpiCustomerService')}>
                 <KpiTile
                   label={t('kpiOpenServiceRequests')}

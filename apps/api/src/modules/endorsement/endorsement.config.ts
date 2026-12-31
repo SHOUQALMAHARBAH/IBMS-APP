@@ -71,10 +71,6 @@ export const REFUND_APPROVAL_THRESHOLD_JOD = '5000.000';
  */
 export const SHORT_PERIOD_CLIENT_RETURN_PERCENT = '90';
 
-function toDecimal(v: Prisma.Decimal | string): Prisma.Decimal {
-  return v instanceof Prisma.Decimal ? v : new Prisma.Decimal(v);
-}
-
 /** Whole days between two instants (UTC), never negative. */
 function daysBetween(from: Date, to: Date): number {
   const ms = to.getTime() - from.getTime();
@@ -165,23 +161,6 @@ export function cancellationReturnPremium(input: {
   return { returnPremium, unexpiredDays, totalDays };
 }
 
-/**
- * The commission reversal — tied 1:1 to the negative premium adjustment
- * (`policy-lifecycle.md`: "the two numbers must move together", "never
- * computed separately by hand"): `|premiumAdjustment| × commissionRatePercent`.
- * `commissionRatePercent` is the rate the policy was placed at (the
- * recommended `Quotation`'s captured rate).
- */
-export function commissionReversalAmount(
-  returnPremium: Prisma.Decimal | string,
-  commissionRatePercent: Prisma.Decimal | string,
-): Prisma.Decimal {
-  return applyPercentage(
-    quantizeMoney(returnPremium),
-    toDecimal(commissionRatePercent),
-  );
-}
-
 /** True when the refund needs the maker/checker approval step. */
 export function refundNeedsApproval(amount: Prisma.Decimal | string): boolean {
   return quantizeMoney(amount).greaterThanOrEqualTo(
@@ -247,11 +226,11 @@ export function refundAuditSnapshot(row: {
 export function commissionReversalAuditSnapshot(row: {
   id: string;
   endorsementId: string;
-  amount: Prisma.Decimal;
+  amount: Prisma.Decimal | null;
 }): Prisma.InputJsonObject {
   return {
     commissionReversalId: row.id,
     endorsementId: row.endorsementId,
-    amount: formatMoney(row.amount),
+    amount: row.amount === null ? null : formatMoney(row.amount),
   };
 }

@@ -458,7 +458,12 @@ describe('decision 155 ruling 3 — the receipt method in words', () => {
    * ⟶ That is the honest answer: the alternative is a receipt that omits how the customer paid.
    *   It is also WHY the map is a lookup with a fallback rather than a total `Record`.
    */
-  it('⚠️ a fifth value renders AS STORED, never blank (decision 49)', () => {
+  it('and a means the first four did not hold is in words too', () => {
+    expect(withMethod('cliq', 'AR')).toContain('كليك');
+    expect(withMethod('post_dated_cheque', 'AR')).toContain('شيك مؤجل');
+  });
+
+  it('⚠️ a value outside the ten means renders AS STORED, never blank (decision 49)', () => {
     const html = withMethod('crypto', 'AR');
     expect(html).toContain('crypto');
     // And the row is still there with its label, rather than collapsing to a dash.

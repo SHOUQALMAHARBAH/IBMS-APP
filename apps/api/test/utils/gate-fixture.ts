@@ -371,6 +371,7 @@ export async function removeGateFixture(
         },
       };
       await tx.gateTransferAnswer.deleteMany(ofOrganizations);
+      await tx.gateTransferReturn.deleteMany(ofOrganizations);
       await tx.gateTransferLine.deleteMany(ofOrganizations);
       await tx.gateTransfer.deleteMany(ofOrganizations);
       // Part 2's rows, from what hangs on a policy to the policy itself.

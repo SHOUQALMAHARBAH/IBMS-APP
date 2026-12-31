@@ -39,6 +39,7 @@ const TRANSFER_SELECT = {
   total: true,
   sentAt: true,
   state: true,
+  cameBack: { select: { returnedOn: true } },
   lines: {
     orderBy: [{ policyNumber: 'asc' }, { instalmentNumber: 'asc' }],
     select: LINE_SELECT,
@@ -60,6 +61,21 @@ const TRANSFER_SELECT = {
 export type GateTransferRow = Prisma.GateTransferGetPayload<{
   select: typeof TRANSFER_SELECT;
 }>;
+
+/** What a transfer is to whoever reads the list: one whose cheque came back waits for no answer. */
+export type TransferStanding = GateTransferState | 'RETURNED';
+export const TRANSFER_STANDINGS = [
+  'SENT',
+  'DIFFERS',
+  'CONFIRMED',
+  'RETURNED',
+] as const satisfies readonly TransferStanding[];
+const standingIs = (
+  standing: TransferStanding,
+): Prisma.GateTransferWhereInput =>
+  standing === 'RETURNED'
+    ? { cameBack: { isNot: null } }
+    : { state: standing, cameBack: { is: null } };
 
 const LINE_NAME = { select: { nameEn: true, nameAr: true } } as const;
 
@@ -105,6 +121,8 @@ export class GateTransferRepository {
           totalAmount: true,
           insurer: { select: { insuranceCompanyId: true } },
           remittances: {
+            // What went. A row below zero is the same money coming back, and it is told apart.
+            where: { returnsRemittanceId: null },
             select: {
               amount: true,
               premiumPart: true,
@@ -184,11 +202,41 @@ export class GateTransferRepository {
     });
   }
 
+  /** The office's transfers whose money the bank gave back, and whose insurer was not told yet. */
+  async returnsToSend() {
+    return this.transaction(
+      (tx) => tx.$queryRaw<
+        {
+          gateTransferId: string;
+          officeOrganizationId: string;
+          companyOrganizationId: string;
+          returnedOn: Date;
+        }[]
+      >`
+        SELECT t."id" AS "gateTransferId", t."officeOrganizationId", t."companyOrganizationId",
+               max(r."remittedAt"::date) AS "returnedOn"
+          FROM "GateTransfer" t JOIN "Remittance" r ON r."voucherId" = t."officeVoucherId"
+         WHERE r."returnsRemittanceId" IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM "GateTransferReturn" x WHERE x."gateTransferId" = t."id")
+         GROUP BY 1, 2, 3 LIMIT 200`,
+    );
+  }
+
+  async sendReturns(
+    returns: Prisma.GateTransferReturnCreateManyInput[],
+  ): Promise<void> {
+    // Two reads at the same moment: one return is told once.
+    await this.db.gateTransferReturn.createMany({
+      data: returns,
+      skipDuplicates: true,
+    });
+  }
+
   // ── both sides read ──────────────────────────────────────────────────────────────────────
 
   async ofCompany(
     companyOrganizationId: string,
-    input: { state?: GateTransferState; skip: number; take: number },
+    input: { state?: TransferStanding; skip: number; take: number },
   ) {
     const mine = { companyOrganizationId };
     return this.page(mine, input);
@@ -196,17 +244,17 @@ export class GateTransferRepository {
 
   async ofOffice(
     officeOrganizationId: string,
-    input: { state?: GateTransferState; skip: number; take: number },
+    input: { state?: TransferStanding; skip: number; take: number },
   ) {
     return this.page({ officeOrganizationId }, input);
   }
 
   private async page(
     where: Prisma.GateTransferWhereInput,
-    input: { state?: GateTransferState; skip: number; take: number },
+    input: { state?: TransferStanding; skip: number; take: number },
   ) {
-    const shown = { ...where, ...(input.state ? { state: input.state } : {}) };
-    const [rows, total, counts] = await Promise.all([
+    const shown = { ...where, ...(input.state ? standingIs(input.state) : {}) };
+    const [rows, total, ...counts] = await Promise.all([
       this.db.gateTransfer.findMany({
         where: shown,
         select: TRANSFER_SELECT,
@@ -215,18 +263,18 @@ export class GateTransferRepository {
         take: input.take,
       }),
       this.db.gateTransfer.count({ where: shown }),
-      this.db.gateTransfer.groupBy({ by: ['state'], where, _count: true }),
+      ...TRANSFER_STANDINGS.map((standing) =>
+        this.db.gateTransfer.count({
+          where: { ...where, ...standingIs(standing) },
+        }),
+      ),
     ]);
-    const count = (state: GateTransferState) =>
-      counts.find((c) => c.state === state)?._count ?? 0;
     return {
       rows,
       total,
-      counts: {
-        SENT: count('SENT'),
-        DIFFERS: count('DIFFERS'),
-        CONFIRMED: count('CONFIRMED'),
-      },
+      counts: Object.fromEntries(
+        TRANSFER_STANDINGS.map((standing, i) => [standing, counts[i]]),
+      ) as Record<TransferStanding, number>,
     };
   }
 
@@ -313,6 +361,22 @@ export class GateTransferRepository {
         withdrawnReason: by.reason,
       },
     });
+  }
+
+  /** In the company's context: the lines of transfers that came back and still stand as its receipts. */
+  async linesReceivedAndReturned(): Promise<string[]> {
+    const rows = await this.db.companyReceipt.findMany({
+      where: { withdrawnAt: null, gateTransferLineId: { not: null } },
+      select: { gateTransferLineId: true },
+    });
+    const lines = await this.db.gateTransferLine.findMany({
+      where: {
+        id: { in: rows.flatMap((r) => r.gateTransferLineId ?? []) },
+        gateTransfer: { cameBack: { isNot: null } },
+      },
+      select: { id: true },
+    });
+    return lines.map((l) => l.id);
   }
 
   // ── the answer lands in the office ───────────────────────────────────────────────────────

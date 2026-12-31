@@ -2,7 +2,7 @@
  * MODULE 17 — the statement of account and the list of what customers were sent.
  *
  * ⚠️ EVERY ARABIC STRING HERE WAS WRITTEN BY THE ENGINEER and is registered in
- * `docs/arabic-written-by-engineer.md` (§٧٤) for the owner to read and change.
+ * `docs/arabic-written-by-engineer.md` (§٧٥) for the owner to read and change.
  */
 export const MODULE17_STATEMENT = {
   AR: {
@@ -160,6 +160,8 @@ export const MODULE17_STATEMENT = {
     m17FileComparison: 'مقارنة عروض الأسعار',
     m17FileRecommendation: 'تقرير التوصية',
     m17FileComplaint: 'إشعار استلام شكوى',
+    m17FileVoucher: 'سند',
+    m17FileChequeNotice: 'إشعار استلام شيك',
     m17FileMechanism: 'آلية تقديم الشكاوى',
   },
   EN: {
@@ -322,6 +324,8 @@ export const MODULE17_STATEMENT = {
     m17FileComparison: 'Comparison of quotations',
     m17FileRecommendation: 'Recommendation report',
     m17FileComplaint: 'Complaint acknowledgement',
+    m17FileVoucher: 'Voucher',
+    m17FileChequeNotice: 'Notice of a cheque received',
     m17FileMechanism: 'Complaints procedure',
   },
 } as const;

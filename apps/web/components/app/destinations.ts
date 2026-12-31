@@ -498,43 +498,47 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       {
         href: '/commission',
         icon: 'coins',
-        labelKey: 'navCommissionRates',
+        labelKey: 'm9cNav',
         /*
-         * ROW 30 — NARROWED 2026-11-06 (module 0-c batch 6).
-         *
-         * This was an ANY-OF of `commission-rate.manage` and `financial-report.view`, while
-         * `app/(app)/commission/page.tsx:49` requires `commission-rate.manage` alone and renders a
-         * permission refusal otherwise. So anybody holding only `financial-report.view` saw
-         * "Commission rates" in their sidebar and was refused on arrival — a link whose only
-         * function was to tell somebody no.
-         *
-         * Narrowed to the code the SCREEN enforces, never widened to match the link: the directive's
-         * rule is that a control a role cannot use does not exist on their screen, and widening the
-         * screen would have granted the rate table to every reader of the financial report.
-         *
-         * ⚠️ WIDENED AGAIN 2026-11-30 (owner decision 167/7), and the narrowing above still holds: the
-         * second code is the one the ROUTE now accepts for the two GET routes, so this is still «the
-         * code the screen enforces» — there are two of them. The screen's own `canManage` already
-         * gated the form separately, so a read-code holder sees the table and no «add» form.
-         *
-         * 🔴 AND WIDENED A THIRD TIME 2026-12-05 (owner decision 192/7 · closure B item 39). Her item
-         * reads «لا يصل وحده إلى «حساب العمولة»» — the FINANCE officer could not reach it. MEASURED:
-         * `commission.calculate` and `commission.reconcile` are FINANCE_COLLECTIONS_OFFICER's and
-         * neither `commission-rate` code is, so the role that computes commission could not open the
-         * governed table it computes at.
-         *
-         * ⛔ STILL «the codes the screen enforces», which is what keeps the 2026-11-06 narrowing
-         * intact: the api's two GET routes accept the same four, and `canManage` still gates the
-         * «add» form on the manage code alone — so Finance sees the table and cannot alter it, which
-         * is `roles-and-segregation-of-duties.md`'s own rule. ⛔ A ROUTE WIDENING, NEVER A GRANT
-         * (decision 170 ruling 2): no role received a code.
-         */
-        permissions: [
-          'commission-rate.manage',
-          'commission-rate.read',
-          'commission.calculate',
-          'commission.reconcile',
-        ],
+     * ROW 30 — NARROWED 2026-11-06 (module 0-c batch 6).
+     *
+     * This was an ANY-OF of `commission-rate.manage` and `financial-report.view`, while
+     * `app/(app)/commission/page.tsx:49` requires `commission-rate.manage` alone and renders a
+     * permission refusal otherwise. So anybody holding only `financial-report.view` saw
+     * "Commission rates" in their sidebar and was refused on arrival — a link whose only
+     * function was to tell somebody no.
+     *
+     * Narrowed to the code the SCREEN enforces, never widened to match the link: the directive's
+     * rule is that a control a role cannot use does not exist on their screen, and widening the
+     * screen would have granted the rate table to every reader of the financial report.
+     *
+     * ⚠️ WIDENED AGAIN 2026-11-30 (owner decision 167/7), and the narrowing above still holds: the
+     * second code is the one the ROUTE now accepts for the two GET routes, so this is still «the
+     * code the screen enforces» — there are two of them. The screen's own `canManage` already
+     * gated the form separately, so a read-code holder sees the table and no «add» form.
+     *
+     * 🔴 AND WIDENED A THIRD TIME 2026-12-05 (owner decision 192/7 · closure B item 39). Her item
+     * reads «لا يصل وحده إلى «حساب العمولة»» — the FINANCE officer could not reach it. MEASURED:
+     * `commission.calculate` and `commission.reconcile` are FINANCE_COLLECTIONS_OFFICER's and
+     * neither `commission-rate` code is, so the role that computes commission could not open the
+     * governed table it computes at.
+     *
+     * ⛔ STILL «the codes the screen enforces», which is what keeps the 2026-11-06 narrowing
+     * intact: the api's two GET routes accept the same four, and `canManage` still gates the
+     * «add» form on the manage code alone — so Finance sees the table and cannot alter it, which
+     * is `roles-and-segregation-of-duties.md`'s own rule. ⛔ A ROUTE WIDENING, NEVER A GRANT
+     * (decision 170 ruling 2): no role received a code.
+     *
+     * MODULE 9 — the page is the office's commission now, with the rates as its last tab, and the
+     * api's reads of the ledger accept the financial report's code. Each tab asks for its own codes.
+     */
+    permissions: [
+      'financial-report.view',
+      'commission-rate.manage',
+      'commission-rate.read',
+      'commission.calculate',
+      'commission.reconcile',
+    ],
       },
       {
         href: '/payment-channels',

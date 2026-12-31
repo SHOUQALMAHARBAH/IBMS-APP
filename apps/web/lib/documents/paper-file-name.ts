@@ -3,10 +3,15 @@
  * its own number, never an id. A mark a file name may not hold, «2026/14», becomes a dash.
  */
 export function paperFileName(name: string, number?: string | null): string {
-  const words = [name, number ?? ''].join(' ');
-  return `${words
+  return `${savedPaperName(name, number)}.pdf`;
+}
+
+/** The same without its extension, where the kind that arrives supplies it. */
+export function savedPaperName(name: string, number?: string | null): string {
+  return [name, number ?? '']
+    .join(' ')
     .replace(/\p{Cf}/gu, '')
     .replace(/[\\/:*?"<>|]+/gu, '-')
     .replace(/\s+/gu, ' ')
-    .trim()}.pdf`;
+    .trim();
 }

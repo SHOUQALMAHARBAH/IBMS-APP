@@ -29,6 +29,7 @@ import type {
 import { coverFromTheLinesLists } from './company-notice.config';
 import { coverFigures, dayText } from './gate-issue.config';
 import { companyMoney, policyFigures } from './gate-money.config';
+import { GateTransferService } from './gate-transfer.service';
 
 export const ended = (
   row: Pick<IssuedPolicyRow, 'expiryDate' | 'changes'>,
@@ -53,6 +54,7 @@ export class GateBookService {
     private readonly policies: GatePolicyRepository,
     private readonly company: GateCompanyService,
     private readonly landing: GateLandingService,
+    private readonly transfers: GateTransferService,
     private readonly renewals: RenewalService,
     private readonly audit: AuditService,
   ) {}
@@ -61,6 +63,7 @@ export class GateBookService {
 
   async book(actor: AuthenticatedUser) {
     await this.company.company(actor);
+    await this.transfers.takeBackWhatCameBack();
     const rows = await this.policies.issuedByCompany(actor.organizationId);
     const receipts = await this.policies.receipts(
       rows.map((r) => r.gateRequestId),
@@ -111,6 +114,7 @@ export class GateBookService {
     actor: AuthenticatedUser,
   ) {
     const row = await this.issued(id, actor);
+    await this.transfers.takeBackWhatCameBack();
     const amount = toMoney(dto.amount);
     const receivedOn = new Date(`${dto.receivedOn.slice(0, 10)}T00:00:00.000Z`);
     if (receivedOn > todayInJordan()) {

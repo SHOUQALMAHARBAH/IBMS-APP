@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ARTICLE_16_Y_8, ARTICLE_19_A_3 } from './declared-money-acts.config';
+import {
+  ARTICLE_16_Y_7,
+  ARTICLE_16_Y_8,
+  ARTICLE_19_A_3,
+} from './declared-money-acts.config';
 import { DEVELOPER_RELEASE_CLAUSE } from './declared-act.config';
 
 /** The adviser's page, and nothing else, is the source of these words. */
@@ -47,5 +51,28 @@ describe('the two declared windows of the money', () => {
     for (const act of [ARTICLE_19_A_3, ARTICLE_16_Y_8]) {
       expect(Object.values(act).join(' ')).not.toMatch(/حد أدنى/);
     }
+  });
+
+  /** Module 9 item 10. The bold marks of our transcription are not part of the instrument. */
+  it('the fee beside a commission shows art. 16/ي/٧ in the instrument’s own words', () => {
+    const lines = readFileSync(
+      join(
+        __dirname,
+        '../../../../../docs/legal/cbj-instructions-9-2026-source-text.md',
+      ),
+      'utf8',
+    ).split('\n');
+    const words = (line: string) =>
+      /«(.*)»/.exec(line.replace(/\*\*/g, ''))![1];
+    const opening = lines.findIndex((l) => l.startsWith('**ي-** «**يُحظر'));
+    const seventh = lines
+      .slice(opening)
+      .find((l) => l.startsWith('> **7-** «'))!;
+    expect(ARTICLE_16_Y_7.articleText).toBe(
+      `${words(lines[opening])} ${words(seventh)}`,
+    );
+    expect(ARTICLE_16_Y_7.acknowledgementText).not.toContain(
+      DEVELOPER_RELEASE_CLAUSE,
+    );
   });
 });

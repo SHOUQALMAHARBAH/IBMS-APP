@@ -25,7 +25,28 @@ import {
 const CODE = {
   'barred-premium': 'declared-act.barred-premium.declare',
   'unpaid-premium': 'declared-act.unpaid-premium.declare',
+  'fee-and-commission': 'customer-fee.record',
 } as const satisfies Record<MoneyDeclarationText['name'], string>;
+/** Whoever may not declare is told which act it is and what it needs. */
+const REFUSED: Record<
+  MoneyDeclarationText['name'],
+  (t: ReturnType<typeof useLanguage>['t']) => string
+> = {
+  'barred-premium': (t) =>
+    permissionRefusal(
+      t,
+      'm8DecActBarred',
+      'declared-act.barred-premium.declare',
+    ),
+  'unpaid-premium': (t) =>
+    permissionRefusal(
+      t,
+      'm8DecActUnpaid',
+      'declared-act.unpaid-premium.declare',
+    ),
+  'fee-and-commission': (t) =>
+    permissionRefusal(t, 'm9cFeeAct', 'customer-fee.record'),
+};
 /** The two halves the window collects, and what the api is sent. */
 export function useMoneyDeclaration() {
   const [reason, setReason] = useState('');
@@ -136,17 +157,7 @@ export function MoneyDeclaration({
             </>
           ) : (
             <p style={cfLineStyle} role="status" data-declaration-refused="">
-              {name === 'barred-premium'
-                ? permissionRefusal(
-                    t,
-                    'm8DecActBarred',
-                    'declared-act.barred-premium.declare',
-                  )
-                : permissionRefusal(
-                    t,
-                    'm8DecActUnpaid',
-                    'declared-act.unpaid-premium.declare',
-                  )}
+              {REFUSED[name](t)}
             </p>
           )}
         </>

@@ -99,6 +99,7 @@ import { seedDemoModule17 } from './seed-demo-module-17';
 import { seedDemoModule19Issuing } from './seed-demo-module-19-issuing';
 import { seedDemoModule18 } from './seed-demo-module-18';
 import { seedDemoModule8 } from './seed-demo-module-8';
+import { seedDemoModule9 } from './seed-demo-module-9';
 
 /**
  * THE DEMO TOP-UP — message 69. Additive, run once, on a database `seed:demo` has already seeded.
@@ -1093,6 +1094,19 @@ it(
         const trust = await seedDemoModule8(app, orgId, orgSlug, actors, tally);
         console.log(
           `- ${orgSlug}: the trust account — ${Object.entries(trust)
+            .map(([step, n]) => `${step} ${n}`)
+            .join(' · ')}`,
+        );
+        // MODULE 9 — the commission of the premiums collected above, asked for and settled.
+        const commission = await seedDemoModule9(
+          app,
+          orgId,
+          orgSlug,
+          actors,
+          tally,
+        );
+        console.log(
+          `- ${orgSlug}: the commission — ${Object.entries(commission)
             .map(([step, n]) => `${step} ${n}`)
             .join(' · ')}`,
         );

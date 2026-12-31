@@ -1322,6 +1322,34 @@ describe('decision 137 §9 — a registered office starts on the default duratio
     ).toBe(60);
   });
 
+  // Owner decision 244, left from module 8 item 1.
+  it('holds the eleven kinds of art. 16/ي/٨, each tied to the line the instrument names', async () => {
+    const kinds = await rawPrisma.premiumCollectionBarredKind.findMany({
+      where: { organizationId: officeId },
+      select: {
+        letter: true,
+        lines: { select: { insuranceLine: { select: { code: true } } } },
+      },
+    });
+    expect(kinds).toHaveLength(11);
+    const tied = Object.fromEntries(
+      kinds
+        .filter((k) => k.lines.length > 0)
+        .map((k): [string, (string | undefined)[]] => [
+          k.letter ?? '—',
+          k.lines.map((l) => l.insuranceLine?.code),
+        ]),
+    );
+    expect(tied).toEqual({
+      ب: ['AVIATION'],
+      ج: ['MARINE_HULL'],
+      د: ['AVIATION'],
+      هـ: ['MARINE_HULL'],
+      و: ['LIFE_PENSION_ANNUITY'],
+      ز: ['LIFE_SAVINGS_INVESTMENT'],
+    });
+  });
+
   it('⛔ and the SEEDED office keeps its own rows exactly as they were', async () => {
     // «never change a row an office already has»: the default office's twelve still say what
     // the seed wrote, which is the boundary's other side.

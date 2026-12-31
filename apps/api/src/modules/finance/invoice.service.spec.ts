@@ -17,8 +17,7 @@ import {
 } from './finance.config';
 import type { InvoiceRepository } from '../../repositories/invoice.repository';
 import type { PolicyRepository } from '../../repositories/policy.repository';
-import type { RecommendationRepository } from '../../repositories/recommendation.repository';
-import type { CommissionRepository } from '../../repositories/commission.repository';
+import type { CommissionAccrualService } from '../commission/commission-accrual.service';
 import type { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import type { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -95,26 +94,20 @@ function makeDeps(over?: {
       .fn()
       .mockResolvedValue(over?.policy === undefined ? POLICY : over.policy),
   };
-  const recommendations = {
-    findByOpportunityId: vi
+  const commission = {
+    rateOf: vi
       .fn()
       .mockResolvedValue(
-        over?.rate === undefined
-          ? { recommendedQuotation: { commissionRatePercent: d('12.5') } }
-          : { recommendedQuotation: { commissionRatePercent: over.rate } },
+        over?.rate === null ? null : { ratePercent: over?.rate ?? d('12.5') },
       ),
-  };
-  // Mock for new findEffectiveAgreement method (Fix #1)
-  const commissions = {
-    findEffectiveAgreement: vi.fn().mockResolvedValue(null), // Fall back to quoted rate
+    bringQuietly: vi.fn().mockResolvedValue(undefined),
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
   const workflow = { transition: vi.fn().mockResolvedValue({}) };
   const service = new InvoiceService(
     invoices as unknown as InvoiceRepository,
     policies as unknown as PolicyRepository,
-    recommendations as unknown as RecommendationRepository,
-    commissions as unknown as CommissionRepository,
+    commission as unknown as CommissionAccrualService,
     audit as unknown as AuditService,
     workflow as unknown as WorkflowTransitionService,
   );
@@ -122,8 +115,7 @@ function makeDeps(over?: {
     service,
     invoices,
     policies,
-    recommendations,
-    commissions,
+    commission,
     audit,
     workflow,
   };
@@ -207,11 +199,13 @@ describe('InvoiceService.create (Process 31)', () => {
     expect(invoices.create).not.toHaveBeenCalled();
   });
 
-  it('422s when the placed quotation captured no commission rate', async () => {
-    const { service } = makeDeps({ rate: null });
-    await expect(service.create(dto(), actor)).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
+  it('bills the customer though no rate is recorded: the commission stands null, not zero (241/2)', async () => {
+    const { service, invoices, commission } = makeDeps({ rate: null });
+    await service.create(dto(), actor);
+    expect(invoices.create).toHaveBeenCalledWith(
+      expect.objectContaining({ commissionAmount: null }),
     );
+    expect(commission.bringQuietly).toHaveBeenCalledWith('pol-1', actor.id);
   });
 
   it('422s when tax exceeds the premium', async () => {
@@ -240,13 +234,6 @@ describe('InvoiceService.create (Process 31)', () => {
     await expect(
       service.create({ ...dto(), dueDate: isoDaysAhead(400) }, actor),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
-  });
-
-  it('422s when the placed commission rate is outside 0..100 (billing-time backstop)', async () => {
-    const { service } = makeDeps({ rate: d('150') });
-    await expect(service.create(dto(), actor)).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
   });
 
   it('is write-once: a byte-identical re-post returns the existing invoice without creating', async () => {
@@ -426,7 +413,9 @@ describe('InvoiceService.cancel (module 7 item 4)', () => {
     status: 'INVOICED',
     createdAt: new Date('2026-09-02T10:00:00.000Z'),
     receipts: [] as unknown[],
-    instalments: [{ directPayment: null, cheques: [] }] as unknown[],
+    instalments: [
+      { directPayments: [], cheques: [], carriedByOffice: null },
+    ] as unknown[],
   };
   const reason = { reason: 'صدرت على وثيقة أخرى بالخطأ' };
 
@@ -473,8 +462,14 @@ describe('InvoiceService.cancel (module 7 item 4)', () => {
     );
     // Paid straight to the insurer, or with a cheque in hand: somebody's money too (module 8).
     for (const touched of [
-      { directPayment: { id: 'd' }, cheques: [] },
-      { directPayment: null, cheques: [{ id: 'c' }] },
+      { directPayments: [{ id: 'd' }], cheques: [], carriedByOffice: null },
+      { directPayments: [], cheques: [{ id: 'c' }], carriedByOffice: null },
+      // Set against the commission: its commission is earned and taken off the insurer's debt (module 9).
+      {
+        directPayments: [],
+        cheques: [],
+        carriedByOffice: { way: 'SET_AGAINST_COMMISSION' },
+      },
     ]) {
       invoices.findById.mockResolvedValue({
         ...invoiced,

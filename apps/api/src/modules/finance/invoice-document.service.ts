@@ -13,7 +13,7 @@ import { DocumentTemplateRepository } from '../../repositories/document-template
 import { PdfRendererService } from '../document-generation/pdf-renderer.service';
 import type { DocumentLanguage } from '../document-generation/document-html.util';
 import type { AuthenticatedUser } from '../auth/auth.types';
-import { invoiceNumberOf } from './finance.config';
+import { commissionOfInvoice, invoiceNumberOf } from './finance.config';
 import { buildInvoiceHtml } from './invoice-document.template';
 import { resolveInsurerNamePair } from '../../repositories/insurer-identity';
 import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
@@ -135,7 +135,7 @@ export class InvoiceDocumentService {
         // ⛔ A missing office prints nothing: a failed lookup is not a decision to print it.
         commissionAmount:
           office !== null && commissionIsPrintedForCustomer(office)
-            ? invoice.commissionAmount
+            ? commissionOfInvoice(invoice)
             : null,
         cancelledAt: invoice.cancelledAt,
         receipts: invoice.receipts.map((receipt) => ({

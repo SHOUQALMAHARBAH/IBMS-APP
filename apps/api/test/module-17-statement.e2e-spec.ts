@@ -120,7 +120,7 @@ async function paidByTheLedger(customerId: string, from: string, to: string) {
          JOIN "Voucher" v ON v."id" = m."voucherId"
         WHERE m."customerId" = ${customerId} AND m."kind" = 'RECEIPT' AND v."nonBank"
           AND v."occurredOn" BETWEEN ${from}::date AND ${to}::date) AS balance,
-      (SELECT COALESCE(sum(n."amount"), 0)::text FROM "DirectPremiumPayment" d
+      (SELECT COALESCE(sum(d."amount"), 0)::text FROM "DirectPremiumPayment" d
          JOIN "InvoiceInstalment" n ON n."id" = d."instalmentId" JOIN "Invoice" i ON i."id" = n."invoiceId"
         WHERE i."customerId" = ${customerId} AND d."paidOn" BETWEEN ${from}::date AND ${to}::date) AS insurer`;
   return row;
@@ -186,11 +186,21 @@ beforeAll(async () => {
   const direct = await o.invoice({
     policyId: (await o.policy({ customerId })).policyId,
   });
-  await o.done(`/unpaid-premiums/${direct.instalments[0].id}/direct-payment`, {
-    paidOn: jordanDay(-4),
-    reference: 'INS-RCPT-1',
-    paperId: await o.paper(),
-  });
+  // Straight to the insurer, in two parts on two days (owner decision 244/4).
+  for (const [amount, offset, reference] of [
+    ['1000.000', -4, 'INS-RCPT-1'],
+    ['180.000', -1, 'INS-RCPT-2'],
+  ] as const) {
+    await o.done(
+      `/unpaid-premiums/${direct.instalments[0].id}/direct-payment`,
+      {
+        amount,
+        paidOn: jordanDay(offset),
+        reference,
+        paperId: await o.paper(`${reference}.png`),
+      },
+    );
+  }
   const third = await o.policy({ customerId });
   const cheque = await o.invoice({ policyId: third.policyId });
   await o.done('/cheques', {
@@ -314,6 +324,7 @@ describe('item 2 — built from the movements, and equal to their sum', () => {
       ['OFFICE', 'cliq'],
       ['INSURER', null],
       ['OFFICE', 'efawateercom'],
+      ['INSURER', null],
       ['HIS_BALANCE', null],
     ]);
     expect(content).toMatchObject({
@@ -335,7 +346,7 @@ describe('item 2 — built from the movements, and equal to their sum', () => {
           where: { customerId: him.customerId },
           select: { commissionAmount: true },
         })
-      ).map((i) => i.commissionAmount.toFixed(3)),
+      ).flatMap((i) => i.commissionAmount?.toFixed(3) ?? []),
     );
     // Planted: there IS a commission on his invoices, so its absence says something.
     expect([...mine].map(fils).some((n) => n > 0)).toBe(true);
@@ -347,6 +358,52 @@ describe('item 2 — built from the movements, and equal to their sum', () => {
     });
     expect(others.length).toBeGreaterThan(0);
     for (const c of others) expect(said).not.toContain(`"${c.legalName}"`);
+  });
+
+  it('🔴 a refund whose cheque came back is his again, on the day it came back', async () => {
+    const { refundId, customerId } = await o.refund({ amount: '90.000' });
+    await o.done(`/refunds/${refundId}/insurer-credit`, {
+      premium: '90.000',
+      tax: '0.000',
+      fees: '0.000',
+      occurredOn: jordanDay(-3),
+      means: 'bank_transfer',
+      reference: 'C-90',
+    });
+    const { id: cheque } = await o.done<{ id: string }>('/cheques', {
+      direction: 'OUTGOING',
+      chequeNumber: '880090',
+      bankName: 'بنك الاختبار',
+      amount: '90.000',
+      dueDate: jordanDay(-3),
+      occurredOn: jordanDay(-3),
+      holderName: 'المستفيد',
+      customerId,
+    });
+    await o.done(`/refunds/${refundId}/disburse`, {
+      paidOn: jordanDay(-2),
+      means: 'cheque',
+      reference: '880090',
+    });
+    const paid = await prepare(customerId, jordanDay(-30), jordanDay());
+    expect(paid.content).toMatchObject({
+      toBePaidToHim: '0.000',
+      refunds: [{ on: jordanDay(-2), state: 'PAID_TO_HIM', amount: '90.000' }],
+    });
+    await o.done(`/cheques/${cheque}/steps`, {
+      to: 'RETURNED',
+      occurredOn: jordanDay(-1),
+      reason: 'رجع الشيك من البنك بلا رصيد كاف',
+    });
+    const back = await prepare(customerId, jordanDay(-30), jordanDay());
+    expect(back.content).toMatchObject({
+      toBePaidToHim: '90.000',
+      refunds: [
+        { on: jordanDay(-2), state: 'PAID_TO_HIM' },
+        { on: jordanDay(-1), state: 'CAME_BACK', amount: '90.000' },
+        { on: null, state: 'TO_BE_PAID', amount: '90.000' },
+      ],
+    });
   });
 
   it('a cancelled invoice leaves it, and a period that is backwards or still to come is refused by name', async () => {

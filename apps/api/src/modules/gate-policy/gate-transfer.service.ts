@@ -29,6 +29,8 @@ import type {
 import { dayText } from './gate-issue.config';
 import { companyMoney } from './gate-money.config';
 
+/** Why the receipts of a transfer stand no more when its cheque came back. */
+const CAME_BACK = 'رجع الشيك الذي دُفع به التحويل.';
 /** Why the earlier receipts of a transfer stand no more when its day is corrected. */
 const CONFIRMED_AGAIN = 'أُعيد تأكيد وصول التحويل بيوم آخر.';
 
@@ -80,6 +82,8 @@ export class GateTransferService {
         }
       }
     }
+    const returns = await this.transfers.returnsToSend();
+    if (returns.length > 0) await this.transfers.sendReturns(returns);
     const answers = await this.transfers.answersToLand(officeOrganizationId);
     if (answers.length === 0) return;
     const system = await this.policies.officeSystemUserId();
@@ -119,8 +123,23 @@ export class GateTransferService {
 
   // ── the company ──────────────────────────────────────────────────────────────────────────
 
+  /** What was written as received from a transfer whose cheque came back is received no more. */
+  async takeBackWhatCameBack(): Promise<void> {
+    const lineIds = await this.transfers.linesReceivedAndReturned();
+    if (lineIds.length === 0) return;
+    const userId = await this.policies.officeSystemUserId();
+    if (userId === null) return;
+    await this.transfers.transaction((tx) =>
+      this.transfers.withdrawItsReceipts(tx, lineIds, {
+        userId,
+        reason: CAME_BACK,
+      }),
+    );
+  }
+
   async ofCompany(query: TransfersQueryDto, actor: AuthenticatedUser) {
     await this.company.company(actor);
+    await this.takeBackWhatCameBack();
     const window = pageWindow(query.page, query.pageSize);
     const { rows, total, counts } = await this.transfers.ofCompany(
       actor.organizationId,
@@ -145,6 +164,14 @@ export class GateTransferService {
     const transfer = await this.transfers.transaction(async (tx) => {
       const row = await this.transfers.forAnswer(tx, id, actor.organizationId);
       if (row === null) throw new NotFoundException('Transfer not found');
+      if (row.cameBack !== null) {
+        throw new ConflictException(
+          refusal(
+            'GATE_TRANSFER_CAME_BACK',
+            'The cheque that paid this transfer came back, so there is nothing to confirm.',
+          ),
+        );
+      }
       const data =
         dto.answer === 'ARRIVED' ? this.arrived(dto, row) : this.differs(dto);
       const last = row.answers[0];
@@ -252,7 +279,8 @@ export class GateTransferService {
 function transferView(row: GateTransferRow) {
   return {
     id: row.id,
-    state: row.state,
+    state: row.cameBack === null ? row.state : ('RETURNED' as const),
+    returnedOn: row.cameBack === null ? null : dayText(row.cameBack.returnedOn),
     reference: row.reference,
     transferredOn: dayText(row.transferredOn),
     premium: formatMoney(row.premium),

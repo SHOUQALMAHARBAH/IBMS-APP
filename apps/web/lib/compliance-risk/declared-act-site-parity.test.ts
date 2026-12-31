@@ -74,15 +74,19 @@ function enumMembers(): string[] {
 }
 
 describe('DeclaredActSite — the web union and the schema enum', () => {
-  it('finds the enum at all, with all seven of decision 126\'s sites', () => {
+  it('finds the enum at all: the seven of decision 126 and module 9\'s one', () => {
     const members = enumMembers();
     /*
      * SEVEN, PINNED. Decision 126 §٨.٢ names seven sites and the schema's own comment says the
      * member list is «الدقيقة السبعة rather than the six that happen to be general» — so an
      * eighth is a DECISION and must fail here until somebody records it, exactly as
      * `route-role-reach`'s role-set pin does.
+     *
+     * EIGHT since module 9 (item 10): a fee from the customer beside the insurer's commission is
+     * declared under art. 16/ي/٧.
      */
-    expect(members).toHaveLength(7);
+    expect(members).toHaveLength(8);
+    expect(members).toContain('ARTICLE_16_Y_7_FEE_AND_COMMISSION');
     expect(members).toContain('ARTICLE_15_D_FEWER_THAN_THREE_INSURERS');
   });
 

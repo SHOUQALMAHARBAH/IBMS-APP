@@ -167,7 +167,7 @@ export async function seedDemoModule8(
       closedUncollectedAt: null,
       receipts: { none: {} },
       cheques: { none: {} },
-      directPayment: null,
+      directPayments: { none: {} },
       carriedByOffice: null,
       invoice: { status: { not: 'CANCELLED' }, openingBalance: null },
     },

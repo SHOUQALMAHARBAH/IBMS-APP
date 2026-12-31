@@ -163,9 +163,9 @@ const RECORDS = Prisma.sql`
       FROM "Remittance" m JOIN "Receipt" r ON r."id" = m."receiptId"
       JOIN "Invoice" i ON i."id" = r."invoiceId" LEFT JOIN pol p ON p."id" = i."policyId"
     UNION ALL
-    SELECT 'COMMISSION', e."id", e."paymentReference", e."createdAt"${DAY}, p."customerId", p."insurerId",
-           COALESCE(p.cat = 'LIFE', false), COALESCE(p.cat = 'GENERAL', false)
-      FROM "CommissionLedgerEntry" e JOIN pol p ON p."id" = e."policyId"
+    SELECT 'COMMISSION', c."id", c."year" || '/' || c."number", c."occurredOn", p."customerId", c."insurerId",
+           c."series"::text = 'LIFE', c."series"::text = 'GENERAL'
+      FROM "CommissionMovement" c JOIN pol p ON p."id" = c."policyId"
     UNION ALL
     SELECT 'REFUND', f."id", p."policyNumber", f."createdAt"${DAY}, p."customerId", p."insurerId",
            COALESCE(p.cat = 'LIFE', false), COALESCE(p.cat = 'GENERAL', false)

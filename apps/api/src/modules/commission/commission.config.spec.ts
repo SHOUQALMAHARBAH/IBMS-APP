@@ -2,18 +2,14 @@ import { Prisma } from '@ibms/db';
 import { describe, expect, it } from 'vitest';
 import {
   agreementAuditSnapshot,
-  commissionEntryAuditSnapshot,
   computeCommissionAmount,
   computeCommissionVat,
-  computeReversalState,
   deriveAgreementView,
   deriveLedgerEntryView,
   isCommissionEntryTransition,
   overrideAuditSnapshot,
   overrideProposalMatches,
-  reversalAuditSnapshot,
   resolveGovernedRate,
-  settlementAuditSnapshot,
   type CommissionAgreementLike,
   type CommissionLedgerEntryRow,
 } from './commission.config';
@@ -125,43 +121,6 @@ describe('isCommissionEntryTransition (Process 36)', () => {
     expect(isCommissionEntryTransition('reversed', 'reversed')).toBe(false);
     expect(isCommissionEntryTransition('paid', 'paid')).toBe(false);
     expect(isCommissionEntryTransition('nonsense', 'paid')).toBe(false);
-  });
-});
-
-describe('computeReversalState (Process 36)', () => {
-  it('pools the reversal amounts and is not fully reversed below the earned commission', () => {
-    const s = computeReversalState({
-      entryAmount: d('18000'),
-      reversalAmounts: [d('5000'), d('3000')],
-    });
-    expect(s.reversedAmount.toFixed(3)).toBe('8000.000');
-    expect(s.fullyReversed).toBe(false);
-  });
-
-  it('caps reversedAmount at the earned commission and flips fullyReversed once met', () => {
-    const s = computeReversalState({
-      entryAmount: d('18000'),
-      reversalAmounts: [d('12000'), d('9000')], // pooled 21000 > 18000
-    });
-    expect(s.reversedAmount.toFixed(3)).toBe('18000.000'); // capped
-    expect(s.fullyReversed).toBe(true);
-  });
-
-  it('no reversals -> zero, not fully reversed', () => {
-    const s = computeReversalState({
-      entryAmount: d('18000'),
-      reversalAmounts: [],
-    });
-    expect(s.reversedAmount.toFixed(3)).toBe('0.000');
-    expect(s.fullyReversed).toBe(false);
-  });
-
-  it('an exact-match single reversal is fully reversed', () => {
-    const s = computeReversalState({
-      entryAmount: d('18000'),
-      reversalAmounts: [d('18000.000')],
-    });
-    expect(s.fullyReversed).toBe(true);
   });
 });
 
@@ -374,63 +333,6 @@ describe('audit snapshots', () => {
       effectiveFrom: '2026-09-03T00:00:00.000Z',
       effectiveTo: null,
       supersededAgreementId: 'ag-1',
-    });
-  });
-
-  it('commissionEntryAuditSnapshot carries the rate + VAT rate applied + amounts as fixed strings', () => {
-    expect(
-      commissionEntryAuditSnapshot({
-        entryId: 'cle-1',
-        policyId: 'pol-1',
-        commissionAgreementId: 'ag-1',
-        ratePercentApplied: '15.00',
-        vatRatePercentApplied: '16.00',
-        amount: d('18000'),
-        vatAmount: d('2880'),
-        status: 'outstanding',
-      }),
-    ).toMatchObject({
-      ratePercentApplied: '15.00',
-      vatRatePercentApplied: '16.00',
-      amount: '18000.000',
-      vatAmount: '2880.000',
-      status: 'outstanding',
-    });
-  });
-
-  it('settlementAuditSnapshot carries the paid figure + the statement reference', () => {
-    expect(
-      settlementAuditSnapshot({
-        entryId: 'cle-1',
-        policyId: 'pol-1',
-        paidAmount: d('18000'),
-        paymentReference: 'STMT-2026-10',
-        status: 'paid',
-      }),
-    ).toEqual({
-      entryId: 'cle-1',
-      policyId: 'pol-1',
-      paidAmount: '18000.000',
-      paymentReference: 'STMT-2026-10',
-      status: 'paid',
-    });
-  });
-
-  it('reversalAuditSnapshot carries the reversed figure + the reason verbatim', () => {
-    expect(
-      reversalAuditSnapshot({
-        entryId: 'cle-1',
-        policyId: 'pol-1',
-        reversedAmount: d('18000'),
-        reversalReason:
-          'Commission reversed by a Process 22 cancellation endorsement.',
-        status: 'reversed',
-      }),
-    ).toMatchObject({
-      reversedAmount: '18000.000',
-      reversalReason:
-        'Commission reversed by a Process 22 cancellation endorsement.',
-      status: 'reversed',
     });
   });
 

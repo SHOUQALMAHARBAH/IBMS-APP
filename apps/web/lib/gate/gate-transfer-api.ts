@@ -3,7 +3,7 @@ import type { MoneyDifference, Paged } from '../finance/money-api';
 
 // MODULE 17 (owner decision 247/2) — a transfer an office made to an insurance company, on both sides.
 
-export type GateTransferState = 'SENT' | 'DIFFERS' | 'CONFIRMED';
+export type GateTransferState = 'SENT' | 'DIFFERS' | 'CONFIRMED' | 'RETURNED';
 
 export interface GateTransferLine {
   id: string;
@@ -29,6 +29,8 @@ export interface GateTransferAnswer {
 export interface GateTransfer {
   id: string;
   state: GateTransferState;
+  /** The day the bank gave back the cheque that paid it. */
+  returnedOn: string | null;
   reference: string;
   transferredOn: string;
   premium: string;

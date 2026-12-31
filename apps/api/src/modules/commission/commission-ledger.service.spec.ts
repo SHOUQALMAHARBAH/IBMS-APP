@@ -3,6 +3,7 @@ import { segregatedOfficeDutySegregation } from '../duty-segregation/duty-segreg
 import { Prisma } from '@ibms/db';
 import { CommissionLedgerService } from './commission-ledger.service';
 import type { CommissionRepository } from '../../repositories/commission.repository';
+import type { CommissionAccrualService } from './commission-accrual.service';
 import type { PolicyRepository } from '../../repositories/policy.repository';
 import type { AuditService } from '../audit/audit.service';
 
@@ -62,15 +63,15 @@ function makeService(
   const commission = {
     findLedgerEntryByPolicyId: vi.fn().mockResolvedValue(null),
     findLedgerEntryById: vi.fn(),
-    findAgreementsForPair: vi.fn().mockResolvedValue([OPEN_AGREEMENT]),
-    createLedgerEntry: vi.fn().mockResolvedValue(governedEntry()),
     findLedgerEntries: vi.fn().mockResolvedValue([]),
     recordOverrideRaise: vi.fn().mockResolvedValue({ count: 1 }),
     recordOverrideApproval: vi.fn().mockResolvedValue({ count: 1 }),
-    recordEntrySettlement: vi.fn().mockResolvedValue({ count: 1 }),
-    recordEntryReversal: vi.fn().mockResolvedValue({ count: 1 }),
-    findCommissionReversalAmountsForPolicy: vi.fn().mockResolvedValue([]),
     ...over.commission,
+  };
+  const accrual = {
+    rateOf: vi.fn().mockResolvedValue(OPEN_AGREEMENT),
+    bring: vi.fn().mockResolvedValue({ outcome: 'counted' }),
+    bringQuietly: vi.fn().mockResolvedValue(undefined),
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
   // The SHARED double, not a local `mockResolvedValue(null)`: a permissive mock would make this file's
@@ -80,45 +81,26 @@ function makeService(
   const service = new CommissionLedgerService(
     commission as unknown as CommissionRepository,
     policies as unknown as PolicyRepository,
+    accrual as unknown as CommissionAccrualService,
     audit as unknown as AuditService,
     dutySegregation,
   );
-  return { service, commission, policies, audit };
+  return { service, commission, policies, accrual, audit };
 }
 
 describe('CommissionLedgerService.calculate (Process 35)', () => {
-  it('records the governed commission (premium x governed rate) + a CREATE audit row', async () => {
-    const { service, commission, audit } = makeService();
+  it('opens the commission of a policy at the rate it was issued under', async () => {
+    const { service, commission, accrual } = makeService();
+    commission.findLedgerEntryByPolicyId
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(governedEntry());
     const v = await service.calculate({ policyId: 'pol-1' }, 'fin-1');
 
-    expect(v).toMatchObject({
-      amount: '18000.000',
-      effectiveAmount: '18000.000',
-      commissionAgreementId: 'ag-1',
-      isManualOverride: false,
-      status: 'outstanding',
+    expect(v).toMatchObject({ amount: '18000.000', status: 'outstanding' });
+    expect(accrual.rateOf).toHaveBeenCalledWith('pol-1');
+    expect(accrual.bring).toHaveBeenCalledWith('pol-1', 'fin-1', {
+      open: true,
     });
-    expect(commission.createLedgerEntry).toHaveBeenCalledWith(
-      expect.objectContaining({
-        policyId: 'pol-1',
-        commissionAgreementId: 'ag-1',
-      }),
-    );
-    const created = commission.createLedgerEntry.mock.calls[0]?.[0] as {
-      amount: Prisma.Decimal;
-      vatRatePercent: Prisma.Decimal;
-      vatAmount: Prisma.Decimal;
-    };
-    expect(created.amount.toFixed(3)).toBe('18000.000');
-    // Process 36 — VAT snapshotted from the governing agreement (16%)
-    expect(created.vatRatePercent.toFixed(2)).toBe('16.00');
-    expect(created.vatAmount.toFixed(3)).toBe('2880.000'); // 18000 x 16%
-    expect(audit.record).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: 'CREATE',
-        entityType: 'CommissionLedgerEntry',
-      }),
-    );
   });
 
   it('422s a policy with no issued premium', async () => {
@@ -130,77 +112,30 @@ describe('CommissionLedgerService.calculate (Process 35)', () => {
     ).rejects.toThrow(/issued premium/i);
   });
 
-  it('422s when no commission agreement is in force for the pair at inception', async () => {
-    const { service } = makeService({
-      commission: { findAgreementsForPair: vi.fn().mockResolvedValue([]) },
-    });
+  it('422s when no rate was in force on the day the policy was issued', async () => {
+    const { service, accrual } = makeService();
+    accrual.rateOf.mockResolvedValue(null);
     await expect(
       service.calculate({ policyId: 'pol-1' }, 'fin-1'),
-    ).rejects.toThrow(/no commission agreement in force/i);
+    ).rejects.toThrow(/No commission agreement in force/);
+    expect(accrual.bring).not.toHaveBeenCalled();
   });
 
-  it('is write-once: a re-calc returns the existing governed entry', async () => {
-    const { service, commission } = makeService({
-      commission: {
-        findLedgerEntryByPolicyId: vi.fn().mockResolvedValue(governedEntry()),
-      },
-    });
-    const v = await service.calculate({ policyId: 'pol-1' }, 'fin-2');
-    expect(v.id).toBe('cle-1');
-    expect(commission.createLedgerEntry).not.toHaveBeenCalled();
-  });
-
-  it('409s a re-calc whose governed figure no longer matches the stored one', async () => {
-    const { service } = makeService({
-      commission: {
-        findLedgerEntryByPolicyId: vi
-          .fn()
-          .mockResolvedValue(governedEntry({ amount: d('12000.000') })),
-      },
-    });
-    await expect(
-      service.calculate({ policyId: 'pol-1' }, 'fin-2'),
-    ).rejects.toThrow(/recorded once/i);
-  });
-
-  it('still resolves an already-recorded entry even if the agreement was later closed', async () => {
-    const { service } = makeService({
-      commission: {
-        findLedgerEntryByPolicyId: vi.fn().mockResolvedValue(governedEntry()),
-        findAgreementsForPair: vi.fn().mockResolvedValue([]), // all closed now
-      },
-    });
-    const v = await service.calculate({ policyId: 'pol-1' }, 'fin-2');
-    expect(v.id).toBe('cle-1');
-  });
-
-  it('resumes before the no-issued-premium 422 for an already-recorded entry', async () => {
-    const { service } = makeService({
+  it('is once per policy: asked again it answers with what is recorded, whatever the table says now', async () => {
+    const { service, accrual } = makeService({
       policy: { ...POLICY, issuedPremium: null },
       commission: {
         findLedgerEntryByPolicyId: vi.fn().mockResolvedValue(governedEntry()),
       },
     });
-    const v = await service.calculate({ policyId: 'pol-1' }, 'fin-2');
-    expect(v.id).toBe('cle-1');
-  });
-
-  it('resumes on a re-calc when the same numeric rate was re-opened under a new agreement id (figure-only match)', async () => {
-    const { service } = makeService({
-      commission: {
-        findLedgerEntryByPolicyId: vi
-          .fn()
-          .mockResolvedValue(
-            governedEntry({ commissionAgreementId: 'ag-OLD' }),
-          ),
-        // a new window, same 15% rate, different id
-        findAgreementsForPair: vi
-          .fn()
-          .mockResolvedValue([{ ...OPEN_AGREEMENT, id: 'ag-NEW' }]),
-      },
+    accrual.rateOf.mockResolvedValue(null);
+    const v = await service.calculate({ policyId: 'pol-1' }, 'fin-1');
+    expect(v.amount).toBe('18000.000');
+    // Its rate is not asked for again; what was paid since is counted.
+    expect(accrual.rateOf).not.toHaveBeenCalled();
+    expect(accrual.bring).toHaveBeenCalledWith('pol-1', 'fin-1', {
+      open: false,
     });
-    const v = await service.calculate({ policyId: 'pol-1' }, 'fin-2');
-    expect(v.id).toBe('cle-1'); // resumed, not 409
   });
 });
 
@@ -424,245 +359,5 @@ describe('CommissionLedgerService override (Process 35 — maker/checker)', () =
     await expect(service.approveOverride('cle-1', 'mgr-1')).rejects.toThrow(
       /concurrently/i,
     );
-  });
-});
-
-describe('CommissionLedgerService.settle (Process 36 — reconcile)', () => {
-  it('outstanding -> paid on an exact statement match + a UPDATE audit row', async () => {
-    const { service, commission, audit } = makeService({
-      commission: {
-        findLedgerEntryById: vi
-          .fn()
-          .mockResolvedValueOnce(governedEntry())
-          .mockResolvedValue(
-            governedEntry({
-              status: 'paid',
-              paidAmount: d('18000.000'),
-              paidAt: new Date('2026-10-01T00:00:00.000Z'),
-              paymentReference: 'STMT-1',
-            }),
-          ),
-      },
-    });
-    const v = await service.settle(
-      'cle-1',
-      { statementAmount: '18000.000', paymentReference: 'STMT-1' },
-      'fin-1',
-    );
-    expect(commission.recordEntrySettlement).toHaveBeenCalledWith(
-      'cle-1',
-      expect.objectContaining({ paymentReference: 'STMT-1' }),
-    );
-    const arg = commission.recordEntrySettlement.mock.calls[0]?.[1] as {
-      expectedAmount: Prisma.Decimal;
-      paidAmount: Prisma.Decimal;
-    };
-    expect(arg.expectedAmount.toFixed(3)).toBe('18000.000');
-    expect(arg.paidAmount.toFixed(3)).toBe('18000.000');
-    expect(v).toMatchObject({ status: 'paid', paidAmount: '18000.000' });
-    expect(audit.record).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: 'UPDATE',
-        entityType: 'CommissionLedgerEntry',
-      }),
-    );
-  });
-
-  it('422s a statement figure that does not match the recorded commission (points at Process 39)', async () => {
-    const { service } = makeService({
-      commission: {
-        findLedgerEntryById: vi.fn().mockResolvedValue(governedEntry()),
-      },
-    });
-    await expect(
-      service.settle(
-        'cle-1',
-        { statementAmount: '17500.000', paymentReference: 'STMT-1' },
-        'fin-1',
-      ),
-    ).rejects.toThrow(/reconciliation exception \(Process 39\)/i);
-  });
-
-  it('422s while a manual override is pending', async () => {
-    const { service } = makeService({
-      commission: {
-        findLedgerEntryById: vi.fn().mockResolvedValue(
-          governedEntry({
-            isManualOverride: true,
-            overrideAmount: d('12000.000'),
-            overrideRequestedByUserId: 'fin-1',
-          }),
-        ),
-      },
-    });
-    await expect(
-      service.settle(
-        'cle-1',
-        { statementAmount: '18000.000', paymentReference: 'STMT-1' },
-        'fin-1',
-      ),
-    ).rejects.toThrow(/pending manual override/i);
-  });
-
-  it('422s a reversed entry', async () => {
-    const { service } = makeService({
-      commission: {
-        findLedgerEntryById: vi
-          .fn()
-          .mockResolvedValue(governedEntry({ status: 'reversed' })),
-      },
-    });
-    await expect(
-      service.settle(
-        'cle-1',
-        { statementAmount: '18000.000', paymentReference: 'STMT-1' },
-        'fin-1',
-      ),
-    ).rejects.toThrow(/reversed/i);
-  });
-
-  it('422s when a live Process 22 CommissionReversal exists but the flip has not landed', async () => {
-    const { service } = makeService({
-      commission: {
-        findLedgerEntryById: vi.fn().mockResolvedValue(governedEntry()),
-        findCommissionReversalAmountsForPolicy: vi
-          .fn()
-          .mockResolvedValue([d('4000.000')]),
-      },
-    });
-    await expect(
-      service.settle(
-        'cle-1',
-        { statementAmount: '18000.000', paymentReference: 'STMT-1' },
-        'fin-1',
-      ),
-    ).rejects.toThrow(/commission reversal/i);
-  });
-
-  it('is idempotent: a re-settle with the same figure + reference resumes', async () => {
-    const paid = governedEntry({
-      status: 'paid',
-      paidAmount: d('18000.000'),
-      paymentReference: 'STMT-1',
-    });
-    const { service, commission } = makeService({
-      commission: {
-        findLedgerEntryById: vi.fn().mockResolvedValue(paid),
-      },
-    });
-    const v = await service.settle(
-      'cle-1',
-      { statementAmount: '18000.000', paymentReference: 'STMT-1' },
-      'fin-2',
-    );
-    expect(v.status).toBe('paid');
-    expect(commission.recordEntrySettlement).not.toHaveBeenCalled();
-  });
-
-  it('409s a re-settle with a different reference', async () => {
-    const paid = governedEntry({
-      status: 'paid',
-      paidAmount: d('18000.000'),
-      paymentReference: 'STMT-1',
-    });
-    const { service } = makeService({
-      commission: { findLedgerEntryById: vi.fn().mockResolvedValue(paid) },
-    });
-    await expect(
-      service.settle(
-        'cle-1',
-        { statementAmount: '18000.000', paymentReference: 'STMT-OTHER' },
-        'fin-2',
-      ),
-    ).rejects.toThrow(/already reconciled/i);
-  });
-
-  it('a status-conditional 0-row settle surfaces as a 409 (concurrent)', async () => {
-    const { service } = makeService({
-      commission: {
-        findLedgerEntryById: vi
-          .fn()
-          .mockResolvedValueOnce(governedEntry())
-          .mockResolvedValue(governedEntry()), // still outstanding on reload -> not us
-        recordEntrySettlement: vi.fn().mockResolvedValue({ count: 0 }),
-      },
-    });
-    await expect(
-      service.settle(
-        'cle-1',
-        { statementAmount: '18000.000', paymentReference: 'STMT-1' },
-        'fin-1',
-      ),
-    ).rejects.toThrow(/changed before it could be reconciled/i);
-  });
-});
-
-describe('CommissionLedgerService.reconcileReversalForPolicy (Process 36)', () => {
-  it('accumulates reversedAmount without flipping status below full clawback', async () => {
-    const { service, commission } = makeService({
-      commission: {
-        findLedgerEntryByPolicyId: vi.fn().mockResolvedValue(governedEntry()),
-        findCommissionReversalAmountsForPolicy: vi
-          .fn()
-          .mockResolvedValue([d('6000.000')]),
-        findLedgerEntryById: vi
-          .fn()
-          .mockResolvedValue(governedEntry({ reversedAmount: d('6000.000') })),
-      },
-    });
-    await service.reconcileReversalForPolicy('pol-1', 'fin-1');
-    const arg = commission.recordEntryReversal.mock.calls[0]?.[1] as {
-      reversedAmount: Prisma.Decimal;
-      toReversed: boolean;
-    };
-    expect(arg.reversedAmount.toFixed(3)).toBe('6000.000');
-    expect(arg.toReversed).toBe(false);
-  });
-
-  it('flips status -> reversed once the pooled reversals meet the earned commission', async () => {
-    const { service, commission } = makeService({
-      commission: {
-        findLedgerEntryByPolicyId: vi.fn().mockResolvedValue(governedEntry()),
-        findCommissionReversalAmountsForPolicy: vi
-          .fn()
-          .mockResolvedValue([d('18000.000')]),
-        findLedgerEntryById: vi.fn().mockResolvedValue(
-          governedEntry({
-            status: 'reversed',
-            reversedAmount: d('18000.000'),
-          }),
-        ),
-      },
-    });
-    await service.reconcileReversalForPolicy('pol-1', 'fin-1');
-    const arg = commission.recordEntryReversal.mock.calls[0]?.[1] as {
-      toReversed: boolean;
-    };
-    expect(arg.toReversed).toBe(true);
-  });
-
-  it('is a no-op when no ledger entry exists for the policy', async () => {
-    const { service, commission } = makeService({
-      commission: {
-        findLedgerEntryByPolicyId: vi.fn().mockResolvedValue(null),
-      },
-    });
-    await service.reconcileReversalForPolicy('pol-x', 'fin-1');
-    expect(commission.recordEntryReversal).not.toHaveBeenCalled();
-  });
-
-  it('is a no-op when the reversal is already reflected', async () => {
-    const { service, commission } = makeService({
-      commission: {
-        findLedgerEntryByPolicyId: vi
-          .fn()
-          .mockResolvedValue(governedEntry({ reversedAmount: d('6000.000') })),
-        findCommissionReversalAmountsForPolicy: vi
-          .fn()
-          .mockResolvedValue([d('6000.000')]),
-      },
-    });
-    await service.reconcileReversalForPolicy('pol-1', 'fin-1');
-    expect(commission.recordEntryReversal).not.toHaveBeenCalled();
   });
 });
