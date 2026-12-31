@@ -280,6 +280,14 @@ describe.each(Object.keys(PAPERS))('%s', (name) => {
              return bad; })()`,
         );
         expect(outOfOrder).toEqual([]);
+        // No empty room is asked for after its last word: at the foot of a full page it was an empty page.
+        expect(
+          await page.evaluate<number>(
+            `(() => { const all = [...document.querySelectorAll('main *')];
+               return document.body.getBoundingClientRect().bottom -
+                 Math.max(...all.map((e) => e.getBoundingClientRect().bottom)); })()`,
+          ),
+        ).toBeLessThanOrEqual(1);
         // Enlarged to 200%, every word grows with it: one written in a fixed size would stay small.
         const sizes = () =>
           page.evaluate<number[]>(

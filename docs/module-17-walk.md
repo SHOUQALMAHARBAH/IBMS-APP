@@ -154,4 +154,5 @@ Found by using the running system, by the machine's checks and by the runs, and 
 | R20 | the pictures: a company's tab said «0» and «nothing waits» with three drafts under them that waited for a second person | the tab counts them, and the empty box leaves; `module-17-notices.spec.ts` |
 | R21 | the pictures: a notice was recorded in a window that did not show its amount or its day | both stand in it; the same file |
 | R22 | the pictures: what was told by telephone or handed over read «أُرسل», and an English statement's record carried two Latin letters on an Arabic screen | «أُبلغ», and Arabic letters; `module-17-statement.spec.ts` |
+| R23 | the file itself, opened: a paper whose last page was full ended with an empty page, on every paper a customer receives | none does; `customer-papers-accessibility.e2e-spec.ts` |
 

@@ -194,7 +194,8 @@ export function formatDocumentPercent(
  * ⛔ a size in `px` would stay small in it. */
 export const DOCUMENT_BASE_CSS = `
   @page { margin: 1.25cm 0; }
-  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; padding: 2.5rem; color: #1a1a1a; }
+  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; margin: 0; padding: 2.5rem 2.5rem 0; color: #1a1a1a; }
+  main > :last-child { margin-bottom: 0; }
   h1 { font-size: 1.25rem; margin-bottom: 0.25rem; }
   .meta { color: #555; font-size: 0.8125rem; margin-bottom: 1.5rem; }
   table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; }
