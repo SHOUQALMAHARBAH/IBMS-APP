@@ -165,32 +165,50 @@ Found by using the running system, by the machine's checks and by the runs, and 
 | R28 | 🔴 the live act of R24, on the demo: the transfer said «رجع شيكه» and the company's policy went on saying the money was received. The demo's companies had no system account (R1), and the taking back passed over that in silence | the seed and the top-up give them one, and the taking back is never passed over in silence; `gate-transfer.service.spec.ts` |
 | R29 | 🔴 on `main` too: from midnight to three in the morning in Jordan the insurer accounts, the customers' balances, the financial report and the two dashboards read «today» in universal time, so a transfer just sent to an insurer was still shown as owed to it | they read the office's own day (`reportDay`); `report-day.spec.ts` |
 | R30 | 🔴 on `main` too, in the same three hours: money received «today» was refused as a day still to come, and so was every other bare date of something that happened (a loss, a survey, a starting day) | a bare date is compared as a day of the office (`isStillToCome`), in the service and in the form's own rule; `the-office-day.spec.ts`, `is-not-future-date.spec.ts` |
-| R31 | 🔴 the same day, read in universal time, in a customer's risk review, a company's registration date, a birth date, the day a customer answered about public positions, the day a national list was issued, the last day of a quotation, an invoice's due date, the default day of a commission rate, the day a customer was told of a claim, and the home page's two rows of invoices | the office's own day in each, and in the database's three rules (`20270215100000_the_day_is_the_offices_own`, looser by three hours and never stricter); `the-office-day.spec.ts`, `invoice.service.spec.ts`, `commission-agreement.service.spec.ts`. How commission is calculated is untouched |
+| R31 | 🔴 the same day, read in universal time, in a customer's risk review, a company's registration date, a birth date, the day a customer answered about public positions, the day a national list was issued, the last day of a quotation, an invoice's due date, the default day of a commission rate, the day a customer was told of a claim, and the home page's two rows of invoices | the office's own day in each, and in three rules of the database (`20270215100000_the_day_is_the_offices_own`, looser by three hours and never stricter); `the-office-day.spec.ts`, `invoice.service.spec.ts`, `commission-agreement.service.spec.ts`. How commission is calculated is untouched |
+| R32 | 🔴 made by R31 and found by running the whole integration suite: in those three hours a risk review set for two years to the day was accepted by the service and refused by the database, which answered with a server error | the database counts the two years from the office's day (`20270215110000_two_years_from_the_offices_day`); `module-15.e2e-spec.ts` |
 
-## The full walk (left 7) — 2026-12-31
+## The full walk (left 7) — 2026-12-31 to 2027-01-01
 
-One tree (`c9bf3b1d`; only this paper, the pictures and one waiting line of an act changed after it), one database built from
-nothing (every migration, both seeds, the demo and its top-up), and every live file on it once, in six parts, one after
-another. `main` had not moved.
+With module 9 in the tree. One database built from nothing (every migration, both seeds, the demo and its top-up), and
+every live file on it once, in six parts, one after another: 93 files, 507 acts.
 
 | part | acts | passed | failed | skipped | not run |
 |---|---|---|---|---|---|
-| 1 — modules 11 and 18 | 58 | 56 | 1 | 1 | 0 |
+| 1 — modules 11 and 18 | 58 | 57 | 0 | 1 | 0 |
 | 2 — modules 10, 12, 13 | 80 | 80 | 0 | 0 | 0 |
 | 3 — modules 15, 16, 19 | 108 | 108 | 0 | 0 | 0 |
-| 4 — modules 3, 4, 6, 7, 8 | 93 | 93 | 0 | 0 | 0 |
+| 4 — modules 3, 4, 6, 7, 8 | 93 | 78 | 1 | 0 | 14 |
 | 5 — all the others | 125 | 125 | 0 | 0 | 0 |
-| 6 — module 17 | 21 | 21 | 0 | 0 | 0 |
-| **all** | **485** | **483** | **1** | **1** | **0** |
+| 6 — modules 9 and 17 | 43 | 42 | 1 | 0 | 0 |
+| **all** | **507** | **490** | **2** | **1** | **14** |
 
-**Failed:** `module-11-rights.live.spec.ts` › «item 13 — an office registered today, an old session: the copy is asked
-for with a reason…». «نسخة بيانات المكتب» was pressed in the menu after the page had been loaded again, and five seconds
-later the home page was still there. ⚠️ **Its cause is not known.** The same act was run five times more on the same
-database after the walk and passed five times, and the same menu entry was pressed 97 times on made-up answers and opened
-97 times. Nothing was changed for it.
+⚠️ **The tree was not one from beginning to end.** Three repairs were made between the parts, on the same database: the
+demo companies' system account (R28), the office's own day (R29 to R31), and the acts' own «today». What was run again
+after each is below, and nothing else was.
+
+**Failed, both repaired:**
+- `module-17-company.live.spec.ts` › «left 2, again — the cheque that paid the transfer comes back»: a real fault (R28).
+  It passed after the demo's top-up was run again.
+- `module-8-money.live.spec.ts` › «left 1 · 2 · items 7 · 8 — three parts collected on three days…»: the act took «tomorrow»
+  from the universal clock, half an hour after midnight in Jordan, and the system rightly accepted it as today. The
+  fourteen not run follow it in its file. The whole file was run again: 16 of 16.
 
 **Skipped, by name:** `module-18-left-a.live.spec.ts` › «a copy of the office’s data whose period ended…»: a copy lives
 one day at the least, so a database built the same day holds none.
+
+**Run again after midnight in Jordan, modules 8, 9 and 17 whole (59 acts):**
+- before R30: 32 passed, 18 failed, 9 not run. Every one of the eighteen met the same refusal: money received «today»
+  was called a day still to come.
+- after it, on the same database: 58 passed, 1 failed. The one is module 9's «decision 237 — an office of combined
+  duties, in an old session»: it takes a commission of the demo's office C that nobody has settled, each run uses one
+  up, and this was its third run on one database. It had passed the two before. ⚠️ It is not repaired: it is module 9's,
+  and a database built from nothing holds enough for it.
+
+**An earlier walk, before module 9 came to `main`** (`c9bf3b1d`, another database): 485 acts, 483 passed, 1 skipped, 1
+failed: `module-11-rights.live.spec.ts` › «item 13», where a menu entry was pressed after a reload and the home page was
+still there. ⚠️ Its cause was not proved. Module 9's `openMenuGroup` waits for the group to finish opening, which is the
+likely one, and the act has passed since.
 
 ## What was not built, and why — 2026-12-31
 
@@ -199,5 +217,11 @@ one day at the least, so a database built the same day holds none.
 - **A new link asked for by the customer himself**: he asks the office. His page says nothing about him before the
   digits, so it cannot take a request either.
 - **Module 14's equality of its accounts with these movements**: module 14 proves it, as the brief says.
+
+## Seen on the way and left — 2027-01-01
+
+- **A request for quotes issued between midnight and three in the morning of 1 January takes the old year's number**
+  (`RFQ` series, module 6's trigger reads the universal year). Every other numbered paper reads Jordan's year. Three hours
+  a year; not repaired here.
 
 The seventeen questions and the default built for each: `docs/questions-for-owner-module-17.md`.
