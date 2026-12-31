@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { Prisma } from '@ibms/db';
-import type { AccountSums } from '../../repositories/ledger-report.repository';
 import type { AccountView } from './chart.service';
 import {
   chartProblems,

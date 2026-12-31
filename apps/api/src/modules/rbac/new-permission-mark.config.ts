@@ -1141,10 +1141,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
     },
     'ledger.entry.approve': {
       screen: '/ledger',
-      routes: [
-        'GET /ledger/requests',
-        'POST /ledger/requests/:id/decision',
-      ],
+      routes: ['GET /ledger/requests', 'POST /ledger/requests/:id/decision'],
     },
     'ledger.period.close': {
       screen: '/ledger/setup',
@@ -1158,10 +1155,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
     },
     'ledger.period.reopen': {
       screen: '/ledger/setup',
-      routes: [
-        'GET /ledger/periods',
-        'POST /ledger/periods/reopen',
-      ],
+      routes: ['GET /ledger/periods', 'POST /ledger/periods/reopen'],
     },
     'uncollected-debt.close.request': {
       screen: '/unpaid-premiums',

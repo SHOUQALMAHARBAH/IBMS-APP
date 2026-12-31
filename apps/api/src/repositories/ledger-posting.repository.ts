@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@ibms/db';
 import type { LedgerEventKind } from '@ibms/db';
 import {
   eventKey,
