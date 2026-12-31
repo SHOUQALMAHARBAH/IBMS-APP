@@ -59,13 +59,25 @@ describe("the eleven kinds of art. 16/ي/٨ — the instrument's own words", () 
 });
 
 /** A client that keeps what it is given, the way the two tables would. */
-function officeWith(letters: (string | null)[], lineCodes: string[]) {
+function officeWith(
+  letters: (string | null)[],
+  lineCodes: string[],
+  row: { lines?: number; changedByUserId?: string | null } = {},
+) {
   const kinds: { organizationId: string; letter: string; nameAr: string }[] =
     [];
   const lines: { kindId: string; insuranceLineId: string }[] = [];
   const client: PremiumCollectionBarredKindWriter = {
     premiumCollectionBarredKind: {
-      findMany: () => Promise.resolve(letters.map((letter) => ({ letter }))),
+      findMany: () =>
+        Promise.resolve(
+          letters.map((letter) => ({
+            id: `held-${letter}`,
+            letter,
+            changedByUserId: row.changedByUserId ?? null,
+            _count: { lines: row.lines ?? 1 },
+          })),
+        ),
       create: ({ data }) => {
         kinds.push(data);
         return Promise.resolve({ id: `kind-${data.letter}` });
@@ -94,7 +106,7 @@ describe("ensurePremiumCollectionBarredKinds — for an office registered today"
     const office = officeWith([], ["AVIATION", "MARINE_HULL"]);
     await expect(
       ensurePremiumCollectionBarredKinds(office.client, "office-1"),
-    ).resolves.toBe(11);
+    ).resolves.toEqual({ written: 11, tied: 0 });
     expect(office.kinds.map((k) => k.letter)).toEqual(
       PREMIUM_COLLECTION_BARRED_KINDS.map((k) => k.letter),
     );
@@ -115,13 +127,41 @@ describe("ensurePremiumCollectionBarredKinds — for an office registered today"
     const whole = officeWith([...all, null], ["AVIATION"]);
     await expect(
       ensurePremiumCollectionBarredKinds(whole.client, "office-1"),
-    ).resolves.toBe(0);
+    ).resolves.toEqual({ written: 0, tied: 0 });
     expect(whole.kinds).toEqual([]);
 
     const part = officeWith(all.filter((l) => l !== "ك"), []);
     await expect(
       ensurePremiumCollectionBarredKinds(part.client, "office-1"),
-    ).resolves.toBe(1);
+    ).resolves.toEqual({ written: 1, tied: 0 });
     expect(part.kinds.map((k) => k.letter)).toEqual(["ك"]);
+  });
+
+  // Owner decision 244, left from module 8 item 1: the office of `barred-kinds-1440.jpg`.
+  it("ties the kinds of an office that got them before the catalogue had a line", async () => {
+    const all = PREMIUM_COLLECTION_BARRED_KINDS.map((k) => k.letter);
+    const office = officeWith(all, ["AVIATION", "MARINE_HULL"], { lines: 0 });
+    await expect(
+      ensurePremiumCollectionBarredKinds(office.client, "office-1"),
+    ).resolves.toEqual({ written: 0, tied: 4 });
+    expect(office.kinds).toEqual([]);
+    expect(office.lines.map((l) => [l.kindId, l.insuranceLineId])).toEqual([
+      ["held-ب", "line-AVIATION"],
+      ["held-ج", "line-MARINE_HULL"],
+      ["held-د", "line-AVIATION"],
+      ["held-هـ", "line-MARINE_HULL"],
+    ]);
+  });
+
+  it("and leaves a kind that a person of the office saved with no line, as they saved it", async () => {
+    const all = PREMIUM_COLLECTION_BARRED_KINDS.map((k) => k.letter);
+    const office = officeWith(all, ["AVIATION"], {
+      lines: 0,
+      changedByUserId: "user-1",
+    });
+    await expect(
+      ensurePremiumCollectionBarredKinds(office.client, "office-1"),
+    ).resolves.toEqual({ written: 0, tied: 0 });
+    expect(office.lines).toEqual([]);
   });
 });

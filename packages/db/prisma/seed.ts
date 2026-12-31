@@ -1928,7 +1928,10 @@ async function main() {
  * nothing there was none that day — the default office is created by THIS seed — so without this
  * step the first office would hold an empty table and the article would never be shown to it.
  * After the insurance lines, because a kind is tied to the lines of the catalogue that name it.
- * Missing letters only: the table is the office's to edit.
+ *
+ * ⚠️ CORRECTED by owner decision 244 (left from module 8): the default office is written by a MIGRATION,
+ * so it DID stand on that day, and got its kinds before the catalogue had a line. Its kinds are tied
+ * here; a kind a person of the office saved is left as it is.
  */
 async function ensurePremiumCollectionBarredKindsForEveryOffice(): Promise<void> {
   const offices = await prisma.organization.findMany({
@@ -1936,12 +1939,16 @@ async function ensurePremiumCollectionBarredKindsForEveryOffice(): Promise<void>
     select: { id: true },
   });
   let written = 0;
+  let tied = 0;
   for (const office of offices) {
-    written += await ensurePremiumCollectionBarredKinds(prisma, office.id);
+    const done = await ensurePremiumCollectionBarredKinds(prisma, office.id);
+    written += done.written;
+    tied += done.tied;
   }
   console.log(
     `Seeded ${written} kind(s) of insurance whose premium the broker does not collect ` +
-      `(art. 16/ي/٨) across ${offices.length} brokerage office(s); a kind an office already holds is left as it is.`,
+      `(art. 16/ي/٨) across ${offices.length} brokerage office(s) and tied ${tied} that no line was tied to; ` +
+      `a kind an office saved is left as it is.`,
   );
 }
 

@@ -31,6 +31,9 @@ const lineWord = (line: BarredKindLine, language: 'AR' | 'EN') =>
     language,
   );
 
+/** The api reads this kind from the policy itself (`isGroupMedical`), so no line is ever tied to it. */
+const GROUP_MEDICAL_LETTER = 'ي';
+
 /**
  * MODULE 8 item 10 — the kinds of insurance whose premium the instrument says a broker does not collect.
  * The eleven are the instrument's own words; which of the office's lines each covers is the office's, and
@@ -82,7 +85,11 @@ export function BarredKindsTab() {
           </div>
           <p style={cfLineStyle}>
             {kind.lines.length === 0
-              ? t('m8BkNoLines')
+              ? t(
+                  kind.letter === GROUP_MEDICAL_LETTER
+                    ? 'm9BkGroupMedical'
+                    : 'm8BkNoLines',
+                )
               : kind.lines
                   .map((line) => lineWord(line, language))
                   .join(language === 'AR' ? '، ' : ', ')}
