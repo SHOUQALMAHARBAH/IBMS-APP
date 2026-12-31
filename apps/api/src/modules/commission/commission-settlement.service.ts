@@ -184,6 +184,10 @@ export class CommissionSettlementService {
   }
 
   async create(dto: CreateSettlementDto, actor: AuthenticatedUser) {
+    const cancelledReceipts = await this.repo.cancelledReceipts(dto.insurerId);
+    for (const policyId of await this.repo.toCountAgain(dto.insurerId)) {
+      await this.accrual.bringQuietly(policyId, actor.id);
+    }
     const d = await this.compose(dto);
     if (compareMoney(addMoney(d.net, d.tax), '0') <= 0) {
       throw new UnprocessableEntityException(
@@ -210,6 +214,7 @@ export class CommissionSettlementService {
             })),
             setOffAmount: d.setOff,
             preparedByUserId: actor.id,
+            cancelledReceipts,
           })
         : null;
     if (id === null) {

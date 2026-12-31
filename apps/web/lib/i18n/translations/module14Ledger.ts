@@ -118,6 +118,8 @@ export const MODULE14_LEDGER = {
     m14lPart_NET: 'العمولة قبل الضريبة',
     m14lPart_DIFFERENCE: 'الفرق عمّا حُسب',
     m14lPart_LOSS_BACK: 'نقص أُقفل ثم زال',
+    m14lPart_OF_OFFICE_DEBT: 'ما حمله المكتب ديناً على العميل',
+    m14lPart_OF_SET_OFF: 'ما خصمته شركة التأمين من العمولة',
   },
   EN: {
     m14lKindRequest: 'An entry that waits for approval',
@@ -231,5 +233,7 @@ export const MODULE14_LEDGER = {
     m14lPart_NET: 'Commission before tax',
     m14lPart_DIFFERENCE: 'Difference from what was counted',
     m14lPart_LOSS_BACK: 'A closed shortfall that came back',
+    m14lPart_OF_OFFICE_DEBT: 'What the office carried as the customer’s debt',
+    m14lPart_OF_SET_OFF: 'What the insurer took off the commission',
   },
 } as const;

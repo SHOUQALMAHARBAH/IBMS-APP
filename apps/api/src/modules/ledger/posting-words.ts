@@ -66,6 +66,8 @@ export const PART_WORD: Record<string, string> = {
   NET: 'العمولة قبل الضريبة',
   DIFFERENCE: 'الفرق عمّا حُسب',
   LOSS_BACK: 'نقص أُقفل ثم زال',
+  OF_OFFICE_DEBT: 'ما حمله المكتب ديناً على العميل',
+  OF_SET_OFF: 'ما خصمته شركة التأمين من العمولة',
 };
 
 const ENTRY_WORD: Record<Exclude<JournalEntryKind, 'EVENT'>, string> = {

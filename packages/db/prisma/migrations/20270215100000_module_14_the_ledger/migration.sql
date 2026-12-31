@@ -609,6 +609,13 @@ CREATE FUNCTION ledger_undone_by(p_movement TEXT) RETURNS TEXT LANGUAGE sql STAB
    ORDER BY x."recordedAt", x."id" LIMIT 1
 $$;
 
+-- Which part of the office's books a debt closed uncollected stands in: what the insurer will not be paid · what the
+-- office paid him and the customer owed it since · what the insurer took off the commission. The last two are lost.
+CREATE FUNCTION ledger_closing_part(p_instalment TEXT, p_closed TIMESTAMP) RETURNS TEXT LANGUAGE sql STABLE AS $$
+  SELECT COALESCE((SELECT CASE c."way" WHEN 'OFFICE_DEBT' THEN 'OF_OFFICE_DEBT' ELSE 'OF_SET_OFF' END
+                     FROM "UnpaidPremiumCarriedByOffice" c WHERE c."instalmentId" = p_instalment AND c."recordedAt" < p_closed LIMIT 1), 'AMOUNT')
+$$;
+
 CREATE FUNCTION ledger_parts() RETURNS TABLE (
   "kind" "LedgerEventKind", "sourceId" TEXT, "part" TEXT, "ruleKind" "LedgerEventKind", "rulePart" TEXT,
   "amount" NUMERIC, "currency" TEXT, "foreignAmount" NUMERIC, "exchangeRate" NUMERIC,
@@ -729,7 +736,7 @@ LANGUAGE sql STABLE AS $$
   UNION ALL
   -- Money that came for a debt after two people closed it, and its cancellation: what he paid was collected after
   -- all, and so owed to the insurer. And an invoice cancelled after its debt was closed takes the closing with it.
-  SELECT 'DEBT_CLOSED_CORRECTED', x.source, 'AMOUNT', 'DEBT_CLOSED_UNCOLLECTED', 'AMOUNT', x.amount, NULLIF(i."currency", 'JOD'),
+  SELECT 'DEBT_CLOSED_CORRECTED', x.source, c.part, 'DEBT_CLOSED_UNCOLLECTED', c.part, x.amount, NULLIF(i."currency", 'JOD'),
          CASE WHEN i."currency" <> 'JOD' THEN x.amount END, NULL, x.day, x.at, invoice_series_of(i."policyId"), i."customerId", COALESCE(p."insurerId", b."insurerId"), i."policyId",
          'DEBT_CLOSED_UNCOLLECTED', u."id", CASE WHEN i."currency" <> 'JOD' THEN 'NO_RATE' END
     FROM "UncollectedDebtClosure" u JOIN "InvoiceInstalment" n ON n."id" = u."instalmentId" JOIN "Invoice" i ON i."id" = n."invoiceId"
@@ -740,15 +747,16 @@ LANGUAGE sql STABLE AS $$
        WHERE m."kind" IN ('RECEIPT', 'RECEIPT_CANCELLED') AND m."instalmentId" = n."id" AND m."recordedAt" > u."decidedAt"
       UNION ALL SELECT d."id", -d."amount", d."paidOn", d."recordedAt" FROM "DirectPremiumPayment" d WHERE d."instalmentId" = n."id" AND d."recordedAt" > u."decidedAt"
       UNION ALL SELECT u."id", -u."amount", ledger_jordan_day(i."cancelledAt"), i."cancelledAt" WHERE i."cancelledAt" > u."decidedAt") x
+    CROSS JOIN LATERAL (SELECT ledger_closing_part(n."id", u."decidedAt") AS part) c
    WHERE u."decision" = 'APPROVED' AND u."amount" <> 0 AND x.amount <> 0
   UNION ALL
   -- Paid by the customer straight to the insurer · owed by the office itself · closed as never to be collected.
-  SELECT x.kind, x."id", 'AMOUNT', x.kind, 'AMOUNT', x."amount", NULLIF(i."currency", 'JOD'), CASE WHEN i."currency" <> 'JOD' THEN x."amount" END, NULL,
+  SELECT x.kind, x."id", x.part, x.kind, x.part, x."amount", NULLIF(i."currency", 'JOD'), CASE WHEN i."currency" <> 'JOD' THEN x."amount" END, NULL,
          x.day, x.at, invoice_series_of(i."policyId"), i."customerId", COALESCE(p."insurerId", b."insurerId"), i."policyId", NULL, NULL,
          CASE WHEN i."currency" <> 'JOD' THEN 'NO_RATE' END
-    FROM (SELECT 'PREMIUM_PAID_DIRECT'::"LedgerEventKind" AS kind, d."id", d."instalmentId", d."amount", d."paidOn" AS day, d."recordedAt" AS at FROM "DirectPremiumPayment" d
-          UNION ALL SELECT 'PREMIUM_CARRIED_AS_DEBT', c."id", c."instalmentId", c."amount", c."occurredOn", c."recordedAt" FROM "UnpaidPremiumCarriedByOffice" c WHERE c."way" = 'OFFICE_DEBT'
-          UNION ALL SELECT 'DEBT_CLOSED_UNCOLLECTED', u."id", u."instalmentId", u."amount", ledger_jordan_day(u."decidedAt"), u."decidedAt" FROM "UncollectedDebtClosure" u WHERE u."decision" = 'APPROVED') x
+    FROM (SELECT 'PREMIUM_PAID_DIRECT'::"LedgerEventKind" AS kind, d."id", d."instalmentId", d."amount", d."paidOn" AS day, d."recordedAt" AS at, 'AMOUNT' AS part FROM "DirectPremiumPayment" d
+          UNION ALL SELECT 'PREMIUM_CARRIED_AS_DEBT', c."id", c."instalmentId", c."amount", c."occurredOn", c."recordedAt", 'AMOUNT' FROM "UnpaidPremiumCarriedByOffice" c WHERE c."way" = 'OFFICE_DEBT'
+          UNION ALL SELECT 'DEBT_CLOSED_UNCOLLECTED', u."id", u."instalmentId", u."amount", ledger_jordan_day(u."decidedAt"), u."decidedAt", ledger_closing_part(u."instalmentId", u."decidedAt") FROM "UncollectedDebtClosure" u WHERE u."decision" = 'APPROVED') x
     JOIN "InvoiceInstalment" n ON n."id" = x."instalmentId" JOIN "Invoice" i ON i."id" = n."invoiceId"
     LEFT JOIN "Policy" p ON p."id" = i."policyId" LEFT JOIN "OpeningBalance" b ON b."invoiceId" = i."id"
    WHERE x."amount" <> 0
@@ -799,3 +807,36 @@ LANGUAGE sql STABLE AS $$
          invoice_series_of(f."policyId"), f."customerId", p."insurerId", f."policyId", NULL, NULL, NULL
     FROM "CustomerFee" f JOIN "Policy" p ON p."id" = f."policyId"
 $$;
+
+-- ════════ What a commission paid before its ledger had given back may be owed again ════════════════════
+-- Its line below zero names no earned line, because there is none: the one that corrects it names that line.
+CREATE OR REPLACE FUNCTION commission_takes_its_number() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE of_book "CommissionBook"; written TIMESTAMP; root RECORD;
+BEGIN
+  IF TG_TABLE_NAME = 'CommissionMovement' THEN
+    of_book := 'MOVEMENT';
+    written := NEW."recordedAt";
+    NEW."series" := invoice_series_of(NEW."policyId");
+    IF NOT EXISTS (SELECT 1 FROM "CommissionLedgerEntry" e JOIN "Policy" p ON p."id" = e."policyId"
+                    WHERE e."id" = NEW."entryId" AND p."id" = NEW."policyId" AND p."insurerId" = NEW."insurerId") THEN
+      RAISE EXCEPTION 'a line of the commission ledger names the policy and the insurer of its own entry' USING ERRCODE = 'check_violation';
+    END IF;
+    IF NEW."originalId" IS NOT NULL THEN
+      SELECT m."entryId", m."kind", m."originalId" INTO root FROM "CommissionMovement" m WHERE m."id" = NEW."originalId";
+      IF root."entryId" IS DISTINCT FROM NEW."entryId" 
+         OR NOT (root."kind" = 'EARNED' OR (NEW."kind" = 'ADJUSTED' AND root."kind" = 'REVERSED' AND root."originalId" IS NULL)) THEN
+        RAISE EXCEPTION 'a correction names the earned line of its own policy' USING ERRCODE = 'check_violation';
+      END IF;
+    END IF;
+  ELSE
+    of_book := 'SETTLEMENT';
+    written := NEW."preparedAt";
+  END IF;
+  NEW."year" := extract(year FROM (written AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Amman')::int;
+  INSERT INTO "CommissionCounter" ("id", "organizationId", "book", "series", "year", "lastNumber")
+    VALUES (gen_random_uuid()::text, NEW."organizationId", of_book, NEW."series", NEW."year", 1)
+    ON CONFLICT ("organizationId", "book", "series", "year")
+    DO UPDATE SET "lastNumber" = "CommissionCounter"."lastNumber" + 1
+    RETURNING "lastNumber" INTO NEW."number";
+  RETURN NEW;
+END $$;

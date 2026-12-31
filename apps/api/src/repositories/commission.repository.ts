@@ -382,6 +382,8 @@ export class CommissionRepository {
        * override. Derived purely from fields the `where` pins, so no extra
        * race surface. */
       vatAmount: Prisma.Decimal;
+      /** What endorsements had added when the figure was approved. */
+      increasesAmount: Prisma.Decimal;
     },
     /**
      * Part 4 — the declared combined-duty act, when the checker IS the maker in an office that has declared
@@ -398,11 +400,13 @@ export class CommissionRepository {
         overrideApprovedByUserId: null,
         overrideRequestedByUserId: expected.requestedByUserId,
         overrideAmount: expected.overrideAmount,
+        increasesAmount: expected.increasesAmount,
       },
       data: {
         overrideApprovedByUserId: approverUserId,
         amount: expected.overrideAmount,
         vatAmount: expected.vatAmount,
+        increasesWhenApproved: expected.increasesAmount,
         ...(combinedDutyActId === null ? {} : { combinedDutyActId }),
       },
     });

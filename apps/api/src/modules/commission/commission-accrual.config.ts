@@ -162,6 +162,22 @@ export function splitOfIncreases(
   };
 }
 
+/**
+ * The commission two people approved, with the increases as they stand now. `approved` was their figure while the
+ * increases came to `then`; what is added later is added to it, and what is taken away is taken away. Where their
+ * figure was below the increases it was theirs by proportion (`splitOfIncreases`), so each takes its share with it.
+ * ⛔ Counted from the approved figure every time: an increase taken away and billed again leads back to it.
+ */
+export function approvedWith(
+  approved: MoneyInput,
+  then: MoneyInput,
+  now: MoneyInput,
+): Prisma.Decimal {
+  return compareMoney(approved, then) < 0 && compareMoney(now, then) < 0
+    ? shareOf(approved, now, then)
+    : addMoney(approved, subtractMoney(now, then));
+}
+
 /** What each instalment earns of `whole`, by its id: only the ones that were paid. */
 function earnedOf(
   whole: MoneyInput,

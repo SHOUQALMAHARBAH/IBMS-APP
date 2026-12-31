@@ -216,7 +216,7 @@ async function lockPaper(tx: MoneyTx, id: string): Promise<Paper | null> {
   await tx.$queryRaw`
     SELECT s."id" FROM "Insurer" s WHERE s."id" IN (
       SELECT p."insurerId" FROM "Invoice" i JOIN "Policy" p ON p."id" = i."policyId" WHERE i."id" = ANY(${invoiceIds}))
-     ORDER BY s."id" FOR UPDATE`;
+     ORDER BY s."id" FOR NO KEY UPDATE`;
   return tx.voucher.findUnique({ where: { id }, include: PAPER_INCLUDE });
 }
 

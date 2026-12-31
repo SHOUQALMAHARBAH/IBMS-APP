@@ -129,6 +129,19 @@ export type CarriedPremium = Prisma.UnpaidPremiumCarriedByOfficeGetPayload<{
   select: typeof CARRIED;
 }>;
 
+const cancelledReceipts = (
+  tx: Pick<MoneyTx, 'receipt'>,
+  insurerId: string,
+): Promise<number> =>
+  tx.receipt.count({
+    where: {
+      cancelledAt: { not: null },
+      instalment: {
+        is: { invoice: { is: { policy: { is: { insurerId } } } } },
+      },
+    },
+  });
+
 /** MODULE 9 items 5, 6, 7, 13 and 14 — the ledger read, and the settlements written. */
 @Injectable()
 export class CommissionSettlementRepository {
@@ -235,6 +248,20 @@ export class CommissionSettlementRepository {
     );
   }
 
+  cancelledReceipts(insurerId: string): Promise<number> {
+    return cancelledReceipts(this.prisma.client, insurerId);
+  }
+
+  /** The policies whose commission counted a receipt that was cancelled after it, and was not corrected since. */
+  async toCountAgain(insurerId: string): Promise<string[]> {
+    const rows = await this.prisma.client.$queryRaw<{ policyId: string }[]>`
+      SELECT DISTINCT m."policyId" FROM "CommissionMovement" m JOIN "Receipt" r ON r."instalmentId" = m."instalmentId"
+       WHERE m."insurerId" = ${insurerId} AND m."kind" = 'EARNED' AND r."cancelledAt" > m."recordedAt"
+         AND NOT EXISTS (SELECT 1 FROM "CommissionMovement" b WHERE b."originalId" = m."id" AND b."recordedAt" > r."cancelledAt")
+         AND NOT EXISTS (SELECT 1 FROM "CommissionSettlementLine" l WHERE l."movementId" = m."id" AND l."releasedAt" IS NULL)`;
+    return rows.map((r) => r.policyId);
+  }
+
   /** Its lines, its figures and its number in one transaction. `null`: one of them went to another settlement. */
   async create(input: {
     insurerId: string;
@@ -248,16 +275,19 @@ export class CommissionSettlementRepository {
     setOffs: { carriedPremiumId: string; amount: Prisma.Decimal }[];
     setOffAmount: Prisma.Decimal;
     preparedByUserId: string;
+    /** `cancelledReceipts`, read before the lines were. */
+    cancelledReceipts: number;
   }): Promise<string | null> {
     try {
       return await this.prisma.client.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM "Insurer" WHERE id = ${input.insurerId} FOR UPDATE`;
-        // A paper cancelled since the commission was counted: what it earned is about to be taken back.
-        const [gone] = await tx.$queryRaw<unknown[]>`
-          SELECT 1 FROM "CommissionMovement" m JOIN "Receipt" r ON r."instalmentId" = m."instalmentId"
-           WHERE m."id" = ANY(${input.movementIds}) AND m."kind" = 'EARNED' AND r."cancelledAt" > m."recordedAt"
-             AND NOT EXISTS (SELECT 1 FROM "CommissionMovement" b WHERE b."originalId" = m."id") LIMIT 1`;
-        if (gone) return null;
+        // A paper cancelled since these lines were read: what it earned is being taken back.
+        if (
+          (await cancelledReceipts(tx, input.insurerId)) !==
+          input.cancelledReceipts
+        ) {
+          return null;
+        }
         for (const s of input.setOffs) {
           const row = await tx.unpaidPremiumCarriedByOffice.findUniqueOrThrow({
             where: { id: s.carriedPremiumId },

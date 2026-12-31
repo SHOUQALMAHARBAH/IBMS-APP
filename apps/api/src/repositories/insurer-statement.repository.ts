@@ -62,7 +62,8 @@ export class InsurerStatementRepository {
                s.sign * p."amount" AS amount, s.sign * p."foreignAmount" AS foreign_amount
           FROM ledger_parts() p
           CROSS JOIN LATERAL (SELECT CASE
-            WHEN p."rulePart" = 'OWED_TO_OFFICE' THEN 0
+            -- What the office paid him, or he took off the commission, is the office's own loss when it is closed.
+            WHEN p."rulePart" IN ('OWED_TO_OFFICE', 'OF_OFFICE_DEBT', 'OF_SET_OFF') THEN 0
             WHEN p."ruleKind" IN ('INVOICE_ISSUED', 'OPENING_BALANCE', 'REFUND_CREDITED', 'INSURER_SURPLUS_RECEIVED', 'INSURER_DIFFERENCE_CLOSED') THEN 1
             WHEN p."ruleKind" IN ('PREMIUM_PAID_DIRECT', 'PREMIUM_SENT', 'PREMIUM_SET_OFF', 'DEBT_CLOSED_UNCOLLECTED', 'REFUND_OWED', 'INSURER_SURPLUS_SENT') THEN -1
             ELSE 0 END AS sign) s

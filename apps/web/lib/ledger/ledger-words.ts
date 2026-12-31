@@ -63,4 +63,6 @@ export const LEDGER_PARTS = [
   'NET',
   'DIFFERENCE',
   'LOSS_BACK',
+  'OF_OFFICE_DEBT',
+  'OF_SET_OFF',
 ] as const;

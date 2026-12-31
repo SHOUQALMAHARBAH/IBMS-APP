@@ -124,7 +124,8 @@ export class LedgerPostingRepository {
         { timeout: 60_000, maxWait: 60_000 },
       );
       written += now;
-      if (now < AT_ONCE) return written;
+      // Until a pass writes nothing: what answers a movement may be dated before it, and waits for it once.
+      if (now === 0) return written;
     }
   }
 

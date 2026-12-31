@@ -6054,6 +6054,8 @@ model CommissionLedgerEntry {
   increasesAmount  Decimal @default(0) @db.Decimal(18, 3)
   increasesTax     Decimal @default(0) @db.Decimal(18, 3)
   increasesPremium Decimal @default(0) @db.Decimal(18, 3)
+  /// What the increases came to when two people approved `overrideAmount`, which is never written over.
+  increasesWhenApproved Decimal @default(0) @db.Decimal(18, 3)
 
   @@unique([policyId])
   @@index([organizationId])

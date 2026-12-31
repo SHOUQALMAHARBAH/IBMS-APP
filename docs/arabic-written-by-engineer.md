@@ -10880,6 +10880,8 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m14lPart_NET` | العمولة قبل الضريبة |
 | `m14lPart_DIFFERENCE` | الفرق عمّا حُسب |
 | `m14lPart_LOSS_BACK` | نقص أُقفل ثم زال |
+| `m14lPart_OF_OFFICE_DEBT` | ما حمله المكتب ديناً على العميل |
+| `m14lPart_OF_SET_OFF` | ما خصمته شركة التأمين من العمولة |
 | `m14sNavLedger` | دفتر القيود |
 | `m14sNavSetup` | الحسابات والفترات |
 | `m14sNavReports` | التقارير المحاسبية |

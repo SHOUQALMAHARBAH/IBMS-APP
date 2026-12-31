@@ -11,6 +11,7 @@ import {
   commissionTaken,
   linesToWrite,
   shareOf,
+  approvedWith,
   splitOfIncreases,
   type LineToWrite,
   type AccrualFacts,
@@ -407,13 +408,14 @@ export class CommissionAccrualRepository {
     );
     const premium = sumMoney(raised.map((r) => r.premium));
     const more = subtractMoney(amount, entry.increasesAmount);
-    // An approved figure below what the increases came to is theirs by proportion (`splitOfIncreases`), so an
-    // increase whose invoice was cancelled takes its share and never more than there is.
-    const scaled =
-      compareMoney(more, '0') < 0 &&
-      compareMoney(entry.amount, entry.increasesAmount) < 0
-        ? shareOf(entry.amount, amount, entry.increasesAmount)
-        : null;
+    const approved =
+      entry.overrideApprovedByUserId === null
+        ? null
+        : approvedWith(
+            entry.overrideAmount ?? entry.amount,
+            entry.increasesWhenApproved,
+            amount,
+          );
     if (
       compareMoney(more, '0') === 0 &&
       compareMoney(tax, entry.increasesTax) === 0 &&
@@ -424,11 +426,11 @@ export class CommissionAccrualRepository {
     return tx.commissionLedgerEntry.update({
       where: { id: entry.id },
       data: {
-        amount: scaled ?? addMoney(entry.amount, more),
+        amount: approved ?? addMoney(entry.amount, more),
         calculatedAmount:
           entry.calculatedAmount && addMoney(entry.calculatedAmount, more),
-        vatAmount: scaled
-          ? computeCommissionVat(scaled, entry.vatRatePercent)
+        vatAmount: approved
+          ? computeCommissionVat(approved, entry.vatRatePercent)
           : addMoney(entry.vatAmount, subtractMoney(tax, entry.increasesTax)),
         premiumAmount:
           entry.premiumAmount &&

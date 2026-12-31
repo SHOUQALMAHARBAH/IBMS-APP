@@ -31,7 +31,9 @@ CREATE TRIGGER "Invoice_keeps_its_endorsement" BEFORE UPDATE ON "Invoice"
 ALTER TABLE "CommissionLedgerEntry"
   ADD COLUMN "increasesAmount" DECIMAL(18,3) NOT NULL DEFAULT 0,
   ADD COLUMN "increasesTax" DECIMAL(18,3) NOT NULL DEFAULT 0,
-  ADD COLUMN "increasesPremium" DECIMAL(18,3) NOT NULL DEFAULT 0;
+  ADD COLUMN "increasesPremium" DECIMAL(18,3) NOT NULL DEFAULT 0,
+  -- What the increases came to when two people approved another figure: that figure is never written over.
+  ADD COLUMN "increasesWhenApproved" DECIMAL(18,3) NOT NULL DEFAULT 0;
 ALTER TABLE "CommissionLedgerEntry" ADD CONSTRAINT "CommissionLedgerEntry_increases_are_not_below_zero"
   CHECK ("increasesAmount" >= 0 AND "increasesTax" >= 0 AND "increasesPremium" >= 0);
 

@@ -171,6 +171,7 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
   'CommissionLedgerEntry.increasesAmount',
   'CommissionLedgerEntry.increasesTax',
   'CommissionLedgerEntry.increasesPremium',
+  'CommissionLedgerEntry.increasesWhenApproved',
   // Module 14 — the ledger, and the capital the office says is required of it.
   'JournalRequestLine.debit',
   'JournalRequestLine.credit',

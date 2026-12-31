@@ -39,6 +39,7 @@ const CHART: Record<string, [string, string]> = {
   commission: ['13', 'أصول'],
   office: ['14', 'أصول'],
   refundsDue: ['15', 'أصول'],
+  carried: ['16', 'أصول'],
   insurers: ['21', 'التزامات'],
   tax: ['22', 'التزامات'],
   refunds: ['23', 'التزامات'],
@@ -55,6 +56,9 @@ const RULES: [string, string, Account, Account][] = [
   ['PREMIUM_PAID_DIRECT', 'AMOUNT', 'insurers', 'customers'],
   ['PREMIUM_SENT', 'FROM_TRUST', 'insurers', 'trust'],
   ['DEBT_CLOSED_UNCOLLECTED', 'AMOUNT', 'insurers', 'customers'],
+  ['DEBT_CLOSED_UNCOLLECTED', 'OF_OFFICE_DEBT', 'losses', 'carried'],
+  ['DEBT_CLOSED_UNCOLLECTED', 'OF_SET_OFF', 'losses', 'customers'],
+  ['PREMIUM_CARRIED_AS_DEBT', 'AMOUNT', 'carried', 'customers'],
   ['REFUND_OWED', 'AMOUNT', 'refundsDue', 'refunds'],
   ['REFUND_CREDITED', 'AMOUNT', 'trust', 'refundsDue'],
   ['REFUND_PAID', 'AMOUNT', 'refunds', 'trust'],
@@ -212,6 +216,7 @@ beforeAll(async () => {
       'ledger.entry.prepare',
       'commission.calculate',
       'commission.reconcile',
+      'commission-override.raise',
       'invoice.cancel',
       'endorsement.discard',
       'endorsement.all-owners.read',
@@ -222,7 +227,11 @@ beforeAll(async () => {
   boss = await userIn(
     app,
     o.id,
-    await roleWith(o.id, 'BOSS', ['ledger.read', 'ledger.entry.approve']),
+    await roleWith(o.id, 'BOSS', [
+      'ledger.read',
+      'ledger.entry.approve',
+      'commission-override.approve',
+    ]),
     'boss',
   );
   for (const [name, [code, kind]] of Object.entries(CHART)) {
@@ -307,6 +316,139 @@ describe('money that comes after a debt was closed uncollected', () => {
     expect(
       await o.refused(422, await askToCancel('EARLY-1'), { reason: WHY }),
     ).toBe('VOUCHER_DEBT_WAS_CLOSED');
+  });
+});
+
+describe('what a second reading found in the repairs', () => {
+  it('🔴 a commission paid before its ledger is owed again when the endorsement is withdrawn, and counts go on', async () => {
+    const { policyId } = await o.policy({ issuedOn: jordanDay() });
+    const invoice = await o.invoice({ policyId });
+    await o.receipt(invoice, invoice.instalments[0]);
+    await o.done(`/invoices/${invoice.id}/reconcile`, {
+      instalmentId: invoice.instalments[0].id,
+    });
+    const other = await o.policy({ issuedOn: jordanDay() });
+    await o.invoice({ policyId: other.policyId });
+    await rawPrisma.commissionLedgerEntry.deleteMany({
+      where: { policyId: other.policyId },
+    });
+    await rawPrisma.commissionLedgerEntry.create({
+      data: {
+        organizationId: o.id,
+        policyId: other.policyId,
+        amount: '120.000',
+        calculatedAmount: '120.000',
+        ratePercent: '12.00',
+        premiumAmount: '1000.000',
+        status: 'paid',
+        paidAmount: '120.000',
+        paidAt: new Date(),
+        settledBeforeLedger: true,
+      },
+    });
+    const { refundId } = await o.refund({
+      policyId: other.policyId,
+      amount: '500.000',
+    });
+    const count = () =>
+      o.done('/commission/entries', { policyId: other.policyId }, books);
+    const lines = async () =>
+      (
+        await rawPrisma.commissionMovement.findMany({
+          where: { policyId: other.policyId },
+          orderBy: { number: 'asc' },
+        })
+      ).map((m) => `${m.kind} ${m.amount.toFixed(3)}`);
+    await count();
+    expect(await lines()).toEqual(['REVERSED -60.000']);
+    const { endorsementId } = await rawPrisma.refund.findUniqueOrThrow({
+      where: { id: refundId },
+    });
+    await rawPrisma.endorsement.update({
+      where: { id: endorsementId },
+      data: { status: 'FINANCIAL_ADJUSTMENT_CALCULATED' },
+    });
+    await o.done(
+      `/endorsements/${endorsementId}/discard`,
+      { reason: WHY },
+      books,
+    );
+    expect(await lines()).toEqual(['REVERSED -60.000', 'ADJUSTED 60.000']);
+    await count();
+    expect(await lines()).toHaveLength(2);
+  });
+
+  it('🔴 a late receipt that changed no commission, cancelled, stops no settlement of its insurer', async () => {
+    const insurerId = await insurerIn(o.id, `${o.label} شركة التسوية`, null);
+    const line = await o.line();
+    await rawPrisma.commissionAgreement.create({
+      data: {
+        organizationId: o.id,
+        insurerId,
+        insuranceLine: line.nameEn,
+        insuranceLineId: line.id,
+        ratePercent: '12.00',
+        effectiveFrom: new Date(Date.UTC(2020, 0, 1)),
+      },
+    });
+    const { policyId } = await o.policy({ insurerId, issuedOn: jordanDay() });
+    const invoice = await o.invoice({ policyId, dueDate: jordanDay(-90) });
+    const [part] = invoice.instalments;
+    await o.receipt(invoice, part, { amount: '1000.000', reference: 'MOST' });
+    await closeDebt(part.id);
+    await o.done('/commission/entries', { policyId }, books);
+    await o.receipt(invoice, part, { amount: '180.000', reference: 'REST' });
+    await cancel('REST');
+    const at = `series=GENERAL&insurerId=${insurerId}&day=${jordanDay()}`;
+    const { expected } = await o.read<{ expected: string }>(
+      `/commission/settlements/draft?${at}`,
+      books,
+    );
+    expect(Number(expected)).toBeGreaterThan(0);
+    await o.done(
+      '/commission/settlements',
+      { series: 'GENERAL', insurerId, day: jordanDay(), expected },
+      books,
+    );
+  });
+
+  it('🔴 a debt the office paid, or the insurer took off the commission, is the office’s own loss when it is closed', async () => {
+    for (const [way, before] of [
+      ['OFFICE_DEBT', { carried: '1180.000', insurers: '-1180.000' }],
+      [
+        'SET_AGAINST_COMMISSION',
+        { customers: '1180.000', insurers: '-1180.000' },
+      ],
+    ] as const) {
+      const { policyId, part } = await overdue();
+      await o.done(`/unpaid-premiums/${part.id}/carrying`, {
+        way,
+        occurredOn: jordanDay(-1),
+        declarationReason: WHY,
+        declarationAcknowledged: true,
+      });
+      expect(await left({ policyId }), way).toEqual(before);
+      await closeDebt(part.id);
+      // The insurer has been paid, or took it himself: closing the customer's debt takes nothing from him.
+      expect(await left({ policyId }), way).toEqual({
+        insurers: '-1180.000',
+        losses: '1180.000',
+      });
+    }
+  });
+
+  it('a receipt dated before the closing is right in the first statement that is asked for', async () => {
+    const { policyId, invoice, part } = await overdue();
+    await closeDebt(part.id);
+    await o.receipt(invoice, part, {
+      amount: '300.000',
+      reference: 'YESTERDAY',
+      receivedAt: `${jordanDay(-1)}T09:00:00.000Z`,
+    });
+    expect(await left({ policyId })).toEqual({
+      trust: '300.000',
+      insurers: '-300.000',
+    });
   });
 });
 
@@ -815,16 +957,16 @@ describe('what the money is of', () => {
     const { policyId } = await o.policy({ issuedOn: jordanDay() });
     await o.invoice({ policyId });
     const raised: TestInvoice[] = [];
+    const body: object[] = [];
     for (const amount of ['1000.000', '500.000']) {
-      raised.push(
-        await o.done<TestInvoice>('/invoices', {
-          policyId,
-          endorsementId: await o.raise(policyId, amount),
-          taxAmount: '16.000',
-          feesAmount: '0.000',
-          dueDate: jordanDay(20),
-        }),
-      );
+      body.push({
+        policyId,
+        endorsementId: await o.raise(policyId, amount),
+        taxAmount: '16.000',
+        feesAmount: '0.000',
+        dueDate: jordanDay(20),
+      });
+      raised.push(await o.done<TestInvoice>('/invoices', body.at(-1)));
     }
     await o.done('/commission/entries', { policyId }, books);
     // 120 + 120 + 60 were counted; two people agreed on 90.
@@ -832,10 +974,19 @@ describe('what the money is of', () => {
       where: { policyId },
     });
     expect(entry.amount.toFixed(3)).toBe('300.000');
-    await rawPrisma.commissionLedgerEntry.update({
-      where: { id: entry.id },
-      data: { amount: '90.000' },
-    });
+    await o.done(
+      `/commission/entries/${entry.id}/override`,
+      { overrideAmount: '90.000', reason: WHY },
+      books,
+    );
+    await o.done(`/commission/entries/${entry.id}/override/approve`, {}, boss);
+    const amountNow = async () => {
+      const { amount } =
+        await rawPrisma.commissionLedgerEntry.findUniqueOrThrow({
+          where: { id: entry.id },
+        });
+      return amount.toFixed(3);
+    };
     const now = async (invoice: TestInvoice) => {
       await o.done(
         `/invoices/${invoice.id}/cancellation`,
@@ -843,13 +994,15 @@ describe('what the money is of', () => {
         books,
       );
       await o.done('/commission/entries', { policyId }, books);
-      const { amount } =
-        await rawPrisma.commissionLedgerEntry.findUniqueOrThrow({
-          where: { id: entry.id },
-        });
-      return amount.toFixed(3);
+      return amountNow();
     };
+    // 90 of 180 were for the two increases: without the second, two thirds of it.
     expect(await now(raised[1])).toBe('60.000');
+    // Billed again, it is what two people approved and not a fils more.
+    const again = await o.done<TestInvoice>('/invoices', body[1]);
+    await o.done('/commission/entries', { policyId }, books);
+    expect(await amountNow()).toBe('90.000');
+    expect(await now(again)).toBe('60.000');
     expect(await now(raised[0])).toBe('0.000');
   });
 });
