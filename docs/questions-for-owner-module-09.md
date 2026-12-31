@@ -14,7 +14,7 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 
 | # | question | the default built |
 |---|---|---|
-| 4 | The seven working days of art. 19/أ/٢, and the ten free-look days of a life annuity | **Read from the legal-values register; nobody has entered them.** The provider enters each with its article. Until then the statement says that the figure is not entered and shows no due day, so nothing reads as late. |
+| 4 | The seven working days of art. 19/أ/٢, and the ten free-look days of a life annuity | **Read from the legal-values register; nobody has entered them (measured 2026-12-31).** The provider enters each with its article. Until then the statement says that the figure is not entered and shows no due day, so nothing reads as late. |
 | 5 | Are the life-annuity instructions of 2011 still in force beside instructions 9/2026? | **Built as they stand in our copy**: nothing is earned on a life annuity before its free look ends. |
 
 ## Which rate, and when it is earned

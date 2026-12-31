@@ -119,7 +119,11 @@ beforeAll(async () => {
   finance = await userIn(
     app,
     OFFICE,
-    await roleWith(OFFICE, 'FIN', ['invoice.create', 'receipt.record']),
+    await roleWith(OFFICE, 'FIN', [
+      'invoice.create',
+      'invoice.cancel',
+      'receipt.record',
+    ]),
     'm19i-f',
   );
   underwriter = await userIn(app, COMPANY, company.roleId, 'm19i-u');
@@ -682,6 +686,29 @@ describe('item 5 — it lands in the office', () => {
     expect(invoice.commissionAmount).toBeNull();
     expect(invoice.taxAmount.toFixed(3)).toBe('160.000');
     expect(invoice.feesAmount.toFixed(3)).toBe('25.000');
+    // Cancelled, it waits with finance again with the company's figures already there.
+    await go
+      .post(`/invoices/${invoice.id}/cancellation`, finance, {
+        reason: 'صدرت الفاتورة بتاريخ استحقاق خطأ',
+      })
+      .expect(was201);
+    const waiting = await go
+      .get('/invoices/policies-to-invoice', finance)
+      .expect(200);
+    expect(JSON.stringify(waiting.body)).toContain('1185');
+    // What finance types is not what the invoice carries: the company stated it.
+    const raised = await go
+      .post('/invoices', finance, {
+        policyId: invoice.policyId,
+        dueDate: inDays(30),
+        taxAmount: '1.000',
+        feesAmount: '1.000',
+      })
+      .expect(was201);
+    expect(raised.body).toMatchObject({
+      taxAmount: '160.000',
+      feesAmount: '25.000',
+    });
   });
 });
 

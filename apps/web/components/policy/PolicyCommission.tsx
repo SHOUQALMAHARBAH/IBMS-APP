@@ -255,7 +255,7 @@ export function PolicyCommission({
                   : null,
               ]}
             />
-            {/* Who both requested and approved it, where one person did (decision 113). */}
+            {/* Who both requested and approved it, where one person did. */}
             {entry.isManualOverride ? (
               <CombinedDutyOnRecord
                 act={entry.combinedDutyAct}

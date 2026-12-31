@@ -1,5 +1,5 @@
 -- MODULE 9 — COMMISSION IS A DEBT OF THE INSURER TO THE OFFICE (CBJ Instructions 9/2026, art. 16/ي/٣ and ٧,
--- 17/د, 19/أ/٢ to ٤; decisions 4, 9 and 10 of 9 October, 205, 225, 241/2, 244/6).
+-- 17/د, 19/أ/٢ to ٤; rulings (4), (9) and (10) of 9 October, decisions 205, 225, 241/2, 244/6).
 
 -- ════════ (1) The day a policy was issued ════════════════════════════════════════════════════════
 -- The rate in force on THIS day governs, whatever changes afterwards. Until now the day the cover begins

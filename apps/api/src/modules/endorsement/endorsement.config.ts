@@ -71,10 +71,6 @@ export const REFUND_APPROVAL_THRESHOLD_JOD = '5000.000';
  */
 export const SHORT_PERIOD_CLIENT_RETURN_PERCENT = '90';
 
-function toDecimal(v: Prisma.Decimal | string): Prisma.Decimal {
-  return v instanceof Prisma.Decimal ? v : new Prisma.Decimal(v);
-}
-
 /** Whole days between two instants (UTC), never negative. */
 function daysBetween(from: Date, to: Date): number {
   const ms = to.getTime() - from.getTime();
