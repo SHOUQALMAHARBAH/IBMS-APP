@@ -89,7 +89,8 @@ const MISSING_DESCRIPTION_BUDGET = 0;
 // 243 -> 249 the same day (module 11): its six new codes carry the catalogue's own English.
 // 249 -> 252 (module 18): its three renewal codes, the same way.
 // 252 -> 261 (module 8): its nine new codes, the same way.
-const CARRIED_ENGLISH_BUDGET = 261;
+// 261 -> 264 (module 17): its three new codes, the same way.
+const CARRIED_ENGLISH_BUDGET = 264;
 
 /**
  * CODES WHOSE ARABIC IS **NOT** THE OWNER'S, and the balance check that stops this list rotting.
@@ -411,6 +412,10 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'dpia-assessment.manage',
   'dpia-assessment.sign',
   'office-data.export',
+  // MODULE 17 (2027-01-04) — three codes for what the customer receives. Register §٧٤.
+  'customer-statement.prepare',
+  'customer-message.read',
+  'customer-statement.schedule.manage',
   // MODULE 18 (2027-01-02) — three codes for renewal. Register §٧١.
   'renewal.window.manage',
   'renewal.notice.record',

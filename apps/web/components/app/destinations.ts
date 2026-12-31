@@ -288,6 +288,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         labelKey: 'navMandates',
         permissions: ['mandate.read'],
       },
+      // Module 17 — every message and paper that went to a customer, and what did not go.
+      {
+        href: '/customer-messages',
+        icon: 'sent-mail',
+        labelKey: 'navCustomerMessages',
+        permissions: ['customer-message.read'],
+      },
       // EITHER code, because the screen serves two audiences and already says so: `crm/page.tsx`
       // deliberately tolerates a 403 on the 360° view — "a role that holds `interaction.log` but not
       // `customer.360-view.read` still logs interactions here". Gated on the read alone, the nav hid the
@@ -422,6 +429,16 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         icon: 'receipt',
         labelKey: 'navInvoices',
         permissions: ['client-accounting.read'],
+      },
+      {
+        // Module 17 — what the customer is given of his own account.
+        href: '/customer-statements',
+        icon: 'statement',
+        labelKey: 'navCustomerStatements',
+        permissions: [
+          'customer-statement.prepare',
+          'customer-statement.schedule.manage',
+        ],
       },
       {
         href: '/client-accounting',

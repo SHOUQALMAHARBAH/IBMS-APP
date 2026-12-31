@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -19,6 +19,8 @@ import {
   userIn,
 } from './utils/gate-fixture';
 import { paidAtOnce } from './utils/instalments';
+import { giveContact, TestMailbox } from './utils/mailbox';
+import { jordanDay } from './utils/transfer';
 
 /**
  * MODULE 15 ITEM 14 — NO TIPPING OFF (AML Instructions 2/2016 art. 16/ج), PROVED SURFACE BY SURFACE.
@@ -712,6 +714,8 @@ const EXPORTER_CODES = [
   'regulator-submission.read',
   'training.read',
   'brokerage-statement.read',
+  'customer-statement.prepare',
+  'customer-message.read',
 ] as const;
 
 type StepUpActor = Actor & { totpSecret: string };
@@ -1033,6 +1037,56 @@ describe('module 12 leftovers, item 4 — every export, printable file and downl
     refused(`/policies/${policyId}/certificate`, exporter, 422, /LICEN/));
   it('GET /invoices/:id/document — the planted customer’s invoice', () =>
     isPdf(`/invoices/${invoiceId}/document`, exporter));
+  it('MODULE 17 — the planted customer’s statement of account: prepared, read, printed, sent and opened by himself, and nothing of the report in any of it', async () => {
+    const mailbox = new TestMailbox(app);
+    try {
+      await mailbox.connect(OFFICE_A);
+      await giveContact(app, OFFICE_A, customerId, owner.userId, {
+        email: 'planted@example.test',
+        number: '77774567',
+      });
+      const post = (path: string, body: object) =>
+        http().post(path).set(bearer(exporter.accessToken)).send(body);
+      const made = await post('/customer-statements', {
+        customerId,
+        from: jordanDay(-30),
+        to: jordanDay(),
+      });
+      expect(made.status, JSON.stringify(made.body)).toBe(201);
+      const { id } = made.body as { id: string };
+      const sent = await post(`/customer-statements/${id}/send`, {});
+      expect(sent.status, JSON.stringify(sent.body)).toBe(200);
+      for (const path of [
+        '/customer-statements',
+        `/customer-statements?customerId=${customerId}`,
+        `/customer-statements/${id}`,
+        '/customer-messages',
+        `/customer-messages?customerId=${customerId}`,
+      ]) {
+        const res = await get(path, exporter).expect(200);
+        expect(JSON.stringify(res.body)).toContain(CUSTOMER_NAME);
+        expect(leaks(JSON.stringify(res.body)), path).toEqual([]);
+      }
+      await isPdf(`/customer-statements/${id}/file?large=false`, exporter);
+      await isPdf(`/customer-statements/${id}/file?large=true`, exporter);
+      // What he himself is handed: the message, and what its link opens.
+      expect(leaks(JSON.stringify(mailbox.outbox))).toEqual([]);
+      const token = mailbox.token('/customer-page/statement');
+      const view = (step: string, body: object) =>
+        http().post(`/customer-page/statement/${step}`).send(body).expect(200);
+      const opened = await view('open', { token });
+      const read = await view('view', { token, digits: '4567' });
+      expect(JSON.stringify(read.body)).toContain(CUSTOMER_NAME);
+      expect(leaks(JSON.stringify([opened.body, read.body]))).toEqual([]);
+      const { files } = read.body as { files: Record<string, string> };
+      for (const paper of Object.values(files))
+        expect(leaks(Buffer.from(paper, 'base64').toString('latin1'))).toEqual(
+          [],
+        );
+    } finally {
+      vi.restoreAllMocks();
+    }
+  }, 120_000);
   it('GET /complaint-mechanism/page — the office’s printable complaints page', () =>
     isPdf('/complaint-mechanism/page', exporter));
 

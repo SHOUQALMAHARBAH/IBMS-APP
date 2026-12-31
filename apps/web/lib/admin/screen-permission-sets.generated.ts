@@ -198,6 +198,26 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'privacy-notice.read',
     ],
   },
+  '/customer-messages': {
+    labelKey: 'navCustomerMessages',
+    codes: [
+      'claim.read',
+      'customer-message.read',
+      'customer-statement.prepare',
+      'mandate.read',
+      'policy.read',
+      'privacy-notice.notify',
+    ],
+  },
+  '/customer-statements': {
+    labelKey: 'navCustomerStatements',
+    codes: [
+      'customer-statement.prepare',
+      'customer-statement.schedule.manage',
+      'customer.360-view.read',
+      'email.integration.read',
+    ],
+  },
   '/customers': {
     labelKey: 'navCustomers',
     codes: [
@@ -208,6 +228,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'complaint.log',
       'consent.manage',
       'cross-sell.read',
+      'customer-statement.prepare',
       'customer.360-view.read',
       'customer.all-owners.read',
       'customer.create',

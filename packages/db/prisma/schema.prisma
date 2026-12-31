@@ -713,6 +713,10 @@ model Organization {
   companyPolicyDrafts                 CompanyPolicyDraft[]
   companyChangeDrafts                 CompanyChangeDraft[]
   customerMessages                    CustomerMessage[]
+  customerStatements                  CustomerStatement[]
+  customerStatementLinks              CustomerStatementLink[]
+  customerStatementHandOvers          CustomerStatementHandOver[]
+  customerChannelConsents             CustomerChannelConsent[]
   companyReceipts                     CompanyReceipt[]
   companyQuotationDrafts              CompanyQuotationDraft[]
   companyRequestNotes                 CompanyRequestNote[]
@@ -2444,6 +2448,8 @@ model Customer {
   mandateWarnings            MandateWarning[]
   privacyNoticeDeliveries    PrivacyNoticeDelivery[]
   customerMessages           CustomerMessage[]
+  statements                 CustomerStatement[]
+  channelConsents            CustomerChannelConsent[]
 
   // MODULE 7
   moneyMovements MoneyMovement[]
@@ -12725,6 +12731,107 @@ model CompanyChangeDraft {
   @@index([gatePolicyId])
 }
 
+/// MODULE 17 items 2 to 5 — one statement of account that was prepared for a customer: whose, for which
+/// days, in which language, and what stood in it then. Built from the movements of money when it is
+/// prepared, and never rewritten: what he opens is what the employee saw. ⛔ No commission and no
+/// internal note is in it.
+model CustomerStatement {
+  id                  String             @id @default(uuid())
+  organizationId      String             @default(dbgenerated())
+  organization        Organization       @relation(fields: [organizationId], references: [id])
+  customerId          String
+  customer            Customer           @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  periodFrom          DateTime           @db.Date
+  periodTo            DateTime           @db.Date
+  language            LanguagePreference
+  largeType           Boolean            @default(false)
+  /// The statement itself, as JSON. NULL once the customer was erased.
+  contentEnc          String? // -- ENCRYPT
+  /// Prepared by the office's own schedule, never twice for one customer and one period.
+  scheduled           Boolean            @default(false)
+  preparedByUserId    String
+  preparedByNameShown String
+  createdAt           DateTime           @default(now())
+
+  links     CustomerStatementLink[]
+  handOvers CustomerStatementHandOver[]
+
+  @@index([organizationId, createdAt])
+  @@index([customerId])
+}
+
+/// MODULE 17 item 5 — the link a statement is opened by, under module 4's rules: only its hash is kept,
+/// it expires, five wrong answers close it, and it opens the statement once.
+model CustomerStatementLink {
+  id             String                            @id @default(uuid())
+  organizationId String                            @default(dbgenerated())
+  organization   Organization                      @relation(fields: [organizationId], references: [id])
+  statementId    String
+  statement      CustomerStatement                 @relation(fields: [statementId], references: [id], onDelete: Restrict)
+  tokenHash      String                            @unique
+  expiresAt      DateTime
+  wrongAttempts  Int                               @default(0)
+  closedAt       DateTime?
+  closeReason    CustomerStatementLinkCloseReason?
+  createdAt      DateTime                          @default(now())
+
+  @@index([organizationId])
+  @@index([statementId])
+}
+
+enum CustomerStatementLinkCloseReason {
+  OPENED
+  REPLACED
+  WRONG_ATTEMPTS
+}
+
+/// MODULE 17 item 4 — the employee downloaded it and gave it to the customer himself: how, and when.
+model CustomerStatementHandOver {
+  id                  String             @id @default(uuid())
+  organizationId      String             @default(dbgenerated())
+  organization        Organization       @relation(fields: [organizationId], references: [id])
+  statementId         String
+  statement           CustomerStatement  @relation(fields: [statementId], references: [id], onDelete: Restrict)
+  handedOn            DateTime           @db.Date
+  channel             ClaimNoticeChannel
+  recordedByUserId    String
+  recordedByNameShown String
+  recordedAt          DateTime           @default(now())
+
+  @@index([organizationId, recordedAt])
+  @@index([statementId])
+}
+
+/// MODULE 17 item 4 («قرارات ٩ تشرين الأول» رقم ٤٤) — the customer agreed that the office writes to him
+/// by this channel. A scheduled sending asks for it. Withdrawn, the row stays with the day it ended.
+model CustomerChannelConsent {
+  id                   String             @id @default(uuid())
+  organizationId       String             @default(dbgenerated())
+  organization         Organization       @relation(fields: [organizationId], references: [id])
+  customerId           String
+  customer             Customer           @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  channel              ClaimNoticeChannel
+  givenOn              DateTime           @db.Date
+  /// How he said it.
+  takenBy              ConsentChannel
+  recordedByUserId     String
+  recordedByNameShown  String
+  recordedAt           DateTime           @default(now())
+  withdrawnOn          DateTime?          @db.Date
+  withdrawnByUserId    String?
+  withdrawnByNameShown String?
+
+  @@index([organizationId])
+  @@index([customerId, channel])
+}
+
+/// MODULE 17 item 4 — how often the office sends its customers their statement by itself.
+enum StatementSchedule {
+  OFF
+  MONTHLY
+  QUARTERLY
+}
+
 /// MODULE 17 (owner decision 247/3, and item 7) — every message to a customer, written «قيد الإرسال»
 /// before it leaves. One whose result was never written may have reached him, and is asked about before it
 /// is sent again. ⛔ No address and no text: who, what about, when, and what became of it.
@@ -13682,6 +13789,9 @@ model OfficeRegulatorySetting {
   /// MODULE 11 item 13 — the office's own choice for the export of its data.
   dataExportFormat                 OfficeExportFormat @default(EXCEL)
   dataExportAvailableDays          Int                @default(30)
+  /// MODULE 17 item 4 — the office's own choice, and since when. Off until it chooses.
+  statementSchedule                StatementSchedule  @default(OFF)
+  statementScheduleSetAt           DateTime?
   updatedByUserId                  String?
   updatedAt                        DateTime           @updatedAt
 }

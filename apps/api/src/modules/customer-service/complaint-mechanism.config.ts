@@ -12,6 +12,7 @@
  * And an office that has not entered its own complaints contact gets a sentence that SAYS so —
  * never an empty line that reads as if nothing were missing.
  */
+import { ltrIsolate } from '../document-generation/document-html.util';
 
 export interface ComplaintsContact {
   name: string | null;
@@ -60,8 +61,8 @@ const AR = {
   officeHow:
     'تُقدَّم الشكوى إلى المكتب حضورياً أو بالهاتف أو كتابةً، فتُقيَّد في سجلّ الشكاوى برقمٍ متسلسل ويُسلَّم صاحبُها إشعاراً باستلامها.',
   contactName: (v: string) => `المسؤول عن الشكاوى: ${v}`,
-  contactPhone: (v: string) => `الهاتف: ${v}`,
-  contactEmail: (v: string) => `البريد الإلكتروني: ${v}`,
+  contactPhone: (v: string) => `الهاتف: ${ltrIsolate(v)}`,
+  contactEmail: (v: string) => `البريد الإلكتروني: ${ltrIsolate(v)}`,
   contactAddress: (v: string) => `العنوان: ${v}`,
   contactMissing: 'لم يُدخِل المكتب بعدُ جهة الاتصال الخاصة بالشكاوى.',
   insurer: 'ثانياً: لدى شركة التأمين',

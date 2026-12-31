@@ -1855,3 +1855,125 @@ form[data-saves-with-paper='true'] [data-wizard-controls] {
 body:has(form[data-saves-with-paper='true']) {
   overflow-x: clip;
 }
+
+/*
+ * MODULE 17 — THE STATEMENT OF ACCOUNT, ON THE CUSTOMER'S PAGE AND ON THE EMPLOYEE'S SCREEN.
+ *
+ * Every measure is in `em` of the sheet, so large type is one figure and nothing in it stays small; and
+ * the width that turns rows into cards is in `em` too, so it is reached earlier in large type and at
+ * 200% than in the ordinary one. ⛔ No text here is lighter than the secondary ink: art. 7 of
+ * Instructions 12/2018 asks for contrast, and the page is checked for it.
+ */
+[data-statement] {
+  container-type: inline-size;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+}
+[data-statement='large'] {
+  font-size: 1.375rem;
+}
+[data-statement] p {
+  margin: 0;
+}
+[data-statement] [data-quiet] {
+  color: var(--ink-secondary);
+  font-size: 0.9333em;
+}
+[data-statement] :is(h1, h2, h3, h4) {
+  margin: 1.4em 0 0.4em;
+  line-height: 1.4;
+}
+[data-statement] h4 {
+  margin-block-start: 0.9em;
+}
+[data-statement] header :is(h1, h2) {
+  font-size: 1.5em;
+}
+[data-statement] section > :is(h2, h3) {
+  font-size: 1.2em;
+}
+[data-statement] section :is(div, section) > :is(h3, h4) {
+  font-size: 1em;
+}
+[data-statement] table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block-end: 0.8em;
+}
+[data-statement] caption {
+  padding-block: 0.4em;
+  text-align: start;
+  font-weight: var(--weight-semibold);
+}
+[data-statement] :is(th, td) {
+  padding: 0.5em 0.6em;
+  border: 1px solid var(--border-default);
+  text-align: start;
+  font-weight: 400;
+  vertical-align: top;
+}
+[data-statement] thead th {
+  background: var(--surface-sunken);
+  font-weight: var(--weight-semibold);
+}
+[data-statement] td[data-numeric] {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: start;
+}
+[data-statement] [data-statement-summary] td {
+  width: 40%;
+}
+[data-statement] [data-strong] :is(th, td) {
+  background: var(--info-bg);
+  font-weight: var(--weight-bold);
+}
+@container (max-width: 46em) {
+  [data-statement-rows] :is(caption, tbody, tr, th, td) {
+    display: block;
+  }
+  [data-statement-rows],
+  [data-statement-rows] thead {
+    display: block;
+  }
+  /* Kept for a screen reader; each value carries its own head beside it for everybody else. */
+  [data-statement-rows] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-statement-rows] tbody tr {
+    margin-block-end: 0.8em;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+  [data-statement] [data-statement-rows] tbody :is(th, td) {
+    border: 0;
+    border-block-end: 1px solid var(--border-subtle);
+  }
+  [data-statement] [data-statement-rows] tbody th {
+    background: var(--surface-sunken);
+    font-weight: var(--weight-semibold);
+  }
+  [data-statement] [data-statement-rows] tbody td {
+    /* A figure's cell is left to right in a table; here it holds its head too, on the reader's side. */
+    direction: inherit;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1em;
+  }
+  [data-statement] [data-statement-rows] tbody td:last-child {
+    border-block-end: 0;
+  }
+  [data-statement-rows] tbody td::before {
+    content: attr(data-head);
+    color: var(--ink-secondary);
+    unicode-bidi: isolate;
+  }
+}

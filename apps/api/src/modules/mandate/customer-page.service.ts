@@ -1,30 +1,12 @@
-import {
-  HttpStatus,
-  Injectable,
-  Logger,
-  UnprocessableEntityException,
-  HttpException,
-} from '@nestjs/common';
-import { refusal } from '../../common/domain-refusal-codes';
-import { OrgContextService } from '../../common/org-context/org-context.service';
-import { SYSTEM_ACCOUNT_EMAIL } from '../../common/org-context/per-organization.runner';
+import { Injectable, Logger } from '@nestjs/common';
 import {
   MandateRepository,
   type MandateLinkRow,
 } from '../../repositories/mandate.repository';
-import { OrganizationRepository } from '../../repositories/organization.repository';
-import { UserRepository } from '../../repositories/user.repository';
 import { AuditService } from '../audit/audit.service';
-import { TokenService } from '../auth/services/token.service';
 import { ComplaintMechanismService } from '../customer-service/complaint-mechanism.service';
-import { organizationMayBeEntered } from '../provider/organization-standing.config';
-import { EncryptionService } from '../security/encryption.service';
-import { identityFieldOf, identityTail, sameTail } from './customer-identity';
-import {
-  MAX_WRONG_ATTEMPTS,
-  canBeWithdrawn,
-  mandateState,
-} from './mandate.config';
+import { CustomerLinkGate } from './customer-link.gate';
+import { canBeWithdrawn, mandateState } from './mandate.config';
 import { MandateLinkService } from './mandate-link.service';
 
 interface OpenLink {
@@ -37,11 +19,8 @@ interface OpenLink {
 /**
  * PART 2 — the customer's own page, the first one a person outside the office opens.
  *
- *  - The office comes from the token, by its hash, and from nothing else. Everything after that one
- *    read runs inside that office, so a token of one office reaches no row of another.
- *  - A token that is unknown, expired, used, closed or replaced gets ONE answer. It never says which,
- *    and never whether a customer exists.
- *  - Before the digits are right the page is told the office's name and nothing else.
+ * What the link must be is `CustomerLinkGate`'s.
+ * Before the digits are right the page is told the office's name and nothing else.
  */
 @Injectable()
 export class CustomerPageService {
@@ -50,61 +29,22 @@ export class CustomerPageService {
   constructor(
     private readonly rows: MandateRepository,
     private readonly links: MandateLinkService,
-    private readonly tokens: TokenService,
-    private readonly encryption: EncryptionService,
-    private readonly organizations: OrganizationRepository,
-    private readonly users: UserRepository,
-    private readonly orgContext: OrgContextService,
+    private readonly gate: CustomerLinkGate,
     private readonly audit: AuditService,
     private readonly complaints: ComplaintMechanismService,
   ) {}
 
-  private notUsable(): HttpException {
-    return new HttpException(
-      refusal(
-        'CUSTOMER_LINK_NOT_USABLE',
-        'This link no longer works. Ask the office for a new one.',
-      ),
-      HttpStatus.GONE,
-    );
-  }
-
-  private async inOffice<T>(
+  private inOffice<T>(
     token: string,
     work: (open: OpenLink) => Promise<T>,
   ): Promise<T> {
-    const hash = this.tokens.hash(token);
-    const found = await this.orgContext.runUnscoped('customer-link', () =>
-      this.rows.findOfficeOfToken(hash),
+    return this.gate.inOffice(
+      token,
+      this.rows,
+      usable,
+      ({ link, systemUserId }) =>
+        work({ link, officeName: link.mandate.officeNameShown, systemUserId }),
     );
-    if (found === null) throw this.notUsable();
-    return this.orgContext.runAs(found.organizationId, async () => {
-      const office = await this.organizations.findById(found.organizationId);
-      const link = await this.rows.findLink(found.id);
-      if (
-        office === null ||
-        !organizationMayBeEntered(office.status) ||
-        link === null ||
-        !usable(link, new Date())
-      ) {
-        throw this.notUsable();
-      }
-      const system = await this.users.findByEmailInOrganization(
-        found.organizationId,
-        SYSTEM_ACCOUNT_EMAIL,
-      );
-      if (system === null) {
-        this.logger.error(
-          `Organization ${found.organizationId} has no system account, so a customer's act cannot be recorded.`,
-        );
-        throw this.notUsable();
-      }
-      return work({
-        link,
-        officeName: link.mandate.officeNameShown,
-        systemUserId: system.id,
-      });
-    });
   }
 
   /** Before the digits: whose page this is, and nothing about the customer. */
@@ -149,7 +89,7 @@ export class CustomerPageService {
 
   answer(token: string, digits: string, answer: 'AGREE' | 'DISAGREE') {
     return this.inOffice(token, async (open) => {
-      if (open.link.purpose !== 'CONFIRM') throw this.notUsable();
+      if (open.link.purpose !== 'CONFIRM') throw this.gate.notUsable();
       await this.prove(open, digits);
       const agreed = answer === 'AGREE';
       await this.act(
@@ -166,7 +106,7 @@ export class CustomerPageService {
 
   withdraw(token: string, digits: string) {
     return this.inOffice(token, async (open) => {
-      if (open.link.purpose !== 'WITHDRAW') throw this.notUsable();
+      if (open.link.purpose !== 'WITHDRAW') throw this.gate.notUsable();
       await this.prove(open, digits);
       await this.act(open, 'WITHDRAWN_BY_CUSTOMER');
       return {
@@ -200,7 +140,7 @@ export class CustomerPageService {
   ): Promise<void> {
     const { link } = open;
     const written = await this.rows.customerActs(link.id, link.mandateId, kind);
-    if (!written) throw this.notUsable();
+    if (!written) throw this.gate.notUsable();
     try {
       await this.audit.record({
         userId: open.systemUserId,
@@ -243,63 +183,23 @@ export class CustomerPageService {
     }
   }
 
-  /** ITEM 7 — four characters, five attempts, and the office is told when they run out. */
-  private async prove(open: OpenLink, digits: string): Promise<void> {
+  private prove(open: OpenLink, digits: string): Promise<void> {
     const { link, systemUserId } = open;
-    if (!(await this.rows.spendAttempt(link.id, MAX_WRONG_ATTEMPTS))) {
-      throw this.notUsable();
-    }
-    let tail: string | null;
-    try {
-      tail = await this.tailOf(link, systemUserId);
-    } catch (error) {
-      // A fault of ours is not a wrong answer of his.
-      await this.rows.returnAttempt(link.id);
-      throw error;
-    }
-    if (tail !== null && sameTail(digits, tail)) {
-      await this.rows.returnAttempt(link.id);
-      return;
-    }
-    const { closedNow, left } = await this.rows.wrongAttempt(
-      link.id,
-      MAX_WRONG_ATTEMPTS,
-    );
-    if (closedNow) {
-      await this.audit.record({
-        userId: systemUserId,
-        action: 'UPDATE',
-        entityType: 'MandateLink',
-        entityId: link.id,
-        afterValue: { closed: 'WRONG_ATTEMPTS', mandateId: link.mandateId },
-      });
-    }
-    if (left === 0) throw this.notUsable();
-    throw new UnprocessableEntityException(
-      refusal(
-        'CUSTOMER_LINK_DIGITS_WRONG',
-        'These are not the last four characters of the number registered at the office.',
-        { العدد: left },
-      ),
-    );
-  }
-
-  private async tailOf(
-    link: MandateLinkRow,
-    systemUserId: string,
-  ): Promise<string | null> {
-    const { customer } = link.mandate;
-    const field = identityFieldOf(customer);
-    if (field === null) return null;
-    if (field.kind === 'PLAIN') return identityTail(field.value);
-    return identityTail(
-      await this.encryption.decrypt('pii', field.value, {
-        userId: systemUserId,
-        entityType: 'Customer',
-        entityId: customer.id,
-        field: field.field,
-      }),
-    );
+    return this.gate.prove({
+      store: this.rows,
+      linkId: link.id,
+      customer: link.mandate.customer,
+      digits,
+      systemUserId,
+      onClosed: () =>
+        this.audit.record({
+          userId: systemUserId,
+          action: 'UPDATE',
+          entityType: 'MandateLink',
+          entityId: link.id,
+          afterValue: { closed: 'WRONG_ATTEMPTS', mandateId: link.mandateId },
+        }),
+    });
   }
 }
 

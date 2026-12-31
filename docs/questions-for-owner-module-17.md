@@ -11,3 +11,21 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 3 | A transfer covers an amount older than the system. What stands where the policy number goes? | **Its old reference if one was written, and otherwise «مبلغ أقدم من هذا النظام».** |
 | 4 | Does the company see why the office closed a difference? | **No.** The reason is the office's own record. |
 | 5 | The company typed the same amount by hand before it confirmed the transfer. | **The confirmation is refused and names the policy**, so the typed one is withdrawn first and the money is not recorded twice. |
+
+## The company's own notices and papers (decision 247/1, 4, 5)
+
+| # | question | the default built |
+|---|---|---|
+| 6 | With the second person turned on, does a company's refusal of a request also wait for him? | **No.** A refusal goes out at once; only a change and a cancellation wait. |
+| 7 | An insurance company's unsaved paper: may the company change the seven days and the two days before? | **No.** The two figures are the same for every company; only an office has a row of its own. |
+
+## The statement of account and its link
+
+| # | question | the default built |
+|---|---|---|
+| 8 | Is claim money the office received for him shown on the statement? | **No.** The statement is of premiums, refunds and what is kept for him. Claim money has its own paper. |
+| 9 | A debt the office closed without collecting: what does he read? | **«غير مدفوعة»**, with what is left. It is never shown as paid, and the office's reason is not on it. |
+| 10 | He opened the link once and wants to read it again. | **The office sends a new link.** Before he opens it he is told that it opens once, and he can download both sizes from the same reading. |
+| 11 | Does sending by hand also need his recorded consent to e-mail? | **No.** Only the scheduled sending asks for it, as the brief says. The screen shows whether he agreed. |
+| 12 | A scheduled statement did not leave. Is it sent again by itself? | **No.** It stands in «ما أُرسل للعملاء» as «لم يُرسَل», and a person sends it. |
+| 13 | How often may the office's own schedule run? | **Every month or every three months**, each for the whole period that ended. It is off until the office chooses. |

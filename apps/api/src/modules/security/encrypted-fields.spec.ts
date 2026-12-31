@@ -75,6 +75,8 @@ describe('ENCRYPTED_FIELDS — the exact Part 10.2 field map', () => {
       OrganizationEmailIntegration: ['oauthRefreshTokenEnc'],
       // Module 8 item 1 — the trust account's IBAN; the screen shows its last four characters.
       TrustAccount: ['ibanEnc'],
+      // Module 17 — a statement is a picture of the customer's money, kept as it was given to him.
+      CustomerStatement: ['contentEnc'],
     });
   });
 });

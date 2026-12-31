@@ -153,6 +153,37 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
+/**
+ * MODULE 17 ITEM 3 — A PAGE THAT IS READ IN THE LANGUAGE OF THE CUSTOMER'S FILE, whatever this device
+ * was last used in. ⛔ It changes no preference and stores nothing: the page has no account behind it.
+ */
+export function ReadIn({
+  language,
+  children,
+}: {
+  language: Language;
+  children: ReactNode;
+}) {
+  const outer = useLanguage();
+  const value = useMemo<LanguageContextValue>(
+    () => ({
+      ...outer,
+      language,
+      t: (key, params) => translate(language, key, params),
+      tPlural: (key, count, params) =>
+        translatePlural(language, key, count, params),
+    }),
+    [outer, language],
+  );
+  return (
+    <LanguageContext.Provider value={value}>
+      <div lang={language.toLowerCase()} dir={language === 'AR' ? 'rtl' : 'ltr'}>
+        {children}
+      </div>
+    </LanguageContext.Provider>
+  );
+}
+
 export function useLanguage(): LanguageContextValue {
   const ctx = useContext(LanguageContext);
   if (!ctx) throw new Error('useLanguage must be used within a LanguageProvider');

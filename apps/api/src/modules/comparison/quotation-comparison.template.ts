@@ -1,5 +1,5 @@
 import {
-  DOCUMENT_BASE_CSS,
+  documentPage,
   escapeHtml,
   formatDocumentBiPeriod,
   formatDocumentDate,
@@ -135,8 +135,8 @@ function scoreCell(value: { toString(): string } | null): string {
 
 function supersededTag(lang: 'en' | 'ar'): string {
   return lang === 'ar'
-    ? ' <span style="opacity:0.6;font-size:0.8em">(نسخة سابقة)</span>'
-    : ' <span style="opacity:0.6;font-size:0.8em">(superseded)</span>';
+    ? ' <span class="superseded">(نسخة سابقة)</span>'
+    : ' <span class="superseded">(superseded)</span>';
 }
 
 function renderRow(
@@ -177,7 +177,10 @@ function renderRow(
   const printed = showCommission
     ? cells
     : cells.filter((_, i) => i !== COMMISSION_COLUMN[lang]);
-  return `<tr>${printed.map((c) => `<td>${c}</td>`).join('')}</tr>`;
+  // The company is the row's own name, so every figure is read with whose it is.
+  return `<tr>${printed
+    .map((c, i) => (i === 0 ? `<th scope="row">${c}</th>` : `<td>${c}</td>`))
+    .join('')}</tr>`;
 }
 
 /**
@@ -288,7 +291,7 @@ function renderSection(
       <h1>${title}</h1>
       <p class="meta">${formatDocumentDate(new Date(), lang)}</p>
       <table>
-        ${metaRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join('')}
+        ${metaRows.map(([k, v]) => `<tr><th scope="row">${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join('')}
       </table>
       ${body
         .split('\n')
@@ -296,7 +299,7 @@ function renderSection(
         .map((line) => `<p>${escapeHtml(line)}</p>`)
         .join('')}
       <table>
-        <tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr>
+        <tr>${headers.map((h) => `<th scope="col">${escapeHtml(h)}</th>`).join('')}</tr>
         ${data.rows.map((r) => renderRow(r, lang, showCommission)).join('')}
       </table>
       ${
@@ -335,14 +338,12 @@ export function buildQuotationComparisonHtml(
       ? `${renderSection(data, 'ar', showCommission)}<div class="page-break"></div>${renderSection(data, 'en', showCommission)}`
       : renderSection(data, language === 'AR' ? 'ar' : 'en', showCommission);
 
-  return `<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<style>${DOCUMENT_BASE_CSS}
-  table:last-of-type th, table:last-of-type td { font-size: 12px; }
-</style>
-</head>
-<body>${sections}</body>
-</html>`;
+  return documentPage({
+    language,
+    body: sections,
+    css: `
+  table:last-of-type th, table:last-of-type td { font-size: 0.75rem; }
+  .superseded { color: #555; font-size: 0.8em; }
+`,
+  });
 }

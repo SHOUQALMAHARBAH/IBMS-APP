@@ -1,5 +1,5 @@
 import {
-  DOCUMENT_BASE_CSS,
+  documentPage,
   escapeHtml,
   formatDocumentDate,
   formatDocumentMoney,
@@ -257,7 +257,7 @@ function renderSection(
       <p class="meta">${formatDocumentDate(new Date(), lang)}</p>
       <p>${escapeHtml(certifyText)}</p>
       <table>
-        ${metaRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}
+        ${metaRows.map(([k, v]) => `<tr><th scope="row">${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}
       </table>
       ${body
         .split('\n')
@@ -297,17 +297,10 @@ export function buildCertificateOfInsuranceHtml(
    * issued certificate's BYTES IN THE DATABASE until a storage service exists, so eight kilobytes
    * a certificate is storage this product pays for on every download, for a semibold line.
    */
-  const css = `${DOCUMENT_BASE_CSS}
-  .issuer { font-size: 15px; margin: 0 0 2px; }
-  .issuer-licence { color: #555; font-size: 13px; margin: 0; }
+  const css = `
+  .issuer { font-size: 0.9375rem; margin: 0 0 2px; }
+  .issuer-licence { color: #555; font-size: 0.8125rem; margin: 0; }
 `;
 
-  return `<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<style>${css}</style>
-</head>
-<body>${sections}</body>
-</html>`;
+  return documentPage({ language, body: sections, css });
 }

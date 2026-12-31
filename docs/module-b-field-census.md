@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 782 |
-| distinct fields | 570 |
-| decided `pick-list ✓` (done) | 194 |
+| text controls on screens | 787 |
+| distinct fields | 573 |
+| decided `pick-list ✓` (done) | 196 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 374 |
+| decided `free text` | 375 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -54,7 +54,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `cdDecisionLabel` | pick-list ✓ | components/client-decision/ClientDecisionSection | already a pick-list, fed from data |
 | `cdEvidenceTypeLabel` | pick-list ✓ | components/client-decision/ClientDecisionSection | already a pick-list, fed from data |
 | `cdNotesLabel` | free text | components/client-decision/ClientDecisionSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
-| `channel` | pick-list ✓ | components/pdpl/PrivacyNoticeDeliveryPane | already a pick-list, fed from data |
+| `channel` | pick-list ✓ | components/customer-statement/StatementForms · components/pdpl/PrivacyNoticeDeliveryPane | already a pick-list, fed from data |
 | `claGroupBy` | pick-list ✓ | /claims-analytics | already a pick-list, fed from data |
 | `claimCauseCategoryLabel` | pick-list ✓ | components/claim/NotifyClaimForm | 7g — the reporting CATEGORY beside the narrative, read from `GET /reference-data/loss-causes`. ⚠️ OPTIONAL where the narrative is required, which is the right way round: a required category would turn a reporting convenience into a reason a loss cannot be notified at all |
 | `claimLocationLabel` | free text | components/claim/NotifyClaimForm | a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that ask for one, and an address field that forced a governorate would lose the rest of it |
@@ -116,7 +116,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `declaredActsFilterArticle` | pick-list ✓ | /declared-acts | already a pick-list, fed from data |
 | `declaredValue` | free text | components/risk-profile/RiskSurvey | one asset of a risk survey: its insured value and yearly profit in dinars, its months of indemnity, its number of vehicles and the office's own words describing it |
 | `description` | free text | components/risk-profile/RiskSurvey | one asset of a risk survey: its insured value and yearly profit in dinars, its months of indemnity, its number of vehicles and the office's own words describing it |
-| `digits` | free text | /customer-page | the last four characters of the customer's own identity number, asked on the page he opens. Offering them would answer the question that opens the page |
+| `digits` | free text | components/customer-page/CustomerLinkGate | the last four characters of the customer's own identity number, asked on the page he opens. Offering them would answer the question that opens the page |
 | `disclosureText` | free text | components/recommendation/RecommendationSection | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
 | `docColClassification` | pick-list ✓ | /documents | already a pick-list, fed from data |
 | `dpiaSubjectLabel` | free text | /dpia-screenings | a free description of what is being transferred, written by the person approving it — the PDPL record exists to capture a judgement in words, and a list of transfers somebody thought of first is the opposite of that |
@@ -161,6 +161,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `endorsementPremiumUnsigned` | free text | components/policy/EndorsementRequestPanel | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `escalateReason` | free text | components/screening/ScreeningCasePanel | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
 | `escalateTo` | pick-list ✓ | components/screening/ScreeningCasePanel | already a pick-list, fed from data |
+| `every` | pick-list ✓ | components/customer-statement/StatementForms | already a pick-list, fed from data |
 | `evidence` | free text | components/staff/OfficerPanel | what proves that a condition of the data-protection officer is met — a certificate, a decision, an identity card. The law names five conditions and no list of proofs. |
 | `evidenceOfSubmissionRef` | free text | /regulatory-compliance | a REFERENCE issued by somebody else's system — a bank's payment reference, an insurer's claim number, a regulator's decision number, a storage locator, the evidence a submission happened. ⛔ A pick-list would need this office to hold the other party's register, which it does not and must not: the value's authority is that it was copied from the document it appears on. |
 | `evidenceRef` | free text | components/client-decision/ClientDecisionSection | a REFERENCE issued by somebody else's system — a bank's payment reference, an insurer's claim number, a regulator's decision number, a storage locator, the evidence a submission happened. ⛔ A pick-list would need this office to hold the other party's register, which it does not and must not: the value's authority is that it was copied from the document it appears on. |
@@ -347,6 +348,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m17CnKind` | pick-list ✓ | components/gate/CompanyNoticeForm | already a pick-list, fed from data |
 | `m17CnMoney` | pick-list ✓ | components/gate/CompanyNoticeForm | already a pick-list, fed from data |
 | `m17CnNumber` | free text | components/gate/CompanyNoticeForm | the number of the endorsement at the insurance company, where it has given it one already: its own numbering, copied from its paper. |
+| `m17StSearch` | free text | /customer-messages · /customer-statements | a search over the statements and the messages already on the page, by the customer's name or number: it narrows a list and stores nothing. |
 | `m17TrArrivedAmount` | free text | components/gate/GateTransfers | the amount an insurance company found in its own bank account (owner decision 247/2): a figure copied from its bank's statement, which no list could hold. |
 | `m18bDpiaOfficerPaperJob` | free text | components/dpia/OfficerRow | the job of an officer from outside the office, copied off the paper he signed. He is not an employee, so none of the office's titles is his. |
 | `m18kFieldAnswer` | pick-list ✓ | components/renewal/RenewalRequestPanel | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
@@ -569,6 +571,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `status` | pick-list ✓ | components/supporting-operations/CbjApprovalPanel | already a pick-list, fed from data |
 | `structure` | pick-list ✓ | /insurers/new | already a pick-list, fed from data |
 | `summary` | free text | components/dpia/OfficerRow · components/dpia/SignRowPanel | what the writer himself says: why serious harm is or is not likely, what a notice said and how it was given (the source names no channel), and the notes and the officer's recommendation on the official form, which prints a line and no list. |
+| `takenBy` | pick-list ✓ | components/customer-statement/StatementForms | already a pick-list, fed from data |
 | `targetPremiumThreshold` | free text | components/recommendation/RecommendationSection | a MONEY figure the person types, in the system's one currency. ⛔ Never a closed set — a premium, an instalment, a sum insured and a threshold are amounts, and the only thing a pick-list could offer is a guess at a round number. ⚠️ Each of these became visible when walk 2 row 14 moved its emptiness check out of a button's `disabled` and onto the box as `required`, which is also what gave it a `name`. |
 | `taxRegistrationNumber` | free text | components/customer/CustomerOnboardingWizard | who a customer is, as his own identity card or commercial register says it: his four names, the company's number, address, business and tax number, and the e-mail he gives. |
 | `tmDetailLabel` | free text | components/compliance/AlertControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |

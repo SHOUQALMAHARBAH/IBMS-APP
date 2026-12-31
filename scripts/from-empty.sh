@@ -312,7 +312,8 @@ say "asserting the structure"
 #   ⚠️ 314 → 323 ON 2026-12-30 (MODULE 8): nine codes for the trust account, cheques, claim money, a
 #   debt closed uncollected and the two declared acts, demo offices only.
 #   ⚠️ 323 → 328 ON 2026-12-30 (MODULE 19 PART 2): five codes of an INSURANCE COMPANY, demo companies only.
-check "permission codes seeded" 328 \
+#   ⚠️ 328 → 331 ON 2026-12-31 (MODULE 17): the statement of account and the list of messages.
+check "permission codes seeded" 331 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
@@ -443,7 +444,7 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # 256 -> 258 (MODULE 19 PART 2): `CompanyPolicyDraft` and `CompanyReceipt`, an insurance company's own.
 # 258 -> 260 (MODULE 17): `CompanyChangeDraft`, a change waiting for the company's second person, and
 # `CustomerMessage`, a message to a customer written before it leaves (owner decision 247).
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 260   "$(psql_scratch "$TENANT_TABLES_SQL")"
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 264   "$(psql_scratch "$TENANT_TABLES_SQL")"
 # 🔴 MODULE 19 ITEM 7 — THE TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
 # office AND the company and is readable by either; nothing else in this database is. So each
 # must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant

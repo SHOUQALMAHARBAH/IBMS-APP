@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 660 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 667 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -52,6 +52,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'cross-sell.detect',
     'cross-sell.read',
     'customer-file.all-owners.read',
+    'customer-message.read',
+    'customer-statement.schedule.manage',
     'customer.360-view.read',
     'customer.all-owners.read',
     'customer.owner.transfer',
@@ -210,6 +212,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'complaint.mechanism.manage',
     'compliance-calendar.manage',
     'conflict-of-interest.disclose',
+    'customer-message.read',
     'customer.360-view.read',
     'customer.all-owners.read',
     'customer.national-id.reveal',
@@ -418,6 +421,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'commission.reconcile',
     'communication.send',
     'complaint.log',
+    'customer-message.read',
+    'customer-statement.prepare',
     'customer.all-owners.read',
     'customer.read',
     'dashboard.financial.view',
@@ -599,6 +604,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'cross-sell.detect',
     'cross-sell.read',
     'customer-import.correct',
+    'customer-message.read',
+    'customer-statement.prepare',
     'customer.360-view.read',
     'customer.create',
     'customer.disability.manage',
@@ -719,7 +726,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 328 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 331 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -867,6 +874,9 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'watchlist.national.import', module: 'compliance-risk', description: "Import the Jordanian national sanctions list by hand from a dated file: upload it with its issue date, read the preview, and publish it. There is no official automatic feed for this list.", scope: 'OFFICE' },
   { code: 'workflow-history.read', module: 'compliance-risk', description: "Read workflow-state transition history for a record", scope: 'OFFICE' },
   { code: 'customer-import.correct', module: 'customer', description: "Correct or drop a refused row of a customer import on screen; a corrected row becomes a customer. Needs customer.create or customer.update beside it", scope: 'OFFICE' },
+  { code: 'customer-message.read', module: 'customer', description: "Read the list of what customers were sent: which message, when, by which channel, by whom, and what failed. The list does not show what a message said.", scope: 'OFFICE' },
+  { code: 'customer-statement.prepare', module: 'customer', description: "Prepare a customer's statement of account for a period, download it in normal or large type, send its link by e-mail, record that it was handed over, and record his consent to e-mail or that he took it back. The statement shows no commission and no other customer.", scope: 'OFFICE' },
+  { code: 'customer-statement.schedule.manage', module: 'customer', description: "Choose whether the office sends statements of account by itself, every month or every quarter. They go only to customers who agreed to receive e-mail, and only from the office's own mailbox.", scope: 'OFFICE' },
   { code: 'customer.all-owners.read', module: 'customer', description: "See any Customer file regardless of which Sales/Relationship Officer owns it (Compliance needs it for KYC; the External Auditor reads across the org by design)", scope: 'OFFICE' },
   { code: 'customer.bulk-import', module: 'customer', description: "Load an office legacy customer file (Part III §7) — a bulk write path, distinct from creating one customer", scope: 'OFFICE' },
   { code: 'customer.disability.manage', module: 'customer', description: "Read and record a customer's disability, and store and open the medical report behind it; every opening is written to the audit trail. It does not permit any other change to the customer's file", scope: 'OFFICE' },
@@ -980,7 +990,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'gate.pricing-mode.declare', module: 'insurer-portal', description: "Declare whether this insurance company prices and approves a quotation with two persons or one. Does not permit pricing or approving.", scope: 'INSURANCE_COMPANY' },
   { code: 'gate.quotation.approve', module: 'insurer-portal', description: "Approve a prepared price so the quotation is sent to the brokerage office, or return it to its preparer with a reason. Does not permit preparing a price.", scope: 'INSURANCE_COMPANY' },
   { code: 'gate.quotation.prepare', module: 'insurer-portal', description: "Prepare the price of a quotation for a request sent to this insurance company and submit it for approval; extend a sent quotation's validity. Does not permit approving it.", scope: 'INSURANCE_COMPANY' },
-  { code: 'gate.receivable.record', module: 'insurer-portal', description: "Record what this insurance company received from a brokerage office for a policy it issued, and withdraw an entry with a reason. Does not permit issuing a policy.", scope: 'INSURANCE_COMPANY' },
+  { code: 'gate.receivable.record', module: 'insurer-portal', description: "Record what this insurance company received from a brokerage office for a policy it issued, withdraw an entry with a reason, and confirm to an office that its transfer arrived or say what differs. Does not permit issuing a policy.", scope: 'INSURANCE_COMPANY' },
   { code: 'gate.renewal-notice.send', module: 'insurer-portal', description: "Send a brokerage office this insurance company's notice of whether it wishes to renew a policy it issued, with its terms. Does not permit issuing a policy.", scope: 'INSURANCE_COMPANY' },
   { code: 'gate.request.handle', module: 'insurer-portal', description: "Handle a request sent to this insurance company: move its state, ask the office for information, write internal notes, decline with a reason. Does not permit preparing or approving a price.", scope: 'INSURANCE_COMPANY' },
   { code: 'gate.request.read', module: 'insurer-portal', description: "Read the requests for quotes sent to this insurance company through the portal, and be notified of a new one. Does not permit moving or pricing a request.", scope: 'INSURANCE_COMPANY' },

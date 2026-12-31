@@ -1,7 +1,8 @@
 import { compareMoney, sumMoney } from '../../common/money.util';
+import { paymentMeansWord } from './payment-means-words';
 import { printedInvoiceNumber, type InvoiceNumberView } from './finance.config';
 import {
-  DOCUMENT_BASE_CSS,
+  documentPage,
   escapeHtml,
   formatDocumentDate,
   formatDocumentMoney,
@@ -106,44 +107,12 @@ export interface InvoiceDocumentData {
   bodyAr: string;
 }
 
-/**
- * 🔴 OWNER DECISION 155 RULING 3 — how the money arrived, in words.
- *
- * The receipt block printed `Receipt.method` AS STORED, so an Arabic invoice handed to a
- * customer said «طريقة الدفع: bank_transfer» — a snake_case database token on a paper. Decision
- * 49's subject, on an outward document.
- *
- * ⚠️ `Receipt.method` IS A FREE STRING, not an enum (`schema.prisma`: `method String?`), and the
- * schema's own comment names four values. So this is a LOOKUP WITH A FALLBACK rather than a
- * total map, and the fallback is the stored value itself (decision 49) — never blank. A FIFTH
- * value renders exactly as it is stored, which is honest: the alternative is a paper that omits
- * how the customer paid.
- *
- * ⚠️ COPIED from `apps/web/lib/i18n/translations/policy.ts`, not imported — separate builds —
- * and `invoice-document.template.spec.ts` asserts these eight strings byte-equal to
- * `financeMethod*` so the two cannot drift. ⛔ Do not reword one half.
- */
-const RECEIPT_METHOD_LABEL: Record<'en' | 'ar', Record<string, string>> = {
-  ar: {
-    bank_transfer: 'تحويل بنكي',
-    cheque: 'شيك',
-    card: 'بطاقة',
-    cash: 'نقد',
-  },
-  en: {
-    bank_transfer: 'Bank transfer',
-    cheque: 'Cheque',
-    card: 'Card',
-    cash: 'Cash',
-  },
-};
-
+/** OWNER DECISION 155 RULING 3 — how the money arrived, in words, and never as it is stored. */
 function receiptMethodLabel(
   method: string | null | undefined,
   lang: 'en' | 'ar',
 ): string {
-  if (!method) return '—';
-  return RECEIPT_METHOD_LABEL[lang][method] ?? method;
+  return method ? paymentMeansWord(method, lang) : '—';
 }
 
 function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
@@ -271,24 +240,24 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
       (receipt) => `
     <h2>${escapeHtml(receiptHeading)}</h2>
     <table>
-      <tr><th>${escapeHtml(lang === 'ar' ? 'المبلغ' : 'Amount')}</th><td>${formatDocumentMoney(
+      <tr><th scope="row">${escapeHtml(lang === 'ar' ? 'المبلغ' : 'Amount')}</th><td>${formatDocumentMoney(
         receipt.amount,
         lang,
         data.currency,
       )}</td></tr>${
         receipt.paidIn
           ? `
-      <tr><th>${escapeHtml(lang === 'ar' ? 'المدفوع' : 'Paid')}</th><td>${formatDocumentMoney(
+      <tr><th scope="row">${escapeHtml(lang === 'ar' ? 'المدفوع' : 'Paid')}</th><td>${formatDocumentMoney(
         receipt.paidIn.amount,
         lang,
         receipt.paidIn.currency,
       )} × ${escapeHtml(receipt.paidIn.exchangeRate.toString())}</td></tr>`
           : ''
       }
-      <tr><th>${escapeHtml(lang === 'ar' ? 'طريقة الدفع' : 'Method')}</th><td>${escapeHtml(
+      <tr><th scope="row">${escapeHtml(lang === 'ar' ? 'طريقة الدفع' : 'Method')}</th><td>${escapeHtml(
         receiptMethodLabel(receipt.method, lang),
       )}</td></tr>
-      <tr><th>${escapeHtml(lang === 'ar' ? 'تاريخ الاستلام' : 'Received')}</th><td>${formatDocumentDate(
+      <tr><th scope="row">${escapeHtml(lang === 'ar' ? 'تاريخ الاستلام' : 'Received')}</th><td>${formatDocumentDate(
         receipt.receivedAt,
         lang,
       )}</td></tr>
@@ -303,7 +272,7 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
         ${data.instalments
           .map(
             (n) =>
-              `<tr><th>${escapeHtml(
+              `<tr><th scope="row">${escapeHtml(
                 lang === 'ar'
                   ? `الدفعة ${n.sequence}`
                   : `Instalment ${n.sequence}`,
@@ -320,7 +289,7 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
       <h1>${title}</h1>
       <p class="meta">${formatDocumentDate(new Date(), lang)}</p>
       <table>
-        ${metaRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}
+        ${metaRows.map(([k, v]) => `<tr><th scope="row">${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}
       </table>
       ${body
         .split('\n')
@@ -329,7 +298,7 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
         .join('')}
       <h2>${escapeHtml(lineItemHeading)}</h2>
       <table>
-        ${lineRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}
+        ${lineRows.map(([k, v]) => `<tr><th scope="row">${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}
       </table>
       ${
         data.commissionAmount
@@ -355,14 +324,11 @@ export function buildInvoiceHtml(
       ? `${renderSection(data, 'ar')}<div class="page-break"></div>${renderSection(data, 'en')}`
       : renderSection(data, language === 'AR' ? 'ar' : 'en');
 
-  return `<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<style>${DOCUMENT_BASE_CSS}
-  h2 { font-size: 16px; margin: 20px 0 8px; }
-</style>
-</head>
-<body>${sections}</body>
-</html>`;
+  return documentPage({
+    language,
+    body: sections,
+    css: `
+  h2 { font-size: 1rem; margin: 20px 0 8px; }
+`,
+  });
 }

@@ -546,6 +546,10 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'dpia-assessment.manage': 'يعبّئ تقييم أثر حماية البيانات',
   'dpia-assessment.sign': 'يوقّع تقييم أثر حماية البيانات',
   'office-data.export': 'يُخرج نسخة من بيانات المكتب كلها',
+  // MODULE 17 (2027-01-04) — what the customer receives; the engineer's words, register §٧٤.
+  'customer-statement.prepare': 'يُعدّ كشف حساب العميل ويرسله',
+  'customer-message.read': 'يقرأ ما أُرسل للعملاء وما لم يصل',
+  'customer-statement.schedule.manage': 'يختار إرسال كشوف الحساب تلقائياً',
   // MODULE 18 (2027-01-02) — three codes for renewal; the engineer's words, register §٧١.
   'renewal.window.manage': 'يحدّد متى يبدأ المكتب العمل على تجديد الوثائق',
   'renewal.notice.record': 'يسجّل إشعار التجديد من الشركة وإبلاغ العميل',

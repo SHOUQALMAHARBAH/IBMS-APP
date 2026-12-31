@@ -46,6 +46,8 @@ export const ENCRYPTED_FIELDS = {
   CustomerDisability: ['payloadEnc'],
   // Module 3 item 11. A REFUSED row's own cells, one column for all of them, until it is decided.
   LegacyImportIssue: ['rowDataEnc'],
+  // Module 17. The statement as the customer was given it: his money, his policies and their dates.
+  CustomerStatement: ['contentEnc'],
   Employee: ['nationalIdEnc'],
   ThirdPartyClaimant: ['contactDetailsEnc'],
   // Part I §6. Not personal data, but the same `-- ENCRYPT` treatment: this is

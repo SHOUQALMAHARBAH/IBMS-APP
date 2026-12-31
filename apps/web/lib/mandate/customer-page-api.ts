@@ -95,3 +95,52 @@ export const withdrawFromCustomerPage = (token: string, digits: string) =>
     '/customer-page/withdrawal',
     { token, digits },
   );
+
+/** MODULE 17 — the statement of account, exactly as the paper says it. The words are the api's. */
+export interface StatementTable {
+  key: string;
+  caption: string;
+  heads: string[];
+  figures: boolean[];
+  rows: string[][];
+  notes: string[];
+}
+export interface StatementSheet {
+  language: 'ar' | 'en';
+  largeType: boolean;
+  title: string;
+  office: { name: string; lines: string[] };
+  customer: string[];
+  period: string;
+  preparedOn: string;
+  summary: {
+    heading: string;
+    groups: {
+      caption: string;
+      lines: { label: string; value: string; strong: boolean }[];
+    }[];
+  };
+  sections: {
+    key: string;
+    heading: string;
+    empty: string;
+    tables: StatementTable[];
+  }[];
+  complaints: CustomerPageComplaints;
+}
+
+export interface CustomerPageStatement {
+  officeName: string;
+  sheet: StatementSheet;
+  /** The two papers, so that he keeps one: this page opens once. */
+  files: { regular: string; large: string };
+}
+
+export const openStatementPage = (token: string) =>
+  request<{ officeName: string }>('/customer-page/statement/open', { token });
+
+export const viewStatementPage = (token: string, digits: string) =>
+  request<CustomerPageStatement>('/customer-page/statement/view', {
+    token,
+    digits,
+  });

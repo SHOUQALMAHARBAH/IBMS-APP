@@ -979,6 +979,31 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /office-data-exports/:id/parts/:partId',
       ],
     },
+    // MODULE 17 — three codes for what the customer receives.
+    'customer-statement.prepare': {
+      screen: '/customer-statements',
+      routes: [
+        'GET /customer-statements',
+        'POST /customer-statements',
+        'GET /customer-statements/:id',
+        'GET /customer-statements/:id/file',
+        'POST /customer-statements/:id/send',
+        'POST /customer-statements/:id/hand-overs',
+        'POST /customer-statements/customers/:customerId/email-consent',
+        'POST /customer-statements/customers/:customerId/email-consent/withdrawal',
+      ],
+    },
+    'customer-message.read': {
+      screen: '/customer-messages',
+      routes: ['GET /customer-messages'],
+    },
+    'customer-statement.schedule.manage': {
+      screen: '/customer-statements',
+      routes: [
+        'GET /customer-statements/schedule',
+        'PUT /customer-statements/schedule',
+      ],
+    },
     // MODULE 18 — three codes for renewal.
     'renewal.window.manage': {
       screen: '/settings/renewal',
