@@ -142,6 +142,27 @@ there until a rate is recorded; the live act fills it.
 | 🔴 an old balance with no policy could be set against the commission and would have reached no settlement | refused by name |
 | the statement folded a reversal into its line and did not say so | the line says «بعد تصحيح مقداره … بملحق أو تعديل» |
 | the settlement's lines were cut inside the side panel; the insurer's English name stood in the Arabic rate form; the main acts looked secondary | repaired |
+| 🔴 on a phone the performance board cut its four figures to their last digits («390» for 32,138.890), and the financial report cut the receivables: the same grid serves six screens | one card under the other below 720 pixels, with a test that reads every text inside its card |
+| the invoice ran two sentences about one instalment into one another («…780.000دفع العميل…»), and the board's line of opening balances touched its card's edge | each on its own line, inside the card |
+
+## The full live walk — 2026-12-31
+
+One database built from nothing, one tree (`eb624cae`), five parts: **485 acts · 467 passed · 4 failed ·
+1 skipped · 13 not run** (they follow a failed act in the same file). Every one of the seventeen has passed since,
+on the same database.
+
+| what failed | why | after |
+|---|---|---|
+| module 12, item 1 | the act chose a policy the company had issued through the portal; a change to it is answered there | it chooses one the office issued: the whole file, 9 of 9 |
+| module 7, items 1 · 3 · 4 · 5 · 6 | the act took any company, and some have no rate, so the invoice says «غير مسجّلة» as decision 241/2 asks | it chooses a company with a rate for the line: the whole file, 10 of 10 |
+| module 18, combined duties | the menu slides open, and the press 60 milliseconds into it began on one line and ended on the next (2 of 45) | the acts wait until it has stopped: 90 of 90 |
+| success messages, F3 | the first invoice is group medical, which the broker may not collect since «left 1»: the declared window opened | it goes on to one he may collect: 5 of 5 |
+
+**Skipped, by name:** `module-18-left-a.live.spec.ts` › «a copy of the office's data whose period ended says that its
+file was deleted»: no copy has passed its last day on a database built today.
+
+What changed in the product after `eb624cae` is the width of the boards on a phone, two lines on an invoice and an
+unused function: the module's own acts ran again on the final tree.
 
 ## What the independent review found — 2026-12-31
 
