@@ -18,6 +18,7 @@ import {
   type LiveActor,
 } from '../support/live';
 import { fillDay, officeDay } from '../support/module-16-live';
+import { day } from '../support/claims-live';
 
 /**
  * MODULE 19, PART 1 — THE WHOLE ACT, from the request arriving at the company to the customer's
@@ -42,9 +43,6 @@ const APOLOGY_TEXT =
 const HELD_REASON = 'لم يوافق العميل';
 const NAME_ONE = 'شركة التأمين التجريبية الأولى (وهمية)';
 const NAME_TWO = 'شركة التأمين التجريبية الثانية (وهمية)';
-
-const day = (offset: number): string =>
-  new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
 async function apiAs(
   actor: LiveActor,

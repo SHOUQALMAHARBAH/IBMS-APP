@@ -22,6 +22,7 @@ import type { WorkflowTransitionService } from '../workflow/workflow-transition.
 import type { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { withDerivedPermissions } from '../../../test/fixtures/authenticated-user';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 const d = (s: string) => new Prisma.Decimal(s);
 
@@ -43,7 +44,7 @@ const POLICY = {
 };
 
 function isoDaysAhead(days: number): string {
-  return new Date(Date.now() + days * 24 * 60 * 60 * 1000)
+  return new Date(todayInJordan().getTime() + days * 24 * 60 * 60 * 1000)
     .toISOString()
     .slice(0, 10);
 }
@@ -227,6 +228,19 @@ describe('InvoiceService.create (Process 31)', () => {
     await expect(
       service.create({ ...dto(), dueDate: isoDaysAhead(-1) }, actor),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
+  });
+
+  it('🔴 half an hour after midnight in Jordan, yesterday is in the past', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-31T21:30:00.000Z'));
+    try {
+      const { service } = makeDeps();
+      await expect(
+        service.create({ ...dto(), dueDate: '2026-12-31' }, actor),
+      ).rejects.toThrow('is in the past');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('422s when the due date is more than a year ahead', async () => {

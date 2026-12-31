@@ -1,3 +1,5 @@
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
+
 /*
  * 🔴 OWNER DECISION 218 RULING 5 + MODULE 6 ITEM 9 — until when a quotation stands.
  *
@@ -31,9 +33,7 @@ export function deriveQuotationValidity(
     until = row.validUntil;
     source = 'INSURER_DATE';
   } else if (officeValidityDays !== null && officeValidityDays >= 1) {
-    const received = new Date(
-      `${row.receivedAt.toISOString().slice(0, 10)}T00:00:00.000Z`,
-    );
+    const received = todayInJordan(row.receivedAt);
     until = new Date(received.getTime() + officeValidityDays * DAY_MS);
     source = 'OFFICE_DAYS';
   }
@@ -43,6 +43,6 @@ export function deriveQuotationValidity(
   return {
     validUntil: day,
     source,
-    ended: now.toISOString().slice(0, 10) > day,
+    ended: todayInJordan(now).toISOString().slice(0, 10) > day,
   };
 }

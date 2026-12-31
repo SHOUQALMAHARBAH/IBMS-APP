@@ -19,6 +19,7 @@ import { waitingForInsurer } from './waiting-for-insurer';
 import { SYSTEM_ACCOUNT_EMAIL } from '../common/org-context/per-organization.runner';
 import { WORKFLOW_TRANSITIONS } from '../modules/workflow/workflow-transitions.config';
 import { CLAIM_OPEN_STATUSES } from '../modules/claim/claim.config';
+import { jordanDayOf } from './money-paper';
 
 /**
  * Owner message 66 §8 — «open» is DERIVED for each of these, exactly as
@@ -398,7 +399,7 @@ export class HomeRepository {
    * would be a different question with a different answer, because a client who pays half and
    * stops leaves a row that is permanently outstanding and permanently not `COLLECTED`.
    *
-   * ⚠️ AND THE DUE-DATE COMPARISON IS AT **UTC MIDNIGHT**, matching `daysOverdue` in
+   * ⚠️ AND THE DUE-DATE COMPARISON IS AT **UTC MIDNIGHT OF THE OFFICE'S OWN DAY**, matching `daysOverdue` in
    * `finance.config.ts` — `Invoice.dueDate` is already UTC midnight (`parseDueDateInstant`), so
    * `dueDate < today-at-UTC-midnight` is «at least one whole day late» and an invoice due TODAY
    * is not yet overdue. A naive `dueDate < now()` would call a same-day invoice late for every
@@ -408,9 +409,7 @@ export class HomeRepository {
    * in its own words («Book-wide … a cross-book reporting permission»).
    */
   async countOverdueCollections(asOf: Date): Promise<number> {
-    const todayUtcMidnight = new Date(
-      Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate()),
-    );
+    const todayUtcMidnight = jordanDayOf(asOf);
     /*
      * ⚠️ THE `HAVING` IS WHY THIS IS A SUBQUERY RATHER THAN A `COUNT(*)` WITH A `GROUP BY`:
      * `COUNT(*)` over grouped rows returns one row PER GROUP, so the count has to be taken of
@@ -468,9 +467,7 @@ export class HomeRepository {
    * join and silently drops every NEVER-PAID invoice, which is exactly this row's population.
    */
   async countInvoicesAwaitingCollection(asOf: Date): Promise<number> {
-    const todayUtcMidnight = new Date(
-      Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate()),
-    );
+    const todayUtcMidnight = jordanDayOf(asOf);
     const rows = await this.prisma.client.$queryRaw<{ n: bigint }[]>`
       SELECT COUNT(*)::bigint AS n FROM (
         SELECT i.id
@@ -968,9 +965,7 @@ export class HomeRepository {
     asOf: Date,
     take: number,
   ): Promise<HomeWorkRecord[]> {
-    const todayUtcMidnight = new Date(
-      Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate()),
-    );
+    const todayUtcMidnight = jordanDayOf(asOf);
     // One row per invoice, on the earliest instalment still owed.
     const rows = await this.prisma.client.$queryRaw<
       OutstandingInvoiceRecordRow[]

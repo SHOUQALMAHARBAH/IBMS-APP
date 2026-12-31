@@ -38,6 +38,7 @@ import {
 } from '../../lib/supporting-operations/employee-api';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { DateInput } from '../../components/ui';
+import { todayForDateInput } from '../ui/Field';
 import {
   JobTitleField,
   NO_TITLE,
@@ -88,7 +89,7 @@ export function CorrectEmployeeRecord({
   // Today, as the maximum for both dates. The server refuses a future value outright — these are
   // records of something that already happened — so the control says so rather than letting the
   // reader find out through a 422.
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayForDateInput();
 
   const trimmedPosition = position.trim();
   const trimmedLicensedRole = licensedRole.trim();

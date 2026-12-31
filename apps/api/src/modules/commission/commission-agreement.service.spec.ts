@@ -327,6 +327,31 @@ describe('CommissionAgreementService.create (Process 35)', () => {
     ).rejects.toThrow(/concurrently/i);
   });
 
+  it('🔴 an omitted effectiveFrom is the office’s own today, half an hour after its midnight', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-31T21:30:00.000Z'));
+    try {
+      const { service, commission } = makeService({
+        supersedeAndCreateAgreement: vi.fn().mockResolvedValue(agreementRow()),
+      });
+      await service.create(
+        {
+          insurerId: 'ins-1',
+          insuranceLine: 'Property All Risks',
+          ratePercent: '15',
+        },
+        ACTOR,
+      );
+      expect(
+        commission.supersedeAndCreateAgreement.mock.calls[0]?.[0],
+      ).toMatchObject({
+        create: { effectiveFrom: new Date('2027-01-01T00:00:00.000Z') },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('an omitted effectiveFrom opens at UTC midnight (so the no-date idempotency guard can engage)', async () => {
     const { service, commission } = makeService({
       supersedeAndCreateAgreement: vi.fn().mockResolvedValue(agreementRow()),

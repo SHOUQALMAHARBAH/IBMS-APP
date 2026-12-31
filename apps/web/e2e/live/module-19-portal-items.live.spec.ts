@@ -20,6 +20,7 @@ import {
 } from '../support/live';
 import { fillDay, officeDay } from '../support/module-16-live';
 import { anchoredAttributes, anchoredCount } from '../support/anchored';
+import { day } from '../support/claims-live';
 
 /**
  * MODULE 19, PART 1 — ONE ACT PER ITEM, for the items the full act
@@ -43,9 +44,6 @@ import { anchoredAttributes, anchoredCount } from '../support/anchored';
 const NAME_ONE = 'شركة التأمين التجريبية الأولى (وهمية)';
 const NAME_TWO = 'شركة التأمين التجريبية الثانية (وهمية)';
 const HELD_REASON = 'لم يوافق العميل';
-
-const day = (offset: number): string =>
-  new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
 async function apiAs(
   actor: LiveActor,

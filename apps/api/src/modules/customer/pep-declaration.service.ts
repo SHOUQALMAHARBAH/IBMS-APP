@@ -11,6 +11,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { refusal } from '../../common/domain-refusal-codes';
 import { isCustomerVisibleTo } from '../../common/rbac-visibility.util';
 import type { RecordPepDeclarationDto } from './module15.dto';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 /**
  * MODULE 15 item 8 (owner decision 224/2) — THE CUSTOMER IS ASKED; THE SYSTEM CHECKS NOTHING.
@@ -53,7 +54,7 @@ export class PepDeclarationService {
     const answeredOn = new Date(`${dto.answeredOn}T00:00:00.000Z`);
     if (
       Number.isNaN(answeredOn.getTime()) ||
-      answeredOn.getTime() > Date.now()
+      answeredOn.getTime() > todayInJordan().getTime()
     ) {
       throw new UnprocessableEntityException(
         refusal(

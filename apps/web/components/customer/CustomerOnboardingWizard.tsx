@@ -52,7 +52,7 @@ import {
   useFieldErrors,
   type FormErrors,
 } from '../../lib/i18n/use-field-errors';
-import { FieldError, Hint, RequiredMark } from '../ui/Field';
+import { FieldError, Hint, RequiredMark, todayForDateInput } from '../ui/Field';
 import { PhoneInput } from '../ui/PhoneInput';
 import { useNationalNumber } from './use-national-number';
 import type { TranslationKey } from '../../lib/i18n/translations';
@@ -104,17 +104,6 @@ import { discardPaper, type UploadedPaper } from '../../lib/paper/paper-api';
 // check the backend's own encryption layer is documented as waiting for its
 // first real caller (apps/web/lib/forms/privacy-by-default.ts) — this
 // wizard is that caller.
-/**
- * Today, as `YYYY-MM-DD`, for the two date-of-birth fields' `max`.
- *
- * A module constant rather than a call per render: the database already refuses a
- * future date of birth by CHECK (`Customer_dateOfBirth_not_future`), and the
- * browser refusing it first turns a typo into a correction rather than a 500. One
- * value for the life of the page is right for a `max` on a birth date — nobody
- * fills this form across midnight and needs the bound to move.
- */
-const TODAY_ISO = new Date().toISOString().slice(0, 10);
-
 const SENSITIVE_FIELD_NAMES = [
   'nationalId',
   'passportNumber',
@@ -1204,7 +1193,9 @@ export function CustomerOnboardingWizard() {
                 }}
               >
                 <Card
-                  style={customerType === kind ? kindChosenStyle : kindCardStyle}
+                  style={
+                    customerType === kind ? kindChosenStyle : kindCardStyle
+                  }
                   contentStyle={kindCardContentStyle}
                 >
                   <IconBadge name={icon} />
@@ -1419,7 +1410,7 @@ export function CustomerOnboardingWizard() {
                     name="dateOfBirth"
                     id="cust-date-of-birth"
                     required
-                    max={TODAY_ISO}
+                    max={todayForDateInput()}
                     boundsLabel={t('customerFieldDateOfBirth')}
                     value={dateOfBirth}
                     onChange={(e) => setDateOfBirth(e.target.value)}
@@ -1804,7 +1795,7 @@ export function CustomerOnboardingWizard() {
                     'ubo-date-of-birth-error',
                   )}
                   id="ubo-date-of-birth"
-                  max={TODAY_ISO}
+                  max={todayForDateInput()}
                   boundsLabel={t('customerFieldDateOfBirth')}
                   value={uboDateOfBirth}
                   onChange={(e) => setUboDateOfBirth(e.target.value)}
@@ -1895,7 +1886,8 @@ export function CustomerOnboardingWizard() {
               <strong>
                 <bdi>{d.fileName}</bdi>
               </strong>{' '}
-              — {t(CLASSIFICATION_LABEL_KEY[d.classification ?? 'CONFIDENTIAL'])}
+              —{' '}
+              {t(CLASSIFICATION_LABEL_KEY[d.classification ?? 'CONFIDENTIAL'])}
               {' — '}
               <span data-draft-paper-kind={i}>
                 {d.kind

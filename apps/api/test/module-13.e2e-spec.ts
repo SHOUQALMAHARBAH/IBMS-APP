@@ -20,6 +20,7 @@ import { OrgContextService } from '../src/common/org-context/org-context.service
 import { BrokerRelationsService } from '../src/modules/broker-relations/broker-relations.service';
 import { RenewalCaseRepository } from '../src/repositories/renewal-case.repository';
 import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
+import { jordanDay } from './utils/transfer';
 
 /**
  * MODULE 13 PART 1 — CUSTOMERS MOVING BETWEEN BROKERS, AND CO-BROKERAGE, OVER HTTP AND DATABASE.
@@ -73,7 +74,7 @@ let lineFire = '';
 let customerSeq = 0;
 
 function iso(daysFromNow: number): string {
-  return new Date(Date.now() + daysFromNow * DAY_MS).toISOString().slice(0, 10);
+  return jordanDay(daysFromNow);
 }
 function day(isoDay: string): Date {
   return new Date(`${isoDay}T00:00:00.000Z`);

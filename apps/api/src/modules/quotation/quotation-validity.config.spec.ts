@@ -50,12 +50,13 @@ describe('deriveQuotationValidity — owner decision 218 ruling 5', () => {
       validUntil: new Date('2027-02-01T00:00:00.000Z'),
       receivedAt: received,
     };
+    // The day ends at the office's midnight, which is nine in the evening in universal time.
     expect(
-      deriveQuotationValidity(row, null, new Date('2027-02-01T23:59:00.000Z'))
+      deriveQuotationValidity(row, null, new Date('2027-02-01T20:59:00.000Z'))
         .ended,
     ).toBe(false);
     expect(
-      deriveQuotationValidity(row, null, new Date('2027-02-02T00:00:00.000Z'))
+      deriveQuotationValidity(row, null, new Date('2027-02-01T21:00:00.000Z'))
         .ended,
     ).toBe(true);
   });

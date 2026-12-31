@@ -325,7 +325,7 @@ test.describe('live — module 7: the policy, its invoice and its money', () => 
       page.getByTestId('invoice-act-toast'),
       // The number is isolated inside the sentence by two marks nobody sees.
     ).toContainText(
-      new RegExp(`صدرت الفاتورة عام .?${new Date().getFullYear()}/\\d+`),
+      new RegExp(`صدرت الفاتورة عام .?${day(0).slice(0, 4)}/\\d+`),
       { timeout: 30_000 },
     );
 

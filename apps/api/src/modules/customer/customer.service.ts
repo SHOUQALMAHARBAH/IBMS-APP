@@ -67,6 +67,7 @@ import {
   missingFileFields,
   type MissingFileField,
 } from './customer-completeness.config';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 /** Part 10.2 — revealing a national ID is a separate decision from being able to
  *  open the customer's file, and only this field is behind it. See
@@ -776,10 +777,10 @@ export class CustomerService {
         ),
       );
     }
-    // The database compares against ITS day (UTC), so this does too.
+    // The office's own day, as the database's rule reads it.
     if (
       input.registrationDate &&
-      input.registrationDate > new Date().toISOString().slice(0, 10)
+      input.registrationDate > todayInJordan().toISOString().slice(0, 10)
     ) {
       throw new UnprocessableEntityException(
         refusal(
