@@ -413,7 +413,9 @@ describe('InvoiceService.cancel (module 7 item 4)', () => {
     status: 'INVOICED',
     createdAt: new Date('2026-09-02T10:00:00.000Z'),
     receipts: [] as unknown[],
-    instalments: [{ directPayments: [], cheques: [] }] as unknown[],
+    instalments: [
+      { directPayments: [], cheques: [], carriedByOffice: null },
+    ] as unknown[],
   };
   const reason = { reason: 'صدرت على وثيقة أخرى بالخطأ' };
 
@@ -460,8 +462,14 @@ describe('InvoiceService.cancel (module 7 item 4)', () => {
     );
     // Paid straight to the insurer, or with a cheque in hand: somebody's money too (module 8).
     for (const touched of [
-      { directPayments: [{ id: 'd' }], cheques: [] },
-      { directPayments: [], cheques: [{ id: 'c' }] },
+      { directPayments: [{ id: 'd' }], cheques: [], carriedByOffice: null },
+      { directPayments: [], cheques: [{ id: 'c' }], carriedByOffice: null },
+      // Set against the commission: its commission is earned and taken off the insurer's debt (module 9).
+      {
+        directPayments: [],
+        cheques: [],
+        carriedByOffice: { way: 'SET_AGAINST_COMMISSION' },
+      },
     ]) {
       invoices.findById.mockResolvedValue({
         ...invoiced,

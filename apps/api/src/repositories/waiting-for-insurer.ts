@@ -91,3 +91,12 @@ export interface WaitingForInsurer {
   }>['invoice'];
   left: Prisma.Decimal;
 }
+
+/**
+ * MODULE 9 — the insurer took this premium off the office's commission before the customer paid it, so a
+ * transfer would pay him twice. ⛔ It says so and changes no figure: what goes to an insurer never reads the
+ * commission.
+ */
+export const alreadyTakenByInsurer = (n: {
+  carriedByOffice: { way: string } | null;
+}): boolean => n.carriedByOffice?.way === 'SET_AGAINST_COMMISSION';

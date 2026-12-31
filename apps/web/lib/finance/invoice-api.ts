@@ -427,7 +427,7 @@ export interface InstalmentToRemit {
   /** The debt was closed with a part of it paid: what he did pay is the insurer's. */
   closedShort: boolean;
   /** The insurer took it from the office's commission before the customer paid it. */
-  setAgainstCommission: boolean;
+  alreadyTaken: boolean;
   /** Art. 15/ي/١ beside the insurer's agreement, and the earlier of the two. */
   deadline: {
     lawDueOn: string | null;

@@ -32,7 +32,7 @@ const waiting = (n: number, over: Record<string, unknown> = {}) => ({
     fees: '6.667',
   }),
   partlyRemitted: false,
-  setAgainstCommission: false,
+  alreadyTaken: false,
   reconciled: true,
   deadline: {
     lawDueOn: null,
@@ -181,7 +181,7 @@ test('an instalment whose premium went before says «باقٍ لشركة الت�
 test('a premium the insurer took from the commission says that a transfer pays it twice (module 9)', async ({
   page,
 }) => {
-  await open(page, [waiting(1, { setAgainstCommission: true }), waiting(2)]);
+  await open(page, [waiting(1, { alreadyTaken: true }), waiting(2)]);
   await expect(
     page.locator(
       '[data-instalment-to-remit="n-1"] [data-set-against-commission]',

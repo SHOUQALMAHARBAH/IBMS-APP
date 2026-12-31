@@ -861,11 +861,11 @@ describe('a premium set against the commission (item 9, art. 19/أ/٣)', () => {
     // The customer pays it after all: the list says that a transfer would pay the insurer twice.
     await o.receipt(invoice, invoice.instalments[0]);
     const waiting = await o.read<
-      { instalmentId: string; setAgainstCommission: boolean }[]
+      { instalmentId: string; alreadyTaken: boolean }[]
     >(`/insurer-transfers/instalments-to-remit?insurerId=${id}`);
     expect(
       waiting.find((r) => r.instalmentId === invoice.instalments[0].id),
-    ).toMatchObject({ setAgainstCommission: true });
+    ).toMatchObject({ alreadyTaken: true });
 
     // A balance from the old books names no policy: no ledger could take it off, so it is not offered.
     const old = await o.done<TestInvoice>(
