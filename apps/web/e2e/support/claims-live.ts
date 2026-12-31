@@ -12,6 +12,7 @@ import {
   settleLive,
   type LiveActor,
 } from './live';
+import { officeDay } from './office-day';
 
 /*
  * MODULE 10 — what the two claims live specs share. A support file and not an export of one
@@ -20,8 +21,8 @@ import {
  * ⛔ Nothing here intercepts a request. `waitForResponse` READS the api's own answer.
  */
 
-export const day = (offset: number): string =>
-  new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+/** A day counted from the office's today. ⚠️ A spec that types one into a screen runs on Jordan's clock. */
+export const day = (offset: number): string => officeDay(offset);
 
 export async function apiAs(actor: LiveActor): Promise<APIRequestContext> {
   return playwrightRequest.newContext({

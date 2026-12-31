@@ -14,7 +14,7 @@ import {
   type LiveCustomer,
 } from '../support/broker-relations-live';
 import { expectNone } from '../support/anchored';
-import { officeYear } from '../support/office-year';
+import { officeYear } from '../support/office-day';
 
 /** The office's own day: after midnight in Jordan the UTC date is still yesterday. */
 const officeToday = (): string =>

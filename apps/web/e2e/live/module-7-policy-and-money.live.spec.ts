@@ -19,7 +19,7 @@ import {
   type LiveCompany,
   type PlacedPolicy,
 } from '../support/module-7-live';
-import { officeYear } from '../support/office-year';
+import { officeYear } from '../support/office-day';
 
 /**
  * MODULE 7 — a policy from the company's paper to the money that reaches the company, on the real api:

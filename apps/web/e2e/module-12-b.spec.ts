@@ -19,7 +19,7 @@ import type {
   TrainingStanding,
 } from '../lib/regulatory-returns/regulatory-returns-api';
 import { translate, type TranslationKey } from '../lib/i18n/translations';
-import { officeYear } from './support/office-year';
+import { officeYear } from './support/office-day';
 
 /*
  * MODULE 12 — THE STATES GATE FOR THREE SCREENS.

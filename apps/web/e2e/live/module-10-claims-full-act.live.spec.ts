@@ -27,6 +27,8 @@ import {
  * catching up on a claim it handled by telephone would type.
  */
 
+test.use({ timezoneId: 'Asia/Amman' });
+
 test.describe('live — module 10: a claim from its report to its closure', () => {
   test.beforeAll(async () => {
     const reason = await liveStackReason();

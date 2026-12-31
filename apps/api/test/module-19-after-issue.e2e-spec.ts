@@ -173,7 +173,8 @@ describe('item 7 — a change and a cancellation go through the same path', () =
     expect(change).toMatchObject({ state: 'SENT', isCancellation: false });
     // The office's own expected figure is not the company's to read, nor which record of its asked.
     const seen = JSON.stringify(await inBook(j.gatePolicyId));
-    expect(seen).not.toContain('999');
+    // Asked for as an amount: three digits alone may stand inside a random id.
+    expect(seen).not.toMatch(/"999(\.0+)?"/);
     expect(seen).not.toContain(id);
     // The office reads the same change against its own endorsement.
     const mine = await go
