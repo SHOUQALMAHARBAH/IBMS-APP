@@ -58,7 +58,7 @@ first words. **C** = `module-17-customer.live.spec.ts`, **P** = `module-17-compa
 | L4 | a company's unsaved paper: the reminder, the bell two days before, the seven days | the nightly sweep; `GET /papers/unsaved` | every form of the company with a file; its bell | 3 | each form's own | P «left 4 —»; the days in `apps/api/test/module-17-company-unsaved-paper.e2e-spec.ts` | `ready for the walk` |
 | L5 | a second person for a change or a cancellation, off by default | `GET`/`POST /company-gate/change-mode` · `GET /company-gate/change-drafts` · `POST …/:id/confirmation` · `…/return` · `…/seen` | `/company-gate` › «التسعير والاعتماد» and «تغييرات بانتظار الردّ» | 2 | `gate.pricing-mode.declare` · `gate.policy.issue` | P «left 5 —» | `ready for the walk` |
 | L6 | the two acts that used up their only demo row | — | — | — | — | `office-c-one-account.live.spec.ts`: «one person approves a recommendation alone», «one person closes a complaint alone»; each makes its own row | `ready for the walk` |
-| L7 | the whole walk, one tree and one database | — | — | — | — | the table at the end | `open` |
+| L7 | the whole walk, one tree and one database | — | — | — | — | the table at the end | `ready for the walk` |
 | L8 | `main`'s checks after part 2's merge | — | the table below | — | — | — | `ready for the walk` |
 
 ### Module 17
@@ -155,6 +155,31 @@ Found by using the running system, by the machine's checks and by the runs, and 
 | R21 | the pictures: a notice was recorded in a window that did not show its amount or its day | both stand in it; the same file |
 | R22 | the pictures: what was told by telephone or handed over read «أُرسل», and an English statement's record carried two Latin letters on an Arabic screen | «أُبلغ», and Arabic letters; `module-17-statement.spec.ts` |
 | R23 | the file itself, opened: a paper whose last page was full ended with an empty page, on every paper a customer receives | none does; `customer-papers-accessibility.e2e-spec.ts` |
+
+## The full walk (left 7) — 2026-12-31
+
+One tree (`c9bf3b1d`; only this paper, the pictures and one waiting line of an act changed after it), one database built from
+nothing (every migration, both seeds, the demo and its top-up), and every live file on it once, in six parts, one after
+another. `main` had not moved.
+
+| part | acts | passed | failed | skipped | not run |
+|---|---|---|---|---|---|
+| 1 — modules 11 and 18 | 58 | 56 | 1 | 1 | 0 |
+| 2 — modules 10, 12, 13 | 80 | 80 | 0 | 0 | 0 |
+| 3 — modules 15, 16, 19 | 108 | 108 | 0 | 0 | 0 |
+| 4 — modules 3, 4, 6, 7, 8 | 93 | 93 | 0 | 0 | 0 |
+| 5 — all the others | 125 | 125 | 0 | 0 | 0 |
+| 6 — module 17 | 21 | 21 | 0 | 0 | 0 |
+| **all** | **485** | **483** | **1** | **1** | **0** |
+
+**Failed:** `module-11-rights.live.spec.ts` › «item 13 — an office registered today, an old session: the copy is asked
+for with a reason…». «نسخة بيانات المكتب» was pressed in the menu after the page had been loaded again, and five seconds
+later the home page was still there. ⚠️ **Its cause is not known.** The same act was run five times more on the same
+database after the walk and passed five times, and the same menu entry was pressed 97 times on made-up answers and opened
+97 times. Nothing was changed for it.
+
+**Skipped, by name:** `module-18-left-a.live.spec.ts` › «a copy of the office’s data whose period ended…»: a copy lives
+one day at the least, so a database built the same day holds none.
 
 ## What was not built, and why — 2026-12-31
 
