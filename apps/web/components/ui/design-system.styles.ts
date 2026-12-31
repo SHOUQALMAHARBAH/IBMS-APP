@@ -63,6 +63,16 @@ export const kpiValue: CSSProperties = {
   whiteSpace: 'nowrap',
 };
 
+/**
+ * MODULE 9 — the figure is as large as its own tile lets it be read whole: at 1440 four tiles hold about
+ * 216 pixels each, and «JOD 33,018.890» already asked for 230. Half a letter's height is wider than any digit
+ * of this typeface. Outside a board there is no measured tile, and the usual size stands.
+ */
+export const kpiValueFor = (value: string): CSSProperties => ({
+  ...kpiValue,
+  fontSize: `min(var(--text-display), calc(100cqi / ${Math.max(value.length, 1) * 0.5}))`,
+});
+
 export const kpiUnit: CSSProperties = {
   fontSize: 'var(--text-base)',
   fontWeight: 'var(--weight-medium)' as CSSProperties['fontWeight'],

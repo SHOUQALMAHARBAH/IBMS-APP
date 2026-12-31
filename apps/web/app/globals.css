@@ -995,6 +995,11 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
   }
 }
 
+/* A tile of a board is measured, so its figure is drawn at a size that fits it (`kpiValueFor`). */
+[data-dash-kpis] > * {
+  container-type: inline-size;
+}
+
 /* A BOARD'S FIGURES AND CARDS STAND ONE UNDER THE OTHER ON A PHONE — module 9, met on the pictures of the
    performance board: four figures in 346 pixels were cut to their last three digits («390», «634»). */
 @media (max-width: 720px) {

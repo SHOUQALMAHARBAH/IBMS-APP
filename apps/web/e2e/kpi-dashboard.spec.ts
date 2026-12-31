@@ -157,3 +157,29 @@ test("at 390 every figure is read whole: the cards stand one under the other", a
   await page.goto("/kpi-dashboard");
   await expectNoCardCutsItsText(page);
 });
+
+test("at 1440 a book of a hundred millions is read whole in its tile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockAuth(page, ["EXECUTIVE_MANAGEMENT"]);
+  await page.route("http://localhost:4000/kpi-dashboard", (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        ...SUMMARY,
+        policy: { ...SUMMARY.policy, totalIssuedPremiumJod: "123456789.000" },
+        finance: {
+          ...SUMMARY.finance,
+          outstandingInvoicedJod: "123456789.000",
+          commissionThisMonthJod: "123456789.000",
+        },
+      },
+    }),
+  );
+
+  await page.goto("/kpi-dashboard");
+  // The first figure counts up; the test reads it once it stands.
+  await expect(page.getByText("JOD 123,456,789.000")).toHaveCount(3);
+  await expectNoCardCutsItsText(page);
+});
