@@ -150,9 +150,13 @@ test.describe('live — module 17: what the customer receives', () => {
     );
     await throughTheRail(page, '/customer-messages');
     await page.getByTestId('messages-search').fill(him.customer.legalName);
-    await expect(
-      page.locator('[data-pipeline="customer-messages"] tbody tr').first(),
-    ).toContainText('كشف حساب', { timeout: 20_000 });
+    // One message went to him, so one row is left: a first row alone would also pass before the
+    // search has answered, over the whole office's list.
+    const hisRows = page.locator(
+      '[data-pipeline="customer-messages"] tbody tr',
+    );
+    await expect(hisRows).toHaveCount(1, { timeout: 20_000 });
+    await expect(hisRows).toContainText('كشف حساب');
     await shoot(page, 'customer-messages-of-one');
   });
 
