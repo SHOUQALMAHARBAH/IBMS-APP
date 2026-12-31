@@ -8,7 +8,6 @@ import {
   type CompanyTransfer,
   type GateTransfer,
   type GateTransferState,
-  type OfficeTransfer,
   type TransferPage,
 } from '../../lib/gate/gate-transfer-api';
 import { voucherText } from '../../lib/finance/money-words';
@@ -280,8 +279,15 @@ function TransferBody({
   );
 }
 
-/** «التحويلات» of an insurance company: each one is confirmed with its day, or what differs is written. */
-export function CompanyTransfers() {
+/**
+ * «التحويلات» of an insurance company: each one is confirmed with its day, or what differs is written. An answer writes or takes back the company's receipts, so `onAnswered` reads
+ * what shows them again.
+ */
+export function CompanyTransfers({
+  onAnswered,
+}: {
+  onAnswered: () => Promise<void>;
+}) {
   const { t, language } = useLanguage();
   const [doing, setDoing] = useState<{
     answer: 'ARRIVED' | 'DIFFERS';
@@ -393,7 +399,7 @@ export function CompanyTransfers() {
                   ),
                 );
                 setDoing(null);
-                await doing.reload();
+                await Promise.all([doing.reload(), onAnswered()]);
               })
             }
           >

@@ -6,6 +6,7 @@ import { WorkflowHistoryLink } from '../../../components/ui/WorkflowHistoryLink'
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
+import { paperFileName } from '../../../lib/documents/paper-file-name';
 import { CombinedDutyOnRecord } from '../../../components/ui/CombinedDutyOnRecord';
 import {
   CombinedDutyReasonField,
@@ -253,14 +254,14 @@ export default function ComplaintsPage() {
   // document's language server-side; no picker here for a first pass
   // (DUAL is reachable via the api directly, e.g. for a front-desk
   // handout in both languages, but this list view keeps one button).
-  async function downloadAcknowledgement(id: string) {
+  async function downloadAcknowledgement(complaint: Complaint) {
     setActionError(null);
     try {
-      const blob = await downloadComplaintAcknowledgement(id);
+      const blob = await downloadComplaintAcknowledgement(complaint.id);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `complaint-acknowledgement-${id}.pdf`;
+      a.download = paperFileName(t('m17FileComplaint'), complaint.register?.serial);
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -428,7 +429,7 @@ export default function ComplaintsPage() {
         {canLog ? (
           <button
             type="button"
-            onClick={() => void downloadAcknowledgement(c.id)}
+            onClick={() => void downloadAcknowledgement(c)}
             style={stackedControlStyle}
           >
             {t('complaintsDownloadAckButton')}

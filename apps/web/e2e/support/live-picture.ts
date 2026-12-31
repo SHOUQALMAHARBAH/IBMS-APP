@@ -17,15 +17,18 @@ export async function liveBoxesInside(
   page: Page,
   name: string,
   at: (width: number) => Promise<void>,
+  /** `false` for a page outside the office's frame, the customer's own, which has no bar and no menu. */
+  inShell = true,
 ): Promise<void> {
   const before = page.viewportSize();
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
-    await expect
-      .poll(() => shellPiecesOutsideWindow(page), {
-        message: `${name} at ${String(width)}`,
-      })
-      .toEqual([]);
+    if (inShell)
+      await expect
+        .poll(() => shellPiecesOutsideWindow(page), {
+          message: `${name} at ${String(width)}`,
+        })
+        .toEqual([]);
     await expect
       .poll(() => contentPastTheEdge(page), {
         message: `${name} at ${String(width)}: drawn past the edge`,

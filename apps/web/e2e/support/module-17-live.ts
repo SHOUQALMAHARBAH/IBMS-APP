@@ -27,10 +27,15 @@ const OUT = path.resolve(__dirname, '../../../../docs/screens/module-17');
 
 /** Nothing runs past the window at 1440 or at 390; the picture itself under `MODULE_17_PICTURES=1`. */
 export async function shoot(page: Page, name: string): Promise<void> {
-  await liveBoxesInside(page, name, async (width) => {
-    if (process.env.MODULE_17_PICTURES !== '1') return;
-    await savePicture(page, path.join(OUT, `${name}-${String(width)}.jpg`));
-  });
+  await liveBoxesInside(
+    page,
+    name,
+    async (width) => {
+      if (process.env.MODULE_17_PICTURES !== '1') return;
+      await savePicture(page, path.join(OUT, `${name}-${String(width)}.jpg`));
+    },
+    !name.startsWith('customer-page'),
+  );
 }
 
 export const stamp = () => String(Date.now()).slice(-6);
@@ -51,9 +56,11 @@ export async function aCustomer(
   const number = liveNationalNumber();
   const phone = `+96279${String(Date.now()).slice(-7)}`;
   const email = `m17.${Date.now().toString(36)}@example.test`;
+  const [givenName, ...family] = legalName.split(' ');
   const made = await send<{ id: string }>('sales', '/customers', {
     customerType: 'INDIVIDUAL',
-    legalName,
+    givenName,
+    familyName: family.join(' '),
     nationalId: number,
     dateOfBirth: '1986-04-12',
     nationality: 'JO',

@@ -150,6 +150,13 @@ export const MODULE17_STATEMENT = {
     m17CpLargeType: 'اعرضه بخطّ كبير',
     m17CpFileName: 'كشف حساب',
     m17CpFileNameLarge: 'كشف حساب بخط كبير',
+    m17FileInvoice: 'فاتورة',
+    m17FileCertificate: 'شهادة تأمين',
+    m17FileSummary: 'ملخص الوثيقة',
+    m17FileComparison: 'مقارنة عروض الأسعار',
+    m17FileRecommendation: 'تقرير التوصية',
+    m17FileComplaint: 'إشعار استلام شكوى',
+    m17FileMechanism: 'آلية تقديم الشكاوى',
   },
   EN: {
     drStatementPeriodEndsBeforeItStarts:
@@ -301,5 +308,12 @@ export const MODULE17_STATEMENT = {
     m17CpLargeType: 'Show in large type',
     m17CpFileName: 'statement-of-account',
     m17CpFileNameLarge: 'statement-of-account-large-type',
+    m17FileInvoice: 'Invoice',
+    m17FileCertificate: 'Certificate of insurance',
+    m17FileSummary: 'Policy summary',
+    m17FileComparison: 'Comparison of quotations',
+    m17FileRecommendation: 'Recommendation report',
+    m17FileComplaint: 'Complaint acknowledgement',
+    m17FileMechanism: 'Complaints procedure',
   },
 } as const;

@@ -399,10 +399,30 @@ test('on a demo with no mailbox the sending is offered, and says that the link s
           linkIsShownHere: true,
           missing: [],
         },
+        messages: [
+          {
+            id: 'm',
+            at: '2026-12-31T08:10:00.000Z',
+            state: 'FAILED',
+            byName: 'لينا حداد',
+          },
+        ],
+        link: {
+          expiresAt: '2027-01-07T08:10:00.000Z',
+          openedAt: '2026-12-31T08:12:00.000Z',
+          closedByWrongAnswers: false,
+        },
       }),
     }),
   );
   await page.goto('/customer-statements/st-1');
+  // The message did not leave, and the link was opened all the same: both are said.
+  await expect(page.getByTestId('statement-reached')).toContainText(
+    ar('m17StStateFailed'),
+  );
+  await expect(page.getByTestId('statement-reached')).toContainText(
+    'فتحه العميل',
+  );
   await page.getByTestId('statement-send-open').click();
   const send = page.getByTestId('statement-send-panel');
   await expect(send).toContainText(ar('m17StLinkShownHere'));

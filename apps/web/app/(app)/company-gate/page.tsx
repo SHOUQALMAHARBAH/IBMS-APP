@@ -424,7 +424,9 @@ function CompanyGateScreen() {
               />
             )
           ) : null}
-          {activePane === 'transfers' ? <CompanyTransfers /> : null}
+          {activePane === 'transfers' ? (
+            <CompanyTransfers onAnswered={loadBook} />
+          ) : null}
           {activePane === 'figures' ? (
             <>
               <CompanyFiguresPane />

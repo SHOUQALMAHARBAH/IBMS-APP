@@ -374,6 +374,34 @@ test('what the company sent stands on its policy with the office’s answer; an 
   );
 });
 
+test('the bell opens the notice’s form with the paper left in it, though the policies are read after the page', async ({
+  page,
+}) => {
+  await company(page);
+  await page.route(`${API}/company-gate/policies`, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    await route.fulfill({ json: [POLICY] });
+  });
+  const left = {
+    id: 'left-1',
+    fileName: 'كتاب الشركة.pdf',
+    boxName: 'noticeFile',
+    uploadedAt: NOTICE.sentAt,
+    daysLeft: 5,
+  };
+  await page.route(`${API}/papers/unsaved**`, (route) =>
+    route.fulfill({ json: { waiting: [left], gone: [] } }),
+  );
+  await page.goto(
+    `/company-gate?pane=policies&policy=${POLICY.id}&unsavedPaper=${left.id}`,
+  );
+  await expect(
+    page
+      .getByTestId('company-notice-form')
+      .locator(`[data-paper-offer="${left.id}"]`),
+  ).toContainText(left.fileName);
+});
+
 test('two people: the colleague confirms or sends back, the writer only takes his back, a returned one says why', async ({
   page,
 }) => {

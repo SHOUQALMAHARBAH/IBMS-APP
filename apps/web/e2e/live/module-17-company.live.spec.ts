@@ -37,9 +37,16 @@ async function beside(browser: Browser): Promise<Page> {
   return context.newPage();
 }
 
+/** The issued policy as it stands now: read again, with no panel of the last look over the menu. */
+async function freshPolicy(page: Page, policyNumber: string) {
+  await page.reload();
+  await settleLive(page);
+  return openIssuedPolicy(page, policyNumber);
+}
+
 /** From the issued policy to the form of a notice about it. */
 async function beginNotice(page: Page, policyNumber: string) {
-  await openIssuedPolicy(page, policyNumber);
+  await freshPolicy(page, policyNumber);
   await page.getByTestId('company-notice-new').click();
   const form = page.getByTestId('company-notice-form');
   await expect(form).toBeVisible();
@@ -145,10 +152,16 @@ test.describe('live — module 17: what was left of the insurer’s portal', () 
         .getByTestId('notice-decline-reason')
         .fill('نُفّذت التوصيات، وأُرسل محضرها إلى الشركة.');
       await submitPanel(office, 'notice-panel', 'notice-send');
+      // It left what waits for an answer, and stands under what was answered.
+      await expect(card).toHaveCount(0);
+      await office
+        .getByTestId('notice-states')
+        .locator('[data-state="DECLINED"]')
+        .click();
       await expect(card).toContainText(ar('m17OnDeclined'));
 
       // The company reads the answer, and begins another.
-      await openIssuedPolicy(page, made.policyNumber);
+      await freshPolicy(page, made.policyNumber);
       await expect(page.getByTestId('company-policy-look')).toContainText(
         'نُفّذت التوصيات',
       );
@@ -166,7 +179,7 @@ test.describe('live — module 17: what was left of the insurer’s portal', () 
       await settleLive(office);
       const onPolicy = office.getByTestId('policy-company-notices');
       if (!(await onPolicy.isVisible()))
-        await office.locator('[data-tab="endorsements"]').click();
+        await office.locator('[data-tab="stated"]').click();
       await expect(onPolicy).toBeVisible({ timeout: 30_000 });
       await onPolicy.locator('[data-testid^="notice-record-"]').click();
       const record = office.getByTestId('notice-panel');
@@ -265,7 +278,7 @@ test.describe('live — module 17: what was left of the insurer’s portal', () 
       await expect(card).toHaveAttribute('data-transfer-state', 'CONFIRMED');
 
       // Its own receipt, with nothing typed again; and the difference waits for a person all the same.
-      const look = await openIssuedPolicy(page, made.policyNumber);
+      const look = await freshPolicy(page, made.policyNumber);
       await expect(look.locator('[data-company-receipt]')).toContainText(
         '1,180.000',
       );
@@ -350,12 +363,13 @@ test.describe('live — module 17: what was left of the insurer’s portal', () 
       'SEGREGATED',
     );
     // The company's own administrator gives his colleague the approver's role for this act, and takes it back.
-    const users = await call<
-      { id: string; email: string; roles: { id: string; name: string }[] }[]
-    >(['admin', company], 'get', '/admin/users');
-    const people = Array.isArray(users)
-      ? users
-      : (users as unknown as { items: typeof users }).items;
+    const { users: people } = await call<{
+      users: {
+        id: string;
+        email: string;
+        roles: { id: string; name: string }[];
+      }[];
+    }>(['admin', company], 'get', '/admin/users');
     const colleague = people.find((u) =>
       u.email.startsWith('demo.underwriter'),
     )!;
@@ -384,7 +398,7 @@ test.describe('live — module 17: what was left of the insurer’s portal', () 
       await signInLive(page, 'approver', { orgSlug: company });
       await openCompanyTab(page, 'pricing');
       const card = page.getByTestId('company-gate-change-mode');
-      await expect(card).toContainText(ar('m17CmNever').slice(0, 12));
+      await expect(card).toContainText(ar('m17CmCombined'));
       await card.locator('select[name="mode"]').selectOption('SEGREGATED');
       await card.locator('button[type="submit"]').click();
       await expect(
@@ -398,6 +412,8 @@ test.describe('live — module 17: what was left of the insurer’s portal', () 
       ];
       await send(first.policyNumber, wrong);
       await send(second.policyNumber, right);
+      await page.reload();
+      await settleLive(page);
       await openCompanyTab(page, 'changes');
       const mine = page
         .locator('[data-change-draft]')

@@ -10724,6 +10724,13 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m17CpLargeType` | اعرضه بخطّ كبير |
 | `m17CpFileName` | كشف حساب |
 | `m17CpFileNameLarge` | كشف حساب بخط كبير |
+| `m17FileInvoice` | فاتورة |
+| `m17FileCertificate` | شهادة تأمين |
+| `m17FileSummary` | ملخص الوثيقة |
+| `m17FileComparison` | مقارنة عروض الأسعار |
+| `m17FileRecommendation` | تقرير التوصية |
+| `m17FileComplaint` | إشعار استلام شكوى |
+| `m17FileMechanism` | آلية تقديم الشكاوى |
 
 #### التحويل الذي وصل الشركة: شاشة الشركة وشاشة المكتب وجمل الرفض
 

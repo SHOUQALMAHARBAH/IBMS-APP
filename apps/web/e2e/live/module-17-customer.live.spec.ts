@@ -224,7 +224,7 @@ test.describe('live — module 17: what the customer receives', () => {
     expect(await shown('الباقي عليك في آخر الفترة')).toBe(left);
     const sheet = page.getByTestId('statement-sheet');
     // His three figures and the way he paid, by the reference of his own transfer.
-    for (const words of ['القسط', 'الضريبة', 'الرسوم', 'حوالة'])
+    for (const words of ['القسط', 'الضريبة', 'الرسوم', 'تحويل بنكي'])
       await expect(sheet).toContainText(words);
     await expect(sheet).not.toContainText('عمولة');
 
@@ -564,6 +564,82 @@ test.describe('live — module 17: what the customer receives', () => {
     await shoot(page, 'send-again-question');
     // ⛔ Asked, and not answered: the row stays for whoever walks it.
     await page.keyboard.press('Escape');
+  });
+
+  test('item 8 — every other paper he receives is downloaded from its own screen: tagged, in Arabic, with its title, and saved under its own name', async ({
+    page,
+  }) => {
+    const him = await aPayingCustomer();
+    const taken = async (press: () => Promise<void>, name: string) => {
+      const saved = page.waitForEvent('download');
+      await press();
+      const file = await saved;
+      expect(file.suggestedFilename()).toBe(`${name}.pdf`);
+      const pdf = readFileSync(await file.path()).toString('latin1');
+      expect({
+        tagged: /\/MarkInfo\s*<<[^>]*\/Marked true/u.test(pdf),
+        arabic: /\/Lang\s*\(ar/u.test(pdf),
+        title: pdf.includes('/DisplayDocTitle true'),
+        heading: /\/S\s*\/H1\b/u.test(pdf),
+      }).toEqual({ tagged: true, arabic: true, title: true, heading: true });
+    };
+    const button = (key: TranslationKey) => async () => {
+      await page
+        .getByRole('button', { name: ar(key), exact: true })
+        .first()
+        .click();
+    };
+
+    await signInLive(page, 'placement');
+    await page.goto(`/rfqs/${him.journey.rfqId}?tab=comparison`);
+    await settleLive(page);
+    const comparison = page.locator('[role="tab"][data-tab="comparison"]');
+    if (await comparison.isVisible()) await comparison.click();
+    await taken(button('comparisonDownloadButton'), 'مقارنة عروض الأسعار');
+    await page.goto(
+      `/opportunities/${him.journey.opportunityId}?pane=recommendation`,
+    );
+    await settleLive(page);
+    await taken(button('recDownloadReportButton'), 'تقرير التوصية');
+    await page.locator('[role="tab"][data-tab="policy"]').click();
+    await taken(
+      button('policyDownloadScheduleButton'),
+      `ملخص الوثيقة ${him.policyNumber}`,
+    );
+    await taken(
+      button('policyDownloadCertificate'),
+      `شهادة تأمين ${him.policyNumber}`,
+    );
+
+    await signInLive(page, 'finance');
+    await page.goto(`/invoices/${him.invoiceId}`);
+    await settleLive(page);
+    const { invoiceNumber } = await read<{
+      invoiceNumber: { year: number; sequence: number };
+    }>('finance', `/invoices/${him.invoiceId}`);
+    await taken(
+      () => page.getByTestId('invoice-download').click(),
+      `فاتورة عام ${String(invoiceNumber.year)}-${String(invoiceNumber.sequence)}`,
+    );
+
+    const { id } = await send<{ id: string }>('manager', '/complaints', {
+      customerId: him.customer.id,
+      issue: `تأخّر وصول نسخة الوثيقة، الشكوى ${stamp()}.`,
+      channel: 'PHONE',
+    });
+    const { register } = (
+      await read<{ id: string; register: { serial: string } }[]>(
+        'manager',
+        '/complaints',
+      )
+    ).find((c) => c.id === id)!;
+    await signInLive(page, 'manager');
+    await throughTheRail(page, '/complaints');
+    await page.locator(`[data-open-complaint-actions="${id}"]`).click();
+    await taken(
+      button('complaintsDownloadAckButton'),
+      `إشعار استلام شكوى ${register.serial.replace('/', '-')}`,
+    );
   });
 
   test('without the codes: no entry in the menu, the screens name what is missing, and the api refuses', async ({

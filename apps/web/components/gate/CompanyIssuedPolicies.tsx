@@ -470,14 +470,17 @@ export function CompanyIssuedPolicies({
 
   return (
     <>
-      <OpenForUnsavedPaper
-        onArrive={(address) => {
-          const left = all.find((p) => p.id === address.get('policy'));
-          if (!left || !canIssue || left.ended) return;
-          start({ act: 'change' });
-          setOpenId(left.id);
-        }}
-      />
+      {/* Only once the policies are read: the address names one of them, and arrives before they do. */}
+      {rows === null ? null : (
+        <OpenForUnsavedPaper
+          onArrive={(address) => {
+            const left = all.find((p) => p.id === address.get('policy'));
+            if (!left || !canIssue || left.ended) return;
+            start({ act: 'change' });
+            setOpenId(left.id);
+          }}
+        />
+      )}
       <ListPage
         title={title}
         description={description}

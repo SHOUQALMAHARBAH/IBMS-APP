@@ -1,5 +1,6 @@
 import type { TranslationKey } from '../i18n/translations';
 import { ltrIsolate } from '../i18n/bidi';
+import { paperFileName } from '../documents/paper-file-name';
 import type { InvoiceNumber } from './invoice-api';
 
 /** «عام 2026/14». The figure is isolated, so an Arabic line does not turn it round. */
@@ -64,8 +65,10 @@ export function differenceName(
 /** The name the paper is saved under — the invoice's own number, never an id. */
 export function invoiceDocumentFileName(
   number: InvoiceNumber | null | undefined,
+  t: (key: TranslationKey, values?: Record<string, string>) => string,
 ): string {
-  return number
-    ? `invoice-${number.series.toLowerCase()}-${number.year}-${number.sequence}.pdf`
-    : 'invoice.pdf';
+  return paperFileName(
+    t('m17FileInvoice'),
+    number ? invoiceNumberText(number, t) : null,
+  );
 }

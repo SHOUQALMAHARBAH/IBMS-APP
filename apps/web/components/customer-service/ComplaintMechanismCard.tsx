@@ -7,6 +7,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatNumber } from '../../lib/i18n/format';
 import { saveBlob } from '../../lib/download-blob';
+import { paperFileName } from '../../lib/documents/paper-file-name';
 import {
   downloadComplaintMechanismPage,
   getComplaintMechanism,
@@ -115,7 +116,10 @@ export function ComplaintMechanismCard() {
     setPrinting(true);
     setPrintError(null);
     try {
-      saveBlob(await downloadComplaintMechanismPage(), 'complaints-procedure.pdf');
+      saveBlob(
+        await downloadComplaintMechanismPage(),
+        paperFileName(t('m17FileMechanism')),
+      );
     } catch (err) {
       setPrintError(actionErrorText(err, t, 'm12MechPrintError'));
     } finally {

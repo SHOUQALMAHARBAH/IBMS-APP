@@ -327,7 +327,7 @@ export default function CustomerStatementPage() {
                       </>
                     ),
                   })),
-                  ...(everSent && linkStanding
+                  ...((everSent || link?.openedAt) && linkStanding
                     ? [{ term: t('m17StLink'), value: linkStanding }]
                     : []),
                 ]}

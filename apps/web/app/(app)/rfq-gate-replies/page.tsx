@@ -76,11 +76,12 @@ function GateReplies() {
     if (!isLoading && !user) router.push('/login');
   }, [isLoading, user, router]);
   useEffect(() => {
-    if (!user || !canReplies) return;
+    // Who holds neither code still asks: the refusal is what tells him which one is missing.
+    if (!user || (!canReplies && canNotices)) return;
     void (async () => {
       await load();
     })();
-  }, [user, load, canReplies]);
+  }, [user, load, canReplies, canNotices]);
 
   if (isLoading || !user) return null;
 

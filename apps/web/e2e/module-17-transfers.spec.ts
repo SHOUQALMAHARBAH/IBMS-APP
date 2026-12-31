@@ -140,6 +140,11 @@ test('the company reads what the transfer covers, and confirms it with its day',
 }) => {
   let now = transfer();
   const sent = await open(page, 'company', () => listed([now]));
+  let booksRead = 0;
+  await page.route(`${API}/company-gate/policies`, (route) => {
+    booksRead += 1;
+    return route.fulfill({ json: [] });
+  });
   const card = page.locator('[data-gate-transfer="t-1"]');
   await expect(card).toContainText(LONG);
   await expect(card).toContainText('TRF-2026-118');
@@ -174,6 +179,8 @@ test('the company reads what the transfer covers, and confirms it with its day',
   await expect(page.getByTestId('money-act-done')).toContainText(
     'سُجّل وصول التحويل.',
   );
+  // It wrote the company's receipts, so its policies are read again.
+  expect(booksRead).toBeGreaterThan(0);
 });
 
 test('or it writes what differs; a refusal of the server stands in the open panel with what was typed', async ({

@@ -69,12 +69,14 @@ const neverToldHeLacksOne = (page: Page) =>
   );
 
 const person = (name: string) => {
+  const [givenName, ...family] = name.split(' ');
   const nationalId = liveNationalNumber();
   return {
     digits: nationalId.slice(-4),
     data: {
       customerType: 'INDIVIDUAL',
-      legalName: name,
+      givenName,
+      familyName: family.join(' '),
       nationalId,
       dateOfBirth: '1979-02-20',
       nationality: 'JO',

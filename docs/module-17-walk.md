@@ -72,7 +72,7 @@ first words. **C** = `module-17-customer.live.spec.ts`, **P** = `module-17-compa
 | 5 | the link: once, expiring, four digits, nothing about him before | `POST /customer-page/statement/open` · `…/view` | `/customer-page/statement` | from his message | none: the link and his digits | C «item 5 —» | `ready for the walk` |
 | 6 | accessible: the page, the paper, the keyboard, 200%, large type | `GET /customer-statements/:id/file?large=` | the page and both papers | 3 | the same | C «item 6 —»; the machine's check in `apps/api/test/customer-papers-accessibility.e2e-spec.ts` | `ready for the walk` |
 | 7 | who was sent what, when, how, and what failed | `GET /customer-messages` | `/customer-messages` | 1 | `customer-message.read` | C «item 7 —» | `ready for the walk` |
-| 8 | every other paper passes the same check | — | each paper's own download | — | each paper's own | `customer-papers-accessibility.e2e-spec.ts`; the table below | `ready for the walk` |
+| 8 | every other paper passes the same check | each paper's own download | the comparison, the recommendation, the policy, the invoice, the complaint | each screen's own | each paper's own | C «item 8 —»; the machine's check in `apps/api/test/customer-papers-accessibility.e2e-spec.ts`, and the table below | `ready for the walk` |
 
 ### The four situations (decision 237)
 
@@ -127,3 +127,20 @@ No button of this module is without a route, and no client function is called by
 analyze (javascript-typescript) · CodeQL.
 
 ## What was found and repaired
+
+Found by using the running system, by the machine's checks and by the runs, and each repaired in this branch with a test:
+
+| # | what was wrong | what it is now |
+|---|---|---|
+| R1 | 🔴 no nightly job ran for an insurance company: it had no system account, so its reminders, its bells and the seven days of an unsaved paper never happened | registration writes one, a migration gave one to the companies that lacked it |
+| R2 | 🔴 three messages to a customer (his mandate, his policy's end, the decision on his claim) were written down only after they left: a cut lost the record and a second press sent it again | one way out for every message, `CustomerMessageService.deliver`; the row is written first |
+| R3 | every PDF for a customer was untagged, with no language and no title | tagged, titled, in its language; the machine reads nine papers on every run |
+| R4 | after the company confirmed a transfer, its own policy went on saying that nothing was received until the page was opened again | the policies are read again with the answer |
+| R5 | the bell's link to a company's unsaved notice opened the page and not the form: the address was read before the policies were | the form opens when they are read |
+| R6 | whoever holds neither code of «ردود شركات التأمين» saw a page that went on loading | he is told which permission is missing, as before this module |
+| R7 | the office's page of a statement did not say that the customer had opened it when the e-mail itself had failed | an opened link is always said |
+| R8 | the papers handed to a customer were saved under English names with an internal number | each has its Arabic name and its own number: «شهادة تأمين …», «فاتورة عام 2026-14» |
+| R9 | a paper's title was made by one pass that removed tags, which can leave one behind (CodeQL, one high alert) | it is cut at every «<» |
+| R10 | 🔴 the demo built from nothing failed one step since module 19: the seed expected a refusal by its old code | the code is the one the refusal has now |
+| R11 | the act that makes its own complaint in the office of one person sent an individual's name in a company's field, and would have failed the first time it ran | his name in its parts; run live |
+

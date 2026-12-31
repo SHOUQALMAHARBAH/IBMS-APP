@@ -76,7 +76,8 @@ export function aComplaintToClose(): Promise<string> {
     const me = await call<{ id: string }>('get', '/auth/me');
     const customer = await call<{ id: string }>('post', '/customers', {
       customerType: 'INDIVIDUAL',
-      legalName: 'سامر عبد الله للشكوى',
+      givenName: 'سامر',
+      familyName: 'العبد الله',
       nationalId: liveNationalNumber(),
       nationality: 'JO',
       contactPhone: '+962790000081',

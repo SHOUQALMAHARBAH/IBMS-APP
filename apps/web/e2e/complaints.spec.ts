@@ -198,7 +198,7 @@ test("downloads a bilingual acknowledgement PDF for a permitted user", async ({
     .click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe(
-    "complaint-acknowledgement-c-1.pdf",
+    "Complaint acknowledgement.pdf",
   );
 });
 
