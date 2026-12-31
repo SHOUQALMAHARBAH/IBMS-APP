@@ -28,6 +28,7 @@ export const POSTING_PARTS = {
   INSURER_SURPLUS_SENT: ['AMOUNT'],
   OTHER_PURPOSE_IN: ['AMOUNT'],
   OTHER_PURPOSE_OUT: ['AMOUNT'],
+  INSURER_DIFFERENCE_CLOSED: ['AMOUNT'],
   BANK_DIFFERENCE_CLOSED: ['AMOUNT'],
   COMMISSION_EARNED: ['NET', 'TAX'],
   COMMISSION_RECEIVED: ['OF_DEBT', 'OF_INCOME', 'OF_TAX'],
@@ -51,10 +52,16 @@ export const FOLLOWING_KINDS = [
   'PREMIUM_SENT_RETURNED',
   'PREMIUM_SET_OFF_RELEASED',
   'PREMIUM_TAKEN_TO_OFFICE_CANCELLED',
+  'DEBT_CLOSED_CORRECTED',
+  'REFUND_OWED_WITHDRAWN',
   'REFUND_CREDIT_CANCELLED',
   'REFUND_PAID_RETURNED',
   'CLAIM_MONEY_RECEIVED_CANCELLED',
   'CLAIM_MONEY_HANDED_OVER_RETURNED',
+  'INSURER_SURPLUS_RECEIVED_CANCELLED',
+  'INSURER_SURPLUS_SENT_CANCELLED',
+  'OTHER_PURPOSE_IN_CANCELLED',
+  'OTHER_PURPOSE_OUT_CANCELLED',
   'BANK_DIFFERENCE_EXPLAINED',
   'COMMISSION_CORRECTED',
 ] as const satisfies readonly LedgerEventKind[];
@@ -152,13 +159,15 @@ function wayOf(
       return rule.debitAccountId === null ? rule : 'ORIGINAL_WAITS';
     }
     const sides = sidesIn(original, p.rulePart);
-    if (sides !== null) {
-      // A correction (of a commission, of what a customer is owed) has a sign of its own; anything else is the
-      // whole of its original taken back, whatever side that stood on.
-      const corrects =
-        p.kind === 'COMMISSION_CORRECTED' || p.part === 'DIFFERENCE';
-      return corrects && !belowZero ? sides : turn(sides);
-    }
+    // A correction (of a commission, of a debt that was closed, of what a customer is owed) has a sign of its own;
+    // anything else is the whole of its original taken back, whatever side that stood on.
+    const corrects =
+      p.kind === 'COMMISSION_CORRECTED' ||
+      p.kind === 'DEBT_CLOSED_CORRECTED' ||
+      p.part === 'DIFFERENCE';
+    if (sides !== null) return corrects && !belowZero ? sides : turn(sides);
+    // The original stands without this part: the office posted nothing for it then, so nothing is taken back.
+    if (!corrects) return { debitAccountId: null, creditAccountId: null };
   }
   if (rule === undefined) return 'NO_RULE';
   return belowZero ? turn(rule) : rule;

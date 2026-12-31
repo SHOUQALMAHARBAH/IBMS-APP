@@ -474,3 +474,63 @@ export const everyScreen = {
   '/ledger/insurers/ins-1/statement': insurerAccount,
   '/ledger/net-equity': equity,
 };
+
+const BIG = '123456789.125';
+const twoHundred = <T>(make: (n: number) => T): T[] =>
+  Array.from({ length: 200 }, (_, n) => make(n));
+const manyAccounts = twoHundred((n) => ({
+  ...account({
+    id: `a-${String(n)}`,
+    code: `11${String(n).padStart(3, '0')}`,
+    nameAr: `${LONG} ${String(n)}`,
+    kind: 'ASSET',
+    depth: n % 4,
+    parentId: null,
+  }),
+}));
+/** Every list at two hundred rows, with names and figures as long as they come. */
+export const twoHundredRows = {
+  ...everyScreen,
+  '/ledger/accounts': { items: manyAccounts },
+  '/ledger/entries': {
+    ...paged(
+      twoHundred((n) =>
+        entry({ id: `e-${String(n)}`, sequence: n, total: BIG }),
+      ).slice(0, 25),
+    ),
+    total: 200,
+  },
+  '/ledger/reports/trial-balance': {
+    ...trial,
+    rows: manyAccounts.map((a) => ({
+      account: a,
+      ...figures({
+        openingDebit: BIG,
+        openingCredit: BIG,
+        debit: BIG,
+        credit: BIG,
+        closingDebit: BIG,
+        closingCredit: BIG,
+      }),
+    })),
+  },
+  '/ledger/reports/balance-sheet': {
+    ...balance,
+    assets: {
+      rows: manyAccounts.map((a) => ({ account: a, amount: BIG })),
+      total: BIG,
+    },
+  },
+  '/ledger/insurers/ins-1/statement': {
+    ...insurerAccount,
+    books: insurerAccount.books.map((book) => ({
+      ...book,
+      items: twoHundred((n) => ({
+        ...insurerAccount.books[0].items[0],
+        id: `${book.book}-${String(n)}`,
+        amount: BIG,
+        running: BIG,
+      })),
+    })),
+  },
+};

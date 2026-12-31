@@ -145,6 +145,72 @@ describe('where a movement goes (items 2 and 3)', () => {
         reason: 'ORIGINAL_WAITS',
       });
     });
+    it('takes back nothing for a part its original posted nothing for, whatever the rule says today', () => {
+      const back = [
+        part({
+          kind: 'INVOICE_CANCELLED',
+          ruleKind: 'INVOICE_ISSUED',
+          followsKind: 'INVOICE_ISSUED',
+          followsSourceId: 'i-1',
+        }),
+        part({
+          kind: 'INVOICE_CANCELLED',
+          part: 'FEES',
+          ruleKind: 'INVOICE_ISSUED',
+          rulePart: 'FEES',
+          amount: m('20.000'),
+          followsKind: 'INVOICE_ISSUED',
+          followsSourceId: 'i-1',
+        }),
+      ];
+      const stands = [
+        { part: 'PREMIUM', accountId: 'c', signed: m('1000.000') },
+        { part: 'PREMIUM', accountId: 'i', signed: m('-1000.000') },
+      ];
+      expect(
+        sides(
+          standingOf(
+            back,
+            knowing(
+              {
+                'INVOICE_ISSUED.PREMIUM': way('c', 'i'),
+                'INVOICE_ISSUED.FEES': way('c', 'i'),
+              },
+              { 'INVOICE_ISSUED:i-1': stands },
+            ),
+          ),
+        ),
+      ).toEqual([['i', 'c', '1000.000']]);
+    });
+    it('a debt closed and then corrected keeps the sign of the correction', () => {
+      const corrected = (amount: string) =>
+        sides(
+          standingOf(
+            [
+              part({
+                kind: 'DEBT_CLOSED_CORRECTED',
+                part: 'AMOUNT',
+                ruleKind: 'DEBT_CLOSED_UNCOLLECTED',
+                rulePart: 'AMOUNT',
+                amount: m(amount),
+                followsKind: 'DEBT_CLOSED_UNCOLLECTED',
+                followsSourceId: 'u-1',
+              }),
+            ],
+            knowing(
+              { 'DEBT_CLOSED_UNCOLLECTED.AMOUNT': way('i', 'c') },
+              {
+                'DEBT_CLOSED_UNCOLLECTED:u-1': [
+                  { part: 'AMOUNT', accountId: 'i', signed: m('1180.000') },
+                  { part: 'AMOUNT', accountId: 'c', signed: m('-1180.000') },
+                ],
+              },
+            ),
+          ),
+        );
+      expect(corrected('-500.000')).toEqual([['c', 'i', '500.000']]);
+      expect(corrected('500.000')).toEqual([['i', 'c', '500.000']]);
+    });
     it('has no rule of its own to be asked for', () => {
       expect(FOLLOWING_KINDS.filter((k) => isRuleKind(k))).toEqual([]);
     });

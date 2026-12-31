@@ -453,8 +453,8 @@ export interface AccountLedger extends Paged<AccountLine> {
   from: string | null;
   to: string;
   series: NumberSeries | null;
-  opening: string | null;
-  closing: string | null;
+  opening: string;
+  closing: string;
 }
 export function getAccountLedger(
   id: string,

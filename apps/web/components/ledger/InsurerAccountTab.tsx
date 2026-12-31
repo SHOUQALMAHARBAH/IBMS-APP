@@ -66,7 +66,12 @@ export function InsurerAccountTab({
   const insurerId = picked ?? asked ?? '';
   const insurer = data.items.find((i) => i.id === insurerId);
   if (data.items.length === 0) {
-    return <EmptyState title={t('m14sNoInsurers')} />;
+    return (
+      <EmptyState
+        title={t('m14sNoInsurers')}
+        description={t('m14sNoInsurersNext')}
+      />
+    );
   }
   return (
     <div style={cfStackStyle}>

@@ -10836,7 +10836,9 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m14lEvent_PREMIUM_TAKEN_TO_OFFICE` | قسط صار من مال المكتب |
 | `m14lEvent_PREMIUM_TAKEN_TO_OFFICE_CANCELLED` | إلغاء نقل قسط إلى مال المكتب |
 | `m14lEvent_DEBT_CLOSED_UNCOLLECTED` | دين أُقفل بلا تحصيل |
+| `m14lEvent_DEBT_CLOSED_CORRECTED` | تصحيح دين أُقفل بلا تحصيل |
 | `m14lEvent_REFUND_OWED` | مرتجع مستحق لعميل |
+| `m14lEvent_REFUND_OWED_WITHDRAWN` | مرتجع سقط بإلغاء ملحقه |
 | `m14lEvent_REFUND_CREDITED` | مرتجع وصل من شركة التأمين |
 | `m14lEvent_REFUND_CREDIT_CANCELLED` | إلغاء وصول مرتجع من شركة التأمين |
 | `m14lEvent_REFUND_PAID` | دفع مرتجع لعميل |
@@ -10846,9 +10848,14 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m14lEvent_CLAIM_MONEY_HANDED_OVER` | تسليم مال مطالبة |
 | `m14lEvent_CLAIM_MONEY_HANDED_OVER_RETURNED` | رجوع مال مطالبة سُلِّم |
 | `m14lEvent_INSURER_SURPLUS_RECEIVED` | مبلغ زائد وصل من شركة التأمين |
+| `m14lEvent_INSURER_SURPLUS_RECEIVED_CANCELLED` | إلغاء وصول مبلغ زائد من شركة التأمين |
 | `m14lEvent_INSURER_SURPLUS_SENT` | ردّ مبلغ زائد لشركة التأمين |
+| `m14lEvent_INSURER_SURPLUS_SENT_CANCELLED` | إلغاء ردّ مبلغ زائد لشركة التأمين |
 | `m14lEvent_OTHER_PURPOSE_IN` | دخول مال لغرض آخر |
+| `m14lEvent_OTHER_PURPOSE_IN_CANCELLED` | إلغاء دخول مال لغرض آخر |
 | `m14lEvent_OTHER_PURPOSE_OUT` | خروج مال لغرض آخر |
+| `m14lEvent_OTHER_PURPOSE_OUT_CANCELLED` | إلغاء خروج مال لغرض آخر |
+| `m14lEvent_INSURER_DIFFERENCE_CLOSED` | نقص في مرتجع شركة التأمين أُقفل بسبب |
 | `m14lEvent_BANK_DIFFERENCE_CLOSED` | فرق مع البنك أُقفل بسبب |
 | `m14lEvent_BANK_DIFFERENCE_EXPLAINED` | فرق مع البنك تبيّن سنده |
 | `m14lEvent_COMMISSION_EARNED` | عمولة مستحقة |
@@ -10872,6 +10879,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m14lPart_AMOUNT` | المبلغ |
 | `m14lPart_NET` | العمولة قبل الضريبة |
 | `m14lPart_DIFFERENCE` | الفرق عمّا حُسب |
+| `m14lPart_LOSS_BACK` | نقص أُقفل ثم زال |
 | `m14sNavLedger` | دفتر القيود |
 | `m14sNavSetup` | الحسابات والفترات |
 | `m14sNavReports` | التقارير المحاسبية |
@@ -11146,6 +11154,8 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m14sInsurer` | شركة التأمين |
 | `m14sPickInsurer` | اختر شركة تأمين لترى كشفها. |
 | `m14sNoInsurers` | لا وثائق ولا مال بين المكتب وأي شركة تأمين بعد. |
+| `m14sNoInsurersNext` | تظهر الشركة هنا من أول وثيقة معها. |
+| `m14sBookCancelled` | الملغى منها: {العدد}، وليس في المجموع. |
 | `m14sInsurerEmpty` | لا حركة مع هذه الشركة في هذا النوع من التأمين. |
 | `m14sBookPremiums` | المستحق لشركة التأمين من الأقساط |
 | `m14sBookPremiumsNote` | ما للشركة على المكتب والعملاء: القسط والضريبة والرسوم، ناقص ما وصلها. |
@@ -11288,7 +11298,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `LEDGER_ENTRY_IS_NOT_REVERSED` (`m14lDrNotReversed`) | القيد العكسي لا يُعكس. وإقفال السنة يُلغى بفتح شهرها الأخير. |
 | `LEDGER_ENTRY_FOLLOWS_ANOTHER` (`m14lDrFollows`) | هذا القيد يلغي قيداً قبله. اعكس القيد الأول، ويُعكس هذا معه. |
 | `LEDGER_REVERSAL_WOULD_REPEAT` (`m14lDrRepeat`) | قاعدة الترحيل لم تتغيّر، فيعود القيد إلى الحسابات نفسها. صحّح القاعدة أولاً ثم اعكسه. |
-| `LEDGER_YEAR_DAYS_ARE_WRONG` (`m14lDrYearDays`) | تنتهي السنة المالية بعد أن تبدأ، وفي أقل من سنتين. |
+| `LEDGER_YEAR_DAYS_ARE_WRONG` (`m14lDrYearDays`) | تنتهي السنة المالية في آخر يوم من شهر، بعد أن تبدأ وفي أقل من سنتين. |
 | `LEDGER_YEAR_OVERLAPS` (`m14lDrYearOverlaps`) | بعض هذه الأيام في سنة مالية أخرى سجّلتها. |
 | `LEDGER_YEAR_HAS_ENTRIES` (`m14lDrYearEntries`) | في هذه السنة قيود، فتبقى أيامها وأساس إيراد عمولتها. |
 | `LEDGER_MONTH_HAS_NOT_ENDED` (`m14lDrMonthEnded`) | يُقفل الشهر بعد أن ينتهي. |

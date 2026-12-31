@@ -63,7 +63,7 @@ export class InsurerStatementRepository {
           FROM ledger_parts() p
           CROSS JOIN LATERAL (SELECT CASE
             WHEN p."rulePart" = 'OWED_TO_OFFICE' THEN 0
-            WHEN p."ruleKind" IN ('INVOICE_ISSUED', 'OPENING_BALANCE', 'REFUND_CREDITED', 'INSURER_SURPLUS_RECEIVED') THEN 1
+            WHEN p."ruleKind" IN ('INVOICE_ISSUED', 'OPENING_BALANCE', 'REFUND_CREDITED', 'INSURER_SURPLUS_RECEIVED', 'INSURER_DIFFERENCE_CLOSED') THEN 1
             WHEN p."ruleKind" IN ('PREMIUM_PAID_DIRECT', 'PREMIUM_SENT', 'PREMIUM_SET_OFF', 'DEBT_CLOSED_UNCOLLECTED', 'REFUND_OWED', 'INSURER_SURPLUS_SENT') THEN -1
             ELSE 0 END AS sign) s
          WHERE p."insurerId" = ${insurerId} AND p."series" = ${series}::"InvoiceSeries" AND s.sign <> 0
@@ -72,7 +72,7 @@ export class InsurerStatementRepository {
                sum(amount) AS "amount", sum(foreign_amount) AS "foreignAmount"
           FROM premiums GROUP BY "what", "sourceId", "occurredOn", "customerId", "policyId", "currency"
         UNION ALL
-        SELECT 'TRUST', CASE m."kind"::text WHEN 'RECEIPT' THEN 'PREMIUM_RECEIVED' WHEN 'RECEIPT_CANCELLED' THEN 'PREMIUM_RECEIVED_CANCELLED' WHEN 'REMITTANCE' THEN 'PREMIUM_SENT' WHEN 'REMITTANCE_RETURNED' THEN 'PREMIUM_SENT_RETURNED' WHEN 'INSURER_SURPLUS_IN' THEN 'INSURER_SURPLUS_RECEIVED' WHEN 'INSURER_SURPLUS_OUT' THEN 'INSURER_SURPLUS_SENT' ELSE m."kind"::text END, m."id", ledger_jordan_day(m."occurredAt"), m."recordedAt", m."customerId", m."policyId", NULLIF(m."currency", 'JOD'),
+        SELECT 'TRUST', CASE m."kind"::text WHEN 'RECEIPT' THEN 'PREMIUM_RECEIVED' WHEN 'RECEIPT_CANCELLED' THEN 'PREMIUM_RECEIVED_CANCELLED' WHEN 'REMITTANCE' THEN 'PREMIUM_SENT' WHEN 'REMITTANCE_RETURNED' THEN 'PREMIUM_SENT_RETURNED' WHEN 'INSURER_SURPLUS_IN' THEN CASE WHEN ledger_undone_by(m."id") IS NULL THEN 'INSURER_SURPLUS_RECEIVED' ELSE 'INSURER_SURPLUS_SENT_CANCELLED' END WHEN 'INSURER_SURPLUS_OUT' THEN CASE WHEN ledger_undone_by(m."id") IS NULL THEN 'INSURER_SURPLUS_SENT' ELSE 'INSURER_SURPLUS_RECEIVED_CANCELLED' END ELSE m."kind"::text END, m."id", ledger_jordan_day(m."occurredAt"), m."recordedAt", m."customerId", m."policyId", NULLIF(m."currency", 'JOD'),
                CASE WHEN m."toSide" = 'TRUST_ACCOUNT' THEN 1 ELSE -1 END * COALESCE(m."amountInJod", m."amount"),
                CASE WHEN m."currency" <> 'JOD' THEN CASE WHEN m."toSide" = 'TRUST_ACCOUNT' THEN 1 ELSE -1 END * m."amount" END
           FROM "MoneyMovement" m LEFT JOIN "Voucher" w ON w."id" = m."voucherId"

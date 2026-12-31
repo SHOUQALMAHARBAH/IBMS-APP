@@ -46,9 +46,9 @@ belong in the books.
 | an opening balance | `Invoice.isOpeningBalance` | 7 |
 | a premium paid straight to the insurer | `DirectPremiumPayment` | 8 |
 | a premium the office carried · set against its commission | `UnpaidPremiumCarriedByOffice` | 8 · 9 |
-| a debt closed uncollected | `UncollectedDebtClosure` | 8 |
-| a difference closed with a reason | `MoneyDifference` | 8 |
-| a refund owed to a customer | `Refund` | 7 |
+| a debt closed uncollected · money that came after it | `UncollectedDebtClosure` · the receipt or the direct payment itself | 8 |
+| a difference with the bank, or an insurer's shortfall on a refund, closed with a reason | `MoneyDifference` | 8 |
+| a refund owed to a customer · withdrawn with its endorsement | `Refund` · `Endorsement.discardedAt` | 7 |
 | a commission earned · reversed · adjusted | `CommissionMovement` | 9 |
 | a commission received · a settlement's difference closed | `CommissionReceipt` · `CommissionSettlement` | 9 |
 | a fee from the customer | `CustomerFee` | 9 |
@@ -58,7 +58,6 @@ belong in the books.
 `main` = `a4d8836c`: analyze (javascript-typescript) · docker (web) · docker (api) · frontend, successful.
 «CodeQL», the sixth, is reported on the pull request only, and was green there.
 
-🔴 **backend failed once, and not for the code.** Its first attempt passed every test (410 files of unit tests, 200
+⚠️ **backend failed once, and not for the code.** Its first attempt passed every test (410 files of unit tests, 200
 of e2e) and stopped at «DAST — OWASP ZAP baseline scan»: `ghcr.io` answered «not found» for the scanner's
-image. The image answered again at 16:35 UTC and that job alone was run a second time; its result is written
-here when it ends.
+image. That job alone was run a second time and ended successfully (run 52991583284, attempt 2).

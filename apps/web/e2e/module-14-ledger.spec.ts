@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {
+  accountLedger,
   acts,
   chart,
   entry,
@@ -12,6 +13,7 @@ import {
   request,
   requests,
   rules,
+  twoHundredRows,
 } from './support/ledger-fixtures';
 import { API, paged, serve } from './support/money-fixtures';
 
@@ -71,6 +73,64 @@ for (const width of [1440, 390]) {
     }
   });
 }
+
+for (const width of [1440, 390]) {
+  test(`two hundred rows with long names and large figures stay whole at ${String(width)}`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height: 900 });
+    await serve(page, twoHundredRows, [...FINANCE, ...MANAGER]);
+    for (const [address, row, count] of [
+      ['/ledger/setup?tab=accounts', '[data-chart-account]', 200],
+      ['/ledger?tab=entries', '[data-entry-row]', 25],
+      ['/ledger/reports?tab=trial', '[data-trial]', 200],
+      ['/ledger/reports?tab=balance', '[data-amount-of]', 200],
+      [
+        '/ledger/reports?tab=insurer&insurer=ins-1',
+        '[data-book] tbody tr',
+        600,
+      ],
+    ] as const) {
+      await page.goto(address);
+      await expect(page.locator(row).nth(count - 1), address).toBeAttached();
+      expect(await noSideways(page), address).toBe(true);
+      // A figure is read whole: none is wider than the cell it stands in.
+      const cut = await page.evaluate(
+        () =>
+          [...document.querySelectorAll('td')].filter(
+            (td) => td.scrollWidth > td.clientWidth + 1,
+          ).length,
+      );
+      expect(cut, address).toBe(0);
+    }
+  });
+}
+
+test('an account that did not move in the days asked for still says its balance', async ({
+  page,
+}) => {
+  await serve(
+    page,
+    {
+      ...everyScreen,
+      '/ledger/accounts/a-trust/lines': {
+        ...accountLedger,
+        ...paged([]),
+        opening: '1180.000',
+        closing: '1180.000',
+      },
+    },
+    FINANCE,
+  );
+  await page.goto('/ledger/reports?tab=account&account=a-trust');
+  const shown = page.locator('[data-ledger-account="1100"]');
+  await expect(shown.getByText('الرصيد أول المدة')).toBeVisible();
+  await expect(
+    shown.getByText(/مدين\s.*1,180\.000|1,180\.000.*مدين/),
+  ).toHaveCount(2);
+  await expect(shown).toContainText('لا قيود على هذا الحساب في هذه الأيام.');
+});
 
 test('an office with no accounts is told no chart is put there, and how to begin', async ({
   page,

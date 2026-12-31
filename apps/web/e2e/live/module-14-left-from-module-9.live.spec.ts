@@ -386,13 +386,25 @@ test.describe('live — module 14: left from module 9', () => {
     const [policy] = policies.items;
     expect(policy, 'the annuity of the demo').toBeDefined();
     if (annuity) {
-      const made = await send<{ id: string }>('finance', '/invoices', {
+      await send('finance', '/invoices', {
         policyId: annuity.id,
         taxAmount: '0.000',
         feesAmount: '0.000',
         dueDate: day(0),
       });
-      await paid(made.id, 1, day(0));
+    }
+    // Art. 16/ي/٨: the broker does not receive this premium. The customer pays the insurer, and that is recorded.
+    const [invoice] = (
+      await read<{
+        items: { id: string }[];
+      }>('finance', `/invoices?policyId=${policy.id}`)
+    ).items;
+    for (const part of (await invoiceOf(invoice.id)).instalments) {
+      if (Number(part.outstandingAmount) === 0) continue;
+      await send('finance', `/unpaid-premiums/${part.id}/direct-payment`, {
+        paidOn: day(0),
+        reference: 'ANN-DEMO-0001-1',
+      });
     }
     const { insurerId } = await read<{ insurerId: string }>(
       'placement',

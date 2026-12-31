@@ -252,6 +252,12 @@ export class CommissionSettlementRepository {
     try {
       return await this.prisma.client.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM "Insurer" WHERE id = ${input.insurerId} FOR UPDATE`;
+        // A paper cancelled since the commission was counted: what it earned is about to be taken back.
+        const [gone] = await tx.$queryRaw<unknown[]>`
+          SELECT 1 FROM "CommissionMovement" m JOIN "Receipt" r ON r."instalmentId" = m."instalmentId"
+           WHERE m."id" = ANY(${input.movementIds}) AND m."kind" = 'EARNED' AND r."cancelledAt" > m."recordedAt"
+             AND NOT EXISTS (SELECT 1 FROM "CommissionMovement" b WHERE b."originalId" = m."id") LIMIT 1`;
+        if (gone) return null;
         for (const s of input.setOffs) {
           const row = await tx.unpaidPremiumCarriedByOffice.findUniqueOrThrow({
             where: { id: s.carriedPremiumId },

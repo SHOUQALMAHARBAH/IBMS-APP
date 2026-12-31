@@ -236,6 +236,8 @@ export interface VoucherBookSummary {
   first: number;
   last: number;
   papers: number;
+  /** They keep their numbers, and their money is in no total. */
+  cancelled: number;
   total: string;
   /** No number between the first and the last is missing. */
   whole: boolean;

@@ -407,6 +407,13 @@ export class CommissionAccrualRepository {
     );
     const premium = sumMoney(raised.map((r) => r.premium));
     const more = subtractMoney(amount, entry.increasesAmount);
+    // An approved figure below what the increases came to is theirs by proportion (`splitOfIncreases`), so an
+    // increase whose invoice was cancelled takes its share and never more than there is.
+    const scaled =
+      compareMoney(more, '0') < 0 &&
+      compareMoney(entry.amount, entry.increasesAmount) < 0
+        ? shareOf(entry.amount, amount, entry.increasesAmount)
+        : null;
     if (
       compareMoney(more, '0') === 0 &&
       compareMoney(tax, entry.increasesTax) === 0 &&
@@ -417,13 +424,12 @@ export class CommissionAccrualRepository {
     return tx.commissionLedgerEntry.update({
       where: { id: entry.id },
       data: {
-        amount: addMoney(entry.amount, more),
+        amount: scaled ?? addMoney(entry.amount, more),
         calculatedAmount:
           entry.calculatedAmount && addMoney(entry.calculatedAmount, more),
-        vatAmount: addMoney(
-          entry.vatAmount,
-          subtractMoney(tax, entry.increasesTax),
-        ),
+        vatAmount: scaled
+          ? computeCommissionVat(scaled, entry.vatRatePercent)
+          : addMoney(entry.vatAmount, subtractMoney(tax, entry.increasesTax)),
         premiumAmount:
           entry.premiumAmount &&
           addMoney(
@@ -538,6 +544,7 @@ export class CommissionAccrualRepository {
         id: true,
         premiumAdjustment: true,
         financialAdjustmentCalculatedAt: true,
+        discardedAt: true,
         refund: { select: { createdAt: true } },
         commissionReversal: { select: { id: true, amount: true } },
       },
@@ -545,7 +552,9 @@ export class CommissionAccrualRepository {
     return rows
       .map((e) => ({
         endorsementId: e.id,
-        premium: e.premiumAdjustment.abs(),
+        // Withdrawn before it was applied, it gave nothing back: what it had taken of the commission returns.
+        premium: e.discardedAt ? sumMoney([]) : e.premiumAdjustment.abs(),
+        discarded: e.discardedAt !== null,
         at: e.refund!.createdAt,
         occurredOn: jordanDayOf(
           e.financialAdjustmentCalculatedAt ?? e.refund!.createdAt,
@@ -563,7 +572,7 @@ export class CommissionAccrualRepository {
       // An increase billed late stands before it, and what it took back is another figure then.
       const stands =
         reversal?.amount != null &&
-        (!facts.increases?.length ||
+        ((!facts.increases?.length && !r.discarded) ||
           compareMoney(reversal.amount, taken[i]) === 0);
       if (!reversal || stands) continue;
       await tx.commissionReversal.update({
@@ -765,6 +774,7 @@ export class CommissionAccrualRepository {
             premium,
             at: new Date(),
             occurredOn: new Date(),
+            discarded: false,
             reversal: null,
           },
         ],

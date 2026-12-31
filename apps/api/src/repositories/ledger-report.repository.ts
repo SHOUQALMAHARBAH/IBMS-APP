@@ -84,7 +84,13 @@ export class LedgerReportRepository {
     accountIds: readonly string[],
     r: ReportRange & { customerId?: string; insurerId?: string },
     page: { skip: number; take: number },
-  ): Promise<{ rows: LedgerLineRow[]; total: number }> {
+  ): Promise<{
+    rows: LedgerLineRow[];
+    total: number;
+    /** What stood on them before the range, and what stands at its end. */
+    opening: Prisma.Decimal;
+    closing: Prisma.Decimal;
+  }> {
     const whose = Prisma.sql`
       ${r.customerId ? Prisma.sql`AND e."customerId" = ${r.customerId}` : Prisma.empty}
       ${r.insurerId ? Prisma.sql`AND e."insurerId" = ${r.insurerId}` : Prisma.empty}`;
@@ -102,10 +108,12 @@ export class LedgerReportRepository {
           ${of}) x
        WHERE ${r.from === null ? Prisma.sql`TRUE` : Prisma.sql`x."entryDate" >= ${r.from}::date`}
        ORDER BY x."at" OFFSET ${page.skip} LIMIT ${page.take}`;
-    const [{ total }] = await this.prisma.client.$queryRaw<
-      { total: number }[]
-    >`SELECT count(*)::int AS total ${of} AND ${inside(r.from)}`;
-    return { rows, total };
+    const [sums] = await this.prisma.client.$queryRaw<
+      { total: number; opening: Prisma.Decimal; closing: Prisma.Decimal }[]
+    >`SELECT count(*) FILTER (WHERE ${inside(r.from)})::int AS total,
+             COALESCE(sum(l."debit" - l."credit") FILTER (WHERE NOT (${inside(r.from)})), 0) AS opening,
+             COALESCE(sum(l."debit" - l."credit"), 0) AS closing ${of}`;
+    return { rows, ...sums };
   }
 
   /** What stands on the accounts of income and expense, one row per account and type of insurance. */

@@ -384,6 +384,8 @@ export class TrustAccountService {
         first: b.first,
         last: b.last,
         papers: b.papers,
+        /** They keep their numbers, and their money is in no total. */
+        cancelled: b.cancelled,
         total: formatMoney(b.total),
         /** Art. 17/أ/٧ — every number from one to the last has its paper. */
         whole: b.first === 1 && b.last === b.papers,

@@ -136,11 +136,16 @@ export class LedgerPeriodService {
         startsOn.getUTCDate(),
       ),
     );
-    if (!after(endsOn, startsOn) || !after(longest, endsOn)) {
+    if (
+      !after(endsOn, startsOn) ||
+      !after(longest, endsOn) ||
+      // A month is closed whole, and the last one is closed with its year.
+      endsOn.getTime() !== lastDayOf(endsOn).getTime()
+    ) {
       throw new UnprocessableEntityException(
         refusal(
           'LEDGER_YEAR_DAYS_ARE_WRONG',
-          'A financial year ends after it begins, and less than two years after it.',
+          'A financial year ends on the last day of a month, after it begins and less than two years after it.',
         ),
       );
     }

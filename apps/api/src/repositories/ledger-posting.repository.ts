@@ -240,15 +240,22 @@ export class LedgerPostingRepository {
     return { waiting, noEntry };
   }
 
-  /** What answers a movement: its cancellation, its return, the corrections of its commission. */
+  /** What answers a movement, and what answers that: its cancellation, its return, the corrections of either. */
   async followersOf(
     tx: MoneyTx,
     kind: LedgerEventKind,
     sourceId: string,
   ): Promise<{ kind: LedgerEventKind; sourceId: string }[]> {
     return tx.$queryRaw`
-      SELECT DISTINCT p."kind", p."sourceId" FROM ledger_parts() p
-       WHERE p."followsKind" = ${kind}::"LedgerEventKind" AND p."followsSourceId" = ${sourceId}`;
+      WITH RECURSIVE answers AS MATERIALIZED (
+        SELECT DISTINCT p."kind", p."sourceId", p."followsKind", p."followsSourceId" FROM ledger_parts() p WHERE p."followsKind" IS NOT NULL
+      ), found AS (
+        SELECT a."kind", a."sourceId" FROM answers a
+         WHERE a."followsKind" = ${kind}::"LedgerEventKind" AND a."followsSourceId" = ${sourceId}
+        UNION
+        SELECT a."kind", a."sourceId" FROM answers a JOIN found f ON a."followsKind" = f."kind" AND a."followsSourceId" = f."sourceId"
+      )
+      SELECT * FROM found`;
   }
 
   /** The parts of one movement, whether it was posted or not. */

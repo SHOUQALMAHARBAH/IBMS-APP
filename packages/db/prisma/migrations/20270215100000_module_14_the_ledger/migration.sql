@@ -12,10 +12,11 @@ CREATE TYPE "LedgerEventKind" AS ENUM (
   'PREMIUM_RECEIVED', 'PREMIUM_RECEIVED_CANCELLED', 'PREMIUM_PAID_DIRECT',
   'PREMIUM_SENT', 'PREMIUM_SENT_RETURNED', 'PREMIUM_CARRIED_AS_DEBT',
   'PREMIUM_SET_OFF', 'PREMIUM_SET_OFF_RELEASED',
-  'PREMIUM_TAKEN_TO_OFFICE', 'PREMIUM_TAKEN_TO_OFFICE_CANCELLED', 'DEBT_CLOSED_UNCOLLECTED',
-  'REFUND_OWED', 'REFUND_CREDITED', 'REFUND_CREDIT_CANCELLED', 'REFUND_PAID', 'REFUND_PAID_RETURNED',
+  'PREMIUM_TAKEN_TO_OFFICE', 'PREMIUM_TAKEN_TO_OFFICE_CANCELLED', 'DEBT_CLOSED_UNCOLLECTED', 'DEBT_CLOSED_CORRECTED',
+  'REFUND_OWED', 'REFUND_OWED_WITHDRAWN', 'REFUND_CREDITED', 'REFUND_CREDIT_CANCELLED', 'REFUND_PAID', 'REFUND_PAID_RETURNED',
   'CLAIM_MONEY_RECEIVED', 'CLAIM_MONEY_RECEIVED_CANCELLED', 'CLAIM_MONEY_HANDED_OVER', 'CLAIM_MONEY_HANDED_OVER_RETURNED',
-  'INSURER_SURPLUS_RECEIVED', 'INSURER_SURPLUS_SENT', 'OTHER_PURPOSE_IN', 'OTHER_PURPOSE_OUT',
+  'INSURER_SURPLUS_RECEIVED', 'INSURER_SURPLUS_RECEIVED_CANCELLED', 'INSURER_SURPLUS_SENT', 'INSURER_SURPLUS_SENT_CANCELLED',
+  'OTHER_PURPOSE_IN', 'OTHER_PURPOSE_IN_CANCELLED', 'OTHER_PURPOSE_OUT', 'OTHER_PURPOSE_OUT_CANCELLED', 'INSURER_DIFFERENCE_CLOSED',
   'BANK_DIFFERENCE_CLOSED', 'BANK_DIFFERENCE_EXPLAINED',
   'COMMISSION_EARNED', 'COMMISSION_CORRECTED', 'COMMISSION_RECEIVED', 'COMMISSION_BEFORE_LEDGER',
   'COMMISSION_DIFFERENCE_CLOSED', 'CUSTOMER_FEE');
@@ -71,7 +72,9 @@ CREATE TABLE "LedgerYear" (
     "declaredByUserId" TEXT NOT NULL,
     "declaredAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "LedgerYear_pkey" PRIMARY KEY ("id"),
-    CONSTRAINT "LedgerYear_is_a_year" CHECK ("endsOn" > "startsOn" AND "endsOn" < "startsOn" + INTERVAL '24 months')
+    CONSTRAINT "LedgerYear_is_a_year" CHECK ("endsOn" > "startsOn" AND "endsOn" < "startsOn" + INTERVAL '24 months'),
+    -- A month is closed whole, and the last one is closed with its year.
+    CONSTRAINT "LedgerYear_ends_with_a_month" CHECK (extract(day FROM "endsOn" + 1) = 1)
 );
 CREATE UNIQUE INDEX "LedgerYear_organizationId_endsOn_key" ON "LedgerYear"("organizationId", "endsOn");
 CREATE TABLE "LedgerPeriodEvent" (
@@ -308,6 +311,19 @@ BEGIN
 END $$;
 CREATE TRIGGER "PostingRule_is_sound" BEFORE INSERT OR UPDATE ON "PostingRule" FOR EACH ROW EXECUTE FUNCTION posting_rule_is_sound();
 
+-- Whether an entry stands on the basis of a year: money of a later year may have been posted as the income of a
+-- commission earned in this one, and another basis would then count that income twice.
+CREATE FUNCTION ledger_year_basis_is_used(p_from DATE, p_to DATE) RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM "CommissionMovement" m
+      LEFT JOIN "CommissionMovement" o ON o."id" = m."originalId"
+      JOIN "CommissionSettlementLine" l ON l."movementId" = m."id"
+      JOIN "JournalEntry" e ON e."sourceId" = l."settlementId"
+        OR e."sourceId" IN (SELECT r."id" FROM "CommissionReceipt" r WHERE r."settlementId" = l."settlementId")
+        OR e."sourceId" IN (SELECT x."id" FROM "CommissionSettlementLine" x WHERE x."settlementId" = l."settlementId")
+     WHERE COALESCE(o."occurredOn", m."occurredOn") BETWEEN p_from AND p_to
+       AND NOT EXISTS (SELECT 1 FROM "JournalEntry" r WHERE r."reversesEntryId" = e."id"))
+$$;
 CREATE FUNCTION ledger_year_is_sound() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'UPDATE' THEN
@@ -316,7 +332,8 @@ BEGIN
   IF TG_OP = 'DELETE' THEN
     PERFORM ledger_one_at_a_time(OLD."organizationId");
     IF EXISTS (SELECT 1 FROM "JournalEntry" e WHERE e."organizationId" = OLD."organizationId"
-                AND (e."occurredOn" BETWEEN OLD."startsOn" AND OLD."endsOn" OR e."entryDate" BETWEEN OLD."startsOn" AND OLD."endsOn")) THEN
+                AND (e."occurredOn" BETWEEN OLD."startsOn" AND OLD."endsOn" OR e."entryDate" BETWEEN OLD."startsOn" AND OLD."endsOn"))
+       OR ledger_year_basis_is_used(OLD."startsOn", OLD."endsOn") THEN
       RAISE EXCEPTION 'a financial year with entries keeps its basis' USING ERRCODE = 'check_violation';
     END IF;
     RETURN OLD;
@@ -572,6 +589,26 @@ CREATE FUNCTION ledger_refund_counted(p_refund TEXT) RETURNS NUMERIC LANGUAGE sq
   SELECT COALESCE(NULLIF(abs(e."premiumAdjustment"), 0), r."amount") FROM "Refund" r JOIN "Endorsement" e ON e."id" = r."endorsementId" WHERE r."id" = p_refund
 $$;
 
+-- One kind of a refund's money less what took it back, as it stood just before a moment.
+CREATE FUNCTION ledger_refund_money(p_refund TEXT, p_in "MoneyMovementKind", p_back "MoneyMovementKind", p_before TIMESTAMP) RETURNS NUMERIC LANGUAGE sql STABLE AS $$
+  SELECT COALESCE(sum(CASE WHEN m."kind" = p_in THEN 1 ELSE -1 END * COALESCE(m."amountInJod", m."amount")), 0)
+    FROM "MoneyMovement" m WHERE m."refundId" = p_refund AND m."kind" IN (p_in, p_back) AND m."recordedAt" < p_before
+$$;
+-- What a customer is owed of a refund: what the office counted, until the insurer's credit; after it what the
+-- insurer gave back, and never less than what he was already paid.
+CREATE FUNCTION ledger_refund_level(p_counted NUMERIC, p_credited NUMERIC, p_out NUMERIC) RETURNS NUMERIC LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE WHEN p_credited > 0 THEN greatest(p_credited, p_out) ELSE p_counted END
+$$;
+-- Whether a movement undoes another of the same paper that has no opposite kind of its own: an insurer's surplus
+-- or money of another purpose, whose paper two people cancelled (owner decision 250).
+CREATE FUNCTION ledger_undone_by(p_movement TEXT) RETURNS TEXT LANGUAGE sql STABLE AS $$
+  SELECT x."id" FROM "MoneyMovement" m JOIN "MoneyMovement" x ON x."voucherId" = m."voucherId" AND x."recordedAt" < m."recordedAt" AND x."amount" = m."amount"
+   WHERE m."id" = p_movement
+     AND (m."kind"::text, x."kind"::text) IN (('INSURER_SURPLUS_OUT', 'INSURER_SURPLUS_IN'), ('INSURER_SURPLUS_IN', 'INSURER_SURPLUS_OUT'),
+                                              ('OTHER_PURPOSE_OUT', 'OTHER_PURPOSE_IN'), ('OTHER_PURPOSE_IN', 'OTHER_PURPOSE_OUT'))
+   ORDER BY x."recordedAt", x."id" LIMIT 1
+$$;
+
 CREATE FUNCTION ledger_parts() RETURNS TABLE (
   "kind" "LedgerEventKind", "sourceId" TEXT, "part" TEXT, "ruleKind" "LedgerEventKind", "rulePart" TEXT,
   "amount" NUMERIC, "currency" TEXT, "foreignAmount" NUMERIC, "exchangeRate" NUMERIC,
@@ -626,32 +663,84 @@ LANGUAGE sql STABLE AS $$
       ('CLAIM_MONEY_OUT', 'CLAIM_MONEY_HANDED_OVER', 'CLAIM_MONEY_HANDED_OVER', 1, NULL),
       ('CLAIM_MONEY_OUT_RETURNED', 'CLAIM_MONEY_HANDED_OVER_RETURNED', 'CLAIM_MONEY_HANDED_OVER', -1, 'CLAIM_MONEY_OUT'),
       ('INSURER_SURPLUS_IN', 'INSURER_SURPLUS_RECEIVED', 'INSURER_SURPLUS_RECEIVED', 1, NULL),
+      ('INSURER_SURPLUS_OUT', 'INSURER_SURPLUS_RECEIVED_CANCELLED', 'INSURER_SURPLUS_RECEIVED', -1, 'INSURER_SURPLUS_IN'),
       ('INSURER_SURPLUS_OUT', 'INSURER_SURPLUS_SENT', 'INSURER_SURPLUS_SENT', 1, NULL),
+      ('INSURER_SURPLUS_IN', 'INSURER_SURPLUS_SENT_CANCELLED', 'INSURER_SURPLUS_SENT', -1, 'INSURER_SURPLUS_OUT'),
       ('OTHER_PURPOSE_IN', 'OTHER_PURPOSE_IN', 'OTHER_PURPOSE_IN', 1, NULL),
-      ('OTHER_PURPOSE_OUT', 'OTHER_PURPOSE_OUT', 'OTHER_PURPOSE_OUT', 1, NULL)) AS t(moved, kind_, rule_, sign, opposes)
+      ('OTHER_PURPOSE_OUT', 'OTHER_PURPOSE_IN_CANCELLED', 'OTHER_PURPOSE_IN', -1, 'OTHER_PURPOSE_IN'),
+      ('OTHER_PURPOSE_OUT', 'OTHER_PURPOSE_OUT', 'OTHER_PURPOSE_OUT', 1, NULL),
+      ('OTHER_PURPOSE_IN', 'OTHER_PURPOSE_OUT_CANCELLED', 'OTHER_PURPOSE_OUT', -1, 'OTHER_PURPOSE_OUT')) AS t(moved, kind_, rule_, sign, opposes)
       CROSS JOIN LATERAL (SELECT t.kind_::"LedgerEventKind" AS kind, t.rule_::"LedgerEventKind" AS rule_kind,
         CASE WHEN t.rule_ = 'PREMIUM_RECEIVED' THEN CASE WHEN 'OFFICE' IN (m."toSide"::text, m."fromSide"::text) THEN 'TO_OFFICE' ELSE 'TO_TRUST' END
              WHEN t.rule_ = 'PREMIUM_SENT' THEN CASE WHEN 'OFFICE' IN (m."toSide"::text, m."fromSide"::text) THEN 'FROM_OFFICE' ELSE 'FROM_TRUST' END
              ELSE 'AMOUNT' END AS part) named
-      WHERE t.moved = m."kind"::text) k
+      WHERE t.moved = m."kind"::text
+        AND (left(t.moved, 7) NOT IN ('INSURER', 'OTHER_P') OR (t.opposes IS NOT NULL) = (ledger_undone_by(m."id") IS NOT NULL))) k
     LEFT JOIN LATERAL (SELECT x."id" FROM "MoneyMovement" x
        WHERE k.opposes IS NOT NULL AND x."voucherId" = m."voucherId" AND x."kind"::text = k.opposes AND x."amount" = m."amount"
          AND x."instalmentId" IS NOT DISTINCT FROM m."instalmentId" AND x."refundId" IS NOT DISTINCT FROM m."refundId"
          AND x."claimId" IS NOT DISTINCT FROM m."claimId"
        ORDER BY x."recordedAt", x."id" LIMIT 1) o ON TRUE
   UNION ALL
-  -- The insurer gave back more or less than the office had counted: the customer is owed what came.
-  SELECT CASE WHEN m."kind" = 'REFUND_FROM_INSURER' THEN 'REFUND_CREDITED' ELSE 'REFUND_CREDIT_CANCELLED' END::"LedgerEventKind", m."id", 'DIFFERENCE', 'REFUND_OWED', 'AMOUNT',
-         CASE WHEN m."kind" = 'REFUND_FROM_INSURER' THEN 1 ELSE -1 END * (COALESCE(m."amountInJod", m."amount") - ledger_refund_counted(r."id")),
+  -- What a customer is owed moves with the insurer's credit: more or less than the office had counted. ⛔ Not below
+  -- what he was already paid: the office is the one short then, until the insurer pays or a person closes it.
+  SELECT x.kind, m."id", 'DIFFERENCE', 'REFUND_OWED', 'AMOUNT', x.after - x.before,
          NULL, NULL, NULL, ledger_jordan_day(m."occurredAt"), m."recordedAt", COALESCE(w."series", invoice_series_of(m."policyId")), m."customerId", m."insurerId", m."policyId",
-         'REFUND_OWED', r."id", CASE WHEN m."currency" <> 'JOD' AND m."amountInJod" IS NULL THEN 'NO_RATE' END
-    FROM "MoneyMovement" m JOIN "Refund" r ON r."id" = m."refundId" LEFT JOIN "Voucher" w ON w."id" = m."voucherId"
-   WHERE m."kind" IN ('REFUND_FROM_INSURER', 'REFUND_FROM_INSURER_CANCELLED') AND COALESCE(m."amountInJod", m."amount") <> ledger_refund_counted(r."id")
+         'REFUND_OWED', m."refundId", CASE WHEN m."currency" <> 'JOD' AND m."amountInJod" IS NULL THEN 'NO_RATE' END
+    FROM "MoneyMovement" m LEFT JOIN "Voucher" w ON w."id" = m."voucherId"
+    CROSS JOIN LATERAL (SELECT ledger_refund_counted(m."refundId") AS counted, COALESCE(m."amountInJod", m."amount") AS moved,
+                               ledger_refund_money(m."refundId", 'REFUND_FROM_INSURER', 'REFUND_FROM_INSURER_CANCELLED', m."recordedAt") AS credited,
+                               ledger_refund_money(m."refundId", 'REFUND', 'REFUND_RETURNED', m."recordedAt") AS out) o
+    CROSS JOIN LATERAL (SELECT (CASE m."kind"::text WHEN 'REFUND_FROM_INSURER' THEN 'REFUND_CREDITED' WHEN 'REFUND_RETURNED' THEN 'REFUND_PAID_RETURNED' ELSE 'REFUND_CREDIT_CANCELLED' END)::"LedgerEventKind" AS kind,
+                               ledger_refund_level(o.counted, o.credited, o.out) AS before,
+                               ledger_refund_level(o.counted,
+                                 o.credited + CASE m."kind"::text WHEN 'REFUND_FROM_INSURER' THEN o.moved WHEN 'REFUND_FROM_INSURER_CANCELLED' THEN -o.moved ELSE 0 END,
+                                 o.out - CASE WHEN m."kind" = 'REFUND_RETURNED' THEN o.moved ELSE 0 END) AS after) x
+   WHERE m."refundId" IS NOT NULL AND m."kind" IN ('REFUND_FROM_INSURER', 'REFUND_FROM_INSURER_CANCELLED', 'REFUND_RETURNED') AND x.after <> x.before
+  UNION ALL
+  -- What the insurer never gave back of a refund already paid, closed by a person with a reason: the office's loss.
+  -- It comes back where the customer's payment does.
+  SELECT x.kind, x.source, x.part, 'INSURER_DIFFERENCE_CLOSED', 'AMOUNT', x.sign * x.short, NULL, NULL, NULL, ledger_jordan_day(x.at), x.at,
+         invoice_series_of(p."id"), p."customerId", p."insurerId", p."id",
+         CASE WHEN x.sign < 0 THEN 'INSURER_DIFFERENCE_CLOSED'::"LedgerEventKind" END, CASE WHEN x.sign < 0 THEN d."id" END, NULL
+    FROM "MoneyDifference" d
+    JOIN LATERAL (SELECT c."refundId" AS refund FROM "MoneyMovement" c WHERE c."voucherId" = d."voucherId" AND c."kind" = 'REFUND_FROM_INSURER' LIMIT 1) c ON TRUE
+    JOIN "Refund" r ON r."id" = c.refund JOIN "Endorsement" e ON e."id" = r."endorsementId" JOIN "Policy" p ON p."id" = e."policyId"
+    CROSS JOIN LATERAL (SELECT ledger_refund_money(r."id", 'REFUND', 'REFUND_RETURNED', d."closedAt")
+                             - ledger_refund_money(r."id", 'REFUND_FROM_INSURER', 'REFUND_FROM_INSURER_CANCELLED', d."closedAt") AS short,
+                               ledger_refund_money(r."id", 'REFUND_FROM_INSURER', 'REFUND_FROM_INSURER_CANCELLED', d."closedAt") AS credited) o
+    CROSS JOIN LATERAL (
+      SELECT 'INSURER_DIFFERENCE_CLOSED'::"LedgerEventKind" AS kind, d."id" AS source, 'AMOUNT' AS part, 1 AS sign, o.short, d."closedAt" AS at
+      UNION ALL
+      (SELECT 'REFUND_PAID_RETURNED', b."id", 'LOSS_BACK', -1, o.short, b."recordedAt"
+         FROM "MoneyMovement" b WHERE b."refundId" = r."id" AND b."kind" = 'REFUND_RETURNED' AND b."recordedAt" > d."closedAt" ORDER BY b."recordedAt" LIMIT 1)) x
+   WHERE d."kind" = 'INSURER_UNDERPAID' AND d."closedAt" IS NOT NULL AND o.credited > 0 AND o.short > 0
   UNION ALL
   SELECT 'REFUND_OWED', r."id", 'AMOUNT', 'REFUND_OWED', 'AMOUNT', ledger_refund_counted(r."id"), NULL, NULL, NULL,
          ledger_jordan_day(r."createdAt"), r."createdAt", invoice_series_of(p."id"), p."customerId", p."insurerId", p."id", NULL, NULL, NULL
     FROM "Refund" r JOIN "Endorsement" e ON e."id" = r."endorsementId" JOIN "Policy" p ON p."id" = e."policyId"
    WHERE ledger_refund_counted(r."id") <> 0
+  UNION ALL
+  -- An endorsement withdrawn before it was applied owes nobody anything.
+  SELECT 'REFUND_OWED_WITHDRAWN', r."id", 'AMOUNT', 'REFUND_OWED', 'AMOUNT', -ledger_refund_counted(r."id"), NULL, NULL, NULL,
+         ledger_jordan_day(e."discardedAt"), e."discardedAt", invoice_series_of(p."id"), p."customerId", p."insurerId", p."id", 'REFUND_OWED', r."id", NULL
+    FROM "Refund" r JOIN "Endorsement" e ON e."id" = r."endorsementId" JOIN "Policy" p ON p."id" = e."policyId"
+   WHERE e."discardedAt" IS NOT NULL AND ledger_refund_counted(r."id") <> 0
+  UNION ALL
+  -- Money that came for a debt after two people closed it, and its cancellation: what he paid was collected after
+  -- all, and so owed to the insurer. And an invoice cancelled after its debt was closed takes the closing with it.
+  SELECT 'DEBT_CLOSED_CORRECTED', x.source, 'AMOUNT', 'DEBT_CLOSED_UNCOLLECTED', 'AMOUNT', x.amount, NULLIF(i."currency", 'JOD'),
+         CASE WHEN i."currency" <> 'JOD' THEN x.amount END, NULL, x.day, x.at, invoice_series_of(i."policyId"), i."customerId", COALESCE(p."insurerId", b."insurerId"), i."policyId",
+         'DEBT_CLOSED_UNCOLLECTED', u."id", CASE WHEN i."currency" <> 'JOD' THEN 'NO_RATE' END
+    FROM "UncollectedDebtClosure" u JOIN "InvoiceInstalment" n ON n."id" = u."instalmentId" JOIN "Invoice" i ON i."id" = n."invoiceId"
+    LEFT JOIN "Policy" p ON p."id" = i."policyId" LEFT JOIN "OpeningBalance" b ON b."invoiceId" = i."id"
+    CROSS JOIN LATERAL (
+      SELECT m."id" AS source, -q."amount" AS amount, ledger_jordan_day(m."occurredAt") AS day, m."recordedAt" AS at
+        FROM "MoneyMovement" m JOIN "Receipt" q ON q."id" = m."receiptId"
+       WHERE m."kind" IN ('RECEIPT', 'RECEIPT_CANCELLED') AND m."instalmentId" = n."id" AND m."recordedAt" > u."decidedAt"
+      UNION ALL SELECT d."id", -d."amount", d."paidOn", d."recordedAt" FROM "DirectPremiumPayment" d WHERE d."instalmentId" = n."id" AND d."recordedAt" > u."decidedAt"
+      UNION ALL SELECT u."id", -u."amount", ledger_jordan_day(i."cancelledAt"), i."cancelledAt" WHERE i."cancelledAt" > u."decidedAt") x
+   WHERE u."decision" = 'APPROVED' AND u."amount" <> 0 AND x.amount <> 0
   UNION ALL
   -- Paid by the customer straight to the insurer · owed by the office itself · closed as never to be collected.
   SELECT x.kind, x."id", 'AMOUNT', x.kind, 'AMOUNT', x."amount", NULLIF(i."currency", 'JOD'), CASE WHEN i."currency" <> 'JOD' THEN x."amount" END, NULL,
@@ -666,9 +755,10 @@ LANGUAGE sql STABLE AS $$
   UNION ALL
   -- A difference with the bank that a person closed with a reason; and what turned out to be a paper after all.
   SELECT x.kind, d."id", 'AMOUNT', 'BANK_DIFFERENCE_CLOSED', 'AMOUNT', x.sign * d."difference", NULL, NULL, NULL, ledger_jordan_day(x.at), x.at,
-         COALESCE(w."series", 'GENERAL'), w."customerId", COALESCE(w."insurerId", d."insurerId"), NULL,
+         COALESCE(w."series", CASE WHEN a."serves" = 'LIFE' THEN 'LIFE'::"InvoiceSeries" ELSE 'GENERAL' END), w."customerId", COALESCE(w."insurerId", d."insurerId"), NULL,
          CASE WHEN x.sign < 0 THEN 'BANK_DIFFERENCE_CLOSED'::"LedgerEventKind" END, CASE WHEN x.sign < 0 THEN d."id" END, NULL
     FROM "MoneyDifference" d LEFT JOIN "Voucher" w ON w."id" = d."voucherId"
+    LEFT JOIN "TrustStatementLine" l ON l."id" = d."statementLineId" LEFT JOIN "TrustAccountStatement" s ON s."id" = l."statementId" LEFT JOIN "TrustAccount" a ON a."id" = s."trustAccountId"
     LEFT JOIN LATERAL (SELECT min(t."matchedAt") AS at FROM "TrustStatementMatch" t WHERE t."lineId" = d."statementLineId") matched ON TRUE
     CROSS JOIN LATERAL (VALUES ('BANK_DIFFERENCE_CLOSED'::"LedgerEventKind", 1, d."closedAt"), ('BANK_DIFFERENCE_EXPLAINED', -1, matched.at)) AS x(kind, sign, at)
    WHERE d."kind" IN ('BANK_LINE_WITHOUT_PAPER', 'BANK_LINE_AMOUNT_DIFFERS') AND d."closedAt" IS NOT NULL AND d."difference" <> 0
@@ -678,7 +768,8 @@ LANGUAGE sql STABLE AS $$
   -- a debt to the state. Where the basis is what is RECEIVED, nothing is posted until money comes.
   SELECT CASE WHEN m."kind" = 'EARNED' THEN 'COMMISSION_EARNED' ELSE 'COMMISSION_CORRECTED' END::"LedgerEventKind", m."id", v.part, 'COMMISSION_EARNED', v.part, v.amount, NULL, NULL, NULL,
          m."occurredOn", m."recordedAt", m."series", NULL, m."insurerId", m."policyId",
-         CASE WHEN m."originalId" IS NOT NULL THEN 'COMMISSION_EARNED'::"LedgerEventKind" END, m."originalId", CASE WHEN y."id" IS NULL THEN 'NO_YEAR' END
+         -- What gave back a commission paid before this ledger has no earned line to name, and stands by its own rule.
+         CASE WHEN o."kind" = 'EARNED' THEN 'COMMISSION_EARNED'::"LedgerEventKind" END, CASE WHEN o."kind" = 'EARNED' THEN o."id" END, CASE WHEN y."id" IS NULL THEN 'NO_YEAR' END
     FROM "CommissionMovement" m
     LEFT JOIN "CommissionMovement" o ON o."id" = m."originalId"
     LEFT JOIN "LedgerYear" y ON COALESCE(o."occurredOn", m."occurredOn") BETWEEN y."startsOn" AND y."endsOn"

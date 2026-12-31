@@ -149,26 +149,20 @@ function AccountEntries({
       {account.gathers ? (
         <p style={cfQuietStyle}>{t('m14sGathersNote')}</p>
       ) : null}
-      {shown && shown.total > 0 ? (
+      {shown && (shown.total > 0 || Number(shown.opening) !== 0) ? (
         <>
           <MoneyFacts
             facts={[
-              shown.opening === null
-                ? null
-                : {
-                    term: t(
-                      shown.page === 0 ? 'm14sOpening' : 'm14sBeforePage',
-                    ),
-                    value: balance(shown.opening),
-                    key: 'opening',
-                  },
-              shown.closing === null
-                ? null
-                : {
-                    term: t('m14sClosing'),
-                    value: <strong>{balance(shown.closing)}</strong>,
-                    key: 'closing',
-                  },
+              {
+                term: t(shown.page === 0 ? 'm14sOpening' : 'm14sBeforePage'),
+                value: balance(shown.opening),
+                key: 'opening',
+              },
+              {
+                term: t('m14sClosing'),
+                value: <strong>{balance(shown.closing)}</strong>,
+                key: 'closing',
+              },
             ]}
           />
           <div style={cfRowStyle}>

@@ -394,6 +394,20 @@ export function linesToWrite(
       });
       return;
     }
+    if (less && facts.paidBeforeLedger && mine.length > 0) {
+      // Its own line names no other, and cannot be named back below zero by one that does not exist: it is
+      // corrected by naming it.
+      out.push({
+        kind: 'ADJUSTED',
+        amount: delta.amount,
+        taxAmount: delta.tax,
+        instalmentId: null,
+        endorsementId: r.endorsementId,
+        originalId: mine[0].originalId ?? mine[0].id,
+        occurredOn: today,
+      });
+      return;
+    }
     if (originals.length === 0) return;
     if (less) {
       // Less is taken back than before: an override changed what the policy earned.

@@ -212,6 +212,11 @@ async function lockPaper(tx: MoneyTx, id: string): Promise<Paper | null> {
     await tx.$queryRaw`SELECT "id" FROM "Invoice" WHERE "id" = ${invoiceId} FOR UPDATE`;
   }
   await tx.$queryRaw`SELECT "id" FROM "Voucher" WHERE "id" = ${id} FOR UPDATE`;
+  // A settlement of the commission this money earned is made under its insurer's lock (`CommissionSettlement`).
+  await tx.$queryRaw`
+    SELECT s."id" FROM "Insurer" s WHERE s."id" IN (
+      SELECT p."insurerId" FROM "Invoice" i JOIN "Policy" p ON p."id" = i."policyId" WHERE i."id" = ANY(${invoiceIds}))
+     ORDER BY s."id" FOR UPDATE`;
   return tx.voucher.findUnique({ where: { id }, include: PAPER_INCLUDE });
 }
 
@@ -228,7 +233,11 @@ async function whyNot(
   if (paper.nonBank) return 'used_his_balance';
 
   for (const receipt of paper.receipts) {
-    const why = await whyNotTheReceipt(tx, receipt.instalmentId);
+    const why = await whyNotTheReceipt(
+      tx,
+      receipt.instalmentId,
+      paper.createdAt,
+    );
     if (why) return why;
   }
   if (paper.claimMoneyIn.some((part) => part.handedOverOn !== null)) {
@@ -271,6 +280,7 @@ async function whyNot(
 async function whyNotTheReceipt(
   tx: MoneyTx,
   instalmentId: string,
+  receivedAt: Date,
 ): Promise<WhyNotCancelled | null> {
   const n = await tx.invoiceInstalment.findUniqueOrThrow({
     where: { id: instalmentId },
@@ -296,7 +306,10 @@ async function whyNotTheReceipt(
   if (n.exceptions.length > 0 || n.invoice.status === 'EXCEPTION_RAISED') {
     return 'open_difference';
   }
-  return n.closedUncollectedAt ? 'debt_was_closed' : null;
+  // The debt was closed on what was unpaid with this money in hand. Money that came after it changes nothing of that.
+  return n.closedUncollectedAt && n.closedUncollectedAt > receivedAt
+    ? 'debt_was_closed'
+    : null;
 }
 
 async function takeBack(

@@ -164,7 +164,8 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sRetire: 'أوقف الحساب',
     m14sRestore: 'أعد الحساب',
     m14sDelete: 'احذف الحساب',
-    m14sRetireNote: 'لا يُحذف حساب استُعمل. إذا أوقفته بقيت قيوده ولم يُقيَّد عليه جديد.',
+    m14sRetireNote:
+      'لا يُحذف حساب استُعمل. إذا أوقفته بقيت قيوده ولم يُقيَّد عليه جديد.',
     m14sRestoreNote: 'هذا الحساب موقوف. إذا أعدته عاد يُقيَّد عليه.',
     m14sDeleteNote: 'لم يُستعمل هذا الحساب، فيمكنك أن توقفه أو تحذفه.',
     m14sAccountSaved: 'حُفظ الحساب.',
@@ -192,7 +193,8 @@ export const MODULE14_LEDGER_SCREENS = {
       'النوع واحد من هذه: أصول، التزامات، حقوق ملكية، إيرادات، مصروفات.',
     m14sImpParentUnknown: 'رقم الحساب الأعلى ليس في الملف ولا في دليل المكتب.',
     m14sImpParentKind: 'نوعه غير نوع الحساب الأعلى منه.',
-    m14sImpParentEntries: 'الحساب الأعلى عليه قيود أو قاعدة، فلا تُوضع تحته حسابات.',
+    m14sImpParentEntries:
+      'الحساب الأعلى عليه قيود أو قاعدة، فلا تُوضع تحته حسابات.',
     m14sImpParentRetired: 'الحساب الأعلى موقوف.',
     m14sImpUnderItself: 'هذا الحساب تحت نفسه.',
     m14sRulesIntro:
@@ -212,7 +214,8 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sRuleFromNow:
       'تسري القاعدة الجديدة على ما يُقيَّد من الآن. القيود السابقة لا تتغيّر، ويمكنك أن تطلب عكس قيد منها.',
     m14sRuleSaved: 'حُفظت القاعدة.',
-    m14sRuleSavedPosted: 'حُفظت القاعدة، ودخل الدفتر {العدد} من القيود التي كانت تنتظر.',
+    m14sRuleSavedPosted:
+      'حُفظت القاعدة، ودخل الدفتر {العدد} من القيود التي كانت تنتظر.',
     m14sClosedThrough: 'الدفتر مقفل لغاية {التاريخ}.',
     m14sNothingClosed: 'لا شهر مقفلاً بعد.',
     m14sYears: 'السنوات المالية',
@@ -305,13 +308,18 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sInsurer: 'شركة التأمين',
     m14sPickInsurer: 'اختر شركة تأمين لترى كشفها.',
     m14sNoInsurers: 'لا وثائق ولا مال بين المكتب وأي شركة تأمين بعد.',
+    m14sNoInsurersNext:
+      'تظهر الشركة هنا من أول وثيقة معها.',
+    m14sBookCancelled: 'الملغى منها: {العدد}، وليس في المجموع.',
     m14sInsurerEmpty: 'لا حركة مع هذه الشركة في هذا النوع من التأمين.',
     m14sBookPremiums: 'المستحق لشركة التأمين من الأقساط',
-    m14sBookPremiumsNote: 'ما للشركة على المكتب والعملاء: القسط والضريبة والرسوم، ناقص ما وصلها.',
+    m14sBookPremiumsNote:
+      'ما للشركة على المكتب والعملاء: القسط والضريبة والرسوم، ناقص ما وصلها.',
     m14sBookTrust: 'ما دفعه العملاء من الأقساط ولم يُورَّد بعد',
     m14sBookTrustNote: 'جزء من حساب الأمانة، ويدخل في المستحق للشركة أعلاه.',
     m14sBookCommission: 'العمولة المستحقة على شركة التأمين',
-    m14sBookCommissionNote: 'ما على الشركة للمكتب من عمولة وضريبتها، ناقص ما قبضه.',
+    m14sBookCommissionNote:
+      'ما على الشركة للمكتب من عمولة وضريبتها، ناقص ما قبضه.',
     m14sBookEmpty: 'لا حركة في هذه الأيام.',
     m14sWithoutRate:
       'حركات بعملة أخرى بلا سعر صرف محفوظ، تظهر ولا تدخل في الرصيد: {العدد}',
@@ -323,11 +331,11 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sEquityPercent: 'الصافي من رأس المال المطلوب',
     m14sEquityYear: 'الصافي في آخر سنة أُقفلت، في {التاريخ}.',
     m14sEquityNoYear: 'يظهر الصافي بعد أن تُقفل أول سنة مالية.',
-    m14sEquitySent: 'سُجّل إرسال حساباتها المدقّقة إلى البنك المركزي في {التاريخ}.',
+    m14sEquitySent:
+      'سُجّل إرسال حساباتها المدقّقة إلى البنك المركزي في {التاريخ}.',
     m14sEquityNotSent:
       'لم يُسجَّل بعد إرسال حساباتها المدقّقة إلى البنك المركزي.',
-    m14sRequiredOwn:
-      'رأس المال المطلوب رقم يكتبه المكتب، ولا يحسبه النظام.',
+    m14sRequiredOwn: 'رأس المال المطلوب رقم يكتبه المكتب، ولا يحسبه النظام.',
     m14sRequiredRecorded: 'سُجّل في {التاريخ}.',
     m14sRequiredEnter: 'اكتب رأس المال المطلوب',
     m14sRequiredSaved: 'حُفظ رأس المال المطلوب.',
@@ -385,7 +393,8 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sReversed: 'Reversed',
     m14sSeries: 'Type of insurance',
     m14sSeriesAll: 'General and life together',
-    m14sSeriesHint: 'Write an expense both types share as two entries, each with its own part.',
+    m14sSeriesHint:
+      'Write an expense both types share as two entries, each with its own part.',
     m14sMovement: 'Movement',
     m14sEveryMovement: 'Every movement',
     m14sFrom: 'From',
@@ -424,23 +433,27 @@ export const MODULE14_LEDGER_SCREENS = {
       'A reversal is written with the same amounts. The first entry stays as it is.',
     m14sAskReversal: 'Ask to reverse it',
     m14sReversalAsked: 'The request to reverse was sent.',
-    m14sReversalWaits: 'The request to reverse this entry waits for another person.',
+    m14sReversalWaits:
+      'The request to reverse this entry waits for another person.',
     m14sWriteEntry: 'Write an entry',
     m14sWriteIntro:
       'For what the system does not record by itself, such as rent and salaries. It enters the ledger once another person approves it.',
     m14sDescription: 'Description',
     m14sDescriptionHint: 'For example: office rent for March.',
-    m14sNeedsAccounts: 'The office’s chart does not have two accounts that take entries yet.',
+    m14sNeedsAccounts:
+      'The office’s chart does not have two accounts that take entries yet.',
     m14sOpenChart: 'Open the chart of accounts',
     m14sChooseAccount: 'Choose an account',
     m14sAddLine: 'Add a line',
     m14sRemoveLine: 'Remove the line',
     m14sSums: 'Debit {المدين}, credit {الدائن}.',
-    m14sSumsDiffer: 'Debit {المدين}, credit {الدائن}. The difference is {الفرق}.',
+    m14sSumsDiffer:
+      'Debit {المدين}, credit {الدائن}. The difference is {الفرق}.',
     m14sSendEntry: 'Send for approval',
     m14sEntrySent: 'The entry was sent and waits for approval.',
     m14sNoRequests: 'No entry waits for approval.',
-    m14sNoRequestsNext: 'Entries written by hand and requests to reverse one stand here.',
+    m14sNoRequestsNext:
+      'Entries written by hand and requests to reverse one stand here.',
     m14sNoRequestsAnswered: 'No request has been answered yet.',
     m14sRequestManual: 'An entry written by hand',
     m14sRequestReversal: 'A request to reverse an entry',
@@ -451,27 +464,34 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sRefusedDone: 'The entry was refused. It is not in the ledger.',
     m14sApproved: 'In the ledger',
     m14sApprovedDone: 'The entry is in the ledger.',
-    m14sApproveNote: 'It takes a number, enters the ledger, and is never edited after that.',
+    m14sApproveNote:
+      'It takes a number, enters the ledger, and is never edited after that.',
     m14sApproveReversalNote:
       'The reversal is written, and the movement is posted again by the rule in force.',
-    m14sRefuseNote: 'It does not enter the ledger. The request stays on record with your reason.',
+    m14sRefuseNote:
+      'It does not enter the ledger. The request stays on record with your reason.',
     m14sSecondPerson: 'You asked for this entry. Another person approves it.',
     m14sWaitingIntro:
       'Movements that happened and are not in the ledger yet. No account is guessed for them, and the reports say how many wait.',
     m14sWaitFor: 'What it lacks',
     m14sNothingWaits: 'No movement waits for an account.',
     m14sWaitNoRule: 'No rule',
-    m14sWaitNoRuleWhy: 'The office has not chosen two accounts for this movement.',
+    m14sWaitNoRuleWhy:
+      'The office has not chosen two accounts for this movement.',
     m14sWaitNoRate: 'No exchange rate',
-    m14sWaitNoRateWhy: 'It was paid in another currency and its rate was not kept that day.',
+    m14sWaitNoRateWhy:
+      'It was paid in another currency and its rate was not kept that day.',
     m14sWaitNoYear: 'No financial year',
-    m14sWaitNoYearWhy: 'A commission on a day no declared financial year covers.',
+    m14sWaitNoYearWhy:
+      'A commission on a day no declared financial year covers.',
     m14sWaitOriginal: 'Its first movement waits',
-    m14sWaitOriginalWhy: 'It takes back a movement that has no entry itself yet.',
+    m14sWaitOriginalWhy:
+      'It takes back a movement that has no entry itself yet.',
     m14sPartAmount: '{الجزء}: {المبلغ}',
     m14sSetRule: 'Choose the two accounts',
     m14sChangeRule: 'Change the rule',
-    m14sStillWaiting: 'Movements with no entry yet, in none of these figures: {العدد}.',
+    m14sStillWaiting:
+      'Movements with no entry yet, in none of these figures: {العدد}.',
     m14sSeeWaiting: 'See them',
     m14sNoEntryCount: 'Movements the office decided not to post: {العدد}',
     m14sNewAccount: 'New account',
@@ -482,10 +502,12 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sChartEmpty: 'The chart of accounts is empty.',
     m14sChartEmptyNext:
       'No ready-made chart is put here. Type your office’s accounts one by one, or import them from an Excel file.',
-    m14sChartEmptyReader: 'The finance officer enters the office’s accounts here.',
+    m14sChartEmptyReader:
+      'The finance officer enters the office’s accounts here.',
     m14sRetiredOn: 'Retired since {التاريخ}',
     m14sGathers: 'Gathers what is under it',
-    m14sGathersNote: 'This account gathers the ones under it, and these are all their entries.',
+    m14sGathersNote:
+      'This account gathers the ones under it, and these are all their entries.',
     m14sInUse: 'In use',
     m14sNotUsed: 'Not used yet',
     m14sCode: 'Account number',
@@ -499,9 +521,12 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sRetire: 'Retire the account',
     m14sRestore: 'Bring the account back',
     m14sDelete: 'Delete the account',
-    m14sRetireNote: 'A used account is not deleted. Retired, it keeps its entries and takes no new one.',
-    m14sRestoreNote: 'This account is retired. Brought back, it takes entries again.',
-    m14sDeleteNote: 'This account was never used, so you can retire it or delete it.',
+    m14sRetireNote:
+      'A used account is not deleted. Retired, it keeps its entries and takes no new one.',
+    m14sRestoreNote:
+      'This account is retired. Brought back, it takes entries again.',
+    m14sDeleteNote:
+      'This account was never used, so you can retire it or delete it.',
     m14sAccountSaved: 'The account was saved.',
     m14sAccountRetired: 'The account was retired.',
     m14sAccountRestored: 'The account is back.',
@@ -525,9 +550,11 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sImpKindMissing: 'It has no kind.',
     m14sImpKindUnknown:
       'The kind is one of: أصول، التزامات، حقوق ملكية، إيرادات، مصروفات.',
-    m14sImpParentUnknown: 'The account above it is neither in the file nor in the chart.',
+    m14sImpParentUnknown:
+      'The account above it is neither in the file nor in the chart.',
     m14sImpParentKind: 'Its kind differs from that of the account above it.',
-    m14sImpParentEntries: 'The account above it has entries or a rule, so nothing stands under it.',
+    m14sImpParentEntries:
+      'The account above it has entries or a rule, so nothing stands under it.',
     m14sImpParentRetired: 'The account above it is retired.',
     m14sImpUnderItself: 'It stands under itself.',
     m14sRulesIntro:
@@ -547,7 +574,8 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sRuleFromNow:
       'The new rule counts for what is posted from now on. Earlier entries do not change, and you can ask to reverse one of them.',
     m14sRuleSaved: 'The rule was saved.',
-    m14sRuleSavedPosted: 'The rule was saved, and {العدد} waiting entries are in the ledger.',
+    m14sRuleSavedPosted:
+      'The rule was saved, and {العدد} waiting entries are in the ledger.',
     m14sClosedThrough: 'The ledger is closed through {التاريخ}.',
     m14sNothingClosed: 'No month is closed yet.',
     m14sYears: 'Financial years',
@@ -564,10 +592,12 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sYearStarts: 'First day of the year',
     m14sYearEnds: 'Last day of the year',
     m14sBasisOf: 'Commission income is',
-    m14sBasisHint: 'Chosen once for the year. It does not change after the first entry in it.',
+    m14sBasisHint:
+      'Chosen once for the year. It does not change after the first entry in it.',
     m14sBasisEarned: 'The commission earned',
     m14sBasisReceived: 'The commission received',
-    m14sBasisUnknown: 'No financial year is declared for these days, so their commission has no entry.',
+    m14sBasisUnknown:
+      'No financial year is declared for these days, so their commission has no entry.',
     m14sBasisInYear: 'Commission income from {من} to {إلى}: {الأساس}',
     m14sYearSaved: 'The financial year was declared.',
     m14sYearClosed: 'Closed',
@@ -639,14 +669,22 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sBalanceCredit: '{المبلغ} credit',
     m14sInsurer: 'Insurer',
     m14sPickInsurer: 'Choose an insurer to see its statement.',
-    m14sNoInsurers: 'There are no policies and no money between the office and any insurer yet.',
-    m14sInsurerEmpty: 'No movement with this insurer in this type of insurance.',
+    m14sNoInsurers:
+      'There are no policies and no money between the office and any insurer yet.',
+    m14sNoInsurersNext:
+      'A company appears here from the first policy with it.',
+    m14sBookCancelled: 'Cancelled among them: {العدد}, and not in the total.',
+    m14sInsurerEmpty:
+      'No movement with this insurer in this type of insurance.',
     m14sBookPremiums: 'Premiums owed to the insurer',
-    m14sBookPremiumsNote: 'What the office and its customers owe it: premium, tax and fees, less what reached it.',
+    m14sBookPremiumsNote:
+      'What the office and its customers owe it: premium, tax and fees, less what reached it.',
     m14sBookTrust: 'Premiums customers paid that are not remitted yet',
-    m14sBookTrustNote: 'A part of the trust account, inside what is owed to the insurer above.',
+    m14sBookTrustNote:
+      'A part of the trust account, inside what is owed to the insurer above.',
     m14sBookCommission: 'Commission owed by the insurer',
-    m14sBookCommissionNote: 'What it owes the office in commission and its tax, less what was received.',
+    m14sBookCommissionNote:
+      'What it owes the office in commission and its tax, less what was received.',
     m14sBookEmpty: 'No movement in these days.',
     m14sWithoutRate:
       'Movements in another currency with no rate kept, shown and in no balance: {العدد}',
@@ -658,7 +696,8 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sEquityPercent: 'Net equity out of the required capital',
     m14sEquityYear: 'The net at the end of the last closed year, {التاريخ}.',
     m14sEquityNoYear: 'The net shows once the first financial year is closed.',
-    m14sEquitySent: 'Its audited accounts were recorded as sent to the Central Bank on {التاريخ}.',
+    m14sEquitySent:
+      'Its audited accounts were recorded as sent to the Central Bank on {التاريخ}.',
     m14sEquityNotSent:
       'Its audited accounts are not recorded as sent to the Central Bank yet.',
     m14sRequiredOwn:
@@ -669,7 +708,8 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sNotEntered: 'Not written by the office yet',
     m14sPrepared: 'Final accounts from the ledger',
     m14sPreparedFor: 'The financial year from {من} to {إلى}.',
-    m14sPreparedOpenYear: 'This year is not closed yet, so its figures may change.',
+    m14sPreparedOpenYear:
+      'This year is not closed yet, so its figures may change.',
     m14sPreparedNoYear:
       'No financial year in the ledger ends in {السنة}, so there are no final accounts to download from it.',
     m14sPreparedNext:

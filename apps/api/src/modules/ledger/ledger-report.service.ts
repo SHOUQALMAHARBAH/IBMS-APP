@@ -121,19 +121,12 @@ export class LedgerReportService {
     const own = accounts.slice(at, ends < 0 ? undefined : ends);
     const range = rangeOf(q);
     const window = pageWindow(q.page, q.pageSize);
-    const { rows, total } = await this.repo.lines(
+    const { rows, total, opening, closing } = await this.repo.lines(
       own.map((a) => a.id),
       { ...range, customerId: q.customerId, insurerId: q.insurerId },
       take ? { skip: 0, take } : { skip: window.skip, take: window.take },
     );
-    const [parties, sums] = await Promise.all([
-      this.parties.of(rows),
-      this.repo.lines(
-        own.map((a) => a.id),
-        { ...range, customerId: q.customerId, insurerId: q.insurerId },
-        { skip: Math.max(0, total - 1), take: 1 },
-      ),
-    ]);
+    const parties = await this.parties.of(rows);
     const first = rows[0];
     const byId = new Map(own.map((a) => [a.id, a]));
     return {
@@ -142,10 +135,10 @@ export class LedgerReportService {
       to: isoDay(range.to),
       series: range.series,
       /** Before the first line shown: what came before the range, and the pages before this one. */
-      opening: first
-        ? formatMoney(first.running.minus(first.debit).plus(first.credit))
-        : null,
-      closing: sums.rows[0] ? formatMoney(sums.rows[0].running) : null,
+      opening: formatMoney(
+        first ? first.running.minus(first.debit).plus(first.credit) : opening,
+      ),
+      closing: formatMoney(closing),
       items: rows.map((r) => ({
         ...lineRowView(r, byId),
         ...parties(r),
@@ -317,21 +310,17 @@ export class LedgerReportService {
           header: ['القيد', 'التاريخ', 'البيان', 'مدين', 'دائن', 'الرصيد'],
           widths: [16, 14, 44, 16, 16, 16],
           rows: [
-            ...(ledger.opening === null
-              ? []
-              : [
-                  {
-                    strong: true,
-                    cells: [
-                      '',
-                      '',
-                      'الرصيد قبلها',
-                      '',
-                      '',
-                      { money: ledger.opening },
-                    ],
-                  },
-                ]),
+            {
+              strong: true,
+              cells: [
+                '',
+                '',
+                'الرصيد قبلها',
+                '',
+                '',
+                { money: ledger.opening },
+              ],
+            },
             ...ledger.items.map((r) => ({
               cells: [
                 printedEntryNumber(r.entry),

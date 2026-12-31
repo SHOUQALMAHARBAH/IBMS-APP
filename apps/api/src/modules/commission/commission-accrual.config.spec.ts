@@ -293,6 +293,21 @@ describe('what the independent review of module 9 found', () => {
     expect(lines[0]).toMatchObject({ kind: 'REVERSED', originalId: null });
     expect(formatMoney(lines[0].amount)).toBe('-62.500');
     expect(linesToWrite(old, kept([], lines), TODAY)).toEqual([]);
+    // The endorsement is withdrawn: what had been taken back is owed again, and the line it corrects is named.
+    const withdrawn = {
+      ...old,
+      reductions: [
+        { endorsementId: 'e1', premium: '0.000', occurredOn: TODAY },
+      ],
+    };
+    const again = linesToWrite(withdrawn, kept([], lines), TODAY);
+    expect(again).toHaveLength(1);
+    expect(again[0]).toMatchObject({ kind: 'ADJUSTED' });
+    expect(again[0].originalId).not.toBeNull();
+    expect(formatMoney(again[0].amount)).toBe('62.500');
+    expect(
+      linesToWrite(withdrawn, kept(kept([], lines), again), TODAY),
+    ).toEqual([]);
     expect(
       linesToWrite(
         { ...facts({ paid: 4 }), paidBeforeLedger: true },

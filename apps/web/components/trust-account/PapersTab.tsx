@@ -137,6 +137,13 @@ export function PapersTab({
                   المبلغ: money(b.total),
                 })}
               </p>
+              {b.cancelled > 0 ? (
+                <p style={cfQuietStyle} data-testid="book-cancelled">
+                  {t('m14sBookCancelled', {
+                    العدد: formatNumber(b.cancelled, language),
+                  })}
+                </p>
+              ) : null}
             </section>
           ))}
         </div>

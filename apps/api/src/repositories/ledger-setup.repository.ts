@@ -152,7 +152,11 @@ export class LedgerSetupRepository {
   /** Whether any entry is of one of its days: from then on it keeps its days and its basis. */
   async yearHasEntries(year: LedgerYear): Promise<boolean> {
     const within = { gte: year.startsOn, lte: year.endsOn };
+    // Money of a later year may have been posted as the income of a commission earned in this one.
+    const [{ used }] = await this.prisma.client.$queryRaw<{ used: boolean }[]>`
+      SELECT ledger_year_basis_is_used(${year.startsOn}::date, ${year.endsOn}::date) AS used`;
     return (
+      used ||
       (await this.prisma.client.journalEntry.count({
         where: { OR: [{ entryDate: within }, { occurredOn: within }] },
         take: 1,

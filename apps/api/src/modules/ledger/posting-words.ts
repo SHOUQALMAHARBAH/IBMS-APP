@@ -19,7 +19,9 @@ export const EVENT_WORD: Record<LedgerEventKind, string> = {
   PREMIUM_TAKEN_TO_OFFICE: 'قسط صار من مال المكتب',
   PREMIUM_TAKEN_TO_OFFICE_CANCELLED: 'إلغاء نقل قسط إلى مال المكتب',
   DEBT_CLOSED_UNCOLLECTED: 'دين أُقفل بلا تحصيل',
+  DEBT_CLOSED_CORRECTED: 'تصحيح دين أُقفل بلا تحصيل',
   REFUND_OWED: 'مرتجع مستحق لعميل',
+  REFUND_OWED_WITHDRAWN: 'مرتجع سقط بإلغاء ملحقه',
   REFUND_CREDITED: 'مرتجع وصل من شركة التأمين',
   REFUND_CREDIT_CANCELLED: 'إلغاء وصول مرتجع من شركة التأمين',
   REFUND_PAID: 'دفع مرتجع لعميل',
@@ -29,9 +31,14 @@ export const EVENT_WORD: Record<LedgerEventKind, string> = {
   CLAIM_MONEY_HANDED_OVER: 'تسليم مال مطالبة',
   CLAIM_MONEY_HANDED_OVER_RETURNED: 'رجوع مال مطالبة سُلِّم',
   INSURER_SURPLUS_RECEIVED: 'مبلغ زائد وصل من شركة التأمين',
+  INSURER_SURPLUS_RECEIVED_CANCELLED: 'إلغاء وصول مبلغ زائد من شركة التأمين',
   INSURER_SURPLUS_SENT: 'ردّ مبلغ زائد لشركة التأمين',
+  INSURER_SURPLUS_SENT_CANCELLED: 'إلغاء ردّ مبلغ زائد لشركة التأمين',
   OTHER_PURPOSE_IN: 'دخول مال لغرض آخر',
+  OTHER_PURPOSE_IN_CANCELLED: 'إلغاء دخول مال لغرض آخر',
   OTHER_PURPOSE_OUT: 'خروج مال لغرض آخر',
+  OTHER_PURPOSE_OUT_CANCELLED: 'إلغاء خروج مال لغرض آخر',
+  INSURER_DIFFERENCE_CLOSED: 'نقص في مرتجع شركة التأمين أُقفل بسبب',
   BANK_DIFFERENCE_CLOSED: 'فرق مع البنك أُقفل بسبب',
   BANK_DIFFERENCE_EXPLAINED: 'فرق مع البنك تبيّن سنده',
   COMMISSION_EARNED: 'عمولة مستحقة',
@@ -58,6 +65,7 @@ export const PART_WORD: Record<string, string> = {
   AMOUNT: 'المبلغ',
   NET: 'العمولة قبل الضريبة',
   DIFFERENCE: 'الفرق عمّا حُسب',
+  LOSS_BACK: 'نقص أُقفل ثم زال',
 };
 
 const ENTRY_WORD: Record<Exclude<JournalEntryKind, 'EVENT'>, string> = {
