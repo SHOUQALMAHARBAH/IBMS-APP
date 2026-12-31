@@ -423,6 +423,11 @@ test('two people: the colleague confirms or sends back, the writer only takes hi
   await expect(list.locator('[data-change-draft="dr-1"]')).toContainText(
     /118\.000/,
   );
+  // The tab counts what waits for a colleague too, and nothing under the list says that nothing waits.
+  const tab = page.locator('[data-tab="changes"]');
+  const nothing = page.getByText('لا توجد تغييرات بانتظار ردّ شركتك.');
+  await expect(tab).toContainText('3');
+  await expect(nothing).toHaveCount(0);
   await expectAbsentWithin(list, (at) =>
     at.locator('[data-testid="change-draft-confirm-dr-2"]'),
   );
@@ -441,6 +446,8 @@ test('two people: the colleague confirms or sends back, the writer only takes hi
   rows = [];
   await page.getByTestId('change-draft-confirm-dr-1').click();
   await expect(page.getByText('أُرسل إلى المكتب.')).toBeVisible();
+  await expect(tab).toContainText('0');
+  await expect(nothing).toBeVisible();
   expect(sent).toEqual([
     {
       path: '/change-drafts/dr-1/return',
@@ -485,6 +492,7 @@ test('the office records a notice with nothing typed again, or answers with a re
   await page.getByTestId('notice-record-n-1').click();
   const form = page.getByTestId('notice-form');
   await expect(form).toContainText('ولا تكتب شيئاً منها ثانية');
+  await expect(form.locator('[data-notice-money]')).toContainText(/118\.000/);
   await expectAbsentWithin(form, (at) => at.locator('input'));
   await page.getByTestId('notice-send').click();
   await expect(page.getByText('سُجّل على الوثيقة.')).toBeVisible();

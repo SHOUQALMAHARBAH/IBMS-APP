@@ -45,7 +45,7 @@ const STAGE: Readonly<
     label: 'm17StStateMayHaveArrived',
     empty: 'm17MsEmptyMayHaveArrived',
   },
-  SENT: { label: 'm17StStateSent', empty: 'm17MsEmptySent' },
+  SENT: { label: 'm17MsStageSent', empty: 'm17MsEmptySent' },
 };
 
 export default function CustomerMessagesPage() {
@@ -55,6 +55,12 @@ export default function CustomerMessagesPage() {
     </Suspense>
   );
 }
+
+/** What was said by phone or handed to him was not «sent». */
+const stateWord = (row: SentMessage): TranslationKey =>
+  row.state === 'SENT' && ['PHONE', 'IN_PERSON'].includes(row.channel)
+    ? 'm17MsTold'
+    : SENT_STATE_LABEL[row.state];
 
 /** The screen where the message is sent again, for a reader who may open it. */
 function whereItIs(row: SentMessage, user: MeResponse): string | undefined {
@@ -224,7 +230,7 @@ function CustomerMessages() {
               href: whereItIs(row, user),
               cells: [
                 <Badge key="state" tone={SENT_STATE_TONE[row.state]}>
-                  {t(SENT_STATE_LABEL[row.state])}
+                  {t(stateWord(row))}
                 </Badge>,
                 t(MESSAGE_KIND_LABEL[row.kind] ?? 'commonEmptyField'),
                 t(MESSAGE_CHANNEL_LABEL[row.channel] ?? 'commonEmptyField'),

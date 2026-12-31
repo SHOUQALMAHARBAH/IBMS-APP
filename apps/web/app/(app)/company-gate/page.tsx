@@ -15,7 +15,9 @@ import {
   type CompanyGateListRow,
 } from '../../../lib/gate/gate-api';
 import {
+  companyChangeDrafts,
   companyListPolicies,
+  type ChangeDraft,
   type CompanyIssuedPolicy,
 } from '../../../lib/gate/gate-policy-company-api';
 import { usePickedSinceArrival } from '../../../lib/navigation/arrival';
@@ -107,9 +109,8 @@ function CompanyGateScreen() {
   // A bell's item opens the tab it speaks of, also on a screen that is open already.
   const address = useSearchParams();
   const [picked, setPane] = usePickedSinceArrival<Pane>();
-  /** What the last answer came to, and how many were written: the list beside it is read again. */
+  /** What the last answer came to. */
   const [said, setSaid] = useState<string | null>(null);
-  const [written, setWritten] = useState(0);
   const pane: Pane =
     picked ??
     // Checked against the reader's own tabs below.
@@ -120,6 +121,9 @@ function CompanyGateScreen() {
   const [stage, setStage] = useState<string>(ALL);
   const [book, setBook] = useState<CompanyIssuedPolicy[] | null>(null);
   const [bookError, setBookError] = useState<string | null>(null);
+  /** What a colleague wrote and a second person has not confirmed yet. */
+  const [drafts, setDrafts] = useState<ChangeDraft[] | null>(null);
+  const [draftsError, setDraftsError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -161,6 +165,20 @@ function CompanyGateScreen() {
       );
     }
   }, [t]);
+  const loadDrafts = useCallback(async () => {
+    if (!canIssue) return;
+    try {
+      const list = await companyChangeDrafts();
+      setDrafts(Array.isArray(list) ? list : []);
+      setDraftsError(null);
+    } catch (err) {
+      setDrafts([]);
+      setDraftsError(actionErrorText(err, t, 'm17SpLoadError'));
+    }
+  }, [canIssue, t]);
+  const reload = useCallback(async () => {
+    await Promise.all([loadBook(), loadDrafts()]);
+  }, [loadBook, loadDrafts]);
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -181,9 +199,9 @@ function CompanyGateScreen() {
   useEffect(() => {
     if (!user || !canBook) return;
     void (async () => {
-      await loadBook();
+      await reload();
     })();
-  }, [user, canBook, loadBook]);
+  }, [user, canBook, reload]);
 
   if (isLoading || !user) return null;
 
@@ -192,6 +210,8 @@ function CompanyGateScreen() {
       .filter((change) => change.state === 'SENT')
       .map((change) => ({ policy, change })),
   );
+  // A draft that answers an office's change stands beside it; one the company began is a wait of its own.
+  const begun = (drafts ?? []).filter((d) => d.gateChangeId === null).length;
   const tabs = [
     ...(canList
       ? [
@@ -217,7 +237,10 @@ function CompanyGateScreen() {
           {
             key: 'changes',
             label: t('m19CiTabChanges'),
-            count: book === null || bookError ? null : waiting.length,
+            count:
+              book === null || drafts === null || bookError || draftsError
+                ? null
+                : waiting.length + begun,
           },
         ]
       : []),
@@ -355,7 +378,7 @@ function CompanyGateScreen() {
           canIssue={canIssue}
           canOpenMedical={canOpenMedical}
           onRows={setBook}
-          onReload={loadBook}
+          onReload={reload}
         />
       ) : (
         <>
@@ -383,7 +406,11 @@ function CompanyGateScreen() {
           {activePane === 'changes' ? (
             <>
               {said ? <p role="status">{said}</p> : null}
-              <CompanyChangeDrafts version={written} onSent={loadBook} />
+              <CompanyChangeDrafts
+                drafts={drafts ?? []}
+                failed={draftsError}
+                onReload={reload}
+              />
             </>
           ) : null}
           {activePane === 'changes' ? (
@@ -392,7 +419,9 @@ function CompanyGateScreen() {
             ) : book === null ? (
               <SkeletonList label={t('commonLoading')} />
             ) : waiting.length === 0 ? (
-              <EmptyState title={t('m19CiNoChanges')} />
+              drafts === null || begun > 0 || draftsError ? null : (
+                <EmptyState title={t('m19CiNoChanges')} />
+              )
             ) : (
               <CompanyChanges
                 formAddress={(id) => `/company-gate?pane=changes&change=${id}`}
@@ -418,8 +447,7 @@ function CompanyGateScreen() {
                 canOpenMedical={canOpenMedical}
                 onAnswered={async (done) => {
                   setSaid(done);
-                  setWritten((n) => n + 1);
-                  await loadBook();
+                  await reload();
                 }}
               />
             )

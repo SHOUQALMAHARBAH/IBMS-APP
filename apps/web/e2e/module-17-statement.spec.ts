@@ -297,6 +297,7 @@ for (const width of WIDTHS) {
       'm17MsKindPolicyEnd',
       'm17MsKindClaim',
       'm17MsChPhone',
+      'm17MsTold',
     ] as const)
       await expect(
         list.getByText(ar(key), { exact: true }).first(),

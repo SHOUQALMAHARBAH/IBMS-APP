@@ -10638,6 +10638,8 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m17StSaveError` | تعذّر الحفظ. حاول مرة أخرى. |
 | `m17StDownloadError` | تعذّر تنزيل الكشف. حاول مرة أخرى. |
 | `m17StStateSent` | أُرسل |
+| `m17MsStageSent` | أُرسل أو أُبلغ |
+| `m17MsTold` | أُبلغ |
 | `m17StStateFailed` | لم يُرسَل |
 | `m17StStateSending` | قيد الإرسال |
 | `m17StStateMayHaveArrived` | ربما وصل |

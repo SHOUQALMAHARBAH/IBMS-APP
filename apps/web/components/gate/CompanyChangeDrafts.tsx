@@ -1,14 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
-  companyChangeDrafts,
   companyConfirmDraft,
   companyReturnDraft,
   companySawReturn,
   type ChangeDraft,
 } from '../../lib/gate/gate-policy-company-api';
-import { actionErrorText } from '../../lib/i18n/action-error';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -33,43 +31,27 @@ import { useCompanyAct } from './use-company-act';
  * MODULE 17 (owner decision 247/5) — what one person wrote and another confirms, where the company chose
  * two. Where nothing waits, nothing is drawn: a company of one person never meets it.
  *
- * `version` changes when something was written beside this list, so it is read again.
  */
 export function CompanyChangeDrafts({
-  version,
-  onSent,
+  drafts,
+  failed,
+  onReload,
 }: {
-  version: number;
-  onSent: () => Promise<void>;
+  drafts: readonly ChangeDraft[];
+  failed: string | null;
+  onReload: () => Promise<unknown>;
 }) {
   const { t, language } = useLanguage();
   const act = useCompanyAct<unknown>(() => undefined);
-  const [drafts, setDrafts] = useState<ChangeDraft[]>([]);
-  const [failed, setFailed] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [returning, setReturning] = useState<ChangeDraft | null>(null);
   const [reason, setReason] = useState('');
-
-  const load = useCallback(async () => {
-    try {
-      const rows = await companyChangeDrafts();
-      setDrafts(Array.isArray(rows) ? rows : []);
-      setFailed(null);
-    } catch (err) {
-      setFailed(actionErrorText(err, t, 'm17SpLoadError'));
-    }
-  }, [t]);
-  useEffect(() => {
-    void (async () => {
-      await load();
-    })();
-  }, [load, version]);
 
   async function press(work: () => Promise<unknown>, done: string | null) {
     setSaid(null);
     const ok = await act.run('m17SpError', async () => {
       await work();
-      await Promise.all([load(), onSent()]);
+      await onReload();
     });
     if (!ok) return;
     setReturning(null);
@@ -81,7 +63,7 @@ export function CompanyChangeDrafts({
       <ErrorState
         title={failed}
         action={
-          <Button size="sm" onClick={() => void load()}>
+          <Button size="sm" onClick={() => void onReload()}>
             {t('m12cRetry')}
           </Button>
         }

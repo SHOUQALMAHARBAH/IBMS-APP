@@ -191,7 +191,7 @@ export default function CustomerStatementPage() {
   return (
     <main style={pageStackStyle}>
       <RecordPage
-        monogram={statement.sheet.title.slice(0, 2)}
+        monogram={t('m17StKindStatement').slice(0, 2)}
         name={t('m17StTitleOf', { العميل: customer.name })}
         status={null}
         facts={[

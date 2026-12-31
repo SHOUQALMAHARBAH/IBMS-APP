@@ -151,4 +151,7 @@ Found by using the running system, by the machine's checks and by the runs, and 
 | R17 | a second sending with no mailbox closed the link the customer already had (the review) | the link stays; and when a connected mailbox fails, the page says that the old link is closed and asks to send again |
 | R18 | on the two new lists, a slower answer to an older search could cover the newer one (the review) | only the newest question answers; `module-17-statement.spec.ts` |
 | R19 | of several cheques held for one instalment the statement named one (the review) | it names each |
+| R20 | the pictures: a company's tab said «0» and «nothing waits» with three drafts under them that waited for a second person | the tab counts them, and the empty box leaves; `module-17-notices.spec.ts` |
+| R21 | the pictures: a notice was recorded in a window that did not show its amount or its day | both stand in it; the same file |
+| R22 | the pictures: what was told by telephone or handed over read «أُرسل», and an English statement's record carried two Latin letters on an Arabic screen | «أُبلغ», and Arabic letters; `module-17-statement.spec.ts` |
 

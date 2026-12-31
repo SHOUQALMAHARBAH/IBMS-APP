@@ -12,6 +12,7 @@ import {
   officeSaveNoticePaper,
 } from '../../lib/gate/gate-policy-office-api';
 import { Ltr } from '../ui/Ltr';
+import { formatDate } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { NoteField } from '../employee/staff-form';
 import { MoneyList, StateButtons, useMoneyData } from '../finance/money-list';
@@ -25,7 +26,8 @@ import {
   ciStackStyle,
 } from './company-gate.styles';
 import { GatePapers } from './GatePapers';
-import { NoticeCard } from './NoticeFacts';
+import { CompanyFacts } from './CompanyFacts';
+import { NoticeCard, NoticeMoney } from './NoticeFacts';
 import { GATE_REASON_MIN_LENGTH } from './use-gate-act';
 import { useCompanyAct } from './use-company-act';
 
@@ -57,7 +59,7 @@ function OfficeNotice({
   notice: Notice;
   onAnswered: (said: string) => Promise<void>;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { user } = useAuth();
   const act = useCompanyAct<unknown>(() => undefined);
   const [open, setOpen] = useState<'record' | 'decline' | null>(null);
@@ -159,6 +161,15 @@ function OfficeNotice({
           >
             {open === 'record' ? (
               <>
+                <NoticeMoney notice={notice} words={WORDS} />
+                <CompanyFacts
+                  rows={[
+                    {
+                      term: t('m19CiChangeFrom'),
+                      value: formatDate(notice.effectiveFrom, language),
+                    },
+                  ]}
+                />
                 <p style={cgPlainTextStyle}>{t('m17OnRecordHint')}</p>
                 <MandateReasonField
                   operation="REQUEST_ENDORSEMENT"

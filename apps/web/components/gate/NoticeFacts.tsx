@@ -82,6 +82,28 @@ const TONE = {
   DECLINED: 'neutral',
 } as const;
 
+/** What a notice moves, in one line: the amount and which way it goes. */
+export function NoticeMoney({
+  notice,
+  words,
+}: {
+  notice: Pick<CompanyNotice, 'direction' | 'total'>;
+  words: { adds: TranslationKey; back: TranslationKey };
+}) {
+  const { t, language } = useLanguage();
+  return (
+    <p style={cgPlainTextStyle} data-notice-money="">
+      <strong>
+        {notice.direction === 'ZERO'
+          ? t('m17OnNoMoney')
+          : t(notice.direction === 'NEGATIVE' ? words.back : words.adds, {
+              المبلغ: formatMoney(notice.total, language),
+            })}
+      </strong>
+    </p>
+  );
+}
+
 /** MODULE 17 — one notice a company sent, as each side reads it. The words of its money and its state differ. */
 export function NoticeCard({
   notice,
@@ -104,7 +126,6 @@ export function NoticeCard({
   children?: ReactNode;
 }) {
   const { t, language } = useLanguage();
-  const amount = formatMoney(notice.total, language);
   const basis = CANCELLATION_BASIS_OPTIONS.find(
     (option) => option.value === notice.basis,
   );
@@ -124,15 +145,7 @@ export function NoticeCard({
         <Badge tone={TONE[notice.state]}>{t(words.state[notice.state])}</Badge>
       </div>
       {about}
-      <p style={cgPlainTextStyle} data-notice-money="">
-        <strong>
-          {notice.direction === 'ZERO'
-            ? t('m17OnNoMoney')
-            : t(notice.direction === 'NEGATIVE' ? words.back : words.adds, {
-                المبلغ: amount,
-              })}
-        </strong>
-      </p>
+      <NoticeMoney notice={notice} words={words} />
       <CompanyFacts
         rows={[
           {
