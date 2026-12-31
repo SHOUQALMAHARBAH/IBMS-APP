@@ -11,6 +11,7 @@ import {
   send,
   type LiveCompany,
   type PlacedPolicy,
+  WITH_NO_RATE_YET,
 } from '../support/module-7-live';
 import {
   fils,
@@ -93,11 +94,11 @@ test.describe('live — module 9: the commission, its ledger and its statements'
     test.skip(reason !== null, `live stack not available: ${reason}`);
     await theLawSays('COMMISSION_FROM_INSURER', 7);
     insurer = await anInsurer(
-      `Commission act one ${STAMP}`,
+      `${WITH_NO_RATE_YET} one ${STAMP}`,
       `شركة العمولة الأولى ${STAMP} للتأمين`,
     );
     whole = await anInsurer(
-      `Commission act two ${STAMP}`,
+      `${WITH_NO_RATE_YET} two ${STAMP}`,
       `شركة العمولة الثانية ${STAMP} للتأمين`,
     );
     company = await aNewCompany(`شركة العمولة ${STAMP} للتجارة`);
