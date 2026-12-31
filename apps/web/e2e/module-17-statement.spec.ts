@@ -387,12 +387,38 @@ test('a sending that was cut off is asked about before another goes', async ({
   expect(sent).toEqual([{ evenIfArrived: false }, { evenIfArrived: true }]);
 });
 
+test('on a demo with no mailbox the sending is offered, and says that the link stays on this screen', async ({
+  page,
+}) => {
+  await mockSignedIn(page, [PREPARE]);
+  await page.route(`${API}/customer-statements/st-1`, (route) =>
+    route.fulfill({
+      json: statementRecord({
+        sending: {
+          mailboxConnected: false,
+          linkIsShownHere: true,
+          missing: [],
+        },
+      }),
+    }),
+  );
+  await page.goto('/customer-statements/st-1');
+  await page.getByTestId('statement-send-open').click();
+  const send = page.getByTestId('statement-send-panel');
+  await expect(send).toContainText(ar('m17StLinkShownHere'));
+  await expect(send.getByTestId('statement-send')).toBeEnabled();
+});
+
 test('with no mailbox it is downloaded and its handing over is recorded', async ({
   page,
 }) => {
   await mockSignedIn(page, [PREPARE]);
   let now = statementRecord({
-    sending: { mailboxConnected: false, missing: ['EMAIL'] },
+    sending: {
+      mailboxConnected: false,
+      linkIsShownHere: false,
+      missing: ['EMAIL'],
+    },
   });
   await page.route(`${API}/customer-statements/st-1`, (route) =>
     route.fulfill({ json: now }),

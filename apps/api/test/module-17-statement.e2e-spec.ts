@@ -381,12 +381,29 @@ describe('item 4 — sending, handing over, and the office’s own schedule', ()
       number: '99994567',
     });
     const { id } = await prepare(him.customerId, jordanDay(-30), jordanDay());
-    const seen = (await get(`/customer-statements/${id}`).expect(200)).body as {
-      sending: object;
-    };
-    expect(seen.sending).toEqual({ mailboxConnected: false, missing: [] });
+    const sending = async () =>
+      (
+        (await get(`/customer-statements/${id}`).expect(200)).body as {
+          sending: object;
+        }
+      ).sending;
+    expect(await sending()).toEqual({
+      mailboxConnected: false,
+      linkIsShownHere: true,
+      missing: [],
+    });
     const tried = await post(`/customer-statements/${id}/send`, {});
-    expect(tried.body).toMatchObject({ outcome: 'NOT_CONFIGURED' });
+    expect(tried.body).toMatchObject({
+      outcome: 'NOT_CONFIGURED',
+      devLink: expect.stringContaining('/customer-page/statement') as string,
+    });
+    // ⛔ The link stands on the office's screen on a demo alone.
+    vi.stubEnv('ENABLE_DEV_RESET_TOKEN', 'false');
+    try {
+      expect(await sending()).toMatchObject({ linkIsShownHere: false });
+    } finally {
+      vi.unstubAllEnvs();
+    }
     expect(mailbox.outbox).toEqual([]);
 
     const file = await get(`/customer-statements/${id}/file`).expect(200);

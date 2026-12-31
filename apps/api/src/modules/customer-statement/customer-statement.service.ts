@@ -53,6 +53,11 @@ type StatementCustomer = NonNullable<
   Awaited<ReturnType<CustomerStatementRepository['findCustomer']>>
 >;
 
+/** ⛔ Never in production: a demo has no mailbox, so whoever tries it out is given the link on the screen. */
+const linkIsShownHere = () =>
+  process.env.ENABLE_DEV_RESET_TOKEN === 'true' &&
+  process.env.NODE_ENV !== 'production';
+
 /**
  * MODULE 17 — THE STATEMENT OF ACCOUNT.
  *
@@ -208,6 +213,7 @@ export class CustomerStatementService {
   private async sending(customer: StatementCustomer) {
     return {
       mailboxConnected: await this.mailboxConnected(),
+      linkIsShownHere: linkIsShownHere(),
       missing: [
         ...(customer.contactEmailEnc === null ? (['EMAIL'] as const) : []),
         ...(identityFieldOf(customer) === null ? (['IDENTITY'] as const) : []),
@@ -422,10 +428,10 @@ export class CustomerStatementService {
       },
       record: (result) => Promise.resolve(result),
     });
-    const shown =
-      process.env.ENABLE_DEV_RESET_TOKEN === 'true' &&
-      process.env.NODE_ENV !== 'production';
-    return { outcome, ...(shown && url !== '' ? { devLink: url } : {}) };
+    return {
+      outcome,
+      ...(linkIsShownHere() && url !== '' ? { devLink: url } : {}),
+    };
   }
 
   /** The paper in his hand, by post, or from the employee's own mailbox: what the system did not do. */

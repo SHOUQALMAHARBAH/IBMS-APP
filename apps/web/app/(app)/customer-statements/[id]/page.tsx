@@ -117,7 +117,7 @@ export default function CustomerStatementPage() {
   const canOpenFile = hasPermission(user, 'customer.360-view.read');
   // What stops a sending, each with the place it is put right.
   const stops: { sentence: string; href: string | null; link: string }[] = [
-    ...(sending.mailboxConnected
+    ...(sending.mailboxConnected || sending.linkIsShownHere
       ? []
       : [
           {
@@ -408,6 +408,9 @@ export default function CustomerStatementPage() {
               {stop.href ? <Link href={stop.href}>{stop.link}</Link> : null}
             </Note>
           ))}
+          {!sending.mailboxConnected && sending.linkIsShownHere ? (
+            <Note tone="info">{t('m17StLinkShownHere')}</Note>
+          ) : null}
           {stops.length > 0 ? (
             <p style={plainLineStyle}>{t('m17StOrByHand')}</p>
           ) : null}

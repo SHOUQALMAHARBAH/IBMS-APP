@@ -43,6 +43,8 @@ export interface StatementRecord extends StatementRow {
   sheet: StatementSheet;
   sending: {
     mailboxConnected: boolean;
+    /** A demo only: nothing leaves, and the link stands on the screen instead. */
+    linkIsShownHere: boolean;
     missing: ('EMAIL' | 'IDENTITY')[];
   };
   mayHaveArrived: { at: string; byName: string } | null;

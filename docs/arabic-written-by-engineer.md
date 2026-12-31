@@ -10652,6 +10652,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m17StNotConnected` | لم يُرسَل الكشف، لأن بريد المكتب غير متصل. نزّله وسلّمه للعميل، ثم سجّل التسليم. |
 | `m17StNotSent` | لم يُرسَل الكشف. أرسله من جديد. |
 | `m17StDevLink` | افتح صفحة العميل |
+| `m17StLinkShownHere` | بريد المكتب غير متصل، وهذه بيئة تجربة: لا تصل رسالة إلى العميل، ويظهر رابط الصفحة هنا بعد الإرسال. |
 | `m17StReachedHeading` | كيف وصل العميل |
 | `m17StReachedNobody` | لم يصل العميلَ بعد. أرسله له، أو نزّله وسلّمه له. |
 | `m17StByEmail` | بالبريد الإلكتروني: |

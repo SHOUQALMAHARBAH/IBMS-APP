@@ -189,7 +189,7 @@ export const statementRecord = (
 ): StatementRecord => ({
   ...statementRow(),
   sheet: sheet(),
-  sending: { mailboxConnected: true, missing: [] },
+  sending: { mailboxConnected: true, linkIsShownHere: false, missing: [] },
   mayHaveArrived: null,
   consent: null,
   ...over,

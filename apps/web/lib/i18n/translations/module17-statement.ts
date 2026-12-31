@@ -72,6 +72,8 @@ export const MODULE17_STATEMENT = {
       'لم يُرسَل الكشف، لأن بريد المكتب غير متصل. نزّله وسلّمه للعميل، ثم سجّل التسليم.',
     m17StNotSent: 'لم يُرسَل الكشف. أرسله من جديد.',
     m17StDevLink: 'افتح صفحة العميل',
+    m17StLinkShownHere:
+      'بريد المكتب غير متصل، وهذه بيئة تجربة: لا تصل رسالة إلى العميل، ويظهر رابط الصفحة هنا بعد الإرسال.',
     m17StReachedHeading: 'كيف وصل العميل',
     m17StReachedNobody: 'لم يصل العميلَ بعد. أرسله له، أو نزّله وسلّمه له.',
     m17StByEmail: 'بالبريد الإلكتروني:',
@@ -217,6 +219,8 @@ export const MODULE17_STATEMENT = {
       'The statement was not sent: the office’s mailbox is not connected. Download it, hand it over, then record that you did.',
     m17StNotSent: 'The statement was not sent. Send it again.',
     m17StDevLink: 'Open the customer’s page',
+    m17StLinkShownHere:
+      'The office’s mailbox is not connected and this is a trial environment: no message reaches the customer, and the link to his page appears here after sending.',
     m17StReachedHeading: 'How it reached him',
     m17StReachedNobody:
       'It has not reached the customer yet. Send it, or download it and hand it over.',

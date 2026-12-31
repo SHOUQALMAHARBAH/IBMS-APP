@@ -206,6 +206,14 @@ export const DOCUMENT_BASE_CSS = `
 /** Eighteen points for the text of a paper, which is what large print means. */
 const LARGE_TYPE_CSS = 'html { font-size: 27.5px; }';
 
+/** The words of a piece of a paper without its tags. It is cut at every «<», so none can be left in it. */
+const textOf = (html: string) =>
+  html
+    .split('<')
+    .map((piece, i) => (i === 0 ? piece : piece.slice(piece.indexOf('>') + 1)))
+    .join('')
+    .trim();
+
 /**
  * MODULE 17 items 6 and 8 — THE ONE FRAME OF EVERY PAPER THE CUSTOMER RECEIVES (Instructions 12/2018,
  * art. 7). It says its language and its direction, carries a title, and holds its text in one main part:
@@ -223,9 +231,7 @@ export function documentPage(input: {
 }): string {
   const lang = input.language === 'EN' ? 'en' : 'ar';
   const heading = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(input.body)?.[1] ?? '';
-  const title = input.title
-    ? escapeHtml(input.title)
-    : heading.replace(/<[^>]*>/g, '').trim();
+  const title = input.title ? escapeHtml(input.title) : textOf(heading);
   return `<!doctype html>
 <html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">
 <head>
