@@ -49,7 +49,7 @@ import { DateField } from '../ui/DateField';
 import { EntitySearch } from '../ui/EntitySearch';
 import { todayForDateInput } from '../ui/Field';
 import { Ltr } from '../ui/Ltr';
-import { LinesTable, SETTLEMENT_STATE, useInsurerName } from './shared';
+import { DraftLines, SETTLEMENT_STATE, useInsurerName } from './shared';
 
 export const SETTLEMENT_FILTERS: readonly SettlementFilter[] = [
   'open',
@@ -365,7 +365,7 @@ function NewSettlement({
                     : null,
                 ]}
               />
-              <LinesTable lines={draft.lines} />
+              <DraftLines lines={draft.lines} />
               <div data-act-submit="">
                 <Button
                   variant="primary"

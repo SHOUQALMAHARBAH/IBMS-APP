@@ -13,13 +13,16 @@ import { Field, Hint, Select, TextInput } from '../ui/Field';
 import { Form } from '../ui/Form';
 import { Note } from '../ui/Panels';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { insurerDisplayName } from '../../lib/i18n/names';
 import type { InsuranceLine } from '../../lib/insurer/insurance-line-api';
+import { cfFormStyle } from '../claim/claim-follow.styles';
 import { DateInput } from '../../components/ui';
 
-/** Only what this form offers from an insurer row: its id and the name it was entered under. */
+/** Only what this form offers from an insurer row: its id and its name in both languages. */
 export interface InsurerOption {
   id: string;
   name: string;
+  nameAr?: string | null;
 }
 
 export function CommissionRateForm({
@@ -68,6 +71,7 @@ export function CommissionRateForm({
       }}
       onValidSubmit={onSubmit}
       data-testid="commission-rate-form"
+      style={cfFormStyle}
     >
       <Field label={t('crateInsurerLabel')} name="insurerId">
         {(fieldProps) => (
@@ -80,9 +84,8 @@ export function CommissionRateForm({
           >
             <option value="">{t('crateSelectInsurer')}</option>
             {insurers.map((i) => (
-              /* ⛔ THE INSURER'S NAME AS ENTERED — decision 192 ruling 6. */
               <option key={i.id} value={i.id}>
-                {i.name}
+                {insurerDisplayName(i, language)}
               </option>
             ))}
           </Select>
@@ -171,9 +174,11 @@ export function CommissionRateForm({
           </>
         )}
       </Field>
-      <Button type="submit" variant="primary" loading={busy}>
-        {busy ? t('crateSavingButton') : t('crateOpenWindowButton')}
-      </Button>
+      <div data-act-submit="">
+        <Button type="submit" variant="primary" loading={busy}>
+          {busy ? t('crateSavingButton') : t('crateOpenWindowButton')}
+        </Button>
+      </div>
     </Form>
   );
 }

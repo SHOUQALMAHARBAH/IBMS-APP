@@ -10535,6 +10535,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m9cInstalmentOf` | الدفعة {الرقم} من {العدد} |
 | `m9cCorrects` | تصحّح الحركة {الرقم} |
 | `m9cReceivedOn` | قُبضت في {التاريخ} |
+| `m9cCorrectedBy` | بعد تصحيح مقداره {المبلغ} بملحق أو تعديل |
 | `m9cLateBy` | أيام التأخير: {الأيام} |
 | `m9cKindEarned` | عمولة دفعة |
 | `m9cKindReversed` | عمولة رُدّت بملحق أو إلغاء |

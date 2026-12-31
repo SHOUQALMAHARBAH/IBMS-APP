@@ -333,7 +333,7 @@ export class CommissionAgreementService {
     return rows.map((r) => CommissionAgreementService.view(r));
   }
 
-  listInsurers(): Promise<{ id: string; name: string }[]> {
+  listInsurers(): ReturnType<CommissionRepository['listInsurers']> {
     return this.commission.listInsurers();
   }
 

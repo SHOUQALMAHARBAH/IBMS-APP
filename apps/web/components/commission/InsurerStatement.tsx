@@ -245,6 +245,16 @@ function TheStatement({
                             الضريبة: money(row.owedTax),
                           })}
                         </p>
+                        {Number(row.corrected) !== 0 ? (
+                          <p
+                            style={cfQuietStyle}
+                            data-corrected={row.corrected}
+                          >
+                            {t('m9cCorrectedBy', {
+                              المبلغ: money(row.corrected),
+                            })}
+                          </p>
+                        ) : null}
                       </Td>
                       <Td numeric data-cell-label={t('m9cLeft')}>
                         {money(row.left)}

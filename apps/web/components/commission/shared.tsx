@@ -186,7 +186,41 @@ export function DueCell({ due }: { due: CommissionDue }) {
   );
 }
 
-/** The policies of one settlement, or of the one being prepared. */
+/** What the settlement being prepared would hold. Its three columns are what a side panel has room for. */
+export function DraftLines({ lines }: { lines: readonly CommissionLine[] }) {
+  const { t, language } = useLanguage();
+  return (
+    <Table data-pipeline-table="">
+      <thead>
+        <tr>
+          <Th>{t('m9cColMovement')}</Th>
+          <Th>{t('m9cColPolicy')}</Th>
+          <Th numeric>{t('m9cTotal')}</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {lines.map((line) => (
+          <Tr key={line.id} data-commission-line={line.id}>
+            <Td data-cell-label={t('m9cColMovement')}>
+              <MovementCell line={line} />
+            </Td>
+            <Td data-cell-label={t('m9cColPolicy')}>
+              <PolicyCell policy={line.policy} />
+              <p style={cfQuietStyle}>
+                {t('m9cColPaidOn')}: {formatDate(line.occurredOn, language)}
+              </p>
+            </Td>
+            <Td numeric data-cell-label={t('m9cTotal')}>
+              <strong>{formatMoney(line.totalAmount, language)}</strong>
+            </Td>
+          </Tr>
+        ))}
+      </tbody>
+    </Table>
+  );
+}
+
+/** The policies of one settlement. */
 export function LinesTable({ lines }: { lines: readonly CommissionLine[] }) {
   const { t, language } = useLanguage();
   const money = (amount: string) => formatMoney(amount, language);

@@ -255,6 +255,9 @@ test.describe('live — module 9: the commission, its ledger and its statements'
     await panel
       .locator('select[name="commissionSettlementCycle"]')
       .selectOption('QUARTERLY');
+    await panel
+      .locator('select[name="commissionEarning"]')
+      .evaluate((box) => box.scrollIntoView({ block: 'center' }));
     await shoot(page, 'agreement-when-the-commission-is-earned');
     await panel.locator('[data-agreement-save]').click();
     await expect(panel).toBeHidden({ timeout: 30_000 });
@@ -441,6 +444,7 @@ test.describe('live — module 9: the commission, its ledger and its statements'
     await panel.getByTestId('commission-tax-doc-submit').click();
     await refused(page, panel.getByTestId('commission-tax-doc-number'));
     await panel.getByTestId('commission-tax-doc-number').fill(`EINV-${STAMP}`);
+    await panel.locator('input[name="issuedOn"]').fill(day(0));
     await addPaper(panel, 'commission-tax-doc-file');
     await shoot(page, 'the-tax-invoice-is-recorded');
     await saved(page, 'commission-settlement-act', 'commission-tax-doc-submit');
@@ -484,8 +488,11 @@ test.describe('live — module 9: the commission, its ledger and its statements'
 
     await signInLive(page, 'finance');
     await open(page, `/commission/insurers/${insurer.id}`);
+    // The statement keeps one row for a movement: what was given back stands on the row it was taken from.
     await expect(
-      page.locator(`[data-statement-row="${back.id}"]`),
+      page.locator(
+        `[data-statement-row="${earned.id}"] [data-corrected="-34.800"]`,
+      ),
     ).toBeVisible();
     await shoot(page, 'what-was-given-back');
     await open(page, '/commission?tab=settlements&only=credit-note');
@@ -498,6 +505,7 @@ test.describe('live — module 9: the commission, its ledger and its statements'
     await page.getByTestId('commission-credit-note-open').click();
     const panel = page.getByTestId('commission-settlement-act');
     await panel.getByTestId('commission-tax-doc-number').fill(`CN-${STAMP}`);
+    await panel.locator('input[name="issuedOn"]').fill(day(0));
     await addPaper(panel, 'commission-tax-doc-file');
     await shoot(page, 'the-credit-note');
     await saved(page, 'commission-settlement-act', 'commission-tax-doc-submit');

@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { CommissionAgreement, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
-import { INSURER_IDENTITY_SELECT, insurerName } from './insurer-identity';
+import {
+  INSURER_IDENTITY_SELECT,
+  insurerName,
+  resolveInsurerNamePair,
+} from './insurer-identity';
 
 /** An agreement row joined to its insurer name — the shape the commission
  * reads return. */
@@ -161,18 +165,26 @@ export class CommissionRepository {
       .then((n) => n > 0);
   }
 
-  async listInsurers(): Promise<{ id: string; name: string }[]> {
+  async listInsurers(): Promise<
+    { id: string; name: string; nameAr: string | null }[]
+  > {
     const rows = await this.prisma.client.insurer.findMany({
       select: INSURER_IDENTITY_SELECT,
     });
-    const insurers = rows.map((r) => ({ id: r.id, name: insurerName(r) }));
+    const insurers = rows.map((r) => ({
+      id: r.id,
+      name: insurerName(r),
+      nameAr: resolveInsurerNamePair(r).nameAr,
+    }));
     // Sorted in JS, not via Prisma `orderBy` (plain Postgres default
     // collation) — the insurer's legal name is genuinely bilingual (Part F
     // item #4), and
     // a fixed 'ar' locale is the only way to get Arabic-aware ordering
     // without a DB-level ICU collation migration. A small, unpaginated
     // lookup list, so an in-memory sort is negligible cost.
-    return insurers.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    return insurers.sort((a, b) =>
+      (a.nameAr ?? a.name).localeCompare(b.nameAr ?? b.name, 'ar'),
+    );
   }
 
   /** Every agreement for a pair, newest window first — the input to

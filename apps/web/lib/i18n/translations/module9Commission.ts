@@ -84,6 +84,7 @@ export const MODULE9_COMMISSION = {
     m9cInstalmentOf: 'الدفعة {الرقم} من {العدد}',
     m9cCorrects: 'تصحّح الحركة {الرقم}',
     m9cReceivedOn: 'قُبضت في {التاريخ}',
+    m9cCorrectedBy: 'بعد تصحيح مقداره {المبلغ} بملحق أو تعديل',
     m9cLateBy: 'أيام التأخير: {الأيام}',
 
     m9cKindEarned: 'عمولة دفعة',
@@ -350,6 +351,8 @@ export const MODULE9_COMMISSION = {
     m9cInstalmentOf: 'Instalment {الرقم} of {العدد}',
     m9cCorrects: 'Corrects movement {الرقم}',
     m9cReceivedOn: 'Received on {التاريخ}',
+    m9cCorrectedBy:
+      'After a correction of {المبلغ} by an endorsement or an override',
     m9cLateBy: 'Days late: {الأيام}',
 
     m9cKindEarned: 'Commission of an instalment',
