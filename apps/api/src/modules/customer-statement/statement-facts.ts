@@ -73,8 +73,8 @@ export interface InvoiceRow {
     feesAmount: Amount;
     dueDate: Date;
     directPayment: { paidOn: Date; reference: string | null } | null;
-    /** A cheque of his that the office holds and the bank has not paid yet. */
-    chequeInHand: { number: string; dueOn: Date; receivedAt: Date } | null;
+    /** Cheques of his that the office holds and the bank has not paid yet. */
+    chequesInHand: { number: string; dueOn: Date; receivedAt: Date }[];
   }[];
 }
 
@@ -82,6 +82,8 @@ export interface RefundRow {
   id: string;
   amount: Amount;
   createdAt: Date;
+  /** Null until the change it belongs to was applied, which waits for whoever approves the refund. */
+  appliedAt: Date | null;
   keptAsBalanceAt: Date | null;
   policyId: string;
 }
@@ -115,7 +117,7 @@ export interface StatementPart {
   paid: string;
   left: string;
   state: PartState;
-  cheque: { number: string; dueOn: string } | null;
+  cheques: { number: string; dueOn: string }[];
 }
 
 export interface StatementPayment {
@@ -273,10 +275,13 @@ export function statementFacts(
     });
 
     // An invoice stands from the day it was issued, or from the first money on it if that is earlier.
-    const issuedOn = paidOf
-      .flat()
-      .map((p) => p.on)
-      .reduce((a, b) => (before(b, a) ? b : a), dayOf(invoice.createdAt));
+    // An opening balance was owed from its own day, and only written down later.
+    const issuedOn = [
+      ...paidOf.flat().map((p) => p.on),
+      ...(invoice.isOpeningBalance
+        ? invoice.instalments.map((n) => dayOf(n.dueDate))
+        : []),
+    ].reduce((a, b) => (before(b, a) ? b : a), dayOf(invoice.createdAt));
     if (before(to, issuedOn)) continue;
 
     const sum = totals.get(invoice.currency) ?? {
@@ -329,7 +334,6 @@ export function statementFacts(
       const something = compareMoney(left, '0') !== 0;
       if (!something && inPeriod.length === 0 && !within(dueOn, from, to))
         return;
-      const cheque = n.chequeInHand;
       const part: StatementPart = {
         invoiceNumber: invoice.number,
         isOpeningBalance: invoice.isOpeningBalance,
@@ -351,10 +355,11 @@ export function statementFacts(
               ? 'NOT_PAID'
               : 'NOT_DUE_YET',
         // ⛔ A cheque in the office's hand is not money until the bank pays it.
-        cheque:
-          something && cheque !== null && !before(to, dayOf(cheque.receivedAt))
-            ? { number: cheque.number, dueOn: iso(cheque.dueOn) }
-            : null,
+        cheques: something
+          ? n.chequesInHand
+              .filter((c) => !before(to, dayOf(c.receivedAt)))
+              .map((c) => ({ number: c.number, dueOn: iso(c.dueOn) }))
+          : [],
       };
       const at = policies.has(invoice.policyId ?? '') ? invoice.policyId : null;
       partsOf.set(at, [...(partsOf.get(at) ?? []), part]);
@@ -439,7 +444,13 @@ function refundsOf(
         policyNumber,
       });
     }
-    if (before(to, dayOf(refund.createdAt)) && until.length === 0) continue;
+    // ⛔ Nothing is promised before the change is applied: until then a second person may still refuse it.
+    if (
+      until.length === 0 &&
+      (refund.appliedAt === null || before(to, dayOf(refund.appliedAt)))
+    ) {
+      continue;
+    }
     const credited = sumMoney(
       until
         .filter((m) => m.kind === 'REFUND_FROM_INSURER')

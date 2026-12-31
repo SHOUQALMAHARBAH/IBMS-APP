@@ -179,11 +179,13 @@ export default function CustomerStatementPage() {
           })
         : link.closedByWrongAnswers
           ? t('m17StLinkWrong')
-          : new Date(link.expiresAt) < new Date()
-            ? t('m17StLinkExpired')
-            : t('m17StLinkOpen', {
-                الوقت: formatDateTime(link.expiresAt, language),
-              });
+          : link.neverLeft
+            ? t('m17StLinkNeverLeft')
+            : new Date(link.expiresAt) < new Date()
+              ? t('m17StLinkExpired')
+              : t('m17StLinkOpen', {
+                  الوقت: formatDateTime(link.expiresAt, language),
+                });
   const everSent = statement.messages.some((m) => m.state !== 'FAILED');
 
   return (

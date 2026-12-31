@@ -88,6 +88,8 @@ export class CustomerMessageListRepository {
     counts: Record<MessageStage, number>;
   }> {
     const customer: Prisma.CustomerWhereInput = {
+      // A blocked file leaves this list too. The three registers kept by hand reach him by a longer way.
+      blockedOn: null,
       ...(input.customerId ? { id: input.customerId } : {}),
       ...(input.ownerUserId === null ? {} : { ownerUserId: input.ownerUserId }),
       ...(input.search

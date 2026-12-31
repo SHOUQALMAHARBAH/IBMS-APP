@@ -299,15 +299,9 @@ export function statementSheet(
           figure(p.left),
           t.states[p.state],
         ]),
-        notes: of
-          .filter((p) => p.cheque !== null)
-          .map((p) =>
-            t.cheque(
-              label(p),
-              p.cheque?.number ?? '',
-              day(p.cheque?.dueOn ?? p.dueOn),
-            ),
-          ),
+        notes: of.flatMap((p) =>
+          p.cheques.map((c) => t.cheque(label(p), c.number, day(c.dueOn))),
+        ),
       };
     });
   };

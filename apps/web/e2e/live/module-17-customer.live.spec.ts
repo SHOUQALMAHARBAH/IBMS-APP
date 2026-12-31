@@ -438,6 +438,8 @@ test.describe('live — module 17: what the customer receives', () => {
         timeout: 40_000,
       });
       // A second opening of the same link is refused, and says nothing of him.
+      // From an empty page, as from his e-mail again: the same address in an open tab loads nothing.
+      await phone.goto('about:blank');
       await phone.goto(once);
       await expect(phone.getByTestId('customer-page-closed')).toBeVisible({
         timeout: 30_000,

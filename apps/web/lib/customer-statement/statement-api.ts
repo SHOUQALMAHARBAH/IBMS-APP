@@ -21,6 +21,8 @@ export interface StatementRow {
     expiresAt: string;
     openedAt: string | null;
     closedByWrongAnswers: boolean;
+    /** Written for a message that did not leave. */
+    neverLeft: boolean;
   } | null;
   handOvers: {
     id: string;

@@ -110,7 +110,10 @@ export class CustomerStatementService {
       new Date(),
     );
     return rows.map((row) => ({
-      ...view(row),
+      ...view(
+        row,
+        messages.filter((m) => m.aboutEntityId === row.id),
+      ),
       messages: messages
         .filter((m) => m.aboutEntityId === row.id)
         .map((m) => ({
@@ -386,6 +389,10 @@ export class CustomerStatementService {
       evenIfArrived,
       send: async () => {
         if (customer.contactEmailEnc === null) return 'SEND_FAILED';
+        // Nothing can leave, so the link he holds from before stays as it is.
+        if (!linkIsShownHere() && !(await this.mailboxConnected())) {
+          return 'NOT_CONFIGURED';
+        }
         // Written here, after «on its way»: a link that may have reached him is not closed before
         // somebody answered for it.
         const token = this.tokens.issueOpaqueSecret();
@@ -626,6 +633,28 @@ export class CustomerStatementService {
       return done;
     }
     const actor = { id: systemUserId, organizationId };
+    const count = (outcome: EmailSendOutcome) => {
+      if (outcome === 'SENT') done.sent += 1;
+      else done.failed += 1;
+    };
+    const failed = (id: string, error: unknown) => {
+      done.failed += 1;
+      this.logger.error(
+        `Scheduled statement for customer ${id} was not sent: ${(error as Error).name}`,
+      );
+    };
+    for (const left of await this.rows.preparedAndNeverSent(
+      period.from,
+      period.to,
+    )) {
+      try {
+        const customer = await this.rows.findCustomer(left.customerId);
+        if (customer === null || customer.contactEmailEnc === null) continue;
+        count((await this.sendLink(left, customer, actor, false)).outcome);
+      } catch (error) {
+        failed(left.customerId, error);
+      }
+    }
     const tried = new Set<string>();
     for (;;) {
       const due = (
@@ -656,13 +685,9 @@ export class CustomerStatementService {
             actor,
             false,
           );
-          if (outcome === 'SENT') done.sent += 1;
-          else done.failed += 1;
+          count(outcome);
         } catch (error) {
-          done.failed += 1;
-          this.logger.error(
-            `Scheduled statement for customer ${id} was not sent: ${(error as Error).name}`,
-          );
+          failed(id, error);
         }
       }
     }
@@ -714,8 +739,12 @@ export function lastWholePeriod(
   };
 }
 
-function view(row: StatementListRow) {
+function view(row: StatementListRow, messages: { at: Date; state: string }[]) {
   const link = row.links[0];
+  const last = messages.reduce<{ at: Date; state: string } | null>(
+    (a, m) => (a === null || m.at > a.at ? m : a),
+    null,
+  );
   return {
     id: row.id,
     customer: {
@@ -740,6 +769,12 @@ function view(row: StatementListRow) {
               ? (link.closedAt?.toISOString() ?? null)
               : null,
           closedByWrongAnswers: link.closeReason === 'WRONG_ATTEMPTS',
+          /** Written for a message that did not leave: he does not hold it, and the one before is closed. */
+          neverLeft:
+            !linkIsShownHere() &&
+            link.closedAt === null &&
+            last?.state === 'FAILED' &&
+            link.createdAt >= last.at,
         }
       : null,
     handOvers: row.handOvers.map((h) => ({

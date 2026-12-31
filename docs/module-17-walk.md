@@ -142,5 +142,13 @@ Found by using the running system, by the machine's checks and by the runs, and 
 | R8 | the papers handed to a customer were saved under English names with an internal number | each has its Arabic name and its own number: «شهادة تأمين …», «فاتورة عام 2026-14» |
 | R9 | a paper's title was made by one pass that removed tags, which can leave one behind (CodeQL, one high alert) | it is cut at every «<» |
 | R10 | 🔴 the demo built from nothing failed one step since module 19: the seed expected a refusal by its old code | the code is the one the refusal has now |
-| R11 | the act that makes its own complaint in the office of one person sent an individual's name in a company's field, and would have failed the first time it ran | his name in its parts; run live |
+| R11 | the two acts that make their own row in the office of one person had never been run: a name in a company's field, an e-mail and a birth date missing | both complete, and run live |
+| R12 | 🔴 a statement promised a refund that a second person had not approved yet (an independent review) | nothing is said of a refund before its change is applied; `statement-facts.spec.ts` |
+| R13 | a customer whose file is blocked stayed by name in the list of messages, for what was handed to him by hand (the review) | he leaves the list whole; `module-17-statement.e2e-spec.ts` |
+| R14 | an opening balance stood in the statement from the day it was typed, as an invoice of this period (the review) | from the day it was owed; `statement-facts.spec.ts` |
+| R15 | saving the automatic sending again, unchanged, lost the month that had just ended (the review) | the day it was chosen stays; `module-17-statement.e2e-spec.ts` |
+| R16 | a statement prepared by the schedule and cut off before its message began to leave was never sent, with no sign of it (the review) | it goes at the next run, once; the same file |
+| R17 | a second sending with no mailbox closed the link the customer already had (the review) | the link stays; and when a connected mailbox fails, the page says that the old link is closed and asks to send again |
+| R18 | on the two new lists, a slower answer to an older search could cover the newer one (the review) | only the newest question answers; `module-17-statement.spec.ts` |
+| R19 | of several cheques held for one instalment the statement named one (the review) | it names each |
 

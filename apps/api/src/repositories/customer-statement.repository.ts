@@ -130,8 +130,7 @@ export class CustomerStatementRepository {
                   direction: 'INCOMING',
                   status: { in: ['RECEIVED', 'DEPOSITED'] },
                 },
-                orderBy: { createdAt: 'desc' },
-                take: 1,
+                orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
                 select: { chequeNumber: true, dueDate: true, createdAt: true },
               },
             },
@@ -175,7 +174,9 @@ export class CustomerStatementRepository {
           amount: true,
           createdAt: true,
           keptAsBalanceAt: true,
-          endorsement: { select: { policyId: true } },
+          endorsement: {
+            select: { policyId: true, status: true, appliedAt: true },
+          },
         },
       }),
     ]);
@@ -200,19 +201,22 @@ export class CustomerStatementRepository {
         policyId: i.policyId,
         instalments: i.instalments.map(({ cheques, ...n }) => ({
           ...n,
-          chequeInHand: cheques[0]
-            ? {
-                number: cheques[0].chequeNumber,
-                dueOn: cheques[0].dueDate,
-                receivedAt: cheques[0].createdAt,
-              }
-            : null,
+          chequesInHand: cheques.map((c) => ({
+            number: c.chequeNumber,
+            dueOn: c.dueDate,
+            receivedAt: c.createdAt,
+          })),
         })),
       })),
       movements,
       refunds: refunds.map(({ endorsement, ...r }) => ({
         ...r,
         policyId: endorsement.policyId,
+        appliedAt:
+          endorsement.status === 'APPLIED' ||
+          endorsement.status === 'CLIENT_NOTIFIED'
+            ? (endorsement.appliedAt ?? r.createdAt)
+            : null,
       })),
     };
   }
@@ -493,8 +497,10 @@ export class CustomerStatementRepository {
       updatedByUserId: input.actorUserId,
     };
     const existing = await this.prisma.client.officeRegulatorySetting.findFirst(
-      { select: { id: true } },
+      { select: { id: true, statementSchedule: true } },
     );
+    // Saved again as it stands: its day stays, or the period that just ended would never be sent.
+    if (existing?.statementSchedule === input.every) return;
     if (existing) {
       await this.prisma.client.officeRegulatorySetting.update({
         where: { id: existing.id },
@@ -513,6 +519,35 @@ export class CustomerStatementRepository {
         customer: { blockedOn: null, identityErasedAt: null },
       },
     });
+  }
+
+  /**
+   * This period's statements that were prepared by the schedule and never began to leave: the process
+   * stopped between the two. ⚠️ An hour old at least, so that one being sent now is not taken for one.
+   */
+  async preparedAndNeverSent(periodFrom: Date, periodTo: Date) {
+    const rows = await this.prisma.client.customerStatement.findMany({
+      where: {
+        scheduled: true,
+        periodFrom,
+        periodTo,
+        createdAt: { lt: new Date(Date.now() - 3_600_000) },
+        handOvers: { none: {} },
+        customer: {
+          blockedOn: null,
+          identityErasedAt: null,
+          channelConsents: { some: { channel: 'EMAIL', withdrawnOn: null } },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, customerId: true, language: true },
+    });
+    const begun = await this.prisma.client.customerMessage.findMany({
+      where: { aboutEntityId: { in: rows.map((r) => r.id) } },
+      select: { aboutEntityId: true },
+    });
+    const said = new Set(begun.map((m) => m.aboutEntityId));
+    return rows.filter((r) => !said.has(r.id));
   }
 
   /** Who agreed, is a customer still, and was not sent this period's statement yet. */

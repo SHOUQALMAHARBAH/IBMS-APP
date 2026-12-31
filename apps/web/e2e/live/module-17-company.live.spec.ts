@@ -21,7 +21,7 @@ import {
   openIssuedPolicy,
   submitPanel,
 } from '../support/module-19-live';
-import { addPaper } from '../support/module-7-live';
+import { addPaper, putInForce } from '../support/module-7-live';
 
 /**
  * MODULE 17, WHAT WAS LEFT OF MODULE 19 (OWNER DECISION 247) — a company sees the transfer made to it and
@@ -84,6 +84,8 @@ test.describe('live — module 17: what was left of the insurer’s portal', () 
       LIVE_COMPANY_ONE,
       `شركة الينبوع ${stamp()} للتجارة`,
     );
+    // A cancellation is recorded on a policy in force: checked, delivered and received first.
+    await putInForce(made.policyId);
     const money = () => invoicesOf(made.journey.customer.id);
     const before = await money();
     const office = await beside(browser);
@@ -194,11 +196,12 @@ test.describe('live — module 17: what was left of the insurer’s portal', () 
       expect(await money(), 'recording follows its usual steps').toEqual(
         before,
       );
-      const { endorsements = [], cancellations = [] } = await call<{
-        endorsements?: unknown[];
-        cancellations?: unknown[];
-      }>(['placement'], 'get', `/policies/${made.policyId}`);
-      expect(JSON.stringify([endorsements, cancellations])).toContain('118');
+      const recorded = await call<unknown>(
+        ['placement'],
+        'get',
+        `/policies/${made.policyId}/endorsements`,
+      );
+      expect(JSON.stringify(recorded)).toContain('تغيّر نشاط العميل بلا إشعار');
     } finally {
       await office.context().close();
     }
@@ -461,6 +464,7 @@ test.describe('live — module 17: what was left of the insurer’s portal', () 
       // And the writer reads why his was returned.
       await page.reload();
       await settleLive(page);
+      await openCompanyTab(page, 'changes');
       const returned = page
         .locator('[data-change-draft]')
         .filter({ hasText: wrong });

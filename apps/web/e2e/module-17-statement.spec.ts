@@ -93,6 +93,7 @@ for (const width of WIDTHS) {
                 expiresAt: at,
                 openedAt: at,
                 closedByWrongAnswers: false,
+                neverLeft: false,
               },
             }),
             statementRow({
@@ -387,6 +388,80 @@ test('a sending that was cut off is asked about before another goes', async ({
   expect(sent).toEqual([{ evenIfArrived: false }, { evenIfArrived: true }]);
 });
 
+test('a sending that failed after one that arrived says that the link he holds is closed', async ({
+  page,
+}) => {
+  await mockSignedIn(page, [PREPARE]);
+  const message = (id: string, state: 'SENT' | 'FAILED') => ({
+    id,
+    at: '2026-12-31T08:10:00.000Z',
+    state,
+    byName: 'لينا حداد',
+  });
+  await page.route(`${API}/customer-statements/st-1`, (route) =>
+    route.fulfill({
+      json: statementRecord({
+        messages: [message('m-2', 'FAILED'), message('m-1', 'SENT')],
+        link: {
+          expiresAt: '2027-01-07T08:10:00.000Z',
+          openedAt: null,
+          closedByWrongAnswers: false,
+          neverLeft: true,
+        },
+      }),
+    }),
+  );
+  await page.goto('/customer-statements/st-1');
+  await expect(page.getByTestId('statement-reached')).toContainText(
+    ar('m17StLinkNeverLeft'),
+  );
+});
+
+test('a slower answer to an older search does not cover the newer one', async ({
+  page,
+}) => {
+  await mockSignedIn(page, [PREPARE]);
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let slowAsked = false;
+  let slowAnswered = false;
+  await page.route(`${API}/customer-statements?**`, async (route) => {
+    const q = new URL(route.request().url()).searchParams.get('q');
+    if (q === 'بطيء') {
+      slowAsked = true;
+      await held;
+    }
+    await route.fulfill({
+      json: listed([
+        statementRow({
+          customer: {
+            id: 'c-1',
+            name: q === 'بطيء' ? 'عميل البحث القديم' : 'عميل البحث الجديد',
+            number: 7,
+          },
+        }),
+      ]),
+    });
+    if (q === 'بطيء') slowAnswered = true;
+  });
+  await page.goto('/customer-statements');
+  const list = page.locator('[data-pipeline="statements"]');
+  await expect(list.getByText('عميل البحث الجديد').first()).toBeVisible();
+  await page.getByTestId('statements-search').fill('بطيء');
+  await expect.poll(() => slowAsked).toBe(true);
+  await page.getByTestId('statements-search').fill('سريع');
+  await page.waitForResponse((res) =>
+    decodeURIComponent(res.url()).includes('سريع'),
+  );
+  release();
+  await expect.poll(() => slowAnswered).toBe(true);
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => done(null))),
+  );
+  await expect(list.getByText('عميل البحث الجديد').first()).toBeVisible();
+  await expect(list.getByText('عميل البحث القديم')).toHaveCount(0);
+});
+
 test('on a demo with no mailbox the sending is offered, and says that the link stays on this screen', async ({
   page,
 }) => {
@@ -411,6 +486,7 @@ test('on a demo with no mailbox the sending is offered, and says that the link s
           expiresAt: '2027-01-07T08:10:00.000Z',
           openedAt: '2026-12-31T08:12:00.000Z',
           closedByWrongAnswers: false,
+          neverLeft: false,
         },
       }),
     }),

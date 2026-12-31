@@ -77,10 +77,12 @@ export function aComplaintToClose(): Promise<string> {
     const customer = await call<{ id: string }>('post', '/customers', {
       customerType: 'INDIVIDUAL',
       givenName: 'سامر',
-      familyName: 'العبد الله',
+      familyName: `العبد الله ${stamp()}`,
       nationalId: liveNationalNumber(),
+      dateOfBirth: '1984-09-10',
       nationality: 'JO',
       contactPhone: '+962790000081',
+      contactEmail: `oc.${stamp()}@example.test`,
       languagePreference: 'AR',
     });
     const { id } = await call<{ id: string }>('post', '/complaints', {
@@ -105,12 +107,13 @@ export function aRecommendationToApprove(): Promise<string> {
     const alone = { combinedDutyReason: REASON };
     const customer = await call<{ id: string }>('post', '/customers', {
       customerType: 'CORPORATE',
-      legalName: 'شركة التوصية التجريبية',
+      legalName: `شركة التوصية التجريبية ${stamp()}`,
       registrationNumber: `REG-${stamp()}`,
       registeredAddress: 'عمّان، العبدلي',
       natureOfBusiness: 'تجارة عامة',
       nationality: 'JO',
       contactPhone: '+962790000082',
+      contactEmail: `oc.${stamp()}@example.test`,
       languagePreference: 'AR',
     });
     const survey = await call<{ id: string }>('post', '/risk-profiles', {

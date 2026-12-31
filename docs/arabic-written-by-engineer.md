@@ -10661,6 +10661,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m17StLinkOpen` | لم يفتحه بعد. ينتهي: {الوقت} |
 | `m17StLinkExpired` | انتهت مدته قبل أن يفتحه العميل. أرسل رابطاً جديداً. |
 | `m17StLinkWrong` | أُغلق بعد خمس محاولات خاطئة. تأكّد من رقم العميل في ملفه، ثم أرسل رابطاً جديداً. |
+| `m17StLinkNeverLeft` | لم تصل الرسالة الأخيرة إلى العميل، والرابط الذي قبلها أُغلق. أرسل الكشف مرة ثانية. |
 | `m17StSheetHeading` | الكشف كما يقرؤه العميل |
 | `m17StHandOver` | سجّل تسليمه للعميل |
 | `m17StHandOverSave` | سجّل التسليم |

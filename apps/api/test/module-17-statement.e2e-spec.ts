@@ -307,7 +307,7 @@ describe('item 2 — built from the movements, and equal to their sum', () => {
     expect(parts.map((p) => p.state).sort()).toEqual(
       ['PAID', 'PAID', 'NOT_DUE_YET', 'NOT_DUE_YET', 'PART_PAID'].sort(),
     );
-    expect(parts.filter((p) => p.cheque).map((p) => p.cheque?.number)).toEqual([
+    expect(parts.flatMap((p) => p.cheques.map((c) => c.number))).toEqual([
       '700900',
     ]);
     expect(content.payments.map((p) => [p.way, p.means])).toEqual([
@@ -482,6 +482,45 @@ describe('item 4 — sending, handing over, and the office’s own schedule', ()
     await page('open', { token: mailbox.token(PAGE) }).expect(200);
   });
 
+  it('⛔ a second sending that cannot leave does not kill the link he holds; one that fails says so', async () => {
+    const { id } = await prepare(him.customerId, jordanDay(-30), jordanDay());
+    await post(`/customer-statements/${id}/send`, {}).expect(200);
+    const token = mailbox.token(PAGE);
+    const status = (to: 'ACTIVE' | 'ERROR') =>
+      rawPrisma.organizationEmailIntegration.updateMany({
+        where: { organizationId: o.id },
+        data: { status: to },
+      });
+    const link = async () =>
+      (
+        (await get(`/customer-statements/${id}`).expect(200)).body as {
+          link: { neverLeft: boolean };
+        }
+      ).link;
+    vi.stubEnv('ENABLE_DEV_RESET_TOKEN', 'false');
+    try {
+      await status('ERROR');
+      expect(
+        (await post(`/customer-statements/${id}/send`, {})).body,
+      ).toMatchObject({ outcome: 'NOT_CONFIGURED' });
+      await page('open', { token }).expect(200);
+      expect(await link()).toMatchObject({ neverLeft: false });
+
+      await status('ACTIVE');
+      mailbox.next = 'SEND_FAILED';
+      expect(
+        (await post(`/customer-statements/${id}/send`, {})).body,
+      ).toMatchObject({ outcome: 'SEND_FAILED' });
+      expect(await link()).toMatchObject({ neverLeft: true });
+      await post(`/customer-statements/${id}/send`, {}).expect(200);
+      expect(await link()).toMatchObject({ neverLeft: false });
+      await page('open', { token: mailbox.token(PAGE) }).expect(200);
+    } finally {
+      await status('ACTIVE');
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('no address and no number to open it with are each refused by name', async () => {
     const { customerId } = await o.policy();
     const { id } = await prepare(customerId, jordanDay(-1), jordanDay());
@@ -542,6 +581,32 @@ describe('item 4 — sending, handing over, and the office’s own schedule', ()
     expect(await run(later)).toEqual({ sent: 1, failed: 0 });
     expect(await run(later)).toEqual({ sent: 0, failed: 0 });
     expect(mailbox.outbox).toHaveLength(before + 1);
+    // Saved again as it stands: the day it was chosen stays, or the month that just ended is lost.
+    const chosen = async () =>
+      ((await get('/customer-statements/schedule')).body as { setAt: string })
+        .setAt;
+    const since = await chosen();
+    await put('MONTHLY').expect(200);
+    expect(await chosen()).toBe(since);
+    // Prepared, and the process stopped before the message began to leave: it goes at the next run, once.
+    const { id: prepared } = await rawPrisma.customerStatement.findFirstOrThrow(
+      { where: { customerId: him.customerId, scheduled: true } },
+    );
+    await rawPrisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe(
+        `SET LOCAL session_replication_role = replica`,
+      );
+      await tx.customerMessage.deleteMany({
+        where: { aboutEntityId: prepared },
+      });
+      await tx.customerStatement.update({
+        where: { id: prepared },
+        data: { createdAt: new Date(Date.now() - 2 * 3_600_000) },
+      });
+    });
+    expect(await run(later)).toEqual({ sent: 1, failed: 0 });
+    expect(await run(later)).toEqual({ sent: 0, failed: 0 });
+    expect(mailbox.outbox).toHaveLength(before + 2);
     // Nothing from before the office chose this.
     expect(await run(new Date())).toEqual({ sent: 0, failed: 0 });
 
@@ -682,10 +747,29 @@ describe('item 5 — the link: once, expiring, last four digits, and nothing bef
     await post(`/customer-statements/${id}/send`, {}).expect(200);
     const token = mailbox.token(PAGE);
     await page('open', { token }).expect(200);
+    await post(`/customer-statements/${id}/hand-overs`, {
+      handedOn: jordanDay(),
+      channel: 'LETTER',
+    }).expect(201);
+    const { legalName } = await rawPrisma.customer.findUniqueOrThrow({
+      where: { id: customerId },
+      select: { legalName: true },
+    });
+    const sentToHim = async () =>
+      (
+        (
+          await get(
+            `/customer-messages?q=${encodeURIComponent(legalName)}`,
+          ).expect(200)
+        ).body as { items: { customer: { id: string } }[] }
+      ).items.filter((m) => m.customer.id === customerId).length;
+    expect(await sentToHim()).toBe(2);
     await rawPrisma.customer.update({
       where: { id: customerId },
       data: { blockedOn: new Date(jordanDay()) },
     });
+    // He leaves the list of messages whole: what was handed over by hand with what was sent.
+    expect(await sentToHim()).toBe(0);
     await page('open', { token }).expect(410);
     expect(
       codeOf(

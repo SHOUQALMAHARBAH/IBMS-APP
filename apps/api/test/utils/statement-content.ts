@@ -13,7 +13,7 @@ const part = {
   premium: '500.000',
   tax: '80.000',
   fees: '10.000',
-  cheque: null,
+  cheques: [],
 };
 const contact = {
   name: 'لينا حداد',
@@ -63,7 +63,7 @@ export const statementContentFixture = (): StatementContent => ({
           paid: '0.000',
           left: '590.000',
           state: 'NOT_PAID',
-          cheque: { number: '000812', dueOn: '2027-01-15' },
+          cheques: [{ number: '000812', dueOn: '2027-01-15' }],
         },
         {
           ...part,

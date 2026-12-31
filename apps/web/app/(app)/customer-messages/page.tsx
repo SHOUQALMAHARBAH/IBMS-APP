@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { pageStackStyle } from '../../../components/lead/lead.styles';
@@ -112,8 +112,11 @@ function CustomerMessages() {
     return () => clearTimeout(later);
   }, [term]);
 
+  // Only the newest question may answer: a slower, older one would cover the list asked for last.
+  const asked = useRef(0);
   const load = useCallback(async () => {
     if (!canRead) return;
+    const mine = ++asked.current;
     setBusy(true);
     try {
       const list = await listCustomerMessages({
@@ -122,16 +125,18 @@ function CustomerMessages() {
         q: search,
         page,
       });
+      if (mine !== asked.current) return;
       setData({ stage, list });
       setLoadError(null);
     } catch (err) {
+      if (mine !== asked.current) return;
       setLoadError(
         isPermissionRefused(err)
           ? permissionRefusal(t, 'm17MsRefusalAct', 'customer-message.read')
           : actionErrorText(err, t, 'm17StLoadError'),
       );
     } finally {
-      setBusy(false);
+      if (mine === asked.current) setBusy(false);
     }
   }, [canRead, stage, customerId, search, page, t]);
 

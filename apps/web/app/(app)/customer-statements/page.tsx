@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import {
@@ -86,13 +86,23 @@ function CustomerStatements() {
     return () => clearTimeout(later);
   }, [term]);
 
+  // Only the newest question may answer: a slower, older one would cover the list asked for last.
+  const asked = useRef(0);
   const load = useCallback(async () => {
     if (!canPrepare) return;
+    const mine = ++asked.current;
     setBusy(true);
     try {
-      setData(await listCustomerStatements({ customerId, q: search, page }));
+      const list = await listCustomerStatements({
+        customerId,
+        q: search,
+        page,
+      });
+      if (mine !== asked.current) return;
+      setData(list);
       setLoadError(null);
     } catch (err) {
+      if (mine !== asked.current) return;
       setLoadError(
         isPermissionRefused(err)
           ? permissionRefusal(
@@ -103,7 +113,7 @@ function CustomerStatements() {
           : actionErrorText(err, t, 'm17StLoadError'),
       );
     } finally {
-      setBusy(false);
+      if (mine === asked.current) setBusy(false);
     }
   }, [canPrepare, customerId, search, page, t]);
 

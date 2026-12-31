@@ -83,6 +83,8 @@ export const MODULE17_STATEMENT = {
     m17StLinkExpired: 'انتهت مدته قبل أن يفتحه العميل. أرسل رابطاً جديداً.',
     m17StLinkWrong:
       'أُغلق بعد خمس محاولات خاطئة. تأكّد من رقم العميل في ملفه، ثم أرسل رابطاً جديداً.',
+    m17StLinkNeverLeft:
+      'لم تصل الرسالة الأخيرة إلى العميل، والرابط الذي قبلها أُغلق. أرسل الكشف مرة ثانية.',
     m17StSheetHeading: 'الكشف كما يقرؤه العميل',
     m17StHandOver: 'سجّل تسليمه للعميل',
     m17StHandOverSave: 'سجّل التسليم',
@@ -239,6 +241,8 @@ export const MODULE17_STATEMENT = {
       'It ended before the customer opened it. Send a new link.',
     m17StLinkWrong:
       'Closed after five wrong attempts. Check his number on file, then send a new link.',
+    m17StLinkNeverLeft:
+      'The last message did not reach the customer, and the link before it is closed. Send the statement again.',
     m17StSheetHeading: 'The statement as the customer reads it',
     m17StHandOver: 'Record that it was handed over',
     m17StHandOverSave: 'Record it',
