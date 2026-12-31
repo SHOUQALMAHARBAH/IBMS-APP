@@ -201,7 +201,9 @@ test.describe('live — module 9: the commission, its ledger and its statements'
     await signInLive(page, 'manager');
     await throughTheRail(page, '/commission');
     await page.locator('[role="tab"][data-tab="rates"]').click();
-    await expect(page.getByTestId('commission-rates')).toBeVisible();
+    await expect(
+      page.locator('[data-pipeline="commission-rates"]'),
+    ).toBeVisible();
     await page.getByTestId('commission-rate-new').click();
     const form = page.getByTestId('commission-rate-form');
     await form.locator('[name="insurerId"]').selectOption(insurer.id);
@@ -596,10 +598,12 @@ test.describe('live — module 9: the commission, its ledger and its statements'
     await throughTheRail(page, '/commission');
     const tabs = page.locator('[role="tab"][data-tab]');
     await expect(tabs).toHaveCount(2);
-    await expect(page.getByTestId('commission-rates')).toBeVisible();
+    await expect(
+      page.locator('[data-pipeline="commission-rates"]'),
+    ).toBeVisible();
     await expectNone(
       page.getByTestId('commission-rate-new'),
-      page.getByTestId('commission-rates'),
+      page.locator('[data-pipeline="commission-rates"]'),
     );
     await signInLive(page, 'sales');
     await open(page, '/commission');

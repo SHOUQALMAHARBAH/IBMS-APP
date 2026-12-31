@@ -104,7 +104,7 @@ export function RatesTab({
         r.isOpen &&
         r.insurerId === insurerId &&
         line !== null &&
-        r.insuranceLine.trim().toLowerCase() ===
+        lineDisplayName(r, 'EN').trim().toLowerCase() ===
           line.nameEn.trim().toLowerCase(),
     ) ?? null;
 
@@ -134,6 +134,7 @@ export function RatesTab({
         <p style={cfLineStyle}>{t('crateIntro')}</p>
         {canManage ? (
           <Button
+            variant="primary"
             onClick={() => {
               act.start();
               onOpened(true);

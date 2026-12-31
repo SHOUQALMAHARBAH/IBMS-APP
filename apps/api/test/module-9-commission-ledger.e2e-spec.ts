@@ -179,12 +179,13 @@ async function rate(
   ratePercent: string,
   effectiveFrom: string,
   line = 'MOTOR_COMPREHENSIVE',
+  by: 'name' | 'code' = 'name',
 ) {
   return o.done(
     '/commission/agreements',
     {
       insurerId,
-      insuranceLine: (await o.line(line)).nameEn,
+      insuranceLine: by === 'code' ? line : (await o.line(line)).nameEn,
       ratePercent,
       vatRatePercent: '16.00',
       effectiveFrom,
@@ -273,7 +274,8 @@ describe('the rate of the day of issue governs (items 2 and 11)', () => {
   it('an old policy after a rate change keeps the rate it was issued under; a new one takes the new rate', async () => {
     const id = await insurer('12.00');
     const old = await sold(id, { issuedOn: jordanDay(-60) });
-    await rate(id, '20.00', jordanDay(-30));
+    // As the screen sends it, under the line's code: the window recorded under its name is the same line's.
+    await rate(id, '20.00', jordanDay(-30), undefined, 'code');
 
     // Counted again after the change, and once more: nothing about the old policy moves.
     await bring(old.policyId);

@@ -50,6 +50,7 @@ export function AwaitingRateTab({
             {onRecordRate ? (
               <div>
                 <Button
+                  variant="primary"
                   onClick={onRecordRate}
                   data-testid="awaiting-rate-record"
                 >

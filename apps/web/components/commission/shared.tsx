@@ -23,7 +23,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { insurerDisplayName, lineDisplayName } from '../../lib/i18n/names';
 import { permissionRefusalAnyOf } from '../../lib/i18n/permission-refusal';
 import type { TranslationKey } from '../../lib/i18n/translations';
-import { cfQuietStyle } from '../claim/claim-follow.styles';
+import { cfQuietStyle, cfTightStackStyle } from '../claim/claim-follow.styles';
 import { StateButtons } from '../finance/money-list';
 import { ErrorState, Table, Td, Th, Tr } from '../ui';
 import type { BadgeTone } from '../ui/Badge';
@@ -72,7 +72,7 @@ export function BookSwitch({
 }) {
   const { t } = useLanguage();
   return (
-    <div>
+    <div style={cfTightStackStyle}>
       <StateButtons
         label={t('m9cBook')}
         value={value}

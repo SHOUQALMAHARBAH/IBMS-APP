@@ -135,7 +135,11 @@ export function SettlementsTab({
           testId="commission-settlement-filter"
         />
         {canPrepare ? (
-          <Button onClick={open} data-testid="commission-settlement-new">
+          <Button
+            variant="primary"
+            onClick={open}
+            data-testid="commission-settlement-new"
+          >
             {t('m9cNewSettlement')}
           </Button>
         ) : null}
@@ -364,6 +368,7 @@ function NewSettlement({
               <LinesTable lines={draft.lines} />
               <div data-act-submit="">
                 <Button
+                  variant="primary"
                   loading={act.busy}
                   onClick={() =>
                     void act.run(async () => {

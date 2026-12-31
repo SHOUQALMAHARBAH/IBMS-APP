@@ -404,7 +404,9 @@ test.describe('live — module 9: left from module 8, and decision 237', () => {
     await page.reload();
     await settleLive(page);
     await page.locator('[role="tab"][data-tab="rates"]').click();
-    await expect(page.getByTestId('commission-rates')).toContainText('15');
+    await expect(
+      page.locator('[data-pipeline="commission-rates"]'),
+    ).toContainText('15');
   });
 
   test('decision 237 — an office of combined duties, in an old session: one person asks for an override and approves it with his reason, and both are on the record', async ({

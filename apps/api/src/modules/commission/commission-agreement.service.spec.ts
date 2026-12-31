@@ -358,7 +358,7 @@ describe('CommissionAgreementService.create (Process 35)', () => {
     };
     const { service, commission } = makeService({
       findOpenAgreement: vi.fn().mockResolvedValue(open),
-      findAgreements: vi
+      findAgreementsForPair: vi
         .fn()
         .mockResolvedValue([agreementRow({ id: 'ag-open' })]),
     });
@@ -398,7 +398,7 @@ describe('CommissionAgreementService.create — the managed line is resolved, no
     expect(commission.supersedeAndCreateAgreement).not.toHaveBeenCalled();
   });
 
-  it('accepts a catalogue CODE as well as a catalogue name, and stores the resolved id', async () => {
+  it('accepts a catalogue CODE as well as a catalogue name, and stores the resolved id and name', async () => {
     const { service, commission } = makeService({
       supersedeAndCreateAgreement: vi
         .fn()
@@ -418,9 +418,10 @@ describe('CommissionAgreementService.create — the managed line is resolved, no
         mock: { calls: { 0: { create: Record<string, unknown> } }[] };
       }
     ).mock.calls[0][0];
-    // The FK is the resolved catalogue id; the typed string is stored as typed, not rewritten.
+    // The FK is the resolved catalogue id, and the name stored is the catalogue's own: stored as typed, a
+    // code and a name were two lines, and a rate could not be changed from the screen (module 9).
     expect(call.create.insuranceLineId).toBe('line-cyber');
-    expect(call.create.insuranceLine).toBe('CYBER');
+    expect(call.create.insuranceLine).toBe('Cyber');
   });
 
   it('matches a catalogue NAME case-insensitively but never by similarity', async () => {

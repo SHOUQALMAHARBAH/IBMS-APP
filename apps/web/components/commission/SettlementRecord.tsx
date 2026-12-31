@@ -186,6 +186,7 @@ function TheSettlement({
         primaryAction={
           canAct && !closed ? (
             <Button
+              variant="primary"
               onClick={() => open('receive')}
               data-testid="commission-receive-open"
             >
@@ -497,6 +498,7 @@ function TaxInvoiceCard({
             <div style={cfRowStyle}>
               {data.taxInvoice ? null : (
                 <Button
+                  variant="primary"
                   onClick={() => onOpen('invoice')}
                   data-testid="commission-invoice-open"
                 >
@@ -528,6 +530,7 @@ function TaxInvoiceCard({
           {canAct ? (
             <div>
               <Button
+                variant="primary"
                 onClick={() => onOpen('credit-note')}
                 data-testid="commission-credit-note-open"
               >

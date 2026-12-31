@@ -165,6 +165,7 @@ export function PolicyCommission({
             {canCalculate ? (
               <div>
                 <Button
+                  variant="primary"
                   loading={act.busy}
                   onClick={() =>
                     void act.run(async () => {
@@ -272,6 +273,7 @@ export function PolicyCommission({
                 ) : null}
                 <div>
                   <Button
+                    variant="primary"
                     loading={act.busy}
                     disabled={needs && combinedDutyTooShort(declaration)}
                     onClick={() =>

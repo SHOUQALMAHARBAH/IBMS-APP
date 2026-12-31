@@ -207,10 +207,23 @@ export class CommissionRepository {
         ...(scope.insurerId ? { insurerId: scope.insurerId } : {}),
         ...(scope.insuranceLine
           ? {
-              insuranceLine: {
-                equals: scope.insuranceLine.trim(),
-                mode: 'insensitive',
-              },
+              OR: [
+                {
+                  insuranceLine: {
+                    equals: scope.insuranceLine.trim(),
+                    mode: 'insensitive',
+                  },
+                },
+                // One recorded under the line's code is the same line.
+                {
+                  insuranceLine_managed: {
+                    nameEn: {
+                      equals: scope.insuranceLine.trim(),
+                      mode: 'insensitive',
+                    },
+                  },
+                },
+              ],
             }
           : {}),
       },
@@ -219,33 +232,25 @@ export class CommissionRepository {
     });
   }
 
-  /** The currently-open agreement for a pair (or null) — mirrors the partial
-   * UNIQUE index. Case-insensitive / trimmed `insuranceLine` so a supersede
-   * catches a casing variant of the same line rather than opening a near-
-   * duplicate window. */
+  /** The currently-open agreement for a pair (or null) — mirrors the partial UNIQUE index.
+   * ⚠️ By the line's IDENTITY, as the policy's own rate is found: a window recorded under the line's name
+   * and one asked for under its code are the same pair, and only the string said otherwise. */
   findOpenAgreement(
     insurerId: string,
-    insuranceLine: string,
+    line: PolicyLineRef,
   ): Promise<CommissionAgreement | null> {
     return this.prisma.client.commissionAgreement.findFirst({
-      where: {
-        insurerId,
-        insuranceLine: { equals: insuranceLine.trim(), mode: 'insensitive' },
-        effectiveTo: null,
-      },
+      where: { insurerId, ...agreementLineMatch(line), effectiveTo: null },
     });
   }
 
   /** Where the recorded windows of a pair begin: what lies before has no rate at all. */
   async firstWindowOf(
     insurerId: string,
-    insuranceLine: string,
+    line: PolicyLineRef,
   ): Promise<Date | null> {
     const row = await this.prisma.client.commissionAgreement.findFirst({
-      where: {
-        insurerId,
-        insuranceLine: { equals: insuranceLine.trim(), mode: 'insensitive' },
-      },
+      where: { insurerId, ...agreementLineMatch(line) },
       orderBy: { effectiveFrom: 'asc' },
       select: { effectiveFrom: true },
     });
