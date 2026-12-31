@@ -27,5 +27,5 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 9 | A debt the office closed without collecting: what does he read? | **«غير مدفوعة»**, with what is left. It is never shown as paid, and the office's reason is not on it. |
 | 10 | He opened the link once and wants to read it again. | **The office sends a new link.** Before he opens it he is told that it opens once, and he can download both sizes from the same reading. |
 | 11 | Does sending by hand also need his recorded consent to e-mail? | **No.** Only the scheduled sending asks for it, as the brief says. The screen shows whether he agreed. |
-| 12 | A scheduled statement did not leave. Is it sent again by itself? | **No.** It stands in «ما أُرسل للعملاء» as «لم يُرسَل», and a person sends it. |
+| 12 | A scheduled statement did not leave. Is it sent again by itself? | **No.** It stands in «ما أُرسل للعملاء» as «لم يُرسَل», and a person sends it. One that was prepared and never began to leave, because the system stopped, goes at the next run. |
 | 13 | How often may the office's own schedule run? | **Every month or every three months**, each for the whole period that ended. It is off until the office chooses. |

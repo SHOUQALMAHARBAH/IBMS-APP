@@ -156,3 +156,13 @@ Found by using the running system, by the machine's checks and by the runs, and 
 | R22 | the pictures: what was told by telephone or handed over read «أُرسل», and an English statement's record carried two Latin letters on an Arabic screen | «أُبلغ», and Arabic letters; `module-17-statement.spec.ts` |
 | R23 | the file itself, opened: a paper whose last page was full ended with an empty page, on every paper a customer receives | none does; `customer-papers-accessibility.e2e-spec.ts` |
 
+## What was not built, and why — 2026-12-31
+
+- **A text message as a second channel** (the rulings of 9 October, no. 44, name e-mail and text messages): no provider
+  is connected on any installation, so only e-mail sends. A text message is a way of handing over that a person records.
+- **The receipt and the payment voucher** (item 8): they are module 9's and were not on `main`.
+- **A new link asked for by the customer himself**: he asks the office. His page says nothing about him before the
+  digits, so it cannot take a request either.
+- **Module 14's equality of its accounts with these movements**: module 14 proves it, as the brief says.
+
+The thirteen questions and the default built for each: `docs/questions-for-owner-module-17.md`.
