@@ -324,7 +324,7 @@ test.describe('live — module 17: what was left of the insurer’s portal', () 
       `شركة السنديان ${stamp()} للتجارة`,
     );
     const { insurerId } = await call<{ insurerId: string }>(
-      ['finance'],
+      ['placement'],
       'get',
       `/policies/${made.policyId}`,
     );
