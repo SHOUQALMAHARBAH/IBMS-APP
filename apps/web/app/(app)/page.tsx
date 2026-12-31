@@ -207,6 +207,15 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   refund_to_pay: 'm8HomeActRefundToPay',
   money_difference_open: 'm8HomeActDifferenceOpen',
   debt_closure_waiting: 'm8HomeActClosureWaiting',
+  commission_late: 'm9cHomeLateAct',
+  commission_late_life: 'm9cHomeLateAct',
+  commission_difference: 'm9cHomeDiffAct',
+  commission_difference_life: 'm9cHomeDiffAct',
+  commission_invoice_owed: 'm9cHomeBillAct',
+  commission_invoice_owed_life: 'm9cHomeBillAct',
+  commission_credit_note_owed: 'm9cHomeCreditAct',
+  commission_credit_note_owed_life: 'm9cHomeCreditAct',
+  commission_rate_missing: 'm9cHomeRateAct',
 };
 
 const FIGURE_LABEL: Record<HomeFigureKind, TranslationKey> = {
@@ -597,7 +606,11 @@ export default function HomePage() {
                                * MODULE 18 item 10 — the next step and how near the end is, in
                                * the reader's words; the line opens the renewal itself.
                                */
-                              subtitle: renewalHomeLine(record.renewal, language, t),
+                              subtitle: renewalHomeLine(
+                                record.renewal,
+                                language,
+                                t,
+                              ),
                             }
                           : record,
                     ),

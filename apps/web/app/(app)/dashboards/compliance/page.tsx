@@ -301,7 +301,7 @@ export default function ComplianceDashboardPage() {
             two two-column tables apart without them.
           */
           <>
-            <div style={dashChartRow}>
+            <div style={dashChartRow} data-dash-row>
               <BreakdownTable
                 title={t('dcmpKycStatus')}
                 question="dcmpChartKycQuestion"
@@ -320,7 +320,7 @@ export default function ComplianceDashboardPage() {
               />
             </div>
 
-            <div style={dashHalfRow}>
+            <div style={dashHalfRow} data-dash-row>
               <BreakdownTable
                 title={t('dcmpComplaintsByCategory')}
                 question="dcmpChartComplaintCategoryQuestion"
@@ -339,7 +339,7 @@ export default function ComplianceDashboardPage() {
               />
             </div>
 
-            <div style={dashChartRow}>
+            <div style={dashChartRow} data-dash-row>
               <BreakdownTable
                 title={t('dcmpOpenDsrs')}
                 question="dcmpChartDsrQuestion"
@@ -358,7 +358,7 @@ export default function ComplianceDashboardPage() {
               />
             </div>
 
-            <div style={dashHalfRow}>
+            <div style={dashHalfRow} data-dash-row>
               <BreakdownTable
                 title={t('dcmpDpiaBacklog')}
                 question="dcmpChartDpiaQuestion"

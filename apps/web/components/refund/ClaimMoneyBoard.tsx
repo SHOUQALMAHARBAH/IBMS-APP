@@ -7,6 +7,7 @@ import {
   openClaimMoneyProof,
   recordClaimMoneyReceived,
   recordClaimPaidDirect,
+  type ClaimMoneyPart,
   type ClaimMoneyRow,
   type ClaimMoneyState,
 } from '../../lib/finance/money-api';
@@ -25,6 +26,7 @@ import {
   cfStackStyle,
 } from '../claim/claim-follow.styles';
 import { PanelSubmit } from '../employee/staff-form';
+import { PrintVoucherButton } from '../finance/MoneyPaperButtons';
 import {
   MeansFields,
   useMeansFields,
@@ -44,6 +46,7 @@ import {
   moneyFigureStyle,
   moneyHeadStyle,
   moneyNameStyle,
+  moneyPartStyle,
 } from '../finance/money.styles';
 import { MandateReasonField } from '../mandate/MandateReasonField';
 import { StoredFileButton } from '../module12/Module12bShared';
@@ -53,7 +56,12 @@ import { DateField } from '../ui/DateField';
 import { todayForDateInput } from '../ui/Field';
 import { Ltr } from '../ui/Ltr';
 
-type ClaimMoneyAct = 'direct' | 'receive' | 'handOver';
+type ClaimPanel =
+  | { act: 'direct'; row: ClaimMoneyRow }
+  | { act: 'receive'; row: ClaimMoneyRow }
+  | { act: 'handOver'; row: ClaimMoneyRow; part: ClaimMoneyPart };
+const isHeld = (part: ClaimMoneyPart) =>
+  part.receivedOn !== null && part.handedOverOn === null;
 const HEADING = {
   direct: 'm8CmDirectHeading',
   receive: 'm8CmReceiveHeading',
@@ -63,7 +71,8 @@ const HEADING = {
 /**
  * MODULE 8 item 12 — which way the money of a decided claim went. Straight from the insurer to the
  * customer is a fact; through the office it stands in the trust account under his name until it is handed
- * over with his signed proof, inside the days art. 15/ي/٢ gives.
+ * over with his signed proof, inside the days art. 15/ي/٢ gives. It may come in parts (owner decision
+ * 244/2): each has its own papers and its own days, and what is still to come stays in sight.
  */
 export function ClaimMoneyBoard({
   opensOnHeld,
@@ -71,23 +80,19 @@ export function ClaimMoneyBoard({
   /** From the bell: what stands with the office. */
   opensOnHeld: boolean;
 }) {
-  const { t, language } = useLanguage();
-  const insurerWord = useInsurerWord();
+  const { t } = useLanguage();
   const [pickedState, setState] = usePickedSinceArrival<ClaimMoneyState>();
   const state = pickedState ?? (opensOnHeld ? 'held' : 'expected');
   const [search, setSearch] = useState('');
   const [page, setPage] = usePageOf(state);
-  const [panel, setPanel] = useState<{
-    act: ClaimMoneyAct;
-    row: ClaimMoneyRow;
-  } | null>(null);
+  const [panel, setPanel] = useState<ClaimPanel | null>(null);
   const act = useMoneyAct('m8CmFailed');
   const fetcher = useCallback(
     () => listClaimMoney({ state, search, page, pageSize: MONEY_PAGE_SIZE }),
     [state, search, page],
   );
   const { data, failed, busy, reload } = useMoneyData(fetcher, 'm8CmLoadError');
-  const openPanel = (next: { act: ClaimMoneyAct; row: ClaimMoneyRow }) => {
+  const openPanel = (next: ClaimPanel) => {
     act.start();
     setPanel(next);
   };
@@ -97,8 +102,6 @@ export function ClaimMoneyBoard({
     act.say(text);
     void reload();
   };
-  const money = (amount: string) => formatMoney(amount, language);
-  const day = (iso: string) => formatDate(iso, language);
 
   return (
     <div style={cfStackStyle}>
@@ -110,11 +113,14 @@ export function ClaimMoneyBoard({
             ? null
             : listClaimMoney({ state: 'held', only, page: 0, pageSize: 1 });
         }}
-        onFound={(row) =>
-          row === null
-            ? act.say(t('m8ArrivedNotWaiting'))
-            : openPanel({ act: 'handOver', row })
-        }
+        onFound={(row, address) => {
+          const wanted = address.get('part');
+          const part = row?.parts.find(
+            (p) => isHeld(p) && (wanted === null || p.id === wanted),
+          );
+          if (row && part) openPanel({ act: 'handOver', row, part });
+          else act.say(t('m8ArrivedNotWaiting'));
+        }}
       />
       <StateButtons
         label={t('m8CmShow')}
@@ -156,173 +162,9 @@ export function ClaimMoneyBoard({
         testId="claim-money"
       >
         {(items) =>
-          items.map((row) => {
-            const m = row.money;
-            const name = row.claimNumber ?? row.insurerClaimReference;
-            const open = (what: ClaimMoneyAct) => openPanel({ act: what, row });
-            return (
-              <article
-                key={row.claimId}
-                style={cfCardStyle}
-                data-claim-money={row.claimId}
-              >
-                <div style={moneyHeadStyle}>
-                  <h2 style={moneyNameStyle}>
-                    <bdi>{row.customerName}</bdi>
-                  </h2>
-                  <strong style={moneyFigureStyle}>
-                    {money(m?.amount ?? row.decidedAmount ?? '0')}
-                  </strong>
-                </div>
-                <MoneyFacts
-                  facts={[
-                    name === null
-                      ? null
-                      : { term: t('m8OnClaim'), value: <Ltr>{name}</Ltr> },
-                    row.policyNumber === null
-                      ? null
-                      : {
-                          term: t('m8OnPolicy'),
-                          value: <Ltr>{row.policyNumber}</Ltr>,
-                        },
-                    {
-                      term: t('m8ColInsurer'),
-                      value: <bdi>{insurerWord(row)}</bdi>,
-                    },
-                    row.decidedOn === null
-                      ? null
-                      : { term: t('m8CmDecidedOn'), value: day(row.decidedOn) },
-                    m && row.decidedAmount && m.amount !== row.decidedAmount
-                      ? {
-                          term: t('m8CmDecided'),
-                          value: money(row.decidedAmount),
-                        }
-                      : null,
-                    m?.receivedOn
-                      ? { term: t('m8CmReceivedOn'), value: day(m.receivedOn) }
-                      : null,
-                    m?.handOverDueOn
-                      ? {
-                          term: t('m8CmDueOn'),
-                          key: 'hand-over-due',
-                          value: (
-                            <>
-                              {day(m.handOverDueOn)}
-                              {m.daysLeft === null ? null : (
-                                <>
-                                  {' '}
-                                  <Badge
-                                    tone={
-                                      m.daysLeft < 2 ? 'warning' : 'neutral'
-                                    }
-                                  >
-                                    {m.daysLeft < 0
-                                      ? t('m8CmLate', {
-                                          العدد: formatNumber(
-                                            -m.daysLeft,
-                                            language,
-                                          ),
-                                        })
-                                      : m.daysLeft === 0
-                                        ? t('m8ChDueToday')
-                                        : t('m8CmLeft', {
-                                            العدد: formatNumber(
-                                              m.daysLeft,
-                                              language,
-                                            ),
-                                          })}
-                                  </Badge>
-                                </>
-                              )}
-                            </>
-                          ),
-                        }
-                      : null,
-                  ]}
-                />
-                {m === null ? (
-                  <>
-                    {row.expectedThroughOffice === null ? null : (
-                      <p style={cfQuietStyle}>
-                        {t(
-                          row.expectedThroughOffice
-                            ? 'm8CmSaidOffice'
-                            : 'm8CmSaidDirect',
-                        )}
-                      </p>
-                    )}
-                    <div style={cfRowStyle}>
-                      <Button
-                        variant={
-                          row.expectedThroughOffice ? 'secondary' : 'primary'
-                        }
-                        size="sm"
-                        onClick={() => open('direct')}
-                        data-claim-money-direct={row.claimId}
-                      >
-                        {t('m8CmDirectHeading')}
-                      </Button>
-                      <Button
-                        variant={
-                          row.expectedThroughOffice ? 'primary' : 'secondary'
-                        }
-                        size="sm"
-                        onClick={() => open('receive')}
-                        data-claim-money-receive={row.claimId}
-                      >
-                        {t('m8CmReceiveHeading')}
-                      </Button>
-                    </div>
-                  </>
-                ) : !m.throughOffice ? (
-                  <p style={cfLineStyle} data-claim-money-way="direct">
-                    {t('m8CmWentDirect', {
-                      التاريخ: day(m.paidDirectOn ?? ''),
-                    })}
-                  </p>
-                ) : m.handedOverOn === null ? (
-                  <>
-                    {m.handOverDueOn === null ? (
-                      <p style={cfQuietStyle}>{t('m8CmNoDeadline')}</p>
-                    ) : null}
-                    <div style={cfRowStyle}>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={() => open('handOver')}
-                        data-claim-money-hand-over={row.claimId}
-                      >
-                        {t('m8CmHandHeading')}
-                      </Button>
-                    </div>
-                  </>
-                ) : (
-                  <div style={cfRowStyle} data-claim-money-way="office">
-                    <span>
-                      {t('m8CmHandedOn', { التاريخ: day(m.handedOverOn) })}
-                      {m.means ? ` · ${meansText(t, m.means)}` : ''}
-                      {m.handedOverVoucherNumber === null
-                        ? ''
-                        : ` · ${t('m8ChOnPayment', {
-                            الرقم: ltrIsolate(m.handedOverVoucherNumber),
-                          })}`}
-                    </span>
-                    {m.handedOverLate ? (
-                      <Badge tone="warning">{t('m8CmHandedLate')}</Badge>
-                    ) : null}
-                    {m.hasProof ? (
-                      <StoredFileButton
-                        label={t('m8CmOpenProof')}
-                        fileName="claim-money-proof"
-                        fetchFile={() => openClaimMoneyProof(row.claimId)}
-                        testId={`claim-money-proof-${row.claimId}`}
-                      />
-                    ) : null}
-                  </div>
-                )}
-              </article>
-            );
-          })
+          items.map((row) => (
+            <ClaimCard key={row.claimId} row={row} onOpen={openPanel} />
+          ))
         }
       </MoneyList>
       <SidePanel
@@ -360,8 +202,9 @@ export function ClaimMoneyBoard({
           />
         ) : (
           <HandOverForm
-            key={panel.row.claimId}
+            key={panel.part.id}
             row={panel.row}
+            part={panel.part}
             busy={act.busy}
             onSend={(input) =>
               void act.run(async () => {
@@ -377,16 +220,236 @@ export function ClaimMoneyBoard({
   );
 }
 
-function AboutClaim({ row }: { row: ClaimMoneyRow }) {
+function ClaimCard({
+  row,
+  onOpen,
+}: {
+  row: ClaimMoneyRow;
+  onOpen: (panel: ClaimPanel) => void;
+}) {
+  const { t, language } = useLanguage();
+  const insurerWord = useInsurerWord();
+  const money = (amount: string) => formatMoney(amount, language);
+  const name = row.claimNumber ?? row.insurerClaimReference;
+  const came = row.parts.length > 0;
+  return (
+    <article style={cfCardStyle} data-claim-money={row.claimId}>
+      <div style={moneyHeadStyle}>
+        <h2 style={moneyNameStyle}>
+          <bdi>{row.customerName}</bdi>
+        </h2>
+        <strong style={moneyFigureStyle}>
+          {money(row.decidedAmount ?? row.movedAmount)}
+        </strong>
+      </div>
+      <MoneyFacts
+        facts={[
+          name === null
+            ? null
+            : { term: t('m8OnClaim'), value: <Ltr>{name}</Ltr> },
+          row.policyNumber === null
+            ? null
+            : { term: t('m8OnPolicy'), value: <Ltr>{row.policyNumber}</Ltr> },
+          { term: t('m8ColInsurer'), value: <bdi>{insurerWord(row)}</bdi> },
+          row.decidedOn === null
+            ? null
+            : {
+                term: t('m8CmDecidedOn'),
+                value: formatDate(row.decidedOn, language),
+              },
+          came
+            ? { term: t('m9mClaimCame'), value: money(row.movedAmount) }
+            : null,
+          came && Number(row.leftAmount) > 0
+            ? {
+                term: t('m9mClaimLeft'),
+                key: 'claim-left',
+                value: <strong>{money(row.leftAmount)}</strong>,
+              }
+            : null,
+          row.overAmount === null
+            ? null
+            : {
+                term: t('m9mClaimOver'),
+                key: 'claim-over',
+                value: <Badge tone="warning">{money(row.overAmount)}</Badge>,
+              },
+        ]}
+      />
+      {row.parts.map((part, i) => (
+        <ClaimPart
+          key={part.id}
+          claimId={row.claimId}
+          part={part}
+          heading={
+            row.parts.length > 1 || Number(row.leftAmount) > 0
+              ? t('m9mClaimPart', { الرقم: formatNumber(i + 1, language) })
+              : null
+          }
+          onHandOver={() => onOpen({ act: 'handOver', row, part })}
+        />
+      ))}
+      {Number(row.leftAmount) > 0 ? (
+        <>
+          {came || row.expectedThroughOffice === null ? null : (
+            <p style={cfQuietStyle}>
+              {t(
+                row.expectedThroughOffice ? 'm8CmSaidOffice' : 'm8CmSaidDirect',
+              )}
+            </p>
+          )}
+          <div style={cfRowStyle}>
+            <Button
+              variant={
+                came || row.expectedThroughOffice ? 'secondary' : 'primary'
+              }
+              size="sm"
+              onClick={() => onOpen({ act: 'direct', row })}
+              data-claim-money-direct={row.claimId}
+            >
+              {t('m8CmDirectHeading')}
+            </Button>
+            <Button
+              variant={
+                !came && row.expectedThroughOffice ? 'primary' : 'secondary'
+              }
+              size="sm"
+              onClick={() => onOpen({ act: 'receive', row })}
+              data-claim-money-receive={row.claimId}
+            >
+              {t('m8CmReceiveHeading')}
+            </Button>
+          </div>
+        </>
+      ) : null}
+    </article>
+  );
+}
+
+/** One part of the money, with its own days and its own papers. */
+function ClaimPart({
+  claimId,
+  part,
+  heading,
+  onHandOver,
+}: {
+  claimId: string;
+  part: ClaimMoneyPart;
+  /** Null where the money came at once. */
+  heading: string | null;
+  onHandOver: () => void;
+}) {
+  const { t, language } = useLanguage();
+  const day = (iso: string) => formatDate(iso, language);
+  return (
+    <section
+      style={heading === null ? cfStackStyle : moneyPartStyle}
+      data-claim-part={part.id}
+    >
+      {heading === null ? null : (
+        <div style={moneyHeadStyle}>
+          <h3 style={moneyNameStyle}>{heading}</h3>
+          <strong>{formatMoney(part.amount, language)}</strong>
+        </div>
+      )}
+      <MoneyFacts
+        facts={[
+          part.receivedOn
+            ? { term: t('m8CmReceivedOn'), value: day(part.receivedOn) }
+            : null,
+          part.handOverDueOn
+            ? {
+                term: t('m8CmDueOn'),
+                key: 'hand-over-due',
+                value: (
+                  <>
+                    {day(part.handOverDueOn)}
+                    {part.daysLeft === null ? null : (
+                      <>
+                        {' '}
+                        <DaysLeft days={part.daysLeft} />
+                      </>
+                    )}
+                  </>
+                ),
+              }
+            : null,
+        ]}
+      />
+      {!part.throughOffice ? (
+        <p style={cfLineStyle} data-claim-money-way="direct">
+          {t('m8CmWentDirect', { التاريخ: day(part.paidDirectOn ?? '') })}
+        </p>
+      ) : part.handedOverOn === null ? (
+        <>
+          {part.handOverDueOn === null ? (
+            <p style={cfQuietStyle}>{t('m8CmNoDeadline')}</p>
+          ) : null}
+          <div style={cfRowStyle}>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={onHandOver}
+              data-claim-money-hand-over={claimId}
+            >
+              {t('m8CmHandHeading')}
+            </Button>
+            {part.receivedVoucherId ? (
+              <PrintVoucherButton voucherId={part.receivedVoucherId} />
+            ) : null}
+          </div>
+        </>
+      ) : (
+        <div style={cfRowStyle} data-claim-money-way="office">
+          <span>
+            {t('m8CmHandedOn', { التاريخ: day(part.handedOverOn) })}
+            {part.means ? ` · ${meansText(t, part.means)}` : ''}
+            {part.handedOverVoucherNumber === null
+              ? ''
+              : ` · ${t('m8ChOnPayment', {
+                  الرقم: ltrIsolate(part.handedOverVoucherNumber),
+                })}`}
+          </span>
+          {part.handedOverLate ? (
+            <Badge tone="warning">{t('m8CmHandedLate')}</Badge>
+          ) : null}
+          {part.handedOverVoucherId ? (
+            <PrintVoucherButton voucherId={part.handedOverVoucherId} />
+          ) : null}
+          {part.hasProof ? (
+            <StoredFileButton
+              label={t('m8CmOpenProof')}
+              fileName="claim-money-proof"
+              fetchFile={() => openClaimMoneyProof(claimId, part.id)}
+              testId={`claim-money-proof-${part.id}`}
+            />
+          ) : null}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function DaysLeft({ days }: { days: number }) {
+  const { t, language } = useLanguage();
+  return (
+    <Badge tone={days < 2 ? 'warning' : 'neutral'}>
+      {days < 0
+        ? t('m8CmLate', { العدد: formatNumber(-days, language) })
+        : days === 0
+          ? t('m8ChDueToday')
+          : t('m8CmLeft', { العدد: formatNumber(days, language) })}
+    </Badge>
+  );
+}
+
+function AboutClaim({ row, amount }: { row: ClaimMoneyRow; amount: string }) {
   const { t, language } = useLanguage();
   return (
     <p style={cfLineStyle}>
       {t('m8RfAbout', {
         العميل: row.customerName,
-        المبلغ: formatMoney(
-          row.money?.amount ?? row.decidedAmount ?? '0',
-          language,
-        ),
+        المبلغ: formatMoney(amount, language),
       })}
     </p>
   );
@@ -428,7 +491,7 @@ function DirectForm({
   onSend: (input: { amount: string; paidOn: string }) => void;
 }) {
   const { t } = useLanguage();
-  const [amount, setAmount] = useState(row.decidedAmount ?? '');
+  const [amount, setAmount] = useState(row.leftAmount);
   const [paidOn, setPaidOn] = useState(() => todayForDateInput());
   return (
     <Form
@@ -436,7 +499,7 @@ function DirectForm({
       style={cfFormStyle}
       onValidSubmit={() => onSend({ amount: amount.trim(), paidOn })}
     >
-      <AboutClaim row={row} />
+      <AboutClaim row={row} amount={row.leftAmount} />
       <p style={cfQuietStyle}>{t('m8CmDirectIntro')}</p>
       <AmountBox value={amount} onChange={setAmount} />
       <DateField
@@ -467,7 +530,7 @@ function ReceiveForm({
   onSend: (input: Parameters<typeof recordClaimMoneyReceived>[1]) => void;
 }) {
   const { t } = useLanguage();
-  const [amount, setAmount] = useState(row.decidedAmount ?? '');
+  const [amount, setAmount] = useState(row.leftAmount);
   const [receivedOn, setReceivedOn] = useState(() => todayForDateInput());
   const [mandateReason, setMandateReason] = useState('');
   const means = useMeansFields('insurer');
@@ -491,8 +554,9 @@ function ReceiveForm({
         })
       }
     >
-      <AboutClaim row={row} />
+      <AboutClaim row={row} amount={row.leftAmount} />
       <p style={cfQuietStyle}>{t('m8CmReceiveIntro')}</p>
+      <p style={cfQuietStyle}>{t('m9mClaimRestIntro')}</p>
       <AmountBox value={amount} onChange={setAmount} />
       <DateField
         label={t('m8CmReceivedOn')}
@@ -521,10 +585,12 @@ function ReceiveForm({
 
 function HandOverForm({
   row,
+  part,
   busy,
   onSend,
 }: {
   row: ClaimMoneyRow;
+  part: ClaimMoneyPart;
   busy: boolean;
   onSend: (input: Parameters<typeof handOverClaimMoney>[1]) => void;
 }) {
@@ -543,17 +609,22 @@ function HandOverForm({
       style={cfFormStyle}
       onValidSubmit={() => {
         if (paper) {
-          onSend({ handedOverOn, ...means.input(), paperId: paper.id });
+          onSend({
+            partId: part.id,
+            handedOverOn,
+            ...means.input(),
+            paperId: paper.id,
+          });
         }
       }}
     >
-      <AboutClaim row={row} />
+      <AboutClaim row={row} amount={part.amount} />
       <DateField
         label={t('m8CmHandDay')}
         name="handedOverOn"
         value={handedOverOn}
         onChange={setHandedOverOn}
-        min={row.money?.receivedOn ?? undefined}
+        min={part.receivedOn ?? undefined}
         notFuture
         required
       />
@@ -564,7 +635,7 @@ function HandOverForm({
         required
         value={paper}
         onChange={setPaper}
-        formAddress={`/refunds?tab=claims&claim=${row.claimId}`}
+        formAddress={`/refunds?tab=claims&claim=${row.claimId}&part=${part.id}`}
         testId="claim-money-proof-paper"
       />
       <PanelSubmit

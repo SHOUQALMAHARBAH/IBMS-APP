@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { liveStackReason, settleLive, signInLive } from '../support/live';
+import { liveStackReason, settleLive, signInLive, openMenuGroup } from '../support/live';
 import { anchoredAttributes, anchoredCount } from '../support/anchored';
 
 /**
@@ -282,10 +282,7 @@ test.describe('live — module 5: the office’s agreement with an insurer', () 
     await expect(rail).toBeVisible({ timeout: 20_000 });
     const door = rail.locator('a[href="/insurers"]').first();
     await expect(door, 'finance has no door to the insurers list').toHaveCount(1);
-    const group = rail
-      .locator('[data-nav-group]')
-      .filter({ has: page.locator('a[href="/insurers"]') });
-    await group.locator('[data-nav-group-toggle]').click();
+    await openMenuGroup(page, '/insurers');
     await expect(door, 'opening the group did not reveal the insurers door').toBeVisible();
     await door.click();
     await expect(page).toHaveURL(/\/insurers$/);

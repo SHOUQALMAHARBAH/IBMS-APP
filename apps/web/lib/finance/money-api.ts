@@ -110,7 +110,7 @@ export function changeBarredKind(
 
 /** Counsel's own words, as the record of the act will hold them. ⛔ Never re-worded and never translated. */
 export interface MoneyDeclarationText {
-  name: 'barred-premium' | 'unpaid-premium';
+  name: 'barred-premium' | 'unpaid-premium' | 'fee-and-commission';
   windowTitle: string;
   articleText: string;
   reasonHint: string;
@@ -218,6 +218,10 @@ export interface Voucher {
   /** Numbered later, for a movement recorded before papers were numbered. */
   writtenForOldMovement: boolean;
   seenByTheBankOn: string | null;
+  /** The day its money came back, because the cheque it went by was returned. */
+  returnedOn: string | null;
+  /** On a statement: the line of the money coming back, not the payment itself. */
+  isReturn: boolean;
 }
 export interface VoucherBookSummary {
   book: VoucherBook;
@@ -459,6 +463,7 @@ export interface Cheque {
   policyNumber: string | null;
   instalmentSequence: number | null;
   instalmentCount: number | null;
+  voucherId: string | null;
   voucherNumber: string | null;
   returnReason: string | null;
   recordedByName: string;
@@ -533,6 +538,17 @@ export function openChequePicture(id: string): Promise<Blob> {
   return apiFetchBlob(`/cheques/${at(id)}/picture`);
 }
 
+// ---------------------------------------------------------------- the printed papers (module 9)
+
+/** The receipt or the payment voucher, as a PDF drawn when it is asked for. */
+export function printVoucher(id: string): Promise<Blob> {
+  return apiFetchBlob(`/vouchers/${at(id)}/paper`);
+}
+/** The notice of a cheque received that the bank has not collected. */
+export function printChequeNotice(id: string): Promise<Blob> {
+  return apiFetchBlob(`/cheques/${at(id)}/paper`);
+}
+
 // ---------------------------------------------------------------- what a customer did not pay (items 2, 9, 10, 15)
 
 export type UnpaidState = 'owed' | 'waiting' | 'closed';
@@ -578,12 +594,14 @@ export interface UnpaidPremium {
     dueDate: string;
     amount: string;
   }[];
-  directPayment: {
+  directPayments: {
+    id: string;
+    amount: string;
     paidOn: string;
     reference: string | null;
     paperId: string | null;
     recordedByName: string | null;
-  } | null;
+  }[];
   notices: {
     id: string;
     toldOn: string;
@@ -624,7 +642,12 @@ export function openUnpaidPaper(
 }
 export function recordDirectPayment(
   instalmentId: string,
-  input: { paidOn: string; reference?: string; paperId?: string },
+  input: {
+    amount: string;
+    paidOn: string;
+    reference?: string;
+    paperId?: string;
+  },
 ): Promise<UnpaidPremium> {
   return apiPost(`/unpaid-premiums/${at(instalmentId)}/direct-payment`, input);
 }
@@ -672,21 +695,30 @@ export interface ClaimMoneyRow {
   decidedAmount: string | null;
   decidedOn: string | null;
   expectedThroughOffice: boolean | null;
-  money: {
-    throughOffice: boolean;
-    amount: string;
-    paidDirectOn: string | null;
-    receivedOn: string | null;
-    receivedVoucherNumber: string | null;
-    handOverDueOn: string | null;
-    daysLeft: number | null;
-    handedOverOn: string | null;
-    handedOverLate: boolean;
-    handedOverVoucherNumber: string | null;
-    means: string | null;
-    reference: string | null;
-    hasProof: boolean;
-  } | null;
+  /** What came of it so far, straight to him or through the office; the parts are never hidden. */
+  movedAmount: string;
+  leftAmount: string;
+  overAmount: string | null;
+  parts: ClaimMoneyPart[];
+}
+/** One part of the money of a claim: its own papers, its own days. */
+export interface ClaimMoneyPart {
+  id: string;
+  throughOffice: boolean;
+  amount: string;
+  paidDirectOn: string | null;
+  receivedOn: string | null;
+  receivedVoucherId: string | null;
+  receivedVoucherNumber: string | null;
+  handOverDueOn: string | null;
+  daysLeft: number | null;
+  handedOverOn: string | null;
+  handedOverLate: boolean;
+  handedOverVoucherId: string | null;
+  handedOverVoucherNumber: string | null;
+  means: string | null;
+  reference: string | null;
+  hasProof: boolean;
 }
 export interface ClaimMoneyPage extends Paged<ClaimMoneyRow> {
   counts: Record<ClaimMoneyState, number>;
@@ -724,6 +756,8 @@ export function recordClaimMoneyReceived(
 export function handOverClaimMoney(
   claimId: string,
   input: {
+    /** Which part of the money it is. */
+    partId: string;
     handedOverOn: string;
     means: string;
     reference?: string;
@@ -732,8 +766,11 @@ export function handOverClaimMoney(
 ): Promise<ClaimMoneyRow> {
   return apiPost(`/claim-money/${at(claimId)}/hand-over`, input);
 }
-export function openClaimMoneyProof(claimId: string): Promise<Blob> {
-  return apiFetchBlob(`/claim-money/${at(claimId)}/proof`);
+export function openClaimMoneyProof(
+  claimId: string,
+  partId: string,
+): Promise<Blob> {
+  return apiFetchBlob(`/claim-money/${at(claimId)}/proof?part=${at(partId)}`);
 }
 
 // ---------------------------------------------------------------- refunds (item 11)
@@ -765,6 +802,7 @@ export interface RefundRow {
     kind: MoneyMovement['kind'];
     amount: string;
     occurredOn: string;
+    voucherId: string | null;
     voucherNumber: string | null;
     means: string | null;
     reference: string | null;

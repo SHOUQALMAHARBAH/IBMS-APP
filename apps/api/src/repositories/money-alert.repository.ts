@@ -30,14 +30,18 @@ export class MoneyAlertRepository {
   }
 
   chequesReturned(): Promise<number> {
-    return this.prisma.client.cheque.count({ where: { status: 'RETURNED' } });
+    return this.prisma.client.cheque.count({
+      where: { status: 'RETURNED', direction: 'INCOMING' },
+    });
   }
 
   claimMoneyHeld(): Promise<number> {
     return this.prisma.client.claim.count({
       where: {
         discardedAt: null,
-        claimMoney: { receivedOn: { not: null }, handedOverOn: null },
+        claimMoney: {
+          some: { receivedOn: { not: null }, handedOverOn: null },
+        },
       },
     });
   }

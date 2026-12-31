@@ -40,18 +40,15 @@ export async function closedUncollectedTotal(
       Prisma.sql`p."placedByUserId" = ANY(${scope.ownerUserIds})`,
     );
   }
-  // He paid the insurer himself afterwards: it is not a debt nobody collected any more.
+  // What he paid the insurer himself, before or after, is not a debt nobody collected.
   const paidDirect = scope.before
     ? Prisma.sql`AND d."paidOn" < ${scope.before}`
     : Prisma.empty;
-  conditions.push(
-    Prisma.sql`NOT EXISTS (SELECT 1 FROM "DirectPremiumPayment" d WHERE d."instalmentId" = n."id" ${paidDirect})`,
-  );
   const received = scope.before
     ? Prisma.sql`AND x."receivedAt" < ${scope.before}`
     : Prisma.empty;
   const [row] = await client.$queryRaw<{ total: Prisma.Decimal }[]>(Prisma.sql`
-    SELECT COALESCE(SUM(n."amount" - COALESCE(r.paid, 0)), 0) AS total
+    SELECT COALESCE(SUM(GREATEST(n."amount" - COALESCE(r.paid, 0) - COALESCE(d.paid, 0), 0)), 0) AS total
       FROM "InvoiceInstalment" n
       JOIN "Invoice" i ON i."id" = n."invoiceId"
       LEFT JOIN "Policy" p ON p."id" = i."policyId"
@@ -60,6 +57,10 @@ export async function closedUncollectedTotal(
         SELECT SUM(x."amount") AS paid FROM "Receipt" x
          WHERE x."instalmentId" = n."id" ${received}
       ) r ON true
+      LEFT JOIN LATERAL (
+        SELECT SUM(d."amount") AS paid FROM "DirectPremiumPayment" d
+         WHERE d."instalmentId" = n."id" ${paidDirect}
+      ) d ON true
      WHERE ${Prisma.join(conditions, ' AND ')}
   `);
   return row.total;

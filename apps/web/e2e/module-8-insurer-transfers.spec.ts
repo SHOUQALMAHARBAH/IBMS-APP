@@ -32,6 +32,7 @@ const waiting = (n: number, over: Record<string, unknown> = {}) => ({
     fees: '6.667',
   }),
   partlyRemitted: false,
+  alreadyTaken: false,
   reconciled: true,
   deadline: {
     lawDueOn: null,
@@ -175,6 +176,20 @@ test('an instalment whose premium went before says «باقٍ لشركة الت�
   await panel.getByTestId('record-insurer-transfer').click();
   await expect.poll(() => sent.length).toBe(1);
   expect(sent[0]).toMatchObject({ instalmentIds: ['n-1'] });
+});
+
+test('a premium the insurer took from the commission says that a transfer pays it twice (module 9)', async ({
+  page,
+}) => {
+  await open(page, [waiting(1, { alreadyTaken: true }), waiting(2)]);
+  await expect(
+    page.locator(
+      '[data-instalment-to-remit="n-1"] [data-set-against-commission]',
+    ),
+  ).toHaveText(
+    'أخذت الشركة هذا القسط من عمولة المكتب قبل أن يدفعه العميل. توريده الآن يدفعه لها مرّتين.',
+  );
+  await expect(page.locator('[data-set-against-commission]')).toHaveCount(1);
 });
 
 test('nothing waiting says what comes next; a failed load says so; and without the code the screen is refused', async ({

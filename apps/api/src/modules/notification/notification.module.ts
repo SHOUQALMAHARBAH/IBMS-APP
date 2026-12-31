@@ -1,3 +1,4 @@
+import { CommissionModule } from '../commission/commission.module';
 import { MoneyAlertModule } from '../finance/money-alert.module';
 import { ErasureRepository } from '../../repositories/erasure.repository';
 import { RecordDeletionRepository } from '../../repositories/record-deletion.repository';
@@ -27,7 +28,12 @@ import { TransferModule } from '../transfer/transfer.module';
    * a Nest import is not transitive in either direction, and a second provider instance is how two
    * counts of one thing start to disagree.
    */
-  imports: [PermissionsModule, TransferModule, MoneyAlertModule],
+  imports: [
+    PermissionsModule,
+    TransferModule,
+    MoneyAlertModule,
+    CommissionModule,
+  ],
   controllers: [NotificationController],
   /** `OrganizationRepository` for decision 131's mark: a code is only «جديدة» for an office if it
    *  arrived AFTER that office's own `createdAt`, so the bell needs the office's row. */

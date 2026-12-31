@@ -220,7 +220,7 @@ export const CATEGORY_RESOLUTIONS: readonly CategoryResolution[] = [
       kind: 'OWN_COLUMN',
       column: 'paymentReference',
       description:
-        'the payment reference, written when the entry is PAID — an outstanding entry has none by nature, which is why the register has a state for an unrecorded handle rather than treating it as an error',
+        'the reference of the insurer’s last payment of it, written when the entry is PAID — an outstanding entry has none by nature, which is why the register has a state for an unrecorded handle rather than treating it as an error',
     },
   },
   {

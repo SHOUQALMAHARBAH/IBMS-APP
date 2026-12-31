@@ -101,7 +101,11 @@ beforeAll(async () => {
   finance = await userIn(
     app,
     OFFICE,
-    await roleWith(OFFICE, 'FIN', ['invoice.create', 'receipt.record']),
+    await roleWith(OFFICE, 'FIN', [
+      'invoice.create',
+      'invoice.cancel',
+      'receipt.record',
+    ]),
     'm19r-f',
   );
   underwriter = await userIn(app, COMPANY, company.roleId, 'm19r-u');
@@ -375,18 +379,20 @@ describe('6 — an insured life is offered on insurance of persons only', () => 
 
 describe('7 and 8 — a policy that went back waits for the corrected version', () => {
   it('no invoice is raised on it, nobody receives it, and no check moves it', async () => {
-    await rawPrisma.commissionAgreement.updateMany({
-      where: { organizationId: OFFICE },
-      data: { effectiveFrom: new Date(`${inDays(30)}T00:00:00.000Z`) },
-    });
     const j = await go.issued();
     const { id } = await go.lastPolicy(j);
     await go.receive(id).expect(was201);
-    await rawPrisma.commissionAgreement.updateMany({
-      where: { organizationId: OFFICE },
-      data: { effectiveFrom: new Date(Date.UTC(2020, 0, 1)) },
-    });
     const { id: policyId } = await officePolicyOf(j);
+    // Its invoice was raised as it landed; the office cancels it, so the policy waits for another.
+    const invoice = await rawPrisma.invoice.findFirstOrThrow({
+      where: { policyId },
+      select: { id: true },
+    });
+    await go
+      .post(`/invoices/${invoice.id}/cancellation`, finance, {
+        reason: 'تصدر من جديد بعد مراجعة أرقامها',
+      })
+      .expect(was201);
     const waiting = async () =>
       JSON.stringify(
         (await go.get('/invoices/policies-to-invoice', finance).expect(200))

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@ibms/db';
+import { GROUP_MEDICAL_KIND_LETTER, Prisma } from '@ibms/db';
+import { isGroupMedical } from '../modules/compliance-risk/group-medical.config';
 import { PrismaService } from '../prisma/prisma.service';
 
 const KIND_INCLUDE = {
@@ -137,13 +138,22 @@ export class MoneySettingsRepository {
     return { shared, own };
   }
 
-  /** The kind in force that covers this policy's line, where one does. */
+  /**
+   * The kind in force this policy falls under, where one does: by a line the office tied, or, for group
+   * medical, by what the policy is (owner decision 244/5) with nobody tying anything. An office that
+   * switched kind «ي» off is not asked, as for any other kind.
+   */
   async barredKindOfPolicy(
     policyId: string,
   ): Promise<{ id: string; nameAr: string } | null> {
     const policy = await this.prisma.client.policy.findUnique({
       where: { id: policyId },
-      select: { insuranceLineId: true, officeInsuranceLineId: true },
+      select: {
+        insuranceLineId: true,
+        officeInsuranceLineId: true,
+        insuranceLine_managed: { select: { code: true } },
+        customer: { select: { customerType: true } },
+      },
     });
     const named: Prisma.PremiumCollectionBarredLineWhereInput[] = [];
     if (policy?.insuranceLineId) {
@@ -152,9 +162,19 @@ export class MoneySettingsRepository {
     if (policy?.officeInsuranceLineId) {
       named.push({ officeInsuranceLineId: policy.officeInsuranceLineId });
     }
-    if (named.length === 0) return null;
+    const ways: Prisma.PremiumCollectionBarredKindWhereInput[] = [];
+    if (named.length > 0) ways.push({ lines: { some: { OR: named } } });
+    if (
+      isGroupMedical({
+        lineCode: policy?.insuranceLine_managed?.code,
+        customerType: policy?.customer.customerType,
+      })
+    ) {
+      ways.push({ letter: GROUP_MEDICAL_KIND_LETTER });
+    }
+    if (ways.length === 0) return null;
     return this.prisma.client.premiumCollectionBarredKind.findFirst({
-      where: { inForce: true, lines: { some: { OR: named } } },
+      where: { inForce: true, OR: ways },
       select: { id: true, nameAr: true },
       orderBy: { letter: { sort: 'asc', nulls: 'last' } },
     });

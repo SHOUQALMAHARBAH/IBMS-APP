@@ -62,6 +62,7 @@ export const LISTED_WHILE_BLOCKED: Readonly<Record<string, string>> = {
   CustomerDisability: 'read on one file, which the guard keeps',
   CustomerIdentifierCorrection: 'read on one file, which the guard keeps',
   CustomerReturn: 'the record that brings him back',
+  CustomerFee: 'money: the books keep every fee and its declaration',
   DataSubjectRequest: 'his rights over his data outlive the relationship',
   DataTransferRecord: 'the register an inspection reads',
   DisposalBatchItem: 'the erasure of a blocked file is its subject',

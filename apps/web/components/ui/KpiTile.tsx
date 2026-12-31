@@ -13,7 +13,7 @@ import {
   kpiSpark,
   kpiSparkLine,
   kpiUnit,
-  kpiValue,
+  kpiValueFor,
 } from './design-system.styles';
 
 /*
@@ -257,7 +257,7 @@ export function KpiTile({
   const body = (
     <>
       <span style={kpiLabel}>{label}</span>
-      <span style={kpiValue} data-kpi-counting={counting === null ? undefined : ''}>
+      <span style={kpiValueFor(value)} data-kpi-counting={counting === null ? undefined : ''}>
         {counting === null || formatValue === undefined
           ? value
           : formatValue(counting)}

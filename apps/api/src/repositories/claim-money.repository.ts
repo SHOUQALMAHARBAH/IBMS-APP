@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type { MoneyMovement } from '@ibms/db';
-import { compareMoney, subtractMoney } from '../common/money.util';
+import {
+  compareMoney,
+  quantizeMoney,
+  subtractMoney,
+  sumMoney,
+} from '../common/money.util';
 import { filePaper } from '../modules/paper/file-paper';
 import { PrismaService } from '../prisma/prisma.service';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
@@ -17,7 +22,14 @@ import {
 import { writeDifference } from './trust-account.repository';
 
 const VOUCHER = {
-  select: { year: true, number: true, means: true, reference: true },
+  select: {
+    id: true,
+    year: true,
+    number: true,
+    means: true,
+    reference: true,
+    totalAmount: true,
+  },
 } as const;
 
 /** ⛔ Money and names only: nothing of what happened, nor of anyone's health, reaches this screen. */
@@ -41,7 +53,9 @@ const CLAIM_MONEY_SELECT = {
     take: 1,
     select: { approvedAmount: true, decidedOn: true, moneyThroughOffice: true },
   },
+  // Each part by itself, in the order they came (owner decision 244/2).
   claimMoney: {
+    orderBy: [{ recordedAt: 'asc' }, { id: 'asc' }],
     include: { receivedVoucher: VOUCHER, handedOverVoucher: VOUCHER },
   },
 } satisfies Prisma.ClaimSelect;
@@ -49,7 +63,26 @@ export type ClaimMoneyRow = Prisma.ClaimGetPayload<{
   select: typeof CLAIM_MONEY_SELECT;
 }>;
 
+export type ClaimMoneyPart = ClaimMoneyRow['claimMoney'][number];
+
 export type ClaimMoneyState = 'expected' | 'held' | 'done';
+
+/** What the company decided for him, as its last word says, and what of it has come so far. */
+export function claimMoneyStanding(claim: ClaimMoneyRow) {
+  const decided = quantizeMoney(
+    claim.companyDecisions.at(0)?.approvedAmount ?? '0',
+  );
+  const moved = sumMoney(claim.claimMoney.map((part) => part.amount));
+  const left = subtractMoney(decided, moved);
+  const zero = subtractMoney(moved, moved);
+  return {
+    decided,
+    moved,
+    left: compareMoney(left, '0') > 0 ? left : zero,
+    /** The company's last word came below what had been paid already. */
+    over: compareMoney(left, '0') < 0 ? left.neg() : zero,
+  };
+}
 
 /** MODULE 8 item 12 — which way the money of a claim went, and how long it stood with the office. */
 @Injectable()
@@ -70,88 +103,113 @@ export class ClaimMoneyRepository {
     skip: number;
     take: number;
   }) {
-    const states: Record<ClaimMoneyState, Prisma.ClaimWhereInput> = {
-      // The company decided an amount, and nobody has said which way it went.
-      expected: {
-        claimMoney: null,
-        companyDecisions: {
-          some: { correctedBy: null, approvedAmount: { gt: 0 } },
-        },
-      },
-      held: {
-        claimMoney: { receivedOn: { not: null }, handedOverOn: null },
-      },
-      done: {
-        claimMoney: {
-          OR: [{ throughOffice: false }, { handedOverOn: { not: null } }],
-        },
-      },
+    // A claim whose first part is held and whose rest is still to come stands in both lists.
+    const like = `%${(input.search ?? '').replace(/[\\%_]/g, '\\$&')}%`;
+    const rows = await this.prisma.client.$queryRaw<
+      { id: string; state: ClaimMoneyState; total: number }[]
+    >`
+      WITH money AS (
+        SELECT c."id", c."createdAt",
+               (SELECT d."approvedAmount" FROM "ClaimCompanyDecision" d
+                 WHERE d."claimId" = c."id"
+                   AND NOT EXISTS (SELECT 1 FROM "ClaimCompanyDecision" y WHERE y."correctsDecisionId" = d."id")
+                 ORDER BY d."recordedAt" DESC LIMIT 1) AS decided,
+               COALESCE(SUM(m."amount"), 0) AS moved,
+               COUNT(m."id") AS parts,
+               MIN(m."receivedOn") FILTER (WHERE m."receivedOn" IS NOT NULL AND m."handedOverOn" IS NULL) AS "heldSince",
+               MAX(m."recordedAt") AS "lastAt"
+          FROM "Claim" c
+          LEFT JOIN "ClaimMoney" m ON m."claimId" = c."id"
+          JOIN "Customer" k ON k."id" = c."customerId"
+          JOIN "Policy" p ON p."id" = c."policyId"
+         WHERE c."discardedAt" IS NULL
+           AND (c."claimNumber" ILIKE ${like} OR k."legalName" ILIKE ${like} OR p."policyNumber" ILIKE ${like})
+         GROUP BY c."id"
+      ), standing AS (
+        SELECT 'expected' AS state, "id", "createdAt" AS at FROM money WHERE decided > moved
+        UNION ALL
+        SELECT 'held', "id", "heldSince" FROM money WHERE "heldSince" IS NOT NULL
+        UNION ALL
+        SELECT 'done', "id", "lastAt" FROM money
+         WHERE parts > 0 AND "heldSince" IS NULL AND moved >= COALESCE(decided, 0)
+      ), numbered AS (
+        SELECT state, "id",
+               (COUNT(*) OVER (PARTITION BY state))::int AS total,
+               ROW_NUMBER() OVER (PARTITION BY state
+                 ORDER BY CASE WHEN state = 'done' THEN at END DESC, at ASC, "id" ASC) AS place
+          FROM standing
+      )
+      SELECT state, "id", total FROM numbered
+       WHERE place = 1
+          OR (state = ${input.state} AND ${input.only ?? null}::text IS NULL
+              AND place > ${input.skip} AND place <= ${input.skip + input.take})
+          OR (state = ${input.state} AND "id" = ${input.only ?? null}::text)
+       ORDER BY state, place
+    `;
+    const total = (state: ClaimMoneyState) =>
+      rows.find((r) => r.state === state)?.total ?? 0;
+    const counts = {
+      expected: total('expected'),
+      held: total('held'),
+      done: total('done'),
     };
-    const contains = { contains: input.search, mode: 'insensitive' as const };
-    const where = (state: ClaimMoneyState): Prisma.ClaimWhereInput => ({
-      ...states[state],
-      discardedAt: null,
-      ...(input.search
-        ? {
-            OR: [
-              { claimNumber: contains },
-              { customer: { legalName: contains } },
-              { policy: { policyNumber: contains } },
-            ],
-          }
-        : {}),
+    const ids = rows
+      .filter((r) => r.state === input.state)
+      .map((r) => r.id)
+      .filter((id) => !input.only || id === input.only);
+    const found = await this.prisma.client.claim.findMany({
+      where: { id: { in: ids } },
+      select: CLAIM_MONEY_SELECT,
     });
-    const count = (state: ClaimMoneyState) =>
-      this.prisma.client.claim.count({ where: where(state) });
-    const [rows, expected, held, done] = await Promise.all([
-      this.prisma.client.claim.findMany({
-        where: {
-          ...where(input.state),
-          ...(input.only ? { id: input.only } : {}),
-        },
-        select: CLAIM_MONEY_SELECT,
-        orderBy: [
-          input.state === 'held'
-            ? { claimMoney: { receivedOn: 'asc' } }
-            : input.state === 'done'
-              ? { claimMoney: { recordedAt: 'desc' } }
-              : { createdAt: 'asc' },
-          { id: 'asc' },
-        ],
-        skip: input.skip,
-        take: input.take,
-      }),
-      count('expected'),
-      count('held'),
-      count('done'),
-    ]);
-    const counts = { expected, held, done };
+    // The first of the list is read for its count on every page, and shown on the first alone.
+    const shown = input.only || input.skip === 0 ? ids : ids.slice(1);
     return {
-      rows,
-      total: input.only ? rows.length : counts[input.state],
+      rows: shown.flatMap((id) => found.filter((c) => c.id === id)),
+      total: input.only ? shown.length : counts[input.state],
       counts,
     };
   }
 
-  /** Straight from the insurer to him: a fact. ⛔ No movement, no paper number. */
-  async recordDirect(input: {
+  /** Straight from the insurer to him: a fact. ⛔ No movement, no paper number. Above what the company
+   * decided it is still written, and the difference is raised with both figures. */
+  recordDirect(input: {
     claimId: string;
     amount: Prisma.Decimal;
     paidDirectOn: Date;
     recordedByUserId: string;
-  }): Promise<void> {
-    await this.prisma.client.claimMoney.create({
-      data: { ...input, throughOffice: false },
+  }): Promise<'recorded' | 'repeated'> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const claim = await lockClaim(tx, input.claimId);
+      const same = claim.claimMoney.some(
+        (part) =>
+          part.paidDirectOn?.getTime() === input.paidDirectOn.getTime() &&
+          compareMoney(part.amount, input.amount) === 0,
+      );
+      if (same) return 'repeated' as const;
+      await tx.claimMoney.create({ data: { ...input, throughOffice: false } });
+      const { decided, moved } = claimMoneyStanding(claim);
+      const now = sumMoney([moved, input.amount]);
+      if (compareMoney(now, decided) > 0) {
+        await writeDifference(tx, {
+          kind: 'INSURER_OVERPAID',
+          theirAmount: now,
+          ourAmount: decided,
+          insurerId: claim.policy.insurerId,
+          voucherId: null,
+          raisedByUserId: input.recordedByUserId,
+        });
+      }
+      return 'recorded' as const;
     });
   }
 
   /**
-   * Received for him. What is above the company's own decision is the company's until a person settles
-   * it: it stands under the insurer's name and a difference is raised with both figures.
+   * One part, received for him. What takes the parts above the company's own decision is the company's
+   * until a person settles it: it stands under the insurer's name and a difference is raised with both
+   * figures. What is less is only the rest, still to come.
    */
   recordReceived(input: {
-    claim: ClaimMoneyRow;
-    decided: Prisma.Decimal;
+    claimId: string;
     received: Prisma.Decimal;
     receivedOn: Date;
     handOverDueOn: Date | null;
@@ -159,9 +217,21 @@ export class ClaimMoneyRepository {
     meansParty: string | null;
     reference: string | null;
     recordedByUserId: string;
-  }): Promise<MoneyMovement[]> {
-    const { claim, decided, received, recordedByUserId } = input;
+  }): Promise<
+    | { outcome: 'recorded'; movements: MoneyMovement[] }
+    | { outcome: 'repeated' }
+  > {
+    const { received, recordedByUserId } = input;
     return this.prisma.client.$transaction(async (tx) => {
+      const claim = await lockClaim(tx, input.claimId);
+      const same = claim.claimMoney.some(
+        (part) =>
+          part.receivedOn?.getTime() === input.receivedOn.getTime() &&
+          part.receivedVoucher?.means === input.means &&
+          part.receivedVoucher.reference === input.reference &&
+          compareMoney(part.receivedVoucher.totalAmount, received) === 0,
+      );
+      if (same) return { outcome: 'repeated' as const };
       const voucher = await claimPaper(tx, claim, {
         book: 'RECEIPT',
         purpose: 'CLAIM_MONEY_RECEIVED',
@@ -172,8 +242,9 @@ export class ClaimMoneyRepository {
         totalAmount: received,
         recordedByUserId,
       });
-      const more = compareMoney(received, decided) > 0;
-      const his = more ? decided : received;
+      const { decided, moved, left } = claimMoneyStanding(claim);
+      const more = compareMoney(received, left) > 0;
+      const his = more ? left : received;
       const base = {
         voucher,
         insurerId: claim.policy.insurerId,
@@ -181,51 +252,53 @@ export class ClaimMoneyRepository {
         claimId: claim.id,
         recordedByUserId,
       };
-      const movements = [
-        await writeMovement(tx, {
-          ...base,
-          kind: 'CLAIM_MONEY_IN',
-          amount: his,
-          customerId: claim.customerId,
-        }),
-      ];
+      const movements: MoneyMovement[] = [];
+      if (compareMoney(his, '0') > 0) {
+        movements.push(
+          await writeMovement(tx, {
+            ...base,
+            kind: 'CLAIM_MONEY_IN',
+            amount: his,
+            customerId: claim.customerId,
+          }),
+        );
+        await tx.claimMoney.create({
+          data: {
+            claimId: claim.id,
+            throughOffice: true,
+            amount: his,
+            receivedVoucherId: voucher.id,
+            receivedOn: input.receivedOn,
+            handOverDueOn: input.handOverDueOn,
+            recordedByUserId,
+          },
+        });
+      }
       if (more) {
         movements.push(
           await writeMovement(tx, {
             ...base,
             kind: 'INSURER_SURPLUS_IN',
-            amount: subtractMoney(received, decided),
+            amount: subtractMoney(received, his),
           }),
         );
-      }
-      if (compareMoney(received, decided) !== 0) {
         await writeDifference(tx, {
-          kind: more ? 'INSURER_OVERPAID' : 'INSURER_UNDERPAID',
-          theirAmount: received,
+          kind: 'INSURER_OVERPAID',
+          theirAmount: sumMoney([moved, received]),
           ourAmount: decided,
           insurerId: claim.policy.insurerId,
           voucherId: voucher.id,
           raisedByUserId: recordedByUserId,
         });
       }
-      await tx.claimMoney.create({
-        data: {
-          claimId: claim.id,
-          throughOffice: true,
-          amount: his,
-          receivedVoucherId: voucher.id,
-          receivedOn: input.receivedOn,
-          handOverDueOn: input.handOverDueOn,
-          recordedByUserId,
-        },
-      });
-      return movements;
+      return { outcome: 'recorded' as const, movements };
     });
   }
 
-  /** Handed over to him, with the paper he signed. */
+  /** One part handed over to him, with the paper he signed. */
   handOver(input: {
     claim: ClaimMoneyRow;
+    partId: string;
     amount: Prisma.Decimal;
     handedOverOn: Date;
     means: string;
@@ -239,9 +312,9 @@ export class ClaimMoneyRepository {
   > {
     const { claim, amount, recordedByUserId } = input;
     return this.prisma.client.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "ClaimMoney" WHERE "claimId" = ${claim.id} FOR UPDATE`;
+      await tx.$queryRaw`SELECT "id" FROM "ClaimMoney" WHERE "id" = ${input.partId} FOR UPDATE`;
       const now = await tx.claimMoney.findUniqueOrThrow({
-        where: { claimId: claim.id },
+        where: { id: input.partId },
       });
       if (now.receivedOn === null || now.handedOverOn !== null) {
         return { outcome: 'already' as const };
@@ -287,7 +360,7 @@ export class ClaimMoneyRepository {
         recordedByUserId,
       });
       await tx.claimMoney.update({
-        where: { claimId: claim.id },
+        where: { id: input.partId },
         data: {
           handedOverVoucherId: voucher.id,
           handedOverOn: input.handedOverOn,
@@ -297,6 +370,15 @@ export class ClaimMoneyRepository {
       return { outcome: 'handed_over' as const, movement };
     });
   }
+}
+
+/** Two parts at once take turns, and the second is measured against the first. */
+async function lockClaim(tx: MoneyTx, claimId: string): Promise<ClaimMoneyRow> {
+  await tx.$queryRaw`SELECT "id" FROM "Claim" WHERE "id" = ${claimId} FOR UPDATE`;
+  return tx.claim.findUniqueOrThrow({
+    where: { id: claimId },
+    select: CLAIM_MONEY_SELECT,
+  });
 }
 
 async function claimPaper(

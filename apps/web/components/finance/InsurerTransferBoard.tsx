@@ -298,6 +298,14 @@ export function InsurerTransferBoard({
                             {t('m8TrClosedShort')}
                           </p>
                         ) : null}
+                        {row.alreadyTaken ? (
+                          <p
+                            style={cfQuietStyle}
+                            data-set-against-commission=""
+                          >
+                            {t('m9TransferSetOff')}
+                          </p>
+                        ) : null}
                         {ready(row) ? null : (
                           <>
                             <br />

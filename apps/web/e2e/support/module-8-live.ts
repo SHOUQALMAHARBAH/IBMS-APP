@@ -100,11 +100,37 @@ export async function anOldDebt(
   return invoiceOf(made.id);
 }
 
+const CBJ_9_2026 = 'تعليمات البنك المركزي رقم 9 لسنة 2026';
+const LAW = {
+  REMITTANCE_TO_INSURER: {
+    name: 'توريد القسط',
+    article: '15/ي/1',
+    kind: 'WORKING_DAYS',
+    instrument: CBJ_9_2026,
+  },
+  CLAIM_MONEY_TO_CUSTOMER: {
+    name: 'مال المطالبة',
+    article: '15/ي/2',
+    kind: 'WORKING_DAYS',
+    instrument: CBJ_9_2026,
+  },
+  COMMISSION_FROM_INSURER: {
+    name: 'دفع العمولة للوسيط',
+    article: '19/أ/2',
+    kind: 'WORKING_DAYS',
+    instrument: CBJ_9_2026,
+  },
+} as const;
+
 /**
  * The law's own figure, entered on the provider's side: no seed writes it. A figure already there is
  * left as it is.
  */
-export async function theLawSays(code: string, days: number): Promise<void> {
+export async function theLawSays(
+  code: keyof typeof LAW,
+  days: number,
+): Promise<void> {
+  const law = LAW[code];
   const api = await playwrightRequest.newContext({
     baseURL: LIVE_API_URL,
     extraHTTPHeaders: {
@@ -118,12 +144,12 @@ export async function theLawSays(code: string, days: number): Promise<void> {
     const res = await api.post('/legal-values/instrument', {
       data: {
         code,
-        name: code === 'REMITTANCE_TO_INSURER' ? 'توريد القسط' : 'مال المطالبة',
-        kind: 'WORKING_DAYS',
+        name: law.name,
+        kind: law.kind,
         numericValue: String(days),
         effectiveFrom: '2026-01-01',
-        sourceInstrument: 'تعليمات البنك المركزي رقم 9 لسنة 2026',
-        sourceArticle: code === 'REMITTANCE_TO_INSURER' ? '15/ي/1' : '15/ي/2',
+        sourceInstrument: law.instrument,
+        sourceArticle: law.article,
         sourcePrintedPage: 1,
         note: 'أُدخل على قاعدة المشية وحدها (تجريبي)',
       },

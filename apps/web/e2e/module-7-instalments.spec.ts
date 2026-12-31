@@ -24,7 +24,7 @@ const part = (sequence: number, over: Record<string, unknown> = {}) => {
     remittedAt: null as string | null,
     remittances: [],
     partlyRemitted: false,
-    paidDirect: null,
+    paidDirect: [],
     carriedByOffice: null,
     closedUncollectedAt: null,
     chequesWaiting: [],
@@ -171,7 +171,11 @@ test('each instalment shows its three dates and offers the step it waits for', a
   await expect.poll(() => sent.length).toBe(2);
   expect(sent[0]).toMatchObject({
     act: 'remittance',
-    body: { instalmentId: 'n-1', reference: 'TRF-9001', means: 'bank_transfer' },
+    body: {
+      instalmentId: 'n-1',
+      reference: 'TRF-9001',
+      means: 'bank_transfer',
+    },
   });
   expect(String(sent[0].body['transferredOn'])).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(sent[1]).toEqual({ act: 'reconcile', body: { instalmentId: 'n-2' } });
@@ -382,4 +386,31 @@ test.describe('raising an invoice in parts', () => {
     });
     expect(sent[1]).not.toHaveProperty('dueDate');
   });
+});
+
+test('part paid to the office and part straight to the insurer: each sentence stands on its own line', async ({
+  page,
+}) => {
+  await open(
+    page,
+    invoice({
+      instalments: [
+        part(1, {
+          collectedAmount: '200.000',
+          outstandingAmount: '60.000',
+          paidDirect: [
+            { amount: '100.000', paidOn: '2026-12-20T00:00:00.000Z' },
+          ],
+        }),
+        part(2),
+        part(3, { premiumAmount: '333.334' }),
+      ],
+    }),
+  );
+  const direct = page.locator('[data-instalment-paid-direct]');
+  await expect(direct).toBeVisible();
+  // The two ran into one another on the live picture: «…780.000دفع العميل…».
+  expect(await direct.evaluate((el) => getComputedStyle(el).display)).toBe(
+    'block',
+  );
 });

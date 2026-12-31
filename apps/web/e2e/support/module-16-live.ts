@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { apiFor, getJson } from './broker-relations-live';
 import { dateBox } from './claims-live';
-import { settleLive, type LiveActor } from './live';
+import { settleLive, type LiveActor, openMenuGroup } from './live';
 
 /*
  * MODULE 16 — what the live acts share. ⛔ Nothing here intercepts a request: the api is asked
@@ -25,11 +25,7 @@ export async function throughTheRail(page: Page, href: string): Promise<void> {
   const door = rail.locator(`a[href="${href}"]`).first();
   await expect(door, `no door to ${href} in the menu`).toHaveCount(1);
   if (!(await door.isVisible())) {
-    await rail
-      .locator('[data-nav-group]')
-      .filter({ has: page.locator(`a[href="${href}"]`) })
-      .locator('[data-nav-group-toggle]')
-      .click();
+    await openMenuGroup(page, href);
   }
   await expect(door).toBeVisible();
   await door.click();

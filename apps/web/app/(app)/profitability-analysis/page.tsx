@@ -289,7 +289,7 @@ export default function ProfitabilityAnalysisPage() {
            * ⚠️ A FRAGMENT, because the two rows are SIBLINGS now where one `<div>` stood before.
            */
           <>
-          <div style={dashHalfRow}>
+          <div style={dashHalfRow} data-dash-row>
             <ChartFrame
               testId="pra-chart-income-cost"
               title={t('praChartIncomeCostQuestion')}
@@ -326,7 +326,7 @@ export default function ProfitabilityAnalysisPage() {
               />
             </ChartFrame>
           </div>
-          <div style={dashHalfRow}>
+          <div style={dashHalfRow} data-dash-row>
             <ChartFrame
               testId="pra-chart-segment"
               title={t('praChartSegmentQuestion')}

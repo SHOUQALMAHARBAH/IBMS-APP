@@ -10,6 +10,7 @@ import { StaffRepository } from '../../repositories/staff.repository';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { DEVELOPER_RELEASE_LINE } from '../compliance-risk/declared-act.config';
 import {
+  ARTICLE_16_Y_7,
   ARTICLE_16_Y_8,
   ARTICLE_19_A_3,
   type MoneyDeclaration,
@@ -20,6 +21,7 @@ import { assertDeclaration } from '../staff/staff-vacancy-gate.service';
 export const MONEY_DECLARATIONS = {
   'barred-premium': ARTICLE_16_Y_8,
   'unpaid-premium': ARTICLE_19_A_3,
+  'fee-and-commission': ARTICLE_16_Y_7,
 } as const satisfies Record<string, MoneyDeclaration>;
 export type MoneyDeclarationName = keyof typeof MONEY_DECLARATIONS;
 

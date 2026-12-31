@@ -4,20 +4,20 @@
 // drives it through the collection cycle — receipt (INVOICED → COLLECTED),
 // reconcile (COLLECTED → RECONCILED), remittance (RECONCILED → REMITTED) — #32.
 
-import { apiFetchBlob, apiGet, apiPost } from "../auth/api-client";
+import { apiFetchBlob, apiGet, apiPost } from '../auth/api-client';
 
 export type InvoiceStatus =
-  | "INVOICED"
-  | "COLLECTED"
-  | "RECONCILED"
-  | "REMITTED"
-  | "EXCEPTION_RAISED"
-  | "EXCEPTION_RESOLVED"
-  | "CANCELLED";
+  | 'INVOICED'
+  | 'COLLECTED'
+  | 'RECONCILED'
+  | 'REMITTED'
+  | 'EXCEPTION_RAISED'
+  | 'EXCEPTION_RESOLVED'
+  | 'CANCELLED';
 
 /** Module 7 — one series per office, per type and per year. */
 export interface InvoiceNumber {
-  series: "GENERAL" | "LIFE";
+  series: 'GENERAL' | 'LIFE';
   year: number;
   sequence: number;
 }
@@ -58,6 +58,8 @@ export interface InvoiceRemittance {
   /** The numbered payment paper it is on; null on one from before papers were numbered. */
   voucherNumber: string | null;
   reference: string | null;
+  /** Below zero: the cheque of an earlier one came back, and the money with it. */
+  returned: boolean;
 }
 
 /** The means a transfer to an insurer may go by — the api's own `OUTGOING_PAYMENT_MEANS`. */
@@ -82,8 +84,8 @@ export interface InvoiceInstalment {
   insurerShare: InsurerShare;
   /** Something went to the insurer and something is left. */
   partlyRemitted: boolean;
-  /** Module 8 item 2 — the customer paid the insurer himself. */
-  paidDirect: { paidOn: string; reference: string | null } | null;
+  /** What the customer paid the insurer himself, all of it or a part (owner decision 244/4). */
+  paidDirect: { amount: string; paidOn: string; reference: string | null }[];
   /** Item 10 — the office carried it, declared. The customer still owes it. */
   carriedByOffice: { way: CarriedWay; occurredOn: string } | null;
   /** Item 15 — «دين أُقفل بلا تحصيل». Never counted as collected. */
@@ -107,10 +109,13 @@ export interface MoneyMovement {
   kind:
     | 'RECEIPT'
     | 'REMITTANCE'
+    | 'REMITTANCE_RETURNED'
     | 'REFUND'
+    | 'REFUND_RETURNED'
     | 'REFUND_FROM_INSURER'
     | 'CLAIM_MONEY_IN'
     | 'CLAIM_MONEY_OUT'
+    | 'CLAIM_MONEY_OUT_RETURNED'
     | 'INSURER_SURPLUS_IN'
     | 'INSURER_SURPLUS_OUT'
     | 'OTHER_PURPOSE_IN'
@@ -126,6 +131,8 @@ export interface MoneyMovement {
   instalmentSequence: number | null;
   occurredAt: string;
   recordedByName: string | null;
+  /** The numbered paper it is on. */
+  voucherId: string | null;
 }
 
 export interface Invoice {
@@ -137,7 +144,8 @@ export interface Invoice {
   taxAmount: string;
   feesAmount: string;
   /** Beside the figures, never inside the total. */
-  commissionAmount: string;
+  /** Null while no rate is written for the day of issue: «غير مسجّلة» (owner decision 241/2). */
+  commissionAmount: string | null;
   totalAmount: string;
   currency: string;
   dueDate: string;
@@ -316,7 +324,7 @@ export function listPoliciesToInvoice(): Promise<{
 }
 
 export function createInvoice(input: CreateInvoiceInput): Promise<Invoice> {
-  return apiPost("/invoices", input);
+  return apiPost('/invoices', input);
 }
 
 /** Process 32 — record one collection instalment. `amount` may be less than
@@ -418,6 +426,8 @@ export interface InstalmentToRemit {
   reconciled: boolean;
   /** The debt was closed with a part of it paid: what he did pay is the insurer's. */
   closedShort: boolean;
+  /** The insurer took it from the office's commission before the customer paid it. */
+  alreadyTaken: boolean;
   /** Art. 15/ي/١ beside the insurer's agreement, and the earlier of the two. */
   deadline: {
     lawDueOn: string | null;
@@ -466,9 +476,9 @@ export function recordInsurerTransfer(
 // FinanceSection.tsx).
 export function downloadInvoiceDocument(
   id: string,
-  language?: "AR" | "EN" | "DUAL",
+  language?: 'AR' | 'EN' | 'DUAL',
 ): Promise<Blob> {
-  const qs = language ? `?language=${language}` : "";
+  const qs = language ? `?language=${language}` : '';
   return apiFetchBlob(`/invoices/${encodeURIComponent(id)}/document${qs}`);
 }
 
@@ -478,6 +488,9 @@ export async function getInvoice(id: string): Promise<InvoiceListRow> {
 }
 
 /** `POST /invoices/:id/cancellation` — it keeps its number; an invoice with money on it is refused. */
-export async function cancelInvoice(id: string, reason: string): Promise<InvoiceListRow> {
+export async function cancelInvoice(
+  id: string,
+  reason: string,
+): Promise<InvoiceListRow> {
   return apiPost<InvoiceListRow>(`/invoices/${id}/cancellation`, { reason });
 }

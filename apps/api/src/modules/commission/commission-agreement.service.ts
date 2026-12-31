@@ -9,6 +9,8 @@ import { isCalendarDate } from '../../common/is-calendar-date.validator';
 import { Prisma } from '@ibms/db';
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
+import { CommissionSettlementRepository } from '../../repositories/commission-settlement.repository';
+import { CommissionAccrualService } from './commission-accrual.service';
 import {
   CommissionRepository,
   type AgreementWithInsurer,
@@ -65,6 +67,8 @@ export class CommissionAgreementService {
     private readonly commission: CommissionRepository,
     private readonly audit: AuditService,
     private readonly lines: InsuranceLineRepository,
+    private readonly settlements: CommissionSettlementRepository,
+    private readonly accrual: CommissionAccrualService,
   ) {}
 
   /**
@@ -165,11 +169,15 @@ export class CommissionAgreementService {
     }
 
     const effectiveFrom = this.parseEffectiveFrom(dto.effectiveFrom);
-    const insuranceLine = dto.insuranceLine.trim();
     // Resolved BEFORE the open-window checks, so an unresolvable line is refused before anything
-    // is superseded. The typed string is still what gets STORED — this resolves the identity, it
-    // does not rewrite what the administrator wrote.
-    const line = await this.resolveCatalogueLine(insuranceLine);
+    // is superseded. What is stored is the catalogue's own name, whichever of its names was typed.
+    const line = await this.resolveCatalogueLine(dto.insuranceLine);
+    const insuranceLine = line.nameEn;
+    const pair = {
+      insuranceLineId: line.id,
+      officeInsuranceLineId: null,
+      insuranceLine,
+    };
 
     /*
      * MODULE 0 ITEM (h) — the role scope, on the line this rate governs.
@@ -194,11 +202,23 @@ export class CommissionAgreementService {
       'set a commission rate',
     );
 
-    const open = await this.commission.findOpenAgreement(
-      dto.insurerId,
-      insuranceLine,
-    );
-    if (open && open.effectiveFrom.getTime() > effectiveFrom.getTime()) {
+    const open = await this.commission.findOpenAgreement(dto.insurerId, pair);
+    /*
+     * MODULE 9 items 11 and 13 — a rate recorded late. The days before the first window have no rate, and the
+     * policies issued in them wait for one: a window may be written for those days, up to where the first
+     * begins. ⛔ Nothing recorded changes: a day that has a rate keeps it.
+     */
+    const first =
+      open && open.effectiveFrom.getTime() > effectiveFrom.getTime()
+        ? await this.commission.firstWindowOf(dto.insurerId, pair)
+        : null;
+    const until =
+      first && first.getTime() > effectiveFrom.getTime() ? first : null;
+    if (
+      open &&
+      !until &&
+      open.effectiveFrom.getTime() > effectiveFrom.getTime()
+    ) {
       throw new UnprocessableEntityException(
         refusal(
           'COMMISSION_SUPERSEDING_RATE_TOO_EARLY',
@@ -219,18 +239,12 @@ export class CommissionAgreementService {
     ) {
       // Idempotent re-post of the same open rate (commission AND VAT) — return
       // it, don't churn the window.
-      const rows = await this.commission.findAgreements({
-        insurerId: dto.insurerId,
-        insuranceLine,
-      });
+      const rows = await this.commission.findAgreementsForPair(
+        dto.insurerId,
+        pair,
+      );
       const existing = rows.find((r) => r.id === open.id);
-      if (existing)
-        return deriveAgreementView({
-          ...existing,
-          insurerName: insurerName(existing.insurer),
-          insurerNameAr: resolveInsurerNamePair(existing.insurer).nameAr,
-          insuranceLineAr: CommissionAgreementService.lineAr(existing),
-        });
+      if (existing) return CommissionAgreementService.view(existing);
     }
 
     let created: AgreementWithInsurer;
@@ -243,8 +257,9 @@ export class CommissionAgreementService {
           ratePercent: rate,
           vatRatePercent: vatRate,
           effectiveFrom,
+          ...(until ? { effectiveTo: until } : {}),
         },
-        supersedeId: open?.id ?? null,
+        supersedeId: until ? null : (open?.id ?? null),
       });
     } catch (err) {
       if (isUniqueViolation(err)) {
@@ -268,10 +283,10 @@ export class CommissionAgreementService {
         vatRatePercent: created.vatRatePercent,
         effectiveFrom: created.effectiveFrom,
         effectiveTo: created.effectiveTo,
-        supersededAgreementId: open?.id ?? null,
+        supersededAgreementId: until ? null : (open?.id ?? null),
       }),
     });
-    if (open) {
+    if (open && !until) {
       await this.safeAudit({
         userId: actor.id,
         action: 'UPDATE',
@@ -285,26 +300,27 @@ export class CommissionAgreementService {
       });
     }
 
-    return deriveAgreementView({
-      ...created,
-      insurerName: insurerName(created.insurer),
-      insurerNameAr: resolveInsurerNamePair(created.insurer).nameAr,
-      insuranceLineAr: CommissionAgreementService.lineAr(created),
-    });
+    // Item 13 — the policies that waited for this rate get their commission now, each at the rate of its own day.
+    for (const id of await this.settlements.policiesAwaitingRate(
+      dto.insurerId,
+    )) {
+      await this.accrual.bringQuietly(id, actor.id);
+    }
+
+    return CommissionAgreementService.view(created);
   }
 
-  /**
-   * 🔴 §3 FINDING 10 — the line's Arabic name, pulled off the relation the repository now selects.
-   *
-   * ⚠️ ONE HELPER AND NOT THREE EXPRESSIONS. `deriveAgreementView` is called from three places
-   * here, and the compiler named all three the moment the field became required — which is the
-   * point of making it required. Three copies of `?? null` would be three chances to disagree
-   * about what an unmapped line renders as.
-   */
-  private static lineAr(row: {
-    insuranceLine_managed?: { nameAr: string } | null;
-  }): string | null {
-    return row.insuranceLine_managed?.nameAr ?? null;
+  /** ⚠️ The line is named by the catalogue in both languages (§3 finding 10): a window recorded under the
+   * line's code before that was stored as typed, and it is the same line. */
+  private static view(row: AgreementWithInsurer): CommissionAgreementView {
+    const line = row.insuranceLine_managed;
+    return deriveAgreementView({
+      ...row,
+      insuranceLine: line?.nameEn ?? row.insuranceLine,
+      insuranceLineAr: line?.nameAr ?? null,
+      insurerName: insurerName(row.insurer),
+      insurerNameAr: resolveInsurerNamePair(row.insurer).nameAr,
+    });
   }
 
   async list(
@@ -314,17 +330,10 @@ export class CommissionAgreementService {
       insurerId: query.insurerId,
       insuranceLine: query.insuranceLine,
     });
-    return rows.map((r) =>
-      deriveAgreementView({
-        ...r,
-        insurerName: insurerName(r.insurer),
-        insurerNameAr: resolveInsurerNamePair(r.insurer).nameAr,
-        insuranceLineAr: CommissionAgreementService.lineAr(r),
-      }),
-    );
+    return rows.map((r) => CommissionAgreementService.view(r));
   }
 
-  listInsurers(): Promise<{ id: string; name: string }[]> {
+  listInsurers(): ReturnType<CommissionRepository['listInsurers']> {
     return this.commission.listInsurers();
   }
 

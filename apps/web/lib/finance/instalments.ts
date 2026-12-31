@@ -1,9 +1,5 @@
 import type { TranslationKey } from '../i18n/translations';
-import type {
-  Invoice,
-  InvoiceInstalment,
-  MoneyMovement,
-} from './invoice-api';
+import type { Invoice, InvoiceInstalment, MoneyMovement } from './invoice-api';
 
 /** The api's own `MAX_INSTALMENTS`; `finance-instalments.test.ts` compares the two. */
 export const MAX_INSTALMENTS = 24;
@@ -123,16 +119,34 @@ export function inDinars(amount: string, rate: string): string | null {
   return fromFils(Number((product * BigInt(2) + scale) / (scale * BigInt(2))));
 }
 
+/** What is left of an instalment for the customer to have paid the insurer himself: neither received, nor
+ * paid directly already, nor on a cheque the bank has not answered. */
+export function leftToPayDirect(
+  amount: string,
+  covered: readonly { amount: string }[],
+): string {
+  const fils = (text: string) => toFils(text) ?? 0;
+  return fromFils(
+    Math.max(
+      0,
+      covered.reduce((left, c) => left - fils(c.amount), fils(amount)),
+    ),
+  );
+}
+
 export const MOVEMENT_KIND_LABEL: Record<
   MoneyMovement['kind'],
   TranslationKey
 > = {
   RECEIPT: 'm7MovReceipt',
   REMITTANCE: 'm7MovRemittance',
+  REMITTANCE_RETURNED: 'm9mMovRemittanceBack',
   REFUND: 'm7MovRefund',
+  REFUND_RETURNED: 'm9mMovRefundBack',
   REFUND_FROM_INSURER: 'm8MovRefundFromInsurer',
   CLAIM_MONEY_IN: 'm8MovClaimIn',
   CLAIM_MONEY_OUT: 'm8MovClaimOut',
+  CLAIM_MONEY_OUT_RETURNED: 'm9mMovClaimBack',
   INSURER_SURPLUS_IN: 'm8MovSurplusIn',
   INSURER_SURPLUS_OUT: 'm8MovSurplusOut',
   OTHER_PURPOSE_IN: 'm8MovOtherIn',

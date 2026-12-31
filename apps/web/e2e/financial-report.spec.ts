@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { expectNoCardCutsItsText } from "./support/nothing-cut";
 
 const ME_BASE = {
   id: "user-1",
@@ -128,7 +129,7 @@ test("renders the four sections with figures from the summary", async ({
     page.getByRole("heading", { name: "Insurer payables" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Commission income" }),
+    page.getByRole("heading", { name: "Commission on all policies to date" }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Book result by line" }),
@@ -166,4 +167,15 @@ test("financial-report screen has no serious/critical accessibility violations @
       (v) => v.impact === "serious" || v.impact === "critical",
     ),
   ).toEqual([]);
+});
+
+test("at 390 every figure is read whole: the cards stand one under the other", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockAuth(page, ["EXECUTIVE_MANAGEMENT"]);
+  await mockSummary(page);
+
+  await page.goto("/financial-report");
+  await expectNoCardCutsItsText(page);
 });

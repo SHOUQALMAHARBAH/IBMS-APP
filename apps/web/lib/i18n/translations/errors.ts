@@ -614,8 +614,6 @@ export const ERRORS = {
       'تاريخ بدء السريان ليس يوماً موجوداً. اكتبه من منتقي التاريخ.',
     drCommissionEntryNotOutstanding:
       'لا يُعدَّل يدوياً إلا قيدُ عمولة ما زال مستحقاً. اقرأ حالة القيد على كشف العمولات.',
-    drCommissionEntryWasReversed:
-      'هذا القيد مردود، والمردود لا يُسوّى. اقرأ قيد الردّ المقابل له.',
     drCommissionGovernedRateOutOfRange:
       'النسبة التي يحكمها الاتفاق خارج المدى المسموح، فلا يُركَّب القيد. صحّح النسبة على الاتفاق.',
     drCommissionLineNotInCatalogue:
@@ -628,22 +626,14 @@ export const ERRORS = {
       'مبلغ التعديل اليدوي أكبر من القسط. راجع المبلغ.',
     drCommissionOverrideNegative:
       'مبلغ التعديل اليدوي لا يكون بالسالب. اكتب المبلغ الصحيح للعمولة.',
-    drCommissionOverridePendingBlocks:
-      'على هذا القيد تعديل يدوي معلَّق. اعتمده أو ارفضه، ثم سوِّ القيد.',
     drCommissionPolicyHasNoPremium:
       'لم يُسجَّل قسط مُصدَر على هذه الوثيقة، والعمولة تُحسَب على القسط. سجّل الإصدار أولاً.',
     drCommissionRateOutOfRange:
       'نسبة العمولة خارج المدى المسموح، والأعلى {الأعلى}%. اكتب النسبة كما في الاتفاق.',
-    drCommissionReversalBlocks:
-      'على هذا القيد ردُّ عمولة ناشئ عن ملحق على الوثيقة. أنهِ الردّ أولاً، ثم سوِّ القيد.',
-    drCommissionStatementMismatch:
-      'مبلغ كشف الشركة لا يطابق العمولة المسجَّلة. سجّل الفرق كحالة تسوية — الفرق لا يُشطَب من هنا.',
     drCommissionSupersedingTooEarly:
       'الاتفاق المفتوح لهذه الشركة وهذا الفرع بدأ في تاريخ لاحق لما كتبت، والنسبة الجديدة لا تبدأ قبل التي تحلّ مكانها. اختر تاريخاً لا يسبقه.',
     drCommissionVatRateOutOfRange:
       'نسبة ضريبة المبيعات خارج المدى المسموح، والأعلى {الأعلى}%. راجع النسبة.',
-    drCommissionWouldExceedPremium:
-      'العمولة المحسوبة أكبر من القسط. راجع النسبة على الاتفاق.',
     drCompanyAdminGrantsUnknown:
       'مجموعة صلاحيات مسؤول الشركة تسمّي رموزاً ليست في القائمة، فلم تُسجَّل الشركة. راجع مجموعة الصلاحيات.',
     drCompanyInviteIsOperators:
@@ -710,123 +700,206 @@ export const ERRORS = {
       'تاريخ الميلاد ورقم الجواز خانتا عميلٍ فرد، وهذا العميل شركة. هما على سجلّات مالكي الشركة — صحّحهما هناك.',
     drCustomerIdentifiersNothingToFix:
       'لم تكتب شيئاً يُصحَّح. اكتب تاريخ الميلاد أو الجنسية أو رقم الجواز.',
-    m7DrRemittanceNeedsWhole: 'لم يُقبَض من العميل كامل مبلغ هذه الدفعة بعد. سجّل ما تبقّى منها أولاً، ثم سجّل إرسالها إلى الشركة.',
-    m8DrTotalNotThree: 'مجموع الفاتورة لا يساوي القسط والضريبة والرسوم معاً. راجع المبالغ الثلاثة ثم أعد المحاولة.',
-    m8DrInstalmentsCannotShare: 'لا يمكن توزيع القسط والضريبة والرسوم على هذه الدفعات بمبالغها الحالية. عدّل مبالغ الدفعات ثم أعد المحاولة.',
-    m8DrTransferDayToCome: 'يوم التحويل لم يأتِ بعد. اكتب اليوم الذي خرج فيه المال فعلاً.',
-    m8DrWaitsCheque: 'يوجد شيك لهذه الدفعة لم يُحصَّل ولم يُعَد بعد، ومع هذا المبلغ تُدفَع مرّتين. سجّل رجوع الشيك أولاً، أو انتظر حتى يحصّله البنك.',
-    m8DrChequeNoPayment: 'لم تُسجَّل بعد الدفعة التي كُتِب لها هذا الشيك. سجّلها أولاً: توريد لشركة تأمين، أو مرتجع، أو مال مطالبة.',
+    m7DrRemittanceNeedsWhole:
+      'لم يُقبَض من العميل كامل مبلغ هذه الدفعة بعد. سجّل ما تبقّى منها أولاً، ثم سجّل إرسالها إلى الشركة.',
+    m8DrTotalNotThree:
+      'مجموع الفاتورة لا يساوي القسط والضريبة والرسوم معاً. راجع المبالغ الثلاثة ثم أعد المحاولة.',
+    m8DrInstalmentsCannotShare:
+      'لا يمكن توزيع القسط والضريبة والرسوم على هذه الدفعات بمبالغها الحالية. عدّل مبالغ الدفعات ثم أعد المحاولة.',
+    m8DrTransferDayToCome:
+      'يوم التحويل لم يأتِ بعد. اكتب اليوم الذي خرج فيه المال فعلاً.',
+    m8DrWaitsCheque:
+      'يوجد شيك لهذه الدفعة لم يُحصَّل ولم يُعَد بعد، ومع هذا المبلغ تُدفَع مرّتين. سجّل رجوع الشيك أولاً، أو انتظر حتى يحصّله البنك.',
+    m8DrChequeNoPayment:
+      'لم تُسجَّل بعد الدفعة التي كُتِب لها هذا الشيك. سجّلها أولاً: توريد لشركة تأمين، أو مرتجع، أو مال مطالبة.',
     m8DrChequePaid: 'سُجِّلت دفعة بهذا الشيك، فلا يُلغى.',
     m8DrChequeVoidReason: 'اكتب سبب إلغاء الشيك.',
-    m8DrInstalmentChanged: 'تغيّرت هذه الدفعة قبل لحظات: أُلغيت فاتورتها أو دفعها العميل لشركة التأمين. حدّث الصفحة وراجعها.',
-    m8DrMoneyRepeated: 'سُجِّل المبلغ نفسه في اليوم نفسه من قبل. إن كانت حركة أخرى فأكّد ذلك، وإلا فلا تسجّلها مرّة ثانية.',
-    m8DrInsurerCheque: 'الشيك المؤجل ليس مالاً بعد. سجّل المبلغ يوم يحصّله البنك.',
+    m8DrInstalmentChanged:
+      'تغيّرت هذه الدفعة قبل لحظات: أُلغيت فاتورتها أو دفعها العميل لشركة التأمين. حدّث الصفحة وراجعها.',
+    m8DrMoneyRepeated:
+      'سُجِّل المبلغ نفسه في اليوم نفسه من قبل. إن كانت حركة أخرى فأكّد ذلك، وإلا فلا تسجّلها مرّة ثانية.',
+    m8DrInsurerCheque:
+      'الشيك المؤجل ليس مالاً بعد. سجّل المبلغ يوم يحصّله البنك.',
     m8DrBalanceDinars: 'رصيد العميل بالدينار، وهذه الفاتورة بعملة أخرى.',
-    m8DrDayToCome: 'هذا اليوم لم يأتِ بعد. اكتب اليوم الذي تحرّك فيه المال فعلاً.',
+    m8DrDayToCome:
+      'هذا اليوم لم يأتِ بعد. اكتب اليوم الذي تحرّك فيه المال فعلاً.',
     m8DrIban: 'رقم الآيبان غير صحيح. انقله كما هو على كشف البنك.',
-    m8DrTrustOpen: 'يوجد حساب أمانة مفتوح لهذا النوع من التأمين. أغلقه أولاً ثم سجّل الجديد.',
+    m8DrTrustOpen:
+      'يوجد حساب أمانة مفتوح لهذا النوع من التأمين. أغلقه أولاً ثم سجّل الجديد.',
     m8DrTrustCloseEarly: 'يوم الإغلاق قبل يوم فتح الحساب. راجع التاريخ.',
     m8DrTrustClosed: 'هذا الحساب مغلق من قبل.',
-    m8DrTrustNone: 'لا يوجد حساب أمانة مفتوح لهذا النوع من التأمين. سجّله أولاً من شاشة حساب الأمانة.',
-    m8DrTrustHoldsLess: 'الموجود من هذا المال في حساب الأمانة {الموجود} فقط، والباقي مال غيره. اكتب مبلغاً لا يزيد عليه.',
+    m8DrTrustNone:
+      'لا يوجد حساب أمانة مفتوح لهذا النوع من التأمين. سجّله أولاً من شاشة حساب الأمانة.',
+    m8DrTrustHoldsLess:
+      'الموجود من هذا المال في حساب الأمانة {الموجود} فقط، والباقي مال غيره. اكتب مبلغاً لا يزيد عليه.',
     m8DrStPeriod: 'آخر يوم في الكشف قبل أول يوم فيه. راجع التاريخين.',
-    m8DrStLinesNeeded: 'ملف PDF أو الصورة يُحفَظ ولا تُقرأ أسطره. اكتب الأسطر في الجدول ثم احفظ.',
-    m8DrStLineOutside: 'تاريخ السطر رقم {السطر} خارج أيام الكشف. راجع تاريخه أو أيام الكشف.',
-    m8DrStNotAddUp: 'رصيد أول المدة مع الأسطر يساوي {المحسوب}، ورصيد آخر المدة المكتوب {المكتوب}. راجع الأسطر والرصيدين.',
-    m8DrStDaysKept: 'يوجد كشف محفوظ لهذا الحساب من {من} إلى {إلى}، وأيامه تتداخل مع هذا الكشف.',
-    m8DrStTaken: 'هذا السطر أو أحد السندات المختارة مُطابَق من قبل. حدّث الصفحة واختر من الباقي.',
-    m8DrStAmounts: 'مجموع السندات {السندات} والسطر {السطر}. اختر سندات مجموعها يساوي السطر.',
-    m8DrDiffReason: 'يوجد فرق مفتوح على هذا السطر. اكتب لماذا هذه السندات هي نفسها السطر.',
+    m8DrStLinesNeeded:
+      'ملف PDF أو الصورة يُحفَظ ولا تُقرأ أسطره. اكتب الأسطر في الجدول ثم احفظ.',
+    m8DrStLineOutside:
+      'تاريخ السطر رقم {السطر} خارج أيام الكشف. راجع تاريخه أو أيام الكشف.',
+    m8DrStNotAddUp:
+      'رصيد أول المدة مع الأسطر يساوي {المحسوب}، ورصيد آخر المدة المكتوب {المكتوب}. راجع الأسطر والرصيدين.',
+    m8DrStDaysKept:
+      'يوجد كشف محفوظ لهذا الحساب من {من} إلى {إلى}، وأيامه تتداخل مع هذا الكشف.',
+    m8DrStTaken:
+      'هذا السطر أو أحد السندات المختارة مُطابَق من قبل. حدّث الصفحة واختر من الباقي.',
+    m8DrStAmounts:
+      'مجموع السندات {السندات} والسطر {السطر}. اختر سندات مجموعها يساوي السطر.',
+    m8DrDiffReason:
+      'يوجد فرق مفتوح على هذا السطر. اكتب لماذا هذه السندات هي نفسها السطر.',
     m8DrDiffClosed: 'هذا الفرق مُقفَل من قبل.',
-    m8DrStUnreadable: 'لم نستطع قراءة هذا الملف. ارفع كشف البنك بصيغة إكسل أو CSV، أو اكتب الأسطر بيدك.',
-    m8DrStHeadings: 'لم نجد في الملف عمود التاريخ وعمود المبلغ. تأكّد أنّ صفّ العناوين موجود فيه، أو اكتب الأسطر بيدك.',
-    m8DrStLineBad: 'السطر رقم {السطر} بلا تاريخ أو بلا مبلغ يُقرأ. صحّحه ثم أعد المحاولة.',
+    m8DrStUnreadable:
+      'لم نستطع قراءة هذا الملف. ارفع كشف البنك بصيغة إكسل أو CSV، أو اكتب الأسطر بيدك.',
+    m8DrStHeadings:
+      'لم نجد في الملف عمود التاريخ وعمود المبلغ. تأكّد أنّ صفّ العناوين موجود فيه، أو اكتب الأسطر بيدك.',
+    m8DrStLineBad:
+      'السطر رقم {السطر} بلا تاريخ أو بلا مبلغ يُقرأ. صحّحه ثم أعد المحاولة.',
     m8DrStEmpty: 'لا توجد أسطر في هذا الملف.',
     m8DrMeansOne: 'يجب أن تبقى وسيلة دفع واحدة على الأقل مفتوحة.',
     m8DrMeansUnknown: 'وسيلة الدفع هذه غير موجودة في القائمة. اختر واحدة منها.',
-    m8DrMeansOff: 'مكتبك أوقف وسيلة الدفع هذه. اختر غيرها، أو أعد فتحها من إعدادات المال.',
-    m8DrChequeNotMoney: 'الشيك لا يُحسب مقبوضاً حتى يحصّله البنك. سجّله في شاشة الشيكات.',
-    m8DrReferenceNeeded: 'اكتب مرجع هذه الدفعة كما يظهر على إشعار البنك أو الوسيلة.',
-    m8DrPartyNeeded: 'اكتب اسم الجهة التي دفعت بهذه الوسيلة: جهة العمل أو جهة التمويل.',
+    m8DrMeansOff:
+      'مكتبك أوقف وسيلة الدفع هذه. اختر غيرها، أو أعد فتحها من إعدادات المال.',
+    m8DrChequeNotMoney:
+      'الشيك لا يُحسب مقبوضاً حتى يحصّله البنك. سجّله في شاشة الشيكات.',
+    m8DrReferenceNeeded:
+      'اكتب مرجع هذه الدفعة كما يظهر على إشعار البنك أو الوسيلة.',
+    m8DrPartyNeeded:
+      'اكتب اسم الجهة التي دفعت بهذه الوسيلة: جهة العمل أو جهة التمويل.',
     m8DrMeansNeeded: 'اختر كيف دُفِع المبلغ.',
-    m8DrKindLaw: 'اسم هذا النوع منقول من التعليمات ولا يُعدَّل. يمكنك تعديل الفروع المرتبطة به.',
-    m8DrBarredNeeds: 'قسط هذا النوع لا يستلمه الوسيط: {النوع}. يدفعه العميل لشركة التأمين مباشرة، أو تكتب إقراراً بسبب.',
-    m8DrDeclarationNotHeld: 'ليس لديك صلاحية هذا الإقرار. اطلب ممّن يملكها في مكتبك أن يسجّله.',
-    m8DrPaidDirect: 'دفع العميل هذه الدفعة لشركة التأمين مباشرة، فلا يُقبَض عليها شيء.',
-    m8DrRepeated: 'قُبِض المبلغ نفسه على هذه الدفعة في اليوم نفسه. إن كانت دفعة أخرى فأكّد ذلك، وإلا فلا تسجّلها مرّة ثانية.',
-    m8DrChequeNotWritten: 'لا يوجد شيك مكتوب بهذا الرقم وبمبلغ {المبلغ} لهذه الجهة. سجّله أولاً في شاشة الشيكات.',
+    m8DrKindLaw:
+      'اسم هذا النوع منقول من التعليمات ولا يُعدَّل. يمكنك تعديل الفروع المرتبطة به.',
+    m8DrBarredNeeds:
+      'قسط هذا النوع لا يستلمه الوسيط: {النوع}. يدفعه العميل لشركة التأمين مباشرة، أو تكتب إقراراً بسبب.',
+    m8DrDeclarationNotHeld:
+      'ليس لديك صلاحية هذا الإقرار. اطلب ممّن يملكها في مكتبك أن يسجّله.',
+    m8DrPaidDirect:
+      'دفع العميل هذه الدفعة لشركة التأمين مباشرة، فلا يُقبَض عليها شيء.',
+    m8DrRepeated:
+      'قُبِض المبلغ نفسه على هذه الدفعة في اليوم نفسه. إن كانت دفعة أخرى فأكّد ذلك، وإلا فلا تسجّلها مرّة ثانية.',
+    m8DrChequeNotWritten:
+      'لا يوجد شيك مكتوب بهذا الرقم وبمبلغ {المبلغ} لهذه الجهة. سجّله أولاً في شاشة الشيكات.',
     m8DrChequeTaken: 'شيك بهذا الرقم من هذا البنك مسجَّل من قبل.',
-    m8DrChequeStep: 'لا يمكن نقل الشيك إلى هذه الحالة من حالته الآن. حدّث الصفحة وراجع حالته.',
-    m8DrChequeStepEarly: 'آخر خطوة على هذا الشيك كانت يوم {اليوم}. اكتب ذلك اليوم أو يوماً بعده.',
+    m8DrChequeStep:
+      'لا يمكن نقل الشيك إلى هذه الحالة من حالته الآن. حدّث الصفحة وراجع حالته.',
+    m8DrChequeStepEarly:
+      'آخر خطوة على هذا الشيك كانت يوم {اليوم}. اكتب ذلك اليوم أو يوماً بعده.',
     m8DrChequeReason: 'اكتب سبب إعادة الشيك كما ذكره البنك.',
-    m8DrChequeMoved: 'غيّر زميل حالة هذا الشيك قبل لحظات. حدّث الصفحة وراجع حالته.',
+    m8DrChequeMoved:
+      'غيّر زميل حالة هذا الشيك قبل لحظات. حدّث الصفحة وراجع حالته.',
     m8DrChequeDinars: 'الشيك يُسجَّل بالدينار، وهذه الفاتورة بعملة أخرى.',
     m8DrChequePayee: 'اختر لمن كُتِب الشيك: شركة تأمين واحدة أو عميل واحد.',
-    m8DrChequeMore: 'مبلغ الشيك أكبر ممّا بقي على هذه الدفعة، بعد حساب الشيكات الأخرى المستلَمة لها.',
-    m8DrHasMoney: 'قُبِض شيء على هذه الدفعة أو يوجد شيك لها، فلا تُسجَّل أنّها دُفِعت كلّها لشركة التأمين.',
-    m8DrNoInsurer: 'هذا الرصيد الافتتاحي لا يذكر شركة تأمين، فلا توجد شركة تُبلَّغ.',
-    m8DrNoticeEarly: 'موعد هذه الدفعة {اليوم}، ولا تُعدّ غير مدفوعة قبله. راجع تاريخ الإبلاغ.',
+    m8DrChequeMore:
+      'مبلغ الشيك أكبر ممّا بقي على هذه الدفعة، بعد حساب الشيكات الأخرى المستلَمة لها.',
+    m8DrNoInsurer:
+      'هذا الرصيد الافتتاحي لا يذكر شركة تأمين، فلا توجد شركة تُبلَّغ.',
+    m8DrNoticeEarly:
+      'موعد هذه الدفعة {اليوم}، ولا تُعدّ غير مدفوعة قبله. راجع تاريخ الإبلاغ.',
     m8DrCarried: 'سُجِّل من قبل أنّ المكتب تحمّل هذه الدفعة.',
     m8DrNothingOwed: 'لا شيء باقٍ على العميل في هذه الدفعة.',
     m8DrClosureAsked: 'طُلِب إقفال هذا الدين من قبل، والطلب ينتظر الموافقة.',
-    m8DrDebtCheque: 'يوجد شيك لهذه الدفعة لم يُحصَّل ولم يُعَد بعد. انتظر نتيجته قبل طلب الإقفال.',
-    m8DrDebtRefusal: 'اكتب سبب الرفض في عشرة أحرف على الأقل، ليعرف صاحب الطلب ماذا يفعل.',
-    m8DrDebtChanged: 'وصل مال أو شيك لهذا الدين بعد الطلب. ارفض الطلب، ثم اطلب إقفال ما بقي.',
+    m8DrDebtCheque:
+      'يوجد شيك لهذه الدفعة لم يُحصَّل ولم يُعَد بعد. انتظر نتيجته قبل طلب الإقفال.',
+    m8DrDebtRefusal:
+      'اكتب سبب الرفض في عشرة أحرف على الأقل، ليعرف صاحب الطلب ماذا يفعل.',
+    m8DrDebtChanged:
+      'وصل مال أو شيك لهذا الدين بعد الطلب. ارفض الطلب، ثم اطلب إقفال ما بقي.',
     m8DrClosureDecided: 'بُتَّ في هذا الطلب من قبل. حدّث الصفحة.',
     m8DrCredited: 'ما أعادته شركة التأمين عن هذا المرتجع مسجَّل من قبل.',
-    m8DrNotCredited: 'لم تُعِد شركة التأمين هذا المال بعد، فلا يوجد رصيد يبقى للعميل. سجّل أولاً ما أعادته الشركة.',
+    m8DrNotCredited:
+      'لم تُعِد شركة التأمين هذا المال بعد، فلا يوجد رصيد يبقى للعميل. سجّل أولاً ما أعادته الشركة.',
     m8DrBalanceLess: 'رصيد العميل {الموجود}. اكتب مبلغاً لا يزيد عليه.',
-    m8DrBalanceFit: 'هذه الدفعة لا تأخذ هذا المبلغ: إمّا مدفوعة أو ملغاة، أو الباقي عليها أقلّ منه.',
+    m8DrBalanceFit:
+      'هذه الدفعة لا تأخذ هذا المبلغ: إمّا مدفوعة أو ملغاة، أو الباقي عليها أقلّ منه.',
     m8DrRefundPaid: 'دُفِع هذا المرتجع للعميل كلّه من قبل.',
     m8DrRefundChanged: 'تغيّر هذا المرتجع قبل لحظات. حدّث الصفحة وراجعه.',
-    m8DrHandedEarly: 'استلم المكتب هذا المال يوم {اليوم}. اكتب ذلك اليوم أو يوماً بعده.',
-    m8DrBeforeDecision: 'قرّرت شركة التأمين يوم {اليوم}. اكتب ذلك اليوم أو يوماً بعده.',
+    m8DrHandedEarly:
+      'استلم المكتب هذا المال يوم {اليوم}. اكتب ذلك اليوم أو يوماً بعده.',
+    m8DrBeforeDecision:
+      'قرّرت شركة التأمين يوم {اليوم}. اكتب ذلك اليوم أو يوماً بعده.',
     m8DrNoDecided: 'لم تقرّر شركة التأمين مبلغاً لهذه المطالبة بعد.',
-    m8DrClaimRecorded: 'سُجِّل من قبل كيف ذهب مال هذه المطالبة. حدّث الصفحة.',
-    m8DrClaimNotHeld: 'لا يوجد عند المكتب مال لهذه المطالبة: لم يُستلَم، أو سُلِّم من قبل.',
-    m8DrTransferBeforeCollection: 'يوم التحويل قبل يوم قبض الدفعة من العميل. راجع التاريخ.',
-    m8DrTransferReferenceTaken: 'هذا المرجع مسجَّل على تحويل آخر لشركة التأمين نفسها. اكتب مرجع هذا التحويل كما في كشف البنك.',
-    m8DrTransferAlreadySent: 'وُرِّد كل ما لشركة التأمين من هذه الدفعة من قبل. لا شيء باقٍ ليُحوَّل.',
-    m8DrTransferUnknownInstalment: 'إحدى الدفعات المختارة لم تعد تنتظر التوريد. حدّث الصفحة واختر من جديد.',
-    m8DrTransferOneInsurer: 'التحويل الواحد لشركة تأمين واحدة. اختر دفعات شركة واحدة فقط.',
-    m8DrTransferOneType: 'سند الصرف الواحد لنوع واحد من التأمين. سجّل دفعات تأمين الحياة في تحويل، ودفعات التأمينات العامة في تحويل آخر.',
-    m7DrClaimNeedsMoneyRoute: 'حدّد كيف يصل المبلغ إلى العميل: عبر المكتب، أم من الشركة إليه مباشرة.',
-    drOpeningAlreadyRecorded: 'هذا الرصيد مسجَّل من قبل: العميل نفسه والمبلغ والتاريخ والرقم القديم. لا يُسجَّل مرتين.',
-    drOpeningNoPaper: 'الرصيد الافتتاحي ليس فاتورة صدرت من النظام، فلا ورقة له هنا. استعمل ورقته القديمة.',
-    drLossPeriodNeedsUnit: 'اكتب مدة التبليغ عن الخسارة ووحدتها معاً: الرقم، ثم ساعات أو أيام أو أيام عمل.',
-    drLifeInsuredPersonsOnly: 'المؤمَّن عليه يُسجَّل في تأمين الأشخاص فقط. احذفه من هذه الوثيقة.',
-    drPolicyMissingContent: 'ينقص الوثيقة {العدد} من بيانات العقد. أكملها، أو اكتب سبب الإصدار من دونها ({الأدنى} أحرف على الأقل).',
-    drPolicySimilar: 'توجد وثائق مشابهة لهذه الوثيقة ({العدد}). راجعها، ثم اكتب سبب الإصدار ({الأدنى} أحرف على الأقل).',
-    drPolicyExactDuplicate: 'هذه الوثيقة مسجَّلة من قبل بكل بياناتها: العميل والشركة والفرع والرقم والتاريخان والقسط. لا تُصدَر مرتين.',
-    drPolicyPremiumZero: 'لا تُصدَر وثيقة بقسط صفر. أدخل القسط كما في وثيقة الشركة.',
-    drPolicyPeriodRequired: 'أدخل تاريخ بداية الوثيقة وتاريخ نهايتها. من دون تاريخ النهاية لا تظهر الوثيقة للتجديد.',
-    drBeneficiaryOwnEndorsement: 'يتغيّر المستفيد بملحق نوعه «تغيير المستفيد» فقط. اختر هذا النوع، أو احذف أسماء المستفيدين.',
+    m8DrClaimNotHeld:
+      'لا يوجد عند المكتب مال لهذه المطالبة: لم يُستلَم، أو سُلِّم من قبل.',
+    m8DrTransferBeforeCollection:
+      'يوم التحويل قبل يوم قبض الدفعة من العميل. راجع التاريخ.',
+    m8DrTransferReferenceTaken:
+      'هذا المرجع مسجَّل على تحويل آخر لشركة التأمين نفسها. اكتب مرجع هذا التحويل كما في كشف البنك.',
+    m8DrTransferAlreadySent:
+      'وُرِّد كل ما لشركة التأمين من هذه الدفعة من قبل. لا شيء باقٍ ليُحوَّل.',
+    m8DrTransferUnknownInstalment:
+      'إحدى الدفعات المختارة لم تعد تنتظر التوريد. حدّث الصفحة واختر من جديد.',
+    m8DrTransferOneInsurer:
+      'التحويل الواحد لشركة تأمين واحدة. اختر دفعات شركة واحدة فقط.',
+    m8DrTransferOneType:
+      'سند الصرف الواحد لنوع واحد من التأمين. سجّل دفعات تأمين الحياة في تحويل، ودفعات التأمينات العامة في تحويل آخر.',
+    m7DrClaimNeedsMoneyRoute:
+      'حدّد كيف يصل المبلغ إلى العميل: عبر المكتب، أم من الشركة إليه مباشرة.',
+    drOpeningAlreadyRecorded:
+      'هذا الرصيد مسجَّل من قبل: العميل نفسه والمبلغ والتاريخ والرقم القديم. لا يُسجَّل مرتين.',
+    drOpeningNoPaper:
+      'الرصيد الافتتاحي ليس فاتورة صدرت من النظام، فلا ورقة له هنا. استعمل ورقته القديمة.',
+    drLossPeriodNeedsUnit:
+      'اكتب مدة التبليغ عن الخسارة ووحدتها معاً: الرقم، ثم ساعات أو أيام أو أيام عمل.',
+    drLifeInsuredPersonsOnly:
+      'المؤمَّن عليه يُسجَّل في تأمين الأشخاص فقط. احذفه من هذه الوثيقة.',
+    drPolicyMissingContent:
+      'ينقص الوثيقة {العدد} من بيانات العقد. أكملها، أو اكتب سبب الإصدار من دونها ({الأدنى} أحرف على الأقل).',
+    drPolicySimilar:
+      'توجد وثائق مشابهة لهذه الوثيقة ({العدد}). راجعها، ثم اكتب سبب الإصدار ({الأدنى} أحرف على الأقل).',
+    drPolicyExactDuplicate:
+      'هذه الوثيقة مسجَّلة من قبل بكل بياناتها: العميل والشركة والفرع والرقم والتاريخان والقسط. لا تُصدَر مرتين.',
+    drPolicyPremiumZero:
+      'لا تُصدَر وثيقة بقسط صفر. أدخل القسط كما في وثيقة الشركة.',
+    drPolicyPeriodRequired:
+      'أدخل تاريخ بداية الوثيقة وتاريخ نهايتها. من دون تاريخ النهاية لا تظهر الوثيقة للتجديد.',
+    drBeneficiaryOwnEndorsement:
+      'يتغيّر المستفيد بملحق نوعه «تغيير المستفيد» فقط. اختر هذا النوع، أو احذف أسماء المستفيدين.',
     drBeneficiaryNeedsNew: 'اكتب اسم المستفيد الجديد.',
-    drLifeBeneficiaryNotice: 'تغيير المستفيد في تأمين الحياة يحتاج إشعاراً خطياً. ارفع الإشعار أولاً.',
+    drLifeBeneficiaryNotice:
+      'تغيير المستفيد في تأمين الحياة يحتاج إشعاراً خطياً. ارفع الإشعار أولاً.',
     drShareBeneficiaryOnly: 'الحصة تُكتب للمستفيد فقط.',
-    drBeneficiaryShareAllOrNone: 'اكتب حصة لكل مستفيد، أو لا تكتب حصة لأي منهم.',
+    drBeneficiaryShareAllOrNone:
+      'اكتب حصة لكل مستفيد، أو لا تكتب حصة لأي منهم.',
     drBeneficiarySharesNotHundred: 'مجموع حصص المستفيدين يجب أن يكون 100.',
-    drOpeningDueNotPast: 'الرصيد الافتتاحي لدين قديم، فتاريخ استحقاقه قبل اليوم. الدين الجديد يُسجَّل بفاتورة.',
+    drOpeningDueNotPast:
+      'الرصيد الافتتاحي لدين قديم، فتاريخ استحقاقه قبل اليوم. الدين الجديد يُسجَّل بفاتورة.',
     drOpeningAmountZero: 'أدخل مبلغاً أكبر من صفر.',
-    drPaperNotUploadedOrFiled: 'هذه الورقة غير مرفوعة، أو أُرفقت من قبل. اخترها وارفعها مرة أخرى.',
-    drCustomerPaperKindAlreadyRecorded: 'غيَّر شخص آخر نوع هذه الورقة قبلك. حدِّث الصفحة وانظر ما سُجِّل.',
-    m7SystemAccountIsNotAPerson: 'هذا حساب النظام للمهام التلقائية وليس موظفاً. لا يُعطى دوراً ولا يُشغَّل ولا يُربط بأحد.',
-    drInstalmentNeeded: 'هذه الفاتورة تُدفع على دفعات. اختر الدفعة التي تسجّل عليها.',
-    drInstalmentNotOnInvoice: 'هذه الدفعة ليست من دفعات هذه الفاتورة. أعد فتح الفاتورة واختر الدفعة منها.',
-    drInstalmentAmountNotPositive: 'لكل دفعة مبلغ أكبر من صفر. اكتب مبلغ الدفعة أو احذفها.',
-    drInstalmentsDoNotAddUp: 'مجموع الدفعات {المجموع} والفاتورة {الفاتورة}. عدّل الدفعات حتى يتساويا بالفلس.',
-    drInstalmentDatesNotInOrder: 'كل دفعة تستحق بعد التي قبلها. رتّب تواريخ الدفعات.',
-    drCompulsoryMotorSplit: 'التأمين الإلزامي للمركبات يُدفع مرة واحدة. إن قسمته على دفعات فاكتب السبب، {الأدنى} أحرف على الأقل.',
-    drDinarHasNoRate: 'المبلغ المقبوض بالدينار لا سعر صرف له. امسح السعر وتاريخه ومصدره، أو اختر العملة التي دُفع بها.',
-    drForeignPaymentNeedsRate: 'المبلغ المقبوض بعملة غير الدينار يحتاج سعر الصرف وتاريخه ومصدره. أكمل الثلاثة.',
+    drPaperNotUploadedOrFiled:
+      'هذه الورقة غير مرفوعة، أو أُرفقت من قبل. اخترها وارفعها مرة أخرى.',
+    drCustomerPaperKindAlreadyRecorded:
+      'غيَّر شخص آخر نوع هذه الورقة قبلك. حدِّث الصفحة وانظر ما سُجِّل.',
+    m7SystemAccountIsNotAPerson:
+      'هذا حساب النظام للمهام التلقائية وليس موظفاً. لا يُعطى دوراً ولا يُشغَّل ولا يُربط بأحد.',
+    drInstalmentNeeded:
+      'هذه الفاتورة تُدفع على دفعات. اختر الدفعة التي تسجّل عليها.',
+    drInstalmentNotOnInvoice:
+      'هذه الدفعة ليست من دفعات هذه الفاتورة. أعد فتح الفاتورة واختر الدفعة منها.',
+    drInstalmentAmountNotPositive:
+      'لكل دفعة مبلغ أكبر من صفر. اكتب مبلغ الدفعة أو احذفها.',
+    drInstalmentsDoNotAddUp:
+      'مجموع الدفعات {المجموع} والفاتورة {الفاتورة}. عدّل الدفعات حتى يتساويا بالفلس.',
+    drInstalmentDatesNotInOrder:
+      'كل دفعة تستحق بعد التي قبلها. رتّب تواريخ الدفعات.',
+    drCompulsoryMotorSplit:
+      'التأمين الإلزامي للمركبات يُدفع مرة واحدة. إن قسمته على دفعات فاكتب السبب، {الأدنى} أحرف على الأقل.',
+    drDinarHasNoRate:
+      'المبلغ المقبوض بالدينار لا سعر صرف له. امسح السعر وتاريخه ومصدره، أو اختر العملة التي دُفع بها.',
+    drForeignPaymentNeedsRate:
+      'المبلغ المقبوض بعملة غير الدينار يحتاج سعر الصرف وتاريخه ومصدره. أكمل الثلاثة.',
     drRateDayNotValid: 'تاريخ سعر الصرف يومٌ مضى أو اليوم. صحّح التاريخ.',
-    drPaymentInInvoiceCurrency: 'هذه الفاتورة ليست بالدينار، فتُدفع بعملتها. اختر عملة الفاتورة.',
-    drPaymentCurrencyNotOffered: 'هذه العملة ليست في قائمة العملات. اختر عملة من القائمة.',
-    drReceiptReferenceTaken: 'سُجّل على هذه الدفعة سند قبض بالرقم المرجعي نفسه وبمبلغ أو طريقة مختلفة. راجع السند المسجَّل، أو اكتب الرقم المرجعي للسند الجديد.',
-    drRemittanceWaitsForDifference: 'على هذه الدفعة فرقٌ مفتوح مع كشف شركة التأمين. أغلق الفرق من شاشة التسوية ثم سجّل التوريد.',
-    drInvoiceIsCancelled: 'هذه الفاتورة ملغاة، فلا يُسجَّل عليها قبض ولا تُلغى مرة ثانية. افتح الفاتورة التي حلّت محلّها.',
-    drInvoiceHasMoneyOnIt: 'قُبض مبلغ على هذه الفاتورة، فلا تُلغى. ما دُفع يُعاد إلى العميل بحركة ردّ مستقلة.',
-    drPrivacyAlreadyTold: 'هذا العميل مسجَّل أنه أُبلِغ بهذا الإشعار، أو يُرسَل إليه الآن. أعد فتح القائمة.',
+    drPaymentInInvoiceCurrency:
+      'هذه الفاتورة ليست بالدينار، فتُدفع بعملتها. اختر عملة الفاتورة.',
+    drPaymentCurrencyNotOffered:
+      'هذه العملة ليست في قائمة العملات. اختر عملة من القائمة.',
+    drReceiptReferenceTaken:
+      'سُجّل على هذه الدفعة سند قبض بالرقم المرجعي نفسه وبمبلغ أو طريقة مختلفة. راجع السند المسجَّل، أو اكتب الرقم المرجعي للسند الجديد.',
+    drRemittanceWaitsForDifference:
+      'على هذه الدفعة فرقٌ مفتوح مع كشف شركة التأمين. أغلق الفرق من شاشة التسوية ثم سجّل التوريد.',
+    drInvoiceIsCancelled:
+      'هذه الفاتورة ملغاة، فلا يُسجَّل عليها قبض ولا تُلغى مرة ثانية. افتح الفاتورة التي حلّت محلّها.',
+    drInvoiceHasMoneyOnIt:
+      'قُبض مبلغ على هذه الفاتورة، فلا تُلغى. ما دُفع يُعاد إلى العميل بحركة ردّ مستقلة.',
+    drPrivacyAlreadyTold:
+      'هذا العميل مسجَّل أنه أُبلِغ بهذا الإشعار، أو يُرسَل إليه الآن. أعد فتح القائمة.',
     drPrivacyToldDay: 'يوم الإبلاغ يكون بين يوم نشر الإشعار واليوم.',
     drCustomerLinkNotUsable:
       'هذا الرابط لا يعمل. اطلب من المكتب رابطاً جديداً.',
@@ -1028,8 +1101,6 @@ export const ERRORS = {
       'هذا الملحق ينتظر اعتماد المبلغ المرتجَع. اعتمده من شاشة المبالغ المرتجعة أولاً.',
     drEndorsementPeriodUnusable:
       'مدّة الوثيقة (من تاريخ البدء إلى الانتهاء) صفر أو غير مسجَّلة، فلا يُحسَب قسطُ إلغاءٍ مُرتجَع. سجّل تاريخَي الوثيقة أولاً.',
-    drEndorsementNoQuotedRate:
-      'عرضُ هذه الوثيقة لم يحمل نسبة عمولة، فلا يُحسَب ردُّ العمولة آلياً. سجّل النسبة على العرض أولاً.',
     drEndorsementRefundNeedsApproval:
       'على هذا الملحق قسطٌ مُرتجَع بلغ حدَّ الاعتماد ولم يُعتمَد. يعتمده شخص ثانٍ من شاشة المبالغ المرتجعة، ثم يُطبَّق الملحق.',
     drEndpointWithNoApi:
@@ -1083,8 +1154,7 @@ export const ERRORS = {
       'أعمال هذا الموظف المفتوحة أكثر من {الأقصى} في نوع واحد. اتصل بمزوّد النظام ليسلّمها على دفعات.',
     drLeavingNothingOpen:
       'لا أعمال مفتوحة باسم هذا الموظف. حدّث الصفحة، فربما سُلِّمت من قبل.',
-    drLeavingRecipientNotActive:
-      'اختر زميلاً آخر حسابه فعّال ليستلم الأعمال.',
+    drLeavingRecipientNotActive: 'اختر زميلاً آخر حسابه فعّال ليستلم الأعمال.',
     drLeavingNoAccount:
       'ليس لهذا الموظف حساب في النظام، فلا أعمال باسمه تُسلَّم.',
     drDpoRecordEnded:
@@ -1115,8 +1185,7 @@ export const ERRORS = {
       'أحد الفروع المختارة ليس على ترخيص مكتبك. احذفه من الاختيار، ثم احفظ.',
     drVacancyNeedsLines:
       'اختر فروع التأمين التي كان المركز مسؤولاً عنها، فالبديل يُحتسب للفروع نفسها فقط.',
-    drYearlyDeclarationNeedsANote:
-      'اكتب ما هو العمل أو الحصّة وأين.',
+    drYearlyDeclarationNeedsANote: 'اكتب ما هو العمل أو الحصّة وأين.',
     drExamResultNeedsApplicationDate:
       'اكتب تاريخ تقديم طلب الامتحان، فمنه تُحسب مدة الإعادة.',
     drExamExemptionNeedsGroundAndPaper:
@@ -1129,12 +1198,10 @@ export const ERRORS = {
       'هذا الشخص ترك العمل في المكتب. اختر من لا يزال يعمل فيه.',
     drStaffEntryAlreadyWithdrawn:
       'هذا البند سُحب من قبل. حدّث الصفحة لترى الملف كما هو الآن.',
-    drStaffDatesOutOfOrder:
-      'تاريخ النهاية قبل تاريخ البداية. صحّح التاريخين.',
+    drStaffDatesOutOfOrder: 'تاريخ النهاية قبل تاريخ البداية. صحّح التاريخين.',
     drStaffPaperNotYoursToAttach:
       'هذه الورقة مرفقة بسجل آخر أو رفعها غيرك. ارفع الملف من جديد، ثم احفظ.',
-    drStaffPaperFileRequired:
-      'اختر ملف الورقة، ثم احفظ.',
+    drStaffPaperFileRequired: 'اختر ملف الورقة، ثم احفظ.',
     drProductReferenceLineNotOffered:
       'هذا الفرع ليس من فروع التأمين المسجَّلة لهذه الشركة عندك. أضف الفرع للشركة أولاً.',
     drCapitalNotRecorded:
@@ -1340,12 +1407,8 @@ export const ERRORS = {
       'الرسوم لا تكون بالسالب. اكتبها صفراً إن لم تكن على هذه الفاتورة رسوم.',
     drInvoiceFilterPolicyOrCustomer:
       'صفِّ الفواتير بالوثيقة أو بالعميل، لا بالاثنين — هما سؤالان مختلفان. أزل أحد المرشِّحين.',
-    drInvoiceNoCommissionRate:
-      'لا نسبة عمولة لهذه الوثيقة. سجّل اتفاق عمولة على جدول النسب، أو سجّل النسبة على العرض.',
     drInvoiceNoPolicyToRemit:
       'هذه الفاتورة غير مرتبطة بوثيقة، فلا شركة تأمين تُورَّد إليها. اقرأ الفاتورة.',
-    drInvoicePlacedRateOutOfRange:
-      'نسبة العمولة المسجَّلة على التغطية خارج المدى المسموح، فلا تُركَّب الفاتورة. صحّح النسبة على العرض أو على الاتفاق.',
     drInvoicePolicyNoPremium:
       'لم يُسجَّل قسط مُصدَر على هذه الوثيقة، والفاتورة تُبنى على القسط. سجّل الإصدار أولاً.',
     drInvoicePolicyNotFound:
@@ -1481,15 +1544,13 @@ export const ERRORS = {
       'ترخيص المكتب ليس موقوفاً ولا ملغى، فلا عقد يحتاج ترتيباً.',
     drWindDownNotOnList:
       'هذه الوثيقة ليست من العقود المبرمة قبل وقف الترخيص أو إلغائه.',
-    drWindDownBrokerName:
-      'اكتب اسم الوسيط المرخّص الذي سيتابع هذا العقد.',
+    drWindDownBrokerName: 'اكتب اسم الوسيط المرخّص الذي سيتابع هذا العقد.',
     // Module 15 part 3 — written by the engineer; each says what happened and what to do next.
     drAmlFileTooLarge:
       'الملف أكبر من 2 ميغابايت، وهو أقصى حجم لورقة محفوظة. اختر ملفاً أصغر.',
     drAmlFileNotPdfOrImage:
       'الورقة يجب أن تكون ملف PDF أو صورة. يُقرأ الملف من محتواه لا من اسمه.',
-    drAmlDateInFuture:
-      'هذا التاريخ لم يأتِ بعد. سجّل ما حصل فعلاً.',
+    drAmlDateInFuture: 'هذا التاريخ لم يأتِ بعد. سجّل ما حصل فعلاً.',
     drAmlOfficerUserUnknown:
       'الشخص المختار ليس مستخدماً فعّالاً في مكتبك. اختر شخصاً آخر.',
     drAmlOfficerAlreadyInPost:
@@ -1502,20 +1563,16 @@ export const ERRORS = {
       'غيّر شخص آخر هذه التسمية بعد أن فتحتها، فلم يُحفَظ شيء مما أدخلته. أغلق النافذة وافتحها من جديد لترى التغيير.',
     drAmlOfficerAlreadyEnded:
       'انتهت هذه التسمية من قبل، وتاريخ انتهائها لا يُغيَّر بعد تسجيله.',
-    drAmlOfficerEndBeforeStart:
-      'تاريخ الانتهاء قبل تاريخ بدء هذه التسمية.',
+    drAmlOfficerEndBeforeStart: 'تاريخ الانتهاء قبل تاريخ بدء هذه التسمية.',
     drAmlOfficerEndFactsNeedEnd:
       'هذا الشخص ما زال في منصبه. بيانات إنهاء الخدمة تُسجَّل بعد تسجيل تاريخ انتهاء التسمية.',
     drAmlAssessmentFileRequired:
       'أرفق ملف التقرير. لا يُسجَّل تقرير تقييم المخاطر بلا ملفه.',
-    drAmlAssessmentPeriodOrder:
-      'نهاية الفترة قبل بدايتها. صحّح التاريخين.',
-    drAmlAssessmentSubmittedEarly:
-      'تاريخ التقديم قبل تاريخ اعتماد التقرير.',
+    drAmlAssessmentPeriodOrder: 'نهاية الفترة قبل بدايتها. صحّح التاريخين.',
+    drAmlAssessmentSubmittedEarly: 'تاريخ التقديم قبل تاريخ اعتماد التقرير.',
     drAmlAssessmentAlreadySubmitted:
       'سُجِّل تاريخ تقديم هذا التقرير من قبل. حدّث الصفحة لتراه.',
-    drSuspicionNeedsDescription:
-      'اكتب ما رأيته بعشرة أحرف على الأقل.',
+    drSuspicionNeedsDescription: 'اكتب ما رأيته بعشرة أحرف على الأقل.',
     drSuspicionCustomerUnknown:
       'لم يُعثَر على العميل المختار. اختره من جديد، أو اكتب الاسم في الخانة التي تليه.',
     drSuspicionFiledNeedsReason:
@@ -1524,8 +1581,7 @@ export const ERRORS = {
       'سُجِّل قرار في هذا البلاغ من قبل. أغلق النافذة وافتح البلاغ من جديد لتقرأه.',
     drSuspicionNotDecidedToNotify:
       'يُسجَّل إخطار الوحدة في بلاغ قُرِّر إخطارها به. سجّل القرار أولاً.',
-    drSuspicionNoticeNeedsHow:
-      'اكتب كيف أُخطِرت الوحدة ومن أخطرها.',
+    drSuspicionNoticeNeedsHow: 'اكتب كيف أُخطِرت الوحدة ومن أخطرها.',
     drSuspicionNoticeInFuture:
       'هذا الوقت لم يأتِ بعد. سجّل متى أُخطِرت الوحدة فعلاً.',
     drSuspicionNoticeAlreadyRecorded:
@@ -1536,26 +1592,22 @@ export const ERRORS = {
       'اكتب سبب عدم فحص هذا العميل في عشرة أحرف على الأقل.',
     drScreeningCoverageNoFile:
       'لا ملف «اعرف عميلك» لهذا العميل بعد. افتح الملف أولاً، فالفحص يُسجَّل عليه.',
-    drNationalListFileRequired:
-      'اختر ملف القائمة.',
+    drNationalListFileRequired: 'اختر ملف القائمة.',
     drNationalListFileTooLarge:
       'الملف أكبر من 2 ميغابايت، وهو أقصى حجم لملف القائمة.',
     drNationalListFileNotReadable:
       'الملف ليس جدولاً نصّياً. احفظ القائمة بصيغة CSV (UTF-8) واختره من جديد.',
     drNationalListFileNoNames:
       'لم يُقرأ أيّ اسم من الملف. الأسماء تكون في العمود الأول، أو في عمودٍ عنوانه «الاسم».',
-    drNationalListIssueDateFuture:
-      'تاريخ صدور القائمة لا يكون بعد اليوم.',
+    drNationalListIssueDateFuture: 'تاريخ صدور القائمة لا يكون بعد اليوم.',
     drNationalListNotAwaiting:
       'هذا الاستيراد لا ينتظر النشر: نُشِر من قبل أو استُبدِل أو رُفِض.',
     drPepYesNeedsWhoAndWhere:
       'جواب «نعم» يحتاج: من يشغل المنصب أو شغله، وأين، وهل يشغله الآن أم شغله من قبل.',
-    drPepDateInFuture:
-      'تاريخ سؤال العميل لا يكون بعد اليوم.',
+    drPepDateInFuture: 'تاريخ سؤال العميل لا يكون بعد اليوم.',
     drRiskReviewBeyondTwoYears:
       'موعد المراجعة القادمة لا يتجاوز سنتين من اليوم.',
-    drRiskReviewNextInPast:
-      'موعد المراجعة القادمة يكون بعد اليوم.',
+    drRiskReviewNextInPast: 'موعد المراجعة القادمة يكون بعد اليوم.',
     drRiskReviewNoRating:
       'لا درجة مخاطر لهذا الملف بعد. تُحدَّد أول درجة حين يُفحَص العميل.',
     drClaimReopenNeedsReason:
@@ -1928,8 +1980,7 @@ export const ERRORS = {
       'كتبتَ صلة المشتكي بالعميل أو وسيلة الاتصال به دون اسمه. اكتب اسم المشتكي، أو اترك الخانات الثلاث فارغة إن كان العميل نفسه هو المشتكي.',
     drComplaintLevelNotHigher:
       'الشكوى وصلت هذا المستوى أو أعلى منه. تُنقَل إلى مستوى أعلى فقط.',
-    drComplaintLevelMoveFuture:
-      'تاريخ النقل لم يأتِ بعد. سجِّل ما حدث فعلاً.',
+    drComplaintLevelMoveFuture: 'تاريخ النقل لم يأتِ بعد. سجِّل ما حدث فعلاً.',
     drComplaintLevelMoveBefore:
       'تاريخ النقل قبل تاريخ تسجيل الشكوى. صحِّح التاريخ.',
     drComplaintLevelMovePaper:
@@ -1944,16 +1995,13 @@ export const ERRORS = {
       'اكتب سبب نقل الطلب إلى موظف آخر، عشرة أحرف على الأقل.',
     drServiceRequestChanged:
       'نقل شخص آخر هذا الطلب بعد أن فتحتَه، فلم يُحفَظ شيء مما كتبت. افتحه من جديد لترى عند مَن هو.',
-    drRegulatoryDateInFuture:
-      'هذا التاريخ لم يأتِ بعد. سجِّل ما حدث فعلاً.',
-    drRegulatoryYearOutOfRange:
-      'اختر سنة بين 2000 والسنة القادمة.',
+    drRegulatoryDateInFuture: 'هذا التاريخ لم يأتِ بعد. سجِّل ما حدث فعلاً.',
+    drRegulatoryYearOutOfRange: 'اختر سنة بين 2000 والسنة القادمة.',
     drTrainingCourseNotOver:
       'تُسجَّل الدورة بعد أن تنتهي، فساعاتها تُحسب في يومها الأخير. اختر تاريخ انتهاء مضى.',
     drTrainingCourseDatesOrder:
       'تاريخ انتهاء الدورة قبل تاريخ بدايتها. صحِّح أحد التاريخين.',
-    drTrainingCourseHours:
-      'اكتب عدد ساعات الدورة، أكثر من صفر.',
+    drTrainingCourseHours: 'اكتب عدد ساعات الدورة، أكثر من صفر.',
     drTrainingEmployeeUnknown:
       'هذا الشخص ليس في سجلّ موظفي المكتب. اختر موظفاً من القائمة.',
     drTrainingCourseWithdrawn:
@@ -1972,8 +2020,7 @@ export const ERRORS = {
       'تاريخ إعلام البنك المركزي قبل تاريخ علم المكتب بالمخالفة. صحِّح أحد التاريخين.',
     drInsurerViolationAlreadyReported:
       'تاريخ إعلام البنك المركزي مسجَّل لهذه المخالفة من قبل، فلم يتغيّر شيء.',
-    drDailyReportDayNotOver:
-      'التقرير ليومٍ انتهى. اختر أمس أو يوماً قبله.',
+    drDailyReportDayNotOver: 'التقرير ليومٍ انتهى. اختر أمس أو يوماً قبله.',
   },
 
   EN: {
@@ -2313,8 +2360,6 @@ export const ERRORS = {
       'The effective-from date is not a day that exists. Pick it from the date control.',
     drCommissionEntryNotOutstanding:
       "Only an outstanding commission entry takes a manual override. Read the entry's status on the commission statement.",
-    drCommissionEntryWasReversed:
-      'This entry has been reversed, and a reversed entry is not reconciled. Read the reversing entry beside it.',
     drCommissionGovernedRateOutOfRange:
       'The rate the agreement governs is outside the permitted range, so the entry cannot be composed. Correct the rate on the agreement.',
     drCommissionLineNotInCatalogue:
@@ -2327,22 +2372,14 @@ export const ERRORS = {
       'The override amount is larger than the premium. Check the amount.',
     drCommissionOverrideNegative:
       'The override amount cannot be negative. Enter the correct commission amount.',
-    drCommissionOverridePendingBlocks:
-      'A manual override is pending on this entry. Approve or reject it, then reconcile the entry.',
     drCommissionPolicyHasNoPremium:
       'No issued premium is recorded on this policy, and commission is calculated on the premium. Record the issuance first.',
     drCommissionRateOutOfRange:
       'The commission rate is outside the permitted range; the maximum is {الأعلى}%. Enter the rate as the agreement states it.',
-    drCommissionReversalBlocks:
-      'A commission reversal arising from a policy endorsement stands on this entry. Resolve it first, then reconcile.',
-    drCommissionStatementMismatch:
-      "The insurer's statement amount does not match the recorded commission. Raise the difference as a reconciliation exception — a difference is never written off here.",
     drCommissionSupersedingTooEarly:
       'The open agreement for this insurer and line started after the date entered, and a superseding rate cannot start before the one it replaces. Choose a date that is not earlier.',
     drCommissionVatRateOutOfRange:
       'The sales-tax rate is outside the permitted range; the maximum is {الأعلى}%. Check the rate.',
-    drCommissionWouldExceedPremium:
-      'The calculated commission is larger than the premium. Check the rate on the agreement.',
     drCompanyAdminGrantsUnknown:
       "The company administrator's grant set names codes the catalogue does not contain, so the company was not registered. Check the grant set.",
     drCompanyInviteIsOperators:
@@ -2411,124 +2448,224 @@ export const ERRORS = {
       "Date of birth and passport number are an individual customer's fields, and this customer is a company. They sit on the company's owner records — correct them there.",
     drCustomerIdentifiersNothingToFix:
       'Nothing was entered to correct. Enter the date of birth, the nationality or the passport number.',
-    m7DrRemittanceNeedsWhole: 'The customer has not paid this instalment in full yet. Record what is left of it first, then record sending it to the company.',
-    m8DrTotalNotThree: 'The invoice total is not the premium, the tax and the fees together. Check the three amounts and try again.',
-    m8DrInstalmentsCannotShare: 'The premium, the tax and the fees cannot be shared over these instalments as their amounts stand. Change the instalment amounts and try again.',
-    m8DrTransferDayToCome: 'The day of the transfer has not come yet. Write the day the money actually left.',
-    m8DrWaitsCheque: 'A cheque for this instalment is neither collected nor returned yet, and with this amount it would be paid twice. Record the cheque as returned first, or wait until the bank collects it.',
-    m8DrChequeNoPayment: 'The payment this cheque was written for is not recorded yet. Record it first: a remittance to an insurer, a refund, or claim money.',
-    m8DrChequePaid: 'A payment is recorded by this cheque, so it is not voided.',
+    m7DrRemittanceNeedsWhole:
+      'The customer has not paid this instalment in full yet. Record what is left of it first, then record sending it to the company.',
+    m8DrTotalNotThree:
+      'The invoice total is not the premium, the tax and the fees together. Check the three amounts and try again.',
+    m8DrInstalmentsCannotShare:
+      'The premium, the tax and the fees cannot be shared over these instalments as their amounts stand. Change the instalment amounts and try again.',
+    m8DrTransferDayToCome:
+      'The day of the transfer has not come yet. Write the day the money actually left.',
+    m8DrWaitsCheque:
+      'A cheque for this instalment is neither collected nor returned yet, and with this amount it would be paid twice. Record the cheque as returned first, or wait until the bank collects it.',
+    m8DrChequeNoPayment:
+      'The payment this cheque was written for is not recorded yet. Record it first: a remittance to an insurer, a refund, or claim money.',
+    m8DrChequePaid:
+      'A payment is recorded by this cheque, so it is not voided.',
     m8DrChequeVoidReason: 'Write why the cheque was voided.',
-    m8DrInstalmentChanged: 'This instalment changed a moment ago: its invoice was cancelled, or the customer paid the insurer. Refresh the page and check it.',
-    m8DrMoneyRepeated: 'The same amount is recorded on the same day already. If it is another movement, confirm that; if not, do not record it again.',
-    m8DrInsurerCheque: 'A post-dated cheque is not money yet. Record the amount on the day the bank collects it.',
-    m8DrBalanceDinars: 'The customer’s balance is in dinars, and this invoice is in another currency.',
-    m8DrDayToCome: 'This day has not come yet. Write the day the money actually moved.',
-    m8DrIban: 'This IBAN is not correct. Copy it as the bank statement shows it.',
-    m8DrTrustOpen: 'A trust account is already open for this type of insurance. Close it first, then record the new one.',
-    m8DrTrustCloseEarly: 'The closing day is before the day the account was opened. Check the date.',
+    m8DrInstalmentChanged:
+      'This instalment changed a moment ago: its invoice was cancelled, or the customer paid the insurer. Refresh the page and check it.',
+    m8DrMoneyRepeated:
+      'The same amount is recorded on the same day already. If it is another movement, confirm that; if not, do not record it again.',
+    m8DrInsurerCheque:
+      'A post-dated cheque is not money yet. Record the amount on the day the bank collects it.',
+    m8DrBalanceDinars:
+      'The customer’s balance is in dinars, and this invoice is in another currency.',
+    m8DrDayToCome:
+      'This day has not come yet. Write the day the money actually moved.',
+    m8DrIban:
+      'This IBAN is not correct. Copy it as the bank statement shows it.',
+    m8DrTrustOpen:
+      'A trust account is already open for this type of insurance. Close it first, then record the new one.',
+    m8DrTrustCloseEarly:
+      'The closing day is before the day the account was opened. Check the date.',
     m8DrTrustClosed: 'This account is closed already.',
-    m8DrTrustNone: 'No trust account is open for this type of insurance. Record it first on the trust account screen.',
-    m8DrTrustHoldsLess: 'Only {الموجود} of this money is in the trust account; the rest is other people’s. Write an amount that is not more than it.',
-    m8DrStPeriod: 'The statement’s last day is before its first. Check the two dates.',
-    m8DrStLinesNeeded: 'A PDF or a picture is kept, but its lines are not read. Type the lines in the table, then save.',
-    m8DrStLineOutside: 'Line {السطر} is dated outside the statement’s days. Check its date or the statement’s days.',
-    m8DrStNotAddUp: 'The opening balance and the lines come to {المحسوب}, and the closing balance written is {المكتوب}. Check the lines and the two balances.',
-    m8DrStDaysKept: 'A statement of this account is kept from {من} to {إلى}, and its days overlap this one.',
-    m8DrStTaken: 'This line, or one of the papers chosen, is matched already. Refresh the page and choose from what is left.',
-    m8DrStAmounts: 'The papers come to {السندات} and the line is {السطر}. Choose papers that come to the line.',
-    m8DrDiffReason: 'A difference is open on this line. Write why these papers are the line.',
+    m8DrTrustNone:
+      'No trust account is open for this type of insurance. Record it first on the trust account screen.',
+    m8DrTrustHoldsLess:
+      'Only {الموجود} of this money is in the trust account; the rest is other people’s. Write an amount that is not more than it.',
+    m8DrStPeriod:
+      'The statement’s last day is before its first. Check the two dates.',
+    m8DrStLinesNeeded:
+      'A PDF or a picture is kept, but its lines are not read. Type the lines in the table, then save.',
+    m8DrStLineOutside:
+      'Line {السطر} is dated outside the statement’s days. Check its date or the statement’s days.',
+    m8DrStNotAddUp:
+      'The opening balance and the lines come to {المحسوب}, and the closing balance written is {المكتوب}. Check the lines and the two balances.',
+    m8DrStDaysKept:
+      'A statement of this account is kept from {من} to {إلى}, and its days overlap this one.',
+    m8DrStTaken:
+      'This line, or one of the papers chosen, is matched already. Refresh the page and choose from what is left.',
+    m8DrStAmounts:
+      'The papers come to {السندات} and the line is {السطر}. Choose papers that come to the line.',
+    m8DrDiffReason:
+      'A difference is open on this line. Write why these papers are the line.',
     m8DrDiffClosed: 'This difference is closed already.',
-    m8DrStUnreadable: 'This file could not be read. Upload the bank statement as Excel or CSV, or type the lines yourself.',
-    m8DrStHeadings: 'The date and amount columns were not found in the file. Make sure the row of headings is in it, or type the lines yourself.',
-    m8DrStLineBad: 'Line {السطر} has no date or no amount that can be read. Correct it and try again.',
+    m8DrStUnreadable:
+      'This file could not be read. Upload the bank statement as Excel or CSV, or type the lines yourself.',
+    m8DrStHeadings:
+      'The date and amount columns were not found in the file. Make sure the row of headings is in it, or type the lines yourself.',
+    m8DrStLineBad:
+      'Line {السطر} has no date or no amount that can be read. Correct it and try again.',
     m8DrStEmpty: 'There are no lines in this file.',
     m8DrMeansOne: 'At least one means of payment stays switched on.',
-    m8DrMeansUnknown: 'This means of payment is not in the list. Choose one from it.',
-    m8DrMeansOff: 'Your office switched this means of payment off. Choose another, or switch it on again in the money settings.',
-    m8DrChequeNotMoney: 'A cheque does not count as received until the bank collects it. Record it on the cheques screen.',
-    m8DrReferenceNeeded: 'Write this payment’s reference as the bank’s or the service’s notice shows it.',
-    m8DrPartyNeeded: 'Write who paid by this means: the employer or the financing company.',
+    m8DrMeansUnknown:
+      'This means of payment is not in the list. Choose one from it.',
+    m8DrMeansOff:
+      'Your office switched this means of payment off. Choose another, or switch it on again in the money settings.',
+    m8DrChequeNotMoney:
+      'A cheque does not count as received until the bank collects it. Record it on the cheques screen.',
+    m8DrReferenceNeeded:
+      'Write this payment’s reference as the bank’s or the service’s notice shows it.',
+    m8DrPartyNeeded:
+      'Write who paid by this means: the employer or the financing company.',
     m8DrMeansNeeded: 'Choose how it was paid.',
-    m8DrKindLaw: 'This kind’s name is taken from the Instructions and is not changed. You can change the lines tied to it.',
-    m8DrBarredNeeds: 'The broker does not receive the premium of this kind: {النوع}. The customer pays the insurer directly, or you declare it with a reason.',
-    m8DrDeclarationNotHeld: 'You do not hold the permission for this declaration. Ask someone in your office who does to record it.',
-    m8DrPaidDirect: 'The customer paid this instalment straight to the insurer, so nothing is received on it.',
-    m8DrRepeated: 'The same amount was received on this instalment on the same day. If it is another payment, confirm that; if not, do not record it again.',
-    m8DrChequeNotWritten: 'No cheque of this number and of {المبلغ} was written to this party. Record it first on the cheques screen.',
-    m8DrChequeTaken: 'A cheque of this number of this bank is recorded already.',
-    m8DrChequeStep: 'The cheque cannot move to this state from the one it is in. Refresh the page and check its state.',
-    m8DrChequeStepEarly: 'The last step on this cheque was on {اليوم}. Write that day or a later one.',
+    m8DrKindLaw:
+      'This kind’s name is taken from the Instructions and is not changed. You can change the lines tied to it.',
+    m8DrBarredNeeds:
+      'The broker does not receive the premium of this kind: {النوع}. The customer pays the insurer directly, or you declare it with a reason.',
+    m8DrDeclarationNotHeld:
+      'You do not hold the permission for this declaration. Ask someone in your office who does to record it.',
+    m8DrPaidDirect:
+      'The customer paid this instalment straight to the insurer, so nothing is received on it.',
+    m8DrRepeated:
+      'The same amount was received on this instalment on the same day. If it is another payment, confirm that; if not, do not record it again.',
+    m8DrChequeNotWritten:
+      'No cheque of this number and of {المبلغ} was written to this party. Record it first on the cheques screen.',
+    m8DrChequeTaken:
+      'A cheque of this number of this bank is recorded already.',
+    m8DrChequeStep:
+      'The cheque cannot move to this state from the one it is in. Refresh the page and check its state.',
+    m8DrChequeStepEarly:
+      'The last step on this cheque was on {اليوم}. Write that day or a later one.',
     m8DrChequeReason: 'Write why the bank returned the cheque.',
-    m8DrChequeMoved: 'A colleague moved this cheque a moment ago. Refresh the page and check its state.',
-    m8DrChequeDinars: 'A cheque is recorded in dinars, and this invoice is in another currency.',
-    m8DrChequePayee: 'Choose who the cheque was written to: one insurer or one customer.',
-    m8DrChequeMore: 'The cheque is more than what is left of this instalment once the other cheques received for it are counted.',
-    m8DrHasMoney: 'Something was received on this instalment, or a cheque is held for it, so it is not recorded as paid whole to the insurer.',
-    m8DrNoInsurer: 'This opening balance names no insurer, so there is none to tell.',
-    m8DrNoticeEarly: 'This instalment is due on {اليوم} and is not unpaid before it. Check the day of the notice.',
-    m8DrCarried: 'It is recorded already that the office carried this instalment.',
+    m8DrChequeMoved:
+      'A colleague moved this cheque a moment ago. Refresh the page and check its state.',
+    m8DrChequeDinars:
+      'A cheque is recorded in dinars, and this invoice is in another currency.',
+    m8DrChequePayee:
+      'Choose who the cheque was written to: one insurer or one customer.',
+    m8DrChequeMore:
+      'The cheque is more than what is left of this instalment once the other cheques received for it are counted.',
+    m8DrNoInsurer:
+      'This opening balance names no insurer, so there is none to tell.',
+    m8DrNoticeEarly:
+      'This instalment is due on {اليوم} and is not unpaid before it. Check the day of the notice.',
+    m8DrCarried:
+      'It is recorded already that the office carried this instalment.',
     m8DrNothingOwed: 'The customer owes nothing on this instalment.',
-    m8DrClosureAsked: 'Closing this debt was asked for already, and the request waits for approval.',
-    m8DrDebtCheque: 'A cheque for this instalment is neither collected nor returned yet. Wait for its result before asking to close the debt.',
-    m8DrDebtRefusal: 'Write why you refuse, in at least ten characters, so whoever asked knows what to do.',
-    m8DrDebtChanged: 'Money or a cheque came for this debt after the request. Refuse it, then ask to close what is left.',
+    m8DrClosureAsked:
+      'Closing this debt was asked for already, and the request waits for approval.',
+    m8DrDebtCheque:
+      'A cheque for this instalment is neither collected nor returned yet. Wait for its result before asking to close the debt.',
+    m8DrDebtRefusal:
+      'Write why you refuse, in at least ten characters, so whoever asked knows what to do.',
+    m8DrDebtChanged:
+      'Money or a cheque came for this debt after the request. Refuse it, then ask to close what is left.',
     m8DrClosureDecided: 'This request was answered already. Refresh the page.',
-    m8DrCredited: 'What the insurer gave back on this refund is recorded already.',
-    m8DrNotCredited: 'The insurer has not given this money back yet, so there is no balance to keep for the customer. Record first what the insurer gave back.',
-    m8DrBalanceLess: 'The customer’s balance is {الموجود}. Write an amount that is not more than it.',
-    m8DrBalanceFit: 'This instalment cannot take that amount: it is paid or cancelled, or less than it is left.',
+    m8DrCredited:
+      'What the insurer gave back on this refund is recorded already.',
+    m8DrNotCredited:
+      'The insurer has not given this money back yet, so there is no balance to keep for the customer. Record first what the insurer gave back.',
+    m8DrBalanceLess:
+      'The customer’s balance is {الموجود}. Write an amount that is not more than it.',
+    m8DrBalanceFit:
+      'This instalment cannot take that amount: it is paid or cancelled, or less than it is left.',
     m8DrRefundPaid: 'This refund was paid to the customer in full already.',
-    m8DrRefundChanged: 'This refund changed a moment ago. Refresh the page and check it.',
-    m8DrHandedEarly: 'The office received this money on {اليوم}. Write that day or a later one.',
-    m8DrBeforeDecision: 'The insurer decided on {اليوم}. Write that day or a later one.',
+    m8DrRefundChanged:
+      'This refund changed a moment ago. Refresh the page and check it.',
+    m8DrHandedEarly:
+      'The office received this money on {اليوم}. Write that day or a later one.',
+    m8DrBeforeDecision:
+      'The insurer decided on {اليوم}. Write that day or a later one.',
     m8DrNoDecided: 'The insurer has not decided an amount for this claim yet.',
-    m8DrClaimRecorded: 'How the money of this claim went is recorded already. Refresh the page.',
-    m8DrClaimNotHeld: 'The office holds no money of this claim: it was not received, or it was handed over already.',
-    m8DrTransferBeforeCollection: 'The day of the transfer is before the day the instalment was collected from the customer. Check the date.',
-    m8DrTransferReferenceTaken: 'This reference is on another transfer to the same insurer. Write this transfer’s own reference as the bank statement shows it.',
-    m8DrTransferAlreadySent: 'All of the insurer’s share of this instalment was sent before. Nothing is left to transfer.',
-    m8DrTransferUnknownInstalment: 'One of the chosen instalments no longer waits to be remitted. Refresh the page and choose again.',
-    m8DrTransferOneInsurer: 'One transfer goes to one insurer. Choose instalments of one insurer only.',
-    m8DrTransferOneType: 'One payment voucher is for one type of insurance. Record the life instalments in one transfer and the general ones in another.',
-    m7DrClaimNeedsMoneyRoute: 'Say how the money reaches the customer: through the office, or from the company directly.',
-    drOpeningAlreadyRecorded: 'This balance is already recorded: the same customer, amount, day and old number. It is not recorded twice.',
-    drOpeningNoPaper: 'An opening balance is not an invoice this system issued, so it has no paper here. Use the old one.',
-    drLossPeriodNeedsUnit: 'Enter the loss-reporting period with its unit: the number, then hours, days or working days.',
-    drLifeInsuredPersonsOnly: 'An insured life is recorded in insurance of persons only. Remove it from this policy.',
-    drPolicyMissingContent: 'The contract lacks {العدد} item(s). Complete them, or write why it is issued without them (at least {الأدنى} characters).',
-    drPolicySimilar: 'There are similar policies ({العدد}). Review them, then write why this one is issued (at least {الأدنى} characters).',
-    drPolicyExactDuplicate: 'This policy is already recorded with all the same details: customer, company, line, number, dates and premium. It is not issued twice.',
-    drPolicyPremiumZero: 'A policy is not issued with a zero premium. Enter the premium as the company\'s policy states it.',
-    drPolicyPeriodRequired: 'Enter the policy\'s first and last day. Without the last day it never comes up for renewal.',
-    drBeneficiaryOwnEndorsement: 'A beneficiary changes by an endorsement of the kind “change of beneficiary” only. Choose that kind, or remove the beneficiaries.',
-    drBeneficiaryNeedsNew: 'Write the new beneficiary\'s name.',
-    drLifeBeneficiaryNotice: 'Changing the beneficiary of a life policy needs a written notice. Upload the notice first.',
+    m8DrClaimNotHeld:
+      'The office holds no money of this claim: it was not received, or it was handed over already.',
+    m8DrTransferBeforeCollection:
+      'The day of the transfer is before the day the instalment was collected from the customer. Check the date.',
+    m8DrTransferReferenceTaken:
+      'This reference is on another transfer to the same insurer. Write this transfer’s own reference as the bank statement shows it.',
+    m8DrTransferAlreadySent:
+      'All of the insurer’s share of this instalment was sent before. Nothing is left to transfer.',
+    m8DrTransferUnknownInstalment:
+      'One of the chosen instalments no longer waits to be remitted. Refresh the page and choose again.',
+    m8DrTransferOneInsurer:
+      'One transfer goes to one insurer. Choose instalments of one insurer only.',
+    m8DrTransferOneType:
+      'One payment voucher is for one type of insurance. Record the life instalments in one transfer and the general ones in another.',
+    m7DrClaimNeedsMoneyRoute:
+      'Say how the money reaches the customer: through the office, or from the company directly.',
+    drOpeningAlreadyRecorded:
+      'This balance is already recorded: the same customer, amount, day and old number. It is not recorded twice.',
+    drOpeningNoPaper:
+      'An opening balance is not an invoice this system issued, so it has no paper here. Use the old one.',
+    drLossPeriodNeedsUnit:
+      'Enter the loss-reporting period with its unit: the number, then hours, days or working days.',
+    drLifeInsuredPersonsOnly:
+      'An insured life is recorded in insurance of persons only. Remove it from this policy.',
+    drPolicyMissingContent:
+      'The contract lacks {العدد} item(s). Complete them, or write why it is issued without them (at least {الأدنى} characters).',
+    drPolicySimilar:
+      'There are similar policies ({العدد}). Review them, then write why this one is issued (at least {الأدنى} characters).',
+    drPolicyExactDuplicate:
+      'This policy is already recorded with all the same details: customer, company, line, number, dates and premium. It is not issued twice.',
+    drPolicyPremiumZero:
+      "A policy is not issued with a zero premium. Enter the premium as the company's policy states it.",
+    drPolicyPeriodRequired:
+      "Enter the policy's first and last day. Without the last day it never comes up for renewal.",
+    drBeneficiaryOwnEndorsement:
+      'A beneficiary changes by an endorsement of the kind “change of beneficiary” only. Choose that kind, or remove the beneficiaries.',
+    drBeneficiaryNeedsNew: "Write the new beneficiary's name.",
+    drLifeBeneficiaryNotice:
+      'Changing the beneficiary of a life policy needs a written notice. Upload the notice first.',
     drShareBeneficiaryOnly: 'A share is written for a beneficiary only.',
-    drBeneficiaryShareAllOrNone: 'Write a share for every beneficiary, or for none of them.',
-    drBeneficiarySharesNotHundred: 'The beneficiaries\' shares must come to 100.',
-    drOpeningDueNotPast: 'An opening balance is an old debt, so it was due before today. A new debt is recorded by an invoice.',
+    drBeneficiaryShareAllOrNone:
+      'Write a share for every beneficiary, or for none of them.',
+    drBeneficiarySharesNotHundred:
+      "The beneficiaries' shares must come to 100.",
+    drOpeningDueNotPast:
+      'An opening balance is an old debt, so it was due before today. A new debt is recorded by an invoice.',
     drOpeningAmountZero: 'Enter an amount above zero.',
-    drPaperNotUploadedOrFiled: 'This paper was not uploaded, or it is already filed. Choose it and upload it again.',
-    drCustomerPaperKindAlreadyRecorded: 'Someone else changed the kind of this paper before you. Refresh the page and see what is recorded.',
-    m7SystemAccountIsNotAPerson: 'This is the system\'s own account for automatic jobs, not a person. It takes no role, is never switched on and is linked to nobody.',
-    drInstalmentNeeded: 'This invoice has more than one instalment. Choose the instalment you are recording on.',
-    drInstalmentNotOnInvoice: 'This instalment is not on this invoice. Open the invoice again and choose from its instalments.',
-    drInstalmentAmountNotPositive: 'Every instalment carries an amount above zero. Enter its amount or remove it.',
-    drInstalmentsDoNotAddUp: 'The instalments come to {المجموع} and the invoice is {الفاتورة}. Change them until the two are equal to the fils.',
-    drInstalmentDatesNotInOrder: 'Each instalment is due after the one before it. Put the dates in order.',
-    drCompulsoryMotorSplit: 'Compulsory motor insurance is paid at once. To pay it in parts, write the reason, at least {الأدنى} characters.',
-    drDinarHasNoRate: 'A payment in dinars has no exchange rate. Clear the rate, its day and its source, or choose the currency that was paid.',
-    drForeignPaymentNeedsRate: 'A payment in a currency other than the dinar needs the exchange rate, its day and its source. Fill in all three.',
-    drRateDayNotValid: 'The day of the exchange rate is today or earlier. Correct the date.',
-    drPaymentInInvoiceCurrency: 'This invoice is not in dinars, so it is paid in its own currency. Choose the invoice\'s currency.',
-    drPaymentCurrencyNotOffered: 'This currency is not on the list. Choose one from the list.',
-    drReceiptReferenceTaken: 'A receipt with this reference is already on this instalment with a different amount or method. Check that receipt, or enter the reference of the new payment.',
-    drRemittanceWaitsForDifference: 'There is an open difference with the insurer\'s statement on this instalment. Close it on the reconciliation screen, then record the remittance.',
-    drInvoiceIsCancelled: 'This invoice is cancelled, so no receipt is recorded on it and it is not cancelled again. Open the invoice that replaced it.',
-    drInvoiceHasMoneyOnIt: 'Money has been received on this invoice, so it is not cancelled. What was paid goes back to the customer as a refund of its own.',
-    drPrivacyAlreadyTold: 'This customer is already recorded as told of this notice, or is being sent it now. Open the list again.',
-    drPrivacyToldDay: 'The day must be between the day the notice was published and today.',
+    drPaperNotUploadedOrFiled:
+      'This paper was not uploaded, or it is already filed. Choose it and upload it again.',
+    drCustomerPaperKindAlreadyRecorded:
+      'Someone else changed the kind of this paper before you. Refresh the page and see what is recorded.',
+    m7SystemAccountIsNotAPerson:
+      "This is the system's own account for automatic jobs, not a person. It takes no role, is never switched on and is linked to nobody.",
+    drInstalmentNeeded:
+      'This invoice has more than one instalment. Choose the instalment you are recording on.',
+    drInstalmentNotOnInvoice:
+      'This instalment is not on this invoice. Open the invoice again and choose from its instalments.',
+    drInstalmentAmountNotPositive:
+      'Every instalment carries an amount above zero. Enter its amount or remove it.',
+    drInstalmentsDoNotAddUp:
+      'The instalments come to {المجموع} and the invoice is {الفاتورة}. Change them until the two are equal to the fils.',
+    drInstalmentDatesNotInOrder:
+      'Each instalment is due after the one before it. Put the dates in order.',
+    drCompulsoryMotorSplit:
+      'Compulsory motor insurance is paid at once. To pay it in parts, write the reason, at least {الأدنى} characters.',
+    drDinarHasNoRate:
+      'A payment in dinars has no exchange rate. Clear the rate, its day and its source, or choose the currency that was paid.',
+    drForeignPaymentNeedsRate:
+      'A payment in a currency other than the dinar needs the exchange rate, its day and its source. Fill in all three.',
+    drRateDayNotValid:
+      'The day of the exchange rate is today or earlier. Correct the date.',
+    drPaymentInInvoiceCurrency:
+      "This invoice is not in dinars, so it is paid in its own currency. Choose the invoice's currency.",
+    drPaymentCurrencyNotOffered:
+      'This currency is not on the list. Choose one from the list.',
+    drReceiptReferenceTaken:
+      'A receipt with this reference is already on this instalment with a different amount or method. Check that receipt, or enter the reference of the new payment.',
+    drRemittanceWaitsForDifference:
+      "There is an open difference with the insurer's statement on this instalment. Close it on the reconciliation screen, then record the remittance.",
+    drInvoiceIsCancelled:
+      'This invoice is cancelled, so no receipt is recorded on it and it is not cancelled again. Open the invoice that replaced it.',
+    drInvoiceHasMoneyOnIt:
+      'Money has been received on this invoice, so it is not cancelled. What was paid goes back to the customer as a refund of its own.',
+    drPrivacyAlreadyTold:
+      'This customer is already recorded as told of this notice, or is being sent it now. Open the list again.',
+    drPrivacyToldDay:
+      'The day must be between the day the notice was published and today.',
     drCustomerLinkNotUsable:
       'This link does not work. Ask the office for a new one.',
     drCustomerLinkDigitsWrong:
@@ -2741,8 +2878,6 @@ export const ERRORS = {
       'This endorsement is waiting on the refund approval. Approve it on the refunds screen first.',
     drEndorsementPeriodUnusable:
       "The policy period is zero or unset, so a cancellation return premium cannot be computed. Record the policy's two dates first.",
-    drEndorsementNoQuotedRate:
-      "The policy's quotation captured no commission rate, so a commission reversal cannot be computed automatically. Record the rate on the quotation first.",
     drEndorsementRefundNeedsApproval:
       'This endorsement carries a return premium at or above the approval threshold and it has not been approved. A second person approves it on the refunds screen, then the endorsement is applied.',
     drEndpointWithNoApi:
@@ -2847,8 +2982,7 @@ export const ERRORS = {
       'The end date is before the start date. Correct the two dates.',
     drStaffPaperNotYoursToAttach:
       'This paper is on another record or was uploaded by somebody else. Upload the file again, then save.',
-    drStaffPaperFileRequired:
-      'Choose the file of the paper, then save.',
+    drStaffPaperFileRequired: 'Choose the file of the paper, then save.',
     drProductReferenceLineNotOffered:
       'This line is not among the lines recorded for this company in your office. Add the line to the company first.',
     drCapitalNotRecorded:
@@ -3068,12 +3202,8 @@ export const ERRORS = {
       'The fees amount cannot be negative. Enter zero if this invoice carries none.',
     drInvoiceFilterPolicyOrCustomer:
       'Filter invoices by policy or by customer, not by both — they are two different questions. Clear one of the two filters.',
-    drInvoiceNoCommissionRate:
-      'There is no commission rate for this policy. Record a commission agreement on the rate table, or record the rate on the quotation.',
     drInvoiceNoPolicyToRemit:
       'This invoice is not tied to a policy, so there is no insurer to remit to. Read the invoice.',
-    drInvoicePlacedRateOutOfRange:
-      'The commission rate recorded on the placement is outside the permitted range, so the invoice cannot be composed. Correct it on the quotation or on the agreement.',
     drInvoicePolicyNoPremium:
       'No issued premium is recorded on this policy, and the invoice is built on the premium. Record the issuance first.',
     drInvoicePolicyNotFound:
@@ -3257,8 +3387,7 @@ export const ERRORS = {
       'A decision is already recorded for this report. Close the panel and open the report again to read it.',
     drSuspicionNotDecidedToNotify:
       'The notice to the Unit is recorded on a report decided to be notified. Record the decision first.',
-    drSuspicionNoticeNeedsHow:
-      'Write how the Unit was notified and by whom.',
+    drSuspicionNoticeNeedsHow: 'Write how the Unit was notified and by whom.',
     drSuspicionNoticeInFuture:
       'This time has not come yet. Record when the Unit was actually notified.',
     drSuspicionNoticeAlreadyRecorded:
@@ -3269,8 +3398,7 @@ export const ERRORS = {
       'Write why this customer is not screened, in at least ten characters.',
     drScreeningCoverageNoFile:
       'This customer has no KYC file yet. Open the file first; the screening is recorded on it.',
-    drNationalListFileRequired:
-      'Choose the file of the list.',
+    drNationalListFileRequired: 'Choose the file of the list.',
     drNationalListFileTooLarge:
       'The file is larger than 2 MB, which is the most a list file may be.',
     drNationalListFileNotReadable:
@@ -3283,12 +3411,10 @@ export const ERRORS = {
       'This import is not waiting to be published: it was already published, replaced or discarded.',
     drPepYesNeedsWhoAndWhere:
       'A «yes» says who holds or held the position, where, and whether it is held now or was held before.',
-    drPepDateInFuture:
-      'The day the customer answered cannot be after today.',
+    drPepDateInFuture: 'The day the customer answered cannot be after today.',
     drRiskReviewBeyondTwoYears:
       'The next review cannot be more than two years from today.',
-    drRiskReviewNextInPast:
-      'The next review must be on a day after today.',
+    drRiskReviewNextInPast: 'The next review must be on a day after today.',
     drRiskReviewNoRating:
       'This file has no risk rating yet. The first rating is set when the customer is screened.',
     drClaimReopenNeedsReason:
@@ -3634,7 +3760,7 @@ export const ERRORS = {
     drRecordPaperNotPdfOrImage:
       'The paper must be a PDF or an image. The file is read by its content, not by its name.',
     drComplaintComplainantName:
-      'You gave the complainant\'s relation or contact without a name. Name the complainant, or leave all three empty when the customer himself complained.',
+      "You gave the complainant's relation or contact without a name. Name the complainant, or leave all three empty when the customer himself complained.",
     drComplaintLevelNotHigher:
       'The complaint has already reached this level or a higher one. It moves only upward.',
     drComplaintLevelMoveFuture:
@@ -3655,12 +3781,10 @@ export const ERRORS = {
       'Somebody else passed this request on after you opened it. Nothing of yours was saved. Open it again to see who has it.',
     drRegulatoryDateInFuture:
       'This date has not come yet. Record what has already happened.',
-    drRegulatoryYearOutOfRange:
-      'Choose a year between 2000 and next year.',
+    drRegulatoryYearOutOfRange: 'Choose a year between 2000 and next year.',
     drTrainingCourseNotOver:
       'A course is recorded once it is over: its hours are counted on its last day.',
-    drTrainingCourseDatesOrder:
-      'The course cannot end before it begins.',
+    drTrainingCourseDatesOrder: 'The course cannot end before it begins.',
     drTrainingCourseHours:
       'Enter how many hours the course was — more than zero.',
     drTrainingEmployeeUnknown:

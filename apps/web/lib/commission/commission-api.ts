@@ -3,7 +3,7 @@
 // (by insurer + line) and the CommissionLedgerEntry ledger — apply the governed
 // rate (commission.calculate), raise a manual override with a mandatory reason
 // (commission-override.raise), and the separate approval
-// (commission-override.approve).
+// (commission-override.approve). What the insurer owes and pays is in `commission-ledger-api.ts`.
 
 import { apiGet, apiPost } from '../auth/api-client';
 import type { CombinedDutyActOnRecord } from '../../components/ui/CombinedDutyOnRecord';
@@ -124,7 +124,9 @@ export function listCommissionEntriesForPolicy(
   return apiGet(`/commission/entries?policyId=${encodeURIComponent(policyId)}`);
 }
 
-export function calculateCommission(policyId: string): Promise<CommissionEntry> {
+export function calculateCommission(
+  policyId: string,
+): Promise<CommissionEntry> {
   return apiPost('/commission/entries', { policyId });
 }
 
@@ -136,7 +138,6 @@ export function raiseCommissionOverride(
 }
 
 export function approveCommissionOverride(
-
   entryId: string,
   /**
    * Part 4 — sent only when the approver IS the maker and the office has declared COMBINED mode. Omitted on
@@ -144,14 +145,8 @@ export function approveCommissionOverride(
    */
   combinedDutyReason?: string,
 ): Promise<CommissionEntry> {
-  return apiPost(`/commission/entries/${entryId}/override/approve`, combinedDutyReason ? { combinedDutyReason } : {});
-}
-
-/** Process 36 — reconcile the entry against an insurer statement and mark it
- * paid (`commission.reconcile` / Finance). */
-export function settleCommission(
-  entryId: string,
-  body: { statementAmount: string; paymentReference: string },
-): Promise<CommissionEntry> {
-  return apiPost(`/commission/entries/${entryId}/settle`, body);
+  return apiPost(
+    `/commission/entries/${entryId}/override/approve`,
+    combinedDutyReason ? { combinedDutyReason } : {},
+  );
 }

@@ -151,6 +151,8 @@ const FROM_157_A: readonly (readonly [TranslationKey, string])[] = [
   ['rfqOpportunityStatusRefusal', '١٦'],
 ];
 
+// Rows ٢-٩ and ٦-ب were the words of the settle form that decision 225 replaced (module 9): an insurer
+// pays a settlement of many policies now, so that form and its two sentences are gone.
 const FROM_157_B: readonly (readonly [TranslationKey, string])[] = [
   ['policySectionIssuedPremium', '٢-١'],
   ['policySectionExpiry', '٢-٢'],
@@ -160,7 +162,6 @@ const FROM_157_B: readonly (readonly [TranslationKey, string])[] = [
   ['policySectionDeliveryRecipient', '٢-٦'],
   ['claimCardSettledMark', '٢-٧'],
   ['polCommOverrideApproved', '٢-٨'],
-  ['polCommStatementAmountInline', '٢-٩'],
   ['naNewProfileSelectPlaceholder', '٢-١٠'],
   ['naReviewMarkReviewedButton', '٢-١١'],
   ['crateStatusClosed', '٢-١٣'],
@@ -172,7 +173,6 @@ const FROM_157_J: readonly (readonly [TranslationKey, string])[] = [
   ['claimCardSecondApproved', '٥-ب'],
   ['claimCardAwaitingSecondApprover', '٥-ج'],
   ['polCommOverridePendingApproval', '٦-أ'],
-  ['polCommStatementMustEqual', '٦-ب'],
   ['iprogdAssetCountLabel', '٧'],
   ['iprogdNeedsAssessmentLabel', '٨'],
   ['naReviewReturnForChangesButton', '٩-أ'],

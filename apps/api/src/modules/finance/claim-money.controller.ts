@@ -80,9 +80,11 @@ export class ClaimMoneyController {
   @Get(':claimId/proof')
   async proof(
     @Param('claimId', ParseUUIDPipe) claimId: string,
+    @Query('part', new ParseUUIDPipe({ optional: true }))
+    partId: string | undefined,
     @CurrentUser() user: AuthenticatedUser,
     @Res({ passthrough: true }) response: Response,
   ) {
-    return streamed(await this.money.proof(claimId, user), response);
+    return streamed(await this.money.proof(claimId, partId, user), response);
   }
 }

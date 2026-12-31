@@ -1670,7 +1670,7 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
       const handle = entries[0].recordHandle as Record<string, unknown>;
       expect(handle.state).toBe('RECORDED');
       expect(handle.value).toBe(paymentReference);
-      expect(String(handle.description)).toContain('payment reference');
+      expect(String(handle.description)).toContain('last payment of it');
       /*
        * THE HANDLE'S OWN EXACT KEY SET, for the reason the row's is asserted the same way: a field
        * added to this union arrives as an ADDITION, and three `toBe` checks keep passing straight

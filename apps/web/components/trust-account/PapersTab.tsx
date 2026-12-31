@@ -47,6 +47,7 @@ import {
   useMoneyData,
 } from '../finance/money-list';
 import { moneyChoicesStyle, moneyHeadStyle } from '../finance/money.styles';
+import { PrintVoucherButton } from '../finance/MoneyPaperButtons';
 import {
   Badge,
   Button,
@@ -206,6 +207,9 @@ export function PapersTab({ canManage }: { canManage: boolean }) {
                     {v.writtenForOldMovement ? (
                       <p style={cfQuietStyle}>{t('m8VoucherOld')}</p>
                     ) : null}
+                    <div>
+                      <PrintVoucherButton voucherId={v.id} />
+                    </div>
                   </Td>
                   <Td data-cell-label={t('m8ColFor')}>
                     {t(voucherPurposeLabel(v))}
@@ -242,6 +246,16 @@ export function PapersTab({ canManage }: { canManage: boolean }) {
                           التاريخ: formatDate(v.seenByTheBankOn, language),
                         })
                       : t('m8BankNotSeen')}
+                    {v.returnedOn ? (
+                      <p
+                        style={cfQuietStyle}
+                        data-paper-returned={v.returnedOn}
+                      >
+                        {t('m9mPaperBack', {
+                          التاريخ: formatDate(v.returnedOn, language),
+                        })}
+                      </p>
+                    ) : null}
                   </Td>
                 </Tr>
               ))}

@@ -99,6 +99,11 @@ export class ClaimMoneyReceivedDto {
 }
 
 export class ClaimMoneyHandOverDto {
+  /** Which part of the money: named where the office holds more than one. */
+  @IsOptional()
+  @IsUUID()
+  partId?: string;
+
   @Transform(trimIfString)
   @Matches(DAY, dayMessage('handedOverOn'))
   handedOverOn!: string;

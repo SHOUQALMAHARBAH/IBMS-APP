@@ -119,7 +119,11 @@ beforeAll(async () => {
   finance = await userIn(
     app,
     OFFICE,
-    await roleWith(OFFICE, 'FIN', ['invoice.create', 'receipt.record']),
+    await roleWith(OFFICE, 'FIN', [
+      'invoice.create',
+      'invoice.cancel',
+      'receipt.record',
+    ]),
     'm19i-f',
   );
   underwriter = await userIn(app, COMPANY, company.roleId, 'm19i-u');
@@ -557,6 +561,77 @@ describe('item 5 — it lands in the office', () => {
     expect(after[0].invoices).toHaveLength(1);
   });
 
+  it('a corrected version with another day of issue takes the commission of that day (module 9)', async () => {
+    const j = await go.received();
+    const commission = async () => {
+      const [entry, invoice] = await Promise.all([
+        rawPrisma.commissionLedgerEntry.findUnique({
+          where: { policyId: j.policyId },
+        }),
+        rawPrisma.invoice.findFirstOrThrow({
+          where: { policyId: j.policyId, status: { not: 'CANCELLED' } },
+        }),
+      ]);
+      return [
+        entry?.ratePercent?.toFixed(2) ?? null,
+        entry?.amount.toFixed(3) ?? null,
+        invoice.commissionAmount?.toFixed(3) ?? null,
+      ];
+    };
+    expect(await commission()).toEqual(['12.00', '120.000', '120.000']);
+    const { insurerId } = await rawPrisma.policy.findUniqueOrThrow({
+      where: { id: j.policyId },
+      select: { insurerId: true },
+    });
+    const correct = async (issuedOn: string) => {
+      const { id, policyNumber } = await rawPrisma.gatePolicy.findFirstOrThrow({
+        where: { gateRequestId: j.requestId },
+        orderBy: { versionNumber: 'desc' },
+      });
+      await go
+        .post(`/rfq-gate/policies/${id}/return`, checker, {
+          reason: 'يوم إصدار الوثيقة مكتوب خطأ',
+        })
+        .expect(was201);
+      const form = {
+        policyNumber,
+        issuedOn,
+        correctionNote: 'صُحِّح يوم الإصدار',
+      };
+      await go.issue(j, await go.fill(j, form)).expect(was201);
+      await go.receive((await go.lastPolicy(j)).id).expect(was201);
+    };
+    const window = await rawPrisma.commissionAgreement.findFirstOrThrow({
+      where: { insurerId },
+    });
+    // The rate was another one until the day before yesterday.
+    await rawPrisma.commissionAgreement.update({
+      where: { id: window.id },
+      data: { effectiveFrom: new Date(`${inDays(-1)}T00:00:00.000Z`) },
+    });
+    const earlier = await rawPrisma.commissionAgreement.create({
+      data: {
+        organizationId: OFFICE,
+        insurerId,
+        insuranceLine: window.insuranceLine,
+        insuranceLineId: window.insuranceLineId,
+        ratePercent: '8.00',
+        effectiveFrom: new Date(`${inDays(-6)}T00:00:00.000Z`),
+        effectiveTo: new Date(`${inDays(-1)}T00:00:00.000Z`),
+      },
+    });
+    await correct(inDays(-4));
+    expect(await commission()).toEqual(['8.00', '80.000', '80.000']);
+    // A day with no rate at all: it waits for one again, and the invoice says so.
+    await correct(inDays(-20));
+    expect(await commission()).toEqual([null, null, null]);
+    await rawPrisma.commissionAgreement.delete({ where: { id: earlier.id } });
+    await rawPrisma.commissionAgreement.update({
+      where: { id: window.id },
+      data: { effectiveFrom: new Date(Date.UTC(2020, 0, 1)) },
+    });
+  });
+
   it('a policy is not typed by hand once the company has issued it', async () => {
     const j = await go.issued();
     const placed = await go
@@ -590,7 +665,7 @@ describe('item 5 — it lands in the office', () => {
     expect(code(res)).toBe('POLICY_ARRIVED_FROM_THE_COMPANY');
   });
 
-  it('an invoice that cannot be raised yet leaves the policy received and waits with finance, its figures already there', async () => {
+  it('a policy whose insurer has no recorded rate is invoiced all the same, and its commission waits (module 9 item 13)', async () => {
     await rawPrisma.commissionAgreement.updateMany({
       where: { organizationId: OFFICE },
       data: { effectiveFrom: new Date(`${inDays(30)}T00:00:00.000Z`) },
@@ -598,27 +673,33 @@ describe('item 5 — it lands in the office', () => {
     const j = await go.issued();
     const { id } = await go.lastPolicy(j);
     const res = await go.receive(id).expect(was201);
-    expect((res.body as { invoiceWaitsFor: string }).invoiceWaitsFor).toBe(
-      'INVOICE_HAS_NO_COMMISSION_RATE',
-    );
+    expect(
+      (res.body as { invoiceWaitsFor: string | null }).invoiceWaitsFor,
+    ).toBe(null);
     await rawPrisma.commissionAgreement.updateMany({
       where: { organizationId: OFFICE },
       data: { effectiveFrom: new Date(Date.UTC(2020, 0, 1)) },
     });
-    const waiting = (
-      await go.get('/invoices/policies-to-invoice', finance).expect(200)
-    ).body as {
-      items?: unknown[];
-    };
-    expect(JSON.stringify(waiting)).toContain('1185');
-    const { id: policyId } = await rawPrisma.policy.findFirstOrThrow({
-      where: { opportunityId: j.opportunityId },
-      select: { id: true },
+    const invoice = await rawPrisma.invoice.findFirstOrThrow({
+      where: { policy: { is: { opportunityId: j.opportunityId } } },
     });
+    expect(invoice.commissionAmount).toBeNull();
+    expect(invoice.taxAmount.toFixed(3)).toBe('160.000');
+    expect(invoice.feesAmount.toFixed(3)).toBe('25.000');
+    // Cancelled, it waits with finance again with the company's figures already there.
+    await go
+      .post(`/invoices/${invoice.id}/cancellation`, finance, {
+        reason: 'صدرت الفاتورة بتاريخ استحقاق خطأ',
+      })
+      .expect(was201);
+    const waiting = await go
+      .get('/invoices/policies-to-invoice', finance)
+      .expect(200);
+    expect(JSON.stringify(waiting.body)).toContain('1185');
     // What finance types is not what the invoice carries: the company stated it.
     const raised = await go
       .post('/invoices', finance, {
-        policyId,
+        policyId: invoice.policyId,
         dueDate: inDays(30),
         taxAmount: '1.000',
         feesAmount: '1.000',

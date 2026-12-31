@@ -30,7 +30,7 @@ import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { PaperService } from '../paper/paper.service';
 import { EncryptionService } from '../security/encryption.service';
-import { matchStatement, nearest } from './bank-matching';
+import { matchStatement, nearest, type NumberedPaper } from './bank-matching';
 import type {
   CloseDifferenceDto,
   CloseTrustAccountDto,
@@ -373,7 +373,7 @@ export class TrustAccountService {
       this.repo.voucherBooks(),
     ]);
     return {
-      items: rows.map(voucherView),
+      items: rows.map((v) => voucherView(v)),
       total,
       page: window.page,
       pageSize: window.pageSize,
@@ -561,8 +561,7 @@ export class TrustAccountService {
       s.trustAccount.id,
       s.periodTo,
     );
-    const candidates = waiting.map(asPaper);
-    const byId = new Map(waiting.map((v) => [v.id, v]));
+    const candidates = waiting.flatMap(bankPapers(s.periodTo));
     return {
       id: s.id,
       trustAccountId: s.trustAccount.id,
@@ -583,7 +582,7 @@ export class TrustAccountService {
         amount: formatMoney(line.amount),
         reference: line.reference,
         description: line.description,
-        papers: line.matches.map((m) => voucherView(m.voucher)),
+        papers: line.matches.map((m) => voucherView(m.voucher, m.isReturn)),
         difference:
           line.differences[0] === undefined
             ? null
@@ -594,13 +593,17 @@ export class TrustAccountService {
             ? []
             : nearest(line, candidates)
                 .slice(0, 20)
-                .flatMap((p) => {
-                  const row = byId.get(p.id);
-                  return row ? [voucherView(row)] : [];
-                }),
+                .map((p) => voucherView(p.voucher, p.isReturn)),
       })),
       /** Written by the office, dated up to the statement's last day, and on no line of any statement. */
-      notSeenByTheBank: waiting.map(voucherView),
+      notSeenByTheBank: candidates
+        // A cheque that went and came back before the bank showed either takes nothing off the balance.
+        .filter(
+          (p) =>
+            candidates.filter((q) => q.voucher.id === p.voucher.id).length ===
+            1,
+        )
+        .map((p) => voucherView(p.voucher, p.isReturn)),
     };
   }
 
@@ -623,10 +626,14 @@ export class TrustAccountService {
     const found = matchStatement(
       // ⛔ A line with an open difference is a person's to settle: nothing matches it in silence.
       lines.filter((l) => l.differences.length === 0),
-      papers.map(asPaper),
+      papers.flatMap(bankPapers(s.periodTo)),
     );
     const { matched, raised } = await this.repo.recordMatching({
-      ...found,
+      matches: found.matches.map((m) => ({
+        lineId: m.lineId,
+        papers: m.papers.map(bankSide),
+      })),
+      differences: found.differences,
       raisedByUserId: actor.id,
     });
     if (matched > 0 || raised > 0) {
@@ -650,7 +657,13 @@ export class TrustAccountService {
         line.statement.trustAccountId,
         line.statement.periodTo,
       )
-    ).filter((p) => wanted.includes(p.id));
+    )
+      .flatMap(bankPapers(line.statement.periodTo))
+      .filter(
+        (p) =>
+          wanted.includes(p.voucher.id) &&
+          (p.book === 'RECEIPT') === line.amount.greaterThan(0),
+      );
     if (line.matches.length > 0 || papers.length !== wanted.length) {
       throw new ConflictException(
         refusal(
@@ -684,7 +697,7 @@ export class TrustAccountService {
     }
     const done = await this.repo.matchByHand({
       lineId,
-      voucherIds: wanted,
+      papers: papers.map(bankSide),
       closeReason: line.differences.length > 0 ? (dto.reason ?? null) : null,
       actorUserId: actor.id,
     });
@@ -859,18 +872,51 @@ function paperType(file: Buffer): string {
   return file[0] === 0x89 ? 'image/png' : 'image/jpeg';
 }
 
-function asPaper(v: VoucherRow) {
-  return {
-    id: v.id,
-    book: v.book,
-    totalAmount: v.totalAmount,
-    reference: v.reference,
-    occurredOn: v.occurredOn,
-    insurerId: v.insurerId,
+/** A paper as a line of the bank may show it. */
+type BankPaper = NumberedPaper & { voucher: VoucherRow; isReturn: boolean };
+const bankSide = (p: BankPaper) => ({
+  voucherId: p.voucher.id,
+  isReturn: p.isReturn,
+});
+
+/** What the bank may still show of a paper up to a day: the movement itself, and the money back where its
+ * cheque was returned. */
+function bankPapers(until: Date) {
+  return (voucher: VoucherRow): BankPaper[] => {
+    const seen = (isReturn: boolean) =>
+      voucher.statementMatches.some((m) => m.isReturn === isReturn);
+    const { id, book, totalAmount, reference, insurerId } = voucher;
+    const itself = {
+      voucher,
+      id,
+      voucherId: id,
+      book,
+      totalAmount,
+      reference,
+      insurerId,
+    };
+    const back = voucher.movements.at(0)?.occurredAt;
+    return [
+      ...(seen(false)
+        ? []
+        : [{ ...itself, occurredOn: voucher.occurredOn, isReturn: false }]),
+      ...(back === undefined || back > until || seen(true)
+        ? []
+        : [
+            {
+              ...itself,
+              id: `${id}:returned`,
+              book: 'RECEIPT' as const,
+              occurredOn: back,
+              isReturn: true,
+            },
+          ]),
+    ];
   };
 }
 
-export function voucherView(v: VoucherRow) {
+export function voucherView(v: VoucherRow, isReturn = false) {
+  const seen = v.statementMatches.find((m) => m.isReturn === isReturn);
   const insurer = v.insurer ? resolveInsurerNamePair(v.insurer) : null;
   return {
     id: v.id,
@@ -891,9 +937,11 @@ export function voucherView(v: VoucherRow) {
     recordedByName: v.recordedBy?.fullName ?? null,
     writtenForOldMovement: v.writtenForOldMovement,
     /** The day the bank's own statement shows it, where one was matched. */
-    seenByTheBankOn: v.statementMatch
-      ? isoDay(v.statementMatch.line.bookedOn)
-      : null,
+    seenByTheBankOn: seen ? isoDay(seen.line.bookedOn) : null,
+    /** The day the bank gave its money back, because the cheque it went by was returned. */
+    returnedOn: v.movements[0] ? isoDay(v.movements[0].occurredAt) : null,
+    /** This is the line of the money coming back, not the payment itself. */
+    isReturn,
   };
 }
 

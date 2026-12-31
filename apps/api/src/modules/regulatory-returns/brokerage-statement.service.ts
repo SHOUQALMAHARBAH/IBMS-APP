@@ -238,7 +238,7 @@ export class BrokerageStatementService {
             ['عدد العقود', { number: String(statement.totals.contracts) }],
             ['مجموع الأقساط (دينار)', num(statement.totals.premium)],
             [
-              'العمولة المستحقة (دينار)',
+              'العمولة المحسوبة (دينار)',
               num(statement.totals.commissionEarned),
             ],
             [
@@ -258,7 +258,7 @@ export class BrokerageStatementService {
             'عدد العقود',
             'الأقساط (دينار)',
             'الحصّة من الأقساط',
-            'العمولة المستحقة (دينار)',
+            'العمولة المحسوبة (دينار)',
           ],
           widths: [40, 14, 20, 18, 24],
           rows: statement.byInsurer.map((row) => [
@@ -275,7 +275,7 @@ export class BrokerageStatementService {
             'فرع التأمين',
             'عدد العقود',
             'الأقساط (دينار)',
-            'العمولة المستحقة (دينار)',
+            'العمولة المحسوبة (دينار)',
           ],
           widths: [36, 14, 20, 24],
           rows: statement.byLine.map((row) => [
@@ -291,7 +291,7 @@ export class BrokerageStatementService {
             'نوع التأمين',
             'عدد العقود',
             'الأقساط (دينار)',
-            'العمولة المستحقة (دينار)',
+            'العمولة المحسوبة (دينار)',
           ],
           widths: [28, 14, 20, 24],
           rows: statement.byType.map((row) => [
@@ -310,7 +310,7 @@ export class BrokerageStatementService {
             'فرع التأمين',
             'تاريخ بداية التغطية',
             'القسط (دينار)',
-            'العمولة المستحقة (دينار)',
+            'العمولة المحسوبة (دينار)',
           ],
           widths: [22, 34, 34, 26, 20, 18, 24],
           rows: contracts.records.map((row) => [
@@ -358,7 +358,7 @@ export class BrokerageStatementService {
     [
       ['عدد العقود', String(statement.totals.contracts)],
       ['مجموع الأقساط (دينار)', statement.totals.premium],
-      ['العمولة المستحقة (دينار)', statement.totals.commissionEarned],
+      ['العمولة المحسوبة (دينار)', statement.totals.commissionEarned],
       ['العمولة بعد المردود (دينار)', statement.totals.commissionNetEarned],
       ['عدد شركات التأمين', String(statement.totals.insurers)],
     ],
@@ -370,7 +370,7 @@ export class BrokerageStatementService {
       'عدد العقود',
       'الأقساط (دينار)',
       'الحصّة من الأقساط',
-      'العمولة المستحقة (دينار)',
+      'العمولة المحسوبة (دينار)',
     ],
     statement.byInsurer.map((row) => [
       insurerName(row),
@@ -386,7 +386,7 @@ export class BrokerageStatementService {
       'فرع التأمين',
       'عدد العقود',
       'الأقساط (دينار)',
-      'العمولة المستحقة (دينار)',
+      'العمولة المحسوبة (دينار)',
     ],
     statement.byLine.map((row) => [
       lineName(row),
@@ -401,7 +401,7 @@ export class BrokerageStatementService {
       'نوع التأمين',
       'عدد العقود',
       'الأقساط (دينار)',
-      'العمولة المستحقة (دينار)',
+      'العمولة المحسوبة (دينار)',
     ],
     statement.byType.map((row) => [
       row.typeAr,

@@ -131,7 +131,7 @@ test("shows the governed rate table with the open + closed windows", async ({
 
   await page.goto("/commission");
   await expect(
-    page.getByRole("heading", { name: "Commission rates" }),
+    page.getByRole("tab", { name: "Rates table" }),
   ).toBeVisible();
 
   await expect(page.getByRole("cell", { name: "10.00%" })).toBeVisible();
@@ -172,9 +172,9 @@ test("🔴 decision 167/7 — the MANAGER holds the write code, so the add form 
   await mockAuth(page, ["BRANCH_DEPARTMENT_MANAGER"]);
   await mockCommission(page);
 
-  await page.goto("/commission");
+  await page.goto("/commission?tab=rates");
   await expect(
-    page.getByRole("heading", { name: "Commission rates" }),
+    page.getByRole("tab", { name: "Rates table" }),
   ).toBeVisible();
 
   /*
@@ -224,9 +224,9 @@ test("🔴 decision 192/7 — the FINANCE officer reaches the screen, and sees n
   await mockAuth(page, ["FINANCE_COLLECTIONS_OFFICER"]);
   await mockCommission(page);
 
-  await page.goto("/commission");
+  await page.goto("/commission?tab=rates");
   await expect(
-    page.getByRole("heading", { name: "Commission rates" }),
+    page.getByRole("tab", { name: "Rates table" }),
   ).toBeVisible();
   await expect(page.getByRole("cell", { name: "10.00%" })).toBeVisible();
   await expect(page.getByLabel("Insurer")).toHaveCount(0);
@@ -252,7 +252,7 @@ test("🔴 the line column reads Arabic for an Arabic reader — walk finding 10
   await mockAuth(page, ["BRANCH_DEPARTMENT_MANAGER"], "AR");
   await mockCommission(page);
 
-  await page.goto("/commission");
+  await page.goto("/commission?tab=rates");
 
   await expect(
     page.getByRole("cell", { name: "التأمين على الممتلكات ضد كل الأخطار" }).first(),

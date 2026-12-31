@@ -1,4 +1,4 @@
-import type { InsurerAgreement } from '@ibms/db';
+import type { CommissionEarning, InsurerAgreement } from '@ibms/db';
 import type {
   InsurerAgreementTerms,
   InsurerAgreementWithCopy,
@@ -33,6 +33,12 @@ export const REMITTANCE_BASES = [
   'FROM_MONTH_END',
 ] as const;
 /** Owner decision 211 answer 4 — exactly these four, in this order. */
+/** MODULE 9 item 4 — when an instalment paid by the customer earns the commission. */
+export const COMMISSION_EARNINGS = [
+  'PER_INSTALMENT',
+  'WHOLE_ON_FIRST_INSTALMENT',
+] as const satisfies readonly CommissionEarning[];
+
 export const COMMISSION_SETTLEMENT_CYCLES = [
   'MONTHLY',
   'QUARTERLY',
@@ -85,6 +91,7 @@ export interface InsurerAgreementView {
   claimResponseDays: number | null;
   commissionPaymentDays: number | null;
   commissionSettlementCycle: InsurerAgreement['commissionSettlementCycle'];
+  commissionEarning: InsurerAgreement['commissionEarning'];
   changeNote: string | null;
   /** When this VERSION of the terms began and (for history) stopped being the one in force. */
   effectiveFrom: string;
@@ -127,6 +134,7 @@ export function deriveAgreementView(
     claimResponseDays: row.claimResponseDays,
     commissionPaymentDays: row.commissionPaymentDays,
     commissionSettlementCycle: row.commissionSettlementCycle,
+    commissionEarning: row.commissionEarning,
     changeNote: row.changeNote,
     effectiveFrom: row.effectiveFrom.toISOString(),
     effectiveTo: row.effectiveTo?.toISOString() ?? null,
@@ -191,6 +199,7 @@ export function termsOf(row: InsurerAgreement): InsurerAgreementTerms {
     claimResponseDays: row.claimResponseDays,
     commissionPaymentDays: row.commissionPaymentDays,
     commissionSettlementCycle: row.commissionSettlementCycle,
+    commissionEarning: row.commissionEarning,
   };
 }
 
@@ -207,6 +216,7 @@ export const EMPTY_TERMS: InsurerAgreementTerms = {
   claimResponseDays: null,
   commissionPaymentDays: null,
   commissionSettlementCycle: null,
+  commissionEarning: null,
 };
 
 /**
@@ -229,7 +239,8 @@ export function sameTerms(
     a.quoteResponseDays === b.quoteResponseDays &&
     a.claimResponseDays === b.claimResponseDays &&
     a.commissionPaymentDays === b.commissionPaymentDays &&
-    a.commissionSettlementCycle === b.commissionSettlementCycle
+    a.commissionSettlementCycle === b.commissionSettlementCycle &&
+    a.commissionEarning === b.commissionEarning
   );
 }
 

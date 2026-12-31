@@ -437,21 +437,28 @@ test('claim money is not handed over without the proof he signed', async ({
   page,
 }) => {
   const held = claimRow({
-    money: {
-      throughOffice: true,
-      amount: '700.000',
-      paidDirectOn: null,
-      receivedOn: '2026-12-28',
-      receivedVoucherNumber: '2026/12',
-      handOverDueOn: '2026-12-31',
-      daysLeft: 1,
-      handedOverOn: null,
-      handedOverLate: false,
-      handedOverVoucherNumber: null,
-      means: 'bank_transfer',
-      reference: 'CM-1',
-      hasProof: false,
-    },
+    movedAmount: '700.000',
+    leftAmount: '0.000',
+    parts: [
+      {
+        id: 'part-1',
+        throughOffice: true,
+        amount: '700.000',
+        paidDirectOn: null,
+        receivedOn: '2026-12-28',
+        receivedVoucherId: 'v-in',
+        receivedVoucherNumber: '2026/12',
+        handOverDueOn: '2026-12-31',
+        daysLeft: 1,
+        handedOverOn: null,
+        handedOverLate: false,
+        handedOverVoucherId: null,
+        handedOverVoucherNumber: null,
+        means: 'bank_transfer',
+        reference: 'CM-1',
+        hasProof: false,
+      },
+    ],
   });
   const sent = await serve(page, {
     '/claim-money': paged([held], {

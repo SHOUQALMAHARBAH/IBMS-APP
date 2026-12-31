@@ -172,7 +172,7 @@ export default function FinancialReportPage() {
               board's own track pair; the receivables and payables answer the same question from
               the two sides, so they belong beside each other.
             */}
-            <div style={dashHalfRow}>
+            <div style={dashHalfRow} data-dash-row>
               <Card title={t('frClientReceivables')}>
                 {/*
                   ⛔ THE OUTSTANDING TOTAL IS NOT REPEATED HERE — IT IS THE TILE ABOVE.

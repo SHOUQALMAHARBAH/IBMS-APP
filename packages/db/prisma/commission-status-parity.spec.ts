@@ -71,7 +71,7 @@ const WEB_SECTION = path.join(
   "web",
   "components",
   "policy",
-  "CommissionSection.tsx",
+  "PolicyCommission.tsx",
 );
 
 /**
@@ -146,7 +146,7 @@ describe("CommissionLedgerEntry.status — api and web agree", () => {
     const start = section.indexOf("COMMISSION_STATUS_LABEL_KEY: Record<");
     expect(
       start,
-      "COMMISSION_STATUS_LABEL_KEY not found in CommissionSection.tsx",
+      "COMMISSION_STATUS_LABEL_KEY not found in PolicyCommission.tsx",
     ).toBeGreaterThan(-1);
     const end = section.indexOf("};", start);
     const body = section.slice(start, end);

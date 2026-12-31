@@ -413,6 +413,27 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .send({ policyId, taxAmount: '9600.000', dueDate: isoDaysAhead(400) })
       .expect(422);
 
+    // MODULE 9 (241/2, 225): the commission is by the rate written for the day of issue, never by the quotation.
+    const rateMgr = await makeUser(
+      app,
+      'inv-rate-mgr',
+      'BRANCH_DEPARTMENT_MANAGER',
+    );
+    const { insurerId, insuranceLine } = await prisma.policy.findUniqueOrThrow({
+      where: { id: policyId },
+      select: { insurerId: true, insuranceLine: true },
+    });
+    await request(app.getHttpServer())
+      .post('/commission/agreements')
+      .set(bearer(rateMgr.accessToken))
+      .send({
+        insurerId,
+        insuranceLine,
+        ratePercent: '12',
+        effectiveFrom: '2026-01-01',
+      })
+      .expect(201);
+
     const raised = await request(app.getHttpServer())
       .post('/invoices')
       .set(bearer(fin.accessToken))
@@ -1898,12 +1919,39 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
       .set(bearer(fin.accessToken))
       .send({ policyId })
       .expect(201);
-    const entryId = (calc.body as { id: string; amount: string }).id;
     expect((calc.body as { amount: string }).amount).toBe('14400.000'); // 120000 × 12%
-    await request(app.getHttpServer())
-      .post(`/commission/entries/${entryId}/settle`)
+    // MODULE 9: it is received through a settlement with the insurer, not by marking the entry.
+    const { category } = await prisma.insuranceLine.findFirstOrThrow({
+      where: { nameEn: policy.insuranceLine },
+      select: { category: true },
+    });
+    const ask = {
+      series: category === 'LIFE' ? 'LIFE' : 'GENERAL',
+      insurerId: policy.insurerId,
+      day: isoDaysAhead(0).slice(0, 10),
+    };
+    const draft = await request(app.getHttpServer())
+      .get('/commission/settlements/draft')
+      .query(ask)
       .set(bearer(fin.accessToken))
-      .send({ statementAmount: '14400.000', paymentReference: 'STMT-FR-1' })
+      .expect(200);
+    const { expected } = draft.body as { expected: string };
+    const made = await request(app.getHttpServer())
+      .post('/commission/settlements')
+      .set(bearer(fin.accessToken))
+      .send({ ...ask, expected })
+      .expect(201);
+    await request(app.getHttpServer())
+      .post(
+        `/commission/settlements/${(made.body as { id: string }).id}/receipts`,
+      )
+      .set(bearer(fin.accessToken))
+      .send({
+        amount: expected,
+        receivedOn: ask.day,
+        means: 'bank_transfer',
+        reference: 'STMT-FR-1',
+      })
       .expect(201);
 
     // a non-Finance actor cannot read the summary

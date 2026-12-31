@@ -232,6 +232,40 @@ export const STATUTORY_DEADLINE_PLACES: readonly StatutoryDeadlinePlace[] = [
         'takes no `deadlineOn` clock at all.',
     },
   },
+  {
+    // MODULE 9 item 3.
+    code: 'COMMISSION_FROM_INSURER',
+    nameAr: 'مهلةُ دفعِ شركةِ التأمينِ عمولةَ الوسيط',
+    nameEn: 'The insurer paying the broker’s commission',
+    // art. 19/أ/٢ — «خلال فترة لا تتجاوز … أيام عمل من نهاية الشهر الذي تم خلاله دفع أقساط التأمين».
+    unitFromThePaper: 'أيام عمل',
+    kindFromThePaper: 'WORKING_DAYS',
+    clock: {
+      startsAt:
+        'the END of the month in which the premium was paid and, for a life annuity, its free look ended',
+      direction: 'FORWARD_FROM_THE_ACT',
+      wiredAt:
+        'apps/api/src/modules/commission/commission-due.service.ts — computed for each line of the ' +
+        'commission ledger on the INSURER’s working calendar, with the figure read from this register. ' +
+        'Shown on /commission. With no figure in force there is no date and the screen says so.',
+    },
+  },
+  {
+    // MODULE 9 item 3 — Instructions 4/2011 on life annuities, issued under the insurance law of 1999.
+    code: 'FREE_LOOK_LIFE_ANNUITY',
+    nameAr: 'مدّةُ شرطِ النظرةِ غيرِ المقيَّدةِ لوثائقِ دفعاتِ الحياة',
+    nameEn: 'The free-look period of a life annuity',
+    // art. 8/أ/١ — «وخلال مدة لا تتجاوز … أيام من تاريخ» concluding the contract.
+    unitFromThePaper: 'أيام',
+    kindFromThePaper: 'CALENDAR_DAYS',
+    clock: {
+      startsAt: 'the day a life-annuity contract was concluded',
+      direction: 'FORWARD_FROM_THE_ACT',
+      wiredAt:
+        'apps/api/src/modules/commission/commission-due.service.ts — no commission of a life annuity is ' +
+        'due before it ends. With no figure in force such a line has no date and the screen says so.',
+    },
+  },
 ];
 
 export const STATUTORY_DEADLINE_CODES: readonly string[] =

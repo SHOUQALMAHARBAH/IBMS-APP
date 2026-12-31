@@ -162,6 +162,7 @@ const THREE_SETS = [
     maxClientCreditDays: 0,
     quoteResponseDays: 7,
     commissionPaymentDays: 90,
+    commissionEarning: 'PER_INSTALMENT',
     commissionSettlementCycle: 'QUARTERLY',
   },
   {
@@ -174,6 +175,7 @@ const THREE_SETS = [
     maxClientCreditDays: 120,
     quoteResponseDays: 12,
     commissionPaymentDays: 30,
+    commissionEarning: 'WHOLE_ON_FIRST_INSTALMENT',
     commissionSettlementCycle: 'SEMI_ANNUAL',
   },
 ] as const;
@@ -236,8 +238,13 @@ describe('three insurers, three sets of durations, each read back as its own', (
       'quoteResponseDays',
       'commissionPaymentDays',
       'commissionSettlementCycle',
+      'commissionEarning',
     ] as const) {
-      expect(new Set(THREE_SETS.map((s) => s[term])).size, term).toBe(3);
+      const values = THREE_SETS.map(
+        // The first set names no way of earning at all: that is its own third value.
+        (set: Partial<Record<typeof term, string | number>>) => set[term],
+      );
+      expect(new Set(values).size, term).toBe(3);
     }
   });
 

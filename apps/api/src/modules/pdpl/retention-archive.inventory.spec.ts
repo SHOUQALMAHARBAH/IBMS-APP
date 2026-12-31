@@ -89,26 +89,29 @@ describe('EIGHT write sites already refuse a blocked record structurally', () =>
    * behaviour test would pass just as happily against a version that had added an explicit check and
    * loosened the clause, which is a weaker arrangement with the same observable result today.
    */
-  it('the three commission writes still require status outstanding', () => {
+  // Module 9: the third, settling an entry by hand, is gone; what the insurer paid stands on a settlement.
+  it('the two commission writes a person makes still require status outstanding', () => {
     const text = read('repositories/commission.repository.ts');
     const occurrences = text.split("status: 'outstanding'").length - 1;
     expect(
       occurrences,
-      'three commission updateMany clauses re-assert status outstanding',
-    ).toBeGreaterThanOrEqual(3);
+      'two commission updateMany clauses re-assert status outstanding',
+    ).toBe(2);
   });
 
-  it('and THE FACT THEY REST ON: paidAt is written only with status paid', () => {
-    const text = read('repositories/commission.repository.ts');
+  it('and THE FACT THEY REST ON: paidAt is written only once an entry is paid or given back whole', () => {
+    expect(read('repositories/commission.repository.ts')).not.toContain(
+      'paidAt: ',
+    );
+    const text = read('repositories/commission-accrual.repository.ts');
     // The whole structural claim is that a blocked entry cannot be `outstanding`, because being
     // blocked means `paidAt` is set. That only holds while `paidAt` has exactly one writer and it
-    // writes `status: 'paid'` in the same breath. A second writer would quietly break three of the
+    // writes the status in the same breath. A second writer would quietly break three of the
     // eight refusals without touching any of their `where` clauses.
     const writers = text.split('paidAt: ').length - 1;
     expect(writers, 'paidAt must have exactly one writer').toBe(1);
-    const at = text.indexOf('paidAt: ');
-    const around = text.slice(Math.max(0, at - 200), at + 200);
-    expect(around).toContain("status: 'paid'");
+    expect(text).toContain('paidAt: over ? ');
+    expect(text).toContain('const over = isPaid || isReversed;');
   });
 
   it('confirmSettlementPayment still requires clientPaymentConfirmedAt null', () => {
@@ -195,11 +198,11 @@ describe('EIGHT write sites already refuse a blocked record structurally', () =>
   });
 
   it('and the one NOT refused records why, so the omission is a decision', () => {
-    const text = read('modules/commission/commission-ledger.service.ts');
+    const text = read('repositories/commission-accrual.repository.ts');
     expect(text).toContain(
       'NOT REFUSED FOR A BLOCKED RECORD, AND THAT IS A DECISION',
     );
-    expect(text).toContain('recordEntryReversal');
+    expect(text).toContain('reversedAmount: reversed');
   });
 });
 

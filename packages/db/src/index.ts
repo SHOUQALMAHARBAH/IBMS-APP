@@ -62,6 +62,7 @@ export {
 /** Module 8 — every brokerage office gets the eleven kinds of art. 16/ي/٨ at registration. */
 export {
   PREMIUM_COLLECTION_BARRED_KINDS,
+  GROUP_MEDICAL_KIND_LETTER,
   ensurePremiumCollectionBarredKinds,
   type PremiumCollectionBarredKindSeed,
   type PremiumCollectionBarredKindWriter,

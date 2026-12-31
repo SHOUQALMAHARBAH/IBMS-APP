@@ -22,6 +22,7 @@ import {
   CURRENT_INSURER_SHARE_RULE,
   insurerShareOf,
 } from '../finance/insurer-share';
+import { CommissionAccrualService } from '../commission/commission-accrual.service';
 import { InvoiceService } from '../finance/invoice.service';
 import { GateDocumentService } from '../insurer-gate/gate-document.service';
 import { GateLandingService } from '../insurer-gate/gate-landing.service';
@@ -92,6 +93,7 @@ export class GatePolicyOfficeService {
     private readonly rfqs: RfqService,
     private readonly policies: PolicyService,
     private readonly invoices: InvoiceService,
+    private readonly commission: CommissionAccrualService,
     private readonly mandates: MandateWarningService,
     private readonly papers: PaperService,
     private readonly users: UserRepository,
@@ -451,13 +453,20 @@ export class GatePolicyOfficeService {
         before.gatePolicyId === null ||
         before.gatePolicyId === row.id
       ) {
-        await this.policies.recordIssuance(policyId, issuance, actor, row.id);
+        await this.policies.recordIssuance(
+          policyId,
+          issuance,
+          actor,
+          row.id,
+          row.issuedOn,
+        );
       } else {
         await this.policies.receiveCorrection(
           policyId,
           issuance,
           actor,
           row.id,
+          row.issuedOn,
         );
       }
     } catch (err) {
@@ -597,13 +606,19 @@ export class GatePolicyOfficeService {
     if (policy === null) return null;
     const existing = policy.invoices.at(0);
     if (existing !== undefined) {
-      if (this.sameFigures(existing, row)) return null;
+      if (this.sameFigures(existing, row)) {
+        // The same money, and perhaps another day of issue, whose rate is the one that counts.
+        await this.commission.reissued(policy.id, actor.id);
+        return null;
+      }
       await this.invoices.cancel(
         existing.id,
         { reason: row.correctionNote ?? row.policyNumber },
         actor,
       );
     }
+    // Also when an earlier attempt stopped after the cancelling and before this.
+    await this.commission.reissued(policy.id, actor.id);
     const instalments = row.instalments as unknown as PolicyForm['instalments'];
     try {
       await this.invoices.create(

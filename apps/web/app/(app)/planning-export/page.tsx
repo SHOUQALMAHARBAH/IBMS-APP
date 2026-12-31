@@ -227,7 +227,7 @@ export default function PlanningExportPage() {
               meant scrolling past three others — and `dashHalfRow` is the approved board's own
               track pair rather than a grid declared here.
             */}
-            <div style={dashHalfRow}>
+            <div style={dashHalfRow} data-dash-row>
               <Card title={t('pexPortfolioByLine')} padded={false}>
                 <BreakdownTable rows={summary.portfolio.byLine} keyKind="name" />
               </Card>
@@ -235,7 +235,7 @@ export default function PlanningExportPage() {
                 <BreakdownTable rows={summary.portfolio.byInsurer} keyKind="name" />
               </Card>
             </div>
-            <div style={dashHalfRow}>
+            <div style={dashHalfRow} data-dash-row>
               <Card title={t('pexPortfolioBySegment')} padded={false}>
                 <BreakdownTable
                   rows={summary.portfolio.byClientSegment}

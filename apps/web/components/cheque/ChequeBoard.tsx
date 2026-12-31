@@ -36,6 +36,7 @@ import {
   useMoneyData,
   usePageOf,
 } from '../finance/money-list';
+import { ChequePaperButton } from '../finance/MoneyPaperButtons';
 import { StoredFileButton } from '../module12/Module12bShared';
 import {
   Badge,
@@ -296,6 +297,7 @@ export function ChequeBoard({
                           {t('m8ChWaitsPayment')}
                         </p>
                       ) : null}
+                      <ChequePaperButton cheque={c} />
                       {c.hasPicture ? (
                         <StoredFileButton
                           label={t('m8ChOpenPicture')}
@@ -400,7 +402,13 @@ function StepForm({
       ) : null}
       {saysWhy ? (
         <p style={cfQuietStyle}>
-          {t(voided ? 'm8ChVoidNote' : 'm8ChReturnNote')}
+          {t(
+            voided
+              ? 'm8ChVoidNote'
+              : cheque.direction === 'OUTGOING'
+                ? 'm9mChequeOutBack'
+                : 'm8ChReturnNote',
+          )}
         </p>
       ) : null}
       <DateField

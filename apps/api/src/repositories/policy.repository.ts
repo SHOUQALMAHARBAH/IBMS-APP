@@ -529,6 +529,7 @@ export class PolicyRepository {
         issuedPremium: Prisma.Decimal;
         inceptionDate: Date;
         expiryDate: Date;
+        issuedOn: Date;
       };
       schedule: PolicyScheduleInput;
       documents: PolicyDocumentInput[];

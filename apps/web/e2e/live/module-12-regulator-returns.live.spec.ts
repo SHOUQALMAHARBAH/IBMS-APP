@@ -1,6 +1,6 @@
 import { statSync } from 'node:fs';
 import { expect, test, type Download, type Page } from '@playwright/test';
-import { liveStackReason, settleLive, signInLive } from '../support/live';
+import { liveStackReason, settleLive, signInLive, openMenuGroup } from '../support/live';
 import { day, openTab } from '../support/claims-live';
 import { expectAbsentWithin } from '../support/anchored';
 import { openDropdown } from '../support/pick';
@@ -149,11 +149,7 @@ test.describe('live — module 12 part 3, /regulator-returns, one act per item',
     await expect(rail).toBeVisible({ timeout: 20_000 });
     const door = rail.locator(`a[href="${SCREEN}"]`).first();
     await expect(door, 'compliance has no door to this screen').toHaveCount(1);
-    await rail
-      .locator('[data-nav-group]')
-      .filter({ has: page.locator(`a[href="${SCREEN}"]`) })
-      .locator('[data-nav-group-toggle]')
-      .click();
+    await openMenuGroup(page, SCREEN);
     await expect(door).toBeVisible();
     await door.click();
     await expect(page).toHaveURL(/\/regulator-returns/);

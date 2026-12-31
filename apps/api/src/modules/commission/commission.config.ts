@@ -9,8 +9,6 @@ import {
   applyPercentage,
   compareMoney,
   formatMoney,
-  quantizeMoney,
-  sumMoney,
 } from '../../common/money.util';
 
 /**
@@ -145,27 +143,6 @@ export function computeCommissionVat(
   vatRatePercent: Prisma.Decimal | string,
 ): Prisma.Decimal {
   return applyPercentage(amount, vatRatePercent);
-}
-
-/**
- * Process 36 — the reversal state of a ledger entry given the amounts of every
- * Process 22 CommissionReversal on its policy. `reversedAmount` is the pooled
- * total **capped at the earned commission** (`amount`) — you cannot reverse
- * more commission than was booked; `fullyReversed` is true once the pooled
- * reversals meet or exceed `amount`, which is when `status` flips to
- * `reversed`. Pure.
- */
-export function computeReversalState(input: {
-  entryAmount: Prisma.Decimal | string;
-  reversalAmounts: readonly (Prisma.Decimal | string)[];
-}): { reversedAmount: Prisma.Decimal; fullyReversed: boolean } {
-  const earned = quantizeMoney(input.entryAmount);
-  const pooled = sumMoney(input.reversalAmounts);
-  const fullyReversed = compareMoney(pooled, earned) >= 0;
-  return {
-    reversedAmount: fullyReversed ? earned : pooled,
-    fullyReversed,
-  };
 }
 
 // --- views --------------------------------------------------------------------
@@ -386,72 +363,6 @@ export function agreementAuditSnapshot(input: {
     effectiveFrom: input.effectiveFrom.toISOString(),
     effectiveTo: input.effectiveTo ? input.effectiveTo.toISOString() : null,
     supersededAgreementId: input.supersededAgreementId,
-  };
-}
-
-export function commissionEntryAuditSnapshot(input: {
-  entryId: string;
-  policyId: string;
-  commissionAgreementId: string | null;
-  ratePercentApplied: string;
-  vatRatePercentApplied: string;
-  amount: Prisma.Decimal;
-  vatAmount: Prisma.Decimal;
-  status: string;
-}): Prisma.InputJsonObject {
-  return {
-    entryId: input.entryId,
-    policyId: input.policyId,
-    commissionAgreementId: input.commissionAgreementId,
-    ratePercentApplied: input.ratePercentApplied,
-    vatRatePercentApplied: input.vatRatePercentApplied,
-    amount: formatMoney(input.amount),
-    vatAmount: formatMoney(input.vatAmount),
-    status: input.status,
-  };
-}
-
-/**
- * Audit `afterValue` for a Process 36 reconciliation (`outstanding -> paid`).
- * `paymentReference` is the insurer statement / payment id — a pointer, not
- * personal data. Figures as fixed 3dp strings.
- */
-export function settlementAuditSnapshot(input: {
-  entryId: string;
-  policyId: string;
-  paidAmount: Prisma.Decimal;
-  paymentReference: string;
-  status: string;
-}): Prisma.InputJsonObject {
-  return {
-    entryId: input.entryId,
-    policyId: input.policyId,
-    paidAmount: formatMoney(input.paidAmount),
-    paymentReference: input.paymentReference,
-    status: input.status,
-  };
-}
-
-/**
- * Audit `afterValue` for a Process 36 reversal ({`outstanding`|`paid`} ->
- * `reversed`, driven by a Process 22 CommissionReversal). `reversalReason` is
- * carried verbatim — a business justification (which endorsement clawed the
- * commission back), not personal data, same rule as `overrideReason` and #22's
- * `commissionReversalAuditSnapshot`.
- */
-export function reversalAuditSnapshot(input: {
-  entryId: string;
-  policyId: string;
-  reversedAmount: Prisma.Decimal;
-  reversalReason: string;
-  status: string;
-}): Prisma.InputJsonObject {
-  return {
-    entryId: input.entryId,
-    policyId: input.policyId,
-    reversedAmount: formatMoney(input.reversedAmount),
-    reversalReason: input.reversalReason,
-    status: input.status,
   };
 }
 

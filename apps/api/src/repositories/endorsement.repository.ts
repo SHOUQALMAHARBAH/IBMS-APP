@@ -188,7 +188,7 @@ export class EndorsementRepository {
    * "has the refund been created?" check guards both. */
   createRefundAndReversal(
     refund: CreateRefundInput,
-    reversal: { endorsementId: string; amount: Prisma.Decimal },
+    reversal: { endorsementId: string; amount: Prisma.Decimal | null },
   ): Promise<void> {
     return this.prisma.client.$transaction(async (tx) => {
       await tx.refund.create({ data: refund });

@@ -43,6 +43,7 @@ const RENEWAL_CASE_INCLUDE = {
         select: {
           legalName: true,
           customerNumber: true,
+          customerType: true,
           ownerUserId: true,
           blockedOn: true,
           identityErasedAt: true,

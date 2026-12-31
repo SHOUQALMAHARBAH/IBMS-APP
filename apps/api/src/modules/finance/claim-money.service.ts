@@ -4,17 +4,14 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { Prisma } from '@ibms/db';
 import type { MoneyMovement } from '@ibms/db';
 import { refusal } from '../../common/domain-refusal-codes';
-import {
-  compareMoney,
-  formatMoney,
-  quantizeMoney,
-} from '../../common/money.util';
+import { compareMoney, formatMoney } from '../../common/money.util';
 import { pageWindow } from '../../common/pagination';
 import {
+  claimMoneyStanding,
   ClaimMoneyRepository,
+  type ClaimMoneyPart,
   type ClaimMoneyRow,
 } from '../../repositories/claim-money.repository';
 import { resolveInsurerNamePair } from '../../repositories/insurer-identity';
@@ -35,6 +32,7 @@ import {
   CLAIM_MONEY_TO_CUSTOMER,
   MoneyDeadlineService,
 } from './money-deadline.service';
+import { positive } from './money-amount';
 import { isoDay, moneyDay } from './money-day';
 import { MoneySettingsService } from './money-settings.service';
 
@@ -80,17 +78,16 @@ export class ClaimMoneyService {
     actor: AuthenticatedUser,
   ) {
     const claim = await this.load(claimId);
-    this.assertOpen(claim);
+    this.assertDecided(claim);
     const amount = positive(dto.amount);
     const paidDirectOn = this.dayAfterDecision(claim, dto.paidOn);
-    await this.once(() =>
-      this.repo.recordDirect({
-        claimId,
-        amount,
-        paidDirectOn,
-        recordedByUserId: actor.id,
-      }),
-    );
+    const written = await this.repo.recordDirect({
+      claimId,
+      amount,
+      paidDirectOn,
+      recordedByUserId: actor.id,
+    });
+    if (written === 'repeated') throw this.alreadyRecorded();
     await this.record(claim, 'CREATE', actor, {
       throughOffice: false,
       amount: formatMoney(amount),
@@ -105,7 +102,7 @@ export class ClaimMoneyService {
     actor: AuthenticatedUser,
   ) {
     const claim = await this.load(claimId);
-    this.assertOpen(claim);
+    this.assertDecided(claim);
     const received = positive(dto.amount);
     const receivedOn = this.dayAfterDecision(claim, dto.receivedOn);
     const means = await this.settings.assertMeansUsable({
@@ -118,26 +115,24 @@ export class ClaimMoneyService {
       CLAIM_MONEY_TO_CUSTOMER,
       receivedOn,
     );
-    const movements = await this.once(() =>
-      this.repo.recordReceived({
-        claim,
-        decided: decidedAmount(claim),
-        received,
-        receivedOn,
-        handOverDueOn,
-        means,
-        meansParty: dto.meansParty ?? null,
-        reference: dto.reference ?? null,
-        recordedByUserId: actor.id,
-      }),
-    );
+    const written = await this.repo.recordReceived({
+      claimId,
+      received,
+      receivedOn,
+      handOverDueOn,
+      means,
+      meansParty: dto.meansParty ?? null,
+      reference: dto.reference ?? null,
+      recordedByUserId: actor.id,
+    });
+    if (written.outcome === 'repeated') throw this.alreadyRecorded();
     await this.record(claim, 'CREATE', actor, {
       throughOffice: true,
       amount: formatMoney(received),
       receivedOn: dto.receivedOn,
       handOverDueOn: handOverDueOn && isoDay(handOverDueOn),
     });
-    await this.recordMovements(movements, actor);
+    await this.recordMovements(written.movements, actor);
     return this.get(claimId);
   }
 
@@ -147,8 +142,7 @@ export class ClaimMoneyService {
     actor: AuthenticatedUser,
   ) {
     const claim = await this.load(claimId);
-    const held = claim.claimMoney;
-    if (!held?.receivedOn || held.handedOverOn) throw this.notHeld();
+    const held = this.partHeld(claim, dto.partId);
     const handedOverOn = moneyDay(dto.handedOverOn);
     if (handedOverOn.getTime() < held.receivedOn.getTime()) {
       throw new UnprocessableEntityException(
@@ -167,6 +161,7 @@ export class ClaimMoneyService {
     await this.papers.assertUnfiled([dto.paperId], actor.id);
     const written = await this.repo.handOver({
       claim,
+      partId: held.id,
       amount: held.amount,
       handedOverOn,
       means,
@@ -185,6 +180,8 @@ export class ClaimMoneyService {
       );
     }
     await this.record(claim, 'UPDATE', actor, {
+      partId: held.id,
+      amount: formatMoney(held.amount),
       handedOverOn: dto.handedOverOn,
       proofDocumentId: dto.paperId,
     });
@@ -192,9 +189,21 @@ export class ClaimMoneyService {
     return this.get(claimId);
   }
 
-  async proof(claimId: string, actor: AuthenticatedUser) {
+  /** The proof he signed for one part; for the only one that has any where none is named. */
+  async proof(
+    claimId: string,
+    partId: string | undefined,
+    actor: AuthenticatedUser,
+  ) {
     const claim = await this.load(claimId);
-    return this.papers.openNamed(claim.claimMoney?.proofDocumentId, actor.id);
+    const signed = claim.claimMoney.filter(
+      (part) =>
+        part.proofDocumentId !== null && (!partId || part.id === partId),
+    );
+    return this.papers.openNamed(
+      signed.length === 1 ? signed[0].proofDocumentId : null,
+      actor.id,
+    );
   }
 
   async get(claimId: string) {
@@ -202,20 +211,20 @@ export class ClaimMoneyService {
   }
 
   /** A period entered after the money came still gives its day: it is read where none was stored. */
-  private async dueOn(claim: ClaimMoneyRow): Promise<Date | null> {
-    const held = claim.claimMoney;
-    if (!held?.receivedOn) return null;
+  private async dueOn(part: ClaimMoneyPart): Promise<Date | null> {
+    if (!part.receivedOn) return null;
     return (
-      held.handOverDueOn ??
-      this.deadlines.lawLastDay(CLAIM_MONEY_TO_CUSTOMER, held.receivedOn)
+      part.handOverDueOn ??
+      this.deadlines.lawLastDay(CLAIM_MONEY_TO_CUSTOMER, part.receivedOn)
     );
   }
 
   private async view(claim: ClaimMoneyRow) {
     const insurer = resolveInsurerNamePair(claim.policy.insurer);
-    const money = claim.claimMoney;
     const told = lastDecision(claim);
-    const due = await this.dueOn(claim);
+    const standing = claimMoneyStanding(claim);
+    const parts: Awaited<ReturnType<typeof this.partView>>[] = [];
+    for (const part of claim.claimMoney) parts.push(await this.partView(part));
     return {
       claimId: claim.id,
       claimNumber: claim.claimNumber,
@@ -231,28 +240,65 @@ export class ClaimMoneyService {
       decidedOn: told && isoDay(told.decidedOn),
       /** The way the claims employee said it would go, or null where he said none. */
       expectedThroughOffice: told?.moneyThroughOffice ?? null,
-      money: money && {
-        throughOffice: money.throughOffice,
-        amount: formatMoney(money.amount),
-        paidDirectOn: money.paidDirectOn && isoDay(money.paidDirectOn),
-        receivedOn: money.receivedOn && isoDay(money.receivedOn),
-        receivedVoucherNumber:
-          money.receivedVoucher && voucherNumberText(money.receivedVoucher),
-        handOverDueOn: due && isoDay(due),
-        daysLeft:
-          due && !money.handedOverOn ? daysBetween(todayInJordan(), due) : null,
-        handedOverOn: money.handedOverOn && isoDay(money.handedOverOn),
-        handedOverLate:
-          due !== null &&
-          money.handedOverOn !== null &&
-          money.handedOverOn.getTime() > due.getTime(),
-        handedOverVoucherNumber:
-          money.handedOverVoucher && voucherNumberText(money.handedOverVoucher),
-        means: money.handedOverVoucher?.means ?? null,
-        reference: money.handedOverVoucher?.reference ?? null,
-        hasProof: money.proofDocumentId !== null,
-      },
+      /** What came of it so far, straight to him or through the office, and what is still to come. */
+      movedAmount: formatMoney(standing.moved),
+      leftAmount: formatMoney(standing.left),
+      /** Above the company's last word: never hidden, whatever came first. */
+      overAmount:
+        compareMoney(standing.over, '0') > 0
+          ? formatMoney(standing.over)
+          : null,
+      parts,
     };
+  }
+
+  private async partView(money: ClaimMoneyPart) {
+    const due = await this.dueOn(money);
+    return {
+      id: money.id,
+      throughOffice: money.throughOffice,
+      amount: formatMoney(money.amount),
+      paidDirectOn: money.paidDirectOn && isoDay(money.paidDirectOn),
+      receivedOn: money.receivedOn && isoDay(money.receivedOn),
+      receivedVoucherId: money.receivedVoucher?.id ?? null,
+      receivedVoucherNumber:
+        money.receivedVoucher && voucherNumberText(money.receivedVoucher),
+      handOverDueOn: due && isoDay(due),
+      daysLeft:
+        due && !money.handedOverOn ? daysBetween(todayInJordan(), due) : null,
+      handedOverOn: money.handedOverOn && isoDay(money.handedOverOn),
+      handedOverLate:
+        due !== null &&
+        money.handedOverOn !== null &&
+        money.handedOverOn.getTime() > due.getTime(),
+      handedOverVoucherId: money.handedOverVoucher?.id ?? null,
+      handedOverVoucherNumber:
+        money.handedOverVoucher && voucherNumberText(money.handedOverVoucher),
+      means: money.handedOverVoucher?.means ?? null,
+      reference: money.handedOverVoucher?.reference ?? null,
+      hasProof: money.proofDocumentId !== null,
+    };
+  }
+
+  /** The part to hand over: the one named, or the only one the office holds. */
+  private partHeld(claim: ClaimMoneyRow, partId: string | undefined) {
+    const held = claim.claimMoney.filter(
+      (part) =>
+        part.receivedOn !== null &&
+        part.handedOverOn === null &&
+        (!partId || part.id === partId),
+    );
+    if (held.length > 1) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CLAIM_MONEY_SAY_WHICH_PART',
+          'The office holds more than one part of this money: say which one is handed over.',
+        ),
+      );
+    }
+    const [part] = held;
+    if (!part?.receivedOn) throw this.notHeld();
+    return { ...part, receivedOn: part.receivedOn };
   }
 
   /** The money comes after the company decided it, and the day has come. */
@@ -271,9 +317,8 @@ export class ClaimMoneyService {
     return day;
   }
 
-  private assertOpen(claim: ClaimMoneyRow): void {
-    if (claim.claimMoney) throw this.alreadyRecorded();
-    if (compareMoney(decidedAmount(claim), '0') <= 0) {
+  private assertDecided(claim: ClaimMoneyRow): void {
+    if (compareMoney(claimMoneyStanding(claim).decided, '0') <= 0) {
       throw new UnprocessableEntityException(
         refusal(
           'CLAIM_HAS_NO_DECIDED_AMOUNT',
@@ -283,25 +328,11 @@ export class ClaimMoneyService {
     }
   }
 
-  private async once<T>(write: () => Promise<T>): Promise<T> {
-    try {
-      return await write();
-    } catch (err) {
-      if (
-        err instanceof Prisma.PrismaClientKnownRequestError &&
-        err.code === 'P2002'
-      ) {
-        throw this.alreadyRecorded();
-      }
-      throw err;
-    }
-  }
-
   private alreadyRecorded() {
     return new ConflictException(
       refusal(
         'CLAIM_MONEY_ALREADY_RECORDED',
-        'Which way the money of this claim went is recorded already.',
+        'This part of the money of the claim is recorded already.',
       ),
     );
   }
@@ -357,21 +388,4 @@ export class ClaimMoneyService {
 function lastDecision(claim: ClaimMoneyRow) {
   const [latest] = claim.companyDecisions;
   return latest ?? null;
-}
-
-function decidedAmount(claim: ClaimMoneyRow): Prisma.Decimal {
-  return quantizeMoney(lastDecision(claim)?.approvedAmount ?? '0');
-}
-
-function positive(text: string): Prisma.Decimal {
-  const amount = quantizeMoney(text);
-  if (compareMoney(amount, '0') <= 0) {
-    throw new UnprocessableEntityException(
-      refusal(
-        'COLLECTION_AMOUNT_NOT_POSITIVE',
-        'amount must be greater than zero.',
-      ),
-    );
-  }
-  return amount;
 }

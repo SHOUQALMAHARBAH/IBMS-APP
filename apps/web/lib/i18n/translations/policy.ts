@@ -31,8 +31,6 @@ export const POLICY = {
     claimCardSettledMark: 'مسوّاة',
     polCommOverridePendingApproval: '(بانتظار الاعتماد)',
     polCommOverrideApproved: '(معتمد)',
-    polCommStatementAmountInline: 'مبلغ كشف الحساب',
-    polCommStatementMustEqual: '(يجب أن يساوي {amount})',
     policyAcknowledgeReceiptButton: 'الإقرار بالاستلام',
     policyRequestedExtensionsLabel: 'الملحقات المطلوبة',
     policyRequestedPerilsLabel: 'الأخطار المسمّاة المطلوبة',
@@ -236,8 +234,6 @@ export const POLICY = {
     endorsementRefundAwaiting: 'بانتظار موافقة المدير',
     endorsementRefundAutoCleared: 'تمّت التسوية تلقائياً (دون الحد)',
     polFinInvoiceError: 'تعذّر إصدار الفاتورة — حاول مرة أخرى.',
-    polCommStatementRef: 'مرجع كشف الحساب / الدفعة',
-    polCommStatementAmount: 'مبلغ كشف الحساب',
     polCommOverrideReason: 'السبب (إلزامي، ويُسجَّل)',
     polCommOverrideAmount: 'مبلغ التعديل',
     polCommManualOverride: 'تعديل يدوي',
@@ -366,7 +362,7 @@ export const POLICY = {
      * pending when nothing has been issued.
      */
     commissionNoIssuedPremiumYet:
-      'لا تُحسَب العمولة قبل تسجيل إصدار الوثيقة وقسطها. تظهر هنا بعد ذلك محسوبةً من القسط المُحصَّل.',
+      'لا تُحسَب العمولة قبل تسجيل إصدار الوثيقة وقسطها. تظهر هنا بعد ذلك محسوبةً من قسط الوثيقة.',
     commissionIntro: 'حساب عمولة الوسيط من القسط المُحصَّل.',
     commissionLoadError: 'تعذر تحميل بيانات العمولة — حاول مرة أخرى.',
     commissionNoneYet: 'لا يوجد إدخال عمولة لهذه الوثيقة بعد.',
@@ -403,7 +399,6 @@ export const POLICY = {
     financeInvoiceStatusExceptionRaised: 'أُثيرت حالة استثناء',
     financeInvoiceStatusExceptionResolved: 'عُولجت حالة الاستثناء',
 
-    commissionReconciledLabel: 'مُسوّاة',
     commissionRaiseOverrideButton: 'رفع تجاوز يدوي',
     // policies/page.tsx — the book-wide policy list (Process 20 work surface)
     policiesListHeading: 'الوثائق',
@@ -473,7 +468,6 @@ export const POLICY = {
     policyDeliveryMethodCourier: 'شركة شحن',
     policyDeliveryMethodInPerson: 'تسليم شخصي',
     polClaimConfirmPaymentClose: 'تأكيد الدفع وإغلاق المطالبة',
-    polCommissionReconcileMarkPaid: 'تسوية ووسم كمدفوعة',
     polClaimSurveyLabel: 'المعاينة',
     polClaimInvestigationLabel: 'التحقيق',
     polClaimVerdictLabel: 'القرار',
@@ -510,8 +504,6 @@ export const POLICY = {
     claimCardSettledMark: 'settled',
     polCommOverridePendingApproval: '(pending approval)',
     polCommOverrideApproved: '(approved)',
-    polCommStatementAmountInline: 'Insurer statement amount',
-    polCommStatementMustEqual: '(must equal {amount})',
     policyAcknowledgeReceiptButton: 'Acknowledge receipt',
     policyRequestedExtensionsLabel: 'Requested extensions',
     policyRequestedPerilsLabel: 'Requested named perils',
@@ -653,8 +645,6 @@ export const POLICY = {
     endorsementRefundAwaiting: 'awaiting manager approval',
     endorsementRefundAutoCleared: 'auto-cleared (below threshold)',
     polFinInvoiceError: 'Could not generate the invoice — try again.',
-    polCommStatementRef: 'Statement / payment reference',
-    polCommStatementAmount: 'Statement amount',
     polCommOverrideReason: 'Reason (required, logged)',
     polCommOverrideAmount: 'Override amount',
     polCommManualOverride: 'Manual override',
@@ -754,7 +744,7 @@ export const POLICY = {
     // CommissionSection.tsx
     commissionSectionHeading: 'Commission',
     commissionNoIssuedPremiumYet:
-      'Commission is not calculated before the policy issuance and its premium are recorded. It appears here afterwards, computed from the collected premium.',
+      'Commission is not calculated before the policy issuance and its premium are recorded. It appears here afterwards, computed from the policy premium.',
     commissionIntro: 'Calculate broker commission on the collected premium.',
     commissionLoadError: 'Could not load commission data — try again.',
     commissionNoneYet: 'No commission entry for this policy yet.',
@@ -791,7 +781,6 @@ export const POLICY = {
     financeInvoiceStatusExceptionRaised: 'Exception raised',
     financeInvoiceStatusExceptionResolved: 'Exception resolved',
 
-    commissionReconciledLabel: 'Reconciled',
     commissionRaiseOverrideButton: 'Raise manual override',
     // policies/page.tsx — the book-wide policy list (Process 20 work surface)
     policiesListHeading: 'Policies',
@@ -840,7 +829,6 @@ export const POLICY = {
     policyDeliveryMethodCourier: 'Courier',
     policyDeliveryMethodInPerson: 'In person',
     polClaimConfirmPaymentClose: 'Confirm payment & close claim',
-    polCommissionReconcileMarkPaid: 'Reconcile & mark paid',
     polClaimSurveyLabel: 'Survey',
     polClaimInvestigationLabel: 'Investigation',
     polClaimVerdictLabel: 'Verdict',

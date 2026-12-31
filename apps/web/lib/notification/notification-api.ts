@@ -72,6 +72,16 @@ export const NOTIFICATION_KINDS = [
   'refund_to_pay',
   'money_difference_open',
   'debt_closure_waiting',
+  // MODULE 9 — the insurers' debt, one ledger each.
+  'commission_late',
+  'commission_late_life',
+  'commission_difference',
+  'commission_difference_life',
+  'commission_invoice_owed',
+  'commission_invoice_owed_life',
+  'commission_credit_note_owed',
+  'commission_credit_note_owed_life',
+  'commission_rate_missing',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -223,6 +233,15 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   refund_to_pay: 'm8NotifRefundToPay',
   money_difference_open: 'm8NotifDifferenceOpen',
   debt_closure_waiting: 'm8NotifClosureWaiting',
+  commission_late: 'm9cNotifLateGeneral',
+  commission_late_life: 'm9cNotifLateLife',
+  commission_difference: 'm9cNotifDiffGeneral',
+  commission_difference_life: 'm9cNotifDiffLife',
+  commission_invoice_owed: 'm9cNotifBillGeneral',
+  commission_invoice_owed_life: 'm9cNotifBillLife',
+  commission_credit_note_owed: 'm9cNotifCreditGeneral',
+  commission_credit_note_owed_life: 'm9cNotifCreditLife',
+  commission_rate_missing: 'm9cNotifRateMissing',
 };
 
 /**

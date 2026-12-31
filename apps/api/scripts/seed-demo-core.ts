@@ -4048,7 +4048,7 @@ export async function runFullPipeline(
     stopsAtApproval
       ? [
           {
-            code: 'DISCARD_RECORD_IS_COMMITTED',
+            code: 'RECOMMENDATION_NEEDS_APPROVAL_FIRST',
             why: 'this chain was given a threshold so that it waits for a manager',
           },
         ]

@@ -47,6 +47,7 @@ function caseRow(over: Record<string, unknown> = {}) {
       customer: {
         legalName: 'Acme Ltd',
         customerNumber: 41,
+        customerType: 'CORPORATE',
         ownerUserId: 'user-owner',
         blockedOn: null,
         identityErasedAt: null,

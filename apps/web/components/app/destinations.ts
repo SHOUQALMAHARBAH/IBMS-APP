@@ -461,7 +461,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       {
         href: '/commission',
         icon: 'coins',
-        labelKey: 'navCommissionRates',
+        labelKey: 'm9cNav',
         /*
      * ROW 30 — NARROWED 2026-11-06 (module 0-c batch 6).
      *
@@ -491,8 +491,12 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
      * «add» form on the manage code alone — so Finance sees the table and cannot alter it, which
      * is `roles-and-segregation-of-duties.md`'s own rule. ⛔ A ROUTE WIDENING, NEVER A GRANT
      * (decision 170 ruling 2): no role received a code.
+     *
+     * MODULE 9 — the page is the office's commission now, with the rates as its last tab, and the
+     * api's reads of the ledger accept the financial report's code. Each tab asks for its own codes.
      */
     permissions: [
+      'financial-report.view',
       'commission-rate.manage',
       'commission-rate.read',
       'commission.calculate',

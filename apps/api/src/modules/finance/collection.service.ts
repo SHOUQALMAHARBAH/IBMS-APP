@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type { PaymentChannel } from '@ibms/db';
+import type { ReturnedPayment } from '../../repositories/returned-payment';
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import {
@@ -28,6 +29,7 @@ import {
   NO_DEADLINE,
   type RemittanceDeadline,
 } from './money-deadline.service';
+import { CommissionAccrualService } from '../commission/commission-accrual.service';
 import { MoneyDeclarationService } from './money-declaration.service';
 import { MoneySettingsService } from './money-settings.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -54,7 +56,8 @@ import {
   type InvoiceView,
 } from './finance.config';
 import { movedMoney, type MovedMoney } from './instalments';
-import { isClosedShort } from './insurer-share';
+import { isClosedShort, paidDirectOf, remittedOf } from './insurer-share';
+import { alreadyTakenByInsurer } from '../../repositories/waiting-for-insurer';
 
 /** What one transfer to an insurer wrote. */
 export interface InsurerTransferView {
@@ -86,6 +89,8 @@ export interface InstalmentToRemitView {
   /** Art. 15/ي/١ beside the insurer's agreement, and the earlier of the two. */
   deadline: RemittanceDeadline;
   insurerShare: InsurerShareView;
+  /** The insurer took it from the office's commission before the customer paid it: a transfer would pay it twice. */
+  alreadyTaken: boolean;
   /** Something of it went before: what is listed is «باقٍ لشركة التأمين». */
   partlyRemitted: boolean;
 }
@@ -142,6 +147,7 @@ export class CollectionService {
     private readonly settings: MoneySettingsService,
     private readonly declarations: MoneyDeclarationService,
     private readonly deadlines: MoneyDeadlineService,
+    private readonly commission: CommissionAccrualService,
   ) {}
 
   /**
@@ -387,7 +393,8 @@ export class CollectionService {
     if (already === 'other') throw this.referenceTaken(invoiceId, reference);
 
     if (invoice.status === 'CANCELLED') throw this.isCancelled(invoiceId);
-    if (instalment.directPayment) throw this.paidDirect();
+    const direct = paidDirectOf(instalment);
+    if (compareMoney(direct, instalment.amount) >= 0) throw this.paidDirect();
     if (invoice.status !== 'INVOICED' && invoice.status !== 'COLLECTED') {
       throw new UnprocessableEntityException(
         refusal(
@@ -397,7 +404,11 @@ export class CollectionService {
       );
     }
 
-    const collectedSoFar = this.collectedOn(invoice, instalment);
+    // With what he paid the insurer himself: the office collects the rest alone.
+    const collectedSoFar = sumMoney([
+      this.collectedOn(invoice, instalment),
+      direct,
+    ]);
     if (compareMoney(collectedSoFar, instalment.amount) >= 0) {
       throw new UnprocessableEntityException(
         refusal(
@@ -545,6 +556,18 @@ export class CollectionService {
     if (written.allCollected && invoice.status === 'INVOICED') {
       await this.follow(invoice.id, 'COLLECTED', actor);
     }
+    await this.countCommission(invoice.id, actor);
+  }
+
+  /** What was paid of a premium is what the insurer's commission is owed on (module 9 item 4). */
+  async countCommission(
+    invoiceId: string,
+    actor: AuthenticatedUser,
+  ): Promise<void> {
+    await this.commission.bringQuietly(
+      await this.invoices.policyIdOf(invoiceId),
+      actor.id,
+    );
   }
 
   /** The same, where only the invoice's id is in hand. */
@@ -577,6 +600,31 @@ export class CollectionService {
         invoice.instalments.every((n) => n[stamp] !== null)
       ) {
         await this.follow(invoiceId, to, actor);
+      }
+    }
+    await this.countCommission(invoiceId, actor);
+  }
+
+  /** A cheque of the office came back: the money moved in the cheque's own transaction, and what follows
+   * is its audit rows and the invoice, which owes the insurer again. */
+  async afterReturnedCheque(
+    undone: ReturnedPayment,
+    actor: AuthenticatedUser,
+  ): Promise<void> {
+    for (const movement of undone.movements) {
+      await this.safeAudit({
+        userId: actor.id,
+        action: 'CREATE',
+        entityType: 'MoneyMovement',
+        entityId: movement.id,
+        customerId: movement.customerId ?? undefined,
+        afterValue: moneyMovementAuditSnapshot(movement),
+      });
+    }
+    for (const invoiceId of undone.invoiceIds) {
+      const invoice = await this.loadInvoice(invoiceId);
+      if (invoice.status === 'REMITTED') {
+        await this.follow(invoiceId, 'RECONCILED', actor);
       }
     }
   }
@@ -624,7 +672,10 @@ export class CollectionService {
       }
       // Re-derive the collected total from the live receipt rows (never a stored
       // snapshot — the #16 "re-check the gate at the decision point" rule).
-      const collected = this.collectedOn(invoice, instalment);
+      const collected = sumMoney([
+        this.collectedOn(invoice, instalment),
+        paidDirectOf(instalment),
+      ]);
       if (compareMoney(collected, instalment.amount) !== 0) {
         throw new UnprocessableEntityException(
           refusal(
@@ -966,7 +1017,8 @@ export class CollectionService {
         reconciled: n.reconciledAt !== null || isClosedShort(n),
         deadline: deadlines.get(n.id) ?? NO_DEADLINE,
         insurerShare: insurerShareView(n.invoice.insurerShareRule, n),
-        partlyRemitted: n.remittances.length > 0,
+        alreadyTaken: alreadyTakenByInsurer(n),
+        partlyRemitted: compareMoney(remittedOf(n).total, '0') > 0,
       };
     });
   }

@@ -528,6 +528,7 @@ export function refundMoneyView(row: RefundMoneyRow) {
       kind: m.kind,
       amount: formatMoney(m.amount),
       occurredOn: isoDay(m.occurredAt),
+      voucherId: m.voucherId,
       voucherNumber: m.voucher ? voucherNumberText(m.voucher) : null,
       means: m.voucher?.means ?? null,
       reference: m.voucher?.reference ?? null,
