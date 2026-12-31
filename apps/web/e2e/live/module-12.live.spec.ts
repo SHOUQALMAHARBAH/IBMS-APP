@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { liveStackReason, settleLive, signInLive } from '../support/live';
+import { liveStackReason, settleLive, signInLive, openMenuGroup } from '../support/live';
 import {
   A_PDF,
   apiFor,
@@ -70,11 +70,7 @@ async function throughTheRail(page: Page, href: string): Promise<void> {
   const door = rail.locator(`a[href="${href}"]`).first();
   await expect(door, `no door to ${href} in the menu`).toHaveCount(1);
   if (!(await door.isVisible())) {
-    await rail
-      .locator('[data-nav-group]')
-      .filter({ has: page.locator(`a[href="${href}"]`) })
-      .locator('[data-nav-group-toggle]')
-      .click();
+    await openMenuGroup(page, href);
   }
   await expect(door).toBeVisible();
   await door.click();

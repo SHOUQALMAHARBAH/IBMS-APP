@@ -1538,3 +1538,17 @@ export async function storeLivePaper(
   ).toBe(true);
   return ((await stored.json()) as { id: string }).id;
 }
+
+/** Opens the folded group of the menu that holds a door, and waits until it has stopped sliding. */
+export async function openMenuGroup(page: Page, href: string): Promise<void> {
+  const group = page
+    .locator('[data-app-rail] [data-nav-group]')
+    .filter({ has: page.locator(`a[href="${href}"]`) });
+  await group.locator('[data-nav-group-toggle]').click();
+  // A press 60 ms into the slide began on one line and ended on the next (2 of 45).
+  await group
+    .locator('[data-nav-group-region]')
+    .evaluate((region) =>
+      Promise.all(region.getAnimations().map((slide) => slide.finished)),
+    );
+}

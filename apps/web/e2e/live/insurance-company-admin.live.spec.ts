@@ -3,8 +3,7 @@ import {
   LIVE_API_URL,
   liveStackReason,
   settleLive,
-  signInInsuranceCompanyAdminLive,
-} from '../support/live';
+  signInInsuranceCompanyAdminLive, openMenuGroup } from '../support/live';
 import { anchoredCount } from '../support/anchored';
 
 /**
@@ -49,11 +48,7 @@ async function throughTheRail(page: Page, href: string, what: string) {
   const door = rail.locator(`a[href="${href}"]`).first();
   await expect(door, `no door to the ${what} screen`).toHaveCount(1);
   if (!(await door.isVisible())) {
-    await rail
-      .locator('[data-nav-group]')
-      .filter({ has: page.locator(`a[href="${href}"]`) })
-      .locator('[data-nav-group-toggle]')
-      .click();
+    await openMenuGroup(page, href);
   }
   await expect(door, `opening its group did not reveal the ${what} door`).toBeVisible();
   await door.click();
