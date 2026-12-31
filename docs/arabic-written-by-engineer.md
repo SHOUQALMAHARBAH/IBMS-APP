@@ -10692,6 +10692,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `DIRECT_PAYMENT_MORE_THAN_LEFT` (`m9mDrDirectMore`) | الباقي من هذه الدفعة {المتبقي}، والمبلغ المكتوب أكثر منه. راجع المبلغ. |
 | `DIRECT_PAYMENT_LOOKS_REPEATED` (`m9mDrDirectRepeated`) | سُجِّل هذا الدفع من قبل بالمبلغ واليوم والمرجع أنفسها. |
 | `DIRECT_PAYMENT_WAITS_FOR_A_CHEQUE` (`m9mDrDirectCheque`) | يوجد شيك لهذه الدفعة لم يحصّله البنك بعد، ومبلغه يغطّي ما بقي منها. انتظر نتيجته أولاً. |
+| `SET_OFF_NEEDS_A_POLICY` (`m9cDrSetOffPolicy`) | هذا رصيد من دفاتر قديمة بلا وثيقة، فلا عمولة تُخصَم منها. سجّله ديناً على المكتب. |
 | `CLAIM_MONEY_ALREADY_RECORDED` (`m9mDrPartRecorded`) | سُجِّل هذا الجزء من مال المطالبة من قبل بالمبلغ واليوم أنفسهما. حدّث الصفحة. |
 | `CLAIM_MONEY_SAY_WHICH_PART` (`m9mDrWhichPart`) | عند المكتب أكثر من جزء من مال هذه المطالبة. افتح التسليم من الجزء الذي سلَّمته. |
 | `CHEQUE_NOTICE_IS_FOR_RECEIVED_ONES` (`m9pDrNoticeReceivedOnly`) | إشعار الاستلام للشيك الذي استلمه المكتب. هذا شيك كتبه المكتب، وورقته سند الصرف الذي دُفع به. |
@@ -10760,3 +10761,44 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 - الخطوة القديمة «تسوية قيد واحد على كشف الشركة» حلّت مكانها التسوية بحركاتها: `drCommissionEntryWasReversed` · `drCommissionOverridePendingBlocks` · `drCommissionReversalBlocks` · `drCommissionStatementMismatch` · `polCommStatementAmountInline` · `polCommStatementMustEqual` · `polCommStatementRef` · `polCommStatementAmount` · `polCommissionReconcileMarkPaid` · `commissionReconciledLabel`.
 - لا تتوقف فاتورة العميل على نسبة العمولة (القرار 241/2): `drInvoiceNoCommissionRate` · `drInvoicePlacedRateOutOfRange` · `drEndorsementNoQuotedRate` · `drCommissionWouldExceedPremium`.
 - اسم الشاشة في القائمة «معدلات العمولة» صار «عمولات المكتب»، وجدول النسب تبويب فيها.
+
+
+### كلمة «العمولة» في الشاشات القديمة (البند ١٢)
+
+المعاني الخمسة ومواضعها وما كان الاسم قبلها في [`commission-word-meanings.md`](commission-word-meanings.md).
+
+| الموضع | الكلمات |
+|---|---|
+| `kpiCommissionThisMonth` | العمولة المحسوبة هذا الشهر (دينار أردني) |
+| `dsalIntro` | العملاء المحتملون الجدد ومعدّل التحويل، والأقساط المكتتبة (أعمال جديدة مقابل تجديد)، والعمولة المحسوبة، وتحويل فرص البيع المتبادل والبيع الإضافي. والافتراضي هو الشهر الميلادي الحالي. |
+| `dsalCommissionIncome` | العمولة المحسوبة في المدة |
+| `dfinCommissionIncome` | عمولة كل الوثائق حتى اليوم |
+| `dfinChartCommissionQuestion` | كم من العمولة المحسوبة لم يُقبَض بعد؟ |
+| `dfinEarned` | المحسوبة |
+| `dfinOutstanding` | غير المقبوضة |
+| `dfinPaid` | المقبوضة |
+| `dfinColCommission` | العمولة بعد المردود (دينار أردني) |
+| `diepCommissionEarned` | العمولة المحسوبة |
+| `epIntro` | العملاء الجدد، والأقساط المكتتبة، والعمولة المحسوبة، ومعدّل التجديد، ومعدّل البيع المتبادل — تُحتسب شهرياً لكل موظف. |
+| `epCommissionEarnedJod` | العمولة المحسوبة (دينار أردني) |
+| `praIntro` | العمولة بعد المردود مقابل تكلفة الخدمة (مدفوعات تسوية المطالبات، وهي أقرب مؤشر متاح لتكلفة الخدمة) حسب فرع التأمين وشريحة العملاء. |
+| `praColCommissionIncome` | العمولة بعد المردود (دينار أردني) |
+| `execCommissionIncomeJod` | العمولة المحسوبة في المدة (دينار أردني) |
+| `frIntro` | اللوحة المالية الموحّدة — ذمم العملاء المدينة وأعمارها، وما هو مستحق لشركات التأمين وما وُرِّد إليها، وعمولة المكتب (المحسوبة / المقبوضة / غير المقبوضة / المردودة)، ونتيجة المحفظة بحسب فرع التأمين وشريحة العملاء. |
+| `frCommissionIncome` | عمولة كل الوثائق حتى اليوم |
+| `frEarned` | المحسوبة |
+| `frPaid` | المقبوضة |
+| `frOutstanding` | غير المقبوضة |
+| `frReversed` | المردودة |
+| `frColCommission` | العمولة بعد المردود |
+| `frEarnedGross` | المحسوبة قبل الضريبة |
+| `frGrossInclVat` | المحسوبة مع ضريبة المبيعات |
+| `frReversedClawedBack` | المردودة لشركات التأمين |
+| `frNetEarnedAfterClawbacks` | العمولة بعد المردود |
+| `frPaidReconciled` | المقبوضة من شركات التأمين |
+| `frOutstandingStillToCollect` | غير المقبوضة بعد |
+| `m12cColCommission` | العمولة المحسوبة |
+| `m12cNetCommission` | العمولة بعد المردود |
+| `m11aFieldCommissionEarned` | العمولة المحسوبة |
+| `commissionNoIssuedPremiumYet` | لا تُحسَب العمولة قبل تسجيل إصدار الوثيقة وقسطها. تظهر هنا بعد ذلك محسوبةً من قسط الوثيقة. |
+| ملف الكشف السنوي | العمولة المحسوبة (دينار) |

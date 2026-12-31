@@ -362,7 +362,7 @@ export const POLICY = {
      * pending when nothing has been issued.
      */
     commissionNoIssuedPremiumYet:
-      'لا تُحسَب العمولة قبل تسجيل إصدار الوثيقة وقسطها. تظهر هنا بعد ذلك محسوبةً من القسط المُحصَّل.',
+      'لا تُحسَب العمولة قبل تسجيل إصدار الوثيقة وقسطها. تظهر هنا بعد ذلك محسوبةً من قسط الوثيقة.',
     commissionIntro: 'حساب عمولة الوسيط من القسط المُحصَّل.',
     commissionLoadError: 'تعذر تحميل بيانات العمولة — حاول مرة أخرى.',
     commissionNoneYet: 'لا يوجد إدخال عمولة لهذه الوثيقة بعد.',
@@ -744,7 +744,7 @@ export const POLICY = {
     // CommissionSection.tsx
     commissionSectionHeading: 'Commission',
     commissionNoIssuedPremiumYet:
-      'Commission is not calculated before the policy issuance and its premium are recorded. It appears here afterwards, computed from the collected premium.',
+      'Commission is not calculated before the policy issuance and its premium are recorded. It appears here afterwards, computed from the policy premium.',
     commissionIntro: 'Calculate broker commission on the collected premium.',
     commissionLoadError: 'Could not load commission data — try again.',
     commissionNoneYet: 'No commission entry for this policy yet.',

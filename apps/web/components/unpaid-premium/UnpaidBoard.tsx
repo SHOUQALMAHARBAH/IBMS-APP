@@ -655,9 +655,10 @@ function CarryForm({
         required
         value={way}
         onChange={setWay}
-        options={(['OFFICE_DEBT', 'SET_AGAINST_COMMISSION'] as const).map(
-          (value) => ({ value, label: t(CARRIED_LABEL[value]) }),
-        )}
+        options={(['OFFICE_DEBT', 'SET_AGAINST_COMMISSION'] as const)
+          // A balance from the old books names no policy, so no commission stands against it.
+          .filter((value) => value === 'OFFICE_DEBT' || !row.isOpeningBalance)
+          .map((value) => ({ value, label: t(CARRIED_LABEL[value]) }))}
         emptyLabel={t('m10ChooseOne')}
         testId="carry-way"
       />

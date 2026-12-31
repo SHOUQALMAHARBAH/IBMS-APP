@@ -1335,7 +1335,10 @@ describe('decision 137 §9 — a registered office starts on the default duratio
     const tied = Object.fromEntries(
       kinds
         .filter((k) => k.lines.length > 0)
-        .map((k) => [k.letter, k.lines.map((l) => l.insuranceLine?.code)]),
+        .map((k): [string, (string | undefined)[]] => [
+          k.letter ?? '—',
+          k.lines.map((l) => l.insuranceLine?.code),
+        ]),
     );
     expect(tied).toEqual({
       ب: ['AVIATION'],

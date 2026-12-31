@@ -131,6 +131,8 @@ export const MODULE9_COMMISSION = {
     m9cPeriod: 'من {البداية} إلى {النهاية}',
     m9cInvoiceNotYet: 'لم تصدر بعد',
 
+    m9cDrSetOffPolicy:
+      'هذا رصيد من دفاتر قديمة بلا وثيقة، فلا عمولة تُخصَم منها. سجّله ديناً على المكتب.',
     m9cDraftInsurer: 'شركة التأمين',
     m9cDraftDay: 'أي يوم من المدة',
     m9cDraftDayHint: 'تُحسب المدة من دورة التسوية المكتوبة في اتفاقية الشركة.',
@@ -397,6 +399,8 @@ export const MODULE9_COMMISSION = {
     m9cPeriod: 'From {البداية} to {النهاية}',
     m9cInvoiceNotYet: 'Not issued yet',
 
+    m9cDrSetOffPolicy:
+      'This is a balance from old books with no policy, so there is no commission to take it from. Record it as the office’s debt.',
     m9cDraftInsurer: 'Insurer',
     m9cDraftDay: 'Any day of the period',
     m9cDraftDayHint:

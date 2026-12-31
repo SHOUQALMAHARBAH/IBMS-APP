@@ -191,6 +191,15 @@ export class UnpaidPremiumService {
   ) {
     const n = await this.load(instalmentId);
     this.assertOwed(n);
+    // A balance from the office's old books names no policy, so no ledger of commission could take it off.
+    if (dto.way === 'SET_AGAINST_COMMISSION' && n.invoice.policyId === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'SET_OFF_NEEDS_A_POLICY',
+          'An opening balance names no policy, so no commission stands against it.',
+        ),
+      );
+    }
     const occurredOn = moneyDay(dto.occurredOn);
     const declaration = await this.declarations.ready(
       'unpaid-premium',

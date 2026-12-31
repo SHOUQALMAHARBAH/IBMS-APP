@@ -356,6 +356,8 @@ describe('a customer who left: blocked, then erased, in the office', () => {
       'KYCRecord',
       'AmlOperation',
       'InsuranceContract',
+      // Module 9: every invoiced policy has its commission, so its record has a period of its own.
+      'CommissionLedgerEntry',
       'InsuranceApplication',
       'Correspondence',
       'Complaint',

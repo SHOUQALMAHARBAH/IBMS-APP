@@ -172,3 +172,49 @@ test('a cheque the office wrote comes back: its form says what is owed again, an
     body: { to: 'RETURNED', reason: 'لا رصيد' },
   });
 });
+
+const DECLARATION = {
+  name: 'unpaid-premium',
+  windowTitle: 'عنوان النافذة كما كتبه المستشار',
+  articleText: 'نص المادة كما أتى من الخادم',
+  reasonHint: 'لماذا يُقيَّد القسط على المكتب؟',
+  acknowledgementText: 'أقرّ بأنني اطلعت على النص',
+  releaseLine: 'سطر المطوّر',
+  responsibilitySentence: 'جملة المسؤولية',
+};
+test('a premium is set against the commission only where a policy stands behind it', async ({
+  page,
+}) => {
+  const sent = await serve(page, {
+    '/unpaid-premiums': unpaidPage([
+      unpaid({}),
+      unpaid({
+        instalmentId: 'n-old',
+        isOpeningBalance: true,
+        policyNumber: null,
+      }),
+    ]),
+    '/money-settings/declarations/unpaid-premium': DECLARATION,
+  });
+  await page.goto('/unpaid-premiums');
+  await page.locator('[data-carry="n-old"]').click();
+  const panel = page.getByTestId('unpaid-act-panel');
+  const way = panel.getByTestId('carry-way');
+  await expect(way.locator('option[value="OFFICE_DEBT"]')).toBeAttached();
+  await expect(
+    way.locator('option[value="SET_AGAINST_COMMISSION"]'),
+  ).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-carry="n-1"]').click();
+  await way.selectOption('SET_AGAINST_COMMISSION');
+  await panel
+    .getByTestId('money-declaration-reason')
+    .fill('اتفقنا مع الشركة على خصم القسط من العمولة');
+  await panel.getByTestId('money-declaration-acknowledged').check();
+  await panel.getByTestId('carry-submit').click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0]).toMatchObject({
+    path: '/unpaid-premiums/n-1/carrying',
+    body: { way: 'SET_AGAINST_COMMISSION' },
+  });
+});

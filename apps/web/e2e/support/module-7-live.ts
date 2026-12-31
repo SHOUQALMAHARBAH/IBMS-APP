@@ -98,6 +98,13 @@ const ANSWERS = {
   wantsStaffLifeCover: false,
 };
 
+/** MODULE 9 — another line, or a company of the act's own, whose figures no other act touches. */
+export interface LiveMarket {
+  line?: string;
+  insurerId?: string;
+  answers?: Partial<typeof ANSWERS>;
+}
+
 export interface PlacedPolicy {
   policyId: string;
   insurerId: string;
@@ -117,6 +124,7 @@ export async function aPolicyToIssue(
     inceptionDate: day(-30),
     expiryDate: day(335),
   },
+  market: LiveMarket = {},
 ): Promise<PlacedPolicy> {
   const profile = await send<{ id: string }>('sales', '/risk-profiles', {
     customerId: customer.id,
@@ -124,7 +132,7 @@ export async function aPolicyToIssue(
   });
   const needs = await send<{ id: string }>('sales', '/needs-assessments', {
     riskProfileId: profile.id,
-    questionnaireAnswers: ANSWERS,
+    questionnaireAnswers: { ...ANSWERS, ...market.answers },
   });
   await send('sales', `/needs-assessments/${needs.id}/submit`, {});
   await send('manager', `/needs-assessments/${needs.id}/review`, {});
@@ -140,7 +148,7 @@ export async function aPolicyToIssue(
     '/opportunities',
     { insuranceProgramId: program.id },
   );
-  return throughAnOpportunity(customer, opportunity.id, premium, dates);
+  return throughAnOpportunity(customer, opportunity.id, premium, dates, market);
 }
 
 /**
@@ -152,19 +160,21 @@ export async function throughAnOpportunity(
   opportunityId: string,
   premium: string,
   dates: { inceptionDate: string; expiryDate: string },
+  market: LiveMarket = {},
 ): Promise<PlacedPolicy> {
   const offered = await read<{ id: string; isActive?: boolean }[]>(
     'placement',
     '/rfqs/selectable-insurers',
   );
-  const three = offered
-    .map((insurer) => insurer.id)
-    .sort()
-    .slice(0, 3);
+  const others = offered.map((insurer) => insurer.id).sort();
+  const three = [
+    ...(market.insurerId ? [market.insurerId] : []),
+    ...others.filter((id) => id !== market.insurerId),
+  ].slice(0, 3);
   expect(three.length, 'companies this office can ask').toBe(3);
   const rfq = await send<{ id: string }>('placement', '/rfqs', {
     opportunityId,
-    insuranceLine: PROPERTY,
+    insuranceLine: market.line ?? PROPERTY,
     insurerIds: three,
   });
   // The customer agrees to the company by name, then the request is marked sent to it.

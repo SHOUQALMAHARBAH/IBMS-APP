@@ -122,6 +122,7 @@ const COMMISSION_CODES = [
   'commission.reconcile',
   'customer-fee.record',
   'invoice.create',
+  'opening-balance.record',
 ] as const;
 
 beforeAll(async () => {
@@ -770,6 +771,53 @@ describe('a premium set against the commission (item 9, art. 19/أ/٣)', () => {
     expect(made.expected).toBe(d.expected);
     // Once, and no more.
     expect((await draft(id)).setOffs).toEqual([]);
+
+    // A balance from the old books names no policy: no ledger could take it off, so it is not offered.
+    const old = await o.done<TestInvoice>(
+      '/opening-balances',
+      {
+        customerId: (
+          await rawPrisma.invoice.findUniqueOrThrow({
+            where: { id: invoice.id },
+          })
+        ).customerId,
+        amount: '40.000',
+        insurerId: id,
+        dueDate: jordanDay(-5),
+        reason: 'رصيد من دفاتر المكتب قبل النظام',
+      },
+      books,
+    );
+    const oldPart = await rawPrisma.invoiceInstalment.findFirstOrThrow({
+      where: { invoiceId: old.id },
+    });
+    expect(
+      await o.refused(422, `/unpaid-premiums/${oldPart.id}/carrying`, body),
+    ).toBe('SET_OFF_NEEDS_A_POLICY');
+  });
+});
+
+describe('a licence that stopped (item 9, art. 19/أ/٤)', () => {
+  it('commission on a policy made before it is still owed, earned and settled after it', async () => {
+    const id = await insurer();
+    const s = await sold(id, { issuedOn: jordanDay(-20), paid: 0 });
+    const stop = await rawPrisma.regulatoryAction.create({
+      data: {
+        organizationId: o.id,
+        kind: 'SUSPENSION',
+        basis: 'SANCTION',
+        effectiveFrom: new Date(jordanDay(-10)),
+        decisionRef: `CBJ/${o.run}`,
+        recordedByUserId: books.userId,
+      },
+    });
+    try {
+      await o.receipt(s, s.instalments[0]);
+      expect((await statement(id)).totals.due).toBe('139.200');
+      expect((await settle(id)).expected).toBe('139.200');
+    } finally {
+      await rawPrisma.regulatoryAction.delete({ where: { id: stop.id } });
+    }
   });
 });
 

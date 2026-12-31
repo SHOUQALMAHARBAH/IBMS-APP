@@ -128,7 +128,7 @@ test("renders the four sections with figures from the summary", async ({
     page.getByRole("heading", { name: "Insurer payables" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Commission income" }),
+    page.getByRole("heading", { name: "Commission on all policies to date" }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Book result by line" }),

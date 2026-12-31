@@ -29,7 +29,18 @@ const LICENCE = 'قيد/77';
 let officeName = '';
 const beside = (label: string) =>
   new RegExp(`<th>${label}</th><td>(.*?)</td>`).exec(drawn)?.[1] ?? null;
-const plain = (html: string | null) => html?.replace(/<[^>]+>/g, '') ?? null;
+/** What a reader sees of a cell: everything between the angle brackets dropped, one character at a time. */
+const plain = (html: string | null) => {
+  if (html === null) return null;
+  let inTag = false;
+  let text = '';
+  for (const c of html) {
+    if (c === '<') inTag = true;
+    else if (c === '>') inTag = false;
+    else if (!inTag) text += c;
+  }
+  return text;
+};
 
 const voucherOf = (purpose: VoucherPurpose, reference?: string) =>
   rawPrisma.voucher.findFirstOrThrow({
