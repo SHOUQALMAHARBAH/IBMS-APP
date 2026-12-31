@@ -1,9 +1,23 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { refusal } from './domain-refusal-codes';
+import { registerDay } from '../modules/customer-service/complaint-register.config';
 
 /** ~1 minute of clock-skew tolerance on a backdated instant before it counts
  * as a (nonsensical) future instant. */
 export const HISTORICAL_INSTANT_FUTURE_SKEW_MS = 60_000;
+
+const A_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Has this not happened yet? ⚠️ A bare date is a DAY, and today is the office's own: from midnight to
+ * three in the morning in Jordan the universal day is still yesterday, and an employee who chose today
+ * was told that today is in the future. A time of day is an instant, with a minute for clocks that differ.
+ */
+export function isStillToCome(raw: string, parsed: Date): boolean {
+  return A_DAY.test(raw)
+    ? parsed.getTime() > registerDay(new Date()).getTime()
+    : parsed.getTime() > Date.now() + HISTORICAL_INSTANT_FUTURE_SKEW_MS;
+}
 
 /**
  * Parses a client-supplied "when did this happen" string into a `Date`,
@@ -42,7 +56,7 @@ export function parseHistoricalInstant(
       refusal('DATE_IS_NOT_A_DAY', `${label} is not a valid date`),
     );
   }
-  if (parsed.getTime() > Date.now() + HISTORICAL_INSTANT_FUTURE_SKEW_MS) {
+  if (isStillToCome(raw, parsed)) {
     throw new UnprocessableEntityException(
       refusal(
         'INSTANT_CANNOT_BE_IN_THE_FUTURE',

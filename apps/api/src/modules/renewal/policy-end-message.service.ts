@@ -1,7 +1,6 @@
 import {
   ConflictException,
   Injectable,
-  Logger,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { PolicyEndNoticeKind } from '@ibms/db';
@@ -11,13 +10,19 @@ import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
 import { OrganizationEmailIntegrationRepository } from '../../repositories/organization-email-integration.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { RenewalCaseRepository } from '../../repositories/renewal-case.repository';
-import { UserRepository } from '../../repositories/user.repository';
+import { CustomerMessageService } from '../email/customer-message.service';
 import { OutboundEmailService } from '../email/outbound-email.service';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import { EncryptionService } from '../security/encryption.service';
+import type { SendPolicyEndMessageDto } from './dto/renewal-module-18.dto';
 import { policyEndMessage } from './policy-end-message.config';
 import { newestInsurerNotice } from './renewal-rules.config';
 import { RenewalService } from './renewal.service';
+
+const MESSAGE_KIND = 'policy_end_notice';
+/** Two notices are told about one policy, and each is a message of its own. */
+const about = (policyId: string, kind: PolicyEndNoticeKind) =>
+  `${policyId}:${kind}`;
 
 /**
  * OWNER DECISION 243/2 — the customer is told the end of his policy from the office's own mailbox.
@@ -27,8 +32,6 @@ import { RenewalService } from './renewal.service';
  */
 @Injectable()
 export class PolicyEndMessageService {
-  private readonly logger = new Logger(PolicyEndMessageService.name);
-
   constructor(
     private readonly renewal: RenewalService,
     private readonly cases: RenewalCaseRepository,
@@ -36,7 +39,7 @@ export class PolicyEndMessageService {
     private readonly organizations: OrganizationRepository,
     private readonly email: OutboundEmailService,
     private readonly encryption: EncryptionService,
-    private readonly users: UserRepository,
+    private readonly messages: CustomerMessageService,
   ) {}
 
   async message(policyId: string, kind: PolicyEndNoticeKind) {
@@ -48,99 +51,105 @@ export class PolicyEndMessageService {
       customerId: customer.id,
       subject,
       body,
+      // The last one began to leave and its result was never recorded: he may have it already.
+      mayHaveArrived: await this.messages.cutOff(
+        MESSAGE_KIND,
+        about(policyId, kind),
+      ),
     };
   }
 
   /**
-   * Checked, sent and recorded under one lock for the policy: two employees pressing together send
-   * one message, and the second is told that he was told today. The lock outlives a slow mailbox.
+   * Checked, sent and recorded under one lock for the message: two employees pressing together send
+   * one, and the second is told that he was told today. The notice is filed only once it left.
    */
-  send(
+  async send(
     policyId: string,
-    dto: { kind: PolicyEndNoticeKind; body: string },
-    actorUserId: string,
-  ) {
-    return this.users.withCapabilityLocked(
-      `policy-end-notice:${policyId}`,
-      () => this.sendOnce(policyId, dto, actorUserId),
-      60_000,
-    );
-  }
-
-  private async sendOnce(
-    policyId: string,
-    dto: { kind: PolicyEndNoticeKind; body: string },
+    dto: SendPolicyEndMessageDto,
     actorUserId: string,
   ) {
     const { customer, subject } = await this.ready(policyId, dto.kind);
     const today = todayInJordan();
-    if (await this.cases.emailedEndNoticeOn(policyId, dto.kind, today)) {
-      throw new ConflictException(
-        refusal(
-          'POLICY_END_NOTICE_ALREADY_SENT_TODAY',
-          'The customer was told this by e-mail today, and it is recorded. It is not sent to him twice in one day.',
-        ),
-      );
-    }
-    if (!(await this.connected())) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'POLICY_END_NOTICE_NEEDS_MAILBOX',
-          "The office's mailbox is not connected, so nothing can be sent.",
-        ),
-      );
-    }
-    if (customer.contactEmailEnc === null) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'POLICY_END_NOTICE_NEEDS_ADDRESS',
-          'No e-mail address is recorded for this customer, so there is nowhere to send it.',
-        ),
-      );
-    }
-    const to = await this.encryption.decrypt('pii', customer.contactEmailEnc, {
-      userId: actorUserId,
-      entityType: 'Customer',
-      entityId: customer.id,
-      field: 'contactEmailEnc',
-    });
-    const outcome = await this.email
-      .send({
-        to,
-        language: 'AR',
-        actorUserId,
-        // Names the record in the audit trail, so his address is never written there.
+    return this.messages.deliver({
+      message: {
         customerId: customer.id,
-        template: {
-          kind: 'policy_end_notice',
-          params: { subject, body: dto.body },
-        },
-      })
-      .then((result) => result.outcome)
-      .catch((error: Error) => {
-        this.logger.error(
-          `The end-of-policy message for policy ${policyId} did not leave: ${error.name}`,
-        );
-        return 'SEND_FAILED' as const;
-      });
-    if (outcome !== 'SENT') {
-      throw new UnprocessableEntityException(
-        refusal(
-          'POLICY_END_NOTICE_NOT_SENT',
-          'The message did not reach the customer, so nothing was recorded.',
-        ),
-      );
-    }
-    return this.renewal.fileEndNotice(
-      {
-        policyId,
-        kind: dto.kind,
-        toldOn: today,
-        channel: 'EMAIL',
-        messageText: dto.body,
+        kind: MESSAGE_KIND,
+        aboutEntityType: 'Policy',
+        aboutEntityId: about(policyId, dto.kind),
+        sentByUserId: actorUserId,
       },
-      actorUserId,
-    );
+      evenIfArrived: dto.evenIfArrived === true,
+      check: async () => {
+        if (await this.cases.emailedEndNoticeOn(policyId, dto.kind, today)) {
+          throw new ConflictException(
+            refusal(
+              'POLICY_END_NOTICE_ALREADY_SENT_TODAY',
+              'The customer was told this by e-mail today, and it is recorded. It is not sent to him twice in one day.',
+            ),
+          );
+        }
+        if (!(await this.connected())) {
+          throw new UnprocessableEntityException(
+            refusal(
+              'POLICY_END_NOTICE_NEEDS_MAILBOX',
+              "The office's mailbox is not connected, so nothing can be sent.",
+            ),
+          );
+        }
+        if (customer.contactEmailEnc === null) {
+          throw new UnprocessableEntityException(
+            refusal(
+              'POLICY_END_NOTICE_NEEDS_ADDRESS',
+              'No e-mail address is recorded for this customer, so there is nowhere to send it.',
+            ),
+          );
+        }
+      },
+      send: async () => {
+        const to = await this.encryption.decrypt(
+          'pii',
+          customer.contactEmailEnc ?? '',
+          {
+            userId: actorUserId,
+            entityType: 'Customer',
+            entityId: customer.id,
+            field: 'contactEmailEnc',
+          },
+        );
+        const result = await this.email.send({
+          to,
+          language: 'AR',
+          actorUserId,
+          // Names the record in the audit trail, so his address is never written there.
+          customerId: customer.id,
+          template: {
+            kind: MESSAGE_KIND,
+            params: { subject, body: dto.body },
+          },
+        });
+        return result.outcome;
+      },
+      record: (outcome) => {
+        if (outcome !== 'SENT') {
+          throw new UnprocessableEntityException(
+            refusal(
+              'POLICY_END_NOTICE_NOT_SENT',
+              'The message did not reach the customer, so nothing was recorded.',
+            ),
+          );
+        }
+        return this.renewal.fileEndNotice(
+          {
+            policyId,
+            kind: dto.kind,
+            toldOn: today,
+            channel: 'EMAIL',
+            messageText: dto.body,
+          },
+          actorUserId,
+        );
+      },
+    });
   }
 
   private async ready(policyId: string, kind: PolicyEndNoticeKind) {

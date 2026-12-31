@@ -4,7 +4,7 @@ import {
   type ValidationOptions,
 } from 'class-validator';
 
-import { HISTORICAL_INSTANT_FUTURE_SKEW_MS } from './historical-instant.util';
+import { isStillToCome } from './historical-instant.util';
 
 /**
  * A date that records something which ALREADY HAPPENED, so it cannot be in the future.
@@ -35,21 +35,16 @@ import { HISTORICAL_INSTANT_FUTURE_SKEW_MS } from './historical-instant.util';
  * service, and come back as the 422 English this decision exists to remove. **A more lenient DTO
  * does not soften a refusal; it moves it somewhere that cannot speak Arabic.**
  *
- * ⟶ So the predicate is byte-for-byte the service's, over the shared constant. The DTO now refuses
+ * ⟶ So the predicate IS the service's, `isStillToCome`. The DTO now refuses
  * first, in her words, and the service's English becomes unreachable through any route that has a
  * DTO — while staying as the backstop for the paths that do not.
  *
- * ## ⚠️ AND THE AMMAN EDGE IS REAL, PRE-EXISTING, AND REPORTED RATHER THAN FIXED HERE
+ * ## ✅ AND «TODAY» IS THE OFFICE'S OWN DAY, SINCE 2026-12-31
  *
- * Because the bound is an instant, a date-only value is parsed as UTC midnight — so between 21:00Z
- * and midnight, when Amman is already on the next day, a reader entering their own today is
- * refused. That is exactly what `parseHistoricalInstant` has always done to all 17 of its fields,
- * so this rule does not introduce it and softening it HERE would re-open the seam above. Fixing it
- * means giving the office's own zone to `parseHistoricalInstant`, which changes a shipped refusal
- * across 17 fields and is beyond an error-wording section.
- *
- * ⛔ AND NOT A HARD-CODED `Asia/Amman`: that bakes one office's zone into a multi-tenant api, and
- * `TZ=` does not even apply on this host (recorded, message 50 §19).
+ * A bare date used to be compared as an instant, so from midnight to three in the morning in Jordan a
+ * reader entering their own today was refused. It was reported here and left; module 17's live walk met
+ * it on a receipt. `isStillToCome` compares a bare date as a DAY, against the same register day the rest
+ * of the api reads (`registerDay`), and both this rule and the service call it.
  *
  * ## ⛔ AND IT DOES NOT VALIDATE THE SHAPE
  *
@@ -74,11 +69,11 @@ export function IsNotFutureDate(options?: ValidationOptions) {
       validator: {
         validate(value: unknown): boolean {
           if (typeof value !== 'string') return true; // not ours to refuse — see the header.
-          const parsed = Date.parse(value);
-          if (Number.isNaN(parsed)) return true; // the shape rule's business.
+          const parsed = new Date(value);
+          if (Number.isNaN(parsed.getTime())) return true; // the shape rule's business.
 
-          // `parseHistoricalInstant`'s own predicate, over its own constant.
-          return parsed <= Date.now() + HISTORICAL_INSTANT_FUTURE_SKEW_MS;
+          // `parseHistoricalInstant`'s own predicate.
+          return !isStillToCome(value, parsed);
         },
         defaultMessage(args: ValidationArguments): string {
           // For the developer and for `message`'s shape. ⛔ The screen shows her #20 instead.

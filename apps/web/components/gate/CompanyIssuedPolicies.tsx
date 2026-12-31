@@ -5,17 +5,23 @@ import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
+  companyBeginChange,
   companyRecordReceipt,
   companySendRenewalNotice,
   companyWithdrawReceipt,
   type CompanyIssuedPolicy,
+  type CompanyNoticeInput,
 } from '../../lib/gate/gate-policy-company-api';
 import { ListPage } from '../templates';
 import { Badge, Button, Field, Form, Note, TextArea, TextInput } from '../ui';
 import { DateField } from '../ui/DateField';
 import { Ltr } from '../ui/Ltr';
+import { OpenForUnsavedPaper } from '../paper/OfferedPapers';
 import { CompanyAmountField } from './CompanyCoverFields';
 import { CompanyFacts } from './CompanyFacts';
+import { CompanyNoticeForm } from './CompanyNoticeForm';
+import { CompanyPapers } from './CompanyPapers';
+import { NoticeCard } from './NoticeFacts';
 import { CompanyRenewalNoticeForm } from './CompanyRenewalNoticeForm';
 import {
   cgHeadingStyle,
@@ -30,12 +36,24 @@ import { GATE_REASON_MIN_LENGTH } from './use-gate-act';
 import { useCompanyAct } from './use-company-act';
 
 const PAGE_SIZE = 25;
+const NOTICE_WORDS = {
+  state: {
+    SENT: 'm17CnStateSent',
+    RECORDED: 'm17CnStateRecorded',
+    DECLINED: 'm17CnStateDeclined',
+  },
+  adds: 'm19CiAddedLine',
+  back: 'm19CiBackLine',
+  reason: 'm19CoHiReason',
+  sentAt: 'm19CiNoticeSentAt',
+} as const;
 type Stage = 'CURRENT' | 'ENDED' | '';
 type Doing =
   | { act: 'look' }
   | { act: 'receipt' }
   | { act: 'withdraw'; receiptId: string }
-  | { act: 'notice' };
+  | { act: 'notice' }
+  | { act: 'change' };
 
 /**
  * 🔴 MODULE 19 PART 2 ITEMS 11 AND 12 — «الوثائق الصادرة»: the company's own book, nearest end first.
@@ -54,7 +72,10 @@ export function CompanyIssuedPolicies({
   loadError,
   canReceive,
   canNotify,
+  canIssue,
+  canOpenMedical,
   onRows,
+  onReload,
 }: {
   title: string;
   description: string;
@@ -63,10 +84,16 @@ export function CompanyIssuedPolicies({
   loadError: string | null;
   canReceive: boolean;
   canNotify: boolean;
+  /** Begins a cancellation or a change, and opens its papers. */
+  canIssue: boolean;
+  canOpenMedical: boolean;
   onRows: (next: CompanyIssuedPolicy[]) => void;
+  onReload: () => Promise<void>;
 }) {
   const { t, language } = useLanguage();
   const act = useCompanyAct(onRows);
+  const beginning = useCompanyAct<unknown>(() => undefined);
+  const [said, setSaid] = useState<string | null>(null);
   const [stage, setStage] = useState<Stage>('CURRENT');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
@@ -113,6 +140,8 @@ export function CompanyIssuedPolicies({
 
   function start(next: Doing) {
     act.clearError();
+    beginning.clearError();
+    setSaid(null);
     setAmount('');
     setReceivedOn('');
     setReference('');
@@ -123,11 +152,23 @@ export function CompanyIssuedPolicies({
     if (await work) setDoing({ act: 'look' });
   }
 
+  async function begin(p: CompanyIssuedPolicy, input: CompanyNoticeInput) {
+    let waits = false;
+    const ok = await beginning.run('m17CnSendError', async () => {
+      waits = (await companyBeginChange(p.id, input)).waitsForSecondPerson;
+      await onReload();
+    });
+    if (!ok) return;
+    setDoing({ act: 'look' });
+    setSaid(t(waits ? 'm17CnWaitsSecond' : 'm17CnSent'));
+  }
+
   function look(p: CompanyIssuedPolicy) {
     const receipts = p.receipts ?? [];
     const told = notice(p);
     return (
       <div style={ciStackStyle} data-testid="company-policy-look">
+        {said ? <p role="status">{said}</p> : null}
         <CompanyFacts
           rows={[
             { term: t('m19CoFactOffice'), value: <bdi>{office(p)}</bdi> },
@@ -179,6 +220,8 @@ export function CompanyIssuedPolicies({
                 {receipt.reference ? <Ltr>{receipt.reference}</Ltr> : null}
                 {receipt.withdrawnAt ? (
                   <Badge>{t('m19CiWithdrawn')}</Badge>
+                ) : receipt.withTransfer ? (
+                  <Badge>{t('m17TrWithTransfer')}</Badge>
                 ) : canReceive ? (
                   <Button
                     variant="ghost"
@@ -242,6 +285,36 @@ export function CompanyIssuedPolicies({
             </Button>
           </div>
         ) : null}
+        {(p.companyNotices ?? []).length > 0 ? (
+          <>
+            <h3 style={cgHeadingStyle}>{t('m17CnHeading')}</h3>
+            {p.companyNotices.map((sent) => (
+              <NoticeCard
+                key={sent.id}
+                notice={sent}
+                words={NOTICE_WORDS}
+                papers={
+                  <CompanyPapers
+                    documents={sent.documents}
+                    canOpen={canIssue}
+                    canOpenMedical={canOpenMedical}
+                  />
+                }
+              />
+            ))}
+          </>
+        ) : null}
+        {canIssue && !p.ended && p.acceptedAt ? (
+          <div>
+            <Button
+              variant="secondary"
+              onClick={() => start({ act: 'change' })}
+              data-testid="company-notice-new"
+            >
+              {t('m17CnBegin')}
+            </Button>
+          </div>
+        ) : null}
         {p.deliveredAt === null ? (
           <Note tone="info">{t('m19CiOnItsWay')}</Note>
         ) : null}
@@ -252,7 +325,14 @@ export function CompanyIssuedPolicies({
   function body(p: CompanyIssuedPolicy) {
     if (doing.act === 'look') return look(p);
     const form =
-      doing.act === 'notice' ? (
+      doing.act === 'change' ? (
+        <CompanyNoticeForm
+          key={p.id}
+          policy={p}
+          busy={beginning.busy}
+          onSend={(input) => void begin(p, input)}
+        />
+      ) : doing.act === 'notice' ? (
         <CompanyRenewalNoticeForm
           key={p.id}
           policy={p}
@@ -389,125 +469,142 @@ export function CompanyIssuedPolicies({
   }
 
   return (
-    <ListPage
-      title={title}
-      description={description}
-      createAction={null}
-      above={above}
-      list={{
-        testId: 'company-policies',
-        stages:
-          all.length === 0
-            ? []
-            : (
-                [
-                  ['CURRENT', t('m19CiStageCurrent')],
-                  ['ENDED', t('m19CiStageEnded')],
-                  ['', t('m19CiStageAll')],
-                ] as const
-              ).map(([key, label]) => ({ key, label, count: count(key) })),
-        selected: stage,
-        onSelectStage: (key) => {
-          setStage(key as Stage);
-          setPage(0);
-        },
-        filters: (
-          <Field label={t('m19CiSearch')} name="search">
-            {(fp) => (
-              <TextInput
-                {...fp}
-                name="search"
-                dir="auto"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(0);
-                }}
-              />
-            )}
-          </Field>
-        ),
-        columns: [
-          t('m19CoColOffice'),
-          t('m19CoColCustomer'),
-          t('m19CoColLine'),
-          t('m19CiTo'),
-          t('m19CiDue'),
-          t('m19CiGot'),
-          t('m19CiOpen'),
-          t('m19CiNoticeHeading'),
-        ],
-        columnKinds: [
-          'name',
-          'name',
-          'person',
-          'code',
-          'code',
-          'code',
-          'code',
-          'person',
-        ],
-        rows:
-          rows === null
-            ? null
-            : shown.map((p) => ({
-                id: p.id,
-                name: p.policyNumber,
-                ltr: true,
-                onOpen: () => {
-                  start({ act: 'look' });
-                  setOpenId(p.id);
-                },
-                cells: [
-                  office(p),
-                  p.gateRequest.customerName,
-                  line(p),
-                  formatDate(p.expiryDate, language),
-                  money(p.money.due),
-                  money(p.money.received),
-                  money(p.money.open),
-                  noticeWord(p),
-                ],
-              })),
-        loadError,
-        page: at,
-        pageSize: PAGE_SIZE,
-        total: found.length,
-        onPageChange: setPage,
-        labels: {
-          name: t('m19CiPolicyNumber'),
-          empty: t(all.length === 0 ? 'm19CiNoPolicies' : 'm19CiNoPolicyFound'),
-          stripLabel: t('m19CiStages'),
-          terminalStripLabel: t('m19CiStages'),
-          stageStates: {
-            done: t('commonStageDone'),
-            current: t('commonStageCurrent'),
-            todo: t('commonStageTodo'),
+    <>
+      {/* Only once the policies are read: the address names one of them, and arrives before they do. */}
+      {rows === null ? null : (
+        <OpenForUnsavedPaper
+          onArrive={(address) => {
+            const left = all.find((p) => p.id === address.get('policy'));
+            if (!left || !canIssue || left.ended) return;
+            start({ act: 'change' });
+            setOpenId(left.id);
+          }}
+        />
+      )}
+      <ListPage
+        title={title}
+        description={description}
+        createAction={null}
+        above={above}
+        list={{
+          testId: 'company-policies',
+          stages:
+            all.length === 0
+              ? []
+              : (
+                  [
+                    ['CURRENT', t('m19CiStageCurrent')],
+                    ['ENDED', t('m19CiStageEnded')],
+                    ['', t('m19CiStageAll')],
+                  ] as const
+                ).map(([key, label]) => ({ key, label, count: count(key) })),
+          selected: stage,
+          onSelectStage: (key) => {
+            setStage(key as Stage);
+            setPage(0);
           },
-          busy: t('commonLoading'),
-          orderLegend: t('m19CiOrder'),
-        },
-        panel: {
-          open: open !== null,
-          heading:
-            open === null
-              ? ''
-              : t(
-                  doing.act === 'receipt'
-                    ? 'm19CiReceiptNew'
-                    : doing.act === 'withdraw'
-                      ? 'm19CiWithdraw'
-                      : doing.act === 'notice'
-                        ? 'm19CiNoticeNew'
-                        : 'm19CiPolicyHeading',
-                  { الرقم: ltrIsolate(open.policyNumber) },
-                ),
-          closeLabel: t('commonClose'),
-          onClose: () => setOpenId(null),
-          error: act.error,
-          children: open === null ? null : body(open),
-        },
-      }}
-    />
+          filters: (
+            <Field label={t('m19CiSearch')} name="search">
+              {(fp) => (
+                <TextInput
+                  {...fp}
+                  name="search"
+                  dir="auto"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(0);
+                  }}
+                />
+              )}
+            </Field>
+          ),
+          columns: [
+            t('m19CoColOffice'),
+            t('m19CoColCustomer'),
+            t('m19CoColLine'),
+            t('m19CiTo'),
+            t('m19CiDue'),
+            t('m19CiGot'),
+            t('m19CiOpen'),
+            t('m19CiNoticeHeading'),
+          ],
+          columnKinds: [
+            'name',
+            'name',
+            'person',
+            'code',
+            'code',
+            'code',
+            'code',
+            'person',
+          ],
+          rows:
+            rows === null
+              ? null
+              : shown.map((p) => ({
+                  id: p.id,
+                  name: p.policyNumber,
+                  ltr: true,
+                  onOpen: () => {
+                    start({ act: 'look' });
+                    setOpenId(p.id);
+                  },
+                  cells: [
+                    office(p),
+                    p.gateRequest.customerName,
+                    line(p),
+                    formatDate(p.expiryDate, language),
+                    money(p.money.due),
+                    money(p.money.received),
+                    money(p.money.open),
+                    noticeWord(p),
+                  ],
+                })),
+          loadError,
+          page: at,
+          pageSize: PAGE_SIZE,
+          total: found.length,
+          onPageChange: setPage,
+          labels: {
+            name: t('m19CiPolicyNumber'),
+            empty: t(
+              all.length === 0 ? 'm19CiNoPolicies' : 'm19CiNoPolicyFound',
+            ),
+            stripLabel: t('m19CiStages'),
+            terminalStripLabel: t('m19CiStages'),
+            stageStates: {
+              done: t('commonStageDone'),
+              current: t('commonStageCurrent'),
+              todo: t('commonStageTodo'),
+            },
+            busy: t('commonLoading'),
+            orderLegend: t('m19CiOrder'),
+          },
+          panel: {
+            open: open !== null,
+            heading:
+              open === null
+                ? ''
+                : t(
+                    doing.act === 'receipt'
+                      ? 'm19CiReceiptNew'
+                      : doing.act === 'withdraw'
+                        ? 'm19CiWithdraw'
+                        : doing.act === 'notice'
+                          ? 'm19CiNoticeNew'
+                          : doing.act === 'change'
+                            ? 'm17CnBegin'
+                            : 'm19CiPolicyHeading',
+                    { الرقم: ltrIsolate(open.policyNumber) },
+                  ),
+            closeLabel: t('commonClose'),
+            onClose: () => setOpenId(null),
+            error: act.error ?? beginning.error,
+            children: open === null ? null : body(open),
+          },
+        }}
+      />
+    </>
   );
 }

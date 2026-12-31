@@ -1,5 +1,5 @@
 import {
-  DOCUMENT_BASE_CSS,
+  documentPage,
   escapeHtml,
   formatDocumentBiPeriod,
   formatDocumentDate,
@@ -96,7 +96,7 @@ function factorCell(
   const view = rationaleFactorView(key, stored, lang);
   const note = view.note ? `<br /><small>${escapeHtml(view.note)}</small>` : '';
   return (
-    `<tr><th>${escapeHtml(lang === 'ar' ? ar : en)}</th>` +
+    `<tr><th scope="row">${escapeHtml(lang === 'ar' ? ar : en)}</th>` +
     `<td>${escapeHtml(view.reason)}${note}</td></tr>`
   );
 }
@@ -221,7 +221,7 @@ function renderSection(
       <h1>${title}</h1>
       <p class="meta">${formatDocumentDate(new Date(), lang)}</p>
       <table>
-        ${metaRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}
+        ${metaRows.map(([k, v]) => `<tr><th scope="row">${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}
       </table>
       ${body
         .split('\n')
@@ -270,14 +270,11 @@ export function buildRecommendationReportHtml(
       ? `${renderSection(data, 'ar', showCommission)}<div class="page-break"></div>${renderSection(data, 'en', showCommission)}`
       : renderSection(data, language === 'AR' ? 'ar' : 'en', showCommission);
 
-  return `<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<style>${DOCUMENT_BASE_CSS}
-  h2 { font-size: 16px; margin: 20px 0 8px; }
-</style>
-</head>
-<body>${sections}</body>
-</html>`;
+  return documentPage({
+    language,
+    body: sections,
+    css: `
+  h2 { font-size: 1rem; margin: 20px 0 8px; }
+`,
+  });
 }

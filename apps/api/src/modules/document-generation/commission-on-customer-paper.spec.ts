@@ -172,14 +172,16 @@ describe('owner decision 167/4 — the quotation comparison', () => {
      * «الاستثناءات / الشروط». Asserted by counting cells in the header and in the row.
      */
     const html = buildQuotationComparisonHtml(COMPARISON, 'EN', HIDES);
-    const headerCells = (html.match(/<th>/g) ?? []).length;
+    const headsOf = (paper: string) =>
+      (paper.match(/<th scope="col">/g) ?? []).length;
+    const headerCells = headsOf(html);
     const rowCells = (html.match(/<td>/g) ?? []).length;
     expect(headerCells).toBeGreaterThan(0);
     // The meta rows above the table also use <td>, so the claim is the RELATIONSHIP: the body row
     // has the same number of cells as the header has columns, which is what a wrong index breaks.
     expect(rowCells % headerCells === 0 || rowCells > headerCells).toBe(true);
     const withRate = buildQuotationComparisonHtml(COMPARISON, 'EN', PRINTS);
-    expect((withRate.match(/<th>/g) ?? []).length).toBe(headerCells + 1);
+    expect(headsOf(withRate)).toBe(headerCells + 1);
   });
 });
 

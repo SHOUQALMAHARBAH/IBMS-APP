@@ -226,7 +226,7 @@ describe('runUnscoped — the tenancy escape hatches, counted', () => {
      * office: its token names the office, as a session does. One file, one read, asserted below.
      */
     const allowed =
-      /^(modules\/auth\/|modules\/organization\/organization-resolution\.service\.ts|modules\/mandate\/customer-page\.service\.ts)/;
+      /^(modules\/auth\/|modules\/organization\/organization-resolution\.service\.ts|modules\/mandate\/customer-link\.gate\.ts)/;
     const stray = hatches.filter((h) => !allowed.test(h.file));
     expect(
       stray.map((o) => `${o.file}:${o.line}`),
@@ -236,7 +236,7 @@ describe('runUnscoped — the tenancy escape hatches, counted', () => {
 
   it('the customer’s page reads one thing with it: which office a token belongs to', () => {
     const mine = hatches.filter((h) =>
-      h.file.endsWith('mandate/customer-page.service.ts'),
+      h.file.endsWith('mandate/customer-link.gate.ts'),
     );
     expect(mine).toHaveLength(1);
     expect(mine[0].body).toContain('findOfficeOfToken');

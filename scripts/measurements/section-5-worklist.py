@@ -204,6 +204,10 @@ OUTSIDE_THE_SHELL: dict[str, str] = {
         'module 4: the office\'s CUSTOMER opens it from the link in his mail. He has no session, no '
         'menu and no list, and the page is one card in the office\'s name'
     ),
+    '/customer-page/statement': (
+        'module 17: his statement of account, opened the same way as `/customer-page`. He has no '
+        'session and no menu, and the page is the paper itself in the office\'s name'
+    ),
 }
 
 

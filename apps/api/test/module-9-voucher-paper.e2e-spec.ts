@@ -28,7 +28,8 @@ let drawn = '';
 const LICENCE = 'قيد/77';
 let officeName = '';
 const beside = (label: string) =>
-  new RegExp(`<th>${label}</th><td>(.*?)</td>`).exec(drawn)?.[1] ?? null;
+  new RegExp(`<th scope="row">${label}</th><td>(.*?)</td>`).exec(drawn)?.[1] ??
+  null;
 /** What a reader sees of a cell: everything between the angle brackets dropped, one character at a time. */
 const plain = (html: string | null) => {
   if (html === null) return null;
@@ -159,7 +160,7 @@ describe('a receipt', () => {
     expect(beside('الدفعة')).toBe('1 من 2');
     expect(plain(beside('رقم الوثيقة'))).toContain(`${o.label}-P`);
     expect(beside('رقم الفاتورة')).toMatch(/^عام \d{4}\/\d+$/);
-    expect(beside('المبلغ')).toBe('JOD 590.000');
+    expect(beside('المبلغ')).toBe('590.000 دينار');
     expect(beside('المبلغ كتابة')).toBe('خمسمئة وتسعون ديناراً لا غير');
     expect(beside('طريقة الدفع')).toBe('تحويل بنكي');
     expect(plain(beside('المرجع'))).toBe('M9-R1');
@@ -197,9 +198,9 @@ describe('a receipt', () => {
     });
     const { id } = await voucherOf('PREMIUM_RECEIPT', 'M9-USD');
     await print(`/vouchers/${id}/paper?language=AR`);
-    expect(beside('المبلغ')).toBe('JOD 70.900');
+    expect(beside('المبلغ')).toBe('70.900 دينار');
     expect(beside('المبلغ كتابة')).toBe('سبعون ديناراً وتسعمئة فلس لا غير');
-    expect(beside('دُفع بعملة أخرى')).toBe('USD 100.000');
+    expect(beside('دُفع بعملة أخرى')).toBe('100.000 دولار أمريكي');
     expect(plain(beside('سعر الصرف'))).toMatch(/^0\.709 يوم /);
     expect(plain(beside('مصدر السعر'))).toBe('البنك المركزي');
   });
@@ -251,7 +252,7 @@ describe('a payment voucher', () => {
     expect(beside('الحالة')).toMatch(/^مرتجع في /);
     // What it paid is still listed once each.
     expect(drawn.match(/<td>1 من 1<\/td>/g)).toHaveLength(1);
-    expect(beside('المبلغ')).toBe('JOD 2,360.000');
+    expect(beside('المبلغ')).toBe('2,360.000 دينار');
   });
 
   it('of a refund, and what the insurer gave back for it', async () => {
@@ -300,8 +301,8 @@ describe('a payment voucher', () => {
     await print(`/vouchers/${id}/paper?language=AR`);
     expect(beside('عن ماذا')).toBe('مال مطالبة من شركة التأمين');
     expect(plain(beside('رقم المطالبة'))).toBe(claim.claimNumber);
-    expect(beside('المبلغ')).toBe('JOD 720.000');
-    expect(beside('منه زيادة على قرار شركة التأمين')).toBe('JOD 20.000');
+    expect(beside('المبلغ')).toBe('720.000 دينار');
+    expect(beside('منه زيادة على قرار شركة التأمين')).toBe('20.000 دينار');
     expect(drawn).not.toMatch(/الحادث|الخسارة|طبي/);
   });
 

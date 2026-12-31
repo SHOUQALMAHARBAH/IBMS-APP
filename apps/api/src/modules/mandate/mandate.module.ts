@@ -6,6 +6,7 @@ import { AuthModule } from '../auth/auth.module';
 import { CustomerServiceModule } from '../customer-service/customer-service.module';
 import { EmailModule } from '../email/email.module';
 import { SecurityModule } from '../security/security.module';
+import { CustomerLinkGate } from './customer-link.gate';
 import { CustomerPageController } from './customer-page.controller';
 import { CustomerPageService } from './customer-page.service';
 import { MandateController } from './mandate.controller';
@@ -34,9 +35,11 @@ import { MandateWarningModule } from './mandate-warning.module';
     MandateTextService,
     MandateLinkService,
     CustomerPageService,
+    CustomerLinkGate,
     DocumentRepository,
     OrganizationRepository,
     OrganizationEmailIntegrationRepository,
   ],
+  exports: [CustomerLinkGate, OrganizationEmailIntegrationRepository],
 })
 export class MandateModule {}

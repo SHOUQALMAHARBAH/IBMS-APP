@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  documentPage,
   escapeHtml,
   formatDocumentBiPeriod,
   formatDocumentDate,
@@ -112,5 +113,19 @@ describe('formatDocumentPercent', () => {
     expect(formatDocumentPercent({ toString: () => '<b>1</b>' }, 'en')).toBe(
       '&lt;b&gt;1&lt;/b&gt;%',
     );
+  });
+});
+
+describe('documentPage', () => {
+  it('names the paper by its first heading, without a tag left in the name', () => {
+    const titleOf = (body: string) =>
+      /<title>([\s\S]*?)<\/title>/.exec(
+        documentPage({ language: 'AR', body }),
+      )?.[1];
+    expect(titleOf('<h1>فاتورة <bdi>عام 2026/14</bdi></h1>')).toBe(
+      'فاتورة عام 2026/14',
+    );
+    expect(titleOf('<h1>شركة &lt;أ&gt;</h1>')).toBe('شركة &lt;أ&gt;');
+    expect(titleOf('<h1><scr<b>ipt>كشف</h1>')).not.toContain('<');
   });
 });

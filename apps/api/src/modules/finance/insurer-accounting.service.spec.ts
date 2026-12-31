@@ -6,6 +6,8 @@ import type {
   InsurerObligationRow,
   InsurerRemittanceRow,
 } from './finance.config';
+import { isoDay } from './money-day';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -80,24 +82,19 @@ describe('InsurerAccountingService.payables (Process 34)', () => {
 
   it('defaults asOf to today when none is given', async () => {
     const { service, invoices } = makeService([], []);
-    const before = Date.now();
     const report = await service.payables({});
 
     const arg = invoices.loadInsurerObligations.mock.calls[0]?.[0] as {
       asOfExclusiveUpper: Date;
     };
-    const todayMidnight = Date.UTC(
-      new Date(before).getUTCFullYear(),
-      new Date(before).getUTCMonth(),
-      new Date(before).getUTCDate(),
-    );
+    const todayMidnight = todayInJordan().getTime();
     expect(arg.asOfExclusiveUpper.getTime()).toBe(todayMidnight + DAY_MS);
     expect(report.asOf).toBe(new Date(todayMidnight).toISOString());
   });
 
   it('422s a future asOf', async () => {
     const { service } = makeService([], []);
-    const tomorrow = new Date(Date.now() + DAY_MS).toISOString().slice(0, 10);
+    const tomorrow = isoDay(new Date(todayInJordan().getTime() + DAY_MS));
     await expect(service.payables({ asOf: tomorrow })).rejects.toThrow(
       /future/i,
     );

@@ -15,7 +15,11 @@ import {
   rawPrisma,
 } from './tenant-prisma';
 import { INSURANCE_COMPANY_ADMINISTRATOR_GRANTS } from '../src/modules/provider/insurance-company-administrator-grants';
+import { SYSTEM_ACCOUNT_EMAIL } from '../src/common/org-context/per-organization.runner';
 import { deleteDocumentsOf, uploadPaper } from './paper-fixture';
+
+/** The account the nightly jobs run as is written at registration (module 17) and is nobody. */
+const PEOPLE = { email: { not: SYSTEM_ACCOUNT_EMAIL } };
 
 /**
  * MODULE 0-ب ITEM (f), COMPANY HALF — over real HTTP.
@@ -823,7 +827,7 @@ describe('decision 25 — the invitation channel', () => {
 
     // (1) exactly ONE active account
     const accounts = await rawPrisma.user.findMany({
-      where: { organizationId: company.id },
+      where: { organizationId: company.id, ...PEOPLE },
       select: { id: true, isActive: true, mustChangePassword: true },
     });
     expect(accounts).toHaveLength(1);
@@ -998,7 +1002,9 @@ describe('refusal 3 — the protection, which the lockout cure must not touch', 
 
     // And nothing was created by the refused request.
     expect(
-      await rawPrisma.user.count({ where: { organizationId: company.id } }),
+      await rawPrisma.user.count({
+        where: { organizationId: company.id, ...PEOPLE },
+      }),
       'the refused invitation created a second account',
     ).toBe(1);
   }, 120_000);

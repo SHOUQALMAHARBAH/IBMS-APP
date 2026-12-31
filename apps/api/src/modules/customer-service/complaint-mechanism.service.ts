@@ -4,7 +4,7 @@ import { ComplaintRepository } from '../../repositories/complaint.repository';
 import { CentralBankComplaintsContactRepository } from '../../repositories/central-bank-complaints-contact.repository';
 import { PdfRendererService } from '../document-generation/pdf-renderer.service';
 import {
-  DOCUMENT_BASE_CSS,
+  documentPage,
   escapeHtml,
   formatDocumentDate,
   type DocumentLanguage,
@@ -155,18 +155,15 @@ export class ComplaintMechanismService {
       language === 'DUAL'
         ? `${section('ar')}<div class="page-break"></div>${section('en')}`
         : section(language === 'EN' ? 'en' : 'ar');
-    const html = `<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<style>${DOCUMENT_BASE_CSS}
+    const html = documentPage({
+      language,
+      body: sections,
+      css: `
   section { margin-bottom: 0; }
-  h2 { font-size: 16px; margin: 24px 0 4px; }
-  h3 { font-size: 14px; margin: 14px 0 2px; }
-</style>
-</head>
-<body>${sections}</body>
-</html>`;
+  h2 { font-size: 1rem; margin: 24px 0 4px; }
+  h3 { font-size: 0.875rem; margin: 14px 0 2px; }
+`,
+    });
     return {
       buffer: await this.pdfRenderer.renderHtmlToPdf(html),
       fileName: 'complaints-mechanism.pdf',

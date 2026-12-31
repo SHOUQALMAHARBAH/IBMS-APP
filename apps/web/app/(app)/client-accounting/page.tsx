@@ -1,11 +1,7 @@
 'use client';
 
-import {
-  DateInput,
-  Field,
-  FilterBar,
-  TextInput,
-} from '../../../components/ui';
+import { DateInput, Field, FilterBar, TextInput } from '../../../components/ui';
+import { todayForDateInput } from '../../../components/ui/Field';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -76,7 +72,6 @@ function oldest(
   return '—';
 }
 
-
 export default function ClientAccountingPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
@@ -87,19 +82,22 @@ export default function ClientAccountingPage() {
   const [data, setData] = useState<ReceivablesAgeingReport | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const load = useCallback(async (on: string) => {
-    try {
-      setData(await getReceivablesAgeing(on ? { asOf: on } : {}));
-      setLoadError(null);
-    } catch (err) {
-      setData(null);
-      setLoadError(
-        isPermissionRefused(err)
-          ? permissionRefusal(t, 'caRefusalAct', 'client-accounting.read')
-          : actionErrorText(err, t, 'caLoadError'),
-      );
-    }
-  }, [t]);
+  const load = useCallback(
+    async (on: string) => {
+      try {
+        setData(await getReceivablesAgeing(on ? { asOf: on } : {}));
+        setLoadError(null);
+      } catch (err) {
+        setData(null);
+        setLoadError(
+          isPermissionRefused(err)
+            ? permissionRefusal(t, 'caRefusalAct', 'client-accounting.read')
+            : actionErrorText(err, t, 'caLoadError'),
+        );
+      }
+    },
+    [t],
+  );
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -117,23 +115,23 @@ export default function ClientAccountingPage() {
   return (
     <main style={pageStackStyle}>
       {/*
-        * `ListPage` — owner decision 195 ruling 1, on a STAGE-LESS list with a TOTALS row.
-        *
-        * 🔴 THE TOTALS ROW IS WHY THIS SCREEN COULD NOT ADOPT THE TEMPLATE UNTIL NOW. Its table
-        * ends with the ageing buckets summed across the book, and `Pipeline` had no slot for one —
-        * so the only two answers were «drop the row», which is a figure nobody decided to stop
-        * showing, or «leave this screen off its template». ⟶ `Pipeline` has a `totals` slot now,
-        * and the caller supplies every figure already formatted, because the primitive does not
-        * know a currency and must not sum anything the server already owns.
-        *
-        * ⚠️ THE «as of» DATE IS THE FILTER ROW, where it was a hand-spaced `inline-flex` with a
-        * bare `<label>` and a bare `<DateInput>`.
-        *
-        * ⚠️ AND HER SENTENCE STAYS ABOVE THE TABLE, in `above`, with the same departure recorded
-        * as before: decision 146 ruling 7 says «تحت», and an ageing column reads as «30 days» —
-        * the reader needs to know from WHEN before they read the number, not after. Hers to
-        * reverse.
-        */}
+       * `ListPage` — owner decision 195 ruling 1, on a STAGE-LESS list with a TOTALS row.
+       *
+       * 🔴 THE TOTALS ROW IS WHY THIS SCREEN COULD NOT ADOPT THE TEMPLATE UNTIL NOW. Its table
+       * ends with the ageing buckets summed across the book, and `Pipeline` had no slot for one —
+       * so the only two answers were «drop the row», which is a figure nobody decided to stop
+       * showing, or «leave this screen off its template». ⟶ `Pipeline` has a `totals` slot now,
+       * and the caller supplies every figure already formatted, because the primitive does not
+       * know a currency and must not sum anything the server already owns.
+       *
+       * ⚠️ THE «as of» DATE IS THE FILTER ROW, where it was a hand-spaced `inline-flex` with a
+       * bare `<label>` and a bare `<DateInput>`.
+       *
+       * ⚠️ AND HER SENTENCE STAYS ABOVE THE TABLE, in `above`, with the same departure recorded
+       * as before: decision 146 ruling 7 says «تحت», and an ageing column reads as «30 days» —
+       * the reader needs to know from WHEN before they read the number, not after. Hers to
+       * reverse.
+       */}
       <ListPage
         title={t('caHeading')}
         description={t('caIntro')}
@@ -149,7 +147,9 @@ export default function ClientAccountingPage() {
           selected: '',
           onSelectStage: () => undefined,
           columns: [
-            ...AR_AGEING_BUCKET_KEYS.map((k) => t(AR_AGEING_BUCKET_LABEL_KEY[k])),
+            ...AR_AGEING_BUCKET_KEYS.map((k) =>
+              t(AR_AGEING_BUCKET_LABEL_KEY[k]),
+            ),
             t('caColOutstanding'),
             t('caColInvoices'),
             t('caColOldest'),
@@ -164,7 +164,9 @@ export default function ClientAccountingPage() {
                      all hold, and decision 182 ruling 6 keeps a name plain rather than making it a
                      control that refuses. */
                   cells: [
-                    ...AR_AGEING_BUCKET_KEYS.map((k) => formatMoney(r[k], language)),
+                    ...AR_AGEING_BUCKET_KEYS.map((k) =>
+                      formatMoney(r[k], language),
+                    ),
                     formatMoney(r.outstandingTotal, language),
                     r.invoiceCount,
                     oldest(r.oldestDaysOverdue, r.oldestDueDate, language, t),
@@ -198,7 +200,7 @@ export default function ClientAccountingPage() {
                     <DateInput
                       {...fieldProps}
                       value={asOf}
-                      max={new Date().toISOString().slice(0, 10)}
+                      max={todayForDateInput()}
                       boundsLabel={t('caAsOf')}
                       onChange={(ev) => setAsOf(ev.target.value)}
                     />

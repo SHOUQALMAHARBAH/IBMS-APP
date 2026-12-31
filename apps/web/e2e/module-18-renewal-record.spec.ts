@@ -923,8 +923,8 @@ test.describe('one renewal — sending the customer the message by e-mail', () =
     await send.click();
     await expect(panel).toHaveCount(0);
     expect(box.sent).toEqual([
-      { kind: 'END_DATE', body: BODY },
-      { kind: 'END_DATE', body: BODY },
+      { kind: 'END_DATE', body: BODY, evenIfArrived: false },
+      { kind: 'END_DATE', body: BODY, evenIfArrived: false },
     ]);
 
     // What he was sent stands under its own line.
@@ -2584,7 +2584,9 @@ test.describe('the policy page — that the customer was told when it ends', () 
     await expect(panel.getByTestId('renewal-send-body')).toHaveValue(BODY);
     await panel.getByTestId('renewal-end-notice-send').click();
     await expect(panel).toHaveCount(0);
-    expect(sent).toEqual([{ kind: 'END_DATE', body: BODY }]);
+    expect(sent).toEqual([
+      { kind: 'END_DATE', body: BODY, evenIfArrived: false },
+    ]);
     await expect(section.locator('[data-end-notice-text]')).toContainText(
       ar('m18kSentText'),
     );

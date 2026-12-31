@@ -82,6 +82,14 @@ READ_ONLY: dict[str, str] = {
         "MODULE 11 item 1 -- the rows of one record, read only. A list that does not load says so "
         "inside the panel, from `Rows`; nothing here is saved."
     ),
+    "apps/web/app/(app)/customer-statements/page.tsx": (
+        "MODULE 17 -- each panel holds one form of `StatementForms.tsx`, an `ActForm` that says its "
+        "own refusal above its boxes and under the box it is about."
+    ),
+    "apps/web/app/(app)/customer-statements/[id]/page.tsx": (
+        "MODULE 17 -- the panels hold the forms of `StatementForms.tsx`, each an `ActForm` with its "
+        "own refusal; the panel that sends passes `error=`."
+    ),
 }
 
 #: Somewhere a refusal can land inside the panel.

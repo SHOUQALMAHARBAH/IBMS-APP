@@ -208,7 +208,7 @@ export function PapersTab({ canManage }: { canManage: boolean }) {
                       <p style={cfQuietStyle}>{t('m8VoucherOld')}</p>
                     ) : null}
                     <div>
-                      <PrintVoucherButton voucherId={v.id} />
+                      <PrintVoucherButton voucherId={v.id} number={v.number} />
                     </div>
                   </Td>
                   <Td data-cell-label={t('m8ColFor')}>

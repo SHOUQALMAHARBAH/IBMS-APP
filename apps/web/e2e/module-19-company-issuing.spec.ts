@@ -347,6 +347,9 @@ async function mockGate(page: Page, opts: Opts = {}): Promise<Sent> {
         body: (request.postDataJSON() ?? {}) as Record<string, unknown>,
       });
     }
+    // Module 17: nothing waits for a second person here (`module-17-notices.spec.ts` holds that list).
+    if (path === 'change-drafts')
+      return route.fulfill({ status: 200, json: [] });
     const answer = path.includes('/issuance')
       ? (opts.view ?? VIEW)
       : path === 'requests'

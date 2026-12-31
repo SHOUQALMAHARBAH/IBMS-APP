@@ -33,6 +33,7 @@ import {
   INSURANCE_COMPANY_ADMINISTRATOR_GRANTS,
   INSURANCE_COMPANY_ADMINISTRATOR_ROLE_NAME,
 } from '../src/modules/provider/insurance-company-administrator-grants';
+import { ensureSystemAccount } from './system-account';
 import { lineCodeForProgrammeLine } from '../src/modules/insurance-program/insurance-program.config';
 
 export interface DemoInsurerCompany {
@@ -454,6 +455,8 @@ export async function ensureDemoInsurerCompanies(
         subdomain: company.slug,
       },
     });
+    // What the system writes for a company by itself is recorded by this account.
+    await ensureSystemAccount(company.id);
 
     const accounts: string[] = [];
     const userIds = {} as Record<DemoCompanyActorKey, string>;

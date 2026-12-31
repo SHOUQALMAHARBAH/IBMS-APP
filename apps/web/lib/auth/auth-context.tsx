@@ -18,7 +18,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<MeResponse | null>(null);
   // Module 4 — the customer's page is outside the sign-in wall: nobody is signed in there, so an
   // employee's session is neither renewed by it nor able to lock over it.
-  const outsideTheWall = usePathname() === '/customer-page';
+  const path = usePathname();
+  const outsideTheWall =
+    path === '/customer-page' || path === '/customer-page/statement';
   const [isLoading, setIsLoading] = useState(!outsideTheWall);
 
   const refreshUser = useCallback(async () => {

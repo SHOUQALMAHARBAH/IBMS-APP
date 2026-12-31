@@ -200,7 +200,10 @@ export function InvoiceMoneyCards({
                         </span>
                       ) : null}
                       {m.voucherId ? (
-                        <PrintVoucherButton voucherId={m.voucherId} />
+                        <PrintVoucherButton
+                          voucherId={m.voucherId}
+                          number={m.voucherNumber}
+                        />
                       ) : null}
                     </div>
                   </Td>

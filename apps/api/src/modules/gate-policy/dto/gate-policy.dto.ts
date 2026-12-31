@@ -26,6 +26,14 @@ import {
   trimmedOrUndefined,
 } from '../../../common/dto.util';
 import { DECLARATION_REASON_MIN_LENGTH } from '../../../common/declaration-reason';
+import {
+  CANCELLATION_BASES,
+  CANCELLATION_CHANGE_TYPE,
+} from '../../endorsement/endorsement.config';
+import {
+  COMPANY_NOTICE_KINDS,
+  type CompanyNoticeKind,
+} from '../company-notice.config';
 import { SCREENING_WARNING_REASON_MIN_LENGTH } from '../../../common/dto/screening-warning-reason.dto';
 import {
   LOSS_REPORTING_UNITS,
@@ -357,6 +365,118 @@ export class AnswerChangeDto {
   paperId?: string;
 }
 
+/** The cover after a change the company begins, whole: it takes the place of the one before it. */
+export class NoticeCoverageDto {
+  @IsArray()
+  @ArrayMaxSize(40)
+  @ValidateNested({ each: true })
+  @Type(() => CoverFigureDto)
+  sumsInsured!: CoverFigureDto[];
+
+  @IsArray()
+  @ArrayMaxSize(40)
+  @ValidateNested({ each: true })
+  @Type(() => CoverFigureDto)
+  limits!: CoverFigureDto[];
+
+  @IsArray()
+  @ArrayMaxSize(80)
+  @IsString({ each: true })
+  namedPerils!: string[];
+
+  @IsArray()
+  @ArrayMaxSize(80)
+  @IsString({ each: true })
+  extensions!: string[];
+}
+
+/**
+ * MODULE 17 (owner decision 247/1) — the company begins a cancellation or a change. ⛔ A beneficiary is
+ * changed by the insured's own written notice, so it is not among what a company may begin.
+ */
+export class CompanyNoticeDto {
+  @IsIn(COMPANY_NOTICE_KINDS)
+  changeType!: CompanyNoticeKind;
+
+  /** A cancellation always gives back; any other change says whether it adds or gives back. */
+  @ValidateIf(
+    (o: CompanyNoticeDto) => o.changeType !== CANCELLATION_CHANGE_TYPE,
+  )
+  @IsIn(['POSITIVE', 'NEGATIVE'])
+  direction?: 'POSITIVE' | 'NEGATIVE';
+
+  @ValidateIf(
+    (o: CompanyNoticeDto) => o.changeType === CANCELLATION_CHANGE_TYPE,
+  )
+  @IsIn([...CANCELLATION_BASES])
+  basis?: (typeof CANCELLATION_BASES)[number];
+
+  @IsISO8601({ strict: true })
+  effectiveFrom!: string;
+
+  @Transform(trimIfString)
+  @IsString()
+  @Length(DECLARATION_REASON_MIN_LENGTH, 1000)
+  reason!: string;
+
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @MaxLength(120)
+  endorsementNumber?: string;
+
+  /** Never signed. Left empty where no money moves. */
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @Matches(MONEY_STRING)
+  premium?: string;
+
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @Matches(MONEY_STRING)
+  taxes?: string;
+
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @Matches(MONEY_STRING)
+  fees?: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => NoticeCoverageDto)
+  newCoverage?: NoticeCoverageDto;
+
+  /** The notice itself, already uploaded. */
+  @IsUUID()
+  paperId!: string;
+}
+
+/** The office records what the company began: the figures are the company's, so nothing is typed again. */
+export class RecordCompanyNoticeDto {
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @MaxLength(1000)
+  mandateReason?: string;
+}
+
+export class CompanyNoticesQueryDto {
+  @IsOptional()
+  @IsIn(['SENT', 'RECORDED', 'DECLINED'])
+  state?: 'SENT' | 'RECORDED' | 'DECLINED';
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  page?: number;
+}
+
+export class DeclareChangeModeDto {
+  @IsIn(['SEGREGATED', 'COMBINED'])
+  mode!: 'SEGREGATED' | 'COMBINED';
+}
+
 export class RenewalNoticeDto {
   @IsBoolean()
   wishesToRenew!: boolean;
@@ -433,6 +553,47 @@ export class RecordReceiptDto {
   @IsString()
   @MaxLength(120)
   reference?: string;
+}
+
+/** MODULE 17 — «it arrived», with its day; or what differs, with what reached the company. */
+export class AnswerTransferDto {
+  @IsIn(['ARRIVED', 'DIFFERS'])
+  answer!: 'ARRIVED' | 'DIFFERS';
+
+  @ValidateIf((o: AnswerTransferDto) => o.answer === 'ARRIVED')
+  @IsISO8601({ strict: true })
+  arrivedOn?: string;
+
+  /** Zero where nothing arrived. */
+  @ValidateIf((o: AnswerTransferDto) => o.answer === 'DIFFERS')
+  @Transform(trimIfString)
+  @Matches(MONEY_STRING)
+  arrivedAmount?: string;
+
+  @ValidateIf((o: AnswerTransferDto) => o.answer === 'DIFFERS')
+  @Transform(trimIfString)
+  @IsString()
+  @Length(DECLARATION_REASON_MIN_LENGTH, 1000)
+  note?: string;
+}
+
+export class TransfersQueryDto {
+  @IsOptional()
+  @IsIn(['SENT', 'CONFIRMED', 'DIFFERS', 'RETURNED'])
+  state?: 'SENT' | 'CONFIRMED' | 'DIFFERS' | 'RETURNED';
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  page?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  pageSize?: number;
 }
 
 const CARD_LENGTHS = { address: 500, phone: 40, website: 300, email: 200 };

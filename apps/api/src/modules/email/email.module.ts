@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 import { EmailIntegrationController } from './email-integration.controller';
 import { OrganizationEmailIntegrationService } from './organization-email-integration.service';
+import { CustomerMessageService } from './customer-message.service';
 import { OutboundEmailService } from './outbound-email.service';
 import { EmailProviderRegistry } from './email-provider.registry';
 import { OrganizationEmailIntegrationRepository } from '../../repositories/organization-email-integration.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
+import { CustomerMessageRepository } from '../../repositories/customer-message.repository';
 import { UserRepository } from '../../repositories/user.repository';
 import { AuditModule } from '../audit/audit.module';
 import { SecurityModule } from '../security/security.module';
@@ -24,11 +26,13 @@ import { SecurityModule } from '../security/security.module';
   providers: [
     OrganizationEmailIntegrationService,
     OutboundEmailService,
+    CustomerMessageService,
+    CustomerMessageRepository,
     EmailProviderRegistry,
     OrganizationEmailIntegrationRepository,
     OrganizationRepository,
     UserRepository,
   ],
-  exports: [OutboundEmailService],
+  exports: [OutboundEmailService, CustomerMessageService],
 })
 export class EmailModule {}

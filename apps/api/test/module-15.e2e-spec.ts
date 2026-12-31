@@ -16,6 +16,7 @@ import {
 } from './utils/gate-fixture';
 import { OrgContextService } from '../src/common/org-context/org-context.service';
 import { ScreeningOperationGateService } from '../src/modules/customer/screening-operation-gate.service';
+import { jordanDay } from './utils/transfer';
 
 /**
  * MODULE 15 PARTS 0–2 — KNOW YOUR CUSTOMER AND SANCTIONS SCREENING, OVER HTTP AND DATABASE.
@@ -62,7 +63,7 @@ let b: Actor; // office B — every code
 let seq = 0;
 
 function iso(daysFromNow: number): string {
-  return new Date(Date.now() + daysFromNow * DAY_MS).toISOString().slice(0, 10);
+  return jordanDay(daysFromNow);
 }
 function codeOf(res: { body: unknown }): string | undefined {
   return (res.body as { code?: string }).code;
@@ -933,7 +934,7 @@ describe('item 10 — the risk rating is reviewed every two years at most, and i
   });
 
   it('a next review beyond two years, or before today, is refused by name — and two years to the day is accepted', async () => {
-    const twoYears = new Date();
+    const twoYears = new Date(`${iso(0)}T00:00:00.000Z`);
     twoYears.setUTCFullYear(twoYears.getUTCFullYear() + 2);
     const onTheDay = twoYears.toISOString().slice(0, 10);
     const dayAfter = new Date(twoYears.getTime() + DAY_MS)

@@ -6,6 +6,7 @@ import { OrganizationRepository } from '../../repositories/organization.reposito
 import { LegalValueRepository } from '../../repositories/legal-value.repository';
 import { OwnerTransferRepository } from '../../repositories/owner-transfer.repository';
 import { StaffVacancyGateService } from '../staff/staff-vacancy-gate.service';
+import { CompanyNoticeRepository } from '../../repositories/company-notice.repository';
 import { InsurerGateRepository } from '../../repositories/insurer-gate.repository';
 import { ErasureRepository } from '../../repositories/erasure.repository';
 import { RecordDeletionRepository } from '../../repositories/record-deletion.repository';
@@ -59,6 +60,7 @@ export class NotificationService {
     /** Owner decision 135 — the REPOSITORY, for the same reason the line above names one. */
     private readonly legalValues: LegalValueRepository,
     private readonly gate: InsurerGateRepository,
+    private readonly companyNotices: CompanyNoticeRepository,
     /** Module 16 — global, exported beside the licence gate that asks the same question. */
     private readonly vacancies: StaffVacancyGateService,
     private readonly erasures: ErasureRepository,
@@ -280,6 +282,42 @@ export class NotificationService {
           href: '/company-gate',
         });
       }
+    }
+    if (granted.has('gate.receivable.record')) {
+      const transferred = await this.gate.countTransfersToAnswer(
+        user.organizationId,
+      );
+      if (transferred > 0) {
+        items.push({
+          kind: 'gate_transfer_new',
+          count: transferred,
+          severity: 'action',
+          href: '/company-gate?pane=transfers',
+        });
+      }
+    }
+    if (granted.has('gate.policy.issue')) {
+      const drafts = await this.companyNotices.draftsToAnswer(user.id);
+      if (drafts > 0) {
+        items.push({
+          kind: 'gate_change_to_confirm',
+          count: drafts,
+          severity: 'action',
+          href: '/company-gate?pane=changes',
+        });
+      }
+    }
+    const began = await this.companyNotices.countWaitingFor(
+      user.organizationId,
+      { id: user.id, permissions: granted },
+    );
+    if (began > 0) {
+      items.push({
+        kind: 'company_notice_new',
+        count: began,
+        severity: 'action',
+        href: '/rfq-gate-replies?tab=notices',
+      });
     }
     const replies = await this.gate.countAttentionForSender(
       user.organizationId,

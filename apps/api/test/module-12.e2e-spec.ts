@@ -1512,7 +1512,8 @@ describe('items 9 and 10 — the yearly statement equals the existing reports, e
       line: 'Motor Comprehensive',
       lineCode: 'MOTOR_COMPREHENSIVE',
       premium: '10.000',
-      inception: `${THIS_YEAR}-04-01`,
+      // Today: a fixed day of the year is still to come in its first months.
+      inception: today(),
     });
     c = await read();
     expect(c.insurerCount).toBe(3);
@@ -1585,7 +1586,7 @@ describe('item 11 — a licensed line with no business, from the last contract, 
     expect(res.lines).toHaveLength(2);
     const active = res.lines.find((l) => l.lastContractOn !== null)!;
     const idle = res.lines.find((l) => l.lastContractOn === null)!;
-    expect(active.lastContractOn).toBe(`${THIS_YEAR}-04-01`);
+    expect(active.lastContractOn).toBe(today());
     expect(active.reachedLegalPeriod).toBe(false);
     // Licensed on 1 January of last year and no contract since: at least eleven months idle.
     expect(idle.monthsIdle).toBeGreaterThanOrEqual(11);

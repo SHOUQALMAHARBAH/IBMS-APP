@@ -25,6 +25,7 @@ import {
   type ThreeAmounts,
 } from './insurer-share';
 import { resolveInsurerNamePair } from '../../repositories/insurer-identity';
+import { voucherNumberText } from '../../repositories/money-paper';
 import {
   insuranceLineNameAr,
   type InsuranceLineNameSources,
@@ -616,6 +617,8 @@ export interface MoneyMovementView {
   recordedByName: string | null;
   /** The numbered paper it is on, to print it (module 9). */
   voucherId: string | null;
+  /** Its number, which the saved paper is named by. */
+  voucherNumber: string | null;
 }
 
 export interface InvoiceView {
@@ -705,6 +708,7 @@ export interface MoneyMovementRow {
   occurredAt: Date;
   recordedBy?: { fullName: string } | null;
   voucherId?: string | null;
+  voucher?: { year: number; number: number } | null;
 }
 
 export interface InvoiceRemittanceRow {
@@ -1007,6 +1011,7 @@ function movementViews(
       occurredAt: row.occurredAt.toISOString(),
       recordedByName: row.recordedBy?.fullName ?? null,
       voucherId: row.voucherId ?? null,
+      voucherNumber: row.voucher ? voucherNumberText(row.voucher) : null,
     }));
 }
 

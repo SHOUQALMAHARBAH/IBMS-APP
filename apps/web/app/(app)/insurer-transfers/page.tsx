@@ -10,6 +10,7 @@ import { usePickedSinceArrival } from '../../../lib/navigation/arrival';
 import { SettingsPage } from '../../../components/templates';
 import { ErrorState } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { OfficeTransfers } from '../../../components/gate/GateTransfers';
 import { InsurerTransferBoard } from '../../../components/finance/InsurerTransferBoard';
 
 /**
@@ -30,6 +31,8 @@ function InsurerTransfersScreen() {
   const address = useSearchParams();
   // The bell's link opens on what it counted; «اعرض كل الأقساط» lifts it for this visit.
   const [lifted, setLifted] = usePickedSinceArrival<true>();
+  const [picked, setPicked] = usePickedSinceArrival<'waiting' | 'sent'>();
+  const tab = picked ?? (address.get('tab') === 'sent' ? 'sent' : 'waiting');
   if (!user) return null;
 
   return (
@@ -37,18 +40,25 @@ function InsurerTransfersScreen() {
       {hasPermission(user, 'remittance.record') ? (
         <SettingsPage
           title={t('m8TrHeading')}
-          description={t('m8TrIntro')}
+          description={t(tab === 'sent' ? 'm17TrOfficeIntro' : 'm8TrIntro')}
           createAction={null}
-          tabs={[]}
-          activeTab=""
-          onSelectTab={() => undefined}
+          tabs={[
+            { key: 'waiting', label: t('m17TrWaitingHeading'), count: null },
+            { key: 'sent', label: t('m17TrOfficeHeading'), count: null },
+          ]}
+          activeTab={tab}
+          onSelectTab={(key) => setPicked(key === 'sent' ? 'sent' : 'waiting')}
           tabStripLabel={t('m8TrHeading')}
           data-testid="insurer-transfers-page"
         >
-          <InsurerTransferBoard
-            pressingOnly={address.has('due') && lifted === null}
-            onShowAll={() => setLifted(true)}
-          />
+          {tab === 'sent' ? (
+            <OfficeTransfers />
+          ) : (
+            <InsurerTransferBoard
+              pressingOnly={address.has('due') && lifted === null}
+              onShowAll={() => setLifted(true)}
+            />
+          )}
         </SettingsPage>
       ) : (
         <ErrorState

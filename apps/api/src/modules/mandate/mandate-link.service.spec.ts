@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MandateRepository } from '../../repositories/mandate.repository';
 import type { TokenService } from '../auth/services/token.service';
+import type { CustomerMessageService } from '../email/customer-message.service';
+import type { EmailSendOutcome } from '../email/email-provider.types';
 import type { OutboundEmailService } from '../email/outbound-email.service';
 import type { EncryptionService } from '../security/encryption.service';
 import type { SlaTimerService } from '../sla/sla-timer.service';
@@ -20,10 +22,18 @@ function build(send: () => Promise<{ outcome: string }>) {
     {
       decrypt: () => Promise.resolve('customer@example.test'),
     } as unknown as EncryptionService,
+    {
+      deliver: async (input: {
+        send: () => Promise<EmailSendOutcome>;
+        record: (outcome: EmailSendOutcome) => Promise<unknown>;
+      }) =>
+        input.record(await input.send().catch(() => 'SEND_FAILED' as const)),
+    } as unknown as CustomerMessageService,
     {} as SlaTimerService,
   );
   const go = (contactEmailEnc: string | null = 'sealed') =>
     service.send({
+      mandateId: 'mandate-1',
       linkId: 'link-1',
       link: {
         raw: 'the-raw-value',

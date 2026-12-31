@@ -247,6 +247,9 @@ describe("permission grid — every code is independent and traceable", () => {
       "customer-fee.record", // MODULE 9
       // Module 3 item 11 (2026-12-27): correcting a refused import row, demo offices only.
       "customer-import.correct",
+      "customer-message.read", // MODULE 17
+      "customer-statement.prepare", // MODULE 17
+      "customer-statement.schedule.manage", // MODULE 17
       // Module 3 item 5 (2026-12-27): a customer's disability, demo offices only.
       "customer.disability.manage",
       "customer.owner.transfer",

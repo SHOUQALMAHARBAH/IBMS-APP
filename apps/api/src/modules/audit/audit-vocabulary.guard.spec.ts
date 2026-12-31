@@ -213,6 +213,10 @@ const NOT_ONE_CUSTOMERS: Record<string, readonly string[]> = {
   // MODULE 19 — what one office paid the company: an amount, a day and a reference in the company's own book.
   'the insurance company’s own book, which names no customer': [
     'CompanyReceipt',
+    // MODULE 17 — «arrived» or «differs» about a transfer of many customers' money.
+    'GateTransfer',
+    // A change waiting for the company's second person: what it holds of a person stays in its own row.
+    'CompanyChangeDraft',
   ],
   'the log itself': ['AuditLogEntry'],
   'its values name the record it is about': [

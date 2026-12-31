@@ -366,7 +366,10 @@ function RefundCard({
               </span>
               <strong>{money(m.amount)}</strong>
               {m.voucherId ? (
-                <PrintVoucherButton voucherId={m.voucherId} />
+                <PrintVoucherButton
+                  voucherId={m.voucherId}
+                  number={m.voucherNumber}
+                />
               ) : null}
             </li>
           ))}

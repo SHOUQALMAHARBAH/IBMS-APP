@@ -1,4 +1,4 @@
-import { transferToday } from './utils/transfer';
+import { jordanDay, transferToday } from './utils/transfer';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -25,9 +25,7 @@ function secretFromOtpAuthUri(uri: string): string {
   return match[1];
 }
 function isoDaysAhead(days: number): string {
-  return new Date(Date.now() + days * 24 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10);
+  return jordanDay(days);
 }
 
 interface IssuedSessionBody {

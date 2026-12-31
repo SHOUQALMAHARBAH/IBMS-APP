@@ -85,8 +85,35 @@ const CHANGE_SELECT = {
   refusalReason: true,
   answeredAt: true,
   answeredByName: true,
+  /** MODULE 17 — the company began it, and the office recorded it from this notice. */
+  gateCompanyNoticeId: true,
   documents: { orderBy: { uploadedAt: 'asc' }, select: GATE_DOCUMENT_SELECT },
 } as const satisfies Prisma.GateChangeSelect;
+
+/** What a company began, as both sides read it. */
+export const COMPANY_NOTICE_SELECT = {
+  id: true,
+  gatePolicyId: true,
+  isCancellation: true,
+  direction: true,
+  changeType: true,
+  basis: true,
+  effectiveFrom: true,
+  reason: true,
+  endorsementNumber: true,
+  premium: true,
+  taxes: true,
+  fees: true,
+  total: true,
+  newCoverage: true,
+  sentAt: true,
+  sentByName: true,
+  state: true,
+  answeredAt: true,
+  answeredByName: true,
+  declineReason: true,
+  documents: { orderBy: { uploadedAt: 'asc' }, select: GATE_DOCUMENT_SELECT },
+} as const satisfies Prisma.GateCompanyNoticeSelect;
 
 const NOTICE_SELECT = {
   id: true,
@@ -479,6 +506,10 @@ export class GatePolicyRepository {
           },
         },
         changes: { orderBy: { sentAt: 'asc' }, select: CHANGE_SELECT },
+        companyNotices: {
+          orderBy: { sentAt: 'desc' },
+          select: COMPANY_NOTICE_SELECT,
+        },
       },
     });
     return rows.map(
@@ -544,6 +575,14 @@ export class GatePolicyRepository {
       where: { gateRequestId },
       orderBy: { sentAt: 'asc' },
       select: { ...CHANGE_SELECT, officeEndorsementId: true },
+    });
+  }
+
+  companyNoticesOf(gateRequestId: string) {
+    return this.db.gateCompanyNotice.findMany({
+      where: { gateRequestId },
+      orderBy: { sentAt: 'desc' },
+      select: COMPANY_NOTICE_SELECT,
     });
   }
 
@@ -723,6 +762,67 @@ export class GatePolicyRepository {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('company-receipt:' || ${gateRequestId}, 0))`;
       mayBeTaken(await this.receipts([gateRequestId], tx));
       return tx.companyReceipt.create({ data, select: { id: true } });
+    });
+  }
+
+  /**
+   * MODULE 17 — what a confirmed transfer carried for each policy of the portal, written as received: the
+   * same lock and the same reading as a typed one.
+   */
+  async createReceiptsOfTransfer(
+    tx: Db,
+    lines: readonly {
+      id: string;
+      gatePolicyId: string | null;
+      total: Prisma.Decimal;
+    }[],
+    data: Pick<
+      Prisma.CompanyReceiptUncheckedCreateInput,
+      'receivedOn' | 'reference' | 'recordedByUserId'
+    >,
+    mayBeTaken: (input: {
+      amount: Prisma.Decimal;
+      policy: Awaited<ReturnType<GatePolicyRepository['dueOf']>>;
+      already: Awaited<ReturnType<GatePolicyRepository['receipts']>>;
+    }) => void,
+  ): Promise<void> {
+    const issued = await tx.gatePolicy.findMany({
+      where: { id: { in: lines.flatMap((l) => l.gatePolicyId ?? []) } },
+      select: { id: true, gateRequestId: true },
+    });
+    const requestOf = new Map(issued.map((p) => [p.id, p.gateRequestId]));
+    for (const requestId of [...new Set(requestOf.values())].sort()) {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('company-receipt:' || ${requestId}, 0))`;
+    }
+    for (const line of lines) {
+      const requestId = requestOf.get(line.gatePolicyId ?? '');
+      if (line.gatePolicyId === null || requestId === undefined) continue;
+      mayBeTaken({
+        amount: line.total,
+        policy: await this.dueOf(requestId, tx),
+        already: await this.receipts([requestId], tx),
+      });
+      await tx.companyReceipt.create({
+        data: {
+          ...data,
+          gatePolicyId: line.gatePolicyId,
+          gateTransferLineId: line.id,
+          amount: line.total,
+        },
+      });
+    }
+  }
+
+  /** The version that holds for a request, with what its confirmed changes add or give back. */
+  dueOf(gateRequestId: string, db: Db = this.db) {
+    return db.gatePolicy.findFirstOrThrow({
+      where: { gateRequestId },
+      orderBy: { versionNumber: 'desc' },
+      select: {
+        policyNumber: true,
+        total: true,
+        changes: { select: { state: true, direction: true, total: true } },
+      },
     });
   }
 

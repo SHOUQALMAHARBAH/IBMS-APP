@@ -1,5 +1,5 @@
 import {
-  DOCUMENT_BASE_CSS,
+  documentPage,
   escapeHtml,
   formatDocumentDate,
   type DocumentLanguage,
@@ -114,7 +114,7 @@ function renderSection(
       <h1>${title}</h1>
       <p class="meta">${formatDocumentDate(new Date(), lang)}</p>
       <table>
-        ${rows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join('')}
+        ${rows.map(([k, v]) => `<tr><th scope="row">${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join('')}
       </table>
       ${body
         .split('\n')
@@ -135,16 +135,13 @@ export function buildComplaintAcknowledgementHtml(
       ? `${renderSection(data, 'ar')}<div class="page-break"></div>${renderSection(data, 'en')}`
       : renderSection(data, language === 'AR' ? 'ar' : 'en');
 
-  return `<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<style>${DOCUMENT_BASE_CSS}
+  return documentPage({
+    language,
+    body: sections,
+    css: `
   section { margin-bottom: 0; }
-  h2 { font-size: 16px; margin: 24px 0 4px; }
-  h3 { font-size: 14px; margin: 14px 0 2px; }
-</style>
-</head>
-<body>${sections}</body>
-</html>`;
+  h2 { font-size: 1rem; margin: 24px 0 4px; }
+  h3 { font-size: 0.875rem; margin: 14px 0 2px; }
+`,
+  });
 }

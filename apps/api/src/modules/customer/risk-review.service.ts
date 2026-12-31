@@ -16,6 +16,7 @@ import {
   RATING_REASON_HIT,
   RATING_REASON_NOT_SCREENABLE,
 } from './screening-rating-reasons';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 /**
  * AML Instructions 2/2016 art. 13/أ/2 — the review falls due «كل سنتين على الأكثر». The figure
@@ -128,7 +129,7 @@ export class RiskReviewService {
     const realCheckTimes = await this.realCheckTimes(kycRecordId);
     const lastByPerson = rows.find((r) => r.reviewedByUserId !== null) ?? null;
     const due = lastByPerson?.nextReviewDueOn ?? null;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayInJordan().getTime();
     return {
       kycRecordId,
       customerId: kyc.customerId,
@@ -150,7 +151,7 @@ export class RiskReviewService {
         ? this.view(lastByPerson, names, realCheckTimes)
         : null,
       nextReviewDueOn: due ? due.toISOString().slice(0, 10) : null,
-      overdue: due !== null && due.toISOString().slice(0, 10) < today,
+      overdue: due !== null && due.getTime() < today,
       history: rows.map((row) => this.view(row, names, realCheckTimes)),
     };
   }
@@ -170,9 +171,7 @@ export class RiskReviewService {
       );
     }
     const now = new Date();
-    const today = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-    );
+    const today = todayInJordan(now);
     const next = new Date(`${dto.nextReviewDueOn}T00:00:00.000Z`);
     if (Number.isNaN(next.getTime()) || next.getTime() <= today.getTime()) {
       throw new UnprocessableEntityException(

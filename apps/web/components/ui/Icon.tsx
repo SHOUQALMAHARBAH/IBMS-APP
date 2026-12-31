@@ -916,6 +916,22 @@ const PATHS = {
       <path d="M14 19l5-3.5a1.4 1.4 0 0 1 1.8 2L15 22H7l-4-1.5" />
     </>
   ),
+  /** A statement of account — a sheet whose last line is a total. */
+  statement: (
+    <>
+      <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
+      <path d="M9 7h6M9 10h6" />
+      <path d="M9 14h2M13 14h2" />
+    </>
+  ),
+  /** What was sent — an envelope that is on its way. */
+  'sent-mail': (
+    <>
+      <path d="M9 6h12v11H9z" />
+      <path d="M9 7l6 5 6-5" />
+      <path d="M3 9h3M2 12h4M3 15h3" />
+    </>
+  ),
   scroll: (
     <>
       <path d="M7 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6" />

@@ -1,5 +1,6 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { refusal } from '../../common/domain-refusal-codes';
+import { parseHistoricalInstant } from '../../common/historical-instant.util';
 import { dayFromIso } from '../regulatory-returns/regulatory-returns.config';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
@@ -18,6 +19,20 @@ export function moneyDay(day: string): Date {
     );
   }
   return parsed;
+}
+
+/**
+ * The day a report is read as at, as midnight UTC of that day: the one asked for, or the office's own
+ * today. ⚠️ Never the UTC day: from midnight to three in the morning in Jordan it is still yesterday,
+ * and a transfer sent «today» was reported as owed to the insurer still.
+ */
+export function reportDay(asOf?: string): Date {
+  const today = todayInJordan();
+  if (asOf === undefined || asOf === '' || asOf === isoDay(today)) return today;
+  const at = parseHistoricalInstant(asOf, 'asOf');
+  return new Date(
+    Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()),
+  );
 }
 
 export function calendarDay(day: string): Date {

@@ -175,32 +175,24 @@ describe('what it refuses and what it leaves alone', () => {
   });
 });
 
-describe('⚠️ the pre-existing edge this rule inherits rather than introduces', () => {
+describe('from midnight to three in the morning in Jordan', () => {
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it('REFUSES AN AMMAN READER THEIR OWN TODAY IN THE LAST THREE HOURS OF THE UTC DAY', () => {
+  it('🔴 ADMITS THE OFFICE’S OWN TODAY, and still refuses its tomorrow — and the service says the same', () => {
     /*
-     * Amman is UTC+3, so at 2026-11-29T22:00Z it is already the 30th there — and '2026-11-30'
-     * parses to UTC midnight on the 30th, which is two hours in the future. So the date the reader
-     * sees on their own wall calendar is refused.
-     *
-     * ⛔ PINNED RATHER THAN FIXED, AND THE REASON IS THAT IT IS NOT THIS RULE'S EDGE.
-     * `parseHistoricalInstant` has behaved exactly this way for all 17 of its fields since Part C,
-     * and making THIS rule more lenient would re-open the seam the suite above closes: the value
-     * would pass the DTO and be refused by the service, in English.
-     *
-     * ⟶ Fixing it means giving the office's own timezone to `parseHistoricalInstant`, which changes
-     * a shipped refusal across 17 fields and is a decision rather than an error-wording change. The
-     * mitigation that DOES ship here is the client's `max=today`, built from the BROWSER's local
-     * day — so the picker greys out the right days and a reader does not reach this at all.
+     * At 2026-11-29T22:00Z it is already the 30th in Amman. This was pinned here as a known edge —
+     * the date on the reader's own wall calendar was refused — until it was met on the running
+     * system: a premium collected «today» was refused as one still to come. Repaired in the one
+     * predicate both of them read (`isStillToCome`), so neither can drift from the other.
      */
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-29T22:00:00.000Z'));
 
-    expect(refuses('2026-11-30')).toBe(true);
-    // And the service does exactly the same thing, which is the evidence that it is inherited.
-    expect(serviceRefuses('2026-11-30')).toBe(true);
+    expect(refuses('2026-11-30')).toBe(false);
+    expect(serviceRefuses('2026-11-30')).toBe(false);
+    expect(refuses('2026-12-01')).toBe(true);
+    expect(serviceRefuses('2026-12-01')).toBe(true);
   });
 });

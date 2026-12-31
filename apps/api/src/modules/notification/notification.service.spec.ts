@@ -1,3 +1,4 @@
+import type { CompanyNoticeRepository } from '../../repositories/company-notice.repository';
 import type { InsurerGateRepository } from '../../repositories/insurer-gate.repository';
 import { describe, expect, it, vi } from 'vitest';
 import { NotificationService } from './notification.service';
@@ -121,6 +122,10 @@ function makeService(
       countNewForCompany: vi.fn().mockResolvedValue(0),
       countAttentionForSender: vi.fn().mockResolvedValue(0),
     } as unknown as InsurerGateRepository,
+    {
+      draftsToAnswer: () => Promise.resolve(0),
+      countWaitingFor: () => Promise.resolve(0),
+    } as unknown as CompanyNoticeRepository,
     { actsAfterTheTerm: vi.fn().mockResolvedValue(0) } as never,
     { waitingErasures: vi.fn().mockResolvedValue(0) } as never,
     {

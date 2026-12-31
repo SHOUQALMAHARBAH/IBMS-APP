@@ -1297,7 +1297,8 @@ describe('item 7 — what changed: the terms in force on the last day beside the
               insurers[i] === insurers[i + 1]
                 ? 'RENEWED_SAME_INSURER'
                 : 'RENEWED_OTHER_INSURER',
-            outcomeAt: ended.expiryDate!,
+            // The last one is recorded now, so this year's rate counts it whatever day this runs.
+            outcomeAt: i === 1 ? new Date() : ended.expiryDate!,
             outcomeByUserId: a.userId,
             renewedPolicyId: years[i + 1].id,
           },

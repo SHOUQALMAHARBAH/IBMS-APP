@@ -63,6 +63,7 @@ import type {
   TellClaimCustomerDto,
   UploadClaimPaperDto,
 } from './dto/claim-follow.dto';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 export interface ClaimPaperView {
   id: string;
@@ -919,7 +920,7 @@ export class ClaimFollowService {
         ),
       );
     }
-    if (calendarDaysBetween(decision.decidedOn, toldAt) < 0) {
+    if (calendarDaysBetween(decision.decidedOn, todayInJordan(toldAt)) < 0) {
       throw new UnprocessableEntityException(
         refusal(
           'CLAIM_DATE_BEFORE_PREVIOUS_STEP',

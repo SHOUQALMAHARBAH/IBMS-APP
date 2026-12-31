@@ -33,6 +33,7 @@ import { assertWithinRoleScope } from '../../common/role-scope';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { InsuranceLineCategory } from '@ibms/db';
 import { refusal } from '../../common/domain-refusal-codes';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 function isUniqueViolation(err: unknown): boolean {
   return (
@@ -339,16 +340,11 @@ export class CommissionAgreementService {
 
   /** `YYYY-MM-DD` → a UTC-midnight instant. Only rejects a string that is not
    * a real calendar date; future dates are allowed (a scheduled rate change).
-   * An omitted date defaults to **today at UTC midnight** (not `new Date()`)
+   * An omitted date defaults to **the office's own today, at UTC midnight** (not `new Date()`)
    * so the same-rate/same-date idempotency short-circuit — which compares
    * `getTime()` exactly — engages for the no-date double-submit too. */
   private parseEffectiveFrom(raw: string | undefined): Date {
-    if (raw == null) {
-      const now = new Date();
-      return new Date(
-        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-      );
-    }
+    if (raw == null) return todayInJordan();
     // A ROUND TRIP, not just a NaN check. The NaN check alone catches
     // `2026-13-01` and `2032-04-00`, and misses the one that matters:
     // `2026-02-30` parses cleanly to 2 MARCH. On this field that is not cosmetic

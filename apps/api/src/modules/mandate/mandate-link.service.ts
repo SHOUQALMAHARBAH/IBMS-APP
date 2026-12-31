@@ -1,8 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { MandateLinkPurpose } from '@ibms/db';
 import { MandateRepository } from '../../repositories/mandate.repository';
 import { TokenService } from '../auth/services/token.service';
 import type { EmailSendOutcome } from '../email/email-provider.types';
+import { CustomerMessageService } from '../email/customer-message.service';
 import { OutboundEmailService } from '../email/outbound-email.service';
 import { EncryptionService } from '../security/encryption.service';
 import { SlaTimerService } from '../sla/sla-timer.service';
@@ -10,6 +11,9 @@ import { MANDATE_LINK_EXPIRY_WORKFLOW } from './mandate.config';
 
 /** The customer's page. The token travels after `#`, so no server and no log ever sees it. */
 export const CUSTOMER_PAGE_PATH = '/customer-page';
+
+const messageKind = (purpose: MandateLinkPurpose) =>
+  purpose === 'CONFIRM' ? 'mandate_request' : 'mandate_withdrawal_link';
 
 export interface PreparedLink {
   raw: string;
@@ -35,13 +39,12 @@ export interface LinkSent {
  */
 @Injectable()
 export class MandateLinkService {
-  private readonly logger = new Logger(MandateLinkService.name);
-
   constructor(
     private readonly rows: MandateRepository,
     private readonly tokens: TokenService,
     private readonly email: OutboundEmailService,
     private readonly encryption: EncryptionService,
+    private readonly messages: CustomerMessageService,
     private readonly durations: SlaTimerService,
   ) {}
 
@@ -64,18 +67,35 @@ export class MandateLinkService {
     };
   }
 
+  /** Asked before a new link closes the one that may have reached him. */
+  refuseOneCutOff(mandateId: string, purpose: MandateLinkPurpose) {
+    return this.messages.refuseOneCutOff(messageKind(purpose), mandateId);
+  }
+
   async send(input: {
+    mandateId: string;
     linkId: string;
     link: PreparedLink;
     customer: { id: string; contactEmailEnc: string | null };
     customerName: string;
     officeName: string;
     actorUserId: string;
+    /** Asked «it may have arrived», and sends another. */
+    evenIfArrived?: boolean;
   }): Promise<LinkSent> {
     const url = `${this.email.appBaseUrl}${CUSTOMER_PAGE_PATH}#${input.link.raw}`;
-    let outcome: EmailSendOutcome = 'SEND_FAILED';
-    try {
-      if (input.customer.contactEmailEnc !== null) {
+    const kind = messageKind(input.link.row.purpose);
+    const outcome = await this.messages.deliver({
+      message: {
+        customerId: input.customer.id,
+        kind,
+        aboutEntityType: 'Mandate',
+        aboutEntityId: input.mandateId,
+        sentByUserId: input.actorUserId,
+      },
+      evenIfArrived: input.evenIfArrived ?? false,
+      send: async () => {
+        if (input.customer.contactEmailEnc === null) return 'SEND_FAILED';
         const to = await this.encryption.decrypt(
           'pii',
           input.customer.contactEmailEnc,
@@ -97,25 +117,24 @@ export class MandateLinkService {
           actorUserId: input.actorUserId,
           customerId: input.customer.id,
           template:
-            input.link.row.purpose === 'CONFIRM'
+            kind === 'mandate_request'
               ? {
-                  kind: 'mandate_request',
+                  kind,
                   params: {
                     ...params,
                     expiresAt: input.link.row.expiresAt ?? new Date(),
                   },
                 }
-              : { kind: 'mandate_withdrawal_link', params },
+              : { kind, params },
         });
-        outcome = result.outcome;
-      }
-    } catch (error) {
-      // The mandate and its link stand; the screen says that the message did not leave.
-      this.logger.error(
-        `Mandate link ${input.linkId} was not sent: ${(error as Error).message}`,
-      );
-    }
-    await this.rows.recordSend(input.linkId, outcome);
+        return result.outcome;
+      },
+      // The mandate and its link stand either way; the screen says when the message did not leave.
+      record: async (result) => {
+        await this.rows.recordSend(input.linkId, result);
+        return result;
+      },
+    });
     const shown =
       process.env.ENABLE_DEV_RESET_TOKEN === 'true' &&
       process.env.NODE_ENV !== 'production';

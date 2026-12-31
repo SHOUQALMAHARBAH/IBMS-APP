@@ -36,6 +36,7 @@ import {
 } from '../ui/DiscardControl';
 import { insurerDisplayName, lineDisplayName } from '../../lib/i18n/names';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { paperFileName } from '../../lib/documents/paper-file-name';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/i18n/format';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { actionErrorText } from '../../lib/i18n/action-error';
@@ -137,7 +138,7 @@ export function PolicySection({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `policy-schedule-summary-${id}.pdf`;
+      a.download = paperFileName(t('m17FileSummary'), policy?.policyNumber);
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -160,7 +161,7 @@ export function PolicySection({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `certificate-of-insurance-${id}.pdf`;
+      a.download = paperFileName(t('m17FileCertificate'), policy?.policyNumber);
       document.body.appendChild(a);
       a.click();
       a.remove();

@@ -1,5 +1,5 @@
 import {
-  DOCUMENT_BASE_CSS,
+  documentPage,
   escapeHtml,
   formatDocumentDate,
   formatDocumentMoney,
@@ -99,7 +99,7 @@ function coverageFigureTable(
       ${entries
         .map(
           (e) =>
-            `<tr><th>${escapeHtml(e.key)}</th><td>${formatDocumentMoney(
+            `<tr><th scope="row">${escapeHtml(e.key)}</th><td>${formatDocumentMoney(
               { toString: () => String(e.value) },
               lang,
               currency,
@@ -242,7 +242,7 @@ function renderSection(
       <h1>${title}</h1>
       <p class="meta">${formatDocumentDate(new Date(), lang)}</p>
       <table>
-        ${metaRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}
+        ${metaRows.map(([k, v]) => `<tr><th scope="row">${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}
       </table>
       ${body
         .split('\n')
@@ -266,14 +266,11 @@ export function buildPolicyScheduleSummaryHtml(
       ? `${renderSection(data, 'ar')}<div class="page-break"></div>${renderSection(data, 'en')}`
       : renderSection(data, language === 'AR' ? 'ar' : 'en');
 
-  return `<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<style>${DOCUMENT_BASE_CSS}
-  h2 { font-size: 16px; margin: 20px 0 8px; }
-</style>
-</head>
-<body>${sections}</body>
-</html>`;
+  return documentPage({
+    language,
+    body: sections,
+    css: `
+  h2 { font-size: 1rem; margin: 20px 0 8px; }
+`,
+  });
 }

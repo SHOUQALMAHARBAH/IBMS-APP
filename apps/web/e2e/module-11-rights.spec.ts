@@ -195,10 +195,13 @@ for (const width of [1440, 390] as const) {
         outcome.getByTestId('dsr-outcome-copy-handed-over'),
       ).toHaveValue(HOW);
       await outcome.getByTestId('dsr-outcome-save').click();
-      expect(sent).toEqual([
-        { reason: REASON, copyHandedOverNote: HOW },
-        { reason: REASON, copyHandedOverNote: HOW },
-      ]);
+      // The press comes back before the request has left: asked until it has.
+      await expect
+        .poll(() => sent)
+        .toEqual([
+          { reason: REASON, copyHandedOverNote: HOW },
+          { reason: REASON, copyHandedOverNote: HOW },
+        ]);
       await expect(page.getByTestId('dsr-copy-handed-over')).toContainText(
         ar('m18bDsrCopyHandedOver', { النص: HOW }),
       );

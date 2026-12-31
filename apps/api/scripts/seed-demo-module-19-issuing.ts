@@ -135,7 +135,7 @@ async function companyFor(
 }
 
 /** Password only, first pairing at the next sign-in: what the office's demo accounts get as well. */
-async function releaseCompanyAccounts(slugs: readonly string[]): Promise<void> {
+export async function releaseCompanyAccounts(slugs: readonly string[]): Promise<void> {
   const users = await rawPrisma.user.findMany({
     where: {
       email: {

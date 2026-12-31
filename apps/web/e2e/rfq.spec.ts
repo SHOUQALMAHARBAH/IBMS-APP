@@ -2232,7 +2232,7 @@ test("downloads a bilingual quotation-comparison PDF once a comparison exists", 
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download comparison (PDF)" }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("quotation-comparison-cm-1.pdf");
+  expect(download.suggestedFilename()).toBe("Comparison of quotations.pdf");
 });
 
 test("a non-Placement user sees the comparison but no build control", async ({
@@ -2411,7 +2411,7 @@ test("drafts a broker recommendation and clears the approval + conflict-of-inter
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download report (PDF)" }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("recommendation-report-rec-1.pdf");
+  expect(download.suggestedFilename()).toBe("Recommendation report.pdf");
 });
 
 test("records a client decision and shows the route it takes", async ({
@@ -2534,7 +2534,7 @@ test("places a policy from an accepted opportunity and records its issuance", as
     .click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe(
-    "policy-schedule-summary-pol-1.pdf",
+    "Policy summary POL-WEB-1.pdf",
   );
 
   const certDownloadPromise = page.waitForEvent("download");
@@ -2543,7 +2543,7 @@ test("places a policy from an accepted opportunity and records its issuance", as
     .click();
   const certDownload = await certDownloadPromise;
   expect(certDownload.suggestedFilename()).toBe(
-    "certificate-of-insurance-pol-1.pdf",
+    "Certificate of insurance POL-WEB-1.pdf",
   );
 });
 
@@ -2820,7 +2820,7 @@ test("raises a premium invoice from the Billing block — the total is gross, co
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download invoice (PDF)" }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("invoice-general-2026-14.pdf");
+  expect(download.suggestedFilename()).toBe("Invoice General 2026-14.pdf");
 });
 
 test("a non-Finance user sees no raise-invoice control on the Billing block", async ({

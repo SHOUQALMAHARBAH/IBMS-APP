@@ -21,7 +21,12 @@ import {
  */
 
 export const day = (offset: number): string =>
-  new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Amman',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(Date.now() + offset * 86_400_000));
 
 export async function apiAs(actor: LiveActor): Promise<APIRequestContext> {
   return playwrightRequest.newContext({

@@ -25,6 +25,7 @@ import {
   decodeNationalListFile,
   parseNationalList,
 } from './national-list.config';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 /**
  * MODULE 15 item 4 — THE JORDANIAN NATIONAL LIST, IMPORTED BY HAND.
@@ -89,7 +90,10 @@ export class NationalListService {
       );
     }
     const issuedOn = new Date(`${issuedOnIso}T00:00:00.000Z`);
-    if (Number.isNaN(issuedOn.getTime()) || issuedOn.getTime() > Date.now()) {
+    if (
+      Number.isNaN(issuedOn.getTime()) ||
+      issuedOn.getTime() > todayInJordan().getTime()
+    ) {
       throw new UnprocessableEntityException(
         refusal(
           'NATIONAL_LIST_ISSUE_DATE_IN_FUTURE',

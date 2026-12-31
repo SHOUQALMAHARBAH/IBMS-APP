@@ -909,7 +909,7 @@ const insuranceOperations: PermissionSeed[] = [
     module: "insurer-portal",
     scope: "INSURANCE_COMPANY",
     description:
-      "Record what this insurance company received from a brokerage office for a policy it issued, and withdraw an entry with a reason. Does not permit issuing a policy.",
+      "Record what this insurance company received from a brokerage office for a policy it issued, withdraw an entry with a reason, and confirm to an office that its transfer arrived or say what differs. Does not permit issuing a policy.",
     introducedAt: "2026-12-30",
     roles: [],
   },
@@ -1642,6 +1642,35 @@ const customerService: PermissionSeed[] = [
     description:
       "Run the renewal lead-time sweep, walk a renewal case through RenewalStatus, and set its re-marketing triggers",
     roles: [SALES, PLACEMENT, MANAGER],
+  },
+  // MODULE 17 (2027-01-04) — three codes for what the customer receives. Demo offices only: nothing is
+  // granted to a role in a real office and nothing is in the new-office template (decision 131).
+  {
+    code: "customer-statement.prepare",
+    module: "customer",
+    scope: "OFFICE",
+    description:
+      "Prepare a customer's statement of account for a period, download it in normal or large type, send its link by e-mail, record that it was handed over, and record his consent to e-mail or that he took it back. The statement shows no commission and no other customer.",
+    introducedAt: "2027-01-04",
+    roles: [SALES, FINANCE],
+  },
+  {
+    code: "customer-message.read",
+    module: "customer",
+    scope: "OFFICE",
+    description:
+      "Read the list of what customers were sent: which message, when, by which channel, by whom, and what failed. The list does not show what a message said.",
+    introducedAt: "2027-01-04",
+    roles: [SALES, FINANCE, COMPLIANCE, MANAGER],
+  },
+  {
+    code: "customer-statement.schedule.manage",
+    module: "customer",
+    scope: "OFFICE",
+    description:
+      "Choose whether the office sends statements of account by itself, every month or every quarter. They go only to customers who agreed to receive e-mail, and only from the office's own mailbox.",
+    introducedAt: "2027-01-04",
+    roles: [MANAGER],
   },
   // MODULE 18 (2027-01-02) — three codes for renewal. Demo offices only: nothing is granted to a
   // role in a real office and nothing is in the new-office template (decision 131).

@@ -36,6 +36,7 @@ export interface GatePaperPlace {
   gatePolicyId?: string;
   gateInformationRequestId?: string;
   gateChangeId?: string;
+  gateCompanyNoticeId?: string;
 }
 
 /** Who opens a medical paper of a request: a code of the company, and a code of the office. */
@@ -64,8 +65,11 @@ export class GateDocumentService {
     private readonly rfqs: RfqService,
   ) {}
 
-  /** Read before the act, so a paper that cannot be used refuses it whole. */
-  async ready(paperId: string, actor: AuthenticatedUser): Promise<GatePaper> {
+  /** Read before the act, so a paper that cannot be used refuses it whole. `actor` is who uploaded it. */
+  async ready(
+    paperId: string,
+    actor: Pick<AuthenticatedUser, 'id'>,
+  ): Promise<GatePaper> {
     const sealed = await this.papers.sealed(paperId, actor.id);
     return this.asGatePaper(paperId, sealed, actor.id);
   }
@@ -147,7 +151,10 @@ export class GateDocumentService {
   }
 
   /** The sender's own copies, once the act has kept its own. */
-  async letGo(paperIds: string[], actor: AuthenticatedUser): Promise<void> {
+  async letGo(
+    paperIds: string[],
+    actor: Pick<AuthenticatedUser, 'id'>,
+  ): Promise<void> {
     await this.papers.discard(paperIds, actor.id);
   }
 
@@ -182,17 +189,23 @@ export class GateDocumentService {
     id: string,
     side: 'OFFICE' | 'COMPANY',
     actor: AuthenticatedUser,
+    /** Of a company's notice, whose policy the caller already found to be this reader's (module 17). */
+    ofNoticeId?: string,
   ): Promise<OpenedPaper & { fileName: string }> {
     const row = await this.gate.documentWithBytes(id);
     const mine =
       side === 'COMPANY'
         ? row?.companyOrganizationId
         : row?.officeOrganizationId;
-    if (row === null || mine !== actor.organizationId) {
+    if (
+      row === null ||
+      mine !== actor.organizationId ||
+      (ofNoticeId !== undefined && row.gateCompanyNoticeId !== ofNoticeId)
+    ) {
       throw new NotFoundException('Paper not found');
     }
     // In the office it is a paper of a customer: whoever may not open him, or a file closed since, does not.
-    if (side === 'OFFICE') {
+    if (side === 'OFFICE' && ofNoticeId === undefined) {
       await this.rfqs.findVisibleSubmission(
         row.gateRequest.rfqInsurerId,
         actor,

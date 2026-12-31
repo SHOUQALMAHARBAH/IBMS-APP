@@ -8,6 +8,7 @@ import {
 import { ensureDefaultOrgUnits } from '@ibms/db';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { TenantTransactionClient } from '../../prisma/tenant-scope.extension';
+import { SYSTEM_ACCOUNT } from '../../common/org-context/system-account';
 import { OrgContextService } from '../../common/org-context/org-context.service';
 import { PaperService } from '../paper/paper.service';
 import { storeUploadedFile } from '../../repositories/document.repository';
@@ -235,6 +236,11 @@ export class InsuranceCompanyRegistrationService {
          * exist.
          */
         await ensureDefaultOrgUnits(tx, organization.id);
+
+        // Without it no nightly work reaches this company: its unsaved papers would stay for good.
+        await tx.user.create({
+          data: { organizationId: organization.id, ...SYSTEM_ACCOUNT },
+        });
 
         const certificate = await storeUploadedFile(tx, {
           ...certificatePaper,

@@ -132,7 +132,7 @@ describe('buildComplaintAcknowledgementHtml', () => {
       'AR',
     );
     expect(html).toContain('المسؤول عن الشكاوى: ريم');
-    expect(html).toContain('الهاتف: 0790000000');
+    expect(html).toContain('الهاتف: \u20660790000000\u2069');
     expect(html).not.toContain('لم يُدخِل المكتب');
     expect(html).not.toContain('البريد الإلكتروني');
   });

@@ -91,7 +91,11 @@ export function canReach(
   );
 }
 
-export const HOME: Destination = { href: '/', labelKey: 'navHome', icon: 'layout' };
+export const HOME: Destination = {
+  href: '/',
+  labelKey: 'navHome',
+  icon: 'layout',
+};
 
 /** Declaration order is the DEFAULT group order, used by any role without an
  *  entry in NAV_ORDER_BY_ROLE. */
@@ -100,7 +104,12 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     labelKey: 'navGroupNewBusiness',
     icon: 'plus',
     items: [
-      { href: '/leads', icon: 'flag', labelKey: 'navLeads', permissions: ['lead.list.read'] },
+      {
+        href: '/leads',
+        icon: 'flag',
+        labelKey: 'navLeads',
+        permissions: ['lead.list.read'],
+      },
       {
         href: '/prospects',
         icon: 'target',
@@ -168,7 +177,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         href: '/rfq-gate-replies',
         icon: 'gate-reply',
         labelKey: 'navRfqGateReplies',
-        permissions: ['rfq.read', 'rfq.insurer.update'],
+        // The last two: what a company began itself, for whoever records it (module 17).
+        permissions: [
+          'rfq.read',
+          'rfq.insurer.update',
+          'endorsement.create',
+          'cancellation.create',
+        ],
       },
       /*
        * MODULE 6 PART 3 — the formal applications and the cover notes, after the request for
@@ -273,6 +288,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         labelKey: 'navMandates',
         permissions: ['mandate.read'],
       },
+      // Module 17 — every message and paper that went to a customer, and what did not go.
+      {
+        href: '/customer-messages',
+        icon: 'sent-mail',
+        labelKey: 'navCustomerMessages',
+        permissions: ['customer-message.read'],
+      },
       // EITHER code, because the screen serves two audiences and already says so: `crm/page.tsx`
       // deliberately tolerates a 403 on the 360° view — "a role that holds `interaction.log` but not
       // `customer.360-view.read` still logs interactions here". Gated on the read alone, the nav hid the
@@ -328,7 +350,12 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // operational claims screen to sit beside; the operational screen now
       // exists, and it belongs next to the policy a claim is made against —
       // Policy -> Claims -> Renewals is the lifecycle order.
-      { href: '/claims', icon: 'alert', labelKey: 'navClaims', permissions: ['claim.read'] },
+      {
+        href: '/claims',
+        icon: 'alert',
+        labelKey: 'navClaims',
+        permissions: ['claim.read'],
+      },
       {
         // Module 8 items 3 and 10 — the means the office uses, and the kinds whose premium is not collected.
         href: '/settings/money',
@@ -402,6 +429,16 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         icon: 'receipt',
         labelKey: 'navInvoices',
         permissions: ['client-accounting.read'],
+      },
+      {
+        // Module 17 — what the customer is given of his own account.
+        href: '/customer-statements',
+        icon: 'statement',
+        labelKey: 'navCustomerStatements',
+        permissions: [
+          'customer-statement.prepare',
+          'customer-statement.schedule.manage',
+        ],
       },
       {
         href: '/client-accounting',
@@ -723,7 +760,12 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
           'mandate-text.publish',
         ],
       },
-      { href: '/dsr', icon: 'person-question', labelKey: 'navDsr', permissions: ['dsr.log'] },
+      {
+        href: '/dsr',
+        icon: 'person-question',
+        labelKey: 'navDsr',
+        permissions: ['dsr.log'],
+      },
       {
         href: '/retention-disposal',
         icon: 'archive',

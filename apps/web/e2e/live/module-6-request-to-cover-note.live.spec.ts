@@ -17,6 +17,7 @@ import {
 } from '../support/live';
 import { anchoredCount } from '../support/anchored';
 import { openDropdown } from '../support/pick';
+import { day } from '../support/claims-live';
 
 /**
  * MODULE 6 — THE WHOLE ACT, from the request for quotes to the cover note.
@@ -65,8 +66,6 @@ interface ReadinessLine {
   formSource: string;
 }
 
-const day = (offset: number): string =>
-  new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 /** `YYYY-MM-DDTHH:mm`, the value a date-and-time box takes. */
 const minute = (offsetHours: number): string =>
   new Date(Date.now() + offsetHours * 3_600_000).toISOString().slice(0, 16);
@@ -221,9 +220,12 @@ test.describe('live — module 6: one request for quotes, from three companies t
       // Decision 217: B's agreement is suspended. Lifted again in the last step.
       // A run that stopped half way left it suspended: that one is lifted first (and a refusal
       // because there is nothing to lift is not looked at).
-      await manager.post(`/insurers/${company[1].id}/agreement/lift-suspension`, {
-        data: { reason: `رفع تعليق من مشية سابقة ${stamp}` },
-      });
+      await manager.post(
+        `/insurers/${company[1].id}/agreement/lift-suspension`,
+        {
+          data: { reason: `رفع تعليق من مشية سابقة ${stamp}` },
+        },
+      );
       await json(
         await manager.post(`/insurers/${company[1].id}/agreement/suspend`, {
           data: { reason: suspendReason },
@@ -492,12 +494,19 @@ test.describe('live — module 6: one request for quotes, from three companies t
       await expect(sums.first()).toBeVisible({ timeout: 20_000 });
       await sums.first().fill('25000.000');
       const perilsBox = coverage.locator('[data-testid="quote-perils"]');
-      const perils = (await openDropdown(perilsBox)).locator('[data-pick-option]');
+      const perils = (await openDropdown(perilsBox)).locator(
+        '[data-pick-option]',
+      );
       await perils.nth(0).click();
       await perils.nth(1).click();
       await page.keyboard.press('Escape');
       const extensions = coverage.locator('[data-testid="quote-extensions"]');
-      await (await openDropdown(extensions)).locator('[data-pick-option]').first().click();
+      await (
+        await openDropdown(extensions)
+      )
+        .locator('[data-pick-option]')
+        .first()
+        .click();
       await page.keyboard.press('Escape');
       const until = dateBox(coverage, 'quote-valid-until');
       await until.fill(validUntil ?? '');
