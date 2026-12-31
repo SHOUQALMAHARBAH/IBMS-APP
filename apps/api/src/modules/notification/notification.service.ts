@@ -1,3 +1,4 @@
+import { CommissionAlertService } from '../commission/commission-alert.service';
 import { MoneyAlertService } from '../finance/money-alert.service';
 import { Injectable } from '@nestjs/common';
 import { NotificationRepository } from '../../repositories/notification.repository';
@@ -65,6 +66,7 @@ export class NotificationService {
     private readonly unsavedPapers: UnsavedPaperRepository,
     /** Module 8 — a service, because «near its day» is a law's row on the office's calendar. */
     private readonly money: MoneyAlertService,
+    private readonly commission: CommissionAlertService,
   ) {}
 
   async list(user: AuthenticatedUser): Promise<{
@@ -436,6 +438,16 @@ export class NotificationService {
       case 'money_difference_open':
       case 'debt_closure_waiting':
         return this.money.count(kind);
+      case 'commission_late':
+      case 'commission_late_life':
+      case 'commission_difference':
+      case 'commission_difference_life':
+      case 'commission_invoice_owed':
+      case 'commission_invoice_owed_life':
+      case 'commission_credit_note_owed':
+      case 'commission_credit_note_owed_life':
+      case 'commission_rate_missing':
+        return this.commission.count(kind);
       default:
         return Promise.resolve(0);
     }

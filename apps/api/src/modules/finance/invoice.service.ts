@@ -15,8 +15,7 @@ import {
   type StatedByCompany,
 } from '../../repositories/invoice.repository';
 import { PolicyRepository } from '../../repositories/policy.repository';
-import { RecommendationRepository } from '../../repositories/recommendation.repository';
-import { CommissionRepository } from '../../repositories/commission.repository';
+import { CommissionAccrualService } from '../commission/commission-accrual.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import {
   compareMoney,
@@ -24,7 +23,6 @@ import {
   quantizeMoney,
 } from '../../common/money.util';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
-import { MAX_COMMISSION_RATE_PERCENT } from '../quotation/quotation.config';
 import type { CancelInvoiceDto } from './dto/cancel-invoice.dto';
 import type { CreateInvoiceDto } from './dto/create-invoice.dto';
 import type { ListInvoicesQueryDto } from './dto/list-invoices-query.dto';
@@ -133,8 +131,8 @@ function assertDueDateInWindow(
 /**
  * Process 31 — Premium Billing (backlog Part C #31, Domain D). Raises the
  * new-business premium `Invoice` against an issued policy: premium carried
- * from `Policy.issuedPremium`, commission auto-derived from the placed
- * quotation's rate, tax + fees supplied by Finance, `totalAmount` =
+ * from `Policy.issuedPremium`, commission at the rate in force on the day it
+ * was issued, tax + fees supplied by Finance, `totalAmount` =
  * `premium + tax + fees` computed server-side — GROSS (module 7).
  *
  * Book-wide: `invoice.create` / `client-accounting.read` are Finance / cross-
@@ -155,8 +153,7 @@ export class InvoiceService {
   constructor(
     private readonly invoices: InvoiceRepository,
     private readonly policies: PolicyRepository,
-    private readonly recommendations: RecommendationRepository,
-    private readonly commissions: CommissionRepository,
+    private readonly commission: CommissionAccrualService,
     private readonly audit: AuditService,
     private readonly workflow: WorkflowTransitionService,
   ) {}
@@ -192,32 +189,11 @@ export class InvoiceService {
     // ibms-brain/meta/context/finance-lifecycle.md.
     const premiumAmount = quantizeMoney(policy.issuedPremium);
 
-    // Commission rate resolution (IMPROVEMENTS.md §3.1 — two sources of truth
-    // for commission). Process 35's CommissionAgreement (by insurer + line +
-    // effective date) is the authoritative rate; the placed quotation's rate
-    // is the fallback for a policy written before any agreement existed.
-    //
-    // The resolution DATE is `inceptionDate ?? createdAt` — byte-identical to
-    // `CommissionLedgerService.calculate`. That identity is the point: if the
-    // two used different dates they could resolve different rate windows for
-    // the same policy, which is precisely the divergence this fix exists to
-    // close. (An earlier revision used `?? new Date()` here, which drifts from
-    // the ledger for any policy with no inception date, and is not even stable
-    // across two calls.)
-    const commissionRatePercent = await this.resolvePolicyCommissionRate(
-      policy.insurerId,
-      policy.insuranceLine,
-      policy.inceptionDate ?? policy.createdAt,
-      policy.opportunityId,
-    );
-    if (commissionRatePercent == null) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'INVOICE_HAS_NO_COMMISSION_RATE',
-          'No commission rate found for this policy — either set a commission agreement (Process 35) or capture the rate on the quotation (Process 13).',
-        ),
-      );
-    }
+    // Module 9 items 2 and 13 — the rate in force on the day the policy was ISSUED, from the office's own
+    // table and nowhere else. With none recorded the customer is still billed what he owes: the commission
+    // stands «not recorded» for finance, and is worked out the day the rate is (owner decision 241/2).
+    const commissionRatePercent =
+      (await this.commission.rateOf(dto.policyId))?.ratePercent ?? null;
 
     // Module 19 — a policy the company sent carries its own tax, fees and instalments.
     const stated = await this.invoices.statedByCompany(policy.gatePolicyId);
@@ -284,19 +260,6 @@ export class InvoiceService {
         feesAmount,
       );
     }
-    // Backstop on the commission rate — the quotation-capture validator (quotation.config.ts) is the
-    // primary 0..100 guard. ⛔ The rate decides nothing about the total: it is kept beside it.
-    if (
-      commissionRatePercent.lessThan(0) ||
-      commissionRatePercent.greaterThan(MAX_COMMISSION_RATE_PERCENT)
-    ) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'INVOICE_PLACED_RATE_OUT_OF_RANGE',
-          `The placed commission rate (${commissionRatePercent.toFixed(2)}%) is outside 0..${MAX_COMMISSION_RATE_PERCENT} — the invoice cannot be composed.`,
-        ),
-      );
-    }
     const splitReason = await this.reasonForSplit(
       dto.policyId,
       instalments.length,
@@ -343,7 +306,7 @@ export class InvoiceService {
         feesAmount: invoice.feesAmount,
         commissionAmount: invoice.commissionAmount,
         totalAmount: invoice.totalAmount,
-        commissionRatePercent: commissionRatePercent.toFixed(2),
+        commissionRatePercent: commissionRatePercent?.toFixed(2) ?? null,
         currency: invoice.currency,
         dueDate: invoice.dueDate,
         status: invoice.status,
@@ -351,6 +314,7 @@ export class InvoiceService {
         splitReason: invoice.splitReason,
       }),
     });
+    await this.commission.bringQuietly(dto.policyId, actor.id);
 
     return deriveInvoiceView(invoice);
   }
@@ -615,31 +579,6 @@ export class InvoiceService {
       })),
       total,
     };
-  }
-
-  /** Resolve the commission rate for an invoice: prefer the governed
-   * CommissionAgreement rate (Process 35) as the source of truth, fall back
-   * to the placed quotation's rate (Process 13) if no agreement exists. */
-  private async resolvePolicyCommissionRate(
-    insurerId: string,
-    insuranceLine: string,
-    inceptionDate: Date,
-    opportunityId: string,
-  ): Promise<Prisma.Decimal | null> {
-    // Try governed rate first (source of truth for commission)
-    const agreement = await this.commissions.findEffectiveAgreement(
-      insurerId,
-      insuranceLine,
-      inceptionDate,
-    );
-    if (agreement) {
-      return agreement.ratePercent;
-    }
-
-    // Fall back to quotation rate if no governed agreement exists
-    const recommendation =
-      await this.recommendations.findByOpportunityId(opportunityId);
-    return recommendation?.recommendedQuotation.commissionRatePercent ?? null;
   }
 
   /** Audit failures never fail the request — the write has already committed

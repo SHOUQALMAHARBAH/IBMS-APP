@@ -525,6 +525,7 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
     'يسجّل مخالفة شركة التأمين وتاريخ إعلام البنك المركزي',
   'regulator-correspondence.record': 'يسجّل مراسلة مع البنك المركزي',
   'opening-balance.record': 'يُدخل الأرصدة الافتتاحية', // MODULE 7, §٦٩
+  'customer-fee.record': 'يسجّل أجراً من العميل بإقرار مكتوب', // MODULE 9, §٧٤
   'invoice.cancel': 'يلغي فاتورة لم يُحصَّل منها شيء', // MODULE 7, §٦٩
   'regulator-correspondence.read': 'يقرأ مراسلات البنك المركزي',
   'audit.daily-report.read': 'يقرأ تقرير ما فعله الموظفون في اليوم السابق',

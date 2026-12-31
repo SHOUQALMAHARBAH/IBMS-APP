@@ -446,6 +446,22 @@ describe('Endorsement Management (e2e) — backlog Part C #22', () => {
 
     await advanceToInsurerConfirmed(app, plc.accessToken, endo.id);
 
+    // Module 9 item 2: the share is taken at the recorded rate of the day of issue, never the quotation's.
+    const rated = await prisma.policy.findUniqueOrThrow({
+      where: { id: policyId },
+      select: { insurerId: true, insuranceLine: true },
+    });
+    const rates = await makeUser(
+      app,
+      'end-neg-rate',
+      'BRANCH_DEPARTMENT_MANAGER',
+    );
+    await request(app.getHttpServer())
+      .post('/commission/agreements')
+      .set(bearer(rates.accessToken))
+      .send({ ...rated, ratePercent: '12', effectiveFrom: '2020-01-01' })
+      .expect(201);
+
     const calculated = await request(app.getHttpServer())
       .post(`/endorsements/${endo.id}/calculate-adjustment`)
       .set(bearer(plc.accessToken))

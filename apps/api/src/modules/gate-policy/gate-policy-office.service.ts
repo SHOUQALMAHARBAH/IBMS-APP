@@ -451,13 +451,20 @@ export class GatePolicyOfficeService {
         before.gatePolicyId === null ||
         before.gatePolicyId === row.id
       ) {
-        await this.policies.recordIssuance(policyId, issuance, actor, row.id);
+        await this.policies.recordIssuance(
+          policyId,
+          issuance,
+          actor,
+          row.id,
+          row.issuedOn,
+        );
       } else {
         await this.policies.receiveCorrection(
           policyId,
           issuance,
           actor,
           row.id,
+          row.issuedOn,
         );
       }
     } catch (err) {

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { CollectionService } from './collection.service';
 import type { MoneySettingsService } from './money-settings.service';
+import type { CommissionAccrualService } from '../commission/commission-accrual.service';
 import type { MoneyDeclarationService } from './money-declaration.service';
 import type { MoneyDeadlineService } from './money-deadline.service';
 import type {
@@ -55,6 +56,7 @@ function invoiceFixture(over?: {
   return {
     splitReason: null,
     openingBalance: null,
+    policy: null,
     // One instalment for the whole invoice, unless a test says otherwise.
     instalments: over?.instalments ?? [
       instalmentFixture({
@@ -228,6 +230,7 @@ function makeDeps(sequence: InvoiceWithCycle[]) {
   // service reloads after each transition).
   let i = 0;
   const invoices = {
+    policyIdOf: vi.fn().mockResolvedValue('pol-1'),
     findById: vi.fn(() =>
       Promise.resolve(sequence[Math.min(i++, sequence.length - 1)]),
     ),
@@ -256,6 +259,7 @@ function makeDeps(sequence: InvoiceWithCycle[]) {
     transition: vi.fn(() => Promise.resolve({ id: 'inv-1', status: 'x' })),
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
+  const commission = { bringQuietly: vi.fn().mockResolvedValue(undefined) };
   const service = new CollectionService(
     invoices as unknown as InvoiceRepository,
     policies as unknown as PolicyRepository,
@@ -270,8 +274,9 @@ function makeDeps(sequence: InvoiceWithCycle[]) {
       forCollecting: () => Promise.resolve(null),
     } as unknown as MoneyDeclarationService,
     {} as unknown as MoneyDeadlineService,
+    commission as unknown as CommissionAccrualService,
   );
-  return { service, invoices, policies, channels, workflow, audit };
+  return { service, invoices, policies, channels, workflow, audit, commission };
 }
 
 describe('CollectionService.recordReceipt (Process 32)', () => {

@@ -67,6 +67,7 @@ describe('the unit the instrument states, as a kind the entry form can select', 
    */
   const EXPECTED_PAIRS: Readonly<Record<string, string>> = {
     'أيام عمل': 'WORKING_DAYS',
+    أيام: 'CALENDAR_DAYS',
     شهر: 'MONTHS',
     'ساعة سنوياً': 'HOURS',
   };

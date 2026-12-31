@@ -226,6 +226,7 @@ export class UnpaidPremiumService {
       way: dto.way,
       occurredOn: dto.occurredOn,
     });
+    await this.collection.countCommission(n.invoice.id, actor);
     return this.get(instalmentId);
   }
 
@@ -336,6 +337,7 @@ export class UnpaidPremiumService {
         amount: formatMoney(row.amount),
       },
     });
+    await this.collection.countCommission(row.instalment.invoice.id, actor);
     return this.get(row.instalmentId);
   }
 

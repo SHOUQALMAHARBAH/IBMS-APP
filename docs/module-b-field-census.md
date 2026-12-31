@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 778 |
-| distinct fields | 567 |
-| decided `pick-list ✓` (done) | 192 |
+| text controls on screens | 779 |
+| distinct fields | 572 |
+| decided `pick-list ✓` (done) | 193 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 373 |
+| decided `free text` | 377 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -442,6 +442,10 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m7PolicyGapLabel` | pick-list ✓ | /policies | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `m8MeansField` | pick-list ✓ | components/finance/MeansFields | already a pick-list, fed from data |
 | `m8MeansReference` | free text | components/trust-account/StatementsTab | a figure or a number copied from the paper in the employee's hand: the amount on a cheque, on a payment or on the insurer's credit, the bank's own reference, and the share of a beneficiary as the customer gave it. A closed set of any of them would be this product inventing it. |
+| `m9cEarnLabel` | pick-list ✓ | components/insurer/InsurerAgreementPane | already a pick-list, fed from data |
+| `m9cFeeAmount` | free text | components/policy/CustomerFeeCard | a figure or a number copied from the paper in the employee's hand: what the insurer's transfer says, the fee agreed with the customer, the amount of a manual override, and the insurer's own tax number. A closed set of any of them would be this product inventing it. |
+| `m9cReceiveAmount` | free text | components/commission/SettlementRecord | a figure or a number copied from the paper in the employee's hand: what the insurer's transfer says, the fee agreed with the customer, the amount of a manual override, and the insurer's own tax number. A closed set of any of them would be this product inventing it. |
+| `m9cTaxNumber` | free text | components/commission/SettlementRecord | a figure or a number copied from the paper in the employee's hand: what the insurer's transfer says, the fee agreed with the customer, the amount of a manual override, and the insurer's own tax number. A closed set of any of them would be this product inventing it. |
 | `m9mDirectAmount` | free text | components/finance/DirectPaymentPanel | a figure or a number copied from the paper in the employee's hand: the amount on a cheque, on a payment or on the insurer's credit, the bank's own reference, and the share of a beneficiary as the customer gave it. A closed set of any of them would be this product inventing it. |
 | `meansParty` | free text | components/finance/MeansFields | who stands on the other side of a payment, as the means asks: the name on a cheque or a card, the employer who deducted, the company that financed. People and firms the office does not list. |
 | `met` | pick-list ✓ | components/staff/OfficerPanel | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
@@ -482,6 +486,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `pnTextArLabel` | free text | /privacy-notices | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `pnTextEnLabel` | free text | /privacy-notices | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `pnTouchpointLabel` | pick-list ✓ | /privacy-notices · components/pdpl/PrivacyNoticeDeliveryPane | already a pick-list, fed from data |
+| `polCommOverrideAmount` | free text | components/policy/PolicyCommission | a figure or a number copied from the paper in the employee's hand: what the insurer's transfer says, the fee agreed with the customer, the amount of a manual override, and the insurer's own tax number. A closed set of any of them would be this product inventing it. |
 | `policiesSearchLabel` | free text | /policies | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
 | `policy-search` | free text | components/ui/Field | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `policyIssuedPremiumLabel` | free text | components/policy/IssuanceForm | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |

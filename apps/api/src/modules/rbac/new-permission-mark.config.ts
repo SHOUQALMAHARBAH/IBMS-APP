@@ -155,7 +155,11 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
      */
     'commission-rate.read': {
       screen: '/commission',
-      routes: ['GET /commission/agreements', 'GET /commission/insurers'],
+      routes: [
+        'GET /commission/agreements',
+        'GET /commission/awaiting-rate',
+        'GET /commission/insurers',
+      ],
     },
     /*
      * 🔴 OWNER DECISIONS 185 AND 187 — «نقل العميل لموظف آخر», and this entry is the one thing
@@ -646,6 +650,14 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
     'audit.daily-report.read': {
       screen: '/daily-activity-report',
       routes: ['GET /daily-activity-report'],
+    },
+    'customer-fee.record': {
+      screen: null,
+      routes: [
+        'GET /commission/customer-fees',
+        'GET /money-settings/declarations/:kind',
+        'POST /commission/customer-fees',
+      ],
     },
     'opening-balance.record': {
       screen: null,

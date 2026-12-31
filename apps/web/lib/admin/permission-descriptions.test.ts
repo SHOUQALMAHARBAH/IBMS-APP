@@ -89,7 +89,8 @@ const MISSING_DESCRIPTION_BUDGET = 0;
 // 243 -> 249 the same day (module 11): its six new codes carry the catalogue's own English.
 // 249 -> 252 (module 18): its three renewal codes, the same way.
 // 252 -> 261 (module 8): its nine new codes, the same way.
-const CARRIED_ENGLISH_BUDGET = 261;
+// 261 -> 262 (module 9): `customer-fee.record`, the same way.
+const CARRIED_ENGLISH_BUDGET = 262;
 
 /**
  * CODES WHOSE ARABIC IS **NOT** THE OWNER'S, and the balance check that stops this list rotting.
@@ -448,6 +449,7 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'insurer-violation.read',
   'invoice.cancel', // MODULE 7, register §٦٩
   'opening-balance.record', // MODULE 7, register §٦٩
+  'customer-fee.record', // MODULE 9, register §٧٤
   'regulator-correspondence.read',
   'regulator-correspondence.record',
   'regulator-submission.manage',

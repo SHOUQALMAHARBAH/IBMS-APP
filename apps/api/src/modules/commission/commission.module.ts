@@ -2,7 +2,27 @@ import { Module } from '@nestjs/common';
 import { CommissionController } from './commission.controller';
 import { CommissionAgreementService } from './commission-agreement.service';
 import { CommissionLedgerService } from './commission-ledger.service';
+import { CommissionAccrualService } from './commission-accrual.service';
+import { CommissionAccrualScheduler } from './commission-accrual.scheduler';
+import { CommissionAccrualRepository } from '../../repositories/commission-accrual.repository';
 import { CommissionRepository } from '../../repositories/commission.repository';
+import { CommissionDueService } from './commission-due.service';
+import { CommissionSettlementService } from './commission-settlement.service';
+import { CommissionAlertService } from './commission-alert.service';
+import { CommissionStatementService } from './commission-statement.service';
+import { CustomerFeeService } from './customer-fee.service';
+import { CommissionSettlementRepository } from '../../repositories/commission-settlement.repository';
+import { CustomerFeeRepository } from '../../repositories/customer-fee.repository';
+import { InsurerAgreementRepository } from '../../repositories/insurer-agreement.repository';
+import { LegalValueRepository } from '../../repositories/legal-value.repository';
+import { MoneySettingsRepository } from '../../repositories/money-settings.repository';
+import { OrganizationRepository } from '../../repositories/organization.repository';
+import { StaffRepository } from '../../repositories/staff.repository';
+import { CalendarModule } from '../calendar/calendar.module';
+import { DocumentGenerationModule } from '../document-generation/document-generation.module';
+import { MoneyDeclarationService } from '../finance/money-declaration.service';
+import { MoneySettingsService } from '../finance/money-settings.service';
+import { PermissionsModule } from '../rbac/permissions.module';
 import { AuditModule } from '../audit/audit.module';
 import { InsurerModule } from '../insurer/insurer.module';
 import { PolicyModule } from '../policy/policy.module';
@@ -34,16 +54,46 @@ import { PolicyModule } from '../policy/policy.module';
   // InsurerModule for `InsuranceLineRepository`: the governed-rate table resolves the line a
   // typed `insuranceLine` names and REFUSES an unresolvable one, so a rate cannot be recorded
   // against a line no Policy can carry. Its repository, never its service.
-  imports: [AuditModule, PolicyModule, InsurerModule],
+  // PermissionsModule for the declared window of a customer's fee; DocumentGenerationModule for the statement.
+  imports: [
+    AuditModule,
+    PolicyModule,
+    InsurerModule,
+    CalendarModule,
+    PermissionsModule,
+    DocumentGenerationModule,
+  ],
   controllers: [CommissionController],
   providers: [
     CommissionAgreementService,
     CommissionLedgerService,
     CommissionRepository,
+    CommissionAccrualService,
+    CommissionAccrualScheduler,
+    CommissionAccrualRepository,
+    // Module 9 — the settlements and the statement of each insurer, and a fee from the customer.
+    CommissionDueService,
+    CommissionSettlementService,
+    CommissionStatementService,
+    CommissionAlertService,
+    CommissionSettlementRepository,
+    CustomerFeeService,
+    CustomerFeeRepository,
+    // FinanceModule imports this one, so what the two share is provided in both.
+    MoneySettingsService,
+    MoneySettingsRepository,
+    MoneyDeclarationService,
+    InsurerAgreementRepository,
+    LegalValueRepository,
+    OrganizationRepository,
+    StaffRepository,
   ],
-  // CommissionLedgerService is exported so EndorsementModule (Process 22) can
-  // best-effort `reconcileReversalForPolicy` after minting a CommissionReversal
-  // (Process 36 — the `-> reversed` lifecycle move).
-  exports: [CommissionRepository, CommissionLedgerService],
+  // What was paid, given back or billed is told to the ledger by whoever wrote it.
+  exports: [
+    CommissionRepository,
+    CommissionAccrualService,
+    CommissionSettlementService,
+    CommissionAlertService,
+  ],
 })
 export class CommissionModule {}

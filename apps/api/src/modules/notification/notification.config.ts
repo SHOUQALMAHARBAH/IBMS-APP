@@ -220,6 +220,16 @@ export const NOTIFICATION_KINDS = [
   'refund_to_pay',
   'money_difference_open',
   'debt_closure_waiting',
+  // MODULE 9 — the insurers' debt: late, short or over, not billed yet, or with no rate; one ledger each.
+  'commission_late',
+  'commission_late_life',
+  'commission_difference',
+  'commission_difference_life',
+  'commission_invoice_owed',
+  'commission_invoice_owed_life',
+  'commission_credit_note_owed',
+  'commission_credit_note_owed_life',
+  'commission_rate_missing',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -409,6 +419,61 @@ export const BOOK_WIDE_SOURCES: {
     kind: 'debt_closure_waiting',
     permission: 'uncollected-debt.close.approve',
     href: '/unpaid-premiums?state=waiting',
+    severity: 'action',
+  },
+  /* MODULE 9 — the same rule: each opens the rows it counted, in its own ledger. */
+  {
+    kind: 'commission_late',
+    permission: 'commission.reconcile',
+    href: '/commission?tab=statement&series=GENERAL',
+    severity: 'warning',
+  },
+  {
+    kind: 'commission_late_life',
+    permission: 'commission.reconcile',
+    href: '/commission?tab=statement&series=LIFE',
+    severity: 'warning',
+  },
+  {
+    kind: 'commission_difference',
+    permission: 'commission.reconcile',
+    href: '/commission?tab=settlements&series=GENERAL&only=difference',
+    severity: 'action',
+  },
+  {
+    kind: 'commission_difference_life',
+    permission: 'commission.reconcile',
+    href: '/commission?tab=settlements&series=LIFE&only=difference',
+    severity: 'action',
+  },
+  {
+    kind: 'commission_invoice_owed',
+    permission: 'commission.reconcile',
+    href: '/commission?tab=settlements&series=GENERAL&only=without-invoice',
+    severity: 'action',
+  },
+  {
+    kind: 'commission_invoice_owed_life',
+    permission: 'commission.reconcile',
+    href: '/commission?tab=settlements&series=LIFE&only=without-invoice',
+    severity: 'action',
+  },
+  {
+    kind: 'commission_credit_note_owed',
+    permission: 'commission.reconcile',
+    href: '/commission?tab=settlements&series=GENERAL&only=credit-note',
+    severity: 'action',
+  },
+  {
+    kind: 'commission_credit_note_owed_life',
+    permission: 'commission.reconcile',
+    href: '/commission?tab=settlements&series=LIFE&only=credit-note',
+    severity: 'action',
+  },
+  {
+    kind: 'commission_rate_missing',
+    permission: 'commission-rate.manage',
+    href: '/commission?tab=waiting',
     severity: 'action',
   },
 ];

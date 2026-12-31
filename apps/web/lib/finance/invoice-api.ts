@@ -144,7 +144,8 @@ export interface Invoice {
   taxAmount: string;
   feesAmount: string;
   /** Beside the figures, never inside the total. */
-  commissionAmount: string;
+  /** Null while no rate is written for the day of issue: «غير مسجّلة» (owner decision 241/2). */
+  commissionAmount: string | null;
   totalAmount: string;
   currency: string;
   dueDate: string;

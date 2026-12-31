@@ -27,6 +27,7 @@ const TERMS = [
   'maxClientCreditDays',
   'commissionPaymentDays',
   'commissionSettlementCycle',
+  'commissionEarning',
   'premiumCollectionBy',
   'quoteResponseDays',
 ] as const;
@@ -58,6 +59,13 @@ const DECLARED_READERS: Record<string, string> = {
   // of the two alerts, and a longer agreement never moves the law's date.
   'modules/finance/money-deadline.service.ts':
     'remittanceDays and remittanceFrom — the date the agreement gives, shown beside the date of art. 15/ي/١',
+  // MODULE 9 items 3, 4 and 5 (owner decision 225): the commission is due, earned and settled as agreed.
+  'modules/commission/commission-due.service.ts':
+    'commissionPaymentDays — the date the agreement gives, beside the date of art. 19/أ/٢; the earlier one counts',
+  'modules/commission/commission-settlement.service.ts':
+    'commissionSettlementCycle — the period one settlement covers; monthly, and said so, where none is agreed',
+  'repositories/commission-accrual.repository.ts':
+    'commissionEarning — whether the first instalment paid earns all of the commission or each its share',
 };
 
 function strip(source: string): string {
@@ -114,36 +122,18 @@ describe('who reads the insurer agreement’s terms', () => {
     }
   });
 
-  it('⛔ no file under the finance modules names a term at all', () => {
-    const FINANCE = [
-      'modules/invoice/',
-      'modules/receipt/',
-      'modules/remittance/',
-      'modules/commission/',
-      'modules/bank-reconciliation/',
-      'modules/client-funds/',
-    ];
-    const offenders = [...readers.keys()].filter((f) =>
-      FINANCE.some((dir) => f.startsWith(dir)),
+  it('the commission module reads the commission’s own terms and none of the premium’s', () => {
+    const terms = [...readers.entries()].filter(
+      ([file]) =>
+        file.startsWith('modules/commission/') ||
+        file === 'repositories/commission-accrual.repository.ts',
     );
-    expect(offenders).toEqual([]);
-    // Non-vacuity: the commission module really is where this spec thinks it is.
-    /*
-     * ⚠️ AND THE SEPARATOR IS `join`'s ON BOTH SIDES — IT WAS MIXED, AND THIS TEST FAILED
-     * ON WINDOWS ONLY. `files` holds `join()` output, so on Windows its entries read
-     * `modules\\commission\\...`; the needle was `join('modules', 'commission') + '/'`, which
-     * composes a backslash from `join` and then a hard-coded FORWARD slash — a string that appears
-     * in no path on either platform's Windows run. It passed in CI (Linux, where `join` gives `/`)
-     * and failed locally, which is the worst way round: the non-vacuity clause, whose whole job is
-     * to prove the spec is looking where it thinks, was the one clause that could not be trusted.
-     *
-     * ⛔ The `readers` keys above are already normalised to `/` on line 71, which is why the
-     * other two tests in this file pass on Windows.
-     */
-    expect(
-      files.some((f) =>
-        f.split('\\').join('/').includes('modules/commission/'),
-      ),
-    ).toBe(true);
+    expect(terms.length).toBe(3);
+    for (const [file, hits] of terms) {
+      expect(
+        hits.every((t) => t.startsWith('commission')),
+        file,
+      ).toBe(true);
+    }
   });
 });

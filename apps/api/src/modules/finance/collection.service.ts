@@ -29,6 +29,7 @@ import {
   NO_DEADLINE,
   type RemittanceDeadline,
 } from './money-deadline.service';
+import { CommissionAccrualService } from '../commission/commission-accrual.service';
 import { MoneyDeclarationService } from './money-declaration.service';
 import { MoneySettingsService } from './money-settings.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -143,6 +144,7 @@ export class CollectionService {
     private readonly settings: MoneySettingsService,
     private readonly declarations: MoneyDeclarationService,
     private readonly deadlines: MoneyDeadlineService,
+    private readonly commission: CommissionAccrualService,
   ) {}
 
   /**
@@ -551,6 +553,18 @@ export class CollectionService {
     if (written.allCollected && invoice.status === 'INVOICED') {
       await this.follow(invoice.id, 'COLLECTED', actor);
     }
+    await this.countCommission(invoice.id, actor);
+  }
+
+  /** What was paid of a premium is what the insurer's commission is owed on (module 9 item 4). */
+  async countCommission(
+    invoiceId: string,
+    actor: AuthenticatedUser,
+  ): Promise<void> {
+    await this.commission.bringQuietly(
+      await this.invoices.policyIdOf(invoiceId),
+      actor.id,
+    );
   }
 
   /** The same, where only the invoice's id is in hand. */
@@ -585,6 +599,7 @@ export class CollectionService {
         await this.follow(invoiceId, to, actor);
       }
     }
+    await this.countCommission(invoiceId, actor);
   }
 
   /** A cheque of the office came back: the money moved in the cheque's own transaction, and what follows

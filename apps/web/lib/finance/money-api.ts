@@ -110,7 +110,7 @@ export function changeBarredKind(
 
 /** Counsel's own words, as the record of the act will hold them. ⛔ Never re-worded and never translated. */
 export interface MoneyDeclarationText {
-  name: 'barred-premium' | 'unpaid-premium';
+  name: 'barred-premium' | 'unpaid-premium' | 'fee-and-commission';
   windowTitle: string;
   articleText: string;
   reasonHint: string;

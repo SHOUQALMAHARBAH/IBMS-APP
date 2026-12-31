@@ -45,6 +45,7 @@ function row(
     claimResponseDays: null,
     commissionPaymentDays: 60,
     commissionSettlementCycle: 'QUARTERLY',
+    commissionEarning: null,
     changeNote: null,
     effectiveFrom: new Date('2026-01-05T09:00:00.000Z'),
     effectiveTo: null,
@@ -100,6 +101,7 @@ describe('⛔ the agreement view carries no commission rate — answer 7', () =>
         'claimResponseDays',
         'commissionPaymentDays',
         'commissionSettlementCycle',
+        'commissionEarning',
         'effectiveFrom',
         'effectiveTo',
         'endsOn',
@@ -165,6 +167,7 @@ describe('a change is a change of TERMS — the no-op rule behind «adds a dated
       { claimResponseDays: 7 },
       { commissionPaymentDays: 61 },
       { commissionSettlementCycle: 'ANNUAL' },
+      { commissionEarning: 'WHOLE_ON_FIRST_INSTALMENT' },
     ];
     // One variant per term: the list and the terms object cannot drift apart unnoticed.
     expect(variants.length).toBe(Object.keys(EMPTY_TERMS).length);

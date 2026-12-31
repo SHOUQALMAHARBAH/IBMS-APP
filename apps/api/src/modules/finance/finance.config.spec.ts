@@ -44,7 +44,7 @@ describe('computeInvoiceFigures (Process 31)', () => {
       feesAmount: '25.000',
     });
     expect(f.premiumAmount.toFixed(3)).toBe('1000.000');
-    expect(f.commissionAmount.toFixed(3)).toBe('125.000'); // 1000 * 12.5%
+    expect(f.commissionAmount?.toFixed(3)).toBe('125.000'); // 1000 * 12.5%
     expect(f.taxAmount.toFixed(3)).toBe('160.000');
     expect(f.feesAmount.toFixed(3)).toBe('25.000');
     // 1000 + 160 + 25 — ⛔ the commission is not in it
@@ -58,7 +58,7 @@ describe('computeInvoiceFigures (Process 31)', () => {
       taxAmount: '0',
       feesAmount: '0',
     });
-    expect(f.commissionAmount.toFixed(3)).toBe('375.075'); // 2500.5 * 15%
+    expect(f.commissionAmount?.toFixed(3)).toBe('375.075'); // 2500.5 * 15%
     expect(f.totalAmount.toFixed(3)).toBe('2500.500');
   });
 
@@ -70,7 +70,7 @@ describe('computeInvoiceFigures (Process 31)', () => {
       taxAmount: '0',
       feesAmount: '0',
     });
-    expect(f.commissionAmount.toFixed(3)).toBe('41.667');
+    expect(f.commissionAmount?.toFixed(3)).toBe('41.667');
     expect(f.totalAmount.toFixed(3)).toBe('333.335');
   });
 
@@ -81,7 +81,7 @@ describe('computeInvoiceFigures (Process 31)', () => {
       taxAmount: '50.000',
       feesAmount: '10.000',
     });
-    expect(f.commissionAmount.toFixed(3)).toBe('0.000');
+    expect(f.commissionAmount?.toFixed(3)).toBe('0.000');
     expect(f.totalAmount.toFixed(3)).toBe('960.000');
   });
 });

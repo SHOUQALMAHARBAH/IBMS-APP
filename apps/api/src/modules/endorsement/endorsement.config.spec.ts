@@ -8,7 +8,6 @@ import {
   SHORT_PERIOD_CLIENT_RETURN_PERCENT,
   cancellationAuditSnapshot,
   cancellationReturnPremium,
-  commissionReversalAmount,
   commissionReversalAuditSnapshot,
   endorsementAuditSnapshot,
   premiumInForce,
@@ -218,22 +217,6 @@ describe('endorsement.config', () => {
           basis: 'pro_rata',
         }),
       ).toThrow();
-    });
-  });
-
-  describe('commissionReversalAmount', () => {
-    it('is |return premium| × commission rate %, quantized to fils', () => {
-      expect(commissionReversalAmount('600.000', '12.5').toFixed(3)).toBe(
-        '75.000',
-      );
-    });
-
-    it('accepts a Prisma.Decimal rate', () => {
-      expect(
-        commissionReversalAmount('600.000', new Prisma.Decimal('10')).toFixed(
-          3,
-        ),
-      ).toBe('60.000');
     });
   });
 

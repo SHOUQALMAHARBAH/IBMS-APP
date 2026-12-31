@@ -11,6 +11,7 @@
 import { Button } from '../ui/Button';
 import { Field, Hint, Select, TextInput } from '../ui/Field';
 import { Form } from '../ui/Form';
+import { Note } from '../ui/Panels';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { InsuranceLine } from '../../lib/insurer/insurance-line-api';
 import { DateInput } from '../../components/ui';
@@ -28,6 +29,7 @@ export function CommissionRateForm({
   onInsurerId,
   insuranceLine,
   onInsuranceLine,
+  inForce,
   ratePercent,
   onRatePercent,
   vatRatePercent,
@@ -43,6 +45,8 @@ export function CommissionRateForm({
   onInsurerId: (value: string) => void;
   insuranceLine: string;
   onInsuranceLine: (value: string) => void;
+  /** The rate this one follows, once the insurer and the line are chosen. */
+  inForce: string | null;
   ratePercent: string;
   onRatePercent: (value: string) => void;
   vatRatePercent: string;
@@ -110,6 +114,11 @@ export function CommissionRateForm({
           </Select>
         )}
       </Field>
+      {inForce ? (
+        <Note tone="info" data-testid="commission-rate-in-force">
+          <strong>{t('m9cRateBefore')}</strong>: {inForce} {t('m9cRateKeeps')}
+        </Note>
+      ) : null}
       <Field label={t('crateRateAria')} name="ratePercent">
         {(fieldProps) => (
           <TextInput

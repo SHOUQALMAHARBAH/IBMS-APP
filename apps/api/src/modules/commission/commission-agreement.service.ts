@@ -9,6 +9,8 @@ import { isCalendarDate } from '../../common/is-calendar-date.validator';
 import { Prisma } from '@ibms/db';
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
+import { CommissionSettlementRepository } from '../../repositories/commission-settlement.repository';
+import { CommissionAccrualService } from './commission-accrual.service';
 import {
   CommissionRepository,
   type AgreementWithInsurer,
@@ -65,6 +67,8 @@ export class CommissionAgreementService {
     private readonly commission: CommissionRepository,
     private readonly audit: AuditService,
     private readonly lines: InsuranceLineRepository,
+    private readonly settlements: CommissionSettlementRepository,
+    private readonly accrual: CommissionAccrualService,
   ) {}
 
   /**
@@ -198,7 +202,22 @@ export class CommissionAgreementService {
       dto.insurerId,
       insuranceLine,
     );
-    if (open && open.effectiveFrom.getTime() > effectiveFrom.getTime()) {
+    /*
+     * MODULE 9 items 11 and 13 — a rate recorded late. The days before the first window have no rate, and the
+     * policies issued in them wait for one: a window may be written for those days, up to where the first
+     * begins. ⛔ Nothing recorded changes: a day that has a rate keeps it.
+     */
+    const first =
+      open && open.effectiveFrom.getTime() > effectiveFrom.getTime()
+        ? await this.commission.firstWindowOf(dto.insurerId, insuranceLine)
+        : null;
+    const until =
+      first && first.getTime() > effectiveFrom.getTime() ? first : null;
+    if (
+      open &&
+      !until &&
+      open.effectiveFrom.getTime() > effectiveFrom.getTime()
+    ) {
       throw new UnprocessableEntityException(
         refusal(
           'COMMISSION_SUPERSEDING_RATE_TOO_EARLY',
@@ -243,8 +262,9 @@ export class CommissionAgreementService {
           ratePercent: rate,
           vatRatePercent: vatRate,
           effectiveFrom,
+          ...(until ? { effectiveTo: until } : {}),
         },
-        supersedeId: open?.id ?? null,
+        supersedeId: until ? null : (open?.id ?? null),
       });
     } catch (err) {
       if (isUniqueViolation(err)) {
@@ -268,10 +288,10 @@ export class CommissionAgreementService {
         vatRatePercent: created.vatRatePercent,
         effectiveFrom: created.effectiveFrom,
         effectiveTo: created.effectiveTo,
-        supersededAgreementId: open?.id ?? null,
+        supersededAgreementId: until ? null : (open?.id ?? null),
       }),
     });
-    if (open) {
+    if (open && !until) {
       await this.safeAudit({
         userId: actor.id,
         action: 'UPDATE',
@@ -283,6 +303,13 @@ export class CommissionAgreementService {
           supersededByAgreementId: created.id,
         },
       });
+    }
+
+    // Item 13 — the policies that waited for this rate get their commission now, each at the rate of its own day.
+    for (const id of await this.settlements.policiesAwaitingRate(
+      dto.insurerId,
+    )) {
+      await this.accrual.bringQuietly(id, actor.id);
     }
 
     return deriveAgreementView({

@@ -10,7 +10,6 @@ import { assertDifferentActors } from '../../common/maker-checker.util';
 import { EndorsementService } from './endorsement.service';
 import type { EndorsementRepository } from '../../repositories/endorsement.repository';
 import type { PolicyRepository } from '../../repositories/policy.repository';
-import type { RecommendationRepository } from '../../repositories/recommendation.repository';
 import type { CustomerRepository } from '../../repositories/customer.repository';
 import type { AuditService } from '../audit/audit.service';
 import type { WorkflowTransitionService } from '../workflow/workflow-transition.service';
@@ -275,19 +274,14 @@ function makeDeps(opts: DepsOpts = {}) {
     versionScheduleForEndorsement,
   } as unknown as PolicyRepository;
 
-  const findByOpportunityId = vi.fn().mockImplementation(() =>
-    Promise.resolve({
-      recommendedQuotation: {
-        commissionRatePercent:
-          opts.commissionRate === null
-            ? null
-            : new Prisma.Decimal(opts.commissionRate ?? '10'),
-      },
-    }),
+  // The commission a returned premium takes with it: the ledger's own figure, here ten in the hundred.
+  const shareOfReturn = vi.fn((_: string, premium: Prisma.Decimal) =>
+    Promise.resolve(
+      opts.commissionRate === null
+        ? null
+        : premium.mul(opts.commissionRate ?? '10').div(100),
+    ),
   );
-  const recommendations = {
-    findByOpportunityId,
-  } as unknown as RecommendationRepository;
 
   const findCustomerById = vi.fn().mockResolvedValue({
     id: 'cust-1',
@@ -342,20 +336,20 @@ function makeDeps(opts: DepsOpts = {}) {
     resolve: resolveDutySegregation,
   } as unknown as import('../duty-segregation/duty-segregation.service').DutySegregationService;
 
-  const reconcileReversalForPolicy = vi.fn().mockResolvedValue(undefined);
-  const commissionLedger = {
-    reconcileReversalForPolicy,
-  } as unknown as import('../commission/commission-ledger.service').CommissionLedgerService;
+  const bringQuietly = vi.fn().mockResolvedValue(undefined);
+  const commission = {
+    shareOfReturn,
+    bringQuietly,
+  } as unknown as import('../commission/commission-accrual.service').CommissionAccrualService;
 
   return {
     service: new EndorsementService(
       endorsements,
       policies,
-      recommendations,
       customers,
       audit,
       workflow,
-      commissionLedger,
+      commission,
       dutySegregation,
       licensedOffice(),
       /*
@@ -391,11 +385,10 @@ function makeDeps(opts: DepsOpts = {}) {
       stampCancellationClientNotified,
       scheduleForEndorsement,
       versionScheduleForEndorsement,
-      findByOpportunityId,
       findCustomerById,
       record,
       transition,
-      reconcileReversalForPolicy,
+      bringQuietly,
     },
   };
 }
@@ -755,33 +748,11 @@ describe('EndorsementService', () => {
           entityType: 'CommissionReversal',
         }),
       );
-      // Process 36 — the reversal is reflected onto the policy's commission
-      // ledger entry (best-effort, non-fatal).
-      expect(mocks.reconcileReversalForPolicy).toHaveBeenCalledWith(
+      // The commission's own ledger is brought up to date after it.
+      expect(mocks.bringQuietly).toHaveBeenCalledWith(
         'pol-1',
         expect.any(String),
       );
-    });
-
-    it('a failure reflecting the commission reversal onto the ledger entry does not fail the endorsement (Process 36, best-effort)', async () => {
-      const { service, mocks } = makeDeps({ commissionRate: '12.5' });
-      mocks.reconcileReversalForPolicy.mockRejectedValueOnce(
-        new Error('commission module down'),
-      );
-      await service.requestEndorsement(
-        'pol-1',
-        {
-          type: 'NEGATIVE',
-          changeType: 'remove_employee',
-          premiumAmount: '1000',
-          effectiveFrom: '2026-06-30',
-        } as never,
-        placement(),
-      );
-      await toInsurerConfirmed(service);
-      const view = await service.calculateAdjustment('end-1', {}, placement());
-      expect(view.status).toBe('FINANCIAL_ADJUSTMENT_CALCULATED');
-      expect(view.commissionReversal?.amount).toBe('125.000');
     });
 
     it('NEGATIVE at/above threshold: creates a requires_manager_approval refund and moves to REFUND_APPROVAL_PENDING', async () => {
@@ -805,8 +776,8 @@ describe('EndorsementService', () => {
       );
     });
 
-    it('422 when the placed quotation captured no commission rate', async () => {
-      const { service } = makeDeps({ commissionRate: null });
+    it('a rate nobody recorded never holds up what the customer is owed (owner decision 241/2)', async () => {
+      const { service, mocks } = makeDeps({ commissionRate: null });
       await service.requestEndorsement(
         'pol-1',
         {
@@ -818,9 +789,13 @@ describe('EndorsementService', () => {
         placement(),
       );
       await toInsurerConfirmed(service);
-      await expect(
-        service.calculateAdjustment('end-1', {}, placement()),
-      ).rejects.toThrow(UnprocessableEntityException);
+      const view = await service.calculateAdjustment('end-1', {}, placement());
+      expect(mocks.createRefundAndReversal.mock.calls[0][1]).toEqual({
+        endorsementId: 'end-1',
+        amount: null,
+      });
+      expect(view.refund?.amount).toBe('100.000');
+      expect(view.commissionReversal).toEqual({ amount: null });
     });
 
     it('maps a concurrent financial-artefact insert (P2002) to 409', async () => {

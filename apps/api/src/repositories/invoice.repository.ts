@@ -64,7 +64,7 @@ export interface CreateInvoiceRow {
   premiumAmount: Prisma.Decimal;
   taxAmount: Prisma.Decimal;
   feesAmount: Prisma.Decimal;
-  commissionAmount: Prisma.Decimal;
+  commissionAmount: Prisma.Decimal | null;
   totalAmount: Prisma.Decimal;
   currency: string;
   /** The first instalment's due date. */
@@ -126,11 +126,20 @@ const MONEY_ON_INVOICE = {
   },
 } satisfies Prisma.InvoiceInclude;
 
+/**
+ * Module 9: the commission of a policy is its ledger's. The figure on the invoice is what stood there the day
+ * it was issued; an old one was taken at the quotation's rate.
+ */
+const COMMISSION_OF_THE_POLICY = {
+  commissionLedgerEntries: { select: { amount: true }, take: 1 },
+} satisfies Prisma.PolicySelect;
+
 /** Process 32 — an `Invoice` with its collection cycle, the shape every cycle read / write
  * returns. */
 const INVOICE_CYCLE_INCLUDE = {
   cancelledBy: { select: { fullName: true } },
   openingBalance: { include: { recordedBy: { select: { fullName: true } } } },
+  policy: { select: COMMISSION_OF_THE_POLICY },
   ...MONEY_ON_INVOICE,
 } as const;
 
@@ -170,6 +179,7 @@ const INVOICE_LIST_INCLUDE = {
       id: true,
       policyNumber: true,
       insurer: { select: INSURER_IDENTITY_SELECT },
+      ...COMMISSION_OF_THE_POLICY,
     },
   },
 } as const;
@@ -448,6 +458,14 @@ export class InvoiceRepository {
       select: { insuranceLine_managed: { select: { code: true } } },
     });
     return policy?.insuranceLine_managed?.code ?? null;
+  }
+
+  async policyIdOf(invoiceId: string): Promise<string | null> {
+    const row = await this.prisma.client.invoice.findUnique({
+      where: { id: invoiceId },
+      select: { policyId: true },
+    });
+    return row?.policyId ?? null;
   }
 
   findById(id: string): Promise<InvoiceWithCycle | null> {

@@ -590,7 +590,7 @@ describe('item 5 — it lands in the office', () => {
     expect(code(res)).toBe('POLICY_ARRIVED_FROM_THE_COMPANY');
   });
 
-  it('an invoice that cannot be raised yet leaves the policy received and waits with finance, its figures already there', async () => {
+  it('a policy whose insurer has no recorded rate is invoiced all the same, and its commission waits (module 9 item 13)', async () => {
     await rawPrisma.commissionAgreement.updateMany({
       where: { organizationId: OFFICE },
       data: { effectiveFrom: new Date(`${inDays(30)}T00:00:00.000Z`) },
@@ -598,36 +598,19 @@ describe('item 5 — it lands in the office', () => {
     const j = await go.issued();
     const { id } = await go.lastPolicy(j);
     const res = await go.receive(id).expect(was201);
-    expect((res.body as { invoiceWaitsFor: string }).invoiceWaitsFor).toBe(
-      'INVOICE_HAS_NO_COMMISSION_RATE',
-    );
+    expect(
+      (res.body as { invoiceWaitsFor: string | null }).invoiceWaitsFor,
+    ).toBe(null);
     await rawPrisma.commissionAgreement.updateMany({
       where: { organizationId: OFFICE },
       data: { effectiveFrom: new Date(Date.UTC(2020, 0, 1)) },
     });
-    const waiting = (
-      await go.get('/invoices/policies-to-invoice', finance).expect(200)
-    ).body as {
-      items?: unknown[];
-    };
-    expect(JSON.stringify(waiting)).toContain('1185');
-    const { id: policyId } = await rawPrisma.policy.findFirstOrThrow({
-      where: { opportunityId: j.opportunityId },
-      select: { id: true },
+    const invoice = await rawPrisma.invoice.findFirstOrThrow({
+      where: { policy: { is: { opportunityId: j.opportunityId } } },
     });
-    // What finance types is not what the invoice carries: the company stated it.
-    const raised = await go
-      .post('/invoices', finance, {
-        policyId,
-        dueDate: inDays(30),
-        taxAmount: '1.000',
-        feesAmount: '1.000',
-      })
-      .expect(was201);
-    expect(raised.body).toMatchObject({
-      taxAmount: '160.000',
-      feesAmount: '25.000',
-    });
+    expect(invoice.commissionAmount).toBeNull();
+    expect(invoice.taxAmount.toFixed(3)).toBe('160.000');
+    expect(invoice.feesAmount.toFixed(3)).toBe('25.000');
   });
 });
 

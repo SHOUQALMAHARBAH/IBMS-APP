@@ -15,6 +15,7 @@ import { MODULE4 } from './translations/module4';
 import { MODULE7 } from './translations/module7';
 import { MODULE8 } from './translations/module8';
 import { MODULE9 } from './translations/module9';
+import { MODULE9_COMMISSION } from './translations/module9Commission';
 import { MODULE9_MONEY } from './translations/module9Money';
 import { MODULE9_PAPER } from './translations/module9Paper';
 import { MODULE13 } from './translations/module13';
@@ -114,6 +115,7 @@ describe('the merged dictionary', () => {
     'module7.ts': MODULE7,
     'module8.ts': MODULE8,
     'module9.ts': MODULE9,
+    'module9Commission.ts': MODULE9_COMMISSION,
     'module9Money.ts': MODULE9_MONEY,
     'module9Paper.ts': MODULE9_PAPER,
     'module13.ts': MODULE13,

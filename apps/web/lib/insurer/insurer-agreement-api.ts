@@ -38,6 +38,17 @@ export const SETTLEMENT_CYCLE_LABEL_KEY = {
   ANNUAL: 'insAgrCycleAnnual',
 } as const satisfies Record<CommissionSettlementCycle, TranslationKey>;
 
+/** MODULE 9 item 4 — the whole commission with the first instalment, or a share with each. */
+export type CommissionEarning = 'WHOLE_ON_FIRST_INSTALMENT' | 'PER_INSTALMENT';
+export const COMMISSION_EARNINGS: readonly CommissionEarning[] = [
+  'PER_INSTALMENT',
+  'WHOLE_ON_FIRST_INSTALMENT',
+];
+export const COMMISSION_EARNING_LABEL_KEY = {
+  PER_INSTALMENT: 'm9cEarnPerInstalment',
+  WHOLE_ON_FIRST_INSTALMENT: 'm9cEarnWhole',
+} as const satisfies Record<CommissionEarning, TranslationKey>;
+
 export const COLLECTION_BY_LABEL_KEY = {
   BROKER: 'insAgrCollectionBroker',
   INSURER: 'insAgrCollectionInsurer',
@@ -63,6 +74,8 @@ export interface InsurerAgreementTerms {
   claimResponseDays?: number | null;
   commissionPaymentDays: number | null;
   commissionSettlementCycle: CommissionSettlementCycle | null;
+  /** MODULE 9 item 4 — optional on the wire, like the claim days above. */
+  commissionEarning?: CommissionEarning | null;
 }
 
 export interface InsurerAgreementVersion extends InsurerAgreementTerms {
@@ -116,6 +129,7 @@ export type RecordInsurerAgreementInput = Partial<{
   claimResponseDays: number;
   commissionPaymentDays: number;
   commissionSettlementCycle: CommissionSettlementCycle;
+  commissionEarning: CommissionEarning;
   changeNote: string;
 }>;
 

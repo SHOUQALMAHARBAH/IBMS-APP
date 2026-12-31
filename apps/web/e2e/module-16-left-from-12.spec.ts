@@ -84,7 +84,7 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await signIn(page, ['FINANCE_COLLECTIONS_OFFICER']);
     await mockCommission(page);
-    await page.goto('/commission');
+    await page.goto('/commission?tab=rates');
     await expect(page.locator('[data-pipeline-row="ag-1"]')).toContainText(
       '12.50%',
     );
@@ -98,7 +98,7 @@ test('item 1 — at 390 a date written after its column’s word keeps its order
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, ['FINANCE_COLLECTIONS_OFFICER']);
   await mockCommission(page);
-  await page.goto('/commission');
+  await page.goto('/commission?tab=rates');
   const row = page.locator('[data-pipeline-row="ag-1"]');
   await expect(row).toBeVisible();
   // A cell that is the caller's own element, holding a stored day as many of the lists do.

@@ -17,6 +17,7 @@ export interface InsurerAgreementTerms {
   claimResponseDays: number | null;
   commissionPaymentDays: number | null;
   commissionSettlementCycle: InsurerAgreement['commissionSettlementCycle'];
+  commissionEarning: InsurerAgreement['commissionEarning'];
 }
 
 /**

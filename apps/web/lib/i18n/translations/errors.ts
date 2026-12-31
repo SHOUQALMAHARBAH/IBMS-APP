@@ -614,8 +614,6 @@ export const ERRORS = {
       'تاريخ بدء السريان ليس يوماً موجوداً. اكتبه من منتقي التاريخ.',
     drCommissionEntryNotOutstanding:
       'لا يُعدَّل يدوياً إلا قيدُ عمولة ما زال مستحقاً. اقرأ حالة القيد على كشف العمولات.',
-    drCommissionEntryWasReversed:
-      'هذا القيد مردود، والمردود لا يُسوّى. اقرأ قيد الردّ المقابل له.',
     drCommissionGovernedRateOutOfRange:
       'النسبة التي يحكمها الاتفاق خارج المدى المسموح، فلا يُركَّب القيد. صحّح النسبة على الاتفاق.',
     drCommissionLineNotInCatalogue:
@@ -628,22 +626,14 @@ export const ERRORS = {
       'مبلغ التعديل اليدوي أكبر من القسط. راجع المبلغ.',
     drCommissionOverrideNegative:
       'مبلغ التعديل اليدوي لا يكون بالسالب. اكتب المبلغ الصحيح للعمولة.',
-    drCommissionOverridePendingBlocks:
-      'على هذا القيد تعديل يدوي معلَّق. اعتمده أو ارفضه، ثم سوِّ القيد.',
     drCommissionPolicyHasNoPremium:
       'لم يُسجَّل قسط مُصدَر على هذه الوثيقة، والعمولة تُحسَب على القسط. سجّل الإصدار أولاً.',
     drCommissionRateOutOfRange:
       'نسبة العمولة خارج المدى المسموح، والأعلى {الأعلى}%. اكتب النسبة كما في الاتفاق.',
-    drCommissionReversalBlocks:
-      'على هذا القيد ردُّ عمولة ناشئ عن ملحق على الوثيقة. أنهِ الردّ أولاً، ثم سوِّ القيد.',
-    drCommissionStatementMismatch:
-      'مبلغ كشف الشركة لا يطابق العمولة المسجَّلة. سجّل الفرق كحالة تسوية — الفرق لا يُشطَب من هنا.',
     drCommissionSupersedingTooEarly:
       'الاتفاق المفتوح لهذه الشركة وهذا الفرع بدأ في تاريخ لاحق لما كتبت، والنسبة الجديدة لا تبدأ قبل التي تحلّ مكانها. اختر تاريخاً لا يسبقه.',
     drCommissionVatRateOutOfRange:
       'نسبة ضريبة المبيعات خارج المدى المسموح، والأعلى {الأعلى}%. راجع النسبة.',
-    drCommissionWouldExceedPremium:
-      'العمولة المحسوبة أكبر من القسط. راجع النسبة على الاتفاق.',
     drCompanyAdminGrantsUnknown:
       'مجموعة صلاحيات مسؤول الشركة تسمّي رموزاً ليست في القائمة، فلم تُسجَّل الشركة. راجع مجموعة الصلاحيات.',
     drCompanyInviteIsOperators:
@@ -1111,8 +1101,6 @@ export const ERRORS = {
       'هذا الملحق ينتظر اعتماد المبلغ المرتجَع. اعتمده من شاشة المبالغ المرتجعة أولاً.',
     drEndorsementPeriodUnusable:
       'مدّة الوثيقة (من تاريخ البدء إلى الانتهاء) صفر أو غير مسجَّلة، فلا يُحسَب قسطُ إلغاءٍ مُرتجَع. سجّل تاريخَي الوثيقة أولاً.',
-    drEndorsementNoQuotedRate:
-      'عرضُ هذه الوثيقة لم يحمل نسبة عمولة، فلا يُحسَب ردُّ العمولة آلياً. سجّل النسبة على العرض أولاً.',
     drEndorsementRefundNeedsApproval:
       'على هذا الملحق قسطٌ مُرتجَع بلغ حدَّ الاعتماد ولم يُعتمَد. يعتمده شخص ثانٍ من شاشة المبالغ المرتجعة، ثم يُطبَّق الملحق.',
     drEndpointWithNoApi:
@@ -1419,12 +1407,8 @@ export const ERRORS = {
       'الرسوم لا تكون بالسالب. اكتبها صفراً إن لم تكن على هذه الفاتورة رسوم.',
     drInvoiceFilterPolicyOrCustomer:
       'صفِّ الفواتير بالوثيقة أو بالعميل، لا بالاثنين — هما سؤالان مختلفان. أزل أحد المرشِّحين.',
-    drInvoiceNoCommissionRate:
-      'لا نسبة عمولة لهذه الوثيقة. سجّل اتفاق عمولة على جدول النسب، أو سجّل النسبة على العرض.',
     drInvoiceNoPolicyToRemit:
       'هذه الفاتورة غير مرتبطة بوثيقة، فلا شركة تأمين تُورَّد إليها. اقرأ الفاتورة.',
-    drInvoicePlacedRateOutOfRange:
-      'نسبة العمولة المسجَّلة على التغطية خارج المدى المسموح، فلا تُركَّب الفاتورة. صحّح النسبة على العرض أو على الاتفاق.',
     drInvoicePolicyNoPremium:
       'لم يُسجَّل قسط مُصدَر على هذه الوثيقة، والفاتورة تُبنى على القسط. سجّل الإصدار أولاً.',
     drInvoicePolicyNotFound:
@@ -2376,8 +2360,6 @@ export const ERRORS = {
       'The effective-from date is not a day that exists. Pick it from the date control.',
     drCommissionEntryNotOutstanding:
       "Only an outstanding commission entry takes a manual override. Read the entry's status on the commission statement.",
-    drCommissionEntryWasReversed:
-      'This entry has been reversed, and a reversed entry is not reconciled. Read the reversing entry beside it.',
     drCommissionGovernedRateOutOfRange:
       'The rate the agreement governs is outside the permitted range, so the entry cannot be composed. Correct the rate on the agreement.',
     drCommissionLineNotInCatalogue:
@@ -2390,22 +2372,14 @@ export const ERRORS = {
       'The override amount is larger than the premium. Check the amount.',
     drCommissionOverrideNegative:
       'The override amount cannot be negative. Enter the correct commission amount.',
-    drCommissionOverridePendingBlocks:
-      'A manual override is pending on this entry. Approve or reject it, then reconcile the entry.',
     drCommissionPolicyHasNoPremium:
       'No issued premium is recorded on this policy, and commission is calculated on the premium. Record the issuance first.',
     drCommissionRateOutOfRange:
       'The commission rate is outside the permitted range; the maximum is {الأعلى}%. Enter the rate as the agreement states it.',
-    drCommissionReversalBlocks:
-      'A commission reversal arising from a policy endorsement stands on this entry. Resolve it first, then reconcile.',
-    drCommissionStatementMismatch:
-      "The insurer's statement amount does not match the recorded commission. Raise the difference as a reconciliation exception — a difference is never written off here.",
     drCommissionSupersedingTooEarly:
       'The open agreement for this insurer and line started after the date entered, and a superseding rate cannot start before the one it replaces. Choose a date that is not earlier.',
     drCommissionVatRateOutOfRange:
       'The sales-tax rate is outside the permitted range; the maximum is {الأعلى}%. Check the rate.',
-    drCommissionWouldExceedPremium:
-      'The calculated commission is larger than the premium. Check the rate on the agreement.',
     drCompanyAdminGrantsUnknown:
       "The company administrator's grant set names codes the catalogue does not contain, so the company was not registered. Check the grant set.",
     drCompanyInviteIsOperators:
@@ -2904,8 +2878,6 @@ export const ERRORS = {
       'This endorsement is waiting on the refund approval. Approve it on the refunds screen first.',
     drEndorsementPeriodUnusable:
       "The policy period is zero or unset, so a cancellation return premium cannot be computed. Record the policy's two dates first.",
-    drEndorsementNoQuotedRate:
-      "The policy's quotation captured no commission rate, so a commission reversal cannot be computed automatically. Record the rate on the quotation first.",
     drEndorsementRefundNeedsApproval:
       'This endorsement carries a return premium at or above the approval threshold and it has not been approved. A second person approves it on the refunds screen, then the endorsement is applied.',
     drEndpointWithNoApi:
@@ -3230,12 +3202,8 @@ export const ERRORS = {
       'The fees amount cannot be negative. Enter zero if this invoice carries none.',
     drInvoiceFilterPolicyOrCustomer:
       'Filter invoices by policy or by customer, not by both — they are two different questions. Clear one of the two filters.',
-    drInvoiceNoCommissionRate:
-      'There is no commission rate for this policy. Record a commission agreement on the rate table, or record the rate on the quotation.',
     drInvoiceNoPolicyToRemit:
       'This invoice is not tied to a policy, so there is no insurer to remit to. Read the invoice.',
-    drInvoicePlacedRateOutOfRange:
-      'The commission rate recorded on the placement is outside the permitted range, so the invoice cannot be composed. Correct it on the quotation or on the agreement.',
     drInvoicePolicyNoPremium:
       'No issued premium is recorded on this policy, and the invoice is built on the premium. Record the issuance first.',
     drInvoicePolicyNotFound:

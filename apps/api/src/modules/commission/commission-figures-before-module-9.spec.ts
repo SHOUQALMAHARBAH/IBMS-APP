@@ -1,14 +1,16 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { formatMoney, quantizeMoney, sumMoney } from '../../common/money.util';
-import { commissionReversalAmount } from '../endorsement/endorsement.config';
+import {
+  applyPercentage,
+  formatMoney,
+  sumMoney,
+} from '../../common/money.util';
 import {
   computeCommissionAmount,
   computeCommissionVat,
   resolveGovernedRate,
 } from './commission.config';
 import { Prisma } from '@ibms/db';
+import { frozen } from './fixtures/demo-commission';
 
 /**
  * MODULE 9 — THE COMMISSION OF THE DEMO DATA AS IT STOOD BEFORE THIS MODULE TOUCHED THE CALCULATION
@@ -18,44 +20,6 @@ import { Prisma } from '@ibms/db';
  * ⛔ THIS FILE IS NOT UPDATED WHEN THE RULE CHANGES. It says what the old rule gave; what the new rule
  * gives for the same policies, and why each figure that differs does, is `commission-figures-now.spec.ts`.
  */
-export interface FrozenPolicy {
-  key: string;
-  office: string;
-  insurer: string;
-  line: string;
-  status: string;
-  issuedPremium: string;
-  inceptionDate: string | null;
-  concludedOn: string | null;
-  createdOn: string;
-  windows:
-    | {
-        ratePercent: string;
-        vatRatePercent: string;
-        effectiveFrom: string;
-        effectiveTo: string | null;
-      }[]
-    | null;
-  quotationRate: string | null;
-  reductions: { returnPremium: string; reversed: string }[] | null;
-  ledger: {
-    amount: string;
-    tax: string;
-    reversed: string | null;
-    status: string;
-  } | null;
-  invoiceCommission: string | null;
-  instalments: { premium: string; collectedOn: string | null }[] | null;
-}
-
-export const frozen = (
-  JSON.parse(
-    readFileSync(
-      join(__dirname, 'fixtures/demo-commission-before-module-9.json'),
-      'utf8',
-    ),
-  ) as { policies: FrozenPolicy[] }
-).policies;
 
 const at = (day: string) => new Date(`${day.slice(0, 10)}T00:00:00.000Z`);
 
@@ -106,8 +70,8 @@ describe('the commission of the demo data before module 9', () => {
         expect([
           p.key,
           formatMoney(
-            commissionReversalAmount(
-              quantizeMoney(r.returnPremium),
+            applyPercentage(
+              r.returnPremium,
               new Prisma.Decimal(p.quotationRate!),
             ),
           ),

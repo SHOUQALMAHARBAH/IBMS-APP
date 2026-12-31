@@ -54,6 +54,8 @@ export class PaperController {
     'cheque.record',
     'claim-money.record',
     'refund.disburse',
+    // MODULE 9 — the tax invoice of a commission settlement, or its credit note.
+    'commission.reconcile',
   )
   @Post()
   @ApiConsumes('multipart/form-data')
@@ -91,6 +93,8 @@ export class PaperController {
     'cheque.record',
     'claim-money.record',
     'refund.disburse',
+    // MODULE 9 — the tax invoice of a commission settlement, or its credit note.
+    'commission.reconcile',
   )
   @Get('unsaved')
   unsaved(
@@ -126,6 +130,8 @@ export class PaperController {
     'cheque.record',
     'claim-money.record',
     'refund.disburse',
+    // MODULE 9 — the tax invoice of a commission settlement, or its credit note.
+    'commission.reconcile',
   )
   @Delete(':id')
   discard(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {

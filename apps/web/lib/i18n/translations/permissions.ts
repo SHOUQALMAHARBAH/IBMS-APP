@@ -402,6 +402,8 @@ export const PERMISSIONS = {
       'يستلم حاملُها قسط نوع لا يستلمه الوسيط بعد قراءة نصّ المادة وكتابة السبب والإقرار، ويبقى كلّ إقرار في سجل الإقرارات.',
     'perm:declared-act.unpaid-premium.declare':
       'يسجّل حاملُها أنّ المكتب تحمّل قسطاً لم يدفعه العميل بعد قراءة نصّ المادة وكتابة السبب والإقرار، ويبقى كلّ إقرار في سجل الإقرارات.',
+    'perm:customer-fee.record':
+      'يسجّل حاملُها أجراً أخذه المكتب من العميل عن تأمين تدفع شركة التأمين عمولته أيضاً، بعد قراءة نصّ المادة وكتابة السبب والإقرار، ويبقى كلّ إقرار في سجل الإقرارات.',
     'perm:opening-balance.record':
       'يُدخل حاملُها ديون العملاء التي كانت على المكتب قبل أن يبدأ العمل على النظام، بتاريخ استحقاقها الماضي وبسببٍ مكتوب. تظهر منفصلةً عن الأعمال الجديدة في كل تقرير.',
     'perm:complaint.mechanism.manage':
@@ -1047,6 +1049,8 @@ export const PERMISSIONS = {
       "Receive the premium of a kind a broker does not receive, after reading the article's text, writing a reason and acknowledging it. Every such act is kept on the register of declared acts.",
     'perm:declared-act.unpaid-premium.declare':
       "Record that the office carried an unpaid premium, after reading the article's text, writing a reason and acknowledging it. Every such act is kept on the register of declared acts.",
+    'perm:customer-fee.record':
+      "Record a fee taken from the customer for insurance the insurer also pays commission on, after reading the article's text, writing a reason and acknowledging it. Every such act is kept on the register of declared acts.",
     'perm:opening-balance.record':
       'Enter the debts customers already owed the office before it began working on the system, with their past due date and a written reason. They are shown apart from new business in every report.',
     'perm:complaint.mechanism.manage':

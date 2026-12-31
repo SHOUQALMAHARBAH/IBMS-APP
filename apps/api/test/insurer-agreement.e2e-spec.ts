@@ -162,6 +162,7 @@ const THREE_SETS = [
     maxClientCreditDays: 0,
     quoteResponseDays: 7,
     commissionPaymentDays: 90,
+    commissionEarning: 'PER_INSTALMENT',
     commissionSettlementCycle: 'QUARTERLY',
   },
   {
@@ -174,6 +175,7 @@ const THREE_SETS = [
     maxClientCreditDays: 120,
     quoteResponseDays: 12,
     commissionPaymentDays: 30,
+    commissionEarning: 'WHOLE_ON_FIRST_INSTALMENT',
     commissionSettlementCycle: 'SEMI_ANNUAL',
   },
 ] as const;
@@ -236,6 +238,7 @@ describe('three insurers, three sets of durations, each read back as its own', (
       'quoteResponseDays',
       'commissionPaymentDays',
       'commissionSettlementCycle',
+      'commissionEarning',
     ] as const) {
       expect(new Set(THREE_SETS.map((s) => s[term])).size, term).toBe(3);
     }

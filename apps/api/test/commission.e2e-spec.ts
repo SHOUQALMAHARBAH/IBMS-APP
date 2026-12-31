@@ -439,50 +439,15 @@ describe('Commission Calculation (e2e) — backlog Part C #35', () => {
       .expect(200);
     expect((got.body as EntryBody).effectiveAmount).toBe('12000.000');
 
-    // --- Process 36: reconcile the entry against an insurer statement -----
-
-    // a non-Finance actor cannot reconcile
-    await request(app.getHttpServer())
-      .post(`/commission/entries/${entry.id}/settle`)
-      .set(bearer(plc.accessToken))
-      .send({ statementAmount: '12000.000', paymentReference: 'STMT-COM-1' })
-      .expect(403);
-
-    // a statement figure that does not match the recorded commission -> 422
+    // What the insurer pays is recorded on a settlement of the ledger's lines (module 9 item 5):
+    // `module-9-commission-ledger.e2e-spec.ts`. The old route that settled one entry is gone.
     await request(app.getHttpServer())
       .post(`/commission/entries/${entry.id}/settle`)
       .set(bearer(fin.accessToken))
-      .send({ statementAmount: '11000.000', paymentReference: 'STMT-COM-1' })
-      .expect(422);
-
-    // Finance reconciles at the exact (override) amount -> paid
-    const settled = await request(app.getHttpServer())
-      .post(`/commission/entries/${entry.id}/settle`)
-      .set(bearer(fin.accessToken))
       .send({ statementAmount: '12000.000', paymentReference: 'STMT-COM-1' })
-      .expect(201);
-    const paid = settled.body as EntryBody;
-    expect(paid.status).toBe('paid');
-    expect(paid.paidAmount).toBe('12000.000');
-    expect(paid.paymentReference).toBe('STMT-COM-1');
-    expect(paid.paidAt).not.toBeNull();
+      .expect(404);
 
-    // idempotent: the same statement figure + reference resumes
-    const reSettled = await request(app.getHttpServer())
-      .post(`/commission/entries/${entry.id}/settle`)
-      .set(bearer(fin.accessToken))
-      .send({ statementAmount: '12000.000', paymentReference: 'STMT-COM-1' })
-      .expect(201);
-    expect((reSettled.body as EntryBody).status).toBe('paid');
-
-    // a raised-override on a paid entry is refused
-    await request(app.getHttpServer())
-      .post(`/commission/entries/${entry.id}/override`)
-      .set(bearer(fin.accessToken))
-      .send({ overrideAmount: '9000.000', reason: 'too late to change this' })
-      .expect(422);
-
-    // audit: CREATE + APPROVE + the settle UPDATE row for this entry
+    // audit: CREATE + the raised override's UPDATE + APPROVE for this entry
     const auditRows = await prisma.auditLogEntry.findMany({
       where: { entityType: 'CommissionLedgerEntry', entityId: entry.id },
     });
@@ -495,10 +460,6 @@ describe('Commission Calculation (e2e) — backlog Part C #35', () => {
     const typed = async (row: { id: string } | undefined) =>
       (await textsKeptWith(app, row ? [row] : [])).map((t) => t.text);
     expect(await typed(approveRow)).toContain(reason);
-    const updated = await Promise.all(
-      auditRows.filter((r) => r.action === 'UPDATE').map(typed),
-    );
-    expect(updated.flat()).toContain('STMT-COM-1');
 
     // supersede: a new window closes the '15' one
     await request(app.getHttpServer())

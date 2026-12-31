@@ -1994,6 +1994,14 @@ const complianceRisk: PermissionSeed[] = [
     roles: [FINANCE, MANAGER],
   },
   {
+    code: "customer-fee.record",
+    module: "finance",
+    description:
+      "Record a fee taken from the customer for insurance the insurer also pays commission on, after reading the article's text, writing a reason and acknowledging it. Every such act is kept on the register of declared acts.",
+    introducedAt: "2027-01-05",
+    roles: [FINANCE, MANAGER],
+  },
+  {
     code: "opening-balance.record",
     module: "finance",
     description:

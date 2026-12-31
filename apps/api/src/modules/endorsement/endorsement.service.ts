@@ -23,12 +23,11 @@ import {
 } from '../policy/policy-content.config';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import { PolicyContractService } from '../policy/policy-contract.service';
-import { RecommendationRepository } from '../../repositories/recommendation.repository';
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { ScreeningOperationGateService } from '../customer/screening-operation-gate.service';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
-import { CommissionLedgerService } from '../commission/commission-ledger.service';
+import { CommissionAccrualService } from '../commission/commission-accrual.service';
 import { canReadAllEndorsementOwners } from '../../common/rbac-visibility.util';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import {
@@ -57,7 +56,6 @@ import {
   CANCELLATION_CHANGE_TYPE,
   cancellationAuditSnapshot,
   cancellationReturnPremium,
-  commissionReversalAmount,
   commissionReversalAuditSnapshot,
   endorsementAuditSnapshot,
   premiumInForce,
@@ -113,7 +111,7 @@ export interface EndorsementView {
     paidAt: Date | null;
     needsApproval: boolean;
   } | null;
-  commissionReversal: { amount: string } | null;
+  commissionReversal: { amount: string | null } | null;
   scheduleVersioned: boolean;
   createdAt: Date;
   /**
@@ -158,11 +156,10 @@ export class EndorsementService {
   constructor(
     private readonly endorsements: EndorsementRepository,
     private readonly policies: PolicyRepository,
-    private readonly recommendations: RecommendationRepository,
     private readonly customers: CustomerRepository,
     private readonly audit: AuditService,
     private readonly workflow: WorkflowTransitionService,
-    private readonly commissionLedger: CommissionLedgerService,
+    private readonly commission: CommissionAccrualService,
     private readonly dutySegregation: DutySegregationService,
     private readonly licenseGate: LicenseGateService,
     /**
@@ -296,23 +293,6 @@ export class EndorsementService {
     return endorsement;
   }
 
-  private async commissionRateFor(
-    opportunityId: string,
-  ): Promise<Prisma.Decimal> {
-    const recommendation =
-      await this.recommendations.findByOpportunityId(opportunityId);
-    const rate = recommendation?.recommendedQuotation.commissionRatePercent;
-    if (rate === null || rate === undefined) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'ENDORSEMENT_QUOTATION_HAS_NO_RATE',
-          "The policy's quotation captured no commission rate — a commission reversal cannot be auto-computed. Capture the rate on the quotation first (Process 13).",
-        ),
-      );
-    }
-    return rate;
-  }
-
   private async present(e: EndorsementWithContext): Promise<EndorsementView> {
     return (await this.presentMany([e]))[0];
   }
@@ -377,7 +357,12 @@ export class EndorsementService {
           }
         : null,
       commissionReversal: e.commissionReversal
-        ? { amount: formatMoney(e.commissionReversal.amount) }
+        ? {
+            amount:
+              e.commissionReversal.amount === null
+                ? null
+                : formatMoney(e.commissionReversal.amount),
+          }
         : null,
       scheduleVersioned: e.schedule !== null,
       createdAt: e.createdAt,
@@ -875,8 +860,12 @@ export class EndorsementService {
       !premiumAdjustment.isZero()
     ) {
       const returnAmount = premiumAdjustment.abs();
-      const rate = await this.commissionRateFor(e.policy.opportunityId);
-      const reversal = commissionReversalAmount(returnAmount, rate);
+      // The commission this premium takes with it, at the rate the policy was issued under. A rate nobody
+      // recorded never holds up what the customer is owed: it is filled the day the rate is.
+      const reversal = await this.commission.shareOfReturn(
+        e.policy.id,
+        returnAmount,
+      );
       const needsApproval = refundNeedsApproval(returnAmount);
       try {
         await this.endorsements.createRefundAndReversal(
@@ -926,23 +915,7 @@ export class EndorsementService {
         entityId: after.commissionReversal.id,
         afterValue: commissionReversalAuditSnapshot(after.commissionReversal),
       });
-      // Process 36 — reflect the reversal onto the policy's CommissionLedgerEntry
-      // (accumulate `reversedAmount`; flip `-> reversed` once fully clawed
-      // back). Best-effort, like the #29 lossRatio.recomputeForPolicy call: it
-      // must never fail the endorsement flow, the ledger entry may not exist
-      // (Finance may not have run `commission.calculate` yet), and it recomputes
-      // from live rows so a missed call self-heals on the next endorsement and
-      // `settle` re-checks the same gate.
-      try {
-        await this.commissionLedger.reconcileReversalForPolicy(
-          e.policy.id,
-          actor.id,
-        );
-      } catch (err) {
-        this.logger.error(
-          `Endorsement ${id}: reflecting the commission reversal onto the ledger entry failed (non-fatal): ${(err as Error).message}`,
-        );
-      }
+      await this.commission.bringQuietly(e.policy.id, actor.id);
     }
     if (
       after &&

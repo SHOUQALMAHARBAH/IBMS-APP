@@ -117,12 +117,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     ],
   },
   '/commission': {
-    labelKey: 'navCommissionRates',
+    labelKey: 'm9cNav',
     codes: [
       'commission-rate.manage',
       'commission-rate.read',
       'commission.calculate',
       'commission.reconcile',
+      'financial-report.view',
     ],
   },
   '/communications': {

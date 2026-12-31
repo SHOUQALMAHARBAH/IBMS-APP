@@ -53,3 +53,21 @@ export const ARTICLE_16_Y_8: MoneyDeclaration = {
   responsibilitySentence: ARTICLE_15_D.responsibilitySentence,
   permissionCode: 'declared-act.barred-premium.declare',
 };
+
+/**
+ * MODULE 9 item 10 — art. 16/ي/٧: a fee from the customer beside the insurer's commission for the same
+ * insurance. The article is the instrument's own text, compared with it byte for byte; the title, the hint and
+ * the acknowledgement are the engineer's, registered in `docs/arabic-written-by-engineer.md` §٧٤.
+ */
+export const ARTICLE_16_Y_7: MoneyDeclaration = {
+  site: 'ARTICLE_16_Y_7_FEE_AND_COMMISSION',
+  articleRef: '16/y/7',
+  windowTitle: 'أجر من العميل إلى جانب عمولة شركة التأمين عن التأمين نفسه',
+  reasonHint: 'اكتب لماذا يأخذ المكتب أجراً من العميل عن هذا التأمين...',
+  articleText:
+    'يُحظر على وسيط التأمين القيام بأي مما يلي: الحصول على أي عمولة أو أتعاب أو أي بدل مادي من شركة التأمين أو شركة إعادة التأمين ومن العميل معاً عن ذات محل التأمين أو الخطر التأميني لقاء قيامه بمهامه كوسيط تأمين و/أو وسيط إعادة تأمين وكاستشاري تأمين.',
+  acknowledgementText:
+    'أقرّ بأنّني قرأت نصّ المادة (16/ي/7) من تعليمات البنك المركزي الأردني رقم (9) لسنة 2026، وبأنّ المكتب يتحمّل وحده المسؤولية عن أخذ أجر من العميل إلى جانب عمولة شركة التأمين عن التأمين نفسه.',
+  responsibilitySentence: ARTICLE_15_D.responsibilitySentence,
+  permissionCode: 'customer-fee.record',
+};

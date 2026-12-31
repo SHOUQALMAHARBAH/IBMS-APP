@@ -864,6 +864,15 @@ model Organization {
   claimMonies                   ClaimMoney[]
   uncollectedDebtClosures       UncollectedDebtClosure[]
   trustStatementMatches         TrustStatementMatch[]
+
+  // MODULE 9
+  commissionMovements       CommissionMovement[]
+  commissionCounters        CommissionCounter[]
+  commissionSettlements     CommissionSettlement[]
+  commissionSettlementLines CommissionSettlementLine[]
+  commissionReceipts        CommissionReceipt[]
+  commissionTaxDocuments    CommissionTaxDocument[]
+  customerFees              CustomerFee[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -2454,6 +2463,9 @@ model Customer {
   identityErasedAt       DateTime?
   vouchers               Voucher[]
   cheques                Cheque[]
+
+  // MODULE 9
+  customerFees CustomerFee[]
 
   @@unique([organizationId, customerNumber])
   @@index([legalName])
@@ -4074,6 +4086,14 @@ model Policy {
   /// ⚠️ NOT UNIQUE (module 7 item 13): a new owner of the same car is a new policy with its number.
   /// The partial unique index `Policy_exact_duplicate` refuses a copy of all the fields together; it
   /// exists only in the migration, because Prisma cannot express it.
+
+  // MODULE 9
+  /// The day the policy was issued: what the company stated, else the day the contract was concluded, else
+  /// the day it was recorded. ⛔ The commission's rate is the one in force on this day, and no other.
+  issuedOn            DateTime?            @db.Date
+  commissionMovements CommissionMovement[]
+  customerFees        CustomerFee[]
+
   @@index([organizationId, policyNumber])
   @@index([customerId])
   @@index([status])
@@ -4316,6 +4336,9 @@ model Endorsement {
   commissionReversal CommissionReversal?
   cancellation       Cancellation?
   parties            PolicyParty[]
+
+  // MODULE 9
+  commissionMovements CommissionMovement[]
 
   @@index([policyId])
   @@index([organizationId])
@@ -4748,6 +4771,9 @@ model UnpaidPremiumCarriedByOffice {
   recordedByUserId String
   recordedAt       DateTime                @default(now())
 
+  // MODULE 9
+  commissionSetOffs CommissionSettlementLine[]
+
   @@index([organizationId])
 }
 
@@ -4878,7 +4904,9 @@ model CommissionReversal {
   organization   Organization @relation(fields: [organizationId], references: [id])
   endorsementId  String       @unique
   endorsement    Endorsement  @relation(fields: [endorsementId], references: [id])
-  amount         Decimal      @db.Decimal(18, 3)
+  /// The commission on the premium given back, at the rate it was earned at. NULL while the policy has no
+  /// recorded rate.
+  amount         Decimal?     @db.Decimal(18, 3)
   createdAt      DateTime     @default(now())
 
   @@index([organizationId])
@@ -5413,7 +5441,9 @@ model Invoice {
   taxAmount        Decimal       @default(0) @db.Decimal(18, 3)
   feesAmount       Decimal       @default(0) @db.Decimal(18, 3)
   /// The commission this policy earns the office, kept beside the figures and never inside them.
-  commissionAmount Decimal       @default(0) @db.Decimal(18, 3)
+  /// Beside the total and never in it. NULL is «غير مسجّلة»: no rate was in force on the day of issue
+  /// (owner decision 241/2), and it is filled once, when the rate is recorded.
+  commissionAmount Decimal?      @db.Decimal(18, 3)
   totalAmount      Decimal       @db.Decimal(18, 3)
   currency         String        @default("JOD")
   dueDate          DateTime
@@ -5544,6 +5574,9 @@ model InvoiceInstalment {
   cheques           Cheque[]
   nonPaymentNotices InsurerNonPaymentNotice[]
   debtClosures      UncollectedDebtClosure[]
+
+  // MODULE 9
+  commissionMovements CommissionMovement[]
 
   @@unique([invoiceId, sequence])
   @@index([organizationId])
@@ -5932,8 +5965,222 @@ model CommissionLedgerEntry {
   combinedDutyActId         String?
   combinedDutyAct           CombinedDutyAct?     @relation("CommissionLedgerEntryCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
 
+  // MODULE 9
+  /// What the rate gave on the day it was computed, never rewritten; `amount` is what an approved override made of it.
+  calculatedAmount Decimal?             @db.Decimal(18, 3)
+  ratePercent      Decimal?             @db.Decimal(5, 2)
+  premiumAmount    Decimal?             @db.Decimal(18, 3)
+  earning          CommissionEarning    @default(PER_INSTALMENT)
+  movements        CommissionMovement[]
+
   @@unique([policyId])
   @@index([organizationId])
+}
+
+// ════════ MODULE 9 — the commission's own ledger, its settlements and its invoice figures ════════
+
+/// Module 9 item 4 — how the insurer's agreement says a commission is earned when the premium is paid in parts.
+enum CommissionEarning {
+  /// All of it on the first instalment paid.
+  WHOLE_ON_FIRST_INSTALMENT
+  /// In proportion to each instalment, when it is paid.
+  PER_INSTALMENT
+}
+
+/// One line of the commission's ledger: what an insurer came to owe the office, or what was taken back.
+enum CommissionMovementKind {
+  /// An instalment was paid in full and its commission is owed.
+  EARNED
+  /// A cancellation or a reducing endorsement took its share back.
+  REVERSED
+  /// An approved manual override changed a figure already in the ledger.
+  ADJUSTED
+}
+
+/// The two books of numbers the commission keeps, each apart for general and life insurance (art. 17/د).
+enum CommissionBook {
+  MOVEMENT
+  SETTLEMENT
+}
+
+enum CommissionTaxDocumentKind {
+  INVOICE
+  CREDIT_NOTE
+}
+
+/// MODULE 9 — COMMISSION IS A DEBT OF THE INSURER TO THE OFFICE, and this is the ledger of that debt.
+/// ⛔ Append-only: a figure is never edited, another movement beside it corrects it and names it. The day it
+/// falls due is computed on every read (art. 19/أ/٢) and never stored. Written by one service only,
+/// `CommissionAccrualService`, which writes the difference between what the policy's payments and
+/// endorsements say and what the ledger holds.
+model CommissionMovement {
+  id               String                 @id @default(uuid())
+  organizationId   String                 @default(dbgenerated())
+  organization     Organization           @relation(fields: [organizationId], references: [id])
+  entryId          String
+  entry            CommissionLedgerEntry  @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  policyId         String
+  policy           Policy                 @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  insurerId        String
+  insurer          Insurer                @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  kind             CommissionMovementKind
+  /// Given by the database: gapless per office, type of insurance and year.
+  series           InvoiceSeries
+  year             Int
+  number           Int
+  /// Signed, on the premium alone; the tax of it is beside it and never in it.
+  amount           Decimal                @db.Decimal(18, 3)
+  taxAmount        Decimal                @default(0) @db.Decimal(18, 3)
+  instalmentId     String?
+  instalment       InvoiceInstalment?     @relation(fields: [instalmentId], references: [id], onDelete: Restrict)
+  endorsementId    String?
+  endorsement      Endorsement?           @relation(fields: [endorsementId], references: [id], onDelete: Restrict)
+  /// The EARNED movement this one takes from or adds to.
+  originalId       String?
+  original         CommissionMovement?    @relation("CommissionMovementOriginal", fields: [originalId], references: [id], onDelete: Restrict)
+  corrections      CommissionMovement[]   @relation("CommissionMovementOriginal")
+  /// The day the instalment was paid, the endorsement was recorded or the override was approved.
+  occurredOn       DateTime               @db.Date
+  recordedByUserId String?
+  recordedAt       DateTime               @default(now())
+
+  settlementLine CommissionSettlementLine?
+
+  @@unique([organizationId, series, year, number])
+  @@index([entryId])
+  @@index([policyId])
+  @@index([insurerId, series])
+  @@index([instalmentId])
+  @@index([endorsementId])
+  @@index([originalId])
+}
+
+model CommissionCounter {
+  id             String         @id @default(uuid())
+  organizationId String         @default(dbgenerated())
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  book           CommissionBook
+  series         InvoiceSeries
+  year           Int
+  lastNumber     Int
+
+  @@unique([organizationId, book, series, year])
+}
+
+/// MODULE 9 item 5 — what is settled with one insurer for one period of its agreed cycle: many policies, each
+/// named by its movements. Its figures are kept as they were on the day it was prepared.
+model CommissionSettlement {
+  id               String                    @id @default(uuid())
+  organizationId   String                    @default(dbgenerated())
+  organization     Organization              @relation(fields: [organizationId], references: [id])
+  insurerId        String
+  insurer          Insurer                   @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  series           InvoiceSeries
+  year             Int
+  number           Int
+  cycle            CommissionSettlementCycle
+  periodFrom       DateTime                  @db.Date
+  periodTo         DateTime                  @db.Date
+  netAmount        Decimal                   @db.Decimal(18, 3)
+  taxAmount        Decimal                   @db.Decimal(18, 3)
+  /// Premiums the office carried by setting them against its commission (art. 19/أ/٣, declared in module 8).
+  setOffAmount     Decimal                   @default(0) @db.Decimal(18, 3)
+  preparedByUserId String
+  preparedAt       DateTime                  @default(now())
+  /// A difference that will not be paid is closed by a person with a reason; until then it stays open.
+  closedAt         DateTime?
+  closedByUserId   String?
+  closeReason      String?
+  differenceClosed Decimal?                  @db.Decimal(18, 3)
+
+  lines        CommissionSettlementLine[]
+  receipts     CommissionReceipt[]
+  taxDocuments CommissionTaxDocument[]
+
+  @@unique([organizationId, series, year, number])
+  @@index([insurerId, series])
+}
+
+/// One movement, whole, or a part of a premium set against the commission.
+model CommissionSettlementLine {
+  id               String                        @id @default(uuid())
+  organizationId   String                        @default(dbgenerated())
+  organization     Organization                  @relation(fields: [organizationId], references: [id])
+  settlementId     String
+  settlement       CommissionSettlement          @relation(fields: [settlementId], references: [id], onDelete: Restrict)
+  movementId       String?                       @unique
+  movement         CommissionMovement?           @relation(fields: [movementId], references: [id], onDelete: Restrict)
+  carriedPremiumId String?
+  carriedPremium   UnpaidPremiumCarriedByOffice? @relation(fields: [carriedPremiumId], references: [id], onDelete: Restrict)
+  setOffAmount     Decimal?                      @db.Decimal(18, 3)
+
+  @@unique([settlementId, carriedPremiumId])
+  @@index([organizationId])
+  @@index([carriedPremiumId])
+}
+
+/// What the insurer paid of a settlement. It goes to the office's own account, never to the trust account.
+model CommissionReceipt {
+  id               String               @id @default(uuid())
+  organizationId   String               @default(dbgenerated())
+  organization     Organization         @relation(fields: [organizationId], references: [id])
+  settlementId     String
+  settlement       CommissionSettlement @relation(fields: [settlementId], references: [id], onDelete: Restrict)
+  amount           Decimal              @db.Decimal(18, 3)
+  receivedOn       DateTime             @db.Date
+  means            String
+  reference        String
+  recordedByUserId String
+  recordedAt       DateTime             @default(now())
+
+  @@unique([settlementId, reference])
+  @@index([organizationId])
+}
+
+/// Owner decision 244/6 — the invoice of a settlement, or the credit note that corrects it, as the office
+/// issued it ITSELF on the national e-invoicing system. ⛔ No connection, no key, no password.
+model CommissionTaxDocument {
+  id               String                    @id @default(uuid())
+  organizationId   String                    @default(dbgenerated())
+  organization     Organization              @relation(fields: [organizationId], references: [id])
+  settlementId     String
+  settlement       CommissionSettlement      @relation(fields: [settlementId], references: [id], onDelete: Restrict)
+  kind             CommissionTaxDocumentKind
+  number           String
+  issuedOn         DateTime                  @db.Date
+  netAmount        Decimal                   @db.Decimal(18, 3)
+  taxAmount        Decimal                   @db.Decimal(18, 3)
+  documentId       String
+  document         Document                  @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  recordedByUserId String
+  recordedAt       DateTime                  @default(now())
+
+  @@unique([organizationId, kind, number])
+  @@index([settlementId])
+  @@index([documentId])
+}
+
+/// MODULE 9 item 10 — a fee the office takes from the customer for an insurance it also has a commission on.
+/// Art. 16/ي/٧ is declared with a reason each time; nothing is refused (owner decision 126).
+model CustomerFee {
+  id               String       @id @default(uuid())
+  organizationId   String       @default(dbgenerated())
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  policyId         String
+  policy           Policy       @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  customerId       String
+  customer         Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  amount           Decimal      @db.Decimal(18, 3)
+  forWhat          String
+  agreedOn         DateTime     @db.Date
+  declaredActId    String       @unique
+  declaredAct      DeclaredAct  @relation("CustomerFeeDeclaration", fields: [declaredActId], references: [id], onDelete: Restrict)
+  recordedByUserId String
+  recordedAt       DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([policyId])
+  @@index([customerId])
 }
 
 /// Process 39 — every reconciliation mismatch (insurer statement vs. broker
@@ -9760,6 +10007,11 @@ model Insurer {
   cheques                  Cheque[]
   insurerNonPaymentNotices InsurerNonPaymentNotice[]
 
+  // MODULE 9 — for the figures of the commission's invoice (owner decision 244/6).
+  taxNumber             String?
+  commissionMovements   CommissionMovement[]
+  commissionSettlements CommissionSettlement[]
+
   @@unique([organizationId, insurerMasterId])
   /// The target of `InsurerOfferedLine`'s composite foreign key — the same
   /// structural answer to denormalized-org drift that `Role` carries for
@@ -9916,6 +10168,8 @@ model InsurerAgreement {
   claimResponseDays         Int?
   commissionPaymentDays     Int?
   commissionSettlementCycle CommissionSettlementCycle?
+  /// Module 9 item 4. NULL reads as in proportion to each instalment.
+  commissionEarning         CommissionEarning?
 
   /// Why this row replaced the one before it, in the office's words. Optional: the first row of
   /// a chain replaces nothing.
@@ -10147,6 +10401,9 @@ model Document {
   directPremiumPaymentProofs DirectPremiumPayment[]    @relation("DirectPremiumPaymentProof")
   insurerNonPaymentNotices   InsurerNonPaymentNotice[] @relation("InsurerNonPaymentNoticePaper")
   claimMoneyProofs           ClaimMoney[]              @relation("ClaimMoneyHandOverProof")
+
+  // MODULE 9
+  commissionTaxDocuments CommissionTaxDocument[]
 
   @@index([policyId])
   @@index([customerId])
@@ -11397,6 +11654,8 @@ enum DeclaredActSite {
   /// One natural person approved for both life and general. Caller 7 — a REFUSAL today
   /// (`breachesNaturalPersonOneTypeRule`); its turn from refusal to declaration is module 16's.
   ONE_PERSON_FOR_LIFE_AND_GENERAL
+  /// م(١٦/ي/٧) — a fee from the customer beside the insurer's commission, for the same insurance. Module 9.
+  ARTICLE_16_Y_7_FEE_AND_COMMISSION
 }
 
 /// 🔴 THE DECLARED-ACT RECORD — the office was warned, declared, and proceeded. Module-1 paper §٨.
@@ -11502,6 +11761,9 @@ model DeclaredAct {
   networkAddress           String?
 
   unpaidPremiumCarried UnpaidPremiumCarriedByOffice? @relation("UnpaidPremiumCarriedDeclaration")
+
+  // MODULE 9
+  customerFee CustomerFee? @relation("CustomerFeeDeclaration")
 
   @@index([organizationId, actedAt(sort: Desc)])
   @@index([organizationId, site])

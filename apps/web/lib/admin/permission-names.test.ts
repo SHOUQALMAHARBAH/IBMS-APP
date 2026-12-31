@@ -343,8 +343,9 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
        * 71 → 77 with module 11’s six; 305 → 311.
        * 77 → 80 with module 18’s three; 311 → 314.
        * 80 → 89 with module 8’s nine; 314 → 323.
-       * 89 → 94 with module 19 part 2’s five; 323 → 328. */
-    ).toHaveLength(94);
+       * 89 → 94 with module 19 part 2’s five; 323 → 328.
+       * 94 → 95 with module 9’s one; 328 → 329. */
+    ).toHaveLength(95);
     expect(
       CODES.filter(
         (c) =>
@@ -476,6 +477,7 @@ describe('the two names awaiting her ruling', () => {
       // MODULE 6 (2026-12-24) — five more, all the engineer's: see the map's own comment.
       'cover-note.manage',
       'cover-note.read',
+      'customer-fee.record', // MODULE 9
       'customer-import.correct',
       'customer.disability.manage',
       'customer.pep.declare', // MODULE 15

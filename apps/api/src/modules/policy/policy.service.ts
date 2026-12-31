@@ -1076,6 +1076,8 @@ export class PolicyService {
     policy: PolicyWithContext,
     dto: RecordPolicyIssuanceDto,
     actor: AuthenticatedUser,
+    /** The day the company stated, for a policy that came through its portal. */
+    statedIssuedOn: Date | null,
   ) {
     const facts = this.issuanceFacts(policy, dto);
 
@@ -1113,8 +1115,16 @@ export class PolicyService {
       documents.map((d) => d.paperId),
       actor.id,
     );
+    // Module 9 — the commission is worked out at the rate in force on this day, whatever changes after it.
+    const today = todayInJordan();
+    const concludedOn = dto.content?.concludedOn
+      ? parseCalendarDate(dto.content.concludedOn, 'content.concludedOn')
+      : today;
+    const issuedOn =
+      statedIssuedOn ??
+      (concludedOn.getTime() > today.getTime() ? today : concludedOn);
     return {
-      facts,
+      facts: { ...facts, issuedOn },
       schedule: { effectiveFrom: scheduleEffectiveFrom, limits, ...coverage },
       contract,
       documents,
@@ -1131,9 +1141,10 @@ export class PolicyService {
     dto: RecordPolicyIssuanceDto,
     actor: AuthenticatedUser,
     gatePolicyId: string,
+    statedIssuedOn: Date,
   ): Promise<PolicyView> {
     const policy = await this.loadVisible(id, actor);
-    const input = await this.readIssuance(policy, dto, actor);
+    const input = await this.readIssuance(policy, dto, actor, statedIssuedOn);
     const replaced = await this.policies.replaceIssuance(id, {
       ...input,
       gatePolicyId,
@@ -1172,6 +1183,7 @@ export class PolicyService {
     dto: RecordPolicyIssuanceDto,
     actor: AuthenticatedUser,
     gatePolicyId?: string,
+    statedIssuedOn: Date | null = null,
   ): Promise<PolicyView> {
     const policy = await this.loadVisible(id, actor);
     if (
@@ -1189,6 +1201,7 @@ export class PolicyService {
       policy,
       dto,
       actor,
+      statedIssuedOn,
     );
     const { issuedPremium } = facts;
 

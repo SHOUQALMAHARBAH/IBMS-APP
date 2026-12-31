@@ -249,6 +249,7 @@ describe("permission grid — every code is independent and traceable", () => {
       // Module 3 item 5 (2026-12-27): a customer's disability, demo offices only.
       "customer.disability.manage",
       "customer.owner.transfer",
+      "customer-fee.record", // MODULE 9
       "customer.pep.declare",
       "data-transfer.read",
       "declared-act.article-15-d.declare",

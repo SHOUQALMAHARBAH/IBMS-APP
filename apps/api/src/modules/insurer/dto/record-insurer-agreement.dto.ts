@@ -9,6 +9,7 @@ import {
   Min,
 } from 'class-validator';
 import {
+  COMMISSION_EARNINGS,
   COMMISSION_SETTLEMENT_CYCLES,
   PREMIUM_COLLECTION_BY,
   REMITTANCE_BASES,
@@ -100,6 +101,10 @@ export class RecordInsurerAgreementDto {
   @IsOptional()
   @IsIn(COMMISSION_SETTLEMENT_CYCLES)
   commissionSettlementCycle?: (typeof COMMISSION_SETTLEMENT_CYCLES)[number];
+
+  @IsOptional()
+  @IsIn(COMMISSION_EARNINGS)
+  commissionEarning?: (typeof COMMISSION_EARNINGS)[number];
 
   @IsOptional()
   @IsString()

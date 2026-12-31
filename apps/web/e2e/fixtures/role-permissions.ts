@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 660 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 662 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -51,6 +51,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'cover-note.read',
     'cross-sell.detect',
     'cross-sell.read',
+    'customer-fee.record',
     'customer-file.all-owners.read',
     'customer.360-view.read',
     'customer.all-owners.read',
@@ -418,6 +419,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'commission.reconcile',
     'communication.send',
     'complaint.log',
+    'customer-fee.record',
     'customer.all-owners.read',
     'customer.read',
     'dashboard.financial.view',
@@ -719,7 +721,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 328 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 329 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -893,6 +895,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'commission-rate.read', module: 'finance', description: "Read the governed commission rate agreements/table (read-only; altering one is a separate permission)", scope: 'OFFICE' },
   { code: 'commission.calculate', module: 'finance', description: "Apply the governed commission rate from the agreement table", scope: 'OFFICE' },
   { code: 'commission.reconcile', module: 'finance', description: "Reconcile a commission ledger entry against the insurer statement and mark it paid", scope: 'OFFICE' },
+  { code: 'customer-fee.record', module: 'finance', description: "Record a fee taken from the customer for insurance the insurer also pays commission on, after reading the article's text, writing a reason and acknowledging it. Every such act is kept on the register of declared acts.", scope: 'OFFICE' },
   { code: 'financial-report.view', module: 'finance', description: "View financial reporting/dashboards", scope: 'OFFICE' },
   { code: 'insurer-accounting.read', module: 'finance', description: "View insurer accounts-payable/remittance obligations", scope: 'OFFICE' },
   { code: 'invoice.cancel', module: 'finance', description: "Cancel an invoice nothing has been collected on, with a written reason. The invoice and its number stay in the register, and a new invoice can then be raised for the same policy.", scope: 'OFFICE' },

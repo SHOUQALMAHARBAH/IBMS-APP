@@ -415,7 +415,7 @@ export interface InvoiceFigureInputs {
   premiumAmount: Prisma.Decimal | string;
   /** `Recommendation.recommendedQuotation.commissionRatePercent` — the rate
    * (e.g. `12.5` for 12.5%), not a fraction. */
-  commissionRatePercent: Prisma.Decimal | string;
+  commissionRatePercent: Prisma.Decimal | string | null;
   /** Finance input — the applicable premium tax. `>= 0`. */
   taxAmount: Prisma.Decimal | string;
   /** Finance input — broker / issuance fees. `>= 0`. */
@@ -426,15 +426,14 @@ export interface InvoiceFigures {
   premiumAmount: Prisma.Decimal;
   taxAmount: Prisma.Decimal;
   feesAmount: Prisma.Decimal;
-  /** Beside the figures, never inside them. */
-  commissionAmount: Prisma.Decimal;
+  /** Beside the figures, never inside them. NULL: no rate is recorded for the day it was issued. */
+  commissionAmount: Prisma.Decimal | null;
   totalAmount: Prisma.Decimal;
 }
 
 /**
  * Composes the five stored figures: `totalAmount = premium + tax + fees`, exactly, on the persisted
- * 3dp values. The commission (`premium x rate%`) is worked out as it always was — ⛔ its computation is
- * locked until module 9 — and is not part of the total.
+ * 3dp values. The commission (`premium x rate%`) is no part of the total.
  */
 export function computeInvoiceFigures(
   input: InvoiceFigureInputs,
@@ -446,10 +445,10 @@ export function computeInvoiceFigures(
     premiumAmount,
     taxAmount,
     feesAmount,
-    commissionAmount: applyPercentage(
-      premiumAmount,
-      input.commissionRatePercent,
-    ),
+    commissionAmount:
+      input.commissionRatePercent === null
+        ? null
+        : applyPercentage(premiumAmount, input.commissionRatePercent),
     totalAmount: addMoney(premiumAmount, taxAmount, feesAmount),
   };
 }
@@ -499,7 +498,6 @@ export function invoiceFiguresMatch(
     premiumAmount: Prisma.Decimal;
     taxAmount: Prisma.Decimal;
     feesAmount: Prisma.Decimal;
-    commissionAmount: Prisma.Decimal;
     totalAmount: Prisma.Decimal;
     dueDate: Date;
   },
@@ -509,7 +507,6 @@ export function invoiceFiguresMatch(
     compareMoney(a.premiumAmount, b.premiumAmount) === 0 &&
     compareMoney(a.taxAmount, b.taxAmount) === 0 &&
     compareMoney(a.feesAmount, b.feesAmount) === 0 &&
-    compareMoney(a.commissionAmount, b.commissionAmount) === 0 &&
     compareMoney(a.totalAmount, b.totalAmount) === 0 &&
     a.dueDate.getTime() === b.dueDate.getTime()
   );
@@ -629,7 +626,8 @@ export interface InvoiceView {
   premiumAmount: string;
   taxAmount: string;
   feesAmount: string;
-  commissionAmount: string;
+  /** NULL: «not recorded», shown to finance alone. */
+  commissionAmount: string | null;
   totalAmount: string;
   currency: string;
   dueDate: string;
@@ -768,6 +766,10 @@ export interface InvoiceReceiptRow {
   moneyMovement?: MoneyMovementRow | null;
 }
 
+interface LedgerOfThePolicy {
+  commissionLedgerEntries?: { amount: Prisma.Decimal }[];
+}
+
 export interface InvoiceRow extends InvoiceNumberColumns {
   id: string;
   policyId: string | null;
@@ -776,7 +778,9 @@ export interface InvoiceRow extends InvoiceNumberColumns {
   premiumAmount: Prisma.Decimal;
   taxAmount: Prisma.Decimal;
   feesAmount: Prisma.Decimal;
-  commissionAmount: Prisma.Decimal;
+  commissionAmount: Prisma.Decimal | null;
+  /** The commission's ledger, where the policy has one. */
+  policy?: LedgerOfThePolicy | null;
   totalAmount: Prisma.Decimal;
   currency: string;
   dueDate: Date;
@@ -812,14 +816,16 @@ export interface InvoiceRow extends InvoiceNumberColumns {
  */
 export interface InvoiceListRow extends InvoiceRow {
   customer: { id: string; legalName: string };
-  policy: {
-    id: string;
-    policyNumber: string | null;
-    /* `id` beside the pair sources: `resolveInsurerNamePair` answers about NAMES and its input type
-     * carries none, so the id is named here. The table filters by it without the screen resolving
-     * anything. */
-    insurer: Parameters<typeof resolveInsurerNamePair>[0] & { id: string };
-  } | null;
+  policy:
+    | (LedgerOfThePolicy & {
+        id: string;
+        policyNumber: string | null;
+        /* `id` beside the pair sources: `resolveInsurerNamePair` answers about NAMES and its input type
+         * carries none, so the id is named here. The table filters by it without the screen resolving
+         * anything. */
+        insurer: Parameters<typeof resolveInsurerNamePair>[0] & { id: string };
+      })
+    | null;
   openingBalance:
     | (NonNullable<InvoiceRow['openingBalance']> & {
         insurer:
@@ -1019,6 +1025,12 @@ function reachedTheInsurer<
   };
 }
 
+/** What the policy's ledger says; the invoice's own figure where it has no ledger yet. */
+export const commissionOfInvoice = (
+  row: Pick<InvoiceRow, 'commissionAmount' | 'policy'>,
+): Prisma.Decimal | null =>
+  row.policy?.commissionLedgerEntries?.[0]?.amount ?? row.commissionAmount;
+
 export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
   const receipts = row.receipts ?? [];
   // Most recent instalment. `receipts` arrives ordered `receivedAt asc`
@@ -1070,6 +1082,7 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
   const outstanding = outstandingRaw.lessThan(0)
     ? quantizeMoney('0')
     : outstandingRaw;
+  const commission = commissionOfInvoice(row);
   return {
     id: row.id,
     policyId: row.policyId,
@@ -1078,7 +1091,7 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
     premiumAmount: formatMoney(row.premiumAmount),
     taxAmount: formatMoney(row.taxAmount),
     feesAmount: formatMoney(row.feesAmount),
-    commissionAmount: formatMoney(row.commissionAmount),
+    commissionAmount: commission === null ? null : formatMoney(commission),
     totalAmount: formatMoney(row.totalAmount),
     currency: row.currency,
     dueDate: row.dueDate.toISOString(),
@@ -1227,9 +1240,9 @@ export function invoiceAuditSnapshot(input: {
   premiumAmount: Prisma.Decimal;
   taxAmount: Prisma.Decimal;
   feesAmount: Prisma.Decimal;
-  commissionAmount: Prisma.Decimal;
+  commissionAmount: Prisma.Decimal | null;
   totalAmount: Prisma.Decimal;
-  commissionRatePercent: string;
+  commissionRatePercent: string | null;
   currency: string;
   dueDate: Date;
   status: InvoiceStatus;
@@ -1248,7 +1261,10 @@ export function invoiceAuditSnapshot(input: {
     premiumAmount: formatMoney(input.premiumAmount),
     taxAmount: formatMoney(input.taxAmount),
     feesAmount: formatMoney(input.feesAmount),
-    commissionAmount: formatMoney(input.commissionAmount),
+    commissionAmount:
+      input.commissionAmount === null
+        ? null
+        : formatMoney(input.commissionAmount),
     totalAmount: formatMoney(input.totalAmount),
     commissionRatePercent: input.commissionRatePercent,
     currency: input.currency,

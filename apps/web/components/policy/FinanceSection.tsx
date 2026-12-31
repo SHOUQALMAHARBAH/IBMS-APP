@@ -203,11 +203,13 @@ export function FinanceSection({
           <div style={quoteFieldStyle}>
             <span>{t("m7InvCommission")}</span>
             <strong>
-              {formatMoney(
-                invoice.commissionAmount,
-                language,
-                invoice.currency,
-              )}
+              {invoice.commissionAmount === null
+                ? t('m9cNotRecorded')
+                : formatMoney(
+                    invoice.commissionAmount,
+                    language,
+                    invoice.currency,
+                  )}
             </strong>
           </div>
           <div style={quoteFieldStyle}>

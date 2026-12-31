@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
+  Badge,
   Button,
   Card,
   ErrorState,
@@ -26,6 +27,7 @@ import {
   correctedBannerStyle,
   invoiceSectionStyle,
 } from '../../../../components/finance/invoice.styles';
+import { InvoiceCommission } from '../../../../components/finance/InvoiceCommission';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { ApiError } from '../../../../lib/auth/api-client';
 import { useAuth } from '../../../../lib/auth/auth-context';
@@ -393,7 +395,14 @@ export default function InvoicePage() {
                   : []),
                 {
                   term: t('m7InvCommission'),
-                  value: money(invoice.commissionAmount),
+                  value:
+                    invoice.commissionAmount === null ? (
+                      <Badge tone="warning" data-testid="invoice-commission-unrecorded">
+                        {t('m9cNotRecorded')}
+                      </Badge>
+                    ) : (
+                      money(invoice.commissionAmount)
+                    ),
                 },
               ]}
             />
@@ -416,6 +425,9 @@ export default function InvoicePage() {
             reconcileLabelKey="financeReconcileButton"
             remitLabelKey="invRecordRemittanceButton"
           />
+          {invoice.policyId !== null && invoice.openingBalance === null ? (
+            <InvoiceCommission policyId={invoice.policyId} />
+          ) : null}
           <WorkflowHistoryLink entityType="Invoice" entityId={invoice.id} />
         </div>
       </RecordPage>
