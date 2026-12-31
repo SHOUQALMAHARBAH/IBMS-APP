@@ -164,7 +164,7 @@ export function splitOfIncreases(
 
 /**
  * The commission two people approved, with the increases as they stand now. `approved` was their figure while the
- * increases came to `then`; what is added later is added to it, and what is taken away is taken away. Where their
+ * increases came to `then`, of which `now` still stand; what is taken away is taken away. Where their
  * figure was below the increases it was theirs by proportion (`splitOfIncreases`), so each takes its share with it.
  * ⛔ Counted from the approved figure every time: an increase taken away and billed again leads back to it.
  */

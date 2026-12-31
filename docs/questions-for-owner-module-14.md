@@ -42,7 +42,8 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 |---|---|---|
 | 15 | Claim money the insurer pays the customer directly · a cheque before it is collected · a tax invoice or credit note | **None is posted.** The first never touches the office; the second is not money yet; the third is a paper about a commission already posted. |
 | 16 | The office paid the customer his refund, and the insurer then gave back less | **The rest stays due from the insurer until a person closes the difference with a reason, and only then is it the office's loss.** ⚠️ The trust account is short by it meanwhile: the system does not move the office's own money in to cover it. |
-| 19 | A debt closed uncollected after the office had paid the insurer for the customer, or after the insurer took it off the commission | **The office's own loss, on two parts of the rule that the office maps by itself.** The insurer's statement does not change. |
+| 19 | A debt closed uncollected after the office had taken it on itself, or after the insurer took it off the commission | **The office's own loss, on two parts of the rule that the office maps by itself.** The insurer's statement does not change. |
+| 20 | The office takes a premium on itself (19/أ/٣) and then pays the insurer from its own money | **No act records that payment today**: a transfer goes to an insurer only of what a customer paid. The premium therefore stays owed to the insurer in the statement. ⚠️ Should there be an act «دفع المكتب للشركة ما حمله عن العميل»? |
 
 ## Found on the way, and not part of this module
 

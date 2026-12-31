@@ -33,7 +33,9 @@ ALTER TABLE "CommissionLedgerEntry"
   ADD COLUMN "increasesTax" DECIMAL(18,3) NOT NULL DEFAULT 0,
   ADD COLUMN "increasesPremium" DECIMAL(18,3) NOT NULL DEFAULT 0,
   -- What the increases came to when two people approved another figure: that figure is never written over.
-  ADD COLUMN "increasesWhenApproved" DECIMAL(18,3) NOT NULL DEFAULT 0;
+  ADD COLUMN "increasesWhenApproved" DECIMAL(18,3) NOT NULL DEFAULT 0,
+  -- And the endorsements they came from.
+  ADD COLUMN "approvedOverEndorsementIds" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
 ALTER TABLE "CommissionLedgerEntry" ADD CONSTRAINT "CommissionLedgerEntry_increases_are_not_below_zero"
   CHECK ("increasesAmount" >= 0 AND "increasesTax" >= 0 AND "increasesPremium" >= 0);
 

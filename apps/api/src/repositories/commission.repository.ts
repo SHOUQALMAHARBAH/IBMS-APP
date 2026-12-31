@@ -371,7 +371,7 @@ export class CommissionRepository {
    * raiser is the approver, or (b) a stale amount being copied while
    * `overrideAmount` now holds a newer value.
    */
-  recordOverrideApproval(
+  async recordOverrideApproval(
     id: string,
     approverUserId: string,
     expected: {
@@ -392,6 +392,16 @@ export class CommissionRepository {
      */
     combinedDutyActId: string | null = null,
   ): Promise<Prisma.BatchPayload> {
+    // An invoice raised or cancelled between this read and the write changes `increasesAmount`, which is pinned.
+    const over = await this.prisma.client.invoice.findMany({
+      where: {
+        endorsementId: { not: null },
+        status: { not: 'CANCELLED' },
+        commissionAmount: { not: null },
+        policy: { is: { commissionLedgerEntries: { some: { id } } } },
+      },
+      select: { endorsementId: true },
+    });
     return this.prisma.client.commissionLedgerEntry.updateMany({
       where: {
         id,
@@ -407,6 +417,7 @@ export class CommissionRepository {
         amount: expected.overrideAmount,
         vatAmount: expected.vatAmount,
         increasesWhenApproved: expected.increasesAmount,
+        approvedOverEndorsementIds: over.map((i) => i.endorsementId!),
         ...(combinedDutyActId === null ? {} : { combinedDutyActId }),
       },
     });

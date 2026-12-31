@@ -14,6 +14,7 @@ export const EVENT_WORD: Record<LedgerEventKind, string> = {
   PREMIUM_SENT: 'توريد لشركة التأمين',
   PREMIUM_SENT_RETURNED: 'رجوع توريد لشركة التأمين',
   PREMIUM_CARRIED_AS_DEBT: 'قسط تحمّله المكتب ديناً على العميل',
+  PREMIUM_CARRIED_CORRECTED: 'دفع عميل من دين حمله المكتب',
   PREMIUM_SET_OFF: 'قسط خصمته شركة التأمين من العمولة',
   PREMIUM_SET_OFF_RELEASED: 'إلغاء خصم قسط من العمولة',
   PREMIUM_TAKEN_TO_OFFICE: 'قسط صار من مال المكتب',

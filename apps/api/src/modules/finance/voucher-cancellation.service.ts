@@ -250,6 +250,13 @@ function notCancelled(why: WhyNotCancelled): Error {
           'The rest of this debt was closed as never to be collected, on what this paper received.',
         ),
       );
+    case 'rest_was_carried':
+      return new UnprocessableEntityException(
+        refusal(
+          'VOUCHER_REST_WAS_CARRIED',
+          'The office took the rest of this instalment on itself, or the insurer took it off the commission, on what this paper received.',
+        ),
+      );
     case 'money_went_on':
       return new UnprocessableEntityException(
         refusal(

@@ -52,6 +52,7 @@ export const FOLLOWING_KINDS = [
   'PREMIUM_SENT_RETURNED',
   'PREMIUM_SET_OFF_RELEASED',
   'PREMIUM_TAKEN_TO_OFFICE_CANCELLED',
+  'PREMIUM_CARRIED_CORRECTED',
   'DEBT_CLOSED_CORRECTED',
   'REFUND_OWED_WITHDRAWN',
   'REFUND_CREDIT_CANCELLED',
@@ -164,6 +165,7 @@ function wayOf(
     const corrects =
       p.kind === 'COMMISSION_CORRECTED' ||
       p.kind === 'DEBT_CLOSED_CORRECTED' ||
+      p.kind === 'PREMIUM_CARRIED_CORRECTED' ||
       p.part === 'DIFFERENCE';
     if (sides !== null) return corrects && !belowZero ? sides : turn(sides);
     // The original stands without this part: the office posted nothing for it then, so nothing is taken back.

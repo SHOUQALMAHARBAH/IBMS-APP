@@ -6051,11 +6051,13 @@ model CommissionLedgerEntry {
   // MODULE 14 (owner decision 250)
   /// What of `amount`, `vatAmount` and `premiumAmount` came with the invoices of endorsements that raised the
   /// premium. The rest is the policy's as it was issued.
-  increasesAmount  Decimal @default(0) @db.Decimal(18, 3)
-  increasesTax     Decimal @default(0) @db.Decimal(18, 3)
-  increasesPremium Decimal @default(0) @db.Decimal(18, 3)
+  increasesAmount            Decimal  @default(0) @db.Decimal(18, 3)
+  increasesTax               Decimal  @default(0) @db.Decimal(18, 3)
+  increasesPremium           Decimal  @default(0) @db.Decimal(18, 3)
   /// What the increases came to when two people approved `overrideAmount`, which is never written over.
-  increasesWhenApproved Decimal @default(0) @db.Decimal(18, 3)
+  increasesWhenApproved      Decimal  @default(0) @db.Decimal(18, 3)
+  /// The endorsements those increases came from.
+  approvedOverEndorsementIds String[] @default([])
 
   @@unique([policyId])
   @@index([organizationId])
@@ -14873,6 +14875,7 @@ enum LedgerEventKind {
   PREMIUM_SENT
   PREMIUM_SENT_RETURNED
   PREMIUM_CARRIED_AS_DEBT
+  PREMIUM_CARRIED_CORRECTED
   PREMIUM_SET_OFF
   PREMIUM_SET_OFF_RELEASED
   PREMIUM_TAKEN_TO_OFFICE

@@ -38,6 +38,7 @@ export type WhyNotCancelled =
   | 'followed_by_a_settlement'
   | 'open_difference'
   | 'debt_was_closed'
+  | 'rest_was_carried'
   | 'money_went_on';
 
 /** The opposite of each movement a paper may carry, but the three `undoPayment` takes back. */
@@ -288,6 +289,7 @@ async function whyNotTheReceipt(
       moneyMovements: { where: TAKEN_TO_OFFICE },
       exceptions: { where: { status: { not: 'resolved' } } },
       invoice: { select: { status: true } },
+      carriedByOffice: { select: { recordedAt: true } },
     },
   });
   if (!isZeroMoney(remittedOf(n).total) || !isZeroMoney(takenToOfficeOf(n))) {
@@ -305,6 +307,10 @@ async function whyNotTheReceipt(
   if (settled > 0) return 'followed_by_a_settlement';
   if (n.exceptions.length > 0 || n.invoice.status === 'EXCEPTION_RAISED') {
     return 'open_difference';
+  }
+  // The office took the rest on itself, or the insurer took it off the commission: it was the rest because of this.
+  if (n.carriedByOffice && n.carriedByOffice.recordedAt > receivedAt) {
+    return 'rest_was_carried';
   }
   // The debt was closed on what was unpaid with this money in hand. Money that came after it changes nothing of that.
   return n.closedUncollectedAt && n.closedUncollectedAt > receivedAt

@@ -115,6 +115,7 @@ function instalmentFacts(n: InstalmentRow): AccrualInstalment {
 /** What an endorsement added, from the invoice it was billed on (owner decision 250). */
 interface RaisedPremium {
   invoiceId: string;
+  endorsementId: string;
   premium: Prisma.Decimal;
   commission: Prisma.Decimal | null;
   /** When its figure was settled, among the reductions. */
@@ -360,6 +361,7 @@ export class CommissionAccrualRepository {
       },
       select: {
         id: true,
+        endorsementId: true,
         premiumAmount: true,
         commissionAmount: true,
         instalments: { select: INSTALMENT_SELECT },
@@ -371,6 +373,7 @@ export class CommissionAccrualRepository {
     return rows
       .map((row) => ({
         invoiceId: row.id,
+        endorsementId: row.endorsementId!,
         premium: row.premiumAmount,
         commission: row.commissionAmount,
         at:
@@ -392,6 +395,11 @@ export class CommissionAccrualRepository {
     raised: RaisedPremium[],
     again: boolean,
   ): Promise<CommissionLedgerEntry> {
+    // What two people approved a figure over, and what was billed since.
+    const seen = raised.filter((r) =>
+      entry.approvedOverEndorsementIds.includes(r.endorsementId),
+    );
+    const before = sumMoney(seen.map((r) => r.commission ?? '0'));
     for (const more of raised) {
       if (more.commission !== null && !again) continue;
       more.commission = commissionOnMore(entry, issuedPremium, more.premium);
@@ -408,13 +416,18 @@ export class CommissionAccrualRepository {
     );
     const premium = sumMoney(raised.map((r) => r.premium));
     const more = subtractMoney(amount, entry.increasesAmount);
+    const ofSeen = sumMoney(seen.map((r) => r.commission!));
+    // A policy issued again at another rate: the approved figure stands, over the same endorsements.
+    const then =
+      again && compareMoney(before, '0') > 0
+        ? shareOf(entry.increasesWhenApproved, ofSeen, before)
+        : entry.increasesWhenApproved;
     const approved =
       entry.overrideApprovedByUserId === null
         ? null
-        : approvedWith(
-            entry.overrideAmount ?? entry.amount,
-            entry.increasesWhenApproved,
-            amount,
+        : addMoney(
+            approvedWith(entry.overrideAmount ?? entry.amount, then, ofSeen),
+            subtractMoney(amount, ofSeen),
           );
     if (
       compareMoney(more, '0') === 0 &&
@@ -439,6 +452,7 @@ export class CommissionAccrualRepository {
             subtractMoney(premium, entry.increasesPremium),
           ),
         increasesAmount: amount,
+        increasesWhenApproved: then,
         increasesTax: tax,
         increasesPremium: premium,
       },

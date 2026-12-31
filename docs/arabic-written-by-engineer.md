@@ -10831,6 +10831,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m14lEvent_PREMIUM_SENT` | توريد لشركة التأمين |
 | `m14lEvent_PREMIUM_SENT_RETURNED` | رجوع توريد لشركة التأمين |
 | `m14lEvent_PREMIUM_CARRIED_AS_DEBT` | قسط تحمّله المكتب ديناً على العميل |
+| `m14lEvent_PREMIUM_CARRIED_CORRECTED` | دفع عميل من دين حمله المكتب |
 | `m14lEvent_PREMIUM_SET_OFF` | قسط خصمته شركة التأمين من العمولة |
 | `m14lEvent_PREMIUM_SET_OFF_RELEASED` | إلغاء خصم قسط من العمولة |
 | `m14lEvent_PREMIUM_TAKEN_TO_OFFICE` | قسط صار من مال المكتب |
@@ -11270,6 +11271,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `VOUCHER_FOLLOWED_BY_A_SETTLEMENT` (`m14vDrSettlement`) | عمولة هذا القسط على تسوية مع شركة التأمين. اسحب التسوية أولاً، إن لم يُدفع منها شيء. |
 | `VOUCHER_HAS_AN_OPEN_DIFFERENCE` (`m14vDrDifference`) | على هذه الدفعة فرق مفتوح. أقفله أولاً. |
 | `VOUCHER_DEBT_WAS_CLOSED` (`m14vDrDebt`) | أُقفل باقي هذا الدين بلا تحصيل على أساس ما قُبض بهذا السند، فلا يُلغى. |
+| `VOUCHER_REST_WAS_CARRIED` (`m14vDrCarried`) | حمل المكتب باقي هذه الدفعة، أو خصمته شركة التأمين من العمولة، على أساس ما قُبض بهذا السند، فلا يُلغى. |
 | `VOUCHER_MONEY_WENT_ON` (`m14vDrWentOn`) | المال الذي دخل بهذا السند دُفع أو حُفظ للعميل. ألغِ سند خروجه أولاً. |
 | `LEDGER_ACCOUNT_IN_USE_KEEPS_ITS_PLACE` (`m14lDrInUse`) | على هذا الحساب قيود أو قاعدة، فلا يتغيّر إلا اسمه. |
 | `LEDGER_ACCOUNT_HAS_ACCOUNTS_UNDER_IT` (`m14lDrHasUnder`) | تحت هذا الحساب حسابات أخرى. ابدأ بها. |

@@ -33,6 +33,8 @@ export const MODULE14_LEFT = {
     m14vDrDifference: 'على هذه الدفعة فرق مفتوح. أقفله أولاً.',
     m14vDrDebt:
       'أُقفل باقي هذا الدين بلا تحصيل على أساس ما قُبض بهذا السند، فلا يُلغى.',
+    m14vDrCarried:
+      'حمل المكتب باقي هذه الدفعة، أو خصمته شركة التأمين من العمولة، على أساس ما قُبض بهذا السند، فلا يُلغى.',
     m14vDrWentOn:
       'المال الذي دخل بهذا السند دُفع أو حُفظ للعميل. ألغِ سند خروجه أولاً.',
     m14vKind: 'طلب إلغاء سند',
@@ -137,6 +139,8 @@ export const MODULE14_LEFT = {
       'A difference about this instalment is open. Close it first.',
     m14vDrDebt:
       'The rest of this debt was closed uncollected on what this voucher received, so it is not cancelled.',
+    m14vDrCarried:
+      'The office carried the rest of this instalment, or the insurer took it off the commission, on what this voucher received, so it is not cancelled.',
     m14vDrWentOn:
       'What came in on this voucher was paid out or kept for the customer. Cancel the voucher it left by first.',
     m14vKind: 'Request to cancel a voucher',

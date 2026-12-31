@@ -162,6 +162,16 @@ async function closeDebt(instalmentId: string): Promise<void> {
     o.manager,
   );
 }
+const carry = (
+  instalmentId: string,
+  way: 'OFFICE_DEBT' | 'SET_AGAINST_COMMISSION',
+) =>
+  o.done(`/unpaid-premiums/${instalmentId}/carrying`, {
+    way,
+    occurredOn: jordanDay(-1),
+    declarationReason: WHY,
+    declarationAcknowledged: true,
+  });
 async function overdue(insurerId?: string) {
   const { policyId } = await o.policy({ insurerId });
   const invoice = await o.invoice({ policyId, dueDate: jordanDay(-90) });
@@ -421,20 +431,42 @@ describe('what a second reading found in the repairs', () => {
       ],
     ] as const) {
       const { policyId, part } = await overdue();
-      await o.done(`/unpaid-premiums/${part.id}/carrying`, {
-        way,
-        occurredOn: jordanDay(-1),
-        declarationReason: WHY,
-        declarationAcknowledged: true,
-      });
+      await carry(part.id, way);
       expect(await left({ policyId }), way).toEqual(before);
       await closeDebt(part.id);
-      // The insurer has been paid, or took it himself: closing the customer's debt takes nothing from him.
+      // The office owes it now, or the insurer took it himself: closing the customer's debt takes nothing from him.
       expect(await left({ policyId }), way).toEqual({
         insurers: '-1180.000',
         losses: '1180.000',
       });
     }
+  });
+
+  it('🔴 what a customer pays of a debt the office carried comes off that debt, closed or not', async () => {
+    for (const closed of [false, true]) {
+      const { policyId, invoice, part } = await overdue();
+      await carry(part.id, 'OFFICE_DEBT');
+      if (closed) await closeDebt(part.id);
+      const before = await left({ policyId });
+      const reference = `CARRIED-${closed}`;
+      await o.receipt(invoice, part, { amount: '300.000', reference });
+      expect(await left({ policyId }), reference).toEqual({
+        trust: '300.000',
+        insurers: '-1180.000',
+        [closed ? 'losses' : 'carried']: '880.000',
+      });
+      await cancel(reference);
+      expect(await left({ policyId }), reference).toEqual(before);
+    }
+  });
+
+  it('⛔ a paper on whose amount the rest was carried is not cancelled', async () => {
+    const { invoice, part } = await overdue();
+    await o.receipt(invoice, part, { amount: '500.000', reference: 'FIRST' });
+    await carry(part.id, 'SET_AGAINST_COMMISSION');
+    expect(
+      await o.refused(422, await askToCancel('FIRST'), { reason: WHY }),
+    ).toBe('VOUCHER_REST_WAS_CARRIED');
   });
 
   it('a receipt dated before the closing is right in the first statement that is asked for', async () => {
@@ -1002,7 +1034,15 @@ describe('what the money is of', () => {
     const again = await o.done<TestInvoice>('/invoices', body[1]);
     await o.done('/commission/entries', { policyId }, books);
     expect(await amountNow()).toBe('90.000');
-    expect(await now(again)).toBe('60.000');
+    // One raised after the approval is added to it, whatever of the older ones is gone.
+    const later = await o.done<TestInvoice>('/invoices', {
+      ...body[1],
+      endorsementId: await o.raise(policyId, '500.000'),
+    });
+    await o.done('/commission/entries', { policyId }, books);
+    expect(await amountNow()).toBe('150.000');
+    expect(await now(again)).toBe('120.000');
+    expect(await now(later)).toBe('60.000');
     expect(await now(raised[0])).toBe('0.000');
   });
 });

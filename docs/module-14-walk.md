@@ -168,9 +168,17 @@ A second reading went through these repairs, and found six more, three of them i
 | 🔴 the commission of a policy paid before the ledger could not be given back when an endorsement was withdrawn, and was never counted again | the database takes the correcting line |
 | 🔴 a late payment that changed no commission, then cancelled, would have refused every later settlement of its insurer | a settlement is refused only when a paper is cancelled while it is being made |
 | 🔴 a commission two people approved grew when an increase was cancelled and billed again (90 became 120) | it is counted from the approved figure each time |
-| 🔴 a debt the office had already paid for the customer, or the insurer had taken off the commission, was taken from the insurer when it was closed | it has two parts of its own, and is the office's loss |
+| 🔴 a debt the office had taken on itself, or the insurer had taken off the commission, was taken from the insurer when it was closed | it has two parts of its own, and is the office's loss |
 | a cancellation and the count of the same policy's commission could wait for each other | the lock is a lighter one |
 | a receipt dated before the closing of its debt was half posted in the first statement | posting goes on until nothing is left |
+
+And a third, on those six alone, found three rarer ones:
+
+| what | what was done |
+|---|---|
+| a receipt cancelled after the rest of its instalment was carried made the later closing too large a loss | refused by name (`VOUCHER_REST_WAS_CARRIED`) |
+| an increase billed after an approved commission was taken for one cancelled before it | the approval keeps which endorsements it was over |
+| what a customer paid of a debt the office had taken on itself came off another account | it comes off that debt |
 
 ## What was NOT built, and why — 2026-12-31
 
@@ -180,6 +188,7 @@ A second reading went through these repairs, and found six more, three of them i
 | the customer's statement of account | module 17 builds it; the order is to reuse it |
 | fetching exchange rates | ordered so |
 | computing the required capital, or a verdict on it | the office writes the figure and the system shows the two |
+| recording that the office paid the insurer a premium it had taken on itself | question 20 |
 | importing opening balances of accounts | question 2: an entry by hand on the first day |
 | one entry shared by life and general insurance | question 4: each entry belongs to one of the two |
 | entries for a tax invoice, a cheque not collected, or claim money that never touched the office | question 15 |
@@ -199,4 +208,4 @@ posts what waits, so a statement in the morning has little left to post.
 
 ## Questions
 
-[`questions-for-owner-module-14.md`](questions-for-owner-module-14.md) — nineteen, each with the default that is built.
+[`questions-for-owner-module-14.md`](questions-for-owner-module-14.md) — twenty, each with the default that is built.

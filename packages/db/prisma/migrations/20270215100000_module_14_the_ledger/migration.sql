@@ -10,7 +10,7 @@ CREATE TYPE "LedgerPeriodAction" AS ENUM ('CLOSE', 'REOPEN');
 CREATE TYPE "LedgerEventKind" AS ENUM (
   'INVOICE_ISSUED', 'INVOICE_CANCELLED', 'OPENING_BALANCE',
   'PREMIUM_RECEIVED', 'PREMIUM_RECEIVED_CANCELLED', 'PREMIUM_PAID_DIRECT',
-  'PREMIUM_SENT', 'PREMIUM_SENT_RETURNED', 'PREMIUM_CARRIED_AS_DEBT',
+  'PREMIUM_SENT', 'PREMIUM_SENT_RETURNED', 'PREMIUM_CARRIED_AS_DEBT', 'PREMIUM_CARRIED_CORRECTED',
   'PREMIUM_SET_OFF', 'PREMIUM_SET_OFF_RELEASED',
   'PREMIUM_TAKEN_TO_OFFICE', 'PREMIUM_TAKEN_TO_OFFICE_CANCELLED', 'DEBT_CLOSED_UNCOLLECTED', 'DEBT_CLOSED_CORRECTED',
   'REFUND_OWED', 'REFUND_OWED_WITHDRAWN', 'REFUND_CREDITED', 'REFUND_CREDIT_CANCELLED', 'REFUND_PAID', 'REFUND_PAID_RETURNED',
@@ -610,7 +610,7 @@ CREATE FUNCTION ledger_undone_by(p_movement TEXT) RETURNS TEXT LANGUAGE sql STAB
 $$;
 
 -- Which part of the office's books a debt closed uncollected stands in: what the insurer will not be paid · what the
--- office paid him and the customer owed it since · what the insurer took off the commission. The last two are lost.
+-- office took on itself, so that the customer owes it since · what the insurer took off the commission. The last two are lost.
 CREATE FUNCTION ledger_closing_part(p_instalment TEXT, p_closed TIMESTAMP) RETURNS TEXT LANGUAGE sql STABLE AS $$
   SELECT COALESCE((SELECT CASE c."way" WHEN 'OFFICE_DEBT' THEN 'OF_OFFICE_DEBT' ELSE 'OF_SET_OFF' END
                      FROM "UnpaidPremiumCarriedByOffice" c WHERE c."instalmentId" = p_instalment AND c."recordedAt" < p_closed LIMIT 1), 'AMOUNT')
@@ -749,6 +749,20 @@ LANGUAGE sql STABLE AS $$
       UNION ALL SELECT u."id", -u."amount", ledger_jordan_day(i."cancelledAt"), i."cancelledAt" WHERE i."cancelledAt" > u."decidedAt") x
     CROSS JOIN LATERAL (SELECT ledger_closing_part(n."id", u."decidedAt") AS part) c
    WHERE u."decision" = 'APPROVED' AND u."amount" <> 0 AND x.amount <> 0
+  UNION ALL
+  -- Money that came for a premium the office had taken on itself, and its cancellation: his debt was moved to
+  -- another account of the office, and what he pays of it comes off there.
+  SELECT 'PREMIUM_CARRIED_CORRECTED', x.source, 'AMOUNT', 'PREMIUM_CARRIED_AS_DEBT', 'AMOUNT', x.amount, NULLIF(i."currency", 'JOD'),
+         CASE WHEN i."currency" <> 'JOD' THEN x.amount END, NULL, x.day, x.at, invoice_series_of(i."policyId"), i."customerId", p."insurerId", i."policyId",
+         'PREMIUM_CARRIED_AS_DEBT', c."id", CASE WHEN i."currency" <> 'JOD' THEN 'NO_RATE' END
+    FROM "UnpaidPremiumCarriedByOffice" c JOIN "InvoiceInstalment" n ON n."id" = c."instalmentId" JOIN "Invoice" i ON i."id" = n."invoiceId"
+    LEFT JOIN "Policy" p ON p."id" = i."policyId"
+    CROSS JOIN LATERAL (
+      SELECT m."id" AS source, -q."amount" AS amount, ledger_jordan_day(m."occurredAt") AS day, m."recordedAt" AS at
+        FROM "MoneyMovement" m JOIN "Receipt" q ON q."id" = m."receiptId"
+       WHERE m."kind" IN ('RECEIPT', 'RECEIPT_CANCELLED') AND m."instalmentId" = n."id" AND m."recordedAt" > c."recordedAt"
+      UNION ALL SELECT d."id", -d."amount", d."paidOn", d."recordedAt" FROM "DirectPremiumPayment" d WHERE d."instalmentId" = n."id" AND d."recordedAt" > c."recordedAt") x
+   WHERE c."way" = 'OFFICE_DEBT' AND x.amount <> 0
   UNION ALL
   -- Paid by the customer straight to the insurer · owed by the office itself · closed as never to be collected.
   SELECT x.kind, x."id", x.part, x.kind, x.part, x."amount", NULLIF(i."currency", 'JOD'), CASE WHEN i."currency" <> 'JOD' THEN x."amount" END, NULL,
