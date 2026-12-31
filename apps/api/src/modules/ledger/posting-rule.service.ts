@@ -25,6 +25,7 @@ import {
   isRuleKind,
   partsOf,
   RULE_KINDS,
+  type LedgerPart,
   type WaitReason,
 } from './posting.config';
 
@@ -182,6 +183,13 @@ export class PostingRuleService {
   }
 }
 
+/** The premium, its tax and its fees, as the invoice writes them; the database answers them by their names. */
+function inPostingOrder(parts: readonly LedgerPart[]): LedgerPart[] {
+  const at = (p: LedgerPart) =>
+    isRuleKind(p.kind) ? partsOf(p.kind).indexOf(p.part) : 0;
+  return [...parts].sort((a, b) => at(a) - at(b));
+}
+
 function waitingView(w: WaitingMovement) {
   const [first] = w.parts;
   return {
@@ -191,7 +199,7 @@ function waitingView(w: WaitingMovement) {
     occurredOn: isoDay(first.occurredOn),
     reason: w.reason,
     missing: w.missing,
-    parts: w.parts.map((p) => ({
+    parts: inPostingOrder(w.parts).map((p) => ({
       part: p.part,
       amount: p.amount === null ? null : formatMoney(p.amount.abs()),
       currency: p.currency,

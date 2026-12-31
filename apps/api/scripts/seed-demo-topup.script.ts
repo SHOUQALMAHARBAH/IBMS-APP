@@ -100,6 +100,7 @@ import { seedDemoModule18 } from './seed-demo-module-18';
 import { seedDemoLegalPeriods } from './seed-demo-legal-periods';
 import { seedDemoModule8 } from './seed-demo-module-8';
 import { seedDemoModule9 } from './seed-demo-module-9';
+import { seedDemoLifeAnnuity } from './seed-demo-module-14';
 
 /**
  * THE DEMO TOP-UP — message 69. Additive, run once, on a database `seed:demo` has already seeded.
@@ -1114,6 +1115,10 @@ it(
             .map(([step, n]) => `${step} ${n}`)
             .join(' · ')}`,
         );
+        // MODULE 14 — one life annuity in the first office, for its free-look days. Its own file.
+        if (orgSlug === offices[0].orgSlug) {
+          await seedDemoLifeAnnuity(app, orgId, actors, tally);
+        }
         const renewals = await seedRenewalCases(app, actors, orgId, tally);
         // MODULE 18 — the renewals in every state, after the sweep above. Its own file.
         const renewalParts = await seedDemoModule18(

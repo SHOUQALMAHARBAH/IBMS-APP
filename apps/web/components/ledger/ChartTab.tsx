@@ -499,7 +499,12 @@ function ImportForm({
             <div key={row.line} style={cfCardStyle} data-refused={row.line}>
               <h3 style={cfHeadingStyle}>
                 {t('m14sImportLine', { السطر: String(row.line) })}{' '}
-                <Ltr>{row.code}</Ltr> <bdi>{row.name}</bdi>
+                {row.code ? (
+                  <>
+                    <Ltr>{row.code}</Ltr>{' '}
+                  </>
+                ) : null}
+                <bdi>{row.name}</bdi>
               </h3>
               {row.reasons.map((reason) => (
                 <p key={reason} style={cfLineStyle} data-problem={reason}>

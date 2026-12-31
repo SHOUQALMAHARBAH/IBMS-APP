@@ -224,6 +224,7 @@ function register(
     figure: {
       code: 'TRAINING_HOURS_PER_YEAR',
       nameAr: 'ساعات التدريب في السنة',
+      kind: 'HOURS',
       value: 15,
       article: 'المادة ١٥/ل',
       instrument: null,
@@ -349,7 +350,10 @@ for (const width of WIDTHS) {
       await page.unroute(TRAINING);
       await page.route(TRAINING, (route) => {
         asked += 1;
-        return route.fulfill({ status: 403, json: { code: 'PERMISSION_IS_NOT_HELD', statusCode: 403 } });
+        return route.fulfill({
+          status: 403,
+          json: { code: 'PERMISSION_IS_NOT_HELD', statusCode: 403 },
+        });
       });
       await mockAuth(page, ['customer.read']);
       await page.goto('/training');
@@ -814,7 +818,10 @@ for (const width of WIDTHS) {
         const request = route.request();
         if (request.method() === 'GET') {
           gets += 1;
-          await route.fulfill({ status: 403, json: { code: 'PERMISSION_IS_NOT_HELD', statusCode: 403 } });
+          await route.fulfill({
+            status: 403,
+            json: { code: 'PERMISSION_IS_NOT_HELD', statusCode: 403 },
+          });
           return;
         }
         posts.push(request.postDataBuffer()?.toString('utf8') ?? '');
@@ -948,7 +955,10 @@ for (const width of WIDTHS) {
       await page.unroute(LETTERS);
       await page.route(LETTERS, (route) => {
         asked += 1;
-        return route.fulfill({ status: 403, json: { code: 'PERMISSION_IS_NOT_HELD', statusCode: 403 } });
+        return route.fulfill({
+          status: 403,
+          json: { code: 'PERMISSION_IS_NOT_HELD', statusCode: 403 },
+        });
       });
       await mockAuth(page, ['customer.read']);
       await page.goto('/regulator-correspondence');
@@ -1225,7 +1235,10 @@ for (const width of WIDTHS) {
       await page.unroute(DAILY);
       await page.route(DAILY, (route) => {
         asked += 1;
-        return route.fulfill({ status: 403, json: { code: 'PERMISSION_IS_NOT_HELD', statusCode: 403 } });
+        return route.fulfill({
+          status: 403,
+          json: { code: 'PERMISSION_IS_NOT_HELD', statusCode: 403 },
+        });
       });
       await mockAuth(page, ['customer.read']);
       await page.goto('/daily-activity-report');

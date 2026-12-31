@@ -103,6 +103,8 @@ export async function servedPaper(
 export interface LegalFigure {
   code: string;
   nameAr: string;
+  /** What it is counted in: a percentage is not read as a plain number. */
+  kind: LegalValue['kind'];
   value: number;
   article: string | null;
   instrument: string | null;
@@ -113,6 +115,7 @@ export function legalFigure(row: LegalValue | null): LegalFigure | null {
   return {
     code: row.code,
     nameAr: legalValueNameAr(row.code, row.sourceArticle),
+    kind: row.kind,
     value: row.numericValue.toNumber(),
     article: row.sourceArticle,
     instrument: row.sourceInstrument,

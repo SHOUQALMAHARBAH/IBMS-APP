@@ -16,6 +16,7 @@ import {
 import { ChoiceField, NoteField, PanelSubmit } from '../employee/staff-form';
 import { MoneyLoadFailed, useMoneyData } from '../finance/money-list';
 import { typedLineStyle } from '../finance/money.styles';
+import { entryAccountStyle } from './ledger.styles';
 import {
   Button,
   DateField,
@@ -152,14 +153,16 @@ export function ManualEntryForm({
           style={typedLineStyle}
           data-entry-line={String(line.row)}
         >
-          <AccountField
-            accounts={accounts}
-            label={t('m14sColAccount')}
-            name={`account-${String(line.row)}`}
-            value={line.accountId}
-            onChange={(accountId) => change(line.row, { accountId })}
-            testId={`entry-account-${String(line.row)}`}
-          />
+          <div style={entryAccountStyle}>
+            <AccountField
+              accounts={accounts}
+              label={t('m14sColAccount')}
+              name={`account-${String(line.row)}`}
+              value={line.accountId}
+              onChange={(accountId) => change(line.row, { accountId })}
+              testId={`entry-account-${String(line.row)}`}
+            />
+          </div>
           {(
             [
               ['debit', 'm14sDebit'],

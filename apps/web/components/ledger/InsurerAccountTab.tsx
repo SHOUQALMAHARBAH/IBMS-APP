@@ -5,7 +5,6 @@ import { useSearchParams } from 'next/navigation';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatMoney } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { insurerDisplayName } from '../../lib/i18n/names';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import {
   downloadInsurerAccount,
@@ -32,7 +31,7 @@ import { StoredFileButton } from '../module12/Module12bShared';
 import { EmptyState, SkeletonList, Table, Td, Th, Tr } from '../ui';
 import { filterOf, ReportFilters } from './ReportFilters';
 import type { StatementTabProps } from './StatementTabs';
-import { eventLabel, PartyLines } from './shared';
+import { eventLabel, ledgerInsurerName, PartyLines } from './shared';
 
 const BOOK_LABEL: Record<
   StatementBook,
@@ -49,6 +48,7 @@ const BOOK_LABEL: Record<
 /** MODULE 14 item 9 — the statement of account of one insurer, for one type of insurance at a time. */
 export function InsurerAccountTab({
   years,
+  today,
   range,
   onRange,
 }: StatementTabProps) {
@@ -64,8 +64,6 @@ export function InsurerAccountTab({
     return <SkeletonList rows={5} label={t('commonLoading')} />;
   }
   const insurerId = picked ?? asked ?? '';
-  const nameOf = (i: { legalName: string; legalNameAr: string | null }) =>
-    insurerDisplayName({ name: i.legalName, nameAr: i.legalNameAr }, language);
   const insurer = data.items.find((i) => i.id === insurerId);
   if (data.items.length === 0) {
     return <EmptyState title={t('m14sNoInsurers')} />;
@@ -77,12 +75,16 @@ export function InsurerAccountTab({
         name="insurer"
         value={insurerId}
         onChange={setPicked}
-        options={data.items.map((i) => ({ value: i.id, label: nameOf(i) }))}
+        options={data.items.map((i) => ({
+          value: i.id,
+          label: ledgerInsurerName(i, language),
+        }))}
         emptyLabel={t('m10ChooseOne')}
         testId="ledger-insurer"
       />
       <ReportFilters
         years={years}
+        today={today}
         value={range}
         onChange={onRange}
         bothSeries={false}
@@ -90,7 +92,7 @@ export function InsurerAccountTab({
       {insurer ? (
         <TheAccount
           insurerId={insurer.id}
-          name={nameOf(insurer)}
+          name={ledgerInsurerName(insurer, language)}
           filter={{
             ...filterOf(range),
             series: range.series === 'LIFE' ? 'LIFE' : 'GENERAL',

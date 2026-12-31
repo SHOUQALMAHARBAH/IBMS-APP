@@ -2,6 +2,7 @@
 
 import { useCallback, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { jordanDayOf } from '../../lib/finance/instalments';
 import { formatDate, formatMoney } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
@@ -104,11 +105,10 @@ const TRIAL_COLUMNS: readonly {
   { figure: 'closingDebit', label: 'm14sClosingDebit' },
   { figure: 'closingCredit', label: 'm14sClosingCredit' },
 ];
-const dayBefore = (iso: string) => {
-  const day = new Date(`${iso}T00:00:00Z`);
-  day.setUTCDate(day.getUTCDate() - 1);
-  return day.toISOString().slice(0, 10);
-};
+const dayBefore = (iso: string) =>
+  jordanDayOf(
+    new Date(new Date(`${iso}T12:00:00Z`).getTime() - 86_400_000).toISOString(),
+  );
 
 /** MODULE 14 item 6 — the trial balance. Every figure opens the entries it was added up from. */
 export function TrialBalanceTab({
@@ -136,7 +136,12 @@ export function TrialBalanceTab({
 
   return (
     <div style={cfStackStyle}>
-      <ReportFilters years={years} value={range} onChange={onRange} />
+      <ReportFilters
+        years={years}
+        today={today}
+        value={range}
+        onChange={onRange}
+      />
       {hasClosing ? (
         <CheckRow
           checked={withClosing}
@@ -339,6 +344,7 @@ function CommissionBasisLines({ years }: { years: readonly YearBasis[] }) {
 
 export function IncomeStatementTab({
   years,
+  today,
   range,
   onRange,
 }: StatementTabProps) {
@@ -352,7 +358,12 @@ export function IncomeStatementTab({
   const filter: ReportFilter = { from, to, series, afterClosing: false };
   return (
     <div style={cfStackStyle}>
-      <ReportFilters years={years} value={range} onChange={onRange} />
+      <ReportFilters
+        years={years}
+        today={today}
+        value={range}
+        onChange={onRange}
+      />
       <Statement
         report="income-statement"
         filter={filter}
@@ -403,7 +414,13 @@ export function BalanceSheetTab({
   const filter: ReportFilter = { to: to ?? today, series };
   return (
     <div style={cfStackStyle}>
-      <ReportFilters years={years} value={range} onChange={onRange} untilOnly />
+      <ReportFilters
+        years={years}
+        today={today}
+        value={range}
+        onChange={onRange}
+        untilOnly
+      />
       <Statement
         report="balance-sheet"
         filter={{ to, series }}

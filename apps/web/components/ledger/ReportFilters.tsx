@@ -48,12 +48,14 @@ export const filterOf = (range: RangePick): ReportFilter => ({
 
 export function ReportFilters({
   years,
+  today,
   value,
   onChange,
   untilOnly = false,
   bothSeries = true,
 }: {
   years: readonly LedgerYear[];
+  today: string;
   value: RangePick;
   onChange: (next: RangePick) => void;
   /** A balance sheet stands on one day. */
@@ -66,7 +68,10 @@ export function ReportFilters({
     ? ''
     : (years.find(
         (y) =>
-          value.to === y.endsOn && (untilOnly || value.from === y.startsOn),
+          // An empty last day is «until today», which is the year that is running.
+          (value.to === y.endsOn ||
+            (value.to === '' && y.startsOn <= today && today <= y.endsOn)) &&
+          (untilOnly || value.from === y.startsOn),
       )?.id ?? '');
   return (
     <div style={cfStackStyle} data-testid="ledger-report-filters">

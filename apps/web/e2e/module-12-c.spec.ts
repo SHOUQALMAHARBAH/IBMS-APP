@@ -146,7 +146,11 @@ const SERVER_ERROR = {
 };
 const FORBIDDEN = {
   status: 403,
-  json: { code: 'PERMISSION_IS_NOT_HELD', statusCode: 403, message: 'Forbidden resource' },
+  json: {
+    code: 'PERMISSION_IS_NOT_HELD',
+    statusCode: 403,
+    message: 'Forbidden resource',
+  },
 };
 const refusal = (
   code: string,
@@ -219,6 +223,7 @@ function overview(part: Partial<SubmissionOverview> = {}): SubmissionOverview {
     finalAccountsMonths: {
       code: 'FINAL_ACCOUNTS_MONTHS',
       nameAr: 'مهلة تقديم الحسابات الختامية بالأشهر',
+      kind: 'MONTHS',
       value: 3,
       article: 'المادة 18/أ',
       instrument: null,
@@ -367,6 +372,7 @@ function idle(part: Partial<IdleLines> = {}): IdleLines {
     figure: {
       code: 'IDLE_LINE_MONTHS',
       nameAr: 'مدة عدم مزاولة فرع التأمين المرخَّص بالأشهر',
+      kind: 'MONTHS',
       value: 12,
       article: 'المادة 21/أ/10',
       instrument: null,
@@ -449,6 +455,7 @@ function violations(
     noticeFigure: {
       code: 'RENEWAL_NOTICE_DAYS',
       nameAr: 'أيام إشعار التجديد قبل انتهاء العقد',
+      kind: 'WORKING_DAYS',
       value: 30,
       article: 'المادة 15/ص',
       instrument: null,

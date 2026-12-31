@@ -198,7 +198,9 @@ export function LegalFigureLine({
     <p style={cfQuietStyle} data-testid={testId} data-figure={figure.code}>
       {t('m12cFigureLine', {
         الاسم: figure.nameAr,
-        الرقم: ltrIsolate(String(figure.value)),
+        الرقم: ltrIsolate(
+          `${String(figure.value)}${figure.kind === 'PERCENT' ? '%' : ''}`,
+        ),
       })}
       {figure.article ? (
         <>

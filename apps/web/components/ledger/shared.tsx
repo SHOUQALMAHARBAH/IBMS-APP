@@ -111,6 +111,12 @@ export function AccountLink({
 export const takesEntries = (a: Account): boolean =>
   a.retiredOn === null && !a.gathers;
 
+/** The ledger's wire names a company as the register does; a screen shows the one name of the reader's language. */
+export const ledgerInsurerName = (
+  i: { legalName: string; legalNameAr: string | null },
+  language: Language,
+) => insurerDisplayName({ name: i.legalName, nameAr: i.legalNameAr }, language);
+
 export function AccountField({
   accounts,
   label,
@@ -272,12 +278,7 @@ export function PartyLines({
       {insurer ? (
         <p>
           <Link href={reportHref('insurer', { insurer: insurer.id, series })}>
-            <bdi>
-              {insurerDisplayName(
-                { name: insurer.legalName, nameAr: insurer.legalNameAr },
-                language,
-              )}
-            </bdi>
+            <bdi>{ledgerInsurerName(insurer, language)}</bdi>
           </Link>
         </p>
       ) : null}

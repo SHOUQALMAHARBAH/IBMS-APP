@@ -213,7 +213,7 @@ export function RequestsTab({
                       data-decide={decision}
                     >
                       {t(
-                        decision === 'APPROVED' ? 'm14sApprove' : 'm14vRefuse',
+                        decision === 'APPROVED' ? 'm14sApprove' : 'm14sRefuse',
                       )}
                     </Button>
                   ))}
@@ -229,7 +229,7 @@ export function RequestsTab({
           writing
             ? 'm14sWriteEntry'
             : open?.decision === 'REFUSED'
-              ? 'm14vRefuse'
+              ? 'm14sRefuse'
               : 'm14sApprove',
         )}
         closeLabel={t('commonClose')}
@@ -270,7 +270,7 @@ export function RequestsTab({
                   t(
                     open.decision === 'APPROVED'
                       ? 'm14sApprovedDone'
-                      : 'm14vRefusedDone',
+                      : 'm14sRefusedDone',
                   ),
                 );
                 await reload();
@@ -359,7 +359,7 @@ function DecideForm({
           ) : null}
           {declares && combinedDutyTooShort(declared) ? null : (
             <PanelSubmit
-              label={t(refused ? 'm14vRefuse' : 'm14sApprove')}
+              label={t(refused ? 'm14sRefuse' : 'm14sApprove')}
               busy={busy}
               testId="ledger-decide-submit"
             />

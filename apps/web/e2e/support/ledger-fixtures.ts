@@ -408,6 +408,7 @@ export const equity: NetEquity = {
   figure: {
     code: 'NET_EQUITY_MIN_PERCENT',
     nameAr: 'الحد الأدنى لصافي حقوق الملكية من رأس المال المطلوب',
+    kind: 'PERCENT',
     value: 50,
     article: '21/أ/12',
     instrument: 'تعليمات ترخيص وسطاء التأمين رقم 9 لسنة 2026',

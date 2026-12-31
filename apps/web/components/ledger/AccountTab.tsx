@@ -73,7 +73,12 @@ export function AccountTab({
         onChange={setPicked}
         testId="ledger-account"
       />
-      <ReportFilters years={years} value={range} onChange={onRange} />
+      <ReportFilters
+        years={years}
+        today={today}
+        value={range}
+        onChange={onRange}
+      />
       {hasClosing ? (
         <CheckRow
           checked={withClosing}
