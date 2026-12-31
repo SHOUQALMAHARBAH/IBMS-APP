@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 777 |
-| distinct fields | 566 |
+| text controls on screens | 778 |
+| distinct fields | 567 |
 | decided `pick-list ✓` (done) | 192 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 372 |
+| decided `free text` | 373 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -344,6 +344,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m15pSrReason` | free text | /suspicion-reports | prose in the writer's own words: what the employee saw, and the officer's reason for filing a report without notifying the Unit (art. 15 asks for the reason, not for a category). |
 | `m16eCbjLine` | pick-list ✓ | components/employee/CbjBranches | already a pick-list, fed from data |
 | `m16oWinReason` | free text | components/staff/VacancyWindow | the declaration's reason: why the office goes on with an act while a post is vacant, in the words of whoever declares it (decision 126). A list would write the declaration for him. |
+| `m17TrArrivedAmount` | free text | components/gate/GateTransfers | the amount an insurance company found in its own bank account (owner decision 247/2): a figure copied from its bank's statement, which no list could hold. |
 | `m18bDpiaOfficerPaperJob` | free text | components/dpia/OfficerRow | the job of an officer from outside the office, copied off the paper he signed. He is not an employee, so none of the office's titles is his. |
 | `m18kFieldAnswer` | pick-list ✓ | components/renewal/RenewalRequestPanel | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `m18kFieldChannel` | pick-list ✓ | components/renewal/EndNoticePanel | already a pick-list, fed from data |

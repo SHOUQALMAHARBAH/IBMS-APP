@@ -153,6 +153,16 @@ export function DifferencesTab({
                   <bdi>{d.bankDescription}</bdi>
                 </p>
               ) : null}
+              {d.theirWords ? (
+                <p style={cfLineStyle} data-their-words="">
+                  {t('m17DiffTheirWords', { الكلام: d.theirWords })}
+                </p>
+              ) : null}
+              {d.insurerConfirmedLater ? (
+                <p style={cfQuietStyle} data-confirmed-later="">
+                  {t('m17DiffConfirmedLater')}
+                </p>
+              ) : null}
               {d.closedAt !== null ? (
                 <p style={cfQuietStyle} data-difference-reason="">
                   {t('m8DiffClosedBy', {

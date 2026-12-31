@@ -212,6 +212,6 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     FinancialReportRepository,
     ProfitabilityPolicyRepository,
   ],
-  exports: [InvoiceRepository, InvoiceService],
+  exports: [InvoiceRepository, InvoiceService, CollectionService],
 })
 export class FinanceModule {}

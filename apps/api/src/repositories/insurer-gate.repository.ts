@@ -282,6 +282,13 @@ export class InsurerGateRepository {
     });
   }
 
+  /** Transfers an office made to this company that it has not answered yet. */
+  countTransfersToAnswer(companyOrganizationId: string): Promise<number> {
+    return this.db.gateTransfer.count({
+      where: { companyOrganizationId, state: 'SENT' },
+    });
+  }
+
   /** Requests the company answered that the employee who SENT them has not opened since. */
   countAttentionForSender(
     officeOrganizationId: string,

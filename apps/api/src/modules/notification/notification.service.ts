@@ -279,6 +279,19 @@ export class NotificationService {
         });
       }
     }
+    if (granted.has('gate.receivable.record')) {
+      const transferred = await this.gate.countTransfersToAnswer(
+        user.organizationId,
+      );
+      if (transferred > 0) {
+        items.push({
+          kind: 'gate_transfer_new',
+          count: transferred,
+          severity: 'action',
+          href: '/company-gate?pane=transfers',
+        });
+      }
+    }
     const replies = await this.gate.countAttentionForSender(
       user.organizationId,
       user.id,

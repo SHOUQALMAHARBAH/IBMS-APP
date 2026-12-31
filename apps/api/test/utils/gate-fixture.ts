@@ -358,6 +358,18 @@ export async function removeGateFixture(
           conditions: null,
         },
       });
+      // Module 17: a transfer names no request, so it goes by its two organizations.
+      const ofOrganizations = {
+        where: {
+          OR: [
+            { officeOrganizationId: { in: ids } },
+            { companyOrganizationId: { in: ids } },
+          ],
+        },
+      };
+      await tx.gateTransferAnswer.deleteMany(ofOrganizations);
+      await tx.gateTransferLine.deleteMany(ofOrganizations);
+      await tx.gateTransfer.deleteMany(ofOrganizations);
       // Part 2's rows, from what hangs on a policy to the policy itself.
       const ofRequests = { where: { gateRequestId: { in: requestIds } } };
       await tx.companyReceipt.deleteMany({

@@ -1197,6 +1197,12 @@ _free(
     "decision 241/3). It is the bank's numbering: a closed set would be this product inventing it.",
     "m8RemReference",
 )
+# MODULE 17 — WHAT REACHED THE INSURER OF A TRANSFER (1 field, not a list).
+_free(
+    "the amount an insurance company found in its own bank account (owner decision 247/2): a figure "
+    "copied from its bank's statement, which no list could hold.",
+    "m17TrArrivedAmount",
+)
 # MODULE 8 — THE OTHER MONEY FORMS (4 fields, none a list).
 _free(
     "a figure or a number copied from the paper in the employee's hand: the amount on a cheque, on a "

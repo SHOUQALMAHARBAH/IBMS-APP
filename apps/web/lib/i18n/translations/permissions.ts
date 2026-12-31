@@ -502,7 +502,7 @@ export const PERMISSIONS = {
     'perm:gate.renewal-notice.send':
       'يقرأ حاملُها الوثائقَ التي أصدرتها شركته مرتّبة حسب يوم انتهائها، ويُرسل عن كل واحدة هل ترغب الشركة في التجديد، بقسطها وضريبتها ورسومها وشروطها. يصل ذلك إلى المكتب إشعاراً من شركة التأمين ولا يغيّر شيئاً وحده. لا تسمح بإصدار وثيقة.',
     'perm:gate.receivable.record':
-      'يسجّل حاملُها المبلغَ الذي وصل شركته من مكتب الوساطة عن وثيقة أصدرتها، بيومه ومرجعه، ويسحب ما سُجِّل خطأً بسبب مكتوب، ويرى ما بقي مفتوحاً على كل وثيقة. لا يرى المكتبُ ما يُسجَّل هنا. لا تسمح بإصدار وثيقة.',
+      'يسجّل حاملُها المبلغَ الذي وصل شركته من مكتب الوساطة عن وثيقة أصدرتها، بيومه ومرجعه، ويسحب ما سُجِّل خطأً بسبب مكتوب، ويرى ما بقي مفتوحاً على كل وثيقة. ويقرأ التحويلات التي أرسلتها المكاتب إلى شركته، فيؤكّد وصولها أو يكتب ما الفرق، ويصل جوابه إلى المكتب وحده. لا تسمح بإصدار وثيقة.',
     'perm:gate.company-profile.manage':
       'يعدّل حاملُها أيامَ راحة شركته الأسبوعية التي تُحسَب بها مواعيد ردّها، وعنوانَها وهاتفَها وبريدَها وموقعَها كما تقرؤها المكاتب التي تعمل معها. لا تسمح بتعديل اسم الشركة ولا ترخيصها ولا أنواع التأمين المرخَّصة لها.',
     'perm:insurer.company.link':
@@ -1146,7 +1146,7 @@ export const PERMISSIONS = {
     'perm:gate.renewal-notice.send':
       "The holder reads the policies their company issued by the day they end, and sends for each whether the company wishes to renew, with its premium, tax, fees and terms. The office receives it as the insurer's notice; by itself it changes nothing. It does not permit issuing a policy.",
     'perm:gate.receivable.record':
-      'The holder records an amount their company received from a brokerage office for a policy it issued, with its day and reference, withdraws one recorded by mistake with a written reason, and sees what is still open on each policy. The office does not see what is recorded here. It does not permit issuing a policy.',
+      'The holder records an amount their company received from a brokerage office for a policy it issued, with its day and reference, withdraws one recorded by mistake with a written reason, and sees what is still open on each policy. They read the transfers the offices made to their company and confirm each or write what differs; only that answer reaches the office. It does not permit issuing a policy.',
     'perm:gate.company-profile.manage':
       "The holder edits their company's weekly rest days, by which its answer times are counted, and the address, phone, e-mail and website the offices working with it read. It does not permit changing the company's name, its licence or its licensed lines.",
     'perm:insurer.read':

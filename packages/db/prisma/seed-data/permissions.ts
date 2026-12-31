@@ -909,7 +909,7 @@ const insuranceOperations: PermissionSeed[] = [
     module: "insurer-portal",
     scope: "INSURANCE_COMPANY",
     description:
-      "Record what this insurance company received from a brokerage office for a policy it issued, and withdraw an entry with a reason. Does not permit issuing a policy.",
+      "Record what this insurance company received from a brokerage office for a policy it issued, withdraw an entry with a reason, and confirm to an office that its transfer arrived or say what differs. Does not permit issuing a policy.",
     introducedAt: "2026-12-30",
     roles: [],
   },

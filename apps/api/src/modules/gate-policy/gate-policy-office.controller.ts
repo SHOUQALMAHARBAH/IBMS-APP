@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Post,
+  Query,
   Res,
   StreamableFile,
 } from '@nestjs/common';
@@ -13,8 +14,13 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { GateDocumentService } from '../insurer-gate/gate-document.service';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
-import { GateReasonDto, ReceivePolicyDto } from './dto/gate-policy.dto';
+import {
+  GateReasonDto,
+  ReceivePolicyDto,
+  TransfersQueryDto,
+} from './dto/gate-policy.dto';
 import { GateChangeService } from './gate-change.service';
+import { GateTransferService } from './gate-transfer.service';
 import { fileAnswer } from './gate-file-answer';
 import { GatePolicyOfficeService } from './gate-policy-office.service';
 
@@ -29,7 +35,18 @@ export class GatePolicyOfficeController {
     private readonly office: GatePolicyOfficeService,
     private readonly changes: GateChangeService,
     private readonly documents: GateDocumentService,
+    private readonly transfers: GateTransferService,
   ) {}
+
+  /** MODULE 17 — what each insurer of the portal said about the transfers made to it. */
+  @RequirePermissions('remittance.record')
+  @Get('transfers')
+  listTransfers(
+    @Query() query: TransfersQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.transfers.ofOffice(query, user);
+  }
 
   @RequirePermissions('rfq.read', 'rfq.insurer.update', 'policy.issue')
   @Get('rfq-insurers/:id/issuance')

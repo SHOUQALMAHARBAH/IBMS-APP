@@ -106,6 +106,7 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   GateChange: 'm19OiKindChange',
   GateDocument: 'm19OiKindDocument',
   GateRenewalNotice: 'm19OiKindRenewalNotice',
+  GateTransfer: 'm17KindTransfer',
   CompanyReceipt: 'm19OiKindReceipt',
   IncidentNotice: 'm11aKindIncidentNotice',
   InformationAsset: 'm11aKindInformationAsset',

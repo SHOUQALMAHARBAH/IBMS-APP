@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasAnyPermission, hasPermission } from '../../../lib/auth/permissions';
@@ -18,6 +18,7 @@ import {
   companyListPolicies,
   type CompanyIssuedPolicy,
 } from '../../../lib/gate/gate-policy-company-api';
+import { usePickedSinceArrival } from '../../../lib/navigation/arrival';
 import { ListPage } from '../../../components/templates';
 import {
   EmptyState,
@@ -27,16 +28,22 @@ import {
   Tabs,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
-import { OpenForUnsavedPaper } from '../../../components/paper/OfferedPapers';
 import { CompanyCardPane } from '../../../components/gate/CompanyCardPane';
 import { CompanyChanges } from '../../../components/gate/CompanyChanges';
 import { CompanyFiguresPane } from '../../../components/gate/CompanyFiguresPane';
 import { CompanyIssuedPolicies } from '../../../components/gate/CompanyIssuedPolicies';
 import { CompanyPolicyFigures } from '../../../components/gate/CompanyPolicyFigures';
+import { CompanyTransfers } from '../../../components/gate/GateTransfers';
 import { CompanyPricingModePane } from '../../../components/gate/CompanyPricingModePane';
 
 type Pane =
-  'requests' | 'policies' | 'changes' | 'figures' | 'pricing' | 'card';
+  | 'requests'
+  | 'policies'
+  | 'changes'
+  | 'transfers'
+  | 'figures'
+  | 'pricing'
+  | 'card';
 const ALL = '';
 
 /**
@@ -58,6 +65,14 @@ const ALL = '';
  * rates — «a reader who may not see a figure is not sent it»).
  */
 export default function CompanyGatePage() {
+  return (
+    <Suspense fallback={null}>
+      <CompanyGateScreen />
+    </Suspense>
+  );
+}
+
+function CompanyGateScreen() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const { language, t } = useLanguage();
@@ -87,7 +102,16 @@ export default function CompanyGatePage() {
       'gate.quotation.approve',
     ]);
 
-  const [pane, setPane] = useState<Pane>('requests');
+  // A bell's item opens the tab it speaks of, also on a screen that is open already.
+  const address = useSearchParams();
+  const [picked, setPane] = usePickedSinceArrival<Pane>();
+  const pane: Pane =
+    picked ??
+    (address.get('pane') === 'transfers'
+      ? 'transfers'
+      : address.get('pane') === 'changes'
+        ? 'changes'
+        : 'requests');
   const [rows, setRows] = useState<CompanyGateListRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [stage, setStage] = useState<string>(ALL);
@@ -194,6 +218,9 @@ export default function CompanyGatePage() {
           },
         ]
       : []),
+    ...(canReceive
+      ? [{ key: 'transfers', label: t('m17TrTab'), count: null }]
+      : []),
     ...(canFigures
       ? [{ key: 'figures', label: t('m19CoTabFigures'), count: null }]
       : []),
@@ -242,11 +269,6 @@ export default function CompanyGatePage() {
 
   return (
     <main style={pageStackStyle}>
-      <OpenForUnsavedPaper
-        onArrive={(address) => {
-          if (address.get('pane') === 'changes') setPane('changes');
-        }}
-      />
       {activePane === 'requests' ? (
         <ListPage
           title={t('m19CoTitle')}
@@ -335,16 +357,20 @@ export default function CompanyGatePage() {
             title={t(
               activePane === 'changes'
                 ? 'm19CiTabChanges'
-                : activePane === 'card'
-                  ? 'm19CiTabCard'
-                  : 'm19CoTitle',
+                : activePane === 'transfers'
+                  ? 'm17TrTab'
+                  : activePane === 'card'
+                    ? 'm19CiTabCard'
+                    : 'm19CoTitle',
             )}
             description={
               activePane === 'changes'
                 ? t('m19CiChangesDescription')
-                : activePane === 'card'
-                  ? t('m19CiCardIntro')
-                  : t('m19CoDescription')
+                : activePane === 'transfers'
+                  ? t('m17TrCompanyIntro')
+                  : activePane === 'card'
+                    ? t('m19CiCardIntro')
+                    : t('m19CoDescription')
             }
           />
           {strip}
@@ -382,6 +408,7 @@ export default function CompanyGatePage() {
               />
             )
           ) : null}
+          {activePane === 'transfers' ? <CompanyTransfers /> : null}
           {activePane === 'figures' ? (
             <>
               <CompanyFiguresPane />

@@ -435,6 +435,47 @@ export class RecordReceiptDto {
   reference?: string;
 }
 
+/** MODULE 17 — «it arrived», with its day; or what differs, with what reached the company. */
+export class AnswerTransferDto {
+  @IsIn(['ARRIVED', 'DIFFERS'])
+  answer!: 'ARRIVED' | 'DIFFERS';
+
+  @ValidateIf((o: AnswerTransferDto) => o.answer === 'ARRIVED')
+  @IsISO8601({ strict: true })
+  arrivedOn?: string;
+
+  /** Zero where nothing arrived. */
+  @ValidateIf((o: AnswerTransferDto) => o.answer === 'DIFFERS')
+  @Transform(trimIfString)
+  @Matches(MONEY_STRING)
+  arrivedAmount?: string;
+
+  @ValidateIf((o: AnswerTransferDto) => o.answer === 'DIFFERS')
+  @Transform(trimIfString)
+  @IsString()
+  @Length(DECLARATION_REASON_MIN_LENGTH, 1000)
+  note?: string;
+}
+
+export class TransfersQueryDto {
+  @IsOptional()
+  @IsIn(['SENT', 'CONFIRMED', 'DIFFERS'])
+  state?: 'SENT' | 'CONFIRMED' | 'DIFFERS';
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  page?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  pageSize?: number;
+}
+
 const CARD_LENGTHS = { address: 500, phone: 40, website: 300, email: 200 };
 
 /** What the offices read of the company, and its own weekly days off. Its name and licence are not here. */

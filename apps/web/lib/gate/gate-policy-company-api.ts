@@ -322,6 +322,8 @@ export interface CompanyReceipt {
   reference: string | null;
   withdrawnAt: string | null;
   withdrawnReason: string | null;
+  /** Written by the confirmation of a transfer: it is corrected there. */
+  withTransfer: boolean;
 }
 
 export interface CompanyRenewalNotice extends GateCover {

@@ -4581,32 +4581,38 @@ enum MoneyDifferenceKind {
   INSURER_OVERPAID
   /// An insurer paid the office less than its record says.
   INSURER_UNDERPAID
+  /// MODULE 17 (owner decision 247/2) — the insurer said, from its portal, that what reached it is not
+  /// what the office transferred.
+  INSURER_SAYS_IT_DIFFERS
 }
 
 /// ITEM 13 — EVERY DIFFERENCE IS SHOWN AND MARKED «يتطلب مراجعة», AND CLOSED ONLY BY A PERSON WITH A
 /// REASON. ⛔ Nothing is written off in silence: the database refuses a closed row without who,
 /// when and why, and refuses the figure being changed after it is written.
 model MoneyDifference {
-  id              String              @id @default(uuid())
-  organizationId  String              @default(dbgenerated())
-  organization    Organization        @relation(fields: [organizationId], references: [id])
-  kind            MoneyDifferenceKind
+  id                   String              @id @default(uuid())
+  organizationId       String              @default(dbgenerated())
+  organization         Organization        @relation(fields: [organizationId], references: [id])
+  kind                 MoneyDifferenceKind
   /// What the other side shows, what the office's record shows, and the first less the second.
-  theirAmount     Decimal             @db.Decimal(18, 3)
-  ourAmount       Decimal             @db.Decimal(18, 3)
-  difference      Decimal             @db.Decimal(18, 3)
-  insurerId       String?
-  insurer         Insurer?            @relation(fields: [insurerId], references: [id], onDelete: Restrict)
-  statementLineId String?
-  statementLine   TrustStatementLine? @relation(fields: [statementLineId], references: [id], onDelete: Restrict)
-  voucherId       String?
-  voucher         Voucher?            @relation(fields: [voucherId], references: [id], onDelete: Restrict)
-  raisedAt        DateTime            @default(now())
-  raisedByUserId  String?
-  closedAt        DateTime?
-  closedByUserId  String?
-  closedBy        User?               @relation("MoneyDifferenceClosedBy", fields: [closedByUserId], references: [id], onDelete: Restrict)
-  closeReason     String?
+  theirAmount          Decimal             @db.Decimal(18, 3)
+  ourAmount            Decimal             @db.Decimal(18, 3)
+  difference           Decimal             @db.Decimal(18, 3)
+  insurerId            String?
+  insurer              Insurer?            @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  statementLineId      String?
+  statementLine        TrustStatementLine? @relation(fields: [statementLineId], references: [id], onDelete: Restrict)
+  voucherId            String?
+  voucher              Voucher?            @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+  raisedAt             DateTime            @default(now())
+  raisedByUserId       String?
+  closedAt             DateTime?
+  closedByUserId       String?
+  closedBy             User?               @relation("MoneyDifferenceClosedBy", fields: [closedByUserId], references: [id], onDelete: Restrict)
+  closeReason          String?
+  /// The insurer's answer it came from, and its own words. ⛔ No relation: that row belongs to two.
+  gateTransferAnswerId String?             @unique
+  theirWords           String?
 
   @@index([organizationId, closedAt])
   @@index([insurerId])
@@ -12646,21 +12652,114 @@ model CompanyPolicyDraft {
 /// Money the company says it received from an office for one policy: what makes «still owed» its own
 /// figure. Never edited; a mistake is withdrawn with its reason and stays.
 model CompanyReceipt {
-  id                String       @id @default(uuid())
-  organizationId    String       @default(dbgenerated())
-  organization      Organization @relation(fields: [organizationId], references: [id])
-  gatePolicyId      String
-  amount            Decimal      @db.Decimal(18, 3)
-  receivedOn        DateTime     @db.Date
-  reference         String?
-  recordedByUserId  String
-  recordedAt        DateTime     @default(now())
-  withdrawnAt       DateTime?
-  withdrawnByUserId String?
-  withdrawnReason   String?
+  id                 String       @id @default(uuid())
+  organizationId     String       @default(dbgenerated())
+  organization       Organization @relation(fields: [organizationId], references: [id])
+  gatePolicyId       String
+  amount             Decimal      @db.Decimal(18, 3)
+  receivedOn         DateTime     @db.Date
+  reference          String?
+  recordedByUserId   String
+  recordedAt         DateTime     @default(now())
+  withdrawnAt        DateTime?
+  withdrawnByUserId  String?
+  withdrawnReason    String?
+  /// MODULE 17 (owner decision 247/2) — written by the company's own confirmation that a transfer arrived,
+  /// for this policy's part of it. Null where a person typed the receipt.
+  gateTransferLineId String?
 
   @@index([organizationId])
   @@index([gatePolicyId])
+  @@index([gateTransferLineId])
+}
+
+enum GateTransferState {
+  SENT
+  CONFIRMED
+  DIFFERS
+}
+
+/// MODULE 17 (owner decision 247/2) — A TRANSFER THE OFFICE MADE TO THIS COMPANY, as the company reads it:
+/// the amount, the reference, the day and what it covers. Written from the office's own numbered paper.
+/// ⛔ Nothing here says what a customer paid, what the office earns, or that another company exists.
+model GateTransfer {
+  id                    String            @id @default(uuid())
+  officeOrganizationId  String
+  companyOrganizationId String
+  /// The office's own paper. ⛔ Never selected on the company's side.
+  officeVoucherId       String            @unique
+  officeNameAr          String?
+  officeNameEn          String?
+  reference             String
+  transferredOn         DateTime          @db.Date
+  premium               Decimal           @db.Decimal(18, 3)
+  taxes                 Decimal           @db.Decimal(18, 3)
+  fees                  Decimal           @db.Decimal(18, 3)
+  total                 Decimal           @db.Decimal(18, 3)
+  sentAt                DateTime          @default(now())
+  /// What the company's LAST answer says. Moved by the company alone.
+  state                 GateTransferState @default(SENT)
+
+  lines   GateTransferLine[]
+  answers GateTransferAnswer[]
+
+  @@index([companyOrganizationId, state])
+  @@index([officeOrganizationId])
+}
+
+/// One instalment of one policy that the transfer covers, in its three parts.
+model GateTransferLine {
+  id                    String       @id @default(uuid())
+  officeOrganizationId  String
+  companyOrganizationId String
+  gateTransferId        String
+  gateTransfer          GateTransfer @relation(fields: [gateTransferId], references: [id], onDelete: Restrict)
+  /// The policy's number; for a debt older than this system, the old number the office wrote, or null.
+  policyNumber          String?
+  /// The portal's own policy, where this one was issued through it: its receipt is written on it.
+  gatePolicyId          String?
+  insuranceLineNameAr   String?
+  insuranceLineNameEn   String?
+  instalmentNumber      Int
+  instalmentCount       Int
+  premium               Decimal      @db.Decimal(18, 3)
+  taxes                 Decimal      @db.Decimal(18, 3)
+  fees                  Decimal      @db.Decimal(18, 3)
+  total                 Decimal      @db.Decimal(18, 3)
+
+  @@index([gateTransferId])
+  @@index([companyOrganizationId])
+  @@index([officeOrganizationId])
+}
+
+enum GateTransferAnswerKind {
+  ARRIVED
+  DIFFERS
+}
+
+/// What the company said about a transfer. Never edited: a second answer stands beside the first, and the
+/// last one is what holds.
+model GateTransferAnswer {
+  id                    String                 @id @default(uuid())
+  officeOrganizationId  String
+  companyOrganizationId String
+  gateTransferId        String
+  gateTransfer          GateTransfer           @relation(fields: [gateTransferId], references: [id], onDelete: Restrict)
+  kind                  GateTransferAnswerKind
+  /// The day it arrived; set exactly when it did.
+  arrivedOn             DateTime?              @db.Date
+  /// What reached the company, and what differs in its own words. Both on a difference, neither otherwise.
+  arrivedAmount         Decimal?               @db.Decimal(18, 3)
+  note                  String?
+  answeredAt            DateTime               @default(now())
+  answeredByUserId      String
+  answeredByName        String?
+  /// Stamped by the OFFICE side once the answer is on its own records.
+  landedAt              DateTime?
+
+  @@index([gateTransferId, answeredAt])
+  @@index([companyOrganizationId])
+  @@index([officeOrganizationId])
 }
 
 /// 🔴 MODULE 19 PART 0 ITEM 5 — a mistyped receipt date, or a mistyped company answer, is

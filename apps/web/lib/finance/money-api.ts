@@ -247,6 +247,9 @@ export interface MoneyDifference {
   bookedOn: string | null;
   bankReference: string | null;
   bankDescription: string | null;
+  /** What the insurer wrote on its portal, and whether it confirmed the transfer since. */
+  theirWords: string | null;
+  insurerConfirmedLater: boolean;
   raisedAt: string;
   closedAt: string | null;
   closedByName: string | null;

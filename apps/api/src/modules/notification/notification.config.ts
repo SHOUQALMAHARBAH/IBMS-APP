@@ -169,6 +169,8 @@ export const NOTIFICATION_KINDS = [
    */
   'gate_request_new',
   'gate_reply_received',
+  /** MODULE 17 — an insurance company's: a transfer an office made to it, waiting for its answer. */
+  'gate_transfer_new',
   // MODULE 3 item 11: refused rows of a customer import that nobody corrected or dropped yet.
   'import_rows_refused',
   // MODULE 4 item 7: a mandate link closed after five wrong answers, its request still waiting.

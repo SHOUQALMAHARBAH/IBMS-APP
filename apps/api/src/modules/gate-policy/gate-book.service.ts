@@ -89,6 +89,7 @@ export class GateBookService {
           reference: r.reference,
           withdrawnAt: r.withdrawnAt,
           withdrawnReason: r.withdrawnReason,
+          withTransfer: r.gateTransferLineId !== null,
         })),
       };
     });
@@ -160,6 +161,14 @@ export class GateBookService {
     await this.company.company(actor);
     const receipt = await this.policies.receipt(id);
     if (receipt === null) throw new NotFoundException('Receipt not found');
+    if (receipt.gateTransferLineId !== null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'GATE_RECEIPT_CAME_WITH_A_TRANSFER',
+          'This amount was written when the transfer was confirmed. Correct it on the transfer.',
+        ),
+      );
+    }
     const { count } = await this.policies.withdrawReceipt(id, actor.id, reason);
     if (count === 0) {
       throw new ConflictException(

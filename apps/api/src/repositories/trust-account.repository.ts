@@ -699,6 +699,24 @@ export class TrustAccountRepository {
     return { rows, total, open };
   }
 
+  /**
+   * MODULE 17 (owner decision 247/2) — of the answers these differences came from, those whose insurer
+   * confirmed the transfer afterwards. It closes nothing: a person reads it and closes.
+   */
+  async confirmedAfterwards(
+    gateTransferAnswerIds: readonly string[],
+  ): Promise<Set<string>> {
+    if (gateTransferAnswerIds.length === 0) return new Set();
+    const rows = await this.prisma.client.gateTransferAnswer.findMany({
+      where: {
+        id: { in: [...gateTransferAnswerIds] },
+        gateTransfer: { state: 'CONFIRMED' },
+      },
+      select: { id: true },
+    });
+    return new Set(rows.map((r) => r.id));
+  }
+
   findDifference(id: string): Promise<DifferenceRow | null> {
     return this.prisma.client.moneyDifference.findUnique({
       where: { id },
@@ -750,7 +768,9 @@ export function writeDifference(
     insurerId?: string | null;
     statementLineId?: string | null;
     voucherId?: string | null;
-    raisedByUserId: string;
+    raisedByUserId: string | null;
+    gateTransferAnswerId?: string;
+    theirWords?: string | null;
   },
 ): Promise<MoneyDifference> {
   return tx.moneyDifference.create({

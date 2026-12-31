@@ -179,6 +179,8 @@ export function CompanyIssuedPolicies({
                 {receipt.reference ? <Ltr>{receipt.reference}</Ltr> : null}
                 {receipt.withdrawnAt ? (
                   <Badge>{t('m19CiWithdrawn')}</Badge>
+                ) : receipt.withTransfer ? (
+                  <Badge>{t('m17TrWithTransfer')}</Badge>
                 ) : canReceive ? (
                   <Button
                     variant="ghost"

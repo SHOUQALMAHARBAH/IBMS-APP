@@ -78,6 +78,8 @@ export const difference: MoneyDifference = {
   bookedOn: '2026-12-20',
   bankReference: 'BNK-200',
   bankDescription: 'حوالة واردة',
+  theirWords: null,
+  insurerConfirmedLater: false,
   raisedAt: '2026-12-21T08:00:00.000Z',
   closedAt: null,
   closedByName: null,

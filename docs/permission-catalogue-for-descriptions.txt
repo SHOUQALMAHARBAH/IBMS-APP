@@ -1030,7 +1030,7 @@ MODULE: insurer-portal   —   بوابة شركة التأمين   (12 codes)
   [toggle]  gate.receivable.record
       gate.receivable.record
           en: Record what this insurance company received from a brokerage office for a policy it issued, and withdraw an entry with a reason. Does not permit issuing a policy.
-          ar: يسجّل حاملُها المبلغَ الذي وصل شركته من مكتب الوساطة عن وثيقة أصدرتها، بيومه ومرجعه، ويسحب ما سُجِّل خطأً بسبب مكتوب، ويرى ما بقي مفتوحاً على كل وثيقة. لا يرى المكتبُ ما يُسجَّل هنا. لا تسمح بإصدار وثيقة.
+          ar: يسجّل حاملُها المبلغَ الذي وصل شركته من مكتب الوساطة عن وثيقة أصدرتها، بيومه ومرجعه، ويسحب ما سُجِّل خطأً بسبب مكتوب، ويرى ما بقي مفتوحاً على كل وثيقة. ويقرأ التحويلات التي أرسلتها المكاتب إلى شركته، فيؤكّد وصولها أو يكتب ما الفرق، ويصل جوابه إلى المكتب وحده. لا تسمح بإصدار وثيقة.
   [toggle]  gate.renewal-notice.send
       gate.renewal-notice.send
           en: Send a brokerage office this insurance company's notice of whether it wishes to renew a policy it issued, with its terms. Does not permit issuing a policy.

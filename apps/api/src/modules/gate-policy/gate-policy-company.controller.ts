@@ -5,6 +5,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   Res,
   StreamableFile,
 } from '@nestjs/common';
@@ -16,6 +17,7 @@ import { GateDocumentService } from '../insurer-gate/gate-document.service';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import {
   AnswerChangeDto,
+  AnswerTransferDto,
   CompanyCardDto,
   GateReasonDto,
   IssuePolicyDto,
@@ -23,10 +25,12 @@ import {
   RenewalNoticeDto,
   SavePolicyDraftDto,
   SendAgainDto,
+  TransfersQueryDto,
 } from './dto/gate-policy.dto';
 import { GateBookService } from './gate-book.service';
 import { GateChangeService } from './gate-change.service';
 import { GateIssueService } from './gate-issue.service';
+import { GateTransferService } from './gate-transfer.service';
 import { fileAnswer } from './gate-file-answer';
 
 /**
@@ -41,6 +45,7 @@ export class GatePolicyCompanyController {
     private readonly changes: GateChangeService,
     private readonly book: GateBookService,
     private readonly documents: GateDocumentService,
+    private readonly transfers: GateTransferService,
   ) {}
 
   @RequirePermissions('gate.policy.issue', 'gate.request.read')
@@ -150,6 +155,26 @@ export class GatePolicyCompanyController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.book.withdrawReceipt(id, dto.reason, user);
+  }
+
+  /** MODULE 17 — the transfers an office made to this company. */
+  @RequirePermissions('gate.receivable.record')
+  @Get('transfers')
+  listTransfers(
+    @Query() query: TransfersQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.transfers.ofCompany(query, user);
+  }
+
+  @RequirePermissions('gate.receivable.record')
+  @Post('transfers/:id/answer')
+  answerTransfer(
+    @Param('id') id: string,
+    @Body() dto: AnswerTransferDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.transfers.answer(id, dto, user);
   }
 
   @RequirePermissions('gate.figures.read')

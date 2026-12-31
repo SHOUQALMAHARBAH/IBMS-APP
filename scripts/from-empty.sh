@@ -447,9 +447,10 @@ check "tenant-scoped tables found at all (the floor above is otherwise vacuous)"
 # must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant
 # table — and the count is pinned, so another cannot arrive without this line moving.
 # 6 -> 11 (PART 2): `GatePolicy`, `GateDelivery`, `GateDocument`, `GateChange`, `GateRenewalNotice`.
-check "two-party gate tables with RLS ENABLEd, FORCEd and a policy" 11 \
+# 11 -> 14 (MODULE 17, OWNER DECISION 247/2): `GateTransfer`, `GateTransferLine`, `GateTransferAnswer`.
+check "two-party gate tables with RLS ENABLEd, FORCEd and a policy" 14 \
   "$(psql_scratch 'SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = '"'"'public'"'"' WHERE c.relkind = '"'"'r'"'"' AND c.relrowsecurity AND c.relforcerowsecurity AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid) AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = '"'"'officeOrganizationId'"'"' AND NOT a.attisdropped) AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = '"'"'companyOrganizationId'"'"' AND NOT a.attisdropped)')"
-check "two-party gate tables found at all" 11 \
+check "two-party gate tables found at all" 14 \
   "$(psql_scratch 'SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = '"'"'public'"'"' WHERE c.relkind = '"'"'r'"'"' AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = '"'"'officeOrganizationId'"'"' AND NOT a.attisdropped) AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = '"'"'companyOrganizationId'"'"' AND NOT a.attisdropped)')"
 check "the one-provider partial unique still carries its WHERE" 1 \
   "$(psql_scratch 'SELECT count(*) FROM pg_indexes WHERE indexname = '"'"'Organization_one_provider'"'"' AND indexdef ILIKE '"'"'%WHERE%'"'"'')"

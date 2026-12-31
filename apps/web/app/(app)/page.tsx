@@ -193,6 +193,7 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   mandate_link_closed: 'm4HomeActLinkClosed',
   gate_request_new: 'homeActGateRequestNew',
   gate_reply_received: 'homeActGateReplyReceived',
+  gate_transfer_new: 'homeActGateTransferNew',
   suspicion_report_new: 'homeActSuspicionReportNew',
   staff_acts_after_term: 'm16oHomeActAfterTerm',
   erasure_waiting: 'm11HomeActErasureWaiting',

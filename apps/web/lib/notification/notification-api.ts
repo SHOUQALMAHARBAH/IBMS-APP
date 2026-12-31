@@ -45,6 +45,8 @@ export const NOTIFICATION_KINDS = [
    * the office employee who sent a request, something came back (owner decision 212/أ). */
   'gate_request_new',
   'gate_reply_received',
+  /* MODULE 17 — an insurance company's: a transfer made to it, waiting for its answer. */
+  'gate_transfer_new',
   /* MODULE 3 ITEM 11 — refused import rows nobody corrected or dropped yet. */
   'import_rows_refused',
   /* MODULE 4 ITEM 7 — a mandate link closed after five wrong answers. */
@@ -205,6 +207,7 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   // MODULE 19 ITEM 10 — the portal's two notices.
   gate_request_new: 'notifGateRequestNew',
   gate_reply_received: 'notifGateReplyReceived',
+  gate_transfer_new: 'notifGateTransferNew',
   import_rows_refused: 'notifImportRowsRefused',
   mandate_link_closed: 'm4NotifLinkClosed',
   // MODULE 15 ITEM 13 — a count of undecided suspicion reports, for the notification officer.
