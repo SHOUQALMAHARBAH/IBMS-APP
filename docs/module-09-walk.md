@@ -158,3 +158,26 @@ each with a test; the last is question 28.
 | one line of the bank that is a returned cheque and a receipt together marked both as returned | each keeps what it is |
 | a premium set against the commission, and then paid by the customer, was listed for the insurer with no word that he had it | the row says so (question 17) |
 | a settlement the insurer never pays can be neither closed nor taken back | question 28 |
+
+## What was NOT built, and why — 2026-12-31
+
+| what | why |
+|---|---|
+| commission on an endorsement that increases the premium | question 12: it has no invoice of its own yet, so nothing says when the customer paid it |
+| any connection to the national invoicing system | ordered so (244/6): the office issues the invoice itself and records its number, its day and its file |
+| a rate of tax or an exemption on the screen | ordered so: no instrument is held |
+| taking back a settlement the insurer never pays | question 28 |
+| turning a premium that was set against the commission, and paid by the customer after, into the office's own money | question 17: the row says it and a person decides |
+| cancelling a voucher | question 26: a returned one has its opposite, and nothing cancels a number |
+| sharing the commission between two brokers | module 13 part 2; the split percentages still compute nothing |
+| the suspended licence, the life annuity's free look and an agreed shorter period in a live act | each needs a state that would hold up every other act of the walk; they are proved on a real database in `module-9-commission-ledger.e2e-spec.ts` |
+
+## Screens and states — 2026-12-31
+
+Loading, empty with its next step, error in Arabic, refused with the permission's name, and two hundred rows, at
+1440 and 390: `apps/web/e2e/module-9-commission.spec.ts` and `module-9-left-from-module-8.spec.ts`. The pictures
+of the live system at both widths are in `docs/screens/module-09/`, written only under `MODULE_09_PICTURES=1`.
+
+## Questions
+
+[`questions-for-owner-module-09.md`](questions-for-owner-module-09.md) — thirty, each with the default that is built.
