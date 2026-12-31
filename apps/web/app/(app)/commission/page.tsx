@@ -2,6 +2,7 @@
 
 import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { cfStackStyle } from '../../../components/claim/claim-follow.styles';
 import { AwaitingRateTab } from '../../../components/commission/AwaitingRateTab';
 import { InsurersOwingTab } from '../../../components/commission/InsurersOwingTab';
 import { LedgerTab } from '../../../components/commission/LedgerTab';
@@ -115,40 +116,42 @@ function CommissionScreen() {
         tabStripLabel={t('m9cNav')}
         data-testid="commission-page"
       >
-        {tab === 'waiting' || tab === 'rates' ? null : (
-          <BookSwitch
-            value={series}
-            onChange={(next) => setPicked({ tab, series: next })}
-          />
-        )}
-        {tab === 'statement' ? (
-          <InsurersOwingTab series={series} />
-        ) : tab === 'settlements' ? (
-          <SettlementsTab
-            key={filter ?? 'all'}
-            series={series}
-            canPrepare={hasPermission(user, 'commission.reconcile')}
-            startWith={filter ?? 'all'}
-          />
-        ) : tab === 'ledger' ? (
-          <LedgerTab series={series} />
-        ) : tab === 'waiting' ? (
-          <AwaitingRateTab
-            onRecordRate={
-              canManageRates
-                ? () => setPicked({ tab: 'rates', series, rateForm: true })
-                : undefined
-            }
-          />
-        ) : (
-          <RatesTab
-            canManage={canManageRates}
-            opened={picked?.rateForm === true}
-            onOpened={(rateForm) =>
-              setPicked({ tab: 'rates', series, rateForm })
-            }
-          />
-        )}
+        <div style={cfStackStyle}>
+          {tab === 'waiting' || tab === 'rates' ? null : (
+            <BookSwitch
+              value={series}
+              onChange={(next) => setPicked({ tab, series: next })}
+            />
+          )}
+          {tab === 'statement' ? (
+            <InsurersOwingTab series={series} />
+          ) : tab === 'settlements' ? (
+            <SettlementsTab
+              key={filter ?? 'all'}
+              series={series}
+              canPrepare={hasPermission(user, 'commission.reconcile')}
+              startWith={filter ?? 'all'}
+            />
+          ) : tab === 'ledger' ? (
+            <LedgerTab series={series} />
+          ) : tab === 'waiting' ? (
+            <AwaitingRateTab
+              onRecordRate={
+                canManageRates
+                  ? () => setPicked({ tab: 'rates', series, rateForm: true })
+                  : undefined
+              }
+            />
+          ) : (
+            <RatesTab
+              canManage={canManageRates}
+              opened={picked?.rateForm === true}
+              onOpened={(rateForm) =>
+                setPicked({ tab: 'rates', series, rateForm })
+              }
+            />
+          )}
+        </div>
       </SettingsPage>
     </main>
   );

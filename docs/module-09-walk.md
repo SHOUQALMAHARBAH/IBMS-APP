@@ -129,3 +129,32 @@ Frozen before the change in `apps/api/src/modules/commission/commission-figures-
 | what the insurers owe today | all 62,342.940 | 30,583.971 | a commission is owed when the customer has paid; the rest waits for his instalments |
 
 The nine and the fourteen are named one by one in `commission-figures-now.spec.ts` beside it.
+
+⚠️ The demo data holds two policies of life insurance and no commission on them, so the life ledger is empty
+there until a rate is recorded; the live act fills it.
+
+## What the live acts and the pictures found — 2026-12-31
+
+| what | what was done |
+|---|---|
+| 🔴 a rate recorded under its line's name could not be changed from the screen: the screen sends the line's code, the two were read as two lines, and the employee was told to try again | the pair is found by the line itself, with a test |
+| 🔴 finance alone holds the override and the calculation, and their only form stood on the opportunity's page, which finance may not open | both are on the invoice and on the policy |
+| 🔴 an old balance with no policy could be set against the commission and would have reached no settlement | refused by name |
+| the statement folded a reversal into its line and did not say so | the line says «بعد تصحيح مقداره … بملحق أو تعديل» |
+| the settlement's lines were cut inside the side panel; the insurer's English name stood in the Arabic rate form; the main acts looked secondary | repaired |
+
+## What the independent review found — 2026-12-31
+
+A second reader went through the money paths after every run was green, and found eight. Seven are repaired,
+each with a test; the last is question 28.
+
+| what | what was done |
+|---|---|
+| 🔴 an invoice whose premium had been set against the commission could be cancelled and raised again: the commission would have been earned twice | refused, as for any invoice with money on it; and a line of an instalment that is no longer there comes to zero |
+| 🔴 a policy the company corrected, with another day of issue or premium, kept the commission of the old one | the commission follows what the policy says now |
+| 🔴 a commission paid before this ledger lost its payment when the policy was cancelled later, and nothing asked the money back | the payment stays, and what is given back is a line of its own that the next settlement takes off |
+| 🔴 a customer whose money came back with a returned cheque read as a former one while the office still held it | that money keeps his file open |
+| a debt closed with a part of it paid earned nothing where the agreement gives the whole on the first instalment | it earns the share of what he paid |
+| one line of the bank that is a returned cheque and a receipt together marked both as returned | each keeps what it is |
+| a premium set against the commission, and then paid by the customer, was listed for the insurer with no word that he had it | the row says so (question 17) |
+| a settlement the insurer never pays can be neither closed nor taken back | question 28 |

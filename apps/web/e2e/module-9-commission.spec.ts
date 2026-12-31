@@ -324,6 +324,22 @@ test('without a code the statement names what is missing', async ({ page }) => {
   await expect(page.getByTestId('commission-refused')).toBeVisible();
 });
 
+test('nothing earned yet: the way to the invoices is offered to whoever may open them, and to nobody else', async ({
+  page,
+}) => {
+  const none = { ...owing, items: [], total: 0 };
+  for (const [codes, links] of [
+    [[...FINANCE, 'client-accounting.read'], 1],
+    [['financial-report.view'], 0],
+  ] as const) {
+    await serve(page, { '/commission/statement': none }, [...codes]);
+    await page.goto('/commission');
+    const empty = page.getByTestId('commission-owing-empty');
+    await expect(empty).toBeVisible();
+    await expect(empty.getByRole('link')).toHaveCount(links);
+  }
+});
+
 test('200 movements at 390: 25 at a time, and nothing slides sideways', async ({
   page,
 }) => {

@@ -6,6 +6,8 @@ import {
   listInsurersOwing,
   type StatementTotals,
 } from '../../lib/commission/commission-ledger-api';
+import { useAuth } from '../../lib/auth/auth-context';
+import { hasPermission } from '../../lib/auth/permissions';
 import type { NumberSeries } from '../../lib/finance/money-api';
 import { formatDate, formatMoney, formatNumber } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -91,6 +93,7 @@ export function StatementFigures({ totals }: { totals: StatementTotals }) {
 
 /** MODULE 9 item 7 — what each insurer owes the office and how late it is, the latest one first. */
 export function InsurersOwingTab({ series }: { series: NumberSeries }) {
+  const { user } = useAuth();
   const { t, language } = useLanguage();
   const nameOf = useInsurerName();
   const fetcher = useCallback(() => listInsurersOwing(series), [series]);
@@ -108,7 +111,11 @@ export function InsurersOwingTab({ series }: { series: NumberSeries }) {
       <EmptyState
         title={t('m9cStatementEmpty')}
         description={t('m9cStatementEmptyNext')}
-        action={<Link href="/invoices">{t('m9cOpenInvoices')}</Link>}
+        action={
+          hasPermission(user, 'client-accounting.read') ? (
+            <Link href="/invoices">{t('m9cOpenInvoices')}</Link>
+          ) : undefined
+        }
         data-testid="commission-owing-empty"
       />
     );
