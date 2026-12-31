@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Prisma } from '@ibms/db';
 import { AuditService } from '../audit/audit.service';
-import { parseHistoricalInstant } from '../../common/historical-instant.util';
+import { reportDay } from './money-day';
 import { ClientAccountingService } from './client-accounting.service';
 import { InsurerAccountingService } from './insurer-accounting.service';
 import { FinancialReportRepository } from '../../repositories/financial-report.repository';
@@ -64,16 +64,7 @@ export class FinancialReportService {
     // (rather than the raw / possibly-omitted input), so all three parse the
     // identical string — no drift if the request straddles UTC midnight with
     // `asOf` omitted.
-    const asOfRaw = query.asOf
-      ? parseHistoricalInstant(query.asOf, 'asOf')
-      : new Date();
-    const asOfMidnight = new Date(
-      Date.UTC(
-        asOfRaw.getUTCFullYear(),
-        asOfRaw.getUTCMonth(),
-        asOfRaw.getUTCDate(),
-      ),
-    );
+    const asOfMidnight = reportDay(query.asOf);
     const asOf = asOfMidnight.toISOString();
     const asOfDate = asOf.slice(0, 10);
 

@@ -10,7 +10,7 @@ import {
   ANALYTICS_POLICY_LIMIT,
   LossRatioRepository,
 } from '../../repositories/loss-ratio.repository';
-import { parseHistoricalInstant } from '../../common/historical-instant.util';
+import { reportDay } from '../finance/money-day';
 import {
   buildClaimsDashboardSummary,
   type ClaimsDashboardSummary,
@@ -18,12 +18,6 @@ import {
 import type { ClaimsDashboardQueryDto } from './dto/claims-dashboard-query.dto';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function utcMidnight(d: Date): Date {
-  return new Date(
-    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
-  );
-}
 
 @Injectable()
 export class ClaimsDashboardService {
@@ -39,11 +33,7 @@ export class ClaimsDashboardService {
     query: ClaimsDashboardQueryDto,
     actorUserId: string,
   ): Promise<ClaimsDashboardSummary> {
-    const now = new Date();
-    const asOfRaw = query.asOf
-      ? parseHistoricalInstant(query.asOf, 'asOf')
-      : now;
-    const asOf = utcMidnight(asOfRaw);
+    const asOf = reportDay(query.asOf);
     const createdBefore = new Date(asOf.getTime() + DAY_MS);
 
     const ownerUserIds = query.branchId
@@ -74,7 +64,7 @@ export class ClaimsDashboardService {
     }
 
     const summary = buildClaimsDashboardSummary({
-      now,
+      now: new Date(),
       asOf,
       closedClaimsCount,
       openClaims,

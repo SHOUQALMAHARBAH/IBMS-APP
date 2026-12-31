@@ -163,6 +163,7 @@ Found by using the running system, by the machine's checks and by the runs, and 
 | R26 | a premium he paid to the insurer in parts (244/4) stood on the statement as its first part alone | every part, with its day; the same file |
 | R27 | the receipt, the voucher and the notice were saved as «voucher» and «cheque-notice-…» | «سند 2026-4» and «إشعار استلام شيك …» |
 | R28 | 🔴 the live act of R24, on the demo: the transfer said «رجع شيكه» and the company's policy went on saying the money was received. The demo's companies had no system account (R1), and the taking back passed over that in silence | the seed and the top-up give them one, and the taking back is never passed over in silence; `gate-transfer.service.spec.ts` |
+| R29 | 🔴 on `main` too: from midnight to three in the morning in Jordan the insurer accounts, the customers' balances, the financial report and the two dashboards read «today» in universal time, so a transfer just sent to an insurer was still shown as owed to it, and today's own date was refused | they read the office's own day (`reportDay`); `report-day.spec.ts`. ⚠️ Six other places still read the universal day (a risk review, a company's registration date, a quotation's last day, an invoice's due date, the default day of a commission rate, two rows of the home page): not this module's, named in the report |
 
 ## The full walk (left 7) — 2026-12-31
 

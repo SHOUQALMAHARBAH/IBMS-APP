@@ -10,6 +10,8 @@ import type {
   CommissionRollupEntryRow,
   ProfitabilityPolicyRow,
 } from './finance.config';
+import { isoDay } from './money-day';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 const d = (v: string) => new Prisma.Decimal(v);
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -172,19 +174,14 @@ describe('FinancialReportService.summary (Process 40)', () => {
 
   it('defaults asOf to today (UTC midnight) when none is given', async () => {
     const { service } = makeService();
-    const before = Date.now();
     const s = await service.summary({}, 'fin-1');
-    const todayMidnight = Date.UTC(
-      new Date(before).getUTCFullYear(),
-      new Date(before).getUTCMonth(),
-      new Date(before).getUTCDate(),
-    );
+    const todayMidnight = todayInJordan().getTime();
     expect(s.asOf).toBe(new Date(todayMidnight).toISOString());
   });
 
   it('422s a future asOf', async () => {
     const { service } = makeService();
-    const tomorrow = new Date(Date.now() + DAY_MS).toISOString().slice(0, 10);
+    const tomorrow = isoDay(new Date(todayInJordan().getTime() + DAY_MS));
     await expect(service.summary({ asOf: tomorrow }, 'fin-1')).rejects.toThrow(
       /future/i,
     );

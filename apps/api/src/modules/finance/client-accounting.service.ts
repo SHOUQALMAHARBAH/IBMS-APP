@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InvoiceRepository } from '../../repositories/invoice.repository';
-import { parseHistoricalInstant } from '../../common/historical-instant.util';
+import { reportDay } from './money-day';
 import {
   AR_AGEING_INVOICE_LIMIT,
   buildReceivablesAgeing,
@@ -50,16 +50,7 @@ export class ClientAccountingService {
     // `asOf` is the ageing reference date — a bare calendar date (the DTO's
     // @Matches keeps it `YYYY-MM-DD`), today or earlier. `parseHistoricalInstant`
     // gives UTC-midnight + the past-only guard in one; absent, default to now.
-    const asOfRaw = query.asOf
-      ? parseHistoricalInstant(query.asOf, 'asOf')
-      : new Date();
-    const asOfMidnight = new Date(
-      Date.UTC(
-        asOfRaw.getUTCFullYear(),
-        asOfRaw.getUTCMonth(),
-        asOfRaw.getUTCDate(),
-      ),
-    );
+    const asOfMidnight = reportDay(query.asOf);
     // Load everything outstanding "as at end of the reference day" — the day
     // after `asOf` at UTC midnight is the exclusive upper bound on both an
     // invoice's `createdAt` and any receipt's `receivedAt`.
