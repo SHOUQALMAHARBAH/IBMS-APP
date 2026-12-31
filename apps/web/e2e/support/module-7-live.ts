@@ -155,8 +155,6 @@ export async function aPolicyToIssue(
  * From an opportunity to a policy the customer agreed to: three companies asked, one of them answers,
  * it is recommended and accepted. MODULE 18 — a renewal opportunity goes the same way as a new one.
  */
-export const WITH_NO_RATE_YET = 'Commission act';
-
 export async function throughAnOpportunity(
   customer: LiveCompany,
   opportunityId: string,
@@ -164,15 +162,25 @@ export async function throughAnOpportunity(
   dates: { inceptionDate: string; expiryDate: string },
   market: LiveMarket = {},
 ): Promise<PlacedPolicy> {
-  const offered = await read<{ id: string; name: string }[]>(
+  const offered = await read<{ id: string }[]>(
     'placement',
     '/rfqs/selectable-insurers',
   );
-  // Module 9's acts make companies with no rate yet: chosen by them alone, never by an act that needs a rate.
-  const others = offered
-    .filter((insurer) => !insurer.name.startsWith(WITH_NO_RATE_YET))
-    .map((insurer) => insurer.id)
-    .sort();
+  // The company that answers is one with a rate for this line: other acts leave companies with none.
+  const rated = new Set(
+    (
+      await read<
+        { insurerId: string; insuranceLine: string; isOpen: boolean }[]
+      >('finance', '/commission/agreements')
+    )
+      .filter((r) => r.isOpen && r.insuranceLine === (market.line ?? PROPERTY))
+      .map((r) => r.insurerId),
+  );
+  const ids = offered.map((insurer) => insurer.id).sort();
+  const others = [
+    ...ids.filter((id) => rated.has(id)),
+    ...ids.filter((id) => !rated.has(id)),
+  ];
   const three = [
     ...(market.insurerId ? [market.insurerId] : []),
     ...others.filter((id) => id !== market.insurerId),
