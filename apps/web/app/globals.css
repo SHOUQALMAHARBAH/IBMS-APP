@@ -995,6 +995,15 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
   }
 }
 
+/* A BOARD'S FIGURES AND CARDS STAND ONE UNDER THE OTHER ON A PHONE — module 9, met on the pictures of the
+   performance board: four figures in 346 pixels were cut to their last three digits («390», «634»). */
+@media (max-width: 720px) {
+  [data-dash-kpis],
+  [data-dash-row] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
 /*
  * AND A RECORD'S ACT GOES UNDER ITS NAME ON A PHONE — module 3, met on the import's report: the
  * head is three tracks, and at 390 the third one was drawn outside the window.

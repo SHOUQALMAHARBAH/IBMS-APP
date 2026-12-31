@@ -15,7 +15,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Table, Td, Th, Tr } from '../ui/Table';
 import { PrintVoucherButton } from './MoneyPaperButtons';
-import { cardLinesStyle, quietLineStyle } from './invoice.styles';
+import { cardLinesStyle, quietBlockStyle } from './invoice.styles';
 
 /** The invoice's instalments with their three dates, and every movement of money with its two sides. */
 /** What the customer may still have paid the insurer himself of an instalment. */
@@ -81,7 +81,7 @@ export function InvoiceMoneyCards({
                   {n.paidDirect.map((d, i) => (
                     <span
                       key={i}
-                      style={quietLineStyle}
+                      style={quietBlockStyle}
                       data-instalment-paid-direct={d.amount}
                     >
                       {t('m9mPaidDirect', {
@@ -91,13 +91,13 @@ export function InvoiceMoneyCards({
                     </span>
                   ))}
                   {n.closedUncollectedAt ? (
-                    <strong style={quietLineStyle} data-instalment-closed="">
+                    <strong style={quietBlockStyle} data-instalment-closed="">
                       {t('m8UpClosedName')}{' '}
                       {formatDate(n.closedUncollectedAt, language)}
                     </strong>
                   ) : null}
                   {n.carriedByOffice ? (
-                    <span style={quietLineStyle} data-instalment-carried="">
+                    <span style={quietBlockStyle} data-instalment-carried="">
                       {t(CARRIED_LABEL[n.carriedByOffice.way])}{' '}
                       {formatDate(n.carriedByOffice.occurredOn, language)}
                     </span>
@@ -106,7 +106,7 @@ export function InvoiceMoneyCards({
                     <Link
                       key={c.id}
                       href="/cheques"
-                      style={quietLineStyle}
+                      style={quietBlockStyle}
                       data-instalment-cheque={c.id}
                     >
                       {t('m8InvChequeWaits', {
@@ -142,7 +142,7 @@ export function InvoiceMoneyCards({
                     sent.voucherNumber ? (
                       <span
                         key={sent.id}
-                        style={quietLineStyle}
+                        style={quietBlockStyle}
                         data-remittance-paper={sent.voucherNumber}
                       >
                         {sent.returned
@@ -165,14 +165,14 @@ export function InvoiceMoneyCards({
           </tbody>
         </Table>
         {invoice.splitReason ? (
-          <p style={quietLineStyle} data-split-reason>
+          <p style={quietBlockStyle} data-split-reason>
             {t('m7InsSplitReason')}: <bdi>{invoice.splitReason}</bdi>
           </p>
         ) : null}
       </Card>
       <Card title={t('m7MovTitle')}>
         {invoice.movements.length === 0 ? (
-          <p style={quietLineStyle}>{t('m7MovEmpty')}</p>
+          <p style={quietBlockStyle}>{t('m7MovEmpty')}</p>
         ) : (
           <Table data-testid="invoice-movements">
             <thead>
@@ -193,7 +193,7 @@ export function InvoiceMoneyCards({
                       <span>{t(MOVEMENT_KIND_LABEL[m.kind])}</span>
                       {m.instalmentSequence !== null &&
                       invoice.instalments.length > 1 ? (
-                        <span style={quietLineStyle}>
+                        <span style={quietBlockStyle}>
                           {t('m7InsOne', {
                             الرقم: String(m.instalmentSequence),
                           })}
@@ -215,7 +215,7 @@ export function InvoiceMoneyCards({
                       </strong>
                       {m.exchangeRate !== null && m.rateDate !== null ? (
                         <span
-                          style={quietLineStyle}
+                          style={quietBlockStyle}
                           dir={language === 'AR' ? 'rtl' : 'ltr'}
                           data-movement-rate
                         >

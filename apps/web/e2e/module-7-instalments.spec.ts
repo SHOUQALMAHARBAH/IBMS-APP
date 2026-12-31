@@ -387,3 +387,30 @@ test.describe('raising an invoice in parts', () => {
     expect(sent[1]).not.toHaveProperty('dueDate');
   });
 });
+
+test('part paid to the office and part straight to the insurer: each sentence stands on its own line', async ({
+  page,
+}) => {
+  await open(
+    page,
+    invoice({
+      instalments: [
+        part(1, {
+          collectedAmount: '200.000',
+          outstandingAmount: '60.000',
+          paidDirect: [
+            { amount: '100.000', paidOn: '2026-12-20T00:00:00.000Z' },
+          ],
+        }),
+        part(2),
+        part(3, { premiumAmount: '333.334' }),
+      ],
+    }),
+  );
+  const direct = page.locator('[data-instalment-paid-direct]');
+  await expect(direct).toBeVisible();
+  // The two ran into one another on the live picture: «…780.000دفع العميل…».
+  expect(await direct.evaluate((el) => getComputedStyle(el).display)).toBe(
+    'block',
+  );
+});

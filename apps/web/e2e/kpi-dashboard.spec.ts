@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { expectAbsentWithin } from "./support/anchored";
+import { expectNoCardCutsItsText } from "./support/nothing-cut";
 
 const ME_BASE = {
   id: "user-1",
@@ -144,4 +145,15 @@ test("kpi dashboard screen has no serious/critical accessibility violations @a11
       (v) => v.impact === "serious" || v.impact === "critical",
     ),
   ).toEqual([]);
+});
+
+test("at 390 every figure is read whole: the cards stand one under the other", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockAuth(page, ["EXECUTIVE_MANAGEMENT"]);
+  await mockSummary(page);
+
+  await page.goto("/kpi-dashboard");
+  await expectNoCardCutsItsText(page);
 });

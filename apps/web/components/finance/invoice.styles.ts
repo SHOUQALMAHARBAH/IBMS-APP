@@ -46,6 +46,19 @@ export const quietLineStyle: CSSProperties = {
   fontSize: 'var(--text-sm)',
 };
 
+/** One quiet sentence on a line of its own, under what the cell says first. */
+export const quietBlockStyle: CSSProperties = {
+  ...quietLineStyle,
+  display: 'block',
+};
+
+/** The quiet lines under a table that fills its card edge to edge. */
+export const underTableStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-1)',
+  padding: 'var(--space-3) var(--space-4)',
+};
+
 /** The acts above the invoices list, on one line where they fit. */
 export const listActionsStyle: CSSProperties = {
   display: 'flex',

@@ -282,7 +282,7 @@ export default function PortfolioAnalysisPage() {
            *   comparison across named things -> columns  (by insurer, by geography)
            */
           <>
-            <div style={dashHalfRow}>
+            <div style={dashHalfRow} data-dash-row>
               <ChartFrame
                 testId="pa-chart-line"
                 title={t('paChartLineQuestion')}
@@ -312,7 +312,7 @@ export default function PortfolioAnalysisPage() {
                 />
               </ChartFrame>
             </div>
-            <div style={dashHalfRow}>
+            <div style={dashHalfRow} data-dash-row>
               <ChartFrame
                 testId="pa-chart-segment"
                 title={t('paChartSegmentQuestion')}
