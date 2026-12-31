@@ -19,6 +19,7 @@ import type {
   TrainingStanding,
 } from '../lib/regulatory-returns/regulatory-returns-api';
 import { translate, type TranslationKey } from '../lib/i18n/translations';
+import { officeYear } from './support/office-year';
 
 /*
  * MODULE 12 — THE STATES GATE FOR THREE SCREENS.
@@ -41,7 +42,7 @@ import { translate, type TranslationKey } from '../lib/i18n/translations';
 const WIDTHS = [1440, 390] as const;
 const API = 'http://localhost:4000';
 /* The year box is built from the reader's own clock, so the fixtures are too. */
-const THIS_YEAR = new Date().getFullYear();
+const THIS_YEAR = officeYear();
 const LAST_YEAR = THIS_YEAR - 1;
 
 const ar = (key: TranslationKey, params?: Record<string, string | number>) =>

@@ -180,6 +180,21 @@ And a third, on those six alone, found three rarer ones:
 | an increase billed after an approved commission was taken for one cancelled before it | the approval keeps which endorsements it was over |
 | what a customer paid of a debt the office had taken on itself came off another account | it comes off that debt |
 
+### What the first hours of the new year found
+
+The checks on GitHub ran at half past midnight on the first of January in Jordan, while universal time still said the old
+year. Eight tests failed: four had found
+a defect that `main` has had since module 8, three counted the day or the year in universal time themselves, and one was a
+list of this module's own that had fallen behind.
+
+| what | what was done |
+|---|---|
+| 🔴 between midnight and three in the morning in Jordan, money recorded that day was missing from what is owed to insurers, what customers owe, the financial report and two boards | «today» in all of them is the office's own day (`asOfDay`) |
+| the official holidays opened on last year in the same hours, on the first of January | the reader's own year |
+| the three tests | they count the office's day |
+
+⚠️ Left as it is, and it is on `main` too: the boards that count by month begin a new month at three in the morning.
+
 ## What was NOT built, and why — 2026-12-31
 
 | what | why |

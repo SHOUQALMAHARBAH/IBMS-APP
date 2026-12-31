@@ -10,6 +10,7 @@ import type {
   CommissionRollupEntryRow,
   ProfitabilityPolicyRow,
 } from './finance.config';
+import { jordanDayOf } from '../../repositories/money-paper';
 
 const d = (v: string) => new Prisma.Decimal(v);
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -174,17 +175,15 @@ describe('FinancialReportService.summary (Process 40)', () => {
     const { service } = makeService();
     const before = Date.now();
     const s = await service.summary({}, 'fin-1');
-    const todayMidnight = Date.UTC(
-      new Date(before).getUTCFullYear(),
-      new Date(before).getUTCMonth(),
-      new Date(before).getUTCDate(),
-    );
+    const todayMidnight = jordanDayOf(new Date(before)).getTime();
     expect(s.asOf).toBe(new Date(todayMidnight).toISOString());
   });
 
   it('422s a future asOf', async () => {
     const { service } = makeService();
-    const tomorrow = new Date(Date.now() + DAY_MS).toISOString().slice(0, 10);
+    const tomorrow = new Date(jordanDayOf(new Date()).getTime() + DAY_MS)
+      .toISOString()
+      .slice(0, 10);
     await expect(service.summary({ asOf: tomorrow }, 'fin-1')).rejects.toThrow(
       /future/i,
     );

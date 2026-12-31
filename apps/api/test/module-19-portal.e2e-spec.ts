@@ -16,6 +16,7 @@ import {
   userIn,
   was201,
 } from './utils/gate-fixture';
+import { jordanDay } from './utils/transfer';
 
 /**
  * MODULE 19, PART 1 — THE PORTAL, FROM THE REQUEST ARRIVING TO THE CUSTOMER'S CHOICE REACHING THE
@@ -43,8 +44,7 @@ const FACTORS = {
   deductible: { code: 'LOWEST_OFFERED' },
   policyConditions: { code: 'FEWER_WARRANTIES' },
 };
-const day = (offset: number) =>
-  new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+const day = (offset: number) => jordanDay(offset);
 
 let app: INestApplication<App> | null = null;
 const http = () => request(app!.getHttpServer());

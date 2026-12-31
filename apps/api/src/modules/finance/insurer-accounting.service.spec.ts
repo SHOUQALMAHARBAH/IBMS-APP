@@ -6,6 +6,7 @@ import type {
   InsurerObligationRow,
   InsurerRemittanceRow,
 } from './finance.config';
+import { jordanDayOf } from '../../repositories/money-paper';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -86,18 +87,16 @@ describe('InsurerAccountingService.payables (Process 34)', () => {
     const arg = invoices.loadInsurerObligations.mock.calls[0]?.[0] as {
       asOfExclusiveUpper: Date;
     };
-    const todayMidnight = Date.UTC(
-      new Date(before).getUTCFullYear(),
-      new Date(before).getUTCMonth(),
-      new Date(before).getUTCDate(),
-    );
+    const todayMidnight = jordanDayOf(new Date(before)).getTime();
     expect(arg.asOfExclusiveUpper.getTime()).toBe(todayMidnight + DAY_MS);
     expect(report.asOf).toBe(new Date(todayMidnight).toISOString());
   });
 
   it('422s a future asOf', async () => {
     const { service } = makeService([], []);
-    const tomorrow = new Date(Date.now() + DAY_MS).toISOString().slice(0, 10);
+    const tomorrow = new Date(jordanDayOf(new Date()).getTime() + DAY_MS)
+      .toISOString()
+      .slice(0, 10);
     await expect(service.payables({ asOf: tomorrow })).rejects.toThrow(
       /future/i,
     );

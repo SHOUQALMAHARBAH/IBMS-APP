@@ -11,7 +11,7 @@ import {
   FINANCIAL_REPORT_ROW_LIMIT,
   INSURER_PAYABLES_ROW_LIMIT,
 } from '../finance/finance.config';
-import { parseHistoricalInstant } from '../../common/historical-instant.util';
+import { asOfDay } from '../finance/as-of-day';
 import {
   buildFinancialDashboardSummary,
   type FinancialDashboardSummary,
@@ -19,12 +19,6 @@ import {
 import type { FinancialDashboardQueryDto } from './dto/financial-dashboard-query.dto';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function utcMidnight(d: Date): Date {
-  return new Date(
-    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
-  );
-}
 
 @Injectable()
 export class FinancialDashboardService {
@@ -43,10 +37,7 @@ export class FinancialDashboardService {
     actorUserId: string,
   ): Promise<FinancialDashboardSummary> {
     const now = new Date();
-    const asOfRaw = query.asOf
-      ? parseHistoricalInstant(query.asOf, 'asOf')
-      : now;
-    const asOf = utcMidnight(asOfRaw);
+    const asOf = asOfDay(query.asOf, now);
     const asOfExclusiveUpper = new Date(asOf.getTime() + DAY_MS);
 
     const ownerUserIds = query.branchId

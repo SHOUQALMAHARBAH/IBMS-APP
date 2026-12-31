@@ -11,6 +11,7 @@ import {
   insurerIn,
   was201,
 } from './gate-fixture';
+import { jordanDay } from './transfer';
 
 /**
  * MODULE 19, PART 2 — a request for quotes taken through the portal, over the real routes, as far as a
@@ -19,8 +20,8 @@ import {
  * ⚠️ One PORTAL company per request here. What several companies see of one request is part 1's own spec.
  */
 
-export const inDays = (offset: number): string =>
-  new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+/** The office's own day: after nine in the evening, universal time, it is tomorrow in Jordan already. */
+export const inDays = (offset: number): string => jordanDay(offset);
 
 export interface Cast {
   app: INestApplication<App>;

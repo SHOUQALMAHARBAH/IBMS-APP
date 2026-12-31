@@ -3,6 +3,7 @@ import { Prisma } from '@ibms/db';
 import { ClientAccountingService } from './client-accounting.service';
 import type { InvoiceRepository } from '../../repositories/invoice.repository';
 import type { OutstandingInvoiceRow } from './finance.config';
+import { jordanDayOf } from '../../repositories/money-paper';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -62,22 +63,18 @@ describe('ClientAccountingService.receivablesAgeing (Process 33)', () => {
     const arg = invoices.loadOutstandingReceivables.mock.calls[0]?.[0] as {
       asOfExclusiveUpper: Date;
     };
-    const todayMidnight = new Date(
-      Date.UTC(
-        new Date(before).getUTCFullYear(),
-        new Date(before).getUTCMonth(),
-        new Date(before).getUTCDate(),
-      ),
-    ).getTime();
+    const todayMidnight = jordanDayOf(new Date(before)).getTime();
     expect(arg.asOfExclusiveUpper.getTime()).toBe(todayMidnight + DAY_MS);
-    // the report echoes today's UTC midnight
+    // the report echoes the office's own day
     expect(report.asOf).toBe(new Date(todayMidnight).toISOString());
     expect(after).toBeGreaterThanOrEqual(before);
   });
 
   it('422s a future asOf (an ageing report of the future is meaningless)', async () => {
     const { service } = makeService([]);
-    const tomorrow = new Date(Date.now() + DAY_MS).toISOString().slice(0, 10);
+    const tomorrow = new Date(jordanDayOf(new Date()).getTime() + DAY_MS)
+      .toISOString()
+      .slice(0, 10);
     await expect(service.receivablesAgeing({ asOf: tomorrow })).rejects.toThrow(
       /future/i,
     );

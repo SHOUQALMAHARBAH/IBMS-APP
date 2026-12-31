@@ -723,8 +723,6 @@ const NEVER_DRIVEN: Record<string, string> = {
   // MODULE 14 — the same way.
   'POST /insurer-transfers/premiums-for-office/:instalmentId':
     'module-14-left-from-module-9.e2e-spec.ts',
-  'POST /trust-account/voucher-cancellations/:id/decision':
-    'module-14-left-from-module-9.e2e-spec.ts',
   'POST /trust-account/vouchers/:id/cancellation':
     'module-14-left-from-module-9.e2e-spec.ts',
   'POST /broker-moves/held-policies': 'module-13.e2e-spec.ts',
