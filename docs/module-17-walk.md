@@ -162,6 +162,7 @@ Found by using the running system, by the machine's checks and by the runs, and 
 | R25 | 🔴 the statement told the customer that a refund was paid to him after the cheque that paid it came back | both days are said, and the amount is owed to him again; `module-17-statement.e2e-spec.ts` |
 | R26 | a premium he paid to the insurer in parts (244/4) stood on the statement as its first part alone | every part, with its day; the same file |
 | R27 | the receipt, the voucher and the notice were saved as «voucher» and «cheque-notice-…» | «سند 2026-4» and «إشعار استلام شيك …» |
+| R28 | 🔴 the live act of R24, on the demo: the transfer said «رجع شيكه» and the company's policy went on saying the money was received. The demo's companies had no system account (R1), and the taking back passed over that in silence | the seed and the top-up give them one, and the taking back is never passed over in silence; `gate-transfer.service.spec.ts` |
 
 ## The full walk (left 7) — 2026-12-31
 

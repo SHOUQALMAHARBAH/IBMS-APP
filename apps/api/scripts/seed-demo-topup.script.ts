@@ -809,9 +809,9 @@ it(
         '=== PART 0 — owner decision 220: the third demo office, on the combined mode ===',
       );
       await ensureOfficeC(tally);
-      // Every brokerage office, so one an earlier run created without it has it from now on.
+      // Every office and every company, so one an earlier run created without it has it from now on.
       for (const { id } of await rawPrisma.organization.findMany({
-        where: { type: 'BROKERAGE_OFFICE' },
+        where: { type: { in: ['BROKERAGE_OFFICE', 'INSURANCE_COMPANY'] } },
         select: { id: true },
       })) {
         await ensureSystemAccount(id);

@@ -128,7 +128,10 @@ export class GateTransferService {
     const lineIds = await this.transfers.linesReceivedAndReturned();
     if (lineIds.length === 0) return;
     const userId = await this.policies.officeSystemUserId();
-    if (userId === null) return;
+    // ⛔ Never passed over: the policy would go on saying that the money was received.
+    if (userId === null) {
+      throw new Error('This company has no system account to record it by.');
+    }
     await this.transfers.transaction((tx) =>
       this.transfers.withdrawItsReceipts(tx, lineIds, {
         userId,
