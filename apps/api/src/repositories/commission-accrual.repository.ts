@@ -9,7 +9,9 @@ import {
 } from '../common/money.util';
 import {
   commissionKept,
+  linesTakenBackOfAnOldPayment,
   linesToWrite,
+  type LineToWrite,
   type AccrualFacts,
   type AccrualInstalment,
 } from '../modules/commission/commission-accrual.config';
@@ -147,7 +149,12 @@ export class CommissionAccrualRepository {
    */
   bring(
     policyId: string,
-    input: { byUserId: string | null; open: boolean },
+    input: {
+      byUserId: string | null;
+      open: boolean;
+      /** The company sent a corrected version of the policy: its premium or its day of issue may be another. */
+      reissued?: boolean;
+    },
   ): Promise<AccrualOutcome> {
     return this.prisma.client.$transaction(
       async (tx) => {
@@ -180,9 +187,16 @@ export class CommissionAccrualRepository {
           const rate = await this.rateOnIssue(policy, tx);
           if (!rate) return { outcome: 'no_rate' };
           entry = await this.open(tx, policy, rate);
+        } else if (input.reissued && !entry.settledBeforeLedger) {
+          entry = await this.recount(tx, entry, policy);
+          if (!entry) return { outcome: 'no_rate' };
         }
-        if (invoice && invoice.commissionAmount === null) {
-          // Filled once, when the rate came to be recorded (owner decision 241/2).
+        if (
+          invoice &&
+          (invoice.commissionAmount === null || input.reissued === true)
+        ) {
+          // Filled once, when the rate came to be recorded (owner decision 241/2), and again only for a policy
+          // the company issued again.
           await tx.invoice.update({
             where: { id: invoice.id },
             data: { commissionAmount: entry.calculatedAmount ?? entry.amount },
@@ -203,15 +217,17 @@ export class CommissionAccrualRepository {
           where: { entryId: entry.id },
           orderBy: [{ year: 'asc' }, { number: 'asc' }],
         });
-        // An entry settled before there was a ledger was paid once, whole: there is nothing to add to it.
-        const settledBefore = entry.status === 'paid' && ledger.length === 0;
-        const written = settledBefore
-          ? []
-          : await this.write(tx, entry, policy.insurerId, input.byUserId, {
-              facts,
-              ledger,
-            });
-        entry = await this.standing(tx, entry, facts, settledBefore);
+        // One settled before there was a ledger was paid once, whole: only what is taken back of it is added.
+        const written = await this.write(
+          tx,
+          entry,
+          policy.insurerId,
+          input.byUserId,
+          entry.settledBeforeLedger
+            ? linesTakenBackOfAnOldPayment(facts, ledger)
+            : linesToWrite(facts, ledger, todayInJordan()),
+        );
+        entry = await this.standing(tx, entry, facts);
         return { outcome: 'counted', entry, opened, written };
       },
       { timeout: 30_000 },
@@ -259,6 +275,49 @@ export class CommissionAccrualRepository {
         earning: inForce?.commissionEarning ?? 'PER_INSTALMENT',
         status: 'outstanding',
         isManualOverride: false,
+      },
+    });
+  }
+
+  /**
+   * A corrected version of the policy: the rate of its day of issue on its premium, as if opened now. An
+   * approved override keeps its figure. ⛔ Lines already written are corrected by others beside them. Null: its
+   * day has no rate, so it waits for one again.
+   */
+  private async recount(
+    tx: MoneyTx,
+    entry: CommissionLedgerEntry,
+    policy: RatedPolicy,
+  ): Promise<CommissionLedgerEntry | null> {
+    const rate = await this.rateOnIssue(policy, tx);
+    if (!rate) {
+      const lines = await tx.commissionMovement.count({
+        where: { entryId: entry.id },
+      });
+      if (lines > 0 || entry.isManualOverride) return entry;
+      await tx.commissionLedgerEntry.delete({ where: { id: entry.id } });
+      await tx.invoice.updateMany({
+        where: { policyId: policy.id, status: { not: 'CANCELLED' } },
+        data: { commissionAmount: null },
+      });
+      return null;
+    }
+    const calculated = computeCommissionAmount(
+      policy.issuedPremium!,
+      rate.ratePercent,
+    );
+    const amount =
+      entry.overrideApprovedByUserId === null ? calculated : entry.amount;
+    return tx.commissionLedgerEntry.update({
+      where: { id: entry.id },
+      data: {
+        commissionAgreementId: rate.id,
+        amount,
+        calculatedAmount: calculated,
+        ratePercent: rate.ratePercent,
+        premiumAmount: policy.issuedPremium,
+        vatRatePercent: rate.vatRatePercent,
+        vatAmount: computeCommissionVat(amount, rate.vatRatePercent),
       },
     });
   }
@@ -317,9 +376,8 @@ export class CommissionAccrualRepository {
     entry: CommissionLedgerEntry,
     insurerId: string,
     byUserId: string | null,
-    of: { facts: AccrualFacts; ledger: CommissionMovement[] },
+    lines: readonly LineToWrite[],
   ): Promise<CommissionMovement[]> {
-    const lines = linesToWrite(of.facts, of.ledger, todayInJordan());
     const written: CommissionMovement[] = [];
     for (const line of lines) {
       const original = line.originalId?.startsWith('new:')
@@ -355,8 +413,8 @@ export class CommissionAccrualRepository {
     tx: MoneyTx,
     entry: CommissionLedgerEntry,
     facts: AccrualFacts,
-    settledBefore: boolean,
   ): Promise<CommissionLedgerEntry> {
+    const settledBefore = entry.settledBeforeLedger;
     const kept =
       commissionKept(facts.commission, facts.premium, facts.reductions).at(
         -1,

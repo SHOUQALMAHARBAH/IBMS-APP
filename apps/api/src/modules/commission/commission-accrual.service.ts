@@ -51,6 +51,16 @@ export class CommissionAccrualService {
     return done;
   }
 
+  /** A corrected version of the policy came from its company: its commission is the one of what it says now. */
+  async reissued(policyId: string, byUserId: string): Promise<void> {
+    const done = await this.accrual.bring(policyId, {
+      byUserId,
+      open: false,
+      reissued: true,
+    });
+    if (done.outcome === 'counted') await this.record(done, byUserId);
+  }
+
   /** The same, after an act that is saved already: it never fails the act. The nightly run makes it good. */
   async bringQuietly(
     policyId: string | null | undefined,

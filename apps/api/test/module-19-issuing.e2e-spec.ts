@@ -557,6 +557,77 @@ describe('item 5 — it lands in the office', () => {
     expect(after[0].invoices).toHaveLength(1);
   });
 
+  it('a corrected version with another day of issue takes the commission of that day (module 9)', async () => {
+    const j = await go.received();
+    const commission = async () => {
+      const [entry, invoice] = await Promise.all([
+        rawPrisma.commissionLedgerEntry.findUnique({
+          where: { policyId: j.policyId },
+        }),
+        rawPrisma.invoice.findFirstOrThrow({
+          where: { policyId: j.policyId, status: { not: 'CANCELLED' } },
+        }),
+      ]);
+      return [
+        entry?.ratePercent?.toFixed(2) ?? null,
+        entry?.amount.toFixed(3) ?? null,
+        invoice.commissionAmount?.toFixed(3) ?? null,
+      ];
+    };
+    expect(await commission()).toEqual(['12.00', '120.000', '120.000']);
+    const { insurerId } = await rawPrisma.policy.findUniqueOrThrow({
+      where: { id: j.policyId },
+      select: { insurerId: true },
+    });
+    const correct = async (issuedOn: string) => {
+      const { id, policyNumber } = await rawPrisma.gatePolicy.findFirstOrThrow({
+        where: { gateRequestId: j.requestId },
+        orderBy: { versionNumber: 'desc' },
+      });
+      await go
+        .post(`/rfq-gate/policies/${id}/return`, checker, {
+          reason: 'يوم إصدار الوثيقة مكتوب خطأ',
+        })
+        .expect(was201);
+      const form = {
+        policyNumber,
+        issuedOn,
+        correctionNote: 'صُحِّح يوم الإصدار',
+      };
+      await go.issue(j, await go.fill(j, form)).expect(was201);
+      await go.receive((await go.lastPolicy(j)).id).expect(was201);
+    };
+    const window = await rawPrisma.commissionAgreement.findFirstOrThrow({
+      where: { insurerId },
+    });
+    // The rate was another one until the day before yesterday.
+    await rawPrisma.commissionAgreement.update({
+      where: { id: window.id },
+      data: { effectiveFrom: new Date(`${inDays(-1)}T00:00:00.000Z`) },
+    });
+    const earlier = await rawPrisma.commissionAgreement.create({
+      data: {
+        organizationId: OFFICE,
+        insurerId,
+        insuranceLine: window.insuranceLine,
+        insuranceLineId: window.insuranceLineId,
+        ratePercent: '8.00',
+        effectiveFrom: new Date(`${inDays(-6)}T00:00:00.000Z`),
+        effectiveTo: new Date(`${inDays(-1)}T00:00:00.000Z`),
+      },
+    });
+    await correct(inDays(-4));
+    expect(await commission()).toEqual(['8.00', '80.000', '80.000']);
+    // A day with no rate at all: it waits for one again, and the invoice says so.
+    await correct(inDays(-20));
+    expect(await commission()).toEqual([null, null, null]);
+    await rawPrisma.commissionAgreement.delete({ where: { id: earlier.id } });
+    await rawPrisma.commissionAgreement.update({
+      where: { id: window.id },
+      data: { effectiveFrom: new Date(Date.UTC(2020, 0, 1)) },
+    });
+  });
+
   it('a policy is not typed by hand once the company has issued it', async () => {
     const j = await go.issued();
     const placed = await go

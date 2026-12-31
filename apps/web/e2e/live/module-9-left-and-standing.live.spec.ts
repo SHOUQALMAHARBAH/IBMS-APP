@@ -278,7 +278,8 @@ test.describe('live — module 9: left from module 8, and decision 237', () => {
     expect((await invoiceOf(id)).remittedAmount).toBe('1180.000');
 
     await throughTheRail(page, '/cheques');
-    await open(page, '/cheques?state=done');
+    // Handed over and not cashed yet: it waits at the bank.
+    await open(page, `/cheques?state=waiting`);
     const card = page.locator(`[data-cheque="${number}"]`);
     await card.locator('[data-cheque-step="RETURNED"]').click();
     await page.getByTestId('cheque-return-reason').fill('توقيع غير مطابق');

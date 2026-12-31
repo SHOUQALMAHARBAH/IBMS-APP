@@ -121,6 +121,7 @@ const COMMISSION_CODES = [
   'commission.calculate',
   'commission.reconcile',
   'customer-fee.record',
+  'invoice.cancel',
   'invoice.create',
   'opening-balance.record',
 ] as const;
@@ -733,6 +734,78 @@ describe('what is given back takes its share back (item 8)', () => {
   });
 });
 
+describe('a commission the insurer had paid before there was a ledger', () => {
+  it('keeps its payment as it was recorded, and what is given back later is asked back', async () => {
+    const id = await insurer();
+    const s = await sold(id, { paid: 0 });
+    await bring(s.policyId);
+    const paidAt = new Date(jordanDay(-200));
+    await rawPrisma.commissionLedgerEntry.update({
+      where: { policyId: s.policyId },
+      data: {
+        status: 'paid',
+        paidAmount: '120.000',
+        paidAt,
+        paymentReference: 'OLD-1',
+        settledBeforeLedger: true,
+      },
+    });
+    for (const part of s.instalments) await o.receipt(s, part);
+    await bring(s.policyId);
+    expect(await movements(id)).toEqual([]);
+    await o.refund({ amount: '1000.000', policyId: s.policyId });
+    await bring(s.policyId);
+    await bring(s.policyId);
+    const rows = await movements(id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      kind: 'REVERSED',
+      netAmount: '-120.000',
+      taxAmount: '-19.200',
+      original: null,
+    });
+    expect(
+      await rawPrisma.commissionLedgerEntry.findUniqueOrThrow({
+        where: { policyId: s.policyId },
+        select: { paidAt: true, paymentReference: true, status: true },
+      }),
+    ).toEqual({ paidAt, paymentReference: 'OLD-1', status: 'reversed' });
+    expect((await statement(id)).totals.toReturn).toBe('139.200');
+    // The next settlement takes it off.
+    await sold(id);
+    await sold(id);
+    expect((await settle(id)).expected).toBe('139.200');
+
+    // ⛔ And the database keeps the rule for everything else: a reversal names its line.
+    const other = await sold(id);
+    const entry = await rawPrisma.commissionLedgerEntry.findUniqueOrThrow({
+      where: { policyId: other.policyId },
+    });
+    const { endorsementId } =
+      await rawPrisma.commissionMovement.findFirstOrThrow({
+        where: { policyId: s.policyId, kind: 'REVERSED' },
+      });
+    await expect(
+      rawPrisma.commissionMovement.create({
+        data: {
+          organizationId: o.id,
+          entryId: entry.id,
+          policyId: other.policyId,
+          insurerId: id,
+          kind: 'REVERSED',
+          series: 'GENERAL',
+          year: 0,
+          number: 0,
+          amount: '-1.000',
+          taxAmount: '0.000',
+          endorsementId,
+          occurredOn: new Date(jordanDay()),
+        },
+      }),
+    ).rejects.toThrow(/names the earned line/);
+  });
+});
+
 describe('a premium set against the commission (item 9, art. 19/أ/٣)', () => {
   it('goes through the declared window of module 8, and the settlement asks for the rest', async () => {
     const id = await insurer('50.00');
@@ -773,6 +846,26 @@ describe('a premium set against the commission (item 9, art. 19/أ/٣)', () => {
     expect(made.expected).toBe(d.expected);
     // Once, and no more.
     expect((await draft(id)).setOffs).toEqual([]);
+
+    // The insurer took it off its debt: cancelling the invoice would earn the commission a second time.
+    expect(
+      await o.refused(
+        422,
+        `/invoices/${invoice.id}/cancellation`,
+        {
+          reason: 'فاتورة صدرت بالخطأ',
+        },
+        books,
+      ),
+    ).toBe('INVOICE_HAS_MONEY_ON_IT');
+    // The customer pays it after all: the list says that a transfer would pay the insurer twice.
+    await o.receipt(invoice, invoice.instalments[0]);
+    const waiting = await o.read<
+      { instalmentId: string; setAgainstCommission: boolean }[]
+    >(`/insurer-transfers/instalments-to-remit?insurerId=${id}`);
+    expect(
+      waiting.find((r) => r.instalmentId === invoice.instalments[0].id),
+    ).toMatchObject({ setAgainstCommission: true });
 
     // A balance from the old books names no policy: no ledger could take it off, so it is not offered.
     const old = await o.done<TestInvoice>(

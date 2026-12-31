@@ -37,8 +37,11 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 14 | The agreement names no cycle | **Monthly, and the screen says that it was assumed.** |
 | 15 | A settlement in the middle of a period | **Allowed**, for what was earned up to that day. |
 | 16 | The insurer pays more, or less | **The difference stays open** until money comes for it or one person closes it with a reason. It does not need two. |
-| 17 | A premium set against the commission, and then the customer pays it after all | **His payment is still listed as owed to the insurer**, who already took it from the commission. The employee must settle that by hand. Say if it should turn round by itself. |
+| 17 | A premium set against the commission, and then the customer pays it after all | **His payment is still listed among what goes to the insurer, and the row says the insurer took it from the commission already**, so a transfer would pay it twice. No act turns it into the office's own money yet. |
 | 18 | An old balance with no policy behind it set against the commission | **Refused.** It would have reached no settlement of any company. |
+| 28 | A settlement the insurer never pays anything of | **It stays open and counted as late.** It is closed only after a payment, and there is no act that takes it back. |
+| 29 | A commission the insurer had paid before this ledger, and premium given back later | **Its payment stays as it was recorded; what is given back is a line of its own and is taken off the next settlement.** |
+| 30 | The company sends a corrected policy with another premium or day of issue | **The commission is the one of what the policy says now.** A line already written is corrected by another beside it. An approved override keeps its figure. |
 
 ## The tax invoice
 

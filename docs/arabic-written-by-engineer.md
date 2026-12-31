@@ -10465,6 +10465,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | المفتاح | الجملة |
 |---|---|
 | `m9BkGroupMedical` | كل وثيقة تأمين طبي عميلها شركة تدخل في هذا النوع وحدها، من دون ربط فرع. |
+| `m9TransferSetOff` | أخذت الشركة هذا القسط من عمولة المكتب قبل أن يدفعه العميل. توريده الآن يدفعه لها مرّتين. |
 | `m9cNotifLateGeneral` | شركات تأمين تأخرت بعمولة المكتب — تأمينات عامة |
 | `m9cNotifLateLife` | شركات تأمين تأخرت بعمولة المكتب — تأمين حياة |
 | `m9cHomeLateAct` | افتح كشف الشركات |

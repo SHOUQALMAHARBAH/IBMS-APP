@@ -1,6 +1,7 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module';
 import { AuthModule } from '../auth/auth.module';
+import { CommissionModule } from '../commission/commission.module';
 import { EndorsementModule } from '../endorsement/endorsement.module';
 import { FinanceModule } from '../finance/finance.module';
 import { GateLandingService } from '../insurer-gate/gate-landing.service';
@@ -31,6 +32,7 @@ import { GatePolicyOfficeService } from './gate-policy-office.service';
   imports: [
     AuditModule,
     AuthModule,
+    CommissionModule,
     EndorsementModule,
     FinanceModule,
     InsurerGateModule,

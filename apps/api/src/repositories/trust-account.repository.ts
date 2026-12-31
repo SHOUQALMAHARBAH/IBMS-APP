@@ -109,6 +109,12 @@ export interface NewStatementLine {
  * MODULE 8 part 1 — the trust account, the ledger inside it, its numbered papers and its bank
  * statements. Every figure is worked out from the movements; no balance is stored anywhere.
  */
+/** A paper as the bank shows it once: as it was written, or the money of a returned cheque coming back. */
+export interface BankSide {
+  voucherId: string;
+  isReturn: boolean;
+}
+
 @Injectable()
 export class TrustAccountRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -606,8 +612,7 @@ export class TrustAccountRepository {
   async recordMatching(input: {
     matches: readonly {
       lineId: string;
-      voucherIds: readonly string[];
-      isReturn: boolean;
+      papers: readonly BankSide[];
     }[];
     differences: readonly {
       kind: 'BANK_LINE_WITHOUT_PAPER' | 'BANK_LINE_AMOUNT_DIFFERS';
@@ -627,25 +632,18 @@ export class TrustAccountRepository {
       if (lineIds.length === 0) return { matched: 0, raised: 0 };
       await tx.$queryRaw`SELECT "id" FROM "TrustStatementLine" WHERE "id" IN (${Prisma.join(lineIds)}) ORDER BY "id" FOR UPDATE`;
       let matched = 0;
-      for (const { lineId, voucherIds, isReturn } of input.matches) {
+      for (const { lineId, papers } of input.matches) {
         if (
           (await tx.trustStatementMatch.count({
             where: {
-              OR: [
-                { lineId },
-                { voucherId: { in: [...voucherIds] }, isReturn },
-              ],
+              OR: [{ lineId }, ...papers],
             },
           })) > 0
         ) {
           continue;
         }
         await tx.trustStatementMatch.createMany({
-          data: voucherIds.map((voucherId) => ({
-            lineId,
-            voucherId,
-            isReturn,
-          })),
+          data: papers.map((p) => ({ lineId, ...p })),
         });
         matched += 1;
       }
@@ -679,9 +677,7 @@ export class TrustAccountRepository {
   /** A person says which papers a line is, and closes the difference that stood about it. */
   matchByHand(input: {
     lineId: string;
-    voucherIds: readonly string[];
-    /** The line shows the money of returned cheques coming back. */
-    isReturn: boolean;
+    papers: readonly BankSide[];
     closeReason: string | null;
     actorUserId: string;
   }): Promise<'matched' | 'taken'> {
@@ -689,22 +685,12 @@ export class TrustAccountRepository {
       await tx.$queryRaw`SELECT "id" FROM "TrustStatementLine" WHERE "id" = ${input.lineId} FOR UPDATE`;
       const taken = await tx.trustStatementMatch.count({
         where: {
-          OR: [
-            { lineId: input.lineId },
-            {
-              voucherId: { in: [...input.voucherIds] },
-              isReturn: input.isReturn,
-            },
-          ],
+          OR: [{ lineId: input.lineId }, ...input.papers],
         },
       });
       if (taken > 0) return 'taken' as const;
       await tx.trustStatementMatch.createMany({
-        data: input.voucherIds.map((voucherId) => ({
-          lineId: input.lineId,
-          voucherId,
-          isReturn: input.isReturn,
-        })),
+        data: input.papers.map((p) => ({ lineId: input.lineId, ...p })),
       });
       if (input.closeReason !== null) {
         await tx.moneyDifference.updateMany({

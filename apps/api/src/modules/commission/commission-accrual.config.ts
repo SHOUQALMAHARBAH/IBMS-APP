@@ -112,9 +112,11 @@ function earnedOf(
         (a, b) =>
           a.paidOn!.getTime() - b.paidOn!.getTime() || a.sequence - b.sequence,
       )[0];
-    return first
-      ? new Map([[first.id, quantizeMoney(whole)]])
-      : new Map<string, Prisma.Decimal>();
+    if (first) return new Map([[first.id, quantizeMoney(whole)]]);
+    // Nothing paid whole, and the rest closed as never to be collected: the share of what was really paid.
+    return new Map(
+      paid.map((n) => [n.id, shareOf(whole, n.premiumPaid, facts.premium)]),
+    );
   }
   const out = new Map<string, Prisma.Decimal>();
   let before = ZERO;
@@ -244,6 +246,34 @@ export function linesToWrite(
     });
   }
 
+  // An instalment that is no longer the policy's (its invoice was cancelled and raised again) earned nothing.
+  const present = new Set(facts.instalments.map((n) => n.id));
+  for (const gone of ledger) {
+    if (
+      gone.kind !== 'EARNED' ||
+      gone.instalmentId === null ||
+      present.has(gone.instalmentId)
+    ) {
+      continue;
+    }
+    const is = totalOf([
+      gone,
+      ...ledger.filter(
+        (l) => l.originalId === gone.id && l.endorsementId === null,
+      ),
+    ]);
+    if (nothing(is)) continue;
+    out.push({
+      kind: 'ADJUSTED',
+      amount: subtractMoney(ZERO, is.amount),
+      taxAmount: subtractMoney(ZERO, is.tax),
+      instalmentId: gone.instalmentId,
+      endorsementId: null,
+      originalId: gone.id,
+      occurredOn: today,
+    });
+  }
+
   const back = takenBack(
     facts.commission,
     sumMoney([...amounts.values()]),
@@ -278,6 +308,34 @@ export function linesToWrite(
     out.push(...takenFromTheLatest(r, delta, originals));
   });
   return out;
+}
+
+/**
+ * What is taken back of a commission the insurer had paid before there was a ledger. All of it was earned and
+ * received, and no line of the ledger says so, so each reduction is a line that names none.
+ */
+export function linesTakenBackOfAnOldPayment(
+  facts: AccrualFacts,
+  ledger: readonly LedgerLine[],
+): LineToWrite[] {
+  const back = takenBack(facts.commission, toMoney(facts.commission), facts);
+  const taxBack = takenBack(facts.tax, toMoney(facts.tax), facts);
+  return facts.reductions.flatMap((r, i): LineToWrite[] => {
+    if (ledger.some((l) => l.endorsementId === r.endorsementId)) return [];
+    const pair: Pair = { amount: back[i], tax: taxBack[i] };
+    if (nothing(pair)) return [];
+    return [
+      {
+        kind: 'REVERSED',
+        amount: subtractMoney(ZERO, pair.amount),
+        taxAmount: subtractMoney(ZERO, pair.tax),
+        instalmentId: null,
+        endorsementId: r.endorsementId,
+        originalId: null,
+        occurredOn: r.occurredOn,
+      },
+    ];
+  });
 }
 
 /** What was given back, off the earned lines from the latest one back, each named by its own reversal. */

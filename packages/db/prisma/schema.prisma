@@ -5967,11 +5967,13 @@ model CommissionLedgerEntry {
 
   // MODULE 9
   /// What the rate gave on the day it was computed, never rewritten; `amount` is what an approved override made of it.
-  calculatedAmount Decimal?             @db.Decimal(18, 3)
-  ratePercent      Decimal?             @db.Decimal(5, 2)
-  premiumAmount    Decimal?             @db.Decimal(18, 3)
-  earning          CommissionEarning    @default(PER_INSTALMENT)
-  movements        CommissionMovement[]
+  calculatedAmount    Decimal?             @db.Decimal(18, 3)
+  ratePercent         Decimal?             @db.Decimal(5, 2)
+  premiumAmount       Decimal?             @db.Decimal(18, 3)
+  earning             CommissionEarning    @default(PER_INSTALMENT)
+  /// The insurer had paid it before there was a ledger: its payment is the one recorded then.
+  settledBeforeLedger Boolean              @default(false)
+  movements           CommissionMovement[]
 
   @@unique([policyId])
   @@index([organizationId])

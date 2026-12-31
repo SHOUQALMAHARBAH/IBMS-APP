@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatMoney, sumMoney } from '../../common/money.util';
 import {
+  linesTakenBackOfAnOldPayment,
   linesToWrite,
   type AccrualFacts,
   type LedgerLine,
@@ -229,5 +230,69 @@ describe('an override approved after money was earned is a line beside it, never
         TODAY,
       ),
     ).toEqual([]);
+  });
+});
+
+describe('what the independent review of module 9 found', () => {
+  it('an instalment of a cancelled invoice earned nothing: its line is brought to zero, once', () => {
+    const f = facts({ paid: 2 });
+    const before = step([], f);
+    const again = {
+      ...f,
+      instalments: f.instalments.map((n) => ({ ...n, id: `again-${n.id}` })),
+    };
+    const after = step(before, again);
+    expect(net(after)).toBe('62.500');
+    expect(after.slice(0, 2)).toEqual(before);
+    expect(
+      after
+        .filter((l) => l.kind === 'ADJUSTED')
+        .map((l) => [l.originalId, formatMoney(l.amount)]),
+    ).toEqual([
+      ['m1', formatMoney(before[0].amount.toString().replace(/^/, '-'))],
+      ['m2', formatMoney(before[1].amount.toString().replace(/^/, '-'))],
+    ]);
+    expect(linesToWrite(again, after, TODAY)).toEqual([]);
+  });
+
+  it('whole on the first instalment, and the only one that paid anything is closed short: its share is earned', () => {
+    const f = facts();
+    const short = {
+      ...f,
+      earning: 'WHOLE_ON_FIRST_INSTALMENT' as const,
+      instalments: f.instalments.map((n, i) =>
+        i === 0
+          ? { ...n, paidOn: day('2026-05-01'), premiumPaid: '100.000' }
+          : n,
+      ),
+    };
+    const ledger = step([], short);
+    // 125.000 × 100.000 ÷ 1,000.001
+    expect(ledger.map((l) => formatMoney(l.amount))).toEqual(['12.500']);
+    // Another one paid whole after it: the whole commission, and not a fils more.
+    const then = step(ledger, {
+      ...short,
+      instalments: short.instalments.map((n, i) =>
+        i === 1
+          ? { ...n, paidOn: day('2026-06-01'), premiumPaid: n.premiumAmount }
+          : n,
+      ),
+    });
+    expect(net(then)).toBe('125.000');
+  });
+
+  it('paid before there was a ledger: only what is taken back of it is written, once, and names no line', () => {
+    const f = {
+      ...facts({ paid: 4 }),
+      reductions: [
+        { endorsementId: 'e1', premium: '500.000', occurredOn: TODAY },
+      ],
+    };
+    const lines = linesTakenBackOfAnOldPayment(f, []);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ kind: 'REVERSED', originalId: null });
+    expect(formatMoney(lines[0].amount)).toBe('-62.500');
+    expect(linesTakenBackOfAnOldPayment(f, kept([], lines))).toEqual([]);
+    expect(linesTakenBackOfAnOldPayment(facts({ paid: 4 }), [])).toEqual([]);
   });
 });

@@ -631,8 +631,7 @@ export class TrustAccountService {
     const { matched, raised } = await this.repo.recordMatching({
       matches: found.matches.map((m) => ({
         lineId: m.lineId,
-        voucherIds: m.papers.map((p) => p.voucher.id),
-        isReturn: m.papers.some((p) => p.isReturn),
+        papers: m.papers.map(bankSide),
       })),
       differences: found.differences,
       raisedByUserId: actor.id,
@@ -698,8 +697,7 @@ export class TrustAccountService {
     }
     const done = await this.repo.matchByHand({
       lineId,
-      voucherIds: wanted,
-      isReturn: papers.some((p) => p.isReturn),
+      papers: papers.map(bankSide),
       closeReason: line.differences.length > 0 ? (dto.reason ?? null) : null,
       actorUserId: actor.id,
     });
@@ -876,6 +874,10 @@ function paperType(file: Buffer): string {
 
 /** A paper as a line of the bank may show it. */
 type BankPaper = NumberedPaper & { voucher: VoucherRow; isReturn: boolean };
+const bankSide = (p: BankPaper) => ({
+  voucherId: p.voucher.id,
+  isReturn: p.isReturn,
+});
 
 /** What the bank may still show of a paper up to a day: the movement itself, and the money back where its
  * cheque was returned. */

@@ -351,6 +351,103 @@ describe('a cheque the office wrote comes back (244/3)', () => {
     await o.expectAgrees((held - 500).toFixed(3));
   });
 
+  it('the customer’s file stays open while the money that came back is in the trust account', async () => {
+    const { claimId, customerId } = await o.decidedClaim('200.000');
+    await o.done(`/claim-money/${claimId}/receipt`, {
+      amount: '200.000',
+      receivedOn: jordanDay(-4),
+      means: 'bank_transfer',
+      reference: 'CM-10',
+      mandateReason: REASON,
+    });
+    const file = async () =>
+      (
+        await rawPrisma.$queryRaw<{ state: string }[]>`
+          SELECT "state" FROM "customer_relationship"(${o.id})
+           WHERE "customerId" = ${customerId}`
+      )[0].state;
+    const cheque = await written('880005', '200.000', { customerId });
+    await o.done(`/claim-money/${claimId}/hand-over`, {
+      handedOverOn: jordanDay(-2),
+      means: 'cheque',
+      reference: '880005',
+      paperId: await o.paper('signed-2.png'),
+    });
+    // His policy ended and his claim is closed, so nothing but money keeps the file open.
+    await rawPrisma.policy.updateMany({
+      where: { customerId },
+      data: { expiryDate: new Date(jordanDay(-1)) },
+    });
+    await rawPrisma.claim.updateMany({
+      where: { customerId },
+      data: { status: 'CLOSED' },
+    });
+    expect(await file()).toBe('ENDED');
+    await comesBack(cheque);
+    expect(await file()).toBe('IN_USE');
+  });
+
+  it('a line of the bank that is a returned cheque and a receipt together names each for what it is', async () => {
+    const invoice = await o.invoice();
+    const [n] = invoice.instalments;
+    await o.receipt(invoice, n, {
+      receivedAt: new Date(`${jordanDay(-6)}T07:00:00.000Z`).toISOString(),
+    });
+    await o.done(`/invoices/${invoice.id}/reconcile`, { instalmentId: n.id });
+    const cheque = await written('880006', '1180.000', {
+      insurerId: o.insurerId,
+    });
+    await o.done('/insurer-transfers', {
+      instalmentIds: [n.id],
+      transferredOn: jordanDay(-3),
+      means: 'cheque',
+      reference: '880006',
+    });
+    await comesBack(cheque);
+    const second = await o.invoice();
+    await o.receipt(second, second.instalments[0], {
+      amount: '20.000',
+      reference: 'TOGETHER-1',
+    });
+    const [back, receipt] = await Promise.all([
+      rawPrisma.voucher.findFirstOrThrow({
+        where: { organizationId: o.id, reference: '880006' },
+      }),
+      rawPrisma.voucher.findFirstOrThrow({
+        where: { organizationId: o.id, reference: 'TOGETHER-1' },
+      }),
+    ]);
+    const csv = [
+      'التاريخ,البيان,المرجع,مدين,دائن',
+      `${jordanDay()},إيداع,TWO,,1200.000`,
+    ].join('\n');
+    const res = await request(app.getHttpServer())
+      .post(`/trust-account/accounts/${accountId}/statements`)
+      .set(bearer(o.finance.accessToken))
+      .attach('file', Buffer.from(csv, 'utf8'), {
+        filename: 'together.csv',
+        contentType: 'text/csv',
+      })
+      .field('periodFrom', jordanDay())
+      .field('periodTo', jordanDay())
+      .field('openingBalance', '0.000')
+      .field('closingBalance', '1200.000');
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    const line = await rawPrisma.trustStatementLine.findFirstOrThrow({
+      where: { statementId: (res.body as { id: string }).id },
+    });
+    await o.done(`/trust-account/statement-lines/${line.id}/match`, {
+      voucherIds: [back.id, receipt.id],
+      reason: 'أودع البنك المبلغين معاً في سطر واحد',
+    });
+    const matches = await rawPrisma.trustStatementMatch.findMany({
+      where: { lineId: line.id },
+    });
+    expect(
+      Object.fromEntries(matches.map((m) => [m.voucherId, m.isReturn])),
+    ).toEqual({ [back.id]: true, [receipt.id]: false });
+  });
+
   it('one that paid nothing is not «returned»: it is voided', async () => {
     const id = await written('880004', '10.000', { insurerId: o.insurerId });
     await o.done(`/cheques/${id}/steps`, {

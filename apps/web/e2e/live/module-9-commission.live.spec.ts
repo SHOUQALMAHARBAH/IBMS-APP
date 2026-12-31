@@ -586,7 +586,7 @@ test.describe('live — module 9: the commission, its ledger and its statements'
       ['/kpi-dashboard', ['العمولة المحسوبة هذا الشهر']],
       [
         '/financial-report',
-        ['المحسوبة', 'العمولة بعد المردود', 'العمولة غير المقبوضة'],
+        ['المحسوبة', 'العمولة بعد المردود', 'غير المقبوضة'],
       ],
     ] as const) {
       await open(page, path);

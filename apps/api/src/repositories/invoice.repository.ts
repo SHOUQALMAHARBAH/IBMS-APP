@@ -1382,6 +1382,7 @@ export class InvoiceRepository {
       include: {
         receipts: { select: { amount: true, receivedAt: true } },
         directPayments: { select: { amount: true } },
+        carriedByOffice: { select: { way: true } },
         invoice: { include: INVOICE_LIST_INCLUDE },
       },
     });
@@ -1610,6 +1611,7 @@ export type InstalmentToRemit = Prisma.InvoiceInstalmentGetPayload<{
   include: {
     receipts: { select: { amount: true; receivedAt: true } };
     directPayments: { select: { amount: true } };
+    carriedByOffice: { select: { way: true } };
     invoice: { include: typeof INVOICE_LIST_INCLUDE };
   };
 }>;

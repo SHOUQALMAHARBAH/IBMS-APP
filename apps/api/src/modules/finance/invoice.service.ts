@@ -405,12 +405,16 @@ export class InvoiceService {
         refusal('INVOICE_IS_CANCELLED', `Invoice ${id} is already cancelled.`),
       );
     }
-    // Money that came, money the insurer received straight from the customer, or a cheque in hand.
+    // Money that came, money the insurer received straight from the customer, a cheque in hand, or a premium
+    // the office carried: its commission is earned and it may be set against the insurer's debt already.
     if (
       invoice.status !== 'INVOICED' ||
       invoice.receipts.length > 0 ||
       invoice.instalments.some(
-        (n) => n.directPayments.length > 0 || n.cheques.length > 0,
+        (n) =>
+          n.directPayments.length > 0 ||
+          n.cheques.length > 0 ||
+          n.carriedByOffice !== null,
       )
     ) {
       throw this.hasMoney(id);
@@ -433,6 +437,7 @@ export class InvoiceService {
             OR: [
               { receipts: { some: {} } },
               { directPayments: { some: {} } },
+              { carriedByOffice: { isNot: null } },
               {
                 cheques: {
                   some: { status: { in: ['RECEIVED', 'DEPOSITED'] } },

@@ -88,6 +88,8 @@ export interface InstalmentToRemitView {
   /** Art. 15/ي/١ beside the insurer's agreement, and the earlier of the two. */
   deadline: RemittanceDeadline;
   insurerShare: InsurerShareView;
+  /** The insurer took it from the office's commission before the customer paid it: a transfer would pay it twice. */
+  setAgainstCommission: boolean;
   /** Something of it went before: what is listed is «باقٍ لشركة التأمين». */
   partlyRemitted: boolean;
 }
@@ -1014,6 +1016,8 @@ export class CollectionService {
         reconciled: n.reconciledAt !== null || isClosedShort(n),
         deadline: deadlines.get(n.id) ?? NO_DEADLINE,
         insurerShare: insurerShareView(n.invoice.insurerShareRule, n),
+        setAgainstCommission:
+          n.carriedByOffice?.way === 'SET_AGAINST_COMMISSION',
         partlyRemitted: compareMoney(remittedOf(n).total, '0') > 0,
       };
     });
