@@ -720,6 +720,13 @@ const NEVER_DRIVEN: Record<string, string> = {
     'module-8-unpaid-premiums.e2e-spec.ts',
   'POST /unpaid-premiums/closures/:id/decision':
     'module-8-unpaid-premiums.e2e-spec.ts',
+  // MODULE 14 — the same way.
+  'POST /insurer-transfers/premiums-for-office/:instalmentId':
+    'module-14-left-from-module-9.e2e-spec.ts',
+  'POST /trust-account/voucher-cancellations/:id/decision':
+    'module-14-left-from-module-9.e2e-spec.ts',
+  'POST /trust-account/vouchers/:id/cancellation':
+    'module-14-left-from-module-9.e2e-spec.ts',
   'POST /broker-moves/held-policies': 'module-13.e2e-spec.ts',
   'POST /central-bank-complaints-contact': 'module-12.e2e-spec.ts',
   'POST /complaints/:id/level-moves': 'module-12.e2e-spec.ts',

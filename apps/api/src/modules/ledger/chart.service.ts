@@ -392,7 +392,7 @@ function checkPlace(
   for (
     let up: AccountRow | undefined = parent;
     up;
-    up = rows.find((r) => r.id === up!.parentId)
+    up = rows.find((r) => r.id === up.parentId)
   ) {
     if (up.id === at.id) {
       throw new UnprocessableEntityException(

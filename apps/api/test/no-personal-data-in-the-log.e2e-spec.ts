@@ -186,8 +186,8 @@ describe('nothing about a customer reaches the api’s log', () => {
     );
     expect(
       [...parts].filter((p) => !/^(id|\w+Id|year|code|kind|provider)$/.test(p)),
-      // `directoryKey` names an insurance company, not a customer.
-    ).toEqual(['directoryKey']);
+      // `directoryKey` names an insurance company, not a customer; the other two are a rule of the ledger.
+    ).toEqual(['directoryKey', 'eventKind', 'part']);
   });
 
   it('an error does not either, whoever writes it', async () => {
