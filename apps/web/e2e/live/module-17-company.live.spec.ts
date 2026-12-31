@@ -315,6 +315,80 @@ test.describe('live — module 17: what was left of the insurer’s portal', () 
     }
   });
 
+  test('left 2, again — the cheque that paid the transfer comes back: the company reads it with its day, what it had confirmed is withdrawn, and the second payment is a new transfer', async ({
+    page,
+    browser,
+  }) => {
+    const made = await collectedPortalPolicy(
+      LIVE_COMPANY_ONE,
+      `شركة السنديان ${stamp()} للتجارة`,
+    );
+    const { insurerId } = await call<{ insurerId: string }>(
+      ['finance'],
+      'get',
+      `/policies/${made.policyId}`,
+    );
+    const number = `17${stamp().slice(-6)}`;
+    await call(['finance'], 'post', '/cheques', {
+      direction: 'OUTGOING',
+      chequeNumber: number,
+      bankName: 'بنك تجريبي',
+      amount: '1180.000',
+      dueDate: officeDay(),
+      occurredOn: officeDay(),
+      holderName: 'شركة التأمين',
+      insurerId,
+    });
+    await transferredTo(made.part, number, 'cheque');
+    await signInLive(page, 'approver', { orgSlug: LIVE_COMPANY_ONE });
+    await openCompanyTab(page, 'transfers');
+    const card = transferCard(page, number);
+    await card.locator('[data-confirm-transfer]').click({ timeout: 30_000 });
+    await fillDay(
+      page.getByTestId('transfer-answer-panel'),
+      'transfer-arrived-on',
+      officeDay(),
+    );
+    await submitPanel(page, 'transfer-answer-panel', 'transfer-answer-submit');
+    await expect(card).toHaveAttribute('data-transfer-state', 'CONFIRMED');
+
+    const office = await beside(browser);
+    try {
+      await signInLive(office, 'finance');
+      await throughTheRail(office, '/cheques');
+      await office.goto('/cheques?state=waiting');
+      await settleLive(office);
+      await office
+        .locator(`[data-cheque="${number}"] [data-cheque-step="RETURNED"]`)
+        .click({ timeout: 30_000 });
+      await office.getByTestId('cheque-return-reason').fill('توقيع غير مطابق');
+      await submitPanel(office, 'cheque-step-panel', 'cheque-step-submit');
+
+      await openCompanyTab(page, 'transfers');
+      await expect(card).toHaveAttribute('data-transfer-state', 'RETURNED', {
+        timeout: 30_000,
+      });
+      await expect(card).toContainText(ar('m17TrReturned'));
+      await expect(card.locator('[data-confirm-transfer]')).toHaveCount(0);
+      await expect(card.locator('[data-transfer-differs]')).toHaveCount(0);
+      await shoot(page, 'company-transfer-came-back');
+      const look = await freshPolicy(page, made.policyNumber);
+      await expect(look).toContainText('رجع الشيك الذي دُفع به التحويل.');
+
+      // The office pays again: another transfer, waiting for its own answer.
+      const again = `TRF-${number}`;
+      await transferredTo(made.part, again);
+      await openCompanyTab(page, 'transfers');
+      await expect(transferCard(page, again)).toHaveAttribute(
+        'data-transfer-state',
+        'SENT',
+        { timeout: 30_000 },
+      );
+    } finally {
+      await office.context().close();
+    }
+  });
+
   test('left 4 — a paper the company uploaded and did not save: leaving asks, and it is offered again in its form', async ({
     page,
   }) => {

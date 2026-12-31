@@ -149,11 +149,13 @@ export async function collectedPortalPolicy(
 export async function transferredTo(
   part: Part,
   reference: string,
+  means?: 'cheque',
 ): Promise<void> {
   await call(['finance'], 'post', '/insurer-transfers', {
     instalmentIds: [part.id],
     transferredOn: officeDay(),
     reference,
+    means,
   });
 }
 
