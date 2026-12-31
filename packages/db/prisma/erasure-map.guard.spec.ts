@@ -209,7 +209,8 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
   ),
   ...list(
     "a digest, a key of the file store, or counts the function itself writes",
-    `MandateLink.tokenHash Document.storageRef DisposalBatchItem.executedSummary`,
+    `MandateLink.tokenHash CustomerStatementLink.tokenHash Document.storageRef
+     DisposalBatchItem.executedSummary`,
   ),
 ]);
 

@@ -401,9 +401,9 @@ test.describe('live — module 17: what was left of the insurer’s portal', () 
       await expect(card).toContainText(ar('m17CmCombined'));
       await card.locator('select[name="mode"]').selectOption('SEGREGATED');
       await card.locator('button[type="submit"]').click();
-      await expect(
-        page.getByTestId('company-gate-change-mode-status'),
-      ).toContainText(ar('m19CoPmSaved'), { timeout: 30_000 });
+      await expect(card.getByRole('status')).toContainText(ar('m19CoPmSaved'), {
+        timeout: 30_000,
+      });
       await shoot(page, 'company-second-person-setting');
 
       const [wrong, right] = [
