@@ -5,7 +5,7 @@ import {
   type APIRequestContext,
 } from '@playwright/test';
 import { expectNone } from '../support/anchored';
-import { day } from '../support/claims-live';
+import { officeDay as day } from '../support/module-16-live';
 import {
   LIVE_API_URL,
   LIVE_ORG_SLUG_D,

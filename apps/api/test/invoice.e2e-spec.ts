@@ -10,6 +10,7 @@ import { createTestApp } from './utils/test-app';
 import { textsKeptWith } from './utils/history-text';
 import { makeInsurer, makeLocalInsurer } from './insurer-fixture';
 import { freshTotp } from './utils/totp';
+import { jordanDay } from './utils/transfer';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -1928,7 +1929,7 @@ describe('Premium Billing / Invoice (e2e) — backlog Part C #31', () => {
     const ask = {
       series: category === 'LIFE' ? 'LIFE' : 'GENERAL',
       insurerId: policy.insurerId,
-      day: isoDaysAhead(0).slice(0, 10),
+      day: jordanDay(),
     };
     const draft = await request(app.getHttpServer())
       .get('/commission/settlements/draft')

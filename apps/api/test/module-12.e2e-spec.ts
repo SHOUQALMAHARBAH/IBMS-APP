@@ -1585,7 +1585,15 @@ describe('item 11 — a licensed line with no business, from the last contract, 
     expect(res.lines).toHaveLength(2);
     const active = res.lines.find((l) => l.lastContractOn !== null)!;
     const idle = res.lines.find((l) => l.lastContractOn === null)!;
-    expect(active.lastContractOn).toBe(`${THIS_YEAR}-04-01`);
+    // The latest of the contracts above that has begun: one whose day is still to come is no business yet.
+    expect(active.lastContractOn).toBe(
+      ['01-10', '02-01', '03-01', '04-01']
+        .map((d) => `${THIS_YEAR}-${d}`)
+        .concat(`${THIS_YEAR - 1}-06-01`)
+        .filter((d) => d <= today())
+        .sort()
+        .at(-1),
+    );
     expect(active.reachedLegalPeriod).toBe(false);
     // Licensed on 1 January of last year and no contract since: at least eleven months idle.
     expect(idle.monthsIdle).toBeGreaterThanOrEqual(11);

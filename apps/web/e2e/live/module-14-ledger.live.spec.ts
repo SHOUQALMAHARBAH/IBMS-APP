@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNone } from '../support/anchored';
-import { day } from '../support/claims-live';
+import { officeDay as day } from '../support/module-16-live';
 import { liveStackReason, signInLive } from '../support/live';
 import { throughTheRail } from '../support/module-16-live';
 import {

@@ -20,6 +20,7 @@ import { OrgContextService } from '../src/common/org-context/org-context.service
 import { BrokerRelationsService } from '../src/modules/broker-relations/broker-relations.service';
 import { RenewalCaseRepository } from '../src/repositories/renewal-case.repository';
 import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
+import { jordanDay } from './utils/transfer';
 
 /**
  * MODULE 13 PART 1 — CUSTOMERS MOVING BETWEEN BROKERS, AND CO-BROKERAGE, OVER HTTP AND DATABASE.
@@ -72,8 +73,9 @@ let lineMedical = '';
 let lineFire = '';
 let customerSeq = 0;
 
+/** Counted from the office's today, as the routes count it. */
 function iso(daysFromNow: number): string {
-  return new Date(Date.now() + daysFromNow * DAY_MS).toISOString().slice(0, 10);
+  return jordanDay(daysFromNow);
 }
 function day(isoDay: string): Date {
   return new Date(`${isoDay}T00:00:00.000Z`);
@@ -697,7 +699,7 @@ describe("item 2 — a policy held through another broker is not this office's p
       ).renewalOpportunityId;
 
     // 109 days from now the policy has 91 days left: outside the window.
-    const day109 = new Date(Date.now() + 109 * DAY_MS);
+    const day109 = day(iso(109));
     expect(
       await inOffice(() => relations.raiseDueRenewals(a.userId, day109)),
     ).toEqual({
@@ -705,7 +707,7 @@ describe("item 2 — a policy held through another broker is not this office's p
     });
     expect(await raisedFor(farId)).toBeNull();
     // 110 days from now it has 90 left: inside.
-    const day110 = new Date(Date.now() + 110 * DAY_MS);
+    const day110 = day(iso(110));
     expect(
       await inOffice(() => relations.raiseDueRenewals(a.userId, day110)),
     ).toEqual({
