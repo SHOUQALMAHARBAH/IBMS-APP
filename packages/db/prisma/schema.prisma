@@ -4454,14 +4454,14 @@ model Voucher {
   recordedBy            User?          @relation("VoucherRecordedBy", fields: [recordedByUserId], references: [id], onDelete: Restrict)
   createdAt             DateTime       @default(now())
 
-  movements      MoneyMovement[]
-  receipts       Receipt[]
-  remittances    Remittance[]
-  cheques        Cheque[]
-  statementMatch TrustStatementMatch?
-  claimMoneyIn   ClaimMoney[]         @relation("ClaimMoneyReceivedOn")
-  claimMoneyOut  ClaimMoney[]         @relation("ClaimMoneyHandedOverOn")
-  differences    MoneyDifference[]
+  movements        MoneyMovement[]
+  receipts         Receipt[]
+  remittances      Remittance[]
+  cheques          Cheque[]
+  statementMatches TrustStatementMatch[]
+  claimMoneyIn     ClaimMoney[]          @relation("ClaimMoneyReceivedOn")
+  claimMoneyOut    ClaimMoney[]          @relation("ClaimMoneyHandedOverOn")
+  differences      MoneyDifference[]
 
   @@unique([organizationId, book, series, year, number])
   @@index([organizationId, occurredOn])
@@ -4564,10 +4564,13 @@ model TrustStatementMatch {
   organization   Organization       @relation(fields: [organizationId], references: [id])
   lineId         String
   line           TrustStatementLine @relation(fields: [lineId], references: [id], onDelete: Restrict)
-  voucherId      String             @unique
+  voucherId      String
   voucher        Voucher            @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+  /// The line that shows the money of a returned cheque coming back.
+  isReturn       Boolean            @default(false)
   matchedAt      DateTime           @default(now())
 
+  @@unique([voucherId, isReturn])
   @@index([organizationId])
   @@index([lineId])
 }
@@ -4705,8 +4708,10 @@ model DirectPremiumPayment {
   id               String            @id @default(uuid())
   organizationId   String            @default(dbgenerated())
   organization     Organization      @relation(fields: [organizationId], references: [id])
-  instalmentId     String            @unique
+  instalmentId     String
   instalment       InvoiceInstalment @relation(fields: [instalmentId], references: [id], onDelete: Restrict)
+  /// What he paid the insurer: all of the instalment, or a part of it (owner decision 244/4).
+  amount           Decimal           @db.Decimal(18, 3)
   paidOn           DateTime          @db.Date
   /// The insurer's own receipt number or the transfer's reference.
   reference        String?
@@ -4717,6 +4722,7 @@ model DirectPremiumPayment {
   recordedAt       DateTime          @default(now())
 
   @@index([organizationId])
+  @@index([instalmentId])
 }
 
 enum UnpaidPremiumCarriedWay {
@@ -4808,7 +4814,7 @@ model ClaimMoney {
   id                  String       @id @default(uuid())
   organizationId      String       @default(dbgenerated())
   organization        Organization @relation(fields: [organizationId], references: [id])
-  claimId             String       @unique
+  claimId             String
   claim               Claim        @relation(fields: [claimId], references: [id], onDelete: Restrict)
   throughOffice       Boolean
   amount              Decimal      @db.Decimal(18, 3)
@@ -4829,6 +4835,7 @@ model ClaimMoney {
   recordedAt          DateTime     @default(now())
 
   @@index([organizationId])
+  @@index([claimId])
 }
 
 enum DebtClosureDecision {
@@ -5016,7 +5023,7 @@ model Claim {
 
   // MODULE 8 item 12
   moneyMovements MoneyMovement[]
-  claimMoney     ClaimMoney?
+  claimMoney     ClaimMoney[]
 
   @@unique([organizationId, claimNumber])
   @@index([policyId])
@@ -5532,7 +5539,7 @@ model InvoiceInstalment {
   remittances       Remittance[]
   moneyMovements    MoneyMovement[]
   exceptions        ReconciliationException[]
-  directPayment     DirectPremiumPayment?
+  directPayments    DirectPremiumPayment[]
   carriedByOffice   UnpaidPremiumCarriedByOffice?
   cheques           Cheque[]
   nonPaymentNotices InsurerNonPaymentNotice[]
@@ -5555,12 +5562,16 @@ enum MoneySide {
 enum MoneyMovementKind {
   RECEIPT
   REMITTANCE
+  /// MODULE 9 — paid by a cheque the bank returned: the money is back, and what it paid is owed again.
+  REMITTANCE_RETURNED
   REFUND
+  REFUND_RETURNED
   /// MODULE 8 — what the insurer gives back for a customer, as its own credit states it.
   REFUND_FROM_INSURER
   /// Claim money received from the insurer for a customer, and handed over to him.
   CLAIM_MONEY_IN
   CLAIM_MONEY_OUT
+  CLAIM_MONEY_OUT_RETURNED
   /// Money of an insurer that no customer's record explains, and its going back.
   INSURER_SURPLUS_IN
   INSURER_SURPLUS_OUT
@@ -5712,7 +5723,7 @@ model Remittance {
   instalment       InvoiceInstalment @relation(fields: [instalmentId], references: [id])
   insurerId        String
   insurer          Insurer           @relation(fields: [insurerId], references: [id])
-  /// The three parts together.
+  /// The three parts together. Below zero on the row of a returned one.
   amount           Decimal           @db.Decimal(18, 3)
   premiumPart      Decimal           @default(0) @db.Decimal(18, 3)
   taxPart          Decimal           @default(0) @db.Decimal(18, 3)
@@ -5726,9 +5737,14 @@ model Remittance {
   paymentChannelId String?
   paymentChannel   PaymentChannel?   @relation(fields: [paymentChannelId], references: [id])
 
+  /// The cheque it was paid by came back: this row is below zero, and names the one that went.
+  returnsRemittanceId String?     @unique
+  returnsRemittance   Remittance? @relation("RemittanceReturned", fields: [returnsRemittanceId], references: [id], onDelete: Restrict)
+  returnedBy          Remittance? @relation("RemittanceReturned")
+
   moneyMovement MoneyMovement?
 
-  @@unique([voucherId, instalmentId])
+  @@index([voucherId, instalmentId])
   @@index([organizationId])
   @@index([instalmentId])
   @@index([receiptId])

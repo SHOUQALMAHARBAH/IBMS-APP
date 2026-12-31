@@ -36,10 +36,10 @@ async function tiedOf(organizationId: string) {
     },
   });
   expect(kinds).toHaveLength(11);
-  return Object.fromEntries(
+  return Object.fromEntries<(string | undefined)[]>(
     kinds
       .filter((k) => k.lines.length > 0)
-      .map((k) => [k.letter, k.lines.map((l) => l.insuranceLine?.code)]),
+      .map((k) => [k.letter ?? '', k.lines.map((l) => l.insuranceLine?.code)]),
   );
 }
 

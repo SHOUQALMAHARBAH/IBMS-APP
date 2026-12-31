@@ -23,7 +23,8 @@ interface Refund {
 }
 interface ClaimRow {
   claimId: string;
-  money: {
+  parts: {
+    id: string;
     throughOffice: boolean;
     amount: string;
     handOverDueOn: string | null;
@@ -31,7 +32,7 @@ interface ClaimRow {
     handedOverOn: string | null;
     handedOverLate: boolean;
     hasProof: boolean;
-  } | null;
+  }[];
 }
 
 beforeAll(async () => {
@@ -206,7 +207,7 @@ describe('the money of a claim (item 12, owner decision 225/3)', () => {
       amount: '700.000',
       paidOn: jordanDay(-2),
     });
-    expect(done.money).toMatchObject({ throughOffice: false });
+    expect(done.parts).toMatchObject([{ throughOffice: false }]);
     expect(
       await rawPrisma.moneyMovement.count({ where: { organizationId: o.id } }),
     ).toBe(before);
@@ -236,7 +237,7 @@ describe('the money of a claim (item 12, owner decision 225/3)', () => {
       mandateReason: 'وقّع العميل التفويض ورقياً وسيُرفَع اليوم',
     });
     const span =
-      (new Date(held.money?.handOverDueOn ?? '').getTime() -
+      (new Date(held.parts[0].handOverDueOn ?? '').getTime() -
         new Date(jordanDay(-1)).getTime()) /
       86_400_000;
     expect(span).toBeGreaterThanOrEqual(3);
@@ -264,7 +265,7 @@ describe('the money of a claim (item 12, owner decision 225/3)', () => {
       }),
     ).toBe('CLAIM_MONEY_HANDED_BEFORE_RECEIVED');
     const done = await o.done<ClaimRow>(over, { ...give, paperId });
-    expect(done.money).toMatchObject({
+    expect(done.parts[0]).toMatchObject({
       handedOverOn: jordanDay(),
       handedOverLate: false,
       hasProof: true,

@@ -650,6 +650,8 @@ describe('art. 16/ج — nothing reaches anybody else, surface by surface', () =
  * | GET  /policies/:id/document                                  | P    |         | exporter      |
  * | GET  /policies/:id/certificate                               | P    |         | exporter      |
  * | GET  /invoices/:id/document                                  | P    |         | exporter      |
+ * | GET  /vouchers/:id/paper              (module 9)            | R    |         | exporter      |
+ * | GET  /cheques/:id/paper               (module 9)            | R    |         | exporter      |
  * | GET  /complaint-mechanism/page                               | P    |         | exporter      |
  * | GET  /comparison-matrices/:id/document                       | R    |         | exporter      |
  * | GET  /recommendations/:id/document                           | R    |         | exporter      |
@@ -691,6 +693,7 @@ const EXPORTER_CODES = [
   'policy.read',
   'policy.all-owners.read',
   'client-accounting.read',
+  'cheque.record',
   'comparison.read',
   'recommendation.read',
   'recommendation.all-owners.read',
@@ -1092,6 +1095,16 @@ describe('module 12 leftovers, item 4 — every export, printable file and downl
       name: 'GET /cover-notes/:id/file',
       as: () => exporter,
       path: (id) => `/cover-notes/${id}/file`,
+    },
+    {
+      name: 'GET /vouchers/:id/paper',
+      as: () => exporter,
+      path: (id) => `/vouchers/${id}/paper`,
+    },
+    {
+      name: 'GET /cheques/:id/paper',
+      as: () => exporter,
+      path: (id) => `/cheques/${id}/paper`,
     },
     {
       name: 'GET /mandates/:id/signed-paper',

@@ -1,7 +1,8 @@
 import { compareMoney, sumMoney } from '../../common/money.util';
 import { printedInvoiceNumber, type InvoiceNumberView } from './finance.config';
+import { officePaper, paperRows } from './office-paper';
+import { meansInWords } from './voucher-document.template';
 import {
-  DOCUMENT_BASE_CSS,
   escapeHtml,
   formatDocumentDate,
   formatDocumentMoney,
@@ -107,44 +108,14 @@ export interface InvoiceDocumentData {
 }
 
 /**
- * 🔴 OWNER DECISION 155 RULING 3 — how the money arrived, in words.
- *
- * The receipt block printed `Receipt.method` AS STORED, so an Arabic invoice handed to a
- * customer said «طريقة الدفع: bank_transfer» — a snake_case database token on a paper. Decision
- * 49's subject, on an outward document.
- *
- * ⚠️ `Receipt.method` IS A FREE STRING, not an enum (`schema.prisma`: `method String?`), and the
- * schema's own comment names four values. So this is a LOOKUP WITH A FALLBACK rather than a
- * total map, and the fallback is the stored value itself (decision 49) — never blank. A FIFTH
- * value renders exactly as it is stored, which is honest: the alternative is a paper that omits
- * how the customer paid.
- *
- * ⚠️ COPIED from `apps/web/lib/i18n/translations/policy.ts`, not imported — separate builds —
- * and `invoice-document.template.spec.ts` asserts these eight strings byte-equal to
- * `financeMethod*` so the two cannot drift. ⛔ Do not reword one half.
+ * 🔴 OWNER DECISION 155 RULING 3 — how the money arrived, in words, from the ten means the vouchers
+ * print too. `Receipt.method` is a free string, so a value outside them prints as it is stored: the
+ * alternative is a paper that omits how the customer paid.
  */
-const RECEIPT_METHOD_LABEL: Record<'en' | 'ar', Record<string, string>> = {
-  ar: {
-    bank_transfer: 'تحويل بنكي',
-    cheque: 'شيك',
-    card: 'بطاقة',
-    cash: 'نقد',
-  },
-  en: {
-    bank_transfer: 'Bank transfer',
-    cheque: 'Cheque',
-    card: 'Card',
-    cash: 'Cash',
-  },
-};
-
-function receiptMethodLabel(
+const receiptMethodLabel = (
   method: string | null | undefined,
   lang: 'en' | 'ar',
-): string {
-  if (!method) return '—';
-  return RECEIPT_METHOD_LABEL[lang][method] ?? method;
-}
+): string => (method ? meansInWords(method, lang) : '—');
 
 function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -320,7 +291,7 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
       <h1>${title}</h1>
       <p class="meta">${formatDocumentDate(new Date(), lang)}</p>
       <table>
-        ${metaRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}
+        ${paperRows(metaRows)}
       </table>
       ${body
         .split('\n')
@@ -329,7 +300,7 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
         .join('')}
       <h2>${escapeHtml(lineItemHeading)}</h2>
       <table>
-        ${lineRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}
+        ${paperRows(lineRows)}
       </table>
       ${
         data.commissionAmount
@@ -350,19 +321,5 @@ export function buildInvoiceHtml(
   data: InvoiceDocumentData,
   language: DocumentLanguage,
 ): string {
-  const sections =
-    language === 'DUAL'
-      ? `${renderSection(data, 'ar')}<div class="page-break"></div>${renderSection(data, 'en')}`
-      : renderSection(data, language === 'AR' ? 'ar' : 'en');
-
-  return `<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<style>${DOCUMENT_BASE_CSS}
-  h2 { font-size: 16px; margin: 20px 0 8px; }
-</style>
-</head>
-<body>${sections}</body>
-</html>`;
+  return officePaper((lang) => renderSection(data, lang), language);
 }

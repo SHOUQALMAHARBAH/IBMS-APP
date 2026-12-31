@@ -43,12 +43,24 @@ const SIGNED = Prisma.sql`(CASE WHEN m."toSide" = 'TRUST_ACCOUNT' THEN 1 ELSE -1
 const IN_TRUST = Prisma.sql`(m."fromSide" = 'TRUST_ACCOUNT' OR m."toSide" = 'TRUST_ACCOUNT')`;
 const PARTY = Prisma.sql`CASE m."heldFor" WHEN 'CUSTOMER' THEN m."customerId" WHEN 'INSURER' THEN m."insurerId" END`;
 
+const CHEQUE_CAME_BACK = [
+  'REMITTANCE_RETURNED',
+  'REFUND_RETURNED',
+  'CLAIM_MONEY_OUT_RETURNED',
+] as const;
+
 export const VOUCHER_INCLUDE = {
   customer: { select: { id: true, legalName: true } },
   insurer: { select: INSURER_IDENTITY_SELECT },
   recordedBy: { select: { fullName: true } },
-  statementMatch: {
-    select: { matchedAt: true, line: { select: { bookedOn: true } } },
+  statementMatches: {
+    select: { isReturn: true, line: { select: { bookedOn: true } } },
+  },
+  // The day the bank gave the money of this paper back, where its cheque was returned.
+  movements: {
+    where: { kind: { in: [...CHEQUE_CAME_BACK] } },
+    select: { occurredAt: true },
+    take: 1,
   },
 } satisfies Prisma.VoucherInclude;
 export type VoucherRow = Prisma.VoucherGetPayload<{
@@ -538,16 +550,31 @@ export class TrustAccountRepository {
   }
 
   /** The papers of this account that a bank line may explain: not matched yet, and of a means the
-   * bank shows. One written before the papers were numbered names no account, so it is offered too. */
+   * bank shows. The bank shows one whose cheque came back twice, so it is offered until both are seen. One written before the papers were numbered names no account, so it is offered too. */
   papersToMatch(trustAccountId: string, until: Date) {
     return this.prisma.client.voucher.findMany({
       where: {
         nonBank: false,
-        statementMatch: null,
         occurredOn: { lte: until },
-        OR: [{ trustAccountId }, { trustAccountId: null }],
+        AND: [
+          { OR: [{ trustAccountId }, { trustAccountId: null }] },
+          {
+            OR: [
+              { statementMatches: { none: {} } },
+              {
+                movements: {
+                  some: {
+                    kind: { in: [...CHEQUE_CAME_BACK] },
+                    occurredAt: { lte: until },
+                  },
+                },
+                statementMatches: { none: { isReturn: true } },
+              },
+            ],
+          },
+        ],
       },
-      include: { ...VOUCHER_INCLUDE, cheques: { select: { status: true } } },
+      include: VOUCHER_INCLUDE,
       orderBy: [{ occurredOn: 'asc' }, { number: 'asc' }],
     });
   }
@@ -577,7 +604,11 @@ export class TrustAccountRepository {
    * raised about the same line, is left as it is: reading a statement twice writes nothing twice.
    */
   async recordMatching(input: {
-    matches: readonly { lineId: string; voucherIds: readonly string[] }[];
+    matches: readonly {
+      lineId: string;
+      voucherIds: readonly string[];
+      isReturn: boolean;
+    }[];
     differences: readonly {
       kind: 'BANK_LINE_WITHOUT_PAPER' | 'BANK_LINE_AMOUNT_DIFFERS';
       lineId: string;
@@ -596,16 +627,25 @@ export class TrustAccountRepository {
       if (lineIds.length === 0) return { matched: 0, raised: 0 };
       await tx.$queryRaw`SELECT "id" FROM "TrustStatementLine" WHERE "id" IN (${Prisma.join(lineIds)}) ORDER BY "id" FOR UPDATE`;
       let matched = 0;
-      for (const { lineId, voucherIds } of input.matches) {
+      for (const { lineId, voucherIds, isReturn } of input.matches) {
         if (
           (await tx.trustStatementMatch.count({
-            where: { OR: [{ lineId }, { voucherId: { in: [...voucherIds] } }] },
+            where: {
+              OR: [
+                { lineId },
+                { voucherId: { in: [...voucherIds] }, isReturn },
+              ],
+            },
           })) > 0
         ) {
           continue;
         }
         await tx.trustStatementMatch.createMany({
-          data: voucherIds.map((voucherId) => ({ lineId, voucherId })),
+          data: voucherIds.map((voucherId) => ({
+            lineId,
+            voucherId,
+            isReturn,
+          })),
         });
         matched += 1;
       }
@@ -640,6 +680,8 @@ export class TrustAccountRepository {
   matchByHand(input: {
     lineId: string;
     voucherIds: readonly string[];
+    /** The line shows the money of returned cheques coming back. */
+    isReturn: boolean;
     closeReason: string | null;
     actorUserId: string;
   }): Promise<'matched' | 'taken'> {
@@ -649,7 +691,10 @@ export class TrustAccountRepository {
         where: {
           OR: [
             { lineId: input.lineId },
-            { voucherId: { in: [...input.voucherIds] } },
+            {
+              voucherId: { in: [...input.voucherIds] },
+              isReturn: input.isReturn,
+            },
           ],
         },
       });
@@ -658,6 +703,7 @@ export class TrustAccountRepository {
         data: input.voucherIds.map((voucherId) => ({
           lineId: input.lineId,
           voucherId,
+          isReturn: input.isReturn,
         })),
       });
       if (input.closeReason !== null) {

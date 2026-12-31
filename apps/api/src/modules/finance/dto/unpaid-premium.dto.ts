@@ -13,6 +13,7 @@ import {
 import { Transform, Type } from 'class-transformer';
 import {
   emptyStringToUndefined,
+  MONEY_STRING,
   trimIfString,
   trimmedOrUndefined,
 } from '../../../common/dto.util';
@@ -55,6 +56,12 @@ export class UnpaidPremiumsQueryDto {
 }
 
 export class DirectPaymentDto {
+  /** What he paid the insurer: all that is left of the instalment where it is not said. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @Matches(MONEY_STRING, { message: 'amount must be an amount of money' })
+  amount?: string;
+
   @Transform(trimIfString)
   @Matches(DAY, dayMessage('paidOn'))
   paidOn!: string;

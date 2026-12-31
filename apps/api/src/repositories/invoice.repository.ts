@@ -28,11 +28,12 @@ import {
 } from '../modules/finance/finance.config';
 import { MONEY_CURRENCY } from '../common/money.util';
 import {
-  coveredByWhatWasPaid,
   CURRENT_INSURER_SHARE_RULE,
   insurerShareIsSent,
   insurerShareLeft,
   isClosedShort,
+  paidDirectOf,
+  throughTheOffice,
 } from '../modules/finance/insurer-share';
 import {
   findWrittenCheque,
@@ -105,7 +106,10 @@ const MONEY_ON_INVOICE = {
         },
       },
       // Module 8: paid straight to the insurer, carried by the office, waiting on a cheque.
-      directPayment: { select: { paidOn: true, reference: true } },
+      directPayments: {
+        select: { amount: true, paidOn: true, reference: true },
+        orderBy: { paidOn: 'asc' },
+      },
       carriedByOffice: { select: { way: true, occurredOn: true } },
       cheques: {
         where: { status: { in: ['RECEIVED', 'DEPOSITED'] } },
@@ -748,7 +752,8 @@ export class InvoiceRepository {
         i."customerId",
         c."legalName" AS "customerLegalName",
         n.amount AS "totalAmount",
-        COALESCE(SUM(r.amount), 0) AS collected,
+        COALESCE(SUM(r.amount), 0)
+          + instalment_paid_direct(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC') AS collected,
         i.currency,
         n."dueDate",
         ob.id IS NOT NULL AS "isOpeningBalance"
@@ -857,6 +862,7 @@ export class InvoiceRepository {
         isOpeningBalance: boolean;
         collectedAt: Date;
         received: Prisma.Decimal;
+        direct: Prisma.Decimal;
         closedShort: boolean;
       }[]
     >(Prisma.sql`
@@ -900,7 +906,8 @@ export class InvoiceRepository {
         -- broker owes nothing onward until that instalment is whole.
         MAX(r."receivedAt") AS "collectedAt",
         SUM(r.amount) AS received,
-        SUM(r.amount) < n.amount AS "closedShort"
+        instalment_paid_direct(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC') AS direct,
+        SUM(r.amount) + instalment_paid_direct(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC') < n.amount AS "closedShort"
       FROM "Invoice" i
       -- Module 7 item 5: what is owed onward is owed instalment by instalment.
       JOIN "InvoiceInstalment" n ON n."invoiceId" = i.id
@@ -934,7 +941,7 @@ export class InvoiceRepository {
       -- collected IN FULL, or two people closed it with a part of it paid: that
       -- part is the insurer's still (owner decision 242/2). And something of it is
       -- left to go: the LIMIT counts what is owed, never what was sent before.
-      HAVING (SUM(r.amount) >= n.amount OR n."closedUncollectedAt" < ${scope.asOfExclusiveUpper})
+      HAVING (SUM(r.amount) + instalment_paid_direct(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC') >= n.amount OR n."closedUncollectedAt" < ${scope.asOfExclusiveUpper})
          AND LEAST(SUM(r.amount), n.amount) > (
            SELECT COALESCE(SUM(rem."amount"), 0) FROM "Remittance" rem
             WHERE rem."instalmentId" = n.id AND rem."remittedAt" < ${scope.asOfExclusiveUpper})
@@ -943,9 +950,7 @@ export class InvoiceRepository {
     `);
 
     return rows
-      .map((r) =>
-        r.closedShort ? { ...r, ...coveredByWhatWasPaid(r, r.received) } : r,
-      )
+      .map((r) => throughTheOffice(r, r))
       .filter((r) => !insurerShareIsSent(r.insurerShareRule, r))
       .map((r) => ({
         invoiceId: r.invoiceId,
@@ -1098,6 +1103,7 @@ export class InvoiceRepository {
             select: { id: true, amount: true, receivedAt: true },
             orderBy: [{ receivedAt: 'asc' }, { id: 'asc' }],
           },
+          directPayments: { select: { amount: true } },
           invoice: {
             select: {
               id: true,
@@ -1147,11 +1153,17 @@ export class InvoiceRepository {
           insurerId,
           reference: input.reference,
         },
-        select: { id: true, remittances: { select: { instalmentId: true } } },
+        select: {
+          id: true,
+          cheques: { where: { status: 'RETURNED' }, select: { id: true } },
+          remittances: { select: { instalmentId: true } },
+        },
       });
       if (before) {
         const carried = new Set(before.remittances.map((r) => r.instalmentId));
         const same =
+          // The bank returned that cheque: another transfer carries its own reference.
+          before.cheques.length === 0 &&
           carried.size === instalments.length &&
           instalments.every((n) => carried.has(n.id));
         return same
@@ -1161,10 +1173,13 @@ export class InvoiceRepository {
 
       input.assertChannelUsable?.(insurerId);
       const lefts = instalments.map((n) => {
-        const received = sumMoney(n.receipts.map((r) => r.amount));
         return insurerShareLeft(
           n.invoice.insurerShareRule,
-          isClosedShort(n) ? { ...n, ...coveredByWhatWasPaid(n, received) } : n,
+          throughTheOffice(n, {
+            received: sumMoney(n.receipts.map((r) => r.amount)),
+            direct: paidDirectOf(n),
+            closedShort: isClosedShort(n),
+          }),
         );
       });
       const chequeAmount = sumMoney(lefts.map((l) => l.total));
@@ -1184,8 +1199,10 @@ export class InvoiceRepository {
         if (compareMoney(lefts[i].total, '0') <= 0)
           return refused('already_sent', n);
         // ⛔ Never more than this customer paid: the rest would come out of other customers' money.
-        const received = sumMoney(n.receipts.map((r) => r.amount));
-        if (!short && compareMoney(received, n.amount) < 0) {
+        const paid = sumMoney(
+          [...n.receipts, ...n.directPayments].map((r) => r.amount),
+        );
+        if (!short && compareMoney(paid, n.amount) < 0) {
           return refused('not_collected_in_full', n);
         }
         if (
@@ -1345,22 +1362,18 @@ export class InvoiceRepository {
       orderBy: [{ collectedAt: 'asc' }, { id: 'asc' }],
       take: INSURER_PAYABLES_ROW_LIMIT,
       include: {
-        remittances: { select: { id: true } },
         receipts: { select: { amount: true, receivedAt: true } },
+        directPayments: { select: { amount: true } },
         invoice: { include: INVOICE_LIST_INCLUDE },
       },
     });
     return rows
       .map((n) =>
-        isClosedShort(n)
-          ? {
-              ...n,
-              ...coveredByWhatWasPaid(
-                n,
-                sumMoney(n.receipts.map((r) => r.amount)),
-              ),
-            }
-          : n,
+        throughTheOffice(n, {
+          received: sumMoney(n.receipts.map((r) => r.amount)),
+          direct: paidDirectOf(n),
+          closedShort: isClosedShort(n),
+        }),
       )
       .filter((n) => !insurerShareIsSent(n.invoice.insurerShareRule, n));
   }
@@ -1437,14 +1450,17 @@ export async function writePremiumReceipt(
     select: {
       amount: true,
       receipts: true,
-      directPayment: { select: { id: true } },
+      directPayments: { select: { amount: true, paidOn: true } },
       cheques: {
         where: { status: { in: ['RECEIVED', 'DEPOSITED'] } },
         select: { id: true, amount: true },
       },
     },
   });
-  if (instalment.directPayment) return { outcome: 'paid_direct' };
+  const direct = paidDirectOf(instalment);
+  if (compareMoney(direct, instalment.amount) >= 0) {
+    return { outcome: 'paid_direct' };
+  }
   const prior = instalment.receipts;
   const day = jordanDayOf(input.receivedAt).getTime();
   if (input.reference !== null) {
@@ -1464,7 +1480,7 @@ export async function writePremiumReceipt(
   ) {
     return { outcome: 'looks_repeated' };
   }
-  const collectedBefore = sumMoney(prior.map((r) => r.amount));
+  const collectedBefore = sumMoney([direct, ...prior.map((r) => r.amount)]);
   const collectedAfter = addMoney(collectedBefore, input.amount);
   if (compareMoney(collectedAfter, instalment.amount) > 0) {
     return {
@@ -1552,6 +1568,7 @@ export async function writePremiumReceipt(
       Math.max(
         input.receivedAt.getTime(),
         ...prior.map((r) => r.receivedAt.getTime()),
+        ...instalment.directPayments.map((d) => d.paidOn.getTime()),
       ),
     );
     await tx.invoiceInstalment.update({
@@ -1573,8 +1590,8 @@ export async function writePremiumReceipt(
 
 export type InstalmentToRemit = Prisma.InvoiceInstalmentGetPayload<{
   include: {
-    remittances: { select: { id: true } };
     receipts: { select: { amount: true; receivedAt: true } };
+    directPayments: { select: { amount: true } };
     invoice: { include: typeof INVOICE_LIST_INCLUDE };
   };
 }>;

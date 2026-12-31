@@ -445,7 +445,9 @@ export class InvoiceService {
     if (
       invoice.status !== 'INVOICED' ||
       invoice.receipts.length > 0 ||
-      invoice.instalments.some((n) => n.directPayment || n.cheques.length > 0)
+      invoice.instalments.some(
+        (n) => n.directPayments.length > 0 || n.cheques.length > 0,
+      )
     ) {
       throw this.hasMoney(id);
     }
@@ -466,7 +468,7 @@ export class InvoiceService {
             invoiceId: id,
             OR: [
               { receipts: { some: {} } },
-              { directPayment: { isNot: null } },
+              { directPayments: { some: {} } },
               {
                 cheques: {
                   some: { status: { in: ['RECEIVED', 'DEPOSITED'] } },

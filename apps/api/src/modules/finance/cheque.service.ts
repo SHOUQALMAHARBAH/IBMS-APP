@@ -29,9 +29,9 @@ import { addDays } from '../regulatory-returns/regulatory-returns.config';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import {
   CHEQUE_DUE_ALERT,
-  CHEQUE_STEPS,
   chequeDue,
   FIRST_STEP,
+  nextStepsOf,
 } from './cheque.config';
 import { CollectionService } from './collection.service';
 import type {
@@ -41,6 +41,7 @@ import type {
 } from './dto/cheque.dto';
 import { invoiceNumberOf } from './finance.config';
 import { movedInDinars } from './instalments';
+import { paidDirectOf } from './insurer-share';
 import { MoneyDeclarationService } from './money-declaration.service';
 import { calendarDay, isoDay, moneyDay } from './money-day';
 import { MoneySettingsService } from './money-settings.service';
@@ -224,7 +225,7 @@ export class ChequeService {
 
   async step(id: string, dto: ChequeStepDto, actor: AuthenticatedUser) {
     const cheque = await this.load(id);
-    if (!CHEQUE_STEPS[cheque.status].includes(dto.to)) {
+    if (!nextStepsOf(cheque).includes(dto.to)) {
       throw new ConflictException(
         refusal(
           'CHEQUE_STEP_NOT_OPEN',
@@ -233,7 +234,12 @@ export class ChequeService {
       );
     }
     // ⛔ The bank pays a cheque out of the trust account, so it was written for a payment on a paper.
-    if (dto.to === 'CASHED' && cheque.voucher === null) {
+    // And one that came back had paid something: a payment nobody recorded is voided instead.
+    if (
+      cheque.voucher === null &&
+      (dto.to === 'CASHED' ||
+        (dto.to === 'RETURNED' && cheque.direction === 'OUTGOING'))
+    ) {
       throw new UnprocessableEntityException(
         refusal(
           'CHEQUE_HAS_NO_PAYMENT',
@@ -340,6 +346,9 @@ export class ChequeService {
         ...(givesReason ? { reason: dto.reason } : {}),
       },
     });
+    if (moved.undone) {
+      await this.collection.afterReturnedCheque(moved.undone, actor);
+    }
     if (moved.receipt?.outcome === 'recorded' && paid) {
       await this.collection.afterReceipt(
         paid.invoice,
@@ -380,7 +389,7 @@ export class ChequeService {
         ),
       );
     }
-    if (n.directPayment) {
+    if (compareMoney(paidDirectOf(n), n.amount) >= 0) {
       throw new ConflictException(
         refusal(
           'INSTALMENT_PAID_TO_THE_INSURER',
@@ -442,8 +451,7 @@ export function noonInJordan(day: Date): Date {
 function view(row: ChequeRow, today: Date, soonDays: number) {
   const insurer = row.insurer ? resolveInsurerNamePair(row.insurer) : null;
   const invoice = row.instalment?.invoice ?? null;
-  const waits =
-    CHEQUE_STEPS[row.status].length > 0 && row.status !== 'RETURNED';
+  const waits = nextStepsOf(row).length > 0 && row.status !== 'RETURNED';
   return {
     id: row.id,
     direction: row.direction,
@@ -464,12 +472,13 @@ function view(row: ChequeRow, today: Date, soonDays: number) {
     policyNumber: invoice?.policy?.policyNumber ?? null,
     instalmentSequence: row.instalment?.sequence ?? null,
     instalmentCount: invoice?._count.instalments ?? null,
+    voucherId: row.voucherId,
     voucherNumber: row.voucher ? voucherNumberText(row.voucher) : null,
     returnReason: row.returnReason,
     recordedByName: row.recordedBy.fullName,
-    // The two steps of a written cheque that ask whether a payment was recorded by it.
-    nextSteps: CHEQUE_STEPS[row.status].filter((to) =>
-      to === 'CASHED'
+    // The steps of a written cheque that ask whether a payment was recorded by it.
+    nextSteps: nextStepsOf(row).filter((to) =>
+      to === 'CASHED' || (to === 'RETURNED' && row.direction === 'OUTGOING')
         ? row.voucher !== null
         : to !== 'VOIDED' || row.voucher === null,
     ),

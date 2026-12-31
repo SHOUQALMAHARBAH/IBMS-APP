@@ -122,7 +122,7 @@ function instalmentFixture(
     remittedTax: d('0'),
     remittedFees: d('0'),
     closedUncollectedAt: null,
-    directPayment: null,
+    directPayments: [],
     carriedByOffice: null,
     cheques: [],
     dueDate: new Date('2026-10-01T00:00:00.000Z'),
@@ -147,6 +147,7 @@ const SENT: RemittanceFixture = {
   feesPart: d('150.000'),
   voucherId: 'v-1',
   paymentChannelId: null,
+  returnsRemittanceId: null,
   remittedAt: new Date('2026-09-25T00:00:00.000Z'),
 };
 

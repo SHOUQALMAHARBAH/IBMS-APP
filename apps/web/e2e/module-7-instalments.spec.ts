@@ -24,7 +24,7 @@ const part = (sequence: number, over: Record<string, unknown> = {}) => {
     remittedAt: null as string | null,
     remittances: [],
     partlyRemitted: false,
-    paidDirect: null,
+    paidDirect: [],
     carriedByOffice: null,
     closedUncollectedAt: null,
     chequesWaiting: [],
@@ -171,7 +171,11 @@ test('each instalment shows its three dates and offers the step it waits for', a
   await expect.poll(() => sent.length).toBe(2);
   expect(sent[0]).toMatchObject({
     act: 'remittance',
-    body: { instalmentId: 'n-1', reference: 'TRF-9001', means: 'bank_transfer' },
+    body: {
+      instalmentId: 'n-1',
+      reference: 'TRF-9001',
+      means: 'bank_transfer',
+    },
   });
   expect(String(sent[0].body['transferredOn'])).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(sent[1]).toEqual({ act: 'reconcile', body: { instalmentId: 'n-2' } });

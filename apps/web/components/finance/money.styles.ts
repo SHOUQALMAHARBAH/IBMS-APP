@@ -48,6 +48,14 @@ export const moneyNameStyle: CSSProperties = {
   minWidth: 0,
   overflowWrap: 'anywhere',
 };
+/** One part of a sum inside its card: under a line, never a card inside a card. */
+export const moneyPartStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-2)',
+  paddingBlockStart: 'var(--space-3)',
+  borderTop: '1px solid var(--border-subtle)',
+  minWidth: 0,
+};
 /** The facts of a card in as many columns as fit, one on a phone. */
 export const moneyFactsStyle: CSSProperties = {
   display: 'grid',

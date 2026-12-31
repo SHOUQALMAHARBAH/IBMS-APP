@@ -1202,7 +1202,7 @@ _free(
     "a figure or a number copied from the paper in the employee's hand: the amount on a cheque, on a "
     "payment or on the insurer's credit, the bank's own reference, and the share of a beneficiary as "
     "the customer gave it. A closed set of any of them would be this product inventing it.",
-    "m7InsColAmount",
+    "m7InsColAmount", "m9mDirectAmount",
     "m8MeansReference", "rcRenewalReferenceLabel",
     "m7PartyShare",
 )

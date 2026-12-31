@@ -64,6 +64,7 @@ import {
   moneyHeadStyle,
   moneyNameStyle,
 } from '../finance/money.styles';
+import { PrintVoucherButton } from '../finance/MoneyPaperButtons';
 import { StoredFileButton } from '../module12/Module12bShared';
 import { useScreeningWarningGate } from '../module15/ScreeningWarningGate';
 import { PaperUpload } from '../paper/PaperUpload';
@@ -364,6 +365,9 @@ function RefundCard({
                 ) : null}
               </span>
               <strong>{money(m.amount)}</strong>
+              {m.voucherId ? (
+                <PrintVoucherButton voucherId={m.voucherId} />
+              ) : null}
             </li>
           ))}
         </ul>

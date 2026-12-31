@@ -344,6 +344,7 @@ describe('deriveInvoiceView', () => {
       remittedAt: '2026-10-05T00:00:00.000Z',
       voucherNumber: '2026/3',
       reference: 'TRF-77',
+      returned: false,
     });
     expect(v.insurerShare.left).toBe('0.000');
   });

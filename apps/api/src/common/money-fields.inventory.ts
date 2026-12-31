@@ -146,6 +146,7 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
   'Cheque.amount',
   'UnpaidPremiumCarriedByOffice.amount',
   'ClaimMoney.amount',
+  'DirectPremiumPayment.amount',
   'UncollectedDebtClosure.amount',
   'Refund.creditPremium',
   'Refund.creditTax',

@@ -542,7 +542,12 @@ export const DOMAIN_REFUSAL_CODES = [
   'CHEQUE_IS_IN_DINARS',
   'CHEQUE_NAMES_ONE_PAYEE',
   'CHEQUE_MORE_THAN_LEFT',
-  'INSTALMENT_HAS_MONEY_ON_IT',
+  /** More than is left of the instalment, after what came for it and the cheques waiting for it. */
+  'DIRECT_PAYMENT_MORE_THAN_LEFT',
+  /** The same payment to the insurer, on the same day, is recorded already. */
+  'DIRECT_PAYMENT_LOOKS_REPEATED',
+  /** A cheque the bank has not answered covers all that is left of the instalment. */
+  'DIRECT_PAYMENT_WAITS_FOR_A_CHEQUE',
   'INSTALMENT_NAMES_NO_INSURER',
   'NOTICE_BEFORE_THE_DUE_DAY',
   'INSTALMENT_ALREADY_CARRIED',
@@ -563,6 +568,8 @@ export const DOMAIN_REFUSAL_CODES = [
   'CLAIM_HAS_NO_DECIDED_AMOUNT',
   'CLAIM_MONEY_ALREADY_RECORDED',
   'CLAIM_MONEY_NOT_HELD',
+  /** The office holds more than one part of the claim's money, and none was named. */
+  'CLAIM_MONEY_SAY_WHICH_PART',
   /** The day of the transfer is before the instalment was collected. */
   'REMITTANCE_BEFORE_ITS_COLLECTION',
   /** This insurer already has a transfer with this reference, for other instalments. */
@@ -1289,6 +1296,9 @@ export const DOMAIN_REFUSAL_CODES = [
   'INCIDENT_NOTICE_BEFORE_DISCOVERY',
   'INCIDENT_REGULATOR_HAS_NO_NOTICE',
   'INCIDENT_SUBJECTS_HAVE_NO_NOTICE',
+  // MODULE 9 — the notice of a cheque received is not the paper of every cheque.
+  'CHEQUE_NOTICE_IS_FOR_RECEIVED_ONES',
+  'CHEQUE_COLLECTED_HAS_A_RECEIPT',
 ] as const;
 
 export type DomainRefusalCode = (typeof DOMAIN_REFUSAL_CODES)[number];

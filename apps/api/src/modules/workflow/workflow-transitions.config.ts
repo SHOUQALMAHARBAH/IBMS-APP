@@ -321,7 +321,8 @@ export const WORKFLOW_TRANSITIONS: {
     RECONCILED: ['REMITTED', 'EXCEPTION_RAISED'],
     EXCEPTION_RAISED: ['EXCEPTION_RESOLVED'],
     EXCEPTION_RESOLVED: ['RECONCILED', 'REMITTED'],
-    REMITTED: [],
+    // Back only when the cheque a remittance went by is returned (`CollectionService.afterReturnedCheque`).
+    REMITTED: ['RECONCILED'],
     CANCELLED: [],
   },
 

@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 777 |
-| distinct fields | 566 |
+| text controls on screens | 778 |
+| distinct fields | 567 |
 | decided `pick-list ✓` (done) | 192 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 372 |
+| decided `free text` | 373 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -442,6 +442,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m7PolicyGapLabel` | pick-list ✓ | /policies | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `m8MeansField` | pick-list ✓ | components/finance/MeansFields | already a pick-list, fed from data |
 | `m8MeansReference` | free text | components/trust-account/StatementsTab | a figure or a number copied from the paper in the employee's hand: the amount on a cheque, on a payment or on the insurer's credit, the bank's own reference, and the share of a beneficiary as the customer gave it. A closed set of any of them would be this product inventing it. |
+| `m9mDirectAmount` | free text | components/finance/DirectPaymentPanel | a figure or a number copied from the paper in the employee's hand: the amount on a cheque, on a payment or on the insurer's credit, the bank's own reference, and the share of a beneficiary as the customer gave it. A closed set of any of them would be this product inventing it. |
 | `meansParty` | free text | components/finance/MeansFields | who stands on the other side of a payment, as the means asks: the name on a cheque or a card, the employer who deducted, the company that financed. People and firms the office does not list. |
 | `met` | pick-list ✓ | components/staff/OfficerPanel | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `mitigationAction` | free text | /operational-pi-risk | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |

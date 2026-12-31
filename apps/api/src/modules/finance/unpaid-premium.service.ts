@@ -34,6 +34,7 @@ import type {
 } from './dto/unpaid-premium.dto';
 import { invoiceNumberOf } from './finance.config';
 import { MoneyDeclarationService } from './money-declaration.service';
+import { positive } from './money-amount';
 import { isoDay, moneyDay } from './money-day';
 
 /**
@@ -91,27 +92,47 @@ export class UnpaidPremiumService {
     const written = await this.repo.recordDirectPayment({
       instalmentId,
       invoiceId: n.invoice.id,
+      amount: dto.amount === undefined ? null : positive(dto.amount),
       paidOn,
       reference: dto.reference ?? null,
       paperId: dto.paperId ?? null,
       recordedByUserId: actor.id,
     });
-    if (written === 'cancelled') {
-      throw new UnprocessableEntityException(
-        refusal('INVOICE_IS_CANCELLED', 'The invoice is cancelled.'),
-      );
-    }
-    if (written === 'has_money') {
-      throw new ConflictException(
-        refusal(
-          'INSTALMENT_HAS_MONEY_ON_IT',
-          'Something was already received for this instalment, so it was not paid to the insurer whole.',
-        ),
-      );
+    switch (written.outcome) {
+      case 'recorded':
+        break;
+      case 'cancelled':
+        throw new UnprocessableEntityException(
+          refusal('INVOICE_IS_CANCELLED', 'The invoice is cancelled.'),
+        );
+      case 'nothing_owed':
+        throw this.nothingOwed();
+      case 'cheque_waiting':
+        throw new UnprocessableEntityException(
+          refusal(
+            'DIRECT_PAYMENT_WAITS_FOR_A_CHEQUE',
+            'A cheque the bank has not answered covers what is left of this instalment.',
+          ),
+        );
+      case 'repeated':
+        throw new ConflictException(
+          refusal(
+            'DIRECT_PAYMENT_LOOKS_REPEATED',
+            'The same payment to the insurer, on the same day, is recorded already.',
+          ),
+        );
+      case 'more_than_left':
+        throw new UnprocessableEntityException(
+          refusal(
+            'DIRECT_PAYMENT_MORE_THAN_LEFT',
+            `Only ${formatMoney(written.left)} of this instalment is left to pay.`,
+            { المتبقي: formatMoney(written.left) },
+          ),
+        );
     }
     await this.record(n, 'CREATE', 'DirectPremiumPayment', actor, {
       paidOn: dto.paidOn,
-      amount: formatMoney(n.amount),
+      amount: formatMoney(written.payment.amount),
       proofDocumentId: dto.paperId ?? null,
     });
     await this.collection.catchUp(n.invoice.id, actor);
@@ -326,7 +347,7 @@ export class UnpaidPremiumService {
   ) {
     const n = await this.load(instalmentId);
     const its = [
-      n.directPayment?.proofDocumentId,
+      ...n.directPayments.map((x) => x.proofDocumentId),
       ...n.nonPaymentNotices.map((x) => x.noticeDocumentId),
     ].includes(documentId);
     return this.papers.openNamed(its ? documentId : null, actor.id);
@@ -334,7 +355,6 @@ export class UnpaidPremiumService {
 
   private assertOwed(n: UnpaidInstalmentRow): void {
     if (
-      n.directPayment ||
       n.collectedAt ||
       n.closedUncollectedAt ||
       n.invoice.status === 'CANCELLED'
@@ -387,7 +407,7 @@ export class UnpaidPremiumService {
           c.requestedByUserId,
           c.decidedByUserId,
         ]),
-        n.directPayment?.recordedByUserId,
+        ...n.directPayments.map((x) => x.recordedByUserId),
         n.carriedByOffice?.recordedByUserId,
       ]),
     );
@@ -396,7 +416,7 @@ export class UnpaidPremiumService {
       const insurer =
         n.invoice.policy?.insurer ?? n.invoice.openingBalance?.insurer ?? null;
       const insurerNames = insurer ? resolveInsurerNamePair(insurer) : null;
-      const owed = !n.directPayment && !n.closedUncollectedAt;
+      const owed = n.closedUncollectedAt === null;
       return {
         instalmentId: n.id,
         invoiceId: n.invoice.id,
@@ -419,8 +439,11 @@ export class UnpaidPremiumService {
         left: formatMoney(owed ? leftOf(n) : n.amount.minus(n.amount)),
         currency: n.invoice.currency,
         dueDate: isoDay(n.dueDate),
-        daysLate: owed ? Math.max(0, daysBetween(n.dueDate, today)) : 0,
-        collected: n.collectedAt !== null && n.directPayment === null,
+        daysLate:
+          owed && n.collectedAt === null
+            ? Math.max(0, daysBetween(n.dueDate, today))
+            : 0,
+        collected: n.collectedAt !== null && n.receipts.length > 0,
         chequesWaiting: n.cheques.map((c) => ({
           id: c.id,
           chequeNumber: c.chequeNumber,
@@ -428,12 +451,14 @@ export class UnpaidPremiumService {
           dueDate: isoDay(c.dueDate),
           status: c.status,
         })),
-        directPayment: n.directPayment && {
-          paidOn: isoDay(n.directPayment.paidOn),
-          reference: n.directPayment.reference,
-          paperId: n.directPayment.proofDocumentId,
-          recordedByName: name(n.directPayment.recordedByUserId),
-        },
+        directPayments: n.directPayments.map((x) => ({
+          id: x.id,
+          amount: formatMoney(x.amount),
+          paidOn: isoDay(x.paidOn),
+          reference: x.reference,
+          paperId: x.proofDocumentId,
+          recordedByName: name(x.recordedByUserId),
+        })),
         notices: n.nonPaymentNotices.map((x) => ({
           id: x.id,
           toldOn: isoDay(x.toldOn),

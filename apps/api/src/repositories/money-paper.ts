@@ -112,6 +112,21 @@ const THROUGH_TRUST: Record<
     toSide: 'INSURER',
     heldFor: 'CUSTOMER',
   },
+  REMITTANCE_RETURNED: {
+    fromSide: 'INSURER',
+    toSide: 'TRUST_ACCOUNT',
+    heldFor: 'CUSTOMER',
+  },
+  REFUND_RETURNED: {
+    fromSide: 'CUSTOMER',
+    toSide: 'TRUST_ACCOUNT',
+    heldFor: 'CUSTOMER',
+  },
+  CLAIM_MONEY_OUT_RETURNED: {
+    fromSide: 'CUSTOMER',
+    toSide: 'TRUST_ACCOUNT',
+    heldFor: 'CUSTOMER',
+  },
   REFUND: {
     fromSide: 'TRUST_ACCOUNT',
     toSide: 'CUSTOMER',
@@ -170,6 +185,8 @@ export function writeMovement(
     remittanceId?: string | null;
     refundId?: string | null;
     claimId?: string | null;
+    /** Another day than the paper's: the money of a returned cheque comes back on its own day. */
+    occurredAt?: Date;
     recordedByUserId: string;
   },
 ): Promise<MoneyMovement> {

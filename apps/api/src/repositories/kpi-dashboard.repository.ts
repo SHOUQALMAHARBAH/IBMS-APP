@@ -95,15 +95,16 @@ export class KpiDashboardRepository {
     const [row] = await this.prisma.client.$queryRaw<
       { owed: Prisma.Decimal | null }[]
     >`
-      SELECT SUM(n.amount - x.received) AS owed
+      SELECT SUM(n.amount - x.received - x.direct) AS owed
         FROM "InvoiceInstalment" n
         JOIN "Invoice" i ON i.id = n."invoiceId"
         CROSS JOIN LATERAL (
-          SELECT COALESCE(SUM(r.amount), 0) AS received
+          SELECT COALESCE(SUM(r.amount), 0) AS received,
+                 instalment_paid_direct(n.id, now()::timestamp) AS direct
             FROM "Receipt" r WHERE r."instalmentId" = n.id
         ) x
        WHERE i."cancelledAt" IS NULL
-         AND x.received < n.amount
+         AND x.received + x.direct < n.amount
          AND NOT instalment_owed_no_more(n.id, now()::timestamp)
          AND EXISTS (SELECT 1 FROM "OpeningBalance" ob WHERE ob."invoiceId" = i.id) = ${openingBalances}
     `;

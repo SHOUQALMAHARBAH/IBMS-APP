@@ -5,6 +5,7 @@ import type { Invoice, InvoiceInstalment } from '../../lib/finance/invoice-api';
 import {
   MONEY_SIDE_LABEL,
   MOVEMENT_KIND_LABEL,
+  leftToPayDirect,
 } from '../../lib/finance/instalments';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatMoney } from '../../lib/i18n/format';
@@ -13,9 +14,18 @@ import { CARRIED_LABEL } from '../../lib/finance/money-words';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Table, Td, Th, Tr } from '../ui/Table';
+import { PrintVoucherButton } from './MoneyPaperButtons';
 import { cardLinesStyle, quietLineStyle } from './invoice.styles';
 
 /** The invoice's instalments with their three dates, and every movement of money with its two sides. */
+/** What the customer may still have paid the insurer himself of an instalment. */
+export const directlyPayable = (n: InvoiceInstalment) =>
+  leftToPayDirect(n.amount, [
+    { amount: n.collectedAmount },
+    ...n.paidDirect,
+    ...n.chequesWaiting,
+  ]);
+
 export function InvoiceMoneyCards({
   invoice,
   onPaidDirect,
@@ -28,23 +38,19 @@ export function InvoiceMoneyCards({
   const money = (amount: string, currency = invoice.currency) =>
     formatMoney(amount, language, currency);
 
-  /** Nothing was received on it here, so the customer may have paid the insurer himself. */
+  /** Something of it is left, so the customer may have paid that to the insurer himself. */
   const mayBeDirect = (n: InvoiceInstalment) =>
     invoice.status !== 'CANCELLED' &&
     n.collectedAt === null &&
-    Number(n.collectedAmount) === 0 &&
-    n.chequesWaiting.length === 0;
+    Number(directlyPayable(n)) > 0;
 
   const collected = (n: InvoiceInstalment) => {
-    if (n.paidDirect) {
-      return t('m8InvPaidDirect', {
-        التاريخ: formatDate(n.paidDirect.paidOn, language),
-      });
+    if (Number(n.collectedAmount) > 0) {
+      return n.collectedAt !== null && n.paidDirect.length === 0
+        ? formatDate(n.collectedAt, language)
+        : t('m7InsPartly', { المبلغ: money(n.collectedAmount) });
     }
-    if (n.collectedAt !== null) return formatDate(n.collectedAt, language);
-    return Number(n.collectedAmount) > 0
-      ? t('m7InsPartly', { المبلغ: money(n.collectedAmount) })
-      : t('m7InsNotCollected');
+    return n.paidDirect.length > 0 ? null : t('m7InsNotCollected');
   };
 
   return (
@@ -72,6 +78,18 @@ export function InvoiceMoneyCards({
                 <Td>{formatDate(n.dueDate, language)}</Td>
                 <Td>
                   {collected(n)}
+                  {n.paidDirect.map((d, i) => (
+                    <span
+                      key={i}
+                      style={quietLineStyle}
+                      data-instalment-paid-direct={d.amount}
+                    >
+                      {t('m9mPaidDirect', {
+                        المبلغ: money(d.amount),
+                        التاريخ: formatDate(d.paidOn, language),
+                      })}
+                    </span>
+                  ))}
                   {n.closedUncollectedAt ? (
                     <strong style={quietLineStyle} data-instalment-closed="">
                       {t('m8UpClosedName')}{' '}
@@ -127,10 +145,17 @@ export function InvoiceMoneyCards({
                         style={quietLineStyle}
                         data-remittance-paper={sent.voucherNumber}
                       >
-                        {t('m8RemOnPaper', {
-                          الرقم: ltrIsolate(sent.voucherNumber),
-                          المرجع: ltrIsolate(sent.reference ?? '—'),
-                        })}
+                        {sent.returned
+                          ? t('m9mRemittanceBack', {
+                              الرقم: ltrIsolate(sent.voucherNumber),
+                              التاريخ: sent.remittedAt
+                                ? formatDate(sent.remittedAt, language)
+                                : '—',
+                            })
+                          : t('m8RemOnPaper', {
+                              الرقم: ltrIsolate(sent.voucherNumber),
+                              المرجع: ltrIsolate(sent.reference ?? '—'),
+                            })}
                       </span>
                     ) : null,
                   )}
@@ -173,6 +198,9 @@ export function InvoiceMoneyCards({
                             الرقم: String(m.instalmentSequence),
                           })}
                         </span>
+                      ) : null}
+                      {m.voucherId ? (
+                        <PrintVoucherButton voucherId={m.voucherId} />
                       ) : null}
                     </div>
                   </Td>
