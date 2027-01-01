@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { saveBlob } from '../../lib/download-blob';
+import { nameWithKind, saveBlob } from '../../lib/download-blob';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { useFieldErrors } from '../../lib/i18n/use-field-errors';
 import {
@@ -35,7 +35,10 @@ export function SealedPackage({
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
-  const labels = { reason: t('m6SealedReason') };
+  const paper = line.signedPaper === true;
+  const labels = {
+    reason: t(paper ? 'm6SignedPaperReason' : 'm6SealedReason'),
+  };
   const errors = useFieldErrors(labels);
   const id = line.submissionId;
   if ((line.sealedBoxes ?? 0) === 0) return null;
@@ -44,10 +47,8 @@ export function SealedPackage({
     setBusy(true);
     errors.clear();
     try {
-      saveBlob(
-        await downloadWholeRfqPackage(id, reason),
-        `${companyName}.docx`,
-      );
+      const blob = await downloadWholeRfqPackage(id, reason);
+      saveBlob(blob, nameWithKind(blob, companyName));
       setAsking(false);
       setReason('');
       onHandedOver(true);
@@ -61,14 +62,18 @@ export function SealedPackage({
   return (
     <div style={m6StackStyle} data-testid={`rfq-sealed-${id}`}>
       <Note tone="warning">
-        {t('m6SealedLeftOut', { العدد: line.sealedBoxes ?? 0 })}
+        {paper
+          ? t('m6SignedPaperNote')
+          : t('m6SealedLeftOut', { العدد: line.sealedBoxes ?? 0 })}
         {line.mayOpenSealed ? '' : ` ${t('m6SealedNeedsCode')}`}
       </Note>
       {!line.mayOpenSealed || line.status !== 'READY_TO_SEND' ? null : asking ? (
         <ActForm
           labels={labels}
           onValidSubmit={download}
-          submitLabel={t('m6SealedDownload')}
+          submitLabel={t(
+            paper ? 'm6SignedPaperDownload' : 'm6SealedDownload',
+          )}
           busyLabel={t('commonWorking')}
           busy={busy}
           variant="secondary"
@@ -79,7 +84,7 @@ export function SealedPackage({
             label={labels.reason}
             name="reason"
             required
-            hint={t('m6SealedReasonHint')}
+            hint={t(paper ? 'c1aShareReasonHint' : 'm6SealedReasonHint')}
             error={errors.fieldError('reason')}
           >
             {(props) => (
@@ -106,11 +111,11 @@ export function SealedPackage({
             onClick={() => setAsking(true)}
             data-testid={`rfq-sealed-open-${id}`}
           >
-            {t('m6SealedOpen')}
+            {t(paper ? 'm6SignedPaperOpen' : 'm6SealedOpen')}
           </Button>
         </div>
       )}
-      {line.status === 'READY_TO_SEND' ? (
+      {line.status === 'READY_TO_SEND' && !paper ? (
         <label style={m6CheckLabelStyle}>
           <TextInput
             type="checkbox"

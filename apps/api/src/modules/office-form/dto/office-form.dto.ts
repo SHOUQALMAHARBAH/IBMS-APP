@@ -163,6 +163,13 @@ export class SaveReviewDto extends WholeForm {
   stamp!: string;
 }
 
+/** The form as it was opened, for an act that takes it whole. */
+export class AsOpenedDto {
+  @IsString()
+  @Length(64, 64)
+  stamp!: string;
+}
+
 export class BuildFormDto extends WholeForm {
   @Transform(trimIfString)
   @IsString()

@@ -4,8 +4,10 @@ import { plantOfficeForms } from '@ibms/db';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { inspectWordForm } from '../src/modules/insurer/word-form/word-form-reader';
+import { RfqService } from '../src/modules/rfq/rfq.service';
+import { FilledFormRepository } from '../src/repositories/filled-form.repository';
 import { rawPrisma } from './tenant-prisma';
 import {
   type Actor,
@@ -16,6 +18,7 @@ import {
   removeGateFixture,
   roleWith,
   runTag,
+  standUpCompany,
   standUpOffice,
   userIn,
 } from './utils/gate-fixture';
@@ -100,6 +103,7 @@ interface Filled {
   state: string;
   updatedAt: string;
   version: { id: string; version: number; isInUse: boolean };
+  signedCopyNeedsReason: boolean;
   items: (Item & { answers: Answer[] })[];
   missing: { section: string | null; boxes: { id: string; label: string }[] }[];
   corrections: { itemId: string; meaning: string; needsReason: boolean }[];
@@ -115,11 +119,14 @@ let app: INestApplication<App>;
 const RUN = runTag();
 const OFFICE = `zz-c1f-${RUN}`;
 const OTHER = `zz-c1g-${RUN}`;
+const COMPANY = `zz-c1h-${RUN}`;
 let manager: Actor;
 let clerk: Actor;
 /** Fills like the clerk and holds no code for what is medical. */
 let plain: Actor;
 let reader: Actor;
+/** Reads the customer's file, and may not open what shows his number. */
+let fileReader: Actor;
 let stranger: Actor;
 let customerId: string;
 let otherCustomerId: string;
@@ -246,6 +253,57 @@ const review = (v: Version, items: Sent[], stamp = v.stamp) =>
     stamp,
     items,
   });
+const activated = (v: Pick<Version, 'id' | 'stamp'>, as: Actor = manager) =>
+  call('post', `/office-forms/versions/${v.id}/activate`, as, {
+    stamp: v.stamp,
+  });
+/** A file as the employee sends it, before the act that files it. */
+const paperOf = async (name = 'paper.png', as: Actor = clerk) =>
+  ok<{ id: string }>(
+    await request(app.getHttpServer())
+      .post('/papers')
+      .set(bearer(as.accessToken))
+      .attach('file', PNG, { filename: name, contentType: 'image/png' }),
+  ).id;
+/** A colleague's act lands between the check and the write of the next one. */
+function meanwhile(
+  method: 'move' | 'recordTransfer' | 'sign',
+  act: () => Promise<void>,
+): void {
+  const rows = FilledFormRepository.prototype as unknown as Record<
+    string,
+    (...args: unknown[]) => Promise<unknown>
+  >;
+  const real = rows[method];
+  const spy = vi.spyOn(rows, method).mockImplementationOnce(async function (
+    this: unknown,
+    ...args
+  ) {
+    spy.mockRestore();
+    await act();
+    return real.apply(this, args) as Promise<unknown>;
+  });
+}
+
+/** A form of the office's beside the one that stands for this line, until it is put back. */
+async function alsoOffered(code: string, versionId: string) {
+  const { formId } = await rawPrisma.officeFormVersion.findUniqueOrThrow({
+    where: { id: versionId },
+  });
+  const insuranceLineId = await lineId(code);
+  const standing = (await offered(code, 'NEW')).map((f) => f.id);
+  const use = async (formIds: string[]) => {
+    ok(
+      await call('put', '/office-forms/uses', manager, {
+        insuranceLineId,
+        applicationKind: 'NEW',
+        formIds,
+      }),
+    );
+  };
+  await use([...standing, formId]);
+  return { formId, restore: () => use(standing) };
+}
 const upload = (name: string, from: string) =>
   request(app.getHttpServer())
     .post('/office-forms/upload')
@@ -278,6 +336,11 @@ beforeAll(async () => {
     ['office-application.read', 'customer.all-owners.read'],
     'reader',
   );
+  fileReader = await person(
+    OFFICE,
+    ['customer.360-view.read', 'customer.all-owners.read'],
+    'file-reader',
+  );
   stranger = await person(OTHER, [...MANAGE, ...FILL, TOP], 'stranger');
   const him = await rawPrisma.customer.create({
     data: {
@@ -304,7 +367,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  await removeGateFixture([OFFICE, OTHER]);
+  await removeGateFixture([OFFICE, OTHER, COMPANY]);
   await app.close();
 });
 
@@ -438,6 +501,37 @@ describe('an application', () => {
     expect(row.contactPhoneEnc).not.toBeNull();
   });
 
+  it('corrects the whole of the file or nothing of it', async () => {
+    const mobile = box(motor, 'customer.mobile').id;
+    const national = box(motor, 'customer.nationalNumber').id;
+    motor = ok<Filled>(
+      await save(motor, [
+        { itemId: mobile, rows: [{ value: '0799999999' }] },
+        { itemId: national, rows: [{ value: '12345' }] },
+      ]),
+    );
+    const held = () =>
+      rawPrisma.customer.findUniqueOrThrow({
+        where: { id: customerId },
+        select: { contactPhoneEnc: true, nationalIdEnc: true },
+      });
+    const before = await held();
+    const res = await call(
+      'post',
+      `/application-forms/${motor.id}/file-corrections`,
+      clerk,
+      { itemIds: [mobile, national] },
+    );
+    expect(res.status).toBe(422);
+    expect(await held()).toEqual(before);
+    motor = ok<Filled>(
+      await save(motor, [
+        { itemId: mobile, rows: [{ value: '0791234567' }] },
+        { itemId: national, rows: [{ value: '9851012345' }] },
+      ]),
+    );
+  });
+
   it('is finished, printed on its paper, signed, and then closed to every change', async () => {
     motor = await fillWhatIsMissing(motor);
     expect(motor.missing).toEqual([]);
@@ -498,6 +592,222 @@ describe('an application', () => {
       motor.id,
     );
     expect((await list('applicationKind=RENEWAL')).total).toBe(0);
+  });
+});
+
+describe('two people at one application', () => {
+  it('is not finished over what a colleague wrote after it was checked', async () => {
+    const mine = await fillWhatIsMissing(
+      await application('MOTOR_COMPREHENSIVE'),
+    );
+    const required = mine.items.find(
+      (i) =>
+        i.required && i.dataType === 'TEXT' && i.answers[0]?.source === 'TYPED',
+    )!;
+    meanwhile('move', async () => {
+      ok(await save(mine, [{ itemId: required.id, rows: [] }], plain));
+    });
+    const path = `/application-forms/${mine.id}`;
+    expect(refused(await call('post', `${path}/complete`, clerk))).toEqual([
+      409,
+      'APPLICATION_CHANGED_MEANWHILE',
+    ]);
+    expect(ok<Filled>(await call('get', path, clerk)).state).toBe('DRAFT');
+  });
+
+  it('is handed to no company once it was opened for correction, nor opened once it was handed over', async () => {
+    const mine = await fillWhatIsMissing(
+      await application('MOTOR_COMPREHENSIVE'),
+    );
+    const path = `/application-forms/${mine.id}`;
+    const finish = () => call('post', `${path}/complete`, clerk);
+    const reopen = () => call('post', `${path}/reopen`, clerk);
+    ok(await finish());
+    meanwhile('recordTransfer', async () => {
+      ok(await reopen());
+    });
+    const share = () => call('post', `${path}/share`, clerk, { insurerId });
+    expect(refused(await share())).toEqual([
+      409,
+      'APPLICATION_CHANGED_MEANWHILE',
+    ]);
+    const open = ok<Filled>(await call('get', path, clerk));
+    expect([open.state, open.shares]).toEqual(['DRAFT', []]);
+    ok(await finish());
+    expect((await share()).status).toBe(200);
+    expect(refused(await reopen())).toEqual([
+      409,
+      'APPLICATION_WAS_SENT_TO_A_COMPANY',
+    ]);
+    expect(ok<Filled>(await call('get', path, clerk)).state).toBe('COMPLETE');
+  });
+});
+
+describe('a paper attached to his application', () => {
+  it('is no name on his file, and once taken off is one of his own papers, except a medical one', async () => {
+    const line = (key: string, kind: string, label: string) => ({
+      key,
+      kind,
+      label,
+      grade: 'HIGHLY_CONFIDENTIAL',
+      ...(kind === 'FIELD' ? { dataType: 'TEXT' } : {}),
+    });
+    const made = await draftOf(
+      await call('post', '/office-forms/built', manager, {
+        name: `بأوراق ${RUN}`,
+        purpose: 'APPLICATION',
+        title: `بأوراق ${RUN}`,
+        items: [
+          line('a001', 'ATTACHMENT', 'صورة الهوية'),
+          line('a002', 'ATTACHMENT', 'تقرير طبي'),
+          line('a003', 'FIELD', 'هل تعاني من مرض مزمن'),
+        ],
+      }),
+    );
+    ok(await activated(made));
+    const code = 'PROPERTY_ALL_RISKS';
+    const { formId, restore } = await alsoOffered(code, made.id);
+    const mine = await application(code, { formId });
+    await restore();
+    const at = `/application-forms/${mine.id}`;
+    const takenOff = async (label: string, name: string) => {
+      const paperId = await paperOf(name);
+      const { id: itemId } = mine.items.find((i) => i.label === label)!;
+      ok(await call('post', `${at}/attachments`, clerk, { itemId, paperId }));
+      expect(await onHisFile()).not.toContain(name);
+      const { id } = await rawPrisma.filledFormAnswer.findFirstOrThrow({
+        where: { documentId: paperId },
+      });
+      ok(await call('delete', `${at}/attachments/${id}`, clerk));
+      return paperId;
+    };
+    const onHisFile = async () =>
+      ok<{ fileName: string }[]>(
+        await call('get', `/customers/${customerId}/documents`, fileReader),
+      ).map((d) => d.fileName);
+    const card = await takenOff('صورة الهوية', `هوية ${RUN}.png`);
+    expect(await onHisFile()).toContain(`هوية ${RUN}.png`);
+    // Nobody has said yet what it is, so it opens as an identity paper does.
+    const his = `/customers/${customerId}/documents/${card}`;
+    expect((await call('get', `${his}/content`, fileReader)).status).toBe(403);
+    await takenOff('تقرير طبي', `تقرير القلب ${RUN}.png`);
+    expect(await onHisFile()).not.toContain(`تقرير القلب ${RUN}.png`);
+
+    // Nothing is answered here, and the print may still be filled by hand before he signs it.
+    ok(await call('post', `${at}/complete`, clerk));
+    ok(
+      await call('post', `${at}/signed`, clerk, {
+        paperId: await paperOf(`موقّع ${RUN}.png`),
+      }),
+    );
+    const { signedDocument } = await rawPrisma.filledForm.findUniqueOrThrow({
+      where: { id: mine.id },
+      include: { signedDocument: true },
+    });
+    expect(signedDocument?.classification).toBe('HIGHLY_CONFIDENTIAL');
+    expect(refused(await call('post', `${at}/signed/open`, plain, {}))).toEqual(
+      [403, 'FORM_TOP_GRADE_NEEDS_PERMISSION'],
+    );
+    expect(await onHisFile()).not.toContain(`موقّع ${RUN}.png`);
+  });
+});
+
+describe('the application of a customer whose file is blocked', () => {
+  it('is read, printed and opened by whoever opened his file today, and by nobody before that', async () => {
+    const keeper = await userIn(
+      app,
+      OFFICE,
+      await roleWith(OFFICE, 'C1F_KEEPER', [
+        ...FILL,
+        TOP,
+        'retention.archive.retrieve',
+      ]),
+      'keeper',
+    );
+    const gone = await rawPrisma.customer.create({
+      data: {
+        organizationId: OFFICE,
+        customerType: 'INDIVIDUAL',
+        legalName: `انتهت علاقته ${RUN}`,
+        ownerUserId: clerk.userId,
+      },
+    });
+    const draft = await application('MEDICAL_HEALTH', { customerId: gone.id });
+    const top = draft.items.find(
+      (i) => i.grade === 'HIGHLY_CONFIDENTIAL' && i.dataType === 'LONG_TEXT',
+    )!;
+    ok(
+      await save(draft, [{ itemId: top.id, rows: [{ value: HEALTH_WORDS }] }]),
+    );
+    const card = draft.items.find((i) => i.kind === 'ATTACHMENT')!;
+    const at = `/application-forms/${draft.id}`;
+    ok(
+      await call('post', `${at}/attachments`, clerk, {
+        itemId: card.id,
+        paperId: await paperOf(),
+      }),
+    );
+    const { id: answerId } = await rawPrisma.filledFormAnswer.findFirstOrThrow({
+      where: { filledFormId: draft.id, documentId: { not: null } },
+    });
+    const opportunity = await rawPrisma.opportunity.create({
+      data: {
+        organizationId: OFFICE,
+        customerId: gone.id,
+        status: 'CLOSED_LOST',
+      },
+    });
+    await rawPrisma.policy.create({
+      data: {
+        organizationId: OFFICE,
+        customerId: gone.id,
+        opportunityId: opportunity.id,
+        insurerId,
+        insuranceLine: 'Medical',
+        policyNumber: `C1F-OLD-${RUN}`,
+        requestedPremium: '100.000',
+        placedByUserId: clerk.userId,
+        status: 'EXPIRED',
+        expiryDate: new Date(Date.now() - 365 * 86_400_000),
+      },
+    });
+    await rawPrisma.$queryRawUnsafe(
+      `SELECT "refresh_customer_blocks"($1)`,
+      OFFICE,
+    );
+    const readings = [
+      [`${at}/print`, { reason: REASON }],
+      [`${at}/open`, { reason: REASON }],
+      [`${at}/attachments/${answerId}/open`, { reason: REASON }],
+    ] as const;
+    for (const [path, body] of readings)
+      expect(refused(await call('post', path, keeper, body)), path).toEqual([
+        409,
+        'RECORD_IS_BLOCKED',
+      ]);
+    ok(
+      await call('post', `/blocked-records/${gone.id}/open`, keeper, {
+        basis: 'JUDICIAL_REQUEST',
+        reason: REASON,
+      }),
+    );
+    for (const [path, body] of readings) {
+      expect((await call('post', path, keeper, body)).status, path).toBe(200);
+      // Opened for whoever opened it, and for nobody else.
+      expect(refused(await call('post', path, clerk, body)), path).toEqual([
+        409,
+        'RECORD_IS_BLOCKED',
+      ]);
+    }
+    // And it is still written on by nobody, and handed to no company.
+    for (const [path, body] of [
+      [`${at}/share`, { insurerId }],
+      [`${at}/complete`, undefined],
+    ] as const)
+      expect(refused(await call('post', path, keeper, body)), path).toEqual([
+        409,
+        'BLOCKED_RECORD_IS_NOT_CHANGED',
+      ]);
   });
 });
 
@@ -625,17 +935,20 @@ describe('what a form says of his health', () => {
 /** DECISION 245, PART 1 ITEM 4. */
 describe('what he answered goes on with the work', () => {
   const HIS_PILLS = 'حبوب يومية للضغط';
+  let nth = 0;
 
   /** A request for this line, with one company on it: with a form of its own, or with none. */
   async function asked(
     code: string,
     boxes: { fieldKey: string; labelAr: string; dataType: string }[] | null,
+    onThePortal: string | null = null,
   ) {
     const insuranceLineId = await lineId(code);
+    nth += 1;
     const company = await insurerIn(
       OFFICE,
-      `C1F ${code} ${boxes === null ? 'none' : 'own'} ${RUN}`,
-      null,
+      `C1F ${code} ${nth} ${RUN}`,
+      onThePortal,
     );
     await consentFor(OFFICE, customerId, company);
     const template =
@@ -684,6 +997,12 @@ describe('what he answered goes on with the work', () => {
       path: `/rfq-insurers/${rfq.insurerSubmissions[0].id}`,
     };
   }
+  const rfqOf = async (path: string) =>
+    (
+      await rawPrisma.rFQInsurer.findUniqueOrThrow({
+        where: { id: path.split('/')[2] },
+      })
+    ).rfqId;
   interface LineForm {
     source: string;
     prefilled: Record<string, string>;
@@ -737,9 +1056,18 @@ describe('what he answered goes on with the work', () => {
       number: health.number,
       state: 'DRAFT',
     });
-    expect(open.prefilled).toMatchObject({ from: '2027-02-01' });
-    expect(Object.keys(open.prefilled)).not.toContain('unknown');
-    expect(open.sealed).toEqual(['pills']);
+    // What is not finished goes to no company, on its own form either.
+    expect(open.prefilled).not.toHaveProperty('from');
+    expect(open.sealed).toEqual([]);
+    expect(await wordOf(path, REASON)).not.toContain(medication.options[0]);
+
+    health = await fillWhatIsMissing(health);
+    ok(await call('post', `/application-forms/${health.id}/complete`, clerk));
+    const finished = await lineForm(path);
+    expect(finished.application?.state).toBe('COMPLETE');
+    expect(finished.prefilled).toMatchObject({ from: '2027-02-01' });
+    expect(Object.keys(finished.prefilled)).not.toContain('unknown');
+    expect(finished.sealed).toEqual(['pills']);
     expect(await wordOf(path)).not.toContain(medication.options[0]);
     expect(await wordOf(path, REASON)).toContain(medication.options[0]);
   });
@@ -785,7 +1113,7 @@ describe('what he answered goes on with the work', () => {
     const before = await lineForm(path);
     expect(before.source).toBe('OFFICE_FORM');
     expect(before.application).toMatchObject({ id: mine.id, state: 'DRAFT' });
-    expect(before.prefilled.risk_description).toContain('تويوتا');
+    expect(JSON.stringify(before.prefilled)).not.toContain('تويوتا');
 
     mine = await fillWhatIsMissing(mine);
     mine = ok<Filled>(
@@ -806,6 +1134,154 @@ describe('what he answered goes on with the work', () => {
     // A newer application of his does not change what was sent.
     await application('MOTOR_COMPREHENSIVE', { opportunityId });
     expect((await lineForm(path)).application?.id).toBe(mine.id);
+
+    // And what went is not opened for correction: a correction is a new application.
+    expect(
+      refused(
+        await call('post', `/application-forms/${mine.id}/reopen`, clerk),
+      ),
+    ).toEqual([409, 'APPLICATION_WAS_SENT_TO_A_COMPANY']);
+  });
+
+  it('a request opened for correction while it is being sent stays unsent', async () => {
+    const { path, opportunityId } = await asked('MOTOR_COMPREHENSIVE', null);
+    const mine = await fillWhatIsMissing(
+      await application('MOTOR_COMPREHENSIVE', { opportunityId }),
+    );
+    const at = `/application-forms/${mine.id}`;
+    ok(await call('post', `${at}/complete`, clerk));
+    const rfqs = app.get(RfqService);
+    const real = rfqs.markInsurerSent.bind(
+      rfqs,
+    ) as RfqService['markInsurerSent'];
+    vi.spyOn(rfqs, 'markInsurerSent').mockImplementationOnce(
+      async (...args) => {
+        ok(await call('post', `${at}/reopen`, clerk));
+        return real(...args);
+      },
+    );
+    expect(refused(await call('post', `${path}/mark-sent`, clerk, {}))).toEqual(
+      [409, 'RFQ_APPLICATION_REOPENED_MEANWHILE'],
+    );
+    const row = await rawPrisma.rFQInsurer.findUniqueOrThrow({
+      where: { id: path.split('/')[2] },
+    });
+    expect(row.status).toBe('READY_TO_SEND');
+  });
+
+  it('a request for a price takes no application for a change, nor one of another opportunity', async () => {
+    const line = 'MARINE_CARGO';
+    const { path, opportunityId } = await asked(line, null);
+    const shown = async () => (await lineForm(path)).application?.id ?? null;
+    const other = await rawPrisma.opportunity.create({
+      data: { organizationId: OFFICE, customerId },
+    });
+    await application(line, { opportunityId: other.id });
+    expect(await shown()).toBeNull();
+    const [change] = await offered(line, 'CHANGE');
+    await application(line, {
+      opportunityId,
+      applicationKind: 'CHANGE',
+      formId: change.id,
+    });
+    expect(await shown()).toBeNull();
+    const loose = await application(line);
+    expect(await shown()).toBe(loose.id);
+    const his = await application(line, { opportunityId });
+    await application(line);
+    expect(await shown()).toBe(his.id);
+  });
+
+  it('a form filled by hand goes as its signed copy, and never as the empty paper', async () => {
+    const scan = await draftOf(await upload(`ورقة ${RUN}`, 'scanned-form.pdf'));
+    ok(await activated(scan));
+    const line = 'PROPERTY_ALL_RISKS';
+    const { formId, restore } = await alsoOffered(line, scan.id);
+    const { path, opportunityId } = await asked(line, null);
+    const paper = await application(line, {
+      opportunityId,
+      formId,
+    });
+    const at = `/application-forms/${paper.id}`;
+    const share = (body: object, as = clerk) =>
+      file(as, `${at}/share`, { insurerId, ...body });
+    const none = await call('post', `${at}/share`, clerk, {
+      insurerId,
+      reason: REASON,
+    });
+    expect(refused(none)).toEqual([409, 'APPLICATION_HAS_NO_SIGNED_COPY']);
+    expect((await lineForm(path)).source).toBe('OFFICE_FORM');
+
+    // Signed by a colleague while it was open: a refusal by its name, and the paper stays free.
+    meanwhile('sign', async () => {
+      ok(
+        await call('post', `${at}/signed`, clerk, {
+          paperId: await paperOf('الموقّع.png'),
+        }),
+      );
+    });
+    const late = await paperOf('متأخر.png', plain);
+    expect(
+      refused(await call('post', `${at}/signed`, plain, { paperId: late })),
+    ).toEqual([409, 'APPLICATION_CHANGED_MEANWHILE']);
+    expect(
+      await rawPrisma.document.findUniqueOrThrow({ where: { id: late } }),
+    ).toMatchObject({ customerId: null });
+
+    // It may say anything about him, so it is kept and opened as the strictest.
+    const signed = ok<Filled>(await call('get', at, clerk));
+    expect(signed.signedCopyNeedsReason).toBe(true);
+    const row = await rawPrisma.filledForm.findUniqueOrThrow({
+      where: { id: paper.id },
+      include: { signedDocument: true },
+    });
+    expect(row.signedDocument?.classification).toBe('HIGHLY_CONFIDENTIAL');
+    expect(refused(await call('post', `${at}/signed/open`, plain, {}))).toEqual(
+      [403, 'FORM_TOP_GRADE_NEEDS_PERMISSION'],
+    );
+    expect((await call('post', `${at}/signed/open`, clerk, {})).status).toBe(
+      400,
+    );
+
+    expect(
+      (await call('post', `${at}/share`, clerk, { insurerId })).status,
+    ).toBe(400);
+    expect((await share({ reason: REASON }, plain)).status).toBe(403);
+    const handed = await share({ reason: REASON });
+    expect(handed.status).toBe(200);
+    expect(handed.headers['content-type']).toContain('image/png');
+    expect(PNG.equals(handed.body as Buffer)).toBe(true);
+    const { shares } = ok<Filled>(await call('get', at, clerk));
+    expect(shares.map((s) => s.boxes)).toEqual([[`ورقة ${RUN}`]]);
+
+    // With a request for quotes the same: one file, with its own kind, and only with the reason.
+    const [ready] = ok<{ lines: { signedPaper: boolean }[] }>(
+      await call('get', `/rfqs/${await rfqOf(path)}/send-readiness`, clerk),
+    ).lines;
+    expect(ready.signedPaper).toBe(true);
+    expect((await call('get', `${path}/package`, clerk)).status).toBe(400);
+    const packed = await file(clerk, `${path}/package`, { reason: REASON });
+    expect(packed.status).toBe(200);
+    expect(packed.headers['content-type']).toContain('image/png');
+    expect(packed.headers['content-disposition']).toContain('.png');
+    expect(PNG.equals(packed.body as Buffer)).toBe(true);
+
+    // The portal carries answers and no papers: it says so, and nothing is sent empty.
+    await standUpCompany(COMPANY, `شركة البوابة ${RUN}`, `Portal ${RUN}`);
+    const portal = await asked(line, null, COMPANY);
+    const another = await application(line, {
+      opportunityId: portal.opportunityId,
+      formId,
+    });
+    ok(
+      await call('post', `/application-forms/${another.id}/signed`, clerk, {
+        paperId: await paperOf(),
+      }),
+    );
+    expect(
+      refused(await call('post', `/rfq-gate${portal.path}/send`, clerk)),
+    ).toEqual([409, 'GATE_TAKES_NO_SIGNED_PAPER']);
+    await restore();
   });
 
   it('into the needs assessment, and only what has not ended counts as insured now', async () => {
@@ -876,13 +1352,7 @@ describe('the office’s own copy', () => {
     expect(
       refused(await review(draft, items.toSpliced(2, 1), saved.stamp)),
     ).toEqual([422, 'OFFICE_FORM_ITEM_DROPPED']);
-    ok(
-      await call(
-        'post',
-        `/office-forms/versions/${draft.id}/activate`,
-        manager,
-      ),
-    );
+    ok(await activated(saved));
     const added = (form: Filled) =>
       form.items.some((i) => i.label === 'سؤال أضافه المكتب');
     const after = await application('PROPERTY_ALL_RISKS');
@@ -917,7 +1387,13 @@ describe('the office’s own copy', () => {
           ),
         ),
       ).toEqual([422, code]);
-    ok(await call('delete', `/office-forms/versions/${draft.id}`, manager));
+    ok(
+      await call(
+        'delete',
+        `/office-forms/versions/${draft.id}?stamp=${draft.stamp}`,
+        manager,
+      ),
+    );
   });
 });
 
@@ -932,19 +1408,17 @@ describe('an office brings a form of its own', () => {
     expect(marked.some((i) => i.label.includes('يُملأ من قبل الموظف'))).toBe(
       true,
     );
-    const activate = () =>
-      call('post', `/office-forms/versions/${mine.id}/activate`, manager);
-    expect(refused(await activate())).toEqual([
+    expect(refused(await activated(mine))).toEqual([
       409,
       'OFFICE_FORM_HAS_OPEN_MARKS',
     ]);
-    ok(
+    const answered = ok<Version>(
       await review(
         mine,
         mine.items.map((i) => sent(i, { doubtAnswered: true })),
       ),
     );
-    ok(await activate());
+    ok(await activated(answered));
     const { formId } = await rawPrisma.officeFormVersion.findUniqueOrThrow({
       where: { id: mine.id },
     });
@@ -1003,14 +1477,18 @@ describe('who may, and whose', () => {
 
   it('shows another office nothing, over HTTP and at the database', async () => {
     const mine = await application('MOTOR_COMPREHENSIVE');
-    for (const [method, path] of [
+    for (const [method, path, body] of [
       ['get', `/application-forms/${mine.id}`],
       ['post', `/application-forms/${mine.id}/complete`],
       ['post', `/application-forms/${mine.id}/print`],
       ['get', `/office-forms/versions/${mine.version.id}`],
-      ['post', `/office-forms/versions/${mine.version.id}/activate`],
+      [
+        'post',
+        `/office-forms/versions/${mine.version.id}/activate`,
+        { stamp: 'a'.repeat(64) },
+      ],
     ] as const)
-      expect((await call(method, path, stranger)).status, path).toBe(404);
+      expect((await call(method, path, stranger, body)).status, path).toBe(404);
     const list = ok<{ total: number }>(
       await call('get', '/application-forms', stranger),
     );

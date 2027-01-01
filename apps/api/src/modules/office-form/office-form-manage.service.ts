@@ -408,13 +408,7 @@ export class OfficeFormManageService {
       items,
       (now) => stampOf(now) === dto.stamp,
     );
-    if (!saved)
-      throw new ConflictException(
-        refusal(
-          'OFFICE_FORM_CHANGED_MEANWHILE',
-          'The form was changed by somebody else since it was opened.',
-        ),
-      );
+    if (!saved) throw this.changedMeanwhile();
     await this.record(actor, 'UPDATE', v.formId, {
       versionId,
       items: items.length,
@@ -422,8 +416,19 @@ export class OfficeFormManageService {
     return this.readVersion(versionId);
   }
 
-  async activate(versionId: string, actor: AuthenticatedUser) {
+  private changedMeanwhile() {
+    return new ConflictException(
+      refusal(
+        'OFFICE_FORM_CHANGED_MEANWHILE',
+        'The form was changed by somebody else since it was opened.',
+      ),
+    );
+  }
+
+  /** What goes live is what was on the screen of whoever switched it on. */
+  async activate(versionId: string, stamp: string, actor: AuthenticatedUser) {
     const v = await this.inReview(versionId);
+    if (stampOf(v) !== stamp) throw this.changedMeanwhile();
     const open = unanswered(v.items);
     if (open > 0)
       throw new ConflictException(
@@ -440,7 +445,13 @@ export class OfficeFormManageService {
           'There is nothing to fill in this form.',
         ),
       );
-    await this.forms.activate(v.formId, versionId, actor.id);
+    const activated = await this.forms.activate(
+      v.formId,
+      versionId,
+      actor.id,
+      (now) => stampOf(now) === stamp,
+    );
+    if (!activated) throw this.changedMeanwhile();
     await this.record(actor, 'UPDATE', v.formId, {
       versionId,
       version: v.version,
@@ -449,9 +460,14 @@ export class OfficeFormManageService {
     return this.read(v.formId);
   }
 
-  async discard(versionId: string, actor: AuthenticatedUser) {
+  async discard(versionId: string, stamp: string, actor: AuthenticatedUser) {
     const v = await this.inReview(versionId);
-    await this.forms.discard(v.formId, versionId);
+    const discarded = await this.forms.discard(
+      v.formId,
+      versionId,
+      (now) => stampOf(now) === stamp,
+    );
+    if (!discarded) throw this.changedMeanwhile();
     await this.record(actor, 'DELETE', v.formId, {
       versionId,
       version: v.version,

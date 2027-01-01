@@ -10,6 +10,7 @@ import type {
 import { formatList } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { nullableLegalDisplayName } from '../../lib/i18n/names';
+import { permissionRefusal } from '../../lib/i18n/permission-refusal';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import type { UploadedPaper } from '../../lib/paper/paper-api';
 import {
@@ -278,6 +279,7 @@ export function SharePanel({
   const { t, language } = useLanguage();
   const [insurerId, setInsurerId] = useState('');
   const state = usePaperWanted(form);
+  const { paperOnly } = form.version;
   const agreed = form.consents.flatMap((c) =>
     c.purpose === 'SHARING_WITH_INSURER' && c.insurer
       ? [nullableLegalDisplayName(c.insurer, language)]
@@ -289,10 +291,15 @@ export function SharePanel({
         insurerId: t('c1aShareCompany'),
         format: t(WANTED_LABELS.format),
         withTop: t(WANTED_LABELS.withTop),
-        reason: t(WANTED_LABELS.reason),
+        reason: t(paperOnly ? 'c1aShareReason' : WANTED_LABELS.reason),
       }}
       style={cfFormStyle}
-      onValidSubmit={() => onSend(insurerId, state.wanted())}
+      onValidSubmit={() =>
+        onSend(
+          insurerId,
+          paperOnly ? { reason: state.reason.trim() } : state.wanted(),
+        )
+      }
     >
       <Note
         tone={agreed.length === 0 ? 'warning' : 'info'}
@@ -319,12 +326,34 @@ export function SharePanel({
         value={insurerId}
         onChange={setInsurerId}
       />
-      <PaperWantedFields form={form} state={state} />
-      <PanelSubmit
-        label={t('c1aShareSubmit')}
-        busy={busy}
-        testId="application-share-submit"
-      />
+      {!paperOnly ? (
+        <PaperWantedFields form={form} state={state} />
+      ) : form.mayOpenTopGrade ? (
+        <>
+          <p style={cfQuietStyle}>{t('c1aSharePaper')}</p>
+          <NoteField
+            label={t('c1aShareReason')}
+            hint={t('c1aShareReasonHint')}
+            name="reason"
+            required
+            minLength={REASON_MIN}
+            value={state.reason}
+            onChange={state.setReason}
+            testId="application-share-reason"
+          />
+        </>
+      ) : (
+        <p style={cfQuietStyle} data-testid="application-share-no-code">
+          {permissionRefusal(t, 'c1aPaperTopAct', 'customer.disability.manage')}
+        </p>
+      )}
+      {paperOnly && !form.mayOpenTopGrade ? null : (
+        <PanelSubmit
+          label={t('c1aShareSubmit')}
+          busy={busy}
+          testId="application-share-submit"
+        />
+      )}
     </Form>
   );
 }

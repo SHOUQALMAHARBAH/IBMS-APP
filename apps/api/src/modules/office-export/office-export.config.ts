@@ -489,6 +489,11 @@ export const FILES_ONLY_LISTED = [
   'CUSTOMER_MEDICAL_REPORT',
   'CLAIM_MEDICAL_PAPER',
 ] as const;
+/** And these when they are of the top grade: an application may carry a medical report or speak of his health. */
+export const FILES_ONLY_LISTED_AT_THE_TOP_GRADE = [
+  'FORM_ATTACHMENT',
+  'SIGNED_FORM',
+] as const;
 
 /** Above this the files stay in the program, and the copy says so instead of being half of them. */
 export const FILES_CEILING_BYTES = 200 * 1024 * 1024;

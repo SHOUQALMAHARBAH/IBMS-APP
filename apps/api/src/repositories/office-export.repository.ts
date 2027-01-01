@@ -9,6 +9,7 @@ import {
   EXPORT_STALLED_AFTER_MS,
   FILES_NEVER_LISTED,
   FILES_ONLY_LISTED,
+  FILES_ONLY_LISTED_AT_THE_TOP_GRADE,
   NEVER_NAMED,
   type CopiedTable,
   type ExportContents,
@@ -301,10 +302,18 @@ export class OfficeExportRepository {
     category: { notIn: [...FILES_NEVER_LISTED, ...FILES_ONLY_LISTED] },
     content: { is: { erasedAt: null } },
     NOT: {
-      category: 'CO_BROKERAGE_PAPER' as const,
-      coBrokerageCustomerConsents: { none: {} },
-      coBrokerageInsurerConsents: { none: {} },
-      coBrokerageAgreementPapers: { none: {} },
+      OR: [
+        {
+          category: 'CO_BROKERAGE_PAPER' as const,
+          coBrokerageCustomerConsents: { none: {} },
+          coBrokerageInsurerConsents: { none: {} },
+          coBrokerageAgreementPapers: { none: {} },
+        },
+        {
+          category: { in: [...FILES_ONLY_LISTED_AT_THE_TOP_GRADE] },
+          classification: 'HIGHLY_CONFIDENTIAL' as const,
+        },
+      ],
     },
   } satisfies Prisma.DocumentWhereInput;
 

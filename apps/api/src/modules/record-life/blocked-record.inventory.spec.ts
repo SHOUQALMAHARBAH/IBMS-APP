@@ -59,17 +59,30 @@ const FOR_THE_RECORD = [
   'staff/employee-leaving.controller.ts',
 ];
 
+/** A POST that only reads, held to the rule of a GET: opened today, or refused. */
+const READ_WITH_A_REASON = [
+  'office-form/filled-form.controller.ts :id/attachments/:answerId/open',
+  'office-form/filled-form.controller.ts :id/open',
+  'office-form/filled-form.controller.ts :id/print',
+  'office-form/filled-form.controller.ts :id/signed/open',
+];
+
 const reasons = new Map<string, string[]>();
+const reading: string[] = [];
 for (const entry of readdirSync(MODULES, { recursive: true }).map(String)) {
   if (!entry.endsWith('.controller.ts')) continue;
+  const source = readFileSync(join(MODULES, entry), 'utf8');
+  const path = relative('.', entry).replaceAll('\\', '/');
   const found = [
-    ...readFileSync(join(MODULES, entry), 'utf8').matchAll(
-      /^\s*@ReachesBlockedRecords\(\s*'([^']+)',?\s*\)/gm,
-    ),
+    ...source.matchAll(/^\s*@ReachesBlockedRecords\(\s*'([^']+)',?\s*\)/gm),
   ].map((m) => m[1]);
-  if (found.length > 0) {
-    reasons.set(relative('.', entry).replaceAll('\\', '/'), found);
-  }
+  if (found.length > 0) reasons.set(path, found);
+  const marks = source.match(/^\s*@ReadsARecord\(\)/gm)?.length ?? 0;
+  const posts = [
+    ...source.matchAll(/^\s*@Post\('([^']+)'\)\n\s*@ReadsARecord\(\)/gm),
+  ].map((m) => `${path} ${m[1]}`);
+  // A mark that stands anywhere else is not read here, so it is counted.
+  reading.push(...posts, ...Array<string>(marks - posts.length).fill(path));
 }
 
 describe('module 11 item 4 — the routes that reach a blocked file', () => {
@@ -77,6 +90,10 @@ describe('module 11 item 4 — the routes that reach a blocked file', () => {
     expect([...reasons.keys()].sort()).toEqual(
       [...FIGURES, ...FOR_THE_RECORD].sort(),
     );
+  });
+
+  it('a POST that only reads is one of these, and every other one is writing', () => {
+    expect(reading.sort()).toEqual(READ_WITH_A_REASON);
   });
 
   it('a figure gives the figure’s reason; the rest give their own', () => {

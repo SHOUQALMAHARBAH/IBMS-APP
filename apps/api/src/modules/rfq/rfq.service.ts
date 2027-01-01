@@ -52,6 +52,7 @@ import type { LogRfqCommunicationDto } from './dto/log-rfq-communication.dto';
 import type { AttachArticle15DEvidenceDto } from './dto/attach-article-15-d-evidence.dto';
 import type { ListRfqsQueryDto } from './dto/list-rfqs-query.dto';
 import { assertWithinRoleScope } from '../../common/role-scope';
+import { staysFinished } from '../../repositories/filled-form.repository';
 import { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
 import {
   CustomerFileAnchorService,
@@ -1416,6 +1417,16 @@ export class RfqService {
         filledFormId: options.filledFormId ?? null,
       },
       inTransaction: async (tx) => {
+        if (
+          options.filledFormId &&
+          !(await staysFinished(tx, options.filledFormId))
+        )
+          throw new ConflictException(
+            refusal(
+              'RFQ_APPLICATION_REOPENED_MEANWHILE',
+              'The application this request carries was opened for correction since it was read.',
+            ),
+          );
         await tx.dataTransferRecord.create({
           data: {
             rfqInsurerId: submissionId,

@@ -76,8 +76,7 @@ export class RfqLineFormController {
   ): Promise<StreamableFile> {
     const built = await this.packages.package(id, user, reason);
     response.set({
-      'Content-Type':
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'Content-Type': built.contentType,
       'Content-Length': String(built.bytes.length),
       'Content-Disposition': attachmentDisposition(built.fileName),
       'X-Answers-Placed': String(built.placed),

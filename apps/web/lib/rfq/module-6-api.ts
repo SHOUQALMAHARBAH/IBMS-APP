@@ -43,6 +43,8 @@ export interface SendReadinessLine {
   /** Answers of the top grade the package leaves out. */
   sealedBoxes?: number;
   mayOpenSealed?: boolean;
+  /** What goes is the signed copy of a form filled by hand, and nothing of it goes without the reason. */
+  signedPaper?: boolean;
 }
 
 export interface SendReadiness {

@@ -22,6 +22,7 @@ import {
   buildPlainDocx,
   fillWordForm,
 } from '../insurer/word-form/word-form-writer';
+import { DOCX_TYPE } from '../office-form/form-paper.service';
 import { WordFormRefused } from '../insurer/word-form/word-form-reader';
 import { ApplicationCarryService } from '../office-form/application-carry.service';
 import {
@@ -97,6 +98,8 @@ export interface RfqSendReadinessLine {
   /** Answers of the top grade that the package leaves out; they go in the one opened with a reason. */
   sealedBoxes: number;
   mayOpenSealed: boolean;
+  /** What goes is the signed copy of a form filled by hand: one file, opened whole with a reason. */
+  signedPaper: boolean;
 }
 
 /**
@@ -166,9 +169,13 @@ export class RfqPackageService {
         sealedBoxes:
           source === 'OFFICE_APPLICATION' && application !== null
             ? this.carry.sealedLabels(application).length
-            : this.sealedKeys(s.formAnswers, fieldsOf(template), application)
-                .size,
+            : this.sealedKeys(
+                s.formAnswers,
+                fieldsOf(template),
+                isFinished(application) ? application : null,
+              ).size,
         mayOpenSealed: mayOpenTop(actor),
+        signedPaper: goesAsSignedPaper(source, application),
       });
     }
     return { customerId, lines };
@@ -185,7 +192,14 @@ export class RfqPackageService {
         : await this.rfqs.findPinnedFormTemplate(submission.formTemplateId);
     const fields = fieldsOf(template);
     const application = await this.applicationOf(submission, submission.rfq);
-    return { submission, template, fields, application };
+    return {
+      submission,
+      template,
+      fields,
+      application,
+      /** The same, once it is finished: no answer of a draft goes to a company, on any paper. */
+      finished: isFinished(application) ? application : null,
+    };
   }
 
   /** Once it was sent, the one it was sent with; before that, the newest of this opportunity or line. */
@@ -217,7 +231,7 @@ export class RfqPackageService {
     actor: AuthenticatedUser,
     withTop: boolean,
   ) {
-    const { submission, fields, application } = line;
+    const { submission, fields, finished: application } = line;
     const customer = await this.customers.findById(
       submission.rfq.opportunity.customerId,
     );
@@ -428,12 +442,15 @@ export class RfqPackageService {
     /** The application whose answers are among them: its own page says where they went. */
     applicationId: string | null;
     title: string | null;
+    /** What goes is a paper and not its boxes. */
+    signedPaper: boolean;
   }> {
     const withTop = this.openWith(reason, actor);
     const line = await this.lineForm(submissionId, actor);
     const source = sourceOf(line.template, line.application);
     if (source === 'OFFICE_APPLICATION' && line.application !== null)
       return {
+        signedPaper: goesAsSignedPaper(source, line.application),
         boxes: await this.carry.boxes(line.application, actor.id, withTop),
         sealedLabels: withTop ? [] : this.carry.sealedLabels(line.application),
         applicationId: line.application.id,
@@ -446,6 +463,7 @@ export class RfqPackageService {
     );
     const values = { ...prefilled, ...answers };
     return {
+      signedPaper: false,
       boxes: line.fields
         .filter((f) => (values[f.fieldKey] ?? '') !== '')
         .map((f) => ({
@@ -478,7 +496,7 @@ export class RfqPackageService {
     return this.rfqService.markInsurerSent(submissionId, actor, {
       sentBoxLabels: [
         ...sent.boxes.map((box) => box.label),
-        ...(withSealed ? sent.sealedLabels : []),
+        ...(withSealed || sent.signedPaper ? sent.sealedLabels : []),
       ],
       filledFormId: sent.applicationId,
     });
@@ -577,6 +595,7 @@ export class RfqPackageService {
   ): Promise<{
     bytes: Buffer;
     fileName: string;
+    contentType: string;
     /** Answers written at their own place in the company's file. */
     placed: number;
     /** Answers whose place was not found, written in a table at the end. */
@@ -591,12 +610,13 @@ export class RfqPackageService {
      */
     await this.rfqService.requireDisclosureConsent(submissionId, actor);
     const line = await this.lineForm(submissionId, actor);
-    const { submission, template, fields, application } = line;
-    const { boxes: answered } = await this.sentBoxes(
+    const { submission, template, fields, finished } = line;
+    const { boxes: answered, signedPaper } = await this.sentBoxes(
       submissionId,
       actor,
       reason,
     );
+    if (signedPaper) this.formAnswers.requireTop(actor, reason);
     /*
      * And every download is on the record — who took the file, for which company, how many
      * boxes. Labels and a count; never a value.
@@ -613,18 +633,26 @@ export class RfqPackageService {
       },
     });
     if (reason !== undefined)
-      await this.recordOpening(line, reason, answered.length, actor);
+      await this.recordOpening(
+        { submission, application: finished },
+        reason,
+        answered.length,
+        actor,
+      );
     const fileName = `${submission.rfq.requestNumber} - ${insurerPrintedName(
       submission.insurer,
     )}.docx`;
-    if (template === null && isFinished(application)) {
-      const { bytes } = await this.carry.file(
-        application,
-        actor,
-        reason !== undefined,
-      );
-      return { bytes, fileName, placed: answered.length, appended: 0 };
-    }
+    const built = {
+      fileName,
+      contentType: DOCX_TYPE,
+      placed: answered.length,
+      appended: 0,
+    };
+    if (template === null && finished !== null)
+      return {
+        ...built,
+        ...(await this.carry.file(finished, actor, reason !== undefined)),
+      };
     const values = new Map(answered.map((box) => [box.label, box.value]));
     if (template !== null && template.sourceDocumentId !== null) {
       const stored = await this.documents.findStoredContent(
@@ -638,8 +666,8 @@ export class RfqPackageService {
       try {
         const filled = fillWordForm(stored.bytes, answered);
         return {
+          ...built,
           bytes: filled.file,
-          fileName,
           placed: filled.placed,
           appended: filled.appended,
         };
@@ -657,7 +685,7 @@ export class RfqPackageService {
         displayValue(f, values.get(labelOf(f)) ?? ''),
       ]),
     });
-    return { bytes, fileName, placed: answered.length, appended: 0 };
+    return { ...built, bytes };
   }
 
   async dataTransfers(filter: { insurerId?: string; customerId?: string }) {
@@ -722,11 +750,20 @@ const isTopGrade = (f: PackageFormField): boolean =>
     }).grade,
   );
 
-/** A draft is not handed to a company: it is finished first. */
+/** A draft is not handed to a company: it is finished first. One filled by hand is finished by its signed copy. */
 const isFinished = (
   application: WholeFilledForm | null,
 ): application is WholeFilledForm =>
-  application !== null && ['COMPLETE', 'SIGNED'].includes(application.state);
+  application !== null &&
+  (application.version.paperOnly
+    ? application.signedDocumentId !== null
+    : ['COMPLETE', 'SIGNED'].includes(application.state));
+
+const goesAsSignedPaper = (
+  source: RfqFormSource,
+  application: WholeFilledForm | null,
+): boolean =>
+  source === 'OFFICE_APPLICATION' && application?.version.paperOnly === true;
 
 function sourceOf(
   template: { sourceDocumentId: string | null } | null,

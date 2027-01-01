@@ -15,6 +15,7 @@ import type { Response } from 'express';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
+import { ReadsARecord } from '../record-life/reads-a-record.decorator';
 import {
   ApplicationChoicesQuery,
   AttachPaperDto,
@@ -106,6 +107,7 @@ export class FilledFormController {
   /** ⛔ A reason travels in the body and never in an address: an address is written to the log. */
   @RequirePermissions('office-application.read', 'office-application.fill')
   @Post(':id/attachments/:answerId/open')
+  @ReadsARecord()
   @HttpCode(200)
   async openAttachment(
     @Param('id') id: string,
@@ -126,6 +128,7 @@ export class FilledFormController {
     'privacy-round.record',
   )
   @Post(':id/signed/open')
+  @ReadsARecord()
   @HttpCode(200)
   async openSigned(
     @Param('id') id: string,
@@ -142,6 +145,7 @@ export class FilledFormController {
   /** The answers of the top grade, by module 3's own code and a written reason. */
   @RequirePermissions('office-application.read', 'office-application.fill')
   @Post(':id/open')
+  @ReadsARecord()
   @HttpCode(200)
   openTop(
     @Param('id') id: string,
@@ -189,6 +193,7 @@ export class FilledFormController {
 
   @RequirePermissions('office-application.read', 'office-application.fill')
   @Post(':id/print')
+  @ReadsARecord()
   @HttpCode(200)
   async print(
     @Param('id') id: string,

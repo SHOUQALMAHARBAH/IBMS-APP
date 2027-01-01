@@ -31,6 +31,9 @@ const HEAD = {
   policy: { select: { id: true, policyNumber: true } },
 } satisfies Prisma.FilledFormInclude;
 
+/** Only a request for new cover: a change or a cancellation is not what a company prices. */
+const ASKS_FOR_COVER: ApplicationKind[] = ['NEW', 'RENEWAL'];
+
 const WHOLE = {
   ...HEAD,
   version: { include: { items: { orderBy: { position: 'asc' as const } } } },
@@ -85,6 +88,16 @@ export interface ApplicationFilter {
   search?: string;
   /** Null for a reader of every customer's file. */
   ownerUserId: string | null;
+}
+
+/** Is it finished, and kept so until this transaction ends. What was sent is not written in afterwards. */
+export async function staysFinished(
+  tx: TenantTransactionClient,
+  id: string,
+): Promise<boolean> {
+  const rows = await tx.$queryRaw<{ state: FilledFormState }[]>`
+    SELECT "state" FROM "FilledForm" WHERE "id" = ${id} FOR SHARE`;
+  return ['COMPLETE', 'SIGNED'].includes(rows[0]?.state);
 }
 
 @Injectable()
@@ -210,10 +223,10 @@ export class FilledFormRepository {
     });
   }
 
-  /** The newest application of a customer for one line, or for one opportunity. */
+  /** His newest application for cover, for one line or one opportunity; null names those of no opportunity. */
   latestFor(input: {
     customerId: string;
-    opportunityId?: string;
+    opportunityId?: string | null;
     insuranceLineId?: string | null;
     officeInsuranceLineId?: string | null;
   }): Promise<WholeFilledForm | null> {
@@ -221,9 +234,9 @@ export class FilledFormRepository {
     return this.prisma.client.filledForm.findFirst({
       where: {
         customerId,
-        applicationKind: { not: null },
+        applicationKind: { in: ASKS_FOR_COVER },
         state: { not: 'CANCELLED' },
-        ...(opportunityId === undefined ? {} : { opportunityId }),
+        opportunityId,
         ...(line.insuranceLineId
           ? { insuranceLineId: line.insuranceLineId }
           : line.officeInsuranceLineId
@@ -329,28 +342,58 @@ export class FilledFormRepository {
     return count > 0;
   }
 
-  /** The paper leaves the application; the file itself stays in the customer's records. */
+  /**
+   * The paper leaves the application and becomes one of the customer's own, of no kind yet: it opens as an
+   * identity paper until somebody says what it is. A medical one does not, for his file is read by people who
+   * may not open it.
+   */
   async detach(filledFormId: string, answerId: string): Promise<boolean> {
     return this.prisma.client.$transaction(async (tx) => {
       if (!(await this.touchDraft(tx, filledFormId))) return false;
-      const { count } = await tx.filledFormAnswer.deleteMany({
+      const paper = await tx.filledFormAnswer.findFirst({
         where: { id: answerId, filledFormId, documentId: { not: null } },
+        select: { documentId: true, item: { select: { gradeFloor: true } } },
       });
-      return count > 0;
+      if (!paper?.documentId) return false;
+      await tx.filledFormAnswer.deleteMany({ where: { id: answerId } });
+      if (paper.item.gradeFloor !== 'HIGHLY_CONFIDENTIAL')
+        await tx.document.updateMany({
+          where: { id: paper.documentId, category: 'FORM_ATTACHMENT' },
+          data: { category: 'CUSTOMER_PAPER' },
+        });
+      return true;
     });
   }
 
-  /** One step of its life, taken only from the states it may be taken from. */
+  /** One step of its life, from the states it may be taken from, and as it was when it was checked. */
   async move(
     id: string,
     from: readonly FilledFormState[],
     data: Prisma.FilledFormUncheckedUpdateManyInput,
+    checkedAt?: Date,
   ): Promise<boolean> {
     const { count } = await this.prisma.client.filledForm.updateMany({
-      where: { id, state: { in: [...from] } },
+      where: { id, state: { in: [...from] }, updatedAt: checkedAt },
       data,
     });
     return count > 0;
+  }
+
+  /** Back to a draft, unless it went to a company. */
+  async reopen(id: string): Promise<'REOPENED' | 'SENT' | 'NOT_COMPLETE'> {
+    return this.prisma.client.$transaction(async (tx) => {
+      // A transfer being written holds the row by its key, and is waited for here.
+      await tx.$queryRaw`SELECT "id" FROM "FilledForm" WHERE "id" = ${id} FOR UPDATE`;
+      if (
+        (await tx.dataTransferRecord.count({ where: { filledFormId: id } })) > 0
+      )
+        return 'SENT';
+      const { count } = await tx.filledForm.updateMany({
+        where: { id, state: 'COMPLETE' },
+        data: { state: 'DRAFT', completedAt: null, completedByUserId: null },
+      });
+      return count > 0 ? 'REOPENED' : 'NOT_COMPLETE';
+    });
   }
 
   async sign(input: {
@@ -359,23 +402,24 @@ export class FilledFormRepository {
     userId: string;
     classification: DataClassification;
     customerId: string | null;
+    /** The state and the moment it was checked in; an operation's paper is signed from either. */
+    from?: FilledFormState;
+    checkedAt?: Date;
   }): Promise<boolean> {
+    const where = {
+      id: input.id,
+      state: { in: input.from ? [input.from] : ['DRAFT', 'COMPLETE'] },
+      updatedAt: input.checkedAt,
+    } satisfies Prisma.FilledFormWhereInput;
     return this.prisma.client.$transaction(async (tx) => {
       const held = await tx.filledForm.findFirst({
-        where: { id: input.id, state: { in: ['DRAFT', 'COMPLETE'] } },
+        where,
         select: { completedAt: true, completedByUserId: true },
       });
       if (held === null) return false;
-      await filePaper(tx, {
-        paperId: input.paperId,
-        uploadedByUserId: input.userId,
-        category: 'SIGNED_FORM',
-        classification: input.classification,
-        customerId: input.customerId,
-      });
       const at = new Date();
       const { count } = await tx.filledForm.updateMany({
-        where: { id: input.id, state: { in: ['DRAFT', 'COMPLETE'] } },
+        where,
         data: {
           state: 'SIGNED',
           completedAt: held.completedAt ?? at,
@@ -385,13 +429,20 @@ export class FilledFormRepository {
           signedRecordedByUserId: input.userId,
         },
       });
-      // Somebody signed or cancelled it in between: the paper goes back to where it was.
-      if (count === 0) throw new Error('the form moved while it was signed');
+      if (count === 0) return false;
+      await filePaper(tx, {
+        paperId: input.paperId,
+        uploadedByUserId: input.userId,
+        category: 'SIGNED_FORM',
+        classification: input.classification,
+        customerId: input.customerId,
+      });
       return true;
     });
   }
 
-  recordTransfer(input: {
+  /** Answers false when it was opened for correction since it was read: what goes is a finished one. */
+  async recordTransfer(input: {
     filledFormId: string;
     insurerId: string;
     customerId: string;
@@ -400,13 +451,17 @@ export class FilledFormRepository {
     dataCategories: string[];
     sentBoxLabels: string[];
     sentByUserId: string;
-  }) {
-    return this.prisma.client.dataTransferRecord.create({
-      data: {
-        ...input,
-        kind: 'APPLICATION_FORM',
-        purpose: 'SHARING_WITH_INSURER',
-      },
+  }): Promise<boolean> {
+    return this.prisma.client.$transaction(async (tx) => {
+      if (!(await staysFinished(tx, input.filledFormId))) return false;
+      await tx.dataTransferRecord.create({
+        data: {
+          ...input,
+          kind: 'APPLICATION_FORM',
+          purpose: 'SHARING_WITH_INSURER',
+        },
+      });
+      return true;
     });
   }
 

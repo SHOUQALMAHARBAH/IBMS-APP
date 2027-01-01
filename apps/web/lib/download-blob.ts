@@ -1,3 +1,15 @@
+const EXTENSION: Record<string, string> = {
+  'application/pdf': '.pdf',
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+    '.docx',
+};
+
+/** The name of a file whose kind is known only once it arrived: a form, or the signed copy of one. */
+export const nameWithKind = (blob: Blob, name: string): string =>
+  `${name}${EXTENSION[blob.type.split(';')[0]] ?? ''}`;
+
 /**
  * Hands a fetched file to the browser under its own name.
  *

@@ -320,6 +320,15 @@ test('the review stands beside its paper, and a press on one shows the other', a
   await expect(line(page, 'f001').getByTestId('line-label')).toBeVisible();
 });
 
+test('a version is thrown away as it was opened', async ({ page }) => {
+  await serveForms(page, reviewReads());
+  await page.goto(REVIEW);
+  const asked = page.waitForRequest((r) => r.method() === 'DELETE');
+  await page.getByRole('button', { name: 'ألغِ هذه النسخة' }).click();
+  await page.getByRole('button', { name: 'ألغِ هذه النسخة' }).last().click();
+  expect(new URL((await asked).url()).searchParams.get('stamp')).toBe(v.stamp);
+});
+
 test('it is not switched on while a mark waits, and each mark is answered by one press', async ({
   page,
 }) => {
@@ -352,6 +361,11 @@ test('it is not switched on while a mark waits, and each mark is answered by one
   await dialog.getByRole('button', { name: 'شغّل النموذج' }).click();
   await expect(page).toHaveURL(/\?done=on$/);
   expect(sent.map((s) => s.method)).toEqual(['PUT', 'POST']);
+  // What goes live is what was saved a moment ago, by its own stamp and not the one it was opened with.
+  expect(sent.map((s) => s.body.stamp)).toEqual([
+    v.stamp,
+    `${v.stamp.slice(0, 63)}+`,
+  ]);
   const items = sent[0].body.items as Record<string, unknown>[];
   expect(items).toHaveLength(v.items.length);
   expect(items[3]).toMatchObject({

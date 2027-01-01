@@ -222,9 +222,11 @@ export function RfqLineFormPanel({
                     ? form.locked
                       ? 'm6ApplicationWent'
                       : 'm6ApplicationGoes'
-                    : form.source === 'OFFICE_FORM' && form.application.state === 'DRAFT'
-                      ? 'm6ApplicationIsDraft'
-                      : 'm6ApplicationFills',
+                    : form.application.state !== 'DRAFT'
+                      ? 'm6ApplicationFills'
+                      : form.source === 'OFFICE_FORM'
+                        ? 'm6ApplicationIsDraft'
+                        : 'm6ApplicationNotFinished',
                   {
                     الرقم: form.application.number,
                     التاريخ: formatDate(form.application.date, language),
