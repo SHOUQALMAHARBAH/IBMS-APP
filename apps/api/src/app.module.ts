@@ -83,6 +83,7 @@ import { InsurerMasterModule } from './modules/insurer/insurer-master.module';
 import { InsurerModule } from './modules/insurer/insurer.module';
 import { PaperModule } from './modules/paper/paper.module';
 import { CustomerStatementModule } from './modules/customer-statement/customer-statement.module';
+import { OfficeFormModule } from './modules/office-form/office-form.module';
 import { MandateModule } from './modules/mandate/mandate.module';
 import { EmailModule } from './modules/email/email.module';
 import { ScheduledJobsGuard } from './common/scheduled-jobs.guard';
@@ -496,6 +497,7 @@ import { OrganizationModule } from './modules/organization/organization.module';
     PaperModule,
     MandateModule,
     CustomerStatementModule,
+    OfficeFormModule,
   ],
   controllers: [AppController],
   providers: [ScheduledJobsGuard, AppService],

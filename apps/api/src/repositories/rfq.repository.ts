@@ -489,6 +489,14 @@ export class RfqRepository {
         rfqInsurer: {
           select: { rfq: { select: { id: true, requestNumber: true } } },
         },
+        filledForm: {
+          select: {
+            id: true,
+            serialYear: true,
+            serialNumber: true,
+            applicationKind: true,
+          },
+        },
       },
     });
   }

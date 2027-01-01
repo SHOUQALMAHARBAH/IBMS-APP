@@ -56,6 +56,8 @@ export class PaperController {
     'refund.disburse',
     // MODULE 9 — the tax invoice of a commission settlement, or its credit note.
     'commission.reconcile',
+    // CLOSING STAGE 1 — what an application asks to be attached, and its signed copy.
+    'office-application.fill',
   )
   @Post()
   @ApiConsumes('multipart/form-data')
@@ -95,6 +97,8 @@ export class PaperController {
     'refund.disburse',
     // MODULE 9 — the tax invoice of a commission settlement, or its credit note.
     'commission.reconcile',
+    // CLOSING STAGE 1 — what an application asks to be attached, and its signed copy.
+    'office-application.fill',
   )
   @Get('unsaved')
   unsaved(
@@ -132,6 +136,8 @@ export class PaperController {
     'refund.disburse',
     // MODULE 9 — the tax invoice of a commission settlement, or its credit note.
     'commission.reconcile',
+    // CLOSING STAGE 1 — what an application asks to be attached, and its signed copy.
+    'office-application.fill',
   )
   @Delete(':id')
   discard(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {

@@ -186,6 +186,9 @@ import { PermissionsModule } from '../rbac/permissions.module';
      opportunity side would drift the first time a stage moved. */
   exports: [
     CustomerRepository,
+    // Closing stage 1 — an application form corrects the customer's file through the file's own rules.
+    CustomerService,
+    CustomerFileDetailsService,
     RecordFileService,
     // MODULE 15 item 7 — issuing, a material change and a payment out each ask it.
     ScreeningOperationGateService,

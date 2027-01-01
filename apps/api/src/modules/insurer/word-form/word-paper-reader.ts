@@ -113,6 +113,12 @@ export const PAPER_MAX_ITEMS = 400;
 const SECTION_ORDINAL =
   /^(أولاً?|ثانياً?|ثالثاً?|رابعاً?|خامساً?|سادساً?|سابعاً?|ثامناً?|تاسعاً?|عاشراً?|القسم|الجزء|section|part)(?=[\s:：–—-])/iu;
 const ATTACHMENTS_TITLE = /المرفقات|الوثائق المطلوبة|attachments|enclosures/iu;
+/** «- صورة عن عقد العمل»: a paper asked for, with no box beside it to tick. */
+const ATTACHMENT_LINE =
+  /^\s*([-•*]|[\d٠-٩]{1,2}\s*[.)\-–])\s*(صور[ةه]|نسخ[ةه]|copy of)(?=\s)/iu;
+/** «قيمة المعدة بالدينار» with nowhere to write it: a box somebody forgot to draw. */
+const NAMES_AN_ANSWER =
+  /^(ال)?(اسم|رقم|تاريخ|قيمة|مبلغ|عدد|عنوان|هاتف)(?=\s|$)/u;
 const DECLARATION_TITLE =
   /إقرار|اقرار|تعهد|موافقة|تفويض|declaration|consent|undertaking/iu;
 /** «اسم المفوّض بالتوقيع» names a person: only what opens with the word is a place to sign. */
@@ -122,8 +128,9 @@ const MANY_WORDS =
 const LONG_ANSWER =
   /تفاصيل|التفصيل|التوضيح|وصف|(^|\s)بيان(\s|$)|ملاحظات|سبب|يرجى ذكر|details|describe|remarks|notes|explain/iu;
 const DATE_LABEL = /(^|\s)(تاريخ|التاريخ)|\bdate\b/iu;
+// «القيمة الحالية» of a request to correct a name is no sum; «القيمة التأمينية» is.
 const NUMBER_LABEL =
-  /(^|\s)(مبلغ|قيمة|عدد|القسط|الدخل)(?=\s|$)|\bamount\b|\bsum insured\b|\bnumber of\b/iu;
+  /(^|\s)(مبلغ|قيمة|عدد|(ال)?(كمية|سعر)|القسط|الدخل|القيمة التأمينية)(?=\s|$)|^القيمة$|\bamount\b|\bsum insured\b|\bnumber of\b/iu;
 const YES = new Set(['نعم', 'yes', 'يوجد']);
 const NO = new Set(['لا', 'no', 'لا يوجد']);
 const QUESTION_END = /[:：؟?]\s*$/u;
@@ -136,6 +143,8 @@ interface Line {
   tokens: Token[];
   text: string;
   heading: boolean;
+  /** Written in a style of headings, which a title over the whole paper is not. */
+  section: boolean;
   bold: boolean;
 }
 
@@ -180,12 +189,15 @@ function textOfTokens(tokens: Token[]): string {
   return tidy(tokens.map((t) => (t.kind === 'text' ? t.value : ' ')).join(''));
 }
 
-function hasTitleStyle(p: XmlElement): boolean {
+function hasTitleStyle(
+  p: XmlElement,
+  which = /heading|title|عنوان/iu,
+): boolean {
   const properties = firstChild(p, 'w:pPr');
   const style = properties ? firstChild(properties, 'w:pStyle') : undefined;
   return (
     style !== undefined &&
-    /heading|title|عنوان/iu.test(looseAttribute(style, 'val'))
+    which.test(looseAttribute(style, 'val'))
   );
 }
 
@@ -215,7 +227,7 @@ class Paper {
   private inAttachments = false;
   private inDeclaration = false;
   private question: Line | null = null;
-  readonly tally = { pictures: 0, textBoxes: 0 };
+  readonly tally = { pictures: 0, textBoxes: 0, words: [] as string[] };
 
   push(item: Partial<PaperItem> & Pick<PaperItem, 'kind' | 'label'>): number {
     this.items.push({
@@ -402,7 +414,11 @@ class Paper {
         SECTION_ORDINAL.test(text) ||
         // A bold line that ends in a colon asks for what follows it.
         (line.bold && !QUESTION_END.test(text)));
-    if (this.items.length === 0 && !SECTION_ORDINAL.test(text)) {
+    if (
+      this.items.length === 0 &&
+      !SECTION_ORDINAL.test(text) &&
+      !(line.section && this.opening.length > 0)
+    ) {
       this.opening.push(text);
       return;
     }
@@ -416,10 +432,23 @@ class Paper {
         this.push({ kind: 'TEXT', label: text, anchor: { label: path } });
         return;
       }
-      this.question = line;
+      if (ATTACHMENTS_TITLE.test(text)) this.section(text, path);
+      else this.question = line;
+      return;
+    }
+    if (ATTACHMENT_LINE.test(text) && text.length <= LABEL_MAX) {
+      this.push({
+        kind: 'ATTACHMENT',
+        label: asLabel(text.replace(/^\s*[\d٠-٩]{1,2}/u, '')),
+        anchor: { label: path },
+      });
       return;
     }
     this.push({
+      doubt:
+        text.length <= 60 && NAMES_AN_ANSWER.test(text) && !/[.،]/u.test(text)
+          ? 'NO_PLACE_FOR_ANSWER'
+          : null,
       kind:
         this.inDeclaration && !/^يُ?رجى/u.test(text) ? 'DECLARATION' : 'TEXT',
       label: text,
@@ -447,7 +476,7 @@ class Paper {
       let label = asLabel(name);
       if (label === '' && nth === 0 && asked) label = asLabel(asked.text);
       // The slashes of one date «____ / ____ / ____» name nothing: they are the same answer.
-      const sameAnswer = label === '' && nth > 0;
+      const sameAnswer = !/[\p{L}\p{N}]/u.test(label) && nth > 0;
       if (!sameAnswer) {
         const full = whose === '' ? label : `${whose} — ${label}`;
         const anchor: PaperAnchor = {
@@ -484,7 +513,8 @@ class Paper {
     if (this.tally.pictures > 0 || this.tally.textBoxes > 0) {
       this.push({
         kind: 'NOT_READ',
-        label: '',
+        // What is written in a text box is shown to whoever reviews the form, and never guessed at.
+        label: this.tally.words.filter((w) => w !== '').join(' · '),
         options: [String(this.tally.pictures), String(this.tally.textBoxes)],
         doubt: 'NOT_READ',
       });
@@ -517,6 +547,7 @@ function readLine(p: XmlElement, path: PaperPath, paper: Paper): Line {
     tokens,
     text,
     heading: text !== '' && hasTitleStyle(p),
+    section: text !== '' && hasTitleStyle(p, /heading\s?[1-6]/iu),
     bold: text !== '' && isBold(p),
   };
 }
@@ -630,7 +661,11 @@ function readTable(table: XmlElement, path: PaperPath, paper: Paper): void {
         paper.field(
           label,
           { label: row[0].path, cell: cell.path },
-          { dataType: typeOfLabel(asLabel(head[i + 1].text)) },
+          {
+            dataType: typeOfLabel(asLabel(head[i + 1].text)),
+            // One named line under the titles may be a line somebody filled as an example.
+            doubt: rest.length === 1 ? 'TABLE_SHAPE' : null,
+          },
         );
       });
     }

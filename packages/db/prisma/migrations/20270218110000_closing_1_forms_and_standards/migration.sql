@@ -731,7 +731,7 @@ BEGIN
     RAISE EXCEPTION 'a filled form is cancelled with a reason, never deleted' USING ERRCODE = 'restrict_violation';
   END IF;
   IF TG_OP = 'INSERT' THEN
-    IF NOT EXISTS (SELECT 1 FROM "OfficeFormVersion" v WHERE v."id" = NEW."versionId" AND v."formId" = NEW."formId" AND v."state" = 'ACTIVE' AND NOT v."paperOnly") THEN
+    IF NOT EXISTS (SELECT 1 FROM "OfficeFormVersion" v WHERE v."id" = NEW."versionId" AND v."formId" = NEW."formId" AND v."state" = 'ACTIVE') THEN
       RAISE EXCEPTION 'a form is filled on the version in use' USING ERRCODE = 'check_violation';
     END IF;
     RETURN NEW;
@@ -930,7 +930,7 @@ CREATE FUNCTION "office_form_defaults"() RETURNS jsonb LANGUAGE sql IMMUTABLE AS
 {"key":"f026","kind":"FIELD","label":"سعة المحرك","hint":null,"dataType":"TEXT","options":[],"required":false,"groupKey":null,"grade":"INTERNAL","gradeFloor":null,"meaning":"vehicle.engine","doubt":null,"anchor":{"label":[8,8,0],"cell":[8,8,1]}},
 {"key":"f027","kind":"FIELD","label":"نوع الوقود","hint":null,"dataType":"TEXT","options":[],"required":false,"groupKey":null,"grade":"INTERNAL","gradeFloor":null,"meaning":"vehicle.fuel","doubt":null,"anchor":{"label":[8,9,0],"cell":[8,9,1]}},
 {"key":"f028","kind":"FIELD","label":"استخدام المركبة","hint":null,"dataType":"CHOICE","options":["خصوصي","عمومي/أجرة","نقل بضائع","أخرى"],"required":true,"groupKey":null,"grade":"INTERNAL","gradeFloor":null,"meaning":"vehicle.use","doubt":null,"anchor":{"label":[8,10,0],"boxes":[{"at":[8,10,1,1],"nth":0},{"at":[8,10,1,1],"nth":1},{"at":[8,10,1,1],"nth":2},{"at":[8,10,1,1],"nth":3}]}},
-{"key":"f029","kind":"FIELD","label":"القيمة التأمينية المطلوبة (السعر السوقي بالدينار الأردني)","hint":null,"dataType":"TEXT","options":[],"required":true,"groupKey":null,"grade":"INTERNAL","gradeFloor":null,"meaning":"cover.sumInsured","doubt":null,"anchor":{"label":[8,11,0],"cell":[8,11,1]}},
+{"key":"f029","kind":"FIELD","label":"القيمة التأمينية المطلوبة (السعر السوقي بالدينار الأردني)","hint":null,"dataType":"NUMBER","options":[],"required":true,"groupKey":null,"grade":"INTERNAL","gradeFloor":null,"meaning":"cover.sumInsured","doubt":null,"anchor":{"label":[8,11,0],"cell":[8,11,1]}},
 {"key":"f030","kind":"FIELD","label":"مكان تسجيل المركبة (المحافظة)","hint":null,"dataType":"TEXT","options":[],"required":false,"groupKey":null,"grade":"INTERNAL","gradeFloor":null,"meaning":"vehicle.registeredAt","doubt":null,"anchor":{"label":[8,12,0],"cell":[8,12,1]}},
 {"key":"f031","kind":"SECTION","label":"ثالثاً: نوع التغطية التأمينية المطلوبة","hint":null,"dataType":null,"options":[],"required":false,"groupKey":null,"grade":null,"gradeFloor":null,"meaning":null,"doubt":null,"anchor":{"label":[10]}},
 {"key":"f032","kind":"FIELD","label":"نوع الوثيقة","hint":null,"dataType":"CHOICE","options":["تأمين إلزامي (ضد الغير)","تأمين شامل (Comprehensive)"],"required":true,"groupKey":null,"grade":"INTERNAL","gradeFloor":null,"meaning":"cover.type","doubt":null,"anchor":{"label":[11,2,0],"boxes":[{"at":[11,2,1,1],"nth":0},{"at":[11,2,1,1],"nth":1}]}},

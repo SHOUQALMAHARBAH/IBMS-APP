@@ -92,6 +92,17 @@ export class CountryRepository {
     );
   }
 
+  /** The code of a country somebody wrote by its Arabic name; «أردني» and «أردنية» are Jordan's. */
+  async codeForNameAr(name: string): Promise<string | null> {
+    const written = name.trim();
+    if (/^(ال)?[أا]ردني[ةه]?$/u.test(written)) return 'JO';
+    const row = await this.prisma.client.country.findFirst({
+      where: { nameAr: written },
+      select: { code: true },
+    });
+    return row?.code ?? null;
+  }
+
   async exists(code: string): Promise<boolean> {
     const n = await this.prisma.client.country.count({ where: { code } });
     return n > 0;

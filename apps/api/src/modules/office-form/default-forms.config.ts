@@ -79,7 +79,8 @@ function partyHints(items: readonly PaperItem[]): Map<number, string> {
   return hints;
 }
 
-const keyAt = (i: number): string => `f${String(i + 1).padStart(3, '0')}`;
+export const itemNameAt = (i: number): string =>
+  `f${String(i + 1).padStart(3, '0')}`;
 
 /** What the reader found, as the items of a form: keyed, graded, and with every doubt still on it. */
 export function definitionItems(reading: PaperReading): FormItemDefinition[] {
@@ -98,14 +99,14 @@ export function definitionItems(reading: PaperReading): FormItemDefinition[] {
         })
       : null;
     return {
-      key: keyAt(i),
+      key: itemNameAt(i),
       kind: item.kind,
       label: item.label,
       hint,
       dataType: item.dataType,
       options: item.options,
       required: false,
-      groupKey: item.groupIndex === null ? null : keyAt(item.groupIndex),
+      groupKey: item.groupIndex === null ? null : itemNameAt(item.groupIndex),
       grade: graded?.grade ?? null,
       gradeFloor: graded?.floor ?? null,
       meaning: null,

@@ -69,7 +69,7 @@ const WORD_FORM_REFUSAL_TEXT: Readonly<Record<WordFormRefusal, string>> = {
  * was counted as a refusal with no code at all, i.e. as one that reaches a reader as «حدث خطأ
  * ما». The switch is exhaustive, so a seventh reason added to the reader fails to compile here.
  */
-function refuseWordForm(err: unknown): never {
+export function refuseWordForm(err: unknown): never {
   if (!(err instanceof WordFormRefused)) throw err;
   switch (err.code) {
     case 'WORD_FORM_FILE_TOO_LARGE':

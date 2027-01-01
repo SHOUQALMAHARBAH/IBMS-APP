@@ -438,10 +438,11 @@ export class RfqPackageService {
         consentTextVersion: row.consentRecord.consentTextVersion,
         grantedAt: row.consentRecord.grantedAt?.toISOString() ?? null,
       },
-      rfq: {
+      rfq: row.rfqInsurer && {
         id: row.rfqInsurer.rfq.id,
         requestNumber: row.rfqInsurer.rfq.requestNumber,
       },
+      application: row.filledForm,
     }));
   }
 }

@@ -439,6 +439,27 @@ function controlOf(sdt: XmlElement): Token | null {
 export interface Tally {
   pictures: number;
   textBoxes: number;
+  /** What is written inside the text boxes, for whoever reviews the form. */
+  words?: string[];
+}
+
+function wordsInside(element: XmlElement): string {
+  const out: string[] = [];
+  const walk = (e: XmlElement): void => {
+    for (const child of elementsOf(e)) {
+      if (child.name === 'w:t')
+        out.push(
+          child.children
+            .filter((c): c is string => typeof c === 'string')
+            .join(''),
+        );
+      // The older drawing of the same box repeats its words.
+      else if (child.name !== 'mc:Fallback') walk(child);
+      if (child.name === 'w:p') out.push(' ');
+    }
+  };
+  walk(element);
+  return tidy(out.join(''));
 }
 
 function readRun(run: XmlElement, tokens: Token[], tally: Tally): void {
@@ -493,6 +514,7 @@ function readRun(run: XmlElement, tokens: Token[], tally: Tally): void {
       case 'w:object':
         if (findDescendant(child, (e) => e.name === 'w:txbxContent')) {
           tally.textBoxes += 1;
+          tally.words?.push(wordsInside(child));
         } else {
           tally.pictures += 1;
         }
@@ -501,6 +523,7 @@ function readRun(run: XmlElement, tokens: Token[], tally: Tally): void {
         // A text box is written twice — once per rendering engine — and its text is laid out
         // off the page's flow, so where its label stands relative to a blank cannot be known.
         tally.textBoxes += 1;
+        tally.words?.push(wordsInside(child));
         break;
       default:
         break;
