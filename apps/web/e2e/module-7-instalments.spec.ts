@@ -183,6 +183,29 @@ test('each instalment shows its three dates and offers the step it waits for', a
   await expect(page.locator('[data-outstanding]')).toContainText('260.000');
 });
 
+test('on a phone each movement and each instalment is read whole, and its amount is cut by no edge', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, invoice({ movements: [received()] }));
+  for (const [table, amount] of [
+    ['invoice-movements', '360.000'],
+    ['invoice-instalments', '360.000'],
+  ] as const) {
+    const figure = page
+      .getByTestId(table)
+      .locator('[data-cell-label="المبلغ"]')
+      .first();
+    await expect(figure).toContainText(amount);
+    const box = await figure.evaluate((cell) => {
+      const at = cell.getBoundingClientRect();
+      const inside = cell.closest('div[tabindex]')!.getBoundingClientRect();
+      return at.left >= inside.left - 1 && at.right <= inside.right + 1;
+    });
+    expect(box, table).toBe(true);
+  }
+});
+
 test('a payment in dollars keeps its currency, its rate, the day and the source', async ({
   page,
 }) => {

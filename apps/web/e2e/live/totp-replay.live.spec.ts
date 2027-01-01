@@ -4,6 +4,7 @@ import {
   ensureEnrolled,
   liveEmail,
   livePassword,
+  passwordFor,
   liveStackReason,
   nextUnspentCode,
 } from '../support/live';
@@ -34,8 +35,7 @@ test.describe('live — a TOTP code cannot be spent twice', () => {
   });
 
   test('⛔ the SAME code is accepted once and refused the second time, on the wire', async () => {
-    const password = livePassword();
-    expect(password, 'LIVE_PASSWORD is not set').toBeTruthy();
+    expect(livePassword(), 'LIVE_PASSWORD is not set').toBeTruthy();
 
     /*
      * ⚠️ A ROLE WHOSE ACCOUNT NO OTHER LIVE SPEC SIGNS IN AS. `ensureEnrolled` caches one secret
@@ -44,6 +44,8 @@ test.describe('live — a TOTP code cannot be spent twice', () => {
      */
     const actor = 'dpo' as const;
     const secret = await ensureEnrolled(actor);
+    // The account's own: on a stack started again on a database that stands, it was recovered by reset.
+    const password = await passwordFor(actor);
     const ctx = await playwrightRequest.newContext({ baseURL: LIVE_API_URL });
 
     try {
@@ -76,9 +78,10 @@ test.describe('live — a TOTP code cannot be spent twice', () => {
       const first = await ctx.post('/auth/mfa/totp/challenge/verify', {
         data: { mfaChallengeToken: body.mfaChallengeToken, code },
       });
-      expect(first.status(), 'the first presentation of a correct code was refused').toBe(
-        200,
-      );
+      expect(
+        first.status(),
+        'the first presentation of a correct code was refused',
+      ).toBe(200);
 
       const second = await ctx.post('/auth/login', {
         data: { email: liveEmail(actor), password },
