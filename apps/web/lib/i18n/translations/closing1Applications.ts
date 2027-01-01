@@ -37,6 +37,8 @@ export const CLOSING1_APPLICATIONS = {
     c1aListNone: 'لا طلب يطابق بحثك. غيّر البحث أو الاختيارات.',
     c1aLoadError: 'تعذّر تحميل طلبات التأمين. حدّث الصفحة وحاول مرة أخرى.',
     c1aReadAct: 'قراءة طلبات التأمين',
+    c1aCategoryAttachment: 'ورقة في طلب تأمين',
+    c1aCategorySigned: 'نموذج موقّع',
     c1aAuditForm: 'طلب تأمين',
     c1aAuditAnswer: 'جواب في طلب تأمين',
 
@@ -268,6 +270,8 @@ export const CLOSING1_APPLICATIONS = {
     c1aLoadError:
       'The applications could not be loaded. Refresh the page and try again.',
     c1aReadAct: 'Reading insurance applications',
+    c1aCategoryAttachment: 'Paper in an application',
+    c1aCategorySigned: 'Signed form',
     c1aAuditForm: 'Insurance application',
     c1aAuditAnswer: 'Answer in an application',
 

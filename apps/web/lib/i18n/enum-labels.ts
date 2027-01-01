@@ -237,6 +237,8 @@ export const ENUM_LABEL = {
     BROKER_LICENSE_CERTIFICATE: 'docCategoryBrokerLicenseCertificate',
     INSURER_LICENSE_CERTIFICATE: 'docCategoryInsurerLicenseCertificate',
     REGULATORY_DECISION: 'docCategoryRegulatoryDecision',
+    FORM_ATTACHMENT: 'c1aCategoryAttachment',
+    SIGNED_FORM: 'c1aCategorySigned',
     APPLICATION_PROPOSAL: 'docCategoryApplicationProposal',
     RISK_SURVEY: 'docCategoryRiskSurvey',
     QUOTATION: 'docCategoryQuotation',

@@ -7,7 +7,7 @@ import type {
 } from '../../lib/application-forms/application-forms-api';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
-import { formatDate } from '../../lib/i18n/format';
+import { formatDate, formatList } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { nullableLegalDisplayName } from '../../lib/i18n/names';
 import type { ConsentPurpose } from '../../lib/pdpl/consent-api';
@@ -128,17 +128,17 @@ export function SharesBlock({
                 ? 'c1aShareByPortal'
                 : 'c1aShareByHand',
             )}{' '}
-            {share.requestNumber
-              ? t('c1aShareWithRequest', {
+            {share.requestNumber === null
+              ? null
+              : t('c1aShareWithRequest', {
                   الرقم: ltrIsolate(share.requestNumber),
-                })
-              : null}
+                })}
           </p>
           <details>
             <summary style={afSummaryStyle}>
               {t('c1aShareBoxes', { العدد: share.boxes.length })}
             </summary>
-            <p style={cfQuietStyle}>{share.boxes.join('، ')}</p>
+            <p style={cfQuietStyle}>{formatList(share.boxes, language)}</p>
           </details>
         </article>
       ))}

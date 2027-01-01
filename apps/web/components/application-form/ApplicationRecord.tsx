@@ -764,9 +764,12 @@ function History({
     form.policy && hasPermission(user, 'policy.read')
       ? {
           href: `/policies/${form.policy.id}`,
-          label: form.policy.policyNumber
-            ? t('c1aOfPolicy', { الرقم: ltrIsolate(form.policy.policyNumber) })
-            : t('c1aOfPolicyNoNumber'),
+          label:
+            form.policy.policyNumber === null
+              ? t('c1aOfPolicyNoNumber')
+              : t('c1aOfPolicy', {
+                  الرقم: ltrIsolate(form.policy.policyNumber),
+                }),
         }
       : null,
     form.renewalCaseId && hasPermission(user, 'renewal.read')
@@ -784,7 +787,11 @@ function History({
   ].filter((link) => link !== null);
   return (
     <div style={cfTightStackStyle} data-testid="application-history">
-      <p style={cfQuietStyle}>{lines.join(' ')}</p>
+      {lines.map((line) => (
+        <p key={line} style={cfQuietStyle}>
+          {line}
+        </p>
+      ))}
       {from.length === 0 ? null : (
         <span style={cfRowStyle}>
           {from.map((link) => (

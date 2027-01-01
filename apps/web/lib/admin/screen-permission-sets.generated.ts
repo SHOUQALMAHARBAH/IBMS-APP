@@ -424,6 +424,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'cover-note.read',
       'insurance-application.manage',
       'insurance-application.read',
+      'office-application.fill',
+      'office-application.read',
     ],
   },
   '/insurance-programs': {

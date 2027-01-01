@@ -204,7 +204,7 @@ const addressOf = (query: object): string => {
   const text = params.toString();
   return text === '' ? '' : `?${text}`;
 };
-const at = (id: string) => `/application-forms/${encodeURIComponent(id)}`;
+const at = (id: string) => encodeURIComponent(id);
 
 export const listFilledForms = (
   query: FilledFormsQuery,
@@ -231,7 +231,7 @@ export const createFilledForm = (
 ): Promise<FilledForm> => apiPost('/application-forms', input);
 
 export const getFilledForm = (id: string): Promise<FilledForm> =>
-  apiGet(at(id));
+  apiGet(`/application-forms/${at(id)}`);
 
 export interface RowEdit {
   value?: string | string[] | null;
@@ -245,25 +245,27 @@ export const saveFilledFormAnswers = (
   id: string,
   openedAt: string,
   answers: AnswerEdit[],
-): Promise<FilledForm> => apiPut(`${at(id)}/answers`, { openedAt, answers });
+): Promise<FilledForm> =>
+  apiPut(`/application-forms/${at(id)}/answers`, { openedAt, answers });
 
 export const attachToFilledForm = (
   id: string,
   itemId: string,
   paperId: string,
-): Promise<FilledForm> => apiPost(`${at(id)}/attachments`, { itemId, paperId });
+): Promise<FilledForm> =>
+  apiPost(`/application-forms/${at(id)}/attachments`, { itemId, paperId });
 export const removeFilledFormPaper = (
   id: string,
   answerId: string,
 ): Promise<FilledForm> =>
-  apiDelete(`${at(id)}/attachments/${encodeURIComponent(answerId)}`);
+  apiDelete(`/application-forms/${at(id)}/attachments/${at(answerId)}`);
 export const openFilledFormPaper = (
   id: string,
   answerId: string,
   reason?: string,
 ): Promise<Blob> =>
   apiPost(
-    `${at(id)}/attachments/${encodeURIComponent(answerId)}/open`,
+    `/application-forms/${at(id)}/attachments/${at(answerId)}/open`,
     { reason },
     { answer: 'file' },
   );
@@ -271,7 +273,11 @@ export const openSignedFilledForm = (
   id: string,
   reason?: string,
 ): Promise<Blob> =>
-  apiPost(`${at(id)}/signed/open`, { reason }, { answer: 'file' });
+  apiPost(
+    `/application-forms/${at(id)}/signed/open`,
+    { reason },
+    { answer: 'file' },
+  );
 
 export interface OpenedAnswer {
   itemId: string;
@@ -282,20 +288,22 @@ export const openTopGradeAnswers = (
   id: string,
   reason: string,
 ): Promise<{ answers: OpenedAnswer[] }> =>
-  apiPost(`${at(id)}/open`, { reason });
+  apiPost(`/application-forms/${at(id)}/open`, { reason });
 
 export const finishFilledForm = (id: string): Promise<FilledForm> =>
-  apiPost(`${at(id)}/complete`, {});
+  apiPost(`/application-forms/${at(id)}/complete`, {});
 export const reopenFilledForm = (id: string): Promise<FilledForm> =>
-  apiPost(`${at(id)}/reopen`, {});
+  apiPost(`/application-forms/${at(id)}/reopen`, {});
 export const signFilledForm = (
   id: string,
   paperId: string,
-): Promise<FilledForm> => apiPost(`${at(id)}/signed`, { paperId });
+): Promise<FilledForm> =>
+  apiPost(`/application-forms/${at(id)}/signed`, { paperId });
 export const cancelFilledForm = (
   id: string,
   reason: string,
-): Promise<FilledForm> => apiPost(`${at(id)}/cancel`, { reason });
+): Promise<FilledForm> =>
+  apiPost(`/application-forms/${at(id)}/cancel`, { reason });
 
 export type PaperFormat = 'pdf' | 'docx';
 export interface PaperWanted {
@@ -306,17 +314,22 @@ export interface PaperWanted {
 export const printFilledForm = (
   id: string,
   wanted: PaperWanted,
-): Promise<Blob> => apiPost(`${at(id)}/print`, wanted, { answer: 'file' });
+): Promise<Blob> =>
+  apiPost(`/application-forms/${at(id)}/print`, wanted, { answer: 'file' });
 export const shareFilledForm = (
   id: string,
   insurerId: string,
   wanted: PaperWanted,
 ): Promise<Blob> =>
-  apiPost(`${at(id)}/share`, { insurerId, ...wanted }, { answer: 'file' });
+  apiPost(
+    `/application-forms/${at(id)}/share`,
+    { insurerId, ...wanted },
+    { answer: 'file' },
+  );
 
 export const correctFileFromForm = (
   id: string,
   itemIds: string[],
   reason?: string,
 ): Promise<FilledForm> =>
-  apiPost(`${at(id)}/file-corrections`, { itemIds, reason });
+  apiPost(`/application-forms/${at(id)}/file-corrections`, { itemIds, reason });
