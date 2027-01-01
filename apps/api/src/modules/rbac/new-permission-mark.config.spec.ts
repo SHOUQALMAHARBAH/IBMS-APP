@@ -529,6 +529,7 @@ describe('decision 131 — what the notification says a code controls', () => {
         'temporary-permissions,access-requests',
         ['access-request', 'access-request.controller.ts'],
       ],
+      ['office-forms', ['office-form', 'office-form.controller.ts']],
       // MODULE 11 item 9 — the full assessment on the directorate's own form.
       ['dpia-assessments', ['pdpl', 'dpia-assessment.controller.ts']],
     ];

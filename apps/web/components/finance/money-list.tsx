@@ -246,6 +246,7 @@ export function StateButtons<K extends string>({
       {options.map((option) => (
         <Button
           key={option.value}
+          type="button"
           size="sm"
           variant={option.value === value ? 'primary' : 'secondary'}
           aria-pressed={option.value === value}

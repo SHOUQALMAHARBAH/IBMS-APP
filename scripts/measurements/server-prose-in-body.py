@@ -505,6 +505,27 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "from the web's dictionary, and its reason in the words the company typed.",
         ),
     },
+    os.path.join("components", "office-form", "PaperPane.tsx"): {
+        "places": (VOCABULARY, "Places on the paper's page (`8.3.2`), joined to compare two readings. Never drawn."),
+    },
+    os.path.join("components", "office-form", "FormRecordView.tsx"): {
+        "kinds": (VOCABULARY, "New, renewal, change, cancellation: words of the dictionary, joined on this screen."),
+        "data.versions": (VOCABULARY, "The versions of one form, each drawn as a card of its own."),
+    },
+    os.path.join("components", "office-form", "LineEditor.tsx"): {
+        "item.options": (VOCABULARY, "The choices of a line of the office's own paper, one on each row of its box."),
+        "said": (VOCABULARY, "Sentences of the dictionary about the grade of a line, joined on this screen."),
+    },
+    os.path.join("components", "office-form", "ReviewScreen.tsx"): {
+        "item.options": (VOCABULARY, "The choices of a line of the office's own paper, named one after another."),
+    },
+    os.path.join("components", "office-form", "FormLines.tsx"): {
+        "facts": (VOCABULARY, "What a line is, in words of the dictionary, joined on this screen."),
+    },
+    os.path.join("components", "office-form", "UsesBoard.tsx"): {
+        "names": (VOCABULARY, "The names the office gave its forms, joined for a screen reader."),
+        "data.operations": (VOCABULARY, "The ten privacy operations, each drawn by its word in the dictionary."),
+    },
     os.path.join("components", "gate", "NoticeFacts.tsx"): {
         "list.items": (
             VOCABULARY,

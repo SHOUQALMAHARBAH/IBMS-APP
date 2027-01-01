@@ -263,17 +263,27 @@ export class OfficeFormRepository {
   // ─── Where a form is used ────────────────────────────────────────────────────────────────
 
   async lines() {
-    const [catalogue, own] = await Promise.all([
+    const [catalogue, defaults, own] = await Promise.all([
       this.prisma.client.insuranceLine.findMany({
         orderBy: { displayOrder: 'asc' },
         select: { id: true, nameAr: true, category: true },
       }),
+      this.prisma.client.$queryRaw<
+        { id: string; defaultKey: string }[]
+      >`SELECT "id", "office_form_of_line"("code", "category"::text) AS "defaultKey" FROM "InsuranceLine"`,
       this.prisma.client.officeInsuranceLine.findMany({
         orderBy: { nameAr: 'asc' },
         select: { id: true, nameAr: true, category: true },
       }),
     ]);
-    return { catalogue, own };
+    const defaultOf = new Map(defaults.map((d) => [d.id, d.defaultKey]));
+    return {
+      catalogue: catalogue.map((l) => ({
+        ...l,
+        defaultKey: defaultOf.get(l.id) ?? null,
+      })),
+      own,
+    };
   }
 
   uses() {
@@ -308,23 +318,31 @@ export class OfficeFormRepository {
             insuranceLineId: place.insuranceLineId,
             officeInsuranceLineId: place.officeInsuranceLineId,
           };
-    const change = { changedByUserId: userId, changedAt: new Date() };
+    const now = Date.now();
+    // `uses` reads them by this time, so the order that was chosen is kept in it.
+    const change = (nth: number) => ({
+      changedByUserId: userId,
+      changedAt: new Date(now + nth),
+    });
     await this.prisma.client.$transaction(async (tx) => {
       const held = await tx.officeFormUse.findMany({ where });
       await tx.officeFormUse.updateMany({
         where: { ...where, active: true, formId: { notIn: [...formIds] } },
-        data: { active: false, ...change },
+        data: { active: false, ...change(0) },
       });
-      await tx.officeFormUse.updateMany({
-        where: { ...where, active: false, formId: { in: [...formIds] } },
-        data: { active: true, ...change },
-      });
-      const known = new Set(held.map((u) => u.formId));
-      await tx.officeFormUse.createMany({
-        data: formIds
-          .filter((formId) => !known.has(formId))
-          .map((formId) => ({ ...where, formId, ...change })),
-      });
+      const known = new Map(held.map((u) => [u.formId, u.id]));
+      for (const [nth, formId] of formIds.entries()) {
+        const id = known.get(formId);
+        if (id === undefined)
+          await tx.officeFormUse.create({
+            data: { ...where, formId, ...change(nth) },
+          });
+        else
+          await tx.officeFormUse.updateMany({
+            where: { id },
+            data: { active: true, ...change(nth) },
+          });
+      }
     });
   }
 }
