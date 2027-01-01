@@ -3,6 +3,14 @@ import type {
   FormAnswer,
   FormTemplate,
 } from '../../lib/operation-form/operation-form';
+import type { RetentionScheduleItem } from '../../lib/pdpl/retention-disposal-api';
+import type { RopaEntry } from '../../lib/pdpl/ropa-entry-api';
+import type {
+  CertificateForm,
+  DestructionCertificate,
+  DisposalBatch,
+} from '../../lib/record-life/disposal-api';
+import type { DataSet } from '../../lib/supporting-operations/data-inventory-api';
 import type {
   DataSharingApproval,
   DataSharingApprovalFile,
@@ -379,4 +387,239 @@ export const sharingPage = (rows: DataSharingApproval[]) => ({
   ...Object.fromEntries(
     rows.map((r) => [`/data-sharing-approvals/${r.id}`, shareFile(r)]),
   ),
+});
+
+const DEPARTMENTS = [
+  { id: 'dep-1', name: 'Production', nameAr: 'الإنتاج' },
+  { id: 'dep-2', name: 'Claims', nameAr: 'المطالبات' },
+];
+
+const CERTIFICATE_PARTS = [
+  'أولاً: تفاصيل الدفعة المُتلَفة',
+  'ثانياً: طريقة الإتلاف',
+  'ثالثاً: تفاصيل التنفيذ',
+];
+const certificateBox = (
+  key: string,
+  part: number,
+  label: string,
+  meaning: string,
+  over: Partial<Box> = {},
+): Box => ({
+  ...box(key, 0, label, meaning, over),
+  section: CERTIFICATE_PARTS[part],
+});
+
+export const certificateForm: CertificateForm = {
+  form: {
+    name: 'شهادة إتلاف البيانات',
+    boxes: [
+      certificateBox('f004', 0, 'تصنيف البيانات', 'destruction.classification'),
+      certificateBox('f007', 1, 'طريقة الإتلاف', 'destruction.method', {
+        dataType: 'CHOICE',
+        options: ['تمزيق ورقي', 'مسح إلكتروني آمن', 'إتلاف مادي للوسيط'],
+      }),
+      certificateBox('f010', 2, 'تاريخ الإتلاف', 'destruction.doneOn', {
+        dataType: 'DATE',
+      }),
+      certificateBox('f011', 2, 'موقع الإتلاف', 'destruction.place'),
+    ],
+    byHand: [],
+  },
+  outsideParties: [{ id: 'ven-1', name: 'شركة إتلاف الوثائق (تجريبية)' }],
+};
+
+const CERTIFICATE_SAYS: readonly [Box, string][] = [
+  [
+    certificateBox('f002', 0, 'فئة السجلات المُتلَفة', 'destruction.category'),
+    'ملفات العملاء',
+  ],
+  [
+    certificateBox(
+      'f003',
+      0,
+      'الكمية التقريبية (عدد الملفات / السجلات)',
+      'destruction.quantity',
+    ),
+    'ملفات العملاء: 2',
+  ],
+  [certificateForm.form.boxes[0], 'سرّي جداً'],
+  [certificateForm.form.boxes[1], 'تمزيق ورقي'],
+  [certificateForm.form.boxes[2], '2027-02-10'],
+  [certificateForm.form.boxes[3], 'غرفة الأرشيف، فرع عمّان'],
+];
+
+export const certificate = (
+  over: Partial<DestructionCertificate> = {},
+): DestructionCertificate => ({
+  serialYear: 2027,
+  serialNumber: 3,
+  issuedAt: '2027-02-11T09:00:00.000Z',
+  issuedByName: 'ليلى الزعبي',
+  issuedByUserId: 'user-2',
+  secondSignedAt: null,
+  secondSignedByName: null,
+  vendorPaperName: null,
+  answers: CERTIFICATE_SAYS.map(([b, value]) => ({
+    key: b.key,
+    section: b.section,
+    label: b.label,
+    meaning: b.meaning,
+    value,
+    covered: false,
+  })),
+  ...over,
+});
+
+export const destroyed = (
+  over: Partial<DisposalBatch> = {},
+): DisposalBatch => ({
+  id: 'batch-1',
+  status: 'EXECUTED',
+  nominatedByUserId: 'user-3',
+  nominatedByName: 'سامر الخطيب',
+  managerApprovedAt: '2027-02-01T09:00:00.000Z',
+  managerApprovedByName: 'سامر الخطيب',
+  dpoApprovedByUserId: 'user-2',
+  dpoApprovedByName: 'ليلى الزعبي',
+  combinedDutyAct: null,
+  dpoApprovedAt: '2027-02-02T09:00:00.000Z',
+  executedAt: '2027-02-10T09:00:00.000Z',
+  slaDueAt: '2027-03-02T09:00:00.000Z',
+  createdAt: '2027-02-01T08:00:00.000Z',
+  hasCertificateOfDestruction: over.certificate != null,
+  certificate: null,
+  runsAt: '2027-02-09T09:00:00.000Z',
+  items: [1, 2].map((n) => ({
+    id: `item-${n}`,
+    kind: 'CUSTOMER' as const,
+    customerId: `cust-${n}`,
+    customerNumber: 110 + n,
+    customerName: null,
+    leadId: null,
+    leadName: null,
+    state: 'ERASED' as const,
+    cancelledAt: null,
+    cancelledByName: null,
+    cancelReason: null,
+    executedAt: '2027-02-10T09:00:00.000Z',
+    oldAuditRowsRemaining: null,
+  })),
+  ...over,
+});
+
+const retentionRow = (
+  id: string,
+  over: Partial<RetentionScheduleItem>,
+): RetentionScheduleItem => ({
+  id,
+  recordCategory: 'CustomerFile',
+  retentionPeriodMonths: 60,
+  floor: null,
+  legalBasis: 'قانون مكافحة غسل الأموال وتمويل الإرهاب، المادة ١٧/أ',
+  ownerDepartment: null,
+  setByUserId: 'user-3',
+  confirmedByLegalCounselAt: '2027-01-05T09:00:00.000Z',
+  isConfirmed: true,
+  combinedDutyAct: null,
+  noFloorDeclaration: null,
+  ...over,
+});
+
+export const retentionPage = (batches: DisposalBatch[] = []) => ({
+  '/retention-schedule': [
+    retentionRow('row-1', {
+      ownerDepartment: DEPARTMENTS[0],
+    }),
+    retentionRow('row-2', {
+      recordCategory: 'SettledClaimFile',
+      retentionPeriodMonths: null,
+      legalBasis:
+        'معيار الحفظ والإتلاف الآمن للبيانات (PRIV-STD-03)، البند ٦.١ — المدّة فيه خانة يملؤها المكتب.',
+      confirmedByLegalCounselAt: null,
+      isConfirmed: false,
+    }),
+    retentionRow('row-3', {
+      recordCategory: 'EmployeeFile',
+      retentionPeriodMonths: null,
+      legalBasis:
+        'معيار الحفظ والإتلاف الآمن للبيانات (PRIV-STD-03)، البند ٦.١ — المدّة فيه خانة يملؤها المكتب.',
+      confirmedByLegalCounselAt: null,
+      isConfirmed: false,
+    }),
+  ],
+  '/legal-holds': [],
+  '/legal-holds/choices': [],
+  '/retention-notices/register': [],
+  '/retention-notices': [],
+  '/disposal-batches': batches,
+  '/disposal-batches/due': [],
+  '/disposal-batches/due-leads': [],
+  '/disposal-batches/erased-list': {
+    kept: true,
+    waiting: 0,
+    holdsOnEveryone: 0,
+  },
+  '/disposal-batches/certificate-form': certificateForm,
+  '/admin/departments': DEPARTMENTS,
+});
+
+export const activity = (over: Partial<RopaEntry> = {}): RopaEntry => ({
+  id: 'ropa-1',
+  serial: 1,
+  processingActivity: 'إصدار وثائق تأمين المركبات',
+  ownerDepartment: DEPARTMENTS[0],
+  categoriesOfData: ['الاسم', 'رقم الهوية', 'بيانات المركبة'],
+  subjectCategories: ['العملاء', 'السائقون'],
+  purpose: 'إصدار الوثيقة وخدمتها',
+  legalBasis: 'CONTRACT',
+  crossBorderTransfer: false,
+  securityControls: 'دخول كل موظف بحسابه، وتشفير الملفات المرسلة',
+  recipients: ['شركة التأمين المكتتبة'],
+  retentionPeriodMonths: 60,
+  lastReviewedOn: '2026-12-14',
+  lastReviewedByName: 'ليلى الزعبي',
+  reviewDue: false,
+  updatedAt: '2026-12-14T09:00:00.000Z',
+  createdAt: '2026-09-01T09:00:00.000Z',
+  ...over,
+});
+
+/** As it stood before the register asked for a ground, the people and the measures. */
+export const oldActivity = activity({
+  id: 'ropa-2',
+  serial: 2,
+  processingActivity: 'معالجة مطالبة صحية مع شركة التأمين',
+  ownerDepartment: null,
+  subjectCategories: [],
+  legalBasis: null,
+  crossBorderTransfer: null,
+  securityControls: null,
+  lastReviewedOn: null,
+  lastReviewedByName: null,
+  reviewDue: true,
+});
+
+export const ropaPage = (rows: RopaEntry[]) => ({
+  '/ropa-entries': rows,
+  '/admin/departments': DEPARTMENTS,
+});
+
+export const dataSet = (over: Partial<DataSet> = {}): DataSet => ({
+  id: 'set-1',
+  serial: 1,
+  name: 'الملفات الطبية للعملاء',
+  ownerDepartment: DEPARTMENTS[1],
+  classification: 'HIGHLY_CONFIDENTIAL',
+  storageLocation: 'خادم المكتب، مجلد المطالبات',
+  approximateSize: 'نحو 420 ملفاً',
+  lastReviewedOn: '2026-11-03',
+  lastReviewedByName: 'ليلى الزعبي',
+  reviewDue: false,
+  ...over,
+});
+
+export const inventoryPage = (rows: DataSet[]) => ({
+  '/data-inventory': rows,
+  '/admin/departments': DEPARTMENTS,
 });

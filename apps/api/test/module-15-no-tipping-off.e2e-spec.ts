@@ -723,6 +723,7 @@ const EXPORTER_CODES = [
   'regulator-correspondence.read',
   'regulator-submission.read',
   'training.read',
+  'retention.dispose.approve',
   'brokerage-statement.read',
   'customer-statement.prepare',
   'customer-message.read',

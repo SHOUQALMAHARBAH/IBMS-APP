@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 807 |
-| distinct fields | 590 |
+| text controls on screens | 802 |
+| distinct fields | 586 |
 | decided `pick-list ✓` (done) | 200 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 388 |
+| decided `free text` | 384 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -561,11 +561,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `rfqDirectionLabel` | pick-list ✓ | /rfqs/[id] | already a pick-list, fed from data |
 | `rfqNewLineLabel` | pick-list ✓ | /rfqs/new | already a pick-list, fed from data |
 | `role` | pick-list ✓ | components/customer/InsuredPersonsPane | already a pick-list, fed from data |
-| `ropaActivityLabel` | free text | /ropa-entries | a free description of what is being transferred, written by the person approving it — the PDPL record exists to capture a judgement in words, and a list of transfers somebody thought of first is the opposite of that |
-| `ropaDataCategoriesLabel` | free text | /ropa-entries | the categories of personal data an activity touches and the parties it reaches — PDPL art. 10's own wording asks the controller to DESCRIBE these, and every office's processing is a different shape; a closed list would make the register describe our imagination |
-| `ropaPurposeLabel` | free text | /ropa-entries | a free description of what is being transferred, written by the person approving it — the PDPL record exists to capture a judgement in words, and a list of transfers somebody thought of first is the opposite of that |
-| `ropaRecipientsLabel` | free text | /ropa-entries | the categories of personal data an activity touches and the parties it reaches — PDPL art. 10's own wording asks the controller to DESCRIBE these, and every office's processing is a different shape; a closed list would make the register describe our imagination |
-| `ropaRetentionMonthsLabel` | free text | /ropa-entries | a retention period in months, typed as a number — the set is every whole number of months, and the office's own schedule decides it rather than a vocabulary of ours |
+| `ropaRetentionMonthsLabel` | free text | components/pdpl/RopaEntryForm | a retention period in months, typed as a number — the set is every whole number of months, and the office's own schedule decides it rather than a vocabulary of ours |
 | `rpPriorClaimsField` | free text | /risk-profiles | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `rpSiteLabelField` | free text | /risk-profiles | a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that ask for one, and an address field that forced a governorate would lose the rest of it |
 | `search` | free text | components/broker-relations/shared | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |

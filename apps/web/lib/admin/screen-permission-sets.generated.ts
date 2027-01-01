@@ -315,6 +315,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'dashboard.sales.view',
     ],
   },
+  '/data-inventory': {
+    labelKey: 'c1vSetHeading',
+    codes: [
+      'information-asset.manage',
+      'ropa.manage',
+    ],
+  },
   '/data-sharing-approvals': {
     labelKey: 'navDataSharing',
     codes: [

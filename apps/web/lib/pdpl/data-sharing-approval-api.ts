@@ -68,6 +68,7 @@ export interface DataSharingApproval {
   waitsForInformation: boolean;
   requestedByMe: boolean;
   requestedByName: string | null;
+  /** The name the api resolves (decision 48); null where the account is gone. */
   decidedByName: string | null;
   requestedByUserId: string;
   approvedByUserId: string | null;
@@ -123,22 +124,22 @@ export interface DataSharingRequest {
   answers: { key: string; value: string }[];
 }
 
-const PATH = '/data-sharing-approvals';
-
 export const getDataSharingForm = (): Promise<FormTemplate> =>
-  apiGet(`${PATH}/form`);
+  apiGet(`/data-sharing-approvals/form`);
 export const getDataSharingChannels = (): Promise<DataSharingChannels> =>
-  apiGet(`${PATH}/channels`);
+  apiGet(`/data-sharing-approvals/channels`);
 export const getDataSharingApproval = (
   id: string,
-): Promise<DataSharingApprovalFile> => apiGet(`${PATH}/${id}`);
+): Promise<DataSharingApprovalFile> => apiGet(`/data-sharing-approvals/${id}`);
 
 /** A new request, or the one the officer asked more about. */
 export const sendDataSharingRequest = (
   id: string | null,
   body: DataSharingRequest,
 ): Promise<DataSharingApprovalFile> =>
-  id === null ? apiPost(PATH, body) : apiPatch(`${PATH}/${id}`, body);
+  id === null
+    ? apiPost('/data-sharing-approvals', body)
+    : apiPatch(`/data-sharing-approvals/${id}`, body);
 
 export const approveDataSharingApproval = (
   id: string,
@@ -148,15 +149,17 @@ export const approveDataSharingApproval = (
     /** Only when one person made the request and decides it, where the office declared that. */
     combinedDutyReason?: string;
   },
-): Promise<DataSharingApprovalFile> => apiPost(`${PATH}/${id}/approve`, body);
+): Promise<DataSharingApprovalFile> =>
+  apiPost(`/data-sharing-approvals/${id}/approve`, body);
 
 export const declineDataSharingApproval = (
   id: string,
   note: string,
 ): Promise<DataSharingApprovalFile> =>
-  apiPost(`${PATH}/${id}/decline`, { note });
+  apiPost(`/data-sharing-approvals/${id}/decline`, { note });
 
 export const askAboutDataSharing = (
   id: string,
   note: string,
-): Promise<DataSharingApprovalFile> => apiPost(`${PATH}/${id}/ask`, { note });
+): Promise<DataSharingApprovalFile> =>
+  apiPost(`/data-sharing-approvals/${id}/ask`, { note });

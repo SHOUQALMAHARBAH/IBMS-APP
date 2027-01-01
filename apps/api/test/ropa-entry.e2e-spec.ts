@@ -164,12 +164,14 @@ describe('Records of Processing Activities (e2e) — backlog Part D §5.1, Proce
     expect(list.find((e) => e.id === created.id)).toBeTruthy();
 
     const fetched = (
-      await request(app.getHttpServer())
-        .get(`/ropa-entries/${created.id}`)
-        .set(bearer(dpo.accessToken))
-        .expect(200)
-    ).body as RopaEntryBody;
-    expect(fetched.retentionPeriodMonths).toBe(120);
+      (
+        await request(app.getHttpServer())
+          .get('/ropa-entries')
+          .set(bearer(dpo.accessToken))
+          .expect(200)
+      ).body as RopaEntryBody[]
+    ).find((entry) => entry.id === created.id);
+    expect(fetched?.retentionPeriodMonths).toBe(120);
 
     const updated = (
       await request(app.getHttpServer())
@@ -194,13 +196,15 @@ describe('Records of Processing Activities (e2e) — backlog Part D §5.1, Proce
     await patch({ retentionPeriodMonths: 0 }).expect(400);
     await patch({ retentionPeriodMonths: null }).expect(200);
     const read = (
-      await request(app.getHttpServer())
-        .get(`/ropa-entries/${created.id}`)
-        .set(bearer(dpo.accessToken))
-        .expect(200)
-    ).body as RopaEntryBody;
-    expect(read.retentionPeriodMonths).toBeNull();
-    expect(read.recipients).toHaveLength(2);
+      (
+        await request(app.getHttpServer())
+          .get('/ropa-entries')
+          .set(bearer(dpo.accessToken))
+          .expect(200)
+      ).body as RopaEntryBody[]
+    ).find((entry) => entry.id === created.id);
+    expect(read?.retentionPeriodMonths).toBeNull();
+    expect(read?.recipients).toHaveLength(2);
   });
 
   it('exports the full register with an EXPORT audit row, not a per-row read', async () => {
