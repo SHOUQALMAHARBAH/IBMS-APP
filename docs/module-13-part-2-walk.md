@@ -131,6 +131,8 @@ Every row was green before it was found. Each has its test now.
 | F9 | a credit for a line the insurer had not paid yet was read as money for another line of the policy | `partner-share.config.spec.ts` |
 | F10 | the page of a partner this office does not have offered two files | the live act «item 3», its picture |
 | F11 | the notice of a new permission did not name every route it opens | `new-permission-mark.config.spec.ts` |
+| F12 | the example chart of accounts of module 14 had no account for a partner's share, so its rule could not be set from the example | the live act of module 14 «item 2», with two accounts more (2600, 5500) |
+| F13 | the live act of module 14 that compares the ledger with the commission's statement forgot what an insurer is owed back; both figures were right | that act, which takes both now |
 
 ⚠️ **Known and left:** question 11. A commission of one policy taken back against another policy's, in a settlement paid
 before the first policy's own, is received for the second one; the commission's ledger says the same.
