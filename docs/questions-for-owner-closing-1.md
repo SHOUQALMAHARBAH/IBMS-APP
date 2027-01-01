@@ -39,3 +39,4 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 33 | A person's data was erased. His erasure form (PRIV-FRM-03) was not signed before that day. May the signed copy be filed afterwards? | **No.** Nothing about him is written or filed after the erasure, because nothing would ever erase it. The form is signed before. |
 | 34 | The officer approved an agreement before it was signed, and the signed paper misses a clause. | **His approval is asked again.** One that holds every clause keeps the approval it had. |
 | 35 | An employee manages the users by a temporary permission. What may he not do with it? | **He gives nobody the management of users, roles or temporary permissions, and changes no role of his own.** Everything else he may. |
+| 36 | A medical paper was attached to an application by mistake and taken off it. May it be deleted? | **No.** It leaves every screen, and is erased with the customer. |

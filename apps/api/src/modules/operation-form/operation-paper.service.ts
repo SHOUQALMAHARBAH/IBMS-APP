@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { DataClassification, FormOperation } from '@ibms/db';
+import type { FormOperation } from '@ibms/db';
 import { refusal } from '../../common/domain-refusal-codes';
 import { maskTrailing } from '../../common/masking.util';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -23,6 +23,7 @@ import {
 import { needsReasonToOpen } from '../office-form/field-grade.config';
 import { FormFactsService } from '../office-form/form-facts.service';
 import { DOCX_TYPE, FormPaperService } from '../office-form/form-paper.service';
+import { gradeOfSignedCopy, mayHoldTopGrade } from '../office-form/signed-copy';
 import { PaperService } from '../paper/paper.service';
 import type { FormAnswerDto } from './dto/operation-form.dto';
 import {
@@ -368,9 +369,7 @@ export class OperationPaperService {
         id,
         paperId,
         userId: actor.id,
-        classification: mayHoldTopGrade(version, form?.answers ?? [])
-          ? 'HIGHLY_CONFIDENTIAL'
-          : 'CONFIDENTIAL',
+        classification: gradeOfSignedCopy(version, form?.answers),
         customerId: record.customerId,
       });
       if (!signed) this.mustNotBeSigned({ state: 'SIGNED' } as WholeFilledForm);
@@ -407,13 +406,3 @@ export class OperationPaperService {
 /** A paper with a screen of its own is signed after that screen finished it, and never started here. */
 const isReadyToSign = (own: boolean, form: WholeFilledForm | null): boolean =>
   !own || form?.state === 'COMPLETE';
-
-const mayHoldTopGrade = (
-  version: Pick<WholeFilledForm['version'], 'paperOnly' | 'items'>,
-  answers: readonly { grade: DataClassification }[],
-): boolean =>
-  version.paperOnly ||
-  answers.some((a) => needsReasonToOpen(a.grade)) ||
-  version.items.some(
-    (i) => !i.hidden && i.grade !== null && needsReasonToOpen(i.grade),
-  );

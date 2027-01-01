@@ -32,6 +32,10 @@ export interface NewVersion {
   items: readonly KeptItem[];
 }
 
+type StillAsOpened = (
+  now: OfficeFormVersion & { items: OfficeFormItem[] },
+) => boolean;
+
 const itemRow = (item: KeptItem) => ({
   ...item,
   options: [...item.options],
@@ -205,17 +209,10 @@ export class OfficeFormRepository {
     versionId: string,
     head: { title: string; subtitle: string | null },
     items: readonly KeptItem[],
-    stillAsOpened: (
-      now: OfficeFormVersion & { items: OfficeFormItem[] },
-    ) => boolean,
+    stillAsOpened: StillAsOpened,
   ): Promise<boolean> {
     return this.prisma.client.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "OfficeFormVersion" WHERE "id" = ${versionId} FOR UPDATE`;
-      const now = await tx.officeFormVersion.findFirst({
-        where: { id: versionId, state: 'REVIEW' },
-        include: IN_ORDER,
-      });
-      if (now === null || !stillAsOpened(now)) return false;
+      if (!(await this.isAsOpened(tx, versionId, stillAsOpened))) return false;
       await tx.officeFormVersion.update({
         where: { id: versionId },
         data: head,
@@ -228,35 +225,59 @@ export class OfficeFormRepository {
     });
   }
 
-  /** The one in use gives its place. */
-  async activate(formId: string, versionId: string, userId: string) {
+  /** The draft, held until the transaction ends, and only while it is the one that was opened. */
+  private async isAsOpened(
+    tx: TenantTransactionClient,
+    versionId: string,
+    stillAsOpened: StillAsOpened,
+  ): Promise<boolean> {
+    await tx.$queryRaw`SELECT "id" FROM "OfficeFormVersion" WHERE "id" = ${versionId} FOR UPDATE`;
+    const now = await tx.officeFormVersion.findFirst({
+      where: { id: versionId, state: 'REVIEW' },
+      include: IN_ORDER,
+    });
+    return now !== null && stillAsOpened(now);
+  }
+
+  /** The one in use gives its place. Answers false when the draft is no longer the one that was opened. */
+  async activate(
+    formId: string,
+    versionId: string,
+    userId: string,
+    stillAsOpened: StillAsOpened,
+  ): Promise<boolean> {
     return this.prisma.client.$transaction(async (tx) => {
+      if (!(await this.isAsOpened(tx, versionId, stillAsOpened))) return false;
       await tx.officeFormVersion.updateMany({
         where: { formId, state: 'ACTIVE' },
         data: { state: 'RETIRED' },
       });
-      const { count } = await tx.officeFormVersion.updateMany({
-        where: { id: versionId, state: 'REVIEW' },
+      await tx.officeFormVersion.update({
+        where: { id: versionId },
         data: {
           state: 'ACTIVE',
           activatedByUserId: userId,
           activatedAt: new Date(),
         },
       });
-      if (count === 0) throw new Error('the version is no longer in review');
+      return true;
     });
   }
 
   /** A review nobody wants. The form goes with it when it never had another version. */
-  async discard(formId: string, versionId: string): Promise<void> {
-    await this.prisma.client.$transaction(async (tx) => {
-      await tx.officeFormVersion.deleteMany({
-        where: { id: versionId, state: 'REVIEW' },
-      });
+  async discard(
+    formId: string,
+    versionId: string,
+    stillAsOpened: StillAsOpened,
+  ): Promise<boolean> {
+    return this.prisma.client.$transaction(async (tx) => {
+      if (!(await this.isAsOpened(tx, versionId, stillAsOpened))) return false;
+      await tx.officeFormVersion.deleteMany({ where: { id: versionId } });
       const left = await tx.officeFormVersion.count({ where: { formId } });
-      if (left > 0) return;
+      if (left > 0) return true;
       await tx.officeFormUse.deleteMany({ where: { formId } });
       await tx.officeForm.deleteMany({ where: { id: formId } });
+      return true;
     });
   }
 

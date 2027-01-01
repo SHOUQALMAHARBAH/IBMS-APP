@@ -51,9 +51,15 @@ import { FormFactsService, prefilledAnswers } from './form-facts.service';
 import {
   DOCX_TYPE,
   FormPaperService,
+  NO_ANSWERS,
   type PaperAnswers,
 } from './form-paper.service';
 import { headOf, OfficeFormManageService } from './office-form-manage.service';
+import {
+  gradeOfSignedCopy,
+  mayHoldTopGrade,
+  signedCopyToSend,
+} from './signed-copy';
 
 export const applicationNumber = (form: {
   serialYear: number;
@@ -311,6 +317,8 @@ export class FilledFormService {
         at: form.signedRecordedAt,
         byName: named(form.signedRecordedByUserId),
       },
+      /** The signed copy is opened, and a form kept as a paper handed over, with a written reason. */
+      signedCopyNeedsReason: mayHoldTopGrade(form.version, form.answers),
       cancelled: form.cancelledAt && {
         at: form.cancelledAt,
         byName: named(form.cancelledByUserId),
@@ -645,14 +653,7 @@ export class FilledFormService {
     if (!documentId) throw new NotFoundException('No paper is stored here.');
     const top =
       which === 'signed'
-        ? form.answers.some((a) => needsReasonToOpen(a.grade)) ||
-          form.version.items.some(
-            (i) =>
-              !i.hidden &&
-              i.kind === 'FIELD' &&
-              i.grade !== null &&
-              needsReasonToOpen(i.grade),
-          )
+        ? mayHoldTopGrade(form.version, form.answers)
         : needsReasonToOpen(answer!.grade);
     if (top) this.answers.requireTop(actor, reason);
     if (top && reason) await this.answers.recordOpening(form, actor, reason, 1);
@@ -665,11 +666,16 @@ export class FilledFormService {
     const form = await this.form(id, actor);
     this.mustBeDraft(form);
     await this.mustBeWhole(form, actor);
-    const moved = await this.rows.move(id, ['DRAFT'], {
-      state: 'COMPLETE',
-      completedAt: new Date(),
-      completedByUserId: actor.id,
-    });
+    const moved = await this.rows.move(
+      id,
+      ['DRAFT'],
+      {
+        state: 'COMPLETE',
+        completedAt: new Date(),
+        completedByUserId: actor.id,
+      },
+      form.updatedAt,
+    );
     if (!moved) throw this.changedMeanwhile();
     await this.record(actor, 'UPDATE', id, { state: 'COMPLETE' });
     return this.read(id, actor);
@@ -706,15 +712,18 @@ export class FilledFormService {
       );
   }
 
-  /** Finished and not signed: something is to be corrected. */
+  /** Finished, not signed and not sent: something is to be corrected. */
   async reopen(id: string, actor: AuthenticatedUser) {
     await this.form(id, actor);
-    const moved = await this.rows.move(id, ['COMPLETE'], {
-      state: 'DRAFT',
-      completedAt: null,
-      completedByUserId: null,
-    });
-    if (!moved)
+    const reopened = await this.rows.reopen(id);
+    if (reopened === 'SENT')
+      throw new ConflictException(
+        refusal(
+          'APPLICATION_WAS_SENT_TO_A_COMPANY',
+          'This application went to an insurer as it is: a correction is a new application.',
+        ),
+      );
+    if (reopened === 'NOT_COMPLETE')
       throw new ConflictException(
         refusal(
           'APPLICATION_CANNOT_BE_REOPENED',
@@ -746,10 +755,10 @@ export class FilledFormService {
       id,
       paperId,
       userId: actor.id,
-      classification: form.answers.some((a) => needsReasonToOpen(a.grade))
-        ? 'HIGHLY_CONFIDENTIAL'
-        : 'CONFIDENTIAL',
+      classification: gradeOfSignedCopy(form.version, form.answers),
       customerId: form.customerId,
+      from: form.state,
+      checkedAt: form.updatedAt,
     });
     if (!signed) throw this.changedMeanwhile();
     await this.record(actor, 'UPDATE', id, { state: 'SIGNED' });
@@ -846,6 +855,8 @@ export class FilledFormService {
     actor: AuthenticatedUser,
   ) {
     const form = await this.form(id, actor);
+    const { paperOnly } = form.version;
+    if (paperOnly) signedCopyToSend(form);
     if (!['COMPLETE', 'SIGNED'].includes(form.state))
       throw new ConflictException(
         refusal(
@@ -866,17 +877,25 @@ export class FilledFormService {
           { الشركة: insurerPrintedName(insurer) },
         ),
       );
-    const { file, answers } = await this.printed(form, dto, actor);
-    await this.rows.recordTransfer({
+    const { file, answers } = paperOnly
+      ? {
+          file: await this.openPaper(id, 'signed', dto.reason, actor),
+          answers: NO_ANSWERS,
+        }
+      : await this.printed(form, dto, actor);
+    const recorded = await this.rows.recordTransfer({
       filledFormId: id,
       insurerId,
       customerId: form.customerId,
       consentRecordId: consent.id,
       channel: 'DOWNLOADED_BY_EMPLOYEE',
       dataCategories: [...RFQ_PACKAGE_DATA_CATEGORIES],
-      sentBoxLabels: this.boxesOn(form, answers),
+      sentBoxLabels: paperOnly
+        ? [form.version.title]
+        : this.boxesOn(form, answers),
       sentByUserId: actor.id,
     });
+    if (!recorded) throw this.changedMeanwhile();
     await this.record(actor, 'EXPORT', id, { shared: true, insurerId });
     return file;
   }
@@ -968,6 +987,14 @@ export class FilledFormService {
     const customer = await this.customer(form.customerId, actor);
     const individual = customer.customerType === 'INDIVIDUAL';
     const address = chosen.get('customer.address');
+    const nationality = chosen.get('customer.nationality');
+    const identifiers = {
+      dateOfBirth: chosen.get('customer.birthDate'),
+      nationality: nationality
+        ? ((await this.countries.codeForNameAr(nationality)) ?? undefined)
+        : undefined,
+      reason,
+    };
     const contact = {
       contactPhone: chosen.get('customer.mobile'),
       contactEmail: chosen.get('customer.email'),
@@ -977,24 +1004,24 @@ export class FilledFormService {
       currentAddress: individual ? address : undefined,
       nationalId: chosen.get('customer.nationalNumber'),
     };
-    if (Object.values(contact).some((v) => v !== undefined))
-      await this.customerFile.updateContactDetails(customer.id, contact, actor);
-    if (Object.values(details).some((v) => v !== undefined))
-      await this.customerDetails.update(customer.id, details, actor);
-    if (identity) {
-      const nationality = chosen.get('customer.nationality');
+    // Three writes and one act: whatever may be refused is asked before the first, and written first.
+    if (identity)
+      await this.customerFile.checkIdentifiers(customer.id, identifiers, actor);
+    await this.customerFile.assertNationalNumber(
+      details.nationalId,
+      identifiers.nationality ?? customer.nationality,
+      customer.id,
+    );
+    if (identity)
       await this.customerFile.correctIdentifiers(
         customer.id,
-        {
-          dateOfBirth: chosen.get('customer.birthDate'),
-          nationality: nationality
-            ? ((await this.countries.codeForNameAr(nationality)) ?? undefined)
-            : undefined,
-          reason,
-        },
+        identifiers,
         actor,
       );
-    }
+    if (Object.values(details).some((v) => v !== undefined))
+      await this.customerDetails.update(customer.id, details, actor);
+    if (Object.values(contact).some((v) => v !== undefined))
+      await this.customerFile.updateContactDetails(customer.id, contact, actor);
     await this.record(actor, 'UPDATE', id, { correctedTheFile: chosen.size });
     return this.read(id, actor);
   }

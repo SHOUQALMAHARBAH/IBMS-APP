@@ -5,6 +5,7 @@ import {
   type WholeFilledForm,
 } from '../../repositories/filled-form.repository';
 import { isoDay } from '../finance/money-day';
+import { PaperService } from '../paper/paper.service';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import type { PackageFormField } from '../rfq/rfq-package.config';
 import { printedAnswer } from './answer-value';
@@ -13,6 +14,7 @@ import { FilledAnswersService } from './filled-answers.service';
 import { factInBox, FormFactsService } from './form-facts.service';
 import { DOCX_TYPE, FormPaperService } from './form-paper.service';
 import { proposeMeaning, sameWords } from './meaning.config';
+import { signedCopyToSend } from './signed-copy';
 
 type AskedField = Pick<
   PackageFormField,
@@ -55,13 +57,14 @@ export class ApplicationCarryService {
     private readonly answers: FilledAnswersService,
     private readonly facts: FormFactsService,
     private readonly paper: FormPaperService,
+    private readonly papers: PaperService,
   ) {}
 
   byId(id: string): Promise<WholeFilledForm | null> {
     return this.rows.find(id);
   }
 
-  /** Of this opportunity, else the newest of the customer on this line. */
+  /** Of this opportunity, else his newest on this line that was made for no other. */
   async latest(input: {
     customerId: string;
     opportunityId?: string;
@@ -73,7 +76,7 @@ export class ApplicationCarryService {
     return (
       (opportunityId
         ? await this.rows.latestFor({ ...rest, opportunityId })
-        : null) ?? (await this.rows.latestFor(rest))
+        : null) ?? (await this.rows.latestFor({ ...rest, opportunityId: null }))
     );
   }
 
@@ -167,6 +170,7 @@ export class ApplicationCarryService {
   }
 
   sealedLabels(form: WholeFilledForm): string[] {
+    if (form.version.paperOnly) return [form.version.title];
     const closed = new Set(
       form.answers
         .filter((a) => needsReasonToOpen(a.grade) && a.documentId === null)
@@ -177,16 +181,14 @@ export class ApplicationCarryService {
       .map((i) => i.label);
   }
 
-  /** Its paper, filled. */
+  /** Its paper, filled. One filled by hand goes as its signed copy, under its own name. */
   async file(
     form: WholeFilledForm,
     actor: { id: string; organizationId: string },
     withTop: boolean,
-  ): Promise<{ bytes: Buffer; contentType: string }> {
-    if (form.version.paperOnly) {
-      const source = await this.paper.sourceOf(form.version);
-      if (source) return source;
-    }
+  ): Promise<{ bytes: Buffer; contentType: string; fileName?: string }> {
+    if (form.version.paperOnly)
+      return this.papers.openNamed(signedCopyToSend(form), actor.id);
     const office = await this.facts.office(actor.organizationId);
     return {
       bytes: await this.paper.docx(

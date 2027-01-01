@@ -131,6 +131,13 @@ export class GateOfficeService {
     }
     // What is of the top grade never goes this way: it is handed over in the file, with its reason.
     const sent = await this.packages.sentBoxes(rfqInsurerId, actor);
+    if (sent.signedPaper)
+      throw new ConflictException(
+        refusal(
+          'GATE_TAKES_NO_SIGNED_PAPER',
+          'This application is a signed paper, and the portal carries answers and not papers: download it and hand it over.',
+        ),
+      );
     const boxes: GateFormBox[] = sent.boxes;
     const [office, senderName, catalogueLine] = await Promise.all([
       this.organizations.findById(actor.organizationId),

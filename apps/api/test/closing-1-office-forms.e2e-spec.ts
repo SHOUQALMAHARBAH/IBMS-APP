@@ -4,8 +4,9 @@ import { plantOfficeForms } from '@ibms/db';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PdfRendererService } from '../src/modules/document-generation/pdf-renderer.service';
+import { OfficeFormRepository } from '../src/repositories/office-form.repository';
 import { rawPrisma } from './tenant-prisma';
 import {
   type Actor,
@@ -150,6 +151,16 @@ const review = (
     stamp,
     items,
   });
+/** Switched on, or thrown away, as it was opened. */
+const activate = async (versionId: string, stamp?: string) =>
+  call('post', `/office-forms/versions/${versionId}/activate`, manager, {
+    stamp: stamp ?? (await open(versionId)).stamp,
+  });
+const discard = async (versionId: string, stamp?: string) =>
+  call(
+    'delete',
+    `/office-forms/versions/${versionId}?stamp=${stamp ?? (await open(versionId)).stamp}`,
+  );
 const field = (over: Sent = {}): Sent => ({
   key: 'a001',
   kind: 'FIELD',
@@ -168,7 +179,7 @@ const built = (name: string, items: Sent[]) =>
 /** A form the office wrote and switched on, to be tied. */
 async function switchedOn(name: string): Promise<string> {
   const made = ok<Made>(await built(name, [field()]));
-  ok(await call('post', `/office-forms/versions/${made.versionId}/activate`));
+  ok(await activate(made.versionId));
   return made.formId;
 }
 const uses = async () => ok<Uses>(await call('get', '/office-forms/uses'));
@@ -225,10 +236,7 @@ describe('the review of a paper', () => {
       ),
     );
     expect(saved.unanswered).toBe(v.unanswered - 1);
-    const res = await call(
-      'post',
-      `/office-forms/versions/${versionId}/activate`,
-    );
+    const res = await activate(versionId);
     expect(refused(res)).toEqual([409, 'OFFICE_FORM_HAS_OPEN_MARKS']);
     expect((res.body as { params: object }).params).toEqual({
       العدد: saved.unanswered,
@@ -246,6 +254,46 @@ describe('the review of a paper', () => {
       'OFFICE_FORM_CHANGED_MEANWHILE',
     ]);
     expect((await open(versionId)).items[0].label).toBe('كتب الأول');
+  });
+
+  it('switches on and throws away only what was on the screen, and not what a colleague saved since', async () => {
+    const { versionId } = ok<Made>(await built(`قبل وبعد ${RUN}`, [field()]));
+    const v = await open(versionId);
+    const renamed = (label: string) => v.items.map((i) => sent(i, { label }));
+    ok(await review(v, renamed('كتب الزميل'), second));
+    const changed = [409, 'OFFICE_FORM_CHANGED_MEANWHILE'];
+    expect(refused(await activate(versionId, v.stamp))).toEqual(changed);
+    expect(refused(await discard(versionId, v.stamp))).toEqual(changed);
+    const bare = `/office-forms/versions/${versionId}`;
+    expect((await call('post', `${bare}/activate`)).status).toBe(400);
+    expect((await call('delete', bare)).status).toBe(400);
+
+    // And one saved between the check and the write is a refusal, never a fault of the system.
+    const repository = app.get(OfficeFormRepository);
+    for (const act of ['activate', 'discard'] as const) {
+      const now = await open(versionId);
+      const real = repository[act].bind(repository) as (
+        ...args: unknown[]
+      ) => Promise<boolean>;
+      const spy = vi
+        .spyOn(repository, act)
+        .mockImplementationOnce(async (...args: unknown[]) => {
+          ok(await review(now, renamed(`في الأثناء ${act}`), second));
+          return real(...args);
+        });
+      const res = await (act === 'activate' ? activate : discard)(
+        versionId,
+        now.stamp,
+      );
+      spy.mockRestore();
+      expect(refused(res), act).toEqual(changed);
+    }
+    const left = await open(versionId);
+    expect([left.state, left.items[0].label]).toEqual([
+      'REVIEW',
+      'في الأثناء discard',
+    ]);
+    ok(await activate(versionId));
   });
 
   it('refuses each thing that is wrong in a form by a code of its own', async () => {
@@ -284,25 +332,21 @@ describe('the review of a paper', () => {
         { key: 'a001', kind: 'SECTION', label: 'القسم الأول' },
       ]),
     );
-    expect(
-      refused(
-        await call(
-          'post',
-          `/office-forms/versions/${empty.versionId}/activate`,
-        ),
-      ),
-    ).toEqual([409, 'OFFICE_FORM_HAS_NO_FIELD']);
+    expect(refused(await activate(empty.versionId))).toEqual([
+      409,
+      'OFFICE_FORM_HAS_NO_FIELD',
+    ]);
 
     const made = ok<Made>(await built(`مشغَّل ${RUN}`, [field()]));
     const v = await open(made.versionId);
-    ok(await call('post', `/office-forms/versions/${v.id}/activate`));
+    ok(await activate(v.id));
     for (const res of [
       await review(
         v,
         v.items.map((i) => sent(i)),
       ),
-      await call('post', `/office-forms/versions/${v.id}/activate`),
-      await call('delete', `/office-forms/versions/${v.id}`),
+      await activate(v.id),
+      await discard(v.id),
     ])
       expect(refused(res)).toEqual([409, 'OFFICE_FORM_VERSION_IN_USE']);
   });
@@ -318,7 +362,7 @@ describe('a new version', () => {
       409,
       'OFFICE_FORM_REVIEW_ALREADY_OPEN',
     ]);
-    ok(await call('delete', `/office-forms/versions/${made.versionId}`));
+    ok(await discard(made.versionId));
     const now = ok<{ versions: { version: number; state: string }[] }>(
       await call('get', `/office-forms/${formId}`),
     );
@@ -553,14 +597,15 @@ describe('the grade of what the office writes', () => {
 describe('who may, and whose', () => {
   it('refuses every address to whoever lacks the code, and answers another office with nothing', async () => {
     const made = ok<Made>(await built(`لنا ${RUN}`, [field()]));
+    const { stamp } = await open(made.versionId);
     const addresses = [
       ['get', `/office-forms/${made.formId}`],
       ['patch', `/office-forms/${made.formId}`, { name: 'اسم آخر' }],
       ['get', `/office-forms/versions/${made.versionId}`],
       ['get', `/office-forms/versions/${made.versionId}/page`],
       ['get', `/office-forms/versions/${made.versionId}/file`],
-      ['post', `/office-forms/versions/${made.versionId}/activate`],
-      ['delete', `/office-forms/versions/${made.versionId}`],
+      ['post', `/office-forms/versions/${made.versionId}/activate`, { stamp }],
+      ['delete', `/office-forms/versions/${made.versionId}?stamp=${stamp}`],
       ['post', `/office-forms/${made.formId}/versions`],
     ] as const;
     for (const [method, path, body] of addresses) {

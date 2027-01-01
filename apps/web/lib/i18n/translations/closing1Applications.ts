@@ -183,6 +183,10 @@ export const CLOSING1_APPLICATIONS = {
     c1aShareTake: 'خذ موافقته من ملفه',
     c1aShareSubmit: 'نزّل الملف وسجّل التسليم',
     c1aShared: 'نزل الملف، وسُجّل تسليمه إلى {الشركة}.',
+    c1aSharePaper: 'تُسلَّم النسخة الموقّعة كما هي.',
+    c1aShareReason: 'سبب تسليم الورقة',
+    c1aShareReasonHint:
+      'قد تحمل الورقة بيانات عن صحة العميل، ويُسجَّل السبب باسمك.',
     c1aShares: 'ما أُرسل إلى الشركات',
     c1aShareLine: 'أرسله {الاسم} في {التاريخ}.',
     c1aSharePurpose: 'الغرض: {الغرض}.',
@@ -209,6 +213,8 @@ export const CLOSING1_APPLICATIONS = {
     c1aDrDraftOpen: 'عندك طلب مفتوح مثله رقم {الرقم}.',
     c1aDrFormNotOffered:
       'هذا النموذج لا يُستعمل لهذا النوع من الطلبات الآن. اختر النموذج من جديد.',
+    c1aDrNoSignedCopy:
+      'هذا الطلب يُملأ باليد. ارفع نسخته الموقّعة أولاً، ثم سلّمه لشركة التأمين.',
     c1aDrNotADraft:
       'الطلب ليس مسودة، فلا يُكتب فيه. إن كان مكتملاً فاضغط «افتحه للتصحيح».',
     c1aDrNothingToCorrect: 'ملف العميل يقول الشيء نفسه، فلا شيء يُصحَّح.',
@@ -220,6 +226,12 @@ export const CLOSING1_APPLICATIONS = {
     c1aDrShareNeedsConsent:
       'لم يوافق العميل على إرسال بياناته إلى {الشركة}. خذ موافقته من ملفه، ثم سلّم الطلب.',
     c1aDrSignedBeforeFinished: 'أنهِ الطلب أولاً، ثم ارفع نسخته الموقّعة.',
+    c1aDrWasSent:
+      'أُرسل هذا الطلب إلى شركة تأمين، فيبقى كما وصلها. للتصحيح افتح طلباً جديداً.',
+    c1aDrReopenedMeanwhile:
+      'فتح زميلك طلب التأمين للتصحيح وأنت ترسله. أنهِ الطلب، ثم أرسل من جديد.',
+    c1aDrGateNoPaper:
+      'هذا الطلب ورقة موقّعة، والبوابة تنقل الأجوبة ولا تنقل الأوراق. نزّله وسلّمه للشركة بنفسك.',
     c1aDrFileCorrectionReason: 'اكتب سبب تصحيح تاريخ الميلاد أو الجنسية.',
     c1aDrDayToCome: 'في «{الخانة}» يوم لم يأتِ بعد. اكتب اليوم الصحيح.',
     c1aDrNotAChoice: 'جواب «{الخانة}» ليس من اختياراتها. اختر واحداً منها.',
@@ -426,6 +438,10 @@ export const CLOSING1_APPLICATIONS = {
     c1aShareSubmit: 'Download the file and record it',
     c1aShared:
       'The file was downloaded, and handing it to {الشركة} is recorded.',
+    c1aSharePaper: 'The signed copy is handed over as it is.',
+    c1aShareReason: 'Reason for handing over the paper',
+    c1aShareReasonHint:
+      'The paper may say something of the customer’s health, and the reason is recorded in your name.',
     c1aShares: 'What was sent to insurers',
     c1aShareLine: 'Sent by {الاسم} on {التاريخ}.',
     c1aSharePurpose: 'Purpose: {الغرض}.',
@@ -452,6 +468,8 @@ export const CLOSING1_APPLICATIONS = {
     c1aDrDraftOpen: 'You have the same application open as number {الرقم}.',
     c1aDrFormNotOffered:
       'This form is not used for this kind of application now. Choose the form again.',
+    c1aDrNoSignedCopy:
+      'This application is filled by hand. Upload its signed copy first, then hand it to the insurer.',
     c1aDrNotADraft:
       'The application is not a draft, so nothing is written in it. If it is finished, press “Open for correction”.',
     c1aDrNothingToCorrect:
@@ -466,6 +484,12 @@ export const CLOSING1_APPLICATIONS = {
       'The customer has not agreed that his data be sent to {الشركة}. Take his consent in his file, then hand it over.',
     c1aDrSignedBeforeFinished:
       'Finish the application first, then upload its signed copy.',
+    c1aDrWasSent:
+      'This application was sent to an insurer, so it stays as the insurer received it. For a correction, open a new one.',
+    c1aDrReopenedMeanwhile:
+      'A colleague opened the application for correction while you were sending it. Finish it, then send again.',
+    c1aDrGateNoPaper:
+      'This application is a signed paper, and the portal carries answers, not papers. Download it and hand it over yourself.',
     c1aDrFileCorrectionReason:
       'Write the reason for correcting the birth date or the nationality.',
     c1aDrDayToCome:

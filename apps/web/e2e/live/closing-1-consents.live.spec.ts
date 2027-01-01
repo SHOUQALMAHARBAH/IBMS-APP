@@ -61,6 +61,7 @@ test.describe('live — closing stage 1: consents, the notice and an accepted ri
       .click();
     const row = page
       .locator('main tr')
+      .filter({ hasText: customer.legalName.trim() })
       .filter({ hasText: ar('consPurposeOptMarketing') });
     await row
       .getByRole('button', { name: ar('consConfirmWithdrawal') })

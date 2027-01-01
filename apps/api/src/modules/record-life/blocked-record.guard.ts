@@ -12,6 +12,7 @@ import { idsIn } from '../audit/audit-safe-value';
 import { OrgContextService } from '../../common/org-context/org-context.service';
 import { BlockedRecordRepository } from '../../repositories/blocked-record.repository';
 import { REACHES_BLOCKED_RECORDS_KEY } from './reaches-blocked-records.decorator';
+import { READS_A_RECORD_KEY } from './reads-a-record.decorator';
 
 /**
  * MODULE 11 ITEM 4 — «المحجوب يُفتح فقط لمن يحمل الرمز، بسبب مكتوب».
@@ -41,7 +42,13 @@ export class BlockedRecordGuard implements CanActivate {
       .switchToHttp()
       .getRequest<Request & { user?: AuthenticatedUser }>();
     if (!request.user) return true;
-    const reading = request.method === 'GET' || request.method === 'HEAD';
+    const reading =
+      request.method === 'GET' ||
+      request.method === 'HEAD' ||
+      this.reflector.get<boolean | undefined>(
+        READS_A_RECORD_KEY,
+        context.getHandler(),
+      ) === true;
     const listsHim = () => {
       if (reading && allowed === undefined) this.org.hideBlockedRecords();
       return true;

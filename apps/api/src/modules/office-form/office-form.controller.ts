@@ -21,6 +21,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import {
+  AsOpenedDto,
   BlankPaperQuery,
   BuildFormDto,
   GradeForQuery,
@@ -122,18 +123,20 @@ export class OfficeFormController {
   @Delete('versions/:versionId')
   discard(
     @Param('versionId') versionId: string,
+    @Query() { stamp }: AsOpenedDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.forms.discard(versionId, user);
+    return this.forms.discard(versionId, stamp, user);
   }
 
   @RequirePermissions('office-form.manage')
   @Post('versions/:versionId/activate')
   activate(
     @Param('versionId') versionId: string,
+    @Body() { stamp }: AsOpenedDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.forms.activate(versionId, user);
+    return this.forms.activate(versionId, stamp, user);
   }
 
   @RequirePermissions('office-form.manage')

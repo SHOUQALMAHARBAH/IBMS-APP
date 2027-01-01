@@ -104,8 +104,14 @@ test.describe('live — the office’s own forms', () => {
     await shoot(page, 'refused-to-switch-on');
     // The system itself refuses too, whatever a screen says.
     const version = page.url().split('/versions/')[1];
+    const { stamp } = await read<{ stamp: string }>(
+      'manager',
+      `/office-forms/versions/${version}`,
+    );
     expect(
-      await ask('manager', `/office-forms/versions/${version}/activate`, {}),
+      await ask('manager', `/office-forms/versions/${version}/activate`, {
+        stamp,
+      }),
     ).toMatchObject({ status: 409, code: 'OFFICE_FORM_HAS_OPEN_MARKS' });
   });
 

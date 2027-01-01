@@ -11,6 +11,7 @@ import {
 } from './support/application-fixtures';
 import { API, serve } from './support/money-fixtures';
 import { pickEntity } from './support/pick-entity';
+import { mockSignedIn } from './support/signed-in';
 
 /** CLOSING STAGE 1 — the office's own applications: begun, filled, finished, signed, handed over. */
 const { motor, health, signed } = wire;
@@ -537,6 +538,40 @@ test.describe('after it is finished', () => {
     );
   });
 
+  test('is opened for correction only while no company holds it', async ({
+    page,
+  }) => {
+    await serveApplications(page, complete);
+    await openOne(page, complete.id);
+    await expect(page.getByTestId('application-reopen')).toBeVisible();
+    await serveApplications(page, { ...complete, shares: signed.shares });
+    await openOne(page, complete.id);
+    await expect(page.getByTestId('application-share')).toBeVisible();
+    await expect(page.getByTestId('application-reopen')).toHaveCount(0);
+  });
+
+  test('its signed copy asks for the reason exactly when the api does', async ({
+    page,
+  }) => {
+    for (const signedCopyNeedsReason of [false, true]) {
+      const sent = await serveApplications(
+        page,
+        { ...signed, signedCopyNeedsReason },
+        SALES,
+        ({ path }) =>
+          path.endsWith('/signed/open') ? { file: 'image/png' } : undefined,
+      );
+      await openOne(page, signed.id);
+      await page.getByTestId('application-open-signed').click();
+      const asked = () =>
+        sent.filter((s) => s.path.endsWith('/signed/open')).length;
+      if (signedCopyNeedsReason) {
+        await expect(page.getByTestId('application-panel')).toBeVisible();
+        expect(asked()).toBe(0);
+      } else await expect.poll(asked).toBe(1);
+    }
+  });
+
   test('signed and handed over: to whom, when, by whom, by what way, and every box', async ({
     page,
   }) => {
@@ -581,6 +616,172 @@ test('a form that is only a paper asks for its print and its signed copy, and ha
   await expect(page.getByTestId('application-finish')).toHaveCount(0);
   await expect(page.getByTestId('application-sign')).toBeVisible();
   await expect(page.getByTestId('application-print')).toBeVisible();
+});
+
+test.describe('a form that is only a paper, once it is signed', () => {
+  const paper = {
+    ...wire.paperOnly,
+    state: 'SIGNED' as const,
+    signed: signed.signed,
+  };
+
+  test('is handed over as it is, with a written reason', async ({ page }) => {
+    const sent = await serveApplications(page, paper, SALES, ({ path }) =>
+      path.endsWith('/share') ? { file: 'image/png' } : undefined,
+    );
+    await openOne(page, paper.id);
+    await page.getByTestId('application-share').click();
+    const panel = page.getByTestId('application-panel');
+    await expect(panel).toContainText('تُسلَّم النسخة الموقّعة كما هي.');
+    await expect(panel.locator('[name="format"]')).toHaveCount(0);
+    await pickEntity(
+      page,
+      'insurer',
+      { id: 'ins-9', legalName: 'Petra', legalNameAr: 'شركة البتراء للتأمين' },
+      { route: `${API}/insurers/search**` },
+    );
+    await page.getByTestId('application-share-submit').click();
+    await expect(panel).toContainText('أدخل سبب تسليم الورقة');
+    expect(sent.filter((s) => s.path.endsWith('/share'))).toEqual([]);
+    await page
+      .getByTestId('application-share-reason')
+      .fill('طلبتها الشركة لتسعير التأمين');
+    const file = page.waitForEvent('download');
+    await page.getByTestId('application-share-submit').click();
+    expect((await file).suggestedFilename()).toMatch(/\.png$/);
+    expect(sent.find((s) => s.path.endsWith('/share'))?.body).toEqual({
+      insurerId: 'ins-9',
+      reason: 'طلبتها الشركة لتسعير التأمين',
+    });
+  });
+
+  test('is handed over by nobody who may not open it', async ({ page }) => {
+    await serveApplications(page, { ...paper, mayOpenTopGrade: false });
+    await openOne(page, paper.id);
+    await page.getByTestId('application-share').click();
+    await expect(page.getByTestId('application-share-no-code')).toBeVisible();
+    await expect(page.getByTestId('application-share-submit')).toHaveCount(0);
+  });
+});
+
+test.describe('on the request for quotes', () => {
+  const LINE = 'line-1';
+  const RFQ = {
+    id: 'rfq-1',
+    opportunityId: 'opp-1',
+    insuranceLine: 'Property All Risks',
+    issuedAt: '2026-12-02T00:00:00.000Z',
+    followUpThresholdDays: 9,
+    issuedByUserId: 'user-1',
+    opportunity: { customerId: 'cust-1' },
+    insurerSubmissions: [
+      {
+        id: LINE,
+        rfqId: 'rfq-1',
+        insurerId: 'ins-1',
+        status: 'READY_TO_SEND',
+        sentAt: null,
+        respondedAt: null,
+        followUpAlertSentAt: null,
+        insurer: {
+          id: 'ins-1',
+          name: 'Petra',
+          nameAr: 'شركة البتراء للتأمين',
+          financialStrengthRating: null,
+          isActive: true,
+        },
+      },
+    ],
+  };
+  async function request(page: Page, line: object, form: object = {}) {
+    const json = (path: string, body: object) =>
+      page.route(`${API}${path}`, (route) => route.fulfill({ json: body }));
+    await json('/**', []);
+    await json('/rfqs/rfq-1', RFQ);
+    await json('/rfqs/rfq-1/send-readiness', {
+      customerId: 'cust-1',
+      lines: [
+        {
+          submissionId: LINE,
+          insurerId: 'ins-1',
+          status: 'READY_TO_SEND',
+          consent: null,
+          agreementSuspended: false,
+          suspensionNote: null,
+          followUpThresholdDays: 9,
+          thresholdSource: 'OFFICE',
+          formFilled: true,
+          ...line,
+        },
+      ],
+    });
+    await json(`/rfq-insurers/${LINE}/form`, {
+      submissionId: LINE,
+      templateVersion: 1,
+      fields: [],
+      prefilled: {},
+      answers: {},
+      locked: false,
+      ...form,
+    });
+    await json('/mandates/standing**', { gap: null, lineName: null });
+    await json('/screening-coverage/**', {
+      customerId: 'cust-1',
+      conditions: [],
+    });
+    await mockSignedIn(page, ['rfq.read', 'rfq.insurer.update', ...SALES]);
+    await page.goto('/rfqs/rfq-1');
+    await expect(page.getByTestId(`rfq-readiness-${LINE}`)).toBeVisible();
+  }
+
+  test('a draft says that nothing of it is on the company’s form', async ({
+    page,
+  }) => {
+    const application = {
+      id: 'app-1',
+      number: '2026/7',
+      date: '2026-12-30',
+    };
+    for (const [state, words] of [
+      ['DRAFT', 'ما زال مسودة، فلا تُكتب أجوبته هنا. أكمله أولاً.'],
+      ['COMPLETE', 'مكتوبة هنا'],
+    ] as const) {
+      await request(
+        page,
+        { formSource: 'INSURER_FORM' },
+        { source: 'INSURER_FORM', application: { ...application, state } },
+      );
+      await page.getByTestId(`rfq-form-open-${LINE}`).click();
+      await expect(page.getByTestId('rfq-form-application')).toContainText(
+        words,
+      );
+    }
+  });
+
+  test('a signed paper is downloaded only with the reason, and under its own kind', async ({
+    page,
+  }) => {
+    await request(page, {
+      formSource: 'OFFICE_APPLICATION',
+      signedPaper: true,
+      sealedBoxes: 1,
+      mayOpenSealed: true,
+    });
+    await page.route(`${API}/rfq-insurers/${LINE}/package`, (route) =>
+      route.fulfill({ contentType: 'application/pdf', body: 'x' }),
+    );
+    await expect(page.getByTestId(`rfq-package-${LINE}`)).toHaveCount(0);
+    await expect(page.getByTestId(`rfq-sealed-handed-${LINE}`)).toHaveCount(0);
+    const part = page.getByTestId(`rfq-sealed-${LINE}`);
+    await expect(part).toContainText('ورقة موقّعة');
+    await page.getByTestId(`rfq-sealed-open-${LINE}`).click();
+    await page
+      .getByTestId(`rfq-sealed-reason-${LINE}`)
+      .fill('طلبتها الشركة لتسعير التأمين');
+    const file = page.waitForEvent('download');
+    await part.getByRole('button', { name: 'نزِّل الطلب الموقّع' }).click();
+    expect((await file).suggestedFilename()).toBe('شركة البتراء للتأمين.pdf');
+  });
 });
 
 test('his own applications stand in his file, and one begins there for him', async ({

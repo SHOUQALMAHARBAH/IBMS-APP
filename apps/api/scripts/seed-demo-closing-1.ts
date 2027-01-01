@@ -184,19 +184,23 @@ export async function seedDemoClosing1(
       'grade',
       'meaning',
     ];
-    await put(manager.token, `/office-forms/versions/${versionId}`, {
-      title: version.title,
-      stamp: version.stamp,
-      items: version.items.map((item) => ({
-        ...Object.fromEntries(KEPT.map((k) => [k, item[k]])),
-        doubtAnswered: true,
-      })),
-    });
+    const { stamp } = await put<{ stamp: string }>(
+      manager.token,
+      `/office-forms/versions/${versionId}`,
+      {
+        title: version.title,
+        stamp: version.stamp,
+        items: version.items.map((item) => ({
+          ...Object.fromEntries(KEPT.map((k) => [k, item[k]])),
+          doubtAnswered: true,
+        })),
+      },
+    );
     await postAs(
       app,
       manager.token,
       `/office-forms/versions/${versionId}/activate`,
-      {},
+      { stamp },
     );
     return (
       await rawPrisma.officeFormVersion.findUniqueOrThrow({

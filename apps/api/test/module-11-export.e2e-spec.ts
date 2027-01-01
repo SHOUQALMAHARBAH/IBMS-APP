@@ -13,6 +13,7 @@ import {
   standUpOffice,
   userIn,
 } from './utils/gate-fixture';
+import { PNG } from './utils/money-fixture';
 import { PROVIDER_E2E_PASSWORD } from './utils/provider-user';
 import { freshTotp } from './utils/totp';
 import { readZip } from '../src/modules/insurer/word-form/zip-reader';
@@ -584,4 +585,58 @@ describe('an erased customer does not live on in an older copy', () => {
       }),
     ).toBe(0);
   });
+});
+
+describe('a paper of the top grade on an application', () => {
+  it('is named in the copy and not handed over in it, and an ordinary one is', async () => {
+    const filer = await userIn(
+      app,
+      B,
+      await roleWith(B, 'M11X_FILER', ['document.create']),
+      'm11xf',
+    );
+    const paper = async (
+      category: 'FORM_ATTACHMENT' | 'SIGNED_FORM',
+      classification: 'CONFIDENTIAL' | 'HIGHLY_CONFIDENTIAL',
+    ) => {
+      const sent = await http()
+        .post('/papers')
+        .set(bearer(filer.accessToken))
+        .attach('file', PNG, {
+          filename: `${category}-${classification}.png`,
+          contentType: 'image/png',
+        })
+        .expect(201);
+      const { id } = sent.body as { id: string };
+      const { id: customerId } = await rawPrisma.customer.findFirstOrThrow({
+        where: { organizationId: B },
+      });
+      await rawPrisma.document.update({
+        where: { id },
+        data: { category, classification, customerId },
+      });
+      await rawPrisma.unsavedPaper.deleteMany({ where: { paperId: id } });
+      return id;
+    };
+    const medical = await paper('FORM_ATTACHMENT', 'HIGHLY_CONFIDENTIAL');
+    const signed = await paper('SIGNED_FORM', 'HIGHLY_CONFIDENTIAL');
+    const quote = await paper('FORM_ATTACHMENT', 'CONFIDENTIAL');
+    await stepUp(managerB);
+    const copy = await taken(managerB);
+    expect(copy.contents?.files).toEqual({ listed: 3, handedOver: 1 });
+    const given: string[] = [];
+    for (const part of copy.parts.filter((p) => p.kind === 'FILES')) {
+      const res = await file(
+        `/office-data-exports/${copy.id}/parts/${part.id}`,
+        managerB,
+      );
+      given.push(...unzipped(res.body as Buffer).keys());
+    }
+    const has = (id: string) => given.some((name) => name.includes(id));
+    expect([has(medical), has(signed), has(quote)]).toEqual([
+      false,
+      false,
+      true,
+    ]);
+  }, 120_000);
 });

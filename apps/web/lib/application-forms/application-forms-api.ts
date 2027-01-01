@@ -158,6 +158,8 @@ export interface FilledForm {
   completedAt: string | null;
   completedByName: string | null;
   signed: { fileName: string | null; at: string; byName: string | null } | null;
+  /** Its signed copy may speak of his health: it is opened, or handed over, with a written reason. */
+  signedCopyNeedsReason: boolean;
   cancelled: {
     at: string;
     byName: string | null;

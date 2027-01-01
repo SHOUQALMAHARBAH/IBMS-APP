@@ -257,11 +257,20 @@ export function saveFormVersion(
 ): Promise<FormVersion> {
   return apiPut(`/office-forms/versions/${at(versionId)}`, input);
 }
-export function activateFormVersion(versionId: string): Promise<FormRecord> {
-  return apiPost(`/office-forms/versions/${at(versionId)}/activate`);
+/** Both take the form as it was opened: what somebody else saved since is neither switched on nor dropped unseen. */
+export function activateFormVersion(
+  versionId: string,
+  stamp: string,
+): Promise<FormRecord> {
+  return apiPost(`/office-forms/versions/${at(versionId)}/activate`, { stamp });
 }
-export function discardFormVersion(versionId: string): Promise<unknown> {
-  return apiDelete(`/office-forms/versions/${at(versionId)}`);
+export function discardFormVersion(
+  versionId: string,
+  stamp: string,
+): Promise<unknown> {
+  return apiDelete(
+    `/office-forms/versions/${at(versionId)}?stamp=${at(stamp)}`,
+  );
 }
 export function downloadFormFile(versionId: string): Promise<Blob> {
   return apiFetchBlob(`/office-forms/versions/${at(versionId)}/file`);

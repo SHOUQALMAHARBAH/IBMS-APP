@@ -17,6 +17,7 @@ import { FormOperation } from '@ibms/db';
 import { attachmentDisposition } from '../../common/content-disposition.util';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { ReadsARecord } from '../record-life/reads-a-record.decorator';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import {
   OpenPaperDto,
@@ -64,6 +65,7 @@ export class OperationPaperController {
   }
 
   @Post(':operation/:recordId/print')
+  @ReadsARecord()
   @HttpCode(200)
   async print(
     @Param('operation', OPERATION) operation: FormOperation,
@@ -91,6 +93,7 @@ export class OperationPaperController {
 
   /** ⛔ A reason travels in the body and never in an address: an address is written to the log. */
   @Post(':operation/:recordId/signed/open')
+  @ReadsARecord()
   @HttpCode(200)
   async openSigned(
     @Param('operation', OPERATION) operation: FormOperation,

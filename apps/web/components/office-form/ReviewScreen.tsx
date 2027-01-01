@@ -332,7 +332,7 @@ function Review({
     goTo(first);
     return true;
   }
-  async function write() {
+  async function write(): Promise<FormVersion> {
     const saved = await saveFormVersion(version.id, {
       title: form.title,
       subtitle: form.subtitle.trim() || undefined,
@@ -341,6 +341,7 @@ function Review({
     });
     setVersion(saved);
     setForm(writtenOf(saved));
+    return saved;
   }
   const save = () => {
     if (isBlocked()) return;
@@ -358,13 +359,13 @@ function Review({
   };
   const switchOn = () =>
     void run(async () => {
-      if (changed) await write();
-      await activateFormVersion(version.id);
+      const { stamp } = changed ? await write() : version;
+      await activateFormVersion(version.id, stamp);
       router.push(`${formPath(version.form.id)}?done=on`);
     }).finally(() => setAsked(false));
   const discard = () =>
     run(async () => {
-      await discardFormVersion(version.id);
+      await discardFormVersion(version.id, version.stamp);
       setForm(writtenOf(version));
       // A form that was never switched on goes with its only version.
       const left = await getForm(version.form.id).catch(() => null);

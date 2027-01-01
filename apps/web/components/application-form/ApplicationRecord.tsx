@@ -36,7 +36,7 @@ import {
 import { ApiError } from '../../lib/auth/api-client';
 import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
-import { saveBlob } from '../../lib/download-blob';
+import { nameWithKind, saveBlob } from '../../lib/download-blob';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatList } from '../../lib/i18n/format';
 import { initialsFrom } from '../../lib/i18n/initials';
@@ -108,22 +108,6 @@ const HEADING: Record<Panel['of'], TranslationKey> = {
 type Asked =
   | { of: 'reopen' }
   | { of: 'remove-paper'; answer: FilledAnswer; label: string };
-
-const TOP_GRADE = 'HIGHLY_CONFIDENTIAL';
-/** The same question the api asks before it gives the signed copy. */
-const signedIsTopGrade = (form: FilledForm) =>
-  form.items.some(
-    (i) =>
-      (i.kind === 'FIELD' && i.grade === TOP_GRADE) ||
-      i.answers.some((a) => a.sealed),
-  );
-const EXTENSION: Record<string, string> = {
-  'application/pdf': '.pdf',
-  'image/png': '.png',
-  'image/jpeg': '.jpg',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
-    '.docx',
-};
 
 export function ApplicationRecord({ id }: { id: string }) {
   const { t } = useLanguage();
@@ -244,7 +228,7 @@ function OpenApplication({ loaded }: { loaded: FilledForm }) {
       saving.say(t('c1aNewestTaken'));
     });
   const download = (blob: Blob, name: string) =>
-    saveBlob(blob, `${name}${EXTENSION[blob.type] ?? ''}`);
+    saveBlob(blob, nameWithKind(blob, name));
   const fileName = `${form.form.name} ${form.number.replace('/', '-')}`;
 
   useJumpToBox(jump);
@@ -385,12 +369,13 @@ function OpenApplication({ loaded }: { loaded: FilledForm }) {
             {mayFill && form.state === 'COMPLETE' ? shareButton() : null}
             {form.signed
               ? button('open-signed', t('c1aSignedOpen'), () =>
-                  signedIsTopGrade(form)
+                  form.signedCopyNeedsReason
                     ? askTop({ of: 'open-signed' })
                     : void openSigned(),
                 )
               : null}
-            {mayFill && form.state === 'COMPLETE'
+            {/* What a company received stays as it received it. */}
+            {mayFill && form.state === 'COMPLETE' && form.shares.length === 0
               ? button('reopen', t('c1aReopen'), () =>
                   setAsked({ of: 'reopen' }),
                 )

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { isPermissionRefused } from '../../lib/auth/api-client';
 import { hasPermission } from '../../lib/auth/permissions';
 import { useAuth } from '../../lib/auth/auth-context';
-import { saveBlob } from '../../lib/download-blob';
+import { nameWithKind, saveBlob } from '../../lib/download-blob';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatDate } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -176,7 +176,10 @@ export function SendReadinessPanel({
     setRowError((prev) => ({ ...prev, [line.submissionId]: '' }));
     try {
       const blob = await downloadRfqPackage(line.submissionId);
-      saveBlob(blob, `${names[line.submissionId] ?? line.insurerId}.docx`);
+      saveBlob(
+        blob,
+        nameWithKind(blob, names[line.submissionId] ?? line.insurerId),
+      );
     } catch (err) {
       setRowError((prev) => ({
         ...prev,
@@ -341,14 +344,16 @@ export function SendReadinessPanel({
                         : 'm6FormFill',
                     )}
                   </Button>
-                  <Button
-                    variant="secondary"
-                    disabled={busy === id}
-                    onClick={() => void download(line)}
-                    data-testid={`rfq-package-${id}`}
-                  >
-                    {t('m6PackageDownload')}
-                  </Button>
+                  {line.signedPaper ? null : (
+                    <Button
+                      variant="secondary"
+                      disabled={busy === id}
+                      onClick={() => void download(line)}
+                      data-testid={`rfq-package-${id}`}
+                    >
+                      {t('m6PackageDownload')}
+                    </Button>
+                  )}
                 </>
               ) : null}
             </div>
