@@ -99,9 +99,11 @@ first words. **G** = `module-14-ledger.live.spec.ts`, **L** = `module-14-left-fr
 | 7 | the year's closing, and the final accounts to the Central Bank with their signed copy | `POST /ledger/years/:id/close` · module 12's own submission route | `/ledger/setup?tab=periods`; `/regulator-returns` | 2 | `ledger.period.close` · module 12's code | G «items 5 · 7 —», «item 7 —» | `ready for the walk` |
 | 8 | net equity beside art. 21/أ/١٢, no verdict | `GET /ledger/net-equity` · `POST /ledger/required-capital` | `/ledger/reports?tab=equity` | 3 | `ledger.read` · `ledger.period.close` | G «item 8 —» | `ready for the walk` |
 | 9 | an insurer's statement whose totals are the trust account's and the commission ledger's | `GET /ledger/insurers` · `…/:id/statement` · `…/file` | `/ledger/reports?tab=insurer` | 3 | `ledger.read` | G «item 9 —» | `ready for the walk` |
+| 9 | the customer's statement, a cancelled receipt on it included | module 17's `POST /customer-statements` | `/customer-statements`, one press from the insurer's tab | 3 | `customer-statement.prepare` | L «left 4 and item 9 —» | `ready for the walk` |
 | 10 | another currency at the rate kept with it; none is fetched | `GET /ledger/entries/:id` | `/ledger`, the entry in its side panel | 2 | `ledger.read` | G «item 10 —» | `ready for the walk` |
 
-⚠️ **Half of item 9 is not here:** the customer's statement is built in module 17, as ordered.
+✅ **The other half of item 9 is module 17's paper**, as ordered: `/customer-statements`, opened by one press from the insurer's
+tab by who may prepare it. It reads the same movements this ledger posts, a cancelled receipt included.
 
 ### The four situations (decision 237)
 
@@ -191,6 +193,10 @@ rule is kept, module 17's (`reportDay`). Reading the two together found three de
 | 🔴 an insurer whose transfer was cancelled was told «رجع شيكه», and no cheque had come back | it is told that the office cancelled it, and what it had confirmed is taken back with that reason | `module-17-transfer-to-insurer.e2e-spec.ts`, «the company is told that it was cancelled» |
 | a transfer cancelled before its insurer was shown it could be sent to it afterwards | it is never sent | the same file, «never reaches it» |
 
+🔴 And the demo built from nothing stopped on the first of January, on `main` too: the fourth demo office's licence began on
+the first of the year and its suspension thirty days ago, so the suspension was not of that term. The term begins in the year
+its contracts do (`seed-demo-office-d.ts`).
+
 ⚠️ Left as it is, and it is on `main` too: the boards that count by month begin a new month at three in the morning.
 
 ## What was NOT built, and why — 2026-12-31
@@ -198,7 +204,7 @@ rule is kept, module 17's (`reportDay`). Reading the two together found three de
 | what | why |
 |---|---|
 | a chart of accounts for anybody, the demo offices included | ordered so: no chart is ever planted |
-| the customer's statement of account | module 17 builds it; the order is to reuse it |
+| a second statement of account for the customer | module 17 built it; the ledger's reports open it |
 | fetching exchange rates | ordered so |
 | computing the required capital, or a verdict on it | the office writes the figure and the system shows the two |
 | recording that the office paid the insurer a premium it had taken on itself | question 20 |

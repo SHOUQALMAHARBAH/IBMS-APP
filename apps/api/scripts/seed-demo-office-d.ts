@@ -168,6 +168,10 @@ const POLICY_EDGES_TO_ACTIVE = [
   'ACTIVE',
 ] as const;
 
+/** Before the suspension, and inside the licence's term. */
+const contractsMadeOn = () =>
+  new Date(Date.now() - (SUSPENDED_DAYS_AGO + 170) * DAY_MS);
+
 /** The three contracts, made before the suspension. Returns each policy's id by its key. */
 async function ensurePolicies(
   app: INestApplication<App>,
@@ -181,7 +185,7 @@ async function ensurePolicies(
     where: { code: { in: OFFICE_D_POLICIES.map((p) => p.lineCode) } },
     select: { id: true, code: true, nameEn: true },
   });
-  const made = new Date(Date.now() - (SUSPENDED_DAYS_AGO + 170) * DAY_MS);
+  const made = contractsMadeOn();
   const out: Record<string, string> = {};
   for (const spec of OFFICE_D_POLICIES) {
     const present = await rawPrisma.policy.findFirst({
@@ -311,7 +315,13 @@ export async function seedOfficeD(
   await ensureRetentionDefaults(ORG_D_ID);
   const manager = await ensureOfficeDManager(app, tally);
   if (!manager) return undefined;
-  await ensureBrokerLicenseTermForOffice(app, ORG_D_SLUG, manager.token, tally);
+  await ensureBrokerLicenseTermForOffice(
+    app,
+    ORG_D_SLUG,
+    manager.token,
+    tally,
+    contractsMadeOn(),
+  );
   const policies = await attempt(tally, 'officeDPolicies', () =>
     ensurePolicies(app, manager.id, tally),
   );
