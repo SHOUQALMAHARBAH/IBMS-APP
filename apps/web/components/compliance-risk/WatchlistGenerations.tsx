@@ -76,9 +76,7 @@ export function WatchlistGenerations() {
       setLoadError(null);
     } catch (err) {
       setRows(null);
-      setLoadError(
-        actionErrorText(err, t, 'wsGenerationsLoadError'),
-      );
+      setLoadError(actionErrorText(err, t, 'wsGenerationsLoadError'));
     }
   }, [t]);
 
@@ -101,9 +99,7 @@ export function WatchlistGenerations() {
       } catch (err) {
         // The server's own sentence: it distinguishes "not superseded" from
         // "no records left", and those are different operator problems.
-        setActionError(
-          actionErrorText(err, t, 'wsRestoreError'),
-        );
+        setActionError(actionErrorText(err, t, 'wsRestoreError'));
       } finally {
         setBusy(false);
       }
@@ -124,7 +120,11 @@ export function WatchlistGenerations() {
         </p>
       )}
       {actionError && (
-        <p role="alert" style={errorStyle} data-testid="watchlist-restore-error">
+        <p
+          role="alert"
+          style={errorStyle}
+          data-testid="watchlist-restore-error"
+        >
           {actionError}
         </p>
       )}
@@ -151,7 +151,9 @@ export function WatchlistGenerations() {
             <tbody>
               {rows.map((d) => (
                 <tr key={d.id} data-testid={`generation-${d.id}`}>
-                  <td style={cell}>{t(ENUM_LABEL.WatchlistSource[d.source])}</td>
+                  <td style={cell}>
+                    {t(ENUM_LABEL.WatchlistSource[d.source])}
+                  </td>
                   {/*
                     🔴 WALK FINDING ن٦ — THE VERSION WAS A MACHINE KEY WITH A RAW ISO DATE IN IT.
                     This cell printed `d.version` whole: «OFAC_SDN@2026-12-23T17:57:11.487Z». ⚠️ The
@@ -192,8 +194,13 @@ export function WatchlistGenerations() {
                       // Said rather than left as a missing button: "why can I not
                       // restore this one" is the question a listed-but-reclaimed
                       // generation provokes.
-                      <span style={muted} data-testid={`generation-locked-${d.id}`}>
-                        {d.status === 'PUBLISHED' ? '—' : t('wsRestoreUnavailable')}
+                      <span
+                        style={muted}
+                        data-testid={`generation-locked-${d.id}`}
+                      >
+                        {d.status === 'PUBLISHED'
+                          ? '—'
+                          : t('wsRestoreUnavailable')}
                       </span>
                     ) : restoringId === d.id ? (
                       /* 🔴 WALK 2 ROW 14 — see `silent-disabled-buttons`'s own header. */
@@ -202,7 +209,11 @@ export function WatchlistGenerations() {
                         onValidSubmit={() => void restore(d.id)}
                         submitLabel={t('wsRestoreConfirm')}
                         busy={busy}
-                        style={{ display: 'grid', gap: '0.35rem', minWidth: '20rem' }}
+                        style={{
+                          display: 'grid',
+                          gap: '0.35rem',
+                          minWidth: '20rem',
+                        }}
                         submitTestId={`restore-confirm-${d.id}`}
                         footer={
                           <Button

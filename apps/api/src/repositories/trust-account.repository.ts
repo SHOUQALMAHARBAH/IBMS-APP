@@ -12,6 +12,12 @@ import type {
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
+import {
+  heldCurrencies,
+  heldForPaying,
+  writeExchangeDifference,
+  type HeldCurrency,
+} from './other-currency';
 import { storeUploadedFile } from './document.repository';
 import {
   openTrustAccountId,
@@ -305,6 +311,93 @@ export class TrustAccountRepository {
     return this.prisma.client.insurer.findUnique({
       where: { id },
       select: { id: true },
+    });
+  }
+
+  /** Owner decision 252/3 — every currency but the dinar that stands in the trust account. */
+  async currencies(): Promise<HeldCurrency[]> {
+    const rows = await heldCurrencies(this.prisma.client);
+    return rows.filter((c) => !c.amount.isZero() || !c.dinars.isZero());
+  }
+
+  /** The bank turned some of a currency into dinars: one paper, in dinars, that says what went of it. */
+  exchange(input: {
+    series: InvoiceSeries;
+    currency: string;
+    currencyAmount: Prisma.Decimal;
+    dinars: Prisma.Decimal;
+    occurredOn: Date;
+    reference: string;
+    recordedByUserId: string;
+  }): Promise<
+    | {
+        outcome: 'recorded';
+        voucher: Voucher;
+        difference: Prisma.Decimal | null;
+      }
+    | { outcome: 'no_account' }
+    | { outcome: 'more_than_held'; held: Prisma.Decimal }
+    | { outcome: 'looks_repeated' }
+  > {
+    return this.prisma.client.$transaction(async (tx) => {
+      const trustAccountId = await openTrustAccountId(tx, input.series);
+      if (trustAccountId === null) return { outcome: 'no_account' as const };
+      const held = await heldForPaying(tx, {
+        trustAccountId,
+        currency: input.currency,
+      });
+      const before = await tx.voucher.count({
+        where: {
+          purpose: 'CURRENCY_EXCHANGE',
+          trustAccountId,
+          reference: input.reference,
+          cancelledOn: null,
+        },
+      });
+      if (before > 0) return { outcome: 'looks_repeated' as const };
+      const amount = held?.amount ?? new Prisma.Decimal(0);
+      if (amount.lessThan(input.currencyAmount)) {
+        return { outcome: 'more_than_held' as const, held: amount };
+      }
+      const { bankName } = await tx.trustAccount.findUniqueOrThrow({
+        where: { id: trustAccountId },
+        select: { bankName: true },
+      });
+      const voucher = await writeVoucher(tx, {
+        book: 'RECEIPT',
+        purpose: 'CURRENCY_EXCHANGE',
+        series: input.series,
+        occurredOn: input.occurredOn,
+        means: 'bank_transfer',
+        reference: input.reference,
+        totalAmount: input.dinars,
+        trustAccountId,
+        other: {
+          currency: input.currency,
+          currencyAmount: input.currencyAmount,
+          // What the bank gave is what was recorded; the rate is read from it.
+          exchangeRate: input.dinars
+            .dividedBy(input.currencyAmount)
+            .toDecimalPlaces(6),
+          rateDate: input.occurredOn,
+          rateSource: bankName,
+        },
+        recordedByUserId: input.recordedByUserId,
+      });
+      const moved = await writeExchangeDifference(
+        tx,
+        voucher,
+        input.recordedByUserId,
+      );
+      return {
+        outcome: 'recorded' as const,
+        voucher,
+        difference:
+          moved &&
+          (moved.toSide === 'TRUST_ACCOUNT'
+            ? moved.amount
+            : moved.amount.neg()),
+      };
     });
   }
 

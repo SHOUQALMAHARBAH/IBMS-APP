@@ -10,6 +10,7 @@ import {
   type ChequeDirection,
   type ChequeState,
   type ChequeStatus,
+  type OtherCurrencyInput,
 } from '../../lib/finance/money-api';
 import {
   CHEQUE_DUE_LABEL,
@@ -36,6 +37,12 @@ import {
   useMoneyData,
   usePageOf,
 } from '../finance/money-list';
+import {
+  ExchangeDifference,
+  InOtherCurrency,
+  RateFields,
+  useOtherCurrency,
+} from '../finance/OtherCurrency';
 import { ChequePaperButton } from '../finance/MoneyPaperButtons';
 import { StoredFileButton } from '../module12/Module12bShared';
 import {
@@ -226,6 +233,7 @@ export function ChequeBoard({
                   </Td>
                   <Td numeric data-cell-label={t('m7InsColAmount')}>
                     <strong>{money(c.amount)}</strong>
+                    <InOtherCurrency of={c.otherCurrency} />
                   </Td>
                   <Td data-cell-label={t('m8ChDueDate')}>
                     {formatDate(c.dueDate, language)}
@@ -372,30 +380,43 @@ function StepForm({
   cheque: Cheque;
   to: ChequeStatus;
   busy: boolean;
-  onSend: (input: { occurredOn: string; reason?: string }) => void;
+  onSend: (
+    input: { occurredOn: string; reason?: string } & OtherCurrencyInput,
+  ) => void;
 }) {
   const { t, language } = useLanguage();
   const [occurredOn, setOccurredOn] = useState(() => todayForDateInput());
   const [reason, setReason] = useState('');
+  const other = useOtherCurrency();
+  const foreign = to === 'COLLECTED' ? cheque.otherCurrency : null;
   const returned = to === 'RETURNED';
   const voided = to === 'VOIDED';
   const saysWhy = returned || voided;
   const reasonLabel = t(voided ? 'm8ChVoidReason' : 'm8ChReturnReason');
   return (
     <Form
-      labels={{ occurredOn: t('m8ColDay'), reason: reasonLabel }}
+      labels={{
+        ...other.labels,
+        occurredOn: t('m8ColDay'),
+        reason: reasonLabel,
+      }}
       style={cfFormStyle}
       onValidSubmit={() =>
         onSend({
           occurredOn,
           ...(saysWhy ? { reason: reason.trim() } : {}),
+          ...(foreign ? other.rateInput() : {}),
         })
       }
     >
       <p style={cfLineStyle}>
         {t('m8ChStepIntro', {
           الرقم: ltrIsolate(cheque.chequeNumber),
-          المبلغ: formatMoney(cheque.amount, language),
+          المبلغ: formatMoney(
+            cheque.otherCurrency?.amount ?? cheque.amount,
+            language,
+            cheque.otherCurrency?.currency,
+          ),
         })}
       </p>
       {to === 'COLLECTED' ? (
@@ -421,6 +442,18 @@ function StepForm({
         notFuture
         required
       />
+      {foreign ? (
+        <>
+          <p style={cfQuietStyle}>{t('c1CurChequeCollected')}</p>
+          <RateFields state={other} />
+          <ExchangeDifference
+            state={other}
+            amount={foreign.amount}
+            settles={cheque.amount}
+            incoming
+          />
+        </>
+      ) : null}
       {saysWhy ? (
         <NoteField
           label={reasonLabel}

@@ -314,7 +314,8 @@ export function StackedPlot({
         let run = 0;
         /* ⚠️ CENTRED IN ITS GROUP, which only matters once the bar is capped: at the old full
            width «centred» and «at the left edge» were the same pixel. */
-        const groupStart = PAD.left + groupWidth * i + (groupWidth - barWidth) / 2;
+        const groupStart =
+          PAD.left + groupWidth * i + (groupWidth - barWidth) / 2;
         const x = rtl ? width - groupStart - barWidth : groupStart;
         return (
           <g key={p.label}>

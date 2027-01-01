@@ -22,6 +22,7 @@ import { ReconciliationService } from './reconciliation.service';
 import { FinancialReportController } from './financial-report.controller';
 import { FinancialReportService } from './financial-report.service';
 import { RefundController } from './refund.controller';
+import { OtherCurrencyService } from './other-currency.service';
 import { RefundService } from './refund.service';
 import { TrustAccountController } from './trust-account.controller';
 import { MoneyDifferenceController } from './money-difference.controller';
@@ -200,6 +201,7 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     ReconciliationService,
     FinancialReportService,
     RefundService,
+    OtherCurrencyService,
     OpeningBalanceService,
     // MODULE 8 — the trust account, cheques, unpaid premiums, refunds and claim money.
     TrustAccountService,

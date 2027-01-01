@@ -20,7 +20,10 @@ import {
   recordInternalAuditFindingRemediation,
   type InternalAuditFinding,
 } from '../../lib/compliance-risk/internal-audit-finding-api';
-import { auditActionStackStyle, auditActionRowStyle } from './audit-finding.styles';
+import {
+  auditActionStackStyle,
+  auditActionRowStyle,
+} from './audit-finding.styles';
 import { ActForm, DateInput } from '../../components/ui';
 
 /**
@@ -77,14 +80,14 @@ export function NewAuditFindingForm({
         )}
       </Field>
       {/*
-        * 🔴 §3 FINDING 8 — THE TWO DATES, which answer the second half of her sentence: *«مش مفهوم
-        * بالزبط شو يسجل الموظف»*. A box labelled «period» accepts anything and tells a reader
-        * nothing; two date controls say exactly what is wanted.
-        *
-        * ⚠️ BOTH REQUIRED HERE AND OPTIONAL ON THE DTO, which is not a contradiction: the eight
-        * rows already recorded have a label and no dates, so the api must still accept what they
-        * have. The SCREEN is where a new finding is written, and a new one gets a real period.
-        */}
+       * 🔴 §3 FINDING 8 — THE TWO DATES, which answer the second half of her sentence: *«مش مفهوم
+       * بالزبط شو يسجل الموظف»*. A box labelled «period» accepts anything and tells a reader
+       * nothing; two date controls say exactly what is wanted.
+       *
+       * ⚠️ BOTH REQUIRED HERE AND OPTIONAL ON THE DTO, which is not a contradiction: the eight
+       * rows already recorded have a label and no dates, so the api must still accept what they
+       * have. The SCREEN is where a new finding is written, and a new one gets a real period.
+       */}
       <Field label={t('iafAuditPeriodStartLabel')} name="auditPeriodStart">
         {(fieldProps) => (
           <>
@@ -184,10 +187,10 @@ export function AuditFindingActions({
           submitTestId={`iaf-save-remediation-${finding.id}`}
         >
           {/*
-            * ⚠️ `aria-label` AND NOT `Field` — this sits inside a table cell under a column
-            * heading that already names it, so a visible label would be the same word twice in one
-            * row (decision 153 ruling 1). The placeholder keeps the hint it shipped with.
-            */}
+           * ⚠️ `aria-label` AND NOT `Field` — this sits inside a table cell under a column
+           * heading that already names it, so a visible label would be the same word twice in one
+           * row (decision 153 ruling 1). The placeholder keeps the hint it shipped with.
+           */}
           <TextInput
             aria-label={t('iafRemediationActionAria')}
             name="remediationAction"

@@ -439,8 +439,7 @@ export function PermissionMatrix({
       {visible.map((moduleEntry) => {
         // A search result opens what it matched: making someone expand a module to see the row they
         // just searched for is the same as not finding it.
-        const isOpen =
-          normalisedQuery.length > 0 || undefined;
+        const isOpen = normalisedQuery.length > 0 || undefined;
         return (
           <details
             key={moduleEntry.module}

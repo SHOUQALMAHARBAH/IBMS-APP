@@ -82,7 +82,13 @@ export function DiscardControl({
   return (
     <div style={{ marginTop: '0.75rem', maxWidth: '32rem' }}>
       <strong>{t('discardHeading')}</strong>
-      <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem', margin: '0.25rem 0 0.5rem' }}>
+      <p
+        style={{
+          color: 'var(--ink-secondary)',
+          fontSize: '0.85rem',
+          margin: '0.25rem 0 0.5rem',
+        }}
+      >
         {t('discardExplanation')}
       </p>
       <label htmlFor={`discard-reason-${id}`}>{t('discardReasonLabel')}</label>
@@ -94,7 +100,13 @@ export function DiscardControl({
         onChange={(ev) => setReason(ev.target.value)}
         style={{ width: '100%', marginTop: '0.25rem' }}
       />
-      <p style={{ color: 'var(--ink-secondary)', fontSize: '0.8rem', margin: '0.25rem 0' }}>
+      <p
+        style={{
+          color: 'var(--ink-secondary)',
+          fontSize: '0.8rem',
+          margin: '0.25rem 0',
+        }}
+      >
         {t('discardReasonHint', { min: String(DISCARD_REASON_MIN_LENGTH) })}
       </p>
       {error ? (

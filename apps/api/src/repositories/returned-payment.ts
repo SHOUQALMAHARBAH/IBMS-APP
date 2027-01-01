@@ -41,6 +41,38 @@ export async function undoPayment(
   tx: MoneyTx,
   input: { voucherId: string; on: Date; byUserId: string },
 ): Promise<UndonePaper> {
+  const undone = await undoWhatItPaid(tx, input);
+  const exchange = await undoExchangeDifference(tx, input);
+  if (exchange) undone.movements.push(exchange);
+  return undone;
+}
+
+/** Owner decision 252/3 — what the payment had gained or lost on its rate goes back with it. */
+async function undoExchangeDifference(
+  tx: MoneyTx,
+  input: { voucherId: string; on: Date; byUserId: string },
+): Promise<MoneyMovement | null> {
+  const paper = await tx.voucher.findUniqueOrThrow({
+    where: { id: input.voucherId },
+    include: { movements: { where: { kind: 'EXCHANGE_DIFFERENCE' } } },
+  });
+  const went = paper.movements[0];
+  return went
+    ? writeMovement(tx, {
+        kind: 'EXCHANGE_DIFFERENCE_CANCELLED',
+        amount: went.amount,
+        voucher: paper,
+        opposes: went,
+        occurredAt: input.on,
+        recordedByUserId: input.byUserId,
+      })
+    : null;
+}
+
+async function undoWhatItPaid(
+  tx: MoneyTx,
+  input: { voucherId: string; on: Date; byUserId: string },
+): Promise<UndonePaper> {
   const paper = await tx.voucher.findUniqueOrThrow({
     where: { id: input.voucherId },
     include: RETURNED_INCLUDE,

@@ -44,7 +44,8 @@ export function Breadcrumb() {
     group.items.map((item) => ({ group, item })),
   )
     .filter(
-      ({ item }) => pathname === item.href || pathname.startsWith(`${item.href}/`),
+      ({ item }) =>
+        pathname === item.href || pathname.startsWith(`${item.href}/`),
     )
     .sort((a, b) => b.item.href.length - a.item.href.length);
 
@@ -71,7 +72,11 @@ export function Breadcrumb() {
       : [{ label: t(best.item.labelKey) } as RecordCrumb];
 
   return (
-    <span style={crumbStyle} data-breadcrumb data-breadcrumb-depth={String(crumbs.length)}>
+    <span
+      style={crumbStyle}
+      data-breadcrumb
+      data-breadcrumb-depth={String(crumbs.length)}
+    >
       {t(best.group.labelKey)}
       {crumbs.map((crumb, i) => (
         <span key={`${crumb.label}-${String(i)}`}>
@@ -79,7 +84,11 @@ export function Breadcrumb() {
               directional glyph would point the wrong way in one of the two languages. */}
           {' · '}
           {crumb.href && i < crumbs.length - 1 ? (
-            <Link href={crumb.href} style={crumbLinkStyle} data-breadcrumb-link={crumb.label}>
+            <Link
+              href={crumb.href}
+              style={crumbLinkStyle}
+              data-breadcrumb-link={crumb.label}
+            >
               {crumb.ltr ? <Ltr>{crumb.label}</Ltr> : <bdi>{crumb.label}</bdi>}
             </Link>
           ) : (

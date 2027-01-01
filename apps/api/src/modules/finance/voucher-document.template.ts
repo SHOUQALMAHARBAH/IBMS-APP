@@ -57,6 +57,14 @@ export interface PaperMark {
   on: Date | null;
 }
 
+export interface PaidInAnother {
+  amount: MoneyInput;
+  currency: string;
+  exchangeRate: string | null;
+  rateDate: Date | null;
+  rateSource: string | null;
+}
+
 export interface VoucherPaperData {
   office: PaperOffice;
   book: VoucherBook;
@@ -72,13 +80,9 @@ export interface VoucherPaperData {
   /** In dinars; null where the payment was in another currency and nobody recorded its worth. */
   amount: MoneyInput | null;
   /** What was handed over, where it was not dinars. */
-  foreign: {
-    amount: MoneyInput;
-    currency: string;
-    exchangeRate: string | null;
-    rateDate: Date | null;
-    rateSource: string | null;
-  } | null;
+  foreign: PaidInAnother | null;
+  /** What that came to above or below the amount, at its rate. */
+  exchangeDifference: MoneyInput | null;
   /** What an insurer paid above its own decision on the claim, inside the amount. */
   surplus: MoneyInput | null;
   means: string | null;
@@ -99,6 +103,8 @@ export interface ChequeNoticeData {
   from: PaperParty | null;
   holderName: string;
   cheque: PaperCheque;
+  /** What it is written in, where that is not dinars; `amount` is its worth in them. */
+  foreign: PaidInAnother | null;
   amount: MoneyInput;
   subject: PaperSubject | null;
   recordedByName: string | null;
@@ -162,7 +168,14 @@ const PURPOSE: Record<VoucherPurpose, Record<VoucherBook, Words>> = {
       'Share given back by a partner broker',
     ),
   },
+  CURRENCY_EXCHANGE: eitherWay(
+    'صرف عملة إلى الدينار',
+    'Currency exchanged for dinars',
+  ),
 };
+/** The side of a paper that is the bank itself. */
+export const BANK_PARTY: PaperParty = { name: 'The bank', nameAr: 'البنك' };
+
 function eitherWay(ar: string, en: string): Record<VoucherBook, Words> {
   return { RECEIPT: words(ar, en), PAYMENT: words(ar, en) };
 }
@@ -210,6 +223,7 @@ const LABEL = {
   foreign: words('دُفع بعملة أخرى', 'Paid in another currency'),
   rate: words('سعر الصرف', 'Exchange rate'),
   rateSource: words('مصدر السعر', 'Source of the rate'),
+  exchange: words('فرق سعر الصرف', 'Exchange difference'),
   surplus: words(
     'منه زيادة على قرار شركة التأمين',
     "Of it, above the insurer's decision",
@@ -344,6 +358,7 @@ function noticeSection(data: ChequeNoticeData, lang: PaperLanguage): string {
     ...chequeRows(data.cheque, lang),
     [label('amount'), formatDocumentMoney(data.amount, lang)],
     [label('inWords'), inWords(data.amount, lang)],
+    ...foreignRows(data.foreign, lang),
     ...(data.subject ? subjectRows(data.subject, lang) : []),
     ...row(label('recordedBy'), data.recordedByName, said),
   ];
@@ -425,6 +440,23 @@ function amountRows(data: VoucherPaperData, lang: PaperLanguage): Row[] {
           [LABEL.amount[lang], formatDocumentMoney(amount, lang)],
           [LABEL.inWords[lang], inWords(amount, lang)],
         ] as Row[])),
+    ...foreignRows(foreign, lang),
+    ...(data.exchangeDifference === null
+      ? []
+      : ([
+          [
+            LABEL.exchange[lang],
+            formatDocumentMoney(data.exchangeDifference, lang),
+          ],
+        ] as Row[])),
+  ];
+}
+
+function foreignRows(
+  foreign: PaidInAnother | null,
+  lang: PaperLanguage,
+): Row[] {
+  return [
     ...(foreign === null
       ? []
       : ([

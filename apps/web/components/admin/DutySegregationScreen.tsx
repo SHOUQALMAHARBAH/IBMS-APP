@@ -14,9 +14,7 @@ import {
   type DutySegregationMode,
   type DutySegregationModeView,
 } from '../../lib/admin/duty-segregation-api';
-import {
-  ErrorState,
-} from '../ui';
+import { ErrorState } from '../ui';
 import {
   buttonStyle,
   labelStyle,
@@ -133,9 +131,7 @@ export function DutySegregationScreen() {
       setReason('');
       setSaved(true);
     } catch (err) {
-      setFormError(
-        actionErrorText(err, t, 'dutyModeSaveError'),
-      );
+      setFormError(actionErrorText(err, t, 'dutyModeSaveError'));
     } finally {
       setBusy(false);
     }
@@ -147,9 +143,7 @@ export function DutySegregationScreen() {
         {t('dutyModeIntro')}
       </p>
 
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
+      {loadError ? <ErrorState title={loadError} /> : null}
 
       {view ? (
         <section style={{ marginTop: '1.5rem' }}>
@@ -159,7 +153,13 @@ export function DutySegregationScreen() {
               ? t('dutyModeCombined')
               : t('dutyModeSegregated')}
           </p>
-          <p style={{ color: 'var(--ink-secondary)', fontSize: '0.9rem', margin: 0 }}>
+          <p
+            style={{
+              color: 'var(--ink-secondary)',
+              fontSize: '0.9rem',
+              margin: 0,
+            }}
+          >
             {view.declaredAt
               ? t('dutyModeDeclaredBy', {
                   // The same `?? id` fallback as /internal-controls, found beside it.
@@ -174,27 +174,34 @@ export function DutySegregationScreen() {
       {!canDeclare && view ? (
         <p
           data-testid="duty-mode-read-only"
-          style={{ marginTop: '1.5rem', color: 'var(--ink-secondary)', maxWidth: '44rem' }}
+          style={{
+            marginTop: '1.5rem',
+            color: 'var(--ink-secondary)',
+            maxWidth: '44rem',
+          }}
         >
           {t('dutyModeReadOnly')}
         </p>
       ) : null}
 
       {canDeclare ? (
-        <form onSubmit={(e) => void submit(e)} style={{ marginTop: '1.5rem', maxWidth: '34rem' }}>
+        <form
+          onSubmit={(e) => void submit(e)}
+          style={{ marginTop: '1.5rem', maxWidth: '34rem' }}
+        >
           <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
             {/*
-              * 🔴 «الوضع الحالي» SAID ONCE — owner decision 199 ruling 2, item 8: «Duty segregation
-              * tab: «الوضع الحالي» appears twice; say it once.»
-              *
-              * It was this legend AND the `<strong>` above that reports what the office has
-              * actually declared, so one viewport carried the same four words twice with
-              * different meanings — one a STATE, one a QUESTION. Decision 153 ruling 1.
-              *
-              * ⛔ NO NEW ARABIC: `dutyModeDeclareButton` is «إعلان الوضع», this form's own act,
-              * already shipped on its submit. A legend naming the act is what a fieldset's legend
-              * is for, and it cannot be confused with the reading above it.
-              */}
+             * 🔴 «الوضع الحالي» SAID ONCE — owner decision 199 ruling 2, item 8: «Duty segregation
+             * tab: «الوضع الحالي» appears twice; say it once.»
+             *
+             * It was this legend AND the `<strong>` above that reports what the office has
+             * actually declared, so one viewport carried the same four words twice with
+             * different meanings — one a STATE, one a QUESTION. Decision 153 ruling 1.
+             *
+             * ⛔ NO NEW ARABIC: `dutyModeDeclareButton` is «إعلان الوضع», this form's own act,
+             * already shipped on its submit. A legend naming the act is what a fieldset's legend
+             * is for, and it cannot be confused with the reading above it.
+             */}
             <legend style={labelStyle}>{t('dutyModeDeclareButton')}</legend>
             <label style={{ display: 'block', margin: '0.4rem 0' }}>
               <input
@@ -228,7 +235,10 @@ export function DutySegregationScreen() {
             */}
           </fieldset>
 
-          <label htmlFor="duty-mode-reason" style={{ ...labelStyle, marginTop: '1rem' }}>
+          <label
+            htmlFor="duty-mode-reason"
+            style={{ ...labelStyle, marginTop: '1rem' }}
+          >
             {t('dutyModeReasonLabel')}
           </label>
           <textarea
@@ -239,7 +249,13 @@ export function DutySegregationScreen() {
             onChange={(e) => setReason(e.target.value)}
             style={{ width: '100%' }}
           />
-          <p style={{ color: 'var(--ink-secondary)', fontSize: '0.8rem', margin: '0.25rem 0' }}>
+          <p
+            style={{
+              color: 'var(--ink-secondary)',
+              fontSize: '0.8rem',
+              margin: '0.25rem 0',
+            }}
+          >
             {t('dutyModeReasonHint', { min: String(MODE_REASON_MIN_LENGTH) })}
           </p>
 

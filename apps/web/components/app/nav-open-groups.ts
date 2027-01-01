@@ -38,9 +38,12 @@ function parse(raw: string | null): NavGroupDecisions {
   if (!raw) return NONE;
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return NONE;
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed))
+      return NONE;
     const out: Record<string, boolean> = {};
-    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+    for (const [key, value] of Object.entries(
+      parsed as Record<string, unknown>,
+    )) {
       // Anything else was hand-edited or written by an older shape; drop it
       // rather than letting a truthy string decide whether a group is open.
       if (typeof value === 'boolean') out[key] = value;

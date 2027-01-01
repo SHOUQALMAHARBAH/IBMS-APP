@@ -80,9 +80,7 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
       setLoadError(null);
     } catch (err) {
       setView(null);
-      setLoadError(
-        actionErrorText(err, t, 'dpoAssignLoadError'),
-      );
+      setLoadError(actionErrorText(err, t, 'dpoAssignLoadError'));
     }
   }, [t]);
 
@@ -100,7 +98,8 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
   // acknowledged — which is the state an office is left in if the column was filled by any other
   // path.
   const looksCombined = typed !== '' && manager !== '' && typed === manager;
-  const asking = looksCombined || serverAsked || (view?.declarationRequired ?? false);
+  const asking =
+    looksCombined || serverAsked || (view?.declarationRequired ?? false);
 
   // ALREADY ACKNOWLEDGED, for this person: show what was agreed and stop asking.
   const settled =
@@ -220,7 +219,11 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
         <p
           data-testid="dpo-assign-acknowledged"
           role="status"
-          style={{ color: 'var(--ink-secondary)', fontSize: '0.9rem', margin: '0.3rem 0' }}
+          style={{
+            color: 'var(--ink-secondary)',
+            fontSize: '0.9rem',
+            margin: '0.3rem 0',
+          }}
         >
           {t('dpoAssignAcknowledgedOn', {
             who: view?.acknowledgedByName ?? t('commonNameNotResolved'),
@@ -337,9 +340,7 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
                 onChange={(e) => setReason(e.target.value)}
                 style={dpoReasonInputStyle}
               />
-              <p
-                style={dpoReasonHintStyle}
-              >
+              <p style={dpoReasonHintStyle}>
                 {t('dpoAssignReasonHint', {
                   min: COMBINED_DECLARATION_REASON_MIN_LENGTH,
                 })}

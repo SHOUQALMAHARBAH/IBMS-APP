@@ -3,7 +3,12 @@
 import type { ReactNode } from 'react';
 
 import { Badge, type BadgeTone } from '../ui/Badge';
-import { Stepper, type Step, type StepState, type StepStateLabels } from '../ui/Stepper';
+import {
+  Stepper,
+  type Step,
+  type StepState,
+  type StepStateLabels,
+} from '../ui/Stepper';
 import { Tabs, type TabItem } from '../ui/Tabs';
 import type { DataAttributes } from '../ui/data-attributes';
 import {

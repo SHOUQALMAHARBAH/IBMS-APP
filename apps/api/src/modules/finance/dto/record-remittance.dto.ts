@@ -1,6 +1,7 @@
 import { IsIn, IsOptional, IsUUID, Length, Matches } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { emptyStringToUndefined, trimIfString } from '../../../common/dto.util';
+import { OtherCurrencyDto } from './other-currency.dto';
 import { OUTGOING_PAYMENT_MEANS } from '../payment-means';
 
 /**
@@ -11,7 +12,7 @@ import { OUTGOING_PAYMENT_MEANS } from '../payment-means';
  *
  * Several instalments on one transfer: `POST /insurer-transfers`.
  */
-export class RecordRemittanceDto {
+export class RecordRemittanceDto extends OtherCurrencyDto {
   /** Module 7 item 5 — the instalment that is sent. Needed when the invoice has more than one. */
   @IsOptional()
   @Transform(emptyStringToUndefined)

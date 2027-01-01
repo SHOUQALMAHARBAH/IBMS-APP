@@ -8,13 +8,7 @@ import {
   listLegalValueHistory,
   type LegalValueRow,
 } from '../../lib/compliance-risk/legal-value-api';
-import {
-  Badge,
-  DetailSection,
-  EmptyState,
-  KeyValue,
-  Spinner,
-} from '../ui';
+import { Badge, DetailSection, EmptyState, KeyValue, Spinner } from '../ui';
 import {
   officeValuesHistoryStackStyle,
   officeValuesReminderNoteStyle,
@@ -119,11 +113,18 @@ export function OfficeValueHistory({
               },
               {
                 term: t('officeValuesReference'),
-                value: <bdi>{row.sourceReference ?? t('commonEmptyField')}</bdi>,
+                value: (
+                  <bdi>{row.sourceReference ?? t('commonEmptyField')}</bdi>
+                ),
               },
               ...(row.note === null
                 ? []
-                : [{ term: t('officeValuesNote'), value: <bdi>{row.note}</bdi> }]),
+                : [
+                    {
+                      term: t('officeValuesNote'),
+                      value: <bdi>{row.note}</bdi>,
+                    },
+                  ]),
             ]}
           />
         </DetailSection>

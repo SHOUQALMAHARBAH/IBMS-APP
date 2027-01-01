@@ -132,8 +132,7 @@ export function useJourneySteps(journey: readonly JourneyStep[]): Step[] {
          * ⛔ ON THE SKIPPED STAGE ONLY. A note on every box would be decoration; this one is the
          * answer to «why is this stage grey and why can I not do anything about it».
          */
-        note:
-          step.state === 'skipped' ? t('journeyAddedDirectly') : undefined,
+        note: step.state === 'skipped' ? t('journeyAddedDirectly') : undefined,
         // ⛔ `undefined`, not `''`: `Stepper` branches on the href being ABSENT to decide whether
         // the stage is a control at all, and an empty string is present.
         href: step.href ?? undefined,

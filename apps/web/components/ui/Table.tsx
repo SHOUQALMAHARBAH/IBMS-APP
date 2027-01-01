@@ -45,10 +45,12 @@ export function Table({
         ...style,
       }}
       onFocus={(e) => {
-        if (e.target === e.currentTarget) e.currentTarget.style.boxShadow = 'var(--focus-ring)';
+        if (e.target === e.currentTarget)
+          e.currentTarget.style.boxShadow = 'var(--focus-ring)';
       }}
       onBlur={(e) => {
-        if (e.target === e.currentTarget) e.currentTarget.style.boxShadow = 'none';
+        if (e.target === e.currentTarget)
+          e.currentTarget.style.boxShadow = 'none';
       }}
     >
       <table
@@ -201,7 +203,8 @@ export function Tr({
         variant === 'total'
           ? {
               background: 'var(--surface-sunken)',
-              fontWeight: 'var(--weight-semibold)' as CSSProperties['fontWeight'],
+              fontWeight:
+                'var(--weight-semibold)' as CSSProperties['fontWeight'],
               borderTop: '2px solid var(--border-default)',
               ...style,
             }

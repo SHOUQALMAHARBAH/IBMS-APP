@@ -111,7 +111,13 @@ export function Ring({
         ...style,
       }}
     >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={ariaLabel}>
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        role="img"
+        aria-label={ariaLabel}
+      >
         <circle
           cx={centre}
           cy={centre}
@@ -204,7 +210,15 @@ export function Ring({
           {caption}
         </span>
         {meta ? (
-          <span style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>{meta}</span>
+          <span
+            style={{
+              display: 'block',
+              fontSize: 'var(--text-xs)',
+              color: 'var(--ink-muted)',
+            }}
+          >
+            {meta}
+          </span>
         ) : null}
       </span>
     </div>
@@ -235,7 +249,14 @@ export function BarList({
     <ul
       {...dataAttributes}
       data-figure=""
-      style={{ display: 'grid', gap: 'var(--space-3)', margin: 0, padding: 0, listStyle: 'none', ...style }}
+      style={{
+        display: 'grid',
+        gap: 'var(--space-3)',
+        margin: 0,
+        padding: 0,
+        listStyle: 'none',
+        ...style,
+      }}
     >
       {rows.map((row, index) => (
         <li
@@ -269,20 +290,21 @@ export function BarList({
             }}
           >
             {/*
-              * THE BAR GROWS FROM THE START EDGE with the design system's 80ms stagger, so a
-              * ranked list arrives in its own order rather than all at once.
-              *
-              * ⚠️ `inlineSize` RATHER THAN `width`: they are the same property in a horizontal
-              * writing mode, and `ws-grow-inline` animates the logical one — naming it here keeps
-              * the declaration and the animation talking about the same thing.
-              */}
+             * THE BAR GROWS FROM THE START EDGE with the design system's 80ms stagger, so a
+             * ranked list arrives in its own order rather than all at once.
+             *
+             * ⚠️ `inlineSize` RATHER THAN `width`: they are the same property in a horizontal
+             * writing mode, and `ws-grow-inline` animates the logical one — naming it here keeps
+             * the declaration and the animation talking about the same thing.
+             */}
             <span
               style={{
                 display: 'block',
                 height: '100%',
                 borderRadius: 'var(--radius-full)',
                 background: slotColour(slot),
-                inlineSize: largest > 0 ? `${(row.value / largest) * 100}%` : '0%',
+                inlineSize:
+                  largest > 0 ? `${(row.value / largest) * 100}%` : '0%',
                 ...growFromInlineStart(index),
               }}
             />
@@ -323,7 +345,11 @@ export function SegmentedBar({
 } & DataAttributes) {
   const total = segments.reduce((sum, segment) => sum + segment.value, 0);
   return (
-    <div {...dataAttributes} data-figure="" style={{ display: 'grid', gap: 'var(--space-3)', minWidth: 0, ...style }}>
+    <div
+      {...dataAttributes}
+      data-figure=""
+      style={{ display: 'grid', gap: 'var(--space-3)', minWidth: 0, ...style }}
+    >
       <div
         role="img"
         aria-label={ariaLabel}
@@ -343,7 +369,8 @@ export function SegmentedBar({
               display: 'block',
               height: '100%',
               background: slotColour(segment.slot),
-              inlineSize: total > 0 ? `${(segment.value / total) * 100}%` : '0%',
+              inlineSize:
+                total > 0 ? `${(segment.value / total) * 100}%` : '0%',
               /*
                * ⚠️ THE STAGGER IS DERIVED AND SAID SO. The design system names the 80ms stagger
                * for a BarList's ranked rows; a segmented bar is one bar whose parts sit side by
@@ -365,7 +392,14 @@ export function SegmentedBar({
         }}
       >
         {segments.map((segment, index) => (
-          <span key={index} style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <span
+            key={index}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 'var(--space-2)',
+            }}
+          >
             <span
               aria-hidden="true"
               style={{

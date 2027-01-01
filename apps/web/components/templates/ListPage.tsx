@@ -112,7 +112,12 @@ export function ListPage({
         discouraged — `Omit<PipelineProps, 'newAction'>` means a caller cannot pass one by
         mistake, so the header is the only home for it.
       */}
-      <PageHeader title={title} description={description} actions={createAction} {...dataAttributes} />
+      <PageHeader
+        title={title}
+        description={description}
+        actions={createAction}
+        {...dataAttributes}
+      />
       {above}
       <Pipeline {...list} />
     </>

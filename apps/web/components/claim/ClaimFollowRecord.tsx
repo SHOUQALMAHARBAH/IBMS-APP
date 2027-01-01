@@ -433,8 +433,13 @@ export function ClaimFollowRecord({
         </p>
       ) : null}
       {d.moneyThroughOffice == null ? null : (
-        <p style={cfLineStyle} data-claim-money-route={d.moneyThroughOffice ? 'office' : 'customer'}>
-          {t(d.moneyThroughOffice ? 'm7MoneyThroughOffice' : 'm7MoneyToCustomer')}
+        <p
+          style={cfLineStyle}
+          data-claim-money-route={d.moneyThroughOffice ? 'office' : 'customer'}
+        >
+          {t(
+            d.moneyThroughOffice ? 'm7MoneyThroughOffice' : 'm7MoneyToCustomer',
+          )}
         </p>
       )}
       {d.companyReason ? (

@@ -42,6 +42,11 @@ import type {
 import { invoiceNumberOf } from './finance.config';
 import { movedInDinars } from './instalments';
 import { paidDirectOf } from './insurer-share';
+import {
+  OtherCurrencyService,
+  otherCurrencyView,
+} from './other-currency.service';
+import { inDinars } from '../../repositories/other-currency';
 import { MoneyDeclarationService } from './money-declaration.service';
 import { calendarDay, isoDay, moneyDay } from './money-day';
 import { MoneySettingsService } from './money-settings.service';
@@ -60,6 +65,7 @@ export class ChequeService {
     private readonly durations: SlaPolicyRepository,
     private readonly papers: PaperService,
     private readonly audit: AuditService,
+    private readonly currencies: OtherCurrencyService,
   ) {}
 
   async list(query: ChequesQueryDto) {
@@ -124,7 +130,8 @@ export class ChequeService {
     actor: AuthenticatedUser,
     networkAddress: string | null,
   ) {
-    const amount = quantizeMoney(dto.amount);
+    const other = await this.currencies.read(dto);
+    const amount = other ? inDinars(other) : quantizeMoney(dto.amount!);
     if (compareMoney(amount, '0') <= 0) {
       throw new UnprocessableEntityException(
         refusal(
@@ -170,6 +177,7 @@ export class ChequeService {
         chequeNumber: dto.chequeNumber,
         bankName: dto.bankName,
         amount,
+        other,
         dueDate,
         occurredOn,
         holderName: dto.holderName,
@@ -281,6 +289,16 @@ export class ChequeService {
     }
     const paid =
       dto.to === 'COLLECTED' && cheque.instalment ? cheque.instalment : null;
+    // What the bank collected that day, of a cheque written in another currency.
+    const collectedAs =
+      paid && cheque.currencyAmount
+        ? this.currencies.atRate(cheque.currency, cheque.currencyAmount, dto)
+        : null;
+    this.currencies.assertDifferenceSeen(
+      collectedAs,
+      cheque.amount,
+      dto.exchangeDifferenceSeen,
+    );
     const moved = await this.repo.step({
       id,
       from: cheque.status,
@@ -293,7 +311,18 @@ export class ChequeService {
             invoiceId: paid.invoice.id,
             instalmentId: paid.id,
             amount: cheque.amount,
-            moved: movedInDinars(cheque.amount),
+            moved:
+              cheque.currencyAmount && cheque.exchangeRate
+                ? {
+                    amount: cheque.currencyAmount,
+                    currency: cheque.currency,
+                    amountInJod: cheque.amount,
+                    exchangeRate: cheque.exchangeRate,
+                    rateDate: cheque.rateDate,
+                    rateSource: cheque.rateSource,
+                  }
+                : movedInDinars(cheque.amount),
+            collectedAs,
             method:
               cheque.dueDate.getTime() >
               (cheque.events[0]?.occurredOn.getTime() ?? 0)
@@ -421,6 +450,15 @@ export class ChequeService {
         ),
       );
     }
+    // His share is the office's own money and is paid in dinars.
+    if (partnerId && dto.currency && dto.currency !== MONEY_CURRENCY) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'PARTNER_CHEQUE_IS_IN_DINARS',
+          'A cheque to a partner broker is written in dinars.',
+        ),
+      );
+    }
     const found = insurerId
       ? await this.insurers.findById(insurerId)
       : partnerId
@@ -468,7 +506,9 @@ function view(row: ChequeRow, today: Date, soonDays: number) {
     status: row.status,
     chequeNumber: row.chequeNumber,
     bankName: row.bankName,
+    /** What it stands for in dinars, whatever it is written in. */
     amount: formatMoney(row.amount),
+    otherCurrency: otherCurrencyView(row),
     dueDate: isoDay(row.dueDate),
     due: waits ? chequeDue(row.dueDate, today, soonDays) : null,
     holderName: row.holderName,

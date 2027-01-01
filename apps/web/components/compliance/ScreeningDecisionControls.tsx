@@ -85,7 +85,9 @@ export function ScreeningDecisionControls({
   }
 
   if (!canReview) {
-    return <span style={complianceOnlyStyle}>{t('smComplianceOfficerOnly')}</span>;
+    return (
+      <span style={complianceOnlyStyle}>{t('smComplianceOfficerOnly')}</span>
+    );
   }
 
   /*
@@ -183,8 +185,8 @@ export function ScreeningDecisionPanel({
           {t('smClearFalsePositive')}
         </Button>
         {/* Only the person who recorded it may withdraw it, so only they are offered the control —
-          * the frontend directive's rule that a control a reader cannot use does not exist on
-          * their screen. */}
+         * the frontend directive's rule that a control a reader cannot use does not exist on
+         * their screen. */}
         {match.clearanceProposedByUserId === meId && (
           <Button
             variant="secondary"

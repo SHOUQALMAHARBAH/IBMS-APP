@@ -117,8 +117,14 @@ export function Pagination({
   const isLast = to >= total;
 
   return (
-    <nav aria-label={t('pagingAria')} style={placement === 'above' ? barStyleAbove : barStyle}>
-      <span aria-live="polite" style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-secondary)' }}>
+    <nav
+      aria-label={t('pagingAria')}
+      style={placement === 'above' ? barStyleAbove : barStyle}
+    >
+      <span
+        aria-live="polite"
+        style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-secondary)' }}
+      >
         {t('pagingRange', {
           from: formatNumber(from, language),
           to: formatNumber(to, language),

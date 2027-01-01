@@ -1,23 +1,23 @@
-"use client";
+'use client';
 
-import { useState, type FormEvent } from "react";
-import { useLanguage } from "../../lib/i18n/language-context";
-import { startRecertificationCycle } from "../../lib/access-recertification/access-recertification-api";
-import { useAuth } from "../../lib/auth/auth-context";
-import { CombinedDutyReasonField } from "../ui/CombinedDutyReasonField";
+import { useState, type FormEvent } from 'react';
+import { useLanguage } from '../../lib/i18n/language-context';
+import { startRecertificationCycle } from '../../lib/access-recertification/access-recertification-api';
+import { useAuth } from '../../lib/auth/auth-context';
+import { CombinedDutyReasonField } from '../ui/CombinedDutyReasonField';
 import {
   buttonStyle,
   errorStyle,
   inputStyle,
   labelStyle,
   successStyle,
-} from "../auth/auth-form.styles";
+} from '../auth/auth-form.styles';
 import {
   fieldStyle,
   formRowStyle,
   sectionStyle,
-} from "./access-recertification.styles";
-import { actionErrorText } from "../../lib/i18n/action-error";
+} from './access-recertification.styles';
+import { actionErrorText } from '../../lib/i18n/action-error';
 import { DateInput, Form } from '../../components/ui';
 
 interface StartCyclePanelProps {
@@ -26,13 +26,13 @@ interface StartCyclePanelProps {
 
 export function StartCyclePanel({ onCycleStarted }: StartCyclePanelProps) {
   const { t } = useLanguage();
-  const [cycleLabel, setCycleLabel] = useState("");
-  const [dueAt, setDueAt] = useState("");
+  const [cycleLabel, setCycleLabel] = useState('');
+  const [dueAt, setDueAt] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { user } = useAuth();
-  const [dutyReason, setDutyReason] = useState("");
+  const [dutyReason, setDutyReason] = useState('');
   /**
    * OPTIONAL here, and that is the one place this screen differs from the other twelve approve controls.
    *
@@ -44,7 +44,7 @@ export function StartCyclePanel({ onCycleStarted }: StartCyclePanelProps) {
    *
    * Leaving it out is what the API refuses, and the refusal is the same sentence as everywhere else.
    */
-  const mayNeedDeclaration = user?.dutySegregationMode === "COMBINED";
+  const mayNeedDeclaration = user?.dutySegregationMode === 'COMBINED';
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -58,13 +58,13 @@ export function StartCyclePanel({ onCycleStarted }: StartCyclePanelProps) {
         ...(dutyReason.trim() ? { combinedDutyReason: dutyReason.trim() } : {}),
       });
       // DECISION 157 table ج row ١٠.
-      setMessage(t("acrCycleStartedMessage", { name: cycle.cycleLabel }));
-      setCycleLabel("");
-      setDueAt("");
-      setDutyReason("");
+      setMessage(t('acrCycleStartedMessage', { name: cycle.cycleLabel }));
+      setCycleLabel('');
+      setDueAt('');
+      setDutyReason('');
       onCycleStarted();
     } catch (err) {
-      setError(actionErrorText(err, t, "acrStartCycleError"));
+      setError(actionErrorText(err, t, 'acrStartCycleError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -72,18 +72,18 @@ export function StartCyclePanel({ onCycleStarted }: StartCyclePanelProps) {
 
   return (
     <section style={sectionStyle}>
-      <h2 style={{ marginTop: 0 }}>{t("acrStartCycleHeading")}</h2>
-      <p style={{ opacity: 0.8, fontSize: "0.9rem" }}>
-        {t("acrQuarterlyNote")}
+      <h2 style={{ marginTop: 0 }}>{t('acrStartCycleHeading')}</h2>
+      <p style={{ opacity: 0.8, fontSize: '0.9rem' }}>
+        {t('acrQuarterlyNote')}
       </p>
       <Form
-        labels={{ 'cycle-label': t("acrCycleLabel") }}
+        labels={{ 'cycle-label': t('acrCycleLabel') }}
         onValidSubmit={(e) => void handleSubmit(e)}
       >
         <div style={formRowStyle}>
           <div style={fieldStyle}>
             <label htmlFor="cycle-label" style={labelStyle}>
-              {t("acrCycleLabel")}
+              {t('acrCycleLabel')}
             </label>
             <input
               id="cycle-label"
@@ -92,12 +92,12 @@ export function StartCyclePanel({ onCycleStarted }: StartCyclePanelProps) {
               value={cycleLabel}
               onChange={(e) => setCycleLabel(e.target.value)}
               style={inputStyle}
-              placeholder={t("acrCycleNamePlaceholder")}
+              placeholder={t('acrCycleNamePlaceholder')}
             />
           </div>
           <div style={fieldStyle}>
             <label htmlFor="cycle-due-at" style={labelStyle}>
-              {t("acrCycleDueDate")}
+              {t('acrCycleDueDate')}
             </label>
             <DateInput
               id="cycle-due-at"
@@ -116,10 +116,10 @@ export function StartCyclePanel({ onCycleStarted }: StartCyclePanelProps) {
           <button
             type="submit"
             disabled={isSubmitting}
-            style={{ ...buttonStyle, marginTop: 0, width: "auto" }}
+            style={{ ...buttonStyle, marginTop: 0, width: 'auto' }}
           >
             {/* Measurement §2 (walk §A3): «بدء دورة» has shipped unused since it was written. */}
-            {isSubmitting ? t("secStartingButton") : t("acrStartCycleButton")}
+            {isSubmitting ? t('secStartingButton') : t('acrStartCycleButton')}
           </button>
         </div>
         {message ? <p style={successStyle}>{message}</p> : null}

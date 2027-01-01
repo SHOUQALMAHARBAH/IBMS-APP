@@ -11,5 +11,6 @@ export const CONTROL: CSSProperties = {
   border: '1px solid var(--border-default)',
   borderRadius: 'var(--radius-md)',
   minHeight: '2.25rem',
-  transition: 'border-color var(--transition-fast), box-shadow var(--transition-fast)',
+  transition:
+    'border-color var(--transition-fast), box-shadow var(--transition-fast)',
 };

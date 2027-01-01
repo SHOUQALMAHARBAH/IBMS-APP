@@ -82,9 +82,7 @@ export function ConflictOfInterestRegister() {
       setLoadError(null);
     } catch (err) {
       setRows(null);
-      setLoadError(
-        actionErrorText(err, t, 'coiRegLoadError'),
-      );
+      setLoadError(actionErrorText(err, t, 'coiRegLoadError'));
     }
   }, [canRead, t]);
 
@@ -111,9 +109,7 @@ export function ConflictOfInterestRegister() {
       // everybody else, which is most people.
       await load();
     } catch (err) {
-      setFormError(
-        actionErrorText(err, t, 'coiRegSaveError'),
-      );
+      setFormError(actionErrorText(err, t, 'coiRegSaveError'));
     } finally {
       setBusy(false);
     }
@@ -122,9 +118,9 @@ export function ConflictOfInterestRegister() {
   return (
     <section data-testid="coi-register" style={{ marginTop: '2.5rem' }}>
       {/* ⛔ NO <h2> HERE. This block is a tab on `/settings/security` and its tab carries
-        * this exact heading, so drawing it again is decision 153 ruling 1's two copies in
-        * one viewport. The dictionary key is still the tab's label -- it did not become
-        * unused, it moved one level out. */}
+       * this exact heading, so drawing it again is decision 153 ruling 1's two copies in
+       * one viewport. The dictionary key is still the tab's label -- it did not become
+       * unused, it moved one level out. */}
       <p style={{ color: 'var(--ink-secondary)', maxWidth: '44rem' }}>
         {t('coiRegIntro')}
       </p>
@@ -201,8 +197,8 @@ export function ConflictOfInterestRegister() {
                     */}
                     <td style={cell}>
                       {/* Owner decision 48 — the HR record's name, resolved by the api. The em
-                        * dash is the resolver's absent case, the same branch the three sibling
-                        * registers have; the FK is RESTRICT so it does not arise today. */}
+                       * dash is the resolver's absent case, the same branch the three sibling
+                       * registers have; the FK is RESTRICT so it does not arise today. */}
                       {row.declaredByName ? (
                         <bdi>{row.declaredByName}</bdi>
                       ) : (

@@ -1,31 +1,31 @@
-"use client";
+'use client';
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from 'react';
 import {
   downloadInvoiceDocument,
   listInvoicesForPolicy,
   type Invoice,
-} from "../../lib/finance/invoice-api";
+} from '../../lib/finance/invoice-api';
 import {
   listPoliciesForOpportunity,
   type Policy,
-} from "../../lib/policy/policy-api";
-import { isPermissionRefused } from "../../lib/auth/api-client";
-import { errorStyle } from "../auth/auth-form.styles";
+} from '../../lib/policy/policy-api';
+import { isPermissionRefused } from '../../lib/auth/api-client';
+import { errorStyle } from '../auth/auth-form.styles';
 import {
   quoteChainCardStyle,
   quoteFieldStyle,
-} from "../quotation/quotation.styles";
-import { useLanguage } from "../../lib/i18n/language-context";
+} from '../quotation/quotation.styles';
+import { useLanguage } from '../../lib/i18n/language-context';
 import { InvoiceCollectionControls } from '../finance/InvoiceCollectionControls';
-import { formatDate, formatMoney } from "../../lib/i18n/format";
+import { formatDate, formatMoney } from '../../lib/i18n/format';
 import {
   invoiceDocumentFileName,
   invoiceNumberText,
 } from '../../lib/finance/invoice-number';
 import { INVOICE_STATUS_LABEL_KEY } from '../../lib/finance/invoice-status';
-import { actionErrorText } from "../../lib/i18n/action-error";
-import { refusalSentence } from "../../lib/i18n/field-error";
+import { actionErrorText } from '../../lib/i18n/action-error';
+import { refusalSentence } from '../../lib/i18n/field-error';
 import { Button, EmptyState } from '../ui';
 import { InvoiceIssueForm } from '../finance/InvoiceIssueForm';
 import { InvoiceMoneyCards } from '../finance/InvoiceMoneyCards';
@@ -96,7 +96,7 @@ export function FinanceSection({
         setInvoices([]);
         return;
       }
-      setError(actionErrorText(err, t, "financeLoadError"));
+      setError(actionErrorText(err, t, 'financeLoadError'));
     }
   }, [opportunityId, t]);
 
@@ -123,7 +123,7 @@ export function FinanceSection({
   }
 
   /* A cancelled invoice stays on record; the policy's current one is the one still alive. */
-  const invoice = invoices.find((i) => i.status !== "CANCELLED") ?? null;
+  const invoice = invoices.find((i) => i.status !== 'CANCELLED') ?? null;
 
   // Part F item #7 — the customer's own languagePreference decides the
   // document's language server-side; no picker here for a first pass. The
@@ -133,7 +133,7 @@ export function FinanceSection({
     try {
       const blob = await downloadInvoiceDocument(id);
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
+      const a = document.createElement('a');
       a.href = url;
       a.download = invoiceDocumentFileName(invoice?.invoiceNumber, t);
       document.body.appendChild(a);
@@ -141,9 +141,7 @@ export function FinanceSection({
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setError(
-        actionErrorText(err, t, 'polFinInvoiceError'),
-      );
+      setError(actionErrorText(err, t, 'polFinInvoiceError'));
     }
   }
 
@@ -167,7 +165,7 @@ export function FinanceSection({
   }
 
   return (
-    <section style={{ marginTop: "2rem" }}>
+    <section style={{ marginTop: '2rem' }}>
       {/* ⛔ NO `<h2>`: this block is a PANE of `/opportunities/[id]` and the TAB carries this
           heading, so drawing it again is decision 153 ruling 1's two copies in one
           viewport (owner decision 197 ruling 1, message 71 item 4). */}
@@ -177,31 +175,31 @@ export function FinanceSection({
       {invoice ? (
         <div style={quoteChainCardStyle}>
           <div style={quoteFieldStyle}>
-            <span>{t("m7InvColNumber")}</span>
+            <span>{t('m7InvColNumber')}</span>
             <strong data-testid="invoice-number">
               {invoiceNumberText(invoice.invoiceNumber, t)}
             </strong>
           </div>
           <div style={quoteFieldStyle}>
-            <span>{t("financePremiumLabel")}</span>
+            <span>{t('financePremiumLabel')}</span>
             <strong>
               {formatMoney(invoice.premiumAmount, language, invoice.currency)}
             </strong>
           </div>
           <div style={quoteFieldStyle}>
-            <span>{t("financeTaxLabel")}</span>
+            <span>{t('financeTaxLabel')}</span>
             <strong>
               {formatMoney(invoice.taxAmount, language, invoice.currency)}
             </strong>
           </div>
           <div style={quoteFieldStyle}>
-            <span>{t("financeFeesLabel")}</span>
+            <span>{t('financeFeesLabel')}</span>
             <strong>
               {formatMoney(invoice.feesAmount, language, invoice.currency)}
             </strong>
           </div>
           <div style={quoteFieldStyle}>
-            <span>{t("m7InvCommission")}</span>
+            <span>{t('m7InvCommission')}</span>
             <strong>
               {invoice.commissionAmount === null
                 ? t('m9cNotRecorded')
@@ -213,17 +211,17 @@ export function FinanceSection({
             </strong>
           </div>
           <div style={quoteFieldStyle}>
-            <span>{t("financeTotalLabel")}</span>
+            <span>{t('financeTotalLabel')}</span>
             <strong>
               {formatMoney(invoice.totalAmount, language, invoice.currency)}
             </strong>
           </div>
           <div style={quoteFieldStyle}>
-            <span>{t("financeDueDateLabel")}</span>
+            <span>{t('financeDueDateLabel')}</span>
             <strong>{formatDate(invoice.dueDate, language)}</strong>
           </div>
           <div style={quoteFieldStyle}>
-            <span>{t("financeStatusLabel")}</span>
+            <span>{t('financeStatusLabel')}</span>
             {/* The status label and the "Collected" AMOUNT field both read
                 "Collected" in English, so the status carries a testid: a bare
                 getByText would match two elements. The raw enum token used to
@@ -236,7 +234,7 @@ export function FinanceSection({
           {(invoice.receipts?.length ?? 0) > 0 ? (
             <>
               <div style={quoteFieldStyle}>
-                <span>{t("financeCollectedLabel")}</span>
+                <span>{t('financeCollectedLabel')}</span>
                 <strong>
                   {formatMoney(
                     invoice.collectedAmount,
@@ -247,7 +245,7 @@ export function FinanceSection({
               </div>
               {!invoice.fullyCollected ? (
                 <div style={quoteFieldStyle}>
-                  <span>{t("financeOutstandingLabel")}</span>
+                  <span>{t('financeOutstandingLabel')}</span>
                   <strong>
                     {formatMoney(
                       invoice.outstandingAmount,
@@ -261,10 +259,10 @@ export function FinanceSection({
           ) : null}
           {invoice.remittance ? (
             <div style={quoteFieldStyle}>
-              <span>{t("financeRemittedLabel")}</span>
+              <span>{t('financeRemittedLabel')}</span>
               <strong>
                 {invoice.remittance.remittedAt
-                  ? t("m7InvRemittedOn", {
+                  ? t('m7InvRemittedOn', {
                       المبلغ: formatMoney(
                         invoice.remittedAmount,
                         language,
@@ -292,8 +290,8 @@ export function FinanceSection({
           </Button>
         </div>
       ) : (
-        <p style={{ color: "var(--ink-muted)" }}>
-          {t("m7InvNoneYet", {
+        <p style={{ color: 'var(--ink-muted)' }}>
+          {t('m7InvNoneYet', {
             amount: formatMoney(
               policy.issuedPremium,
               language,

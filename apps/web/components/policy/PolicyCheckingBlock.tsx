@@ -1,7 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { checkPolicy, type AcceptedCoverage, type Policy } from '../../lib/policy/policy-api';
+import {
+  checkPolicy,
+  type AcceptedCoverage,
+  type Policy,
+} from '../../lib/policy/policy-api';
 import { errorStyle } from '../auth/auth-form.styles';
 import { Button, TextInput } from '../ui';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -69,7 +73,11 @@ import { actionErrorText } from '../../lib/i18n/action-error';
 
 /** The statuses a check may be recorded against. A policy that has not been
  *  issued has nothing to verify, and one already DELIVERED is past this gate. */
-const CHECKABLE_STATES = new Set(['ISSUED', 'DISCREPANCY', 'CHECKING_IN_PROGRESS']);
+const CHECKABLE_STATES = new Set([
+  'ISSUED',
+  'DISCREPANCY',
+  'CHECKING_IN_PROGRESS',
+]);
 
 /** Which shipped word heads each dimension's rows, and what the officer is being asked for. */
 const GROUP_LABEL_KEY = {
@@ -143,11 +151,16 @@ export function PolicyCheckingBlock({
   ): void => {
     setForm((prev) => ({
       ...prev,
-      [group]: prev[group].map((row, i) => (i === index ? { ...row, value } : row)),
+      [group]: prev[group].map((row, i) =>
+        i === index ? { ...row, value } : row,
+      ),
     }));
   };
 
-  const removeField = (group: 'limits' | 'sumsInsured', index: number): void => {
+  const removeField = (
+    group: 'limits' | 'sumsInsured',
+    index: number,
+  ): void => {
     // Removing a row means "this item was not part of the agreed cover" — so the key is omitted
     // from the payload and the server reports the issued figure as cover nobody agreed to. That is
     // a real finding, and it is the reason a blank row is blocked instead of being treated as one.
@@ -172,14 +185,20 @@ export function PolicyCheckingBlock({
     setForm((prev) => ({ ...prev, [group]: [...prev[group], { value: '' }] }));
   };
 
-  const removeListRow = (group: 'namedPerils' | 'extensions', index: number): void => {
+  const removeListRow = (
+    group: 'namedPerils' | 'extensions',
+    index: number,
+  ): void => {
     setForm((prev) => ({
       ...prev,
       [group]: prev[group].filter((_, i) => i !== index),
     }));
   };
 
-  const fieldGroup = (group: 'limits' | 'sumsInsured', rows: CoverageFieldRow[]) => (
+  const fieldGroup = (
+    group: 'limits' | 'sumsInsured',
+    rows: CoverageFieldRow[],
+  ) => (
     <div style={checkGroupStyle} data-check-form-group={group}>
       <p style={checkGroupHeadingStyle}>{t(GROUP_LABEL_KEY[group])}</p>
       {rows.map((row, index) => (
@@ -228,7 +247,10 @@ export function PolicyCheckingBlock({
     </div>
   );
 
-  const listGroup = (group: 'namedPerils' | 'extensions', rows: CoverageListRow[]) => (
+  const listGroup = (
+    group: 'namedPerils' | 'extensions',
+    rows: CoverageListRow[],
+  ) => (
     <div style={checkGroupStyle} data-check-form-group={group}>
       <p style={checkGroupHeadingStyle}>{t(GROUP_LABEL_KEY[group])}</p>
       {rows.map((row, index) => (
@@ -271,7 +293,9 @@ export function PolicyCheckingBlock({
 
   return (
     <div style={checkBlockStyle} data-policy-check-form="true">
-      <strong>{policy.checking ? t('policyQcRerunHeading') : t('policyQcHeading')}</strong>
+      <strong>
+        {policy.checking ? t('policyQcRerunHeading') : t('policyQcHeading')}
+      </strong>
       <p style={checkBlockedReasonStyle}>{t('policyRequestedCoverageNote')}</p>
 
       {fieldGroup('limits', form.limits)}
@@ -292,7 +316,11 @@ export function PolicyCheckingBlock({
         the control, so the reason reaches a screen-reader user rather than only a sighted one.
       */}
       {blocked ? (
-        <p id="chk-blocked" style={checkBlockedReasonStyle} data-check-blocked={blocked}>
+        <p
+          id="chk-blocked"
+          style={checkBlockedReasonStyle}
+          data-check-blocked={blocked}
+        >
           {t(BLOCKED_REASON_KEY)}
         </p>
       ) : null}

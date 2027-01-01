@@ -20,7 +20,11 @@ import {
   listLossCauses,
   type ReferenceRow,
 } from '../../lib/provider/office-registration-api';
-import { fieldErrors, fieldSummaryLine, refusalSentence } from '../../lib/i18n/field-error';
+import {
+  fieldErrors,
+  fieldSummaryLine,
+  refusalSentence,
+} from '../../lib/i18n/field-error';
 import { useFocusFirstFieldError } from '../../lib/i18n/use-field-errors';
 import { FieldError, todayForDateInput } from '../ui/Field';
 import { useFieldError } from '../ui/form-errors';
@@ -142,7 +146,9 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
    * OWNER DECISION 172, her answer «أ» to question 1: the error goes UNDER THE FIELD that is wrong.
    * Keyed by the field path the server reports, which is DOTTED for the nested third-party group.
    */
-  const [fieldErrorsByName, setFieldErrorsByName] = useState<Record<string, string>>({});
+  const [fieldErrorsByName, setFieldErrorsByName] = useState<
+    Record<string, string>
+  >({});
   /* OWNER DECISION 176 RULING 2 — focus moves to the first wrong field after a refusal. */
   useFocusFirstFieldError(fieldErrorsByName, (left) => {
     setFieldErrorsByName(left);
@@ -324,7 +330,9 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
           */}
           {lossCauses !== null && lossCauses.length > 0 ? (
             <div style={quoteFieldStyle}>
-              <span id="claim-cause-category">{t('claimCauseCategoryLabel')}</span>
+              <span id="claim-cause-category">
+                {t('claimCauseCategoryLabel')}
+              </span>
               <PickList
                 label={t('claimCauseCategoryLabel')}
                 searchLabel={t('commonSearch')}
@@ -371,10 +379,16 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
               value={lossLocation}
               onChange={(ev) => setLossLocation(ev.target.value)}
               aria-invalid={Boolean(fieldErrorsByName['lossLocation'])}
-              aria-describedby={fieldErrorsByName['lossLocation'] ? 'claim-location-error' : undefined}
+              aria-describedby={
+                fieldErrorsByName['lossLocation']
+                  ? 'claim-location-error'
+                  : undefined
+              }
             />
             {fieldErrorsByName['lossLocation'] ? (
-              <FieldError id="claim-location-error">{fieldErrorsByName['lossLocation']}</FieldError>
+              <FieldError id="claim-location-error">
+                {fieldErrorsByName['lossLocation']}
+              </FieldError>
             ) : null}
           </div>
           <ClaimedBox
@@ -413,11 +427,19 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
                   dir="auto"
                   value={tpName}
                   onChange={(ev) => setTpName(ev.target.value)}
-                  aria-invalid={Boolean(fieldErrorsByName['thirdParty.fullName'])}
-                  aria-describedby={fieldErrorsByName['thirdParty.fullName'] ? 'claim-tp-name-error' : undefined}
+                  aria-invalid={Boolean(
+                    fieldErrorsByName['thirdParty.fullName'],
+                  )}
+                  aria-describedby={
+                    fieldErrorsByName['thirdParty.fullName']
+                      ? 'claim-tp-name-error'
+                      : undefined
+                  }
                 />
                 {fieldErrorsByName['thirdParty.fullName'] ? (
-                  <FieldError id="claim-tp-name-error">{fieldErrorsByName['thirdParty.fullName']}</FieldError>
+                  <FieldError id="claim-tp-name-error">
+                    {fieldErrorsByName['thirdParty.fullName']}
+                  </FieldError>
                 ) : null}
               </div>
               <div style={quoteFieldStyle}>
@@ -429,11 +451,19 @@ export function NotifyClaimForm({ policy, canNotify, onDone }: Props) {
                   maxLength={500}
                   value={tpContact}
                   onChange={(ev) => setTpContact(ev.target.value)}
-                  aria-invalid={Boolean(fieldErrorsByName['thirdParty.contactDetails'])}
-                  aria-describedby={fieldErrorsByName['thirdParty.contactDetails'] ? 'claim-tp-contact-error' : undefined}
+                  aria-invalid={Boolean(
+                    fieldErrorsByName['thirdParty.contactDetails'],
+                  )}
+                  aria-describedby={
+                    fieldErrorsByName['thirdParty.contactDetails']
+                      ? 'claim-tp-contact-error'
+                      : undefined
+                  }
                 />
                 {fieldErrorsByName['thirdParty.contactDetails'] ? (
-                  <FieldError id="claim-tp-contact-error">{fieldErrorsByName['thirdParty.contactDetails']}</FieldError>
+                  <FieldError id="claim-tp-contact-error">
+                    {fieldErrorsByName['thirdParty.contactDetails']}
+                  </FieldError>
                 ) : null}
               </div>
               <label

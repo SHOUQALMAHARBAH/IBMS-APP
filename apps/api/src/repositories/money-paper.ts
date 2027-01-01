@@ -1,6 +1,7 @@
 import type { Prisma } from '@ibms/db';
 import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
-import { MONEY_CURRENCY } from '../common/money.util';
+import { compareMoney, MONEY_CURRENCY } from '../common/money.util';
+import { heldForPaying, type OtherCurrency } from './other-currency';
 import type {
   Cheque,
   InvoiceSeries,
@@ -67,13 +68,29 @@ export interface VoucherInput {
   partnerId?: string | null;
   trustAccountId: string | null;
   otherPurposeReason?: string | null;
+  /** What really moved, where it was not dinars. `writeExchangeDifference` follows once its movements are written. */
+  other?: OtherCurrency | null;
   recordedByUserId: string;
 }
 
-export function writeVoucher(
+export async function writeVoucher(
   tx: MoneyTx,
   input: VoucherInput,
 ): Promise<Voucher> {
+  const { other } = input;
+  // Paid in a currency the account does not hold that much of: the bank takes its worth in dinars.
+  const fromDinars =
+    !!other &&
+    input.book === 'PAYMENT' &&
+    compareMoney(
+      (
+        await heldForPaying(tx, {
+          trustAccountId: input.trustAccountId,
+          currency: other.currency,
+        })
+      )?.amount ?? '0',
+      other.currencyAmount,
+    ) < 0;
   return tx.voucher.create({
     data: {
       book: input.book,
@@ -93,10 +110,20 @@ export function writeVoucher(
       partnerId: input.partnerId ?? null,
       trustAccountId: input.trustAccountId,
       otherPurposeReason: input.otherPurposeReason ?? null,
+      ...(other ? { ...onlyCurrency(other), fromDinars } : {}),
       recordedByUserId: input.recordedByUserId,
     },
   });
 }
+
+/** The five columns a paper or a cheque keeps its currency in. */
+export const onlyCurrency = (o: OtherCurrency): OtherCurrency => ({
+  currency: o.currency,
+  currencyAmount: o.currencyAmount,
+  exchangeRate: o.exchangeRate,
+  rateDate: o.rateDate,
+  rateSource: o.rateSource,
+});
 
 /** MODULE 13 part 2 — a partner's share is the office's own money: no side of it is the trust account. */
 const TO_A_PARTNER = {
@@ -212,6 +239,17 @@ const SIDES_OF: Record<
   PARTNER_SHARE_PAID_RETURNED: FROM_A_PARTNER,
   PARTNER_SHARE_GIVEN_BACK: FROM_A_PARTNER,
   PARTNER_SHARE_GIVEN_BACK_CANCELLED: TO_A_PARTNER,
+  // Owner decision 252/3 — written by `writeExchangeDifference`, which knows which way it went; this is a gain.
+  EXCHANGE_DIFFERENCE: {
+    fromSide: 'EXCHANGE',
+    toSide: 'TRUST_ACCOUNT',
+    heldFor: 'OFFICE',
+  },
+  EXCHANGE_DIFFERENCE_CANCELLED: {
+    fromSide: 'TRUST_ACCOUNT',
+    toSide: 'EXCHANGE',
+    heldFor: 'OFFICE',
+  },
 };
 
 /** One movement in dinars, on its paper. Its day and its account are the
@@ -315,6 +353,8 @@ export async function findWrittenCheque(
   input: {
     chequeNumber: string | null;
     amount: Prisma.Decimal;
+    /** Written in another currency: that amount of it, whatever it comes to in dinars today. */
+    other?: OtherCurrency | null;
     customerId?: string;
     insurerId?: string;
     partnerId?: string;
@@ -327,7 +367,12 @@ export async function findWrittenCheque(
       voucherId: null,
       status: { not: 'VOIDED' },
       chequeNumber: input.chequeNumber,
-      amount: input.amount,
+      ...(input.other
+        ? {
+            currency: input.other.currency,
+            currencyAmount: input.other.currencyAmount,
+          }
+        : { currency: MONEY_CURRENCY, amount: input.amount }),
       customerId: input.customerId,
       insurerId: input.insurerId,
       partnerId: input.partnerId,

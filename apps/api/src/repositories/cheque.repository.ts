@@ -21,6 +21,8 @@ import {
   type PremiumReceiptOutcome,
 } from './invoice.repository';
 import type { DeclaredActRow } from './declared-act.repository';
+import { onlyCurrency } from './money-paper';
+import type { OtherCurrency } from './other-currency';
 import { undoPayment, type UndonePaper } from './returned-payment';
 
 /** ⛔ A returned cheque the office wrote waits for nothing: what it paid waits, on its own screen. */
@@ -252,6 +254,8 @@ export class ChequeRepository {
     chequeNumber: string;
     bankName: string;
     amount: Prisma.Decimal;
+    /** The currency it is written in, where that is not the dinar; `amount` is what it came to. */
+    other: OtherCurrency | null;
     dueDate: Date;
     occurredOn: Date;
     holderName: string;
@@ -263,7 +267,7 @@ export class ChequeRepository {
     recordedByUserId: string;
     declared: DeclaredActRow | null;
   }): Promise<Cheque | 'covered' | 'changed'> {
-    const { occurredOn, paperId, declared, ...row } = input;
+    const { occurredOn, paperId, declared, other, ...row } = input;
     return this.prisma.client.$transaction(async (tx) => {
       if (row.instalmentId) {
         // Two cheques for one instalment at once: the second is measured against the first.
@@ -302,7 +306,11 @@ export class ChequeRepository {
           })
         : null;
       const cheque = await tx.cheque.create({
-        data: { ...row, pictureDocumentId: picture?.id ?? null },
+        data: {
+          ...row,
+          ...(other ? onlyCurrency(other) : {}),
+          pictureDocumentId: picture?.id ?? null,
+        },
       });
       await tx.chequeEvent.create({
         data: {

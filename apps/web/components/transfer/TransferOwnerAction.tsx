@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import { Button, FormCell, FormGrid, PickList, SidePanel, Spinner } from '../ui';
+import {
+  Button,
+  FormCell,
+  FormGrid,
+  PickList,
+  SidePanel,
+  Spinner,
+} from '../ui';
 import type { PickOption } from '../ui/PickList';
 import { TimelineLog } from '../ui/Panels';
 import { FieldError } from '../ui/Field';
@@ -17,7 +24,10 @@ import {
   type OwnerTransferRecordKind,
   type OwnerTransferView,
 } from '../../lib/transfer/transfer-api';
-import { TRANSFER_REASON_MIN_LENGTH, transferCurrentOwnerStyle } from './transfer.styles';
+import {
+  TRANSFER_REASON_MIN_LENGTH,
+  transferCurrentOwnerStyle,
+} from './transfer.styles';
 
 export interface TransferOwnerActionProps {
   kind: OwnerTransferRecordKind;
@@ -279,7 +289,10 @@ export function TransferOwnerAction({
             it is not a navigation surface.
           */}
           <FormCell span={12}>
-            <p style={transferCurrentOwnerStyle} data-transfer-current-owner="true">
+            <p
+              style={transferCurrentOwnerStyle}
+              data-transfer-current-owner="true"
+            >
               {`${t('commonResponsibleEmployee')}: ${currentOwnerName ?? t('commonTransferOwnerUnknown')}`}
             </p>
           </FormCell>
@@ -327,7 +340,9 @@ export function TransferOwnerAction({
           </FormCell>
           {errors.banner !== null ? (
             <FormCell span={12}>
-              <FieldError id="transfer-owner-banner">{errors.banner}</FieldError>
+              <FieldError id="transfer-owner-banner">
+                {errors.banner}
+              </FieldError>
             </FormCell>
           ) : null}
           {/*

@@ -50,11 +50,13 @@ import {
   writeVoucher,
   type MoneyTx,
 } from './money-paper';
+import { writeExchangeDifference, type OtherCurrency } from './other-currency';
 import type { DeclaredActRow } from './declared-act.repository';
 import type {
   InstalmentPlanRow,
   MovedMoney,
 } from '../modules/finance/instalments';
+import { otherCurrencyOf } from '../modules/finance/instalments';
 import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
 import {
   INSURER_IDENTITY_SELECT,
@@ -1230,6 +1232,10 @@ export class InvoiceRepository {
     reference: string;
     means: string | null;
     paymentChannelId: string | null;
+    /** What the bank sent, where it was not dinars. */
+    other?: OtherCurrency | null;
+    /** Asked before anything is written, with what the transfer settles in dinars. */
+    assertDifferenceSeen?: (settles: Prisma.Decimal) => void;
     recordedByUserId: string;
     /** Asked about a NEW transfer only, once its insurer is known and before anything is written:
      * it throws where the channel named is not this insurer's or is closed. A repeat of a transfer
@@ -1346,6 +1352,7 @@ export class InvoiceRepository {
           ? await findWrittenCheque(tx, {
               chequeNumber: input.reference,
               amount: chequeAmount,
+              other: input.other,
               insurerId,
             })
           : null;
@@ -1405,6 +1412,7 @@ export class InvoiceRepository {
       if (input.means === 'cheque' && cheque === null) {
         return { outcome: 'cheque_not_written' as const, amount: chequeAmount };
       }
+      input.assertDifferenceSeen?.(chequeAmount);
 
       const trustAccountId = await openTrustAccountId(tx, series);
       const voucher = await writeVoucher(tx, {
@@ -1422,6 +1430,7 @@ export class InvoiceRepository {
             ? instalments[0].invoice.customerId
             : null,
         trustAccountId,
+        other: input.other,
         recordedByUserId: input.recordedByUserId,
       });
       if (cheque) await tieCheque(tx, cheque, voucher, input.recordedByUserId);
@@ -1492,6 +1501,7 @@ export class InvoiceRepository {
           customerId: n.invoice.customerId,
         });
       }
+      await writeExchangeDifference(tx, voucher, input.recordedByUserId);
       const allRemitted: Record<string, boolean> = {};
       for (const invoiceId of invoiceIds) {
         allRemitted[invoiceId] =
@@ -1576,6 +1586,8 @@ export type PremiumReceiptInput = {
   reference: string | null;
   /** From a balance the office already holds: it never passes the bank. */
   nonBank?: boolean;
+  /** What the bank collected, where a cheque in another currency came to more or less on its day. */
+  collectedAs?: OtherCurrency | null;
   /** True once a person said a second payment of the same amount on the same day is another one. */
   anotherPayment?: boolean;
   paymentChannelId: string | null;
@@ -1701,6 +1713,7 @@ export async function writePremiumReceipt(
     customerId: input.customerId,
     insurerId: input.insurerId,
     trustAccountId,
+    other: input.collectedAs ?? otherCurrencyOf(input.moved),
     recordedByUserId: input.recordedByUserId,
   });
   const receipt = await tx.receipt.create({
@@ -1734,6 +1747,7 @@ export async function writePremiumReceipt(
       occurredAt: input.receivedAt,
     },
   });
+  await writeExchangeDifference(tx, voucher, input.recordedByUserId);
   if (input.declared) {
     await tx.declaredAct.create({
       data: {

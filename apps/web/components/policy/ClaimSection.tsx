@@ -2,10 +2,7 @@
 
 import { claimNumberOrReference } from '../../lib/claim/claim-name';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  listClaimsForPolicy,
-  type Claim,
-} from '../../lib/claim/claim-api';
+import { listClaimsForPolicy, type Claim } from '../../lib/claim/claim-api';
 import {
   listPoliciesForOpportunity,
   type Policy,

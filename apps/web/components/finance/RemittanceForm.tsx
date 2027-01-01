@@ -52,7 +52,7 @@ export function RemittanceForm({
   const { t, language } = useLanguage();
   const [chosenId, setChosenId] = useState('');
   const fields = useTransferFields();
-  const labels = useTransferLabels();
+  const labels = useTransferLabels(fields);
   const instalment = waiting.find((n) => n.id === chosenId) ?? waiting[0];
   const money = (value: string) =>
     formatMoney(value, language, invoice.currency);
@@ -123,6 +123,7 @@ export function RemittanceForm({
       </p>
       <TransferFields
         fields={fields}
+        settles={share.left}
         notBefore={
           instalment.collectedAt
             ? jordanDayOf(instalment.collectedAt)

@@ -47,7 +47,11 @@ export interface FormGridProps extends DataAttributes {
   style?: CSSProperties;
 }
 
-export function FormGrid({ children, style, ...dataAttributes }: FormGridProps) {
+export function FormGrid({
+  children,
+  style,
+  ...dataAttributes
+}: FormGridProps) {
   return (
     <div
       style={style ? { ...formGrid, ...style } : formGrid}
@@ -74,7 +78,12 @@ export interface FormCellProps extends DataAttributes {
  * responsive rule lives in `globals.css` keyed on `[data-form-grid]`, where one rule covers every
  * form in the product instead of one rule per form.
  */
-export function FormCell({ span = 12, children, style, ...dataAttributes }: FormCellProps) {
+export function FormCell({
+  span = 12,
+  children,
+  style,
+  ...dataAttributes
+}: FormCellProps) {
   return (
     <div
       style={style ? { ...formCell(span), ...style } : formCell(span)}
@@ -104,7 +113,10 @@ export function FormSection({
   style?: CSSProperties;
 } & DataAttributes) {
   return (
-    <div style={style ? { ...formSection, ...style } : formSection} {...dataAttributes}>
+    <div
+      style={style ? { ...formSection, ...style } : formSection}
+      {...dataAttributes}
+    >
       <div style={formSectionHead}>
         <h3 style={formSectionTitle}>{title}</h3>
         {description ? <p style={formSectionBlurb}>{description}</p> : null}

@@ -46,6 +46,6 @@ export const detailSectionStyle: CSSProperties = {
  * time this batch family has made that trade; the first was `detailSectionStyle` above.
  */
 export const attestationRowStyle: CSSProperties = {
-  display: "block",
-  marginBottom: "0.5rem",
+  display: 'block',
+  marginBottom: '0.5rem',
 };

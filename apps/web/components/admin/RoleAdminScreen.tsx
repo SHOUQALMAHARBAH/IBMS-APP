@@ -1,21 +1,8 @@
 'use client';
 
 import { errorStyle } from '../auth/auth-form.styles';
-import {
-  ConfirmButton,
-  ErrorState,
-  Table,
-  Td,
-  Th,
-  Toast,
-  Tr,
-} from '../ui';
-import {
-  type CSSProperties,
-  useCallback,
-  useEffect,
-  useState,
-} from 'react';
+import { ConfirmButton, ErrorState, Table, Td, Th, Toast, Tr } from '../ui';
+import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -226,7 +213,6 @@ export function RoleAdminScreen({
    * extraction: the four fields and the grant set live in `RoleCreateForm`, which the users pane
    * renders too. A copy left behind would be a second place a field could be added to one of. */
 
-
   /**
    * How a role is named on screen — the same ordering `settings/users` uses.
    *
@@ -278,9 +264,7 @@ export function RoleAdminScreen({
         setSavedMessage(t('roleDeleted'));
         await load();
       } catch (err) {
-        setActionError(
-          actionErrorText(err, t, 'roleCouldNotLoad'),
-        );
+        setActionError(actionErrorText(err, t, 'roleCouldNotLoad'));
       } finally {
         setBusy(false);
       }
@@ -397,9 +381,7 @@ export function RoleAdminScreen({
          * `onDelete` already uses for the same reason, and it is only reached for a NON-api
          * error: a refusal from the server shows the server's own message.
          */
-        setActionError(
-          actionErrorText(err, t, 'roleCouldNotLoad'),
-        );
+        setActionError(actionErrorText(err, t, 'roleCouldNotLoad'));
       }
     },
     [t],
@@ -453,9 +435,7 @@ export function RoleAdminScreen({
       setScopeLineIds([...role.scopeLineIds, ...role.scopeOfficeLineIds]);
       setHardwareToken(role.requiresHardwareToken);
     } catch (err) {
-      setActionError(
-        actionErrorText(err, t, 'roleCouldNotLoad'),
-      );
+      setActionError(actionErrorText(err, t, 'roleCouldNotLoad'));
     }
   }
 
@@ -467,23 +447,23 @@ export function RoleAdminScreen({
    * TICKING the new role for the account it is provisioning, which is the whole of walk 22.
    */
   async function onRoleCreated() {
-      /*
-       * ✅ OWNER DECISION 164 RULING 1 — THE SUCCESS MESSAGE IS SHOWN HERE NOW, AND IT IS HERS.
-       *
-       * «تم إنشاء الدور بنجاح», as a small self-dismissing toast with a green check — her words
-       * and her shape: «بتطلع زي بوب أب صغيرة شكلها متناسق مع الشاشة و فيها صح أخضر».
-       *
-       * ⛔ `setSavedMessage` IS NOT ALSO CALLED. One act, one confirmation: writing both would put
-       * the same sentence in two places on one screen, one of which never leaves.
-       *
-       * ## AND THE PARAGRAPH BELOW IS THE REPORT THAT ASKED FOR THIS WORD — KEPT, NOT DELETED
-       *
-       * Decision 163 ruling 5 said «المهندس بيدوّر على جملة نجاح موجودة وبيعرضها، وما بتنحطّ قبل
-       * ما تشوفها الإدارة. وإذا ما في، ما بينبني إشي» — find a shipped sentence, show it, and if
-       * there is none build nothing. The search below is what was reported back, and decision 164
-       * is her answer to it. It stays because it records WHY this word had to come from her and
-       * could not be assembled here.
-       */
+    /*
+     * ✅ OWNER DECISION 164 RULING 1 — THE SUCCESS MESSAGE IS SHOWN HERE NOW, AND IT IS HERS.
+     *
+     * «تم إنشاء الدور بنجاح», as a small self-dismissing toast with a green check — her words
+     * and her shape: «بتطلع زي بوب أب صغيرة شكلها متناسق مع الشاشة و فيها صح أخضر».
+     *
+     * ⛔ `setSavedMessage` IS NOT ALSO CALLED. One act, one confirmation: writing both would put
+     * the same sentence in two places on one screen, one of which never leaves.
+     *
+     * ## AND THE PARAGRAPH BELOW IS THE REPORT THAT ASKED FOR THIS WORD — KEPT, NOT DELETED
+     *
+     * Decision 163 ruling 5 said «المهندس بيدوّر على جملة نجاح موجودة وبيعرضها، وما بتنحطّ قبل
+     * ما تشوفها الإدارة. وإذا ما في، ما بينبني إشي» — find a shipped sentence, show it, and if
+     * there is none build nothing. The search below is what was reported back, and decision 164
+     * is her answer to it. It stays because it records WHY this word had to come from her and
+     * could not be assembled here.
+     */
     setToast(t('roleCreatedToast'));
     setToastToken((n) => n + 1);
     /*
@@ -497,28 +477,28 @@ export function RoleAdminScreen({
      * is a panel the reader presses «حفظ» in twice.
      */
     onCloseCreate?.();
-      /*
-       * ⚠️ OWNER DECISION 163 RULING 5 — THE SEARCH THAT FOUND NOTHING, AND THE REPORT IT
-       * PRODUCED. Answered by decision 164 above.
-       *
-       * Her ruling: «المهندس بيدوّر على جملة نجاح موجودة وبيعرضها، وما بتنحطّ قبل ما تشوفها
-       * الإدارة. وإذا ما في، ما بينبني إشي.» ⟶ So the dictionary was searched and the answer is
-       * reported rather than acted on.
-       *
-       * MEASURED: no shipped Arabic string says a ROLE WAS CREATED. The three nearest are
-       *
-       *     `roleDeleted`      «تم حذف الدور.»          this screen, same object, the opposite act
-       *     `roleMatrixSaved`  «تم حفظ الصلاحيات.»      this screen, and it names the PERMISSIONS
-       *     `empCreatedPerson` «تم تسجيل الشخص.»        another screen, another object
-       *
-       * ⛔ AND «تم إنشاء الدور.» WAS NOT BUILT, because it did not ship: it would have been «تم
-       * إنشاء» taken from `empdLoginCreated` joined to «الدور» taken from `roleDeleted`, which is
-       * two shipped words made into a third — the composition decision 125 forbids by name.
-       *
-       * ⟶ AND THE WORD SHE GAVE IS NOT THAT COMPOSITION. «تم إنشاء الدور بنجاح» ends in «بنجاح»
-       *   and carries NO full stop, where `roleDeleted` beside it has one. Refusing to guess was
-       *   right: the sentence that shipped is not the one that would have been assembled.
-       */
+    /*
+     * ⚠️ OWNER DECISION 163 RULING 5 — THE SEARCH THAT FOUND NOTHING, AND THE REPORT IT
+     * PRODUCED. Answered by decision 164 above.
+     *
+     * Her ruling: «المهندس بيدوّر على جملة نجاح موجودة وبيعرضها، وما بتنحطّ قبل ما تشوفها
+     * الإدارة. وإذا ما في، ما بينبني إشي.» ⟶ So the dictionary was searched and the answer is
+     * reported rather than acted on.
+     *
+     * MEASURED: no shipped Arabic string says a ROLE WAS CREATED. The three nearest are
+     *
+     *     `roleDeleted`      «تم حذف الدور.»          this screen, same object, the opposite act
+     *     `roleMatrixSaved`  «تم حفظ الصلاحيات.»      this screen, and it names the PERMISSIONS
+     *     `empCreatedPerson` «تم تسجيل الشخص.»        another screen, another object
+     *
+     * ⛔ AND «تم إنشاء الدور.» WAS NOT BUILT, because it did not ship: it would have been «تم
+     * إنشاء» taken from `empdLoginCreated` joined to «الدور» taken from `roleDeleted`, which is
+     * two shipped words made into a third — the composition decision 125 forbids by name.
+     *
+     * ⟶ AND THE WORD SHE GAVE IS NOT THAT COMPOSITION. «تم إنشاء الدور بنجاح» ends in «بنجاح»
+     *   and carries NO full stop, where `roleDeleted` beside it has one. Refusing to guess was
+     *   right: the sentence that shipped is not the one that would have been assembled.
+     */
     await load();
   }
 
@@ -531,9 +511,7 @@ export function RoleAdminScreen({
       setSavedMessage(t('roleMatrixSaved'));
       await load();
     } catch (err) {
-      setActionError(
-        actionErrorText(err, t, 'roleCouldNotLoad'),
-      );
+      setActionError(actionErrorText(err, t, 'roleCouldNotLoad'));
     } finally {
       setBusy(false);
     }
@@ -551,9 +529,7 @@ export function RoleAdminScreen({
       });
       await load();
     } catch (err) {
-      setActionError(
-        actionErrorText(err, t, 'roleCouldNotLoad'),
-      );
+      setActionError(actionErrorText(err, t, 'roleCouldNotLoad'));
     } finally {
       setBusy(false);
     }
@@ -592,9 +568,7 @@ export function RoleAdminScreen({
       });
       await load();
     } catch (err) {
-      setActionError(
-        actionErrorText(err, t, 'roleCouldNotLoad'),
-      );
+      setActionError(actionErrorText(err, t, 'roleCouldNotLoad'));
     } finally {
       setBusy(false);
     }
@@ -631,9 +605,7 @@ export function RoleAdminScreen({
       // The refusal worth surfacing verbatim: retiring the last role that grants
       // user administration is refused by the API under an advisory lock, and its
       // message explains what to do instead.
-      setActionError(
-        actionErrorText(err, t, 'roleCouldNotLoad'),
-      );
+      setActionError(actionErrorText(err, t, 'roleCouldNotLoad'));
     } finally {
       setBusy(false);
     }
@@ -789,8 +761,6 @@ export function RoleAdminScreen({
           </Table>
         </section>
       ) : null}
-
-
 
       {editing ? (
         <section style={sectionStyle} data-matrix-for={editing.name}>

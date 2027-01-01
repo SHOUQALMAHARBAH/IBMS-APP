@@ -20,9 +20,19 @@
  * has decided — ask, rather than inventing a layout that the next reader has to learn.
  */
 export { ListPage, type ListPageProps } from './ListPage';
-export { RecordPage, type RecordFact, type RecordPageProps, type RecordTab } from './RecordPage';
+export {
+  RecordPage,
+  type RecordFact,
+  type RecordPageProps,
+  type RecordTab,
+} from './RecordPage';
 export { DashboardPage, type DashboardPageProps } from './DashboardPage';
-export { SettingsPage, SettingsMasterDetail, type SettingsPageProps, type SettingsTab } from './SettingsPage';
+export {
+  SettingsPage,
+  SettingsMasterDetail,
+  type SettingsPageProps,
+  type SettingsTab,
+} from './SettingsPage';
 
 /*
  * The grids a screen composes its own body from. Exported because the LAYOUT of a dashboard's

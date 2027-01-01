@@ -9,6 +9,7 @@ import type {
 } from '../../repositories/voucher-paper.repository';
 import { invoiceNumberOf } from './finance.config';
 import {
+  BANK_PARTY,
   TRUST_ACCOUNT_PARTY,
   type ChequeNoticeData,
   type PaperMark,
@@ -31,6 +32,7 @@ const OPENED_BY: Record<VoucherPurpose, readonly string[]> = {
   OTHER_PURPOSE: [],
   PREMIUM_TAKEN_TO_OFFICE: ['client-accounting.read', 'remittance.record'],
   PARTNER_SHARE: ['partner-share.read', 'partner-share.pay'],
+  CURRENCY_EXCHANGE: [],
 };
 
 /** Whoever may see the record a paper stands on may print it, and nobody else. */
@@ -62,7 +64,11 @@ export function voucherPaperData(
   const surplus = row.movements.find(
     (m) => m.kind === 'INSURER_SURPLUS_IN' && m.claim !== null,
   );
-  const foreign = row.movements.find((m) => m.currency !== MONEY_CURRENCY);
+  // The paper keeps what moved. A receipt older than that has it on its movement, with or without a rate.
+  const foreign = row.currencyAmount
+    ? { ...row, amount: row.currencyAmount, amountInJod: row.totalAmount }
+    : row.movements.find((m) => m.currency !== MONEY_CURRENCY);
+  const exchange = row.movements.find((m) => m.kind === 'EXCHANGE_DIFFERENCE');
   return {
     office,
     book: row.book,
@@ -84,6 +90,7 @@ export function voucherPaperData(
           rateSource: foreign.rateSource,
         }
       : null,
+    exchangeDifference: exchange?.amount ?? null,
     surplus: surplus?.amount ?? null,
     means: row.means,
     meansParty: row.meansParty,
@@ -117,6 +124,15 @@ export function chequeNoticeData(
       dueDate: row.dueDate,
     },
     amount: row.amount,
+    foreign: row.currencyAmount
+      ? {
+          amount: row.currencyAmount,
+          currency: row.currency,
+          exchangeRate: row.exchangeRate?.toString() ?? null,
+          rateDate: row.rateDate,
+          rateSource: row.rateSource,
+        }
+      : null,
     subject: row.instalment
       ? instalmentSubject(row.instalment, row.amount)
       : null,
@@ -160,6 +176,7 @@ function sidesOf(
     // It leaves the trust account for the office itself.
     PREMIUM_TAKEN_TO_OFFICE: null,
     PARTNER_SHARE: row.partner && { name: row.partner.name, nameAr: null },
+    CURRENCY_EXCHANGE: BANK_PARTY,
   };
   // The office's own money moves between it and the trust account, and an old row may name nobody.
   const party = other[row.purpose];

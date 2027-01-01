@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   RATIONALE_FACTOR_FIELDS,
   approveRecommendation,
@@ -14,15 +14,15 @@ import {
   listRationaleReasons,
   type Recommendation,
   type RecommendationSendBlocker,
-} from "../../lib/recommendation/recommendation-api";
+} from '../../lib/recommendation/recommendation-api';
 import {
   listQuotationsForOpportunity,
   type QuotationChain,
-} from "../../lib/quotation/quotation-api";
+} from '../../lib/quotation/quotation-api';
 import {
   setTargetPremiumThreshold,
   type OpportunityWithContext,
-} from "../../lib/opportunity/opportunity-api";
+} from '../../lib/opportunity/opportunity-api';
 /*
  * ⛔ `ApiError` IS NO LONGER IMPORTED, AND THAT IS THE POINT — OWNER DECISION 172.
  *
@@ -31,21 +31,25 @@ import {
  * discriminate the error themselves, by CODE — so a screen that cannot name the type cannot render
  * its message by accident.
  */
-import { DiscardControl, DiscardedNotice } from "../ui/DiscardControl";
-import { useAuth } from "../../lib/auth/auth-context";
-import { CombinedDutyOnRecord } from "../ui/CombinedDutyOnRecord";
+import { DiscardControl, DiscardedNotice } from '../ui/DiscardControl';
+import { useAuth } from '../../lib/auth/auth-context';
+import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
 import {
   CombinedDutyReasonField,
   combinedDutyTooShort,
   needsCombinedDutyDeclaration,
-} from "../ui/CombinedDutyReasonField";
-import { useLanguage } from "../../lib/i18n/language-context";
-import { PickList } from "../ui/PickList";
-import { fieldErrors, fieldSummaryLine, refusalSentence } from "../../lib/i18n/field-error";
-import { useFocusFirstFieldError } from "../../lib/i18n/use-field-errors";
-import { FieldError } from "../ui/Field";
-import { ActForm } from "../ui/ActForm";
-import { Button } from "../ui/Button";
+} from '../ui/CombinedDutyReasonField';
+import { useLanguage } from '../../lib/i18n/language-context';
+import { PickList } from '../ui/PickList';
+import {
+  fieldErrors,
+  fieldSummaryLine,
+  refusalSentence,
+} from '../../lib/i18n/field-error';
+import { useFocusFirstFieldError } from '../../lib/i18n/use-field-errors';
+import { FieldError } from '../ui/Field';
+import { ActForm } from '../ui/ActForm';
+import { Button } from '../ui/Button';
 /*
  * ⚠️ A POLICY-CHECK STYLE IN A RECOMMENDATION COMPONENT, DELIBERATELY AND WITH A LIMIT.
  *
@@ -55,28 +59,28 @@ import { Button } from "../ui/Button";
  * fall. ⟶ Imported. The right move the day a THIRD site needs it is to promote it into
  * `components/ui/`, which is a change to three files rather than to this one.
  */
-import { checkBlockedReasonStyle } from "../policy/policy-check.styles";
-import { formatMoney } from "../../lib/i18n/format";
-import type { TranslationKey } from "../../lib/i18n/translations";
-import { paperFileName } from "../../lib/documents/paper-file-name";
-import { buttonStyle, errorStyle } from "../auth/auth-form.styles";
-import { rfqBadgeStyle } from "../rfq/rfq.styles";
+import { checkBlockedReasonStyle } from '../policy/policy-check.styles';
+import { formatMoney } from '../../lib/i18n/format';
+import type { TranslationKey } from '../../lib/i18n/translations';
+import { paperFileName } from '../../lib/documents/paper-file-name';
+import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
+import { rfqBadgeStyle } from '../rfq/rfq.styles';
 import {
   quoteChainCardStyle,
   quoteFieldStyle,
-} from "../quotation/quotation.styles";
-import { DeactivatedInsurerBadge } from "../insurer/DeactivatedInsurerBadge";
+} from '../quotation/quotation.styles';
+import { DeactivatedInsurerBadge } from '../insurer/DeactivatedInsurerBadge';
 import { insurerDisplayName, lineDisplayName } from '../../lib/i18n/names';
-import { IssuedFromBranch } from "../compliance/IssuedFromBranch";
+import { IssuedFromBranch } from '../compliance/IssuedFromBranch';
 import { Select } from '../ui/Select';
 
 const FACTOR_LABEL_KEY: Record<keyof RationaleFactors, TranslationKey> = {
-  coverage: "recFactorCoverage",
-  price: "recFactorPrice",
-  financialStrength: "recFactorFinancialStrength",
-  claimsService: "recFactorClaimsService",
-  deductible: "recFactorDeductible",
-  policyConditions: "recFactorPolicyConditions",
+  coverage: 'recFactorCoverage',
+  price: 'recFactorPrice',
+  financialStrength: 'recFactorFinancialStrength',
+  claimsService: 'recFactorClaimsService',
+  deductible: 'recFactorDeductible',
+  policyConditions: 'recFactorPolicyConditions',
 };
 
 interface Props {
@@ -146,17 +150,17 @@ interface Props {
  *  note is a different contrast ratio on every surface it lands on. `--ink-secondary` is
  *  what the decline read-back one screen over uses for the same job. */
 const factorNoteStyle = {
-  display: "block",
-  color: "var(--ink-secondary)",
+  display: 'block',
+  color: 'var(--ink-secondary)',
 } as const;
 
 const EMPTY_FACTORS: RationaleFactors = {
-  coverage: { code: "" },
-  price: { code: "" },
-  financialStrength: { code: "" },
-  claimsService: { code: "" },
-  deductible: { code: "" },
-  policyConditions: { code: "" },
+  coverage: { code: '' },
+  price: { code: '' },
+  financialStrength: { code: '' },
+  claimsService: { code: '' },
+  deductible: { code: '' },
+  policyConditions: { code: '' },
 };
 
 /**
@@ -171,8 +175,8 @@ const RECOMMENDATION_BLOCKER_LABEL_KEY: Record<
   RecommendationSendBlocker,
   TranslationKey
 > = {
-  APPROVAL_REQUIRED: "recBlockedApprovalRequired",
-  COI_DISCLOSURE_REQUIRED: "recBlockedCoiDisclosureRequired",
+  APPROVAL_REQUIRED: 'recBlockedApprovalRequired',
+  COI_DISCLOSURE_REQUIRED: 'recBlockedCoiDisclosureRequired',
 };
 
 export function RecommendationSection({
@@ -193,22 +197,24 @@ export function RecommendationSection({
   const needsDeclaration = needsCombinedDutyDeclaration({
     mode: user?.dutySegregationMode,
     makerUserId: rec?.draftedByUserId,
-    currentUserId: user?.id ?? "",
+    currentUserId: user?.id ?? '',
     alreadyDecided: rec?.approvedByUserId != null,
   });
   const [chains, setChains] = useState<QuotationChain[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [dutyReason, setDutyReason] = useState("");
+  const [dutyReason, setDutyReason] = useState('');
 
-  const [quotationId, setQuotationId] = useState("");
-  const [rationale, setRationale] = useState("");
+  const [quotationId, setQuotationId] = useState('');
+  const [rationale, setRationale] = useState('');
   /*
    * OWNER DECISION 172, her answer «أ» to question 1: the error goes UNDER THE FIELD that is wrong.
    * Keyed by the field path the server reports, DOTTED for the nested `rationaleFactors` group.
    */
-  const [fieldErrorsByName, setFieldErrorsByName] = useState<Record<string, string>>({});
+  const [fieldErrorsByName, setFieldErrorsByName] = useState<
+    Record<string, string>
+  >({});
   /* OWNER DECISION 176 RULING 2 — focus moves to the first wrong field after a refusal. */
   useFocusFirstFieldError(fieldErrorsByName, (left) => {
     setFieldErrorsByName(left);
@@ -260,8 +266,8 @@ export function RecommendationSection({
     }
     return '';
   }
-  const [thresholdInput, setThresholdInput] = useState("");
-  const [disclosureText, setDisclosureText] = useState("");
+  const [thresholdInput, setThresholdInput] = useState('');
+  const [disclosureText, setDisclosureText] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -281,7 +287,7 @@ export function RecommendationSection({
        * field one, so it takes `refusalSentence` (#28 to #34) and keeps the screen"s own fallback
        * for anything that is not an `ApiError` at all.
        */
-      setLoadError(refusalSentence(err, t) ?? t("recLoadError"));
+      setLoadError(refusalSentence(err, t) ?? t('recLoadError'));
     }
   }, [opportunity.id, t]);
 
@@ -302,16 +308,16 @@ export function RecommendationSection({
     try {
       const blob = await downloadRecommendationDocument(id);
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
+      const a = document.createElement('a');
       a.href = url;
-      a.download = paperFileName(t("m17FileRecommendation"));
+      a.download = paperFileName(t('m17FileRecommendation'));
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
       // As the load above: her sentences or this screen's own fallback, never the server's words.
-      setFormError(refusalSentence(err, t) ?? t("recDownloadError"));
+      setFormError(refusalSentence(err, t) ?? t('recDownloadError'));
     }
   }
 
@@ -324,10 +330,10 @@ export function RecommendationSection({
    */
   const fieldLabels = useMemo(
     () => ({
-      recommendedQuotationId: t("recQuoteLabel"),
-      rationale: t("recRationaleLabel"),
-      targetPremiumThreshold: t("recThresholdLabel"),
-      disclosureText: t("recCoiDisclosureLabel"),
+      recommendedQuotationId: t('recQuoteLabel'),
+      rationale: t('recRationaleLabel'),
+      targetPremiumThreshold: t('recThresholdLabel'),
+      disclosureText: t('recCoiDisclosureLabel'),
       ...Object.fromEntries(
         RATIONALE_FACTOR_FIELDS.map(({ key }) => [
           `rationaleFactors.${key}`,
@@ -375,7 +381,7 @@ export function RecommendationSection({
              * when two or more fields are wrong; with one, the sentence under it already names it.
              */
             fieldSummaryLine(perField, t)
-          : (refusalSentence(err, t) ?? t("recActionError")),
+          : (refusalSentence(err, t) ?? t('recActionError')),
       );
     } finally {
       setBusy(false);
@@ -403,8 +409,8 @@ export function RecommendationSection({
       {/* ⛔ NO `<h2>`: this block is a PANE of `/opportunities/[id]` and the TAB carries this
           heading, so drawing it again is decision 153 ruling 1's two copies in one
           viewport (owner decision 197 ruling 1, message 71 item 4). */}
-      <p style={{ opacity: 0.7, margin: "0.25rem 0 0" }}>
-        {t("recSectionIntro")}
+      <p style={{ opacity: 0.7, margin: '0.25rem 0 0' }}>
+        {t('recSectionIntro')}
       </p>
 
       {loadError ? (
@@ -420,20 +426,20 @@ export function RecommendationSection({
          * second submit would have the browser refuse an empty box before clearing it.
          */
         <ActForm
-          labels={{ targetPremiumThreshold: t("recThresholdLabel") }}
+          labels={{ targetPremiumThreshold: t('recThresholdLabel') }}
           onValidSubmit={() =>
             void run(async () => {
               await setTargetPremiumThreshold(
                 opportunity.id,
                 thresholdInput.trim(),
               );
-              setThresholdInput("");
+              setThresholdInput('');
               onOpportunityChanged();
             })
           }
-          submitLabel={t("recSetButton")}
+          submitLabel={t('recSetButton')}
           busy={busy}
-          style={{ ...quoteFieldStyle, maxWidth: "22rem", marginTop: "1rem" }}
+          style={{ ...quoteFieldStyle, maxWidth: '22rem', marginTop: '1rem' }}
           submitTestId="rec-set-threshold"
           footer={
             <Button
@@ -446,14 +452,14 @@ export function RecommendationSection({
                 })
               }
             >
-              {t("recClearButton")}
+              {t('recClearButton')}
             </Button>
           }
         >
           <label htmlFor="rec-threshold">
-            {t("recThresholdLabel")}{" "}
-            <span style={{ color: "var(--ink-secondary)" }}>
-              {t("recThresholdCurrent", {
+            {t('recThresholdLabel')}{' '}
+            <span style={{ color: 'var(--ink-secondary)' }}>
+              {t('recThresholdCurrent', {
                 amount: formatMoney(
                   opportunity.targetPremiumThreshold,
                   language,
@@ -472,7 +478,7 @@ export function RecommendationSection({
             aria-invalid={Boolean(fieldErrorsByName.targetPremiumThreshold)}
             aria-describedby={
               fieldErrorsByName.targetPremiumThreshold
-                ? "rec-threshold-error"
+                ? 'rec-threshold-error'
                 : undefined
             }
           />
@@ -494,40 +500,38 @@ export function RecommendationSection({
         /* `aria-busy` says the pane is still loading to a screen reader and to `settleLive`: a bare
            sentence did neither, so an act judged this pane before its record had arrived. */
         <p aria-busy="true" data-testid="recommendation-loading">
-          {t("commonLoading")}
+          {t('commonLoading')}
         </p>
       ) : rec === null ? (
         canDraft ? (
-          <div style={{ marginTop: "1rem", maxWidth: "40rem" }}>
-            <strong>{t("recDraftHeading")}</strong>
+          <div style={{ marginTop: '1rem', maxWidth: '40rem' }}>
+            <strong>{t('recDraftHeading')}</strong>
             <div style={quoteFieldStyle}>
-              <label htmlFor="rec-quote">{t("recQuoteLabel")}</label>
+              <label htmlFor="rec-quote">{t('recQuoteLabel')}</label>
               <Select
                 id="rec-quote"
                 value={quotationId}
                 onChange={(e) => setQuotationId(e.target.value)}
-                aria-invalid={Boolean(
-                  fieldErrorsByName.recommendedQuotationId,
-                )}
+                aria-invalid={Boolean(fieldErrorsByName.recommendedQuotationId)}
                 aria-describedby={
                   fieldErrorsByName.recommendedQuotationId
-                    ? "rec-quote-error"
+                    ? 'rec-quote-error'
                     : undefined
                 }
               >
-                <option value="">{t("recSelectQuoteOption")}</option>
+                <option value="">{t('recSelectQuoteOption')}</option>
                 {currentQuotes.map(({ chain, quote: q }) => (
                   <option key={q.id} value={q.id}>
                     {insurerDisplayName(q.insurer, language)}
-                    {" — "}
+                    {' — '}
                     {lineDisplayName(chain, language)}
-                    {" — "}
+                    {' — '}
                     {formatMoney(q.premium, language, q.currency)}
                     {q.commissionRatePercent
-                      ? t("recCommissionSuffix", {
+                      ? t('recCommissionSuffix', {
                           percent: q.commissionRatePercent,
                         })
-                      : ""}
+                      : ''}
                   </option>
                 ))}
               </Select>
@@ -538,14 +542,14 @@ export function RecommendationSection({
               ) : null}
               {currentQuotes.length === 0 ? (
                 <span
-                  style={{ color: "var(--ink-secondary)", fontSize: "0.85rem" }}
+                  style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}
                 >
-                  {t("recNoCurrentQuotes")}
+                  {t('recNoCurrentQuotes')}
                 </span>
               ) : null}
             </div>
             <div style={quoteFieldStyle}>
-              <label htmlFor="rec-rationale">{t("recRationaleLabel")}</label>
+              <label htmlFor="rec-rationale">{t('recRationaleLabel')}</label>
               <textarea
                 id="rec-rationale"
                 value={rationale}
@@ -554,7 +558,9 @@ export function RecommendationSection({
                 onChange={(e) => setRationale(e.target.value)}
                 aria-invalid={Boolean(fieldErrorsByName.rationale)}
                 aria-describedby={
-                  fieldErrorsByName.rationale ? "rec-rationale-error" : undefined
+                  fieldErrorsByName.rationale
+                    ? 'rec-rationale-error'
+                    : undefined
                 }
               />
               {fieldErrorsByName.rationale ? (
@@ -593,7 +599,9 @@ export function RecommendationSection({
                       }))
                     }
                     testId={`rec-reason-${key}`}
-                    invalid={Boolean(fieldErrorsByName[`rationaleFactors.${key}`])}
+                    invalid={Boolean(
+                      fieldErrorsByName[`rationaleFactors.${key}`],
+                    )}
                     describedBy={
                       fieldErrorsByName[`rationaleFactors.${key}`]
                         ? `rec-f-${key}-error`
@@ -667,14 +675,14 @@ export function RecommendationSection({
                 style={checkBlockedReasonStyle}
                 data-rec-blocked="rationale"
               >
-                {t("errRecommendationRationaleTooShort")}
+                {t('errRecommendationRationaleTooShort')}
               </p>
             ) : null}
             <button
               type="button"
               disabled={busy || draftBlocked}
-              aria-describedby={draftBlocked ? "rec-draft-blocked" : undefined}
-              style={{ ...buttonStyle, width: "auto" }}
+              aria-describedby={draftBlocked ? 'rec-draft-blocked' : undefined}
+              style={{ ...buttonStyle, width: 'auto' }}
               onClick={() =>
                 void run(() =>
                   draftRecommendation({
@@ -686,16 +694,16 @@ export function RecommendationSection({
                 )
               }
             >
-              {busy ? t("recDraftingButton") : t("recDraftButton")}
+              {busy ? t('recDraftingButton') : t('recDraftButton')}
             </button>
           </div>
         ) : (
-          <p style={{ color: "var(--ink-secondary)", marginTop: "1rem" }}>
-            {t("recNoneYet")}
+          <p style={{ color: 'var(--ink-secondary)', marginTop: '1rem' }}>
+            {t('recNoneYet')}
           </p>
         )
       ) : (
-        <div style={{ ...quoteChainCardStyle, marginTop: "1rem" }}>
+        <div style={{ ...quoteChainCardStyle, marginTop: '1rem' }}>
           {/*
             🔴 OWNER DECISION 173 ROW 23 — «التوصية», the third of her three surfaces.
             Owner decision 124's stamp, frozen at creation. ⚠️ ON THE CARD rather than in the
@@ -705,43 +713,45 @@ export function RecommendationSection({
           <IssuedFromBranch branch={rec.issuedFromBranch} />
           <div
             style={{
-              display: "flex",
-              justifyContent: "space-between",
-              gap: "1rem",
-              flexWrap: "wrap",
+              display: 'flex',
+              justifyContent: 'space-between',
+              gap: '1rem',
+              flexWrap: 'wrap',
             }}
           >
-            <strong>{insurerDisplayName(rec.recommendedQuotation.insurer, language)}</strong>
+            <strong>
+              {insurerDisplayName(rec.recommendedQuotation.insurer, language)}
+            </strong>
             <DeactivatedInsurerBadge
               isActive={rec.recommendedQuotation.insurer.isActive}
             />
             <span style={rfqBadgeStyle}>
               {rec.discard
-                ? t("discardedBadge")
+                ? t('discardedBadge')
                 : rec.sentToClientAt
-                  ? t("recSentToClientBadge")
+                  ? t('recSentToClientBadge')
                   : rec.blockedFromSend.length === 0
-                    ? t("recReadyToSendBadge")
-                    : t("recBlockedBadge")}
+                    ? t('recReadyToSendBadge')
+                    : t('recBlockedBadge')}
             </span>
           </div>
-          <p style={{ margin: "0.4rem 0" }} data-recommendation-line="">
+          <p style={{ margin: '0.4rem 0' }} data-recommendation-line="">
             {/* THE FINAL WALK §ب-٧ — the line in Arabic where the api knows one.
                 `lineDisplayName` is the one helper (message 45 §2); ⛔ never `.insuranceLine`
                 raw, which is what `check:bilingual-names` matches. */}
-            {lineDisplayName(rec.recommendedQuotation, language)} ·{" "}
+            {lineDisplayName(rec.recommendedQuotation, language)} ·{' '}
             {formatMoney(
               rec.recommendedQuotation.premium,
               language,
               rec.recommendedQuotation.currency,
             )}
             {rec.recommendedQuotation.commissionRatePercent
-              ? t("recCommissionSuffix", {
+              ? t('recCommissionSuffix', {
                   percent: rec.recommendedQuotation.commissionRatePercent,
                 })
-              : ""}
+              : ''}
           </p>
-          <p style={{ whiteSpace: "pre-wrap", margin: "0.4rem 0" }}>
+          <p style={{ whiteSpace: 'pre-wrap', margin: '0.4rem 0' }}>
             {rec.rationale}
           </p>
           {/*
@@ -757,11 +767,11 @@ export function RecommendationSection({
             branch, which is a real state (an employee with no branch on their row).
           */}
           <IssuedFromBranch branch={rec.issuedFromBranch} />
-          <dl style={{ margin: "0.4rem 0" }}>
+          <dl style={{ margin: '0.4rem 0' }}>
             {RATIONALE_FACTOR_FIELDS.map(({ key }) => (
-              <div key={key} style={{ marginBottom: "0.3rem" }}>
+              <div key={key} style={{ marginBottom: '0.3rem' }}>
                 <dt
-                  style={{ fontWeight: 600, fontSize: "0.8rem", opacity: 0.7 }}
+                  style={{ fontWeight: 600, fontSize: '0.8rem', opacity: 0.7 }}
                 >
                   {t(FACTOR_LABEL_KEY[key])}
                 </dt>
@@ -788,13 +798,13 @@ export function RecommendationSection({
             ))}
           </dl>
 
-          <p style={{ margin: "0.4rem 0" }}>
-            {t("recApprovalLabel")}{" "}
+          <p style={{ margin: '0.4rem 0' }}>
+            {t('recApprovalLabel')}{' '}
             {!rec.approvalRequired
-              ? t("recApprovalNotRequired")
+              ? t('recApprovalNotRequired')
               : rec.approvedByUserId
-                ? t("recApprovalApproved")
-                : t("recApprovalRequiredAwaiting")}
+                ? t('recApprovalApproved')
+                : t('recApprovalRequiredAwaiting')}
             {/*
               Part 4 step 5. The line reads "Approved" whether a second person agreed with the advice or
               the drafter approved her own, so without this it cannot distinguish them — on the advice the
@@ -805,21 +815,21 @@ export function RecommendationSection({
               testId={`combined-duty-recommendation-${rec.id}`}
             />
           </p>
-          <p style={{ margin: "0.4rem 0" }}>
-            {t("recCoiLabel")}{" "}
+          <p style={{ margin: '0.4rem 0' }}>
+            {t('recCoiLabel')}{' '}
             {!rec.conflictOfInterestFlagged
-              ? t("recCoiNone")
+              ? t('recCoiNone')
               : rec.conflictOfInterestDisclosure
-                ? t("recCoiDisclosed")
-                : t("recCoiFlagged", {
-                    percent: rec.coiCommissionDiffPercent ?? "",
+                ? t('recCoiDisclosed')
+                : t('recCoiFlagged', {
+                    percent: rec.coiCommissionDiffPercent ?? '',
                   })}
           </p>
 
           {rec.blockedFromSend.length > 0 ? (
             <ul
               data-rec-blocked-list
-              style={{ color: "var(--danger-ink)", margin: "0.4rem 0" }}
+              style={{ color: 'var(--danger-ink)', margin: '0.4rem 0' }}
             >
               {/*
                 🔴 OWNER DECISION 178/180 — THE REASONS READ IN ARABIC NOW.
@@ -838,10 +848,10 @@ export function RecommendationSection({
 
           <div
             style={{
-              display: "flex",
-              gap: "0.6rem",
-              flexWrap: "wrap",
-              marginTop: "0.6rem",
+              display: 'flex',
+              gap: '0.6rem',
+              flexWrap: 'wrap',
+              marginTop: '0.6rem',
             }}
           >
             {canApprove &&
@@ -868,7 +878,7 @@ export function RecommendationSection({
                     busy ||
                     (needsDeclaration && combinedDutyTooShort(dutyReason))
                   }
-                  style={{ ...buttonStyle, width: "auto" }}
+                  style={{ ...buttonStyle, width: 'auto' }}
                   onClick={() =>
                     void run(() =>
                       approveRecommendation(
@@ -884,7 +894,7 @@ export function RecommendationSection({
                    */
                   data-testid={`recommendation-approve-${rec.id}`}
                 >
-                  {t("recApproveButton")}
+                  {t('recApproveButton')}
                 </button>
               </>
             ) : null}
@@ -896,7 +906,7 @@ export function RecommendationSection({
               <button
                 type="button"
                 disabled={busy}
-                style={{ ...buttonStyle, width: "auto" }}
+                style={{ ...buttonStyle, width: 'auto' }}
                 onClick={() =>
                   void run(async () => {
                     await sendRecommendation(rec.id);
@@ -904,16 +914,16 @@ export function RecommendationSection({
                   })
                 }
               >
-                {t("recSendButton")}
+                {t('recSendButton')}
               </button>
             ) : null}
             {rec.blockedFromSend.length === 0 ? (
               <button
                 type="button"
                 onClick={() => void downloadDocument(rec.id)}
-                style={{ ...buttonStyle, width: "auto" }}
+                style={{ ...buttonStyle, width: 'auto' }}
               >
-                {t("recDownloadReportButton")}
+                {t('recDownloadReportButton')}
               </button>
             ) : null}
             <DiscardControl
@@ -937,18 +947,18 @@ export function RecommendationSection({
           !rec.discard ? (
             /* 🔴 WALK 2 ROW 14 — and the twenty-character floor moves to `minLength`. */
             <ActForm
-              labels={{ disclosureText: t("recCoiDisclosureLabel") }}
+              labels={{ disclosureText: t('recCoiDisclosureLabel') }}
               onValidSubmit={() =>
                 void run(() =>
                   discloseConflictOfInterest(rec.id, disclosureText.trim()),
                 )
               }
-              submitLabel={t("recRecordDisclosureButton")}
+              submitLabel={t('recRecordDisclosureButton')}
               busy={busy}
-              style={{ ...quoteFieldStyle, marginTop: "0.8rem" }}
+              style={{ ...quoteFieldStyle, marginTop: '0.8rem' }}
               submitTestId={`rec-record-disclosure-${rec.id}`}
             >
-              <label htmlFor="rec-coi">{t("recCoiDisclosureLabel")}</label>
+              <label htmlFor="rec-coi">{t('recCoiDisclosureLabel')}</label>
               <textarea
                 id="rec-coi"
                 name="disclosureText"
@@ -963,11 +973,11 @@ export function RecommendationSection({
                 value={disclosureText}
                 rows={3}
                 maxLength={8000}
-                placeholder={t("recCoiDisclosurePlaceholder")}
+                placeholder={t('recCoiDisclosurePlaceholder')}
                 onChange={(e) => setDisclosureText(e.target.value)}
                 aria-invalid={Boolean(fieldErrorsByName.disclosureText)}
                 aria-describedby={
-                  fieldErrorsByName.disclosureText ? "rec-coi-error" : undefined
+                  fieldErrorsByName.disclosureText ? 'rec-coi-error' : undefined
                 }
               />
               {fieldErrorsByName.disclosureText ? (
@@ -981,13 +991,13 @@ export function RecommendationSection({
           {rec.conflictOfInterestDisclosure ? (
             <p
               style={{
-                whiteSpace: "pre-wrap",
-                marginTop: "0.6rem",
+                whiteSpace: 'pre-wrap',
+                marginTop: '0.6rem',
                 opacity: 0.8,
-                fontSize: "0.9rem",
+                fontSize: '0.9rem',
               }}
             >
-              <strong>{t("recDisclosedLabel")}</strong>{" "}
+              <strong>{t('recDisclosedLabel')}</strong>{' '}
               {rec.conflictOfInterestDisclosure.disclosureText}
             </p>
           ) : null}

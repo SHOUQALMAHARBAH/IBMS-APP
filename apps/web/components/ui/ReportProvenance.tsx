@@ -85,7 +85,9 @@ export function ReportProvenance(props: ReportProvenanceProps) {
     case 'generatedAt':
       return (
         <p style={lineStyle} data-testid="report-provenance">
-          {t('provGeneratedAt', { at: formatDateTimeToMinute(props.at, language) })}
+          {t('provGeneratedAt', {
+            at: formatDateTimeToMinute(props.at, language),
+          })}
         </p>
       );
     case 'asOf':

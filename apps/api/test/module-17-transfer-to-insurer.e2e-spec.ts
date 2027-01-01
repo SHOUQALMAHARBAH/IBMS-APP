@@ -825,6 +825,35 @@ describe('the office cancels the paper of a transfer (module 14, owner decision 
     expect(await differences()).toHaveLength(before);
   });
 
+  it('one paid in dollars tells its insurer the dollars, beside the dinars it pays (owner decision 252/3)', async () => {
+    const reference = `${TAG}-USD`;
+    const invoice = await office.invoice();
+    await collected(invoice);
+    await office.done('/insurer-transfers', {
+      instalmentIds: invoice.instalments.map((n) => n.id),
+      transferredOn: jordanDay(),
+      reference,
+      means: 'bank_transfer',
+      currency: 'USD',
+      currencyAmount: '1475.000',
+      exchangeRate: '0.8',
+      rateDate: jordanDay(),
+      rateSource: 'بنك الاختبار',
+    });
+    await office.read('/rfq-gate/transfers');
+    const { items } = (await company()) as unknown as {
+      items: { reference: string; total: string; otherCurrency: object }[];
+    };
+    expect(items.find((t) => t.reference === reference)).toMatchObject({
+      total: '1180.000',
+      otherCurrency: {
+        currency: 'USD',
+        amount: '1475.000',
+        exchangeRate: '0.8',
+      },
+    });
+  });
+
   it('one cancelled before its insurer could read it never reaches it', async () => {
     const link = (insuranceCompanyId: string | null) =>
       rawPrisma.insurer.update({

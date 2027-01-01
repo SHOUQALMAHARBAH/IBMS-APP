@@ -51,6 +51,7 @@ export const voucher = (over: Partial<Voucher> = {}): Voucher => ({
   purpose: 'PREMIUM_RECEIPT',
   occurredOn: '2026-12-20',
   totalAmount: '1180.000',
+  otherCurrency: null,
   means: 'bank_transfer',
   reference: 'BNK-100',
   meansParty: null,
@@ -126,6 +127,7 @@ export const summary: TrustSummary = {
       statementCount: 1,
     },
   ],
+  currencies: [],
   trustBalance: '1180.000',
   holders: [
     { holder: 'CUSTOMER', balance: '0.000', parties: 1, below: 0 },
@@ -183,6 +185,7 @@ export const cheque = (over: Partial<Cheque> = {}): Cheque => ({
   chequeNumber: '700101',
   bankName: 'بنك الأردن',
   amount: '590.000',
+  otherCurrency: null,
   dueDate: '2026-12-30',
   due: 'TODAY',
   holderName: LONG,

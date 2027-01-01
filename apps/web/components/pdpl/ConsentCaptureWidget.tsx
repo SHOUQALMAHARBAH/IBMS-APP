@@ -163,9 +163,7 @@ export function ConsentCaptureWidget({
       setSignedPaper(null);
       await load();
     } catch (err) {
-      setError(
-        actionErrorText(err, t, 'consCaptureFailed'),
-      );
+      setError(actionErrorText(err, t, 'consCaptureFailed'));
     } finally {
       setBusy(false);
     }
@@ -180,9 +178,7 @@ export function ConsentCaptureWidget({
       await confirmConsentWithdrawal(record.id);
       await load();
     } catch (err) {
-      setError(
-        actionErrorText(err, t, 'consWithdrawError'),
-      );
+      setError(actionErrorText(err, t, 'consWithdrawError'));
     } finally {
       setBusy(false);
     }
@@ -225,7 +221,9 @@ export function ConsentCaptureWidget({
         </p>
       ) : null}
       {record === undefined ? (
-        <p style={{ fontSize: '0.85rem', color: 'var(--ink-secondary)' }}>{t('consLoading')}</p>
+        <p style={{ fontSize: '0.85rem', color: 'var(--ink-secondary)' }}>
+          {t('consLoading')}
+        </p>
       ) : record?.isActive ? (
         <div
           style={{

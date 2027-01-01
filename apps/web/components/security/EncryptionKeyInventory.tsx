@@ -101,9 +101,9 @@ export function EncryptionKeyInventory() {
   return (
     <section style={{ marginTop: '2rem' }} data-testid="encryption-keys">
       {/* ⛔ NO <h2> HERE. This block is a tab on `/settings/security` and its tab carries
-        * this exact heading, so drawing it again is decision 153 ruling 1's two copies in
-        * one viewport. The dictionary key is still the tab's label -- it did not become
-        * unused, it moved one level out. */}
+       * this exact heading, so drawing it again is decision 153 ruling 1's two copies in
+       * one viewport. The dictionary key is still the tab's label -- it did not become
+       * unused, it moved one level out. */}
       <p style={{ opacity: 0.75, maxWidth: '46rem' }}>{t('secKeysIntro')}</p>
 
       {loadError && (
@@ -133,8 +133,8 @@ export function EncryptionKeyInventory() {
                   <td style={cell}>{k.keyId}</td>
                   <td style={cell}>
                     {/* The distinction is the whole content: exactly one key is
-                      * active, and a retired one is still held because rows written
-                      * under it must decrypt. */}
+                     * active, and a retired one is still held because rows written
+                     * under it must decrypt. */}
                     {k.active ? t('secKeysActive') : t('secKeysRetired')}
                   </td>
                 </tr>

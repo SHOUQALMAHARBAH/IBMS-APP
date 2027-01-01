@@ -38,9 +38,19 @@ export function Skeleton({
   );
 }
 
-export function SkeletonList({ rows = 4, label }: { rows?: number; label: string }) {
+export function SkeletonList({
+  rows = 4,
+  label,
+}: {
+  rows?: number;
+  label: string;
+}) {
   return (
-    <div role="status" aria-live="polite" style={{ display: 'grid', gap: 'var(--space-3)' }}>
+    <div
+      role="status"
+      aria-live="polite"
+      style={{ display: 'grid', gap: 'var(--space-3)' }}
+    >
       {/* ⚠️ THE BLOCK THIS USED TO INLINE IS NOW `VISUALLY_HIDDEN` IN `a11y.styles.ts`, and it
           moved because a second caller appeared (`KpiTile`'s delta direction). Its header
           records what went wrong on the way: that caller first reached for `className="sr-only"`,

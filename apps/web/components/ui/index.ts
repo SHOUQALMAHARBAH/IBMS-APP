@@ -9,7 +9,12 @@
  * one of these before writing a `style={{ ... }}` that duplicates it — the inline-style count is a
  * ratcheting budget now (`scripts/measurements/inline-styles.py`) and it may only fall.
  */
-export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
+export {
+  Button,
+  type ButtonProps,
+  type ButtonSize,
+  type ButtonVariant,
+} from './Button';
 export { ActionStatus } from './ActionStatus';
 export { Badge, type BadgeTone } from './Badge';
 export { Card, PageHeader } from './Card';
@@ -40,7 +45,11 @@ export { Toast, TOAST_DISMISS_MS } from './Toast';
 
 /* --- the design-system batch (owner decision 183 ruling 5) -------------------------------- */
 export { VISUALLY_HIDDEN } from './a11y.styles';
-export { ConfirmButton, ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
+export {
+  ConfirmButton,
+  ConfirmDialog,
+  type ConfirmDialogProps,
+} from './ConfirmDialog';
 export {
   DateField,
   DateInput,
@@ -48,7 +57,13 @@ export {
   type DateFieldProps,
 } from './DateField';
 export { FormCell, FormGrid, FormSection, type FormSpan } from './FormGrid';
-export { deltaPercent, KpiTile, sparkPaths, type KpiTileProps, type SparkPoint } from './KpiTile';
+export {
+  deltaPercent,
+  KpiTile,
+  sparkPaths,
+  type KpiTileProps,
+  type SparkPoint,
+} from './KpiTile';
 export {
   monthRange,
   PeriodPicker,
@@ -56,7 +71,12 @@ export {
   type PeriodPickerProps,
   type PeriodRange,
 } from './PeriodPicker';
-export { normalizeForSearch, PickList, type PickListProps, type PickOption } from './PickList';
+export {
+  normalizeForSearch,
+  PickList,
+  type PickListProps,
+  type PickOption,
+} from './PickList';
 /* «المسار» — owner decision 166 ruling 7's ONE piece. Message 65 built the strip; this is the rest. */
 export {
   Pipeline,
@@ -68,11 +88,25 @@ export {
   type PipelineRow,
   type PipelineStage,
 } from './Pipeline';
-export { SessionExpiryWarning, type SessionExpiryWarningProps } from './SessionExpiryWarning';
+export {
+  SessionExpiryWarning,
+  type SessionExpiryWarningProps,
+} from './SessionExpiryWarning';
 export { SidePanel, type SidePanelProps } from './SidePanel';
 export { Spinner, type SpinnerProps } from './Spinner';
-export { Stepper, type Step, type StepperProps, type StepState } from './Stepper';
-export { sortByUrgency, WorkQueue, type QueueRow, type QueueTone, type WorkQueueProps } from './WorkQueue';
+export {
+  Stepper,
+  type Step,
+  type StepperProps,
+  type StepState,
+} from './Stepper';
+export {
+  sortByUrgency,
+  WorkQueue,
+  type QueueRow,
+  type QueueTone,
+  type WorkQueueProps,
+} from './WorkQueue';
 
 /* --- the design batch's composition layer ------------------------------------------------- */
 export { AuthFrame } from './AuthFrame';
@@ -81,6 +115,13 @@ export { BrandPitch } from './BrandPitch';
 export { BarList, Ring, SegmentedBar, type ChartSlot } from './Figures';
 export { Icon, IconBadge, IconLabel, type IconName } from './Icon';
 export { IconField } from './IconField';
-export { DetailPanel, DetailSection, FilterBar, KeyValue, Note, TimelineLog } from './Panels';
+export {
+  DetailPanel,
+  DetailSection,
+  FilterBar,
+  KeyValue,
+  Note,
+  TimelineLog,
+} from './Panels';
 export { Tile, Tiles } from './Tiles';
 export { OpenableCard } from './OpenableCard';

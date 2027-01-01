@@ -1,7 +1,10 @@
 'use client';
 
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
-import { getSecurityConfig, type SecurityConfig } from '../../lib/auth/auth-api';
+import {
+  getSecurityConfig,
+  type SecurityConfig,
+} from '../../lib/auth/auth-api';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { hasPermission } from '../../lib/auth/permissions';
@@ -189,9 +192,9 @@ export function OfficeSecurityConfiguration() {
   return (
     <section style={{ marginTop: '2rem' }} data-testid="office-security-config">
       {/* ⛔ NO <h2> HERE. This block is a tab on `/settings/security` and its tab carries
-        * this exact heading, so drawing it again is decision 153 ruling 1's two copies in
-        * one viewport. The dictionary key is still the tab's label -- it did not become
-        * unused, it moved one level out. */}
+       * this exact heading, so drawing it again is decision 153 ruling 1's two copies in
+       * one viewport. The dictionary key is still the tab's label -- it did not become
+       * unused, it moved one level out. */}
 
       {loadError && (
         <p role="alert" style={errorStyle}>
@@ -209,11 +212,14 @@ export function OfficeSecurityConfiguration() {
             <div key={field} style={row} data-security-config-field={field}>
               <dt style={labelStyle}>{t(label)}</dt>
               {/*
-                * The number NEVER renders bare and never renders our column name: the unit is part
-                * of the value, selected by CLDR category so Arabic noun agreement follows the
-                * figure rather than being frozen at one form.
-                */}
-              <dd style={{ ...valueStyle, margin: 0 }} data-security-config-value={field}>
+               * The number NEVER renders bare and never renders our column name: the unit is part
+               * of the value, selected by CLDR category so Arabic noun agreement follows the
+               * figure rather than being frozen at one form.
+               */}
+              <dd
+                style={{ ...valueStyle, margin: 0 }}
+                data-security-config-value={field}
+              >
                 {tPlural(unit, config[field])}
               </dd>
               <dd style={meaningStyle}>{t(meaning)}</dd>

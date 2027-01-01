@@ -7,15 +7,7 @@ import {
   readExtendedDeadlines,
   type ExtendedDeadline,
 } from '../../lib/calendar/working-calendar-api';
-import {
-  EmptyState,
-  ErrorState,
-  SkeletonList,
-  Table,
-  Td,
-  Th,
-  Tr,
-} from '../ui';
+import { EmptyState, ErrorState, SkeletonList, Table, Td, Th, Tr } from '../ui';
 import { quietLineStyle } from '../ui/design-system.styles';
 import { formatDate } from '../../lib/i18n/format';
 import { auditTypeWord } from '../../lib/audit-trail/record-entity-types';

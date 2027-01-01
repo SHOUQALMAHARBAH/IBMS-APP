@@ -43,15 +43,22 @@ export function ThemeToggle() {
   const systemIsDark =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-  const effective = preference === 'system' ? (systemIsDark ? 'dark' : 'light') : preference;
+  const effective =
+    preference === 'system' ? (systemIsDark ? 'dark' : 'light') : preference;
 
   return (
-    <div role="group" aria-label={t('themeLabel')} style={{ display: 'flex', gap: 'var(--space-1)' }}>
+    <div
+      role="group"
+      aria-label={t('themeLabel')}
+      style={{ display: 'flex', gap: 'var(--space-1)' }}
+    >
       <button
         type="button"
         aria-pressed={effective === 'light'}
         onClick={() => setThemePreference('light')}
-        style={effective === 'light' ? navbarToggleActiveStyle : navbarToggleStyle}
+        style={
+          effective === 'light' ? navbarToggleActiveStyle : navbarToggleStyle
+        }
       >
         {t('themeLight')}
       </button>
@@ -59,7 +66,9 @@ export function ThemeToggle() {
         type="button"
         aria-pressed={effective === 'dark'}
         onClick={() => setThemePreference('dark')}
-        style={effective === 'dark' ? navbarToggleActiveStyle : navbarToggleStyle}
+        style={
+          effective === 'dark' ? navbarToggleActiveStyle : navbarToggleStyle
+        }
       >
         {t('themeDark')}
       </button>

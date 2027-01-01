@@ -120,7 +120,9 @@ export function OfficerPanel({
       } else if (panel.kind === 'end') {
         onSaved(await endPrivacyOfficer(panel.officer.id, endedOn));
       } else {
-        onSaved(await savePrivacyOfficer(draft, { contract, unitNotice }, existing));
+        onSaved(
+          await savePrivacyOfficer(draft, { contract, unitNotice }, existing),
+        );
       }
     } catch (err) {
       setError(actionErrorText(err, t, 'm16oActionError'));
@@ -168,7 +170,8 @@ export function OfficerPanel({
   );
 
   const date = (
-    name: 'startedOn' | 'contractSignedOn' | 'contractEndsOn' | 'unitNotifiedOn',
+    name:
+      'startedOn' | 'contractSignedOn' | 'contractEndsOn' | 'unitNotifiedOn',
     options: { required?: boolean; future?: boolean } = {},
   ) => (
     <DateField
@@ -178,7 +181,9 @@ export function OfficerPanel({
       onChange={(next) => set({ [name]: next })}
       notFuture={!options.future}
       min={
-        name === 'contractEndsOn' ? draft.contractSignedOn || undefined : undefined
+        name === 'contractEndsOn'
+          ? draft.contractSignedOn || undefined
+          : undefined
       }
       required={options.required}
       testId={`os-officer-${name}`}
@@ -194,7 +199,9 @@ export function OfficerPanel({
       case 'end':
         return t('m16oOfficerEnd');
       case 'condition':
-        return t('m16oCondPanel', { الشرط: t(CONDITION_LABEL[panel.condition]) });
+        return t('m16oCondPanel', {
+          الشرط: t(CONDITION_LABEL[panel.condition]),
+        });
     }
   }
 

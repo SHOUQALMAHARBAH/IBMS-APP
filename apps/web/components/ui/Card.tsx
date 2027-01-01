@@ -63,23 +63,43 @@ export function Card({
         >
           <div style={{ minWidth: 0 }}>
             {title ? (
-              <h3 style={{ fontSize: 'var(--text-md)', fontWeight: 'var(--weight-semibold)' as CSSProperties['fontWeight'] }}>
+              <h3
+                style={{
+                  fontSize: 'var(--text-md)',
+                  fontWeight:
+                    'var(--weight-semibold)' as CSSProperties['fontWeight'],
+                }}
+              >
                 {title}
               </h3>
             ) : null}
             {description ? (
-              <p style={{ marginTop: 'var(--space-1)', fontSize: 'var(--text-sm)', color: 'var(--ink-secondary)' }}>
+              <p
+                style={{
+                  marginTop: 'var(--space-1)',
+                  fontSize: 'var(--text-sm)',
+                  color: 'var(--ink-secondary)',
+                }}
+              >
                 {description}
               </p>
             ) : null}
           </div>
-          {actions ? <div style={{ display: 'flex', gap: 'var(--space-2)', flexShrink: 0 }}>{actions}</div> : null}
+          {actions ? (
+            <div
+              style={{ display: 'flex', gap: 'var(--space-2)', flexShrink: 0 }}
+            >
+              {actions}
+            </div>
+          ) : null}
         </header>
       ) : null}
       {children ? (
         <div
           style={
-            padded ? { padding: 'var(--space-5)', ...contentStyle } : contentStyle
+            padded
+              ? { padding: 'var(--space-5)', ...contentStyle }
+              : contentStyle
           }
         >
           {children}

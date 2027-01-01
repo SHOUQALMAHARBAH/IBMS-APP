@@ -61,6 +61,7 @@ import {
   type InvoiceView,
 } from './finance.config';
 import { movedMoney, type MovedMoney } from './instalments';
+import { OtherCurrencyService } from './other-currency.service';
 import { isClosedShort, paidDirectOf, remittedOf } from './insurer-share';
 
 /** What one transfer to an insurer wrote. */
@@ -177,6 +178,7 @@ export class CollectionService {
     private readonly deadlines: MoneyDeadlineService,
     private readonly commission: CommissionAccrualService,
     private readonly premiumsToOffice: PremiumToOfficeRepository,
+    private readonly currencies: OtherCurrencyService,
   ) {}
 
   /**
@@ -887,6 +889,12 @@ export class CollectionService {
         reference: dto.reference,
         means: dto.means,
         paymentChannelId: dto.paymentChannelId,
+        currency: dto.currency,
+        currencyAmount: dto.currencyAmount,
+        exchangeRate: dto.exchangeRate,
+        rateDate: dto.rateDate,
+        rateSource: dto.rateSource,
+        exchangeDifferenceSeen: dto.exchangeDifferenceSeen,
       },
       actor,
     );
@@ -935,8 +943,16 @@ export class CollectionService {
       });
     }
 
+    const other = await this.currencies.read(dto);
     const write = () =>
       this.invoices.recordInsurerTransfer({
+        other,
+        assertDifferenceSeen: (settles) =>
+          this.currencies.assertDifferenceSeen(
+            other,
+            settles,
+            dto.exchangeDifferenceSeen,
+          ),
         instalmentIds,
         transferredOn,
         reference: dto.reference,
@@ -948,7 +964,7 @@ export class CollectionService {
               this.assertRemittanceChannelUsable(
                 channel,
                 insurerId,
-                MONEY_CURRENCY,
+                other?.currency ?? MONEY_CURRENCY,
               )
           : undefined,
       });

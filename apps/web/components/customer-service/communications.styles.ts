@@ -37,5 +37,9 @@ export const commActionRowStyle: CSSProperties = {
  * ⛔ NOT `Note`, whose tones are `info | warning | neutral` — it has no `success`, so the allowed
  * half would have had to borrow a tone that says something else.
  */
-export const consentAllowedStyle: CSSProperties = { color: 'var(--success-ink)' };
-export const consentBlockedStyle: CSSProperties = { color: 'var(--warning-ink)' };
+export const consentAllowedStyle: CSSProperties = {
+  color: 'var(--success-ink)',
+};
+export const consentBlockedStyle: CSSProperties = {
+  color: 'var(--warning-ink)',
+};

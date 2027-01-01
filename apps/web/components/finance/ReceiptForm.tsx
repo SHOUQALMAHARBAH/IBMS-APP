@@ -8,23 +8,19 @@ import {
   type InvoiceInstalment,
 } from '../../lib/finance/invoice-api';
 import { fromFils, inDinars, toFils } from '../../lib/finance/instalments';
-import {
-  listCurrencies,
-  type BankRow,
-} from '../../lib/provider/office-registration-api';
 import { formatDate, formatMoney } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { announceArrival } from '../../lib/navigation/arrival';
 import { ActForm } from '../ui/ActForm';
-import { Button } from '../ui/Button';
 import { DateField } from '../ui/DateField';
 import { Field, TextInput, todayForDateInput } from '../ui/Field';
 import { Select } from '../ui/Select';
 import { ApiError } from '../../lib/auth/api-client';
 import { CheckRow } from '../employee/staff-form';
 import { Note } from '../ui/Panels';
-import { financeFormStyle, otherCurrencyStyle } from './invoice.styles';
+import { financeFormStyle } from './invoice.styles';
 import { MeansFields, useMeansFields, useMeansLabels } from './MeansFields';
+import { OtherCurrencyFields, useOtherCurrency } from './OtherCurrency';
 import { REPEATED_RECEIPT } from './money-act';
 import {
   asksBarredDeclaration,
@@ -72,12 +68,7 @@ export function ReceiptForm({
   const [chosenId, setChosenId] = useState('');
   const [amount, setAmount] = useState('');
   const [receivedOn, setReceivedOn] = useState(() => todayForDateInput());
-  const [currencies, setCurrencies] = useState<BankRow[] | null>(null);
-  const [foreign, setForeign] = useState(false);
-  const [currency, setCurrency] = useState('');
-  const [rate, setRate] = useState('');
-  const [rateDate, setRateDate] = useState('');
-  const [rateSource, setRateSource] = useState('');
+  const other = useOtherCurrency();
   const means = useMeansFields('in');
   const meansLabels = useMeansLabels(means);
   const [repeated, setRepeated] = useState(false);
@@ -88,17 +79,7 @@ export function ReceiptForm({
   const instalment = owed.find((n) => n.id === chosenId) ?? owed[0];
   const money = (value: string) =>
     formatMoney(value, language, invoice.currency);
-  const equals = foreign ? inDinars(amount, rate) : null;
-
-  async function openForeign() {
-    setForeign(true);
-    if (currencies !== null) return;
-    await run(async () => {
-      setCurrencies(
-        (await listCurrencies()).filter((c) => c.code !== invoice.currency),
-      );
-    }, t('m7PayCurrenciesFailed'));
-  }
+  const equals = other.open ? inDinars(amount, other.rate) : null;
 
   return (
     <ActForm
@@ -106,10 +87,7 @@ export function ReceiptForm({
         amount: t('financeInstalmentAmountLabel'),
         ...meansLabels,
         receivedOn: t('m7PayReceivedOn'),
-        currency: t('m7PayCurrency'),
-        exchangeRate: t('m7PayRate'),
-        rateDate: t('m7PayRateDay'),
-        rateSource: t('m7PayRateSource'),
+        ...other.labels,
       }}
       onValidSubmit={() =>
         void run(
@@ -126,13 +104,8 @@ export function ReceiptForm({
                 ...(receivedOn === todayForDateInput()
                   ? {}
                   : { receivedAt: receivedOn }),
-                ...(foreign
-                  ? {
-                      currency,
-                      exchangeRate: rate.trim(),
-                      rateDate,
-                      rateSource: rateSource.trim(),
-                    }
+                ...(other.open
+                  ? { currency: other.currency, ...other.rateInput() }
                   : {}),
                 ...(repeated && another ? { anotherPayment: true } : {}),
                 ...(barred ? declaration.input() : {}),
@@ -227,72 +200,7 @@ export function ReceiptForm({
           />
         )}
       </Field>
-      {foreign ? (
-        <>
-          <Field label={t('m7PayCurrency')} name="currency" required>
-            {(fieldProps) => (
-              <Select
-                {...fieldProps}
-                name="currency"
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
-                required
-                data-receipt-currency
-              >
-                <option value="">{t('m10ChooseOne')}</option>
-                {(currencies ?? []).map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {language === 'AR' ? c.nameAr : c.nameEn}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <Field label={t('m7PayRate')} name="exchangeRate" required>
-            {(fieldProps) => (
-              <TextInput
-                {...fieldProps}
-                name="exchangeRate"
-                value={rate}
-                onChange={(e) => setRate(e.target.value)}
-                inputMode="decimal"
-                required
-              />
-            )}
-          </Field>
-          <DateField
-            label={t('m7PayRateDay')}
-            name="rateDate"
-            value={rateDate}
-            onChange={setRateDate}
-            notFuture
-            required
-          />
-          <Field label={t('m7PayRateSource')} name="rateSource" required>
-            {(fieldProps) => (
-              <TextInput
-                {...fieldProps}
-                name="rateSource"
-                value={rateSource}
-                onChange={(e) => setRateSource(e.target.value)}
-                dir="auto"
-                required
-              />
-            )}
-          </Field>
-        </>
-      ) : null}
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        style={otherCurrencyStyle}
-        disabled={busy}
-        data-receipt-foreign={String(foreign)}
-        onClick={() => (foreign ? setForeign(false) : void openForeign())}
-      >
-        {t(foreign ? 'm7PayDinar' : 'm7PayOther')}
-      </Button>
+      <OtherCurrencyFields state={other} ownAmount={false} busy={busy} />
       <DateField
         label={t('m7PayReceivedOn')}
         name="receivedOn"

@@ -130,9 +130,13 @@ export function LeadStaleThresholdSection({
       ) : (
         <Form
           labels={{ days: t('leadsStaleSettingLabel') }}
-          onValidSubmit={(e) => void submit(e)}>
+          onValidSubmit={(e) => void submit(e)}
+        >
           <Field
- name="days" label={t('leadsStaleSettingLabel')} error={errors.fieldError('days')}>
+            name="days"
+            label={t('leadsStaleSettingLabel')}
+            error={errors.fieldError('days')}
+          >
             {(props) => (
               <TextInput
                 {...props}
@@ -149,9 +153,16 @@ export function LeadStaleThresholdSection({
             )}
           </Field>
           {errors.fieldError('days') ? (
-            <FieldError id="lead-stale-days-error">{errors.fieldError('days')}</FieldError>
+            <FieldError id="lead-stale-days-error">
+              {errors.fieldError('days')}
+            </FieldError>
           ) : null}
-          <Button type="submit" variant="primary" disabled={busy} data-lead-stale-save="">
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={busy}
+            data-lead-stale-save=""
+          >
             {busy ? t('commonLoading') : t('commonSave')}
           </Button>
           {saved ? (

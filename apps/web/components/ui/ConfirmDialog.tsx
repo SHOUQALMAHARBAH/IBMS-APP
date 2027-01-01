@@ -175,27 +175,24 @@ export function ConfirmDialog({
         data-testid={testId}
         {...dataAttributes}
       >
-        <h2
-          id={headingId}
-          style={dialogHeading}
-        >
+        <h2 id={headingId} style={dialogHeading}>
           {heading}
         </h2>
         <div id={bodyId} style={dialogBody}>
           <div style={dialogBodyText}>{body}</div>
           {irreversibleNote ? (
-            <p
-              data-irreversible="true"
-              style={dialogIrreversible}
-            >
+            <p data-irreversible="true" style={dialogIrreversible}>
               {irreversibleNote}
             </p>
           ) : null}
         </div>
-        <div
-          style={dialogActions}
-        >
-          <Button ref={cancelButton} variant="secondary" onClick={cancel} disabled={busy}>
+        <div style={dialogActions}>
+          <Button
+            ref={cancelButton}
+            variant="secondary"
+            onClick={cancel}
+            disabled={busy}
+          >
             {cancelLabel}
           </Button>
           {alternativeLabel && onAlternative ? (

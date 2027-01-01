@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import { RefundService } from './refund.service';
+import { OtherCurrencyService } from './other-currency.service';
 import type { RefundMoneyRepository } from '../../repositories/refund-money.repository';
 import type { UnpaidPremiumRepository } from '../../repositories/unpaid-premium.repository';
 import type { PaperService } from '../paper/paper.service';
@@ -89,6 +90,7 @@ function makeDeps(refund: unknown = refundFixture()) {
     audit as unknown as AuditService,
     {} as unknown as MoneyDeclarationService,
     {} as unknown as InvoiceRepository,
+    new OtherCurrencyService({} as unknown as InvoiceRepository),
   );
   return { service, refunds, audit };
 }

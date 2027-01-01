@@ -72,7 +72,9 @@ export const decisionRowStyle: CSSProperties = {
 export const reasonBoxStyle: CSSProperties = { minWidth: '18rem' };
 
 /** Said to a reader who may read this queue and not decide on it. */
-export const complianceOnlyStyle: CSSProperties = { color: 'var(--ink-secondary)' };
+export const complianceOnlyStyle: CSSProperties = {
+  color: 'var(--ink-secondary)',
+};
 
 /**
  * «The local sanctions list is not synced» — the alert that retracts the screen's own intro.

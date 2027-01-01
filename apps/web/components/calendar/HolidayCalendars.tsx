@@ -244,18 +244,20 @@ export function HolidayCalendars({
       ) : null}
 
       {/*
-        * ⚠️ AN EMPTY CALENDAR IS A WARNING, NOT AN EMPTY STATE. With no holiday on file every
-        * BUSINESS_DAYS deadline is computed as though the office worked through every feast —
-        * so the dates are WRONG in the direction that reports an office late when it is not.
-        * «There are none» would describe the table and say nothing about the arithmetic.
-        */}
+       * ⚠️ AN EMPTY CALENDAR IS A WARNING, NOT AN EMPTY STATE. With no holiday on file every
+       * BUSINESS_DAYS deadline is computed as though the office worked through every feast —
+       * so the dates are WRONG in the direction that reports an office late when it is not.
+       * «There are none» would describe the table and say nothing about the arithmetic.
+       */}
       {which === 'office' && owed !== null && owed.holidays.length === 0 ? (
         <Note tone="warning" data-testid="office-holidays-empty-warning">
           {t('slapHolidaysEmptyWarning')}
         </Note>
       ) : null}
 
-      {which === 'office' && owed !== null && owed.missingOccasions.length > 0 ? (
+      {which === 'office' &&
+      owed !== null &&
+      owed.missingOccasions.length > 0 ? (
         <div data-testid="office-holiday-year-owes">
           <p style={quietLineStyle}>
             <strong>{t('slapHolidayYearOwes')}</strong>

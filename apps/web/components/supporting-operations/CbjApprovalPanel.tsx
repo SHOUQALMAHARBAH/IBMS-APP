@@ -108,9 +108,7 @@ export function CbjApprovalPanel({
       await action();
       onChanged();
     } catch (err) {
-      setError(
-        actionErrorText(err, t, 'cbjApprovalGenericError'),
-      );
+      setError(actionErrorText(err, t, 'cbjApprovalGenericError'));
     } finally {
       setBusy(false);
     }
@@ -184,7 +182,7 @@ export function CbjApprovalPanel({
 
       {canUpdate ? (
         <div data-cbj-approval-form="" style={sfApprovalFormStyle}>
-        {/*
+          {/*
           🔴 WALK 2 ROW 14 — a raw silent submit; the status picker states its own
           `required` now, so an unchosen one earns its sentence with focus on it.
 
@@ -192,49 +190,49 @@ export function CbjApprovalPanel({
           have the withdrawal refuse an unchosen status before running, and a form inside a form
           is invalid markup the parser silently drops.
         */}
-        <ActForm
-          labels={{ status: t('cbjApprovalStatusLabel') }}
-          onValidSubmit={() =>
-            void run(() =>
-              setCbjApproval(employeeId, {
-                status: status as CbjApprovalStatus,
-                // '' is sent as null, which is "no date on record" — the honest value, and the
-                // only one the CHECK accepts beside a real day.
-                approvalDate: approvalDate === '' ? null : approvalDate,
-              }),
-            )
-          }
-          submitLabel={t('cbjApprovalSave')}
-          busy={busy}
-          style={sfApprovalFieldsStyle}
-          submitTestId={`cbj-approval-save-${employeeId}`}
-        >
-          <label style={sfApprovalFieldStyle}>
-            {t('cbjApprovalStatusLabel')}
-            <Select
-              aria-label={t('cbjApprovalStatusLabel')}
-              name="status"
-              required
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-            >
-              <option value="">—</option>
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {t(ENUM_LABEL.CbjApprovalStatus[s])}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <label style={sfApprovalFieldStyle}>
-            {t('cbjApprovalDateLabel')}
-            <DateInput
-              aria-label={t('cbjApprovalDateLabel')}
-              value={approvalDate}
-              onChange={(e) => setApprovalDate(e.target.value)}
-            />
-          </label>
-        </ActForm>
+          <ActForm
+            labels={{ status: t('cbjApprovalStatusLabel') }}
+            onValidSubmit={() =>
+              void run(() =>
+                setCbjApproval(employeeId, {
+                  status: status as CbjApprovalStatus,
+                  // '' is sent as null, which is "no date on record" — the honest value, and the
+                  // only one the CHECK accepts beside a real day.
+                  approvalDate: approvalDate === '' ? null : approvalDate,
+                }),
+              )
+            }
+            submitLabel={t('cbjApprovalSave')}
+            busy={busy}
+            style={sfApprovalFieldsStyle}
+            submitTestId={`cbj-approval-save-${employeeId}`}
+          >
+            <label style={sfApprovalFieldStyle}>
+              {t('cbjApprovalStatusLabel')}
+              <Select
+                aria-label={t('cbjApprovalStatusLabel')}
+                name="status"
+                required
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+              >
+                <option value="">—</option>
+                {STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {t(ENUM_LABEL.CbjApprovalStatus[s])}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <label style={sfApprovalFieldStyle}>
+              {t('cbjApprovalDateLabel')}
+              <DateInput
+                aria-label={t('cbjApprovalDateLabel')}
+                value={approvalDate}
+                onChange={(e) => setApprovalDate(e.target.value)}
+              />
+            </label>
+          </ActForm>
 
           {approval.status !== null ? (
             <button

@@ -35,14 +35,23 @@ const BASE: CSSProperties = {
   borderRadius: 'var(--radius-md)',
   border: '1px solid transparent',
   cursor: 'pointer',
-  transition: 'background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast)',
+  transition:
+    'background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast)',
   whiteSpace: 'nowrap',
   textDecoration: 'none',
 };
 
 const SIZES: Record<ButtonSize, CSSProperties> = {
-  sm: { padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-sm)', minHeight: '1.875rem' },
-  md: { padding: 'var(--space-2) var(--space-4)', fontSize: 'var(--text-base)', minHeight: '2.25rem' },
+  sm: {
+    padding: 'var(--space-1) var(--space-3)',
+    fontSize: 'var(--text-sm)',
+    minHeight: '1.875rem',
+  },
+  md: {
+    padding: 'var(--space-2) var(--space-4)',
+    fontSize: 'var(--text-base)',
+    minHeight: '2.25rem',
+  },
 };
 
 /**
@@ -154,125 +163,130 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  * forwarded ref it could not reach the element to do it. A `querySelector` into the panel would
  * have worked and would have coupled the dialog to this component's markup.
  */
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({
-  variant = 'secondary',
-  size = 'md',
-  loading = false,
-  fullWidth = false,
-  disabled,
-  disabledReason,
-  style,
-  children,
-  onClick,
-  ...rest
-}: ButtonProps, ref) {
-  const isInert = disabled || loading;
-  const reasonId = useId();
-  const [showReason, setShowReason] = useState(false);
-  // A reason is only reachable while the control is focusable, which means `aria-disabled`.
-  const explains = Boolean(isInert && disabledReason && !loading);
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+  function Button(
+    {
+      variant = 'secondary',
+      size = 'md',
+      loading = false,
+      fullWidth = false,
+      disabled,
+      disabledReason,
+      style,
+      children,
+      onClick,
+      ...rest
+    }: ButtonProps,
+    ref,
+  ) {
+    const isInert = disabled || loading;
+    const reasonId = useId();
+    const [showReason, setShowReason] = useState(false);
+    // A reason is only reachable while the control is focusable, which means `aria-disabled`.
+    const explains = Boolean(isInert && disabledReason && !loading);
 
-  const button = (
-    <button
-      {...rest}
-      ref={ref}
-      /*
-       * ⚠️ MERGED WITH A CALLER'S OWN, never overwritten. Measured, no caller passes a `className`
-       * today — but a primitive that silently dropped one is the recorded `IconField` fault (a
-       * prop after the spread replacing what the primitive put there), and this is the same shape
-       * facing the other way.
-       */
-      className={[VARIANT_CLASS[variant], rest.className]
-        .filter(Boolean)
-        .join(' ')}
-      /*
-       * ⚠️ THE VARIANT, READABLE FROM OUTSIDE — added in message 74 row 6.
-       *
-       * «Which control is the primary one» is a real claim about a screen and nothing could assert
-       * it: the fill is a CSS custom property resolved by a class, so a test would have to read a
-       * computed colour and compare it against a token. The eye-gates cannot see it either — they
-       * measure size, overlap and position, not hierarchy.
-       *
-       * ⟶ Row 6 needed it because its failing-state sentence says «verify first», and a sentence
-       *   naming an order beside two identical buttons has told the reader nothing.
-       *
-       * ⛔ It is NOT read by any styling. A `data-*` the product itself depends on would be a
-       * second source of truth for the variant; this one is evidence only.
-       */
-      data-variant={variant}
-      // ⛔ EXACTLY ONE OF THESE. `disabled` wins where there is nothing to read; `aria-disabled`
-      // where there is, because the native attribute would hide the sentence it exists to show.
-      disabled={explains ? undefined : isInert}
-      aria-disabled={explains ? true : undefined}
-      aria-describedby={explains ? reasonId : rest['aria-describedby']}
-      aria-busy={loading || undefined}
-      onClick={(event) => {
-        // THE ENFORCEMENT. `aria-disabled` announces; it does not prevent.
-        if (isInert) {
-          event.preventDefault();
-          return;
-        }
-        onClick?.(event);
-      }}
-      onMouseEnter={explains ? () => setShowReason(true) : rest.onMouseEnter}
-      onMouseLeave={explains ? () => setShowReason(false) : rest.onMouseLeave}
-      onFocus={explains ? () => setShowReason(true) : rest.onFocus}
-      onBlur={explains ? () => setShowReason(false) : rest.onBlur}
-      style={{
-        ...BASE,
-        ...SIZES[size],
-        ...FILL,
-        ...(fullWidth ? { width: '100%' } : null),
-        ...(isInert
-          ? { ...buttonInert, cursor: loading ? 'progress' : 'not-allowed' }
-          : null),
-        ...style,
-      }}
-    >
-      {/*
+    const button = (
+      <button
+        {...rest}
+        ref={ref}
+        /*
+         * ⚠️ MERGED WITH A CALLER'S OWN, never overwritten. Measured, no caller passes a `className`
+         * today — but a primitive that silently dropped one is the recorded `IconField` fault (a
+         * prop after the spread replacing what the primitive put there), and this is the same shape
+         * facing the other way.
+         */
+        className={[VARIANT_CLASS[variant], rest.className]
+          .filter(Boolean)
+          .join(' ')}
+        /*
+         * ⚠️ THE VARIANT, READABLE FROM OUTSIDE — added in message 74 row 6.
+         *
+         * «Which control is the primary one» is a real claim about a screen and nothing could assert
+         * it: the fill is a CSS custom property resolved by a class, so a test would have to read a
+         * computed colour and compare it against a token. The eye-gates cannot see it either — they
+         * measure size, overlap and position, not hierarchy.
+         *
+         * ⟶ Row 6 needed it because its failing-state sentence says «verify first», and a sentence
+         *   naming an order beside two identical buttons has told the reader nothing.
+         *
+         * ⛔ It is NOT read by any styling. A `data-*` the product itself depends on would be a
+         * second source of truth for the variant; this one is evidence only.
+         */
+        data-variant={variant}
+        // ⛔ EXACTLY ONE OF THESE. `disabled` wins where there is nothing to read; `aria-disabled`
+        // where there is, because the native attribute would hide the sentence it exists to show.
+        disabled={explains ? undefined : isInert}
+        aria-disabled={explains ? true : undefined}
+        aria-describedby={explains ? reasonId : rest['aria-describedby']}
+        aria-busy={loading || undefined}
+        onClick={(event) => {
+          // THE ENFORCEMENT. `aria-disabled` announces; it does not prevent.
+          if (isInert) {
+            event.preventDefault();
+            return;
+          }
+          onClick?.(event);
+        }}
+        onMouseEnter={explains ? () => setShowReason(true) : rest.onMouseEnter}
+        onMouseLeave={explains ? () => setShowReason(false) : rest.onMouseLeave}
+        onFocus={explains ? () => setShowReason(true) : rest.onFocus}
+        onBlur={explains ? () => setShowReason(false) : rest.onBlur}
+        style={{
+          ...BASE,
+          ...SIZES[size],
+          ...FILL,
+          ...(fullWidth ? { width: '100%' } : null),
+          ...(isInert
+            ? { ...buttonInert, cursor: loading ? 'progress' : 'not-allowed' }
+            : null),
+          ...style,
+        }}
+      >
+        {/*
         OWNER DECISION 241/5 — a form's save button says «احفظ مع الورقة» while the form holds a paper
         that is not saved. A button that names its own act among several (`name`) keeps its words.
       */}
-      {rest.type === 'submit' && rest.name === undefined ? (
-        /* Not ready, with its reason said: still the save button, so it still says what it saves.
+        {rest.type === 'submit' && rest.name === undefined ? (
+          /* Not ready, with its reason said: still the save button, so it still says what it saves.
            Inert with no reason is a form being sent, and it keeps the words it shows for that. */
-        <SaveWithPaperLabel busy={Boolean(isInert) && !explains}>
-          {children}
-        </SaveWithPaperLabel>
-      ) : (
-        children
-      )}
-    </button>
-  );
+          <SaveWithPaperLabel busy={Boolean(isInert) && !explains}>
+            {children}
+          </SaveWithPaperLabel>
+        ) : (
+          children
+        )}
+      </button>
+    );
 
-  if (!explains) return button;
+    if (!explains) return button;
 
-  return (
-    /* `position: relative` so the bubble is placed against the button rather than the page, and
+    return (
+      /* `position: relative` so the bubble is placed against the button rather than the page, and
        `display: inline-flex` so wrapping does not change the button's own layout. */
-    <span style={buttonReasonWrap(fullWidth)}>
-      {button}
-      {/*
-       * ALWAYS RENDERED, never conditionally mounted. `aria-describedby` points at this id, and
-       * a referenced element that does not exist until hover is a description a screen reader
-       * cannot find.
-       *
-       * 🔴 AND THE HIDDEN STATE IS `VISUALLY_HIDDEN`, NOT `visibility: hidden`. The first version
-       * of this used `visibility: hidden`, one line under a comment arguing that the element has
-       * to stay reachable — and `visibility: hidden` REMOVES A NODE FROM THE ACCESSIBILITY TREE,
-       * so the description `aria-describedby` points at would have been unreachable in exactly
-       * the case this whole branch exists for. `display: none` would have been the same mistake.
-       *
-       * ⟶ Off-screen-but-present is the only state that is both invisible and announced.
-       */}
-      <span
-        id={reasonId}
-        role="note"
-        data-disabled-reason={disabledReason}
-        style={showReason ? buttonReasonBubble : VISUALLY_HIDDEN}
-      >
-        {disabledReason}
+      <span style={buttonReasonWrap(fullWidth)}>
+        {button}
+        {/*
+         * ALWAYS RENDERED, never conditionally mounted. `aria-describedby` points at this id, and
+         * a referenced element that does not exist until hover is a description a screen reader
+         * cannot find.
+         *
+         * 🔴 AND THE HIDDEN STATE IS `VISUALLY_HIDDEN`, NOT `visibility: hidden`. The first version
+         * of this used `visibility: hidden`, one line under a comment arguing that the element has
+         * to stay reachable — and `visibility: hidden` REMOVES A NODE FROM THE ACCESSIBILITY TREE,
+         * so the description `aria-describedby` points at would have been unreachable in exactly
+         * the case this whole branch exists for. `display: none` would have been the same mistake.
+         *
+         * ⟶ Off-screen-but-present is the only state that is both invisible and announced.
+         */}
+        <span
+          id={reasonId}
+          role="note"
+          data-disabled-reason={disabledReason}
+          style={showReason ? buttonReasonBubble : VISUALLY_HIDDEN}
+        >
+          {disabledReason}
+        </span>
       </span>
-    </span>
-  );
-});
+    );
+  },
+);

@@ -32,7 +32,16 @@ import {
   Th,
   Tr,
 } from '../ui';
-import { Ltr, Button, Field, Select, SidePanel, TextArea, TextInput, Toast } from '../ui';
+import {
+  Ltr,
+  Button,
+  Field,
+  Select,
+  SidePanel,
+  TextArea,
+  TextInput,
+  Toast,
+} from '../ui';
 import { RoleCreateForm } from './RoleCreateForm';
 import {
   listPermissionCatalogue,
@@ -54,10 +63,7 @@ import {
 import { useLanguage } from '../../lib/i18n/language-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { permissionRefusal } from '../../lib/i18n/permission-refusal';
-import {
-  loadIndependently,
-  namedFailures,
-} from '../../lib/load-independently';
+import { loadIndependently, namedFailures } from '../../lib/load-independently';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { orgUnitDisplayName } from '../../lib/i18n/names';
 import { ActForm, Form } from '../../components/ui';
@@ -151,7 +157,8 @@ export function UserAdminScreen({
    * on their screen, and here it is also the honest one: the POST would 403.
    */
   const canCreateRole =
-    hasPermission(user, 'role.create') && hasPermission(user, 'permission.read');
+    hasPermission(user, 'role.create') &&
+    hasPermission(user, 'permission.read');
 
   /**
    * How a role is named on screen.
@@ -327,8 +334,7 @@ export function UserAdminScreen({
       ]);
       if (values.departments) setDepartments(values.departments as OrgUnit[]);
       if (values.branches) setBranches(values.branches as OrgUnit[]);
-      if (values.roles)
-        setRoleCatalogue(values.roles as RoleCatalogueEntry[]);
+      if (values.roles) setRoleCatalogue(values.roles as RoleCatalogueEntry[]);
       // The grant dropdown's default is whatever the office actually has.
       // No shared default any more: each row falls back to the first ACTIVE role at render time,
       // so one row's choice cannot become another row's displayed value.
@@ -349,7 +355,8 @@ export function UserAdminScreen({
    * the roles pane already shows for exactly this state.
    */
   useEffect(() => {
-    if (!creatingRole || !canCreateRole || permissionCatalogue.length > 0) return;
+    if (!creatingRole || !canCreateRole || permissionCatalogue.length > 0)
+      return;
     void (async () => {
       try {
         setPermissionCatalogue(await listPermissionCatalogue());
@@ -384,9 +391,7 @@ export function UserAdminScreen({
         setRoleToastToken((n) => n + 1);
       }
     } catch (err) {
-      setActionError(
-        actionErrorText(err, t, 'usrThatActionFailedTryAgain'),
-      );
+      setActionError(actionErrorText(err, t, 'usrThatActionFailedTryAgain'));
     } finally {
       setBusy(false);
     }
@@ -488,48 +493,51 @@ export function UserAdminScreen({
 
   return (
     <>
-
       {isAdmin && creating ? (
         <SidePanel
           open
           /* ⚠️ CLOSING FROM THE ROLE STEP GOES BACK, IT DOES NOT THROW THE ACCOUNT AWAY. Escape
              and the scrim both land here, and a reader who opened the role form by mistake must
              not lose the name, the e-mail and the password they have already typed. */
-          onClose={() => (creatingRole ? setCreatingRole(false) : onCloseCreate?.())}
-          heading={creatingRole ? t('roleCreateHeading') : t('usrProvisionUser')}
+          onClose={() =>
+            creatingRole ? setCreatingRole(false) : onCloseCreate?.()
+          }
+          heading={
+            creatingRole ? t('roleCreateHeading') : t('usrProvisionUser')
+          }
           closeLabel={creatingRole ? t('commonBack') : t('commonClose')}
           testId="user-create-panel"
         >
-        {creatingRole ? (
-          /*
-           * STEP TWO — THE SAME FORM THE ROLES PANE RENDERS, in the same panel the account is
-           * being typed into. ⛔ Not a copy of it: see `RoleCreateForm`.
-           */
-          <div data-user-pane-role-create="">
-            <RoleCreateForm
-              catalogue={permissionCatalogue}
-              onCreated={onRoleCreated}
-              onError={setActionError}
-            />
-          </div>
-        ) : (
-        /*
-         * WALK 37 — `Form`, not `<form>`: a bare form with a `required` control hands the reader
-         * the browser's own «Please fill out this field» before `submit` ever runs. ⚠️ Each
-         * control carries its `name`, which is what the sentence is keyed on.
-         */
-        <Form
-          labels={{
-            fullName: t('usrFullName'),
-            email: t('usrEmail'),
-            password: t('usrPasswordMin12CharsWith'),
-            departmentId: t('usrDepartment'),
-            branchId: t('usrBranch'),
-          }}
-          onValidSubmit={submit}
-          style={userCreateFormStyle}
-        >
-          {/*
+          {creatingRole ? (
+            /*
+             * STEP TWO — THE SAME FORM THE ROLES PANE RENDERS, in the same panel the account is
+             * being typed into. ⛔ Not a copy of it: see `RoleCreateForm`.
+             */
+            <div data-user-pane-role-create="">
+              <RoleCreateForm
+                catalogue={permissionCatalogue}
+                onCreated={onRoleCreated}
+                onError={setActionError}
+              />
+            </div>
+          ) : (
+            /*
+             * WALK 37 — `Form`, not `<form>`: a bare form with a `required` control hands the reader
+             * the browser's own «Please fill out this field» before `submit` ever runs. ⚠️ Each
+             * control carries its `name`, which is what the sentence is keyed on.
+             */
+            <Form
+              labels={{
+                fullName: t('usrFullName'),
+                email: t('usrEmail'),
+                password: t('usrPasswordMin12CharsWith'),
+                departmentId: t('usrDepartment'),
+                branchId: t('usrBranch'),
+              }}
+              onValidSubmit={submit}
+              style={userCreateFormStyle}
+            >
+              {/*
             🔴 `Field` + THE PRIMITIVES, AND THE CAPTURE IS WHAT ASKED FOR IT. Walk 22's own
             picture shows this panel beside a converted shell: five hand-drawn `<label>` stacks
             with browser-default boxes, square-cornered and full-bleed, on a screen whose every
@@ -540,61 +548,66 @@ export function UserAdminScreen({
             «الاسم الكامل مطلوبة.» in the form's catch-all note instead of beside the field it is
             about — which is decision 172 question أ.1's own answer أ.
           */}
-          <Field label={t('usrFullName')} name="fullName" required>
-            {(fp) => (
-              <TextInput
-                {...fp}
-                name="fullName"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-              />
-            )}
-          </Field>
-          <Field label={t('usrEmail')} name="email" required>
-            {(fp) => (
-              <TextInput
-                {...fp}
-                name="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            )}
-          </Field>
-          <Field label={t('usrPasswordMin12CharsWith')} name="password" required>
-            {(fp) => (
-              <TextInput
-                {...fp}
-                type="password"
+              <Field label={t('usrFullName')} name="fullName" required>
+                {(fp) => (
+                  <TextInput
+                    {...fp}
+                    name="fullName"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    required
+                  />
+                )}
+              </Field>
+              <Field label={t('usrEmail')} name="email" required>
+                {(fp) => (
+                  <TextInput
+                    {...fp}
+                    name="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                )}
+              </Field>
+              <Field
+                label={t('usrPasswordMin12CharsWith')}
                 name="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                minLength={12}
-                required
-              />
-            )}
-          </Field>
-          <Field label={t('usrDepartment')} name="departmentId" required>
-            {(fp) => (
-              <Select
-                {...fp}
-                name="departmentId"
-                value={departmentId}
-                onChange={(e) => setDepartmentId(e.target.value)}
                 required
               >
-                <option value="">{t('usrSelect')}</option>
-                {departments.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {orgUnitDisplayName(d, language) ?? t('commonNameNotResolved')}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          {/*
+                {(fp) => (
+                  <TextInput
+                    {...fp}
+                    type="password"
+                    name="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    minLength={12}
+                    required
+                  />
+                )}
+              </Field>
+              <Field label={t('usrDepartment')} name="departmentId" required>
+                {(fp) => (
+                  <Select
+                    {...fp}
+                    name="departmentId"
+                    value={departmentId}
+                    onChange={(e) => setDepartmentId(e.target.value)}
+                    required
+                  >
+                    <option value="">{t('usrSelect')}</option>
+                    {departments.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {orgUnitDisplayName(d, language) ??
+                          t('commonNameNotResolved')}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+              {/*
             THE EMPLOYEE PICKER IS GONE, DELIBERATELY.
 
             It listed existing HR records so a new account could name one — and the person being
@@ -609,39 +622,40 @@ export function UserAdminScreen({
             What is left here is the account with NO person behind it — the external auditor — which is
             the only case this screen was ever the right place for.
           */}
-          <Field label={t('usrBranch')} name="branchId" required>
-            {(fp) => (
-              <Select
-                {...fp}
-                name="branchId"
-                value={branchId}
-                onChange={(e) => setBranchId(e.target.value)}
-                required
-              >
-                <option value="">{t('usrSelect2')}</option>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {orgUnitDisplayName(b, language) ?? t('commonNameNotResolved')}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <fieldset style={roleFieldsetStyle}>
-            <legend style={roleLegendStyle}>{t('usrRoles')}</legend>
-            {/* ACTIVE only here too: provisioning a new account with a retired role would create a
+              <Field label={t('usrBranch')} name="branchId" required>
+                {(fp) => (
+                  <Select
+                    {...fp}
+                    name="branchId"
+                    value={branchId}
+                    onChange={(e) => setBranchId(e.target.value)}
+                    required
+                  >
+                    <option value="">{t('usrSelect2')}</option>
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {orgUnitDisplayName(b, language) ??
+                          t('commonNameNotResolved')}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+              <fieldset style={roleFieldsetStyle}>
+                <legend style={roleLegendStyle}>{t('usrRoles')}</legend>
+                {/* ACTIVE only here too: provisioning a new account with a retired role would create a
                 person whose access is empty on their first sign-in. */}
-            {grantableRoles.map((entry) => (
-              <label key={entry.id} style={roleChoiceStyle}>
-                <input
-                  type="checkbox"
-                  checked={roleIds.includes(entry.id)}
-                  onChange={() => toggleRole(entry.id)}
-                />{' '}
-                {roleLabel(entry)}
-              </label>
-            ))}
-            {/*
+                {grantableRoles.map((entry) => (
+                  <label key={entry.id} style={roleChoiceStyle}>
+                    <input
+                      type="checkbox"
+                      checked={roleIds.includes(entry.id)}
+                      onChange={() => toggleRole(entry.id)}
+                    />{' '}
+                    {roleLabel(entry)}
+                  </label>
+                ))}
+                {/*
               🔴 WALK 22 — «أنشأ دور من نفس الصفحة اضغط انشاء جديد ع الادوار و انشأه و انا بنفس
               الصفحة و اسنده للمستخدم». The control sits INSIDE the roles fieldset, beside the
               list it extends, rather than in the panel head: the head already carries one
@@ -652,28 +666,28 @@ export function UserAdminScreen({
 
               ⛔ AND IT IS ABSENT, NOT DISABLED, where the reader may not create a role.
             */}
-            {canCreateRole ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setCreatingRole(true)}
-                style={roleCreateOpenStyle}
-                data-create-role-from-users=""
-              >
-                {t('roleCreateHeading')}
-              </Button>
-            ) : null}
-          </fieldset>
-          {orgUnitsReady ? null : (
-            // Not a silent disable: the refusal names the way forward and links to it — the
-            // /employees treatment, copied rather than reinvented.
-            <p role="alert" style={errorStyle} data-account-blocked>
-              {t('empAccountNeedsOrgUnits')}{' '}
-              <Link href="/settings/org-units">{t('empOrgUnitsLink')}</Link>
-            </p>
-          )}
-          {/*
+                {canCreateRole ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setCreatingRole(true)}
+                    style={roleCreateOpenStyle}
+                    data-create-role-from-users=""
+                  >
+                    {t('roleCreateHeading')}
+                  </Button>
+                ) : null}
+              </fieldset>
+              {orgUnitsReady ? null : (
+                // Not a silent disable: the refusal names the way forward and links to it — the
+                // /employees treatment, copied rather than reinvented.
+                <p role="alert" style={errorStyle} data-account-blocked>
+                  {t('empAccountNeedsOrgUnits')}{' '}
+                  <Link href="/settings/org-units">{t('empOrgUnitsLink')}</Link>
+                </p>
+              )}
+              {/*
             🔴 WALK 2 ROW 14 — AND BOTH HALVES OF HER RULE ARE HERE, ALREADY HALF BUILT.
 
             `departmentId` and `branchId` are `Field … required` with `required` on the `Select`
@@ -687,35 +701,37 @@ export function UserAdminScreen({
             exactly that state. ⚠️ So the reader now reads it ON the control they pressed rather
             than under it.
           */}
-          <Button
-            type="submit"
-            variant="primary"
-            loading={busy}
-            disabled={busy || roleIds.length === 0}
-            disabledReason={
-              roleIds.length === 0 ? t('usrPickAtLeastOneRole') : undefined
-            }
-          >
-            {busy ? t('usrSaving') : t('usrProvisionUser')}
-          </Button>
-          {roleIds.length === 0 ? (
-            <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}>
-              {t('usrPickAtLeastOneRole')}
-            </p>
-          ) : null}
-          {/*
+              <Button
+                type="submit"
+                variant="primary"
+                loading={busy}
+                disabled={busy || roleIds.length === 0}
+                disabledReason={
+                  roleIds.length === 0 ? t('usrPickAtLeastOneRole') : undefined
+                }
+              >
+                {busy ? t('usrSaving') : t('usrProvisionUser')}
+              </Button>
+              {roleIds.length === 0 ? (
+                <p
+                  style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem' }}
+                >
+                  {t('usrPickAtLeastOneRole')}
+                </p>
+              ) : null}
+              {/*
             🔴 THE REFUSAL IS DRAWN WHERE THE READER IS. The page-level error below this panel is
             BEHIND its scrim, so a refused create — a duplicate e-mail, a password the policy
             rejects — left the panel open and apparently idle. ⛔ Not a second sentence: the same
             `actionError`, in the one place it can be read while the panel is open.
           */}
-          {actionError ? (
-            <p role="alert" style={errorStyle} data-user-create-error="">
-              {actionError}
-            </p>
-          ) : null}
-        </Form>
-        )}
+              {actionError ? (
+                <p role="alert" style={errorStyle} data-user-create-error="">
+                  {actionError}
+                </p>
+              ) : null}
+            </Form>
+          )}
         </SidePanel>
       ) : null}
       {/* Owner decision 164 ruling 1's sentence, for the same act in its second home. */}
@@ -729,23 +745,21 @@ export function UserAdminScreen({
       {/* 🔴 WALK 2 ROW 19 — ONE REFUSAL, IN ONE PLACE. While the panel is open the
           sentence is INSIDE it (see its `error` prop) and this copy stands down: the page
           is behind the scrim, and two copies also make every locator naming it ambiguous. */}
-      {actionError && !managed ? (
-        <ErrorState title={actionError} />
-      ) : null}
+      {actionError && !managed ? <ErrorState title={actionError} /> : null}
       {listsMissing ? (
-        <p role="status" data-lists-missing style={{ color: 'var(--ink-muted)' }}>
+        <p
+          role="status"
+          data-lists-missing
+          style={{ color: 'var(--ink-muted)' }}
+        >
           {listsMissing}
         </p>
       ) : null}
-      {loadError ? (
-        <ErrorState title={loadError} />
-      ) : null}
+      {loadError ? <ErrorState title={loadError} /> : null}
 
       {rows ? (
         rows.length === 0 ? (
-          <p style={{ color: 'var(--ink-secondary)' }}>
-            {t('usrNoUsers')}
-          </p>
+          <p style={{ color: 'var(--ink-secondary)' }}>{t('usrNoUsers')}</p>
         ) : (
           <>
             <p style={{ color: 'var(--ink-secondary)' }}>
@@ -754,7 +768,7 @@ export function UserAdminScreen({
                 : `${rows.length} of ${total}`}
             </p>
             <Card padded={false}>
-            <Table>
+              <Table>
                 <thead>
                   <tr>
                     <Th>{t('usrName')}</Th>
@@ -812,7 +826,9 @@ export function UserAdminScreen({
                                   variant="secondary"
                                   size="sm"
                                   disabled={busy}
-                                  onConfirm={() => run(() => revokeRole(u.id, held.id))}
+                                  onConfirm={() =>
+                                    run(() => revokeRole(u.id, held.id))
+                                  }
                                   triggerLabel={t('usrRevoke')}
                                   confirmLabel={t('usrRevoke')}
                                   cancelLabel={t('commonCancel')}
@@ -835,27 +851,23 @@ export function UserAdminScreen({
                           ))
                         )}
                       </Td>
-                      <Td>
-                        {u.isActive
-                          ? t('usrYes')
-                          : t('usrNo')}
-                      </Td>
+                      <Td>{u.isActive ? t('usrYes') : t('usrNo')}</Td>
                       <Td>
                         {/*
-                          * 🔴 ONE «إدارة» ACTION — owner decision 199 ruling 2, item 8: «one
-                          * «إدارة» action that opens the row's panel (grant, revoke, disable live
-                          * there). Today each row is three lines tall with a select and two
-                          * buttons.»
-                          *
-                          * That was literal: a `<select>` of every grantable role, a grant button,
-                          * a disable button, and a revoke chip per role already held — four
-                          * controls in one cell, which wrapped to three lines and made a table of
-                          * twenty accounts a page of its own.
-                          *
-                          * ⛔ The acts are NOT removed, they MOVED. Grant, revoke and
-                          * enable/disable all live in the row's panel, where each has room for its
-                          * own label instead of being a bare word in a crowded cell.
-                          */}
+                         * 🔴 ONE «إدارة» ACTION — owner decision 199 ruling 2, item 8: «one
+                         * «إدارة» action that opens the row's panel (grant, revoke, disable live
+                         * there). Today each row is three lines tall with a select and two
+                         * buttons.»
+                         *
+                         * That was literal: a `<select>` of every grantable role, a grant button,
+                         * a disable button, and a revoke chip per role already held — four
+                         * controls in one cell, which wrapped to three lines and made a table of
+                         * twenty accounts a page of its own.
+                         *
+                         * ⛔ The acts are NOT removed, they MOVED. Grant, revoke and
+                         * enable/disable all live in the row's panel, where each has room for its
+                         * own label instead of being a bare word in a crowded cell.
+                         */}
                         {isAdmin ? (
                           <Button
                             variant="ghost"
@@ -936,7 +948,9 @@ export function UserAdminScreen({
               <p>
                 {managed.roles.length === 0
                   ? t('usrHoldsNoRole')
-                  : managed.roles.map((held) => roleLabelForHeld(held)).join('، ')}
+                  : managed.roles
+                      .map((held) => roleLabelForHeld(held))
+                      .join('، ')}
               </p>
             </div>
 
@@ -981,7 +995,9 @@ export function UserAdminScreen({
               <Button
                 variant="secondary"
                 disabled={busy}
-                onClick={() => void run(() => setUserActive(managed.id, !managed.isActive))}
+                onClick={() =>
+                  void run(() => setUserActive(managed.id, !managed.isActive))
+                }
               >
                 {managed.isActive ? t('usrDeactivate') : t('usrActivate')}
               </Button>
@@ -1038,7 +1054,9 @@ export function UserAdminScreen({
                 data-mfa-reset={managed.id}
                 submitTestId={`mfa-reset-${managed.id}`}
               >
-                <p style={managePanelSubtitleStyle}>{t('usrMfaResetHeading')}</p>
+                <p style={managePanelSubtitleStyle}>
+                  {t('usrMfaResetHeading')}
+                </p>
                 {/*
                   ⚠️ WHAT THE ACCOUNT'S SECOND FACTOR CURRENTLY IS, so the reader is not resetting
                   blind. ⛔ Two different true states, and «لم يقترن بعد» is NOT «a reset would do

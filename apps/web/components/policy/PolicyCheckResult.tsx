@@ -2,7 +2,10 @@
 
 import { Table, Td, Th, Tr } from '../ui';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { checkResultRows, type CheckResultRow } from '../../lib/policy/policy-check-form';
+import {
+  checkResultRows,
+  type CheckResultRow,
+} from '../../lib/policy/policy-check-form';
 import {
   checkGroupHeadingStyle,
   checkOutcomeStyle,
@@ -140,7 +143,10 @@ export function PolicyCheckResult({
               </thead>
               <tbody>
                 {groupRows.map((row) => (
-                  <Tr key={`${row.group}:${row.item}`} data-check-item={row.item}>
+                  <Tr
+                    key={`${row.group}:${row.item}`}
+                    data-check-item={row.item}
+                  >
                     <Td>
                       <bdi>{row.item}</bdi>
                     </Td>
@@ -152,11 +158,17 @@ export function PolicyCheckResult({
                     </Td>
                     <Td>
                       {row.match ? (
-                        <span style={checkResultMatchCellStyle} data-check-matches="true">
+                        <span
+                          style={checkResultMatchCellStyle}
+                          data-check-matches="true"
+                        >
                           {t('policyQcRowMatches')}
                         </span>
                       ) : (
-                        <span style={checkResultDiffCellStyle} data-check-differs="true">
+                        <span
+                          style={checkResultDiffCellStyle}
+                          data-check-differs="true"
+                        >
                           {t('policyQcRowDiffers')}
                         </span>
                       )}

@@ -59,7 +59,9 @@ export function NeedsAssessmentForm({
   onSaved,
 }: NeedsAssessmentFormProps) {
   const { t } = useLanguage();
-  const [questions, setQuestions] = useState<NeedsAssessmentQuestion[] | null>(null);
+  const [questions, setQuestions] = useState<NeedsAssessmentQuestion[] | null>(
+    null,
+  );
   const [versionId, setVersionId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<QuestionnaireAnswers>({});
   const [error, setError] = useState<string | null>(null);
@@ -149,7 +151,11 @@ export function NeedsAssessmentForm({
       >
         {asked.filter((q) => !q.partOf).map(field)}
 
-        <button type="submit" disabled={isSubmitting || !questions} style={buttonStyle}>
+        <button
+          type="submit"
+          disabled={isSubmitting || !questions}
+          style={buttonStyle}
+        >
           {isSubmitting
             ? t('usrSaving')
             : mode === 'create'

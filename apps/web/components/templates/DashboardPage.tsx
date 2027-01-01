@@ -4,7 +4,11 @@ import type { ReactNode } from 'react';
 
 import { PageHeader } from '../ui/Card';
 import type { DataAttributes } from '../ui/data-attributes';
-import { dashControlRow, dashKpiRow, dashSupportGrid } from './templates.styles';
+import {
+  dashControlRow,
+  dashKpiRow,
+  dashSupportGrid,
+} from './templates.styles';
 
 /*
  * TEMPLATE 3 OF 4 — «قالب اللوحة». Owner decision 195 ruling 1; the board is
@@ -122,7 +126,10 @@ export function DashboardPage({
         this row only once they have.
       */}
       {kpis ? (
-        <div style={kpiLayout === 'peers' ? dashSupportGrid : dashKpiRow} data-dash-kpis>
+        <div
+          style={kpiLayout === 'peers' ? dashSupportGrid : dashKpiRow}
+          data-dash-kpis
+        >
           {kpis}
         </div>
       ) : null}

@@ -216,53 +216,53 @@ function Offers({ boxName, empty, onUse, testId }: OfferedPapersProps) {
 
   if (!speaks && failure === null) return null;
   return (
-        <div ref={node} style={paperOffersStyle} data-paper-offers={boxName}>
-          {offers.map((paper) => (
-            <Note
-              key={paper.id}
-              tone="warning"
-              role="status"
-              data-paper-offer={paper.id}
+    <div ref={node} style={paperOffersStyle} data-paper-offers={boxName}>
+      {offers.map((paper) => (
+        <Note
+          key={paper.id}
+          tone="warning"
+          role="status"
+          data-paper-offer={paper.id}
+        >
+          <span style={paperOfferRowStyle}>
+            <span style={paperOfferNameStyle}>
+              {t('unsavedPaperOffer')} <bdi>{paper.fileName}</bdi>
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="primary"
+              disabled={busy}
+              onClick={() => {
+                onUse({ id: paper.id, fileName: paper.fileName });
+                dealtWith(paper.id);
+              }}
+              data-testid={`${testId}-offer-use`}
             >
-              <span style={paperOfferRowStyle}>
-                <span style={paperOfferNameStyle}>
-                  {t('unsavedPaperOffer')} <bdi>{paper.fileName}</bdi>
-                </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="primary"
-                  disabled={busy}
-                  onClick={() => {
-                    onUse({ id: paper.id, fileName: paper.fileName });
-                    dealtWith(paper.id);
-                  }}
-                  data-testid={`${testId}-offer-use`}
-                >
-                  {t('unsavedPaperUseIt')}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => void remove(paper.id)}
-                  data-testid={`${testId}-offer-delete`}
-                >
-                  {t('unsavedPaperDeleteIt')}
-                </Button>
-              </span>
-            </Note>
-          ))}
-          {goneSaid ? (
-            <Note tone="neutral" role="status" data-paper-gone="">
-              {t('unsavedPaperGone')}
-            </Note>
-          ) : null}
-          {failure !== null ? (
-            <Note tone="warning" role="alert" data-paper-offer-error="">
-              {failure}
-            </Note>
-          ) : null}
-        </div>
+              {t('unsavedPaperUseIt')}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={busy}
+              onClick={() => void remove(paper.id)}
+              data-testid={`${testId}-offer-delete`}
+            >
+              {t('unsavedPaperDeleteIt')}
+            </Button>
+          </span>
+        </Note>
+      ))}
+      {goneSaid ? (
+        <Note tone="neutral" role="status" data-paper-gone="">
+          {t('unsavedPaperGone')}
+        </Note>
+      ) : null}
+      {failure !== null ? (
+        <Note tone="warning" role="alert" data-paper-offer-error="">
+          {failure}
+        </Note>
+      ) : null}
+    </div>
   );
 }

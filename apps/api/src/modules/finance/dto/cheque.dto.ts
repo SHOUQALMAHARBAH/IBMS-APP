@@ -10,6 +10,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
+import { IntersectionType } from '@nestjs/swagger';
 import {
   emptyStringToUndefined,
   MONEY_STRING,
@@ -17,6 +18,7 @@ import {
   trimmedOrUndefined,
 } from '../../../common/dto.util';
 import { DAY } from '../money-day';
+import { ExchangeRateDto, OtherCurrencyDto } from './other-currency.dto';
 import { MoneyDeclarationDto } from './money-declaration.dto';
 
 import { CHEQUE_LIST_STATES, type ChequeListState } from '../cheque.config';
@@ -24,7 +26,10 @@ const dayMessage = (field: string) => ({
   message: `${field} must be a calendar date, YYYY-MM-DD`,
 });
 
-export class RecordChequeDto extends MoneyDeclarationDto {
+export class RecordChequeDto extends IntersectionType(
+  MoneyDeclarationDto,
+  OtherCurrencyDto,
+) {
   @IsIn(['INCOMING', 'OUTGOING'])
   direction!: 'INCOMING' | 'OUTGOING';
 
@@ -37,10 +42,12 @@ export class RecordChequeDto extends MoneyDeclarationDto {
   bankName!: string;
 
   @Transform(trimIfString)
+  @ValidateIf((o: RecordChequeDto) => !o.currency || o.currency === 'JOD')
   @Matches(MONEY_STRING, {
     message: 'amount must be a decimal amount with at most 3 places',
   })
-  amount!: string;
+  /** In dinars. Of a cheque in another currency it is worked out, at the rate of the day it was taken. */
+  amount?: string;
 
   @Transform(trimIfString)
   @Matches(DAY, dayMessage('dueDate'))
@@ -85,7 +92,8 @@ export class RecordChequeDto extends MoneyDeclarationDto {
   paperId?: string;
 }
 
-export class ChequeStepDto {
+/** The rate is asked of a cheque in another currency when the bank collects it: that day's, and not the first. */
+export class ChequeStepDto extends ExchangeRateDto {
   @IsIn([
     'DEPOSITED',
     'COLLECTED',

@@ -8,7 +8,12 @@ import {
   type LeadSource,
 } from '../../lib/lead/lead-api';
 import { useAuth } from '../../lib/auth/auth-context';
-import { errorStyle, inputStyle, labelStyle, successStyle } from '../auth/auth-form.styles';
+import {
+  errorStyle,
+  inputStyle,
+  labelStyle,
+  successStyle,
+} from '../auth/auth-form.styles';
 import { sectionStyle } from './lead.styles';
 import { LeadMarketingConsent } from './LeadMarketingConsent';
 import { PrivacyNoticeDisplay } from '../pdpl/PrivacyNoticeDisplay';
@@ -51,7 +56,10 @@ interface LeadIntakeFormProps {
   embedded?: boolean;
 }
 
-export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFormProps) {
+export function LeadIntakeForm({
+  onLeadCreated,
+  embedded = false,
+}: LeadIntakeFormProps) {
   const { user } = useAuth();
   const { t } = useLanguage();
   const [fullName, setFullName] = useState('');
@@ -144,7 +152,8 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
       />
       <Form
         labels={{ 'lead-full-name': t('leadsFullNameLabel') }}
-        onValidSubmit={(e) => void handleSubmit(e)}>
+        onValidSubmit={(e) => void handleSubmit(e)}
+      >
         {/*
           OWNER MESSAGE 66 §9 — the create form sits on the design system's twelve-column grid
           rather than on this component's own two-column flex rows. `FormCell span={6}` is the
@@ -170,7 +179,9 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
               placeholder={t('leadsFullNamePlaceholder')}
             />
             {errors.fieldError('fullName') ? (
-              <FieldError id="lead-full-name-error">{errors.fieldError('fullName')}</FieldError>
+              <FieldError id="lead-full-name-error">
+                {errors.fieldError('fullName')}
+              </FieldError>
             ) : null}
           </FormCell>
           <FormCell span={6}>
@@ -191,7 +202,9 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
               ))}
             </Select>
             {errors.fieldError('source') ? (
-              <FieldError id="lead-source-error">{errors.fieldError('source')}</FieldError>
+              <FieldError id="lead-source-error">
+                {errors.fieldError('source')}
+              </FieldError>
             ) : null}
           </FormCell>
           <FormCell span={6}>
@@ -206,7 +219,9 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
               style={inputStyle}
             />
             {errors.fieldError('contactPhone') ? (
-              <FieldError id="lead-phone-error">{errors.fieldError('contactPhone')}</FieldError>
+              <FieldError id="lead-phone-error">
+                {errors.fieldError('contactPhone')}
+              </FieldError>
             ) : null}
           </FormCell>
           <FormCell span={6}>
@@ -222,7 +237,9 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
               style={inputStyle}
             />
             {errors.fieldError('contactEmail') ? (
-              <FieldError id="lead-email-error">{errors.fieldError('contactEmail')}</FieldError>
+              <FieldError id="lead-email-error">
+                {errors.fieldError('contactEmail')}
+              </FieldError>
             ) : null}
           </FormCell>
         </FormGrid>
@@ -244,7 +261,7 @@ export function LeadIntakeForm({ onLeadCreated, embedded = false }: LeadIntakeFo
           wrong, because that field's sentence is already under it. `errors.banner` is the one
           place that chooses; ⛔ nothing here decides which of the three it is.
         */}
-        {error ?? errors.banner ? (
+        {(error ?? errors.banner) ? (
           <p role="alert" style={errorStyle}>
             {error ?? errors.banner}
           </p>

@@ -160,6 +160,8 @@ export const MOVEMENT_KIND_LABEL: Record<
   PARTNER_SHARE_PAID_RETURNED: 'm13sMovPaidBack',
   PARTNER_SHARE_GIVEN_BACK: 'm13sPurposeBack',
   PARTNER_SHARE_GIVEN_BACK_CANCELLED: 'm13sMovBackCancelled',
+  EXCHANGE_DIFFERENCE: 'c1CurDifference',
+  EXCHANGE_DIFFERENCE_CANCELLED: 'c1CurDifferenceBack',
 };
 
 export const MONEY_SIDE_LABEL: Record<
@@ -170,6 +172,7 @@ export const MONEY_SIDE_LABEL: Record<
   PARTNER: 'm13sSidePartner',
   INSURER: 'm7SideInsurer',
   TRUST_ACCOUNT: 'm7SideTrust',
+  EXCHANGE: 'c1CurSide',
   OFFICE: 'm7SideOffice',
 };
 

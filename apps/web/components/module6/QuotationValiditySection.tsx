@@ -14,7 +14,15 @@ import {
   type QuotationValidity,
   type ValidityConfirmationMethod,
 } from '../../lib/rfq/module-6-api';
-import { Button, Field, Note, Select, SidePanel, TextArea, TextInput } from '../ui';
+import {
+  Button,
+  Field,
+  Note,
+  Select,
+  SidePanel,
+  TextArea,
+  TextInput,
+} from '../ui';
 import { ActForm } from '../ui/ActForm';
 import { DateField } from '../ui/DateField';
 import {
@@ -124,9 +132,7 @@ export function QuotationValiditySection({
     <section style={m6StackStyle} data-testid="quotation-validity">
       <h3 style={m6HeadingStyle}>{t('m6ValidityHeading')}</h3>
       {rows.map((row) => {
-        const date = row.validUntil
-          ? formatDate(row.validUntil, language)
-          : '';
+        const date = row.validUntil ? formatDate(row.validUntil, language) : '';
         return (
           <div
             key={row.quotationId}
@@ -147,7 +153,10 @@ export function QuotationValiditySection({
                   )}
             </p>
             {row.ended ? (
-              <Note tone="warning" data-testid={`validity-warning-${row.quotationId}`}>
+              <Note
+                tone="warning"
+                data-testid={`validity-warning-${row.quotationId}`}
+              >
                 {t('m6ValidityWarn', { التاريخ: date })}
               </Note>
             ) : null}

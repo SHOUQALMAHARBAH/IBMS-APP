@@ -128,6 +128,26 @@ export interface MoneyDeclarationInput {
   declarationAcknowledged?: boolean;
 }
 
+/** Owner decision 252/3 — what goes with an act paid in another currency. Nothing at all where it is in dinars. */
+export interface OtherCurrencyInput {
+  currency?: string;
+  currencyAmount?: string;
+  exchangeRate?: string;
+  rateDate?: string;
+  rateSource?: string;
+  /** What it comes to is not what it settles, and the employee saw by how much. */
+  exchangeDifferenceSeen?: boolean;
+}
+/** What a paper or a cheque moved, where it was not dinars. */
+export interface OtherCurrency {
+  currency: string;
+  amount: string;
+  exchangeRate: string;
+  rateDate: string | null;
+  rateSource: string | null;
+  inDinars: string;
+}
+
 // ---------------------------------------------------------------- the trust account (items 1, 4, 13, 14)
 
 export type NumberSeries = 'GENERAL' | 'LIFE';
@@ -144,9 +164,17 @@ export interface TrustAccount {
   recordedByName: string | null;
   statementCount: number;
 }
+export interface HeldCurrency {
+  currency: string;
+  amount: string;
+  /** What it was received for. */
+  dinars: string;
+}
 export interface TrustSummary {
   accounts: TrustAccount[];
   trustBalance: string;
+  /** Each currency apart, the dinar first. Empty while the account holds dinars alone. */
+  currencies: HeldCurrency[];
   holders: {
     holder: TrustHolder;
     balance: string;
@@ -199,7 +227,8 @@ export type VoucherPurpose =
   | 'INSURER_SURPLUS'
   | 'OTHER_PURPOSE'
   | 'PREMIUM_TAKEN_TO_OFFICE'
-  | 'PARTNER_SHARE';
+  | 'PARTNER_SHARE'
+  | 'CURRENCY_EXCHANGE';
 export interface Voucher {
   id: string;
   book: VoucherBook;
@@ -207,7 +236,9 @@ export interface Voucher {
   number: string;
   purpose: VoucherPurpose;
   occurredOn: string;
+  /** What it settled, in dinars. */
   totalAmount: string;
+  otherCurrency: OtherCurrency | null;
   means: string | null;
   reference: string | null;
   meansParty: string | null;
@@ -429,6 +460,20 @@ export function recordOtherMovement(input: {
 }): Promise<{ voucherId: string; voucherNumber: string }> {
   return apiPost('/trust-account/other-movements', input);
 }
+export function recordExchange(input: {
+  series: NumberSeries;
+  currency: string;
+  currencyAmount: string;
+  dinars: string;
+  occurredOn: string;
+  reference: string;
+}): Promise<{
+  voucherId: string;
+  voucherNumber: string;
+  exchangeDifference: string | null;
+}> {
+  return apiPost('/trust-account/currency-exchanges', input);
+}
 export function previewStatement(file: File): Promise<StatementPreview> {
   const form = new FormData();
   form.append('file', file, file.name);
@@ -508,7 +553,9 @@ export interface Cheque {
   status: ChequeStatus;
   chequeNumber: string;
   bankName: string;
+  /** In dinars: what it stands for the day it was taken. */
   amount: string;
+  otherCurrency: OtherCurrency | null;
   dueDate: string;
   /** Where it stands against its day while it still waits; null once it is over or came back. */
   due: ChequeDue | null;
@@ -577,7 +624,8 @@ export function recordCheque(
     direction: ChequeDirection;
     chequeNumber: string;
     bankName: string;
-    amount: string;
+    /** Left out for a cheque in another currency: its worth is the amount at its rate. */
+    amount?: string;
     dueDate: string;
     occurredOn: string;
     holderName: string;
@@ -586,13 +634,18 @@ export function recordCheque(
     customerId?: string;
     partnerId?: string;
     paperId?: string;
-  } & MoneyDeclarationInput,
+  } & OtherCurrencyInput &
+    MoneyDeclarationInput,
 ): Promise<Cheque> {
   return apiPost('/cheques', input);
 }
 export function moveCheque(
   id: string,
-  input: { to: ChequeStatus; occurredOn: string; reason?: string },
+  input: {
+    to: ChequeStatus;
+    occurredOn: string;
+    reason?: string;
+  } & OtherCurrencyInput,
 ): Promise<Cheque> {
   return apiPost(`/cheques/${at(id)}/steps`, input);
 }
@@ -904,7 +957,7 @@ export function recordInsurerCredit(
     means: string;
     reference?: string;
     meansParty?: string;
-  },
+  } & OtherCurrencyInput,
 ): Promise<RefundRow> {
   return apiPost(`/refunds/${at(id)}/insurer-credit`, input);
 }
@@ -952,7 +1005,7 @@ export function payRefund(
     reference?: string;
     /** Written at the screening warning, where one was shown. */
     screeningWarningReason?: string;
-  },
+  } & OtherCurrencyInput,
 ): Promise<{ amount: string; paidAt: string }> {
   return apiPost(`/refunds/${at(id)}/disburse`, input);
 }

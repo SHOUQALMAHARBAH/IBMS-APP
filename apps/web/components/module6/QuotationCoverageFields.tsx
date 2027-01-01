@@ -75,7 +75,8 @@ export function coverageInput(draft: CoverageDraft): {
 
 function useTermName() {
   const { language } = useLanguage();
-  return (term: CoverageTerm) => (language === 'AR' ? term.nameAr : term.nameEn);
+  return (term: CoverageTerm) =>
+    language === 'AR' ? term.nameAr : term.nameEn;
 }
 
 /**
@@ -186,7 +187,10 @@ export function QuotationCoverageSummary({
   const sums = version.sumsInsured ?? [];
   const perils = version.namedPerils ?? [];
   const extensions = version.extensions ?? [];
-  if (sums.length + perils.length + extensions.length === 0 && !version.validUntil)
+  if (
+    sums.length + perils.length + extensions.length === 0 &&
+    !version.validUntil
+  )
     return null;
   const word = (list: CoverageTerm[], code: string) => {
     const term = list.find((candidate) => candidate.code === code);
@@ -212,7 +216,9 @@ export function QuotationCoverageSummary({
         <p style={m6QuietStyle}>
           {t('m6CovPerils')}
           {': '}
-          {perils.map((code) => word(terms?.namedPerils ?? [], code)).join('، ')}
+          {perils
+            .map((code) => word(terms?.namedPerils ?? [], code))
+            .join('، ')}
         </p>
       ) : null}
       {extensions.length > 0 ? (

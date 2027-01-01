@@ -22,7 +22,9 @@ export const dsrActionStackStyle: CSSProperties = {
 };
 
 /** The workflow-history link, on its own line above the acts. */
-export const dsrHistoryLineStyle: CSSProperties = { marginBottom: 'var(--space-1)' };
+export const dsrHistoryLineStyle: CSSProperties = {
+  marginBottom: 'var(--space-1)',
+};
 
 /** The seven act buttons, wrapping. */
 export const dsrButtonRowStyle: CSSProperties = {

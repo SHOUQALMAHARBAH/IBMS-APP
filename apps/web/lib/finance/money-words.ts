@@ -48,6 +48,7 @@ export const PURPOSE_LABEL: Record<
   OTHER_PURPOSE: { RECEIPT: 'm8MovOtherIn', PAYMENT: 'm8MovOtherOut' },
   PREMIUM_TAKEN_TO_OFFICE: oneWord('m14vMovToOffice'),
   PARTNER_SHARE: { RECEIPT: 'm13sPurposeBack', PAYMENT: 'm13sPurposePaid' },
+  CURRENCY_EXCHANGE: { RECEIPT: 'c1CurPurpose', PAYMENT: 'c1CurPurpose' },
 };
 function oneWord(key: TranslationKey): Record<VoucherBook, TranslationKey> {
   return { RECEIPT: key, PAYMENT: key };

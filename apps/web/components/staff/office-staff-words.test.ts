@@ -6,7 +6,11 @@ const vacancy = (part: Partial<OfficeVacancy>): OfficeVacancy =>
   ({
     covers: true,
     filled: null,
-    notice: { clock: { dueOn: '2026-12-15', state: 'RUNNING' }, on: null, documentId: null },
+    notice: {
+      clock: { dueOn: '2026-12-15', state: 'RUNNING' },
+      on: null,
+      documentId: null,
+    },
     ...part,
   }) as OfficeVacancy;
 const told = {
@@ -18,7 +22,9 @@ const told = {
 describe('the next act of a vacancy', () => {
   it('is the substitute while nobody covers the post, told or not', () => {
     expect(nextVacancyAct(vacancy({ covers: false }))).toBe('substitute');
-    expect(nextVacancyAct(vacancy({ covers: false, notice: told }))).toBe('substitute');
+    expect(nextVacancyAct(vacancy({ covers: false, notice: told }))).toBe(
+      'substitute',
+    );
   });
   it('then the notice, then the filling', () => {
     expect(nextVacancyAct(vacancy({}))).toBe('notice');
@@ -34,7 +40,10 @@ describe('posts nobody covers', () => {
     expect(
       uncoveredCount([
         vacancy({ covers: false }),
-        vacancy({ covers: false, filled: { on: '2026-12-01', by: null, documentId: null } }),
+        vacancy({
+          covers: false,
+          filled: { on: '2026-12-01', by: null, documentId: null },
+        }),
         vacancy({ covers: null }),
         vacancy({ covers: true }),
       ]),

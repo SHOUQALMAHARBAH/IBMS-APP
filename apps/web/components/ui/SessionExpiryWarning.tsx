@@ -175,7 +175,9 @@ export function SessionExpiryWarning({
 
   const idleMs = Date.parse(idleEndsAt);
   if (!Number.isFinite(idleMs)) return null;
-  const hardMs = absoluteEndsAt ? Date.parse(absoluteEndsAt) : Number.POSITIVE_INFINITY;
+  const hardMs = absoluteEndsAt
+    ? Date.parse(absoluteEndsAt)
+    : Number.POSITIVE_INFINITY;
   /*
    * THE EARLIER CEILING IS THE ONE THAT MATTERS, and which one it is decides whether a «stay»
    * control is honest. Activity moves the idle ceiling and moves nothing else.
@@ -206,7 +208,12 @@ export function SessionExpiryWarning({
       {/* ⛔ NO «STAY» CONTROL AGAINST THE HARD CEILING. Nothing moves it, so a button here would
           be a promise the system cannot keep. */}
       {onStay && !hardIsSooner ? (
-        <Button variant="primary" size="sm" onClick={onStay} style={sessionWarningAction}>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={onStay}
+          style={sessionWarningAction}
+        >
           {stayLabel}
         </Button>
       ) : null}

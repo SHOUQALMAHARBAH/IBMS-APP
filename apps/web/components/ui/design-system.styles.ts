@@ -127,7 +127,10 @@ export function kpiChip(rose: boolean): CSSProperties {
  * ⚠️ It also re-rendered the whole tile on mouse-enter and mouse-leave, for a change CSS applies
  * without React hearing about it.
  */
-export function kpiShell(interactive: boolean, extra?: CSSProperties): CSSProperties {
+export function kpiShell(
+  interactive: boolean,
+  extra?: CSSProperties,
+): CSSProperties {
   return {
     ...kpiCard,
     ...(interactive
@@ -178,7 +181,9 @@ export const codeInput: CSSProperties = {
 };
 
 export function kpiSparkLine(len: number | null): CSSProperties | undefined {
-  return len ? { strokeDasharray: len, animation: 'ws-draw 900ms var(--ease-out) both' } : undefined;
+  return len
+    ? { strokeDasharray: len, animation: 'ws-draw 900ms var(--ease-out) both' }
+    : undefined;
 }
 
 /* ---------------------------------------------------------------------------------------
@@ -243,7 +248,11 @@ const STEP_NODE_BY_STATE: Record<StepStateName, CSSProperties> = {
     borderColor: 'var(--border-subtle)',
     color: 'var(--ink-muted)',
   },
-  done: { background: 'var(--brand-600)', borderColor: 'var(--brand-600)', color: 'var(--on-brand)' },
+  done: {
+    background: 'var(--brand-600)',
+    borderColor: 'var(--brand-600)',
+    color: 'var(--on-brand)',
+  },
   current: {
     borderColor: 'var(--brand-600)',
     color: 'var(--brand-700)',
@@ -327,16 +336,16 @@ export function stepJoin(done: boolean): CSSProperties {
  */
 export function growFromInlineStart(index = 0): CSSProperties {
   return {
-      /*
-       * ⚠️ `var(--transition-draw)` ALONE — IT ALREADY CARRIES THE EASING. Measured:
-       * `--transition-draw: 640ms var(--ease-out)`. My first version wrote
-       * `ws-ring-draw var(--transition-draw) var(--ease-out) both`, which names a timing function
-       * TWICE, so the whole shorthand was invalid and the browser dropped it — computed
-       * `animation-name` read «none» while the style attribute on the element said
-       * `ws-ring-draw`. ⟶ A declaration that is present and does nothing, which is the third time
-       * in this message, and the only reason it was caught is that the test reads the COMPUTED
-       * value rather than the attribute.
-       */
+    /*
+     * ⚠️ `var(--transition-draw)` ALONE — IT ALREADY CARRIES THE EASING. Measured:
+     * `--transition-draw: 640ms var(--ease-out)`. My first version wrote
+     * `ws-ring-draw var(--transition-draw) var(--ease-out) both`, which names a timing function
+     * TWICE, so the whole shorthand was invalid and the browser dropped it — computed
+     * `animation-name` read «none» while the style attribute on the element said
+     * `ws-ring-draw`. ⟶ A declaration that is present and does nothing, which is the third time
+     * in this message, and the only reason it was caught is that the test reads the COMPUTED
+     * value rather than the attribute.
+     */
     animation: 'ws-grow-inline var(--transition-draw) both',
     ...(index > 0 ? { animationDelay: `${index * 80}ms` } : null),
   };
@@ -379,7 +388,10 @@ export const stepControl: CSSProperties = {
   padding: 0,
 };
 
-export const stepLink: CSSProperties = { ...stepControl, textDecoration: 'none' };
+export const stepLink: CSSProperties = {
+  ...stepControl,
+  textDecoration: 'none',
+};
 
 export const stepItem: CSSProperties = { display: 'grid', minWidth: 0 };
 
@@ -664,7 +676,10 @@ export const dialogHeading: CSSProperties = {
   textWrap: 'balance' as CSSProperties['textWrap'],
 };
 
-export const dialogBody: CSSProperties = { display: 'grid', gap: 'var(--space-2)' };
+export const dialogBody: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-2)',
+};
 
 export const dialogBodyText: CSSProperties = {
   fontSize: 'var(--text-base)',
@@ -784,7 +799,7 @@ export const sidePanelScroll: CSSProperties = {
    * declaration rather than one at a time.
    */
   ['--form-columns' as string]: '1',
-  ['--form-cell-span' as string]: '1'
+  ['--form-cell-span' as string]: '1',
 };
 
 export const sidePanelFooter: CSSProperties = {
@@ -830,7 +845,10 @@ export const spinnerWrap: CSSProperties = {
 const SPINNER_SIZE = { sm: '0.875rem', md: '1.25rem' } as const;
 export type SpinnerSizeName = keyof typeof SPINNER_SIZE;
 
-export function spinnerCircle(size: SpinnerSizeName, delayMs: number): CSSProperties {
+export function spinnerCircle(
+  size: SpinnerSizeName,
+  delayMs: number,
+): CSSProperties {
   return {
     inlineSize: SPINNER_SIZE[size],
     blockSize: SPINNER_SIZE[size],
@@ -849,7 +867,11 @@ export function spinnerCircle(size: SpinnerSizeName, delayMs: number): CSSProper
  * PickList
  * ------------------------------------------------------------------------------------- */
 
-export const pickOptionBody: CSSProperties = { minWidth: 0, display: 'grid', gap: '1px' };
+export const pickOptionBody: CSSProperties = {
+  minWidth: 0,
+  display: 'grid',
+  gap: '1px',
+};
 
 export const pickDetail: CSSProperties = {
   fontSize: 'var(--text-xs)',
@@ -921,7 +943,10 @@ export const formSection: CSSProperties = {
   gap: 'var(--space-3)',
 };
 
-export const formSectionHead: CSSProperties = { display: 'grid', gap: 'var(--space-1)' };
+export const formSectionHead: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-1)',
+};
 
 export const formSectionTitle: CSSProperties = {
   margin: 0,
@@ -939,7 +964,10 @@ export const formSectionBlurb: CSSProperties = {
  * DateField and PeriodPicker
  * ------------------------------------------------------------------------------------- */
 
-export const dateFieldWrap: CSSProperties = { display: 'grid', gap: 'var(--space-1)' };
+export const dateFieldWrap: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-1)',
+};
 
 export const dateFieldLabel: CSSProperties = {
   fontSize: 'var(--text-sm)',
@@ -964,7 +992,10 @@ export const dateFieldHint: CSSProperties = {
   color: 'var(--ink-muted)',
 };
 
-export const periodGroup: CSSProperties = { display: 'grid', gap: 'var(--space-3)' };
+export const periodGroup: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-3)',
+};
 
 export const periodRow: CSSProperties = {
   display: 'flex',
@@ -1005,7 +1036,10 @@ export const sessionWarningHeading: CSSProperties = {
   color: 'var(--brand-800)',
 };
 
-export const sessionWarningBody: CSSProperties = { margin: 0, fontSize: 'var(--text-base)' };
+export const sessionWarningBody: CSSProperties = {
+  margin: 0,
+  fontSize: 'var(--text-base)',
+};
 
 export const sessionWarningAction: CSSProperties = { justifySelf: 'start' };
 

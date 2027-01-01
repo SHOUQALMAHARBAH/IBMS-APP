@@ -40,7 +40,14 @@ export interface GateTransfer {
   premium: string;
   taxes: string;
   fees: string;
+  /** In dinars: what it pays of the office's debt. */
   total: string;
+  /** What went to the company's bank, where that was not dinars. */
+  otherCurrency: {
+    currency: string;
+    amount: string;
+    exchangeRate: string | null;
+  } | null;
   lines: GateTransferLine[];
   /** The last one first: it is the one that holds. */
   answers: GateTransferAnswer[];

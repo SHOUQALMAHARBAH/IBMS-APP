@@ -23,7 +23,10 @@ import { EmptyState } from '../ui/EmptyState';
 import { sectionIntroStyle } from '../policy/policy-section.styles';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { rfqBadgeStyle } from '../rfq/rfq.styles';
-import { quoteChainCardStyle, quoteFieldStyle } from '../quotation/quotation.styles';
+import {
+  quoteChainCardStyle,
+  quoteFieldStyle,
+} from '../quotation/quotation.styles';
 import { OPPORTUNITY_STATUS_LABEL_KEY } from '../../lib/opportunity/opportunity-status';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { Select } from '../ui/Select';
@@ -54,7 +57,6 @@ const ROUTE_LABEL_KEY: Record<ClientDecisionRoute, TranslationKey> = {
   CLOSED_LOST: 'cdRouteClosedLost',
   RENEGOTIATE: 'cdRouteRenegotiate',
 };
-
 
 const DECISION_STATES = new Set([
   'SENT_TO_CLIENT',
@@ -90,9 +92,7 @@ export function ClientDecisionSection({
       setLoadError(null);
     } catch (err) {
       setDecision(null);
-      setLoadError(
-        actionErrorText(err, t, 'cdLoadError'),
-      );
+      setLoadError(actionErrorText(err, t, 'cdLoadError'));
     }
   }, [opportunity.id, t]);
 
@@ -120,9 +120,7 @@ export function ClientDecisionSection({
       await load();
       onOpportunityChanged();
     } catch (err) {
-      setFormError(
-        actionErrorText(err, t, 'cdRecordError'),
-      );
+      setFormError(actionErrorText(err, t, 'cdRecordError'));
     } finally {
       setBusy(false);
     }
@@ -188,7 +186,11 @@ export function ClientDecisionSection({
 
   const opportunityStatusLabel =
     decision && decision.opportunityStatus in OPPORTUNITY_STATUS_LABEL_KEY
-      ? t(OPPORTUNITY_STATUS_LABEL_KEY[decision.opportunityStatus as OpportunityStatus])
+      ? t(
+          OPPORTUNITY_STATUS_LABEL_KEY[
+            decision.opportunityStatus as OpportunityStatus
+          ],
+        )
       : (decision?.opportunityStatus ?? '');
 
   return (
@@ -221,7 +223,9 @@ export function ClientDecisionSection({
             <strong>{t(DECISION_TYPE_LABEL_KEY[decision.decision])}</strong>
             <span style={rfqBadgeStyle}>
               {t(ROUTE_LABEL_KEY[decision.route])}
-              {decision.routingComplete ? '' : ` ${t('cdRoutingIncompleteSuffix')}`}
+              {decision.routingComplete
+                ? ''
+                : ` ${t('cdRoutingIncompleteSuffix')}`}
             </span>
           </div>
           <p style={{ margin: '0.4rem 0' }}>
@@ -233,7 +237,13 @@ export function ClientDecisionSection({
               {decision.notes}
             </p>
           ) : null}
-          <p style={{ color: 'var(--ink-secondary)', fontSize: '0.85rem', margin: '0.4rem 0 0' }}>
+          <p
+            style={{
+              color: 'var(--ink-secondary)',
+              fontSize: '0.85rem',
+              margin: '0.4rem 0 0',
+            }}
+          >
             {t('cdRecordedMeta', {
               date: formatDateTime(decision.decidedAt, language),
               status: opportunityStatusLabel,

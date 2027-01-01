@@ -10,6 +10,7 @@ import {
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { emptyStringToUndefined, trimIfString } from '../../../common/dto.util';
+import { OtherCurrencyDto } from './other-currency.dto';
 import { OUTGOING_PAYMENT_MEANS } from '../payment-means';
 
 /** More instalments than this on one transfer is a mistaken entry. */
@@ -20,7 +21,7 @@ export const MAX_INSTALMENTS_ON_A_TRANSFER = 200;
  * derived — what is left of the insurer's share of each instalment named — so the only inputs are
  * WHICH instalments it covers, the real day the money left, and the transfer's own reference.
  */
-export class InsurerTransferDto {
+export class InsurerTransferDto extends OtherCurrencyDto {
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(MAX_INSTALMENTS_ON_A_TRANSFER)

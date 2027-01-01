@@ -22,7 +22,12 @@ export function SaveButton({
 }) {
   return (
     <div data-act-submit="">
-      <Button type="submit" variant="primary" loading={busy} data-testid={testId}>
+      <Button
+        type="submit"
+        variant="primary"
+        loading={busy}
+        data-testid={testId}
+      >
         {label}
       </Button>
     </div>
@@ -117,9 +122,7 @@ export function TickedSentence({
         />
         <span>{children}</span>
       </label>
-      {error ? (
-        <FieldError id={`${id}-error`}>{refusal}</FieldError>
-      ) : null}
+      {error ? <FieldError id={`${id}-error`}>{refusal}</FieldError> : null}
     </div>
   );
 }

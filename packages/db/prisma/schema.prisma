@@ -3164,31 +3164,31 @@ enum NeedsAssessmentStatus {
 /// here: linking an approved assessment to an Opportunity/RFQ is Process
 /// 11+, not built yet.
 model NeedsAssessment {
-  id                        String                @id @default(uuid())
+  id                        String                     @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId            String                @default(dbgenerated())
-  organization              Organization          @relation(fields: [organizationId], references: [id])
+  organizationId            String                     @default(dbgenerated())
+  organization              Organization               @relation(fields: [organizationId], references: [id])
   riskProfileId             String
-  riskProfile               RiskProfile           @relation(fields: [riskProfileId], references: [id])
+  riskProfile               RiskProfile                @relation(fields: [riskProfileId], references: [id])
   questionnaireAnswers      Json
   /// Owner decision 252 item 1 — the version of the office's questionnaire this was asked. Null on an older one:
   /// it is read with the system's questions of its day.
   questionnaireVersionId    String?
   questionnaireVersion      NeedsQuestionnaireVersion? @relation(fields: [questionnaireVersionId], references: [id], onDelete: Restrict)
   recommendedCoverageLines  String[] // Fire, Machinery Breakdown, BI, Workers Comp, Product Liability, Burglary, Public Liability, Motor, Cyber, Group Life...
-  status                    NeedsAssessmentStatus @default(DRAFT)
+  status                    NeedsAssessmentStatus      @default(DRAFT)
   createdByUserId           String
   reviewedByUserId          String?
   approvedByUserId          String?
-  createdAt                 DateTime              @default(now())
-  updatedAt                 DateTime              @updatedAt
+  createdAt                 DateTime                   @default(now())
+  updatedAt                 DateTime                   @updatedAt
   /// Part 4 — set only when this pair's two halves were performed by ONE person in an office that
   /// has declared COMBINED mode. The `NeedsAssessment_maker_checker_distinct` family of CHECK constraints
   /// admits a self-approval only when this is non-null, and a trigger on `CombinedDutyAct` refuses
   /// the act itself unless the office is COMBINED. One column PER CONSTRAINT, never per table.
   approverCombinedDutyActId String?
-  approverCombinedDutyAct   CombinedDutyAct?      @relation("NeedsAssessmentApproverCombinedDuty", fields: [approverCombinedDutyActId], references: [id], onDelete: Restrict)
+  approverCombinedDutyAct   CombinedDutyAct?           @relation("NeedsAssessmentApproverCombinedDuty", fields: [approverCombinedDutyActId], references: [id], onDelete: Restrict)
 
   /// Part 4 — set only when this pair's two halves were performed by ONE person in an office that
   /// has declared COMBINED mode. The `NeedsAssessment_maker_checker_distinct` family of CHECK constraints
@@ -4484,6 +4484,8 @@ enum VoucherPurpose {
   PREMIUM_TAKEN_TO_OFFICE
   /// MODULE 13 part 2 — another broker's share of this office's commission, paid to him, or given back by him.
   PARTNER_SHARE
+  /// Owner decision 252/3 — the bank turned a currency the trust account held into dinars.
+  CURRENCY_EXCHANGE
 }
 
 enum VoucherBook {
@@ -4518,6 +4520,14 @@ model Voucher {
   /// True where no bank line will ever show it: a kept balance used, a credit set against a transfer.
   nonBank               Boolean        @default(false)
   totalAmount           Decimal        @db.Decimal(18, 3)
+  /// Owner decision 252/3 — the currency the money really moved in (`totalAmount` is what it settled, in dinars), with its rate, the rate's day and its source.
+  currency              String         @default("JOD")
+  currencyAmount        Decimal?       @db.Decimal(18, 3)
+  exchangeRate          Decimal?       @db.Decimal(18, 6)
+  rateDate              DateTime?
+  rateSource            String?
+  /// The trust account held none of that currency: the bank took its worth in dinars.
+  fromDinars            Boolean        @default(false)
   customerId            String?
   customer              Customer?      @relation(fields: [customerId], references: [id], onDelete: Restrict)
   insurerId             String?
@@ -4762,6 +4772,12 @@ model Cheque {
   chequeNumber      String
   bankName          String
   amount            Decimal            @db.Decimal(18, 3)
+  /// Owner decision 252/3 — the currency it is written in (`amount` is what it stands for in dinars), with its rate, the rate's day and its source.
+  currency          String             @default("JOD")
+  currencyAmount    Decimal?           @db.Decimal(18, 3)
+  exchangeRate      Decimal?           @db.Decimal(18, 6)
+  rateDate          DateTime?
+  rateSource        String?
   dueDate           DateTime           @db.Date
   /// The name written on it: who drew it, or who it is payable to.
   holderName        String
@@ -5698,6 +5714,8 @@ enum MoneySide {
   OFFICE
   /// MODULE 13 part 2 — another broker this office shares a commission with.
   PARTNER
+  /// Owner decision 252/3 — a difference of exchange: nobody paid it and nobody received it.
+  EXCHANGE
 }
 
 enum MoneyMovementKind {
@@ -5734,6 +5752,9 @@ enum MoneyMovementKind {
   /// What he gives back of a share whose commission was taken back after he was paid.
   PARTNER_SHARE_GIVEN_BACK
   PARTNER_SHARE_GIVEN_BACK_CANCELLED
+  /// Owner decision 252/3 — what a payment in another currency came to above or below what it settled.
+  EXCHANGE_DIFFERENCE
+  EXCHANGE_DIFFERENCE_CANCELLED
 }
 
 /// MODULE 8 item 1 — whose money it is while it stands in the trust account. Every movement that
@@ -13369,6 +13390,10 @@ model GateTransfer {
   fees                  Decimal           @db.Decimal(18, 3)
   total                 Decimal           @db.Decimal(18, 3)
   sentAt                DateTime          @default(now())
+  /// What the bank shows, where it did not go in dinars (owner decision 252/3).
+  currency              String            @default("JOD")
+  currencyAmount        Decimal?          @db.Decimal(18, 3)
+  exchangeRate          Decimal?          @db.Decimal(18, 6)
   /// What the company's LAST answer says. Moved by the company alone.
   state                 GateTransferState @default(SENT)
 
@@ -15471,6 +15496,9 @@ enum LedgerEventKind {
   PARTNER_SHARE_PAID_RETURNED
   PARTNER_SHARE_GIVEN_BACK
   PARTNER_SHARE_GIVEN_BACK_CANCELLED
+  /// Owner decision 252/3 — what a payment in another currency came to above or below what it settled.
+  EXCHANGE_DIFFERENCE
+  EXCHANGE_DIFFERENCE_CANCELLED
 }
 
 /// Item 1 — the office's own chart of accounts. ⛔ Never planted: not by a migration, at registration or by a seed.

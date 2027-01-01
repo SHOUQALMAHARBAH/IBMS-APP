@@ -154,23 +154,19 @@ export function CustomerConsentsPane({
       */}
       {canManage ? (
         <Card data-testid="customer-consents-capture">
-          {(
-            [
-              'UNDERWRITING',
-              'SHARING_WITH_INSURER',
-              'MARKETING',
-            ] as const
-          ).map((purpose) => (
-            <ConsentCaptureWidget
-              key={purpose}
-              customerId={customerId}
-              formAddress={`/customers/${customerId}?pane=consents`}
-              purpose={purpose}
-              /* ⛔ The purpose's own shipped word, from the register's total map. No label is
+          {(['UNDERWRITING', 'SHARING_WITH_INSURER', 'MARKETING'] as const).map(
+            (purpose) => (
+              <ConsentCaptureWidget
+                key={purpose}
+                customerId={customerId}
+                formAddress={`/customers/${customerId}?pane=consents`}
+                purpose={purpose}
+                /* ⛔ The purpose's own shipped word, from the register's total map. No label is
                  written here — decision 180 ruling 1 covers refusals and errors, not names. */
-              label={t(ENUM_LABEL.ConsentPurpose[purpose])}
-            />
-          ))}
+                label={t(ENUM_LABEL.ConsentPurpose[purpose])}
+              />
+            ),
+          )}
         </Card>
       ) : null}
 
@@ -223,10 +219,18 @@ export function CustomerConsentsPane({
                       canManage={canManage}
                       busyId={busyId}
                       onRequestWithdrawal={(id) =>
-                        void act(id, requestConsentWithdrawal, 'consRequestError')
+                        void act(
+                          id,
+                          requestConsentWithdrawal,
+                          'consRequestError',
+                        )
                       }
                       onConfirmWithdrawal={(id) =>
-                        void act(id, confirmConsentWithdrawal, 'consWithdrawError')
+                        void act(
+                          id,
+                          confirmConsentWithdrawal,
+                          'consWithdrawError',
+                        )
                       }
                     />
                   </Td>

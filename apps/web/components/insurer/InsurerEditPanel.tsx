@@ -23,7 +23,10 @@ import {
   listRatingScales,
   type RatingScale,
 } from '../../lib/provider/office-registration-api';
-import { insurerCheckboxRowStyle, insurerFieldLabelStyle } from './insurer.styles';
+import {
+  insurerCheckboxRowStyle,
+  insurerFieldLabelStyle,
+} from './insurer.styles';
 import { restDayWords, WEEKDAY_KEYS } from '../../lib/calendar/weekday-words';
 
 /**
@@ -177,7 +180,9 @@ export function InsurerEditPanel({
    */
   /** The week the company wrote on its own card: this office's own is not used while it stands. */
   const statedByCompany = insurer.linkedCompany?.restDays ?? [];
-  const [restDays, setRestDays] = useState<number[]>(() => [...insurer.restDays]);
+  const [restDays, setRestDays] = useState<number[]>(() => [
+    ...insurer.restDays,
+  ]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -399,7 +404,11 @@ export function InsurerEditPanel({
       {textField('claimsContactEmail', 'insNewClaimsEmailLabel', 'email')}
       {textField('underwriterContact', 'insDetailUnderwriterLabel')}
       {textField('brokerRelationsName', 'insBrokerRelationsNameLabel')}
-      {textField('brokerRelationsEmail', 'insBrokerRelationsEmailLabel', 'email')}
+      {textField(
+        'brokerRelationsEmail',
+        'insBrokerRelationsEmailLabel',
+        'email',
+      )}
       {textField('brokerRelationsPhone', 'insBrokerRelationsPhoneLabel', 'tel')}
       {textField('creditTermsDays', 'insDetailCreditTermsLabel', 'number')}
 

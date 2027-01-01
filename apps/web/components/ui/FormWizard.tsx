@@ -309,10 +309,7 @@ export function FormWizard({
         </div>
       ))}
 
-      <div
-        style={wizardControlsStyle}
-        data-wizard-controls=""
-      >
+      <div style={wizardControlsStyle} data-wizard-controls="">
         {clamped > 0 ? (
           <Button
             type="button"

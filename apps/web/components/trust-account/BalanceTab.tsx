@@ -45,6 +45,7 @@ import {
 } from '../ui';
 import { DateField } from '../ui/DateField';
 import { todayForDateInput } from '../ui/Field';
+import { HeldCurrencies } from './HeldCurrencies';
 
 /**
  * MODULE 8 item 1 — whose money the trust account holds. The balance first; under it, how much of it is
@@ -127,6 +128,12 @@ export function BalanceTab({
           {t('m8TaDisagrees')}
         </Note>
       )}
+
+      <HeldCurrencies
+        currencies={data.currencies}
+        canManage={canManage}
+        onChanged={reload}
+      />
 
       <div style={moneyHeadStyle}>
         <h2 style={cfHeadingStyle}>{t('m8TaAccounts')}</h2>

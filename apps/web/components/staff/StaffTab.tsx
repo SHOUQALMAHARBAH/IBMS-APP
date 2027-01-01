@@ -5,17 +5,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { formatNumber } from '../../lib/i18n/format';
 import { lineDisplayName } from '../../lib/i18n/names';
 import type { OfficeStaffView } from '../../lib/staff/office-staff-api';
-import {
-  Badge,
-  EmptyState,
-  Note,
-  Table,
-  Td,
-  Th,
-  Tile,
-  Tiles,
-  Tr,
-} from '../ui';
+import { Badge, EmptyState, Note, Table, Td, Th, Tile, Tiles, Tr } from '../ui';
 import { cfHeadingStyle } from '../claim/claim-follow.styles';
 import { brPanelStackStyle } from '../broker-relations/broker-relations.styles';
 import {

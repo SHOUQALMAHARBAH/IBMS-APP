@@ -23,6 +23,7 @@ import {
   LedgerQueryDto,
   MatchLineDto,
   OpenTrustAccountDto,
+  CurrencyExchangeDto,
   OtherMovementDto,
   PartyLedgerQueryDto,
   UploadStatementDto,
@@ -82,6 +83,15 @@ export class TrustAccountController {
   }
 
   /** Art. 15/ك — a movement of another purpose, with its reason. */
+  @RequirePermissions('trust-account.manage')
+  @Post('currency-exchanges')
+  exchange(
+    @Body() dto: CurrencyExchangeDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.trust.exchange(dto, user);
+  }
+
   @RequirePermissions('trust-account.manage')
   @Post('other-movements')
   recordOther(
