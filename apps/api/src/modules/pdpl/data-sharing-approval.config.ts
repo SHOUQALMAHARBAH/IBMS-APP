@@ -1,11 +1,49 @@
-import type { Prisma } from '@ibms/db';
-import type { CombinedDutyAct } from '@ibms/db';
+import type { CombinedDutyAct, DataSharingChannel, Prisma } from '@ibms/db';
 import {
   combinedDutyActView,
   type CombinedDutyActView,
 } from '../../common/duty-segregation.view';
 
 export const DATA_SHARING_SLA_WORKFLOW = 'data_sharing_decision';
+
+export const SHARING_DECISIONS = [
+  'APPROVED',
+  'REFUSED',
+  'MORE_INFORMATION',
+] as const;
+export type SharingDecision = (typeof SHARING_DECISIONS)[number];
+
+/** The words of PRIV-FRM-09 for what the system keeps as a code. */
+export const SHARING_DECISION_WORD: Record<SharingDecision, string> = {
+  APPROVED: 'مُعتمَد',
+  REFUSED: 'مرفوض',
+  MORE_INFORMATION: 'يتطلب معلومات إضافية',
+};
+const PORTAL = 'بوابة آمنة';
+const OTHER = 'أخرى (تُذكر أدناه)';
+
+/** The paper names three channels and «other»; the system knows eight, so «other» says which. */
+export const CHANNEL_ON_PAPER: Record<
+  DataSharingChannel,
+  { word: string; detail: string }
+> = {
+  SECURE_SFTP: { word: 'SFTP', detail: '' },
+  ENCRYPTED_EMAIL: { word: 'بريد إلكتروني مشفّر', detail: '' },
+  VENDOR_SECURE_PORTAL: { word: PORTAL, detail: '' },
+  CBJ_REGULATORY_PORTAL: {
+    word: PORTAL,
+    detail: 'البوابة التنظيمية للبنك المركزي',
+  },
+  IN_PERSON_ENCRYPTED_MEDIA: {
+    word: OTHER,
+    detail: 'تسليم شخصي بوسيط مُشفَّر',
+  },
+  UNENCRYPTED_EMAIL: { word: OTHER, detail: 'بريد إلكتروني غير مُشفَّر' },
+  POSTAL_MAIL: { word: OTHER, detail: 'بريد عادي' },
+  OTHER_UNSECURED: { word: OTHER, detail: 'وسيلة أخرى غير آمنة' },
+};
+
+export const CONSENT_BASIS = 'موافقة صريحة من صاحب البيانات';
 
 /**
  * M08 — Third Parties & Data Sharing (backlog Part D §5.1, Process #52;
@@ -31,12 +69,9 @@ export const DATA_SHARING_SLA_WORKFLOW = 'data_sharing_decision';
  * CONFIDENTIAL/HIGHLY_CONFIDENTIAL data may only pick a channel on the
  * secure list, unconditionally.
  *
- * **"Minimum-necessary-data checks"** has no dedicated schema field to
- * persist a structured attestation against — `description` (mandatory,
- * free text) is the only place this reasoning can be recorded, so the DTO
- * enforces a real minimum length on it rather than accepting a placeholder
- * string. This is a documented scope limit, not a claim that a structured
- * data-minimization review is enforced.
+ * **"Minimum-necessary-data checks"** is answered on PRIV-FRM-09: the
+ * purpose and the kinds of data are two required boxes of it, and
+ * `description` is composed of the two so the register still reads in one line.
  *
  * **The model tracks approval, not a status enum** — a decision is
  * "approved" (`approvedByUserId` + `decidedAt` both set) or "declined"
@@ -63,6 +98,8 @@ export interface DataSharingApprovalRow {
   classification: string;
   channel: string;
   isRegulatoryChannel: boolean;
+  noSecureChannelReason: string | null;
+  regulatorVerifiedHow: string | null;
   requestedByUserId: string;
   approvedByUserId: string | null;
   slaDueAt: Date;
@@ -79,6 +116,10 @@ export interface DataSharingApprovalView {
   classification: string;
   channel: string;
   isRegulatoryChannel: boolean;
+  /** PRIV-SOP-06, exception 1 — and, once approved, `channel` is the safe way the officer named. */
+  noSecureChannelReason: string | null;
+  /** PRIV-SOP-06, exception 2. */
+  regulatorVerifiedHow: string | null;
   requestedByUserId: string;
   approvedByUserId: string | null;
   /**
@@ -115,6 +156,8 @@ export function deriveDataSharingApprovalView(
     classification: row.classification,
     channel: row.channel,
     isRegulatoryChannel: row.isRegulatoryChannel,
+    noSecureChannelReason: row.noSecureChannelReason,
+    regulatorVerifiedHow: row.regulatorVerifiedHow,
     requestedByUserId: row.requestedByUserId,
     approvedByUserId: row.approvedByUserId,
     slaDueAt: row.slaDueAt.toISOString(),
@@ -138,5 +181,7 @@ export function dataSharingApprovalAuditSnapshot(
     classification: row.classification,
     channel: row.channel,
     isRegulatoryChannel: row.isRegulatoryChannel,
+    noSecureChannel: row.noSecureChannelReason !== null,
+    regulatorVerified: row.regulatorVerifiedHow !== null,
   };
 }

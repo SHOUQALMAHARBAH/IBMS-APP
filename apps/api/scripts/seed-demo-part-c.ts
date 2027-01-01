@@ -6,6 +6,7 @@ import { moneyDay } from './seed-demo-trend-dates';
 
 import {
   attempt,
+  getAs,
   isoDateDaysAgo,
   isoDateDaysFromNow,
   postAs,
@@ -86,22 +87,38 @@ const DSR_REQUESTS = [
 /** Data-sharing approvals — each a real reason a broker shares a file outside the office. */
 const DATA_SHARING = [
   {
-    description:
-      'إرسال ملف الاكتتاب الكامل إلى المؤمِّن لإصدار وثيقة الأسطول، ويشمل بيانات المركبات وسجلّ المطالبات.',
     classification: 'CONFIDENTIAL',
     channel: 'SECURE_SFTP',
+    answers: {
+      'sharing.recipient': 'شركة التأمين المكتتبة (وهمية)',
+      'sharing.purpose': 'إصدار وثيقة أسطول المركبات',
+      'sharing.dataCategories': 'ملف الاكتتاب وبيانات المركبات وسجلّ المطالبات',
+      'sharing.place': 'الجهة المستقبِلة داخل الأردن',
+      'sharing.legalBasis': 'ضرورة تعاقدية',
+    },
   },
   {
-    description:
-      'تزويد خبير المعاينة بتقرير الحادث ومرفقاته لتقدير الخسارة، ويشمل صوراً وبيانات المطالبة.',
     classification: 'CONFIDENTIAL',
     channel: 'VENDOR_SECURE_PORTAL',
+    answers: {
+      'sharing.recipient': 'مكتب معاينة وتسوية الخسائر (وهمي)',
+      'sharing.purpose': 'تقدير خسارة حادث مركبة',
+      'sharing.dataCategories': 'تقرير الحادث وصوره وبيانات المطالبة',
+      'sharing.place': 'الجهة المستقبِلة داخل الأردن',
+      'sharing.legalBasis': 'ضرورة تعاقدية',
+    },
   },
   {
-    description:
-      'رفع بيان العمولات الشهري إلى البنك المركزي عبر البوّابة الرقابية، ولا يشمل أي بيانات صحّية.',
     classification: 'INTERNAL',
     channel: 'CBJ_REGULATORY_PORTAL',
+    isRegulatoryChannel: true,
+    answers: {
+      'sharing.recipient': 'البنك المركزي الأردني',
+      'sharing.purpose': 'رفع بيان العمولات الشهري',
+      'sharing.dataCategories': 'مبالغ العمولات، ولا بيانات صحّية فيها',
+      'sharing.place': 'الجهة المستقبِلة داخل الأردن',
+      'sharing.legalBasis': 'التزام قانوني',
+    },
   },
 ] as const;
 
@@ -537,14 +554,26 @@ export async function seedDataSharingApprovals(
   });
   if (already >= DATA_SHARING.length) return 0;
 
+  const form = await attempt(tally, 'dataSharingForm', () =>
+    getAs<{ boxes: { key: string; meaning: string | null }[] }>(
+      app,
+      actor.token,
+      '/data-sharing-approvals/form',
+    ),
+  );
+  if (!form) return 0;
+
   let created = 0;
   for (let i = already; i < DATA_SHARING.length; i += 1) {
-    const row = DATA_SHARING[i];
+    const { answers, ...row } = DATA_SHARING[i];
     const ok = await attempt(tally, 'dataSharingApproval', () =>
       postAs(app, actor.token, '/data-sharing-approvals', {
-        description: row.description,
-        classification: row.classification,
-        channel: row.channel,
+        ...row,
+        answers: form.boxes.flatMap(({ key, meaning }) =>
+          meaning && meaning in answers
+            ? [{ key, value: answers[meaning as keyof typeof answers] }]
+            : [],
+        ),
       }),
     );
     if (ok) created += 1;

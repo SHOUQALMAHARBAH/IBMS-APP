@@ -1,13 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import type { DataClassification, DataSharingChannel, Prisma } from '@ibms/db';
+import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
 import { PrismaService } from '../prisma/prisma.service';
 
-export interface CreateDataSharingApprovalInput {
+/** What the request says. It is written once, and again when the officer asked for more. */
+export interface DataSharingRequestInput {
   vendorId: string | null;
   description: string;
   classification: DataClassification;
   channel: DataSharingChannel;
   isRegulatoryChannel: boolean;
+  noSecureChannelReason: string | null;
+  regulatorVerifiedHow: string | null;
+}
+
+export interface CreateDataSharingApprovalInput extends DataSharingRequestInput {
   requestedByUserId: string;
   slaDueAt: Date;
 }
@@ -41,14 +48,55 @@ export class DataSharingApprovalRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   create(
+    tx: TenantTransactionClient,
     input: CreateDataSharingApprovalInput,
   ): Promise<DataSharingApprovalWithAct> {
     // The include on the write too, so one shape serves every path out of this repository — a caller
     // cannot receive a row whose act state is unknowable. A newly requested approval has no act.
-    return this.prisma.client.dataSharingApproval.create({
+    return tx.dataSharingApproval.create({
       data: input,
       include: SHARING_INCLUDE,
     });
+  }
+
+  /** 0 rows if it was decided meanwhile. */
+  rewrite(
+    tx: TenantTransactionClient,
+    id: string,
+    input: DataSharingRequestInput,
+  ): Promise<Prisma.BatchPayload> {
+    return tx.dataSharingApproval.updateMany({
+      where: { id, decidedAt: null },
+      data: input,
+    });
+  }
+
+  /** PRIV-SOP-06, section 10: the two figures, over what was approved since a day. */
+  async approvedChannels(
+    since: Date,
+    secure: readonly DataSharingChannel[],
+  ): Promise<{
+    approved: number;
+    secure: number;
+    topGradeByPlainMail: number;
+  }> {
+    const approved = {
+      approvedByUserId: { not: null },
+      decidedAt: { gte: since },
+    } satisfies Prisma.DataSharingApprovalWhereInput;
+    const count = (where: Prisma.DataSharingApprovalWhereInput) =>
+      this.prisma.client.dataSharingApproval.count({
+        where: { AND: [approved, where] },
+      });
+    const [all, safe, topGradeByPlainMail] = await Promise.all([
+      count({}),
+      count({ channel: { in: [...secure] } }),
+      count({
+        channel: 'UNENCRYPTED_EMAIL',
+        classification: 'HIGHLY_CONFIDENTIAL',
+      }),
+    ]);
+    return { approved: all, secure: safe, topGradeByPlainMail };
   }
 
   findById(id: string): Promise<DataSharingApprovalWithAct | null> {
@@ -78,6 +126,7 @@ export class DataSharingApprovalRepository {
 
   /** 0 rows if already decided. */
   approve(
+    tx: TenantTransactionClient,
     id: string,
     approvedByUserId: string,
     decidedAt: Date,
@@ -86,13 +135,16 @@ export class DataSharingApprovalRepository {
      * COMBINED mode. Null on every ordinary two-person act. The column is what this pair's CHECK constraint
      * reads: with it null, a self-approval is refused by the database whatever the application decided.
      */
-    combinedDutyActId: string | null = null,
+    combinedDutyActId: string | null,
+    /** The safe way the officer named, where the request had none. */
+    channel: DataSharingChannel,
   ): Promise<Prisma.BatchPayload> {
-    return this.prisma.client.dataSharingApproval.updateMany({
+    return tx.dataSharingApproval.updateMany({
       where: { id, decidedAt: null },
       data: {
         approvedByUserId,
         decidedAt,
+        channel,
         ...(combinedDutyActId === null ? {} : { combinedDutyActId }),
       },
     });
@@ -100,8 +152,12 @@ export class DataSharingApprovalRepository {
 
   /** Leaves approvedByUserId null — "reviewed and declined." 0 rows if
    * already decided. */
-  decline(id: string, decidedAt: Date): Promise<Prisma.BatchPayload> {
-    return this.prisma.client.dataSharingApproval.updateMany({
+  decline(
+    tx: TenantTransactionClient,
+    id: string,
+    decidedAt: Date,
+  ): Promise<Prisma.BatchPayload> {
+    return tx.dataSharingApproval.updateMany({
       where: { id, decidedAt: null },
       data: { decidedAt },
     });

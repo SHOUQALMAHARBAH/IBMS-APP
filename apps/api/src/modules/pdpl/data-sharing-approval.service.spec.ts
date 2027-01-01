@@ -16,6 +16,9 @@ import {
 } from '../supporting-operations/vendor.config';
 import type { SlaTimerService } from '../sla/sla-timer.service';
 import type { AuditService } from '../audit/audit.service';
+import type { PrismaService } from '../../prisma/prisma.service';
+import type { UserRepository } from '../../repositories/user.repository';
+import type { OperationFormService } from '../operation-form/operation-form.service';
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: 'dsa-1',
@@ -25,6 +28,8 @@ const row = (over: Record<string, unknown> = {}) => ({
   classification: 'CONFIDENTIAL',
   channel: 'ENCRYPTED_EMAIL',
   isRegulatoryChannel: false,
+  noSecureChannelReason: null,
+  regulatorVerifiedHow: null,
   requestedByUserId: 'u-req',
   approvedByUserId: null,
   slaDueAt: new Date('2026-09-10T00:00:00.000Z'),
@@ -82,10 +87,28 @@ function makeService(
   // own self-approval assertions pass on the mock rather than on the code.
   const dutySegregation = segregatedOfficeDutySegregation();
 
+  const prisma = {
+    client: { $transaction: (act: (tx: object) => unknown) => act({}) },
+  };
+  // The form is written for real in `closing-1-sharing.e2e-spec.ts`; here the request has none yet.
+  const forms = {
+    prepare: vi.fn().mockResolvedValue({ id: 'form-1', says: new Map() }),
+    refuseEmpty: vi.fn(),
+    write: vi.fn().mockResolvedValue(undefined),
+    ofRecords: vi.fn().mockResolvedValue([]),
+  };
+  const users = {
+    displayNameForUserId: vi.fn().mockResolvedValue('موظف'),
+    displayNamesForUserIds: vi.fn().mockResolvedValue(new Map()),
+  };
+
   const service = new DataSharingApprovalService(
+    prisma as unknown as PrismaService,
     repo as unknown as DataSharingApprovalRepository,
     vendors as unknown as VendorRepository,
     vendorRules as unknown as VendorService,
+    forms as unknown as OperationFormService,
+    users as unknown as UserRepository,
     slaTimer as unknown as SlaTimerService,
     audit as unknown as AuditService,
     dutySegregation,
@@ -94,8 +117,7 @@ function makeService(
 }
 
 const baseDto = {
-  description:
-    'Claims documents shared with a loss adjuster for a large fire claim.',
+  answers: [],
   classification: 'CONFIDENTIAL' as const,
   channel: 'ENCRYPTED_EMAIL' as const,
 };
@@ -115,6 +137,7 @@ describe('DataSharingApprovalService.create', () => {
     expect(vendors.findById).not.toHaveBeenCalled();
     expect(v.requestedByUserId).toBe('u-req');
     expect(repo.create).toHaveBeenCalledWith(
+      expect.anything(),
       expect.objectContaining({ vendorId: null, requestedByUserId: 'u-req' }),
     );
     expect(slaTimer.startTimer).toHaveBeenCalledWith(
@@ -188,6 +211,7 @@ describe('DataSharingApprovalService.create', () => {
     });
     await service.create({ ...baseDto, vendorId: 'v-1' }, 'u-req');
     expect(repo.create).toHaveBeenCalledWith(
+      expect.anything(),
       expect.objectContaining({ vendorId: 'v-1' }),
     );
   });
@@ -209,13 +233,21 @@ describe('DataSharingApprovalService.create', () => {
     );
     expect(dpas.findActiveByVendorId).not.toHaveBeenCalled();
     expect(repo.create).toHaveBeenCalledWith(
+      expect.anything(),
       expect.objectContaining({ vendorId: 'v-1', isRegulatoryChannel: true }),
     );
   });
 
   it('computes slaDueAt via the regulatory-channel-aware SLA lookup', async () => {
     const { service, slaTimer } = makeService();
-    await service.create({ ...baseDto, isRegulatoryChannel: true }, 'u-req');
+    await service.create(
+      {
+        ...baseDto,
+        isRegulatoryChannel: true,
+        regulatorVerifiedHow: 'كتاب رسمي بالبريد',
+      },
+      'u-req',
+    );
     expect(slaTimer.computeDueAt).toHaveBeenCalledWith(
       'data_sharing_decision',
       expect.any(Date),
@@ -233,21 +265,23 @@ describe('DataSharingApprovalService.approve/decline', () => {
           .mockResolvedValue(row({ requestedByUserId: 'u-req' })),
       },
     });
-    await expect(service.approve('dsa-1', 'u-req')).rejects.toBeInstanceOf(
+    await expect(service.approve('dsa-1', {}, 'u-req')).rejects.toBeInstanceOf(
       ForbiddenException,
     );
   });
 
   it('approves, stamping approvedByUserId and resolving the SLA timer', async () => {
     const { service, repo, slaTimer } = makeService();
-    const v = await service.approve('dsa-1', 'u-dpo');
+    const v = await service.approve('dsa-1', {}, 'u-dpo');
     expect(repo.approve).toHaveBeenCalledWith(
+      expect.anything(),
       'dsa-1',
       'u-dpo',
       expect.any(Date),
       // The combined-duty escape column: null on the ordinary two-person path, which is what would catch a
       // call site that started sending an act id when the approver differs from the requester.
       null,
+      'ENCRYPTED_EMAIL',
     );
     expect(slaTimer.resolve).toHaveBeenCalledWith(
       expect.objectContaining({ workflowName: 'data_sharing_decision' }),
@@ -259,15 +293,19 @@ describe('DataSharingApprovalService.approve/decline', () => {
     const { service } = makeService({
       repo: { approve: vi.fn().mockResolvedValue({ count: 0 }) },
     });
-    await expect(service.approve('dsa-1', 'u-dpo')).rejects.toBeInstanceOf(
+    await expect(service.approve('dsa-1', {}, 'u-dpo')).rejects.toBeInstanceOf(
       UnprocessableEntityException,
     );
   });
 
   it('declines, leaving approvedByUserId untouched, and resolves the SLA timer', async () => {
     const { service, repo, slaTimer } = makeService();
-    await service.decline('dsa-1', 'u-dpo');
-    expect(repo.decline).toHaveBeenCalledWith('dsa-1', expect.any(Date));
+    await service.decline('dsa-1', 'لا ضرورة للمشاركة', 'u-dpo');
+    expect(repo.decline).toHaveBeenCalledWith(
+      expect.anything(),
+      'dsa-1',
+      expect.any(Date),
+    );
     expect(slaTimer.resolve).toHaveBeenCalled();
   });
 
@@ -275,9 +313,9 @@ describe('DataSharingApprovalService.approve/decline', () => {
     const { service } = makeService({
       repo: { decline: vi.fn().mockResolvedValue({ count: 0 }) },
     });
-    await expect(service.decline('dsa-1', 'u-dpo')).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
+    await expect(
+      service.decline('dsa-1', 'لا ضرورة للمشاركة', 'u-dpo'),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
   });
 });
 
@@ -286,12 +324,14 @@ describe('DataSharingApprovalService.get/list', () => {
     const { service } = makeService({
       repo: { findById: vi.fn().mockResolvedValue(null) },
     });
-    await expect(service.get('nope')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.get('nope', 'u-dpo')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('lists, forwarding filters', async () => {
     const { service, repo } = makeService();
-    await service.list({ vendorId: 'v-1', pendingOnly: true });
+    await service.list({ vendorId: 'v-1', pendingOnly: true }, 'u-dpo');
     expect(repo.findMany).toHaveBeenCalledWith(
       { vendorId: 'v-1', classification: undefined, pendingOnly: true },
       expect.any(Number),

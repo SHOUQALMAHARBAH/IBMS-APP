@@ -1,8 +1,19 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
-import { CombinedDutyDeclarationDto } from '../../common/dto/combined-duty-declaration.dto';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { DataSharingApprovalService } from './data-sharing-approval.service';
-import { CreateDataSharingApprovalDto } from './dto/create-data-sharing-approval.dto';
+import {
+  ApproveDataSharingDto,
+  CreateDataSharingApprovalDto,
+  DataSharingNoteDto,
+} from './dto/create-data-sharing-approval.dto';
 import { ListDataSharingApprovalsQueryDto } from './dto/list-data-sharing-approvals-query.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -28,29 +39,71 @@ export class DataSharingApprovalController {
 
   @RequirePermissions('data-sharing.request', 'data-sharing.approve')
   @Get()
-  list(@Query() query: ListDataSharingApprovalsQueryDto) {
-    return this.dataSharing.list(query);
+  list(
+    @Query() query: ListDataSharingApprovalsQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.dataSharing.list(query, user.id);
+  }
+
+  /** The boxes of the office's own PRIV-FRM-09, for whoever writes a request. */
+  @RequirePermissions('data-sharing.request')
+  @Get('form')
+  form() {
+    return this.dataSharing.form();
+  }
+
+  /** PRIV-SOP-06, section 10 — its two figures, for the quarter of today. */
+  @RequirePermissions('data-sharing.request', 'data-sharing.approve')
+  @Get('channels')
+  channels() {
+    return this.dataSharing.channels();
   }
 
   @RequirePermissions('data-sharing.request', 'data-sharing.approve')
   @Get(':id')
-  get(@Param('id') id: string) {
-    return this.dataSharing.get(id);
+  get(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.dataSharing.get(id, user.id);
+  }
+
+  /** What the officer asked for, answered by whoever made the request. */
+  @RequirePermissions('data-sharing.request')
+  @Patch(':id')
+  answer(
+    @Param('id') id: string,
+    @Body() dto: CreateDataSharingApprovalDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.dataSharing.answer(id, dto, user.id);
+  }
+
+  @RequirePermissions('data-sharing.approve')
+  @Post(':id/ask')
+  ask(
+    @Param('id') id: string,
+    @Body() dto: DataSharingNoteDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.dataSharing.ask(id, dto.note, user.id);
   }
 
   @RequirePermissions('data-sharing.approve')
   @Post(':id/approve')
   approve(
     @Param('id') id: string,
-    @Body() dto: CombinedDutyDeclarationDto,
+    @Body() dto: ApproveDataSharingDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.dataSharing.approve(id, user.id, dto.combinedDutyReason);
+    return this.dataSharing.approve(id, dto, user.id);
   }
 
   @RequirePermissions('data-sharing.approve')
   @Post(':id/decline')
-  decline(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
-    return this.dataSharing.decline(id, user.id);
+  decline(
+    @Param('id') id: string,
+    @Body() dto: DataSharingNoteDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.dataSharing.decline(id, dto.note, user.id);
   }
 }

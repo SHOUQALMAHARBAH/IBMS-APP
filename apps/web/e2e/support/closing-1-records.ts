@@ -4,6 +4,10 @@ import type {
   FormTemplate,
 } from '../../lib/operation-form/operation-form';
 import type {
+  DataSharingApproval,
+  DataSharingApprovalFile,
+} from '../../lib/pdpl/data-sharing-approval-api';
+import type {
   DataProcessingAgreement,
   Vendor,
 } from '../../lib/supporting-operations/vendor-api';
@@ -251,4 +255,128 @@ export const vendorPage = (
     ready: (over.reasons ?? []).length === 0,
     reasons: over.reasons ?? [],
   },
+});
+
+const SHARING_PARTS = [
+  'أولاً: تفاصيل المشاركة المطلوبة',
+  'ثانياً: الأساس القانوني',
+];
+const sharingBox = (
+  key: string,
+  part: number,
+  label: string,
+  meaning: string,
+  over: Partial<Box> = {},
+): Box => ({
+  ...box(key, 0, label, meaning, over),
+  section: SHARING_PARTS[part],
+});
+
+export const sharingForm: FormTemplate = {
+  name: 'نموذج موافقة مشاركة البيانات',
+  boxes: [
+    sharingBox('f002', 0, 'الجهة المستقبِلة للبيانات', 'sharing.recipient'),
+    sharingBox('f003', 0, 'الغرض من المشاركة', 'sharing.purpose'),
+    sharingBox(
+      'f004',
+      0,
+      'فئات البيانات المطلوب مشاركتها',
+      'sharing.dataCategories',
+    ),
+    sharingBox(
+      'f005',
+      0,
+      'الجهة المستقبِلة داخل الأردن / خارج الأردن',
+      'sharing.place',
+      {
+        dataType: 'CHOICE',
+        options: [
+          'الجهة المستقبِلة داخل الأردن',
+          'الجهة المستقبِلة خارج الأردن (نقل عابر للحدود)',
+        ],
+      },
+    ),
+    sharingBox('f007', 1, 'الأساس القانوني', 'sharing.legalBasis', {
+      dataType: 'CHOICE',
+      options: [
+        'ضرورة تعاقدية',
+        'موافقة صريحة من صاحب البيانات',
+        'التزام قانوني',
+      ],
+    }),
+    sharingBox(
+      'f008',
+      1,
+      'في حال الاعتماد على الموافقة — تاريخ الحصول عليها ورقم القيد في سجل الموافقات',
+      'sharing.consentReference',
+      { required: false },
+    ),
+  ],
+  byHand: [],
+};
+
+export const share = (
+  over: Partial<DataSharingApproval> = {},
+): DataSharingApproval => ({
+  id: 'dsa-1',
+  vendorId: null,
+  description: 'تقدير خسارة حريق مستودع — تقرير الحادث وصوره',
+  classification: 'CONFIDENTIAL',
+  channel: 'ENCRYPTED_EMAIL',
+  isRegulatoryChannel: false,
+  noSecureChannelReason: null,
+  regulatorVerifiedHow: null,
+  serialYear: 2027,
+  serialNumber: 7,
+  recipient: 'مكتب الخبراء لتسوية الخسائر (تجريبي)',
+  note: null,
+  waitsForInformation: false,
+  requestedByMe: false,
+  requestedByName: 'رنا الحداد',
+  decidedByName: null,
+  requestedByUserId: 'user-2',
+  approvedByUserId: null,
+  combinedDutyAct: null,
+  slaDueAt: '2027-02-04T09:00:00.000Z',
+  decidedAt: null,
+  createdAt: '2027-02-01T09:00:00.000Z',
+  isApproved: false,
+  isDeclined: false,
+  isPending: true,
+  ...over,
+});
+
+const SHARED: Record<string, string> = {
+  f002: 'مكتب الخبراء لتسوية الخسائر (تجريبي)',
+  f003: 'تقدير خسارة حريق مستودع',
+  f004: 'تقرير الحادث وصوره',
+  f005: 'الجهة المستقبِلة داخل الأردن',
+  f007: 'ضرورة تعاقدية',
+};
+export const shareFile = (
+  over: Partial<DataSharingApproval> = {},
+): DataSharingApprovalFile => ({
+  ...share(over),
+  answers: sharingForm.boxes.map((b) => ({
+    key: b.key,
+    section: b.section,
+    label: b.label,
+    meaning: b.meaning,
+    value: SHARED[b.key] ?? null,
+    covered: false,
+  })),
+});
+
+/** The register with its files, its figures and its form. */
+export const sharingPage = (rows: DataSharingApproval[]) => ({
+  '/data-sharing-approvals': rows,
+  '/data-sharing-approvals/form': sharingForm,
+  '/data-sharing-approvals/channels': {
+    approved: 12,
+    secure: 11,
+    topGradeByPlainMail: 0,
+  },
+  ...Object.fromEntries(
+    rows.map((r) => [`/data-sharing-approvals/${r.id}`, shareFile(r)]),
+  ),
 });

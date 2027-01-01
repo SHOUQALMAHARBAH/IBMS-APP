@@ -47,6 +47,6 @@ import { VendorRelationshipService } from './vendor-relationship.service';
     DataProcessingAgreementService,
     DataProcessingAgreementRepository,
   ],
-  exports: [VendorService],
+  exports: [VendorService, OperationFormModule],
 })
 export class VendorModule {}

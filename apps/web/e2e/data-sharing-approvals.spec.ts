@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
 import { expectNone } from "./support/anchored";
+import { sharingForm } from "./support/closing-1-records";
 
 const ME_BASE = {
   id: "user-1",
@@ -47,6 +48,16 @@ const ROWS = [
     classification: "CONFIDENTIAL",
     channel: "ENCRYPTED_EMAIL",
     isRegulatoryChannel: false,
+    noSecureChannelReason: null,
+    regulatorVerifiedHow: null,
+    serialYear: null,
+    serialNumber: null,
+    recipient: null,
+    note: null,
+    waitsForInformation: false,
+    requestedByMe: false,
+    requestedByName: null,
+    decidedByName: null,
     requestedByUserId: "user-2",
     approvedByUserId: null,
     // The endpoint returns this now. Null: nothing has decided this request.
@@ -60,21 +71,45 @@ const ROWS = [
   },
 ];
 
-test("lists data-sharing requests with the request form and approve/decline actions", async ({
+/** The register, and beside it its two figures and the form of a request. */
+async function mockRegister(page: Page, rows: unknown[], posted: Record<string, unknown>[] = []) {
+  await page.route("http://localhost:4000/data-sharing-approvals**", (route) => {
+    if (route.request().method() === "POST") {
+      posted.push(route.request().postDataJSON() as Record<string, unknown>);
+      return route.fulfill({ status: 201, json: rows[0] });
+    }
+    return route.fulfill({ status: 200, json: rows });
+  });
+  await page.route("http://localhost:4000/data-sharing-approvals/channels", (route) =>
+    route.fulfill({ status: 200, json: { approved: 0, secure: 0, topGradeByPlainMail: 0 } }),
+  );
+  await page.route("http://localhost:4000/data-sharing-approvals/form", (route) =>
+    route.fulfill({ status: 200, json: sharingForm }),
+  );
+}
+
+/** What PRIV-FRM-09 asks of every request, apart from who receives. */
+async function fillRequest(page: Page) {
+  await page.getByTestId("answer-f003").fill("Storage of policy schedules");
+  await page.getByTestId("answer-f004").fill("Policy schedules");
+  await page.getByTestId("answer-f005").selectOption("الجهة المستقبِلة داخل الأردن");
+  await page.getByTestId("answer-f007").selectOption("ضرورة تعاقدية");
+  await page.getByTestId("dsa-classification").selectOption("CONFIDENTIAL");
+  await page.getByTestId("dsa-channel").selectOption("ENCRYPTED_EMAIL");
+}
+
+test("lists data-sharing requests with the officer’s decision beside each", async ({
   page,
 }) => {
   await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
-  await page.route("http://localhost:4000/data-sharing-approvals**", (route) =>
-    route.fulfill({ status: 200, json: ROWS }),
-  );
+  await mockRegister(page, ROWS);
 
   await page.goto("/data-sharing-approvals");
   await expect(page.getByRole("heading", { name: "Third Parties & Data Sharing" })).toBeVisible();
   await expect(
     page.getByRole("cell", { name: "Claims documents shared with a one-off external loss adjuster." }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Approve" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Decline" })).toBeVisible();
+  await expect(page.getByTestId("dsa-decide")).toBeVisible();
 });
 
 test("a user without the permission sees the translated 403 message", async ({ page }) => {
@@ -104,12 +139,10 @@ test("data-sharing-approvals screen has no serious/critical accessibility violat
   page,
 }) => {
   await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
-  await page.route("http://localhost:4000/data-sharing-approvals**", (route) =>
-    route.fulfill({ status: 200, json: ROWS }),
-  );
+  await mockRegister(page, ROWS);
 
   await page.goto("/data-sharing-approvals");
-  await expect(page.getByRole("button", { name: "Approve" })).toBeVisible();
+  await expect(page.getByTestId("dsa-decide")).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(
     results.violations.filter((v) => v.impact === "serious" || v.impact === "critical"),
@@ -134,6 +167,16 @@ const SELF_DECIDED = {
   classification: "CONFIDENTIAL",
   channel: "ENCRYPTED_EMAIL",
   isRegulatoryChannel: false,
+  noSecureChannelReason: null,
+  regulatorVerifiedHow: null,
+  serialYear: null,
+  serialNumber: null,
+  recipient: null,
+  note: null,
+  waitsForInformation: false,
+  requestedByMe: false,
+  requestedByName: null,
+  decidedByName: null,
   requestedByUserId: "user-2",
   approvedByUserId: "user-2",
   combinedDutyAct: {
@@ -157,9 +200,7 @@ test("shows that one person both requested and approved a data-sharing decision"
   page,
 }) => {
   await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
-  await page.route("http://localhost:4000/data-sharing-approvals**", (route) =>
-    route.fulfill({ status: 200, json: [SELF_DECIDED] }),
-  );
+  await mockRegister(page, [SELF_DECIDED]);
   await page.goto("/data-sharing-approvals");
 
   const declared = page.getByTestId("combined-duty-sharing-dsa-2");
@@ -176,13 +217,10 @@ test("prints Approved and declares nothing when two people decided it", async ({
   page,
 }) => {
   await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
-  await page.route("http://localhost:4000/data-sharing-approvals**", (route) =>
-    route.fulfill({
-      status: 200,
-      // Requested by one person, approved by ANOTHER — the ordinary case.
-      json: [{ ...SELF_DECIDED, id: "dsa-3", approvedByUserId: "user-9", combinedDutyAct: null }],
-    }),
-  );
+  // Requested by one person, approved by ANOTHER — the ordinary case.
+  await mockRegister(page, [
+    { ...SELF_DECIDED, id: "dsa-3", approvedByUserId: "user-9", combinedDutyAct: null },
+  ]);
   await page.goto("/data-sharing-approvals");
 
   // The POSITIVE claim is the anchor: the cell asserts "Approved", which is only true of a two-person
@@ -228,13 +266,7 @@ test("a data-sharing request names its vendor by picking it, and sends the id", 
   await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
   const posted: Record<string, unknown>[] = [];
   let searchedFor: string | null = null;
-  await page.route("http://localhost:4000/data-sharing-approvals**", (route) => {
-    if (route.request().method() === "POST") {
-      posted.push(route.request().postDataJSON() as Record<string, unknown>);
-      return route.fulfill({ status: 201, json: ROWS[0] });
-    }
-    return route.fulfill({ status: 200, json: ROWS });
-  });
+  await mockRegister(page, ROWS, posted);
   await mockVendorSearch(page, (term) => {
     searchedFor = term;
   });
@@ -273,26 +305,15 @@ test("a data-sharing request names its vendor by picking it, and sends the id", 
   await page.locator('[data-entity-search-option="ven-1"]').click();
   await expect(field).toHaveValue("Aramex Jordan");
 
-  await page
-    .getByRole("textbox", { name: "Data sharing description" })
-    .fill("Policy schedules sent to the archiving vendor for storage.");
-  /*
-   * ⚠️ THE SUBMIT IS ADDRESSED BY ITS FORM'S TEST ID, NOT BY ITS WORD. «Request share» is now
-   * the name of TWO controls — the header button that opens the panel and the submit inside it —
-   * because `dsaRequestButton` labels both, which is right: the create button names the act (195/2)
-   * and so does the submit that performs it. ⛔ Neither was renamed to suit the locator; an index
-   * into a list of same-named controls is the shape this repository has recorded pointing at the
-   * wrong one.
-   */
-  await page
-    .getByTestId("dsa-form")
-    .getByRole("button", { name: "Request share" })
-    .click();
+  await fillRequest(page);
+  await page.getByTestId("dsa-send").click();
 
   await expect.poll(() => posted.length).toBe(1);
   // THE ID REACHES THE WIRE and the officer never saw it. That is the whole of the change: the field
   // displays a name and hands back the identifier.
   expect(posted[0]).toMatchObject({ vendorId: "ven-1" });
+  // And its name comes from the register: no box asks for it again.
+  expect(JSON.stringify(posted[0].answers)).not.toContain("f002");
 });
 
 test("a role holding the data-sharing code and NOT vendor.read can still find a vendor", async ({
@@ -306,9 +327,7 @@ test("a role holding the data-sharing code and NOT vendor.read can still find a 
    * CLAIMS_OFFICER — measured on the seeded grid: holds `data-sharing.request`, not `vendor.read`.
    */
   await mockAuth(page, ["CLAIMS_OFFICER"]);
-  await page.route("http://localhost:4000/data-sharing-approvals**", (route) =>
-    route.fulfill({ status: 200, json: ROWS }),
-  );
+  await mockRegister(page, ROWS);
   await mockVendorSearch(page);
 
   await page.goto("/data-sharing-approvals");
@@ -343,13 +362,7 @@ test("the vendor field is optional — a request can still be made without one",
    */
   await mockAuth(page, ["SALES_RELATIONSHIP_OFFICER"]);
   const posted: Record<string, unknown>[] = [];
-  await page.route("http://localhost:4000/data-sharing-approvals**", (route) => {
-    if (route.request().method() === "POST") {
-      posted.push(route.request().postDataJSON() as Record<string, unknown>);
-      return route.fulfill({ status: 201, json: ROWS[0] });
-    }
-    return route.fulfill({ status: 200, json: ROWS });
-  });
+  await mockRegister(page, ROWS, posted);
   await mockVendorSearch(page);
 
   await page.goto("/data-sharing-approvals");
@@ -359,26 +372,12 @@ test("the vendor field is optional — a request can still be made without one",
    * (195/2), so the form is asked for rather than met. Every assertion below is unchanged.
    */
   await page.getByTestId("dsa-new").click();
-  await page
-    .getByRole("textbox", { name: "Data sharing description" })
-    .fill("One-off loss adjuster, not on the vendor register.");
-  /*
-   * ⚠️ THE SUBMIT IS ADDRESSED BY ITS FORM'S TEST ID, NOT BY ITS WORD. «Request share» is now
-   * the name of TWO controls — the header button that opens the panel and the submit inside it —
-   * because `dsaRequestButton` labels both, which is right: the create button names the act (195/2)
-   * and so does the submit that performs it. ⛔ Neither was renamed to suit the locator; an index
-   * into a list of same-named controls is the shape this repository has recorded pointing at the
-   * wrong one.
-   */
-  await page
-    .getByTestId("dsa-form")
-    .getByRole("button", { name: "Request share" })
-    .click();
+  await page.getByTestId("answer-f002").fill("One-off loss adjuster");
+  await fillRequest(page);
+  await page.getByTestId("dsa-send").click();
 
   await expect.poll(() => posted.length).toBe(1);
-  expect(posted[0]).toMatchObject({
-    description: "One-off loss adjuster, not on the vendor register.",
-  });
+  expect(posted[0].answers).toContainEqual({ key: "f002", value: "One-off loss adjuster" });
   // ABSENT, not empty: an empty string would be stored as a vendor id nobody can resolve.
   expect(posted[0]).not.toHaveProperty("vendorId");
 });
