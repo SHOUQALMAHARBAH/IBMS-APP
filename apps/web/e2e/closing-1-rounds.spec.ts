@@ -16,6 +16,7 @@ import {
   temporaryChoices,
   temporaryView,
 } from './support/closing-1-fixtures';
+import { expectAbsentWithin } from './support/anchored';
 import { API, serve } from './support/money-fixtures';
 import { openDropdown } from './support/pick';
 
@@ -342,6 +343,22 @@ test('whoever joined or moved waits until his access is looked at', async ({
   await expect
     .poll(() => sent.map((one) => one.path))
     .toEqual(['/access-requests/staff-changes/emp-9/looked-at']);
+});
+
+test('the head of a department reads who joined it, and asks for his access from there', async ({
+  page,
+}) => {
+  await serve(page, { '/access-requests/staff-changes': staffChanges() }, ASKS);
+  await page.goto('/access-requests?tab=staff');
+  const joined = page.locator('[data-staff-change="emp-9"]');
+  await expect(joined).toContainText('انتقل من المبيعات إلى المطالبات');
+  await expectAbsentWithin(joined, (scope) =>
+    scope.getByTestId('staff-looked-emp-9'),
+  );
+  await joined.getByRole('link').click();
+  await expect(page.getByTestId('access-ask-panel')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/access-requests$/);
 });
 
 test('the data-protection officer closes a review that is ready, and not one that is not', async ({
