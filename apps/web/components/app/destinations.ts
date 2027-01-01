@@ -1444,6 +1444,12 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         permissions: ['job-title.manage'],
       },
       {
+        href: '/settings/forms',
+        icon: 'form-sheet',
+        labelKey: 'c1fNav',
+        permissions: ['office-form.manage'],
+      },
+      {
         // Module 18 item 2 — how long before its end the office starts on a renewal.
         href: '/settings/renewal',
         icon: 'renew-window',

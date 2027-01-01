@@ -34,10 +34,12 @@ import {
 } from './default-forms.config';
 import type {
   BuildFormDto,
+  GradeForQuery,
   NewFormDto,
   SaveReviewDto,
   SetUsesDto,
 } from './dto/office-form.dto';
+import { proposeGrade } from './field-grade.config';
 import {
   ANSWERED_KINDS,
   editedItems,
@@ -202,6 +204,17 @@ export class OfficeFormManageService {
     if (source === null)
       throw new NotFoundException('This form was written here, not uploaded.');
     return source;
+  }
+
+  /** The grade the system proposes for what the office just wrote, and the least it allows. */
+  gradeFor(query: GradeForQuery) {
+    return proposeGrade({
+      label: query.label,
+      hint: query.hint,
+      section: query.section,
+      kind: query.kind,
+      dataType: query.dataType,
+    });
   }
 
   // ─── Bringing one in ─────────────────────────────────────────────────────────────────────
@@ -462,7 +475,9 @@ export class OfficeFormManageService {
       this.forms.uses(),
       this.forms.list(),
     ]);
-    const general = forms.find((f) => f.defaultKey === GENERAL_FORM)?.id;
+    const byDefault = (key: string | null | undefined) =>
+      forms.find((f) => key && f.defaultKey === key)?.id ?? null;
+    const general = byDefault(GENERAL_FORM);
     const at = (line: LineRef, kind: ApplicationKind) => {
       const rows = uses.filter(
         (u) =>
@@ -479,13 +494,19 @@ export class OfficeFormManageService {
           };
     };
     const lineView = (
-      line: { nameAr: string; category: string },
+      line: { nameAr: string; category: string; defaultKey: string | null },
       ref: LineRef,
     ) => ({
       ...ref,
       nameAr: line.nameAr,
       category: line.category,
-      kinds: APPLICATION_KINDS.map((kind) => ({ kind, ...at(ref, kind) })),
+      kinds: APPLICATION_KINDS.map((kind) => ({
+        kind,
+        ...at(ref, kind),
+        // The owner gave no paper for a cancellation.
+        defaultFormId:
+          kind === 'CANCELLATION' ? null : byDefault(line.defaultKey),
+      })),
     });
     return {
       forms: forms.map((f) => {
@@ -502,7 +523,10 @@ export class OfficeFormManageService {
           lineView(l, { insuranceLineId: l.id, officeInsuranceLineId: null }),
         ),
         ...own.map((l) =>
-          lineView(l, { insuranceLineId: null, officeInsuranceLineId: l.id }),
+          lineView(
+            { ...l, defaultKey: GENERAL_FORM },
+            { insuranceLineId: null, officeInsuranceLineId: l.id },
+          ),
         ),
       ],
       operations: FORM_OPERATIONS.map((operation) => ({
@@ -510,6 +534,10 @@ export class OfficeFormManageService {
         formIds: uses
           .filter((u) => u.operation === operation && u.active)
           .map((u) => u.formId),
+        defaultFormId: byDefault(
+          defaultForms().find((f) => f.operations.includes(operation))
+            ?.defaultKey,
+        ),
       })),
     };
   }
@@ -564,8 +592,9 @@ export class OfficeFormManageService {
       userId: actor.id,
       action: 'UPDATE',
       entityType: 'OfficeFormUse',
-      entityId:
-        dto.operation ?? dto.insuranceLineId ?? dto.officeInsuranceLineId ?? '',
+      entityId: (dto.operation ??
+        dto.insuranceLineId ??
+        dto.officeInsuranceLineId) as string,
       afterValue: { applicationKind: dto.applicationKind ?? null, formIds },
     });
     return this.uses();
@@ -623,6 +652,18 @@ const unanswered = (
   items: readonly { doubt: string | null; doubtAnsweredAt: Date | null }[],
 ) => items.filter((i) => i.doubt !== null && i.doubtAnsweredAt === null).length;
 
+const placesOf = (anchor: KeptItem['anchor']): string[] => [
+  ...new Set(
+    [
+      anchor?.label,
+      anchor?.cell,
+      anchor?.blank?.at,
+      ...(anchor?.boxes ?? []).map((b) => b.at),
+      anchor?.table?.at,
+    ].flatMap((path) => (path ? [path.join('.')] : [])),
+  ),
+];
+
 const anchorOf = (item: OfficeFormItem) => item.anchor as KeptItem['anchor'];
 
 function keptOf(item: OfficeFormItem): KeptItem {
@@ -652,6 +693,8 @@ export const itemView = (item: OfficeFormItem) => ({
   optionsOnPaper:
     anchorOf(item)?.boxes !== undefined && item.options.length > 0,
   hasPlace: hasPlace(anchorOf(item)),
+  /** Where it stands on the page, as `data-at` names it there: its words first, then its boxes. */
+  places: placesOf(anchorOf(item)),
 });
 
 function readItems(

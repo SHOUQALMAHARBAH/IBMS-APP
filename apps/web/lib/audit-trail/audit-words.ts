@@ -177,6 +177,9 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   LedgerReport: 'm14lKindReport',
   InsurerStatement: 'm14lKindInsurerStatement',
   OpeningBalance: 'm7ObName',
+  // CLOSING STAGE 1.
+  OfficeForm: 'c1fKindForm',
+  OfficeFormUse: 'c1fKindUse',
   PolicySchedule: 'm11aKindPolicySchedule',
   PolicySearch: 'm11aKindPolicySearch',
   PortfolioAnalysis: 'm11aKindPortfolioAnalysis',

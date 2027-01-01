@@ -104,7 +104,14 @@ export function editedItems(
   return edits.map((edit, position) => {
     const old = before.get(edit.key) ?? null;
     const label = edit.label.trim();
-    if (label === '')
+    // What the reader found no name for waits for one until its mark is answered; a picture or a hidden box never gets one.
+    const waits =
+      old?.label === '' &&
+      old.doubt !== null &&
+      (edit.kind === 'NOT_READ' ||
+        edit.hidden === true ||
+        edit.doubtAnswered !== true);
+    if (label === '' && !waits)
       throw refused(
         refusal('OFFICE_FORM_ITEM_HAS_NO_NAME', 'An item has no words.', {
           الترتيب: position + 1,

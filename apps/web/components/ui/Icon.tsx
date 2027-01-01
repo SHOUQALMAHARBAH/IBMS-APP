@@ -259,6 +259,14 @@ const PATHS = {
       <path d="M6 15l-2 4h16l-2-4" />
     </>
   ),
+  /** The office's own forms — a sheet of boxes to fill. */
+  'form-sheet': (
+    <>
+      <path d="M5 3h14v18H5z" />
+      <path d="M8 7h3M8 12h3M8 17h3" />
+      <path d="M13.5 5.5H17v3h-3.5zM13.5 10.5H17v3h-3.5zM13.5 15.5H17v3h-3.5z" />
+    </>
+  ),
   /** Training — a graduate's cap. */
   mortarboard: (
     <>

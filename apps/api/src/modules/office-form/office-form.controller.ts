@@ -23,6 +23,7 @@ import { RequirePermissions } from '../rbac/decorators/require-permissions.decor
 import {
   BlankPaperQuery,
   BuildFormDto,
+  GradeForQuery,
   ListFormsQuery,
   NewFormDto,
   RenameFormDto,
@@ -74,6 +75,12 @@ export class OfficeFormController {
   @Put('uses')
   setUses(@Body() dto: SetUsesDto, @CurrentUser() user: AuthenticatedUser) {
     return this.forms.setUses(dto, user);
+  }
+
+  @RequirePermissions('office-form.manage')
+  @Get('grade')
+  grade(@Query() query: GradeForQuery) {
+    return this.forms.gradeFor(query);
   }
 
   /** A Word file is read into boxes; a PDF or a picture is kept as a paper. */

@@ -112,6 +112,30 @@ export class FormItemDto {
   doubtAnswered?: boolean;
 }
 
+export class GradeForQuery {
+  @Transform(trimIfString)
+  @IsString()
+  @Length(1, 8000)
+  label!: string;
+
+  @IsIn(FORM_ITEM_KINDS)
+  kind!: OfficeFormItemKind;
+
+  @IsOptional()
+  @IsIn(FORM_FIELD_TYPES)
+  dataType?: OfficeFormFieldType;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  hint?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(8000)
+  section?: string;
+}
+
 class WholeForm {
   @Transform(trimIfString)
   @IsString()

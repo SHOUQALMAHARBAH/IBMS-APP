@@ -179,6 +179,9 @@ const NOT_ONE_CUSTOMERS: Record<string, readonly string[]> = {
     'LicenseRenewalDeclaration',
     'MandateTextVersion',
     'MfaCredential',
+    // CLOSING STAGE 1 — an empty form and where it is used; what is filled in it is another record.
+    'OfficeForm',
+    'OfficeFormUse',
     'OfficeInsuranceLine',
     'OfficeInsurerFormTemplate',
     'OfficeRegulatorySetting',

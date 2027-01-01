@@ -1116,6 +1116,28 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /papers',
       ],
     },
+    // CLOSING STAGE 1 — the office's forms.
+    'office-form.manage': {
+      screen: '/settings/forms',
+      routes: [
+        'DELETE /office-forms/versions/:versionId',
+        'GET /office-forms',
+        'GET /office-forms/:id',
+        'GET /office-forms/grade',
+        'GET /office-forms/uses',
+        'GET /office-forms/versions/:versionId',
+        'GET /office-forms/versions/:versionId/blank',
+        'GET /office-forms/versions/:versionId/file',
+        'GET /office-forms/versions/:versionId/page',
+        'PATCH /office-forms/:id',
+        'POST /office-forms/:id/versions',
+        'POST /office-forms/built',
+        'POST /office-forms/upload',
+        'POST /office-forms/versions/:versionId/activate',
+        'PUT /office-forms/uses',
+        'PUT /office-forms/versions/:versionId',
+      ],
+    },
     // MODULE 13 part 2 — another broker's share of a commission.
     'partner-share.read': {
       screen: '/partner-shares',
