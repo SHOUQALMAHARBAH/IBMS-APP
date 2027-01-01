@@ -151,6 +151,7 @@ test('who read which version, and each version printed by itself', async ({
   page,
 }) => {
   await arrive(page, [MANAGE], `/office-standards/${PAPER}`);
+  await expect(page.getByTestId('standard-text')).toBeVisible();
   // He follows who read it and is not asked to read.
   await expect(page.getByTestId('standard-acknowledge')).toHaveCount(0);
   await page.getByRole('tab', { name: 'من قرأه' }).click();
@@ -282,6 +283,11 @@ for (const [name, address, waitFor, press] of DRAWN)
       if (press) await page.getByTestId(press).click();
       const pictures = process.env.PICTURES;
       if (pictures) {
+        // A frame under the fold is not drawn in a picture of the whole page until it has been seen.
+        await page
+          .locator('iframe')
+          .scrollIntoViewIfNeeded({ timeout: 300 })
+          .catch(() => undefined);
         await page.waitForTimeout(800);
         await page.screenshot({
           path: `${pictures}/${name}-${width}.png`,

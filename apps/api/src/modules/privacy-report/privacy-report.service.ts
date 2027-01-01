@@ -174,7 +174,7 @@ export class PrivacyReportService {
                 cells: [
                   f.how ? `${f.text}. ${f.how}` : f.text,
                   // The sign and its number are read the way they are written, or «≤» turns into «≥» in a right-to-left line.
-                  f.target.replace(/^[≤≥][\s\d%]*/, ltrIsolate),
+                  f.target.replace(/^[≤≥](\s*\d+%?)?/, ltrIsolate),
                   figureInWords(f),
                 ],
               })),

@@ -117,7 +117,7 @@ export function FiguresList({
           meta: f.notCounted ?? f.how ?? undefined,
           cells: [
             <strong key="figure">{figureOf(f)}</strong>,
-            f.target.replace(/^[≤≥][\s\d%]*/, ltrIsolate),
+            f.target.replace(/^[≤≥](\s*\d+%?)?/, ltrIsolate),
             f.paperTitle,
           ],
           stage:
