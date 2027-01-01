@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { IncidentReport } from '../lib/compliance-risk/incident-api';
+import type { BreachClock } from '../lib/compliance-risk/incident-api';
 import { NO_DISCOVERY_TIME } from './fixtures/breach-clocks';
 import {
   API,
@@ -118,6 +119,7 @@ test('the lighter answer asks why, and then the incident goes on with no notice'
     status: 'CLASSIFIED',
     classification: 'NON_MATERIAL',
     classificationReason: 'وصل البريد إلى زميل وحُذف',
+    seriousHarmLikely: false,
   });
   await page.getByTestId('inc-classify-answer').selectOption('NON_MATERIAL');
   await page.getByTestId('inc-classify-save').click();
@@ -144,6 +146,68 @@ test('the lighter answer asks why, and then the incident goes on with no notice'
   await expect(
     page.getByRole('button', { name: ar('incNotifyRegulatorsButton') }),
   ).toHaveCount(0);
+});
+
+const clock = (givenAt: string | null): BreachClock => ({
+  hours: 24,
+  dueAt: '2026-12-27T08:00:00.000Z',
+  givenAt,
+  standing: givenAt === null ? 'OVERDUE' : 'GIVEN_IN_TIME',
+});
+const TOLD = '2026-12-26T12:00:00.000Z';
+
+test('what is owed stands before the recovery and the closing, and each waits for it', async ({
+  page,
+}) => {
+  await signIn(page, ALL);
+  const lighter = { classification: 'NON_MATERIAL' } as const;
+  const { held } = await open(
+    page,
+    incident({ ...lighter, status: 'CLASSIFIED' }),
+  );
+  const owed = page.getByTestId('inc-owed-inc-1').locator('[data-owed]');
+  const recover = page.getByRole('button', { name: ar('incRecoverButton') });
+  await expect(owed).toHaveText([ar('c1pDrHarmAnswer')]);
+  await expect(recover).toBeDisabled();
+
+  const likely = (
+    status: 'CLASSIFIED' | 'RECOVERED',
+    people: string | null,
+    unit: string | null,
+  ) =>
+    incident({
+      ...lighter,
+      status,
+      seriousHarmLikely: true,
+      seriousHarmReason: 'الكشف يحمل أرقاماً وطنية',
+      breachClocks: {
+        state: 'RUNNING',
+        people: clock(people),
+        unit: clock(unit),
+      },
+    });
+  const shown = async (row: IncidentReport) => {
+    held.row = row;
+    await page.reload();
+    await expect(page.getByTestId('inc-report-inc-1')).toBeVisible();
+  };
+  await shown(likely('CLASSIFIED', null, null));
+  await expect(owed).toHaveText([ar('c1pDrHarmPeople'), ar('c1pDrHarmNotice')]);
+  await expect(recover).toBeDisabled();
+  await shown(likely('CLASSIFIED', null, TOLD));
+  await expect(owed).toHaveText([ar('c1pDrHarmPeople')]);
+  await shown(likely('CLASSIFIED', TOLD, TOLD));
+  await expect(owed).toHaveCount(0);
+  await expect(recover).toBeEnabled();
+
+  const close = page.getByTestId('incident-close-inc-1');
+  await shown(likely('RECOVERED', null, TOLD));
+  await expect(page.getByTestId('inc-owed-inc-1')).toContainText(
+    ar('c1pIncOwedBeforeClosing'),
+  );
+  await expect(close).toHaveCount(0);
+  await shown(likely('RECOVERED', TOLD, TOLD));
+  await expect(close).toBeVisible();
 });
 
 test('a doubt is said as one, and is settled from the same place', async ({
@@ -174,7 +238,11 @@ test('closing asks what is done so that it does not happen again', async ({
   await signIn(page, ALL);
   const { sent } = await open(
     page,
-    incident({ status: 'RECOVERED', classification: 'NON_MATERIAL' }),
+    incident({
+      status: 'RECOVERED',
+      classification: 'NON_MATERIAL',
+      seriousHarmLikely: false,
+    }),
   );
   await page
     .getByRole('textbox', { name: ar('incRootCauseAria') })

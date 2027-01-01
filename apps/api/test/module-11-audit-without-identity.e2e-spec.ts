@@ -817,27 +817,12 @@ describe('the texts are kept with him, and go with him', () => {
           })
         ).map((h) => h.id),
       );
-      // A lead's own consent stands with the lead, who is erased by himself.
-      const ofALead = new Set(
-        (
-          await rawPrisma.consentRecord.findMany({
-            where: {
-              organizationId: A,
-              customerId: null,
-              leadId: { not: null },
-            },
-            select: { id: true },
-          })
-        ).map((c) => c.id),
-      );
       for (const row of rows) {
         for (const text of texts) expect(row.textEnc).not.toContain(text);
       }
       const kinds = new Map(
         rows
-          .filter(
-            (r) => !ofACategory.has(r.entityId) && !ofALead.has(r.entityId),
-          )
+          .filter((r) => !ofACategory.has(r.entityId))
           .map((r) => [r.auditLogEntryId, r.entityType]),
       );
       const out: string[] = [];
@@ -854,6 +839,14 @@ describe('the texts are kept with him, and go with him', () => {
     await rawPrisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT set_config('app.current_org_id', ${A}, true)`;
       await tx.$queryRaw`SELECT "erasure_private"."overwrite_customer"(${A}, ${customerId})`;
+      // A lead's own records, his consents among them, go with the lead, who is erased by himself.
+      const leads = await tx.lead.findMany({
+        where: { organizationId: A, identityErasedAt: null },
+        select: { id: true },
+      });
+      expect(leads).not.toEqual([]);
+      for (const { id } of leads)
+        await tx.$queryRaw`SELECT "erasure_private"."overwrite_lead"(${A}, ${id})`;
     });
     expect(
       (await kept()).filter((k) => !OF_THE_OFFICE.has(k.split('.')[0])),
@@ -879,6 +872,4 @@ const OF_THE_OFFICE: ReadonlySet<string> = new Set([
   'RiskRegisterItem',
   'RopaEntry',
   'WatchlistDatasetVersion',
-  // A lead who never became a customer: nothing erases him yet (a question to the owner).
-  'Lead',
 ]);

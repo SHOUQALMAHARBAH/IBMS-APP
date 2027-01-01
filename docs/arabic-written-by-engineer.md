@@ -13197,11 +13197,16 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `INCIDENT_LIGHTER_ANSWER_NEEDS_REASON` | `c1pDrLighterReason` \| اكتب لماذا الحادث غير جوهري. |
 | `INCIDENT_CLASSIFICATION_IS_SETTLED` | `c1pDrSettled` \| حُسم تصنيف هذا الحادث من قبل، أو اعتمدته الإدارة. حدّث الصفحة. |
 | `INCIDENT_MATERIAL_NEEDS_NOTICE` | `c1pDrMaterialNotice` \| الحادث جوهري. سجّل إبلاغ الجهات المعنية أولاً، ثم استعادة العمل. |
-| `INCIDENT_HARM_LIKELY_NEEDS_NOTICE` | `c1pDrHarmNotice` \| مسجَّل أنّ الضرر الجسيم محتمل. سجّل إبلاغ الوحدة أولاً، ثم استعادة العمل. |
+| `INCIDENT_HARM_LIKELY_NEEDS_NOTICE` | `c1pDrHarmNotice` \| مسجَّل أنّ الضرر الجسيم محتمل، ولم يُسجَّل إبلاغ وحدة حماية البيانات. سجّله في قسم «إبلاغ الأشخاص المعنيين ووحدة حماية البيانات» من ملف الحادث. |
+| `INCIDENT_PEOPLE_CONCERNED_NOT_TOLD` | `c1pDrHarmPeople` \| مسجَّل أنّ الضرر الجسيم محتمل، ولم يُسجَّل إبلاغ الأشخاص المعنيين. سجّله في قسم «إبلاغ الأشخاص المعنيين ووحدة حماية البيانات» من ملف الحادث. |
+| `INCIDENT_HARM_NEEDS_AN_ANSWER` | `c1pDrHarmAnswer` \| لم يُجب أحد عن سؤال الضرر الجسيم على الأشخاص المعنيين. سجّل الجواب في قسم «إبلاغ الأشخاص المعنيين ووحدة حماية البيانات» من ملف الحادث. |
+| /incidents — فوق زرّ التعافي، عنوان ما ينقص | `c1pIncOwedBeforeRecovery` \| قبل تسجيل التعافي |
+| /incidents — مكان نموذج الإغلاق، عنوان ما ينقص | `c1pIncOwedBeforeClosing` \| قبل إغلاق الحادث |
 | `DSR_REQUESTER_NEEDS_NAME_AND_PAPER` | `c1pDrRequesterNeeds` \| من يطلب عن غيره يُكتب اسمه ويُرفع ما يثبت تفويضه. |
 | `DSR_CLOSED_TAKES_NOTHING_MORE` | `c1pDrDsrClosed` \| أُغلق هذا الطلب، ولا يُضاف إليه شيء. |
 | `DSR_ANSWER_NEEDS_AN_OUTCOME` | `c1pDrAnswerNeedsOutcome` \| سجّل القرار في الطلب أولاً، ثم الرد. |
 | `DSR_ANSWER_ALREADY_RECORDED` | `c1pDrAnswerRecorded` \| سُجّل يوم الرد على هذا الطلب من قبل. حدّث الصفحة لترى ما سُجّل. |
+| `DSR_ANSWER_BEFORE_ITS_DECISION` | `c1pDrAnswerBeforeDecision` \| سُجّل القرار في الطلب يوم {اليوم}. لا يسبقه يوم الرد. |
 | `DSR_TOLD_DAY_OUT_OF_RANGE` | `c1pDrToldDay` \| لا يسبق هذا اليوم وصول الطلب، ولا يأتي بعد اليوم. |
 | `DSR_EXTENSION_TOLD_TOO_LATE` | `c1pDrExtensionLate` \| يُبلَّغ مقدّم الطلب بالتمديد قبل أن تنتهي المهلة الأولى. |
 | `DSR_CLOSE_NEEDS_THE_ANSWER` | `c1pDrCloseNeedsAnswer` \| سجّل يوم الرد على مقدّم الطلب وطريقته، ثم أغلق الطلب. |
@@ -14431,7 +14436,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | الأوراق والملفات | مستوى الخطورة |
 | الأوراق والملفات | إبلاغ البنك المركزي؟ |
 | الأوراق والملفات | إبلاغ المركز الوطني للأمن السيبراني؟ |
-| الأوراق والملفات | إبلاغ مجلس حماية البيانات؟ |
+| الأوراق والملفات | إبلاغ وحدة حماية البيانات الشخصية؟ |
 | الأوراق والملفات | إبلاغ أصحاب البيانات؟ |
 | الأوراق والملفات | سجل الأطراف الثالثة |
 | الأوراق والملفات | فئة الخدمة |
@@ -14847,6 +14852,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `DESTRUCTION_DAY_IS_NOT_POSSIBLE` | تاريخ الإتلاف يجب أن يكون بين يوم اعتماد الإتلاف واليوم. |
 | `DESTRUCTION_NEEDS_THE_PARTYS_CERTIFICATE` | أرفق شهادة الإتلاف من الجهة الخارجية أولاً. |
 | `DSR_ANSWER_ALREADY_RECORDED` | سُجّل يوم الرد على هذا الطلب من قبل. حدّث الصفحة لترى ما سُجّل. |
+| `DSR_ANSWER_BEFORE_ITS_DECISION` | سُجّل القرار في الطلب يوم {اليوم}. لا يسبقه يوم الرد. |
 | `DSR_ANSWER_NEEDS_AN_OUTCOME` | سجّل القرار في الطلب أولاً، ثم الرد. |
 | `DSR_CLOSED_TAKES_NOTHING_MORE` | أُغلق هذا الطلب، ولا يُضاف إليه شيء. |
 | `DSR_CLOSE_NEEDS_THE_ANSWER` | سجّل يوم الرد على مقدّم الطلب وطريقته، ثم أغلق الطلب. |
@@ -14862,11 +14868,13 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `FORM_TOP_GRADE_NEEDS_PERMISSION` | عرض الأجوبة السرّية جداً له صلاحية لا تملكها. اطلبها من مسؤول النظام في مكتبك. |
 | `INCIDENT_CLASSIFICATION_IS_SETTLED` | حُسم تصنيف هذا الحادث من قبل، أو اعتمدته الإدارة. حدّث الصفحة. |
 | `INCIDENT_ERADICATION_OUT_OF_ORDER` | معالجة السبب تُسجَّل بعد احتواء الحادث وقبل إغلاقه. |
-| `INCIDENT_HARM_LIKELY_NEEDS_NOTICE` | مسجَّل أنّ الضرر الجسيم محتمل. سجّل إبلاغ الوحدة أولاً، ثم استعادة العمل. |
+| `INCIDENT_HARM_LIKELY_NEEDS_NOTICE` | مسجَّل أنّ الضرر الجسيم محتمل، ولم يُسجَّل إبلاغ وحدة حماية البيانات. سجّله في قسم «إبلاغ الأشخاص المعنيين ووحدة حماية البيانات» من ملف الحادث. |
+| `INCIDENT_HARM_NEEDS_AN_ANSWER` | لم يُجب أحد عن سؤال الضرر الجسيم على الأشخاص المعنيين. سجّل الجواب في قسم «إبلاغ الأشخاص المعنيين ووحدة حماية البيانات» من ملف الحادث. |
 | `INCIDENT_IN_DOUBT_IS_MATERIAL` | ما دام في الأمر شكّ يُعامل الحادث على أنه جوهري. |
 | `INCIDENT_LIGHTER_ANSWER_NEEDS_REASON` | اكتب لماذا الحادث غير جوهري. |
 | `INCIDENT_MATERIAL_NEEDS_NOTICE` | الحادث جوهري. سجّل إبلاغ الجهات المعنية أولاً، ثم استعادة العمل. |
 | `INCIDENT_OCCURRED_AFTER_DISCOVERY` | وقت الوقوع بعد وقت الاكتشاف. صحّح أحدهما. |
+| `INCIDENT_PEOPLE_CONCERNED_NOT_TOLD` | مسجَّل أنّ الضرر الجسيم محتمل، ولم يُسجَّل إبلاغ الأشخاص المعنيين. سجّله في قسم «إبلاغ الأشخاص المعنيين ووحدة حماية البيانات» من ملف الحادث. |
 | `INCIDENT_TOLD_ALREADY_RECORDED` | وقت إبلاغ هذه الجهة مسجَّل من قبل، ولا يُغيَّر. |
 | `INCIDENT_TOLD_BEFORE_DISCOVERY` | وقت الإبلاغ قبل وقت اكتشاف الحادث. صحّح وقت الإبلاغ. |
 | `OFFICE_FORM_CHANGED_MEANWHILE` | حفظ زميل هذا النموذج بعد أن فتحته، فلم يُحفَظ ما كتبته. ما زال مكتوباً أمامك: انسخ ما تحتاجه ثم حدّث الصفحة. |

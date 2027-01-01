@@ -41,7 +41,12 @@ interface Rounds {
 }
 interface Item {
   id: string;
-  thing: { type: string; id?: string; number?: string };
+  thing: {
+    type: string;
+    id?: string;
+    number?: string;
+    customer?: { number: number; name: string | null };
+  };
   result: string | null;
   note: string | null;
   checkedBy: string | null;
@@ -381,6 +386,30 @@ describe('the samples', () => {
       })
       .expect(404);
     await check(first.id, { result: 'IN_ORDER' }, nobody).expect(403);
+  });
+
+  it('names a customer whose file was closed after the draw by his number alone', async () => {
+    const [{ id: itemId }] = (await samplesOf('APPLICATION_FORMS')).items[0]
+      .items;
+    const { filledForm } = await rawPrisma.privacySampleItem.findUniqueOrThrow({
+      where: { id: itemId },
+      select: { filledForm: { select: { customer: true } } },
+    });
+    const {
+      id,
+      customerNumber: number,
+      legalName: name,
+    } = filledForm!.customer!;
+    const named = async () =>
+      (await samplesOf('APPLICATION_FORMS')).items[0].items.find(
+        (i) => i.id === itemId,
+      )?.thing.customer;
+    const blocked = (blockedOn: Date | null) =>
+      rawPrisma.customer.update({ where: { id }, data: { blockedOn } });
+    expect(await named()).toEqual({ number, name });
+    await blocked(new Date());
+    expect(await named()).toEqual({ number, name: null });
+    await blocked(null);
   });
 
   it('opens an application that was drawn for whoever checks it, and no other', async () => {

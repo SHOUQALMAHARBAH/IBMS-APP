@@ -985,7 +985,9 @@ describe('IncidentService.recover / close (Process 55)', () => {
       repo: {
         findById: vi
           .fn()
-          .mockResolvedValueOnce(row({ status: 'NOTIFIED' }))
+          .mockResolvedValueOnce(
+            row({ status: 'NOTIFIED', seriousHarmLikely: false }),
+          )
           .mockResolvedValue(row({ status: 'RECOVERED' })),
       },
     });
@@ -998,6 +1000,7 @@ describe('IncidentService.recover / close (Process 55)', () => {
 
   it.each([
     ['MATERIAL', null, 'INCIDENT_MATERIAL_NEEDS_NOTICE'],
+    ['NON_MATERIAL', null, 'INCIDENT_HARM_NEEDS_AN_ANSWER'],
     ['NON_MATERIAL', true, 'INCIDENT_HARM_LIKELY_NEEDS_NOTICE'],
   ])(
     'a %s incident (harm likely: %s) is not recovered from CLASSIFIED',
@@ -1025,7 +1028,9 @@ describe('IncidentService.recover / close (Process 55)', () => {
       repo: {
         findById: vi
           .fn()
-          .mockResolvedValueOnce(row({ status: 'RECOVERED' }))
+          .mockResolvedValueOnce(
+            row({ status: 'RECOVERED', seriousHarmLikely: false }),
+          )
           .mockResolvedValue(
             row({
               status: 'CLOSED',

@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
+import { OrgContextService } from '../src/common/org-context/org-context.service';
 import { readZip } from '../src/modules/insurer/word-form/zip-reader';
+import { PrivacyRegisterRepository } from '../src/repositories/privacy-register.repository';
 import { removeGateFixture } from './utils/gate-fixture';
 import { RecordsOffice, type Actor } from './utils/records-office';
 import { jordanDay } from './utils/transfer';
@@ -309,6 +311,7 @@ describe('the seven files', () => {
     ]);
     inOrder(await rowsOf('breaches', officer), [
       'إبلاغ البنك المركزي؟',
+      'إبلاغ وحدة حماية البيانات الشخصية؟',
       'رسالة إلى عنوان خاطئ (وهمية)',
       'متوسطة',
       'نعم — ',
@@ -352,6 +355,101 @@ describe('the seven files', () => {
       'قيد الترشيح',
     ]);
     expect(text).not.toContain('سلمى');
+  });
+
+  it('the register of retention says of each batch what the erasure would answer', async () => {
+    const organizationId = o.id;
+    const person = async (legalName: string) =>
+      (
+        await rawPrisma.customer.create({
+          data: {
+            organizationId,
+            customerType: 'INDIVIDUAL',
+            legalName,
+            ownerUserId: officer.userId,
+          },
+        })
+      ).id;
+    const batch = async (who: { customerId: string } | { leadId: string }) =>
+      (
+        await rawPrisma.disposalBatch.create({
+          data: {
+            organizationId,
+            nominatedByUserId: officer.userId,
+            items: { create: { organizationId, ...who } },
+          },
+        })
+      ).id;
+    const [first, second] = [await person('هناء'), await person('وليد')];
+    const lead = await rawPrisma.lead.create({
+      data: {
+        organizationId,
+        fullName: 'عميل محتمل وهمي',
+        source: 'website',
+        ownerUserId: officer.userId,
+      },
+    });
+    const ofFirst = await batch({ customerId: first });
+    const ofSecond = await batch({ customerId: second });
+    const ofLead = await batch({ leadId: lead.id });
+    const insured = await rawPrisma.insuredPerson.create({
+      data: {
+        organizationId,
+        customerId: first,
+        fullName: 'مؤمَّن عليه وهمي',
+        role: 'other',
+      },
+    });
+    await rawPrisma.complaint.create({
+      data: { organizationId, customerId: second, issue: 'شكوى وهمية' },
+    });
+    const complaints = await rawPrisma.retentionScheduleItem.create({
+      data: {
+        organizationId,
+        recordCategory: 'Complaint',
+        retentionPeriodMonths: 60,
+      },
+    });
+    const stopped = async () => {
+      const ids = await app
+        .get(OrgContextService)
+        .runAs(o.id, () =>
+          app
+            .get(PrivacyRegisterRepository, { strict: false })
+            .batchesUnderHold(o.id),
+        );
+      return [ofFirst, ofSecond, ofLead].map((id) => ids.has(id));
+    };
+    const under = async (target: object, expected: boolean[]) => {
+      const hold = await rawPrisma.legalHold.create({
+        data: {
+          organizationId,
+          scope: 'أمر وهمي',
+          reason: 'أمر محكمة وهمي',
+          nextReviewDueAt: new Date(),
+          ...target,
+        },
+      });
+      expect(await stopped(), JSON.stringify(target)).toEqual(expected);
+      const text = await rowsOf('retention', officer);
+      expect(text.split('مجمَّد قانونياً<').length > 1).toBe(
+        expected.includes(true),
+      );
+      await rawPrisma.legalHold.update({
+        where: { id: hold.id },
+        data: { releasedAt: new Date() },
+      });
+    };
+    expect(await stopped()).toEqual([false, false, false]);
+    await under({ customerId: first }, [true, false, false]);
+    await under({ insuredPersonId: insured.id }, [true, false, false]);
+    await under({ retentionScheduleItemId: complaints.id }, [
+      false,
+      true,
+      false,
+    ]);
+    await under({}, [true, true, true]);
+    expect(await stopped()).toEqual([false, false, false]);
   });
 
   it('holds nothing of another office', async () => {

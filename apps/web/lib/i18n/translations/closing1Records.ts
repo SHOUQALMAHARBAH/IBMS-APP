@@ -385,7 +385,13 @@ export const CLOSING1_RECORDS = {
     c1pDrMaterialNotice:
       'الحادث جوهري. سجّل إبلاغ الجهات المعنية أولاً، ثم استعادة العمل.',
     c1pDrHarmNotice:
-      'مسجَّل أنّ الضرر الجسيم محتمل. سجّل إبلاغ الوحدة أولاً، ثم استعادة العمل.',
+      'مسجَّل أنّ الضرر الجسيم محتمل، ولم يُسجَّل إبلاغ وحدة حماية البيانات. سجّله في قسم «إبلاغ الأشخاص المعنيين ووحدة حماية البيانات» من ملف الحادث.',
+    c1pDrHarmPeople:
+      'مسجَّل أنّ الضرر الجسيم محتمل، ولم يُسجَّل إبلاغ الأشخاص المعنيين. سجّله في قسم «إبلاغ الأشخاص المعنيين ووحدة حماية البيانات» من ملف الحادث.',
+    c1pDrHarmAnswer:
+      'لم يُجب أحد عن سؤال الضرر الجسيم على الأشخاص المعنيين. سجّل الجواب في قسم «إبلاغ الأشخاص المعنيين ووحدة حماية البيانات» من ملف الحادث.',
+    c1pIncOwedBeforeRecovery: 'قبل تسجيل التعافي',
+    c1pIncOwedBeforeClosing: 'قبل إغلاق الحادث',
     c1pNotRecorded: 'لم يُسجَّل',
     c1pChoose: 'اختر',
     c1pIncReportHeading: 'البلاغ',
@@ -426,6 +432,8 @@ export const CLOSING1_RECORDS = {
     c1pDrAnswerNeedsOutcome: 'سجّل القرار في الطلب أولاً، ثم الرد.',
     c1pDrAnswerRecorded:
       'سُجّل يوم الرد على هذا الطلب من قبل. حدّث الصفحة لترى ما سُجّل.',
+    c1pDrAnswerBeforeDecision:
+      'سُجّل القرار في الطلب يوم {اليوم}. لا يسبقه يوم الرد.',
     c1pDrToldDay: 'لا يسبق هذا اليوم وصول الطلب، ولا يأتي بعد اليوم.',
     c1pDrExtensionLate:
       'يُبلَّغ مقدّم الطلب بالتمديد قبل أن تنتهي المهلة الأولى.',
@@ -993,7 +1001,13 @@ export const CLOSING1_RECORDS = {
     c1pDrMaterialNotice:
       'This incident is material. Record that the bodies concerned were told first, then the recovery.',
     c1pDrHarmNotice:
-      'Serious harm is recorded as likely. Record that the Unit was told first, then the recovery.',
+      'Serious harm is recorded as likely, and no notice to the Data Protection Unit is recorded. Record it under the notices of the breach in the incident’s file.',
+    c1pDrHarmPeople:
+      'Serious harm is recorded as likely, and no notice to the people concerned is recorded. Record it under the notices of the breach in the incident’s file.',
+    c1pDrHarmAnswer:
+      'Nobody has answered whether serious harm to the people concerned is likely. Record the answer under the notices of the breach in the incident’s file.',
+    c1pIncOwedBeforeRecovery: 'Before the recovery is recorded',
+    c1pIncOwedBeforeClosing: 'Before the incident is closed',
     c1pNotRecorded: 'Not recorded',
     c1pChoose: 'Choose',
     c1pIncReportHeading: 'The report',
@@ -1039,6 +1053,8 @@ export const CLOSING1_RECORDS = {
       'Record the decision on the request first, then the answer.',
     c1pDrAnswerRecorded:
       'The day of the answer is already recorded. Refresh the page to see it.',
+    c1pDrAnswerBeforeDecision:
+      'The decision on this request was recorded on {اليوم}. The answer is not before it.',
     c1pDrToldDay:
       'This day is not before the request arrived and not after today.',
     c1pDrExtensionLate:

@@ -38,6 +38,7 @@ interface Box {
   from: 'RECORD' | 'PAPER' | null;
   sealed: boolean;
   masked: boolean;
+  dataType: string;
 }
 interface Paper {
   name: string;
@@ -654,6 +655,121 @@ describe('what the independent review found', () => {
     expect(
       await rawPrisma.filledForm.count({ where: { dataSubjectRequestId: id } }),
     ).toBe(0);
+  });
+});
+
+describe('the paper of a consent taken from a lead', () => {
+  const TYPED = 'سمر الورق الوهمية';
+  /** His consent, its paper filled by hand and signed, and a sealed answer beside the plain ones. */
+  async function signedPaperOf(leadId: string) {
+    const consent = await rawPrisma.consentRecord.create({
+      data: {
+        organizationId: home.id,
+        leadId,
+        purpose: 'MARKETING',
+        isMarketing: true,
+        consentTextVersion: 'v1',
+        granted: true,
+        grantedAt: at('2026-09-01'),
+        capturedByUserId: officer.userId,
+      },
+    });
+    const path = `/operation-papers/CONSENT/${consent.id}`;
+    const paper = await home.done<Paper>('get', path, officer);
+    const filled = await home.done<Paper>('put', path, officer, {
+      answers: paper.boxes
+        .filter((b) => b.from === null && b.dataType.endsWith('TEXT'))
+        .map((b) => ({ key: b.key, value: TYPED })),
+    });
+    expect(filled.boxes.some((b) => b.value === TYPED)).toBe(true);
+    const paperId = await home.paper(officer, `${TYPED}.pdf`);
+    await home.done('post', `${path}/signed`, officer, { paperId });
+    return { path, consentId: consent.id, paperId };
+  }
+  const aLead = (name: string) =>
+    rawPrisma.lead.create({
+      data: {
+        organizationId: home.id,
+        fullName: name,
+        source: 'website',
+        ownerUserId: officer.userId,
+      },
+    });
+  const erase = (sql: 'overwrite_lead' | 'overwrite_customer', id: string) =>
+    rawPrisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.current_org_id', ${home.id}, true)`;
+      await tx.$queryRawUnsafe(
+        `SELECT "erasure_private"."${sql}"($1, $2)`,
+        home.id,
+        id,
+      );
+    });
+  async function nothingIsLeft(of: { consentId: string; paperId: string }) {
+    const form = await rawPrisma.filledForm.findFirstOrThrow({
+      where: { consentRecordId: of.consentId },
+      include: { answers: true },
+    });
+    expect(form.answers.length).toBeGreaterThan(0);
+    for (const a of form.answers)
+      expect([a.value, a.valueEnc]).toEqual([null, null]);
+    const document = await rawPrisma.document.findUniqueOrThrow({
+      where: { id: of.paperId },
+    });
+    expect(document.fileName).not.toContain(TYPED);
+    const content = await rawPrisma.documentContent.findFirstOrThrow({
+      where: { documentId: of.paperId },
+    });
+    expect([content.bytes.length, content.erasedAt === null]).toEqual([
+      0,
+      false,
+    ]);
+  }
+
+  it('goes with him when he is erased, and nothing is written on it again', async () => {
+    const lead = await aLead(TYPED);
+    const paper = await signedPaperOf(lead.id);
+    await erase('overwrite_lead', lead.id);
+    await nothingIsLeft(paper);
+    expect(await home.refused('get', paper.path, officer)).toMatch(/^404/u);
+    const { formId, versionId } = await rawPrisma.filledForm.findFirstOrThrow({
+      where: { consentRecordId: paper.consentId },
+    });
+    await expect(
+      rawPrisma.filledForm.create({
+        data: {
+          organizationId: home.id,
+          formId,
+          versionId,
+          operation: 'CONSENT_WITHDRAWAL',
+          consentRecordId: paper.consentId,
+          createdByUserId: officer.userId,
+        },
+      }),
+    ).rejects.toThrow(/nothing new is written about him/u);
+  });
+
+  it('goes with the customer the lead became', async () => {
+    const lead = await aLead(TYPED);
+    const paper = await signedPaperOf(lead.id);
+    const prospect = await rawPrisma.prospect.create({
+      data: {
+        organizationId: home.id,
+        leadId: lead.id,
+        salesOwnerUserId: officer.userId,
+        companyName: TYPED,
+      },
+    });
+    const { id } = await rawPrisma.customer.create({
+      data: {
+        organizationId: home.id,
+        customerType: 'INDIVIDUAL',
+        legalName: TYPED,
+        ownerUserId: officer.userId,
+        prospectId: prospect.id,
+      },
+    });
+    await erase('overwrite_customer', id);
+    await nothingIsLeft(paper);
   });
 });
 

@@ -333,6 +333,39 @@ describe('the longer period and the legal adviser', () => {
 });
 
 describe('the answer', () => {
+  it('is never before the day the request was decided', async () => {
+    const id = await inProgress();
+    await rawPrisma.dataSubjectRequest.update({
+      where: { id },
+      data: { receivedAt: new Date(Date.now() - 40 * 86_400_000) },
+    });
+    await ok('post', `/dsr/${id}/reject`, officer, { reason: REASON });
+    // The decision is moved back, as if it was taken five days ago.
+    await rawPrisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe(
+        `SET LOCAL session_replication_role = replica`,
+      );
+      await tx.dataSubjectRequestOutcome.updateMany({
+        where: { dsrId: id },
+        data: { recordedAt: new Date(Date.now() - 5 * 86_400_000) },
+      });
+    });
+    const on = (day: number) => ({
+      answeredOn: jordanDay(day),
+      answeredChannel: 'POST',
+    });
+    for (const day of [-30, -6])
+      await refused(
+        `/dsr/${id}/answer`,
+        officer,
+        on(day),
+        422,
+        'DSR_ANSWER_BEFORE_ITS_DECISION',
+      );
+    await ok('post', `/dsr/${id}/answer`, officer, on(-5));
+    expect((await handling(id)).answer?.answeredOn).toBe(jordanDay(-5));
+  });
+
   it('every kind is closed only after the day and the way he was answered', async () => {
     for (const type of [
       'ACCESS',

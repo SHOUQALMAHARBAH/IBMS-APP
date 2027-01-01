@@ -309,7 +309,7 @@ export function breachSheet(rows: RowsOf<'breaches'>): RegisterSheet {
       'تاريخ الاحتواء',
       'إبلاغ البنك المركزي؟',
       'إبلاغ المركز الوطني للأمن السيبراني؟',
-      'إبلاغ مجلس حماية البيانات؟',
+      'إبلاغ وحدة حماية البيانات الشخصية؟',
       'إبلاغ أصحاب البيانات؟',
       'الحالة',
       'تاريخ الإغلاق',
@@ -380,7 +380,8 @@ export function vendorSheet(
 
 export function retentionSheet(
   rows: RowsOf<'disposals'>,
-  held: ReadonlySet<string>,
+  /** The batches an order of a court stops today. */
+  stopped: ReadonlySet<string>,
 ): RegisterSheet {
   return {
     title: 'سجل الاحتفاظ بالبيانات',
@@ -409,11 +410,7 @@ export function retentionSheet(
         ...(leads ? ['آخر تواصل مع العميل المحتمل'] : []),
       ];
       const destroyed = r.status === 'EXECUTED' || r.status === 'CLOSED';
-      const frozen =
-        !destroyed &&
-        [r.retentionScheduleItemId, ...r.items.map((i) => i.customerId)].some(
-          (id) => id !== null && held.has(id),
-        );
+      const frozen = !destroyed && stopped.has(r.id);
       const paper = r.filledForms[0];
       return [
         number(at + 1),

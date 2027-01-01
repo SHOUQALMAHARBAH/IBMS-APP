@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useCallback, useState, type ReactNode } from 'react';
 import { useAuth } from '../../lib/auth/auth-context';
-import { hasPermission } from '../../lib/auth/permissions';
+import { hasAnyPermission, hasPermission } from '../../lib/auth/permissions';
+import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatNumber, formatWholeDay } from '../../lib/i18n/format';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -12,6 +13,7 @@ import {
   drawSample,
   getSamples,
   type Sample,
+  type SampledCustomer,
   type SampleItem,
   type SampleKind,
   type SampleThing,
@@ -68,6 +70,8 @@ const WORDS = {
   },
 } as const;
 
+const SHARING_CODES = ['data-sharing.request', 'data-sharing.approve'] as const;
+
 /** The samples of one kind: what waits to be checked first, and how much of a year was without a fault. */
 export function SamplesTab({ kind }: { kind: SampleKind }) {
   const { t, language } = useLanguage();
@@ -95,6 +99,13 @@ export function SamplesTab({ kind }: { kind: SampleKind }) {
   const day = (iso: string | null) =>
     iso === null ? t('commonEmptyField') : formatWholeDay(iso, language);
   const person = (name: string | null) => name ?? t('commonEmptyField');
+  const customer = (sampled: SampledCustomer | null) =>
+    sampled === null
+      ? t('commonEmptyField')
+      : (sampled.name ??
+        t('drDsrCustomerNumber', {
+          الرقم: ltrIsolate(String(sampled.number)),
+        }));
   const checked = data.year.clean + data.year.faults;
 
   const link = (href: string, label: string) => (
@@ -132,7 +143,7 @@ export function SamplesTab({ kind }: { kind: SampleKind }) {
           ]
             .filter(Boolean)
             .join(language === 'AR' ? '، ' : ', '),
-          t('c1rAboutCustomer', { العميل: person(thing.customerName) }),
+          t('c1rAboutCustomer', { العميل: customer(thing.customer) }),
           t('c1rAboutBy', {
             الاسم: person(thing.by),
             التاريخ: day(thing.day),
@@ -153,7 +164,7 @@ export function SamplesTab({ kind }: { kind: SampleKind }) {
           t('c1rAboutChannel', {
             الوسيلة: t(TRANSFER_CHANNEL_WORD[thing.channel]),
           }),
-          t('c1rAboutCustomer', { العميل: thing.customerName }),
+          t('c1rAboutCustomer', { العميل: customer(thing.customer) }),
           t('c1rAboutSentBy', {
             الاسم: person(thing.by),
             التاريخ: day(thing.day),
@@ -181,7 +192,9 @@ export function SamplesTab({ kind }: { kind: SampleKind }) {
           التاريخ: day(thing.day),
         }),
       ],
-      open: link('/data-sharing-approvals', t('c1rOpenSharing')),
+      open: hasAnyPermission(user, SHARING_CODES)
+        ? link('/data-sharing-approvals', t('c1rOpenSharing'))
+        : null,
     };
   }
 

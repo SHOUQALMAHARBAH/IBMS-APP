@@ -50,7 +50,7 @@ export class PrivacyRegistersService {
   async file(name: RegisterName, actor: AuthenticatedUser) {
     const today = todayInJordan();
     const [sheet, office] = await Promise.all([
-      this.sheet(name, today),
+      this.sheet(name, today, actor.organizationId),
       this.offices.findById(actor.organizationId),
     ]);
     await this.audit.record({
@@ -84,7 +84,11 @@ export class PrivacyRegistersService {
     };
   }
 
-  private async sheet(name: RegisterName, today: Date): Promise<RegisterSheet> {
+  private async sheet(
+    name: RegisterName,
+    today: Date,
+    organizationId: string,
+  ): Promise<RegisterSheet> {
     switch (name) {
       case 'processing':
         return processingSheet(await this.processing.list());
@@ -100,7 +104,10 @@ export class PrivacyRegistersService {
         return vendorSheet(await this.rows.vendors(), today);
       case 'retention':
         return retentionSheet(
-          ...(await Promise.all([this.rows.disposals(), this.rows.held()])),
+          ...(await Promise.all([
+            this.rows.disposals(),
+            this.rows.batchesUnderHold(organizationId),
+          ])),
         );
     }
   }

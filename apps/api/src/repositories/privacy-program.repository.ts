@@ -6,6 +6,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
 
+const CUSTOMER = {
+  select: {
+    customerNumber: true,
+    legalName: true,
+    blockedOn: true,
+    identityErasedAt: true,
+  },
+} satisfies Prisma.CustomerDefaultArgs;
 const FORM = {
   id: true,
   serialYear: true,
@@ -15,7 +23,7 @@ const FORM = {
   createdAt: true,
   createdByUserId: true,
   form: { select: { name: true } },
-  customer: { select: { id: true, legalName: true } },
+  customer: CUSTOMER,
   insuranceLine: { select: { nameEn: true, nameAr: true } },
   officeInsuranceLine: {
     select: INSURANCE_LINE_NAME_INCLUDE.officeInsuranceLine.select,
@@ -30,7 +38,7 @@ const TRANSFER = {
   sentAt: true,
   sentByUserId: true,
   insurer: { select: INSURER_IDENTITY_SELECT },
-  customer: { select: { id: true, legalName: true } },
+  customer: CUSTOMER,
 } satisfies Prisma.DataTransferRecordSelect;
 export type SampledTransfer = Prisma.DataTransferRecordGetPayload<{
   select: typeof TRANSFER;

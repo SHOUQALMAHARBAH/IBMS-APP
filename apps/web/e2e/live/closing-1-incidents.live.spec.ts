@@ -125,6 +125,14 @@ test.describe('live — closing stage 1: an incident from its report to its clos
     await expect(
       page.getByTestId(`inc-classification-${incidentId}`),
     ).toContainText('وصلت الرسالة إلى زميل');
+    await page.getByTestId('breach-harm-likely').selectOption('no');
+    await page
+      .getByTestId('breach-harm-reason')
+      .fill('لم يطّلع على الكشف أحد من خارج المكتب.');
+    await page.getByTestId('breach-harm-save').click();
+    await expect(page.getByTestId(`breach-harm-${incidentId}`)).toContainText(
+      'لم يطّلع على الكشف أحد',
+    );
 
     await page.context().clearCookies();
     await signInLive(page, 'compliance');
