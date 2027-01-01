@@ -193,8 +193,7 @@ export const formVersionStyle: CSSProperties = {
 /** The field list inside an opened version. */
 export const formFieldsGridStyle: CSSProperties = {
   display: 'grid',
-  gridTemplateColumns:
-    'minmax(10rem, 1.4fr) minmax(6rem, 0.6fr) minmax(5rem, 0.5fr)',
+  gridTemplateColumns: 'minmax(10rem, 1.4fr) minmax(6rem, 0.6fr) minmax(5rem, 0.5fr)',
   gap: 'var(--space-2) var(--space-3)',
   marginBlockStart: 'var(--space-3)',
 };

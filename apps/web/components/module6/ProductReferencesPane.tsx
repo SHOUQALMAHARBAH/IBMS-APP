@@ -149,9 +149,7 @@ export function ProductReferencesPane({
             </p>
           ) : null}
           {(line.history ?? []).length > 0 ? (
-            <div
-              data-testid={`product-reference-history-${line.offeredLineId}`}
-            >
+            <div data-testid={`product-reference-history-${line.offeredLineId}`}>
               <span style={m6QuietStyle}>{t('m6PrHistory')}</span>
               <ul style={m6ListStyle}>
                 {line.history.map((entry) => (

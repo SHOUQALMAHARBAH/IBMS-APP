@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /*
  * Were the ADMINISTRATOR accounts reviewed in this cycle, and by whom?
@@ -28,24 +28,24 @@
  * record exists to prove was reviewed — the same reason the review table does not derive it.
  */
 
-import { useCallback, useEffect, useState } from 'react';
-import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
-import { useLanguage } from '../../lib/i18n/language-context';
-import { formatDate } from '../../lib/i18n/format';
-import { errorStyle } from '../auth/auth-form.styles';
+import { useCallback, useEffect, useState } from "react";
+import { CombinedDutyOnRecord } from "../ui/CombinedDutyOnRecord";
+import { useLanguage } from "../../lib/i18n/language-context";
+import { formatDate } from "../../lib/i18n/format";
+import { errorStyle } from "../auth/auth-form.styles";
 import {
   adminRecordIntroStyle,
   adminRecordSectionStyle,
-} from './access-recertification.styles';
+} from "./access-recertification.styles";
 import {
   listAdminRecertificationItems,
   listRecertificationCycles,
   type RecertificationCycle,
   type RecertificationDecision,
   type RecertificationItem,
-} from '../../lib/access-recertification/access-recertification-api';
-import type { TranslationKey } from '../../lib/i18n/translations';
-import { actionErrorText } from '../../lib/i18n/action-error';
+} from "../../lib/access-recertification/access-recertification-api";
+import type { TranslationKey } from "../../lib/i18n/translations";
+import { actionErrorText } from "../../lib/i18n/action-error";
 import { Select } from '../ui/Select';
 
 /**
@@ -57,16 +57,16 @@ import { Select } from '../ui/Select';
  * error instead.
  */
 const DECISION_KEY = {
-  confirmed: 'acrAdminDecisionConfirmed',
-  revoked: 'acrAdminDecisionRevoked',
-  changed: 'acrAdminDecisionChanged',
+  confirmed: "acrAdminDecisionConfirmed",
+  revoked: "acrAdminDecisionRevoked",
+  changed: "acrAdminDecisionChanged",
 } satisfies Record<RecertificationDecision, TranslationKey>;
 
 export function AdminAccessRecord() {
   const { t, language } = useLanguage();
 
   const [cycles, setCycles] = useState<RecertificationCycle[] | null>(null);
-  const [cycleId, setCycleId] = useState('');
+  const [cycleId, setCycleId] = useState("");
   const [items, setItems] = useState<RecertificationItem[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -81,7 +81,10 @@ export function AdminAccessRecord() {
         // opening this section is most likely asking about.
         if (found.length > 0) setCycleId(found[0]!.id);
       } catch (error) {
-        if (live) setLoadError(actionErrorText(error, t, 'acrAdminLoadFailed'));
+        if (live)
+          setLoadError(
+            actionErrorText(error, t, "acrAdminLoadFailed"),
+          );
       }
     })();
     return () => {
@@ -96,14 +99,16 @@ export function AdminAccessRecord() {
         setLoadError(null);
       } catch (error) {
         setItems(null);
-        setLoadError(actionErrorText(error, t, 'acrAdminLoadFailed'));
+        setLoadError(
+          actionErrorText(error, t, "acrAdminLoadFailed"),
+        );
       }
     },
     [t],
   );
 
   useEffect(() => {
-    if (cycleId === '') return;
+    if (cycleId === "") return;
     let live = true;
     void (async () => {
       if (live) await loadItems(cycleId);
@@ -126,8 +131,10 @@ export function AdminAccessRecord() {
       because nothing else on the screen names it.
     */
     <section style={adminRecordSectionStyle} data-testid="admin-access-record">
-      <h2>{t('acrAdminHeading')}</h2>
-      <p style={adminRecordIntroStyle}>{t('acrAdminIntro')}</p>
+      <h2>{t("acrAdminHeading")}</h2>
+      <p style={adminRecordIntroStyle}>
+        {t("acrAdminIntro")}
+      </p>
 
       {loadError !== null && (
         <p role="alert" style={errorStyle}>
@@ -136,11 +143,11 @@ export function AdminAccessRecord() {
       )}
 
       {cycles !== null && cycles.length === 0 ? (
-        <p style={{ color: 'var(--ink-secondary)' }}>{t('acrAdminNoCycles')}</p>
+        <p style={{ color: "var(--ink-secondary)" }}>{t("acrAdminNoCycles")}</p>
       ) : (
         <>
           <label>
-            {t('acrAdminCycleLabel')}
+            {t("acrAdminCycleLabel")}
             <Select
               value={cycleId}
               onChange={(event) => setCycleId(event.target.value)}
@@ -158,26 +165,26 @@ export function AdminAccessRecord() {
             /* A warning, not an empty state: a cycle that covered no administrator account is
                the condition Part 5.1 exists to prevent, so it must not read as "nothing here". */
             <p role="alert" style={errorStyle} data-testid="admin-record-none">
-              {t('acrAdminNoneCovered')}
+              {t("acrAdminNoneCovered")}
             </p>
           ) : null}
 
           {items !== null && items.length > 0 ? (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
                   <tr>
-                    <th style={{ textAlign: 'start' }}>
-                      {t('acrAdminColSubject')}
+                    <th style={{ textAlign: "start" }}>
+                      {t("acrAdminColSubject")}
                     </th>
-                    <th style={{ textAlign: 'start' }}>
-                      {t('acrAdminColReviewer')}
+                    <th style={{ textAlign: "start" }}>
+                      {t("acrAdminColReviewer")}
                     </th>
-                    <th style={{ textAlign: 'start' }}>
-                      {t('acrAdminColDecision')}
+                    <th style={{ textAlign: "start" }}>
+                      {t("acrAdminColDecision")}
                     </th>
-                    <th style={{ textAlign: 'start' }}>
-                      {t('acrAdminColReviewedAt')}
+                    <th style={{ textAlign: "start" }}>
+                      {t("acrAdminColReviewedAt")}
                     </th>
                   </tr>
                 </thead>
@@ -193,16 +200,16 @@ export function AdminAccessRecord() {
                         <bdi>{item.reviewerFullName}</bdi>
                         {item.reviewerUserId === item.subjectUserId ? (
                           <>
-                            {' '}
+                            {" "}
                             <strong data-testid={`self-review-${item.id}`}>
-                              {t('acrAdminSelfReview')}
+                              {t("acrAdminSelfReview")}
                             </strong>
                           </>
                         ) : null}
                       </td>
                       <td data-testid={`admin-decision-${item.id}`}>
                         {item.decision === null
-                          ? t('acrAdminNotYetReviewed')
+                          ? t("acrAdminNotYetReviewed")
                           : t(DECISION_KEY[item.decision])}
                         {/*
                           Part 4 step 5, and this is the surface it matters most on: "was this
@@ -218,11 +225,7 @@ export function AdminAccessRecord() {
                           testId={`combined-duty-admin-decision-${item.id}`}
                         />
                       </td>
-                      <td>
-                        {item.reviewedAt
-                          ? formatDate(item.reviewedAt, language)
-                          : '—'}
-                      </td>
+                      <td>{item.reviewedAt ? formatDate(item.reviewedAt, language) : "—"}</td>
                     </tr>
                   ))}
                 </tbody>

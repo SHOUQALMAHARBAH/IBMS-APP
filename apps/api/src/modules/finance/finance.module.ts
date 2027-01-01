@@ -9,6 +9,9 @@ import { CollectionService } from './collection.service';
 import { InvoiceDocumentService } from './invoice-document.service';
 import { VoucherDocumentController } from './voucher-document.controller';
 import { VoucherDocumentService } from './voucher-document.service';
+import { CarriedPaymentController } from './carried-payment.controller';
+import { CarriedPaymentService } from './carried-payment.service';
+import { CarriedPaymentRepository } from '../../repositories/carried-payment.repository';
 import { VoucherCancellationController } from './voucher-cancellation.controller';
 import { VoucherCancellationService } from './voucher-cancellation.service';
 import { ClientAccountingController } from './client-accounting.controller';
@@ -175,6 +178,7 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     ClaimMoneyController,
     VoucherDocumentController,
     VoucherCancellationController,
+    CarriedPaymentController,
   ],
   providers: [
     /* Item 1 — `PaymentChannelService` resolves an insurer owner's NAME through
@@ -210,6 +214,8 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     MoneyDeadlineService,
     ChequeService,
     UnpaidPremiumService,
+    CarriedPaymentService,
+    CarriedPaymentRepository,
     ClaimMoneyService,
     TrustAccountRepository,
     MoneySettingsRepository,

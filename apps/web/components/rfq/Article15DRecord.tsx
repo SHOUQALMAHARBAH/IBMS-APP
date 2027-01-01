@@ -92,9 +92,8 @@ export function Article15DRecord({
    * request with no exemption rendered where one with an exemption had been. The effect itself
    * does nothing unless there is a mark to clear.
    */
-  const [candidates, setCandidates] = useState<
-    Article15DEvidenceOption[] | null
-  >(null);
+  const [candidates, setCandidates] =
+    useState<Article15DEvidenceOption[] | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   /*
    * THE ERROR STATE HOLDS A KEY, AND ONE OF THE TWO WAS AN EMPTY CELL UNTIL SHE RULED IT.
@@ -238,10 +237,7 @@ export function Article15DRecord({
           {': '}
           {formatDate(exemption.evidence.sentAt, language)}
           {' · '}
-          {t(
-            CHANNEL_LABEL_KEY[exemption.evidence.channel] ??
-              'a15dEvidenceLabel',
-          )}
+          {t(CHANNEL_LABEL_KEY[exemption.evidence.channel] ?? 'a15dEvidenceLabel')}
         </p>
       ) : null}
 
@@ -306,7 +302,10 @@ export function Article15DRecord({
                   <span>
                     {formatDate(item.sentAt, language)}
                     {' · '}
-                    {t(CHANNEL_LABEL_KEY[item.channel] ?? 'a15dEvidenceLabel')}
+                    {t(
+                      CHANNEL_LABEL_KEY[item.channel] ??
+                        'a15dEvidenceLabel',
+                    )}
                   </span>
                 </label>
               ))}

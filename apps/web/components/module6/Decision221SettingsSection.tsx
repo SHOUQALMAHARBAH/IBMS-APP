@@ -12,11 +12,7 @@ import {
   setShowCommissionOnCustomerPaper,
 } from '../../lib/admin/office-settings-api';
 import { Button, Card, Field, TextInput } from '../ui';
-import {
-  m6CheckLabelStyle,
-  m6CheckStyle,
-  m6QuietStyle,
-} from './module6.styles';
+import { m6CheckLabelStyle, m6CheckStyle, m6QuietStyle } from './module6.styles';
 
 /**
  * OWNER DECISION 221, RULINGS 1 AND 2 — TWO OFFICE SETTINGS, ONE CARD.

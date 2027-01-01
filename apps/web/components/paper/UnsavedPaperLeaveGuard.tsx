@@ -86,9 +86,7 @@ export function UnsavedPaperLeaveGuard() {
       if (unsavedPapersWithin(null).length === 0) return;
       event.preventDefault();
       event.stopPropagation();
-      leaveOrAsk(null, () =>
-        router.push(`${to.pathname}${to.search}${to.hash}`),
-      );
+      leaveOrAsk(null, () => router.push(`${to.pathname}${to.search}${to.hash}`));
     };
 
     /* Our entries that «back» has not met yet. The page's own entry is marked with the one that stands
@@ -197,9 +195,7 @@ export function UnsavedPaperLeaveGuard() {
           ) : null}
         </>
       }
-      confirmLabel={t(
-        sends ? 'unsavedPaperLeaveSave' : 'unsavedPaperLeaveDelete',
-      )}
+      confirmLabel={t(sends ? 'unsavedPaperLeaveSave' : 'unsavedPaperLeaveDelete')}
       alternativeLabel={sends ? t('unsavedPaperLeaveDelete') : undefined}
       cancelLabel={t('unsavedPaperLeaveStay')}
       onConfirm={sends ? save : () => void leaveAndDelete()}

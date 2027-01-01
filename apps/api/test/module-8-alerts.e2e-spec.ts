@@ -135,6 +135,30 @@ describe('the bell counts the money that is not the office’s', () => {
     expect(await total('/unpaid-premiums?state=waiting', o.manager)).toBe(1);
   });
 
+  it('a carried premium rings for who approves its payment, then for who sends it', async () => {
+    const invoice = await o.invoice({ dueDate: jordanDay(-90) });
+    const at = `/unpaid-premiums/${invoice.instalments[0].id}`;
+    await o.done(`${at}/carrying`, {
+      way: 'OFFICE_DEBT',
+      occurredOn: jordanDay(),
+      declarationReason: 'تأخر العميل والشركة تطلب القسط',
+      declarationAcknowledged: true,
+    });
+    const asked = await o.done<{
+      carried: { payments: { id: string }[] };
+    }>(`${at}/insurer-payments`, { reason: 'تطلبه الشركة هذا الأسبوع' });
+    expect((await bellOf(o.manager)).carried_payment_waiting).toBe(1);
+    expect((await bellOf()).carried_payment_waiting).toBeUndefined();
+    await o.done(
+      `/unpaid-premiums/insurer-payments/${asked.carried.payments[0].id}/decision`,
+      { decision: 'APPROVED' },
+      o.manager,
+    );
+    expect((await bellOf(o.manager)).carried_payment_waiting).toBeUndefined();
+    expect((await bellOf()).carried_payment_to_make).toBe(1);
+    expect(await total('/unpaid-premiums?state=carried')).toBe(1);
+  });
+
   it('who holds none of the codes is told of none of it', async () => {
     const stranger = await userIn(
       app,

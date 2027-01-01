@@ -96,8 +96,7 @@ export function IssuanceForm({
   const [expiryDate, setExpiryDate] = useState(() =>
     dateBoxValue(policy.expiryDate),
   );
-  const [coverage, setCoverage] =
-    useState<PolicyIssuanceForm>(emptyIssuanceForm);
+  const [coverage, setCoverage] = useState<PolicyIssuanceForm>(emptyIssuanceForm);
   const [contract, setContract] = useState<ContractForm>(EMPTY_CONTRACT);
   const [people, setPeople] = useState<PeopleForm>({
     insured: { ...EMPTY_PERSON },
@@ -201,11 +200,7 @@ export function IssuanceForm({
     >
       <FormSection title={t('m7IssueTerms')}>
         <FormCell span={6}>
-          <Field
-            name="policyNumber"
-            label={t('policyPolicyNumberLabel')}
-            required
-          >
+          <Field name="policyNumber" label={t('policyPolicyNumberLabel')} required>
             {(props) => (
               <TextInput
                 {...props}

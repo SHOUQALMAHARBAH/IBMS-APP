@@ -84,7 +84,7 @@ test.describe.serial('live — one search above every screen', () => {
     await expect(page).toHaveURL(new RegExp(`/policies/${policy.id}$`));
     const { items: claims } = await read<{
       items: { id: string; claimNumber: string | null }[];
-    }>('manager', '/claims?page=0&pageSize=20');
+    }>('manager', '/claims');
     const claim = claims.find((c) => c.claimNumber)!;
     await box.fill(claim.claimNumber!);
     await page.locator('[data-found-kind="CLAIM"]').first().click();

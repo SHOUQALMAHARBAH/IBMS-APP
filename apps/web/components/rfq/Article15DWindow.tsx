@@ -167,7 +167,9 @@ export function Article15DWindow({
           returned. Her label says «المتوقَّع» for exactly that reason. */}
       {choice.exemption === 'LOW_PREMIUM_MOTOR_MEDICAL_OR_TRANSIT' ? (
         <label style={a15dFieldStyle}>
-          <span style={a15dFieldLabelStyle}>{t('a15dPremiumLabel')}</span>
+          <span style={a15dFieldLabelStyle}>
+            {t('a15dPremiumLabel')}
+          </span>
           <input
             type="text"
             inputMode="decimal"
@@ -190,7 +192,9 @@ export function Article15DWindow({
           this list is read by whoever may create a quote request. */}
       {choice.exemption === 'AT_CUSTOMER_REQUEST' ? (
         <label style={a15dFieldStyle}>
-          <span style={a15dFieldLabelStyle}>{t('a15dEvidenceLabel')}</span>
+          <span style={a15dFieldLabelStyle}>
+            {t('a15dEvidenceLabel')}
+          </span>
           {/*
             RADIO OPTIONS AND NOT A `<select>`, for a reason that is the owner's rather than a
             matter of taste. A select needs a first option standing for "none chosen yet", and
@@ -214,9 +218,7 @@ export function Article15DWindow({
               no longer refuses this, so the screen must not read as a dead end either.
             */}
             {options.evidence.length === 0 ? (
-              <p data-article-15-d="evidence-none">
-                {t('a15dEvidenceNoneYet')}
-              </p>
+              <p data-article-15-d="evidence-none">{t('a15dEvidenceNoneYet')}</p>
             ) : null}
             {options.evidence.map((item) => (
               <label key={item.id} style={a15dOptionStyle}>
@@ -321,7 +323,11 @@ export function Article15DWindow({
               </label>
             </>
           ) : (
-            <p style={a15dProseStyle} role="status" data-article-15-d="refusal">
+            <p
+              style={a15dProseStyle}
+              role="status"
+              data-article-15-d="refusal"
+            >
               {permissionRefusal(
                 t,
                 'a15dDeclareRefusalAct',

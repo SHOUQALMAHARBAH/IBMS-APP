@@ -225,6 +225,8 @@ export const NOTIFICATION_KINDS = [
   'money_difference_open',
   'debt_closure_waiting',
   'voucher_cancellation_waiting',
+  'carried_payment_waiting',
+  'carried_payment_to_make',
   'ledger_request_waiting',
   // MODULE 9 — the insurers' debt: late, short or over, not billed yet, or with no rate; one ledger each.
   'commission_late',
@@ -433,6 +435,18 @@ export const BOOK_WIDE_SOURCES: {
     kind: 'voucher_cancellation_waiting',
     permission: 'voucher.cancel.approve',
     href: '/trust-account?tab=cancellations',
+    severity: 'action',
+  },
+  {
+    kind: 'carried_payment_waiting',
+    permission: 'carried-premium.pay.approve',
+    href: '/unpaid-premiums?state=carried',
+    severity: 'action',
+  },
+  {
+    kind: 'carried_payment_to_make',
+    permission: 'carried-premium.pay.request',
+    href: '/unpaid-premiums?state=carried',
     severity: 'action',
   },
   {

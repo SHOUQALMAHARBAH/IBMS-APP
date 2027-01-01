@@ -142,7 +142,9 @@ export function EmployeeRevealSearch() {
         setResults(await searchEmployees(term));
       } catch (err) {
         setResults(null);
-        setSearchError(actionErrorText(err, t, 'empRevealSearchError'));
+        setSearchError(
+          actionErrorText(err, t, 'empRevealSearchError'),
+        );
       } finally {
         setSearching(false);
       }
@@ -159,7 +161,9 @@ export function EmployeeRevealSearch() {
       setReasonFor(null);
       setReason('');
     } catch (err) {
-      setRevealError(actionErrorText(err, t, 'empRevealFailed'));
+      setRevealError(
+        actionErrorText(err, t, 'empRevealFailed'),
+      );
     } finally {
       setBusy(false);
     }
@@ -167,6 +171,7 @@ export function EmployeeRevealSearch() {
 
   if (isLoading) return <SkeletonList rows={4} label={t('empRevealLoading')} />;
   if (!user) return null;
+
 
   const termTooShort = term.trim().length < 2;
 
@@ -216,8 +221,12 @@ export function EmployeeRevealSearch() {
         </Button>
       </Form>
 
-      {searchError ? <ErrorState title={searchError} /> : null}
-      {revealError ? <ErrorState title={revealError} /> : null}
+      {searchError ? (
+        <ErrorState title={searchError} />
+      ) : null}
+      {revealError ? (
+        <ErrorState title={revealError} />
+      ) : null}
 
       {/*
         THREE STATES, NOT TWO. "Nothing searched yet" and "searched and found nobody" are different facts

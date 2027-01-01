@@ -22,6 +22,8 @@ import {
   owedToOffice,
   paidDirectOf,
   takenToOfficeOf,
+  goesAsItCame,
+  paidByOfficeOf,
   throughTheOffice,
   withTheInsurerAlready,
   remittedOf,
@@ -607,6 +609,8 @@ export interface InvoiceInstalmentView {
     way: string;
     occurredOn: string;
     amount: string;
+    /** What the office paid the insurer of it out of its own money (owner decision 252/8). */
+    paidToInsurer: string;
     /** Of the money the customer paid afterwards: what went to the office's own money, and what may still. */
     takenToOffice: string;
     owedToOffice: string;
@@ -782,6 +786,7 @@ export interface InvoiceInstalmentRow {
     way: string;
     occurredOn: Date;
     amount: Prisma.Decimal;
+    paidToInsurer: Prisma.Decimal;
   } | null;
   /** What of it went to the office's own money (module 14). */
   moneyMovements?: (MoneyMovementRow & { kind: string })[];
@@ -1309,6 +1314,7 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
                 .toISOString()
                 .slice(0, 10),
               amount: formatMoney(n.carriedByOffice.amount),
+              paidToInsurer: formatMoney(n.carriedByOffice.paidToInsurer),
               takenToOffice: formatMoney(takenToOfficeOf(n)),
               owedToOffice: formatMoney(
                 owedToOffice(n, {
@@ -1318,9 +1324,11 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
                     throughTheOffice(n, {
                       received: paid,
                       direct: withTheInsurerAlready(n),
-                      closedShort:
-                        n.closedUncollectedAt !== null &&
-                        n.collectedAt === null,
+                      fromOffice: paidByOfficeOf(n),
+                      asItCame: goesAsItCame({
+                        ...n,
+                        closedUncollectedAt: n.closedUncollectedAt ?? null,
+                      }),
                     }),
                   ).total,
                 }),

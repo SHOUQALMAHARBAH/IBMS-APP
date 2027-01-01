@@ -122,8 +122,7 @@ function Person({ person }: { person: PolicyParty }) {
       </div>
       {person.sharePercent !== null ? (
         <div style={contractQuietStyle} data-policy-person-share="">
-          {t('m7PartyShareIs')}{' '}
-          <Ltr>{sharePercentText(person.sharePercent)}</Ltr>
+          {t('m7PartyShareIs')} <Ltr>{sharePercentText(person.sharePercent)}</Ltr>
         </div>
       ) : null}
       {person.sourceEndorsementId || !person.inForceToday ? (

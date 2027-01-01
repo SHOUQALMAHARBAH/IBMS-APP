@@ -312,8 +312,8 @@ export function Form({
 
   return (
     <SavesWithPaper.Provider value={savesWithPaper}>
-      <FormErrors.Provider value={value}>
-        {/*
+    <FormErrors.Provider value={value}>
+      {/*
         🔴 `method="post"` — AND IT IS A CREDENTIAL FIX, NOT A FORMALITY.
         ════════════════════════════════════════════════════════════════
 
@@ -344,16 +344,16 @@ export function Form({
         talks to the api itself and none of them wants a document submit. The same argument the
         `preventDefault` note above makes about leaving the duty with the caller.
       */}
-        <form
-          ref={ref}
-          method="post"
-          noValidate
-          onSubmit={submit}
-          style={style}
-          data-saves-with-paper={savesWithPaper ? 'true' : undefined}
-          {...dataAttributes}
-        >
-          {/*
+      <form
+        ref={ref}
+        method="post"
+        noValidate
+        onSubmit={submit}
+        style={style}
+        data-saves-with-paper={savesWithPaper ? 'true' : undefined}
+        {...dataAttributes}
+      >
+        {/*
           🔴 EVERY CONTROL IS DISABLED UNTIL THE HANDLER EXISTS.
           ══════════════════════════════════════════════
 
@@ -370,17 +370,17 @@ export function Form({
           wrong — the page is still arriving, and a notice about that is a notice on every form
           on every first paint.
         */}
-          <fieldset
-            disabled={!interactive}
-            data-form-interactive={interactive ? 'true' : 'false'}
-            style={formInteractiveFieldsetStyle}
-          >
-            {/*
+        <fieldset
+          disabled={!interactive}
+          data-form-interactive={interactive ? 'true' : 'false'}
+          style={formInteractiveFieldsetStyle}
+        >
+        {/*
           Her ruling's «سطر فوق النموذج» — above the form, and only from the second failing field.
           One wrong box already says so under itself; a summary over one error is the same fact
           twice, which is decision 153 ruling 1.
         */}
-            {/*
+        {/*
           ⚠️ `warning`, NOT a danger tone — and `Note` has no danger tone to reach for anyway.
           «بعض الخانات تحتاج تصحيحاً.» is a correction PROMPT, not a failure: nothing has gone
           wrong on the office's side and nothing was refused by anybody. ⛔ So no fourth `Note`
@@ -390,36 +390,36 @@ export function Form({
           sentence that arrives silently above a form they are looking away from is one they will
           not find — which is the whole complaint this change answers.
         */}
-            {summary ? (
-              <Note tone="warning" role="alert" data-form-summary="">
-                {summary}
-              </Note>
-            ) : null}
-            {/*
+        {summary ? (
+          <Note tone="warning" role="alert" data-form-summary="">
+            {summary}
+          </Note>
+        ) : null}
+        {/*
           🔴 THE SENTENCES NOTHING ELSE SHOWS. A form whose controls are plain `<label><input>`
           pairs has no `Field` to render them under, and a collected sentence nobody can read is
           a submit button that silently does nothing — the state walk 37's conversion must not
           create. ⛔ Empty when every failing field has its own `Field`, so no screen shows the
           same sentence twice (decision 153 ruling 1).
         */}
-            {unshown.length > 0 ? (
-              <Note
-                tone="warning"
-                role="alert"
-                tabIndex={-1}
-                data-form-orphan-errors=""
-              >
-                <ul style={orphanListStyle}>
-                  {unshown.map((name) => (
-                    <li key={name}>{errors[name]}</li>
-                  ))}
-                </ul>
-              </Note>
-            ) : null}
-            {children}
-          </fieldset>
-        </form>
-      </FormErrors.Provider>
+        {unshown.length > 0 ? (
+          <Note
+            tone="warning"
+            role="alert"
+            tabIndex={-1}
+            data-form-orphan-errors=""
+          >
+            <ul style={orphanListStyle}>
+              {unshown.map((name) => (
+                <li key={name}>{errors[name]}</li>
+              ))}
+            </ul>
+          </Note>
+        ) : null}
+        {children}
+        </fieldset>
+      </form>
+    </FormErrors.Provider>
     </SavesWithPaper.Provider>
   );
 }

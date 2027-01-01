@@ -224,6 +224,8 @@ export const profileMenuItemStyle: CSSProperties = {
   cursor: 'pointer',
 };
 
+
+
 export const sidebarStyle: CSSProperties = {
   flex: `0 0 var(--sidebar-width)`,
   width: 'var(--sidebar-width)',
@@ -233,8 +235,7 @@ export const sidebarStyle: CSSProperties = {
   // would then land on the OUTER edge instead of the one touching
   // `contentStyle`, which is what this separator is actually for.
   borderInlineEnd: '1px solid var(--nav-divider)',
-  background:
-    'linear-gradient(180deg, var(--nav-gradient-from) 0%, var(--nav-gradient-to) 100%)',
+  background: 'linear-gradient(180deg, var(--nav-gradient-from) 0%, var(--nav-gradient-to) 100%)',
   color: 'var(--nav-ink)',
   /*
    * ⚠️ THE VERTICAL PADDING IS `--space-3`, NOT `--space-5`, and it is 44px of list.
@@ -593,6 +594,7 @@ export const railFootStyle: CSSProperties = {
   gap: 'var(--space-2)',
 };
 
+
 // Home page — a responsive grid of module entry-point cards.
 export const homeGridStyle: CSSProperties = {
   display: 'grid',
@@ -608,8 +610,7 @@ export const homeCardStyle: CSSProperties = {
   padding: 'var(--space-4)',
   background: 'var(--surface-card)',
   boxShadow: 'var(--shadow-sm)',
-  transition:
-    'box-shadow var(--transition-fast), border-color var(--transition-fast)',
+  transition: 'box-shadow var(--transition-fast), border-color var(--transition-fast)',
 };
 
 export const homeCardBlurbStyle: CSSProperties = {
@@ -866,8 +867,7 @@ export const navGroupRegionStyle: CSSProperties = {
    *   One declaration gets both directions right, which a `setTimeout` would not.
    */
   visibility: 'hidden',
-  transition:
-    'grid-template-rows var(--transition-open), visibility var(--transition-open)',
+  transition: 'grid-template-rows var(--transition-open), visibility var(--transition-open)',
 };
 
 export const navGroupRegionOpenStyle: CSSProperties = {
@@ -996,10 +996,7 @@ export const navbarOfficeStyle: CSSProperties = {
  * inline took SCREEN_BUDGET 1042 -> 1045 and this is where they went instead.
  */
 export function railStyle(collapsed: boolean): CSSProperties {
-  return {
-    ...(collapsed ? sidebarCollapsedStyle : sidebarStyle),
-    ...railWidthTransition,
-  };
+  return { ...(collapsed ? sidebarCollapsedStyle : sidebarStyle), ...railWidthTransition };
 }
 
 /**

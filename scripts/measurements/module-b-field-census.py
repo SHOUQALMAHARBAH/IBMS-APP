@@ -1196,7 +1196,7 @@ _free(
     "a figure or a number copied from the paper in the employee's hand: what the insurer's transfer "
     "says, the fee agreed with the customer, the amount of a manual override, and the insurer's own "
     "tax number. A closed set of any of them would be this product inventing it.",
-    "m14sRequiredCapital", "m9cReceiveAmount", "m9cFeeAmount", "polCommOverrideAmount", "m9cTaxNumber",
+    "c1CurAmount", "m14sRequiredCapital", "m9cReceiveAmount", "m9cFeeAmount", "polCommOverrideAmount", "m9cTaxNumber",
 )
 # MODULE 13 PART 2 — A PARTNER'S TAX NUMBER (1 field, not a list).
 _free(

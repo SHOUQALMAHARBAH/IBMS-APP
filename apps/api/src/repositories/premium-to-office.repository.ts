@@ -5,8 +5,9 @@ import { compareMoney, MONEY_CURRENCY, sumMoney } from '../common/money.util';
 import {
   insurerShareIsSent,
   insurerShareOf,
-  isClosedShort,
+  goesAsItCame,
   owedToOffice,
+  paidByOfficeOf,
   throughTheOffice,
   withTheInsurerAlready,
 } from '../modules/finance/insurer-share';
@@ -30,7 +31,12 @@ const INSTALMENT_INCLUDE = {
   },
   directPayments: { select: { amount: true } },
   carriedByOffice: {
-    select: { way: true, amount: true, occurredOn: true },
+    select: {
+      way: true,
+      amount: true,
+      occurredOn: true,
+      paidToInsurer: true,
+    },
   },
   moneyMovements: { where: TAKEN_TO_OFFICE },
   invoice: { include: INVOICE_LIST_INCLUDE },
@@ -45,7 +51,8 @@ export function sharesOf(n: PremiumTakenRow) {
   const through = throughTheOffice(n, {
     received,
     direct: withTheInsurerAlready(n),
-    closedShort: isClosedShort(n),
+    fromOffice: paidByOfficeOf(n),
+    asItCame: goesAsItCame(n),
   });
   const share = insurerShareOf(n.invoice.insurerShareRule, through).total;
   return {
@@ -65,7 +72,7 @@ export type PremiumToOfficeOutcome =
 
 /**
  * MODULE 14, LEFT FROM MODULE 9 (owner decision 250) — the insurer took this premium off the office's
- * commission, and the customer paid it afterwards. What he paid is the office's own: it leaves the trust account
+ * commission, or the office paid it out of its own money (252/8), and the customer paid it afterwards. What he paid is the office's own: it leaves the trust account
  * by one act, on its own numbered paper, and never goes to the insurer again.
  */
 @Injectable()
@@ -76,7 +83,15 @@ export class PremiumToOfficeRepository {
     const rows = await this.prisma.client.invoiceInstalment.findMany({
       where: {
         remittedAt: null,
-        carriedByOffice: { is: { way: 'SET_AGAINST_COMMISSION' } },
+        // The insurer took it off the commission, or the office paid it out of its own money.
+        carriedByOffice: {
+          is: {
+            OR: [
+              { way: 'SET_AGAINST_COMMISSION' },
+              { paidToInsurer: { gt: 0 } },
+            ],
+          },
+        },
         receipts: { some: STANDING_RECEIPT },
         invoice: { status: { not: 'CANCELLED' } },
       },
@@ -112,7 +127,7 @@ export class PremiumToOfficeRepository {
       ) {
         return { outcome: 'nothing' as const };
       }
-      const short = isClosedShort(n);
+      const short = goesAsItCame(n);
       if (!short && (!n.collectedAt || !n.reconciledAt)) {
         return { outcome: 'not_matched' as const };
       }

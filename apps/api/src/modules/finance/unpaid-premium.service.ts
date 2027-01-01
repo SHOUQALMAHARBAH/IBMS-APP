@@ -7,9 +7,10 @@ import {
 import { Prisma } from '@ibms/db';
 import { refusal } from '../../common/domain-refusal-codes';
 import { combinedDutyActView } from '../../common/duty-segregation.view';
-import { formatMoney } from '../../common/money.util';
+import { formatMoney, sumMoney } from '../../common/money.util';
 import { pageWindow } from '../../common/pagination';
 import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
+import { voucherNumberText } from '../../repositories/money-paper';
 import { resolveInsurerNamePair } from '../../repositories/insurer-identity';
 import { StaffRepository } from '../../repositories/staff.repository';
 import {
@@ -34,6 +35,7 @@ import type {
 } from './dto/unpaid-premium.dto';
 import { invoiceNumberOf } from './finance.config';
 import { MoneyDeclarationService } from './money-declaration.service';
+import { payableByOffice } from './insurer-share';
 import { positive } from './money-amount';
 import { isoDay, moneyDay } from './money-day';
 
@@ -420,6 +422,10 @@ export class UnpaidPremiumService {
         ]),
         ...n.directPayments.map((x) => x.recordedByUserId),
         n.carriedByOffice?.recordedByUserId,
+        ...(n.carriedByOffice?.payments ?? []).flatMap((p) => [
+          p.requestedByUserId,
+          p.decidedByUserId,
+        ]),
       ]),
     );
     const name = (id: string | null) => (id ? (names.get(id) ?? null) : null);
@@ -481,6 +487,40 @@ export class UnpaidPremiumService {
           amount: formatMoney(n.carriedByOffice.amount),
           occurredOn: isoDay(n.carriedByOffice.occurredOn),
           recordedByName: name(n.carriedByOffice.recordedByUserId),
+          /** What the office may still pay the insurer of it out of its own money (owner decision 252/8). */
+          payable: formatMoney(
+            n.carriedByOffice.way === 'OFFICE_DEBT' && insurerOf(n) !== null
+              ? payableByOffice(
+                  n.invoice.insurerShareRule,
+                  n,
+                  sumMoney(n.receipts.map((r) => r.amount)),
+                ).total
+              : '0',
+          ),
+          paidToInsurer: formatMoney(n.carriedByOffice.paidToInsurer),
+          payments: n.carriedByOffice.payments.map((p) => ({
+            id: p.id,
+            amount: formatMoney(p.amount),
+            reason: p.reason,
+            requestedByUserId: p.requestedByUserId,
+            requestedByName: name(p.requestedByUserId),
+            requestedAt: p.requestedAt.toISOString(),
+            decision: p.decision,
+            decisionReason: p.decisionReason,
+            decidedByName: name(p.decidedByUserId),
+            decidedAt: p.decidedAt?.toISOString() ?? null,
+            combinedDutyAct: combinedDutyActView(p.combinedDutyAct),
+            paid: p.voucher && {
+              voucherId: p.voucher.id,
+              voucherNumber: voucherNumberText(p.voucher),
+              amount: formatMoney(p.voucher.totalAmount),
+              paidOn: isoDay(p.voucher.occurredOn),
+              reference: p.voucher.reference,
+              cancelledOn: p.voucher.cancelledOn
+                ? isoDay(p.voucher.cancelledOn)
+                : null,
+            },
+          })),
         },
         closedUncollectedAt: n.closedUncollectedAt?.toISOString() ?? null,
         closures: n.debtClosures.map((c) => ({

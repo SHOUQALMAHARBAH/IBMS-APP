@@ -95,6 +95,8 @@ export interface InvoiceInstalment {
      * it, and what still stands in the trust account for the office. */
     takenToOffice?: string;
     owedToOffice?: string;
+    /** What the office paid the insurer of it out of its own money (owner decision 252/8). */
+    paidToInsurer?: string;
   } | null;
   /** Item 15 — «دين أُقفل بلا تحصيل». Never counted as collected. */
   closedUncollectedAt: string | null;
@@ -511,6 +513,8 @@ export interface PremiumForOffice {
   insurerName: string | null;
   insurerNameAr: string | null;
   takenOn: string;
+  /** The office paid the insurer itself; else the insurer took it off the commission. */
+  paidByOffice: boolean;
   amount: string;
   reconciled: boolean;
 }

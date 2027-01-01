@@ -317,7 +317,8 @@ say "asserting the structure"
 #   ⚠️ 332 → 340 ON 2027-01-01 (MODULE 14): two codes for cancelling a voucher and the six `ledger.*`, demo offices only.
 #   ⚠️ 340 → 342 ON 2027-01-01 (MODULE 13 part 2): `partner-share.read` and `partner-share.pay`, demo offices only.
 #   ⚠️ 342 → 343 (CLOSING 1): `needs-questionnaire.manage`, demo offices only.
-check "permission codes seeded" 343 \
+#   ⚠️ 343 → 345 (owner decision 252/8): `carried-premium.pay.request` and `carried-premium.pay.approve`, demo offices only.
+check "permission codes seeded" 345 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
@@ -453,7 +454,8 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # 271 -> 282 (MODULE 14): `VoucherCancellation` and the ten tables of the ledger.
 # 282 -> 286 (MODULE 13 part 2): the partner, the signed split, what he is owed, and a payment to him.
 # 286 -> 287 (CLOSING 1): the versions of the office's needs questionnaire.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 287   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 287 -> 288 (owner decision 252/8): `CarriedPremiumPayment`.
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 288   "$(psql_scratch "$TENANT_TABLES_SQL")"
 # 🔴 MODULE 19 ITEM 7 — THE TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
 # office AND the company and is readable by either; nothing else in this database is. So each
 # must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant
@@ -580,7 +582,9 @@ check "the provider Arabic name" "جو جلوبال" \
 # 20 -> 21 ON 2026-12-31 (MODULE 14): `VoucherCancellation_maker_checker_distinct` — a paper of money is
 # cancelled by two people (owner decision 250).
 # 21 -> 22 THE SAME DAY: `JournalRequest_maker_checker_distinct` — an entry a person writes is approved by another.
-check "maker/checker CHECK constraints" 22 \
+# 22 -> 23 ON 2027-01-01 (owner decision 252/8): `CarriedPremiumPayment_maker_checker_distinct` — the office pays
+# the insurer a premium it carried only after a second person approved it.
+check "maker/checker CHECK constraints" 23 \
   "$(psql_scratch "SELECT count(*) FROM pg_constraint WHERE conname LIKE '%maker%checker%'")"
 check "zero RegulatoryAction rows — no migration invents a regulator's act" 0 \
   "$(psql_scratch 'SELECT count(*) FROM "RegulatoryAction"')"

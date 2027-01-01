@@ -66,10 +66,7 @@ export const CASE_STATUS_KEY: Record<ScreeningCaseStatus, TranslationKey> = {
 
 const stack: CSSProperties = { display: 'grid', gap: '0.35rem' };
 const row: CSSProperties = { display: 'flex', gap: '0.3rem', flexWrap: 'wrap' };
-const muted: CSSProperties = {
-  fontSize: '0.8rem',
-  color: 'var(--ink-secondary)',
-};
+const muted: CSSProperties = { fontSize: '0.8rem', color: 'var(--ink-secondary)' };
 
 export function screeningCaseStatusKey(
   status: ScreeningCaseStatus,
@@ -105,7 +102,9 @@ export function ScreeningCasePanel({
         await work();
         await onChanged();
       } catch (err) {
-        setError(actionErrorText(err, t, 'smCaseActionFailed'));
+        setError(
+          actionErrorText(err, t, 'smCaseActionFailed'),
+        );
       } finally {
         setBusy(false);
       }
@@ -145,7 +144,8 @@ export function ScreeningCasePanel({
         </strong>
         {match.assignedToUserId != null && (
           <div style={muted} data-testid={`case-assignee-${match.id}`}>
-            {t('smCaseAssignee')}: {assigneeName ?? t('smCaseUnknownReviewer')}
+            {t('smCaseAssignee')}:{' '}
+            {assigneeName ?? t('smCaseUnknownReviewer')}
           </div>
         )}
         {match.escalationReason != null && (
@@ -317,7 +317,9 @@ export function ScreeningCasePanel({
                   void loadNotes();
                 }}
               >
-                {notes == null ? t('smCaseShowNotes') : t('smCaseHideNotes')}
+                {notes == null
+                  ? t('smCaseShowNotes')
+                  : t('smCaseHideNotes')}
               </button>
             </div>
           </div>
@@ -332,10 +334,7 @@ export function ScreeningCasePanel({
                   {notes.map((n) => (
                     <li key={n.id} style={{ fontSize: '0.85rem' }}>
                       {n.note}
-                      <span style={muted}>
-                        {' '}
-                        · {formatDate(n.createdAt, language)}
-                      </span>
+                      <span style={muted}> · {formatDate(n.createdAt, language)}</span>
                     </li>
                   ))}
                 </ul>
@@ -344,8 +343,8 @@ export function ScreeningCasePanel({
           )}
 
           {/* Said, not merely implied by a disabled button: the officer needs to
-           * know WHY the decision is unavailable, and the sentence is the API's
-           * own refusal text. */}
+            * know WHY the decision is unavailable, and the sentence is the API's
+            * own refusal text. */}
           {!caseCanBeDecided(match.caseStatus) && (
             <p style={muted} data-testid={`case-not-decidable-${match.id}`}>
               {t('smCaseDecideAfterReview')}

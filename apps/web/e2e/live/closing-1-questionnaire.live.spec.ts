@@ -4,7 +4,6 @@ import { throughTheRail } from '../support/module-16-live';
 import { comesDown } from '../support/module-14-live';
 import { ask, read, send, shoot as shootInto } from '../support/module-7-live';
 import { expectAbsentWithin } from '../support/anchored';
-import { pickByName } from '../support/pick';
 
 /**
  * THE CLOSING STAGE, ITEM 7 (owner decision 252 items 1 and 10) — the office writes its own questions, an employee
@@ -43,12 +42,29 @@ test.describe.serial('live — the office’s own questions', () => {
     test.skip(reason !== null, `live stack not available: ${reason}`);
   });
   test.afterAll(async () => {
-    // The office gets its questionnaire back as it was: the next act answers what it knew.
-    if (!before) return;
+    // The office gets its questionnaire back as it was: the next act answers what it knew. ⛔ A question is never
+    // deleted, so the one written here is stopped.
     const last = await now();
+    const known = new Map(before.questions.map((q) => [q.id, q]));
     await send('manager', '/needs-questionnaires/CORPORATE/versions', {
       basedOn: last.current.number,
-      questions: before.questions,
+      questions: last.questions.map((q) => {
+        const was = known.get(q.id);
+        return {
+          id: q.id,
+          source: q.source,
+          promptAr: (was ?? q).promptAr,
+          prompt: (was ?? q).prompt,
+          ...(q.source === 'OFFICE'
+            ? {
+                type: q.type,
+                options: q.options,
+                optional: q.optional ?? false,
+                stopped: was ? was.stopped : true,
+              }
+            : {}),
+        };
+      }),
     });
   });
 
@@ -70,7 +86,7 @@ test.describe.serial('live — the office’s own questions', () => {
     await panel.getByTestId('question-keep').click();
     await expect(panel).toContainText('أدخل السؤال بالعربي.');
     await panel.getByTestId('question-prompt-ar').fill(MINE);
-    await pickByName(panel.getByTestId('question-type'), 'نعم أو لا');
+    await panel.getByTestId('question-type').selectOption('BOOLEAN');
     await shoot(page, 'new');
     await panel.getByTestId('question-keep').click();
     await expect(page.getByTestId('questionnaire-unsaved')).toBeVisible();

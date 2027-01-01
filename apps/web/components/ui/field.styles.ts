@@ -241,10 +241,7 @@ export const requiredMarkStyle: CSSProperties = {
 };
 
 /** A telephone number keeps its own order and still sits at the reader's side of the box. */
-export const phoneInputStyle = (
-  rtl: boolean,
-  own?: CSSProperties,
-): CSSProperties => ({
+export const phoneInputStyle = (rtl: boolean, own?: CSSProperties): CSSProperties => ({
   ...own,
   textAlign: rtl ? 'right' : 'left',
 });

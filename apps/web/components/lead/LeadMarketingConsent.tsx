@@ -4,14 +4,8 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { useLanguage } from '../../lib/i18n/language-context';
-import {
-  getConsentText,
-  type ConsentTextView,
-} from '../../lib/pdpl/consent-text-api';
-import {
-  ConsentChannelChoice,
-  ConsentTextShown,
-} from '../compliance/ConsentCapture';
+import { getConsentText, type ConsentTextView } from '../../lib/pdpl/consent-text-api';
+import { ConsentChannelChoice, ConsentTextShown } from '../compliance/ConsentCapture';
 import { checkboxRowStyle } from './lead.styles';
 
 /**
@@ -73,13 +67,9 @@ export function LeadMarketingConsent({
             if (!e.target.checked) onChannel(null);
           }}
         />
-        <label htmlFor="lead-marketing-consent">
-          {t('leadsMarketingConsentLabel')}
-        </label>
+        <label htmlFor="lead-marketing-consent">{t('leadsMarketingConsentLabel')}</label>
       </div>
-      {granted ? (
-        <ConsentChannelChoice value={channel} onChange={onChannel} />
-      ) : null}
+      {granted ? <ConsentChannelChoice value={channel} onChange={onChannel} /> : null}
     </>
   );
 }

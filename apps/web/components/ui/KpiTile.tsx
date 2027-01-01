@@ -113,9 +113,7 @@ export function sparkPaths(
     const y = flat ? 50 : 100 - ((n - min) / span) * 100;
     return [x, y] as const;
   });
-  const line = xy
-    .map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(2)} ${y.toFixed(2)}`)
-    .join(' ');
+  const line = xy.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(2)} ${y.toFixed(2)}`).join(' ');
   const last = xy[xy.length - 1];
   return {
     line,
@@ -182,9 +180,7 @@ export function KpiTile({
 }: KpiTileProps) {
   const paths = series ? sparkPaths(series) : null;
   const pct =
-    current !== undefined && previous !== undefined
-      ? deltaPercent(current, previous)
-      : null;
+    current !== undefined && previous !== undefined ? deltaPercent(current, previous) : null;
   const rose = pct !== null && pct >= 0;
 
   /*
@@ -261,10 +257,7 @@ export function KpiTile({
   const body = (
     <>
       <span style={kpiLabel}>{label}</span>
-      <span
-        style={kpiValueFor(value)}
-        data-kpi-counting={counting === null ? undefined : ''}
-      >
+      <span style={kpiValueFor(value)} data-kpi-counting={counting === null ? undefined : ''}>
         {counting === null || formatValue === undefined
           ? value
           : formatValue(counting)}

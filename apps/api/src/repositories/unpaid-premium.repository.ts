@@ -18,7 +18,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { DeclaredActRow } from './declared-act.repository';
 import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
-import { STANDING_RECEIPT, type MoneyTx } from './money-paper';
+import { STANDING_RECEIPT, TAKEN_TO_OFFICE, type MoneyTx } from './money-paper';
 
 const CLOSURE_INCLUDE = {
   combinedDutyAct: true,
@@ -30,7 +30,30 @@ const UNPAID_INCLUDE = {
     select: { amount: true, receivedAt: true },
   },
   directPayments: { orderBy: [{ paidOn: 'asc' }, { recordedAt: 'asc' }] },
-  carriedByOffice: true,
+  carriedByOffice: {
+    include: {
+      payments: {
+        orderBy: { requestedAt: 'desc' },
+        include: {
+          combinedDutyAct: true,
+          voucher: {
+            select: {
+              id: true,
+              series: true,
+              year: true,
+              number: true,
+              book: true,
+              occurredOn: true,
+              reference: true,
+              totalAmount: true,
+              cancelledOn: true,
+            },
+          },
+        },
+      },
+    },
+  },
+  moneyMovements: { where: TAKEN_TO_OFFICE },
   nonPaymentNotices: { orderBy: { toldOn: 'asc' } },
   debtClosures: { orderBy: { requestedAt: 'desc' }, include: CLOSURE_INCLUDE },
   cheques: {
@@ -52,6 +75,7 @@ const UNPAID_INCLUDE = {
       policyId: true,
       invoiceType: true,
       currency: true,
+      insurerShareRule: true,
       numberSeries: true,
       numberYear: true,
       numberInSeries: true,
@@ -85,7 +109,7 @@ export type DirectPaymentOutcome =
   | { outcome: 'more_than_left'; left: Prisma.Decimal }
   | { outcome: 'cancelled' | 'repeated' | 'nothing_owed' | 'cheque_waiting' };
 
-export type UnpaidState = 'owed' | 'waiting' | 'closed';
+export type UnpaidState = 'owed' | 'carried' | 'waiting' | 'closed';
 
 /** What the customer still owes: neither the office received it nor did he pay the insurer himself. */
 export function leftOf(n: {
@@ -130,6 +154,27 @@ export class UnpaidPremiumRepository {
         closedUncollectedAt: null,
         dueDate: { lt: input.today },
       },
+      // The office took it on itself and the insurer was not paid yet, or paying it waits for somebody.
+      carried: {
+        OR: [
+          {
+            collectedAt: null,
+            carriedByOffice: { is: { way: 'OFFICE_DEBT', paidToInsurer: 0 } },
+          },
+          {
+            carriedByOffice: {
+              is: {
+                payments: {
+                  some: {
+                    voucherId: null,
+                    OR: [{ decision: null }, { decision: 'APPROVED' }],
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
       waiting: { debtClosures: { some: { decision: null } } },
       closed: { closedUncollectedAt: { not: null }, collectedAt: null },
     };
@@ -154,8 +199,8 @@ export class UnpaidPremiumRepository {
       this.prisma.client.invoiceInstalment.count({
         where: { ...states[state], invoice: live },
       });
-    const [rows, found, owed, waiting, closed, closedTotal] = await Promise.all(
-      [
+    const [rows, found, owed, carried, waiting, closed, closedTotal] =
+      await Promise.all([
         this.prisma.client.invoiceInstalment.findMany({
           where: {
             ...where(input.state),
@@ -175,12 +220,12 @@ export class UnpaidPremiumRepository {
           where: where(input.state),
         }),
         count('owed'),
+        count('carried'),
         count('waiting'),
         count('closed'),
         closedUncollectedTotal(this.prisma.client),
-      ],
-    );
-    const counts = { owed, waiting, closed };
+      ]);
+    const counts = { owed, carried, waiting, closed };
     return {
       rows,
       total: input.only ? rows.length : found,

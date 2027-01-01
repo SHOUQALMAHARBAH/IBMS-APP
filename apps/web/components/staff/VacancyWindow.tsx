@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import {
-  ApiError,
-  isPermissionRefused,
+  ApiError, isPermissionRefused,
   registerDeclarationAsker,
   type ActNeedingDeclaration,
 } from '../../lib/auth/api-client';

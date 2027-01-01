@@ -219,10 +219,7 @@ export function SendReadinessPanel({
 
             <div id={`m6-consent-${id}`} style={m6StackStyle}>
               {line.consent ? (
-                <p
-                  style={m6QuietStyle}
-                  data-testid={`rfq-consent-granted-${id}`}
-                >
+                <p style={m6QuietStyle} data-testid={`rfq-consent-granted-${id}`}>
                   {t('m6ConsentGranted', {
                     التاريخ: line.consent.grantedAt
                       ? formatDate(line.consent.grantedAt, language)
@@ -245,10 +242,7 @@ export function SendReadinessPanel({
                       style={m6CheckStyle}
                       checked={ticked[id] === true}
                       onChange={(e) =>
-                        setTicked((prev) => ({
-                          ...prev,
-                          [id]: e.target.checked,
-                        }))
+                        setTicked((prev) => ({ ...prev, [id]: e.target.checked }))
                       }
                       data-testid={`rfq-consent-box-${id}`}
                     />
@@ -259,10 +253,7 @@ export function SendReadinessPanel({
                       aria-label={t('m6ConsentChannelFor', { الشركة: name })}
                       value={channel[id] ?? ''}
                       onChange={(e) =>
-                        setChannel((prev) => ({
-                          ...prev,
-                          [id]: e.target.value,
-                        }))
+                        setChannel((prev) => ({ ...prev, [id]: e.target.value }))
                       }
                       data-testid={`rfq-consent-channel-${id}`}
                     >
@@ -273,10 +264,7 @@ export function SendReadinessPanel({
                         </option>
                       ))}
                     </Select>
-                    <span
-                      style={m6QuietStyle}
-                      data-testid={`rfq-consent-version-${id}`}
-                    >
+                    <span style={m6QuietStyle} data-testid={`rfq-consent-version-${id}`}>
                       {t('m6ConsentTextVersion', { الإصدار: version })}
                     </span>
                     {/*

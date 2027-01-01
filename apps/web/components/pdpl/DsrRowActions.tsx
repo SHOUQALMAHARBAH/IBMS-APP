@@ -165,9 +165,9 @@ export function DsrRowActions(props: DsrRowActionsProps) {
             </label>
           ) : null}
           {/* The statutory clock, controlled from the request itself — the DPO holds
-           * `sla.timer.pause` and cannot open the deadlines dashboard (IMPROVEMENTS § 1.61).
-           * Gated on that permission inside the component, not on `dsr.handle`: stopping a
-           * compliance clock is the same act here as anywhere else. */}
+            * `sla.timer.pause` and cannot open the deadlines dashboard (IMPROVEMENTS § 1.61).
+            * Gated on that permission inside the component, not on `dsr.handle`: stopping a
+            * compliance clock is the same act here as anywhere else. */}
           <DsrClockControl requestId={d.id} closed={d.closedAt !== null} />
           <div style={dsrButtonRowStyle}>
             {canHandle && d.status === 'RECEIVED' ? (
@@ -195,9 +195,7 @@ export function DsrRowActions(props: DsrRowActionsProps) {
                 variant="secondary"
                 size="sm"
                 disabled={busy || !assignee}
-                onClick={() =>
-                  props.run(() => props.act.assign(d.id, assignee))
-                }
+                onClick={() => props.run(() => props.act.assign(d.id, assignee))}
               >
                 {t('dsrAssignButton')}
               </Button>
@@ -210,9 +208,7 @@ export function DsrRowActions(props: DsrRowActionsProps) {
                 variant="secondary"
                 size="sm"
                 disabled={busy || !assignee}
-                onClick={() =>
-                  props.run(() => props.act.extend(d.id, assignee))
-                }
+                onClick={() => props.run(() => props.act.extend(d.id, assignee))}
               >
                 {t('dsrExtendButton')}
               </Button>
@@ -227,9 +223,7 @@ export function DsrRowActions(props: DsrRowActionsProps) {
                   (d.type === 'DELETION' && !props.confirmNoHold)
                 }
                 onClick={() =>
-                  props.run(() =>
-                    props.act.fulfil(d.id, props.confirmNoHold, assignee),
-                  )
+                  props.run(() => props.act.fulfil(d.id, props.confirmNoHold, assignee))
                 }
               >
                 {t('dsrFulfilButton')}
@@ -257,9 +251,7 @@ export function DsrRowActions(props: DsrRowActionsProps) {
                 variant="secondary"
                 size="sm"
                 disabled={busy || !assignee}
-                onClick={() =>
-                  props.run(() => props.act.reject(d.id, assignee))
-                }
+                onClick={() => props.run(() => props.act.reject(d.id, assignee))}
               >
                 {t('dsrRejectButton')}
               </Button>

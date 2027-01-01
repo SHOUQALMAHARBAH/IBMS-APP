@@ -99,11 +99,7 @@ export function IssuanceCheckStep({
 
   const back = (
     <div>
-      <Button
-        variant="ghost"
-        onClick={onBack}
-        data-testid="issuance-check-back"
-      >
+      <Button variant="ghost" onClick={onBack} data-testid="issuance-check-back">
         {t('m7IssueCheckBack')}
       </Button>
     </div>
@@ -112,11 +108,7 @@ export function IssuanceCheckStep({
   if (check.exactDuplicate) {
     return (
       <div style={contractStackStyle} data-testid="issuance-check">
-        <Note
-          tone="warning"
-          role="alert"
-          data-testid="issuance-exact-duplicate"
-        >
+        <Note tone="warning" role="alert" data-testid="issuance-exact-duplicate">
           <strong>{t('m7IssueCheckExact')}</strong>
           <p style={contractQuietStyle}>{t('m7IssueCheckExactWhat')}</p>
         </Note>

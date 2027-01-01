@@ -79,11 +79,7 @@ export function DocumentRowActions({
           the form is in the row panel now, so a second press would re-open the panel it is already
           in. */}
       {versioningId === doc.id ? null : (
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => onStartVersion(doc)}
-        >
+        <Button variant="secondary" size="sm" onClick={() => onStartVersion(doc)}>
           {t('docNewVersionButton')}
         </Button>
       )}
@@ -106,11 +102,7 @@ export function DocumentRowActions({
       */}
       {canOverrideDeletion && !isStoredHere(doc) ? (
         doc.deletionLocked ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => onUnlock(doc.id)}
-          >
+          <Button variant="secondary" size="sm" onClick={() => onUnlock(doc.id)}>
             {t('docUnlockButton')}
           </Button>
         ) : (

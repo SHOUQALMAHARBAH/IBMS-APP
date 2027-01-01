@@ -310,11 +310,11 @@ export function InsurerFormTemplatesPane({
        * field nobody tried to add.
        */
       /*
-       * ⚠️ A ROW IS KEPT WHEN IT HAS A NAME IN EITHER LANGUAGE — walk finding A9. It used to
-       * require `fieldKey` AND `labelEn`, which is why the panel asked for both; the builder
-       * opens with one blank row so a reader can see the shape of what they are filling, and
-       * sending it would be a 422 about a field nobody tried to add.
-       */
+        * ⚠️ A ROW IS KEPT WHEN IT HAS A NAME IN EITHER LANGUAGE — walk finding A9. It used to
+        * require `fieldKey` AND `labelEn`, which is why the panel asked for both; the builder
+        * opens with one blank row so a reader can see the shape of what they are filling, and
+        * sending it would be a 422 about a field nobody tried to add.
+        */
       const named = draft.filter(
         (f) =>
           (f.labelAr ?? '').trim() !== '' || (f.labelEn ?? '').trim() !== '',
@@ -425,79 +425,74 @@ export function InsurerFormTemplatesPane({
            */
           const { insuranceLine } = form;
           return (
-            <div key={form.id}>
-              {/* ⚠️ THE WHOLE ROW IS PRESSABLE — 195/2, «every stage and every card is pressable».
+          <div key={form.id}>
+            {/* ⚠️ THE WHOLE ROW IS PRESSABLE — 195/2, «every stage and every card is pressable».
                 ⛔ And its accessible name is the line and the version rather than the card's whole
                 text, which `OpenableCard` requires for exactly this reason. */}
-              <OpenableCard
-                label={`${lineName(insuranceLine)} — ${t('insFormsVersion')} ${form.version}`}
-                onOpen={() =>
-                  setOpenId((current) => (current === form.id ? null : form.id))
-                }
-                data-testid={`insurer-form-${form.id}`}
-              >
-                <div style={formRowStyle}>
-                  <span style={formLineNameStyle}>
-                    {lineName(insuranceLine)}
-                  </span>
-                  <span style={formVersionStyle}>
-                    {t('insFormsVersion')} {form.version}
-                    {form.sourceDocumentRef
-                      ? ` · ${form.sourceDocumentRef}`
-                      : ''}
-                  </span>
-                </div>
-              </OpenableCard>
-              {openId === form.id ? (
-                <DetailPanel data-testid={`insurer-form-fields-${form.id}`}>
-                  <div>
-                    {/* ⚠️ THE FIELD COUNT IS SAID, because an empty mapping and a thirty-field one
+            <OpenableCard
+              label={`${lineName(insuranceLine)} — ${t('insFormsVersion')} ${form.version}`}
+              onOpen={() =>
+                setOpenId((current) => (current === form.id ? null : form.id))
+              }
+              data-testid={`insurer-form-${form.id}`}
+            >
+              <div style={formRowStyle}>
+                <span style={formLineNameStyle}>{lineName(insuranceLine)}</span>
+                <span style={formVersionStyle}>
+                  {t('insFormsVersion')} {form.version}
+                  {form.sourceDocumentRef ? ` · ${form.sourceDocumentRef}` : ''}
+                </span>
+              </div>
+            </OpenableCard>
+            {openId === form.id ? (
+              <DetailPanel data-testid={`insurer-form-fields-${form.id}`}>
+                <div>
+                  {/* ⚠️ THE FIELD COUNT IS SAID, because an empty mapping and a thirty-field one
                       look identical until one is open. */}
-                    <p data-testid={`insurer-form-count-${form.id}`}>
-                      {t('insFormsFieldCount')} {form.fields.length}
-                    </p>
-                    {/*
+                  <p data-testid={`insurer-form-count-${form.id}`}>
+                    {t('insFormsFieldCount')} {form.fields.length}
+                  </p>
+                  {/*
                     OWNER DECISION 215 item 4 — the original stays linked to ITS version and is
                     downloaded by whoever may read the form: no permission of its own, and the
                     button is here, on the version, rather than on the tab.
                   */}
-                    {form.sourceFile ? (
-                      <p data-testid={`insurer-form-source-${form.id}`}>
-                        {t('insWordSourceFile')}{' '}
-                        <bdi>{form.sourceFile.fileName}</bdi>{' '}
-                        <Button
-                          variant="secondary"
-                          onClick={() => void downloadSource(form)}
-                          data-testid={`insurer-form-download-${form.id}`}
-                        >
-                          {t('insWordDownload')}
-                        </Button>
-                      </p>
-                    ) : null}
-                    {downloadError ? (
-                      <ErrorState
-                        title={downloadError}
-                        data-testid="insurer-form-download-error"
-                      />
-                    ) : null}
-                    <div style={formFieldsGridStyle}>
-                      <span style={formFieldsHeadStyle}>
-                        {t('insFormsColLabel')}
-                      </span>
-                      <span style={formFieldsHeadStyle}>
-                        {t('insFormsColType')}
-                      </span>
-                      <span style={formFieldsHeadStyle}>
-                        {t('insFormsColRequired')}
-                      </span>
-                      {form.fields.map((field) => (
-                        <RowCells key={field.fieldKey} field={field} />
-                      ))}
-                    </div>
+                  {form.sourceFile ? (
+                    <p data-testid={`insurer-form-source-${form.id}`}>
+                      {t('insWordSourceFile')} <bdi>{form.sourceFile.fileName}</bdi>{' '}
+                      <Button
+                        variant="secondary"
+                        onClick={() => void downloadSource(form)}
+                        data-testid={`insurer-form-download-${form.id}`}
+                      >
+                        {t('insWordDownload')}
+                      </Button>
+                    </p>
+                  ) : null}
+                  {downloadError ? (
+                    <ErrorState
+                      title={downloadError}
+                      data-testid="insurer-form-download-error"
+                    />
+                  ) : null}
+                  <div style={formFieldsGridStyle}>
+                    <span style={formFieldsHeadStyle}>
+                      {t('insFormsColLabel')}
+                    </span>
+                    <span style={formFieldsHeadStyle}>
+                      {t('insFormsColType')}
+                    </span>
+                    <span style={formFieldsHeadStyle}>
+                      {t('insFormsColRequired')}
+                    </span>
+                    {form.fields.map((field) => (
+                      <RowCells key={field.fieldKey} field={field} />
+                    ))}
                   </div>
-                </DetailPanel>
-              ) : null}
-            </div>
+                </div>
+              </DetailPanel>
+            ) : null}
+          </div>
           );
         })
       )}
@@ -541,10 +536,7 @@ export function InsurerFormTemplatesPane({
         }
       >
         {saveError ? (
-          <ErrorState
-            title={saveError}
-            data-testid="insurer-forms-save-error"
-          />
+          <ErrorState title={saveError} data-testid="insurer-forms-save-error" />
         ) : null}
         {/*
           OWNER DECISION 215 — «يرفع المكتب نموذج الشركة Word». The browser's own English
@@ -573,10 +565,7 @@ export function InsurerFormTemplatesPane({
             {reading ? t('insWordReading') : t('insWordChoose')}
           </Button>
           {wordError ? (
-            <ErrorState
-              title={wordError}
-              data-testid="insurer-forms-word-error"
-            />
+            <ErrorState title={wordError} data-testid="insurer-forms-word-error" />
           ) : null}
           {wordFile !== null && proposal !== null ? (
             <>
@@ -730,11 +719,7 @@ export function InsurerFormTemplatesPane({
               The key box is GONE. What is typed is the field's NAME, in Arabic, which is what
               whoever fills the insurer's form actually reads; the key is derived at save.
             */}
-            <Field
-              label={t('insFormsColLabel')}
-              name={`labelAr-${index}`}
-              required
-            >
+            <Field label={t('insFormsColLabel')} name={`labelAr-${index}`} required>
               {(fieldProps) => (
                 <TextInput
                   {...fieldProps}
@@ -791,9 +776,7 @@ export function InsurerFormTemplatesPane({
                   data-testid={`insurer-forms-type-${index}`}
                 >
                   {(
-                    Object.keys(
-                      FORM_FIELD_TYPE_LABEL_KEY,
-                    ) as InsurerFormFieldType[]
+                    Object.keys(FORM_FIELD_TYPE_LABEL_KEY) as InsurerFormFieldType[]
                   ).map((type) => (
                     <option key={type} value={type}>
                       {t(FORM_FIELD_TYPE_LABEL_KEY[type])}
@@ -803,10 +786,7 @@ export function InsurerFormTemplatesPane({
               )}
             </Field>
             {field.dataType === 'ENUM' ? (
-              <Field
-                label={t('insFormsOptionsLabel')}
-                name={`options-${index}`}
-              >
+              <Field label={t('insFormsOptionsLabel')} name={`options-${index}`}>
                 {(fieldProps) => (
                   <TextInput
                     {...fieldProps}
@@ -814,9 +794,7 @@ export function InsurerFormTemplatesPane({
                     onChange={(e) =>
                       setDraft((rows) =>
                         rows.map((r, i) =>
-                          i === index
-                            ? { ...r, optionsText: e.target.value }
-                            : r,
+                          i === index ? { ...r, optionsText: e.target.value } : r,
                         ),
                       )
                     }

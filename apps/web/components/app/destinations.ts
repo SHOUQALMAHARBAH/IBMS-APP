@@ -488,6 +488,8 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
           'receipt.record',
           'uncollected-debt.close.request',
           'uncollected-debt.close.approve',
+          'carried-premium.pay.request',
+          'carried-premium.pay.approve',
         ],
       },
       {

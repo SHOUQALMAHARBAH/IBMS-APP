@@ -326,9 +326,7 @@ export function NotificationBell() {
         // else, which a bare "Notifications" would not.
         aria-label={
           total > 0
-            ? t('notifBellAriaWithCount', {
-                count: formatNumber(total, language),
-              })
+            ? t('notifBellAriaWithCount', { count: formatNumber(total, language) })
             : t('notifBellAriaEmpty')
         }
         onClick={() => setOpen((v) => !v)}
@@ -355,33 +353,32 @@ export function NotificationBell() {
                   `<button>` whose `onClick` pushed `null` navigated nowhere while still
                   announcing itself as a control, which is what she pressed.
                 */}
-                {((href) =>
-                  href === null ? (
-                    <div style={rowStyle}>
-                      <span>{t(NOTIFICATION_LABEL_KEY[item.kind])}</span>
-                      <span style={countStyle}>
-                        {formatNumber(item.count, language)}
-                      </span>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      style={rowStyle}
-                      /* ⚠️ THE DESTINATION IS CAPTURED, not read inside the handler: TypeScript
+                {((href) => (href === null ? (
+                  <div style={rowStyle}>
+                    <span>{t(NOTIFICATION_LABEL_KEY[item.kind])}</span>
+                    <span style={countStyle}>
+                      {formatNumber(item.count, language)}
+                    </span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    style={rowStyle}
+                    /* ⚠️ THE DESTINATION IS CAPTURED, not read inside the handler: TypeScript
                        cannot narrow `item.href` across a closure boundary, and a `!` there would
                        be an assertion about exactly the value this row exists to make optional. */
-                      onClick={() => {
-                        setOpen(false);
-                        announceArrival();
-                        router.push(href);
-                      }}
-                    >
-                      <span>{t(NOTIFICATION_LABEL_KEY[item.kind])}</span>
-                      <span style={countStyle}>
-                        {formatNumber(item.count, language)}
-                      </span>
-                    </button>
-                  ))(item.href)}
+                    onClick={() => {
+                      setOpen(false);
+                      announceArrival();
+                      router.push(href);
+                    }}
+                  >
+                    <span>{t(NOTIFICATION_LABEL_KEY[item.kind])}</span>
+                    <span style={countStyle}>
+                      {formatNumber(item.count, language)}
+                    </span>
+                  </button>
+                )))(item.href)}
                 {/*
                  * OWNER DECISION 131 — the one item that says more than a number.
                  *
@@ -420,13 +417,7 @@ export function NotificationBell() {
               </div>
             ))
           ) : (
-            <p
-              style={{
-                margin: 0,
-                padding: 'var(--space-2)',
-                color: 'var(--ink-secondary)',
-              }}
-            >
+            <p style={{ margin: 0, padding: 'var(--space-2)', color: 'var(--ink-secondary)' }}>
               {t('notifNothingToDo')}
             </p>
           )}

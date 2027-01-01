@@ -311,8 +311,7 @@ export const authBoardBrandPanelStyle: CSSProperties = {
    * theme with white logo strokes on it. The nav pair is the one surface in the system that is
    * deliberately dark in BOTH themes, which is what this panel is.
    */
-  background:
-    'linear-gradient(155deg, var(--nav-gradient-from) 0%, var(--nav-gradient-to) 100%)',
+  background: 'linear-gradient(155deg, var(--nav-gradient-from) 0%, var(--nav-gradient-to) 100%)',
   color: 'var(--nav-ink)',
 };
 

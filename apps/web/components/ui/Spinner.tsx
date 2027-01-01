@@ -4,11 +4,7 @@ import type { CSSProperties } from 'react';
 
 import { VISUALLY_HIDDEN } from './a11y.styles';
 import type { DataAttributes } from './data-attributes';
-import {
-  spinnerCircle,
-  spinnerWrap,
-  type SpinnerSizeName,
-} from './design-system.styles';
+import { spinnerCircle, spinnerWrap, type SpinnerSizeName } from './design-system.styles';
 
 /*
  * SOMETHING IS HAPPENING AND IT IS TAKING LONGER THAN A MOMENT. Owner message 65 §2's «Loading
@@ -47,13 +43,7 @@ export interface SpinnerProps extends DataAttributes {
   style?: CSSProperties;
 }
 
-export function Spinner({
-  label,
-  size = 'md',
-  delayMs = 400,
-  style,
-  ...dataAttributes
-}: SpinnerProps) {
+export function Spinner({ label, size = 'md', delayMs = 400, style, ...dataAttributes }: SpinnerProps) {
   return (
     <span
       role="status"
@@ -62,7 +52,10 @@ export function Spinner({
       data-spinner="true"
       {...dataAttributes}
     >
-      <span aria-hidden="true" style={spinnerCircle(size, delayMs)} />
+      <span
+        aria-hidden="true"
+        style={spinnerCircle(size, delayMs)}
+      />
       {/* The sentence is what a screen reader gets, and it is off-screen rather than absent so
           the indicator stays a circle visually. */}
       <span style={VISUALLY_HIDDEN}>{label}</span>

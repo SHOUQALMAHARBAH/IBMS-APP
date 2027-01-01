@@ -667,8 +667,10 @@ export class TrustAccountRepository {
         occurredOn: { lte: until },
         AND: [
           { OR: [{ trustAccountId }, { trustAccountId: null }] },
-          // A partner's share is paid from the office's own account, whose statements are not these.
+          // A partner's share, and a premium the office carried, are paid from the office's own account,
+          // whose statements are not these.
           { purpose: { not: 'PARTNER_SHARE' } },
+          { carriedPremiumPayment: { is: null } },
           {
             OR: [
               { statementMatches: { none: {} } },

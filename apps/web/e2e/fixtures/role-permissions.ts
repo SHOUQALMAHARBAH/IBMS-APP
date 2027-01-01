@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 683 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 685 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -29,6 +29,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'broker-move.manage',
     'broker-move.read',
     'brokerage-statement.read',
+    'carried-premium.pay.approve',
     'claim.all-owners.read',
     'claim.read',
     'claim.reassign',
@@ -418,6 +419,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'workflow-history.read',
   ],
   "FINANCE_COLLECTIONS_OFFICER": [
+    'carried-premium.pay.request',
     'cheque.record',
     'claim-money.record',
     'claim.settle.second-approve',
@@ -742,7 +744,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 343 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 345 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -911,6 +913,8 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'retention-case.manage', module: 'customer-service', description: "Manage a retention case opened on renewal inactivity/lapse risk", scope: 'OFFICE' },
   { code: 'service-request.manage', module: 'customer-service', description: "Handle a customer service request (certificate/copy/change)", scope: 'OFFICE' },
   { code: 'sla-dashboard.view', module: 'customer-service', description: "Monitor the SLA dashboard across modules", scope: 'OFFICE' },
+  { code: 'carried-premium.pay.approve', module: 'finance', description: "Approve or refuse a request to pay the insurer a premium the office carried, from the office's own money. The payment is recorded only after the approval.", scope: 'OFFICE' },
+  { code: 'carried-premium.pay.request', module: 'finance', description: "Ask for the office to pay the insurer, from its own money and never the trust account, a premium it carried for a customer, and record the payment with its day and reference after a second person approves. The customer still owes the premium.", scope: 'OFFICE' },
   { code: 'cheque.record', module: 'finance', description: "Record a cheque received or written, and every step of it: deposited, collected, returned, handed over, cashed.", scope: 'OFFICE' },
   { code: 'claim-money.record', module: 'finance', description: "Record which way the money of a claim went: from the insurer to the customer directly, or through the office, with the day it was received and the day it was handed over.", scope: 'OFFICE' },
   { code: 'client-accounting.read', module: 'finance', description: "View the client accounts-receivable/ageing report", scope: 'OFFICE' },

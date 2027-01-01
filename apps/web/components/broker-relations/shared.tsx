@@ -122,7 +122,9 @@ export function LinesField({
         })}
         testId={testId}
         invalid={refused}
-        describedBy={[hintId, errorId].filter(Boolean).join(' ') || undefined}
+        describedBy={
+          [hintId, errorId].filter(Boolean).join(' ') || undefined
+        }
       />
       {hint && hintId ? <Hint id={hintId}>{hint}</Hint> : null}
       {refused && errorId ? (

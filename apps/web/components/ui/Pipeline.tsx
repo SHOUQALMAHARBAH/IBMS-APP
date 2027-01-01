@@ -10,12 +10,7 @@ import { Pagination } from './Pagination';
 import { FilterBar } from './Panels';
 import { SidePanel } from './SidePanel';
 import { Spinner } from './Spinner';
-import {
-  Stepper,
-  type Step,
-  type StepState,
-  type StepStateLabels,
-} from './Stepper';
+import { Stepper, type Step, type StepState, type StepStateLabels } from './Stepper';
 import { SkeletonList } from './Skeleton';
 import { Table, Td, Th, Tr } from './Table';
 import type { DataAttributes } from './data-attributes';
@@ -433,11 +428,7 @@ export function Pipeline({
     (labels.action === undefined ? 0 : 1);
 
   return (
-    <section
-      style={pipelineFrame}
-      data-pipeline={testId ?? ''}
-      {...dataAttributes}
-    >
+    <section style={pipelineFrame} data-pipeline={testId ?? ''} {...dataAttributes}>
       {newAction ? (
         <div style={pipelineHead}>
           <div />
@@ -456,11 +447,7 @@ export function Pipeline({
         <div style={pipelineStrip} data-pipeline-strip>
           <div style={pipelineStripGroup(open.length)}>
             <Stepper
-              steps={stripSteps(
-                open,
-                selected ?? '',
-                onSelectStage ?? noSelect,
-              )}
+              steps={stripSteps(open, selected ?? '', onSelectStage ?? noSelect)}
               stateLabels={labels.stageStates}
               /* Walk pattern n9 (L3): these are BUCKETS with counts, not a path a record
                  walks -- so no stage announces that it is done or has not started. */
@@ -473,11 +460,7 @@ export function Pipeline({
               <span aria-hidden="true" style={pipelineStripDivider} />
               <div style={pipelineStripGroup(terminal.length)}>
                 <Stepper
-                  steps={stripSteps(
-                    terminal,
-                    selected ?? '',
-                    onSelectStage ?? noSelect,
-                  )}
+                  steps={stripSteps(terminal, selected ?? '', onSelectStage ?? noSelect)}
                   stateLabels={labels.stageStates}
                   kind="filter"
                   pathLabel={labels.terminalStripLabel}
@@ -489,9 +472,7 @@ export function Pipeline({
       )}
 
       <div style={pipelineTableFrame}>
-        {filters ? (
-          <FilterBar data-pipeline-filters="">{filters}</FilterBar>
-        ) : null}
+        {filters ? <FilterBar data-pipeline-filters="">{filters}</FilterBar> : null}
 
         {/*
           THE RANGE SITS ABOVE THE ROWS — owner decision 195 ruling 2, and her walk asked for it
@@ -571,9 +552,7 @@ export function Pipeline({
                     <Tr
                       key={row.id}
                       data-pipeline-row={row.id}
-                      data-pipeline-stale={
-                        labels.stale && row.stale ? '' : undefined
-                      }
+                      data-pipeline-stale={labels.stale && row.stale ? '' : undefined}
                     >
                       <Td>
                         {/*
@@ -590,11 +569,7 @@ export function Pipeline({
                             style={pipelineNameLink}
                             data-pipeline-name={row.id}
                           >
-                            {row.ltr ? (
-                              <Ltr>{row.name}</Ltr>
-                            ) : (
-                              <bdi>{row.name}</bdi>
-                            )}
+                            {row.ltr ? <Ltr>{row.name}</Ltr> : <bdi>{row.name}</bdi>}
                           </Button>
                         ) : row.href ? (
                           /* The app's own link: a bare `<a>` loads the whole page again, and what
@@ -605,22 +580,11 @@ export function Pipeline({
                             style={pipelineNameLink}
                             data-pipeline-name={row.id}
                           >
-                            {row.ltr ? (
-                              <Ltr>{row.name}</Ltr>
-                            ) : (
-                              <bdi>{row.name}</bdi>
-                            )}
+                            {row.ltr ? <Ltr>{row.name}</Ltr> : <bdi>{row.name}</bdi>}
                           </Link>
                         ) : (
-                          <span
-                            style={pipelineNamePlain}
-                            data-pipeline-name={row.id}
-                          >
-                            {row.ltr ? (
-                              <Ltr>{row.name}</Ltr>
-                            ) : (
-                              <bdi>{row.name}</bdi>
-                            )}
+                          <span style={pipelineNamePlain} data-pipeline-name={row.id}>
+                            {row.ltr ? <Ltr>{row.name}</Ltr> : <bdi>{row.name}</bdi>}
                           </span>
                         )}
                         {/*
@@ -631,10 +595,7 @@ export function Pipeline({
                          * found asserting a raw token through.
                          */}
                         {row.meta === undefined ? null : (
-                          <span
-                            style={pipelineRowMeta}
-                            data-pipeline-meta={row.id}
-                          >
+                          <span style={pipelineRowMeta} data-pipeline-meta={row.id}>
                             <bdi>{drawnCell(row.meta)}</bdi>
                           </span>
                         )}
@@ -658,21 +619,15 @@ export function Pipeline({
                         <Td data-cell-label={labels.stage}>{row.stage}</Td>
                       )}
                       {labels.daysInStage === undefined ? null : (
-                        <Td
-                          style={pipelineDaysCell}
-                          data-cell-label={labels.daysInStage}
-                        >
-                          {row.daysInStage}
-                          {/* The mark is a WORD. ⛔ Never colour alone, and ⛔ never a dot. */}
-                          {labels.stale && row.stale ? (
-                            <span
-                              style={pipelineStaleMark}
-                              data-pipeline-stale-mark=""
-                            >
-                              {labels.stale}
-                            </span>
-                          ) : null}
-                        </Td>
+                      <Td style={pipelineDaysCell} data-cell-label={labels.daysInStage}>
+                        {row.daysInStage}
+                        {/* The mark is a WORD. ⛔ Never colour alone, and ⛔ never a dot. */}
+                        {labels.stale && row.stale ? (
+                          <span style={pipelineStaleMark} data-pipeline-stale-mark="">
+                            {labels.stale}
+                          </span>
+                        ) : null}
+                      </Td>
                       )}
                       {labels.action === undefined ? null : (
                         <Td>

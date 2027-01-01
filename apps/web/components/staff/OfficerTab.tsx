@@ -12,7 +12,13 @@ import {
   type PrivacyOfficer,
   type PrivacyOfficerView,
 } from '../../lib/staff/office-staff-api';
-import { Badge, Button, EmptyState, Note, SkeletonList } from '../ui';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Note,
+  SkeletonList,
+} from '../ui';
 import { LtrOr } from '../ui/Ltr';
 import {
   cfCardStyle,
@@ -112,10 +118,7 @@ export function OfficerTab({ canManage }: { canManage: boolean }) {
   function facts(o: PrivacyOfficer) {
     return (
       <dl style={osFactsStyle}>
-        {fact(
-          'm16oPlacement',
-          t(o.placement === 'INSIDE' ? 'm16oInside' : 'm16oOutside'),
-        )}
+        {fact('m16oPlacement', t(o.placement === 'INSIDE' ? 'm16oInside' : 'm16oOutside'))}
         {/* OWNER DECISION 242/5 — whose account signs the officer's row of an impact assessment. */}
         {o.placement === 'INSIDE'
           ? fact(
@@ -137,10 +140,7 @@ export function OfficerTab({ canManage }: { canManage: boolean }) {
           'm16oOfficerEmail',
           <LtrOr value={o.email} fallback={t('m16oNotRecorded')} />,
         )}
-        {fact(
-          'm16oOfficerAddress',
-          o.address ? <bdi>{o.address}</bdi> : missing,
-        )}
+        {fact('m16oOfficerAddress', o.address ? <bdi>{o.address}</bdi> : missing)}
         {fact('m16oStartedOn', date(o.startedOn))}
         {o.placement === 'OUTSIDE'
           ? fact(
@@ -149,17 +149,12 @@ export function OfficerTab({ canManage }: { canManage: boolean }) {
                 missing
               ) : (
                 <>
-                  {t('m16oContractLine', {
-                    البداية: date(o.contract.signedOn),
-                  })}
+                  {t('m16oContractLine', { البداية: date(o.contract.signedOn) })}
                   {o.contract.endsOn === null
                     ? null
-                    : `${language === 'AR' ? '، ' : ', '}${t(
-                        'm16oContractUntil',
-                        {
-                          النهاية: date(o.contract.endsOn),
-                        },
-                      )}`}{' '}
+                    : `${language === 'AR' ? '، ' : ', '}${t('m16oContractUntil', {
+                        النهاية: date(o.contract.endsOn),
+                      })}`}{' '}
                   {o.contract.expiry === 'ENDED' ? (
                     <Badge tone="danger">{t('m16oExpiryEnded')}</Badge>
                   ) : o.contract.expiry === 'ENDING' ? (
@@ -179,17 +174,9 @@ export function OfficerTab({ canManage }: { canManage: boolean }) {
     );
   }
 
-  function condition(
-    o: PrivacyOfficer,
-    row: OfficerConditionRow,
-    edit: boolean,
-  ) {
+  function condition(o: PrivacyOfficer, row: OfficerConditionRow, edit: boolean) {
     return (
-      <li
-        key={row.condition}
-        style={cfListRowStyle}
-        data-condition={row.condition}
-      >
+      <li key={row.condition} style={cfListRowStyle} data-condition={row.condition}>
         <div style={cfTightStackStyle}>
           <div style={cfRowStyle}>
             <span>{t(CONDITION_LABEL[row.condition])}</span>
@@ -222,11 +209,7 @@ export function OfficerTab({ canManage }: { canManage: boolean }) {
               variant="secondary"
               size="sm"
               onClick={() =>
-                start({
-                  kind: 'condition',
-                  officer: o,
-                  condition: row.condition,
-                })
+                start({ kind: 'condition', officer: o, condition: row.condition })
               }
               data-testid={`os-condition-act-${row.condition}`}
             >
@@ -339,11 +322,7 @@ export function OfficerTab({ canManage }: { canManage: boolean }) {
           </h2>
           <ul style={cfListStyle} data-testid="os-officer-earlier">
             {earlier.shown.map((officer) => (
-              <li
-                key={officer.id}
-                style={cfCardStyle}
-                data-officer={officer.id}
-              >
+              <li key={officer.id} style={cfCardStyle} data-officer={officer.id}>
                 <div style={cfRowStyle}>
                   <h3 style={cfHeadingStyle}>
                     <bdi>{officer.fullName}</bdi>
@@ -356,11 +335,7 @@ export function OfficerTab({ canManage }: { canManage: boolean }) {
                   </span>
                 </div>
                 <div style={cfRowStyle}>
-                  {paper(
-                    officer,
-                    officer.contract.documentId,
-                    'm16oOpenContract',
-                  )}
+                  {paper(officer, officer.contract.documentId, 'm16oOpenContract')}
                   {paper(
                     officer,
                     officer.unitNotice.documentId,

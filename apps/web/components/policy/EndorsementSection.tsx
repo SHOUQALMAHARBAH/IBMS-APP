@@ -32,7 +32,10 @@ import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { rfqBadgeStyle } from '../rfq/rfq.styles';
 import { quoteChainCardStyle } from '../quotation/quotation.styles';
 import type { TranslationKey } from '../../lib/i18n/translations';
-import { DiscardControl, DiscardedNotice } from '../ui/DiscardControl';
+import {
+  DiscardControl,
+  DiscardedNotice,
+} from '../ui/DiscardControl';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { formatDate, formatMoney } from '../../lib/i18n/format';
 import { ltrIsolate } from '../../lib/i18n/bidi';
@@ -88,15 +91,17 @@ function nextAction(
   combinedDutyReason?: string,
   /** Module 19 part 2 — the company issued this policy through the portal, and answers there. */
   throughPortal = false,
-): {
-  label: string;
-  run: (screeningWarningReason?: string) => Promise<unknown>;
-  /**
-   * Module 12 leftovers — applying an endorsement and paying a refund ask the customer's
-   * screening first; the reason written there travels with the act.
-   */
-  asksScreening?: true;
-} | null {
+):
+  | {
+      label: string;
+      run: (screeningWarningReason?: string) => Promise<unknown>;
+      /**
+       * Module 12 leftovers — applying an endorsement and paying a refund ask the customer's
+       * screening first; the reason written there travels with the act.
+       */
+      asksScreening?: true;
+    }
+  | null {
   switch (e.status) {
     case 'REQUESTED':
     case 'SUBMITTED_TO_INSURER':
@@ -106,10 +111,7 @@ function nextAction(
           : null;
       }
       return canManage
-        ? {
-            label: t('endorsementAdvanceButton'),
-            run: () => advanceEndorsement(e.id),
-          }
+        ? { label: t('endorsementAdvanceButton'), run: () => advanceEndorsement(e.id) }
         : null;
     case 'INSURER_CONFIRMED':
       return canManage
@@ -138,10 +140,7 @@ function nextAction(
     // Paying the refund is finance's, on `/refunds` (module 8 item 11).
     case 'APPLIED':
       return canManage
-        ? {
-            label: t('endorsementNotifyButton'),
-            run: () => notifyEndorsementClient(e.id),
-          }
+        ? { label: t('endorsementNotifyButton'), run: () => notifyEndorsementClient(e.id) }
         : null;
     default:
       return null;
@@ -195,7 +194,9 @@ export function EndorsementSection({
     } catch (err) {
       setPolicy(null);
       setRows([]);
-      setLoadError(actionErrorText(err, t, 'endorsementLoadError'));
+      setLoadError(
+        actionErrorText(err, t, 'endorsementLoadError'),
+      );
     }
   }, [opportunityId, t]);
 
@@ -292,9 +293,7 @@ export function EndorsementSection({
       ) : null}
 
       {rows.length === 0 ? (
-        <p style={{ color: 'var(--ink-secondary)', marginTop: '1rem' }}>
-          {t('endorsementNoneYet')}
-        </p>
+        <p style={{ color: 'var(--ink-secondary)', marginTop: '1rem' }}>{t('endorsementNoneYet')}</p>
       ) : (
         rows.map((e) => {
           // Part 4 — one person approving their own refund in a COMBINED office has to say why, and the
@@ -321,10 +320,7 @@ export function EndorsementSection({
           const declarationTooShort =
             needsDeclaration && declaration.trim().length < 10;
           return (
-            <div
-              key={e.id}
-              style={{ ...quoteChainCardStyle, marginTop: '1rem' }}
-            >
+            <div key={e.id} style={{ ...quoteChainCardStyle, marginTop: '1rem' }}>
               <div
                 style={{
                   display: 'flex',
@@ -341,9 +337,7 @@ export function EndorsementSection({
                   {e.type === 'NEGATIVE' ? '−' : '+'}{' '}
                   {endorsementChangeTypeWord(e.changeType, language)}
                 </strong>
-                <span style={rfqBadgeStyle}>
-                  {t(ENUM_LABEL.EndorsementStatus[e.status])}
-                </span>
+                <span style={rfqBadgeStyle}>{t(ENUM_LABEL.EndorsementStatus[e.status])}</span>
               </div>
               <p style={{ margin: '0.4rem 0' }}>
                 {t('endorsementPremiumAdjustmentLabel')}{' '}
@@ -379,8 +373,7 @@ export function EndorsementSection({
               ) : null}
               {e.cancellation ? (
                 <p style={{ margin: '0.4rem 0', fontSize: '0.9rem' }}>
-                  {t('endorsementCancellationLabel')} (
-                  {basisWord(e.cancellation.basis, t)}) ·{' '}
+                  {t('endorsementCancellationLabel')} ({basisWord(e.cancellation.basis, t)}) ·{' '}
                   {t('m7EndReturnPremium')}{' '}
                   {formatMoney(e.cancellation.returnPremium, language)}
                 </p>
@@ -395,8 +388,7 @@ export function EndorsementSection({
               />
               {e.refund ? (
                 <p style={{ margin: '0.4rem 0', fontSize: '0.9rem' }}>
-                  {t('endorsementRefundLabel')}{' '}
-                  {formatMoney(e.refund.amount, language)} ·{' '}
+                  {t('endorsementRefundLabel')} {formatMoney(e.refund.amount, language)} ·{' '}
                   {e.refund.approvedByUserId
                     ? t('endorsementRefundApprovedBy', {
                         user:
@@ -407,13 +399,7 @@ export function EndorsementSection({
                       : t('endorsementRefundAutoCleared')}
                 </p>
               ) : null}
-              <p
-                style={{
-                  color: 'var(--ink-secondary)',
-                  fontSize: '0.8rem',
-                  margin: '0.4rem 0',
-                }}
-              >
+              <p style={{ color: 'var(--ink-secondary)', fontSize: '0.8rem', margin: '0.4rem 0' }}>
                 {e.scheduleVersioned
                   ? t('endorsementNewVersionOpened')
                   : t('endorsementNoVersionYet')}
@@ -456,41 +442,41 @@ export function EndorsementSection({
                 </div>
               ) : null}
               <div style={contractCardActionsStyle}>
-                {action && !e.discard ? (
-                  <button
-                    type="button"
-                    disabled={busy || screening.asking || declarationTooShort}
-                    style={{ ...buttonStyle, width: 'auto', marginTop: 0 }}
-                    onClick={() => {
-                      if (!action.asksScreening) {
-                        void run(() => action.run());
-                        return;
-                      }
-                      // Decision 235/3 — the warning is shown BEFORE the act, in its own panel;
-                      // with nothing wrong the act runs at once, as it always did.
-                      void screening.ask(policy.customerId, (reason) => {
-                        void run(() => action.run(reason));
-                      });
-                    }}
-                  >
-                    {busy ? t('endorsementWorkingButton') : action.label}
-                  </button>
-                ) : null}
-                <DiscardControl
-                  collection="endorsements"
-                  id={e.id}
-                  canDiscard={canDiscard}
-                  // Everything up to APPLIED, matching `discard.config.ts`. SUBMITTED_TO_INSURER is
-                  // deliberately still discardable: the insurer has been told, which a discard cannot retract,
-                  // so whoever withdraws it has to tell them — and the mandatory reason is where that is
-                  // recorded. Refusing here instead would leave applying it as the only exit, which is the trap.
-                  discardable={
-                    !e.discard &&
-                    e.status !== 'APPLIED' &&
-                    e.status !== 'CLIENT_NOTIFIED'
-                  }
-                  onDiscarded={load}
-                />
+              {action && !e.discard ? (
+                <button
+                  type="button"
+                  disabled={busy || screening.asking || declarationTooShort}
+                  style={{ ...buttonStyle, width: 'auto', marginTop: 0 }}
+                  onClick={() => {
+                    if (!action.asksScreening) {
+                      void run(() => action.run());
+                      return;
+                    }
+                    // Decision 235/3 — the warning is shown BEFORE the act, in its own panel;
+                    // with nothing wrong the act runs at once, as it always did.
+                    void screening.ask(policy.customerId, (reason) => {
+                      void run(() => action.run(reason));
+                    });
+                  }}
+                >
+                  {busy ? t('endorsementWorkingButton') : action.label}
+                </button>
+              ) : null}
+              <DiscardControl
+                collection="endorsements"
+                id={e.id}
+                canDiscard={canDiscard}
+                // Everything up to APPLIED, matching `discard.config.ts`. SUBMITTED_TO_INSURER is
+                // deliberately still discardable: the insurer has been told, which a discard cannot retract,
+                // so whoever withdraws it has to tell them — and the mandatory reason is where that is
+                // recorded. Refusing here instead would leave applying it as the only exit, which is the trap.
+                discardable={
+                  !e.discard &&
+                  e.status !== 'APPLIED' &&
+                  e.status !== 'CLIENT_NOTIFIED'
+                }
+                onDiscarded={load}
+              />
               </div>
             </div>
           );

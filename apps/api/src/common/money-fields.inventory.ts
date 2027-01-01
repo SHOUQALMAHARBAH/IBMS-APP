@@ -99,6 +99,7 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
   'GateTransfer.taxes',
   'GateTransfer.fees',
   'GateTransfer.total',
+  'GateTransfer.currencyAmount',
   'GateTransferLine.premium',
   'GateTransferLine.taxes',
   'GateTransferLine.fees',
@@ -151,6 +152,8 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
   // difference, a cheque, claim money, an unpaid premium the office carried, a debt closed
   // uncollected, and what the insurer's own credit says a refund returns of each part.
   'Voucher.totalAmount',
+  // Owner decision 252/3: what a paper in another currency carries, in that currency. Money, beside its dinars.
+  'Voucher.currencyAmount',
   'TrustAccountStatement.openingBalance',
   'TrustAccountStatement.closingBalance',
   'TrustStatementLine.amount',
@@ -158,6 +161,10 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
   'MoneyDifference.ourAmount',
   'MoneyDifference.difference',
   'Cheque.amount',
+  'Cheque.currencyAmount',
+  // Owner decision 252/8: a premium the office carried, and what it paid the insurer of it.
+  'UnpaidPremiumCarriedByOffice.paidToInsurer',
+  'CarriedPremiumPayment.amount',
   'UnpaidPremiumCarriedByOffice.amount',
   'ClaimMoney.amount',
   'DirectPremiumPayment.amount',
@@ -248,6 +255,9 @@ export const NON_MONEY_DECIMAL_FIELDS: readonly string[] = [
   // Module 7 item 8 — dinars for one unit of the currency that was paid. Decimal(18, 6): a rate, not
   // an amount; what it produces is quantized to fils in `finance/instalments.ts`.
   'MoneyMovement.exchangeRate',
+  'Voucher.exchangeRate',
+  'Cheque.exchangeRate',
+  'GateTransfer.exchangeRate',
   'JournalLine.exchangeRate',
   // Module 12 item 7 — a course's HOURS (art. 15/ل counts fifteen a year); two decimals so a
   // half-day course is recorded as it was given. Not an amount of money.

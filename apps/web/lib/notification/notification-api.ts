@@ -77,6 +77,8 @@ export const NOTIFICATION_KINDS = [
   'money_difference_open',
   'debt_closure_waiting',
   'voucher_cancellation_waiting',
+  'carried_payment_waiting',
+  'carried_payment_to_make',
   'ledger_request_waiting',
   // MODULE 9 — the insurers' debt, one ledger each.
   'commission_late',
@@ -245,6 +247,8 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   money_difference_open: 'm8NotifDifferenceOpen',
   debt_closure_waiting: 'm8NotifClosureWaiting',
   voucher_cancellation_waiting: 'm14vNotifWaiting',
+  carried_payment_waiting: 'c1cpNotifWaiting',
+  carried_payment_to_make: 'c1cpNotifToMake',
   ledger_request_waiting: 'm14lNotifWaiting',
   commission_late: 'm9cNotifLateGeneral',
   commission_late_life: 'm9cNotifLateLife',

@@ -57,28 +57,13 @@ export function EmptyState({
 } & DataAttributes) {
   return (
     <div style={{ ...WRAP, ...style }} {...dataAttributes}>
-      <p
-        style={{
-          fontSize: 'var(--text-md)',
-          fontWeight: 'var(--weight-semibold)' as CSSProperties['fontWeight'],
-        }}
-      >
+      <p style={{ fontSize: 'var(--text-md)', fontWeight: 'var(--weight-semibold)' as CSSProperties['fontWeight'] }}>
         {title}
       </p>
       {description ? (
-        <p
-          style={{
-            fontSize: 'var(--text-base)',
-            color: 'var(--ink-secondary)',
-            maxWidth: '48ch',
-          }}
-        >
-          {description}
-        </p>
+        <p style={{ fontSize: 'var(--text-base)', color: 'var(--ink-secondary)', maxWidth: '48ch' }}>{description}</p>
       ) : null}
-      {action ? (
-        <div style={{ marginTop: 'var(--space-3)' }}>{action}</div>
-      ) : null}
+      {action ? <div style={{ marginTop: 'var(--space-3)' }}>{action}</div> : null}
     </div>
   );
 }
@@ -120,19 +105,9 @@ export function ErrorState({
         {title}
       </p>
       {description ? (
-        <p
-          style={{
-            fontSize: 'var(--text-base)',
-            color: 'var(--danger-ink)',
-            maxWidth: '48ch',
-          }}
-        >
-          {description}
-        </p>
+        <p style={{ fontSize: 'var(--text-base)', color: 'var(--danger-ink)', maxWidth: '48ch' }}>{description}</p>
       ) : null}
-      {action ? (
-        <div style={{ marginTop: 'var(--space-3)' }}>{action}</div>
-      ) : null}
+      {action ? <div style={{ marginTop: 'var(--space-3)' }}>{action}</div> : null}
     </div>
   );
 }

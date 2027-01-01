@@ -8,12 +8,14 @@ import type {
   Remittance,
   Voucher,
 } from '@ibms/db';
+import { PAID_BY_THE_OFFICE } from './waiting-for-insurer';
 import { PrismaService } from '../prisma/prisma.service';
 import { RetentionArchiveRepository } from './retention-archive.repository';
 import { notBlockedWhere } from '../modules/pdpl/retention-archive.config';
 import {
   addMoney,
   compareMoney,
+  isZeroMoney,
   subtractMoney,
   sumMoney,
 } from '../common/money.util';
@@ -31,10 +33,13 @@ import {
   CURRENT_INSURER_SHARE_RULE,
   insurerShareIsSent,
   insurerShareLeft,
-  isClosedShort,
+  goesAsItCame,
   remittedOf,
   owedToOffice,
   paidDirectOf,
+  inTheTrustAccount,
+  paidByOfficeOf,
+  takenToOfficeOf,
   throughTheOffice,
   withTheInsurerAlready,
 } from '../modules/finance/insurer-share';
@@ -123,7 +128,12 @@ const MONEY_ON_INVOICE = {
         orderBy: { paidOn: 'asc' },
       },
       carriedByOffice: {
-        select: { way: true, occurredOn: true, amount: true },
+        select: {
+          way: true,
+          occurredOn: true,
+          amount: true,
+          paidToInsurer: true,
+        },
       },
       // Module 14: what of it went to the office's own money.
       moneyMovements: {
@@ -998,6 +1008,9 @@ export class InvoiceRepository {
     const takenOff = Prisma.sql`COALESCE((SELECT u."amount" FROM "UnpaidPremiumCarriedByOffice" u
           WHERE u."instalmentId" = n.id AND u."way" = 'SET_AGAINST_COMMISSION'
             AND u."occurredOn" < ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC'), 0)`;
+    // Owner decision 252/8 — what the office paid of it out of its own money, which no receipt stands behind.
+    const fromOffice = Prisma.sql`(SELECT COALESCE(SUM(own."amount"), 0) FROM "Remittance" own
+          WHERE own."instalmentId" = n.id AND own."receiptId" IS NULL AND own."remittedAt" < ${scope.asOfExclusiveUpper})`;
     const rows = await this.prisma.client.$queryRaw<
       {
         invoiceId: string;
@@ -1015,7 +1028,8 @@ export class InvoiceRepository {
         collectedAt: Date;
         received: Prisma.Decimal;
         direct: Prisma.Decimal;
-        closedShort: boolean;
+        fromOffice: Prisma.Decimal;
+        asItCame: boolean;
       }[]
     >(Prisma.sql`
       SELECT
@@ -1060,7 +1074,8 @@ export class InvoiceRepository {
         SUM(r.amount) AS received,
         -- What the insurer has without a transfer: from the customer himself, or off the office's commission.
         instalment_paid_direct(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC') + ${takenOff} AS direct,
-        SUM(r.amount) + instalment_paid_direct(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC') < n.amount AS "closedShort"
+        SUM(r.amount) + instalment_paid_direct(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC') < n.amount AS "asItCame",
+        ${fromOffice} AS "fromOffice"
       FROM "Invoice" i
       -- Module 7 item 5: what is owed onward is owed instalment by instalment.
       JOIN "InvoiceInstalment" n ON n."invoiceId" = i.id
@@ -1092,10 +1107,11 @@ export class InvoiceRepository {
       GROUP BY n.id, i.id, p.id, ob.id, ins.id, im.id
       -- The obligation to the insurer arises only once the instalment has been
       -- collected IN FULL, or two people closed it with a part of it paid: that
-      -- part is the insurer's still (owner decision 242/2). And something of it is
+      -- part is the insurer's still (owner decision 242/2); the same where the office
+      -- paid the rest itself (252/8). And something of it is
       -- left to go: the LIMIT counts what is owed, never what was sent before.
-      HAVING (SUM(r.amount) + instalment_paid_direct(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC') >= n.amount OR n."closedUncollectedAt" < ${scope.asOfExclusiveUpper})
-         AND LEAST(SUM(r.amount), n.amount) > (
+      HAVING (SUM(r.amount) + instalment_paid_direct(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC') >= n.amount OR n."closedUncollectedAt" < ${scope.asOfExclusiveUpper} OR ${fromOffice} > 0)
+         AND LEAST(SUM(r.amount) + ${fromOffice}, n.amount) > (
            SELECT COALESCE(SUM(rem."amount"), 0) FROM "Remittance" rem
             WHERE rem."instalmentId" = n.id AND rem."remittedAt" < ${scope.asOfExclusiveUpper})
          -- And not all of it was taken off the commission: that part is the office's own.
@@ -1264,7 +1280,9 @@ export class InvoiceRepository {
             orderBy: [{ receivedAt: 'asc' }, { id: 'asc' }],
           },
           directPayments: { select: { amount: true } },
-          carriedByOffice: { select: { way: true, amount: true } },
+          carriedByOffice: {
+            select: { way: true, amount: true, paidToInsurer: true },
+          },
           moneyMovements: { where: TAKEN_TO_OFFICE },
           invoice: {
             select: {
@@ -1342,7 +1360,8 @@ export class InvoiceRepository {
           throughTheOffice(n, {
             received: sumMoney(n.receipts.map((r) => r.amount)),
             direct: withTheInsurerAlready(n),
-            closedShort: isClosedShort(n),
+            fromOffice: paidByOfficeOf(n),
+            asItCame: goesAsItCame(n),
           }),
         );
       });
@@ -1359,7 +1378,7 @@ export class InvoiceRepository {
 
       let series: InvoiceSeries | null = null;
       for (const [i, n] of instalments.entries()) {
-        const short = isClosedShort(n);
+        const short = goesAsItCame(n);
         if (n.receipts.length === 0) return refused('no_receipt', n);
         if (compareMoney(lefts[i].total, '0') <= 0) {
           return refused(
@@ -1370,6 +1389,21 @@ export class InvoiceRepository {
               : 'already_sent',
             n,
           );
+        }
+        // Owner decision 252/8 — his money went to the office's own after the office had paid the insurer, and that
+        // payment came back: it is the office that pays again, not the other customers' money.
+        const inHand = subtractMoney(
+          inTheTrustAccount(n, {
+            received: sumMoney(n.receipts.map((r) => r.amount)),
+            fromOffice: paidByOfficeOf(n),
+          }),
+          takenToOfficeOf(n),
+        );
+        if (
+          !isZeroMoney(takenToOfficeOf(n)) &&
+          compareMoney(inHand, lefts[i].total) < 0
+        ) {
+          return refused('went_to_the_office', n);
         }
         // ⛔ Never more than this customer paid: the rest would come out of other customers' money.
         const paid = sumMoney(
@@ -1481,7 +1515,7 @@ export class InvoiceRepository {
             remittedFees: { increment: left.fees },
             // Of a debt closed short, the rest of the insurer's share has not gone; and one of which a part
             // is the office's own is over only when that part went to it too.
-            ...(isClosedShort(n) ||
+            ...(goesAsItCame(n) ||
             compareMoney(
               owedToOffice(n, {
                 received: sumMoney(n.receipts.map((r) => r.amount)),
@@ -1534,6 +1568,7 @@ export class InvoiceRepository {
             closedUncollectedAt: { not: null },
             receipts: { some: STANDING_RECEIPT },
           },
+          PAID_BY_THE_OFFICE,
         ],
         remittedAt: null,
         invoice: {
@@ -1556,7 +1591,9 @@ export class InvoiceRepository {
           select: { amount: true, receivedAt: true },
         },
         directPayments: { select: { amount: true } },
-        carriedByOffice: { select: { way: true, amount: true } },
+        carriedByOffice: {
+          select: { way: true, amount: true, paidToInsurer: true },
+        },
         invoice: { include: INVOICE_LIST_INCLUDE },
       },
     });
@@ -1565,7 +1602,8 @@ export class InvoiceRepository {
         throughTheOffice(n, {
           received: sumMoney(n.receipts.map((r) => r.amount)),
           direct: withTheInsurerAlready(n),
-          closedShort: isClosedShort(n),
+          fromOffice: paidByOfficeOf(n),
+          asItCame: goesAsItCame(n),
         }),
       )
       .filter((n) => !insurerShareIsSent(n.invoice.insurerShareRule, n));
@@ -1789,7 +1827,9 @@ export type InstalmentToRemit = Prisma.InvoiceInstalmentGetPayload<{
   include: {
     receipts: { select: { amount: true; receivedAt: true } };
     directPayments: { select: { amount: true } };
-    carriedByOffice: { select: { way: true; amount: true } };
+    carriedByOffice: {
+      select: { way: true; amount: true; paidToInsurer: true };
+    };
     invoice: { include: typeof INVOICE_LIST_INCLUDE };
   };
 }>;
@@ -1803,6 +1843,7 @@ export type InsurerTransferRefusal =
   | 'foreign_currency'
   | 'already_sent'
   | 'taken_off_the_commission'
+  | 'went_to_the_office'
   | 'no_receipt'
   | 'not_collected_in_full'
   | 'has_an_open_difference'

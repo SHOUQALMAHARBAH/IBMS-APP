@@ -147,9 +147,7 @@ export function SidePanel({
      *   a read-only panel with no fields in it, where the close button genuinely is the only
      *   place focus can go.
      */
-    const content = panel.current?.querySelector<HTMLElement>(
-      '[data-side-panel-content]',
-    );
+    const content = panel.current?.querySelector<HTMLElement>('[data-side-panel-content]');
     const first =
       content?.querySelector<HTMLElement>(FOCUSABLE) ??
       panel.current?.querySelector<HTMLElement>(FOCUSABLE);
@@ -259,11 +257,7 @@ export function SidePanel({
 
   return (
     <>
-      <div
-        style={panelScrim}
-        data-testid={`${testId}-scrim`}
-        onMouseDown={close}
-      />
+      <div style={panelScrim} data-testid={`${testId}-scrim`} onMouseDown={close} />
       <div
         ref={panel}
         role="dialog"
@@ -275,7 +269,10 @@ export function SidePanel({
         {...dataAttributes}
       >
         <div style={sidePanelHead}>
-          <h2 id={headingId} style={sidePanelHeading}>
+          <h2
+            id={headingId}
+            style={sidePanelHeading}
+          >
             {heading}
           </h2>
           {/* ⚠️ A STRUCTURAL HOOK, because the label is the reader's own word: a test that
@@ -302,13 +299,23 @@ export function SidePanel({
               the reader must still be able to correct.
             */}
             {error ? (
-              <p role="alert" style={sidePanelError} data-side-panel-error="">
+              <p
+                role="alert"
+                style={sidePanelError}
+                data-side-panel-error=""
+              >
                 {error}
               </p>
             ) : null}
             {children}
           </div>
-          {footer ? <div style={sidePanelFooter}>{footer}</div> : null}
+          {footer ? (
+            <div
+              style={sidePanelFooter}
+            >
+              {footer}
+            </div>
+          ) : null}
         </div>
       </div>
     </>

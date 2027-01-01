@@ -10,16 +10,8 @@ import {
   type BankRow,
   type BusinessSizeRow,
 } from '../../lib/provider/office-registration-api';
-import {
-  convertLeadToProspect,
-  type Prospect,
-} from '../../lib/prospect/prospect-api';
-import {
-  buttonStyle,
-  errorStyle,
-  inputStyle,
-  labelStyle,
-} from '../auth/auth-form.styles';
+import { convertLeadToProspect, type Prospect } from '../../lib/prospect/prospect-api';
+import { buttonStyle, errorStyle, inputStyle, labelStyle } from '../auth/auth-form.styles';
 import { fieldStyle, formRowStyle, sectionStyle } from '../lead/lead.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { PickList } from '../ui';
@@ -136,7 +128,9 @@ export function ProspectConversionForm({
       });
       onProspectCreated(prospect);
     } catch (err) {
-      setError(actionErrorText(err, t, 'prosnConvertError'));
+      setError(
+        actionErrorText(err, t, 'prosnConvertError'),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -147,13 +141,10 @@ export function ProspectConversionForm({
       <h2 style={{ marginTop: 0 }}>{t('prosnQualificationHeading')}</h2>
       <Form
         labels={{ 'prospect-company-name': t('prosnCompanyName') }}
-        onValidSubmit={(e) => void handleSubmit(e)}
-      >
+        onValidSubmit={(e) => void handleSubmit(e)}>
         <div style={formRowStyle}>
           <div style={fieldStyle}>
-            <label htmlFor="prospect-company-name" style={labelStyle}>
-              {t('prosnCompanyName')}
-            </label>
+            <label htmlFor="prospect-company-name" style={labelStyle}>{t('prosnCompanyName')}</label>
             <input
               id="prospect-company-name"
               name="prospect-company-name"
@@ -166,21 +157,21 @@ export function ProspectConversionForm({
           </div>
           <div style={fieldStyle}>
             {/*
-             * 🔴 PICKED, NOT TYPED — owner decision 195 ruling 5: «every field whose value is
-             * known becomes a searchable pick-list». `PickList`'s own header records that it
-             * shipped deliberately migrating NO field, because decision 166 wanted each list
-             * ratified first; ruling 5 is what lifts that, handing the values to the engineer
-             * from an official source.
-             *
-             * ⚠️ AND THE FIELD NAMED ITS OWN SOURCE. Its placeholder has read «مثال: الصناعات
-             * التحويلية» since the form was built, and «Manufacturing» is ISIC section C by name —
-             * so the classification was not chosen here, it was already the example. The twenty-one
-             * sections and the reasoning are in `lib/reference/isic-sections.ts`.
-             *
-             * ⛔ AND THE PLACEHOLDER GOES. It was an example of what to TYPE, and there is nothing
-             * to type any more; keeping it beside a list containing that very option would be the
-             * same fact twice in one viewport (decision 153 ruling 1).
-             */}
+              * 🔴 PICKED, NOT TYPED — owner decision 195 ruling 5: «every field whose value is
+              * known becomes a searchable pick-list». `PickList`'s own header records that it
+              * shipped deliberately migrating NO field, because decision 166 wanted each list
+              * ratified first; ruling 5 is what lifts that, handing the values to the engineer
+              * from an official source.
+              *
+              * ⚠️ AND THE FIELD NAMED ITS OWN SOURCE. Its placeholder has read «مثال: الصناعات
+              * التحويلية» since the form was built, and «Manufacturing» is ISIC section C by name —
+              * so the classification was not chosen here, it was already the example. The twenty-one
+              * sections and the reasoning are in `lib/reference/isic-sections.ts`.
+              *
+              * ⛔ AND THE PLACEHOLDER GOES. It was an example of what to TYPE, and there is nothing
+              * to type any more; keeping it beside a list containing that very option would be the
+              * same fact twice in one viewport (decision 153 ruling 1).
+              */}
             <span id="prospect-sector" style={labelStyle}>
               {t('prosnSector')}
             </span>
@@ -201,9 +192,7 @@ export function ProspectConversionForm({
         </div>
         <div style={formRowStyle}>
           <div style={fieldStyle}>
-            <label htmlFor="prospect-activity" style={labelStyle}>
-              {t('prosnActivity')}
-            </label>
+            <label htmlFor="prospect-activity" style={labelStyle}>{t('prosnActivity')}</label>
             <input
               id="prospect-activity"
               value={activity}
@@ -212,9 +201,7 @@ export function ProspectConversionForm({
             />
           </div>
           <div style={fieldStyle}>
-            <label htmlFor="prospect-employee-count" style={labelStyle}>
-              {t('prosnEmployeeCount')}
-            </label>
+            <label htmlFor="prospect-employee-count" style={labelStyle}>{t('prosnEmployeeCount')}</label>
             <input
               id="prospect-employee-count"
               type="number"
@@ -336,9 +323,7 @@ export function ProspectConversionForm({
         </div>
         <div style={formRowStyle}>
           <div style={fieldStyle}>
-            <label htmlFor="prospect-contact-person" style={labelStyle}>
-              {t('prosnContactPerson')}
-            </label>
+            <label htmlFor="prospect-contact-person" style={labelStyle}>{t('prosnContactPerson')}</label>
             <input
               id="prospect-contact-person"
               dir="auto"
@@ -348,9 +333,7 @@ export function ProspectConversionForm({
             />
           </div>
           <div style={fieldStyle}>
-            <label htmlFor="prospect-expected-premium" style={labelStyle}>
-              {t('prosnExpectedPremium')}
-            </label>
+            <label htmlFor="prospect-expected-premium" style={labelStyle}>{t('prosnExpectedPremium')}</label>
             <input
               id="prospect-expected-premium"
               inputMode="decimal"
@@ -413,9 +396,7 @@ export function ProspectConversionForm({
           </div>
         </div>
         <button type="submit" disabled={isSubmitting} style={buttonStyle}>
-          {isSubmitting
-            ? t('prosnConverting')
-            : t('leadMoveToConvertedToProspect')}
+          {isSubmitting ? t('prosnConverting') : t('leadMoveToConvertedToProspect')}
         </button>
         {error ? (
           <p role="alert" style={errorStyle}>

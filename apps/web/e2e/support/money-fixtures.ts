@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type {
   BarredKinds,
+  CarriedPayment,
   Cheque,
   ChequePage,
   ClaimMoneyRow,
@@ -28,6 +29,8 @@ export const ALL = [
   'receipt.record',
   'uncollected-debt.close.request',
   'uncollected-debt.close.approve',
+  'carried-premium.pay.request',
+  'carried-premium.pay.approve',
   'refund.disburse',
   'claim-money.record',
   'voucher.cancel.request',
@@ -275,9 +278,40 @@ export const closure: UnpaidPremium['closures'][number] = {
   decidedAt: null,
   combinedDutyAct: null,
 };
+/** Owner decision 252/8 — a premium the office carried, and one request to pay the insurer of it. */
+export const payment = (
+  over: Partial<CarriedPayment> = {},
+): CarriedPayment => ({
+  id: 'cp-1',
+  amount: '1180.000',
+  reason: 'تطلبه الشركة هذا الأسبوع وإلا أوقفت التغطية',
+  requestedByUserId: 'user-2',
+  requestedByName: 'رنا الحداد',
+  requestedAt: '2026-12-21T08:00:00.000Z',
+  decision: null,
+  decisionReason: null,
+  decidedByName: null,
+  decidedAt: null,
+  combinedDutyAct: null,
+  paid: null,
+  ...over,
+});
+export const carriedByOffice = (
+  payments: CarriedPayment[] = [],
+  over: Partial<NonNullable<UnpaidPremium['carried']>> = {},
+): UnpaidPremium['carried'] => ({
+  way: 'OFFICE_DEBT',
+  amount: '1180.000',
+  occurredOn: '2026-12-18',
+  recordedByName: 'رنا الحداد',
+  payable: '1180.000',
+  paidToInsurer: '0.000',
+  payments,
+  ...over,
+});
 export const unpaidPage = (items: object[]) =>
   paged(items, {
-    counts: { owed: items.length, waiting: 1, closed: 2 },
+    counts: { owed: items.length, carried: 1, waiting: 1, closed: 2 },
     closedUncollectedTotal: '72.250',
   });
 export const refund = (over: Partial<RefundRow> = {}): RefundRow => ({

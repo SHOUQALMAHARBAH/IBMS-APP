@@ -125,10 +125,7 @@ export function InsurerDirectoryPanel({
       }
     >
       {entry ? (
-        <dl
-          style={directoryPanelGridStyle}
-          data-testid="insurer-directory-panel-values"
-        >
+        <dl style={directoryPanelGridStyle} data-testid="insurer-directory-panel-values">
           {/* ⚠️ BOTH NAMES WHEN THEY DIFFER. The heading carries the reader's language; a company
               registered under an English legal name is found by that name, and hiding it here
               would make the panel less useful than the card it replaced. */}
@@ -194,9 +191,7 @@ export function InsurerDirectoryPanel({
             ) : (
               <bdi>
                 {entry.lines
-                  .map((line) =>
-                    language === 'AR' ? line.nameAr : line.nameEn,
-                  )
+                  .map((line) => (language === 'AR' ? line.nameAr : line.nameEn))
                   .join(' · ')}
               </bdi>
             )}

@@ -288,21 +288,22 @@ export function InsurerAgreementPane({
     { term: t('insAgrSignedFileLabel'), value: text(v.signedFileRef) },
     {
       term: t('insAgrSignedCopyLabel'),
-      value: !v.signedCopy ? (
-        t('insAgrSignedCopyNone')
-      ) : (
-        <>
-          <bdi>{v.signedCopy.fileName}</bdi>{' '}
-          <Button
-            type="button"
-            variant="secondary"
-            data-agreement-copy-download={v.id}
-            onClick={() => downloadSignedCopy(v)}
-          >
-            {t('insAgrSignedCopyDownload')}
-          </Button>
-        </>
-      ),
+      value:
+        !v.signedCopy ? (
+          t('insAgrSignedCopyNone')
+        ) : (
+          <>
+            <bdi>{v.signedCopy.fileName}</bdi>{' '}
+            <Button
+              type="button"
+              variant="secondary"
+              data-agreement-copy-download={v.id}
+              onClick={() => downloadSignedCopy(v)}
+            >
+              {t('insAgrSignedCopyDownload')}
+            </Button>
+          </>
+        ),
     },
     {
       term: t('insAgrCollectionByLabel'),
@@ -449,11 +450,7 @@ export function InsurerAgreementPane({
     })();
   }
 
-  const textBox = (
-    key: keyof Draft,
-    labelKey: TranslationKey,
-    hint?: string,
-  ) => (
+  const textBox = (key: keyof Draft, labelKey: TranslationKey, hint?: string) => (
     <Field label={t(labelKey)} name={key} hint={hint}>
       {(props) => (
         <TextInput
@@ -466,11 +463,7 @@ export function InsurerAgreementPane({
     </Field>
   );
   /* ⛔ DAYS ONLY (answer 3) — a whole number of at least one, and nothing else is offered. */
-  const dayBox = (
-    key: keyof Draft,
-    labelKey: TranslationKey,
-    hint?: string,
-  ) => (
+  const dayBox = (key: keyof Draft, labelKey: TranslationKey, hint?: string) => (
     <Field label={t(labelKey)} name={key} hint={hint}>
       {(props) => (
         <TextInput
@@ -515,9 +508,7 @@ export function InsurerAgreementPane({
                 setOpen(true);
               }}
             >
-              {inForce === null
-                ? t('insAgrRecordButton')
-                : t('insAgrChangeButton')}
+              {inForce === null ? t('insAgrRecordButton') : t('insAgrChangeButton')}
             </Button>
           ) : null}
         </div>
@@ -535,10 +526,7 @@ export function InsurerAgreementPane({
               The mark is HERE, above the terms, because it is the first thing somebody opening
               this tab needs to know about the agreement.
             */}
-            <div
-              style={agreementSuspensionRowStyle}
-              data-agreement-suspension=""
-            >
+            <div style={agreementSuspensionRowStyle} data-agreement-suspension="">
               {inForce.suspended ? (
                 <Badge tone="warning" data-agreement-suspended="">
                   {t('insAgrSuspended')}
@@ -564,17 +552,12 @@ export function InsurerAgreementPane({
               ) : null}
             </div>
             {inForce.suspended ? (
-              <Note
-                tone="warning"
-                role="status"
-                data-agreement-suspended-note=""
-              >
+              <Note tone="warning" role="status" data-agreement-suspended-note="">
                 {t('insAgrSuspendedWarning')}
                 {inForce.suspensionNote !== null ? (
                   <>
                     {' '}
-                    {t('insAgrSuspensionReason')}:{' '}
-                    <bdi>{inForce.suspensionNote}</bdi>
+                    {t('insAgrSuspensionReason')}: <bdi>{inForce.suspensionNote}</bdi>
                   </>
                 ) : null}
               </Note>
@@ -586,9 +569,7 @@ export function InsurerAgreementPane({
                   ref={copyInputRef}
                   type="file"
                   accept="application/pdf,image/png,image/jpeg"
-                  onChange={(e) =>
-                    uploadSignedCopy(e.target.files?.[0] ?? null)
-                  }
+                  onChange={(e) => uploadSignedCopy(e.target.files?.[0] ?? null)}
                   data-agreement-copy-file=""
                   style={visuallyHiddenFileInput}
                   aria-label={t('insAgrSignedCopyFileAria')}
@@ -639,10 +620,7 @@ export function InsurerAgreementPane({
         )}
         {dpa.vendorId !== null && canOpenVendor ? (
           <p>
-            <Link
-              href={`/vendors/${dpa.vendorId}`}
-              data-agreement-vendor-link=""
-            >
+            <Link href={`/vendors/${dpa.vendorId}`} data-agreement-vendor-link="">
               {t('insAgrDpaOpenVendor')}
             </Link>
           </p>
@@ -707,11 +685,7 @@ export function InsurerAgreementPane({
           <p style={quietLineStyle}>{t('insAgrHistoryNone')}</p>
         ) : (
           record.history.map((v) => (
-            <div
-              key={v.id}
-              style={agreementHistoryRowStyle}
-              data-agreement-version=""
-            >
+            <div key={v.id} style={agreementHistoryRowStyle} data-agreement-version="">
               <strong>
                 {t('insAgrHistoryRange', {
                   from: formatDate(v.effectiveFrom, language),
@@ -848,15 +822,8 @@ export function InsurerAgreementPane({
             {textBox('agreementReference', 'insAgrReferenceLabel')}
             {dateBox('startsOn', 'insAgrStartsLabel')}
             {dateBox('endsOn', 'insAgrEndsLabel')}
-            {textBox(
-              'signedFileRef',
-              'insAgrSignedFileLabel',
-              t('insAgrSignedFileHint'),
-            )}
-            <Field
-              label={t('insAgrCollectionByLabel')}
-              name="premiumCollectionBy"
-            >
+            {textBox('signedFileRef', 'insAgrSignedFileLabel', t('insAgrSignedFileHint'))}
+            <Field label={t('insAgrCollectionByLabel')} name="premiumCollectionBy">
               {(props) => (
                 <Select
                   {...props}
@@ -866,17 +833,12 @@ export function InsurerAgreementPane({
                 >
                   <option value="">{unset}</option>
                   <option value="BROKER">{t('insAgrCollectionBroker')}</option>
-                  <option value="INSURER">
-                    {t('insAgrCollectionInsurer')}
-                  </option>
+                  <option value="INSURER">{t('insAgrCollectionInsurer')}</option>
                 </Select>
               )}
             </Field>
             {dayBox('remittanceDays', 'insAgrRemittanceDaysLabel')}
-            <Field
-              label={t('insAgrRemittanceBasisLabel')}
-              name="remittanceBasis"
-            >
+            <Field label={t('insAgrRemittanceBasisLabel')} name="remittanceBasis">
               {(props) => (
                 <Select
                   {...props}
@@ -888,9 +850,7 @@ export function InsurerAgreementPane({
                   <option value="FROM_COLLECTION_DATE">
                     {t('insAgrBasisCollection')}
                   </option>
-                  <option value="FROM_MONTH_END">
-                    {t('insAgrBasisMonthEnd')}
-                  </option>
+                  <option value="FROM_MONTH_END">{t('insAgrBasisMonthEnd')}</option>
                 </Select>
               )}
             </Field>
@@ -949,11 +909,7 @@ export function InsurerAgreementPane({
                 </Select>
               )}
             </Field>
-            {textBox(
-              'changeNote',
-              'insAgrChangeNoteLabel',
-              t('insAgrChangeNoteHint'),
-            )}
+            {textBox('changeNote', 'insAgrChangeNoteLabel', t('insAgrChangeNoteHint'))}
             {saveError !== null ? (
               <p role="alert" data-agreement-save-error="">
                 {saveError}

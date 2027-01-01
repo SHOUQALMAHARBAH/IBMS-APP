@@ -135,6 +135,68 @@ export const CLOSING_1 = {
     m14lEvent_EXCHANGE_DIFFERENCE_CANCELLED: 'إلغاء فرق سعر الصرف',
     m14lPart_GAIN: 'ربح من سعر الصرف',
     m14lPart_LOSS: 'خسارة من سعر الصرف',
+    c1cpDrAsked:
+      'طُلب دفع هذا القسط من قبل، والطلب ما زال مفتوحاً. أكمله قبل أن تطلب دفعة أخرى.',
+    c1cpDrAnswered: 'أُجيب عن هذا الطلب من قبل. حدّث الصفحة لترى الجواب.',
+    c1cpDrRefusalReason: 'اكتب سبب الرفض ليعرف من طلب الدفع ما عليه فعله.',
+    c1cpDrNeedsApproval:
+      'لم يوافق شخص ثانٍ على هذه الدفعة بعد. لا يُسجَّل الدفع قبل الموافقة.',
+    c1cpDrPaid: 'هذه الدفعة مسجّلة من قبل ولها سندها.',
+    c1cpDrBefore: 'يوم الدفع أسبق من يوم تحمّل المكتب لهذا القسط. صحّح اليوم.',
+    c1cpDrNotCarried:
+      'لم يتحمّل المكتب هذا القسط ديناً على العميل، فلا يدفعه من ماله.',
+    c1cpDrDinars:
+      'هذه الفاتورة ليست بالدينار، وما يدفعه المكتب عنها يُسجَّل بالدينار فقط.',
+    c1cpDrNothing:
+      'لم يبقَ من هذا القسط ما يدفعه المكتب: وصل إلى الشركة، أو دفعه العميل وماله في حساب الأمانة ويُحوَّل منه.',
+    c1cpDrWentToOffice:
+      'مال العميل عن هذا القسط انتقل إلى حساب المكتب، فلا يُدفع للشركة من حساب الأمانة. ادفعه من مال المكتب من شاشة «الأقساط غير المدفوعة».',
+    c1cpKind: 'طلب دفع قسط حمله المكتب',
+    c1cpPair: 'دفع قسط حمله المكتب: من طلبه ومن وافق عليه',
+    c1cpNotifWaiting: 'طلبات دفع أقساط حملها المكتب تنتظر موافقتك',
+    c1cpNotifToMake:
+      'أقساط حملها المكتب وافق عليها شخص ثانٍ ولم يُسجَّل دفعها للشركة',
+    c1cpHomeDecide: 'انظر في طلبات دفع الأقساط',
+    c1cpHomePay: 'سجّل دفع الأقساط للشركات',
+    c1cpTab: 'أقساط حملها المكتب',
+    c1cpTile: 'أقساط حملها المكتب ولم تصل للشركة',
+    c1cpNone: 'لا قسط حمله المكتب ينتظر دفعه للشركة',
+    c1cpNoneNext:
+      'يظهر القسط هنا بعد أن تسجّل في «على العملاء» أن المكتب حمله.',
+    c1cpPayable: 'لم يصل الشركة بعد، وعلى المكتب أن يدفعه: {المبلغ}',
+    c1cpPaidLine:
+      'دفع المكتب للشركة {المبلغ} من ماله في {التاريخ}، بالسند {الرقم}',
+    c1cpPaidCancelled: 'أُلغي هذا السند في {التاريخ}، وعاد القسط للدفع.',
+    c1cpPaidReturned: 'رجع ما دُفع بهذا السند، وعاد القسط للدفع.',
+    c1cpAsked: 'طلب {الموظف} دفع {المبلغ} للشركة في {التاريخ}:',
+    c1cpApprovedToPay: 'وافق {الموظف} في {التاريخ}. حوّل المال ثم سجّل الدفع.',
+    c1cpAskHeading: 'طلب دفع القسط للشركة من مال المكتب',
+    c1cpAskIntro:
+      'يُدفع من مال المكتب لا من حساب الأمانة، بعد موافقة شخص ثانٍ. ويبقى القسط ديناً على العميل.',
+    c1cpReasonHint: 'لماذا يدفعه المكتب الآن. لا تكتب اسم عميل هنا.',
+    c1cpAskSend: 'أرسل الطلب',
+    c1cpAskDone: 'أُرسل الطلب، وينتظر موافقة شخص ثانٍ.',
+    c1cpDecideHeading: 'قرار دفع القسط للشركة',
+    c1cpApproveLabel: 'وافق على الدفع',
+    c1cpApproveNote:
+      'بعد موافقتك يُحوَّل المال من حساب المكتب، ثم يُسجَّل الدفع بسند.',
+    c1cpRefuseNote: 'لا يُدفع شيء، ويمكن طلب الدفع مرة أخرى.',
+    c1cpSecondPerson: 'أنت من طلب الدفع، فيقرره شخص آخر.',
+    c1cpApprovedDone: 'تمت الموافقة. يُسجَّل الدفع بعد تحويل المال.',
+    c1cpRefusedDone: 'رُفض الطلب، ولم يُدفع شيء.',
+    c1cpPayHeading: 'تسجيل الدفع للشركة من مال المكتب',
+    c1cpPayIntro:
+      'سيُسجَّل دفع {المبلغ} من حساب المكتب للشركة، ويظهر لها في بوابتها كأي توريد.',
+    c1cpPayDay: 'يوم خروج المال',
+    c1cpPaySave: 'سجّل الدفع',
+    c1cpPayDone: 'سُجّل الدفع بسند جديد، ووصل خبره إلى الشركة.',
+    c1cpFailed: 'لم يتم ذلك. حاول مرة أخرى.',
+    c1cpOfficeTitle: 'أقساط دفعها العملاء بعد أن وصلت الشركة من مال المكتب',
+    c1cpOfficeIntro:
+      'أخذت الشركة هذه الأقساط من عمولة المكتب أو دفعها المكتب لها من ماله، ثم دفعها العميل. هذا المال للمكتب. حوّله من حساب الأمانة إلى حساب المكتب، ثم سجّل التحويل هنا.',
+    c1cpPaidByOffice: 'حمله المكتب في {التاريخ} ودفعه للشركة من ماله',
+    c1cpInvoiceLine: 'دفع المكتب منه للشركة: {المبلغ}',
+    c1cpMovement: 'قسط كان المكتب قد سدّده للشركة، نُقل إلى مال المكتب',
   },
   EN: {
     c1InvoiceUnnamed:
@@ -269,5 +331,78 @@ export const CLOSING_1 = {
     m14lEvent_EXCHANGE_DIFFERENCE_CANCELLED: 'Exchange difference cancelled',
     m14lPart_GAIN: 'Gain on exchange',
     m14lPart_LOSS: 'Loss on exchange',
+    c1cpDrAsked:
+      'Paying this premium was asked for already, and that request is still open. Finish it before asking again.',
+    c1cpDrAnswered:
+      'This request was answered already. Refresh the page to see the answer.',
+    c1cpDrRefusalReason:
+      'Write why it is refused, so whoever asked knows what to do.',
+    c1cpDrNeedsApproval:
+      'A second person has not approved this payment yet. It is recorded only after that.',
+    c1cpDrPaid: 'This payment is recorded already and has its voucher.',
+    c1cpDrBefore:
+      'The day of payment is before the day the office took this premium on itself. Correct the day.',
+    c1cpDrNotCarried:
+      'The office did not take this premium on itself as the customer’s debt, so it does not pay it.',
+    c1cpDrDinars:
+      'This invoice is not in dinars, and what the office pays of it is recorded in dinars only.',
+    c1cpDrNothing:
+      'Nothing of this premium is left for the office to pay: the insurer has it, or the customer paid and his money goes from the trust account.',
+    c1cpDrWentToOffice:
+      'The customer’s money for this premium went to the office’s own account, so the insurer is not paid from the trust account. Pay it from the office’s money on the unpaid premiums screen.',
+    c1cpKind: 'A request to pay a carried premium',
+    c1cpPair: 'Paying a carried premium: who asked and who approved',
+    c1cpNotifWaiting: 'Requests to pay carried premiums wait for your approval',
+    c1cpNotifToMake: 'Carried premiums approved and not recorded as paid yet',
+    c1cpHomeDecide: 'Look at the requests to pay premiums',
+    c1cpHomePay: 'Record the payments to insurers',
+    c1cpTab: 'Carried by the office',
+    c1cpTile: 'Carried by the office and not with the insurer yet',
+    c1cpNone: 'No carried premium waits to be paid to the insurer',
+    c1cpNoneNext:
+      'A premium appears here once it is recorded, under what customers owe, that the office carried it.',
+    c1cpPayable: 'Not with the insurer yet, and the office’s to pay: {المبلغ}',
+    c1cpPaidLine:
+      'The office paid the insurer {المبلغ} of its own money on {التاريخ}, voucher {الرقم}',
+    c1cpPaidCancelled:
+      'This voucher was cancelled on {التاريخ}, and the premium is to be paid again.',
+    c1cpPaidReturned:
+      'What this voucher paid came back, and the premium is to be paid again.',
+    c1cpAsked: '{الموظف} asked to pay the insurer {المبلغ} on {التاريخ}:',
+    c1cpApprovedToPay:
+      'Approved by {الموظف} on {التاريخ}. Send the money, then record the payment.',
+    c1cpAskHeading: 'Ask to pay the insurer from the office’s money',
+    c1cpAskIntro:
+      'It is paid from the office’s own money and not the trust account, after a second person approves. The customer still owes the premium.',
+    c1cpReasonHint:
+      'Why the office pays it now. Do not write a customer’s name here.',
+    c1cpAskSend: 'Send the request',
+    c1cpAskDone: 'The request was sent and waits for a second person.',
+    c1cpDecideHeading: 'Decide on paying the insurer',
+    c1cpApproveLabel: 'Approve the payment',
+    c1cpApproveNote:
+      'After you approve, the money is sent from the office’s account, then recorded on a voucher.',
+    c1cpRefuseNote: 'Nothing is paid, and it may be asked for again.',
+    c1cpSecondPerson: 'You asked for this payment, so another person decides.',
+    c1cpApprovedDone:
+      'Approved. The payment is recorded once the money is sent.',
+    c1cpRefusedDone: 'The request was refused, and nothing was paid.',
+    c1cpPayHeading: 'Record the payment to the insurer',
+    c1cpPayIntro:
+      '{المبلغ} is recorded as paid to the insurer from the office’s account, and the insurer sees it in its portal like any transfer.',
+    c1cpPayDay: 'The day the money left',
+    c1cpPaySave: 'Record the payment',
+    c1cpPayDone:
+      'The payment is recorded on a new voucher, and the insurer was told.',
+    c1cpFailed: 'That did not go through. Try again.',
+    c1cpOfficeTitle:
+      'Premiums customers paid after the insurer had them from the office’s money',
+    c1cpOfficeIntro:
+      'The insurer took these premiums off the office’s commission, or the office paid them itself, and the customer paid afterwards. This money is the office’s. Transfer it from the trust account to the office’s account, then record the transfer here.',
+    c1cpPaidByOffice:
+      'The office carried it on {التاريخ} and paid the insurer itself',
+    c1cpInvoiceLine: 'Paid to the insurer by the office: {المبلغ}',
+    c1cpMovement:
+      'Premium the office had settled with the insurer, moved to the office’s money',
   },
 } as const;

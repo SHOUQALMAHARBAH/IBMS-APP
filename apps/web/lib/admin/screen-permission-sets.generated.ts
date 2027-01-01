@@ -1053,6 +1053,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/unpaid-premiums': {
     labelKey: 'm8UpNav',
     codes: [
+      'carried-premium.pay.approve',
+      'carried-premium.pay.request',
       'receipt.record',
       'uncollected-debt.close.approve',
       'uncollected-debt.close.request',

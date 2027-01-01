@@ -67,7 +67,8 @@ export function KycStage({
     setBusy(true);
     setError(null);
     try {
-      const file = kyc !== null && !refused ? kyc : await startKyc(customer.id);
+      const file =
+        kyc !== null && !refused ? kyc : await startKyc(customer.id);
       await submitKyc(file.id);
     } catch (err) {
       setError(actionErrorText(err, t, 'm3KycSendError'));
@@ -92,11 +93,7 @@ export function KycStage({
         ) : null}
         {waits && !canSend ? t('m3KycNotSent') : null}
       </p>
-      {error ? (
-        <Note tone="warning" role="alert">
-          {error}
-        </Note>
-      ) : null}
+      {error ? <Note tone="warning" role="alert">{error}</Note> : null}
       {waits && canSend ? (
         <div style={fileActionRowStyle}>
           <Button

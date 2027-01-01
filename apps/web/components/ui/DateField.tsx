@@ -154,15 +154,10 @@ export function DateField({
    */
   const ceiling = max ?? (notFuture ? todayForDateInput() : undefined);
 
-  const describedBy = [shown ? errorId : null, hint ? hintId : null]
-    .filter(Boolean)
-    .join(' ');
+  const describedBy = [shown ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ');
 
   return (
-    <div
-      style={style ? { ...dateFieldWrap, ...style } : dateFieldWrap}
-      {...dataAttributes}
-    >
+    <div style={style ? { ...dateFieldWrap, ...style } : dateFieldWrap} {...dataAttributes}>
       {/* LABEL ABOVE THE FIELD, ALWAYS — owner message 65 §2. */}
       {/* The star is beside the label, never inside it: the label's text is the box's name. */}
       <span>
@@ -379,9 +374,7 @@ function DateBox({
     }
     if (min !== undefined && value < min) {
       el.setCustomValidity(
-        boundsLabel
-          ? t('errBelowMinimum', { الخانة: boundsLabel, الأدنى: min })
-          : '',
+        boundsLabel ? t('errBelowMinimum', { الخانة: boundsLabel, الأدنى: min }) : '',
       );
       return;
     }

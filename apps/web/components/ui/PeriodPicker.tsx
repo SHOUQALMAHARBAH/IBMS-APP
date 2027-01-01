@@ -5,11 +5,7 @@ import type { CSSProperties } from 'react';
 import { Button } from './Button';
 import type { DataAttributes } from './data-attributes';
 import { DateField } from './DateField';
-import {
-  periodDateField,
-  periodGroup,
-  periodRow,
-} from './design-system.styles';
+import { periodDateField, periodGroup, periodRow } from './design-system.styles';
 
 /*
  * «هذا الشهر · الشهر الماضي · مخصّص». Owner message 65 §2.
@@ -55,10 +51,7 @@ const pad = (n: number): string => String(n).padStart(2, '0');
  * part worth pinning: January minus one is December of the previous YEAR, and the last day of a
  * month is day 0 of the next.
  */
-export function monthRange(
-  offset: number,
-  now: Date = new Date(),
-): PeriodRange {
+export function monthRange(offset: number, now: Date = new Date()): PeriodRange {
   const year = now.getFullYear();
   const month = now.getMonth() + offset;
   // `new Date(y, m, d)` normalises an out-of-range month, so December of last year and January

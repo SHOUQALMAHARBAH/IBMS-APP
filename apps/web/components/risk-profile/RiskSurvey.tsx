@@ -92,8 +92,7 @@ export function RiskSurvey({
       onLoaded?.(result);
     } catch (err) {
       setLoadError(
-        isPermissionRefused(err) ||
-          (err instanceof ApiError && err.status === 404)
+        (isPermissionRefused(err) || (err instanceof ApiError && err.status === 404))
           ? t('rsNotFound')
           : actionErrorText(err, t, 'rsLoadError'),
       );

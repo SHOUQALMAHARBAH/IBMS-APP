@@ -17,10 +17,7 @@ import {
   type AuditEntryDetail,
   type AuditShown,
 } from '../../lib/audit-trail/audit-trail-api';
-import {
-  auditFieldWord,
-  auditValueWord,
-} from '../../lib/audit-trail/audit-words';
+import { auditFieldWord, auditValueWord } from '../../lib/audit-trail/audit-words';
 import { auditTypeWordKey } from '../../lib/audit-trail/record-entity-types';
 import { isPermissionRefused } from '../../lib/auth/api-client';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
@@ -228,10 +225,7 @@ function Entry({ id }: { id: string }) {
     <div style={entryStackStyle}>
       <KeyValue
         rows={[
-          {
-            term: t('m11aWhat'),
-            value: t(ENUM_LABEL.AuditAction[entry.action]),
-          },
+          { term: t('m11aWhat'), value: t(ENUM_LABEL.AuditAction[entry.action]) },
           {
             term: t('m11aOnWhat'),
             value: t(kindWord ?? 'm11aOtherRecord'),

@@ -213,11 +213,7 @@ export function VacancyPanel({
                 </Select>
               )}
             </Field>
-            {day(
-              'vacantSince',
-              labels.vacantSince,
-              t('m16oFieldVacantSinceHint'),
-            )}
+            {day('vacantSince', labels.vacantSince, t('m16oFieldVacantSinceHint'))}
             <PersonField
               label={t('m16oFieldFormer')}
               hint={t('m16oFieldFormerHint')}
@@ -385,7 +381,9 @@ export function VacancyPanel({
         )}
         {fields()}
         <SaveButton
-          label={t(panel.act === 'withdraw' ? 'm16oWithdrawAct' : 'commonSave')}
+          label={t(
+            panel.act === 'withdraw' ? 'm16oWithdrawAct' : 'commonSave',
+          )}
           busy={busy}
           testId="os-vacancy-save"
         />

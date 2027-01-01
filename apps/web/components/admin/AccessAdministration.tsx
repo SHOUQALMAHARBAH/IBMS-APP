@@ -91,9 +91,7 @@ export function AccessAdministration({
       hasPermission(user, 'internal-controls.view'),
   };
 
-  const available = (['users', 'roles', 'duty'] as const).filter(
-    (key) => may[key],
-  );
+  const available = (['users', 'roles', 'duty'] as const).filter((key) => may[key]);
 
   /*
    * 🔴 EACH PANEL'S OWN REFUSAL SENTENCE, AND THIS IS WHAT THE MERGE WOULD HAVE LOST.
@@ -147,10 +145,7 @@ export function AccessAdministration({
      */
     return (
       <main style={pageStackStyle}>
-        <PageHeader
-          title={t('usrUsersRoles')}
-          description={t('accessAdminIntro')}
-        />
+        <PageHeader title={t('usrUsersRoles')} description={t('accessAdminIntro')} />
         <EmptyState title={REFUSAL[initialTab]} />
       </main>
     );
@@ -170,10 +165,7 @@ export function AccessAdministration({
    * `usrUsersRoles` is the PAGE's title now, so reusing it as a tab label would put the same words
    * twice in one viewport (decision 153 ruling 1).
    */
-  const LABEL: Record<
-    AccessTab,
-    'navUserAdmin' | 'roleHeading' | 'dutyModeHeading'
-  > = {
+  const LABEL: Record<AccessTab, 'navUserAdmin' | 'roleHeading' | 'dutyModeHeading'> = {
     users: 'navUserAdmin',
     roles: 'roleHeading',
     duty: 'dutyModeHeading',
@@ -248,9 +240,9 @@ export function AccessAdministration({
         data-access-tabs
       >
         {/*
-         * ⚠️ THE PANEL THE ROUTE ASKED FOR, WHERE IT WAS REFUSED. Two facts and not one: this is
-         * not yours, and here is what is. ⛔ A silent switch would make the URL a lie.
-         */}
+          * ⚠️ THE PANEL THE ROUTE ASKED FOR, WHERE IT WAS REFUSED. Two facts and not one: this is
+          * not yours, and here is what is. ⛔ A silent switch would make the URL a lie.
+          */}
         {active !== initialTab ? (
           <Note tone="warning" role="alert" data-access-refused={initialTab}>
             {REFUSAL[initialTab]}

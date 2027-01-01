@@ -116,6 +116,7 @@ import {
  * is tracked as a separate pass. See README section Known gaps.
  */
 
+
 function matches(pathname: string, href: string): boolean {
   if (href === '/') return pathname === '/';
   return pathname === href || pathname.startsWith(href + '/');
@@ -168,17 +169,13 @@ export function AppNav() {
       ? permitted.map((group) => ({
           labelKey: group.labelKey,
           icon: group.icon,
-          items: [...group.items].sort(
-            (a, b) => rankIn(hoist, a.href) - rankIn(hoist, b.href),
-          ),
+          items: [...group.items].sort((a, b) => rankIn(hoist, a.href) - rankIn(hoist, b.href)),
         }))
       : permitted;
 
   const visibleGroups = roleOrder
     ? [...withHoistedItems].sort(
-        (a, b) =>
-          rankIn(roleOrder.groups, a.labelKey) -
-          rankIn(roleOrder.groups, b.labelKey),
+        (a, b) => rankIn(roleOrder.groups, a.labelKey) - rankIn(roleOrder.groups, b.labelKey),
       )
     : withHoistedItems;
 
@@ -189,9 +186,7 @@ export function AppNav() {
     .filter((item) => matches(pathname, item.href))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
-  const activeGroupKey = visibleGroups.find((g) =>
-    g.items.some((i) => i.href === activeHref),
-  )?.labelKey;
+  const activeGroupKey = visibleGroups.find((g) => g.items.some((i) => i.href === activeHref))?.labelKey;
 
   /*
    * Open/closed state, read from an external store rather than held in state.
@@ -201,11 +196,7 @@ export function AppNav() {
    * is empty, so SSR and the first client render agree, and the default below
    * applies until the user has actually toggled something.
    */
-  const decisions = useSyncExternalStore(
-    subscribeNavGroups,
-    getNavGroupSnapshot,
-    getNavGroupServerSnapshot,
-  );
+  const decisions = useSyncExternalStore(subscribeNavGroups, getNavGroupSnapshot, getNavGroupServerSnapshot);
   /*
    * IS THE RAIL COLLAPSED (owner message 65 §3). Same mechanism, separate store — see
    * `./nav-rail-collapsed.ts` for why the boolean does not live inside the group record.
@@ -226,9 +217,7 @@ export function AppNav() {
         .map((group) => ({
           labelKey: group.labelKey,
           icon: group.icon,
-          items: group.items.filter((item) =>
-            foldedIncludes(t(item.labelKey), query),
-          ),
+          items: group.items.filter((item) => foldedIncludes(t(item.labelKey), query)),
         }))
         .filter((group) => group.items.length > 0)
     : visibleGroups;
@@ -404,26 +393,24 @@ export function AppNav() {
         search is usable at all.
       */}
       {collapsed ? null : (
-        <div style={navSearchWrapStyle} data-rail-search>
-          <TextInput
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') setQuery('');
-            }}
-            placeholder={t('navSearchPlaceholder')}
-            aria-label={t('navSearchLabel')}
-            style={navSearchInputStyle}
-          />
-          {searching ? (
-            <div style={navSearchStatusStyle} aria-live="polite">
-              {matchCount > 0
-                ? tPlural('navSearchMatches', matchCount)
-                : t('navSearchNoResults')}
-            </div>
-          ) : null}
-        </div>
+      <div style={navSearchWrapStyle} data-rail-search>
+        <TextInput
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setQuery('');
+          }}
+          placeholder={t('navSearchPlaceholder')}
+          aria-label={t('navSearchLabel')}
+          style={navSearchInputStyle}
+        />
+        {searching ? (
+          <div style={navSearchStatusStyle} aria-live="polite">
+            {matchCount > 0 ? tPlural('navSearchMatches', matchCount) : t('navSearchNoResults')}
+          </div>
+        ) : null}
+      </div>
       )}
 
       {/*
@@ -460,9 +447,9 @@ export function AppNav() {
         style={collapsed ? navScrollCollapsedStyle : navScrollStyle}
         data-nav-scroll
       >
-        {renderLink(HOME)}
+      {renderLink(HOME)}
 
-        {/*
+      {/*
         🔴 COLLAPSED, EVERY DESTINATION IS AN ICON IN ONE COLUMN — owner decision 199 ruling 2:
         «the collapsed rail works like VS Code».
 
@@ -482,13 +469,13 @@ export function AppNav() {
         both set by `renderLink` while collapsed — an expanded rail sets neither, because a label
         duplicating visible text is a second accessible name.
       */}
-        {collapsed
-          ? shownGroups.flatMap((group) =>
-              group.items.map((item) => renderLink(item, group.icon)),
-            )
-          : null}
+      {collapsed
+        ? shownGroups.flatMap((group) =>
+            group.items.map((item) => renderLink(item, group.icon)),
+          )
+        : null}
 
-        {/*
+      {/*
         🔴 A BUTTON AND A REGION, NOT `<details>` — owner message 65 §3 asks for the groups to
         OPEN rather than appear, and a `<details>` cannot animate: its content is `display: none`
         while closed and no transition runs on `display`. `app.styles.ts` carries the full account
@@ -500,81 +487,78 @@ export function AppNav() {
             genuinely works across Clients and Finance in one sitting;
           · a group with no recorded decision defaults to open when the current route is inside it.
       */}
-        {/*
+      {/*
         ⚠️ THE GROUPED DISCLOSURE IS THE OPEN RAIL'S SHAPE ONLY. While collapsed the flat column
         above is what renders, so this would be a second copy of all sixty links in the DOM —
         duplicate `href`s, duplicate accessible names, and `getByRole('link')` resolving to two
         elements in every spec that addresses one.
       */}
-        {collapsed
-          ? null
-          : shownGroups.map((group) => {
-              const open =
-                searching ||
-                (decisions[group.labelKey] ??
-                  group.labelKey === activeGroupKey);
-              const regionId = `nav-group-${group.labelKey}`;
-              const groupLabel = t(group.labelKey);
-              return (
-                <div key={group.labelKey} data-nav-group={group.labelKey}>
-                  <button
-                    type="button"
-                    /*
-                     * THE DISCLOSURE PATTERN, WRITTEN OUT. `<details>` inferred all three of these;
-                     * a button has to say them.
-                     */
-                    aria-expanded={open}
-                    aria-controls={regionId}
-                    /*
-                     * ⛔ NO `aria-label`, AND THE SUITE IS WHY.
-                     *
-                     * The first version named this control «{group} — show or hide its items». That is
-                     * redundant with `aria-expanded`, which is the attribute whose whole job is to say
-                     * open-or-closed — and it BROKE A TEST TWO SCREENS AWAY: `getByLabel` matches by
-                     * SUBSTRING, so `getByLabel('To')` on the audit trail's date field resolved to
-                     * three elements, because «Cus-TO-mer service» contains it. Eleven group buttons
-                     * and eleven regions suddenly answered to any short label query in the product.
-                     *
-                     * ⟶ The accessible name is the group's own visible text, which is exactly what
-                     *   `<summary>` gave it, and `aria-expanded` + `aria-controls` carry the rest.
-                     */
-                    /*
-                     * ⛔ A PRESS WHILE SEARCHING RECORDS NOTHING. `open` is driven by the query then,
-                     * and a toggle that came from the query is not user intent — recording it would
-                     * overwrite the reader's real preferences with search state. The old `onToggle`
-                     * had the same guard and for the same reason.
-                     */
-                    onClick={() => {
-                      if (!searching) setNavGroupOpen(group.labelKey, !open);
-                    }}
-                    disabled={searching}
-                    style={
-                      collapsed
-                        ? { ...navGroupButtonStyle, ...navLabelHiddenStyle }
-                        : navGroupButtonStyle
-                    }
-                    data-nav-group-toggle={group.labelKey}
-                  >
-                    <span>{groupLabel}</span>
-                    <Icon
-                      name="chevron"
-                      size={14}
-                      style={chevronStyle(open ? 90 : closedChevronDeg)}
-                    />
-                  </button>
-                  <div
-                    id={regionId}
-                    /*
-                     * ⛔ NO `role="group"` AND NO NAME. A named region here is a second place the group's
-                     * own word lives, and it answered `getByLabel` queries the same way the button did.
-                     * The disclosure pattern is complete without it: the button says `aria-expanded`
-                     * and points at this element with `aria-controls`.
-                     */
-                    style={open ? navGroupRegionOpenStyle : navGroupRegionStyle}
-                    data-nav-group-region={group.labelKey}
-                    data-open={open ? 'true' : 'false'}
-                  >
-                    {/*
+      {collapsed
+        ? null
+        : shownGroups.map((group) => {
+        const open = searching || (decisions[group.labelKey] ?? group.labelKey === activeGroupKey);
+        const regionId = `nav-group-${group.labelKey}`;
+        const groupLabel = t(group.labelKey);
+        return (
+          <div key={group.labelKey} data-nav-group={group.labelKey}>
+            <button
+              type="button"
+              /*
+               * THE DISCLOSURE PATTERN, WRITTEN OUT. `<details>` inferred all three of these;
+               * a button has to say them.
+               */
+              aria-expanded={open}
+              aria-controls={regionId}
+              /*
+               * ⛔ NO `aria-label`, AND THE SUITE IS WHY.
+               *
+               * The first version named this control «{group} — show or hide its items». That is
+               * redundant with `aria-expanded`, which is the attribute whose whole job is to say
+               * open-or-closed — and it BROKE A TEST TWO SCREENS AWAY: `getByLabel` matches by
+               * SUBSTRING, so `getByLabel('To')` on the audit trail's date field resolved to
+               * three elements, because «Cus-TO-mer service» contains it. Eleven group buttons
+               * and eleven regions suddenly answered to any short label query in the product.
+               *
+               * ⟶ The accessible name is the group's own visible text, which is exactly what
+               *   `<summary>` gave it, and `aria-expanded` + `aria-controls` carry the rest.
+               */
+              /*
+               * ⛔ A PRESS WHILE SEARCHING RECORDS NOTHING. `open` is driven by the query then,
+               * and a toggle that came from the query is not user intent — recording it would
+               * overwrite the reader's real preferences with search state. The old `onToggle`
+               * had the same guard and for the same reason.
+               */
+              onClick={() => {
+                if (!searching) setNavGroupOpen(group.labelKey, !open);
+              }}
+              disabled={searching}
+              style={
+                collapsed
+                  ? { ...navGroupButtonStyle, ...navLabelHiddenStyle }
+                  : navGroupButtonStyle
+              }
+              data-nav-group-toggle={group.labelKey}
+            >
+              <span>{groupLabel}</span>
+              <Icon
+                name="chevron"
+                size={14}
+                style={chevronStyle(open ? 90 : closedChevronDeg)}
+              />
+            </button>
+            <div
+              id={regionId}
+              /*
+               * ⛔ NO `role="group"` AND NO NAME. A named region here is a second place the group's
+               * own word lives, and it answered `getByLabel` queries the same way the button did.
+               * The disclosure pattern is complete without it: the button says `aria-expanded`
+               * and points at this element with `aria-controls`.
+               */
+              style={open ? navGroupRegionOpenStyle : navGroupRegionStyle}
+              data-nav-group-region={group.labelKey}
+              data-open={open ? 'true' : 'false'}
+            >
+              {/*
                 ⚠️ THE INNER WRAPPER IS WHAT MAKES `0fr` HIDE ANYTHING. A grid row of `0fr` gives
                 its child no height, and without `overflow: hidden` on something the child still
                 paints outside it.
@@ -584,16 +568,13 @@ export function AppNav() {
                 stops that — one attribute, and it takes the subtree out of the tab order and the
                 accessibility tree together.
               */}
-                    <div
-                      style={navGroupRegionInnerStyle}
-                      inert={!open ? true : undefined}
-                    >
-                      {group.items.map((item) => renderLink(item, group.icon))}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+              <div style={navGroupRegionInnerStyle} inert={!open ? true : undefined}>
+                {group.items.map((item) => renderLink(item, group.icon))}
+              </div>
+            </div>
+          </div>
+        );
+          })}
       </div>
 
       {/*
@@ -610,9 +591,9 @@ export function AppNav() {
         one route that can strand a user is a feature rather than a duplicate.
       */}
       <div style={railFootStyle} data-rail-foot>
-        <div style={sidebarFooterStyle}>{renderLink(SECURITY, 'lock')}</div>
+      <div style={sidebarFooterStyle}>{renderLink(SECURITY, 'lock')}</div>
 
-        {/*
+      {/*
         THE COLLAPSE CONTROL (owner message 65 §3), at the foot of the rail where the design
         system's own `.ws-rail-toggle` sits.
 
@@ -624,25 +605,22 @@ export function AppNav() {
         related content, and this one changes the width of the thing it is inside. The two names
         are the state.
       */}
-        <button
-          type="button"
-          onClick={() => setRailCollapsed(!collapsed)}
-          aria-label={railToggleLabel}
-          title={railToggleLabel}
-          style={railToggleStyle}
-          data-rail-toggle
-        >
-          <Icon
-            name="chevron"
-            size={16}
-            /* Points at the edge the rail will move toward. Mirrors with the language, the same
+      <button
+        type="button"
+        onClick={() => setRailCollapsed(!collapsed)}
+        aria-label={railToggleLabel}
+        title={railToggleLabel}
+        style={railToggleStyle}
+        data-rail-toggle
+      >
+        <Icon
+          name="chevron"
+          size={16}
+          /* Points at the edge the rail will move toward. Mirrors with the language, the same
              sign the group chevrons use. */
-            style={chevronStyle(
-              collapsed ? closedChevronDeg : closedChevronDeg + 180,
-              true,
-            )}
-          />
-          {/*
+          style={chevronStyle(collapsed ? closedChevronDeg : closedChevronDeg + 180, true)}
+        />
+        {/*
           🔴 THE WORDS ARE ON SCREEN NOW. The control had only a chevron, with «طيّ القائمة» in
           `aria-label` and `title` — so a sighted reader scanning the rail for it found nothing,
           which is what the walk reports. It fades with the rail exactly as a nav item's label
@@ -651,10 +629,10 @@ export function AppNav() {
           ⚠️ `aria-hidden` because the BUTTON already carries this text as its accessible name
           (`aria-label` above). Without it a screen reader would hear the name twice.
         */}
-          <span style={railToggleLabelStyle(collapsed)} aria-hidden="true">
-            {railToggleLabel}
-          </span>
-        </button>
+        <span style={railToggleLabelStyle(collapsed)} aria-hidden="true">
+          {railToggleLabel}
+        </span>
+      </button>
       </div>
     </nav>
   );

@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 794 |
-| distinct fields | 580 |
+| text controls on screens | 796 |
+| distinct fields | 581 |
 | decided `pick-list ✓` (done) | 196 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 382 |
+| decided `free text` | 383 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -43,6 +43,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `branchLineId` | pick-list ✓ | /regulatory-compliance | already a pick-list, fed from data |
 | `brokerKind` | pick-list ✓ | /provider-register-office | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `brokerageKind` | pick-list ✓ | /provider-register-office | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `c1CurAmount` | free text | components/finance/OtherCurrency | a figure or a number copied from the paper in the employee's hand: what the insurer's transfer says, the fee agreed with the customer, the amount of a manual override, and the insurer's own tax number. A closed set of any of them would be this product inventing it. |
 | `calHolidayEndReasonLabel` | free text | components/calendar/HolidayCalendars | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `calHolidayNameArLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `calHolidayNameEnLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |
@@ -442,9 +443,9 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m7ObOldRef` | free text | components/finance/OpeningBalancePanel | module 7 item 16: an old debt as the office's own books hold it: how much, its number there, and where it comes from. |
 | `m7ObReason` | free text | components/finance/OpeningBalancePanel | module 7 item 16: an old debt as the office's own books hold it: how much, its number there, and where it comes from. |
 | `m7PartyShare` | free text | components/policy/ContractFields | a figure or a number copied from the paper in the employee's hand: the amount on a cheque, on a payment or on the insurer's credit, the bank's own reference, and the share of a beneficiary as the customer gave it. A closed set of any of them would be this product inventing it. |
-| `m7PayCurrency` | pick-list ✓ | components/finance/ReceiptForm | already a pick-list, fed from data |
-| `m7PayRate` | free text | components/finance/ReceiptForm | a figure copied from the bank's own advice of this one payment: the amount of an instalment, the payment's reference, and the day's exchange rate. A closed set of any of them would be this product inventing the figure. |
-| `m7PayRateSource` | free text | components/finance/ReceiptForm | who published the exchange rate of that day, as the bank's paper names it. Asked of the owner as a question: no list of sources is held. |
+| `m7PayCurrency` | pick-list ✓ | components/finance/OtherCurrency | already a pick-list, fed from data |
+| `m7PayRate` | free text | components/finance/OtherCurrency | a figure copied from the bank's own advice of this one payment: the amount of an instalment, the payment's reference, and the day's exchange rate. A closed set of any of them would be this product inventing the figure. |
+| `m7PayRateSource` | free text | components/finance/OtherCurrency | who published the exchange rate of that day, as the bank's paper names it. Asked of the owner as a question: no list of sources is held. |
 | `m7PolicyGapLabel` | pick-list ✓ | /policies | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `m8MeansField` | pick-list ✓ | components/finance/MeansFields | already a pick-list, fed from data |
 | `m8MeansReference` | free text | components/trust-account/StatementsTab | a figure or a number copied from the paper in the employee's hand: the amount on a cheque, on a payment or on the insurer's credit, the bank's own reference, and the share of a beneficiary as the customer gave it. A closed set of any of them would be this product inventing it. |

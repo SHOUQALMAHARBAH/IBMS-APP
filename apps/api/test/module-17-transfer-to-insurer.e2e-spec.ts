@@ -825,6 +825,38 @@ describe('the office cancels the paper of a transfer (module 14, owner decision 
     expect(await differences()).toHaveLength(before);
   });
 
+  it('a premium the office carried and paid itself reaches its insurer as any transfer (owner decision 252/8)', async () => {
+    const reference = `${TAG}-OWN`;
+    const invoice = await office.invoice();
+    const at = `/unpaid-premiums/${invoice.instalments[0].id}`;
+    await office.done(`${at}/carrying`, {
+      way: 'OFFICE_DEBT',
+      occurredOn: jordanDay(),
+      declarationReason: 'تأخر العميل والشركة تطلب القسط',
+      declarationAcknowledged: true,
+    });
+    const { carried } = await office.done<{
+      carried: { payments: { id: string }[] };
+    }>(`${at}/insurer-payments`, { reason: 'تطلبه الشركة هذا الأسبوع' });
+    const payment = `/unpaid-premiums/insurer-payments/${carried.payments[0].id}`;
+    await office.done(
+      `${payment}/decision`,
+      { decision: 'APPROVED' },
+      office.manager,
+    );
+    await office.done(`${payment}/payment`, {
+      occurredOn: jordanDay(),
+      means: 'bank_transfer',
+      reference,
+    });
+    const shown = (await company()).items.find(
+      (t) => t.reference === reference,
+    );
+    expect(shown).toMatchObject({ total: '1180.000' });
+    // ⛔ Whose money it was is the office's own affair.
+    expect(JSON.stringify(shown)).not.toMatch(/OFFICE_DEBT|carried|receipt/i);
+  });
+
   it('one paid in dollars tells its insurer the dollars, beside the dinars it pays (owner decision 252/3)', async () => {
     const reference = `${TAG}-USD`;
     const invoice = await office.invoice();

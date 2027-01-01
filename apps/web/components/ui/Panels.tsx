@@ -86,14 +86,7 @@ export function FilterBar({
     >
       {children}
       {actions ? (
-        <div
-          style={{
-            justifySelf: 'end',
-            display: 'flex',
-            alignItems: 'end',
-            gap: 'var(--space-2)',
-          }}
-        >
+        <div style={{ justifySelf: 'end', display: 'flex', alignItems: 'end', gap: 'var(--space-2)' }}>
           {actions}
         </div>
       ) : null}
@@ -218,12 +211,8 @@ export function KeyValue({
     >
       {rows.map((row, index) => (
         <div key={index} style={{ display: 'contents' }}>
-          <dt style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-muted)' }}>
-            {row.term}
-          </dt>
-          <dd style={{ margin: 0, color: 'var(--ink-primary)', minWidth: 0 }}>
-            {row.value}
-          </dd>
+          <dt style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-muted)' }}>{row.term}</dt>
+          <dd style={{ margin: 0, color: 'var(--ink-primary)', minWidth: 0 }}>{row.value}</dd>
         </div>
       ))}
     </dl>
@@ -256,22 +245,10 @@ export function Note({
 } & DataAttributes) {
   const palette =
     tone === 'warning'
-      ? {
-          background: 'var(--warning-bg)',
-          border: 'var(--warning-border)',
-          color: 'var(--warning-ink)',
-        }
+      ? { background: 'var(--warning-bg)', border: 'var(--warning-border)', color: 'var(--warning-ink)' }
       : tone === 'neutral'
-        ? {
-            background: 'var(--surface-sunken)',
-            border: 'var(--border-default)',
-            color: 'var(--ink-secondary)',
-          }
-        : {
-            background: 'var(--info-bg)',
-            border: 'var(--info-border)',
-            color: 'var(--info-ink)',
-          };
+        ? { background: 'var(--surface-sunken)', border: 'var(--border-default)', color: 'var(--ink-secondary)' }
+        : { background: 'var(--info-bg)', border: 'var(--info-border)', color: 'var(--info-ink)' };
 
   return (
     <div
@@ -315,17 +292,7 @@ export function TimelineLog({
   style?: CSSProperties;
 } & DataAttributes) {
   return (
-    <ul
-      {...dataAttributes}
-      style={{
-        display: 'grid',
-        margin: 0,
-        padding: 0,
-        listStyle: 'none',
-        minWidth: 0,
-        ...style,
-      }}
-    >
+    <ul {...dataAttributes} style={{ display: 'grid', margin: 0, padding: 0, listStyle: 'none', minWidth: 0, ...style }}>
       {entries.map((entry, index) => (
         <li
           key={index}
@@ -334,32 +301,17 @@ export function TimelineLog({
             gridTemplateColumns: 'auto 1fr',
             gap: 'var(--space-3)',
             padding: 'var(--space-2) 0',
-            borderBottom:
-              index === entries.length - 1
-                ? 'none'
-                : '1px dashed var(--border-subtle)',
+            borderBottom: index === entries.length - 1 ? 'none' : '1px dashed var(--border-subtle)',
             minWidth: 0,
           }}
         >
-          <span
-            style={{
-              fontSize: 'var(--text-xs)',
-              color: 'var(--ink-muted)',
-              whiteSpace: 'nowrap',
-            }}
-          >
+          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', whiteSpace: 'nowrap' }}>
             {entry.when}
           </span>
           <span style={{ fontSize: 'var(--text-base)', minWidth: 0 }}>
             {entry.what}
             {entry.who ? (
-              <span
-                style={{
-                  display: 'block',
-                  fontSize: 'var(--text-xs)',
-                  color: 'var(--ink-muted)',
-                }}
-              >
+              <span style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>
                 {entry.who}
               </span>
             ) : null}

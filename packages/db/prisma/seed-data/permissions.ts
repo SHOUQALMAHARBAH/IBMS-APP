@@ -2039,6 +2039,22 @@ const complianceRisk: PermissionSeed[] = [
     roles: [ADMIN, MANAGER],
   },
   {
+    code: "carried-premium.pay.request",
+    module: "finance",
+    description:
+      "Ask for the office to pay the insurer, from its own money and never the trust account, a premium it carried for a customer, and record the payment with its day and reference after a second person approves. The customer still owes the premium.",
+    introducedAt: "2027-01-08",
+    roles: [FINANCE],
+  },
+  {
+    code: "carried-premium.pay.approve",
+    module: "finance",
+    description:
+      "Approve or refuse a request to pay the insurer a premium the office carried, from the office's own money. The payment is recorded only after the approval.",
+    introducedAt: "2027-01-08",
+    roles: [MANAGER],
+  },
+  {
     code: "partner-share.read",
     module: "finance",
     description:

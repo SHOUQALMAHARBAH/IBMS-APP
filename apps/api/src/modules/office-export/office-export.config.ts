@@ -234,6 +234,7 @@ export const COPIED_AREAS = {
     'ClaimMoney',
     'UncollectedDebtClosure',
     'VoucherCancellation',
+    'CarriedPremiumPayment',
     'LedgerAccount',
     'PostingRule',
     'LedgerYear',

@@ -83,8 +83,7 @@ export function ChooseCustomerFirst({
            * is nothing else to fill in — and a button that only repeats what the reader just did
            * is the extra click decision 195 ruling 2 keeps removing.
            */
-          if (next)
-            router.push(`${basePath}?customerId=${encodeURIComponent(next)}`);
+          if (next) router.push(`${basePath}?customerId=${encodeURIComponent(next)}`);
         }}
         label={t('crmCustomerPickerLabel')}
         required={false}

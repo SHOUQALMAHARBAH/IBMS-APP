@@ -48,8 +48,8 @@ export function PremiumsForOffice() {
     <>
       {data === null || data.length === 0 ? null : (
         <Card
-          title={t('m14oTitle')}
-          description={t('m14oIntro')}
+          title={t('c1cpOfficeTitle')}
+          description={t('c1cpOfficeIntro')}
           data-testid="premiums-for-office"
         >
           <div style={cfStackStyle}>
@@ -84,7 +84,7 @@ export function PremiumsForOffice() {
                 <p style={cfQuietStyle}>
                   <bdi>{insurerWord(row)}</bdi>
                   {' · '}
-                  {t('m14oTakenOn', {
+                  {t(row.paidByOffice ? 'c1cpPaidByOffice' : 'm14oTakenOn', {
                     التاريخ: formatDate(row.takenOn, language),
                   })}
                 </p>

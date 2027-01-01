@@ -21,10 +21,7 @@ import { Icon, type IconName } from './Icon';
  * node for the insurer channel, a shield for privacy — rather than icons chosen here. The flyer
  * draws them beside the same three headings.
  */
-const CHIPS: Array<{
-  key: 'authBrandChipAudit' | 'authBrandChipChannel' | 'authBrandChipPrivacy';
-  icon: IconName;
-}> = [
+const CHIPS: Array<{ key: 'authBrandChipAudit' | 'authBrandChipChannel' | 'authBrandChipPrivacy'; icon: IconName }> = [
   { key: 'authBrandChipAudit', icon: 'checklist' },
   { key: 'authBrandChipChannel', icon: 'network' },
   { key: 'authBrandChipPrivacy', icon: 'shield' },
@@ -97,11 +94,7 @@ export function BrandPitch() {
               color: 'var(--nav-ink)',
             }}
           >
-            <Icon
-              name={chip.icon}
-              size={12}
-              style={{ color: 'var(--accent)' }}
-            />
+            <Icon name={chip.icon} size={12} style={{ color: 'var(--accent)' }} />
             {t(chip.key)}
           </li>
         ))}

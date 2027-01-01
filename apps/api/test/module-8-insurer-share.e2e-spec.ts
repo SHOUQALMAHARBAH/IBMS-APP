@@ -364,6 +364,9 @@ describe('the tax and the fees are the insurer’s (left from module 7, item 1)'
      * old movement, and the tax and the fees did not. Written in one transaction, as the database
      * asks: what went of an instalment is what its remittances say.
      */
+    const receipt = await rawPrisma.receipt.findFirstOrThrow({
+      where: { instalmentId: only.id },
+    });
     const before = new Date(jordanDay());
     await rawPrisma.$transaction(async (tx) => {
       const paper = await tx.voucher.create({
@@ -384,6 +387,7 @@ describe('the tax and the fees are the insurer’s (left from module 7, item 1)'
         data: {
           organizationId: OFFICE,
           instalmentId: only.id,
+          receiptId: receipt.id,
           insurerId: insurerA,
           amount: '1000.000',
           premiumPart: '1000.000',

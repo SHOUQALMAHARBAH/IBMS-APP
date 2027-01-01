@@ -248,11 +248,7 @@ export function RoleCreateForm({
           <>
             {/* OWNER DECISION 171 — above the matrix, because granting by SCREEN is the
                 coarse decision and the matrix is where it is then adjusted. */}
-            <ScreenGrants
-              selected={codes}
-              onChange={setCodes}
-              instance="create"
-            />
+            <ScreenGrants selected={codes} onChange={setCodes} instance="create" />
             <PermissionMatrix
               catalogue={catalogue}
               selected={codes}
@@ -266,11 +262,7 @@ export function RoleCreateForm({
       {/* An explicit hook, for the same reason `data-create-name-en` above has one: the
           edit panel below carries a submit button too, and `base-style.spec.ts` reads
           this one's DISABLED state. */}
-      <button
-        type="submit"
-        data-create-role-submit
-        disabled={busy || nameProblem !== null}
-      >
+      <button type="submit" data-create-role-submit disabled={busy || nameProblem !== null}>
         {busy ? t('roleCreating') : t('roleCreateButton')}
       </button>
     </form>

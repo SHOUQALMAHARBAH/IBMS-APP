@@ -887,22 +887,23 @@ model Organization {
   customerFees              CustomerFee[]
 
   // MODULE 14
-  voucherCancellations  VoucherCancellation[]
+  voucherCancellations   VoucherCancellation[]
+  carriedPremiumPayments CarriedPremiumPayment[]
   // MODULE 14
-  ledgerAccounts        LedgerAccount[]
-  postingRules          PostingRule[]
-  ledgerYears           LedgerYear[]
-  ledgerPeriodEvents    LedgerPeriodEvent[]
-  journalRequests       JournalRequest[]
-  journalRequestLines   JournalRequestLine[]
-  journalCounters       JournalCounter[]
-  journalLines          JournalLine[]
-  journalEntries        JournalEntry[]
-  requiredCapital       RequiredCapital[]
-  partnerBrokers        PartnerBroker[]
-  commissionSplits      CommissionSplit[]
-  partnerShareMovements PartnerShareMovement[]
-  partnerPayments       PartnerPayment[]
+  ledgerAccounts         LedgerAccount[]
+  postingRules           PostingRule[]
+  ledgerYears            LedgerYear[]
+  ledgerPeriodEvents     LedgerPeriodEvent[]
+  journalRequests        JournalRequest[]
+  journalRequestLines    JournalRequestLine[]
+  journalCounters        JournalCounter[]
+  journalLines           JournalLine[]
+  journalEntries         JournalEntry[]
+  requiredCapital        RequiredCapital[]
+  partnerBrokers         PartnerBroker[]
+  commissionSplits       CommissionSplit[]
+  partnerShareMovements  PartnerShareMovement[]
+  partnerPayments        PartnerPayment[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -4556,9 +4557,10 @@ model Voucher {
 
   // MODULE 14 (owner decision 250)
   /// The day two people cancelled it. It keeps its number, and an opposite movement stands beside its own.
-  cancelledOn    DateTime?             @db.Date
-  cancellations  VoucherCancellation[]
-  partnerPayment PartnerPayment?
+  cancelledOn           DateTime?              @db.Date
+  cancellations         VoucherCancellation[]
+  partnerPayment        PartnerPayment?
+  carriedPremiumPayment CarriedPremiumPayment?
 
   @@unique([organizationId, book, series, year, number])
   @@index([organizationId, occurredOn])
@@ -4886,10 +4888,43 @@ model UnpaidPremiumCarriedByOffice {
   recordedByUserId String
   recordedAt       DateTime                @default(now())
 
+  /// What the office paid the insurer of it out of its own money, standing now (owner decision 252/8).
+  paidToInsurer Decimal                 @default(0) @db.Decimal(18, 3)
+  payments      CarriedPremiumPayment[]
+
   // MODULE 9
   commissionSetOffs CommissionSettlementLine[]
 
   @@index([organizationId])
+}
+
+/// OWNER DECISION 252/8 — THE OFFICE PAYS THE INSURER A PREMIUM IT CARRIED, out of its own money and never the
+/// trust account. One person asks, another approves (the twenty-third maker/checker pair), and the payment is
+/// recorded with its day and its reference on a numbered paper. ⛔ The customer still owes the premium.
+model CarriedPremiumPayment {
+  id                String                       @id @default(uuid())
+  organizationId    String                       @default(dbgenerated())
+  organization      Organization                 @relation(fields: [organizationId], references: [id])
+  carriedId         String
+  carried           UnpaidPremiumCarriedByOffice @relation(fields: [carriedId], references: [id], onDelete: Restrict)
+  /// What was asked for. What is paid is never more.
+  amount            Decimal                      @db.Decimal(18, 3)
+  reason            String
+  requestedByUserId String
+  requestedAt       DateTime                     @default(now())
+  decision          DebtClosureDecision?
+  decisionReason    String?
+  decidedByUserId   String?
+  decidedAt         DateTime?
+  combinedDutyActId String?
+  combinedDutyAct   CombinedDutyAct?             @relation("CarriedPremiumPaymentCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
+  /// The paper it was paid on, once.
+  voucherId         String?                      @unique
+  voucher           Voucher?                     @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, requestedAt(sort: Desc)])
+  @@index([carriedId])
+  @@index([combinedDutyActId])
 }
 
 /// ITEM 9 — ART. 15/ح. The customer did not pay and the office told the insurer: the day and the paper.
@@ -11662,9 +11697,10 @@ model CombinedDutyAct {
   debtClosures    UncollectedDebtClosure[] @relation("UncollectedDebtClosureCombinedDuty")
   dpiaSignatures  DpiaSignature[]          @relation("DpiaSignatureCombinedDuty")
 
-  voucherCancellations VoucherCancellation[] @relation("VoucherCancellationCombinedDuty")
+  voucherCancellations   VoucherCancellation[]   @relation("VoucherCancellationCombinedDuty")
+  carriedPremiumPayments CarriedPremiumPayment[] @relation("CarriedPremiumPaymentCombinedDuty")
   // MODULE 14
-  journalRequests      JournalRequest[]      @relation("JournalRequestCombinedDuty")
+  journalRequests        JournalRequest[]        @relation("JournalRequestCombinedDuty")
 
   @@index([organizationId, actedAt(sort: Desc)])
   @@index([entity, entityId])

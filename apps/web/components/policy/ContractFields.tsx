@@ -19,14 +19,7 @@ import {
   type PeopleForm,
   type PersonRow,
 } from '../../lib/policy/policy-issuance-form';
-import {
-  Button,
-  Field,
-  FormCell,
-  FormSection,
-  TextArea,
-  TextInput,
-} from '../ui';
+import { Button, Field, FormCell, FormSection, TextArea, TextInput } from '../ui';
 import { DateField } from '../ui/DateField';
 import { Select } from '../ui/Select';
 import {
@@ -121,8 +114,7 @@ export function ContractContentFields({
   onChange: (next: ContractForm) => void;
 }) {
   const { t } = useLanguage();
-  const set = (patch: Partial<ContractForm>) =>
-    onChange({ ...value, ...patch });
+  const set = (patch: Partial<ContractForm>) => onChange({ ...value, ...patch });
   return (
     <FormSection
       title={t('m7ContentHeading')}

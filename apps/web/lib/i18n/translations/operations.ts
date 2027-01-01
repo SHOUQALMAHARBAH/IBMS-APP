@@ -1104,7 +1104,7 @@ export const OPERATIONS = {
     roleNoRoles: 'لا توجد أدوار بعد.',
     dutySegHeading: 'عمليات تحتاج شخصين مختلفين',
     dutySegIntro:
-      'إحدى وعشرون عملية في هذا النظام لا يمكن أن ينفّذها شخص واحد: من يسجّل الإجراء لا يمكن أن يكون من يعتمده. هذه قائمة بها، ومعها ما إذا كان مكتبك يملك شخصاً ثانياً لكل منها اليوم.',
+      'اثنتان وعشرون عملية في هذا النظام لا يمكن أن ينفّذها شخص واحد: من يسجّل الإجراء لا يمكن أن يكون من يعتمده. هذه قائمة بها، ومعها ما إذا كان مكتبك يملك شخصاً ثانياً لكل منها اليوم.',
     /*
      * 🔴 HER WORD, GIVEN 6 DECEMBER 2026 — the qualifier for the dual-control table's THIRD
      * needs-assessment row (decision 193 ruling 1's reviewer/approver pair).

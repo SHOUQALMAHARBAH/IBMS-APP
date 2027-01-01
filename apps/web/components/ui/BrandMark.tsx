@@ -61,13 +61,7 @@ export function BrandMark({
         strokeDasharray="250 52"
         transform="rotate(-60 60 60)"
       />
-      <circle
-        className="waseet-mark-point"
-        cx="60"
-        cy="12"
-        r="7"
-        fill="var(--accent)"
-      />
+      <circle className="waseet-mark-point" cx="60" cy="12" r="7" fill="var(--accent)" />
       <path
         className="waseet-mark-spoke"
         d="M60 60 L60 45 M60 60 L46.6 68.3 M60 60 L73.4 68.3"
@@ -102,13 +96,7 @@ export function BrandMark({
         stroke="currentColor"
         strokeWidth="4"
       />
-      <circle
-        className="waseet-mark-hub"
-        cx="60"
-        cy="60"
-        r="11"
-        fill="var(--accent)"
-      />
+      <circle className="waseet-mark-hub" cx="60" cy="60" r="11" fill="var(--accent)" />
     </svg>
   );
 }
@@ -151,15 +139,7 @@ export function BrandLockup({
   style?: CSSProperties;
 }) {
   return (
-    <span
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 'var(--space-3)',
-        minWidth: 0,
-        ...style,
-      }}
-    >
+    <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minWidth: 0, ...style }}>
       <BrandMark size={size} animate={animate} />
       <span style={{ lineHeight: 1.2, minWidth: 0 }}>
         <strong

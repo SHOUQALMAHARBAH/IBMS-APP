@@ -3,10 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { formatDate } from '../../lib/i18n/format';
-import {
-  currentPrivacyNotice,
-  type PrivacyNotice,
-} from '../../lib/pdpl/privacy-notice-api';
+import { currentPrivacyNotice, type PrivacyNotice } from '../../lib/pdpl/privacy-notice-api';
 import { actionErrorText } from '../../lib/i18n/action-error';
 
 // Notices (backlog Part D §5.1) — "bilingual, version-controlled text
@@ -24,9 +21,7 @@ interface Props {
 
 export function PrivacyNoticeDisplay({ touchpoint, canRead }: Props) {
   const { t, language } = useLanguage();
-  const [notice, setNotice] = useState<PrivacyNotice | null | undefined>(
-    undefined,
-  );
+  const [notice, setNotice] = useState<PrivacyNotice | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -35,7 +30,9 @@ export function PrivacyNoticeDisplay({ touchpoint, canRead }: Props) {
       setError(null);
     } catch (err) {
       setNotice(null);
-      setError(actionErrorText(err, t, 'pnLoadError'));
+      setError(
+        actionErrorText(err, t, 'pnLoadError'),
+      );
     }
   }, [touchpoint, t]);
 
@@ -58,9 +55,7 @@ export function PrivacyNoticeDisplay({ touchpoint, canRead }: Props) {
         fontSize: '0.85rem',
       }}
     >
-      <h3 style={{ margin: '0 0 0.35rem', fontSize: '0.95rem' }}>
-        {t('pnHeading')}
-      </h3>
+      <h3 style={{ margin: '0 0 0.35rem', fontSize: '0.95rem' }}>{t('pnHeading')}</h3>
       {error ? (
         <p role="alert" style={{ color: 'var(--danger-ink)' }}>
           {error}
@@ -68,9 +63,7 @@ export function PrivacyNoticeDisplay({ touchpoint, canRead }: Props) {
       ) : notice === undefined ? (
         <p style={{ color: 'var(--ink-secondary)' }}>{t('consLoading')}</p>
       ) : notice === null ? (
-        <p style={{ color: 'var(--ink-secondary)' }}>
-          {t('pnNoneForTouchpoint')}
-        </p>
+        <p style={{ color: 'var(--ink-secondary)' }}>{t('pnNoneForTouchpoint')}</p>
       ) : (
         <details>
           <summary>

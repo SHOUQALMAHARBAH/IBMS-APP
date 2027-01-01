@@ -10,16 +10,7 @@ import {
   type ApplicationState,
   type InsuranceApplication,
 } from '../../lib/rfq/module-6-api';
-import {
-  Badge,
-  Button,
-  Field,
-  Note,
-  Select,
-  SidePanel,
-  TextArea,
-  TextInput,
-} from '../ui';
+import { Badge, Button, Field, Note, Select, SidePanel, TextArea, TextInput } from '../ui';
 import { ActForm } from '../ui/ActForm';
 import { DateField } from '../ui/DateField';
 import { ApplicationCorrections } from './ApplicationCorrections';
@@ -124,10 +115,7 @@ export function ApplicationStanding({
             })}
       </p>
       {application.state === 'BEFORE_THE_LAW' ? (
-        <Note
-          tone="info"
-          data-testid={`application-before-law-${application.id}`}
-        >
+        <Note tone="info" data-testid={`application-before-law-${application.id}`}>
           {application.lawAppliesFrom
             ? t('m6AppBeforeLawExplain', {
                 التاريخ: formatDate(application.lawAppliesFrom, language),
@@ -144,18 +132,10 @@ export function ApplicationStanding({
         </Note>
       ) : null}
       {late ? (
-        <Note
-          tone="warning"
-          data-testid={`application-late-refusal-${application.id}`}
-        >
-          {t(
-            late.inWriting
-              ? 'm6AppLateRefusalWritten'
-              : 'm6AppUnwrittenRefusal',
-            {
-              التاريخ: formatDate(late.respondedOn, language),
-            },
-          )}
+        <Note tone="warning" data-testid={`application-late-refusal-${application.id}`}>
+          {t(late.inWriting ? 'm6AppLateRefusalWritten' : 'm6AppUnwrittenRefusal', {
+            التاريخ: formatDate(late.respondedOn, language),
+          })}
         </Note>
       ) : null}
       {canManage ? (

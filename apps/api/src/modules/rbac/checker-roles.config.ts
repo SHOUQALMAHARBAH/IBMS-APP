@@ -119,6 +119,8 @@ export const CHECKER_PERMISSIONS: readonly string[] = [
   // MODULE 14 — the answer to a request to cancel a paper of money.
   'ledger.entry.approve',
   'voucher.cancel.approve',
+  // OWNER DECISION 252/8 — the answer to a request to pay a carried premium.
+  'carried-premium.pay.approve',
 ];
 
 /** One role being granted, with what it actually grants. The caller resolves the

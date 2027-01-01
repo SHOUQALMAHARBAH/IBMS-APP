@@ -29,18 +29,22 @@ import {
 import type { OpportunityWithContext } from '../../lib/opportunity/opportunity-api';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { rfqBadgeStyle } from '../rfq/rfq.styles';
+import { quoteChainCardStyle, quoteFieldStyle } from '../quotation/quotation.styles';
 import {
-  quoteChainCardStyle,
-  quoteFieldStyle,
-} from '../quotation/quotation.styles';
-import { DiscardControl, DiscardedNotice } from '../ui/DiscardControl';
+  DiscardControl,
+  DiscardedNotice,
+} from '../ui/DiscardControl';
 import { insurerDisplayName, lineDisplayName } from '../../lib/i18n/names';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { paperFileName } from '../../lib/documents/paper-file-name';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/i18n/format';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { actionErrorText } from '../../lib/i18n/action-error';
-import { ActForm, Button, DateInput } from '../../components/ui';
+import {
+  ActForm,
+  Button,
+  DateInput,
+} from '../../components/ui';
 import { Select } from '../ui/Select';
 import { PaperOpen } from '../paper/PaperOpen';
 import { isFileStored } from '../../lib/paper/paper-api';
@@ -110,7 +114,9 @@ export function PolicySection({
       setLoadError(null);
     } catch (err) {
       setPolicy(null);
-      setLoadError(actionErrorText(err, t, 'policyLoadError'));
+      setLoadError(
+        actionErrorText(err, t, 'policyLoadError'),
+      );
     }
   }, [opportunity.id, t]);
 
@@ -138,7 +144,9 @@ export function PolicySection({
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setFormError(actionErrorText(err, t, 'policyScheduleDownloadError'));
+      setFormError(
+        actionErrorText(err, t, 'policyScheduleDownloadError'),
+      );
     }
   }
 
@@ -159,7 +167,9 @@ export function PolicySection({
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setFormError(actionErrorText(err, t, 'policyCertificateDownloadError'));
+      setFormError(
+        actionErrorText(err, t, 'policyCertificateDownloadError'),
+      );
     }
   }
 
@@ -170,7 +180,9 @@ export function PolicySection({
       await fn();
       await load();
     } catch (err) {
-      setFormError(actionErrorText(err, t, 'policyActionError'));
+      setFormError(
+        actionErrorText(err, t, 'policyActionError'),
+      );
     } finally {
       setBusy(false);
     }
@@ -230,9 +242,7 @@ export function PolicySection({
             submitTestId="policy-place"
           >
             <div style={quoteFieldStyle}>
-              <label htmlFor="pol-inception">
-                {t('policyInceptionDateLabel')}
-              </label>
+              <label htmlFor="pol-inception">{t('policyInceptionDateLabel')}</label>
               <DateInput
                 id="pol-inception"
                 name="inceptionDate"
@@ -251,9 +261,7 @@ export function PolicySection({
             </div>
           </ActForm>
         ) : (
-          <p style={{ color: 'var(--ink-secondary)', marginTop: '1rem' }}>
-            {t('policyNoneYet')}
-          </p>
+          <p style={{ color: 'var(--ink-secondary)', marginTop: '1rem' }}>{t('policyNoneYet')}</p>
         )
       ) : (
         <div style={{ ...quoteChainCardStyle, marginTop: '1rem' }}>
@@ -266,11 +274,7 @@ export function PolicySection({
             }}
           >
             <strong>
-              <bdi>
-                {policy.insurer
-                  ? insurerDisplayName(policy.insurer, language)
-                  : policy.insurerId}
-              </bdi>
+              <bdi>{policy.insurer ? insurerDisplayName(policy.insurer, language) : policy.insurerId}</bdi>
             </strong>
             <span style={rfqBadgeStyle}>
               {policy.discard
@@ -286,9 +290,7 @@ export function PolicySection({
             // PLACEMENT_CONFIRMED is the only pre-issuance status a policy has. Once the insurer has issued
             // it the document exists in the world, and the correction path is an endorsement or a
             // cancellation.
-            discardable={
-              !policy.discard && policy.status === 'PLACEMENT_CONFIRMED'
-            }
+            discardable={!policy.discard && policy.status === 'PLACEMENT_CONFIRMED'}
             onDiscarded={load}
           />
           <p style={{ margin: '0.4rem 0' }}>
@@ -307,48 +309,30 @@ export function PolicySection({
               under table ج says so — so it lives in the JSX and never inside a key. */}
           <p style={{ margin: '0.4rem 0' }}>
             {t('policySectionRequestedPremium', {
-              amount: formatMoney(
-                policy.requestedPremium,
-                language,
-                policy.currency,
-              ),
+              amount: formatMoney(policy.requestedPremium, language, policy.currency),
             })}
             {policy.issuedPremium
               ? ` · ${t('policySectionIssuedPremium', {
-                  amount: formatMoney(
-                    policy.issuedPremium,
-                    language,
-                    policy.currency,
-                  ),
+                  amount: formatMoney(policy.issuedPremium, language, policy.currency),
                 })}` +
                 (policy.premiumVariance
                   ? ` ${t('policySectionPremiumVariance', {
-                      amount: formatMoney(
-                        policy.premiumVariance,
-                        language,
-                        policy.currency,
-                      ),
+                      amount: formatMoney(policy.premiumVariance, language, policy.currency),
                     })}`
                   : '')
               : ''}
           </p>
           <p style={{ opacity: 0.7, fontSize: '0.85rem', margin: '0.4rem 0' }}>
             {t('policySectionInception', {
-              date: policy.inceptionDate
-                ? formatDate(policy.inceptionDate, language)
-                : '—',
+              date: policy.inceptionDate ? formatDate(policy.inceptionDate, language) : '—',
             })}
             {' · '}
             {t('policySectionExpiry', {
-              date: policy.expiryDate
-                ? formatDate(policy.expiryDate, language)
-                : '—',
+              date: policy.expiryDate ? formatDate(policy.expiryDate, language) : '—',
             })}
           </p>
 
-          {policy.status === 'PLACEMENT_CONFIRMED' &&
-          canIssue &&
-          !policy.discard ? (
+          {policy.status === 'PLACEMENT_CONFIRMED' && canIssue && !policy.discard ? (
             <Button
               variant="primary"
               onClick={() => setIssuing(true)}
@@ -360,16 +344,11 @@ export function PolicySection({
 
           {policy.schedules.length > 0 ? (
             <div style={{ marginTop: '0.8rem' }}>
-              <p style={{ fontWeight: 600 }}>
-                {t('policyCoverageScheduleHeading')}
-              </p>
+              <p style={{ fontWeight: 600 }}>{t('policyCoverageScheduleHeading')}</p>
               {/* DECISION 157 table ب rows ٢-٣, ٢-٤, ٢-٥ and DECISION 153 §٢ row ٦.
                   The « – » range separator and the « · » part separator both stay. */}
               {policy.schedules.map((s) => (
-                <div
-                  key={s.id}
-                  style={{ fontSize: '0.9rem', margin: '0.3rem 0' }}
-                >
+                <div key={s.id} style={{ fontSize: '0.9rem', margin: '0.3rem 0' }}>
                   {t('policySectionScheduleEffective', {
                     date: formatDate(s.effectiveFrom, language),
                   })}
@@ -435,23 +414,17 @@ export function PolicySection({
                   marginTop: '0.4rem',
                   marginInlineStart: '0.5rem',
                 }}
-              >
-                {t('policyDownloadCertificate')}
-              </button>
+              >{t('policyDownloadCertificate')}</button>
             </div>
           ) : null}
 
           {policy.documents.length > 0 ? (
             <div style={{ marginTop: '0.8rem' }}>
-              <p style={{ fontWeight: 600 }}>
-                {t('policyElectronicFileHeading')}
-              </p>
+              <p style={{ fontWeight: 600 }}>{t('policyElectronicFileHeading')}</p>
               <ul style={{ margin: '0.3rem 0' }}>
                 {policy.documents.map((d) => (
                   <li key={d.id} style={{ fontSize: '0.9rem' }}>
-                    {t(ENUM_LABEL.DocumentCategory[d.category])} ·{' '}
-                    {t(ENUM_LABEL.DataClassification[d.classification])} ·{' '}
-                    <bdi>{d.fileName}</bdi> (v{d.versionNumber}){' '}
+                    {t(ENUM_LABEL.DocumentCategory[d.category])} · {t(ENUM_LABEL.DataClassification[d.classification])} · <bdi>{d.fileName}</bdi> (v{d.versionNumber}){' '}
                     {canOpenPapers || !isFileStored(d) ? (
                       <PaperOpen
                         doc={d}
@@ -471,10 +444,7 @@ export function PolicySection({
               labels={documentRowLabels(attachDocs, t)}
               onValidSubmit={() =>
                 void run(async () => {
-                  await attachPolicyDocuments(
-                    policy.id,
-                    filedPapers(attachDocs),
-                  );
+                  await attachPolicyDocuments(policy.id, filedPapers(attachDocs));
                   setAttachDocs([emptyDocRow()]);
                 })
               }
@@ -483,9 +453,7 @@ export function PolicySection({
               style={{ marginTop: '0.8rem' }}
               submitTestId="policy-attach-docs"
             >
-              <p style={{ fontWeight: 600 }}>
-                {t('policyAttachDocumentHeading')}
-              </p>
+              <p style={{ fontWeight: 600 }}>{t('policyAttachDocumentHeading')}</p>
               <DocumentRowsEditor
                 rows={attachDocs}
                 setRows={setAttachDocs}
@@ -525,15 +493,7 @@ export function PolicySection({
                 testId="policy-check-result"
               />
               {policy.checking.discrepancyLoggedAsPiRiskEvent ? (
-                <p
-                  style={{
-                    margin: '0.3rem 0',
-                    fontSize: '0.85rem',
-                    opacity: 0.75,
-                  }}
-                >
-                  {t('policyPiRiskEventLogged')}
-                </p>
+                <p style={{ margin: '0.3rem 0', fontSize: '0.85rem', opacity: 0.75 }}>{t('policyPiRiskEventLogged')}</p>
               ) : null}
               {/* Part 4 step 5 — the four-eyes check on a policy is exactly the place a reader must
                   be able to see that there were not four eyes. Shared renderer, so this sentence
@@ -542,13 +502,7 @@ export function PolicySection({
                 act={policy.checking.combinedDutyAct}
                 testId="combined-duty-policy-checking"
               />
-              <p
-                style={{
-                  margin: '0.3rem 0 0',
-                  fontSize: '0.8rem',
-                  color: 'var(--ink-secondary)',
-                }}
-              >
+              <p style={{ margin: '0.3rem 0 0', fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
                 {/* OWNER DECISION 153 §٢ row ٧ as amended by DECISION 157 table أ: the
                     EMPLOYEE'S NAME and the date, in one sentence. ⛔ `checkedByUserId` is not
                     rendered — 153 §٦ criterion 4 — and the name comes from the wire, resolved
@@ -592,10 +546,7 @@ export function PolicySection({
                 {' · '}
                 {policy.delivery.receiptAcknowledgedAt
                   ? t('policySectionReceiptAcknowledged', {
-                      date: formatDate(
-                        policy.delivery.receiptAcknowledgedAt,
-                        language,
-                      ),
+                      date: formatDate(policy.delivery.receiptAcknowledgedAt, language),
                     })
                   : t('policyAwaitingAcknowledgement')}
               </p>
@@ -610,9 +561,7 @@ export function PolicySection({
                       onOpportunityChanged();
                     })
                   }
-                >
-                  {t('policyAcknowledgeReceiptButton')}
-                </button>
+                >{t('policyAcknowledgeReceiptButton')}</button>
               ) : null}
             </div>
           ) : null}
@@ -654,9 +603,7 @@ export function PolicySection({
                 </Select>
               </div>
               <div style={quoteFieldStyle}>
-                <label htmlFor="del-recipient">
-                  {t('policyDeliveryRecipientLabel')}
-                </label>
+                <label htmlFor="del-recipient">{t('policyDeliveryRecipientLabel')}</label>
                 <input
                   id="del-recipient"
                   name="recipient"

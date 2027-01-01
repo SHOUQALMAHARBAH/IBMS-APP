@@ -305,8 +305,10 @@ export function ComplaintRegisterFacts({
       ) : null}
     </section>
   );
-} /** The card stands apart from the acknowledgement button under it. */
+}/** The card stands apart from the acknowledgement button under it. */
 const registerCardStyle = {
   ...cfCardStyle,
   marginBlockEnd: 'var(--space-3)',
 };
+
+

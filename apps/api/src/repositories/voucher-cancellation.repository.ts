@@ -206,7 +206,7 @@ export class VoucherCancellationRepository {
 const PAPER_INCLUDE = {
   movements: true,
   receipts: { where: STANDING_RECEIPT },
-  remittances: { select: { instalmentId: true } },
+  remittances: { select: { instalmentId: true, receiptId: true } },
   cheques: { select: { id: true } },
   statementMatches: { select: { id: true } },
   claimMoneyIn: true,
@@ -259,6 +259,15 @@ async function whyNot(
   if (paper.cheques.length > 0) return 'went_by_a_cheque';
   if (paper.nonBank) return 'used_his_balance';
 
+  for (const went of paper.remittances) {
+    if (went.receiptId !== null) continue;
+    // The office paid this premium itself, and the customer's money for it went to the office since.
+    const n = await tx.invoiceInstalment.findUniqueOrThrow({
+      where: { id: went.instalmentId },
+      select: { moneyMovements: { where: TAKEN_TO_OFFICE } },
+    });
+    if (!isZeroMoney(takenToOfficeOf(n))) return 'followed_by_a_transfer';
+  }
   for (const receipt of paper.receipts) {
     const why = await whyNotTheReceipt(
       tx,

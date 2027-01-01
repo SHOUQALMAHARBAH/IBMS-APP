@@ -15,16 +15,8 @@ import {
   reviewNeedsAssessment,
   type NeedsAssessment,
 } from '../../lib/needs-assessment/needs-assessment-api';
-import {
-  buttonStyle,
-  errorStyle,
-  inputStyle,
-  labelStyle,
-} from '../auth/auth-form.styles';
-import {
-  reviewActionsStyle,
-  reviewPanelStyle,
-} from './needs-assessment.styles';
+import { buttonStyle, errorStyle, inputStyle, labelStyle } from '../auth/auth-form.styles';
+import { reviewActionsStyle, reviewPanelStyle } from './needs-assessment.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
 
 interface NeedsAssessmentReviewPanelProps {
@@ -64,7 +56,9 @@ export function NeedsAssessmentReviewPanel({
       onChanged(await fn());
       setReason('');
     } catch (err) {
-      setError(actionErrorText(err, t, 'nadActionError'));
+      setError(
+        actionErrorText(err, t, 'nadActionError'),
+      );
     } finally {
       setBusy(null);
     }
@@ -112,9 +106,7 @@ export function NeedsAssessmentReviewPanel({
             }
           >
             {/* DECISION 157 table ب row ٢-١١. */}
-            {busy === 'review'
-              ? t('nadRecording')
-              : t('naReviewMarkReviewedButton')}
+            {busy === 'review' ? t('nadRecording') : t('naReviewMarkReviewedButton')}
           </button>
         ) : null}
         {assessment.status === 'REVIEWED' ? (
@@ -134,16 +126,12 @@ export function NeedsAssessmentReviewPanel({
               )
             }
           >
-            {busy === 'approve'
-              ? t('nadApproving')
-              : t('kycQueueApproveButton')}
+            {busy === 'approve' ? t('nadApproving') : t('kycQueueApproveButton')}
           </button>
         ) : null}
       </div>
 
-      <label htmlFor="na-review-reason" style={labelStyle}>
-        {t('nadReviewReasonLabel')}
-      </label>
+      <label htmlFor="na-review-reason" style={labelStyle}>{t('nadReviewReasonLabel')}</label>
       <input
         id="na-review-reason"
         value={reason}
@@ -163,9 +151,7 @@ export function NeedsAssessmentReviewPanel({
           }
         >
           {/* DECISION 157 table ج row ٩-أ. */}
-          {busy === 'return'
-            ? t('nadReturning')
-            : t('naReviewReturnForChangesButton')}
+          {busy === 'return' ? t('nadReturning') : t('naReviewReturnForChangesButton')}
         </button>
         <button
           type="button"

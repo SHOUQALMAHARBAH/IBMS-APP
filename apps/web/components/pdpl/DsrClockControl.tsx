@@ -61,9 +61,7 @@ export function DsrClockControl({
   const canPause = hasPermission(user, 'sla.timer.pause');
 
   const [open, setOpen] = useState(false);
-  const [clock, setClock] = useState<DataSubjectRequest['slaClock'] | null>(
-    null,
-  );
+  const [clock, setClock] = useState<DataSubjectRequest['slaClock'] | null>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -126,11 +124,7 @@ export function DsrClockControl({
       <strong style={{ fontSize: '0.85rem' }}>{t('dsrClockHeading')}</strong>
 
       {error && (
-        <p
-          role="alert"
-          style={errorStyle}
-          data-testid={`dsr-clock-error-${requestId}`}
-        >
+        <p role="alert" style={errorStyle} data-testid={`dsr-clock-error-${requestId}`}>
           {error}
         </p>
       )}
@@ -138,7 +132,7 @@ export function DsrClockControl({
       {clock != null && (
         <p style={muted} data-testid={`dsr-clock-state-${requestId}`}>
           {/* The COUNTS, not a word. A request whose clock is two-of-four stopped is not
-           * "paused", and saying so would be the reassuring lie. */}
+            * "paused", and saying so would be the reassuring lie. */}
           {t('dsrClockCounts', {
             paused: String(clock.paused),
             open: String(clock.open),

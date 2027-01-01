@@ -21,14 +21,12 @@
  *   one keystroke. One Escape closes the list; a second, with the list shut, closes the panel.
  */
 export function claimEscape(event: KeyboardEvent): void {
-  (event as KeyboardEvent & { ibmsEscapeClaimed?: boolean }).ibmsEscapeClaimed =
-    true;
+  (event as KeyboardEvent & { ibmsEscapeClaimed?: boolean }).ibmsEscapeClaimed = true;
 }
 
 /** Whether a control inside this surface has already acted on this Escape. */
 export function escapeWasClaimed(event: KeyboardEvent): boolean {
   return (
-    (event as KeyboardEvent & { ibmsEscapeClaimed?: boolean })
-      .ibmsEscapeClaimed === true
+    (event as KeyboardEvent & { ibmsEscapeClaimed?: boolean }).ibmsEscapeClaimed === true
   );
 }

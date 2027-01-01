@@ -666,7 +666,7 @@ export function printChequeNotice(id: string): Promise<Blob> {
 
 // ---------------------------------------------------------------- what a customer did not pay (items 2, 9, 10, 15)
 
-export type UnpaidState = 'owed' | 'waiting' | 'closed';
+export type UnpaidState = 'owed' | 'carried' | 'waiting' | 'closed';
 
 export interface DebtClosure {
   id: string;
@@ -680,6 +680,28 @@ export interface DebtClosure {
   decidedByName: string | null;
   decidedAt: string | null;
   combinedDutyAct: CombinedDutyActOnRecord | null;
+}
+/** Owner decision 252/8 — one request to pay a carried premium, from the asking to its voucher. */
+export interface CarriedPayment {
+  id: string;
+  amount: string;
+  reason: string;
+  requestedByUserId: string;
+  requestedByName: string | null;
+  requestedAt: string;
+  decision: 'APPROVED' | 'REFUSED' | null;
+  decisionReason: string | null;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  combinedDutyAct: CombinedDutyActOnRecord | null;
+  paid: {
+    voucherId: string;
+    voucherNumber: string;
+    amount: string;
+    paidOn: string;
+    reference: string | null;
+    cancelledOn: string | null;
+  } | null;
 }
 export interface UnpaidPremium {
   instalmentId: string;
@@ -728,6 +750,10 @@ export interface UnpaidPremium {
     amount: string;
     occurredOn: string;
     recordedByName: string | null;
+    /** What the office may still pay the insurer of it out of its own money. */
+    payable: string;
+    paidToInsurer: string;
+    payments: CarriedPayment[];
   } | null;
   closedUncollectedAt: string | null;
   closures: DebtClosure[];
@@ -793,6 +819,34 @@ export function decideDebtClosure(
   },
 ): Promise<UnpaidPremium> {
   return apiPost(`/unpaid-premiums/closures/${at(closureId)}/decision`, input);
+}
+
+// ---------------------------------------------------------------- a carried premium the office pays (252/8)
+
+export function askToPayCarried(
+  instalmentId: string,
+  reason: string,
+): Promise<UnpaidPremium> {
+  return apiPost(`/unpaid-premiums/${at(instalmentId)}/insurer-payments`, {
+    reason,
+  });
+}
+export function decideCarriedPayment(
+  id: string,
+  input: Parameters<typeof decideDebtClosure>[1],
+): Promise<UnpaidPremium> {
+  return apiPost(`/unpaid-premiums/insurer-payments/${at(id)}/decision`, input);
+}
+export function payCarriedPremium(
+  id: string,
+  input: {
+    occurredOn: string;
+    means: string;
+    reference: string;
+    meansParty?: string;
+  },
+): Promise<UnpaidPremium> {
+  return apiPost(`/unpaid-premiums/insurer-payments/${at(id)}/payment`, input);
 }
 
 // ---------------------------------------------------------------- claim money (item 12)

@@ -205,6 +205,19 @@ export const MAKER_CHECKER_REGISTRY = [
     source: 'owner decision 250',
   },
   {
+    // OWNER DECISION 252/8 — the office pays the insurer a premium it carried, by two people.
+    entityType: 'CarriedPremiumPayment',
+    pairLabel: 'requestedByUserId / decidedByUserId',
+    modelProperty: 'carriedPremiumPayment',
+    makerField: 'requestedByUserId',
+    checkerField: 'decidedByUserId',
+    dbCheckConstraint: 'CarriedPremiumPayment_maker_checker_distinct',
+    makerPermission: 'carried-premium.pay.request',
+    checkerPermission: 'carried-premium.pay.approve',
+    dormant: false,
+    source: 'owner decision 252/8',
+  },
+  {
     // MODULE 14 item 4 — an entry a person writes, or a reversal he asks for, is approved by another.
     entityType: 'JournalRequest',
     pairLabel: 'requestedByUserId / decidedByUserId',

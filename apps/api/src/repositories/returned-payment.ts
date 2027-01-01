@@ -128,6 +128,14 @@ async function undoWhatItPaid(
             remittedTax: { decrement: went.taxPart },
             remittedFees: { decrement: went.feesPart },
             remittedAt: null,
+            // No receipt stands behind what the office paid out of its own money (owner decision 252/8).
+            ...(went.receiptId === null
+              ? {
+                  carriedByOffice: {
+                    update: { paidToInsurer: { decrement: went.amount } },
+                  },
+                }
+              : {}),
           },
         });
       }

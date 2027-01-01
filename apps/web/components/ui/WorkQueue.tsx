@@ -142,9 +142,7 @@ export interface QueueRecord {
  */
 export function sortByUrgency(rows: readonly QueueRow[]): QueueRow[] {
   const fraction = (r: QueueRow): number =>
-    r.limit && r.limit > 0 && r.elapsed !== undefined
-      ? r.elapsed / r.limit
-      : -1;
+    r.limit && r.limit > 0 && r.elapsed !== undefined ? r.elapsed / r.limit : -1;
   return [...rows].sort((a, b) => {
     const d = fraction(b) - fraction(a);
     return d !== 0 ? d : a.id.localeCompare(b.id);
@@ -185,26 +183,15 @@ export function WorkQueue({
   ...dataAttributes
 }: WorkQueueProps) {
   return (
-    <ul
-      aria-label={label}
-      style={style ? { ...queueList, ...style } : queueList}
-      {...dataAttributes}
-    >
+    <ul aria-label={label} style={style ? { ...queueList, ...style } : queueList} {...dataAttributes}>
       {rows.map((row, i) => {
         const tone = row.tone ?? 'normal';
-        const hasBar =
-          row.limit !== undefined && row.limit > 0 && row.elapsed !== undefined;
+        const hasBar = row.limit !== undefined && row.limit > 0 && row.elapsed !== undefined;
         /* ⚠️ The element is chosen once, by the row's own `href`. See the prop's note. */
         const Tag = row.href === null ? 'div' : 'a';
         // Clamped: an overdue row is at the end of its bar, not past it.
         const pct = hasBar
-          ? Math.min(
-              100,
-              Math.max(
-                0,
-                ((row.elapsed as number) / (row.limit as number)) * 100,
-              ),
-            )
+          ? Math.min(100, Math.max(0, ((row.elapsed as number) / (row.limit as number)) * 100))
           : 0;
         return (
           <li key={row.id} style={queueItem}>
@@ -259,11 +246,7 @@ export function WorkQueue({
 
                 {hasBar ? (
                   <>
-                    <span
-                      aria-hidden="true"
-                      data-queue-bar={row.id}
-                      style={queueTrack}
-                    >
+                    <span aria-hidden="true" data-queue-bar={row.id} style={queueTrack}>
                       <span style={queueFill(pct, tone)} />
                     </span>
                     {/* ⛔ THE BAR IS NOT THE ONLY STATEMENT OF THE FIGURE. A proportion drawn as
@@ -308,7 +291,10 @@ export function WorkQueue({
                 data-queue-records={row.id}
                 style={queueRecords}
                 onToggle={(event) => {
-                  if (event.currentTarget.open && row.records === undefined) {
+                  if (
+                    event.currentTarget.open &&
+                    row.records === undefined
+                  ) {
                     onRequestRecords(row.id);
                   }
                 }}

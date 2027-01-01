@@ -6,6 +6,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
+import type { MoneyMovement } from '@ibms/db';
 import type { PaymentChannel } from '@ibms/db';
 import type { UndonePaper } from '../../repositories/returned-payment';
 import {
@@ -62,7 +63,13 @@ import {
 } from './finance.config';
 import { movedMoney, type MovedMoney } from './instalments';
 import { OtherCurrencyService } from './other-currency.service';
-import { isClosedShort, paidDirectOf, remittedOf } from './insurer-share';
+import {
+  goesAsItCame,
+  isClosedShort,
+  paidDirectOf,
+  remittedOf,
+} from './insurer-share';
+import { owedSince } from '../../repositories/waiting-for-insurer';
 
 /** What one transfer to an insurer wrote. */
 export interface InsurerTransferView {
@@ -113,6 +120,8 @@ export interface PremiumForOfficeView {
   insurerNameAr: string | null;
   /** The day the insurer took it off the commission. */
   takenOn: string;
+  /** The office paid the insurer itself; else the insurer took it off the commission. */
+  paidByOffice: boolean;
   amount: string;
   reconciled: boolean;
 }
@@ -131,9 +140,9 @@ function isUniqueViolation(err: unknown): boolean {
   );
 }
 
-/** The day the insurer's share of it became due: collected whole, or closed with a part of it paid. */
+/** The day the insurer's share of it became due: collected whole, closed with a part of it paid, or its last part came. */
 function collectedOrClosed(n: InstalmentToRemit): Date {
-  return n.collectedAt ?? n.closedUncollectedAt ?? n.receipts[0].receivedAt;
+  return owedSince(n) ?? n.receipts[0].receivedAt;
 }
 
 /** One instalment of an invoice as the cycle reads it. */
@@ -683,6 +692,23 @@ export class CollectionService {
     }
   }
 
+  /** The office paid a carried premium itself (owner decision 252/8): its audit rows, and its insurer is shown it
+   * as any transfer. ⛔ The customer owes it still, so the invoice stands where it stood. */
+  async afterPaidByOffice(
+    movement: MoneyMovement,
+    actor: AuthenticatedUser,
+  ): Promise<void> {
+    await this.safeAudit({
+      userId: actor.id,
+      action: 'CREATE',
+      entityType: 'MoneyMovement',
+      entityId: movement.id,
+      customerId: movement.customerId ?? undefined,
+      afterValue: moneyMovementAuditSnapshot(movement),
+    });
+    await this.afterTransfer?.(actor.organizationId);
+  }
+
   /** The premiums the insurer took off the commission and the customer paid afterwards (decision 250). */
   async premiumsForOffice(): Promise<PremiumForOfficeView[]> {
     return (await this.premiumsToOffice.waiting()).map((n) => {
@@ -700,8 +726,10 @@ export class CollectionService {
         insurerName: row.insurerName,
         insurerNameAr: row.insurerNameAr,
         takenOn: n.carriedByOffice!.occurredOn.toISOString().slice(0, 10),
+        /** True where the office paid the insurer itself; else the insurer took it off the commission. */
+        paidByOffice: n.carriedByOffice!.way === 'OFFICE_DEBT',
         amount: formatMoney(sharesOf(n).owed),
-        reconciled: n.reconciledAt !== null || isClosedShort(n),
+        reconciled: n.reconciledAt !== null || goesAsItCame(n),
       };
     });
   }
@@ -1116,6 +1144,13 @@ export class CollectionService {
             `${at} has no recorded collection — collect and reconcile it before remitting.`,
           ),
         );
+      case 'went_to_the_office':
+        return new UnprocessableEntityException(
+          refusal(
+            'REMITTANCE_MONEY_WENT_TO_THE_OFFICE',
+            `${at}: what the customer paid was taken to the office's own money, so the insurer is paid out of that.`,
+          ),
+        );
       case 'not_collected_in_full':
         return new UnprocessableEntityException(
           refusal(
@@ -1183,7 +1218,7 @@ export class CollectionService {
         collectedAt: collectedOrClosed(n).toISOString(),
         /** Two people closed the rest of it uncollected: what stands here is what he did pay. */
         closedShort: isClosedShort(n),
-        reconciled: n.reconciledAt !== null || isClosedShort(n),
+        reconciled: n.reconciledAt !== null || goesAsItCame(n),
         deadline: deadlines.get(n.id) ?? NO_DEADLINE,
         insurerShare: insurerShareView(n.invoice.insurerShareRule, n),
         partlyRemitted: compareMoney(remittedOf(n).total, '0') > 0,

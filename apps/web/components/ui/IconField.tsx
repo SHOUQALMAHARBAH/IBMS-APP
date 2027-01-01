@@ -72,10 +72,7 @@ export function IconField({
       className={className}
       style={{ display: 'grid', gap: 'var(--space-1)', minWidth: 0, ...style }}
     >
-      <label
-        htmlFor={id}
-        style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-secondary)' }}
-      >
+      <label htmlFor={id} style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-secondary)' }}>
         {label}
       </label>
       <span
@@ -105,8 +102,7 @@ export function IconField({
           background: 'var(--surface-card)',
           minHeight: '3rem',
           padding: '0 var(--space-3)',
-          transition:
-            'border-color var(--transition-base), background var(--transition-base)',
+          transition: 'border-color var(--transition-base), background var(--transition-base)',
           minWidth: 0,
         }}
       >
@@ -130,9 +126,7 @@ export function IconField({
         />
       </span>
       {hint ? (
-        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>
-          {hint}
-        </span>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>{hint}</span>
       ) : null}
       {/* `FieldError` and not a local paragraph: it carries `role="alert"`, which is the
           difference between a sentence a screen reader announces and one it does not. */}

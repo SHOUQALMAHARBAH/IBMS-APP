@@ -176,9 +176,8 @@ export function Stepper({
          * ⟶ A skipped stage is not IN the path, so it does not take a number and does not
          *   advance the count. The first stage a reader can actually walk is 1.
          */
-        const ordinal = steps
-          .slice(0, i + 1)
-          .filter((x) => x.state !== 'skipped').length;
+        const ordinal =
+          steps.slice(0, i + 1).filter((x) => x.state !== 'skipped').length;
         const inner: ReactNode = (
           <>
             {/* The join to the NEXT step, drawn from this one's node outward. */}
@@ -194,9 +193,7 @@ export function Stepper({
               <span
                 aria-hidden="true"
                 style={stepJoin(!isFilter && step.state === 'done')}
-                data-join={
-                  !isFilter && step.state === 'done' ? 'done' : 'pending'
-                }
+                data-join={!isFilter && step.state === 'done' ? 'done' : 'pending'}
               />
             )}
             <span style={stepNode(step.state)} data-node={step.state}>
@@ -284,22 +281,13 @@ export function Stepper({
                 {inner}
               </button>
             ) : step.href ? (
-              <a
-                href={step.href}
-                style={stepLink}
-                data-testid={step.testId}
-                aria-current={current}
-              >
+              <a href={step.href} style={stepLink} data-testid={step.testId} aria-current={current}>
                 {inner}
               </a>
             ) : (
               /* ⛔ NOT A CONTROL. Owner decision 182 ruling 6, applied to a path: a stage this
                  reader cannot open is plain text, so they never press it and get refused. */
-              <span
-                style={stepCell}
-                data-testid={step.testId}
-                aria-current={current}
-              >
+              <span style={stepCell} data-testid={step.testId} aria-current={current}>
                 {inner}
               </span>
             )}
