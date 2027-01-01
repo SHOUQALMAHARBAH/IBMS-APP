@@ -199,6 +199,7 @@ test.describe.serial('closing stage 1, the rounds and the access', () => {
       nationalId: `9${STAMP}`,
       position: 'موظف مبيعات',
       departmentId,
+      hireDate: officeDay(0),
     });
     await signInLive(page, 'admin');
     await throughTheRail(page, '/access-requests');
