@@ -414,9 +414,9 @@ test.describe('live — module 11: what was left from module 16', () => {
     await signInLive(page, 'admin');
     await throughTheRail(page, '/settings/roles');
     const table = page.locator('[data-duty-segregation]');
-    // Eighteen until module 8 added the debt closed uncollected.
-    await expect(table).toContainText('تسع عشرة عملية');
-    await expect(table.locator('[data-duty-row]')).toHaveCount(19);
+    // Nineteen until module 14 added the cancellation of a voucher and an entry written by hand.
+    await expect(table).toContainText('إحدى وعشرون عملية');
+    await expect(table.locator('[data-duty-row]')).toHaveCount(21);
     await expectNone(
       table.locator('[data-permission-name="claim.settle.second-approve"]'),
       table,

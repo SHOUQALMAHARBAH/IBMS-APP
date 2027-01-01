@@ -317,11 +317,12 @@ export const WORKFLOW_TRANSITIONS: {
   Invoice: {
     // CANCELLED only while nothing was collected — `InvoiceService.cancel` re-asserts it in the write.
     INVOICED: ['COLLECTED', 'CANCELLED'],
-    COLLECTED: ['RECONCILED', 'EXCEPTION_RAISED'],
-    RECONCILED: ['REMITTED', 'EXCEPTION_RAISED'],
+    // Back to INVOICED only when the paper of a receipt is cancelled (`CollectionService.afterUndone`).
+    COLLECTED: ['RECONCILED', 'EXCEPTION_RAISED', 'INVOICED'],
+    RECONCILED: ['REMITTED', 'EXCEPTION_RAISED', 'INVOICED'],
     EXCEPTION_RAISED: ['EXCEPTION_RESOLVED'],
-    EXCEPTION_RESOLVED: ['RECONCILED', 'REMITTED'],
-    // Back only when the cheque a remittance went by is returned (`CollectionService.afterReturnedCheque`).
+    EXCEPTION_RESOLVED: ['RECONCILED', 'REMITTED', 'INVOICED'],
+    // Back only when what went out came back: a returned cheque or a cancelled paper (the same method).
     REMITTED: ['RECONCILED'],
     CANCELLED: [],
   },

@@ -83,6 +83,8 @@ function personOf(
 }
 
 test.describe('live — module 12: training, Central Bank correspondence, the next-day report', () => {
+  // The person who uses it is in Jordan: at midnight there, the year on the screen is the new one.
+  test.use({ timezoneId: 'Asia/Amman' });
   test.beforeAll(async () => {
     const reason = await liveStackReason();
     test.skip(reason !== null, `live stack not available: ${reason}`);

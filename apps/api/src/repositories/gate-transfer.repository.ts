@@ -19,6 +19,8 @@ const LINE_SELECT = {
   insuranceLineNameEn: true,
   instalmentNumber: true,
   instalmentCount: true,
+  ofEndorsement: true,
+  endorsementNumber: true,
   premium: true,
   taxes: true,
   fees: true,
@@ -39,7 +41,7 @@ const TRANSFER_SELECT = {
   total: true,
   sentAt: true,
   state: true,
-  cameBack: { select: { returnedOn: true } },
+  cameBack: { select: { returnedOn: true, paperCancelled: true } },
   lines: {
     orderBy: [{ policyNumber: 'asc' }, { instalmentNumber: 'asc' }],
     select: LINE_SELECT,
@@ -100,6 +102,8 @@ export class GateTransferRepository {
         SELECT v."id" FROM "Voucher" v JOIN "Insurer" i ON i."id" = v."insurerId"
          WHERE v."book" = 'PAYMENT' AND v."purpose" = 'INSURER_TRANSFER' AND NOT v."writtenForOldMovement"
            AND v."reference" IS NOT NULL AND i."insuranceCompanyId" IS NOT NULL
+           -- Cancelled before its insurer was shown it: nothing was sent, and nothing is told.
+           AND v."cancelledOn" IS NULL
            AND NOT EXISTS (SELECT 1 FROM "GateTransfer" t WHERE t."officeVoucherId" = v."id")
          ORDER BY v."createdAt" LIMIT 200`;
       return rows.map((r) => r.id);
@@ -134,6 +138,7 @@ export class GateTransferRepository {
                   invoice: {
                     select: {
                       _count: { select: { instalments: true } },
+                      endorsementId: true,
                       openingBalance: { select: { oldReference: true } },
                       policy: {
                         select: {
@@ -174,9 +179,22 @@ export class GateTransferRepository {
         },
         select: { id: true },
       });
+      const endorsementIds = parts.flatMap(
+        (r) => r.instalment.invoice.endorsementId ?? [],
+      );
+      const numbers = new Map(
+        (endorsementIds.length === 0
+          ? []
+          : await tx.gateChange.findMany({
+              where: { officeEndorsementId: { in: endorsementIds } },
+              select: { officeEndorsementId: true, endorsementNumber: true },
+            })
+        ).map((c) => [c.officeEndorsementId, c.endorsementNumber]),
+      );
       await tx.gateTransferLine.createMany({
         data: parts.map(({ instalment, ...part }) => {
-          const { policy, openingBalance, _count } = instalment.invoice;
+          const { policy, openingBalance, endorsementId, _count } =
+            instalment.invoice;
           const line =
             policy?.officeInsuranceLine ??
             policy?.insuranceLine_managed ??
@@ -191,6 +209,11 @@ export class GateTransferRepository {
             insuranceLineNameEn: line?.nameEn ?? policy?.insuranceLine ?? null,
             instalmentNumber: instalment.sequence,
             instalmentCount: _count.instalments,
+            ofEndorsement: endorsementId !== null,
+            endorsementNumber:
+              endorsementId === null
+                ? null
+                : (numbers.get(endorsementId) ?? null),
             premium: part.premiumPart,
             taxes: part.taxPart,
             fees: part.feesPart,
@@ -202,7 +225,8 @@ export class GateTransferRepository {
     });
   }
 
-  /** The office's transfers whose money the bank gave back, and whose insurer was not told yet. */
+  /** The office's transfers whose money came back (the bank returned the cheque, or the paper was cancelled),
+   * and whose insurer was not told yet. */
   async returnsToSend() {
     return this.transaction(
       (tx) => tx.$queryRaw<
@@ -211,11 +235,14 @@ export class GateTransferRepository {
           officeOrganizationId: string;
           companyOrganizationId: string;
           returnedOn: Date;
+          paperCancelled: boolean;
         }[]
       >`
         SELECT t."id" AS "gateTransferId", t."officeOrganizationId", t."companyOrganizationId",
-               max(r."remittedAt"::date) AS "returnedOn"
+               max(r."remittedAt"::date) AS "returnedOn",
+               bool_or(v."cancelledOn" IS NOT NULL) AS "paperCancelled"
           FROM "GateTransfer" t JOIN "Remittance" r ON r."voucherId" = t."officeVoucherId"
+          JOIN "Voucher" v ON v."id" = t."officeVoucherId"
          WHERE r."returnsRemittanceId" IS NOT NULL
            AND NOT EXISTS (SELECT 1 FROM "GateTransferReturn" x WHERE x."gateTransferId" = t."id")
          GROUP BY 1, 2, 3 LIMIT 200`,
@@ -364,7 +391,9 @@ export class GateTransferRepository {
   }
 
   /** In the company's context: the lines of transfers that came back and still stand as its receipts. */
-  async linesReceivedAndReturned(): Promise<string[]> {
+  async linesReceivedAndReturned(): Promise<
+    { id: string; paperCancelled: boolean }[]
+  > {
     const rows = await this.db.companyReceipt.findMany({
       where: { withdrawnAt: null, gateTransferLineId: { not: null } },
       select: { gateTransferLineId: true },
@@ -374,9 +403,17 @@ export class GateTransferRepository {
         id: { in: rows.flatMap((r) => r.gateTransferLineId ?? []) },
         gateTransfer: { cameBack: { isNot: null } },
       },
-      select: { id: true },
+      select: {
+        id: true,
+        gateTransfer: {
+          select: { cameBack: { select: { paperCancelled: true } } },
+        },
+      },
     });
-    return lines.map((l) => l.id);
+    return lines.map((l) => ({
+      id: l.id,
+      paperCancelled: l.gateTransfer.cameBack?.paperCancelled ?? false,
+    }));
   }
 
   // ── the answer lands in the office ───────────────────────────────────────────────────────
@@ -410,8 +447,15 @@ export class GateTransferRepository {
       if (count === 0 || answer.kind !== 'DIFFERS') return;
       const paper = await tx.voucher.findUniqueOrThrow({
         where: { id: answer.gateTransfer.officeVoucherId },
-        select: { id: true, insurerId: true, recordedByUserId: true },
+        select: {
+          id: true,
+          insurerId: true,
+          recordedByUserId: true,
+          cancelledOn: true,
+        },
       });
+      // The office cancelled the paper meanwhile: what it paid is owed again, and there is nothing to compare.
+      if (paper.cancelledOn !== null) return;
       await writeDifference(tx, {
         kind: 'INSURER_SAYS_IT_DIFFERS',
         theirAmount: answer.arrivedAmount ?? new Prisma.Decimal(0),

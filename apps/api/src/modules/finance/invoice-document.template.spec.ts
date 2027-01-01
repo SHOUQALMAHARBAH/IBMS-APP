@@ -68,6 +68,20 @@ describe('buildInvoiceHtml', () => {
     expect(html.indexOf('dir="rtl"')).toBeLessThan(html.indexOf('dir="ltr"'));
   });
 
+  it('an endorsement’s invoice says what it is for; the policy’s own says nothing of it (decision 250)', () => {
+    const raised = {
+      ...BASE_DATA,
+      endorsement: { effectiveFrom: new Date('2026-12-20T00:00:00Z') },
+    };
+    expect(buildInvoiceHtml(raised, 'AR')).toContain(
+      'ملحق زاد المبلغ، ساري من ',
+    );
+    expect(buildInvoiceHtml(raised, 'EN')).toContain(
+      'Endorsement that raised the amount, effective ',
+    );
+    expect(buildInvoiceHtml(BASE_DATA, 'DUAL')).not.toMatch(/ملحق|Endorsement/);
+  });
+
   it('prints the invoice number, in the language of the paper (module 7 item 4)', () => {
     expect(buildInvoiceHtml(BASE_DATA, 'AR')).toContain('عام 2026/14');
     expect(buildInvoiceHtml(BASE_DATA, 'EN')).toContain('General 2026/14');

@@ -99,6 +99,9 @@ DB_FLOORS = {
     ("ClaimResponsibleChange", "reason"),
     # DECISION 231, 2026-12-27 — why a closed claim was opened again. The same shape again.
     ("ClaimReopening", "reason"),
+    # MODULE 14 item 4 -- what a hand-written entry is for, or why one is reversed: written by a person,
+    # kept for good, the declaration reason exactly.
+    ("JournalRequest", "description"),
     # MODULE 15 item 3, 2026-12-28 — why a customer is NOT screened. A person's written reason for
     # leaving an act undone, kept on a row nothing rewrites: the declaration reason exactly.
     ("CustomerScreeningNotDoneReason", "reason"),
@@ -116,6 +119,7 @@ DB_FLOORS = {
     ("CustomerReturn", "reason"),
     ("BackupDeletionRequest", "reason"),
     ("UncollectedDebtClosure", "reason"),
+    ("VoucherCancellation", "reason"),
     # MODULE 11 item 13 — why somebody takes a copy of the whole office's data. The same shape: a
     # person's written reason for an act, kept on a row nothing rewrites.
     ("OfficeDataExport", "reason"),

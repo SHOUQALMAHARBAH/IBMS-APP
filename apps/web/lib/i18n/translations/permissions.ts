@@ -310,7 +310,7 @@ export const PERMISSIONS = {
       'يقرأ تعديلات الوثائق وفرق القسط وارتجاع العمولة المرتبط به وحالة اعتماد الاسترداد وجدول التغطية بنسخه',
     'perm:feedback.log': 'يسجّل ملاحظة أو رأي عميل، دون أن تكون شكوى',
     'perm:financial-report.view':
-      'أكشف شاشة في النظام. تُظهر العمولة المكتسبة والضريبة والمرتجَع والصافي والمقبوض والمستحق — ولكل شركة تأمين على حدة — مع أعمار ديون العملاء وما يُستحق لكل شركة ونتيجة الدفتر بكل نوع تأمين. إن كانت شاشة واحدة تستحق أضيق منح فهي هذه',
+      'أكشف شاشة في النظام. تُظهر العمولة المحسوبة وضريبتها والمردود منها والعمولة بعد المردود والمقبوضة وغير المقبوضة — ولكل شركة تأمين على حدة — مع أعمار ديون العملاء وما يُستحق لكل شركة ونتيجة الدفتر بكل نوع تأمين. إن كانت شاشة واحدة تستحق أضيق منح فهي هذه',
     'perm:incident.classification.co-sign':
       'يوقّع ثانياً على تصنيف حادثة بأنها جوهرية، بوصفه الإدارة العليا. الطرف المستقل — ولا يجوز أن يكون هو من صنّفها',
     'perm:incident.classify':
@@ -394,6 +394,22 @@ export const PERMISSIONS = {
       'يسجّل حاملُها شيكاً استلمه المكتب أو كتبه، وكلّ خطوة عليه: إيداعه وتحصيله وإعادته، أو تسليمه وصرفه.',
     'perm:claim-money.record':
       'يسجّل حاملُها طريق مال المطالبة: من شركة التأمين إلى العميل مباشرة، أو عبر المكتب مع يوم استلامه ويوم تسليمه للعميل.',
+    'perm:voucher.cancel.request':
+      'يطلب حاملُها إلغاء سند بسبب مكتوب، ويوافق عليه شخص آخر أو يرفضه. ويبقى السند ورقمه في السجلّ.',
+    'perm:voucher.cancel.approve':
+      'يوافق حاملُها على إلغاء سند أو يرفضه. وبالموافقة تُكتب حركة معاكسة، ويعود ما سدّده السند ديناً.',
+    'perm:ledger.read':
+      'الاطلاع على الدفتر المحاسبي: القيود، ودليل الحسابات، وما بقي بلا حساب، وميزان المراجعة وقائمة الدخل والميزانية العمومية، وكشف حساب كل شركة تأمين، وتنزيلها.',
+    'perm:ledger.accounts.manage':
+      'كتابة دليل حسابات المكتب أو استيراده من إكسل، وتحديد الحسابين لكل نوع حركة، وتسجيل السنة المالية وأساس إيراد العمولة فيها.',
+    'perm:ledger.entry.prepare':
+      'طلب قيد يدوي، مثل الإيجار والرواتب، أو طلب عكس قيد مع سببه. لا يُقيَّد شيء حتى يوافق شخص آخر.',
+    'perm:ledger.entry.approve':
+      'الموافقة على قيد يدوي أو على عكس قيد، أو رفضه مع السبب.',
+    'perm:ledger.period.close':
+      'إقفال الشهر بعد انتهائه، وإقفال السنة المالية ونقل نتيجتها إلى حقوق الملكية، وتسجيل رأس المال المطلوب من المكتب.',
+    'perm:ledger.period.reopen':
+      'فتح آخر شهر مقفل من جديد مع كتابة السبب. وإن كان آخر شهور سنة مالية، فُتحت السنة معه.',
     'perm:uncollected-debt.close.request':
       'يطلب حاملُها إقفال دين لن يُحصَّل بسبب مكتوب، ويوافق عليه شخص آخر أو يرفضه.',
     'perm:uncollected-debt.close.approve':
@@ -1048,6 +1064,22 @@ export const PERMISSIONS = {
       'Record a cheque received or written, and every step of it: deposited, collected, returned, handed over, cashed.',
     'perm:claim-money.record':
       'Record which way the money of a claim went: from the insurer to the customer directly, or through the office, with the day it was received and the day it was handed over.',
+    'perm:voucher.cancel.request':
+      'Ask for a receipt or payment voucher to be cancelled, with a written reason. Another person answers, and the voucher keeps its number.',
+    'perm:voucher.cancel.approve':
+      'Approve or refuse cancelling a voucher. An approval writes the opposite movement, and what the voucher had settled is owed again.',
+    'perm:ledger.read':
+      'See the double-entry ledger: its entries, the chart of accounts, what waits for an account, the trial balance, the income statement, the balance sheet and the statement of each insurer, and download them.',
+    'perm:ledger.accounts.manage':
+      'Write the office chart of accounts or bring it from Excel, name the two accounts of each kind of movement, and declare a financial year with the basis of its commission income.',
+    'perm:ledger.entry.prepare':
+      'Ask for a manual entry, such as rent or salaries, or for an entry to be reversed, with the reason. Nothing is posted until another person approves.',
+    'perm:ledger.entry.approve':
+      'Approve or refuse a manual entry or the reversal of an entry, with a reason for a refusal.',
+    'perm:ledger.period.close':
+      'Close a month once it has ended, close a financial year and move its result to equity, and record the capital required of the office.',
+    'perm:ledger.period.reopen':
+      'Reopen the last closed month with a written reason. If it was the last month of a financial year, the year reopens with it.',
     'perm:uncollected-debt.close.request':
       'Ask for a debt nobody will collect to be closed, with a written reason. Another person answers.',
     'perm:uncollected-debt.close.approve':

@@ -47,6 +47,20 @@ export interface AccrualFacts {
   instalments: readonly AccrualInstalment[];
   /** In the order they were recorded. */
   reductions: readonly AccrualReduction[];
+  /** MODULE 14 (decision 250) — what endorsements added, each on its own invoice. */
+  increases?: readonly AccrualIncrease[];
+  /** The insurer had paid the policy's own commission before there was a ledger. */
+  paidBeforeLedger?: boolean;
+}
+
+/** A premium an endorsement added, billed on an invoice of its own with instalments of its own. */
+export interface AccrualIncrease {
+  commission: MoneyInput;
+  tax: MoneyInput;
+  premium: MoneyInput;
+  instalments: readonly AccrualInstalment[];
+  /** How many of the reductions were recorded before it. */
+  after: number;
 }
 
 export interface LedgerLine {
@@ -86,23 +100,88 @@ export function shareOf(
   return quantizeMoney(toMoney(whole).mul(toMoney(part)).div(toMoney(all)));
 }
 
-/** What the commission comes to on the premium really kept, after each reduction in turn. */
-export function commissionKept(
-  whole: MoneyInput,
-  premium: MoneyInput,
+/** The policy as it was issued, or one of its increases: a commission and the premium it is of. */
+interface Whole {
+  whole: MoneyInput;
+  premium: MoneyInput;
+}
+
+/**
+ * The commission of the premium each reduction gave back, in turn: its share of what the policy came to on
+ * that day, with every increase that stood before it.
+ */
+export function commissionTaken(
+  base: Whole,
   reductions: readonly { premium: MoneyInput }[],
+  increases: readonly (Whole & { after: number })[] = [],
 ): Prisma.Decimal[] {
-  let left = quantizeMoney(premium);
-  return reductions.map((r) => {
+  let of = { whole: toMoney(base.whole), premium: toMoney(base.premium) };
+  let left = quantizeMoney(base.premium);
+  let kept = quantizeMoney(base.whole);
+  return reductions.map((r, i) => {
+    for (const more of increases.filter((x) => x.after === i)) {
+      kept = addMoney(kept, more.whole);
+      left = addMoney(left, more.premium);
+      of = { whole: kept, premium: left };
+    }
     left = max(ZERO, subtractMoney(left, r.premium));
-    return shareOf(whole, left, premium);
+    const now = shareOf(of.whole, left, of.premium);
+    const taken = subtractMoney(kept, now);
+    kept = now;
+    return taken;
   });
+}
+
+/**
+ * `total` split between the policy as it was issued and its increases. An approved override below what the
+ * increases came to leaves the policy itself nothing, and each increase its share.
+ */
+export function splitOfIncreases(
+  total: MoneyInput,
+  increases: readonly MoneyInput[],
+): { base: Prisma.Decimal; increases: Prisma.Decimal[] } {
+  const sum = sumMoney([...increases]);
+  if (compareMoney(total, sum) >= 0) {
+    return {
+      base: subtractMoney(total, sum),
+      increases: increases.map((x) => quantizeMoney(x)),
+    };
+  }
+  let before = ZERO;
+  return {
+    base: ZERO,
+    increases: increases.map((x) => {
+      const upTo = addMoney(before, x);
+      const mine = subtractMoney(
+        shareOf(total, upTo, sum),
+        shareOf(total, before, sum),
+      );
+      before = upTo;
+      return mine;
+    }),
+  };
+}
+
+/**
+ * The commission two people approved, with the increases as they stand now. `approved` was their figure while the
+ * increases came to `then`, of which `now` still stand; what is taken away is taken away. Where their
+ * figure was below the increases it was theirs by proportion (`splitOfIncreases`), so each takes its share with it.
+ * ⛔ Counted from the approved figure every time: an increase taken away and billed again leads back to it.
+ */
+export function approvedWith(
+  approved: MoneyInput,
+  then: MoneyInput,
+  now: MoneyInput,
+): Prisma.Decimal {
+  return compareMoney(approved, then) < 0 && compareMoney(now, then) < 0
+    ? shareOf(approved, now, then)
+    : addMoney(approved, subtractMoney(now, then));
 }
 
 /** What each instalment earns of `whole`, by its id: only the ones that were paid. */
 function earnedOf(
   whole: MoneyInput,
-  facts: AccrualFacts,
+  facts: Pick<AccrualFacts, 'earning' | 'premium' | 'instalments'>,
 ): Map<string, Prisma.Decimal> {
   const paid = facts.instalments.filter((n) => n.paidOn !== null);
   if (facts.earning === 'WHOLE_ON_FIRST_INSTALMENT') {
@@ -141,21 +220,44 @@ function earnedOf(
   return out;
 }
 
+type Part = 'commission' | 'tax';
+
 /**
- * What each reduction takes back of `earned`: the part above the commission of the premium really kept. ⛔ Not
- * the whole of its share where that share was not earned yet — an instalment nobody paid owes the office
- * nothing, so there is nothing of it to take back.
+ * What each reduction takes back of what was earned by then: the part above the commission of the premium
+ * really kept. ⛔ Not the whole of its share where that share was not earned yet — an instalment nobody paid
+ * owes the office nothing, so there is nothing of it to take back.
  */
-function takenBack(
-  whole: MoneyInput,
-  earned: Prisma.Decimal,
-  facts: AccrualFacts,
-): Prisma.Decimal[] {
-  let above = ZERO;
-  return commissionKept(whole, facts.premium, facts.reductions).map((kept) => {
-    const now = max(ZERO, subtractMoney(earned, kept));
-    const share = subtractMoney(now, above);
-    above = now;
+function takenBack(facts: AccrualFacts, part: Part): Prisma.Decimal[] {
+  const increases = facts.increases ?? [];
+  const groups = [
+    {
+      after: 0,
+      whole: facts[part],
+      earned: facts.paidBeforeLedger
+        ? quantizeMoney(facts[part])
+        : sumMoney([...earnedOf(facts[part], facts).values()]),
+    },
+    ...increases.map((x) => ({
+      after: x.after,
+      whole: x[part],
+      earned: sumMoney([
+        ...earnedOf(x[part], { ...x, earning: facts.earning }).values(),
+      ]),
+    })),
+  ];
+  let given = ZERO;
+  let before = ZERO;
+  return commissionTaken(
+    { whole: facts[part], premium: facts.premium },
+    facts.reductions,
+    increases.map((x) => ({ ...x, whole: x[part] })),
+  ).map((taken, i) => {
+    const then = groups.filter((g) => g.after <= i);
+    given = addMoney(given, taken);
+    const kept = subtractMoney(sumMoney(then.map((g) => g.whole)), given);
+    const above = subtractMoney(sumMoney(then.map((g) => g.earned)), kept);
+    const share = max(ZERO, subtractMoney(above, before));
+    before = addMoney(before, share);
     return share;
   });
 }
@@ -182,14 +284,23 @@ export function linesToWrite(
   today: Date,
 ): LineToWrite[] {
   const out: LineToWrite[] = [];
-  const amounts = earnedOf(facts.commission, facts);
-  const taxes = earnedOf(facts.tax, facts);
+  // The policy's own instalments, then those of each increase, in the order they were billed.
+  const groups = [
+    // Paid once, whole, before there was a ledger: no line of it is written now.
+    ...(facts.paidBeforeLedger ? [] : [facts]),
+    ...(facts.increases ?? []).map((x) => ({ ...x, earning: facts.earning })),
+  ];
+  const instalments = groups.flatMap((g) =>
+    [...g.instalments].sort((a, b) => a.sequence - b.sequence),
+  );
+  const earnedIn = (part: Part) =>
+    new Map(groups.flatMap((g) => [...earnedOf(g[part], g)]));
+  const amounts = earnedIn('commission');
+  const taxes = earnedIn('tax');
   /** Every earned line, those of the ledger and those written now, with what is left of it. */
   const originals: { id: string; occurredOn: Date; left: Pair }[] = [];
 
-  for (const n of [...facts.instalments].sort(
-    (a, b) => a.sequence - b.sequence,
-  )) {
+  for (const n of instalments) {
     const should: Pair = {
       amount: amounts.get(n.id) ?? ZERO,
       tax: taxes.get(n.id) ?? ZERO,
@@ -247,7 +358,7 @@ export function linesToWrite(
   }
 
   // An instalment that is no longer the policy's (its invoice was cancelled and raised again) earned nothing.
-  const present = new Set(facts.instalments.map((n) => n.id));
+  const present = new Set(instalments.map((n) => n.id));
   for (const gone of ledger) {
     if (
       gone.kind !== 'EARNED' ||
@@ -274,12 +385,8 @@ export function linesToWrite(
     });
   }
 
-  const back = takenBack(
-    facts.commission,
-    sumMoney([...amounts.values()]),
-    facts,
-  );
-  const taxBack = takenBack(facts.tax, sumMoney([...taxes.values()]), facts);
+  const back = takenBack(facts, 'commission');
+  const taxBack = takenBack(facts, 'tax');
   facts.reductions.forEach((r, i) => {
     const mine = ledger.filter((l) => l.endorsementId === r.endorsementId);
     const is = totalOf(mine);
@@ -287,11 +394,38 @@ export function linesToWrite(
       amount: subtractMoney(subtractMoney(ZERO, back[i]), is.amount),
       tax: subtractMoney(subtractMoney(ZERO, taxBack[i]), is.tax),
     };
-    if (nothing(delta) || originals.length === 0) return;
-    if (
-      compareMoney(delta.amount, ZERO) > 0 ||
-      compareMoney(delta.tax, ZERO) > 0
-    ) {
+    if (nothing(delta)) return;
+    const less =
+      compareMoney(delta.amount, ZERO) > 0 || compareMoney(delta.tax, ZERO) > 0;
+    if (facts.paidBeforeLedger && !less) {
+      // What the insurer had paid before there was a ledger has no line in it to name.
+      out.push({
+        kind: 'REVERSED',
+        amount: delta.amount,
+        taxAmount: delta.tax,
+        instalmentId: null,
+        endorsementId: r.endorsementId,
+        originalId: null,
+        occurredOn: r.occurredOn,
+      });
+      return;
+    }
+    if (less && facts.paidBeforeLedger && mine.length > 0) {
+      // Its own line names no other, and cannot be named back below zero by one that does not exist: it is
+      // corrected by naming it.
+      out.push({
+        kind: 'ADJUSTED',
+        amount: delta.amount,
+        taxAmount: delta.tax,
+        instalmentId: null,
+        endorsementId: r.endorsementId,
+        originalId: mine[0].originalId ?? mine[0].id,
+        occurredOn: today,
+      });
+      return;
+    }
+    if (originals.length === 0) return;
+    if (less) {
       // Less is taken back than before: an override changed what the policy earned.
       out.push({
         kind: 'ADJUSTED',
@@ -308,34 +442,6 @@ export function linesToWrite(
     out.push(...takenFromTheLatest(r, delta, originals));
   });
   return out;
-}
-
-/**
- * What is taken back of a commission the insurer had paid before there was a ledger. All of it was earned and
- * received, and no line of the ledger says so, so each reduction is a line that names none.
- */
-export function linesTakenBackOfAnOldPayment(
-  facts: AccrualFacts,
-  ledger: readonly LedgerLine[],
-): LineToWrite[] {
-  const back = takenBack(facts.commission, toMoney(facts.commission), facts);
-  const taxBack = takenBack(facts.tax, toMoney(facts.tax), facts);
-  return facts.reductions.flatMap((r, i): LineToWrite[] => {
-    if (ledger.some((l) => l.endorsementId === r.endorsementId)) return [];
-    const pair: Pair = { amount: back[i], tax: taxBack[i] };
-    if (nothing(pair)) return [];
-    return [
-      {
-        kind: 'REVERSED',
-        amount: subtractMoney(ZERO, pair.amount),
-        taxAmount: subtractMoney(ZERO, pair.tax),
-        instalmentId: null,
-        endorsementId: r.endorsementId,
-        originalId: null,
-        occurredOn: r.occurredOn,
-      },
-    ];
-  });
 }
 
 /** What was given back, off the earned lines from the latest one back, each named by its own reversal. */

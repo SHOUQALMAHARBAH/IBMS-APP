@@ -49,6 +49,12 @@ export class CreateInvoiceDto {
   @IsUUID()
   policyId!: string;
 
+  /** Owner decision 250 — the endorsement that raised the premium. Its own premium is billed then, and the
+   * policy's own invoice is not touched. */
+  @IsOptional()
+  @IsUUID()
+  endorsementId?: string;
+
   /** The applicable premium tax. `>= 0`, `<= premiumAmount`. Finance supplies
    * this (there is no governed tax-rate table yet — see
    * ibms-brain/meta/context/finance-lifecycle.md). */

@@ -102,7 +102,14 @@ export function netReceived(line: SettledLine, received: Money): Money {
   return quantizeMoney(line.amount.mul(received).div(gross));
 }
 
-export type SettlementState = 'WAITING' | 'SHORT' | 'PAID' | 'OVER' | 'CLOSED';
+export type SettlementState =
+  | 'WAITING'
+  | 'SHORT'
+  | 'PAID'
+  | 'OVER'
+  | 'CLOSED'
+  /** Taken back before anything was paid of it: it asks for nothing, and keeps its number. */
+  | 'WITHDRAWN';
 
 export interface SettlementStanding {
   expected: Money;
@@ -117,6 +124,7 @@ export function settlementStanding(s: {
   taxAmount: Money;
   setOffAmount: Money;
   closedAt: Date | null;
+  withdrawnAt: Date | null;
   receipts: readonly { amount: Money }[];
 }): SettlementStanding {
   const expected = subtractMoney(
@@ -125,15 +133,17 @@ export function settlementStanding(s: {
   );
   const received = sumMoney(s.receipts.map((r) => r.amount));
   const difference = subtractMoney(received, expected);
-  const state: SettlementState = s.closedAt
-    ? 'CLOSED'
-    : compareMoney(difference, '0') === 0
-      ? 'PAID'
-      : isAbove(difference, '0')
-        ? 'OVER'
-        : compareMoney(received, '0') === 0
-          ? 'WAITING'
-          : 'SHORT';
+  const state: SettlementState = s.withdrawnAt
+    ? 'WITHDRAWN'
+    : s.closedAt
+      ? 'CLOSED'
+      : compareMoney(difference, '0') === 0
+        ? 'PAID'
+        : isAbove(difference, '0')
+          ? 'OVER'
+          : compareMoney(received, '0') === 0
+            ? 'WAITING'
+            : 'SHORT';
   return { expected, received, difference, state };
 }
 

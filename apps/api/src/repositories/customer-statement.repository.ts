@@ -114,6 +114,7 @@ export class CustomerStatementRepository {
           createdAt: true,
           policyId: true,
           openingBalance: { select: { id: true } },
+          endorsementId: true,
           instalments: {
             orderBy: { sequence: 'asc' },
             select: {
@@ -144,7 +145,14 @@ export class CustomerStatementRepository {
         where: {
           customerId,
           kind: {
-            in: ['RECEIPT', 'REFUND', 'REFUND_RETURNED', 'REFUND_FROM_INSURER'],
+            in: [
+              'RECEIPT',
+              'RECEIPT_CANCELLED',
+              'REFUND',
+              'REFUND_RETURNED',
+              'REFUND_FROM_INSURER',
+              'REFUND_FROM_INSURER_CANCELLED',
+            ],
           },
         },
         orderBy: [{ occurredAt: 'asc' }, { id: 'asc' }],
@@ -167,6 +175,7 @@ export class CustomerStatementRepository {
               means: true,
               reference: true,
               nonBank: true,
+              cancelledOn: true,
             },
           },
         },
@@ -201,6 +210,7 @@ export class CustomerStatementRepository {
         id: i.id,
         number: invoiceNumberOf(i),
         isOpeningBalance: i.openingBalance !== null,
+        isEndorsement: i.endorsementId !== null,
         currency: i.currency,
         createdAt: i.createdAt,
         policyId: i.policyId,

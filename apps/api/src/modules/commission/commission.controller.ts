@@ -278,6 +278,17 @@ export class CommissionController {
     return this.settlements.close(id, dto, user);
   }
 
+  /** Taken back while nothing was paid of it: its lines are free for another, and it keeps its number. */
+  @RequirePermissions('commission.reconcile')
+  @Post('settlements/:id/withdraw')
+  withdrawSettlement(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CloseSettlementDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.settlements.withdraw(id, dto, user);
+  }
+
   /** The tax invoice the office issued itself, or the credit note that corrected it. */
   @RequirePermissions('commission.reconcile')
   @Post('settlements/:id/tax-documents')

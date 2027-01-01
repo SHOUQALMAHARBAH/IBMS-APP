@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import type { Prisma } from '@ibms/db';
 import { rawPrisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
 import {
@@ -1581,16 +1582,17 @@ describe('item 10 — the work list, nearest first on the working calendar, and 
   it('the rate is renewed over what ended with an outcome, per line, insurer and employee — and every figure opens exactly the cases it counts', async () => {
     const year = TODAY.getUTCFullYear();
     // What the database holds, counted here by another road than the service's.
+    const endedThisYear = {
+      organizationId: OFFICE_A,
+      status: { in: ['RENEWED', 'LAPSED', 'CANCELLED'] },
+      outcomeAt: {
+        gte: new Date(Date.UTC(year, 0, 1) - 3 * 3_600_000),
+        lt: new Date(Date.UTC(year + 1, 0, 1) - 3 * 3_600_000),
+      },
+    } satisfies Prisma.RenewalCaseWhereInput;
     const stored = await rawPrisma.renewalCase.groupBy({
       by: ['outcome'],
-      where: {
-        organizationId: OFFICE_A,
-        status: { in: ['RENEWED', 'LAPSED', 'CANCELLED'] },
-        outcomeAt: {
-          gte: new Date(Date.UTC(year, 0, 1) - 3 * 3_600_000),
-          lt: new Date(Date.UTC(year + 1, 0, 1) - 3 * 3_600_000),
-        },
-      },
+      where: endedThisYear,
       _count: true,
     });
     const of = (outcome: string) =>
@@ -1644,8 +1646,15 @@ describe('item 10 — the work list, nearest first on the working calendar, and 
     // By employee: the customer's responsible employee — and «nobody» for the years planted
     // without one, which is said and never guessed.
     const byEmployee = await rate(a, 'employee');
+    // Early in a year the planted ones ended in the year before, and nobody is missing.
+    const whose = await rawPrisma.renewalCase.findMany({
+      where: endedThisYear,
+      select: { responsibleUserId: true },
+    });
+    const keys = new Set(whose.map((c) => c.responsibleUserId ?? 'NONE'));
+    expect(keys.has(a.userId)).toBe(true);
     expect(byEmployee.groups.map((g) => g.key).sort()).toEqual(
-      [a.userId, 'NONE'].sort(),
+      [...keys].sort(),
     );
     const mine = await work(
       a,

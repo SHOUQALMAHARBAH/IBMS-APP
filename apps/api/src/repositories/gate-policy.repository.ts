@@ -907,7 +907,12 @@ export class GatePolicyRepository {
         expiryDate: true,
         _count: { select: { schedules: { where: { effectiveTo: null } } } },
         invoices: {
-          where: { status: { not: 'CANCELLED' }, openingBalance: { is: null } },
+          // Its own invoice: one raised for an endorsement is not the policy's figures.
+          where: {
+            status: { not: 'CANCELLED' },
+            openingBalance: { is: null },
+            endorsementId: null,
+          },
           orderBy: { createdAt: 'desc' },
           select: {
             id: true,
@@ -915,7 +920,13 @@ export class GatePolicyRepository {
             taxAmount: true,
             feesAmount: true,
             totalAmount: true,
-            _count: { select: { receipts: true } },
+            _count: {
+              select: {
+                receipts: {
+                  where: { cancelledAt: null, cancelsReceiptId: null },
+                },
+              },
+            },
             instalments: {
               orderBy: { sequence: 'asc' },
               select: { amount: true, dueDate: true },

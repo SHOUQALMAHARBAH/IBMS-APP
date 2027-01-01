@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Prisma } from '@ibms/db';
-import { formatMoney, subtractMoney, sumMoney } from '../../common/money.util';
-import { commissionKept, linesToWrite } from './commission-accrual.config';
+import { formatMoney, sumMoney } from '../../common/money.util';
+import { commissionTaken, linesToWrite } from './commission-accrual.config';
 import { frozen, type FrozenPolicy } from './fixtures/demo-commission';
 import {
   computeCommissionAmount,
@@ -36,7 +36,9 @@ function now(p: FrozenPolicy) {
     premium: r.returnPremium,
     occurredOn: TODAY,
   }));
-  const kept = commissionKept(amount, p.issuedPremium, reductions).at(-1);
+  const reversed = sumMoney(
+    commissionTaken({ whole: amount, premium: p.issuedPremium }, reductions),
+  );
   const lines = linesToWrite(
     {
       commission: amount,
@@ -58,7 +60,7 @@ function now(p: FrozenPolicy) {
   return {
     amount: formatMoney(amount),
     tax: formatMoney(tax),
-    reversed: formatMoney(kept ? subtractMoney(amount, kept) : '0'),
+    reversed: formatMoney(reversed),
     lines,
   };
 }

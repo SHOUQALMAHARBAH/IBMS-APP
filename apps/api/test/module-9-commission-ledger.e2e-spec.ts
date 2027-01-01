@@ -858,14 +858,14 @@ describe('a premium set against the commission (item 9, art. 19/أ/٣)', () => {
         books,
       ),
     ).toBe('INVOICE_HAS_MONEY_ON_IT');
-    // The customer pays it after all: the list says that a transfer would pay the insurer twice.
+    // The customer pays it after all: the insurer has it already, so it never waits for a transfer (module 14).
     await o.receipt(invoice, invoice.instalments[0]);
-    const waiting = await o.read<
-      { instalmentId: string; alreadyTaken: boolean }[]
-    >(`/insurer-transfers/instalments-to-remit?insurerId=${id}`);
-    expect(
-      waiting.find((r) => r.instalmentId === invoice.instalments[0].id),
-    ).toMatchObject({ alreadyTaken: true });
+    const waiting = await o.read<{ instalmentId: string }[]>(
+      `/insurer-transfers/instalments-to-remit?insurerId=${id}`,
+    );
+    expect(waiting.map((r) => r.instalmentId)).not.toContain(
+      invoice.instalments[0].id,
+    );
 
     // A balance from the old books names no policy: no ledger could take it off, so it is not offered.
     const old = await o.done<TestInvoice>(

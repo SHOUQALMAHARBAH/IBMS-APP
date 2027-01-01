@@ -164,7 +164,7 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
      RetentionExtension.consentDuration DataSubjectRequestOutcome.outcome
      MoneyMovement.currency MoneyMovement.rateSource Invoice.insurerShareRule Voucher.means
      PolicyContractContent.inceptionTime
-     PolicyContractContent.lossReportingUnit PolicyIssuanceDeclaration.missing
+     PolicyContractContent.lossReportingUnit PolicyIssuanceDeclaration.missing JournalLine.part JournalLine.currency
      DataSubjectRequestOutcome.touched`,
   ),
   ...list(

@@ -237,13 +237,24 @@ describe('Financial Dashboard (e2e) — backlog Part E / Process #64', () => {
     });
 
     // Payables — outstanding obligation: collected but not remitted:
-    // the whole 2000, whatever the commission is. A distinct invoiceType: the partial UNIQUE index
-    // allows only one new_business_premium invoice per policy.
+    // the whole 2000, whatever the commission is. The partial UNIQUE index allows only one
+    // new_business_premium invoice per policy, so it is the invoice of an endorsement, which it names.
+    const raised = await prisma.endorsement.create({
+      data: {
+        policyId: policy.id,
+        type: 'POSITIVE',
+        changeType: 'add_vehicle',
+        status: 'APPLIED',
+        premiumAdjustment: '2000.000',
+        requestedByUserId: finance.userId,
+      },
+    });
     const obligationInvoice = await prisma.invoice.create({
       data: {
         policyId: policy.id,
         customerId: customer.id,
         invoiceType: 'endorsement_adjustment',
+        endorsementId: raised.id,
         premiumAmount: '2000.000',
         commissionAmount: '200.000',
         totalAmount: '2000.000',

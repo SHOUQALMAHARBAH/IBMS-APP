@@ -56,7 +56,7 @@ export function InvoiceMoneyCards({
   return (
     <>
       <Card title={t('m7InsTitle')}>
-        <Table data-testid="invoice-instalments">
+        <Table data-testid="invoice-instalments" data-pipeline-table="">
           <thead>
             <Tr>
               <Th>{t('m7InsTitle')}</Th>
@@ -70,13 +70,23 @@ export function InvoiceMoneyCards({
           <tbody>
             {invoice.instalments.map((n) => (
               <Tr key={n.id} data-instalment-row={String(n.sequence)}>
-                <Td>{t('m7InsOne', { الرقم: String(n.sequence) })}</Td>
-                <Td numeric>{money(n.amount)}</Td>
-                <Td numeric data-instalment-share={n.insurerShare.total}>
+                <Td data-cell-label={t('m7InsTitle')}>
+                  {t('m7InsOne', { الرقم: String(n.sequence) })}
+                </Td>
+                <Td numeric data-cell-label={t('m7InsColAmount')}>
+                  {money(n.amount)}
+                </Td>
+                <Td
+                  numeric
+                  data-cell-label={t('m7InsColPremium')}
+                  data-instalment-share={n.insurerShare.total}
+                >
                   {money(n.insurerShare.total)}
                 </Td>
-                <Td>{formatDate(n.dueDate, language)}</Td>
-                <Td>
+                <Td data-cell-label={t('m7InsColDue')}>
+                  {formatDate(n.dueDate, language)}
+                </Td>
+                <Td data-cell-label={t('m7InsColCollected')}>
                   {collected(n)}
                   {n.paidDirect.map((d, i) => (
                     <span
@@ -101,6 +111,24 @@ export function InvoiceMoneyCards({
                       {t(CARRIED_LABEL[n.carriedByOffice.way])}{' '}
                       {formatDate(n.carriedByOffice.occurredOn, language)}
                     </span>
+                  ) : null}
+                  {Number(n.carriedByOffice?.takenToOffice ?? 0) > 0 ? (
+                    <span style={quietBlockStyle} data-instalment-to-office="">
+                      {t('m14oTookLine', {
+                        المبلغ: money(n.carriedByOffice?.takenToOffice ?? '0'),
+                      })}
+                    </span>
+                  ) : null}
+                  {Number(n.carriedByOffice?.owedToOffice ?? 0) > 0 ? (
+                    <Link
+                      href="/insurer-transfers"
+                      style={quietBlockStyle}
+                      data-instalment-for-office=""
+                    >
+                      {t('m14oOwedLine', {
+                        المبلغ: money(n.carriedByOffice?.owedToOffice ?? '0'),
+                      })}
+                    </Link>
                   ) : null}
                   {n.chequesWaiting.map((c) => (
                     <Link
@@ -127,7 +155,7 @@ export function InvoiceMoneyCards({
                     </Button>
                   ) : null}
                 </Td>
-                <Td>
+                <Td data-cell-label={t('m7InsColRemitted')}>
                   {n.remittedAt
                     ? formatDate(n.remittedAt, language)
                     : n.partlyRemitted
@@ -174,7 +202,7 @@ export function InvoiceMoneyCards({
         {invoice.movements.length === 0 ? (
           <p style={quietBlockStyle}>{t('m7MovEmpty')}</p>
         ) : (
-          <Table data-testid="invoice-movements">
+          <Table data-testid="invoice-movements" data-pipeline-table="">
             <thead>
               <Tr>
                 <Th>{t('m7MovWhat')}</Th>
@@ -188,7 +216,7 @@ export function InvoiceMoneyCards({
             <tbody>
               {invoice.movements.map((m) => (
                 <Tr key={m.id} data-movement={m.kind}>
-                  <Td>
+                  <Td data-cell-label={t('m7MovWhat')}>
                     <div style={cardLinesStyle}>
                       <span>{t(MOVEMENT_KIND_LABEL[m.kind])}</span>
                       {m.instalmentSequence !== null &&
@@ -207,9 +235,13 @@ export function InvoiceMoneyCards({
                       ) : null}
                     </div>
                   </Td>
-                  <Td>{t(MONEY_SIDE_LABEL[m.fromSide])}</Td>
-                  <Td>{t(MONEY_SIDE_LABEL[m.toSide])}</Td>
-                  <Td numeric>
+                  <Td data-cell-label={t('m7MovFrom')}>
+                    {t(MONEY_SIDE_LABEL[m.fromSide])}
+                  </Td>
+                  <Td data-cell-label={t('m7MovTo')}>
+                    {t(MONEY_SIDE_LABEL[m.toSide])}
+                  </Td>
+                  <Td numeric data-cell-label={t('m7InsColAmount')}>
                     <div style={cardLinesStyle}>
                       <strong>
                         {m.amountInJod === null
@@ -232,8 +264,10 @@ export function InvoiceMoneyCards({
                       ) : null}
                     </div>
                   </Td>
-                  <Td>{formatDate(m.occurredAt, language)}</Td>
-                  <Td>
+                  <Td data-cell-label={t('m7MovWhen')}>
+                    {formatDate(m.occurredAt, language)}
+                  </Td>
+                  <Td data-cell-label={t('m7MovBy')}>
                     <bdi>{m.recordedByName ?? t('m7InvUnknownPerson')}</bdi>
                   </Td>
                 </Tr>

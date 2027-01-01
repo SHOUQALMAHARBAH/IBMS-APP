@@ -75,7 +75,7 @@ export class TrustAccountController {
   }
 
   /** Art. 17/أ/٧ — the numbered receipts and payments. */
-  @RequirePermissions('trust-account.read')
+  @RequirePermissions('trust-account.read', 'voucher.cancel.request')
   @Get('vouchers')
   vouchers(@Query() query: VouchersQueryDto) {
     return this.trust.vouchers(query);

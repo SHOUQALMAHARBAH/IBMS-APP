@@ -40,6 +40,9 @@ import {
 } from '../claim/claim-follow.styles';
 import { brPanelStackStyle } from '../broker-relations/broker-relations.styles';
 import { PaperField } from '../broker-relations/shared';
+import { useAuth } from '../../lib/auth/auth-context';
+import { hasPermission } from '../../lib/auth/permissions';
+import { FinalAccounts } from '../ledger/FinalAccounts';
 import {
   rrInlineFormStyle,
   rrPreStyle,
@@ -114,6 +117,7 @@ const refusal: TabRefusal = (t) =>
 
 export function SubmissionsTab({ canManage }: { canManage: boolean }) {
   const { t, language } = useLanguage();
+  const { user } = useAuth();
   const [year, setYear] = useState<number | undefined>(undefined);
   const fetcher = useCallback(() => getSubmissions(year), [year]);
   const { data, setData, error, reload } = useTabData<SubmissionOverview>(
@@ -376,6 +380,9 @@ export function SubmissionsTab({ canManage }: { canManage: boolean }) {
                   figure={view.finalAccountsMonths}
                   testId="rr-final-accounts-figure"
                 />
+                {hasPermission(user, 'ledger.read') ? (
+                  <FinalAccounts year={view.year} />
+                ) : null}
               </>
             ) : null}
             {dueLine(item)}

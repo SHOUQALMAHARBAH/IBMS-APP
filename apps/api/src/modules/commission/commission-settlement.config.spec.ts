@@ -86,6 +86,7 @@ describe('what came of each line of a settlement', () => {
         taxAmount: d('16'),
         setOffAmount: d('6'),
         closedAt: null,
+        withdrawnAt: null,
         receipts: amounts.map((a) => ({ amount: d(a) })),
       });
     expect(of().state).toBe('WAITING');

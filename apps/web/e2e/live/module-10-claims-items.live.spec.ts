@@ -69,6 +69,8 @@ const A_PDF = Buffer.from(
   'latin1',
 );
 
+test.use({ timezoneId: 'Asia/Amman' });
+
 test.describe('live — module 10, one act per item', () => {
   test.beforeAll(async () => {
     const reason = await liveStackReason();

@@ -63,6 +63,8 @@ async function queueRow(page: Page): Promise<Locator> {
   return row;
 }
 
+test.use({ timezoneId: 'Asia/Amman' });
+
 test.describe('live — module 12: what was left from modules 15 and 3', () => {
   test.describe.configure({ mode: 'serial' });
 

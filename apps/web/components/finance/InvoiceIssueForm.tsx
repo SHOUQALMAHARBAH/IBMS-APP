@@ -14,7 +14,8 @@ import {
 import { refusalSentence } from '../../lib/i18n/field-error';
 import { formatMoney } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { ActForm, DateField, Field, TextArea, TextInput } from '../ui';
+import { CompanyFacts } from '../gate/CompanyFacts';
+import { ActForm, DateField, Field, Note, TextArea, TextInput } from '../ui';
 import { Select } from '../ui/Select';
 import {
   InstalmentSchedule,
@@ -26,18 +27,24 @@ import { correctedBannerStyle, financeFormStyle } from './invoice.styles';
 /** Issuing the invoice of an issued policy: its tax, its fees, and when each part of it is due. */
 export function InvoiceIssueForm({
   policy,
+  endorsementId,
+  stated,
   onIssued,
   onRefused,
 }: {
+  /** What is billed: the policy's own premium, or what an endorsement added to it. */
   policy: { id: string; issuedPremium: string; currency: string };
+  endorsementId?: string;
+  /** The tax and the fees the company stated on the change it confirmed: read here and typed nowhere. */
+  stated?: { taxes: string; fees: string } | null;
   onIssued: (invoice: Invoice) => Promise<void> | void;
   /** The refusal in words, or null when a new attempt begins. */
   onRefused: (sentence: string | null) => void;
 }) {
   const { language, t } = useLanguage();
   const [busy, setBusy] = useState(false);
-  const [taxAmount, setTaxAmount] = useState('0.000');
-  const [feesAmount, setFeesAmount] = useState('0.000');
+  const [taxAmount, setTaxAmount] = useState(stated?.taxes ?? '0.000');
+  const [feesAmount, setFeesAmount] = useState(stated?.fees ?? '0.000');
   const [dueDate, setDueDate] = useState('');
   /* Module 7 items 5 and 6 — paid at once, or in parts whose amounts and days the office sets. */
   const [parts, setParts] = useState(1);
@@ -66,6 +73,7 @@ export function InvoiceIssueForm({
     try {
       const invoice = await createInvoice({
         policyId: policy.id,
+        ...(endorsementId ? { endorsementId } : {}),
         // Sent as typed: a cleared tax box is refused by the server, never read as zero here.
         taxAmount: taxAmount.trim(),
         feesAmount: feesAmount.trim() || '0',
@@ -119,26 +127,54 @@ export function InvoiceIssueForm({
       submitTestId="finance-issue-invoice"
     >
       {/* Owner decision 241/1: the employee copies both from the insurer's own invoice. No rate is computed. */}
-      <Field label={t('financeTaxAmountLabel')} hint={t('m8TaxFeesHint')}>
-        {(fieldProps) => (
-          <TextInput
-            {...fieldProps}
-            value={taxAmount}
-            onChange={(e) => setTaxAmount(e.target.value)}
-            inputMode="decimal"
+      {stated ? (
+        <>
+          <Note tone="info">{t('m19OiInvoiceFigures')}</Note>
+          <CompanyFacts
+            rows={[
+              {
+                term: t('m19CoPrPremium'),
+                value: formatMoney(
+                  policy.issuedPremium,
+                  language,
+                  policy.currency,
+                ),
+              },
+              {
+                term: t('m19CoPrTaxes'),
+                value: formatMoney(stated.taxes, language, policy.currency),
+              },
+              {
+                term: t('m19CoPrFees'),
+                value: formatMoney(stated.fees, language, policy.currency),
+              },
+            ]}
           />
-        )}
-      </Field>
-      <Field label={t('financeFeesAmountLabel')} hint={t('m8TaxFeesHint')}>
-        {(fieldProps) => (
-          <TextInput
-            {...fieldProps}
-            value={feesAmount}
-            onChange={(e) => setFeesAmount(e.target.value)}
-            inputMode="decimal"
-          />
-        )}
-      </Field>
+        </>
+      ) : (
+        <>
+          <Field label={t('financeTaxAmountLabel')} hint={t('m8TaxFeesHint')}>
+            {(fieldProps) => (
+              <TextInput
+                {...fieldProps}
+                value={taxAmount}
+                onChange={(e) => setTaxAmount(e.target.value)}
+                inputMode="decimal"
+              />
+            )}
+          </Field>
+          <Field label={t('financeFeesAmountLabel')} hint={t('m8TaxFeesHint')}>
+            {(fieldProps) => (
+              <TextInput
+                {...fieldProps}
+                value={feesAmount}
+                onChange={(e) => setFeesAmount(e.target.value)}
+                inputMode="decimal"
+              />
+            )}
+          </Field>
+        </>
+      )}
       <Field label={t('m7InsCount')}>
         {(fieldProps) => (
           <Select

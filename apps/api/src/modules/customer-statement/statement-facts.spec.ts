@@ -15,6 +15,7 @@ const invoice = (over: Partial<InvoiceRow> = {}): InvoiceRow => ({
   id: 'i-1',
   number: null,
   isOpeningBalance: false,
+  isEndorsement: false,
   currency: 'JOD',
   createdAt: at('2026-12-10'),
   policyId: null,
@@ -138,6 +139,7 @@ describe('what a statement says of money that was not moved yet', () => {
       means: 'cheque',
       reference: '100204',
       nonBank: false,
+      cancelledOn: null,
     };
     const movement = {
       amount: jod('900.000'),

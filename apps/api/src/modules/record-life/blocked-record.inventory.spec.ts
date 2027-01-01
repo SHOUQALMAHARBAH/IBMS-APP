@@ -41,6 +41,7 @@ const FOR_THE_RECORD = [
   'audit-trail/audit-trail.controller.ts',
   'customer/customer.controller.ts',
   'internal-controls/internal-controls.controller.ts',
+  'ledger/ledger.controller.ts',
   'office-export/office-export.controller.ts',
   'pdpl/consent.controller.ts',
   'pdpl/disposal-batch.controller.ts',

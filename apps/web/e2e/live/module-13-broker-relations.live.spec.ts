@@ -36,6 +36,8 @@ import {
 
 const stamp = Date.now().toString().slice(-6);
 
+test.use({ timezoneId: 'Asia/Amman' });
+
 test.describe('live — module 13 part 1, one act per item', () => {
   test.beforeAll(async () => {
     const reason = await liveStackReason();

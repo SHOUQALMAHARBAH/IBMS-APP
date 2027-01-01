@@ -1280,6 +1280,8 @@ export class EndorsementService {
       discardedReason: dto.reason,
     });
     assertDiscardWon('Endorsement', id, discarded);
+    // The commission it had taken back is owed again.
+    await this.commission.bringQuietly(row.policy.id, actor.id);
 
     await this.safeAudit({
       userId: actor.id,

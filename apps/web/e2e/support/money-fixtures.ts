@@ -10,6 +10,7 @@ import type {
   TrustSummary,
   UnpaidPremium,
   Voucher,
+  VoucherCancellation,
 } from '../../lib/finance/money-api';
 import { mockSignedIn } from './signed-in';
 
@@ -29,6 +30,8 @@ export const ALL = [
   'uncollected-debt.close.approve',
   'refund.disburse',
   'claim-money.record',
+  'voucher.cancel.request',
+  'voucher.cancel.approve',
   'money-settings.manage',
   'declared-act.unpaid-premium.declare',
 ];
@@ -59,10 +62,32 @@ export const voucher = (over: Partial<Voucher> = {}): Voucher => ({
   recordedByName: 'سامر العبادي',
   writtenForOldMovement: false,
   returnedOn: null,
+  cancelledOn: null,
+  cancelReason: null,
+  cancellationWaits: false,
   isReturn: false,
   seenByTheBankOn: null,
   ...over,
 });
+export const cancellation = (
+  over: Partial<VoucherCancellation> = {},
+): VoucherCancellation => ({
+  id: 'vc-1',
+  voucher: voucher({ cancellationWaits: true }),
+  reason: 'سُجّل القبض على فاتورة عميل آخر بالخطأ',
+  insurerConfirmedOn: null,
+  requestedAt: '2026-12-21T08:00:00.000Z',
+  requestedByUserId: 'user-2',
+  requestedByName: 'رنا الحداد',
+  decision: null,
+  decisionReason: null,
+  decidedAt: null,
+  decidedByName: null,
+  combinedDutyAct: null,
+  ...over,
+});
+export const cancellations = (items: VoucherCancellation[]) =>
+  paged(items, { counts: { waiting: items.length, answered: 0 } });
 export const difference: MoneyDifference = {
   id: 'd-1',
   kind: 'BANK_LINE_AMOUNT_DIFFERS',

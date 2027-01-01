@@ -116,6 +116,9 @@ export const CHECKER_PERMISSIONS: readonly string[] = [
   'backup-deletion.approve',
   // MODULE 8 item 15 — the answer to a request to close a debt uncollected.
   'uncollected-debt.close.approve',
+  // MODULE 14 — the answer to a request to cancel a paper of money.
+  'ledger.entry.approve',
+  'voucher.cancel.approve',
 ];
 
 /** One role being granted, with what it actually grants. The caller resolves the

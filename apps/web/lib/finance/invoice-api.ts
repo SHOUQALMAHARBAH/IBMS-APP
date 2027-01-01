@@ -87,7 +87,14 @@ export interface InvoiceInstalment {
   /** What the customer paid the insurer himself, all of it or a part (owner decision 244/4). */
   paidDirect: { amount: string; paidOn: string; reference: string | null }[];
   /** Item 10 — the office carried it, declared. The customer still owes it. */
-  carriedByOffice: { way: CarriedWay; occurredOn: string } | null;
+  carriedByOffice: {
+    way: CarriedWay;
+    occurredOn: string;
+    /** Taken from the commission and paid by the customer afterwards: what went to the office's own money of
+     * it, and what still stands in the trust account for the office. */
+    takenToOffice?: string;
+    owedToOffice?: string;
+  } | null;
   /** Item 15 — «دين أُقفل بلا تحصيل». Never counted as collected. */
   closedUncollectedAt: string | null;
   /** Item 5 — cheques received for it that the bank has not collected. */
@@ -119,7 +126,12 @@ export interface MoneyMovement {
     | 'INSURER_SURPLUS_IN'
     | 'INSURER_SURPLUS_OUT'
     | 'OTHER_PURPOSE_IN'
-    | 'OTHER_PURPOSE_OUT';
+    | 'OTHER_PURPOSE_OUT'
+    | 'PREMIUM_TAKEN_TO_OFFICE'
+    | 'PREMIUM_TAKEN_TO_OFFICE_CANCELLED'
+    | 'RECEIPT_CANCELLED'
+    | 'REFUND_FROM_INSURER_CANCELLED'
+    | 'CLAIM_MONEY_IN_CANCELLED';
   fromSide: MoneySide;
   toSide: MoneySide;
   amount: string;
@@ -141,6 +153,8 @@ export interface Invoice {
   policyId: string | null;
   customerId: string;
   invoiceType: string;
+  /** The endorsement it bills, where it is not the policy's own invoice (owner decision 250). */
+  endorsement?: { id: string; effectiveFrom: string | null } | null;
   premiumAmount: string;
   taxAmount: string;
   feesAmount: string;
@@ -194,6 +208,8 @@ export interface Invoice {
 
 export interface CreateInvoiceInput {
   policyId: string;
+  /** The endorsement that raised the premium, billed by itself. */
+  endorsementId?: string;
   /** The applicable premium tax. */
   taxAmount: string;
   /** Broker / issuance fees. Optional, defaults to 0. */
@@ -313,8 +329,28 @@ export interface PolicyToInvoice {
 export interface StatedByCompany {
   taxes: string;
   fees: string;
-  instalments: { amount: string; dueDate: string }[];
+  /** Null on a change the company confirmed: it states no days, and the office sets them. */
+  instalments: { amount: string; dueDate: string }[] | null;
   splitReason: string | null;
+}
+
+/** An endorsement that raised the premium and has no invoice. */
+export interface EndorsementToInvoice {
+  id: string;
+  changeType: string;
+  effectiveFrom: string | null;
+  appliedOn: string;
+  premium: string;
+  /** What it added in all: the premium, and the tax and fees the company stated. */
+  added: string;
+  statedByCompany: { taxes: string; fees: string } | null;
+  policy: PolicyToInvoice;
+}
+export function listEndorsementsToInvoice(): Promise<{
+  items: EndorsementToInvoice[];
+  total: number;
+}> {
+  return apiGet('/invoices/endorsements-to-invoice');
 }
 
 export function listPoliciesToInvoice(): Promise<{
@@ -427,8 +463,6 @@ export interface InstalmentToRemit {
   reconciled: boolean;
   /** The debt was closed with a part of it paid: what he did pay is the insurer's. */
   closedShort: boolean;
-  /** The insurer took it from the office's commission before the customer paid it. */
-  alreadyTaken: boolean;
   /** Art. 15/ي/١ beside the insurer's agreement, and the earlier of the two. */
   deadline: {
     lawDueOn: string | null;
@@ -452,6 +486,36 @@ export function listInstalmentsToRemit(
     `/insurer-transfers/instalments-to-remit${
       insurerId ? `?insurerId=${encodeURIComponent(insurerId)}` : ''
     }`,
+  );
+}
+
+/** A premium the insurer took from the commission and the customer paid afterwards: the office's own. */
+export interface PremiumForOffice {
+  instalmentId: string;
+  sequence: number;
+  instalmentCount: number;
+  invoiceId: string;
+  invoiceNumber: InvoiceNumber | null;
+  isOpeningBalance: boolean;
+  createdAt: string;
+  customerLegalName: string;
+  policyNumber: string | null;
+  insurerName: string | null;
+  insurerNameAr: string | null;
+  takenOn: string;
+  amount: string;
+  reconciled: boolean;
+}
+export function listPremiumsForOffice(): Promise<PremiumForOffice[]> {
+  return apiGet('/insurer-transfers/premiums-for-office');
+}
+export function takePremiumToOffice(
+  instalmentId: string,
+  input: { occurredOn: string; reference: string },
+): Promise<{ voucherNumber: string; amount: string }> {
+  return apiPost(
+    `/insurer-transfers/premiums-for-office/${encodeURIComponent(instalmentId)}`,
+    input,
   );
 }
 

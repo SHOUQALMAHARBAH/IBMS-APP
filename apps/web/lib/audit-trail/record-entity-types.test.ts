@@ -66,9 +66,9 @@ describe('owner decision 53: every record type on both screens has a word', () =
     expect(
       makerChecker.length,
       'No entityType parsed out of maker-checker-pairs.config.ts. That is this parser breaking, ' +
-        'not the pairs going away — there are twenty pairs across eighteen entity types ' +
+        'not the pairs going away — there are twenty-two pairs across twenty entity types ' +
         '(NeedsAssessment carries three).',
-    ).toBe(18);
+    ).toBe(20);
     expect(
       sla.length,
       /* 16 → 17 ON 2026-12-24: module 5's `rfq_quote_response` tracks an `RFQ` (owner decision
@@ -204,19 +204,19 @@ describe('closure B item 17: every maker/checker PAIR has a word', () => {
     ].map((m) => ({ entityType: m[1], pairLabel: m[2] }));
   }
 
-  it('parses the twenty pairs — a clean nothing here is a broken parser', () => {
+  it('parses the twenty-two pairs — a clean nothing here is a broken parser', () => {
     const pairs = pairsIn();
     expect(
       pairs.length,
       'No (entityType, pairLabel) couple parsed out of maker-checker-pairs.config.ts. That is ' +
-        'this parser breaking, not the pairs going away — there are TWENTY (module 8: a debt closed uncollected).',
-    ).toBe(20);
+        'this parser breaking, not the pairs going away — there are TWENTY-TWO (module 14: a voucher cancelled, an entry of the ledger).',
+    ).toBe(22);
     // And the couple really is the identity: two pairs share an entity.
     expect(
       new Set(pairs.map((p) => p.entityType)).size,
-      'Eighteen DISTINCT entity types across twenty pairs — NeedsAssessment carries THREE. If ' +
-        'this is 20, the duplicates went away and the key could have been the entity alone.',
-    ).toBe(18);
+      'Twenty DISTINCT entity types across twenty-two pairs — NeedsAssessment carries THREE. If ' +
+        'this is 22, the duplicates went away and the key could have been the entity alone.',
+    ).toBe(20);
   });
 
   it('the pair map is TOTAL over the registry — nothing renders a column pair', () => {
@@ -437,9 +437,9 @@ describe('owner decision 242: every declared act has words, in both directions',
   }
 
   it('parses both sets — a clean nothing here is a broken parser', () => {
-    // All twenty registry pairs are a constraint. (The policy issuer's pair, which spans two
+    // All twenty-two registry pairs are a constraint. (The policy issuer's pair, which spans two
     // tables, is not in the registry and cannot be declared.)
-    expect(enforcedPairs().length).toBe(20);
+    expect(enforcedPairs().length).toBe(22);
     expect(secondRowActs()).toEqual([
       { entity: 'DpiaAssessment', act: 'DpiaSignature_one_person_one_row' },
     ]);

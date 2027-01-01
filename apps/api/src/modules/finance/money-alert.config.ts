@@ -7,5 +7,7 @@ export const MONEY_ALERT_KINDS = [
   'refund_to_pay',
   'money_difference_open',
   'debt_closure_waiting',
+  'voucher_cancellation_waiting',
+  'ledger_request_waiting',
 ] as const;
 export type MoneyAlertKind = (typeof MONEY_ALERT_KINDS)[number];

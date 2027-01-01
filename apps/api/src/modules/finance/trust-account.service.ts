@@ -384,6 +384,8 @@ export class TrustAccountService {
         first: b.first,
         last: b.last,
         papers: b.papers,
+        /** They keep their numbers, and their money is in no total. */
+        cancelled: b.cancelled,
         total: formatMoney(b.total),
         /** Art. 17/أ/٧ — every number from one to the last has its paper. */
         whole: b.first === 1 && b.last === b.papers,
@@ -947,7 +949,15 @@ export function voucherView(v: VoucherRow, isReturn = false) {
     /** The day the bank's own statement shows it, where one was matched. */
     seenByTheBankOn: seen ? isoDay(seen.line.bookedOn) : null,
     /** The day the bank gave its money back, because the cheque it went by was returned. */
-    returnedOn: v.movements[0] ? isoDay(v.movements[0].occurredAt) : null,
+    returnedOn:
+      v.movements[0] && !v.cancelledOn
+        ? isoDay(v.movements[0].occurredAt)
+        : null,
+    /** Two people cancelled it: its number stays, and an opposite movement took its money back. */
+    cancelledOn: v.cancelledOn && isoDay(v.cancelledOn),
+    cancelReason:
+      v.cancellations.find((c) => c.decision === 'APPROVED')?.reason ?? null,
+    cancellationWaits: v.cancellations.some((c) => c.decision === null),
     /** This is the line of the money coming back, not the payment itself. */
     isReturn,
   };

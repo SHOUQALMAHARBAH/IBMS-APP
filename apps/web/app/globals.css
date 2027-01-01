@@ -1079,6 +1079,11 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
     unicode-bidi: normal !important;
   }
 
+  /* A trial balance leaves a side with nothing blank; on a card that would be a label with no value. */
+  [data-pipeline-table] > tbody > tr > td[data-cell-label]:empty {
+    display: none !important;
+  }
+
   [data-pipeline-table] > tbody > tr > td[data-cell-label]:not([data-cell-label=''])::before {
     content: attr(data-cell-label) ': ';
     color: var(--ink-muted);

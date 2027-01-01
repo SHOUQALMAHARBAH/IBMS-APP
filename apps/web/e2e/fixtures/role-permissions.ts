@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 669 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 678 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -104,6 +104,9 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'kpi-dashboard.view',
     'lead.all-owners.read',
     'lead.list.read',
+    'ledger.entry.approve',
+    'ledger.period.reopen',
+    'ledger.read',
     'license.wind-down.read',
     'mandate.read',
     'money-settings.manage',
@@ -157,6 +160,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'vendor.deactivate',
     'vendor.read',
     'vendor.update',
+    'voucher.cancel.approve',
   ],
   "CLAIMS_OFFICER": [
     'claim.adjuster.record',
@@ -443,6 +447,10 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'interaction.log',
     'invoice.cancel',
     'invoice.create',
+    'ledger.accounts.manage',
+    'ledger.entry.prepare',
+    'ledger.period.close',
+    'ledger.read',
     'money-settings.manage',
     'opening-balance.record',
     'payment-channel.create',
@@ -459,6 +467,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'trust-account.manage',
     'trust-account.read',
     'uncollected-debt.close.request',
+    'voucher.cancel.request',
   ],
   "OFFICE_ADMINISTRATOR": [
     'access-recertification.cycle.start',
@@ -728,7 +737,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 332 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 340 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -910,6 +919,12 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'insurer-accounting.read', module: 'finance', description: "View insurer accounts-payable/remittance obligations", scope: 'OFFICE' },
   { code: 'invoice.cancel', module: 'finance', description: "Cancel an invoice nothing has been collected on, with a written reason. The invoice and its number stay in the register, and a new invoice can then be raised for the same policy.", scope: 'OFFICE' },
   { code: 'invoice.create', module: 'finance', description: "Raise a premium invoice", scope: 'OFFICE' },
+  { code: 'ledger.accounts.manage', module: 'finance', description: "Write the office chart of accounts or bring it from Excel, name the two accounts of each kind of movement, and declare a financial year with the basis of its commission income.", scope: 'OFFICE' },
+  { code: 'ledger.entry.approve', module: 'finance', description: "Approve or refuse a manual entry or the reversal of an entry, with a reason for a refusal.", scope: 'OFFICE' },
+  { code: 'ledger.entry.prepare', module: 'finance', description: "Ask for a manual entry, such as rent or salaries, or for an entry to be reversed, with the reason. Nothing is posted until another person approves.", scope: 'OFFICE' },
+  { code: 'ledger.period.close', module: 'finance', description: "Close a month once it has ended, close a financial year and move its result to equity, and record the capital required of the office.", scope: 'OFFICE' },
+  { code: 'ledger.period.reopen', module: 'finance', description: "Reopen the last closed month with a written reason. If it was the last month of a financial year, the year reopens with it.", scope: 'OFFICE' },
+  { code: 'ledger.read', module: 'finance', description: "See the double-entry ledger: its entries, the chart of accounts, what waits for an account, the trial balance, the income statement, the balance sheet and the statement of each insurer, and download them.", scope: 'OFFICE' },
   { code: 'money-settings.manage', module: 'finance', description: "Switch off the means of payment the office does not use, and say which insurance lines belong to each kind of premium a broker does not receive.", scope: 'OFFICE' },
   { code: 'opening-balance.record', module: 'finance', description: "Enter the debts customers already owed the office before it began working on the system, with their past due date and a written reason. They are shown apart from new business in every report.", scope: 'OFFICE' },
   { code: 'payment-channel.create', module: 'finance', description: "Add a payment channel to the approved list for a customer or insurer", scope: 'OFFICE' },
@@ -923,6 +938,8 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'trust-account.read', module: 'finance', description: "See the account of customers' money: the bank account, the account of every customer and insurer inside it, the numbered papers and the bank's statements.", scope: 'OFFICE' },
   { code: 'uncollected-debt.close.approve', module: 'finance', description: "Approve or refuse closing a debt nobody will collect. A closed debt is never counted as collected.", scope: 'OFFICE' },
   { code: 'uncollected-debt.close.request', module: 'finance', description: "Ask for a debt nobody will collect to be closed, with a written reason. Another person answers.", scope: 'OFFICE' },
+  { code: 'voucher.cancel.approve', module: 'finance', description: "Approve or refuse cancelling a voucher. An approval writes the opposite movement, and what the voucher had settled is owed again.", scope: 'OFFICE' },
+  { code: 'voucher.cancel.request', module: 'finance', description: "Ask for a receipt or payment voucher to be cancelled, with a written reason. Another person answers, and the voucher keeps its number.", scope: 'OFFICE' },
   { code: 'cancellation.create', module: 'insurance-operations', description: "Raise a cancellation request (short-period/pro-rata)", scope: 'OFFICE' },
   { code: 'client-decision.capture', module: 'insurance-operations', description: "Capture the client's single decision on a sent recommendation (Process 17) — routes the Opportunity to placement / close / renewed negotiation", scope: 'OFFICE' },
   { code: 'client-decision.read', module: 'insurance-operations', description: "List/read the client decision and its routing outcome", scope: 'OFFICE' },

@@ -135,7 +135,7 @@ describe('a receipt', () => {
     await print(`/vouchers/${voucher.id}/paper?language=AR`);
     expect(drawn).toContain('<h1>سند قبض</h1>');
     expect(drawn).toContain(officeName);
-    expect(drawn).not.toContain('رقم القيد لدى البنك المركزي');
+    expect(drawn).not.toContain('رقم الترخيص');
 
     const certificate = await o.paper('licence.png');
     await rawPrisma.brokerLicense.create({

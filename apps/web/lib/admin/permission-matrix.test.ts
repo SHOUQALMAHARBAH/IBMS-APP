@@ -259,7 +259,8 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
     // 323 → 328 — module 19 part 2’s five, for the companies on the portal.
     // 328 → 329 — module 9’s `customer-fee.record`.
     // 329 → 332 — module 17’s three, for what the customer receives.
-    expect(PERMISSION_CATALOGUE.length).toBe(332);
+    // 332 → 340 — module 14’s two of a cancelled voucher and six of the ledger.
+    expect(PERMISSION_CATALOGUE.length).toBe(340);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -417,8 +418,9 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * 223 → 228 with module 19's five of part 2, each one act of an insurance company.
        * 228 → 229 with module 9's `customer-fee.record`.
        * 229 → 232 with module 17's three: prepare a statement, choose its schedule, read what was sent.
+       * 232 → 240 with module 14's two of a cancelled voucher and six of the ledger.
        */
-      232,
+      240,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

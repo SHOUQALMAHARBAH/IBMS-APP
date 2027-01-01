@@ -70,6 +70,7 @@ export const LISTED_WHILE_BLOCKED: Readonly<Record<string, string>> = {
   DataTransferRecord: 'the register an inspection reads',
   DisposalBatchItem: 'the erasure of a blocked file is its subject',
   DuplicateNameWarning: 'a decision of whoever created the file',
+  JournalEntry: 'money: the books keep every entry, without his name',
   LegacyImportIssue: 'a row of an imported file, deleted on its own clock',
   LegalHold: 'a court’s order stands whatever became of the file',
   Cheque: 'money: the books keep every cheque',
