@@ -107,7 +107,8 @@ function makeService(
     hash: vi.fn().mockResolvedValue('hashed'),
   };
   const permissions = {
-    getCodesForRoles: vi
+    getCodesForRoles: vi.fn().mockResolvedValue(new Set<string>()),
+    getCodesForUser: vi
       .fn()
       .mockResolvedValue(new Set<string>(over.granted ?? ['employee.create'])),
     invalidateCache: vi.fn(),

@@ -74,6 +74,9 @@ function makeDeps(overrides?: {
     findItemsByReviewer,
     recordDecision,
     revokeAllActiveRoleAssignmentsForUser,
+    endTemporaryPermissionsOf: vi.fn().mockResolvedValue(0),
+    findTemporaryCodesOf: vi.fn().mockResolvedValue([]),
+    findOutcomes: vi.fn().mockResolvedValue([]),
   } as unknown as AccessRecertificationRepository;
 
   // Keyed on PERMISSION since Phase 2. The two reviewer tiers are two codes,
@@ -143,6 +146,7 @@ function makeDeps(overrides?: {
       // `duty-segregation.double.ts` exists for. It refuses exactly as a SEGREGATED office does, through
       // the same `assertDifferentActors`.
       overrides?.dutySegregation ?? segregatedOfficeDutySegregation(),
+      { invalidateCache: vi.fn() } as never,
     ),
     mocks: {
       createManyItems,
@@ -603,6 +607,7 @@ describe('AccessRecertificationService', () => {
           subjectFullName: 'Sales Officer',
           subjectEmail: 'sales@ibms.test',
           subjectRoles: ['SALES_RELATIONSHIP_OFFICER'],
+          subjectTemporaryCodes: [],
           // Resolved server-side from `user.manage`, so the review screen does
           // not have to compare role names it can no longer interpret. This
           // subject is not an administrator.

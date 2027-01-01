@@ -49,6 +49,8 @@ import { ClaimModule } from './modules/claim/claim.module';
 import { FinanceModule } from './modules/finance/finance.module';
 import { CommissionModule } from './modules/commission/commission.module';
 import { LedgerModule } from './modules/ledger/ledger.module';
+import { PrivacyProgramModule } from './modules/privacy-program/privacy-program.module';
+import { AccessRequestModule } from './modules/access-request/access-request.module';
 import { SlaDashboardModule } from './modules/sla-dashboard/sla-dashboard.module';
 import { HomeModule } from './modules/home/home.module';
 import { NotificationModule } from './modules/notification/notification.module';
@@ -309,6 +311,8 @@ import { OrganizationModule } from './modules/organization/organization.module';
     // -> commission-override.approve / Manager). Depends on PolicyModule.
     CommissionModule,
     LedgerModule,
+    PrivacyProgramModule,
+    AccessRequestModule,
     // Part C backlog #41 (Customer Requests) — opens Domain E. ServiceRequest
     // (certificate / copy / change / other), a plain-string status machine
     // (open -> in_progress -> {fulfilled | cancelled}), with its fulfilment

@@ -19,6 +19,11 @@ import { PermissionsService } from '../rbac/services/permissions.service';
 import { noticeFor } from '../rbac/new-permission-mark.config';
 import { legalValueNameAr } from '../compliance-risk/legal-value-names.config';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { lastDayOf } from '../access-request/temporary-day';
+import { PrivacyRoundService } from '../privacy-program/privacy-round.service';
+import { PrivacySampleService } from '../privacy-program/privacy-sample.service';
+import { AccessGrantRepository } from '../../repositories/access-grant.repository';
+import { AccessRecertificationRepository } from '../../repositories/access-recertification.repository';
 import {
   BOOK_WIDE_SOURCES,
   slaTargetsFor,
@@ -69,6 +74,10 @@ export class NotificationService {
     /** Module 8 — a service, because «near its day» is a law's row on the office's calendar. */
     private readonly money: MoneyAlertService,
     private readonly commission: CommissionAlertService,
+    private readonly rounds: PrivacyRoundService,
+    private readonly samples: PrivacySampleService,
+    private readonly access: AccessGrantRepository,
+    private readonly accessReviews: AccessRecertificationRepository,
   ) {}
 
   async list(user: AuthenticatedUser): Promise<{
@@ -77,7 +86,7 @@ export class NotificationService {
   }> {
     // Role IDS — resolving by name would union every same-named role's grants
     // across offices. See `PermissionRepository.findCodesForRoles`.
-    const granted = await this.permissions.getCodesForRoles(user.roleIds);
+    const granted = await this.permissions.getCodesForUser(user);
     const now = new Date();
     const items: NotificationItem[] = [];
 
@@ -436,6 +445,31 @@ export class NotificationService {
       });
     }
 
+    if (granted.has('user.manage')) {
+      const asked = await this.access.countWaiting(user.id);
+      if (asked > 0) {
+        items.push({
+          kind: 'access_request_waiting',
+          count: asked,
+          severity: 'action',
+          href: '/access-requests',
+        });
+      }
+    }
+    const temporary = await this.access.temporaryOf(user.id, now);
+    if (temporary.length > 0) {
+      items.push({
+        kind: 'temporary_permission_received',
+        count: temporary.length,
+        severity: 'warning',
+        href: null,
+        temporaryPermissions: temporary.map((row) => ({
+          code: row.permission.code,
+          untilDay: lastDayOf(row.endsAt),
+        })),
+      });
+    }
+
     // `total` is the number of THINGS needing attention, not the number of
     // rows in `items` — the badge should read 7, not 3, when three sources
     // hold seven pieces of work between them.
@@ -490,6 +524,14 @@ export class NotificationService {
       case 'partner_share_owed':
       case 'partner_share_owed_life':
         return this.commission.count(kind);
+      case 'privacy_round_due':
+        return this.rounds.countDue();
+      case 'privacy_sample_to_check':
+        return this.samples.countWaiting();
+      case 'access_review_to_close':
+        return this.accessReviews.countReadyToClose();
+      case 'staff_access_to_set':
+        return this.access.staffChanges().then((rows) => rows.length);
       default:
         return Promise.resolve(0);
     }

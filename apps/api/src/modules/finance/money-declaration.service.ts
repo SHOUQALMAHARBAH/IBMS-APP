@@ -99,7 +99,7 @@ export class MoneyDeclarationService {
     const act = MONEY_DECLARATIONS[name];
     // Its own code, apart from the one that records money: whoever collects is not thereby able to
     // declare (owner decision 126, element 3).
-    const held = await this.permissions.getCodesForRoles(actor.roleIds);
+    const held = await this.permissions.getCodesForUser(actor);
     if (!held.has(act.permissionCode)) {
       throw new ForbiddenException(
         refusal(

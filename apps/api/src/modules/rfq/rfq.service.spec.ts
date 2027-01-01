@@ -330,7 +330,7 @@ function makeDeps() {
       /* No codes granted. These actors are not making declarations, and a stub that granted
        * everything would hide the one refusal that matters. */
       {
-        getCodesForRoles: vi.fn().mockResolvedValue(new Set<string>()),
+        getCodesForUser: vi.fn().mockResolvedValue(new Set<string>()),
       } as unknown as PermissionsService,
       /*
        * 🔴 OWNER DECISION 124 — the branch stamp.

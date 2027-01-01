@@ -22,7 +22,7 @@ function makeReflector(required: string[] | undefined): Reflector {
 
 function makePermissionsService(granted: string[]): PermissionsService {
   return {
-    getCodesForRoles: vi.fn().mockResolvedValue(new Set(granted)),
+    getCodesForUser: vi.fn().mockResolvedValue(new Set(granted)),
   } as unknown as PermissionsService;
 }
 

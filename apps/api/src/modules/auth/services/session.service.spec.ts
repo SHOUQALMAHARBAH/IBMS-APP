@@ -118,7 +118,7 @@ function buildService(
   // cross-owner visibility rules can stay synchronous. Cached and keyed on role
   // ids, which is why an empty role list resolves to an empty set here.
   const permissions = {
-    getCodesForRoles: vi.fn().mockResolvedValue(new Set()),
+    getCodesForUser: vi.fn().mockResolvedValue(new Set()),
     // Module 0 item (h). An EMPTY array, which is what every office that has not configured a
     // scope really returns — and the value `withinRoleScope` reads as unrestricted.
     getScopesForRoles: vi.fn().mockResolvedValue([]),

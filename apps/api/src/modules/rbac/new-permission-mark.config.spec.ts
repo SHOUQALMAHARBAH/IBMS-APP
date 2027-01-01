@@ -511,6 +511,16 @@ describe('decision 131 — what the notification says a code controls', () => {
         ['staff', 'office-staff.controller.ts'],
       ],
       ['data-protection-officers', ['staff', 'dpo-officer.controller.ts']],
+      // CLOSING STAGE 1, part 3.
+      ['privacy-rounds', ['privacy-program', 'privacy-program.controller.ts']],
+      [
+        'access-recertification',
+        ['rbac', 'controllers/access-recertification.controller.ts'],
+      ],
+      [
+        'temporary-permissions,access-requests',
+        ['access-request', 'access-request.controller.ts'],
+      ],
       // MODULE 11 item 9 — the full assessment on the directorate's own form.
       ['dpia-assessments', ['pdpl', 'dpia-assessment.controller.ts']],
     ];
