@@ -36,7 +36,10 @@ import { StoredFileButton } from '../module12/Module12bShared';
 import { OpenForUnsavedPaper } from '../paper/OfferedPapers';
 import { PaperUpload } from '../paper/PaperUpload';
 import { Button, ErrorState, Form, Note, SidePanel, SkeletonList } from '../ui';
-import { OperationFormAnswers, OperationFormFields } from './OperationFormFields';
+import {
+  OperationFormAnswers,
+  OperationFormFields,
+} from './OperationFormFields';
 
 /**
  * OWNER DECISION 245, PART 2 ITEM 10 — the paper of a record, on the record's own screen: what it says from
@@ -154,7 +157,8 @@ function PaperOfRecord({
         }
       />,
     );
-  if (paper === null) return inPanel(<SkeletonList rows={6} label={t('commonLoading')} />);
+  if (paper === null)
+    return inPanel(<SkeletonList rows={6} label={t('commonLoading')} />);
 
   const byHand = paper.boxes.filter((b) => b.from !== 'RECORD');
   const sealed = paper.boxes.filter((b) => b.sealed).length;
@@ -245,7 +249,9 @@ function PaperOfRecord({
                       was: b.value ?? '',
                       sealed: b.sealed,
                     }))
-                    .filter((b) => b.value !== b.was && !(b.sealed && b.value === ''))
+                    .filter(
+                      (b) => b.value !== b.was && !(b.sealed && b.value === ''),
+                    )
                     .map(({ key, value }) => ({ key, value })),
                 ),
               );
