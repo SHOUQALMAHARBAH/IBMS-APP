@@ -57,6 +57,7 @@ export const SLA_PROCESS_LABEL_KEY: Record<string, TranslationKey> = {
      request for quotes. The twenty-first name; ⛔ never called legal, because it is the office's. */
   rfq_quote_response: 'slaProcRfqQuoteResponse',
   mandate_link_expiry: 'slaProcMandateLinkExpiry',
+  statement_link_reopening: 'slaProcStatementLinkReopening',
   mandate_ending_soon: 'slaProcMandateEndingSoon',
   sanctions_match_review: 'slaProcSanctionsMatchReview',
   service_request_fulfilment: 'slaProcServiceRequest',

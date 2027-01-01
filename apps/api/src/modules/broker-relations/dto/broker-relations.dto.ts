@@ -280,6 +280,14 @@ export class CoBrokerageConditionsDto {
   @Matches(PERCENT)
   otherSharePercent?: string | null;
 
+  /** The day written on the signed agreement (module 13 part 2). */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'signedOn must be a calendar date, YYYY-MM-DD',
+  })
+  signedOn?: string | null;
+
   /**
    * ⛔ Never accepted. One broker registration number is fixed on a policy schedule; a second is
    * refused by name (module paper §٤.٥). The field exists so the refusal can say why — the
@@ -328,6 +336,12 @@ export class RecordCoBrokerageDto extends CoBrokerageConditionsDto {
   @IsString()
   @MaxLength(200)
   otherBrokerName!: string;
+
+  /** A partner this office has named before. Without it he is found by his licence number, or is new. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @Matches(ID_SHAPE)
+  partnerId?: string;
 }
 
 export class CompleteCoBrokerageDto extends CoBrokerageConditionsDto {

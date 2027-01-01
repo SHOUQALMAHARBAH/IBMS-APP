@@ -10,6 +10,7 @@
  */
 
 import { DECLARATION_REASON_MIN_LENGTH } from '../../common/declaration-reason';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 export const AML_PROGRAM_READ = 'aml.program.read';
 export const AML_PROGRAM_MANAGE = 'aml.program.manage';
@@ -94,7 +95,7 @@ export function nextAssessmentDue(
     };
   }
   const due = addYears(startOfDay(lastPeriodTo), 1);
-  const today = startOfDay(now);
+  const today = todayInJordan(now);
   return {
     state: 'DUE',
     dueOn: isoDay(due),

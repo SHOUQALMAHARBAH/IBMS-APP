@@ -161,6 +161,12 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   CommissionStatement: 'm9cTabStatement',
   CommissionSettlement: 'm9cSettlementWord',
   CustomerFee: 'm9cFeeTitle',
+  // MODULE 13 part 2.
+  PartnerBroker: 'm13sKindPartner',
+  CommissionSplit: 'm13sKindSplit',
+  PartnerShareMovement: 'm13sKindShare',
+  PartnerPayment: 'm13sKindPayment',
+  PartnerShareStatement: 'm13sStatement',
   // MODULE 14 — the ledger.
   JournalRequest: 'm14lKindRequest',
   LedgerAccount: 'm14lKindAccount',

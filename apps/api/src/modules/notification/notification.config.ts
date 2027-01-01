@@ -236,6 +236,8 @@ export const NOTIFICATION_KINDS = [
   'commission_credit_note_owed',
   'commission_credit_note_owed_life',
   'commission_rate_missing',
+  'partner_share_owed',
+  'partner_share_owed_life',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -492,6 +494,19 @@ export const BOOK_WIDE_SOURCES: {
     kind: 'commission_rate_missing',
     permission: 'commission-rate.manage',
     href: '/commission?tab=waiting',
+    severity: 'action',
+  },
+  // MODULE 13 part 2 — partners whose share was received and not paid.
+  {
+    kind: 'partner_share_owed',
+    permission: 'partner-share.pay',
+    href: '/partner-shares?series=GENERAL',
+    severity: 'action',
+  },
+  {
+    kind: 'partner_share_owed_life',
+    permission: 'partner-share.pay',
+    href: '/partner-shares?series=LIFE',
     severity: 'action',
   },
 ];

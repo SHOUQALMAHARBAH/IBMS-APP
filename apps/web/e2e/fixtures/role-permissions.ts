@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 678 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 681 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -117,6 +117,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'office-vacancy.read',
     'opportunity.read',
     'opportunity.set-target-threshold',
+    'partner-share.read',
     'policy.all-owners.read',
     'policy.read',
     'portfolio-analysis.view',
@@ -453,6 +454,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'ledger.read',
     'money-settings.manage',
     'opening-balance.record',
+    'partner-share.pay',
+    'partner-share.read',
     'payment-channel.create',
     'payment-channel.deactivate',
     'payment-channel.read',
@@ -737,7 +740,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 340 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 342 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -927,6 +930,8 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'ledger.read', module: 'finance', description: "See the double-entry ledger: its entries, the chart of accounts, what waits for an account, the trial balance, the income statement, the balance sheet and the statement of each insurer, and download them.", scope: 'OFFICE' },
   { code: 'money-settings.manage', module: 'finance', description: "Switch off the means of payment the office does not use, and say which insurance lines belong to each kind of premium a broker does not receive.", scope: 'OFFICE' },
   { code: 'opening-balance.record', module: 'finance', description: "Enter the debts customers already owed the office before it began working on the system, with their past due date and a written reason. They are shown apart from new business in every report.", scope: 'OFFICE' },
+  { code: 'partner-share.pay', module: 'finance', description: "Record a payment to a partner broker of his share of the commission, or what he gave back of it, on a numbered voucher, with the invoice he issued for it.", scope: 'OFFICE' },
+  { code: 'partner-share.read', module: 'finance', description: "See what the office owes each broker it shares a commission with: his share of every commission received, what was paid to him and what is left, and download his statement.", scope: 'OFFICE' },
   { code: 'payment-channel.create', module: 'finance', description: "Add a payment channel to the approved list for a customer or insurer", scope: 'OFFICE' },
   { code: 'payment-channel.deactivate', module: 'finance', description: "Disable an approved payment channel so no further money is sent to it", scope: 'OFFICE' },
   { code: 'payment-channel.read', module: 'finance', description: "List the approved payment channels for a customer or insurer, as needed when recording a receipt or a remittance", scope: 'OFFICE' },

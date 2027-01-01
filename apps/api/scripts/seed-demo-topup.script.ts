@@ -101,6 +101,7 @@ import { seedDemoModule18 } from './seed-demo-module-18';
 import { seedDemoLegalPeriods } from './seed-demo-legal-periods';
 import { seedDemoModule8 } from './seed-demo-module-8';
 import { seedDemoModule9 } from './seed-demo-module-9';
+import { seedDemoModule13b } from './seed-demo-module-13b';
 import { seedDemoLifeAnnuity } from './seed-demo-module-14';
 
 /**
@@ -1113,6 +1114,19 @@ it(
         );
         console.log(
           `- ${orgSlug}: the commission — ${Object.entries(commission)
+            .map(([step, n]) => `${step} ${n}`)
+            .join(' · ')}`,
+        );
+        // MODULE 13 PART 2 — the partners' shares of what was received above. Its own file.
+        const shared = await seedDemoModule13b(
+          app,
+          orgId,
+          orgSlug,
+          actors,
+          tally,
+        );
+        console.log(
+          `- ${orgSlug}: shared commissions — ${Object.entries(shared)
             .map(([step, n]) => `${step} ${n}`)
             .join(' · ')}`,
         );

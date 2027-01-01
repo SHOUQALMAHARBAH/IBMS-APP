@@ -20,6 +20,8 @@ export interface StatementRow {
   link: {
     expiresAt: string;
     openedAt: string | null;
+    /** It opens again until then, from its first opening. */
+    readableUntil: string | null;
     closedByWrongAnswers: boolean;
     /** Written for a message that did not leave. */
     neverLeft: boolean;

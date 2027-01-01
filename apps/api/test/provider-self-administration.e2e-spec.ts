@@ -440,7 +440,8 @@ describe('the authorised mailbox widening — the sets, by name', () => {
     // ⚠️ 328 -> 329 (module 9): `customer-fee.record`, demo offices only.
     // ⚠️ 329 -> 332 (module 17): the statement of account and the list of messages, demo offices only.
     // ⚠️ 332 -> 340 (module 14): two codes for cancelling a voucher and six for the ledger, demo offices only.
-    expect(total).toBe(340);
+    // ⚠️ 340 -> 342 (module 13 part 2): reading and paying a partner broker's share, demo offices only.
+    expect(total).toBe(342);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {

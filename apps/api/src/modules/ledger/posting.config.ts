@@ -35,6 +35,9 @@ export const POSTING_PARTS = {
   COMMISSION_BEFORE_LEDGER: ['NET', 'TAX'],
   COMMISSION_DIFFERENCE_CLOSED: ['OF_DEBT'],
   CUSTOMER_FEE: ['AMOUNT'],
+  PARTNER_SHARE_OWED: ['AMOUNT'],
+  PARTNER_SHARE_PAID: ['AMOUNT'],
+  PARTNER_SHARE_GIVEN_BACK: ['AMOUNT'],
 } as const satisfies Partial<Record<LedgerEventKind, readonly string[]>>;
 
 export type RuleKind = keyof typeof POSTING_PARTS;
@@ -65,6 +68,9 @@ export const FOLLOWING_KINDS = [
   'OTHER_PURPOSE_OUT_CANCELLED',
   'BANK_DIFFERENCE_EXPLAINED',
   'COMMISSION_CORRECTED',
+  'PARTNER_SHARE_CORRECTED',
+  'PARTNER_SHARE_PAID_RETURNED',
+  'PARTNER_SHARE_GIVEN_BACK_CANCELLED',
 ] as const satisfies readonly LedgerEventKind[];
 
 /** One part of one movement, as `ledger_parts()` answers it. */

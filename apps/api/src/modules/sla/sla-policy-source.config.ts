@@ -225,6 +225,15 @@ export const SLA_POLICY_SOURCES: Readonly<Record<string, SlaPolicySource>> = {
     rationale:
       'How long the link that asks a customer to confirm a mandate works. An office default (owner decision 218 answer 1): not a legal period, and editable by the office.',
   },
+  /** Owner decision 251 — how long a statement's link opens again. The office's own figure. */
+  statement_link_reopening: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'How long the link of a statement of account opens again after the customer first opened it. An office default (owner decision 251): not a legal period, and editable by the office.',
+  },
   /** Module 7, left from module 4 — when a mandate is about to end. The office's own figure. */
   mandate_ending_soon: {
     sourceType: 'INTERNAL_POLICY',

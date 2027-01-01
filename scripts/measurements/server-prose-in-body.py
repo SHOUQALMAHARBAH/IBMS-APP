@@ -107,6 +107,13 @@ PROSE = "prose"
 #
 # The expression is the dotted path immediately before `.join(`, exactly as the source writes it.
 DECLARED: dict[str, dict[str, tuple[str, str]]] = {
+    os.path.join("components", "broker-relations", "SharedPolicies.tsx"): {
+        "missing": (
+            VOCABULARY,
+            "MODULE 13 part 2 item 1 -- what an agreement still lacks before it can share a commission; "
+            "codes, each worded by the screen's own dictionary.",
+        ),
+    },
     os.path.join("components", "ledger", "RequestsTab.tsx"): {
         "row.entries": (
             VOCABULARY,

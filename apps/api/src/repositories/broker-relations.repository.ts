@@ -5,6 +5,7 @@ import type {
   LicenseWindDownArrangementKind,
   Prisma,
 } from '@ibms/db';
+import type { MoneyTx } from './money-paper';
 import { PrismaService } from '../prisma/prisma.service';
 import { storeUploadedFile } from './document.repository';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
@@ -66,6 +67,19 @@ const CO_BROKERAGE_INCLUDE = {
   customerConsentDocument: DOCUMENT_NAME,
   insurerConsentDocument: DOCUMENT_NAME,
   agreementDocument: DOCUMENT_NAME,
+  partner: { select: { id: true, name: true, taxNumber: true } },
+  // MODULE 13 part 2 — the policies whose commission it shares now.
+  splits: {
+    where: { replacedAt: null },
+    orderBy: [{ recordedAt: 'asc' }, { id: 'asc' }],
+    select: {
+      id: true,
+      governsFrom: true,
+      policy: {
+        select: { id: true, policyNumber: true, status: true, issuedOn: true },
+      },
+    },
+  },
 } satisfies Prisma.CoBrokerageAgreementInclude;
 
 export type ArrivalRow = Prisma.BrokerArrivalGetPayload<{
@@ -204,6 +218,9 @@ function windDownWhere(since: Date, search?: string): Prisma.PolicyWhereInput {
 /** A paper was deleted between being read and being attached. */
 export class PaperGoneError extends Error {}
 
+/** A licence number that is another partner's, on an agreement a policy is issued under. */
+export class AnotherPartnerError extends Error {}
+
 /**
  * MODULE 13 part 1 — the rows of a customer's move between brokers, of a co-brokerage agreement
  * and of a licence wind-down.
@@ -211,6 +228,13 @@ export class PaperGoneError extends Error {}
  * Every table read here is an ordinary tenant table of ONE office (owner decision 224/1): the
  * tenant scope answers each query, and no method takes or returns another office's id.
  */
+interface PartnerNamed {
+  partnerId?: string;
+  name: string;
+  licenseNumber: string | null;
+  byUserId: string;
+}
+
 @Injectable()
 export class BrokerRelationsRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -721,17 +745,81 @@ export class BrokerRelationsRepository {
     if (held.length !== named.length) throw new PaperGoneError();
   }
 
+  /**
+   * The other broker as one record of THIS office: the one chosen, or the one whose licence number this is, or
+   * the one of this name with no number recorded, or a new one. ⛔ No other office is asked about him, even
+   * where he is one of this platform (owner decision 224/1). `null`: the one chosen is not there.
+   */
+  private async partnerOf(
+    tx: Pick<MoneyTx, 'partnerBroker' | '$queryRaw'>,
+    of: PartnerNamed,
+  ): Promise<string | null> {
+    const { name, licenseNumber, byUserId } = of;
+    // Two people naming one new broker at once make one record of him.
+    await tx.$queryRaw`SELECT 1 AS ok FROM pg_advisory_xact_lock(hashtext(current_setting('app.current_org_id', true)), hashtext('partner broker'))`;
+    const byLicence = licenseNumber
+      ? await tx.partnerBroker.findFirst({ where: { licenseNumber } })
+      : null;
+    const chosen = of.partnerId
+      ? await tx.partnerBroker.findUnique({ where: { id: of.partnerId } })
+      : null;
+    if (of.partnerId && !chosen) return null;
+    const known =
+      byLicence ??
+      chosen ??
+      (await tx.partnerBroker.findFirst({
+        where: {
+          name: { equals: name, mode: 'insensitive' },
+          ...(licenseNumber ? { licenseNumber: null } : {}),
+        },
+        orderBy: { recordedAt: 'asc' },
+      }));
+    if (known && (!licenseNumber || known.licenseNumber === licenseNumber)) {
+      return known.id;
+    }
+    if (known && known.licenseNumber === null) {
+      await tx.partnerBroker.update({
+        where: { id: known.id },
+        data: { licenseNumber },
+      });
+      return known.id;
+    }
+    // Another licence number is another broker.
+    const added = await tx.partnerBroker.create({
+      data: { name, licenseNumber, recordedByUserId: byUserId },
+    });
+    return added.id;
+  }
+
+  partners() {
+    return this.prisma.client.partnerBroker.findMany({
+      select: { id: true, name: true, licenseNumber: true },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    });
+  }
+
   createCoBrokerage(
-    data: Prisma.CoBrokerageAgreementUncheckedCreateInput,
-  ): Promise<CoBrokerageRow> {
+    input: Omit<
+      Prisma.CoBrokerageAgreementUncheckedCreateInput,
+      'partnerId'
+    > & { partnerId?: string },
+  ): Promise<CoBrokerageRow | null> {
+    const { partnerId: chosen, ...data } = input;
     return this.prisma.client.$transaction(async (tx) => {
       await this.holdPapers(tx, [
         data.customerConsentDocumentId,
         data.insurerConsentDocumentId,
         data.agreementDocumentId,
       ]);
+      const partnerId = await this.partnerOf(tx, {
+        partnerId: chosen,
+        name: data.otherBrokerName,
+        licenseNumber: data.otherBrokerLicenseNumber ?? null,
+        byUserId: data.recordedByUserId,
+      });
+      if (partnerId === null) return null;
       return tx.coBrokerageAgreement.create({
-        data,
+        data: { ...data, partnerId },
         include: CO_BROKERAGE_INCLUDE,
       });
     });
@@ -750,6 +838,8 @@ export class BrokerRelationsRepository {
     id: string,
     openedAt: Date,
     data: Prisma.CoBrokerageAgreementUncheckedUpdateManyInput,
+    /** Who he is now, where his licence number is another one than it was. */
+    partner: PartnerNamed | null,
   ): Promise<CoBrokerageRow | null> {
     const written = await this.prisma.client.$transaction(async (tx) => {
       await this.holdPapers(tx, [
@@ -757,9 +847,17 @@ export class BrokerRelationsRepository {
         data.insurerConsentDocumentId as string | undefined,
         data.agreementDocumentId as string | undefined,
       ]);
+      const partnerId = partner && (await this.partnerOf(tx, partner));
+      if (partnerId && partnerId !== partner.partnerId) {
+        const [{ issued }] = await tx.$queryRaw<{ issued: boolean }[]>`
+          SELECT EXISTS (SELECT 1 FROM "CommissionSplit"
+                          WHERE "agreementId" = ${id} AND "replacedAt" IS NULL
+                            AND policy_is_issued("policyId")) AS issued`;
+        if (issued) throw new AnotherPartnerError();
+      }
       return tx.coBrokerageAgreement.updateMany({
         where: { id, updatedAt: openedAt },
-        data,
+        data: { ...data, ...(partnerId ? { partnerId } : {}) },
       });
     });
     if (written.count !== 1) return null;

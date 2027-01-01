@@ -114,3 +114,22 @@ export function relationshipEnd(input: {
   );
   return { state: 'ENDS', on: startOfDay(latest) };
 }
+
+/** MODULE 13 part 2 item 4 — both above zero, and together exactly a hundred. */
+export function splitIsWhole(
+  ours: string | null,
+  theirs: string | null,
+): boolean {
+  if (ours === null || theirs === null) return false;
+  const [a, b] = [Number(ours), Number(theirs)];
+  // Two decimals at most, so a hundredth is the unit that is counted.
+  return a > 0 && b > 0 && Math.round(a * 100) + Math.round(b * 100) === 10_000;
+}
+
+/** The same words as the database's `policy_is_issued`. */
+export function isIssued(policy: {
+  issuedOn: Date | null;
+  status: string;
+}): boolean {
+  return policy.issuedOn !== null || policy.status !== 'PLACEMENT_CONFIRMED';
+}

@@ -152,6 +152,16 @@ const PURPOSE: Record<VoucherPurpose, Record<VoucherBook, Words>> = {
     'قسط أخذته شركة التأمين من عمولة المكتب',
     "Premium the insurer took off the office's commission",
   ),
+  PARTNER_SHARE: {
+    PAYMENT: words(
+      'حصة وسيط شريك من عمولة المكتب',
+      "A partner broker's share of the office's commission",
+    ),
+    RECEIPT: words(
+      'حصة أعادها وسيط شريك',
+      'Share given back by a partner broker',
+    ),
+  },
 };
 function eitherWay(ar: string, en: string): Record<VoucherBook, Words> {
   return { RECEIPT: words(ar, en), PAYMENT: words(ar, en) };

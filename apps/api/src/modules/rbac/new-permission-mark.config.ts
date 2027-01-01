@@ -508,19 +508,24 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       screen: '/co-brokerage',
       routes: [
         'GET /co-brokerage-agreements',
-        'GET /co-brokerage-agreements/papers/unattached',
         'GET /co-brokerage-agreements/papers/:documentId',
+        'GET /co-brokerage-agreements/papers/unattached',
+        'GET /partner-shares/policies/:policyId',
       ],
     },
     'co-brokerage.manage': {
       screen: '/co-brokerage',
       routes: [
         'GET /co-brokerage-agreements',
-        'GET /co-brokerage-agreements/papers/unattached',
+        'GET /co-brokerage-agreements/:agreementId/policies',
         'GET /co-brokerage-agreements/papers/:documentId',
-        'POST /co-brokerage-agreements/papers',
-        'POST /co-brokerage-agreements',
+        'GET /co-brokerage-agreements/papers/unattached',
+        'GET /partner-shares/policies/:policyId',
         'PATCH /co-brokerage-agreements/:id',
+        'POST /co-brokerage-agreements',
+        'POST /co-brokerage-agreements/:agreementId/policies',
+        'POST /co-brokerage-agreements/:agreementId/policies/:splitId/withdraw',
+        'POST /co-brokerage-agreements/papers',
       ],
     },
     'license.wind-down.read': {
@@ -1109,6 +1114,31 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /claim-money/:claimId/hand-over',
         'POST /claim-money/:claimId/receipt',
         'POST /papers',
+      ],
+    },
+    // MODULE 13 part 2 — another broker's share of a commission.
+    'partner-share.read': {
+      screen: '/partner-shares',
+      routes: [
+        'GET /partner-shares',
+        'GET /partner-shares/partners/:partnerId',
+        'GET /partner-shares/partners/:partnerId/file',
+        'GET /partner-shares/payments/:paymentId/invoice/file',
+        'GET /partner-shares/policies/:policyId',
+      ],
+    },
+    'partner-share.pay': {
+      screen: '/partner-shares',
+      routes: [
+        'GET /partner-shares',
+        'GET /partner-shares/partners/:partnerId',
+        'GET /partner-shares/partners/:partnerId/file',
+        'GET /partner-shares/payments/:paymentId/invoice/file',
+        'GET /partner-shares/policies/:policyId',
+        'POST /partner-shares/partners/:partnerId/given-back',
+        'POST /partner-shares/partners/:partnerId/payments',
+        'POST /partner-shares/payments/:paymentId/invoice',
+        'PUT /partner-shares/partners/:partnerId/tax-number',
       ],
     },
     'voucher.cancel.request': {

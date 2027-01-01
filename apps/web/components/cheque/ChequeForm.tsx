@@ -8,6 +8,9 @@ import {
   type ChequeDirection,
   type ChequeInstalment,
 } from '../../lib/finance/money-api';
+import { useAuth } from '../../lib/auth/auth-context';
+import { hasPermission } from '../../lib/auth/permissions';
+import { listPartnerShares } from '../../lib/partner-share/partner-share-api';
 import { invoiceOfRowText } from '../../lib/finance/invoice-number';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatMoney } from '../../lib/i18n/format';
@@ -98,7 +101,14 @@ function ChequeForm({
     incoming ? presetCustomerId : '',
   );
   const [insurerId, setInsurerId] = useState('');
-  const [payee, setPayee] = useState<'insurer' | 'customer' | ''>('insurer');
+  const { user } = useAuth();
+  const readsPartners =
+    hasPermission(user, 'partner-share.read') ||
+    hasPermission(user, 'partner-share.pay');
+  const [partnerId, setPartnerId] = useState('');
+  const [payee, setPayee] = useState<
+    'insurer' | 'customer' | 'partner' | ''
+  >('insurer');
   const [instalment, setInstalment] = useState<ChequeInstalment | null>(null);
   const [chequeNumber, setChequeNumber] = useState('');
   const [bankName, setBankName] = useState('');
@@ -118,6 +128,7 @@ function ChequeForm({
         customerId: t('m8TrColCustomer'),
         insurerId: t('m8ColInsurer'),
         payee: t('m8ChPayee'),
+        partnerId: t('m13sPayeePartner'),
         instalmentId: t('m8TrColInstalment'),
         chequeNumber: t('m8ChNumber'),
         bankName: t('m8ChBank'),
@@ -144,7 +155,9 @@ function ChequeForm({
                   ? { instalmentId: instalment?.instalmentId }
                   : payee === 'customer'
                     ? { customerId }
-                    : { insurerId }),
+                    : payee === 'partner'
+                      ? { partnerId }
+                      : { insurerId }),
                 ...(picture ? { paperId: picture.id } : {}),
                 ...(declaring ? declaration.input() : {}),
               }),
@@ -167,6 +180,9 @@ function ChequeForm({
           options={[
             { value: 'insurer', label: t('m8ChPayeeInsurer') },
             { value: 'customer', label: t('m8ChPayeeCustomer') },
+            ...(readsPartners
+              ? [{ value: 'partner' as const, label: t('m13sPayeePartner') }]
+              : []),
           ]}
           emptyLabel={t('m10ChooseOne')}
           testId="cheque-payee"
@@ -181,6 +197,9 @@ function ChequeForm({
           onChange={setInsurerId}
           required
         />
+      ) : null}
+      {!incoming && payee === 'partner' ? (
+        <PartnerChoice value={partnerId} onChange={setPartnerId} />
       ) : null}
       {incoming || payee === 'customer' ? (
         <EntitySearch
@@ -286,6 +305,44 @@ function ChequeForm({
         testId="cheque-submit"
       />
     </Form>
+  );
+}
+
+/** MODULE 13 part 2 — the brokers this office shares a commission with. */
+function PartnerChoice({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const { t } = useLanguage();
+  const fetcher = useCallback(() => listPartnerShares('GENERAL'), []);
+  const { data, failed, reload } = useMoneyData(fetcher, 'm13sLoadError');
+  if (failed)
+    return <MoneyLoadFailed title={failed} onRetry={() => void reload()} />;
+  if (data === null)
+    return <SkeletonList rows={1} label={t('commonLoading')} />;
+  if (data.items.length === 0)
+    return (
+      <Note tone="warning" data-testid="cheque-no-partner">
+        {t('m13sEmpty')} {t('m13sEmptyNext')}
+      </Note>
+    );
+  return (
+    <ChoiceField
+      label={t('m13sPayeePartner')}
+      name="partnerId"
+      required
+      value={value}
+      onChange={onChange}
+      options={data.items.map(({ partner }) => ({
+        value: partner.id,
+        label: partner.name,
+      }))}
+      emptyLabel={t('m13sPayeePick')}
+      testId="cheque-partner"
+    />
   );
 }
 

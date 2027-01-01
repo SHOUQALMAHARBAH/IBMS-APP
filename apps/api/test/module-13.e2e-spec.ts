@@ -1515,7 +1515,7 @@ describe('item 8 — the co-brokerage agreement: four conditions, each with its 
       }),
     );
     expect(over.status).toBe(422);
-    expect(codeOf(over)).toBe('CO_BROKERAGE_SPLIT_OVER_WHOLE');
+    expect(codeOf(over)).toBe('CO_BROKERAGE_SPLIT_NOT_WHOLE');
   });
 
   it('⛔ the stored split computes nothing: recording an agreement changes no commission row and no figure', async () => {

@@ -48,6 +48,12 @@ export const EVENT_WORD: Record<LedgerEventKind, string> = {
   COMMISSION_BEFORE_LEDGER: 'عمولة قُبضت قبل دفتر العمولة',
   COMMISSION_DIFFERENCE_CLOSED: 'فرق تسوية عمولة أُقفل بسبب',
   CUSTOMER_FEE: 'أجر من عميل',
+  PARTNER_SHARE_OWED: 'حصة وسيط شريك من عمولة مقبوضة',
+  PARTNER_SHARE_CORRECTED: 'تصحيح حصة وسيط شريك',
+  PARTNER_SHARE_PAID: 'دفع حصة وسيط شريك',
+  PARTNER_SHARE_PAID_RETURNED: 'رجوع حصة دُفعت لوسيط شريك',
+  PARTNER_SHARE_GIVEN_BACK: 'حصة أعادها وسيط شريك',
+  PARTNER_SHARE_GIVEN_BACK_CANCELLED: 'إلغاء إعادة حصة من وسيط شريك',
 };
 
 export const PART_WORD: Record<string, string> = {

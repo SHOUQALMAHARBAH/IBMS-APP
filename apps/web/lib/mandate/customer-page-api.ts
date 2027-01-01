@@ -132,7 +132,9 @@ export interface StatementSheet {
 export interface CustomerPageStatement {
   officeName: string;
   sheet: StatementSheet;
-  /** The two papers, so that he keeps one: this page opens once. */
+  /** The link opens again until then. */
+  readableUntil: string;
+  /** The two papers, so that he keeps one. */
   files: { regular: string; large: string };
 }
 

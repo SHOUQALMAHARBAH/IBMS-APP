@@ -61,7 +61,7 @@ export class RecordChequeDto extends MoneyDeclarationDto {
   @IsUUID()
   instalmentId?: string;
 
-  /** For one written: the insurer it goes to, or the customer. */
+  /** For one written: the insurer it goes to, or the customer, or a partner broker. */
   @IsOptional()
   @Transform(emptyStringToUndefined)
   @IsUUID()
@@ -71,6 +71,12 @@ export class RecordChequeDto extends MoneyDeclarationDto {
   @Transform(emptyStringToUndefined)
   @IsUUID()
   customerId?: string;
+
+  /** Or another broker, for his share of a commission (module 13 part 2). */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsUUID()
+  partnerId?: string;
 
   /** Its picture, uploaded first. */
   @IsOptional()

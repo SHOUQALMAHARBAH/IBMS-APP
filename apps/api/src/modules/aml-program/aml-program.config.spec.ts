@@ -53,7 +53,7 @@ describe('art. 13/د — when the next yearly assessment is due', () => {
 
   it('reads the day and not the hour: late on the eve of the window is still outside it', () => {
     expect(
-      nextAssessmentDue(day('2025-12-31'), new Date('2026-11-30T23:59:59.000Z'))
+      nextAssessmentDue(day('2025-12-31'), new Date('2026-11-30T20:59:59.000Z'))
         .alert,
     ).toBe(false);
   });

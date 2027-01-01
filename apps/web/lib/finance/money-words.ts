@@ -47,6 +47,7 @@ export const PURPOSE_LABEL: Record<
   INSURER_SURPLUS: { RECEIPT: 'm8MovSurplusIn', PAYMENT: 'm8MovSurplusOut' },
   OTHER_PURPOSE: { RECEIPT: 'm8MovOtherIn', PAYMENT: 'm8MovOtherOut' },
   PREMIUM_TAKEN_TO_OFFICE: oneWord('m14vMovToOffice'),
+  PARTNER_SHARE: { RECEIPT: 'm13sPurposeBack', PAYMENT: 'm13sPurposePaid' },
 };
 function oneWord(key: TranslationKey): Record<VoucherBook, TranslationKey> {
   return { RECEIPT: key, PAYMENT: key };

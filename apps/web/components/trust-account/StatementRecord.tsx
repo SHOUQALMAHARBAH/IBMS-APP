@@ -324,10 +324,12 @@ function PaperRow({ paper }: { paper: Voucher }) {
         {voucherText(t, paper)}
         {' · '}
         {formatDate(paper.occurredOn, language)}
-        {paper.customerName || paper.insurerName ? (
+        {paper.customerName || paper.partnerName || paper.insurerName ? (
           <>
             {' · '}
-            <bdi>{paper.customerName ?? insurerWord(paper)}</bdi>
+            <bdi>
+              {paper.customerName ?? paper.partnerName ?? insurerWord(paper)}
+            </bdi>
           </>
         ) : null}
       </span>
@@ -417,10 +419,10 @@ function MatchForm({
           {formatMoney(c.totalAmount, language)}
           {' · '}
           {formatDate(c.occurredOn, language)}
-          {c.customerName || c.insurerName ? (
+          {c.customerName || c.partnerName || c.insurerName ? (
             <>
               {' · '}
-              <bdi>{c.customerName ?? insurerWord(c)}</bdi>
+              <bdi>{c.customerName ?? c.partnerName ?? insurerWord(c)}</bdi>
             </>
           ) : null}
         </CheckRow>

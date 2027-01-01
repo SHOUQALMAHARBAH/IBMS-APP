@@ -560,15 +560,15 @@ describe('module 12 leftovers, item 5 — clearing an optional box clears it; a 
     await patch(`/co-brokerage-agreements/${agreementId}`, maker, {
       expectedUpdatedAt: before.updatedAt.toISOString(),
       duties: null,
+      // A split is two percentages or none (module 13 part 2, item 4): one alone is refused by name.
       ourSharePercent: null,
+      otherSharePercent: null,
     }).expect(200);
     const after = await stored();
     expect(after.duties).toBeNull();
     expect(after.ourSharePercent).toBeNull();
+    expect(after.otherSharePercent).toBeNull();
     // Not sent, so untouched.
-    expect(after.otherSharePercent?.toString()).toBe(
-      before.otherSharePercent?.toString(),
-    );
     expect(after.otherBrokerLicenseNumber).toBe('CBJ-0001');
     expect(after.agreementMissingReason).toBe(before.agreementMissingReason);
   });

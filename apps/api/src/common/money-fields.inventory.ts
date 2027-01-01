@@ -180,6 +180,11 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
   'CommissionTaxDocument.netAmount',
   'CommissionTaxDocument.taxAmount',
   'CustomerFee.amount',
+  // Module 13 part 2 — a commission received, and each broker's part of it.
+  'PartnerShareMovement.commissionAmount',
+  'PartnerShareMovement.partnerAmount',
+  'PartnerShareMovement.officeAmount',
+  'PartnerPayment.invoiceTaxAmount',
   'CommissionLedgerEntry.vatAmount',
   // Module 14 — what endorsements added to the policy's premium, and to its commission.
   'CommissionLedgerEntry.increasesAmount',
@@ -266,6 +271,7 @@ export const NON_MONEY_DECIMAL_FIELDS: readonly string[] = [
   // Module 8 (decision 241/4) — a beneficiary's share of the benefit, in per cent to two decimals.
   // A share of whatever the insurer pays, and never a JOD amount.
   'PolicyParty.sharePercent',
+  'PartnerShareMovement.sharePercent',
   'CommissionAgreement.ratePercent',
   'CommissionAgreement.vatRatePercent',
   'CommissionLedgerEntry.vatRatePercent',

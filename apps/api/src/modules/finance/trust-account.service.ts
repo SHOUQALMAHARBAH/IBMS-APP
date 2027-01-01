@@ -943,6 +943,7 @@ export function voucherView(v: VoucherRow, isReturn = false) {
     customerName: v.customer?.legalName ?? null,
     insurerName: insurer?.name ?? null,
     insurerNameAr: insurer?.nameAr ?? null,
+    partnerName: v.partner?.name ?? null,
     otherPurposeReason: v.otherPurposeReason,
     recordedByName: v.recordedBy?.fullName ?? null,
     writtenForOldMovement: v.writtenForOldMovement,

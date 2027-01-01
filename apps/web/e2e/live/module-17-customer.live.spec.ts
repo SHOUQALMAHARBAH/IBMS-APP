@@ -417,13 +417,14 @@ test.describe('live — module 17: what the customer receives', () => {
     );
   });
 
-  test('item 5 — the link opens once, closes after wrong answers, and says nothing about the customer before his four digits', async ({
+  test('item 5 — the link opens again for three days with the four digits, closes after wrong answers, and says nothing about the customer before his four digits', async ({
     page,
     browser,
   }) => {
     const him = await aPayingCustomer();
     await signInLive(page, 'finance');
-    await openStatement(page, await preparedByRoute(him.customer.id));
+    const statementId = await preparedByRoute(him.customer.id);
+    await openStatement(page, statementId);
     const once = await sendAndTakeLink(page);
     const phone = await customersPhone(browser, once);
     const secrets = [him.customer.legalName, him.policyNumber, him.digits];
@@ -441,8 +442,24 @@ test.describe('live — module 17: what the customer receives', () => {
       await expect(phone.getByTestId('statement-sheet')).toBeVisible({
         timeout: 40_000,
       });
-      // A second opening of the same link is refused, and says nothing of him.
+      await expect(door).toContainText(ar('m17CpKeepIt').split('{الوقت}')[0]);
+      // Decision 251: the same link opens again, by the same four digits, and says nothing before them.
       // From an empty page, as from his e-mail again: the same address in an open tab loads nothing.
+      await phone.goto('about:blank');
+      await phone.goto(once);
+      await expect(phone.getByTestId('customer-page-digits')).toBeVisible({
+        timeout: 30_000,
+      });
+      for (const secret of secrets)
+        await expect(door).not.toContainText(secret);
+      await giveDigits(phone, him.digits);
+      await expect(phone.getByTestId('statement-sheet')).toBeVisible({
+        timeout: 40_000,
+      });
+      // A newer link closes this one: what it says then names nobody.
+      await send('finance', `/customer-statements/${statementId}/send`, {
+        evenIfArrived: true,
+      });
       await phone.goto('about:blank');
       await phone.goto(once);
       await expect(phone.getByTestId('customer-page-closed')).toBeVisible({

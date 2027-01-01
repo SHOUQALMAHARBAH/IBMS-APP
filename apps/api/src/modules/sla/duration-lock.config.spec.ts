@@ -123,7 +123,8 @@ describe('what the SHIPPED durations actually cite — the measurement', () => {
       // never became a customer is offered for erasure (`lead_erasure_offer`, decision 242).
       // 16 → 17: `unsaved_paper` (module 8, owner decision 241/5), the office's own as well.
       // 17 → 18: `cheque_due_alert` (module 8 item 6), the same.
-      INTERNAL_POLICY: 18,
+      // 18 → 19: `statement_link_reopening` (owner decision 251), the same.
+      INTERNAL_POLICY: 19,
       OPERATIONAL: 3,
     });
   });

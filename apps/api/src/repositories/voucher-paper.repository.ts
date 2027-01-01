@@ -39,6 +39,7 @@ const INSTALMENT = {
 const VOUCHER_PAPER_INCLUDE = {
   customer: PARTY_CUSTOMER,
   insurer: { select: INSURER_IDENTITY_SELECT },
+  partner: { select: { name: true } },
   recordedBy: { select: { fullName: true } },
   movements: {
     orderBy: [{ recordedAt: 'asc' }, { id: 'asc' }],

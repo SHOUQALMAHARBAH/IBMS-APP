@@ -221,6 +221,8 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   commission_credit_note_owed: 'm9cHomeCreditAct',
   commission_credit_note_owed_life: 'm9cHomeCreditAct',
   commission_rate_missing: 'm9cHomeRateAct',
+  partner_share_owed: 'm13sHomeAct',
+  partner_share_owed_life: 'm13sHomeAct',
 };
 
 const FIGURE_LABEL: Record<HomeFigureKind, TranslationKey> = {

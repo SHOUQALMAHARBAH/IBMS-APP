@@ -92,7 +92,8 @@ const MISSING_DESCRIPTION_BUDGET = 0;
 // 261 -> 262 (module 9): `customer-fee.record`, the same way.
 // 262 -> 265 (module 17): its three new codes, the same way.
 // 265 -> 273 (module 14): the two codes of a cancelled voucher and the six of the ledger, the same way.
-const CARRIED_ENGLISH_BUDGET = 273;
+// 273 -> 275 (module 13 part 2): the two codes of a partner's share, the same way.
+const CARRIED_ENGLISH_BUDGET = 275;
 
 /**
  * CODES WHOSE ARABIC IS **NOT** THE OWNER'S, and the balance check that stops this list rotting.
@@ -432,6 +433,9 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'uncollected-debt.close.approve',
   'declared-act.barred-premium.declare',
   'declared-act.unpaid-premium.declare',
+  // MODULE 13 part 2 (2027-01-07). Register §٧٧.
+  'partner-share.read',
+  'partner-share.pay',
   // MODULE 14 (2027-01-06). Register §٧٦.
   'voucher.cancel.request',
   'voucher.cancel.approve',

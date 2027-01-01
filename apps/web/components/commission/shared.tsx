@@ -90,7 +90,11 @@ export function BookSwitch({
 }
 
 /** Whoever may not open the policies reads its number all the same. */
-export function PolicyCell({ policy }: { policy: PolicyNames }) {
+export function PolicyCell({
+  policy,
+}: {
+  policy: Omit<PolicyNames, 'issuedOn'>;
+}) {
   const { user } = useAuth();
   const { t, language } = useLanguage();
   const number = policy.policyNumber ? (

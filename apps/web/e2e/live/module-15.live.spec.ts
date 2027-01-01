@@ -637,15 +637,35 @@ test.describe('live — module 15: know your customer and anti-money-laundering'
       endedOn: string | null;
       missing: string[];
     }
+    interface InPost {
+      inPost: {
+        officer: (Officer & { user: { id: string } }) | null;
+        deputy: (Officer & { user: { id: string } }) | null;
+      };
+    }
     const api = await apiFor('compliance');
     let deputy: Officer | null;
     let officer: Officer | null;
     try {
-      const view = await read<{
-        inPost: { officer: Officer | null; deputy: Officer | null };
-      }>(api, '/aml-program/officers');
-      officer = view.inPost.officer;
-      deputy = view.inPost.deputy;
+      // A deputy of this act's own, named WITHOUT the Central Bank's non-objection: the act records it, so
+      // the demo's one row would be used up at the first run (left from module 17).
+      const { inPost } = await read<InPost>(api, '/aml-program/officers');
+      const people = await read<{ id: string }[]>(
+        api,
+        '/aml-program/assignable-users',
+      );
+      const next = people.find(
+        ({ id }) =>
+          id !== inPost.officer?.user.id && id !== inPost.deputy?.user.id,
+      );
+      expect(next, 'an employee who can be named deputy').toBeDefined();
+      const named = await api.post('/aml-program/officers', {
+        multipart: { role: 'DEPUTY', userId: next!.id, startedOn: day(0) },
+      });
+      expect(named.status(), await named.text()).toBe(201);
+      ({
+        inPost: { officer, deputy },
+      } = await read<InPost>(api, '/aml-program/officers'));
     } finally {
       await api.dispose();
     }
@@ -653,8 +673,8 @@ test.describe('live — module 15: know your customer and anti-money-laundering'
       officer,
       'the demo office names no notification officer',
     ).not.toBeNull();
-    expect(deputy, 'the demo office names no deputy').not.toBeNull();
-    // The demo's deputy was named WITHOUT the Central Bank's non-objection: declared, not blocked.
+    expect(deputy, 'the office names no deputy').not.toBeNull();
+    // Declared, not blocked.
     expect(deputy!.missing).toContain('NON_OBJECTION');
 
     await signInLive(page, 'compliance');

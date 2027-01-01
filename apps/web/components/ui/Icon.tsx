@@ -425,6 +425,14 @@ const PATHS = {
       <circle cx="15" cy="12" r="5" />
     </>
   ),
+  /** One coin cut in two: a commission shared with another broker. */
+  'coin-split': (
+    <>
+      <path d="M10 5a7 7 0 0 0 0 14z" />
+      <path d="M14 5a7 7 0 0 1 0 14z" />
+      <path d="M12 2v20" />
+    </>
+  ),
   /** A book broken into its parts. */
   pie: (
     <>

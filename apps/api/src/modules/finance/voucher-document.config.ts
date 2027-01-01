@@ -30,6 +30,7 @@ const OPENED_BY: Record<VoucherPurpose, readonly string[]> = {
   INSURER_SURPLUS: [],
   OTHER_PURPOSE: [],
   PREMIUM_TAKEN_TO_OFFICE: ['client-accounting.read', 'remittance.record'],
+  PARTNER_SHARE: ['partner-share.read', 'partner-share.pay'],
 };
 
 /** Whoever may see the record a paper stands on may print it, and nobody else. */
@@ -158,6 +159,7 @@ function sidesOf(
     OTHER_PURPOSE: null,
     // It leaves the trust account for the office itself.
     PREMIUM_TAKEN_TO_OFFICE: null,
+    PARTNER_SHARE: row.partner && { name: row.partner.name, nameAr: null },
   };
   // The office's own money moves between it and the trust account, and an old row may name nobody.
   const party = other[row.purpose];

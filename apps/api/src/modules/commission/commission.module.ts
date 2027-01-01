@@ -26,6 +26,13 @@ import { PermissionsModule } from '../rbac/permissions.module';
 import { AuditModule } from '../audit/audit.module';
 import { InsurerModule } from '../insurer/insurer.module';
 import { PolicyModule } from '../policy/policy.module';
+import { PartnerShareRepository } from '../../repositories/partner-share.repository';
+import {
+  CommissionSplitController,
+  PartnerShareController,
+} from './partner-share.controller';
+import { CommissionSplitService } from './commission-split.service';
+import { PartnerShareService } from './partner-share.service';
 
 /**
  * Process 35 (backlog Part C #35, Domain D — Finance) — Commission
@@ -63,7 +70,11 @@ import { PolicyModule } from '../policy/policy.module';
     PermissionsModule,
     DocumentGenerationModule,
   ],
-  controllers: [CommissionController],
+  controllers: [
+    CommissionController,
+    PartnerShareController,
+    CommissionSplitController,
+  ],
   providers: [
     CommissionAgreementService,
     CommissionLedgerService,
@@ -79,6 +90,10 @@ import { PolicyModule } from '../policy/policy.module';
     CommissionSettlementRepository,
     CustomerFeeService,
     CustomerFeeRepository,
+    // Module 13 part 2 — another broker's share of a commission.
+    PartnerShareService,
+    PartnerShareRepository,
+    CommissionSplitService,
     // FinanceModule imports this one, so what the two share is provided in both.
     MoneySettingsService,
     MoneySettingsRepository,
@@ -94,6 +109,8 @@ import { PolicyModule } from '../policy/policy.module';
     CommissionAccrualService,
     CommissionSettlementService,
     CommissionAlertService,
+    PartnerShareService,
+    PartnerShareRepository,
   ],
 })
 export class CommissionModule {}

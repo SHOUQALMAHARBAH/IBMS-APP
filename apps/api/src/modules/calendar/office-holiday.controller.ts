@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  DefaultValuePipe,
   Get,
   Param,
   ParseIntPipe,
@@ -13,6 +12,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import { OfficeHolidayService } from './office-holiday.service';
 import {
   DeclareOfficeHolidayDto,
@@ -43,15 +43,8 @@ export class OfficeHolidayController {
 
   @RequirePermissions('sla.policy.read', 'sla.holiday.create')
   @Get()
-  forYear(
-    @Query(
-      'year',
-      new DefaultValuePipe(new Date().getUTCFullYear()),
-      ParseIntPipe,
-    )
-    year: number,
-  ) {
-    return this.holidays.forYear(year);
+  forYear(@Query('year', new ParseIntPipe({ optional: true })) year?: number) {
+    return this.holidays.forYear(year ?? todayInJordan().getUTCFullYear());
   }
 
   /**

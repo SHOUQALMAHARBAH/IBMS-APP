@@ -543,6 +543,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     ],
       },
       {
+        // MODULE 13 part 2 — what the office owes the brokers it shares a commission with.
+        href: '/partner-shares',
+        icon: 'coin-split',
+        labelKey: 'm13sNav',
+        permissions: ['partner-share.read', 'partner-share.pay'],
+      },
+      {
         href: '/payment-channels',
         icon: 'card',
         labelKey: 'navPaymentChannels',

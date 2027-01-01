@@ -1,3 +1,5 @@
+import { todayInJordan } from '../modules/regulatory-returns/regulatory-shared';
+
 /**
  * Shared "what UTC calendar month are we scoring" helper for a monthly
  * periodic job. Originally local to `insurer-performance.config.ts`
@@ -71,8 +73,9 @@ export function previousUtcMonthRange(now: Date): PeriodWindow {
  *
  * NOT for a scoring job — see the note above `previousUtcMonthRange`. */
 export function currentUtcMonthRange(now: Date): PeriodWindow {
-  const year = now.getUTCFullYear();
-  const month = now.getUTCMonth(); // 0-based; the month containing `now`
+  const today = todayInJordan(now); // the office's own day: at one in the morning on the 1st, the new month
+  const year = today.getUTCFullYear();
+  const month = today.getUTCMonth();
   const periodStart = new Date(Date.UTC(year, month, 1));
   const periodEnd = new Date(Date.UTC(year, month + 1, 1));
   const periodLabel = `${periodStart.getUTCFullYear()}-${String(periodStart.getUTCMonth() + 1).padStart(2, '0')}`;

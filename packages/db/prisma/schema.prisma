@@ -886,18 +886,22 @@ model Organization {
   customerFees              CustomerFee[]
 
   // MODULE 14
-  voucherCancellations VoucherCancellation[]
+  voucherCancellations  VoucherCancellation[]
   // MODULE 14
-  ledgerAccounts       LedgerAccount[]
-  postingRules         PostingRule[]
-  ledgerYears          LedgerYear[]
-  ledgerPeriodEvents   LedgerPeriodEvent[]
-  journalRequests      JournalRequest[]
-  journalRequestLines  JournalRequestLine[]
-  journalCounters      JournalCounter[]
-  journalLines         JournalLine[]
-  journalEntries       JournalEntry[]
-  requiredCapital      RequiredCapital[]
+  ledgerAccounts        LedgerAccount[]
+  postingRules          PostingRule[]
+  ledgerYears           LedgerYear[]
+  ledgerPeriodEvents    LedgerPeriodEvent[]
+  journalRequests       JournalRequest[]
+  journalRequestLines   JournalRequestLine[]
+  journalCounters       JournalCounter[]
+  journalLines          JournalLine[]
+  journalEntries        JournalEntry[]
+  requiredCapital       RequiredCapital[]
+  partnerBrokers        PartnerBroker[]
+  commissionSplits      CommissionSplit[]
+  partnerShareMovements PartnerShareMovement[]
+  partnerPayments       PartnerPayment[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -4120,11 +4124,13 @@ model Policy {
   // MODULE 9
   /// The day the policy was issued: what the company stated, else the day the contract was concluded, else
   /// the day it was recorded. ⛔ The commission's rate is the one in force on this day, and no other.
-  issuedOn            DateTime?            @db.Date
+  issuedOn            DateTime?              @db.Date
   commissionMovements CommissionMovement[]
   customerFees        CustomerFee[]
   // MODULE 14
   journalEntries      JournalEntry[]
+  commissionSplits    CommissionSplit[]
+  partnerShares       PartnerShareMovement[]
 
   @@index([organizationId, policyNumber])
   @@index([customerId])
@@ -4470,6 +4476,8 @@ enum VoucherPurpose {
   OTHER_PURPOSE
   /// MODULE 14 — see `MoneyMovementKind.PREMIUM_TAKEN_TO_OFFICE`.
   PREMIUM_TAKEN_TO_OFFICE
+  /// MODULE 13 part 2 — another broker's share of this office's commission, paid to him, or given back by him.
+  PARTNER_SHARE
 }
 
 enum VoucherBook {
@@ -4508,6 +4516,9 @@ model Voucher {
   customer              Customer?      @relation(fields: [customerId], references: [id], onDelete: Restrict)
   insurerId             String?
   insurer               Insurer?       @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  /// MODULE 13 part 2 — the other broker his share is paid to. It never passes the trust account.
+  partnerId             String?
+  partner               PartnerBroker? @relation(fields: [partnerId], references: [id], onDelete: Restrict)
   trustAccountId        String?
   trustAccount          TrustAccount?  @relation(fields: [trustAccountId], references: [id], onDelete: Restrict)
   /// Art. 15/ك — a movement for another purpose says why, in the office's words.
@@ -4529,13 +4540,15 @@ model Voucher {
 
   // MODULE 14 (owner decision 250)
   /// The day two people cancelled it. It keeps its number, and an opposite movement stands beside its own.
-  cancelledOn   DateTime?             @db.Date
-  cancellations VoucherCancellation[]
+  cancelledOn    DateTime?             @db.Date
+  cancellations  VoucherCancellation[]
+  partnerPayment PartnerPayment?
 
   @@unique([organizationId, book, series, year, number])
   @@index([organizationId, occurredOn])
   @@index([insurerId])
   @@index([customerId])
+  @@index([partnerId])
 }
 
 /// MODULE 14 (owner decision 250) — A PAPER WRITTEN BY MISTAKE IS CANCELLED BY TWO PEOPLE WITH A REASON,
@@ -4754,6 +4767,9 @@ model Cheque {
   customer          Customer?          @relation(fields: [customerId], references: [id], onDelete: Restrict)
   insurerId         String?
   insurer           Insurer?           @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  /// MODULE 13 part 2 — the other broker a written cheque pays.
+  partnerId         String?
+  partner           PartnerBroker?     @relation(fields: [partnerId], references: [id], onDelete: Restrict)
   /// The instalment an incoming cheque is meant to pay.
   instalmentId      String?
   instalment        InvoiceInstalment? @relation(fields: [instalmentId], references: [id], onDelete: Restrict)
@@ -4770,6 +4786,7 @@ model Cheque {
   @@unique([organizationId, direction, bankName, chequeNumber])
   @@index([organizationId, status, dueDate])
   @@index([customerId])
+  @@index([partnerId])
   @@index([instalmentId])
 }
 
@@ -5673,6 +5690,8 @@ enum MoneySide {
   INSURER
   TRUST_ACCOUNT
   OFFICE
+  /// MODULE 13 part 2 — another broker this office shares a commission with.
+  PARTNER
 }
 
 enum MoneyMovementKind {
@@ -5702,6 +5721,13 @@ enum MoneyMovementKind {
   RECEIPT_CANCELLED
   REFUND_FROM_INSURER_CANCELLED
   CLAIM_MONEY_IN_CANCELLED
+  /// MODULE 13 part 2 — a partner's share paid to him out of the office's own money, and its going back:
+  /// his cheque was returned or the paper was cancelled.
+  PARTNER_SHARE_PAID
+  PARTNER_SHARE_PAID_RETURNED
+  /// What he gives back of a share whose commission was taken back after he was paid.
+  PARTNER_SHARE_GIVEN_BACK
+  PARTNER_SHARE_GIVEN_BACK_CANCELLED
 }
 
 /// MODULE 8 item 1 — whose money it is while it stands in the trust account. Every movement that
@@ -5756,15 +5782,18 @@ model MoneyMovement {
   /// MODULE 8 item 4 — the numbered paper this movement is written on. One paper may carry several
   /// movements (a transfer that pays several instalments).
   voucherId      String?
-  voucher        Voucher?      @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+  voucher        Voucher?       @relation(fields: [voucherId], references: [id], onDelete: Restrict)
   /// MODULE 8 item 1 — the trust account it passed through, where the office has registered one.
   trustAccountId String?
-  trustAccount   TrustAccount? @relation(fields: [trustAccountId], references: [id], onDelete: Restrict)
+  trustAccount   TrustAccount?  @relation(fields: [trustAccountId], references: [id], onDelete: Restrict)
   /// Whose money it is while it stands in the trust account. Set on every movement that touches it.
   heldFor        MoneyHolder?
   /// MODULE 8 item 12 — the claim whose money this is.
   claimId        String?
-  claim          Claim?        @relation(fields: [claimId], references: [id], onDelete: Restrict)
+  claim          Claim?         @relation(fields: [claimId], references: [id], onDelete: Restrict)
+  /// MODULE 13 part 2 — the other broker, on a movement of his share and on no other.
+  partnerId      String?
+  partner        PartnerBroker? @relation(fields: [partnerId], references: [id], onDelete: Restrict)
 
   occurredAt               DateTime
   recordedAt               DateTime                @default(now())
@@ -5783,6 +5812,7 @@ model MoneyMovement {
   @@index([refundId])
   @@index([voucherId])
   @@index([claimId])
+  @@index([partnerId])
 }
 
 model Receipt {
@@ -6156,6 +6186,7 @@ model CommissionMovement {
 
   /// One that is not released, and the ones of settlements that were withdrawn.
   settlementLines CommissionSettlementLine[]
+  partnerShares   PartnerShareMovement[]
 
   @@unique([organizationId, series, year, number])
   @@index([entryId])
@@ -6213,6 +6244,7 @@ model CommissionSettlement {
   withdrawnAt       DateTime?
   withdrawnByUserId String?
   withdrawReason    String?
+  partnerShares     PartnerShareMovement[]
 
   @@unique([organizationId, series, year, number])
   @@index([insurerId, series])
@@ -6241,17 +6273,18 @@ model CommissionSettlementLine {
 
 /// What the insurer paid of a settlement. It goes to the office's own account, never to the trust account.
 model CommissionReceipt {
-  id               String               @id @default(uuid())
-  organizationId   String               @default(dbgenerated())
-  organization     Organization         @relation(fields: [organizationId], references: [id])
+  id               String                 @id @default(uuid())
+  organizationId   String                 @default(dbgenerated())
+  organization     Organization           @relation(fields: [organizationId], references: [id])
   settlementId     String
-  settlement       CommissionSettlement @relation(fields: [settlementId], references: [id], onDelete: Restrict)
-  amount           Decimal              @db.Decimal(18, 3)
-  receivedOn       DateTime             @db.Date
+  settlement       CommissionSettlement   @relation(fields: [settlementId], references: [id], onDelete: Restrict)
+  amount           Decimal                @db.Decimal(18, 3)
+  receivedOn       DateTime               @db.Date
   means            String
   reference        String
   recordedByUserId String
-  recordedAt       DateTime             @default(now())
+  recordedAt       DateTime               @default(now())
+  partnerShares    PartnerShareMovement[]
 
   @@unique([settlementId, reference])
   @@index([organizationId])
@@ -10526,6 +10559,7 @@ model Document {
 
   // MODULE 9
   commissionTaxDocuments CommissionTaxDocument[]
+  partnerPaymentInvoices PartnerPayment[]        @relation("PartnerPaymentInvoice")
 
   @@index([policyId])
   @@index([customerId])
@@ -13149,7 +13183,11 @@ model CustomerStatementLink {
   statementId    String
   statement      CustomerStatement                 @relation(fields: [statementId], references: [id], onDelete: Restrict)
   tokenHash      String                            @unique
+  /// The last moment it may be opened for the FIRST time.
   expiresAt      DateTime
+  /// Owner decision 251 — from its first opening it opens again until `readableUntil`.
+  openedAt       DateTime?
+  readableUntil  DateTime?
   wrongAttempts  Int                               @default(0)
   closedAt       DateTime?
   closeReason    CustomerStatementLinkCloseReason?
@@ -13160,6 +13198,7 @@ model CustomerStatementLink {
 }
 
 enum CustomerStatementLinkCloseReason {
+  /// Before owner decision 251 a link closed when it was opened. Never written now.
   OPENED
   REPLACED
   WRONG_ATTEMPTS
@@ -13581,42 +13620,179 @@ model BrokerRelationLine {
 /// evidence or a written reason it is missing (CHECKs). The split is STORED and computed by
 /// nothing until part 2 of the module.
 model CoBrokerageAgreement {
-  id                           String       @id @default(uuid())
-  organizationId               String       @default(dbgenerated())
-  organization                 Organization @relation(fields: [organizationId], references: [id])
+  id                           String            @id @default(uuid())
+  organizationId               String            @default(dbgenerated())
+  organization                 Organization      @relation(fields: [organizationId], references: [id])
   customerId                   String
-  customer                     Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  customer                     Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
   insurerId                    String
-  insurer                      Insurer      @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  insurer                      Insurer           @relation(fields: [insurerId], references: [id], onDelete: Restrict)
   /// What the case is, in the office's words.
   subject                      String
   // Condition 1 — the other broker is licensed.
   otherBrokerName              String
   otherBrokerLicenseNumber     String?
-  otherBrokerLicenseExpiresOn  DateTime?    @db.Date
+  otherBrokerLicenseExpiresOn  DateTime?         @db.Date
   licenseMissingReason         String?
   // Condition 2 — the customer's written consent.
   customerConsentDocumentId    String?
-  customerConsentDocument      Document?    @relation("CoBrokerageCustomerConsent", fields: [customerConsentDocumentId], references: [id], onDelete: Restrict)
+  customerConsentDocument      Document?         @relation("CoBrokerageCustomerConsent", fields: [customerConsentDocumentId], references: [id], onDelete: Restrict)
   customerConsentMissingReason String?
   // Condition 3 — the insurer's consent.
   insurerConsentDocumentId     String?
-  insurerConsentDocument       Document?    @relation("CoBrokerageInsurerConsent", fields: [insurerConsentDocumentId], references: [id], onDelete: Restrict)
+  insurerConsentDocument       Document?         @relation("CoBrokerageInsurerConsent", fields: [insurerConsentDocumentId], references: [id], onDelete: Restrict)
   insurerConsentMissingReason  String?
   // Condition 4 — the signed agreement, with duties and split.
   agreementDocumentId          String?
-  agreementDocument            Document?    @relation("CoBrokerageAgreementPaper", fields: [agreementDocumentId], references: [id], onDelete: Restrict)
+  agreementDocument            Document?         @relation("CoBrokerageAgreementPaper", fields: [agreementDocumentId], references: [id], onDelete: Restrict)
   agreementMissingReason       String?
+  /// MODULE 13 part 2 — the day written on the signed agreement.
+  signedOn                     DateTime?         @db.Date
+  /// The other broker as one record of this office's books, however many agreements name him.
+  partnerId                    String
+  partner                      PartnerBroker     @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  splits                       CommissionSplit[]
   duties                       String?
-  /// Stored only. ⛔ Read by no computation until part 2 (after module 9).
-  ourSharePercent              Decimal?     @db.Decimal(5, 2)
-  otherSharePercent            Decimal?     @db.Decimal(5, 2)
+  /// Of the commission this office receives on a policy tied to the agreement (`CommissionSplit`). ⛔ With
+  /// the partner, the signed paper and its day, never changed once such a policy is issued.
+  ourSharePercent              Decimal?          @db.Decimal(5, 2)
+  otherSharePercent            Decimal?          @db.Decimal(5, 2)
   recordedByUserId             String
-  recordedAt                   DateTime     @default(now())
-  updatedAt                    DateTime     @updatedAt
+  recordedAt                   DateTime          @default(now())
+  updatedAt                    DateTime          @updatedAt
 
   @@index([organizationId])
   @@index([customerId])
+  @@index([partnerId])
+}
+
+/// MODULE 13 part 2 — ANOTHER BROKER THIS OFFICE SHARES A COMMISSION WITH, as this office knows him. ⛔ Words of
+/// this office alone: he is tied to no other office of this platform, even where he is one (owner decision
+/// 224/1: no data moves between two offices).
+model PartnerBroker {
+  id               String       @id @default(uuid())
+  organizationId   String       @default(dbgenerated())
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  name             String
+  licenseNumber    String?
+  taxNumber        String?
+  recordedByUserId String
+  recordedAt       DateTime     @default(now())
+
+  agreements CoBrokerageAgreement[]
+  shares     PartnerShareMovement[]
+  payments   PartnerPayment[]
+  vouchers   Voucher[]
+  movements  MoneyMovement[]
+  cheques    Cheque[]
+
+  @@index([organizationId, name])
+}
+
+/// MODULE 13 part 2 items 1 and 4 — THE SIGNED AGREEMENT A POLICY'S COMMISSION IS SHARED BY. Never edited: until
+/// the policy is issued another may take its place; after it, only a new agreement signed on a later day, and it
+/// governs what is received from that day on. The percentages are the agreement's own.
+model CommissionSplit {
+  id               String               @id @default(uuid())
+  organizationId   String               @default(dbgenerated())
+  organization     Organization         @relation(fields: [organizationId], references: [id])
+  policyId         String
+  policy           Policy               @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  agreementId      String
+  agreement        CoBrokerageAgreement @relation(fields: [agreementId], references: [id], onDelete: Restrict)
+  /// The day it governs from, given by the database: null where it was signed by the day of issue, so that
+  /// it covers the whole commission of the policy.
+  governsFrom      DateTime?            @db.Date
+  recordedByUserId String
+  recordedAt       DateTime             @default(now())
+  /// Another took its place before the policy was issued.
+  replacedAt       DateTime?
+
+  shares PartnerShareMovement[]
+
+  @@index([organizationId])
+  @@index([policyId])
+  @@index([agreementId])
+}
+
+enum PartnerShareKind {
+  DUE
+  REVERSED
+}
+
+/// MODULE 13 part 2 items 1 and 2 — THE PARTNER'S SHARE IS A DEBT OF THIS OFFICE, one line for each part of a
+/// commission that was RECEIVED, and one below zero beside it where a received commission was taken back. Two
+/// sides from its first line, never changed and never deleted. Before tax.
+model PartnerShareMovement {
+  id                   String                 @id @default(uuid())
+  organizationId       String                 @default(dbgenerated())
+  organization         Organization           @relation(fields: [organizationId], references: [id])
+  kind                 PartnerShareKind
+  fromSide             MoneySide              @default(OFFICE)
+  toSide               MoneySide              @default(PARTNER)
+  partnerId            String
+  partner              PartnerBroker          @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  splitId              String
+  split                CommissionSplit        @relation(fields: [splitId], references: [id], onDelete: Restrict)
+  policyId             String
+  policy               Policy                 @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  /// The ledger of its commission: general and life never stand in one total (art. 17/د).
+  series               InvoiceSeries
+  /// What came: a line of the commission's ledger, in a settlement, by a payment of it. With no line, what
+  /// the insurer had paid before there was a ledger; with no payment, a premium set against the commission.
+  commissionMovementId String?
+  commissionMovement   CommissionMovement?    @relation(fields: [commissionMovementId], references: [id], onDelete: Restrict)
+  settlementId         String?
+  settlement           CommissionSettlement?  @relation(fields: [settlementId], references: [id], onDelete: Restrict)
+  commissionReceiptId  String?
+  commissionReceipt    CommissionReceipt?     @relation(fields: [commissionReceiptId], references: [id], onDelete: Restrict)
+  /// A line below zero names the one it takes back.
+  originalId           String?
+  original             PartnerShareMovement?  @relation("PartnerShareReversal", fields: [originalId], references: [id], onDelete: Restrict)
+  reversals            PartnerShareMovement[] @relation("PartnerShareReversal")
+  /// The commission received (or taken back), and its two parts, which come to it.
+  commissionAmount     Decimal                @db.Decimal(18, 3)
+  sharePercent         Decimal                @db.Decimal(5, 2)
+  partnerAmount        Decimal                @db.Decimal(18, 3)
+  officeAmount         Decimal                @db.Decimal(18, 3)
+  occurredOn           DateTime               @db.Date
+  recordedAt           DateTime               @default(now())
+  recordedByUserId     String?
+
+  @@index([organizationId, partnerId, series, occurredOn])
+  @@index([policyId])
+  @@index([splitId])
+  @@index([commissionMovementId])
+  @@index([settlementId])
+  @@index([commissionReceiptId])
+  @@index([originalId])
+}
+
+/// MODULE 13 part 2 — a payment of his share to a partner, or by him back to the office, on its numbered paper.
+/// The invoice he issues the office in the national system is kept with it, as the insurer's commission keeps
+/// the office's own (owner decision 244/6): now or later, once.
+model PartnerPayment {
+  id                String        @id @default(uuid())
+  organizationId    String        @default(dbgenerated())
+  organization      Organization  @relation(fields: [organizationId], references: [id])
+  partnerId         String
+  partner           PartnerBroker @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  voucherId         String        @unique
+  voucher           Voucher       @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+  invoiceNumber     String?
+  invoiceIssuedOn   DateTime?     @db.Date
+  /// The tax written on it, for the office's own books. ⛔ It adds nothing to what he is owed.
+  invoiceTaxAmount  Decimal?      @db.Decimal(18, 3)
+  invoiceDocumentId String?
+  invoiceDocument   Document?     @relation("PartnerPaymentInvoice", fields: [invoiceDocumentId], references: [id], onDelete: Restrict)
+  invoiceRecordedAt DateTime?
+  invoiceByUserId   String?
+  recordedByUserId  String
+  recordedAt        DateTime      @default(now())
+
+  @@index([organizationId])
+  @@index([partnerId])
+  @@index([invoiceDocumentId])
 }
 
 enum LicenseWindDownArrangementKind {
@@ -15281,6 +15457,14 @@ enum LedgerEventKind {
   COMMISSION_BEFORE_LEDGER
   COMMISSION_DIFFERENCE_CLOSED
   CUSTOMER_FEE
+  /// MODULE 13 part 2 — another broker's share of a commission: owed when the commission is received,
+  /// corrected when the commission is, paid, and given back.
+  PARTNER_SHARE_OWED
+  PARTNER_SHARE_CORRECTED
+  PARTNER_SHARE_PAID
+  PARTNER_SHARE_PAID_RETURNED
+  PARTNER_SHARE_GIVEN_BACK
+  PARTNER_SHARE_GIVEN_BACK_CANCELLED
 }
 
 /// Item 1 — the office's own chart of accounts. ⛔ Never planted: not by a migration, at registration or by a seed.

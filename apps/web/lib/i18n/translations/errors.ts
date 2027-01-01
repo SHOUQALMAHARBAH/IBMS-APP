@@ -1532,7 +1532,6 @@ export const ERRORS = {
     drBrokerMoveArrivalCustomer: 'سجلّ القدوم المختار يخصّ عميلاً آخر.',
     drCoBrokerageCondition:
       'كل شرط من الشروط الأربعة يحتاج دليله، أو سبباً مكتوباً لغيابه لا يقلّ عن عشرة أحرف.',
-    drCoBrokerageSplit: 'مجموع الحصّتين أكثر من مئة بالمئة. صحّح النسبتين.',
     drCoBrokeragePaperNotYours:
       'ورقةٌ مذكورةٌ هنا لم تُرفَع لهذه الاتفاقية، أو أنّها مُرفَقةٌ باتفاقيةٍ أخرى. ارفع الورقة من جديد.',
     drCoBrokeragePaperFileRequired: 'اختر ملفّ الورقة.',
@@ -3332,8 +3331,6 @@ export const ERRORS = {
       'The arrival record named belongs to another customer.',
     drCoBrokerageCondition:
       'Each of the four conditions needs its evidence, or a written reason of at least ten characters for why it is missing.',
-    drCoBrokerageSplit:
-      'The two shares together are more than one hundred percent.',
     drCoBrokeragePaperNotYours:
       'A paper named here was not uploaded for this agreement, or is already on another one.',
     drCoBrokeragePaperFileRequired: 'Choose the file of the paper.',
