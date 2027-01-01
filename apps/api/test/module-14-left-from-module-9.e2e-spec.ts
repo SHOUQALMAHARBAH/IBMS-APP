@@ -1,6 +1,9 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
+import { UNNAMED_ENDORSEMENT_INVOICE_TYPE } from '../src/modules/finance/finance.config';
 import { rawPrisma } from './tenant-prisma';
 import {
   type Actor,
@@ -27,6 +30,7 @@ let o: MoneyOffice;
 let books: Actor;
 const removeDays: (() => Promise<void>)[] = [];
 
+const MIGRATIONS = join(__dirname, '../../../packages/db/prisma/migrations');
 const WHY = 'سُجّل بالخطأ على غير صاحبه';
 
 interface Movement {
@@ -258,6 +262,47 @@ describe('an endorsement that raised the premium has its own invoice (1)', () =>
     // Counted again, it adds nothing.
     await o.done('/commission/entries', { policyId }, books);
     expect(await movements(id)).toHaveLength(rows.length);
+  });
+
+  it('an older one that names no endorsement gets it back where there is one answer, and stays whole where there are two', async () => {
+    const file = readdirSync(MIGRATIONS).find((f) =>
+      f.endsWith('_endorsement_invoices_take_their_endorsement'),
+    )!;
+    const statements = readFileSync(
+      join(MIGRATIONS, file, 'migration.sql'),
+      'utf8',
+    )
+      .split(/;\s*$/m)
+      .filter((sql) => sql.trim() !== '');
+    const id = await insurer();
+    const one = await sold(id);
+    const two = await sold(id);
+    const ofOne = await o.raise(one.policyId, '100.000');
+    const ofTwo = await o.raise(two.policyId, '100.000');
+    const sure = await o.done<Invoice>('/invoices', bill(one.policyId, ofOne));
+    const unsure = await o.done<Invoice>(
+      '/invoices',
+      bill(two.policyId, ofTwo),
+    );
+    await o.raise(two.policyId, '100.000');
+    await rawPrisma.$transaction(async (tx) => {
+      await tx.$executeRaw`ALTER TABLE "Invoice" DISABLE TRIGGER "Invoice_keeps_its_endorsement"`;
+      // As the earlier migration leaves them.
+      await tx.$executeRaw`UPDATE "Invoice" SET "invoiceType" = 'endorsement_unnamed', "endorsementId" = NULL
+        WHERE "id" IN (${sure.id}, ${unsure.id})`;
+      for (const sql of statements) await tx.$executeRawUnsafe(sql);
+    });
+    expect(await invoiceNow(sure.id)).toMatchObject({
+      invoiceType: 'endorsement_adjustment',
+      endorsement: { id: ofOne },
+      totalAmount: '118.000',
+    });
+    expect(await invoiceNow(unsure.id)).toMatchObject({
+      invoiceType: UNNAMED_ENDORSEMENT_INVOICE_TYPE,
+      endorsement: null,
+      totalAmount: '118.000',
+      invoiceNumber: unsure.invoiceNumber,
+    });
   });
 
   it('one that raised nothing has none, and one cancelled goes back to the list', async () => {

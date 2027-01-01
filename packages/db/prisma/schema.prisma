@@ -15635,6 +15635,7 @@ model JournalEntry {
 
   @@unique([organizationId, series, year, number])
   @@unique([organizationId, eventKind, sourceId, round])
+  @@index([sourceId])
   @@index([organizationId, entryDate])
   @@index([requestId])
   @@index([ledgerYearId])

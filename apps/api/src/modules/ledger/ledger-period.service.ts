@@ -44,16 +44,14 @@ export class LedgerPeriodService {
   ) {}
 
   async overview() {
-    await this.posting.catchUp();
+    const { waiting } = await this.posting.catchUp();
     const today = todayInJordan();
-    const [years, events, byMonth, closedByEntry, { waiting }] =
-      await Promise.all([
-        this.setup.years(),
-        this.setup.periodEvents(),
-        this.setup.entriesByMonth(),
-        this.repo.yearsClosedByAnEntry(),
-        this.posting.waiting(),
-      ]);
+    const [years, events, byMonth, closedByEntry] = await Promise.all([
+      this.setup.years(),
+      this.setup.periodEvents(),
+      this.setup.entriesByMonth(),
+      this.repo.yearsClosedByAnEntry(),
+    ]);
     const until = events[0]?.closedThrough ?? null;
     const names = await this.staff.userNames([
       ...events.map((e) => e.actedByUserId),

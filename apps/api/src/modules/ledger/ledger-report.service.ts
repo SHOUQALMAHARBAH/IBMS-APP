@@ -237,8 +237,8 @@ export class LedgerReportService {
       tables.push(balanceTable(read.accounts, read.sums));
     }
     if (q.report === 'final-accounts') {
-      const whole = await this.read({ ...q, afterClosing: true });
-      tables.push(balanceTable(whole.accounts, whole.sums));
+      const whole = await this.repo.sums(rangeOf({ ...q, afterClosing: true }));
+      tables.push(balanceTable(read.accounts, whole));
     }
     const { from, to, series, waiting } = read.head;
     const day = (iso: string) => formatDocumentDate(calendarDay(iso), 'ar');
@@ -355,12 +355,11 @@ export class LedgerReportService {
   }
 
   private async read(q: ReportQueryDto) {
-    await this.posting.catchUp();
     const range = rangeOf(q);
-    const [accounts, sums, { waiting, noEntry }, years] = await Promise.all([
+    const { waiting, noEntry } = await this.posting.catchUp();
+    const [accounts, sums, years] = await Promise.all([
       this.setup.accounts(),
       this.repo.sums(range),
-      this.posting.waiting(),
       this.setup.years(),
     ]);
     return {

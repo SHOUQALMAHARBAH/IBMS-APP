@@ -45,10 +45,9 @@ export class PostingRuleService {
   ) {}
 
   async list() {
-    await this.posting.catchUp();
-    const [rules, { waiting, noEntry }, posted] = await Promise.all([
+    const { waiting, noEntry } = await this.posting.catchUp();
+    const [rules, posted] = await Promise.all([
       this.setup.rules(),
-      this.posting.waiting(),
       this.setup.postedByKind(),
     ]);
     const names = await this.staff.userNames(rules.map((r) => r.setByUserId));
@@ -146,14 +145,13 @@ export class PostingRuleService {
       afterValue: { eventKind, part, ...what },
     });
     // What waited for this rule is posted now, not in the night.
-    const posted = await this.posting.catchUp();
+    const { posted } = await this.posting.catchUp();
     return { posted };
   }
 
   /** «بلا حساب», the oldest first. */
   async waiting(query: WaitingQueryDto) {
-    await this.posting.catchUp();
-    const { waiting, noEntry } = await this.posting.waiting();
+    const { waiting, noEntry } = await this.posting.catchUp();
     const counts: Record<WaitReason, number> = {
       NO_RULE: 0,
       NO_RATE: 0,

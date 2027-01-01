@@ -35,12 +35,19 @@ interface ClaimRow {
   follow?: { late?: boolean; responsible?: { name: string | null } | null };
 }
 
+/** Every page of them: the claim a test looks for may have been reported long before the last twenty-five. */
 async function claims(actor: LiveActor, query = ''): Promise<ClaimRow[]> {
   const api = await apiAs(actor);
   try {
-    const res = await api.get(`/claims${query}`);
-    expect(res.ok(), `GET /claims${query} answered ${res.status()}`).toBe(true);
-    return ((await res.json()) as { items: ClaimRow[] }).items;
+    const all: ClaimRow[] = [];
+    for (let page = 1; ; page += 1) {
+      const path = `/claims${query}${query ? '&' : '?'}page=${page}&pageSize=100`;
+      const res = await api.get(path);
+      expect(res.ok(), `GET ${path} answered ${res.status()}`).toBe(true);
+      const read = (await res.json()) as { items: ClaimRow[]; total: number };
+      all.push(...read.items);
+      if (read.items.length === 0 || all.length >= read.total) return all;
+    }
   } finally {
     await api.dispose();
   }

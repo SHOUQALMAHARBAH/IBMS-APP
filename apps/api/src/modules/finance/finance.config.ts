@@ -67,6 +67,11 @@ export const NEW_BUSINESS_PREMIUM_INVOICE_TYPE = 'new_business_premium';
 /** The invoice of an endorsement that raised the premium (owner decision 250). One living per endorsement:
  * the partial UNIQUE index `Invoice_one_per_endorsement` is scoped to it. */
 export const ENDORSEMENT_INVOICE_TYPE = 'endorsement_adjustment';
+/**
+ * An older invoice of an endorsement that nothing ties to one endorsement (owner decision 252). Two migrations write
+ * it, on a database that had such invoices before an invoice named its endorsement; no route ever does.
+ */
+export const UNNAMED_ENDORSEMENT_INVOICE_TYPE = 'endorsement_unnamed';
 
 /** Upper sanity bound on how far ahead a `dueDate` may be set — a year. A
  * due date past this (or in the past) is a data-entry error, not a payment
