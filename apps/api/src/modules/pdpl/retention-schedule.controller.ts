@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { RetentionScheduleService } from './retention-schedule.service';
 import { CreateRetentionScheduleItemDto } from './dto/create-retention-schedule-item.dto';
 import { UpdateRetentionScheduleItemDto } from './dto/update-retention-schedule-item.dto';
+import { OwnerDepartmentDto } from './dto/owner-department.dto';
 import { CombinedDutyDeclarationDto } from '../../common/dto/combined-duty-declaration.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -71,6 +72,16 @@ export class RetentionScheduleController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.schedule.update(id, dto, user.id);
+  }
+
+  @RequirePermissions('retention-schedule.update')
+  @Patch(':id/owner')
+  setOwner(
+    @Param('id') id: string,
+    @Body() dto: OwnerDepartmentDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.schedule.setOwner(id, dto.ownerDepartmentId, user.id);
   }
 
   @RequirePermissions('retention-schedule.confirm')

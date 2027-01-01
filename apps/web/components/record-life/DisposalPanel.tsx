@@ -20,6 +20,7 @@ import {
   executeDisposalBatch,
   getErasedListStanding,
   issueCertificateOfDestruction,
+  signCertificateOfDestruction,
   listDisposalBatches,
   listDueForErasure,
   listLeadsDueForErasure,
@@ -72,6 +73,7 @@ import {
   sfCheckBoxStyle,
   sfSectionHeadStyle,
 } from '../employee/staff-file.styles';
+import { CertificateForm, CertificateOnBatch } from './DestructionCertificate';
 import { CustomerLine } from './customer-line';
 
 /*
@@ -457,6 +459,7 @@ function BatchCard({
   const [all, setAll] = useState(false);
   const [cancelling, setCancelling] = useState<DisposalItem | null>(null);
   const [declaration, setDeclaration] = useState('');
+  const [issuing, setIssuing] = useState(false);
   const { busy, error, run } = useAct('rdActionError');
   // Read once a render: whether the days of changing one's mind have passed.
   const [openedAt] = useState(() => Date.now());
@@ -474,6 +477,12 @@ function BatchCard({
     (mayNominate || mayApprove) &&
     batch.status !== 'EXECUTED' &&
     batch.status !== 'CLOSED';
+  const { certificate } = batch;
+  // An outside party's own certificate stands for the second signature.
+  const lacksSecond =
+    certificate !== null &&
+    certificate.secondSignedAt === null &&
+    certificate.vendorPaperName === null;
   const daysPassed =
     batch.runsAt !== null && new Date(batch.runsAt).getTime() <= openedAt;
   const declares =
@@ -608,7 +617,15 @@ function BatchCard({
         </div>
       ) : null}
 
-      {error && cancelling === null ? <ErrorState title={error} /> : null}
+      <CertificateOnBatch batch={batch} />
+      {lacksSecond &&
+      batch.status === 'EXECUTED' &&
+      user?.dutySegregationMode !== 'COMBINED' ? (
+        <Note tone="info">{t('c1vCertWaitsSecond')}</Note>
+      ) : null}
+      {error && cancelling === null && !issuing ? (
+        <ErrorState title={error} />
+      ) : null}
       <div style={cfRowStyle}>
         {mayNominate && batch.status === 'NOMINATED' && waiting > 0 ? (
           <Button
@@ -679,19 +696,30 @@ function BatchCard({
         {mayApprove &&
         batch.status === 'EXECUTED' &&
         !batch.hasCertificateOfDestruction ? (
-          <Button
-            variant="primary"
-            loading={busy}
-            onClick={() =>
-              void act(() => issueCertificateOfDestruction(batch.id))
-            }
-          >
+          <Button variant="primary" onClick={() => setIssuing(true)}>
             {t('rdIssueCertificateButton')}
           </Button>
         ) : null}
+        {certificate &&
+        lacksSecond &&
+        certificate.issuedByUserId !== user?.id ? (
+          <ConfirmButton
+            triggerLabel={t('c1vCertSign')}
+            variant="primary"
+            disabled={busy}
+            heading={t('c1vCertSignConfirm')}
+            body={t('c1vCertSignBody')}
+            irreversibleNote={t('commonIrreversible')}
+            confirmLabel={t('c1vCertSignYes')}
+            cancelLabel={t('commonCancel')}
+            testId={`sign-certificate-${batch.id}`}
+            onConfirm={() => act(() => signCertificateOfDestruction(batch.id))}
+          />
+        ) : null}
         {mayApprove &&
         batch.status === 'EXECUTED' &&
-        batch.hasCertificateOfDestruction ? (
+        certificate &&
+        (!lacksSecond || user?.dutySegregationMode === 'COMBINED') ? (
           <Button
             variant="primary"
             loading={busy}
@@ -730,6 +758,26 @@ function BatchCard({
               act(async () => {
                 await cancelDisposalItem(batch.id, cancelling.id, reason);
                 setCancelling(null);
+              })
+            }
+          />
+        ) : null}
+      </SidePanel>
+      <SidePanel
+        open={issuing}
+        heading={t('c1vCertHeading')}
+        closeLabel={t('commonClose')}
+        onClose={() => setIssuing(false)}
+        error={error}
+        testId="certificate-panel"
+      >
+        {issuing ? (
+          <CertificateForm
+            busy={busy}
+            onIssue={(body) =>
+              void act(async () => {
+                await issueCertificateOfDestruction(batch.id, body);
+                setIssuing(false);
               })
             }
           />

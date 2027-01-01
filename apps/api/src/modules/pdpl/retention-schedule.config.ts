@@ -26,6 +26,12 @@ import {
  * describes.
  */
 
+export interface DepartmentName {
+  id: string;
+  name: string | null;
+  nameAr: string | null;
+}
+
 export interface RetentionScheduleItemRow {
   id: string;
   recordCategory: string;
@@ -47,6 +53,7 @@ export interface RetentionScheduleItemRow {
    * measurement that found this pair unprojected keys on the CALL SITE and not on a field name.
    */
   combinedDutyAct: CombinedDutyAct | null;
+  ownerDepartment: DepartmentName | null;
   /** Batch 5 group 6 — the no-floor declaration, all five or none by CHECK. */
   noFloorNoticeShown: string | null;
   noFloorReason: string | null;
@@ -114,6 +121,8 @@ export interface RetentionScheduleItemView {
    * caller never has to derive "is this confirmed?" from a nullable
    * timestamp itself. */
   isConfirmed: boolean;
+  /** PRIV-STD-03, 6.2 — the department that says when a record of this kind begins its period. */
+  ownerDepartment: DepartmentName | null;
   /**
    * ON THE RECORD, not only in the report at `/internal-controls`. A reader looking at a confirmed
    * retention period has to be able to see that nobody else signed it without going to find a
@@ -169,6 +178,7 @@ export function deriveRetentionScheduleItemView(
       ? row.confirmedByLegalCounselAt.toISOString()
       : null,
     isConfirmed: row.confirmedByLegalCounselAt !== null,
+    ownerDepartment: row.ownerDepartment,
     floor: floorView(row.recordCategory),
     combinedDutyAct: combinedDutyActView(row.combinedDutyAct),
     /*

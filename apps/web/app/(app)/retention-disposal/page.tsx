@@ -93,6 +93,9 @@ import {
   namedFailures,
 } from '../../../lib/load-independently';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
+import { hasPermission } from '../../../lib/auth/permissions';
+import { RegisterFile } from '../../../components/pdpl/RegisterFile';
+import { CategoryOwner } from '../../../components/record-life/CategoryOwner';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /*
@@ -1523,6 +1526,7 @@ function RetentionDisposal() {
                 ) : null}
               </ActForm>
             ) : null}
+            <RegisterFile name="retention" />
             {schedule ? (
               schedule.length === 0 ? (
                 <EmptyState title={t('rdNoScheduleItems')} />
@@ -1531,6 +1535,7 @@ function RetentionDisposal() {
                   <thead>
                     <tr>
                       <Th>{t('rdColCategory')}</Th>
+                      <Th>{t('c1vOwnerDepartment')}</Th>
                       <Th>{t('rdColMonths')}</Th>
                       <Th>{t('rdColLegalBasis')}</Th>
                       <Th>{t('rdColConfirmed')}</Th>
@@ -1542,6 +1547,16 @@ function RetentionDisposal() {
                       <Tr key={s.id}>
                         <Td>
                           <CategoryName value={s.recordCategory} />
+                        </Td>
+                        <Td>
+                          <CategoryOwner
+                            item={s}
+                            mayChange={hasPermission(
+                              user,
+                              'retention-schedule.update',
+                            )}
+                            onChanged={load}
+                          />
                         </Td>
                         <Td>
                           {canManageSchedule && !s.isConfirmed ? (

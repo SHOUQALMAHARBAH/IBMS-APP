@@ -889,6 +889,12 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         permissions: ['ropa.manage'],
       },
       {
+        href: '/data-inventory',
+        icon: 'database',
+        labelKey: 'c1vSetHeading',
+        permissions: ['ropa.manage', 'information-asset.manage'],
+      },
+      {
         href: '/dpo-workspace',
         icon: 'desk',
         labelKey: 'navDpoWorkspace',

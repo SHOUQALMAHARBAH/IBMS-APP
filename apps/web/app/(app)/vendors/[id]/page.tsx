@@ -50,6 +50,10 @@ import { pageStackStyle } from '../../../../components/lead/lead.styles';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { formatDate } from '../../../../lib/i18n/format';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
+import {
+  loadIndependently,
+  namedFailures,
+} from '../../../../lib/load-independently';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 
 /**
@@ -115,61 +119,51 @@ export default function VendorDetailPage() {
     if (!isLoading && !user) router.push('/login');
   }, [isLoading, user, router, t]);
 
-  const load = useCallback(async () => {
-    try {
-      setVendor(await getVendor(vendorId));
-      setLoadError(null);
-    } catch (err) {
-      setVendor(null);
-      setLoadError(
-        isPermissionRefused(err)
-          ? permissionRefusal(t, 'vendRefusalAct', 'vendor.read')
-          : actionErrorText(err, t, 'vendLoadError'),
-      );
-    }
-  }, [vendorId, t]);
-
-  /*
-   * 🔴 WALK 17 — THE READINESS IS READ ON ARRIVAL, NOT WHEN A BUTTON IS PRESSED.
-   *
-   * «لما تضغط ع زر ادارة في الجدول بيطلعلك التسجيل ناقص … و انا مش عارفة اني لازم اعبيها». The
-   * three reasons were already written in her Arabic — behind «فحص الجاهزية», which a reader who
-   * does not know the registration is incomplete has no cause to press. ⟶ The one fact the
-   * sentence is about is now on the page the moment it opens.
-   *
-   * ⚠️ SAME CODE AS THE PAGE ITSELF — `GET /vendors/:id/data-share-readiness` is
-   * `vendor.read`, measured on the controller — so nothing new is asked of the reader and the
-   * extra call cannot 403 on a page that rendered.
-   *
-   * ⛔ A FAILURE IS SILENT HERE AND NOWHERE ELSE: this is a second read beside the record, and
-   * turning a readiness hiccup into the screen's error state would hide the vendor. The pane's
-   * own button still reports its failure, which is where a reader who asked gets an answer.
-   */
-  const loadReadiness = useCallback(async () => {
-    try {
-      setReadiness(await getVendorDataShareReadiness(vendorId));
-    } catch {
-      setReadiness(null);
-    }
-  }, [vendorId]);
-
-  const loadFile = useCallback(async () => {
-    try {
-      const [file, agreements] = await Promise.all([
-        getVendorRelationship(vendorId),
-        listVendorDpas(vendorId),
-      ]);
-      setRelationship(file);
-      setDpas(agreements);
-      setFileError(null);
-    } catch (err) {
-      setFileError(actionErrorText(err, t, 'c1vLoadError'));
-    }
-  }, [vendorId, t]);
-
+  /* The readiness is read on arrival with the rest: a reader who does not know the registration
+     is incomplete has no cause to press a button that says so (walk 17). */
   const reload = useCallback(async () => {
-    await Promise.all([load(), loadFile(), loadReadiness()]);
-  }, [load, loadFile, loadReadiness]);
+    const { values, failures } = await loadIndependently([
+      {
+        key: 'vendor',
+        label: t('c1vPartVendor'),
+        load: () => getVendor(vendorId),
+      },
+      {
+        key: 'relationship',
+        label: t('c1vPartFile'),
+        load: () => getVendorRelationship(vendorId),
+      },
+      {
+        key: 'dpas',
+        label: t('vendDpaHeading'),
+        load: () => listVendorDpas(vendorId),
+      },
+      {
+        key: 'readiness',
+        label: t('c1vPartReadiness'),
+        load: () => getVendorDataShareReadiness(vendorId),
+      },
+    ]);
+    const vendorFailed = failures.find(({ key }) => key === 'vendor');
+    setVendor((values.vendor as Vendor | undefined) ?? null);
+    setLoadError(
+      vendorFailed === undefined
+        ? null
+        : isPermissionRefused(vendorFailed.error)
+          ? permissionRefusal(t, 'vendRefusalAct', 'vendor.read')
+          : actionErrorText(vendorFailed.error, t, 'vendLoadError'),
+    );
+    setRelationship(
+      (values.relationship as VendorRelationship | undefined) ?? null,
+    );
+    setDpas((values.dpas as DataProcessingAgreement[] | undefined) ?? null);
+    setReadiness((values.readiness as DataShareReadiness | undefined) ?? null);
+    setFileError(
+      failures.length === 0
+        ? null
+        : t('c1vPartsNotLoaded', { الأجزاء: namedFailures(failures) }),
+    );
+  }, [vendorId, t]);
 
   useEffect(() => {
     if (!user) return;
@@ -377,7 +371,7 @@ export default function VendorDetailPage() {
               ) : null}
             </div>
           ) : null}
-          {fileError && activeTab !== 'readiness' ? (
+          {fileError ? (
             <MoneyLoadFailed title={fileError} onRetry={() => void reload()} />
           ) : null}
           {pane && activeTab === 'assessment' ? (
@@ -386,7 +380,7 @@ export default function VendorDetailPage() {
               <DisposalChecks {...pane} />
             </div>
           ) : null}
-          {pane && activeTab === 'dpa' ? <AgreementPane {...pane} /> : null}
+          {pane && dpas && activeTab === 'dpa' ? <AgreementPane {...pane} /> : null}
           {pane && activeTab === 'reviews' ? <ReviewPane {...pane} /> : null}
           {pane && activeTab === 'subs' ? <SubProcessorPane {...pane} /> : null}
           {pane && activeTab === 'termination' ? (

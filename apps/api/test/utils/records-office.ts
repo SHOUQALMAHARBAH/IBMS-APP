@@ -61,6 +61,14 @@ export class RecordsOffice {
     return userIn(this.app, this.id, role, label.toLowerCase());
   }
 
+  /** His sessions as they are a moment after the password was asked again. */
+  async stepUp(who: Actor): Promise<void> {
+    await rawPrisma.userSession.updateMany({
+      where: { userId: who.userId },
+      data: { lastStepUpAt: new Date() },
+    });
+  }
+
   tag = () => `${this.run}-${++this.seq}`;
 
   send(

@@ -11,8 +11,9 @@ import {
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { trimIfString } from '../../../common/dto.util';
+import { RopaColumnsDto } from './ropa-columns.dto';
 
-export class CreateRopaEntryDto {
+export class CreateRopaEntryDto extends RopaColumnsDto {
   @IsString()
   @Transform(trimIfString)
   @MinLength(1)

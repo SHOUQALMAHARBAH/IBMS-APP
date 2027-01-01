@@ -65,6 +65,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import type { TranslationKey } from '../../../lib/i18n/translations';
+import { RegisterFile } from '../../../components/pdpl/RegisterFile';
 import { ListPage } from '../../../components/templates';
 
 const REPORT_ROLES = ['incident.report'];
@@ -1139,6 +1140,7 @@ export default function IncidentsPage() {
             {actionError && !reportOpen && selected === null ? (
               <ErrorState title={actionError} />
             ) : null}
+            <RegisterFile name="breaches" />
             {tiles && incidents && incidents.length > 0 ? (
               <Tiles>
                 {/*

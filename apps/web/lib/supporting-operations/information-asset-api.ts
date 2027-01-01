@@ -74,7 +74,13 @@ export function createInformationAsset(input: {
 
 export function updateInformationAsset(
   id: string,
-  input: { name?: string; assetType?: AssetType; classification?: DataClassification },
+  input: {
+    name?: string;
+    assetType?: AssetType;
+    classification?: DataClassification;
+    /** It leaves this list for the inventory of personal data, and does not come back. */
+    holdsPersonalData?: true;
+  },
 ): Promise<InformationAsset> {
   return apiPatch(`/information-assets/${id}`, input);
 }

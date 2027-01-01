@@ -7,6 +7,8 @@ import { textKeptAs } from './utils/history-text';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
+import { destructionAnswers } from './utils/destruction-answers';
+import { jordanDay } from './utils/transfer';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
 
@@ -579,6 +581,7 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
     await request(app.getHttpServer())
       .post(`/disposal-batches/${batchId}/certificate`)
       .set(bearer(dpo.accessToken))
+      .send({ answers: destructionAnswers(jordanDay()) })
       .expect(422);
 
     // manager-approve
@@ -663,6 +666,7 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
     const certified = await request(app.getHttpServer())
       .post(`/disposal-batches/${batchId}/certificate`)
       .set(bearer(dpo.accessToken))
+      .send({ answers: destructionAnswers(jordanDay()) })
       .expect(201);
     expect(
       (certified.body as DisposalBatchBody).hasCertificateOfDestruction,
@@ -672,7 +676,18 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
     await request(app.getHttpServer())
       .post(`/disposal-batches/${batchId}/certificate`)
       .set(bearer(dpo.accessToken))
+      .send({ answers: destructionAnswers(jordanDay()) })
       .expect(409);
+
+    // a second employee signs it, and until he does the batch stays open
+    await request(app.getHttpServer())
+      .post(`/disposal-batches/${batchId}/close`)
+      .set(bearer(dpo.accessToken))
+      .expect(422);
+    await request(app.getHttpServer())
+      .post(`/disposal-batches/${batchId}/certificate/sign`)
+      .set(bearer(manager.accessToken))
+      .expect(201);
 
     // NOW close succeeds — "no closing a disposal batch without an
     // attached Certificate of Destruction"
@@ -1159,6 +1174,7 @@ describe('Data Retention & Secure Disposal (e2e) — backlog Part D, Process #52
         // Batch 5 group 6's declaration — the SECOND field this assertion caught the moment it
         // landed, one batch after the projection. That is the argument for an exact key set.
         'noFloorDeclaration',
+        'ownerDepartment',
         'recordCategory',
         'retentionPeriodMonths',
         // THE FOURTH FIELD THIS ASSERTION HAS CAUGHT THE MOMENT IT LANDED, and the first one it

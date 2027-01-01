@@ -1,4 +1,8 @@
-import { apiGet, apiPost } from '../auth/api-client';
+import { apiFetchBlob, apiGet, apiPost } from '../auth/api-client';
+import type {
+  FormAnswer,
+  FormTemplate,
+} from '../operation-form/operation-form';
 import type { CombinedDutyActOnRecord } from '../../components/ui/CombinedDutyOnRecord';
 
 // MODULE 11 item 5 — the erasure of a customer whose period ended: named, approved twice, left for the
@@ -30,6 +34,31 @@ export interface DisposalItem {
   oldAuditRowsRemaining: number | null;
 }
 
+/** PRIV-FRM-10: what was destroyed, by whom, and the two who signed it. */
+export interface DestructionCertificate {
+  serialYear: number | null;
+  serialNumber: number | null;
+  issuedAt: string;
+  issuedByName: string | null;
+  issuedByUserId: string;
+  secondSignedAt: string | null;
+  secondSignedByName: string | null;
+  /** The outside party's own certificate. Null where the office destroyed it itself. */
+  vendorPaperName: string | null;
+  answers: FormAnswer[];
+}
+
+export interface CertificateForm {
+  form: FormTemplate;
+  outsideParties: { id: string; name: string }[];
+}
+
+export interface IssueCertificate {
+  answers: { key: string; value: string }[];
+  vendorId?: string;
+  paperId?: string;
+}
+
 export interface DisposalBatch {
   id: string;
   status: DisposalBatchStatus;
@@ -45,6 +74,7 @@ export interface DisposalBatch {
   slaDueAt: string | null;
   createdAt: string;
   hasCertificateOfDestruction: boolean;
+  certificate: DestructionCertificate | null;
   /** From when the erasure may run. Until then any record may be taken out. Null before approval. */
   runsAt: string | null;
   items: DisposalItem[];
@@ -120,11 +150,21 @@ export function cancelDisposalItem(
 export function executeDisposalBatch(id: string): Promise<DisposalBatch> {
   return apiPost(`/disposal-batches/${id}/execute`, {});
 }
+export const getCertificateForm = (): Promise<CertificateForm> =>
+  apiGet('/disposal-batches/certificate-form');
 export function issueCertificateOfDestruction(
   id: string,
+  body: IssueCertificate,
 ): Promise<DisposalBatch> {
-  return apiPost(`/disposal-batches/${id}/certificate`, {});
+  return apiPost(`/disposal-batches/${id}/certificate`, body);
 }
+export function signCertificateOfDestruction(
+  id: string,
+): Promise<DisposalBatch> {
+  return apiPost(`/disposal-batches/${id}/certificate/sign`, {});
+}
+export const openOutsideCertificate = (id: string) =>
+  apiFetchBlob(`/disposal-batches/${id}/vendor-certificate`);
 export function closeDisposalBatch(id: string): Promise<DisposalBatch> {
   return apiPost(`/disposal-batches/${id}/close`, {});
 }

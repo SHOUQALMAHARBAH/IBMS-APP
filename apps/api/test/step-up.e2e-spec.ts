@@ -25,7 +25,9 @@ const NOBODY = randomUUID();
 
 const ROUTES = [
   ['post', '/planning-export', 'planning-export.generate'],
-  ['get', '/ropa-entries/export', 'ropa.manage'],
+  ['get', '/privacy-registers/processing', 'ropa.manage'],
+  ['get', '/privacy-registers/consents', 'ropa.manage'],
+  ['get', '/privacy-registers/requests', 'ropa.manage'],
   [
     'post',
     `/disposal-batches/${NOBODY}/dpo-approve`,
@@ -67,11 +69,9 @@ const age = (as: Actor) =>
 beforeAll(async () => {
   app = await createTestApp();
   const office = (await standUpOffice(OFFICE, FIXTURE)).id;
-  const role = await roleWith(
-    office,
-    FIXTURE,
-    ROUTES.map(([, , code]) => code),
-  );
+  const role = await roleWith(office, FIXTURE, [
+    ...new Set(ROUTES.map(([, , code]) => code)),
+  ]);
   const empty = await roleWith(office, `${FIXTURE}-NONE`, ['customer.read']);
   holder = await userIn(app, office, role, 'step-holder');
   outsider = await userIn(app, office, empty, 'step-outsider');

@@ -19,6 +19,7 @@ import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   Badge,
   Button,
+  ConfirmButton,
   Field,
   Form,
   FormGrid,
@@ -160,6 +161,18 @@ export default function InformationAssetsPage() {
     refusal.clear();
     try {
       await updateInformationAsset(id, { name: editingName });
+      setEditingId(null);
+      await load();
+    } catch (err) {
+      refusal.capture(err, 'iassetUpdateError');
+    }
+  }
+
+  async function moveToInventory(id: string): Promise<void> {
+    refusal.clear();
+    try {
+      await updateInformationAsset(id, { holdsPersonalData: true });
+      setPanel(null);
       setEditingId(null);
       await load();
     } catch (err) {
@@ -338,6 +351,18 @@ export default function InformationAssetsPage() {
                 <Button type="submit" variant="primary">
                   {t('commonSave')}
                 </Button>
+                <Note tone="info">
+                  {t('c1vMoveWhy')}{' '}
+                  <ConfirmButton
+                    triggerLabel={t('c1vMove')}
+                    heading={t('c1vMoveConfirm')}
+                    body={t('c1vMoveBody')}
+                    confirmLabel={t('c1vMoveYes')}
+                    cancelLabel={t('commonCancel')}
+                    testId="asset-to-inventory"
+                    onConfirm={() => moveToInventory(editing.id)}
+                  />
+                </Note>
               </Form>
             ) : (
               <Form

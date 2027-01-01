@@ -281,6 +281,27 @@ export class RetentionScheduleService {
     return deriveRetentionScheduleItemView(row);
   }
 
+  /** PRIV-STD-03, 6.2. Open after the confirmation too: an owner is not a part of the period. */
+  async setOwner(
+    id: string,
+    ownerDepartmentId: string,
+    actorUserId: string,
+  ): Promise<RetentionScheduleItemView> {
+    const item = await this.load(id);
+    if (!(await this.repo.departmentExists(ownerDepartmentId)))
+      throw new NotFoundException('Department not found');
+    const row = await this.repo.setOwner(id, ownerDepartmentId);
+    await this.safeAudit({
+      userId: actorUserId,
+      action: 'UPDATE',
+      entityType: 'RetentionScheduleItem',
+      entityId: id,
+      beforeValue: { ownerDepartmentId: item.ownerDepartment?.id ?? null },
+      afterValue: { ownerDepartmentId },
+    });
+    return deriveRetentionScheduleItemView(row);
+  }
+
   /** A one-time legal act, not a toggle — 422s if already confirmed. */
   async confirm(
     id: string,

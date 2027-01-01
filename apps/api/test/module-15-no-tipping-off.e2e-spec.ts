@@ -640,7 +640,13 @@ describe('art. 16/ج — nothing reaches anybody else, surface by surface', () =
  *
  * | route                                                        | kind | step-up | asked as      |
  * |--------------------------------------------------------------|------|---------|---------------|
- * | GET  /ropa-entries/export                                    | G    | yes     | auditor       |
+ * | GET  /privacy-registers/processing                           | G    | yes     | auditor       |
+ * | GET  /privacy-registers/consents                             | G    | yes     | auditor       |
+ * | GET  /privacy-registers/requests                             | G    | yes     | auditor       |
+ * | GET  /privacy-registers/data-inventory                       | G    |         | auditor       |
+ * | GET  /privacy-registers/breaches                             | G    |         | auditor       |
+ * | GET  /privacy-registers/vendors                              | G    |         | auditor       |
+ * | GET  /privacy-registers/retention                            | G    |         | auditor       |
  * | POST /planning-export                                        | G    | yes     | executive     |
  * | GET  /dsr/:id/copy                       (module 11)         | G    | yes     | rights officer|
  * | GET  /office-data-exports/:id/parts/:partId  (module 11)     | G    | yes     | office mover  |
@@ -678,6 +684,7 @@ describe('art. 16/ج — nothing reaches anybody else, surface by surface', () =
  * | GET  /regulator-correspondence/:id/paper                     | R    |         | exporter      |
  * | GET  /regulator-submissions/:id/paper                        | R    |         | exporter      |
  * | GET  /training/courses/:id/certificate                       | R    |         | exporter      |
+ * | GET  /disposal-batches/:id/vendor-certificate                | R    |         | exporter      |
  * | GET  /suspicion-reports/:id/unit-form                        | O    |         | everybody     |
  *
  * The three «R» document routes of the quotation chain (comparison, recommendation, the letter,
@@ -882,13 +889,25 @@ describe('module 12 leftovers, item 4 — every export, printable file and downl
   }, 300_000);
 
   // ── G: generated, and readable ───────────────────────────────────────────────────────────
-  it('GET /ropa-entries/export — behind step-up, as the auditor: refused before it, and clean after it', async () => {
-    await get('/ropa-entries/export', auditor).expect(403);
+  it('GET /privacy-registers/* — the seven registers, three of them behind step-up, as the auditor: clean', async () => {
+    const withNames = ['processing', 'consents', 'requests'];
+    for (const name of withNames)
+      await get(`/privacy-registers/${name}`, auditor).expect(403);
     await stepUp(auditor as StepUpActor);
-    const res = await get('/ropa-entries/export', auditor);
-    expect(res.status).toBe(200);
-    expect(res.body).toHaveProperty('entries');
-    expect(leaks(JSON.stringify(res.body))).toEqual([]);
+    for (const name of [
+      ...withNames,
+      'data-inventory',
+      'breaches',
+      'vendors',
+      'retention',
+    ]) {
+      const res = await file(`/privacy-registers/${name}`, auditor);
+      expect(res.status, name).toBe(200);
+      const text = workbookText(res.body as Buffer);
+      expect(text, name).toContain('الرقم'); // it IS the register
+      expect(leaks(text), name).toEqual([]);
+      expect(leaks(JSON.stringify(res.headers)), name).toEqual([]);
+    }
   });
 
   it('POST /planning-export — behind step-up, as the executive: refused before it, and clean after it', async () => {
@@ -1219,6 +1238,11 @@ describe('module 12 leftovers, item 4 — every export, printable file and downl
       name: 'GET /training/courses/:id/certificate',
       as: () => exporter,
       path: (id) => `/training/courses/${id}/certificate`,
+    },
+    {
+      name: 'GET /disposal-batches/:id/vendor-certificate',
+      as: () => exporter,
+      path: (id) => `/disposal-batches/${id}/vendor-certificate`,
     },
   ];
   for (const route of BY_RECORD) {

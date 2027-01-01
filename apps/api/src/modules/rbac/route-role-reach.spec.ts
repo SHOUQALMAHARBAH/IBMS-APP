@@ -285,9 +285,14 @@ const DECIDED: {
   },
   {
     route: 'GET /admin/departments',
-    why: 'Owner, 2026-10-17, item 1 half A — the same decision as `GET /admin/branches`.',
+    why:
+      'Owner, 2026-10-17, item 1 half A — the same decision as `GET /admin/branches`. Closing stage ' +
+      '1: whoever keeps the retention table, the processing register or the data inventory names the ' +
+      'department that owns a line (PRIV-STD-02, 6.6; PRIV-STD-03, 6.2). Names only.',
     roles: [
       'BRANCH_DEPARTMENT_MANAGER',
+      'COMPLIANCE_OFFICER',
+      'DATA_PROTECTION_OFFICER',
       'INSURANCE_COMPANY_ADMINISTRATOR',
       'OFFICE_ADMINISTRATOR',
       'PLATFORM_OPERATOR',

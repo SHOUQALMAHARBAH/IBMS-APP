@@ -188,6 +188,26 @@ export const RETENTION_TEMPLATE_SEED: RetentionTemplateSeed[] = [
     legalBasis:
       "يحكم هذه الفئة حدّ أدنى، فلا تُشحَن معها مدّة: تعليمات مكافحة غسل الأموال وتمويل الإرهاب رقم 2 لسنة 2016، المادة 17/أ — سجلات التدريب خمس سنوات على الأقل من انتهاء البرنامج التدريبي. يضع المكتب مدّته عند 60 شهراً أو فوقها.",
   },
+  // PRIV-STD-03, 6.1 names these three and leaves their period open, so each ships with the paper's own
+  // blank: no number until the office's counsel gives one.
+  {
+    recordCategory: "SettledClaimFile",
+    retentionPeriodMonths: null,
+    legalBasis:
+      "معيار الحفظ والإتلاف الآمن للبيانات، البند 6.1: ملف مطالبة (مُسوّاة)، وتُحسَب من إغلاق المطالبة. مدّتها في المعيار: [يُحدَّد مع المستشار القانوني، بما يتوافق مع مدة التقادم]. والصف خامل حتى تُدخَل مدّته.",
+  },
+  {
+    recordCategory: "ConsentRecord",
+    retentionPeriodMonths: null,
+    legalBasis:
+      "معيار الحفظ والإتلاف الآمن للبيانات، البند 6.1: سجلات الموافقة، تُحفظ طوال مدة المعالجة ذات العلاقة إضافة إلى [مدة تُحدَّد] لإثبات الامتثال. والصف خامل حتى تُدخَل مدّته.",
+  },
+  {
+    recordCategory: "EmployeeFile",
+    retentionPeriodMonths: null,
+    legalBasis:
+      "معيار الحفظ والإتلاف الآمن للبيانات، البند 6.1: ملف الموارد البشرية للموظف، وتُحسَب من انتهاء التوظيف. مدّتها في المعيار: [يُحدَّد مع المستشار القانوني، وفق قانون العمل]. والصف خامل حتى تُدخَل مدّته.",
+  },
   {
     recordCategory: "AuditLogEntry",
     retentionPeriodMonths: null,

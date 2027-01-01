@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import { RopaEntryService } from './ropa-entry.service';
 import type { RopaEntryRepository } from '../../repositories/ropa-entry.repository';
+import type { UserRepository } from '../../repositories/user.repository';
 import type { AuditService } from '../audit/audit.service';
 
 const row = (over: Record<string, unknown> = {}) => ({
@@ -13,6 +14,13 @@ const row = (over: Record<string, unknown> = {}) => ({
   retentionPeriodMonths: 120,
   updatedAt: new Date('2026-09-07T00:00:00.000Z'),
   createdAt: new Date('2026-09-01T00:00:00.000Z'),
+  ownerDepartment: null,
+  subjectCategories: ['العملاء'],
+  legalBasis: 'CONTRACT',
+  crossBorderTransfer: false,
+  securityControls: 'تشفير',
+  lastReviewedOn: null,
+  lastReviewedByUserId: null,
   ...over,
 });
 
@@ -21,6 +29,8 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
     create: vi.fn().mockResolvedValue(row()),
     findById: vi.fn().mockResolvedValue(row()),
     findMany: vi.fn().mockResolvedValue([row()]),
+    placeOf: vi.fn().mockResolvedValue(1),
+    departmentExists: vi.fn().mockResolvedValue(true),
     update: vi
       .fn()
       .mockImplementation((id: string, data: Record<string, unknown>) =>
@@ -28,28 +38,35 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
       ),
     ...over.repo,
   };
+  const users = {
+    displayNamesForUserIds: vi.fn().mockResolvedValue(new Map()),
+  };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
   const service = new RopaEntryService(
     repo as unknown as RopaEntryRepository,
+    users as unknown as UserRepository,
     audit as unknown as AuditService,
   );
   return { service, repo, audit };
 }
 
 describe('RopaEntryService.create/update', () => {
-  it('creates with a null retentionPeriodMonths when omitted', async () => {
+  it('refuses a department the office does not have', async () => {
+    const { service, repo } = makeService({
+      repo: { departmentExists: vi.fn().mockResolvedValue(false) },
+    });
+    await expect(
+      service.update('ropa-1', { ownerDepartmentId: 'd-1' }, 'u-dpo'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+
+  it('a review writes its day and who did it', async () => {
     const { service, repo } = makeService();
-    await service.create(
-      {
-        processingActivity: 'x',
-        categoriesOfData: ['a'],
-        purpose: 'p',
-        recipients: ['r'],
-      },
-      'u-dpo',
-    );
-    expect(repo.create).toHaveBeenCalledWith(
-      expect.objectContaining({ retentionPeriodMonths: null }),
+    await service.review('ropa-1', 'u-dpo');
+    expect(repo.update).toHaveBeenCalledWith(
+      'ropa-1',
+      expect.objectContaining({ lastReviewedByUserId: 'u-dpo' }),
     );
   });
 
@@ -60,22 +77,6 @@ describe('RopaEntryService.create/update', () => {
     await expect(
       service.update('nope', { purpose: 'x' }, 'u-dpo'),
     ).rejects.toBeInstanceOf(NotFoundException);
-  });
-});
-
-describe('RopaEntryService.export', () => {
-  it('returns every entry and records an EXPORT audit row with a synthetic entityId', async () => {
-    const { service, audit } = makeService();
-    const summary = await service.export('u-dpo');
-    expect(summary.entryCount).toBe(1);
-    expect(summary.entries).toHaveLength(1);
-    expect(audit.record).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: 'EXPORT',
-        entityType: 'RopaEntry',
-        entityId: 'ropa-register',
-      }),
-    );
   });
 });
 

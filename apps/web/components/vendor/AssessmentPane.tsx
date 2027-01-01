@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { hasPermission } from '../../lib/auth/permissions';
+import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatNumber } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
@@ -275,7 +276,9 @@ function AssessmentCard({
         {a.serialNumber === null ? null : (
           <h3 style={cfHeadingStyle}>
             {t('c1vFormSerial', {
-              الرقم: `${a.serialYear}/${formatNumber(a.serialNumber, language)}`,
+              الرقم: ltrIsolate(
+                `${a.serialYear}/${formatNumber(a.serialNumber, language)}`,
+              ),
             })}
           </h3>
         )}
@@ -348,7 +351,7 @@ function TierField({
 }) {
   const { t } = useLanguage();
   return (
-    <ChoiceField<RiskTier>
+    <ChoiceField
       label={t('c1vAssessTier')}
       hint={
         suggested === ''
@@ -533,7 +536,7 @@ function DecisionForm({
         answers={assessment.answers}
         leaveOut={['vendor.decision', ...PARTIES]}
       />
-      <ChoiceField<AssessmentDecision>
+      <ChoiceField
         label={t('c1vDecision')}
         name="decision"
         required

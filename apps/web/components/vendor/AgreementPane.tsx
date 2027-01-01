@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { hasPermission } from '../../lib/auth/permissions';
-import { formatDate } from '../../lib/i18n/format';
+import { dateBoxValue, formatDate } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import type { UploadedPaper } from '../../lib/paper/paper-api';
@@ -157,7 +157,7 @@ export function AgreementPane({
                   term: t('vendColDpoApproved'),
                   value: (
                     <>
-                      {t(a.dpoApprovedByUserId ? 'vendYes' : 'vendNo')}
+                      {a.dpoApprovedByUserId ? t('vendYes') : t('vendNo')}
                       {a.dpoApprovedByName ? (
                         <div data-dpa-approver={a.id}>
                           <bdi>
@@ -295,7 +295,7 @@ function ContractForm({
   onSave: (day: string) => void;
 }) {
   const { t } = useLanguage();
-  const [day, setDay] = useState(before?.slice(0, 10) ?? '');
+  const [day, setDay] = useState(dateBoxValue(before));
   return (
     <Form
       labels={{ contractStartedOn: t('c1vContractDay') }}

@@ -200,7 +200,7 @@ function ReviewForm({
         value={reviewedOn}
         onChange={setReviewedOn}
       />
-      <ChoiceField<ReviewResult>
+      <ChoiceField
         label={t('c1vReviewResult')}
         name="result"
         required

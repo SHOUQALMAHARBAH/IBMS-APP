@@ -135,7 +135,7 @@ export function DataSharingRequestForm({
           setValues((now) => ({ ...now, [key]: value }))
         }
       />
-      <ChoiceField<DataClassification>
+      <ChoiceField
         label={t('dsaClassificationLabel')}
         hint={t('c1vShClassHint')}
         name="classification"
@@ -150,7 +150,7 @@ export function DataSharingRequestForm({
         testId="dsa-classification"
       />
       {noSafeWay ? null : (
-        <ChoiceField<DataSharingChannel>
+        <ChoiceField
           label={t('dsaChannelLabel')}
           hint={safeOnly ? t('c1vShChannelHint') : undefined}
           name="channel"

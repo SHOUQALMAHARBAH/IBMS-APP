@@ -58,6 +58,7 @@ import { SlaDashboardModule } from './modules/sla-dashboard/sla-dashboard.module
 import { HomeModule } from './modules/home/home.module';
 import { NotificationModule } from './modules/notification/notification.module';
 import { PdplModule } from './modules/pdpl/pdpl.module';
+import { PrivacyRegistersModule } from './modules/privacy-registers/privacy-registers.module';
 import { ComplianceRiskModule } from './modules/compliance-risk/compliance-risk.module';
 import { ProviderModule } from './modules/provider/provider.module';
 import { CompanyModule } from './modules/company/company.module';
@@ -342,6 +343,7 @@ import { OrganizationModule } from './modules/organization/organization.module';
     // reads ConsentRecord) a real write path. consent.manage / Sales,
     // Placement, Claims, DPO. The first of the nine Part D / PCMS systems.
     PdplModule,
+    PrivacyRegistersModule,
     // Part C backlog #48 (AML/CFT Transaction Monitoring, Domain F — opens
     // Compliance & Risk beyond KYC; #47 KYC needed no separate build, fully
     // covered by CustomerModule's #3-4). A nightly + on-demand sweep over

@@ -1,4 +1,7 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { streamed } from '../regulatory-returns/regulatory-shared';
+import { IssueCertificateDto } from './dto/destruction-certificate.dto';
 import { CombinedDutyDeclarationDto } from '../../common/dto/combined-duty-declaration.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { DisposalBatchService } from './disposal-batch.service';
@@ -57,6 +60,13 @@ export class DisposalBatchController {
     return this.disposalBatches.dueLeads(user.organizationId);
   }
 
+  /** The boxes of the office's own PRIV-FRM-10, and the parties that may have destroyed it. Before `:id`. */
+  @RequirePermissions('retention.dispose.approve')
+  @Get('certificate-form')
+  certificateForm() {
+    return this.disposalBatches.certificateForm();
+  }
+
   /**
    * What the officer is told before the list: whether the list of erased ids leaves the database, so that
    * a restored copy brings nobody back, and how many orders of a court stop every erasure today.
@@ -77,14 +87,14 @@ export class DisposalBatchController {
     @Query() query: ListDisposalBatchesQueryDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    const rows = await this.disposalBatches.list(query);
+    const rows = await this.disposalBatches.list(query, user.id);
     return rows.map((row) => forReader(row, user));
   }
 
   @RequirePermissions('retention.dispose.nominate', 'retention.dispose.approve')
   @Get(':id')
   get(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
-    return this.view(this.disposalBatches.get(id), user);
+    return this.view(this.disposalBatches.get(id, user.id), user);
   }
 
   @RequirePermissions('retention.dispose.nominate')
@@ -142,15 +152,40 @@ export class DisposalBatchController {
   @Post(':id/certificate')
   issueCertificate(
     @Param('id') id: string,
+    @Body() dto: IssueCertificateDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.disposalBatches.issueCertificate(id, user.id);
+    return this.disposalBatches.issueCertificate(id, dto, user.id);
+  }
+
+  /** PRIV-STD-03, 6.5 — the second employee, whichever half of the disposal he holds. */
+  @RequirePermissions('retention.dispose.nominate', 'retention.dispose.approve')
+  @Post(':id/certificate/sign')
+  signCertificate(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.view(this.disposalBatches.signCertificate(id, user.id), user);
+  }
+
+  /** What the outside party that destroyed it wrote. */
+  @RequirePermissions('retention.dispose.nominate', 'retention.dispose.approve')
+  @Get(':id/vendor-certificate')
+  async vendorCertificate(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return streamed(
+      await this.disposalBatches.vendorCertificate(id, user.id),
+      response,
+    );
   }
 
   @RequirePermissions('retention.dispose.approve')
   @Post(':id/close')
   close(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
-    return this.disposalBatches.close(id, user.id);
+    return this.disposalBatches.close(id, user);
   }
 
   private async view(

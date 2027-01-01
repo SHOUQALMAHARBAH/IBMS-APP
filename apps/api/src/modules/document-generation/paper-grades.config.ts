@@ -29,6 +29,8 @@ export const PAPER_GRADES = {
   OFFICE_STANDARD: 'CONFIDENTIAL',
   PARTNER_STATEMENT: 'CONFIDENTIAL',
   PRIVACY_REPORT: 'INTERNAL',
+  /** The seven registers of the privacy workbook: the consents and the requests are of people. */
+  PRIVACY_REGISTER: 'CONFIDENTIAL',
   // No person in them.
   ACCOUNTS_TEMPLATE: 'INTERNAL',
   COMPLAINT_MECHANISM: 'PUBLIC',

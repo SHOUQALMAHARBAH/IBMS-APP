@@ -25,6 +25,7 @@ import { CustomerRepository } from '../../repositories/customer.repository';
 import { LegalHoldRepository } from '../../repositories/legal-hold.repository';
 import { DisposalBatchController } from './disposal-batch.controller';
 import { DisposalBatchService } from './disposal-batch.service';
+import { DestructionCertificateService } from './destruction-certificate.service';
 import { DisposalBatchRepository } from '../../repositories/disposal-batch.repository';
 import { CrossBorderTransferController } from './cross-border-transfer.controller';
 import { CrossBorderTransferService } from './cross-border-transfer.service';
@@ -182,6 +183,7 @@ import { ConsentTextRepository } from '../../repositories/consent-text.repositor
     // request. A shared repository, never a service — see the module's own header.
     CustomerRepository,
     DisposalBatchService,
+    DestructionCertificateService,
     RecordLifeScheduler,
     DisposalBatchRepository,
     CrossBorderTransferService,
@@ -204,6 +206,6 @@ import { ConsentTextRepository } from '../../repositories/consent-text.repositor
     VendorRepository,
     IncidentRepository,
   ],
-  exports: [RetentionNoticeService],
+  exports: [RetentionNoticeService, RopaEntryService],
 })
 export class PdplModule {}

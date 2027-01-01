@@ -1,4 +1,11 @@
-import { IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator';
+import {
+  Equals,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+} from 'class-validator';
 import { Transform } from 'class-transformer';
 import { DataClassification } from '@ibms/db';
 import { emptyStringToUndefined } from '../../../common/dto.util';
@@ -32,4 +39,9 @@ export class UpdateInformationAssetDto {
     message: `classification must be one of: ${CLASSIFICATIONS.join(', ')}`,
   })
   classification?: DataClassification;
+
+  /** It is a set of data: it moves to the data inventory, and it does not come back. */
+  @IsOptional()
+  @Equals(true)
+  holdsPersonalData?: true;
 }
