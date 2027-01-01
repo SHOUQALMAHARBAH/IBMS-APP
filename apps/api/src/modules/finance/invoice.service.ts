@@ -53,6 +53,7 @@ import {
   planInstalments,
   sameSchedule,
 } from './instalments';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -107,13 +108,8 @@ function assertDueDateInWindow(
   /** The part before it: a plan of 24 months is longer than a year, and each part is not. */
   after?: Date,
 ): void {
-  const now = new Date();
-  const todayUtc = Date.UTC(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate(),
-  );
-  if (parsed.getTime() < todayUtc) {
+  const today = todayInJordan().getTime();
+  if (parsed.getTime() < today) {
     throw new UnprocessableEntityException(
       refusal(
         'INVOICE_DUE_DATE_IN_THE_PAST',
@@ -121,7 +117,7 @@ function assertDueDateInWindow(
       ),
     );
   }
-  const from = Math.max(todayUtc, after?.getTime() ?? todayUtc);
+  const from = Math.max(today, after?.getTime() ?? today);
   if (parsed.getTime() > from + INVOICE_MAX_DUE_DAYS_AHEAD * DAY_MS) {
     throw new UnprocessableEntityException(
       refusal(

@@ -236,6 +236,7 @@ export class MandateService {
     }
     await this.recordCreation(created.id, input, 'CUSTOMER_LINK', actor);
     const sent = await this.links.send({
+      mandateId: created.id,
       linkId: created.linkId,
       link,
       customer,
@@ -399,7 +400,11 @@ export class MandateService {
   }
 
   /** A new link: the confirmation again while he has not answered, the withdrawal once he has. */
-  async sendAgain(id: string, actor: AuthenticatedUser): Promise<LinkSent> {
+  async sendAgain(
+    id: string,
+    actor: AuthenticatedUser,
+    evenIfArrived = false,
+  ): Promise<LinkSent> {
     const mandate = await this.visibleMandate(id, actor);
     const state = mandateState(mandate, new Date());
     const purpose =
@@ -425,9 +430,13 @@ export class MandateService {
         ),
       );
     }
+    // Asked before a new link closes the one he may be holding.
+    if (!evenIfArrived) await this.links.refuseOneCutOff(mandate.id, purpose);
     const link = await this.links.prepare(purpose, actor.id);
     const created = await this.rows.createLink(mandate.id, link.row);
     const sent = await this.links.send({
+      mandateId: mandate.id,
+      evenIfArrived,
       linkId: created.id,
       link,
       customer,
@@ -610,6 +619,8 @@ export function mandateView(row: MandateRow, now: Date) {
                   ? 'EXPIRED'
                   : 'OPEN',
             sent: link.sendOutcome === 'SENT',
+            // Its message began to leave and what became of it was never recorded.
+            mayHaveArrived: link.sendOutcome === null,
             sentAt: link.sentAt?.toISOString() ?? null,
             expiresAt: link.expiresAt?.toISOString() ?? null,
           },

@@ -145,6 +145,7 @@ export interface MoneyMovement {
   recordedByName: string | null;
   /** The numbered paper it is on. */
   voucherId: string | null;
+  voucherNumber: string | null;
 }
 
 export interface Invoice {

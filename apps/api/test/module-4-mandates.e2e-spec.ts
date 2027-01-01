@@ -24,6 +24,7 @@ import { hashToken } from '../src/common/crypto.util';
 import { OrgContextService } from '../src/common/org-context/org-context.service';
 import type { OutboundMessage } from '../src/modules/email/email-provider.types';
 import { EmailProviderRegistry } from '../src/modules/email/email-provider.registry';
+import { CustomerMessageRepository } from '../src/repositories/customer-message.repository';
 import { DEFAULT_MANDATE_TEXT } from '../src/modules/mandate/mandate.config';
 import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
 import { EncryptionService } from '../src/modules/security/encryption.service';
@@ -496,6 +497,38 @@ describe('item 7 — what the page gives away', () => {
     await page('view', { token: asked.token, digits: '4567' }).expect(410);
     expect((await file(id)).mandates[0].link?.state).toBe('WRONG_ATTEMPTS');
     await post(`/mandates/${asked.id}/link`, a).expect(201);
+    await page('view', {
+      token: tokenIn(outbox.at(-1)),
+      digits: '4567',
+    }).expect(200);
+  });
+
+  it('247/3 — a link whose message was cut off is asked about before another leaves, and the one he may hold stays open until then', async () => {
+    const id = await customer(a);
+    const asked = await ask(id);
+    const rows = app.get(CustomerMessageRepository);
+    const settle = vi
+      .spyOn(rows, 'settle')
+      .mockRejectedValue(new Error('connection lost'));
+    const cut = await post(`/mandates/${asked.id}/link`, a);
+    settle.mockRestore();
+    expect([cut.status, (cut.body as { code: string }).code]).toEqual([
+      409,
+      'CUSTOMER_MESSAGE_MAY_HAVE_ARRIVED',
+    ]);
+    const held = tokenIn(outbox.at(-1));
+    const before = outbox.length;
+    await post(`/mandates/${asked.id}/link`, a).expect(409);
+    expect(outbox.length).toBe(before);
+    await page('view', { token: held, digits: '4567' }).expect(200);
+
+    await http()
+      .post(`/mandates/${asked.id}/link`)
+      .set(bearer(a.accessToken))
+      .send({ evenIfArrived: true })
+      .expect(201);
+    expect(outbox.length).toBe(before + 1);
+    await page('view', { token: held, digits: '4567' }).expect(410);
     await page('view', {
       token: tokenIn(outbox.at(-1)),
       digits: '4567',

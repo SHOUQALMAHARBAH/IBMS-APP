@@ -5,6 +5,11 @@ import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
+import { nationalNumber } from './utils/national-number';
+
+const NUMBER_0303 = nationalNumber('0303');
+
+const NUMBER_4567 = nationalNumber('4567');
 
 /**
  * Office-scoped custom RBAC, PHASE 3 workstream E — revealing a national ID stops
@@ -122,7 +127,7 @@ describe('the employee split is per route', () => {
       .send({
         givenName: 'Nadia',
         familyName: `Haddad ${tag}`,
-        nationalId: '9881234567',
+        nationalId: NUMBER_4567,
         hireDate: '2026-01-05',
       })
       .expect(201);
@@ -156,7 +161,7 @@ describe('the employee split is per route', () => {
       .set(bearer(compliance.accessToken))
       .send({ field: 'nationalId', reason: REASON })
       .expect(201);
-    expect((revealed.body as { value: string }).value).toBe('9881234567');
+    expect((revealed.body as { value: string }).value).toBe(NUMBER_4567);
   }, 300_000);
 
   it('still requires the justification and still writes an audited sensitive read', async () => {
@@ -177,7 +182,7 @@ describe('the employee split is per route', () => {
       .send({
         givenName: 'Omar',
         familyName: `Saleh ${tag}`,
-        nationalId: '9887654321',
+        nationalId: nationalNumber('4321'),
         hireDate: '2026-02-02',
       })
       .expect(201);
@@ -228,7 +233,7 @@ describe('the customer split is per field', () => {
         customerType: 'INDIVIDUAL',
         givenName: 'Layla',
         familyName: `Mansour ${tag}`,
-        nationalId: '9901010101',
+        nationalId: nationalNumber('0101'),
         contactPhone: '+962-7-9111-2222',
         contactEmail: `layla-${tag}@example.test`,
         languagePreference: 'AR',
@@ -274,7 +279,7 @@ describe('the customer split is per field', () => {
         customerType: 'INDIVIDUAL',
         givenName: 'Rami',
         familyName: `Khoury ${tag}`,
-        nationalId: '9902020202',
+        nationalId: nationalNumber('0202'),
         contactPhone: '+962-7-9333-4444',
         contactEmail: `rami-${tag}@example.test`,
         languagePreference: 'AR',
@@ -326,7 +331,7 @@ describe('the customer split is per field', () => {
         customerType: 'INDIVIDUAL',
         givenName: 'Hana',
         familyName: `Darwish ${tag}`,
-        nationalId: '9903030303',
+        nationalId: NUMBER_0303,
         contactPhone: '+962-7-9555-6666',
         contactEmail: `hana-${tag}@example.test`,
         languagePreference: 'AR',
@@ -347,7 +352,7 @@ describe('the customer split is per field', () => {
       .set(bearer(compliance.accessToken))
       .send({ field: 'nationalId', reason: REASON })
       .expect(201);
-    expect((revealed.body as { value: string }).value).toBe('9903030303');
+    expect((revealed.body as { value: string }).value).toBe(NUMBER_0303);
 
     // And the KYC file it exists to serve is still reachable. The Sales Officer
     // who owns the customer opens the file; Compliance reads it cross-owner

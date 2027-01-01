@@ -351,3 +351,23 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, public, pg_temp AS $$
               THEN e.ended_on END
     FROM ends e
 $$;
+
+-- ── A cancelled transfer and its insurer (module 17's `GateTransferReturn`) ──────────────────
+-- A cancelled paper takes its money back by the same opposite remittance a returned cheque does, so its insurer
+-- is told the same way. What is said of it is not the same: no cheque came back.
+ALTER TABLE "GateTransferReturn" ADD COLUMN "paperCancelled" BOOLEAN NOT NULL DEFAULT false;
+
+CREATE OR REPLACE FUNCTION "GateTransferReturn_is_what_the_bank_did"() RETURNS trigger AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM "GateTransfer" t
+      JOIN "Remittance" r ON r."voucherId" = t."officeVoucherId"
+      JOIN "Voucher" v ON v."id" = t."officeVoucherId"
+     WHERE t."id" = NEW."gateTransferId" AND r."returnsRemittanceId" IS NOT NULL
+       AND r."remittedAt"::date = NEW."returnedOn"
+       AND (v."cancelledOn" IS NOT NULL) = NEW."paperCancelled") THEN
+    RAISE EXCEPTION 'GateTransferReturn: the money of this transfer did not come back that way on that day' USING ERRCODE = 'restrict_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;

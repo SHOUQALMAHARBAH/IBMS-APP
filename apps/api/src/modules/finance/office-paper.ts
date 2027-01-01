@@ -1,5 +1,5 @@
 import {
-  DOCUMENT_BASE_CSS,
+  documentPage,
   escapeHtml,
   type DocumentLanguage,
 } from '../document-generation/document-html.util';
@@ -22,16 +22,13 @@ export function officePaper(
       ? `${section('ar')}<div class="page-break"></div>${section('en')}`
       : section(language === 'AR' ? 'ar' : 'en');
 
-  return `<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<style>${DOCUMENT_BASE_CSS}
-  h2 { font-size: 16px; margin: 20px 0 8px; }
-${extraCss}</style>
-</head>
-<body>${sections}</body>
-</html>`;
+  return documentPage({
+    language,
+    body: sections,
+    css: `
+  h2 { font-size: 1rem; margin: 20px 0 8px; }
+${extraCss}`,
+  });
 }
 
 /** The rows of a two-column table. ⚠️ The value is HTML already: whoever builds a row escapes it. */
@@ -39,6 +36,8 @@ export function paperRows(
   rows: readonly (readonly [string, string])[],
 ): string {
   return rows
-    .map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v}</td></tr>`)
+    .map(
+      ([k, v]) => `<tr><th scope="row">${escapeHtml(k)}</th><td>${v}</td></tr>`,
+    )
     .join('');
 }

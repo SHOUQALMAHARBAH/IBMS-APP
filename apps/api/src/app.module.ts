@@ -82,6 +82,7 @@ import { KnowledgeBaseArticleModule } from './modules/supporting-operations/know
 import { InsurerMasterModule } from './modules/insurer/insurer-master.module';
 import { InsurerModule } from './modules/insurer/insurer.module';
 import { PaperModule } from './modules/paper/paper.module';
+import { CustomerStatementModule } from './modules/customer-statement/customer-statement.module';
 import { MandateModule } from './modules/mandate/mandate.module';
 import { EmailModule } from './modules/email/email.module';
 import { ScheduledJobsGuard } from './common/scheduled-jobs.guard';
@@ -494,6 +495,7 @@ import { OrganizationModule } from './modules/organization/organization.module';
     // MODULE 4 — the mandate, its text, and the customer's own page.
     PaperModule,
     MandateModule,
+    CustomerStatementModule,
   ],
   controllers: [AppController],
   providers: [ScheduledJobsGuard, AppService],

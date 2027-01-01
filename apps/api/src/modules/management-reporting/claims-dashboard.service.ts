@@ -10,7 +10,7 @@ import {
   ANALYTICS_POLICY_LIMIT,
   LossRatioRepository,
 } from '../../repositories/loss-ratio.repository';
-import { asOfDay } from '../finance/as-of-day';
+import { reportDay } from '../finance/money-day';
 import {
   buildClaimsDashboardSummary,
   type ClaimsDashboardSummary,
@@ -33,8 +33,7 @@ export class ClaimsDashboardService {
     query: ClaimsDashboardQueryDto,
     actorUserId: string,
   ): Promise<ClaimsDashboardSummary> {
-    const now = new Date();
-    const asOf = asOfDay(query.asOf, now);
+    const asOf = reportDay(query.asOf);
     const createdBefore = new Date(asOf.getTime() + DAY_MS);
 
     const ownerUserIds = query.branchId
@@ -65,7 +64,7 @@ export class ClaimsDashboardService {
     }
 
     const summary = buildClaimsDashboardSummary({
-      now,
+      now: new Date(),
       asOf,
       closedClaimsCount,
       openClaims,

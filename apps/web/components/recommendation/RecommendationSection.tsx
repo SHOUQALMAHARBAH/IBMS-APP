@@ -58,6 +58,7 @@ import { Button } from "../ui/Button";
 import { checkBlockedReasonStyle } from "../policy/policy-check.styles";
 import { formatMoney } from "../../lib/i18n/format";
 import type { TranslationKey } from "../../lib/i18n/translations";
+import { paperFileName } from "../../lib/documents/paper-file-name";
 import { buttonStyle, errorStyle } from "../auth/auth-form.styles";
 import { rfqBadgeStyle } from "../rfq/rfq.styles";
 import {
@@ -303,7 +304,7 @@ export function RecommendationSection({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `recommendation-report-${id}.pdf`;
+      a.download = paperFileName(t("m17FileRecommendation"));
       document.body.appendChild(a);
       a.click();
       a.remove();

@@ -95,6 +95,7 @@ import { seedDemoModule11Dpia } from './seed-demo-module-11-dpia';
 import { seedDemoModule11Life } from './seed-demo-module-11-life';
 import { seedDemoModule11Rights } from './seed-demo-module-11-rights';
 import { seedDemoModule16 } from './seed-demo-module-16';
+import { seedDemoModule17 } from './seed-demo-module-17';
 import { seedDemoModule19Issuing } from './seed-demo-module-19-issuing';
 import { seedDemoModule18 } from './seed-demo-module-18';
 import { seedDemoLegalPeriods } from './seed-demo-legal-periods';
@@ -810,9 +811,9 @@ it(
         '=== PART 0 — owner decision 220: the third demo office, on the combined mode ===',
       );
       await ensureOfficeC(tally);
-      // Every brokerage office, so one an earlier run created without it has it from now on.
+      // Every office and every company, so one an earlier run created without it has it from now on.
       for (const { id } of await rawPrisma.organization.findMany({
-        where: { type: 'BROKERAGE_OFFICE' },
+        where: { type: { in: ['BROKERAGE_OFFICE', 'INSURANCE_COMPANY'] } },
         select: { id: true },
       })) {
         await ensureSystemAccount(id);
@@ -1141,6 +1142,17 @@ it(
         );
         console.log(
           `- policies through the portal, by state: ${JSON.stringify(portal.states)}`,
+        );
+        // MODULE 17 — after both: transfers and notices on those policies, and the statements. Its own file.
+        const customerPapers = await seedDemoModule17(
+          app,
+          orgId,
+          orgSlug,
+          actors,
+          tally,
+        );
+        console.log(
+          `- ${orgSlug}: what the customer receives — ${JSON.stringify(customerPapers)}`,
         );
         const dsrs = await seedDsrs(app, actors, orgId, tally);
         const shares = await seedDataSharingApprovals(

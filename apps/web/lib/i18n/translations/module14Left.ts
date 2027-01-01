@@ -3,7 +3,7 @@
  * own, a withdrawn settlement and a cancelled voucher.
  *
  * Every Arabic sentence here is the engineer's (owner decisions 180 and 191) and is registered in
- * `docs/arabic-written-by-engineer.md` §٧٥.
+ * `docs/arabic-written-by-engineer.md` §٧٦.
  */
 export const MODULE14_LEFT = {
   AR: {
@@ -31,6 +31,12 @@ export const MODULE14_LEFT = {
     m14vDrSettlement:
       'عمولة هذا القسط على تسوية مع شركة التأمين. اسحب التسوية أولاً، إن لم يُدفع منها شيء.',
     m14vDrDifference: 'على هذه الدفعة فرق مفتوح. أقفله أولاً.',
+    m14vTransferCancelled: 'أُلغي',
+    m14vTransferBackTab: 'رجع أو أُلغي',
+    m14vTransferCancelledOn:
+      'ألغى المكتب هذا التحويل يوم {اليوم}، والمبلغ ما زال مستحقاً لشركة التأمين.',
+    m14vDrTransferCancelled:
+      'ألغى المكتب هذا التحويل، فلا جواب عليه. يحوّل المكتب المبلغ من جديد.',
     m14vDrDebt:
       'أُقفل باقي هذا الدين بلا تحصيل على أساس ما قُبض بهذا السند، فلا يُلغى.',
     m14vDrCarried:
@@ -137,6 +143,12 @@ export const MODULE14_LEFT = {
       'The commission of this premium is on a settlement. Withdraw the settlement first, if nothing of it was paid.',
     m14vDrDifference:
       'A difference about this instalment is open. Close it first.',
+    m14vTransferCancelled: 'Cancelled',
+    m14vTransferBackTab: 'Came back or cancelled',
+    m14vTransferCancelledOn:
+      'The office cancelled this transfer on {اليوم}, and the amount is still owed to the insurance company.',
+    m14vDrTransferCancelled:
+      'The office cancelled this transfer, so there is nothing to answer. The office transfers the amount again.',
     m14vDrDebt:
       'The rest of this debt was closed uncollected on what this voucher received, so it is not cancelled.',
     m14vDrCarried:

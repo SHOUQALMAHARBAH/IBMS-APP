@@ -731,6 +731,8 @@ export class GatePolicyOfficeService {
       stated: this.versionView(row),
       canReturn: mayGoBack(row, status),
       changes,
+      /** MODULE 17 — what the company began itself, answered or not. */
+      companyNotices: await this.arrived.companyNoticesOf(found.gateRequestId),
       /** What the changes the company confirmed added to what is due to it, less what they gave back. */
       dueFromChanges: changesTotal(changes),
     };

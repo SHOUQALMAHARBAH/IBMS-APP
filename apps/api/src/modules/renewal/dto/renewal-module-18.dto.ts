@@ -127,6 +127,11 @@ export class SendPolicyEndMessageDto {
   @MinLength(20)
   @MaxLength(4000)
   body!: string;
+
+  /** The last one may have reached the customer, and the employee sends it again knowing that. */
+  @IsOptional()
+  @IsBoolean()
+  evenIfArrived?: boolean;
 }
 
 /** OWNER DECISION 243/3 — a statement made by mistake is withdrawn, with a written reason. */

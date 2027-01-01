@@ -11,7 +11,7 @@ import {
   FINANCIAL_REPORT_ROW_LIMIT,
   INSURER_PAYABLES_ROW_LIMIT,
 } from '../finance/finance.config';
-import { asOfDay } from '../finance/as-of-day';
+import { reportDay } from '../finance/money-day';
 import {
   buildFinancialDashboardSummary,
   type FinancialDashboardSummary,
@@ -36,8 +36,7 @@ export class FinancialDashboardService {
     query: FinancialDashboardQueryDto,
     actorUserId: string,
   ): Promise<FinancialDashboardSummary> {
-    const now = new Date();
-    const asOf = asOfDay(query.asOf, now);
+    const asOf = reportDay(query.asOf);
     const asOfExclusiveUpper = new Date(asOf.getTime() + DAY_MS);
 
     const ownerUserIds = query.branchId
@@ -107,7 +106,7 @@ export class FinancialDashboardService {
     }
 
     const summary = buildFinancialDashboardSummary({
-      now,
+      now: new Date(),
       asOf,
       outstandingInvoices,
       closedUncollected,

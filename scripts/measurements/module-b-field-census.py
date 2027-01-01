@@ -1204,6 +1204,18 @@ _free(
     "decision 241/3). It is the bank's numbering: a closed set would be this product inventing it.",
     "m8RemReference",
 )
+# MODULE 17 — WHAT REACHED THE INSURER OF A TRANSFER (1 field, not a list).
+_free(
+    "the amount an insurance company found in its own bank account (owner decision 247/2): a figure "
+    "copied from its bank's statement, which no list could hold.",
+    "m17TrArrivedAmount",
+)
+# MODULE 17 — THE NOTICE A COMPANY SENDS (1 field, not a list).
+_free(
+    "the number of the endorsement at the insurance company, where it has given it one already: its "
+    "own numbering, copied from its paper.",
+    "m17CnNumber",
+)
 # MODULE 8 — THE OTHER MONEY FORMS (4 fields, none a list).
 _free(
     "a figure or a number copied from the paper in the employee's hand: the amount on a cheque, on a "
@@ -1345,6 +1357,11 @@ _free(
     "m19CiCardAddress",
     "m19CiCardPhone",
     "m19CiCardWebsite",
+)
+_free(
+    "a search over the statements and the messages already on the page, by the customer's name or "
+    "number: it narrows a list and stores nothing.",
+    "m17StSearch",
 )
 _free(
     "a search over the policies the company itself issued: a number or a customer's name, to find "

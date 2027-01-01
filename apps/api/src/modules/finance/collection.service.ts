@@ -180,6 +180,16 @@ export class CollectionService {
   ) {}
 
   /**
+   * MODULE 17 (owner decision 247/2) — what follows once a transfer stands: its insurer is shown it. ⛔ The
+   * step reads the paper and computes nothing here; it never fails a transfer that was recorded.
+   */
+  private afterTransfer: ((organizationId: string) => Promise<void>) | null =
+    null;
+  whenTransferred(step: (organizationId: string) => Promise<void>): void {
+    this.afterTransfer = step;
+  }
+
+  /**
    * Process 38 — load an optional payment channel by id. A truly-unknown id is
    * a 404 whether the caller is creating or replaying an existing receipt /
    * remittance. Owner / status / currency / method checks are
@@ -665,6 +675,10 @@ export class CollectionService {
       }
       await this.countCommission(invoiceId, actor);
     }
+    // The insurer that was shown the transfer is told that its cheque came back.
+    if (undone.invoiceIds.length > 0) {
+      await this.afterTransfer?.(actor.organizationId);
+    }
   }
 
   /** The premiums the insurer took off the commission and the customer paid afterwards (decision 250). */
@@ -971,6 +985,7 @@ export class CollectionService {
           ),
         );
       case 'same_transfer':
+        await this.afterTransfer?.(actor.organizationId);
         return { voucherId: written.voucherId, repeated: true, lines: [] };
       case 'refused':
         throw this.transferRefused(written, dto.transferredOn);
@@ -1014,6 +1029,7 @@ export class CollectionService {
       const invoice = await this.loadInvoice(invoiceId);
       await this.afterRemittance(invoice, actor);
     }
+    await this.afterTransfer?.(actor.organizationId);
     return {
       voucherId: written.voucher.id,
       voucherNumber: voucherNumberText(written.voucher),

@@ -30,6 +30,9 @@ export interface SweepResult {
   unsavedPapersDeleted: number;
 }
 
+/** Deleted after seven days, told about two days before. */
+export const COMPANY_UNSAVED_PAPER_DAYS = { after: 7, told: 2 };
+
 /**
  * MODULE 11 — the nightly half of owner decisions 233/2, 234/9 and 234/17, and of 241/5.
  *
@@ -158,34 +161,13 @@ export class RecordDeletionService {
       });
     });
 
-    // 5. Papers uploaded for a form and never saved with it (owner decision 241/5). The list leaves out
-    //    every paper that was filed, that a record names or that a kept draft names; the erasure asks
-    //    again under its own lock.
-    const unsaved = await this.unsavedPapers.waiting();
-    const uploaders = await this.rows.activeUserIds(
-      unsaved.map((p) => p.uploadedByUserId),
-    );
-    await this.each(unsaved, async (paper) => {
-      if (
-        paper.noticeWrittenAt === null &&
-        paper.uploadedAt <= before(unsavedDays - leadDays)
-      ) {
-        await this.rows.writeNotice(
-          'UNSAVED_PAPER',
-          paper.id,
-          uploaders.has(paper.uploadedByUserId) ? paper.uploadedByUserId : null,
-        );
-        result.noticesWritten += 1;
-        return;
-      }
-      if (
-        paper.noticeWrittenAt !== null &&
-        paper.uploadedAt <= before(unsavedDays) &&
-        (await this.deleteUnsavedPaper(paper, systemUserId))
-      ) {
-        result.unsavedPapersDeleted += 1;
-      }
+    // 5. Papers uploaded for a form and never saved with it (owner decision 241/5).
+    const unsaved = await this.sweepUnsavedPapers(systemUserId, now, {
+      after: unsavedDays,
+      told: leadDays,
     });
+    result.noticesWritten += unsaved.noticesWritten;
+    result.unsavedPapersDeleted = unsaved.unsavedPapersDeleted;
     if (Object.values(result).some((n) => n > 0)) {
       this.logger.log(`Deletion sweep: ${JSON.stringify(result)}`);
     }
@@ -207,6 +189,48 @@ export class RecordDeletionService {
         );
       }
     }
+  }
+
+  /**
+   * The reminder, then the deletion. The list leaves out every paper that was filed, that a record names
+   * or that a kept draft names; the erasure asks again under its own lock.
+   *
+   * An insurance company has no durations table, so it goes by the figures the erasure itself falls
+   * back to (owner decision 247/25: «كما عند المكتب»).
+   */
+  async sweepUnsavedPapers(
+    systemUserId: string,
+    now = new Date(),
+    days = COMPANY_UNSAVED_PAPER_DAYS,
+  ): Promise<Pick<SweepResult, 'noticesWritten' | 'unsavedPapersDeleted'>> {
+    const result = { noticesWritten: 0, unsavedPapersDeleted: 0 };
+    const before = (n: number) => new Date(now.getTime() - n * DAY_MS);
+    const unsaved = await this.unsavedPapers.waiting();
+    const uploaders = await this.rows.activeUserIds(
+      unsaved.map((p) => p.uploadedByUserId),
+    );
+    await this.each(unsaved, async (paper) => {
+      if (
+        paper.noticeWrittenAt === null &&
+        paper.uploadedAt <= before(days.after - days.told)
+      ) {
+        await this.rows.writeNotice(
+          'UNSAVED_PAPER',
+          paper.id,
+          uploaders.has(paper.uploadedByUserId) ? paper.uploadedByUserId : null,
+        );
+        result.noticesWritten += 1;
+        return;
+      }
+      if (
+        paper.noticeWrittenAt !== null &&
+        paper.uploadedAt <= before(days.after) &&
+        (await this.deleteUnsavedPaper(paper, systemUserId))
+      ) {
+        result.unsavedPapersDeleted += 1;
+      }
+    });
+    return result;
   }
 
   /** How many days one of the office's own rows says today. The database reads the same row again. */

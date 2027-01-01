@@ -240,7 +240,7 @@ export function PapersTab({
                       </p>
                     ) : null}
                     <div style={cfRowStyle}>
-                      <PrintVoucherButton voucherId={v.id} />
+                      <PrintVoucherButton voucherId={v.id} number={v.number} />
                       {canAskToCancel &&
                       !v.cancelledOn &&
                       !v.cancellationWaits &&

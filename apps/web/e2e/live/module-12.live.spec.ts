@@ -14,7 +14,7 @@ import {
   type LiveCustomer,
 } from '../support/broker-relations-live';
 import { expectNone } from '../support/anchored';
-import { officeYear } from '../support/office-day';
+import { day } from '../support/claims-live';
 
 /** The office's own day: after midnight in Jordan the UTC date is still yesterday. */
 const officeToday = (): string =>
@@ -141,7 +141,7 @@ test.describe('live — module 12 part 1: complaints and customer requests', () 
     );
     expect(mine, 'the complaint logged through the screen').toBeDefined();
     complaintId = mine!.id;
-    const year = officeYear();
+    const year = day(0).slice(0, 4);
     expect(mine!.register?.serial).toMatch(new RegExp(`^${year}/\\d+$`));
     expect(mine!.register?.channel).toBe('LETTER');
     expect(mine!.register?.complainantName).toBe('ليلى تجريبية');

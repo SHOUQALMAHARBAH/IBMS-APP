@@ -19,7 +19,6 @@ import {
   type LiveCompany,
   type PlacedPolicy,
 } from '../support/module-7-live';
-import { officeYear } from '../support/office-day';
 
 /**
  * MODULE 7 — a policy from the company's paper to the money that reaches the company, on the real api:
@@ -325,9 +324,10 @@ test.describe('live — module 7: the policy, its invoice and its money', () => 
     await expect(
       page.getByTestId('invoice-act-toast'),
       // The number is isolated inside the sentence by two marks nobody sees.
-    ).toContainText(new RegExp(`صدرت الفاتورة عام .?${officeYear()}/\\d+`), {
-      timeout: 30_000,
-    });
+    ).toContainText(
+      new RegExp(`صدرت الفاتورة عام .?${day(0).slice(0, 4)}/\\d+`),
+      { timeout: 30_000 },
+    );
 
     const list = await read<{ items: LiveInvoice[] }>(
       'finance',

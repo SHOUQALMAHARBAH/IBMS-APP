@@ -108,6 +108,12 @@ export function preferLanguage(
   return latin;
 }
 
+/**
+ * MODULE 17 item 8 — a telephone or an address of e-mail keeps its own direction inside an Arabic line.
+ * Without it «+962 6 555 0100» is printed with its groups turned round, and nobody can dial it.
+ */
+export const ltrIsolate = (value: string): string => `\u2066${value}\u2069`;
+
 /** Mirrors `apps/web/lib/i18n/format.ts#formatMoney()`'s exact contract
  * (null → em dash, a non-finite value passed through raw with the
  * currency prefix, `'ar'`/`'en-GB'` locale tags) — the api-side
@@ -135,13 +141,24 @@ export function formatDocumentMoney(
   const raw = value.toString();
   const n = Number(raw);
   const locale = lang === 'ar' ? 'ar' : 'en-GB';
-  return Number.isFinite(n)
-    ? `${currency} ${n.toLocaleString(locale, {
+  const amount = Number.isFinite(n)
+    ? n.toLocaleString(locale, {
         minimumFractionDigits: 3,
         maximumFractionDigits: 3,
-      })}`
-    : `${escapeHtml(currency)} ${escapeHtml(raw)}`;
+      })
+    : escapeHtml(raw);
+  // MODULE 17 item 8 — an Arabic paper says its currency in Arabic, after the figure.
+  const word = lang === 'ar' ? CURRENCY_AR[currency] : undefined;
+  return word ? `${amount} ${word}` : `${escapeHtml(currency)} ${amount}`;
 }
+
+/** The names of the shared list of currencies (`reference-tables.ts`). One that is not here keeps its
+ * code, which is what the paper always printed. */
+const CURRENCY_AR: Record<string, string> = {
+  JOD: 'دينار',
+  USD: 'دولار أمريكي',
+  EUR: 'يورو',
+};
 
 /** Promoted out of `quotation-comparison.template.ts` (the second
  * document type) once the THIRD (recommendation report) needed the exact
@@ -171,13 +188,58 @@ export function formatDocumentPercent(
 }
 
 /** Base rules every document shares (fonts, table borders, page-break
- * marker). A template may append its own additional rules after this. */
+ * marker). A template may append its own additional rules after this.
+ *
+ * MODULE 17 item 6 — every size is relative to the page's own (`rem`), so one rule makes a paper large;
+ * ⛔ a size in `px` would stay small in it. */
 export const DOCUMENT_BASE_CSS = `
-  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; padding: 40px; color: #1a1a1a; }
-  h1 { font-size: 20px; margin-bottom: 4px; }
-  .meta { color: #555; font-size: 13px; margin-bottom: 24px; }
-  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-  td, th { border: 1px solid #999; padding: 8px; text-align: start; font-size: 14px; }
-  p { line-height: 1.6; font-size: 14px; }
+  @page { margin: 1.25cm 0; }
+  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; margin: 0; padding: 2.5rem 2.5rem 0; color: #1a1a1a; }
+  main > :last-child { margin-bottom: 0; }
+  h1 { font-size: 1.25rem; margin-bottom: 0.25rem; }
+  .meta { color: #555; font-size: 0.8125rem; margin-bottom: 1.5rem; }
+  table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; }
+  td, th { border: 1px solid #999; padding: 0.5rem; text-align: start; font-size: 0.875rem; }
+  p { line-height: 1.6; font-size: 0.875rem; }
   .page-break { page-break-before: always; }
 `;
+
+/** Eighteen points for the text of a paper, which is what large print means. */
+const LARGE_TYPE_CSS = 'html { font-size: 27.5px; }';
+
+/** The words of a piece of a paper without its tags. It is cut at every «<», so none can be left in it. */
+const textOf = (html: string) =>
+  html
+    .split('<')
+    .map((piece, i) => (i === 0 ? piece : piece.slice(piece.indexOf('>') + 1)))
+    .join('')
+    .trim();
+
+/**
+ * MODULE 17 items 6 and 8 — THE ONE FRAME OF EVERY PAPER THE CUSTOMER RECEIVES (Instructions 12/2018,
+ * art. 7). It says its language and its direction, carries a title, and holds its text in one main part:
+ * what a screen reader needs before it reads a word. `customer-papers-accessibility.e2e-spec.ts` checks
+ * every one of them.
+ */
+export function documentPage(input: {
+  language: DocumentLanguage;
+  /** The paper's name. Left out, it is the paper's own first heading. */
+  title?: string;
+  body: string;
+  /** Rules after the shared ones. */
+  css?: string;
+  largeType?: boolean;
+}): string {
+  const lang = input.language === 'EN' ? 'en' : 'ar';
+  const heading = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(input.body)?.[1] ?? '';
+  const title = input.title ? escapeHtml(input.title) : textOf(heading);
+  return `<!doctype html>
+<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">
+<head>
+<meta charset="utf-8">
+<title>${title}</title>
+<style>${DOCUMENT_BASE_CSS}${input.css ?? ''}${input.largeType ? LARGE_TYPE_CSS : ''}</style>
+</head>
+<body><main>${input.body}</main></body>
+</html>`;
+}

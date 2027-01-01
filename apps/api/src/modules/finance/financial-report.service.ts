@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Prisma } from '@ibms/db';
 import { AuditService } from '../audit/audit.service';
-import { asOfDay } from './as-of-day';
+import { reportDay } from './money-day';
 import { ClientAccountingService } from './client-accounting.service';
 import { InsurerAccountingService } from './insurer-accounting.service';
 import { FinancialReportRepository } from '../../repositories/financial-report.repository';
@@ -59,12 +59,12 @@ export class FinancialReportService {
     query: FinancialReportQuery,
     actorUserId: string,
   ): Promise<FinancialReportSummary> {
-    // Normalise `asOf` once here — `asOfDay` 422s a future date,
+    // Normalise `asOf` once here — `parseHistoricalInstant` 422s a future date,
     // and we then pass the CANONICAL bare `YYYY-MM-DD` down to both sub-services
     // (rather than the raw / possibly-omitted input), so all three parse the
-    // identical string — no drift if the request straddles midnight with
+    // identical string — no drift if the request straddles UTC midnight with
     // `asOf` omitted.
-    const asOfMidnight = asOfDay(query.asOf);
+    const asOfMidnight = reportDay(query.asOf);
     const asOf = asOfMidnight.toISOString();
     const asOfDate = asOf.slice(0, 10);
 

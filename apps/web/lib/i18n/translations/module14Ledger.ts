@@ -3,7 +3,7 @@
  * of the movements are also printed by the api (`posting-words.ts`), and `ledger-words.test.ts` compares the two.
  *
  * Every Arabic sentence here is the engineer's (owner decisions 180 and 191) and is registered in
- * `docs/arabic-written-by-engineer.md` §٧٥.
+ * `docs/arabic-written-by-engineer.md` §٧٦.
  */
 export const MODULE14_LEDGER = {
   AR: {

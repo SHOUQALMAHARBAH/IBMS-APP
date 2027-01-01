@@ -538,6 +538,8 @@ export interface PolicyEndMessage {
   customerId: string;
   subject: string;
   body: string;
+  /** The last one began to leave and its result was never recorded. */
+  mayHaveArrived?: { at: string; byName: string } | null;
 }
 
 export function readPolicyEndMessage(
@@ -550,7 +552,7 @@ export function readPolicyEndMessage(
 /** Sent from the office's mailbox; the notice is recorded only once it left. */
 export function sendPolicyEndMessage(
   policyId: string,
-  body: { kind: PolicyEndNoticeKind; body: string },
+  body: { kind: PolicyEndNoticeKind; body: string; evenIfArrived?: boolean },
 ): Promise<PolicyEndNotices> {
   return apiPost(`/policies/${enc(policyId)}/end-notices/send`, body);
 }

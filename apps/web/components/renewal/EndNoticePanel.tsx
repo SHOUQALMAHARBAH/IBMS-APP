@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { mayHaveArrived } from '../../lib/customer-message';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { useFieldErrors } from '../../lib/i18n/use-field-errors';
 import {
@@ -56,6 +57,7 @@ export function EndNoticePanel({
 }) {
   const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
+  const [cutOff, setCutOff] = useState(false);
   const [kind, setKind] = useState<PolicyEndNoticeKind>(
     kinds.includes(initialKind) ? initialKind : (kinds[0] ?? 'END_DATE'),
   );
@@ -156,9 +158,21 @@ export function EndNoticePanel({
           head={head}
           errors={errors}
           busy={busy}
-          onSend={(body) =>
-            run(() => sendPolicyEndMessage(policyId, { kind, body }))
+          onSend={(body, evenIfArrived) =>
+            run(async () => {
+              try {
+                return await sendPolicyEndMessage(policyId, {
+                  kind,
+                  body,
+                  evenIfArrived,
+                });
+              } catch (err) {
+                if (mayHaveArrived(err)) setCutOff(true);
+                throw err;
+              }
+            })
           }
+          cutOff={cutOff}
         />
       ) : (
         <ActForm

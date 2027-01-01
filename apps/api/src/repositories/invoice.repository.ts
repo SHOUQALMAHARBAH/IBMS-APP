@@ -91,7 +91,10 @@ export interface MovementParties {
 
 /** A movement of money with the name of whoever recorded it. */
 const MONEY_MOVEMENT_INCLUDE = {
-  include: { recordedBy: { select: { fullName: true } } },
+  include: {
+    recordedBy: { select: { fullName: true } },
+    voucher: { select: { year: true, number: true } },
+  },
 } satisfies Prisma.MoneyMovementDefaultArgs;
 
 /** What was paid on an invoice, and each of its instalments with what went to the insurer on it. */

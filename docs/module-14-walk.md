@@ -180,18 +180,16 @@ And a third, on those six alone, found three rarer ones:
 | an increase billed after an approved commission was taken for one cancelled before it | the approval keeps which endorsements it was over |
 | what a customer paid of a debt the office had taken on itself came off another account | it comes off that debt |
 
-### What the first hours of the new year found
+### Where this module meets module 17 (joined on 1 January 2027)
 
-The checks on GitHub ran at half past midnight on the first of January in Jordan, while universal time still said the old
-year. Eight tests failed: four had found
-a defect that `main` has had since module 8, three counted the day or the year in universal time themselves, and one was a
-list of this module's own that had fallen behind.
+Module 17 reached `main` while this module was being walked. Both had repaired «today» in the hours after midnight; one
+rule is kept, module 17's (`reportDay`). Reading the two together found three defects that neither had alone.
 
-| what | what was done |
-|---|---|
-| 🔴 between midnight and three in the morning in Jordan, money recorded that day was missing from what is owed to insurers, what customers owe, the financial report and two boards | «today» in all of them is the office's own day (`asOfDay`) |
-| the official holidays opened on last year in the same hours, on the first of January | the reader's own year |
-| the three tests | they count the office's day |
+| what | what was done | test |
+|---|---|---|
+| 🔴 a receipt the office cancelled was still counted as paid on the customer's statement of account | the cancellation is its own row on its own day, the amount is owed again, and the summary has a line for it | `module-17-statement.e2e-spec.ts`, «a receipt the office cancelled is owed again» |
+| 🔴 an insurer whose transfer was cancelled was told «رجع شيكه», and no cheque had come back | it is told that the office cancelled it, and what it had confirmed is taken back with that reason | `module-17-transfer-to-insurer.e2e-spec.ts`, «the company is told that it was cancelled» |
+| a transfer cancelled before its insurer was shown it could be sent to it afterwards | it is never sent | the same file, «never reaches it» |
 
 ⚠️ Left as it is, and it is on `main` too: the boards that count by month begin a new month at three in the morning.
 

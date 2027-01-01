@@ -507,7 +507,7 @@ function subjectsTable(subjects: PaperSubject[], lang: PaperLanguage): string {
   return `
       <h2>${escapeHtml(LABEL.parts[lang])}</h2>
       <table>
-        <tr>${heads.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr>
+        <tr>${heads.map((h) => `<th scope="col">${escapeHtml(h)}</th>`).join('')}</tr>
         ${subjects
           .map((s) => {
             const cells = [
@@ -527,8 +527,8 @@ function subjectsTable(subjects: PaperSubject[], lang: PaperLanguage): string {
 const CSS = `  section { position: relative; }
   tr { break-inside: avoid; }
   .facts th { width: 34%; }
-  .issuer { font-size: 15px; margin: 0 0 2px; }
-  .issuer-licence { color: #555; font-size: 13px; margin: 0; }
-  .mark { position: absolute; top: 260px; left: 0; right: 0; margin: 0; text-align: center;
-    font-size: 110px; line-height: 1.2; color: rgba(170, 0, 0, 0.18); transform: rotate(-18deg); }
+  .issuer { font-size: 0.9375rem; margin: 0 0 2px; }
+  .issuer-licence { color: #555; font-size: 0.8125rem; margin: 0; }
+  .mark { position: absolute; top: 16.25rem; left: 0; right: 0; margin: 0; text-align: center;
+    font-size: 6.875rem; line-height: 1.2; color: rgba(170, 0, 0, 0.18); transform: rotate(-18deg); }
 `;

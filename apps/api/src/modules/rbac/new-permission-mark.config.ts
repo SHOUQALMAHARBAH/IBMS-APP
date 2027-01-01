@@ -879,6 +879,8 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       routes: [
         'GET /company-gate/pricing-mode',
         'POST /company-gate/pricing-mode',
+        'GET /company-gate/change-mode',
+        'POST /company-gate/change-mode',
       ],
     },
     'gate.policy.issue': {
@@ -893,6 +895,12 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /company-gate/requests/:id/issuance/issue',
         'POST /company-gate/policies/:id/send-again',
         'POST /company-gate/changes/:id/answer',
+        'POST /company-gate/policies/:id/change-notices',
+        'GET /company-gate/change-drafts',
+        'POST /company-gate/change-drafts/:id/confirmation',
+        'POST /company-gate/change-drafts/:id/return',
+        'POST /company-gate/change-drafts/:id/seen',
+        'GET /company-gate/change-mode',
         'GET /company-gate/policies',
         'POST /papers',
         'GET /papers/unsaved',
@@ -917,6 +925,8 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       screen: '/company-gate',
       routes: [
         'GET /company-gate/policies',
+        'GET /company-gate/transfers',
+        'POST /company-gate/transfers/:id/answer',
         'POST /company-gate/policies/:id/receipts',
         'POST /company-gate/receipts/:id/withdrawal',
       ],
@@ -979,6 +989,31 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /office-data-exports',
         'PATCH /office-data-exports/settings',
         'GET /office-data-exports/:id/parts/:partId',
+      ],
+    },
+    // MODULE 17 — three codes for what the customer receives.
+    'customer-statement.prepare': {
+      screen: '/customer-statements',
+      routes: [
+        'GET /customer-statements',
+        'POST /customer-statements',
+        'GET /customer-statements/:id',
+        'GET /customer-statements/:id/file',
+        'POST /customer-statements/:id/send',
+        'POST /customer-statements/:id/hand-overs',
+        'POST /customer-statements/customers/:customerId/email-consent',
+        'POST /customer-statements/customers/:customerId/email-consent/withdrawal',
+      ],
+    },
+    'customer-message.read': {
+      screen: '/customer-messages',
+      routes: ['GET /customer-messages'],
+    },
+    'customer-statement.schedule.manage': {
+      screen: '/customer-statements',
+      routes: [
+        'GET /customer-statements/schedule',
+        'PUT /customer-statements/schedule',
       ],
     },
     // MODULE 18 — three codes for renewal.

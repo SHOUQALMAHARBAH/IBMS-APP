@@ -107,6 +107,19 @@ for (const width of [1440, 390]) {
   });
 }
 
+test('a customer’s own statement is one press from the insurer’s, for who may prepare it', async ({
+  page,
+}) => {
+  const link = page.getByRole('link', { name: 'كشف حساب عميل' });
+  await serve(page, everyScreen, ['ledger.read', 'customer-statement.prepare']);
+  await page.goto('/ledger/reports?tab=insurer');
+  await expect(link).toHaveAttribute('href', '/customer-statements');
+  await serve(page, everyScreen, ['ledger.read']);
+  await page.goto('/ledger/reports?tab=insurer');
+  await expect(page.getByTestId('ledger-insurer')).toBeVisible();
+  await expect(link).toHaveCount(0);
+});
+
 test('an account that did not move in the days asked for still says its balance', async ({
   page,
 }) => {

@@ -47,6 +47,10 @@ import { MODULE19_OFFICE } from './translations/module19-office';
 import { MODULE19_OFFICE_ISSUING } from './translations/module19-office-issuing';
 import { MODULE19_COMPANY } from './translations/module19-company';
 import { MODULE19_COMPANY_ISSUING } from './translations/module19-company-issuing';
+import { MODULE17_TRANSFER } from './translations/module17-transfer';
+import { MODULE17_NOTICE } from './translations/module17-notice';
+import { MODULE17_CUSTOMER } from './translations/module17-customer';
+import { MODULE17_STATEMENT } from './translations/module17-statement';
 import { POLICY } from './translations/policy';
 import { COMPLAINTS } from './translations/complaints';
 import { CUSTOMER_SERVICE } from './translations/customer-service';
@@ -150,6 +154,10 @@ describe('the merged dictionary', () => {
     'module19-office-issuing.ts': MODULE19_OFFICE_ISSUING,
     'module19-company.ts': MODULE19_COMPANY,
     'module19-company-issuing.ts': MODULE19_COMPANY_ISSUING,
+    'module17-transfer.ts': MODULE17_TRANSFER,
+    'module17-notice.ts': MODULE17_NOTICE,
+    'module17-customer.ts': MODULE17_CUSTOMER,
+    'module17-statement.ts': MODULE17_STATEMENT,
     'policy.ts': POLICY,
     'complaints.ts': COMPLAINTS,
     'customer-service.ts': CUSTOMER_SERVICE,

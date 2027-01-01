@@ -15,6 +15,7 @@ import {
   contractStackStyle,
 } from '../policy/contract.styles';
 import { Button, ErrorState, SkeletonList } from '../ui';
+import { PolicyCompanyNotices } from './OfficeCompanyNotices';
 import { OfficeChangeAnswer } from './OfficeChangeAnswer';
 import { OfficeReturnPanel } from './OfficeReturnPanel';
 import { OfficeStatedPolicy } from './OfficeStatedPolicy';
@@ -82,6 +83,16 @@ export function OfficeStatedTab({
       {stated.arrived ? (
         <OfficeStatedPolicy policy={stated} coverage={found.coverage} />
       ) : null}
+      <PolicyCompanyNotices
+        policyId={policyId}
+        policyNumber={stated.policyNumber}
+        notices={found.companyNotices ?? []}
+        onAnswered={async (done) => {
+          setSaid(done);
+          await load();
+          await onReturned();
+        }}
+      />
       {changes.length > 0 ? (
         <section style={contractStackStyle} data-testid="policy-gate-changes">
           <h4>{t('m19OiChanges')}</h4>

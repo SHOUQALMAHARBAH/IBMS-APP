@@ -73,7 +73,8 @@ const notice = (over: Partial<ChequeNoticeData> = {}): ChequeNoticeData => ({
 const CHEQUE = notice().cheque;
 /** What stands beside a label. */
 const beside = (html: string, label: string) =>
-  new RegExp(`<th>${label}</th><td>(.*?)</td>`).exec(html)?.[1] ?? null;
+  new RegExp(`<th scope="row">${label}</th><td>(.*?)</td>`).exec(html)?.[1] ??
+  null;
 
 describe('a receipt and a payment voucher', () => {
   it('names the office with its Central Bank number, its own number, both sides, the instalment and who recorded it', () => {
@@ -88,7 +89,7 @@ describe('a receipt and a payment voucher', () => {
     expect(beside(html, 'رقم الوثيقة')).toContain('POL-2026-7');
     expect(beside(html, 'الدفعة')).toBe('2 من 4');
     expect(beside(html, 'رقم الفاتورة')).toBe('عام 2026/14');
-    expect(beside(html, 'المبلغ')).toBe('JOD 1,180.000');
+    expect(beside(html, 'المبلغ')).toBe('1,180.000 دينار');
     expect(beside(html, 'المبلغ كتابة')).toBe(
       'ألف ومئة وثمانون ديناراً لا غير',
     );
@@ -134,7 +135,7 @@ describe('a receipt and a payment voucher', () => {
     expect(html).toContain('<td>2 من 4</td>');
     expect(html).toContain('<td>1 من 1</td>');
     expect(html).toContain('رصيد افتتاحي <bdi dir="ltr">Q-9</bdi>');
-    expect(html).toContain('JOD 500.000');
+    expect(html).toContain('500.000 دينار');
     expect(beside(html, 'المبلغ كتابة')).toBe('ألف وخمسمئة دينار لا غير');
   });
 
@@ -147,11 +148,11 @@ describe('a receipt and a payment voucher', () => {
       rateSource: 'البنك المركزي',
     };
     const html = buildVoucherHtml(receipt({ amount: '70.900', foreign }), 'AR');
-    expect(beside(html, 'المبلغ')).toBe('JOD 70.900');
+    expect(beside(html, 'المبلغ')).toBe('70.900 دينار');
     expect(beside(html, 'المبلغ كتابة')).toBe(
       'سبعون ديناراً وتسعمئة فلس لا غير',
     );
-    expect(beside(html, 'دُفع بعملة أخرى')).toBe('USD 100.000');
+    expect(beside(html, 'دُفع بعملة أخرى')).toBe('100.000 دولار أمريكي');
     expect(beside(html, 'سعر الصرف')).toBe(
       '<bdi dir="ltr">0.709</bdi> يوم 1 كانون الأول 2026',
     );
@@ -160,7 +161,7 @@ describe('a receipt and a payment voucher', () => {
     const old = buildVoucherHtml(receipt({ amount: null, foreign }), 'AR');
     expect(beside(old, 'المبلغ')).toBeNull();
     expect(beside(old, 'المبلغ كتابة')).toBeNull();
-    expect(old).toContain('USD 100.000');
+    expect(old).toContain('100.000 دولار أمريكي');
   });
 
   it('a cheque is named once, and money out of the kept balance says so', () => {

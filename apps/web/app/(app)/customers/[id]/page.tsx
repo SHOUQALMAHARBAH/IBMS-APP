@@ -814,6 +814,17 @@ export default function CustomerProfilePage() {
                   entityType="Customer"
                   entityId={customer.id}
                 />
+                {hasPermission(user, 'customer-statement.prepare') ? (
+                  <Button
+                    variant="secondary"
+                    onClick={() =>
+                      router.push(`/customer-statements?customer=${customer.id}`)
+                    }
+                    data-testid="customer-statements-open"
+                  >
+                    {t('m17StFileCard')}
+                  </Button>
+                ) : null}
                 {/*
                   ⛔ STILL BEHIND THE FILE READ, which is where it was: the control names the
                   CURRENT owner, and `RecordFile.ownerName` is the only place that name comes

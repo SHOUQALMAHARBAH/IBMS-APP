@@ -1,7 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useAuth } from '../../lib/auth/auth-context';
+import { hasPermission } from '../../lib/auth/permissions';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatMoney } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -53,6 +56,7 @@ export function InsurerAccountTab({
   onRange,
 }: StatementTabProps) {
   const { t, language } = useLanguage();
+  const { user } = useAuth();
   const asked = useSearchParams().get('insurer');
   const [picked, setPicked] = usePickedSinceArrival<string>();
   const fetcher = useCallback(() => listLedgerInsurers(), []);
@@ -75,6 +79,12 @@ export function InsurerAccountTab({
   }
   return (
     <div style={cfStackStyle}>
+      {/* A customer's own statement is module 17's paper, and it is prepared there. */}
+      {hasPermission(user, 'customer-statement.prepare') ? (
+        <p style={cfQuietStyle}>
+          <Link href="/customer-statements">{t('m14sCustomerStatement')}</Link>
+        </p>
+      ) : null}
       <ChoiceField
         label={t('m14sInsurer')}
         name="insurer"

@@ -24,6 +24,7 @@ import {
 import { DeactivatedInsurerBadge } from '../insurer/DeactivatedInsurerBadge';
 import { insurerDisplayName } from '../../lib/i18n/names';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { paperFileName } from '../../lib/documents/paper-file-name';
 
 interface Props {
   rfqId: string;
@@ -117,7 +118,7 @@ export function ComparisonSection({ rfqId, canBuildComparison }: Props) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `quotation-comparison-${id}.pdf`;
+      a.download = paperFileName(t('m17FileComparison'));
       document.body.appendChild(a);
       a.click();
       a.remove();

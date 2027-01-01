@@ -5,8 +5,6 @@ import {
   UnprocessableEntityException,
   Logger,
 } from '@nestjs/common';
-import { NO_FULL_ACCOUNT_NUMBER } from '../../common/dto.util';
-import { NOTICE_TERM_NAME_MAX } from '../renewal/renewal-rules.config';
 import { Prisma } from '@prisma/client';
 import { refusal } from '../../common/domain-refusal-codes';
 import { addMoney, compareMoney, toMoney } from '../../common/money.util';
@@ -20,10 +18,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { GateCompanyService } from '../insurer-gate/gate-company.service';
 import { GateLandingService } from '../insurer-gate/gate-landing.service';
 import { scheduleInWords } from '../policy/policy-content.config';
-import {
-  codesNotOffered,
-  coverageTermsForLine,
-} from '../quotation/coverage-terms.config';
+import { coverageTermsForLine } from '../quotation/coverage-terms.config';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import { RenewalService } from '../renewal/renewal.service';
 import type {
@@ -31,10 +26,14 @@ import type {
   RecordReceiptDto,
   RenewalNoticeDto,
 } from './dto/gate-policy.dto';
+import { coverFromTheLinesLists } from './company-notice.config';
 import { coverFigures, dayText } from './gate-issue.config';
 import { companyMoney, policyFigures } from './gate-money.config';
+import { GateTransferService } from './gate-transfer.service';
 
-const ended = (row: Pick<IssuedPolicyRow, 'expiryDate' | 'changes'>): boolean =>
+export const ended = (
+  row: Pick<IssuedPolicyRow, 'expiryDate' | 'changes'>,
+): boolean =>
   row.expiryDate < todayInJordan() ||
   row.changes.some((c) => c.isCancellation && c.state === 'CONFIRMED');
 
@@ -55,6 +54,7 @@ export class GateBookService {
     private readonly policies: GatePolicyRepository,
     private readonly company: GateCompanyService,
     private readonly landing: GateLandingService,
+    private readonly transfers: GateTransferService,
     private readonly renewals: RenewalService,
     private readonly audit: AuditService,
   ) {}
@@ -63,6 +63,7 @@ export class GateBookService {
 
   async book(actor: AuthenticatedUser) {
     await this.company.company(actor);
+    await this.transfers.takeBackWhatCameBack();
     const rows = await this.policies.issuedByCompany(actor.organizationId);
     const receipts = await this.policies.receipts(
       rows.map((r) => r.gateRequestId),
@@ -89,15 +90,13 @@ export class GateBookService {
           reference: r.reference,
           withdrawnAt: r.withdrawnAt,
           withdrawnReason: r.withdrawnReason,
+          withTransfer: r.gateTransferLineId !== null,
         })),
       };
     });
   }
 
-  private async issued(
-    id: string,
-    actor: AuthenticatedUser,
-  ): Promise<IssuedPolicyRow> {
+  async issued(id: string, actor: AuthenticatedUser): Promise<IssuedPolicyRow> {
     await this.company.company(actor);
     const row = (
       await this.policies.issuedByCompany(actor.organizationId)
@@ -115,6 +114,7 @@ export class GateBookService {
     actor: AuthenticatedUser,
   ) {
     const row = await this.issued(id, actor);
+    await this.transfers.takeBackWhatCameBack();
     const amount = toMoney(dto.amount);
     const receivedOn = new Date(`${dto.receivedOn.slice(0, 10)}T00:00:00.000Z`);
     if (receivedOn > todayInJordan()) {
@@ -160,6 +160,14 @@ export class GateBookService {
     await this.company.company(actor);
     const receipt = await this.policies.receipt(id);
     if (receipt === null) throw new NotFoundException('Receipt not found');
+    if (receipt.gateTransferLineId !== null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'GATE_RECEIPT_CAME_WITH_A_TRANSFER',
+          'This amount was written when the transfer was confirmed. Correct it on the transfer.',
+        ),
+      );
+    }
     const { count } = await this.policies.withdrawReceipt(id, actor.id, reason);
     if (count === 0) {
       throw new ConflictException(
@@ -228,28 +236,17 @@ export class GateBookService {
   }
 
   private terms(dto: RenewalNoticeDto, row: IssuedPolicyRow) {
-    const lists = coverageTermsForLine(row.gateRequest.insuranceLineCode);
     const sums = dto.sumsInsured ?? [];
     const limits = dto.limits ?? [];
     const readable =
       dto.premium !== undefined &&
       compareMoney(dto.premium, '0') > 0 &&
-      sums.length > 0 &&
-      limits.length > 0 &&
-      [...sums, ...limits].every(
-        (f) =>
-          f.code !== '' &&
-          /^\d{1,15}(\.\d{1,3})?$/.test(f.amount) &&
-          // The office's record of a notice takes no name with an account or a telephone in it.
-          NO_FULL_ACCOUNT_NUMBER.test(f.code) &&
-          f.code.length <= NOTICE_TERM_NAME_MAX,
-      ) &&
-      codesNotOffered(
-        sums.map((s) => s.code),
-        lists.sumInsuredKinds,
-      ).length === 0 &&
-      codesNotOffered(dto.namedPerils ?? [], lists.namedPerils).length === 0 &&
-      codesNotOffered(dto.extensions ?? [], lists.extensions).length === 0;
+      coverFromTheLinesLists(row.gateRequest.insuranceLineCode, {
+        sumsInsured: sums,
+        limits,
+        namedPerils: dto.namedPerils ?? [],
+        extensions: dto.extensions ?? [],
+      });
     if (!readable) {
       throw new UnprocessableEntityException(
         refusal(

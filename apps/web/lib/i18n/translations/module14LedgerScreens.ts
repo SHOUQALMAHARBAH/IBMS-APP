@@ -2,7 +2,7 @@
  * MODULE 14 — the ledger's three screens: the entries, what the ledger stands on, and the statements.
  *
  * Every Arabic sentence here is the engineer's (owner decisions 180 and 191) and is registered in
- * `docs/arabic-written-by-engineer.md` §٧٥.
+ * `docs/arabic-written-by-engineer.md` §٧٦.
  */
 export const MODULE14_LEDGER_SCREENS = {
   AR: {
@@ -306,6 +306,7 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sBalanceDebit: '{المبلغ} مدين',
     m14sBalanceCredit: '{المبلغ} دائن',
     m14sInsurer: 'شركة التأمين',
+    m14sCustomerStatement: 'كشف حساب عميل',
     m14sPickInsurer: 'اختر شركة تأمين لترى كشفها.',
     m14sNoInsurers: 'لا وثائق ولا مال بين المكتب وأي شركة تأمين بعد.',
     m14sNoInsurersNext:
@@ -668,6 +669,7 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sBalanceDebit: '{المبلغ} debit',
     m14sBalanceCredit: '{المبلغ} credit',
     m14sInsurer: 'Insurer',
+    m14sCustomerStatement: 'Statement of account of a customer',
     m14sPickInsurer: 'Choose an insurer to see its statement.',
     m14sNoInsurers:
       'There are no policies and no money between the office and any insurer yet.',

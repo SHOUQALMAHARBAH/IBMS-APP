@@ -474,6 +474,13 @@ export const PERMISSIONS = {
       'يوقّع حاملُها سطراً من جدول توثيق التقييم باسمه ووظيفته وتاريخه. ولا يوقّع الشخص سطرين إلا في مكتب أقرّ دمج المهام، ويُكتب ذلك على التقييم.',
     'perm:office-data.export':
       'يطلب حاملُها نسخة كاملة من بيانات المكتب بالصيغة التي اختارها المكتب، وينزّلها ضمن مدّتها، ويغيّر الصيغة والمدّة. كل طلب وكل تنزيل يُسجَّل.',
+    // MODULE 17 — register §٧٥.
+    'perm:customer-statement.prepare':
+      'يُعدّ حاملُها كشف حساب العميل لفترة يختارها، وينزّله بخطّ عادي أو كبير، ويرسل رابطه بالبريد الإلكتروني، ويسجّل تسليمه باليد، ويسجّل موافقة العميل على البريد أو سحبها. ولا يظهر في الكشف عمولة ولا أيّ عميل آخر.',
+    'perm:customer-message.read':
+      'يقرأ حاملُها قائمة ما أُرسل للعملاء: أيّ رسالة، ومتى، وبأيّ وسيلة، ومَن أرسلها، وما لم يصل. ولا تُظهر القائمة نصّ الرسالة.',
+    'perm:customer-statement.schedule.manage':
+      'يختار حاملُها أن يرسل المكتب كشوف الحساب تلقائياً، كل شهر أو كل ثلاثة أشهر. ولا تصل إلا إلى من وافق من العملاء على البريد الإلكتروني، ومن بريد المكتب نفسه.',
     // MODULE 18 — register §٧١.
     'perm:renewal.window.manage':
       'يحدّد حاملُها قبل كم يوماً من انتهاء الوثيقة يبدأ المكتب العمل على تجديدها، لفرع تأمين بعينه. والمدّة العامة للمكتب سطر في جدول المدد. ومواعيد القانون لا تتغيّر بذلك.',
@@ -520,7 +527,7 @@ export const PERMISSIONS = {
     'perm:gate.renewal-notice.send':
       'يقرأ حاملُها الوثائقَ التي أصدرتها شركته مرتّبة حسب يوم انتهائها، ويُرسل عن كل واحدة هل ترغب الشركة في التجديد، بقسطها وضريبتها ورسومها وشروطها. يصل ذلك إلى المكتب إشعاراً من شركة التأمين ولا يغيّر شيئاً وحده. لا تسمح بإصدار وثيقة.',
     'perm:gate.receivable.record':
-      'يسجّل حاملُها المبلغَ الذي وصل شركته من مكتب الوساطة عن وثيقة أصدرتها، بيومه ومرجعه، ويسحب ما سُجِّل خطأً بسبب مكتوب، ويرى ما بقي مفتوحاً على كل وثيقة. لا يرى المكتبُ ما يُسجَّل هنا. لا تسمح بإصدار وثيقة.',
+      'يسجّل حاملُها المبلغَ الذي وصل شركته من مكتب الوساطة عن وثيقة أصدرتها، بيومه ومرجعه، ويسحب ما سُجِّل خطأً بسبب مكتوب، ويرى ما بقي مفتوحاً على كل وثيقة. ويقرأ التحويلات التي أرسلتها المكاتب إلى شركته، فيؤكّد وصولها أو يكتب ما الفرق، ويصل جوابه إلى المكتب وحده. لا تسمح بإصدار وثيقة.',
     'perm:gate.company-profile.manage':
       'يعدّل حاملُها أيامَ راحة شركته الأسبوعية التي تُحسَب بها مواعيد ردّها، وعنوانَها وهاتفَها وبريدَها وموقعَها كما تقرؤها المكاتب التي تعمل معها. لا تسمح بتعديل اسم الشركة ولا ترخيصها ولا أنواع التأمين المرخَّصة لها.',
     'perm:insurer.company.link':
@@ -1137,6 +1144,12 @@ export const PERMISSIONS = {
       "Sign one row of the assessment's sign-off table with one's name, job and date. A person signs two rows only in an office that declared combined duties, and the assessment says so.",
     'perm:office-data.export':
       "Ask for a full copy of the office's own data in the format the office chose, download it while it is available, and change the format and the period. Every request and every download is recorded.",
+    'perm:customer-statement.prepare':
+      "Prepare a customer's statement of account for a period, download it in normal or large type, send its link by e-mail, record that it was handed over, and record his consent to e-mail or that he took it back. The statement shows no commission and no other customer.",
+    'perm:customer-message.read':
+      'Read the list of what customers were sent: which message, when, by which channel, by whom, and what failed. The list does not show what a message said.',
+    'perm:customer-statement.schedule.manage':
+      "Choose whether the office sends statements of account by itself, every month or every quarter. They go only to customers who agreed to receive e-mail, and only from the office's own mailbox.",
     'perm:renewal.window.manage':
       "Set how many days before a policy ends the office starts working on its renewal, for one insurance line. The office-wide figure is a row of the durations table. The law's own dates are not changed by it.",
     'perm:renewal.notice.record':
@@ -1182,7 +1195,7 @@ export const PERMISSIONS = {
     'perm:gate.renewal-notice.send':
       "The holder reads the policies their company issued by the day they end, and sends for each whether the company wishes to renew, with its premium, tax, fees and terms. The office receives it as the insurer's notice; by itself it changes nothing. It does not permit issuing a policy.",
     'perm:gate.receivable.record':
-      'The holder records an amount their company received from a brokerage office for a policy it issued, with its day and reference, withdraws one recorded by mistake with a written reason, and sees what is still open on each policy. The office does not see what is recorded here. It does not permit issuing a policy.',
+      'The holder records an amount their company received from a brokerage office for a policy it issued, with its day and reference, withdraws one recorded by mistake with a written reason, and sees what is still open on each policy. They read the transfers the offices made to their company and confirm each or write what differs; only that answer reaches the office. It does not permit issuing a policy.',
     'perm:gate.company-profile.manage':
       "The holder edits their company's weekly rest days, by which its answer times are counted, and the address, phone, e-mail and website the offices working with it read. It does not permit changing the company's name, its licence or its licensed lines.",
     'perm:insurer.read':

@@ -21,8 +21,11 @@ import {
  */
 export function GatePapers({
   documents,
+  save,
 }: {
   documents: readonly GateDocument[];
+  /** Another way to the file, for a reader whose screen already says he may open it. */
+  save?: (doc: GateDocument) => Promise<void>;
 }) {
   const { t } = useLanguage();
   const { user } = useAuth();
@@ -30,11 +33,12 @@ export function GatePapers({
   const [error, setError] = useState<string | null>(null);
   if (documents.length === 0) return null;
 
-  const mayOpen = hasAnyPermission(user, [
+  const mayOpenOwn = hasAnyPermission(user, [
     'rfq.read',
     'rfq.insurer.update',
     'policy.issue',
   ]);
+  const mayOpen = save !== undefined || mayOpenOwn;
   const mayOpenMedical = hasPermission(user, 'claim.medical-document.read');
   const nameOf = (doc: GateDocument) =>
     doc.purpose === 'POLICY_FILE'
@@ -45,13 +49,15 @@ export function GatePapers({
               ? 'm19OiPaperNotice'
               : 'm19OiPaperEndorsement',
           )
-        : doc.label;
+        : doc.purpose === 'COMPANY_NOTICE'
+          ? t('m17CnPaper')
+          : doc.label;
 
   async function open(doc: GateDocument) {
     setOpening(doc.id);
     setError(null);
     try {
-      await officeSaveDocument(doc);
+      await (save ?? officeSaveDocument)(doc);
     } catch (err) {
       setError(actionErrorText(err, t, 'm19OiPaperError'));
     } finally {

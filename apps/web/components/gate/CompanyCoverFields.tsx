@@ -183,11 +183,14 @@ export function CompanyCoverFields({
   onChange,
   lists,
   required = false,
+  coverOnly = false,
 }: {
   value: CoverForm;
   onChange: (patch: Partial<CoverForm>) => void;
   lists: CoverageLists;
   required?: boolean;
+  /** What is covered and for how much, without the deductible, exclusions and conditions. */
+  coverOnly?: boolean;
 }) {
   const { t, language } = useLanguage();
   const sumKinds = lists.sumInsuredKinds ?? [];
@@ -275,15 +278,17 @@ export function CompanyCoverFields({
       </FormCell>
       {picker('namedPerils', t('m19CoPrPerils'), lists.namedPerils ?? [])}
       {picker('extensions', t('m19CoPrExtensions'), lists.extensions ?? [])}
-      <FormCell>
-        <CompanyAmountField
-          label={t('m19CoPrDeductible')}
-          name="deductible"
-          value={value.deductible}
-          onChange={(deductible) => onChange({ deductible })}
-        />
-      </FormCell>
-      {(['exclusions', 'conditions'] as const).map((key) => (
+      {coverOnly ? null : (
+        <FormCell>
+          <CompanyAmountField
+            label={t('m19CoPrDeductible')}
+            name="deductible"
+            value={value.deductible}
+            onChange={(deductible) => onChange({ deductible })}
+          />
+        </FormCell>
+      )}
+      {(coverOnly ? [] : (['exclusions', 'conditions'] as const)).map((key) => (
         <FormCell key={key}>
           <Field label={labels[key] ?? ''} name={key}>
             {(fp) => (

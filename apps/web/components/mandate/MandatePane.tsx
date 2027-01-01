@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
+import { mayHaveArrived } from '../../lib/customer-message';
 import { saveBlob } from '../../lib/download-blob';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatDate, formatDateTime } from '../../lib/i18n/format';
@@ -108,6 +109,8 @@ export function MandatePane({
   const [panel, setPanel] = useState<Panel | null>(null);
   const [busy, setBusy] = useState(false);
   const [actError, setActError] = useState<string | null>(null);
+  /** The mandate whose last message may have reached the customer. */
+  const [askAgain, setAskAgain] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<{
     text: string;
     warn: boolean;
@@ -178,6 +181,20 @@ export function MandatePane({
     } finally {
       setBusy(false);
     }
+  }
+
+  /** 247/3 — never a second message in silence: the first answer may be «it may have arrived». */
+  function resend(id: string, evenIfArrived: boolean) {
+    setAskAgain(null);
+    void act(async () => {
+      try {
+        await sent(await sendMandateLink(id, evenIfArrived));
+      } catch (err) {
+        if (!mayHaveArrived(err)) throw err;
+        setAskAgain(id);
+        await load();
+      }
+    });
   }
 
   const inForce = held.mandates.filter(
@@ -326,9 +343,9 @@ export function MandatePane({
                 canWithdraw={canWithdraw}
                 onChange={() => open({ kind: 'request', replaces: mandate })}
                 onWithdraw={() => open({ kind: 'withdraw', mandate })}
-                onResend={() =>
-                  void act(async () => sent(await sendMandateLink(mandate.id)))
-                }
+                asking={askAgain === mandate.id}
+                onAsked={() => setAskAgain(null)}
+                onResend={(evenIfArrived) => resend(mandate.id, evenIfArrived)}
                 onCancel={() =>
                   void act(async () => {
                     await cancelMandateRequest(mandate.id);
@@ -474,6 +491,8 @@ function MandateRow({
   canWithdraw,
   onChange,
   onWithdraw,
+  asking,
+  onAsked,
   onResend,
   onCancel,
   onPaper,
@@ -484,7 +503,10 @@ function MandateRow({
   canWithdraw: boolean;
   onChange: () => void;
   onWithdraw: () => void;
-  onResend: () => void;
+  /** The last message may have reached him: the row asks before another leaves. */
+  asking: boolean;
+  onAsked: () => void;
+  onResend: (evenIfArrived: boolean) => void;
   onCancel: () => void;
   onPaper: () => void;
 }) {
@@ -501,6 +523,7 @@ function MandateRow({
         أُرسل: formatDate(link.sentAt, language),
         ينتهي: formatDate(link.expiresAt, language),
       });
+    else if (link.mayHaveArrived) linkLine = t('m17MsgLinkMayHaveArrived');
     else linkLine = t('m4LinkNotSent');
   }
 
@@ -551,13 +574,35 @@ function MandateRow({
           {linkLine}
         </p>
       ) : null}
+      {asking ? (
+        <Note
+          tone="warning"
+          role="alert"
+          data-testid="mandate-may-have-arrived"
+        >
+          <p style={cfLineStyle}>{t('drCustomerMessageMayHaveArrived')}</p>
+          <div style={cfRowStyle}>
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={() => onResend(true)}
+              data-testid="mandate-send-again"
+            >
+              {t('m17MsgSendAgain')}
+            </Button>
+            <Button size="sm" disabled={busy} onClick={onAsked}>
+              {t('m17MsgDoNot')}
+            </Button>
+          </div>
+        </Note>
+      ) : null}
       <div style={cfRowStyle}>
         {waiting && canAsk ? (
           <>
             <Button
               size="sm"
               disabled={busy}
-              onClick={onResend}
+              onClick={() => onResend(false)}
               data-testid="mandate-resend"
             >
               {t('m4LinkResend')}
@@ -593,7 +638,7 @@ function MandateRow({
             size="sm"
             variant="secondary"
             disabled={busy}
-            onClick={onResend}
+            onClick={() => onResend(false)}
             data-testid="mandate-withdrawal-link"
           >
             {t('m4LinkWithdraw')}

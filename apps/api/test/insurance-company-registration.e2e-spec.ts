@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { SYSTEM_ACCOUNT_EMAIL } from '../src/common/org-context/per-organization.runner';
 import { createTestApp } from './utils/test-app';
 import {
   createProviderUser,
@@ -105,11 +106,18 @@ function validCompany(over: Record<string, unknown> = {}) {
 /** Deletes one registered company and everything hanging off it, in FK order. Shared by the entry
  *  sweep and the teardown — the entry sweep is how this file heals itself. */
 async function deleteCompany(organizationId: string) {
-  const users = await rawPrisma.user.count({ where: { organizationId } });
+  const users = await rawPrisma.user.count({
+    where: { organizationId, email: { not: SYSTEM_ACCOUNT_EMAIL } },
+  });
   expect(
     users,
     `a user exists inside registered company ${organizationId}. Signing in writes append-only audit rows, so that organization can never be deleted and every later spec in this run will refuse`,
   ).toBe(0);
+
+  // The account the nightly jobs run as is written at registration (module 17); it never signs in.
+  await rawPrisma.user.deleteMany({
+    where: { organizationId, email: SYSTEM_ACCOUNT_EMAIL },
+  });
 
   await rawPrisma.insurerLicensedLine.deleteMany({
     where: { insuranceCompanyId: organizationId },
@@ -236,6 +244,13 @@ describe('the provider registers an insurance company', () => {
   it('creates it with its licence certificate and its licensed lines', async () => {
     const response = await register(validCompany());
     expect(response.status).toBe(201);
+    // MODULE 17 — the nightly jobs run as this account; without it they pass the company by.
+    expect(
+      await rawPrisma.user.findMany({
+        where: { organizationId: (response.body as RegisteredCompany).id },
+        select: { email: true },
+      }),
+    ).toEqual([{ email: SYSTEM_ACCOUNT_EMAIL }]);
     const view = response.body as RegisteredCompany;
 
     const organization = await rawPrisma.organization.findUniqueOrThrow({

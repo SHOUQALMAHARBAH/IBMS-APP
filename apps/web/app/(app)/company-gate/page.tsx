@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasAnyPermission, hasPermission } from '../../../lib/auth/permissions';
@@ -15,9 +15,12 @@ import {
   type CompanyGateListRow,
 } from '../../../lib/gate/gate-api';
 import {
+  companyChangeDrafts,
   companyListPolicies,
+  type ChangeDraft,
   type CompanyIssuedPolicy,
 } from '../../../lib/gate/gate-policy-company-api';
+import { usePickedSinceArrival } from '../../../lib/navigation/arrival';
 import { ListPage } from '../../../components/templates';
 import {
   EmptyState,
@@ -27,16 +30,23 @@ import {
   Tabs,
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
-import { OpenForUnsavedPaper } from '../../../components/paper/OfferedPapers';
 import { CompanyCardPane } from '../../../components/gate/CompanyCardPane';
+import { CompanyChangeDrafts } from '../../../components/gate/CompanyChangeDrafts';
 import { CompanyChanges } from '../../../components/gate/CompanyChanges';
 import { CompanyFiguresPane } from '../../../components/gate/CompanyFiguresPane';
 import { CompanyIssuedPolicies } from '../../../components/gate/CompanyIssuedPolicies';
 import { CompanyPolicyFigures } from '../../../components/gate/CompanyPolicyFigures';
+import { CompanyTransfers } from '../../../components/gate/GateTransfers';
 import { CompanyPricingModePane } from '../../../components/gate/CompanyPricingModePane';
 
 type Pane =
-  'requests' | 'policies' | 'changes' | 'figures' | 'pricing' | 'card';
+  | 'requests'
+  | 'policies'
+  | 'changes'
+  | 'transfers'
+  | 'figures'
+  | 'pricing'
+  | 'card';
 const ALL = '';
 
 /**
@@ -58,6 +68,14 @@ const ALL = '';
  * rates — «a reader who may not see a figure is not sent it»).
  */
 export default function CompanyGatePage() {
+  return (
+    <Suspense fallback={null}>
+      <CompanyGateScreen />
+    </Suspense>
+  );
+}
+
+function CompanyGateScreen() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const { language, t } = useLanguage();
@@ -86,13 +104,26 @@ export default function CompanyGatePage() {
       'gate.quotation.prepare',
       'gate.quotation.approve',
     ]);
+  const canSeeChangeMode = canDeclare || canIssue;
 
-  const [pane, setPane] = useState<Pane>('requests');
+  // A bell's item opens the tab it speaks of, also on a screen that is open already.
+  const address = useSearchParams();
+  const [picked, setPane] = usePickedSinceArrival<Pane>();
+  /** What the last answer came to. */
+  const [said, setSaid] = useState<string | null>(null);
+  const pane: Pane =
+    picked ??
+    // Checked against the reader's own tabs below.
+    (address.get('pane') as Pane | null) ??
+    'requests';
   const [rows, setRows] = useState<CompanyGateListRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [stage, setStage] = useState<string>(ALL);
   const [book, setBook] = useState<CompanyIssuedPolicy[] | null>(null);
   const [bookError, setBookError] = useState<string | null>(null);
+  /** What a colleague wrote and a second person has not confirmed yet. */
+  const [drafts, setDrafts] = useState<ChangeDraft[] | null>(null);
+  const [draftsError, setDraftsError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -134,6 +165,20 @@ export default function CompanyGatePage() {
       );
     }
   }, [t]);
+  const loadDrafts = useCallback(async () => {
+    if (!canIssue) return;
+    try {
+      const list = await companyChangeDrafts();
+      setDrafts(Array.isArray(list) ? list : []);
+      setDraftsError(null);
+    } catch (err) {
+      setDrafts([]);
+      setDraftsError(actionErrorText(err, t, 'm17SpLoadError'));
+    }
+  }, [canIssue, t]);
+  const reload = useCallback(async () => {
+    await Promise.all([loadBook(), loadDrafts()]);
+  }, [loadBook, loadDrafts]);
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -154,9 +199,9 @@ export default function CompanyGatePage() {
   useEffect(() => {
     if (!user || !canBook) return;
     void (async () => {
-      await loadBook();
+      await reload();
     })();
-  }, [user, canBook, loadBook]);
+  }, [user, canBook, reload]);
 
   if (isLoading || !user) return null;
 
@@ -165,6 +210,8 @@ export default function CompanyGatePage() {
       .filter((change) => change.state === 'SENT')
       .map((change) => ({ policy, change })),
   );
+  // A draft that answers an office's change stands beside it; one the company began is a wait of its own.
+  const begun = (drafts ?? []).filter((d) => d.gateChangeId === null).length;
   const tabs = [
     ...(canList
       ? [
@@ -190,14 +237,20 @@ export default function CompanyGatePage() {
           {
             key: 'changes',
             label: t('m19CiTabChanges'),
-            count: book === null || bookError ? null : waiting.length,
+            count:
+              book === null || drafts === null || bookError || draftsError
+                ? null
+                : waiting.length + begun,
           },
         ]
+      : []),
+    ...(canReceive
+      ? [{ key: 'transfers', label: t('m17TrTab'), count: null }]
       : []),
     ...(canFigures
       ? [{ key: 'figures', label: t('m19CoTabFigures'), count: null }]
       : []),
-    ...(canSeeMode
+    ...(canSeeMode || canSeeChangeMode
       ? [{ key: 'pricing', label: t('m19CoTabPricing'), count: null }]
       : []),
     ...(canCard
@@ -242,11 +295,6 @@ export default function CompanyGatePage() {
 
   return (
     <main style={pageStackStyle}>
-      <OpenForUnsavedPaper
-        onArrive={(address) => {
-          if (address.get('pane') === 'changes') setPane('changes');
-        }}
-      />
       {activePane === 'requests' ? (
         <ListPage
           title={t('m19CoTitle')}
@@ -327,7 +375,10 @@ export default function CompanyGatePage() {
           loadError={bookError}
           canReceive={canReceive}
           canNotify={canNotify}
+          canIssue={canIssue}
+          canOpenMedical={canOpenMedical}
           onRows={setBook}
+          onReload={reload}
         />
       ) : (
         <>
@@ -335,26 +386,42 @@ export default function CompanyGatePage() {
             title={t(
               activePane === 'changes'
                 ? 'm19CiTabChanges'
-                : activePane === 'card'
-                  ? 'm19CiTabCard'
-                  : 'm19CoTitle',
+                : activePane === 'transfers'
+                  ? 'm17TrTab'
+                  : activePane === 'card'
+                    ? 'm19CiTabCard'
+                    : 'm19CoTitle',
             )}
             description={
               activePane === 'changes'
                 ? t('m19CiChangesDescription')
-                : activePane === 'card'
-                  ? t('m19CiCardIntro')
-                  : t('m19CoDescription')
+                : activePane === 'transfers'
+                  ? t('m17TrCompanyIntro')
+                  : activePane === 'card'
+                    ? t('m19CiCardIntro')
+                    : t('m19CoDescription')
             }
           />
           {strip}
+          {activePane === 'changes' ? (
+            <>
+              {said ? <p role="status">{said}</p> : null}
+              <CompanyChangeDrafts
+                drafts={drafts ?? []}
+                failed={draftsError}
+                onReload={reload}
+              />
+            </>
+          ) : null}
           {activePane === 'changes' ? (
             bookError ? (
               <ErrorState title={bookError} />
             ) : book === null ? (
               <SkeletonList label={t('commonLoading')} />
             ) : waiting.length === 0 ? (
-              <EmptyState title={t('m19CiNoChanges')} />
+              drafts === null || begun > 0 || draftsError ? null : (
+                <EmptyState title={t('m19CiNoChanges')} />
+              )
             ) : (
               <CompanyChanges
                 formAddress={(id) => `/company-gate?pane=changes&change=${id}`}
@@ -378,9 +445,15 @@ export default function CompanyGatePage() {
                 canAnswer={canIssue}
                 canOpen={canIssue}
                 canOpenMedical={canOpenMedical}
-                onAnswered={loadBook}
+                onAnswered={async (done) => {
+                  setSaid(done);
+                  await reload();
+                }}
               />
             )
+          ) : null}
+          {activePane === 'transfers' ? (
+            <CompanyTransfers onAnswered={loadBook} />
           ) : null}
           {activePane === 'figures' ? (
             <>
@@ -390,7 +463,11 @@ export default function CompanyGatePage() {
           ) : null}
           {activePane === 'card' ? <CompanyCardPane /> : null}
           {activePane === 'pricing' ? (
-            <CompanyPricingModePane canDeclare={canDeclare} />
+            <CompanyPricingModePane
+              canDeclare={canDeclare}
+              canSeePricing={canSeeMode}
+              canSeeChanges={canSeeChangeMode}
+            />
           ) : null}
         </>
       )}

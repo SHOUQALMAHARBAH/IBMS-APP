@@ -286,6 +286,23 @@ export class MoneyOffice {
     });
   }
 
+  /** A paper of money cancelled by two people (module 14, owner decision 250), named by its reference. */
+  async cancelPaper(reference: string): Promise<void> {
+    const { id } = await rawPrisma.voucher.findFirstOrThrow({
+      where: { organizationId: this.id, reference },
+      select: { id: true },
+    });
+    const asked = await this.done<{ id: string }>(
+      `/trust-account/vouchers/${id}/cancellation`,
+      { reason: 'كُتب هذا السند بالخطأ' },
+    );
+    await this.done(
+      `/trust-account/voucher-cancellations/${asked.id}/decision`,
+      { decision: 'APPROVED' },
+      this.manager,
+    );
+  }
+
   balances(): Promise<Balances> {
     return this.read<Balances>('/trust-account');
   }

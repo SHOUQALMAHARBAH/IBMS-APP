@@ -77,7 +77,14 @@ export class PdfRendererService implements OnModuleDestroy {
         return route.abort();
       });
       await page.setContent(html, { waitUntil: 'load' });
-      return await page.pdf({ format: 'A4', printBackground: true });
+      // MODULE 17 items 6 and 8 — tagged, so a screen reader is told what is a heading and what is a
+      // table and in which order they are read.
+      return await page.pdf({
+        format: 'A4',
+        printBackground: true,
+        tagged: true,
+        outline: true,
+      });
     } finally {
       await page.close();
     }

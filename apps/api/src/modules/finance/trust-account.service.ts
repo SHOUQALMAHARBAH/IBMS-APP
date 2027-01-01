@@ -736,8 +736,16 @@ export class TrustAccountService {
       skip: window.skip,
       take: window.take,
     });
+    const confirmed = await this.repo.confirmedAfterwards(
+      rows.flatMap((d) => d.gateTransferAnswerId ?? []),
+    );
     return {
-      items: rows.map(differenceView),
+      items: rows.map((d) => ({
+        ...differenceView(d),
+        insurerConfirmedLater:
+          d.gateTransferAnswerId !== null &&
+          confirmed.has(d.gateTransferAnswerId),
+      })),
       total,
       openTotal: open,
       page: window.page,
@@ -974,6 +982,7 @@ export function differenceView(d: DifferenceRow) {
     bookedOn: d.statementLine ? isoDay(d.statementLine.bookedOn) : null,
     bankReference: d.statementLine?.reference ?? null,
     bankDescription: d.statementLine?.description ?? null,
+    theirWords: d.theirWords,
     raisedAt: d.raisedAt.toISOString(),
     closedAt: d.closedAt?.toISOString() ?? null,
     closedByName: d.closedBy?.fullName ?? null,

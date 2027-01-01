@@ -395,7 +395,10 @@ function ClaimPart({
               {t('m8CmHandHeading')}
             </Button>
             {part.receivedVoucherId ? (
-              <PrintVoucherButton voucherId={part.receivedVoucherId} />
+              <PrintVoucherButton
+                voucherId={part.receivedVoucherId}
+                number={part.receivedVoucherNumber}
+              />
             ) : null}
           </div>
         </>
@@ -414,7 +417,10 @@ function ClaimPart({
             <Badge tone="warning">{t('m8CmHandedLate')}</Badge>
           ) : null}
           {part.handedOverVoucherId ? (
-            <PrintVoucherButton voucherId={part.handedOverVoucherId} />
+            <PrintVoucherButton
+              voucherId={part.handedOverVoucherId}
+              number={part.handedOverVoucherNumber}
+            />
           ) : null}
           {part.hasProof ? (
             <StoredFileButton

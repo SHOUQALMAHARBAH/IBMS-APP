@@ -10,6 +10,7 @@ import { Prisma } from '@prisma/client';
 import { refusal } from '../../common/domain-refusal-codes';
 import { DECLARATION_REASON_MIN_LENGTH } from '../../common/declaration-reason';
 import { addMoney, toMoney } from '../../common/money.util';
+import type { TenantTransactionClient } from '../../prisma/tenant-scope.extension';
 import { DocumentRepository } from '../../repositories/document.repository';
 import { GatePolicyRepository } from '../../repositories/gate-policy.repository';
 import { InsurerGateRepository } from '../../repositories/insurer-gate.repository';
@@ -22,6 +23,12 @@ import { GateDocumentService } from '../insurer-gate/gate-document.service';
 import { GateLandingService } from '../insurer-gate/gate-landing.service';
 import { RfqService } from '../rfq/rfq.service';
 import type { AnswerChangeDto } from './dto/gate-policy.dto';
+
+/** What a first person at the company wrote, closed in the very step that sends it. */
+export interface PreparedByAnother {
+  byUserId: string;
+  close: (tx: TenantTransactionClient) => Promise<void>;
+}
 
 /** What the papers of a change are called on both sides' lists. The screen words them. */
 export const CHANGE_NOTICE_LABEL = 'CHANGE_NOTICE';
@@ -195,7 +202,8 @@ export class GateChangeService {
 
   // ── the company answers ──────────────────────────────────────────────────────────────────
 
-  async answer(id: string, dto: AnswerChangeDto, actor: AuthenticatedUser) {
+  /** Everything an answer is refused for, read without writing it: what a second person will confirm. */
+  async readAnswer(id: string, dto: AnswerChangeDto, actor: AuthenticatedUser) {
     const change = await this.policies.change(id);
     if (
       change === null ||
@@ -203,12 +211,27 @@ export class GateChangeService {
     ) {
       throw new NotFoundException('Change not found');
     }
+    if (change.state !== 'SENT') throw this.alreadyAnswered();
+    return {
+      change,
+      data:
+        dto.answer === 'CONFIRMED' ? this.confirmation(dto) : this.refused(dto),
+    };
+  }
+
+  /** `prepared` — a second person confirms what another wrote and uploaded (owner decision 247/5). */
+  async answer(
+    id: string,
+    dto: AnswerChangeDto,
+    actor: AuthenticatedUser,
+    prepared?: PreparedByAnother,
+  ) {
+    const { change, data } = await this.readAnswer(id, dto, actor);
     const parties = await this.company.mine(change.gateRequestId, actor);
-    const data =
-      dto.answer === 'CONFIRMED' ? this.confirmation(dto) : this.refused(dto);
+    const uploader = { id: prepared?.byUserId ?? actor.id };
     const paper =
       dto.answer === 'CONFIRMED' && dto.paperId
-        ? await this.documents.ready(dto.paperId, actor)
+        ? await this.documents.ready(dto.paperId, uploader)
         : null;
     const name = await this.company.nameOf(actor);
     await this.gate.transaction(async (tx) => {
@@ -219,14 +242,8 @@ export class GateChangeService {
         answeredByUserId: actor.id,
         answeredByName: name,
       });
-      if (count === 0) {
-        throw new ConflictException(
-          refusal(
-            'GATE_CHANGE_ALREADY_ANSWERED',
-            'This change was already answered.',
-          ),
-        );
-      }
+      if (count === 0) throw this.alreadyAnswered();
+      await prepared?.close(tx);
       if (paper !== null) {
         await this.documents.send(
           tx,
@@ -249,7 +266,7 @@ export class GateChangeService {
           dto.answer === 'CONFIRMED' ? 'CHANGE_CONFIRMED' : 'CHANGE_REFUSED',
       });
     });
-    if (paper !== null) await this.documents.letGo([paper.paperId], actor);
+    if (paper !== null) await this.documents.letGo([paper.paperId], uploader);
     await this.audit.record({
       userId: actor.id,
       action: 'UPDATE',
@@ -259,6 +276,15 @@ export class GateChangeService {
     });
     await this.landing.land(parties.officeOrganizationId);
     return this.policies.change(id);
+  }
+
+  private alreadyAnswered(): ConflictException {
+    return new ConflictException(
+      refusal(
+        'GATE_CHANGE_ALREADY_ANSWERED',
+        'This change was already answered.',
+      ),
+    );
   }
 
   private confirmation(dto: AnswerChangeDto) {

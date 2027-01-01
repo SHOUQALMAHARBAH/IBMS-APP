@@ -38,6 +38,11 @@ export const customerPageCardStyle: CSSProperties = {
   borderRadius: 'var(--radius-lg, 12px)',
   boxShadow: 'var(--shadow-md)',
 };
+/** A statement of account holds nine columns: as wide as the window lets it be. */
+export const customerPageWideCardStyle: CSSProperties = {
+  ...customerPageCardStyle,
+  maxWidth: '64rem',
+};
 export const customerPageHeadingStyle: CSSProperties = {
   margin: 0,
   fontSize: 'var(--text-xl, 1.375rem)',

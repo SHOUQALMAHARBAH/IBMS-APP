@@ -98,6 +98,11 @@ export interface PolicyEndNoticeParams {
   body: string;
 }
 
+/** MODULE 17 — the link to his statement of account. ⛔ No figure and no policy travels in a message. */
+export interface CustomerStatementParams extends MandateLinkParams {
+  expiresAt: Date;
+}
+
 /** Every message kind the platform can send. */
 export type NotificationTemplate =
   | { kind: 'password_reset'; params: PasswordResetParams }
@@ -109,7 +114,8 @@ export type NotificationTemplate =
   | { kind: 'mandate_request'; params: MandateRequestParams }
   | { kind: 'mandate_withdrawal_link'; params: MandateLinkParams }
   | { kind: 'privacy_notice_change'; params: PrivacyNoticeChangeParams }
-  | { kind: 'policy_end_notice'; params: PolicyEndNoticeParams };
+  | { kind: 'policy_end_notice'; params: PolicyEndNoticeParams }
+  | { kind: 'customer_statement'; params: CustomerStatementParams };
 
 export type NotificationKind = NotificationTemplate['kind'];
 
@@ -278,6 +284,45 @@ function privacyNoticeChange(
   };
 }
 
+function customerStatement(
+  p: CustomerStatementParams,
+  language: LanguagePreference,
+): Omit<OutboundMessage, 'to'> {
+  const day = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Amman',
+  }).format(p.expiresAt);
+  if (language === 'EN') {
+    return {
+      subject: `Your statement of account from ${p.officeName}`,
+      bodyText: [
+        `Hello ${p.customerName},`,
+        '',
+        `${p.officeName} has prepared your statement of account. Open this link to read it and to keep a copy:`,
+        '',
+        p.url,
+        '',
+        `The link opens the statement once, until ${day}.`,
+        'The page asks for the last four digits of your national or passport number, or of your company registration number.',
+        'If you were not expecting this message, tell the office and ignore it.',
+      ].join('\n'),
+    };
+  }
+  return {
+    subject: `كشف حسابك من ${p.officeName}`,
+    bodyText: [
+      `مرحباً ${p.customerName}،`,
+      '',
+      `أعدّ لك ${p.officeName} كشف حسابك. افتح الرابط التالي لتقرأه وتحتفظ بنسخة منه:`,
+      '',
+      p.url,
+      '',
+      `يفتح الرابط الكشف مرة واحدة، حتى ${day}.`,
+      'ستطلب منك الصفحة آخر أربعة أرقام من رقمك الوطني أو جواز سفرك، أو من رقم تسجيل شركتك.',
+      'إذا لم تكن تتوقع هذه الرسالة، أخبر المكتب وتجاهلها.',
+    ].join('\n'),
+  };
+}
+
 export function renderNotification(
   template: NotificationTemplate,
   language: LanguagePreference,
@@ -296,6 +341,8 @@ export function renderNotification(
         subject: template.params.subject,
         bodyText: template.params.body,
       };
+    case 'customer_statement':
+      return customerStatement(template.params, language);
     case 'mailbox_test':
       return mailboxTest(template.params, language);
     case 'organization_administrator_invitation':

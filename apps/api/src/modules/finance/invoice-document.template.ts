@@ -268,24 +268,24 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
       (receipt) => `
     <h2>${escapeHtml(receiptHeading)}</h2>
     <table>
-      <tr><th>${escapeHtml(lang === 'ar' ? 'المبلغ' : 'Amount')}</th><td>${formatDocumentMoney(
+      <tr><th scope="row">${escapeHtml(lang === 'ar' ? 'المبلغ' : 'Amount')}</th><td>${formatDocumentMoney(
         receipt.amount,
         lang,
         data.currency,
       )}</td></tr>${
         receipt.paidIn
           ? `
-      <tr><th>${escapeHtml(lang === 'ar' ? 'المدفوع' : 'Paid')}</th><td>${formatDocumentMoney(
+      <tr><th scope="row">${escapeHtml(lang === 'ar' ? 'المدفوع' : 'Paid')}</th><td>${formatDocumentMoney(
         receipt.paidIn.amount,
         lang,
         receipt.paidIn.currency,
       )} × ${escapeHtml(receipt.paidIn.exchangeRate.toString())}</td></tr>`
           : ''
       }
-      <tr><th>${escapeHtml(lang === 'ar' ? 'طريقة الدفع' : 'Method')}</th><td>${escapeHtml(
+      <tr><th scope="row">${escapeHtml(lang === 'ar' ? 'طريقة الدفع' : 'Method')}</th><td>${escapeHtml(
         receiptMethodLabel(receipt.method, lang),
       )}</td></tr>
-      <tr><th>${escapeHtml(lang === 'ar' ? 'تاريخ الاستلام' : 'Received')}</th><td>${formatDocumentDate(
+      <tr><th scope="row">${escapeHtml(lang === 'ar' ? 'تاريخ الاستلام' : 'Received')}</th><td>${formatDocumentDate(
         receipt.receivedAt,
         lang,
       )}</td></tr>
@@ -300,7 +300,7 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
         ${data.instalments
           .map(
             (n) =>
-              `<tr><th>${escapeHtml(
+              `<tr><th scope="row">${escapeHtml(
                 lang === 'ar'
                   ? `الدفعة ${n.sequence}`
                   : `Instalment ${n.sequence}`,

@@ -135,7 +135,7 @@ export function FinanceSection({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = invoiceDocumentFileName(invoice?.invoiceNumber);
+      a.download = invoiceDocumentFileName(invoice?.invoiceNumber, t);
       document.body.appendChild(a);
       a.click();
       a.remove();

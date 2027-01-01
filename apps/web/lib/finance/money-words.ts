@@ -97,6 +97,7 @@ export const DIFFERENCE_LABEL: Record<string, TranslationKey> = {
   BANK_LINE_AMOUNT_DIFFERS: 'm8DiffAmount',
   INSURER_OVERPAID: 'm8DiffOverpaid',
   INSURER_UNDERPAID: 'm8DiffUnderpaid',
+  INSURER_SAYS_IT_DIFFERS: 'm17DiffInsurerSays',
 };
 export function differenceKindText(t: Words, kind: string): string {
   return t(DIFFERENCE_LABEL[kind] ?? 'm8DiffOther');

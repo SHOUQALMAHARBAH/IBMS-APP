@@ -44,7 +44,7 @@ const FACTORS = {
   deductible: { code: 'LOWEST_OFFERED' },
   policyConditions: { code: 'FEWER_WARRANTIES' },
 };
-const day = (offset: number) => jordanDay(offset);
+const day = jordanDay;
 
 let app: INestApplication<App> | null = null;
 const http = () => request(app!.getHttpServer());
@@ -493,7 +493,7 @@ describe('Module 19 part 1 — the insurer portal: pricing (e2e)', () => {
       'سنة صنع المركبة',
       'صورة رخصة المركبة',
     ]);
-    expect(JSON.stringify(transfers)).not.toMatch(/"2021"/);
+    expect(JSON.stringify(transfers)).not.toContain('2021');
 
     const back = await companyView(gate.A, a1);
     expect(back.id).toBe(gate.A);

@@ -69,7 +69,7 @@ describe('buildCertificateOfInsuranceHtml', () => {
     const en = buildCertificateOfInsuranceHtml(BASE_DATA, 'EN');
     expect(en).toContain('Total: JOD 6,200,000.000');
     const ar = buildCertificateOfInsuranceHtml(BASE_DATA, 'AR');
-    expect(ar).toContain('الإجمالي: JOD 6,200,000.000');
+    expect(ar).toContain('الإجمالي: 6,200,000.000 دينار');
     // 🔴 DECISION 153 §U2 — the walk read `total: JOD 214,470.000` off the paper. The stored key
     // must not reach the reader in either half.
     expect(en).not.toContain('total:');
@@ -84,7 +84,7 @@ describe('buildCertificateOfInsuranceHtml', () => {
       { ...BASE_DATA, sumsInsured: [{ key: 'building', value: '10.000' }] },
       'AR',
     );
-    expect(ar).toContain('building: JOD 10.000');
+    expect(ar).toContain('building: 10.000 دينار');
   });
 
   it('never renders premium, tax, fees, commission, or the full limits/named-perils/extensions breakdown — a genuinely different content shape than the schedule summary', () => {

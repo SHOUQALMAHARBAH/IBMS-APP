@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import type { Organization } from '@ibms/db';
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { UserRepository } from '../../repositories/user.repository';
 import { OrgContextService } from './org-context.service';
@@ -9,6 +10,11 @@ export {
   SYSTEM_ACCOUNT,
   SYSTEM_ACCOUNT_EMAIL,
 } from './system-account';
+
+type OrganizationWork = (
+  systemUserId: string,
+  organizationId: string,
+) => Promise<void>;
 
 /**
  * Multi-tenancy Phase 2 (step 7) — how background work runs once tenant
@@ -44,10 +50,23 @@ export class PerOrganizationRunner {
    * re-thrown — a scheduled job that crashes the process is worse than one
    * that reports and moves on.
    */
-  async forEach(
+  forEach(jobName: string, logger: Logger, work: OrganizationWork) {
+    return this.each('BROKERAGE_OFFICE', jobName, logger, work);
+  }
+
+  /**
+   * The same, once per ACTIVE insurance company — for the few jobs the platform runs for the companies
+   * too (module 17). Never a job written for the offices: their work reads tables a company has none of.
+   */
+  forEachCompany(jobName: string, logger: Logger, work: OrganizationWork) {
+    return this.each('INSURANCE_COMPANY', jobName, logger, work);
+  }
+
+  private async each(
+    type: Organization['type'],
     jobName: string,
     logger: Logger,
-    work: (systemUserId: string, organizationId: string) => Promise<void>,
+    work: OrganizationWork,
   ): Promise<void> {
     // `Organization` is not tenant-scoped, so this read needs no context —
     // it is what establishes one.
@@ -58,6 +77,7 @@ export class PerOrganizationRunner {
     }
 
     for (const organization of organizations) {
+      if (organization.type !== type) continue;
       try {
         await this.orgContext.runAs(organization.id, async () => {
           const systemUser = await this.users.findByEmailInOrganization(
@@ -65,9 +85,6 @@ export class PerOrganizationRunner {
             SYSTEM_ACCOUNT_EMAIL,
           );
           if (!systemUser) {
-            // The provider and an insurance company have no nightly work of their own, so nothing
-            // is missing there. A brokerage office without one is a fault.
-            if (organization.type !== 'BROKERAGE_OFFICE') return;
             logger.error(
               `${jobName} skipped for organization ${organization.id} (${organization.legalName}) — ` +
                 `no system service account "${SYSTEM_ACCOUNT_EMAIL}" in that organization (has npm run db:seed been run?)`,

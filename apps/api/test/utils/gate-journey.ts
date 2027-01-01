@@ -20,8 +20,7 @@ import { jordanDay } from './transfer';
  * ⚠️ One PORTAL company per request here. What several companies see of one request is part 1's own spec.
  */
 
-/** The office's own day: after nine in the evening, universal time, it is tomorrow in Jordan already. */
-export const inDays = (offset: number): string => jordanDay(offset);
+export const inDays = jordanDay;
 
 export interface Cast {
   app: INestApplication<App>;

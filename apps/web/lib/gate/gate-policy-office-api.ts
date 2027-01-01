@@ -7,6 +7,7 @@ import type {
 } from '../policy/policy-api';
 import type { CompanyGateDetail, GateRequestState } from './gate-api';
 import type {
+  CompanyNotice,
   GateChange,
   GateContractContent,
   GateDocument,
@@ -89,6 +90,8 @@ export interface CompanyStatedOnPolicy {
   stated: StatedPolicy;
   canReturn: boolean;
   changes: OfficeGateChange[];
+  /** What the company began itself, answered or not. Newest first. */
+  companyNotices?: CompanyNotice[];
   /** What the confirmed changes added to what is due to the company, less what they gave back. */
   dueFromChanges: string;
 }
@@ -135,6 +138,64 @@ export function officeStatedOnPolicy(
 export function officeSendChange(endorsementId: string): Promise<unknown> {
   return apiPost(`/rfq-gate/endorsements/${id(endorsementId)}/send`, {});
 }
+
+// ── what a company began itself (module 17) ──────────────────────────────────────────────
+
+export interface OfficeCompanyNotice extends CompanyNotice {
+  insurerName: string | null;
+  insuranceLineCode: string | null;
+  policy: {
+    id: string;
+    policyNumber: string | null;
+    customerId: string;
+    customerName: string;
+    customerNumber: number;
+  };
+}
+export interface CompanyNoticePage {
+  items: OfficeCompanyNotice[];
+  total: number;
+  page: number;
+  pageSize: number;
+  counts: Record<'all' | CompanyNotice['state'], number>;
+}
+
+export function officeCompanyNotices(
+  state: CompanyNotice['state'] | '',
+  page: number,
+): Promise<CompanyNoticePage> {
+  const query = new URLSearchParams({ page: String(page) });
+  if (state !== '') query.set('state', state);
+  return apiGet(`/rfq-gate/company-notices?${query.toString()}`);
+}
+export function officeRecordNotice(
+  noticeId: string,
+  mandateReason?: string,
+): Promise<{ policyId: string; endorsementId: string }> {
+  return apiPost(`/rfq-gate/company-notices/${id(noticeId)}/recording`, {
+    mandateReason,
+  });
+}
+export function officeDeclineNotice(
+  noticeId: string,
+  reason: string,
+): Promise<{ policyId: string }> {
+  return apiPost(`/rfq-gate/company-notices/${id(noticeId)}/decline`, {
+    reason,
+  });
+}
+export async function officeSaveNoticePaper(
+  noticeId: string,
+  doc: GateDocument,
+): Promise<void> {
+  saveBlob(
+    await apiFetchBlob(
+      `/rfq-gate/company-notices/${id(noticeId)}/papers/${id(doc.id)}/file`,
+    ),
+    doc.fileName,
+  );
+}
+
 /** Hands a paper to the browser under its own name. A medical one is refused without its code. */
 export async function officeSaveDocument(doc: GateDocument): Promise<void> {
   saveBlob(

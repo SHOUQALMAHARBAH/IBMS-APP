@@ -10,6 +10,10 @@ import {
   anchoredCount,
   expectAbsentWithin,
 } from '../support/anchored';
+import {
+  aComplaintToClose,
+  aRecommendationToApprove,
+} from '../support/office-c-live';
 import { DESTINATION_GROUPS, HOME } from '../../components/app/destinations';
 
 /**
@@ -391,6 +395,7 @@ test.describe('live — owner decision 220: one account walks every screen', () 
      * own comment calls «the case a second reader most wants explained»; office C has one person,
      * so the explanation is the combined-duty reason.
      */
+    const opportunityId = await aRecommendationToApprove();
     await signInLive(page, 'manager', { orgSlug: LIVE_ORG_SLUG_C });
 
     /*
@@ -409,22 +414,8 @@ test.describe('live — owner decision 220: one account walks every screen', () 
         'part 0 output before reading this as a product defect.',
     ).toBeVisible({ timeout: 30_000 });
 
-    /*
-     * ⛔ EVERY OPPORTUNITY IS OPENED UNTIL THE WAITING ONE IS FOUND, rather than guessing which.
-     * The threshold is on ONE chain by design, so three of four carry no approval control — and a
-     * test that opened the first and failed would be reporting the seed's shape as a defect.
-     */
-    const hrefs = (
-      await anchoredAttributes(
-        page.locator('[data-pipeline] a[href^="/opportunities/"]'),
-        'href',
-        anyRow.first(),
-      )
-    ).filter((href): href is string => typeof href === 'string');
-    expect(
-      hrefs.length,
-      'the opportunities list offered no links to open, so this act has nothing to walk.',
-    ).toBeGreaterThan(0);
+    // The one this act made: it is above its customer's own ceiling, so it waits for an approval.
+    const hrefs = [`/opportunities/${opportunityId}`];
 
     let approved = false;
     for (const href of hrefs) {
@@ -500,6 +491,7 @@ test.describe('live — owner decision 220: one account walks every screen', () 
     page,
   }) => {
     test.setTimeout(5 * 60_000);
+    const complaintId = await aComplaintToClose();
     await signInLive(page, 'manager', { orgSlug: LIVE_ORG_SLUG_C });
     await page.goto('/complaints');
     await settleLive(page);
@@ -515,41 +507,14 @@ test.describe('live — owner decision 220: one account walks every screen', () 
       'office C has no complaint at all, so this act has nothing to close.',
     ).toBeVisible({ timeout: 30_000 });
 
-    /*
-     * The act is behind the row's own panel (walk finding M13), so the row is opened first —
-     * through the screen's own `data-open-complaint-actions`, never an invented hook.
-     *
-     * ⚠️ AND EVERY ROW IS TRIED, not the first: a complaint may only be CLOSED from `RESOLVED`,
-     * and the office's other complaints sit at `LOGGED` by design. Opening the first and failing
-     * would report the seed's order as a defect.
-     */
-    const triggers = page.locator('[data-open-complaint-actions]');
-    const howMany = await anchoredCount(triggers, row);
-    expect(
-      howMany,
-      'no complaint row offers its actions at all, so this reader cannot act on one.',
-    ).toBeGreaterThan(0);
-
-    let close = page.locator('[data-close-complaint]').first();
-    let found = false;
-    for (let i = 0; i < howMany; i += 1) {
-      await triggers.nth(i).click();
-      await settleLive(page);
-      close = page.locator('[data-close-complaint]').first();
-      if ((await anchoredCount(close, page.locator('main').first())) > 0) {
-        found = true;
-        break;
-      }
-      /* Not this one — shut its panel and try the next. */
-      await page.keyboard.press('Escape');
-      await settleLive(page);
-    }
-    expect(
-      found,
-      'no complaint in office C offers the close act — either none is at `RESOLVED` or this reader ' +
-        'cannot close one, and the second would be a defect in a role that holds every code. The ' +
-        'top-up moves one complaint to `RESOLVED` in part 0 for exactly this.',
-    ).toBe(true);
+    // The act is behind the row's own panel (walk finding M13), and the row is the one made above.
+    const trigger = page.locator(
+      `[data-open-complaint-actions="${complaintId}"]`,
+    );
+    await expect(trigger).toBeVisible({ timeout: 30_000 });
+    await trigger.click();
+    const close = page.locator(`[data-close-complaint="${complaintId}"]`);
+    await expect(close).toBeVisible({ timeout: 20_000 });
 
     /* ⚠️ THE REASON FIRST, as everywhere else in this file. */
     const reason = page

@@ -201,7 +201,10 @@ export function CancellationsTab({ canDecide }: { canDecide: boolean }) {
                       </Button>
                     ))
                   : null}
-                <PrintVoucherButton voucherId={row.voucher.id} />
+                <PrintVoucherButton
+                  voucherId={row.voucher.id}
+                  number={row.voucher.number}
+                />
               </div>
             </article>
           ))

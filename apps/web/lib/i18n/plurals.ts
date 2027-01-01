@@ -57,6 +57,15 @@ type PluralDictionary = Record<string, PluralForms>;
 // English needs only `one` and `other`; anything else would be noise.
 
 const AR: PluralDictionary = {
+  /* Module 17 — how many customers an automatic statement would go to. Register §٧٥. */
+  m17ScAgreed: {
+    zero: 'لم يوافق أيّ عميل على البريد الإلكتروني بعد.',
+    one: 'وافق عميل واحد على البريد الإلكتروني.',
+    two: 'وافق عميلان على البريد الإلكتروني.',
+    few: 'وافق {count} عملاء على البريد الإلكتروني.',
+    many: 'وافق {count} عميلاً على البريد الإلكتروني.',
+    other: 'وافق {count} عميل على البريد الإلكتروني.',
+  },
   brDetectLines: {
     zero: 'لا توجد أسطر',
     one: 'سطر واحد',
@@ -353,6 +362,11 @@ const AR: PluralDictionary = {
 };
 
 const EN: PluralDictionary = {
+  m17ScAgreed: {
+    zero: 'No customer has agreed to e-mail yet.',
+    one: '{count} customer has agreed to e-mail.',
+    other: '{count} customers have agreed to e-mail.',
+  },
   brDetectLines: { one: '{count} line', other: '{count} lines' },
   brDetectExceptions: {
     one: '{count} exception raised',

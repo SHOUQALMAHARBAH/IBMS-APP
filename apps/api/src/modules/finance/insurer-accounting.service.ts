@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InvoiceRepository } from '../../repositories/invoice.repository';
-import { asOfDay } from './as-of-day';
+import { reportDay } from './money-day';
 import {
   buildInsurerPayables,
   INSURER_PAYABLES_ROW_LIMIT,
@@ -45,7 +45,7 @@ export class InsurerAccountingService {
   constructor(private readonly invoices: InvoiceRepository) {}
 
   async payables(query: InsurerPayablesQuery): Promise<InsurerPayablesReport> {
-    const asOfMidnight = asOfDay(query.asOf);
+    const asOfMidnight = reportDay(query.asOf);
     const asOfExclusiveUpper = new Date(asOfMidnight.getTime() + DAY_MS);
 
     // The two reads are independent — fire them together.

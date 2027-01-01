@@ -10,7 +10,14 @@ import { settleLive, type LiveActor, openMenuGroup } from './live';
  * in the office.
  */
 
-export { officeDay } from './office-day';
+const DAY_MS = 86_400_000;
+
+/** A day counted from today in Jordan: after midnight there the UTC date is still yesterday. */
+export function officeDay(offset = 0): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Amman' }).format(
+    new Date(Date.now() + offset * DAY_MS),
+  );
+}
 
 /** Reach a screen through the menu, the way a person does — its group is folded until opened. */
 export async function throughTheRail(page: Page, href: string): Promise<void> {

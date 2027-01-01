@@ -157,11 +157,6 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
         ),
     },
     os.path.join("app", "(customer)", "customer-page", "page.tsx"): {
-        "stage.lines": (
-            VOCABULARY,
-            "MODULE 4 — the page's own dictionary sentences after an answer, chosen on the web. "
-            "Nothing the api composed.",
-        ),
         "mandate.lines": (
             VOCABULARY,
             "MODULE 4 item 8 — the Arabic names of the insurance lines a mandate covers, out of "
@@ -172,6 +167,14 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "MODULE 12 item 3 — the Arabic complaints mechanism, a DOCUMENT in the office's name "
             "with its own contact in it: the text of the printed page and the acknowledgement, "
             "shown to the customer as the mandate's own text is.",
+        ),
+    },
+    os.path.join("components", "customer-statement", "StatementSheetView.tsx"): {
+        "section.tables": (
+            VOCABULARY,
+            "MODULE 17 item 2 — the tables of the statement of account, a DOCUMENT in the office's "
+            "name written in the language the customer's file says: the same sheet the paper is "
+            "printed from, drawn row by row.",
         ),
     },
     os.path.join("components", "dpia", "OfficialForm.tsx"): {
@@ -444,7 +447,14 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "DOM element ids for `aria-describedby`. Built by this component, never from the api.",
         ),
     },
-    os.path.join("components", "gate", "CompanyChanges.tsx"): {
+    os.path.join("components", "gate", "CompanyIssuedPolicies.tsx"): {
+        "p.companyNotices": (
+            VOCABULARY,
+            "The company's own notices, each drawn through NoticeCard with its state, day and figures "
+            "from the web's dictionary, and its reason in the words the company typed.",
+        ),
+    },
+    os.path.join("components", "gate", "NoticeFacts.tsx"): {
         "list.items": (
             VOCABULARY,
             "The perils and extensions an office asks an insurance company to add or remove, in the "

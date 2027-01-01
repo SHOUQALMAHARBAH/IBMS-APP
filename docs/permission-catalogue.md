@@ -1,6 +1,6 @@
 # Permission catalogue — دليل الصلاحيات
 
-> **328 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
+> **332 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
 >
 > **The English text is the stored description.** It is developer-facing and often terse: a hint at what the code gates, not something to translate word for word.
 >
@@ -166,11 +166,14 @@
 | `watchlist.national.import` | Import the Jordanian national sanctions list by hand from a dated file: upload it with its issue date, read the preview, and publish it. There is no official automatic feed for this list. | COMPLIANCE_OFFICER |
 | `workflow-history.read` | Read workflow-state transition history for a record | COMPLIANCE_OFFICER, EXTERNAL_AUDITOR |
 
-## customer — العملاء  (9)
+## customer — العملاء  (12)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
 | `customer-import.correct` | Correct or drop a refused row of a customer import on screen; a corrected row becomes a customer. Needs customer.create or customer.update beside it | SALES_RELATIONSHIP_OFFICER |
+| `customer-message.read` | Read the list of what customers were sent: which message, when, by which channel, by whom, and what failed. The list does not show what a message said. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, FINANCE_COLLECTIONS_OFFICER, SALES_RELATIONSHIP_OFFICER |
+| `customer-statement.prepare` | Prepare a customer's statement of account for a period, download it in normal or large type, send its link by e-mail, record that it was handed over, and record his consent to e-mail or that he took it back. The statement shows no commission and no other customer. | FINANCE_COLLECTIONS_OFFICER, SALES_RELATIONSHIP_OFFICER |
+| `customer-statement.schedule.manage` | Choose whether the office sends statements of account by itself, every month or every quarter. They go only to customers who agreed to receive e-mail, and only from the office's own mailbox. | BRANCH_DEPARTMENT_MANAGER |
 | `customer.all-owners.read` | See any Customer file regardless of which Sales/Relationship Officer owns it (Compliance needs it for KYC; the External Auditor reads across the org by design) | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER |
 | `customer.bulk-import` | Load an office legacy customer file (Part III §7) — a bulk write path, distinct from creating one customer | OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `customer.disability.manage` | Read and record a customer's disability, and store and open the medical report behind it; every opening is written to the audit trail. It does not permit any other change to the customer's file | SALES_RELATIONSHIP_OFFICER |
@@ -194,7 +197,7 @@
 | `service-request.manage` | Handle a customer service request (certificate/copy/change) | BRANCH_DEPARTMENT_MANAGER, SALES_RELATIONSHIP_OFFICER |
 | `sla-dashboard.view` | Monitor the SLA dashboard across modules | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR |
 
-## finance — المالية  (26)
+## finance — المالية  (27)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -207,6 +210,7 @@
 | `commission-rate.read` | Read the governed commission rate agreements/table (read-only; altering one is a separate permission) | COMPLIANCE_OFFICER |
 | `commission.calculate` | Apply the governed commission rate from the agreement table | FINANCE_COLLECTIONS_OFFICER |
 | `commission.reconcile` | Reconcile a commission ledger entry against the insurer statement and mark it paid | FINANCE_COLLECTIONS_OFFICER |
+| `customer-fee.record` | Record a fee taken from the customer for insurance the insurer also pays commission on, after reading the article's text, writing a reason and acknowledging it. Every such act is kept on the register of declared acts. | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `financial-report.view` | View financial reporting/dashboards | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, FINANCE_COLLECTIONS_OFFICER |
 | `insurer-accounting.read` | View insurer accounts-payable/remittance obligations | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, FINANCE_COLLECTIONS_OFFICER |
 | `invoice.cancel` | Cancel an invoice nothing has been collected on, with a written reason. The invoice and its number stay in the register, and a new invoice can then be raised for the same policy. | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
@@ -304,7 +308,7 @@
 | `gate.pricing-mode.declare` | Declare whether this insurance company prices and approves a quotation with two persons or one. Does not permit pricing or approving. | _(no seeded role)_ |
 | `gate.quotation.approve` | Approve a prepared price so the quotation is sent to the brokerage office, or return it to its preparer with a reason. Does not permit preparing a price. | _(no seeded role)_ |
 | `gate.quotation.prepare` | Prepare the price of a quotation for a request sent to this insurance company and submit it for approval; extend a sent quotation's validity. Does not permit approving it. | _(no seeded role)_ |
-| `gate.receivable.record` | Record what this insurance company received from a brokerage office for a policy it issued, and withdraw an entry with a reason. Does not permit issuing a policy. | _(no seeded role)_ |
+| `gate.receivable.record` | Record what this insurance company received from a brokerage office for a policy it issued, withdraw an entry with a reason, and confirm to an office that its transfer arrived or say what differs. Does not permit issuing a policy. | _(no seeded role)_ |
 | `gate.renewal-notice.send` | Send a brokerage office this insurance company's notice of whether it wishes to renew a policy it issued, with its terms. Does not permit issuing a policy. | _(no seeded role)_ |
 | `gate.request.handle` | Handle a request sent to this insurance company: move its state, ask the office for information, write internal notes, decline with a reason. Does not permit preparing or approving a price. | _(no seeded role)_ |
 | `gate.request.read` | Read the requests for quotes sent to this insurance company through the portal, and be notified of a new one. Does not permit moving or pricing a request. | _(no seeded role)_ |
@@ -410,8 +414,8 @@
 
 ## Measured, so the numbers are checkable
 
-- **328** codes, **14** modules.
-- **18** held by no seeded role; **131** held by exactly one.
+- **332** codes, **14** modules.
+- **18** held by no seeded role; **132** held by exactly one.
 - **0** have no stored English description.
 
 Regenerate after any permission change. The sibling file `docs/permission-catalogue-for-descriptions.txt` is the one to TYPE INTO — it carries an `ar:` line per code and is regenerated without destroying what is already written there.

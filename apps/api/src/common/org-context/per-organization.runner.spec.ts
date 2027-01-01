@@ -30,6 +30,9 @@ function org(id: string, legalName = `Office ${id}`): Organization {
     paidUpCapital: null,
     quotationValidityDays: null,
     companyRestDays: [],
+    changeApprovalMode: 'COMBINED',
+    changeApprovalModeDeclaredAt: null,
+    changeApprovalModeDeclaredByUserId: null,
     watchlistMaxAgeDaysAutomatic: 7,
     watchlistMaxAgeMonthsNational: 6,
     // MODULE 10 (decision 188/3) — the office's own «راكد» limit for claims. NULL: this office

@@ -90,8 +90,9 @@ const MISSING_DESCRIPTION_BUDGET = 0;
 // 249 -> 252 (module 18): its three renewal codes, the same way.
 // 252 -> 261 (module 8): its nine new codes, the same way.
 // 261 -> 262 (module 9): `customer-fee.record`, the same way.
-// 262 -> 270 (module 14): the two codes of a cancelled voucher and the six of the ledger, the same way.
-const CARRIED_ENGLISH_BUDGET = 270;
+// 262 -> 265 (module 17): its three new codes, the same way.
+// 265 -> 273 (module 14): the two codes of a cancelled voucher and the six of the ledger, the same way.
+const CARRIED_ENGLISH_BUDGET = 273;
 
 /**
  * CODES WHOSE ARABIC IS **NOT** THE OWNER'S, and the balance check that stops this list rotting.
@@ -413,6 +414,10 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'dpia-assessment.manage',
   'dpia-assessment.sign',
   'office-data.export',
+  // MODULE 17 (2027-01-04) — three codes for what the customer receives. Register §٧٥.
+  'customer-statement.prepare',
+  'customer-message.read',
+  'customer-statement.schedule.manage',
   // MODULE 18 (2027-01-02) — three codes for renewal. Register §٧١.
   'renewal.window.manage',
   'renewal.notice.record',
@@ -427,10 +432,10 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'uncollected-debt.close.approve',
   'declared-act.barred-premium.declare',
   'declared-act.unpaid-premium.declare',
-  // MODULE 14 (2027-01-06). Register §٧٥.
+  // MODULE 14 (2027-01-06). Register §٧٦.
   'voucher.cancel.request',
   'voucher.cancel.approve',
-  // MODULE 14 (2027-01-06). Register §٧٥.
+  // MODULE 14 (2027-01-06). Register §٧٦.
   'ledger.read',
   'ledger.accounts.manage',
   'ledger.entry.prepare',

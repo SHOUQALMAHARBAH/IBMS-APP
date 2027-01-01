@@ -76,6 +76,7 @@ export function CompanyIssuancePane({
   const [typed, setTyped] = useState<PolicyForm | null>(null);
   const [paper, setPaper] = useState<UploadedPaper | null>(null);
   const [filling, setFilling] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
   const take = useCallback(
     (next: IssuanceView) => {
       setView(next);
@@ -317,6 +318,7 @@ export function CompanyIssuancePane({
       {changes.length > 0 ? (
         <>
           <h2 style={cgHeadingStyle}>{t('m19CiChanges')}</h2>
+          {said ? <p role="status">{said}</p> : null}
           <CompanyChanges
             formAddress={(id) =>
               `/company-gate/${requestId}?tab=issuance&change=${id}`
@@ -325,7 +327,8 @@ export function CompanyIssuancePane({
             canAnswer={canIssue}
             canOpen
             canOpenMedical={canOpenMedical}
-            onAnswered={async () => {
+            onAnswered={async (done) => {
+              setSaid(done);
               await load();
               onMoved();
             }}

@@ -77,6 +77,8 @@ export interface Mandate {
   link: {
     state: MandateLinkState;
     sent: boolean;
+    /** Its message began to leave and what became of it was never recorded. */
+    mayHaveArrived?: boolean;
     sentAt: string | null;
     expiresAt: string | null;
   } | null;
@@ -186,8 +188,11 @@ export function openSignedMandate(mandateId: string): Promise<Blob> {
   return apiFetchBlob(`/mandates/${id(mandateId)}/signed-paper`);
 }
 
-export function sendMandateLink(mandateId: string): Promise<MandateSendResult> {
-  return apiPost(`/mandates/${id(mandateId)}/link`);
+export function sendMandateLink(
+  mandateId: string,
+  evenIfArrived = false,
+): Promise<MandateSendResult> {
+  return apiPost(`/mandates/${id(mandateId)}/link`, { evenIfArrived });
 }
 
 export function cancelMandateRequest(mandateId: string): Promise<void> {
