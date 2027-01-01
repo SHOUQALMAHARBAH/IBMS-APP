@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, UnprocessableEntityException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import type { FormOperation, OfficeFormItem, Prisma } from '@ibms/db';
 import { refusal } from '../../common/domain-refusal-codes';
 import type { TenantTransactionClient } from '../../prisma/tenant-scope.extension';
@@ -43,6 +47,8 @@ export interface ReadAnswer {
 export interface PreparedForm {
   id: string;
   isNew: boolean;
+  /** When what is already on the paper was read: whoever wrote on it since is not written over. */
+  readAt?: Date;
   operation: FormOperation;
   version: FormVersionWithItems;
   rows: AnswerRow[];
@@ -51,6 +57,14 @@ export interface PreparedForm {
   /** The names of the required boxes that will stand empty. */
   empty: string[];
 }
+
+export const paperChangedMeanwhile = () =>
+  new ConflictException(
+    refusal(
+      'OPERATION_PAPER_CHANGED_MEANWHILE',
+      'Somebody else wrote on this paper, or finished it, since it was opened.',
+    ),
+  );
 
 /**
  * OWNER DECISION 249 — THE PAPER OF AN OPERATION IS FILLED FROM THE OPERATION'S OWN SCREEN.
@@ -125,6 +139,7 @@ export class OperationFormService {
     return {
       id,
       isNew: filled === undefined,
+      readAt: filled?.updatedAt,
       operation,
       version,
       rows,
@@ -168,7 +183,14 @@ export class OperationFormService {
         userId,
       });
     }
-    await this.forms.write(tx, prepared.id, prepared.rows, userId);
+    const written = await this.forms.write(
+      tx,
+      prepared.id,
+      prepared.rows,
+      userId,
+      prepared.readAt,
+    );
+    if (!written) throw paperChangedMeanwhile();
   }
 
   complete(tx: TenantTransactionClient, id: string, userId: string) {

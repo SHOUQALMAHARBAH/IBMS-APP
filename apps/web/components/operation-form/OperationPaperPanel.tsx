@@ -6,6 +6,7 @@ import { saveBlob } from '../../lib/download-blob';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { ltrIsolate } from '../../lib/i18n/bidi';
 import {
   fileSignedOperationPaper,
   getOperationPaper,
@@ -96,6 +97,10 @@ const asAnswer = (box: PaperBox): FormAnswer => ({
   covered: box.sealed,
 });
 
+/** What is not shown whole is not put in its box either: it is typed again, or stays as it was. */
+const startsWith = (box: PaperBox): string =>
+  box.sealed || box.masked ? '' : (box.value ?? '');
+
 function PaperOfRecord({
   operation,
   recordId,
@@ -185,25 +190,27 @@ function PaperOfRecord({
     <div style={cfStackStyle} data-testid="operation-paper">
       <h3 style={cfHeadingStyle}>{paper.name}</h3>
 
-      <div style={cfRowStyle}>
-        {(
-          [
-            ['pdf', 'c1pPrintPdf'],
-            ['docx', 'c1pPrintWord'],
-          ] as ['pdf' | 'docx', TranslationKey][]
-        ).map(([format, word]) => (
-          <Button
-            key={format}
-            variant={format === 'pdf' ? 'primary' : 'secondary'}
-            loading={act.busy}
-            onClick={() => print(format)}
-            data-testid={`paper-print-${format}`}
-          >
-            {t(word)}
-          </Button>
-        ))}
-      </div>
-      {sealed > 0 ? (
+      {writing ? null : (
+        <div style={cfRowStyle}>
+          {(
+            [
+              ['pdf', 'c1pPrintPdf'],
+              ['docx', 'c1pPrintWord'],
+            ] as ['pdf' | 'docx', TranslationKey][]
+          ).map(([format, word]) => (
+            <Button
+              key={format}
+              variant={format === 'pdf' ? 'primary' : 'secondary'}
+              loading={act.busy}
+              onClick={() => print(format)}
+              data-testid={`paper-print-${format}`}
+            >
+              {t(word)}
+            </Button>
+          ))}
+        </div>
+      )}
+      {writing ? null : sealed > 0 || paper.signed?.needsReason ? (
         paper.mayOpenTop ? (
           <NoteField
             label={t('c1pTopReason')}
@@ -214,19 +221,23 @@ function PaperOfRecord({
             testId="paper-top-reason"
           />
         ) : (
-          <Note>{t('c1pTopClosed')}</Note>
+          <Note>{t(sealed > 0 ? 'c1pTopClosed' : 'c1pSignedClosed')}</Note>
         )
       ) : null}
 
       {paper.signed ? (
         <section style={cfCardStyle} data-testid="paper-signed">
           <p style={cfQuietStyle}>{t('c1pSignedFiled')}</p>
-          <StoredFileButton
-            label={t('c1pSignedOpen')}
-            fileName={paper.name}
-            fetchFile={() => openSignedOperationPaper(operation, recordId)}
-            testId="paper-signed-open"
-          />
+          {paper.signed.needsReason && !paper.mayOpenTop ? null : (
+            <StoredFileButton
+              label={t('c1pSignedOpen')}
+              fileName={paper.name}
+              fetchFile={() =>
+                openSignedOperationPaper(operation, recordId, reason.trim())
+              }
+              testId="paper-signed-open"
+            />
+          )}
         </section>
       ) : null}
 
@@ -240,21 +251,17 @@ function PaperOfRecord({
           onValidSubmit={() =>
             void act.run(async () => {
               setPaper(
-                await saveOperationPaper(
-                  operation,
-                  recordId,
-                  byHand
+                await saveOperationPaper(operation, recordId, {
+                  openedAt: paper.updatedAt,
+                  answers: byHand
                     .map((b) => ({
                       key: b.key,
                       value: (values[b.key] ?? '').trim(),
-                      was: b.value ?? '',
-                      sealed: b.sealed,
+                      was: startsWith(b),
                     }))
-                    .filter(
-                      (b) => b.value !== b.was && !(b.sealed && b.value === ''),
-                    )
+                    .filter((b) => b.value !== b.was)
                     .map(({ key, value }) => ({ key, value })),
-                ),
+                }),
               );
               setWriting(false);
               act.say(t('c1pSaved'));
@@ -265,7 +272,15 @@ function PaperOfRecord({
             // A paper is kept half written: what is required is asked when it is signed, by who signs it.
             template={{
               name: paper.name,
-              boxes: byHand.map((b) => ({ ...b, required: false })),
+              boxes: byHand.map((b) => ({
+                ...b,
+                required: false,
+                hint: b.sealed
+                  ? t('c1aSealed')
+                  : b.masked && b.value !== null
+                    ? t('c1aMaskedNow', { الرقم: ltrIsolate(b.value) })
+                    : b.hint,
+              })),
               byHand: [],
             }}
             values={values}
@@ -304,7 +319,7 @@ function PaperOfRecord({
                   act.start();
                   setValues(
                     Object.fromEntries(
-                      byHand.map((b) => [b.key, b.value ?? '']),
+                      byHand.map((b) => [b.key, startsWith(b)]),
                     ),
                   );
                   setWriting(true);
@@ -318,7 +333,13 @@ function PaperOfRecord({
         </>
       )}
 
-      {paper.mayFill && paper.signed === null && !writing ? (
+      {paper.mayFill &&
+      paper.filledOnItsOwnScreen &&
+      paper.signed === null &&
+      !paper.maySign ? (
+        <Note>{t('c1pSignAfterFinish')}</Note>
+      ) : null}
+      {paper.maySign && !writing ? (
         <Form
           labels={{ signedPaper: t('c1pSigned') }}
           style={cfFormStyle}

@@ -339,6 +339,66 @@ describe('a temporary permission', () => {
     });
   });
 
+  it('🔴 is never made to last by whoever holds it: not by a colleague, a new account, or his own role', async () => {
+    const forTime = await roleWith(o.id, 'FOR_A_TIME', ['claim.read']);
+    const passing = await userIn(app, o.id, forTime, 'passing');
+    await give({
+      userId: passing.userId,
+      permissionCodes: [
+        'user.manage',
+        'role.update',
+        'role.deactivate',
+        'access.temporary.grant',
+      ],
+    }).expect(201);
+    const managing = await roleWith(o.id, 'MANAGING', ['user.manage']);
+    const plain = await roleWith(o.id, 'PLAIN', ['claim.read']);
+    const colleague = await userIn(app, o.id, plain, 'colleague');
+    const REFUSED = 'TEMPORARY_PERMISSION_CANNOT_OUTLAST';
+    const refused = async (res: Promise<Parameters<typeof codeOf>[0]>) =>
+      codeOf(await res);
+
+    const roles = (who: Actor, roleId: string) =>
+      o.post(`/admin/users/${who.userId}/roles`, passing, { roleId });
+    expect(await refused(roles(colleague, managing).expect(422))).toBe(REFUSED);
+    expect(
+      await refused(
+        give(
+          {
+            userId: colleague.userId,
+            permissionCodes: ['access.temporary.grant'],
+          },
+          passing,
+        ).expect(422),
+      ),
+    ).toBe(REFUSED);
+    const grants = (roleId: string, permissionCodes: string[]) =>
+      o.put(`/rbac/roles/${roleId}/permissions`, passing, {
+        permissionCodes,
+      });
+    // His own role, and a code that gives access in any role.
+    expect(
+      await refused(grants(forTime, ['claim.read', 'policy.read']).expect(422)),
+    ).toBe(REFUSED);
+    expect(
+      await refused(grants(plain, ['claim.read', 'user.manage']).expect(422)),
+    ).toBe(REFUSED);
+    // What the permission was given for still works.
+    await grants(plain, ['claim.read', 'policy.read']).expect(200);
+    const other = await roleWith(o.id, 'OTHER_WORK', ['policy.read']);
+    await roles(colleague, other).expect(201);
+
+    // His account closes: what was given for a time ends with it, and does not come back.
+    await o
+      .post(`/admin/users/${passing.userId}/deactivate`, admin)
+      .expect((r) => expect([200, 201]).toContain(r.status));
+    expect(
+      await rawPrisma.temporaryPermission.count({
+        where: { userId: passing.userId, endedAt: null },
+      }),
+    ).toBe(0);
+  });
+
   it('is nobody else’s to give or to read', async () => {
     await give({}, manager).expect(403);
     await o.get('/temporary-permissions', dpo).expect(403);

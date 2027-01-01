@@ -74,4 +74,11 @@ export class RoundsOffice {
       .set(bearer(who.accessToken))
       .send(body);
   }
+
+  put(path: string, who: Actor, body: object) {
+    return request(this.app.getHttpServer())
+      .put(path)
+      .set(bearer(who.accessToken))
+      .send(body);
+  }
 }

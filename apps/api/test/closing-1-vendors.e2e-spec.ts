@@ -379,6 +379,80 @@ describe('the assessment before the contract (steps 1–4, PRIV-FRM-07)', () => 
     expect(statuses.sort()).toEqual([201, 409]);
   });
 
+  it('🔴 its signed copy never stands for the officer’s decision, and lifts no refusal', async () => {
+    const id = await vendor();
+    const body = await assessment(id);
+    const { id: first } = await o.done<{ id: string }>(
+      'post',
+      `/vendors/${id}/assessments`,
+      owner,
+      body,
+    );
+    const paper = `/operation-papers/THIRD_PARTY/${id}`;
+    const file = async () =>
+      o.refused('post', `${paper}/signed`, owner, {
+        paperId: await o.paper(owner, 'signed.pdf'),
+      });
+    const shown = () =>
+      o.done<{ maySign: boolean }>('get', paper, owner).then((p) => p.maySign);
+    expect(await shown()).toBe(false);
+    expect(await file()).toBe('409 OPERATION_PAPER_IS_NOT_FINISHED');
+    await o.done(
+      'post',
+      `/vendors/${id}/assessments/${first}/decision`,
+      officer,
+      { decision: 'REFUSED', note: WHY },
+    );
+    // Written again after the refusal, and not decided yet: the refusal still counts.
+    await o.done('post', `/vendors/${id}/assessments`, owner, body);
+    expect(await file()).toBe('409 OPERATION_PAPER_IS_NOT_FINISHED');
+    expect((await readiness(id)).reasons).toContain(
+      'VENDOR_ASSESSMENT_REFUSED',
+    );
+    const other = await vendor();
+    expect(
+      await o.refused(
+        'post',
+        `/operation-papers/THIRD_PARTY/${other}/signed`,
+        owner,
+        { paperId: await o.paper(owner, 'signed.pdf') },
+      ),
+    ).toBe('409 OPERATION_PAPER_IS_NOT_FINISHED');
+  });
+
+  it('🔴 is not written over by its owner at the moment the officer decides it', async () => {
+    for (let round = 0; round < 4; round += 1) {
+      const id = await vendor();
+      const body = await assessment(id);
+      const { id: a } = await o.done<{ id: string }>(
+        'post',
+        `/vendors/${id}/assessments`,
+        owner,
+        body,
+      );
+      const changed = `غُيِّر ${o.tag()}`;
+      const { form } = await fileOf(id);
+      const [written, decided] = await Promise.all([
+        o.send('post', `/vendors/${id}/assessments`, owner, {
+          ...body,
+          answers: answers(form, { 'vendor.service': changed }),
+        }),
+        o.send('post', `/vendors/${id}/assessments/${a}/decision`, officer, {
+          decision: 'APPROVED',
+        }),
+      ]);
+      const all = (await fileOf(id)).assessments;
+      const first = all.find((x) => x.id === a)!;
+      const says = first.answers.find((x) => x.meaning === 'vendor.service');
+      // What was approved is what the officer read: changed after it, the answers open another paper.
+      if (decided.status < 300 && first.decision === 'APPROVED')
+        expect(says?.value).not.toBe(changed);
+      expect([written.status, decided.status]).not.toEqual([500, 500]);
+      expect(written.status).toBeLessThan(500);
+      expect(decided.status).toBeLessThan(500);
+    }
+  });
+
   it('a refused vendor starts no contract and is shared nothing', async () => {
     const id = await vendor();
     const { id: a } = await o.done<{ id: string }>(
@@ -470,6 +544,30 @@ describe('the contract and the agreement (step 5, STD-04 6.4 and annex A)', () =
       (await o.send('get', `/data-processing-agreements/${dpa}/paper`, nobody))
         .status,
     ).toBe(403);
+  });
+
+  it('🔴 an approval given before the signature is asked again when the paper misses a clause', async () => {
+    const id = await vendor('it_cloud', { riskTier: 'high' });
+    const whole = await agreement(id);
+    const short = await agreement(id);
+    const approve = (dpa: string) =>
+      `/data-processing-agreements/${dpa}/dpo-approve`;
+    const signed = async (dpa: string, over: object) =>
+      o.done<{ dpoApprovedByUserId: string | null }>(
+        'post',
+        `/data-processing-agreements/${dpa}/sign`,
+        owner,
+        await sign(over),
+      );
+    for (const dpa of [whole, short])
+      await o.done('post', approve(dpa), officer, {});
+    expect((await signed(whole, {})).dpoApprovedByUserId).toBe(officer.userId);
+    const missing = await signed(short, {
+      clauses: SIX.slice(1),
+      missingClausesReason: WHY,
+    });
+    expect(missing.dpoApprovedByUserId).toBeNull();
+    await o.done('post', approve(short), officer, {});
   });
 
   it('the indicator counts the medium and high parties with no agreement in force, and names them', async () => {

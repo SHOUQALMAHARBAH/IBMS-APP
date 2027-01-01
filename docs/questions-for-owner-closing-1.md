@@ -35,3 +35,7 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 29 | An employee joins. Who is told? | **Whoever manages the users, and the head of his department**, on the bell, until somebody asks for his access. |
 | 30 | Papers the office keeps outside the system: should a department be asked for them, with five working days, when a customer asks for his data? | **Not built.** What is in the system is gathered at once. |
 | 31 | A standard is issued in the office's name. Does it need the approval of the general manager or the board in the system? | **Their names and the day are written on it.** Nobody presses an approval. |
+| 32 | The sample of five applications a week: may whoever filled one of them be the one who checks it? | **Yes.** The screen shows who filled it, and his name is on the result. |
+| 33 | A person's data was erased. His erasure form (PRIV-FRM-03) was not signed before that day. May the signed copy be filed afterwards? | **No.** Nothing about him is written or filed after the erasure, because nothing would ever erase it. The form is signed before. |
+| 34 | The officer approved an agreement before it was signed, and the signed paper misses a clause. | **His approval is asked again.** One that holds every clause keeps the approval it had. |
+| 35 | An employee manages the users by a temporary permission. What may he not do with it? | **He gives nobody the management of users, roles or temporary permissions, and changes no role of his own.** Everything else he may. |

@@ -21,7 +21,7 @@ const shoot = (page: Page, name: string) =>
 const panelOf = (page: Page) => page.getByTestId('operation-paper-panel');
 
 /** Each form: who may open its record, where the records are listed, and the screen its button stands on. */
-const TEN: {
+const FROM_THE_DEMO: {
   form: string;
   operation: string;
   who: LiveActor;
@@ -83,6 +83,7 @@ const TEN: {
     who: 'dpo',
     list: '/vendors',
     screen: (id) => `/vendors/${id}`,
+    of: (r) => r.riskTier !== null && r.crossBorderTransfer !== null,
   },
   {
     form: 'PRIV-FRM-08',
@@ -98,14 +99,6 @@ const TEN: {
     list: '/data-sharing-approvals',
     screen: () => '/data-sharing-approvals',
   },
-  {
-    form: 'PRIV-FRM-10',
-    operation: 'DESTRUCTION',
-    who: 'dpo',
-    list: '/disposal-batches',
-    screen: () => '/retention-disposal?tab=batches',
-    of: (r) => r.hasCertificateOfDestruction === true,
-  },
 ];
 
 test.describe('live — closing stage 1: a record prints its own paper', () => {
@@ -120,7 +113,7 @@ test.describe('live — closing stage 1: a record prints its own paper', () => {
     page,
   }) => {
     const subject = `تطبيق لمتابعة الأقساط ${STAMP}`;
-    const { id } = await send<{ id: string }>('dpo', '/dpia-screenings', {
+    await send('dpo', '/dpia-screenings', {
       subjectDescription: subject,
       qSensitiveData: false,
       qLargeScaleProcessing: false,
@@ -163,7 +156,7 @@ test.describe('live — closing stage 1: a record prints its own paper', () => {
     await shoot(page, 'impact-assessment-signed');
   });
 
-  for (const one of TEN) {
+  for (const one of FROM_THE_DEMO) {
     test(`item 10 — ${one.form} prints from a record of the demo, on the record's own screen`, async ({
       page,
     }) => {
@@ -203,6 +196,22 @@ test.describe('live — closing stage 1: a record prints its own paper', () => {
       }
     });
   }
+
+  /*
+   * ⚠️ PRIV-FRM-10 IS NOT PRINTED HERE: its record comes after an erasure, and the seven days before one
+   * are counted by the database. `closing-1-operation-papers.e2e-spec.ts` prints it from a batch that was
+   * carried out.
+   */
+  test('item 10 — PRIV-FRM-10: a batch that is not carried out offers no certificate to print', async ({
+    page,
+  }) => {
+    await signInLive(page, 'dpo');
+    await open(page, '/retention-disposal?tab=batches');
+    await expect(page.locator('main table, main [role="table"]')).toBeVisible();
+    await expect(
+      page.locator('main [data-testid="paper-of-destruction"]'),
+    ).toBeHidden();
+  });
 
   test('item 10 — whoever holds no code of the record is refused its paper', async () => {
     const [vendor] = await read<{ id: string }[]>('dpo', '/vendors');

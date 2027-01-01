@@ -34,11 +34,16 @@ export async function lastVendorDecision(
   vendorId: string,
   userId: string,
 ): Promise<AssessmentDecision | null> {
-  const [last]: FilledWithAnswers[] = await forms.ofRecords('THIRD_PARTY', {
+  const finished: FilledWithAnswers[] = await forms.ofRecords('THIRD_PARTY', {
     vendorId,
     state: { in: ['COMPLETE', 'SIGNED'] },
   });
-  return last
-    ? decisionIn(await forms.valueOf(last, 'vendor.decision', userId))
-    : null;
+  for (const form of finished) {
+    const decision = decisionIn(
+      await forms.valueOf(form, 'vendor.decision', userId),
+    );
+    // A paper with no decision on it lifts no refusal that came before it.
+    if (decision !== null) return decision;
+  }
+  return null;
 }

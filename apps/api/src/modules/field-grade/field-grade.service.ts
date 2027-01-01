@@ -67,7 +67,7 @@ export class FieldGradeService {
   private async all(actor: AuthenticatedUser): Promise<GradedField[]> {
     const [versions, held] = await Promise.all([
       this.forms.activeForms(),
-      this.permissions.getCodesForRoles(actor.roleIds),
+      this.permissions.getCodesForUser(actor),
     ]);
     const system = systemFields()
       .filter((f) => f.readBy === null || held.has(f.readBy))

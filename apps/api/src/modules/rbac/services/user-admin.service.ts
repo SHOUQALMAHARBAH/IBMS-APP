@@ -22,6 +22,7 @@ import { SessionService } from '../../auth/services/session.service';
 import { resolveDisplayName } from '../../../common/display-name.util';
 import { AuditService } from '../../audit/audit.service';
 import type { RecordAuditEntryInput } from '../../audit/audit.service';
+import { refuseToOutlastIt } from '../lasting-access';
 import { PermissionsService } from './permissions.service';
 import { EncryptionService } from '../../security/encryption.service';
 import { encryptEntityFields } from '../../security/encrypted-fields';
@@ -322,6 +323,7 @@ export class UserAdminService {
         ),
       );
     }
+    await this.mayGiveRoles(requested, actorUserId);
 
     /*
      * 🔴 OWNER DECISION 144 RULING 11 (closure B item 12) — THE DEPARTMENT AND THE BRANCH ARE
@@ -637,6 +639,8 @@ export class UserAdminService {
       }
     }
 
+    await this.mayGiveRoles([role.id], actorUserId);
+
     await this.users.grantRole(userId, role.id);
     await this.afterRolesGranted(userId, [role], actorUserId, 'grantRole');
 
@@ -644,6 +648,21 @@ export class UserAdminService {
     // "what roles does this user hold" across every response on this surface,
     // rather than names here and objects there.
     return { userId, roles: await this.heldRoles(userId) };
+  }
+
+  /** What roles give, asked of whoever manages users for a time. */
+  async mayGiveRoles(
+    roleIds: readonly string[],
+    actorUserId: string,
+  ): Promise<void> {
+    await refuseToOutlastIt(
+      { users: this.users, permissions: this.permissions },
+      {
+        actorUserId,
+        by: USER_ADMIN_PERMISSION,
+        gives: await this.permissions.getCodesForRoles([...roleIds]),
+      },
+    );
   }
 
   /** What follows a role that was written, by this service or inside another act's transaction. */
@@ -809,14 +828,15 @@ export class UserAdminService {
     // than this one, whatever roles they hold it through.
     const changed = !isActive
       ? await whileAnotherAdministratorRemains(this.users, userId, () =>
-          this.users.setActive(userId, isActive),
+          this.users.close(userId, actorUserId),
         )
-      : await this.users.setActive(userId, isActive);
+      : await this.users.reopen(userId);
     if (changed === 0) {
       // Already in the requested state — idempotent, not an error.
       return { userId, isActive };
     }
 
+    this.permissions.invalidateCache();
     await this.safeAudit({
       userId: actorUserId,
       action: 'UPDATE',

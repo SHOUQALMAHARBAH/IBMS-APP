@@ -9,6 +9,7 @@ import {
 import { UserRepository } from '../../repositories/user.repository';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { refuseToOutlastIt } from '../rbac/lasting-access';
 import { PermissionsService } from '../rbac/services/permissions.service';
 import { UserAdminService } from '../rbac/services/user-admin.service';
 import {
@@ -43,6 +44,8 @@ export interface TemporaryPermissionView {
 }
 
 /** PRIV-SOP-03 — a permission given to a person for a time. It ends by its own date, with no job. */
+const GIVE = 'access.temporary.grant';
+
 @Injectable()
 export class TemporaryPermissionService {
   constructor(
@@ -172,6 +175,14 @@ export class TemporaryPermissionService {
         ),
       );
     }
+    await refuseToOutlastIt(
+      { users: this.users, permissions: this.permissions },
+      {
+        actorUserId: input.actorUserId,
+        by: input.accessRequestId === null ? GIVE : 'user.manage',
+        gives: input.codes,
+      },
+    );
     const held = await this.heldBy(input.userId);
     const permissionIds = await this.officeIdsOf(input.codes);
     if (input.codes.some((code) => held.has(code))) throw alreadyHeld();

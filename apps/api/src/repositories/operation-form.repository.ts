@@ -48,7 +48,8 @@ export class OperationFormRepository {
         operation,
         form: { versions: { some: { state: 'ACTIVE', paperOnly: false } } },
       },
-      orderBy: [{ active: 'desc' }, { changedAt: 'desc' }, { id: 'asc' }],
+      // Of several that are in use the first is the one the settings name first.
+      orderBy: [{ active: 'desc' }, { changedAt: 'asc' }, { id: 'asc' }],
       select: { formId: true },
     });
     if (use === null) return null;
@@ -98,12 +99,23 @@ export class OperationFormRepository {
     });
   }
 
+  /** False where the form was finished, signed or written by somebody else since it was read. */
   async write(
     tx: TenantTransactionClient,
     filledFormId: string,
     rows: readonly AnswerRow[],
     userId: string,
-  ): Promise<void> {
+    readAt?: Date,
+  ): Promise<boolean> {
+    const { count } = await tx.filledForm.updateMany({
+      where: {
+        id: filledFormId,
+        state: 'DRAFT',
+        ...(readAt ? { updatedAt: readAt } : {}),
+      },
+      data: { updatedAt: new Date() },
+    });
+    if (count === 0) return false;
     for (const { itemId, rowIndex, ...answer } of rows) {
       const at = { filledFormId, itemId, rowIndex };
       if (answer.value === null && answer.valueEnc === null) {
@@ -117,6 +129,7 @@ export class OperationFormRepository {
         update: data,
       });
     }
+    return true;
   }
 
   /** One conditional write: of two people finishing one form, the second finds it finished. */

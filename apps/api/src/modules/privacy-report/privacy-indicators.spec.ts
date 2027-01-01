@@ -11,9 +11,9 @@ import {
 const plain = (html: string) =>
   html
     .replace(/<[^>]+>/g, '|')
-    .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
     .replace(/\s+/g, ' ')
     .replace(/\|[|\s]*/g, '|');
 

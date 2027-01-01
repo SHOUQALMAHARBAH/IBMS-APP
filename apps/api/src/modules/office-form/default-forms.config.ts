@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type {
   DataClassification,
@@ -26,8 +26,13 @@ import { isLooser, proposeGrade } from './field-grade.config';
  */
 export const PAPERS_FOLDER = join(__dirname, 'papers');
 
-export const builtInPaper = (key: string): Buffer =>
-  readFileSync(join(PAPERS_FOLDER, `${key}.docx`));
+export function builtInPaper(key: string): Buffer {
+  const file = readdirSync(PAPERS_FOLDER).find(
+    (name) => name === `${key}.docx`,
+  );
+  if (file === undefined) throw new Error(`no built-in paper ${key}`);
+  return readFileSync(join(PAPERS_FOLDER, file));
+}
 
 export interface FormItemDefinition {
   key: string;

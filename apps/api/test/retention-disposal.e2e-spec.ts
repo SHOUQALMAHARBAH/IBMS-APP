@@ -334,6 +334,7 @@ async function someoneDue(
       where: { id: { not: ownerUserId } },
       select: { id: true },
     });
+    await holds(new Date()); // `putBack` may have run between the two
     await write({
       retentionPeriodMonths: 60,
       setByUserId: ownerUserId,
@@ -341,10 +342,7 @@ async function someoneDue(
       confirmedByLegalCounselByUserId: other.id,
     });
   };
-  let isBack = false;
   const putBack = async () => {
-    if (isBack) return;
-    isBack = true;
     await write({
       retentionPeriodMonths: row.retentionPeriodMonths,
       setByUserId: row.setByUserId,

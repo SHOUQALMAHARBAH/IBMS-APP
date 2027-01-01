@@ -8,6 +8,7 @@ import type {
   User,
   UserRoleAssignment,
 } from '@ibms/db';
+import { endTemporaryOf } from './end-temporary';
 import { PrismaService } from '../prisma/prisma.service';
 import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
 import { OrgContextService } from '../common/org-context/org-context.service';
@@ -632,10 +633,22 @@ export class UserRepository {
 
   /** Backlog A.1/#66 — de-provisioning has a real access-control effect, not
    * just a flag: `AuthService.login` refuses an inactive account outright. */
-  async setActive(userId: string, isActive: boolean): Promise<number> {
+  /** His account closes, and the permissions given to him for a time end with it. */
+  close(userId: string, actorUserId: string): Promise<number> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const { count } = await tx.user.updateMany({
+        where: { id: userId, isActive: true },
+        data: { isActive: false },
+      });
+      if (count > 0) await endTemporaryOf(tx, userId, actorUserId);
+      return count;
+    });
+  }
+
+  async reopen(userId: string): Promise<number> {
     const { count } = await this.prisma.client.user.updateMany({
-      where: { id: userId, isActive: !isActive },
-      data: { isActive },
+      where: { id: userId, isActive: false },
+      data: { isActive: true },
     });
     return count;
   }

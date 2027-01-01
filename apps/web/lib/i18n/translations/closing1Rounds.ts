@@ -271,6 +271,8 @@ export const CLOSING1_ROUNDS = {
     c1rDrSampleDrawn: 'سُحبت عيّنة هذه المدّة. العيّنة القادمة يوم {day}.',
     c1rDrSampleNote: 'وُجد خلل: اكتب ما هو.',
     c1rDrSampleChecked: 'فحصها زميل قبلك. حدّث الصفحة لترى النتيجة.',
+    c1rDrTempOutlast:
+      'تعمل هنا بصلاحية مؤقتة، فلا تعطي بها أحداً إدارة المستخدمين أو الأدوار أو الصلاحيات المؤقتة، ولا تغيّر دوراً هو دورك. يفعل ذلك من يملك الصلاحية بدوره.',
     c1rDrTempManager:
       'تدير المستخدمين بصلاحية مؤقتة، فلا تعطي نفسك دوراً. يعطيك إياه من يديرهم بدوره.',
     c1rDrTempSelf:
@@ -580,6 +582,8 @@ export const CLOSING1_ROUNDS = {
     c1rDrSampleNote: 'A fault was found: write what it is.',
     c1rDrSampleChecked:
       'A colleague checked this one before you. Refresh the page to see the result.',
+    c1rDrTempOutlast:
+      'You do this by a temporary permission, so you give nobody the management of users, roles or temporary permissions with it, and change no role of yours. Somebody who holds the permission by his role does that.',
     c1rDrTempManager:
       'You manage users by a temporary permission, so you do not give yourself a role. Somebody who manages them by his role gives it to you.',
     c1rDrTempSelf:

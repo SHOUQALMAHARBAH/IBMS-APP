@@ -12,7 +12,7 @@ import {
   STAMP,
 } from '../support/closing-1-records-live';
 import { liveStackReason, signInLive } from '../support/live';
-import { ask, read } from '../support/module-7-live';
+import { ask, read, send } from '../support/module-7-live';
 import { fillDay, throughTheRail } from '../support/module-16-live';
 
 /**
@@ -124,9 +124,7 @@ test.describe('live — closing stage 1: the requests of data subjects', () => {
     expect((await opened).status()).toBe(200);
     await page.getByTestId('dsr-extension-reason').fill(REASON);
     await fillDay(page, 'dsr-extension-told-on', day(0));
-    await page
-      .getByTestId('dsr-extension-told-by')
-      .selectOption('EMAIL');
+    await page.getByTestId('dsr-extension-told-by').selectOption('EMAIL');
     await shoot(page, 'dsr-extension');
     await page.getByTestId('dsr-extension-save').click();
     await expect(page.getByTestId('dsr-extension-told')).toBeVisible();
@@ -149,7 +147,15 @@ test.describe('live — closing stage 1: the requests of data subjects', () => {
       .fill('الوكالة المرفقة لا تشمل الاطلاع على بيانات الوثائق.');
     await page.getByTestId('dsr-outcome-save').click();
     await expect(page.locator('[data-dsr-outcome="REFUSED"]')).toBeVisible();
-    expect(await ask('admin', `/dsr/${byAgent}/close`, {})).toEqual({
+    // The demo has one officer. The second person is a colleague who may close requests for today only.
+    const { id: userId } = await read<{ id: string }>('compliance', '/auth/me');
+    await send('admin', '/temporary-permissions', {
+      userId,
+      permissionCodes: ['dsr.handle', 'dsr.close'],
+      untilDay: day(0),
+      reason: 'إغلاق طلب واحد بدل المسؤول الذي أجاب عنه',
+    });
+    expect(await ask('compliance', `/dsr/${byAgent}/close`, {})).toEqual({
       status: 422,
       code: 'DSR_CLOSE_NEEDS_THE_ANSWER',
     });
@@ -165,7 +171,7 @@ test.describe('live — closing stage 1: the requests of data subjects', () => {
     await shoot(page, 'dsr-answered');
 
     await page.context().clearCookies();
-    await signInLive(page, 'admin');
+    await signInLive(page, 'compliance');
     await handle(page, byAgent);
     await openTab(page, 'reply');
     await page.getByTestId('dsr-close').click();

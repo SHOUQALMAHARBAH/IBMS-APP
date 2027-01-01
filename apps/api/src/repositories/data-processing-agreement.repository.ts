@@ -95,7 +95,13 @@ export class DataProcessingAgreementRepository {
     const first = await this.prisma.client.$transaction(async (tx) => {
       const { count } = await tx.dataProcessingAgreement.updateMany({
         where: { id, signedAt: null },
-        data: signed,
+        data: {
+          ...signed,
+          // An approval given before the paper was signed did not see what it misses.
+          ...(signed.missingClausesReason === null
+            ? {}
+            : { dpoApprovedByUserId: null, combinedDutyActId: null }),
+        },
       });
       if (count === 0) return false;
       const documentId = await filePrivacyPaper(

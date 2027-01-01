@@ -64,7 +64,7 @@ export class OfficeStandardService {
   ) {}
 
   private async manages(actor: AuthenticatedUser): Promise<boolean> {
-    return (await this.permissions.getCodesForRoles(actor.roleIds)).has(MANAGE);
+    return (await this.permissions.getCodesForUser(actor)).has(MANAGE);
   }
 
   private async officeName(actor: AuthenticatedUser): Promise<string> {

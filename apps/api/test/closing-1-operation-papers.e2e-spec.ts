@@ -37,10 +37,12 @@ interface Box {
   value: string | null;
   from: 'RECORD' | 'PAPER' | null;
   sealed: boolean;
+  masked: boolean;
 }
 interface Paper {
   name: string;
-  signed: { fileName: string | null } | null;
+  signed: { fileName: string | null; needsReason: boolean } | null;
+  updatedAt: string | null;
   filledOnItsOwnScreen: boolean;
   mayFill: boolean;
   boxes: Box[];
@@ -83,7 +85,7 @@ async function printed(operation: FormOperation, body: object = {}) {
     .filter(([name]) => /^word\/(document|header|footer)/u.test(name))
     .map(([, bytes]) => bytes.toString('utf8'))
     .join(' ');
-  return xml.replace(/<[^>]+>/gu, '');
+  return [...xml.matchAll(/>([^<]+)</gu)].map((m) => m[1]).join('');
 }
 
 beforeAll(async () => {
@@ -431,7 +433,10 @@ describe('what no record holds is written on the paper itself', () => {
       'put',
       address('CORRECTION_REQUEST'),
       officer,
-      { answers: [{ key: systems.key, value: 'الملف والفوترة' }] },
+      {
+        openedAt: before.updatedAt,
+        answers: [{ key: systems.key, value: 'الملف والفوترة' }],
+      },
     );
     expect(box(after, 'correction.systems')).toMatchObject({
       value: 'الملف والفوترة',
@@ -445,9 +450,11 @@ describe('what no record holds is written on the paper itself', () => {
   });
 
   it('refuses to write over what the record says', async () => {
-    const reason = box(await open('CORRECTION_REQUEST'), 'correction.reason')!;
+    const paper = await open('CORRECTION_REQUEST');
+    const reason = box(paper, 'correction.reason')!;
     expect(
       await home.refused('put', address('CORRECTION_REQUEST'), officer, {
+        openedAt: paper.updatedAt,
         answers: [{ key: reason.key, value: 'غير ذلك' }],
       }),
     ).toBe('422 OPERATION_FORM_CHANGED_MEANWHILE');
@@ -458,6 +465,7 @@ describe('what no record holds is written on the paper itself', () => {
     expect(paper.filledOnItsOwnScreen).toBe(true);
     expect(
       await home.refused('put', address('DATA_SHARING'), officer, {
+        openedAt: null,
         answers: [],
       }),
     ).toBe('409 OPERATION_PAPER_IS_FILLED_ON_ITS_SCREEN');
@@ -473,11 +481,179 @@ describe('what no record holds is written on the paper itself', () => {
     );
     expect(paper.signed?.fileName).toBe('signed.pdf');
     expect(
-      (await home.download(address('INCIDENT', '/signed'), officer)).length,
-    ).toBeGreaterThan(0);
+      await home.refused(
+        'post',
+        address('INCIDENT', '/signed/open'),
+        officer,
+        {},
+      ),
+    ).toBe('200');
     expect(
-      await home.refused('put', address('INCIDENT'), officer, { answers: [] }),
+      await home.refused('put', address('INCIDENT'), officer, {
+        openedAt: null,
+        answers: [],
+      }),
     ).toBe('409 OPERATION_PAPER_IS_SIGNED');
+  });
+});
+
+describe('what the independent review found', () => {
+  /** The office raises one box of one form to the top grade, as its own new version would carry it. */
+  async function raise(operation: FormOperation, meaning: string) {
+    const use = await rawPrisma.officeFormUse.findFirstOrThrow({
+      where: { organizationId: home.id, operation, active: true },
+      include: { form: { include: { versions: true } } },
+    });
+    const version = use.form.versions.find((v) => v.state === 'ACTIVE')!;
+    const items = await rawPrisma.officeFormItem.findMany({
+      where: { versionId: version.id },
+    });
+    await rawPrisma.officeFormVersion.update({
+      where: { id: version.id },
+      data: { state: 'RETIRED' },
+    });
+    const next = await rawPrisma.officeFormVersion.create({
+      data: {
+        ...version,
+        id: undefined,
+        version: version.version + 1,
+        state: 'REVIEW',
+        activatedAt: null,
+      },
+    });
+    await rawPrisma.officeFormItem.createMany({
+      data: items.map((item) => ({
+        ...item,
+        id: undefined,
+        anchor: item.anchor ?? undefined,
+        versionId: next.id,
+        grade: item.meaning === meaning ? 'HIGHLY_CONFIDENTIAL' : item.grade,
+      })),
+    });
+    await rawPrisma.officeFormVersion.update({
+      where: { id: next.id },
+      data: { state: 'ACTIVE' },
+    });
+  }
+
+  it('🔴 a stricter grade never shows more than a looser one, wherever the words come from', async () => {
+    await raise('ERASURE_REQUEST', 'subject.nationalNumber');
+    const closed = box(await open('ERASURE_REQUEST'), 'subject.nationalNumber');
+    expect(closed).toMatchObject({ value: null, sealed: true });
+    expect(await printed('ERASURE_REQUEST')).not.toContain(NUMBER);
+    expect(
+      await home.refused(
+        'post',
+        address('ERASURE_REQUEST', '/print'),
+        officer,
+        { reason: 'مراجعة الطلب قبل الردّ عليه' },
+      ),
+    ).toBe('403 FORM_TOP_GRADE_NEEDS_PERMISSION');
+
+    // And its signed copy is kept and opened by the highest grade the form holds.
+    const filed = await home.done<Paper>(
+      'post',
+      address('ERASURE_REQUEST', '/signed'),
+      officer,
+      { paperId: await home.paper(officer, 'erasure.pdf') },
+    );
+    expect(filed.signed?.needsReason).toBe(true);
+    const form = await rawPrisma.filledForm.findFirstOrThrow({
+      where: { dataSubjectRequestId: records.ERASURE_REQUEST },
+      include: { signedDocument: true },
+    });
+    expect(form.signedDocument?.classification).toBe('HIGHLY_CONFIDENTIAL');
+    const signed = address('ERASURE_REQUEST', '/signed/open');
+    expect(await home.refused('post', signed, officer, {})).toBe(
+      '403 FORM_TOP_GRADE_NEEDS_PERMISSION',
+    );
+    const medical = await home.person('medical', [
+      'dsr.log',
+      'customer.disability.manage',
+    ]);
+    expect(await home.refused('post', signed, medical, {})).toMatch(/^4/u);
+    expect(
+      await home.refused('post', signed, medical, {
+        reason: 'مراجعة الطلب قبل الردّ عليه',
+      }),
+    ).toBe('200');
+    expect(
+      await rawPrisma.auditLogEntry.count({
+        where: {
+          entityId: form.id,
+          action: 'READ',
+          isSensitiveDataAccess: true,
+        },
+      }),
+    ).toBe(1);
+  });
+
+  it('🔴 of two people who write on one paper, the second is told and nothing is written over', async () => {
+    const before = await open('ACCESS_REQUEST');
+    const free = before.boxes.filter((b) => b.from === null);
+    const write = (value: string, openedAt: string | null) =>
+      home.refused('put', address('ACCESS_REQUEST'), officer, {
+        openedAt,
+        answers: [{ key: free[0].key, value }],
+      });
+    const both = await Promise.all([write('أول', null), write('ثانٍ', null)]);
+    expect(both.sort()).toEqual([
+      '200',
+      '409 OPERATION_PAPER_CHANGED_MEANWHILE',
+    ]);
+    const now = await open('ACCESS_REQUEST');
+    expect(await write('ثالث', before.updatedAt)).toBe(
+      '409 OPERATION_PAPER_CHANGED_MEANWHILE',
+    );
+    expect(await write('ثالث', now.updatedAt)).toBe('200');
+  });
+
+  it('🔴 nothing is written or filed about a customer after his data was erased', async () => {
+    const gone = await rawPrisma.customer.create({
+      data: {
+        organizationId: home.id,
+        customerType: 'INDIVIDUAL',
+        legalName: 'محذوف',
+        ownerUserId: officer.userId,
+      },
+    });
+    const { id } = await rawPrisma.dataSubjectRequest.create({
+      data: {
+        organizationId: home.id,
+        customerId: gone.id,
+        type: 'DELETION',
+        status: 'FULFILLED',
+        slaDueAt: at('2026-12-01'),
+      },
+    });
+    // The mark the erasure leaves, written past its triggers: this is about the paper that comes after it.
+    await rawPrisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe(
+        'SET LOCAL session_replication_role = replica',
+      );
+      await tx.$executeRawUnsafe(
+        'UPDATE "Customer" SET "identityErasedAt" = now() WHERE "id" = $1',
+        gone.id,
+      );
+    });
+    const at_ = `/operation-papers/ERASURE_REQUEST/${id}`;
+    const paper = await home.done<Paper & { maySign: boolean }>(
+      'get',
+      at_,
+      officer,
+    );
+    expect(paper).toMatchObject({ mayFill: false, maySign: false });
+    expect(
+      await home.refused('put', at_, officer, { openedAt: null, answers: [] }),
+    ).toBe('409 CUSTOMER_IDENTITY_ERASED');
+    expect(
+      await home.refused('post', `${at_}/signed`, officer, {
+        paperId: await home.paper(officer, 'late.pdf'),
+      }),
+    ).toBe('409 CUSTOMER_IDENTITY_ERASED');
+    expect(
+      await rawPrisma.filledForm.count({ where: { dataSubjectRequestId: id } }),
+    ).toBe(0);
   });
 });
 

@@ -78,7 +78,8 @@ function makeDeps(over: Record<string, unknown> = {}) {
     getRoleRefs: vi.fn().mockResolvedValue([SALES_ROLE]),
     grantRole: vi.fn().mockResolvedValue({ id: 'ura-1' }),
     revokeRole: vi.fn().mockResolvedValue(1),
-    setActive: vi.fn().mockResolvedValue(1),
+    close: vi.fn().mockResolvedValue(1),
+    reopen: vi.fn().mockResolvedValue(1),
     // Two administrators by default, each through their own role — so the
     // lockout guard has a survivor and the ordinary paths are not blocked.
     findActiveHoldersOfPermission: vi.fn().mockResolvedValue([
@@ -670,12 +671,12 @@ describe('UserAdminService.setActive (de-provisioning)', () => {
     await expect(
       deps.service.setActive('admin-1', false, 'admin-1'),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
-    expect(deps.users.setActive).not.toHaveBeenCalled();
+    expect(deps.users.close).not.toHaveBeenCalled();
   });
 
   it('is idempotent when the account is already in the requested state', async () => {
     const deps = makeDeps({
-      users: { setActive: vi.fn().mockResolvedValue(0) },
+      users: { close: vi.fn().mockResolvedValue(0) },
     });
     const result = await deps.service.setActive('u-1', false, actor.id);
     expect(result).toEqual({ userId: 'u-1', isActive: false });
@@ -735,7 +736,7 @@ describe('UserAdminService — the last-administrator lockout invariant', () => 
     await expect(
       deps.service.setActive('u-other', false, actor.id),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
-    expect(deps.users.setActive).not.toHaveBeenCalled();
+    expect(deps.users.close).not.toHaveBeenCalled();
   });
 
   it('allows deactivating an administrator while a second usable one remains', async () => {
@@ -749,7 +750,7 @@ describe('UserAdminService — the last-administrator lockout invariant', () => 
       },
     });
     await deps.service.setActive('u-other', false, actor.id);
-    expect(deps.users.setActive).toHaveBeenCalledWith('u-other', false);
+    expect(deps.users.close).toHaveBeenCalledWith('u-other', actor.id);
   });
 
   it('does not refuse when deactivating a NON-administrator', async () => {
@@ -766,7 +767,7 @@ describe('UserAdminService — the last-administrator lockout invariant', () => 
       },
     });
     await deps.service.setActive('u-sales', false, actor.id);
-    expect(deps.users.setActive).toHaveBeenCalledWith('u-sales', false);
+    expect(deps.users.close).toHaveBeenCalledWith('u-sales', actor.id);
   });
 
   it('never blocks REACTIVATION', async () => {
@@ -774,7 +775,7 @@ describe('UserAdminService — the last-administrator lockout invariant', () => 
       users: { findRoleById: vi.fn().mockResolvedValue(ADMIN_ROLE) },
     });
     await deps.service.setActive('u-other', true, actor.id);
-    expect(deps.users.setActive).toHaveBeenCalledWith('u-other', true);
+    expect(deps.users.reopen).toHaveBeenCalledWith('u-other');
     expect(deps.users.withCapabilityLocked).not.toHaveBeenCalled();
   });
 });

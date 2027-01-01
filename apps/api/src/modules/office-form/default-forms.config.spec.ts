@@ -30,10 +30,10 @@ function countedOnPaper(key: string) {
     [...part.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/gu)]
       .map((m) => m[1])
       .join('')
-      .replace(/&amp;/gu, '&')
       .replace(/&lt;/gu, '<')
       .replace(/&gt;/gu, '>')
-      .replace(/&quot;/gu, '"');
+      .replace(/&quot;/gu, '"')
+      .replace(/&amp;/gu, '&');
   const rows = xml
     .split(/<w:tr(?: [^>]*)?>/u)
     .slice(1)

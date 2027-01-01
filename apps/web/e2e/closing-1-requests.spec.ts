@@ -294,9 +294,7 @@ for (const width of WIDTHS) {
         scope.locator('option[value="TELEPHONE"]'),
       );
       await tab.locator('input[name="noticeSentOn"]').fill('2026-12-27');
-      await tab
-        .getByTestId('dsr-extension-told-by')
-        .selectOption('EMAIL');
+      await tab.getByTestId('dsr-extension-told-by').selectOption('EMAIL');
       await tab.getByTestId('dsr-extension-save').click();
       await expect(tab.getByTestId('dsr-extension-told')).toContainText(
         ar('c1pByEmail'),

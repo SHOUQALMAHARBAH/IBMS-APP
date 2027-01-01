@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { liveStackReason, signInLive } from '../support/live';
 import { read } from '../support/module-7-live';
 import { throughTheRail } from '../support/module-16-live';
+import { sayWhoHeIs } from '../support/closing-1-records-live';
 
 /**
  * CLOSING STAGE 1 — the register of processing, the data inventory apart from the office's assets, and a register
@@ -63,6 +64,7 @@ test.describe('live — closing stage 1: the registers', () => {
 
     const download = page.waitForEvent('download');
     await page.getByTestId('register-file-processing').click();
+    await sayWhoHeIs(page, 'dpo');
     expect((await download).suggestedFilename()).toMatch(
       /^سجل-أنشطة-المعالجة.*\.xlsx$/,
     );

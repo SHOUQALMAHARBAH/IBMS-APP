@@ -1,5 +1,11 @@
 import { expect, type Page } from '@playwright/test';
 import { translate, type TranslationKey } from '../../lib/i18n/translations';
+import {
+  ensureEnrolled,
+  type LiveActor,
+  nextUnspentCode,
+  passwordFor,
+} from './live';
 import { shoot as shootInto } from './module-7-live';
 
 // CLOSING STAGE 1 — what the live acts of incidents, requests, consents, notices and risks share.
@@ -20,6 +26,19 @@ export const hoursAgo = (page: Page, hours: number) =>
       .toISOString()
       .slice(0, 16);
   }, hours);
+
+/** The password again, where the last one has grown old; then the same act goes on by itself. */
+export async function sayWhoHeIs(page: Page, actor: LiveActor): Promise<void> {
+  const asked = page.locator('[data-identity="step-up"]');
+  await asked.waitFor({ timeout: 8_000 }).catch(() => undefined);
+  if (!(await asked.isVisible())) return;
+  await asked.locator('[name="password"]').fill(await passwordFor(actor));
+  const code = asked.locator('[name="code"]');
+  if (await code.isVisible())
+    await code.fill(await nextUnspentCode(actor, await ensureEnrolled(actor)));
+  await asked.locator('button[type="submit"]').click();
+  await expect(asked).toBeHidden({ timeout: 30_000 });
+}
 
 /** Presses a button that asks the api for a PDF, and waits for the file. */
 export async function pdfComesDown(

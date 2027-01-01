@@ -53,7 +53,7 @@ test.describe('live — closing stage 1: consents, the notice and an accepted ri
     await signInLive(page, 'sales');
     await throughTheRail(page, '/consent');
     await page
-      .locator('[data-entity-search-term="filterCustomerId"]')
+      .locator('main [data-entity-search-term="dataSubject"]')
       .fill(customer.legalName.trim());
     await page.locator(`[data-entity-search-option="${customer.id}"]`).click();
     await page

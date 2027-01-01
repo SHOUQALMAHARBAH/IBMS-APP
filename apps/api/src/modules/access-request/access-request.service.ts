@@ -328,6 +328,7 @@ export class AccessRequestService {
     actorUserId: string,
   ) {
     await this.assertNotHeld(userId, row.roleIds, row.permissionCodes);
+    await this.userAdmin.mayGiveRoles(row.roleIds, actorUserId);
     return {
       roles: await this.assertRoles(row.roleIds),
       temporary:

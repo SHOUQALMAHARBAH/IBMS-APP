@@ -19,10 +19,11 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import {
+  OpenPaperDto,
   PrintApplicationDto,
   SignedCopyDto,
 } from '../office-form/dto/filled-form.dto';
-import { FormAnswersDto } from './dto/operation-form.dto';
+import { OperationPaperDto } from './dto/operation-form.dto';
 import { EVERY_PAPER_CODE } from './operation-facts.service';
 import { OperationPaperService } from './operation-paper.service';
 
@@ -50,10 +51,16 @@ export class OperationPaperController {
   save(
     @Param('operation', OPERATION) operation: FormOperation,
     @Param('recordId', ParseUUIDPipe) recordId: string,
-    @Body() dto: FormAnswersDto,
+    @Body() dto: OperationPaperDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.papers.save(operation, recordId, dto.answers, user);
+    return this.papers.save(
+      operation,
+      recordId,
+      dto.answers,
+      dto.openedAt,
+      user,
+    );
   }
 
   @Post(':operation/:recordId/print')
@@ -82,15 +89,18 @@ export class OperationPaperController {
     return this.papers.sign(operation, recordId, dto.paperId, user);
   }
 
-  @Get(':operation/:recordId/signed')
+  /** ⛔ A reason travels in the body and never in an address: an address is written to the log. */
+  @Post(':operation/:recordId/signed/open')
+  @HttpCode(200)
   async openSigned(
     @Param('operation', OPERATION) operation: FormOperation,
     @Param('recordId', ParseUUIDPipe) recordId: string,
+    @Body() dto: OpenPaperDto,
     @CurrentUser() user: AuthenticatedUser,
     @Res({ passthrough: true }) response: Response,
   ): Promise<StreamableFile> {
     return served(
-      await this.papers.openSigned(operation, recordId, user),
+      await this.papers.openSigned(operation, recordId, dto.reason, user),
       response,
     );
   }

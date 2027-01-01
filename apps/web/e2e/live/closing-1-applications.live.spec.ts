@@ -220,7 +220,7 @@ test.describe('live — closing stage 1: an application for insurance', () => {
       (await column('driver.name', 0)).getByRole('textbox'),
     ).toHaveValue('هاني الثاني');
     await expect(await column('driver.nationalNumber', 0)).toContainText(
-      '1471',
+      '4171',
     );
     await shoot(page, 'drivers');
   });

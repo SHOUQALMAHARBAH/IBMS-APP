@@ -2,9 +2,11 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsISO8601,
   IsString,
   Length,
   MaxLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { OPERATION_ANSWER_MAX_LENGTH } from '../operation-form.config';
@@ -26,4 +28,11 @@ export class FormAnswersDto {
   @ValidateNested({ each: true })
   @Type(() => FormAnswerDto)
   answers!: FormAnswerDto[];
+}
+
+export class OperationPaperDto extends FormAnswersDto {
+  /** The paper as it was opened, null where nobody had written on it: a later save is not written over. */
+  @ValidateIf((_, value) => value !== null)
+  @IsISO8601()
+  openedAt!: string | null;
 }
