@@ -313,6 +313,8 @@ function transferView(row: GateTransferRow) {
       insuranceLineNameEn: l.insuranceLineNameEn,
       instalmentNumber: l.instalmentNumber,
       instalmentCount: l.instalmentCount,
+      ofEndorsement: l.ofEndorsement,
+      endorsementNumber: l.endorsementNumber,
       premium: formatMoney(l.premium),
       taxes: formatMoney(l.taxes),
       fees: formatMoney(l.fees),

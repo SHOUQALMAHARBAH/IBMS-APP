@@ -19,6 +19,8 @@ const line = (n: number, over: object = {}) => ({
   insuranceLineNameEn: 'Motor comprehensive',
   instalmentNumber: 1,
   instalmentCount: 3,
+  ofEndorsement: false,
+  endorsementNumber: null,
   premium: '500.000',
   taxes: '80.000',
   fees: '10.000',
@@ -34,7 +36,10 @@ const transfer = (over: object = {}) => ({
   taxes: '160.000',
   fees: '20.000',
   total: '1180.000',
-  lines: [line(1), line(2, { policyNumber: null })],
+  lines: [
+    line(1, { ofEndorsement: true, endorsementNumber: 'E-4471' }),
+    line(2, { policyNumber: null }),
+  ],
   answers: [],
   returnedOn: null,
   paperCancelled: false,
@@ -155,6 +160,13 @@ test('the company reads what the transfer covers, and confirms it with its day',
   await expect(card.locator('[data-transfer-line="l-1"]')).toContainText(
     '1 من 3',
   );
+  // Of a change, by the company's own number for it: «1 of 3» is the policy's own too.
+  await expect(
+    card.locator('[data-transfer-line="l-1"] [data-of-endorsement]'),
+  ).toContainText('E-4471');
+  await expect(
+    card.locator('[data-transfer-line="l-2"] [data-of-endorsement]'),
+  ).toHaveCount(0);
   // An amount older than the system has no policy number, and says so.
   await expect(card.locator('[data-transfer-line="l-2"]')).toContainText(
     'مبلغ أقدم من هذا النظام',

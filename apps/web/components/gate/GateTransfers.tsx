@@ -245,6 +245,18 @@ function TransferBody({
                   الرقم: String(line.instalmentNumber),
                   العدد: String(line.instalmentCount),
                 })}
+                {line.ofEndorsement ? (
+                  <>
+                    <br />
+                    <span style={cgQuietStyle} data-of-endorsement="">
+                      {line.endorsementNumber === null
+                        ? t('m14vOfEndorsement')
+                        : t('m14vOfEndorsementNumber', {
+                            الرقم: ltrIsolate(line.endorsementNumber),
+                          })}
+                    </span>
+                  </>
+                ) : null}
               </Td>
               <Td numeric data-cell-label={t('m8TrColPremium')}>
                 {money(line.premium)}

@@ -10,7 +10,7 @@ export const MODULE14_LEFT = {
     m14cDrPaid: 'دُفع شيء من هذه التسوية، فلا تُسحب. سجّل الفرق على صفحتها.',
     m14cDrTaxDocument: 'سُجّلت فاتورة ضريبية على هذه التسوية، فلا تُسحب.',
     m14cDrWithdrawn: 'هذه التسوية مسحوبة. عمولاتها تدخل تسوية أخرى.',
-    m14iDrNoPremium: 'هذا الملحق لم يزد القسط، فلا فاتورة له.',
+    m14iDrNoPremium: 'هذا الملحق لم يزد المبلغ، فلا فاتورة له.',
     m14oDrRemittance:
       'أخذت شركة التأمين هذا القسط من عمولة المكتب. ما دفعه العميل مال المكتب، فلا يُورَّد للشركة.',
     m14oDrDay: 'يوم التحويل لم يأتِ بعد. اكتب اليوم الذي خرج فيه المال.',
@@ -37,6 +37,10 @@ export const MODULE14_LEFT = {
       'ألغى المكتب هذا التحويل يوم {اليوم}، والمبلغ ما زال مستحقاً لشركة التأمين.',
     m14vDrTransferCancelled:
       'ألغى المكتب هذا التحويل، فلا جواب عليه. يحوّل المكتب المبلغ من جديد.',
+    m14vInsurerConfirmed:
+      'أكّدت شركة التأمين على بوابتها أن هذا التحويل وصلها يوم {اليوم}. إن أُلغي السند يُطلب من المكتب أن يدفع المبلغ مرة أخرى.',
+    m14vOfEndorsement: 'لملحق زاد المبلغ',
+    m14vOfEndorsementNumber: 'للملحق رقم {الرقم}',
     m14vDrDebt:
       'أُقفل باقي هذا الدين بلا تحصيل على أساس ما قُبض بهذا السند، فلا يُلغى.',
     m14vDrCarried:
@@ -58,13 +62,14 @@ export const MODULE14_LEFT = {
     m14cWithdrawDone: 'سُحبت التسوية.',
     m14cWithdrawnLine: 'سحبها {الاسم} في {التاريخ}. السبب: {السبب}',
     m14cSWithdrawn: 'مسحوبة',
-    m14iWaiting: 'ملاحق زادت القسط ولا فاتورة لها: {العدد}',
-    m14iFailed: 'تعذّر تحميل الملاحق التي زادت القسط.',
+    m14iWaiting: 'ملاحق زادت المبلغ ولا فاتورة لها: {العدد}',
+    m14iFailed: 'تعذّر تحميل الملاحق التي زادت المبلغ.',
     m14iChoose: 'الوثيقة أو الملحق',
     m14iOption: 'ملحق: {التغيير} · زاد القسط {المبلغ}',
+    m14iOptionWhole: 'ملحق: {التغيير} · زاد المبلغ {المبلغ}',
     m14iPremium: 'زاد القسط في هذا الملحق: {المبلغ}',
-    m14iOf: 'فاتورة ملحق زاد القسط',
-    m14iOfDay: 'فاتورة ملحق زاد القسط، ساري من {التاريخ}',
+    m14iOf: 'فاتورة ملحق زاد المبلغ',
+    m14iOfDay: 'فاتورة ملحق زاد المبلغ، ساري من {التاريخ}',
     m14oTitle: 'أقساط دفعها العملاء بعد أن أخذتها الشركة من عمولتك',
     m14oIntro:
       'أخذت الشركة هذه الأقساط من عمولة المكتب، ثم دفعها العميل. هذا المال للمكتب. حوّله من حساب الأمانة إلى حساب المكتب، ثم سجّل التحويل هنا.',
@@ -115,7 +120,7 @@ export const MODULE14_LEFT = {
     m14cDrWithdrawn:
       'This settlement was withdrawn. Its commissions go on another settlement.',
     m14iDrNoPremium:
-      'This endorsement did not raise the premium, so it has no invoice.',
+      'This endorsement did not raise the amount, so it has no invoice.',
     m14oDrRemittance:
       'The insurer took this premium off the office’s commission. What the customer paid is the office’s own, so it is not sent on.',
     m14oDrDay:
@@ -149,6 +154,10 @@ export const MODULE14_LEFT = {
       'The office cancelled this transfer on {اليوم}, and the amount is still owed to the insurance company.',
     m14vDrTransferCancelled:
       'The office cancelled this transfer, so there is nothing to answer. The office transfers the amount again.',
+    m14vInsurerConfirmed:
+      'The insurance company confirmed in its portal that this transfer arrived on {اليوم}. If the paper is cancelled, the office owes the amount again.',
+    m14vOfEndorsement: 'For a change that raised the amount',
+    m14vOfEndorsementNumber: 'For change number {الرقم}',
     m14vDrDebt:
       'The rest of this debt was closed uncollected on what this voucher received, so it is not cancelled.',
     m14vDrCarried:
@@ -176,10 +185,11 @@ export const MODULE14_LEFT = {
     m14iFailed: 'The endorsements that raised a premium could not be loaded.',
     m14iChoose: 'Policy or endorsement',
     m14iOption: 'Endorsement: {التغيير} · added {المبلغ}',
+    m14iOptionWhole: 'Endorsement: {التغيير} · raised the amount by {المبلغ}',
     m14iPremium: 'Added to the premium by this endorsement: {المبلغ}',
-    m14iOf: 'Invoice of an endorsement that raised the premium',
+    m14iOf: 'Invoice of an endorsement that raised the amount',
     m14iOfDay:
-      'Invoice of an endorsement that raised the premium, in force from {التاريخ}',
+      'Invoice of an endorsement that raised the amount, in force from {التاريخ}',
     m14oTitle:
       'Premiums customers paid after the insurer took them from your commission',
     m14oIntro:

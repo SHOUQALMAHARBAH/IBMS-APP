@@ -74,10 +74,10 @@ describe('buildInvoiceHtml', () => {
       endorsement: { effectiveFrom: new Date('2026-12-20T00:00:00Z') },
     };
     expect(buildInvoiceHtml(raised, 'AR')).toContain(
-      'ملحق زاد القسط، ساري من ',
+      'ملحق زاد المبلغ، ساري من ',
     );
     expect(buildInvoiceHtml(raised, 'EN')).toContain(
-      'Endorsement that raised the premium, effective ',
+      'Endorsement that raised the amount, effective ',
     );
     expect(buildInvoiceHtml(BASE_DATA, 'DUAL')).not.toMatch(/ملحق|Endorsement/);
   });

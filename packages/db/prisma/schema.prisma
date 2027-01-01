@@ -13368,6 +13368,10 @@ model GateTransferLine {
   insuranceLineNameEn   String?
   instalmentNumber      Int
   instalmentCount       Int
+  /// Module 14: the instalment is of the invoice of a change, and not of the policy's own. The number is the
+  /// company's own number for that change, where it confirmed it in the portal.
+  ofEndorsement         Boolean      @default(false)
+  endorsementNumber     String?
   premium               Decimal      @db.Decimal(18, 3)
   taxes                 Decimal      @db.Decimal(18, 3)
   fees                  Decimal      @db.Decimal(18, 3)

@@ -32,6 +32,7 @@ const raised = (
   effectiveFrom: '2026-12-20T00:00:00.000Z',
   appliedOn: '2026-12-21T08:00:00.000Z',
   premium: '100.000',
+  added: '100.000',
   statedByCompany: null,
   policy: {
     id: `pol-${n}`,
@@ -161,9 +162,18 @@ test('a change the company confirmed is billed with the company’s own tax and 
       '/invoices/policies-to-invoice': { items: [], total: 0 },
       '/invoices/endorsements-to-invoice': {
         items: [
-          raised(1, { statedByCompany: { taxes: '16.000', fees: '2.000' } }),
+          raised(1, {
+            added: '118.000',
+            statedByCompany: { taxes: '16.000', fees: '2.000' },
+          }),
+          // Module 14: the company added its fees alone.
+          raised(2, {
+            premium: '0.000',
+            added: '15.000',
+            statedByCompany: { taxes: '0.000', fees: '15.000' },
+          }),
         ],
-        total: 1,
+        total: 2,
       },
     },
     ['client-accounting.read', 'invoice.create'],
@@ -176,6 +186,9 @@ test('a change the company confirmed is billed with the company’s own tax and 
   await page.getByTestId('invoice-new').click();
   const panel = page.getByTestId('invoice-issue-panel');
   const list = await openDropdown(panel.getByTestId('invoice-issue-policy'));
+  await expect(list.locator('[data-pick-option="en-2"]')).toContainText(
+    /زاد المبلغ JOD\s15\.000/,
+  );
   await list.locator('[data-pick-option="en-1"]').click();
   await expect(panel).toContainText('16.000');
   await expect(panel.getByLabel('الضريبة')).toHaveCount(0);
@@ -206,7 +219,7 @@ test('when the endorsements cannot be read the policies stay usable, and the pan
   await page.goto('/invoices');
   await page.getByTestId('invoice-new').click();
   const panel = page.getByTestId('invoice-issue-panel');
-  await expect(panel).toContainText('تعذّر تحميل الملاحق التي زادت القسط');
+  await expect(panel).toContainText('تعذّر تحميل الملاحق التي زادت المبلغ');
   await expect(panel).not.toContainText('تعذّر تحميل الوثائق');
   const list = await openDropdown(panel.getByTestId('invoice-issue-policy'));
   await expect(list.locator('[data-pick-option="pol-7"]')).toBeVisible();
@@ -321,6 +334,7 @@ test('a voucher: asked for with a reason, answered by another person, and marked
       cancellation({
         id: 'vc-2',
         requestedByUserId: 'user-1',
+        insurerConfirmedOn: '2026-12-30',
         voucher: voucher({ id: 'v-2', number: '2026/8' }),
       }),
     ]),
@@ -348,6 +362,11 @@ test('a voucher: asked for with a reason, answered by another person, and marked
 
   await page.goto('/trust-account?tab=cancellations');
   const mine = page.locator('[data-cancellation="2026/8"]');
+  // Its insurer said the money arrived: whoever answers reads it first.
+  await expect(mine).toContainText('أكّدت شركة التأمين على بوابتها');
+  await expect(page.locator('[data-cancellation="2026/7"]')).not.toContainText(
+    'أكّدت شركة التأمين على بوابتها',
+  );
   await mine.locator('[data-decide="APPROVED"]').click();
   const panel = page.getByTestId('cancellation-decision-panel');
   await expect(panel.getByTestId('cancellation-second-person')).toBeVisible();

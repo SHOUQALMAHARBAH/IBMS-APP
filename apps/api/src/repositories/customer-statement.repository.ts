@@ -114,6 +114,7 @@ export class CustomerStatementRepository {
           createdAt: true,
           policyId: true,
           openingBalance: { select: { id: true } },
+          endorsementId: true,
           instalments: {
             orderBy: { sequence: 'asc' },
             select: {
@@ -209,6 +210,7 @@ export class CustomerStatementRepository {
         id: i.id,
         number: invoiceNumberOf(i),
         isOpeningBalance: i.openingBalance !== null,
+        isEndorsement: i.endorsementId !== null,
         currency: i.currency,
         createdAt: i.createdAt,
         policyId: i.policyId,

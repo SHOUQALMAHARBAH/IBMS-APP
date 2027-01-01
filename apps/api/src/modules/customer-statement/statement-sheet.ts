@@ -121,6 +121,7 @@ const AR = {
     'الحالة',
   ],
   part: (n: number, of: number) => (of === 1 ? 'دفعة واحدة' : `${n} من ${of}`),
+  ofEndorsement: (v: string) => `${v}، لملحق زاد المبلغ`,
   states: {
     PAID: 'مدفوعة',
     PART_PAID: 'مدفوع بعضها',
@@ -202,6 +203,7 @@ const EN: typeof AR = {
     'State',
   ],
   part: (n, of) => (of === 1 ? 'One instalment' : `${n} of ${of}`),
+  ofEndorsement: (v) => `${v}, for a change that raised the amount`,
   states: {
     PAID: 'Paid',
     PART_PAID: 'Partly paid',
@@ -286,10 +288,14 @@ export function statementSheet(
         },
       ];
     }
-    const label = (p: StatementPart) =>
-      p.invoiceNumber === null
-        ? t.part(p.sequence, p.of)
-        : `${t.part(p.sequence, p.of)} (${printedInvoiceNumber(p.invoiceNumber, language)})`;
+    const label = (p: StatementPart) => {
+      const part = p.isEndorsement
+        ? t.ofEndorsement(t.part(p.sequence, p.of))
+        : t.part(p.sequence, p.of);
+      return p.invoiceNumber === null
+        ? part
+        : `${part} (${printedInvoiceNumber(p.invoiceNumber, language)})`;
+    };
     return [...new Set(parts.map((p) => p.currency))].map((code) => {
       const of = parts.filter((p) => p.currency === code);
       return {
@@ -327,7 +333,9 @@ export function statementSheet(
       .map((p) => [
         day(p.on),
         p.policyNumber ?? '—',
-        String(p.sequence),
+        p.isEndorsement
+          ? t.ofEndorsement(String(p.sequence))
+          : String(p.sequence),
         joined([
           p.cancelled ? t.receiptCancelled : null,
           {

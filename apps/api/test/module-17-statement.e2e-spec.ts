@@ -23,7 +23,10 @@ import {
   CustomerStatementService,
   lastWholePeriod,
 } from '../src/modules/customer-statement/customer-statement.service';
-import type { StatementContent } from '../src/modules/customer-statement/statement-sheet';
+import {
+  type StatementContent,
+  statementSheet,
+} from '../src/modules/customer-statement/statement-sheet';
 import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
 
 /**
@@ -482,6 +485,48 @@ describe('item 2 — built from the movements, and equal to their sum', () => {
     expect(
       (await prepare(owed, jordanDay(-30), jordanDay())).content.toBePaidToHim,
     ).toBe('70.000');
+  });
+
+  it('🔴 what he paid for a change is told apart from the instalment of the policy itself (module 14)', async () => {
+    const { policyId, customerId } = await o.policy();
+    const own = await o.invoice({ policyId });
+    await o.receipt(own, own.instalments[0], { receivedAt: jordanDay(-2) });
+    const bill = await o.done<{ id: string }>('/invoices', {
+      policyId,
+      endorsementId: await o.raise(policyId, '100.000'),
+      dueDate: jordanDay(10),
+      taxAmount: '16.000',
+      feesAmount: '2.000',
+    });
+    const [instalment] = await rawPrisma.invoiceInstalment.findMany({
+      where: { invoiceId: bill.id },
+      select: { id: true },
+    });
+    await o.done(`/invoices/${bill.id}/receipt`, {
+      instalmentId: instalment.id,
+      amount: '118.000',
+      method: 'bank_transfer',
+      receivedAt: jordanDay(-1),
+      reference: 'CHANGE-118',
+    });
+    const { content } = await prepare(customerId, jordanDay(-30), jordanDay());
+    expect(content.payments).toMatchObject([
+      { sequence: 1, amount: '1180.000', isEndorsement: false },
+      { sequence: 1, amount: '118.000', isEndorsement: true },
+    ]);
+    expect(content.policies[0].parts).toHaveLength(2);
+    expect(
+      content.policies[0].parts.map((p) => p.isEndorsement).sort(),
+    ).toEqual([false, true]);
+    for (const [language, words] of [
+      ['ar', 'لملحق زاد المبلغ'],
+      ['en', 'for a change that raised the amount'],
+    ] as const) {
+      // Once in the policy's own table, once among the payments.
+      expect(
+        JSON.stringify(statementSheet(content, language, false)).split(words),
+      ).toHaveLength(3);
+    }
   });
 
   it('a cancelled invoice leaves it, and a period that is backwards or still to come is refused by name', async () => {

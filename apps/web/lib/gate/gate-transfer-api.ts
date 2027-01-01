@@ -12,6 +12,9 @@ export interface GateTransferLine {
   insuranceLineNameEn: string | null;
   instalmentNumber: number;
   instalmentCount: number;
+  /** Of the invoice of a change, with the company's own number for it where it gave one. */
+  ofEndorsement: boolean;
+  endorsementNumber: string | null;
   premium: string;
   taxes: string;
   fees: string;

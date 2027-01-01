@@ -64,6 +64,8 @@ export interface InvoiceRow {
   id: string;
   number: InvoiceNumberView | null;
   isOpeningBalance: boolean;
+  /** The invoice of a change that raised what he owes, and not of the policy itself (module 14). */
+  isEndorsement: boolean;
   currency: string;
   createdAt: Date;
   policyId: string | null;
@@ -114,6 +116,8 @@ export type PartState = (typeof PART_STATES)[number];
 export interface StatementPart {
   invoiceNumber: InvoiceNumberView | null;
   isOpeningBalance: boolean;
+  /** Absent from a statement kept before module 14, as in a payment. */
+  isEndorsement?: boolean;
   sequence: number;
   of: number;
   dueOn: string;
@@ -143,6 +147,7 @@ export interface StatementPayment {
   sequence: number;
   /** The office cancelled the receipt: the amount is owed again. Absent from a statement kept before module 14. */
   cancelled?: boolean;
+  isEndorsement?: boolean;
 }
 
 export interface StatementRefund {
@@ -276,6 +281,7 @@ export function statementFacts(
             paper: paperOf(m),
             policyNumber: numberOf(invoice.policyId),
             sequence: n.sequence,
+            isEndorsement: invoice.isEndorsement,
             cancelled,
           },
         };
@@ -295,6 +301,7 @@ export function statementFacts(
           paper: null,
           policyNumber: numberOf(invoice.policyId),
           sequence: n.sequence,
+          isEndorsement: invoice.isEndorsement,
         },
       }));
       return [...through, ...direct];
@@ -368,6 +375,7 @@ export function statementFacts(
       const part: StatementPart = {
         invoiceNumber: invoice.number,
         isOpeningBalance: invoice.isOpeningBalance,
+        isEndorsement: invoice.isEndorsement,
         sequence: n.sequence,
         of: invoice.instalments.length,
         dueOn: iso(dueOn),

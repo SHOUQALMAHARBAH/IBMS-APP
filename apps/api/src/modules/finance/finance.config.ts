@@ -979,6 +979,8 @@ export interface EndorsementToInvoiceView {
   effectiveFrom: string | null;
   appliedOn: string;
   premium: string;
+  /** What it added in all: the premium, and the tax and fees the company stated. */
+  added: string;
   /** The company's own tax and fees, for a change it confirmed in its portal. */
   statedByCompany: { taxes: string; fees: string } | null;
   policy: PolicyToInvoiceView;
@@ -1001,6 +1003,12 @@ export function deriveEndorsementToInvoiceView(
     effectiveFrom: row.effectiveFrom?.toISOString() ?? null,
     appliedOn: row.appliedAt!.toISOString(),
     premium: formatMoney(row.premiumAdjustment),
+    added: formatMoney(
+      addMoney(
+        row.premiumAdjustment,
+        ...(stated ? [stated.taxes, stated.fees] : []),
+      ),
+    ),
     statedByCompany: stated && { taxes: stated.taxes, fees: stated.fees },
     policy: derivePolicyToInvoiceView(row.policy),
   };

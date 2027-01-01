@@ -91,17 +91,20 @@ export function InvoiceIssuePanel({
                   ...endorsements.map((row) => ({
                     value: row.id,
                     label: nameOf(row.policy),
-                    detail: t('m14iOption', {
-                      التغيير: endorsementChangeTypeWord(
-                        row.changeType,
-                        language,
-                      ),
-                      المبلغ: formatMoney(
-                        row.premium,
-                        language,
-                        row.policy.currency,
-                      ),
-                    }),
+                    detail: t(
+                      row.statedByCompany ? 'm14iOptionWhole' : 'm14iOption',
+                      {
+                        التغيير: endorsementChangeTypeWord(
+                          row.changeType,
+                          language,
+                        ),
+                        المبلغ: formatMoney(
+                          row.added,
+                          language,
+                          row.policy.currency,
+                        ),
+                      },
+                    ),
                   })),
                   ...waiting.map((row) => ({
                     value: row.id,

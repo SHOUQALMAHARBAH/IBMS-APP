@@ -588,10 +588,26 @@ export class InvoiceRepository {
     );
   }
 
-  /** Endorsements that raised a premium nobody billed the customer for, the oldest first. */
+  /** Endorsements that raised what the customer owes and were not billed to him, the oldest first. */
   async findEndorsementsToInvoice(take: number) {
+    // The company added tax or fees and no premium: only its own figures say so.
+    const taxOrFeesAlone = await this.prisma.client.gateChange.findMany({
+      where: {
+        state: 'CONFIRMED',
+        direction: 'POSITIVE',
+        premium: 0,
+        total: { gt: 0 },
+      },
+      select: { officeEndorsementId: true },
+    });
     const where: Prisma.EndorsementWhereInput = {
-      premiumAdjustment: { gt: 0 },
+      OR: [
+        { premiumAdjustment: { gt: 0 } },
+        {
+          premiumAdjustment: 0,
+          id: { in: taxOrFeesAlone.map((c) => c.officeEndorsementId) },
+        },
+      ],
       appliedAt: { not: null },
       discardedAt: null,
       policy: { is: { issuedPremium: { not: null }, discardedAt: null } },

@@ -545,6 +545,38 @@ describe('an endorsement withdrawn before it was applied', () => {
   });
 });
 
+describe('a customer whose refund was withdrawn', () => {
+  it('🔴 his file is not kept open by money nobody owes him', async () => {
+    const { policyId, customerId } = await o.policy();
+    await rawPrisma.policy.update({
+      where: { id: policyId },
+      data: { expiryDate: new Date(jordanDay(-40)) },
+    });
+    const state = async () =>
+      (
+        await rawPrisma.$queryRaw<{ state: string }[]>`
+          SELECT "state" FROM "customer_relationship"(${o.id}) WHERE "customerId" = ${customerId}`
+      )[0].state;
+    const ended = await state();
+    expect(ended).not.toBe('IN_USE');
+    const { refundId } = await o.refund({ policyId, amount: '100.000' });
+    expect(await state()).toBe('IN_USE');
+    const { endorsementId } = await rawPrisma.refund.findUniqueOrThrow({
+      where: { id: refundId },
+    });
+    await rawPrisma.endorsement.update({
+      where: { id: endorsementId },
+      data: { status: 'FINANCIAL_ADJUSTMENT_CALCULATED' },
+    });
+    await o.done(
+      `/endorsements/${endorsementId}/discard`,
+      { reason: WHY },
+      books,
+    );
+    expect(await state()).toBe(ended);
+  });
+});
+
 describe('papers of an insurer’s surplus and of another purpose, cancelled', () => {
   it('🔴 each takes its own entry back, under its own name', async () => {
     const insurerId = await insurerIn(o.id, `${o.label} شركة الزائد`, null);

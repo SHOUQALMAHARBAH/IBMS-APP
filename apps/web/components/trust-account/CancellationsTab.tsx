@@ -159,6 +159,13 @@ export function CancellationsTab({ canDecide }: { canDecide: boolean }) {
               <p style={cfLineStyle} data-cancellation-reason="">
                 {t('m14vReason')}: <bdi>{row.reason}</bdi>
               </p>
+              {row.insurerConfirmedOn === null ? null : (
+                <Note tone="warning">
+                  {t('m14vInsurerConfirmed', {
+                    اليوم: formatDate(row.insurerConfirmedOn, language),
+                  })}
+                </Note>
+              )}
               <p style={cfQuietStyle}>
                 {t('m14vAskedBy', {
                   الاسم: person(row.requestedByName),

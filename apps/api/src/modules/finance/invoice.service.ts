@@ -20,6 +20,7 @@ import { PolicyRepository } from '../../repositories/policy.repository';
 import { CommissionAccrualService } from '../commission/commission-accrual.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import {
+  addMoney,
   compareMoney,
   formatMoney,
   quantizeMoney,
@@ -215,8 +216,7 @@ export class InvoiceService {
 
     // Module 19 — a policy the company sent carries its own tax, fees and instalments.
     const stated = raise
-      ? ((await this.invoices.statedOnChanges([raise.id])).get(raise.id) ??
-        null)
+      ? raise.stated
       : await this.invoices.statedByCompany(policy.gatePolicyId);
     const taxAmount = quantizeMoney(stated?.taxes ?? dto.taxAmount);
     const feesAmount = quantizeMoney(stated?.fees ?? dto.feesAmount ?? '0');
@@ -346,15 +346,23 @@ export class InvoiceService {
   private async raisingEndorsement(
     policyId: string,
     id: string,
-  ): Promise<RaisingEndorsement> {
+  ): Promise<RaisingEndorsement & { stated: StatedByCompany | null }> {
     const row = await this.invoices.findRaisingEndorsement(id);
     if (!row || row.policyId !== policyId) {
       throw new NotFoundException(`Endorsement ${id} not found.`);
     }
+    const stated =
+      (await this.invoices.statedOnChanges([row.id])).get(row.id) ?? null;
+    // What the company stated on a change of no premium: its tax and its fees are owed all the same.
+    const added = addMoney(
+      row.premiumAdjustment,
+      ...(row.type === 'POSITIVE' && stated ? [stated.taxes, stated.fees] : []),
+    );
     if (
       row.discardedAt !== null ||
       row.appliedAt === null ||
-      row.premiumAdjustment.lessThanOrEqualTo(0)
+      row.premiumAdjustment.lessThan(0) ||
+      added.lessThanOrEqualTo(0)
     ) {
       throw new UnprocessableEntityException(
         refusal(
@@ -363,7 +371,7 @@ export class InvoiceService {
         ),
       );
     }
-    return row;
+    return { ...row, stated };
   }
 
   /** What a person typed is held to the premium. What the company stated is not typed. */

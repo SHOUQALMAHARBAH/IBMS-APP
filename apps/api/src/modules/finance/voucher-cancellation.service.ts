@@ -171,10 +171,18 @@ export class VoucherCancellationService {
       ),
     );
     const name = (id: string | null) => (id ? (names.get(id) ?? null) : null);
+    const arrived = await this.repo.confirmedByInsurer(
+      rows
+        .filter((r) => r.voucher.purpose === 'INSURER_TRANSFER')
+        .map((r) => r.voucherId),
+    );
     return rows.map((r) => ({
       id: r.id,
       voucher: voucherView(r.voucher),
       reason: r.reason,
+      /** The insurer said in its portal that this money arrived: what the second person must know first. */
+      insurerConfirmedOn:
+        arrived.get(r.voucherId)?.toISOString().slice(0, 10) ?? null,
       requestedAt: r.requestedAt.toISOString(),
       requestedByUserId: r.requestedByUserId,
       requestedByName: name(r.requestedByUserId),

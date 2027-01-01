@@ -75,6 +75,7 @@ export const cancellation = (
   id: 'vc-1',
   voucher: voucher({ cancellationWaits: true }),
   reason: 'سُجّل القبض على فاتورة عميل آخر بالخطأ',
+  insurerConfirmedOn: null,
   requestedAt: '2026-12-21T08:00:00.000Z',
   requestedByUserId: 'user-2',
   requestedByName: 'رنا الحداد',

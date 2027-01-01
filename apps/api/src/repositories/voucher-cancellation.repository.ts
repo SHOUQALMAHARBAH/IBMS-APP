@@ -95,6 +95,29 @@ export class VoucherCancellationRepository {
     });
   }
 
+  /** The transfers whose insurer confirmed that they arrived, and the day it says: its last answer is what holds. */
+  async confirmedByInsurer(voucherIds: string[]): Promise<Map<string, Date>> {
+    if (voucherIds.length === 0) return new Map();
+    const rows = await this.prisma.client.gateTransfer.findMany({
+      where: { officeVoucherId: { in: voucherIds } },
+      select: {
+        officeVoucherId: true,
+        answers: {
+          orderBy: { answeredAt: 'desc' },
+          take: 1,
+          select: { arrivedOn: true },
+        },
+      },
+    });
+    return new Map(
+      rows.flatMap((r) =>
+        r.answers[0]?.arrivedOn
+          ? [[r.officeVoucherId, r.answers[0].arrivedOn]]
+          : [],
+      ),
+    );
+  }
+
   /** Asked again when it is answered: between the two the paper may have been followed by another. */
   request(input: {
     voucherId: string;

@@ -19,6 +19,8 @@ const LINE_SELECT = {
   insuranceLineNameEn: true,
   instalmentNumber: true,
   instalmentCount: true,
+  ofEndorsement: true,
+  endorsementNumber: true,
   premium: true,
   taxes: true,
   fees: true,
@@ -136,6 +138,7 @@ export class GateTransferRepository {
                   invoice: {
                     select: {
                       _count: { select: { instalments: true } },
+                      endorsementId: true,
                       openingBalance: { select: { oldReference: true } },
                       policy: {
                         select: {
@@ -176,9 +179,22 @@ export class GateTransferRepository {
         },
         select: { id: true },
       });
+      const endorsementIds = parts.flatMap(
+        (r) => r.instalment.invoice.endorsementId ?? [],
+      );
+      const numbers = new Map(
+        (endorsementIds.length === 0
+          ? []
+          : await tx.gateChange.findMany({
+              where: { officeEndorsementId: { in: endorsementIds } },
+              select: { officeEndorsementId: true, endorsementNumber: true },
+            })
+        ).map((c) => [c.officeEndorsementId, c.endorsementNumber]),
+      );
       await tx.gateTransferLine.createMany({
         data: parts.map(({ instalment, ...part }) => {
-          const { policy, openingBalance, _count } = instalment.invoice;
+          const { policy, openingBalance, endorsementId, _count } =
+            instalment.invoice;
           const line =
             policy?.officeInsuranceLine ??
             policy?.insuranceLine_managed ??
@@ -193,6 +209,11 @@ export class GateTransferRepository {
             insuranceLineNameEn: line?.nameEn ?? policy?.insuranceLine ?? null,
             instalmentNumber: instalment.sequence,
             instalmentCount: _count.instalments,
+            ofEndorsement: endorsementId !== null,
+            endorsementNumber:
+              endorsementId === null
+                ? null
+                : (numbers.get(endorsementId) ?? null),
             premium: part.premiumPart,
             taxes: part.taxPart,
             fees: part.feesPart,
@@ -426,8 +447,15 @@ export class GateTransferRepository {
       if (count === 0 || answer.kind !== 'DIFFERS') return;
       const paper = await tx.voucher.findUniqueOrThrow({
         where: { id: answer.gateTransfer.officeVoucherId },
-        select: { id: true, insurerId: true, recordedByUserId: true },
+        select: {
+          id: true,
+          insurerId: true,
+          recordedByUserId: true,
+          cancelledOn: true,
+        },
       });
+      // The office cancelled the paper meanwhile: what it paid is owed again, and there is nothing to compare.
+      if (paper.cancelledOn !== null) return;
       await writeDifference(tx, {
         kind: 'INSURER_SAYS_IT_DIFFERS',
         theirAmount: answer.arrivedAmount ?? new Prisma.Decimal(0),

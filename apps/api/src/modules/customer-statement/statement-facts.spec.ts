@@ -15,6 +15,7 @@ const invoice = (over: Partial<InvoiceRow> = {}): InvoiceRow => ({
   id: 'i-1',
   number: null,
   isOpeningBalance: false,
+  isEndorsement: false,
   currency: 'JOD',
   createdAt: at('2026-12-10'),
   policyId: null,

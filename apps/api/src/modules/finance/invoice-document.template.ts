@@ -184,16 +184,16 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
           [
             'عن ماذا',
             endorsedOn
-              ? `ملحق زاد القسط، ساري من ${formatDocumentDate(endorsedOn, 'ar')}`
-              : 'ملحق زاد القسط',
+              ? `ملحق زاد المبلغ، ساري من ${formatDocumentDate(endorsedOn, 'ar')}`
+              : 'ملحق زاد المبلغ',
           ],
         ]
       : [
           [
             'What for',
             endorsedOn
-              ? `Endorsement that raised the premium, effective ${formatDocumentDate(endorsedOn, 'en')}`
-              : 'Endorsement that raised the premium',
+              ? `Endorsement that raised the amount, effective ${formatDocumentDate(endorsedOn, 'en')}`
+              : 'Endorsement that raised the amount',
           ],
         ];
 

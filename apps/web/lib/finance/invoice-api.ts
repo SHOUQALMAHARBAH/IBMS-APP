@@ -341,6 +341,8 @@ export interface EndorsementToInvoice {
   effectiveFrom: string | null;
   appliedOn: string;
   premium: string;
+  /** What it added in all: the premium, and the tax and fees the company stated. */
+  added: string;
   statedByCompany: { taxes: string; fees: string } | null;
   policy: PolicyToInvoice;
 }

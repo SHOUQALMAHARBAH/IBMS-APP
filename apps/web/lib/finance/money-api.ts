@@ -370,6 +370,8 @@ export interface VoucherCancellation {
   id: string;
   voucher: Voucher;
   reason: string;
+  /** The day the insurer says the transfer arrived; null where it said nothing, or where it is no transfer. */
+  insurerConfirmedOn: string | null;
   requestedAt: string;
   requestedByUserId: string;
   requestedByName: string | null;

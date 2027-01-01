@@ -197,6 +197,17 @@ rule is kept, module 17's (`reportDay`). Reading the two together found three de
 the first of the year and its suspension thirty days ago, so the suspension was not of that term. The term begins in the year
 its contracts do (`seed-demo-office-d.ts`).
 
+A fourth independent review, of the two modules together, found six more:
+
+| what | what was done | test |
+|---|---|---|
+| 🔴 a change that added tax or fees and no premium could never be billed, though the company's own book said it was owed | where the company stated the figures they decide, in the list, the act and the database | `module-19-after-issue.e2e-spec.ts`, «adds fees and no premium» |
+| a payment for a change read «instalment 1» like the policy's own, on the customer's statement and on the insurer's screen | each says that it is of a change, with the company's own number for it on the insurer's side | `module-17-statement.e2e-spec.ts`, «told apart» · `module-17-transfer-to-insurer.e2e-spec.ts`, «a payment for a change says so» |
+| whoever approved the cancelling of a transfer was not told that its insurer had confirmed it | he reads it, with its day, above the two answers | the same test |
+| an answer of an insurer that landed after the paper was cancelled opened a difference with nothing to compare | it is recorded and opens none | the same file, «lands after the paper was cancelled» |
+| one thing that could not be received from a company's portal held up all that came after it | each is received on its own | `gate-landing.service.spec.ts` |
+| the refund of a change that was withdrawn kept its customer's file open for good | it is owed to nobody, so it does not count | `module-14-reviewed.e2e-spec.ts`, «his file is not kept open» |
+
 ⚠️ Left as it is, and it is on `main` too: the boards that count by month begin a new month at three in the morning.
 
 ## What was NOT built, and why — 2026-12-31
@@ -227,4 +238,4 @@ posts what waits, so a statement in the morning has little left to post.
 
 ## Questions
 
-[`questions-for-owner-module-14.md`](questions-for-owner-module-14.md) — twenty, each with the default that is built.
+[`questions-for-owner-module-14.md`](questions-for-owner-module-14.md) — twenty-three, each with the default that is built.

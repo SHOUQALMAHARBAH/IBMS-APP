@@ -57,6 +57,8 @@ interface Transfer {
     policyNumber: string | null;
     instalmentNumber: number;
     instalmentCount: number;
+    ofEndorsement: boolean;
+    endorsementNumber: string | null;
     premium: string;
     taxes: string;
     fees: string;
@@ -733,6 +735,94 @@ describe('the office cancels the paper of a transfer (module 14, owner decision 
         atA,
       ),
     ).toBe('GATE_TRANSFER_WAS_CANCELLED');
+  });
+
+  it('🔴 a payment for a change says so, and whoever approves its cancelling reads that it arrived', async () => {
+    const endorsementId = await office.raise(portal.policyId, '100.000');
+    const bill = await office.done<{ id: string }>('/invoices', {
+      policyId: portal.policyId,
+      endorsementId,
+      dueDate: jordanDay(10),
+      taxAmount: '16.000',
+      feesAmount: '2.000',
+    });
+    const [instalment] = await rawPrisma.invoiceInstalment.findMany({
+      where: { invoiceId: bill.id },
+      select: { id: true },
+    });
+    await office.done(`/invoices/${bill.id}/receipt`, {
+      instalmentId: instalment.id,
+      amount: '118.000',
+      method: 'bank_transfer',
+      receivedAt: jordanDay(),
+      reference: `${TAG}-CHANGE-IN`,
+    });
+    await office.done(`/invoices/${bill.id}/reconcile`, {
+      instalmentId: instalment.id,
+    });
+    const paid = transferToday(`${TAG}-CHANGE`);
+    await send([instalment.id], paid);
+    const sent = (await company()).items.find(
+      (t) => t.reference === paid.reference,
+    )!;
+    // «Instalment 1 of 1» is the policy's own too, so the line says which invoice it is of.
+    expect(sent.lines).toMatchObject([
+      { instalmentNumber: 1, ofEndorsement: true, endorsementNumber: null },
+    ]);
+    expect(
+      (await company()).items.find((t) => t.reference === toA.reference)!
+        .lines[0],
+    ).toMatchObject({ ofEndorsement: false });
+
+    await answer(sent.id, { answer: 'ARRIVED', arrivedOn: jordanDay() });
+    const { id } = await rawPrisma.voucher.findFirstOrThrow({
+      where: { organizationId: office.id, reference: paid.reference },
+      select: { id: true },
+    });
+    await office.done(`/trust-account/vouchers/${id}/cancellation`, {
+      reason: 'كُتب هذا السند بالخطأ',
+    });
+    const waiting = await office.read<{
+      items: { id: string; insurerConfirmedOn: string | null }[];
+    }>('/trust-account/voucher-cancellations?state=waiting');
+    expect(waiting.items).toHaveLength(1);
+    expect(waiting.items[0].insurerConfirmedOn).toBe(jordanDay());
+    await office.done(
+      `/trust-account/voucher-cancellations/${waiting.items[0].id}/decision`,
+      { decision: 'REFUSED', decisionReason: 'أكّدت الشركة وصول المبلغ' },
+      office.manager,
+    );
+  });
+
+  it('🔴 an answer that lands after the paper was cancelled opens no difference', async () => {
+    const before = (await differences()).length;
+    const late = transferToday(`${TAG}-LATE`);
+    await send(await instalmentsOf(`${TAG}-AGAIN`), late);
+    const sent = (await company()).items.find(
+      (t) => t.reference === late.reference,
+    )!;
+    await office.cancelPaper(late.reference);
+    // The company pressed while the office cancelled: its answer is written and had not landed.
+    const row = await rawPrisma.gateTransferAnswer.create({
+      data: {
+        officeOrganizationId: office.id,
+        companyOrganizationId: COMPANY_A,
+        gateTransferId: sent.id,
+        kind: 'DIFFERS',
+        arrivedAmount: '1000.000',
+        note: 'وصل أقل من المبلغ المكتوب',
+        answeredByUserId: atA.userId,
+      },
+      select: { id: true },
+    });
+    await office.read('/rfq-gate/transfers');
+    expect(
+      await rawPrisma.gateTransferAnswer.findUniqueOrThrow({
+        where: { id: row.id },
+        select: { landedAt: true },
+      }),
+    ).not.toEqual({ landedAt: null });
+    expect(await differences()).toHaveLength(before);
   });
 
   it('one cancelled before its insurer could read it never reaches it', async () => {
