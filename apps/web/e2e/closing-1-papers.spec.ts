@@ -139,7 +139,7 @@ test('it prints, and the signed copy is filed on the record', async ({
   expect((await download).suggestedFilename()).toContain('نموذج تقييم أثر');
   await panel.getByTestId('paper-signed-save').click();
   await expect(panel.getByTestId('paper-signed-form')).toContainText(
-    'أرفق النسخة الموقَّعة',
+    'أدخل النسخة الموقَّعة',
   );
   await panel.locator('input[type="file"]').setInputFiles(PDF);
   await panel.getByTestId('paper-signed-save').click();

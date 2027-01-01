@@ -1,0 +1,545 @@
+# Closing stage 1, part 3 — every step, exception, indicator and «يجب», one row each (2027-01-02)
+
+The ten procedures, the four standards and the workbook of registers in `docs/standards/`, 425 rows. «كان» was
+measured on `73ccb967` before anything was built; «الآن» is this branch, with the screen, the routes and the test.
+Where a paper and a decision differ, the law and the later decision win: `docs/closing-1-differences.md`.
+
+| الحال | كان | الآن |
+|---|---|---|
+| منفَّذ | 141 | 157 |
+| منفَّذ بطريقة أخرى | 108 | 110 |
+| منفَّذ جزئياً | 0 | 6 |
+| غير منفَّذ | 150 | 126 |
+| تجاوزه قرار أو قانون | 5 | 5 |
+| خارج نطاق أيّ نظام | 20 | 20 |
+| سؤال لصاحبة النظام | 1 | 1 |
+
+## PRIV-SOP-01
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| step 1 | تحديد الحد الأدنى من حقول البيانات اللازمة للمنتج المطلوب بالرجوع لقائمة الحقول المعتمدة لكل منتج. | غير منفَّذ | منفَّذ جزئياً | the fields asked for an insurance are the boxes of the office form chosen for it: /insurance-applications, «+ طلب تأمين» (GET /application-forms/choices); setting them per product is /settings/forms (task S) — closing-1-forms.e2e-spec.ts; closing-1-applications.spec.ts |
+| step 2 | تقديم إشعار الخصوصية للعميل | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /privacy-notices; POST /privacy-notices, GET /privacy-notices/current; api/test/privacy-notice.e2e-spec.ts; components/pdpl/PrivacyNoticeDisplay.tsx |
+| step 3 | تحديد الأساس القانوني المطبّق (ضرورة تعاقدية أو موافقة) | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:8650 RopaEntry (no legal-basis column); dpia-official-form.config.ts:80 asks it as text; cross-border-transfer.config.ts:39 |
+| step 4 | عرض مربع اختيار منفصل غير محدد مسبقاً مع نص واضح. | منفَّذ | منفَّذ | /leads, /customers/[id], /consent; POST /consent-records; web/e2e/consent.spec.ts, api/test/consent-record.e2e-spec.ts |
+| step 5 | استلام النموذج والتحقق من اكتمال الحقول الإلزامية فقط | منفَّذ | منفَّذ | /insurance-applications/forms/[id]: saving is always allowed, finishing is refused while a required box is empty and «الناقص» names each by section (POST /application-forms/:id/complete) — closing-1-forms.e2e-spec.ts; closing-1-applications.spec.ts |
+| step 6 | إدخال البيانات في نظام إدارة العملاء (CRM) خلال نفس يوم العمل. | غير منفَّذ | غير منفَّذ | nearby: Customer.createdAt / Lead.createdAt only |
+| step 7 | تسجيل واقعة الموافقة (إن وُجدت) في سجل الموافقات خلال يومي عمل | منفَّذ | منفَّذ | /consent, /customers/[id]; POST /consent-records; api/test/consent-record.e2e-spec.ts, web/e2e/consent.spec.ts |
+| step 8 | مراجعة عيّنة أسبوعية من النماذج (لا تقل عن 5 نماذج) | غير منفَّذ | منفَّذ | /privacy-rounds?tab=samples; GET/POST /privacy-rounds/samples, POST /privacy-rounds/samples/items/:id/check — closing-1-rounds.e2e-spec.ts; closing-1-rounds.spec.ts |
+| step 9a | التحقق الدوري من أن قنوات الجمع الرقمية مشفّرة (TLS 1.2 فأعلى) | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | common/security-headers.middleware.ts (refuses plain HTTP in production, HSTS); main.ts:50-60 (database TLS); security-headers.middleware.spec.ts |
+| step 9b | النماذج الإلكترونية تُنشئ قيود الموافقة تلقائياً | منفَّذ | منفَّذ | /leads; POST /leads; api/test/lead.e2e-spec.ts |
+| step 10 | أرشفة النموذج الورقي الأصلي (إن وُجد) في خزانة مقفلة | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| exception 1 | عند الشك في كفاية أو ضرورة أحد الحقول لمنتج جديد لم تُعتمد له قائمة حقول بعد، يُصعَّد الأمر لمسؤول حماية البيانات | غير منفَّذ | غير منفَّذ | nearby: dpia-screening.controller.ts:18 POST /dpia-screenings (free text subject) |
+| exception 2 | يُستكمل الطلب بالحقول الإلزامية فقط دون الضغط على العميل أو تأخير الخدمة. | منفَّذ | منفَّذ | /leads, /consent; POST /leads; api/test/lead.e2e-spec.ts |
+| exception 3 | يُطبَّق البند 6.3 من معيار تصنيف البيانات فور الاستلام، وليس لاحقاً. | منفَّذ | منفَّذ | /customers/[id] (disability), /claims/[id]; POST /papers; modules/security/encrypted-fields.inventory.spec.ts, api/test/module-3-disability.e2e-spec.ts, papers.e2e-spec.ts |
+| indicator 1 | نسبة النماذج المكتملة المتضمنة إشعار خصوصية | غير منفَّذ | منفَّذ جزئياً | /privacy-rounds?tab=samples, share of checked forms without a fault over 12 months; a missing notice and excess data are one figure — closing-1-rounds.e2e-spec.ts; closing-1-rounds.spec.ts |
+| indicator 2 | نسبة حالات جمع بيانات زائدة المكتشفة في المراجعة العيّنية | غير منفَّذ | منفَّذ جزئياً | /privacy-rounds?tab=samples, number of forms with a fault over 12 months; the fault is written in words, not by kind — closing-1-rounds.e2e-spec.ts; closing-1-rounds.spec.ts |
+
+## PRIV-SOP-02
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| step 1 | تحديد تصنيف مجموعة البيانات الجديدة | منفَّذ | منفَّذ | /information-assets; POST/PATCH /information-assets; api/test/information-asset.e2e-spec.ts |
+| step 2 | تفعيل التشفير أثناء التخزين (Encryption at Rest) لأي مجموعة بيانات سرية أو أعلى | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | modules/security/encrypted-fields.ts, encryption.service.ts; /settings/security (keys); encrypted-fields.inventory.spec.ts, encryption.service.spec.ts |
+| step 3 | إنشاء أدوار وصول مبنية على الوظيفة (RBAC) بدلاً من منح صلاحيات فردية مباشرة. | منفَّذ | منفَّذ | /settings/roles; POST /rbac/roles; api/test/role-crud.e2e-spec.ts, rbac.e2e-spec.ts |
+| step 4 | تزويد تقنية المعلومات بقائمة الموظفين الذين يحتاجون فعلياً للوصول، مع تحديد مستوى الصلاحية | غير منفَّذ | منفَّذ | /access-requests; POST /access-requests — closing-1-access.e2e-spec.ts; closing-1-rounds.spec.ts |
+| step 5 | منح الصلاحيات وفق الطلب، مع تسجيل تاريخ المنح والمانح. | منفَّذ | منفَّذ | /settings/users; POST /admin/users, POST /admin/users/:id/roles, /roles/revoke; api/test/user-admin.e2e-spec.ts |
+| step 6a | مراجعة صلاحيات الوصول لكل نظام يحتوي بيانات سرية أو أعلى كل ثلاثة أشهر | منفَّذ | منفَّذ | /access-recertification; POST /access-recertification/cycles, GET items, POST items/:id/decision; modules/rbac/services/access-recertification.service.spec.ts |
+| step 6b | وإلغاء الصلاحيات غير المستخدمة. | غير منفَّذ | غير منفَّذ | nearby: access-recertification.service.ts:400 decide() revokes what the reviewer says; GET /admin/users returns lastLoginAt and no screen draws it |
+| step 7 | تطبيق إخفاء البيانات أو استخدام بيانات اصطناعية بدلاً من نسخ البيانات الحية. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | apps/api/scripts (demo seed, invented people); modules/security/synthetic-data.util.ts + its spec |
+| step 8a | التحقق دورياً (شهرياً) من أن خزانات الملفات السرية والسرية للغاية مقفلة | غير منفَّذ | منفَّذ | /privacy-rounds; GET/POST /privacy-rounds kind CABINET_INSPECTION, per office branch — closing-1-rounds.e2e-spec.ts; closing-1-rounds.spec.ts |
+| step 8b | وأن الوصول مقتصر على الموظفين المخوّلين. | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| step 9 | تحديث سجل جرد البيانات عند إضافة أي نظام أو موقع تخزين جديد. | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:7646 InformationAsset (/information-assets: name, type, owner, classification); schema.prisma:8650 RopaEntry (/ropa-entries: activity, categories, purpose, recipients, period) |
+| exception 1 | يجب اعتماده من مسؤول حماية البيانات قبل التنفيذ. | غير منفَّذ | منفَّذ جزئياً | /access-requests; POST /access-requests/:id/grant; answered by whoever manages the users, not by the DPO — closing-1-access.e2e-spec.ts; closing-1-rounds.spec.ts |
+| exception 2 | يُوثَّق ذلك كمخاطرة مقبولة مؤقتاً مع خطة معالجة زمنية | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:7595 RiskRegisterItem (type, description, mitigation, open/closed); POST /risk-register (risk-register.controller.ts:17) |
+| indicator 1 | نسبة أنظمة التخزين السرية/السرية للغاية المطبَّق عليها التشفير المطلوب | غير منفَّذ | غير منفَّذ | nearby: encrypted-fields.inventory.spec.ts (a build test); /settings/security (keys) |
+| indicator 2 | نسبة الصلاحيات غير المستخدمة الملغاة خلال المراجعة الدورية | غير منفَّذ | غير منفَّذ | nearby: none (depends on step 6b) |
+
+## PRIV-SOP-03
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| step 1 | إبلاغ تقنية المعلومات ومدير الدائرة المعنية فور تأكيد تاريخ بدء عمل موظف جديد. | غير منفَّذ | منفَّذ | /access-requests; GET /access-requests/staff-changes; bell staff_access_to_set (the department manager is told nothing by himself) — closing-1-access.e2e-spec.ts; closing-1-rounds.spec.ts |
+| step 2 | تحديد الأنظمة ومستوى الصلاحية (قراءة/تعديل) اللازمة فعلياً لدور الموظف الجديد. | غير منفَّذ | منفَّذ | /access-requests; POST /access-requests — closing-1-access.e2e-spec.ts; closing-1-rounds.spec.ts |
+| step 3 | منح الصلاحيات المطلوبة فقط، دون نسخ صلاحيات موظف آخر تلقائياً دون تحقق. | منفَّذ | منفَّذ | /settings/users; POST /admin/users, POST /admin/users/:id/roles, /roles/revoke; api/test/user-admin.e2e-spec.ts |
+| step 4 | إبلاغ تقنية المعلومات فوراً عند نقل موظف لدور مختلف | غير منفَّذ | منفَّذ | /access-requests; GET /access-requests/staff-changes, moved — closing-1-access.e2e-spec.ts; closing-1-rounds.spec.ts |
+| step 5 | تعديل الصلاحيات لتعكس الدور الجديد فقط، وإلغاء أي صلاحية لم تعد لازمة للدور السابق. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /settings/users; POST /admin/users, POST /admin/users/:id/roles, /roles/revoke; api/test/user-admin.e2e-spec.ts |
+| step 6 | إبلاغ تقنية المعلومات فوراً (في نفس يوم الإخطار) عند انتهاء خدمة أي موظف. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /employees; POST /employees/:id/terminate, PATCH /employees/:id/deprovisioning-checklist; api/test/employee.e2e-spec.ts, module-16.e2e-spec.ts; home row employee_awaiting_deprovisioning |
+| step 7 | إلغاء جميع صلاحيات الموظف المغادر خلال ساعات العمل نفسها | منفَّذ | منفَّذ | /employees; POST /employees/:id/terminate, PATCH /employees/:id/deprovisioning-checklist; api/test/employee.e2e-spec.ts, module-16.e2e-spec.ts; POST /employees/:id/leaving/hand-over |
+| step 8 | إجراء مراجعة ربع سنوية شاملة لصلاحيات الوصول | منفَّذ | منفَّذ | /access-recertification; POST /access-recertification/cycles, GET items, POST items/:id/decision; modules/rbac/services/access-recertification.service.spec.ts |
+| step 9 | تأكيد استمرار الحاجة لكل صلاحية ضمن دائرته أثناء المراجعة ربع السنوية. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /access-recertification; POST /access-recertification/cycles, GET items, POST items/:id/decision; modules/rbac/services/access-recertification.service.spec.ts |
+| step 10 | مراجعة ملخص نتائج المراجعة ربع السنوية والتحقق من إغلاق أي ملاحظات. | غير منفَّذ | منفَّذ | /access-recertification?tab=cycles; POST /access-recertification/cycles/:id/close — closing-1-access.e2e-spec.ts; closing-1-rounds.spec.ts |
+| exception 1 | تُلغى الصلاحيات فوراً وقبل إبلاغ الموظف بالقرار | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /settings/users; POST /admin/users/:id/deactivate; api/test/user-admin.e2e-spec.ts |
+| exception 2 | يجب أن يتضمن تاريخ انتهاء صلاحية تلقائي لا يتجاوز 90 يوماً. | غير منفَّذ | منفَّذ | /access-requests; POST /temporary-permissions (limit 90 days in code and the office row, whichever is shorter) — closing-1-access.e2e-spec.ts; closing-1-rounds.spec.ts |
+| indicator 1 | نسبة إلغاء صلاحيات الموظفين المغادرين في نفس يوم انتهاء الخدمة | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /sla-dashboard; GET /sla-dashboard/summary; api/test/sla-dashboard.e2e-spec.ts |
+| indicator 2 | عدد الصلاحيات الزائدة المكتشفة خلال المراجعة ربع السنوية | غير منفَّذ | منفَّذ | /access-recertification?tab=cycles; GET /access-recertification/cycles takenFrom and changedFor — closing-1-access.e2e-spec.ts; closing-1-rounds.spec.ts |
+
+## PRIV-SOP-04
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| step 1 | تحديد ما إذا كانت الموافقة هي الأساس القانوني المطبّق لنشاط المعالجة المعني. | غير منفَّذ | غير منفَّذ | nearby: consent.controller.ts:40 (purpose is chosen, not the basis); schema.prisma:8650 RopaEntry |
+| step 2 | عرض نص الموافقة المعتمد (غير مجمَّع مع بنود أخرى) | منفَّذ | منفَّذ | /consent, /customers/[id]; POST /consent-records; api/test/consent-record.e2e-spec.ts, web/e2e/consent.spec.ts; /consent-text; GET/POST /consent-text; api/test/consent-text.e2e-spec.ts |
+| step 3 | التقاط الموافقة من خلال إجراء إيجابي (توقيع، مربع اختيار غير محدد مسبقاً، أو تأكيد شفهي مسجَّل). | منفَّذ | منفَّذ | /consent, /customers/[id]; POST /consent-records; api/test/consent-record.e2e-spec.ts, web/e2e/consent.spec.ts |
+| step 3, recorded call | أو تأكيد شفهي مسجَّل | تجاوزه قرار أو قانون | تجاوزه قرار أو قانون | decision 189 ruling 2; /consent (channel PHONE) |
+| step 4 | تسجيل واقعة الموافقة في سجل الموافقات خلال يومي عمل، مبيّناً التاريخ والقناة والغرض ونص الإصدار المعروض. | منفَّذ | منفَّذ | /consent, /customers/[id]; POST /consent-records; api/test/consent-record.e2e-spec.ts, web/e2e/consent.spec.ts |
+| step 5 | التحقق من سجل الموافقات قبل إدراج أي عميل في حملة تواصل تسويقي جديدة. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /communications; POST /communications, GET /communications/consent-status; api/test/communication.e2e-spec.ts |
+| step 6 | استقبال طلب سحب الموافقة عبر أي قناة (هاتف، بريد إلكتروني، فرع) وتسجيله فوراً. | منفَّذ | منفَّذ | /consent; POST /consent-records/:id/request-withdrawal + /confirm-withdrawal; api/test/consent-record.e2e-spec.ts; /dsr type CONSENT_WITHDRAWAL |
+| step 7 | تحديد نطاق السحب (كلي أو لغرض محدد كالتسويق فقط). | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /consent; POST /consent-records/:id/request-withdrawal + /confirm-withdrawal; api/test/consent-record.e2e-spec.ts; POST /dsr/:id/consents/:consentId/withdraw |
+| step 8 | تحديث سجل الموافقات لتعكس حالة السحب خلال يومي عمل من استلام الطلب. | منفَّذ | منفَّذ | /consent; POST /consent-records/:id/request-withdrawal + /confirm-withdrawal; api/test/consent-record.e2e-spec.ts |
+| step 9 | تعطيل العميل تلقائياً من أي قائمة تواصل تسويقي مرتبطة بالغرض المسحوب. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /communications; POST /communications, GET /communications/consent-status; api/test/communication.e2e-spec.ts |
+| step 10 | إبلاغ العميل بتأكيد تنفيذ السحب، وتوضيح أن ذلك لا يؤثر على وثيقته التأمينية السارية. | غير منفَّذ | غير منفَّذ | nearby: consent.service.ts:286 confirmWithdrawal (sends nothing); CustomerMessageService.deliver used by statement, mandate and policy-end only (email-templates.ts:108-118) |
+| exception 1 | يُفترض السحب الكامل لكل الموافقات غير التعاقدية إلى حين توضيح العميل خلاف ذلك. | غير منفَّذ | غير منفَّذ | nearby: dsr.controller.ts:124 POST /dsr/:id/consents/:consentId/withdraw (one at a time; /dsr/[id] lists all that stand) |
+| exception 2 | آلية إلغاء الاشتراك في رسالة تسويقية إلكترونية تُعالَج آلياً | غير منفَّذ | غير منفَّذ | nearby: modules/email/email-templates.ts:108-118 (no marketing template, no unsubscribe link); module 4’s /customer-page |
+| indicator 1 | نسبة وقائع الموافقة المسجَّلة في سجل الموافقات خلال المهلة المحددة (يومي عمل) | غير منفَّذ | غير منفَّذ | nearby: consent.service.ts:179 |
+| indicator 2 | نسبة طلبات سحب الموافقة المنفَّذة خلال يومي عمل | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /sla-dashboard; GET /sla-dashboard/summary; api/test/sla-dashboard.e2e-spec.ts |
+| indicator 3 | عدد حملات التسويق المُطلقة دون التحقق المسبق من سجل الموافقات | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /communications; POST /communications, GET /communications/consent-status; api/test/communication.e2e-spec.ts |
+
+## PRIV-SOP-05
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| step 1 | تسجيل الطلب في سجل طلبات أصحاب البيانات في نفس يوم استلامه، بصرف النظر عن القناة. | منفَّذ | منفَّذ | /dsr, /dsr/[id]; POST /dsr; api/test/dsr.e2e-spec.ts |
+| scope | العملاء، حاملو الوثائق، المستفيدون، الموظفون الحاليون والسابقون. | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:8049 DataSubjectRequest (customerId or insuredPersonId only; the screen picks customers) |
+| step 2 | إحالة الطلب لمسؤول حماية البيانات فوراً (في نفس يوم العمل). | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /dpo-workspace, home row dsr_open; GET /dpo-workspace/summary; api/test/dpo-workspace.e2e-spec.ts |
+| step 3 | التحقق من هوية مقدّم الطلب بوسيلة تتناسب مع حساسية البيانات المطلوبة. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /dsr/[id]; POST /dsr/:id/verify-identity; api/test/dsr.e2e-spec.ts |
+| step 4 | تصنيف نوع الطلب (اطلاع/تصحيح/حذف/اعتراض) وتحديد المهلة الزمنية المطبّقة | منفَّذ | منفَّذ | /dsr, /dsr/[id]; POST /dsr; api/test/dsr.e2e-spec.ts |
+| step 5 | التحقق من جدول الاحتفاظ بالبيانات وأي تجميد قانوني قبل المتابعة. | منفَّذ | منفَّذ | /dsr/[id], /retention-disposal; GET /dsr/:id/handling, POST /dsr/:id/fulfil; api/test/module-11-rights.e2e-spec.ts, module-11-erasure.e2e-spec.ts |
+| step 6 | تزويد مسؤول حماية البيانات بالبيانات أو تنفيذ التصحيح/الحذف المطلوب ضمن نظامه خلال 5 أيام عمل من الطلب. | غير منفَّذ | غير منفَّذ | nearby: dsr-handling.service.ts + customer-copy.config.ts (the copy is built by the system); dsr.controller.ts:149 POST /dsr/:id/assign (one handler, no due day) |
+| step 7 | التحقق من تنفيذ الطلب في جميع الأنظمة ذات العلاقة (وليس نظاماً واحداً فقط). | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /dsr/[id]; GET /dsr/:id/handling; api/test/module-11-rights.e2e-spec.ts |
+| step 8 | إعداد الرد على صاحب البيانات، موضحاً ما تم تنفيذه أو أسباب أي تقييد أو رفض جزئي. | غير منفَّذ | غير منفَّذ | nearby: schema.prisma DataSubjectRequestOutcome.reason (kept inside the office); GET /dsr/:id/copy for a copy request (dsr.controller.ts:114) |
+| step 9a | إرسال الرد لصاحب البيانات | غير منفَّذ | غير منفَّذ | nearby: dsr.service.ts:579 assertCopyHandedOver (how a COPY was handed over, decision 242/7); dsr.service.ts:810 close |
+| step 9b | ضمن المهلة الزمنية المعتمدة (15 يوم عمل للاطلاع/الحذف، 10 أيام للتصحيح/الاعتراض). | منفَّذ | منفَّذ | /dsr, /dsr/[id]; POST /dsr; api/test/dsr.e2e-spec.ts; /sla-policies |
+| step 10 | إغلاق القيد في سجل طلبات أصحاب البيانات مع توثيق تاريخ الإغلاق ونتيجة الطلب. | منفَّذ | منفَّذ | /dsr/[id]; POST /dsr/:id/close; api/test/dsr.e2e-spec.ts |
+| exception 1a | يمكن تمديد مهلتها مرة واحدة لمدة 15 يوماً إضافية | منفَّذ | منفَّذ | /dsr/[id]; POST /dsr/:id/apply-extension; api/test/dsr.e2e-spec.ts |
+| exception 1b | شريطة إبلاغ صاحب البيانات كتابياً بالتمديد وسببه قبل انتهاء المهلة الأصلية. | غير منفَّذ | غير منفَّذ | nearby: dsr.service.ts:342 applyExtension (stores the reason; asks for and sends no notice) |
+| exception 2 | يُستشار المستشار القانوني قبل الرد النهائي على صاحب البيانات. | غير منفَّذ | غير منفَّذ | nearby: /retention-disposal legal holds (legal-hold.controller.ts:15); the consultation itself is outside |
+| exception 3 | تتطلب إثبات تفويض رسمي موثّق قبل المتابعة. | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:8049 DataSubjectRequest.requestText (free text); dsr.controller.ts:134 verify-identity |
+| indicator 1 | نسبة الطلبات المنجزة ضمن المهلة الزمنية المعيارية | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /sla-dashboard, /dashboards/compliance; GET /sla-dashboard/summary; api/test/sla-dashboard.e2e-spec.ts |
+| indicator 2 | متوسط زمن الاستجابة من تاريخ الاستلام حتى الإحالة لمسؤول حماية البيانات | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:8049 receivedAt, dpoHandlerUserId (no day of referral) |
+
+## PRIV-STD-01
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| 5 DPO a | يعتمد تحديد الأساس القانوني لأي نشاط معالجة جديد | غير منفَّذ | غير منفَّذ | nearby: ropa-entry.controller.ts:20 POST /ropa-entries; schema.prisma:8650 |
+| 5 DPO b | يحتفظ بسجل الموافقات وسجل طلبات أصحاب البيانات. | منفَّذ | منفَّذ | /consent, /dsr; GET /consent-records, GET /dsr; consent-record.e2e-spec.ts, dsr.e2e-spec.ts |
+| 5 managers | يصعّدون طلبات أصحاب البيانات ومخاوف الخصوصية إلى مسؤول حماية البيانات دون تأخير. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /dpo-workspace; GET /dpo-workspace/summary; dpo-workspace.e2e-spec.ts |
+| 5 employees | إحالته إلى مسؤول حماية البيانات خلال يوم عمل واحد | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /dsr, /dpo-workspace; POST /dsr; dsr.e2e-spec.ts |
+| 6.1 lead | يجب على الدائرة المعنية تأكيد وتوثيق الأساس القانوني المطبّق. | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:8650 RopaEntry (purpose, no basis); dpia-official-form.config.ts:80 |
+| 6.1 contract | المعالجة اللازمة لتسعير أو إصدار أو خدمة وثيقة تأمين أو تسوية مطالبة بموجبها. | غير منفَّذ | غير منفَّذ | nearby: as 6.1 lead |
+| 6.1 consent | المعالجة لأغراض غير لازمة بشكل مباشر للعقد | منفَّذ | منفَّذ | /consent, /customers/[id]; POST /consent-records; api/test/consent-record.e2e-spec.ts, web/e2e/consent.spec.ts |
+| 6.1 legal | المعالجة اللازمة للامتثال لمتطلبات التأمين ومكافحة غسل الأموال والضرائب والاحتفاظ بالسجلات | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /retention-disposal; GET /retention-schedule (legalBasis per category); api/test/retention-disposal.e2e-spec.ts |
+| 6.2 minimisation | جمع حقول البيانات اللازمة فعلياً فقط للمنتج التأميني المحدد قيد التنفيذ | غير منفَّذ | منفَّذ جزئياً | same as SOP-01 step 1: only the boxes of the form chosen for that insurance and kind are asked — closing-1-forms.e2e-spec.ts; closing-1-applications.spec.ts |
+| 6.2 purpose | الحصول على موافقة جديدة قبل إعادة استخدامها لغرض آخر. | منفَّذ | منفَّذ | /consent, /customers/[id]; POST /consent-records; api/test/consent-record.e2e-spec.ts, web/e2e/consent.spec.ts |
+| 6.2 accuracy | تصحيح فوري للبيانات غير الدقيقة عند الطلب أو عند اكتشافها أثناء الخدمة الاعتيادية. | منفَّذ | منفَّذ | /customers/[id]; PATCH /customers/:id, PATCH /customers/:id/identifiers; api/test/customer-identifier-correction.e2e-spec.ts |
+| 6.2 retention | تطبيق فترات الاحتفاظ المحددة في معيار الحفظ والإتلاف الآمن | منفَّذ | منفَّذ | /retention-disposal; GET /retention-schedule, /disposal-batches; retention-disposal.e2e-spec.ts, module-11-erasure.e2e-spec.ts |
+| 6.2 security | تطبيق ضوابط التعامل المحددة في معيار تصنيف البيانات والتعامل معها | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | see the STD2 §6.3 rows |
+| 6.3 a | يجب التقاط الموافقة من خلال إجراء إيجابي واضح | منفَّذ | منفَّذ | /consent, /customers/[id]; POST /consent-records; api/test/consent-record.e2e-spec.ts, web/e2e/consent.spec.ts |
+| 6.3 b | يجب أن يوضح نص الموافقة، بلغة واضحة، الغرض من المعالجة، وفئات البيانات المعنية، وأي طرف ثالث | منفَّذ | منفَّذ | /consent-text; GET/POST /consent-text; api/test/consent-text.e2e-spec.ts |
+| 6.3 c | يجب تسجيل كل واقعة موافقة في سجل الموافقات (انظر البند 9) مع بيان التاريخ والقناة والغرض وإصدار الإشعار المعروض. | منفَّذ | منفَّذ | /consent, /customers/[id]; POST /consent-records; api/test/consent-record.e2e-spec.ts, web/e2e/consent.spec.ts |
+| 6.3 d | يجب أن يكون سحب الموافقة بنفس سهولة إعطائها | منفَّذ | منفَّذ | /consent; POST /consent-records/:id/request-withdrawal + /confirm-withdrawal; api/test/consent-record.e2e-spec.ts |
+| 6.3 e | لا يُسمح بتجميع الموافقات | منفَّذ | منفَّذ | /consent, /customers/[id]; POST /consent-records; api/test/consent-record.e2e-spec.ts, web/e2e/consent.spec.ts |
+| 6.4 a | تُسجَّل جميع الطلبات في سجل طلبات أصحاب البيانات بصرف النظر عن القناة (الفرع، الهاتف، البريد الإلكتروني، أو الخطاب المكتوب). | منفَّذ | منفَّذ | /dsr, /dsr/[id]; POST /dsr; api/test/dsr.e2e-spec.ts |
+| 6.4 b | يجب التحقق من الهوية بوسيلة تتناسب مع حساسية البيانات المطلوبة قبل تنفيذ أي طلب. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /dsr/[id]; POST /dsr/:id/verify-identity; dsr.e2e-spec.ts |
+| 6.4 c | يجب تصعيدها إلى مسؤول حماية البيانات في نفس يوم العمل. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /dpo-workspace; dpo-workspace.e2e-spec.ts |
+| 6.4 access | خلال 15 يوم عمل من التحقق من الهوية | منفَّذ | منفَّذ | /dsr/[id]; GET /dsr/:id/copy, POST /dsr/:id/apply-extension; module-11-rights.e2e-spec.ts |
+| 6.4 access notice | مع إبلاغ صاحب البيانات بالسبب. | غير منفَّذ | غير منفَّذ | nearby: dsr.service.ts:342 applyExtension |
+| 6.4 correction a | خلال 10 أيام عمل | منفَّذ | منفَّذ | /dsr, /dsr/[id]; POST /dsr; api/test/dsr.e2e-spec.ts; PATCH /customers/:id/identifiers |
+| 6.4 correction b | تحديث الأنظمة المصدرية وإبلاغ أي معالج يحتفظ بنفس السجل. | غير منفَّذ | غير منفَّذ | nearby: /vendors (vendor.controller.ts:31), /data-transfers; dsr-handling.service.ts |
+| 6.4 erasure a | خلال 15 يوم عمل، مع مراعاة استثناءات الاحتفاظ القانونية | منفَّذ | منفَّذ | /dsr/[id]; POST /dsr/:id/fulfil; module-11-rights.e2e-spec.ts, module-11-erasure.e2e-spec.ts |
+| 6.4 erasure b | يُبلَّغ صاحب البيانات بالمدة المتبقية وأساسها القانوني. | سؤال لصاحبة النظام | سؤال لصاحبة النظام | /dsr/[id]; GET /dsr/:id/handling; module-11-rights.e2e-spec.ts |
+| 6.4 objection | يُقيّم من قبل مسؤول حماية البيانات؛ يُؤخذ به ما لم يوجد مسوّغ مشروع أو قانوني راجح لاستمرار المعالجة. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /dsr, /dsr/[id]; POST /dsr; api/test/dsr.e2e-spec.ts |
+| 6.4 withdrawal | لا يؤثر على مشروعية المعالجة التي تمت قبل السحب. | منفَّذ | منفَّذ | /consent; POST /consent-records/:id/request-withdrawal + /confirm-withdrawal; api/test/consent-record.e2e-spec.ts |
+| 6.5 lead | يجب أن تتضمن كل نقطة جمع بيانات (نموذج طلب ورقي، نموذج رقمي، نص مكالمة هاتفية) إشعار خصوصية أو إشارة إليه | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /privacy-notices; POST /privacy-notices, GET /privacy-notices/current; api/test/privacy-notice.e2e-spec.ts |
+| 6.5 identity | هوية الشركة وكيفية التواصل مع مسؤول حماية البيانات. | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:8629 PrivacyNotice (textAr, textEn); privacy-notice.controller.ts:33,60 |
+| 6.5 purposes | الغرض (الأغراض) من المعالجة والأساس القانوني المعتمد. | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:8629 PrivacyNotice (textAr, textEn); privacy-notice.controller.ts:33,60 |
+| 6.5 recipients | فئات الجهات المستلمة التي قد تُشارَك معها البيانات | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:8629 PrivacyNotice (textAr, textEn); privacy-notice.controller.ts:33,60 |
+| 6.5 retention | فترة الاحتفاظ المطبّقة أو المعايير المستخدمة لتحديدها. | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:8629 PrivacyNotice (textAr, textEn); privacy-notice.controller.ts:33,60 |
+| 6.5 rights | كيفية ممارسة صاحب البيانات لحقوقه بموجب البند 6.4 من هذا المعيار. | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:8629 PrivacyNotice (textAr, textEn); privacy-notice.controller.ts:33,60 |
+| 6.6 lead | يجب على الدائرة الراعية تعبئة نموذج تقييم أثر حماية البيانات المبسّط (الحزمة 4) وتقديمه لمسؤول حماية البيانات للاعتماد. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /dpia-screenings; POST /dpia-screenings, /:id/review, /:id/escalate; api/test/dpia-screening.e2e-spec.ts |
+| 6.6 full | لا يُشترط إجراء تقييم أثر كامل إلا في حال أشار الفرز | منفَّذ | منفَّذ | /dpia-screenings; POST /dpia-screenings, /:id/review, /:id/escalate; api/test/dpia-screening.e2e-spec.ts; /dpia-assessments; module-11-dpia.e2e-spec.ts |
+| 6.6 a | يراجع مسؤول حماية البيانات النموذج المبسّط خلال 5 أيام عمل ويقرر إما الاعتماد أو طلب تعديلات أو التصعيد لتقييم أثر كامل. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /dpia-screenings; POST /dpia-screenings, /:id/review, /:id/escalate; api/test/dpia-screening.e2e-spec.ts |
+| 6.6 b | لا يجوز إطلاق أي نشاط معالجة جديد يتضمن بيانات شخصية حساسة دون اعتماد مسؤول حماية البيانات. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /dpia-screenings; POST /dpia-screenings, /:id/review, /:id/escalate; api/test/dpia-screening.e2e-spec.ts |
+| 6.7 a | شريطة عدم وجود تعارض مصالح جوهري مع أمن المعلومات أو عمليات تقنية المعلومات. | منفَّذ | منفَّذ | /office-staff, /regulatory-compliance; POST /data-protection-officers; api/test/module-16.e2e-spec.ts |
+| 6.7 b | يرفع مسؤول حماية البيانات تقرير حالة الامتثال للخصوصية إلى المدير العام / مجلس الإدارة مرتين سنوياً على الأقل | غير منفَّذ | غير منفَّذ | nearby: dpo-workspace.controller.ts:19 GET /dpo-workspace/summary; compliance-dashboard.config.ts (/dashboards/compliance); /regulator-returns is for the Central Bank |
+| 6.7 c | أي اشتباه بخرق للبيانات الشخصية يجب تصعيده فوراً وفق إجراء الاستجابة للحوادث | منفَّذ | منفَّذ | /incidents; POST /incidents; api/test/incident.e2e-spec.ts, module-11-breach.e2e-spec.ts |
+| 6.8 joint | كل حامل وثيقة مسمّى يُعد صاحب بيانات مستقلاً له حقوق مستقلة. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /dsr, /dsr/[id]; POST /dsr; api/test/dsr.e2e-spec.ts |
+| 6.8 minors | يمارس الوالد أو الوصي القانوني حقوق صاحب البيانات نيابة عن القاصر حتى بلوغه سن الرشد. | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:8049 DataSubjectRequest.insuredPersonId |
+| 6.8 deceased | يجب استشارة مسؤول حماية البيانات عند تقديم مستفيد أو ممثل تركة لطلب متعلق بالبيانات. | غير منفَّذ | غير منفَّذ | nearby: as SOP5 exception 3 |
+| 6.8 beneficiary | تخضع لنفس قواعد التصنيف والتعامل المطبقة على بيانات حامل الوثيقة | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /policies/[id]; api/test/policy-issuance-rules.e2e-spec.ts; schema.prisma:14573 PolicyParty |
+| summary: unsure of the basis | استشارة مسؤول حماية البيانات لما عدا ذلك. | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| summary: marketing stops | إيقاف التواصل التسويقي فوراً | منفَّذ | منفَّذ | /communications; POST /communications, GET /communications/consent-status; api/test/communication.e2e-spec.ts |
+| 10 indicator 1 | نسبة طلبات أصحاب البيانات المنجزة ضمن المهلة المعيارية | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /sla-dashboard; GET /sla-dashboard/summary; sla-dashboard.e2e-spec.ts |
+| 10 indicator 2 | عدد إشعارات الخصوصية المراجعة والمحدّثة | غير منفَّذ | منفَّذ بطريقة أخرى | /privacy-rounds; GET/POST /privacy-rounds kind NOTICES_REVIEW (the yearly review and its result; not one row per notice) — closing-1-rounds.e2e-spec.ts; closing-1-rounds.spec.ts |
+| 10 indicator 3 | عدد أنشطة المعالجة الجديدة التي أُطلقت دون تعبئة نموذج تقييم الأثر المبسّط | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:8650 RopaEntry and 8601 DpiaScreening, not tied to each other |
+| 11 a | يجب مراجعة هذا المعيار سنوياً على الأقل من قبل مسؤول حماية البيانات واعتماده من المدير العام / مجلس الإدارة | غير منفَّذ | منفَّذ | /privacy-rounds; GET/POST /privacy-rounds kind STANDARDS_REVIEW — closing-1-rounds.e2e-spec.ts; closing-1-rounds.spec.ts |
+| 11 b | يجب على جميع الموظفين المتعاملين مع بيانات شخصية الإقرار بهذا المعيار عند التعيين وبعد كل مراجعة جوهرية له. | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:2002 Employee.confidentialityAgreementSignedAt; schema.prisma:14778 EmployeeYearlyDeclaration (art. 22/و only); /training |
+| 11 c | تُعالج المخالفات بموجب البند 16 من السياسة (المخالفات والجزاءات). | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+
+## PRIV-STD-02
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| 5 managers | يصنّفون البيانات المُنشأة ضمن دائرتهم؛ يضمنون وسم الموظفين للملفات | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /information-assets; POST/PATCH /information-assets; api/test/information-asset.e2e-spec.ts; /documents |
+| 6.1 levels | تُصنَّف جميع بيانات الشركة ضمن أحد المستويات الأربعة التالية. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /documents, /information-assets; enum DataClassification; api/test/document.e2e-spec.ts |
+| 6.1 recognise | يجب أن يكون كل موظف قادراً على التعرف على المستوى المطبّق على البيانات التي يتعامل معها. | غير منفَّذ | غير منفَّذ | nearby: the level of a paper on /documents; no level beside a field, a screen or an export |
+| 6.2 unlisted | تصنيف أي نوع بيانات غير مدرج هنا باستخدام التعريفات الواردة في البند 6.1 وتأكيد التصنيف مع مسؤول حماية البيانات. | غير منفَّذ | غير منفَّذ | nearby: information-asset.controller.ts:32 (classification typed, no confirmation) |
+| 6.2 application | نموذج طلب وثيقة تأمين (الاسم، رقم الهوية، بيانات التواصل، بيانات المركبة/العقار) / سري | غير منفَّذ | منفَّذ | /insurance-applications (list) · /insurance-applications/forms/[id]; GET/POST /application-forms, PUT /application-forms/:id/answers; each box carries its level, a number shows its last digits, an answer of the top level opens with a code and a reason — closing-1-forms.e2e-spec.ts; closing-1-applications.spec.ts |
+| 6.2 medical | تقرير طبي أو تفاصيل سريرية داعمة لمطالبة صحية/حياة / سري للغاية / حساس | منفَّذ | منفَّذ | /claims/[id]; POST /claims/:id/papers; claim-follow.repository.ts:419; api/test/module-10.e2e-spec.ts |
+| 6.2 bank | بيانات الحساب البنكي / بطاقة الدفع / سري للغاية / حساس | منفَّذ | منفَّذ | /settings/money, /trust-account; encrypted-fields.ts; encrypted-fields.inventory.spec.ts |
+| 6.2 correspondence | مراسلات المطالبات مع شركة التأمين / سري | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /claims/[id]; api/test/module-10.e2e-spec.ts |
+| 6.2 HR | ملف الموارد البشرية للموظف / سري (سري للغاية للبيانات الصحية/الرواتب ضمنه) | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /employees; POST /employees/:id/reveal-field; web/e2e/employee-reveal.spec.ts |
+| 6.2 public | الكتيبات العامة للمنتجات وجداول الأسعار / عام | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /information-assets; enum DataClassification PUBLIC; information-asset.e2e-spec.ts |
+| 6.2 sales reports | تقارير أداء المبيعات الداخلية (دون بيانات عملاء) / داخلي | غير منفَّذ | غير منفَّذ | nearby: common/plain-workbook.ts:119 (exports carry no level) |
+| 6.3 paper collection | التخزين في خزانة مقفلة بوصول مقتصر على موظفين محددين بالاسم؛ تسجيل الوصول | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| 6.3 digital confidential | قناة إرسال مشفّرة بـTLS | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | common/security-headers.middleware.ts + spec |
+| 6.3 digital highly | قناة إرسال مشفّرة بـTLS إضافة إلى تشفير على مستوى الحقل عند الالتقاط | منفَّذ | منفَّذ | encrypted-fields.ts, encryption.service.ts; encrypted-fields.inventory.spec.ts |
+| 6.3 system confidential | وصول مبني على الأدوار؛ مصادقة نظام معيارية | منفَّذ | منفَّذ | /settings/roles; PermissionsGuard; api/test/rbac.e2e-spec.ts, auth-mfa-session.e2e-spec.ts |
+| 6.3 system highly | وصول مبني على الأدوار مقتصر على قائمة محددة بالاسم؛ تشفير أثناء التخزين؛ تسجيل الوصول | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /audit-trail; sensitive-field-reveal.service.ts; sensitive-field-reveal.service.spec.ts, national-id-reveal-split.e2e-spec.ts |
+| 6.3 paper storage | خزانة ملفات مقفلة بوصول مقيّد لحائزي مفاتيح/صلاحيات محددين؛ الاحتفاظ بسجل وصول | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| 6.3 internal e-mail | مرفق مشفّر أو رابط مشاركة ملفات آمن؛ لا يُرسل كمرفق عادي مطلقاً | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | modules/email/email-provider.types.ts:45 (a message has no attachment field); email-templates.spec.ts:148 |
+| 6.3 external confidential | بوابة آمنة أو قناة مشفّرة حيثما توفرت | منفَّذ | منفَّذ | /data-sharing-approvals; POST /data-sharing-approvals, /:id/approve; api/test/data-sharing-approval.e2e-spec.ts; the insurer’s portal /rfq-gate-replies |
+| 6.3 external highly | قناة مشفّرة إلزامية (بوابة آمنة، SFTP، أو بريد إلكتروني مشفّر)؛ لا مرفقات بريد إلكتروني عادية | منفَّذ | منفَّذ | /data-sharing-approvals; POST /data-sharing-approvals, /:id/approve; api/test/data-sharing-approval.e2e-spec.ts; secure-channel.util.spec.ts |
+| 6.3 devices confidential | غير مستحسن؛ إن تعذر تجنبه، يجب حمايته بكلمة مرور | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| 6.3 devices highly | محظور إلا بموافقة مسؤول حماية البيانات وتشفير كامل للقرص | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /data-sharing-approvals; POST /data-sharing-approvals, /:id/approve; api/test/data-sharing-approval.e2e-spec.ts (channel IN_PERSON_ENCRYPTED_MEDIA) |
+| 6.4 a | يجب أن تتضمن المستندات الإلكترونية المحتوية على بيانات سرية أو سرية للغاية مستوى التصنيف في تذييل المستند أو في تسمية الملف | غير منفَّذ | غير منفَّذ | nearby: document-generation/document-html.util.ts:224 documentPage (no level); security/document-export.util.ts:28 buildWatermarkText (no caller) |
+| 6.4 b | يجب وسم الملفات الورقية المحتوية على بيانات سرية للغاية بشكل واضح على غلاف الملف. | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| 6.4 c | تقارير الأنظمة المستخرجة للاستخدام دون اتصال ترث تصنيف البيانات الأصلية ويجب وسمها والتعامل معها وفقاً لذلك. | غير منفَّذ | غير منفَّذ | nearby: common/plain-workbook.ts:119; security/document-export.util.ts:45 assertExportAllowed (no caller) |
+| 6.5 a | يُمنع نسخ البيانات السرية أو السرية للغاية إلى بيئات الاختبار أو التدريب بصيغتها الأصلية. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | apps/api/scripts demo seed (invented people) |
+| 6.5 b | يجب استخدام إخفاء البيانات أو بيانات اصطناعية بدلاً من سجلات العملاء الحية. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | security/synthetic-data.util.ts:14 + spec; demo seed |
+| 6.6 register | لكل مجموعة بيانات مهمة: تصنيفها، وموقع تخزينها، ومالك البيانات، وحجمها التقريبي. | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:7646 InformationAsset: level and owner yes, LOCATION and SIZE no |
+| 6.6 yearly | يراجع مسؤول حماية البيانات سجل جرد البيانات ويحدّثه سنوياً على الأقل | غير منفَّذ | منفَّذ | /privacy-rounds; GET/POST /privacy-rounds kind DATA_INVENTORY_REVIEW — closing-1-rounds.e2e-spec.ts; closing-1-rounds.spec.ts |
+| 6.7 a | يجب التصنيف بناءً على أعلى عنصر حساسية، وليس المتوسط. | منفَّذ | منفَّذ | /documents; GET /documents/classification-summary; document.config.ts:52; api/test/document.e2e-spec.ts |
+| 6.7 b | النقل الداخلي للبيانات السرية للغاية يتطلب أيضاً الضوابط الواردة في البند 6.3. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | email-provider.types.ts:45; papers are opened in the system, never mailed |
+| 6.7 c | المطبوعات ترث تصنيف المستند المصدر. | غير منفَّذ | غير منفَّذ | nearby: document-html.util.ts:224 |
+| 6.7 d | نسخ بيانات العملاء الإنتاجية إلى جدول بيانات لتحليل عابر دون تطبيق إخفاء البيانات | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /planning-export, /settings/office-copy; audit-anomaly-detection.service.ts:8 (20 exports in 60 minutes alert); api/test/planning-export.e2e-spec.ts, module-11-export.e2e-spec.ts |
+| 10 indicator 1 | نسبة مجموعات البيانات المهمة ذات التصنيف المؤكد في سجل جرد البيانات | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:7646 (level always filled, never confirmed) |
+| 10 indicator 2 | عدد السجلات السرية للغاية التي وُجدت دون التشفير المطلوب خلال التدقيق الداخلي | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | encrypted-fields.inventory.spec.ts (the build fails on an unencrypted named field); /internal-audit-findings |
+| 10 indicator 3 | عدد الاستثناءات المعتمدة لاستخدام الوسائط القابلة للإزالة (بيانات حساسة) | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /data-sharing-approvals; POST /data-sharing-approvals, /:id/approve; api/test/data-sharing-approval.e2e-spec.ts |
+| 11 a | يجب مراجعة هذا المعيار سنوياً على الأقل من قبل مسؤول حماية البيانات | غير منفَّذ | منفَّذ | /privacy-rounds; GET/POST /privacy-rounds kind STANDARDS_REVIEW — closing-1-rounds.e2e-spec.ts; closing-1-rounds.spec.ts |
+| 11 b | مديرو الأقسام مسؤولون عن دقة تصنيف البيانات المُنشأة ضمن نطاق دائرتهم. | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /information-assets; POST/PATCH /information-assets; api/test/information-asset.e2e-spec.ts |
+| 11 c | تُعالج المخالفات بموجب البند 16 من السياسة (المخالفات والجزاءات). | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| annex A | بطاقة مرجعية سريعة للتصنيف (قابلة للطباعة) | غير منفَّذ | غير منفَّذ | nearby: /knowledge-base (an article could hold it) |
+| annex B | تاريخ آخر تأكيد لدقة الإدخال من قبل مالك البيانات. | غير منفَّذ | غير منفَّذ | nearby: schema.prisma:7646 |
+
+## PRIV-SOP-06
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| step 1 | تحديد تصنيف البيانات المطلوب مشاركتها | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /data-sharing-approvals; POST /data-sharing-approvals, /:id/approve, /:id/decline; apps/api/test/data-sharing-approval.e2e-spec.ts |
+| step 2 | التحقق من أن الجهة المستقبلة مسجَّلة في سجل الأطراف الثالثة ولديها اتفاقية معالجة بيانات سارية | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /data-sharing-approvals; POST /data-sharing-approvals, /:id/approve, /:id/decline; apps/api/test/data-sharing-approval.e2e-spec.ts |
+| step 3 | تعبئة نموذج موافقة مشاركة البيانات والحصول على اعتماد مسؤول حماية البيانات | منفَّذ | منفَّذ | /data-sharing-approvals; POST /data-sharing-approvals, /:id/approve, /:id/decline; apps/api/test/data-sharing-approval.e2e-spec.ts |
+| step 4 | إذا كانت الجهة المستقبلة خارج الأردن: التأكد من توفر الأساس القانوني للنقل العابر للحدود | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /cross-border-transfers; POST /cross-border-transfers; apps/api/test/cross-border-transfer.e2e-spec.ts |
+| step 5 | لا يُستخدم بريد إلكتروني عادي للبيانات السرية للغاية | منفَّذ | منفَّذ | /data-sharing-approvals; POST /data-sharing-approvals, /:id/approve, /:id/decline; apps/api/test/data-sharing-approval.e2e-spec.ts; secure-channel.util.spec.ts |
+| step 6 | إرسال الحد الأدنى من البيانات اللازمة فقط لغرض المشاركة المحدد | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /data-transfers; GET /data-transfers (row written by POST of the send, rfq.service.ts); apps/api/test/module-6.e2e-spec.ts |
+| step 7 | تسجيل واقعة المشاركة (التاريخ، الجهة، الغرض، نوع البيانات) | منفَّذ | منفَّذ | /data-transfers; GET /data-transfers (row written by POST of the send, rfq.service.ts); apps/api/test/module-6.e2e-spec.ts / /data-sharing-approvals; POST /data-sharing-approvals, /:id/approve, /:id/decline; apps/api/test/data-sharing-approval.e2e-spec.ts |
+| step 8 | مراجعة عيّنة دورية من عمليات المشاركة | غير منفَّذ | منفَّذ | /privacy-rounds?tab=shares; GET/POST /privacy-rounds/samples — closing-1-rounds.e2e-spec.ts; closing-1-rounds.spec.ts |
+| exception 1 | يجب التصعيد لمسؤول حماية البيانات لتحديد بديل آمن قبل أي مشاركة | غير منفَّذ | غير منفَّذ |  |
+| exception 2 | يجب التحقق من صحتها عبر القنوات الرسمية والتنسيق مع المستشار القانوني | غير منفَّذ | غير منفَّذ |  |
+| exception 3 | معفى من خطوتي التحقق من سجل الأطراف الثالثة (2) واتفاقية معالجة البيانات (3) | منفَّذ | منفَّذ | /data-sharing-approvals; POST /data-sharing-approvals, /:id/approve, /:id/decline; apps/api/test/data-sharing-approval.e2e-spec.ts |
+| indicator 1 | نسبة عمليات المشاركة عبر قنوات آمنة معتمدة | غير منفَّذ | منفَّذ جزئياً | /privacy-rounds?tab=shares, share without a fault in what was sampled, not of every share — closing-1-rounds.e2e-spec.ts; closing-1-rounds.spec.ts |
+| indicator 2 | عدد حالات مشاركة بيانات سرية للغاية عبر بريد إلكتروني غير مشفّر | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /data-sharing-approvals; POST /data-sharing-approvals, /:id/approve, /:id/decline; apps/api/test/data-sharing-approval.e2e-spec.ts |
+
+## PRIV-SOP-07
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| trigger | مراجعة سنوية للأرشيف الورقي، ومراجعة ربع سنوية للسجلات الإلكترونية | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /retention-disposal; GET /retention-notices, GET /disposal-batches/due; apps/api/test/retention-disposal.e2e-spec.ts |
+| step 1 | مراجعة سجلات دائرته دورياً ومطابقتها مع محفّزات الاحتفاظ | غير منفَّذ | منفَّذ | /privacy-rounds; GET/POST /privacy-rounds kinds ELECTRONIC_RECORDS_REVIEW and PAPER_RECORDS_REVIEW, per department — closing-1-rounds.e2e-spec.ts; closing-1-rounds.spec.ts |
+| step 2 | التحقق من عدم خضوع أي سجل مرشَّح لتجميد قانوني مفتوح | منفَّذ | منفَّذ | /retention-disposal; POST /disposal-batches; apps/api/test/retention-disposal.e2e-spec.ts |
+| step 3 | إعداد قائمة بالسجلات المؤهلة للإتلاف وتقديمها لمسؤول حماية البيانات | منفَّذ | منفَّذ | /retention-disposal; GET /disposal-batches/due, POST /disposal-batches; apps/api/test/module-11-erasure.e2e-spec.ts |
+| step 4 | مراجعة واعتماد قائمة الترشيح، أو إعادتها مع ملاحظات | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /retention-disposal; POST /disposal-batches/:id/dpo-approve, /:id/items/:itemId/cancel; apps/api/test/module-11-erasure.e2e-spec.ts |
+| step 5 | تسجيل الدفعة المعتمدة في سجل الاحتفاظ بالبيانات | منفَّذ | منفَّذ | /retention-disposal; GET /disposal-batches; apps/api/test/retention-disposal.e2e-spec.ts |
+| step 6 | ضبط أو تحديث مؤشرات الاحتفاظ الآلية | منفَّذ | منفَّذ | /retention-disposal; PATCH /retention-schedule/:id, POST /:id/confirm; apps/api/test/retention-disposal.e2e-spec.ts |
+| step 7 | إصدار إشعار تجميد قانوني يحدد السجلات المتأثرة | منفَّذ | منفَّذ | /retention-disposal; POST /legal-holds; apps/api/test/retention-disposal.e2e-spec.ts |
+| step 8 | مراجعة قائمة التجميدات القانونية المفتوحة كل ستة أشهر | منفَّذ | منفَّذ | /retention-disposal; POST /legal-holds/:id/review; apps/api/test/retention-disposal.e2e-spec.ts |
+| exception 1 | لا يجوز ترشيح تلك الفئة للإتلاف حتى يُستكمل التأكيد مع المستشار القانوني | منفَّذ | منفَّذ | /retention-disposal; POST /retention-schedule/:id/confirm; apps/api/test/retention-disposal.e2e-spec.ts |
+| exception 2 | أي طلب استثنائي لتمديد الاحتفاظ بسجل تجاوز فترته لغرض تشغيلي (وليس قانونياً) | تجاوزه قرار أو قانون | تجاوزه قرار أو قانون | /retention-disposal; POST /retention-notices/extend; apps/api/test/retention-disposal.e2e-spec.ts |
+| indicator 1 | نسبة الدوائر التي أنجزت المراجعة الدورية للسجلات في موعدها | غير منفَّذ | منفَّذ بطريقة أخرى | /privacy-rounds, late / today / on time of every place, and each department on its card — closing-1-rounds.e2e-spec.ts; closing-1-rounds.spec.ts |
+| indicator 2 | عدد السجلات المكتشفة متجاوِزة لفترة احتفاظها خارج دورة المراجعة المجدولة | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /retention-disposal; GET /retention-notices; apps/api/test/retention-disposal.e2e-spec.ts |
+
+## PRIV-SOP-08
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| step 1 | استلام قائمة الدفعة المعتمدة من سجل الاحتفاظ بالبيانات وتحديد تصنيفها | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /retention-disposal; GET /disposal-batches/:id; apps/api/test/retention-disposal.e2e-spec.ts |
+| step 2 | مراجعة قائمة الدفعة والتوقيع عليها قبل الشروع في الإتلاف الفعلي | منفَّذ | منفَّذ | /retention-disposal; POST /disposal-batches/:id/manager-approve; apps/api/test/retention-disposal.e2e-spec.ts |
+| step 3 | مصادقة الاعتماد النهائي للدفعة (ازدواجية الرقابة) | منفَّذ | منفَّذ | /retention-disposal; POST /disposal-batches/:id/dpo-approve; apps/api/test/retention-disposal.e2e-spec.ts |
+| step 4 | تنفيذ التمزيق الدقيق في الموقع، أو تسليم الدفعة لمزود تمزيق معتمد | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| step 5 | تنفيذ مسح آمن معتمد، أو إتلاف مادي للوسيط إذا تعذر المسح | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /retention-disposal; POST /disposal-batches/:id/execute; apps/api/test/module-11-erasure.e2e-spec.ts |
+| step 6 | التأكد من إزالة السجل من أي نسخة احتياطية ذات صلة | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /retention-disposal; POST /backup-deletions, GET /disposal-batches/erased-list; npm run db:erasures:reapply; apps/api/test/module-11-erasure.e2e-spec.ts |
+| step 7 | إصدار شهادة إتلاف بيانات توضح التاريخ والكمية والطريقة والجهة المنفِّذة | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /retention-disposal; POST /disposal-batches/:id/certificate; apps/api/test/retention-disposal.e2e-spec.ts |
+| step 8 | حفظ شهادة الإتلاف وربطها بقيد الدفعة | منفَّذ | منفَّذ | /retention-disposal; POST /disposal-batches/:id/certificate, /:id/close; apps/api/test/retention-disposal.e2e-spec.ts |
+| exception 1 | لا يجوز لأي موظف منفرد تنفيذ إتلاف دفعة سرية للغاية دون توقيع مزدوج | منفَّذ | منفَّذ | /retention-disposal; POST /disposal-batches/:id/execute; apps/api/test/retention-disposal.e2e-spec.ts |
+| exception 2 | عند تعذر الحصول على شهادة إتلاف من مورد خارجي، يُوقَف الاعتماد النهائي للدفعة | منفَّذ | منفَّذ | /retention-disposal; POST /disposal-batches/:id/close; apps/api/test/retention-disposal.e2e-spec.ts |
+| indicator 1 | نسبة دفعات الإتلاف المصحوبة بشهادة إتلاف موثَّقة | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /retention-disposal; POST /disposal-batches/:id/close; apps/api/test/retention-disposal.e2e-spec.ts |
+| indicator 2 | متوسط الفترة الزمنية بين اعتماد الدفعة وإتمام الإتلاف الفعلي | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /sla-dashboard; GET /sla-dashboard/summary; apps/api/test/sla-dashboard.e2e-spec.ts |
+
+## PRIV-SOP-09
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| step 1 | الإبلاغ الفوري عن أي نشاط مشبوه أو حادث مكتشف | منفَّذ | منفَّذ | /incidents; POST /incidents; apps/api/test/incident.e2e-spec.ts |
+| step 2 | تسجيل الحادث في سجل خرق البيانات فور استلام البلاغ، وتقييم أولي لنطاقه وخطورته | منفَّذ | منفَّذ | /incidents; POST /incidents; apps/api/test/incident.e2e-spec.ts |
+| step 3 | عزل الأنظمة أو الحسابات المتأثرة فوراً لمنع اتساع الضرر (الاحتواء) | منفَّذ | منفَّذ | /incidents; POST /incidents/:id/contain; apps/api/test/incident.e2e-spec.ts |
+| step 4 | تقييم ما إذا كان الحادث يمس بيانات شخصية، وتحديد فئات البيانات وعدد أصحاب البيانات | منفَّذ | منفَّذ | /incidents; POST /incidents/:id/assess-impact; apps/api/test/incident.e2e-spec.ts |
+| step 5 | تحديد السبب الجذري ومعالجة الثغرة أو نقطة الاختراق (الاستئصال) | غير منفَّذ | غير منفَّذ |  |
+| step 6 | تحديد ما إذا كان الحادث "جوهرياً" | منفَّذ | منفَّذ | /incidents; POST /incidents/:id/classify, /:id/co-sign, /:id/notify-senior-management; apps/api/test/incident.e2e-spec.ts |
+| step 7 | إبلاغ الجهات الرقابية المعنية (البنك المركزي، المركز الوطني للأمن السيبراني، مجلس حماية البيانات الشخصية حسب الحالة) | منفَّذ | منفَّذ | /incidents; POST /incidents/:id/notices, /:id/notify-regulators; apps/api/test/module-11-breach.e2e-spec.ts |
+| step 8 | إبلاغ أصحاب البيانات المتضررين مباشرة حيثما يقتضي القانون ذلك | منفَّذ | منفَّذ | /incidents; POST /incidents/:id/notices, /:id/notify-affected-subjects; apps/api/test/module-11-breach.e2e-spec.ts |
+| step 9 | استعادة الأنظمة والبيانات المتأثرة والتحقق من عودة العمليات لوضعها الطبيعي | منفَّذ | منفَّذ | /incidents; POST /incidents/:id/recover; apps/api/test/incident.e2e-spec.ts |
+| step 10 | إجراء تحليل أسباب جذرية (RCA) بعد إغلاق الحادث، وتوثيق إجراءات تصحيحية ووقائية | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /incidents; POST /incidents/:id/close; apps/api/test/incident.e2e-spec.ts |
+| exception 1 | لا تستوجب إبلاغاً رقابياً، لكن يجب تسجيلها في سجل خرق البيانات وتحليلها | غير منفَّذ | غير منفَّذ |  |
+| exception 2 | عند الشك في تصنيف الحادث (جوهري أم لا)، يُفترض التصنيف الأكثر تحفظاً | غير منفَّذ | غير منفَّذ |  |
+| indicator 1 | متوسط الزمن من الاكتشاف حتى الاحتواء الأولي | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /sla-dashboard; GET /sla-dashboard/summary; apps/api/test/sla-dashboard.e2e-spec.ts |
+| indicator 2 | نسبة الحوادث الجوهرية المُبلَّغة ضمن المهلة النظامية | غير منفَّذ | غير منفَّذ |  |
+| indicator 3 | نسبة الحوادث المصحوبة بتحليل أسباب جذرية موثَّق | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /incidents; POST /incidents/:id/close; apps/api/test/incident.e2e-spec.ts |
+
+## PRIV-SOP-10
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| step 1 | تعبئة نموذج تقييم الطرف الثالث، محدداً فئات وحجم البيانات | غير منفَّذ | غير منفَّذ |  |
+| step 2 | إجراء فحص أمني تقني أساسي للمورد | غير منفَّذ | غير منفَّذ |  |
+| step 3 | تحديد فئة المخاطر (منخفضة/متوسطة/مرتفعة) | منفَّذ | منفَّذ | /vendors/[id]; PATCH /vendors/:id/risk-tier; apps/api/test/vendor.e2e-spec.ts |
+| step 4 | صياغة أو مراجعة اتفاقية معالجة البيانات وفق قائمة التحقق المعتمدة | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /vendors/[id]; POST /vendors/:vendorId/data-processing-agreements, /data-processing-agreements/:id/sign, /:id/dpo-approve; apps/api/test/vendor.e2e-spec.ts |
+| step 5 | اعتماد بدء التعامل مع الطرف الثالث (إلزامي للفئة مرتفعة المخاطر)، وتسجيله في سجل الأطراف الثالثة | منفَّذ | منفَّذ | /vendors/[id]; POST /vendors/:vendorId/data-processing-agreements, /data-processing-agreements/:id/sign, /:id/dpo-approve; apps/api/test/vendor.e2e-spec.ts |
+| step 6 | إجراء مراجعة سنوية لكل طرف ثالث متوسط أو مرتفع المخاطر | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /vendors/[id]; POST /vendors/:id/annual-review; apps/api/test/vendor.e2e-spec.ts |
+| step 7 | تصعيد أي إشعار خرق بيانات يصل من المورد فوراً لمسؤول حماية البيانات ودائرة تقنية المعلومات | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /incidents; POST /incidents; apps/api/test/incident.e2e-spec.ts |
+| step 8 | طلب تأكيد كتابي من المورد بإعادة أو إتلاف جميع بيانات الشركة، وشهادة إتلاف حيثما ينطبق | غير منفَّذ | غير منفَّذ |  |
+| step 9 | إلغاء جميع صلاحيات وصول المورد للأنظمة خلال يومي عمل من انتهاء العلاقة | منفَّذ | منفَّذ | /vendors/[id]; POST /vendors/:id/revoke-access; apps/api/test/vendor.e2e-spec.ts |
+| step 10 | تحديث سجل الأطراف الثالثة لتعكس حالة "مغلقة" للعلاقة | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /vendors/[id]; POST /vendors/:id/terminate, /:id/revoke-access; apps/api/test/vendor.e2e-spec.ts |
+| exception 1 | لا يجوز البدء بمشاركة أي بيانات فعلية مع مورد جديد قبل اكتمال الخطوات 1 إلى 5 | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /data-sharing-approvals; POST /data-sharing-approvals, /:id/approve, /:id/decline; apps/api/test/data-sharing-approval.e2e-spec.ts |
+| exception 2 | عند رفض مورد قائم توقيع اتفاقية معالجة بيانات محدَّثة عند مراجعتها السنوية | غير منفَّذ | غير منفَّذ |  |
+| indicator 1 | نسبة الأطراف الثالثة متوسطة/مرتفعة المخاطر بلا اتفاقية معالجة بيانات موقَّعة | غير منفَّذ | غير منفَّذ |  |
+| indicator 2 | نسبة الموردين الذين خضعوا لمراجعتهم السنوية في موعدها | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /sla-dashboard; GET /sla-dashboard/summary; apps/api/test/sla-dashboard.e2e-spec.ts |
+
+## PRIV-STD-03
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| 6.1 rule | تحتفظ الشركة بالبيانات الشخصية فقط للمدة اللازمة للغرض الذي جُمعت من أجله | منفَّذ | منفَّذ | /retention-disposal; GET /retention-schedule, /retention-notices; POST /disposal-batches; apps/api/test/module-11-erasure.e2e-spec.ts |
+| 6.1 confirm first | يجب تأكيدها واستكمالها قبل الاعتماد الرسمي لهذا المعيار | منفَّذ | منفَّذ | /retention-disposal; POST /retention-schedule/:id/confirm; apps/api/test/retention-disposal.e2e-spec.ts |
+| 6.1 table: policy in force | يُحفظ طوال مدة سريان الوثيقة | منفَّذ | منفَّذ | /retention-disposal; GET /disposal-batches/due; apps/api/test/module-11-erasure.e2e-spec.ts |
+| 6.1 table: ended policy | ملف وثيقة منتهية / ملغاة (دون مطالبات) | منفَّذ | منفَّذ | /retention-disposal; GET/PATCH /retention-schedule; apps/api/test/retention-disposal.e2e-spec.ts |
+| 6.1 table: settled claim | ملف مطالبة (مُسوّاة) | غير منفَّذ | غير منفَّذ |  |
+| 6.1 table: identity and AML records | سجلات التحقق من الهوية / مكافحة غسل الأموال | منفَّذ | منفَّذ | /retention-disposal; GET/PATCH /retention-schedule; apps/api/test/retention-disposal.e2e-spec.ts |
+| 6.1 table: consents | تُحفظ طوال مدة المعالجة ذات العلاقة إضافة إلى [مدة تُحدَّد] لإثبات الامتثال | غير منفَّذ | غير منفَّذ |  |
+| 6.1 table: marketing consent | حتى السحب، أو [مدة تُحدَّد] من عدم النشاط | غير منفَّذ | غير منفَّذ |  |
+| 6.1 table: employee file | ملف الموارد البشرية للموظف | غير منفَّذ | غير منفَّذ |  |
+| 6.1 table: cameras | تسجيلات كاميرات المراقبة (إن وجدت) | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| 6.2 owner | لكل فئة سجل مالك بيانات معيّن | غير منفَّذ | غير منفَّذ |  |
+| 6.2 automatic markers | حيثما يدعم النظام المستخدم لتخزين السجل مؤشرات احتفاظ آلية، يجب ضبطها | منفَّذ | منفَّذ | /retention-disposal; GET/PATCH /retention-schedule; apps/api/test/retention-disposal.e2e-spec.ts |
+| 6.2 yearly look at the boxes | يجري مديرو الأقسام مراجعة لصناديق الأرشيف سنوياً على الأقل | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| 6.2 registered first | تُسجَّل السجلات المرشّحة للإتلاف في سجل الاحتفاظ بالبيانات | منفَّذ | منفَّذ | /retention-disposal; POST /disposal-batches; apps/api/test/retention-disposal.e2e-spec.ts |
+| 6.3 paper | مزود تمزيق معتمد مع اشتراط شهادة إتلاف | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| 6.3 electronic | طريقة مسح آمن معتمدة (كالمتوافقة مع NIST 800-88) أو إتلاف مادي للوسيط | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /retention-disposal; POST /disposal-batches/:id/execute; apps/api/test/module-11-erasure.e2e-spec.ts |
+| 6.3 backups | مع توثيق تأكيد عدم بقاء أي نسخ منعزلة | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /retention-disposal; POST /backup-deletions; npm run db:erasures:reapply; apps/api/test/module-11-erasure.e2e-spec.ts |
+| 6.3 old devices | الأجهزة منتهية العمر (أقراص، حواسيب محمولة قديمة) | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| 6.4 suspension | يُعلَّق الإتلاف الاعتيادي عندما تكون السجلات، أو يُتوقع بشكل معقول أن تكون، ذات صلة | منفَّذ | منفَّذ | /retention-disposal; POST /legal-holds; apps/api/test/retention-disposal.e2e-spec.ts |
+| 6.4 issue | يُصدر المستشار القانوني أو مسؤول حماية البيانات إشعار تجميد قانوني يحدد السجلات المتأثرة وسبب التجميد | منفَّذ | منفَّذ | /retention-disposal; POST /legal-holds; apps/api/test/retention-disposal.e2e-spec.ts |
+| 6.4 left out until lifted | تُستثنى السجلات الخاضعة لتجميد قانوني من قائمة الإتلاف الاعتيادية | منفَّذ | منفَّذ | /retention-disposal; POST /legal-holds/:id/release; apps/api/test/retention-disposal.e2e-spec.ts |
+| 6.4 six months | يراجع مسؤول حماية البيانات حالات التجميد القانوني المفتوحة كل ستة أشهر على الأقل | منفَّذ | منفَّذ | /retention-disposal; POST /legal-holds/:id/review; apps/api/test/retention-disposal.e2e-spec.ts |
+| 6.5 two approvals | لا يجوز إتلاف أي دفعة من السجلات السرية أو السرية للغاية دون اعتماد من مدير الدائرة المعنية ومسؤول حماية البيانات | منفَّذ | منفَّذ | /retention-disposal; POST /disposal-batches/:id/manager-approve, /:id/dpo-approve; apps/api/test/retention-disposal.e2e-spec.ts |
+| 6.5 outside vendor | يجب الحصول على شهادة إتلاف بيانات (الحزمة 4) وحفظها مع قيد سجل الاحتفاظ | غير منفَّذ | غير منفَّذ |  |
+| 6.5 inside | ويوقّع عليها موظف آخر مصادقةً (فصل المهام) | غير منفَّذ | غير منفَّذ |  |
+| 6.6 check first | يتحقق مسؤول حماية البيانات من جدول الاحتفاظ وأي تجميد قانوني مفتوح قبل الرد | منفَّذ | منفَّذ | /dsr; GET /dsr/:id, POST /dsr/:id/fulfil; apps/api/test/module-11-rights.e2e-spec.ts |
+| 6.6 period over | يُنفَّذ الطلب كإتلاف فوري غير مجدول | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /dsr, /retention-disposal; POST /dsr/:id/fulfil, POST /disposal-batches; apps/api/test/module-11-rights.e2e-spec.ts |
+| 6.6 period not over | يُبلَّغ صاحب البيانات بالمدة المتبقية المحددة وأساسها القانوني | تجاوزه قرار أو قانون | تجاوزه قرار أو قانون | /dsr; GET /dsr/:id; apps/api/test/module-11-rights.e2e-spec.ts |
+| quick reference: archive | تحقق من عدم وجود تجميد قانوني مفتوح، ثم سجّل الدفعة | منفَّذ | منفَّذ | /retention-disposal; POST /disposal-batches; apps/api/test/retention-disposal.e2e-spec.ts |
+| quick reference: erasure request | احذف فوراً إذا انتهت المدة، وإلا اشرح المدة المتبقية | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /dsr; POST /dsr/:id/fulfil; apps/api/test/module-11-rights.e2e-spec.ts |
+| quick reference: dispute | أبلغ المستشار القانوني / مسؤول حماية البيانات فوراً لإصدار تجميد قانوني | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /retention-disposal; POST /legal-holds; apps/api/test/retention-disposal.e2e-spec.ts |
+| quick reference: top grade | استخدم طريقة معتمدة؛ احصل على شهادة إتلاف بيانات واحفظها قبل إغلاق قيد السجل | منفَّذ | منفَّذ | /retention-disposal; POST /disposal-batches/:id/close; apps/api/test/retention-disposal.e2e-spec.ts |
+| quick reference: not sure | لا تُتلف؛ صعّد الأمر لمسؤول حماية البيانات / المستشار القانوني | منفَّذ | منفَّذ | /retention-disposal; GET/PATCH /retention-schedule; apps/api/test/retention-disposal.e2e-spec.ts |
+| indicator 1 | نسبة دفعات الإتلاف المجدولة المنفَّذة خلال 30 يوماً من تاريخ الأهلية | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /sla-dashboard; GET /sla-dashboard/summary; apps/api/test/sla-dashboard.e2e-spec.ts |
+| indicator 2 | عدد دفعات الإتلاف التي تفتقر لشهادة إتلاف | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /retention-disposal; GET /disposal-batches; apps/api/test/retention-disposal.e2e-spec.ts |
+| indicator 3 | عدد حالات التجميد القانوني المفتوحة التي رُوجعت في موعدها | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /sla-dashboard; GET /sla-dashboard/summary; apps/api/test/sla-dashboard.e2e-spec.ts |
+| compliance 1 | ومراجعته سنوياً على الأقل بعد ذلك | غير منفَّذ | منفَّذ | /privacy-rounds; GET/POST /privacy-rounds kind RETENTION_SCHEDULE_REVIEW — closing-1-rounds.e2e-spec.ts; closing-1-rounds.spec.ts |
+| compliance 2 | يجب مراجعة هذا المعيار كلما تغيّرت قوانين الاحتفاظ المطبّقة | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| compliance 3 | تُعالج المخالفات بموجب البند 16 من السياسة | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| annex A | تُستكمل بشكل مشترك من قبل مسؤول حماية البيانات والمستشار القانوني | منفَّذ | منفَّذ | /retention-disposal; POST /retention-schedule/:id/confirm; apps/api/test/retention-disposal.e2e-spec.ts |
+| annex A row 1 | ملفات الوثائق المنتهية / الملغاة | منفَّذ | منفَّذ | /retention-disposal; GET/PATCH /retention-schedule; apps/api/test/retention-disposal.e2e-spec.ts |
+| annex A row 2 | ملفات المطالبات المُسوّاة | غير منفَّذ | غير منفَّذ |  |
+| annex A row 3 | سجلات التحقق من الهوية / مكافحة غسل الأموال / [يُحدَّد] / [المستشار القانوني] | منفَّذ | منفَّذ | /retention-disposal; GET/PATCH /retention-schedule; apps/api/test/retention-disposal.e2e-spec.ts |
+| annex A row 4 | ملفات الموارد البشرية للموظفين | غير منفَّذ | غير منفَّذ |  |
+| annex B | يتأكد مسؤول حماية البيانات من قدرة المورد على تلبية المعايير الدنيا التالية | غير منفَّذ | غير منفَّذ |  |
+| annex B 1 | إصدار شهادة إتلاف لكل دفعة إتلاف، تشير إلى الكمية والطريقة والتاريخ | غير منفَّذ | غير منفَّذ |  |
+| annex B 2 | استخدام طريقة إتلاف تتناسب مع مستوى التصنيف الجاري إتلافه | غير منفَّذ | غير منفَّذ |  |
+| annex B 3 | الاحتفاظ بسجلات سلسلة العهدة (Chain of Custody) بين الاستلام والإتلاف | غير منفَّذ | غير منفَّذ |  |
+| annex B 4 | الاستعداد لتوقيع تعهد سرية أو اتفاقية معالجة بيانات تغطي مهمة الإتلاف | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /vendors/[id]; POST /vendors/:vendorId/data-processing-agreements, /data-processing-agreements/:id/sign, /:id/dpo-approve; apps/api/test/vendor.e2e-spec.ts |
+
+## PRIV-STD-04
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| 6.1 rule | يجب اتباع هذا المعيار قبل مشاركة الشركة لبيانات شخصية مع، أو منح صلاحية وصول لأنظمتها | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /data-sharing-approvals; POST /data-sharing-approvals, /:id/approve, /:id/decline; apps/api/test/data-sharing-approval.e2e-spec.ts |
+| 6.1 table of kinds | فئة الطرف الثالث / البيانات المشترَكة عادةً | منفَّذ | منفَّذ | /vendors/[id]; POST /vendors; apps/api/test/vendor.e2e-spec.ts |
+| 6.2 exemption | يبقى خاضعاً لضوابط التعامل الآمن نفسها المطبّقة على أي نقل بيانات سري أو سري للغاية | منفَّذ | منفَّذ | /data-sharing-approvals; POST /data-sharing-approvals, /:id/approve, /:id/decline; apps/api/test/data-sharing-approval.e2e-spec.ts |
+| 6.2 only channel | ولا يجوز استبدالها بقناة أخرى غير معتمدة | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /data-sharing-approvals; POST /data-sharing-approvals, /:id/approve, /:id/decline; apps/api/test/data-sharing-approval.e2e-spec.ts |
+| 6.2 readiness | تتحمل دائرة تقنية المعلومات مسؤولية التأكد من الجاهزية التقنية للاتصال بالمنصة | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| 6.2 limited access | تُمنح صلاحية الوصول لأداة iFile والمنصة لعدد محدود من الموظفين المخوَّلين فقط | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| 6.2 grade and minimum | كالتحقق من تصنيف البيانات المُرسَلة والاقتصار على الحد الأدنى | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /data-sharing-approvals; POST /data-sharing-approvals, /:id/approve, /:id/decline; apps/api/test/data-sharing-approval.e2e-spec.ts |
+| 6.3 assessment before contract | قبل التعاقد مع أي طرف ثالث جديد، يُكمل صاحب العلاقة نموذج تقييم الطرف الثالث | غير منفَّذ | غير منفَّذ |  |
+| 6.3 a | فئات وحجم البيانات الشخصية التي سيصل إليها الطرف الثالث | غير منفَّذ | غير منفَّذ |  |
+| 6.3 b | ما إذا كان الطرف الثالث سيعالج بيانات خارج الأردن | غير منفَّذ | غير منفَّذ |  |
+| 6.3 c | فحصاً أساسياً للوضع الأمني | غير منفَّذ | غير منفَّذ |  |
+| 6.3 d | ما إذا كان الطرف الثالث سيستعين بمعالجين فرعيين خاصين به | غير منفَّذ | غير منفَّذ |  |
+| 6.3 table: low | عقد تجاري معياري؛ لا حاجة لاتفاقية معالجة بيانات | تجاوزه قرار أو قانون | تجاوزه قرار أو قانون | /vendors/[id]; POST /vendors/:vendorId/data-processing-agreements, /data-processing-agreements/:id/sign, /:id/dpo-approve; apps/api/test/vendor.e2e-spec.ts |
+| 6.3 table: medium | اتفاقية معالجة بيانات مطلوبة؛ استبيان أمني أساسي مكتمل | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /vendors/[id]; POST /vendors/:vendorId/data-processing-agreements, /data-processing-agreements/:id/sign, /:id/dpo-approve; apps/api/test/vendor.e2e-spec.ts |
+| 6.3 table: high | اتفاقية معالجة بيانات مطلوبة؛ نموذج تقييم الطرف الثالث الكامل؛ اعتماد مسؤول حماية البيانات قبل التشغيل | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /vendors/[id]; POST /vendors/:vendorId/data-processing-agreements, /data-processing-agreements/:id/sign, /:id/dpo-approve; apps/api/test/vendor.e2e-spec.ts |
+| 6.4 obligatory | إلزامية لجميع الأطراف الثالثة من الفئتين المتوسطة والمرتفعة المخاطر | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /vendors/[id]; POST /vendors/:vendorId/data-processing-agreements, /data-processing-agreements/:id/sign, /:id/dpo-approve; apps/api/test/vendor.e2e-spec.ts |
+| 6.4 clause 1 | الغرض ونطاق المعالجة المسموح بها | غير منفَّذ | غير منفَّذ |  |
+| 6.4 clause 2 | التزام الطرف الثالث بتطبيق تدابير أمنية تتناسب مع تصنيف البيانات | غير منفَّذ | غير منفَّذ |  |
+| 6.4 clause 3 | التزام الطرف الثالث بإبلاغ الشركة دون تأخير لا مبرر له عن أي خرق | غير منفَّذ | غير منفَّذ |  |
+| 6.4 clause 4 | حظر الاستعانة بمعالجين فرعيين دون علم الشركة المسبق | غير منفَّذ | غير منفَّذ |  |
+| 6.4 clause 5 | حق للشركة (أو المدقق الذي تعيّنه) بطلب دليل على الامتثال | غير منفَّذ | غير منفَّذ |  |
+| 6.4 clause 6 | التزام بإعادة أو إتلاف بيانات الشركة بأمان عند إنهاء العلاقة | غير منفَّذ | غير منفَّذ |  |
+| 6.5 yearly | يراجع صاحب العلاقة كل طرف ثالث من الفئتين المتوسطة والمرتفعة المخاطر سنوياً على الأقل | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /vendors/[id]; POST /vendors/:id/annual-review; apps/api/test/vendor.e2e-spec.ts |
+| 6.5 breach notice | أي إشعار بخرق بيانات يُستلم من طرف ثالث يُصعَّد فوراً لمسؤول حماية البيانات | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /incidents; POST /incidents; apps/api/test/incident.e2e-spec.ts |
+| 6.5 register kept | يُحدَّث سجل الأطراف الثالثة (الحزمة 3) كلما بدأت علاقة أو تغيّرت جوهرياً أو انتهت | منفَّذ | منفَّذ | /vendors/[id]; POST /vendors, PATCH /vendors/:id, POST /vendors/:id/terminate; apps/api/test/vendor.e2e-spec.ts |
+| 6.6 rule | لا يُسمح بنقل البيانات الشخصية خارج الأردن | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /cross-border-transfers; POST /cross-border-transfers; apps/api/test/cross-border-transfer.e2e-spec.ts |
+| 6.6 law's exception | يقع النقل ضمن استثناء معترف به بموجب قانون حماية البيانات الشخصية | منفَّذ | منفَّذ | /cross-border-transfers; POST /cross-border-transfers; apps/api/test/cross-border-transfer.e2e-spec.ts |
+| 6.6 adequate protection | تخضع لمستوى حماية كافٍ من خلال آلية قانونية ملزمة | منفَّذ | منفَّذ | /cross-border-transfers; POST /cross-border-transfers; apps/api/test/cross-border-transfer.e2e-spec.ts |
+| 6.6 consent | تم الحصول على موافقة صريحة لهذا النقل العابر للحدود تحديداً وتسجيلها في سجل الموافقات | غير منفَّذ | غير منفَّذ |  |
+| 6.6 example: reinsurer abroad | الضرورة التعاقدية، مدعومة باتفاقية معالجة بيانات / بنود تعاقدية معيارية | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /cross-border-transfers; POST /cross-border-transfers; apps/api/test/cross-border-transfer.e2e-spec.ts |
+| 6.6 example: cloud abroad | اعتماد مسؤول حماية البيانات والمستشار القانوني قبل التشغيل | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /cross-border-transfers; POST /cross-border-transfers; apps/api/test/cross-border-transfer.e2e-spec.ts |
+| 6.6 example: one-off medical | موافقة صريحة من العميل، مسجّلة في سجل الموافقات، إضافة لاتفاقية معالجة بيانات | غير منفَّذ | غير منفَّذ |  |
+| 6.7 written confirmation | يؤكد صاحب العلاقة كتابياً أن الطرف الثالث قد أعاد أو أتلف بأمان جميع بيانات الشركة الشخصية، ويطلب شهادة إتلاف | غير منفَّذ | غير منفَّذ |  |
+| 6.7 two days | تُلغى صلاحيات الوصول الممنوحة للطرف الثالث خلال يومي عمل | منفَّذ | منفَّذ | /vendors/[id]; POST /vendors/:id/revoke-access; apps/api/test/vendor.e2e-spec.ts |
+| 6.7 closed | يُحدَّث سجل الأطراف الثالثة لتعكس الحالة "مغلقة" للعلاقة | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /vendors/[id]; POST /vendors/:id/terminate; apps/api/test/vendor.e2e-spec.ts |
+| 6.8 disclosure | يجب أن تُلزم اتفاقية معالجة البيانات مع طرف ثالث متوسط أو مرتفع المخاطر ذلك الطرف بالإفصاح عن أي معالج فرعي | غير منفَّذ | غير منفَّذ |  |
+| 6.8 objection | تحتفظ الشركة بحق الاعتراض على معالج فرعي مقترح خلال مهلة معقولة | غير منفَّذ | غير منفَّذ |  |
+| 6.8 register | يسجّل سجل الأطراف الثالثة المعالجين الفرعيين المعروفين لكل علاقة مرتفعة المخاطر | غير منفَّذ | غير منفَّذ |  |
+| quick reference: new vendor | أكمل نموذج تقييم الطرف الثالث قبل مشاركة أي بيانات أو منح صلاحية وصول للأنظمة | غير منفَّذ | غير منفَّذ |  |
+| quick reference: confidential or above | اتفاقية معالجة بيانات موقّعة إلزامية قبل التشغيل | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /vendors/[id]; POST /vendors/:vendorId/data-processing-agreements, /data-processing-agreements/:id/sign, /:id/dpo-approve; apps/api/test/vendor.e2e-spec.ts |
+| quick reference: outside Jordan | تأكد من الأساس القانوني للنقل العابر للحدود مع مسؤول حماية البيانات | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /cross-border-transfers; POST /cross-border-transfers; apps/api/test/cross-border-transfer.e2e-spec.ts |
+| quick reference: one-off | استخدم نموذج موافقة مشاركة البيانات؛ احصل على موافقة صريحة إذا كانت الموافقة هي الأساس المطبّق | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /data-sharing-approvals; POST /data-sharing-approvals, /:id/approve, /:id/decline; apps/api/test/data-sharing-approval.e2e-spec.ts |
+| quick reference: end of a relationship | احصل على تأكيد كتابي (وشهادة إتلاف حيثما ينطبق) قبل إلغاء صلاحية الوصول | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /vendors/[id]; POST /vendors/:id/terminate, then /revoke-access; apps/api/test/vendor.e2e-spec.ts |
+| indicator 1 | نسبة الأطراف الثالثة متوسطة/مرتفعة المخاطر التي لديها اتفاقية معالجة بيانات موقّعة | غير منفَّذ | غير منفَّذ |  |
+| indicator 2 | نسبة الأطراف الثالثة الفعّالة التي أُنجزت مراجعتها السنوية في موعدها | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /sla-dashboard; GET /sla-dashboard/summary; apps/api/test/sla-dashboard.e2e-spec.ts |
+| indicator 3 | عدد عمليات النقل العابرة للحدود دون أساس قانوني موثّق | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /cross-border-transfers; POST /cross-border-transfers; apps/api/test/cross-border-transfer.e2e-spec.ts |
+| compliance 1 | لا يجوز بدء أي علاقة مع طرف ثالث متوسط أو مرتفع المخاطر، ولا إجراء أي نقل عابر للحدود، دون اعتماد مسؤول حماية البيانات | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /vendors/[id]; POST /vendors/:vendorId/data-processing-agreements, /data-processing-agreements/:id/sign, /:id/dpo-approve; apps/api/test/vendor.e2e-spec.ts / /cross-border-transfers; POST /cross-border-transfers; apps/api/test/cross-border-transfer.e2e-spec.ts |
+| compliance 2 | يجب مراجعة هذا المعيار سنوياً على الأقل | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| compliance 3 | تُعالج المخالفات بموجب البند 16 من السياسة | خارج نطاق أيّ نظام | خارج نطاق أيّ نظام |  |
+| annex A check 1 | يحدد الغرض والنطاق المحدد للمعالجة المسموح بها | غير منفَّذ | غير منفَّذ |  |
+| annex A check 2 | يشترط تدابير أمنية تتناسب مع تصنيف البيانات المعنية | غير منفَّذ | غير منفَّذ |  |
+| annex A check 3 | يشترط الإبلاغ للشركة دون تأخير لا مبرر له | غير منفَّذ | غير منفَّذ |  |
+| annex A check 4 | يحظر الاستعانة بمعالجين فرعيين دون إفصاح مسبق | غير منفَّذ | غير منفَّذ |  |
+| annex A check 5 | يمنح الشركة (أو المدقق الذي تعيّنه) حق طلب دليل على الامتثال | غير منفَّذ | غير منفَّذ |  |
+| annex A check 6 | يشترط إعادة أو إتلاف بيانات الشركة بأمان عند الإنهاء | غير منفَّذ | غير منفَّذ |  |
+| annex A check 7 | بالنسبة للترتيبات العابرة للحدود، يتضمن بنوداً تعاقدية معيارية أو آلية نقل معترف بها أخرى | غير منفَّذ | غير منفَّذ |  |
+| annex B: insurers | شركات التأمين (المكتتبون) / متوسطة–مرتفعة | غير منفَّذ | غير منفَّذ |  |
+| annex B: reinsurers | معيدو التأمين / مرتفعة (غالباً عابرة للحدود) | غير منفَّذ | غير منفَّذ |  |
+| annex B: cloud and IT | موردو الاستضافة السحابية / تقنية المعلومات / مرتفعة | غير منفَّذ | غير منفَّذ |  |
+| annex B: printing and archive | موردو الطباعة / الأرشفة المادية / متوسطة | غير منفَّذ | غير منفَّذ |  |
+| annex B: marketing and call centres | موردو التسويق / مراكز الاتصال / متوسطة | غير منفَّذ | غير منفَّذ |  |
+| annex B: medical assessors and loss adjusters | المقيّمون الطبيون / خبراء تقدير الأضرار / مرتفعة | غير منفَّذ | غير منفَّذ |  |
+| annex B: no data | موردو اللوازم المكتبية / غير المتعلقين بالبيانات / منخفضة | غير منفَّذ | غير منفَّذ |  |
+
+## REGISTERS: سجل أنشطة المعالجة (ROPA)
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| column A | الرقم | غير منفَّذ | غير منفَّذ |  |
+| column B | نشاط المعالجة | منفَّذ | منفَّذ | /ropa-entries; GET/POST /ropa-entries; apps/api/test/ropa-entry.e2e-spec.ts |
+| column C | الدائرة المالكة | غير منفَّذ | غير منفَّذ |  |
+| column D | فئات البيانات | منفَّذ | منفَّذ | /ropa-entries; GET/POST /ropa-entries; apps/api/test/ropa-entry.e2e-spec.ts |
+| column E | فئات أصحاب البيانات | غير منفَّذ | غير منفَّذ |  |
+| column F | الأساس القانوني | غير منفَّذ | غير منفَّذ |  |
+| column G | الجهات المستلمة | منفَّذ | منفَّذ | /ropa-entries; GET/POST /ropa-entries; apps/api/test/ropa-entry.e2e-spec.ts |
+| column H | نقل عابر للحدود؟ | غير منفَّذ | غير منفَّذ |  |
+| column I | فترة الاحتفاظ | منفَّذ | منفَّذ | /ropa-entries; GET/POST /ropa-entries; apps/api/test/ropa-entry.e2e-spec.ts |
+| column J | الضوابط الأمنية المطبّقة | غير منفَّذ | غير منفَّذ |  |
+| column K | تاريخ آخر مراجعة | غير منفَّذ | غير منفَّذ |  |
+
+## REGISTERS: سجل جرد البيانات
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| column A | الرقم | غير منفَّذ | غير منفَّذ |  |
+| column B | اسم مجموعة البيانات | منفَّذ | منفَّذ | /information-assets; GET/POST /information-assets; apps/api/test/information-asset.e2e-spec.ts |
+| column C | مالك البيانات | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /information-assets; GET/POST /information-assets; apps/api/test/information-asset.e2e-spec.ts |
+| column D | التصنيف | منفَّذ | منفَّذ | /information-assets; GET/POST /information-assets; apps/api/test/information-asset.e2e-spec.ts |
+| column E | موقع التخزين | غير منفَّذ | غير منفَّذ |  |
+| column F | الحجم التقريبي | غير منفَّذ | غير منفَّذ |  |
+| column G | تاريخ آخر مراجعة | غير منفَّذ | غير منفَّذ |  |
+
+## REGISTERS: سجل الموافقات
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| column A | الرقم | غير منفَّذ | غير منفَّذ |  |
+| column B | اسم/معرّف العميل | منفَّذ | منفَّذ | /consent; GET/POST /consent-records; apps/api/test/consent-record.e2e-spec.ts |
+| column C | تاريخ الموافقة | منفَّذ | منفَّذ | /consent; GET/POST /consent-records; apps/api/test/consent-record.e2e-spec.ts |
+| column D | القناة | منفَّذ | منفَّذ | /consent; GET/POST /consent-records; apps/api/test/consent-record.e2e-spec.ts |
+| column E | الغرض | منفَّذ | منفَّذ | /consent; GET/POST /consent-records; apps/api/test/consent-record.e2e-spec.ts |
+| column F | إصدار نص الإشعار المعروض | منفَّذ | منفَّذ | /consent; GET/POST /consent-records; apps/api/test/consent-record.e2e-spec.ts |
+| column G | الحالة | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /consent; GET/POST /consent-records; apps/api/test/consent-record.e2e-spec.ts |
+| column H | تاريخ السحب (إن وجد) | منفَّذ | منفَّذ | /consent; GET/POST /consent-records; apps/api/test/consent-record.e2e-spec.ts |
+| column I | ملاحظات | غير منفَّذ | غير منفَّذ |  |
+
+## REGISTERS: سجل طلبات أصحاب البيانات
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| column A | الرقم | غير منفَّذ | غير منفَّذ |  |
+| column B | تاريخ الاستلام | منفَّذ | منفَّذ | /dsr; GET/POST /dsr; apps/api/test/dsr.e2e-spec.ts |
+| column C | نوع الطلب | منفَّذ | منفَّذ | /dsr; GET/POST /dsr; apps/api/test/dsr.e2e-spec.ts |
+| column D | القناة | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /dsr; GET/POST /dsr; apps/api/test/dsr.e2e-spec.ts |
+| column E | مقدّم الطلب | منفَّذ | منفَّذ | /dsr; GET/POST /dsr; apps/api/test/dsr.e2e-spec.ts |
+| column F | تاريخ التحقق من الهوية | منفَّذ | منفَّذ | /dsr; GET/POST /dsr; apps/api/test/dsr.e2e-spec.ts |
+| column G | تاريخ الإحالة لمسؤول حماية البيانات | غير منفَّذ | غير منفَّذ |  |
+| column H | الموعد النهائي المستحق | منفَّذ | منفَّذ | /dsr; GET/POST /dsr; apps/api/test/dsr.e2e-spec.ts |
+| column I | الحالة | منفَّذ | منفَّذ | /dsr; GET/POST /dsr; apps/api/test/dsr.e2e-spec.ts |
+| column J | تاريخ الإغلاق | منفَّذ | منفَّذ | /dsr; GET/POST /dsr; apps/api/test/dsr.e2e-spec.ts |
+| column K | ملاحظات | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /dsr; GET/POST /dsr; apps/api/test/dsr.e2e-spec.ts |
+
+## REGISTERS: سجل خرق البيانات
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| column A | الرقم | غير منفَّذ | غير منفَّذ |  |
+| column B | تاريخ الاكتشاف | منفَّذ | منفَّذ | /incidents; GET/POST /incidents; apps/api/test/incident.e2e-spec.ts, module-11-breach.e2e-spec.ts |
+| column C | تاريخ الوقوع (إن عُرف) | غير منفَّذ | غير منفَّذ |  |
+| column D | وصف موجز | منفَّذ | منفَّذ | /incidents; GET/POST /incidents; apps/api/test/incident.e2e-spec.ts, module-11-breach.e2e-spec.ts |
+| column E | فئات البيانات المتأثرة | منفَّذ | منفَّذ | /incidents; GET/POST /incidents; apps/api/test/incident.e2e-spec.ts, module-11-breach.e2e-spec.ts |
+| column F | عدد أصحاب البيانات المتأثرين تقريباً | منفَّذ | منفَّذ | /incidents; GET/POST /incidents; apps/api/test/incident.e2e-spec.ts, module-11-breach.e2e-spec.ts |
+| column G | مستوى الخطورة | منفَّذ | منفَّذ | /incidents; GET/POST /incidents; apps/api/test/incident.e2e-spec.ts, module-11-breach.e2e-spec.ts |
+| column H | تاريخ الاحتواء | منفَّذ | منفَّذ | /incidents; GET/POST /incidents; apps/api/test/incident.e2e-spec.ts, module-11-breach.e2e-spec.ts |
+| column I | إبلاغ البنك المركزي؟ | منفَّذ | منفَّذ | /incidents; GET/POST /incidents; apps/api/test/incident.e2e-spec.ts, module-11-breach.e2e-spec.ts |
+| column J | إبلاغ المركز الوطني للأمن السيبراني؟ | منفَّذ | منفَّذ | /incidents; GET/POST /incidents; apps/api/test/incident.e2e-spec.ts, module-11-breach.e2e-spec.ts |
+| column K | إبلاغ مجلس حماية البيانات؟ | منفَّذ | منفَّذ | /incidents; GET/POST /incidents; apps/api/test/incident.e2e-spec.ts, module-11-breach.e2e-spec.ts |
+| column L | إبلاغ أصحاب البيانات؟ | منفَّذ | منفَّذ | /incidents; GET/POST /incidents; apps/api/test/incident.e2e-spec.ts, module-11-breach.e2e-spec.ts |
+| column M | الحالة | منفَّذ | منفَّذ | /incidents; GET/POST /incidents; apps/api/test/incident.e2e-spec.ts, module-11-breach.e2e-spec.ts |
+| column N | تاريخ الإغلاق | منفَّذ | منفَّذ | /incidents; GET/POST /incidents; apps/api/test/incident.e2e-spec.ts, module-11-breach.e2e-spec.ts |
+
+## REGISTERS: سجل الأطراف الثالثة
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| column A | الرقم | غير منفَّذ | غير منفَّذ |  |
+| column B | اسم الطرف الثالث | منفَّذ | منفَّذ | /vendors; GET/POST /vendors; apps/api/test/vendor.e2e-spec.ts |
+| column C | فئة الخدمة | منفَّذ | منفَّذ | /vendors; GET/POST /vendors; apps/api/test/vendor.e2e-spec.ts |
+| column D | فئة المخاطر | منفَّذ | منفَّذ | /vendors; GET/POST /vendors; apps/api/test/vendor.e2e-spec.ts |
+| column E | تاريخ بدء التعاقد | غير منفَّذ | غير منفَّذ |  |
+| column F | اتفاقية معالجة بيانات موقّعة؟ | منفَّذ | منفَّذ | /vendors; GET/POST /vendors; apps/api/test/vendor.e2e-spec.ts |
+| column G | نقل عابر للحدود؟ | غير منفَّذ | غير منفَّذ |  |
+| column H | تاريخ آخر مراجعة سنوية | غير منفَّذ | غير منفَّذ |  |
+| column I | الحالة | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /vendors; GET/POST /vendors; apps/api/test/vendor.e2e-spec.ts |
+| column J | تاريخ الإنهاء (إن وجد) | منفَّذ | منفَّذ | /vendors; GET/POST /vendors; apps/api/test/vendor.e2e-spec.ts |
+
+## REGISTERS: سجل الاحتفاظ بالبيانات
+
+| البند | نصّ الورقة | كان على `73ccb967` | الآن | أين واختباره |
+|---|---|---|---|---|
+| column A | الرقم | غير منفَّذ | غير منفَّذ |  |
+| column B | فئة السجل | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /retention-disposal; GET /disposal-batches; apps/api/test/retention-disposal.e2e-spec.ts |
+| column C | محفّز الاحتفاظ | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /retention-disposal; GET /disposal-batches; apps/api/test/retention-disposal.e2e-spec.ts |
+| column D | تاريخ الاستحقاق للإتلاف | تجاوزه قرار أو قانون | تجاوزه قرار أو قانون | /retention-disposal; GET /disposal-batches; apps/api/test/retention-disposal.e2e-spec.ts |
+| column E | خاضع لتجميد قانوني؟ | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /retention-disposal; GET /disposal-batches; apps/api/test/retention-disposal.e2e-spec.ts |
+| column F | تاريخ الترشيح للإتلاف | منفَّذ | منفَّذ | /retention-disposal; GET /disposal-batches; apps/api/test/retention-disposal.e2e-spec.ts |
+| column G | تاريخ اعتماد مسؤول حماية البيانات | منفَّذ | منفَّذ | /retention-disposal; GET /disposal-batches; apps/api/test/retention-disposal.e2e-spec.ts |
+| column H | تاريخ الإتلاف الفعلي | منفَّذ | منفَّذ | /retention-disposal; GET /disposal-batches; apps/api/test/retention-disposal.e2e-spec.ts |
+| column I | رقم/مرجع شهادة الإتلاف | غير منفَّذ | غير منفَّذ |  |
+| column J | الحالة | منفَّذ بطريقة أخرى | منفَّذ بطريقة أخرى | /retention-disposal; GET /disposal-batches; apps/api/test/retention-disposal.e2e-spec.ts |
