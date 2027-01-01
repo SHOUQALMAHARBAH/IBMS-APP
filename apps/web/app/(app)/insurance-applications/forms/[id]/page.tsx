@@ -2,10 +2,7 @@
 
 import { useParams } from 'next/navigation';
 import { ApplicationRecord } from '../../../../../components/application-form/ApplicationRecord';
-import {
-  mayReadApplications,
-  READ_CODE,
-} from '../../../../../components/application-form/words';
+import { mayReadApplications } from '../../../../../components/application-form/words';
 import { pageStackStyle } from '../../../../../components/lead/lead.styles';
 import { ErrorState } from '../../../../../components/ui';
 import { useAuth } from '../../../../../lib/auth/auth-context';
@@ -24,7 +21,7 @@ export default function ApplicationFormPage() {
         <ApplicationRecord id={id} />
       ) : (
         <ErrorState
-          title={permissionRefusal(t, 'c1aReadAct', READ_CODE)}
+          title={permissionRefusal(t, 'c1aReadAct', 'office-application.read')}
           data-testid="application-refused"
         />
       )}

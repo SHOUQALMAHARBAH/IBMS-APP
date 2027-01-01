@@ -311,8 +311,10 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
     /* 36 → 37 and 89 → 91 ON 2026-12-28 — module 11's `dpia-assessment` is a `read` + `manage` pair;
        its `sign`, the two of `backup-deletion` and `office-data.export` are toggles. */
     /* 37 → 38 and 91 → 93 ON 2026-12-30 — module 8's `trust-account`, a `read` + `manage` pair. */
-    expect(crud.length).toBe(38);
-    expect(crud.flatMap(codesOfRow).length).toBe(93);
+    /* 38 → 39 and 93 → 95 ON 2027-01-02 — closing stage 1's `office-standard`, a `read` + `manage` pair; its
+       other eight codes are toggles. */
+    expect(crud.length).toBe(39);
+    expect(crud.flatMap(codesOfRow).length).toBe(95);
     // 160, not 161: `provider.office-state.read` is PLATFORM-scoped since item (j)'s gap closure
     // and the matrix no longer offers it — so the toggle list loses exactly the one code it added.
     /*

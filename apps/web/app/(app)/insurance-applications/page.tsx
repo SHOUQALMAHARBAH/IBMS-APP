@@ -27,10 +27,7 @@ import { ListPage } from '../../../components/templates';
 import { ErrorState, Tabs } from '../../../components/ui';
 import { useApplicationFormsList } from '../../../components/application-form/ApplicationFormsList';
 import { NewApplicationButton } from '../../../components/application-form/NewApplication';
-import {
-  mayReadApplications,
-  READ_CODE,
-} from '../../../components/application-form/words';
+import { mayReadApplications } from '../../../components/application-form/words';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { APPLICATION_STATE_KEY } from '../../../components/module6/ApplicationStanding';
 import { COVER_NOTE_STANDING_KEY } from '../../../components/module6/PlacementFollowUpSection';
@@ -42,14 +39,6 @@ const TAB_LABEL = {
   applications: 'c1aTabAfterChoice',
   'cover-notes': 'm6AppTabCoverNotes',
 } as const satisfies Record<Pane, TranslationKey>;
-const OPENING_CODES = [
-  READ_CODE,
-  'insurance-application.read',
-  'insurance-application.manage',
-  'cover-note.read',
-  'cover-note.manage',
-];
-
 /**
  * The application forms the office fills with its customers (closing stage 1), and beside them
  * MODULE 6 PART 3 — every formal application and every cover note, across the office. The two
@@ -141,7 +130,13 @@ function InsuranceApplications() {
   if (activePane === undefined)
     return (
       <ErrorState
-        title={permissionRefusalAnyOf(t, 'c1aReadAct', OPENING_CODES)}
+        title={permissionRefusalAnyOf(t, 'c1aReadAct', [
+          'office-application.read',
+          'insurance-application.read',
+          'insurance-application.manage',
+          'cover-note.read',
+          'cover-note.manage',
+        ])}
         data-testid="insurance-applications-refused"
       />
     );

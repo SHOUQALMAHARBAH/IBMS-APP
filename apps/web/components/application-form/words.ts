@@ -31,8 +31,6 @@ export const FILL_CODE = 'office-application.fill';
 export const mayReadApplications = (
   user: Parameters<typeof hasPermission>[0],
 ) => hasPermission(user, READ_CODE) || hasPermission(user, FILL_CODE);
-/** Module 3's code: it opens what an application holds of the top grade. */
-export const TOP_GRADE_CODE = 'customer.disability.manage';
 
 export const applicationAddress = (id: string) =>
   `/insurance-applications/forms/${id}`;

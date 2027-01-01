@@ -93,7 +93,8 @@ const MISSING_DESCRIPTION_BUDGET = 0;
 // 262 -> 265 (module 17): its three new codes, the same way.
 // 265 -> 273 (module 14): the two codes of a cancelled voucher and the six of the ledger, the same way.
 // 273 -> 275 (module 13 part 2): the two codes of a partner's share, the same way.
-const CARRIED_ENGLISH_BUDGET = 275;
+// 275 -> 285 (closing stage 1): its ten new codes, the same way.
+const CARRIED_ENGLISH_BUDGET = 285;
 
 /**
  * CODES WHOSE ARABIC IS **NOT** THE OWNER'S, and the balance check that stops this list rotting.

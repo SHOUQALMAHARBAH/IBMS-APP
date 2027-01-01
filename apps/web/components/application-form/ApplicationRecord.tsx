@@ -85,7 +85,6 @@ import {
   KIND_LABEL,
   STATE_LABEL,
   STATE_TONE,
-  TOP_GRADE_CODE,
 } from './words';
 
 type Panel =
@@ -270,7 +269,9 @@ function OpenApplication({ loaded }: { loaded: FilledForm }) {
   const askTop = (next: Panel) => {
     if (mayOpenTop) return open(next);
     act.start();
-    act.setError(permissionRefusal(t, 'c1aPaperTopAct', TOP_GRADE_CODE));
+    act.setError(
+      permissionRefusal(t, 'c1aPaperTopAct', 'customer.disability.manage'),
+    );
   };
   const print = (wanted: PaperWanted) =>
     void act.run(async () => {
@@ -841,7 +842,7 @@ function TopGradeNote({
       <p style={cfLineStyle}>
         {form.mayOpenTopGrade
           ? t(opened ? 'c1aTopShown' : 'c1aTopNote')
-          : permissionRefusal(t, 'c1aTopOpenAct', TOP_GRADE_CODE)}
+          : permissionRefusal(t, 'c1aTopOpenAct', 'customer.disability.manage')}
       </p>
       {mayFill && !form.mayOpenTopGrade ? (
         <p style={cfLineStyle}>{t('c1aTopMayFill')}</p>

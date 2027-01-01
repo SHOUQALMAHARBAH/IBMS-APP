@@ -412,6 +412,7 @@ test('a form is written line by line, and what is missing is said beside its own
     [`PUT ${VERSION}`]: (body: never) => afterSave(empty, body),
   });
   await page.goto(REVIEW);
+  await expect(page.locator('[data-add="GROUP"]')).toBeVisible();
   await expect(page.getByTestId('office-form-paper')).toHaveCount(0);
   await page.locator('[data-add="GROUP"]').click();
   await page.getByTestId('line-label').fill('المعدات');
