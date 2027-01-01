@@ -426,6 +426,22 @@ describe('Incident Management (e2e) — backlog Part C #55', () => {
       .set(bearer(dpo.accessToken))
       .expect(201);
 
+    // A material incident waits for the answer about harm too.
+    const unanswered = await request(app.getHttpServer())
+      .post(`/incidents/${incident.id}/recover`)
+      .set(bearer(responder.accessToken))
+      .expect(422);
+    expect(unanswered.body).toMatchObject({
+      code: 'INCIDENT_HARM_NEEDS_AN_ANSWER',
+    });
+    await request(app.getHttpServer())
+      .post(`/incidents/${incident.id}/serious-harm`)
+      .set(bearer(dpo.accessToken))
+      .send({
+        likely: false,
+        reason: 'The mailbox was locked before it was read.',
+      })
+      .expect(201);
     await request(app.getHttpServer())
       .post(`/incidents/${incident.id}/recover`)
       .set(bearer(responder.accessToken))

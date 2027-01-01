@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@ibms/db';
+import { todayInJordan } from '../modules/regulatory-returns/regulatory-shared';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** From its first instant to the first instant after it. */
@@ -8,6 +9,11 @@ export interface Span {
   before: Date;
 }
 const inSpan = (span: Span) => ({ gte: span.from, lt: span.before });
+/** The same period for a column that holds a day and no hour. */
+const inDaysOf = (span: Span) => ({
+  gte: todayInJordan(span.from),
+  lt: todayInJordan(span.before),
+});
 
 const AGREEMENT_IN_FORCE = (at: Date): Prisma.VendorWhereInput => ({
   dataProcessingAgreements: {
@@ -112,7 +118,7 @@ export class PrivacyReportRepository {
     return { count, total };
   }
 
-  /** Whoever a review of access found with more than he needs, and whether a role of his was taken off since. */
+  /** Whoever a review of access found with more than he needs, and whether a role or a temporary permission of his was ended since. */
   async accessFaults(span: Span) {
     const items = await this.db.accessRecertificationItem.findMany({
       where: {
@@ -121,19 +127,23 @@ export class PrivacyReportRepository {
       },
       select: { subjectUserId: true, createdAt: true },
     });
-    const revoked = await Promise.all(
-      items.map((item) =>
-        this.db.userRoleAssignment.count({
-          where: {
-            userId: item.subjectUserId,
-            revokedAt: { gte: item.createdAt },
-          },
-        }),
-      ),
+    const ended = await Promise.all(
+      items.map(async ({ subjectUserId: userId, createdAt }) => {
+        const since = { gte: createdAt };
+        const [roles, temporary] = await Promise.all([
+          this.db.userRoleAssignment.count({
+            where: { userId, revokedAt: since },
+          }),
+          this.db.temporaryPermission.count({
+            where: { userId, endedAt: since },
+          }),
+        ]);
+        return roles + temporary;
+      }),
     );
     return {
       total: items.length,
-      count: revoked.filter((rows) => rows > 0).length,
+      count: ended.filter((rows) => rows > 0).length,
     };
   }
 
@@ -232,7 +242,7 @@ export class PrivacyReportRepository {
               kind: {
                 in: ['PAPER_RECORDS_REVIEW', 'ELECTRONIC_RECORDS_REVIEW'],
               },
-              doneOn: inSpan(span),
+              doneOn: inDaysOf(span),
             },
           },
         },
@@ -309,7 +319,7 @@ export class PrivacyReportRepository {
         select: { publishedAt: true, legallyReviewedAt: true },
       }),
       this.db.privacyRound.count({
-        where: { kind: 'NOTICES_REVIEW', doneOn: inSpan(span) },
+        where: { kind: 'NOTICES_REVIEW', doneOn: inDaysOf(span) },
       }),
     ]);
     const recent = (at: Date | null) =>

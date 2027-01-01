@@ -50,6 +50,7 @@ import type {
   VerifyDsrIdentityDto,
 } from './dto/dsr-step.dto';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
+import { isoDay } from '../finance/money-day';
 import { refusal } from '../../common/domain-refusal-codes';
 import { dayFromIso } from '../regulatory-returns/regulatory-returns.config';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
@@ -421,6 +422,16 @@ export class DsrService {
     }
     const answeredOn = dayFromIso(dto.answeredOn);
     this.assertToldBetween(answeredOn, dsr.receivedAt);
+    const decision = (await this.repo.outcomesOf(id)).at(-1);
+    if (decision && answeredOn < todayInJordan(decision.recordedAt)) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DSR_ANSWER_BEFORE_ITS_DECISION',
+          `Data Subject Request ${id}: he is answered on the day it was decided or after it.`,
+          { اليوم: isoDay(todayInJordan(decision.recordedAt)) },
+        ),
+      );
+    }
     const { count } = await this.repo.recordAnswer(id, {
       answeredOn,
       answeredChannel: dto.answeredChannel as DsrIntakeChannel,

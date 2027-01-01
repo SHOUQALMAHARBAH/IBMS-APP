@@ -384,6 +384,8 @@ export class OperationFactsService {
     const row = await this.records.consent(id);
     if (
       row === null ||
+      // Nothing is opened or written about a lead whose identity was erased.
+      row.lead?.identityErasedAt ||
       (operation === 'CONSENT_WITHDRAWAL' && row.withdrawnAt === null)
     )
       throw new NotFoundException('No such consent.');

@@ -52,6 +52,7 @@ import {
   ErrorState,
   Field,
   KeyValue,
+  Note,
   Select,
   TextArea,
   TextInput,
@@ -124,6 +125,11 @@ const actionStackStyle: CSSProperties = {
   marginTop: 'var(--space-3)',
 };
 
+const owedLineStyle: CSSProperties = {
+  display: 'block',
+  marginTop: 'var(--space-1)',
+};
+
 const wholeRowStyle: CSSProperties = { gridColumn: '1 / -1' };
 
 const checkboxRowStyle: CSSProperties = {
@@ -164,10 +170,20 @@ const isLighter = (inc: IncidentReport) =>
   inc.status === 'CLASSIFIED' && inc.classification === 'NON_MATERIAL';
 const canBeRecovered = (inc: IncidentReport) =>
   inc.status === 'NOTIFIED' || isLighter(inc);
-const unitIsOwedANotice = (inc: IncidentReport) =>
-  isLighter(inc) &&
-  inc.seriousHarmLikely === true &&
-  inc.breachClocks.unit.givenAt === null;
+/** What the recovery and the closing wait for: an answer about harm, and then the two notices. */
+function owedFirst(inc: IncidentReport): TranslationKey[] {
+  if (inc.seriousHarmLikely === null)
+    return inc.touchesPersonalData === false ? [] : ['c1pDrHarmAnswer'];
+  if (!inc.seriousHarmLikely) return [];
+  return [
+    ...(inc.breachClocks.people.givenAt === null
+      ? (['c1pDrHarmPeople'] as const)
+      : []),
+    ...(inc.breachClocks.unit.givenAt === null
+      ? (['c1pDrHarmNotice'] as const)
+      : []),
+  ];
+}
 const noticeStepIsOpen = (inc: IncidentReport) =>
   inc.status === 'CLASSIFIED' &&
   (!isLighter(inc) || inc.notifiedRegulators.length > 0);
@@ -1062,20 +1078,37 @@ export default function IncidentsPage() {
                   {t('incNotifySubjectsButton')}
                 </Button>
               ) : null}
+              {canContain &&
+              (canBeRecovered(inc) || inc.status === 'RECOVERED') &&
+              owedFirst(inc).length > 0 ? (
+                <Note tone="warning" data-testid={`inc-owed-${inc.id}`}>
+                  <strong>
+                    {t(
+                      inc.status === 'RECOVERED'
+                        ? 'c1pIncOwedBeforeClosing'
+                        : 'c1pIncOwedBeforeRecovery',
+                    )}
+                  </strong>
+                  {owedFirst(inc).map((key) => (
+                    <span key={key} style={owedLineStyle} data-owed={key}>
+                      {t(key)}
+                    </span>
+                  ))}
+                </Note>
+              ) : null}
               {canContain && canBeRecovered(inc) ? (
                 <Button
                   type="button"
                   size="sm"
-                  disabled={busy || unitIsOwedANotice(inc)}
-                  disabledReason={
-                    unitIsOwedANotice(inc) ? t('c1pDrHarmNotice') : undefined
-                  }
+                  disabled={busy || owedFirst(inc).length > 0}
                   onClick={() => void run(() => recoverIncident(inc.id))}
                 >
                   {t('incRecoverButton')}
                 </Button>
               ) : null}
-              {canContain && inc.status === 'RECOVERED' ? (
+              {canContain &&
+              inc.status === 'RECOVERED' &&
+              owedFirst(inc).length === 0 ? (
                 /* 🔴 WALK 2 ROW 14 — the third of this screen's silent submits. */
                 <ActForm
                   labels={{

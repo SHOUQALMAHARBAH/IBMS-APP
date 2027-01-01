@@ -92,16 +92,23 @@ export class PrivacyRegisterRepository {
     });
   }
 
-  /** What an order of a court stands on today: customers and categories, by their ids. */
-  async held(): Promise<ReadonlySet<string>> {
-    const holds = await this.prisma.client.legalHold.findMany({
-      where: { releasedAt: null },
-      select: { customerId: true, retentionScheduleItemId: true },
-    });
-    return new Set(
-      holds
-        .flatMap((h) => [h.customerId, h.retentionScheduleItemId])
-        .filter((id): id is string => id !== null),
-    );
+  /**
+   * The batches an order of a court stops today. Whom an order covers is the database's own answer,
+   * the one the erasure obeys; an order on the batch's own kind of record stops it as a whole.
+   */
+  async batchesUnderHold(organizationId: string): Promise<ReadonlySet<string>> {
+    const rows = await this.prisma.client.$queryRaw<{ id: string }[]>`
+      SELECT b."id" FROM "DisposalBatch" b
+       WHERE b."organizationId" = ${organizationId}
+         AND b."status" NOT IN ('EXECUTED', 'CLOSED')
+         AND (EXISTS (SELECT 1 FROM "LegalHold" h
+                       WHERE h."retentionScheduleItemId" = b."retentionScheduleItemId" AND h."releasedAt" IS NULL)
+              OR EXISTS (SELECT 1 FROM "DisposalBatchItem" i
+                          WHERE i."disposalBatchId" = b."id" AND i."cancelledAt" IS NULL AND i."executedAt" IS NULL
+                            AND ((i."customerId" IS NOT NULL AND "customer_is_under_hold"(${organizationId}, i."customerId"))
+                                 OR (SELECT s."standing" FROM "lead_erasure_standing"(${organizationId}, i."leadId") s) = 'COURT_HOLD'))
+              OR (NOT EXISTS (SELECT 1 FROM "DisposalBatchItem" i WHERE i."disposalBatchId" = b."id" AND i."cancelledAt" IS NULL)
+                  AND "holds_that_stop_everyone"(${organizationId}) > 0))`;
+    return new Set(rows.map((r) => r.id));
   }
 }

@@ -45,6 +45,11 @@ interface LineName {
 }
 
 /** What is said of a picked thing, so that the person checking knows which one it is. */
+/** A file that is closed to the office is its number alone. */
+export interface SampledCustomer {
+  number: number;
+  name: string | null;
+}
 export type SampledThing =
   | {
       type: 'FORM';
@@ -53,7 +58,7 @@ export type SampledThing =
       name: string;
       applicationKind: ApplicationKind | null;
       line: LineName | null;
-      customerName: string | null;
+      customer: SampledCustomer | null;
       by: string | null;
       day: string;
     }
@@ -62,7 +67,7 @@ export type SampledThing =
       kind: DataTransferKind;
       channel: RfqSendChannel;
       insurerName: string;
-      customerName: string;
+      customer: SampledCustomer;
       by: string | null;
       day: string;
     }
@@ -302,6 +307,14 @@ export class PrivacySampleService {
   }
 }
 
+const aboutCustomer = (
+  customer: SampledTransfer['customer'],
+): SampledCustomer => ({
+  number: customer.customerNumber,
+  name:
+    customer.blockedOn || customer.identityErasedAt ? null : customer.legalName,
+});
+
 function aboutForm(
   form: SampledForm,
   names: Map<string, string>,
@@ -313,7 +326,7 @@ function aboutForm(
     name: form.form.name,
     applicationKind: form.applicationKind,
     line: form.officeInsuranceLine ?? form.insuranceLine,
-    customerName: form.customer?.legalName ?? null,
+    customer: form.customer && aboutCustomer(form.customer),
     by: names.get(form.createdByUserId) ?? null,
     day: isoDay(todayInJordan(form.createdAt)),
   };
@@ -331,7 +344,7 @@ function aboutShare(
       kind: transfer.kind,
       channel: transfer.channel,
       insurerName: insurer.legalNameAr ?? insurer.legalName,
-      customerName: transfer.customer.legalName,
+      customer: aboutCustomer(transfer.customer),
       by: names.get(transfer.sentByUserId) ?? null,
       day: isoDay(todayInJordan(transfer.sentAt)),
     };

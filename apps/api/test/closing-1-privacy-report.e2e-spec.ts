@@ -14,6 +14,7 @@ import {
   userIn,
 } from './utils/gate-fixture';
 import { createTestApp } from './utils/test-app';
+import { jordanDay } from './utils/transfer';
 
 /** CLOSING STAGE 1 — the privacy status report: counted from the records, issued once, never rewritten. */
 let app: INestApplication<App>;
@@ -36,7 +37,7 @@ interface Figure {
 }
 interface Overview {
   late: boolean;
-  current: { figures: Figure[] } | null;
+  current: { periodStart: string; figures: Figure[] } | null;
   reports: { id: string }[];
 }
 const get = (who: Actor, path: string) =>
@@ -211,6 +212,111 @@ describe('the privacy status report', () => {
     // The one still inside its period is not counted against the office.
     expect(figure(now, 'requestsInTime')).toMatchObject({ count: 1, total: 3 });
     expect(figure(await overview(officerB), 'requestsInTime')?.total).toBe(0);
+  });
+
+  it('counts a round of the very day, and none of the day before the period', async () => {
+    const reviewed = async () => {
+      const now = await overview(officer);
+      return ['departmentsReviewed', 'noticesReviewed'].map((key) => {
+        const f = figure(now, key);
+        return [f?.count, f?.total];
+      });
+    };
+    const departmentId = (
+      await rawPrisma.department.create({
+        data: { organizationId: A, nameAr: 'المبيعات (وهمية)' },
+      })
+    ).id;
+    await rawPrisma.privacyNotice.create({
+      data: {
+        organizationId: A,
+        touchpoint: 'claims',
+        textAr: 'إشعار وهمي',
+        textEn: 'A notice',
+        publishedAt: ago(24 * 400),
+      },
+    });
+    const rounds = async (doneOn: string) => {
+      const day = { doneOn: new Date(doneOn), result: 'IN_ORDER' as const };
+      await rawPrisma.privacyRound.createMany({
+        data: [
+          { ...day, kind: 'PAPER_RECORDS_REVIEW' as const, departmentId },
+          { ...day, kind: 'NOTICES_REVIEW' as const },
+        ].map((round) => ({
+          ...round,
+          organizationId: A,
+          recordedByUserId: officer.userId,
+        })),
+      });
+    };
+    const start = (await overview(officer)).current!.periodStart;
+    const dayBefore = new Date(Date.parse(start) - 24 * HOUR);
+    await rounds(dayBefore.toISOString().slice(0, 10));
+    expect(await reviewed()).toEqual([
+      [0, 1],
+      [0, 1],
+    ]);
+    await rounds(jordanDay());
+    expect(await reviewed()).toEqual([
+      [1, 1],
+      [1, 1],
+    ]);
+  });
+
+  it('counts whose temporary permission was ended after a review found it too much', async () => {
+    const subject = async (name: string) => {
+      const { userId } = await userIn(
+        app,
+        A,
+        await roleWith(A, name, ['customer.read']),
+        `${name.toLowerCase()}-${run}`,
+      );
+      await rawPrisma.accessRecertificationItem.create({
+        data: {
+          organizationId: A,
+          cycleId: cycle.id,
+          subjectUserId: userId,
+          reviewerUserId: officer.userId,
+          decision: 'revoked',
+          reviewedAt: ago(3),
+          createdAt: ago(48),
+        },
+      });
+      const { id: permissionId } =
+        await rawPrisma.permission.findFirstOrThrow();
+      return rawPrisma.temporaryPermission.create({
+        data: {
+          organizationId: A,
+          userId,
+          permissionId,
+          startsAt: ago(72),
+          endsAt: ago(-72),
+          reason: 'يغطّي إجازة زميله',
+          grantedByUserId: officer.userId,
+        },
+      });
+    };
+    const cycle = await rawPrisma.accessRecertificationCycle.create({
+      data: {
+        organizationId: A,
+        cycleLabel: 'مراجعة وهمية',
+        dueAt: ago(-24 * 30),
+      },
+    });
+    const ended = await subject('ENDEDONE');
+    await subject('RUNNINGONE');
+    expect(figure(await overview(officer), 'unusedRevoked')).toMatchObject({
+      count: 0,
+      total: 2,
+    });
+    await rawPrisma.temporaryPermission.update({
+      where: { id: ended.id },
+      data: { endedAt: ago(1), endedByUserId: officer.userId },
+    });
+    expect(figure(await overview(officer), 'unusedRevoked')).toMatchObject({
+      count: 1,
+      total: 2,
+    });
   });
 
   it('comes due one period after the last, and the bell says so until it is issued', async () => {

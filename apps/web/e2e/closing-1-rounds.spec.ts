@@ -146,6 +146,31 @@ test('a form of the sample is opened, and a fault in it is written', async ({
   ]);
 });
 
+test('a customer whose file is closed is his number, and a share is opened only by whoever may', async ({
+  page,
+}) => {
+  const [transfer, approval] = shareItems();
+  const blocked = {
+    ...transfer,
+    thing: { ...transfer.thing, customer: { number: 52, name: null } },
+  } as typeof transfer;
+  const view = { '/privacy-rounds/samples': samples([blocked, approval]) };
+  await serve(page, view, ROUNDS);
+  await page.goto('/privacy-rounds?tab=shares');
+  const sent = page.locator('[data-sample-item="s-1"]');
+  const shared = page.locator('[data-sample-item="s-2"]');
+  await expect(sent).toContainText(/عميل رقم \D*52/u);
+  await expect(shared).toContainText('كشف أقساط لمدقّق الحسابات الخارجي');
+  await expect(shared.getByRole('link')).toHaveCount(0);
+
+  await serve(page, view, [...ROUNDS, 'data-sharing.approve']);
+  await page.goto('/privacy-rounds?tab=shares');
+  await expect(shared.getByRole('link')).toHaveAttribute(
+    'href',
+    '/data-sharing-approvals',
+  );
+});
+
 test('the first sample of shares is drawn by its button', async ({ page }) => {
   await serve(
     page,

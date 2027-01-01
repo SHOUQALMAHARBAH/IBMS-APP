@@ -842,8 +842,20 @@ export class IncidentService {
     if (incident.status === 'RECOVERED') {
       return this.view(incident);
     }
-    if (incident.status === 'CLASSIFIED') {
-      this.assertNoNoticeIsOwed(incident);
+    if (
+      incident.status === 'CLASSIFIED' &&
+      incident.classification !== 'NON_MATERIAL'
+    ) {
+      // PRIV-SOP-09, exception 1 covers only what is not material.
+      throw new UnprocessableEntityException(
+        refusal(
+          'INCIDENT_MATERIAL_NEEDS_NOTICE',
+          'A material incident is recovered after the bodies concerned were told.',
+        ),
+      );
+    }
+    if (incident.status === 'CLASSIFIED' || incident.status === 'NOTIFIED') {
+      this.assertHarmIsSettled(incident);
     }
 
     try {
@@ -865,24 +877,34 @@ export class IncidentService {
     return this.reloadAndAuditUpdate(id, actorUserId);
   }
 
-  /** PRIV-SOP-09, exception 1 covers what is neither material nor likely to harm anybody. */
-  private assertNoNoticeIsOwed(incident: IncidentReportWithAct): void {
-    if (incident.classification !== 'NON_MATERIAL') {
+  /**
+   * Somebody answered whether serious harm is likely, and where it is, the Unit and the people
+   * concerned were both told. An incident found to touch no personal data has nobody to harm by it.
+   */
+  private assertHarmIsSettled(incident: IncidentReportWithAct): void {
+    const { seriousHarmLikely, touchesPersonalData, notices } = incident;
+    if (seriousHarmLikely === null && touchesPersonalData !== false) {
       throw new UnprocessableEntityException(
         refusal(
-          'INCIDENT_MATERIAL_NEEDS_NOTICE',
-          'A material incident is recovered after the bodies concerned were told.',
+          'INCIDENT_HARM_NEEDS_AN_ANSWER',
+          'Nobody has answered whether serious harm to the people concerned is likely.',
         ),
       );
     }
-    if (
-      incident.seriousHarmLikely === true &&
-      firstNoticeAt(incident.notices, 'DATA_PROTECTION_UNIT') === null
-    ) {
+    if (seriousHarmLikely !== true) return;
+    if (firstNoticeAt(notices, 'DATA_PROTECTION_UNIT') === null) {
       throw new UnprocessableEntityException(
         refusal(
           'INCIDENT_HARM_LIKELY_NEEDS_NOTICE',
-          'Serious harm to people is recorded as likely, so the Unit is told first.',
+          'Serious harm to people is recorded as likely, and no notice to the Unit is recorded.',
+        ),
+      );
+    }
+    if (firstNoticeAt(notices, 'PEOPLE_CONCERNED') === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INCIDENT_PEOPLE_CONCERNED_NOT_TOLD',
+          'Serious harm to people is recorded as likely, and no notice to them is recorded.',
         ),
       );
     }
@@ -907,6 +929,8 @@ export class IncidentService {
         `Incident ${id} is already closed with other words on record.`,
       );
     }
+    // The answer may have changed since the recovery, and older incidents were recovered without one.
+    if (incident.status === 'RECOVERED') this.assertHarmIsSettled(incident);
 
     try {
       await this.workflow.transition({

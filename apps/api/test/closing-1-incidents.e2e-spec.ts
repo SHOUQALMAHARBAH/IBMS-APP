@@ -270,6 +270,17 @@ describe('an incident that is not material (PRIV-SOP-09, exception 1)', () => {
     await ok(`/${id}/eradication`, officer, {
       eradicationNote: 'حُذف العنوان القديم من دفتر العناوين',
     });
+    await refused(
+      `/${id}/recover`,
+      officer,
+      {},
+      422,
+      'INCIDENT_HARM_NEEDS_AN_ANSWER',
+    );
+    await ok(`/${id}/serious-harm`, officer, {
+      likely: false,
+      reason: 'لم يطّلع على الكشف أحد من خارج المكتب',
+    });
     expect((await ok(`/${id}/recover`, officer)).status).toBe('RECOVERED');
     await post(`/${id}/close`, officer, {
       rootCauseAnalysis: CLOSE.rootCauseAnalysis,
@@ -283,7 +294,7 @@ describe('an incident that is not material (PRIV-SOP-09, exception 1)', () => {
     });
   });
 
-  it('waits for the Unit to be told when serious harm is likely', async () => {
+  it('waits for the Unit and the people concerned to be told when serious harm is likely', async () => {
     const id = await assessed();
     await ok(`/${id}/serious-harm`, officer, {
       likely: true,
@@ -300,13 +311,52 @@ describe('an incident that is not material (PRIV-SOP-09, exception 1)', () => {
       422,
       'INCIDENT_HARM_LIKELY_NEEDS_NOTICE',
     );
-    await ok(`/${id}/notices`, officer, {
-      party: 'DATA_PROTECTION_UNIT',
-      givenAt: ago(1),
-      channel: 'بريد إلكتروني',
-      text: 'ما الذي حدث، وما الذي فعله المكتب',
-    });
+    const tell = (party: string) =>
+      ok(`/${id}/notices`, officer, {
+        party,
+        givenAt: ago(1),
+        channel: 'بريد إلكتروني',
+        text: 'ما الذي حدث، وما الذي فعله المكتب',
+      });
+    await tell('DATA_PROTECTION_UNIT');
+    await refused(
+      `/${id}/recover`,
+      officer,
+      {},
+      422,
+      'INCIDENT_PEOPLE_CONCERNED_NOT_TOLD',
+    );
+    await tell('PEOPLE_CONCERNED');
     expect((await ok(`/${id}/recover`, officer)).status).toBe('RECOVERED');
+  });
+
+  it('is not closed when harm was found likely after its recovery, until both are told', async () => {
+    const id = await assessed();
+    const harm = (likely: boolean) =>
+      ok(`/${id}/serious-harm`, officer, {
+        likely,
+        reason: 'الكشف يحمل أرقاماً وطنية',
+      });
+    await harm(false);
+    await ok(`/${id}/classify`, officer, {
+      classification: 'NON_MATERIAL',
+      reason: REASON,
+    });
+    await ok(`/${id}/recover`, officer);
+    await harm(true);
+    for (const [party, code] of [
+      ['DATA_PROTECTION_UNIT', 'INCIDENT_HARM_LIKELY_NEEDS_NOTICE'],
+      ['PEOPLE_CONCERNED', 'INCIDENT_PEOPLE_CONCERNED_NOT_TOLD'],
+    ]) {
+      await refused(`/${id}/close`, officer, CLOSE, 422, code);
+      await ok(`/${id}/notices`, officer, {
+        party,
+        givenAt: ago(1),
+        channel: 'بريد إلكتروني',
+        text: 'ما الذي حدث، وما الذي فعله المكتب',
+      });
+    }
+    expect((await ok(`/${id}/close`, officer, CLOSE)).status).toBe('CLOSED');
   });
 });
 

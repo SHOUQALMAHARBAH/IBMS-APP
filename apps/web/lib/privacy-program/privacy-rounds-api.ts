@@ -48,6 +48,11 @@ export interface PastRound {
   by: string | null;
 }
 
+/** The name of a customer whose file is closed does not leave the api. */
+export interface SampledCustomer {
+  number: number;
+  name: string | null;
+}
 export type SampleThing =
   | {
       type: 'FORM';
@@ -56,7 +61,7 @@ export type SampleThing =
       name: string;
       applicationKind: 'NEW' | 'RENEWAL' | 'CHANGE' | 'CANCELLATION' | null;
       line: { nameAr: string; nameEn: string } | null;
-      customerName: string | null;
+      customer: SampledCustomer | null;
       by: string | null;
       day: string;
     }
@@ -69,7 +74,7 @@ export type SampleThing =
         | 'APPLICATION_FORM';
       channel: 'DOWNLOADED_BY_EMPLOYEE' | 'OFFICE_MAILBOX' | 'PORTAL';
       insurerName: string;
-      customerName: string;
+      customer: SampledCustomer;
       by: string | null;
       day: string;
     }
