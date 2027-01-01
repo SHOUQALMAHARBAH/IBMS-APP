@@ -190,18 +190,22 @@ function Statement({ partnerId }: { partnerId: string }) {
         }
         moreActions={
           <span style={cfRowStyle}>
-            <StoredFileButton
-              label={t('m9cExcel')}
-              fileName={fileName}
-              fetchFile={file('xlsx')}
-              testId="partner-statement-xlsx"
-            />
-            <StoredFileButton
-              label={t('m9cPdf')}
-              fileName={fileName}
-              fetchFile={file('pdf')}
-              testId="partner-statement-pdf"
-            />
+            {data ? (
+              <>
+                <StoredFileButton
+                  label={t('m9cExcel')}
+                  fileName={fileName}
+                  fetchFile={file('xlsx')}
+                  testId="partner-statement-xlsx"
+                />
+                <StoredFileButton
+                  label={t('m9cPdf')}
+                  fileName={fileName}
+                  fetchFile={file('pdf')}
+                  testId="partner-statement-pdf"
+                />
+              </>
+            ) : null}
             {mayPay && data ? (
               <Button
                 variant="secondary"

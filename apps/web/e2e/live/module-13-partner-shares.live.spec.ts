@@ -514,7 +514,7 @@ test.describe('live — module 13 part 2: a commission shared with another broke
     expect(said).not.toContain(held);
   });
 
-  test('item 4 — a new agreement signed today governs what comes from today, and what came before keeps the first', async ({
+  test('item 4 — a new agreement signed today governs what comes from today, today’s own money among it', async ({
     page,
   }) => {
     test.setTimeout(240_000);
@@ -538,8 +538,9 @@ test.describe('live — module 13 part 2: a commission shared with another broke
     const card = page.getByTestId('shared-commission');
     await expect(card.locator('[data-split]')).toHaveCount(2);
     await expect(card).toContainText('لما يُقبض من');
-    // Nothing that was received changed hands.
-    await holdsAmount(card.locator('[data-fact="partner"]'), '36.000');
+    // All of it came today, so it is under today’s agreement: 30 of a hundred of 90. What came on a day before
+    // keeps the first one: `module-13-partner-share.e2e-spec.ts` in the api, which can write earlier days.
+    await holdsAmount(card.locator('[data-fact="partner"]'), '27.000');
   });
 
   test('item 3 — nothing crosses to another office: its lists are what they were, his page and his papers are not there, and it writes its own income in its own books', async ({
@@ -571,7 +572,7 @@ test.describe('live — module 13 part 2: a commission shared with another broke
     const api = await playwrightRequest.newContext({
       baseURL: LIVE_API_URL,
       extraHTTPHeaders: {
-        Authorization: `Bearer ${await liveAccessToken('manager', LIVE_ORG_SLUG_B)}`,
+        Authorization: `Bearer ${await liveAccessToken('finance', LIVE_ORG_SLUG_B)}`,
       },
     });
     const accounts = async () =>

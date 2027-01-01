@@ -98,3 +98,18 @@ account's papers, as for every voucher (`/trust-account`).
 
 In the ledger's list (`LedgerEventKind`): `PARTNER_SHARE_OWED`, `PARTNER_SHARE_CORRECTED` and the four above. The debt
 itself is no movement of money: it is `PartnerShareMovement`, posted by `ledger_parts()` as owed and corrected.
+
+## The act of module 11 (Left 5) — 2027-01-01
+
+`module-11-rights.live.spec.ts`, «item 13», failed once in module 17's full walk: a line of the menu was pressed after a
+reload, and the page opened was not its page. No cause was written then.
+
+| how it was run | result |
+|---|---|
+| twenty times, with the api's and the web's unit tests running beside it the whole time | 20 passed |
+| twenty times, alone | 20 passed |
+
+**What is most likely, and not proved for that one run.** A menu group slides open, and the act pressed a line while it
+was still moving. Measured apart from the act, 2 presses of 45 made 60 ms into the slide landed on the next line. The
+acts now wait for the slide to end (`openMenuGroup`). ⚠️ A person who presses a line while the group slides can land on
+its neighbour too; nothing is written by it, and one press brings the right page.

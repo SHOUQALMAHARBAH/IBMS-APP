@@ -25,8 +25,10 @@ describe('from midnight to three on the first of a month', () => {
   it('the yearly assessment is overdue from the office’s own day', () => {
     expect(nextAssessmentDue(new Date('2026-01-31'), NIGHT).overdue).toBe(true);
     expect(
-      nextAssessmentDue(new Date('2026-01-31'), new Date('2027-01-31T20:30:00Z'))
-        .overdue,
+      nextAssessmentDue(
+        new Date('2026-01-31'),
+        new Date('2027-01-31T20:30:00Z'),
+      ).overdue,
     ).toBe(false);
   });
 });
