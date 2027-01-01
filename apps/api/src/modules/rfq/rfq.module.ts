@@ -1,4 +1,5 @@
 import { MandateWarningModule } from '../mandate/mandate-warning.module';
+import { OfficeFormModule } from '../office-form/office-form.module';
 import { SecurityModule } from '../security/security.module';
 import { Module } from '@nestjs/common';
 import { RfqController } from './rfq.controller';
@@ -59,6 +60,8 @@ import { BranchStampService } from '../../common/branch-stamp.service';
     // Decision 221/3 — the package opens the customer's own number, phone and email for the
     // boxes that name them; `EncryptionService` audits each opening.
     SecurityModule,
+    // Closing stage 1 — the answers of an application go on to the company's form.
+    OfficeFormModule,
   ],
   controllers: [
     RfqController,

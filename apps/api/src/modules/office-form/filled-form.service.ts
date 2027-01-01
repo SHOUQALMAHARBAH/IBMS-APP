@@ -46,7 +46,6 @@ import {
   FormPaperService,
   type PaperAnswers,
 } from './form-paper.service';
-import { knownMeanings } from './meaning.config';
 import { headOf, OfficeFormManageService } from './office-form-manage.service';
 
 export const applicationNumber = (form: {
@@ -946,38 +945,6 @@ export class FilledFormService {
     }
     await this.record(actor, 'UPDATE', id, { correctedTheFile: chosen.size });
     return this.read(id, actor);
-  }
-
-  // ─── Where its answers go on to ──────────────────────────────────────────────────────────
-
-  /** The answers of the newest application for this line, by the word each box carries. */
-  async answersFor(
-    input: {
-      customerId: string;
-      opportunityId?: string;
-      insuranceLineId?: string | null;
-      officeInsuranceLineId?: string | null;
-    },
-    actorId: string,
-  ): Promise<{ form: WholeFilledForm; byMeaning: Map<string, string> } | null> {
-    const form =
-      (input.opportunityId ? await this.rows.latestFor(input) : null) ??
-      (await this.rows.latestFor({ ...input, opportunityId: undefined }));
-    if (form === null) return null;
-    const clear = await this.answers.clear(form, actorId, false);
-    const known = knownMeanings('APPLICATION');
-    const byMeaning = new Map<string, string>();
-    for (const item of form.version.items) {
-      const value = clear.get(item.id)?.get(0);
-      if (
-        item.meaning &&
-        item.groupKey === null &&
-        value &&
-        known.has(item.meaning)
-      )
-        byMeaning.set(item.meaning, value);
-    }
-    return { form, byMeaning };
   }
 
   private record(

@@ -6,6 +6,7 @@ import { UserRepository } from '../../repositories/user.repository';
 import { CoverageLineNamesRepository } from '../../repositories/coverage-line-names.repository';
 import { AuditModule } from '../audit/audit.module';
 import { CustomerModule } from '../customer/customer.module';
+import { OfficeFormModule } from '../office-form/office-form.module';
 import { RiskProfileModule } from '../risk-profile/risk-profile.module';
 
 // WorkflowTransitionService comes from the @Global() WorkflowModule
@@ -19,6 +20,7 @@ import { RiskProfileModule } from '../risk-profile/risk-profile.module';
     // visibility).
     RiskProfileModule,
     CustomerModule,
+    OfficeFormModule,
   ],
   controllers: [NeedsAssessmentController],
   // `UserRepository` PROVIDED here rather than imported from AuthModule, which is this

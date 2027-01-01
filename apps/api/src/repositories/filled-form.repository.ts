@@ -13,11 +13,11 @@ import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
 import { filePaper } from '../modules/paper/file-paper';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
 
-const LINE = { select: { id: true, nameAr: true } };
+const LINE = { select: { id: true, nameAr: true, category: true } };
 
 const HEAD = {
   form: true,
-  insuranceLine: LINE,
+  insuranceLine: { select: { ...LINE.select, code: true } },
   officeInsuranceLine: LINE,
   customer: {
     select: {

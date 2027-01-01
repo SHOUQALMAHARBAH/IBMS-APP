@@ -21,6 +21,7 @@ import {
 } from './utils/gate-fixture';
 import { codeOf, PNG } from './utils/money-fixture';
 import { createTestApp } from './utils/test-app';
+import { jordanDay } from './utils/transfer';
 
 /**
  * CLOSING STAGE 1 — THE OFFICE'S FORMS AND WHAT IS FILLED IN THEM, OVER HTTP AND THE DATABASE
@@ -266,7 +267,11 @@ beforeAll(async () => {
   const person = async (office: string, codes: readonly string[], n: string) =>
     userIn(app, office, await roleWith(office, 'C1F', codes), n);
   manager = await person(OFFICE, MANAGE, 'manager');
-  clerk = await person(OFFICE, [...FILL, TOP], 'clerk');
+  clerk = await person(
+    OFFICE,
+    [...FILL, TOP, 'rfq.read', 'rfq.insurer.update', 'needs-assessment.read'],
+    'clerk',
+  );
   plain = await person(OFFICE, FILL, 'plain');
   reader = await person(
     OFFICE,
@@ -575,6 +580,235 @@ describe('what a form says of his health', () => {
       }),
     );
     expect(opened.answers[0].value).toBe(HEALTH_WORDS);
+  });
+});
+
+/** DECISION 245, PART 1 ITEM 4. */
+describe('what he answered goes on with the work', () => {
+  const HIS_PILLS = 'حبوب يومية للضغط';
+
+  /** A request for this line, with one company on it: with a form of its own, or with none. */
+  async function asked(
+    code: string,
+    boxes: { fieldKey: string; labelAr: string; dataType: string }[] | null,
+  ) {
+    const insuranceLineId = await lineId(code);
+    const company = await insurerIn(
+      OFFICE,
+      `C1F ${code} ${boxes === null ? 'none' : 'own'} ${RUN}`,
+      null,
+    );
+    await consentFor(OFFICE, customerId, company);
+    const template =
+      boxes === null
+        ? null
+        : await rawPrisma.officeInsurerFormTemplate.create({
+            data: {
+              organizationId: OFFICE,
+              insurerId: company,
+              insuranceLineId,
+              createdByUserId: clerk.userId,
+              fields: {
+                create: boxes.map((b, i) => ({
+                  organizationId: OFFICE,
+                  displayOrder: i,
+                  fieldKey: b.fieldKey,
+                  labelAr: b.labelAr,
+                  dataType: b.dataType as 'TEXT',
+                })),
+              },
+            },
+          });
+    const opportunity = await rawPrisma.opportunity.create({
+      data: { organizationId: OFFICE, customerId },
+    });
+    const rfq = await rawPrisma.rFQ.create({
+      data: {
+        organizationId: OFFICE,
+        opportunityId: opportunity.id,
+        insuranceLine: code,
+        insuranceLineId,
+        followUpThresholdDays: 5,
+        issuedByUserId: clerk.userId,
+        insurerSubmissions: {
+          create: {
+            organizationId: OFFICE,
+            insurerId: company,
+            formTemplateId: template?.id ?? null,
+          },
+        },
+      },
+      include: { insurerSubmissions: true },
+    });
+    return {
+      opportunityId: opportunity.id,
+      path: `/rfq-insurers/${rfq.insurerSubmissions[0].id}`,
+    };
+  }
+  interface LineForm {
+    source: string;
+    prefilled: Record<string, string>;
+    answers: Record<string, string>;
+    sealed: string[];
+    application: { id: string; number: string; state: string } | null;
+  }
+  const lineForm = async (path: string, as = clerk) =>
+    ok<LineForm>(await call('get', `${path}/form`, as));
+  const wordOf = async (path: string, reason?: string) => {
+    const res =
+      reason === undefined
+        ? await call('get', `${path}/package`, clerk)
+            .buffer(true)
+            .parse((r, done) => {
+              const parts: Buffer[] = [];
+              r.on('data', (c: Buffer) => parts.push(c));
+              r.on('end', () => done(null, Buffer.concat(parts)));
+            })
+        : await file(clerk, `${path}/package`, { reason });
+    expect(res.status).toBe(200);
+    return text(inspectWordForm(res.body as Buffer));
+  };
+
+  it('into the company’s own form, by the same words or the same meaning, and never what is medical', async () => {
+    let health = await application('MEDICAL_HEALTH');
+    const medication = box(health, 'health.medication');
+    health = ok<Filled>(
+      await save(health, [
+        {
+          itemId: box(health, 'cover.start').id,
+          rows: [{ value: '2027-02-01' }],
+        },
+        { itemId: medication.id, rows: [{ value: medication.options[0] }] },
+      ]),
+    );
+    const { path } = await asked('MEDICAL_HEALTH', [
+      { fieldKey: 'his_name', labelAr: 'اسم المؤمن له', dataType: 'TEXT' },
+      {
+        fieldKey: 'from',
+        labelAr: box(health, 'cover.start').label,
+        dataType: 'DATE',
+      },
+      { fieldKey: 'pills', labelAr: medication.label, dataType: 'TEXT' },
+      { fieldKey: 'unknown', labelAr: 'سؤال لا يسأله الطلب', dataType: 'TEXT' },
+    ]);
+    const open = await lineForm(path);
+    expect(open.source).toBe('INSURER_FORM');
+    expect(open.application).toMatchObject({
+      id: health.id,
+      number: health.number,
+      state: 'DRAFT',
+    });
+    expect(open.prefilled).toMatchObject({ from: '2027-02-01' });
+    expect(Object.keys(open.prefilled)).not.toContain('unknown');
+    expect(open.sealed).toEqual(['pills']);
+    expect(await wordOf(path)).not.toContain(medication.options[0]);
+    expect(await wordOf(path, REASON)).toContain(medication.options[0]);
+  });
+
+  it('and a medical answer typed straight into the company’s form is kept as closed', async () => {
+    const { path } = await asked('LIFE_INDIVIDUAL', [
+      { fieldKey: 'pills', labelAr: 'هل يتناول أدوية؟', dataType: 'TEXT' },
+      { fieldKey: 'work', labelAr: 'مكان العمل', dataType: 'TEXT' },
+    ]);
+    const put = (answers: object) =>
+      call('put', `${path}/form`, clerk, { answers });
+    const saved = ok<LineForm>(await put({ pills: HIS_PILLS, work: 'مصنع' }));
+    expect(saved.answers).toEqual({ work: 'مصنع' });
+    expect(saved.sealed).toEqual(['pills']);
+    const row = await rawPrisma.rFQInsurer.findUniqueOrThrow({
+      where: { id: path.split('/')[2] },
+    });
+    expect(JSON.stringify(row.formAnswers)).not.toContain('حبوب');
+    // Saved again without it: what was not on the screen is not taken away.
+    ok(await put({ work: 'مكتب' }));
+    expect(await wordOf(path)).not.toContain(HIS_PILLS);
+    expect(await wordOf(path, REASON)).toContain(HIS_PILLS);
+    expect(
+      refused(
+        await call('post', `${path}/package`, plain, { reason: REASON }),
+      )[0],
+    ).toBe(403);
+    expect(ok<LineForm>(await put({ pills: '' })).sealed).toEqual([]);
+  });
+
+  it('a company with no form of its own receives the office’s, once it is finished', async () => {
+    const { path, opportunityId } = await asked('MOTOR_COMPREHENSIVE', null);
+    let mine = await application('MOTOR_COMPREHENSIVE', { opportunityId });
+    mine = ok<Filled>(
+      await save(mine, [
+        {
+          itemId: box(mine, 'vehicle.chassis').id,
+          rows: [{ value: 'JT-TEST-0001' }],
+        },
+        { itemId: box(mine, 'vehicle.make').id, rows: [{ value: 'تويوتا' }] },
+      ]),
+    );
+    const before = await lineForm(path);
+    expect(before.source).toBe('OFFICE_FORM');
+    expect(before.application).toMatchObject({ id: mine.id, state: 'DRAFT' });
+    expect(before.prefilled.risk_description).toContain('تويوتا');
+
+    mine = await fillWhatIsMissing(mine);
+    mine = ok<Filled>(
+      await call('post', `/application-forms/${mine.id}/complete`, clerk),
+    );
+    const after = await lineForm(path);
+    expect(after.source).toBe('OFFICE_APPLICATION');
+    const word = await wordOf(path);
+    expect(word).toContain('JT-TEST-0001');
+    expect(word).toContain(mine.number);
+
+    ok(await call('post', `${path}/mark-sent`, clerk, {}));
+    const open = ok<Filled & { shares: { boxes: string[] }[] }>(
+      await call('get', `/application-forms/${mine.id}`, reader),
+    );
+    expect(open.shares).toHaveLength(1);
+    expect(open.shares[0].boxes).toContain(box(mine, 'vehicle.chassis').label);
+    // A newer application of his does not change what was sent.
+    await application('MOTOR_COMPREHENSIVE', { opportunityId });
+    expect((await lineForm(path)).application?.id).toBe(mine.id);
+  });
+
+  it('into the needs assessment, and only what has not ended counts as insured now', async () => {
+    const profile = await rawPrisma.riskProfile.create({
+      data: { organizationId: OFFICE, customerId, siteLabel: 'المنزل' },
+    });
+    const mine = await application('MOTOR_COMPREHENSIVE');
+    const ends = jordanDay(30);
+    ok(
+      await save(mine, [
+        { itemId: box(mine, 'vehicle.make').id, rows: [{ value: 'كيا' }] },
+        { itemId: box(mine, 'vehicle.year').id, rows: [{ value: '2021' }] },
+        { itemId: box(mine, 'previous.endedOn').id, rows: [{ value: ends }] },
+        {
+          itemId: box(mine, 'previous.insurer').id,
+          rows: [{ value: 'شركة سابقة' }],
+        },
+        {
+          itemId: box(mine, 'previous.claimsCount').id,
+          rows: [{ value: '0' }],
+        },
+      ]),
+    );
+    const read = async (as: Actor) =>
+      (
+        await call(
+          'get',
+          `/needs-assessments/questionnaire?riskProfileId=${profile.id}`,
+          as,
+        )
+      ).body as { fromApplication: { number: string; answers: object } | null };
+    expect((await read(clerk)).fromApplication).toMatchObject({
+      number: mine.number,
+      answers: {
+        wantsToInsure: ['vehicle'],
+        vehicleTypeAndYear: 'كيا، 2021',
+        hasCurrentInsurance: true,
+        currentInsurerName: 'شركة سابقة',
+        currentInsuranceEndsOn: ends,
+        claimedInLastThreeYears: false,
+      },
+    });
   });
 });
 

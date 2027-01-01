@@ -118,7 +118,13 @@ export class NeedsAssessmentController {
     const questions = needsAssessmentId
       ? await this.assessments.questionsForAssessment(needsAssessmentId, user)
       : await this.assessments.questionsForRiskProfile(riskProfileId);
-    return { questions, coverageLines: COVERAGE_LINES };
+    return {
+      questions,
+      coverageLines: COVERAGE_LINES,
+      fromApplication: riskProfileId
+        ? await this.assessments.fromApplication(riskProfileId, questions, user)
+        : null,
+    };
   }
 
   @RequirePermissions('needs-assessment.read')

@@ -130,22 +130,18 @@ export class GateOfficeService {
         ),
       );
     }
-    const boxes: GateFormBox[] = await this.packages.sentBoxes(
-      rfqInsurerId,
-      actor,
-    );
+    // What is of the top grade never goes this way: it is handed over in the file, with its reason.
+    const sent = await this.packages.sentBoxes(rfqInsurerId, actor);
+    const boxes: GateFormBox[] = sent.boxes;
     const [office, senderName, catalogueLine] = await Promise.all([
       this.organizations.findById(actor.organizationId),
       this.nameOf(actor),
       this.gate.catalogueLine(line.rfq.insuranceLineId),
     ]);
-    const form = await this.packages.form(rfqInsurerId, actor);
-    const formTitle =
-      form.source === 'OFFICE_FORM' ? OFFICE_OWN_FORM_TITLE : null;
-
     await this.rfqs.markInsurerSent(rfqInsurerId, actor, {
       channel: 'PORTAL',
       sentBoxLabels: boxes.map((b) => b.label),
+      filledFormId: sent.applicationId,
       alsoInTransaction: async (tx, { sentAt }) => {
         const parties = await this.gate.createRequest(tx, {
           officeOrganizationId: actor.organizationId,
@@ -158,7 +154,7 @@ export class GateOfficeService {
           insuranceLineCode: catalogueLine?.code ?? null,
           insuranceLineNameAr: catalogueLine?.nameAr ?? null,
           insuranceLineNameEn: catalogueLine?.nameEn ?? line.rfq.insuranceLine,
-          formTitle,
+          formTitle: sent.title,
           formBoxes: boxes as unknown as Prisma.InputJsonValue,
           sentAt,
           sentByUserId: actor.id,

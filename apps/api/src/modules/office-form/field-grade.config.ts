@@ -36,14 +36,19 @@ export const needsReasonToOpen = (grade: DataClassification): boolean =>
 /** Whole words: «تصحيح» holds the letters of «صحي», and «الحملة» those of «الحمل». */
 const HEALTH_WORDS =
   'صحي|صحّي|صحية|الصحة|طبي|طبية|طبيب|مرض|مرضية|أمراض|امراض|مريض|جراحية|جراحة|أدوية|ادوية|دواء|إعاقة|اعاقة|مدخن|مدخّن|تدخّن|تدخن|تدخين|الكحول|الطول|الوزن|التشخيص|تشخيص|وراثية|حامل|الحمل|فصيلة الدم|فحوصات';
+/** Letters and their marks; «؟» and «،» stand in the same block and end a word. */
+const LETTER = '[\\u0620-\\u065F\\u066E-\\u06D3]';
 const HEALTH = new RegExp(
-  `(?<![\\u0600-\\u06FF])(?:[وبلف]?(?:ال|لل)?)(?:${HEALTH_WORDS})(?![\\u0600-\\u06FF])` +
+  `(?<!${LETTER})(?:[وبلف]?(?:ال|لل)?)(?:${HEALTH_WORDS})(?!${LETTER})` +
     '|\\b(health|medical|disease|surger(y|ies)|medication|disability|smok(er|ing)|height|weight|diagnosis|pregnan(t|cy))\\b',
   'iu',
 );
-/** «تأمين صحي» is a product and «شركة تأمين صحي» a company: neither says how anybody is. */
+/**
+ * «تأمين صحي» is a product and «شركة تأمين صحي» a company, and «بيانات حساسة (صحية، مالية)» names kinds of
+ * data: none of them says how anybody is.
+ */
 const NOT_ABOUT_HEALTH =
-  /(التأمين|تأمين|التأميني|التغطية|تغطية)\s+(ال)?(صحية|صحي|طبي)|health insurance|medical insurance/giu;
+  /(التأمين|تأمين|التأميني|التغطية|تغطية)\s+(ال)?(صحية|صحي|طبي)|بيانات[^()]*\([^)]*\)|health insurance|medical insurance/giu;
 const NATIONAL_NUMBER =
   /الرقم الوطني|رقم الهوية|رقم جواز|الرقم الشخصي|national (id|number)|passport (no|number)/iu;
 const IDENTITY_PAPER = /الهوية|جواز السفر|\bid card\b|passport/iu;

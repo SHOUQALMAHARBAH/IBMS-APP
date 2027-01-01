@@ -8,6 +8,7 @@ import { AuthModule } from '../auth/auth.module';
 import { CustomerModule } from '../customer/customer.module';
 import { DocumentGenerationModule } from '../document-generation/document-generation.module';
 import { SecurityModule } from '../security/security.module';
+import { ApplicationCarryService } from './application-carry.service';
 import { FilledAnswersService } from './filled-answers.service';
 import { FilledFormController } from './filled-form.controller';
 import { FilledFormService } from './filled-form.service';
@@ -28,6 +29,7 @@ import { OfficeFormManageService } from './office-form-manage.service';
   providers: [
     OfficeFormManageService,
     FilledFormService,
+    ApplicationCarryService,
     FilledAnswersService,
     FormFactsService,
     FormPaperService,
@@ -39,6 +41,7 @@ import { OfficeFormManageService } from './office-form-manage.service';
     RfqRepository,
   ],
   exports: [
+    ApplicationCarryService,
     FilledFormService,
     FilledAnswersService,
     FormFactsService,

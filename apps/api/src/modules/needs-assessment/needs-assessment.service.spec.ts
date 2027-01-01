@@ -11,6 +11,7 @@ import {
   combinedOfficeDutySegregation,
   segregatedOfficeDutySegregation,
 } from '../duty-segregation/duty-segregation.double';
+import type { ApplicationCarryService } from '../office-form/application-carry.service';
 import { NeedsAssessmentService } from './needs-assessment.service';
 import { questionsFor } from './needs-assessment.config';
 import type { NeedsAssessmentRepository } from '../../repositories/needs-assessment.repository';
@@ -142,6 +143,8 @@ function makeDeps(duty?: DutySegregationService) {
     namesArFor: coverageNamesArFor,
   } as unknown as CoverageLineNamesRepository;
 
+  const forNeedsAssessment = vi.fn().mockResolvedValue(null);
+
   return {
     service: new NeedsAssessmentService(
       assessments,
@@ -150,6 +153,7 @@ function makeDeps(duty?: DutySegregationService) {
       audit,
       workflow,
       dutySegregation,
+      { forNeedsAssessment } as unknown as ApplicationCarryService,
       users,
       coverageLineNames,
     ),

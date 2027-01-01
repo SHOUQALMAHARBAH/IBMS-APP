@@ -452,7 +452,7 @@ export class RfqRepository {
    */
   async saveFormAnswers(
     submissionId: string,
-    answers: Record<string, string>,
+    answers: Prisma.InputJsonObject,
     userId: string,
   ): Promise<number> {
     const result = await this.prisma.client.rFQInsurer.updateMany({

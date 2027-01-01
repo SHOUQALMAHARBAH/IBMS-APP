@@ -1341,6 +1341,8 @@ export class RfqService {
       sentBoxLabels?: readonly string[];
       /** `PORTAL` when the company reads the request inside this system (module 19 item 10). */
       channel?: 'DOWNLOADED_BY_EMPLOYEE' | 'PORTAL';
+      /** The application whose answers were among the boxes, so that its own page says where they went. */
+      filledFormId?: string | null;
       /** Further writes that must commit or fail WITH the send — the portal's gate row. */
       alsoInTransaction?: (
         tx: TenantTransactionClient,
@@ -1408,11 +1410,16 @@ export class RfqService {
       entityId: submissionId,
       toStatus: 'SENT',
       actorUserId: actor.id,
-      data: { sentAt, sendChannel: channel },
+      data: {
+        sentAt,
+        sendChannel: channel,
+        filledFormId: options.filledFormId ?? null,
+      },
       inTransaction: async (tx) => {
         await tx.dataTransferRecord.create({
           data: {
             rfqInsurerId: submissionId,
+            filledFormId: options.filledFormId ?? null,
             insurerId: submission.insurerId,
             customerId,
             purpose: 'SHARING_WITH_INSURER',
