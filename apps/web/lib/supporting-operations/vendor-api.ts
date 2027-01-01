@@ -10,6 +10,7 @@
 
 import type { CombinedDutyActOnRecord } from '../../components/ui/CombinedDutyOnRecord';
 import { apiGet, apiPatch, apiPost } from "../auth/api-client";
+import type { AgreementClause } from './vendor-relationship-api';
 
 export const RISK_TIERS = ["low", "medium", "high"] as const;
 export type RiskTier = (typeof RISK_TIERS)[number];
@@ -33,6 +34,11 @@ export interface DataProcessingAgreement {
    */
   combinedDutyAct: CombinedDutyActOnRecord | null;
   expiresAt: string | null;
+  /** PRIV-STD-04, annex A — what the signed paper holds, what it lacks, and why it was taken so. */
+  clauses: AgreementClause[];
+  missingClauses: AgreementClause[];
+  missingClausesReason: string | null;
+  document: { fileName: string } | null;
 }
 
 /** The reasons the api can give. Mirrors `DATA_SHARE_NOT_READY_REASONS` in
@@ -41,6 +47,8 @@ export const DATA_SHARE_NOT_READY_REASONS = [
   'RISK_TIER_NOT_ASSIGNED',
   'NO_SIGNED_DPA',
   'DPO_HAS_NOT_APPROVED',
+  'VENDOR_TERMINATED',
+  'VENDOR_ASSESSMENT_REFUSED',
 ] as const;
 export type DataShareNotReadyReason =
   (typeof DATA_SHARE_NOT_READY_REASONS)[number];
@@ -125,10 +133,6 @@ export function setVendorRiskTier(
   return apiPatch(`/vendors/${id}/risk-tier`, { riskTier });
 }
 
-export function recordVendorAnnualReview(id: string): Promise<Vendor> {
-  return apiPost(`/vendors/${id}/annual-review`);
-}
-
 /**
  * ROW 29 — THE ATTESTATION IS THE CALLER'S NOW, NOT THIS FUNCTION'S. Changed 2026-11-06.
  *
@@ -152,9 +156,11 @@ export function recordVendorAnnualReview(id: string): Promise<Vendor> {
 export function terminateVendor(
   id: string,
   confirmDataReturnOrDestruction: boolean,
+  returnProofPaperId?: string,
 ): Promise<Vendor> {
   return apiPost(`/vendors/${id}/terminate`, {
     confirmDataReturnOrDestruction,
+    ...(returnProofPaperId ? { returnProofPaperId } : {}),
   });
 }
 
@@ -180,8 +186,17 @@ export function createVendorDpa(
   return apiPost(`/vendors/${vendorId}/data-processing-agreements`);
 }
 
-export function signDpa(id: string): Promise<DataProcessingAgreement> {
-  return apiPost(`/data-processing-agreements/${id}/sign`);
+export function signDpa(
+  id: string,
+  input: {
+    paperId: string;
+    signedOn: string;
+    expiresOn?: string;
+    clauses: readonly AgreementClause[];
+    missingClausesReason?: string;
+  },
+): Promise<DataProcessingAgreement> {
+  return apiPost(`/data-processing-agreements/${id}/sign`, input);
 }
 
 export function dpoApproveDpa(

@@ -442,6 +442,11 @@ describe('owner decision 242: every declared act has words, in both directions',
     expect(enforcedPairs().length).toBe(22);
     expect(secondRowActs()).toEqual([
       { entity: 'DpiaAssessment', act: 'DpiaSignature_one_person_one_row' },
+      { entity: 'Vendor', act: 'VendorAssessment_decided_by_another' },
+      {
+        entity: 'VendorSubProcessor',
+        act: 'VendorSubProcessor_approved_by_another',
+      },
     ]);
   });
 

@@ -210,6 +210,8 @@ const NOT_ONE_CUSTOMERS: Record<string, readonly string[]> = {
     'User',
     'UserRoleAssignment',
     'Vendor',
+    'VendorReview',
+    'VendorSubProcessor',
     'WatchlistDatasetVersion',
   ],
   'a file of many customers, of which it keeps counts and no name': [

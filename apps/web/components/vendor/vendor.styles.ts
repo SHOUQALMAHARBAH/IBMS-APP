@@ -20,19 +20,14 @@ export const dpaActionRowStyle: CSSProperties = {
   alignItems: 'flex-start',
 };
 
-/** The risk-tier select beside the two acts that read it. */
-export const vendorControlRowStyle: CSSProperties = {
-  display: 'flex',
-  flexWrap: 'wrap',
+/** A group of ticks that is shut as one, without the browser's own frame. */
+export const plainFieldsetStyle: CSSProperties = {
+  display: 'grid',
   gap: 'var(--space-2)',
-  alignItems: 'flex-end',
-};
-
-/** The DPA register's own table, which keeps a minimum width so six columns stay readable. */
-export const dpaTableStyle: CSSProperties = {
-  borderCollapse: 'collapse',
-  minWidth: '30rem',
-  marginTop: 'var(--space-2)',
+  border: 0,
+  margin: 0,
+  padding: 0,
+  minWidth: 0,
 };
 
 /*

@@ -28,6 +28,11 @@ import {
 } from '../../../components/ui';
 import { filterActionStyle } from '../../../components/ui/design-system.styles';
 import { ListPage } from '../../../components/templates';
+import { AgreementCoverageCard } from '../../../components/vendor/AgreementCoverageCard';
+import {
+  getAgreementCoverage,
+  type AgreementCoverage,
+} from '../../../lib/supporting-operations/vendor-relationship-api';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
@@ -106,6 +111,9 @@ export default function VendorsPage() {
     if (!isLoading && !user) router.push('/login');
   }, [isLoading, user, router]);
 
+  const [coverage, setCoverage] = useState<AgreementCoverage | null>(null);
+  const [onlyWithout, setOnlyWithout] = useState(false);
+
   const load = useCallback(
     async (term: string) => {
       try {
@@ -130,6 +138,14 @@ export default function VendorsPage() {
       await load(searchTerm);
     })();
   }, [user, searchTerm, load]);
+
+  // A figure above the list: when it cannot be read, the list still opens.
+  useEffect(() => {
+    if (!user) return;
+    void getAgreementCoverage()
+      .then(setCoverage)
+      .catch(() => setCoverage(null));
+  }, [user]);
 
   async function onCreate(e: FormEvent): Promise<void> {
     e.preventDefault();
@@ -169,7 +185,9 @@ export default function VendorsPage() {
   const rows =
     vendors === null
       ? null
-      : vendors.map((vendor) => ({
+      : vendors
+          .filter((v) => !onlyWithout || coverage?.vendorIds.includes(v.id))
+          .map((vendor) => ({
           id: vendor.id,
           name: vendor.name,
           cells: [
@@ -216,6 +234,15 @@ export default function VendorsPage() {
       <ListPage
         title={t('venHeading')}
         description={t('venIntro')}
+        above={
+          coverage && coverage.mediumAndHigh > 0 ? (
+            <AgreementCoverageCard
+              coverage={coverage}
+              showingThem={onlyWithout}
+              onShow={setOnlyWithout}
+            />
+          ) : null
+        }
         createAction={
           /* 195/2 — the button names what it creates. «تسجيل مورّد جديد», already shipped. */
           <Button onClick={() => setPanel(NEW)} data-new-vendor="">

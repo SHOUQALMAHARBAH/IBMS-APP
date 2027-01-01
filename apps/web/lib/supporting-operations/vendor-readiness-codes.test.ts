@@ -99,6 +99,8 @@ describe('owner decision 178/180 — every code has an Arabic sentence and an En
     RISK_TIER_NOT_ASSIGNED: 'vendReasonRiskTierNotAssigned',
     NO_SIGNED_DPA: 'vendReasonNoSignedDpa',
     DPO_HAS_NOT_APPROVED: 'vendReasonDpoHasNotApproved',
+    VENDOR_TERMINATED: 'c1vReasonTerminated',
+    VENDOR_ASSESSMENT_REFUSED: 'c1vReasonRefused',
   };
 
   it('the key map covers every code the api can send', () => {

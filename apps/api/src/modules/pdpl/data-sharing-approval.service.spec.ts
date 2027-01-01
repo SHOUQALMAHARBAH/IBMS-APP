@@ -9,7 +9,11 @@ import {
 import { DataSharingApprovalService } from './data-sharing-approval.service';
 import type { DataSharingApprovalRepository } from '../../repositories/data-sharing-approval.repository';
 import type { VendorRepository } from '../../repositories/vendor.repository';
-import type { DataProcessingAgreementRepository } from '../../repositories/data-processing-agreement.repository';
+import type { VendorService } from '../supporting-operations/vendor.service';
+import {
+  computeDataShareReadiness,
+  type ActiveDpaSummary,
+} from '../supporting-operations/vendor.config';
 import type { SlaTimerService } from '../sla/sla-timer.service';
 import type { AuditService } from '../audit/audit.service';
 
@@ -53,6 +57,20 @@ function makeService(
     findActiveByVendorId: vi.fn().mockResolvedValue(null),
     ...over.dpas,
   };
+  const vendorRules = {
+    dataShareReadiness: async (id: string) =>
+      computeDataShareReadiness(
+        {
+          terminationDataReturnConfirmedAt: null,
+          ...((await vendors.findById(id)) as {
+            id: string;
+            riskTier: string | null;
+          }),
+        },
+        (await dpas.findActiveByVendorId(id)) as ActiveDpaSummary | null,
+        null,
+      ),
+  };
   const slaTimer = {
     computeDueAt: vi.fn().mockReturnValue(new Date('2026-09-10T00:00:00.000Z')),
     startTimer: vi.fn().mockResolvedValue([{ id: 'sla-1' }]),
@@ -67,7 +85,7 @@ function makeService(
   const service = new DataSharingApprovalService(
     repo as unknown as DataSharingApprovalRepository,
     vendors as unknown as VendorRepository,
-    dpas as unknown as DataProcessingAgreementRepository,
+    vendorRules as unknown as VendorService,
     slaTimer as unknown as SlaTimerService,
     audit as unknown as AuditService,
     dutySegregation,

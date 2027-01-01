@@ -86,6 +86,66 @@ export type VendorType = (typeof VENDOR_TYPES)[number];
 export const RISK_TIERS = ['low', 'medium', 'high'] as const;
 export type RiskTier = (typeof RISK_TIERS)[number];
 
+/**
+ * PRIV-STD-04, annex B — the tier the standard proposes from what the party does. Two where it writes
+ * «متوسطة–مرتفعة». A proposal: the office sets another where it knows better.
+ */
+export const VENDOR_SUGGESTED_TIERS: Readonly<
+  Record<VendorType, readonly RiskTier[]>
+> = {
+  insurer: ['medium', 'high'],
+  reinsurer: ['high'],
+  it_cloud: ['high'],
+  loss_adjuster: ['high'],
+  printing_archiving: ['medium'],
+  marketing_call_centre: ['medium'],
+  other: ['low'],
+};
+
+/** PRIV-STD-04, annex A — what an agreement holds. The last one only where data leaves Jordan. */
+export const AGREEMENT_CLAUSES = [
+  'PURPOSE_AND_SCOPE',
+  'SECURITY_MEASURES',
+  'BREACH_NOTICE',
+  'SUB_PROCESSORS',
+  'EVIDENCE_OF_COMPLIANCE',
+  'RETURN_OR_DESTROY',
+  'CROSS_BORDER_TERMS',
+] as const;
+export type AgreementClause = (typeof AGREEMENT_CLAUSES)[number];
+
+/** Not asked of a party known to keep the data in Jordan; not known is asked. */
+export const missingClauses = (
+  clauses: readonly string[],
+  crossBorderTransfer: boolean | null,
+): AgreementClause[] =>
+  AGREEMENT_CLAUSES.filter(
+    (c) =>
+      !clauses.includes(c) &&
+      (c !== 'CROSS_BORDER_TERMS' || crossBorderTransfer !== false),
+  );
+
+/** PRIV-STD-03, annex B — what is checked of a party before it is given anything to destroy. */
+export const DISPOSAL_CHECKS = [
+  'CERTIFICATE_PER_BATCH',
+  'METHOD_FITS_GRADE',
+  'CUSTODY_RECORDS',
+  'SIGNS_CONFIDENTIALITY',
+] as const;
+export type DisposalCheck = (typeof DISPOSAL_CHECKS)[number];
+
+/** PRIV-FRM-07, part five. `MORE_INFORMATION` leaves the paper open and with the office. */
+export const ASSESSMENT_DECISIONS = [
+  'APPROVED',
+  'REFUSED',
+  'MORE_INFORMATION',
+] as const;
+export type AssessmentDecision = (typeof ASSESSMENT_DECISIONS)[number];
+
+/** Acts that ask for another person and are no pair of the maker/checker registry. */
+export const VENDOR_ASSESSMENT_ACT = 'VendorAssessment_decided_by_another';
+export const SUB_PROCESSOR_ACT = 'VendorSubProcessor_approved_by_another';
+
 export const VENDOR_ANNUAL_REVIEW_SLA_WORKFLOW = 'vendor_annual_review';
 export const VENDOR_TERMINATION_ACCESS_REVOCATION_SLA_WORKFLOW =
   'vendor_termination_access_revocation';
@@ -166,6 +226,8 @@ export const DPO_APPROVAL_REQUIRED_FOR_EVERY_TIER = true;
 export interface DpaActorNames {
   assessedByName: string | null;
   dpoApprovedByName: string | null;
+  /** Of a signed one: the clauses of annex A it does not hold. */
+  missingClauses: AgreementClause[];
 }
 
 export interface ActiveDpaSummary {
@@ -188,6 +250,8 @@ export interface ActiveDpaSummary {
  * rather than a sentence nobody wrote appearing on a screen.
  */
 export const DATA_SHARE_NOT_READY_REASONS = [
+  'VENDOR_TERMINATED',
+  'VENDOR_ASSESSMENT_REFUSED',
   'RISK_TIER_NOT_ASSIGNED',
   'NO_SIGNED_DPA',
   'DPO_HAS_NOT_APPROVED',
@@ -221,12 +285,24 @@ export interface DataShareReadiness {
  * counts as "active" is the repository's job
  * (`findActiveByVendorId`), not this function's. */
 export function computeDataShareReadiness(
-  vendorId: string,
-  riskTier: string | null,
+  vendor: {
+    id: string;
+    riskTier: string | null;
+    terminationDataReturnConfirmedAt: Date | null;
+  },
   activeDpa: ActiveDpaSummary | null,
+  lastDecision: AssessmentDecision | null,
 ): DataShareReadiness {
+  const vendorId = vendor.id;
   const reasons: DataShareNotReadyReason[] = [];
-  const tier = riskTier as RiskTier | null;
+  const tier = vendor.riskTier as RiskTier | null;
+
+  // The relationship is over: no agreement it once signed makes another share lawful.
+  if (vendor.terminationDataReturnConfirmedAt) {
+    reasons.push('VENDOR_TERMINATED');
+    return { vendorId, riskTier: tier, ready: false, reasons };
+  }
+  if (lastDecision === 'REFUSED') reasons.push('VENDOR_ASSESSMENT_REFUSED');
 
   if (!tier) {
     reasons.push('RISK_TIER_NOT_ASSIGNED');

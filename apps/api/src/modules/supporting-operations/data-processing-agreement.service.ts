@@ -3,7 +3,10 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
+import { DECLARATION_REASON_MIN_LENGTH } from '../../common/declaration-reason';
+import { refusal } from '../../common/domain-refusal-codes';
 import {
   DataProcessingAgreementRepository,
   type DataProcessingAgreementWithAct,
@@ -13,7 +16,12 @@ import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { UserRepository } from '../../repositories/user.repository';
-import type { DpaActorNames } from './vendor.config';
+import { PaperService } from '../paper/paper.service';
+import { dayFromIso } from '../regulatory-returns/regulatory-returns.config';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
+import type { SignAgreementDto } from './dto/vendor-relationship.dto';
+import { missingClauses, type DpaActorNames } from './vendor.config';
+import { vendorIsTerminated } from './vendor-refusals';
 
 /** Process 71 (backlog Part C #71, Domain H) — `DataProcessingAgreement`'s
  * first real writer. The maker (`assessedByUserId`, this module's own
@@ -32,6 +40,7 @@ export class DataProcessingAgreementService {
     private readonly vendors: VendorRepository,
     private readonly audit: AuditService,
     private readonly dutySegregation: DutySegregationService,
+    private readonly papers: PaperService,
   ) {}
 
   async create(
@@ -68,16 +77,63 @@ export class DataProcessingAgreementService {
     return this.withNames(rows);
   }
 
+  /** PRIV-STD-04, 6.4 — the signed paper itself, its days, and which clauses of annex A it holds. */
   async sign(
     id: string,
+    dto: SignAgreementDto,
     actorUserId: string,
   ): Promise<DataProcessingAgreementWithAct & DpaActorNames> {
     const existing = await this.dpas.findById(id);
     if (!existing)
       throw new NotFoundException('Data Processing Agreement not found');
+    const vendor = await this.vendors.findById(existing.vendorId);
+    if (vendor?.terminationDataReturnConfirmedAt) throw vendorIsTerminated();
 
-    const now = new Date();
-    const signed = await this.dpas.sign(id, now);
+    const signedAt = dayFromIso(dto.signedOn);
+    const expiresAt = dto.expiresOn ? dayFromIso(dto.expiresOn) : null;
+    if (signedAt > todayInJordan()) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'AGREEMENT_SIGNING_DAY_IS_AHEAD',
+          'The day the agreement was signed is still to come.',
+        ),
+      );
+    }
+    if (expiresAt !== null && expiresAt <= signedAt) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'AGREEMENT_ENDS_BEFORE_ITS_SIGNING',
+          'The agreement ends on or before the day it was signed.',
+        ),
+      );
+    }
+    const missing = missingClauses(
+      dto.clauses,
+      vendor?.crossBorderTransfer ?? null,
+    );
+    const reason = dto.missingClausesReason ?? null;
+    if (
+      missing.length > 0 &&
+      (reason?.length ?? 0) < DECLARATION_REASON_MIN_LENGTH
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'AGREEMENT_MISSING_CLAUSES_NEED_A_REASON',
+          `The agreement misses ${missing.join(', ')}: say why it is signed without them.`,
+        ),
+      );
+    }
+
+    const signed = await this.dpas.sign(
+      id,
+      {
+        signedAt,
+        expiresAt,
+        clauses: dto.clauses,
+        missingClausesReason: missing.length > 0 ? reason : null,
+      },
+      { paperId: dto.paperId, userId: actorUserId },
+    );
     if (!signed) {
       throw new ConflictException(
         `Data Processing Agreement ${id} has already been signed.`,
@@ -89,10 +145,23 @@ export class DataProcessingAgreementService {
       action: 'UPDATE',
       entityType: 'DataProcessingAgreement',
       entityId: id,
-      afterValue: { signedAt: now.toISOString() },
+      afterValue: {
+        signedAt: signedAt.toISOString(),
+        expiresAt: expiresAt?.toISOString() ?? null,
+        clauses: dto.clauses,
+        missingClauses: missing,
+        missingClausesReason: signed.missingClausesReason,
+      },
     });
 
     return (await this.withNames([signed]))[0];
+  }
+
+  async paper(id: string, actorUserId: string) {
+    const agreement = await this.dpas.findById(id);
+    if (!agreement)
+      throw new NotFoundException('Data Processing Agreement not found');
+    return this.papers.openNamed(agreement.documentId, actorUserId);
   }
 
   /** `dpa.approve` (DPO only) — the checker step. `assertDifferentActors`
@@ -150,6 +219,9 @@ export class DataProcessingAgreementService {
     T extends {
       assessedByUserId: string | null;
       dpoApprovedByUserId: string | null;
+      signedAt: Date | null;
+      clauses: string[];
+      vendor: { crossBorderTransfer: boolean | null };
     },
   >(rows: readonly T[]): Promise<(T & DpaActorNames)[]> {
     const names = await this.users.displayNamesForUserIds(
@@ -163,6 +235,9 @@ export class DataProcessingAgreementService {
       dpoApprovedByName: r.dpoApprovedByUserId
         ? (names.get(r.dpoApprovedByUserId) ?? null)
         : null,
+      missingClauses: r.signedAt
+        ? missingClauses(r.clauses, r.vendor.crossBorderTransfer)
+        : [],
     }));
   }
 

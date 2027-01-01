@@ -5,6 +5,9 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import type { PaperService } from '../paper/paper.service';
+import type { SignAgreementDto } from './dto/vendor-relationship.dto';
+import { AGREEMENT_CLAUSES } from './vendor.config';
 import { DataProcessingAgreementService } from './data-processing-agreement.service';
 import type { DataProcessingAgreementRepository } from '../../repositories/data-processing-agreement.repository';
 import type { VendorRepository } from '../../repositories/vendor.repository';
@@ -19,6 +22,8 @@ function baseDpa(over: Record<string, unknown> = {}) {
     assessedByUserId: 'assessor-1',
     dpoApprovedByUserId: null,
     expiresAt: null,
+    clauses: [],
+    vendor: { crossBorderTransfer: false },
     ...over,
   };
 }
@@ -41,7 +46,9 @@ function makeService(
     ...over.dpaRepo,
   };
   const vendorRepo = {
-    findById: vi.fn().mockResolvedValue({ id: 'vendor-1' }),
+    findById: vi
+      .fn()
+      .mockResolvedValue({ id: 'vendor-1', crossBorderTransfer: false }),
     ...over.vendorRepo,
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
@@ -66,6 +73,7 @@ function makeService(
     vendorRepo as unknown as VendorRepository,
     audit as unknown as AuditService,
     dutySegregation,
+    {} as PaperService,
   );
   return { service, dpaRepo, vendorRepo, audit, users };
 }
@@ -108,11 +116,24 @@ describe('DataProcessingAgreementService.listByVendor', () => {
   });
 });
 
+const SIGNED: SignAgreementDto = {
+  paperId: 'paper-1',
+  signedOn: '2026-01-05',
+  clauses: AGREEMENT_CLAUSES.filter((c) => c !== 'CROSS_BORDER_TERMS'),
+};
+
 describe('DataProcessingAgreementService.sign', () => {
   it('signs the DPA and writes an UPDATE audit row', async () => {
     const { service, dpaRepo, audit } = makeService();
-    const result = await service.sign('dpa-1', 'assessor-1');
-    expect(dpaRepo.sign).toHaveBeenCalledWith('dpa-1', expect.any(Date));
+    const result = await service.sign('dpa-1', SIGNED, 'assessor-1');
+    expect(dpaRepo.sign).toHaveBeenCalledWith(
+      'dpa-1',
+      expect.objectContaining({
+        signedAt: new Date('2026-01-05'),
+        missingClausesReason: null,
+      }),
+      { paperId: 'paper-1', userId: 'assessor-1' },
+    );
     expect(result.signedAt).toBeTruthy();
     expect(audit.record).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -126,7 +147,7 @@ describe('DataProcessingAgreementService.sign', () => {
     const { service } = makeService({
       dpaRepo: { sign: vi.fn().mockResolvedValue(null) },
     });
-    await expect(service.sign('dpa-1', 'assessor-1')).rejects.toThrow(
+    await expect(service.sign('dpa-1', SIGNED, 'assessor-1')).rejects.toThrow(
       ConflictException,
     );
   });
@@ -135,7 +156,7 @@ describe('DataProcessingAgreementService.sign', () => {
     const { service } = makeService({
       dpaRepo: { findById: vi.fn().mockResolvedValue(null) },
     });
-    await expect(service.sign('nope', 'assessor-1')).rejects.toThrow(
+    await expect(service.sign('nope', SIGNED, 'assessor-1')).rejects.toThrow(
       NotFoundException,
     );
   });

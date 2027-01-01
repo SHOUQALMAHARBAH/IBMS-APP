@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { relationship } from './support/closing-1-records';
 import { expectAbsentWithin } from './support/anchored';
 import {
   assertLoadedCleanly,
@@ -1064,6 +1065,12 @@ test.describe('walk 17 — the vendor file names what is missing and the tab tha
         },
       }),
     );
+    await page.route('http://localhost:4000/vendors/ven-1/relationship', (route) =>
+      route.fulfill({ json: relationship() }),
+    );
+    await page.route('http://localhost:4000/vendors/ven-1/data-processing-agreements', (route) =>
+      route.fulfill({ json: [] }),
+    );
     await page.route('http://localhost:4000/vendors/ven-1/dpas**', (route) =>
       route.fulfill({ status: 200, json: [] }),
     );
@@ -1084,9 +1091,9 @@ test.describe('walk 17 — the vendor file names what is missing and the tab tha
     await expect(missing).toContainText('لا توجد اتفاقية معالجة بيانات موقّعة');
 
     /* ⟶ AND THE WAY THERE, which is «where do I fill it». */
-    await expect(missing.locator('[data-vendor-missing-goto="tiering"]')).toBeVisible();
+    await expect(missing.locator('[data-vendor-missing-goto="assessment"]')).toBeVisible();
     await expect(missing.locator('[data-vendor-missing-goto="dpa"]')).toBeVisible();
-    await missing.locator('[data-vendor-missing-goto="tiering"]').click();
+    await missing.locator('[data-vendor-missing-goto="assessment"]').click();
     await expect(page.getByTestId('vendor-tiering')).toBeVisible();
 
   });

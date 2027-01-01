@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { agreement, PDF, relationship, servePapers } from "./support/closing-1-records";
 
 const ME_BASE = {
   id: "user-1",
@@ -16,6 +17,7 @@ const ME_BASE = {
 };
 
 async function mockAuth(page: Page, roles: string[]) {
+  await mockFile(page);
   await page.route("**/auth/refresh", (route) =>
     route.fulfill({ status: 200, json: { accessToken: "fake-access-token" } }),
   );
@@ -24,6 +26,13 @@ async function mockAuth(page: Page, roles: string[]) {
       status: 200,
       json: { ...ME_BASE, roles, permissions: permissionsForRoles(roles) },
     }),
+  );
+}
+
+/** The rest of the vendor's file. A test that means it gives its own. */
+async function mockFile(page: Page) {
+  await page.route("http://localhost:4000/vendors/vendor-1/relationship", (route) =>
+    route.fulfill({ status: 200, json: relationship() }),
   );
 }
 
@@ -113,6 +122,7 @@ test("a user without the permission sees a friendly message", async ({
 test("a reader who cannot manage vendors sees the record and NONE of the management controls", async ({
   page,
 }) => {
+  await mockFile(page);
   await page.route("**/auth/refresh", (route) =>
     route.fulfill({ status: 200, json: { accessToken: "fake-access-token" } }),
   );
@@ -156,6 +166,7 @@ test("creates and signs a Data Processing Agreement", async ({ page }) => {
   await page.route("http://localhost:4000/vendors/vendor-1", (route) =>
     route.fulfill({ status: 200, json: VENDOR }),
   );
+  await servePapers(page);
   let dpas: Array<Record<string, unknown>> = [];
   await page.route(
     "http://localhost:4000/vendors/vendor-1/data-processing-agreements",
@@ -163,22 +174,7 @@ test("creates and signs a Data Processing Agreement", async ({ page }) => {
       if (route.request().method() === "GET") {
         return route.fulfill({ status: 200, json: dpas });
       }
-      dpas = [
-        {
-          id: "dpa-1",
-          vendorId: "vendor-1",
-          signedAt: null,
-          assessedByUserId: "user-1",
-          dpoApprovedByUserId: null,
-          // Item 4(a). The assessor is named; nothing has approved this yet, so the approver name
-          // is null — and the screen must render NOTHING for it rather than an empty "approved by".
-          assessedByName: "سامر عبدالله الحوراني",
-          dpoApprovedByName: null,
-          // The endpoint returns this now. Null: nothing has DPO-approved this agreement yet.
-          combinedDutyAct: null,
-          expiresAt: null,
-        },
-      ];
+      dpas = [{ ...agreement({ vendorId: "vendor-1" }) }];
       return route.fulfill({ status: 201, json: dpas[0] });
     },
   );
@@ -196,13 +192,17 @@ test("creates and signs a Data Processing Agreement", async ({ page }) => {
   // longer scrolls past the other four.
   await page.getByRole("tab", { name: "Data Processing Agreements" }).click();
   await page.getByRole("button", { name: "Create a new DPA" }).click();
-  await expect(page.getByRole("cell", { name: "unsigned" })).toBeVisible();
-  await page.getByRole("button", { name: "Sign", exact: true }).click();
-  /* 🔴 CLOSURE B ITEM 14 (decision 191, decision 156 ruling 1) — this assertion PINNED THE
-     ISO SHAPE. The screen renders «06/09/2026» now; it used to render «2026-09-06», which is the
-     defect her row names. Corrected rather than loosened: a `toContainText` relaxed to the
-     year would pass against either shape and stop being an assertion about the date. */
-  await expect(page.getByRole("cell", { name: "06/09/2026" })).toBeVisible();
+  const card = page.locator('[data-agreement="dpa-1"]');
+  await expect(card).toContainText("unsigned");
+  /* CLOSING STAGE 1 — an agreement is signed WITH its paper, its day and what it holds. */
+  await card.getByRole("button", { name: "Sign", exact: true }).click();
+  const form = page.getByTestId("sign-form");
+  await form.getByTestId("agreement-paper").setInputFiles(PDF);
+  await form.locator('input[name="signedOn"]').fill("2026-09-06");
+  await form.getByTestId("missing-clauses-reason").fill("The annex is signed next month");
+  await form.getByTestId("sign-save").click();
+  /* 🔴 CLOSURE B ITEM 14 (decision 191, decision 156 ruling 1) — the reader's date, not the ISO one. */
+  await expect(card).toContainText("06/09/2026");
 });
 
 test("terminates a vendor and then revokes access", async ({ page }) => {
@@ -319,6 +319,7 @@ test("vendor detail screen has no serious/critical accessibility violations @a11
 
 /** Assessed AND DPO-approved by the same person, with the reason they gave. */
 const SELF_APPROVED_DPA = {
+  ...agreement(),
   id: "dpa-9",
   vendorId: "vendor-1",
   signedAt: "2026-09-06T09:00:00.000Z",

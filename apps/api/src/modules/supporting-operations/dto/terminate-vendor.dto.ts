@@ -1,4 +1,4 @@
-import { IsBoolean, IsOptional } from 'class-validator';
+import { IsBoolean, IsOptional, IsUUID } from 'class-validator';
 
 /**
  * Process 71 — `POST /vendors/:id/terminate` (`vendor.deactivate`).
@@ -13,4 +13,9 @@ export class TerminateVendorDto {
   @IsOptional()
   @IsBoolean()
   confirmDataReturnOrDestruction?: boolean;
+
+  /** The vendor's own confirmation or certificate. It may come after the end; until then it is missed. */
+  @IsOptional()
+  @IsUUID()
+  returnProofPaperId?: string;
 }

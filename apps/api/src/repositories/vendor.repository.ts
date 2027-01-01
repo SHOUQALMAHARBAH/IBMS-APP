@@ -3,6 +3,7 @@ import { Prisma } from '@ibms/db';
 import type { Vendor } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
 import { expandSearchTerms } from '../common/name-transliteration.config';
+import { filePrivacyPaper } from './vendor-relationship.repository';
 
 export interface CreateVendorInput {
   name: string;
@@ -179,13 +180,31 @@ export class VendorRepository {
   /** Status-conditional: only stamps a vendor that has not already been
    * terminated (race-safe-invariants.md) — returns `null` if 0 rows
    * matched (already terminated). */
-  async terminate(id: string, confirmedAt: Date): Promise<Vendor | null> {
-    const result = await this.prisma.client.vendor.updateMany({
-      where: { id, terminationDataReturnConfirmedAt: null },
-      data: { terminationDataReturnConfirmedAt: confirmedAt },
+  async terminate(
+    id: string,
+    confirmedAt: Date,
+    proof: { paperId: string; userId: string } | null,
+  ): Promise<Vendor | null> {
+    const ended = await this.prisma.client.$transaction(async (tx) => {
+      const { count } = await tx.vendor.updateMany({
+        where: { id, terminationDataReturnConfirmedAt: null },
+        data: { terminationDataReturnConfirmedAt: confirmedAt },
+      });
+      if (count === 0) return false;
+      if (proof) {
+        const returnProofDocumentId = await filePrivacyPaper(
+          tx,
+          proof.paperId,
+          proof.userId,
+        );
+        await tx.vendor.update({
+          where: { id },
+          data: { returnProofDocumentId },
+        });
+      }
+      return true;
     });
-    if (result.count === 0) return null;
-    return this.findById(id);
+    return ended ? this.findById(id) : null;
   }
 
   /** Status-conditional: only stamps a vendor whose access has not already

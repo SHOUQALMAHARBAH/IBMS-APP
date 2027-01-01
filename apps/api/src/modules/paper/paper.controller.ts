@@ -56,6 +56,10 @@ export class PaperController {
     'refund.disburse',
     // MODULE 9 — the tax invoice of a commission settlement, or its credit note.
     'commission.reconcile',
+    // The signed agreement with a third party, its confirmation at the end, and a destroyer's certificate.
+    'vendor.update',
+    'vendor.deactivate',
+    'retention.dispose.approve',
   )
   @Post()
   @ApiConsumes('multipart/form-data')
@@ -95,6 +99,10 @@ export class PaperController {
     'refund.disburse',
     // MODULE 9 — the tax invoice of a commission settlement, or its credit note.
     'commission.reconcile',
+    // The signed agreement with a third party, its confirmation at the end, and a destroyer's certificate.
+    'vendor.update',
+    'vendor.deactivate',
+    'retention.dispose.approve',
   )
   @Get('unsaved')
   unsaved(
@@ -132,6 +140,10 @@ export class PaperController {
     'refund.disburse',
     // MODULE 9 — the tax invoice of a commission settlement, or its credit note.
     'commission.reconcile',
+    // The signed agreement with a third party, its confirmation at the end, and a destroyer's certificate.
+    'vendor.update',
+    'vendor.deactivate',
+    'retention.dispose.approve',
   )
   @Delete(':id')
   discard(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
