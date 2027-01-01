@@ -370,8 +370,14 @@ test('row 2 — a reader holding both codes opens this customer consents and DSR
    */
   await expect(
     page.getByTestId('customer-consents-table').getByRole('button'),
-  ).toHaveCount(3);
-  // The third is the withdrawn row's own: that the customer was told.
+  ).toHaveText([
+    'النموذج الورقي',
+    'طلب السحب',
+    'تأكيد السحب',
+    // The withdrawn row: its paper, and that the customer was told.
+    'النموذج الورقي',
+    'سجّل إبلاغ العميل',
+  ]);
   await expect(page.getByTestId('consent-told-cons-2')).toBeVisible();
 
   // ── The DSR pane shows this customer requests, with the way on to the queue ─────────────
