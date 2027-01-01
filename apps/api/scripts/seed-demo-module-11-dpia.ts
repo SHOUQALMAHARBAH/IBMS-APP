@@ -274,6 +274,10 @@ async function seedProcessingRegister(
       purpose: 'إصدار الوثائق ومتابعة المطالبات',
       recipients: ['شركات التأمين المتعاقد معها'],
       retentionPeriodMonths: 60,
+      subjectCategories: ['العملاء'],
+      legalBasis: 'CONTRACT',
+      crossBorderTransfer: false,
+      securityControls: 'تشفير البيانات، والوصول حسب الدور',
     }),
   );
 }

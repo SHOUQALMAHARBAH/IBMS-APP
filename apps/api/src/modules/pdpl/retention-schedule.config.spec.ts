@@ -25,6 +25,7 @@ const row = (
   noFloorAcknowledgedAt: null,
   noFloorAcknowledgedByUserId: null,
   noFloorAcknowledgedMonths: null,
+  ownerDepartment: null,
   ...over,
 });
 

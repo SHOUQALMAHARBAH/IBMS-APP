@@ -10,6 +10,7 @@ export interface CreateInformationAssetInput {
 }
 
 export interface UpdateInformationAssetInput {
+  holdsPersonalData?: boolean;
   name?: string;
   assetType?: string;
   ownerUserId?: string;
@@ -43,6 +44,8 @@ export class InformationAssetRepository {
       where: {
         assetType: filter.assetType,
         classification: filter.classification,
+        // A set of data stands in the data inventory, not here (PRIV-STD-02, annex B).
+        holdsPersonalData: false,
       },
       orderBy: { createdAt: 'desc' },
     });

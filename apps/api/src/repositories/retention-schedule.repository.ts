@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
  */
 export const RETENTION_SCHEDULE_ITEM_INCLUDE = {
   combinedDutyAct: true,
+  ownerDepartment: { select: { id: true, name: true, nameAr: true } },
 } satisfies Prisma.RetentionScheduleItemInclude;
 
 /**
@@ -121,6 +122,23 @@ export class RetentionScheduleRepository {
       data: input,
       include: RETENTION_SCHEDULE_ITEM_INCLUDE,
     });
+  }
+
+  setOwner(
+    id: string,
+    ownerDepartmentId: string,
+  ): Promise<RetentionScheduleItemWithCombinedDuty> {
+    return this.prisma.client.retentionScheduleItem.update({
+      where: { id },
+      data: { ownerDepartmentId },
+      include: RETENTION_SCHEDULE_ITEM_INCLUDE,
+    });
+  }
+
+  departmentExists(id: string): Promise<boolean> {
+    return this.prisma.client.department
+      .count({ where: { id, deactivatedAt: null } })
+      .then((n) => n > 0);
   }
 
   /** Status-conditional — `confirmedByLegalCounselAt IS NULL` re-asserted

@@ -68,6 +68,12 @@ export const RETENTION_CATEGORY_NAME: Record<
     ar: 'سجل تدريب (مكافحة غسل الأموال)',
     en: 'Training record (anti-money-laundering)',
   },
+  SettledClaimFile: { ar: 'ملف مطالبة مسوّاة', en: 'Settled claim file' },
+  ConsentRecord: { ar: 'الموافقات', en: 'Consents' },
+  EmployeeFile: {
+    ar: 'ملف الموارد البشرية للموظف',
+    en: 'Employee human-resources file',
+  },
   AuditLogEntry: { ar: 'قيد في سجلّ التدقيق', en: 'Audit log entry' },
 };
 

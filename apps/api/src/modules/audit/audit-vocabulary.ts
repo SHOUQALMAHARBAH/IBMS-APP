@@ -61,15 +61,22 @@ export const AUDIT_RECORD_WORDS: ReadonlySet<string> = new Set([
   'blocked',
   'book-wide',
   'branch',
+  'breaches-register',
   'browse',
+  'consents-register',
+  'data-inventory-register',
   'dpo-workspace',
   'list',
   'pending',
+  'processing-register',
   'queue',
+  'requests-register',
+  'retention-register',
   'ropa-register',
   'self-approval-audit',
   'summary',
   'timers',
+  'vendors-register',
 ]);
 
 /** Field names of one lower-case word that are no column's name. */

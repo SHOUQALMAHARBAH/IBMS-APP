@@ -6,6 +6,7 @@
 // (DPO, checker) gate the dual-control disposal workflow.
 
 import { apiGet, apiPatch, apiPost } from '../auth/api-client';
+import type { OwnerDepartment } from '../../components/pdpl/OwnerDepartment';
 import type { CombinedDutyActOnRecord } from '../../components/ui/CombinedDutyOnRecord';
 
 /**
@@ -53,6 +54,8 @@ export interface RetentionScheduleItem {
     floorMonths: number;
   } | null;
   legalBasis: string | null;
+  /** PRIV-STD-03, 6.2: the department that answers for the category. */
+  ownerDepartment: OwnerDepartment | null;
   /** The MAKER — whoever last set the period. Needed HERE because the screen decides whether a
    *  combined-duty reason is owed before it sends the confirm; null on the four unattributed rows,
    *  which can never be a self-confirmation because ids are compared. */
@@ -340,6 +343,13 @@ export function createRetentionScheduleItem(body: {
   noFloorDeclaration?: NoFloorDeclarationInput;
 }): Promise<RetentionScheduleItem> {
   return apiPost('/retention-schedule', body);
+}
+
+export function setRetentionCategoryOwner(
+  id: string,
+  ownerDepartmentId: string,
+): Promise<RetentionScheduleItem> {
+  return apiPatch(`/retention-schedule/${id}/owner`, { ownerDepartmentId });
 }
 
 export function updateRetentionScheduleItem(

@@ -27,6 +27,7 @@ import {
   TextInput,
 } from '../../../components/ui';
 import { filterActionStyle } from '../../../components/ui/design-system.styles';
+import { RegisterFile } from '../../../components/pdpl/RegisterFile';
 import { ListPage } from '../../../components/templates';
 import { AgreementCoverageCard } from '../../../components/vendor/AgreementCoverageCard';
 import {
@@ -272,6 +273,7 @@ export default function VendorsPage() {
            */
           filters: (
             <>
+              <RegisterFile name="vendors" />
               <Field label={t('commonSearch')} name="search">
                 {(p) => (
                   <TextInput

@@ -24,6 +24,9 @@ import {
 } from './utils/gate-fixture';
 import { PROVIDER_E2E_PASSWORD } from './utils/provider-user';
 import { freshTotp } from './utils/totp';
+import { destructionAnswers } from './utils/destruction-answers';
+import { jordanDay } from './utils/transfer';
+import { plantOfficeForms } from '@ibms/db';
 import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
 import { DisposalBatchService } from '../src/modules/pdpl/disposal-batch.service';
 import { ErasureLedgerService } from '../src/modules/record-life/erasure-ledger.service';
@@ -209,6 +212,7 @@ interface Batch {
   id: string;
   status: string;
   hasCertificateOfDestruction: boolean;
+  certificate?: { answers: { key: string; value: string | null }[] } | null;
   runsAt: string | null;
   items: {
     id: string;
@@ -259,6 +263,7 @@ beforeAll(async () => {
   app = await createTestApp();
   for (const org of [A, B]) {
     await standUpOffice(org, org);
+    await plantOfficeForms(rawPrisma, org);
   }
   manager = await userIn(
     app,
@@ -799,8 +804,14 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
       refused: 'WAITING_PERIOD',
     });
     expect(
-      (await call('post', `/disposal-batches/${batch.id}/certificate`, officer))
-        .status,
+      (
+        await call(
+          'post',
+          `/disposal-batches/${batch.id}/certificate`,
+          officer,
+          { answers: destructionAnswers(jordanDay()) },
+        )
+      ).status,
     ).toBe(422);
     expect(await asked(B, 'CUSTOMER', batch.items[0].id)).toEqual({
       refused: 'NOT_FOUND',
@@ -871,8 +882,15 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
       'post',
       `/disposal-batches/${batch.id}/certificate`,
       officer,
+      { answers: destructionAnswers(jordanDay()) },
     );
     expect(certified.hasCertificateOfDestruction).toBe(true);
+    // Counted from what was erased, never typed, and nobody is named in it.
+    const said = new Map(
+      certified.certificate?.answers.map(({ key, value }) => [key, value]),
+    );
+    expect(said.get('f002')).toBe('ملفات العملاء');
+    expect(said.get('f003')).toBe('ملفات العملاء: 2');
     await refused(
       'post',
       `/blocked-records/${victim}/return`,

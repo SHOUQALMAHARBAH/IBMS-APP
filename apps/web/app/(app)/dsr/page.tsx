@@ -32,6 +32,7 @@ import {
   Select,
   TextArea,
 } from '../../../components/ui';
+import { RegisterFile } from '../../../components/pdpl/RegisterFile';
 import { ListPage } from '../../../components/templates';
 import { DsrRowActions } from '../../../components/pdpl/DsrRowActions';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
@@ -296,33 +297,36 @@ export default function DsrPage() {
             repository's convention (a key belongs to its screen; reusing another screen's is not).
           */
           filters: (
-            <Form
-              labels={{ filterDsrCustomerId: t('dsrCustomerIdLabel') }}
-              onValidSubmit={() => void onFilter()}
-            >
-              <FilterBar
-                actions={
-                  <Button type="submit" variant="primary">
-                    {t('dsrFilterButton')}
-                  </Button>
-                }
+            <>
+              <RegisterFile name="requests" />
+              <Form
+                labels={{ filterDsrCustomerId: t('dsrCustomerIdLabel') }}
+                onValidSubmit={() => void onFilter()}
               >
-                {/*
-                  🔴 `EntitySearch`, NOT A TYPED BOX — `check:typed-identifiers` refused the first
-                  version of this filter and was right to. Nobody knows a uuid, and an optional
-                  identifier box makes the FILTER unusable rather than the screen, which is the
-                  quieter half of the same defect. The create panel below has used the picker for
-                  this exact field all along; the filter simply had not been written yet.
-                */}
-                <EntitySearch
-                  kind="dataSubject"
-                  name="filterDsrCustomerId"
-                  value={filterCustomerId}
-                  onChange={setFilterCustomerId}
-                  label={t('dsrCustomerIdLabel')}
-                />
-              </FilterBar>
-            </Form>
+                <FilterBar
+                  actions={
+                    <Button type="submit" variant="primary">
+                      {t('dsrFilterButton')}
+                    </Button>
+                  }
+                >
+                  {/*
+                    🔴 `EntitySearch`, NOT A TYPED BOX — `check:typed-identifiers` refused the first
+                    version of this filter and was right to. Nobody knows a uuid, and an optional
+                    identifier box makes the FILTER unusable rather than the screen, which is the
+                    quieter half of the same defect. The create panel below has used the picker for
+                    this exact field all along; the filter simply had not been written yet.
+                  */}
+                  <EntitySearch
+                    kind="dataSubject"
+                    name="filterDsrCustomerId"
+                    value={filterCustomerId}
+                    onChange={setFilterCustomerId}
+                    label={t('dsrCustomerIdLabel')}
+                  />
+                </FilterBar>
+              </Form>
+            </>
           ),
           panel: {
             open: panelOpen,

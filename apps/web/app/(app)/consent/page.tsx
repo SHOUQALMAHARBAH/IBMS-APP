@@ -29,6 +29,7 @@ import {
   Select,
 } from '../../../components/ui';
 import { twoActsRowStyle } from '../../../components/ui/design-system.styles';
+import { RegisterFile } from '../../../components/pdpl/RegisterFile';
 import { ListPage } from '../../../components/templates';
 import {
   ConsentToKeepLonger,
@@ -489,34 +490,37 @@ export default function ConsentPage() {
           total: rows?.length ?? 0,
           onPageChange: () => undefined,
           filters: (
-            <Form
-              labels={{ filterCustomerId: t('consFilterLabel') }}
-              onValidSubmit={() => void onFilter()}
-            >
-              <FilterBar
-                actions={
-                  <Button type="submit" variant="primary">
-                    {t('consFilterButton')}
-                  </Button>
-                }
+            <>
+              <RegisterFile name="consents" />
+              <Form
+                labels={{ filterCustomerId: t('consFilterLabel') }}
+                onValidSubmit={() => void onFilter()}
               >
-                {/*
-                  🔴 `EntitySearch`, NOT A TYPED BOX. Met on the way while row 2 was fixing the
-                  arriving `?customerId=` on this same screen (decision 195 ruling 6), and it is the
-                  identical defect `check:typed-identifiers` had just refused on `/dsr`: nobody
-                  knows a uuid, and an optional one makes the FILTER unusable rather than the
-                  screen. ⚠️ The CREATE panel on this very screen has used the picker for the same
-                  field all along — this was the one site that had not caught up.
-                */}
-                <EntitySearch
-                  kind="dataSubject"
-                  name="filterCustomerId"
-                  value={filterCustomerId}
-                  onChange={setFilterCustomerId}
-                  label={t('consFilterLabel')}
-                />
-              </FilterBar>
-            </Form>
+                <FilterBar
+                  actions={
+                    <Button type="submit" variant="primary">
+                      {t('consFilterButton')}
+                    </Button>
+                  }
+                >
+                  {/*
+                    🔴 `EntitySearch`, NOT A TYPED BOX. Met on the way while row 2 was fixing the
+                    arriving `?customerId=` on this same screen (decision 195 ruling 6), and it is the
+                    identical defect `check:typed-identifiers` had just refused on `/dsr`: nobody
+                    knows a uuid, and an optional one makes the FILTER unusable rather than the
+                    screen. ⚠️ The CREATE panel on this very screen has used the picker for the same
+                    field all along — this was the one site that had not caught up.
+                  */}
+                  <EntitySearch
+                    kind="dataSubject"
+                    name="filterCustomerId"
+                    value={filterCustomerId}
+                    onChange={setFilterCustomerId}
+                    label={t('consFilterLabel')}
+                  />
+                </FilterBar>
+              </Form>
+            </>
           ),
           panel: {
             open: panelOpen,
