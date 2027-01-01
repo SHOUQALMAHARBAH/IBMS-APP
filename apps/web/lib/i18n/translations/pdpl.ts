@@ -61,7 +61,6 @@ export const PDPL = {
        quietest form: the reader cannot tell a missing date from a date nobody recorded. */
     consGrantedDateUnknown: 'مُنِحت، وتاريخها غير مسجَّل (الإصدار {الإصدار})',
     consPreviouslyWithdrawn: 'سبق السحب في {التاريخ}.',
-    consWithdrawing: 'جارٍ سحب الموافقة…',
     // SLICED from the line above — «سحب الموافقة» — rather than written. A verbal
     // noun is this dictionary's own convention for a button («تأكيد», «إزالة»,
     // «تنزيل»), so no imperative had to be constructed.
@@ -566,7 +565,6 @@ export const PDPL = {
     consGrantedOn: 'Granted {التاريخ} (version {الإصدار})',
     consGrantedDateUnknown: 'Granted, date not recorded (version {الإصدار})',
     consPreviouslyWithdrawn: 'Previously withdrawn {التاريخ}.',
-    consWithdrawing: 'Withdrawing…',
     consWithdrawButton: 'Withdraw consent',
     consCaptureFailed: 'The capture failed — try again.',
     consStatusLoadError: 'Could not load consent status — try again.',

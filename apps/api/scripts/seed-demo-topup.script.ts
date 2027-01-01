@@ -662,6 +662,8 @@ async function seedSampleTexts(
       postAs(app, actors.compliance.token, '/privacy-notices', {
         touchpoint,
         ...sampleNoticeFor(touchpoint),
+        // The sample names neither the office nor who receives the data; the screen says so.
+        contents: ['PURPOSES', 'RETENTION', 'RIGHTS'],
       }),
     );
     if (ok) notices += 1;

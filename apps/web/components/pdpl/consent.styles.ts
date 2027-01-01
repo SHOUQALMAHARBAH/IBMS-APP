@@ -18,3 +18,16 @@ export const consentActionRowStyle: CSSProperties = {
   flexWrap: 'wrap',
   gap: 'var(--space-2)',
 };
+
+/** The five things a privacy notice says, ticked one by one. */
+export const noticePartsStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-3)',
+  margin: 0,
+  padding: 'var(--space-3)',
+  borderWidth: 1,
+  borderStyle: 'solid',
+  borderColor: 'var(--border-subtle)',
+  borderRadius: 'var(--radius-md, 8px)',
+  minWidth: 0,
+};

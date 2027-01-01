@@ -34,6 +34,10 @@ import {
 import { BreachClockBadge } from '../../../components/compliance-risk/BreachNoticesSection';
 import type { BreachClock } from '../../../lib/compliance-risk/incident-api';
 import Link from 'next/link';
+import {
+  cfHeadingStyle,
+  cfStackStyle,
+} from '../../../components/claim/claim-follow.styles';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -204,8 +208,8 @@ export default function DpoWorkspacePage() {
             ) : null}
 
             {tab === 'dsr' ? (
-              <div data-testid="dpow-referral">
-                <h2>{t('c1pDpoReferral')}</h2>
+              <div style={cfStackStyle} data-testid="dpow-referral">
+                <h2 style={cfHeadingStyle}>{t('c1pDpoReferral')}</h2>
                 <KeyValue
                   rows={[
                     {

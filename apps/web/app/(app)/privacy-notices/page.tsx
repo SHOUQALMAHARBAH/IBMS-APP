@@ -9,7 +9,9 @@ import {
   createPrivacyNotice,
   listPrivacyNotices,
   recordPrivacyNoticeLegalReview,
+  PRIVACY_NOTICE_PARTS,
   type PrivacyNotice,
+  type PrivacyNoticePart,
 } from '../../../lib/pdpl/privacy-notice-api';
 import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
@@ -25,6 +27,13 @@ import {
 } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import {
+  cfListStyle,
+  cfQuietStyle,
+  cfStackStyle,
+} from '../../../components/claim/claim-follow.styles';
+import { CheckRow } from '../../../components/employee/staff-form';
+import { noticePartsStyle } from '../../../components/pdpl/consent.styles';
 import { PrivacyNoticeDeliveryPane } from '../../../components/pdpl/PrivacyNoticeDeliveryPane';
 import { hasAnyPermission, hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -57,6 +66,7 @@ export default function PrivacyNoticesPage() {
   const [touchpoint, setTouchpoint] = useState<string>(PRIVACY_NOTICE_TOUCHPOINTS[0]);
   const [textEn, setTextEn] = useState('');
   const [textAr, setTextAr] = useState('');
+  const [contents, setContents] = useState<PrivacyNoticePart[]>([]);
   const [panelOpen, setPanelOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
@@ -106,7 +116,8 @@ export default function PrivacyNoticesPage() {
    */
   async function submit() {
     await run(async () => {
-      await createPrivacyNotice({ touchpoint, textEn: textEn.trim(), textAr: textAr.trim() });
+      await createPrivacyNotice({ touchpoint, textEn: textEn.trim(), textAr: textAr.trim(), contents });
+      setContents([]);
       setTextEn('');
       setTextAr('');
       /* ⚠️ The panel closes on SUCCESS only. A failure leaves the typed text where it is, because
@@ -116,6 +127,8 @@ export default function PrivacyNoticesPage() {
   }
 
   if (isLoading || !user) return null;
+
+  const missing = PRIVACY_NOTICE_PARTS.filter((part) => !contents.includes(part));
 
   const strip = canNotify ? (
     <Tabs
@@ -199,6 +212,7 @@ export default function PrivacyNoticesPage() {
             t('pnColVersion'),
             t('pnColPublished'),
             t('pnColLegallyReviewed'),
+            t('c1pNoticeMissing'),
           ],
           rows:
             rows === null
@@ -214,6 +228,15 @@ export default function PrivacyNoticesPage() {
                     n.legallyReviewedAt
                       ? formatDate(n.legallyReviewedAt, language)
                       : t('commonEmptyField'),
+                    n.missingContents.length === 0 ? (
+                      t('c1pNoticeWhole')
+                    ) : (
+                      <ul key="missing" style={cfListStyle}>
+                        {n.missingContents.map((part) => (
+                          <li key={part}>{t(ENUM_LABEL.PrivacyNoticePart[part])}</li>
+                        ))}
+                      </ul>
+                    ),
                   ],
                   action:
                     canManage && !n.legallyReviewedAt ? (
@@ -248,6 +271,7 @@ export default function PrivacyNoticesPage() {
                   textEn: t('pnTextEnLabel'),
                 }}
                 onValidSubmit={() => setConfirming(true)}
+                style={cfStackStyle}
               >
                 <Field label={t('pnTouchpointLabel')} name="touchpoint">
                   {(fieldProps) => (
@@ -295,9 +319,31 @@ export default function PrivacyNoticesPage() {
                     />
                   )}
                 </Field>
-                <Button type="submit" variant="primary" loading={busy}>
-                  {busy ? t('pnPublishingButton') : t('pnPublishButton')}
-                </Button>
+                <fieldset style={noticePartsStyle} data-testid="notice-parts">
+                  <legend>{t('c1pNoticeParts')}</legend>
+                  <p style={cfQuietStyle}>{t('c1pNoticePartsHint')}</p>
+                  {PRIVACY_NOTICE_PARTS.map((part) => (
+                    <CheckRow
+                      key={part}
+                      checked={contents.includes(part)}
+                      onChange={(ticked) =>
+                        setContents((now) =>
+                          ticked
+                            ? [...now, part]
+                            : now.filter((p) => p !== part),
+                        )
+                      }
+                      testId={`notice-part-${part}`}
+                    >
+                      {t(ENUM_LABEL.PrivacyNoticePart[part])}
+                    </CheckRow>
+                  ))}
+                </fieldset>
+                <div>
+                  <Button type="submit" variant="primary" loading={busy}>
+                    {busy ? t('pnPublishingButton') : t('pnPublishButton')}
+                  </Button>
+                </div>
               </Form>
             ),
           },
@@ -325,7 +371,15 @@ export default function PrivacyNoticesPage() {
       <ConfirmDialog
         open={confirming}
         heading={t('commonConfirmHeading')}
-        body={t('pnPublishButton')}
+        body={
+          missing.length === 0
+            ? t('pnPublishButton')
+            : t('c1pNoticeWithout', {
+                الأجزاء: missing
+                  .map((part) => t(ENUM_LABEL.PrivacyNoticePart[part]))
+                  .join(language === 'AR' ? '، ' : ', '),
+              })
+        }
         irreversibleNote={t('commonIrreversible')}
         confirmLabel={t('pnPublishButton')}
         cancelLabel={t('commonCancel')}

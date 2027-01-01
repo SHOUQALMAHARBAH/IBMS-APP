@@ -16,6 +16,7 @@ import {
   type ConsentRecord,
 } from '../../lib/pdpl/consent-api';
 import { OpenPaperButton } from '../regulatory-returns/shared';
+import type { ConsentAct } from './ConsentWithdrawal';
 import { consentActionRowStyle } from './consent.styles';
 
 export function ConsentRowActions({
@@ -23,13 +24,13 @@ export function ConsentRowActions({
   canManage,
   busyId,
   onRequestWithdrawal,
-  onConfirmWithdrawal,
+  onAct,
 }: {
   record: ConsentRecord;
   canManage: boolean;
   busyId: string | null;
   onRequestWithdrawal: (id: string) => void;
-  onConfirmWithdrawal: (id: string) => void;
+  onAct: (act: ConsentAct) => void;
 }) {
   const { t } = useLanguage();
 
@@ -54,6 +55,21 @@ export function ConsentRowActions({
       </span>
     ) : null;
 
+  if (canManage && record.withdrawnAt && !record.withdrawalToldOn) {
+    return (
+      <span style={consentActionRowStyle}>
+        {signedPaper}
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => onAct({ kind: 'told', record })}
+          data-testid={`consent-told-${record.id}`}
+        >
+          {t('c1pConsentToldOpen')}
+        </Button>
+      </span>
+    );
+  }
   if (!canManage || !record.isActive) {
     return signedPaper ?? <>{t('commonEmptyField')}</>;
   }
@@ -61,19 +77,21 @@ export function ConsentRowActions({
   return (
     <span style={consentActionRowStyle}>
       {signedPaper}
+      {record.withdrawalRequestedAt ? null : (
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={busyId === record.id}
+          onClick={() => onRequestWithdrawal(record.id)}
+        >
+          {t('consRequestWithdrawal')}
+        </Button>
+      )}
       <Button
         variant="secondary"
         size="sm"
         disabled={busyId === record.id}
-        onClick={() => onRequestWithdrawal(record.id)}
-      >
-        {t('consRequestWithdrawal')}
-      </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={busyId === record.id}
-        onClick={() => onConfirmWithdrawal(record.id)}
+        onClick={() => onAct({ kind: 'withdraw', record })}
       >
         {t('consConfirmWithdrawal')}
       </Button>

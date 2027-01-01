@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { RiskRegisterService } from './risk-register.service';
+import { AcceptRiskDto } from './dto/accept-risk.dto';
 import { CreateRiskRegisterItemDto } from './dto/create-risk-register-item.dto';
 import { UpdateRiskRegisterMitigationDto } from './dto/update-risk-register-mitigation.dto';
 import { ListRiskRegisterQueryDto } from './dto/list-risk-register-query.dto';
@@ -47,6 +48,25 @@ export class RiskRegisterController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.register.recordMitigation(id, dto, user.id);
+  }
+
+  @RequirePermissions('risk-register.manage')
+  @Post(':id/accept')
+  accept(
+    @Param('id') id: string,
+    @Body() dto: AcceptRiskDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.register.accept(id, dto, user.id);
+  }
+
+  @RequirePermissions('risk-register.manage')
+  @Post(':id/accept/withdraw')
+  withdrawAcceptance(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.register.withdrawAcceptance(id, user.id);
   }
 
   @RequirePermissions('risk-register.manage')

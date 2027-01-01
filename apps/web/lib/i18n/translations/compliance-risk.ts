@@ -580,7 +580,6 @@ export const COMPLIANCE_RISK = {
     opSaveMitigationButton: 'حفظ إجراء التخفيف',
     /* ⚠️ The row's own control, and it names its act (195/2): «إجراء» alone would not say which,
        on a screen that also logs a risk and a PI event. */
-    opOpenMitigationButton: 'تسجيل إجراء التخفيف',
     /* 🔴 NAMES THE OBJECT, because `opCloseButton` read «إغلاق» — the same word that closes the
        side panel on this very screen, and `operational-pi-risk.spec.ts` carried a comment scoping
        around the collision rather than the product removing it. */
@@ -1713,7 +1712,6 @@ export const COMPLIANCE_RISK = {
     opColAction: 'Action',
     opMitigationActionLabel: 'mitigation action',
     opSaveMitigationButton: 'Save mitigation',
-    opOpenMitigationButton: 'Record mitigation',
     opCloseRiskButton: 'Close this risk',
     opNoMitigationYet: 'No mitigation has been recorded for this risk yet.',
     opCloseButton: 'Close',

@@ -139,6 +139,60 @@ export const CLOSING1_RECORDS = {
     c1pDsrOtherCopy:
       'لا ملف عميل له، فلا نسخة تُنزَّل هنا. اكتب كيف سُلِّمت إليه بياناته.',
     c1pDsrSubjectKind: '{الاسم} — {الصفة}',
+    c1pConsentListChanged:
+      'تغيّرت موافقات هذا العميل منذ فتحت القائمة. راجعها ثم اسحبها.',
+    c1pConsentToldBefore:
+      'لم تُسحب هذه الموافقة بعد. اسحبها أولاً، ثم سجّل إبلاغ العميل.',
+    c1pConsentToldDay:
+      'يوم إبلاغ العميل لا يسبق يوم السحب، ولا يأتي بعد اليوم.',
+    c1pConsentToldAlready: 'إبلاغ العميل بسحب هذه الموافقة مسجَّل من قبل.',
+    c1pRiskLaterDay: 'اختر يوماً بعد اليوم ينتهي فيه قبول الخطر.',
+    c1pRiskNeedsPlan: 'اكتب إجراء التخفيف أولاً. لا يُقبَل خطر بدونه.',
+    c1pRiskMeanwhile: 'أُغلق هذا الخطر أو سُحب قبوله من قبل. حدّث الصفحة.',
+    c1pConsentWhy: 'لماذا يسحبها؟',
+    c1pConsentWhyHint: 'بكلماته هو. لا يلزمه أن يذكر سبباً.',
+    c1pConsentToldNow:
+      'أبلغت العميل الآن بأن السحب نُفِّذ، وبأنه لا يؤثر على وثيقته السارية.',
+    c1pConsentToldWay: 'كيف أُبلغ العميل؟',
+    c1pConsentToldDayLabel: 'يوم إبلاغ العميل',
+    c1pConsentToldOpen: 'سجّل إبلاغ العميل',
+    c1pConsentTellHim:
+      'قل للعميل إن السحب نُفِّذ، وإنه لا يؤثر على وثيقته السارية. ثم سجّل اليوم والطريقة.',
+    c1pConsentNotTold: 'لم يُبلَّغ العميل بعد',
+    c1pConsentTold:
+      'أُبلغ العميل في {التاريخ} ({الطريقة}) بأن السحب لا يؤثر على وثيقته السارية.',
+    c1pConsentBy: 'سجّل السحب {الاسم}.',
+    c1pConsentReason: 'السبب: {السبب}',
+    c1pConsentAsked: 'طلب العميل سحبها في {التاريخ}.',
+    c1pConsentAll: 'سحب كل ما لا يحتاجه العقد',
+    c1pConsentAllHint: 'حين يطلب العميل السحب ولا يحدّد أي موافقة.',
+    c1pConsentAllGoes: 'تُسحب الآن:',
+    c1pConsentAllStays: 'وتبقى هذه لأن العقد يحتاجها:',
+    c1pInWriting: 'كتابةً',
+    c1pNoticeParts: 'ما الذي يذكره هذا النص؟',
+    c1pNoticePartsHint:
+      'ما لا تؤشّره يُنشر النص بدونه، ويبقى معلناً في القائمة.',
+    c1pNoticeWho: 'من نحن وكيف يصل إلى مسؤول حماية البيانات',
+    c1pNoticePurposes: 'الأغراض والأساس القانوني لكل منها',
+    c1pNoticeRecipients: 'من قد تصله البيانات',
+    c1pNoticeRetention: 'مدة حفظ البيانات',
+    c1pNoticeRights: 'كيف يمارس صاحب البيانات حقوقه',
+    c1pNoticeMissing: 'ما لم يُؤشَّر في النص',
+    c1pNoticeWhole: 'الأجزاء الخمسة مؤشَّرة',
+    c1pNoticeWithout: 'يُنشر هذا النص بدون: {الأجزاء}.',
+    c1pRiskAnswer: 'قرّر في هذا الخطر',
+    c1pRiskAccept: 'اقبل الخطر إلى يوم',
+    c1pRiskAcceptHint:
+      'للخطر الذي لا يمكن معالجته الآن. حين ينتهي اليوم يعود الخطر إلى أول القائمة ويطلب قراراً.',
+    c1pRiskUntil: 'يوم انتهاء القبول',
+    c1pRiskWhy: 'لماذا يُقبَل الآن؟',
+    c1pRiskSave: 'سجّل القبول',
+    c1pRiskBack: 'اسحب القبول',
+    c1pRiskStands: 'مقبول حتى {التاريخ}',
+    c1pRiskEnded: 'انتهى قبوله في {التاريخ}، ويحتاج قراراً',
+    c1pRiskEndedCount: 'أخطار انتهى يوم قبولها وتحتاج قراراً: {العدد}',
+    c1pRiskBy: 'قبله {الاسم}. السبب: {السبب}',
+    c1pFieldAcceptedBy: 'من قبل الخطر',
     // --- c1p end ---
   },
   EN: {
@@ -295,6 +349,63 @@ export const CLOSING1_RECORDS = {
     c1pDsrOtherCopy:
       'He has no customer file, so no copy is downloaded here. Write how his data was handed to him.',
     c1pDsrSubjectKind: '{الاسم} — {الصفة}',
+    c1pConsentListChanged:
+      'The customer’s consents changed since the list was opened. Look at them again, then withdraw them.',
+    c1pConsentToldBefore:
+      'This consent is not withdrawn yet. Withdraw it first, then record that he was told.',
+    c1pConsentToldDay:
+      'The day he was told is not before the withdrawal and not after today.',
+    c1pConsentToldAlready: 'That he was told is recorded already.',
+    c1pRiskLaterDay: 'Choose a day after today on which the acceptance ends.',
+    c1pRiskNeedsPlan: 'Write the mitigation action first. No risk is accepted without one.',
+    c1pRiskMeanwhile:
+      'This risk was closed or its acceptance was taken back already. Refresh the page.',
+    c1pConsentWhy: 'Why is he withdrawing it?',
+    c1pConsentWhyHint: 'In his own words. He need not give a reason.',
+    c1pConsentToldNow:
+      'I told the customer just now that it is withdrawn, and that his policy in force is not affected.',
+    c1pConsentToldWay: 'How was the customer told?',
+    c1pConsentToldDayLabel: 'The day the customer was told',
+    c1pConsentToldOpen: 'Record that he was told',
+    c1pConsentTellHim:
+      'Tell the customer that it is withdrawn and that his policy in force is not affected. Then record the day and the way.',
+    c1pConsentNotTold: 'The customer is not told yet',
+    c1pConsentTold:
+      'The customer was told on {التاريخ} ({الطريقة}) that his policy in force is not affected.',
+    c1pConsentBy: 'Withdrawal recorded by {الاسم}.',
+    c1pConsentReason: 'Reason: {السبب}',
+    c1pConsentAsked: 'The customer asked to withdraw it on {التاريخ}.',
+    c1pConsentAll: 'Withdraw everything the contract does not need',
+    c1pConsentAllHint:
+      'When the customer asks to withdraw and does not say which consent.',
+    c1pConsentAllGoes: 'These are withdrawn now:',
+    c1pConsentAllStays: 'These stay, because the contract needs them:',
+    c1pInWriting: 'In writing',
+    c1pNoticeParts: 'What does this text say?',
+    c1pNoticePartsHint:
+      'What you leave unticked is published without, and stays declared on the list.',
+    c1pNoticeWho: 'Who we are and how to reach the Data Protection Officer',
+    c1pNoticePurposes: 'The purposes and the legal basis of each',
+    c1pNoticeRecipients: 'Who may receive the data',
+    c1pNoticeRetention: 'How long the data is kept',
+    c1pNoticeRights: 'How he uses his rights',
+    c1pNoticeMissing: 'Not ticked in the text',
+    c1pNoticeWhole: 'All five are ticked',
+    c1pNoticeWithout: 'This text is published without: {الأجزاء}.',
+    c1pRiskAnswer: 'Decide on this risk',
+    c1pRiskAccept: 'Accept the risk until a day',
+    c1pRiskAcceptHint:
+      'For a risk that cannot be treated now. When the day passes the risk comes back to the top of the list and asks for a decision.',
+    c1pRiskUntil: 'Last day of the acceptance',
+    c1pRiskWhy: 'Why is it accepted now?',
+    c1pRiskSave: 'Record the acceptance',
+    c1pRiskBack: 'Take the acceptance back',
+    c1pRiskStands: 'Accepted until {التاريخ}',
+    c1pRiskEnded: 'Its acceptance ended on {التاريخ}, and it needs a decision',
+    c1pRiskEndedCount:
+      'Risks whose acceptance ended and that need a decision: {العدد}',
+    c1pRiskBy: 'Accepted by {الاسم}. Reason: {السبب}',
+    c1pFieldAcceptedBy: 'Who accepted the risk',
     // --- c1p end ---
   },
 } as const;

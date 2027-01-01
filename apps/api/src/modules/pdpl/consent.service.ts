@@ -8,7 +8,10 @@ import {
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import { SlaTimerService } from '../sla/sla-timer.service';
-import { ConsentRecordRepository } from '../../repositories/consent-record.repository';
+import {
+  ConsentRecordRepository,
+  type WithdrawalFacts,
+} from '../../repositories/consent-record.repository';
 import {
   CONSENT_READ_LIMIT,
   CONSENT_SLA_WORKFLOW,
@@ -17,16 +20,23 @@ import {
   deriveConsentView,
   hasExactlyOneConsentOwner,
   LONGER_KEEPING,
+  NOT_FOR_THE_CONTRACT,
   STATED_PURPOSE_MIN_LENGTH,
   type ConsentRecordRow,
   type ConsentRecordView,
 } from './consent.config';
 import type { CreateConsentRecordDto } from './dto/create-consent-record.dto';
+import type {
+  ConfirmConsentWithdrawalDto,
+  RecordWithdrawalToldDto,
+  WithdrawNotForContractDto,
+} from './dto/consent-withdrawal.dto';
 import type { ListConsentRecordsQueryDto } from './dto/list-consent-records-query.dto';
 import { ConsentTextRepository } from '../../repositories/consent-text.repository';
 import type { ConsentChannel } from '@prisma/client';
 import { refusal } from '../../common/domain-refusal-codes';
 import { dayFromIso } from '../regulatory-returns/regulatory-returns.config';
+import { registerDay } from '../customer-service/complaint-register.config';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import { PaperService, type OpenedPaper } from '../paper/paper.service';
 
@@ -285,6 +295,7 @@ export class ConsentService {
 
   async confirmWithdrawal(
     id: string,
+    dto: ConfirmConsentWithdrawalDto,
     actorUserId: string,
   ): Promise<ConsentRecordView> {
     const record = await this.load(id);
@@ -302,7 +313,10 @@ export class ConsentService {
     }
 
     const withdrawnAt = new Date();
-    const res = await this.repo.recordWithdrawal(id, withdrawnAt);
+    const res = await this.repo.recordWithdrawal(
+      id,
+      withdrawalFacts(dto, withdrawnAt, actorUserId),
+    );
     if (res.count === 0) {
       const now = await this.load(id);
       if (now.withdrawnAt !== null) {
@@ -313,6 +327,101 @@ export class ConsentService {
       );
     }
 
+    return this.carriedOut(id, withdrawnAt, actorUserId);
+  }
+
+  /**
+   * PRIV-SOP-04 exception 1: he did not say which, so every consent the contract does not rest on goes.
+   * The employee names the ones he was shown, and a list that changed meanwhile is shown to him again.
+   */
+  async withdrawNotForContract(
+    dto: WithdrawNotForContractDto,
+    actorUserId: string,
+  ): Promise<ConsentRecordView[]> {
+    const standing = (
+      await this.repo.findMany(
+        { customerId: dto.customerId, granted: true },
+        CONSENT_READ_LIMIT,
+      )
+    )
+      .filter(
+        (row) =>
+          row.withdrawnAt === null &&
+          NOT_FOR_THE_CONTRACT.includes(row.purpose),
+      )
+      .map((row) => row.id);
+    const named = new Set(dto.consentIds);
+    const withdrawnAt = new Date();
+    if (
+      standing.length !== named.size ||
+      !standing.every((id) => named.has(id)) ||
+      !(await this.repo.withdrawTogether(
+        standing,
+        withdrawalFacts(dto, withdrawnAt, actorUserId),
+      ))
+    ) {
+      throw new ConflictException(
+        refusal(
+          'CONSENT_LIST_CHANGED_MEANWHILE',
+          `The consents of customer ${dto.customerId} are not the ones that were shown.`,
+        ),
+      );
+    }
+    const views: ConsentRecordView[] = [];
+    for (const id of standing)
+      views.push(await this.carriedOut(id, withdrawnAt, actorUserId));
+    return views;
+  }
+
+  /** PRIV-SOP-04 step 10 — the day he was told that it was carried out, and the way. */
+  async recordWithdrawalTold(
+    id: string,
+    dto: RecordWithdrawalToldDto,
+    actorUserId: string,
+  ): Promise<ConsentRecordView> {
+    const record = await this.load(id);
+    if (record.withdrawnAt === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CONSENT_TOLD_BEFORE_WITHDRAWN',
+          `Consent record ${id} is not withdrawn, so there is nothing to tell him yet.`,
+        ),
+      );
+    }
+    const toldOn = dayFromIso(dto.toldOn.slice(0, 10));
+    if (
+      !(toldOn >= registerDay(record.withdrawnAt)) ||
+      toldOn > todayInJordan()
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CONSENT_TOLD_DAY_OUT_OF_RANGE',
+          'He is told on the day of the withdrawal or after it, and not after today.',
+        ),
+      );
+    }
+    const written = await this.repo.recordWithdrawalTold(id, {
+      withdrawalToldOn: toldOn,
+      withdrawalToldChannel: dto.toldChannel,
+      withdrawalToldByUserId: actorUserId,
+    });
+    if (!written) {
+      throw new ConflictException(
+        refusal(
+          'CONSENT_TOLD_ALREADY_RECORDED',
+          `That consent record ${id}'s subject was told is recorded already.`,
+        ),
+      );
+    }
+    return this.withdrawalOnRecord(id, actorUserId);
+  }
+
+  /** What follows a withdrawal that stands: its clock stops, and the trail has it. */
+  private async carriedOut(
+    id: string,
+    withdrawnAt: Date,
+    actorUserId: string,
+  ): Promise<ConsentRecordView> {
     // Best-effort — the withdrawal is committed; a no-op if nothing was open
     // (a standalone confirm with no prior requestWithdrawal call).
     try {
@@ -328,8 +437,15 @@ export class ConsentService {
         `ConsentRecord ${id}: failed to resolve its withdrawal SLA timer (non-fatal): ${(err as Error).message}`,
       );
     }
+    return this.withdrawalOnRecord(id, actorUserId);
+  }
 
+  private async withdrawalOnRecord(
+    id: string,
+    actorUserId: string,
+  ): Promise<ConsentRecordView> {
     const after = await this.load(id);
+    const view = deriveConsentView(after);
     await this.safeAudit({
       userId: actorUserId,
       action: 'UPDATE',
@@ -340,11 +456,13 @@ export class ConsentService {
         customerId: after.customerId,
         insuredPersonId: after.insuredPersonId,
         purpose: after.purpose,
-        withdrawnAt,
+        withdrawnAt: after.withdrawnAt ?? new Date(),
+        withdrawalReason: view.withdrawalReason,
+        withdrawalToldOn: view.withdrawalToldOn,
+        withdrawalToldChannel: view.withdrawalToldChannel,
       }),
     });
-
-    return deriveConsentView(after);
+    return view;
   }
 
   // --- reads -----------------------------------------------------
@@ -502,4 +620,23 @@ export class ConsentService {
       );
     }
   }
+}
+
+function withdrawalFacts(
+  dto: ConfirmConsentWithdrawalDto,
+  withdrawnAt: Date,
+  actorUserId: string,
+): WithdrawalFacts {
+  return {
+    withdrawnAt,
+    withdrawnByUserId: actorUserId,
+    withdrawalReason: dto.reason || null,
+    ...(dto.toldChannel
+      ? {
+          withdrawalToldOn: registerDay(withdrawnAt),
+          withdrawalToldChannel: dto.toldChannel,
+          withdrawalToldByUserId: actorUserId,
+        }
+      : {}),
+  };
 }

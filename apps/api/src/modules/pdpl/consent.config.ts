@@ -61,6 +61,16 @@ export const CONSENT_SLA_WORKFLOW = 'consent_withdrawal';
 export const LONGER_KEEPING = 'KEEPING_RECORDS_LONGER';
 export const STATED_PURPOSE_MIN_LENGTH = 10;
 
+/**
+ * PRIV-SOP-04 exception 1 — what goes when he does not say which: every consent the contract does not
+ * rest on. Cover, a claim, the insurer's knowledge of both and the identity check are what it rests on.
+ */
+export const NOT_FOR_THE_CONTRACT: readonly string[] = [
+  'MARKETING',
+  LONGER_KEEPING,
+  'OTHER',
+];
+
 /** Whether a consent with an end day still stands on `today`. Its last day is a day it covers. */
 export function consentHasEnded(
   validUntil: Date | null | undefined,
@@ -109,6 +119,13 @@ export interface ConsentRecordRow {
   /** Owner decision 242/4 — the signed paper in the papers store, where there is one. */
   signedPaperDocumentId?: string | null;
   signedPaperErased?: boolean;
+  /** PRIV-FRM-05 and PRIV-SOP-04 step 10. Optional for the older fixtures. */
+  withdrawalReason?: string | null;
+  withdrawalRequestedAt?: Date | null;
+  withdrawnByName?: string | null;
+  withdrawalToldOn?: Date | null;
+  withdrawalToldChannel?: string | null;
+  withdrawalToldByName?: string | null;
   lead: { fullName: string } | null;
   insuredPerson: { fullName: string } | null;
 }
@@ -130,6 +147,15 @@ export interface ConsentRecordView {
   consentTextVersion: string;
   grantedAt: string | null;
   withdrawnAt: string | null;
+  /** When he asked, why if he said, who carried it out, and the day and way he was told. */
+  withdrawalRequestedAt: string | null;
+  withdrawalReason: string | null;
+  withdrawnByName: string | null;
+  withdrawalToldOn: string | null;
+  withdrawalToldChannel: string | null;
+  withdrawalToldByName: string | null;
+  /** «Withdraw every consent the contract does not need» takes it too. */
+  isForTheContract: boolean;
   /** `granted && withdrawnAt === null` — an active, in-force consent. */
   isActive: boolean;
   /** Module 11 — what longer keeping was agreed for, its last day, and whether that day has passed. */
@@ -177,6 +203,13 @@ export function deriveConsentView(
     consentTextVersion: row.consentTextVersion,
     grantedAt: row.grantedAt ? row.grantedAt.toISOString() : null,
     withdrawnAt: row.withdrawnAt ? row.withdrawnAt.toISOString() : null,
+    withdrawalRequestedAt: row.withdrawalRequestedAt?.toISOString() ?? null,
+    withdrawalReason: row.withdrawalReason ?? null,
+    withdrawnByName: row.withdrawnByName ?? null,
+    withdrawalToldOn: row.withdrawalToldOn?.toISOString().slice(0, 10) ?? null,
+    withdrawalToldChannel: row.withdrawalToldChannel ?? null,
+    withdrawalToldByName: row.withdrawalToldByName ?? null,
+    isForTheContract: !NOT_FOR_THE_CONTRACT.includes(row.purpose),
     isActive: row.granted && row.withdrawnAt === null,
     statedPurpose: row.statedPurpose ?? null,
     validUntil: row.validUntil?.toISOString().slice(0, 10) ?? null,
@@ -231,6 +264,9 @@ export function consentWithdrawalAuditSnapshot(input: {
   insuredPersonId: string | null;
   purpose: string;
   withdrawnAt: Date;
+  withdrawalReason: string | null;
+  withdrawalToldOn: string | null;
+  withdrawalToldChannel: string | null;
 }): Prisma.InputJsonObject {
   return {
     consentRecordId: input.consentRecordId,
@@ -238,5 +274,8 @@ export function consentWithdrawalAuditSnapshot(input: {
     insuredPersonId: input.insuredPersonId,
     purpose: input.purpose,
     withdrawnAt: input.withdrawnAt.toISOString(),
+    withdrawalReason: input.withdrawalReason,
+    withdrawalToldOn: input.withdrawalToldOn,
+    withdrawalToldChannel: input.withdrawalToldChannel,
   };
 }

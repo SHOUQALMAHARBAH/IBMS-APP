@@ -470,7 +470,7 @@ export class DsrHandlingService {
     }
     this.assertIdentityVerified(dsr);
     await this.consents.requestWithdrawal(consentId, actor.id);
-    await this.consents.confirmWithdrawal(consentId, actor.id);
+    await this.consents.confirmWithdrawal(consentId, {}, actor.id);
     return this.read(id, actor);
   }
 

@@ -7,6 +7,7 @@ export interface CreatePrivacyNoticeInput {
   versionNumber: number;
   textAr: string;
   textEn: string;
+  contents: string[];
 }
 
 /** M-series — owns `PrivacyNotice`. Append-only except for

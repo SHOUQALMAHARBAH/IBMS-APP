@@ -14,6 +14,11 @@ import { attachmentDisposition } from '../../common/content-disposition.util';
 import { ConsentService } from './consent.service';
 import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 import { CreateConsentRecordDto } from './dto/create-consent-record.dto';
+import {
+  ConfirmConsentWithdrawalDto,
+  RecordWithdrawalToldDto,
+  WithdrawNotForContractDto,
+} from './dto/consent-withdrawal.dto';
 import { ListConsentRecordsQueryDto } from './dto/list-consent-records-query.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -58,9 +63,29 @@ export class ConsentController {
   @Post(':id/confirm-withdrawal')
   confirmWithdrawal(
     @Param('id') id: string,
+    @Body() dto: ConfirmConsentWithdrawalDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.consent.confirmWithdrawal(id, user.id);
+    return this.consent.confirmWithdrawal(id, dto, user.id);
+  }
+
+  @RequirePermissions('consent.manage')
+  @Post('withdraw-not-for-contract')
+  withdrawNotForContract(
+    @Body() dto: WithdrawNotForContractDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.consent.withdrawNotForContract(dto, user.id);
+  }
+
+  @RequirePermissions('consent.manage')
+  @Post(':id/withdrawal-told')
+  recordWithdrawalTold(
+    @Param('id') id: string,
+    @Body() dto: RecordWithdrawalToldDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.consent.recordWithdrawalTold(id, dto, user.id);
   }
 
   @RequirePermissions('consent.manage')

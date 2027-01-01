@@ -37,6 +37,8 @@ export type ConsentPurpose =
   | 'KEEPING_RECORDS_LONGER'
   | 'OTHER';
 
+export type ConsentChannel = 'IN_PERSON' | 'PHONE' | 'SIGNED_FORM';
+
 export interface ConsentRecord {
   id: string;
   customerId: string | null;
@@ -61,6 +63,14 @@ export interface ConsentRecord {
   hasSignedPaper: boolean;
   /** There was one, and an approved erasure emptied it. */
   signedPaperErased: boolean;
+  /** False for what the contract does not rest on: marketing, keeping his records longer, and the rest. */
+  isForTheContract: boolean;
+  withdrawalRequestedAt: string | null;
+  withdrawalReason: string | null;
+  withdrawnByName: string | null;
+  withdrawalToldOn: string | null;
+  withdrawalToldChannel: ConsentChannel | null;
+  withdrawalToldByName: string | null;
 }
 
 export interface RequestWithdrawalResult {
@@ -132,6 +142,29 @@ export function requestConsentWithdrawal(
   return apiPost(`/consent-records/${id}/request-withdrawal`, {});
 }
 
-export function confirmConsentWithdrawal(id: string): Promise<ConsentRecord> {
-  return apiPost(`/consent-records/${id}/confirm-withdrawal`, {});
+/** PRIV-FRM-05: why, where he says so, and that he was told at once. */
+export interface WithdrawalFacts {
+  reason?: string;
+  toldChannel?: ConsentChannel;
+}
+
+export function confirmConsentWithdrawal(
+  id: string,
+  facts: WithdrawalFacts = {},
+): Promise<ConsentRecord> {
+  return apiPost(`/consent-records/${id}/confirm-withdrawal`, facts);
+}
+
+/** PRIV-SOP-04 exception 1: the ones he was shown, all or none. */
+export function withdrawNotForContract(
+  body: { customerId: string; consentIds: string[] } & WithdrawalFacts,
+): Promise<ConsentRecord[]> {
+  return apiPost('/consent-records/withdraw-not-for-contract', body);
+}
+
+export function recordConsentWithdrawalTold(
+  id: string,
+  body: { toldOn: string; toldChannel: ConsentChannel },
+): Promise<ConsentRecord> {
+  return apiPost(`/consent-records/${id}/withdrawal-told`, body);
 }

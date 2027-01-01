@@ -24,6 +24,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   textEn: 'We collect your data to perform KYC checks.',
   legallyReviewedAt: null,
   publishedAt: new Date('2026-09-07T00:00:00.000Z'),
+  contents: [],
   ...over,
 });
 

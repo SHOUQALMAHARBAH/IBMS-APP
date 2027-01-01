@@ -3,6 +3,7 @@ import {
   deriveRiskRegisterItemView,
   riskRegisterItemAuditSnapshot,
   RISK_REGISTER_TYPES,
+  riskAcceptance,
   type RiskRegisterItemRow,
 } from './risk-register.config';
 
@@ -17,6 +18,9 @@ function row(
     status: 'open',
     loggedAt: new Date('2026-09-01T09:00:00.000Z'),
     closedAt: null,
+    acceptedUntil: null,
+    acceptedReason: null,
+    acceptedByUserId: null,
     ...overrides,
   };
 }
@@ -51,6 +55,23 @@ describe('deriveRiskRegisterItemView (Process 53)', () => {
     );
     expect(view.status).toBe('closed');
     expect(view.closedAt).toBe('2026-09-10T00:00:00.000Z');
+  });
+});
+
+describe('a risk accepted until a day', () => {
+  const today = new Date('2026-12-31T00:00:00.000Z');
+  const until = (day: string, status = 'open') =>
+    riskAcceptance(
+      { status, acceptedUntil: new Date(`${day}T00:00:00.000Z`) },
+      today,
+    );
+  it('covers its last day, asks again on the next, and a closed risk asks nothing', () => {
+    expect(riskAcceptance({ status: 'open', acceptedUntil: null }, today)).toBe(
+      'NONE',
+    );
+    expect(until('2026-12-31')).toBe('STANDS');
+    expect(until('2026-12-30')).toBe('ENDED');
+    expect(until('2026-12-30', 'closed')).toBe('STANDS');
   });
 });
 

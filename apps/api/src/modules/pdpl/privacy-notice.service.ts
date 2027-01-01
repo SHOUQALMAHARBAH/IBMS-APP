@@ -58,6 +58,7 @@ export class PrivacyNoticeService {
         versionNumber,
         textAr: dto.textAr,
         textEn: dto.textEn,
+        contents: dto.contents ?? [],
       });
     } catch (err) {
       if (isUniqueViolation(err)) {

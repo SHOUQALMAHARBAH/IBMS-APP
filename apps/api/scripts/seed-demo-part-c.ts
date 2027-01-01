@@ -627,6 +627,29 @@ export async function seedOperationalPiRisk(
     }
   }
 
+  /* One risk the office lives with until a day, beside its plan. */
+  const accepted = await rawPrisma.riskRegisterItem.findFirst({
+    where: {
+      organizationId: orgId,
+      status: 'open',
+      acceptedUntil: null,
+      mitigationAction: { not: null },
+    },
+    orderBy: { loggedAt: 'asc' },
+    select: { id: true },
+  });
+  const standing = await rawPrisma.riskRegisterItem.count({
+    where: { organizationId: orgId, acceptedUntil: { not: null } },
+  });
+  if (accepted && standing === 0) {
+    await attempt(tally, 'riskRegisterAccept', () =>
+      postAs(app, token, `/risk-register/${accepted.id}/accept`, {
+        acceptedUntil: isoDateDaysAgo(-60),
+        reason: 'المعالجة تحتاج إلى مورّد جديد، والعقد قيد التفاوض',
+      }),
+    );
+  }
+
   /* ── the office's own PI cover ────────────────────────────────────────────────────────────── */
   const havePolicies = await rawPrisma.professionalIndemnityPolicy.count({
     where: { organizationId: orgId },
@@ -884,7 +907,7 @@ export async function seedConsents(
           app,
           actor.token,
           `/consent-records/${target}/confirm-withdrawal`,
-          {},
+          { reason: 'لا يرغب باستقبال العروض', toldChannel: 'PHONE' },
         ),
       );
       if (done) withdrawn += 1;

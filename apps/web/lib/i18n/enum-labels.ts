@@ -7,7 +7,10 @@
 import type { TranslationKey } from './translations';
 import type { CustomerPaperKind } from '../customer/customer-api';
 import type { ConsentPurpose } from '../pdpl/consent-api';
-import type { PrivacyNoticeTouchpoint } from '../pdpl/privacy-notice-api';
+import type {
+  PrivacyNoticePart,
+  PrivacyNoticeTouchpoint,
+} from '../pdpl/privacy-notice-api';
 import type {
   SlaDurationUnit,
   SlaSourceType,
@@ -563,6 +566,13 @@ export const ENUM_LABEL = {
     card: 'pcTypeCard',
     cash: 'pcTypeCash',
   } satisfies Labels<string>,
+  PrivacyNoticePart: {
+    WHO_WE_ARE: 'c1pNoticeWho',
+    PURPOSES: 'c1pNoticePurposes',
+    RECIPIENTS: 'c1pNoticeRecipients',
+    RETENTION: 'c1pNoticeRetention',
+    RIGHTS: 'c1pNoticeRights',
+  } satisfies Labels<PrivacyNoticePart>,
   PrivacyNoticeTouchpoint: {
     lead_capture: 'pnTouchpointLeadCapture',
     onboarding_kyc: 'pnTouchpointOnboardingKyc',

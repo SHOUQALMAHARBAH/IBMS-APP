@@ -12,6 +12,9 @@ const row = (over: Record<string, unknown> = {}) => ({
   status: 'open',
   loggedAt: new Date('2026-09-01T09:00:00.000Z'),
   closedAt: null,
+  acceptedUntil: null,
+  acceptedReason: null,
+  acceptedByUserId: null,
   ...over,
 });
 
@@ -22,6 +25,7 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
     findMany: vi.fn().mockResolvedValue([row()]),
     recordMitigation: vi.fn().mockResolvedValue({ count: 1 }),
     close: vi.fn().mockResolvedValue({ count: 1 }),
+    withNames: vi.fn((rows: object[]) => Promise.resolve(rows)),
     ...over.repo,
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };

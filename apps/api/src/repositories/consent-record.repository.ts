@@ -34,10 +34,33 @@ export const WITH_SUBJECT = {
   },
 } as const;
 
+/** The day and the way he was told that it was carried out (PRIV-SOP-04 step 10). */
+export interface ToldOfIt {
+  withdrawalToldOn: Date;
+  withdrawalToldChannel: ConsentChannel;
+  withdrawalToldByUserId: string;
+}
+export interface WithdrawalFacts extends Partial<ToldOfIt> {
+  withdrawnAt: Date;
+  withdrawnByUserId: string;
+  withdrawalReason: string | null;
+}
+class NotAllOfThemError extends Error {}
+
 type ConsentRecordRead = Prisma.ConsentRecordGetPayload<typeof WITH_SUBJECT>;
 export type ConsentRecordWithSubject = ConsentRecordRead & {
   /** The paper he signed was erased with his identity: the consent stays, its file is gone. */
   signedPaperErased: boolean;
+  /** CLOSING STAGE 1 (PRIV-FRM-05): when his request came, and who carried it out and told him. */
+  withdrawalRequestedAt: Date | null;
+  withdrawnByName: string | null;
+  withdrawalToldByName: string | null;
+};
+const NOT_WITHDRAWN = {
+  signedPaperErased: false,
+  withdrawalRequestedAt: null,
+  withdrawnByName: null,
+  withdrawalToldByName: null,
 };
 
 /**
@@ -132,14 +155,14 @@ export class ConsentRecordRepository {
   }): Promise<ConsentRecordWithSubject> {
     return this.prisma.client.consentRecord
       .create({ ...WITH_SUBJECT, data: this.columns(input) })
-      .then((row) => ({ ...row, signedPaperErased: false }));
+      .then((row) => ({ ...row, ...NOT_WITHDRAWN }));
   }
 
   /**
-   * Whether each consent's paper was erased. One read for the page: the consent names its paper by
-   * a bare id, so there is no relation to include.
+   * What a consent names by a bare id, in one read for the page: whether its paper was erased, when its
+   * withdrawal was asked for, and the two people who carried it out.
    */
-  private async withPaperState(
+  private async withWhatItNames(
     rows: ConsentRecordRead[],
   ): Promise<ConsentRecordWithSubject[]> {
     const papers = rows.flatMap((r) => r.signedPaperDocumentId ?? []);
@@ -153,10 +176,44 @@ export class ConsentRecordRepository {
             })
           ).map((c) => c.documentId),
     );
+    const withdrawn = rows.filter((r) => r.withdrawnAt !== null);
+    const people = withdrawn.flatMap((r) =>
+      [r.withdrawnByUserId, r.withdrawalToldByUserId].filter(
+        (id) => id !== null,
+      ),
+    );
+    const names = new Map(
+      people.length === 0
+        ? []
+        : (
+            await this.prisma.client.user.findMany({
+              where: { id: { in: people } },
+              select: { id: true, fullName: true },
+            })
+          ).map((u) => [u.id, u.fullName]),
+    );
+    const asked = new Map(
+      withdrawn.length === 0
+        ? []
+        : (
+            await this.prisma.client.slaTimer.groupBy({
+              by: ['entityId'],
+              where: {
+                entityType: 'ConsentRecord',
+                workflowName: 'consent_withdrawal',
+                entityId: { in: withdrawn.map((r) => r.id) },
+              },
+              _min: { createdAt: true },
+            })
+          ).map((timer) => [timer.entityId, timer._min.createdAt]),
+    );
     return rows.map((r) => ({
       ...r,
       signedPaperErased:
         r.signedPaperDocumentId !== null && erased.has(r.signedPaperDocumentId),
+      withdrawalRequestedAt: asked.get(r.id) ?? null,
+      withdrawnByName: names.get(r.withdrawnByUserId ?? '') ?? null,
+      withdrawalToldByName: names.get(r.withdrawalToldByUserId ?? '') ?? null,
     }));
   }
 
@@ -179,7 +236,7 @@ export class ConsentRecordRepository {
         ...WITH_SUBJECT,
         data: { ...this.columns(input), signedPaperDocumentId: paper.id },
       });
-      return { ...row, signedPaperErased: false };
+      return { ...row, ...NOT_WITHDRAWN };
     });
   }
 
@@ -279,7 +336,7 @@ export class ConsentRecordRepository {
       where: { id },
       ...WITH_SUBJECT,
     });
-    return row === null ? null : (await this.withPaperState([row]))[0];
+    return row === null ? null : (await this.withWhatItNames([row]))[0];
   }
 
   /**
@@ -346,19 +403,48 @@ export class ConsentRecordRepository {
       orderBy: { createdAt: 'desc' },
       take,
     });
-    return this.withPaperState(rows);
+    return this.withWhatItNames(rows);
   }
 
-  /** `granted -> withdrawn`, stamping `withdrawnAt`. Status-conditional — 0
+  /** `granted -> withdrawn`, with the reason he gave and who carried it out. Status-conditional — 0
    * rows means the record was already withdrawn, or `granted` was never
    * true to begin with. */
   recordWithdrawal(
     id: string,
-    withdrawnAt: Date,
+    facts: WithdrawalFacts,
   ): Promise<Prisma.BatchPayload> {
     return this.prisma.client.consentRecord.updateMany({
       where: { id, granted: true, withdrawnAt: null },
-      data: { withdrawnAt },
+      data: facts,
     });
+  }
+
+  /** All of them, or none: one that was withdrawn meanwhile leaves the others as they were. */
+  withdrawTogether(
+    ids: readonly string[],
+    facts: WithdrawalFacts,
+  ): Promise<boolean> {
+    return this.prisma.client
+      .$transaction(async (tx) => {
+        const { count } = await tx.consentRecord.updateMany({
+          where: { id: { in: [...ids] }, granted: true, withdrawnAt: null },
+          data: facts,
+        });
+        if (count !== ids.length) throw new NotAllOfThemError();
+        return true;
+      })
+      .catch((err: unknown) => {
+        if (err instanceof NotAllOfThemError) return false;
+        throw err;
+      });
+  }
+
+  /** PRIV-SOP-04 step 10. Written once: 0 means that it stands already, or that nothing was withdrawn. */
+  async recordWithdrawalTold(id: string, told: ToldOfIt): Promise<boolean> {
+    const { count } = await this.prisma.client.consentRecord.updateMany({
+      where: { id, withdrawnAt: { not: null }, withdrawalToldOn: null },
+      data: told,
+    });
+    return count === 1;
   }
 }
