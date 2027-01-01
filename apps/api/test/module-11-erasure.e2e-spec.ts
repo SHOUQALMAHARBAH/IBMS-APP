@@ -752,7 +752,7 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
             {
               organizationId: A,
               itemId: clear.id,
-              grade: clear.grade,
+              grade: 'INTERNAL',
               value: NAME,
               source: 'TYPED',
               filledByUserId: manager.userId,
@@ -760,7 +760,7 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
             {
               organizationId: A,
               itemId: closed.id,
-              grade: closed.grade,
+              grade: 'HIGHLY_CONFIDENTIAL',
               valueEnc: 'sealed',
               source: 'TYPED',
               filledByUserId: manager.userId,

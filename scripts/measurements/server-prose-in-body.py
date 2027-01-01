@@ -117,6 +117,8 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
         "relationship.assessments": (
             VOCABULARY,
             "CLOSING STAGE 1 -- the assessments of one vendor, each a card; its words are the office's own form.",
+        ),
+    },
     os.path.join("components", "office-standard", "OfficeStandardFile.tsx"): {
         "paper.differs": (
             VOCABULARY,

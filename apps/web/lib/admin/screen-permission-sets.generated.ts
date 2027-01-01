@@ -1086,10 +1086,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/vendors': {
     labelKey: 'navVendors',
     codes: [
-      'dpa.approve',
-      'vendor.deactivate',
       'vendor.read',
-      'vendor.update',
     ],
   },
   '/watchlist-national': {

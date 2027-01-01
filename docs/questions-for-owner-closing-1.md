@@ -1,0 +1,21 @@
+# Questions for the owner — closing stage 1: the office's forms, and the standards and procedures
+
+Each question has the default that is BUILT today. Nothing waits on an answer.
+
+| # | question | the default built |
+|---|---|---|
+| 1 | Your four insurance forms are applications for a new policy, a renewal or a change. None of them is an application to cancel. Should there be a fifth? | **No form of ours.** The kind «إلغاء» exists; an office brings its own form for it, and until it does the screen says so and how. |
+| 2 | Who opens an answer of the top grade (health, national number)? | **Whoever holds the code module 3 uses for a medical paper**, with a written reason each time. No new code was made for it. |
+| 3 | An application is sent to a company through its portal. Do its top-grade answers go with it? | **No.** They are left out and the employee is told. In a Word file sent by the office they go, after he writes his reason. |
+| 4 | An answer corrected on a form differs from the customer's file. What happens to the file? | **Nothing by itself.** The screen offers to correct the file, and the employee presses. |
+| 5 | May an office make a field's grade looser than yours? | **No for health and national numbers.** Any field may be made stricter. |
+| 6 | A scan or a PDF cannot be read as a form. What may the office do with it? | **Print it, have it signed and attach it**, or build the same form by hand on the screen. |
+| 7 | The privacy forms and the applications share one series of numbers per office and year. Should each kind have its own? | **One series.** |
+| 8 | Your incident form has three degrees and the system has four. How does «حرج» print? | **As «مرتفع».** The record keeps «حرج». |
+| 9 | A request to object, or to restrict, has no form among the ten. | **None is printed for it.** The request itself and its answer are in the system. |
+| 10 | Whoever asks for erasure before his file's period is over: should he be told the exact time left, as standard 3 says? | **No day is given.** He is told the number of years and the law. A day could tell him more than the office may say. |
+| 11 | The papers leave some periods blank («[مدة تُحدَّد]»): consents, settled claims, employees' files. | **They stand in the office's table with no figure** until the office writes one. No figure was invented. |
+| 12 | The names of customers and the numbers of policies are kept in clear, and the paper asks for everything confidential to be encrypted. | **They stay in clear**, or a search by name would not be possible. |
+| 13 | A temporary permission: who may give one? | **Whoever manages the office's users**, never to himself, for ninety days at most. |
+| 14 | An employee leaves one of the durations of the papers out. What does the screen do? | **It gives no date and says where to set it.** The durations are marked «معيار داخلي», never as law. |
+| 15 | The standards carry blanks for the office's name, its officer and its legal adviser. | **The office fills them when it issues the paper in its own name.** Your text stays as it is. |

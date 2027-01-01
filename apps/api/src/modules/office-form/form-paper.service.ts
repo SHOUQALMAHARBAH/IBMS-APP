@@ -1,5 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { OfficeFormItem, OfficeFormVersion } from '@ibms/db';
+import type {
+  DataClassification,
+  OfficeFormItem,
+  OfficeFormVersion,
+} from '@ibms/db';
 import { DocumentRepository } from '../../repositories/document.repository';
 import { documentPage } from '../document-generation/document-html.util';
 import { PdfRendererService } from '../document-generation/pdf-renderer.service';
@@ -37,6 +41,24 @@ export type PaperVersion = Pick<
 export type PaperAnswers = ReadonlyMap<string, ReadonlyMap<number, string>>;
 
 export const NO_ANSWERS: PaperAnswers = new Map();
+
+const FROM_LOOSEST: readonly DataClassification[] = [
+  'PUBLIC',
+  'INTERNAL',
+  'CONFIDENTIAL',
+  'HIGHLY_CONFIDENTIAL',
+];
+
+/** The strictest grade of what is written on it; an empty form is the office's own paper. */
+export function gradeOfForm(
+  items: readonly Pick<OfficeFormItem, 'id' | 'grade'>[],
+  answers: PaperAnswers,
+): DataClassification {
+  const written = items
+    .filter((i) => answers.has(i.id))
+    .map((i) => FROM_LOOSEST.indexOf(i.grade ?? 'HIGHLY_CONFIDENTIAL'));
+  return FROM_LOOSEST[Math.max(1, ...written)];
+}
 
 const anchorOf = (item: OfficeFormItem): PaperAnchor | null =>
   item.anchor as PaperAnchor | null;
@@ -219,6 +241,7 @@ export class FormPaperService {
   ): Promise<Buffer> {
     return this.pdf.renderHtmlToPdf(
       await this.html(version, answers, letterhead),
+      gradeOfForm(version.items, answers),
     );
   }
 }

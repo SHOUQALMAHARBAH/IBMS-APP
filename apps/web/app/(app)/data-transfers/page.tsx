@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { ltrIsolate } from '../../../lib/i18n/bidi';
 import { formatDate, formatDateTime } from '../../../lib/i18n/format';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
@@ -111,7 +112,9 @@ export default function DataTransfersPage() {
                       row.rfq?.requestNumber,
                       row.application
                         ? t('m6DtApplication', {
-                            الرقم: `${row.application.serialYear}/${row.application.serialNumber}`,
+                            الرقم: ltrIsolate(
+                              `${row.application.serialYear}/${row.application.serialNumber}`,
+                            ),
                           })
                         : null,
                     ]
@@ -145,7 +148,8 @@ export default function DataTransfersPage() {
                         ? formatDate(row.consent.grantedAt, language)
                         : t('commonEmptyField'),
                       القناة:
-                        row.consent.channel && row.consent.channel in CHANNEL_KEY
+                        row.consent.channel &&
+                        row.consent.channel in CHANNEL_KEY
                           ? t(CHANNEL_KEY[row.consent.channel])
                           : t('commonEmptyField'),
                       الإصدار: row.consent.consentTextVersion,

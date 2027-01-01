@@ -121,7 +121,34 @@ HELPER_SOURCES = [
     os.path.join("packages", "db", "src", "default-org-units.ts"),
     # MODULE 8 item 10 — the eleven kinds of art. 16/ي/٨, written at registration and by the seed.
     os.path.join("packages", "db", "src", "premium-collection-barred-kinds.ts"),
+    # CLOSING STAGE 1 — the office's fourteen forms, written by a function of the database.
+    os.path.join("packages", "db", "src", "office-forms.ts"),
 ]
+MIGRATIONS = os.path.join("packages", "db", "prisma", "migrations")
+
+
+def written_by_database_function(body):
+    """The models a helper writes through a function of the database it calls, read from its migration.
+
+    A helper that only says `SELECT "plant_office_forms"(...)` has no `client.model.create` to match.
+    The newest definition of the function counts, as it does in the database.
+    """
+    models = set()
+    for call in re.finditer(r'SELECT\s+"(\w+)"\s*\(', body):
+        found = ""
+        for folder in sorted(os.listdir(MIGRATIONS)):
+            path = os.path.join(MIGRATIONS, folder, "migration.sql")
+            if not os.path.exists(path):
+                continue
+            sql = io.open(path, encoding="utf-8").read()
+            for m in re.finditer(
+                r'FUNCTION\s+"' + call.group(1) + r'"\s*\(.*?AS\s+(\$\w*\$)(.*?)\1', sql, re.S
+            ):
+                found = m.group(2)
+        models |= set(
+            t[0].lower() + t[1:] for t in re.findall(r'INSERT\s+INTO\s+"(\w+)"', found)
+        )
+    return models
 
 # A model a sweep writes that the cascade deliberately does not clear, with the reason. EMPTY today.
 # A row here needs the same scrutiny as any other declared-exemption list in this repo: the question
@@ -272,7 +299,7 @@ def seed_sweeps(src):
         for span in bodies(hsrc):
             helpers[span[0]] = set(
                 m.group(1) for m in re.finditer(WRITE, body_text(hsrc, span))
-            )
+            ) | written_by_database_function(body_text(hsrc, span))
 
     out = {}
     for span in bodies(src):
@@ -294,7 +321,7 @@ def cascade_clears(src):
         return set()
     end = src.find("\nexport ", start + 1)
     body = src[start : end if end > 0 else len(src)]
-    return set(m.group(1) for m in re.finditer(r"\brawPrisma\.(\w+)\.deleteMany\b", body))
+    return set(m.group(1) for m in re.finditer(r"\b(?:rawPrisma|tx)\.(\w+)\.deleteMany\b", body))
 
 
 def main():
