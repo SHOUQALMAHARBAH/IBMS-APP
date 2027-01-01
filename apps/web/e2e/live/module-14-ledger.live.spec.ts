@@ -525,13 +525,14 @@ test.describe('live — module 14: the double-entry ledger', () => {
           ).books.map((b) => [b.book, b]),
         );
         held += fils(books.TRUST.closing);
-        const theirs = await read<{ totals: { left: string } }>(
-          'finance',
-          `/commission/statement/${id}?series=${series}`,
-        );
-        expect(books.COMMISSION.closing, `commission of ${id}, ${series}`).toBe(
-          theirs.totals.left,
-        );
+        const theirs = await read<{
+          totals: { left: string; toReturn: string };
+        }>('finance', `/commission/statement/${id}?series=${series}`);
+        // Commission that came back after it was received stands apart there, and below zero here.
+        expect(
+          fils(books.COMMISSION.closing),
+          `commission of ${id}, ${series}`,
+        ).toBe(fils(theirs.totals.left) - fils(theirs.totals.toReturn));
         // The one with the most to read is the one opened below.
         if (series === 'GENERAL' && fils(books.TRUST.closing) > most) {
           most = fils(books.TRUST.closing);
