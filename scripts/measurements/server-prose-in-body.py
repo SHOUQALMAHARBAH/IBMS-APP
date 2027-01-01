@@ -127,6 +127,16 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "composed, and the screen and the paper must read the same words.",
         ),
     },
+    os.path.join("components", "access-recertification", "RecertificationItemsTable.tsx"): {
+        "item.subjectRoles": (
+            VOCABULARY,
+            "CLOSING STAGE 1 task E item 5 -- a person's roles, each worded by `roleDisplayName`.",
+        ),
+    },
+    os.path.join("components", "access-recertification", "CyclesTab.tsx"): {
+        "people": (VOCABULARY, "CLOSING STAGE 1 task E item 5 -- the names of the people decided on."),
+        "cycle.reviewers": (VOCABULARY, "CLOSING STAGE 1 task E item 5 -- the names of who decided."),
+    },
     os.path.join("components", "broker-relations", "SharedPolicies.tsx"): {
         "missing": (
             VOCABULARY,
