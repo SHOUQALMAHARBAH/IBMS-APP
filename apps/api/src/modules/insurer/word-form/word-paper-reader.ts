@@ -195,10 +195,7 @@ function hasTitleStyle(
 ): boolean {
   const properties = firstChild(p, 'w:pPr');
   const style = properties ? firstChild(properties, 'w:pStyle') : undefined;
-  return (
-    style !== undefined &&
-    which.test(looseAttribute(style, 'val'))
-  );
+  return style !== undefined && which.test(looseAttribute(style, 'val'));
 }
 
 /** Bold across the whole line: how a paper with no styles marks a title. */

@@ -391,7 +391,8 @@ describe('each of the ten prints from its record, filled', () => {
       expect(box(paper, meaning)?.from, meaning).toBe('RECORD');
     }
     const words = await printed(operation);
-    for (const word of [name, ...onPaper]) expect(words).toContain(word);
+    for (const word of [name, 'مكتب ثانٍ للاختبار', ...onPaper])
+      expect(words).toContain(word);
   });
 
   it('ticks on the consent the one box this consent is, and never the other', async () => {

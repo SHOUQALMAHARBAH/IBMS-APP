@@ -186,6 +186,7 @@ export class FormPaperService {
         return i.hidden && anchor !== null ? [anchor] : [];
       }),
       letterhead,
+      letterheadAlways: version.builtInPaper !== null,
     });
   }
 

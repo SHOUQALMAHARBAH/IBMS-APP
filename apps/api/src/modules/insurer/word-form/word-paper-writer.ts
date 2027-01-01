@@ -67,6 +67,8 @@ export interface PaperFill {
   }[];
   /** The office's own lines, where the paper leaves a place for its name and logo. */
   letterhead?: readonly string[];
+  /** One of the owner's papers: where it leaves no place for the office's name, its header carries it. */
+  letterheadAlways?: boolean;
 }
 
 const TICKED = '☒';
@@ -496,15 +498,33 @@ export function fillPaperParts(
   const out = new Map(parts);
   out.set('word/document.xml', Buffer.from(serializeXml(document), 'utf8'));
   if (input.letterhead && input.letterhead.length > 0) {
+    let placed = false;
     for (const [name, bytes] of parts) {
       if (!/^word\/(header\d*|document)\.xml$/.test(name)) continue;
       const root =
         name === 'word/document.xml'
           ? document
           : parseXml(bytes.toString('utf8'));
-      if (putLetterhead(root, input.letterhead))
+      if (putLetterhead(root, input.letterhead)) {
+        placed = true;
         out.set(name, Buffer.from(serializeXml(root), 'utf8'));
+      }
     }
+    if (!placed && input.letterheadAlways)
+      for (const [name, bytes] of parts) {
+        if (!/^word\/header\d*\.xml$/.test(name)) continue;
+        const root = parseXml(bytes.toString('utf8'));
+        const first = childElements(root, 'p')[0];
+        if (first === undefined) continue;
+        root.children.splice(root.children.indexOf(first), 0, {
+          ...first,
+          children: [
+            ...childElements(first, 'pPr').map(clone),
+            runLike(childElements(first, 'r')[0], input.letterhead.join('\n')),
+          ],
+        });
+        out.set(name, Buffer.from(serializeXml(root), 'utf8'));
+      }
   }
   return out;
 }
