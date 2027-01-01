@@ -4,6 +4,7 @@ import {
   receivedThatStands,
   sharesToWrite,
   splitOn,
+  type Correction,
   type Received,
   type ShareToWrite,
   type Split,
@@ -35,20 +36,28 @@ const came = (
   settlementId: 's',
   receiptId: null,
 });
-const NONE = new Map<string | null, Date>();
+/** A day before any line of the partner's own ledger was written, and one after it. */
+const EARLIER = d('2026-01-01');
+const LATER = d('2026-12-01');
+const NONE = new Map<string | null, Correction[]>();
 let n = 0;
 const store = (rows: readonly ShareToWrite[]): StoredShare[] =>
-  rows.map((r) => ({ ...r, id: `row-${++n}`, splitId: r.split.id }));
+  rows.map((r) => ({
+    ...r,
+    id: `row-${++n}`,
+    splitId: r.split.id,
+    recordedAt: d('2026-06-30'),
+  }));
 const write = (
   pieces: Received[],
   stored: StoredShare[] = [],
-  correctedOn: ReadonlyMap<string | null, Date> = NONE,
+  corrections: ReadonlyMap<string | null, readonly Correction[]> = NONE,
   splits: Split[] = [first],
 ) =>
   sharesToWrite({
     splits,
     pieces,
-    correctedOn,
+    corrections,
     stored,
     today: d('2026-12-31'),
   });
@@ -94,7 +103,7 @@ describe('what is taken back', () => {
     const back = write(
       [came('50.000', '2026-01-10')],
       stored,
-      new Map([['c', d('2026-03-05')]]),
+      new Map([['c', [{ on: d('2026-03-05'), recordedAt: LATER }]]]),
     );
     expect(
       back.map((b) => [
@@ -110,6 +119,16 @@ describe('what is taken back', () => {
     const all = [...stored, ...store(back)];
     expect(total(all)).toBe('16.665');
     expect(write([came('50.000', '2026-01-10')], all)).toEqual([]);
+  });
+
+  it('on today’s day where the correction was followed already and something else took it back', () => {
+    const stored = store(write([came('80.000', '2026-02-10')]));
+    const [back] = write(
+      [],
+      stored,
+      new Map([['c', [{ on: d('2026-01-10'), recordedAt: EARLIER }]]]),
+    );
+    expect(back.occurredOn).toEqual(d('2026-12-31'));
   });
 
   it('whole: he is owed nothing, to the fils', () => {
@@ -133,6 +152,7 @@ describe('what was received and stands', () => {
     occurredOn: d('2026-01-01'),
     number,
     originalId,
+    recordedAt: EARLIER,
   });
   const settlement = (
     lines: ReturnType<typeof line>[],
@@ -141,7 +161,7 @@ describe('what was received and stands', () => {
     id: 's',
     preparedOn: d('2026-01-05'),
     setOffAmount: m('0'),
-    closed: false,
+    closedOn: null,
     lines,
     receipts: receipts.map(([amount, on], i) => ({
       id: `r${i}`,
@@ -180,15 +200,141 @@ describe('what was received and stands', () => {
   it('is never more than what is still due, and nothing is invented for a line nobody paid', () => {
     const c = line('c', '100.000');
     const back = line('b', '-30.000', 'c', 2);
-    const { pieces, correctedOn } = receivedThatStands({
+    const { pieces, corrections } = receivedThatStands({
       lines: [c, back],
       settlements: [settlement([c], [['116.000', '2026-01-10']])],
       before: null,
     });
     expect(pieces.map((p) => p.amount.toFixed(3))).toEqual(['70.000']);
-    expect(correctedOn.has('c')).toBe(true);
+    expect(corrections.has('c')).toBe(true);
     expect(
       receivedThatStands({ lines: [c], settlements: [], before: null }).pieces,
     ).toEqual([]);
+  });
+
+  const said = (facts: Parameters<typeof receivedThatStands>[0]) =>
+    receivedThatStands(facts)
+      .pieces.map((p) =>
+        [
+          p.commissionMovementId,
+          p.amount.toFixed(3),
+          p.on.toISOString().slice(0, 10),
+        ].join(' '),
+      )
+      .sort();
+
+  it('a line taken back is no money: in one settlement with others, nobody is owed before the insurer pays', () => {
+    // The policy read is b’s: a and what corrects it are of another policy.
+    const b = line('b', '100.000', null, 1);
+    const a = line('a', '100.000', null, 2);
+    const back = line('r', '-40.000', 'a', 3);
+    const of = (receipts: [string, string][]) =>
+      said({
+        lines: [b],
+        settlements: [settlement([b, a, back], receipts)],
+        before: null,
+      });
+    expect(of([])).toEqual([]);
+    expect(of([['58.000', '2026-03-01']])).toEqual(['b 50.000 2026-03-01']);
+    expect(of([['185.600', '2026-03-01']])).toEqual(['b 100.000 2026-03-01']);
+    expect(
+      said({
+        lines: [a, back],
+        settlements: [settlement([b, a, back], [['185.600', '2026-03-01']])],
+        before: null,
+      }),
+    ).toEqual(['a 60.000 2026-03-01']);
+  });
+
+  it('the line it corrects was paid by an earlier settlement: it pays for the next one on the day the insurer settles the rest', () => {
+    const a = line('a', '100.000', null, 1);
+    const back = line('r', '-40.000', 'a', 2);
+    const b = line('b', '100.000', null, 3);
+    const paid = { ...settlement([a], [['116.000', '2026-01-10']]), id: 's1' };
+    const next = (receipts: [string, string][]) =>
+      said({
+        lines: [a, back, b],
+        settlements: [paid, settlement([back, b], receipts)],
+        before: null,
+      });
+    expect(next([])).toEqual(['a 60.000 2026-01-10']);
+    expect(next([['69.600', '2026-03-01']])).toEqual([
+      'a 60.000 2026-01-10',
+      'b 40.000 2026-03-01',
+      'b 60.000 2026-03-01',
+    ]);
+  });
+
+  it('and where nothing is left for the insurer to pay, on the day it was prepared', () => {
+    const back = line('r', '-40.000', 'a', 2);
+    const b = line('b', '40.000', null, 3);
+    expect(
+      said({
+        lines: [b],
+        settlements: [settlement([back, b], [])],
+        before: null,
+      }),
+    ).toEqual(['b 40.000 2026-01-05']);
+  });
+
+  it('a premium set against it came when the settlement was prepared', () => {
+    const c = line('c', '100.000');
+    expect(
+      said({
+        lines: [c],
+        settlements: [{ ...settlement([c], []), setOffAmount: m('58.000') }],
+        before: null,
+      }),
+    ).toEqual(['c 50.000 2026-01-05']);
+  });
+
+  describe('of a commission paid before there was a ledger', () => {
+    const before = { amount: m('100.000'), on: d('2025-06-01') };
+
+    it('a reduction that is withdrawn is his again once the insurer pays it again', () => {
+      const less = line('less', '-30.000', null, 1);
+      const again = line('again', '30.000', 'less', 2);
+      const lines = [less, again];
+      expect(said({ lines: [less], settlements: [], before })).toEqual([
+        ' 70.000 2025-06-01',
+      ]);
+      expect(said({ lines, settlements: [], before })).toEqual([
+        ' 100.000 2025-06-01',
+      ]);
+      const credited = {
+        ...settlement([less], [['0.000', '2026-02-01']]),
+        id: 's1',
+      };
+      expect(said({ lines, settlements: [credited], before })).toEqual([
+        ' 70.000 2025-06-01',
+      ]);
+      expect(
+        said({
+          lines,
+          settlements: [
+            credited,
+            settlement([again], [['34.800', '2026-03-01']]),
+          ],
+          before,
+        }),
+      ).toEqual([' 100.000 2025-06-01']);
+    });
+
+    it('a policy cancelled whole takes back what was earned since too, in the one line', () => {
+      const more = line('more', '50.000', null, 1);
+      const all = line('all', '-150.000', null, 2);
+      const settlements = [settlement([more], [['58.000', '2026-01-10']])];
+      expect(said({ lines: [more], settlements, before })).toEqual([
+        ' 100.000 2025-06-01',
+        'more 50.000 2026-01-10',
+      ]);
+      const after = receivedThatStands({
+        lines: [more, all],
+        settlements,
+        before,
+      });
+      expect(after.pieces).toEqual([]);
+      expect(after.corrections.has('more')).toBe(true);
+    });
   });
 });

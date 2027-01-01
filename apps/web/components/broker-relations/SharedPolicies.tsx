@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import type { CoBrokerageAgreement } from '../../lib/broker-relations/broker-relations-api';
 import { useAuth } from '../../lib/auth/auth-context';
@@ -34,10 +34,13 @@ export function SharedPolicies({
   agreement,
   canManage,
   onChanged,
+  children,
 }: {
   agreement: CoBrokerageAgreement;
   canManage: boolean;
   onChanged: () => Promise<void>;
+  /** The agreement's other act, on the same line. */
+  children?: ReactNode;
 }) {
   const { user } = useAuth();
   const { t, language } = useLanguage();
@@ -107,12 +110,13 @@ export function SharedPolicies({
           })}
         </ul>
       )}
-      {!canManage ? null : missing.length > 0 ? (
+      {canManage && missing.length > 0 ? (
         <p style={cfQuietStyle} data-share-needs={agreement.id}>
           {t('m13sNeedsSigned', { الناقص: missing.join('، ') })}
         </p>
-      ) : (
-        <div>
+      ) : null}
+      <div style={cfRowStyle}>
+        {canManage && missing.length === 0 ? (
           <Button
             variant="secondary"
             size="sm"
@@ -124,8 +128,9 @@ export function SharedPolicies({
           >
             {t('m13sSharePolicy')}
           </Button>
-        </div>
-      )}
+        ) : null}
+        {children}
+      </div>
       <SidePanel
         open={choosing}
         heading={t('m13sSharePolicy')}

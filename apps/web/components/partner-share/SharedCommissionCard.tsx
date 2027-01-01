@@ -40,14 +40,17 @@ function Shares({ policyId }: { policyId: string }) {
   const money = (amount: string) => formatMoney(amount, language);
   if (failed)
     return <MoneyLoadFailed title={failed} onRetry={() => void reload()} />;
-  if (data === null || data.splits.length === 0) return null;
+  // What another took the place of, or what was taken off, was so before the policy was issued: nothing of
+  // its commission was ever shared by it.
+  const splits = data?.splits.filter((split) => !split.replaced) ?? [];
+  if (data === null || splits.length === 0) return null;
   const opensPartner =
     hasPermission(user, 'partner-share.read') ||
     hasPermission(user, 'partner-share.pay');
   return (
     <section style={cfCardStyle} data-testid="shared-commission">
       <h3 style={cfHeadingStyle}>{t('m13sCardTitle')}</h3>
-      {data.splits.map((split) => (
+      {splits.map((split) => (
         <div key={split.id} style={moneyPartStyle} data-split={split.id}>
           <p style={cfLineStyle}>
             {t('m13sCardLine', {
@@ -63,19 +66,19 @@ function Shares({ policyId }: { policyId: string }) {
                     التاريخ: formatDate(split.signedOn, language),
                   })
                 : null,
-              split.replaced
-                ? t('m13sCardReplaced')
-                : split.governsFrom
-                  ? t('m13sGovernsFrom', {
-                      التاريخ: formatDate(split.governsFrom, language),
-                    })
-                  : t('m13sGovernsAll'),
+              split.governsFrom
+                ? t('m13sGovernsFrom', {
+                    التاريخ: formatDate(split.governsFrom, language),
+                  })
+                : t('m13sGovernsAll'),
             ]
               .filter((part) => part !== null)
               .join(' · ')}
           </p>
           {opensPartner ? (
-            <Link href={`/partner-shares/${split.partner.id}`}>
+            <Link
+              href={`/partner-shares/${split.partner.id}?series=${data.series}`}
+            >
               {t('m13sCardOpenPartner')}
             </Link>
           ) : null}

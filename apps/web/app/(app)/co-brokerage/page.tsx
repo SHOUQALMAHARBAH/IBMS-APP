@@ -441,88 +441,86 @@ function CoBrokerage() {
   const actLabel = (row: CoBrokerageAgreement): TranslationKey =>
     row.conditionsMet === ALL_CONDITIONS ? 'm13CoEdit' : 'm13CoComplete';
 
-  const body =
-    loadError ? (
-      <ErrorState title={loadError} />
-    ) : shownList === null ? (
-      <SkeletonList rows={4} label={t('commonLoading')} />
-    ) : rows.length === 0 && searchTerm ? (
-      <EmptyState
-        title={t('commonNoMatches')}
-        data-testid="co-brokerage-no-match"
-      />
-    ) : rows.length === 0 ? (
-      <EmptyState
-        title={t(tab === 'complete' ? 'm13CoEmptyComplete' : 'm13CoEmpty')}
-        description={
-          canManage && tab === 'incomplete' ? t('m13CoEmptyNext') : undefined
-        }
-        data-testid="co-brokerage-empty"
-      />
-    ) : (
-      <ul style={cfListStyle} data-testid="co-brokerage-list">
-        {rows.map((row) => (
-          <li key={row.id} style={cfCardStyle} data-co-brokerage={row.id}>
-            <div style={cfRowStyle}>
-              <h3 style={cfHeadingStyle}>
-                <bdi>{row.subject}</bdi>
-              </h3>
-              <Badge tone={row.conditionsMet === 4 ? 'success' : 'warning'}>
-                {t('m13CondCount', { العدد: row.conditionsMet })}
-              </Badge>
-            </div>
-            <p style={cfLineStyle}>
-              <Link href={`/customers/${row.customer.id}`}>
-                <bdi>{row.customer.name}</bdi>
-              </Link>
-              {' — '}
-              {insurerName(row.insurer, language)}
-            </p>
+  const body = loadError ? (
+    <ErrorState title={loadError} />
+  ) : shownList === null ? (
+    <SkeletonList rows={4} label={t('commonLoading')} />
+  ) : rows.length === 0 && searchTerm ? (
+    <EmptyState
+      title={t('commonNoMatches')}
+      data-testid="co-brokerage-no-match"
+    />
+  ) : rows.length === 0 ? (
+    <EmptyState
+      title={t(tab === 'complete' ? 'm13CoEmptyComplete' : 'm13CoEmpty')}
+      description={
+        canManage && tab === 'incomplete' ? t('m13CoEmptyNext') : undefined
+      }
+      data-testid="co-brokerage-empty"
+    />
+  ) : (
+    <ul style={cfListStyle} data-testid="co-brokerage-list">
+      {rows.map((row) => (
+        <li key={row.id} style={cfCardStyle} data-co-brokerage={row.id}>
+          <div style={cfRowStyle}>
+            <h3 style={cfHeadingStyle}>
+              <bdi>{row.subject}</bdi>
+            </h3>
+            <Badge tone={row.conditionsMet === 4 ? 'success' : 'warning'}>
+              {t('m13CondCount', { العدد: row.conditionsMet })}
+            </Badge>
+          </div>
+          <p style={cfLineStyle}>
+            <Link href={`/customers/${row.customer.id}`}>
+              <bdi>{row.customer.name}</bdi>
+            </Link>
+            {' — '}
+            {insurerName(row.insurer, language)}
+          </p>
+          <p style={cfQuietStyle}>
+            {t('m13OtherBroker')} <bdi>{row.otherBrokerName}</bdi>
+          </p>
+          <ul style={cfListStyle}>
+            {CONDITIONS.map((key) => conditionLine(row, key))}
+          </ul>
+          {row.duties ? (
             <p style={cfQuietStyle}>
-              {t('m13OtherBroker')} <bdi>{row.otherBrokerName}</bdi>
+              {t('m13Duties')}: <bdi>{row.duties}</bdi>
             </p>
-            <ul style={cfListStyle}>
-              {CONDITIONS.map((key) => conditionLine(row, key))}
-            </ul>
-            {row.duties ? (
-              <p style={cfQuietStyle}>
-                {t('m13Duties')}: <bdi>{row.duties}</bdi>
-              </p>
-            ) : null}
-            <p style={cfQuietStyle} data-split={row.id}>
-              {row.ourSharePercent !== null || row.otherSharePercent !== null
-                ? t('m13SplitLine', {
-                    لنا: row.ourSharePercent ?? '—',
-                    لهم: row.otherSharePercent ?? '—',
-                  })
-                : t('m13SplitNone')}
-              {row.signedOn
-                ? ` ${t('m13sSignedLine', {
-                    التاريخ: formatDate(row.signedOn, language),
-                  })}`
-                : null}
-            </p>
-            <SharedPolicies
-              agreement={row}
-              canManage={canManage}
-              onChanged={load}
-            />
+          ) : null}
+          <p style={cfQuietStyle} data-split={row.id}>
+            {row.ourSharePercent !== null || row.otherSharePercent !== null
+              ? t('m13SplitLine', {
+                  لنا: row.ourSharePercent ?? '—',
+                  لهم: row.otherSharePercent ?? '—',
+                })
+              : t('m13SplitNone')}
+            {row.signedOn
+              ? ` ${t('m13sSignedLine', {
+                  التاريخ: formatDate(row.signedOn, language),
+                })}`
+              : null}
+          </p>
+          <SharedPolicies
+            agreement={row}
+            canManage={canManage}
+            onChanged={load}
+          >
             {canManage ? (
-              <div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => open(row)}
-                  data-testid={`co-complete-${row.id}`}
-                >
-                  {t(actLabel(row))}
-                </Button>
-              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => open(row)}
+                data-testid={`co-complete-${row.id}`}
+              >
+                {t(actLabel(row))}
+              </Button>
             ) : null}
-          </li>
-        ))}
-      </ul>
-    );
+          </SharedPolicies>
+        </li>
+      ))}
+    </ul>
+  );
 
   const has = (key: ConditionKey) => editing?.conditions[key].met === true;
 

@@ -22,6 +22,7 @@ export const MODULE13_SHARES = {
     m13sOwed: 'حصته من العمولة المقبوضة',
     m13sPaid: 'دُفع له',
     m13sLeft: 'الباقي له',
+    m13sLeftToAll: 'الباقي للوسطاء الشركاء',
     m13sGiveBackOwed: 'يعيده للمكتب',
     m13sReceived: 'العمولة المقبوضة قبل الضريبة',
     m13sOfficeShare: 'حصة المكتب منها',
@@ -88,8 +89,7 @@ export const MODULE13_SHARES = {
     // the agreement
     m13sPartnerPick: 'الوسيط الشريك',
     m13sPartnerNew: 'وسيط جديد',
-    m13sPartnerPickHint:
-      'إن سجّلتَه من قبل فاختره، ليبقى حسابه في كشف واحد.',
+    m13sPartnerPickHint: 'إن سجّلتَه من قبل فاختره، ليبقى حسابه في كشف واحد.',
     m13sSignedOn: 'يوم توقيع الاتفاقية',
     m13sSignedOnHint: 'التاريخ المكتوب على الاتفاقية الموقّعة.',
     m13sSplitRule:
@@ -100,8 +100,7 @@ export const MODULE13_SHARES = {
     m13sPoliciesShared: 'الوثائق التي تُقسم عمولتها على هذه الاتفاقية',
     m13sNoPolicyShared: 'لا وثيقة بعد.',
     m13sSharePolicy: 'اقسم عمولة وثيقة',
-    m13sNeedsSigned:
-      'لتقسم عمولة وثيقة أكمل أولاً: {الناقص}.',
+    m13sNeedsSigned: 'لتقسم عمولة وثيقة أكمل أولاً: {الناقص}.',
     m13sNeedsPaper: 'الاتفاقية الموقّعة',
     m13sNeedsDay: 'يوم توقيعها',
     m13sNeedsSplit: 'النسبتان',
@@ -113,8 +112,7 @@ export const MODULE13_SHARES = {
     m13sPolicyNotIssued: 'لم تصدر بعد',
     m13sPolicySharedAlready:
       'عمولة هذه الوثيقة تُقسم على اتفاقية أخرى. إن لم تصدر الوثيقة بعد حلّت هذه مكانها، وإن صدرت فمن يوم توقيع هذه.',
-    m13sNoPolicyToShare:
-      'لا وثيقة أخرى لهذا العميل مع شركة التأمين هذه.',
+    m13sNoPolicyToShare: 'لا وثيقة أخرى لهذا العميل مع شركة التأمين هذه.',
     m13sPoliciesLoadError: 'تعذّر تحميل وثائق هذا العميل. أعد المحاولة.',
     m13sShareDone: 'تُقسم عمولة الوثيقة من الآن على هذه الاتفاقية.',
     m13sGovernsFrom: 'لما يُقبض من {التاريخ}',
@@ -126,7 +124,6 @@ export const MODULE13_SHARES = {
     // on the policy
     m13sCardTitle: 'عمولة مشتركة مع وسيط آخر',
     m13sCardLine: 'لمكتبك {لنا}٪، وللوسيط {الوسيط} {لهم}٪',
-    m13sCardReplaced: 'حلّت مكانها اتفاقية أخرى قبل إصدار الوثيقة',
     m13sCardReceived: 'قُبض من العمولة قبل الضريبة',
     m13sCardHis: 'حصة الوسيط الشريك',
     m13sCardOurs: 'حصة المكتب',
@@ -157,7 +154,8 @@ export const MODULE13_SHARES = {
       'صدرت وثيقة على هذه الاتفاقية، فلا تتغيّر قسمتها. سجّل اتفاقية جديدة موقّعة بتاريخ لاحق.',
     m13sDrInUse:
       'تُقسم عمولة وثيقة على هذه الاتفاقية، فيبقى لها يوم توقيعها ونسبتان مجموعهما مئة.',
-    m13sDrSignedLater: 'يوم التوقيع لم يأتِ بعد. اكتب التاريخ الذي على الاتفاقية.',
+    m13sDrSignedLater:
+      'يوم التوقيع لم يأتِ بعد. اكتب التاريخ الذي على الاتفاقية.',
     m13sDrNeedsSigned:
       'لا تُقسم العمولة إلا على اتفاقية موقّعة: أرفق ورقتها، واكتب يوم توقيعها ونسبتيها.',
     m13sDrPolicyOfAnother:
@@ -173,6 +171,8 @@ export const MODULE13_SHARES = {
     m13sDrNothingBack: 'ليس على هذا الوسيط شيء يعيده في هذا النوع من التأمين.',
     m13sDrCheque:
       'لا شيك بهذا الرقم كُتب لهذا الوسيط بمبلغ {المبلغ}. سجّله أولاً في صفحة الشيكات.',
+    m13sDrSameReference:
+      'لهذا الوسيط حركة مسجّلة بالمرجع نفسه. راجع كشفه قبل أن تسجّل غيرها.',
     m13sDrInvoiceTwice: 'سُجّلت فاتورة هذه الدفعة من قبل.',
     m13sDrPaymentCancelled: 'أُلغي سند هذه الدفعة، فلا فاتورة عنها.',
   },
@@ -181,7 +181,8 @@ export const MODULE13_SHARES = {
     m13sIntro:
       'What each broker who shares a policy with you is owed of the commission received, what you paid him and what is left.',
     m13sAct: 'view partner brokers’ shares',
-    m13sLoadError: 'The partner brokers’ shares could not be loaded. Try again.',
+    m13sLoadError:
+      'The partner brokers’ shares could not be loaded. Try again.',
     m13sActFailed: 'Nothing was saved. Try again.',
     m13sEmpty: 'No partner broker yet.',
     m13sEmptyNext:
@@ -191,6 +192,7 @@ export const MODULE13_SHARES = {
     m13sOwed: 'His share of the commission received',
     m13sPaid: 'Paid to him',
     m13sLeft: 'Left for him',
+    m13sLeftToAll: 'Left for the partner brokers',
     m13sGiveBackOwed: 'He gives back to the office',
     m13sReceived: 'Commission received, before tax',
     m13sOfficeShare: 'The office’s share of it',
@@ -299,8 +301,6 @@ export const MODULE13_SHARES = {
     m13sWithdrawDone: 'The policy was taken off the agreement.',
     m13sCardTitle: 'A commission shared with another broker',
     m13sCardLine: '{لنا}% to your office and {لهم}% to {الوسيط}',
-    m13sCardReplaced:
-      'Another agreement took its place before the policy was issued',
     m13sCardReceived: 'Commission received, before tax',
     m13sCardHis: 'The partner broker’s share',
     m13sCardOurs: 'The office’s share',
@@ -350,6 +350,8 @@ export const MODULE13_SHARES = {
       'This broker has nothing to give back in this type of insurance.',
     m13sDrCheque:
       'No cheque with this number was written to this broker for {المبلغ}. Record it first on the cheques page.',
+    m13sDrSameReference:
+      'A movement with this reference is recorded for this broker already. Check his statement before recording another.',
     m13sDrInvoiceTwice: 'The invoice of this payment is recorded already.',
     m13sDrPaymentCancelled:
       'The voucher of this payment was cancelled, so it has no invoice.',

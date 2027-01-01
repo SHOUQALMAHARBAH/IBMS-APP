@@ -119,6 +119,7 @@ export const policyShares = (
   over: Partial<PolicyShares> = {},
 ): PolicyShares => ({
   issued: true,
+  series: 'LIFE',
   splits: [
     {
       id: 'split-1',

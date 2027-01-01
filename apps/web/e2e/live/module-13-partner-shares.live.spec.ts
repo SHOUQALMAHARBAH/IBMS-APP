@@ -1,4 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import {
+  expect,
+  request as playwrightRequest,
+  test,
+  type Page,
+} from '@playwright/test';
 import { A_PDF } from '../support/broker-relations-live';
 import { dateBox, day } from '../support/claims-live';
 import {
@@ -352,8 +357,8 @@ test.describe('live — module 13 part 2: a commission shared with another broke
       pay(`M13-X-${STAMP}`),
       pay(`M13-Y-${STAMP}`),
     ]);
-    expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
-    expect(both.find((r) => r.status === 409)!.code).toBe(
+    expect(both.map((r) => r.status).sort()).toEqual([201, 422]);
+    expect(both.find((r) => r.status === 422)!.code).toBe(
       'PARTNER_SHARE_MORE_THAN_OWED',
     );
     expect((await partnerNamed(PARTNER)).left).toBe('8.000');
@@ -561,6 +566,64 @@ test.describe('live — module 13 part 2: a commission shared with another broke
     await expect(page.locator('main')).not.toContainText(STAMP);
     await expect(page.locator('[data-partner-line]')).toBeHidden();
     await shoot(page, 'another-office-sees-nothing');
+
+    // What a partner on this platform does instead: his own people write his income in his own ledger.
+    const api = await playwrightRequest.newContext({
+      baseURL: LIVE_API_URL,
+      extraHTTPHeaders: {
+        Authorization: `Bearer ${await liveAccessToken('manager', LIVE_ORG_SLUG_B)}`,
+      },
+    });
+    const accounts = async () =>
+      (
+        (await (await api.get('/ledger/accounts')).json()) as {
+          items: { id: string; code: string }[];
+        }
+      ).items;
+    const have = await accounts();
+    for (const [code, nameAr, kind] of [
+      ['1', 'حساب المكتب في البنك', 'ASSET'],
+      ['4', 'عمولات الوساطة المشتركة', 'INCOME'],
+    ])
+      if (!have.some((a) => a.code === code)) {
+        const made = await api.post('/ledger/accounts', {
+          data: { code, nameAr, kind },
+        });
+        expect(made.ok(), await made.text()).toBe(true);
+      }
+    const of = (await accounts()).reduce<Record<string, string>>(
+      (all, a) => ({ ...all, [a.code]: a.id }),
+      {},
+    );
+    await api.dispose();
+    const said = `حصتنا من عمولة مشتركة ${STAMP}`;
+    await signInLive(page, 'finance', { orgSlug: LIVE_ORG_SLUG_B });
+    await open(page, '/ledger?tab=requests');
+    await page.getByTestId('ledger-write-entry').click();
+    const panel = page.getByTestId('ledger-request-panel');
+    await panel.getByTestId('ledger-entry-series').selectOption('GENERAL');
+    await panel.getByTestId('ledger-entry-day').fill(day(0));
+    await panel.getByTestId('ledger-entry-description').fill(said);
+    await panel.getByTestId('entry-account-1').selectOption(of['1']!);
+    await panel.getByTestId('entry-debit-1').fill('48');
+    await panel.getByTestId('entry-account-2').selectOption(of['4']!);
+    await panel.getByTestId('entry-credit-2').fill('48');
+    await saved(page, 'ledger-request-panel', 'ledger-entry-submit');
+    await signInLive(page, 'manager', { orgSlug: LIVE_ORG_SLUG_B });
+    await open(page, '/ledger?tab=requests');
+    const his = page.locator('[data-ledger-request]').filter({ hasText: said });
+    await his.locator('[data-decide="APPROVED"]').click();
+    await saved(page, 'ledger-request-panel', 'ledger-decide-submit');
+    expect((await officeB('/ledger/entries?pageSize=100')).text).toContain(
+      said,
+    );
+    expect(
+      JSON.stringify(
+        await read<unknown>('manager', '/ledger/entries?pageSize=100'),
+      ),
+      'and his entry is not in this office’s books',
+    ).not.toContain(said);
+    await shoot(page, 'a-partner-writes-his-own-income');
   });
 
   test('who sees what is the permission’s alone: the manager reads and has no act, and an employee without the code has neither the door nor the page', async ({

@@ -22,41 +22,40 @@ import {
   MoneyLoadFailed,
   useMoneyData,
 } from '../finance/money-list';
-import {
-  moneyFigureStyle,
-  moneyHeadStyle,
-  moneyNameStyle,
-} from '../finance/money.styles';
+import { moneyFigureStyle, moneyNameStyle } from '../finance/money.styles';
 import { EmptyState, SkeletonList } from '../ui';
 import { Ltr } from '../ui/Ltr';
 
-/** The same four figures on the list, on its total and on one statement. */
-export function PartnerFigures({
+/** What is left first, then how it was reached: the same on the total and on every partner's card. */
+function PartnerFigures({
+  label,
   figures,
 }: {
+  label: string;
   figures: Pick<PartnerBalance, 'owed' | 'paid' | 'left' | 'toGiveBack'>;
 }) {
   const { t, language } = useLanguage();
   const money = (amount: string) => formatMoney(amount, language);
   return (
-    <MoneyFacts
-      facts={[
-        { term: t('m13sOwed'), value: money(figures.owed), key: 'owed' },
-        { term: t('m13sPaid'), value: money(figures.paid), key: 'paid' },
-        {
-          term: t('m13sLeft'),
-          value: <strong>{money(figures.left)}</strong>,
-          key: 'left',
-        },
-        Number(figures.toGiveBack) === 0
-          ? null
-          : {
-              term: t('m13sGiveBackOwed'),
-              value: <strong>{money(figures.toGiveBack)}</strong>,
-              key: 'give-back',
-            },
-      ]}
-    />
+    <>
+      <p style={cfQuietStyle}>{label}</p>
+      <span style={moneyFigureStyle} data-fact="left">
+        {money(figures.left)}
+      </span>
+      <MoneyFacts
+        facts={[
+          { term: t('m13sOwed'), value: money(figures.owed), key: 'owed' },
+          { term: t('m13sPaid'), value: money(figures.paid), key: 'paid' },
+          Number(figures.toGiveBack) === 0
+            ? null
+            : {
+                term: t('m13sGiveBackOwed'),
+                value: <strong>{money(figures.toGiveBack)}</strong>,
+                key: 'give-back',
+              },
+        ]}
+      />
+    </>
   );
 }
 
@@ -92,16 +91,12 @@ export function PartnersBoard({ series }: { series: NumberSeries }) {
   return (
     <div style={cfStackStyle} data-testid="partner-shares-list">
       <section style={cfCardStyle} data-partner-totals={series}>
-        <div style={moneyHeadStyle}>
-          <span style={cfQuietStyle}>{t('m13sLeft')}</span>
-          <span style={cfQuietStyle}>
-            {t('m9cAsOf', { التاريخ: formatDate(data.asOf, language) })}
-          </span>
-        </div>
-        <span style={moneyFigureStyle}>
-          {formatMoney(data.totals.left, language)}
-        </span>
-        <PartnerFigures figures={data.totals} />
+        <PartnerFigures
+          label={`${t('m13sLeftToAll')} · ${t('m9cAsOf', {
+            التاريخ: formatDate(data.asOf, language),
+          })}`}
+          figures={data.totals}
+        />
       </section>
       <div style={cfGridStyle}>
         {data.items.map((row) => (
@@ -110,22 +105,21 @@ export function PartnersBoard({ series }: { series: NumberSeries }) {
             style={cfCardStyle}
             data-partner={row.partner.id}
           >
-            <div style={moneyHeadStyle}>
-              <h2 style={moneyNameStyle}>
-                <bdi>{row.partner.name}</bdi>
-              </h2>
-              <span style={cfQuietStyle}>
-                {t('m13sPolicies', {
-                  العدد: formatNumber(row.policies, language),
-                })}
-              </span>
-            </div>
-            {row.partner.licenseNumber ? (
-              <p style={cfQuietStyle}>
-                {t('m13sLicence')}: <Ltr>{row.partner.licenseNumber}</Ltr>
-              </p>
-            ) : null}
-            <PartnerFigures figures={row} />
+            <h2 style={moneyNameStyle}>
+              <bdi>{row.partner.name}</bdi>
+            </h2>
+            <p style={cfQuietStyle}>
+              {row.partner.licenseNumber ? (
+                <>
+                  {t('m13sLicence')}: <Ltr>{row.partner.licenseNumber}</Ltr>
+                  {' · '}
+                </>
+              ) : null}
+              {t('m13sPolicies', {
+                العدد: formatNumber(row.policies, language),
+              })}
+            </p>
+            <PartnerFigures label={t('m13sLeft')} figures={row} />
             <Link href={`/partner-shares/${row.partner.id}?series=${series}`}>
               {t('m13sOpenStatement')}
             </Link>

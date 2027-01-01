@@ -86,6 +86,7 @@ interface PartnerStatement {
   total: number;
 }
 interface PolicyShare {
+  series: string;
   issued: boolean;
   splits: {
     id: string;
@@ -485,6 +486,27 @@ describe('his share is a debt from the day the commission came, in proportion (i
     });
   });
 
+  it('another policy’s commission taken back in the same settlement is no money: he is owed nothing before the insurer pays', async () => {
+    const ofOne = await insurer();
+    const s = await sold(ofOne);
+    const other = await sold(ofOne);
+    const a = await agreement(s, { otherBrokerName: `وسيط ${tag()}` });
+    await tie(a.id, s.policyId);
+    await o.refund({ amount: '400.000', policyId: other.policyId });
+    await bring(other.policyId);
+    const made = await settle(ofOne);
+    expect(made.expected).toBe('185.600');
+    expect((await statementOf(a.partner.id)).items).toEqual([]);
+    expect(await noPay(422, a.partner.id, payment('1.000'))).toBe(
+      'PARTNER_SHARE_MORE_THAN_OWED',
+    );
+    await came(made.id, '185.600');
+    expect((await statementOf(a.partner.id)).totals).toMatchObject({
+      commissionReceived: '100.000',
+      owed: '40.000',
+    });
+  });
+
   it('an endorsement that raised the premium is shared at the same percentages', async () => {
     const s = await shared();
     await came((await settle(s.insurerId)).id, '116.000');
@@ -631,6 +653,7 @@ describe('a split is signed, comes to a hundred, and stays (item 4)', () => {
       sharer,
     );
     expect(offered).toMatchObject([{ id: about.policyId, issued: false }]);
+    expect((await ofPolicy(about.policyId)).series).toBe('GENERAL');
     await tie(a.id, about.policyId);
     expect(await noTie(409, a.id, about.policyId)).toBe(
       'CO_BROKERAGE_POLICY_ALREADY_SHARED',
@@ -646,6 +669,38 @@ describe('a split is signed, comes to a hundred, and stays (item 4)', () => {
     expect(
       (await ofPolicy(about.policyId)).splits.every((s) => s.replaced),
     ).toBe(true);
+  });
+
+  it('a licence number that is another partner’s is refused in words on an agreement a policy is issued under', async () => {
+    const about = await placed(await insurer());
+    const name = `وسيط ${tag()}`;
+    const a = await agreement(about, { otherBrokerName: name });
+    await tie(a.id, about.policyId);
+    await issue(about.policyId);
+    const licence = `LIC-${tag()}`;
+    await agreement(about, {
+      otherBrokerName: `${name} للوساطة`,
+      otherBrokerLicenseNumber: licence,
+      otherBrokerLicenseExpiresOn: jordanDay(200),
+    });
+    const listed = (
+      await o.read<{ items: Agreement[] }>(
+        `/co-brokerage-agreements?customerId=${about.customerId}`,
+        sharer,
+      )
+    ).items.find((x) => x.id === a.id)!;
+    const edit = await request(app.getHttpServer())
+      .patch(`/co-brokerage-agreements/${a.id}`)
+      .set(bearer(sharer.accessToken))
+      .send({
+        expectedUpdatedAt: listed.updatedAt,
+        otherBrokerLicenseNumber: licence,
+        otherBrokerLicenseExpiresOn: jordanDay(200),
+      });
+    expect([edit.status, codeOf(edit)]).toEqual([
+      409,
+      'CO_BROKERAGE_SPLIT_IS_FIXED',
+    ]);
   });
 
   it('after it is issued nothing changes it but an agreement signed on a later day, and from that day only', async () => {
@@ -881,6 +936,31 @@ describe('he is paid on a numbered paper, out of the office’s own money', () =
       .get(`/vouchers/${made.voucherId}/paper`)
       .responseType('blob');
     expect(paper.status).toBe(200);
+  });
+
+  it('one transfer is one paper: the same reference again is refused, by the api and by the database', async () => {
+    const s = await shared();
+    await came((await settle(s.insurerId)).id, '116.000');
+    const once = payment('10.000');
+    const made = await pay(s.partnerId, once);
+    expect(await noPay(409, s.partnerId, once)).toBe(
+      'PARTNER_REFERENCE_ALREADY_RECORDED',
+    );
+    const both = await Promise.all(
+      [payment('5.000'), payment('5.000')].map((p, _i, all) =>
+        o.post(
+          `/partner-shares/partners/${s.partnerId}/payments`,
+          { ...p, reference: all[0].reference },
+          payer,
+        ),
+      ),
+    );
+    expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect((await statementOf(s.partnerId)).totals.paid).toBe('15.000');
+    const indexes = await rawPrisma.$queryRaw<{ indexdef: string }[]>`
+      SELECT indexdef FROM pg_indexes WHERE indexname = 'Voucher_one_paper_per_partner_reference'`;
+    expect(indexes[0].indexdef).toMatch(/UNIQUE.*partnerId.*reference/);
+    expect(made.voucherNumber).toMatch(/\d/);
   });
 
   it('two people at once never pay one share twice', async () => {

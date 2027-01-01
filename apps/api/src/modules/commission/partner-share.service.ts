@@ -369,6 +369,14 @@ export class PartnerShareService {
         ),
       );
     }
+    if (done.outcome === 'same_reference') {
+      throw new ConflictException(
+        refusal(
+          'PARTNER_REFERENCE_ALREADY_RECORDED',
+          'A movement with this reference is recorded for this partner already.',
+        ),
+      );
+    }
     if (done.outcome === 'more_than_left') {
       const left = formatMoney(above(done.left));
       throw new UnprocessableEntityException(

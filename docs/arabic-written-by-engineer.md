@@ -11824,6 +11824,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m13sOwed` | حصته من العمولة المقبوضة |
 | `m13sPaid` | دُفع له |
 | `m13sLeft` | الباقي له |
+| `m13sLeftToAll` | الباقي للوسطاء الشركاء |
 | `m13sGiveBackOwed` | يعيده للمكتب |
 | `m13sReceived` | العمولة المقبوضة قبل الضريبة |
 | `m13sOfficeShare` | حصة المكتب منها |
@@ -11915,7 +11916,6 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m13sWithdrawDone` | أُزيلت الوثيقة من الاتفاقية. |
 | `m13sCardTitle` | عمولة مشتركة مع وسيط آخر |
 | `m13sCardLine` | لمكتبك {لنا}٪، وللوسيط {الوسيط} {لهم}٪ |
-| `m13sCardReplaced` | حلّت مكانها اتفاقية أخرى قبل إصدار الوثيقة |
 | `m13sCardReceived` | قُبض من العمولة قبل الضريبة |
 | `m13sCardHis` | حصة الوسيط الشريك |
 | `m13sCardOurs` | حصة المكتب |
@@ -11950,6 +11950,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m13sDrThatDay` | كان المستحق له في ذلك اليوم {المستحق}. تستحق حصته يوم تُقبض العمولة، لا قبله. |
 | `m13sDrNothingBack` | ليس على هذا الوسيط شيء يعيده في هذا النوع من التأمين. |
 | `m13sDrCheque` | لا شيك بهذا الرقم كُتب لهذا الوسيط بمبلغ {المبلغ}. سجّله أولاً في صفحة الشيكات. |
+| `m13sDrSameReference` | لهذا الوسيط حركة مسجّلة بالمرجع نفسه. راجع كشفه قبل أن تسجّل غيرها. |
 | `m13sDrInvoiceTwice` | سُجّلت فاتورة هذه الدفعة من قبل. |
 | `m13sDrPaymentCancelled` | أُلغي سند هذه الدفعة، فلا فاتورة عنها. |
 

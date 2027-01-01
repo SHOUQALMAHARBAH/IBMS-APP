@@ -218,6 +218,9 @@ function windDownWhere(since: Date, search?: string): Prisma.PolicyWhereInput {
 /** A paper was deleted between being read and being attached. */
 export class PaperGoneError extends Error {}
 
+/** A licence number that is another partner's, on an agreement a policy is issued under. */
+export class AnotherPartnerError extends Error {}
+
 /**
  * MODULE 13 part 1 — the rows of a customer's move between brokers, of a co-brokerage agreement
  * and of a licence wind-down.
@@ -845,6 +848,13 @@ export class BrokerRelationsRepository {
         data.agreementDocumentId as string | undefined,
       ]);
       const partnerId = partner && (await this.partnerOf(tx, partner));
+      if (partnerId && partnerId !== partner.partnerId) {
+        const [{ issued }] = await tx.$queryRaw<{ issued: boolean }[]>`
+          SELECT EXISTS (SELECT 1 FROM "CommissionSplit"
+                          WHERE "agreementId" = ${id} AND "replacedAt" IS NULL
+                            AND policy_is_issued("policyId")) AS issued`;
+        if (issued) throw new AnotherPartnerError();
+      }
       return tx.coBrokerageAgreement.updateMany({
         where: { id, updatedAt: openedAt },
         data: { ...data, ...(partnerId ? { partnerId } : {}) },

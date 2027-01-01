@@ -26,6 +26,7 @@ import { INSURER_IDENTITY_SELECT } from './insurer-identity';
 import {
   findWrittenCheque,
   jordanDayOf,
+  seriesOfPolicy,
   tieCheque,
   writeMovement,
   writeVoucher,
@@ -110,6 +111,7 @@ export type PartnerPaperOutcome =
     }
   | { outcome: 'unknown' }
   | { outcome: 'cheque_not_written' }
+  | { outcome: 'same_reference' }
   | { outcome: 'more_than_left'; left: Prisma.Decimal }
   | { outcome: 'not_owed_on_that_day'; left: Prisma.Decimal };
 
@@ -154,6 +156,7 @@ export class PartnerShareRepository {
                   occurredOn: true,
                   number: true,
                   originalId: true,
+                  recordedAt: true,
                 },
               },
             },
@@ -186,19 +189,21 @@ export class PartnerShareRepository {
                     taxAmount: true,
                     occurredOn: true,
                     number: true,
+                    originalId: true,
+                    recordedAt: true,
                   },
                 },
               },
             },
           },
         });
-        const { pieces, correctedOn } = receivedThatStands({
+        const { pieces, corrections } = receivedThatStands({
           lines: entry.movements,
           settlements: settlements.map((s) => ({
             id: s.id,
             preparedOn: jordanDayOf(s.preparedAt),
             setOffAmount: s.setOffAmount,
-            closed: s.closedAt !== null,
+            closedOn: s.closedAt && jordanDayOf(s.closedAt),
             receipts: s.receipts,
             lines: s.lines.map((l) => l.movement!),
           })),
@@ -216,7 +221,7 @@ export class PartnerShareRepository {
         for (const { split, ...line } of sharesToWrite({
           splits,
           pieces,
-          correctedOn,
+          corrections,
           stored,
           today: todayInJordan(),
         })) {
@@ -404,6 +409,13 @@ export class PartnerShareRepository {
     });
   }
 
+  /** The ledger of the policy's commission, whether anything of it came or not. */
+  seriesOf(policyId: string): Promise<InvoiceSeries> {
+    return this.prisma.client.$transaction((tx) =>
+      seriesOfPolicy(tx, policyId),
+    );
+  }
+
   agreement(id: string) {
     return this.prisma.client.coBrokerageAgreement.findUnique({
       where: { id },
@@ -520,6 +532,23 @@ export class PartnerShareRepository {
       const held = await tx.$queryRaw<{ id: string }[]>`
         SELECT "id" FROM "PartnerBroker" WHERE "id" = ${partnerId} FOR UPDATE`;
       if (held.length === 0) return { outcome: 'unknown' as const };
+      const book = givenBack ? ('RECEIPT' as const) : ('PAYMENT' as const);
+      if (input.reference !== null && input.means !== 'cheque') {
+        // One transfer is one paper: a second press, or a second person, would pay him twice.
+        const same = await tx.voucher.findFirst({
+          where: {
+            partnerId,
+            series,
+            book,
+            purpose: 'PARTNER_SHARE',
+            reference: input.reference,
+            means: { not: 'cheque' },
+            cancelledOn: null,
+          },
+          select: { id: true },
+        });
+        if (same) return { outcome: 'same_reference' as const };
+      }
       const shares = await tx.partnerShareMovement.findMany({
         where: { partnerId, series },
         select: { partnerAmount: true, occurredOn: true },
@@ -568,7 +597,7 @@ export class PartnerShareRepository {
         return { outcome: 'cheque_not_written' as const };
       }
       const voucher = await writeVoucher(tx, {
-        book: givenBack ? 'RECEIPT' : 'PAYMENT',
+        book,
         purpose: 'PARTNER_SHARE',
         series,
         occurredOn: input.occurredOn,

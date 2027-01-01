@@ -7,6 +7,7 @@ import {
   sumMoney,
 } from '../../common/money.util';
 import {
+  grossOf,
   netReceived,
   standingOfLines,
   type MoneyThatCame,
@@ -50,19 +51,21 @@ export function splitOn(splits: readonly Split[], day: Date): Split | null {
 
 export interface ShareLine extends SettledLine {
   originalId: string | null;
+  recordedAt: Date;
 }
 export interface ShareReceipt extends MoneyThatCame {
   id: string;
 }
-/** A settlement that holds lines of the policy, with EVERY line of it. */
+/** A settlement that holds lines of the policy, with EVERY line of it, whosever policy they are of. */
 export interface ShareSettlement {
   id: string;
-  /** What was set against a commission came on the day the settlement was prepared. */
+  /** A premium set against a commission came on the day the settlement was prepared. */
   preparedOn: Date;
   setOffAmount: Money;
-  closed: boolean;
+  /** The day a person closed its difference with a reason. */
+  closedOn: Date | null;
   receipts: readonly ShareReceipt[];
-  lines: readonly SettledLine[];
+  lines: readonly ShareLine[];
 }
 
 /** Some of a commission that came: of which line, on which day, by which payment. */
@@ -75,6 +78,90 @@ export interface Received {
   receiptId: string | null;
 }
 
+/** A line that took some of a commission back. */
+export interface Correction {
+  on: Date;
+  recordedAt: Date;
+}
+
+interface Came {
+  net: Money;
+  pieces: Omit<Received, 'commissionMovementId'>[];
+}
+
+/**
+ * What came of each line of one settlement. ⛔ A line taken back is no money: it makes the line it corrects
+ * smaller, where both are in the settlement, and otherwise it pays for another line only once the insurer has
+ * settled the rest: with its first payment, or when nothing was left for it to pay.
+ */
+function cameOf(s: ShareSettlement): Map<string, Came> {
+  const came = new Map<string, Came>();
+  const asked = new Map<string, ShareLine>();
+  const isLess = (l: SettledLine) => compareMoney(grossOf(l), '0') < 0;
+  for (const line of s.lines) if (!isLess(line)) asked.set(line.id, line);
+  const credits: ShareLine[] = [];
+  for (const line of s.lines.filter(isLess)) {
+    const of = line.originalId === null ? null : asked.get(line.originalId);
+    const rest = {
+      ...line,
+      amount: addMoney(line.amount, of?.amount ?? zero()),
+      taxAmount: addMoney(line.taxAmount, of?.taxAmount ?? zero()),
+    };
+    if (of) asked.delete(of.id);
+    if (isLess(rest)) credits.push(rest);
+    else asked.set(of!.id, { ...of!, ...rest, id: of!.id });
+  }
+
+  const credited = sumMoney(credits.map((l) => grossOf(l).neg()));
+  const toPay = subtractMoney(
+    subtractMoney(sumMoney([...asked.values()].map(grossOf)), credited),
+    s.setOffAmount,
+  );
+  const settledOn =
+    s.receipts.length > 0
+      ? new Date(Math.min(...s.receipts.map((r) => r.receivedOn.getTime())))
+      : isAbove(toPay, zero())
+        ? s.closedOn
+        : s.preparedOn;
+  if (settledOn) {
+    for (const line of credits) {
+      came.set(line.id, { net: line.amount, pieces: [] });
+    }
+  }
+  const money: (MoneyThatCame & { id: string | null })[] = [
+    ...(settledOn
+      ? [{ id: null, amount: credited, receivedOn: settledOn }]
+      : []),
+    ...s.receipts,
+  ];
+  const standing = standingOfLines([...asked.values()], {
+    setOffAmount: s.setOffAmount,
+    closed: s.closedOn !== null,
+    receipts: money,
+  });
+  for (const line of asked.values()) {
+    const { received, parts } = standing.get(line.id)!;
+    let gross = zero();
+    let net = zero();
+    came.set(line.id, {
+      net: netReceived(line, received),
+      pieces: parts.map((part) => {
+        gross = addMoney(gross, part.amount);
+        const upTo = netReceived(line, gross);
+        const amount = subtractMoney(upTo, net);
+        net = upTo;
+        return {
+          amount,
+          on: part.from?.receivedOn ?? s.preparedOn,
+          settlementId: s.id,
+          receiptId: part.from?.id ?? null,
+        };
+      }),
+    });
+  }
+  return came;
+}
+
 /**
  * What was received of each commission and stands: the pieces as they came, the oldest first, cut where a later
  * line took some of it back. What is taken back leaves from the latest piece.
@@ -84,90 +171,99 @@ export function receivedThatStands(facts: {
   settlements: readonly ShareSettlement[];
   /** Paid before there was a ledger, where it was. */
   before: { amount: Money; on: Date } | null;
-}): { pieces: Received[]; correctedOn: Map<string | null, Date> } {
-  const byId = new Map(facts.lines.map((l) => [l.id, l]));
+}): { pieces: Received[]; corrections: Map<string | null, Correction[]> } {
   const pieces: Received[] = [];
-  const correctedOn = new Map<string | null, Date>();
+  const corrections = new Map<string | null, Correction[]>();
+  const came = new Map(facts.settlements.flatMap((s) => [...cameOf(s)]));
+  const netOf = (lines: readonly ShareLine[]) =>
+    sumMoney(lines.map((l) => came.get(l.id)?.net ?? zero()));
+  const piecesOf = (lines: readonly ShareLine[]) =>
+    lines.flatMap((l) => came.get(l.id)?.pieces ?? []);
+  const dueOf = (lines: readonly ShareLine[]) =>
+    sumMoney(lines.map((l) => l.amount));
 
-  const came = new Map<string, { net: Money; pieces: Received[] }>();
-  for (const s of facts.settlements) {
-    for (const [id, standing] of standingOfLines(s.lines, s)) {
-      const line = byId.get(id);
-      if (!line) continue;
-      let gross = zero();
-      let net = zero();
-      came.set(id, {
-        net: netReceived(line, standing.received),
-        pieces: standing.parts.map((part) => {
-          gross = addMoney(gross, part.amount);
-          const upTo = netReceived(line, gross);
-          const amount = subtractMoney(upTo, net);
-          net = upTo;
-          return {
-            commissionMovementId: line.originalId ?? line.id,
-            amount,
-            on: part.from?.receivedOn ?? s.preparedOn,
-            settlementId: s.id,
-            receiptId: part.from?.id ?? null,
-          };
-        }),
-      });
-    }
-  }
-
-  const keep = (key: string | null, of: readonly Received[], most: Money) => {
-    let left = notBelowZero(most);
+  const keep = (
+    key: string | null,
+    of: readonly Came['pieces'][number][],
+    due: Money,
+    received: Money,
+    back: readonly ShareLine[],
+  ) => {
+    let left = notBelowZero(smaller(due, received));
     for (const piece of [...of].sort(
       (a, b) => a.on.getTime() - b.on.getTime(),
     )) {
       const amount = smaller(piece.amount, left);
       if (!isAbove(amount, zero())) continue;
       left = subtractMoney(left, amount);
-      pieces.push({ ...piece, amount });
+      pieces.push({ ...piece, amount, commissionMovementId: key });
     }
-    const back = facts.lines
-      .filter((l) => compareMoney(l.amount, '0') < 0 && l.originalId === key)
-      .map((l) => l.occurredOn.getTime());
-    if (back.length > 0) correctedOn.set(key, new Date(Math.max(...back)));
+    // Only where it is the correction that leaves less, and not that less came.
+    if (back.length > 0 && !isAbove(due, received)) {
+      corrections.set(
+        key,
+        back.map((l) => ({ on: l.occurredOn, recordedAt: l.recordedAt })),
+      );
+    }
   };
+  const isBack = (l: ShareLine) => compareMoney(l.amount, '0') < 0;
 
-  const roots = facts.lines.filter(
-    (l) => l.originalId === null && compareMoney(l.amount, '0') >= 0,
+  // What takes back a commission paid before there was a ledger names no line, for there was none; what later
+  // corrects that names it.
+  const backFromBefore = facts.lines.filter(
+    (l) => l.originalId === null && isBack(l),
   );
+  const ofBefore = facts.lines.filter(
+    (l) =>
+      backFromBefore.includes(l) ||
+      backFromBefore.some((b) => b.id === l.originalId),
+  );
+  let moreDueBack = zero();
+  let moreCameBack = zero();
+  if (facts.before) {
+    const { amount, on } = facts.before;
+    const due = addMoney(amount, dueOf(ofBefore));
+    const received = addMoney(amount, netOf(ofBefore));
+    keep(
+      null,
+      [
+        { amount, on, settlementId: null, receiptId: null },
+        ...piecesOf(ofBefore),
+      ],
+      due,
+      received,
+      backFromBefore,
+    );
+    // A policy cancelled whole takes back what was earned since as well, in the one line.
+    moreDueBack = notBelowZero(due.neg());
+    moreCameBack = notBelowZero(received.neg());
+  }
+
+  const roots = facts.lines
+    .filter((l) => l.originalId === null && !isBack(l))
+    .sort(
+      (a, b) =>
+        b.occurredOn.getTime() - a.occurredOn.getTime() || b.number - a.number,
+    );
   for (const root of roots) {
     const family = facts.lines.filter(
       (l) => l.id === root.id || l.originalId === root.id,
     );
-    const due = sumMoney(family.map((l) => l.amount));
-    const received = sumMoney(family.map((l) => came.get(l.id)?.net ?? zero()));
+    const due = dueOf(family);
+    const received = netOf(family);
+    const lessDue = smaller(moreDueBack, notBelowZero(due));
+    const lessCame = smaller(moreCameBack, notBelowZero(received));
+    moreDueBack = subtractMoney(moreDueBack, lessDue);
+    moreCameBack = subtractMoney(moreCameBack, lessCame);
     keep(
       root.id,
-      family.flatMap((l) => came.get(l.id)?.pieces ?? []),
-      smaller(due, received),
+      piecesOf(family),
+      subtractMoney(due, lessDue),
+      subtractMoney(received, lessCame),
+      [...family.filter(isBack), ...(isNothing(lessDue) ? [] : backFromBefore)],
     );
   }
-
-  // What it takes back names no line of the ledger, for what it takes back was never one.
-  const backFromBefore = facts.lines.filter(
-    (l) => l.originalId === null && compareMoney(l.amount, '0') < 0,
-  );
-  if (facts.before) {
-    const { amount, on } = facts.before;
-    keep(
-      null,
-      [
-        {
-          commissionMovementId: null,
-          amount,
-          on,
-          settlementId: null,
-          receiptId: null,
-        },
-      ],
-      addMoney(amount, sumMoney(backFromBefore.map((l) => l.amount))),
-    );
-  }
-  return { pieces, correctedOn };
+  return { pieces, corrections };
 }
 
 /** A line of what the partner is owed, as it is stored. */
@@ -182,6 +278,7 @@ export interface StoredShare {
   commissionAmount: Money;
   partnerAmount: Money;
   occurredOn: Date;
+  recordedAt: Date;
 }
 export interface ShareToWrite {
   kind: 'DUE' | 'REVERSED';
@@ -203,7 +300,7 @@ export interface ShareToWrite {
 export function sharesToWrite(input: {
   splits: readonly Split[];
   pieces: readonly Received[];
-  correctedOn: ReadonlyMap<string | null, Date>;
+  corrections: ReadonlyMap<string | null, readonly Correction[]>;
   stored: readonly StoredShare[];
   today: Date;
 }): ShareToWrite[] {
@@ -237,7 +334,11 @@ export function sharesToWrite(input: {
             split,
             is,
             subtractMoney(have, wanted),
-            input.correctedOn.get(key) ?? today,
+            takenBackOn(
+              input.corrections.get(key) ?? [],
+              stored.filter((s) => s.commissionMovementId === key),
+              today,
+            ),
           ),
         );
       }
@@ -293,6 +394,22 @@ export function sharesToWrite(input: {
     }
   }
   return [...back, ...more];
+}
+
+/** The day of the correction his ledger has not followed yet; with none, it is today's act that took it back. */
+function takenBackOn(
+  corrections: readonly Correction[],
+  stored: readonly StoredShare[],
+  today: Date,
+): Date {
+  const followed = Math.max(
+    -Infinity,
+    ...stored.map((s) => s.recordedAt.getTime()),
+  );
+  const days = corrections
+    .filter((c) => c.recordedAt.getTime() > followed)
+    .map((c) => c.on.getTime());
+  return days.length > 0 ? new Date(Math.max(...days)) : today;
 }
 
 /** From the latest line back, each by a line of its own that names it: both parts go back in its proportion. */

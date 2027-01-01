@@ -170,6 +170,7 @@ export class CommissionSplitService {
     const splits = await this.repo.splitsOfPolicy(policyId);
     return {
       issued: isIssued(policy),
+      series: await this.repo.seriesOf(policyId),
       splits: splits.map(splitView),
       money: mayReadMoney ? await this.shares.ofPolicy(policyId) : null,
     };

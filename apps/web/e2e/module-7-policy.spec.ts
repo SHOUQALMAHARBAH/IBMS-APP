@@ -11,6 +11,7 @@ import {
 import { pickEntity } from './support/pick-entity';
 import { choosePaper, mockPapers, mockSlowPapers } from './support/paper';
 import { mockSignedIn } from './support/signed-in';
+import { policyShares } from './support/partner-share-fixtures';
 
 /** MODULE 7 PART 3 — what a policy says today, what it lacks, and the debts from before the system. */
 const API = 'http://localhost:4000';
@@ -178,6 +179,30 @@ test('item 11 — the terms that count today stand first, and an endorsement dat
   await expect(others).toHaveCount(2);
   await expect(others.first()).toContainText('95,000.000');
   await expect(others.last()).toContainText('50,000.000');
+});
+
+test('module 13 part 2 — a shared commission shows the split that stands, and opens the partner’s account in the policy’s own ledger', async ({
+  page,
+}) => {
+  const [stands] = policyShares().splits;
+  await page.route(`${API}/partner-shares/policies/pol-1`, (route) =>
+    route.fulfill({
+      json: policyShares({
+        splits: [
+          { ...stands, id: 'split-0', ourSharePercent: '55', replaced: true },
+          stands,
+        ],
+      }),
+    }),
+  );
+  await openPolicy(page, ['partner-share.read']);
+  const card = page.getByTestId('shared-commission');
+  await expect(card.locator('[data-split]')).toHaveCount(1);
+  await expect(card.locator('[data-split="split-1"]')).toBeVisible();
+  await expect(card.getByRole('link')).toHaveAttribute(
+    'href',
+    '/partner-shares/pb-1?series=LIFE',
+  );
 });
 
 const PLACED = {

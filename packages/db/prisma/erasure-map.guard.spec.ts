@@ -137,6 +137,10 @@ const list = (reason: string, columns: string): [string, string][] =>
 
 /** Not erased, and why. A reason is about what STANDS in the column, never about who may read it. */
 const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
+  [
+    "PartnerPayment.invoiceNumber",
+    "the number another broker gave his own invoice to this office",
+  ],
   ...list(
     "one of our own words or codes: a state, a kind, a currency, a field's or a table's name",
     `CustomerIdentifierCorrection.field CustomerIdentifierCorrection.kycStatusBefore Lead.source

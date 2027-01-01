@@ -112,6 +112,8 @@ export interface PolicySplit {
 }
 export interface PolicyShares {
   issued: boolean;
+  /** The ledger its commission is in. */
+  series: NumberSeries;
   splits: PolicySplit[];
   money: {
     commissionReceived: string;

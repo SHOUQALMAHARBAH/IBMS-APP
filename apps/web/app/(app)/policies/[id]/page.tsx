@@ -366,8 +366,6 @@ export default function PolicyDetailPage() {
           does not move a policy that is finished.
         */}
         <IssuedFromBranch branch={policy.issuedFromBranch} />
-        {/* Module 13 part 2 — nothing is drawn for a policy whose commission nobody shares. */}
-        <SharedCommissionCard policyId={policy.id} />
         <div style={profileGridStyle}>
           {/*
             🔴 CLOSURE B ITEM 40 (decision 191) — «صفحة الوثيقة بلا شركة التأمين وفرعها».
@@ -504,6 +502,8 @@ export default function PolicyDetailPage() {
           )}
         </div>
       </div>
+            {/* Module 13 part 2 — nothing is drawn for a policy whose commission nobody shares. */}
+            <SharedCommissionCard policyId={policy.id} />
             {/* MODULE 18 ITEM 5 (art. 16/م) — that the customer was told when this policy ends. After
                 its facts, so it does not cut them in two; nothing for a reader with neither code. */}
             <PolicyEndNotices policyId={policy.id} />

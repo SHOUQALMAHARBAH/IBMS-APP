@@ -33,6 +33,7 @@ import { LegalValueService } from '../compliance-risk/legal-value.service';
 import { calendarDay } from '../finance/money-day';
 import {
   BrokerRelationsRepository,
+  AnotherPartnerError,
   PaperGoneError,
   type AppointmentRow,
   type ArrivalRow,
@@ -1051,14 +1052,7 @@ export class BrokerRelationsService {
         next.otherBrokerLicenseNumber !== null &&
         next.otherBrokerLicenseNumber !== row.otherBrokerLicenseNumber);
     if (!changes) return;
-    if (row.splits.some((s) => isIssued(s.policy))) {
-      throw new ConflictException(
-        refusal(
-          'CO_BROKERAGE_SPLIT_IS_FIXED',
-          'A policy is issued under this agreement, so its split changes only by a new signed agreement.',
-        ),
-      );
-    }
+    if (row.splits.some((s) => isIssued(s.policy))) throw this.splitIsFixed();
     if (
       next.signedOn === null ||
       !splitIsWhole(next.ourSharePercent, next.otherSharePercent)
@@ -1440,8 +1434,18 @@ export class BrokerRelationsService {
   }
 
   /** The nightly deletion took the paper between the check and the write. */
+  private splitIsFixed(): ConflictException {
+    return new ConflictException(
+      refusal(
+        'CO_BROKERAGE_SPLIT_IS_FIXED',
+        'A policy is issued under this agreement, so its split changes only by a new signed agreement.',
+      ),
+    );
+  }
+
   private paperGone(err: unknown): never {
     if (err instanceof PaperGoneError) throw this.papersNotFree();
+    if (err instanceof AnotherPartnerError) throw this.splitIsFixed();
     throw err;
   }
 
