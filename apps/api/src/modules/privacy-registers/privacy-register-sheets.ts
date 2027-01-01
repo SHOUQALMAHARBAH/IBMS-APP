@@ -77,6 +77,7 @@ const REQUEST_TYPE_AR: Record<DsrType, string> = {
 };
 const REQUEST_CHANNEL_AR: Record<DsrIntakeChannel, string> = {
   POST: 'بريد',
+  EMAIL: 'بريد إلكتروني',
   TELEPHONE: 'هاتف',
   IN_PERSON: 'حضور شخصي',
   WEBSITE_FORM: 'نموذج الموقع',

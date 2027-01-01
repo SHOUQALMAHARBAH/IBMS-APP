@@ -6,7 +6,6 @@ import {
 } from '../modules/compliance-risk/incident.config';
 import type { IncidentNoticeParty, IncidentReport, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
-import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
 
 /** The one terminal state; everything else is still open. */
 const CLOSED_INCIDENT_STATUS = 'CLOSED' as IncidentReport['status'];
@@ -20,6 +19,9 @@ export interface CreateIncidentInput {
   reportedByUserId: string;
   dataCategoriesAffected: string | null;
   subjectsAffectedEstimate: number | null;
+  reporterPhone: string | null;
+  officerToldAt: Date | null;
+  technicalToldAt: Date | null;
 }
 
 export interface IncidentScope {
@@ -69,19 +71,24 @@ export type IncidentReportWithAct = Prisma.IncidentReportGetPayload<{
 export class IncidentRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** `alongside` commits or fails with the report. */
-  create(
-    input: CreateIncidentInput,
-    alongside: (tx: TenantTransactionClient, id: string) => Promise<void>,
-  ): Promise<IncidentReportWithAct> {
-    return this.prisma.client.$transaction(async (tx) => {
-      const row = await tx.incidentReport.create({
-        include: INCIDENT_INCLUDE,
-        data: input,
-      });
-      await alongside(tx, row.id);
-      return row;
+  create(input: CreateIncidentInput): Promise<IncidentReportWithAct> {
+    return this.prisma.client.incidentReport.create({
+      include: INCIDENT_INCLUDE,
+      data: input,
     });
+  }
+
+  /** When a side inside the office was told: once, and false when it is there already. */
+  async recordTold(
+    id: string,
+    field: 'officerToldAt' | 'technicalToldAt',
+    toldAt: Date | null,
+  ): Promise<boolean> {
+    const { count } = await this.prisma.client.incidentReport.updateMany({
+      where: { id, [field]: null },
+      data: { [field]: toldAt },
+    });
+    return count === 1;
   }
 
   /**
@@ -92,10 +99,11 @@ export class IncidentRepository {
     id: string,
     classification: 'MATERIAL' | 'NON_MATERIAL',
     byUserId: string,
-    alongside: (tx: TenantTransactionClient) => Promise<void>,
+    /** Null on a material one. */
+    reason: string | null,
   ): Promise<boolean> {
-    return this.prisma.client.$transaction(async (tx) => {
-      const { count } = await tx.incidentReport.updateMany({
+    return this.prisma.client.incidentReport
+      .updateMany({
         where: {
           id,
           status: 'CLASSIFIED',
@@ -106,12 +114,10 @@ export class IncidentRepository {
           classification,
           classifiedInDoubt: false,
           classifiedByDpoUserId: byUserId,
+          classificationReason: reason,
         },
-      });
-      if (count === 0) return false;
-      await alongside(tx);
-      return true;
-    });
+      })
+      .then(({ count }) => count === 1);
   }
 
   /** From the containment until the close; written again, it replaces what was there. */
@@ -123,13 +129,6 @@ export class IncidentRepository {
       where: { id, status: { notIn: ['REPORTED', 'CLOSED'] } },
       data: { eradicationNote },
     });
-  }
-
-  /** Runs `write` in one transaction of its own. */
-  inTransaction(
-    write: (tx: TenantTransactionClient) => Promise<void>,
-  ): Promise<void> {
-    return this.prisma.client.$transaction(write);
   }
 
   /** Once, on a report written before the field existed: both clocks count from it. */

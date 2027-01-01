@@ -12,6 +12,8 @@ export const PAPER_GRADES = {
   /** The whole of what is held about him, his health with it. */
   CUSTOMER_DATA_COPY: 'HIGHLY_CONFIDENTIAL',
   CUSTOMER_STATEMENT: 'CONFIDENTIAL',
+  /** The answer to whoever asked about his own data. */
+  DATA_SUBJECT_REPLY: 'CONFIDENTIAL',
   INVOICE: 'CONFIDENTIAL',
   POLICY_SUMMARY: 'CONFIDENTIAL',
   QUOTATION_COMPARISON: 'CONFIDENTIAL',

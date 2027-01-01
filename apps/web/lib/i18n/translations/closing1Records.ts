@@ -492,7 +492,7 @@ export const CLOSING1_RECORDS = {
     c1pByPost: 'بالبريد',
     c1pByPhone: 'بالهاتف',
     c1pByHand: 'تسليماً باليد',
-    c1pByEmail: 'إلكترونياً',
+    c1pByEmail: 'بالبريد الإلكتروني',
     c1pDpoReferral: 'الطلبات الواردة في آخر 30 يوماً',
     c1pDpoReferralMean: 'معدّل الوقت من وصول الطلب إلى إحالته إليك',
     c1pDpoReferralCount: 'أُحيل إليك',
@@ -1108,7 +1108,7 @@ export const CLOSING1_RECORDS = {
     c1pByPost: 'By post',
     c1pByPhone: 'By telephone',
     c1pByHand: 'By hand',
-    c1pByEmail: 'Electronically',
+    c1pByEmail: 'By e-mail',
     c1pDpoReferral: 'Requests received in the last 30 days',
     c1pDpoReferralMean:
       'Average time from receipt until it was referred to you',
@@ -1131,7 +1131,8 @@ export const CLOSING1_RECORDS = {
       'The day he was told is not before the withdrawal and not after today.',
     c1pConsentToldAlready: 'That he was told is recorded already.',
     c1pRiskLaterDay: 'Choose a day after today on which the acceptance ends.',
-    c1pRiskNeedsPlan: 'Write the mitigation action first. No risk is accepted without one.',
+    c1pRiskNeedsPlan:
+      'Write the mitigation action first. No risk is accepted without one.',
     c1pRiskMeanwhile:
       'This risk was closed or its acceptance was taken back already. Refresh the page.',
     c1pConsentWhy: 'Why is he withdrawing it?',

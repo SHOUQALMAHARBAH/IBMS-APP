@@ -117,14 +117,7 @@ export class DpoWorkspaceService {
     );
     const breachHoursAt = await readBreachHours(this.legalValues);
     const incidentRegister = openIncidentRows.map((r) =>
-      deriveIncidentReportView(
-        r,
-        now,
-        incidentActorNames,
-        breachHoursAt,
-        // The workspace lists; the typed facts are on the incident's own panel.
-        new Map(),
-      ),
+      deriveIncidentReportView(r, now, incidentActorNames, breachHoursAt),
     );
 
     /*

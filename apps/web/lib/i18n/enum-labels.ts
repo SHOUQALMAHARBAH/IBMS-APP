@@ -294,6 +294,7 @@ export const ENUM_LABEL = {
    */
   DsrIntakeChannel: {
     POST: 'dsrChannelPost',
+    EMAIL: 'dsrChannelEmail',
     TELEPHONE: 'dsrChannelTelephone',
     IN_PERSON: 'dsrChannelInPerson',
     WEBSITE_FORM: 'dsrChannelWebsiteForm',

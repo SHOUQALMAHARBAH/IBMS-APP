@@ -119,7 +119,7 @@ test.describe('live — closing stage 1: the four standing checks', () => {
         'PUT /auth/security-config',
       );
       const forms = await ok<{ items?: unknown[] } | unknown[]>(
-        api.get('/office-forms?pageSize=100'),
+        api.get('/office-forms'),
         'GET /office-forms',
       );
       expect(Array.isArray(forms) ? forms : forms.items).toHaveLength(14);
@@ -222,7 +222,7 @@ test.describe('live — closing stage 1: the four standing checks', () => {
     await aNewCompany(name);
     await signInLive(page, 'sales');
     await open(page, '/insurance-applications');
-    const search = page.locator('main input[type="search"]').first();
+    const search = page.getByTestId('application-search');
     const answered = page.waitForResponse((r) =>
       r.url().includes('/application-forms?'),
     );

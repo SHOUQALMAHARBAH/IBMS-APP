@@ -12,10 +12,10 @@ is now. Each form prints filled from its record by the button «النموذج �
 
 | now | fields |
 |---|---|
-| record | 173 |
+| record | 176 |
 | its screen | 23 |
 | by hand | 21 |
-| paper | 16 |
+| paper | 13 |
 | the words of the form, printed as they are | 4 |
 
 ## PRIV-FRM-01 — نموذج طلب الاطلاع على البيانات
@@ -175,7 +175,7 @@ Screen: /incidents
 |---|---|---|
 | الاسم | not kept | record |
 | الدائرة | not kept | record |
-| رقم الهاتف | not kept | paper |
+| رقم الهاتف | not kept | record |
 | تاريخ ووقت الإبلاغ | IncidentReport.reportedAt | record |
 | تاريخ ووقت الاكتشاف | IncidentReport.discoveredAt | record |
 | تاريخ ووقت الوقوع (إن عُرف) | not kept | record |
@@ -188,8 +188,8 @@ Screen: /incidents
 | مستوى الخطورة الأولي المقدَّر: ☐ مرتفع | IncidentReport.severity = high | record |
 | ☐ تم إبلاغ مسؤول حماية البيانات | not kept | paper |
 | ☐ تم إبلاغ دائرة تقنية المعلومات | not kept | paper |
-| تاريخ ووقت إبلاغ مسؤول حماية البيانات | not kept | paper |
-| تاريخ ووقت إبلاغ تقنية المعلومات | not kept | paper |
+| تاريخ ووقت إبلاغ مسؤول حماية البيانات | not kept | record |
+| تاريخ ووقت إبلاغ تقنية المعلومات | not kept | record |
 | المُبلِّغ — الاسم | not kept | record |
 | المُبلِّغ — التوقيع | not kept | by hand |
 | المُبلِّغ — التاريخ | IncidentReport.reportedAt | record |

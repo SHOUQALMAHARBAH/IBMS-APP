@@ -62,10 +62,11 @@ interface SectionProps {
 const TOLD_BY = {
   IN_PERSON: 'c1pByHand',
   POST: 'c1pByPost',
-  WEBSITE_FORM: 'c1pByEmail',
+  EMAIL: 'c1pByEmail',
+  WEBSITE_FORM: 'dsrChannelWebsiteForm',
   TELEPHONE: 'c1pByPhone',
 } satisfies Record<DsrChannel, TranslationKey>;
-const IN_WRITING: readonly DsrChannel[] = ['POST', 'IN_PERSON', 'WEBSITE_FORM'];
+const IN_WRITING: readonly DsrChannel[] = ['POST', 'IN_PERSON', 'EMAIL'];
 
 /** Step 2: what was looked at to know that he is who he says. */
 export function DsrIdentityForm({

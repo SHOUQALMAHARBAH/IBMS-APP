@@ -437,7 +437,7 @@ export class AccessGrantRepository {
       )
       SELECT c."employeeId", e."fullName", e."position", d."nameAr" AS "departmentAr", d."name" AS department,
              f."nameAr" AS "fromDepartmentAr", f."name" AS "fromDepartment", c.moved, c.at, c."byUserId", u.id AS "userId",
-             e."departmentId", EXISTS (SELECT 1 FROM "AccessRequest" q WHERE q."employeeId" = e.id AND q."createdAt" >= c.at) AS asked
+             e."departmentId", EXISTS (SELECT 1 FROM "AccessRequest" q WHERE q."employeeId" = e.id AND q."requestedAt" >= c.at) AS asked
         FROM changed c
         JOIN "Employee" e ON e.id = c."employeeId" AND e."terminationDate" IS NULL
         LEFT JOIN "Department" d ON d.id = e."departmentId"

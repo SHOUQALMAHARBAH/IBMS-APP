@@ -28,6 +28,7 @@ export const DSR_TYPES = [
  */
 export const DSR_INTAKE_CHANNELS = [
   'POST',
+  'EMAIL',
   'TELEPHONE',
   'IN_PERSON',
   'WEBSITE_FORM',

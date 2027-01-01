@@ -141,7 +141,6 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
 
   const service = new IncidentService(
     repo as unknown as IncidentRepository,
-    { of: vi.fn().mockResolvedValue(new Map()), keep: vi.fn() } as never,
     workflow as unknown as WorkflowTransitionService,
     slaTimer as unknown as SlaTimerService,
     audit as unknown as AuditService,

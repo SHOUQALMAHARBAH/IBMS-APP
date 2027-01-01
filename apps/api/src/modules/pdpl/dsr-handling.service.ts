@@ -405,6 +405,7 @@ export class DsrHandlingService {
             }
           : null,
       }),
+      'DATA_SUBJECT_REPLY',
     );
     await this.audit.record({
       userId: actor.id,

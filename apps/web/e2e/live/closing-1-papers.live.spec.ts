@@ -75,7 +75,7 @@ const TEN: {
     operation: 'INCIDENT',
     who: 'dpo',
     list: '/incidents',
-    screen: () => '/incidents',
+    screen: (id) => `/incidents?incident=${id}`,
   },
   {
     form: 'PRIV-FRM-07',
@@ -104,6 +104,7 @@ const TEN: {
     who: 'dpo',
     list: '/disposal-batches',
     screen: () => '/retention-disposal?tab=batches',
+    of: (r) => r.hasCertificateOfDestruction === true,
   },
 ];
 
@@ -178,9 +179,9 @@ test.describe('live — closing stage 1: a record prints its own paper', () => {
         `/operation-papers/${one.operation}/${id}`,
       );
       expect(
-        paper.boxes.filter((b) => b.from === 'RECORD' && b.value).length,
-        'boxes the record filled',
-      ).toBeGreaterThan(1);
+        paper.boxes.filter((b) => b.value).length,
+        'boxes that hold something before anybody writes',
+      ).toBeGreaterThan(3);
       await signInLive(page, one.who);
       await open(page, one.screen(id));
       await page

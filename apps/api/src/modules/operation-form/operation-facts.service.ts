@@ -368,6 +368,8 @@ export class OperationFactsService {
       return { text: 'موظف حالي', choice: /موظف حالي/u };
     if (row.otherSubjectKind === 'FORMER_EMPLOYEE')
       return { text: 'موظف سابق', choice: /موظف سابق/u };
+    if (row.otherSubjectKind === 'BENEFICIARY')
+      return { text: 'مستفيد', choice: /^أخرى/u };
     if (row.customer === null) return { text: 'أخرى', choice: /^أخرى/u };
     return row.customer.blockedOn === null
       ? { text: 'عميل حالي', choice: /عميل حالي/u }
@@ -448,6 +450,9 @@ export class OperationFactsService {
         'incident.reportedAt': moment(row.reportedAt),
         'incident.discoveredAt': moment(row.discoveredAt),
         'incident.occurredAt': moment(row.occurredAt),
+        'incident.reporterPhone': row.reporterPhone,
+        'incident.officerToldAt': moment(row.officerToldAt),
+        'incident.itToldAt': moment(row.technicalToldAt),
         'incident.description': row.description,
         'incident.affected': row.dataCategoriesAffected,
         'incident.subjectsCount':

@@ -7828,12 +7828,18 @@ model IncidentReport {
   // CLOSING STAGE 1
   filledForms FilledForm[]
 
-  serialYear        Int?
-  serialNumber      Int?
+  serialYear           Int?
+  serialNumber         Int?
   /// PRIV-SOP-09 exception 2 — classified MATERIAL because nobody could be sure it was not.
-  classifiedInDoubt Boolean @default(false)
-  eradicationNote   String?
-  correctiveActions String?
+  classifiedInDoubt    Boolean   @default(false)
+  eradicationNote      String?
+  correctiveActions    String?
+  /// PRIV-FRM-06 — how to reach whoever reported it, and when each side inside was told. Once each.
+  reporterPhone        String?
+  officerToldAt        DateTime?
+  technicalToldAt      DateTime?
+  /// Why it was classified as not material.
+  classificationReason String?
 
   @@unique([id, organizationId])
   @@unique([organizationId, serialYear, serialNumber])
@@ -8100,6 +8106,8 @@ enum DsrType {
 /// codebase is full of the other sense.
 enum DsrIntakeChannel {
   POST
+  /// PRIV-SOP-05 step 1 — closing stage 1.
+  EMAIL
   TELEPHONE
   IN_PERSON
   WEBSITE_FORM

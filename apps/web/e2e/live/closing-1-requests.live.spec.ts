@@ -126,7 +126,7 @@ test.describe('live — closing stage 1: the requests of data subjects', () => {
     await fillDay(page, 'dsr-extension-told-on', day(0));
     await page
       .getByTestId('dsr-extension-told-by')
-      .selectOption('WEBSITE_FORM');
+      .selectOption('EMAIL');
     await shoot(page, 'dsr-extension');
     await page.getByTestId('dsr-extension-save').click();
     await expect(page.getByTestId('dsr-extension-told')).toBeVisible();

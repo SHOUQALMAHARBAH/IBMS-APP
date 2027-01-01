@@ -149,21 +149,6 @@ export function isContainmentOverdue(
   return now.getTime() - incident.reportedAt.getTime() > CONTAINMENT_WINDOW_MS;
 }
 
-/** What PRIV-FRM-06 asks for and the table has no column for: `incident-kept-facts.repository.ts`. */
-export interface IncidentKeptFacts {
-  reporterPhone: string | null;
-  /** Why the lighter answer was given. Null on a material one and on one classified before. */
-  classificationReason: string | null;
-  officerToldAt: string | null;
-  technicalToldAt: string | null;
-}
-export const NO_KEPT_FACTS: IncidentKeptFacts = {
-  reporterPhone: null,
-  classificationReason: null,
-  officerToldAt: null,
-  technicalToldAt: null,
-};
-
 export interface IncidentReportRow {
   id: string;
   title: string;
@@ -201,6 +186,10 @@ export interface IncidentReportRow {
   serialYear: number | null;
   serialNumber: number | null;
   classifiedInDoubt: boolean;
+  reporterPhone: string | null;
+  officerToldAt: Date | null;
+  technicalToldAt: Date | null;
+  classificationReason: string | null;
   eradicationNote: string | null;
   correctiveActions: string | null;
   /** MODULE 11 item 10 — null only on a report written before the field existed. */
@@ -335,9 +324,7 @@ export function deriveIncidentReportView(
   actorNames: ReadonlyMap<string, string>,
   /** REQUIRED for the same reason: a register without the clocks would look like one with none due. */
   hoursAt: BreachHoursAt,
-  facts: ReadonlyMap<string, IncidentKeptFacts>,
 ): IncidentReportView {
-  const kept = facts.get(row.id) ?? NO_KEPT_FACTS;
   return {
     id: row.id,
     title: row.title,
@@ -394,11 +381,11 @@ export function deriveIncidentReportView(
         : (actorNames.get(row.reportedByUserId) ?? null),
     reporterDepartment: row.reportedByUser?.department?.name ?? null,
     reporterDepartmentAr: row.reportedByUser?.department?.nameAr ?? null,
-    reporterPhone: kept.reporterPhone,
-    officerToldAt: kept.officerToldAt,
-    technicalToldAt: kept.technicalToldAt,
+    reporterPhone: row.reporterPhone,
+    officerToldAt: row.officerToldAt?.toISOString() ?? null,
+    technicalToldAt: row.technicalToldAt?.toISOString() ?? null,
     classifiedInDoubt: row.classifiedInDoubt,
-    classificationReason: kept.classificationReason,
+    classificationReason: row.classificationReason,
     eradicationNote: row.eradicationNote,
     correctiveActions: row.correctiveActions,
     discoveredAt: row.discoveredAt?.toISOString() ?? null,

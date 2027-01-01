@@ -270,7 +270,7 @@ for (const width of WIDTHS) {
               appliedAt: '2026-12-28T08:00:00.000Z',
               reason: 'سجلات سنوات عديدة',
               noticeSentOn: '2026-12-27',
-              noticeChannel: 'WEBSITE_FORM',
+              noticeChannel: 'EMAIL',
             },
           });
         } else then({ legalAdviceNote: REASON });
@@ -296,7 +296,7 @@ for (const width of WIDTHS) {
       await tab.locator('input[name="noticeSentOn"]').fill('2026-12-27');
       await tab
         .getByTestId('dsr-extension-told-by')
-        .selectOption('WEBSITE_FORM');
+        .selectOption('EMAIL');
       await tab.getByTestId('dsr-extension-save').click();
       await expect(tab.getByTestId('dsr-extension-told')).toContainText(
         ar('c1pByEmail'),
@@ -309,7 +309,7 @@ for (const width of WIDTHS) {
         {
           reason: 'سجلات سنوات عديدة',
           noticeSentOn: '2026-12-27',
-          noticeChannel: 'WEBSITE_FORM',
+          noticeChannel: 'EMAIL',
         },
         { legalAdviceNote: REASON },
       ]);

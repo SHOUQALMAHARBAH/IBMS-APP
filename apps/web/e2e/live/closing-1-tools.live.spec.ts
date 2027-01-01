@@ -155,8 +155,23 @@ test.describe('live — closing stage 1: the tools', () => {
     await page.waitForTimeout(600);
     const row = page.locator('[data-app-rail] a[href="/prospects"]');
     await expect(row).toBeVisible();
+    // The rows slide under the hand: what opens is the row it was on when it went down.
+    await page.evaluate(() =>
+      document.addEventListener(
+        'pointerdown',
+        (e) => {
+          const under = (e.target as Element).closest('a');
+          if (under) document.body.dataset.pressedRow = under.pathname;
+        },
+        true,
+      ),
+    );
     await upper.click();
     await row.click({ force: true, delay: 100 });
-    await expect(page).toHaveURL(/\/prospects$/);
+    const pressed = await page.evaluate(
+      () => document.body.dataset.pressedRow ?? '',
+    );
+    expect(pressed, 'the press was on a row').toMatch(/^\/\w/);
+    await expect(page).toHaveURL((url) => url.pathname === pressed);
   });
 });

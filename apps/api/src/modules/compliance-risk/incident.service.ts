@@ -14,7 +14,6 @@ import {
   IncidentRepository,
   type IncidentReportWithAct,
 } from '../../repositories/incident.repository';
-import { IncidentKeptFactsRepository } from '../../repositories/incident-kept-facts.repository';
 import {
   deriveIncidentReportView,
   type IncidentReportRow,
@@ -37,7 +36,6 @@ import type {
 } from './dto/incident-step.dto';
 import type { ListIncidentsQueryDto } from './dto/list-incidents-query.dto';
 import type { AuthenticatedUser } from '../auth/auth.types';
-import type { TenantTransactionClient } from '../../prisma/tenant-scope.extension';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { refusal } from '../../common/domain-refusal-codes';
 import { parseHistoricalInstant } from '../../common/historical-instant.util';
@@ -145,7 +143,6 @@ export class IncidentService {
 
   constructor(
     private readonly repo: IncidentRepository,
-    private readonly keptFacts: IncidentKeptFactsRepository,
     private readonly workflow: WorkflowTransitionService,
     private readonly slaTimer: SlaTimerService,
     private readonly audit: AuditService,
@@ -172,7 +169,6 @@ export class IncidentService {
       new Date(),
       await this.actorNames([row]),
       await readBreachHours(this.legalValues),
-      await this.keptFacts.of([row.id]),
     );
   }
 
@@ -184,10 +180,7 @@ export class IncidentService {
   ): Promise<IncidentReportView[]> {
     const names = await this.actorNames(rows);
     const hoursAt = await readBreachHours(this.legalValues);
-    const facts = await this.keptFacts.of(rows.map((r) => r.id));
-    return rows.map((r) =>
-      deriveIncidentReportView(r, now, names, hoursAt, facts),
-    );
+    return rows.map((r) => deriveIncidentReportView(r, now, names, hoursAt));
   }
 
   private actorNames(
@@ -210,24 +203,19 @@ export class IncidentService {
     const occurredAt = occurredBefore(dto.occurredAt, discoveredAt);
     const officerToldAt = toldAfter(dto.officerToldAt, discoveredAt);
     const technicalToldAt = toldAfter(dto.technicalToldAt, discoveredAt);
-    const row = await this.repo.create(
-      {
-        title: dto.title,
-        description: dto.description,
-        severity: dto.severity,
-        discoveredAt,
-        occurredAt,
-        reportedByUserId: actorUserId,
-        dataCategoriesAffected: dto.dataCategoriesAffected || null,
-        subjectsAffectedEstimate: dto.subjectsAffectedEstimate ?? null,
-      },
-      (tx, id) =>
-        this.keptFacts.keep(tx, id, actorUserId, {
-          reporterPhone: dto.reporterPhone || null,
-          officerToldAt: officerToldAt?.toISOString() ?? null,
-          technicalToldAt: technicalToldAt?.toISOString() ?? null,
-        }),
-    );
+    const row = await this.repo.create({
+      title: dto.title,
+      description: dto.description,
+      severity: dto.severity,
+      discoveredAt,
+      occurredAt,
+      reportedByUserId: actorUserId,
+      dataCategoriesAffected: dto.dataCategoriesAffected || null,
+      subjectsAffectedEstimate: dto.subjectsAffectedEstimate ?? null,
+      reporterPhone: dto.reporterPhone || null,
+      officerToldAt,
+      technicalToldAt,
+    });
 
     if (requiresContainmentSla(row.severity)) {
       await this.startSlaTimerBestEffort(
@@ -407,8 +395,8 @@ export class IncidentService {
     const incident = await this.load(id);
     const field =
       dto.toldWhom === 'OFFICER' ? 'officerToldAt' : 'technicalToldAt';
-    const already = (await this.keptFacts.of([id])).get(id)?.[field];
-    if (already) {
+    const toldAt = toldAfter(dto.toldAt, incident.discoveredAt);
+    if (!(await this.repo.recordTold(id, field, toldAt))) {
       throw new ConflictException(
         refusal(
           'INCIDENT_TOLD_ALREADY_RECORDED',
@@ -416,13 +404,7 @@ export class IncidentService {
         ),
       );
     }
-    const toldAt = toldAfter(dto.toldAt, incident.discoveredAt);
-    await this.repo.inTransaction((tx) =>
-      this.keptFacts.keep(tx, id, actorUserId, {
-        [field]: toldAt?.toISOString() ?? null,
-      }),
-    );
-    return this.view(incident);
+    return this.reloadAndAuditUpdate(id, actorUserId, incident);
   }
 
   // --- 4. classify (IMPACT_ASSESSED -> CLASSIFIED) ---------------------
@@ -480,8 +462,9 @@ export class IncidentService {
           classification: dto.classification,
           classifiedByDpoUserId: actor.id,
           classifiedInDoubt: inDoubt,
+          classificationReason:
+            dto.classification === 'NON_MATERIAL' ? (dto.reason ?? null) : null,
         },
-        inTransaction: (tx) => this.keepReason(tx, id, dto, actor.id),
         // async, because the deadline is now read from the configured SLA
         // policy rather than a compile-time constant.
         sideEffect: async () => {
@@ -525,7 +508,7 @@ export class IncidentService {
       id,
       dto.classification,
       actorUserId,
-      (tx) => this.keepReason(tx, id, dto, actorUserId),
+      dto.classification === 'NON_MATERIAL' ? (dto.reason ?? null) : null,
     );
     if (!settled) {
       throw new ConflictException(
@@ -543,19 +526,6 @@ export class IncidentService {
       );
     }
     return this.reloadAndAuditUpdate(id, actorUserId);
-  }
-
-  private keepReason(
-    tx: TenantTransactionClient,
-    id: string,
-    dto: ClassifyIncidentDto,
-    actorUserId: string,
-  ): Promise<void> {
-    return dto.classification === 'NON_MATERIAL'
-      ? this.keptFacts.keep(tx, id, actorUserId, {
-          classificationReason: dto.reason ?? null,
-        })
-      : Promise.resolve();
   }
 
   // --- co-sign (Material only) -----------------------------------------

@@ -75,6 +75,14 @@ export default function AccessRequestsPage() {
     window.history.replaceState(null, '', url);
   }
 
+  // The address forgets who was asked for, so the page opened again does not open the form again.
+  function stopAsking() {
+    setAsking(false);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('ask');
+    window.history.replaceState(null, '', url);
+  }
+
   return (
     <main style={pageStackStyle}>
       <SettingsPage
@@ -119,9 +127,9 @@ export default function AccessRequestsPage() {
         {asking ? (
           <AskPanel
             employeeId={askFor}
-            onClose={() => setAsking(false)}
+            onClose={stopAsking}
             onSaved={() => {
-              setAsking(false);
+              stopAsking();
               setSent((n) => n + 1);
             }}
           />
