@@ -52,9 +52,11 @@ const REASON_MIN = 10;
 /** What was decided and why. Written once for each decision and never rewritten. */
 export function DsrOutcomeCard({
   request,
+  canRecord,
   onRecorded,
 }: {
   request: DsrHandling;
+  canRecord: boolean;
   onRecorded: () => Promise<void>;
 }) {
   const { t, language } = useLanguage();
@@ -63,15 +65,14 @@ export function DsrOutcomeCard({
   const [reason, setReason] = useState('');
   const [kept, setKept] = useState('');
   const [handedOver, setHandedOver] = useState('');
-  const open = request.status === 'IN_PROGRESS';
+  const open = canRecord && request.status === 'IN_PROGRESS';
   /* OWNER DECISION 242/7 — «a copy of his data» is done once the copy was downloaded, or once it is
      written how it was handed over. An insured person has no file to download here, so for him it
      is always written. The api refuses the rest by name; this only asks for what it will ask. */
   const closesACopy = request.type === 'ACCESS' && outcome === 'DONE';
   const copyTakenAt = request.copy?.takenAt ?? null;
-  const forInsuredPerson = request.customer === null;
-  const mustWriteHandOver =
-    closesACopy && (forInsuredPerson || copyTakenAt === null);
+  const hasNoFile = request.customer === null;
+  const mustWriteHandOver = closesACopy && (hasNoFile || copyTakenAt === null);
 
   async function record() {
     const why = reason.trim();
@@ -181,9 +182,13 @@ export function DsrOutcomeCard({
             ) : null}
             {closesACopy ? (
               <div style={cfTightStackStyle} data-dsr-copy-state="">
-                {forInsuredPerson ? (
+                {hasNoFile ? (
                   <Note tone="info" data-testid="dsr-outcome-copy-insured">
-                    {t('m18bDsrCopyInsuredNote')}
+                    {t(
+                      request.otherSubject
+                        ? 'c1pDsrOtherCopy'
+                        : 'm18bDsrCopyInsuredNote',
+                    )}
                   </Note>
                 ) : copyTakenAt !== null ? (
                   <Note tone="info" data-testid="dsr-outcome-copy-taken">
@@ -196,7 +201,7 @@ export function DsrOutcomeCard({
                     {t('m18bDsrCopyNotDownloaded')}
                   </Note>
                 )}
-                {!forInsuredPerson &&
+                {!hasNoFile &&
                 copyTakenAt === null &&
                 request.identityVerified ? (
                   <div>

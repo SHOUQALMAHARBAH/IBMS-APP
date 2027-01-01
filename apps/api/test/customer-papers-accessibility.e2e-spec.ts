@@ -10,6 +10,7 @@ import { buildStatementHtml } from '../src/modules/customer-statement/statement.
 import { statementContentFixture } from './utils/statement-content';
 import type { DocumentLanguage } from '../src/modules/document-generation/document-html.util';
 import { PdfRendererService } from '../src/modules/document-generation/pdf-renderer.service';
+import { buildDsrReplyHtml } from '../src/modules/pdpl/dsr-reply.template';
 import { buildInvoiceHtml } from '../src/modules/finance/invoice-document.template';
 import {
   buildChequeNoticeHtml,
@@ -308,6 +309,25 @@ const PAPERS: Record<string, Paper> = {
       language,
     ),
   'the page of the complaints mechanism': mechanismPage,
+  // Arabic in every case: the office answers him in the language of the paper he was asked to fill.
+  'the answer to a data-subject request': () =>
+    buildDsrReplyHtml({
+      officeName: 'مكتب النور',
+      recordNumber: '2026/14',
+      writtenOn: day('2026-12-20'),
+      receivedOn: day('2026-12-01'),
+      subjectName: LONG,
+      requester: { name: 'سامي المحامي', capacity: 'AGENT' },
+      type: 'DELETION',
+      outcome: 'PARTLY_DONE',
+      reason: 'مُحي ما جُمع للتسويق.\nيبقى ملف المطالبة حتى تنتهي مدّة حفظه.',
+      touched: ['MARKETING_CONSENT'],
+      officer: {
+        name: contact.name,
+        phone: contact.phone,
+        email: contact.email,
+      },
+    }),
   'the statement of account': (language) =>
     buildStatementHtml(
       statementSheet(

@@ -1,4 +1,5 @@
 import type { Prisma } from '@ibms/db';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 /**
  * Process 53/Part 5 (narrative process 37, "إدارة مخاطر الوسيط نفسه") — the
@@ -50,6 +51,24 @@ export interface RiskRegisterItemRow {
   status: string;
   loggedAt: Date;
   closedAt: Date | null;
+  acceptedUntil: Date | null;
+  acceptedReason: string | null;
+  acceptedByUserId: string | null;
+  acceptedByName?: string | null;
+}
+
+/** PRIV-SOP-02 exception 2: `ENDED` is a risk that asks for an answer again. */
+export type RiskAcceptance = 'NONE' | 'STANDS' | 'ENDED';
+
+/** Its last day is a day it covers. A closed risk asks for nothing. */
+export function riskAcceptance(
+  row: Pick<RiskRegisterItemRow, 'status' | 'acceptedUntil'>,
+  today: Date,
+): RiskAcceptance {
+  if (row.acceptedUntil === null) return 'NONE';
+  return row.status === 'open' && row.acceptedUntil < today
+    ? 'ENDED'
+    : 'STANDS';
 }
 
 export interface RiskRegisterItemView {
@@ -60,10 +79,15 @@ export interface RiskRegisterItemView {
   status: string;
   loggedAt: string;
   closedAt: string | null;
+  acceptance: RiskAcceptance;
+  acceptedUntil: string | null;
+  acceptedReason: string | null;
+  acceptedByName: string | null;
 }
 
 export function deriveRiskRegisterItemView(
   row: RiskRegisterItemRow,
+  today: Date = todayInJordan(),
 ): RiskRegisterItemView {
   return {
     id: row.id,
@@ -73,6 +97,10 @@ export function deriveRiskRegisterItemView(
     status: row.status,
     loggedAt: row.loggedAt.toISOString(),
     closedAt: row.closedAt ? row.closedAt.toISOString() : null,
+    acceptance: riskAcceptance(row, today),
+    acceptedUntil: row.acceptedUntil?.toISOString().slice(0, 10) ?? null,
+    acceptedReason: row.acceptedReason,
+    acceptedByName: row.acceptedByName ?? null,
   };
 }
 
@@ -93,5 +121,8 @@ export function riskRegisterItemAuditSnapshot(
     status: input.status,
     loggedAt: input.loggedAt.toISOString(),
     closedAt: input.closedAt ? input.closedAt.toISOString() : null,
+    acceptedUntil: input.acceptedUntil?.toISOString().slice(0, 10) ?? null,
+    acceptedReason: input.acceptedReason,
+    acceptedByUserId: input.acceptedByUserId,
   };
 }

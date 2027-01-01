@@ -699,7 +699,7 @@ for (const width of [1440, 390] as const) {
       await page.goto('/dsr');
       await page.getByTestId('dsr-new').click();
       const form = page.getByTestId('dsr-form');
-      const box = form.getByRole('combobox').first();
+      const box = form.locator('[data-entity-search-term="dataSubject"]');
       // Two letters are not enough of a name, and are not asked.
       await box.fill('سا');
       await box.fill('٧');

@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
@@ -15,6 +16,10 @@ import {
   type RiskRegisterItemView,
 } from './risk-register.config';
 import { parseHistoricalInstant } from '../../common/historical-instant.util';
+import { refusal } from '../../common/domain-refusal-codes';
+import { dayFromIso } from '../regulatory-returns/regulatory-returns.config';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
+import type { AcceptRiskDto } from './dto/accept-risk.dto';
 import type { CreateRiskRegisterItemDto } from './dto/create-risk-register-item.dto';
 import type { UpdateRiskRegisterMitigationDto } from './dto/update-risk-register-mitigation.dto';
 import type { ListRiskRegisterQueryDto } from './dto/list-risk-register-query.dto';
@@ -90,6 +95,82 @@ export class RiskRegisterService {
     return deriveRiskRegisterItemView(after);
   }
 
+  /**
+   * PRIV-SOP-02 exception 2 — a risk the office lives with until a day, with its plan. When the day has
+   * passed the register asks for an answer again; accepting it once more is one.
+   */
+  async accept(
+    id: string,
+    dto: AcceptRiskDto,
+    actorUserId: string,
+  ): Promise<RiskRegisterItemView> {
+    const item = await this.mustFind(id);
+    const until = dayFromIso(dto.acceptedUntil);
+    if (!(until > todayInJordan())) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'RISK_ACCEPTED_UNTIL_A_LATER_DAY',
+          'A risk is accepted until a day that has not come yet.',
+        ),
+      );
+    }
+    const plan = dto.mitigationAction ?? item.mitigationAction;
+    if (!plan) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'RISK_ACCEPTANCE_NEEDS_A_PLAN',
+          `Risk register item ${id} has no mitigation plan, and a risk is accepted only with one.`,
+        ),
+      );
+    }
+    return this.answered(
+      id,
+      await this.repo.recordAcceptance(id, {
+        until,
+        reason: dto.reason,
+        byUserId: actorUserId,
+        plan,
+      }),
+      actorUserId,
+    );
+  }
+
+  async withdrawAcceptance(
+    id: string,
+    actorUserId: string,
+  ): Promise<RiskRegisterItemView> {
+    await this.mustFind(id);
+    return this.answered(
+      id,
+      await this.repo.recordAcceptance(id, null),
+      actorUserId,
+    );
+  }
+
+  private async answered(
+    id: string,
+    written: boolean,
+    actorUserId: string,
+  ): Promise<RiskRegisterItemView> {
+    if (!written) {
+      throw new ConflictException(
+        refusal(
+          'RISK_ANSWERED_MEANWHILE',
+          `Risk register item ${id} is closed, or its acceptance was taken back already.`,
+        ),
+      );
+    }
+    const after = await this.mustFind(id);
+    await this.safeAudit({
+      userId: actorUserId,
+      action: 'UPDATE',
+      entityType: 'RiskRegisterItem',
+      entityId: after.id,
+      afterValue: riskRegisterItemAuditSnapshot(after),
+    });
+    return deriveRiskRegisterItemView(after);
+  }
+
   /** `open -> closed`, idempotent on an already-closed item (the
    * `RetentionCase.close` shape). */
   async close(id: string, actorUserId: string): Promise<RiskRegisterItemView> {
@@ -126,7 +207,14 @@ export class RiskRegisterService {
         `Risk register list truncated at ${RISK_REGISTER_READ_LIMIT} rows — narrow with riskType / status.`,
       );
     }
-    return rows.map(deriveRiskRegisterItemView);
+    const views = (await this.repo.withNames(rows)).map((row) =>
+      deriveRiskRegisterItemView(row),
+    );
+    // One whose day has passed asks for an answer: it stands first.
+    return [
+      ...views.filter((v) => v.acceptance === 'ENDED'),
+      ...views.filter((v) => v.acceptance !== 'ENDED'),
+    ];
   }
 
   private async mustFind(id: string): Promise<RiskRegisterItemRow> {
@@ -134,7 +222,7 @@ export class RiskRegisterService {
     if (!row) {
       throw new NotFoundException(`Risk register item ${id} not found.`);
     }
-    return row;
+    return (await this.repo.withNames([row]))[0];
   }
 
   private async safeAudit(input: RecordAuditEntryInput): Promise<void> {

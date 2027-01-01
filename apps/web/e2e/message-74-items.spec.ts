@@ -186,6 +186,13 @@ const CONSENT_ROWS = [
     grantedAt: '2026-09-01T00:00:00.000Z',
     withdrawnAt: null,
     isActive: true,
+    isForTheContract: true,
+    withdrawalRequestedAt: null,
+    withdrawalReason: null,
+    withdrawnByName: null,
+    withdrawalToldOn: null,
+    withdrawalToldChannel: null,
+    withdrawalToldByName: null,
     createdAt: '2026-09-01T00:00:00.000Z',
     subjectName: 'أحمد الفلاني',
   },
@@ -201,6 +208,13 @@ const CONSENT_ROWS = [
     grantedAt: '2026-09-01T00:00:00.000Z',
     withdrawnAt: '2026-11-02T00:00:00.000Z',
     isActive: false,
+    isForTheContract: false,
+    withdrawalRequestedAt: null,
+    withdrawalReason: null,
+    withdrawnByName: null,
+    withdrawalToldOn: null,
+    withdrawalToldChannel: null,
+    withdrawalToldByName: null,
     createdAt: '2026-09-01T00:00:00.000Z',
     subjectName: 'أحمد الفلاني',
   },
@@ -209,6 +223,10 @@ const CONSENT_ROWS = [
 const DSR_ROWS = [
   {
     id: 'dsr-1',
+    recordNumber: '2026/14',
+    requesterCapacity: 'SELF',
+    otherSubjectKind: null,
+    referredToDpoAt: '2026-12-01T00:00:00.000Z',
     customerId: CUSTOMER_ID,
     insuredPersonId: null,
     type: 'ACCESS',
@@ -288,6 +306,34 @@ async function mockCustomerFile(
  * have hidden.
  */
 
+test('the customer file takes back every consent the contract does without (PRIV-SOP-04)', async ({
+  page,
+}) => {
+  const marketing = {
+    ...CONSENT_ROWS[1],
+    id: 'cons-3',
+    withdrawnAt: null,
+    isActive: true,
+  };
+  await mockCustomerFile(page, { consents: [CONSENT_ROWS[0], marketing] });
+  const sent: unknown[] = [];
+  await page.route(
+    'http://localhost:4000/consent-records/withdraw-not-for-contract',
+    (route) => {
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({ status: 201, json: [] });
+    },
+  );
+  await shotAuth(page, ['SALES_RELATIONSHIP_OFFICER']);
+  await page.goto(`/customers/${CUSTOMER_ID}?pane=consents`);
+  await page.getByTestId('consent-withdraw-all').click();
+  await expect(page.getByTestId('consent-all-goes')).toBeVisible();
+  await expect(page.getByTestId('consent-all-stays')).toBeVisible();
+  await page.getByTestId('consent-withdrawal-save').click();
+  await expect(page.getByTestId('consent-withdrawal-panel')).toHaveCount(0);
+  expect(sent).toEqual([{ customerId: CUSTOMER_ID, consentIds: ['cons-3'] }]);
+});
+
 test('row 2 — a reader holding both codes opens this customer consents and DSRs inside the file', async ({
   page,
 }) => {
@@ -324,7 +370,9 @@ test('row 2 — a reader holding both codes opens this customer consents and DSR
    */
   await expect(
     page.getByTestId('customer-consents-table').getByRole('button'),
-  ).toHaveCount(2);
+  ).toHaveCount(3);
+  // The third is the withdrawn row's own: that the customer was told.
+  await expect(page.getByTestId('consent-told-cons-2')).toBeVisible();
 
   // ── The DSR pane shows this customer requests, with the way on to the queue ─────────────
   await dsrTab.click();

@@ -371,6 +371,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navDpoWorkspace',
     codes: [
       'dpo-workspace.view',
+      'dsr.close',
+      'dsr.handle',
       'incident.report',
     ],
   },

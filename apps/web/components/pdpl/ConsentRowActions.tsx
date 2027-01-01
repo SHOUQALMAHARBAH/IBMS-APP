@@ -15,7 +15,9 @@ import {
   downloadConsentSignedPaper,
   type ConsentRecord,
 } from '../../lib/pdpl/consent-api';
+import { OperationPaperButton } from '../operation-form/OperationPaperPanel';
 import { OpenPaperButton } from '../regulatory-returns/shared';
+import type { ConsentAct } from './ConsentWithdrawal';
 import { consentActionRowStyle } from './consent.styles';
 
 export function ConsentRowActions({
@@ -23,13 +25,13 @@ export function ConsentRowActions({
   canManage,
   busyId,
   onRequestWithdrawal,
-  onConfirmWithdrawal,
+  onAct,
 }: {
   record: ConsentRecord;
   canManage: boolean;
   busyId: string | null;
   onRequestWithdrawal: (id: string) => void;
-  onConfirmWithdrawal: (id: string) => void;
+  onAct: (act: ConsentAct) => void;
 }) {
   const { t } = useLanguage();
 
@@ -39,7 +41,7 @@ export function ConsentRowActions({
   /* OWNER DECISION 242/4 — a consent whose signed paper the office holds says so here, on every
      list, and opens it. It outlives a withdrawal: the paper is the proof of what was agreed. One
      an erasure emptied is said to be erased, with nothing to open. */
-  const signedPaper =
+  const signedCopy =
     canManage && record.hasSignedPaper ? (
       <OpenPaperButton
         label={t('m18bConsentSignedPaperOpen')}
@@ -53,27 +55,63 @@ export function ConsentRowActions({
         {t('m18bConsentSignedPaperErased')}
       </span>
     ) : null;
+  /* The office's own paper of this consent, or of its withdrawal, filled from the record. */
+  const signedPaper =
+    canManage && !record.signedPaperErased ? (
+      <>
+        {signedCopy}
+        <OperationPaperButton
+          operation={record.withdrawnAt ? 'CONSENT_WITHDRAWAL' : 'CONSENT'}
+          recordId={record.id}
+          address="/consent"
+          size="sm"
+        />
+      </>
+    ) : (
+      signedCopy
+    );
 
+  if (canManage && record.withdrawnAt && !record.withdrawalToldOn) {
+    return (
+      <span style={consentActionRowStyle}>
+        {signedPaper}
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => onAct({ kind: 'told', record })}
+          data-testid={`consent-told-${record.id}`}
+        >
+          {t('c1pConsentToldOpen')}
+        </Button>
+      </span>
+    );
+  }
   if (!canManage || !record.isActive) {
-    return signedPaper ?? <>{t('commonEmptyField')}</>;
+    return signedPaper ? (
+      <span style={consentActionRowStyle}>{signedPaper}</span>
+    ) : (
+      <>{t('commonEmptyField')}</>
+    );
   }
 
   return (
     <span style={consentActionRowStyle}>
       {signedPaper}
+      {record.withdrawalRequestedAt ? null : (
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={busyId === record.id}
+          onClick={() => onRequestWithdrawal(record.id)}
+        >
+          {t('consRequestWithdrawal')}
+        </Button>
+      )}
       <Button
         variant="secondary"
         size="sm"
         disabled={busyId === record.id}
-        onClick={() => onRequestWithdrawal(record.id)}
-      >
-        {t('consRequestWithdrawal')}
-      </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={busyId === record.id}
-        onClick={() => onConfirmWithdrawal(record.id)}
+        onClick={() => onAct({ kind: 'withdraw', record })}
       >
         {t('consConfirmWithdrawal')}
       </Button>

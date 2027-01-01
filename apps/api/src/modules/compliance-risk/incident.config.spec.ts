@@ -12,6 +12,7 @@ import {
 
 const NOW = new Date('2026-09-06T12:00:00.000Z');
 
+const NO_FACTS = new Map<string, never>();
 const HOURS_AT = () => ({ people: 24, unit: 72 });
 
 /* Decision 48's resolved names. A Map that deliberately does NOT hold every id these
@@ -50,6 +51,12 @@ function row(overrides: Partial<IncidentReportRow> = {}): IncidentReportRow {
     subjectsAffectedEstimate: null,
     occurredAt: null,
     reportedByUserId: null,
+    reportedByUser: null,
+    serialYear: 2026,
+    serialNumber: 3,
+    classifiedInDoubt: false,
+    eradicationNote: null,
+    correctiveActions: null,
     discoveredAt: null,
     seriousHarmLikely: null,
     seriousHarmReason: null,
@@ -204,7 +211,13 @@ describe('isContainmentOverdue (Process 55)', () => {
 
 describe('deriveIncidentReportView (Process 55)', () => {
   it('serializes null timestamps as null, not undefined', () => {
-    const view = deriveIncidentReportView(row(), NOW, ACTOR_NAMES, HOURS_AT);
+    const view = deriveIncidentReportView(
+      row(),
+      NOW,
+      ACTOR_NAMES,
+      HOURS_AT,
+      NO_FACTS,
+    );
     expect(view.containedAt).toBeNull();
     expect(view.classifiedByDpoUserId).toBeNull();
     expect(view.rootCauseAnalysis).toBeNull();
@@ -216,6 +229,7 @@ describe('deriveIncidentReportView (Process 55)', () => {
       NOW,
       ACTOR_NAMES,
       HOURS_AT,
+      NO_FACTS,
     );
     expect(view.notifiedRegulators).toEqual(['CBJ', 'NCSC']);
   });
@@ -229,6 +243,7 @@ describe('deriveIncidentReportView (Process 55)', () => {
       NOW,
       ACTOR_NAMES,
       HOURS_AT,
+      NO_FACTS,
     );
     expect(view.notifiedRegulators).toEqual([
       'Personal_Data_Protection_Council',

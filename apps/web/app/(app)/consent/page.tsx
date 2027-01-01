@@ -9,7 +9,6 @@ import { useAuth } from '../../../lib/auth/auth-context';
 import {
   CONSENT_PURPOSES,
   type ConsentPurpose,
-  confirmConsentWithdrawal,
   createConsentRecord,
   listConsentRecords,
   requestConsentWithdrawal,
@@ -37,6 +36,12 @@ import {
   LongerKeepingFields,
 } from '../../../components/pdpl/LongerKeepingConsent';
 import { ConsentRowActions } from '../../../components/pdpl/ConsentRowActions';
+import {
+  ConsentStanding,
+  ConsentWithdrawalPanel,
+  WithdrawAllAct,
+  type ConsentAct,
+} from '../../../components/pdpl/ConsentWithdrawal';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -68,6 +73,9 @@ export default function ConsentPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
+  /** The one customer whose consents the list holds now, if it is one. */
+  const [shownFor, setShownFor] = useState<string | null>(null);
+  const [act, setAct] = useState<ConsentAct | null>(null);
 
   const [ownerKind, setOwnerKind] = useState<
     'customer' | 'insuredPerson' | 'lead'
@@ -164,6 +172,7 @@ export default function ConsentPage() {
   const load = useCallback(async (customerId?: string) => {
     try {
       setRows(await listConsentRecords(customerId ? { customerId } : {}));
+      setShownFor(customerId ?? null);
       setLoadError(null);
     } catch (err) {
       setRows(null);
@@ -307,25 +316,10 @@ export default function ConsentPage() {
             : t('consWithdrawalSlaDeadline'),
         }),
       );
-    } catch (err) {
-      setActionError(
-        actionErrorText(err, t, 'consRequestError'),
-      );
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function onConfirmWithdrawal(id: string) {
-    setBusyId(id);
-    setActionError(null);
-    setNotice(null);
-    try {
-      await confirmConsentWithdrawal(id);
       await load(filterCustomerId.trim() || undefined);
     } catch (err) {
       setActionError(
-        actionErrorText(err, t, 'consWithdrawError'),
+        actionErrorText(err, t, 'consRequestError'),
       );
     } finally {
       setBusyId(null);
@@ -379,6 +373,13 @@ export default function ConsentPage() {
                 primitive for exactly this. */}
             {notice ? <ActionStatus outcome={notice} /> : null}
             {actionError ? <ErrorState title={actionError} /> : null}
+            {canManage && shownFor && rows ? (
+              <WithdrawAllAct
+                customerId={shownFor}
+                records={rows}
+                onAct={setAct}
+              />
+            ) : null}
           </>
         }
         list={{
@@ -464,13 +465,7 @@ export default function ConsentPage() {
                      * before writing one. Only «سارية» is new, and its value is copied from two
                      * shipped siblings.
                      */
-                    r.withdrawnAt
-                      ? t('consPreviouslyWithdrawn', {
-                          التاريخ: formatDate(r.withdrawnAt, language),
-                        })
-                      : r.isActive
-                        ? t('consStatusActive')
-                        : t('consStatusNeverGranted'),
+                    <ConsentStanding key="standing" record={r} />,
                     r.consentTextVersion,
                   ],
                   action: (
@@ -479,7 +474,7 @@ export default function ConsentPage() {
                       canManage={canManage}
                       busyId={busyId}
                       onRequestWithdrawal={(id) => void onRequestWithdrawal(id)}
-                      onConfirmWithdrawal={(id) => void onConfirmWithdrawal(id)}
+                      onAct={setAct}
                     />
                   ),
                 })),
@@ -785,6 +780,12 @@ export default function ConsentPage() {
             busy: t('consLoading'),
           },
         }}
+      />
+      <ConsentWithdrawalPanel
+        act={act}
+        records={rows ?? []}
+        onClose={() => setAct(null)}
+        onSaved={() => load(filterCustomerId.trim() || undefined)}
       />
     </main>
   );

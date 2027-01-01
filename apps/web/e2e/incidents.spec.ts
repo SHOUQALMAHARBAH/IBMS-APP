@@ -234,9 +234,7 @@ test("only Executive Management sees the Co-sign control", async ({ page }) => {
   ).toBeVisible();
   // Classifying is the DPO's own step — Executive Management must not see
   // a Classify control the server would always 403.
-  await expect(
-    page.getByRole("button", { name: "Classify Material" }),
-  ).not.toBeVisible();
+  await expect(page.getByTestId("inc-classify-save")).toHaveCount(0);
 });
 
 test("a user without the permission sees a friendly message", async ({

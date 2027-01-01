@@ -28,6 +28,14 @@ async function mockAuth(page: Page, roles: string[]) {
 const DSRS = [
   {
     id: "dsr-1",
+    recordNumber: "2026/14",
+    requesterCapacity: "SELF",
+    requesterName: null,
+    otherSubjectKind: null,
+    otherSubjectName: null,
+    referredToDpoAt: "2026-09-01T09:10:00.000Z",
+    answeredOn: null,
+    answeredChannel: null,
     customerId: "11111111-1111-1111-1111-111111111111",
     customer: { customerNumber: 50, name: "سامر المثال", erased: false },
     insuredPersonId: null,
@@ -55,6 +63,14 @@ const DSRS = [
   },
   {
     id: "dsr-2",
+    recordNumber: "2026/9",
+    requesterCapacity: "SELF",
+    requesterName: null,
+    otherSubjectKind: null,
+    otherSubjectName: null,
+    referredToDpoAt: "2026-08-01T09:10:00.000Z",
+    answeredOn: "2026-08-19",
+    answeredChannel: "POST",
     customerId: "22222222-2222-2222-2222-222222222222",
     // A blocked customer: his number, and no name.
     customer: { customerNumber: 7, name: null, erased: false },
@@ -180,11 +196,11 @@ test("lists Data Subject Requests with SLA state and the log form", async ({
   // Either half alone is satisfied by the wrong screen: the absence passes against a screen with
   // no intake form at all, and the presence passed against the defect this conversion fixed.
   await expectNone(
-    page.getByLabel("Type"),
+    page.getByLabel("Type", { exact: true }),
     page.getByRole("cell", { name: "ACCESS" }),
   );
   await page.getByTestId("dsr-new").click();
-  await expect(page.getByLabel("Type")).toBeVisible();
+  await expect(page.getByLabel("Type", { exact: true })).toBeVisible();
   // ⚠️ CLOSED SCOPED TO THE PANEL: «Close» matches more than one control on a list screen,
   // and an index into same-named controls is the shape this repository has recorded pointing
   // at the wrong one.
@@ -198,9 +214,11 @@ test("lists Data Subject Requests with SLA state and the log form", async ({
     page.getByRole("button", { name: "Partially fulfil" }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Reject" })).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Apply +15 day extension" }),
-  ).toBeVisible();
+  // The longer period and the close ask for a day and a way, so they stand on the request's own page.
+  await expectNone(
+    page.getByRole("button", { name: /extension|^Close$/ }),
+    page.getByRole("button", { name: "Reject" }),
+  );
 });
 
 test("a user without the permission sees a friendly message", async ({

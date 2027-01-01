@@ -7,7 +7,10 @@
 import type { TranslationKey } from './translations';
 import type { CustomerPaperKind } from '../customer/customer-api';
 import type { ConsentPurpose } from '../pdpl/consent-api';
-import type { PrivacyNoticeTouchpoint } from '../pdpl/privacy-notice-api';
+import type {
+  PrivacyNoticePart,
+  PrivacyNoticeTouchpoint,
+} from '../pdpl/privacy-notice-api';
 import type {
   SlaDurationUnit,
   SlaSourceType,
@@ -295,6 +298,18 @@ export const ENUM_LABEL = {
     IN_PERSON: 'dsrChannelInPerson',
     WEBSITE_FORM: 'dsrChannelWebsiteForm',
   } satisfies Labels<string>,
+  DsrRequesterCapacity: {
+    SELF: 'c1pDsrSelf',
+    GUARDIAN: 'c1pDsrGuardian',
+    AGENT: 'c1pDsrAgent',
+    HEIR: 'c1pDsrHeir',
+  } satisfies Labels<string>,
+  DsrOtherSubjectKind: {
+    BENEFICIARY: 'c1pDsrKindBeneficiary',
+    EMPLOYEE: 'c1pDsrKindEmployee',
+    FORMER_EMPLOYEE: 'c1pDsrKindFormer',
+    OTHER: 'c1pDsrKindOther',
+  } satisfies Labels<string>,
   DsrType: {
     ACCESS: 'dsrTypeAccess',
     CORRECTION: 'dsrTypeCorrection',
@@ -555,6 +570,13 @@ export const ENUM_LABEL = {
     card: 'pcTypeCard',
     cash: 'pcTypeCash',
   } satisfies Labels<string>,
+  PrivacyNoticePart: {
+    WHO_WE_ARE: 'c1pNoticeWho',
+    PURPOSES: 'c1pNoticePurposes',
+    RECIPIENTS: 'c1pNoticeRecipients',
+    RETENTION: 'c1pNoticeRetention',
+    RIGHTS: 'c1pNoticeRights',
+  } satisfies Labels<PrivacyNoticePart>,
   PrivacyNoticeTouchpoint: {
     lead_capture: 'pnTouchpointLeadCapture',
     onboarding_kyc: 'pnTouchpointOnboardingKyc',

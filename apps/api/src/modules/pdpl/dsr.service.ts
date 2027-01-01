@@ -7,13 +7,17 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import type { DsrIntakeChannel, DataSubjectRequest } from '@ibms/db';
+import type {
+  DataSubjectRequest,
+  DsrIntakeChannel,
+  DsrOtherSubjectKind,
+  DsrRequesterCapacity,
+} from '@ibms/db';
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
 import { SlaTimerService } from '../sla/sla-timer.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
-import { hasExactlyOneOwner } from '../../common/dto.util';
 import {
   DsrRepository,
   type DataSubjectRequestWithAct,
@@ -40,8 +44,15 @@ import type { FulfilDsrDto } from './dto/fulfil-dsr.dto';
 import type { PartiallyFulfilDsrDto } from './dto/partially-fulfil-dsr.dto';
 import type { RejectDsrDto } from './dto/reject-dsr.dto';
 import type { ListDsrQueryDto } from './dto/list-dsr-query.dto';
+import type {
+  RecordDsrAnswerDto,
+  RecordDsrLegalAdviceDto,
+  VerifyDsrIdentityDto,
+} from './dto/dsr-step.dto';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { refusal } from '../../common/domain-refusal-codes';
+import { dayFromIso } from '../regulatory-returns/regulatory-returns.config';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import { DECLARATION_REASON_MIN_LENGTH } from '../../common/declaration-reason';
 import {
   endsConsents,
@@ -118,21 +129,43 @@ export class DsrService {
     dto: CreateDsrDto,
     actorUserId: string,
   ): Promise<DataSubjectRequestView> {
-    if (!hasExactlyOneOwner(dto)) {
+    const subjects = [
+      dto.customerId,
+      dto.insuredPersonId,
+      dto.otherSubjectKind,
+    ].filter(Boolean);
+    if (
+      subjects.length !== 1 ||
+      Boolean(dto.otherSubjectKind) !== Boolean(dto.otherSubjectName)
+    ) {
       throw new UnprocessableEntityException(
         refusal(
           'DSR_SUBJECT_EXACTLY_ONE',
-          'Exactly one of customerId / insuredPersonId must identify the data subject.',
+          'Exactly one of a customer, an insured person and a named other person is the data subject.',
+        ),
+      );
+    }
+    const capacity = (dto.requesterCapacity ?? 'SELF') as DsrRequesterCapacity;
+    const forAnother = capacity !== 'SELF';
+    // PRIV-SOP-05 exception 3: nothing goes on for a request in another person's name without its paper.
+    if (
+      forAnother !== Boolean(dto.requesterName) ||
+      forAnother !== Boolean(dto.authorityPaperId)
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DSR_REQUESTER_NEEDS_NAME_AND_PAPER',
+          'Somebody who asks for another person gives his own name and the paper that lets him; whoever asks for himself gives neither.',
         ),
       );
     }
     if (dto.customerId && !(await this.repo.customerExists(dto.customerId))) {
       throw new NotFoundException(`Customer ${dto.customerId} not found.`);
     }
-    if (
-      dto.insuredPersonId &&
-      !(await this.repo.insuredPersonExists(dto.insuredPersonId))
-    ) {
+    const fileOfSubject = dto.insuredPersonId
+      ? await this.repo.insuredPersonCustomer(dto.insuredPersonId)
+      : (dto.customerId ?? null);
+    if (dto.insuredPersonId && fileOfSubject === null) {
       throw new NotFoundException(
         `Insured person ${dto.insuredPersonId} not found.`,
       );
@@ -166,6 +199,20 @@ export class DsrService {
       intakeChannel: dto.intakeChannel as DsrIntakeChannel,
       slaDueAt,
       dpoHandlerUserId: dto.dpoHandlerUserId ?? null,
+      referredToDpoAt:
+        dto.referToOfficer || dto.dpoHandlerUserId ? receivedAt : null,
+      otherSubjectKind: (dto.otherSubjectKind ??
+        null) as DsrOtherSubjectKind | null,
+      otherSubjectName: dto.otherSubjectName ?? null,
+      requesterCapacity: capacity,
+      requesterName: dto.requesterName ?? null,
+      authorityPaper: dto.authorityPaperId
+        ? {
+            paperId: dto.authorityPaperId,
+            uploadedByUserId: actorUserId,
+            customerId: fileOfSubject,
+          }
+        : null,
     });
 
     await this.startSlaTimerBestEffort(
@@ -244,6 +291,7 @@ export class DsrService {
 
   async verifyIdentity(
     id: string,
+    dto: VerifyDsrIdentityDto,
     actorUserId: string,
   ): Promise<DataSubjectRequestView> {
     const dsr = await this.load(id);
@@ -260,7 +308,12 @@ export class DsrService {
         entityId: id,
         toStatus: 'IDENTITY_VERIFIED',
         actorUserId,
-        data: { identityVerifiedAt: new Date() },
+        data: {
+          identityVerifiedAt: new Date(),
+          verificationMeans: dto.verificationMeans,
+          verifiedByUserId: actorUserId,
+          ...this.referredBy(dsr),
+        },
       });
     } catch (err) {
       if (err instanceof ConflictException) {
@@ -309,6 +362,93 @@ export class DsrService {
     return this.reloadAndAuditUpdate(id, actorUserId);
   }
 
+  /** Whoever works on a request has it: one that nobody referred was referred by that. */
+  private referredBy(dsr: DataSubjectRequest): { referredToDpoAt: Date } {
+    return { referredToDpoAt: dsr.referredToDpoAt ?? new Date() };
+  }
+
+  /** PRIV-SOP-05 step 2 — whoever received it hands it to the data-protection officer. */
+  async refer(
+    id: string,
+    actorUserId: string,
+  ): Promise<DataSubjectRequestView> {
+    const { count } = await this.repo.refer(id, new Date());
+    const dsr = await this.load(id);
+    if (count === 0) {
+      if (dsr.referredToDpoAt === null)
+        this.assertNotProcessedOrClosed(dsr, 'referred');
+      return deriveDsrView(dsr, new Date()); // idempotent
+    }
+    return this.reloadAndAuditUpdate(id, actorUserId);
+  }
+
+  /** PRIV-SOP-05 exception 2 — kept beside the request; it decides nothing by itself. */
+  async recordLegalAdvice(
+    id: string,
+    dto: RecordDsrLegalAdviceDto,
+    actorUserId: string,
+  ): Promise<DataSubjectRequestView> {
+    await this.load(id);
+    const { count } = await this.repo.recordLegalAdvice(
+      id,
+      dto.legalAdviceNote,
+    );
+    if (count === 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DSR_CLOSED_TAKES_NOTHING_MORE',
+          `Data Subject Request ${id} is closed.`,
+        ),
+      );
+    }
+    return this.reloadAndAuditUpdate(id, actorUserId);
+  }
+
+  /** PRIV-SOP-05 step 9 — the day he was answered and the way. Every kind is closed only after it. */
+  async recordAnswer(
+    id: string,
+    dto: RecordDsrAnswerDto,
+    actorUserId: string,
+  ): Promise<DataSubjectRequestView> {
+    const dsr = await this.load(id);
+    if (!isDsrProcessed(dsr.status) && !isDsrClosed(dsr.status)) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DSR_ANSWER_NEEDS_AN_OUTCOME',
+          `Data Subject Request ${id} is ${dsr.status}: he is answered after it is decided.`,
+        ),
+      );
+    }
+    const answeredOn = dayFromIso(dto.answeredOn);
+    this.assertToldBetween(answeredOn, dsr.receivedAt);
+    const { count } = await this.repo.recordAnswer(id, {
+      answeredOn,
+      answeredChannel: dto.answeredChannel as DsrIntakeChannel,
+      answeredByUserId: actorUserId,
+    });
+    if (count === 0) {
+      throw new ConflictException(
+        refusal(
+          'DSR_ANSWER_ALREADY_RECORDED',
+          `Data Subject Request ${id}: the day he was answered is already recorded.`,
+        ),
+      );
+    }
+    return this.reloadAndAuditUpdate(id, actorUserId);
+  }
+
+  /** A day he was told something is not before his request and not still to come. */
+  private assertToldBetween(day: Date, receivedAt: Date): void {
+    if (day < todayInJordan(receivedAt) || day > todayInJordan()) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DSR_TOLD_DAY_OUT_OF_RANGE',
+          'The day he was told is not before the day his request arrived and not after today.',
+        ),
+      );
+    }
+  }
+
   // --- 4. assign / reassign the DPO handler --------------------------
 
   async assign(
@@ -325,6 +465,7 @@ export class DsrService {
     const res = await this.repo.recordHandlerAssignment(
       id,
       dto.dpoHandlerUserId,
+      this.referredBy(dsr).referredToDpoAt,
     );
     if (res.count === 0) {
       const now = await this.load(id);
@@ -363,6 +504,17 @@ export class DsrService {
       );
     }
 
+    const extensionNoticeSentOn = dayFromIso(dto.noticeSentOn);
+    this.assertToldBetween(extensionNoticeSentOn, dsr.receivedAt);
+    if (extensionNoticeSentOn > todayInJordan(dsr.slaDueAt)) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DSR_EXTENSION_TOLD_TOO_LATE',
+          `Data Subject Request ${id}: he is told of the extension before the first period ends.`,
+        ),
+      );
+    }
+
     /*
      * 🔴 THE OFFICE'S OWN WORKING DAYS — owner decision 200. The one allowed PDPL extension is
      * fifteen days THIS OFFICE was open; before this it was fifteen days on a hard-coded
@@ -378,6 +530,10 @@ export class DsrService {
       newSlaDueAt,
       dto.reason,
       appliedAt,
+      {
+        extensionNoticeSentOn,
+        extensionNoticeChannel: dto.noticeChannel as DsrIntakeChannel,
+      },
     );
     if (res.count === 0) {
       throw new ConflictException(
@@ -779,7 +935,11 @@ export class DsrService {
         entityId: id,
         toStatus: 'REJECTED',
         actorUserId,
-        data: { rejectionReason: dto.reason, processedByUserId: actorUserId },
+        data: {
+          rejectionReason: dto.reason,
+          processedByUserId: actorUserId,
+          ...this.referredBy(dsr),
+        },
         inTransaction: (tx) =>
           this.repo.recordOutcome(tx, {
             dsrId: id,
@@ -822,6 +982,14 @@ export class DsrService {
         refusal(
           'DSR_CLOSURE_NEEDS_AN_OUTCOME',
           `Data Subject Request ${id} is ${dsr.status} — it must be FULFILLED, PARTIALLY_FULFILLED, or REJECTED before closure.`,
+        ),
+      );
+    }
+    if (dsr.answeredOn === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DSR_CLOSE_NEEDS_THE_ANSWER',
+          `Data Subject Request ${id}: record the day he was answered and the way before it is closed.`,
         ),
       );
     }

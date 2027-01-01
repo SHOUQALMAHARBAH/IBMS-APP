@@ -48,7 +48,36 @@ export interface ConsentStatusSummary {
   declinedCount: number;
 }
 
+/**
+ * PRIV-SOP-05 indicator 2 — how long a request waits before it reaches the officer, over the last
+ * thirty days. `averageMinutes` is null while none was referred.
+ */
+export interface DsrReferralSummary {
+  referred: number;
+  waiting: number;
+  averageMinutes: number | null;
+}
+
+export function dsrReferralSummary(
+  rows: readonly { receivedAt: Date; referredToDpoAt: Date | null }[],
+): DsrReferralSummary {
+  const minutes = rows.flatMap((r) =>
+    r.referredToDpoAt === null
+      ? []
+      : [(r.referredToDpoAt.getTime() - r.receivedAt.getTime()) / 60_000],
+  );
+  return {
+    referred: minutes.length,
+    waiting: rows.length - minutes.length,
+    averageMinutes:
+      minutes.length === 0
+        ? null
+        : Math.round(minutes.reduce((a, b) => a + b, 0) / minutes.length),
+  };
+}
+
 export interface DpoWorkspaceSummary {
+  dsrReferral: DsrReferralSummary;
   generatedAt: string;
   consentStatus: ConsentStatusSummary;
   dsrQueue: DsrQueueItem[];

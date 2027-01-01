@@ -443,6 +443,7 @@ describe('Incident Management (e2e) — backlog Part C #55', () => {
       .set(bearer(responder.accessToken))
       .send({
         rootCauseAnalysis: 'Email filter did not flag a spoofed sender domain.',
+        correctiveActions: 'The filter now checks the sender domain.',
       })
       .expect(201);
     expect((closed.body as IncidentBody).status).toBe('CLOSED');
@@ -453,6 +454,7 @@ describe('Incident Management (e2e) — backlog Part C #55', () => {
       .set(bearer(responder.accessToken))
       .send({
         rootCauseAnalysis: 'Email filter did not flag a spoofed sender domain.',
+        correctiveActions: 'The filter now checks the sender domain.',
       })
       .expect(201);
 
@@ -638,7 +640,10 @@ describe('Incident Management (e2e) — backlog Part C #55', () => {
     const classified = await request(app.getHttpServer())
       .post(`/incidents/${incident.id}/classify`)
       .set(bearer(dpo.accessToken))
-      .send({ classification: 'NON_MATERIAL' })
+      .send({
+        classification: 'NON_MATERIAL',
+        reason: 'The list is inside the office and nobody outside read it.',
+      })
       .expect(201);
     expect((classified.body as IncidentBody).classification).toBe(
       'NON_MATERIAL',

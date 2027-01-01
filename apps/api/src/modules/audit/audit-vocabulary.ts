@@ -185,6 +185,8 @@ export const AUDIT_VALUE_WORDS: ReadonlySet<string> = new Set([
     BRANCH_DEPARTMENT_MANAGER CUSTOMER_RETENTION DPO_AND_LEGAL_COUNSEL IT_MANAGEMENT
     INSURANCE_COMPANY_ADMINISTRATOR INSURER_PORTAL_USER OFFICE_ADMINISTRATOR PLATFORM_OPERATOR
     SLA_PAUSED SLA_RESUMED REQUEST_CANCELLED WITHDRAWAL_RECORDED`),
+  // The five things a privacy notice says.
+  ...words(`WHO_WE_ARE PURPOSES RECIPIENTS RETENTION RIGHTS`),
   // States and kinds.
   ...words(`
     outstanding paid reversed closed in_progress fulfilled cancelled investigating resolved active

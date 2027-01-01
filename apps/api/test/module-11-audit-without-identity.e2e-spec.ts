@@ -692,6 +692,12 @@ describe('every write route of his life is driven to a success somewhere', () =>
 
 /** Not driven to a success here, and the scan below cannot read it: where it is driven, or why it is not. */
 const NEVER_DRIVEN: Record<string, string> = {
+  // CLOSING STAGE 1 — through a helper of the spec, whose verb this scan does not see.
+  'POST /consent-records/:id/withdrawal-told': 'closing-1-consents.e2e-spec.ts',
+  'POST /consent-records/withdraw-not-for-contract':
+    'closing-1-consents.e2e-spec.ts',
+  'POST /incidents/:id/told-inside': 'closing-1-incidents.e2e-spec.ts',
+  'POST /risk-register/:id/accept/withdraw': 'closing-1-consents.e2e-spec.ts',
   // MODULE 8 — through `MoneyOffice.done`, whose verb this scan does not see. Each spec is watched.
   'POST /cheques': 'module-8-cheques.e2e-spec.ts',
   'POST /claim-money/:claimId/direct':
@@ -807,12 +813,27 @@ describe('the texts are kept with him, and go with him', () => {
           })
         ).map((h) => h.id),
       );
+      // A lead's own consent stands with the lead, who is erased by himself.
+      const ofALead = new Set(
+        (
+          await rawPrisma.consentRecord.findMany({
+            where: {
+              organizationId: A,
+              customerId: null,
+              leadId: { not: null },
+            },
+            select: { id: true },
+          })
+        ).map((c) => c.id),
+      );
       for (const row of rows) {
         for (const text of texts) expect(row.textEnc).not.toContain(text);
       }
       const kinds = new Map(
         rows
-          .filter((r) => !ofACategory.has(r.entityId))
+          .filter(
+            (r) => !ofACategory.has(r.entityId) && !ofALead.has(r.entityId),
+          )
           .map((r) => [r.auditLogEntryId, r.entityType]),
       );
       const out: string[] = [];

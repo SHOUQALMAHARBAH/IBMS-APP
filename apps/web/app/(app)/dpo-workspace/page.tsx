@@ -7,12 +7,14 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
   getDpoWorkspaceSummary,
+  spelledWait,
   type DpoWorkspaceSummary,
 } from '../../../lib/pdpl/dpo-workspace-api';
 import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   EmptyState,
   ErrorState,
+  KeyValue,
   SkeletonList,
   Table,
   Td,
@@ -23,10 +25,19 @@ import { SettingsPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
-import { formatDate, formatDateTimeToMinute } from '../../../lib/i18n/format';
+import { ltrIsolate } from '../../../lib/i18n/bidi';
+import {
+  formatDate,
+  formatDateTimeToMinute,
+  formatNumber,
+} from '../../../lib/i18n/format';
 import { BreachClockBadge } from '../../../components/compliance-risk/BreachNoticesSection';
 import type { BreachClock } from '../../../lib/compliance-risk/incident-api';
 import Link from 'next/link';
+import {
+  cfHeadingStyle,
+  cfStackStyle,
+} from '../../../components/claim/claim-follow.styles';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -50,6 +61,7 @@ export default function DpoWorkspacePage() {
   const { user, isLoading } = useAuth();
   const { t, language } = useLanguage();
   const canView = hasAnyPermission(user, ROLES);
+  const canOpenRequest = hasAnyPermission(user, ['dsr.handle', 'dsr.close']);
   const canOpenIncident = hasAnyPermission(user, ['incident.report']);
 
   const [summary, setSummary] = useState<DpoWorkspaceSummary | null>(null);
@@ -196,12 +208,44 @@ export default function DpoWorkspacePage() {
             ) : null}
 
             {tab === 'dsr' ? (
+              <div style={cfStackStyle} data-testid="dpow-referral">
+                <h2 style={cfHeadingStyle}>{t('c1pDpoReferral')}</h2>
+                <KeyValue
+                  rows={[
+                    {
+                      term: t('c1pDpoReferralMean'),
+                      value: spelledWait(
+                        summary.dsrReferral.averageMinutes,
+                        t,
+                        language,
+                      ),
+                    },
+                    {
+                      term: t('c1pDpoReferralCount'),
+                      value: formatNumber(
+                        summary.dsrReferral.referred,
+                        language,
+                      ),
+                    },
+                    {
+                      term: t('c1pDpoReferralWaiting'),
+                      value: formatNumber(
+                        summary.dsrReferral.waiting,
+                        language,
+                      ),
+                    },
+                  ]}
+                />
+              </div>
+            ) : null}
+            {tab === 'dsr' ? (
               summary.dsrQueue.length === 0 ? (
                 <EmptyState title={t('dpowNoOpenDsr')} />
               ) : (
                 <Table>
                   <thead>
                     <Tr>
+                      <Th>{t('c1pDsrNumber')}</Th>
                       <Th>{t('dpowColType')}</Th>
                       <Th>{t('dpowColStatus')}</Th>
                       <Th>{t('dpowColSlaDue')}</Th>
@@ -211,6 +255,17 @@ export default function DpoWorkspacePage() {
                   <tbody>
                     {summary.dsrQueue.map((d) => (
                       <Tr key={d.id}>
+                        <Td>
+                          {canOpenRequest && d.recordNumber ? (
+                            <Link href={`/dsr/${d.id}`}>
+                              {ltrIsolate(d.recordNumber)}
+                            </Link>
+                          ) : d.recordNumber ? (
+                            ltrIsolate(d.recordNumber)
+                          ) : (
+                            t('commonEmptyField')
+                          )}
+                        </Td>
                         <Td>{t(ENUM_LABEL.DsrType[d.type])}</Td>
                         <Td>{t(ENUM_LABEL.DsrStatus[d.status])}</Td>
                         <Td>{formatDate(d.slaDueAt, language)}</Td>

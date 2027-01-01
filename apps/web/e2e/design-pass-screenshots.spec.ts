@@ -651,6 +651,10 @@ test.describe("design pass — screenshots", () => {
       status: "open",
       loggedAt: "2026-09-01T09:00:00.000Z",
       closedAt: null,
+      acceptance: "NONE",
+      acceptedUntil: null,
+      acceptedReason: null,
+      acceptedByName: null,
     },
     {
       id: "risk-2",
@@ -664,6 +668,10 @@ test.describe("design pass — screenshots", () => {
       status: "open",
       loggedAt: "2026-08-04T09:00:00.000Z",
       closedAt: null,
+      acceptance: "NONE",
+      acceptedUntil: null,
+      acceptedReason: null,
+      acceptedByName: null,
     },
     {
       id: "risk-3",
@@ -674,6 +682,10 @@ test.describe("design pass — screenshots", () => {
       status: "closed",
       loggedAt: "2026-07-02T09:00:00.000Z",
       closedAt: "2026-09-20T09:00:00.000Z",
+      acceptance: "NONE",
+      acceptedUntil: null,
+      acceptedReason: null,
+      acceptedByName: null,
     },
   ];
 
@@ -863,6 +875,7 @@ test.describe("design pass — screenshots", () => {
       textAr: "نصّ تجريبي — يشرح هذا الإشعار البياناتِ التي يجمعها المكتب عند تهيئة العميل.",
       textEn: "Sample text — what the office collects at customer onboarding.",
       legallyReviewedAt: "2026-09-02T00:00:00.000Z",
+      missingContents: [],
       publishedAt: "2026-09-07T00:00:00.000Z",
     },
     {
@@ -876,6 +889,7 @@ test.describe("design pass — screenshots", () => {
       textAr: "نصّ تجريبي — يشرح هذا الإشعار معالجةَ البيانات عند الإبلاغ عن مطالبة.",
       textEn: "Sample text — processing at claim notification.",
       legallyReviewedAt: null,
+      missingContents: [],
       publishedAt: "2026-09-08T00:00:00.000Z",
     },
   ];

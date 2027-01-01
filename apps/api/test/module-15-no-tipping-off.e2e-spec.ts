@@ -21,6 +21,7 @@ import {
 import { paidAtOnce } from './utils/instalments';
 import { giveContact, TestMailbox } from './utils/mailbox';
 import { jordanDay } from './utils/transfer';
+import { PdfRendererService } from '../src/modules/document-generation/pdf-renderer.service';
 
 /**
  * MODULE 15 ITEM 14 — NO TIPPING OFF (AML Instructions 2/2016 art. 16/ج), PROVED SURFACE BY SURFACE.
@@ -649,6 +650,8 @@ describe('art. 16/ج — nothing reaches anybody else, surface by surface', () =
  * | GET  /privacy-registers/retention                            | G    |         | auditor       |
  * | POST /planning-export                                        | G    | yes     | executive     |
  * | GET  /dsr/:id/copy                       (module 11)         | G    | yes     | rights officer|
+ * | GET  /dsr/:id/reply                  (closing stage 1)       | P    |         | rights officer|
+ * | GET  /dsr/:id/authority-paper        (closing stage 1)       | R    |         | rights officer|
  * | GET  /office-data-exports/:id/parts/:partId  (module 11)     | G    | yes     | office mover  |
  * | GET  /imports/customers/template                             | G    |         | exporter      |
  * | GET  /imports/customers/batches/:id/refused                  | R    |         | exporter      |
@@ -952,7 +955,9 @@ describe('module 12 leftovers, item 4 — every export, printable file and downl
     }).expect(201);
     const sheets: string[] = [];
     for (const id of [dsrId, (other.body as { id: string }).id]) {
-      await post(`/dsr/${id}/verify-identity`, {}).expect(201);
+      await post(`/dsr/${id}/verify-identity`, {
+        verificationMeans: 'البطاقة الشخصية',
+      }).expect(201);
       const seen = await get(`/dsr/${id}/handling`, rights).expect(200);
       expect(leaks(JSON.stringify(seen.body))).toEqual([]);
       if (id === dsrId) {
@@ -968,6 +973,57 @@ describe('module 12 leftovers, item 4 — every export, printable file and downl
       sheets.push([...text.matchAll(/<sheet name="([^"]+)"/g)].join('|'));
     }
     expect(sheets[0]).toBe(sheets[1]);
+  });
+
+  it('GET /dsr/:id/reply — the letter for the planted customer is the letter anybody would be sent: read before it becomes a PDF', async () => {
+    const rights = await userIn(
+      app,
+      OFFICE_A,
+      await roleWith(OFFICE_A, 'M15T_REPLY', ['dsr.log', 'dsr.handle']),
+      'm15t-reply',
+    );
+    const unreported = await rawPrisma.customer.create({
+      data: {
+        organizationId: OFFICE_A,
+        customerType: 'INDIVIDUAL',
+        legalName: `${FIXTURE} nobody reported either`,
+        ownerUserId: owner.userId,
+      },
+    });
+    const post = (path: string, body: object) =>
+      http().post(path).set(bearer(rights.accessToken)).send(body).expect(201);
+    const drawn = vi.spyOn(app.get(PdfRendererService), 'renderHtmlToPdf');
+    const letters: string[] = [];
+    for (const [id, name] of [
+      [customerId, CUSTOMER_NAME],
+      [unreported.id, unreported.legalName],
+    ]) {
+      const asked = await post('/dsr', {
+        customerId: id,
+        type: 'DELETION',
+        requestText: 'يطلب حذف بياناته',
+        intakeChannel: 'IN_PERSON',
+      });
+      const at = `/dsr/${(asked.body as { id: string }).id}`;
+      await post(`${at}/reject`, {
+        reason: 'يُلزم القانون المكتب بحفظ ملفه حتى تنتهي مدّته.',
+      });
+      const res = await file(`${at}/reply`, rights);
+      expect(res.status).toBe(200);
+      const html = drawn.mock.calls.at(-1)?.[0] ?? '';
+      expect(html).toContain(name);
+      expect(leaks(html)).toEqual([]);
+      letters.push(
+        html
+          .split(name)
+          .join('')
+          .replace(/\d{4}\/\d+/g, ''),
+      );
+    }
+    drawn.mockRestore();
+    expect(letters[0]).toBe(letters[1]);
+    for (const id of [reportId, formDocumentId])
+      await get(`/dsr/${id}/authority-paper`, rights).expect(404);
   });
 
   it('GET /office-data-exports/:id/parts/:partId — the whole office’s copy, behind step-up: no report, no alert, and the one sentence about them is what an office without any is told', async () => {

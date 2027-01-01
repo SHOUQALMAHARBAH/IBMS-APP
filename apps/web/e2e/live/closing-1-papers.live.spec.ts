@@ -55,6 +55,22 @@ const TEN: {
     of: (r) => r.type === 'DELETION',
   },
   {
+    form: 'PRIV-FRM-04',
+    operation: 'CONSENT',
+    who: 'dpo',
+    list: '/consent-records',
+    screen: () => '/consent',
+    of: (r) => r.withdrawnAt === null,
+  },
+  {
+    form: 'PRIV-FRM-05',
+    operation: 'CONSENT_WITHDRAWAL',
+    who: 'dpo',
+    list: '/consent-records',
+    screen: () => '/consent',
+    of: (r) => r.withdrawnAt !== null,
+  },
+  {
     form: 'PRIV-FRM-06',
     operation: 'INCIDENT',
     who: 'dpo',

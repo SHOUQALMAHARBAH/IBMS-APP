@@ -13,6 +13,16 @@ export const PRIVACY_NOTICE_TOUCHPOINTS = [
   'group_medical_life_motor_fleet',
   'renewal_cross_sell',
 ] as const;
+/** PRIV-STD-01 6.5 — the five things a notice says at the least, in the standard's own order. */
+export const PRIVACY_NOTICE_PARTS = [
+  'WHO_WE_ARE',
+  'PURPOSES',
+  'RECIPIENTS',
+  'RETENTION',
+  'RIGHTS',
+] as const;
+export type PrivacyNoticePart = (typeof PRIVACY_NOTICE_PARTS)[number];
+
 export type PrivacyNoticeTouchpoint =
   (typeof PRIVACY_NOTICE_TOUCHPOINTS)[number];
 
@@ -52,6 +62,8 @@ export interface PrivacyNoticeRow {
   textEn: string;
   legallyReviewedAt: Date | null;
   publishedAt: Date;
+  /** What its publisher ticked. */
+  contents: string[];
 }
 
 export interface PrivacyNoticeView {
@@ -62,6 +74,9 @@ export interface PrivacyNoticeView {
   textEn: string;
   legallyReviewedAt: string | null;
   publishedAt: string;
+  contents: string[];
+  /** What it was published without, in the order of the standard. */
+  missingContents: PrivacyNoticePart[];
 }
 
 export function derivePrivacyNoticeView(
@@ -77,8 +92,13 @@ export function derivePrivacyNoticeView(
       ? row.legallyReviewedAt.toISOString()
       : null,
     publishedAt: row.publishedAt.toISOString(),
+    contents: row.contents,
+    missingContents: missingParts(row.contents),
   };
 }
+
+const missingParts = (contents: readonly string[]): PrivacyNoticePart[] =>
+  PRIVACY_NOTICE_PARTS.filter((part) => !contents.includes(part));
 
 /** Notice TEXT is deliberately excluded — the audit trail records that a
  * version was published and by whom, not a copy of the (potentially long,
@@ -90,5 +110,7 @@ export function privacyNoticeAuditSnapshot(
     privacyNoticeId: row.id,
     touchpoint: row.touchpoint,
     versionNumber: row.versionNumber,
+    contents: row.contents,
+    missingContents: missingParts(row.contents),
   };
 }

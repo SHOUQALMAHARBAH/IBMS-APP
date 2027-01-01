@@ -580,7 +580,6 @@ export const COMPLIANCE_RISK = {
     opSaveMitigationButton: 'حفظ إجراء التخفيف',
     /* ⚠️ The row's own control, and it names its act (195/2): «إجراء» alone would not say which,
        on a screen that also logs a risk and a PI event. */
-    opOpenMitigationButton: 'تسجيل إجراء التخفيف',
     /* 🔴 NAMES THE OBJECT, because `opCloseButton` read «إغلاق» — the same word that closes the
        side panel on this very screen, and `operational-pi-risk.spec.ts` carried a comment scoping
        around the collision rather than the product removing it. */
@@ -685,8 +684,6 @@ export const COMPLIANCE_RISK = {
     incSubjectsEstimateHint: 'إن أمكن تقديره',
     incContainButton: 'احتواء',
     incAssessButton: 'تقييم الأثر',
-    incClassifyMaterialButton: 'تصنيف كمادي',
-    incClassifyNonMaterialButton: 'تصنيف كغير مادي',
     incCoSignButton: 'توقيع مشترك (الإدارة العليا)',
     incNotifySeniorButton: 'إبلاغ الإدارة العليا',
     incNotifyRegulatorsButton: 'إبلاغ الجهات الرقابية',
@@ -707,8 +704,8 @@ export const COMPLIANCE_RISK = {
     incStatusNotified: 'جرى الإبلاغ',
     incStatusRecovered: 'جرى التعافي',
     incStatusClosed: 'مغلق',
-    incClassMaterial: 'مادي',
-    incClassNonMaterial: 'غير مادي',
+    incClassMaterial: 'جوهري',
+    incClassNonMaterial: 'غير جوهري',
     incClassNotYetClassified: 'لم يُصنَّف بعد',
     incRoleDpo: 'مسؤول حماية البيانات',
     incRoleExec: 'الإدارة التنفيذية',
@@ -1715,7 +1712,6 @@ export const COMPLIANCE_RISK = {
     opColAction: 'Action',
     opMitigationActionLabel: 'mitigation action',
     opSaveMitigationButton: 'Save mitigation',
-    opOpenMitigationButton: 'Record mitigation',
     opCloseRiskButton: 'Close this risk',
     opNoMitigationYet: 'No mitigation has been recorded for this risk yet.',
     opCloseButton: 'Close',
@@ -1778,8 +1774,6 @@ export const COMPLIANCE_RISK = {
     incSubjectsEstimateHint: 'if it can be estimated',
     incContainButton: 'Contain',
     incAssessButton: 'Assess impact',
-    incClassifyMaterialButton: 'Classify Material',
-    incClassifyNonMaterialButton: 'Classify Non-Material',
     incCoSignButton: 'Co-sign (Senior Management)',
     incNotifySeniorButton: 'Notify Senior Management',
     incNotifyRegulatorsButton: 'Notify regulators',

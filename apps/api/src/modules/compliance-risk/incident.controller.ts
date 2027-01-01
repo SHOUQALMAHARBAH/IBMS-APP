@@ -12,6 +12,10 @@ import {
   RecordIncidentDiscoveryDto,
   RecordIncidentNoticeDto,
 } from './dto/breach-notice.dto';
+import {
+  RecordIncidentEradicationDto,
+  RecordIncidentToldInsideDto,
+} from './dto/incident-step.dto';
 import { CloseIncidentDto } from './dto/close-incident.dto';
 import { ListIncidentsQueryDto } from './dto/list-incidents-query.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
@@ -106,6 +110,26 @@ export class IncidentController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.incidents.assessImpact(id, dto, user.id);
+  }
+
+  @RequirePermissions('incident.contain')
+  @Post(':id/eradication')
+  recordEradication(
+    @Param('id') id: string,
+    @Body() dto: RecordIncidentEradicationDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.incidents.recordEradication(id, dto, user.id);
+  }
+
+  @RequirePermissions('incident.contain', 'incident.notify-regulator')
+  @Post(':id/told-inside')
+  recordToldInside(
+    @Param('id') id: string,
+    @Body() dto: RecordIncidentToldInsideDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.incidents.recordToldInside(id, dto, user.id);
   }
 
   @RequirePermissions('incident.classify')

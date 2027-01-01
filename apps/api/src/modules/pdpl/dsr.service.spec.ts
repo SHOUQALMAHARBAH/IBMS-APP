@@ -19,6 +19,8 @@ import type { AuditService } from '../audit/audit.service';
 
 /** Module 11 — every outcome is recorded with its reason. */
 const REASON = 'Answered in writing.';
+const MEANS = { verificationMeans: 'His identity card was seen.' };
+const TOLD = { noticeSentOn: '2026-09-10', noticeChannel: 'POST' };
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: 'dsr-1',
@@ -40,6 +42,22 @@ const row = (over: Record<string, unknown> = {}) => ({
   rejectionReason: null,
   noOpenRetentionHoldConfirmedAt: null,
   createdAt: new Date('2026-09-01T09:00:00.000Z'),
+  serialYear: 2026,
+  serialNumber: 14,
+  requesterCapacity: 'SELF',
+  requesterName: null,
+  authorityDocumentId: null,
+  otherSubjectKind: null,
+  otherSubjectName: null,
+  verificationMeans: null,
+  verifiedByUserId: null,
+  referredToDpoAt: null,
+  legalAdviceNote: null,
+  extensionNoticeSentOn: null,
+  extensionNoticeChannel: null,
+  answeredOn: new Date('2026-09-20T00:00:00.000Z'),
+  answeredChannel: null,
+  answeredByUserId: null,
   ...over,
 });
 
@@ -61,7 +79,7 @@ function makeService(
 ) {
   const repo = {
     customerExists: vi.fn().mockResolvedValue(true),
-    insuredPersonExists: vi.fn().mockResolvedValue(true),
+    insuredPersonCustomer: vi.fn().mockResolvedValue('cust-1'),
     insuredPersonNames: vi
       .fn()
       .mockResolvedValue(new Map([['ip-1', 'هدى المثال']])),
@@ -316,7 +334,7 @@ describe('DsrService.verifyIdentity (M04)', () => {
           ),
       },
     });
-    const v = await service.verifyIdentity('dsr-1', 'u-dpo');
+    const v = await service.verifyIdentity('dsr-1', MEANS, 'u-dpo');
     expect(workflow.transition.mock.calls[0]?.[0]).toMatchObject({
       toStatus: 'IDENTITY_VERIFIED',
     });
@@ -331,7 +349,7 @@ describe('DsrService.verifyIdentity (M04)', () => {
           .mockResolvedValue(row({ status: 'IDENTITY_VERIFIED' })),
       },
     });
-    const v = await service.verifyIdentity('dsr-1', 'u-dpo');
+    const v = await service.verifyIdentity('dsr-1', MEANS, 'u-dpo');
     expect(v.status).toBe('IDENTITY_VERIFIED');
     expect(workflow.transition).not.toHaveBeenCalled();
   });
@@ -348,7 +366,7 @@ describe('DsrService.verifyIdentity (M04)', () => {
     workflow.transition = vi
       .fn()
       .mockRejectedValue(new ConflictException('race'));
-    const v = await service.verifyIdentity('dsr-1', 'u-dpo');
+    const v = await service.verifyIdentity('dsr-1', MEANS, 'u-dpo');
     expect(v.status).toBe('IDENTITY_VERIFIED');
   });
 });
@@ -418,7 +436,11 @@ describe('DsrService.assign (M04)', () => {
       { dpoHandlerUserId: 'u-2' },
       'u-dpo',
     );
-    expect(repo.recordHandlerAssignment).toHaveBeenCalledWith('dsr-1', 'u-2');
+    expect(repo.recordHandlerAssignment).toHaveBeenCalledWith(
+      'dsr-1',
+      'u-2',
+      expect.any(Date),
+    );
     expect(v.dpoHandlerUserId).toBe('u-2');
   });
 });
@@ -435,7 +457,7 @@ describe('DsrService.applyExtension (M04)', () => {
       },
     });
     await expect(
-      service.applyExtension('dsr-1', { reason: 'r' }, 'u-dpo'),
+      service.applyExtension('dsr-1', { reason: 'r', ...TOLD }, 'u-dpo'),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
   });
 
@@ -452,7 +474,7 @@ describe('DsrService.applyExtension (M04)', () => {
       },
     });
     await expect(
-      service.applyExtension('dsr-1', { reason: 'r' }, 'u-dpo'),
+      service.applyExtension('dsr-1', { reason: 'r', ...TOLD }, 'u-dpo'),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
   });
 
@@ -465,7 +487,7 @@ describe('DsrService.applyExtension (M04)', () => {
       },
     });
     await expect(
-      service.applyExtension('dsr-1', { reason: 'r' }, 'u-dpo'),
+      service.applyExtension('dsr-1', { reason: 'r', ...TOLD }, 'u-dpo'),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
   });
 
@@ -494,7 +516,7 @@ describe('DsrService.applyExtension (M04)', () => {
     });
     const v = await service.applyExtension(
       'dsr-1',
-      { reason: 'Complex request needing more records.' },
+      { reason: 'Complex request needing more records.', ...TOLD },
       'u-dpo',
     );
     expect(repo.applyExtension).toHaveBeenCalledWith(
@@ -502,6 +524,10 @@ describe('DsrService.applyExtension (M04)', () => {
       expect.any(Date),
       'Complex request needing more records.',
       expect.any(Date),
+      {
+        extensionNoticeSentOn: new Date('2026-09-10T00:00:00.000Z'),
+        extensionNoticeChannel: 'POST',
+      },
     );
     expect(slaTimer.resolve).toHaveBeenCalledWith(
       expect.objectContaining({ workflowName: 'dsr_access_deletion' }),
@@ -533,7 +559,7 @@ describe('DsrService.applyExtension (M04)', () => {
       },
     });
 
-    await service.applyExtension('dsr-1', { reason: 'r' }, 'u-dpo');
+    await service.applyExtension('dsr-1', { reason: 'r', ...TOLD }, 'u-dpo');
 
     expect(calls).toEqual(['start', 'resolve']);
     // resolve() must exclude the row startTimer() just created — the
@@ -558,7 +584,7 @@ describe('DsrService.applyExtension (M04)', () => {
       },
     });
 
-    await service.applyExtension('dsr-1', { reason: 'r' }, 'u-dpo');
+    await service.applyExtension('dsr-1', { reason: 'r', ...TOLD }, 'u-dpo');
 
     expect(slaTimer.resolve).not.toHaveBeenCalled();
   });
@@ -1070,6 +1096,24 @@ describe('DsrService.close (M04) — mandatory DPO sign-off', () => {
     await expect(service.close('dsr-1', 'u-dpo-1')).rejects.toBeInstanceOf(
       ForbiddenException,
     );
+  });
+
+  it('422s while the day he was answered is not recorded, whoever closes it', async () => {
+    const { service, workflow } = makeService({
+      repo: {
+        findById: vi.fn().mockResolvedValue(
+          row({
+            status: 'FULFILLED',
+            processedByUserId: 'u-dpo-1',
+            answeredOn: null,
+          }),
+        ),
+      },
+    });
+    await expect(service.close('dsr-1', 'u-dpo-2')).rejects.toMatchObject({
+      response: { code: 'DSR_CLOSE_NEEDS_THE_ANSWER' },
+    });
+    expect(workflow.transition).not.toHaveBeenCalled();
   });
 
   it('closes by a different DPO officer, stamping closedByUserId + closedAt', async () => {

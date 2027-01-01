@@ -174,6 +174,9 @@ describe('audit snapshots', () => {
         insuredPersonId: null,
         purpose: 'MARKETING',
         withdrawnAt,
+        withdrawalReason: null,
+        withdrawalToldOn: '2026-09-06',
+        withdrawalToldChannel: 'PHONE',
       }),
     ).toEqual({
       consentRecordId: 'consent-1',
@@ -181,6 +184,9 @@ describe('audit snapshots', () => {
       insuredPersonId: null,
       purpose: 'MARKETING',
       withdrawnAt: '2026-09-06T12:00:00.000Z',
+      withdrawalReason: null,
+      withdrawalToldOn: '2026-09-06',
+      withdrawalToldChannel: 'PHONE',
     });
   });
 });

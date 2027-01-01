@@ -33,6 +33,7 @@ const NOTICES = [
     textAr: "نص عربي",
     textEn: "We collect your data to perform KYC checks.",
     legallyReviewedAt: null,
+    missingContents: [],
     publishedAt: "2026-09-07T00:00:00.000Z",
   },
 ];

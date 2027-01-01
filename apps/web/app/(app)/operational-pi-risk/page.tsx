@@ -35,6 +35,7 @@ import {
   ErrorState,
   Field,
   Form,
+  Note,
   PickList,
   Select,
   SidePanel,
@@ -47,9 +48,17 @@ import {
 } from '../../../components/ui';
 import { SettingsPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import {
+  cfRowStyle,
+  cfStackStyle,
+} from '../../../components/claim/claim-follow.styles';
+import {
+  RiskAcceptanceForm,
+  RiskStanding,
+} from '../../../components/compliance-risk/RiskAcceptance';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
-import { formatDate } from '../../../lib/i18n/format';
+import { formatDate, formatNumber } from '../../../lib/i18n/format';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -186,6 +195,7 @@ export default function OperationalPiRiskPage() {
     await run(async () => {
       await createRiskRegisterItem({ riskType, description: riskDescription });
       setRiskDescription('');
+      setPanelOpen(false);
     });
   }
 
@@ -203,6 +213,7 @@ export default function OperationalPiRiskPage() {
       setCoverageLimit('');
       setDeductible('');
       setExpiresAt('');
+      setPanelOpen(false);
     });
   }
 
@@ -214,6 +225,7 @@ export default function OperationalPiRiskPage() {
       });
       setEventDescription('');
       setEventPiPolicyId('');
+      setPanelOpen(false);
     });
   }
 
@@ -266,6 +278,9 @@ export default function OperationalPiRiskPage() {
     mitigatingId === null
       ? null
       : (risks ?? []).find((r) => r.id === mitigatingId) ?? null;
+  const endedCount = (risks ?? []).filter(
+    (r) => r.acceptance === 'ENDED',
+  ).length;
   const mayCreateHere =
     tab === 'risks' ? canManageRiskRegister : canManagePiPolicy;
 
@@ -311,14 +326,22 @@ export default function OperationalPiRiskPage() {
         }}
         tabStripLabel={t('opHeading')}
       >
-        {actionError ? <ErrorState title={actionError} /> : null}
+        {actionError && !panelOpen ? <ErrorState title={actionError} /> : null}
 
         {tab === 'risks' ? (
           <>
             {risksError ? <ErrorState title={risksError} /> : null}
+            <div style={cfStackStyle}>
+            {endedCount > 0 ? (
+              <Note tone="warning" data-testid="risks-ended">
+                {t('c1pRiskEndedCount', {
+                  العدد: formatNumber(endedCount, language),
+                })}
+              </Note>
+            ) : null}
       {risks ? (
         <Card padded={false}>
-            <Table>
+            <Table data-pipeline-table="">
           <thead>
             <tr>
               <Th>{t('opColType')}</Th>
@@ -344,23 +367,25 @@ export default function OperationalPiRiskPage() {
                     stored member. The same shape as `/vendors`, `/settings/insurance-lines`
                     and `/transaction-monitoring` — and the one the gate's closed field-name
                     list could not see, because `riskType` is not the word `type`. */}
-                <Td>{riskRegisterTypeWord(r.riskType, language)}</Td>
-                <Td>{r.description}</Td>
-                <Td>{r.mitigationAction ?? '—'}</Td>
-                <Td>{t(ENUM_LABEL.TransactionMonitoringStatus[r.status])}</Td>
+                <Td data-cell-label={t('opColType')}>{riskRegisterTypeWord(r.riskType, language)}</Td>
+                <Td data-cell-label={t('opRiskDescriptionLabel')}>{r.description}</Td>
+                <Td data-cell-label={t('opColMitigation')}>{r.mitigationAction ?? '—'}</Td>
+                <Td data-cell-label={t('opColStatus')}>
+                  <RiskStanding risk={r} />
+                </Td>
                 <Td>
                   {canManageRiskRegister && r.status === 'open' ? (
                     /* ⛔ ONE CONTROL, AND IT NAMES ITS ACT (195/2) — not «تعديل» and not a bare
                        «فتح». Both acts for this risk are inside the panel it opens. */
                     <Button
-                      variant="secondary"
+                      variant={r.acceptance === 'ENDED' ? 'primary' : 'secondary'}
                       onClick={() => {
                         setMitigatingId(r.id);
                         setPanelOpen(true);
                       }}
                       data-testid={`op-risk-open-${r.id}`}
                     >
-                      {t('opOpenMitigationButton')}
+                      {t('c1pRiskAnswer')}
                     </Button>
                   ) : (
                     '—'
@@ -372,6 +397,7 @@ export default function OperationalPiRiskPage() {
         </Table>
           </Card>
       ) : null}
+            </div>
           </>
         ) : null}
 
@@ -558,10 +584,13 @@ export default function OperationalPiRiskPage() {
         onClose={() => {
           setPanelOpen(false);
           setMitigatingId(null);
+          setActionError(null);
         }}
         testId="op-panel"
+        error={actionError}
       >
         {mitigatingRisk ? (
+          <div style={cfStackStyle}>
           <Form
             labels={{ mitigationAction: t('opMitigationActionLabel') }}
             onValidSubmit={() =>
@@ -575,6 +604,7 @@ export default function OperationalPiRiskPage() {
               })
             }
             data-testid="op-mitigation-form"
+            style={cfStackStyle}
           >
             {/* ⚠️ The CURRENT value is stated above the box rather than prefilled into it: this
                 form RECORDS a mitigation, and a prefilled box invites an edit the route does not
@@ -605,6 +635,7 @@ export default function OperationalPiRiskPage() {
                 />
               )}
             </Field>
+            <div style={cfRowStyle}>
             <Button
               type="submit"
               variant="primary"
@@ -635,7 +666,21 @@ export default function OperationalPiRiskPage() {
             >
               {t('opCloseRiskButton')}
             </Button>
+            </div>
           </Form>
+          <RiskAcceptanceForm
+            key={mitigatingRisk.id}
+            risk={mitigatingRisk}
+            busy={busy}
+            run={(accept) =>
+              void run(async () => {
+                await accept();
+                setPanelOpen(false);
+                setMitigatingId(null);
+              })
+            }
+          />
+          </div>
         ) : tab === 'risks' && canManageRiskRegister ? (
               <Form
                 labels={{

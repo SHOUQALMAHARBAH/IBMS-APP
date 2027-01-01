@@ -33,6 +33,7 @@ import { PiRiskEventRepository } from '../../repositories/pi-risk-event.reposito
 import { IncidentController } from './incident.controller';
 import { IncidentService } from './incident.service';
 import { IncidentRepository } from '../../repositories/incident.repository';
+import { IncidentKeptFactsRepository } from '../../repositories/incident-kept-facts.repository';
 import { ConflictOfInterestController } from './conflict-of-interest.controller';
 import { ConflictOfInterestRegisterService } from './conflict-of-interest-register.service';
 import { ConflictOfInterestRegisterRepository } from '../../repositories/conflict-of-interest-register.repository';
@@ -203,6 +204,7 @@ import { LegalValueController } from './legal-value.controller';
     PiRiskEventRepository,
     IncidentService,
     IncidentRepository,
+    IncidentKeptFactsRepository,
     InternalAuditFindingService,
     InternalAuditFindingRepository,
   ],

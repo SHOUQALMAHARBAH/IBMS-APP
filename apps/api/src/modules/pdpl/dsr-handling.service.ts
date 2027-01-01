@@ -36,8 +36,19 @@ import {
   endsConsents,
   keepingYears,
   standsToday,
+  type DsrTouched,
   type ErasureAnswer,
 } from './dsr-handling.config';
+
+import { recordNumberOf } from '../../common/record-number';
+import {
+  combinedDutyActView,
+  type CombinedDutyActView,
+} from '../../common/duty-segregation.view';
+import { PdfRendererService } from '../document-generation/pdf-renderer.service';
+import { PaperService } from '../paper/paper.service';
+import { DpiaAssessmentRepository } from '../../repositories/dpia-assessment.repository';
+import { buildDsrReplyHtml, type DsrReplyOutcome } from './dsr-reply.template';
 
 export interface DsrOutcomeView {
   outcome: string;
@@ -55,6 +66,34 @@ export interface DsrHandlingView {
   receivedAt: string;
   slaDueAt: string;
   identityVerified: boolean;
+  recordNumber: string | null;
+  /** Who asked. `name` only when it is not the person himself. */
+  requester: { capacity: string; name: string | null; hasPaper: boolean };
+  otherSubject: { kind: string; name: string } | null;
+  verification: {
+    at: string;
+    means: string | null;
+    byName: string | null;
+  } | null;
+  referredToDpoAt: string | null;
+  extension: {
+    appliedAt: string;
+    reason: string | null;
+    noticeSentOn: string | null;
+    noticeChannel: string | null;
+  } | null;
+  legalAdviceNote: string | null;
+  answer: {
+    answeredOn: string;
+    channel: string | null;
+    byName: string | null;
+  } | null;
+  /** For the second person's closing. */
+  processedByUserId: string | null;
+  closedByUserId: string | null;
+  closedByName: string | null;
+  closedAt: string | null;
+  combinedDutyAct: CombinedDutyActView | null;
   /** Null for a request of an insured person, whose own file this office does not keep. */
   customer: {
     id: string;
@@ -103,6 +142,9 @@ export class DsrHandlingService {
     private readonly users: UserRepository,
     private readonly encryption: EncryptionService,
     private readonly audit: AuditService,
+    private readonly papers: PaperService,
+    private readonly officers: DpiaAssessmentRepository,
+    private readonly pdf: PdfRendererService,
   ) {}
 
   async read(id: string, actor: AuthenticatedUser): Promise<DsrHandlingView> {
@@ -111,9 +153,14 @@ export class DsrHandlingService {
       ? await this.repo.customerFile(dsr.customerId)
       : null;
     const outcomes = await this.repo.outcomesOf(id);
-    const names = await this.users.displayNamesForUserIds(
-      outcomes.map((o) => o.recordedByUserId),
-    );
+    const names = await this.users.displayNamesForUserIds([
+      ...outcomes.map((o) => o.recordedByUserId),
+      dsr.verifiedByUserId,
+      dsr.answeredByUserId,
+      dsr.closedByUserId,
+    ]);
+    const nameOf = (userId: string | null) =>
+      userId === null ? null : (names.get(userId) ?? null);
     const copyTakenAt =
       dsr.type === 'ACCESS' ? await this.repo.copyTakenAt(id) : null;
     const consents = endsConsents(dsr.type)
@@ -135,6 +182,40 @@ export class DsrHandlingService {
       receivedAt: dsr.receivedAt.toISOString(),
       slaDueAt: dsr.slaDueAt.toISOString(),
       identityVerified: dsr.identityVerifiedAt !== null,
+      recordNumber: recordNumberOf(dsr),
+      requester: {
+        capacity: dsr.requesterCapacity,
+        name: dsr.requesterName,
+        hasPaper: dsr.authorityDocumentId !== null,
+      },
+      otherSubject:
+        dsr.otherSubjectKind && dsr.otherSubjectName
+          ? { kind: dsr.otherSubjectKind, name: dsr.otherSubjectName }
+          : null,
+      verification: dsr.identityVerifiedAt && {
+        at: dsr.identityVerifiedAt.toISOString(),
+        means: dsr.verificationMeans,
+        byName: nameOf(dsr.verifiedByUserId),
+      },
+      referredToDpoAt: dsr.referredToDpoAt?.toISOString() ?? null,
+      extension: dsr.accessExtensionAppliedAt && {
+        appliedAt: dsr.accessExtensionAppliedAt.toISOString(),
+        reason: dsr.extensionReason,
+        noticeSentOn:
+          dsr.extensionNoticeSentOn && isoDay(dsr.extensionNoticeSentOn),
+        noticeChannel: dsr.extensionNoticeChannel,
+      },
+      legalAdviceNote: dsr.legalAdviceNote,
+      answer: dsr.answeredOn && {
+        answeredOn: isoDay(dsr.answeredOn),
+        channel: dsr.answeredChannel,
+        byName: nameOf(dsr.answeredByUserId),
+      },
+      processedByUserId: dsr.processedByUserId,
+      closedByUserId: dsr.closedByUserId,
+      closedByName: nameOf(dsr.closedByUserId),
+      closedAt: dsr.closedAt?.toISOString() ?? null,
+      combinedDutyAct: combinedDutyActView(dsr.closureCombinedDutyAct),
       customer: customer && {
         id: customer.id,
         customerNumber: customer.customerNumber,
@@ -268,6 +349,100 @@ export class DsrHandlingService {
     };
   }
 
+  /**
+   * The answer on paper, made when it is asked for. ⛔ Recorded as a READ: an EXPORT on a request is how
+   * the system knows that his copy was handed over (`DsrRepository.copyTakenAt`).
+   */
+  async reply(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<{ bytes: Buffer; contentType: string; fileName: string }> {
+    const dsr = await this.load(id);
+    const last = (await this.repo.outcomesOf(id)).at(-1);
+    if (!last) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'DSR_ANSWER_NEEDS_AN_OUTCOME',
+          `Request ${id} has no recorded outcome: there is nothing to answer yet.`,
+        ),
+      );
+    }
+    const customer = dsr.customerId
+      ? await this.repo.customerFile(dsr.customerId)
+      : null;
+    const subjectName = customer
+      ? customer.identityErasedAt
+        ? `العميل رقم ${customer.customerNumber}`
+        : customer.legalName
+      : dsr.insuredPersonId
+        ? await this.repo.insuredPersonName(dsr.insuredPersonId)
+        : dsr.otherSubjectName;
+    const { office, officer } = await this.officers.officeAndOfficer(
+      actor.organizationId,
+    );
+    const officerName = officer?.fullName ?? office?.dataProtectionOfficerName;
+    const recordNumber = recordNumberOf(dsr);
+    const bytes = await this.pdf.renderHtmlToPdf(
+      buildDsrReplyHtml({
+        officeName: office?.legalNameAr ?? office?.legalName ?? '',
+        recordNumber,
+        writtenOn: new Date(),
+        receivedOn: dsr.receivedAt,
+        subjectName: subjectName ?? '',
+        requester:
+          dsr.requesterCapacity !== 'SELF' && dsr.requesterName
+            ? { name: dsr.requesterName, capacity: dsr.requesterCapacity }
+            : null,
+        type: dsr.type,
+        outcome: last.outcome as DsrReplyOutcome,
+        reason: last.reason,
+        touched: last.touched as DsrTouched[],
+        officer: officerName
+          ? {
+              name: officerName,
+              phone: officer?.phone ?? null,
+              email: officer?.email ?? null,
+            }
+          : null,
+      }),
+    );
+    await this.audit.record({
+      userId: actor.id,
+      action: 'READ',
+      entityType: 'DataSubjectRequest',
+      entityId: id,
+      afterValue: { replyPrinted: true },
+      customerId: dsr.customerId,
+      isSensitiveDataAccess: true,
+    });
+    return {
+      bytes,
+      contentType: 'application/pdf',
+      fileName: `الرد-على-الطلب-${(recordNumber ?? '').replace('/', '-')}.pdf`,
+    };
+  }
+
+  async authorityPaper(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<{ bytes: Buffer; contentType: string; fileName: string }> {
+    const dsr = await this.load(id);
+    const paper = await this.papers.openNamed(
+      dsr.authorityDocumentId,
+      actor.id,
+    );
+    await this.audit.record({
+      userId: actor.id,
+      action: 'READ',
+      entityType: 'DataSubjectRequest',
+      entityId: id,
+      afterValue: { authorityPaperOpened: true },
+      customerId: dsr.customerId,
+      isSensitiveDataAccess: true,
+    });
+    return paper;
+  }
+
   /** Takes back one consent because this request asked. The register's own two steps, both kept. */
   async withdrawConsent(
     id: string,
@@ -296,7 +471,7 @@ export class DsrHandlingService {
     }
     this.assertIdentityVerified(dsr);
     await this.consents.requestWithdrawal(consentId, actor.id);
-    await this.consents.confirmWithdrawal(consentId, actor.id);
+    await this.consents.confirmWithdrawal(consentId, {}, actor.id);
     return this.read(id, actor);
   }
 

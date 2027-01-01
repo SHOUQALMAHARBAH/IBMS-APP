@@ -41,6 +41,10 @@ const RISKS = [
     status: "open",
     loggedAt: "2026-09-01T09:00:00.000Z",
     closedAt: null,
+    acceptance: "NONE",
+    acceptedUntil: null,
+    acceptedReason: null,
+    acceptedByName: null,
   },
 ];
 
@@ -248,7 +252,7 @@ test("⛔ the risk row opens its detail beside it, and the panel records the mit
    * her sentence is about.
    */
   const open = page.getByTestId("op-risk-open-risk-1");
-  await expect(open).toHaveText("Record mitigation");
+  await expect(open).toHaveText("Decide on this risk");
   await open.click();
 
   /* The panel is headed by WHICH risk, not by the act — a register of five would otherwise open
@@ -259,7 +263,10 @@ test("⛔ the risk row opens its detail beside it, and the panel records the mit
     panel.getByText("A phishing email reached three staff mailboxes."),
   ).toBeVisible();
 
-  await panel.getByLabel("mitigation action").fill("Mandatory disk encryption.");
+  await panel
+    .getByTestId("op-mitigation-form")
+    .getByLabel("mitigation action")
+    .fill("Mandatory disk encryption.");
   await panel.getByRole("button", { name: "Save mitigation" }).click();
 
   await expect.poll(() => posted.length).toBe(1);
