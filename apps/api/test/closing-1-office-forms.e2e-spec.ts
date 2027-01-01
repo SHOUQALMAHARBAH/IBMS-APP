@@ -399,6 +399,28 @@ describe('where a form is used', () => {
       ),
     ).toEqual([409, 'OFFICE_FORM_NOT_SWITCHED_ON']);
   });
+
+  it('🔴 ties no scan to an operation, whose paper is filled from its record', async () => {
+    const consent = (await uses()).operations.find(
+      (o) => o.operation === 'CONSENT',
+    )!;
+    const scan = ok<Made>(
+      await send(
+        '/office-forms/upload',
+        { name: `مسح ${RUN}`, purpose: 'OPERATION' },
+        'scanned-form.pdf',
+      ),
+    );
+    ok(await call('post', `/office-forms/versions/${scan.versionId}/activate`));
+    expect(
+      refused(
+        await call('put', '/office-forms/uses', manager, {
+          operation: 'CONSENT',
+          formIds: [...consent.formIds, scan.formId],
+        }),
+      ),
+    ).toEqual([422, 'OFFICE_FORM_OPERATION_NEEDS_BOXES']);
+  });
 });
 
 describe('the grade of what the office writes', () => {

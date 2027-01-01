@@ -433,6 +433,13 @@ export class OfficeFormManageService {
           { العدد: open },
         ),
       );
+    if (v.paperOnly) {
+      const { operations, forms } = await this.uses();
+      if (operations.some((o) => o.formIds.includes(v.formId)))
+        throw this.operationNeedsBoxes(
+          forms.find((f) => f.id === v.formId)?.name ?? '',
+        );
+    }
     if (!v.paperOnly && !v.items.some((i) => i.kind === 'FIELD' && !i.hidden))
       throw new ConflictException(
         refusal(
@@ -559,6 +566,8 @@ export class OfficeFormManageService {
             { النموذج: form.name },
           ),
         );
+      if (purpose === 'OPERATION' && form.paperOnly)
+        throw this.operationNeedsBoxes(form.name);
     }
     if (dto.operation !== undefined) {
       // An operation with no form would leave its record with nothing to print.
@@ -601,6 +610,17 @@ export class OfficeFormManageService {
       },
     });
     return this.uses();
+  }
+
+  /** The paper of an operation is filled from its record, and a scan has no box to fill. */
+  private operationNeedsBoxes(name: string) {
+    return new UnprocessableEntityException(
+      refusal(
+        'OFFICE_FORM_OPERATION_NEEDS_BOXES',
+        `"${name}" is a paper with no boxes, and an operation fills its form from the record.`,
+        { النموذج: name },
+      ),
+    );
   }
 
   private record(

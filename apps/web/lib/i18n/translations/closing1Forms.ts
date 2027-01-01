@@ -340,6 +340,8 @@ export const CLOSING1_FORMS = {
       'لا نسخة مشغّلة من هذا النموذج لتُنسَخ. ارفع ملفاً جديداً، أو أكمل مراجعة النسخة المنتظرة.',
     drOfficeFormNotSwitchedOn:
       'النموذج «{النموذج}» لم يُشغَّل بعد. أكمل مراجعته وشغّله، ثم اختر أين يُستعمل.',
+    drOfficeFormOperationNeedsBoxes:
+      '«{النموذج}» ورقة بلا خانات، ونموذج العملية تُملأ خاناته من سجلّها. ابنِ النموذج بخاناته على هذه الشاشة، ثم اربطه بالعملية.',
     drOfficeFormOperationNeedsOne:
       'لا تبقى العملية بلا نموذج، وإلا لم يوجد ما يُطبع منها. اختر نموذجاً واحداً على الأقل.',
     drOfficeFormReviewAlreadyOpen:
@@ -937,6 +939,8 @@ export const CLOSING1_FORMS = {
       'No version of this form is switched on to copy. Upload a new file, or finish the review that waits.',
     drOfficeFormNotSwitchedOn:
       'The form “{النموذج}” is not switched on yet. Finish its review, switch it on, then choose where it is used.',
+    drOfficeFormOperationNeedsBoxes:
+      '"{النموذج}" is a paper with no boxes, and the form of an operation is filled from its record. Build the form with its boxes on this screen, then tie it.',
     drOfficeFormOperationNeedsOne:
       'An operation does not stay without a form, or there would be nothing to print from it. Choose at least one.',
     drOfficeFormReviewAlreadyOpen:

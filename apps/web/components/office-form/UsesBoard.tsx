@@ -137,7 +137,12 @@ export function UsesBoard({ purpose }: { purpose: FormPurpose }) {
           // A panel is filled once, from the place that was pressed.
           key={chosen.name}
           chosen={chosen}
-          forms={data.forms.filter((f) => f.purpose === purpose)}
+          // A scan has no box to fill, and an operation's paper is filled from its record.
+          forms={data.forms.filter(
+            (f) =>
+              f.purpose === purpose &&
+              !(purpose === 'OPERATION' && f.paperOnly),
+          )}
           toTie={toTie?.id ?? null}
           onClose={() => setChosen(null)}
           onSaved={async () => {
