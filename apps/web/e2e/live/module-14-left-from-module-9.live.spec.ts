@@ -292,6 +292,53 @@ test.describe('live — module 14: left from module 9', () => {
     ).toBe('0.000');
   });
 
+  test('left 4 and item 9 — a cancelled receipt is owed again on the customer’s own statement, opened from the ledger’s reports', async ({
+    page,
+  }) => {
+    const insurer = await rated();
+    const his = await aNewCompany(`شركة الإيصال ${STAMP} للتجارة`);
+    const placed = await aPolicyOf(his, insurer, 'موقع الإيصال', day(-20));
+    const made = await invoiced(placed.policyId);
+    await paid(made.id, 1, day(0));
+    const paper = await paperOf(`M9-IN-${made.id.slice(0, 8)}-1`);
+    const asked = await send<{ id: string }>(
+      'finance',
+      `/trust-account/vouchers/${paper.id}/cancellation`,
+      { reason: WHY },
+    );
+    await send(
+      'manager',
+      `/trust-account/voucher-cancellations/${asked.id}/decision`,
+      { decision: 'APPROVED' },
+    );
+    const { id } = await send<{ id: string }>(
+      'finance',
+      '/customer-statements',
+      { customerId: his.id, from: day(-30), to: day(0) },
+    );
+
+    await signInLive(page, 'finance');
+    await open(page, '/ledger/reports?tab=insurer');
+    await page.getByRole('link', { name: 'كشف حساب عميل' }).click();
+    await page.waitForURL(/\/customer-statements$/u);
+    await open(page, `/customer-statements/${id}`);
+    const sheet = page.getByTestId('statement-sheet');
+    await expect(sheet).toContainText('أُلغي هذا الإيصال وعاد مبلغه عليك', {
+      timeout: 30_000,
+    });
+    const line = (label: string) =>
+      page
+        .locator('[data-statement-summary] tr')
+        .filter({ hasText: label })
+        .locator('td')
+        .first();
+    await expect(
+      line('إيصالات أُلغيت خلال الفترة وعادت مبالغها عليك'),
+    ).toContainText('1,180.000');
+    await expect(line('الباقي عليك في آخر الفترة')).toContainText('1,180.000');
+    await shoot(page, 'a-cancelled-receipt-on-the-customers-statement');
+  });
+
   test('left 7 — a suspended licence: commission on a policy made before it is still earned and still asked for', async ({
     page,
   }) => {
