@@ -412,6 +412,20 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "`recommendedCoverageLineNamesAr` (message 54).",
         ),
     },
+    os.path.join("components", "application-form", "AnswerBox.tsx"): {
+        "item.options": (
+            VOCABULARY,
+            "Closing stage 1 — the choices printed on the office's own form, in its own words: "
+            "the office answers with them as they stand on its paper.",
+        ),
+    },
+    os.path.join("components", "application-form", "FormSections.tsx"): {
+        "open.items": (
+            VOCABULARY,
+            "Closing stage 1 — the boxes of one section of the form, each handed on to the "
+            "component that draws it; no element is printed as a string.",
+        ),
+    },
     os.path.join("components", "app", "Breadcrumb.tsx"): {
         "group.items": (
             VOCABULARY,
