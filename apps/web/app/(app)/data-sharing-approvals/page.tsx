@@ -8,6 +8,7 @@ import { ListPage } from '../../../components/templates';
 import { Badge, Button, SkeletonList } from '../../../components/ui';
 import { CombinedDutyOnRecord } from '../../../components/ui/CombinedDutyOnRecord';
 import { DataSharingRequestForm } from '../../../components/pdpl/DataSharingControls';
+import { OperationPaperButton } from '../../../components/operation-form/OperationPaperPanel';
 import {
   DataSharingFile,
   sharingState,
@@ -219,7 +220,17 @@ export default function DataSharingApprovalsPage() {
                     />
                   </span>,
                 ],
-                action: rowAction(r),
+                action: (
+                  <>
+                    {rowAction(r)}
+                    <OperationPaperButton
+                      operation="DATA_SHARING"
+                      recordId={r.id}
+                      address="/data-sharing-approvals"
+                      size="sm"
+                    />
+                  </>
+                ),
               };
             }) ?? null,
           loadError,

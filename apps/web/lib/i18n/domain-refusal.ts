@@ -1864,7 +1864,8 @@ export const DOMAIN_REFUSAL_SENTENCE: Record<
   STATEMENT_CUSTOMER_HAS_NO_IDENTITY: 'drStatementCustomerHasNoIdentity',
   STATEMENT_HAND_OVER_DAY_OUT_OF_RANGE: 'drStatementHandOverDayOutOfRange',
   CHANNEL_CONSENT_ALREADY_RECORDED: 'drChannelConsentAlreadyRecorded',
-  CHANNEL_CONSENT_WITHDRAWN_BEFORE_GIVEN: 'drChannelConsentWithdrawnBeforeGiven',
+  CHANNEL_CONSENT_WITHDRAWN_BEFORE_GIVEN:
+    'drChannelConsentWithdrawnBeforeGiven',
   CHANNEL_CONSENT_NOT_IN_FORCE: 'drChannelConsentNotInForce',
   CHANNEL_CONSENT_DAY_STILL_TO_COME: 'drChannelConsentDayStillToCome',
   CUSTOMER_MESSAGE_MAY_HAVE_ARRIVED: 'drCustomerMessageMayHaveArrived',
