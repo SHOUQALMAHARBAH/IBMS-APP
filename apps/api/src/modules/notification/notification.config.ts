@@ -249,6 +249,7 @@ export const NOTIFICATION_KINDS = [
   'access_review_to_close',
   'access_request_waiting',
   'staff_access_to_set',
+  'staff_of_my_department',
   'temporary_permission_received',
 ] as const;
 
@@ -537,12 +538,6 @@ export const BOOK_WIDE_SOURCES: {
     kind: 'access_review_to_close',
     permission: 'privacy-round.record',
     href: '/access-recertification?tab=cycles',
-    severity: 'action',
-  },
-  {
-    kind: 'staff_access_to_set',
-    permission: 'user.manage',
-    href: '/access-requests?tab=staff',
     severity: 'action',
   },
 ];

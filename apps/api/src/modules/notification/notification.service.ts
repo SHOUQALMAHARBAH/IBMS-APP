@@ -490,6 +490,22 @@ export class NotificationService {
         });
       }
     }
+    if (granted.has('user.manage') || granted.has('access.request')) {
+      const waiting = await this.access.staffChangesFor(
+        user.id,
+        granted.has('user.manage'),
+      );
+      if (waiting.length > 0) {
+        items.push({
+          kind: granted.has('user.manage')
+            ? 'staff_access_to_set'
+            : 'staff_of_my_department',
+          count: waiting.length,
+          severity: 'action',
+          href: '/access-requests?tab=staff',
+        });
+      }
+    }
     const temporary = await this.access.temporaryOf(user.id, now);
     if (temporary.length > 0) {
       items.push({
@@ -564,8 +580,6 @@ export class NotificationService {
         return this.samples.countWaiting();
       case 'access_review_to_close':
         return this.accessReviews.countReadyToClose();
-      case 'staff_access_to_set':
-        return this.access.staffChanges().then((rows) => rows.length);
       default:
         return Promise.resolve(0);
     }

@@ -343,13 +343,18 @@ export class UserRepository {
 
   /** Minimal display info for a set of users — e.g. rendering a
    * recertification queue without exposing full User records. */
-  findSummariesByIds(
-    ids: string[],
-  ): Promise<{ id: string; fullName: string; email: string }[]> {
+  findSummariesByIds(ids: string[]): Promise<
+    {
+      id: string;
+      fullName: string;
+      email: string;
+      lastLoginAt: Date | null;
+    }[]
+  > {
     if (ids.length === 0) return Promise.resolve([]);
     return this.prisma.client.user.findMany({
       where: { id: { in: ids } },
-      select: { id: true, fullName: true, email: true },
+      select: { id: true, fullName: true, email: true, lastLoginAt: true },
     });
   }
 

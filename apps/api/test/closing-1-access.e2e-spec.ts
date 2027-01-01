@@ -514,6 +514,25 @@ describe('somebody recorded or moved', () => {
     expect(
       await other.read<Change[]>('/access-requests/staff-changes', otherAdmin),
     ).toEqual([]);
+
+    // His new manager is told of him, and of nobody else's, until he asks for his access.
+    expect((await changes(manager)).map((c) => c.employeeId)).toEqual([
+      stranger,
+    ]);
+    expect(await rung('staff_of_my_department', manager)).toMatchObject({
+      count: 1,
+      href: '/access-requests?tab=staff',
+    });
+    expect(await rung('staff_access_to_set', manager)).toBeUndefined();
+    await o.get('/access-requests/staff-changes', clerk).expect(403);
+    await ask({
+      employeeId: stranger,
+      roleIds: [readers],
+      reason: 'انتقلت إلى المبيعات',
+    }).expect(201);
+    expect(await changes(manager)).toEqual([]);
+    expect(await rung('staff_of_my_department', manager)).toBeUndefined();
+    expect(await changes()).not.toEqual([]);
   });
 });
 
@@ -540,10 +559,10 @@ describe('the review of who may do what', () => {
     await close(manager).expect(403);
 
     for (const reviewer of [manager, admin2]) {
-      const items = await o.read<{ id: string; subjectUserId: string }[]>(
-        `/access-recertification/items?cycleId=${cycle.id}`,
-        reviewer,
-      );
+      const items = await o.read<
+        { id: string; subjectUserId: string; subjectLastLoginAt: unknown }[]
+      >(`/access-recertification/items?cycleId=${cycle.id}`, reviewer);
+      expect(items.every((i) => i.subjectLastLoginAt !== undefined)).toBe(true);
       for (const item of items) {
         await o
           .post(`/access-recertification/items/${item.id}/decision`, reviewer, {

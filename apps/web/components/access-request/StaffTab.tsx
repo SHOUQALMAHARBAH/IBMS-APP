@@ -6,9 +6,11 @@ import {
   lookedAtStaffAccess,
   type StaffChange,
 } from '../../lib/access-request/access-request-api';
+import { useAuth } from '../../lib/auth/auth-context';
+import { hasPermission } from '../../lib/auth/permissions';
 import { formatDate } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { permissionRefusal } from '../../lib/i18n/permission-refusal';
+import { permissionRefusalAnyOf } from '../../lib/i18n/permission-refusal';
 import {
   cfCardStyle,
   cfHeadingStyle,
@@ -28,11 +30,13 @@ import { osNoteLinkStyle } from '../staff/office-staff.styles';
 import { Button, EmptyState, ErrorState, SkeletonList } from '../ui';
 
 const refusal: TabRefusal = (t) =>
-  permissionRefusal(t, 'c1rTabStaff', 'user.manage');
+  permissionRefusalAnyOf(t, 'c1rTabStaff', ['user.manage', 'access.request']);
 
 /** Whoever was recorded, or moved to another department, and whose access nobody looked at since. */
 export function StaffTab() {
   const { t, language } = useLanguage();
+  const { user } = useAuth();
+  const gives = hasPermission(user, 'user.manage');
   const { data, error, reload } = useTabData(getStaffChanges, refusal);
   const act = useAct('c1rLookedAtError');
 
@@ -74,7 +78,9 @@ export function StaffTab() {
         />
       ) : (
         <>
-          <p style={cfLineStyle}>{t('c1rStaffIntro')}</p>
+          <p style={cfLineStyle}>
+            {t(gives ? 'c1rStaffIntro' : 'c1rStaffIntroManager')}
+          </p>
           <ul style={cfListStyle}>
             {data.map((person) => (
               <li
@@ -98,7 +104,14 @@ export function StaffTab() {
                   })}
                 </p>
                 <div style={cfRowStyle}>
-                  {person.hasAccount ? (
+                  {!gives ? (
+                    <Link
+                      href={`/access-requests?ask=${person.employeeId}`}
+                      style={osNoteLinkStyle}
+                    >
+                      {t('c1rAsk')}
+                    </Link>
+                  ) : person.hasAccount ? (
                     <Link href="/settings/users" style={osNoteLinkStyle}>
                       {t('c1rSetAccess')}
                     </Link>
@@ -110,20 +123,22 @@ export function StaffTab() {
                       {t('c1rOpenAccount')}
                     </Link>
                   )}
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={act.busy}
-                    onClick={() =>
-                      void act.run(async () => {
-                        await lookedAtStaffAccess(person.employeeId);
-                        await reload();
-                      })
-                    }
-                    data-testid={`staff-looked-${person.employeeId}`}
-                  >
-                    {t('c1rLookedAt')}
-                  </Button>
+                  {gives ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={act.busy}
+                      onClick={() =>
+                        void act.run(async () => {
+                          await lookedAtStaffAccess(person.employeeId);
+                          await reload();
+                        })
+                      }
+                      data-testid={`staff-looked-${person.employeeId}`}
+                    >
+                      {t('c1rLookedAt')}
+                    </Button>
+                  ) : null}
                 </div>
               </li>
             ))}

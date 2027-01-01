@@ -146,7 +146,7 @@ function makeService(
     { countWaiting: vi.fn().mockResolvedValue(0) } as never,
     {
       countWaiting: vi.fn().mockResolvedValue(0),
-      staffChanges: vi.fn().mockResolvedValue([]),
+      staffChangesFor: vi.fn().mockResolvedValue([]),
       temporaryOf: vi.fn().mockResolvedValue([]),
     } as never,
     { countReadyToClose: vi.fn().mockResolvedValue(0) } as never,

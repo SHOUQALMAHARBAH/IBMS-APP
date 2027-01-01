@@ -242,6 +242,11 @@ export const CLOSING1_ROUNDS = {
     c1rNotifReview: 'دورات مراجعة صلاحيات جاهزة للإقفال',
     c1rNotifRequest: 'طلبات صلاحيات تنتظر جوابك',
     c1rNotifStaff: 'موظفون انضمّوا أو انتقلوا وينتظرون صلاحياتهم',
+    c1rNotifMyStaff: 'موظفون انضمّوا إلى قسمك ولم تطلب صلاحياتهم بعد',
+    c1rStaffIntroManager:
+      'هؤلاء انضمّوا إلى قسمك أو انتقلوا إليه. اطلب لكل منهم ما يحتاجه عمله.',
+    c1rLastSignIn: 'آخر دخول: {التاريخ}',
+    c1rNeverSignedIn: 'لم يدخل النظام بعد',
     c1rNotifTemporary: 'صلاحيات مؤقتة عندك',
     c1rNotifTemporaryOne: 'حتى {التاريخ}: {الصلاحية}',
     c1rActRound: 'سجّلها',
@@ -545,6 +550,12 @@ export const CLOSING1_ROUNDS = {
     c1rNotifReview: 'Access reviews ready to be closed',
     c1rNotifRequest: 'Requests for access waiting for your answer',
     c1rNotifStaff: 'Employees who joined or moved and wait for their access',
+    c1rNotifMyStaff:
+      'Employees who joined your department and whose access you have not asked for',
+    c1rStaffIntroManager:
+      'They joined your department or moved to it. Ask for what the work of each one needs.',
+    c1rLastSignIn: 'Last sign-in: {التاريخ}',
+    c1rNeverSignedIn: 'Has not signed in yet',
     c1rNotifTemporary: 'Temporary permissions you have',
     c1rNotifTemporaryOne: 'Until {التاريخ}: {الصلاحية}',
     c1rActRound: 'Record it',

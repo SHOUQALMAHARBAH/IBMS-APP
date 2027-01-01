@@ -20,6 +20,7 @@ export interface RecertificationItem {
   subjectRoleNames?: NamedRole[];
   /** What he holds for a time beside his roles: reviewed with them, and taken with them. */
   subjectTemporaryCodes?: string[];
+  subjectLastLoginAt?: string | null;
   /** Whether this subject can administer users (`user.manage`), resolved
    *  server-side. The table badges it as Part 5.1's "the administrator is NOT
    *  exempt". Not derivable here: role names are office-chosen, so comparing

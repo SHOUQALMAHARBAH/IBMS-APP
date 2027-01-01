@@ -52,6 +52,9 @@ export interface StaffChangeRow {
   at: Date;
   byUserId: string | null;
   userId: string | null;
+  departmentId: string | null;
+  /** His manager already asked for his access since. */
+  asked: boolean;
 }
 
 export interface TemporaryGrant {
@@ -433,7 +436,8 @@ export class AccessGrantRepository {
         SELECT "employeeId", at, "byUserId", NULL, false FROM recorded WHERE "employeeId" NOT IN (SELECT "employeeId" FROM moved)
       )
       SELECT c."employeeId", e."fullName", e."position", d."nameAr" AS "departmentAr", d."name" AS department,
-             f."nameAr" AS "fromDepartmentAr", f."name" AS "fromDepartment", c.moved, c.at, c."byUserId", u.id AS "userId"
+             f."nameAr" AS "fromDepartmentAr", f."name" AS "fromDepartment", c.moved, c.at, c."byUserId", u.id AS "userId",
+             e."departmentId", EXISTS (SELECT 1 FROM "AccessRequest" q WHERE q."employeeId" = e.id AND q."createdAt" >= c.at) AS asked
         FROM changed c
         JOIN "Employee" e ON e.id = c."employeeId" AND e."terminationDate" IS NULL
         LEFT JOIN "Department" d ON d.id = e."departmentId"
@@ -447,5 +451,22 @@ export class AccessGrantRepository {
          AND NOT EXISTS (
                SELECT 1 FROM "TemporaryPermission" p WHERE p."userId" = u.id AND (p."startsAt" > c.at OR p."endedAt" > c.at))
        ORDER BY c.at DESC, e.id`;
+  }
+
+  /** Whoever manages users sees all of them; a manager, those of his own department he did not ask for since. */
+  async staffChangesFor(
+    userId: string,
+    managesUsers: boolean,
+  ): Promise<StaffChangeRow[]> {
+    const rows = await this.staffChanges();
+    if (managesUsers) return rows;
+    const { employeeId, department } = await this.departmentOf(userId);
+    return rows.filter(
+      (r) =>
+        department !== null &&
+        r.departmentId === department.id &&
+        r.employeeId !== employeeId &&
+        !r.asked,
+    );
   }
 }

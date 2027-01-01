@@ -611,6 +611,7 @@ describe('AccessRecertificationService', () => {
           subjectRoles: ['SALES_RELATIONSHIP_OFFICER'],
           subjectRoleNames: [role('SALES_RELATIONSHIP_OFFICER')],
           subjectTemporaryCodes: [],
+          subjectLastLoginAt: null,
           // Resolved server-side from `user.manage`, so the review screen does
           // not have to compare role names it can no longer interpret. This
           // subject is not an administrator.

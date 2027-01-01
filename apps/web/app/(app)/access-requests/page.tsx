@@ -31,7 +31,11 @@ const TABS: readonly {
     label: 'c1rTabTemporary',
     codes: ['access.temporary.grant', 'user.manage'],
   },
-  { name: 'staff', label: 'c1rTabStaff', codes: ['user.manage'] },
+  {
+    name: 'staff',
+    label: 'c1rTabStaff',
+    codes: ['user.manage', 'access.request'],
+  },
 ];
 
 /** Who asks for an employee's access, what is held for a time, and who waits for his own. */

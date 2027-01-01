@@ -1235,6 +1235,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       routes: [
         'GET /access-requests',
         'GET /access-requests/choices',
+        'GET /access-requests/staff-changes',
         'POST /access-requests',
       ],
     },

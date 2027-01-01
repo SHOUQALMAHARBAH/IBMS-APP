@@ -97,6 +97,7 @@ export const NOTIFICATION_KINDS = [
   'access_review_to_close',
   'access_request_waiting',
   'staff_access_to_set',
+  'staff_of_my_department',
   'temporary_permission_received',
 ] as const;
 
@@ -274,6 +275,7 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   access_review_to_close: 'c1rNotifReview',
   access_request_waiting: 'c1rNotifRequest',
   staff_access_to_set: 'c1rNotifStaff',
+  staff_of_my_department: 'c1rNotifMyStaff',
   temporary_permission_received: 'c1rNotifTemporary',
 };
 

@@ -40,6 +40,8 @@ import {
 import { roleDisplayName } from '../../lib/admin/role-display-name';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
+import { formatDate } from '../../lib/i18n/format';
+import { cfQuietStyle } from '../claim/claim-follow.styles';
 import { permissionWords } from '../access-request/access-words';
 import { useAuth } from '../../lib/auth/auth-context';
 import { Button } from '../ui/Button';
@@ -85,6 +87,15 @@ export function RecertificationRoles({ item }: { item: RecertificationItem }) {
               language,
             ),
           })}
+        </span>
+      )}
+      {item.subjectLastLoginAt === undefined ? null : (
+        <span style={cfQuietStyle} data-last-sign-in>
+          {item.subjectLastLoginAt === null
+            ? t('c1rNeverSignedIn')
+            : t('c1rLastSignIn', {
+                التاريخ: formatDate(item.subjectLastLoginAt, language),
+              })}
         </span>
       )}
     </span>

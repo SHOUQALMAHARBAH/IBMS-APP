@@ -43,6 +43,8 @@ export interface RecertificationItemView {
   subjectRoleNames: { name: string; nameAr: string; nameEn: string }[];
   /** Permission codes he holds for a time, beside what his roles give him. */
   subjectTemporaryCodes: string[];
+  /** Access nobody uses shows here: the last time he signed in, or never. */
+  subjectLastLoginAt: Date | null;
   /**
    * Whether this subject can administer users — Part 5.1's "the administrator is
    * NOT exempt from recertification of its own access", which the review screen
@@ -482,6 +484,7 @@ export class AccessRecertificationService {
         subjectTemporaryCodes: temporary
           .filter((t) => t.userId === item.subjectUserId)
           .map((t) => t.permission.code),
+        subjectLastLoginAt: subject?.lastLoginAt ?? null,
         subjectIsUserAdministrator: administratorIds.has(item.subjectUserId),
         reviewerUserId: item.reviewerUserId,
         reviewerFullName:

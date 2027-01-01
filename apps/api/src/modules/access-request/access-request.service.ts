@@ -365,8 +365,12 @@ export class AccessRequestService {
 
   // ── employees recorded or moved ────────────────────────────────────────────────────────
 
-  async staffChanges() {
-    const rows = await this.grants.staffChanges();
+  /** Whoever manages users reads all of them; a manager, those of his own department he did not ask for yet. */
+  async staffChanges(actor: AuthenticatedUser) {
+    const rows = await this.grants.staffChangesFor(
+      actor.id,
+      actor.permissions.has('user.manage'),
+    );
     const names = await this.users.displayNamesForUserIds(
       rows.map((r) => r.byUserId),
     );

@@ -92,10 +92,10 @@ export class AccessRequestController {
     return this.requests.ask(dto, actor);
   }
 
-  @RequirePermissions('user.manage')
+  @RequirePermissions('user.manage', 'access.request')
   @Get('staff-changes')
-  staffChanges() {
-    return this.requests.staffChanges();
+  staffChanges(@CurrentUser() actor: AuthenticatedUser) {
+    return this.requests.staffChanges(actor);
   }
 
   @RequirePermissions('user.manage')

@@ -230,6 +230,7 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   access_review_to_close: 'c1rActReview',
   access_request_waiting: 'c1rActRequest',
   staff_access_to_set: 'c1rActStaff',
+  staff_of_my_department: 'c1rAsk',
   temporary_permission_received: 'c1rActTemporary',
 };
 
