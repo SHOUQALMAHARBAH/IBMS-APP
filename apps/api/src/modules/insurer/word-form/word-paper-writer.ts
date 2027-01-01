@@ -1,0 +1,528 @@
+import {
+  BLANK_RUN,
+  CHECKBOX_GLYPHS,
+  inspectWordForm,
+} from './word-form-reader';
+import {
+  answersTable,
+  appendToBody,
+  childElements,
+  paragraph,
+  serializeXml,
+  textNodes,
+  textOfNode,
+  writeZip,
+} from './word-form-writer';
+import type { PaperAnchor, PaperPath } from './word-paper-reader';
+import {
+  allElements,
+  elementsOf,
+  firstChild,
+  localName,
+  parseXml,
+  type XmlElement,
+} from './word-xml';
+
+/**
+ * OWNER DECISION 249 — THE ANSWER GOES BACK TO ITS OWN PLACE ON THE OFFICE'S OWN PAPER.
+ *
+ * `word-form-writer` looks for a label again, because module 5 stored no place. A version read by
+ * `word-paper-reader` stored each place, and its file never changes, so nothing is looked for here:
+ * every path is resolved to its element BEFORE the first change, and then written.
+ */
+
+export type PaperValue = string | string[];
+
+export interface PaperEntry {
+  anchor: PaperAnchor;
+  options: readonly string[];
+  /** As the paper reads it. For boxes: the chosen options, or «true» for a single box. */
+  value: PaperValue;
+}
+
+export interface PaperTableRows {
+  anchor: PaperAnchor;
+  /** One list of cells for each line, in the order of the columns on the paper. */
+  rows: string[][];
+}
+
+export interface PaperChange {
+  anchor: PaperAnchor;
+  from: string;
+  to: string;
+}
+
+export interface PaperFill {
+  entries: readonly PaperEntry[];
+  tables?: readonly PaperTableRows[];
+  /** Labels the office reworded on its own version. */
+  reworded?: readonly PaperChange[];
+  /** What the office hid on its own version: its words and its place leave the print. */
+  hidden?: readonly PaperAnchor[];
+  /** Fields the office added: no place on the file, so they follow the one named here. */
+  added?: readonly {
+    after: PaperAnchor | null;
+    label: string;
+    value: string;
+  }[];
+  /** The office's own lines, where the paper leaves a place for its name and logo. */
+  letterhead?: readonly string[];
+}
+
+const TICKED = '☒';
+const LETTERHEAD_PLACE = /^\[[^\]]*(شعار|logo)[^\]]*\]$/iu;
+const ARABIC = /[\u0600-\u06FF]/u;
+
+export function at(body: XmlElement, path: PaperPath): XmlElement | null {
+  let here: XmlElement | undefined = body;
+  for (const index of path) {
+    here = here === undefined ? undefined : elementsOf(here)[index];
+  }
+  return here ?? null;
+}
+
+const clone = (element: XmlElement): XmlElement => ({
+  name: element.name,
+  attributes: { ...element.attributes },
+  children: element.children.map((c) => (typeof c === 'string' ? c : clone(c))),
+});
+
+/** A run that looks like its neighbour. Digits alone are not written right to left. */
+function runLike(model: XmlElement | undefined, value: string): XmlElement {
+  const children: XmlElement[] = [];
+  const properties = model ? firstChild(model, 'w:rPr') : undefined;
+  if (properties) {
+    const own = clone(properties);
+    if (!ARABIC.test(value)) {
+      own.children = own.children.filter(
+        (c) => typeof c === 'string' || c.name !== 'w:rtl',
+      );
+    }
+    children.push(own);
+  }
+  value.split('\n').forEach((line, i) => {
+    if (i > 0) children.push({ name: 'w:br', attributes: {}, children: [] });
+    children.push({
+      name: 'w:t',
+      attributes: { 'xml:space': 'preserve' },
+      children: [line],
+    });
+  });
+  return { name: 'w:r', attributes: {}, children };
+}
+
+function writeInCell(cell: XmlElement, value: string): void {
+  const p = childElements(cell, 'p')[0];
+  if (!p) {
+    cell.children.push(paragraph(value));
+    return;
+  }
+  const model = childElements(p, 'r')[0];
+  p.children = [
+    ...p.children.filter((c) => typeof c !== 'string' && c.name === 'w:pPr'),
+    runLike(model, value),
+  ];
+}
+
+type Spot =
+  | { kind: 'text'; node: XmlElement; from: number; to: number }
+  | { kind: 'control'; element: XmlElement };
+
+function underlined(run: XmlElement): boolean {
+  const properties = firstChild(run, 'w:rPr');
+  const line = properties ? firstChild(properties, 'w:u') : undefined;
+  return line !== undefined && line.attributes['w:val'] !== 'none';
+}
+
+const isBoxControl = (sdt: XmlElement): boolean => {
+  const properties = firstChild(sdt, 'w:sdtPr');
+  return (
+    properties !== undefined &&
+    elementsOf(properties).some(
+      (e) => localName(e.name).toLowerCase() === 'checkbox',
+    )
+  );
+};
+
+const isAnswerControl = (sdt: XmlElement): boolean => {
+  const properties = firstChild(sdt, 'w:sdtPr');
+  return (
+    properties !== undefined &&
+    elementsOf(properties).some((e) =>
+      ['date', 'dropDownList', 'comboBox', 'text', 'richText'].includes(
+        localName(e.name),
+      ),
+    )
+  );
+};
+
+/** The places to write on one line, in the order the reader counted them. */
+function spotsOf(p: XmlElement, wanted: 'blank' | 'box'): Spot[] {
+  const spots: Spot[] = [];
+  const pattern =
+    wanted === 'blank'
+      ? new RegExp(BLANK_RUN.source, 'gu')
+      : new RegExp(`[${CHECKBOX_GLYPHS}]`, 'gu');
+  const walk = (parent: XmlElement, run: XmlElement | null): void => {
+    for (const child of elementsOf(parent)) {
+      const name = localName(child.name);
+      if (name === 'sdt') {
+        if (isBoxControl(child)) {
+          if (wanted === 'box') spots.push({ kind: 'control', element: child });
+          continue;
+        }
+        if (isAnswerControl(child)) {
+          if (wanted === 'blank')
+            spots.push({ kind: 'control', element: child });
+          continue;
+        }
+        walk(child, run);
+      } else if (name === 'r') {
+        walk(child, child);
+      } else if (name === 't') {
+        const text = textOfNode(child);
+        if (
+          wanted === 'blank' &&
+          run &&
+          underlined(run) &&
+          text.trim() === '' &&
+          text.length >= 3
+        ) {
+          spots.push({ kind: 'text', node: child, from: 0, to: text.length });
+          continue;
+        }
+        for (const match of text.matchAll(pattern)) {
+          spots.push({
+            kind: 'text',
+            node: child,
+            from: match.index,
+            to: match.index + match[0].length,
+          });
+        }
+      } else if (name === 'sym' && wanted === 'box') {
+        spots.push({ kind: 'control', element: child });
+      } else if (
+        name === 'tab' &&
+        wanted === 'blank' &&
+        run &&
+        underlined(run)
+      ) {
+        spots.push({ kind: 'control', element: child });
+      } else if (name !== 'pPr' && name !== 'rPr') {
+        walk(child, run);
+      }
+    }
+  };
+  walk(p, null);
+  return spots;
+}
+
+function writeInSpot(spot: Spot, value: string): void {
+  if (spot.kind === 'text') {
+    const text = textOfNode(spot.node);
+    spot.node.children = [
+      text.slice(0, spot.from) + value + text.slice(spot.to),
+    ];
+    spot.node.attributes['xml:space'] = 'preserve';
+    return;
+  }
+  const { element } = spot;
+  if (localName(element.name) === 'sdt') {
+    const content = firstChild(element, 'w:sdtContent');
+    if (!content) return;
+    const nodes = textNodes(content);
+    if (nodes.length === 0) {
+      content.children.push(runLike(undefined, value));
+      return;
+    }
+    nodes.forEach((node, i) => (node.children = [i === 0 ? value : '']));
+    return;
+  }
+  // A symbol or an underlined tab becomes the words themselves.
+  element.name = 'w:t';
+  element.attributes = { 'xml:space': 'preserve' };
+  element.children = [value];
+}
+
+/** Right to left across a line, so an earlier place keeps its position. */
+function writeLine(
+  p: XmlElement,
+  wanted: 'blank' | 'box',
+  values: Map<number, string>,
+): void {
+  const spots = spotsOf(p, wanted);
+  for (const nth of [...values.keys()].sort((a, b) => b - a)) {
+    const spot = spots[nth];
+    if (spot) writeInSpot(spot, values.get(nth) as string);
+  }
+}
+
+function tableRows(table: XmlElement): XmlElement[] {
+  return elementsOf(table).flatMap((child) =>
+    child.name === 'w:tr'
+      ? [child]
+      : child.name === 'w:sdt'
+        ? elementsOf(child, 'w:sdtContent').flatMap((c) =>
+            elementsOf(c, 'w:tr'),
+          )
+        : [],
+  );
+}
+
+function rowCells(row: XmlElement): XmlElement[] {
+  return elementsOf(row).flatMap((child) =>
+    child.name === 'w:tc'
+      ? [child]
+      : child.name === 'w:sdt'
+        ? elementsOf(child, 'w:sdtContent').flatMap((c) =>
+            elementsOf(c, 'w:tc'),
+          )
+        : [],
+  );
+}
+
+function fillTable(
+  table: XmlElement,
+  firstRow: number,
+  rows: string[][],
+): void {
+  const found = tableRows(table);
+  const model = found[found.length - 1];
+  if (!model) return;
+  const empty = clone(model);
+  const lines = found.slice(firstRow);
+  while (lines.length < rows.length) {
+    const extra = clone(empty);
+    const last = lines[lines.length - 1] ?? model;
+    table.children.splice(table.children.indexOf(last) + 1, 0, extra);
+    lines.push(extra);
+  }
+  rows.forEach((values, r) => {
+    const cells = rowCells(lines[r]);
+    values.forEach((value, c) => {
+      if (value !== '' && cells[c]) writeInCell(cells[c], value);
+    });
+  });
+}
+
+function parentOf(root: XmlElement, wanted: XmlElement): XmlElement | null {
+  for (const element of allElements(root)) {
+    if (element.children.includes(wanted)) return element;
+  }
+  return null;
+}
+
+/** The row that holds a cell, and the table that holds the row. */
+function rowAround(
+  body: XmlElement,
+  path: PaperPath,
+): { row: XmlElement; table: XmlElement; index: number } | null {
+  for (let depth = path.length - 1; depth > 0; depth -= 1) {
+    const row = at(body, path.slice(0, depth));
+    if (row?.name !== 'w:tr') continue;
+    const table = parentOf(body, row);
+    return table ? { row, table, index: table.children.indexOf(row) } : null;
+  }
+  return null;
+}
+
+function removeWords(element: XmlElement): void {
+  for (const node of textNodes(element)) node.children = [''];
+}
+
+function reword(element: XmlElement, from: string, to: string): void {
+  const nodes = textNodes(element);
+  const text = nodes.map(textOfNode).join('');
+  // The stored label had its spaces tidied; the paper's own may be doubled.
+  const pattern = new RegExp(
+    from
+      .split(/\s+/u)
+      .map((word) => word.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'))
+      .join('\\s+'),
+    'u',
+  );
+  const match = pattern.exec(text);
+  if (!match) return;
+  const start = match.index;
+  const end = start + match[0].length;
+  let position = 0;
+  let written = false;
+  for (const node of nodes) {
+    const own = textOfNode(node);
+    const a = position;
+    const b = a + own.length;
+    position = b;
+    if (b <= start || a >= end) continue;
+    node.children = [
+      own.slice(0, Math.max(0, start - a)) +
+        (written ? '' : to) +
+        own.slice(Math.min(own.length, end - a)),
+    ];
+    node.attributes['xml:space'] = 'preserve';
+    written = true;
+  }
+}
+
+function hide(body: XmlElement, anchor: PaperAnchor): (() => void) | null {
+  if (anchor.table) {
+    const table = at(body, anchor.table.at);
+    const parent = table ? parentOf(body, table) : null;
+    if (!table || !parent) return null;
+    return () => {
+      parent.children = parent.children.filter((c) => c !== table);
+    };
+  }
+  const label = anchor.label ? at(body, anchor.label) : null;
+  const cell = anchor.cell ? at(body, anchor.cell) : null;
+  const around = anchor.label ? rowAround(body, anchor.label) : null;
+  if (around && anchor.column === undefined) {
+    const cells = rowCells(around.row);
+    return () => {
+      // Two cells to a row: the whole row leaves. Four: its two are left empty, the others stand.
+      if (cells.length <= 2) {
+        around.table.children = around.table.children.filter(
+          (c) => c !== around.row,
+        );
+      } else {
+        if (label) removeWords(label);
+        if (cell) removeWords(cell);
+      }
+    };
+  }
+  if (!label) return null;
+  return () => removeWords(label);
+}
+
+/** Every path is read first: a row added or taken away moves the ones after it. */
+export function fillPaperParts(
+  parts: Map<string, Buffer>,
+  input: PaperFill,
+): Map<string, Buffer> {
+  const document = parseXml(
+    (parts.get('word/document.xml') as Buffer).toString('utf8'),
+  );
+  const body = firstChild(document, 'w:body') as XmlElement;
+  const work: (() => void)[] = [];
+  const lines = new Map<
+    XmlElement,
+    { blank: Map<number, string>; box: Map<number, string> }
+  >();
+  const onLine = (path: PaperPath) => {
+    const p = at(body, path);
+    if (!p) return null;
+    const known = lines.get(p) ?? { blank: new Map(), box: new Map() };
+    lines.set(p, known);
+    return known;
+  };
+
+  for (const { anchor, options, value } of input.entries) {
+    if (anchor.boxes) {
+      const chosen = Array.isArray(value) ? value : [value];
+      anchor.boxes.forEach((box, i) => {
+        const ticked =
+          anchor.boxes?.length === 1 && options.length <= 1
+            ? chosen[0] === 'true'
+            : chosen.includes(options[i]);
+        if (ticked) onLine(box.at)?.box.set(box.nth, TICKED);
+      });
+      continue;
+    }
+    const text = Array.isArray(value) ? value.join('، ') : value;
+    if (text === '') continue;
+    if (anchor.cell) {
+      const cell = at(body, anchor.cell);
+      if (cell) work.push(() => writeInCell(cell, text));
+    } else if (anchor.blank) {
+      onLine(anchor.blank.at)?.blank.set(anchor.blank.nth, ` ${text} `);
+    }
+  }
+  for (const [p, values] of lines) {
+    work.push(() => {
+      writeLine(p, 'box', values.box);
+      writeLine(p, 'blank', values.blank);
+    });
+  }
+  for (const { anchor, rows } of input.tables ?? []) {
+    const table = anchor.table ? at(body, anchor.table.at) : null;
+    const firstRow = anchor.table?.firstRow ?? 1;
+    if (table) work.push(() => fillTable(table, firstRow, rows));
+  }
+  for (const { anchor, from, to } of input.reworded ?? []) {
+    const label = anchor.label ? at(body, anchor.label) : null;
+    if (label) work.push(() => reword(label, from, to));
+  }
+  const inserted = new Map<XmlElement, XmlElement>();
+  for (const { after, label, value } of input.added ?? []) {
+    const path = after?.label ?? after?.cell ?? after?.table?.at;
+    const around = path ? rowAround(body, path) : null;
+    if (
+      around &&
+      rowCells(around.row).length === 2 &&
+      after?.column === undefined
+    ) {
+      const row = clone(around.row);
+      work.push(() => {
+        const [name, place] = rowCells(row);
+        writeInCell(name, `${label}:`);
+        writeInCell(place, value);
+        const last = inserted.get(around.row) ?? around.row;
+        around.table.children.splice(
+          around.table.children.indexOf(last) + 1,
+          0,
+          row,
+        );
+        inserted.set(around.row, row);
+      });
+      continue;
+    }
+    const block = path ? at(body, path.slice(0, 1)) : null;
+    work.push(() => {
+      const table = answersTable([[label, value]]);
+      if (!block) {
+        appendToBody(body, [table]);
+        return;
+      }
+      const last = inserted.get(block) ?? block;
+      body.children.splice(body.children.indexOf(last) + 1, 0, table);
+      inserted.set(block, table);
+    });
+  }
+  for (const anchor of input.hidden ?? []) {
+    const act = hide(body, anchor);
+    if (act) work.push(act);
+  }
+  for (const act of work) act();
+
+  const out = new Map(parts);
+  out.set('word/document.xml', Buffer.from(serializeXml(document), 'utf8'));
+  if (input.letterhead && input.letterhead.length > 0) {
+    for (const [name, bytes] of parts) {
+      if (!/^word\/(header\d*|document)\.xml$/.test(name)) continue;
+      const root =
+        name === 'word/document.xml'
+          ? document
+          : parseXml(bytes.toString('utf8'));
+      if (putLetterhead(root, input.letterhead))
+        out.set(name, Buffer.from(serializeXml(root), 'utf8'));
+    }
+  }
+  return out;
+}
+
+function putLetterhead(root: XmlElement, lines: readonly string[]): boolean {
+  for (const p of allElements(root).filter((e) => e.name === 'w:p')) {
+    const nodes = textNodes(p);
+    if (!LETTERHEAD_PLACE.test(nodes.map(textOfNode).join('').trim())) continue;
+    const model = childElements(p, 'r')[0];
+    p.children = [
+      ...p.children.filter((c) => typeof c !== 'string' && c.name === 'w:pPr'),
+      runLike(model, lines.join('\n')),
+    ];
+    return true;
+  }
+  return false;
+}
+
+export function fillPaper(file: Buffer, input: PaperFill): Buffer {
+  return writeZip(fillPaperParts(inspectWordForm(file), input));
+}

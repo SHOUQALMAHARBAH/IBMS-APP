@@ -348,7 +348,7 @@ export interface WordFormProposal {
  */
 export const WORD_FORM_MAX_PROPOSED_FIELDS = 300;
 
-type Token =
+export type Token =
   | { kind: 'text'; value: string }
   | { kind: 'blank' }
   | { kind: 'checkbox' }
@@ -436,7 +436,7 @@ function controlOf(sdt: XmlElement): Token | null {
   return null;
 }
 
-interface Tally {
+export interface Tally {
   pictures: number;
   textBoxes: number;
 }
@@ -508,7 +508,11 @@ function readRun(run: XmlElement, tokens: Token[], tally: Tally): void {
   }
 }
 
-function readInline(parent: XmlElement, tokens: Token[], tally: Tally): void {
+export function readInline(
+  parent: XmlElement,
+  tokens: Token[],
+  tally: Tally,
+): void {
   for (const child of elementsOf(parent)) {
     switch (child.name) {
       case 'w:r':
@@ -536,7 +540,7 @@ function readInline(parent: XmlElement, tokens: Token[], tally: Tally): void {
   }
 }
 
-function tidy(text: string): string {
+export function tidy(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 

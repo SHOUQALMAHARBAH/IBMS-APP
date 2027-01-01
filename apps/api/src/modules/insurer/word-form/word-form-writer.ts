@@ -140,11 +140,11 @@ function descendants(parent: XmlElement, wanted: string): XmlElement[] {
   return found;
 }
 
-function textNodes(parent: XmlElement): XmlElement[] {
+export function textNodes(parent: XmlElement): XmlElement[] {
   return descendants(parent, 't');
 }
 
-function textOfNode(node: XmlElement): string {
+export function textOfNode(node: XmlElement): string {
   return node.children
     .filter((c): c is string => typeof c === 'string')
     .join('');
@@ -173,7 +173,7 @@ function run(value: string): XmlElement {
   };
 }
 
-function paragraph(value: string, rightToLeft = true): XmlElement {
+export function paragraph(value: string, rightToLeft = true): XmlElement {
   const properties: XmlElement = {
     name: 'w:pPr',
     attributes: {},
@@ -184,7 +184,10 @@ function paragraph(value: string, rightToLeft = true): XmlElement {
   return { name: 'w:p', attributes: {}, children: [properties, run(value)] };
 }
 
-function childElements(parent: XmlElement, wanted: string): XmlElement[] {
+export function childElements(
+  parent: XmlElement,
+  wanted: string,
+): XmlElement[] {
   return parent.children.filter(
     (c): c is XmlElement =>
       typeof c !== 'string' && localName(c.name) === wanted,
@@ -401,7 +404,7 @@ function cell(value: string): XmlElement {
   return { name: 'w:tc', attributes: {}, children: [paragraph(value)] };
 }
 
-function answersTable(rows: readonly [string, string][]): XmlElement {
+export function answersTable(rows: readonly [string, string][]): XmlElement {
   const border = (name: string): XmlElement => ({
     name,
     attributes: {
@@ -449,7 +452,7 @@ function answersTable(rows: readonly [string, string][]): XmlElement {
   };
 }
 
-function appendToBody(body: XmlElement, blocks: XmlElement[]): void {
+export function appendToBody(body: XmlElement, blocks: XmlElement[]): void {
   // The section properties, when present, must stay the body's last child.
   const last = body.children[body.children.length - 1];
   const hasSection =
