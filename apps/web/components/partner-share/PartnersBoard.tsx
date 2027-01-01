@@ -30,8 +30,11 @@ import { Ltr } from '../ui/Ltr';
 function PartnerFigures({
   label,
   figures,
+  ofAll = false,
 }: {
   label: string;
+  /** Of every partner together, and not of one. */
+  ofAll?: boolean;
   figures: Pick<PartnerBalance, 'owed' | 'paid' | 'left' | 'toGiveBack'>;
 }) {
   const { t, language } = useLanguage();
@@ -44,12 +47,20 @@ function PartnerFigures({
       </span>
       <MoneyFacts
         facts={[
-          { term: t('m13sOwed'), value: money(figures.owed), key: 'owed' },
-          { term: t('m13sPaid'), value: money(figures.paid), key: 'paid' },
+          {
+            term: t(ofAll ? 'm13sOwedToAll' : 'm13sOwed'),
+            value: money(figures.owed),
+            key: 'owed',
+          },
+          {
+            term: t(ofAll ? 'm13sPaidToAll' : 'm13sPaid'),
+            value: money(figures.paid),
+            key: 'paid',
+          },
           Number(figures.toGiveBack) === 0
             ? null
             : {
-                term: t('m13sGiveBackOwed'),
+                term: t(ofAll ? 'm13sGiveBackOfAll' : 'm13sGiveBackOwed'),
                 value: <strong>{money(figures.toGiveBack)}</strong>,
                 key: 'give-back',
               },
@@ -96,6 +107,7 @@ export function PartnersBoard({ series }: { series: NumberSeries }) {
             التاريخ: formatDate(data.asOf, language),
           })}`}
           figures={data.totals}
+          ofAll
         />
       </section>
       <div style={cfGridStyle}>

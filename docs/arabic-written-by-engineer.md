@@ -11825,6 +11825,9 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `m13sPaid` | دُفع له |
 | `m13sLeft` | الباقي له |
 | `m13sLeftToAll` | الباقي للوسطاء الشركاء |
+| `m13sOwedToAll` | حصصهم من العمولة المقبوضة |
+| `m13sPaidToAll` | دُفع لهم |
+| `m13sGiveBackOfAll` | يعيدونه للمكتب |
 | `m13sGiveBackOwed` | يعيده للمكتب |
 | `m13sReceived` | العمولة المقبوضة قبل الضريبة |
 | `m13sOfficeShare` | حصة المكتب منها |
