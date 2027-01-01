@@ -1111,6 +1111,31 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /papers',
       ],
     },
+    // MODULE 13 part 2 — another broker's share of a commission.
+    'partner-share.read': {
+      screen: '/partner-shares',
+      routes: [
+        'GET /partner-shares',
+        'GET /partner-shares/partners/:partnerId',
+        'GET /partner-shares/partners/:partnerId/file',
+        'GET /partner-shares/payments/:paymentId/invoice/file',
+        'GET /partner-shares/policies/:policyId',
+      ],
+    },
+    'partner-share.pay': {
+      screen: '/partner-shares',
+      routes: [
+        'GET /partner-shares',
+        'GET /partner-shares/partners/:partnerId',
+        'GET /partner-shares/partners/:partnerId/file',
+        'GET /partner-shares/payments/:paymentId/invoice/file',
+        'GET /partner-shares/policies/:policyId',
+        'POST /partner-shares/partners/:partnerId/given-back',
+        'POST /partner-shares/partners/:partnerId/payments',
+        'POST /partner-shares/payments/:paymentId/invoice',
+        'PUT /partner-shares/partners/:partnerId/tax-number',
+      ],
+    },
     'voucher.cancel.request': {
       screen: '/trust-account',
       routes: [

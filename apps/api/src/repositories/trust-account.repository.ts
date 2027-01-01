@@ -47,10 +47,12 @@ const CHEQUE_CAME_BACK = [
   'REMITTANCE_RETURNED',
   'REFUND_RETURNED',
   'CLAIM_MONEY_OUT_RETURNED',
+  'PARTNER_SHARE_PAID_RETURNED',
 ] as const;
 
 export const VOUCHER_INCLUDE = {
   customer: { select: { id: true, legalName: true } },
+  partner: { select: { id: true, name: true } },
   insurer: { select: INSURER_IDENTITY_SELECT },
   recordedBy: { select: { fullName: true } },
   cancellations: {
@@ -572,6 +574,8 @@ export class TrustAccountRepository {
         occurredOn: { lte: until },
         AND: [
           { OR: [{ trustAccountId }, { trustAccountId: null }] },
+          // A partner's share is paid from the office's own account, whose statements are not these.
+          { purpose: { not: 'PARTNER_SHARE' } },
           {
             OR: [
               { statementMatches: { none: {} } },

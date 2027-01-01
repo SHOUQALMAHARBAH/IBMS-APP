@@ -2031,6 +2031,22 @@ const complianceRisk: PermissionSeed[] = [
     roles: [FINANCE, MANAGER],
   },
   {
+    code: "partner-share.read",
+    module: "finance",
+    description:
+      "See what the office owes each broker it shares a commission with: his share of every commission received, what was paid to him and what is left, and download his statement.",
+    introducedAt: "2027-01-07",
+    roles: [FINANCE, MANAGER],
+  },
+  {
+    code: "partner-share.pay",
+    module: "finance",
+    description:
+      "Record a payment to a partner broker of his share of the commission, or what he gave back of it, on a numbered voucher, with the invoice he issued for it.",
+    introducedAt: "2027-01-07",
+    roles: [FINANCE],
+  },
+  {
     code: "voucher.cancel.request",
     module: "finance",
     description:

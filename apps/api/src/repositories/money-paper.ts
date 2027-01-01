@@ -64,6 +64,7 @@ export interface VoucherInput {
   totalAmount: Prisma.Decimal;
   customerId?: string | null;
   insurerId?: string | null;
+  partnerId?: string | null;
   trustAccountId: string | null;
   otherPurposeReason?: string | null;
   recordedByUserId: string;
@@ -89,6 +90,7 @@ export function writeVoucher(
       totalAmount: input.totalAmount,
       customerId: input.customerId ?? null,
       insurerId: input.insurerId ?? null,
+      partnerId: input.partnerId ?? null,
       trustAccountId: input.trustAccountId,
       otherPurposeReason: input.otherPurposeReason ?? null,
       recordedByUserId: input.recordedByUserId,
@@ -96,11 +98,23 @@ export function writeVoucher(
   });
 }
 
-/** The two sides of a movement through the trust account, and whose money it is while it stands there.
+/** MODULE 13 part 2 — a partner's share is the office's own money: no side of it is the trust account. */
+const TO_A_PARTNER = {
+  fromSide: 'OFFICE',
+  toSide: 'PARTNER',
+  heldFor: null,
+} as const;
+const FROM_A_PARTNER = {
+  fromSide: 'PARTNER',
+  toSide: 'OFFICE',
+  heldFor: null,
+} as const;
+
+/** The two sides of a movement, and whose money it is while it stands in the trust account.
  * The database checks the same pairs (`MoneyMovement_sides_of_its_kind`). */
-const THROUGH_TRUST: Record<
+const SIDES_OF: Record<
   MoneyMovementKind,
-  { fromSide: MoneySide; toSide: MoneySide; heldFor: MoneyHolder }
+  { fromSide: MoneySide; toSide: MoneySide; heldFor: MoneyHolder | null }
 > = {
   RECEIPT: {
     fromSide: 'CUSTOMER',
@@ -194,9 +208,13 @@ const THROUGH_TRUST: Record<
     toSide: 'INSURER',
     heldFor: 'CUSTOMER',
   },
+  PARTNER_SHARE_PAID: TO_A_PARTNER,
+  PARTNER_SHARE_PAID_RETURNED: FROM_A_PARTNER,
+  PARTNER_SHARE_GIVEN_BACK: FROM_A_PARTNER,
+  PARTNER_SHARE_GIVEN_BACK_CANCELLED: TO_A_PARTNER,
 };
 
-/** One movement in dinars through the trust account, on its paper. Its day and its account are the
+/** One movement in dinars, on its paper. Its day and its account are the
  * paper's own. */
 export function writeMovement(
   tx: MoneyTx,
@@ -212,6 +230,7 @@ export function writeMovement(
     remittanceId?: string | null;
     refundId?: string | null;
     claimId?: string | null;
+    partnerId?: string | null;
     /** Another day than the paper's: the money of a returned cheque comes back on its own day. */
     occurredAt?: Date;
     /** The movement it takes back: the money goes the other way, in the same currency at the same rate. */
@@ -223,7 +242,7 @@ export function writeMovement(
   return tx.moneyMovement.create({
     data: {
       kind,
-      ...THROUGH_TRUST[kind],
+      ...SIDES_OF[kind],
       amount,
       currency: MONEY_CURRENCY,
       amountInJod: amount,
@@ -248,6 +267,7 @@ export function writeMovement(
             instalmentId: opposes.instalmentId,
             refundId: opposes.refundId,
             claimId: opposes.claimId,
+            partnerId: opposes.partnerId,
           }
         : {}),
       ...rest,
@@ -297,6 +317,7 @@ export async function findWrittenCheque(
     amount: Prisma.Decimal;
     customerId?: string;
     insurerId?: string;
+    partnerId?: string;
   },
 ): Promise<Cheque | null> {
   if (!input.chequeNumber) return null;
@@ -309,6 +330,7 @@ export async function findWrittenCheque(
       amount: input.amount,
       customerId: input.customerId,
       insurerId: input.insurerId,
+      partnerId: input.partnerId,
     },
     orderBy: { createdAt: 'asc' },
   });

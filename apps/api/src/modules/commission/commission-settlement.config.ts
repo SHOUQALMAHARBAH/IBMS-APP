@@ -29,10 +29,14 @@ export interface SettledLine {
   occurredOn: Date;
   number: number;
 }
-export interface SettlementMoney {
+export interface MoneyThatCame {
+  amount: Money;
+  receivedOn: Date;
+}
+export interface SettlementMoney<R extends MoneyThatCame = MoneyThatCame> {
   setOffAmount: Money;
   closed: boolean;
-  receipts: readonly { amount: Money; receivedOn: Date }[];
+  receipts: readonly R[];
 }
 export interface LineStanding {
   /** Of its commission and tax together. */
@@ -42,6 +46,10 @@ export interface LineStanding {
   /** The day the last of it came, once it all has. */
   completedOn: Date | null;
 }
+/** The same, with each piece it came in: of which payment, or null for what was set against it. */
+export interface LineInParts<R extends MoneyThatCame> extends LineStanding {
+  parts: { amount: Money; from: R | null }[];
+}
 
 export const grossOf = (l: { amount: Money; taxAmount: Money }): Money =>
   addMoney(l.amount, l.taxAmount);
@@ -50,11 +58,11 @@ export const grossOf = (l: { amount: Money; taxAmount: Money }): Money =>
  * What came of each line of one settlement: the oldest first. What was taken back in the same settlement and
  * the premiums set against it count before the money, because the insurer pays only what is left.
  */
-export function standingOfLines(
+export function standingOfLines<R extends MoneyThatCame>(
   lines: readonly SettledLine[],
-  money: SettlementMoney,
-): Map<string, LineStanding> {
-  const out = new Map<string, LineStanding>();
+  money: SettlementMoney<R>,
+): Map<string, LineInParts<R>> {
+  const out = new Map<string, LineInParts<R>>();
   const owed = [...lines].sort(
     (a, b) =>
       a.occurredOn.getTime() - b.occurredOn.getTime() || a.number - b.number,
@@ -62,33 +70,39 @@ export function standingOfLines(
   const credits = sumMoney(
     owed.filter((l) => isBelow(grossOf(l), '0')).map((l) => grossOf(l).neg()),
   );
-  const pots: { left: Money; on: Date | null }[] = [
-    { left: addMoney(credits, money.setOffAmount), on: null },
+  const pots: { left: Money; from: R | null }[] = [
+    { left: addMoney(credits, money.setOffAmount), from: null },
     ...[...money.receipts]
       .sort((a, b) => a.receivedOn.getTime() - b.receivedOn.getTime())
-      .map((r) => ({ left: r.amount, on: r.receivedOn })),
+      .map((r) => ({ left: r.amount, from: r })),
   ];
   for (const line of owed) {
     const gross = grossOf(line);
     if (!isAbove(gross, '0')) {
-      out.set(line.id, { received: gross, closed: zero(), completedOn: null });
+      out.set(line.id, {
+        received: gross,
+        closed: zero(),
+        completedOn: null,
+        parts: [],
+      });
       continue;
     }
     let missing = gross;
-    let on: Date | null = null;
+    const parts: { amount: Money; from: R | null }[] = [];
     for (const pot of pots) {
       if (!isAbove(missing, '0')) break;
       const taken = smaller(pot.left, missing);
       if (!isAbove(taken, '0')) continue;
       pot.left = subtractMoney(pot.left, taken);
       missing = subtractMoney(missing, taken);
-      on = pot.on;
+      parts.push({ amount: taken, from: pot.from });
     }
     const complete = !isAbove(missing, '0');
     out.set(line.id, {
       received: subtractMoney(gross, missing),
       closed: money.closed && !complete ? missing : zero(),
-      completedOn: complete ? on : null,
+      completedOn: complete ? (parts.at(-1)?.from?.receivedOn ?? null) : null,
+      parts,
     });
   }
   return out;

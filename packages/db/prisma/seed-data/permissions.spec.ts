@@ -342,6 +342,8 @@ describe("permission grid — every code is independent and traceable", () => {
       "office-vacancy.manage", // MODULE 16
       "office-vacancy.read", // MODULE 16
       "opening-balance.record", // MODULE 7
+      "partner-share.pay", // MODULE 13 part 2
+      "partner-share.read", // MODULE 13 part 2
       "privacy-notice.notify",
       "provider.legal-value.declare",
       "provider.organization.deactivate",

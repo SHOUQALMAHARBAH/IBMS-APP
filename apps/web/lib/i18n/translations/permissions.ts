@@ -394,6 +394,10 @@ export const PERMISSIONS = {
       'يسجّل حاملُها شيكاً استلمه المكتب أو كتبه، وكلّ خطوة عليه: إيداعه وتحصيله وإعادته، أو تسليمه وصرفه.',
     'perm:claim-money.record':
       'يسجّل حاملُها طريق مال المطالبة: من شركة التأمين إلى العميل مباشرة، أو عبر المكتب مع يوم استلامه ويوم تسليمه للعميل.',
+    'perm:partner-share.read':
+      'الاطلاع على ما يستحقه كل وسيط شريك من العمولة المقبوضة، وما دُفع له وما بقي، وتنزيل كشفه.',
+    'perm:partner-share.pay':
+      'تسجيل دفع حصة وسيط شريك من العمولة بسند صرف مرقّم، وتسجيل الفاتورة التي أصدرها، وما أعاده للمكتب.',
     'perm:voucher.cancel.request':
       'يطلب حاملُها إلغاء سند بسبب مكتوب، ويوافق عليه شخص آخر أو يرفضه. ويبقى السند ورقمه في السجلّ.',
     'perm:voucher.cancel.approve':
@@ -1064,6 +1068,10 @@ export const PERMISSIONS = {
       'Record a cheque received or written, and every step of it: deposited, collected, returned, handed over, cashed.',
     'perm:claim-money.record':
       'Record which way the money of a claim went: from the insurer to the customer directly, or through the office, with the day it was received and the day it was handed over.',
+    'perm:partner-share.read':
+      'See what the office owes each broker it shares a commission with: his share of every commission received, what was paid to him and what is left, and download his statement.',
+    'perm:partner-share.pay':
+      'Record a payment to a partner broker of his share of the commission, or what he gave back of it, on a numbered voucher, with the invoice he issued for it.',
     'perm:voucher.cancel.request':
       'Ask for a receipt or payment voucher to be cancelled, with a written reason. Another person answers, and the voucher keeps its number.',
     'perm:voucher.cancel.approve':

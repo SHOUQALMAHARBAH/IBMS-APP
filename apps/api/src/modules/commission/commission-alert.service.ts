@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { CommissionSettlementRepository } from '../../repositories/commission-settlement.repository';
+import { PartnerShareRepository } from '../../repositories/partner-share.repository';
 import type { CommissionAlertKind } from './commission-alert.config';
 import { CommissionSettlementService } from './commission-settlement.service';
 import { CommissionStatementService } from './commission-statement.service';
@@ -11,6 +12,7 @@ export class CommissionAlertService {
     private readonly repo: CommissionSettlementRepository,
     private readonly statements: CommissionStatementService,
     private readonly settlements: CommissionSettlementService,
+    private readonly partners: PartnerShareRepository,
   ) {}
 
   async count(kind: CommissionAlertKind): Promise<number> {
@@ -33,6 +35,10 @@ export class CommissionAlertService {
         return (await this.settlements.counts('LIFE')).creditNote;
       case 'commission_rate_missing':
         return (await this.repo.awaitingRate({ skip: 0, take: 1 })).total;
+      case 'partner_share_owed':
+        return this.partners.waiting('GENERAL');
+      case 'partner_share_owed_life':
+        return this.partners.waiting('LIFE');
     }
   }
 }

@@ -175,6 +175,7 @@ export class ChequeService {
         holderName: dto.holderName,
         customerId: parties.customerId,
         insurerId: parties.insurerId,
+        partnerId: parties.partnerId,
         instalmentId: incoming ? (dto.instalmentId ?? null) : null,
         paperId: dto.paperId ?? null,
         recordedByUserId: actor.id,
@@ -218,6 +219,7 @@ export class ChequeService {
         dueDate: dto.dueDate,
         instalmentId: cheque.instalmentId,
         insurerId: cheque.insurerId,
+        partnerId: cheque.partnerId,
       },
     });
     return this.get(cheque.id);
@@ -401,26 +403,34 @@ export class ChequeService {
     return {
       customerId: n.invoice.customerId,
       insurerId: null,
+      partnerId: null,
       policyId: n.invoice.policyId,
     };
   }
 
   private async payeeOf(dto: RecordChequeDto) {
-    if ((dto.insurerId === undefined) === (dto.customerId === undefined)) {
+    const { insurerId, customerId, partnerId } = dto;
+    if (
+      [insurerId, customerId, partnerId].filter((x) => x !== undefined)
+        .length !== 1
+    ) {
       throw new UnprocessableEntityException(
         refusal(
           'CHEQUE_NAMES_ONE_PAYEE',
-          'A written cheque is for one insurer or one customer.',
+          'A written cheque is for one insurer, one customer or one partner broker.',
         ),
       );
     }
-    const found = dto.insurerId
-      ? await this.insurers.findById(dto.insurerId)
-      : await this.customers.findById(dto.customerId ?? '');
+    const found = insurerId
+      ? await this.insurers.findById(insurerId)
+      : partnerId
+        ? await this.repo.partner(partnerId)
+        : await this.customers.findById(customerId ?? '');
     if (!found) throw new NotFoundException('Payee not found.');
     return {
-      customerId: dto.customerId ?? null,
-      insurerId: dto.insurerId ?? null,
+      customerId: customerId ?? null,
+      insurerId: insurerId ?? null,
+      partnerId: partnerId ?? null,
       policyId: null,
     };
   }
@@ -467,6 +477,7 @@ function view(row: ChequeRow, today: Date, soonDays: number) {
     customerName: row.customer?.legalName ?? null,
     insurerName: insurer?.name ?? null,
     insurerNameAr: insurer?.nameAr ?? null,
+    partnerName: row.partner?.name ?? null,
     invoiceId: invoice?.id ?? null,
     invoiceNumber: invoice ? invoiceNumberOf(invoice) : null,
     policyNumber: invoice?.policy?.policyNumber ?? null,

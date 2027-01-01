@@ -501,6 +501,7 @@ describe('decision 131 — what the notification says a code controls', () => {
       ['job-titles', ['staff', 'job-title.controller.ts']],
       ['employees', ['staff', 'employee-fitness.controller.ts']],
       ['employees', ['staff', 'employee-leaving.controller.ts']],
+      ['partner-shares', ['commission', 'partner-share.controller.ts']],
       ['employees', ['supporting-operations', 'employee.controller.ts']],
       [
         'office-staff,office-vacancies',

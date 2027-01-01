@@ -562,6 +562,9 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
     'يحدّد وسائل الدفع وأنواع الأقساط التي لا يستلمها المكتب',
   'cheque.record': 'يسجّل الشيكات وخطواتها',
   'claim-money.record': 'يسجّل كيف ذهب مال المطالبة',
+  // MODULE 13 part 2 (2027-01-07) — register §٧٧.
+  'partner-share.read': 'يطّلع على حصص الوسطاء الشركاء من العمولة وينزّل كشوفها',
+  'partner-share.pay': 'يسجّل دفع حصة وسيط شريك',
   'voucher.cancel.request': 'يطلب إلغاء سند قبض أو صرف',
   'voucher.cancel.approve': 'يوافق على إلغاء سند قبض أو صرف',
   'ledger.read': 'يطّلع على الدفتر المحاسبي وقوائمه',

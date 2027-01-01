@@ -487,6 +487,8 @@ export class NotificationService {
       case 'commission_credit_note_owed':
       case 'commission_credit_note_owed_life':
       case 'commission_rate_missing':
+      case 'partner_share_owed':
+      case 'partner_share_owed_life':
         return this.commission.count(kind);
       default:
         return Promise.resolve(0);

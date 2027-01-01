@@ -12,5 +12,7 @@ export const COMMISSION_ALERT_KINDS = [
   'commission_credit_note_owed',
   'commission_credit_note_owed_life',
   'commission_rate_missing',
+  'partner_share_owed',
+  'partner_share_owed_life',
 ] as const;
 export type CommissionAlertKind = (typeof COMMISSION_ALERT_KINDS)[number];

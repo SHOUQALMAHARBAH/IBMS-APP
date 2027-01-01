@@ -141,6 +141,22 @@ describe('the year of a number is the year of the office’s own day', () => {
     expect(registerYear(new Date(`${AFTER.replace(' ', 'T')}Z`))).toBe(2032);
   });
 
+  it('an entry of the ledger, whose year is that of its own day — and its day is the office’s', async () => {
+    const [day] = await rawPrisma.$queryRawUnsafe<
+      { before: string; after: string }[]
+    >(
+      `SELECT ledger_jordan_day('${BEFORE}'::timestamp)::text AS before, ledger_jordan_day('${AFTER}'::timestamp)::text AS after`,
+    );
+    expect(day).toEqual({ before: '2031-12-31', after: '2032-01-01' });
+    const [entry] = await rawPrisma.$queryRaw<
+      { type: string; reads: boolean }[]
+    >`
+      SELECT (SELECT data_type FROM information_schema.columns WHERE table_name = 'JournalEntry' AND column_name = 'entryDate') AS type,
+             p.prosrc LIKE '%extract(year FROM NEW."entryDate")%' AS reads
+        FROM pg_proc p WHERE p.proname = 'journal_entry_is_sound'`;
+    expect(entry).toEqual({ type: 'date', reads: true });
+  });
+
   it('⛔ and no other number of the database reads a year: a new one is added above', async () => {
     const found = await rawPrisma.$queryRaw<{ name: string }[]>`
       SELECT DISTINCT p.proname AS name
@@ -150,12 +166,14 @@ describe('the year of a number is the year of the office’s own day', () => {
       'RFQ_assign_request_number',
       'commission_takes_its_number',
       'invoice_takes_its_number',
+      'journal_entry_is_sound',
       'voucher_takes_its_number',
     ]);
     const universal = await rawPrisma.$queryRaw<{ name: string }[]>`
       SELECT p.proname AS name FROM pg_proc p JOIN pg_namespace s ON s.oid = p.pronamespace
        WHERE s.nspname = 'public' AND p.prosrc ~* 'extract\\s*\\(\\s*year'
-         AND p.prosrc !~ 'Asia/Amman'`;
-    expect(universal).toEqual([]);
+         AND p.prosrc !~ 'Asia/Amman' ORDER BY 1`;
+    // The one of the ledger reads the year of a calendar day, which is no moment: the test above names it.
+    expect(universal).toEqual([{ name: 'journal_entry_is_sound' }]);
   });
 });

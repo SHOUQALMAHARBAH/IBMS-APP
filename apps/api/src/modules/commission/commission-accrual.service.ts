@@ -6,6 +6,7 @@ import {
 } from '../../repositories/commission-accrual.repository';
 import { formatMoney } from '../../common/money.util';
 import { AuditService } from '../audit/audit.service';
+import { PartnerShareService } from './partner-share.service';
 
 const SWEEP_PAGE = 200;
 
@@ -22,6 +23,7 @@ export class CommissionAccrualService {
 
   constructor(
     private readonly accrual: CommissionAccrualRepository,
+    private readonly shares: PartnerShareService,
     private readonly audit: AuditService,
   ) {}
 
@@ -48,6 +50,8 @@ export class CommissionAccrualService {
       open: options.open ?? false,
     });
     if (done.outcome === 'counted') await this.record(done, byUserId);
+    // MODULE 13 part 2 — another broker's part of what was received follows it. ⛔ It changes nothing of it.
+    await this.shares.bringQuietly(policyId, byUserId);
     return done;
   }
 
@@ -59,6 +63,7 @@ export class CommissionAccrualService {
       reissued: true,
     });
     if (done.outcome === 'counted') await this.record(done, byUserId);
+    await this.shares.bringQuietly(policyId, byUserId);
   }
 
   /** The same, after an act that is saved already: it never fails the act. The nightly run makes it good. */

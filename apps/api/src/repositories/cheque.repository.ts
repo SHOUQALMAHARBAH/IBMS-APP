@@ -51,6 +51,7 @@ function coveredOf(n: {
 
 const CHEQUE_INCLUDE = {
   customer: { select: { id: true, legalName: true } },
+  partner: { select: { id: true, name: true } },
   insurer: { select: INSURER_IDENTITY_SELECT },
   recordedBy: { select: { fullName: true } },
   voucher: { select: { book: true, year: true, number: true } },
@@ -86,6 +87,13 @@ export type ChequeRow = Prisma.ChequeGetPayload<{
 export class ChequeRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  partner(id: string) {
+    return this.prisma.client.partnerBroker.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+  }
+
   find(id: string): Promise<ChequeRow | null> {
     return this.prisma.client.cheque.findUnique({
       where: { id },
@@ -118,6 +126,7 @@ export class ChequeRepository {
               { bankName: contains },
               { holderName: contains },
               { customer: { legalName: contains } },
+              { partner: { is: { name: contains } } },
             ],
           }
         : {}),
@@ -248,6 +257,7 @@ export class ChequeRepository {
     holderName: string;
     customerId: string | null;
     insurerId: string | null;
+    partnerId: string | null;
     instalmentId: string | null;
     paperId: string | null;
     recordedByUserId: string;

@@ -14,6 +14,7 @@ export const AUDIT_ENTITY_WORDS: ReadonlySet<string> = new Set([
   'ClaimsAnalytics',
   'ClaimsDashboard',
   'CommissionStatement',
+  'PartnerShareStatement',
   'ComplianceDashboard',
   'CustomerFile',
   'CustomerMedicalReport',

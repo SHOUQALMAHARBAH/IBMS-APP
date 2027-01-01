@@ -30,6 +30,7 @@ import { OPEN_RENEWAL_STATUSES } from '../renewal/renewal.config';
 import { RenewalService } from '../renewal/renewal.service';
 import { LicenseGateService } from '../compliance-risk/license-gate.service';
 import { LegalValueService } from '../compliance-risk/legal-value.service';
+import { calendarDay } from '../finance/money-day';
 import {
   BrokerRelationsRepository,
   PaperGoneError,
@@ -53,8 +54,10 @@ import {
   WRITTEN_REASON_MIN,
   customerOwnerScope,
   daysBetween,
+  isIssued,
   isoDay,
   relationshipEnd,
+  splitIsWhole,
   startOfDay,
   windDownServiceEnd,
 } from './broker-relations.config';
@@ -963,7 +966,18 @@ export class BrokerRelationsService {
       conditions,
       conditionsMet: Object.values(conditions).filter((c) => c.met).length,
       duties: row.duties,
-      /** Stored only. Nothing computes from these until part 2 of the module. */
+      partner: { id: row.partner.id, name: row.partner.name },
+      signedOn: dayOrNull(row.signedOn),
+      /** The policies whose received commission it splits, and since when it governs each. */
+      policies: row.splits.map((s) => ({
+        splitId: s.id,
+        id: s.policy.id,
+        policyNumber: s.policy.policyNumber,
+        issued: isIssued(s.policy),
+        governsFrom: dayOrNull(s.governsFrom),
+      })),
+      /** A policy is issued under it: its split, its partner, its paper and its day do not change any more. */
+      splitIsFixed: row.splits.some((s) => isIssued(s.policy)),
       ourSharePercent: row.ourSharePercent?.toString() ?? null,
       otherSharePercent: row.otherSharePercent?.toString() ?? null,
       recordedByName: names.get(row.recordedByUserId) ?? null,
@@ -983,12 +997,76 @@ export class BrokerRelationsService {
     }
   }
 
+  /** Item 4 of part 2 — a split is two percentages that come to a hundred, or is not recorded yet. */
   private checkSplit(ours: string | null, theirs: string | null): void {
-    if (Number(ours ?? 0) + Number(theirs ?? 0) > 100) {
+    if (ours === null && theirs === null) return;
+    if (!splitIsWhole(ours, theirs)) {
       throw new UnprocessableEntityException(
         refusal(
-          'CO_BROKERAGE_SPLIT_OVER_WHOLE',
-          'The two shares together are more than one hundred percent.',
+          'CO_BROKERAGE_SPLIT_NOT_WHOLE',
+          'The two shares are both above zero and come to exactly one hundred percent.',
+        ),
+      );
+    }
+  }
+
+  private signedDay(day: string | null | undefined): Date | null | undefined {
+    if (day === null || day === undefined) return day;
+    const signedOn = calendarDay(day);
+    if (signedOn > todayInJordan()) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CO_BROKERAGE_SIGNED_DAY_STILL_TO_COME',
+          'An agreement is recorded once it has been signed.',
+        ),
+      );
+    }
+    return signedOn;
+  }
+
+  /**
+   * Item 4 of part 2 — once a policy is issued under an agreement, its split changes only by a new signed one.
+   * Before that it may be put right, and still has to be a signed split that comes to a hundred.
+   */
+  private checkTiedSplit(
+    row: CoBrokerageRow,
+    next: {
+      ourSharePercent: string | null;
+      otherSharePercent: string | null;
+      otherBrokerLicenseNumber: string | null;
+      signedOn: Date | null;
+    },
+    newPaper: boolean,
+  ): void {
+    if (row.splits.length === 0) return;
+    const same = (a: string | null, b: { toString(): string } | null) =>
+      a === null || b === null ? a === b : Number(a) === Number(b.toString());
+    const changes =
+      newPaper ||
+      !same(next.ourSharePercent, row.ourSharePercent) ||
+      !same(next.otherSharePercent, row.otherSharePercent) ||
+      next.signedOn?.getTime() !== row.signedOn?.getTime() ||
+      // A number added where there was none names the same broker.
+      (row.otherBrokerLicenseNumber !== null &&
+        next.otherBrokerLicenseNumber !== null &&
+        next.otherBrokerLicenseNumber !== row.otherBrokerLicenseNumber);
+    if (!changes) return;
+    if (row.splits.some((s) => isIssued(s.policy))) {
+      throw new ConflictException(
+        refusal(
+          'CO_BROKERAGE_SPLIT_IS_FIXED',
+          'A policy is issued under this agreement, so its split changes only by a new signed agreement.',
+        ),
+      );
+    }
+    if (
+      next.signedOn === null ||
+      !splitIsWhole(next.ourSharePercent, next.otherSharePercent)
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CO_BROKERAGE_SPLIT_IS_IN_USE',
+          'This agreement shares the commission of a policy: it keeps its signing day and two percentages that come to a hundred.',
         ),
       );
     }
@@ -1043,7 +1121,7 @@ export class BrokerRelationsService {
     return {
       mayManage: actor.permissions.has(CO_BROKERAGE_MANAGE),
       choices: actor.permissions.has(CO_BROKERAGE_MANAGE)
-        ? await this.choices()
+        ? { ...(await this.choices()), partners: await this.rows.partners() }
         : null,
       tab: query.tab ?? null,
       counts,
@@ -1074,6 +1152,7 @@ export class BrokerRelationsService {
       agreementMissingReason: dto.agreementMissingReason ?? null,
     });
     this.checkSplit(dto.ourSharePercent ?? null, dto.otherSharePercent ?? null);
+    const signedOn = this.signedDay(dto.signedOn) ?? null;
 
     const row = await this.rows
       .createCoBrokerage({
@@ -1095,9 +1174,12 @@ export class BrokerRelationsService {
         duties: dto.duties?.trim() || null,
         ourSharePercent: dto.ourSharePercent ?? null,
         otherSharePercent: dto.otherSharePercent ?? null,
+        signedOn,
+        partnerId: dto.partnerId,
         recordedByUserId: actor.id,
       })
       .catch((err: unknown) => this.paperGone(err));
+    if (row === null) throw new NotFoundException('Partner broker not found');
     await this.safeAudit({
       userId: actor.id,
       action: 'CREATE',
@@ -1107,6 +1189,8 @@ export class BrokerRelationsService {
         customerId: row.customerId,
         insurerId: row.insurerId,
         otherBrokerName: row.otherBrokerName,
+        partnerId: row.partnerId,
+        signedOn: dayOrNull(row.signedOn),
         ourSharePercent: row.ourSharePercent?.toString() ?? null,
         otherSharePercent: row.otherSharePercent?.toString() ?? null,
       },
@@ -1205,6 +1289,7 @@ export class BrokerRelationsService {
         dto.otherSharePercent,
         existing.otherSharePercent?.toString() ?? null,
       ),
+      signedOn: pick(this.signedDay(dto.signedOn), existing.signedOn),
     };
     this.checkConditions({
       licenseNumber: next.otherBrokerLicenseNumber,
@@ -1222,19 +1307,43 @@ export class BrokerRelationsService {
         papers.agreement !== null || existing.agreementDocumentId !== null,
       agreementMissingReason: next.agreementMissingReason,
     });
-    this.checkSplit(next.ourSharePercent, next.otherSharePercent);
+    this.checkTiedSplit(existing, next, papers.agreement !== null);
+    // A split recorded before this rule stays as it is until somebody touches it.
+    if (
+      dto.ourSharePercent !== undefined ||
+      dto.otherSharePercent !== undefined
+    ) {
+      this.checkSplit(next.ourSharePercent, next.otherSharePercent);
+    }
+    const licence = next.otherBrokerLicenseNumber;
+    const namesAnother =
+      licence !== null && licence !== existing.otherBrokerLicenseNumber;
 
     const row = await this.rows
-      .updateCoBrokerageIfUnchanged(id, openedAt, {
-        ...next,
-        ...(papers.customerConsent
-          ? { customerConsentDocumentId: papers.customerConsent }
-          : {}),
-        ...(papers.insurerConsent
-          ? { insurerConsentDocumentId: papers.insurerConsent }
-          : {}),
-        ...(papers.agreement ? { agreementDocumentId: papers.agreement } : {}),
-      })
+      .updateCoBrokerageIfUnchanged(
+        id,
+        openedAt,
+        {
+          ...next,
+          ...(papers.customerConsent
+            ? { customerConsentDocumentId: papers.customerConsent }
+            : {}),
+          ...(papers.insurerConsent
+            ? { insurerConsentDocumentId: papers.insurerConsent }
+            : {}),
+          ...(papers.agreement
+            ? { agreementDocumentId: papers.agreement }
+            : {}),
+        },
+        namesAnother
+          ? {
+              partnerId: existing.partnerId,
+              name: existing.otherBrokerName,
+              licenseNumber: licence,
+              byUserId: actor.id,
+            }
+          : null,
+      )
       .catch((err: unknown) => this.paperGone(err));
     if (row === null) throw this.changedSinceOpened();
     await this.safeAudit({
@@ -1249,6 +1358,8 @@ export class BrokerRelationsService {
       },
       afterValue: {
         conditionsMet: this.coBrokerageView(row, new Map()).conditionsMet,
+        signedOn: dayOrNull(row.signedOn),
+        partnerId: row.partnerId,
         ourSharePercent: row.ourSharePercent?.toString() ?? null,
         otherSharePercent: row.otherSharePercent?.toString() ?? null,
       },

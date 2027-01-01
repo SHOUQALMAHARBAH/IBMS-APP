@@ -30,8 +30,8 @@ const RETURNED_INCLUDE = {
  * A PAYMENT OF THE OFFICE THAT DID NOT STAND: its cheque came back (module 9, owner decision 244/3), or its
  * paper was cancelled by two people (module 14, owner decision 250).
  *
- * What it paid is owed again: the remittance, the refund or the claim money. The money is in the trust
- * account again, on the paper it left by, on the day given. ⛔ The clock is NOT started
+ * What it paid is owed again: the remittance, the refund, the claim money or a partner's share. The money is
+ * where it was, in the trust account or the office's own, on the paper it left by, on the day given. ⛔ The clock is NOT started
  * again: the instalment keeps the day it was collected and the claim money the day it was received, so the
  * working days are counted from there. ⛔ And no difference is raised, for there is none.
  *
@@ -141,6 +141,18 @@ export async function undoPayment(
         kind: 'CLAIM_MONEY_OUT_RETURNED',
         amount: given.amount,
         opposes: given,
+      });
+      return { movements: [movement], invoiceIds: [] };
+    }
+    case 'PARTNER_SHARE': {
+      // MODULE 13 part 2 — his share is owed to him again, out of the office's own money.
+      const paid = paper.movements.find((m) => m.kind === 'PARTNER_SHARE_PAID');
+      if (!paid) throw noPayment(paper.id);
+      const movement = await writeMovement(tx, {
+        ...back,
+        kind: 'PARTNER_SHARE_PAID_RETURNED',
+        amount: paid.amount,
+        opposes: paid,
       });
       return { movements: [movement], invoiceIds: [] };
     }
