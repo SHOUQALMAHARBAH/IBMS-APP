@@ -61,6 +61,10 @@ export const EXAMPLE_RULES: Record<string, readonly [string, string]> = {
   'COMMISSION_BEFORE_LEDGER.TAX': ['1200', '2400'],
   'COMMISSION_DIFFERENCE_CLOSED.OF_DEBT': ['5300', '1400'],
   'CUSTOMER_FEE.AMOUNT': ['1350', '4200'],
+  // Module 13 part 2: what a partner broker is owed of a commission, is paid, and gives back.
+  'PARTNER_SHARE_OWED.AMOUNT': ['5500', '2600'],
+  'PARTNER_SHARE_PAID.AMOUNT': ['2600', '1200'],
+  'PARTNER_SHARE_GIVEN_BACK.AMOUNT': ['1200', '2600'],
 };
 
 export interface LiveAccount {

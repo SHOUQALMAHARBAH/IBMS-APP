@@ -104,7 +104,7 @@ test.describe('live — module 14: the double-entry ledger', () => {
     await panel.getByTestId('chart-file').setInputFiles(EXAMPLE_CHART);
     await saved(page, 'ledger-chart-panel', 'chart-import-send');
     await expect(page.locator('[data-chart-account="1100"]')).toBeVisible();
-    expect(await accountsNow()).toHaveLength(23);
+    expect(await accountsNow()).toHaveLength(25);
     await shoot(page, 'the-chart-of-accounts');
 
     // One typed by hand: refused empty, refused with a number that is taken, then saved.
