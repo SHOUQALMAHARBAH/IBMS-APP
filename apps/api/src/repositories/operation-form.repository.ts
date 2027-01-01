@@ -7,6 +7,7 @@ import type {
 } from '@ibms/db';
 import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
 import { PrismaService } from '../prisma/prisma.service';
+import type { OperationRecord } from './filled-form.repository';
 
 const ITEMS = { items: { orderBy: { position: 'asc' } } } as const;
 
@@ -22,11 +23,7 @@ export type FilledWithAnswers = Prisma.FilledFormGetPayload<{
   include: typeof FILLED;
 }>;
 
-/** The one record an operation's paper is about. */
-export type OperationRecord =
-  | { vendorId: string }
-  | { dataSharingApprovalId: string }
-  | { disposalBatchId: string };
+export type { OperationRecord };
 
 export interface AnswerRow {
   itemId: string;
@@ -85,7 +82,7 @@ export class OperationFormRepository {
       id: string;
       version: { id: string; formId: string };
       operation: FormOperation;
-      record: OperationRecord;
+      record: OperationRecord & { customerId?: string };
       userId: string;
     },
   ): Promise<void> {

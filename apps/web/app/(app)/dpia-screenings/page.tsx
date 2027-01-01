@@ -1,5 +1,6 @@
 'use client';
 
+import { OperationPaperButton } from '../../../components/operation-form/OperationPaperPanel';
 import { useCallback, useEffect, useState } from 'react';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import Link from 'next/link';
@@ -196,7 +197,9 @@ export default function DpiaScreeningsPage() {
                * among the cells would have given this register two columns under one heading,
                * which is the fourth eye-gate's own subject.
                */
-              action: !canManage ? undefined : r.outcome === 'AUTO_APPROVED' &&
+              action: !canManage ? undefined : (
+                <>
+                  {r.outcome === 'AUTO_APPROVED' &&
                 !r.dpoSpotCheckedAt ? (
                 <Button
                   variant="ghost"
@@ -232,7 +235,15 @@ export default function DpiaScreeningsPage() {
                 >
                   {t('m11dDpiaFullNeeded')}
                 </Button>
-              ) : undefined,
+              ) : null}
+                  <OperationPaperButton
+                    operation="IMPACT_ASSESSMENT"
+                    recordId={r.id}
+                    address="/dpia-screenings"
+                    size="sm"
+                  />
+                </>
+              ),
             })) ?? null,
           loadError,
           page: 0,

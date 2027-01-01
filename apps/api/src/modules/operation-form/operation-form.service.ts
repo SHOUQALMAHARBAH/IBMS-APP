@@ -156,7 +156,7 @@ export class OperationFormService {
   async write(
     tx: TenantTransactionClient,
     prepared: PreparedForm,
-    record: OperationRecord,
+    record: OperationRecord & { customerId?: string },
     userId: string,
   ): Promise<void> {
     if (prepared.isNew) {
@@ -246,7 +246,7 @@ export class OperationFormService {
     return { answers, notes };
   }
 
-  private async inUse(operation: FormOperation): Promise<FormVersionWithItems> {
+  async inUse(operation: FormOperation): Promise<FormVersionWithItems> {
     const version = await this.forms.versionInUse(operation);
     if (version === null)
       throw new UnprocessableEntityException(

@@ -1,5 +1,6 @@
 'use client';
 
+import { OperationPaperButton } from '../../../../components/operation-form/OperationPaperPanel';
 import { useCallback, useEffect, useState } from 'react';
 import type { TranslationKey } from '../../../../lib/i18n/translations';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -297,7 +298,13 @@ export default function VendorDetailPage() {
             },
           ]}
           primaryAction={null}
-          moreActions={null}
+          moreActions={
+            <OperationPaperButton
+              operation="THIRD_PARTY"
+              recordId={vendor.id}
+              address={`/vendors/${vendor.id}`}
+            />
+          }
           /*
            * 🔴 WALK 17 — WHAT IS MISSING, AND THE WAY TO EACH ONE, ABOVE THE TAB STRIP.
            *

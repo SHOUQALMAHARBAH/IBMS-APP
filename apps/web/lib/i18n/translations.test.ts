@@ -26,6 +26,7 @@ import { MODULE13_SHARES } from './translations/module13Shares';
 import { CLOSING1_FORMS } from './translations/closing1Forms';
 import { CLOSING1_APPLICATIONS } from './translations/closing1Applications';
 import { CLOSING1_ROUNDS } from './translations/closing1Rounds';
+import { CLOSING1_PAPERS } from './translations/closing1Papers';
 import { CLOSING1_RECORDS } from './translations/closing1Records';
 import { CLOSING1_TOOLS } from './translations/closing1Tools';
 import { MODULE15 } from './translations/module15';
@@ -140,6 +141,7 @@ describe('the merged dictionary', () => {
     'closing1Applications.ts': CLOSING1_APPLICATIONS,
     'closing1Rounds.ts': CLOSING1_ROUNDS,
     'closing1Records.ts': CLOSING1_RECORDS,
+    'closing1Papers.ts': CLOSING1_PAPERS,
     'closing1Tools.ts': CLOSING1_TOOLS,
     'module15.ts': MODULE15,
     'module15-program.ts': MODULE15_PROGRAM,
