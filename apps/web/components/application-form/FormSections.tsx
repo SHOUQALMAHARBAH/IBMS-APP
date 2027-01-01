@@ -37,6 +37,7 @@ import {
   afNavButtonStyle,
   afNavStyle,
   afPaperTextStyle,
+  afTableStyle,
   afWideBoxStyle,
 } from './application-form.styles';
 import { AnswerBox } from './AnswerBox';
@@ -213,7 +214,7 @@ function TableBox({
       setTable(now, item.key, step(linesOf(now, item.key, columns))),
     );
   return (
-    <div style={afWideBoxStyle} data-box={item.id} data-box-key={item.key}>
+    <div style={afTableStyle} data-box={item.id} data-box-key={item.key}>
       {lines.length === 0 ? (
         <p style={cfQuietStyle}>{t('c1aLinesNone')}</p>
       ) : null}

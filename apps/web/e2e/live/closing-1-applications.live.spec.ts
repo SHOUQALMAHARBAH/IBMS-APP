@@ -12,7 +12,6 @@ import {
   type LiveCompany,
 } from '../support/module-7-live';
 import { open, refused, saved } from '../support/module-8-live';
-import { openDropdown, pickByName } from '../support/pick';
 
 /**
  * CLOSING STAGE 1 — an application from its first box to the company it is handed to, on the real api: one act
@@ -116,8 +115,8 @@ async function begin(page: Page, line: string): Promise<void> {
   await page.getByTestId('application-new').click();
   await page.locator('[data-entity-search-term="customer"]').fill(STAMP);
   await page.locator(`[data-entity-search-option="${customer.id}"]`).click();
-  await pickByName(page.getByTestId('application-line'), line);
-  await pickByName(page.getByTestId('application-kind'), 'جديد');
+  await page.getByTestId('application-line').selectOption({ label: line });
+  await page.getByTestId('application-kind').selectOption({ label: 'جديد' });
 }
 
 test.describe('live — closing stage 1: an application for insurance', () => {
@@ -270,9 +269,11 @@ test.describe('live — closing stage 1: an application for insurance', () => {
     await openOne(page, motor);
     await page.getByTestId('application-finish').click();
     await expect(page.getByTestId('application-sign')).toBeVisible();
-    for (const name of ['للطباعة', 'وورد']) {
+    for (const name of ['للطباعة (PDF)', 'للتعديل (وورد)']) {
       await page.getByTestId('application-print').click();
-      await pickByName(page.getByTestId('application-print-format'), name);
+      await page
+        .getByTestId('application-print-format')
+        .selectOption({ label: name });
       const file = page.waitForEvent('download');
       await page.getByTestId('application-print-submit').click();
       expect((await file).suggestedFilename()).toMatch(/\.(pdf|docx)$/);
@@ -360,7 +361,7 @@ test.describe('live — closing stage 1: an application for insurance', () => {
         i.dataType === 'TEXT',
     );
     expect(secret, 'a written answer of the top grade').toBeDefined();
-    await section(page, 'رابعاً');
+    await section(page, 'أولاً');
     const hidden = page.locator(`[data-box="${secret?.id}"]`);
     await hidden.getByRole('textbox').fill('165 سم، 62 كغم');
     await save(page);
@@ -373,7 +374,7 @@ test.describe('live — closing stage 1: an application for insurance', () => {
     await expect(hidden.getByRole('textbox')).toHaveValue('165 سم، 62 كغم');
     await page.reload();
     await settleLive(page);
-    await section(page, 'رابعاً');
+    await section(page, 'أولاً');
     await expect(hidden).toContainText('سرّي جداً — مكتوب');
     await shoot(page, 'health');
   });
@@ -384,8 +385,9 @@ test.describe('live — closing stage 1: an application for insurance', () => {
     await signInLive(page, 'placement');
     await throughTheRail(page, '/insurance-applications');
     await page.getByTestId('application-search').fill(STAMP);
+    await page.getByTestId('application-search').press('Enter');
     await page
-      .getByTestId('application-forms')
+      .locator('[data-pipeline="application-forms"]')
       .locator(`a[href$="${health}"]`)
       .first()
       .click();
@@ -436,9 +438,9 @@ test.describe('live — closing stage 1: an application for insurance', () => {
     await signInLive(page, 'sales');
     await open(page, `/policies/${renewal.policyId}`);
     await page.getByTestId('policy-application-new').click();
-    const kinds = await openDropdown(page.getByTestId('application-kind'));
-    await expect(kinds).toContainText('إلغاء');
-    await page.keyboard.press('Escape');
+    // The change is chosen for him, and the other kinds stand beside it.
+    await expect(page.getByTestId('application-kind')).toHaveValue('CHANGE');
+    await expect(page.getByTestId('application-kind')).toContainText('إلغاء');
     await page.getByTestId('application-create').click();
     await expect(record(page)).toBeVisible();
     const change = await now(idOf(page));

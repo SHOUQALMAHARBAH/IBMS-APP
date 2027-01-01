@@ -85,7 +85,10 @@ export async function serveApplications(
       if (told?.file)
         return route.fulfill({ contentType: told.file, body: 'x' });
       if (told) return route.fulfill(told);
-      if (asked.path === '') return route.fulfill({ json: wire.list });
+      if (asked.path === '')
+        return route.fulfill({
+          json: asked.method === 'GET' ? wire.list : now,
+        });
       if (asked.path === '/choices')
         return route.fulfill({ json: wire.choices });
       if (asked.path.endsWith('/answers'))

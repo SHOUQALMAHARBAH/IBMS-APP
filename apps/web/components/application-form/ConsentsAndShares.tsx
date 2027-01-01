@@ -21,6 +21,7 @@ import {
   cfRowStyle,
   cfTightStackStyle,
 } from '../claim/claim-follow.styles';
+import { rwTextLinkStyle } from '../renewal/renewal-work.styles';
 import { Badge, Note } from '../ui';
 import { afSummaryStyle } from './application-form.styles';
 
@@ -83,7 +84,7 @@ export function ConsentsBlock({
                 </Badge>
               )}
               {consentAddress ? (
-                <Link href={consentAddress}>
+                <Link href={consentAddress} style={rwTextLinkStyle}>
                   {t(
                     row.grantedAt === null ? 'c1aConsentTake' : 'c1aConsentSee',
                   )}

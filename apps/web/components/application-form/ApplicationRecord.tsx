@@ -59,6 +59,7 @@ import { useMoneyAct } from '../finance/money-act';
 import { MoneyLoadFailed, useMoneyData } from '../finance/money-list';
 import { OpenForUnsavedPaper } from '../paper/OfferedPapers';
 import { RecordPage } from '../templates';
+import { rwTextLinkStyle } from '../renewal/renewal-work.styles';
 import {
   Badge,
   Button,
@@ -273,6 +274,8 @@ function OpenApplication({ loaded }: { loaded: FilledForm }) {
   };
   const print = (wanted: PaperWanted) =>
     void act.run(async () => {
+      // The paper is made from what is saved, so what he typed is saved first.
+      await put();
       download(await printFilledForm(form.id, wanted), fileName);
       setPanel(null);
       act.say(t('c1aDownloaded'));
@@ -345,7 +348,10 @@ function OpenApplication({ loaded }: { loaded: FilledForm }) {
           {
             label: t('c1aCustomer'),
             value: hasPermission(user, 'customer.360-view.read') ? (
-              <Link href={`/customers/${form.customer.id}`}>
+              <Link
+                href={`/customers/${form.customer.id}`}
+                style={rwTextLinkStyle}
+              >
                 {form.customer.legalName}
               </Link>
             ) : (
@@ -455,7 +461,7 @@ function OpenApplication({ loaded }: { loaded: FilledForm }) {
               <div style={cfRowStyle}>
                 {writes && missing > 0
                   ? button(
-                      'missing',
+                      'missing-open',
                       t('c1aMissingOpen', { العدد: missing }),
                       () => open({ of: 'missing' }),
                     )
@@ -795,7 +801,7 @@ function History({
       {from.length === 0 ? null : (
         <span style={cfRowStyle}>
           {from.map((link) => (
-            <Link key={link.href} href={link.href}>
+            <Link key={link.href} href={link.href} style={rwTextLinkStyle}>
               {link.label}
             </Link>
           ))}
@@ -823,13 +829,13 @@ function TopGradeNote({
   return (
     <section style={cfNextStyle} data-testid="application-top-grade">
       <p style={cfLineStyle}>
-        {!form.mayOpenTopGrade
-          ? [
-              permissionRefusal(t, 'c1aTopOpenAct', TOP_GRADE_CODE),
-              mayFill ? t('c1aTopMayFill') : '',
-            ].join(' ')
-          : t(opened ? 'c1aTopShown' : 'c1aTopNote')}
+        {form.mayOpenTopGrade
+          ? t(opened ? 'c1aTopShown' : 'c1aTopNote')
+          : permissionRefusal(t, 'c1aTopOpenAct', TOP_GRADE_CODE)}
       </p>
+      {mayFill && !form.mayOpenTopGrade ? (
+        <p style={cfLineStyle}>{t('c1aTopMayFill')}</p>
+      ) : null}
       {form.mayOpenTopGrade ? (
         <span>
           <Button
