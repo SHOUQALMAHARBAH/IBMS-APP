@@ -23,6 +23,7 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import {
   createRopaEntry,
+  getRopaEntry,
   listRopaEntries,
   reviewRopaEntry,
   updateRopaEntry,
@@ -70,6 +71,15 @@ export default function RopaEntriesPage() {
   const show = (next: Panel) => {
     act.start();
     setPanel(next);
+    // Opened from a list read a while ago: the file says what the line says now.
+    if (next.of === 'file' && next.id)
+      void getRopaEntry(next.id).then(
+        (now) =>
+          setRows(
+            (list) => list?.map((r) => (r.id === now.id ? now : r)) ?? null,
+          ),
+        () => undefined,
+      );
   };
   const done = (step: () => Promise<unknown>, said: string) =>
     void act.run(async () => {

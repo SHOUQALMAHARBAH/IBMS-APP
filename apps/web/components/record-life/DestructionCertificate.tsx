@@ -38,6 +38,7 @@ import {
   OperationFormAnswers,
   OperationFormFields,
 } from '../operation-form/OperationFormFields';
+import { OperationPaperButton } from '../operation-form/OperationPaperPanel';
 import { PaperUpload } from '../paper/PaperUpload';
 import { Form, SkeletonList } from '../ui';
 
@@ -101,6 +102,14 @@ export function CertificateOnBatch({ batch }: { batch: DisposalBatch }) {
           testId={`outside-certificate-${batch.id}`}
         />
       ) : null}
+      <div>
+        <OperationPaperButton
+          operation="DESTRUCTION"
+          recordId={batch.id}
+          address="/retention-disposal?tab=batches"
+          size="sm"
+        />
+      </div>
     </section>
   );
 }

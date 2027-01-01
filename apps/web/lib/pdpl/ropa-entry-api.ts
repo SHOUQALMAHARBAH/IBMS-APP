@@ -51,6 +51,10 @@ export interface RopaEntryBody {
 export const listRopaEntries = (): Promise<RopaEntry[]> =>
   apiGet('/ropa-entries');
 
+/** One line as it stands now: a colleague may have changed it since the list was read. */
+export const getRopaEntry = (id: string): Promise<RopaEntry> =>
+  apiGet(`/ropa-entries/${id}`);
+
 export const createRopaEntry = (body: RopaEntryBody): Promise<RopaEntry> =>
   apiPost('/ropa-entries', body);
 

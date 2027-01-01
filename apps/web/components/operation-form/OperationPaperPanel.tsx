@@ -71,6 +71,7 @@ export function OperationPaperButton({
         size={size}
         onClick={() => setOpen(true)}
         data-testid={`paper-of-${operation.toLowerCase()}`}
+        data-record={recordId}
       >
         {t('c1pOpen')}
       </Button>

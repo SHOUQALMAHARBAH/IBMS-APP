@@ -383,6 +383,36 @@ describe('the samples', () => {
     await check(first.id, { result: 'IN_ORDER' }, nobody).expect(403);
   });
 
+  it('opens an application that was drawn for whoever checks it, and no other', async () => {
+    const drawn = (await samplesOf('APPLICATION_FORMS')).items[0].items;
+    const { filledFormId } = await rawPrisma.privacySampleItem.findFirstOrThrow(
+      { where: { id: drawn[0].id } },
+    );
+    const sampled = await rawPrisma.privacySampleItem.findMany({
+      where: { organizationId: o.id },
+      select: { filledFormId: true },
+    });
+    const left = await rawPrisma.filledForm.findFirst({
+      where: {
+        organizationId: o.id,
+        id: { notIn: sampled.flatMap((r) => r.filledFormId ?? []) },
+      },
+    });
+    const elsewhere = left ?? (await form(o, nobody, { state: 'DRAFT' }));
+    const open = (id: string | null, who: Actor, office = o) =>
+      office.get(`/application-forms/${id}`, who);
+    const whole = await open(filledFormId, dpo).expect(200);
+    expect((whole.body as { mayOpenTopGrade: boolean }).mayOpenTopGrade).toBe(
+      false,
+    );
+    await open(elsewhere.id, dpo).expect(404);
+    await open(filledFormId, nobody).expect(403);
+    await open(filledFormId, otherDpo, other).expect(404);
+    await rawPrisma.filledForm.deleteMany({
+      where: { id: left ? '' : elsewhere.id },
+    });
+  });
+
   it('is drawn by the night when its period has passed, once, even when two nights meet', async () => {
     const night = app.get(PrivacyProgramScheduler);
     await night.runSweep();

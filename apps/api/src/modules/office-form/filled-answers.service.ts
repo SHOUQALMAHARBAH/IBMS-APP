@@ -46,6 +46,11 @@ export const isMasked = (
 
 type Actor = Pick<AuthenticatedUser, 'id' | 'permissions'>;
 
+/** Whoever fills applications or reads them; a checker of samples does neither. */
+export const worksOnApplications = (actor: Actor): boolean =>
+  actor.permissions.has('office-application.read') ||
+  actor.permissions.has('office-application.fill');
+
 export function mayOpenTop(actor: Actor): boolean {
   return actor.permissions.has(OPEN_TOP_GRADE);
 }

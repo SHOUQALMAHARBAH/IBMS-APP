@@ -2816,7 +2816,7 @@ export const SYSTEM_RECORDS: Readonly<Record<string, RecordDefinition>> = {
     },
   },
   OfficeForm: {
-    word: 'نموذج المكتب',
+    word: 'نموذج من نماذج المكتب',
     fields: {
       name: [I, 'اسم النموذج'],
       origin: I,
@@ -2850,7 +2850,7 @@ export const SYSTEM_RECORDS: Readonly<Record<string, RecordDefinition>> = {
     },
   },
   OfficeFormUse: {
-    word: 'مكان استعمال نموذج',
+    word: 'أين يُستعمل نموذج',
     fields: {
       applicationKind: I,
       operation: I,
@@ -2858,7 +2858,7 @@ export const SYSTEM_RECORDS: Readonly<Record<string, RecordDefinition>> = {
     },
   },
   FilledForm: {
-    word: 'طلب معبَّأ',
+    word: 'نموذج معبّأ',
     fields: {
       serialYear: I,
       serialNumber: I,
@@ -2869,7 +2869,7 @@ export const SYSTEM_RECORDS: Readonly<Record<string, RecordDefinition>> = {
     },
   },
   FilledFormAnswer: {
-    word: 'جواب في طلب معبَّأ',
+    word: 'جواب في طلب تأمين',
     fields: {
       grade: I,
       value: C,
@@ -2889,7 +2889,7 @@ export const SYSTEM_RECORDS: Readonly<Record<string, RecordDefinition>> = {
     },
   },
   PrivacySample: {
-    word: 'عيّنة للمراجعة',
+    word: 'عيّنة فحص',
     fields: {
       kind: I,
       periodStart: I,
@@ -2898,7 +2898,7 @@ export const SYSTEM_RECORDS: Readonly<Record<string, RecordDefinition>> = {
     },
   },
   PrivacySampleItem: {
-    word: 'طلب في عيّنة',
+    word: 'فحص من عيّنة',
     fields: {
       result: I,
       note: C,
@@ -2923,7 +2923,7 @@ export const SYSTEM_RECORDS: Readonly<Record<string, RecordDefinition>> = {
     },
   },
   VendorReview: {
-    word: 'مراجعة مورّد',
+    word: 'مراجعة سنوية لطرف ثالث',
     fields: {
       reviewedOn: I,
       result: [I, 'نتيجة المراجعة'],
@@ -2932,7 +2932,7 @@ export const SYSTEM_RECORDS: Readonly<Record<string, RecordDefinition>> = {
     },
   },
   VendorSubProcessor: {
-    word: 'طرف يستعين به المورّد',
+    word: 'معالِج فرعي',
     fields: {
       name: [I, 'اسم الطرف'],
       service: I,

@@ -62,7 +62,12 @@ export class FilledFormController {
     return this.forms.create(dto, user);
   }
 
-  @RequirePermissions('office-application.read', 'office-application.fill')
+  /** And whoever checks the week's sample: an application that was drawn into one, and no other. */
+  @RequirePermissions(
+    'office-application.read',
+    'office-application.fill',
+    'privacy-round.record',
+  )
   @Get(':id')
   read(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.forms.read(id, user);
@@ -115,7 +120,11 @@ export class FilledFormController {
     );
   }
 
-  @RequirePermissions('office-application.read', 'office-application.fill')
+  @RequirePermissions(
+    'office-application.read',
+    'office-application.fill',
+    'privacy-round.record',
+  )
   @Post(':id/signed/open')
   @HttpCode(200)
   async openSigned(

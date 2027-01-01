@@ -2,10 +2,14 @@
 
 import { useParams } from 'next/navigation';
 import { ApplicationRecord } from '../../../../../components/application-form/ApplicationRecord';
-import { mayReadApplications } from '../../../../../components/application-form/words';
+import {
+  CHECK_CODE,
+  mayReadApplications,
+} from '../../../../../components/application-form/words';
 import { pageStackStyle } from '../../../../../components/lead/lead.styles';
 import { ErrorState } from '../../../../../components/ui';
 import { useAuth } from '../../../../../lib/auth/auth-context';
+import { hasPermission } from '../../../../../lib/auth/permissions';
 import { useLanguage } from '../../../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../../../lib/i18n/permission-refusal';
 
@@ -17,7 +21,7 @@ export default function ApplicationFormPage() {
   if (!user) return null;
   return (
     <main style={pageStackStyle}>
-      {mayReadApplications(user) ? (
+      {mayReadApplications(user) || hasPermission(user, CHECK_CODE) ? (
         <ApplicationRecord id={id} />
       ) : (
         <ErrorState

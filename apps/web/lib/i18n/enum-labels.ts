@@ -239,6 +239,8 @@ export const ENUM_LABEL = {
     REGULATORY_DECISION: 'docCategoryRegulatoryDecision',
     FORM_ATTACHMENT: 'c1aCategoryAttachment',
     SIGNED_FORM: 'c1aCategorySigned',
+    OFFICE_FORM_SOURCE: 'c1CategoryFormSource',
+    PRIVACY_PAPER: 'c1CategoryPrivacyPaper',
     APPLICATION_PROPOSAL: 'docCategoryApplicationProposal',
     RISK_SURVEY: 'docCategoryRiskSurvey',
     QUOTATION: 'docCategoryQuotation',

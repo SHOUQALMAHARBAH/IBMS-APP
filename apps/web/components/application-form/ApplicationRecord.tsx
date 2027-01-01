@@ -83,6 +83,7 @@ import {
   applicationAddress,
   FILL_CODE,
   KIND_LABEL,
+  mayReadApplications,
   STATE_LABEL,
   STATE_TONE,
 } from './words';
@@ -378,7 +379,9 @@ function OpenApplication({ loaded }: { loaded: FilledForm }) {
         primaryAction={primary}
         moreActions={
           <>
-            {button('print', t('c1aPrint'), () => open({ of: 'print' }))}
+            {mayReadApplications(user)
+              ? button('print', t('c1aPrint'), () => open({ of: 'print' }))
+              : null}
             {mayFill && form.state === 'COMPLETE' ? shareButton() : null}
             {form.signed
               ? button('open-signed', t('c1aSignedOpen'), () =>

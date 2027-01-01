@@ -32,5 +32,8 @@ export const mayReadApplications = (
   user: Parameters<typeof hasPermission>[0],
 ) => hasPermission(user, READ_CODE) || hasPermission(user, FILL_CODE);
 
+/** Whoever checks a sample opens an application that was drawn into one; the api refuses any other. */
+export const CHECK_CODE = 'privacy-round.record';
+
 export const applicationAddress = (id: string) =>
   `/insurance-applications/forms/${id}`;

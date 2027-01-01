@@ -1209,10 +1209,12 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       screen: '/privacy-rounds',
       routes: [
         'GET /access-recertification/cycles',
+        'GET /application-forms/:id',
         'GET /privacy-rounds',
         'GET /privacy-rounds/history',
         'GET /privacy-rounds/samples',
         'POST /access-recertification/cycles/:id/close',
+        'POST /application-forms/:id/signed/open',
         'POST /privacy-rounds',
         'POST /privacy-rounds/samples',
         'POST /privacy-rounds/samples/items/:id/check',

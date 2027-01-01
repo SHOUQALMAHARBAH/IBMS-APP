@@ -168,6 +168,16 @@ export class FilledFormRepository {
     });
   }
 
+  /** Was it drawn into a sample somebody has to check. */
+  async isSampled(id: string): Promise<boolean> {
+    return (
+      (await this.prisma.client.privacySampleItem.findFirst({
+        where: { filledFormId: id },
+        select: { id: true },
+      })) !== null
+    );
+  }
+
   findOfRecord(
     operation: FormOperation,
     record: OperationRecord,

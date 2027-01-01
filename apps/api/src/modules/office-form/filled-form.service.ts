@@ -42,7 +42,11 @@ import type {
   SaveAnswersDto,
 } from './dto/filled-form.dto';
 import { needsReasonToOpen } from './field-grade.config';
-import { FilledAnswersService, mayOpenTop } from './filled-answers.service';
+import {
+  FilledAnswersService,
+  mayOpenTop,
+  worksOnApplications,
+} from './filled-answers.service';
 import { FormFactsService, prefilledAnswers } from './form-facts.service';
 import {
   DOCX_TYPE,
@@ -141,7 +145,9 @@ export class FilledFormService {
       form.applicationKind === null ||
       form.customer === null ||
       form.customerId === null ||
-      !this.sees(form.customer, actor)
+      !(worksOnApplications(actor)
+        ? this.sees(form.customer, actor)
+        : await this.rows.isSampled(id))
     )
       throw new NotFoundException('Application not found');
     return { ...form, customerId: form.customerId };
@@ -313,7 +319,7 @@ export class FilledFormService {
       items,
       missing: this.answers.missing(form),
       hasTopGrade: form.answers.some((a) => needsReasonToOpen(a.grade)),
-      mayOpenTopGrade: mayOpenTop(actor),
+      mayOpenTopGrade: worksOnApplications(actor) && mayOpenTop(actor),
       corrections,
       /** What he agreed to, each taken in its own place; the signature on this paper is none of them. */
       consents: consents.map((c) => ({

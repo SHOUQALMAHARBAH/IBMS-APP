@@ -36,7 +36,7 @@ const TEN: {
     who: 'dpo',
     list: '/dsr',
     screen: (id) => `/dsr/${id}`,
-    of: (r) => r.requestType === 'ACCESS',
+    of: (r) => r.type === 'ACCESS',
   },
   {
     form: 'PRIV-FRM-02',
@@ -44,7 +44,7 @@ const TEN: {
     who: 'dpo',
     list: '/dsr',
     screen: (id) => `/dsr/${id}`,
-    of: (r) => r.requestType === 'CORRECTION',
+    of: (r) => r.type === 'CORRECTION',
   },
   {
     form: 'PRIV-FRM-03',
@@ -52,7 +52,7 @@ const TEN: {
     who: 'dpo',
     list: '/dsr',
     screen: (id) => `/dsr/${id}`,
-    of: (r) => r.requestType === 'DELETION',
+    of: (r) => r.type === 'DELETION',
   },
   {
     form: 'PRIV-FRM-06',
@@ -87,7 +87,7 @@ const TEN: {
     operation: 'DESTRUCTION',
     who: 'dpo',
     list: '/disposal-batches',
-    screen: () => '/retention-disposal',
+    screen: () => '/retention-disposal?tab=batches',
   },
 ];
 
@@ -113,12 +113,10 @@ test.describe('live — closing stage 1: a record prints its own paper', () => {
     });
     await signInLive(page, 'dpo');
     await throughTheRail(page, '/dpia-screenings');
-    const row = page.locator('[data-row]', { hasText: subject }).first();
-    const button = (
-      (await row.isVisible())
-        ? row
-        : page.locator('tr, [data-card]').filter({ hasText: subject }).first()
-    ).getByTestId('paper-of-impact_assessment');
+    const button = page
+      .locator('tr')
+      .filter({ hasText: subject })
+      .getByTestId('paper-of-impact_assessment');
     await button.click();
     const panel = panelOf(page);
     await expect(panel).toContainText(subject);
@@ -130,7 +128,8 @@ test.describe('live — closing stage 1: a record prints its own paper', () => {
     await expect(panel.getByTestId('paper-form')).toBeHidden();
 
     // He leaves, comes back, and it is there.
-    await open(page, `/dpia-screenings?printed=${id}`);
+    await open(page, '/dpia-screenings');
+    await button.click();
     await expect(panel).toContainText('متابعة مواعيد الدفع');
     const download = page.waitForEvent('download');
     await panel.getByTestId('paper-print-pdf').click();
@@ -167,7 +166,12 @@ test.describe('live — closing stage 1: a record prints its own paper', () => {
         'boxes the record filled',
       ).toBeGreaterThan(1);
       await signInLive(page, one.who);
-      await open(page, `${one.screen(id)}?printed=${id}`);
+      await open(page, one.screen(id));
+      await page
+        .locator(
+          `[data-testid="paper-of-${one.operation.toLowerCase()}"][data-record="${id}"]`,
+        )
+        .click();
       const panel = panelOf(page);
       await expect(panel.getByRole('heading', { level: 3 })).toHaveText(
         paper.name,

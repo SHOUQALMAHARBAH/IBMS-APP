@@ -118,7 +118,9 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
       // 36 -> 37: MODULE 11 — a part of an office's copy of its own data.
       // 37 -> 39: MODULE 8 — a trust account's bank statement, and the paper of a movement of money.
       // 39 -> 40: MODULE 19 PART 2 — a paper of a company's own draft in its portal.
-      ['DocumentCategory', 40],
+      // 40 -> 44: CLOSING STAGE 1 — an office form's own paper, a signed form, a paper asked for
+      // with an application, and a paper of a privacy record.
+      ['DocumentCategory', 44],
       /*
        * 🔴 ADDED 2026-11-22 WITH MESSAGE 51 §1, AND IT IS NOT A PRECAUTION.
        *

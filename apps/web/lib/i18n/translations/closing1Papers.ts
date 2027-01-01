@@ -1,6 +1,8 @@
 /** CLOSING STAGE 1 — every Arabic sentence here is registered in `docs/arabic-written-by-engineer.md` §٧٨. */
 export const CLOSING1_PAPERS = {
   AR: {
+    c1CategoryFormSource: 'الورقة الأصلية لنموذج من نماذج المكتب',
+    c1CategoryPrivacyPaper: 'ورقة من أوراق الخصوصية',
     c1pOpen: 'النموذج الورقي',
     c1pLoadError: 'تعذّر فتح النموذج. حاول مرة أخرى.',
     c1pPrintPdf: 'تنزيل النموذج (PDF)',
@@ -16,7 +18,8 @@ export const CLOSING1_PAPERS = {
     c1pSigned: 'النسخة الموقَّعة',
     c1pSignedSave: 'احفظ النسخة الموقَّعة',
     c1pSignedSaved: 'حُفظت النسخة الموقَّعة على السجل.',
-    c1pSignedFiled: 'النسخة الموقَّعة محفوظة، ولا يتغيّر ما كُتب على النموذج بعدها.',
+    c1pSignedFiled:
+      'النسخة الموقَّعة محفوظة، ولا يتغيّر ما كُتب على النموذج بعدها.',
     c1pSignedOpen: 'افتح النسخة الموقَّعة',
     c1pDrNeedsRecord:
       'هذا النموذج يفتحه ويكمله من يملك صلاحية سجله. اطلبها من مدير المكتب.',
@@ -25,6 +28,8 @@ export const CLOSING1_PAPERS = {
       'النسخة الموقَّعة من هذا النموذج محفوظة، فلا يتغيّر ما كُتب عليه.',
   },
   EN: {
+    c1CategoryFormSource: 'The original paper of an office form',
+    c1CategoryPrivacyPaper: 'A privacy paper',
     c1pOpen: 'The paper form',
     c1pLoadError: 'The form could not be opened. Try again.',
     c1pPrintPdf: 'Download the form (PDF)',
@@ -45,7 +50,8 @@ export const CLOSING1_PAPERS = {
     c1pSignedOpen: 'Open the signed copy',
     c1pDrNeedsRecord:
       'This form is opened and filled by whoever holds the permission of its record. Ask the office administrator.',
-    c1pDrOwnScreen: 'This form is filled on the screen of its record, not here.',
+    c1pDrOwnScreen:
+      'This form is filled on the screen of its record, not here.',
     c1pDrSigned:
       'The signed copy of this form is kept, so what it says does not change.',
   },
