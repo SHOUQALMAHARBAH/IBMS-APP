@@ -435,6 +435,8 @@ export const NOT_A_KEY: Readonly<Record<string, readonly string[]>> = {
   CommissionAgreement: ['variantKey'],
   OfficeInsurerFormField: ['fieldKey'],
   OfficeStandard: ['paperKey'],
+  OfficeForm: ['defaultKey'],
+  OfficeFormItem: ['key', 'groupKey'],
 };
 
 export interface CopiedColumn {

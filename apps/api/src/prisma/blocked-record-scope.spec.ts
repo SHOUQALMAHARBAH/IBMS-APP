@@ -74,9 +74,17 @@ describe('module 11 item 4 — a blocked file leaves every list, or says why it 
       'utf8',
     );
     expect(statements).toContain(`'"blocked_customers_behind"(text[])'`);
+    const forms = readFileSync(
+      join(
+        __dirname,
+        '../../../../packages/db/prisma/migrations/20270218110000_closing_1_forms_and_standards/migration.sql',
+      ),
+      'utf8',
+    );
+    expect(forms).toContain(`'"blocked_customers_behind"(text[])'`);
     const reads = (model: string) =>
       new RegExp(`FROM "${model}"[^\\n]*"id" = ANY \\(p_ids\\)`).test(
-        body + added + statements,
+        body + added + statements + forms,
       );
     expect(Object.keys(PATH_TO_CUSTOMER).filter((m) => !reads(m))).toEqual([]);
     expect(reads('CustomerReturn')).toBe(false);

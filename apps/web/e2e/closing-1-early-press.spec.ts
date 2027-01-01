@@ -7,7 +7,7 @@ import { mockSignedIn } from './support/signed-in';
  * whole menu (nothing opens) with a mouse, to another row with a finger.
  */
 const GROUPS = ['navGroupClients', 'navGroupNewBusiness'] as const;
-const DELAYS = [0, 40, 80, 120, 160, 200];
+const DELAYS = [0, 100, 200, 300, 400, 500];
 
 async function arrive(page: Page): Promise<void> {
   await mockSignedIn(page, [
@@ -17,7 +17,13 @@ async function arrive(page: Page): Promise<void> {
     'needs-assessment.read',
     'risk-profile.read',
     'program.read',
+    // A group of seven rows, so that what is under it moves while it opens.
     'mandate.read',
+    'customer-message.read',
+    'interaction.log',
+    'kyc.capture',
+    'cross-sell.read',
+    'up-sell.read',
     'renewal.read',
   ]);
   await page.addInitScript(
@@ -42,6 +48,10 @@ async function arrive(page: Page): Promise<void> {
   );
   // None of the rows the pointer can begin on is the screen it starts from.
   await page.goto('/insurance-programs');
+  // The same slide, slow and even: on its own 320 ms a test's press falls inside it by luck.
+  await page.addStyleTag({
+    content: ':root { --transition-open: 900ms linear !important; }',
+  });
   await expect(
     page.locator('[data-app-rail] a[href="/prospects"]'),
   ).toBeVisible();
@@ -60,7 +70,8 @@ test('a press that began on a row opens that row, however early in the slide', a
       .evaluate((button) => (button as HTMLElement).click());
     await page.waitForTimeout(delay);
     const box = (await row.boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    // By its upper edge, which the slide takes from under the pointer first.
+    await page.mouse.move(box.x + box.width / 2, box.y + 4);
     await page.mouse.down();
     // A finger of a person stays down for about a tenth of a second.
     await page.waitForTimeout(100);

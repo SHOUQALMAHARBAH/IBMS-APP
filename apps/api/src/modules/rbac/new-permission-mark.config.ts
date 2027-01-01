@@ -487,6 +487,8 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /application-forms/:id/open',
         'POST /application-forms/:id/print',
         'POST /application-forms',
+        // The empty paper of the form he is about to fill.
+        'GET /office-forms/versions/:versionId/blank',
         'PUT /application-forms/:id/answers',
         'POST /application-forms/:id/attachments',
         'DELETE /application-forms/:id/attachments/:answerId',

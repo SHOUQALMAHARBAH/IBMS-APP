@@ -190,6 +190,13 @@ describe('SLA_REGISTRY', () => {
       renewal_idle: /Module 18 item 2/,
       lead_erasure_offer: /Owner decision 242/,
     };
+    // CLOSING STAGE 1 — sourced from the office's own standards and procedures, and named there.
+    const OFFICE_STANDARD = EXPECTED_NON_PDPL_WORKFLOW_NAMES.filter((name) =>
+      /^PRIV-(SOP|STD)-\d\d/.test(getSlaRegistryEntry(name).citation),
+    );
+    expect(OFFICE_STANDARD).toHaveLength(12);
+    for (const name of OFFICE_STANDARD)
+      OWNER_DECIDED[name] = /an internal standard of the office/;
     for (const workflowName of EXPECTED_NON_PDPL_WORKFLOW_NAMES) {
       if (OWNER_DECIDED[workflowName]) {
         const { citation } = getSlaRegistryEntry(workflowName);
