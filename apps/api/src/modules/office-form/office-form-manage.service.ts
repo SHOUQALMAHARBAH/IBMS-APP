@@ -46,6 +46,12 @@ import {
   hasPlace,
   type KeptItem,
 } from './form-items';
+import {
+  asksAboutHealth,
+  healthQuestionsLeft,
+  isHealthOrLife,
+  withHealthMarks,
+} from './health-marks';
 import { DOCX_TYPE, FormPaperService, NO_ANSWERS } from './form-paper.service';
 import { proposeMeaning, TABLE_MEANING } from './meaning.config';
 import { APPLICATION_KINDS, FORM_OPERATIONS } from './office-form.types';
@@ -284,11 +290,13 @@ export class OfficeFormManageService {
     file: Express.Multer.File | undefined,
     actor: AuthenticatedUser,
   ) {
+    const read = this.readFile(file, dto.purpose, dto.name);
     const made = await this.forms.create({
       name: dto.name,
       purpose: dto.purpose,
       userId: actor.id,
-      ...this.readFile(file, dto.purpose, dto.name),
+      paper: read.paper,
+      version: marked(dto, read.version),
     });
     await this.record(actor, 'CREATE', made.formId, {
       versionId: made.versionId,
@@ -305,7 +313,7 @@ export class OfficeFormManageService {
       purpose: dto.purpose,
       userId: actor.id,
       paper: null,
-      version: {
+      version: marked(dto, {
         title: dto.title,
         subtitle: dto.subtitle ?? null,
         headerText: null,
@@ -316,7 +324,7 @@ export class OfficeFormManageService {
           userId: actor.id,
           at: new Date(),
         }),
-      },
+      }),
     });
     await this.record(actor, 'CREATE', made.formId, {
       versionId: made.versionId,
@@ -341,16 +349,7 @@ export class OfficeFormManageService {
         ? { ...read.version, sourceDocumentId: null }
         : last === null
           ? null
-          : {
-              title: last.title,
-              subtitle: last.subtitle,
-              headerText: last.headerText,
-              footerText: last.footerText,
-              builtInPaper: last.builtInPaper,
-              sourceDocumentId: last.sourceDocumentId,
-              paperOnly: last.paperOnly,
-              items: last.items.map(keptOf),
-            };
+          : copyOf(last);
     if (version === null)
       throw new ConflictException(
         refusal(
@@ -361,7 +360,7 @@ export class OfficeFormManageService {
     const versionId = await this.forms.nextVersion(formId, {
       userId: actor.id,
       paper: read?.paper ?? null,
-      version,
+      version: marked(form, version, form.uses),
     });
     if (versionId === null)
       throw new ConflictException(
@@ -398,10 +397,13 @@ export class OfficeFormManageService {
   ) {
     const v = await this.inReview(versionId);
     notTooLong(dto.items.length);
-    const items = editedItems(v.form.purpose, v.items.map(keptOf), dto.items, {
+    const held = v.items.map(keptOf);
+    const edited = editedItems(v.form.purpose, held, dto.items, {
       userId: actor.id,
       at: new Date(),
     });
+    const uses = (await this.forms.find(v.formId))?.uses;
+    const { items } = marked(v.form, { ...dto, items: edited }, uses, held);
     const saved = await this.forms.saveReview(
       versionId,
       { title: dto.title, subtitle: dto.subtitle ?? null },
@@ -587,6 +589,8 @@ export class OfficeFormManageService {
       );
       if (line === undefined || dto.applicationKind === undefined)
         throw new NotFoundException('Line of insurance not found');
+      if (isHealthOrLife(line))
+        for (const id of formIds) await this.askedAboutHealth(id, actor);
       await this.forms.setUses(
         {
           insuranceLineId: line.insuranceLineId,
@@ -621,6 +625,52 @@ export class OfficeFormManageService {
         { النموذج: name },
       ),
     );
+  }
+
+  /**
+   * A form goes to a medical or a life line only after a person said of every question the system does not
+   * know whether it is about his health. Where somebody was not asked, the questions are put on a review of
+   * the form, and the tie waits for it.
+   */
+  private async askedAboutHealth(
+    formId: string,
+    actor: AuthenticatedUser,
+  ): Promise<void> {
+    const active = await this.forms.activeVersion(formId);
+    if (active === null) return;
+    const left = healthQuestionsLeft(active.items.map(keptOf));
+    const waiting = await this.forms.reviewVersion(formId);
+    if (waiting !== null) {
+      const stamp = stampOf(waiting);
+      const items = waiting.items.map(keptOf);
+      if (healthQuestionsLeft(items) > 0)
+        await this.forms.saveReview(
+          waiting.id,
+          { title: waiting.title, subtitle: waiting.subtitle },
+          withHealthMarks(items),
+          (now) => stampOf(now) === stamp,
+        );
+    } else if (left > 0) {
+      const copy = copyOf(active);
+      const versionId = await this.forms.nextVersion(formId, {
+        userId: actor.id,
+        paper: null,
+        version: { ...copy, items: withHealthMarks(copy.items) },
+      });
+      if (versionId !== null)
+        await this.record(actor, 'CREATE', formId, {
+          versionId,
+          uploaded: false,
+        });
+    }
+    if (left > 0)
+      throw new ConflictException(
+        refusal(
+          'OFFICE_FORM_HEALTH_NOT_ASKED',
+          `Nobody said of ${left} questions of "${active.form.name}" whether they are about health.`,
+          { النموذج: active.form.name, العدد: left },
+        ),
+      );
   }
 
   private record(
@@ -686,6 +736,38 @@ const placesOf = (anchor: KeptItem['anchor']): string[] => [
     ].flatMap((path) => (path ? [path.join('.')] : [])),
   ),
 ];
+
+const copyOf = (version: FoundVersion) => ({
+  title: version.title,
+  subtitle: version.subtitle,
+  headerText: version.headerText,
+  footerText: version.footerText,
+  builtInPaper: version.builtInPaper,
+  sourceDocumentId: version.sourceDocumentId,
+  paperOnly: version.paperOnly,
+  items: version.items.map(keptOf),
+});
+
+/** A form about health, or tied to a line that is: what the system does not know in it waits for a person. */
+const marked = <
+  V extends { title: string; subtitle?: string | null; items: KeptItem[] },
+>(
+  form: Pick<OfficeForm, 'name' | 'purpose'>,
+  version: V,
+  uses: readonly {
+    insuranceLine: { nameAr: string; category: string } | null;
+    officeInsuranceLine: { nameAr: string; category: string } | null;
+  }[] = [],
+  before: readonly KeptItem[] = [],
+): V =>
+  form.purpose === 'APPLICATION' &&
+  (uses.some((u) => isHealthOrLife(u.insuranceLine ?? u.officeInsuranceLine)) ||
+    asksAboutHealth(
+      [form.name, version.title, version.subtitle ?? null],
+      version.items,
+    ))
+    ? { ...version, items: withHealthMarks(version.items, before) }
+    : version;
 
 const anchorOf = (item: OfficeFormItem) => item.anchor as KeptItem['anchor'];
 

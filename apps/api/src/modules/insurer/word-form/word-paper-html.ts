@@ -41,12 +41,20 @@ interface BlockLook extends Look {
 }
 
 const HEX = /^[0-9A-Fa-f]{6}$/;
-const IMAGE_TYPES: Readonly<Record<string, string>> = {
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  gif: 'image/gif',
-};
+/**
+ * ⛔ Nothing of the file is written inside a tag but a number, six hex digits, or a word of these two lists:
+ * any other value is whatever whoever wrote the file put there, a quotation mark and a script included.
+ */
+const VERTICAL: ReadonlyMap<string, string> = new Map([
+  ['center', 'middle'],
+  ['bottom', 'bottom'],
+]);
+const IMAGE_TYPES: ReadonlyMap<string, string> = new Map([
+  ['png', 'image/png'],
+  ['jpg', 'image/jpeg'],
+  ['jpeg', 'image/jpeg'],
+  ['gif', 'image/gif'],
+]);
 
 const on = (
   parent: XmlElement | undefined,
@@ -191,7 +199,7 @@ function readImages(
   for (const rel of allElements(parseXml(source.toString('utf8')))) {
     const target = looseAttribute(rel, 'target');
     const bytes = parts.get(`word/${target.replace(/^\/?word\//, '')}`);
-    const type = IMAGE_TYPES[target.split('.').pop()?.toLowerCase() ?? ''];
+    const type = IMAGE_TYPES.get(target.split('.').pop()?.toLowerCase() ?? '');
     if (bytes && type) {
       found.set(
         looseAttribute(rel, 'id'),
@@ -326,7 +334,8 @@ function drawParagraph(
   ]
     .filter((rule) => rule !== '')
     .join(';');
-  const tag = level && words !== '' ? `h${Number(level[1] ?? 1) + 1}` : 'p';
+  const tag =
+    level && words !== '' ? `h${Math.min(6, Number(level[1] ?? 1) + 1)}` : 'p';
   return `<${tag}${place(path, context)} style="${rules}">${words || '&nbsp;'}</${tag}>`;
 }
 
@@ -418,7 +427,8 @@ function drawTable(
           const vAlign = cell.tcPr
             ? firstChild(cell.tcPr, 'w:vAlign')
             : undefined;
-          const vertical = vAlign ? looseAttribute(vAlign, 'val') : 'top';
+          const vertical =
+            VERTICAL.get(vAlign ? looseAttribute(vAlign, 'val') : '') ?? 'top';
           const side = (name: string, inner: string) =>
             borderOf(own, name) ??
             borderOf(borders, inner) ??
@@ -429,7 +439,7 @@ function drawTable(
           const rules = [
             total > 0 ? `width:${((width / total) * 100).toFixed(1)}%` : '',
             HEX.test(fill) ? `background:#${fill}` : '',
-            `vertical-align:${vertical === 'center' ? 'middle' : vertical}`,
+            `vertical-align:${vertical}`,
             `border:${side('top', 'insideH') ?? side('left', 'insideV') ?? 'none'}`,
           ]
             .filter((rule) => rule !== '')

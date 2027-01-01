@@ -49,6 +49,7 @@ export type Doubt =
   | 'NO_PLACE_FOR_ANSWER'
   | 'NO_LABEL'
   | 'TABLE_SHAPE'
+  | 'HEALTH_QUESTION'
   | 'NOT_READ';
 
 export interface FormHead {

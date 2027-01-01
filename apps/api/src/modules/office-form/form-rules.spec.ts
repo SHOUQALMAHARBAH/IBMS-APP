@@ -46,6 +46,100 @@ describe('the grade the system proposes', () => {
     expect(graded(l).floor).not.toBe('HIGHLY_CONFIDENTIAL'),
   );
 
+  const TOP = { grade: 'HIGHLY_CONFIDENTIAL', floor: 'HIGHLY_CONFIDENTIAL' };
+  it.each([
+    'هل تعاني من السكري أو ضغط الدم؟',
+    'هل تتلقى علاجاً حالياً؟',
+    'هل أُدخلت المستشفى خلال آخر خمس سنوات؟',
+    'هل أُجريت لك عملية؟',
+    'هل خضعت لأي عملية خلال السنوات الثلاث الأخيرة؟',
+    'هل أُصبت بالسرطان؟',
+    'هل تتناول أدويةً؟',
+    'هل تتناول حبوباً يومية؟',
+    'هل تعاني مرضاً مزمناً؟',
+    'هَلْ تُعَانِي مِنْ أَمْرَاضِ القَلْبِ؟',
+    'التاريخ المرضي',
+    'حالة القلب',
+    'هل لديك حساسية من أي شيء؟',
+    'ارتفاع الضغط',
+    'الفشل الكلوي',
+    'هل لديك أي عجز؟',
+    'هل أنتِ حامل؟',
+    'نوع العلاج في المستشفى',
+    'Have you ever been hospitalised?',
+    'Blood pressure',
+  ])('«%s» is about his health too, however it is written', (l) =>
+    expect(graded(l, { section: 'معلومات إضافية' })).toEqual(TOP),
+  );
+
+  it.each([
+    'ضغط الإطارات',
+    'هل يوجد أوعية ضغط أو غلايات؟',
+    'قلب المحرك',
+    'هل سبق انقلاب المركبة؟',
+    'العنوان: قلب المدينة',
+    'عملية النقل',
+    'تاريخ عملية التحويل',
+    'هل خضعت المركبة لعملية إصلاح؟',
+    'خطة علاج المخاطر',
+    'هل تعالج المنشأة مياهها؟',
+    'معالجة البيانات',
+    'اسم حامل الوثيقة',
+    'نوع النشاط (مستشفى، فندق، مدرسة)',
+    'استخدام المبنى: مكتب أو عيادة',
+    'الوزن الإجمالي للمركبة',
+    'عدد الركاب/الحمولة',
+    'درجة حساسية البيانات',
+    'هل يعاني المبنى من تشققات؟',
+    'العجز المالي',
+    'المبلغ الكلي',
+    'أقرّ بصحة المعلومات الواردة',
+    'رقم المقدمة',
+    'عدم وجود مطالبات',
+    'Tyre pressure',
+    'Gross weight',
+    'Water treatment plant',
+  ])('«%s» is an ordinary question', (l) =>
+    expect(graded(l).floor).not.toBe('HIGHLY_CONFIDENTIAL'),
+  );
+
+  it.each([
+    'رقم وطني',
+    'رقمك الوطنيّ',
+    'رقم الجواز',
+    'رقم جواز سفر',
+    'الرقم القومي',
+    'رقم هوية',
+    'رقم الاقامة',
+  ])('«%s» is a national number in other words', (l) =>
+    expect(graded(l)).toEqual({ grade: 'CONFIDENTIAL', floor: 'CONFIDENTIAL' }),
+  );
+
+  it.each([
+    'دخل شهري',
+    'الدّخل السنوي',
+    'رواتب الموظفين',
+    'رقم حساب بنكي',
+    'رقم حسابك',
+    'مصادر الدخل',
+    'كشف الحساب',
+  ])('«%s» is what a person earns or where he keeps it', (l) =>
+    expect(graded(l).grade).toBe('HIGHLY_CONFIDENTIAL'),
+  );
+  it.each(['تاريخ دخول المبنى', 'متى دخل الخدمة؟', 'حساب القسط'])(
+    '«%s» is not',
+    (l) => expect(graded(l).grade).not.toBe('HIGHLY_CONFIDENTIAL'),
+  );
+
+  it.each(['صورة هوية الأحوال', 'نسخة عن الجواز', 'صورة بطاقة شخصية'])(
+    '«%s» is a scan of an identity, above the number it holds',
+    (l) =>
+      expect(graded(l, { kind: 'ATTACHMENT' })).toEqual({
+        grade: 'HIGHLY_CONFIDENTIAL',
+        floor: 'CONFIDENTIAL',
+      }),
+  );
+
   it('takes a plain question under a health heading for a health question', () =>
     expect(graded('التفاصيل', { section: 'الإقرار الصحي' }).floor).toBe(
       'HIGHLY_CONFIDENTIAL',

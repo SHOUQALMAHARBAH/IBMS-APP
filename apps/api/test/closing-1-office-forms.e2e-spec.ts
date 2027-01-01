@@ -5,6 +5,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PdfRendererService } from '../src/modules/document-generation/pdf-renderer.service';
 import { rawPrisma } from './tenant-prisma';
 import {
   type Actor,
@@ -420,6 +421,115 @@ describe('where a form is used', () => {
         }),
       ),
     ).toEqual([422, 'OFFICE_FORM_OPERATION_NEEDS_BOXES']);
+  });
+});
+
+describe('a question nobody can tell is about health', () => {
+  const ASKS = { label: 'هل راجعت جهة أخرى قبل الطلب؟' };
+  const marksOf = (v: Version) =>
+    v.items.filter((i) => i.doubt === 'HEALTH_QUESTION').map((i) => i.key);
+  const switchOn = async (v: Version, items: Sent[]) => {
+    const saved = ok<Version>(await review(v, items));
+    ok(
+      await call('post', `/office-forms/versions/${v.id}/activate`, manager, {
+        stamp: saved.stamp,
+      }),
+    );
+  };
+
+  it('waits for an answer on a form that is about health by its name', async () => {
+    const made = ok<Made>(
+      await built(`طلب تأمين صحي ${RUN}`, [
+        field(ASKS),
+        field({ key: 'a002', label: 'مدة التغطية المطلوبة' }),
+      ]),
+    );
+    const v = await open(made.versionId);
+    expect(marksOf(v)).toEqual(['a001']);
+    expect(v.unanswered).toBe(1);
+    // What is written afterwards is asked about too, and only that.
+    const saved = ok<Version>(
+      await review(v, [
+        sent(v.items[0], { doubtAnswered: true }),
+        sent(v.items[1]),
+        field({ key: 'a003', label: 'من رافقك في الزيارة؟' }),
+      ]),
+    );
+    expect(marksOf(saved)).toEqual(['a001', 'a003']);
+    expect(saved.unanswered).toBe(1);
+  });
+
+  it('keeps a form off a medical and a life line until somebody answered, and opens the questions for him', async () => {
+    const made = ok<Made>(await built(`طلب عام ${RUN}`, [field(ASKS)]));
+    const first = await open(made.versionId);
+    expect(first.unanswered).toBe(0);
+    await switchOn(
+      first,
+      first.items.map((i) => sent(i)),
+    );
+    const tie = async (code: string) =>
+      call('put', '/office-forms/uses', manager, {
+        insuranceLineId: await lineId(code),
+        applicationKind: 'NEW',
+        formIds: [made.formId],
+      });
+    ok(await tie('PROPERTY_ALL_RISKS'));
+    for (const code of ['MEDICAL_HEALTH', 'LIFE_GROUP', 'MEDICAL_HEALTH']) {
+      const res = await tie(code);
+      expect(refused(res), code).toEqual([409, 'OFFICE_FORM_HEALTH_NOT_ASKED']);
+      expect((res.body as { params: object }).params).toEqual({
+        النموذج: `طلب عام ${RUN}`,
+        العدد: 1,
+      });
+    }
+    const { versions } = ok<{ versions: { id: string; state: string }[] }>(
+      await call('get', `/office-forms/${made.formId}`),
+    );
+    expect(versions.map((v) => v.state)).toEqual(['REVIEW', 'ACTIVE']);
+    const waiting = await open(versions[0].id);
+    expect(marksOf(waiting)).toEqual(['a001']);
+    await switchOn(
+      waiting,
+      waiting.items.map((i) =>
+        sent(i, { doubtAnswered: true, grade: 'HIGHLY_CONFIDENTIAL' }),
+      ),
+    );
+    const medical = await lineId('MEDICAL_HEALTH');
+    expect(
+      cellOf(ok<Uses>(await tie('MEDICAL_HEALTH')), medical).formIds,
+    ).toEqual([made.formId]);
+    // Tied now: a new version of it asks from the start about what nobody was asked about.
+    const next = ok<Made>(
+      await send(`/office-forms/${made.formId}/versions`, {}),
+    );
+    const draft = await open(next.versionId);
+    const again = ok<Version>(
+      await review(draft, [
+        ...draft.items.map((i) => sent(i)),
+        field({ key: 'a009', label: 'من رافقك في الزيارة؟' }),
+      ]),
+    );
+    expect(marksOf(again)).toContain('a009');
+  });
+});
+
+describe('a PDF of a page that holds a script', () => {
+  it('runs none of it', async () => {
+    const renderer = new PdfRendererService();
+    try {
+      const pages = (
+        await renderer.renderHtmlToPdf(
+          '<!DOCTYPE html><html lang="ar"><head><title>x</title></head><body><p>x</p>' +
+            '<script>document.body.innerHTML = \'<div style="break-after:page">y</div>\'.repeat(6)</script></body></html>',
+          'INTERNAL',
+        )
+      )
+        .toString('latin1')
+        .match(/\/Type\s*\/Page\b/gu);
+      expect(pages).toHaveLength(1);
+    } finally {
+      await renderer.onModuleDestroy();
+    }
   });
 });
 

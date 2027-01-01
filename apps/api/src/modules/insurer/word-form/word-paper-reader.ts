@@ -150,6 +150,8 @@ interface Line {
 
 interface Cell {
   path: PaperPath;
+  /** The rest of a cell drawn over several rows: nothing is written in it. */
+  merged: boolean;
   lines: Line[];
   text: string;
   empty: boolean;
@@ -300,99 +302,29 @@ class Paper {
     );
   }
 
-  /** The words before the first box, and after each box until the next. */
-  private choicesOf(line: Line): {
-    lead: string;
-    options: string[];
-    boxes: { at: PaperPath; nth: number }[];
-  } {
-    let lead = '';
-    const options: string[] = [];
-    const boxes: { at: PaperPath; nth: number }[] = [];
-    for (const token of line.tokens) {
-      if (token.kind === 'checkbox') {
-        boxes.push({ at: line.path, nth: options.length });
-        options.push('');
-      } else if (token.kind === 'text') {
-        if (options.length === 0) lead += token.value;
-        else options[options.length - 1] += token.value;
-      }
-    }
-    return { lead: asLabel(lead), options: options.map(tidy), boxes };
+  /** One box that the words of another cell name. */
+  tick(
+    label: string,
+    box: { at: PaperPath; nth: number },
+    at: PaperPath,
+  ): void {
+    this.push({
+      ...(this.inAttachments
+        ? { kind: 'ATTACHMENT' }
+        : { kind: 'FIELD', dataType: 'TICK' }),
+      label: asLabel(label),
+      anchor: { label: at, boxes: [box] },
+    });
   }
 
   /** A paragraph outside any table. */
   line(line: Line): void {
     const { tokens, text, path } = line;
     if (boxesIn(tokens) > 0) {
-      const { lead, options, boxes } = this.choicesOf(line);
-      const asked = this.question;
-      this.question = null;
-      if (this.inAttachments && lead === '') {
-        options.forEach((label, i) =>
-          this.push({
-            kind: 'ATTACHMENT',
-            label,
-            anchor: { label: path, boxes: [boxes[i]] },
-          }),
-        );
-        return;
-      }
-      if (options.length === 1 && lead === '') {
-        if (asked) this.restore(asked);
-        this.push({
-          kind: 'FIELD',
-          label: options[0],
-          dataType: 'TICK',
-          anchor: { label: path, boxes },
-        });
-        return;
-      }
-      if (lead !== '') {
-        if (asked) this.restore(asked);
-        this.choice(lead, options, boxes, path);
-        return;
-      }
-      if (asked) {
-        this.choice(asked.text, options, boxes, asked.path);
-        return;
-      }
-      // Boxes under a section's own title are that title's answer.
-      const before = this.items[this.items.length - 1];
-      if (before?.kind === 'SECTION') {
-        this.choice(
-          before.label.replace(SECTION_ORDINAL, '').trim(),
-          options,
-          boxes,
-          path,
-        );
-        return;
-      }
-      if (options.length === 2 && !isYesNo(options)) {
-        // Two boxes standing alone: one thing and its opposite, or two things to tick.
-        const opposite = areOpposite(options);
-        if (opposite || sameOpening(options)) {
-          this.push({
-            kind: 'FIELD',
-            dataType: opposite ? 'CHOICE' : 'CHOICES',
-            options,
-            label: options.join(' / '),
-            doubt: opposite ? null : 'ONE_OR_MANY',
-            anchor: { label: path, boxes },
-          });
-          return;
-        }
-        options.forEach((label, i) =>
-          this.push({
-            kind: 'FIELD',
-            label,
-            dataType: 'TICK',
-            anchor: { label: path, boxes: [boxes[i]] },
-          }),
-        );
-        return;
-      }
-      this.choice('', options, boxes, path);
+      const from = this.items.length;
+      this.boxes(line);
+      // «☐ أخرى (حدّد): ______»: the line to write on is a field beside the choice.
+      if (answers(tokens) > 0) this.blanks(line, this.choiceSince(from));
       return;
     }
 
@@ -453,6 +385,89 @@ class Paper {
     });
   }
 
+  /** The question whose boxes were just read, for what is written beside them. */
+  private choiceSince(from: number): string {
+    return (
+      this.items
+        .slice(from)
+        .find((i) => ['CHOICE', 'CHOICES', 'YES_NO'].includes(i.dataType ?? ''))
+        ?.label ?? ''
+    );
+  }
+
+  private boxes(line: Line): void {
+    const { path } = line;
+    const { lead, options, boxes } = choicesAt(line);
+    const asked = this.question;
+    this.question = null;
+    if (this.inAttachments && lead === '') {
+      options.forEach((label, i) =>
+        this.push({
+          kind: 'ATTACHMENT',
+          label,
+          anchor: { label: path, boxes: [boxes[i]] },
+        }),
+      );
+      return;
+    }
+    if (options.length === 1 && lead === '') {
+      if (asked) this.restore(asked);
+      this.push({
+        kind: 'FIELD',
+        label: options[0],
+        dataType: 'TICK',
+        doubt: options[0] === '' ? 'NO_LABEL' : null,
+        anchor: { label: path, boxes },
+      });
+      return;
+    }
+    if (lead !== '') {
+      if (asked) this.restore(asked);
+      this.choice(lead, options, boxes, path);
+      return;
+    }
+    if (asked) {
+      this.choice(asked.text, options, boxes, asked.path);
+      return;
+    }
+    // Boxes under a section's own title are that title's answer.
+    const before = this.items[this.items.length - 1];
+    if (before?.kind === 'SECTION') {
+      this.choice(
+        before.label.replace(SECTION_ORDINAL, '').trim(),
+        options,
+        boxes,
+        path,
+      );
+      return;
+    }
+    if (options.length === 2 && !isYesNo(options)) {
+      // Two boxes standing alone: one thing and its opposite, or two things to tick.
+      const opposite = areOpposite(options);
+      if (opposite || sameOpening(options)) {
+        this.push({
+          kind: 'FIELD',
+          dataType: opposite ? 'CHOICE' : 'CHOICES',
+          options,
+          label: options.join(' / '),
+          doubt: opposite ? null : 'ONE_OR_MANY',
+          anchor: { label: path, boxes },
+        });
+        return;
+      }
+      options.forEach((label, i) =>
+        this.push({
+          kind: 'FIELD',
+          label,
+          dataType: 'TICK',
+          anchor: { label: path, boxes: [boxes[i]] },
+        }),
+      );
+      return;
+    }
+    this.choice('', options, boxes, path);
+  }
+
   private restore(line: Line): void {
     this.question = line;
     this.settle();
@@ -462,6 +477,7 @@ class Paper {
   blanks(line: Line, whose: string): void {
     let name = '';
     let nth = 0;
+    let afterBox = false;
     const asked = this.question;
     this.question = null;
     for (const token of line.tokens) {
@@ -469,13 +485,17 @@ class Paper {
         name += token.value;
         continue;
       }
-      if (token.kind === 'checkbox') continue;
+      if (token.kind === 'checkbox') {
+        name = '';
+        afterBox = true;
+        continue;
+      }
       let label = asLabel(name);
       if (label === '' && nth === 0 && asked) label = asLabel(asked.text);
       // The slashes of one date «____ / ____ / ____» name nothing: they are the same answer.
-      const sameAnswer = !/[\p{L}\p{N}]/u.test(label) && nth > 0;
+      const sameAnswer = !/[\p{L}\p{N}]/u.test(label) && nth > 0 && !afterBox;
       if (!sameAnswer) {
-        const full = whose === '' ? label : `${whose} — ${label}`;
+        const full = [whose, label].filter((w) => w !== '').join(' — ');
         const anchor: PaperAnchor = {
           label: line.path,
           blank: { at: line.path, nth },
@@ -498,15 +518,56 @@ class Paper {
       }
       nth += 1;
       name = '';
+      afterBox = false;
     }
     const rest = asLabel(name);
-    if (rest !== '') {
-      this.push({ kind: 'TEXT', label: rest, anchor: { label: line.path } });
+    // Beside a box they are the words of its choice.
+    if (rest !== '' && boxesIn(line.tokens) === 0) this.words(rest, line.path);
+  }
+
+  words(label: string, path: PaperPath): void {
+    this.push({ kind: 'TEXT', label, anchor: { label: path } });
+  }
+
+  /** What a cell holds beside the boxes that were read from it: lines to write on, words, a table of its own. */
+  besideBoxes(cell: Cell, whose: string): void {
+    for (const line of cell.lines) {
+      const hasBoxes = boxesIn(line.tokens) > 0;
+      const lead = hasBoxes ? choicesAt(line).lead : line.text;
+      if (answers(line.tokens) > 0) this.blanks(line, whose);
+      else if (lead !== '') this.words(lead, line.path);
     }
+    this.tablesOf(cell);
+  }
+
+  tablesOf(cell: Cell): void {
+    for (const table of cell.tables) readTable(table.element, table.path, this);
+  }
+
+  /** What came out of a row whose shape nobody can be sure of is checked against the paper by a person. */
+  check(from: number): void {
+    const read = this.items.slice(from);
+    const answered = read.filter(
+      (i) =>
+        ['FIELD', 'SIGNATURE', 'GROUP'].includes(i.kind) &&
+        i.groupIndex === null,
+    );
+    for (const item of answered.length > 0 ? answered : read.slice(0, 1))
+      item.doubt ??= 'TABLE_SHAPE';
   }
 
   finish(): void {
     this.settle();
+    // One box is nothing to choose between: it is ticked or not.
+    for (const item of this.items) {
+      if (item.anchor.boxes === undefined || item.options.length !== 1)
+        continue;
+      item.label = [item.label, item.options[0]]
+        .filter((w) => /\p{L}/u.test(w))
+        .join(' — ');
+      item.dataType = 'TICK';
+      item.options = [];
+    }
     if (this.tally.pictures > 0 || this.tally.textBoxes > 0) {
       this.push({
         kind: 'NOT_READ',
@@ -575,8 +636,11 @@ function readCell(cell: XmlElement, path: PaperPath, paper: Paper): Cell {
   const tables = inside(cell, path, 'w:tbl');
   const tokens = lines.flatMap((l) => l.tokens);
   const text = tidy(lines.map((l) => l.text).join(' '));
+  const properties = firstChild(cell, 'w:tcPr');
+  const merge = properties ? firstChild(properties, 'w:vMerge') : undefined;
   return {
     path,
+    merged: merge !== undefined && looseAttribute(merge, 'val') !== 'restart',
     lines,
     text,
     empty:
@@ -595,19 +659,69 @@ const plain = (cell: Cell): boolean =>
   cell.blanks === 0 &&
   cell.tables.length === 0;
 
+const ROW_NUMBER = /^[\d٠-٩.\-)\s]+$/u;
+/** An empty cell, or the number of its row. */
+const numbered = (cell: Cell): boolean =>
+  cell.empty || ROW_NUMBER.test(cell.text);
+
+/** A box with no words of its own: the cell beside it says what it ticks. */
+const isLoneBox = (cell: Cell): boolean =>
+  cell.boxes === 1 &&
+  cell.blanks === 0 &&
+  cell.text === '' &&
+  cell.tables.length === 0;
+
+/** An empty cell, a line to write on, or boxes for a yes and a no: an answer to words that stand elsewhere. */
+function isPlaceAlone(cell: Cell): boolean {
+  if (cell.empty || isLoneBox(cell)) return !cell.merged;
+  if (cell.tables.length > 0) return false;
+  if (cell.boxes === 0) return cell.blanks > 0 && !/\p{L}/u.test(cell.text);
+  const read = cell.lines.map(choicesAt);
+  return (
+    read.every((c) => c.lead === '') && isYesNo(read.flatMap((c) => c.options))
+  );
+}
+
+/**
+ * An Arabic form drawn in a left-to-right table: its words stand in the last cell of a row, and the place to
+ * write in before them.
+ */
+const isMirrored = (row: readonly Cell[]): boolean =>
+  row.length >= 2 && isPlaceAlone(row[0]) && plain(row[row.length - 1]);
+
 function readTable(table: XmlElement, path: PaperPath, paper: Paper): void {
   paper.settle();
-  const rows = inside(table, path, 'w:tr').map((row) =>
+  const drawn = inside(table, path, 'w:tr').map((row) =>
     inside(row.element, row.path, 'w:tc').map((cell) =>
       readCell(cell.element, cell.path, paper),
     ),
   );
-  if (rows.length === 0) return;
+  if (drawn.length === 0) return;
+  const mirrored =
+    drawn.length > 1 &&
+    drawn
+      .slice(1)
+      .every((row) => row.length === drawn[0].length && isMirrored(row));
+  const from = paper.items.length;
+  const whole = mirrored ? drawn.map((row) => row.toReversed()) : drawn;
+  if (readWhole(whole, path, paper, mirrored)) {
+    if (mirrored) paper.check(from);
+    return;
+  }
+  readRows(drawn, paper);
+}
+
+/** The three shapes a whole table is read by. Answers false for any other, and nothing is read. */
+function readWhole(
+  rows: Cell[][],
+  path: PaperPath,
+  paper: Paper,
+  mirrored: boolean,
+): boolean {
   const [head, ...rest] = rows;
+  const columnOf = (i: number) => (mirrored ? head.length - 1 - i : i);
 
   // One line per item: a row of titles over rows left empty.
-  const numbered = (cell: Cell) =>
-    cell.empty || /^[\d٠-٩.\-)\s]+$/u.test(cell.text);
   if (
     head.length >= 2 &&
     head.every(plain) &&
@@ -630,14 +744,14 @@ function readTable(table: XmlElement, path: PaperPath, paper: Paper): void {
           : head.map((c) => asLabel(c.text)).join(' · '),
       anchor: { table: { at: path, firstRow: 1, rows: rest.length } },
     });
-    head.forEach((cell, column) =>
+    head.forEach((cell, i) =>
       paper.field(
         cell.text,
-        { label: cell.path, column },
+        { label: cell.path, column: columnOf(i) },
         { groupIndex: group },
       ),
     );
-    return;
+    return true;
   }
 
   // Row names down the side and titles across the top, all empty inside.
@@ -659,6 +773,7 @@ function readTable(table: XmlElement, path: PaperPath, paper: Paper): void {
           label,
           { label: row[0].path, cell: cell.path },
           {
+            hint: asLabel(head[0].text) || null,
             dataType: typeOfLabel(asLabel(head[i + 1].text)),
             // One named line under the titles may be a line somebody filled as an example.
             doubt: rest.length === 1 ? 'TABLE_SHAPE' : null,
@@ -666,7 +781,7 @@ function readTable(table: XmlElement, path: PaperPath, paper: Paper): void {
         );
       });
     }
-    return;
+    return true;
   }
 
   // Signers side by side: their titles in one row, «الاسم … التوقيع … التاريخ» under each.
@@ -678,33 +793,48 @@ function readTable(table: XmlElement, path: PaperPath, paper: Paper): void {
         row.length === head.length && row.every((c) => c.blanks > 0 || c.empty),
     ) &&
     rest.some((row) => row.some((c) => SIGNATURE_WORD.test(c.text)));
-  if (signers) {
-    for (let column = 0; column < head.length; column += 1) {
-      for (const row of rest) {
-        for (const line of row[column].lines) {
-          if (answers(line.tokens) > 0)
-            paper.blanks(line, asLabel(head[column].text));
-        }
-      }
+  if (!signers) return false;
+  for (let column = 0; column < head.length; column += 1) {
+    const whose = asLabel(head[column].text);
+    for (const row of rest) {
+      const cell = row[column];
+      if (cell.empty && !cell.merged)
+        paper.field('', { cell: cell.path }, { hint: whose });
+      paper.besideBoxes(cell, whose);
     }
-    return;
   }
+  return true;
+}
 
+/** Row by row: words, and the place to write in beside them. */
+function readRows(rows: Cell[][], paper: Paper): void {
   let open = -1;
-  for (const row of rows) {
-    if (row.every((c) => c.empty)) {
+  let emptyBefore = false;
+  for (const drawn of rows) {
+    const cells = drawn.filter((c) => !c.merged);
+    if (cells.every((c) => c.empty)) {
       open = -1;
+      // Room left under the words above it. One mark for it, however many rows it takes.
+      if (cells.length > 0 && !emptyBefore)
+        paper.field('', { cell: cells[0].path });
+      emptyBefore = true;
       continue;
     }
-    if (row.length === 1) {
+    emptyBefore = false;
+    if (cells.length === 1) {
       open = -1;
-      oneCell(row[0], paper);
+      oneCell(cells[0], paper);
       continue;
     }
     // A second line of boxes under the question of the line above.
     const continued = open >= 0 ? paper.items[open] : undefined;
-    if (continued && row[0].empty && row.length === 2 && row[1].boxes > 0) {
-      for (const { options, boxes } of row[1].lines.map(choicesAt)) {
+    if (
+      continued &&
+      cells[0].empty &&
+      cells.length === 2 &&
+      cells[1].boxes > 0
+    ) {
+      for (const { options, boxes } of cells[1].lines.map(choicesAt)) {
         continued.options.push(...options);
         continued.anchor.boxes?.push(...boxes);
       }
@@ -712,99 +842,117 @@ function readTable(table: XmlElement, path: PaperPath, paper: Paper): void {
         continued.dataType = 'CHOICE';
         continued.doubt = 'ONE_OR_MANY';
       }
+      paper.besideBoxes(cells[1], continued.label);
       continue;
     }
-    open = -1;
-    for (let i = 0; i < row.length; i += 1) {
-      const cell = row[i];
-      const next = row[i + 1];
-      if (cell.empty) {
-        // An empty cell that nothing names: it is there, and a person says what it is for.
-        if (!row.slice(0, i).some((c) => !c.empty)) continue;
-        paper.field('', { cell: cell.path });
-        continue;
-      }
-      if (!plain(cell)) {
-        oneCell(cell, paper);
-        continue;
-      }
-      if (next === undefined) {
-        paper.push({
-          kind: 'TEXT',
-          label: cell.text,
-          doubt: QUESTION_END.test(cell.text) ? 'NO_PLACE_FOR_ANSWER' : null,
-          anchor: { label: cell.path },
-        });
-        continue;
-      }
-      if (next.empty) {
-        if (SIGNATURE_WORD.test(cell.text) && !DATE_LABEL.test(cell.text)) {
-          paper.push({
-            kind: 'SIGNATURE',
-            label: asLabel(cell.text),
-            anchor: { label: cell.path, cell: next.path },
-          });
-        } else {
-          paper.field(cell.text, { label: cell.path, cell: next.path });
-        }
-        i += 1;
-        continue;
-      }
-      if (next.boxes > 0) {
-        const read = next.lines
-          .map(choicesAt)
-          .filter((c) => c.boxes.length > 0);
-        // A cell that asks its own questions names each of them under the row's words.
-        if (read.length > 1 && read.every((c) => c.lead !== '')) {
-          paper.push({
-            kind: 'TEXT',
-            label: cell.text,
-            anchor: { label: cell.path },
-          });
-          for (const line of next.lines) paper.line(line);
-        } else {
-          open = paper.choice(
-            cell.text,
-            read.flatMap((c) => c.options),
-            read.flatMap((c) => c.boxes),
-            cell.path,
-          );
-        }
-        i += 1;
-        continue;
-      }
-      if (next.blanks > 0) {
-        const named = next.lines.some((l) =>
-          l.tokens.some((t) => t.kind === 'text' && /\p{L}/u.test(t.value)),
-        );
-        for (const line of next.lines) {
-          if (answers(line.tokens) === 0) continue;
-          if (named) paper.blanks(line, asLabel(cell.text));
-          else
-            paper.field(cell.text, {
-              label: cell.path,
-              blank: { at: line.path, nth: 0 },
-            });
-        }
-        i += 1;
-        continue;
-      }
-      // Two cells of words: a printed table of the paper, kept as it reads.
-      paper.push({
-        kind: 'TEXT',
-        label: row
-          .map((c) => c.text)
-          .filter((t) => t !== '')
-          .join(' — '),
-        doubt:
-          row.length > 2 && row.some((c) => c.empty) ? 'TABLE_SHAPE' : null,
-        anchor: { label: cell.path },
-      });
-      break;
-    }
+    const from = paper.items.length;
+    const mirrored = isMirrored(cells);
+    open = readRow(mirrored ? cells.toReversed() : cells, paper);
+    // One box and the words after it are read one way only.
+    const sure = mirrored && cells.length === 2 && isLoneBox(cells[0]);
+    if ((mirrored && !sure) || (!mirrored && cells[0].empty)) paper.check(from);
   }
 }
 
+/** Answers the place of a question whose boxes may go on in the next row, or -1. */
+function readRow(row: Cell[], paper: Paper): number {
+  let open = -1;
+  for (let i = 0; i < row.length; i += 1) {
+    const cell = row[i];
+    const next = row[i + 1];
+    if (cell.empty) {
+      // An empty cell that nothing names: it is there, and a person says what it is for.
+      if (!row.slice(0, i).some((c) => !c.empty)) continue;
+      paper.field('', { cell: cell.path });
+      continue;
+    }
+    if (!plain(cell)) {
+      oneCell(cell, paper);
+      continue;
+    }
+    if (next === undefined) {
+      paper.push({
+        kind: 'TEXT',
+        label: cell.text,
+        doubt: QUESTION_END.test(cell.text) ? 'NO_PLACE_FOR_ANSWER' : null,
+        anchor: { label: cell.path },
+      });
+      continue;
+    }
+    if (next.empty) {
+      if (SIGNATURE_WORD.test(cell.text) && !DATE_LABEL.test(cell.text)) {
+        paper.push({
+          kind: 'SIGNATURE',
+          label: asLabel(cell.text),
+          anchor: { label: cell.path, cell: next.path },
+        });
+      } else {
+        paper.field(cell.text, { label: cell.path, cell: next.path });
+      }
+      i += 1;
+      continue;
+    }
+    if (next.boxes > 0) {
+      const read = next.lines.map(choicesAt).filter((c) => c.boxes.length > 0);
+      // A cell that asks its own questions names each of them under the row's words.
+      if (read.length > 1 && read.every((c) => c.lead !== '')) {
+        paper.words(cell.text, cell.path);
+        oneCell(next, paper);
+      } else if (isLoneBox(next)) {
+        paper.tick(cell.text, read[0].boxes[0], cell.path);
+      } else {
+        open = paper.choice(
+          cell.text,
+          read.flatMap((c) => c.options),
+          read.flatMap((c) => c.boxes),
+          cell.path,
+        );
+        paper.besideBoxes(next, asLabel(cell.text));
+      }
+      i += 1;
+      continue;
+    }
+    if (next.blanks > 0) {
+      const named = next.lines.some((l) =>
+        l.tokens.some((t) => t.kind === 'text' && /\p{L}/u.test(t.value)),
+      );
+      for (const line of next.lines) {
+        if (answers(line.tokens) === 0) {
+          if (line.text !== '') paper.words(line.text, line.path);
+        } else if (named) paper.blanks(line, asLabel(cell.text));
+        else
+          paper.field(cell.text, {
+            label: cell.path,
+            blank: { at: line.path, nth: 0 },
+          });
+      }
+      paper.tablesOf(next);
+      i += 1;
+      continue;
+    }
+    // «١ | هل …؟ | ☐ نعم ☐ لا»: the words of this cell stand alone, and the next one has its place after it.
+    if (row.slice(i + 2).some((c) => !plain(c))) {
+      if (!ROW_NUMBER.test(cell.text)) {
+        paper.words(cell.text, cell.path);
+        if (row.slice(i + 2).some((c) => c.empty))
+          paper.check(paper.items.length - 1);
+      }
+      continue;
+    }
+    // Cells of words alone: a printed table of the paper, kept as it reads.
+    paper.words(
+      row
+        .slice(i)
+        .map((c) => c.text)
+        .join(' — '),
+      cell.path,
+    );
+    break;
+  }
+  return open;
+}
+
+/** The words before the first box, and after each box until the next. What names an answer line is its own. */
 function choicesAt(line: Line): {
   lead: string;
   options: string[];
@@ -817,7 +965,7 @@ function choicesAt(line: Line): {
     else if (token.kind === 'text') {
       if (options.length === 0) lead += token.value;
       else options[options.length - 1] += token.value;
-    }
+    } else if (options.length === 0) lead = '';
   }
   return {
     lead: asLabel(lead),
@@ -830,7 +978,7 @@ function choicesAt(line: Line): {
 function oneCell(cell: Cell, paper: Paper): void {
   for (const line of cell.lines) paper.line(line);
   paper.settle();
-  for (const table of cell.tables) readTable(table.element, table.path, paper);
+  paper.tablesOf(cell);
 }
 
 function readBody(parent: XmlElement, path: PaperPath, paper: Paper): void {

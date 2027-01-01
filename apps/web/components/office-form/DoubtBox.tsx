@@ -17,6 +17,7 @@ const QUESTION: Record<Doubt, TranslationKey> = {
   NO_PLACE_FOR_ANSWER: 'c1fDoubtNoPlace',
   NO_LABEL: 'c1fDoubtNoLabel',
   TABLE_SHAPE: 'c1fDoubtTable',
+  HEALTH_QUESTION: 'c1fDoubtHealth',
   NOT_READ: 'c1fDoubtNotRead',
 };
 interface Answer {
@@ -38,6 +39,10 @@ const ANSWERS: Record<Doubt, readonly Answer[]> = {
     { word: 'c1fDoubtHide', over: { hidden: true } },
   ],
   TABLE_SHAPE: [{ word: 'c1fDoubtFine', over: {} }],
+  HEALTH_QUESTION: [
+    { word: 'c1fDoubtIsHealth', over: { grade: 'HIGHLY_CONFIDENTIAL' } },
+    { word: 'c1fDoubtNotHealth', over: {} },
+  ],
   NOT_READ: [{ word: 'c1fDoubtFine', over: {} }],
 };
 

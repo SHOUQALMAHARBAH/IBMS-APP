@@ -19,8 +19,8 @@ import {
   type PaperFill,
 } from '../insurer/word-form/word-paper-writer';
 import { choicesOf, printedAnswer } from './answer-value';
-import { builtFormDocx } from './built-form-docx';
-import { builtInPaper, itemNameAt } from './default-forms.config';
+import { builtFormDocx, EMPTY_LINES } from './built-form-docx';
+import { builtInPaper } from './default-forms.config';
 import { hasPlace } from './form-items';
 
 export const DOCX_TYPE =
@@ -62,6 +62,21 @@ export function gradeOfForm(
 
 const anchorOf = (item: OfficeFormItem): PaperAnchor | null =>
   item.anchor as PaperAnchor | null;
+
+const anchorsOf = (items: readonly OfficeFormItem[]): PaperAnchor[] =>
+  items.flatMap((i) => anchorOf(i) ?? []);
+
+/** One place of the paper, whatever number the reader gives today to what stands in it. */
+const placeOf = (anchor: PaperAnchor): string =>
+  JSON.stringify([
+    anchor.label,
+    anchor.cell,
+    anchor.blank?.at,
+    anchor.blank?.nth,
+    anchor.boxes?.map((b) => [b.at, b.nth]),
+    anchor.table?.at,
+    anchor.column,
+  ]);
 
 /**
  * OWNER DECISION 249 — IT PRINTS ON THE OFFICE'S OWN PAPER, FILLED.
@@ -150,46 +165,85 @@ export class FormPaperService {
     }
     const parts = inspectWordForm(source.bytes);
     const onPaper = new Map(
-      readPaperParts(parts).items.map((item, i) => [itemNameAt(i), item]),
+      readPaperParts(parts).items.map((item) => [placeOf(item.anchor), item]),
     );
+    const columnsOf = (group: OfficeFormItem) =>
+      version.items.filter((i) => i.groupKey === group.key);
     const entries: PaperFill['entries'][number][] = [];
     const tables: NonNullable<PaperFill['tables']>[number][] = [];
     const reworded: NonNullable<PaperFill['reworded']>[number][] = [];
     const added: NonNullable<PaperFill['added']>[number][] = [];
+    /** A table the office wrote has no place on the file: it is drawn whole, its lines filled. */
+    const addTable = (
+      group: OfficeFormItem,
+      after: PaperAnchor | null,
+      columns: readonly OfficeFormItem[],
+    ) => {
+      if (columns.length === 0) return;
+      const rows = linesOf(columns);
+      while (rows.length < EMPTY_LINES) rows.push(columns.map(() => ''));
+      added.push({
+        after,
+        label: group.label,
+        value: '',
+        table: { titles: columns.map((c) => c.label), rows },
+      });
+    };
     let before: PaperAnchor | null = null;
     for (const item of version.items) {
       const anchor = anchorOf(item);
-      if (anchor === null || (item.kind === 'FIELD' && !hasPlace(anchor))) {
+      // A column of the paper that left its table has no cell of its own any more.
+      const leftItsTable =
+        item.groupKey === null && anchor?.column !== undefined;
+      if (
+        anchor === null ||
+        leftItsTable ||
+        (item.kind === 'FIELD' && !hasPlace(anchor)) ||
+        (item.kind === 'GROUP' && anchor.table === undefined)
+      ) {
         // Written by the office, or a label whose box the paper does not show.
-        if (!item.hidden && item.groupKey === null && item.kind !== 'GROUP') {
+        if (item.hidden || item.groupKey !== null) continue;
+        const after = leftItsTable ? before : (anchor ?? before);
+        if (item.kind === 'GROUP')
+          addTable(
+            item,
+            after,
+            columnsOf(item).filter((i) => !i.hidden),
+          );
+        else
           added.push({
-            after: anchor ?? before,
+            after,
             label: item.label,
             value: item.kind === 'FIELD' ? printed(item) : '',
           });
-        }
         continue;
       }
       if (!item.hidden) before = anchor;
-      const written = onPaper.get(item.key)?.label;
+      const written = onPaper.get(placeOf(anchor))?.label;
       if (!item.hidden && written !== undefined && written !== item.label)
         reworded.push({ anchor, from: written, to: item.label });
       if (item.hidden) continue;
       if (item.kind === 'GROUP') {
-        const columns = version.items
-          .filter((i) => i.groupKey === item.key && anchorOf(i) !== null)
+        const own = columnsOf(item);
+        const columns = own
+          .filter((i) => anchorOf(i)?.column !== undefined)
           .sort(
             (a, b) => (anchorOf(a)?.column ?? 0) - (anchorOf(b)?.column ?? 0),
           );
         const lines = linesOf(columns);
         if (lines.length > 0) tables.push({ anchor, rows: lines });
+        // What the office added to it stands below, beside the column that says whose line it is.
+        const more = own.filter((i) => !i.hidden && !columns.includes(i));
+        const first = own.filter((i) => !i.hidden && columns.includes(i));
+        if (more.length > 0)
+          addTable(item, anchor, [...first.slice(0, 1), ...more]);
         continue;
       }
       const stored = item.kind === 'FIELD' ? text(item) : '';
       if (item.groupKey !== null || stored === '') continue;
       entries.push({
         anchor,
-        options: onPaper.get(item.key)?.options ?? item.options,
+        options: onPaper.get(placeOf(anchor))?.options ?? item.options,
         value:
           anchor.boxes === undefined
             ? printed(item)
@@ -203,10 +257,8 @@ export class FormPaperService {
       tables,
       reworded,
       added,
-      hidden: version.items.flatMap((i) => {
-        const anchor = anchorOf(i);
-        return i.hidden && anchor !== null ? [anchor] : [];
-      }),
+      hidden: anchorsOf(version.items.filter((i) => i.hidden)),
+      shown: anchorsOf(shown),
       letterhead,
       letterheadAlways: version.builtInPaper !== null,
     });

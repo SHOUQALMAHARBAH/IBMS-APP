@@ -108,6 +108,13 @@ export class OfficeFormRepository {
     });
   }
 
+  reviewVersion(formId: string) {
+    return this.prisma.client.officeFormVersion.findFirst({
+      where: { formId, state: 'REVIEW' },
+      include: { ...IN_ORDER, form: true },
+    });
+  }
+
   defaultForm(defaultKey: string) {
     return this.prisma.client.officeForm.findFirst({ where: { defaultKey } });
   }

@@ -59,11 +59,15 @@ export interface PaperFill {
   reworded?: readonly PaperChange[];
   /** What the office hid on its own version: its words and its place leave the print. */
   hidden?: readonly PaperAnchor[];
+  /** What it kept: a row or a line that holds one of these is not taken away with what it hid. */
+  shown?: readonly PaperAnchor[];
   /** Fields the office added: no place on the file, so they follow the one named here. */
   added?: readonly {
     after: PaperAnchor | null;
     label: string;
     value: string;
+    /** A whole table the office added: its columns and its lines stand under its name. */
+    table?: { titles: readonly string[]; rows: readonly string[][] };
   }[];
   /** The office's own lines, where the paper leaves a place for its name and logo. */
   letterhead?: readonly string[];
@@ -365,7 +369,20 @@ function reword(element: XmlElement, from: string, to: string): void {
   }
 }
 
-function hide(body: XmlElement, anchor: PaperAnchor): (() => void) | null {
+const pathsOf = (anchor: PaperAnchor): PaperPath[] =>
+  [
+    anchor.label,
+    anchor.cell,
+    anchor.blank?.at,
+    anchor.table?.at,
+    ...(anchor.boxes ?? []).map((b) => b.at),
+  ].filter((path) => path !== undefined);
+
+function hide(
+  body: XmlElement,
+  anchor: PaperAnchor,
+  kept: ReadonlySet<XmlElement>,
+): (() => void) | null {
   if (anchor.table) {
     const table = at(body, anchor.table.at);
     const parent = table ? parentOf(body, table) : null;
@@ -374,14 +391,18 @@ function hide(body: XmlElement, anchor: PaperAnchor): (() => void) | null {
       parent.children = parent.children.filter((c) => c !== table);
     };
   }
-  const label = anchor.label ? at(body, anchor.label) : null;
-  const cell = anchor.cell ? at(body, anchor.cell) : null;
+  const free = (path: PaperPath | undefined) => {
+    const element = path ? at(body, path) : null;
+    return element !== null && !kept.has(element) ? element : null;
+  };
+  const label = free(anchor.label);
+  const cell = free(anchor.cell);
   const around = anchor.label ? rowAround(body, anchor.label) : null;
   if (around && anchor.column === undefined) {
     const cells = rowCells(around.row);
     return () => {
-      // Two cells to a row: the whole row leaves. Four: its two are left empty, the others stand.
-      if (cells.length <= 2) {
+      // Two cells to a row: the whole row leaves. Four, or something else kept in it: the others stand.
+      if (cells.length <= 2 && !kept.has(around.row)) {
         around.table.children = around.table.children.filter(
           (c) => c !== around.row,
         );
@@ -454,11 +475,12 @@ export function fillPaperParts(
     if (label) work.push(() => reword(label, from, to));
   }
   const inserted = new Map<XmlElement, XmlElement>();
-  for (const { after, label, value } of input.added ?? []) {
+  for (const { after, label, value, table: own } of input.added ?? []) {
     const path = after?.label ?? after?.cell ?? after?.table?.at;
     const around = path ? rowAround(body, path) : null;
     if (
       around &&
+      own === undefined &&
       rowCells(around.row).length === 2 &&
       after?.column === undefined
     ) {
@@ -479,18 +501,34 @@ export function fillPaperParts(
     }
     const block = path ? at(body, path.slice(0, 1)) : null;
     work.push(() => {
-      const table = answersTable([[label, value]]);
+      const made =
+        own === undefined
+          ? [answersTable([[label, value]])]
+          : [
+              paragraph(label),
+              answersTable(own.rows, own.titles),
+              // Two tables with nothing between them are one table to Word.
+              paragraph(''),
+            ];
       if (!block) {
-        appendToBody(body, [table]);
+        appendToBody(body, made);
         return;
       }
       const last = inserted.get(block) ?? block;
-      body.children.splice(body.children.indexOf(last) + 1, 0, table);
-      inserted.set(block, table);
+      body.children.splice(body.children.indexOf(last) + 1, 0, ...made);
+      inserted.set(block, made[made.length - 1]);
     });
   }
+  // Every place that stays, and all that it stands in.
+  const kept = new Set(
+    (input.shown ?? [])
+      .flatMap(pathsOf)
+      .flatMap((path) =>
+        path.flatMap((_, i) => at(body, path.slice(0, i + 1)) ?? []),
+      ),
+  );
   for (const anchor of input.hidden ?? []) {
-    const act = hide(body, anchor);
+    const act = hide(body, anchor, kept);
     if (act) work.push(act);
   }
   for (const act of work) act();

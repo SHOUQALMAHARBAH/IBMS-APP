@@ -383,6 +383,7 @@ test('the head of a department reads who joined it, and asks for his access from
   await joined.getByRole('link').click();
   await expect(page.getByTestId('access-ask-panel')).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(page.getByTestId('access-ask-panel')).toBeHidden();
   await expect(page).toHaveURL(/\/access-requests$/);
 });
 
