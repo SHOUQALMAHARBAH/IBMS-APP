@@ -164,7 +164,7 @@ export class InvoiceDocumentService {
       language,
     );
 
-    const buffer = await this.pdfRenderer.renderHtmlToPdf(html);
+    const buffer = await this.pdfRenderer.renderHtmlToPdf(html, 'INVOICE');
     return {
       buffer,
       fileName: number

@@ -223,6 +223,8 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   commission_rate_missing: 'm9cHomeRateAct',
   partner_share_owed: 'm13sHomeAct',
   partner_share_owed_life: 'm13sHomeAct',
+  office_standard_to_read: 'c1tHomeStandards',
+  privacy_report_due: 'c1tHomeReport',
 };
 
 const FIGURE_LABEL: Record<HomeFigureKind, TranslationKey> = {

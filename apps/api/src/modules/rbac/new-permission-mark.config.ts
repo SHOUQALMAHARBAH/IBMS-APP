@@ -1288,6 +1288,38 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /unpaid-premiums/:instalmentId/carrying',
       ],
     },
+    'field-grade.read': {
+      screen: '/field-grades',
+      routes: ['GET /field-grades', 'GET /field-grades/file'],
+    },
+    'privacy-report.issue': {
+      screen: '/privacy-report',
+      routes: [
+        'GET /privacy-report',
+        'POST /privacy-report',
+        'GET /privacy-report/:id',
+        'GET /privacy-report/:id/file',
+      ],
+    },
+    'office-standard.read': {
+      screen: '/office-standards',
+      routes: [
+        'GET /office-standards',
+        'GET /office-standards/:key',
+        'GET /office-standards/:key/file',
+        'POST /office-standards/:key/acknowledgements',
+      ],
+    },
+    'office-standard.manage': {
+      screen: '/office-standards',
+      routes: [
+        'GET /office-standards',
+        'GET /office-standards/:key',
+        'GET /office-standards/:key/acknowledgements',
+        'GET /office-standards/:key/file',
+        'POST /office-standards/versions',
+      ],
+    },
     'calendar.working-week.declare': {
       screen: '/settings/working-calendar',
       /*

@@ -393,6 +393,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'feedback.log',
     ],
   },
+  '/field-grades': {
+    labelKey: 'c1tGradesTitle',
+    codes: [
+      'field-grade.read',
+      'office-form.manage',
+    ],
+  },
   '/financial-report': {
     labelKey: 'navFinancialReport',
     codes: [
@@ -605,6 +612,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'office-vacancy.read',
     ],
   },
+  '/office-standards': {
+    labelKey: 'c1tStandardsTitle',
+    codes: [
+      'office-standard.manage',
+      'office-standard.read',
+    ],
+  },
   '/operational-pi-risk': {
     labelKey: 'navOperationalPiRisk',
     codes: [
@@ -684,6 +698,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'privacy-notice.notify',
       'privacy-notice.publish',
       'privacy-notice.read',
+    ],
+  },
+  '/privacy-report': {
+    labelKey: 'c1tReportTitle',
+    codes: [
+      'privacy-report.issue',
     ],
   },
   '/profitability-analysis': {

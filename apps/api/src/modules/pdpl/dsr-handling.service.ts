@@ -249,6 +249,7 @@ export class DsrHandlingService {
         office?.legalNameAr ?? '',
         today,
       ),
+      'CUSTOMER_DATA_COPY',
     );
     // Before the bytes leave, and without a catch: a copy that cannot be recorded is not given.
     await this.audit.record({

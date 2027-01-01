@@ -168,6 +168,7 @@ export class CustomerStatementService {
   ): Promise<Buffer> {
     return this.pdf.renderHtmlToPdf(
       buildStatementHtml(statementSheet(content, language, large)),
+      'CUSTOMER_STATEMENT',
     );
   }
 

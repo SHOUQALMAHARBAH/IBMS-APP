@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 793 |
-| distinct fields | 580 |
-| decided `pick-list ✓` (done) | 196 |
+| text controls on screens | 796 |
+| distinct fields | 583 |
+| decided `pick-list ✓` (done) | 198 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 382 |
+| decided `free text` | 383 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -43,6 +43,9 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `branchLineId` | pick-list ✓ | /regulatory-compliance | already a pick-list, fed from data |
 | `brokerKind` | pick-list ✓ | /provider-register-office | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `brokerageKind` | pick-list ✓ | /provider-register-office | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `c1tColOf` | pick-list ✓ | /field-grades | already a pick-list, fed from data |
+| `c1tColPaper` | pick-list ✓ | components/privacy-report/FiguresList | already a pick-list, fed from data |
+| `c1tGradesSearch` | free text | /field-grades | a search over the fields of every record and form, by a field's name: it narrows a table and stores nothing. |
 | `calHolidayEndReasonLabel` | free text | components/calendar/HolidayCalendars | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `calHolidayNameArLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `calHolidayNameEnLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |

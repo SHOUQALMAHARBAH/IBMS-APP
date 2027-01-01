@@ -493,6 +493,7 @@ export class DpiaAssessmentService {
     const row = await this.load(id);
     const bytes = await this.pdf.renderHtmlToPdf(
       renderDpiaForm(row, await this.namesOn(row)),
+      'IMPACT_ASSESSMENT',
     );
     await this.safeAudit({
       userId: actor.id,

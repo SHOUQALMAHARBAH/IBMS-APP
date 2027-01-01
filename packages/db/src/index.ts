@@ -69,3 +69,5 @@ export {
 } from "./premium-collection-barred-kinds";
 
 export { plantOfficeForms, type OfficeFormPlanter } from "./office-forms";
+
+export { RECORD_FIELD_WORDS, RECORD_KIND_WORDS } from "./record-words";

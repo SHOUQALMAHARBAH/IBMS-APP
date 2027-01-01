@@ -1,4 +1,5 @@
 import type { ImportSheet } from '@ibms/db';
+import { gradeFooterXml } from '../../../common/plain-workbook';
 import { writeZip } from '../../insurer/word-form/word-form-writer';
 import {
   EXAMPLE_PREFIX,
@@ -309,7 +310,15 @@ export function buildImportWorkbook(
       )}<Relationship Id="rId${sheets.length + 1}" Type="${OFFICE_REL}/styles" Target="styles.xml"/></Relationships>`,
   );
   put('xl/styles.xml', STYLES);
-  sheets.forEach((s, i) => put(`xl/worksheets/sheet${i + 1}.xml`, s.xml));
+  const footer = gradeFooterXml(
+    rows ? 'IMPORT_ROWS_REFUSED' : 'IMPORT_TEMPLATE',
+  );
+  sheets.forEach((s, i) =>
+    put(
+      `xl/worksheets/sheet${i + 1}.xml`,
+      s.xml.replace('</worksheet>', `${footer}</worksheet>`),
+    ),
+  );
   return writeZip(parts);
 }
 

@@ -536,27 +536,30 @@ export class PartnerShareService {
     ];
     const bytes =
       format === 'xlsx'
-        ? buildPlainWorkbook([
-            {
-              name: 'الملخّص',
-              notes,
-              header: ['البند', 'القيمة'],
-              widths: [52, 22],
-              rows: summary.map(([k, v]): PlainCell[] => [k, { number: v }]),
-            },
-            {
-              name: 'الحركات',
-              header: HEAD,
-              widths: [14, 30, 22, 24, 26, 18, 12, 16, 16, 16, 16],
-              rows: lines.map((l): PlainCell[] =>
-                cells(l).map((value, i) =>
-                  NUMBER_COLUMNS.has(i) && value !== ''
-                    ? { number: value }
-                    : value,
+        ? buildPlainWorkbook(
+            [
+              {
+                name: 'الملخّص',
+                notes,
+                header: ['البند', 'القيمة'],
+                widths: [52, 22],
+                rows: summary.map(([k, v]): PlainCell[] => [k, { number: v }]),
+              },
+              {
+                name: 'الحركات',
+                header: HEAD,
+                widths: [14, 30, 22, 24, 26, 18, 12, 16, 16, 16, 16],
+                rows: lines.map((l): PlainCell[] =>
+                  cells(l).map((value, i) =>
+                    NUMBER_COLUMNS.has(i) && value !== ''
+                      ? { number: value }
+                      : value,
+                  ),
                 ),
-              ),
-            },
-          ])
+              },
+            ],
+            'PARTNER_STATEMENT',
+          )
         : await this.pdf.renderHtmlToPdf(
             officePaper(
               () => `<section dir="rtl" lang="ar">
@@ -584,6 +587,7 @@ export class PartnerShareService {
               'AR',
               '  .lines { font-size: 8.5px; table-layout: auto; } .lines th, .lines td { padding: 3px 4px; overflow-wrap: anywhere; } .lines tr { break-inside: avoid; }\n',
             ),
+            'PARTNER_STATEMENT',
           );
     // The export is recorded BEFORE the file leaves.
     await this.audit.record({

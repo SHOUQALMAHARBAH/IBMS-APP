@@ -81,9 +81,9 @@ beforeAll(async () => {
   const real = renderer.renderHtmlToPdf.bind(
     renderer,
   ) as PdfRendererService['renderHtmlToPdf'];
-  vi.spyOn(renderer, 'renderHtmlToPdf').mockImplementation((html: string) => {
+  vi.spyOn(renderer, 'renderHtmlToPdf').mockImplementation((html, kind) => {
     drawn = html;
-    return real(html);
+    return real(html, kind);
   });
   o = await new MoneyOffice(app, 'm9v').open();
   elsewhere = await new MoneyOffice(app, 'm9w').open();

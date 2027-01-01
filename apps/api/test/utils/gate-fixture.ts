@@ -44,6 +44,9 @@ export function bearer(token: string): { Authorization: string } {
   return { Authorization: `Bearer ${token}` };
 }
 
+/** The header a signed-in person's requests carry. */
+export const asPerson = (actor: Actor) => bearer(actor.accessToken);
+
 /**
  * `.expect(was201)` — 201, and when it is not, the BODY in the failure. supertest's own
  * `.expect(201)` says only «got 422», and which refusal it was is the whole of what one needs.

@@ -7,6 +7,8 @@ import { InsurerGateRepository } from '../../repositories/insurer-gate.repositor
 import { Module } from '@nestjs/common';
 import { NotificationController } from './notification.controller';
 import { NotificationService } from './notification.service';
+import { OfficeStandardRepository } from '../../repositories/office-standard.repository';
+import { PrivacyReportRepository } from '../../repositories/privacy-report.repository';
 import { LegalValueRepository } from '../../repositories/legal-value.repository';
 import { NotificationRepository } from '../../repositories/notification.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
@@ -46,6 +48,8 @@ import { TransferModule } from '../transfer/transfer.module';
     // Module 11: the three notices of what is about to be deleted.
     ErasureRepository,
     RecordDeletionRepository,
+    OfficeStandardRepository,
+    PrivacyReportRepository,
     NotificationService,
     NotificationRepository,
     OrganizationRepository,

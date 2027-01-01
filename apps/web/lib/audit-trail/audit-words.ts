@@ -49,7 +49,7 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   ClientFundsLedgerEntry: 'm11aKindClientFundsLedgerEntry',
   CoBrokerageAgreement: 'm11aKindCoBrokerageAgreement',
   CoBrokeragePaper: 'm11aKindCoBrokeragePaper',
-  CombinedDutyAct: 'm11aKindCombinedDutyActRow',
+  CombinedDutyAct: 'm11aKindCombinedDutyAct',
   CommissionAgreement: 'm11aKindCommissionAgreement',
   CommissionLedgerEntry: 'm11aKindCommissionLedgerEntry',
   CommissionReversal: 'm11aKindCommissionReversal',
@@ -263,6 +263,9 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   Vendor: 'm11aKindVendor',
   RFQ: 'm11aKindRFQ',
   Settlement: 'm11aKindSettlement',
+  OfficeStandard: 'm11aKindOfficeStandard',
+  OfficeStandardAcknowledgement: 'm11aKindOfficeStandardAcknowledgement',
+  PrivacyStatusReport: 'm11aKindPrivacyStatusReport',
 };
 
 /** The name a broker knows a field by. The customer file's own fields keep the words of his file. */
@@ -697,6 +700,9 @@ const AUDIT_FIELD_WORD: Readonly<Record<string, TranslationKey>> = {
   annualRevenue: 'm11aFieldAnnualRevenue',
   decisionReason: 'm11aFieldDecisionReason',
   backupTakenOn: 'm11aFieldBackupTakenOn',
+  periodEnd: 'm11aFieldPeriodEnd',
+  periodStart: 'm11aFieldPeriodStart',
+  paperKey: 'm11aFieldPaperKey',
 };
 
 const own = (map: Readonly<Record<string, TranslationKey>>, key: string) =>

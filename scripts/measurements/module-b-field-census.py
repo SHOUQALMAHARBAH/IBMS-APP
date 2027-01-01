@@ -1370,6 +1370,11 @@ _free(
     "m17StSearch",
 )
 _free(
+    "a search over the fields of every record and form, by a field's name: it narrows a table and "
+    "stores nothing.",
+    "c1tGradesSearch",
+)
+_free(
     "a search over the policies the company itself issued: a number or a customer's name, to find "
     "one row of a list already on the page.",
     "m19CiSearch",

@@ -115,6 +115,7 @@ export const SLA_ENTITY_LABEL = {
   DataSubjectRequest: 'dsrHeading',
   /** BROADER — see the maker/checker map. */
   DisposalBatch: 'rdHeading',
+  PrivacyStatusReport: 'c1tReportTitle',
   IncidentReport: 'incHeading',
   /** BROADER — see the maker/checker map. */
   KYCRecord: 'kycQueuePageHeading',

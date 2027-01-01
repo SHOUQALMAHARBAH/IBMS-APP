@@ -413,9 +413,9 @@ describe.each(Object.keys(PAPERS))('%s', (name) => {
   );
 
   it('is a tagged PDF: its language, its headings and its tables are in the file', async () => {
-    const pdf = (await renderer.renderHtmlToPdf(await paper('AR'))).toString(
-      'latin1',
-    );
+    const pdf = (
+      await renderer.renderHtmlToPdf(await paper('AR'), 'CONFIDENTIAL')
+    ).toString('latin1');
     // Named, never printed: a failure must not empty a file into the log.
     const holds = {
       tagged: /\/MarkInfo\s*<<\s*\/Type\s*\/MarkInfo\s*\/Marked true/.test(pdf),

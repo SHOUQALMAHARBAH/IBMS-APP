@@ -12,6 +12,10 @@
     "./password-policy": {
       "types": "./dist/password-policy.d.ts",
       "default": "./dist/password-policy.js"
+    },
+    "./record-words": {
+      "types": "./dist/record-words.d.ts",
+      "default": "./dist/record-words.js"
     }
   },
   "prisma": {

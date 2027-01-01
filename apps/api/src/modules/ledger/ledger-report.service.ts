@@ -276,7 +276,7 @@ export class LedgerReportService {
       afterValue: { report: q.report, format: q.format, from, to, series },
     });
     return {
-      ...(await statementFile(paper, q.format, this.pdf)),
+      ...(await statementFile(paper, q.format, this.pdf, 'LEDGER_STATEMENT')),
       fileName: `${REPORT_WORD[q.report].replaceAll(' ', '-')}-${to}.${q.format}`,
     };
   }
@@ -349,7 +349,7 @@ export class LedgerReportService {
       afterValue: { format, lines: ledger.items.length },
     });
     return {
-      ...(await statementFile(paper, format, this.pdf)),
+      ...(await statementFile(paper, format, this.pdf, 'LEDGER_STATEMENT')),
       fileName: `دفتر-الحساب-${account.code}-${ledger.to}.${format}`,
     };
   }

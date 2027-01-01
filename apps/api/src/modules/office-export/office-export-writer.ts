@@ -4,6 +4,7 @@ import {
   type PlainCell,
 } from '../../common/plain-workbook';
 import { STORED_FILE_MAX_BYTES } from '../../repositories/document.repository';
+import { gradeLine } from '../document-generation/paper-grades.config';
 import { writeZip } from '../insurer/word-form/word-form-writer';
 
 /** Some rows of one table. */
@@ -52,7 +53,7 @@ function workbook(chunks: readonly TableChunk[]): BuiltFile {
     });
   }
   return {
-    bytes: buildPlainWorkbook(sheets),
+    bytes: buildPlainWorkbook(sheets, 'OFFICE_EXPORT'),
     contentType: XLSX_CONTENT_TYPE,
     extension: 'xlsx',
   };
@@ -82,6 +83,11 @@ function csvs(chunks: readonly TableChunk[]): BuiltFile {
       Buffer.from(`\uFEFF${lines.join('\r\n')}\r\n`, 'utf8'),
     );
   }
+  // A list of values has no footer, so the pack says it beside them.
+  files.set(
+    'مستوى التصنيف.txt',
+    Buffer.from(`\uFEFF${gradeLine('OFFICE_EXPORT')}\r\n`, 'utf8'),
+  );
   return {
     bytes: writeZip(files),
     contentType: 'application/zip',

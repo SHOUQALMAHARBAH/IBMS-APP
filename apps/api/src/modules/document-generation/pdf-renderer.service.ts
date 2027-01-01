@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { chromium, type Browser } from 'playwright-core';
+import { withGradeLine, type PaperKind } from './paper-grades.config';
 
 /**
  * Part F item #7 — system-generated bilingual documents. The rendering
@@ -66,7 +67,7 @@ export class PdfRendererService implements OnModuleDestroy {
    * adding an `<img src="https://...">` would otherwise turn a headless
    * browser reachable from wherever the api process runs into a real SSRF
    * primitive. */
-  async renderHtmlToPdf(html: string): Promise<Buffer> {
+  async renderHtmlToPdf(html: string, kind: PaperKind): Promise<Buffer> {
     const browser = await this.getBrowser();
     const page = await browser.newPage();
     try {
@@ -76,7 +77,7 @@ export class PdfRendererService implements OnModuleDestroy {
         }
         return route.abort();
       });
-      await page.setContent(html, { waitUntil: 'load' });
+      await page.setContent(withGradeLine(html, kind), { waitUntil: 'load' });
       // MODULE 17 items 6 and 8 — tagged, so a screen reader is told what is a heading and what is a
       // table and in which order they are read.
       return await page.pdf({

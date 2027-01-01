@@ -223,107 +223,110 @@ export class BrokerageStatementService {
     if (format === 'xlsx') {
       const num = (value: string | null): PlainCell =>
         value === null ? '' : { number: value };
-      bytes = buildPlainWorkbook([
-        {
-          name: 'الملخّص',
-          notes: [
-            officeName,
-            title,
-            statement.layoutNotice,
-            statement.basisNotice,
-          ],
-          header: ['البند', 'القيمة'],
-          widths: [36, 22],
-          rows: [
-            ['عدد العقود', { number: String(statement.totals.contracts) }],
-            ['مجموع الأقساط (دينار)', num(statement.totals.premium)],
-            [
+      bytes = buildPlainWorkbook(
+        [
+          {
+            name: 'الملخّص',
+            notes: [
+              officeName,
+              title,
+              statement.layoutNotice,
+              statement.basisNotice,
+            ],
+            header: ['البند', 'القيمة'],
+            widths: [36, 22],
+            rows: [
+              ['عدد العقود', { number: String(statement.totals.contracts) }],
+              ['مجموع الأقساط (دينار)', num(statement.totals.premium)],
+              [
+                'العمولة المحسوبة (دينار)',
+                num(statement.totals.commissionEarned),
+              ],
+              [
+                'العمولة بعد المردود (دينار)',
+                num(statement.totals.commissionNetEarned),
+              ],
+              [
+                'عدد شركات التأمين',
+                { number: String(statement.totals.insurers) },
+              ],
+            ],
+          },
+          {
+            name: 'حسب شركة التأمين',
+            header: [
+              'شركة التأمين',
+              'عدد العقود',
+              'الأقساط (دينار)',
+              'الحصّة من الأقساط',
               'العمولة المحسوبة (دينار)',
-              num(statement.totals.commissionEarned),
             ],
-            [
-              'العمولة بعد المردود (دينار)',
-              num(statement.totals.commissionNetEarned),
+            widths: [40, 14, 20, 18, 24],
+            rows: statement.byInsurer.map((row) => [
+              insurerName(row),
+              { number: String(row.contracts) },
+              num(row.premium),
+              share(row.sharePercent),
+              num(row.commissionEarned),
+            ]),
+          },
+          {
+            name: 'حسب فرع التأمين',
+            header: [
+              'فرع التأمين',
+              'عدد العقود',
+              'الأقساط (دينار)',
+              'العمولة المحسوبة (دينار)',
             ],
-            [
-              'عدد شركات التأمين',
-              { number: String(statement.totals.insurers) },
+            widths: [36, 14, 20, 24],
+            rows: statement.byLine.map((row) => [
+              lineName(row),
+              { number: String(row.contracts) },
+              num(row.premium),
+              num(row.commissionEarned),
+            ]),
+          },
+          {
+            name: 'حسب نوع التأمين',
+            header: [
+              'نوع التأمين',
+              'عدد العقود',
+              'الأقساط (دينار)',
+              'العمولة المحسوبة (دينار)',
             ],
-          ],
-        },
-        {
-          name: 'حسب شركة التأمين',
-          header: [
-            'شركة التأمين',
-            'عدد العقود',
-            'الأقساط (دينار)',
-            'الحصّة من الأقساط',
-            'العمولة المحسوبة (دينار)',
-          ],
-          widths: [40, 14, 20, 18, 24],
-          rows: statement.byInsurer.map((row) => [
-            insurerName(row),
-            { number: String(row.contracts) },
-            num(row.premium),
-            share(row.sharePercent),
-            num(row.commissionEarned),
-          ]),
-        },
-        {
-          name: 'حسب فرع التأمين',
-          header: [
-            'فرع التأمين',
-            'عدد العقود',
-            'الأقساط (دينار)',
-            'العمولة المحسوبة (دينار)',
-          ],
-          widths: [36, 14, 20, 24],
-          rows: statement.byLine.map((row) => [
-            lineName(row),
-            { number: String(row.contracts) },
-            num(row.premium),
-            num(row.commissionEarned),
-          ]),
-        },
-        {
-          name: 'حسب نوع التأمين',
-          header: [
-            'نوع التأمين',
-            'عدد العقود',
-            'الأقساط (دينار)',
-            'العمولة المحسوبة (دينار)',
-          ],
-          widths: [28, 14, 20, 24],
-          rows: statement.byType.map((row) => [
-            row.typeAr,
-            { number: String(row.contracts) },
-            num(row.premium),
-            num(row.commissionEarned),
-          ]),
-        },
-        {
-          name: 'العقود',
-          header: [
-            'رقم الوثيقة',
-            'العميل',
-            'شركة التأمين',
-            'فرع التأمين',
-            'تاريخ بداية التغطية',
-            'القسط (دينار)',
-            'العمولة المحسوبة (دينار)',
-          ],
-          widths: [22, 34, 34, 26, 20, 18, 24],
-          rows: contracts.records.map((row) => [
-            row.policyNumber ?? '',
-            row.customerName,
-            insurerName(row),
-            lineName(row),
-            row.day,
-            num(row.premium),
-            num(row.commissionEarned),
-          ]),
-        },
-      ]);
+            widths: [28, 14, 20, 24],
+            rows: statement.byType.map((row) => [
+              row.typeAr,
+              { number: String(row.contracts) },
+              num(row.premium),
+              num(row.commissionEarned),
+            ]),
+          },
+          {
+            name: 'العقود',
+            header: [
+              'رقم الوثيقة',
+              'العميل',
+              'شركة التأمين',
+              'فرع التأمين',
+              'تاريخ بداية التغطية',
+              'القسط (دينار)',
+              'العمولة المحسوبة (دينار)',
+            ],
+            widths: [22, 34, 34, 26, 20, 18, 24],
+            rows: contracts.records.map((row) => [
+              row.policyNumber ?? '',
+              row.customerName,
+              insurerName(row),
+              lineName(row),
+              row.day,
+              num(row.premium),
+              num(row.commissionEarned),
+            ]),
+          },
+        ],
+        'BROKERAGE_STATEMENT',
+      );
     } else {
       const table = (
         head: readonly string[],
@@ -413,7 +416,7 @@ export class BrokerageStatementService {
 </section>
 </body>
 </html>`;
-      bytes = await this.pdf.renderHtmlToPdf(html);
+      bytes = await this.pdf.renderHtmlToPdf(html, 'BROKERAGE_STATEMENT');
     }
 
     // The export is recorded BEFORE the file leaves.

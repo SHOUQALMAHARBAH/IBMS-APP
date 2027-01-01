@@ -351,6 +351,12 @@ describe('decision 131 — what the notification says a code controls', () => {
       // doing exactly what its message says: a declared route proven by nothing is a guess.
       ['commission', ['commission', 'commission.controller.ts']],
       ['ledger', ['ledger', 'ledger.controller.ts']],
+      ['field-grades', ['field-grade', 'field-grade.controller.ts']],
+      [
+        'office-standards',
+        ['office-standard', 'office-standard.controller.ts'],
+      ],
+      ['privacy-report', ['privacy-report', 'privacy-report.controller.ts']],
       // Module 18 — one file, three controllers: the cases, a policy's end notices, the window.
       [
         'renewal-cases,policies,renewal-settings',

@@ -67,6 +67,7 @@ export class VoucherDocumentService {
     return {
       buffer: await this.pdfRenderer.renderHtmlToPdf(
         buildVoucherHtml(data, language),
+        'VOUCHER',
       ),
       fileName: `${row.book.toLowerCase()}-${row.series.toLowerCase()}-${row.year}-${row.number}.pdf`,
     };
@@ -104,6 +105,7 @@ export class VoucherDocumentService {
     return {
       buffer: await this.pdfRenderer.renderHtmlToPdf(
         buildChequeNoticeHtml(data, language),
+        'VOUCHER',
       ),
       fileName: number ? `cheque-notice-${number}.pdf` : 'cheque-notice.pdf',
     };
