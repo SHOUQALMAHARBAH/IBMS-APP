@@ -49,6 +49,7 @@ const FOR_THE_RECORD = [
   'pdpl/legal-hold.controller.ts',
   'pdpl/retention-archive.controller.ts',
   'pdpl/retention-notice.controller.ts',
+  'privacy-registers/privacy-registers.controller.ts',
   'record-life/blocked-records.controller.ts',
   'record-life/office-records.controller.ts',
   'regulatory-returns/brokerage-statement.controller.ts',

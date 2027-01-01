@@ -22,6 +22,9 @@ export const RETENTION_CATEGORY_AR: Readonly<Record<string, string>> = {
   AmlUnitReport: 'إخطار مرسل إلى الوحدة',
   AmlTraining: 'سجل تدريب (مكافحة غسل الأموال)',
   AuditLogEntry: 'قيد في سجلّ التدقيق',
+  ConsentRecord: 'الموافقات',
+  EmployeeFile: 'ملف الموارد البشرية للموظف',
+  SettledClaimFile: 'ملف مطالبة مسوّاة',
 };
 
 /** The identifiers a correction may touch, as the paper names them. */

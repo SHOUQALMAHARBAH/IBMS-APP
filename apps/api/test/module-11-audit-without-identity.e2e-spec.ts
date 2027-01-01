@@ -694,9 +694,13 @@ describe('every write route of his life is driven to a success somewhere', () =>
 const NEVER_DRIVEN: Record<string, string> = {
   // CLOSING STAGE 1 — through a helper of the spec, whose verb this scan does not see.
   'POST /consent-records/:id/withdrawal-told': 'closing-1-consents.e2e-spec.ts',
-  'POST /consent-records/withdraw-not-for-contract':
+  'POST /consent-records/not-for-contract/withdrawal':
     'closing-1-consents.e2e-spec.ts',
   'POST /incidents/:id/told-inside': 'closing-1-incidents.e2e-spec.ts',
+  'PATCH /data-sharing-approvals/:id': 'closing-1-sharing.e2e-spec.ts',
+  'POST /data-sharing-approvals/:id/ask': 'closing-1-sharing.e2e-spec.ts',
+  'PATCH /retention-schedule/:id/owner': 'closing-1-retention.e2e-spec.ts',
+  'POST /rfq-insurers/:id/package': 'closing-1-forms.e2e-spec.ts',
   'POST /risk-register/:id/accept/withdraw': 'closing-1-consents.e2e-spec.ts',
   // MODULE 8 — through `MoneyOffice.done`, whose verb this scan does not see. Each spec is watched.
   'POST /cheques': 'module-8-cheques.e2e-spec.ts',

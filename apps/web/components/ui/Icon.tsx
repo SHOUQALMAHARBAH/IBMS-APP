@@ -679,6 +679,13 @@ const PATHS = {
       <path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
     </>
   ),
+  drawers: (
+    <>
+      <rect x="5" y="3" width="14" height="18" rx="1.5" />
+      <path d="M5 9h14M5 15h14" />
+      <path d="M10.5 6h3M10.5 12h3M10.5 18h3" />
+    </>
+  ),
   desk: (
     <>
       <path d="M3 11h18" />

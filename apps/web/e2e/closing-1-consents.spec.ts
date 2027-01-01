@@ -195,7 +195,7 @@ for (const width of WIDTHS) {
       await page.getByTestId('consent-withdrawal-save').click();
       await expect(page.getByTestId('consent-withdrawal-panel')).toHaveCount(0);
       expect(sent[1]).toEqual({
-        path: '/consent-records/withdraw-not-for-contract',
+        path: '/consent-records/not-for-contract/withdrawal',
         body: { customerId: 'c-1', consentIds: ['k-1'] },
       });
     });

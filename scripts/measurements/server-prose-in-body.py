@@ -384,9 +384,15 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
         "result.licensedTypes": (VOCABULARY, "Managed catalogue office-type names."),
     },
     os.path.join("app", "(app)", "ropa-entries", "page.tsx"): {
-        "r.categoriesOfData": (VOCABULARY, "Data categories the office recorded on the RoPA entry."),
         "r.recipients": (VOCABULARY, "Recipient names the office recorded on the RoPA entry."),
-        "values": (VOCABULARY, "The entry's own two lists, put back into the edit panel's boxes."),
+    },
+    os.path.join("components", "pdpl", "RopaEntryForm.tsx"): {
+        "values": (VOCABULARY, "The entry's own lists, put back into the edit panel's boxes."),
+    },
+    os.path.join("components", "pdpl", "RopaEntryFile.tsx"): {
+        "entry.categoriesOfData": (VOCABULARY, "Data categories the office recorded on the RoPA entry."),
+        "entry.subjectCategories": (VOCABULARY, "Kinds of people the office recorded on the RoPA entry."),
+        "entry.recipients": (VOCABULARY, "Recipient names the office recorded on the RoPA entry."),
     },
     os.path.join("app", "(app)", "screening-health", "page.tsx"): {
         "health.missing": (

@@ -318,7 +318,7 @@ test('the customer file takes back every consent the contract does without (PRIV
   await mockCustomerFile(page, { consents: [CONSENT_ROWS[0], marketing] });
   const sent: unknown[] = [];
   await page.route(
-    'http://localhost:4000/consent-records/withdraw-not-for-contract',
+    'http://localhost:4000/consent-records/not-for-contract/withdrawal',
     (route) => {
       sent.push(route.request().postDataJSON());
       return route.fulfill({ status: 201, json: [] });

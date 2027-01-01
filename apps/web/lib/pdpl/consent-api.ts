@@ -159,7 +159,7 @@ export function confirmConsentWithdrawal(
 export function withdrawNotForContract(
   body: { customerId: string; consentIds: string[] } & WithdrawalFacts,
 ): Promise<ConsentRecord[]> {
-  return apiPost('/consent-records/withdraw-not-for-contract', body);
+  return apiPost('/consent-records/not-for-contract/withdrawal', body);
 }
 
 export function recordConsentWithdrawalTold(

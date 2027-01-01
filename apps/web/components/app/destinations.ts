@@ -890,7 +890,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/data-inventory',
-        icon: 'database',
+        icon: 'drawers',
         labelKey: 'c1vSetHeading',
         permissions: ['ropa.manage', 'information-asset.manage'],
       },

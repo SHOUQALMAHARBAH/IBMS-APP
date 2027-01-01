@@ -70,7 +70,7 @@ export class ConsentController {
   }
 
   @RequirePermissions('consent.manage')
-  @Post('withdraw-not-for-contract')
+  @Post('not-for-contract/withdrawal')
   withdrawNotForContract(
     @Body() dto: WithdrawNotForContractDto,
     @CurrentUser() user: AuthenticatedUser,

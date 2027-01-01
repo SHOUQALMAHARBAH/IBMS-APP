@@ -338,7 +338,6 @@ export const DETAIL_PAGES = {
     vendUnassigned: 'غير محدّدة',
     vendRiskTierLabel: 'فئة المخاطر:',
     vendTypeLabel: 'النوع:',
-    vendDpaApproveAct: 'تسجيل اعتماد مسؤول حماية البيانات',
     vendRefusalAct: 'عرض هذا المورّد',
 
     // ---- Needs assessment (new + detail) -----------------------------------------------
@@ -970,7 +969,6 @@ export const DETAIL_PAGES = {
     vendUnassigned: 'unassigned',
     vendRiskTierLabel: 'Risk tier:',
     vendTypeLabel: 'Type:',
-    vendDpaApproveAct: 'record the data protection officer approval',
     vendRefusalAct: 'view this vendor',
 
     nanRiskProfileLabel: 'Risk profile',

@@ -29,7 +29,7 @@ import { DSR_INTAKE_CHANNELS } from './dsr-api';
  *
  * ## What this does NOT claim
  *
- * It does not check that a label is the RIGHT word — the four Arabic labels are the owner's and
+ * It does not check that a label is the RIGHT word — the five Arabic labels are the owner's and
  * decision 94 governs them. It checks that every member HAS one, in both languages.
  */
 
@@ -60,7 +60,7 @@ describe('the DSR intake channel has one vocabulary in three places', () => {
    */
   it('parses a real member set out of the schema', () => {
     const members = schemaChannels();
-    expect(members.length, `parsed ${members.length} member(s)`).toBe(4);
+    expect(members.length, `parsed ${members.length} member(s)`).toBe(5);
   });
 
   it('the client list is exactly the database enum', () => {
@@ -81,16 +81,16 @@ describe('the DSR intake channel has one vocabulary in three places', () => {
     }
   });
 
-  it('the four Arabic labels are distinct and Arabic', () => {
+  it('the five Arabic labels are distinct and Arabic', () => {
     /*
-     * The owner supplied «بريد · هاتف · حضورٌ شخصيّ · نموذجُ الموقع». Two channels sharing a label
+     * The owner supplied «بريد · هاتف · حضورٌ شخصيّ · نموذجُ الموقع»; «بريد إلكتروني» is PRIV-SOP-05's. Two channels sharing a label
      * is a copy-paste, and an English label here is the defect the map exists to prevent — a
      * length check alone would catch neither.
      */
     const arabic = Object.values(ENUM_LABEL.DsrIntakeChannel).map((key) =>
       lookupOptional('AR', key),
     );
-    expect(new Set(arabic).size).toBe(4);
+    expect(new Set(arabic).size).toBe(5);
     for (const value of arabic) {
       expect(/[ؠ-ي]/.test(value ?? ''), `${value} is not Arabic`).toBe(true);
     }

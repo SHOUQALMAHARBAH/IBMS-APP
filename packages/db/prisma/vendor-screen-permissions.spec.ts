@@ -49,6 +49,12 @@ const VENDOR_CONTROLLER = path.join(
   "supporting-operations",
   "vendor.controller.ts",
 );
+const RELATIONSHIP_CONTROLLER = path.join(
+  path.dirname(VENDOR_CONTROLLER),
+  "vendor-relationship.controller.ts",
+);
+/** Closing stage 1 — the record's tabs are their own files, and they bind the codes now. */
+const TABS = path.join(REPO, "apps", "web", "components", "vendor");
 const DPA_CONTROLLER = path.join(
   REPO,
   "apps",
@@ -67,7 +73,15 @@ function enforcedCodes(file: string): string[] {
 }
 
 function boundCodes(): string[] {
-  const text = fs.readFileSync(SCREEN, "utf8");
+  const text = [
+    SCREEN,
+    ...fs
+      .readdirSync(TABS)
+      .filter((f) => f.endsWith(".tsx"))
+      .map((f) => path.join(TABS, f)),
+  ]
+    .map((file) => fs.readFileSync(file, "utf8"))
+    .join("\n");
   // Only real bindings — `hasPermission(user, "x")`. A code NAMED in a comment is not a binding,
   // and this guard's own prose names all three of them, so anchoring on the call is the difference
   // between reading the screen and reading the documentation about the screen. A sibling guard in
@@ -87,6 +101,7 @@ function boundCodes(): string[] {
 describe("/vendors/[id] — the screen's permission codes are the routes' own", () => {
   const enforced = new Set([
     ...enforcedCodes(VENDOR_CONTROLLER),
+    ...enforcedCodes(RELATIONSHIP_CONTROLLER),
     ...enforcedCodes(DPA_CONTROLLER),
   ]);
   const bound = boundCodes();

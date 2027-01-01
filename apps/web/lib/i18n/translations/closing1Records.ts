@@ -421,8 +421,6 @@ export const CLOSING1_RECORDS = {
     c1pIncIfKnown: 'إن كنت تعرفه الآن',
     c1pIncOccurredHint: 'اتركه فارغاً إن لم يُعرف بعد.',
     c1pIncIfKnownHint: 'اترك ما لا تعرفه فارغاً.',
-    c1pFieldInDoubt: 'التصنيف غير مؤكد',
-    c1pFieldFactsKept: 'بيانات من البلاغ',
     c1pDrRequesterNeeds: 'من يطلب عن غيره يُكتب اسمه ويُرفع ما يثبت تفويضه.',
     c1pDrDsrClosed: 'أُغلق هذا الطلب، ولا يُضاف إليه شيء.',
     c1pDrAnswerNeedsOutcome: 'سجّل القرار في الطلب أولاً، ثم الرد.',
@@ -1034,8 +1032,6 @@ export const CLOSING1_RECORDS = {
     c1pIncIfKnown: 'If you know it now',
     c1pIncOccurredHint: 'Leave it empty if it is not known yet.',
     c1pIncIfKnownHint: 'Leave empty what you do not know.',
-    c1pFieldInDoubt: 'Classified in doubt',
-    c1pFieldFactsKept: 'Facts of the report',
     c1pDrRequesterNeeds:
       'Whoever asks for another person gives his name and the paper that lets him.',
     c1pDrDsrClosed: 'This request is closed, and nothing is added to it.',

@@ -31,7 +31,7 @@ export class ConfirmConsentWithdrawalDto {
   toldChannel?: ConsentChannel;
 }
 
-/** `POST /consent-records/withdraw-not-for-contract` — the consents the employee was shown, no others. */
+/** `POST /consent-records/not-for-contract/withdrawal` — the consents the employee was shown, no others. */
 export class WithdrawNotForContractDto extends ConfirmConsentWithdrawalDto {
   @IsUUID()
   customerId!: string;

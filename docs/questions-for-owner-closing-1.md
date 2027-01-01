@@ -19,3 +19,19 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | 13 | A temporary permission: who may give one? | **Whoever manages the office's users**, never to himself, for ninety days at most. |
 | 14 | An employee leaves one of the durations of the papers out. What does the screen do? | **It gives no date and says where to set it.** The durations are marked «معيار داخلي», never as law. |
 | 15 | The standards carry blanks for the office's name, its officer and its legal adviser. | **The office fills them when it issues the paper in its own name.** Your text stays as it is. |
+| 16 | A customer withdraws «everything the contract does not need». What is that? | **Marketing, other purposes, and keeping his data for longer.** The consent to process for his insurance and the one for health data stay, and he is told. |
+| 17 | Who accepts a risk for a time? Your paper says the data-protection officer approves it. | **Whoever manages the register of risks**, with a last day and a plan. |
+| 18 | An incident that is not material but may seriously harm somebody: may it be closed with no notice? | **No.** The Unit is told first. Every other one that is not material is closed with no notice to any body. |
+| 19 | How long may «we are not sure» about an incident stand? | **Until management signs beside the officer.** It is treated as material meanwhile, and the doubt is settled once. |
+| 20 | Should the letter that answers a data subject say that he may complain to the authority? | **It does not.** Your paper does not ask for it. |
+| 21 | A vendor nobody has examined yet: does he stop the work? | **No; a standing warning.** One that was refused stops its agreement and every share. |
+| 22 | May an agreement with a vendor be signed with one of its clauses missing? | **Yes, with a written reason.** |
+| 23 | Must a vendor's proof that he returned the data be there before the relationship ends? | **No.** The file says it has not come, and it is added when it does. |
+| 24 | Who signs the certificate of destruction second? | **Another person of the office**, or, for an outside party, its own certificate. An office of combined duties closes with the missing signature shown. |
+| 25 | Who proves that a request «from a regulator» is genuine? | **Whoever asks says how it was verified.** What goes through the Central Bank's own portal needs no proof. |
+| 26 | Settled claims, consents and employees' files have a place in the retention table. What starts their period? | **Nothing yet**: with no figure there is nothing to count to. Say the figure and the day it is counted from. |
+| 27 | How many shares of data are checked each quarter, and who does each of the eight rounds? | **Five shares, as for the applications**, and any holder of the rounds' code records a round, with his name on it. |
+| 28 | Procedure 2 asks the officer to approve an access before it is given to everybody of a role. | **The users' administrator gives it and the officer reviews it every quarter.** |
+| 29 | An employee joins. Who is told? | **Whoever manages the users, and the head of his department**, on the bell, until somebody asks for his access. |
+| 30 | Papers the office keeps outside the system: should a department be asked for them, with five working days, when a customer asks for his data? | **Not built.** What is in the system is gathered at once. |
+| 31 | A standard is issued in the office's name. Does it need the approval of the general manager or the board in the system? | **Their names and the day are written on it.** Nobody presses an approval. |

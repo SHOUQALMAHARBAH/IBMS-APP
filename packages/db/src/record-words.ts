@@ -831,4 +831,42 @@ export const RECORD_FIELD_WORDS = {
   paperKey: ["رقم المستند", "Paper number"],
   periodStart: ["بداية الفترة", "Start of the period"],
   periodEnd: ["نهاية الفترة", "End of the period"],
+  acceptedReason: ["سبب القبول", "Why it is accepted"],
+  acceptedUntil: ["مقبول حتى", "Accepted until"],
+  answeredChannel: ["كيف أُبلغ بالجواب", "How he was given the answer"],
+  answeredOn: ["تاريخ الجواب", "Answered on"],
+  classifiedInDoubt: [
+    "صُنّف الأعلى للشك",
+    "Classified higher because of doubt",
+  ],
+  reporterPhone: ["رقم هاتف المُبلِّغ", "Phone of who reported it"],
+  officerToldAt: [
+    "وقت إبلاغ مسؤول حماية البيانات",
+    "Data Protection Officer told at",
+  ],
+  technicalToldAt: [
+    "وقت إبلاغ تقنية المعلومات",
+    "Information technology told at",
+  ],
+  classificationReason: ["سبب التصنيف", "Why it was classified so"],
+  contents: ["المحتويات", "Contents"],
+  correctiveActions: ["الإجراءات التصحيحية", "Corrective actions"],
+  eradicationNote: [
+    "ما أُزيل به سبب الحادث",
+    "How the cause of the incident was removed",
+  ],
+  extensionNoticeChannel: [
+    "كيف أُبلغ بالتمديد",
+    "How he was told of the extension",
+  ],
+  extensionNoticeSentOn: ["تاريخ إبلاغه بالتمديد", "Told of the extension on"],
+  otherSubjectKind: ["صفة صاحب البيانات", "Who the data is about"],
+  requesterCapacity: ["صفة مقدّم الطلب", "Capacity of whoever asks"],
+  verificationMeans: ["كيف تحقّقنا من هويته", "How his identity was checked"],
+  withdrawalReason: ["سبب سحب الموافقة", "Why the consent was withdrawn"],
+  withdrawalToldChannel: [
+    "كيف أُبلغ بالسحب",
+    "How he was told of the withdrawal",
+  ],
+  withdrawalToldOn: ["تاريخ إبلاغه بالسحب", "Told of the withdrawal on"],
 } as const;

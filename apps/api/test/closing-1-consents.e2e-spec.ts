@@ -214,7 +214,7 @@ describe('a consent taken back', () => {
         .map((p) => ids.get(p))
         .sort(),
     );
-    const at = '/consent-records/withdraw-not-for-contract';
+    const at = '/consent-records/not-for-contract/withdrawal';
     const act = { customerId: his, consentIds: shown, reason: 'طلب عام' };
     await call('post', at, clerk, act).expect(403);
     await refused(at, other, act, 409, 'CONSENT_LIST_CHANGED_MEANWHILE');

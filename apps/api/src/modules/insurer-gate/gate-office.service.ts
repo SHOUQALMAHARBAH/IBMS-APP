@@ -16,7 +16,6 @@ import { OrganizationRepository } from '../../repositories/organization.reposito
 import { UserRepository } from '../../repositories/user.repository';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
-import { OFFICE_OWN_FORM_TITLE } from '../rfq/rfq-package.config';
 import { RfqPackageService } from '../rfq/rfq-package.service';
 import { RfqService } from '../rfq/rfq.service';
 import { GateDocumentService, type GatePaper } from './gate-document.service';

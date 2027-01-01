@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Injectable,
   Logger,
   NotFoundException,
@@ -323,9 +322,9 @@ export class DataSharingApprovalService {
   ): Promise<{ request: DataSharingRequestInput; prepared: PreparedForm }> {
     const noSecureChannelReason = dto.noSecureChannelReason ?? null;
     const isRegulatoryChannel = dto.isRegulatoryChannel ?? false;
+    // The body is refused before it comes here when neither is given.
     const channel =
-      noSecureChannelReason === null ? dto.channel : 'OTHER_UNSECURED';
-    if (!channel) throw new BadRequestException('channel is required');
+      noSecureChannelReason === null ? dto.channel! : 'OTHER_UNSECURED';
     if (noSecureChannelReason === null)
       assertSecureChannel(dto.classification, channel);
 

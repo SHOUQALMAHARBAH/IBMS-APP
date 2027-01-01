@@ -515,23 +515,32 @@ describe('somebody recorded or moved', () => {
       await other.read<Change[]>('/access-requests/staff-changes', otherAdmin),
     ).toEqual([]);
 
-    // His new manager is told of him, and of nobody else's, until he asks for his access.
-    expect((await changes(manager)).map((c) => c.employeeId)).toEqual([
-      stranger,
-    ]);
-    expect(await rung('staff_of_my_department', manager)).toMatchObject({
+    // The head of his new department, who manages no users, is told of him until somebody asks for his
+    // access. The other newcomer was asked for already.
+    const head = await userIn(
+      app,
+      o.id,
+      await roleWith(o.id, 'head', ['access.request']),
+      'head',
+    );
+    await employee(o, 'هند رئيسة القسم', sales, head);
+    expect((await changes(head)).map((c) => c.employeeId)).toEqual([stranger]);
+    expect(await rung('staff_of_my_department', head)).toMatchObject({
       count: 1,
       href: '/access-requests?tab=staff',
     });
-    expect(await rung('staff_access_to_set', manager)).toBeUndefined();
-    await o.get('/access-requests/staff-changes', clerk).expect(403);
-    await ask({
-      employeeId: stranger,
-      roleIds: [readers],
-      reason: 'انتقلت إلى المبيعات',
-    }).expect(201);
-    expect(await changes(manager)).toEqual([]);
-    expect(await rung('staff_of_my_department', manager)).toBeUndefined();
+    expect(await rung('staff_access_to_set', head)).toBeUndefined();
+    await o.get('/access-requests/staff-changes', dpo).expect(403);
+    await ask(
+      {
+        employeeId: stranger,
+        roleIds: [readers],
+        reason: 'انتقلت إلى المبيعات',
+      },
+      head,
+    ).expect(201);
+    expect(await changes(head)).toEqual([]);
+    expect(await rung('staff_of_my_department', head)).toBeUndefined();
     expect(await changes()).not.toEqual([]);
   });
 });

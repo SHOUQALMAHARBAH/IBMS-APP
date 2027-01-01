@@ -100,9 +100,9 @@ export function CustomerDsrPane({ customerId }: { customerId: string }) {
               {requests.map((request) => (
                 <tr key={request.id}>
                   <Td>
-                    {request.recordNumber
-                      ? ltrIsolate(request.recordNumber)
-                      : t('commonEmptyField')}
+                    {request.recordNumber === null
+                      ? t('commonEmptyField')
+                      : ltrIsolate(request.recordNumber)}
                   </Td>
                   <Td>{t(ENUM_LABEL.DsrType[request.type])}</Td>
                   <Td>{t(ENUM_LABEL.DsrStatus[request.status])}</Td>
