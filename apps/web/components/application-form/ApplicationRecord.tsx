@@ -405,9 +405,15 @@ function OpenApplication({ loaded }: { loaded: FilledForm }) {
       >
         <div style={cfStackStyle}>
           {act.error && panel === null ? (
-            <Note tone="warning" role="alert" data-testid="application-refused">
-              {act.error}
-            </Note>
+            <div ref={intoView}>
+              <Note
+                tone="warning"
+                role="alert"
+                data-testid="application-refused"
+              >
+                {act.error}
+              </Note>
+            </div>
           ) : null}
           <History form={form} who={who} on={on} />
           {form.version.isInUse ? null : (
@@ -674,6 +680,10 @@ function OpenApplication({ loaded }: { loaded: FilledForm }) {
     </div>
   );
 }
+
+/** What was pressed may stand far below the sentence that answers it. */
+const intoView = (el: HTMLElement | null) =>
+  el?.scrollIntoView({ block: 'center' });
 
 const NEEDS_NEWEST: readonly string[] = [
   'APPLICATION_CHANGED_MEANWHILE',

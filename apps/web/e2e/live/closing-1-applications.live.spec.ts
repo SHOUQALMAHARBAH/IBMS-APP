@@ -12,6 +12,7 @@ import {
   type LiveCompany,
 } from '../support/module-7-live';
 import { open, refused, saved } from '../support/module-8-live';
+import { anInsurer } from '../support/module-9-live';
 
 /**
  * CLOSING STAGE 1 — an application from its first box to the company it is handed to, on the real api: one act
@@ -284,19 +285,15 @@ test.describe('live — closing stage 1: an application for insurance', () => {
   test('item 3 — a company he did not agree to is refused with the way to his consent; agreed, it is handed over and stands on the page', async ({
     page,
   }) => {
-    const insurer = (
-      await read<{ items: { id: string; legalName: string }[] }>(
-        'placement',
-        '/insurers?pageSize=5',
-      )
-    ).items[0];
+    const insurer = await anInsurer(
+      `Applications ${STAMP}`,
+      `شركة الطلبات ${STAMP} للتأمين`,
+    );
     await signInLive(page, 'sales');
     await openOne(page, motor);
     const choose = async () => {
       await page.getByTestId('application-share').click();
-      await page
-        .locator('[data-entity-search-term="insurer"]')
-        .fill(insurer.legalName.slice(0, 12));
+      await page.locator('[data-entity-search-term="insurer"]').fill(STAMP);
       await page.locator(`[data-entity-search-option="${insurer.id}"]`).click();
     };
     await choose();
