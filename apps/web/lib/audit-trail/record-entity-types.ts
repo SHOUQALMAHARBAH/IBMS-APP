@@ -315,6 +315,14 @@ export const DECLARED_ACT_OUTSIDE_PAIRS_LABEL = {
     entity: 'navDpiaAssessments',
     act: 'm18cActDpiaSecondRow',
   },
+  VendorAssessment_decided_by_another: {
+    entity: 'navVendors',
+    act: 'c1vActVendorAssessment',
+  },
+  VendorSubProcessor_approved_by_another: {
+    entity: 'navVendors',
+    act: 'c1vActSubProcessor',
+  },
 } as const satisfies Record<
   string,
   { entity: TranslationKey; act: TranslationKey }

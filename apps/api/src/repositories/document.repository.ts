@@ -446,6 +446,8 @@ export const SERVED_BY_THEIR_OWN_ROUTES: ReadonlySet<DocumentCategory> =
     // Module 8 — the bank's statement and the papers of the movements, each read from its own record.
     'TRUST_ACCOUNT_STATEMENT',
     'MONEY_PAPER',
+    // CLOSING STAGE 1 — the papers of the office's privacy work, each opened from its own record.
+    'PRIVACY_PAPER',
   ]);
 
 /**

@@ -10,8 +10,7 @@ import { SlaTimerService } from '../sla/sla-timer.service';
 import { assertSecureChannel } from '../security/secure-channel.util';
 import { DataSharingApprovalRepository } from '../../repositories/data-sharing-approval.repository';
 import { VendorRepository } from '../../repositories/vendor.repository';
-import { DataProcessingAgreementRepository } from '../../repositories/data-processing-agreement.repository';
-import { computeDataShareReadiness } from '../supporting-operations/vendor.config';
+import { VendorService } from '../supporting-operations/vendor.service';
 import {
   DATA_SHARING_SLA_WORKFLOW,
   dataSharingApprovalAuditSnapshot,
@@ -39,7 +38,7 @@ export class DataSharingApprovalService {
   constructor(
     private readonly repo: DataSharingApprovalRepository,
     private readonly vendors: VendorRepository,
-    private readonly dpas: DataProcessingAgreementRepository,
+    private readonly vendorRules: VendorService,
     private readonly slaTimer: SlaTimerService,
     private readonly audit: AuditService,
     private readonly dutySegregation: DutySegregationService,
@@ -62,17 +61,9 @@ export class DataSharingApprovalService {
       // assessment" — the exemption is scoped to THIS check only; the
       // classification/channel check above always runs.
       if (!isRegulatoryChannel) {
-        const activeDpa = await this.dpas.findActiveByVendorId(dto.vendorId);
-        const readiness = computeDataShareReadiness(
+        const readiness = await this.vendorRules.dataShareReadiness(
           dto.vendorId,
-          vendor.riskTier,
-          activeDpa
-            ? {
-                id: activeDpa.id,
-                signedAt: activeDpa.signedAt,
-                dpoApprovedByUserId: activeDpa.dpoApprovedByUserId,
-              }
-            : null,
+          actorUserId,
         );
         if (!readiness.ready) {
           throw new UnprocessableEntityException(

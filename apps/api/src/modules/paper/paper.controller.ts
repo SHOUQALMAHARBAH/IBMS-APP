@@ -58,6 +58,10 @@ export class PaperController {
     'commission.reconcile',
     // CLOSING STAGE 1 — what an application asks to be attached, and its signed copy.
     'office-application.fill',
+    // The signed agreement with a third party, its confirmation at the end, and a destroyer's certificate.
+    'vendor.update',
+    'vendor.deactivate',
+    'retention.dispose.approve',
   )
   @Post()
   @ApiConsumes('multipart/form-data')
@@ -99,6 +103,10 @@ export class PaperController {
     'commission.reconcile',
     // CLOSING STAGE 1 — what an application asks to be attached, and its signed copy.
     'office-application.fill',
+    // The signed agreement with a third party, its confirmation at the end, and a destroyer's certificate.
+    'vendor.update',
+    'vendor.deactivate',
+    'retention.dispose.approve',
   )
   @Get('unsaved')
   unsaved(
@@ -138,6 +146,10 @@ export class PaperController {
     'commission.reconcile',
     // CLOSING STAGE 1 — what an application asks to be attached, and its signed copy.
     'office-application.fill',
+    // The signed agreement with a third party, its confirmation at the end, and a destroyer's certificate.
+    'vendor.update',
+    'vendor.deactivate',
+    'retention.dispose.approve',
   )
   @Delete(':id')
   discard(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {

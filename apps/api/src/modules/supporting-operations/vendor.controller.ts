@@ -73,6 +73,13 @@ export class VendorController {
     return this.vendors.searchForPicker(query, user);
   }
 
+  /** Declared here for the same reason: it is not a vendor called «agreement-coverage». */
+  @RequirePermissions('vendor.read')
+  @Get('agreement-coverage')
+  agreementCoverage() {
+    return this.vendors.agreementCoverage();
+  }
+
   @RequirePermissions('vendor.read')
   @Get(':id')
   get(@Param('id') id: string) {
@@ -99,15 +106,6 @@ export class VendorController {
     return this.vendors.setRiskTier(id, dto, user.id);
   }
 
-  @RequirePermissions('vendor.update')
-  @Post(':id/annual-review')
-  recordAnnualReview(
-    @Param('id') id: string,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return this.vendors.recordAnnualReview(id, user.id);
-  }
-
   @RequirePermissions('vendor.deactivate')
   @Post(':id/terminate')
   terminate(
@@ -129,7 +127,10 @@ export class VendorController {
 
   @RequirePermissions('vendor.read')
   @Get(':id/data-share-readiness')
-  dataShareReadiness(@Param('id') id: string) {
-    return this.vendors.dataShareReadiness(id);
+  dataShareReadiness(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.vendors.dataShareReadiness(id, user.id);
   }
 }

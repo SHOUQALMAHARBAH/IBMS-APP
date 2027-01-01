@@ -1,3 +1,6 @@
+import { AGREEMENT_CLAUSES } from '../src/modules/supporting-operations/vendor.config';
+import { uploadPaper } from './paper-fixture';
+import { jordanDay } from './utils/transfer';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -108,6 +111,12 @@ async function makeUser(
   }
   return { accessToken, userId: user.id };
 }
+
+const REVIEW = () => ({
+  reviewedOn: jordanDay(),
+  result: 'CONTINUE',
+  refusedUpdatedAgreement: false,
+});
 
 describe('Procurement / Vendor Management (e2e) — backlog Part C #67 / #71', () => {
   afterAll(async () => {
@@ -374,6 +383,7 @@ describe('Procurement / Vendor Management (e2e) — backlog Part C #67 / #71', (
     await request(app.getHttpServer())
       .post(`/vendors/${created.id}/annual-review`)
       .set(bearer(manager.accessToken))
+      .send(REVIEW())
       .expect(422);
 
     const tiered = (
@@ -390,7 +400,13 @@ describe('Procurement / Vendor Management (e2e) — backlog Part C #67 / #71', (
       await request(app.getHttpServer())
         .post(`/vendors/${created.id}/annual-review`)
         .set(bearer(manager.accessToken))
+        .send(REVIEW())
         .expect(201)
+        .then(() =>
+          request(app.getHttpServer())
+            .get(`/vendors/${created.id}`)
+            .set(bearer(manager.accessToken)),
+        )
     ).body as VendorBody;
     expect(reviewed.annualReviewDueAt).not.toBeNull();
     expect(new Date(reviewed.annualReviewDueAt!).getTime()).toBeGreaterThan(
@@ -466,6 +482,11 @@ describe('Procurement / Vendor Management (e2e) — backlog Part C #67 / #71', (
       await request(app.getHttpServer())
         .post(`/data-processing-agreements/${dpa.id}/sign`)
         .set(bearer(compliance.accessToken))
+        .send({
+          paperId: await uploadPaper(app, compliance.accessToken),
+          signedOn: jordanDay(),
+          clauses: [...AGREEMENT_CLAUSES],
+        })
         .expect(201)
     ).body as DpaBody;
     expect(signed.signedAt).not.toBeNull();

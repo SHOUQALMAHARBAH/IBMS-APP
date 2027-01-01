@@ -5,6 +5,8 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { VendorService } from './vendor.service';
+import type { VendorRelationshipRepository } from '../../repositories/vendor-relationship.repository';
+import type { OperationFormService } from '../operation-form/operation-form.service';
 import type { VendorRepository } from '../../repositories/vendor.repository';
 import type { DataProcessingAgreementRepository } from '../../repositories/data-processing-agreement.repository';
 import type { SlaTimerService } from '../sla/sla-timer.service';
@@ -67,11 +69,15 @@ function makeService(
     ...over.sla,
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
+  const relationships = { mediumAndHigh: vi.fn().mockResolvedValue([]) };
+  const forms = { ofRecords: vi.fn().mockResolvedValue([]) };
   const service = new VendorService(
     repo as unknown as VendorRepository,
     dpaRepo as unknown as DataProcessingAgreementRepository,
     sla as unknown as SlaTimerService,
     audit as unknown as AuditService,
+    relationships as unknown as VendorRelationshipRepository,
+    forms as unknown as OperationFormService,
   );
   return { service, repo, dpaRepo, sla, audit };
 }
@@ -208,44 +214,6 @@ describe('VendorService.setRiskTier', () => {
   });
 });
 
-describe('VendorService.recordAnnualReview', () => {
-  it('resolves the old timer and starts a new one 12 months out', async () => {
-    const { service, repo, sla } = makeService({
-      repo: {
-        findById: vi
-          .fn()
-          .mockResolvedValue(
-            baseVendor({ riskTier: 'medium', annualReviewDueAt: new Date() }),
-          ),
-      },
-    });
-    await service.recordAnnualReview('vendor-1', 'actor-1');
-    expect(sla.resolve).toHaveBeenCalledWith(
-      expect.objectContaining({ workflowName: 'vendor_annual_review' }),
-    );
-    expect(sla.startTimer).toHaveBeenCalledWith(
-      expect.objectContaining({ workflowName: 'vendor_annual_review' }),
-    );
-    expect(repo.scheduleAnnualReview).toHaveBeenCalled();
-  });
-
-  it('422s when no review is currently scheduled', async () => {
-    const { service } = makeService();
-    await expect(
-      service.recordAnnualReview('vendor-1', 'actor-1'),
-    ).rejects.toThrow(UnprocessableEntityException);
-  });
-
-  it('404s for an unknown vendor', async () => {
-    const { service } = makeService({
-      repo: { findById: vi.fn().mockResolvedValue(null) },
-    });
-    await expect(service.recordAnnualReview('nope', 'actor-1')).rejects.toThrow(
-      NotFoundException,
-    );
-  });
-});
-
 describe('VendorService.terminate', () => {
   it('422s without an explicit confirmDataReturnOrDestruction attestation', async () => {
     const { service } = makeService();
@@ -261,7 +229,11 @@ describe('VendorService.terminate', () => {
       { confirmDataReturnOrDestruction: true },
       'actor-1',
     );
-    expect(repo.terminate).toHaveBeenCalledWith('vendor-1', expect.any(Date));
+    expect(repo.terminate).toHaveBeenCalledWith(
+      'vendor-1',
+      expect.any(Date),
+      null,
+    );
     expect(sla.startTimer).toHaveBeenCalledWith(
       expect.objectContaining({
         workflowName: 'vendor_termination_access_revocation',
@@ -354,7 +326,7 @@ describe('VendorService.revokeAccess', () => {
 describe('VendorService.dataShareReadiness', () => {
   it('is not ready when no risk tier is assigned', async () => {
     const { service } = makeService();
-    const result = await service.dataShareReadiness('vendor-1');
+    const result = await service.dataShareReadiness('vendor-1', 'actor-1');
     expect(result.ready).toBe(false);
     expect(result.reasons.length).toBeGreaterThan(0);
   });
@@ -375,7 +347,7 @@ describe('VendorService.dataShareReadiness', () => {
         findById: vi.fn().mockResolvedValue(baseVendor({ riskTier: 'low' })),
       },
     });
-    const result = await service.dataShareReadiness('vendor-1');
+    const result = await service.dataShareReadiness('vendor-1', 'actor-1');
     expect(result.ready).toBe(false);
     expect(result.reasons).toEqual(['NO_SIGNED_DPA']);
   });
@@ -386,7 +358,7 @@ describe('VendorService.dataShareReadiness', () => {
         findById: vi.fn().mockResolvedValue(baseVendor({ riskTier: 'medium' })),
       },
     });
-    const result = await service.dataShareReadiness('vendor-1');
+    const result = await service.dataShareReadiness('vendor-1', 'actor-1');
     expect(result.ready).toBe(false);
   });
 
@@ -403,7 +375,7 @@ describe('VendorService.dataShareReadiness', () => {
         }),
       },
     });
-    const result = await service.dataShareReadiness('vendor-1');
+    const result = await service.dataShareReadiness('vendor-1', 'actor-1');
     expect(result.ready).toBe(true);
   });
 
@@ -411,7 +383,7 @@ describe('VendorService.dataShareReadiness', () => {
     const { service } = makeService({
       repo: { findById: vi.fn().mockResolvedValue(null) },
     });
-    await expect(service.dataShareReadiness('nope')).rejects.toThrow(
+    await expect(service.dataShareReadiness('nope', 'actor-1')).rejects.toThrow(
       NotFoundException,
     );
   });

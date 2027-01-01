@@ -54,7 +54,7 @@ import { RopaEntryRepository } from '../../repositories/ropa-entry.repository';
 import { DpoWorkspaceController } from './dpo-workspace.controller';
 import { DpoWorkspaceService } from './dpo-workspace.service';
 import { VendorRepository } from '../../repositories/vendor.repository';
-import { DataProcessingAgreementRepository } from '../../repositories/data-processing-agreement.repository';
+import { VendorModule } from '../supporting-operations/vendor.module';
 import { IncidentRepository } from '../../repositories/incident.repository';
 import { AuditModule } from '../audit/audit.module';
 import { SlaModule } from '../sla/sla.module';
@@ -127,6 +127,7 @@ import { ConsentTextRepository } from '../../repositories/consent-text.repositor
     RecordLifeModule,
     SecurityModule,
     SlaModule,
+    VendorModule,
   ],
   controllers: [
     ConsentController,
@@ -201,7 +202,6 @@ import { ConsentTextRepository } from '../../repositories/consent-text.repositor
     RopaEntryRepository,
     DpoWorkspaceService,
     VendorRepository,
-    DataProcessingAgreementRepository,
     IncidentRepository,
   ],
 })

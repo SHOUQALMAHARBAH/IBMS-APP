@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import type { CombinedDutyAct } from '@ibms/db';
 import { combinedDutyActView } from '../../common/duty-segregation.view';
 import { CombinedDutyDeclarationDto } from '../../common/dto/combined-duty-declaration.dto';
@@ -7,6 +8,8 @@ import { DataProcessingAgreementService } from './data-processing-agreement.serv
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { generated } from '../regulatory-returns/regulatory-shared';
+import { SignAgreementDto } from './dto/vendor-relationship.dto';
 
 /**
  * Process 71 (backlog Part C #71, Domain H) — `DataProcessingAgreement`
@@ -66,8 +69,23 @@ export class DataProcessingAgreementController {
 
   @RequirePermissions('vendor.update')
   @Post('data-processing-agreements/:id/sign')
-  sign(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
-    return onWire(this.dpas.sign(id, user.id));
+  sign(
+    @Param('id') id: string,
+    @Body() dto: SignAgreementDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return onWire(this.dpas.sign(id, dto, user.id));
+  }
+
+  /** The signed agreement itself, opened from the vendor's record and nowhere else. */
+  @RequirePermissions('vendor.read', 'dpa.approve')
+  @Get('data-processing-agreements/:id/paper')
+  async paper(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return generated(await this.dpas.paper(id, user.id), response);
   }
 
   @RequirePermissions('dpa.approve')
