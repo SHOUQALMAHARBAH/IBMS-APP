@@ -382,7 +382,7 @@ export class NotificationService {
         kind: 'application_deemed_accepted',
         count: deemed,
         severity: 'action',
-        href: '/insurance-applications',
+        href: '/insurance-applications?tab=applications',
       });
     }
     if (coverEnding > 0) {
@@ -390,7 +390,7 @@ export class NotificationService {
         kind: 'cover_note_ending',
         count: coverEnding,
         severity: 'warning',
-        href: '/insurance-applications',
+        href: '/insurance-applications?tab=cover-notes',
       });
     }
     if (assigned > 0) {

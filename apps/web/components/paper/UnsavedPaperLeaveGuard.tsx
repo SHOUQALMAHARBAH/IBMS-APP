@@ -176,6 +176,35 @@ export function UnsavedPaperLeaveGuard() {
     }
   };
 
+  const typed = question.papers.flatMap((p) => p.saveTyped ?? []);
+  const saveAndLeave = async () => {
+    setBusy(true);
+    const saved = await Promise.all(typed.map((saveTyped) => saveTyped()));
+    setBusy(false);
+    // Refused: he stays where the refusal is shown, with everything he typed.
+    closeLeaveQuestion();
+    if (!saved.every(Boolean)) return;
+    window.removeEventListener('beforeunload', askTheBrowser);
+    question.leave();
+  };
+  if (typed.length > 0)
+    return (
+      <ConfirmDialog
+        open
+        tone="primary"
+        heading={t('c1aLeaveHeading')}
+        body={t('c1aLeaveBody')}
+        confirmLabel={t('c1aLeaveSave')}
+        alternativeLabel={t('c1aLeaveDrop')}
+        cancelLabel={t('c1aLeaveStay')}
+        onConfirm={() => void saveAndLeave()}
+        onAlternative={() => void leaveAndDelete()}
+        onCancel={stay}
+        busy={busy}
+        testId="unsaved-typing-leave"
+      />
+    );
+
   // A paper that stands outside any form has nothing to be sent by: it is not offered a save that saves nothing.
   const sends = question.papers.some((paper) => paper.node()?.closest('form'));
 

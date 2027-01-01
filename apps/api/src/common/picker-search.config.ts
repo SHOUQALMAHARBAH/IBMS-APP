@@ -135,6 +135,8 @@ export const INSURER_SEARCH_CODES = [
   // MODULE 8 — a cheque written to an insurer, and another movement of the trust account.
   'cheque.record',
   'trust-account.manage',
+  // Closing stage 1 — the insurer a finished application is handed to.
+  'office-application.fill',
 ] as const;
 
 /**

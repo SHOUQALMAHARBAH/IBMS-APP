@@ -843,7 +843,7 @@ test.describe('live — module 19 part 1: one act per item', () => {
     await expect(standing).not.toContainText('1970');
 
     // The same application in the office's list.
-    await page.goto('/insurance-applications');
+    await page.goto('/insurance-applications?tab=applications');
     await settleLive(page);
     const list = page.locator('[data-pipeline="insurance-applications"]');
     await expect(list).toBeVisible({ timeout: 30_000 });

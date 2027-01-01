@@ -16,6 +16,11 @@ export interface HeldPaper {
   node: () => HTMLElement | null;
   /** Deletes the paper from the store and empties its box. */
   remove: () => Promise<void>;
+  /**
+   * Not a paper but what was TYPED on a long record and not saved (an insurance application). The
+   * same four ways out ask about it, in its own words, and its own save answers whether it was saved.
+   */
+  saveTyped?: () => Promise<boolean>;
 }
 
 /** Somebody is leaving a form that holds a paper: asked once, answered by the shell's one dialog. */

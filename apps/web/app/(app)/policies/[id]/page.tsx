@@ -46,6 +46,7 @@ import { SharedCommissionCard } from '../../../../components/partner-share/Share
 import { RecordPage } from '../../../../components/templates';
 import { usePublishRecordTrail } from '../../../../components/app/record-trail';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
+import { NewApplicationButton } from '../../../../components/application-form/NewApplication';
 import { IssuedFromBranch } from '../../../../components/compliance/IssuedFromBranch';
 import { PolicyEndNotices } from '../../../../components/renewal/PolicyEndNotices';
 
@@ -346,6 +347,17 @@ export default function PolicyDetailPage() {
               >
                 {t('endorsementSectionHeading')}
               </Link>
+            ) : null}
+            {policy.schedules.length > 0 && policy.discard === null ? (
+              <NewApplicationButton
+                start={{
+                  customer: policy.customer ?? undefined,
+                  kind: 'CHANGE',
+                  policyId: policy.id,
+                }}
+                labelKey="c1aNewChange"
+                testId="policy-application-new"
+              />
             ) : null}
             <WorkflowHistoryLink entityType="Policy" entityId={policy.id} />
           </>

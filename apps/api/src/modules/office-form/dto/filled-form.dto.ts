@@ -80,6 +80,21 @@ export class ListApplicationsQuery {
   pageSize?: number;
 }
 
+/** The record an application is opened from: only the forms of its own insurance are offered. */
+export class ApplicationChoicesQuery {
+  @IsOptional()
+  @IsUUID()
+  policyId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  renewalCaseId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  endorsementId?: string;
+}
+
 export class CreateApplicationDto {
   @IsOptional()
   @IsUUID()

@@ -199,7 +199,7 @@ test.describe('/insurance-applications — applications and cover notes', () => 
   }) => {
     await mockAuth(page, ['PLACEMENT_TECHNICAL_OFFICER']);
     await mockLists(page);
-    await page.goto('/insurance-applications');
+    await page.goto('/insurance-applications?tab=applications');
 
     await expect(
       page.getByRole('heading', {
@@ -221,7 +221,7 @@ test.describe('/insurance-applications — applications and cover notes', () => 
   test('says so when no application is recorded', async ({ page }) => {
     await mockAuth(page, ['PLACEMENT_TECHNICAL_OFFICER']);
     await mockLists(page, { applications: [], notes: [] });
-    await page.goto('/insurance-applications');
+    await page.goto('/insurance-applications?tab=applications');
     await expect(
       page.getByText('No insurance applications recorded.'),
     ).toBeVisible();
@@ -232,7 +232,7 @@ test.describe('/insurance-applications — applications and cover notes', () => 
   }) => {
     await mockAuth(page, ['PLACEMENT_TECHNICAL_OFFICER']);
     await mockLists(page);
-    await page.goto('/insurance-applications');
+    await page.goto('/insurance-applications?tab=applications');
     await expect(page.locator('[data-pipeline="insurance-applications"]')).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();
     expect(
