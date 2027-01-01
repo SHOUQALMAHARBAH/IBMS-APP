@@ -81,9 +81,7 @@ describe('a receipt and a payment voucher', () => {
     const html = buildVoucherHtml(receipt(), 'AR');
     expect(html).toContain('<h1>سند قبض</h1>');
     expect(html).toContain('مكتب بيان للوساطة');
-    expect(html).toContain(
-      'رقم القيد لدى البنك المركزي: <bdi dir="ltr">12/2026</bdi>',
-    );
+    expect(html).toContain('رقم الترخيص: <bdi dir="ltr">12/2026</bdi>');
     expect(beside(html, 'رقم السند')).toBe('عام 2026/31');
     expect(beside(html, 'من دفع')).toBe('<bdi>مصنع &lt;الأفق&gt;</bdi>');
     expect(beside(html, 'لمن دُفع')).toContain('مكتب بيان للوساطة');

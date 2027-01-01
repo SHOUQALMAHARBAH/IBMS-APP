@@ -300,7 +300,7 @@ export const FINANCE = {
     frInvoicesAcrossCustomers: '{invoices} موزّعة على {customers}.',
     frAcrossInsurers: 'موزّعة على {insurers}.',
     frNetPositionNote:
-      '«صافي المركز» هو نتيجة الاكتتاب للمحفظة — الأقساط المكتتبة ناقص المطالبات المدفوعة ناقص العمولة — وليس هامش الوساطة نفسه (ذلك هو «العمولة»). القيمة السالبة تعني أن فرع التأمين دفع أكثر مما حصّله من أقساط.',
+      '«صافي المركز» هو نتيجة الاكتتاب للمحفظة — الأقساط المكتتبة ناقص المطالبات المدفوعة ناقص العمولة بعد المردود — وليس هامش الوساطة نفسه (ذلك هو «العمولة بعد المردود»). القيمة السالبة تعني أن فرع التأمين دفع أكثر مما حصّله من أقساط.',
     brResumeReconciled: 'مسوّاة',
   },
   EN: {
@@ -487,8 +487,8 @@ export const FINANCE = {
     frAcrossInsurers: 'Across {insurers}.',
     frNetPositionNote:
       "“Net position” is the book's underwriting result — premium written " +
-      "less claims paid less commission — not the brokerage's own margin " +
-      '(that is “Commission”). A negative figure means the line paid out more ' +
+      "less claims paid less commission after returns — not the brokerage's own margin " +
+      '(that is “Commission after returns”). A negative figure means the line paid out more ' +
       'than it took in premium.',
     brResumeReconciled: 'Reconciled',
   },

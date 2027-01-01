@@ -119,7 +119,7 @@ function TransferList<T extends GateTransfer>({
           },
           ...STATES.map((key) => ({
             value: key,
-            label: t(word[key]),
+            label: t(key === 'RETURNED' ? 'm14vTransferBackTab' : word[key]),
             count: counts?.[key],
           })),
         ]}
@@ -149,7 +149,11 @@ function TransferList<T extends GateTransfer>({
               {card(transfer, {
                 badge: (
                   <Badge tone={TONE[transfer.state]}>
-                    {t(word[transfer.state])}
+                    {t(
+                      transfer.paperCancelled
+                        ? 'm14vTransferCancelled'
+                        : word[transfer.state],
+                    )}
                   </Badge>
                 ),
                 reload,
@@ -241,6 +245,18 @@ function TransferBody({
                   الرقم: String(line.instalmentNumber),
                   العدد: String(line.instalmentCount),
                 })}
+                {line.ofEndorsement ? (
+                  <>
+                    <br />
+                    <span style={cgQuietStyle} data-of-endorsement="">
+                      {line.endorsementNumber === null
+                        ? t('m14vOfEndorsement')
+                        : t('m14vOfEndorsementNumber', {
+                            الرقم: ltrIsolate(line.endorsementNumber),
+                          })}
+                    </span>
+                  </>
+                ) : null}
               </Td>
               <Td numeric data-cell-label={t('m8TrColPremium')}>
                 {money(line.premium)}
@@ -260,9 +276,12 @@ function TransferBody({
       </Table>
       {transfer.returnedOn === null ? null : (
         <Note tone="warning">
-          {t('m17TrReturnedOn', {
-            اليوم: formatDate(transfer.returnedOn, language),
-          })}
+          {t(
+            transfer.paperCancelled
+              ? 'm14vTransferCancelledOn'
+              : 'm17TrReturnedOn',
+            { اليوم: formatDate(transfer.returnedOn, language) },
+          )}
         </Note>
       )}
       {transfer.answers.map((answer) => (

@@ -271,6 +271,7 @@ export class CommissionLedgerService {
           entry.overrideAmount,
           entry.vatRatePercent,
         ),
+        increasesAmount: entry.increasesAmount,
       },
       combinedDutyActId,
     );

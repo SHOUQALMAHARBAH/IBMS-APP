@@ -53,6 +53,10 @@ export const VOUCHER_INCLUDE = {
   customer: { select: { id: true, legalName: true } },
   insurer: { select: INSURER_IDENTITY_SELECT },
   recordedBy: { select: { fullName: true } },
+  cancellations: {
+    where: { OR: [{ decision: null }, { decision: 'APPROVED' }] },
+    select: { decision: true, reason: true },
+  },
   statementMatches: {
     select: { isReturn: true, line: { select: { bookedOn: true } } },
   },
@@ -338,12 +342,14 @@ export class TrustAccountRepository {
       first: number;
       last: number;
       papers: number;
+      cancelled: number;
       total: Prisma.Decimal;
     }[]
   > {
     return this.prisma.client.$queryRaw`
       SELECT "book", "series", "year", MIN("number")::int AS first, MAX("number")::int AS last,
-             COUNT(*)::int AS papers, SUM("totalAmount") AS total
+             COUNT(*)::int AS papers, COUNT("cancelledOn")::int AS cancelled,
+             COALESCE(SUM("totalAmount") FILTER (WHERE "cancelledOn" IS NULL), 0) AS total
         FROM "Voucher" GROUP BY 1, 2, 3 ORDER BY 3 DESC, 2, 1
     `;
   }
@@ -408,6 +414,7 @@ export class TrustAccountRepository {
             totalAmount: input.amount,
             occurredOn: input.occurredOn,
             reference: input.reference,
+            cancelledOn: null,
           },
         });
         if (same > 0) return { outcome: 'looks_repeated' as const };
@@ -561,6 +568,7 @@ export class TrustAccountRepository {
     return this.prisma.client.voucher.findMany({
       where: {
         nonBank: false,
+        cancelledOn: null,
         occurredOn: { lte: until },
         AND: [
           { OR: [{ trustAccountId }, { trustAccountId: null }] },

@@ -230,6 +230,7 @@ function register(
     figure: {
       code: 'TRAINING_HOURS_PER_YEAR',
       nameAr: 'ساعات التدريب في السنة',
+      kind: 'HOURS',
       value: 15,
       article: 'المادة ١٥/ل',
       instrument: null,

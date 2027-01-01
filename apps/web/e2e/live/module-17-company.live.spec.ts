@@ -388,6 +388,60 @@ test.describe('live — module 17: what was left of the insurer’s portal', () 
         'SENT',
         { timeout: 30_000 },
       );
+
+      // And the office finds that it wrote this one by mistake (module 14), after the company confirmed it.
+      await transferCard(page, again)
+        .locator('[data-confirm-transfer]')
+        .click({ timeout: 30_000 });
+      await fillDay(
+        page.getByTestId('transfer-answer-panel'),
+        'transfer-arrived-on',
+        officeDay(),
+      );
+      await submitPanel(
+        page,
+        'transfer-answer-panel',
+        'transfer-answer-submit',
+      );
+      await expect(transferCard(page, again)).toHaveAttribute(
+        'data-transfer-state',
+        'CONFIRMED',
+      );
+      const papers = await call<{ items: { id: string; reference: string }[] }>(
+        ['finance'],
+        'get',
+        '/trust-account/vouchers?pageSize=100',
+      );
+      const asked = await call<{ id: string }>(
+        ['finance'],
+        'post',
+        `/trust-account/vouchers/${papers.items.find((p) => p.reference === again)!.id}/cancellation`,
+        { reason: 'كُتب هذا السند بالخطأ (تجريبي)' },
+      );
+      // The second person reads that the company said it arrived, before he answers.
+      await signInLive(office, 'manager');
+      await office.goto('/trust-account?tab=cancellations');
+      await expect(
+        office.getByText('أكّدت شركة التأمين على بوابتها').first(),
+      ).toBeVisible({ timeout: 30_000 });
+      await shoot(office, 'cancelling-a-transfer-its-insurer-confirmed');
+      await call(
+        ['manager'],
+        'post',
+        `/trust-account/voucher-cancellations/${asked.id}/decision`,
+        { decision: 'APPROVED' },
+      );
+      // No cheque came back with it.
+      await page.reload();
+      await settleLive(page);
+      await openCompanyTab(page, 'transfers');
+      const cancelled = transferCard(page, again);
+      await expect(cancelled).toContainText('ألغى المكتب هذا التحويل', {
+        timeout: 30_000,
+      });
+      await expect(cancelled).not.toContainText(ar('m17TrReturned'));
+      await expect(cancelled.locator('[data-confirm-transfer]')).toHaveCount(0);
+      await shoot(page, 'company-transfer-cancelled');
     } finally {
       await office.context().close();
     }

@@ -2396,6 +2396,9 @@ export async function ensureBrokerLicenseTermForOffice(
   orgSlug: string,
   complianceToken: string,
   tally: Tally,
+  /** The day the office was licensed already. ⚠️ A term begins on the first of January: a suspension of last
+   * December is not an act on a term that began this year. */
+  licensedOn: Date = new Date(),
 ): Promise<void> {
   const existing = await request(app.getHttpServer())
     .get('/broker-license')
@@ -2410,7 +2413,7 @@ export async function ensureBrokerLicenseTermForOffice(
     }
   }
 
-  const year = new Date().getUTCFullYear();
+  const year = licensedOn.getUTCFullYear();
   try {
     const certificate = await request(app.getHttpServer())
       .post('/papers')

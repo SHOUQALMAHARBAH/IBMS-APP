@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 789 |
+| text controls on screens | 791 |
 | distinct fields | 579 |
-| decided `pick-list ✓` (done) | 197 |
+| decided `pick-list ✓` (done) | 196 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 380 |
+| decided `free text` | 381 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -324,6 +324,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m13TheirShare` | free text | /co-brokerage | the two halves of a co-brokerage split, a percentage each as the agreement states it; stored and computed by nothing until part 2. |
 | `m13WdKind` | pick-list ✓ | /license-wind-down | already a pick-list, fed from data |
 | `m13WdNote` | free text | /license-wind-down | a written NOTE or REASON, free by nature: what the company answered about an arrival, why a customer left, why a co-brokerage condition is missing (at least ten characters), and a note on a wind-down arrangement. No list can hold a reason. |
+| `m14sRequiredCapital` | free text | components/ledger/NetEquityTab | a figure or a number copied from the paper in the employee's hand: what the insurer's transfer says, the fee agreed with the customer, the amount of a manual override, and the insurer's own tax number. A closed set of any of them would be this product inventing it. |
 | `m15AgeDaysAutomatic` | free text | /watchlist-national | a number the office chooses: the oldest a sanctions list may be before the screening result says so (decision 224/3) — days for the automatic lists, months for the national one. The bounds are the api's; the value is the office's own. |
 | `m15AgeMonthsNational` | free text | /watchlist-national | a number the office chooses: the oldest a sanctions list may be before the screening result says so (decision 224/3) — days for the automatic lists, months for the national one. The bounds are the api's; the value is the office's own. |
 | `m15CovReasonLabel` | free text | /screening-coverage | a written reason in the writer's own words: why a customer is not screened, why an imported list is rejected, why a risk rating was reviewed. Each is the declaration reason, ten characters at least, and a list of reasons would be this office's reasons invented for it. |
@@ -429,7 +430,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m7ContentRisks` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
 | `m7ContentSubject` | free text | components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
 | `m7ContentTime` | free text | components/gate/CompanyPolicyForm · components/policy/ContractFields | module 7 item 9: what the insurer's own contract says, copied from it. Its address, what it covers, the nature of the risks and the time cover begins are the contract's words; the period for reporting a loss is a number, with its unit chosen from a list beside it. |
-| `m7IipPolicy` | pick-list ✓ | components/finance/InvoiceIssuePanel | already a pick-list, fed from data |
 | `m7InsColAmount` | free text | components/cheque/ChequeForm · components/refund/ClaimMoneyBoard · components/refund/RefundBoard · components/trust-account/PapersTab … | a figure or a number copied from the paper in the employee's hand: the amount on a cheque, on a payment or on the insurer's credit, the bank's own reference, and the share of a beneficiary as the customer gave it. A closed set of any of them would be this product inventing it. |
 | `m7InsCount` | pick-list ✓ | components/finance/InvoiceIssueForm | already a pick-list, fed from data |
 | `m7InsSplitReason` | free text | components/finance/InvoiceIssueForm | module 7 item 5: what the insurer's own invoice adds to the premium, and why a compulsory motor policy is paid in parts; the number of parts is chosen from a list. |

@@ -38,7 +38,8 @@ export function StatedInvoiceForm({
     (sum, part) => sum + (toFils(part) ?? 0),
     0,
   );
-  const inParts = stated.instalments.length > 1;
+  const parts = stated.instalments ?? [];
+  const inParts = parts.length > 1;
 
   async function issue() {
     setBusy(true);
@@ -51,10 +52,10 @@ export function StatedInvoiceForm({
           feesAmount: stated.fees,
           ...(inParts
             ? {
-                instalments: stated.instalments,
+                instalments: parts,
                 splitReason: splitReason.trim() || undefined,
               }
-            : { dueDate: stated.instalments[0]?.dueDate ?? '' }),
+            : { dueDate: parts[0]?.dueDate ?? '' }),
         }),
       );
     } catch (err) {
@@ -88,7 +89,7 @@ export function StatedInvoiceForm({
         ]}
       />
       <ul>
-        {stated.instalments.map((part, i) => (
+        {parts.map((part, i) => (
           <li key={`${part.dueDate}-${String(i)}`}>
             {t('m19OiInstalmentLine', {
               المبلغ: money(part.amount),

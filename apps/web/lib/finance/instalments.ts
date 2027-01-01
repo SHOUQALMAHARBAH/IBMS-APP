@@ -151,6 +151,11 @@ export const MOVEMENT_KIND_LABEL: Record<
   INSURER_SURPLUS_OUT: 'm8MovSurplusOut',
   OTHER_PURPOSE_IN: 'm8MovOtherIn',
   OTHER_PURPOSE_OUT: 'm8MovOtherOut',
+  PREMIUM_TAKEN_TO_OFFICE: 'm14vMovToOffice',
+  PREMIUM_TAKEN_TO_OFFICE_CANCELLED: 'm14vMovToOfficeBack',
+  RECEIPT_CANCELLED: 'm14vMovReceiptBack',
+  REFUND_FROM_INSURER_CANCELLED: 'm14vMovRefundInBack',
+  CLAIM_MONEY_IN_CANCELLED: 'm14vMovClaimInBack',
 };
 
 export const MONEY_SIDE_LABEL: Record<

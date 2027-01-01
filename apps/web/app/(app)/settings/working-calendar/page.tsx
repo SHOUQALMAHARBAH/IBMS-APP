@@ -257,7 +257,7 @@ export default function WorkingCalendarPage() {
           <HolidayCalendars
             which={tab}
             canDeclare={canAddHoliday}
-            year={new Date().getUTCFullYear()}
+            year={new Date().getFullYear()}
           />
         ) : null}
 

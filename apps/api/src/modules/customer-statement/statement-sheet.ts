@@ -96,6 +96,7 @@ const AR = {
   paidToOffice: 'دفعته للمكتب خلال الفترة',
   paidToInsurer: 'دفعته مباشرةً لشركة التأمين خلال الفترة',
   paidFromBalance: 'سُدّد من رصيدك لدى المكتب خلال الفترة',
+  cancelled: 'إيصالات أُلغيت خلال الفترة وعادت مبالغها عليك',
   leftAtEnd: 'الباقي عليك في آخر الفترة',
   dueNow: 'منه ما حلّ موعده',
   notDueYet: 'ومنه ما لم يحلّ موعده بعد',
@@ -120,6 +121,7 @@ const AR = {
     'الحالة',
   ],
   part: (n: number, of: number) => (of === 1 ? 'دفعة واحدة' : `${n} من ${of}`),
+  ofEndorsement: (v: string) => `${v}، لملحق زاد المبلغ`,
   states: {
     PAID: 'مدفوعة',
     PART_PAID: 'مدفوع بعضها',
@@ -142,6 +144,7 @@ const AR = {
   toInsurer: 'مباشرةً لشركة التأمين',
   fromBalance: 'من رصيدك لدى المكتب',
   toOffice: 'للمكتب',
+  receiptCancelled: 'أُلغي هذا الإيصال وعاد مبلغه عليك',
   handedOver: (amount: string, currency: string) =>
     `دفعتها ${amount} ${currency}`,
   refunds: 'ما أُعيد لك، وما هو لك لدى المكتب',
@@ -150,6 +153,7 @@ const AR = {
   refundStates: {
     PAID_TO_HIM: 'دُفع لك',
     CAME_BACK: 'رجع الشيك الذي دُفع لك به',
+    PAPER_CANCELLED: 'أُلغي السند الذي دُفع لك به وعاد المبلغ لك',
     USED_FOR_AN_INSTALMENT: 'سُدّدت منه دفعة',
     KEPT_FOR_HIM: 'محفوظ لك لدى المكتب بطلبك',
     TO_BE_PAID: 'يعود لك ولم يُدفع بعد',
@@ -174,6 +178,7 @@ const EN: typeof AR = {
   paidToInsurer:
     'Paid by you straight to the insurance company during the period',
   paidFromBalance: 'Paid from your balance at the office during the period',
+  cancelled: 'Receipts cancelled during the period and owed by you again',
   leftAtEnd: 'Owed by you at the end of the period',
   dueNow: 'Of it, already due',
   notDueYet: 'Of it, not due yet',
@@ -198,6 +203,7 @@ const EN: typeof AR = {
     'State',
   ],
   part: (n, of) => (of === 1 ? 'One instalment' : `${n} of ${of}`),
+  ofEndorsement: (v) => `${v}, for a change that raised the amount`,
   states: {
     PAID: 'Paid',
     PART_PAID: 'Partly paid',
@@ -220,6 +226,7 @@ const EN: typeof AR = {
   toInsurer: 'Straight to the insurance company',
   fromBalance: 'From your balance at the office',
   toOffice: 'To the office',
+  receiptCancelled: 'This receipt was cancelled and its amount is owed again',
   handedOver: (amount, currency) => `Paid as ${amount} ${currency}`,
   refunds: 'What went back to you, and what is yours at the office',
   refundsEmpty: 'No refunds and no balance kept for you in this period.',
@@ -227,6 +234,8 @@ const EN: typeof AR = {
   refundStates: {
     PAID_TO_HIM: 'Paid to you',
     CAME_BACK: 'The cheque you were paid by came back',
+    PAPER_CANCELLED:
+      'The paper you were paid on was cancelled and the amount is yours again',
     USED_FOR_AN_INSTALMENT: 'Used to pay an instalment',
     KEPT_FOR_HIM: 'Kept for you at the office, as you asked',
     TO_BE_PAID: 'Yours, and not paid yet',
@@ -279,10 +288,14 @@ export function statementSheet(
         },
       ];
     }
-    const label = (p: StatementPart) =>
-      p.invoiceNumber === null
-        ? t.part(p.sequence, p.of)
-        : `${t.part(p.sequence, p.of)} (${printedInvoiceNumber(p.invoiceNumber, language)})`;
+    const label = (p: StatementPart) => {
+      const part = p.isEndorsement
+        ? t.ofEndorsement(t.part(p.sequence, p.of))
+        : t.part(p.sequence, p.of);
+      return p.invoiceNumber === null
+        ? part
+        : `${part} (${printedInvoiceNumber(p.invoiceNumber, language)})`;
+    };
     return [...new Set(parts.map((p) => p.currency))].map((code) => {
       const of = parts.filter((p) => p.currency === code);
       return {
@@ -320,8 +333,11 @@ export function statementSheet(
       .map((p) => [
         day(p.on),
         p.policyNumber ?? '—',
-        String(p.sequence),
+        p.isEndorsement
+          ? t.ofEndorsement(String(p.sequence))
+          : String(p.sequence),
         joined([
+          p.cancelled ? t.receiptCancelled : null,
           {
             OFFICE: t.toOffice,
             INSURER: t.toInsurer,
@@ -373,7 +389,8 @@ export function statementSheet(
   });
   const ifAny = (label: string, amount: string) =>
     isZero(amount) ? [] : [line(label, amount)];
-  const dinar = content.totals.length > 0 ? content.totals : [ZERO_TOTALS];
+  const dinar: StatementFacts['totals'] =
+    content.totals.length > 0 ? content.totals : [ZERO_TOTALS];
   const { office } = content;
 
   return {
@@ -408,6 +425,7 @@ export function statementSheet(
             line(t.paidToOffice, sum.paidToOffice),
             ...ifAny(t.paidToInsurer, sum.paidToInsurer),
             ...ifAny(t.paidFromBalance, sum.paidFromBalance),
+            ...ifAny(t.cancelled, sum.cancelled ?? '0.000'),
             line(t.leftAtEnd, sum.leftAtEnd, true),
             ...(isZero(sum.leftAtEnd)
               ? []

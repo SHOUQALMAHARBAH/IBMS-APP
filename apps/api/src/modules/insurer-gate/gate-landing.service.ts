@@ -48,18 +48,22 @@ export class GateLandingService {
 
   /** Everything pending for one office. Safe to call from either side's request. */
   async land(officeOrganizationId: string): Promise<void> {
-    try {
-      await this.orgContext.runAs(officeOrganizationId, async () => {
-        await this.expireDue();
-        await this.landQuotations(officeOrganizationId);
-        await this.landApplications(officeOrganizationId);
-        for (const step of this.further) await step(officeOrganizationId);
-      });
-    } catch (err) {
-      // Never the caller's failure: the gate row is committed and the next read lands it.
-      this.logger.warn(
-        `Landing for office ${officeOrganizationId} did not complete and will be retried on the next read: ${(err as Error).message}`,
-      );
+    const steps: (() => Promise<void>)[] = [
+      () => this.expireDue(),
+      () => this.landQuotations(officeOrganizationId),
+      () => this.landApplications(officeOrganizationId),
+      ...this.further.map((step) => () => step(officeOrganizationId)),
+    ];
+    // Each step on its own: a quotation that could not land holds up no transfer and no notice.
+    for (const step of steps) {
+      try {
+        await this.orgContext.runAs(officeOrganizationId, step);
+      } catch (err) {
+        // Never the caller's failure: the gate row is committed and the next read lands it.
+        this.logger.warn(
+          `Landing for office ${officeOrganizationId} did not complete and will be retried on the next read: ${(err as Error).message}`,
+        );
+      }
     }
   }
 

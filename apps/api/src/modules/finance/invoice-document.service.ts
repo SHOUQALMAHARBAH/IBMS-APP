@@ -111,6 +111,9 @@ export class InvoiceDocumentService {
       {
         customerLegalName: customer.legalName,
         policyNumber: policy?.policyNumber ?? null,
+        endorsement: invoice.endorsement
+          ? { effectiveFrom: invoice.endorsement.effectiveFrom }
+          : null,
         insuranceLine: policy?.insuranceLine ?? null,
         /*
          * THE LINE AND THE INSURER IN THE READER'S LANGUAGE — decision 153 §U2, applied to
@@ -138,19 +141,22 @@ export class InvoiceDocumentService {
             ? commissionOfInvoice(invoice)
             : null,
         cancelledAt: invoice.cancelledAt,
-        receipts: invoice.receipts.map((receipt) => ({
-          amount: receipt.amount,
-          method: receipt.method,
-          receivedAt: receipt.receivedAt,
-          // Module 7 item 8 — a payment in another currency prints as the customer handed it over.
-          paidIn: receipt.moneyMovement?.exchangeRate
-            ? {
-                amount: receipt.moneyMovement.amount,
-                currency: receipt.moneyMovement.currency,
-                exchangeRate: receipt.moneyMovement.exchangeRate,
-              }
-            : null,
-        })),
+        // One whose paper was cancelled was never a payment, and he is not told of it here.
+        receipts: invoice.receipts
+          .filter((r) => !r.cancelledAt && !r.cancelsReceiptId)
+          .map((receipt) => ({
+            amount: receipt.amount,
+            method: receipt.method,
+            receivedAt: receipt.receivedAt,
+            // Module 7 item 8 — a payment in another currency prints as the customer handed it over.
+            paidIn: receipt.moneyMovement?.exchangeRate
+              ? {
+                  amount: receipt.moneyMovement.amount,
+                  currency: receipt.moneyMovement.currency,
+                  exchangeRate: receipt.moneyMovement.exchangeRate,
+                }
+              : null,
+          })),
         instalments: invoice.instalments,
         bodyEn: template?.bodyEn ?? FALLBACK_BODY_EN,
         bodyAr: template?.bodyAr ?? FALLBACK_BODY_AR,

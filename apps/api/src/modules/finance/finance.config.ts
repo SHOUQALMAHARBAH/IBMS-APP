@@ -19,7 +19,11 @@ import {
   coveredByWhatWasPaid,
   insurerShareLeft,
   insurerShareOf,
+  owedToOffice,
   paidDirectOf,
+  takenToOfficeOf,
+  throughTheOffice,
+  withTheInsurerAlready,
   remittedOf,
   type RemittedSoFar,
   type ThreeAmounts,
@@ -59,6 +63,10 @@ export const OPENING_BALANCE_INVOICE_TYPE = 'opening_balance';
  * endorsement / renewal premium invoices carry a different type and are not
  * constrained. */
 export const NEW_BUSINESS_PREMIUM_INVOICE_TYPE = 'new_business_premium';
+
+/** The invoice of an endorsement that raised the premium (owner decision 250). One living per endorsement:
+ * the partial UNIQUE index `Invoice_one_per_endorsement` is scoped to it. */
+export const ENDORSEMENT_INVOICE_TYPE = 'endorsement_adjustment';
 
 /** Upper sanity bound on how far ahead a `dueDate` may be set — a year. A
  * due date past this (or in the past) is a data-entry error, not a payment
@@ -525,6 +533,9 @@ export interface InvoiceReceiptView {
   /** Process 38 — the approved customer payment channel used (or null). */
   paymentChannelId: string | null;
   receivedAt: string;
+  /** Its paper was cancelled (module 14): the row below zero that took it back stands beside it. */
+  cancelledAt: string | null;
+  takesBack: boolean;
 }
 
 export interface InvoiceRemittanceView {
@@ -587,7 +598,14 @@ export interface InvoiceInstalmentView {
   /** What he paid the insurer himself, payment by payment. */
   paidDirect: { amount: string; paidOn: string; reference: string | null }[];
   /** Module 8 item 10 — the office carried it (declared). The customer still owes it. */
-  carriedByOffice: { way: string; occurredOn: string } | null;
+  carriedByOffice: {
+    way: string;
+    occurredOn: string;
+    amount: string;
+    /** Of the money the customer paid afterwards: what went to the office's own money, and what may still. */
+    takenToOffice: string;
+    owedToOffice: string;
+  } | null;
   /** Module 8 item 15 — «دين أُقفل بلا تحصيل». ⛔ Never counted as collected. */
   closedUncollectedAt: string | null;
   /** Module 8 item 5 — cheques received for it that the bank has not collected yet. */
@@ -626,6 +644,12 @@ export interface InvoiceView {
   policyId: string | null;
   customerId: string;
   invoiceType: string;
+  /** Module 14 — the endorsement that raised the premium it bills; null on the policy's own. */
+  endorsement: {
+    id: string;
+    changeType: string;
+    effectiveFrom: string | null;
+  } | null;
   premiumAmount: string;
   taxAmount: string;
   feesAmount: string;
@@ -749,7 +773,13 @@ export interface InvoiceInstalmentRow {
     paidOn: Date;
     reference: string | null;
   }[];
-  carriedByOffice?: { way: string; occurredOn: Date } | null;
+  carriedByOffice?: {
+    way: string;
+    occurredOn: Date;
+    amount: Prisma.Decimal;
+  } | null;
+  /** What of it went to the office's own money (module 14). */
+  moneyMovements?: (MoneyMovementRow & { kind: string })[];
   /** Cheques received for it that are not money yet. */
   cheques?: {
     id: string;
@@ -767,11 +797,16 @@ export interface InvoiceReceiptRow {
   method: string | null;
   paymentChannelId: string | null;
   receivedAt: Date;
+  cancelledAt?: Date | null;
+  cancelsReceiptId?: string | null;
   moneyMovement?: MoneyMovementRow | null;
 }
 
 interface LedgerOfThePolicy {
-  commissionLedgerEntries?: { amount: Prisma.Decimal }[];
+  commissionLedgerEntries?: {
+    amount: Prisma.Decimal;
+    increasesAmount: Prisma.Decimal;
+  }[];
 }
 
 export interface InvoiceRow extends InvoiceNumberColumns {
@@ -779,6 +814,9 @@ export interface InvoiceRow extends InvoiceNumberColumns {
   policyId: string | null;
   customerId: string;
   invoiceType: string;
+  /** The endorsement it was raised for; null on the policy's own. */
+  endorsementId: string | null;
+  endorsement?: { changeType: string; effectiveFrom: Date | null } | null;
   premiumAmount: Prisma.Decimal;
   taxAmount: Prisma.Decimal;
   feesAmount: Prisma.Decimal;
@@ -934,6 +972,48 @@ export function derivePolicyToInvoiceView(
   };
 }
 
+/** Module 14 — an endorsement that raised the premium and was not billed. */
+export interface EndorsementToInvoiceView {
+  id: string;
+  changeType: string;
+  effectiveFrom: string | null;
+  appliedOn: string;
+  premium: string;
+  /** What it added in all: the premium, and the tax and fees the company stated. */
+  added: string;
+  /** The company's own tax and fees, for a change it confirmed in its portal. */
+  statedByCompany: { taxes: string; fees: string } | null;
+  policy: PolicyToInvoiceView;
+}
+
+export function deriveEndorsementToInvoiceView(
+  row: {
+    id: string;
+    changeType: string;
+    effectiveFrom: Date | null;
+    appliedAt: Date | null;
+    premiumAdjustment: Prisma.Decimal;
+    policy: PolicyToInvoiceRow;
+  },
+  stated: { taxes: string; fees: string } | null,
+): EndorsementToInvoiceView {
+  return {
+    id: row.id,
+    changeType: row.changeType,
+    effectiveFrom: row.effectiveFrom?.toISOString() ?? null,
+    appliedOn: row.appliedAt!.toISOString(),
+    premium: formatMoney(row.premiumAdjustment),
+    added: formatMoney(
+      addMoney(
+        row.premiumAdjustment,
+        ...(stated ? [stated.taxes, stated.fees] : []),
+      ),
+    ),
+    statedByCompany: stated && { taxes: stated.taxes, fees: stated.fees },
+    policy: derivePolicyToInvoiceView(row.policy),
+  };
+}
+
 function lastOf(rows: InvoiceRemittanceRow[]): InvoiceRemittanceView | null {
   const last = rows.at(-1);
   return last ? remittanceView(last) : null;
@@ -993,6 +1073,9 @@ function movementViews(
         sequence: n.sequence,
       })),
     ),
+    ...instalments.flatMap((n) =>
+      (n.moneyMovements ?? []).map((row) => ({ row, sequence: n.sequence })),
+    ),
   ]
     .flatMap(({ row, sequence }) => (row ? [{ row, sequence }] : []))
     .sort((a, b) => a.row.occurredAt.getTime() - b.row.occurredAt.getTime())
@@ -1015,13 +1098,27 @@ function movementViews(
     }));
 }
 
-/** What reached the insurer of this instalment: what the office sent, and what the customer paid the
- * insurer himself. */
+function receiptView(r: InvoiceReceiptRow): InvoiceReceiptView {
+  return {
+    id: r.id,
+    instalmentId: r.instalmentId,
+    amount: formatMoney(r.amount),
+    method: r.method,
+    paymentChannelId: r.paymentChannelId,
+    receivedAt: r.receivedAt.toISOString(),
+    cancelledAt: r.cancelledAt?.toISOString() ?? null,
+    takesBack: Boolean(r.cancelsReceiptId),
+  };
+}
+
+/** What reached the insurer of this instalment: what the office sent, what the customer paid the insurer
+ * himself, and what the insurer took off the office's commission. */
 function reachedTheInsurer<
   T extends ThreeAmounts &
-    RemittedSoFar & { directPayments?: { amount: Prisma.Decimal }[] },
+    RemittedSoFar &
+    Parameters<typeof withTheInsurerAlready>[0],
 >(n: T): T {
-  const direct = coveredByWhatWasPaid(n, paidDirectOf(n));
+  const direct = coveredByWhatWasPaid(n, withTheInsurerAlready(n));
   return {
     ...n,
     remittedPremium: sumMoney([n.remittedPremium, direct.premiumAmount]),
@@ -1030,18 +1127,27 @@ function reachedTheInsurer<
   };
 }
 
-/** What the policy's ledger says; the invoice's own figure where it has no ledger yet. */
-export const commissionOfInvoice = (
-  row: Pick<InvoiceRow, 'commissionAmount' | 'policy'>,
-): Prisma.Decimal | null =>
-  row.policy?.commissionLedgerEntries?.[0]?.amount ?? row.commissionAmount;
+/**
+ * What the policy's ledger says; the invoice's own figure where it has no ledger yet. Module 14: the invoice of
+ * an endorsement says what that increase added, and the policy's own says the rest.
+ */
+export function commissionOfInvoice(
+  row: Pick<InvoiceRow, 'commissionAmount' | 'endorsementId' | 'policy'>,
+): Prisma.Decimal | null {
+  const entry = row.policy?.commissionLedgerEntries?.[0];
+  if (!entry || row.endorsementId) return row.commissionAmount;
+  const own = subtractMoney(entry.amount, entry.increasesAmount);
+  return own.lessThan(0) ? quantizeMoney('0') : own;
+}
 
 export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
   const receipts = row.receipts ?? [];
   // Most recent instalment. `receipts` arrives ordered `receivedAt asc`
   // (INVOICE_CYCLE_INCLUDE), so the last element is the latest payment — and,
   // once the invoice is settled, the one that completed it.
-  const latest = receipts.length > 0 ? receipts[receipts.length - 1] : null;
+  const latest =
+    receipts.filter((r) => !r.cancelledAt && !r.cancelsReceiptId).at(-1) ??
+    null;
   const instalments = row.instalments ?? [];
   const sent = instalments.flatMap((n) => n.remittances);
   // Sent means the WHOLE of the insurer's share of every instalment has gone.
@@ -1093,6 +1199,14 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
     policyId: row.policyId,
     customerId: row.customerId,
     invoiceType: row.invoiceType,
+    endorsement:
+      row.endorsementId && row.endorsement
+        ? {
+            id: row.endorsementId,
+            changeType: row.endorsement.changeType,
+            effectiveFrom: row.endorsement.effectiveFrom?.toISOString() ?? null,
+          }
+        : null,
     premiumAmount: formatMoney(row.premiumAmount),
     taxAmount: formatMoney(row.taxAmount),
     feesAmount: formatMoney(row.feesAmount),
@@ -1126,24 +1240,8 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
             reason: row.cancelReason,
           }
         : null,
-    receipts: receipts.map((r) => ({
-      id: r.id,
-      instalmentId: r.instalmentId,
-      amount: formatMoney(r.amount),
-      method: r.method,
-      paymentChannelId: r.paymentChannelId,
-      receivedAt: r.receivedAt.toISOString(),
-    })),
-    receipt: latest
-      ? {
-          id: latest.id,
-          instalmentId: latest.instalmentId,
-          amount: formatMoney(latest.amount),
-          method: latest.method,
-          paymentChannelId: latest.paymentChannelId,
-          receivedAt: latest.receivedAt.toISOString(),
-        }
-      : null,
+    receipts: receipts.map(receiptView),
+    receipt: latest && receiptView(latest),
     collectedAmount: formatMoney(collected),
     outstandingAmount: formatMoney(outstanding),
     paidDirectAmount: formatMoney(paidDirect),
@@ -1205,6 +1303,23 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
               occurredOn: n.carriedByOffice.occurredOn
                 .toISOString()
                 .slice(0, 10),
+              amount: formatMoney(n.carriedByOffice.amount),
+              takenToOffice: formatMoney(takenToOfficeOf(n)),
+              owedToOffice: formatMoney(
+                owedToOffice(n, {
+                  received: paid,
+                  share: insurerShareOf(
+                    row.insurerShareRule,
+                    throughTheOffice(n, {
+                      received: paid,
+                      direct: withTheInsurerAlready(n),
+                      closedShort:
+                        n.closedUncollectedAt !== null &&
+                        n.collectedAt === null,
+                    }),
+                  ).total,
+                }),
+              ),
             }
           : null,
         closedUncollectedAt: n.closedUncollectedAt?.toISOString() ?? null,
@@ -1242,6 +1357,7 @@ export function invoiceAuditSnapshot(input: {
   policyId: string | null;
   customerId: string;
   invoiceType: string;
+  endorsementId?: string | null;
   premiumAmount: Prisma.Decimal;
   taxAmount: Prisma.Decimal;
   feesAmount: Prisma.Decimal;
@@ -1263,6 +1379,7 @@ export function invoiceAuditSnapshot(input: {
     policyId: input.policyId,
     customerId: input.customerId,
     invoiceType: input.invoiceType,
+    ...(input.endorsementId ? { endorsementId: input.endorsementId } : {}),
     premiumAmount: formatMoney(input.premiumAmount),
     taxAmount: formatMoney(input.taxAmount),
     feesAmount: formatMoney(input.feesAmount),

@@ -104,6 +104,8 @@ const NATIONAL_CSV = (stamp: string): Buffer =>
     'utf8',
   );
 
+test.use({ timezoneId: 'Asia/Amman' });
+
 test.describe('live — module 15: know your customer and anti-money-laundering', () => {
   test.beforeAll(async () => {
     const reason = await liveStackReason();

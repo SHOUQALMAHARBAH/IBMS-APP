@@ -251,7 +251,7 @@ export const INSURERS = {
     insAgrQuoteResponseHint:
       'إن تُركت فارغة سرت على هذه الشركة المدّةُ العامّة للمكتب من جدول المُدد.',
     insAgrCommissionPaymentLabel: 'مدّة سداد العمولة (أيام)',
-    insAgrSettlementCycleLabel: 'دورة تصفية العمولة',
+    insAgrSettlementCycleLabel: 'دورة تسوية العمولة',
     insAgrCycleMonthly: 'شهرية',
     insAgrCycleQuarterly: 'كل ثلاثة أشهر',
     insAgrCycleSemiAnnual: 'كل ستة أشهر',

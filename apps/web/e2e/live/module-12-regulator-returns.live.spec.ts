@@ -1,6 +1,11 @@
 import { statSync } from 'node:fs';
 import { expect, test, type Download, type Page } from '@playwright/test';
-import { liveStackReason, settleLive, signInLive, openMenuGroup } from '../support/live';
+import {
+  liveStackReason,
+  settleLive,
+  signInLive,
+  openMenuGroup,
+} from '../support/live';
 import { day, openTab } from '../support/claims-live';
 import { expectAbsentWithin } from '../support/anchored';
 import { openDropdown } from '../support/pick';
@@ -129,6 +134,8 @@ async function expectAFile(download: Download, what: string): Promise<void> {
   const path = await download.path();
   expect(statSync(path).size, `${what}: an empty file`).toBeGreaterThan(0);
 }
+
+test.use({ timezoneId: 'Asia/Amman' });
 
 test.describe('live — module 12 part 3, /regulator-returns, one act per item', () => {
   test.beforeAll(async () => {

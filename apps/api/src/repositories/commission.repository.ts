@@ -371,7 +371,7 @@ export class CommissionRepository {
    * raiser is the approver, or (b) a stale amount being copied while
    * `overrideAmount` now holds a newer value.
    */
-  recordOverrideApproval(
+  async recordOverrideApproval(
     id: string,
     approverUserId: string,
     expected: {
@@ -382,6 +382,8 @@ export class CommissionRepository {
        * override. Derived purely from fields the `where` pins, so no extra
        * race surface. */
       vatAmount: Prisma.Decimal;
+      /** What endorsements had added when the figure was approved. */
+      increasesAmount: Prisma.Decimal;
     },
     /**
      * Part 4 — the declared combined-duty act, when the checker IS the maker in an office that has declared
@@ -390,6 +392,16 @@ export class CommissionRepository {
      */
     combinedDutyActId: string | null = null,
   ): Promise<Prisma.BatchPayload> {
+    // An invoice raised or cancelled between this read and the write changes `increasesAmount`, which is pinned.
+    const over = await this.prisma.client.invoice.findMany({
+      where: {
+        endorsementId: { not: null },
+        status: { not: 'CANCELLED' },
+        commissionAmount: { not: null },
+        policy: { is: { commissionLedgerEntries: { some: { id } } } },
+      },
+      select: { endorsementId: true },
+    });
     return this.prisma.client.commissionLedgerEntry.updateMany({
       where: {
         id,
@@ -398,11 +410,14 @@ export class CommissionRepository {
         overrideApprovedByUserId: null,
         overrideRequestedByUserId: expected.requestedByUserId,
         overrideAmount: expected.overrideAmount,
+        increasesAmount: expected.increasesAmount,
       },
       data: {
         overrideApprovedByUserId: approverUserId,
         amount: expected.overrideAmount,
         vatAmount: expected.vatAmount,
+        increasesWhenApproved: expected.increasesAmount,
+        approvedOverEndorsementIds: over.map((i) => i.endorsementId!),
         ...(combinedDutyActId === null ? {} : { combinedDutyActId }),
       },
     });

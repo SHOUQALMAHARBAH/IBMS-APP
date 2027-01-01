@@ -16,7 +16,8 @@ import { todayInJordan } from '../regulatory-returns/regulatory-shared';
  * Pure. What he paid is read from `MoneyMovement` (and what he paid straight to the insurer from its own
  * record), never from a stored total. For every currency:
  *
- *   left at the start + invoiced in the period − paid in the period = left at the end.
+ *   left at the start + invoiced in the period − paid in the period + receipts cancelled in it
+ *     = left at the end.
  *
  * ⛔ No commission, no internal note, and nobody else's row: this file is not given any of them.
  */
@@ -45,6 +46,8 @@ export interface MovementRow {
     means: string | null;
     reference: string | null;
     nonBank: boolean;
+    /** Module 14: the office cancelled this paper. */
+    cancelledOn: Date | null;
   } | null;
 }
 
@@ -61,6 +64,8 @@ export interface InvoiceRow {
   id: string;
   number: InvoiceNumberView | null;
   isOpeningBalance: boolean;
+  /** The invoice of a change that raised what he owes, and not of the policy itself (module 14). */
+  isEndorsement: boolean;
   currency: string;
   createdAt: Date;
   policyId: string | null;
@@ -111,6 +116,8 @@ export type PartState = (typeof PART_STATES)[number];
 export interface StatementPart {
   invoiceNumber: InvoiceNumberView | null;
   isOpeningBalance: boolean;
+  /** Absent from a statement kept before module 14, as in a payment. */
+  isEndorsement?: boolean;
   sequence: number;
   of: number;
   dueOn: string;
@@ -138,6 +145,9 @@ export interface StatementPayment {
   paper: InvoiceNumberView | null;
   policyNumber: string | null;
   sequence: number;
+  /** The office cancelled the receipt: the amount is owed again. Absent from a statement kept before module 14. */
+  cancelled?: boolean;
+  isEndorsement?: boolean;
 }
 
 export interface StatementRefund {
@@ -148,6 +158,8 @@ export interface StatementRefund {
     | 'PAID_TO_HIM'
     /** The cheque it was paid by came back from the bank: the amount is his again. */
     | 'CAME_BACK'
+    /** The office cancelled the paper it was paid on: the amount is his again. */
+    | 'PAPER_CANCELLED'
     | 'USED_FOR_AN_INSTALMENT'
     | 'KEPT_FOR_HIM'
     | 'TO_BE_PAID';
@@ -164,6 +176,8 @@ export interface StatementTotals {
   paidToOffice: string;
   paidToInsurer: string;
   paidFromBalance: string;
+  /** Receipts cancelled in the period. Absent from a statement kept before module 14. */
+  cancelled?: string;
   leftAtEnd: string;
   dueNow: string;
   notDueYet: string;
@@ -196,9 +210,15 @@ const before = (a: Date, b: Date) => a.getTime() < b.getTime();
 const within = (day: Date, from: Date, to: Date) =>
   !before(day, from) && !before(to, day);
 
+/** Money taken back by an opposite movement on the paper it stood on. */
+const OPPOSITES: readonly string[] = [
+  'REFUND_RETURNED',
+  'RECEIPT_CANCELLED',
+  'REFUND_FROM_INSURER_CANCELLED',
+];
 /** The day of its paper; money that came back stands on the paper it left by, and has its own day. */
 const movedOn = (m: MovementRow) =>
-  (m.kind === 'REFUND_RETURNED' ? null : m.voucher?.occurredOn) ??
+  (OPPOSITES.includes(m.kind) ? null : m.voucher?.occurredOn) ??
   dayOf(m.occurredAt);
 const paperOf = (m: MovementRow): InvoiceNumberView | null =>
   m.voucher === null
@@ -227,7 +247,8 @@ export function statementFacts(
 
   const receipts = new Map<string, MovementRow[]>();
   for (const m of rows.movements) {
-    if (m.kind !== 'RECEIPT' || m.instalmentId === null) continue;
+    if (m.kind !== 'RECEIPT' && m.kind !== 'RECEIPT_CANCELLED') continue;
+    if (m.instalmentId === null) continue;
     receipts.set(m.instalmentId, [...(receipts.get(m.instalmentId) ?? []), m]);
   }
 
@@ -235,7 +256,7 @@ export function statementFacts(
   const payments: Paid[] = [];
   const totals = new Map<
     string,
-    Record<keyof Omit<StatementTotals, 'currency'>, Amount>
+    Record<keyof Omit<Required<StatementTotals>, 'currency'>, Amount>
   >();
 
   for (const invoice of rows.invoices) {
@@ -243,9 +264,10 @@ export function statementFacts(
       const through = (receipts.get(n.id) ?? []).map((m): Paid => {
         const same = m.currency === invoice.currency;
         const amount = same ? m.amount : (m.amountInJod ?? m.amount);
+        const cancelled = m.kind === 'RECEIPT_CANCELLED';
         return {
           on: movedOn(m),
-          amount,
+          amount: cancelled ? subtractMoney('0', amount) : amount,
           view: {
             on: iso(movedOn(m)),
             amount: formatMoney(amount),
@@ -259,6 +281,8 @@ export function statementFacts(
             paper: paperOf(m),
             policyNumber: numberOf(invoice.policyId),
             sequence: n.sequence,
+            isEndorsement: invoice.isEndorsement,
+            cancelled,
           },
         };
       });
@@ -277,6 +301,7 @@ export function statementFacts(
           paper: null,
           policyNumber: numberOf(invoice.policyId),
           sequence: n.sequence,
+          isEndorsement: invoice.isEndorsement,
         },
       }));
       return [...through, ...direct];
@@ -298,6 +323,7 @@ export function statementFacts(
       paidToOffice: zero,
       paidToInsurer: zero,
       paidFromBalance: zero,
+      cancelled: zero,
       leftAtEnd: zero,
       dueNow: zero,
       notDueYet: zero,
@@ -326,6 +352,10 @@ export function statementFacts(
         sum.invoiced = addMoney(sum.invoiced, n.amount);
       }
       for (const p of inPeriod) {
+        if (p.view.cancelled) {
+          sum.cancelled = subtractMoney(sum.cancelled, p.amount);
+          continue;
+        }
         const key = {
           OFFICE: 'paidToOffice',
           INSURER: 'paidToInsurer',
@@ -345,6 +375,7 @@ export function statementFacts(
       const part: StatementPart = {
         invoiceNumber: invoice.number,
         isOpeningBalance: invoice.isOpeningBalance,
+        isEndorsement: invoice.isEndorsement,
         sequence: n.sequence,
         of: invoice.instalments.length,
         dueOn: iso(dueOn),
@@ -418,6 +449,7 @@ export function statementFacts(
         paidToOffice: formatMoney(sum.paidToOffice),
         paidToInsurer: formatMoney(sum.paidToInsurer),
         paidFromBalance: formatMoney(sum.paidFromBalance),
+        cancelled: formatMoney(sum.cancelled),
         leftAtEnd: formatMoney(sum.leftAtEnd),
         dueNow: formatMoney(sum.dueNow),
         notDueYet: formatMoney(sum.notDueYet),
@@ -450,7 +482,9 @@ function refundsOf(
         amount: formatMoney(m.amount),
         state:
           m.kind === 'REFUND_RETURNED'
-            ? 'CAME_BACK'
+            ? m.voucher?.cancelledOn
+              ? 'PAPER_CANCELLED'
+              : 'CAME_BACK'
             : m.voucher?.nonBank
               ? 'USED_FOR_AN_INSTALMENT'
               : 'PAID_TO_HIM',
@@ -467,10 +501,11 @@ function refundsOf(
     ) {
       continue;
     }
-    const credited = sumMoney(
-      until
-        .filter((m) => m.kind === 'REFUND_FROM_INSURER')
-        .map((m) => m.amount),
+    const ofKind = (kind: string) =>
+      sumMoney(until.filter((m) => m.kind === kind).map((m) => m.amount));
+    const credited = subtractMoney(
+      ofKind('REFUND_FROM_INSURER'),
+      ofKind('REFUND_FROM_INSURER_CANCELLED'),
     );
     const given = subtractMoney(
       sumMoney(paid.map((m) => m.amount)),

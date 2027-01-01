@@ -37,6 +37,7 @@ export const MONEY_CODES = [
   'uncollected-debt.close.request',
   'declared-act.barred-premium.declare',
   'declared-act.unpaid-premium.declare',
+  'voucher.cancel.request',
 ] as const;
 
 /** JO + check digits + four letters + 22 digits. Made up, and it is nobody's account. */
@@ -102,6 +103,7 @@ export class MoneyOffice {
       this.id,
       await roleWith(this.id, 'MGR', [
         'uncollected-debt.close.approve',
+        'voucher.cancel.approve',
         'client-accounting.read',
       ]),
       'mgr',
@@ -284,6 +286,23 @@ export class MoneyOffice {
     });
   }
 
+  /** A paper of money cancelled by two people (module 14, owner decision 250), named by its reference. */
+  async cancelPaper(reference: string): Promise<void> {
+    const { id } = await rawPrisma.voucher.findFirstOrThrow({
+      where: { organizationId: this.id, reference },
+      select: { id: true },
+    });
+    const asked = await this.done<{ id: string }>(
+      `/trust-account/vouchers/${id}/cancellation`,
+      { reason: 'كُتب هذا السند بالخطأ' },
+    );
+    await this.done(
+      `/trust-account/voucher-cancellations/${asked.id}/decision`,
+      { decision: 'APPROVED' },
+      this.manager,
+    );
+  }
+
   balances(): Promise<Balances> {
     return this.read<Balances>('/trust-account');
   }
@@ -336,6 +355,26 @@ export class MoneyOffice {
       select: { id: true },
     });
     return { refundId: refund.id, customerId, policyId };
+  }
+
+  /** An endorsement in force that raised the premium, as `POST /endorsements` leaves one. */
+  async raise(policyId: string, amount: string): Promise<string> {
+    const { id } = await rawPrisma.endorsement.create({
+      data: {
+        organizationId: this.id,
+        policyId,
+        type: 'POSITIVE',
+        changeType: 'add_vehicle',
+        premiumAdjustment: amount,
+        effectiveFrom: new Date(jordanDay()),
+        appliedAt: new Date(),
+        financialAdjustmentCalculatedAt: new Date(),
+        requestedByUserId: this.finance.userId,
+        status: 'APPLIED',
+      },
+      select: { id: true },
+    });
+    return id;
   }
 
   /** A claim the insurer decided for `approvedAmount`, as module 10 records one. */

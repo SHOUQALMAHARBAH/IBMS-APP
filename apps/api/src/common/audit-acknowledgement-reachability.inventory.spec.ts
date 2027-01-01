@@ -133,6 +133,10 @@ const API_SRC = path.join(__dirname, '..');
  * by content. `scripts/audit-check.mjs` was re-read first: its acknowledged list is empty.
  */
 const KNOWN_MULTIPART_ENTRY_POINTS = [
+  // Module 14 (2026-12-31) — `scripts/audit-check.mjs` RE-READ first: `ACKNOWLEDGED` is still empty.
+  // The office's chart of accounts from Excel: ONE file per request, behind `ledger.accounts.manage`,
+  // capped by the interceptor and read by the same single-pass reader as the customer import.
+  'modules/ledger/ledger.controller.ts',
   // Module 16 (2026-12-28) — `scripts/audit-check.mjs` RE-READ first: its acknowledged list is
   // still empty, so no accepted advisory rests on what is reachable. Three controllers, one
   // upload route each, ONE file per request (`files: 1`, 8 MiB at the interceptor, 2 MiB at the

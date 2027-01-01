@@ -64,6 +64,8 @@ export const MAKER_CHECKER_ENTITY_LABEL = {
   //     cannot drift into two words for one entity.
   BackupDeletionRequest: 'm11aKindBackupDeletionRequest',
   UncollectedDebtClosure: 'm8KindDebtClosure',
+  VoucherCancellation: 'm14vKind',
+  JournalRequest: 'm14lKindRequest',
   Complaint: 'complaintsHeading',
   DataSubjectRequest: 'dsrHeading',
   /** BROADER — the whole retention-and-disposal module. Decision 41's own choice, kept. */
@@ -236,6 +238,8 @@ export const MAKER_CHECKER_PAIR_LABEL = {
     'icPairBackupDeletion',
   'UncollectedDebtClosure::requestedByUserId / decidedByUserId':
     'icPairDebtClosure',
+  'VoucherCancellation::requestedByUserId / decidedByUserId': 'm14vPair',
+  'JournalRequest::requestedByUserId / decidedByUserId': 'm14lPair',
   'RetentionScheduleItem::setByUserId / confirmedByLegalCounselByUserId':
     'icPairRetentionScheduleItem',
   'DataSharingApproval::requestedByUserId / approvedByUserId':

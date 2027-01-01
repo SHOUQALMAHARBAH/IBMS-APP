@@ -32,14 +32,19 @@ import {
   insurerShareIsSent,
   insurerShareLeft,
   isClosedShort,
+  remittedOf,
+  owedToOffice,
   paidDirectOf,
   throughTheOffice,
+  withTheInsurerAlready,
 } from '../modules/finance/insurer-share';
 import {
   findWrittenCheque,
   jordanDayOf,
   openTrustAccountId,
   seriesOfPolicy,
+  STANDING_RECEIPT,
+  TAKEN_TO_OFFICE,
   tieCheque,
   voucherNumberText,
   writeVoucher,
@@ -61,6 +66,8 @@ export interface CreateInvoiceRow {
   policyId: string;
   customerId: string;
   invoiceType: string;
+  /** The endorsement it was raised for; null for the policy's own. */
+  endorsementId: string | null;
   premiumAmount: Prisma.Decimal;
   taxAmount: Prisma.Decimal;
   feesAmount: Prisma.Decimal;
@@ -113,7 +120,15 @@ const MONEY_ON_INVOICE = {
         select: { amount: true, paidOn: true, reference: true },
         orderBy: { paidOn: 'asc' },
       },
-      carriedByOffice: { select: { way: true, occurredOn: true } },
+      carriedByOffice: {
+        select: { way: true, occurredOn: true, amount: true },
+      },
+      // Module 14: what of it went to the office's own money.
+      moneyMovements: {
+        where: TAKEN_TO_OFFICE,
+        orderBy: { recordedAt: 'asc' },
+        ...MONEY_MOVEMENT_INCLUDE,
+      },
       cheques: {
         where: { status: { in: ['RECEIVED', 'DEPOSITED'] } },
         select: {
@@ -134,12 +149,21 @@ const MONEY_ON_INVOICE = {
  * it was issued; an old one was taken at the quotation's rate.
  */
 const COMMISSION_OF_THE_POLICY = {
-  commissionLedgerEntries: { select: { amount: true }, take: 1 },
+  commissionLedgerEntries: {
+    select: { amount: true, increasesAmount: true },
+    take: 1,
+  },
 } satisfies Prisma.PolicySelect;
+
+/** Module 14: what a second invoice of a policy is for. */
+const ENDORSEMENT_OF_THE_INVOICE = {
+  select: { changeType: true, effectiveFrom: true },
+} satisfies Prisma.EndorsementDefaultArgs;
 
 /** Process 32 — an `Invoice` with its collection cycle, the shape every cycle read / write
  * returns. */
 const INVOICE_CYCLE_INCLUDE = {
+  endorsement: ENDORSEMENT_OF_THE_INVOICE,
   cancelledBy: { select: { fullName: true } },
   openingBalance: { include: { recordedBy: { select: { fullName: true } } } },
   policy: { select: COMMISSION_OF_THE_POLICY },
@@ -167,7 +191,8 @@ export type InvoiceWithCycle = Prisma.InvoiceGetPayload<{
  * ruled nothing about (message 50), so it stays off this payload; the INSURER's pair is resolved
  * because decision 150 ruled on insurer and line names specifically.
  */
-const INVOICE_LIST_INCLUDE = {
+export const INVOICE_LIST_INCLUDE = {
+  endorsement: ENDORSEMENT_OF_THE_INVOICE,
   cancelledBy: { select: { fullName: true } },
   openingBalance: {
     include: {
@@ -204,9 +229,25 @@ const POLICY_TO_INVOICE_SELECT = {
 export interface StatedByCompany {
   taxes: string;
   fees: string;
-  instalments: { amount: string; dueDate: string }[];
+  /** `null`: it stated no days, and the office says when it is due. */
+  instalments: { amount: string; dueDate: string }[] | null;
   splitReason: string | null;
 }
+
+/** MODULE 14 (owner decision 250) — an endorsement that raised the premium. */
+const RAISING_ENDORSEMENT = {
+  id: true,
+  policyId: true,
+  type: true,
+  changeType: true,
+  premiumAdjustment: true,
+  effectiveFrom: true,
+  appliedAt: true,
+  discardedAt: true,
+} satisfies Prisma.EndorsementSelect;
+export type RaisingEndorsement = Prisma.EndorsementGetPayload<{
+  select: typeof RAISING_ENDORSEMENT;
+}>;
 
 export type PolicyToInvoice = Prisma.PolicyGetPayload<{
   select: typeof POLICY_TO_INVOICE_SELECT;
@@ -263,7 +304,10 @@ export function buildInvoiceListWhere(
   const number = filter.search ? parseInvoiceNumber(filter.search) : null;
   return {
     ...(filter.correctedWithMoneyOnly
-      ? { grossCorrectedAt: { not: null }, receipts: { some: {} } }
+      ? {
+          grossCorrectedAt: { not: null },
+          receipts: { some: STANDING_RECEIPT },
+        }
       : {}),
     ...(filter.openingBalancesOnly
       ? { invoiceType: OPENING_BALANCE_INVOICE_TYPE }
@@ -500,6 +544,88 @@ export class InvoiceRepository {
       },
       include: INVOICE_CYCLE_INCLUDE,
     });
+  }
+
+  /** The living invoice of an endorsement, or null: the partial UNIQUE index `Invoice_one_per_endorsement`. */
+  findEndorsementInvoice(
+    endorsementId: string,
+  ): Promise<InvoiceWithCycle | null> {
+    return this.prisma.client.invoice.findFirst({
+      where: { endorsementId, status: { not: 'CANCELLED' } },
+      include: INVOICE_CYCLE_INCLUDE,
+    });
+  }
+
+  findRaisingEndorsement(id: string): Promise<RaisingEndorsement | null> {
+    return this.prisma.client.endorsement.findUnique({
+      where: { id },
+      select: RAISING_ENDORSEMENT,
+    });
+  }
+
+  /** What the company stated on the changes it confirmed in its portal, by the office's own endorsement. */
+  async statedOnChanges(
+    endorsementIds: string[],
+  ): Promise<Map<string, StatedByCompany>> {
+    if (endorsementIds.length === 0) return new Map();
+    const rows = await this.prisma.client.gateChange.findMany({
+      where: {
+        officeEndorsementId: { in: endorsementIds },
+        premium: { not: null },
+      },
+      select: { officeEndorsementId: true, taxes: true, fees: true },
+    });
+    return new Map(
+      rows.map((row) => [
+        row.officeEndorsementId,
+        {
+          taxes: (row.taxes ?? new Prisma.Decimal(0)).toFixed(3),
+          fees: (row.fees ?? new Prisma.Decimal(0)).toFixed(3),
+          instalments: null,
+          splitReason: null,
+        },
+      ]),
+    );
+  }
+
+  /** Endorsements that raised what the customer owes and were not billed to him, the oldest first. */
+  async findEndorsementsToInvoice(take: number) {
+    // The company added tax or fees and no premium: only its own figures say so.
+    const taxOrFeesAlone = await this.prisma.client.gateChange.findMany({
+      where: {
+        state: 'CONFIRMED',
+        direction: 'POSITIVE',
+        premium: 0,
+        total: { gt: 0 },
+      },
+      select: { officeEndorsementId: true },
+    });
+    const where: Prisma.EndorsementWhereInput = {
+      OR: [
+        { premiumAdjustment: { gt: 0 } },
+        {
+          premiumAdjustment: 0,
+          id: { in: taxOrFeesAlone.map((c) => c.officeEndorsementId) },
+        },
+      ],
+      appliedAt: { not: null },
+      discardedAt: null,
+      policy: { is: { issuedPremium: { not: null }, discardedAt: null } },
+      invoices: { none: { status: { not: 'CANCELLED' } } },
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.client.endorsement.findMany({
+        where,
+        select: {
+          ...RAISING_ENDORSEMENT,
+          policy: { select: POLICY_TO_INVOICE_SELECT },
+        },
+        orderBy: [{ appliedAt: 'asc' }, { id: 'asc' }],
+        take,
+      }),
+      this.prisma.client.endorsement.count({ where }),
+    ]);
+    return { rows, total };
   }
 
   /** Module 19 — the company's tax, fees and instalments on a policy it sent; `null` for one it did not. */
@@ -867,6 +993,9 @@ export class InvoiceRepository {
       );
     }
 
+    const takenOff = Prisma.sql`COALESCE((SELECT u."amount" FROM "UnpaidPremiumCarriedByOffice" u
+          WHERE u."instalmentId" = n.id AND u."way" = 'SET_AGAINST_COMMISSION'
+            AND u."occurredOn" < ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC'), 0)`;
     const rows = await this.prisma.client.$queryRaw<
       {
         invoiceId: string;
@@ -925,9 +1054,10 @@ export class InvoiceRepository {
         ob.id IS NOT NULL AS "isOpeningBalance",
         -- The receipt that COMPLETED an instalment starts its clock: the
         -- broker owes nothing onward until that instalment is whole.
-        MAX(r."receivedAt") AS "collectedAt",
+        MAX(r."receivedAt") FILTER (WHERE r.amount > 0) AS "collectedAt",
         SUM(r.amount) AS received,
-        instalment_paid_direct(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC') AS direct,
+        -- What the insurer has without a transfer: from the customer himself, or off the office's commission.
+        instalment_paid_direct(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC') + ${takenOff} AS direct,
         SUM(r.amount) + instalment_paid_direct(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC') < n.amount AS "closedShort"
       FROM "Invoice" i
       -- Module 7 item 5: what is owed onward is owed instalment by instalment.
@@ -966,6 +1096,8 @@ export class InvoiceRepository {
          AND LEAST(SUM(r.amount), n.amount) > (
            SELECT COALESCE(SUM(rem."amount"), 0) FROM "Remittance" rem
             WHERE rem."instalmentId" = n.id AND rem."remittedAt" < ${scope.asOfExclusiveUpper})
+         -- And not all of it was taken off the commission: that part is the office's own.
+         AND n.amount > ${takenOff}
       ORDER BY i."createdAt" ASC, n.sequence ASC
       LIMIT ${INSURER_PAYABLES_ROW_LIMIT}
     `);
@@ -1121,10 +1253,13 @@ export class InvoiceRepository {
         orderBy: [{ invoiceId: 'asc' }, { sequence: 'asc' }],
         include: {
           receipts: {
+            where: STANDING_RECEIPT,
             select: { id: true, amount: true, receivedAt: true },
             orderBy: [{ receivedAt: 'asc' }, { id: 'asc' }],
           },
           directPayments: { select: { amount: true } },
+          carriedByOffice: { select: { way: true, amount: true } },
+          moneyMovements: { where: TAKEN_TO_OFFICE },
           invoice: {
             select: {
               id: true,
@@ -1171,6 +1306,8 @@ export class InvoiceRepository {
         where: {
           purpose: 'INSURER_TRANSFER',
           writtenForOldMovement: false,
+          // One that was cancelled no longer holds its reference.
+          cancelledOn: null,
           insurerId,
           reference: input.reference,
         },
@@ -1198,7 +1335,7 @@ export class InvoiceRepository {
           n.invoice.insurerShareRule,
           throughTheOffice(n, {
             received: sumMoney(n.receipts.map((r) => r.amount)),
-            direct: paidDirectOf(n),
+            direct: withTheInsurerAlready(n),
             closedShort: isClosedShort(n),
           }),
         );
@@ -1217,8 +1354,16 @@ export class InvoiceRepository {
       for (const [i, n] of instalments.entries()) {
         const short = isClosedShort(n);
         if (n.receipts.length === 0) return refused('no_receipt', n);
-        if (compareMoney(lefts[i].total, '0') <= 0)
-          return refused('already_sent', n);
+        if (compareMoney(lefts[i].total, '0') <= 0) {
+          return refused(
+            // Nothing of it ever went by a transfer: the insurer took it off the commission.
+            compareMoney(withTheInsurerAlready(n), paidDirectOf(n)) > 0 &&
+              n.remittedAt === null
+              ? 'taken_off_the_commission'
+              : 'already_sent',
+            n,
+          );
+        }
         // ⛔ Never more than this customer paid: the rest would come out of other customers' money.
         const paid = sumMoney(
           [...n.receipts, ...n.directPayments].map((r) => r.amount),
@@ -1325,8 +1470,18 @@ export class InvoiceRepository {
             remittedPremium: { increment: left.premium },
             remittedTax: { increment: left.tax },
             remittedFees: { increment: left.fees },
-            // Of a debt closed short, the rest of the insurer's share has not gone.
-            ...(isClosedShort(n) ? {} : { remittedAt: input.transferredOn }),
+            // Of a debt closed short, the rest of the insurer's share has not gone; and one of which a part
+            // is the office's own is over only when that part went to it too.
+            ...(isClosedShort(n) ||
+            compareMoney(
+              owedToOffice(n, {
+                received: sumMoney(n.receipts.map((r) => r.amount)),
+                share: addMoney(left.total, remittedOf(n).total),
+              }),
+              '0',
+            ) > 0
+              ? {}
+              : { remittedAt: input.transferredOn }),
           },
         });
         lines.push({
@@ -1365,7 +1520,10 @@ export class InvoiceRepository {
         // And what was paid of a debt two people closed is the insurer's still (owner decision 242/2).
         OR: [
           { collectedAt: { not: null } },
-          { closedUncollectedAt: { not: null }, receipts: { some: {} } },
+          {
+            closedUncollectedAt: { not: null },
+            receipts: { some: STANDING_RECEIPT },
+          },
         ],
         remittedAt: null,
         invoice: {
@@ -1383,9 +1541,12 @@ export class InvoiceRepository {
       orderBy: [{ collectedAt: 'asc' }, { id: 'asc' }],
       take: INSURER_PAYABLES_ROW_LIMIT,
       include: {
-        receipts: { select: { amount: true, receivedAt: true } },
+        receipts: {
+          where: STANDING_RECEIPT,
+          select: { amount: true, receivedAt: true },
+        },
         directPayments: { select: { amount: true } },
-        carriedByOffice: { select: { way: true } },
+        carriedByOffice: { select: { way: true, amount: true } },
         invoice: { include: INVOICE_LIST_INCLUDE },
       },
     });
@@ -1393,7 +1554,7 @@ export class InvoiceRepository {
       .map((n) =>
         throughTheOffice(n, {
           received: sumMoney(n.receipts.map((r) => r.amount)),
-          direct: paidDirectOf(n),
+          direct: withTheInsurerAlready(n),
           closedShort: isClosedShort(n),
         }),
       )
@@ -1471,7 +1632,7 @@ export async function writePremiumReceipt(
     where: { id: input.instalmentId },
     select: {
       amount: true,
-      receipts: true,
+      receipts: { where: STANDING_RECEIPT },
       directPayments: { select: { amount: true, paidOn: true } },
       cheques: {
         where: { status: { in: ['RECEIVED', 'DEPOSITED'] } },
@@ -1614,7 +1775,7 @@ export type InstalmentToRemit = Prisma.InvoiceInstalmentGetPayload<{
   include: {
     receipts: { select: { amount: true; receivedAt: true } };
     directPayments: { select: { amount: true } };
-    carriedByOffice: { select: { way: true } };
+    carriedByOffice: { select: { way: true; amount: true } };
     invoice: { include: typeof INVOICE_LIST_INCLUDE };
   };
 }>;
@@ -1627,6 +1788,7 @@ export type InsurerTransferRefusal =
   | 'another_type_of_insurance'
   | 'foreign_currency'
   | 'already_sent'
+  | 'taken_off_the_commission'
   | 'no_receipt'
   | 'not_collected_in_full'
   | 'has_an_open_difference'

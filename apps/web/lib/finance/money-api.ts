@@ -197,7 +197,8 @@ export type VoucherPurpose =
   | 'CLAIM_MONEY_RECEIVED'
   | 'CLAIM_MONEY_HANDED_OVER'
   | 'INSURER_SURPLUS'
-  | 'OTHER_PURPOSE';
+  | 'OTHER_PURPOSE'
+  | 'PREMIUM_TAKEN_TO_OFFICE';
 export interface Voucher {
   id: string;
   book: VoucherBook;
@@ -220,6 +221,11 @@ export interface Voucher {
   seenByTheBankOn: string | null;
   /** The day its money came back, because the cheque it went by was returned. */
   returnedOn: string | null;
+  /** Cancelled by two people: it keeps its number, and an opposite movement took its money back. */
+  cancelledOn: string | null;
+  cancelReason: string | null;
+  /** Somebody asked for it to be cancelled, and nobody answered yet. */
+  cancellationWaits: boolean;
   /** On a statement: the line of the money coming back, not the payment itself. */
   isReturn: boolean;
 }
@@ -230,6 +236,8 @@ export interface VoucherBookSummary {
   first: number;
   last: number;
   papers: number;
+  /** They keep their numbers, and their money is in no total. */
+  cancelled: number;
   total: string;
   /** No number between the first and the last is missing. */
   whole: boolean;
@@ -356,6 +364,52 @@ export function listVouchers(input: {
   pageSize: number;
 }): Promise<Paged<Voucher> & { books: VoucherBookSummary[] }> {
   return apiGet(`/trust-account/vouchers${query(input)}`);
+}
+/** A request to cancel a voucher (owner decision 250): one person asks and another answers. */
+export interface VoucherCancellation {
+  id: string;
+  voucher: Voucher;
+  reason: string;
+  /** The day the insurer says the transfer arrived; null where it said nothing, or where it is no transfer. */
+  insurerConfirmedOn: string | null;
+  requestedAt: string;
+  requestedByUserId: string;
+  requestedByName: string | null;
+  decision: 'APPROVED' | 'REFUSED' | null;
+  decisionReason: string | null;
+  decidedAt: string | null;
+  decidedByName: string | null;
+  combinedDutyAct: CombinedDutyActOnRecord | null;
+}
+export function listVoucherCancellations(input: {
+  state: 'waiting' | 'answered';
+  page: number;
+  pageSize: number;
+}): Promise<
+  Paged<VoucherCancellation> & { counts: { waiting: number; answered: number } }
+> {
+  return apiGet(`/trust-account/voucher-cancellations${query(input)}`);
+}
+export function askToCancelVoucher(
+  voucherId: string,
+  reason: string,
+): Promise<VoucherCancellation> {
+  return apiPost(`/trust-account/vouchers/${at(voucherId)}/cancellation`, {
+    reason,
+  });
+}
+export function decideVoucherCancellation(
+  id: string,
+  input: {
+    decision: 'APPROVED' | 'REFUSED';
+    decisionReason?: string;
+    combinedDutyReason?: string;
+  },
+): Promise<VoucherCancellation> {
+  return apiPost(
+    `/trust-account/voucher-cancellations/${at(id)}/decision`,
+    input,
+  );
 }
 export function recordOtherMovement(input: {
   into: boolean;

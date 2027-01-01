@@ -468,6 +468,8 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
           'trust-account.read',
           'trust-account.manage',
           'reconciliation-exception.investigate',
+          'voucher.cancel.request',
+          'voucher.cancel.approve',
         ],
       },
       {
@@ -557,6 +559,34 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         icon: 'report',
         labelKey: 'navFinancialReport',
         permissions: ['financial-report.view'],
+      },
+      {
+        // Module 14 — the entries, the ones waiting for a second person, and what has no account.
+        href: '/ledger',
+        icon: 'two-sides',
+        labelKey: 'm14sNavLedger',
+        permissions: [
+          'ledger.read',
+          'ledger.entry.prepare',
+          'ledger.entry.approve',
+        ],
+      },
+      {
+        href: '/ledger/setup',
+        icon: 'account-tree',
+        labelKey: 'm14sNavSetup',
+        permissions: [
+          'ledger.read',
+          'ledger.accounts.manage',
+          'ledger.period.close',
+          'ledger.period.reopen',
+        ],
+      },
+      {
+        href: '/ledger/reports',
+        icon: 'sum-sheet',
+        labelKey: 'm14sNavReports',
+        permissions: ['ledger.read'],
       },
     ],
   },

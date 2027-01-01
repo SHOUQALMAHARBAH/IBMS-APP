@@ -23,7 +23,10 @@ import {
   CustomerStatementService,
   lastWholePeriod,
 } from '../src/modules/customer-statement/customer-statement.service';
-import type { StatementContent } from '../src/modules/customer-statement/statement-sheet';
+import {
+  type StatementContent,
+  statementSheet,
+} from '../src/modules/customer-statement/statement-sheet';
 import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
 
 /**
@@ -404,6 +407,126 @@ describe('item 2 — built from the movements, and equal to their sum', () => {
         { on: null, state: 'TO_BE_PAID', amount: '90.000' },
       ],
     });
+  });
+
+  it('🔴 a receipt the office cancelled is owed again, and a payment to him that was cancelled is his again (module 14)', async () => {
+    const invoice = await o.invoice();
+    const { customerId } = invoice;
+    await o.receipt(invoice, invoice.instalments[0], {
+      amount: '180.000',
+      receivedAt: jordanDay(-5),
+      reference: 'RCPT-KEPT',
+    });
+    await o.receipt(invoice, invoice.instalments[0], {
+      amount: '1000.000',
+      receivedAt: jordanDay(-4),
+      reference: 'RCPT-WRONG',
+    });
+    await o.cancelPaper('RCPT-WRONG');
+    const whole = (await prepare(customerId, jordanDay(-30), jordanDay()))
+      .content;
+    expect(whole.totals).toMatchObject([
+      {
+        invoiced: '1180.000',
+        paidToOffice: '1180.000',
+        cancelled: '1000.000',
+        leftAtEnd: '1000.000',
+      },
+    ]);
+    expect(whole.payments).toMatchObject([
+      { on: jordanDay(-5), amount: '180.000', cancelled: false },
+      { on: jordanDay(-4), amount: '1000.000', cancelled: false },
+      // Its own row on its own day, by the number of the receipt he holds.
+      { on: jordanDay(), amount: '1000.000', cancelled: true },
+    ]);
+    expect(whole.payments[2].paper).toEqual(whole.payments[1].paper);
+    expect(whole.policies[0].parts).toMatchObject([
+      { paid: '180.000', left: '1000.000', state: 'PART_PAID' },
+    ]);
+    // Before the day it was cancelled, it stood; and the next period starts where that one ended.
+    const before = (await prepare(customerId, jordanDay(-30), jordanDay(-1)))
+      .content.totals[0];
+    expect(before).toMatchObject({ cancelled: '0.000', leftAtEnd: '0.000' });
+    const after = (await prepare(customerId, jordanDay(), jordanDay())).content
+      .totals[0];
+    expect(after).toMatchObject({
+      leftAtStart: '0.000',
+      cancelled: '1000.000',
+      leftAtEnd: '1000.000',
+    });
+
+    const { refundId, customerId: owed } = await o.refund({ amount: '70.000' });
+    const credit = {
+      premium: '60.000',
+      tax: '0.000',
+      fees: '0.000',
+      occurredOn: jordanDay(-3),
+      means: 'bank_transfer',
+      reference: 'CREDIT-60',
+    };
+    await o.done(`/refunds/${refundId}/insurer-credit`, credit);
+    await o.done(`/refunds/${refundId}/disburse`, {
+      paidOn: jordanDay(-2),
+      means: 'bank_transfer',
+      reference: 'PAID-60',
+    });
+    await o.cancelPaper('PAID-60');
+    const back = (await prepare(owed, jordanDay(-30), jordanDay())).content;
+    expect(back).toMatchObject({
+      toBePaidToHim: '60.000',
+      refunds: [
+        { on: jordanDay(-2), state: 'PAID_TO_HIM' },
+        { on: jordanDay(), state: 'PAPER_CANCELLED', amount: '60.000' },
+        { on: null, state: 'TO_BE_PAID', amount: '60.000' },
+      ],
+    });
+    await o.cancelPaper('CREDIT-60');
+    // What the insurer gave back did not come: what the office calculated is what is his.
+    expect(
+      (await prepare(owed, jordanDay(-30), jordanDay())).content.toBePaidToHim,
+    ).toBe('70.000');
+  });
+
+  it('🔴 what he paid for a change is told apart from the instalment of the policy itself (module 14)', async () => {
+    const { policyId, customerId } = await o.policy();
+    const own = await o.invoice({ policyId });
+    await o.receipt(own, own.instalments[0], { receivedAt: jordanDay(-2) });
+    const bill = await o.done<{ id: string }>('/invoices', {
+      policyId,
+      endorsementId: await o.raise(policyId, '100.000'),
+      dueDate: jordanDay(10),
+      taxAmount: '16.000',
+      feesAmount: '2.000',
+    });
+    const [instalment] = await rawPrisma.invoiceInstalment.findMany({
+      where: { invoiceId: bill.id },
+      select: { id: true },
+    });
+    await o.done(`/invoices/${bill.id}/receipt`, {
+      instalmentId: instalment.id,
+      amount: '118.000',
+      method: 'bank_transfer',
+      receivedAt: jordanDay(-1),
+      reference: 'CHANGE-118',
+    });
+    const { content } = await prepare(customerId, jordanDay(-30), jordanDay());
+    expect(content.payments).toMatchObject([
+      { sequence: 1, amount: '1180.000', isEndorsement: false },
+      { sequence: 1, amount: '118.000', isEndorsement: true },
+    ]);
+    expect(content.policies[0].parts).toHaveLength(2);
+    expect(
+      content.policies[0].parts.map((p) => p.isEndorsement).sort(),
+    ).toEqual([false, true]);
+    for (const [language, words] of [
+      ['ar', 'لملحق زاد المبلغ'],
+      ['en', 'for a change that raised the amount'],
+    ] as const) {
+      // Once in the policy's own table, once among the payments.
+      expect(
+        JSON.stringify(statementSheet(content, language, false)).split(words),
+      ).toHaveLength(3);
+    }
   });
 
   it('a cancelled invoice leaves it, and a period that is backwards or still to come is refused by name', async () => {

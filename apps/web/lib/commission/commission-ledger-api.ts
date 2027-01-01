@@ -150,7 +150,8 @@ export function downloadCommissionStatement(
   );
 }
 
-export type SettlementState = 'WAITING' | 'SHORT' | 'PAID' | 'OVER' | 'CLOSED';
+export type SettlementState =
+  'WAITING' | 'SHORT' | 'PAID' | 'OVER' | 'CLOSED' | 'WITHDRAWN';
 export interface TaxFigures {
   net: string;
   tax: string;
@@ -261,6 +262,8 @@ export interface Settlement extends SettlementSummary {
     reason: string;
     difference: string;
   } | null;
+  /** Taken back while nothing was paid of it: its lines are on another, and it keeps its number. */
+  withdrawn?: { at: string; byName: string | null; reason: string } | null;
   /** What the office writes on the national system by hand. */
   taxInvoiceFigures: TaxFigures & {
     insurerName: string;
@@ -294,6 +297,12 @@ export function closeCommissionSettlement(
   reason: string,
 ): Promise<Settlement> {
   return apiPost(`/commission/settlements/${at(id)}/close`, { reason });
+}
+export function withdrawCommissionSettlement(
+  id: string,
+  reason: string,
+): Promise<Settlement> {
+  return apiPost(`/commission/settlements/${at(id)}/withdraw`, { reason });
 }
 export function recordTaxDocument(
   id: string,

@@ -2031,6 +2031,70 @@ const complianceRisk: PermissionSeed[] = [
     roles: [FINANCE, MANAGER],
   },
   {
+    code: "voucher.cancel.request",
+    module: "finance",
+    description:
+      "Ask for a receipt or payment voucher to be cancelled, with a written reason. Another person answers, and the voucher keeps its number.",
+    introducedAt: "2027-01-06",
+    roles: [FINANCE],
+  },
+  {
+    code: "voucher.cancel.approve",
+    module: "finance",
+    description:
+      "Approve or refuse cancelling a voucher. An approval writes the opposite movement, and what the voucher had settled is owed again.",
+    introducedAt: "2027-01-06",
+    roles: [MANAGER],
+  },
+  {
+    code: "ledger.read",
+    module: "finance",
+    description:
+      "See the double-entry ledger: its entries, the chart of accounts, what waits for an account, the trial balance, the income statement, the balance sheet and the statement of each insurer, and download them.",
+    introducedAt: "2027-01-06",
+    roles: [FINANCE, MANAGER],
+  },
+  {
+    code: "ledger.accounts.manage",
+    module: "finance",
+    description:
+      "Write the office chart of accounts or bring it from Excel, name the two accounts of each kind of movement, and declare a financial year with the basis of its commission income.",
+    introducedAt: "2027-01-06",
+    roles: [FINANCE],
+  },
+  {
+    code: "ledger.entry.prepare",
+    module: "finance",
+    description:
+      "Ask for a manual entry, such as rent or salaries, or for an entry to be reversed, with the reason. Nothing is posted until another person approves.",
+    introducedAt: "2027-01-06",
+    roles: [FINANCE],
+  },
+  {
+    code: "ledger.entry.approve",
+    module: "finance",
+    description:
+      "Approve or refuse a manual entry or the reversal of an entry, with a reason for a refusal.",
+    introducedAt: "2027-01-06",
+    roles: [MANAGER],
+  },
+  {
+    code: "ledger.period.close",
+    module: "finance",
+    description:
+      "Close a month once it has ended, close a financial year and move its result to equity, and record the capital required of the office.",
+    introducedAt: "2027-01-06",
+    roles: [FINANCE],
+  },
+  {
+    code: "ledger.period.reopen",
+    module: "finance",
+    description:
+      "Reopen the last closed month with a written reason. If it was the last month of a financial year, the year reopens with it.",
+    introducedAt: "2027-01-06",
+    roles: [MANAGER],
+  },
+  {
     code: "opening-balance.record",
     module: "finance",
     description:

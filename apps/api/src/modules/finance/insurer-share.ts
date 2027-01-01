@@ -127,9 +127,65 @@ export function paidDirectOf(n: {
   return sumMoney((n.directPayments ?? []).map((d) => d.amount));
 }
 
+/** What the insurer took of it off the office's own commission (owner decision 250): it has that already. */
+export function takenOffCommissionOf(n: {
+  carriedByOffice?: { way: string; amount: MoneyInput } | null;
+}): Prisma.Decimal {
+  return n.carriedByOffice?.way === 'SET_AGAINST_COMMISSION'
+    ? quantizeMoney(n.carriedByOffice.amount)
+    : quantizeMoney('0');
+}
+
+/** What the insurer has of an instalment without a transfer: from the customer himself, or off the commission.
+ * ⛔ Never what the customer owes less: a premium taken off the commission is still his debt. */
+export function withTheInsurerAlready(
+  n: Parameters<typeof paidDirectOf>[0] &
+    Parameters<typeof takenOffCommissionOf>[0],
+): Prisma.Decimal {
+  return addMoney(paidDirectOf(n), takenOffCommissionOf(n));
+}
+
+/** What went from the trust account to the office's own money of an instalment. */
+export function takenToOfficeOf(n: {
+  moneyMovements?: readonly { kind: string; amount: MoneyInput }[];
+}): Prisma.Decimal {
+  const of = (kind: string) =>
+    sumMoney(
+      (n.moneyMovements ?? [])
+        .filter((m) => m.kind === kind)
+        .map((m) => m.amount),
+    );
+  return subtractMoney(
+    of('PREMIUM_TAKEN_TO_OFFICE'),
+    of('PREMIUM_TAKEN_TO_OFFICE_CANCELLED'),
+  );
+}
+
 /**
- * The amounts of an instalment that go to the insurer THROUGH THE OFFICE: what he paid the insurer himself
- * is there already (owner decision 244/4), and of a debt closed short only what the office received may go.
+ * What of the money received for an instalment is the office's own, and still stands in the trust account: the
+ * insurer took the same premium off its commission before. `share` is what goes to the insurer through the
+ * office, and what went to it already counts first, so one fils never goes out twice.
+ */
+export function owedToOffice(
+  n: RemittedSoFar &
+    Parameters<typeof takenOffCommissionOf>[0] &
+    Parameters<typeof takenToOfficeOf>[0],
+  of: { received: MoneyInput; share: MoneyInput },
+): Prisma.Decimal {
+  const zero = quantizeMoney('0');
+  if (compareMoney(takenOffCommissionOf(n), zero) <= 0) return zero;
+  const sent = remittedOf(n).total;
+  const insurers = compareMoney(sent, of.share) > 0 ? sent : of.share;
+  const left = subtractMoney(
+    subtractMoney(of.received, insurers),
+    takenToOfficeOf(n),
+  );
+  return compareMoney(left, zero) > 0 ? left : zero;
+}
+
+/**
+ * The amounts of an instalment that go to the insurer THROUGH THE OFFICE: what he paid the insurer himself, or
+ * the insurer took off the commission, is there already (owner decisions 244/4 and 250), and of a debt closed short only what the office received may go.
  */
 export function throughTheOffice<T extends ThreeAmounts>(
   n: T,

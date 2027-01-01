@@ -18,6 +18,8 @@ import {
   refunds,
   claimRow,
   barredKinds,
+  cancellation,
+  cancellations,
   serve,
 } from './support/money-fixtures';
 import type { StatementPreview, Voucher } from '../lib/finance/money-api';
@@ -60,6 +62,20 @@ const SCREENS: Screen[] = [
     empty: {
       body: paged([], { openTotal: 0 }),
       testId: 'money-differences-empty',
+    },
+    refused: 'trust-account-refused',
+  },
+  {
+    name: 'vouchers somebody asked to cancel',
+    path: '/trust-account?tab=cancellations',
+    answers: {
+      '/trust-account/voucher-cancellations': cancellations([cancellation()]),
+    },
+    loaded: '[data-cancellation="2026/7"]',
+    list: '/trust-account/voucher-cancellations',
+    empty: {
+      body: cancellations([]),
+      testId: 'voucher-cancellations-empty',
     },
     refused: 'trust-account-refused',
   },

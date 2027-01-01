@@ -31,6 +31,8 @@ import { companyMoney } from './gate-money.config';
 
 /** Why the receipts of a transfer stand no more when its cheque came back. */
 const CAME_BACK = 'رجع الشيك الذي دُفع به التحويل.';
+/** And when the office cancelled the paper it was written on. */
+const PAPER_CANCELLED = 'ألغى المكتب سند التحويل.';
 /** Why the earlier receipts of a transfer stand no more when its day is corrected. */
 const CONFIRMED_AGAIN = 'أُعيد تأكيد وصول التحويل بيوم آخر.';
 
@@ -123,21 +125,28 @@ export class GateTransferService {
 
   // ── the company ──────────────────────────────────────────────────────────────────────────
 
-  /** What was written as received from a transfer whose cheque came back is received no more. */
+  /** What was written as received from a transfer whose cheque came back, or that was cancelled, is received
+   * no more. */
   async takeBackWhatCameBack(): Promise<void> {
-    const lineIds = await this.transfers.linesReceivedAndReturned();
-    if (lineIds.length === 0) return;
+    const lines = await this.transfers.linesReceivedAndReturned();
+    if (lines.length === 0) return;
     const userId = await this.policies.officeSystemUserId();
     // ⛔ Never passed over: the policy would go on saying that the money was received.
     if (userId === null) {
       throw new Error('This company has no system account to record it by.');
     }
-    await this.transfers.transaction((tx) =>
-      this.transfers.withdrawItsReceipts(tx, lineIds, {
-        userId,
-        reason: CAME_BACK,
-      }),
-    );
+    await this.transfers.transaction(async (tx) => {
+      for (const paperCancelled of [false, true]) {
+        const lineIds = lines
+          .filter((l) => l.paperCancelled === paperCancelled)
+          .map((l) => l.id);
+        if (lineIds.length === 0) continue;
+        await this.transfers.withdrawItsReceipts(tx, lineIds, {
+          userId,
+          reason: paperCancelled ? PAPER_CANCELLED : CAME_BACK,
+        });
+      }
+    });
   }
 
   async ofCompany(query: TransfersQueryDto, actor: AuthenticatedUser) {
@@ -169,10 +178,15 @@ export class GateTransferService {
       if (row === null) throw new NotFoundException('Transfer not found');
       if (row.cameBack !== null) {
         throw new ConflictException(
-          refusal(
-            'GATE_TRANSFER_CAME_BACK',
-            'The cheque that paid this transfer came back, so there is nothing to confirm.',
-          ),
+          row.cameBack.paperCancelled
+            ? refusal(
+                'GATE_TRANSFER_WAS_CANCELLED',
+                'The office cancelled this transfer, so there is nothing to confirm.',
+              )
+            : refusal(
+                'GATE_TRANSFER_CAME_BACK',
+                'The cheque that paid this transfer came back, so there is nothing to confirm.',
+              ),
         );
       }
       const data =
@@ -284,6 +298,8 @@ function transferView(row: GateTransferRow) {
     id: row.id,
     state: row.cameBack === null ? row.state : ('RETURNED' as const),
     returnedOn: row.cameBack === null ? null : dayText(row.cameBack.returnedOn),
+    /** It came back because the office cancelled its paper, and not because a cheque was returned. */
+    paperCancelled: row.cameBack?.paperCancelled ?? false,
     reference: row.reference,
     transferredOn: dayText(row.transferredOn),
     premium: formatMoney(row.premium),
@@ -297,6 +313,8 @@ function transferView(row: GateTransferRow) {
       insuranceLineNameEn: l.insuranceLineNameEn,
       instalmentNumber: l.instalmentNumber,
       instalmentCount: l.instalmentCount,
+      ofEndorsement: l.ofEndorsement,
+      endorsementNumber: l.endorsementNumber,
       premium: formatMoney(l.premium),
       taxes: formatMoney(l.taxes),
       fees: formatMoney(l.fees),

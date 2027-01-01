@@ -153,6 +153,16 @@ function composeWithDecision235(key: string, text: string): string {
   return text.replace(`/${decision235RemovedSpan()}`, '');
 }
 
+/**
+ * TWO SENTENCES THAT FOLLOW OWNER DECISION 250/5: «جمل الإدارة الثلاث القديمة تتبع الأسماء الخمسة». The annex
+ * predates it and is not edited. What they must not say any more is in `one-name.test.ts`; here each has to
+ * carry one of her five names, so the exemption is not silence.
+ */
+const FOLLOWS_DECISION_250: Readonly<Record<string, string>> = {
+  frNetPositionNote: 'العمولة بعد المردود',
+  commissionIntro: 'العمولة المحسوبة',
+};
+
 describe('OWNER DECISION 150 — the ratified strings, re-sliced from the annex', () => {
   it('the annex still carries all forty-four keys', () => {
     // Non-vacuity. Every assertion below iterates this map, so an annex that stopped parsing
@@ -169,6 +179,10 @@ describe('OWNER DECISION 150 — the ratified strings, re-sliced from the annex'
     for (const [key, text] of want) {
       if (key === DELETED_BY_SECTION_3 || key === DELETED_BY_DECISION_243)
         continue;
+      if (key in FOLLOWS_DECISION_250) {
+        expect(lookupOptional('AR', key)).toContain(FOLLOWS_DECISION_250[key]);
+        continue;
+      }
       // Counted SEPARATELY, so each composition carries its own non-vacuity floor. A single
       // counter would let one of the two silently become the identity function while the
       // other kept the total above zero.

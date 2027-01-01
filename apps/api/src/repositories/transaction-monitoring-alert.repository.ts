@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { STANDING_RECEIPT } from './money-paper';
 import { RetentionArchiveRepository } from './retention-archive.repository';
 import { notBlockedWhere } from '../modules/pdpl/retention-archive.config';
 
@@ -177,7 +178,7 @@ export class TransactionMonitoringAlertRepository {
   ): Promise<ReceiptForSweep[]> {
     const blocked = await this.archive.blockedExclusionForModel('receipt', now);
     return this.prisma.client.receipt.findMany({
-      where: notBlockedWhere('receivedAt', blocked),
+      where: { ...notBlockedWhere('receivedAt', blocked), ...STANDING_RECEIPT },
       select: {
         id: true,
         invoice: {
@@ -186,6 +187,7 @@ export class TransactionMonitoringAlertRepository {
             customerId: true,
             premiumAmount: true,
             receipts: {
+              where: STANDING_RECEIPT,
               select: { id: true },
               orderBy: [{ receivedAt: 'asc' }, { id: 'asc' }],
               take: 1,

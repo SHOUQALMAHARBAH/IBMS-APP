@@ -9,6 +9,8 @@ import { CollectionService } from './collection.service';
 import { InvoiceDocumentService } from './invoice-document.service';
 import { VoucherDocumentController } from './voucher-document.controller';
 import { VoucherDocumentService } from './voucher-document.service';
+import { VoucherCancellationController } from './voucher-cancellation.controller';
+import { VoucherCancellationService } from './voucher-cancellation.service';
 import { ClientAccountingController } from './client-accounting.controller';
 import { ClientAccountingService } from './client-accounting.service';
 import { InsurerAccountingController } from './insurer-accounting.controller';
@@ -49,6 +51,8 @@ import { InvoiceRepository } from '../../repositories/invoice.repository';
 import { EndorsementRepository } from '../../repositories/endorsement.repository';
 import { BrokerLicenseRepository } from '../../repositories/broker-license.repository';
 import { VoucherPaperRepository } from '../../repositories/voucher-paper.repository';
+import { VoucherCancellationRepository } from '../../repositories/voucher-cancellation.repository';
+import { PremiumToOfficeRepository } from '../../repositories/premium-to-office.repository';
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { PaymentChannelRepository } from '../../repositories/payment-channel.repository';
 import { ReconciliationRepository } from '../../repositories/reconciliation.repository';
@@ -169,6 +173,7 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     UnpaidPremiumController,
     ClaimMoneyController,
     VoucherDocumentController,
+    VoucherCancellationController,
   ],
   providers: [
     /* Item 1 — `PaymentChannelService` resolves an insurer owner's NAME through
@@ -184,6 +189,10 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     // Module 9 — the receipt, the payment voucher and the notice of a cheque received.
     VoucherDocumentService,
     VoucherPaperRepository,
+    // MODULE 14 — a paper cancelled by two people, and a premium that is the office's own.
+    VoucherCancellationService,
+    VoucherCancellationRepository,
+    PremiumToOfficeRepository,
     BrokerLicenseRepository,
     ClientAccountingService,
     InsurerAccountingService,

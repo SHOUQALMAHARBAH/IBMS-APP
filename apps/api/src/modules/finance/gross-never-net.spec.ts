@@ -27,7 +27,13 @@ const source = (path: string): string =>
     // Comments may name the rule; the code may not break it.
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/^\s*\/\/.*$/gm, '')
-    .replace(/^\s*--.*$/gm, '');
+    .replace(/^\s*--.*$/gm, '')
+    // A premium the insurer already has, because it took it off the commission (owner decision 250), is named
+    // by the way it went. What the commission comes to is still read by none of them.
+    .replace(
+      /SET_AGAINST_COMMISSION|taken_off_the_commission|REMITTANCE_TAKEN_OFF_THE_COMMISSION|takenOffCommissionOf/g,
+      '',
+    );
 
 /** The text of one declaration, from its name to the next one at the same depth. */
 function body(text: string, from: string, to: string): string {

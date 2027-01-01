@@ -32,6 +32,7 @@ function withYear(path: string, year: number | undefined): string {
 export interface LegalFigure {
   code: string;
   nameAr: string;
+  kind: string;
   value: number;
   article: string | null;
   instrument: string | null;

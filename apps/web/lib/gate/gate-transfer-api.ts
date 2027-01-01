@@ -12,6 +12,9 @@ export interface GateTransferLine {
   insuranceLineNameEn: string | null;
   instalmentNumber: number;
   instalmentCount: number;
+  /** Of the invoice of a change, with the company's own number for it where it gave one. */
+  ofEndorsement: boolean;
+  endorsementNumber: string | null;
   premium: string;
   taxes: string;
   fees: string;
@@ -29,8 +32,9 @@ export interface GateTransferAnswer {
 export interface GateTransfer {
   id: string;
   state: GateTransferState;
-  /** The day the bank gave back the cheque that paid it. */
+  /** The day it came back: the bank returned the cheque that paid it, or the office cancelled it. */
   returnedOn: string | null;
+  paperCancelled: boolean;
   reference: string;
   transferredOn: string;
   premium: string;
