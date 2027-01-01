@@ -12,9 +12,9 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 802 |
-| distinct fields | 586 |
-| decided `pick-list ✓` (done) | 200 |
+| text controls on screens | 804 |
+| distinct fields | 585 |
+| decided `pick-list ✓` (done) | 199 |
 | decided `pick-list` (owed) | 1 |
 | decided `free text` | 384 |
 | **undecided** | **0** |
@@ -57,6 +57,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `c1tColOf` | pick-list ✓ | /field-grades | already a pick-list, fed from data |
 | `c1tColPaper` | pick-list ✓ | components/privacy-report/FiguresList | already a pick-list, fed from data |
 | `c1tGradesSearch` | free text | /field-grades | a search over the fields of every record and form, by a field's name: it narrows a table and stores nothing. |
+| `c1vRelationCol` | pick-list ✓ | /vendors | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `calHolidayEndReasonLabel` | free text | components/calendar/HolidayCalendars | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `calHolidayNameArLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `calHolidayNameEnLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |
@@ -138,11 +139,9 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `dpoAssignReasonLabel` | free text | components/admin/DpoAssignmentSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `dpolRenewalWindowLabel` | free text | /dashboards/policy | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `drKeepWhich` | pick-list ✓ | components/record-life/KeepingConsents | already a pick-list, fed from data |
-| `dsrChannelLabel` | pick-list ✓ | /dsr | already a pick-list, fed from data |
-| `dsrRequestTextLabel` | free text | /dsr | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
+| `dsrRequestTextLabel` | free text | components/pdpl/DsrNewRequestForm | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `dsrRetentionRefPlaceholder` | free text | components/pdpl/DsrRowActions | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `dsrTextPlaceholder` | free text | components/pdpl/DsrRowActions | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
-| `dsrTypeLabel` | pick-list ✓ | /dsr | already a pick-list, fed from data |
 | `dutyModeReasonLabel` | free text | components/admin/DutySegregationScreen | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `email` | free text | /forgot-password · /provider-offices · /signup · components/staff/OfficerPanel | an e-mail address — the office types the mailbox it actually uses, and no register of this product's contains the set of addresses a person may own |
 | `emailMailboxLabel` | free text | /settings/email | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |

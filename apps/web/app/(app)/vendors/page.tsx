@@ -75,6 +75,9 @@ import {
  * `RecordPage` conversion rather than this file's. Not silently half-done: see the report.
  */
 
+const relationOf = (vendor: Vendor): 'OPEN' | 'ENDED' =>
+  vendor.terminationDataReturnConfirmedAt ? 'ENDED' : 'OPEN';
+
 /** The create panel's own key, so the one panel slot can hold either shape. */
 const NEW = 'new';
 
@@ -114,6 +117,7 @@ export default function VendorsPage() {
 
   const [coverage, setCoverage] = useState<AgreementCoverage | null>(null);
   const [onlyWithout, setOnlyWithout] = useState(false);
+  const [relation, setRelation] = useState<'ALL' | 'OPEN' | 'ENDED'>('ALL');
 
   const load = useCallback(
     async (term: string) => {
@@ -188,6 +192,7 @@ export default function VendorsPage() {
       ? null
       : vendors
           .filter((v) => !onlyWithout || coverage?.vendorIds.includes(v.id))
+          .filter((v) => relation === 'ALL' || relation === relationOf(v))
           .map((vendor) => ({
           id: vendor.id,
           name: vendor.name,
@@ -196,6 +201,7 @@ export default function VendorsPage() {
             <Badge key="tier" tone={vendor.riskTier === null ? 'neutral' : 'info'}>
               {tierWord(vendor.riskTier)}
             </Badge>,
+            t(relationOf(vendor) === 'ENDED' ? 'c1vRelationEnded' : 'c1vRelationOpen'),
           ],
           /*
            * 🔴 THE STAGE BADGE IS GONE — OWNER DECISION 199 RULING 2, ITEM 14: «the «النوع» column
@@ -259,7 +265,11 @@ export default function VendorsPage() {
           stages: [],
           selected: PIPELINE_ALL_OPEN,
           onSelectStage: () => undefined,
-          columns: [t('venColType'), t('venColRiskTier')],
+          columns: [
+            t('venColType'),
+            t('venColRiskTier'),
+            t('c1vRelationCol'),
+          ],
           rows,
           loadError,
           page: 0,
@@ -274,6 +284,20 @@ export default function VendorsPage() {
           filters: (
             <>
               <RegisterFile name="vendors" />
+              <Field label={t('c1vRelationCol')} name="relation">
+                {(p) => (
+                  <Select
+                    {...p}
+                    data-testid="vendor-relation"
+                    value={relation}
+                    onChange={(e) => setRelation(e.target.value as typeof relation)}
+                  >
+                    <option value="ALL">{t('c1vRelationAll')}</option>
+                    <option value="OPEN">{t('c1vRelationOpen')}</option>
+                    <option value="ENDED">{t('c1vRelationEnded')}</option>
+                  </Select>
+                )}
+              </Field>
               <Field label={t('commonSearch')} name="search">
                 {(p) => (
                   <TextInput
@@ -345,7 +369,8 @@ export default function VendorsPage() {
              * أولاً» — a sentence about a STAGE — so a stage-less register given one makes a
              * false claim about its own order on top of the duplication.
              */
-            empty: searchTerm ? t('venNoneMatch') : t('venNone'),
+            empty:
+              searchTerm || relation !== 'ALL' ? t('venNoneMatch') : t('venNone'),
             stripLabel: t('venHeading'),
             terminalStripLabel: t('venHeading'),
             stageStates: {
