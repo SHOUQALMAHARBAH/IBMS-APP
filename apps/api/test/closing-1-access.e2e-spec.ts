@@ -399,6 +399,30 @@ describe('a temporary permission', () => {
     ).toBe(0);
   });
 
+  it('🔴 is known to the page it opens, and ends with the account it was given to', async () => {
+    const roleId = await roleWith(o.id, 'visitor', ['customer.read']);
+    const visitor = await userIn(app, o.id, roleId, 'visitor');
+    await give({
+      userId: visitor.userId,
+      permissionCodes: ['office-standard.manage'],
+    }).expect(201);
+    expect(await o.read('/office-standards', visitor)).toMatchObject({
+      mayManage: true,
+    });
+    await o
+      .post(`/admin/users/${visitor.userId}/deactivate`, admin)
+      .expect(201);
+    expect(
+      await rawPrisma.temporaryPermission.findFirstOrThrow({
+        where: { userId: visitor.userId },
+      }),
+    ).toMatchObject({ endedByUserId: admin.userId });
+    await o.post(`/admin/users/${visitor.userId}/activate`, admin).expect(201);
+    expect(
+      (await running()).filter((row) => row.code === 'office-standard.manage'),
+    ).toEqual([]);
+  });
+
   it('is nobody else’s to give or to read', async () => {
     await give({}, manager).expect(403);
     await o.get('/temporary-permissions', dpo).expect(403);

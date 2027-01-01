@@ -74,7 +74,7 @@ first words, in `apps/web/e2e/live/`: **A** `closing-1-applications` · **F** `c
 | item | what | api route | screen | clicks | permission code | live act | state |
 |---|---|---|---|---|---|---|---|
 | 9 | the ten privacy forms against the screens, field by field | — | — | — | — | [`closing-1-privacy-forms.md`](closing-1-privacy-forms.md) | `ready for the walk` |
-| 10 | each of the ten prints from its record, filled; what the record does not say is written on the paper; the signed copy closes it | `GET`/`PUT /operation-papers/:operation/:recordId` · `POST …/print` · `POST`/`GET …/signed` | `/dsr/[id]` · `/consent` · `/incidents` · `/vendors/[id]` · `/dpia-screenings` · `/data-sharing-approvals` · `/retention-disposal` | 3 | each record’s own | P «item 10 —» (twelve acts) | `ready for the walk` |
+| 10 | each of the ten prints from its record, filled; what the record does not say is written on the paper; the signed copy closes it | `GET`/`PUT /operation-papers/:operation/:recordId` · `POST …/print` · `POST …/signed` · `…/signed/open` | `/dsr/[id]` · `/consent` · `/incidents` · `/vendors/[id]` · `/dpia-screenings` · `/data-sharing-approvals` · `/retention-disposal` | 3 | each record’s own | P «item 10 —» (twelve acts) | `ready for the walk` |
 
 ### Part 3 — the standards and the procedures
 
@@ -152,6 +152,56 @@ and are read, reviewed, switched on, filled and printed in `closing-1-office-for
 
 Row by row, with what was left out and why: [`closing-1-standards-steps.md`](closing-1-standards-steps.md).
 
+## What two independent reviews found before the merge — 2027-01-02
+
+Forty faults that every green run had passed. Each is repaired with a test; the file named is under `apps/api/test/`
+unless it says otherwise.
+
+| # | what was wrong | its test |
+|---|---|---|
+| 1 | an office's own question about health was kept in clear when its words were not in the list; a question the system does not know is asked about before its form goes to a medical or a life line | `closing-1-office-forms` · `health-marks.spec.ts` |
+| 2 | making a field stricter showed more of it on an operation's paper | `closing-1-operation-papers` |
+| 3 | a signed copy that may carry health answers opened with no code | `closing-1-forms` · `signed-copy.spec.ts` |
+| 4 | the consent papers of an erased lead stayed | `closing-1-operation-papers` · `module-11-audit-without-identity` |
+| 5 | an erased customer's papers could be written again | `closing-1-operation-papers` |
+| 6 | the names of health papers stood among the customer's documents | `closing-1-forms` |
+| 7 | a Word file could run its own script in the page beside the form | `closing-1-office-forms` · `word-paper-shapes.spec.ts` |
+| 8 | the office's own copy carried papers of the top grade | `module-11-export` |
+| 9 | a request for a price took an application for a change | `closing-1-forms` |
+| 10 | a form filled by hand was handed over blank; its signed copy goes now | `closing-1-forms` |
+| 11 | an application already sent could be reopened and changed | `closing-1-forms` |
+| 12 | the answers of an unfinished application went onto a company's form | `closing-1-forms` |
+| 13 | a form could be finished over what a colleague had just emptied | `closing-1-forms` |
+| 14 | a draft could be signed | `closing-1-forms` |
+| 15 | a version went live as somebody else had left it | `closing-1-office-forms` |
+| 16 | two people at once met a fault of ours and no sentence | `closing-1-forms` · `closing-1-operation-papers` |
+| 17 | the second person's words replaced the first's on an operation's paper | `closing-1-operation-papers` |
+| 18 | a table whose empty cell stands before its label lost its answers | `word-paper-shapes.spec.ts` |
+| 19 | the line beside «أخرى (حدّد)» was dropped | `word-paper-shapes.spec.ts` |
+| 20 | a table the office added was never printed | `form-paper-tables.spec.ts` |
+| 21 | an operation used another form than the one its screen named first, and took a scan that has no boxes | `closing-1-operation-papers` · `closing-1-office-forms` |
+| 22 | a masked number was put in the box as its text | `apps/web/e2e/closing-1-papers.spec.ts` |
+| 23 | a paper being written was printed as it was last saved | `apps/web/e2e/closing-1-papers.spec.ts` |
+| 24 | a blocked customer's application was refused to whoever had opened his file today | `closing-1-forms` · `blocked-record.inventory.spec.ts` |
+| 25 | «correct the file» could change half of it | `closing-1-forms` |
+| 26 | whoever wrote a vendor's assessment could end it alone | `closing-1-vendors` |
+| 27 | a permission given until a day could be made a lasting one | `closing-1-access` |
+| 28 | the privacy report missed the rounds of the day it is issued | `closing-1-privacy-report` |
+| 29 | the retention register said «no court hold» where one stood | `closing-1-registers` |
+| 30 | an incident could close with the harm question unanswered, or with the people concerned never told | `closing-1-incidents` |
+| 31 | saving a vendor's assessment could write over a decision | `closing-1-vendors` |
+| 32 | an agreement was approved before it was signed, and a missing clause was never seen by the officer | `closing-1-vendors` |
+| 33 | a blocked customer's name stood in the samples | `closing-1-rounds` |
+| 34 | the day a person was answered could come before the decision | `closing-1-rights` |
+| 35 | two screens did not know a temporary permission | `closing-1-access` |
+| 36 | closing an account left its temporary permissions running | `closing-1-access` |
+| 37 | a temporary permission somebody ended was not counted among the access faults | `closing-1-privacy-report` |
+| 38 | the register of breaches named the council where the law names the unit | `closing-1-registers` |
+| 39 | a link to a share was shown to whoever may not open it | `apps/web/e2e/closing-1-rounds.spec.ts` |
+| 40 | the same paper's first save by two people | `closing-1-operation-papers` |
+
+And one met on the way: an Escape pressed the moment a side panel opens was lost, on every screen.
+
 ## Routes and buttons, compared
 
 | route | where it is pressed |
@@ -221,7 +271,7 @@ Row by row, with what was left out and why: [`closing-1-standards-steps.md`](clo
 | `PUT /operation-papers/:operation/:recordId` | write what the record does not say |
 | `POST /operation-papers/:operation/:recordId/print` | print, as PDF and as Word |
 | `POST /operation-papers/:operation/:recordId/signed` | upload the signed copy |
-| `GET /operation-papers/:operation/:recordId/signed` | open it |
+| `POST /operation-papers/:operation/:recordId/signed/open` | open it |
 | `GET /field-grades` | the table |
 | `GET /field-grades/file` | the table as Excel |
 | `GET /privacy-registers/processing` | the Excel button of `/ropa-entries` |
