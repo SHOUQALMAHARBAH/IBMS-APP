@@ -61,6 +61,8 @@ DECLARED: dict[str, str] = {
     '/partner-shares/[id]': 'a record file: `PartnerStatement`, which the page mounts, wears RecordPage',
     '/commission/insurers/[id]': 'a record file: `InsurerStatement`, which the page mounts, wears RecordPage',
     '/commission/settlements/[id]': 'a record file: `SettlementRecord`, which the page mounts, wears RecordPage',
+    '/settings/forms/[id]': 'a record file: `FormRecordView`, which the page mounts, wears RecordPage',
+    '/settings/forms/[id]/versions/[versionId]': 'a record file: `ReviewScreen`, which the page mounts, wears RecordPage',
     '/settings/duty-segregation': 'a pane of the merged settings screen',
     '/settings/roles': 'a pane of the merged settings screen',
     '/settings/users': 'a pane of the merged settings screen',

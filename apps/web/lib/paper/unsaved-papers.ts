@@ -16,6 +16,8 @@ export interface HeldPaper {
   node: () => HTMLElement | null;
   /** Deletes the paper from the store and empties its box. */
   remove: () => Promise<void>;
+  /** Not a paper: typed work of a whole screen, asked about in words of its own. */
+  isWork?: true;
 }
 
 /** Somebody is leaving a form that holds a paper: asked once, answered by the shell's one dialog. */
@@ -54,6 +56,15 @@ export function holdUnsavedPaper(paper: HeldPaper): () => void {
     changed();
   };
 }
+
+/** A screen whose typed work is not saved yet: whoever leaves it is asked, as for a paper. */
+export const holdUnsavedWork = (): (() => void) =>
+  holdUnsavedPaper({
+    paperId: '',
+    node: () => null,
+    remove: () => Promise.resolve(),
+    isWork: true,
+  });
 
 /** The papers held inside one piece of the screen; with `null`, everywhere on it. */
 export function unsavedPapersWithin(scope: Element | null): HeldPaper[] {

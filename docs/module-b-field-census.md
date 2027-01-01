@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 793 |
-| distinct fields | 580 |
-| decided `pick-list ✓` (done) | 196 |
+| text controls on screens | 802 |
+| distinct fields | 589 |
+| decided `pick-list ✓` (done) | 199 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 382 |
+| decided `free text` | 388 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -43,6 +43,15 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `branchLineId` | pick-list ✓ | /regulatory-compliance | already a pick-list, fed from data |
 | `brokerKind` | pick-list ✓ | /provider-register-office | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `brokerageKind` | pick-list ✓ | /provider-register-office | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `c1fAddForm` | pick-list ✓ | components/office-form/UsePanel | already a pick-list, fed from data |
+| `c1fGrade` | pick-list ✓ | components/office-form/LineEditor | already a pick-list, fed from data |
+| `c1fHeadSubtitle` | free text | components/office-form/ReviewScreen | the office's own words on its own paper (owner decisions 249 and 252/4): the title printed at its head, what a line asks, the choices it gives and the help under it. Whoever brings the form in writes them; the kinds, the grades and what fills a line are lists beside them. |
+| `c1fHeadTitle` | free text | components/office-form/ReviewScreen | the office's own words on its own paper (owner decisions 249 and 252/4): the title printed at its head, what a line asks, the choices it gives and the help under it. Whoever brings the form in writes them; the kinds, the grades and what fills a line are lists beside them. |
+| `c1fLineHint` | free text | components/office-form/LineEditor | the office's own words on its own paper (owner decisions 249 and 252/4): the title printed at its head, what a line asks, the choices it gives and the help under it. Whoever brings the form in writes them; the kinds, the grades and what fills a line are lists beside them. |
+| `c1fLineLabel` | free text | components/office-form/LineEditor | the office's own words on its own paper (owner decisions 249 and 252/4): the title printed at its head, what a line asks, the choices it gives and the help under it. Whoever brings the form in writes them; the kinds, the grades and what fills a line are lists beside them. |
+| `c1fLineSearch` | free text | components/office-form/UsesBoard | a search over the kinds of insurance already on the screen: what is typed narrows the table and is never stored. |
+| `c1fMeaning` | pick-list ✓ | components/office-form/LineEditor | already a pick-list, fed from data |
+| `c1fOptions` | free text | components/office-form/LineEditor | the office's own words on its own paper (owner decisions 249 and 252/4): the title printed at its head, what a line asks, the choices it gives and the help under it. Whoever brings the form in writes them; the kinds, the grades and what fills a line are lists beside them. |
 | `calHolidayEndReasonLabel` | free text | components/calendar/HolidayCalendars | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `calHolidayNameArLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `calHolidayNameEnLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |

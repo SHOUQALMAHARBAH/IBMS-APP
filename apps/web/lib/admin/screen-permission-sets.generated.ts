@@ -910,6 +910,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'email.integration.read',
     ],
   },
+  '/settings/forms': {
+    labelKey: 'c1fNav',
+    codes: [
+      'office-form.manage',
+    ],
+  },
   '/settings/insurance-lines': {
     labelKey: 'navInsuranceLines',
     codes: [

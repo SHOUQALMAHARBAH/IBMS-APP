@@ -592,10 +592,13 @@ export class OfficeFormManageService {
       userId: actor.id,
       action: 'UPDATE',
       entityType: 'OfficeFormUse',
-      entityId: (dto.operation ??
-        dto.insuranceLineId ??
-        dto.officeInsuranceLineId) as string,
-      afterValue: { applicationKind: dto.applicationKind ?? null, formIds },
+      // The trail keeps ids only, and an operation has none: its first form stands for it.
+      entityId: dto.insuranceLineId ?? dto.officeInsuranceLineId ?? formIds[0],
+      afterValue: {
+        operation: dto.operation ?? null,
+        applicationKind: dto.applicationKind ?? null,
+        formIds,
+      },
     });
     return this.uses();
   }

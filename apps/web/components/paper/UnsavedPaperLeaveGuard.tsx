@@ -179,6 +179,23 @@ export function UnsavedPaperLeaveGuard() {
   // A paper that stands outside any form has nothing to be sent by: it is not offered a save that saves nothing.
   const sends = question.papers.some((paper) => paper.node()?.closest('form'));
 
+  if (question.papers.every((paper) => paper.isWork)) {
+    return (
+      <ConfirmDialog
+        open
+        tone="danger"
+        heading={t('c1fLeaveHeading')}
+        body={t('c1fLeaveBody')}
+        confirmLabel={t('c1fLeaveGo')}
+        cancelLabel={t('c1fLeaveStay')}
+        onConfirm={() => void leaveAndDelete()}
+        onCancel={stay}
+        busy={busy}
+        testId="unsaved-work-leave"
+      />
+    );
+  }
+
   return (
     <ConfirmDialog
       open

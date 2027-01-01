@@ -23,14 +23,12 @@ export const CLOSING1_FORMS = {
     c1fNoVersionInUse: 'لم يُشغَّل بعد',
     c1fFields: 'خاناته',
     c1fFilled: 'مُلئ',
-    c1fFilledTimes: '{العدد} مرة',
     c1fServes: 'يُستعمل في',
     c1fServesNowhere: 'لا يُستعمل في أي مكان بعد',
     c1fServesMore: 'و{العدد} غيرها',
     c1fWaits: 'بانتظار المراجعة: {العدد}',
     c1fWaitsReady: 'نسخة جاهزة للتشغيل',
     c1fPaperOnly: 'ورقة تُطبع وتُرفَق، بلا خانات',
-    c1fOpen: 'افتح النموذج',
     c1fReview: 'أكمل المراجعة',
     c1fEmpty: 'لا نماذج هنا بعد',
     c1fEmptyNext: 'اضغط «نموذج جديد» لترفع نموذج المكتب أو تكتبه على الشاشة.',
@@ -41,7 +39,8 @@ export const CLOSING1_FORMS = {
     c1fName: 'اسم النموذج',
     c1fNameHint: 'كما يعرفه موظفو المكتب، مثل «طلب تأمين معدات».',
     c1fPurpose: 'لأي شغل',
-    c1fPurposeApplicationHint: 'يُربط بنوع التأمين: جديد أو تجديد أو تعديل أو إلغاء.',
+    c1fPurposeApplicationHint:
+      'يُربط بنوع التأمين: جديد أو تجديد أو تعديل أو إلغاء.',
     c1fPurposeOperationHint: 'يُربط بعملية من عمليات حماية البيانات.',
     c1fHow: 'كيف تريد إدخاله',
     c1fHowUpload: 'رفع ملف',
@@ -86,8 +85,7 @@ export const CLOSING1_FORMS = {
     c1fUsePanelNone: 'لا نموذج هنا.',
     c1fUsePanelNoneCancellation:
       'لم يأتِ مع النظام نموذج للإلغاء. ارفع نموذج المكتب من «نموذج جديد» وشغّله، ثم اختره هنا.',
-    c1fUsePanelNoneWarning:
-      'بلا نموذج لن يجد الموظف ما يملؤه لهذا الطلب.',
+    c1fUsePanelNoneWarning: 'بلا نموذج لن يجد الموظف ما يملؤه لهذا الطلب.',
     c1fFirst: 'يظهر أولاً',
     c1fMoveUp: 'قدّمه',
     c1fMoveDown: 'أخّره',
@@ -103,8 +101,7 @@ export const CLOSING1_FORMS = {
     c1fBesideHint: 'يختار الموظف أيّهما يملأ.',
     c1fReplacesHint: 'لا يظهر الأصلي للموظف، ويمكن إرجاعه في أي وقت.',
     c1fBringDefault: 'أعد النموذج الأصلي',
-    c1fNotSwitchedOn:
-      'نماذج لم تُشغَّل بعد فلا تظهر في القائمة: {الأسماء}.',
+    c1fNotSwitchedOn: 'نماذج لم تُشغَّل بعد فلا تظهر في القائمة: {الأسماء}.',
     c1fAlsoFor: 'استعمله أيضاً لـ',
     c1fUseSave: 'احفظ',
     c1fUseSaved: 'حُفظ: {المكان}.',
@@ -187,8 +184,7 @@ export const CLOSING1_FORMS = {
     c1fSwitchOnBody:
       'يبدأ الموظفون بملء هذه النسخة من الآن. ما مُلئ قبلها يبقى على نسخته ولا يتغيّر.',
     c1fSwitchOnSaves: 'تُحفَظ تغييراتك أولاً ثم يُشغَّل.',
-    c1fSwitchOnWaits:
-      'لا يُشغَّل النموذج وفيه ما ينتظر جوابك. بقي: {العدد}.',
+    c1fSwitchOnWaits: 'لا يُشغَّل النموذج وفيه ما ينتظر جوابك. بقي: {العدد}.',
     c1fDiscard: 'ألغِ هذه النسخة',
     c1fDiscardHeading: 'إلغاء هذه النسخة',
     c1fDiscardBody:
@@ -201,7 +197,8 @@ export const CLOSING1_FORMS = {
       'اضغط أي مكان على الورقة لتفتح خانته، واضغط أي خانة ليظهر مكانها. الأصفر ينتظر جوابك.',
     c1fPaperHintReadOnly:
       'اضغط أي مكان على الورقة لتفتح خانته، واضغط أي خانة ليظهر مكانها.',
-    c1fPaperLoadError: 'تعذّر عرض الورقة. الخانات تعمل من دونها.',
+    c1fPaperLoadError:
+      'تعذّر عرض الورقة — حاول مرة أخرى. الخانات تعمل من دونها.',
     c1fPaperOnlyHeading: 'هذا النموذج ورقة بلا خانات',
     c1fPaperOnlyBody:
       'حُفظ ملف PDF أو صورة كما هو: يُطبع ويُوقَّع ويُرفَق بالطلب. ليملأه الموظفون على الشاشة اكتبه من «نموذج جديد».',
@@ -254,13 +251,12 @@ export const CLOSING1_FORMS = {
     c1fGradeTopHint: 'تُحفَظ مشفّرة، ولا تُفتح إلا بصلاحية وسبب مكتوب.',
     c1fGradeFloor:
       'لا تنزل عن «{الدرجة}»: يثبّتها النظام للبيانات الصحية والرقم الوطني.',
-    c1fMeaning: 'تُملأ من ملف العميل',
+    c1fMeaning: 'مصدرها في ملف العميل',
     c1fMeaningNone: 'لا تُملأ وحدها، يكتبها الموظف',
     c1fMeaningHint:
       'ما يعرفه النظام يُكتب في الخانة وحده، وما لا يعرفه يُسأل عنه مرة ولا يُعاد في نموذج آخر.',
     c1fMeaningTaken: 'مختارة لخانة أخرى: {الخانة}',
-    c1fNoPlace:
-      'لا مكان على الورقة لجوابها، فيُطبع تحت السطر الذي قبلها.',
+    c1fNoPlace: 'لا مكان على الورقة لجوابها، فيُطبع تحت السطر الذي قبلها.',
     c1fShowPlace: 'أين هي على الورقة',
     c1fHide: 'أخفِها',
     c1fUnhide: 'أظهرها',
@@ -277,14 +273,12 @@ export const CLOSING1_FORMS = {
     c1fAddTextTo: 'أضف نصّاً إلى «{القسم}»',
     c1fAddTableTo: 'أضف جدولاً إلى «{القسم}»',
     c1fAddHere: 'أضف إلى هذا القسم',
-    c1fColumnOf: 'عمود في «{الجدول}»',
 
     // ── What the reader was not sure of
     c1fDoubtOneOrMany: 'هل يختار العميل واحداً فقط أم أكثر؟',
     c1fDoubtOne: 'واحد فقط',
     c1fDoubtMany: 'أكثر من واحد',
-    c1fDoubtNoPlace:
-      'يبدو هذا السطر سؤالاً ولا مكان لجوابه على الورقة. ما هو؟',
+    c1fDoubtNoPlace: 'يبدو هذا السطر سؤالاً ولا مكان لجوابه على الورقة. ما هو؟',
     c1fDoubtIsField: 'خانة تُملأ',
     c1fDoubtIsText: 'نصّ يُقرأ فقط',
     c1fDoubtNoLabel:
@@ -565,7 +559,7 @@ export const CLOSING1_FORMS = {
     'c1fm:destruction.category': 'فئة السجلات',
     'c1fm:destruction.quantity': 'الكمية',
     'c1fm:destruction.classification': 'تصنيف البيانات',
-    'c1fm:destruction.registerReference': 'رقم القيد في سجل الاحتفاظ',
+    'c1fm:destruction.registerReference': 'مرجع سجل الاحتفاظ',
     'c1fm:destruction.method': 'طريقة الإتلاف',
     'c1fm:destruction.methodDetails': 'تفاصيل طريقة الإتلاف',
     'c1fm:destruction.doneOn': 'تاريخ الإتلاف',
@@ -616,14 +610,12 @@ export const CLOSING1_FORMS = {
     c1fNoVersionInUse: 'Not switched on yet',
     c1fFields: 'Its fields',
     c1fFilled: 'Filled in',
-    c1fFilledTimes: '{العدد} times',
     c1fServes: 'Used for',
     c1fServesNowhere: 'Not used anywhere yet',
     c1fServesMore: 'and {العدد} more',
     c1fWaits: 'Waiting for review: {العدد}',
     c1fWaitsReady: 'A version ready to switch on',
     c1fPaperOnly: 'A paper to print and attach, with no fields',
-    c1fOpen: 'Open the form',
     c1fReview: 'Finish the review',
     c1fEmpty: 'No forms here yet',
     c1fEmptyNext:
@@ -761,7 +753,8 @@ export const CLOSING1_FORMS = {
     c1fChangeTies: 'Change where it is used',
     c1fSwitchedOnDone:
       'Version {الرقم} was switched on. Employees fill it in from now on.',
-    c1fDiscardedDone: 'The version was discarded; what is in use did not change.',
+    c1fDiscardedDone:
+      'The version was discarded; what is in use did not change.',
 
     c1fReviewLoadError: 'The form could not be loaded for review. Try again.',
     c1fReviewReadOnly:
@@ -799,7 +792,7 @@ export const CLOSING1_FORMS = {
     c1fPaperHintReadOnly:
       'Press any place on the paper to open its field, and any field to see its place.',
     c1fPaperLoadError:
-      'The paper could not be shown. The fields work without it.',
+      'The paper could not be shown — try again. The fields work without it.',
     c1fPaperOnlyHeading: 'This form is a paper with no fields',
     c1fPaperOnlyBody:
       'The PDF or picture was kept as it is: it is printed, signed and attached to the request. For employees to fill it in on the screen, write it from “New form”.',
@@ -877,7 +870,6 @@ export const CLOSING1_FORMS = {
     c1fAddTextTo: 'Add a text to “{القسم}”',
     c1fAddTableTo: 'Add a table to “{القسم}”',
     c1fAddHere: 'Add to this section',
-    c1fColumnOf: 'A column of “{الجدول}”',
 
     c1fDoubtOneOrMany: 'Does the customer choose only one, or several?',
     c1fDoubtOne: 'Only one',
@@ -910,7 +902,8 @@ export const CLOSING1_FORMS = {
       'Another field is filled from the same source. Choose a different one for either.',
 
     c1fLeaveHeading: 'Your changes are not saved',
-    c1fLeaveBody: 'If you leave now, what you changed since the last save is lost.',
+    c1fLeaveBody:
+      'If you leave now, what you changed since the last save is lost.',
     c1fLeaveStay: 'Stay here',
     c1fLeaveGo: 'Leave without saving',
 
@@ -1185,8 +1178,10 @@ export const CLOSING1_FORMS = {
     'c1fm:assessment.sponsor.date': 'Owner of the activity signed on',
     'c1fm:sharing.requester.name': 'Who asked for the sharing',
     'c1fm:sharing.requester.date': 'Who asked for the sharing signed on',
-    'c1fm:destruction.executorSigner.name': 'Who carried out the destruction, signing',
-    'c1fm:destruction.executorSigner.date': 'Who carried out the destruction signed on',
+    'c1fm:destruction.executorSigner.name':
+      'Who carried out the destruction, signing',
+    'c1fm:destruction.executorSigner.date':
+      'Who carried out the destruction signed on',
     'c1fm:destruction.manager.name': 'Manager who signs',
     'c1fm:destruction.manager.date': 'Manager signed on',
   },

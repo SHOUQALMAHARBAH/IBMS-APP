@@ -161,8 +161,7 @@ export const canMove = (
   items: readonly FormItem[],
   key: string,
   step: -1 | 1,
-): boolean =>
-  move(items, key, step).some((i, at) => i.key !== items[at].key);
+): boolean => move(items, key, step).some((i, at) => i.key !== items[at].key);
 
 /** What it is changes what may be said of it: a text has no grade, and only a field an answer. */
 export function withKind(

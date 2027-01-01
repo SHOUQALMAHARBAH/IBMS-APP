@@ -25,10 +25,7 @@ export type FormOperation =
   | 'DESTRUCTION';
 export type VersionState = 'REVIEW' | 'ACTIVE' | 'RETIRED';
 export type FormGrade =
-  | 'PUBLIC'
-  | 'INTERNAL'
-  | 'CONFIDENTIAL'
-  | 'HIGHLY_CONFIDENTIAL';
+  'PUBLIC' | 'INTERNAL' | 'CONFIDENTIAL' | 'HIGHLY_CONFIDENTIAL';
 export type ItemKind =
   | 'SECTION'
   | 'TEXT'
