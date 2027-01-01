@@ -21,6 +21,17 @@ type BreachFields = Pick<
   | 'seriousHarmReason'
   | 'notices'
   | 'breachClocks'
+  | 'recordNumber'
+  | 'reportedByName'
+  | 'reporterDepartment'
+  | 'reporterDepartmentAr'
+  | 'reporterPhone'
+  | 'officerToldAt'
+  | 'technicalToldAt'
+  | 'classifiedInDoubt'
+  | 'classificationReason'
+  | 'eradicationNote'
+  | 'correctiveActions'
 >;
 
 /** An incident reported before the hour of discovery was asked for. */
@@ -34,4 +45,15 @@ export const NO_DISCOVERY_TIME: BreachFields = {
     people: NOT_COUNTED,
     unit: NOT_COUNTED,
   },
+  recordNumber: '2026/3',
+  reportedByName: null,
+  reporterDepartment: null,
+  reporterDepartmentAr: null,
+  reporterPhone: null,
+  officerToldAt: null,
+  technicalToldAt: null,
+  classifiedInDoubt: false,
+  classificationReason: null,
+  eradicationNote: null,
+  correctiveActions: null,
 };

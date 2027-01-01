@@ -251,7 +251,7 @@ describe('isWorkflowTransitionAllowed', () => {
     ).toBe(false);
   });
 
-  it('follows IncidentReport strictly linearly (lex file, verbatim)', () => {
+  it('follows IncidentReport in order, with the one branch of PRIV-SOP-09 exception 1', () => {
     const chain: Array<
       Parameters<typeof isWorkflowTransitionAllowed<'IncidentReport'>>[1]
     > = [
@@ -270,6 +270,12 @@ describe('isWorkflowTransitionAllowed', () => {
     }
     expect(
       isWorkflowTransitionAllowed('IncidentReport', 'REPORTED', 'CLASSIFIED'),
+    ).toBe(false);
+    expect(
+      isWorkflowTransitionAllowed('IncidentReport', 'CLASSIFIED', 'RECOVERED'),
+    ).toBe(true);
+    expect(
+      isWorkflowTransitionAllowed('IncidentReport', 'CLASSIFIED', 'CLOSED'),
     ).toBe(false);
   });
 

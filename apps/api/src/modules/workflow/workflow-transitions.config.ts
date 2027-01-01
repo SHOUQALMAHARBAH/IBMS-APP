@@ -347,13 +347,14 @@ export const WORKFLOW_TRANSITIONS: {
   // ibms-brain/meta/lex/workflow-state-transitions.md, verbatim: "Incident:
   // Reported -> Contained -> Impact Assessed -> Classified -> Notified ->
   // Recovered -> Closed" — also restated in the IncidentReport model
-  // comment in packages/db/prisma/schema.prisma. A strictly linear chain in
-  // both sources, so modeled with no branching or skipped steps.
+  // comment in packages/db/prisma/schema.prisma. One branch: PRIV-SOP-09, exception 1 — a
+  // NON_MATERIAL incident needs no notice to a regulator, so it may be recovered from CLASSIFIED.
+  // `IncidentService.recover` keeps a MATERIAL one on the longer road.
   IncidentReport: {
     REPORTED: ['CONTAINED'],
     CONTAINED: ['IMPACT_ASSESSED'],
     IMPACT_ASSESSED: ['CLASSIFIED'],
-    CLASSIFIED: ['NOTIFIED'],
+    CLASSIFIED: ['NOTIFIED', 'RECOVERED'],
     NOTIFIED: ['RECOVERED'],
     RECOVERED: ['CLOSED'],
     CLOSED: [],

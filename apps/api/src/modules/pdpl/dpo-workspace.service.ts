@@ -107,11 +107,19 @@ export class DpoWorkspaceService {
       openIncidentRows.flatMap((r) => [
         ...r.containmentActions.map((a) => a.actionTakenByUserId),
         ...r.notices.map((n) => n.recordedByUserId),
+        ...(r.reportedByUserId === null ? [] : [r.reportedByUserId]),
       ]),
     );
     const breachHoursAt = await readBreachHours(this.legalValues);
     const incidentRegister = openIncidentRows.map((r) =>
-      deriveIncidentReportView(r, now, incidentActorNames, breachHoursAt),
+      deriveIncidentReportView(
+        r,
+        now,
+        incidentActorNames,
+        breachHoursAt,
+        // The workspace lists; the typed facts are on the incident's own panel.
+        new Map(),
+      ),
     );
 
     /*

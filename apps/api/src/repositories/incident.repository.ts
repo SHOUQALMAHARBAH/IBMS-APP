@@ -6,6 +6,7 @@ import {
 } from '../modules/compliance-risk/incident.config';
 import type { IncidentNoticeParty, IncidentReport, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
 
 /** The one terminal state; everything else is still open. */
 const CLOSED_INCIDENT_STATUS = 'CLOSED' as IncidentReport['status'];
@@ -15,6 +16,10 @@ export interface CreateIncidentInput {
   description: string;
   severity: string;
   discoveredAt: Date;
+  occurredAt: Date | null;
+  reportedByUserId: string;
+  dataCategoriesAffected: string | null;
+  subjectsAffectedEstimate: number | null;
 }
 
 export interface IncidentScope {
@@ -51,6 +56,9 @@ const INCIDENT_INCLUDE = {
   classificationCombinedDutyAct: true,
   containmentActions: { orderBy: { takenAt: 'desc' } },
   notices: { orderBy: [{ givenAt: 'desc' }, { recordedAt: 'desc' }] },
+  reportedByUser: {
+    select: { department: { select: { name: true, nameAr: true } } },
+  },
 } satisfies Prisma.IncidentReportInclude;
 
 export type IncidentReportWithAct = Prisma.IncidentReportGetPayload<{
@@ -61,16 +69,67 @@ export type IncidentReportWithAct = Prisma.IncidentReportGetPayload<{
 export class IncidentRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(input: CreateIncidentInput): Promise<IncidentReportWithAct> {
-    return this.prisma.client.incidentReport.create({
-      include: INCIDENT_INCLUDE,
-      data: {
-        title: input.title,
-        description: input.description,
-        severity: input.severity,
-        discoveredAt: input.discoveredAt,
-      },
+  /** `alongside` commits or fails with the report. */
+  create(
+    input: CreateIncidentInput,
+    alongside: (tx: TenantTransactionClient, id: string) => Promise<void>,
+  ): Promise<IncidentReportWithAct> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const row = await tx.incidentReport.create({
+        include: INCIDENT_INCLUDE,
+        data: input,
+      });
+      await alongside(tx, row.id);
+      return row;
     });
+  }
+
+  /**
+   * PRIV-SOP-09, exception 2 — what was held MATERIAL only because nobody was sure is settled. Once,
+   * and never after management has co-signed it. False: somebody was there first.
+   */
+  settleDoubt(
+    id: string,
+    classification: 'MATERIAL' | 'NON_MATERIAL',
+    byUserId: string,
+    alongside: (tx: TenantTransactionClient) => Promise<void>,
+  ): Promise<boolean> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const { count } = await tx.incidentReport.updateMany({
+        where: {
+          id,
+          status: 'CLASSIFIED',
+          classifiedInDoubt: true,
+          seniorManagementCoSignUserId: null,
+        },
+        data: {
+          classification,
+          classifiedInDoubt: false,
+          classifiedByDpoUserId: byUserId,
+        },
+      });
+      if (count === 0) return false;
+      await alongside(tx);
+      return true;
+    });
+  }
+
+  /** From the containment until the close; written again, it replaces what was there. */
+  recordEradication(
+    id: string,
+    eradicationNote: string,
+  ): Promise<Prisma.BatchPayload> {
+    return this.prisma.client.incidentReport.updateMany({
+      where: { id, status: { notIn: ['REPORTED', 'CLOSED'] } },
+      data: { eradicationNote },
+    });
+  }
+
+  /** Runs `write` in one transaction of its own. */
+  inTransaction(
+    write: (tx: TenantTransactionClient) => Promise<void>,
+  ): Promise<void> {
+    return this.prisma.client.$transaction(write);
   }
 
   /** Once, on a report written before the field existed: both clocks count from it. */

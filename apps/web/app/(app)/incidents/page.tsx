@@ -16,7 +16,6 @@ import {
 import {
   getContainmentCounts,
   assessIncidentImpact,
-  classifyIncident,
   closeIncident,
   containIncident,
   coSignIncident,
@@ -37,6 +36,13 @@ import {
   type BreachDraft,
 } from '../../../components/compliance-risk/BreachNoticesSection';
 import {
+  IncidentCauseSection,
+  IncidentClassificationSection,
+  IncidentReportSection,
+} from '../../../components/compliance-risk/IncidentSections';
+import { MomentField } from '../../../components/compliance-risk/moment-field';
+import { NoteField, TextField } from '../../../components/employee/staff-form';
+import {
   ActForm,
   ActionStatus,
   Badge,
@@ -53,7 +59,9 @@ import {
   Tiles,
   TimelineLog,
   Form,
+  FormSection,
 } from '../../../components/ui';
+import { ltrIsolate } from '../../../lib/i18n/bidi';
 import { formatDateTime, formatNumber } from '../../../lib/i18n/format';
 import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
@@ -117,11 +125,7 @@ const actionStackStyle: CSSProperties = {
   marginTop: 'var(--space-3)',
 };
 
-const buttonRowStyle: CSSProperties = {
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: 'var(--space-2)',
-};
+const wholeRowStyle: CSSProperties = { gridColumn: '1 / -1' };
 
 const checkboxRowStyle: CSSProperties = {
   display: 'flex',
@@ -155,6 +159,32 @@ const INCIDENT_REGULATOR_LABEL_KEY: Record<IncidentRegulator, TranslationKey> =
     Personal_Data_Protection_Unit: 'incRegulatorDataProtectionUnit',
     Personal_Data_Protection_Council: 'incRegulatorDataProtectionCouncil',
   };
+
+/** PRIV-SOP-09, exception 1 — a lighter incident goes on without telling any body. */
+const isLighter = (inc: IncidentReport) =>
+  inc.status === 'CLASSIFIED' && inc.classification === 'NON_MATERIAL';
+const canBeRecovered = (inc: IncidentReport) =>
+  inc.status === 'NOTIFIED' || isLighter(inc);
+const unitIsOwedANotice = (inc: IncidentReport) =>
+  isLighter(inc) &&
+  inc.seriousHarmLikely === true &&
+  inc.breachClocks.unit.givenAt === null;
+const noticeStepIsOpen = (inc: IncidentReport) =>
+  inc.status === 'CLASSIFIED' &&
+  (!isLighter(inc) || inc.notifiedRegulators.length > 0);
+
+const momentOrNone = (typed: string) =>
+  typed === '' ? undefined : new Date(typed).toISOString();
+
+/** What the reporter may know already and may leave empty. */
+const EMPTY_IF_KNOWN = {
+  occurredAt: '',
+  touched: '',
+  subjects: '',
+  phone: '',
+  officerToldAt: '',
+  technicalToldAt: '',
+};
 
 export default function IncidentsPage() {
   const router = useRouter();
@@ -248,7 +278,12 @@ export default function IncidentsPage() {
   const [impactDrafts, setImpactDrafts] = useState<
     Record<
       string,
-      { touches: boolean | null; categories: string; subjects: string }
+      {
+        touches: boolean | null;
+        categories: string;
+        subjects: string;
+        occurredAt: string;
+      }
     >
   >({});
   // What the act DID, per row — the silent-act defect, which her walk reported on
@@ -273,6 +308,12 @@ export default function IncidentsPage() {
     Record<string, string>
   >({});
   const [discoveredAt, setDiscoveredAt] = useState('');
+  const [ifKnown, setIfKnown] = useState(EMPTY_IF_KNOWN);
+  const knows = (next: Partial<typeof EMPTY_IF_KNOWN>) =>
+    setIfKnown((current) => ({ ...current, ...next }));
+  const [correctiveDrafts, setCorrectiveDrafts] = useState<
+    Record<string, string>
+  >({});
   /* MODULE 11 item 10 — per incident, and kept while the panel is closed: a notice's text is long. */
   const [breachDrafts, setBreachDrafts] = useState<Record<string, BreachDraft>>(
     {},
@@ -348,7 +389,15 @@ export default function IncidentsPage() {
         description,
         severity,
         discoveredAt: new Date(discoveredAt).toISOString(),
+        occurredAt: momentOrNone(ifKnown.occurredAt),
+        dataCategoriesAffected: ifKnown.touched.trim() || undefined,
+        subjectsAffectedEstimate:
+          ifKnown.subjects === '' ? undefined : Number(ifKnown.subjects),
+        reporterPhone: ifKnown.phone.trim() || undefined,
+        officerToldAt: momentOrNone(ifKnown.officerToldAt),
+        technicalToldAt: momentOrNone(ifKnown.technicalToldAt),
       });
+      setIfKnown(EMPTY_IF_KNOWN);
       setTitle('');
       setDescription('');
       setDiscoveredAt('');
@@ -542,7 +591,13 @@ export default function IncidentsPage() {
    * quietly changes behaviour.
    */
   const INCIDENT_DETAIL = (inc: IncidentReport) => (
-    <DetailPanel>
+    <DetailPanel key={inc.id}>
+      <IncidentReportSection
+        incident={inc}
+        canRecord={canContain || canNotifyRegulators}
+        onSaved={load}
+      />
+
       {/*
                           OWNER DECISION 56 — «بس بغيّر الحالة إلى تم احتوائه».
 
@@ -717,8 +772,9 @@ export default function IncidentsPage() {
           ? (() => {
               const draft = impactDrafts[inc.id] ?? {
                 touches: null,
-                categories: '',
-                subjects: '',
+                categories: inc.dataCategoriesAffected ?? '',
+                subjects: inc.subjectsAffectedEstimate?.toString() ?? '',
+                occurredAt: '',
               };
               const set = (next: Partial<typeof draft>) =>
                 setImpactDrafts((d) => ({
@@ -770,6 +826,16 @@ export default function IncidentsPage() {
                       />
                     )}
                   </Field>
+                  {inc.occurredAt === null ? (
+                    <MomentField
+                      name="occurredAt"
+                      label={t('c1pIncOccurredAt')}
+                      hint={t('c1pIncOccurredHint')}
+                      value={draft.occurredAt}
+                      onChange={(occurredAt) => set({ occurredAt })}
+                      testId="incident-assess-occurred-at"
+                    />
+                  ) : null}
                   <Button
                     type="button"
                     size="sm"
@@ -782,6 +848,7 @@ export default function IncidentsPage() {
                             touchesPersonalData: draft.touches === true,
                             dataCategoriesAffected: draft.categories.trim(),
                             subjectsAffectedEstimate: estimate,
+                            occurredAt: momentOrNone(draft.occurredAt),
                           }),
                         {
                           id: inc.id,
@@ -805,6 +872,18 @@ export default function IncidentsPage() {
             })()
           : null}
       </DetailSection>
+
+      <IncidentCauseSection
+        incident={inc}
+        canRecord={canContain}
+        onSaved={load}
+      />
+
+      <IncidentClassificationSection
+        incident={inc}
+        canRecord={canClassify}
+        onSaved={load}
+      />
 
       <BreachNoticesSection
         incident={inc}
@@ -849,7 +928,6 @@ export default function IncidentsPage() {
                         */}
       {(() => {
         const canAct =
-          (canClassify && inc.status === 'IMPACT_ASSESSED') ||
           (canCoSign &&
             inc.status === 'CLASSIFIED' &&
             inc.classification === 'MATERIAL' &&
@@ -857,11 +935,11 @@ export default function IncidentsPage() {
           (canNotifySenior &&
             inc.classification === 'MATERIAL' &&
             !inc.seniorManagementNotifiedAt) ||
-          (canNotifyRegulators && inc.status === 'CLASSIFIED') ||
+          (canNotifyRegulators && noticeStepIsOpen(inc)) ||
           (canNotifyRegulators &&
             inc.classification !== 'NOT_YET_CLASSIFIED' &&
             !inc.affectedDataSubjectsNotifiedAt) ||
-          (canContain && inc.status === 'NOTIFIED') ||
+          (canContain && canBeRecovered(inc)) ||
           (canContain && inc.status === 'RECOVERED') ||
           inc.status === 'CLOSED' ||
           Boolean(outcomes[inc.id]) ||
@@ -870,30 +948,6 @@ export default function IncidentsPage() {
         return (
           <DetailSection icon="alert" title={t('incColAction')}>
             <div style={actionStackStyle}>
-              {canClassify && inc.status === 'IMPACT_ASSESSED' ? (
-                <div style={buttonRowStyle}>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() =>
-                      void run(() => classifyIncident(inc.id, 'MATERIAL'))
-                    }
-                  >
-                    {t('incClassifyMaterialButton')}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() =>
-                      void run(() => classifyIncident(inc.id, 'NON_MATERIAL'))
-                    }
-                  >
-                    {t('incClassifyNonMaterialButton')}
-                  </Button>
-                </div>
-              ) : null}
               {canCoSign &&
               inc.status === 'CLASSIFIED' &&
               inc.classification === 'MATERIAL' &&
@@ -958,7 +1012,7 @@ export default function IncidentsPage() {
                   {t('incNotifySeniorButton')}
                 </Button>
               ) : null}
-              {canNotifyRegulators && inc.status === 'CLASSIFIED' ? (
+              {canNotifyRegulators && noticeStepIsOpen(inc) ? (
                 <div style={actionStackStyle}>
                   <Button
                     type="button"
@@ -1001,11 +1055,14 @@ export default function IncidentsPage() {
                   {t('incNotifySubjectsButton')}
                 </Button>
               ) : null}
-              {canContain && inc.status === 'NOTIFIED' ? (
+              {canContain && canBeRecovered(inc) ? (
                 <Button
                   type="button"
                   size="sm"
-                  disabled={busy}
+                  disabled={busy || unitIsOwedANotice(inc)}
+                  disabledReason={
+                    unitIsOwedANotice(inc) ? t('c1pDrHarmNotice') : undefined
+                  }
                   onClick={() => void run(() => recoverIncident(inc.id))}
                 >
                   {t('incRecoverButton')}
@@ -1014,13 +1071,20 @@ export default function IncidentsPage() {
               {canContain && inc.status === 'RECOVERED' ? (
                 /* 🔴 WALK 2 ROW 14 — the third of this screen's silent submits. */
                 <ActForm
-                  labels={{ rootCause: t('incRootCauseAria') }}
+                  labels={{
+                    rootCause: t('incRootCauseAria'),
+                    correctiveActions: t('c1pIncCorrectiveLabel'),
+                  }}
                   onValidSubmit={() =>
                     void run(() =>
-                      closeIncident(
-                        inc.id,
-                        (rootCauseDrafts[inc.id] ?? '').trim(),
-                      ),
+                      closeIncident(inc.id, {
+                        rootCauseAnalysis: (
+                          rootCauseDrafts[inc.id] ?? ''
+                        ).trim(),
+                        correctiveActions: (
+                          correctiveDrafts[inc.id] ?? ''
+                        ).trim(),
+                      }),
                     )
                   }
                   submitLabel={t('incCloseButton')}
@@ -1056,6 +1120,17 @@ export default function IncidentsPage() {
                       />
                     )}
                   </Field>
+                  <NoteField
+                    name="correctiveActions"
+                    label={t('c1pIncCorrectiveLabel')}
+                    required
+                    minLength={CONTAINMENT_DESCRIPTION_MIN_LENGTH}
+                    value={correctiveDrafts[inc.id] ?? ''}
+                    onChange={(next) =>
+                      setCorrectiveDrafts((d) => ({ ...d, [inc.id]: next }))
+                    }
+                    testId="incident-corrective"
+                  />
                 </ActForm>
               ) : null}
               {inc.status === 'CLOSED' ? '—' : null}
@@ -1215,6 +1290,9 @@ export default function IncidentsPage() {
                   /* RULE 2 — the name, never the id. ⚠️ No `<bdi>`: `Pipeline` wraps every name
                      in its own. */
                   name: inc.title,
+                  ...(inc.recordNumber
+                    ? { meta: ltrIsolate(inc.recordNumber) }
+                    : {}),
                   cells: INCIDENT_CELLS(inc),
                   /* Owner decision 41 — this incident's state history, without a pasted uuid.
                      ⛔ Omitted entirely for a reader who cannot read one, so the COLUMN goes with
@@ -1258,6 +1336,12 @@ export default function IncidentsPage() {
                       title: t('incTitleLabel'),
                       description: t('incDescriptionLabel'),
                       discoveredAt: t('m11dDiscoveredAtLabel'),
+                      occurredAt: t('c1pIncOccurredAt'),
+                      dataCategoriesAffected: t('c1pIncTouched'),
+                      subjectsAffectedEstimate: t('incSubjectsEstimateLabel'),
+                      reporterPhone: t('c1pIncPhone'),
+                      officerToldAt: t('c1pIncOfficerTold'),
+                      technicalToldAt: t('c1pIncTechnicalTold'),
                     }}
                     onValidSubmit={submit}
                     style={incidentFormStyle}
@@ -1326,6 +1410,71 @@ export default function IncidentsPage() {
                         </Select>
                       )}
                     </Field>
+                    <FormSection
+                      title={t('c1pIncIfKnown')}
+                      description={t('c1pIncIfKnownHint')}
+                      style={wholeRowStyle}
+                    >
+                      <MomentField
+                        name="occurredAt"
+                        label={t('c1pIncOccurredAt')}
+                        value={ifKnown.occurredAt}
+                        onChange={(occurredAt) => knows({ occurredAt })}
+                        testId="incident-occurred-at"
+                      />
+                      <TextField
+                        name="dataCategoriesAffected"
+                        label={t('c1pIncTouched')}
+                        maxLength={2000}
+                        value={ifKnown.touched}
+                        onChange={(touched) => knows({ touched })}
+                        testId="incident-touched"
+                      />
+                      <Field
+                        label={t('incSubjectsEstimateLabel')}
+                        name="subjectsAffectedEstimate"
+                      >
+                        {(p) => (
+                          <TextInput
+                            {...p}
+                            name="subjectsAffectedEstimate"
+                            type="number"
+                            min={0}
+                            step={1}
+                            value={ifKnown.subjects}
+                            onChange={(e) =>
+                              knows({ subjects: e.target.value })
+                            }
+                            data-testid="incident-subjects"
+                          />
+                        )}
+                      </Field>
+                      <TextField
+                        name="reporterPhone"
+                        label={t('c1pIncPhone')}
+                        maxLength={20}
+                        dir="ltr"
+                        value={ifKnown.phone}
+                        onChange={(phone) => knows({ phone })}
+                        testId="incident-phone"
+                      />
+                      <MomentField
+                        name="officerToldAt"
+                        label={t('c1pIncOfficerTold')}
+                        value={ifKnown.officerToldAt}
+                        onChange={(officerToldAt) => knows({ officerToldAt })}
+                        testId="incident-officer-told"
+                      />
+                      <MomentField
+                        name="technicalToldAt"
+                        label={t('c1pIncTechnicalTold')}
+                        value={ifKnown.technicalToldAt}
+                        onChange={(technicalToldAt) =>
+                          knows({ technicalToldAt })
+                        }
+                        testId="incident-technical-told"
+                      />
+                    </FormSection>
                     <Button type="submit" variant="primary" loading={busy}>
                       {busy ? t('incSavingButton') : t('incReportButton')}
                     </Button>

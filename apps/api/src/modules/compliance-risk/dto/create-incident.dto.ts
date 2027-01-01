@@ -1,4 +1,14 @@
-import { IsIn, IsISO8601, IsString, Length } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  Max,
+  Min,
+} from 'class-validator';
 import { Transform } from 'class-transformer';
 import { trimIfString } from '../../../common/dto.util';
 import { INCIDENT_SEVERITIES } from '../incident.config';
@@ -37,4 +47,36 @@ export class CreateIncidentDto {
 
   @IsISO8601()
   discoveredAt!: string;
+
+  /** «تاريخ ووقت الوقوع (إن عُرف)» — PRIV-FRM-06 § II. */
+  @IsOptional()
+  @IsISO8601()
+  occurredAt?: string;
+
+  /** What it touched, as far as the reporter knows. The assessment says it again and may differ. */
+  @IsOptional()
+  @Transform(trimIfString)
+  @IsString()
+  @Length(1, 2000)
+  @NoLongDigitRun()
+  dataCategoriesAffected?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  subjectsAffectedEstimate?: number;
+
+  @IsOptional()
+  @Transform(trimIfString)
+  @Matches(/^\+?[0-9 ()-]{6,20}$/)
+  reporterPhone?: string;
+
+  @IsOptional()
+  @IsISO8601()
+  officerToldAt?: string;
+
+  @IsOptional()
+  @IsISO8601()
+  technicalToldAt?: string;
 }

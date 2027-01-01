@@ -1,4 +1,13 @@
-import { IsBoolean, IsInt, IsString, Length, Max, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsInt,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  Length,
+  Max,
+  Min,
+} from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { trimIfString } from '../../../common/dto.util';
 import { DECLARATION_REASON_MIN_LENGTH } from '../../../common/declaration-reason';
@@ -92,4 +101,9 @@ export class AssessIncidentImpactDto {
   })
   @Max(2147483647)
   subjectsAffectedEstimate!: number;
+
+  /** When it happened, if the look into it showed a moment the reporter did not know. */
+  @IsOptional()
+  @IsISO8601()
+  occurredAt?: string;
 }

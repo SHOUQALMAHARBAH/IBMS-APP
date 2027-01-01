@@ -148,6 +148,20 @@ export interface IncidentReport {
   /** `occurred_date` — distinct from `reportedAt`, which is `detected_date`. */
   occurredAt: string | null;
   reportedByUserId: string | null;
+  /** «2026/3». */
+  recordNumber: string | null;
+  reportedByName: string | null;
+  reporterDepartment: string | null;
+  reporterDepartmentAr: string | null;
+  reporterPhone: string | null;
+  officerToldAt: string | null;
+  technicalToldAt: string | null;
+  /** Held MATERIAL because nobody was sure. */
+  classifiedInDoubt: boolean;
+  /** Why it is NON_MATERIAL. */
+  classificationReason: string | null;
+  eradicationNote: string | null;
+  correctiveActions: string | null;
   /** MODULE 11 item 10 — null only on a report written before the field existed. */
   discoveredAt: string | null;
   /** Null is «nobody answered», never «no». */
@@ -199,8 +213,30 @@ export function createIncident(body: {
   severity: string;
   /** Day AND hour: the two notice periods are counted from it. */
   discoveredAt: string;
+  occurredAt?: string;
+  dataCategoriesAffected?: string;
+  subjectsAffectedEstimate?: number;
+  reporterPhone?: string;
+  officerToldAt?: string;
+  technicalToldAt?: string;
 }): Promise<IncidentReport> {
   return apiPost("/incidents", body);
+}
+
+export type IncidentToldInside = "OFFICER" | "TECHNICAL";
+
+export function recordIncidentToldInside(
+  id: string,
+  body: { toldWhom: IncidentToldInside; toldAt: string },
+): Promise<IncidentReport> {
+  return apiPost(`/incidents/${id}/told-inside`, body);
+}
+
+export function recordIncidentEradication(
+  id: string,
+  eradicationNote: string,
+): Promise<IncidentReport> {
+  return apiPost(`/incidents/${id}/eradication`, { eradicationNote });
 }
 
 export function recordIncidentDiscovery(
@@ -256,6 +292,7 @@ export interface AssessIncidentImpactInput {
   touchesPersonalData: boolean;
   dataCategoriesAffected: string;
   subjectsAffectedEstimate: number;
+  occurredAt?: string;
 }
 
 export function containIncident(
@@ -274,9 +311,11 @@ export function assessIncidentImpact(
 
 export function classifyIncident(
   id: string,
-  classification: "MATERIAL" | "NON_MATERIAL",
+  body:
+    | { classification: "MATERIAL"; inDoubt?: boolean }
+    | { classification: "NON_MATERIAL"; reason: string },
 ): Promise<IncidentReport> {
-  return apiPost(`/incidents/${id}/classify`, { classification });
+  return apiPost(`/incidents/${id}/classify`, body);
 }
 
 export function coSignIncident(
@@ -318,7 +357,7 @@ export function recoverIncident(id: string): Promise<IncidentReport> {
 
 export function closeIncident(
   id: string,
-  rootCauseAnalysis: string,
+  body: { rootCauseAnalysis: string; correctiveActions: string },
 ): Promise<IncidentReport> {
-  return apiPost(`/incidents/${id}/close`, { rootCauseAnalysis });
+  return apiPost(`/incidents/${id}/close`, body);
 }

@@ -148,6 +148,31 @@ export function isContainmentOverdue(
   return now.getTime() - incident.reportedAt.getTime() > CONTAINMENT_WINDOW_MS;
 }
 
+/** «2026/3» — the office's own number for the record, one series a year. */
+export function recordNumberOf(row: {
+  serialYear: number | null;
+  serialNumber: number | null;
+}): string | null {
+  return row.serialYear === null || row.serialNumber === null
+    ? null
+    : `${row.serialYear}/${row.serialNumber}`;
+}
+
+/** What PRIV-FRM-06 asks for and the table has no column for: `incident-kept-facts.repository.ts`. */
+export interface IncidentKeptFacts {
+  reporterPhone: string | null;
+  /** Why the lighter answer was given. Null on a material one and on one classified before. */
+  classificationReason: string | null;
+  officerToldAt: string | null;
+  technicalToldAt: string | null;
+}
+export const NO_KEPT_FACTS: IncidentKeptFacts = {
+  reporterPhone: null,
+  classificationReason: null,
+  officerToldAt: null,
+  technicalToldAt: null,
+};
+
 export interface IncidentReportRow {
   id: string;
   title: string;
@@ -179,6 +204,14 @@ export interface IncidentReportRow {
   subjectsAffectedEstimate: number | null;
   occurredAt: Date | null;
   reportedByUserId: string | null;
+  reportedByUser: {
+    department: { name: string | null; nameAr: string | null } | null;
+  } | null;
+  serialYear: number | null;
+  serialNumber: number | null;
+  classifiedInDoubt: boolean;
+  eradicationNote: string | null;
+  correctiveActions: string | null;
   /** MODULE 11 item 10 — null only on a report written before the field existed. */
   discoveredAt: Date | null;
   seriousHarmLikely: boolean | null;
@@ -270,6 +303,18 @@ export interface IncidentReportView {
   /** `occurred_date` — distinct from `reportedAt`, which is `detected_date`. */
   occurredAt: string | null;
   reportedByUserId: string | null;
+  recordNumber: string | null;
+  reportedByName: string | null;
+  reporterDepartment: string | null;
+  reporterDepartmentAr: string | null;
+  reporterPhone: string | null;
+  officerToldAt: string | null;
+  technicalToldAt: string | null;
+  /** MATERIAL because nobody was sure (PRIV-SOP-09, exception 2): it may be settled later. */
+  classifiedInDoubt: boolean;
+  classificationReason: string | null;
+  eradicationNote: string | null;
+  correctiveActions: string | null;
   discoveredAt: string | null;
   seriousHarmLikely: boolean | null;
   seriousHarmReason: string | null;
@@ -299,7 +344,9 @@ export function deriveIncidentReportView(
   actorNames: ReadonlyMap<string, string>,
   /** REQUIRED for the same reason: a register without the clocks would look like one with none due. */
   hoursAt: BreachHoursAt,
+  facts: ReadonlyMap<string, IncidentKeptFacts>,
 ): IncidentReportView {
+  const kept = facts.get(row.id) ?? NO_KEPT_FACTS;
   return {
     id: row.id,
     title: row.title,
@@ -349,6 +396,20 @@ export function deriveIncidentReportView(
     subjectsAffectedEstimate: row.subjectsAffectedEstimate,
     occurredAt: row.occurredAt ? row.occurredAt.toISOString() : null,
     reportedByUserId: row.reportedByUserId,
+    recordNumber: recordNumberOf(row),
+    reportedByName:
+      row.reportedByUserId === null
+        ? null
+        : (actorNames.get(row.reportedByUserId) ?? null),
+    reporterDepartment: row.reportedByUser?.department?.name ?? null,
+    reporterDepartmentAr: row.reportedByUser?.department?.nameAr ?? null,
+    reporterPhone: kept.reporterPhone,
+    officerToldAt: kept.officerToldAt,
+    technicalToldAt: kept.technicalToldAt,
+    classifiedInDoubt: row.classifiedInDoubt,
+    classificationReason: kept.classificationReason,
+    eradicationNote: row.eradicationNote,
+    correctiveActions: row.correctiveActions,
     discoveredAt: row.discoveredAt?.toISOString() ?? null,
     seriousHarmLikely: row.seriousHarmLikely,
     seriousHarmReason: row.seriousHarmReason,
@@ -399,6 +460,10 @@ export function incidentReportAuditSnapshot(
       ? input.affectedDataSubjectsNotifiedAt.toISOString()
       : null,
     rootCauseAnalysis: input.rootCauseAnalysis,
+    eradicationNote: input.eradicationNote,
+    correctiveActions: input.correctiveActions,
+    classifiedInDoubt: input.classifiedInDoubt,
+    occurredAt: input.occurredAt?.toISOString() ?? null,
     recoveredAt: input.recoveredAt ? input.recoveredAt.toISOString() : null,
     closedAt: input.closedAt ? input.closedAt.toISOString() : null,
     discoveredAt: input.discoveredAt?.toISOString() ?? null,
