@@ -374,6 +374,8 @@ export default function RfqDetailPage() {
     sentence: string;
   } | null>(null);
   const [readinessSignal, setReadinessSignal] = useState(0);
+  /** Companies whose package was handed over with the health answers in it. */
+  const [healthHanded, setHealthHanded] = useState<Record<string, boolean>>({});
 
   /**
    * OWNER DECISION 167/11 — «وضع علامة أُرسل», for ONE company.
@@ -388,7 +390,10 @@ export default function RfqDetailPage() {
     setRowError(null);
     setHeld(null);
     try {
-      await markRfqInsurerSent(submissionId);
+      await markRfqInsurerSent(
+        submissionId,
+        healthHanded[submissionId] === true,
+      );
       await load();
       setReadinessSignal((n) => n + 1);
     } catch (err) {
@@ -757,6 +762,10 @@ export default function RfqDetailPage() {
                       heldSentence={held?.sentence ?? null}
                       reloadSignal={readinessSignal}
                       onChanged={() => setHeld(null)}
+                      healthHanded={healthHanded}
+                      onHealthHanded={(id, yes) =>
+                        setHealthHanded((was) => ({ ...was, [id]: yes }))
+                      }
                     />
                   ) : (
                     <OfficeGatePanel

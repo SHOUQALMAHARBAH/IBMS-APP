@@ -148,7 +148,7 @@ const signers = (
       [from + i * 3, `${w}.name`],
       [from + i * 3 + 2, `${w}.date`],
     ]),
-  ) as Record<number, string>;
+  );
 
 /* prettier-ignore */
 const CURATED: readonly Curated[] = [

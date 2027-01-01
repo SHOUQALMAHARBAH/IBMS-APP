@@ -386,14 +386,17 @@ export function addRfqInsurers(
 /**
  * OWNER DECISION 167/11 — «وضع علامة أُرسل», ONE COMPANY AT A TIME (decision 180 ruling 5).
  *
- * ⛔ No body: the target status is fixed and the send time is NOW, stamped by the server. A time
+ * ⛔ The body says only whether the health answers were handed over: the target status is fixed and the send time is NOW, stamped by the server. A time
  * the caller could choose would let an officer back-date a send, and that is the one instant the
  * follow-up clock and the insurer-performance figure both read.
  */
 export function markRfqInsurerSent(
   submissionId: string,
+  healthHandedOver = false,
 ): Promise<RfqInsurerSubmission> {
-  return apiPost(`/rfq-insurers/${submissionId}/mark-sent`, {});
+  return apiPost(`/rfq-insurers/${submissionId}/mark-sent`, {
+    healthHandedOver,
+  });
 }
 
 /**

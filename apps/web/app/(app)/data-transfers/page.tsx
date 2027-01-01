@@ -107,7 +107,16 @@ export default function DataTransfersPage() {
                   cells: [
                     nullableLegalDisplayName(row.insurer, language) ||
                       t('commonEmptyField'),
-                    row.rfq.requestNumber,
+                    [
+                      row.rfq?.requestNumber,
+                      row.application
+                        ? t('m6DtApplication', {
+                            الرقم: `${row.application.serialYear}/${row.application.serialNumber}`,
+                          })
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · '),
                     row.purpose === 'SHARING_WITH_INSURER'
                       ? t('m6DtPurposeSharing')
                       : row.purpose,

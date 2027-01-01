@@ -226,7 +226,10 @@ export class FormFactsService {
   /** The persons of the file, each a line of the table that asks for persons like him. */
   private async people(
     people: Awaited<ReturnType<FilledFormRepository['customerFacts']>>[2],
-    beneficiaries: readonly { fullName: string; sharePercent: unknown }[],
+    beneficiaries: readonly {
+      fullName: string;
+      sharePercent: { toString(): string } | null;
+    }[],
     wanted: ReadonlySet<string>,
     actorId: string,
   ): Promise<FormFacts['rows']> {
@@ -234,7 +237,7 @@ export class FormFactsService {
     const shares = new Map(
       beneficiaries.map((b) => [
         b.fullName.trim(),
-        b.sharePercent === null ? '' : String(b.sharePercent),
+        b.sharePercent?.toString() ?? '',
       ]),
     );
     for (const person of people) {

@@ -42,6 +42,12 @@ export interface NeedsAssessmentQuestion {
 export interface Questionnaire {
   questions: NeedsAssessmentQuestion[];
   coverageLines: string[];
+  /** What his last insurance application already answered of these; offered, never saved by itself. */
+  fromApplication?: {
+    applicationId: string;
+    number: string;
+    answers: QuestionnaireAnswers;
+  } | null;
 }
 
 export interface NeedsAssessment {

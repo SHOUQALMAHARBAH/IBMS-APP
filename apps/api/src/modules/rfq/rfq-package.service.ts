@@ -94,6 +94,9 @@ export interface RfqSendReadinessLine {
   thresholdSource: 'INSURER_AGREEMENT' | 'OFFICE';
   formSource: RfqFormSource;
   formFilled: boolean;
+  /** Answers of the top grade that the package leaves out; they go in the one opened with a reason. */
+  sealedBoxes: number;
+  mayOpenSealed: boolean;
 }
 
 /**
@@ -136,6 +139,8 @@ export class RfqPackageService {
         s.formTemplateId === null
           ? null
           : await this.rfqs.findPinnedFormTemplate(s.formTemplateId);
+      const application = await this.applicationOf(s, rfq);
+      const source = sourceOf(template, application);
       lines.push({
         submissionId: s.id,
         insurerId: s.insurerId,
@@ -156,11 +161,14 @@ export class RfqPackageService {
           own !== null && own >= 1 && own === threshold
             ? 'INSURER_AGREEMENT'
             : 'OFFICE',
-        formSource: sourceOf(
-          template,
-          template === null ? await this.applicationOf(s, rfq) : null,
-        ),
+        formSource: source,
         formFilled: s.formFilledAt !== null,
+        sealedBoxes:
+          source === 'OFFICE_APPLICATION' && application !== null
+            ? this.carry.sealedLabels(application).length
+            : this.sealedKeys(s.formAnswers, fieldsOf(template), application)
+                .size,
+        mayOpenSealed: mayOpenTop(actor),
       });
     }
     return { customerId, lines };
@@ -175,18 +183,7 @@ export class RfqPackageService {
       submission.formTemplateId === null
         ? null
         : await this.rfqs.findPinnedFormTemplate(submission.formTemplateId);
-    const fields: PackageFormField[] =
-      template === null
-        ? [...OFFICE_OWN_FORM_FIELDS]
-        : template.fields.map((f) => ({
-            fieldKey: f.fieldKey,
-            labelAr: f.labelAr,
-            labelEn: f.labelEn,
-            dataType: f.dataType,
-            isRequired: f.isRequired,
-            options: f.options,
-            displayOrder: f.displayOrder,
-          }));
+    const fields = fieldsOf(template);
     const application = await this.applicationOf(submission, submission.rfq);
     return { submission, template, fields, application };
   }
@@ -236,25 +233,27 @@ export class RfqPackageService {
       identityFacts: await this.identityFacts(customer, fields, actor),
     });
     const answers = answersOf(submission.formAnswers);
-    const sealed = new Set<string>();
+    const sealed = withTop
+      ? new Set<string>()
+      : this.sealedKeys(submission.formAnswers, fields, application);
     // A box about his health typed straight into the company's form is kept as closed as on the application.
     const typed = sealedAnswersOf(submission.formAnswers);
     for (const field of fields.filter(isTopGrade)) {
-      const plain = answers[field.fieldKey];
-      const closed = typed[field.fieldKey];
-      if (plain === undefined && closed === undefined) continue;
-      if (!withTop) {
-        delete answers[field.fieldKey];
-        sealed.add(field.fieldKey);
-      } else if (closed !== undefined)
-        answers[field.fieldKey] = await this.encryption.decrypt('pii', closed, {
-          userId: actor.id,
-          entityType: 'RFQInsurer',
-          entityId: submission.id,
-          field: 'formAnswers',
-        });
+      if (!withTop) delete answers[field.fieldKey];
+      else if (typed[field.fieldKey] !== undefined)
+        answers[field.fieldKey] = await this.encryption.decrypt(
+          'pii',
+          typed[field.fieldKey],
+          {
+            userId: actor.id,
+            entityType: 'RFQInsurer',
+            entityId: submission.id,
+            field: 'formAnswers',
+          },
+        );
     }
-    const fromApplication = new Set<string>();
+    // What only the application says, whether the employee saved it since or not.
+    const fromApplication = new Map<string, string>();
     if (application !== null) {
       const said = await this.carry.forFields(
         application,
@@ -262,16 +261,34 @@ export class RfqPackageService {
         actor.id,
         withTop,
       );
-      for (const [key, value] of said.values) {
-        if (prefilled[key] !== undefined || answers[key] !== undefined)
-          continue;
-        prefilled[key] = value;
-        fromApplication.add(key);
+      for (const [key, value] of said) {
+        if (prefilled[key] !== undefined) continue;
+        fromApplication.set(key, value);
+        if (answers[key] === undefined) prefilled[key] = value;
       }
-      for (const key of said.sealed)
-        if (answers[key] === undefined) sealed.add(key);
     }
     return { prefilled, answers, sealed: [...sealed], fromApplication };
+  }
+
+  /** Which boxes are answered and closed, without opening any. */
+  private sealedKeys(
+    raw: unknown,
+    fields: readonly PackageFormField[],
+    application: WholeFilledForm | null,
+  ): Set<string> {
+    const plain = answersOf(raw);
+    const typed = sealedAnswersOf(raw);
+    return new Set([
+      ...fields
+        .filter(isTopGrade)
+        .map((f) => f.fieldKey)
+        .filter((key) => key in plain || key in typed),
+      ...(application === null
+        ? []
+        : this.carry
+            .sealedFields(application, fields)
+            .filter((key) => !(key in plain))),
+    ]);
   }
 
   /** What is closed is opened by its code and a written reason, or stays closed. */
@@ -439,9 +456,8 @@ export class RfqPackageService {
       sealedLabels: line.fields
         .filter((f) => sealed.includes(f.fieldKey))
         .map(labelOf),
-      applicationId: line.fields.some(
-        (f) =>
-          fromApplication.has(f.fieldKey) && answers[f.fieldKey] === undefined,
+      applicationId: [...fromApplication].some(
+        ([key, said]) => values[key] === said,
       )
         ? (line.application?.id ?? null)
         : null,
@@ -676,6 +692,23 @@ export class RfqPackageService {
     }));
   }
 }
+
+type PinnedTemplate = Awaited<
+  ReturnType<RfqRepository['findPinnedFormTemplate']>
+>;
+
+const fieldsOf = (template: PinnedTemplate): PackageFormField[] =>
+  template === null
+    ? [...OFFICE_OWN_FORM_FIELDS]
+    : template.fields.map((f) => ({
+        fieldKey: f.fieldKey,
+        labelAr: f.labelAr,
+        labelEn: f.labelEn,
+        dataType: f.dataType,
+        isRequired: f.isRequired,
+        options: f.options,
+        displayOrder: f.displayOrder,
+      }));
 
 const labelOf = (f: PackageFormField): string =>
   f.labelAr ?? f.labelEn ?? f.fieldKey;

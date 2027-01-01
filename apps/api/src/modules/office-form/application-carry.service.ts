@@ -77,37 +77,46 @@ export class ApplicationCarryService {
     );
   }
 
-  /** The boxes a company's form and the application both ask, and those it may have only with a reason. */
+  /** What the application says in the boxes a company's form asks too. What is closed is left out. */
   async forFields(
     form: WholeFilledForm,
     fields: readonly AskedField[],
     actorId: string,
     withTop: boolean,
-  ): Promise<{ values: Map<string, string>; sealed: Set<string> }> {
+  ): Promise<Map<string, string>> {
     const clear = await this.answers.clear(form, actorId, withTop);
-    const items = form.version.items.filter(
-      (i) => i.kind === 'FIELD' && !i.hidden && i.groupKey === null,
-    );
-    const answered = new Set(form.answers.map((a) => a.itemId));
     const values = new Map<string, string>();
-    const sealed = new Set<string>();
     for (const field of fields) {
-      const asked = this.sameQuestion(field, items).filter((i) =>
-        answered.has(i.id),
-      );
-      const said: string[] = [];
-      for (const item of asked) {
-        if (!withTop && item.grade && needsReasonToOpen(item.grade)) {
-          sealed.add(field.fieldKey);
-          break;
-        }
-        const value = inField(field, item, clear.get(item.id)?.get(0) ?? '');
-        if (value !== '') said.push(value);
-        if (value !== '' && !SAID_TOGETHER.has(field.fieldKey)) break;
-      }
-      if (said.length > 0) values.set(field.fieldKey, said.join('، '));
+      const said = this.answered(form, field)
+        .filter((i) => withTop || !isClosed(i))
+        .map((i) => inField(field, i, clear.get(i.id)?.get(0) ?? ''))
+        .filter((value) => value !== '');
+      if (said.length > 0)
+        values.set(
+          field.fieldKey,
+          (SAID_TOGETHER.has(field.fieldKey) ? said : said.slice(0, 1)).join(
+            '، ',
+          ),
+        );
     }
-    return { values, sealed };
+    return values;
+  }
+
+  /** The boxes it answers and may not show without a reason. Nothing is opened to know it. */
+  sealedFields(form: WholeFilledForm, fields: readonly AskedField[]): string[] {
+    return fields
+      .filter((f) => this.answered(form, f).some(isClosed))
+      .map((f) => f.fieldKey);
+  }
+
+  private answered(form: WholeFilledForm, field: AskedField): OfficeFormItem[] {
+    const held = new Set(form.answers.map((a) => a.itemId));
+    return this.sameQuestion(
+      field,
+      form.version.items.filter(
+        (i) => i.kind === 'FIELD' && !i.hidden && i.groupKey === null,
+      ),
+    ).filter((i) => held.has(i.id));
   }
 
   /** The same words, or the same meaning; never a likeness. */
@@ -261,6 +270,9 @@ export class ApplicationCarryService {
     return category === 'LIFE' ? 'life' : null;
   }
 }
+
+const isClosed = (item: OfficeFormItem): boolean =>
+  item.grade !== null && needsReasonToOpen(item.grade);
 
 /** An answer of one paper as another paper's box takes it, or nothing when it has no place for it. */
 function inField(

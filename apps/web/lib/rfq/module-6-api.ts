@@ -17,7 +17,12 @@ import {
  * Module 5 met this twice: a payload written before a field existed is `undefined`, not `null`.
  */
 
-export type RfqFormSource = 'INSURER_WORD_FILE' | 'INSURER_FORM' | 'OFFICE_FORM';
+export type RfqFormSource =
+  | 'INSURER_WORD_FILE'
+  | 'INSURER_FORM'
+  /** The office's own application, whole, to a company that has no form. */
+  | 'OFFICE_APPLICATION'
+  | 'OFFICE_FORM';
 
 export interface SendReadinessLine {
   submissionId: string;
@@ -35,6 +40,9 @@ export interface SendReadinessLine {
   thresholdSource: 'INSURER_AGREEMENT' | 'OFFICE';
   formSource: RfqFormSource;
   formFilled: boolean;
+  /** Answers of the top grade the package leaves out. */
+  sealedBoxes?: number;
+  mayOpenSealed?: boolean;
 }
 
 export interface SendReadiness {
@@ -63,6 +71,14 @@ export interface RfqLineForm {
   fields: PackageFormField[];
   prefilled: Record<string, string>;
   answers: Record<string, string>;
+  /** Answered and closed: shown as written, kept when it is not written anew. */
+  sealed?: string[];
+  application?: {
+    id: string;
+    number: string;
+    state: string;
+    date: string;
+  } | null;
   locked: boolean;
 }
 
@@ -82,6 +98,18 @@ export function saveRfqLineForm(
 export function downloadRfqPackage(submissionId: string): Promise<Blob> {
   return apiFetchBlob(
     `/rfq-insurers/${encodeURIComponent(submissionId)}/package`,
+  );
+}
+
+/** With the answers of the top grade: its code and a written reason, recorded before the file leaves. */
+export function downloadWholeRfqPackage(
+  submissionId: string,
+  reason: string,
+): Promise<Blob> {
+  return apiPost(
+    `/rfq-insurers/${encodeURIComponent(submissionId)}/package`,
+    { reason },
+    { answer: 'file' },
   );
 }
 
@@ -106,7 +134,9 @@ export interface DataTransferRow {
     consentTextVersion: string;
     grantedAt: string | null;
   };
-  rfq: { id: string; requestNumber: string };
+  /** One of the two, or both: a request for quotes, and an application that went with it or by itself. */
+  rfq: { id: string; requestNumber: string } | null;
+  application?: { id: string; serialYear: number; serialNumber: number } | null;
 }
 
 export function listDataTransfers(): Promise<DataTransferRow[]> {

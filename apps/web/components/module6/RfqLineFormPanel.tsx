@@ -1,7 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useAuth } from '../../lib/auth/auth-context';
+import { hasPermission } from '../../lib/auth/permissions';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { formatDate } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
   getRfqLineForm,
@@ -41,6 +45,7 @@ export function RfqLineFormPanel({
   onSaved: () => void;
 }) {
   const { t, language } = useLanguage();
+  const { user } = useAuth();
   const [form, setForm] = useState<RfqLineForm | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -75,8 +80,16 @@ export function RfqLineFormPanel({
     setError(null);
     setSaved(false);
     try {
-      const view = await saveRfqLineForm(submissionId, values);
+      // A closed box left empty was not answered anew: what it holds stays.
+      const closed = new Set(form?.sealed ?? []);
+      const view = await saveRfqLineForm(
+        submissionId,
+        Object.fromEntries(
+          Object.entries(values).filter(([k, v]) => v !== '' || !closed.has(k)),
+        ),
+      );
       setForm(view);
+      setValues({ ...(view.prefilled ?? {}), ...(view.answers ?? {}) });
       setSaved(true);
       onSaved();
     } catch (err) {
@@ -97,6 +110,9 @@ export function RfqLineFormPanel({
 
   function control(field: PackageFormField, locked: boolean) {
     const value = values[field.fieldKey] ?? '';
+    const hint = form?.sealed?.includes(field.fieldKey)
+      ? t(locked ? 'm6SealedHere' : 'm6SealedHereKept')
+      : undefined;
     const set = (next: string) =>
       setValues((prev) => ({ ...prev, [field.fieldKey]: next }));
     if (field.dataType === 'DATE') {
@@ -108,11 +124,12 @@ export function RfqLineFormPanel({
           onChange={set}
           disabled={locked}
           testId={`rfq-form-field-${field.fieldKey}`}
+          hint={hint}
         />
       );
     }
     return (
-      <Field key={field.fieldKey} label={label(field)}>
+      <Field key={field.fieldKey} label={label(field)} hint={hint}>
         {(props) =>
           field.dataType === 'ENUM' || field.dataType === 'BOOLEAN' ? (
             <Select
@@ -176,7 +193,7 @@ export function RfqLineFormPanel({
       onClose={onClose}
       testId="rfq-form-panel"
       footer={
-        form && !form.locked ? (
+        form && !form.locked && form.source !== 'OFFICE_APPLICATION' ? (
           <Button
             variant="primary"
             loading={busy}
@@ -192,9 +209,35 @@ export function RfqLineFormPanel({
       {form === null && !error ? <Spinner label={t('commonLoading')} /> : null}
       {form ? (
         <div style={m6StackStyle}>
-          <p style={m6QuietStyle}>
-            {t(form.locked ? 'm6FormLocked' : 'm6FormPrefilledHint')}
-          </p>
+          {form.source === 'OFFICE_APPLICATION' ? null : (
+            <p style={m6QuietStyle}>
+              {t(form.locked ? 'm6FormLocked' : 'm6FormPrefilledHint')}
+            </p>
+          )}
+          {form.application ? (
+            <div style={m6StackStyle} data-testid="rfq-form-application">
+              <p>
+                {t(
+                  form.source === 'OFFICE_APPLICATION'
+                    ? form.locked
+                      ? 'm6ApplicationWent'
+                      : 'm6ApplicationGoes'
+                    : form.source === 'OFFICE_FORM' && form.application.state === 'DRAFT'
+                      ? 'm6ApplicationIsDraft'
+                      : 'm6ApplicationFills',
+                  {
+                    الرقم: form.application.number,
+                    التاريخ: formatDate(form.application.date, language),
+                  },
+                )}
+              </p>
+              {hasPermission(user, 'office-application.read') ? (
+                <Link href={`/insurance-applications/forms/${form.application.id}`}>
+                  {t('m6ApplicationOpen')}
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
           {form.templateVersion !== null ? (
             <p style={m6QuietStyle} data-testid="rfq-form-version">
               {t('m6FormVersion', { الإصدار: form.templateVersion })}
