@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { CountryRepository } from '../../repositories/country.repository';
 import { DocumentRepository } from '../../repositories/document.repository';
 import { FilledFormRepository } from '../../repositories/filled-form.repository';
+import { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
 import { OfficeFormRepository } from '../../repositories/office-form.repository';
 import { RfqRepository } from '../../repositories/rfq.repository';
 import { AuthModule } from '../auth/auth.module';
@@ -37,6 +38,7 @@ import { OfficeFormManageService } from './office-form-manage.service';
     FilledFormRepository,
     DocumentRepository,
     CountryRepository,
+    InsuranceLineRepository,
     // Prisma-only: the one reading of «did he agree that his data be given to this company».
     RfqRepository,
   ],

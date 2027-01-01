@@ -31,6 +31,10 @@ const MAY_NAME_IT = [
   'repositories/customer-copy.repository.ts',
   // Module 11: a replaced report is deleted seven days after another replaced it.
   'modules/record-life/record-deletion.service.ts',
+  // Closing stage 1: the names of its fields beside their grade, never a value.
+  'modules/field-grade/system-field-grades.ts',
+  // Closing stage 1: the name of the permission that opens what is graded highest in an application.
+  'modules/office-form/filled-answers.service.ts',
   // The permission's name and the encrypted column's name, never a value.
   'modules/rbac/new-permission-mark.config.ts',
   'modules/security/encrypted-fields.ts',

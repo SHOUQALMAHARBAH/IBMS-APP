@@ -52,6 +52,9 @@ describe('every file that leaves the system says its grade', () => {
       'modules/customer/import/import-workbook.writer.ts',
       'modules/insurer/word-form/word-form-writer.ts',
       'modules/insurer/word-form/word-paper-writer.ts',
+      // A Word copy of a form: it is for the office to change, so it carries no line of ours.
+      'modules/office-form/built-form-docx.ts',
+      'modules/office-form/form-paper.service.ts',
       'modules/office-export/office-export-writer.ts',
       'modules/office-export/office-export.service.ts',
     ]);

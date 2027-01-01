@@ -62,6 +62,8 @@ export const COPIED_AREAS = {
     'AccessRecertificationItem',
     'AccessDeprovisioningChecklist',
     'SalesTarget',
+    'AccessRequest',
+    'TemporaryPermission',
   ],
   LICENCES: [
     'BrokerLicense',
@@ -147,6 +149,13 @@ export const COPIED_AREAS = {
     'InsuranceApplication',
     'InsuranceApplicationResponse',
     'InsuranceApplicationCorrection',
+    // CLOSING STAGE 1 — the office's own forms, and every one filled.
+    'OfficeForm',
+    'OfficeFormVersion',
+    'OfficeFormItem',
+    'OfficeFormUse',
+    'FilledForm',
+    'FilledFormAnswer',
   ],
   POLICIES: [
     'Policy',
@@ -289,6 +298,11 @@ export const COPIED_AREAS = {
     'CrossBorderTransferRecord',
     'Vendor',
     'DataProcessingAgreement',
+    'VendorReview',
+    'VendorSubProcessor',
+    'PrivacyRound',
+    'PrivacySample',
+    'PrivacySampleItem',
   ],
   RETENTION: [
     'RetentionScheduleItem',

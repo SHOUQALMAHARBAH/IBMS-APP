@@ -8,6 +8,7 @@ import type { ApplicationKind, Customer, OfficeFormItem } from '@ibms/db';
 import { DECLARATION_REASON_MIN_LENGTH } from '../../common/declaration-reason';
 import { refusal } from '../../common/domain-refusal-codes';
 import { pageWindow } from '../../common/pagination';
+import { assertWithinRoleScope } from '../../common/role-scope';
 import {
   canReadAllCustomerFileOwners,
   canReadAllCustomerOwners,
@@ -23,6 +24,7 @@ import {
   insurerNamePair,
   insurerPrintedName,
 } from '../../repositories/insurer-identity';
+import { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
 import { OfficeFormRepository } from '../../repositories/office-form.repository';
 import { RfqRepository } from '../../repositories/rfq.repository';
 import { UserRepository } from '../../repositories/user.repository';
@@ -95,6 +97,7 @@ export class FilledFormService {
   constructor(
     private readonly rows: FilledFormRepository,
     private readonly officeForms: OfficeFormRepository,
+    private readonly lines: InsuranceLineRepository,
     private readonly manage: OfficeFormManageService,
     private readonly facts: FormFactsService,
     private readonly answers: FilledAnswersService,
@@ -342,6 +345,7 @@ export class FilledFormService {
       insuranceLineId: about.insuranceLineId,
       officeInsuranceLineId: about.officeInsuranceLineId,
     };
+    await this.assertLineInScope(line, actor);
     const offered = (await this.choices())
       .find(
         (l) =>
@@ -430,6 +434,28 @@ export class FilledFormService {
   }
 
   /** The customer and the insurance follow from the policy. */
+  /** Whoever works on some kinds of insurance only makes an application for those. */
+  private async assertLineInScope(
+    line: {
+      insuranceLineId: string | null;
+      officeInsuranceLineId: string | null;
+    },
+    actor: AuthenticatedUser,
+  ): Promise<void> {
+    const lineId = line.insuranceLineId ?? line.officeInsuranceLineId;
+    if (lineId === null) return;
+    const category = await this.lines.findCategory(
+      line.insuranceLineId,
+      line.officeInsuranceLineId,
+    );
+    if (category)
+      assertWithinRoleScope(
+        actor,
+        { category, lineId },
+        'make an application for this line',
+      );
+  }
+
   private async about(dto: CreateApplicationDto) {
     const { renewal, policyId, policy } = await this.policyOf(dto);
     const opportunityId = dto.opportunityId ?? renewal?.opportunity?.id ?? null;

@@ -34,6 +34,11 @@ const TERMS = [
 
 /** Who reads the terms, and what for. Nobody here computes a date or an amount. */
 const DECLARED_READERS: Record<string, string> = {
+  // CLOSING STAGE 1 — «الأدوات»: the names of the columns, in Arabic and with their grade. No row is read.
+  'modules/field-grade/record-words.ts':
+    'the Arabic name of each column, never a value',
+  'modules/field-grade/system-field-grades.ts':
+    'the grade of each column, never a value',
   'repositories/insurer-agreement.repository.ts':
     'the type of the terms a version carries; writes them, reads them back whole',
   'modules/insurer/insurer-agreement.config.ts':
