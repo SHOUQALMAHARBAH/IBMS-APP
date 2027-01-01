@@ -265,6 +265,38 @@ describe('what was received and stands', () => {
     ]);
   });
 
+  it('a line made smaller keeps its own place: a payment in part still reaches it first', () => {
+    const a = line('a', '100.000', null, 1);
+    const b = line('b', '100.000', null, 2);
+    const back = line('r', '-40.000', 'a', 3);
+    expect(
+      said({
+        lines: [a, b, back],
+        settlements: [settlement([a, b, back], [['69.600', '2026-03-01']])],
+        before: null,
+      }),
+    ).toEqual(['a 60.000 2026-03-01']);
+  });
+
+  it('a credit for a line the insurer has not paid yet is no money for another, until it pays it', () => {
+    const a = line('a', '100.000', null, 1);
+    const back = line('r', '-40.000', 'a', 2);
+    const b = line('b', '100.000', null, 3);
+    const of = (receipts: [string, string][]) =>
+      receivedThatStands({
+        lines: [a, back, b],
+        settlements: [
+          { ...settlement([a], receipts), id: 's1' },
+          settlement([back, b], [['69.600', '2026-03-01']]),
+        ],
+        before: null,
+      });
+    const all = (facts: ReturnType<typeof of>) =>
+      sumMoney(facts.pieces.map((p) => p.amount)).toFixed(3);
+    expect(all(of([]))).toBe('60.000');
+    expect(all(of([['116.000', '2026-04-01']]))).toBe('160.000');
+  });
+
   it('and where nothing is left for the insurer to pay, on the day it was prepared', () => {
     const back = line('r', '-40.000', 'a', 2);
     const b = line('b', '40.000', null, 3);

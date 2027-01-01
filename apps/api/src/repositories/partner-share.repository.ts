@@ -533,7 +533,9 @@ export class PartnerShareRepository {
         SELECT "id" FROM "PartnerBroker" WHERE "id" = ${partnerId} FOR UPDATE`;
       if (held.length === 0) return { outcome: 'unknown' as const };
       const book = givenBack ? ('RECEIPT' as const) : ('PAYMENT' as const);
-      if (input.reference !== null && input.means !== 'cheque') {
+      // A cheque the office writes is tied to its own paper once; one he gives back is not.
+      const tied = !givenBack && input.means === 'cheque';
+      if (input.reference !== null && !tied) {
         // One transfer is one paper: a second press, or a second person, would pay him twice.
         const same = await tx.voucher.findFirst({
           where: {
@@ -542,7 +544,7 @@ export class PartnerShareRepository {
             book,
             purpose: 'PARTNER_SHARE',
             reference: input.reference,
-            means: { not: 'cheque' },
+            ...(givenBack ? {} : { means: { not: 'cheque' } }),
             cancelledOn: null,
           },
           select: { id: true },

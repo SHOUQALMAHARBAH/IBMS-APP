@@ -1433,7 +1433,6 @@ export class BrokerRelationsService {
     );
   }
 
-  /** The nightly deletion took the paper between the check and the write. */
   private splitIsFixed(): ConflictException {
     return new ConflictException(
       refusal(
@@ -1443,6 +1442,7 @@ export class BrokerRelationsService {
     );
   }
 
+  /** The nightly deletion took the paper between the check and the write. */
   private paperGone(err: unknown): never {
     if (err instanceof PaperGoneError) throw this.papersNotFree();
     if (err instanceof AnotherPartnerError) throw this.splitIsFixed();

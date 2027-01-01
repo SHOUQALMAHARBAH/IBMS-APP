@@ -1055,7 +1055,13 @@ describe('he is paid on a numbered paper, out of the office’s own money', () =
     expect(await o.refused(422, back, payment('10.001'), payer)).toBe(
       'PARTNER_SHARE_MORE_THAN_OWED',
     );
-    const body = payment('10.000');
+    // His cheque is tied to no paper of ours, so its number is what tells it from itself.
+    const cheque = payment('4.000', { means: 'cheque' });
+    await o.done(back, cheque, payer);
+    expect(await o.refused(409, back, cheque, payer)).toBe(
+      'PARTNER_REFERENCE_ALREADY_RECORDED',
+    );
+    const body = payment('6.000');
     const made = await o.done<{ voucherId: string }>(back, body, payer);
     expect(
       await rawPrisma.voucher.findUniqueOrThrow({
@@ -1072,7 +1078,7 @@ describe('he is paid on a numbered paper, out of the office’s own money', () =
       toGiveBack: '0.000',
     });
     await o.cancelPaper(body.reference);
-    expect((await statementOf(s.partnerId)).totals.toGiveBack).toBe('10.000');
+    expect((await statementOf(s.partnerId)).totals.toGiveBack).toBe('6.000');
   });
 
   it('the invoice he issued the office is kept with the payment, once, with its file', async () => {

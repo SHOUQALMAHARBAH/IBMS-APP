@@ -109,7 +109,14 @@ function cameOf(s: ShareSettlement): Map<string, Came> {
     };
     if (of) asked.delete(of.id);
     if (isLess(rest)) credits.push(rest);
-    else asked.set(of!.id, { ...of!, ...rest, id: of!.id });
+    // Its own day and number stay: they say which line the money reaches first.
+    else {
+      asked.set(of!.id, {
+        ...of!,
+        amount: rest.amount,
+        taxAmount: rest.taxAmount,
+      });
+    }
   }
 
   const credited = sumMoney(credits.map((l) => grossOf(l).neg()));
@@ -245,10 +252,17 @@ export function receivedThatStands(facts: {
       (a, b) =>
         b.occurredOn.getTime() - a.occurredOn.getTime() || b.number - a.number,
     );
+  const familyOf = (root: ShareLine) =>
+    facts.lines.filter((l) => l.id === root.id || l.originalId === root.id);
+  // Taken off another line of the policy before the insurer paid what it corrects: that much never came yet.
   for (const root of roots) {
-    const family = facts.lines.filter(
-      (l) => l.id === root.id || l.originalId === root.id,
+    moreCameBack = addMoney(
+      moreCameBack,
+      notBelowZero(netOf(familyOf(root)).neg()),
     );
+  }
+  for (const root of roots) {
+    const family = familyOf(root);
     const due = dueOf(family);
     const received = netOf(family);
     const lessDue = smaller(moreDueBack, notBelowZero(due));
