@@ -223,6 +223,12 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   commission_rate_missing: 'm9cHomeRateAct',
   partner_share_owed: 'm13sHomeAct',
   partner_share_owed_life: 'm13sHomeAct',
+  privacy_round_due: 'c1rActRound',
+  privacy_sample_to_check: 'c1rActSample',
+  access_review_to_close: 'c1rActReview',
+  access_request_waiting: 'c1rActRequest',
+  staff_access_to_set: 'c1rActStaff',
+  temporary_permission_received: 'c1rActTemporary',
 };
 
 const FIGURE_LABEL: Record<HomeFigureKind, TranslationKey> = {

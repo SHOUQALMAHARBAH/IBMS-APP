@@ -39,6 +39,8 @@ export interface RecertificationItemView {
   subjectFullName: string;
   subjectEmail: string;
   subjectRoles: string[];
+  /** The same roles as the office calls them. */
+  subjectRoleNames: { name: string; nameAr: string; nameEn: string }[];
   /** Permission codes he holds for a time, beside what his roles give him. */
   subjectTemporaryCodes: string[];
   /**
@@ -466,6 +468,7 @@ export class AccessRecertificationService {
 
     return items.map((item) => {
       const subject = subjectById.get(item.subjectUserId);
+      const roles = rolesBySubject.get(item.subjectUserId) ?? [];
       return {
         id: item.id,
         cycleId: item.cycleId,
@@ -474,7 +477,8 @@ export class AccessRecertificationService {
         subjectFullName:
           displayNames.get(item.subjectUserId) ?? '(deleted user)',
         subjectEmail: subject?.email ?? '',
-        subjectRoles: rolesBySubject.get(item.subjectUserId) ?? [],
+        subjectRoles: roles.map((role) => role.name),
+        subjectRoleNames: roles,
         subjectTemporaryCodes: temporary
           .filter((t) => t.userId === item.subjectUserId)
           .map((t) => t.permission.code),

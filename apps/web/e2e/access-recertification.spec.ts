@@ -385,7 +385,7 @@ test("lets a reviewer confirm an item, which then shows as decided", async ({
   ).toHaveCount(0);
   // The row must survive the update without crashing — its enriched fields
   // (only present in the original GET response) should still render.
-  await expect(page.getByText("SALES RELATIONSHIP OFFICER")).toBeVisible();
+  await expect(page.getByText("Sales / Relationship Officer")).toBeVisible();
 });
 
 /*

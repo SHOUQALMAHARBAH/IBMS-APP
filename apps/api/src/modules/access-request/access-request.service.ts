@@ -76,19 +76,22 @@ export class AccessRequestService {
   async choices(actor: AuthenticatedUser) {
     const { employeeId, department } = await this.grants.departmentOf(actor.id);
     const [employees, roles, codes, lastDay] = await Promise.all([
-      department ? this.grants.employeesOf(department.id, employeeId) : [],
+      department
+        ? this.grants.employeesOf(department.id, employeeId)
+        : undefined,
       this.grants.activeRoles(),
       this.grants.officePermissions(),
       this.temporary.lastDayAllowed(),
     ]);
     return {
       department: department?.nameAr ?? department?.name ?? null,
-      employees: employees.map((e) => ({
-        id: e.id,
-        name: e.fullName,
-        position: e.position,
-        hasAccount: e.user?.isActive === true,
-      })),
+      employees:
+        employees?.map((e) => ({
+          id: e.id,
+          name: e.fullName,
+          position: e.position,
+          hasAccount: e.user?.isActive === true,
+        })) ?? [],
       roles,
       codes: codes.map((c) => c.code),
       lastDay,

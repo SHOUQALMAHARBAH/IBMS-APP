@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useLanguage } from '../../lib/i18n/language-context';
 import Link from 'next/link';
 import { useAuth } from '../../lib/auth/auth-context';
-import { formatNumber } from '../../lib/i18n/format';
+import { permissionDisplayName } from '../../lib/admin/permission-names';
+import { formatNumber, formatWholeDay } from '../../lib/i18n/format';
 import {
   NOTIFICATION_LABEL_KEY,
   acknowledgeLegalValueChanges,
@@ -114,8 +115,9 @@ const countStyle: CSSProperties = {
 /** OWNER DECISION 131's sentence, beneath its row. Secondary ink and a smaller size: it is the
  *  detail under a heading, not a second heading. */
 const noticeStyle: CSSProperties = {
-  margin: 0,
-  padding: '0 var(--space-2) var(--space-2)',
+  // The space below is a margin: as a padding it showed the top of the line that is cut.
+  margin: '0 0 var(--space-2)',
+  padding: '0 var(--space-2)',
   color: 'var(--ink-secondary)',
   fontSize: 'var(--text-sm)',
   lineHeight: 1.5,
@@ -340,7 +342,7 @@ export function NotificationBell() {
       </button>
 
       {open ? (
-        <div style={panelStyle} role="group" aria-label={t('notifPanelAria')}>
+        <div data-bell-panel style={panelStyle} role="group" aria-label={t('notifPanelAria')}>
           {items.length > 0 ? (
             /* One kind may come more than once — unsaved papers are one item for each form (241/5) —
                so the address is part of what tells two rows apart. */
@@ -411,6 +413,18 @@ export function NotificationBell() {
                     sentence={legalValueSentence(notice, t, language)}
                     href={legalValueNoticeHref(user)}
                     testId={`notif-legal-value-${notice.code}`}
+                    onNavigate={closePanel}
+                  />
+                ))}
+                {item.temporaryPermissions?.map((given) => (
+                  <BellNotice
+                    key={`${given.code}-${given.untilDay}`}
+                    sentence={t('c1rNotifTemporaryOne', {
+                      الصلاحية: permissionDisplayName(given.code, language),
+                      التاريخ: formatWholeDay(given.untilDay, language),
+                    })}
+                    href={null}
+                    testId={`notif-temporary-${given.code}`}
                     onNavigate={closePanel}
                   />
                 ))}

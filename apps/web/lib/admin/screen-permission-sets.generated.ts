@@ -37,6 +37,15 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'access-recertification.cycle.start',
       'access-recertification.review',
+      'privacy-round.record',
+    ],
+  },
+  '/access-requests': {
+    labelKey: 'c1rNavAccess',
+    codes: [
+      'access.request',
+      'access.temporary.grant',
+      'user.manage',
     ],
   },
   '/aml-program': {
@@ -375,6 +384,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/employees': {
     labelKey: 'navEmployees',
     codes: [
+      'access.request',
       'branch.read',
       'department.read',
       'employee.create',
@@ -682,6 +692,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'privacy-notice.notify',
       'privacy-notice.publish',
       'privacy-notice.read',
+    ],
+  },
+  '/privacy-rounds': {
+    labelKey: 'c1rNavRounds',
+    codes: [
+      'privacy-round.record',
     ],
   },
   '/profitability-analysis': {

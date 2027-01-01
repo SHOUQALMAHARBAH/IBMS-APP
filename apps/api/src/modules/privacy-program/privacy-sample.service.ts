@@ -63,7 +63,6 @@ export type SampledThing =
       channel: RfqSendChannel;
       insurerName: string;
       customerName: string;
-      dataCategories: string[];
       by: string | null;
       day: string;
     }
@@ -333,7 +332,6 @@ function aboutShare(
       channel: transfer.channel,
       insurerName: insurer.legalNameAr ?? insurer.legalName,
       customerName: transfer.customer.legalName,
-      dataCategories: transfer.dataCategories,
       by: names.get(transfer.sentByUserId) ?? null,
       day: isoDay(todayInJordan(transfer.sentAt)),
     };

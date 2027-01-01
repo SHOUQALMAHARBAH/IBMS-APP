@@ -890,6 +890,12 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         labelKey: 'navDpoWorkspace',
         permissions: ['dpo-workspace.view'],
       },
+      {
+        href: '/privacy-rounds',
+        icon: 'round-check',
+        labelKey: 'c1rNavRounds',
+        permissions: ['privacy-round.record'],
+      },
     ],
   },
   {
@@ -1247,6 +1253,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         permissions: [
           'access-recertification.review',
           'access-recertification.cycle.start',
+          'privacy-round.record',
         ],
       },
       {
@@ -1381,6 +1388,17 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         icon: 'at',
         labelKey: 'navEmailIntegration',
         permissions: ['email.integration.read'],
+      },
+      {
+        href: '/access-requests',
+        icon: 'person-key',
+        labelKey: 'c1rNavAccess',
+        permissions: [
+          'access.request',
+          'access.temporary.grant',
+          'user.manage',
+        ],
+        organizationTypes: ['BROKERAGE_OFFICE'],
       },
       // `role.read`, not a write code: a caller who may look at the office's
       // roles but not change them gets the screen read-only rather than no link

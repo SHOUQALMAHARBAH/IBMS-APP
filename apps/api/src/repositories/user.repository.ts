@@ -294,17 +294,25 @@ export class UserRepository {
    * in ONE query. `AccessRecertificationService.listItemsForReviewer` fired
    * one `getRoleNames` per item — for a large cycle that fanned out to N
    * concurrent queries and could exhaust the connection pool. */
-  async getRoleNamesByIds(userIds: string[]): Promise<Map<string, string[]>> {
-    const byUser = new Map<string, string[]>();
+  async getRoleNamesByIds(
+    userIds: string[],
+  ): Promise<Map<string, { name: string; nameAr: string; nameEn: string }[]>> {
+    const byUser = new Map<
+      string,
+      { name: string; nameAr: string; nameEn: string }[]
+    >();
     if (userIds.length === 0) return byUser;
     const assignments = await this.prisma.client.userRoleAssignment.findMany({
       where: { userId: { in: userIds }, revokedAt: null },
-      select: { userId: true, role: { select: { name: true } } },
+      select: {
+        userId: true,
+        role: { select: { name: true, nameAr: true, nameEn: true } },
+      },
     });
     for (const assignment of assignments) {
       const list = byUser.get(assignment.userId);
-      if (list) list.push(assignment.role.name);
-      else byUser.set(assignment.userId, [assignment.role.name]);
+      if (list) list.push(assignment.role);
+      else byUser.set(assignment.userId, [assignment.role]);
     }
     return byUser;
   }

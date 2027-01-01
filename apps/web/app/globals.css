@@ -1996,3 +1996,16 @@ body:has(form[data-saves-with-paper='true']) {
     unicode-bidi: isolate;
   }
 }
+
+/* On a phone the bell stands near the edge its panel opens towards, so the panel takes the window's width. */
+@media (max-width: 720px) {
+  [data-bell-panel] {
+    position: fixed !important;
+    top: auto !important;
+    inset-inline: var(--space-4) !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+}

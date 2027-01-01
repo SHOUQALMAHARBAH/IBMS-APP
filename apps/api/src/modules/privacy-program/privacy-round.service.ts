@@ -29,6 +29,8 @@ interface Named {
   nameAr: string | null;
 }
 
+type Place = Named & { createdAt?: Date };
+
 export interface RoundPlaceView {
   /** The branch or the department; null when the office does it once. */
   id: string | null;
@@ -94,7 +96,7 @@ export class PrivacyRoundService {
     const names = await this.users.displayNamesForUserIds(
       lasts.map((l) => l.recordedByUserId),
     );
-    const open = {
+    const open: Record<RoundUnit, Place[]> = {
       BRANCH: branches.filter((b) => b.deactivatedAt === null),
       DEPARTMENT: departments.filter((d) => d.deactivatedAt === null),
       OFFICE: [],
@@ -105,7 +107,7 @@ export class PrivacyRoundService {
         const next = await this.sla.officeDuration(workflow);
         const asked = since.get(workflow) ?? new Date();
         const ofKind = lasts.filter((l) => l.kind === kind);
-        const places: (Named & { createdAt?: Date })[] | [null] =
+        const places: (Place | null)[] =
           open[unit].length > 0 ? open[unit] : [null];
         const views = places.map((place): RoundPlaceView => {
           const last = ofKind
@@ -220,26 +222,36 @@ export class PrivacyRoundService {
       );
     }
     const unit = PRIVACY_ROUNDS.find((r) => r.kind === dto.kind)!.unit;
+    const departmentId =
+      unit === 'DEPARTMENT'
+        ? chosen(await this.program.departments(), dto.departmentId)
+        : null;
+    if (departmentId === undefined) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'PRIVACY_ROUND_NEEDS_A_DEPARTMENT',
+          'Choose the department whose records were reviewed.',
+        ),
+      );
+    }
+    // The branch's id, so that a branch renamed later keeps its rounds.
+    const place =
+      unit === 'BRANCH'
+        ? chosen(await this.program.branches(), dto.branchId)
+        : null;
+    if (place === undefined) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'PRIVACY_ROUND_NEEDS_A_BRANCH',
+          'Choose the branch that was inspected.',
+        ),
+      );
+    }
     const row = await this.program.recordRound({
       kind: dto.kind,
       doneOn,
-      departmentId:
-        unit === 'DEPARTMENT'
-          ? this.chosen(
-              await this.program.departments(),
-              dto.departmentId,
-              'PRIVACY_ROUND_NEEDS_A_DEPARTMENT',
-            )
-          : null,
-      // The branch's id, so that a branch renamed later keeps its rounds.
-      place:
-        unit === 'BRANCH'
-          ? this.chosen(
-              await this.program.branches(),
-              dto.branchId,
-              'PRIVACY_ROUND_NEEDS_A_BRANCH',
-            )
-          : null,
+      departmentId,
+      place,
       result: dto.result,
       findings: dto.findings ?? null,
       actionTaken: dto.actionTaken ?? null,
@@ -254,22 +266,19 @@ export class PrivacyRoundService {
     });
     return row;
   }
+}
 
-  /** An office with no branches, or no departments, does the round once for the whole office. */
-  private chosen(
-    all: { id: string; deactivatedAt: Date | null }[],
-    id: string | undefined,
-    code: 'PRIVACY_ROUND_NEEDS_A_BRANCH' | 'PRIVACY_ROUND_NEEDS_A_DEPARTMENT',
-  ): string | null {
-    const open = all.filter((one) => one.deactivatedAt === null);
-    if (open.length === 0) return null;
-    if (id === undefined || !open.some((one) => one.id === id)) {
-      throw new UnprocessableEntityException(
-        refusal(code, 'Choose the place this round was done in.'),
-      );
-    }
-    return id;
-  }
+/**
+ * The place that was chosen, or `undefined` when none was. An office with no branches, or no departments,
+ * does the round once for the whole office: `null`.
+ */
+function chosen(
+  all: { id: string; deactivatedAt: Date | null }[],
+  id: string | undefined,
+): string | null | undefined {
+  const open = all.filter((one) => one.deactivatedAt === null);
+  if (open.length === 0) return null;
+  return open.find((one) => one.id === id)?.id;
 }
 
 /** How many places wait for a round that is late or due today. */

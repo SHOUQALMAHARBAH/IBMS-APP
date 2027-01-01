@@ -29,8 +29,6 @@ const TRANSFER = {
   channel: true,
   sentAt: true,
   sentByUserId: true,
-  purpose: true,
-  dataCategories: true,
   insurer: { select: INSURER_IDENTITY_SELECT },
   customer: { select: { id: true, legalName: true } },
 } satisfies Prisma.DataTransferRecordSelect;

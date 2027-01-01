@@ -86,6 +86,9 @@ const ask = (body: object, who = manager) =>
     reason: WHY,
     ...body,
   });
+/** Asks, and answers the request's id. */
+const asked = async (body: object): Promise<string> =>
+  ((await ask(body).expect(201)).body as { id: string }).id;
 const running = async () =>
   (await o.read<Temporary>('/temporary-permissions', giver)).running;
 const codesOf = async (who: Actor) =>
@@ -390,8 +393,7 @@ describe('a request for access', () => {
   });
 
   it('waits on the bell, is granted by one of two at once, and the role counts at once', async () => {
-    const { body } = await ask({ roleIds: [readers] }).expect(201);
-    const { id } = body as { id: string };
+    const id = await asked({ roleIds: [readers] });
     expect(codeOf(await ask({ roleIds: [readers] }).expect(409))).toBe(
       'ACCESS_REQUEST_ALREADY_WAITS',
     );
@@ -419,13 +421,11 @@ describe('a request for access', () => {
   });
 
   it('gives permissions until the day that was asked', async () => {
-    const { body } = await ask({
+    const id = await asked({
       permissionCodes: ['policy.read'],
       untilDay: jordanDay(2),
-    }).expect(201);
-    await o
-      .post(`/access-requests/${(body as { id: string }).id}/grant`, admin)
-      .expect(200);
+    });
+    await o.post(`/access-requests/${id}/grant`, admin).expect(200);
     expect(await codesOf(clerk)).toContain('policy.read');
     expect(
       (await running()).find((r) => r.code === 'policy.read'),
@@ -433,11 +433,10 @@ describe('a request for access', () => {
   });
 
   it('is refused with a reason, and its sender sees his own and its answer', async () => {
-    const { body } = await ask({
+    const id = await asked({
       permissionCodes: ['insurer.read'],
       untilDay: jordanDay(1),
-    }).expect(201);
-    const { id } = body as { id: string };
+    });
     await o.post(`/access-requests/${id}/refuse`, admin).expect(400);
     await o
       .post(`/access-requests/${id}/refuse`, admin, {
@@ -453,11 +452,10 @@ describe('a request for access', () => {
   });
 
   it('is not answered by whoever asked, and waits for an account', async () => {
-    const { body } = await ask({
+    const id = await asked({
       employeeId: newcomer,
       roleIds: [readers],
-    }).expect(201);
-    const { id } = body as { id: string };
+    });
     expect(
       codeOf(await o.post(`/access-requests/${id}/grant`, admin).expect(422)),
     ).toBe('ACCESS_REQUEST_NEEDS_AN_ACCOUNT');

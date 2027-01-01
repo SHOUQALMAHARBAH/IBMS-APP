@@ -164,6 +164,8 @@ function makeDeps(overrides?: {
   };
 }
 
+const role = (name: string) => ({ name, nameAr: name, nameEn: name });
+
 describe('AccessRecertificationService', () => {
   describe('startCycle', () => {
     it('assigns a reviewer from the Compliance/Manager pool who is not the subject', async () => {
@@ -593,7 +595,7 @@ describe('AccessRecertificationService', () => {
         ]),
       );
       mocks.getRoleNamesByIds.mockResolvedValue(
-        new Map([['sales-1', ['SALES_RELATIONSHIP_OFFICER']]]),
+        new Map([['sales-1', [role('SALES_RELATIONSHIP_OFFICER')]]]),
       );
 
       const items = await service.listItemsForReviewer('reviewer-1');
@@ -607,6 +609,7 @@ describe('AccessRecertificationService', () => {
           subjectFullName: 'Sales Officer',
           subjectEmail: 'sales@ibms.test',
           subjectRoles: ['SALES_RELATIONSHIP_OFFICER'],
+          subjectRoleNames: [role('SALES_RELATIONSHIP_OFFICER')],
           subjectTemporaryCodes: [],
           // Resolved server-side from `user.manage`, so the review screen does
           // not have to compare role names it can no longer interpret. This
@@ -685,7 +688,7 @@ describe('AccessRecertificationService', () => {
         ]),
       );
       mocks.getRoleNamesByIds.mockResolvedValue(
-        new Map([['admin-1', ['OFFICE_ADMINISTRATOR']]]),
+        new Map([['admin-1', [role('OFFICE_ADMINISTRATOR')]]]),
       );
 
       const items = await service.getAdminAccessItems('cycle-1');
@@ -740,7 +743,7 @@ describe('AccessRecertificationService', () => {
         ]),
       );
       mocks.getRoleNamesByIds.mockResolvedValue(
-        new Map([['admin-1', ['OFFICE_ADMINISTRATOR']]]),
+        new Map([['admin-1', [role('OFFICE_ADMINISTRATOR')]]]),
       );
 
       const [item] = await service.getAdminAccessItems('cycle-1');

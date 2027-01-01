@@ -1045,6 +1045,23 @@ const PATHS = {
       <path d="M16 16v-3h3" />
     </>
   ),
+  /** The office's own rounds: a folder gone over, and round again. */
+  'round-check': (
+    <>
+      <path d="M12 4a8 8 0 1 1-7.4 5" />
+      <path d="M4 4v5h5" />
+      <path d="m9 12.5 2.2 2.2 4.3-4.4" />
+    </>
+  ),
+  /** A key asked for a person. */
+  'person-key': (
+    <>
+      <circle cx="8" cy="8" r="3.5" />
+      <path d="M2.5 20c0-3.3 2.5-5.5 5.5-5.5" />
+      <circle cx="14" cy="17" r="2.5" />
+      <path d="M16.5 17H22M19.5 17v3" />
+    </>
+  ),
   /** Module 15 — who was screened and who was not: a list of people with one row unticked. */
   'people-check': (
     <>
