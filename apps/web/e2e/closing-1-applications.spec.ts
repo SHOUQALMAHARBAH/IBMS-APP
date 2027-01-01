@@ -15,7 +15,6 @@ import { pickEntity } from './support/pick-entity';
 
 /** CLOSING STAGE 1 — the office's own applications: begun, filled, finished, signed, handed over. */
 const { motor, health, signed } = wire;
-const draftAddress = `/insurance-applications/forms/${motor.id}`;
 const openOne = async (page: Page, id = motor.id) => {
   await page.goto(`/insurance-applications/forms/${id}`);
   await expect(page.getByTestId('application-record')).toBeVisible();
@@ -85,7 +84,7 @@ test.describe('the list', () => {
     await expect(
       page.getByTestId('insurance-applications-refused'),
     ).toBeVisible();
-    await page.goto(draftAddress);
+    await page.goto('/insurance-applications/forms/one');
     await expect(page.getByTestId('application-refused')).toBeVisible();
   });
 });

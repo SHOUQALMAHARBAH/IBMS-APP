@@ -249,7 +249,6 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   VoucherCancellation: 'm14vKind',
   Mandate: 'm11aKindMandate',
   CustomerStatement: 'm17StKindStatement',
-  FilledForm: 'c1aAuditForm',
   FilledFormAnswer: 'c1aAuditAnswer',
   CustomerStatementHandOver: 'm17StKindHandOver',
   CustomerChannelConsent: 'm17StKindConsent',

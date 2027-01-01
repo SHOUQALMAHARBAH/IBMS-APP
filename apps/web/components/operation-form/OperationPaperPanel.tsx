@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { saveBlob } from '../../lib/download-blob';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
-import { actionErrorText } from '../../lib/i18n/domain-refusal';
+import { actionErrorText } from '../../lib/i18n/action-error';
 import {
   fileSignedOperationPaper,
   getOperationPaper,
@@ -35,7 +35,7 @@ import { useMoneyAct } from '../finance/money-act';
 import { StoredFileButton } from '../module12/Module12bShared';
 import { OpenForUnsavedPaper } from '../paper/OfferedPapers';
 import { PaperUpload } from '../paper/PaperUpload';
-import { Button, ErrorState, Form, Note, SidePanel, SkeletonText } from '../ui';
+import { Button, ErrorState, Form, Note, SidePanel, SkeletonList } from '../ui';
 import { OperationFormAnswers, OperationFormFields } from './OperationFormFields';
 
 /**
@@ -154,7 +154,7 @@ function PaperOfRecord({
         }
       />,
     );
-  if (paper === null) return inPanel(<SkeletonText lines={6} />);
+  if (paper === null) return inPanel(<SkeletonList rows={6} label={t('commonLoading')} />);
 
   const byHand = paper.boxes.filter((b) => b.from !== 'RECORD');
   const sealed = paper.boxes.filter((b) => b.sealed).length;

@@ -42,8 +42,8 @@ export function ConsentsBlock({
 }) {
   const { t, language } = useLanguage();
   const rows = [
-    ...form.consents.map((c) => ({
-      id: `${c.purpose}-${c.insurerId ?? ''}`,
+    ...form.consents.map((c, i) => ({
+      id: `given-${i}`,
       words: c.insurer
         ? t('c1aConsentAbout', {
             الغرض: t(ENUM_LABEL.ConsentPurpose[c.purpose]),

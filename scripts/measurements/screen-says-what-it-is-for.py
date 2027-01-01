@@ -58,6 +58,7 @@ DECLARED: dict[str, str] = {
         'is reached from already says what the queue is'
     ),
     '/trust-account/statements/[id]': 'a record file: `StatementRecord`, which the page mounts, wears RecordPage',
+    '/insurance-applications/forms/[id]': 'a record file: `ApplicationRecord`, which the page mounts, wears RecordPage',
     '/partner-shares/[id]': 'a record file: `PartnerStatement`, which the page mounts, wears RecordPage',
     '/commission/insurers/[id]': 'a record file: `InsurerStatement`, which the page mounts, wears RecordPage',
     '/commission/settlements/[id]': 'a record file: `SettlementRecord`, which the page mounts, wears RecordPage',

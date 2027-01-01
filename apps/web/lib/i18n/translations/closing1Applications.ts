@@ -39,7 +39,6 @@ export const CLOSING1_APPLICATIONS = {
     c1aReadAct: 'قراءة طلبات التأمين',
     c1aCategoryAttachment: 'ورقة في طلب تأمين',
     c1aCategorySigned: 'نموذج موقّع',
-    c1aAuditForm: 'طلب تأمين',
     c1aAuditAnswer: 'جواب في طلب تأمين',
 
     c1aCustomer: 'العميل',
@@ -272,7 +271,6 @@ export const CLOSING1_APPLICATIONS = {
     c1aReadAct: 'Reading insurance applications',
     c1aCategoryAttachment: 'Paper in an application',
     c1aCategorySigned: 'Signed form',
-    c1aAuditForm: 'Insurance application',
     c1aAuditAnswer: 'Answer in an application',
 
     c1aCustomer: 'Customer',

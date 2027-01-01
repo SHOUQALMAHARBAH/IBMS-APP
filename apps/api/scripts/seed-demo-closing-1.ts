@@ -196,6 +196,7 @@ export async function seedDemoClosing1(
       app,
       manager.token,
       `/office-forms/versions/${versionId}/activate`,
+      {},
     );
     return (
       await rawPrisma.officeFormVersion.findUniqueOrThrow({
@@ -307,7 +308,12 @@ export async function seedDemoClosing1(
     });
   };
   const finish = async (form: Filled) => {
-    await postAs(app, sales.token, `/application-forms/${form.id}/complete`);
+    await postAs(
+      app,
+      sales.token,
+      `/application-forms/${form.id}/complete`,
+      {},
+    );
     return form;
   };
   const sign = async (form: Filled) =>
