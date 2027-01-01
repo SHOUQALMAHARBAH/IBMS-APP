@@ -338,6 +338,7 @@ describe("permission grid — every code is independent and traceable", () => {
       "mandate.request",
       "mandate.withdraw",
       "money-settings.manage", // MODULE 8
+      "needs-questionnaire.manage", // CLOSING 1
       "office-data.export", // MODULE 11
       "office-vacancy.manage", // MODULE 16
       "office-vacancy.read", // MODULE 16

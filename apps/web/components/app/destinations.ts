@@ -1438,6 +1438,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         permissions: ['insurance-line.create', 'insurance-line.update'],
       },
       {
+        // Owner decision 252 item 1 — the office's own questions beside the system's.
+        href: '/settings/needs-questionnaire',
+        icon: 'question-list',
+        labelKey: 'navNeedsQuestionnaire',
+        permissions: ['needs-questionnaire.manage'],
+      },
+      {
         href: '/settings/job-titles',
         icon: 'name-plate',
         labelKey: 'navJobTitles',

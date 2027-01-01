@@ -164,6 +164,8 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   // MODULE 13 part 2.
   PartnerBroker: 'm13sKindPartner',
   CommissionSplit: 'm13sKindSplit',
+  NeedsQuestionnaireVersion: 'c1KindQuestionnaire',
+  OfficeSearch: 'c1KindSearch',
   PartnerShareMovement: 'm13sKindShare',
   PartnerPayment: 'm13sKindPayment',
   PartnerShareStatement: 'm13sStatement',

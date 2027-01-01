@@ -932,6 +932,12 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
     min-width: 0 !important;
   }
 
+  /* The search box takes a line of its own on a phone, under everything else in the bar. */
+  [data-app-navbar] > [data-office-search] {
+    flex: 1 1 100% !important;
+    order: 3;
+  }
+
   [data-app-navbar] > [data-navbar-trailing] {
     flex-wrap: wrap !important;
     justify-content: flex-end !important;

@@ -15,7 +15,7 @@
  * the grid as declared instead of as granted. `--check` fails without writing,
  * so a stale copy is a red gate rather than four confusing Playwright failures.
  *
- * 12 seeded (`isSystem`) roles, 681 grants, from the default office. An office's own
+ * 12 seeded (`isSystem`) roles, 683 grants, from the default office. An office's own
  * custom roles are deliberately EXCLUDED — see the comment in the generator.
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
@@ -112,6 +112,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'money-settings.manage',
     'needs-assessment.approve',
     'needs-assessment.read',
+    'needs-questionnaire.manage',
     'office-data.export',
     'office-vacancy.manage',
     'office-vacancy.read',
@@ -710,6 +711,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'insurer.form.map',
     'insurer.office-form.map',
     'job-title.manage',
+    'needs-questionnaire.manage',
     'permission.read',
     'role.create',
     'role.deactivate',
@@ -740,7 +742,7 @@ export function permissionsForRoles(roles: readonly string[]): string[] {
  * The WHOLE catalogue — every permission the platform defines, not only the granted ones.
  *
  * The Role screen's matrix renders all of it, so the test that pins the matrix's shape runs against
- * this rather than a hand-written sample: 342 codes across 14 modules at generation time.
+ * this rather than a hand-written sample: 343 codes across 14 modules at generation time.
  */
 export const PERMISSION_CATALOGUE: readonly {
   code: string;
@@ -824,6 +826,7 @@ export const PERMISSION_CATALOGUE: readonly {
   { code: 'needs-assessment.create', module: 'commercial-front-office', description: "Capture a Needs Assessment questionnaire", scope: 'OFFICE' },
   { code: 'needs-assessment.read', module: 'commercial-front-office', description: "List/read Needs Assessments", scope: 'OFFICE' },
   { code: 'needs-assessment.update', module: 'commercial-front-office', description: "Correct a needs assessment before it is submitted", scope: 'OFFICE' },
+  { code: 'needs-questionnaire.manage', module: 'commercial-front-office', description: "Write the office's own questions in the needs assessment: add them, order them, reword any question and stop the office's own. It removes none of the system's questions and changes no earlier assessment.", scope: 'OFFICE' },
   { code: 'program.assemble', module: 'commercial-front-office', description: "Assemble a multi-line Insurance Program from risk-assessment results", scope: 'OFFICE' },
   { code: 'program.read', module: 'commercial-front-office', description: "List/read Insurance Programs", scope: 'OFFICE' },
   { code: 'prospect.capture', module: 'commercial-front-office', description: "Convert/qualify a Lead into a Prospect", scope: 'OFFICE' },

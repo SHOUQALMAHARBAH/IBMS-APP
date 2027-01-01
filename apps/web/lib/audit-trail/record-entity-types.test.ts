@@ -324,6 +324,7 @@ describe('closure B item 35: the audit trail words `User`, and deliberately does
       'EmployeeSearch',
       'InsuredPersonSearch',
       'LeadSearch',
+      'OfficeSearch',
       'PolicySearch',
       'UserSearch',
       'VendorSearch',

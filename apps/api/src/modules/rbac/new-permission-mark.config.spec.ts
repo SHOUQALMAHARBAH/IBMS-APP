@@ -511,6 +511,7 @@ describe('decision 131 — what the notification says a code controls', () => {
         ['staff', 'office-staff.controller.ts'],
       ],
       ['data-protection-officers', ['staff', 'dpo-officer.controller.ts']],
+      ['needs-questionnaires', ['needs-assessment', 'questionnaire.controller.ts']],
       // MODULE 11 item 9 — the full assessment on the directorate's own form.
       ['dpia-assessments', ['pdpl', 'dpia-assessment.controller.ts']],
     ];

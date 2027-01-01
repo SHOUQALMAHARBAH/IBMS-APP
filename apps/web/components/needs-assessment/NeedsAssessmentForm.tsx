@@ -31,7 +31,7 @@ interface NeedsAssessmentFormProps {
 /**
  * What the form starts with. The business survey starts with every answer «No» and every number 0,
  * and the officer flips what applies, as it always has. An individual's eight start UNANSWERED:
- * «هل قدّمت مطالبة…؟» already ticked «No» is an answer nobody gave.
+ * «هل قدّمت مطالبة…؟» already ticked «No» is an answer nobody gave. So does a question the office wrote.
  *
  * A stored draft keeps only the answers this set asks for — one captured before the individual's
  * questions existed holds the business survey, and sending it back would be refused.
@@ -43,7 +43,7 @@ function startingAnswers(
   const answers: QuestionnaireAnswers = {};
   for (const q of questions) {
     if (q.id in stored) answers[q.id] = stored[q.id];
-    else if (!q.appliesTo?.includes('INDIVIDUAL')) {
+    else if (!q.appliesTo?.includes('INDIVIDUAL') && q.source !== 'OFFICE') {
       if (q.type === 'number') answers[q.id] = 0;
       if (q.type === 'boolean') answers[q.id] = false;
     }
@@ -60,6 +60,7 @@ export function NeedsAssessmentForm({
 }: NeedsAssessmentFormProps) {
   const { t } = useLanguage();
   const [questions, setQuestions] = useState<NeedsAssessmentQuestion[] | null>(null);
+  const [versionId, setVersionId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<QuestionnaireAnswers>({});
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -69,13 +70,14 @@ export function NeedsAssessmentForm({
     void (async () => {
       try {
         // The record travels and the api decides which questions its customer is asked.
-        const { questions: qs } = await getQuestionnaire(
+        const { questions: qs, versionId: asked } = await getQuestionnaire(
           mode === 'edit'
             ? { needsAssessmentId: assessmentId }
             : { riskProfileId },
         );
         if (cancelled) return;
         setQuestions(qs);
+        setVersionId(asked);
         setAnswers((current) =>
           startingAnswers(
             qs,
@@ -107,6 +109,7 @@ export function NeedsAssessmentForm({
         mode === 'create'
           ? await createNeedsAssessment({
               riskProfileId: riskProfileId as string,
+              questionnaireVersionId: versionId ?? undefined,
               questionnaireAnswers: sent,
             })
           : await updateNeedsAssessment(assessmentId as string, sent);

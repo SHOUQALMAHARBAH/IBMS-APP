@@ -23,7 +23,12 @@ import type {
   DisabilityPayload,
   DisabilityType,
 } from '../customer/customer-disability.config';
-import { NEEDS_ASSESSMENT_QUESTIONS } from '../needs-assessment/needs-assessment.config';
+import {
+  NEEDS_ASSESSMENT_QUESTIONS,
+  type NeedsAssessmentQuestion,
+} from '../needs-assessment/needs-assessment.config';
+import { questionsOf } from '../needs-assessment/questionnaire.config';
+import { storedQuestions } from '../../repositories/needs-questionnaire.repository';
 import { isoDay } from '../regulatory-returns/regulatory-returns.config';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
@@ -279,8 +284,10 @@ function disabilityWords(payload: DisabilityPayload | null): string {
 }
 
 /** One stored answer, in the words of the question's own choices. */
-function answerWords(questionId: string, answer: unknown): string {
-  const question = NEEDS_ASSESSMENT_QUESTIONS.find((q) => q.id === questionId);
+function answerWords(
+  question: NeedsAssessmentQuestion | undefined,
+  answer: unknown,
+): string {
   if (typeof answer === 'boolean') return yesNo(answer);
   if (typeof answer === 'number') return String(answer);
   const one = (value: unknown): string =>
@@ -293,11 +300,14 @@ function answerWords(questionId: string, answer: unknown): string {
   return Array.isArray(answer) ? answer.map(one).join('، ') : one(answer);
 }
 
-function answersOf(answers: unknown): [string, string][] {
+function answersOf(
+  answers: unknown,
+  questions: readonly NeedsAssessmentQuestion[],
+): [string, string][] {
   if (typeof answers !== 'object' || answers === null) return [];
   return Object.entries(answers).flatMap(([id, answer]) => {
-    const asked = NEEDS_ASSESSMENT_QUESTIONS.find((q) => q.id === id);
-    const text = answerWords(id, answer);
+    const asked = questions.find((q) => q.id === id);
+    const text = answerWords(asked, answer);
     return asked && text !== ''
       ? [[asked.promptAr, text] as [string, string]]
       : [];
@@ -378,11 +388,15 @@ export function customerCopySheets(
     'أجوبة تقييم الاحتياجات': {
       header: ['اليوم', 'السؤال', 'الجواب'],
       rows: data.assessments.flatMap((a) =>
-        answersOf(a.questionnaireAnswers).map(([question, answer]) => [
-          at(a.createdAt),
-          question,
-          answer,
-        ]),
+        answersOf(
+          a.questionnaireAnswers,
+          a.questionnaireVersion
+            ? questionsOf(
+                a.questionnaireVersion.customerKind,
+                storedQuestions(a.questionnaireVersion),
+              )
+            : NEEDS_ASSESSMENT_QUESTIONS,
+        ).map(([question, answer]) => [at(a.createdAt), question, answer]),
       ),
     },
     الممتلكات: {

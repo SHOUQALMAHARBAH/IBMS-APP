@@ -137,6 +137,7 @@ export function NoteField({
   name,
   required = false,
   minLength,
+  maxLength = 1000,
   value,
   onChange,
   testId,
@@ -146,6 +147,7 @@ export function NoteField({
   name: string;
   required?: boolean;
   minLength?: number;
+  maxLength?: number;
   value: string;
   onChange: (next: string) => void;
   testId: string;
@@ -160,7 +162,7 @@ export function NoteField({
           rows={3}
           required={required}
           minLength={minLength}
-          maxLength={1000}
+          maxLength={maxLength}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           data-testid={testId}

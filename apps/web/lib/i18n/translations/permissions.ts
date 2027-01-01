@@ -394,6 +394,8 @@ export const PERMISSIONS = {
       'يسجّل حاملُها شيكاً استلمه المكتب أو كتبه، وكلّ خطوة عليه: إيداعه وتحصيله وإعادته، أو تسليمه وصرفه.',
     'perm:claim-money.record':
       'يسجّل حاملُها طريق مال المطالبة: من شركة التأمين إلى العميل مباشرة، أو عبر المكتب مع يوم استلامه ويوم تسليمه للعميل.',
+    'perm:needs-questionnaire.manage':
+      'يضيف حاملُها أسئلة المكتب إلى تقييم الاحتياجات، ويرتّب الأسئلة ويعدّل كلامها ويوقف ما أضافه المكتب. ولا يحذف سؤالاً من أسئلة النظام، ولا يتغيّر تقييم سابق.',
     'perm:partner-share.read':
       'الاطلاع على ما يستحقه كل وسيط شريك من العمولة المقبوضة، وما دُفع له وما بقي، وتنزيل كشفه.',
     'perm:partner-share.pay':
@@ -1068,6 +1070,8 @@ export const PERMISSIONS = {
       'Record a cheque received or written, and every step of it: deposited, collected, returned, handed over, cashed.',
     'perm:claim-money.record':
       'Record which way the money of a claim went: from the insurer to the customer directly, or through the office, with the day it was received and the day it was handed over.',
+    'perm:needs-questionnaire.manage':
+      "Write the office's own questions in the needs assessment: add them, order them, reword any question and stop the office's own. It removes none of the system's questions and changes no earlier assessment.",
     'perm:partner-share.read':
       'See what the office owes each broker it shares a commission with: his share of every commission received, what was paid to him and what is left, and download his statement.',
     'perm:partner-share.pay':

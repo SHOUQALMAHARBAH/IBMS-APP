@@ -1116,6 +1116,15 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /papers',
       ],
     },
+    // CLOSING 1.
+    'needs-questionnaire.manage': {
+      screen: '/settings/needs-questionnaire',
+      routes: [
+        'GET /needs-questionnaires/:kind',
+        'GET /needs-questionnaires/versions/:id',
+        'POST /needs-questionnaires/:kind/versions',
+      ],
+    },
     // MODULE 13 part 2 — another broker's share of a commission.
     'partner-share.read': {
       screen: '/partner-shares',

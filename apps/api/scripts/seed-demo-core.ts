@@ -1248,6 +1248,7 @@ export function randomIndividualQuestionnaire(): Record<
       : {}),
     claimedInLastThreeYears: chance(25),
     travelsRegularly: chance(30),
+    wantsRegularIncome: chance(25),
     annualBudget: money(randomInt(2, 15) * 100),
   };
 }

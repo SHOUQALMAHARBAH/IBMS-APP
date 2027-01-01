@@ -12,7 +12,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 793 |
+| text controls on screens | 794 |
 | distinct fields | 580 |
 | decided `pick-list ✓` (done) | 196 |
 | decided `pick-list` (owed) | 1 |

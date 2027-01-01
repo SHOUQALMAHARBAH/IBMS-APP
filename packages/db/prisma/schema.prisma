@@ -813,6 +813,7 @@ model Organization {
   officeRegulatorySetting          OfficeRegulatorySetting?
   trainingCourses                  TrainingCourse[]
   jobTitles                        JobTitle[]
+  needsQuestionnaireVersions       NeedsQuestionnaireVersion[]
   employeeQualifications           EmployeeQualification[]
   employeeExperiences              EmployeeExperience[]
   employeeExamRecords              EmployeeExamRecord[]
@@ -3171,6 +3172,10 @@ model NeedsAssessment {
   riskProfileId             String
   riskProfile               RiskProfile           @relation(fields: [riskProfileId], references: [id])
   questionnaireAnswers      Json
+  /// Owner decision 252 item 1 — the version of the office's questionnaire this was asked. Null on an older one:
+  /// it is read with the system's questions of its day.
+  questionnaireVersionId    String?
+  questionnaireVersion      NeedsQuestionnaireVersion? @relation(fields: [questionnaireVersionId], references: [id], onDelete: Restrict)
   recommendedCoverageLines  String[] // Fire, Machinery Breakdown, BI, Workers Comp, Product Liability, Burglary, Public Liability, Motor, Cyber, Group Life...
   status                    NeedsAssessmentStatus @default(DRAFT)
   createdByUserId           String
@@ -3205,6 +3210,7 @@ model NeedsAssessment {
   reviewerApproverCombinedDutyAct   CombinedDutyAct? @relation("NeedsAssessmentReviewerApproverCombinedDuty", fields: [reviewerApproverCombinedDutyActId], references: [id], onDelete: Restrict)
 
   @@index([riskProfileId])
+  @@index([questionnaireVersionId])
   @@index([status])
   @@index([createdByUserId])
   @@index([organizationId])
@@ -15675,4 +15681,22 @@ model RequiredCapital {
   recordedAt       DateTime     @default(now())
 
   @@index([organizationId, recordedAt(sort: Desc)])
+}
+
+/// Owner decision 252 item 1 — the office's own questionnaire for one kind of customer, a whole version at a time.
+/// Written once: a later wording is a later version, and an assessment stays on the one it was asked.
+model NeedsQuestionnaireVersion {
+  id                String            @id @default(uuid())
+  organizationId    String            @default(dbgenerated())
+  organization      Organization      @relation(fields: [organizationId], references: [id])
+  customerKind      CustomerType
+  number            Int
+  /// `StoredQuestion[]` in the order they are asked.
+  questions         Json
+  /// Null where the system wrote it: the questions it comes with, or one it gained later.
+  publishedByUserId String?
+  publishedAt       DateTime          @default(now())
+  assessments       NeedsAssessment[]
+
+  @@unique([organizationId, customerKind, number])
 }

@@ -209,6 +209,7 @@ export const COPIED_AREAS = {
     'PartnerBroker',
     'CommissionSplit',
     'PartnerShareMovement',
+    'NeedsQuestionnaireVersion',
     'PartnerPayment',
     'ReconciliationException',
     'ClientFundsLedgerEntry',

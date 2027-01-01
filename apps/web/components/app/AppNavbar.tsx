@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { NotificationBell } from './NotificationBell';
+import { OfficeSearch } from './OfficeSearch';
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../lib/auth/auth-context';
@@ -148,6 +149,8 @@ export function AppNavbar() {
           {organizationName}
         </bdi>
       ) : null}
+
+      <OfficeSearch />
 
       <div style={trailingGroupStyle} data-navbar-trailing>
         {/* Item 1b landed: the reserved slot is a real button with a badge,

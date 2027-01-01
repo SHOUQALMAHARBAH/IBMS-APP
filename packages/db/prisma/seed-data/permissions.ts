@@ -2031,6 +2031,14 @@ const complianceRisk: PermissionSeed[] = [
     roles: [FINANCE, MANAGER],
   },
   {
+    code: "needs-questionnaire.manage",
+    module: "commercial-front-office",
+    description:
+      "Write the office's own questions in the needs assessment: add them, order them, reword any question and stop the office's own. It removes none of the system's questions and changes no earlier assessment.",
+    introducedAt: "2027-01-08",
+    roles: [ADMIN, MANAGER],
+  },
+  {
     code: "partner-share.read",
     module: "finance",
     description:

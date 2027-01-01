@@ -224,7 +224,7 @@ describe('the risk questionnaire reads in Arabic', () => {
  * The test that stood here asserted the set was EMPTY, and said it would be updated the day the
  * owner wrote the questions. Her words are compared whole, sliced from her own paper.
  */
-describe('module 3 item 0 — an individual is asked their own eight questions', () => {
+describe('module 3 item 0 — an individual is asked their own questions', () => {
   const OWN = questionsFor('INDIVIDUAL');
   const own = (
     over: Record<string, unknown> = {},
@@ -234,6 +234,7 @@ describe('module 3 item 0 — an individual is asked their own eight questions',
     hasCurrentInsurance: false,
     claimedInLastThreeYears: false,
     travelsRegularly: false,
+    wantsRegularIncome: false,
     ...over,
   });
   const parse = (over: Record<string, unknown> = {}) =>
@@ -246,7 +247,8 @@ describe('module 3 item 0 — an individual is asked their own eight questions',
     );
     const row = paper.split('\n').find((l) => l.startsWith('| ١٣ |')) ?? '';
     const answer = row.slice(row.indexOf('ثمانية أسئلةٍ للفرد'));
-    const asked = OWN.filter((q) => !q.partOf);
+    // The ninth came later, with the office's own questions: it leads to the life annuity and is not one of hers.
+    const asked = OWN.filter((q) => !q.partOf && !q.later);
     expect(asked).toHaveLength(8);
     let from = 0;
     for (const q of asked) {

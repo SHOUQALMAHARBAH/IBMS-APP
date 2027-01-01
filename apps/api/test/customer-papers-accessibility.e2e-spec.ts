@@ -10,6 +10,8 @@ import { buildStatementHtml } from '../src/modules/customer-statement/statement.
 import { statementContentFixture } from './utils/statement-content';
 import type { DocumentLanguage } from '../src/modules/document-generation/document-html.util';
 import { PdfRendererService } from '../src/modules/document-generation/pdf-renderer.service';
+import { questionsFor } from '../src/modules/needs-assessment/needs-assessment.config';
+import { buildNeedsAssessmentHtml } from '../src/modules/needs-assessment/needs-assessment-paper';
 import { buildInvoiceHtml } from '../src/modules/finance/invoice-document.template';
 import {
   buildChequeNoticeHtml,
@@ -156,6 +158,27 @@ async function mechanismPage(language: DocumentLanguage): Promise<string> {
 
 type Paper = (language: DocumentLanguage) => string | Promise<string>;
 const PAPERS: Record<string, Paper> = {
+  'the needs assessment': (language) =>
+    buildNeedsAssessmentHtml(
+      {
+        officeName: { ar: 'مكتب النور', en: 'Al Nour' },
+        customerName: LONG,
+        askedOn: day('2026-03-01'),
+        preparedBy: 'لينا حداد',
+        questions: questionsFor('INDIVIDUAL'),
+        answers: {
+          wantsToInsure: ['vehicle', 'life'],
+          whoIsCovered: ['customer'],
+          vehicleTypeAndYear: 'كيا سبورتاج، 2019',
+          hasCurrentInsurance: true,
+          currentInsuranceEndsOn: '2027-05-31',
+          annualBudget: '450.500',
+          wantsRegularIncome: true,
+        },
+        cover: [{ ar: 'تأمين المركبات الشامل', en: 'Motor Comprehensive' }],
+      },
+      language,
+    ),
   'the certificate of insurance': (language) =>
     buildCertificateOfInsuranceHtml(
       {

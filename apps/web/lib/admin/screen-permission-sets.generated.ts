@@ -929,6 +929,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'money-settings.manage',
     ],
   },
+  '/settings/needs-questionnaire': {
+    labelKey: 'navNeedsQuestionnaire',
+    codes: [
+      'needs-questionnaire.manage',
+    ],
+  },
   '/settings/office-copy': {
     labelKey: 'navOfficeCopy',
     codes: [

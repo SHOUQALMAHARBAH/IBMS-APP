@@ -3,7 +3,7 @@ import type { CombinedDutyActOnRecord } from "../../components/ui/CombinedDutyOn
 // (needs-assessment.controller.ts). Mirrors lib/prospect/prospect-api.ts's
 // conventions (thin typed wrappers over apiGet/apiPost/apiPatch).
 
-import { apiGet, apiPatch, apiPost } from "../auth/api-client";
+import { apiFetchBlob, apiGet, apiPatch, apiPost } from "../auth/api-client";
 
 export type NeedsAssessmentStatus =
   "DRAFT" | "PENDING_REVIEW" | "REVIEWED" | "APPROVED" | "REJECTED";
@@ -37,10 +37,14 @@ export interface NeedsAssessmentQuestion {
   /** Drawn under the question it belongs to. */
   partOf?: string;
   optional?: boolean;
+  /** The office's own question, or one of the system's. */
+  source?: 'SYSTEM' | 'OFFICE';
 }
 
 export interface Questionnaire {
   questions: NeedsAssessmentQuestion[];
+  /** The version these questions are, sent back on saving: a newer one never changes what was asked. */
+  versionId: string | null;
   coverageLines: string[];
 }
 
@@ -121,6 +125,7 @@ export function getQuestionnaire(
 
 export function createNeedsAssessment(input: {
   riskProfileId: string;
+  questionnaireVersionId?: string;
   questionnaireAnswers: QuestionnaireAnswers;
 }): Promise<NeedsAssessment> {
   return apiPost("/needs-assessments", input);
@@ -145,6 +150,11 @@ export function updateNeedsAssessment(
   questionnaireAnswers: QuestionnaireAnswers,
 ): Promise<NeedsAssessment> {
   return apiPatch(`/needs-assessments/${id}`, { questionnaireAnswers });
+}
+
+/** Every question with its answer, to print or to file. */
+export function needsAssessmentPaper(id: string): Promise<Blob> {
+  return apiFetchBlob(`/needs-assessments/${id}/paper`);
 }
 
 export function submitNeedsAssessment(id: string): Promise<NeedsAssessment> {
