@@ -54,8 +54,9 @@ test.describe('live — closing stage 1: third parties', () => {
     await expect(form).toContainText('أدخل نوع الخدمة المقدَّمة');
     await form.getByTestId('answer-f003').fill('استضافة نظام المكتب');
     await form.getByTestId('answer-f006').fill('بيانات العملاء ووثائقهم');
-    for (const key of ['f010', 'f011', 'f012'])
-      await form.getByTestId(`answer-${key}`).selectOption('نعم');
+    await form.getByTestId('answer-f010').selectOption('نعم');
+    await form.getByTestId('answer-f011').selectOption('نعم');
+    await form.getByTestId('answer-f012').selectOption('لا');
     await form.getByTestId('assessment-tier').selectOption('high');
     await form.getByTestId('assessment-save').click();
     await expect(form).toBeHidden();

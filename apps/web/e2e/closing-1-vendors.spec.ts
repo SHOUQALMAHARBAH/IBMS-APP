@@ -308,6 +308,30 @@ test('the end: the tick, the vendor’s paper beside it, and a paper that came l
   await expect(page.getByTestId('end-proof-save')).toBeVisible();
 });
 
+test('the list says with whom the work has ended, and shows them alone', async ({
+  page,
+}) => {
+  const gone = {
+    ...vendorPage()['/vendors/ven-1'],
+    id: 'ven-2',
+    name: 'مطبعة قديمة (تجريبية)',
+    terminationDataReturnConfirmedAt: '2026-12-20T09:00:00.000Z',
+  };
+  await serveRecords(
+    page,
+    { ...vendorPage(), '/vendors': [vendorPage()['/vendors/ven-1'], gone] },
+    READ,
+    UNDER,
+  );
+  await page.goto('/vendors');
+  const rows = page.locator('[data-pipeline-row]');
+  await expect(rows).toHaveCount(2);
+  await page.getByTestId('vendor-relation').selectOption('ENDED');
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('مطبعة قديمة');
+  await expect(rows).toContainText('انتهى');
+});
+
 test('a file that cannot be read says so and offers another try', async ({
   page,
 }) => {

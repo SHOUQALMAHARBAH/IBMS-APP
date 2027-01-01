@@ -12,9 +12,9 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 784 |
-| distinct fields | 572 |
-| decided `pick-list ✓` (done) | 193 |
+| text controls on screens | 785 |
+| distinct fields | 573 |
+| decided `pick-list ✓` (done) | 194 |
 | decided `pick-list` (owed) | 1 |
 | decided `free text` | 377 |
 | **undecided** | **0** |
@@ -43,6 +43,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `branchLineId` | pick-list ✓ | /regulatory-compliance | already a pick-list, fed from data |
 | `brokerKind` | pick-list ✓ | /provider-register-office | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `brokerageKind` | pick-list ✓ | /provider-register-office | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `c1vRelationCol` | pick-list ✓ | /vendors | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `calHolidayEndReasonLabel` | free text | components/calendar/HolidayCalendars | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `calHolidayNameArLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `calHolidayNameEnLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |
