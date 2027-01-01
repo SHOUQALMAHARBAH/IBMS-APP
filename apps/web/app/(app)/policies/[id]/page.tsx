@@ -42,6 +42,7 @@ import {
   profileGridStyle,
 } from '../../../../components/prospect/prospect.styles';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
+import { SharedCommissionCard } from '../../../../components/partner-share/SharedCommissionCard';
 import { RecordPage } from '../../../../components/templates';
 import { usePublishRecordTrail } from '../../../../components/app/record-trail';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
@@ -365,6 +366,8 @@ export default function PolicyDetailPage() {
           does not move a policy that is finished.
         */}
         <IssuedFromBranch branch={policy.issuedFromBranch} />
+        {/* Module 13 part 2 — nothing is drawn for a policy whose commission nobody shares. */}
+        <SharedCommissionCard policyId={policy.id} />
         <div style={profileGridStyle}>
           {/*
             🔴 CLOSURE B ITEM 40 (decision 191) — «صفحة الوثيقة بلا شركة التأمين وفرعها».

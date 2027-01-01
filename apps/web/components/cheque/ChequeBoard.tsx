@@ -205,6 +205,7 @@ export function ChequeBoard({
                   <Td data-cell-label={t('m8ChFor')}>
                     <bdi>
                       {c.customerName ??
+                        c.partnerName ??
                         (c.insurerName === null
                           ? c.holderName
                           : insurerWord(c))}

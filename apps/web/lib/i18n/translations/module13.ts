@@ -164,8 +164,6 @@ export const MODULE13 = {
     m13SplitLine:
       'تقسيم العمولة المسجَّل: لمكتبنا {لنا}٪، وللوسيط الآخر {لهم}٪.',
     m13SplitNone: 'لم يُسجَّل تقسيمٌ للعمولة.',
-    m13SplitStoredOnly:
-      'تُحفَظ النسبتان كما كُتبتا، ولا يحسب النظام منهما شيئاً الآن.',
     m13SaveCo: 'سجّل الاتفاقية',
     m13WdHeading: 'العقود بعد وقف الترخيص أو إلغائه',
     m13WdIntro:
@@ -375,8 +373,6 @@ export const MODULE13 = {
     m13SplitLine:
       'The recorded commission split: {لنا}% to our office and {لهم}% to the other broker.',
     m13SplitNone: 'No commission split is recorded.',
-    m13SplitStoredOnly:
-      'The two percentages are stored as written, and the system computes nothing from them now.',
     m13SaveCo: 'Record the agreement',
     m13WdHeading: 'Contracts after the licence is suspended or cancelled',
     m13WdIntro:

@@ -198,7 +198,8 @@ export type VoucherPurpose =
   | 'CLAIM_MONEY_HANDED_OVER'
   | 'INSURER_SURPLUS'
   | 'OTHER_PURPOSE'
-  | 'PREMIUM_TAKEN_TO_OFFICE';
+  | 'PREMIUM_TAKEN_TO_OFFICE'
+  | 'PARTNER_SHARE';
 export interface Voucher {
   id: string;
   book: VoucherBook;
@@ -214,6 +215,8 @@ export interface Voucher {
   customerName: string | null;
   insurerName: string | null;
   insurerNameAr: string | null;
+  /** Another broker, paid his share of a commission (module 13 part 2). */
+  partnerName: string | null;
   otherPurposeReason: string | null;
   recordedByName: string | null;
   /** Numbered later, for a movement recorded before papers were numbered. */
@@ -515,6 +518,7 @@ export interface Cheque {
   customerName: string | null;
   insurerName: string | null;
   insurerNameAr: string | null;
+  partnerName: string | null;
   invoiceId: string | null;
   invoiceNumber: InvoiceNumber | null;
   policyNumber: string | null;
@@ -580,6 +584,7 @@ export function recordCheque(
     instalmentId?: string;
     insurerId?: string;
     customerId?: string;
+    partnerId?: string;
     paperId?: string;
   } & MoneyDeclarationInput,
 ): Promise<Cheque> {

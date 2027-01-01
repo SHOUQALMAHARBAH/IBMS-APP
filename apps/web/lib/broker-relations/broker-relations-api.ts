@@ -44,6 +44,12 @@ export interface BrokerChoices {
   lines: BrokerLine[];
   insurers: BrokerInsurerName[];
 }
+/** A broker this office has worked with before: his account is one, whatever the agreement. */
+export interface KnownPartner {
+  id: string;
+  name: string;
+  licenseNumber: string | null;
+}
 
 export const ARRIVAL_COMPANY_ANSWERS = [
   'NOT_YET',
@@ -318,6 +324,13 @@ export interface CoBrokeragePaperCondition extends CoBrokerageCondition {
   paper: BrokerPaper | null;
 }
 
+export interface SharedPolicy {
+  splitId: string;
+  id: string;
+  policyNumber: string | null;
+  issued: boolean;
+  governsFrom: string | null;
+}
 export interface CoBrokerageAgreement {
   id: string;
   customer: BrokerCustomerRef;
@@ -338,6 +351,12 @@ export interface CoBrokerageAgreement {
   duties: string | null;
   ourSharePercent: string | null;
   otherSharePercent: string | null;
+  partner: { id: string; name: string };
+  signedOn: string | null;
+  /** The policies whose received commission it splits (module 13 part 2). */
+  policies: SharedPolicy[];
+  /** A policy is issued under it: its split and its signing day do not change any more. */
+  splitIsFixed: boolean;
   recordedByName: string | null;
   recordedAt: string;
   updatedAt: string;
@@ -347,7 +366,7 @@ export type CoBrokerageTab = 'incomplete' | 'complete';
 
 export interface CoBrokerageList {
   mayManage: boolean;
-  choices: BrokerChoices | null;
+  choices: (BrokerChoices & { partners: KnownPartner[] }) | null;
   tab: CoBrokerageTab | null;
   /** Both states, counted by the server on the same search. */
   counts: Record<CoBrokerageTab, number>;
@@ -381,6 +400,7 @@ export interface CoBrokerageConditionsInput {
   duties?: string;
   ourSharePercent?: string;
   otherSharePercent?: string;
+  signedOn?: string;
 }
 
 /** A paper already in the office's keeping, waiting for an agreement to name it. */
@@ -508,6 +528,7 @@ export async function recordCoBrokerage(
     insurerId: string;
     subject: string;
     otherBrokerName: string;
+    partnerId?: string;
   },
   papers: CoBrokeragePapers,
   onStored: (kind: CoBrokeragePaperKind, paper: StoredPaper) => void,

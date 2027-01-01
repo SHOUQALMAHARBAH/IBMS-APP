@@ -22,6 +22,7 @@ import { MODULE14_LEFT } from './translations/module14Left';
 import { MODULE14_LEDGER } from './translations/module14Ledger';
 import { MODULE14_LEDGER_SCREENS } from './translations/module14LedgerScreens';
 import { MODULE13 } from './translations/module13';
+import { MODULE13_SHARES } from './translations/module13Shares';
 import { MODULE15 } from './translations/module15';
 import { MODULE15_PROGRAM } from './translations/module15-program';
 import { MODULE12_LEFT } from './translations/module12left';
@@ -129,6 +130,7 @@ describe('the merged dictionary', () => {
     'module14Ledger.ts': MODULE14_LEDGER,
     'module14LedgerScreens.ts': MODULE14_LEDGER_SCREENS,
     'module13.ts': MODULE13,
+    'module13Shares.ts': MODULE13_SHARES,
     'module15.ts': MODULE15,
     'module15-program.ts': MODULE15_PROGRAM,
     'module12left.ts': MODULE12_LEFT,

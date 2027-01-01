@@ -48,6 +48,7 @@ import {
   combinedDutyTooShort,
   needsCombinedDutyDeclaration,
 } from '../ui/CombinedDutyReasonField';
+import { SharedCommissionCard } from '../partner-share/SharedCommissionCard';
 import { CustomerFeeCard } from './CustomerFeeCard';
 
 /**
@@ -318,6 +319,7 @@ export function PolicyCommission({
         )}
       </section>
       <CustomerFeeCard policyId={policyId} />
+      <SharedCommissionCard policyId={policyId} />
       <SidePanel
         open={raising && entry !== null}
         heading={t('commissionRaiseOverrideButton')}

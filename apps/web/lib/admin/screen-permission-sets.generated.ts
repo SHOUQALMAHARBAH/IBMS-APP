@@ -637,6 +637,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'remittance.record',
     ],
   },
+  '/partner-shares': {
+    labelKey: 'm13sNav',
+    codes: [
+      'partner-share.pay',
+      'partner-share.read',
+    ],
+  },
   '/payment-channels': {
     labelKey: 'navPaymentChannels',
     codes: [

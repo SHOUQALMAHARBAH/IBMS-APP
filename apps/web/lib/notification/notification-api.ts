@@ -88,6 +88,8 @@ export const NOTIFICATION_KINDS = [
   'commission_credit_note_owed',
   'commission_credit_note_owed_life',
   'commission_rate_missing',
+  'partner_share_owed',
+  'partner_share_owed_life',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -253,6 +255,8 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   commission_credit_note_owed: 'm9cNotifCreditGeneral',
   commission_credit_note_owed_life: 'm9cNotifCreditLife',
   commission_rate_missing: 'm9cNotifRateMissing',
+  partner_share_owed: 'm13sNotifOwed',
+  partner_share_owed_life: 'm13sNotifOwedLife',
 };
 
 /**

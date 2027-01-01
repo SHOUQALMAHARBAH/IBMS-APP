@@ -144,6 +144,7 @@ export function CancellationsTab({ canDecide }: { canDecide: boolean }) {
                     value: (
                       <bdi>
                         {row.voucher.customerName ??
+                          row.voucher.partnerName ??
                           (row.voucher.insurerName === null
                             ? '—'
                             : insurerWord(row.voucher))}

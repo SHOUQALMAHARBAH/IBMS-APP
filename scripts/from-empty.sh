@@ -315,7 +315,8 @@ say "asserting the structure"
 #   ⚠️ 328 → 329 ON 2026-12-31 (MODULE 9): `customer-fee.record`, demo offices only.
 #   ⚠️ 329 → 332 ON 2026-12-31 (MODULE 17): the statement of account and the list of messages.
 #   ⚠️ 332 → 340 ON 2027-01-01 (MODULE 14): two codes for cancelling a voucher and the six `ledger.*`, demo offices only.
-check "permission codes seeded" 340 \
+#   ⚠️ 340 → 342 ON 2027-01-01 (MODULE 13 part 2): `partner-share.read` and `partner-share.pay`, demo offices only.
+check "permission codes seeded" 342 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
@@ -449,7 +450,8 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # 265 -> 271 (MODULE 17): `CompanyChangeDraft`, a change waiting for the company's second person, and
 # `CustomerMessage`, a message to a customer written before it leaves (owner decision 247).
 # 271 -> 282 (MODULE 14): `VoucherCancellation` and the ten tables of the ledger.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 282   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 282 -> 286 (MODULE 13 part 2): the partner, the signed split, what he is owed, and a payment to him.
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 286   "$(psql_scratch "$TENANT_TABLES_SQL")"
 # 🔴 MODULE 19 ITEM 7 — THE TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
 # office AND the company and is readable by either; nothing else in this database is. So each
 # must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant

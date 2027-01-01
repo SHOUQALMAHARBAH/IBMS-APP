@@ -156,6 +156,10 @@ export const MOVEMENT_KIND_LABEL: Record<
   RECEIPT_CANCELLED: 'm14vMovReceiptBack',
   REFUND_FROM_INSURER_CANCELLED: 'm14vMovRefundInBack',
   CLAIM_MONEY_IN_CANCELLED: 'm14vMovClaimInBack',
+  PARTNER_SHARE_PAID: 'm13sPurposePaid',
+  PARTNER_SHARE_PAID_RETURNED: 'm13sMovPaidBack',
+  PARTNER_SHARE_GIVEN_BACK: 'm13sPurposeBack',
+  PARTNER_SHARE_GIVEN_BACK_CANCELLED: 'm13sMovBackCancelled',
 };
 
 export const MONEY_SIDE_LABEL: Record<
@@ -163,6 +167,7 @@ export const MONEY_SIDE_LABEL: Record<
   TranslationKey
 > = {
   CUSTOMER: 'm7SideCustomer',
+  PARTNER: 'm13sSidePartner',
   INSURER: 'm7SideInsurer',
   TRUST_ACCOUNT: 'm7SideTrust',
   OFFICE: 'm7SideOffice',

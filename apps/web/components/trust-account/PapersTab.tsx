@@ -270,6 +270,7 @@ export function PapersTab({
                   <Td data-cell-label={t('m8ColParty')}>
                     <bdi>
                       {v.customerName ??
+                        v.partnerName ??
                         (v.insurerName === null ? '—' : insurerWord(v))}
                     </bdi>
                   </Td>

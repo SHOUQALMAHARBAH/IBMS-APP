@@ -1,0 +1,100 @@
+# Module 13, part 2 — sharing a commission: what the coordinator walks (2027-01-01)
+
+**Built 2027-01-01** under CBJ Instructions 9/2026 art. 16/ط and 17/د, and owner decisions 126, 131, 206, 224, 225,
+226, 237, 250 and 251. Every row below is `open` or `ready for the walk` (decision 206); nothing closes in this
+repository. Part 1 is [`module-13-walk.md`](module-13-walk.md).
+
+## Who signs in — 2027-01-01
+
+Demo office A, on a database built by `scripts/rebuild-walk.sh` (from-empty + seed + top-up).
+
+| who | what this part gives him |
+|---|---|
+| `demo.manager` | records the signed agreement and its split, chooses the policies it shares, reads each partner's account |
+| `demo.finance` | reads each partner's account, pays him, records what he gives back, his invoice and his tax number; the two files |
+| `demo.claims` | holds none of the codes: no door in the menu, and the page names the one it needs |
+| `demo.manager` of office B | another office on the platform: sees nothing of it |
+| `demo.manager` of office C | the office of combined duties: one person does all of it |
+
+Every partner in the demo is marked «(وهمي)».
+
+## What existed before — measured 2026-12-31 on `main` = `324b6de6`
+
+| # | item | what was there | what was missing |
+|---|---|---|---|
+| L1 | the statement's link | opened once, like the mandate's | three days from its first opening, as a row of the durations table |
+| L2 | numbers that carry a year | the quotation request took the year of the universal clock | the office's own year, and a test of every such number on both sides of midnight |
+| L3 | refusals built from a label | «أدخل يسري من» | a noun for each label that is a verb, a particle or a question |
+| L4 | two acts that use up a demo row | modules 9 and 15 | each makes its own |
+| L5 | one act of module 11 that failed once | no cause known | run twenty times alone and under load |
+| 1 | a split on the agreement | two percentages stored, and nothing read them; they could come to less than a hundred | the policy it shares, and the partner as a record with one account |
+| 2 | the partner's share | nothing | a debt of the office, from what is received, with a payment on a voucher |
+| 3 | another office on the platform | part 1's isolation of its own tables | the same proof over the four new tables |
+| 4 | changing a split | free at any time | fixed once a policy is issued; only a later signed agreement |
+| 5 | a statement per partner | nothing | the page, Excel and PDF, from the movements |
+
+## The completion table (decision 226 item 1) — 2027-01-01
+
+An empty cell means not done. «clicks» are counted from the day home through the menu. Live acts are named by their
+first words. **S** = `module-13-partner-shares.live.spec.ts`, **K** = `module-13-shares-standing-checks.live.spec.ts`.
+
+### Left from module 17 (decision 251)
+
+| item | what | api route | screen | clicks | permission code | live act | state |
+|---|---|---|---|---|---|---|---|
+| L1 | the statement's link opens again for three days from its first opening; the page says until when; the mandate's stays once | `POST /customer-page/statement/…` · `GET`/`PUT` of the durations | `/customer-page/statement` (the customer's own); `/customer-statements`; `/sla-policies` | 0 · 2 · 2 | none for the customer · `customer-statement.*` · the durations' own | `module-17-customer.live.spec.ts`, the link's act; the hours in `module-17-statement.e2e-spec.ts` | `ready for the walk` |
+| L2 | every number that carries a year takes the year of Jordan | each record's own | each record's own | — | each record's own | `apps/api/test/module-13-numbers-of-the-year.e2e-spec.ts` (both sides of midnight; no live act can move the clock) | `ready for the walk` |
+| L3 | a refusal asks for a noun | — | every form | — | — | `apps/web/lib/i18n/` unit tests read every label of every form | `ready for the walk` |
+| L4 | the two acts make their own row | — | — | — | — | `module-9-left-and-standing.live.spec.ts`, `module-15-*.live.spec.ts` | `ready for the walk` |
+| L5 | the act that failed once | — | — | — | — | see «The act of module 11» below | `ready for the walk` |
+
+### Part 2
+
+| item | what | api route | screen | clicks | permission code | live act | state |
+|---|---|---|---|---|---|---|---|
+| 1 | the agreement splits this office's commission on a policy; the insurer still owes the office all of it | `POST`/`PATCH /co-brokerage-agreements` · `GET`/`POST /co-brokerage-agreements/:id/policies` · `GET /partner-shares/policies/:id` | `/co-brokerage`; the card on `/policies/[id]`, `/invoices/[id]` and the opportunity | 2 | `co-brokerage.manage` (read: also `co-brokerage.read`, `partner-share.read`, `partner-share.pay`) | S «items 1 · 4 —», «items 1 · 2 —» | `ready for the walk` |
+| 2 | his share is owed when the commission is received, in proportion; a payment has a voucher and his invoice; a reversal reverses both | `GET /partner-shares` · `GET /partner-shares/partners/:id` · `POST …/payments` · `POST …/given-back` · `POST /partner-shares/payments/:id/invoice` · `GET …/invoice/file` · `PUT …/tax-number` | `/partner-shares`, `/partner-shares/[id]`; `/cheques` (a cheque to a partner); the bell and the day home | 2 · 3 | `partner-share.read` · `partner-share.pay` | S «item 2 —» (three acts) | `ready for the walk` |
+| 3 | nothing crosses to another office | every route above answers another office 404 | another office's `/partner-shares` | 2 | the same codes in the other office | S «item 3 —» | `ready for the walk` |
+| 4 | not a hundred: refused; fixed after issuing; changed only by a later signed agreement | `PATCH /co-brokerage-agreements/:id` · `POST …/policies` · `POST …/policies/:splitId/withdraw` | `/co-brokerage` | 2 | `co-brokerage.manage` | S «items 1 · 4 —», «item 4 —» (two acts) | `ready for the walk` |
+| 5 | the statement per partner, Excel and PDF; a policy held through another broker is not on it | `GET /partner-shares/partners/:id` · `…/file?format=xlsx` · `…/file?format=pdf` | `/partner-shares/[id]` | 3 | `partner-share.read` | S «item 5 —» | `ready for the walk` |
+
+### The four standing checks (decision 237)
+
+| check | live act | state |
+|---|---|---|
+| an old session past the step-up limit | K «an office of combined duties, in an old session» | `ready for the walk` |
+| an office registered today, from the provider's own screen | K «an office registered today» | `ready for the walk` |
+| an office of combined duties | K «an office of combined duties, in an old session» | `ready for the walk` |
+| the api's log without customer data | K «the api's log names no customer and no partner» | `ready for the walk` |
+
+## Routes and buttons, compared
+
+| route | where it is pressed |
+|---|---|
+| `GET /partner-shares` | the list `/partner-shares`; the partner box of a written cheque |
+| `GET /partner-shares/partners/:id` | the statement `/partner-shares/[id]` |
+| `GET /partner-shares/partners/:id/file` | «نزّل الكشف إكسل» and «نزّل الكشف PDF» on the statement |
+| `PUT /partner-shares/partners/:id/tax-number` | «سجّل رقمه الضريبي» |
+| `POST /partner-shares/partners/:id/payments` | «سجّل دفعة له» |
+| `POST /partner-shares/partners/:id/given-back` | «سجّل ما أعاده», shown only when he owes the office |
+| `POST /partner-shares/payments/:id/invoice` | «سجّل فاتورته», on a payment that has none |
+| `GET /partner-shares/payments/:id/invoice/file` | «افتح الملف», beside an invoice with a file |
+| `GET /partner-shares/policies/:id` | the card «عمولة مشتركة مع وسيط آخر» |
+| `GET /co-brokerage-agreements/:id/policies` | the list in «اقسم عمولة وثيقة» |
+| `POST /co-brokerage-agreements/:id/policies` | «اقسم عمولة وثيقة» |
+| `POST /co-brokerage-agreements/:id/policies/:splitId/withdraw` | «أزِلها», before the policy is issued |
+
+The two sets are equal. Cancelling a payment's voucher has no button here: it is asked for and approved on the trust
+account's papers, as for every voucher (`/trust-account`).
+
+## What the first engineer posts from
+
+| movement (`MoneyMovementKind`) | from | to |
+|---|---|---|
+| `PARTNER_SHARE_PAID` | the office | the partner |
+| `PARTNER_SHARE_PAID_RETURNED` | the partner | the office |
+| `PARTNER_SHARE_GIVEN_BACK` | the partner | the office |
+| `PARTNER_SHARE_GIVEN_BACK_CANCELLED` | the office | the partner |
+
+In the ledger's list (`LedgerEventKind`): `PARTNER_SHARE_OWED`, `PARTNER_SHARE_CORRECTED` and the four above. The debt
+itself is no movement of money: it is `PartnerShareMovement`, posted by `ledger_parts()` as owed and corrected.

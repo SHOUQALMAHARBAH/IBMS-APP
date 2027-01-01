@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 791 |
-| distinct fields | 579 |
+| text controls on screens | 793 |
+| distinct fields | 580 |
 | decided `pick-list ✓` (done) | 196 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 381 |
+| decided `free text` | 382 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -324,6 +324,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m13TheirShare` | free text | /co-brokerage | the two halves of a co-brokerage split, a percentage each as the agreement states it; stored and computed by nothing until part 2. |
 | `m13WdKind` | pick-list ✓ | /license-wind-down | already a pick-list, fed from data |
 | `m13WdNote` | free text | /license-wind-down | a written NOTE or REASON, free by nature: what the company answered about an arrival, why a customer left, why a co-brokerage condition is missing (at least ten characters), and a note on a wind-down arrangement. No list can hold a reason. |
+| `m13sTaxNumber` | free text | components/partner-share/partner-forms | another broker's own tax number, copied from his invoice. The tax department gives it: a closed set would be this product inventing it. |
 | `m14sRequiredCapital` | free text | components/ledger/NetEquityTab | a figure or a number copied from the paper in the employee's hand: what the insurer's transfer says, the fee agreed with the customer, the amount of a manual override, and the insurer's own tax number. A closed set of any of them would be this product inventing it. |
 | `m15AgeDaysAutomatic` | free text | /watchlist-national | a number the office chooses: the oldest a sanctions list may be before the screening result says so (decision 224/3) — days for the automatic lists, months for the national one. The bounds are the api's; the value is the office's own. |
 | `m15AgeMonthsNational` | free text | /watchlist-national | a number the office chooses: the oldest a sanctions list may be before the screening result says so (decision 224/3) — days for the automatic lists, months for the national one. The bounds are the api's; the value is the office's own. |

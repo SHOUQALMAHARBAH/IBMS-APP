@@ -59,6 +59,8 @@ import {
   cfRowStyle,
   cfTightStackStyle,
 } from '../../../components/claim/claim-follow.styles';
+import { SharedPolicies } from '../../../components/broker-relations/SharedPolicies';
+import { ChoiceField } from '../../../components/employee/staff-form';
 import { LoosePapersPanel } from '../../../components/broker-relations/LoosePapersPanel';
 import { CustomerLine } from '../../../components/record-life/customer-line';
 import { brPanelStackStyle } from '../../../components/broker-relations/broker-relations.styles';
@@ -75,8 +77,8 @@ import {
  * MODULE 13 item 8 — the co-brokerage agreement (CBJ Instructions 9/2026 art. 16/ط): one record
  * per case, four conditions, each with its evidence or a written reason it is missing.
  *
- * ⛔ THE SPLIT IS STORED AND COMPUTES NOTHING. Sharing the commission is part 2 of the module
- * and waits for module 9; the screen says so beside the two boxes.
+ * PART 2 — the split shares the commission RECEIVED on the policies the agreement names
+ * (`SharedPolicies`); once one of them is issued the split changes only by a new signed agreement.
  *
  * ⛔ AND THERE IS NO BOX FOR A SECOND BROKER'S NUMBER (item 9): one broker registration number
  * is fixed on a policy schedule, and the api refuses a second by name.
@@ -125,6 +127,8 @@ interface Draft {
   duties: string;
   ours: string;
   theirs: string;
+  partnerId: string;
+  signedOn: string;
 }
 const EMPTY: Draft = {
   customerId: '',
@@ -140,6 +144,8 @@ const EMPTY: Draft = {
   duties: '',
   ours: '',
   theirs: '',
+  partnerId: '',
+  signedOn: '',
 };
 
 const NO_PAPERS: CoBrokeragePapers = {
@@ -281,6 +287,8 @@ function CoBrokerage() {
             duties: row.duties ?? '',
             ours: row.ourSharePercent ?? '',
             theirs: row.otherSharePercent ?? '',
+            partnerId: row.partner.id,
+            signedOn: row.signedOn ?? '',
           }
         : EMPTY,
     );
@@ -334,6 +342,7 @@ function CoBrokerage() {
       duties: draft.duties.trim(),
       ourSharePercent: draft.ours.trim(),
       otherSharePercent: draft.theirs.trim(),
+      signedOn: draft.signedOn,
     };
     try {
       if (editing) {
@@ -346,6 +355,7 @@ function CoBrokerage() {
             insurerId: draft.insurerId,
             subject: draft.subject.trim(),
             otherBrokerName: draft.otherBrokerName.trim(),
+            partnerId: draft.partnerId,
           },
           papers,
           choosePaper,
@@ -485,9 +495,18 @@ function CoBrokerage() {
                     لنا: row.ourSharePercent ?? '—',
                     لهم: row.otherSharePercent ?? '—',
                   })
-                : t('m13SplitNone')}{' '}
-              {t('m13SplitStoredOnly')}
+                : t('m13SplitNone')}
+              {row.signedOn
+                ? ` ${t('m13sSignedLine', {
+                    التاريخ: formatDate(row.signedOn, language),
+                  })}`
+                : null}
             </p>
+            <SharedPolicies
+              agreement={row}
+              canManage={canManage}
+              onChanged={load}
+            />
             {canManage ? (
               <div>
                 <Button
@@ -573,6 +592,7 @@ function CoBrokerage() {
     </fieldset>
   );
 
+  const knownPartners = list?.choices?.partners ?? [];
   const form = (
     <Form
       labels={{
@@ -589,6 +609,8 @@ function CoBrokerage() {
         duties: t('m13Duties'),
         ourSharePercent: t('m13OurShare'),
         otherSharePercent: t('m13TheirShare'),
+        signedOn: t('m13sSignedOn'),
+        partnerId: t('m13sPartnerPick'),
       }}
       style={cfFormStyle}
       onValidSubmit={() => void save()}
@@ -638,24 +660,48 @@ function CoBrokerage() {
               />
             )}
           </Field>
-          <Field
-            label={t('m13OtherBrokerName')}
-            name="otherBrokerName"
-            required
-          >
-            {(props) => (
-              <TextInput
-                {...props}
-                name="otherBrokerName"
-                dir="auto"
-                required
-                maxLength={200}
-                value={draft.otherBrokerName}
-                onChange={(e) => set({ otherBrokerName: e.target.value })}
-                data-testid="co-other-broker"
-              />
-            )}
-          </Field>
+          {knownPartners.length > 0 ? (
+            <ChoiceField
+              label={t('m13sPartnerPick')}
+              hint={t('m13sPartnerPickHint')}
+              name="partnerId"
+              value={draft.partnerId}
+              onChange={(id) => {
+                const known = knownPartners.find((p) => p.id === id);
+                set({
+                  partnerId: id,
+                  otherBrokerName: known?.name ?? '',
+                  licenseNumber: known?.licenseNumber ?? '',
+                });
+              }}
+              options={knownPartners.map((p) => ({
+                value: p.id,
+                label: p.name,
+              }))}
+              emptyLabel={t('m13sPartnerNew')}
+              testId="co-partner"
+            />
+          ) : null}
+          {draft.partnerId === '' ? (
+            <Field
+              label={t('m13OtherBrokerName')}
+              name="otherBrokerName"
+              required
+            >
+              {(props) => (
+                <TextInput
+                  {...props}
+                  name="otherBrokerName"
+                  dir="auto"
+                  required
+                  maxLength={200}
+                  value={draft.otherBrokerName}
+                  onChange={(e) => set({ otherBrokerName: e.target.value })}
+                  data-testid="co-other-broker"
+                />
+              )}
+            </Field>
+          ) : null}
         </>
       )}
 
@@ -743,6 +789,19 @@ function CoBrokerage() {
           />
         )}
       </Field>
+      <Note tone="info">
+        {t(editing?.splitIsFixed ? 'm13sSplitFixed' : 'm13sSplitRule')}
+      </Note>
+      <DateField
+        label={t('m13sSignedOn')}
+        hint={t('m13sSignedOnHint')}
+        name="signedOn"
+        value={draft.signedOn}
+        onChange={(v) => set({ signedOn: v })}
+        disabled={editing?.splitIsFixed}
+        notFuture
+        testId="co-signed-on"
+      />
       <div style={cfGridStyle}>
         <Field
           label={t('m13OurShare')}
@@ -759,6 +818,7 @@ function CoBrokerage() {
               max={100}
               step="0.01"
               value={draft.ours}
+              disabled={editing?.splitIsFixed}
               onChange={(e) => set({ ours: e.target.value })}
               data-testid="co-our-share"
             />
@@ -779,13 +839,13 @@ function CoBrokerage() {
               max={100}
               step="0.01"
               value={draft.theirs}
+              disabled={editing?.splitIsFixed}
               onChange={(e) => set({ theirs: e.target.value })}
               data-testid="co-their-share"
             />
           )}
         </Field>
       </div>
-      <p style={cfQuietStyle}>{t('m13SplitStoredOnly')}</p>
       <div>
         <Button
           type="submit"

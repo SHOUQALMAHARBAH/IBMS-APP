@@ -272,7 +272,7 @@ function coPage(
   const tab = q.tab === 'complete' || q.tab === 'incomplete' ? q.tab : null;
   return {
     mayManage: true,
-    choices: { lines: LINES, insurers: [INSURER] },
+    choices: { lines: LINES, insurers: [INSURER], partners: [] },
     ...part,
     tab,
     counts: { incomplete: incomplete.length, complete: complete.length },
@@ -349,9 +349,13 @@ function agreement(
     duties: null,
     ourSharePercent: '60',
     otherSharePercent: '40',
+    partner: { id: 'partner-1', name: 'مكتب تجريبي للوساطة (وهمي)' },
+    signedOn: '2026-11-20',
+    policies: [],
+    splitIsFixed: false,
     recordedByName: 'لينا حداد',
     recordedAt: '2026-12-02T08:00:00.000Z',
-  } as CoBrokerageAgreement;
+  };
 }
 
 /** The same agreement with every condition's evidence on record: four of four. */
@@ -971,7 +975,7 @@ for (const width of WIDTHS) {
       await expectNoSidewaysScroll(page, 'co-brokerage, reader');
     });
 
-    test('co-brokerage — each missing condition shows its reason, the split says it computes nothing, and two hundred agreements with a long subject stay inside the window', async ({
+    test('co-brokerage — each missing condition shows its reason, the split names the day it was signed, and two hundred agreements with a long subject stay inside the window', async ({
       page,
     }) => {
       await mockAuth(page, ['BRANCH_DEPARTMENT_MANAGER']);
@@ -994,7 +998,7 @@ for (const width of WIDTHS) {
         card.locator('[data-condition="otherBrokerLicensed"]'),
       ).toHaveAttribute('data-condition-met', 'true');
       await expect(page.locator('[data-split="co-1"]')).toContainText(
-        ar('m13SplitStoredOnly'),
+        /وُقّعت في .*2026/,
       );
       await expectAbsentWithin(page.getByTestId('co-brokerage-list'), (l) =>
         l.locator('[data-co-brokerage="co-26"]'),

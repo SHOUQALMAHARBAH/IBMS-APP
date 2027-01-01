@@ -108,7 +108,12 @@ export interface InvoiceInstalment {
 /** How an office carried a premium its customer did not pay (art. 19/أ/٣). */
 export type CarriedWay = 'OFFICE_DEBT' | 'SET_AGAINST_COMMISSION';
 
-type MoneySide = 'CUSTOMER' | 'INSURER' | 'TRUST_ACCOUNT' | 'OFFICE';
+type MoneySide =
+  | 'CUSTOMER'
+  | 'INSURER'
+  | 'TRUST_ACCOUNT'
+  | 'OFFICE'
+  | 'PARTNER';
 
 /** Module 7 items 7 and 8 — what moved, from whom, to whom, and in which currency. */
 export interface MoneyMovement {
@@ -131,7 +136,11 @@ export interface MoneyMovement {
     | 'PREMIUM_TAKEN_TO_OFFICE_CANCELLED'
     | 'RECEIPT_CANCELLED'
     | 'REFUND_FROM_INSURER_CANCELLED'
-    | 'CLAIM_MONEY_IN_CANCELLED';
+    | 'CLAIM_MONEY_IN_CANCELLED'
+    | 'PARTNER_SHARE_PAID'
+    | 'PARTNER_SHARE_PAID_RETURNED'
+    | 'PARTNER_SHARE_GIVEN_BACK'
+    | 'PARTNER_SHARE_GIVEN_BACK_CANCELLED';
   fromSide: MoneySide;
   toSide: MoneySide;
   amount: string;
