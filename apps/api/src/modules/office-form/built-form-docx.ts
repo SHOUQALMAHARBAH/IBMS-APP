@@ -26,7 +26,8 @@ export interface BuiltForm {
 const NS =
   'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
-const EMPTY_LINES = 4;
+/** Lines left to write on by hand in a table nobody filled. */
+export const EMPTY_LINES = 4;
 
 const escape = (s: string) =>
   s

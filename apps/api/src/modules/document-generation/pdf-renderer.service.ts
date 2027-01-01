@@ -69,7 +69,9 @@ export class PdfRendererService implements OnModuleDestroy {
    * primitive. */
   async renderHtmlToPdf(html: string, kind: PaperKind): Promise<Buffer> {
     const browser = await this.getBrowser();
-    const page = await browser.newPage();
+    // No document of ours runs a script. Part of a page may come from a file somebody sent, and the
+    // customer's answers stand beside it.
+    const page = await browser.newPage({ javaScriptEnabled: false });
     try {
       await page.route('**/*', (route) => {
         if (route.request().url().startsWith('data:')) {

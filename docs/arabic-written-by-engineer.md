@@ -12479,6 +12479,9 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | نماذج المكتب (`c1fDoubtIsText`) | نصّ يُقرأ فقط |
 | نماذج المكتب (`c1fDoubtNoLabel`) | على الورقة مكان فارغ لا كلام يسمّيه. اكتب ما يُكتب فيه، أو أخفِه. |
 | نماذج المكتب (`c1fDoubtTable`) | شكل الجدول غير واضح. راجع كلام هذه الخانة ونوعها على الورقة، ثم أكّد. |
+| نماذج المكتب (`c1fDoubtHealth`) | هل هذا السؤال عن صحة أحد؟ جوابه عندها سرّي جداً. |
+| نماذج المكتب (`c1fDoubtIsHealth`) | نعم، عن الصحة |
+| نماذج المكتب (`c1fDoubtNotHealth`) | لا، سؤال عادي |
 | نماذج المكتب (`c1fDoubtNotRead`) | على الورقة صورة أو مربّع نصّ لا مكان له بين الخانات. يبقى على الورقة كما هو ويُطبع معها. |
 | نماذج المكتب (`c1fDoubtNotReadWords`) | المكتوب فيه: «{الكلام}» |
 | نماذج المكتب (`c1fDoubtNotReadPicture`) | لا كلام فيه. |
@@ -12505,6 +12508,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `OFFICE_FORM_GRADE_TOO_LOOSE` (`drOfficeFormGradeTooLoose`) | درجة «{الخانة}» أقلّ مما يسمح به النظام لبيان صحي أو رقم وطني. اختر درجة أشدّ. |
 | `OFFICE_FORM_HAS_NO_FIELD` (`drOfficeFormHasNoField`) | لا خانة تُملأ في هذا النموذج. أضف خانة واحدة على الأقل، أو أظهر واحدة مخفيّة، ثم شغّله. |
 | `OFFICE_FORM_HAS_OPEN_MARKS` (`drOfficeFormHasOpenMarks`) | لا يُشغَّل النموذج وفيه ما ينتظر جوابك. بقي: {العدد}. أجب عنها واحفظ ثم شغّله. |
+| `OFFICE_FORM_HEALTH_NOT_ASKED` (`drOfficeFormHealthNotAsked`) | في «{النموذج}» أسئلة لا نعرف إن كانت عن الصحة. عددها: {العدد}. وضعناها في نسخة منه تنتظر المراجعة: أجب عنها، واحفظ، ثم شغّل النسخة واربط النموذج هنا. |
 | `OFFICE_FORM_ITEM_DROPPED` (`drOfficeFormItemDropped`) | «{الخانة}» موجودة على الورقة فلا تُحذف من النموذج. أخفِها بدلاً من ذلك. |
 | `OFFICE_FORM_ITEM_HAS_NO_NAME` (`drOfficeFormItemHasNoName`) | سطر رقم {الترتيب} بلا كلام. اكتب كلامه، أو احذفه إن كنت أضفته. |
 | `OFFICE_FORM_ITEM_TWICE` (`drOfficeFormItemTwice`) | وصل سطر من النموذج مرتين فلم يُحفَظ. حدّث الصفحة وأعد التغيير. |
@@ -14877,6 +14881,7 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `OFFICE_FORM_GRADE_TOO_LOOSE` | درجة «{الخانة}» أقلّ مما يسمح به النظام لبيان صحي أو رقم وطني. اختر درجة أشدّ. |
 | `OFFICE_FORM_HAS_NO_FIELD` | لا خانة تُملأ في هذا النموذج. أضف خانة واحدة على الأقل، أو أظهر واحدة مخفيّة، ثم شغّله. |
 | `OFFICE_FORM_HAS_OPEN_MARKS` | لا يُشغَّل النموذج وفيه ما ينتظر جوابك. بقي: {العدد}. أجب عنها واحفظ ثم شغّله. |
+| `OFFICE_FORM_HEALTH_NOT_ASKED` | في «{النموذج}» أسئلة لا نعرف إن كانت عن الصحة. عددها: {العدد}. وضعناها في نسخة منه تنتظر المراجعة: أجب عنها، واحفظ، ثم شغّل النسخة واربط النموذج هنا. |
 | `OFFICE_FORM_ITEM_DROPPED` | «{الخانة}» موجودة على الورقة فلا تُحذف من النموذج. أخفِها بدلاً من ذلك. |
 | `OFFICE_FORM_ITEM_HAS_NO_NAME` | سطر رقم {الترتيب} بلا كلام. اكتب كلامه، أو احذفه إن كنت أضفته. |
 | `OFFICE_FORM_ITEM_TWICE` | وصل سطر من النموذج مرتين فلم يُحفَظ. حدّث الصفحة وأعد التغيير. |

@@ -391,6 +391,39 @@ test('one or several is asked as a question, and what is fixed as top cannot be 
   await expect(line(page, 'f001')).toContainText('لا تنزل عن «سرّي جداً»');
 });
 
+test('a question that may be about health is asked as one, and a yes closes its answer', async ({
+  page,
+}) => {
+  const asked = {
+    ...v,
+    items: v.items.map((item, i) => ({
+      ...item,
+      doubt: i === 0 ? ('HEALTH_QUESTION' as const) : null,
+      doubtAnswered: false,
+      grade: i === 0 ? ('INTERNAL' as const) : item.grade,
+    })),
+  };
+  const sent = await serveForms(page, reviewReads(asked), {
+    [`PUT ${VERSION}`]: (body: never) => afterSave(asked, body),
+  });
+  await page.goto(REVIEW);
+  await page.getByTestId('office-form-next-mark').click();
+  await expect(line(page, 'f001')).toContainText('هل هذا السؤال عن صحة أحد؟');
+  await clean(page);
+  await shoot(page, '11-health-question');
+  await page.locator('[data-answer="c1fDoubtIsHealth"]').click();
+  await expect(page.getByTestId('office-form-marks')).toContainText(
+    'لا شيء ينتظر جوابك',
+  );
+  await page.getByTestId('office-form-save').click();
+  await expect(page.getByTestId('office-form-saved')).toBeVisible();
+  expect((sent[0].body.items as Record<string, unknown>[])[0]).toMatchObject({
+    key: 'f001',
+    grade: 'HIGHLY_CONFIDENTIAL',
+    doubtAnswered: true,
+  });
+});
+
 test('a form is written line by line, and what is missing is said beside its own line', async ({
   page,
 }) => {

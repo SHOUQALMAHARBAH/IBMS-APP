@@ -285,6 +285,9 @@ export const CLOSING1_FORMS = {
       'على الورقة مكان فارغ لا كلام يسمّيه. اكتب ما يُكتب فيه، أو أخفِه.',
     c1fDoubtTable:
       'شكل الجدول غير واضح. راجع كلام هذه الخانة ونوعها على الورقة، ثم أكّد.',
+    c1fDoubtHealth: 'هل هذا السؤال عن صحة أحد؟ جوابه عندها سرّي جداً.',
+    c1fDoubtIsHealth: 'نعم، عن الصحة',
+    c1fDoubtNotHealth: 'لا، سؤال عادي',
     c1fDoubtNotRead:
       'على الورقة صورة أو مربّع نصّ لا مكان له بين الخانات. يبقى على الورقة كما هو ويُطبع معها.',
     c1fDoubtNotReadWords: 'المكتوب فيه: «{الكلام}»',
@@ -326,6 +329,8 @@ export const CLOSING1_FORMS = {
       'لا خانة تُملأ في هذا النموذج. أضف خانة واحدة على الأقل، أو أظهر واحدة مخفيّة، ثم شغّله.',
     drOfficeFormHasOpenMarks:
       'لا يُشغَّل النموذج وفيه ما ينتظر جوابك. بقي: {العدد}. أجب عنها واحفظ ثم شغّله.',
+    drOfficeFormHealthNotAsked:
+      'في «{النموذج}» أسئلة لا نعرف إن كانت عن الصحة. عددها: {العدد}. وضعناها في نسخة منه تنتظر المراجعة: أجب عنها، واحفظ، ثم شغّل النسخة واربط النموذج هنا.',
     drOfficeFormItemDropped:
       '«{الخانة}» موجودة على الورقة فلا تُحذف من النموذج. أخفِها بدلاً من ذلك.',
     drOfficeFormItemHasNoName:
@@ -882,6 +887,10 @@ export const CLOSING1_FORMS = {
       'There is an empty place on the paper that no words name. Write what goes in it, or hide it.',
     c1fDoubtTable:
       'The shape of the table is not clear. Check this field’s words and kind against the paper, then confirm.',
+    c1fDoubtHealth:
+      'Is this question about anybody’s health? Its answer is then top secret.',
+    c1fDoubtIsHealth: 'Yes, about health',
+    c1fDoubtNotHealth: 'No, an ordinary question',
     c1fDoubtNotRead:
       'The paper holds a picture or a text box that has no place among the fields. It stays on the paper as it is and is printed with it.',
     c1fDoubtNotReadWords: 'Written in it: “{الكلام}”',
@@ -923,6 +932,8 @@ export const CLOSING1_FORMS = {
       'There is no field to fill in on this form. Add at least one, or show a hidden one, then switch it on.',
     drOfficeFormHasOpenMarks:
       'The form is not switched on while something waits for your answer. Left: {العدد}. Answer, save, then switch it on.',
+    drOfficeFormHealthNotAsked:
+      '“{النموذج}” has questions we cannot tell are about health. How many: {العدد}. We put them on a version of it that waits to be checked: answer them, save, switch that version on, then tie the form here.',
     drOfficeFormItemDropped:
       '“{الخانة}” is on the paper, so it is not deleted from the form. Hide it instead.',
     drOfficeFormItemHasNoName:

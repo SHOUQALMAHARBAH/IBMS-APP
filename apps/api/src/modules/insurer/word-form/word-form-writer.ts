@@ -404,7 +404,38 @@ function cell(value: string): XmlElement {
   return { name: 'w:tc', attributes: {}, children: [paragraph(value)] };
 }
 
-export function answersTable(rows: readonly [string, string][]): XmlElement {
+/** Titles over the columns, where the table has them: they read as titles and are repeated on every page. */
+const titleRow = (titles: readonly string[]): XmlElement => ({
+  name: 'w:tr',
+  attributes: {},
+  children: [
+    {
+      name: 'w:trPr',
+      attributes: {},
+      children: [{ name: 'w:tblHeader', attributes: {}, children: [] }],
+    },
+    ...titles.map((title) => {
+      const made = cell(title);
+      made.children.unshift({
+        name: 'w:tcPr',
+        attributes: {},
+        children: [
+          {
+            name: 'w:shd',
+            attributes: { 'w:val': 'clear', 'w:fill': 'F3F5F8' },
+            children: [],
+          },
+        ],
+      });
+      return made;
+    }),
+  ],
+});
+
+export function answersTable(
+  rows: readonly (readonly string[])[],
+  titles: readonly string[] = [],
+): XmlElement {
   const border = (name: string): XmlElement => ({
     name,
     attributes: {
@@ -443,10 +474,11 @@ export function answersTable(rows: readonly [string, string][]): XmlElement {
           },
         ],
       },
-      ...rows.map(([label, value]): XmlElement => ({
+      ...(titles.length > 0 ? [titleRow(titles)] : []),
+      ...rows.map((values): XmlElement => ({
         name: 'w:tr',
         attributes: {},
-        children: [cell(label), cell(value)],
+        children: values.map(cell),
       })),
     ],
   };
