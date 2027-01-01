@@ -347,8 +347,9 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
        * 94 → 95 with module 9’s one; 328 → 329.
        * 95 → 98 with module 17’s three; 329 → 332.
        * 98 → 106 with module 14’s eight; 332 → 340.
-       * 106 → 108 with module 13 part 2’s two; 340 → 342. */
-    ).toHaveLength(108);
+       * 106 → 108 with module 13 part 2’s two; 340 → 342.
+       * 108 → 118 with closing stage 1’s ten; 342 → 352. */
+    ).toHaveLength(118);
     expect(
       CODES.filter(
         (c) =>
@@ -451,6 +452,8 @@ describe('the two names awaiting her ruling', () => {
      * engineer's, which is why they sit here and not in her map.
      */
     expect(Object.keys(PERMISSION_NAMES_AWAITING_RATIFICATION).sort()).toEqual([
+      'access.request', // CLOSING STAGE 1
+      'access.temporary.grant', // CLOSING STAGE 1
       'aml.alert.close', // MODULE 15
       'aml.program.manage', // MODULE 15
       'aml.program.read', // MODULE 15
@@ -500,6 +503,7 @@ describe('the two names awaiting her ruling', () => {
       'employee.fitness.manage', // MODULE 16
       'employee.fitness.read', // MODULE 16
       'employee.hand-over', // MODULE 16
+      'field-grade.read', // CLOSING STAGE 1
       // MODULE 19 PART 1 (2026-12-24) — the seven codes of an insurance company.
       'gate.application.handle',
       'gate.company-profile.manage',
@@ -534,13 +538,20 @@ describe('the two names awaiting her ruling', () => {
       'mandate.request',
       'mandate.withdraw',
       'money-settings.manage', // MODULE 8
+      'office-application.fill', // CLOSING STAGE 1
+      'office-application.read', // CLOSING STAGE 1
       'office-data.export', // MODULE 11
+      'office-form.manage', // CLOSING STAGE 1
+      'office-standard.manage', // CLOSING STAGE 1
+      'office-standard.read', // CLOSING STAGE 1
       'office-vacancy.manage', // MODULE 16
       'office-vacancy.read', // MODULE 16
       'opening-balance.record', // MODULE 7
       'partner-share.pay', // MODULE 13 part 2
       'partner-share.read', // MODULE 13 part 2
       'privacy-notice.notify',
+      'privacy-report.issue', // CLOSING STAGE 1
+      'privacy-round.record', // CLOSING STAGE 1
       'provider.legal-value.declare',
       'provider.organization.deactivate',
       'regulator-correspondence.read', // MODULE 12

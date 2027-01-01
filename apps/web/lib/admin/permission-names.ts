@@ -562,6 +562,17 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
     'يحدّد وسائل الدفع وأنواع الأقساط التي لا يستلمها المكتب',
   'cheque.record': 'يسجّل الشيكات وخطواتها',
   'claim-money.record': 'يسجّل كيف ذهب مال المطالبة',
+  // CLOSING STAGE 1 (2027-01-08) — register §٧٨.
+  'office-form.manage': 'يدير نماذج المكتب ودرجات سرّية خاناتها',
+  'office-application.read': 'يطّلع على طلبات التأمين',
+  'office-application.fill': 'يملأ طلبات التأمين ويرفع نسختها الموقّعة',
+  'field-grade.read': 'يطّلع على جدول درجات سرّية الخانات',
+  'privacy-round.record': 'يسجّل جولات الخصوصية الدورية ويفحص عيّناتها',
+  'access.temporary.grant': 'يمنح صلاحية مؤقتة تنتهي وحدها',
+  'access.request': 'يطلب صلاحيات لموظف في قسمه',
+  'privacy-report.issue': 'يصدر تقرير حالة الخصوصية',
+  'office-standard.manage': 'ينشر معايير المكتب وإجراءاته باسمه',
+  'office-standard.read': 'يقرأ معايير المكتب وإجراءاته ويقرّ بقراءتها',
   // MODULE 13 part 2 (2027-01-07) — register §٧٧.
   'partner-share.read': 'يطّلع على حصص الوسطاء الشركاء من العمولة وينزّل كشوفها',
   'partner-share.pay': 'يسجّل دفع حصة وسيط شريك',

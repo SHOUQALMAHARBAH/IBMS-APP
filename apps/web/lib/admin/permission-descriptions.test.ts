@@ -433,6 +433,17 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'uncollected-debt.close.approve',
   'declared-act.barred-premium.declare',
   'declared-act.unpaid-premium.declare',
+  // CLOSING STAGE 1 (2027-01-08). Register §٧٨.
+  'office-form.manage',
+  'office-application.read',
+  'office-application.fill',
+  'field-grade.read',
+  'privacy-round.record',
+  'access.temporary.grant',
+  'access.request',
+  'privacy-report.issue',
+  'office-standard.manage',
+  'office-standard.read',
   // MODULE 13 part 2 (2027-01-07). Register §٧٧.
   'partner-share.read',
   'partner-share.pay',

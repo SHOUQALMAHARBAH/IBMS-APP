@@ -23,6 +23,11 @@ import { MODULE14_LEDGER } from './translations/module14Ledger';
 import { MODULE14_LEDGER_SCREENS } from './translations/module14LedgerScreens';
 import { MODULE13 } from './translations/module13';
 import { MODULE13_SHARES } from './translations/module13Shares';
+import { CLOSING1_FORMS } from './translations/closing1Forms';
+import { CLOSING1_APPLICATIONS } from './translations/closing1Applications';
+import { CLOSING1_ROUNDS } from './translations/closing1Rounds';
+import { CLOSING1_RECORDS } from './translations/closing1Records';
+import { CLOSING1_TOOLS } from './translations/closing1Tools';
 import { MODULE15 } from './translations/module15';
 import { MODULE15_PROGRAM } from './translations/module15-program';
 import { MODULE12_LEFT } from './translations/module12left';
@@ -131,6 +136,11 @@ describe('the merged dictionary', () => {
     'module14LedgerScreens.ts': MODULE14_LEDGER_SCREENS,
     'module13.ts': MODULE13,
     'module13Shares.ts': MODULE13_SHARES,
+    'closing1Forms.ts': CLOSING1_FORMS,
+    'closing1Applications.ts': CLOSING1_APPLICATIONS,
+    'closing1Rounds.ts': CLOSING1_ROUNDS,
+    'closing1Records.ts': CLOSING1_RECORDS,
+    'closing1Tools.ts': CLOSING1_TOOLS,
     'module15.ts': MODULE15,
     'module15-program.ts': MODULE15_PROGRAM,
     'module12left.ts': MODULE12_LEFT,

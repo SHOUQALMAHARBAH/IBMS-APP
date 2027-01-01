@@ -394,6 +394,26 @@ export const PERMISSIONS = {
       'يسجّل حاملُها شيكاً استلمه المكتب أو كتبه، وكلّ خطوة عليه: إيداعه وتحصيله وإعادته، أو تسليمه وصرفه.',
     'perm:claim-money.record':
       'يسجّل حاملُها طريق مال المطالبة: من شركة التأمين إلى العميل مباشرة، أو عبر المكتب مع يوم استلامه ويوم تسليمه للعميل.',
+    'perm:office-form.manage':
+      'يرفع حاملُها نموذج المكتب ويراجعه ويشغّله أو يوقفه، ويحدّد أين يُستعمل ودرجة سرّية كل خانة فيه. لا تفتح له ما مُلئ في النماذج.',
+    'perm:office-application.read':
+      'يفتح حاملُها قائمة طلبات التأمين ويقرأ الطلب: نموذجه وحالته ومن ملأ كل خانة ومع من شوركت بياناته. وتبقى الخانات السرّية جداً مغطّاة.',
+    'perm:office-application.fill':
+      'يبدأ حاملُها طلب تأمين ويملؤه ويطبعه، ويرفق أوراقه ونسخته الموقّعة، ويلغيه بسبب مكتوب.',
+    'perm:field-grade.read':
+      'يفتح حاملُها جدول خانات النظام ونماذج المكتب ودرجة سرّية كل خانة، وينزّله ملف إكسل. يعرض الخانات لا ما كُتب فيها.',
+    'perm:privacy-round.record':
+      'يسجّل حاملُها جولات الخصوصية الدورية، كجولة الخزائن الشهرية والمراجعات السنوية، ويفحص العيّنات التي يختارها النظام ويكتب نتيجتها.',
+    'perm:access.temporary.grant':
+      'يمنح حاملُها موظفاً صلاحية واحدة حتى يوم محدّد، تسعين يوماً على الأكثر، بسبب مكتوب. وتنتهي وحدها في يومها، ويمكن إنهاؤها قبله.',
+    'perm:access.request':
+      'يطلب حاملُها دوراً أو صلاحية مؤقتة لموظف في قسمه، ويمنحها شخص آخر أو يرفضها بسبب.',
+    'perm:privacy-report.issue':
+      'يصدر حاملُها تقرير حالة الخصوصية، وموعده مرّتان في السنة، من مؤشرات إجراءات المكتب، ويقرأ التقارير السابقة.',
+    'perm:office-standard.manage':
+      'ينشر حاملُها معياراً أو إجراءً باسم المكتب وتاريخه ومن اعتمده، ويرى من أقرّ بقراءته.',
+    'perm:office-standard.read':
+      'يقرأ حاملُها معايير المكتب وإجراءاته ويطبعها، ويقرّ بأنه قرأها.',
     'perm:partner-share.read':
       'الاطلاع على ما يستحقه كل وسيط شريك من العمولة المقبوضة، وما دُفع له وما بقي، وتنزيل كشفه.',
     'perm:partner-share.pay':
@@ -1068,6 +1088,26 @@ export const PERMISSIONS = {
       'Record a cheque received or written, and every step of it: deposited, collected, returned, handed over, cashed.',
     'perm:claim-money.record':
       'Record which way the money of a claim went: from the insurer to the customer directly, or through the office, with the day it was received and the day it was handed over.',
+    'perm:office-form.manage':
+      'Upload, review, switch on and switch off the office\'s own forms, say where each is used, and set the confidentiality grade of each of their fields. It does not permit reading what was filled in them.',
+    'perm:office-application.read':
+      'Open the list of insurance applications and read one: its form, its state, who filled what and with whom it was shared. The fields of the top grade stay covered.',
+    'perm:office-application.fill':
+      'Start an insurance application, fill it, finish it, print it, attach its papers and its signed copy, and cancel it with a reason.',
+    'perm:field-grade.read':
+      'Open the table of every field of the system and of the office\'s forms with its confidentiality grade, and download it as Excel. It shows the fields and not what is written in them.',
+    'perm:privacy-round.record':
+      'Record the periodic rounds of the office\'s privacy standards — the monthly cabinet inspection and the yearly reviews — and check the samples the system picks.',
+    'perm:access.temporary.grant':
+      'Give an employee one permission until a day, ninety days at most, with a reason. It ends by itself on that day, and may be ended before it.',
+    'perm:access.request':
+      'Ask for roles or a temporary permission for an employee of one\'s own department. Another person grants or refuses it.',
+    'perm:privacy-report.issue':
+      'Issue the office\'s privacy status report, which is due twice a year, from the indicators of its procedures, and read the earlier ones.',
+    'perm:office-standard.manage':
+      'Publish a standard or a procedure of the office in its own name, with its own date and the people who approved it, and see who acknowledged reading it.',
+    'perm:office-standard.read':
+      'Read and print the office\'s standards and procedures, and acknowledge having read one.',
     'perm:partner-share.read':
       'See what the office owes each broker it shares a commission with: his share of every commission received, what was paid to him and what is left, and download his statement.',
     'perm:partner-share.pay':

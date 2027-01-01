@@ -3881,6 +3881,91 @@ const slaGovernance: PermissionSeed[] = [
   },
 ];
 
+/* ════ CLOSING STAGE 1 — the office's forms, and its standards and procedures. Demo offices only, in no
+   new-office template (decision 131). ════ */
+const closingStageOne: PermissionSeed[] = [
+  {
+    code: "office-form.manage",
+    module: "insurance-operations",
+    introducedAt: "2027-01-08",
+    description:
+      "Upload, review, switch on and switch off the office's own forms, say where each is used, and set the confidentiality grade of each of their fields. It does not permit reading what was filled in them.",
+    roles: [MANAGER, COMPLIANCE],
+  },
+  {
+    code: "office-application.read",
+    module: "insurance-operations",
+    introducedAt: "2027-01-08",
+    description:
+      "Open the list of insurance applications and read one: its form, its state, who filled what and with whom it was shared. The fields of the top grade stay covered.",
+    roles: [SALES, PLACEMENT, MANAGER, COMPLIANCE],
+  },
+  {
+    code: "office-application.fill",
+    module: "insurance-operations",
+    introducedAt: "2027-01-08",
+    description:
+      "Start an insurance application, fill it, finish it, print it, attach its papers and its signed copy, and cancel it with a reason.",
+    roles: [SALES, PLACEMENT],
+  },
+  {
+    code: "field-grade.read",
+    module: "compliance-risk",
+    introducedAt: "2027-01-08",
+    description:
+      "Open the table of every field of the system and of the office's forms with its confidentiality grade, and download it as Excel. It shows the fields and not what is written in them.",
+    roles: [COMPLIANCE, DPO, MANAGER],
+  },
+  {
+    code: "privacy-round.record",
+    module: "pdpl",
+    introducedAt: "2027-01-08",
+    description:
+      "Record the periodic rounds of the office's privacy standards — the monthly cabinet inspection and the yearly reviews — and check the samples the system picks.",
+    roles: [DPO, COMPLIANCE],
+  },
+  {
+    code: "access.temporary.grant",
+    module: "admin",
+    introducedAt: "2027-01-08",
+    description:
+      "Give an employee one permission until a day, ninety days at most, with a reason. It ends by itself on that day, and may be ended before it.",
+    roles: [ADMIN],
+  },
+  {
+    code: "access.request",
+    module: "admin",
+    introducedAt: "2027-01-08",
+    description:
+      "Ask for roles or a temporary permission for an employee of one's own department. Another person grants or refuses it.",
+    roles: [MANAGER],
+  },
+  {
+    code: "privacy-report.issue",
+    module: "pdpl",
+    introducedAt: "2027-01-08",
+    description:
+      "Issue the office's privacy status report, which is due twice a year, from the indicators of its procedures, and read the earlier ones.",
+    roles: [DPO],
+  },
+  {
+    code: "office-standard.manage",
+    module: "pdpl",
+    introducedAt: "2027-01-08",
+    description:
+      "Publish a standard or a procedure of the office in its own name, with its own date and the people who approved it, and see who acknowledged reading it.",
+    roles: [COMPLIANCE, DPO],
+  },
+  {
+    code: "office-standard.read",
+    module: "pdpl",
+    introducedAt: "2027-01-08",
+    description:
+      "Read and print the office's standards and procedures, and acknowledge having read one.",
+    roles: [SALES, PLACEMENT, CLAIMS, FINANCE, COMPLIANCE, DPO, MANAGER],
+  },
+];
+
 export const PERMISSIONS: PermissionSeed[] = [
   ...commercialFrontOffice,
   ...insuranceOperations,
@@ -3894,4 +3979,5 @@ export const PERMISSIONS: PermissionSeed[] = [
   ...admin,
   ...crossOwnerVisibility,
   ...slaGovernance,
+  ...closingStageOne,
 ];
