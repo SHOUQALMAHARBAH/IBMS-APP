@@ -15,6 +15,7 @@ import {
 } from './utils/gate-fixture';
 import { PROVIDER_E2E_PASSWORD } from './utils/provider-user';
 import { freshTotp } from './utils/totp';
+import { jordanDay } from './utils/transfer';
 import { readZip } from '../src/modules/insurer/word-form/zip-reader';
 import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
 import { COPY_SECTIONS } from '../src/modules/pdpl/customer-copy.config';
@@ -231,7 +232,9 @@ async function requestOf(
     intakeChannel: 'IN_PERSON',
   });
   if (verified) {
-    await ok('post', `/dsr/${id}/verify-identity`, officer);
+    await ok('post', `/dsr/${id}/verify-identity`, officer, {
+      verificationMeans: 'البطاقة الشخصية',
+    });
     await ok('post', `/dsr/${id}/start`, officer);
   }
   return id;
@@ -551,7 +554,9 @@ describe('a copy of his data', () => {
       422,
       'DSR_IDENTITY_NOT_VERIFIED_YET',
     );
-    await ok('post', `/dsr/${id}/verify-identity`, officer);
+    await ok('post', `/dsr/${id}/verify-identity`, officer, {
+      verificationMeans: 'البطاقة الشخصية',
+    });
     await ok('post', `/dsr/${id}/start`, officer);
     const objection = await requestOf({ customerId }, 'OBJECTION');
     await refused(
@@ -609,6 +614,10 @@ describe('a copy of his data', () => {
       outcome: 'DONE',
       reason: REASON,
       touched: ['COPY_GIVEN'],
+    });
+    await ok('post', `/dsr/${id}/answer`, officer, {
+      answeredOn: jordanDay(),
+      answeredChannel: 'IN_PERSON',
     });
     await call('post', `/dsr/${id}/close`, officer).expect(403);
     await ok('post', `/dsr/${id}/close`, second);

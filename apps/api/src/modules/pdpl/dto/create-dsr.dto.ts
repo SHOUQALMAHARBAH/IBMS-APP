@@ -1,10 +1,19 @@
-import { IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+} from 'class-validator';
 import { Transform } from 'class-transformer';
 import { emptyStringToUndefined, trimIfString } from '../../../common/dto.util';
 import {
   DSR_INTAKE_CHANNELS,
+  DSR_OTHER_SUBJECT_KINDS,
   DSR_REQUEST_TEXT_MAX_LENGTH,
   DSR_REQUEST_TEXT_MIN_LENGTH,
+  DSR_REQUESTER_CAPACITIES,
   DSR_TYPES,
 } from '../dsr.config';
 
@@ -12,8 +21,8 @@ import {
  * M04 — `POST /dsr` (`dsr.log`). Logs a request the moment it is received,
  * regardless of channel — `receivedAt` is always `new Date()` (see
  * `dsr.config.ts`'s `DSR_RECEIVED_AT_IS_ALWAYS_NOW`), never caller-supplied.
- * Exactly one of `customerId` / `insuredPersonId` identifies the data
- * subject (validated in the service — `hasExactlyOneOwner`).
+ * Exactly one of a customer, an insured person and a named other person is the
+ * data subject (validated in the service).
  * `dpoHandlerUserId` may be assigned at intake, or later via
  * `POST /dsr/:id/assign`.
  */
@@ -27,6 +36,43 @@ export class CreateDsrDto {
   @Transform(emptyStringToUndefined)
   @IsUUID()
   insuredPersonId?: string;
+
+  /** A beneficiary or an employee: nobody with a customer's file to point at. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsIn(DSR_OTHER_SUBJECT_KINDS)
+  otherSubjectKind?: string;
+
+  @IsOptional()
+  @Transform(trimIfString)
+  @Transform(emptyStringToUndefined)
+  @IsString()
+  @Length(2, 200)
+  otherSubjectName?: string;
+
+  /** Left out, he asks for himself. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsIn(DSR_REQUESTER_CAPACITIES)
+  requesterCapacity?: string;
+
+  @IsOptional()
+  @Transform(trimIfString)
+  @Transform(emptyStringToUndefined)
+  @IsString()
+  @Length(2, 200)
+  requesterName?: string;
+
+  /** The power of attorney, the guardianship or the heirs' paper, uploaded through `POST /papers`. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsUUID()
+  authorityPaperId?: string;
+
+  /** True: handed to the data-protection officer as it is recorded (PRIV-SOP-05 step 2). */
+  @IsOptional()
+  @IsBoolean()
+  referToOfficer?: boolean;
 
   @IsIn(DSR_TYPES, {
     message: `type must be one of: ${DSR_TYPES.join(', ')}`,

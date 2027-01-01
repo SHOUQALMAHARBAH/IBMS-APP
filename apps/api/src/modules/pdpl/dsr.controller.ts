@@ -24,6 +24,11 @@ import { FulfilDsrDto } from './dto/fulfil-dsr.dto';
 import { PartiallyFulfilDsrDto } from './dto/partially-fulfil-dsr.dto';
 import { RejectDsrDto } from './dto/reject-dsr.dto';
 import { ListDsrQueryDto } from './dto/list-dsr-query.dto';
+import {
+  RecordDsrAnswerDto,
+  RecordDsrLegalAdviceDto,
+  VerifyDsrIdentityDto,
+} from './dto/dsr-step.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -102,7 +107,7 @@ export class DsrController {
   }
 
   /** What the request's own page shows: who asked, what was decided, and what this kind of request needs. */
-  @RequirePermissions('dsr.handle')
+  @RequirePermissions('dsr.handle', 'dsr.close')
   @Get(':id/handling')
   handlingOf(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.handling.read(id, user);
@@ -134,9 +139,59 @@ export class DsrController {
   @Post(':id/verify-identity')
   verifyIdentity(
     @Param('id') id: string,
+    @Body() dto: VerifyDsrIdentityDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.dsr.verifyIdentity(id, user.id);
+    return this.dsr.verifyIdentity(id, dto, user.id);
+  }
+
+  /** Whoever received the request hands it over, so the code that records one is enough. */
+  @RequirePermissions('dsr.log', 'dsr.handle')
+  @Post(':id/refer')
+  refer(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.dsr.refer(id, user.id);
+  }
+
+  @RequirePermissions('dsr.handle')
+  @Post(':id/legal-advice')
+  recordLegalAdvice(
+    @Param('id') id: string,
+    @Body() dto: RecordDsrLegalAdviceDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.dsr.recordLegalAdvice(id, dto, user.id);
+  }
+
+  @RequirePermissions('dsr.handle')
+  @Post(':id/answer')
+  recordAnswer(
+    @Param('id') id: string,
+    @Body() dto: RecordDsrAnswerDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.dsr.recordAnswer(id, dto, user.id);
+  }
+
+  /** PRIV-SOP-05 step 8 — the answer on paper, in the office's name. */
+  @RequirePermissions('dsr.handle', 'dsr.close')
+  @Get(':id/reply')
+  async reply(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return generated(await this.handling.reply(id, user), response);
+  }
+
+  /** The paper that lets him ask for another person. Served here and nowhere else. */
+  @RequirePermissions('dsr.handle', 'dsr.close')
+  @Get(':id/authority-paper')
+  async authorityPaper(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return generated(await this.handling.authorityPaper(id, user), response);
   }
 
   @RequirePermissions('dsr.handle')

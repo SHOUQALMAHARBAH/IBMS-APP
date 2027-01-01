@@ -2,21 +2,19 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { isPermissionRefused } from '../../../../lib/auth/api-client';
 import { useAuth } from '../../../../lib/auth/auth-context';
-import { hasPermission } from '../../../../lib/auth/permissions';
+import { hasAnyPermission } from '../../../../lib/auth/permissions';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
 import { formatDate } from '../../../../lib/i18n/format';
 import { ltrIsolate } from '../../../../lib/i18n/bidi';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
-import type { TranslationKey } from '../../../../lib/i18n/translations';
 import {
   getDsrHandling,
   startDsr,
-  verifyDsrIdentity,
   type DsrHandling,
 } from '../../../../lib/pdpl/dsr-api';
 import {
@@ -36,19 +34,30 @@ import {
 } from '../../../../components/claim/claim-follow.styles';
 import { useAct } from '../../../../components/employee/staff-form';
 import { DsrAnswer } from '../../../../components/pdpl/DsrAnswer';
+import {
+  DsrIdentityForm,
+  DsrReplyTab,
+  DsrSubject,
+  DsrWhoTab,
+} from '../../../../components/pdpl/DsrRequestSections';
 import { DsrOutcomeCard } from '../../../../components/pdpl/DsrOutcomeCard';
 
 /*
  * MODULE 11 item 12 — one data-subject request, opened: what he asked, what the system can do about
- * it today, and what was decided. The list stays the place where a request is logged, assigned,
- * extended and closed by a second person.
+ * it today, and what was decided. The list stays the place where a request is logged, referred
+ * and assigned.
  */
 export default function DsrRequestPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const { t, language } = useLanguage();
-  const allowed = hasPermission(user, 'dsr.handle');
+  const canHandle = hasAnyPermission(user, ['dsr.handle']);
+  const allowed = canHandle || hasAnyPermission(user, ['dsr.close']);
+  const opened = useSearchParams().get('tab');
+  const [tab, setTab] = useState(
+    opened === 'who' || opened === 'reply' ? opened : 'work',
+  );
   const [request, setRequest] = useState<DsrHandling | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const act = useAct('drDsrActError');
@@ -85,10 +94,18 @@ export default function DsrRequestPage() {
     <main style={pageStackStyle}>
       <SettingsPage
         title={title}
-        tabs={[]}
+        tabs={
+          request
+            ? [
+                { key: 'work', label: t('c1pDsrTabWork'), count: null },
+                { key: 'who', label: t('c1pDsrTabWho'), count: null },
+                { key: 'reply', label: t('c1pDsrTabReply'), count: null },
+              ]
+            : []
+        }
         description={t('drDsrPageWhat')}
-        activeTab=""
-        onSelectTab={() => undefined}
+        activeTab={tab}
+        onSelectTab={setTab}
         tabStripLabel={title}
         createAction={
           <Link href="/dsr" data-testid="dsr-back">
@@ -111,7 +128,16 @@ export default function DsrRequestPage() {
             <Card data-testid="dsr-request-head">
               <KeyValue
                 rows={[
-                  { term: t('drDsrFrom'), value: whoAsked(request, t) },
+                  {
+                    term: t('c1pDsrNumber'),
+                    value: request.recordNumber
+                      ? ltrIsolate(request.recordNumber)
+                      : t('c1pNotRecorded'),
+                  },
+                  {
+                    term: t('drDsrFrom'),
+                    value: <DsrSubject request={request} />,
+                  },
                   {
                     term: t('drDsrReceived'),
                     value: formatDate(request.receivedAt, language),
@@ -139,73 +165,51 @@ export default function DsrRequestPage() {
                 ]}
               />
             </Card>
-            {request.status === 'RECEIVED' ? (
-              <Note tone="warning" data-testid="dsr-next-step">
-                <span style={cfLineStyle}>{t('drDsrVerifyFirst')}</span>{' '}
-                <Button
-                  size="sm"
-                  loading={act.busy}
-                  onClick={() =>
-                    void act.run(async () => {
-                      await verifyDsrIdentity(id);
-                      await load();
-                    })
-                  }
-                  data-testid="dsr-verify"
-                >
-                  {t('dsrVerifyIdentity')}
-                </Button>
-              </Note>
-            ) : request.status === 'IDENTITY_VERIFIED' ? (
-              <Note tone="info" data-testid="dsr-next-step">
-                <span style={cfLineStyle}>{t('drDsrStartNext')}</span>{' '}
-                <Button
-                  size="sm"
-                  loading={act.busy}
-                  onClick={() =>
-                    void act.run(async () => {
-                      await startDsr(id);
-                      await load();
-                    })
-                  }
-                  data-testid="dsr-start"
-                >
-                  {t('dsrStartButton')}
-                </Button>
-              </Note>
-            ) : null}
-            <DsrAnswer request={request} onChanged={load} />
-            <DsrOutcomeCard request={request} onRecorded={load} />
+            {tab === 'who' ? (
+              <DsrWhoTab
+                request={request}
+                canHandle={canHandle}
+                onSaved={load}
+              />
+            ) : tab === 'reply' ? (
+              <DsrReplyTab
+                request={request}
+                canHandle={canHandle}
+                onSaved={load}
+              />
+            ) : (
+              <>
+                {!canHandle ? null : request.status === 'RECEIVED' ? (
+                  <DsrIdentityForm id={id} onSaved={load} />
+                ) : request.status === 'IDENTITY_VERIFIED' ? (
+                  <Note tone="info" data-testid="dsr-next-step">
+                    <span style={cfLineStyle}>{t('drDsrStartNext')}</span>{' '}
+                    <Button
+                      size="sm"
+                      loading={act.busy}
+                      onClick={() =>
+                        void act.run(async () => {
+                          await startDsr(id);
+                          await load();
+                        })
+                      }
+                      data-testid="dsr-start"
+                    >
+                      {t('dsrStartButton')}
+                    </Button>
+                  </Note>
+                ) : null}
+                <DsrAnswer request={request} onChanged={load} />
+                <DsrOutcomeCard
+                  request={request}
+                  canRecord={canHandle}
+                  onRecorded={load}
+                />
+              </>
+            )}
           </div>
         )}
       </SettingsPage>
     </main>
-  );
-}
-
-function whoAsked(
-  request: DsrHandling,
-  t: (key: TranslationKey, params?: Record<string, string | number>) => string,
-) {
-  const { customer } = request;
-  if (!customer) {
-    return (
-      <>
-        <bdi>{request.insuredPersonName ?? t('commonNameNotResolved')}</bdi>
-        {' — '}
-        {t('drDsrInsured')}
-      </>
-    );
-  }
-  const number = t('drDsrCustomerNumber', {
-    الرقم: ltrIsolate(String(customer.customerNumber)),
-  });
-  return customer.erased ? (
-    `${number} — ${t('drDsrCustomerErased')}`
-  ) : (
-    <>
-      <bdi>{customer.legalName}</bdi>
-      {` — ${number}`}
-    </>
   );
 }

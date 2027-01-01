@@ -121,7 +121,6 @@ export const PDPL = {
        its screen, which is why this is a second key and not a reuse of the consent one. */
     dsrFilterButton: 'تصفية',
     dsrTypeLabel: 'النوع',
-    dsrColCustomer: 'العميل',
     dsrColStatus: 'الحالة',
     dsrColSlaDue: 'استحقاق المهلة',
     dsrColAction: 'الإجراء',
@@ -602,7 +601,6 @@ export const PDPL = {
     dsrCustomerIdLabel: 'Customer',
     dsrFilterButton: 'Filter',
     dsrTypeLabel: 'Type',
-    dsrColCustomer: 'Customer',
     dsrColStatus: 'Status',
     dsrColSlaDue: 'SLA due',
     dsrColAction: 'Action',

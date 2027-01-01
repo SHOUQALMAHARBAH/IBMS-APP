@@ -504,6 +504,7 @@ export async function seedDsrs(
         type: row.type,
         intakeChannel: row.intakeChannel,
         requestText: row.requestText,
+        referToOfficer: true,
       }),
     );
     if (ok) created += 1;

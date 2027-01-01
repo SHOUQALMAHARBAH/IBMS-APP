@@ -39,6 +39,25 @@ export const DSR_REQUEST_TEXT_MIN_LENGTH = 3;
 export const DSR_REQUEST_TEXT_MAX_LENGTH = 2000;
 
 export type DsrType = (typeof DSR_TYPES)[number];
+export type DsrChannel = (typeof DSR_INTAKE_CHANNELS)[number];
+
+/** Who asks: he himself, or somebody who proves that he may ask for him. */
+export const DSR_REQUESTER_CAPACITIES = [
+  'SELF',
+  'GUARDIAN',
+  'AGENT',
+  'HEIR',
+] as const;
+export type DsrRequesterCapacity = (typeof DSR_REQUESTER_CAPACITIES)[number];
+
+/** Whose data, when he has no file as a customer. */
+export const DSR_OTHER_SUBJECT_KINDS = [
+  'BENEFICIARY',
+  'EMPLOYEE',
+  'FORMER_EMPLOYEE',
+  'OTHER',
+] as const;
+export type DsrOtherSubjectKind = (typeof DSR_OTHER_SUBJECT_KINDS)[number];
 
 export type DsrStatus =
   | 'RECEIVED'
@@ -51,6 +70,15 @@ export type DsrStatus =
 
 export interface DataSubjectRequest {
   id: string;
+  /** «2026/14». */
+  recordNumber: string | null;
+  requesterCapacity: DsrRequesterCapacity;
+  requesterName: string | null;
+  otherSubjectKind: DsrOtherSubjectKind | null;
+  otherSubjectName: string | null;
+  referredToDpoAt: string | null;
+  answeredOn: string | null;
+  answeredChannel: DsrChannel | null;
   customerId: string | null;
   insuredPersonId: string | null;
   /** Sent by the list alone. */
@@ -136,12 +164,47 @@ export function createDsr(body: {
   type: string;
   requestText: string;
   intakeChannel: string;
+  otherSubjectKind?: string;
+  otherSubjectName?: string;
+  requesterCapacity?: string;
+  requesterName?: string;
+  authorityPaperId?: string;
+  referToOfficer?: boolean;
 }): Promise<DataSubjectRequest> {
   return apiPost('/dsr', body);
 }
 
-export function verifyDsrIdentity(id: string): Promise<DataSubjectRequest> {
-  return apiPost(`/dsr/${id}/verify-identity`, {});
+export function verifyDsrIdentity(
+  id: string,
+  verificationMeans: string,
+): Promise<DataSubjectRequest> {
+  return apiPost(`/dsr/${id}/verify-identity`, { verificationMeans });
+}
+
+export function referDsr(id: string): Promise<DataSubjectRequest> {
+  return apiPost(`/dsr/${id}/refer`, {});
+}
+
+export function recordDsrLegalAdvice(
+  id: string,
+  legalAdviceNote: string,
+): Promise<DataSubjectRequest> {
+  return apiPost(`/dsr/${id}/legal-advice`, { legalAdviceNote });
+}
+
+export function recordDsrAnswer(
+  id: string,
+  body: { answeredOn: string; answeredChannel: DsrChannel },
+): Promise<DataSubjectRequest> {
+  return apiPost(`/dsr/${id}/answer`, body);
+}
+
+export function printDsrReply(id: string): Promise<Blob> {
+  return apiFetchBlob(`/dsr/${id}/reply`);
+}
+
+export function openDsrAuthorityPaper(id: string): Promise<Blob> {
+  return apiFetchBlob(`/dsr/${id}/authority-paper`);
 }
 
 export function startDsr(id: string): Promise<DataSubjectRequest> {
@@ -157,9 +220,9 @@ export function assignDsr(
 
 export function applyDsrExtension(
   id: string,
-  reason: string,
+  body: { reason: string; noticeSentOn: string; noticeChannel: DsrChannel },
 ): Promise<DataSubjectRequest> {
-  return apiPost(`/dsr/${id}/apply-extension`, { reason });
+  return apiPost(`/dsr/${id}/apply-extension`, body);
 }
 
 export function fulfilDsr(
@@ -283,6 +346,36 @@ export interface DsrHandling {
   receivedAt: string;
   slaDueAt: string;
   identityVerified: boolean;
+  recordNumber: string | null;
+  requester: {
+    capacity: DsrRequesterCapacity;
+    name: string | null;
+    hasPaper: boolean;
+  };
+  otherSubject: { kind: DsrOtherSubjectKind; name: string } | null;
+  verification: {
+    at: string;
+    means: string | null;
+    byName: string | null;
+  } | null;
+  referredToDpoAt: string | null;
+  extension: {
+    appliedAt: string;
+    reason: string | null;
+    noticeSentOn: string | null;
+    noticeChannel: DsrChannel | null;
+  } | null;
+  legalAdviceNote: string | null;
+  answer: {
+    answeredOn: string;
+    channel: DsrChannel | null;
+    byName: string | null;
+  } | null;
+  processedByUserId: string | null;
+  closedByUserId: string | null;
+  closedByName: string | null;
+  closedAt: string | null;
+  combinedDutyAct: CombinedDutyActOnRecord | null;
   customer: {
     id: string;
     customerNumber: number;

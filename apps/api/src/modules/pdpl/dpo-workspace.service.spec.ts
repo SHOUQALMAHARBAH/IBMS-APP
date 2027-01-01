@@ -127,6 +127,7 @@ function makeService() {
   };
   const dsr = {
     findOpenQueue: vi.fn().mockResolvedValue([dsrRow()]),
+    referralTimes: vi.fn().mockResolvedValue([]),
   };
   const incidents = {
     findOpenRegister: vi.fn().mockResolvedValue([incidentRow()]),

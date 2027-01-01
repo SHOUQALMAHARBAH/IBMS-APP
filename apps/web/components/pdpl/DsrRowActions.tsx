@@ -4,13 +4,9 @@
  * A DATA-SUBJECT REQUEST'S ACTS — lifted out of `app/(app)/dsr/page.tsx` when that screen moved
  * onto `ListPage` in message 70 §5.
  *
- * It is the largest action cell in the product: two text boxes, a tick box, the statutory clock
- * and SEVEN buttons, every one behind a status condition — and `Pipeline` takes a row's action as
- * a VALUE, so none of it can live inside an object literal.
- *
- * ⚠️ AND THE CLOSE BLOCK WAS AN IIFE INSIDE THE MARKUP. An IIFE in JSX is what a component is
- * always asking to be, and this one computes the combined-duty question — so it is `CloseAct`
- * below, named, with the computation at the top of a function body where it can be read.
+ * Two text boxes, a tick box, the statutory clock and the acts that need no answer of their own, every
+ * one behind a status condition. Checking his identity, the longer period, the answer and the close ask
+ * for a day or a way, so they stand on the request's own page.
  *
  * ⛔ EVERY CONDITION IS CARRIED OVER UNCHANGED, with its reason. The statuses that allow each act
  * were argued once against the api's own transitions, and re-deriving them here would be a second
@@ -21,11 +17,6 @@ import Link from 'next/link';
 import { Button } from '../ui/Button';
 import { TextInput } from '../ui/Field';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
-import {
-  CombinedDutyReasonField,
-  combinedDutyTooShort,
-  needsCombinedDutyDeclaration,
-} from '../ui/CombinedDutyReasonField';
 import { WorkflowHistoryLink } from '../ui/WorkflowHistoryLink';
 import { DsrClockControl } from './DsrClockControl';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -37,19 +28,16 @@ import {
   dsrHistoryLineStyle,
 } from './dsr.styles';
 
-/** The three statuses at which a request can still be assigned, extended or refused. */
+/** The three statuses at which a request can still be referred, assigned or refused. */
 const OPEN_STATUSES = ['RECEIVED', 'IDENTITY_VERIFIED', 'IN_PROGRESS'];
-/** The three at which it is finished enough to close. */
-const CLOSEABLE_STATUSES = ['FULFILLED', 'PARTIALLY_FULFILLED', 'REJECTED'];
 
 export interface DsrRowActionsProps {
   request: DataSubjectRequest;
+  /** Opens the request's own page: whoever works on it, and whoever closes it. */
+  canOpen: boolean;
+  canRefer: boolean;
   canHandle: boolean;
-  canClose: boolean;
   busy: boolean;
-  /** The signed-in reader, for the combined-duty question only. ⚠️ `dutySegregationMode`
-   *  is OPTIONAL on the auth user, measured — see `auth-api.ts`. */
-  viewer: { id: string; dutySegregationMode?: 'SEGREGATED' | 'COMBINED' };
   /** The free-text box every act reads: an assignee, a justification or a reason. */
   text: string;
   onText: (value: string) => void;
@@ -58,14 +46,11 @@ export interface DsrRowActionsProps {
   onReference: (value: string) => void;
   confirmNoHold: boolean;
   onConfirmNoHold: (value: boolean) => void;
-  declaration: string;
-  onDeclaration: (value: string) => void;
   run: (fn: () => Promise<unknown>) => void;
   act: {
-    verifyIdentity: (id: string) => Promise<unknown>;
+    refer: (id: string) => Promise<unknown>;
     start: (id: string) => Promise<unknown>;
     assign: (id: string, assignee: string) => Promise<unknown>;
-    extend: (id: string, reason: string) => Promise<unknown>;
     fulfil: (
       id: string,
       confirmNoHold: boolean,
@@ -79,7 +64,6 @@ export interface DsrRowActionsProps {
       },
     ) => Promise<unknown>;
     reject: (id: string, reason: string) => Promise<unknown>;
-    close: (id: string, declaration?: string) => Promise<unknown>;
   };
 }
 
@@ -105,7 +89,7 @@ export function DsrRowActions(props: DsrRowActionsProps) {
         <WorkflowHistoryLink entityType="DataSubjectRequest" entityId={d.id} />
       </div>
       {/* Module 11 — his own copy, his consents and the legal answer are on the request's own page. */}
-      {canHandle ? (
+      {props.canOpen ? (
         <Link href={`/dsr/${d.id}`} data-testid={`dsr-open-${d.id}`}>
           {t('drDsrOpen')}
         </Link>
@@ -170,14 +154,17 @@ export function DsrRowActions(props: DsrRowActionsProps) {
             * compliance clock is the same act here as anywhere else. */}
           <DsrClockControl requestId={d.id} closed={d.closedAt !== null} />
           <div style={dsrButtonRowStyle}>
-            {canHandle && d.status === 'RECEIVED' ? (
+            {props.canRefer &&
+            d.referredToDpoAt === null &&
+            OPEN_STATUSES.includes(d.status) ? (
               <Button
                 variant="secondary"
                 size="sm"
                 disabled={busy}
-                onClick={() => props.run(() => props.act.verifyIdentity(d.id))}
+                onClick={() => props.run(() => props.act.refer(d.id))}
+                data-testid={`dsr-refer-${d.id}`}
               >
-                {t('dsrVerifyIdentity')}
+                {t('c1pDsrRefer')}
               </Button>
             ) : null}
             {canHandle && d.status === 'IDENTITY_VERIFIED' ? (
@@ -198,19 +185,6 @@ export function DsrRowActions(props: DsrRowActionsProps) {
                 onClick={() => props.run(() => props.act.assign(d.id, assignee))}
               >
                 {t('dsrAssignButton')}
-              </Button>
-            ) : null}
-            {canHandle &&
-            d.type === 'ACCESS' &&
-            d.status === 'IN_PROGRESS' &&
-            !d.accessExtensionAppliedAt ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={busy || !assignee}
-                onClick={() => props.run(() => props.act.extend(d.id, assignee))}
-              >
-                {t('dsrExtendButton')}
               </Button>
             ) : null}
             {canHandle && d.status === 'IN_PROGRESS' ? (
@@ -256,9 +230,6 @@ export function DsrRowActions(props: DsrRowActionsProps) {
                 {t('dsrRejectButton')}
               </Button>
             ) : null}
-            {props.canClose && CLOSEABLE_STATUSES.includes(d.status) ? (
-              <CloseAct {...props} />
-            ) : null}
           </div>
         </>
       )}
@@ -266,49 +237,3 @@ export function DsrRowActions(props: DsrRowActionsProps) {
   );
 }
 
-/**
- * Part 4 — the person who performed the first half may complete it themselves in an office that
- * has declared COMBINED, only by saying why. Every other case is unchanged.
- *
- * ⚠️ A NAMED COMPONENT RATHER THAN THE IIFE THIS SHIPPED AS. The question it answers is a
- * computation over four facts, and in an IIFE inside a table cell it was unreadable.
- */
-function CloseAct({
-  request: d,
-  viewer,
-  busy,
-  declaration,
-  onDeclaration,
-  run,
-  act,
-}: DsrRowActionsProps) {
-  const { t } = useLanguage();
-  const needs = needsCombinedDutyDeclaration({
-    mode: viewer.dutySegregationMode,
-    makerUserId: d.processedByUserId,
-    currentUserId: viewer.id,
-    alreadyDecided: d.closedByUserId != null,
-  });
-
-  return (
-    <>
-      {needs ? (
-        <CombinedDutyReasonField
-          id={d.id}
-          value={declaration}
-          onChange={onDeclaration}
-        />
-      ) : null}
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={busy || (needs && combinedDutyTooShort(declaration))}
-        onClick={() =>
-          run(() => act.close(d.id, needs ? declaration.trim() : undefined))
-        }
-      >
-        {t('dsrCloseButton')}
-      </Button>
-    </>
-  );
-}

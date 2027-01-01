@@ -1,8 +1,20 @@
 import { Injectable } from '@nestjs/common';
-import type { DsrIntakeChannel, DsrStatus, DsrType, Prisma } from '@ibms/db';
+import type {
+  DsrIntakeChannel,
+  DsrOtherSubjectKind,
+  DsrRequesterCapacity,
+  DsrStatus,
+  DsrType,
+  Prisma,
+} from '@ibms/db';
+import { filePaper } from '../modules/paper/file-paper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
 import type { DsrConsentRow } from '../modules/pdpl/dsr-handling.config';
+
+/** Open: nothing was decided about it yet. */
+const UNDECIDED = ['RECEIVED', 'IDENTITY_VERIFIED', 'IN_PROGRESS'] as const;
+const DECIDED = ['FULFILLED', 'PARTIALLY_FULFILLED', 'REJECTED'] as const;
 
 /** The one terminal state; everything else is still the DPO's problem. */
 const CLOSED_DSR_STATUS = 'CLOSED' as DsrStatus;
@@ -42,6 +54,9 @@ export interface DsrScope {
  * On EVERY read and not only the detail one: the DPO's queue is where a statutory deadline is worked,
  * and a row there that was closed by its own logger should not have to be opened to find that out.
  */
+/** A category the general register neither lists nor opens: `GET /dsr/:id/authority-paper` does. */
+const DSR_AUTHORITY_PAPER_CATEGORY = 'PRIVACY_PAPER' as const;
+
 const DSR_INCLUDE = { closureCombinedDutyAct: true } as const;
 
 export type DataSubjectRequestWithAct = Prisma.DataSubjectRequestGetPayload<{
@@ -103,10 +118,14 @@ export class DsrRepository {
     );
   }
 
-  insuredPersonExists(insuredPersonId: string): Promise<boolean> {
+  /** On whose file this insured person stands. Null: there is no such person. */
+  insuredPersonCustomer(insuredPersonId: string): Promise<string | null> {
     return this.prisma.client.insuredPerson
-      .count({ where: { id: insuredPersonId } })
-      .then((n) => n > 0);
+      .findUnique({
+        where: { id: insuredPersonId },
+        select: { customerId: true },
+      })
+      .then((row) => row?.customerId ?? null);
   }
 
   /**
@@ -164,23 +183,75 @@ export class DsrRepository {
     intakeChannel: DsrIntakeChannel;
     slaDueAt: Date;
     dpoHandlerUserId: string | null;
+    referredToDpoAt: Date | null;
+    otherSubjectKind: DsrOtherSubjectKind | null;
+    otherSubjectName: string | null;
+    requesterCapacity: DsrRequesterCapacity;
+    requesterName: string | null;
+    /** The paper that lets him ask for another, and who uploaded it. */
+    authorityPaper: {
+      paperId: string;
+      uploadedByUserId: string;
+      /** The file it is erased with. */
+      customerId: string | null;
+    } | null;
   }): Promise<DataSubjectRequestWithAct> {
-    return this.prisma.client.dataSubjectRequest.create({
-      data: {
-        customerId: input.customerId,
-        insuredPersonId: input.insuredPersonId,
-        type: input.type,
-        requestText: input.requestText,
-        intakeChannel: input.intakeChannel,
-        slaDueAt: input.slaDueAt,
-        dpoHandlerUserId: input.dpoHandlerUserId,
+    const { authorityPaper, ...data } = input;
+    // One transaction: a request in another person's name never stands without its paper.
+    return this.prisma.client.$transaction(async (tx) => {
+      const paper =
+        authorityPaper &&
+        (await filePaper(tx, {
+          ...authorityPaper,
+          category: DSR_AUTHORITY_PAPER_CATEGORY,
+          classification: 'CONFIDENTIAL',
+        }));
+      return tx.dataSubjectRequest.create({
         // status defaults to RECEIVED, receivedAt defaults to now()
-      },
-      // The include is here too, so `create` returns the same shape every read does. A newly logged
-      // request cannot have a combined-duty act — nothing has closed it — so this always yields
-      // `null`; what it buys is that the row type needs no optional field, and an optional field is
-      // what lets the next caller pass a row whose act state nobody knows.
-      include: DSR_INCLUDE,
+        data: { ...data, authorityDocumentId: paper?.id ?? null },
+        // The same shape every read returns, so the row type needs no optional field.
+        include: DSR_INCLUDE,
+      });
+    });
+  }
+
+  /** One write, once: 0 rows means that it was referred before. */
+  refer(id: string, at: Date): Promise<Prisma.BatchPayload> {
+    return this.prisma.client.dataSubjectRequest.updateMany({
+      where: { id, referredToDpoAt: null, status: { in: [...UNDECIDED] } },
+      data: { referredToDpoAt: at },
+    });
+  }
+
+  recordLegalAdvice(id: string, note: string): Promise<Prisma.BatchPayload> {
+    return this.prisma.client.dataSubjectRequest.updateMany({
+      where: { id, status: { not: CLOSED_DSR_STATUS } },
+      data: { legalAdviceNote: note },
+    });
+  }
+
+  /** After the decision and before the closing, once. */
+  recordAnswer(
+    id: string,
+    answer: {
+      answeredOn: Date;
+      answeredChannel: DsrIntakeChannel;
+      answeredByUserId: string;
+    },
+  ): Promise<Prisma.BatchPayload> {
+    return this.prisma.client.dataSubjectRequest.updateMany({
+      where: { id, answeredOn: null, status: { in: [...DECIDED] } },
+      data: answer,
+    });
+  }
+
+  /** PRIV-SOP-05 indicator 2 — when each request since `from` arrived and when it was referred. */
+  referralTimes(
+    from: Date,
+  ): Promise<{ receivedAt: Date; referredToDpoAt: Date | null }[]> {
+    return this.prisma.client.dataSubjectRequest.findMany({
+      where: { receivedAt: { gte: from } },
+      select: { receivedAt: true, referredToDpoAt: true },
     });
   }
 
@@ -241,13 +312,14 @@ export class DsrRepository {
   recordHandlerAssignment(
     id: string,
     dpoHandlerUserId: string,
+    referredToDpoAt: Date,
   ): Promise<Prisma.BatchPayload> {
     return this.prisma.client.dataSubjectRequest.updateMany({
       where: {
         id,
-        status: { in: ['RECEIVED', 'IDENTITY_VERIFIED', 'IN_PROGRESS'] },
+        status: { in: [...UNDECIDED] },
       },
-      data: { dpoHandlerUserId },
+      data: { dpoHandlerUserId, referredToDpoAt },
     });
   }
 
@@ -369,17 +441,22 @@ export class DsrRepository {
     newSlaDueAt: Date,
     reason: string,
     appliedAt: Date,
+    notice: {
+      extensionNoticeSentOn: Date;
+      extensionNoticeChannel: DsrIntakeChannel;
+    },
   ): Promise<Prisma.BatchPayload> {
     return this.prisma.client.dataSubjectRequest.updateMany({
       where: {
         id,
         accessExtensionAppliedAt: null,
-        status: { in: ['RECEIVED', 'IDENTITY_VERIFIED', 'IN_PROGRESS'] },
+        status: { in: [...UNDECIDED] },
       },
       data: {
         slaDueAt: newSlaDueAt,
         accessExtensionAppliedAt: appliedAt,
         extensionReason: reason,
+        ...notice,
       },
     });
   }

@@ -209,6 +209,10 @@ const CONSENT_ROWS = [
 const DSR_ROWS = [
   {
     id: 'dsr-1',
+    recordNumber: '2026/14',
+    requesterCapacity: 'SELF',
+    otherSubjectKind: null,
+    referredToDpoAt: '2026-12-01T00:00:00.000Z',
     customerId: CUSTOMER_ID,
     insuredPersonId: null,
     type: 'ACCESS',

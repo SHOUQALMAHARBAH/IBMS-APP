@@ -32,6 +32,14 @@ export function DsrAnswer({
   request: DsrHandling;
   onChanged: () => Promise<void>;
 }) {
+  const { t } = useLanguage();
+  if (request.otherSubject) {
+    return (
+      <AnswerCard heading="c1pDsrOtherHeading" testId="dsr-other-subject">
+        <p style={cfLineStyle}>{t('c1pDsrOtherHow')}</p>
+      </AnswerCard>
+    );
+  }
   switch (request.type) {
     case 'ACCESS':
       return <CopyCard request={request} onChanged={onChanged} />;

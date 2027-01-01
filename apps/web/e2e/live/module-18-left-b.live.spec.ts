@@ -218,6 +218,9 @@ async function logACopyRequest(
     customer.legalName.trim(),
     { timeout: 30_000 },
   );
+  await page
+    .getByTestId('dsr-verification-means')
+    .fill('البطاقة الشخصية');
   await page.getByTestId('dsr-verify').click();
   await page.getByTestId('dsr-start').click();
   await expect(page.getByTestId('dsr-outcome-form')).toBeVisible({

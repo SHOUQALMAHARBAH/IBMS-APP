@@ -16,6 +16,7 @@ import { deriveLegalHoldView } from './legal-hold.config';
 import { deriveCrossBorderTransferView } from './cross-border-transfer.config';
 import {
   computeDaysUntilDue,
+  dsrReferralSummary,
   type DpoWorkspaceSummary,
 } from './dpo-workspace.config';
 
@@ -38,6 +39,8 @@ import {
 export const DSR_QUEUE_TAKE = 500;
 export const INCIDENT_REGISTER_TAKE = 500;
 const DPIA_SCAN_TAKE = 500;
+/** Indicator 2 is followed monthly. */
+const REFERRAL_WINDOW_MS = 30 * 86_400_000;
 
 /** The register shows only the most recent transfers, never the whole
  * history. Exported because a test asserting on this list has to know it is
@@ -73,6 +76,7 @@ export class DpoWorkspaceService {
       dpiaRows,
       legalHoldRows,
       crossBorderRows,
+      referralTimes,
     ] = await Promise.all([
       this.consentRecords.countByConsentState(),
       this.dsr.findOpenQueue(DSR_QUEUE_TAKE),
@@ -80,6 +84,7 @@ export class DpoWorkspaceService {
       this.dpia.findMany({ outcome: 'DPO_REVIEW_REQUIRED' }, DPIA_SCAN_TAKE),
       this.legalHolds.findMany({ active: true }),
       this.crossBorderTransfers.findMany({}, CROSS_BORDER_RECENT_TAKE),
+      this.dsr.referralTimes(new Date(now.getTime() - REFERRAL_WINDOW_MS)),
     ]);
 
     // No `.filter` here any more — the repository already excluded the closed
@@ -134,6 +139,7 @@ export class DpoWorkspaceService {
     const summary: DpoWorkspaceSummary = {
       generatedAt: now.toISOString(),
       consentStatus: consentCounts,
+      dsrReferral: dsrReferralSummary(referralTimes),
       dsrQueue,
       incidentRegister,
       dpiaRegister: dpiaRows.map((r) => deriveDpiaScreeningView(r)),

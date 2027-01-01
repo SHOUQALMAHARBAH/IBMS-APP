@@ -291,6 +291,18 @@ export const ENUM_LABEL = {
     IN_PERSON: 'dsrChannelInPerson',
     WEBSITE_FORM: 'dsrChannelWebsiteForm',
   } satisfies Labels<string>,
+  DsrRequesterCapacity: {
+    SELF: 'c1pDsrSelf',
+    GUARDIAN: 'c1pDsrGuardian',
+    AGENT: 'c1pDsrAgent',
+    HEIR: 'c1pDsrHeir',
+  } satisfies Labels<string>,
+  DsrOtherSubjectKind: {
+    BENEFICIARY: 'c1pDsrKindBeneficiary',
+    EMPLOYEE: 'c1pDsrKindEmployee',
+    FORMER_EMPLOYEE: 'c1pDsrKindFormer',
+    OTHER: 'c1pDsrKindOther',
+  } satisfies Labels<string>,
   DsrType: {
     ACCESS: 'dsrTypeAccess',
     CORRECTION: 'dsrTypeCorrection',

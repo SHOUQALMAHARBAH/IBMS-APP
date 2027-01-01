@@ -1,11 +1,18 @@
 import type { BusinessDayOptions } from '../../common/business-days.util';
-import { DsrIntakeChannel, DsrType } from '@ibms/db';
+import {
+  DsrIntakeChannel,
+  DsrOtherSubjectKind,
+  DsrRequesterCapacity,
+  DsrType,
+} from '@ibms/db';
 import type { CombinedDutyAct } from '@ibms/db';
 import {
   combinedDutyActView,
   type CombinedDutyActView,
 } from '../../common/duty-segregation.view';
 import type { DsrStatus, Prisma } from '@ibms/db';
+import { recordNumberOf } from '../../common/record-number';
+import { isoDay } from '../regulatory-returns/regulatory-returns.config';
 import {
   applyDuration,
   type SlaDuration,
@@ -27,6 +34,15 @@ export const DSR_TYPES = Object.values(DsrType);
  * stored the value.
  */
 export const DSR_INTAKE_CHANNELS = Object.values(DsrIntakeChannel);
+
+/** PRIV-SOP-05 exception 3 — who asks: he himself, or somebody who proves he may ask for him. */
+export const DSR_REQUESTER_CAPACITIES = Object.values(DsrRequesterCapacity);
+/** PRIV-SOP-05 scope — whose data, when he has no file as a customer. */
+export const DSR_OTHER_SUBJECT_KINDS = Object.values(DsrOtherSubjectKind);
+/** Exception 1b asks for the notice of an extension in writing, and a telephone call is not. */
+export const DSR_WRITTEN_CHANNELS = DSR_INTAKE_CHANNELS.filter(
+  (channel) => channel !== 'TELEPHONE',
+);
 
 /**
  * The floor on the transcribed request, and it is DERIVED rather than chosen.
@@ -174,10 +190,35 @@ export interface DataSubjectRequestRow {
   rejectionReason: string | null;
   noOpenRetentionHoldConfirmedAt: Date | null;
   createdAt: Date;
+  serialYear: number | null;
+  serialNumber: number | null;
+  requesterCapacity: DsrRequesterCapacity;
+  requesterName: string | null;
+  authorityDocumentId: string | null;
+  otherSubjectKind: DsrOtherSubjectKind | null;
+  otherSubjectName: string | null;
+  verificationMeans: string | null;
+  verifiedByUserId: string | null;
+  referredToDpoAt: Date | null;
+  legalAdviceNote: string | null;
+  extensionNoticeSentOn: Date | null;
+  extensionNoticeChannel: DsrIntakeChannel | null;
+  answeredOn: Date | null;
+  answeredChannel: DsrIntakeChannel | null;
+  answeredByUserId: string | null;
 }
 
 export interface DataSubjectRequestView {
   id: string;
+  /** «2026/14». */
+  recordNumber: string | null;
+  requesterCapacity: string;
+  requesterName: string | null;
+  otherSubjectKind: string | null;
+  otherSubjectName: string | null;
+  referredToDpoAt: string | null;
+  answeredOn: string | null;
+  answeredChannel: string | null;
   customerId: string | null;
   insuredPersonId: string | null;
   type: string;
@@ -246,6 +287,14 @@ export function deriveDsrView(
 ): DataSubjectRequestView {
   return {
     id: row.id,
+    recordNumber: recordNumberOf(row),
+    requesterCapacity: row.requesterCapacity,
+    requesterName: row.requesterName,
+    otherSubjectKind: row.otherSubjectKind,
+    otherSubjectName: row.otherSubjectName,
+    referredToDpoAt: row.referredToDpoAt?.toISOString() ?? null,
+    answeredOn: row.answeredOn ? isoDay(row.answeredOn) : null,
+    answeredChannel: row.answeredChannel,
     customerId: row.customerId,
     insuredPersonId: row.insuredPersonId,
     type: row.type,
@@ -306,6 +355,9 @@ export function dsrCreateAuditSnapshot(
      */
     intakeChannel: row.intakeChannel,
     requestTextLength: row.requestText ? row.requestText.length : null,
+    requesterCapacity: row.requesterCapacity,
+    otherSubjectKind: row.otherSubjectKind,
+    referredToDpoAt: row.referredToDpoAt?.toISOString() ?? null,
   };
 }
 
@@ -340,5 +392,16 @@ export function dsrUpdateAuditSnapshot(
       ? row.noOpenRetentionHoldConfirmedAt.toISOString()
       : null,
     closedAt: row.closedAt ? row.closedAt.toISOString() : null,
+    referredToDpoAt: row.referredToDpoAt?.toISOString() ?? null,
+    verificationMeans: row.verificationMeans,
+    verifiedByUserId: row.verifiedByUserId,
+    legalAdviceNote: row.legalAdviceNote,
+    extensionNoticeSentOn: row.extensionNoticeSentOn
+      ? isoDay(row.extensionNoticeSentOn)
+      : null,
+    extensionNoticeChannel: row.extensionNoticeChannel,
+    answeredOn: row.answeredOn ? isoDay(row.answeredOn) : null,
+    answeredChannel: row.answeredChannel,
+    answeredByUserId: row.answeredByUserId,
   };
 }
