@@ -2,8 +2,12 @@
 // data-sharing.request (maker) gates create; data-sharing.approve (DPO,
 // checker) gates approve/decline.
 
-import { apiGet, apiPost } from '../auth/api-client';
+import { apiGet, apiPatch, apiPost } from '../auth/api-client';
 import type { CombinedDutyActOnRecord } from '../../components/ui/CombinedDutyOnRecord';
+import type {
+  FormAnswer,
+  FormTemplate,
+} from '../operation-form/operation-form';
 
 export const DATA_CLASSIFICATIONS = [
   'PUBLIC',
@@ -22,6 +26,18 @@ export const DATA_SHARING_CHANNELS = [
   'POSTAL_MAIL',
   'OTHER_UNSECURED',
 ] as const;
+
+/** `SECURE_DATA_SHARING_CHANNELS` of the api; a test compares the two. */
+export const SECURE_CHANNELS: readonly DataSharingChannel[] = [
+  'SECURE_SFTP',
+  'ENCRYPTED_EMAIL',
+  'VENDOR_SECURE_PORTAL',
+  'CBJ_REGULATORY_PORTAL',
+  'IN_PERSON_ENCRYPTED_MEDIA',
+];
+
+export const needsSecureChannel = (grade: DataClassification | ''): boolean =>
+  grade === 'CONFIDENTIAL' || grade === 'HIGHLY_CONFIDENTIAL';
 
 export type DataSharingChannel =
   | 'SECURE_SFTP'
@@ -43,6 +59,16 @@ export interface DataSharingApproval {
   classification: DataClassification;
   channel: DataSharingChannel;
   isRegulatoryChannel: boolean;
+  noSecureChannelReason: string | null;
+  regulatorVerifiedHow: string | null;
+  serialYear: number | null;
+  serialNumber: number | null;
+  recipient: string | null;
+  note: string | null;
+  waitsForInformation: boolean;
+  requestedByMe: boolean;
+  requestedByName: string | null;
+  decidedByName: string | null;
   requestedByUserId: string;
   approvedByUserId: string | null;
   /**
@@ -77,32 +103,60 @@ export function listDataSharingApprovals(
   return apiGet(`/data-sharing-approvals${qs ? `?${qs}` : ''}`);
 }
 
-export function createDataSharingApproval(body: {
+export interface DataSharingApprovalFile extends DataSharingApproval {
+  answers: FormAnswer[];
+}
+
+export interface DataSharingChannels {
+  approved: number;
+  secure: number;
+  topGradeByPlainMail: number;
+}
+
+export interface DataSharingRequest {
   vendorId?: string;
-  description: string;
-  classification: string;
-  channel: DataSharingChannel;
-  isRegulatoryChannel?: boolean;
-}): Promise<DataSharingApproval> {
-  return apiPost('/data-sharing-approvals', body);
+  classification: DataClassification;
+  channel?: DataSharingChannel;
+  noSecureChannelReason?: string;
+  isRegulatoryChannel: boolean;
+  regulatorVerifiedHow?: string;
+  answers: { key: string; value: string }[];
 }
 
-export function approveDataSharingApproval(
-  id: string,
-  /**
-   * Part 4 — sent only when the approver IS the maker and the office has declared COMBINED mode. Omitted on
-   * every ordinary two-person approval, which sends the same body it always did.
-   */
-  combinedDutyReason?: string,
-): Promise<DataSharingApproval> {
-  return apiPost(
-    `/data-sharing-approvals/${id}/approve`,
-    combinedDutyReason ? { combinedDutyReason } : {},
-  );
-}
+const PATH = '/data-sharing-approvals';
 
-export function declineDataSharingApproval(
+export const getDataSharingForm = (): Promise<FormTemplate> =>
+  apiGet(`${PATH}/form`);
+export const getDataSharingChannels = (): Promise<DataSharingChannels> =>
+  apiGet(`${PATH}/channels`);
+export const getDataSharingApproval = (
   id: string,
-): Promise<DataSharingApproval> {
-  return apiPost(`/data-sharing-approvals/${id}/decline`, {});
-}
+): Promise<DataSharingApprovalFile> => apiGet(`${PATH}/${id}`);
+
+/** A new request, or the one the officer asked more about. */
+export const sendDataSharingRequest = (
+  id: string | null,
+  body: DataSharingRequest,
+): Promise<DataSharingApprovalFile> =>
+  id === null ? apiPost(PATH, body) : apiPatch(`${PATH}/${id}`, body);
+
+export const approveDataSharingApproval = (
+  id: string,
+  body: {
+    channel?: DataSharingChannel;
+    note?: string;
+    /** Only when one person made the request and decides it, where the office declared that. */
+    combinedDutyReason?: string;
+  },
+): Promise<DataSharingApprovalFile> => apiPost(`${PATH}/${id}/approve`, body);
+
+export const declineDataSharingApproval = (
+  id: string,
+  note: string,
+): Promise<DataSharingApprovalFile> =>
+  apiPost(`${PATH}/${id}/decline`, { note });
+
+export const askAboutDataSharing = (
+  id: string,
+  note: string,
+): Promise<DataSharingApprovalFile> => apiPost(`${PATH}/${id}/ask`, { note });

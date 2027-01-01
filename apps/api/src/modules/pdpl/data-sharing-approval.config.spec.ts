@@ -17,6 +17,8 @@ const row = (
   classification: 'CONFIDENTIAL',
   channel: 'ENCRYPTED_EMAIL',
   isRegulatoryChannel: false,
+  noSecureChannelReason: null,
+  regulatorVerifiedHow: null,
   requestedByUserId: 'u-req',
   approvedByUserId: null,
   slaDueAt: new Date('2026-09-10T00:00:00.000Z'),

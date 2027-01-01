@@ -245,7 +245,11 @@ export default function VendorsPage() {
         }
         createAction={
           /* 195/2 — the button names what it creates. «تسجيل مورّد جديد», already shipped. */
-          <Button onClick={() => setPanel(NEW)} data-new-vendor="">
+          <Button
+            variant="primary"
+            onClick={() => setPanel(NEW)}
+            data-new-vendor=""
+          >
             {t('venCreateHeading')}
           </Button>
         }

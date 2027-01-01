@@ -1,68 +1,67 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { CombinedDutyOnRecord } from '../../../components/ui/CombinedDutyOnRecord';
-import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '../../../lib/auth/auth-context';
-/*
- * ⚠️ THE THREE COMBINED-DUTY PIECES MOVED WITH THE DECISION CONTROL — they are
- * `DataSharingControls`' imports now. The row's action was an IIFE inside a table cell, because
- * the branch needs a computed value and a JSX child cannot declare one; a component is what an
- * IIFE in markup is always asking to be.
- */
-import {
-  DATA_CLASSIFICATIONS,
-  DATA_SHARING_CHANNELS,
-  createDataSharingApproval,
-  listDataSharingApprovals,
-  type DataSharingApproval,
-  type DataSharingChannel,
-} from '../../../lib/pdpl/data-sharing-approval-api';
-import { isPermissionRefused } from '../../../lib/auth/api-client';
-import { Button, ErrorState } from '../../../components/ui';
-import { ListPage } from '../../../components/templates';
-import {
-  DataSharingDecision,
-  NewDataSharingForm,
-} from '../../../components/pdpl/DataSharingControls';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
-import { hasAnyPermission } from '../../../lib/auth/permissions';
+import { useMoneyAct } from '../../../components/finance/money-act';
+import { ListPage } from '../../../components/templates';
+import { Badge, Button, SkeletonList } from '../../../components/ui';
+import { CombinedDutyOnRecord } from '../../../components/ui/CombinedDutyOnRecord';
+import { DataSharingRequestForm } from '../../../components/pdpl/DataSharingControls';
+import {
+  DataSharingFile,
+  sharingState,
+  type SharingDecided,
+} from '../../../components/pdpl/DataSharingFile';
+import {
+  DataSharingFigures,
+  isLate,
+} from '../../../components/pdpl/DataSharingFigures';
+import { isPermissionRefused } from '../../../lib/auth/api-client';
+import { useAuth } from '../../../lib/auth/auth-context';
+import { hasPermission } from '../../../lib/auth/permissions';
+import { actionErrorText } from '../../../lib/i18n/action-error';
+import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
+import { formatDate } from '../../../lib/i18n/format';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
-import { actionErrorText } from '../../../lib/i18n/action-error';
-import { formatDate } from '../../../lib/i18n/format';
+import type { FormTemplate } from '../../../lib/operation-form/operation-form';
+import {
+  approveDataSharingApproval,
+  askAboutDataSharing,
+  declineDataSharingApproval,
+  getDataSharingApproval,
+  getDataSharingChannels,
+  getDataSharingForm,
+  listDataSharingApprovals,
+  sendDataSharingRequest,
+  type DataSharingApproval,
+  type DataSharingApprovalFile,
+  type DataSharingChannels,
+  type DataSharingRequest,
+} from '../../../lib/pdpl/data-sharing-approval-api';
 
-const REQUEST_ROLES = [
-  'data-sharing.request',
-];
-const APPROVE_ROLES = [
-  'data-sharing.approve',
-];
+type Panel =
+  | {
+      of: 'write';
+      before: DataSharingApprovalFile | null;
+      form: FormTemplate | null;
+    }
+  | { of: 'file'; id: string };
 
-
+/** PRIV-SOP-06 and PRIV-FRM-09: who asked to send what, over which way, and what the officer said. */
 export default function DataSharingApprovalsPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const { t, language } = useLanguage();
-  const canRequest = hasAnyPermission(user, REQUEST_ROLES);
-  const canApprove = hasAnyPermission(user, APPROVE_ROLES);
+  const mayAsk = hasPermission(user, 'data-sharing.request');
+  const mayDecide = hasPermission(user, 'data-sharing.approve');
+  const act = useMoneyAct('c1vActFailed');
 
   const [rows, setRows] = useState<DataSharingApproval[] | null>(null);
+  const [channels, setChannels] = useState<DataSharingChannels | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  // Part 4 — the combined-duty reason, keyed by record so two rows cannot share one box.
-  const [declarations, setDeclarations] = useState<Record<string, string>>({});
-
-  const [description, setDescription] = useState('');
-  const [vendorId, setVendorId] = useState('');
-  const [classification, setClassification] = useState<string>(DATA_CLASSIFICATIONS[0]);
-  const [channel, setChannel] = useState<DataSharingChannel>(
-    DATA_SHARING_CHANNELS[0],
-  );
-  const [isRegulatoryChannel, setIsRegulatoryChannel] = useState(false);
-  const [panelOpen, setPanelOpen] = useState(false);
+  const [panel, setPanel] = useState<Panel | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -72,183 +71,197 @@ export default function DataSharingApprovalsPage() {
       setRows(null);
       setLoadError(
         isPermissionRefused(err)
-          ? permissionRefusalAnyOf(t, 'dsaRefusalAct', ['data-sharing.request', 'data-sharing.approve'])
+          ? permissionRefusalAnyOf(t, 'dsaRefusalAct', [
+              'data-sharing.request',
+              'data-sharing.approve',
+            ])
           : actionErrorText(err, t, 'dsaLoadError'),
       );
+      return;
     }
+    // A figure above the list: when it cannot be read, the list still opens.
+    await getDataSharingChannels()
+      .then(setChannels)
+      .catch(() => setChannels(null));
   }, [t]);
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
-  }, [isLoading, user, router, t]);
+  }, [isLoading, user, router]);
   useEffect(() => {
     if (!user) return;
     void (async () => {
       await load();
     })();
-  }, [user, load, t]);
-
-  async function run(fn: () => Promise<unknown>) {
-    setBusy(true);
-    setActionError(null);
-    try {
-      await fn();
-      await load();
-    } catch (err) {
-      setActionError(
-        actionErrorText(err, t, 'dsaActionError'),
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  /*
-   * ⚠️ NO `FormEvent`: `components/ui/Form.tsx` prevents the browser's submit for every submit
-   * now, so a handler taking an event only to prevent it is a handler the next caller writes
-   * without one — which three shipped screens already had.
-   */
-  async function submit() {
-    await run(async () => {
-      await createDataSharingApproval({
-        description: description.trim(),
-        vendorId: vendorId.trim() || undefined,
-        classification,
-        channel,
-        isRegulatoryChannel,
-      });
-      setDescription('');
-      setVendorId('');
-      setIsRegulatoryChannel(false);
-      setPanelOpen(false);
-    });
-  }
+  }, [user, load]);
 
   if (isLoading || !user) return null;
 
+  const show = (next: Panel) => {
+    act.start();
+    setPanel(next);
+  };
+  async function write(id: string | null) {
+    show({ of: 'write', before: null, form: null });
+    try {
+      const [form, before] = await Promise.all([
+        getDataSharingForm(),
+        id === null ? null : getDataSharingApproval(id),
+      ]);
+      setPanel((now) => (now === null ? null : { of: 'write', before, form }));
+    } catch (err) {
+      act.setError(actionErrorText(err, t, 'c1vShFormFailed'));
+    }
+  }
+  const done = (step: () => Promise<unknown>, said: string) =>
+    void act.run(async () => {
+      await step();
+      setPanel(null);
+      act.say(said);
+      await load();
+    });
+  const send = (id: string | null, body: DataSharingRequest) =>
+    done(() => sendDataSharingRequest(id, body), t('c1vShSent'));
+  const decide = (id: string, d: SharingDecided) =>
+    done(
+      () =>
+        d.decision === 'APPROVE'
+          ? approveDataSharingApproval(id, {
+              ...(d.channel ? { channel: d.channel } : {}),
+              ...(d.note ? { note: d.note } : {}),
+              ...(d.combinedDutyReason
+                ? { combinedDutyReason: d.combinedDutyReason }
+                : {}),
+            })
+          : d.decision === 'REFUSE'
+            ? declineDataSharingApproval(id, d.note)
+            : askAboutDataSharing(id, d.note),
+      t('c1vShSaved'),
+    );
+
+  const rowAction = (r: DataSharingApproval) => {
+    if (!r.isPending) return undefined;
+    if (r.waitsForInformation)
+      return mayAsk && r.requestedByMe ? (
+        <Button
+          size="sm"
+          onClick={() => void write(r.id)}
+          data-testid="dsa-answer"
+        >
+          {t('c1vShAnswer')}
+        </Button>
+      ) : undefined;
+    return mayDecide ? (
+      <Button
+        size="sm"
+        onClick={() => show({ of: 'file', id: r.id })}
+        data-testid="dsa-decide"
+      >
+        {t('c1vShDecide')}
+      </Button>
+    ) : undefined;
+  };
+
   return (
     <main style={pageStackStyle}>
-      {/*
-        * `ListPage` — owner decision 195 ruling 1, on a STAGE-LESS approval queue.
-        *
-        * ## 🔴 THE REQUEST FORM WAS FIVE CONTROLS ABOVE THE QUEUE
-        *
-        * A wrapping flex row with four `flexDirection: 'column'` label stacks and a tick box — so
-        * a DPO opening the screen to DECIDE on pending requests met the form for raising one, and
-        * the wrapping row is exactly the «في حقول طالعة و حقول نازلة» shape `FilterBar`'s own
-        * header says a flex row cannot fix. ⟶ The queue comes first and «طلب مشاركة بيانات» opens
-        * the form in the row panel.
-        *
-        * ⚠️ AND IT WAS A BARE `<form>` WITH `required minLength={20}`, so an empty submit handed
-        * the reader «Please fill out this field» and a short one «Please lengthen this text to 20
-        * characters or more» — the same defect with a number in it.
-        */}
       <ListPage
         title={t('dsaHeading')}
         description={t('dsaIntro')}
         createAction={
-          canRequest ? (
-            <Button onClick={() => setPanelOpen(true)} data-testid="dsa-new">
+          mayAsk ? (
+            <Button
+              variant="primary"
+              onClick={() => void write(null)}
+              data-testid="dsa-new"
+            >
               {t('dsaRequestButton')}
             </Button>
           ) : null
         }
-        above={actionError ? <ErrorState title={actionError} /> : null}
+        above={
+          rows && rows.length > 0 ? (
+            <DataSharingFigures rows={rows} channels={channels} />
+          ) : null
+        }
         list={{
           testId: 'data-sharing-approvals',
           stages: [],
           selected: '',
           onSelectStage: () => undefined,
           columns: [
+            t('c1vShColRecipient'),
             t('dsaClassificationLabel'),
             t('dsaChannelLabel'),
             t('dsaColSlaDue'),
             t('dsaColStatus'),
           ],
           rows:
-            rows === null
-              ? null
-              : rows.map((r) => ({
-                  id: r.id,
-                  name: r.description,
-                  cells: [
-                    t(ENUM_LABEL.DataClassification[r.classification]),
-                    t(ENUM_LABEL.DataSharingChannel[r.channel]),
-                    /* CLOSURE B ITEM 14 — decision 156's one date shape; the slice was both a
-                       second shape and the UTC day. */
-                    formatDate(r.slaDueAt, language),
-                    <span key="status">
-                      {/* 🔴 CLOSURE B ITEM 31, AND IT IS ITEM 5's CLASS RATHER THAN A MISSING
-                          WORD. `dsaStatusApproved` / `dsaStatusDeclined` / `dsaStatusPending`
-                          have been in `translations/pdpl.ts` all along and were rendered
-                          NOWHERE — measured: zero references in `app/` or `components/`. So the
-                          ratified Arabic sat in the dictionary while this screen printed its own
-                          English beside it. ⛔ No new word was written here. */}
-                      {t(
-                        r.isApproved
-                          ? 'dsaStatusApproved'
-                          : r.isDeclined
-                            ? 'dsaStatusDeclined'
-                            : 'dsaStatusPending',
-                      )}
-                      {/* Part 4 step 5 — in the STATUS cell, because "Approved" is the claim being
-                          made and it is only true of a TWO-person decision. Shared renderer. */}
-                      <CombinedDutyOnRecord
-                        act={r.combinedDutyAct}
-                        testId={`combined-duty-sharing-${r.id}`}
-                      />
-                    </span>,
-                  ],
-                  action:
-                    canApprove && r.isPending ? (
-                      <DataSharingDecision
-                        row={r}
-                        declaration={declarations[r.id] ?? ''}
-                        onDeclaration={(next) =>
-                          setDeclarations((prev) => ({ ...prev, [r.id]: next }))
-                        }
-                        mode={user.dutySegregationMode}
-                        currentUserId={user.id}
-                        busy={busy}
-                        run={run}
-                      />
-                    ) : undefined,
-                })),
+            rows?.map((r) => {
+              const state = sharingState(r);
+              return {
+                id: r.id,
+                name: r.description,
+                onOpen: () => show({ of: 'file' as const, id: r.id }),
+                cells: [
+                  r.recipient ?? t('c1vShNoRecipient'),
+                  t(ENUM_LABEL.DataClassification[r.classification]),
+                  r.isPending && r.noSecureChannelReason !== null
+                    ? t('c1vShNoSafeWay')
+                    : t(ENUM_LABEL.DataSharingChannel[r.channel]),
+                  isLate(r)
+                    ? `${formatDate(r.slaDueAt, language)} — ${t('c1vShLate')}`
+                    : formatDate(r.slaDueAt, language),
+                  <span key="status">
+                    <Badge tone={state.tone}>{t(state.key)}</Badge>
+                    <CombinedDutyOnRecord
+                      act={r.combinedDutyAct}
+                      testId={`combined-duty-sharing-${r.id}`}
+                    />
+                  </span>,
+                ],
+                action: rowAction(r),
+              };
+            }) ?? null,
           loadError,
-          /* ⚠️ ONE PAGE, STATED: `GET /data-sharing-approvals` returns the array. */
           page: 0,
           pageSize: rows?.length ?? 0,
           total: rows?.length ?? 0,
           onPageChange: () => undefined,
           panel: {
-            open: panelOpen,
-            heading: t('dsaRequestButton'),
+            open: panel !== null,
+            heading:
+              panel?.of === 'file'
+                ? (rows?.find((r) => r.id === panel.id)?.description ?? '')
+                : t('c1vShNew'),
             closeLabel: t('commonClose'),
-            onClose: () => setPanelOpen(false),
-            children: (
-              <NewDataSharingForm
-                description={description}
-                onDescription={setDescription}
-                vendorId={vendorId}
-                onVendorId={setVendorId}
-                classification={classification}
-                onClassification={setClassification}
-                channel={channel}
-                onChannel={setChannel}
-                isRegulatoryChannel={isRegulatoryChannel}
-                onRegulatoryChannel={setIsRegulatoryChannel}
-                busy={busy}
-                onSubmit={() => void submit()}
-              />
-            ),
+            onClose: () => setPanel(null),
+            error: act.error,
+            children:
+              panel?.of === 'file' ? (
+                <DataSharingFile
+                  key={panel.id}
+                  id={panel.id}
+                  mayDecide={mayDecide}
+                  combined={user.dutySegregationMode === 'COMBINED'}
+                  busy={act.busy}
+                  onDecide={(decided) => decide(panel.id, decided)}
+                />
+              ) : panel?.form ? (
+                <DataSharingRequestForm
+                  key={panel.before?.id ?? 'new'}
+                  template={panel.form}
+                  before={panel.before}
+                  busy={act.busy}
+                  onSend={(body) => send(panel.before?.id ?? null, body)}
+                />
+              ) : panel && act.error === null ? (
+                <SkeletonList rows={5} label={t('commonLoading')} />
+              ) : null,
           },
           labels: {
             name: t('dsaDescriptionLabel'),
-            /* ⛔ NO `stage` AND NO `daysInStage`: a request is pending, approved or declined —
-               which the status column carries — and the SLA due date is the time fact that
-               matters here, not a days-in-stage figure the api does not send. */
-            action: canApprove ? t('dsaColAction') : undefined,
-            empty: t('dsaNone'),
+            action: t('dsaColAction'),
+            empty: `${t('dsaNone')} ${mayAsk ? t('c1vShNoneNext') : ''}`.trim(),
             stripLabel: t('dsaHeading'),
             terminalStripLabel: t('dsaHeading'),
             stageStates: {
@@ -260,6 +273,7 @@ export default function DataSharingApprovalsPage() {
           },
         }}
       />
+      {act.toast}
     </main>
   );
 }
