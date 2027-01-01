@@ -27,6 +27,7 @@ import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLi
 import { permissionNameAr } from '../../../../lib/admin/permission-names';
 import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
 import { useAuth } from '../../../../lib/auth/auth-context';
+import { NewApplicationButton } from '../../../../components/application-form/NewApplication';
 import {
   hasAnyPermission,
   hasPermission,
@@ -428,10 +429,26 @@ export default function RenewalRecordPage() {
           ]}
           primaryAction={step?.button ?? null}
           moreActions={
-            <WorkflowHistoryLink
-              entityType="RenewalCase"
-              entityId={record.id}
-            />
+            <>
+              {record.open ? (
+                <NewApplicationButton
+                  start={{
+                    customer: {
+                      id: record.customerId,
+                      legalName: record.customerLegalName,
+                    },
+                    kind: 'RENEWAL',
+                    renewalCaseId: record.id,
+                  }}
+                  labelKey="c1aNewRenewal"
+                  testId="renewal-application-new"
+                />
+              ) : null}
+              <WorkflowHistoryLink
+                entityType="RenewalCase"
+                entityId={record.id}
+              />
+            </>
           }
           journey={
             record.open && stageIndex >= 0

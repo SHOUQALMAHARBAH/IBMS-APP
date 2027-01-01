@@ -1,0 +1,33 @@
+'use client';
+
+import { useParams } from 'next/navigation';
+import { ApplicationRecord } from '../../../../../components/application-form/ApplicationRecord';
+import {
+  mayReadApplications,
+  READ_CODE,
+} from '../../../../../components/application-form/words';
+import { pageStackStyle } from '../../../../../components/lead/lead.styles';
+import { ErrorState } from '../../../../../components/ui';
+import { useAuth } from '../../../../../lib/auth/auth-context';
+import { useLanguage } from '../../../../../lib/i18n/language-context';
+import { permissionRefusal } from '../../../../../lib/i18n/permission-refusal';
+
+/** CLOSING STAGE 1 — one insurance application: filled, finished, printed, signed and handed over. */
+export default function ApplicationFormPage() {
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const { t } = useLanguage();
+  if (!user) return null;
+  return (
+    <main style={pageStackStyle}>
+      {mayReadApplications(user) ? (
+        <ApplicationRecord id={id} />
+      ) : (
+        <ErrorState
+          title={permissionRefusal(t, 'c1aReadAct', READ_CODE)}
+          data-testid="application-refused"
+        />
+      )}
+    </main>
+  );
+}

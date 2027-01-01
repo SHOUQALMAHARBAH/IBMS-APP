@@ -16,6 +16,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import {
+  ApplicationChoicesQuery,
   AttachPaperDto,
   CancelApplicationDto,
   CorrectFileDto,
@@ -37,7 +38,7 @@ import { sendFile } from './office-form.controller';
 export class FilledFormController {
   constructor(private readonly forms: FilledFormService) {}
 
-  @RequirePermissions('office-application.read')
+  @RequirePermissions('office-application.read', 'office-application.fill')
   @Get()
   list(
     @Query() query: ListApplicationsQuery,
@@ -48,8 +49,8 @@ export class FilledFormController {
 
   @RequirePermissions('office-application.read', 'office-application.fill')
   @Get('choices')
-  choices() {
-    return this.forms.choices();
+  choices(@Query() query: ApplicationChoicesQuery) {
+    return this.forms.choicesFor(query);
   }
 
   @RequirePermissions('office-application.fill')
@@ -61,7 +62,7 @@ export class FilledFormController {
     return this.forms.create(dto, user);
   }
 
-  @RequirePermissions('office-application.read')
+  @RequirePermissions('office-application.read', 'office-application.fill')
   @Get(':id')
   read(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.forms.read(id, user);
@@ -98,7 +99,7 @@ export class FilledFormController {
   }
 
   /** ⛔ A reason travels in the body and never in an address: an address is written to the log. */
-  @RequirePermissions('office-application.read')
+  @RequirePermissions('office-application.read', 'office-application.fill')
   @Post(':id/attachments/:answerId/open')
   @HttpCode(200)
   async openAttachment(
@@ -114,7 +115,7 @@ export class FilledFormController {
     );
   }
 
-  @RequirePermissions('office-application.read')
+  @RequirePermissions('office-application.read', 'office-application.fill')
   @Post(':id/signed/open')
   @HttpCode(200)
   async openSigned(
@@ -130,7 +131,7 @@ export class FilledFormController {
   }
 
   /** The answers of the top grade, by module 3's own code and a written reason. */
-  @RequirePermissions('office-application.read')
+  @RequirePermissions('office-application.read', 'office-application.fill')
   @Post(':id/open')
   @HttpCode(200)
   openTop(
@@ -177,7 +178,7 @@ export class FilledFormController {
     return this.forms.cancel(id, dto.reason, user);
   }
 
-  @RequirePermissions('office-application.read')
+  @RequirePermissions('office-application.read', 'office-application.fill')
   @Post(':id/print')
   @HttpCode(200)
   async print(

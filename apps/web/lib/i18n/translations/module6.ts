@@ -133,7 +133,6 @@ export const MODULE6 = {
     m6AppTitle: 'طلبات التأمين ومذكرات التغطية',
     m6AppDescription:
       'الطلب الرسمي إلى الشركة التي قبل العميل عرضها، وردّها، ومذكرات التغطية قبل صدور الوثيقة.',
-    m6AppTabApplications: 'طلبات التأمين',
     m6AppTabCoverNotes: 'مذكرات التغطية',
     m6AppHeading: 'طلب التأمين إلى {الشركة}',
     m6AppRecord: 'سجّل طلب التأمين',
@@ -379,7 +378,6 @@ export const MODULE6 = {
     m6AppTitle: 'Insurance applications & cover notes',
     m6AppDescription:
       'The formal application to the company whose quotation the customer accepted, its answer, and cover notes before the policy is issued.',
-    m6AppTabApplications: 'Insurance applications',
     m6AppTabCoverNotes: 'Cover notes',
     m6AppHeading: 'Insurance application to {الشركة}',
     m6AppRecord: 'Record the insurance application',

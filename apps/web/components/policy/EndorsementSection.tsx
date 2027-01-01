@@ -47,6 +47,7 @@ import {
   officeStatedOnPolicy,
   type OfficeGateChange,
 } from '../../lib/gate/gate-policy-office-api';
+import { NewApplicationButton } from '../application-form/NewApplication';
 import { useScreeningWarningGate } from '../module15/ScreeningWarningGate';
 
 interface Props {
@@ -409,6 +410,20 @@ export function EndorsementSection({
               ) : fromPortal && e.status === 'SUBMITTED_TO_INSURER' ? (
                 <p style={contractQuietStyle}>{t('m19OiChangeWaits')}</p>
               ) : null}
+              {e.discard ? null : (
+                <NewApplicationButton
+                  start={{
+                    customer: policy.customer ?? undefined,
+                    kind: e.cancellation ? 'CANCELLATION' : 'CHANGE',
+                    endorsementId: e.id,
+                  }}
+                  labelKey={
+                    e.cancellation ? 'c1aNewCancellation' : 'c1aNewChange'
+                  }
+                  size="sm"
+                  testId={`endorsement-application-${e.id}`}
+                />
+              )}
               <DiscardedNotice discard={e.discard} />
               {needsDeclaration && e.refund ? (
                 <div style={{ margin: '0.5rem 0', maxWidth: '32rem' }}>

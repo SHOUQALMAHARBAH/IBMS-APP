@@ -818,7 +818,7 @@ test.describe('live — module 6: one request for quotes, from three companies t
     await expect(note).toContainText(`CN-${stamp}`);
 
     // And it is on the office's own list, on its own tab, with no policy behind it yet.
-    await page.goto('/insurance-applications');
+    await page.goto('/insurance-applications?tab=applications');
     await settleLive(page);
     const applications = page.locator(
       '[data-pipeline="insurance-applications"]',

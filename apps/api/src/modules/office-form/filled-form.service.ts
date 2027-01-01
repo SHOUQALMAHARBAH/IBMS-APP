@@ -33,6 +33,7 @@ import { CustomerService } from '../customer/customer.service';
 import { PaperService } from '../paper/paper.service';
 import { RFQ_PACKAGE_DATA_CATEGORIES } from '../rfq/rfq-package.config';
 import type {
+  ApplicationChoicesQuery,
   CreateApplicationDto,
   ListApplicationsQuery,
   PrintApplicationDto,
@@ -169,6 +170,19 @@ export class FilledFormService {
         }),
       })),
     }));
+  }
+
+  /** The same, for the insurance of the policy, the renewal or the change it is opened from. */
+  async choicesFor(from: ApplicationChoicesQuery) {
+    const choices = await this.choices();
+    const { policy } = await this.policyOf(from);
+    const lineId = policy?.insuranceLineId ?? policy?.officeInsuranceLineId;
+    // A policy written before its insurance was chosen from the list names none: he chooses it.
+    return lineId
+      ? choices.filter((l) =>
+          [l.insuranceLineId, l.officeInsuranceLineId].includes(lineId),
+        )
+      : choices;
   }
 
   async list(query: ListApplicationsQuery, actor: AuthenticatedUser) {
@@ -394,24 +408,30 @@ export class FilledFormService {
     return this.read(made.id, actor);
   }
 
-  /** A renewal and a change name their record; the customer, the policy and the insurance follow from it. */
-  private async about(dto: CreateApplicationDto) {
-    const renewal = dto.renewalCaseId
-      ? await this.rows.renewalCase(dto.renewalCaseId)
+  /** A renewal and a change name their record, and the policy follows from it. */
+  private async policyOf(from: ApplicationChoicesQuery) {
+    const renewal = from.renewalCaseId
+      ? await this.rows.renewalCase(from.renewalCaseId)
       : null;
-    const change = dto.endorsementId
-      ? await this.rows.endorsement(dto.endorsementId)
+    const change = from.endorsementId
+      ? await this.rows.endorsement(from.endorsementId)
       : null;
     if (
-      (dto.renewalCaseId && renewal === null) ||
-      (dto.endorsementId && change === null)
+      (from.renewalCaseId && renewal === null) ||
+      (from.endorsementId && change === null)
     )
       throw new NotFoundException('Record not found');
     const policyId =
-      renewal?.policyId ?? change?.policyId ?? dto.policyId ?? null;
+      renewal?.policyId ?? change?.policyId ?? from.policyId ?? null;
     const policy = policyId === null ? null : await this.rows.policy(policyId);
     if (policyId !== null && policy === null)
       throw new NotFoundException('Policy not found');
+    return { renewal, policyId, policy };
+  }
+
+  /** The customer and the insurance follow from the policy. */
+  private async about(dto: CreateApplicationDto) {
+    const { renewal, policyId, policy } = await this.policyOf(dto);
     const opportunityId = dto.opportunityId ?? renewal?.opportunity?.id ?? null;
     const opportunity =
       opportunityId === null
@@ -909,7 +929,7 @@ export class FilledFormService {
     if (identity && reason.length < DECLARATION_REASON_MIN_LENGTH)
       throw new UnprocessableEntityException(
         refusal(
-          'APPLICATION_CORRECTION_NEEDS_REASON',
+          'APPLICATION_FILE_CORRECTION_NEEDS_REASON',
           'A birth date or a nationality is corrected with a written reason.',
         ),
       );

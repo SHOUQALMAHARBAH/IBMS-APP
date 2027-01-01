@@ -423,7 +423,7 @@ describe('an application', () => {
     const path = `/application-forms/${motor.id}/file-corrections`;
     expect(
       refused(await call('post', path, clerk, { itemIds: [birth] })),
-    ).toEqual([422, 'APPLICATION_CORRECTION_NEEDS_REASON']);
+    ).toEqual([422, 'APPLICATION_FILE_CORRECTION_NEEDS_REASON']);
     motor = ok<Filled>(
       await call('post', path, clerk, {
         itemIds: [birth, mobile],
@@ -498,6 +498,45 @@ describe('an application', () => {
       motor.id,
     );
     expect((await list('applicationKind=RENEWAL')).total).toBe(0);
+  });
+});
+
+describe('opened from his policy', () => {
+  it('offers only the forms of the policy’s own insurance, and takes its customer and its insurance', async () => {
+    const opportunity = await rawPrisma.opportunity.create({
+      data: { organizationId: OFFICE, customerId },
+    });
+    const motor = await lineId('MOTOR_COMPREHENSIVE');
+    const policy = await rawPrisma.policy.create({
+      data: {
+        organizationId: OFFICE,
+        customerId,
+        opportunityId: opportunity.id,
+        insurerId,
+        insuranceLine: 'Motor Comprehensive',
+        insuranceLineId: motor,
+        policyNumber: `C1F-${RUN}`,
+        requestedPremium: '100.000',
+        placedByUserId: clerk.userId,
+        expiryDate: new Date('2099-01-01'),
+      },
+    });
+    const from = `/application-forms/choices?policyId=${policy.id}`;
+    const uses = ok<Use[]>(await call('get', from, clerk));
+    expect(uses.map((u) => u.insuranceLineId)).toEqual([motor]);
+    expect((await call('get', from, stranger)).status).toBe(404);
+    const change = uses[0].kinds.find((k) => k.kind === 'CHANGE')!;
+    const made = ok<
+      Filled & { customer: { id: string }; policy: { policyNumber: string } }
+    >(
+      await call('post', '/application-forms', clerk, {
+        policyId: policy.id,
+        applicationKind: 'CHANGE',
+        formId: change.forms[0].id,
+      }),
+    );
+    expect(made.customer.id).toBe(customerId);
+    expect(made.policy.policyNumber).toBe(`C1F-${RUN}`);
   });
 });
 

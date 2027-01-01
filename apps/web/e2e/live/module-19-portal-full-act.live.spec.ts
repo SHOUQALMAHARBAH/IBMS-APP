@@ -756,7 +756,7 @@ test.describe('live — module 19 part 1: one request, three companies, from arr
     }
 
     // …and the office's own register of applications carries it, counted from that receipt.
-    await page.goto('/insurance-applications');
+    await page.goto('/insurance-applications?tab=applications');
     await settleLive(page);
     const list = page.locator('[data-pipeline="insurance-applications"]');
     await expect(list).toBeVisible({ timeout: 30_000 });

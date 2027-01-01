@@ -190,12 +190,16 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
        * quotes because that is where they follow in the work. Any of the four codes opens it:
        * each tab is asked for only by its own holders, and `GET` on both routes admits the
        * manage code beside the read code, so the link never leads a holder to a refusal.
+       *
+       * CLOSING STAGE 1 — and before them the application forms the office fills with its customers.
        */
       {
         href: '/insurance-applications',
         icon: 'application-sent',
         labelKey: 'navInsuranceApplications',
         permissions: [
+          'office-application.read',
+          'office-application.fill',
           'insurance-application.read',
           'insurance-application.manage',
           'cover-note.read',

@@ -325,6 +325,8 @@ describe('decision 131 — what the notification says a code controls', () => {
 
     const CONTROLLERS: readonly (readonly [string, readonly string[]])[] = [
       ['legal-values', ['compliance-risk', 'legal-value.controller.ts']],
+      // Closing stage 1 — the application forms the office fills with its customers.
+      ['application-forms', ['office-form', 'filled-form.controller.ts']],
       // Module 17 — the statement of account, its schedule and the list of what was sent.
       [
         'customer-statements,customer-messages',
