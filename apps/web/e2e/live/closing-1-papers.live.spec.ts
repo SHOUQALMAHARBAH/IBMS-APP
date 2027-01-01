@@ -36,7 +36,7 @@ const FROM_THE_DEMO: {
     who: 'dpo',
     list: '/dsr',
     screen: (id) => `/dsr/${id}`,
-    of: (r) => r.type === 'ACCESS',
+    of: (r) => r.type === 'ACCESS' && r.customerId !== null,
   },
   {
     form: 'PRIV-FRM-02',
@@ -44,7 +44,7 @@ const FROM_THE_DEMO: {
     who: 'dpo',
     list: '/dsr',
     screen: (id) => `/dsr/${id}`,
-    of: (r) => r.type === 'CORRECTION',
+    of: (r) => r.type === 'CORRECTION' && r.customerId !== null,
   },
   {
     form: 'PRIV-FRM-03',
@@ -52,7 +52,7 @@ const FROM_THE_DEMO: {
     who: 'dpo',
     list: '/dsr',
     screen: (id) => `/dsr/${id}`,
-    of: (r) => r.type === 'DELETION',
+    of: (r) => r.type === 'DELETION' && r.customerId !== null,
   },
   {
     form: 'PRIV-FRM-04',
@@ -207,7 +207,12 @@ test.describe('live — closing stage 1: a record prints its own paper', () => {
   }) => {
     await signInLive(page, 'dpo');
     await open(page, '/retention-disposal?tab=batches');
-    await expect(page.locator('main table, main [role="table"]')).toBeVisible();
+    await expect(
+      page
+        .getByRole('region', { name: 'طلبات المحو' })
+        .getByRole('heading', { level: 4 })
+        .first(),
+    ).toBeVisible();
     await expect(
       page.locator('main [data-testid="paper-of-destruction"]'),
     ).toBeHidden();

@@ -65,8 +65,8 @@ test.describe('live — closing stage 1: the registers', () => {
     const download = page.waitForEvent('download');
     await page.getByTestId('register-file-processing').click();
     await sayWhoHeIs(page, 'dpo');
-    expect((await download).suggestedFilename()).toMatch(
-      /^سجل-أنشطة-المعالجة.*\.xlsx$/,
+    expect((await download).suggestedFilename()).toBe(
+      'سجل أنشطة المعالجة.xlsx',
     );
   });
 
