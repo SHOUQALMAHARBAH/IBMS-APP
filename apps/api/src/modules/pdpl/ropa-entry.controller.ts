@@ -30,12 +30,6 @@ export class RopaEntryController {
   }
 
   @RequirePermissions('ropa.manage')
-  @Get(':id')
-  get(@Param('id') id: string) {
-    return this.ropa.get(id);
-  }
-
-  @RequirePermissions('ropa.manage')
   @Patch(':id')
   update(
     @Param('id') id: string,

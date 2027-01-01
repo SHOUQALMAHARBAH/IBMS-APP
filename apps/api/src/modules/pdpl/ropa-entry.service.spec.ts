@@ -80,14 +80,7 @@ describe('RopaEntryService.create/update', () => {
   });
 });
 
-describe('RopaEntryService.get/list', () => {
-  it('404s an unknown id', async () => {
-    const { service } = makeService({
-      repo: { findById: vi.fn().mockResolvedValue(null) },
-    });
-    await expect(service.get('nope')).rejects.toBeInstanceOf(NotFoundException);
-  });
-
+describe('RopaEntryService.list', () => {
   it('lists every entry', async () => {
     const { service } = makeService();
     const rows = await service.list();

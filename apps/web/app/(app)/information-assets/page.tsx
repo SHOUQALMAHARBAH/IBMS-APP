@@ -29,6 +29,7 @@ import {
   Select,
   TextInput,
 } from '../../../components/ui';
+import { cfStackStyle } from '../../../components/claim/claim-follow.styles';
 import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -161,6 +162,7 @@ export default function InformationAssetsPage() {
     refusal.clear();
     try {
       await updateInformationAsset(id, { name: editingName });
+      setPanel(null);
       setEditingId(null);
       await load();
     } catch (err) {
@@ -307,6 +309,7 @@ export default function InformationAssetsPage() {
               setEditingId(null);
             },
             children: showingRow ? (
+              <div style={cfStackStyle}>
               <Form
                 labels={labels}
                 serverError={refusal.fieldError}
@@ -351,19 +354,23 @@ export default function InformationAssetsPage() {
                 <Button type="submit" variant="primary">
                   {t('commonSave')}
                 </Button>
-                <Note tone="info">
-                  {t('c1vMoveWhy')}{' '}
-                  <ConfirmButton
-                    triggerLabel={t('c1vMove')}
-                    heading={t('c1vMoveConfirm')}
-                    body={t('c1vMoveBody')}
-                    confirmLabel={t('c1vMoveYes')}
-                    cancelLabel={t('commonCancel')}
-                    testId="asset-to-inventory"
-                    onConfirm={() => moveToInventory(editing.id)}
-                  />
-                </Note>
               </Form>
+              <Note tone="info">
+                {t('c1vMoveWhy')}{' '}
+                <ConfirmButton
+                  triggerLabel={t('c1vMove')}
+                  heading={t('c1vMoveConfirm')}
+                  body={t('c1vMoveBody')}
+                  confirmLabel={t('c1vMoveYes')}
+                  cancelLabel={t('commonCancel')}
+                  tone="primary"
+                  variant="secondary"
+                  size="sm"
+                  testId="asset-to-inventory"
+                  onConfirm={() => moveToInventory(editing.id)}
+                />
+              </Note>
+              </div>
             ) : (
               <Form
                 labels={labels}

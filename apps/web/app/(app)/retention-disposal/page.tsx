@@ -95,6 +95,7 @@ import {
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { RegisterFile } from '../../../components/pdpl/RegisterFile';
+import { cfStackStyle } from '../../../components/claim/claim-follow.styles';
 import { CategoryOwner } from '../../../components/record-life/CategoryOwner';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -1526,6 +1527,7 @@ function RetentionDisposal() {
                 ) : null}
               </ActForm>
             ) : null}
+            <div style={cfStackStyle}>
             <RegisterFile name="retention" />
             {schedule ? (
               schedule.length === 0 ? (
@@ -1720,6 +1722,7 @@ function RetentionDisposal() {
             ) : loadError ? null : (
               <SkeletonList rows={3} label={t('rdLoading')} />
             )}
+            </div>
           </Card>
 
           {/* --- Legal holds --- */}

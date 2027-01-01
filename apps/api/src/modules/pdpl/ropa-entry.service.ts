@@ -41,10 +41,6 @@ export class RopaEntryService {
     );
   }
 
-  async get(id: string): Promise<RopaEntryView> {
-    return this.view(await this.load(id));
-  }
-
   async list(): Promise<RopaEntryView[]> {
     const rows = await this.repo.findMany(DEFAULT_LIST_TAKE);
     const names = await this.users.displayNamesForUserIds(

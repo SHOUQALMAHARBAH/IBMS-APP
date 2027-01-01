@@ -98,10 +98,8 @@ export interface AgreementCoverage {
   vendorIds: string[];
 }
 
-const at = (id: string) => `/vendors/${encodeURIComponent(id)}`;
-
 export const getVendorRelationship = (id: string) =>
-  apiGet<VendorRelationship>(`${at(id)}/relationship`);
+  apiGet<VendorRelationship>(`/vendors/${id}/relationship`);
 
 export const getAgreementCoverage = () =>
   apiGet<AgreementCoverage>('/vendors/agreement-coverage');
@@ -115,7 +113,7 @@ export const saveVendorAssessment = (
     subProcessorDetails?: string;
     riskTier: RiskTier;
   },
-) => apiPost<{ id: string }>(`${at(id)}/assessments`, input);
+) => apiPost<{ id: string }>(`/vendors/${id}/assessments`, input);
 
 export const decideVendorAssessment = (
   id: string,
@@ -127,17 +125,17 @@ export const decideVendorAssessment = (
   },
 ) =>
   apiPost<{ id: string }>(
-    `${at(id)}/assessments/${encodeURIComponent(assessmentId)}/decision`,
+    `/vendors/${id}/assessments/${assessmentId}/decision`,
     input,
   );
 
 export const setVendorContract = (id: string, contractStartedOn: string) =>
-  apiPatch<{ id: string }>(`${at(id)}/contract`, { contractStartedOn });
+  apiPatch<{ id: string }>(`/vendors/${id}/contract`, { contractStartedOn });
 
 export const setVendorDisposalChecks = (
   id: string,
   checks: readonly DisposalCheck[],
-) => apiPatch<{ id: string }>(`${at(id)}/disposal-checks`, { checks });
+) => apiPatch<{ id: string }>(`/vendors/${id}/disposal-checks`, { checks });
 
 export const recordVendorAnnualReview = (
   id: string,
@@ -147,15 +145,12 @@ export const recordVendorAnnualReview = (
     refusedUpdatedAgreement: boolean;
     note?: string;
   },
-) => apiPost<{ id: string }>(`${at(id)}/annual-review`, input);
+) => apiPost<{ id: string }>(`/vendors/${id}/annual-review`, input);
 
 export const addSubProcessor = (
   id: string,
   input: { name: string; service: string; outsideJordan: boolean },
-) => apiPost<{ id: string }>(`${at(id)}/sub-processors`, input);
-
-const subAt = (id: string, subId: string) =>
-  `${at(id)}/sub-processors/${encodeURIComponent(subId)}`;
+) => apiPost<{ id: string }>(`/vendors/${id}/sub-processors`, input);
 
 export const approveSubProcessor = (
   id: string,
@@ -163,7 +158,7 @@ export const approveSubProcessor = (
   combinedDutyReason?: string,
 ) =>
   apiPost<{ id: string }>(
-    `${subAt(id, subId)}/approve`,
+    `/vendors/${id}/sub-processors/${subId}/approve`,
     combinedDutyReason ? { combinedDutyReason } : {},
   );
 
@@ -171,18 +166,19 @@ export const objectToSubProcessor = (
   id: string,
   subId: string,
   reason: string,
-) => apiPost<{ id: string }>(`${subAt(id, subId)}/object`, { reason });
+) =>
+  apiPost<{ id: string }>(`/vendors/${id}/sub-processors/${subId}/object`, {
+    reason,
+  });
 
 export const endSubProcessor = (id: string, subId: string) =>
-  apiPost<{ id: string }>(`${subAt(id, subId)}/end`);
+  apiPost<{ id: string }>(`/vendors/${id}/sub-processors/${subId}/end`);
 
 export const fileVendorReturnProof = (id: string, paperId: string) =>
-  apiPost<{ id: string }>(`${at(id)}/return-proof`, { paperId });
+  apiPost<{ id: string }>(`/vendors/${id}/return-proof`, { paperId });
 
 export const openVendorReturnProof = (id: string) =>
-  apiFetchBlob(`${at(id)}/return-proof`);
+  apiFetchBlob(`/vendors/${id}/return-proof`);
 
 export const openSignedAgreement = (agreementId: string) =>
-  apiFetchBlob(
-    `/data-processing-agreements/${encodeURIComponent(agreementId)}/paper`,
-  );
+  apiFetchBlob(`/data-processing-agreements/${agreementId}/paper`);

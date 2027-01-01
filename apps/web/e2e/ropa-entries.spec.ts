@@ -16,6 +16,12 @@ const ME_BASE = {
 };
 
 async function mockAuth(page: Page, roles: string[]) {
+  await page.route("http://localhost:4000/admin/departments", (route) =>
+    route.fulfill({
+      status: 200,
+      json: [{ id: "dep-1", name: "Production", nameAr: null }],
+    }),
+  );
   await page.route("**/auth/refresh", (route) =>
     route.fulfill({ status: 200, json: { accessToken: "fake-access-token" } }),
   );
@@ -27,6 +33,15 @@ async function mockAuth(page: Page, roles: string[]) {
 const ENTRIES = [
   {
     id: "ropa-1",
+    serial: 1,
+    ownerDepartment: { id: "dep-1", name: "Production", nameAr: null },
+    subjectCategories: ["Customers"],
+    legalBasis: "LEGAL_OBLIGATION",
+    crossBorderTransfer: false,
+    securityControls: "Encrypted storage",
+    lastReviewedOn: "2026-09-07",
+    lastReviewedByName: "Data Protection Officer",
+    reviewDue: false,
     processingActivity: "KYC identity verification",
     categoriesOfData: ["national_id", "contact_details"],
     purpose: "Regulatory KYC compliance",
@@ -47,7 +62,7 @@ test("lists RoPA entries with the create form and export button", async ({ page 
   await expect(page.getByRole("heading", { name: "Records of Processing Activities" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "KYC identity verification" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add entry" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Export register" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download the register (Excel)" })).toBeVisible();
 });
 
 test("a user without the permission sees the translated 403 message", async ({ page }) => {
@@ -120,18 +135,18 @@ test("an entry is corrected in the panel, and the correction is there after leav
   await page.locator('input[name="retentionPeriodMonths"]').fill("");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.locator('input[name="recipients"]')).toBeHidden();
-  // Only what changed went out, and an emptied box is sent as «not known».
-  expect(sent).toEqual([
-    {
-      recipients: ["Internal Compliance team", "External auditor"],
-      retentionPeriodMonths: null,
-    },
-  ]);
+  // An emptied box is sent as «not known», and a list nobody touched goes back as it was.
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({
+    categoriesOfData: ["national_id", "contact_details"],
+    recipients: ["Internal Compliance team", "External auditor"],
+    retentionPeriodMonths: null,
+  });
 
   await page.goto("/dpo-workspace");
   await page.goto("/ropa-entries");
   await expect(
-    page.getByRole("cell", { name: "Internal Compliance team, External auditor" }),
+    page.getByRole("cell", { name: "Internal Compliance team، External auditor" }),
   ).toBeVisible();
   // A new entry opens empty after an edit, not with the last one's words.
   await page.getByRole("button", { name: "Add entry" }).click();

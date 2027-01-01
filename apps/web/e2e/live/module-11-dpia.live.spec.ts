@@ -393,11 +393,16 @@ test.describe('live — module 11: the official assessment, the breach clocks, t
     await expect(purpose).not.toHaveValue('');
     const before = await purpose.inputValue();
     await purpose.fill(`${before} ${STAMP}`);
+    // A line of before the register asked which department owns it names one now.
+    const department = page.getByTestId('owner-department');
+    if ((await department.inputValue()) === '')
+      await department.selectOption({ index: 1 });
     await page.getByRole('button', { name: ar('commonSave') }).click();
     await expect(purpose).toBeHidden();
     await throughTheRail(page, '/incidents');
     await throughTheRail(page, '/ropa-entries');
-    await expect(page.getByText(`${before} ${STAMP}`).first()).toBeVisible();
+    await page.locator('[data-edit-ropa-entry]').first().click();
+    await expect(purpose).toHaveValue(`${before} ${STAMP}`);
   });
 
   test('item 14 — a continuity plan is corrected, and the correction is there after leaving', async ({

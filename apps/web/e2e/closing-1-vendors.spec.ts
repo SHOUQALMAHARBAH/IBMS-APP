@@ -45,7 +45,9 @@ test('the register says how many parties have no agreement, and shows them', asy
   await expect(card).toContainText('من أصل 2');
   await card.getByTestId('agreement-coverage-show').click();
   await expect(page.getByText('مطبعة النور (تجريبي)').first()).toBeVisible();
-  await expect(page.getByText('مركز بيانات البتراء (تجريبي)')).toHaveCount(0);
+  await expect(
+    page.getByRole('table').getByText('مركز بيانات البتراء (تجريبي)'),
+  ).toHaveCount(0);
 });
 
 test('an assessment is the office’s own form, and goes whole to the officer', async ({

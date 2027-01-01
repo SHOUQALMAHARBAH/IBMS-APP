@@ -43,11 +43,13 @@ export function RegisterFile({ name }: { name: RegisterName }) {
   if (!hasAnyPermission(user, ['ropa.manage', ...(keeper ? [keeper] : [])]))
     return null;
   return (
-    <ConfirmedDownloadButton
-      label={t('c1vRegisterFile')}
-      fileName={`${t(word)}.xlsx`}
-      fetchFile={() => apiFetchBlob(`/privacy-registers/${name}`)}
-      testId={`register-file-${name}`}
-    />
+    <div>
+      <ConfirmedDownloadButton
+        label={t('c1vRegisterFile')}
+        fileName={`${t(word)}.xlsx`}
+        fetchFile={() => apiFetchBlob(`/privacy-registers/${name}`)}
+        testId={`register-file-${name}`}
+      />
+    </div>
   );
 }
