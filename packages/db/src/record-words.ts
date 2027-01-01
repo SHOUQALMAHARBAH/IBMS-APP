@@ -340,6 +340,12 @@ export const RECORD_KIND_WORDS = {
   Vendor: ["مورّد", "Vendor"],
   RFQ: ["طلب عروض", "Request for quotes"],
   Settlement: ["تسوية مطالبة", "Claim settlement"],
+  OfficeStandard: ["معيار أو إجراء للمكتب", "Office standard or procedure"],
+  OfficeStandardAcknowledgement: [
+    "قراءة معيار أو إجراء",
+    "Reading of a standard or procedure",
+  ],
+  PrivacyStatusReport: ["تقرير حالة الخصوصية", "Privacy status report"],
 } as const;
 
 export const RECORD_FIELD_WORDS = {
@@ -822,4 +828,7 @@ export const RECORD_FIELD_WORDS = {
   annualRevenue: ["الإيرادات السنوية", "Yearly revenue"],
   decisionReason: ["سبب القرار", "Reason for the decision"],
   backupTakenOn: ["تاريخ النسخة الاحتياطية", "Backup taken on"],
+  paperKey: ["رقم المستند", "Paper number"],
+  periodStart: ["بداية الفترة", "Start of the period"],
+  periodEnd: ["نهاية الفترة", "End of the period"],
 } as const;

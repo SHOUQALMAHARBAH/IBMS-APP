@@ -416,11 +416,13 @@ def main():
     #
     # 9 -> 10 ON 2026-12-29 (module 18 item 10): the renewal list says how many WORKING days are
     # left, counted on the office's own calendar.
+    #
+    # 10 -> 12 (closing stage 1): the privacy report counts a request's first WORKING day on it.
     decided = [r for r in found if r["changes"].startswith("yes")]
-    if len(decided) != 10 or not any(
+    if len(decided) != 12 or not any(
         "sla-status.config.ts" in r["file"] for r in decided
     ):
-        say("REFUSED: %d call site(s) take the caller's calendar; this check expects 10 and"
+        say("REFUSED: %d call site(s) take the caller's calendar; this check expects 12 and"
             % len(decided))
         say("`sla-status.config.ts` among them. Two readings of the same tree disagree, so one of")
         say("them is wrong -- read `business-days.util.ts`'s header and this file before trusting")

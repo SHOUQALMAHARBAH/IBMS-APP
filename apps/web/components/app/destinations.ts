@@ -1240,6 +1240,18 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         labelKey: 'c1tGradesTitle',
         permissions: ['field-grade.read'],
       },
+      {
+        href: '/office-standards',
+        icon: 'rule-book',
+        labelKey: 'c1tStandardsTitle',
+        permissions: ['office-standard.read', 'office-standard.manage'],
+      },
+      {
+        href: '/privacy-report',
+        icon: 'shield-trend',
+        labelKey: 'c1tReportTitle',
+        permissions: ['privacy-report.issue'],
+      },
     ],
   },
   {

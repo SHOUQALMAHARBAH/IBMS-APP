@@ -78,6 +78,8 @@ export const NOTIFICATION_KINDS = [
   'debt_closure_waiting',
   'voucher_cancellation_waiting',
   'ledger_request_waiting',
+  'office_standard_to_read',
+  'privacy_report_due',
   // MODULE 9 — the insurers' debt, one ledger each.
   'commission_late',
   'commission_late_life',
@@ -246,6 +248,8 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   debt_closure_waiting: 'm8NotifClosureWaiting',
   voucher_cancellation_waiting: 'm14vNotifWaiting',
   ledger_request_waiting: 'm14lNotifWaiting',
+  office_standard_to_read: 'c1tNotifStandards',
+  privacy_report_due: 'c1tNotifReport',
   commission_late: 'm9cNotifLateGeneral',
   commission_late_life: 'm9cNotifLateLife',
   commission_difference: 'm9cNotifDiffGeneral',

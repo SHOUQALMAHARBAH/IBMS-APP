@@ -274,6 +274,9 @@ export const COPIED_AREAS = {
     'PrivacyNotice',
     'PrivacyNoticeDelivery',
     'RopaEntry',
+    'OfficeStandard',
+    'OfficeStandardAcknowledgement',
+    'PrivacyStatusReport',
     'DpiaScreening',
     'DpiaAssessment',
     'DpiaRisk',
@@ -417,6 +420,7 @@ export const NOT_A_KEY: Readonly<Record<string, readonly string[]>> = {
   Role: ['requiresHardwareToken'],
   CommissionAgreement: ['variantKey'],
   OfficeInsurerFormField: ['fieldKey'],
+  OfficeStandard: ['paperKey'],
 };
 
 export interface CopiedColumn {

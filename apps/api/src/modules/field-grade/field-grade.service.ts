@@ -11,6 +11,7 @@ import {
 } from '../../repositories/office-form-grade.repository';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { PermissionsService } from '../rbac/services/permissions.service';
+import { GRADE_WORD } from '../document-generation/paper-grades.config';
 import { GRADES } from '../office-form/field-grade.config';
 import type { FieldGradeFilterDto, FieldGradeQueryDto } from './dto';
 import { foldForSearch } from './fold';
@@ -28,12 +29,6 @@ export interface GradedField {
   grade: DataClassification;
 }
 
-const GRADE_AR: Readonly<Record<DataClassification, string>> = {
-  PUBLIC: 'عام',
-  INTERNAL: 'داخلي',
-  CONFIDENTIAL: 'سرّي',
-  HIGHLY_CONFIDENTIAL: 'سرّي جداً',
-};
 const HELD = '✓';
 
 function fieldsOfForm(version: GradedForm): GradedField[] {
@@ -144,22 +139,25 @@ export class FieldGradeService {
     return {
       contentType: XLSX_CONTENT_TYPE,
       fileName: 'درجات سرّية الخانات.xlsx',
-      bytes: buildPlainWorkbook([
-        {
-          name: 'درجات سرّية الخانات',
-          header: [
-            'السجل أو النموذج',
-            'الخانة',
-            ...GRADES.map((g) => GRADE_AR[g]),
-          ],
-          widths: [34, 46, 10, 10, 10, 12],
-          rows: rows.map((row) => [
-            row.ofAr,
-            row.nameAr,
-            ...GRADES.map((g) => (g === row.grade ? HELD : '')),
-          ]),
-        },
-      ]),
+      bytes: buildPlainWorkbook(
+        [
+          {
+            name: 'درجات سرّية الخانات',
+            header: [
+              'السجل أو النموذج',
+              'الخانة',
+              ...GRADES.map((g) => GRADE_WORD[g].AR),
+            ],
+            widths: [34, 46, 10, 10, 10, 12],
+            rows: rows.map((row) => [
+              row.ofAr,
+              row.nameAr,
+              ...GRADES.map((g) => (g === row.grade ? HELD : '')),
+            ]),
+          },
+        ],
+        'FIELD_GRADES',
+      ),
     };
   }
 }

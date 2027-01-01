@@ -2942,7 +2942,6 @@ export const SYSTEM_RECORDS: Readonly<Record<string, RecordDefinition>> = {
     },
   },
   PrivacyStatusReport: {
-    word: 'تقرير حالة الخصوصية',
     fields: {
       periodStart: I,
       periodEnd: I,
@@ -2951,7 +2950,6 @@ export const SYSTEM_RECORDS: Readonly<Record<string, RecordDefinition>> = {
     },
   },
   OfficeStandard: {
-    word: 'معيار أو إجراء للمكتب',
     fields: {
       version: I,
       issuedOn: I,

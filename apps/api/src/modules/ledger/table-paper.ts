@@ -4,6 +4,7 @@ import {
   type PlainCell,
 } from '../../common/plain-workbook';
 import { escapeHtml } from '../document-generation/document-html.util';
+import type { PaperKind } from '../document-generation/paper-grades.config';
 import type { PdfRendererService } from '../document-generation/pdf-renderer.service';
 import { officePaper } from '../finance/office-paper';
 
@@ -41,6 +42,7 @@ export async function statementFile(
   paper: StatementPaper,
   format: FileFormat,
   pdf: PdfRendererService,
+  kind: PaperKind,
 ): Promise<{ bytes: Buffer; contentType: string }> {
   if (format === 'xlsx') {
     const notes = [paper.officeName, paper.title, ...paper.notes];
@@ -57,6 +59,7 @@ export async function statementFile(
             ),
           ),
         })),
+        kind,
       ),
       contentType: XLSX_CONTENT_TYPE,
     };
@@ -87,7 +90,7 @@ export async function statementFile(
     .join('')}
 </section>`;
   return {
-    bytes: await pdf.renderHtmlToPdf(officePaper(section, 'AR', CSS)),
+    bytes: await pdf.renderHtmlToPdf(officePaper(section, 'AR', CSS), kind),
     contentType: 'application/pdf',
   };
 }

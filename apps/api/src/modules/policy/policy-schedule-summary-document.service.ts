@@ -125,7 +125,10 @@ export class PolicyScheduleSummaryDocumentService {
       language,
     );
 
-    const buffer = await this.pdfRenderer.renderHtmlToPdf(html);
+    const buffer = await this.pdfRenderer.renderHtmlToPdf(
+      html,
+      'POLICY_SUMMARY',
+    );
     return {
       buffer,
       fileName: `policy-schedule-summary-${policy.id}.pdf`,

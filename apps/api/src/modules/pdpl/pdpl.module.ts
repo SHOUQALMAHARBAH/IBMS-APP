@@ -204,5 +204,6 @@ import { ConsentTextRepository } from '../../repositories/consent-text.repositor
     DataProcessingAgreementRepository,
     IncidentRepository,
   ],
+  exports: [RetentionNoticeService],
 })
 export class PdplModule {}

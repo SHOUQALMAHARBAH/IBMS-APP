@@ -165,7 +165,10 @@ export class ComplaintMechanismService {
 `,
     });
     return {
-      buffer: await this.pdfRenderer.renderHtmlToPdf(html),
+      buffer: await this.pdfRenderer.renderHtmlToPdf(
+        html,
+        'COMPLAINT_MECHANISM',
+      ),
       fileName: 'complaints-mechanism.pdf',
     };
   }

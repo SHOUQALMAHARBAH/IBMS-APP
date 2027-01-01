@@ -10,11 +10,16 @@ import { CompanyNoticeRepository } from '../../repositories/company-notice.repos
 import { InsurerGateRepository } from '../../repositories/insurer-gate.repository';
 import { ErasureRepository } from '../../repositories/erasure.repository';
 import { RecordDeletionRepository } from '../../repositories/record-deletion.repository';
+import { OfficeStandardRepository } from '../../repositories/office-standard.repository';
+import { PrivacyReportRepository } from '../../repositories/privacy-report.repository';
+import { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
 import { UnsavedPaperRepository } from '../../repositories/unsaved-paper.repository';
 import {
   formAddressWithPapers,
   UNSAVED_PAPER_RINGS_AFTER_MINUTES,
 } from '../paper/unsaved-paper.config';
+import { privacyReportDue } from '../privacy-report/privacy-report.config';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import { PermissionsService } from '../rbac/services/permissions.service';
 import { noticeFor } from '../rbac/new-permission-mark.config';
 import { legalValueNameAr } from '../compliance-risk/legal-value-names.config';
@@ -69,6 +74,9 @@ export class NotificationService {
     /** Module 8 — a service, because «near its day» is a law's row on the office's calendar. */
     private readonly money: MoneyAlertService,
     private readonly commission: CommissionAlertService,
+    private readonly standards: OfficeStandardRepository,
+    private readonly privacyReports: PrivacyReportRepository,
+    private readonly policies: SlaPolicyRepository,
   ) {}
 
   async list(user: AuthenticatedUser): Promise<{
@@ -356,6 +364,32 @@ export class NotificationService {
         severity: 'action',
         href: `/co-brokerage?tab=papers&paper=${notices.papers[0]}`,
       });
+    }
+    if (granted.has('office-standard.read')) {
+      const toRead = await this.standards.waitingFor(user.id);
+      if (toRead > 0) {
+        items.push({
+          kind: 'office_standard_to_read',
+          count: toRead,
+          severity: 'action',
+          href: '/office-standards?state=to-read',
+        });
+      }
+    }
+    if (granted.has('privacy-report.issue')) {
+      const { dueOn } = await privacyReportDue(
+        this.privacyReports,
+        this.policies,
+        user.organizationId,
+      );
+      if (dueOn && dueOn.getTime() <= todayInJordan().getTime()) {
+        items.push({
+          kind: 'privacy_report_due',
+          count: 1,
+          severity: 'warning',
+          href: '/privacy-report',
+        });
+      }
     }
     items.push(
       ...unsavedPaperItems(

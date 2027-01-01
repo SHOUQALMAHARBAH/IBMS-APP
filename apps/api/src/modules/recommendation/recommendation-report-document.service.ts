@@ -109,7 +109,10 @@ export class RecommendationReportDocumentService {
       },
     );
 
-    const buffer = await this.pdfRenderer.renderHtmlToPdf(html);
+    const buffer = await this.pdfRenderer.renderHtmlToPdf(
+      html,
+      'RECOMMENDATION_REPORT',
+    );
     return {
       buffer,
       fileName: `recommendation-report-${view.id}.pdf`,

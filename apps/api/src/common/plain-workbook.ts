@@ -1,3 +1,7 @@
+import {
+  gradeLine,
+  type PaperKind,
+} from '../modules/document-generation/paper-grades.config';
 import { writeZip } from '../modules/insurer/word-form/word-form-writer';
 
 /**
@@ -116,16 +120,26 @@ function sheetName(name: string, taken: Set<string>): string {
   return candidate;
 }
 
-export function buildPlainWorkbook(sheets: readonly PlainSheet[]): Buffer {
+/** The line under every printed page of a sheet. */
+export const gradeFooterXml = (kind: PaperKind): string =>
+  `<headerFooter><oddFooter>&amp;C${xmlText(gradeLine(kind))}</oddFooter></headerFooter>`;
+
+/** Every sheet says its grade where it is printed, and above the table where it has lines there. */
+export function buildPlainWorkbook(
+  sheets: readonly PlainSheet[],
+  kind: PaperKind,
+): Buffer {
+  const grade = gradeLine(kind);
   const taken = new Set<string>();
   const built = sheets.map((sheet) => {
     const lines: string[] = [];
     let line = 1;
-    for (const note of sheet.notes ?? []) {
+    const notes = sheet.notes?.length ? [...sheet.notes, grade] : [];
+    for (const note of notes) {
       lines.push(rowXml(line, [note], 1));
       line += 1;
     }
-    if ((sheet.notes ?? []).length > 0) line += 1;
+    if (notes.length > 0) line += 1;
     lines.push(rowXml(line, sheet.header, 1));
     for (const row of sheet.rows) {
       line += 1;
@@ -139,7 +153,7 @@ export function buildPlainWorkbook(sheets: readonly PlainSheet[]): Buffer {
       .join('');
     return {
       name: sheetName(sheet.name, taken),
-      xml: `${HEAD}<worksheet xmlns="${MAIN}"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${cols}</cols><sheetData>${lines.join('')}</sheetData></worksheet>`,
+      xml: `${HEAD}<worksheet xmlns="${MAIN}"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${cols}</cols><sheetData>${lines.join('')}</sheetData>${gradeFooterXml(kind)}</worksheet>`,
     };
   });
 

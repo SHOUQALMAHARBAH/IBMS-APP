@@ -107,6 +107,14 @@ PROSE = "prose"
 #
 # The expression is the dotted path immediately before `.join(`, exactly as the source writes it.
 DECLARED: dict[str, dict[str, tuple[str, str]]] = {
+    os.path.join("components", "office-standard", "OfficeStandardFile.tsx"): {
+        "paper.differs": (
+            VOCABULARY,
+            "CLOSING STAGE 1 -- part of the paper itself: the notes written in Arabic beside each "
+            "standard's text in `standards.config.ts` and printed on its cover line. Nothing is "
+            "composed, and the screen and the paper must read the same words.",
+        ),
+    },
     os.path.join("components", "broker-relations", "SharedPolicies.tsx"): {
         "missing": (
             VOCABULARY,

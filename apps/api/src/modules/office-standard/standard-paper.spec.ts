@@ -91,7 +91,9 @@ describe.each(STANDARD_KEYS)('%s, printed in the name of the office', (key) => {
     const page = standardPage(key, OFFICE, [FIRST], { withCover: true });
     for (const line of differs) expect(page).toContain(line.slice(0, 20));
     if (before.join(' ').includes('للغاية'))
-      expect(differs.some((line: string) => line.includes('للغاية'))).toBe(true);
+      expect(differs.some((line: string) => line.includes('للغاية'))).toBe(
+        true,
+      );
   });
 });
 

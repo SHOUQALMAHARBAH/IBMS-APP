@@ -101,6 +101,9 @@ DECLARED_NO_TEMPLATE: dict[str, str] = {
     '/provider-register-insurer': 'a registration form — the provider registering a company into the global catalogue',
     # ---- 2. a card grid the owner approved by name --------------------------------------------
     '/insurer-directory': 'a card grid with a detail panel — message 74 row 5 is her own «كل كارت لشركة صح»',
+    # ---- 2-b. closing stage 1: one report and its figures ------------------------------------
+    '/privacy-report': 'the running report (its day, its period, a list of indicators) beside the earlier ones in a second tab; a board of cards would hide the targets',
+    '/privacy-report/[id]': 'an issued report read as it was printed: a header, a note and the same list of figures, with nothing to do but print',
     # ---- 3. the home screen -------------------------------------------------------------------
     '/': 'the home screen — decision 199 ruling 2 gives it its own shape, section by section',
 }

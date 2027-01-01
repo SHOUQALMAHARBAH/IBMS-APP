@@ -226,6 +226,9 @@ export const NOTIFICATION_KINDS = [
   'debt_closure_waiting',
   'voucher_cancellation_waiting',
   'ledger_request_waiting',
+  // CLOSING STAGE 1 — what this reader has not read yet, and the office's half-yearly report.
+  'office_standard_to_read',
+  'privacy_report_due',
   // MODULE 9 — the insurers' debt: late, short or over, not billed yet, or with no rate; one ledger each.
   'commission_late',
   'commission_late_life',

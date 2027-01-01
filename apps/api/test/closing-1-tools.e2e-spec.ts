@@ -206,6 +206,7 @@ describe('the table of every field and its grade', () => {
       of: 'Customer',
       grade: 'CONFIDENTIAL',
     });
+    expect(sheet).toContain('<oddFooter>&amp;Cمستوى التصنيف: داخلي');
     expect(sheet.match(/✓/g)).toHaveLength(expected.total);
     expect(sheet).toContain('الرقم الوطني');
   });

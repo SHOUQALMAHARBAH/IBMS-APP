@@ -138,6 +138,8 @@ function listVersions(
 
 const DIFFERS = 'يختلف هذا النص عمّا يعمل به النظام في:';
 const COVER_CSS = `
+  html { background: #fff; }
+  @media screen and (max-width: 640px) { td, th { font-size: 0.75rem; padding: 0.25rem; } }
   .differs { border: 1px solid #b7791f; background: #fff8e6; padding: 0.5rem 0.9rem; margin: 0 0 1rem; }
   .differs p { margin: 0 0 0.25rem; }
   .differs ul { margin: 0; padding-inline-start: 1.1rem; }

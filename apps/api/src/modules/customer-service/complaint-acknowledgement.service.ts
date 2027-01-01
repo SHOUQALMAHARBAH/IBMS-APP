@@ -85,7 +85,10 @@ export class ComplaintAcknowledgementService {
       language,
     );
 
-    const buffer = await this.pdfRenderer.renderHtmlToPdf(html);
+    const buffer = await this.pdfRenderer.renderHtmlToPdf(
+      html,
+      'COMPLAINT_ACKNOWLEDGEMENT',
+    );
     return {
       buffer,
       fileName: `complaint-acknowledgement-${complaint.id}.pdf`,
