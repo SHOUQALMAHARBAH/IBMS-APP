@@ -137,6 +137,21 @@ Every row was green before it was found. Each has its test now.
 ⚠️ **Known and left:** question 11. A commission of one policy taken back against another policy's, in a settlement paid
 before the first policy's own, is received for the second one; the commission's ledger says the same.
 
+## The full live walk — 2027-01-01
+
+One version (`18570d40`), one database built from nothing, one run from beginning to end, and no change to the code
+while it ran: **545 acts · 543 passed · 0 failed · 2 skipped · 0 not run** (3.8 hours). What was committed after it is
+this paper and one row of `CLAUDE.md`.
+
+| skipped | why | then |
+|---|---|---|
+| module 18, «a copy of the office's data whose period ended says that its file was deleted» | a copy is deleted the night after its last day, and no route runs that night's work; skipped in the earlier walks too | proved by the api's own test only |
+| module 10, «items 9 and 10», its last part: a claim on another line shows no reference periods | the act reads the FIRST PAGE of the claims only, and on this database that page held motor claims alone. The demo held claims on other lines. A fault of the act, not of the system | its file was run again on the same version and the same database: 17 of 17, this act with them. ⚠️ The act itself is NOT repaired here, because a change would have begun the walk again: it can be skipped again on another database |
+
+An earlier run, on `95368652`, was not counted: 545 acts · 533 passed · 1 failed · 1 skipped · 10 not run. The one was
+module 14's «item 2»: the example chart of accounts had no account for a partner broker's share, and the ten follow it
+in its file. Both files of module 14 were repaired and the walk began again from nothing.
+
 ## What was not built, and why — 2027-01-01
 
 - **A share fixed as a sum of money** (question 9): the brief asks for percentages that come to a hundred.
