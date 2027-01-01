@@ -52,6 +52,8 @@ import { FieldGradeModule } from './modules/field-grade/field-grade.module';
 import { OfficeStandardModule } from './modules/office-standard/office-standard.module';
 import { PrivacyReportModule } from './modules/privacy-report/privacy-report.module';
 import { LedgerModule } from './modules/ledger/ledger.module';
+import { PrivacyProgramModule } from './modules/privacy-program/privacy-program.module';
+import { AccessRequestModule } from './modules/access-request/access-request.module';
 import { SlaDashboardModule } from './modules/sla-dashboard/sla-dashboard.module';
 import { HomeModule } from './modules/home/home.module';
 import { NotificationModule } from './modules/notification/notification.module';
@@ -316,6 +318,8 @@ import { OrganizationModule } from './modules/organization/organization.module';
     FieldGradeModule,
     OfficeStandardModule,
     PrivacyReportModule,
+    PrivacyProgramModule,
+    AccessRequestModule,
     // Part C backlog #41 (Customer Requests) — opens Domain E. ServiceRequest
     // (certificate / copy / change / other), a plain-string status machine
     // (open -> in_progress -> {fulfilled | cancelled}), with its fulfilment

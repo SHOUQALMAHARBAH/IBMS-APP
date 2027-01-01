@@ -94,6 +94,8 @@ export interface NotificationItem {
     /** True when this row REPLACES one entered in error — her row 6 rather than row 5. */
     isCorrection: boolean;
   }[];
+  /** What the reader was given for a time, each with its last day. */
+  temporaryPermissions?: readonly { code: string; untilDay: string }[];
 }
 
 export const NOTIFICATION_KINDS = [
@@ -241,6 +243,13 @@ export const NOTIFICATION_KINDS = [
   'commission_rate_missing',
   'partner_share_owed',
   'partner_share_owed_life',
+  // Closing stage 1 — the privacy rounds, the samples, and who may do what.
+  'privacy_round_due',
+  'privacy_sample_to_check',
+  'access_review_to_close',
+  'access_request_waiting',
+  'staff_access_to_set',
+  'temporary_permission_received',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -510,6 +519,30 @@ export const BOOK_WIDE_SOURCES: {
     kind: 'partner_share_owed_life',
     permission: 'partner-share.pay',
     href: '/partner-shares?series=LIFE',
+    severity: 'action',
+  },
+  {
+    kind: 'privacy_round_due',
+    permission: 'privacy-round.record',
+    href: '/privacy-rounds',
+    severity: 'warning',
+  },
+  {
+    kind: 'privacy_sample_to_check',
+    permission: 'privacy-round.record',
+    href: '/privacy-rounds?tab=samples',
+    severity: 'action',
+  },
+  {
+    kind: 'access_review_to_close',
+    permission: 'privacy-round.record',
+    href: '/access-recertification?tab=cycles',
+    severity: 'action',
+  },
+  {
+    kind: 'staff_access_to_set',
+    permission: 'user.manage',
+    href: '/access-requests?tab=staff',
     severity: 'action',
   },
 ];

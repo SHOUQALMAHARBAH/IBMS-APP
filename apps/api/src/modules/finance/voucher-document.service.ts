@@ -45,7 +45,7 @@ export class VoucherDocumentService {
   ): Promise<GeneratedDocument> {
     const row = await this.papers.findVoucher(id);
     if (!row) throw new NotFoundException('Voucher not found.');
-    const held = await this.permissions.getCodesForRoles(actor.roleIds);
+    const held = await this.permissions.getCodesForUser(actor);
     if (!mayReadVoucher(row, held)) {
       throw new ForbiddenException(
         refusal(

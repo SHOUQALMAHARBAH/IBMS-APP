@@ -120,6 +120,9 @@ export const SLA_ENTITY_LABEL = {
   /** BROADER — see the maker/checker map. */
   KYCRecord: 'kycQueuePageHeading',
   RenewalCase: 'renRenewalCases',
+  PrivacyRound: 'c1rKindRound',
+  PrivacySample: 'c1rKindSample',
+  TemporaryPermission: 'c1rKindTemporary',
   /** MODULE 18 (decision 242/1) — the twenty-fifth: a lead who never became a customer is
    *  offered for erasure a year after the last contact. BROADER — the leads screen's own word. */
   Lead: 'leadsHeading',

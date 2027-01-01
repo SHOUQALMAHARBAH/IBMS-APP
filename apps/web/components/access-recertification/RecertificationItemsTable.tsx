@@ -37,7 +37,10 @@ import {
   recertDecisionStackStyle,
   roleBadgeStyle,
 } from './access-recertification.styles';
+import { roleDisplayName } from '../../lib/admin/role-display-name';
 import { useLanguage } from '../../lib/i18n/language-context';
+import type { TranslationKey } from '../../lib/i18n/translations';
+import { permissionWords } from '../access-request/access-words';
 import { useAuth } from '../../lib/auth/auth-context';
 import { Button } from '../ui/Button';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
@@ -48,15 +51,15 @@ import {
 } from '../ui/CombinedDutyReasonField';
 import { actionErrorText } from '../../lib/i18n/action-error';
 
-const DECISION_LABEL: Record<RecertificationDecision, string> = {
-  confirmed: 'Confirmed',
-  revoked: 'Revoked',
-  changed: 'Flagged for change',
-};
+const DECISION_KEY = {
+  confirmed: 'acrAdminDecisionConfirmed',
+  revoked: 'acrAdminDecisionRevoked',
+  changed: 'acrAdminDecisionChanged',
+} satisfies Record<RecertificationDecision, TranslationKey>;
 
 /** The subject's roles, with the administrator badge Part 5.1 singles out. */
 export function RecertificationRoles({ item }: { item: RecertificationItem }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   return (
     <span style={recertBadgeRowStyle}>
       {/*
@@ -67,11 +70,23 @@ export function RecertificationRoles({ item }: { item: RecertificationItem }) {
       {item.subjectIsUserAdministrator ? (
         <span style={adminBadgeStyle}>{t('acrAdminNotExempt')}</span>
       ) : null}
-      {item.subjectRoles.map((role) => (
-        <span key={role} style={roleBadgeStyle}>
-          {role.replaceAll('_', ' ')}
+      {(
+        item.subjectRoleNames ?? item.subjectRoles.map((name) => ({ name }))
+      ).map((role) => (
+        <span key={role.name} style={roleBadgeStyle}>
+          {roleDisplayName(role, t, language) ?? role.name}
         </span>
       ))}
+      {(item.subjectTemporaryCodes ?? []).length === 0 ? null : (
+        <span style={roleBadgeStyle} data-temporary-too>
+          {t('c1rTemporaryToo', {
+            الصلاحيات: permissionWords(
+              item.subjectTemporaryCodes ?? [],
+              language,
+            ),
+          })}
+        </span>
+      )}
     </span>
   );
 }
@@ -130,7 +145,7 @@ export function RecertificationDecisionCell({
   if (item.decision) {
     return (
       <>
-        <span style={decidedTagStyle}>{DECISION_LABEL[item.decision]}</span>
+        <span style={decidedTagStyle}>{t(DECISION_KEY[item.decision])}</span>
         {/*
           Part 4 step 5. The tag reads "Confirmed" whether a colleague reviewed this person's access
           or the person reviewed their own. BOTH acts, separately: the arrangement (the cycle had

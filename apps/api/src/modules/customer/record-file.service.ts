@@ -84,7 +84,7 @@ export class RecordFileService {
      */
     if (!customer) throw new NotFoundException();
 
-    const granted = await this.permissions.getCodesForRoles(user.roleIds);
+    const granted = await this.permissions.getCodesForUser(user);
     const tabs: FileTab[] = [];
     for (const tab of CUSTOMER_FILE_TABS) {
       if (!holdsAny(granted, tab.permission)) continue;
@@ -125,7 +125,7 @@ export class RecordFileService {
     const ownerUserId = await this.repo.ownerOfOpportunity(opportunityId);
     if (ownerUserId === null) throw new NotFoundException();
 
-    const granted = await this.permissions.getCodesForRoles(user.roleIds);
+    const granted = await this.permissions.getCodesForUser(user);
     const tabs: FileTab[] = [];
     for (const tab of OPPORTUNITY_FILE_TABS) {
       if (!holdsAny(granted, tab.permission)) continue;
@@ -176,7 +176,7 @@ export class RecordFileService {
     const customer = await this.customers.findById(customerId);
     if (!customer) throw new NotFoundException();
 
-    const granted = await this.permissions.getCodesForRoles(user.roleIds);
+    const granted = await this.permissions.getCodesForUser(user);
     const tabs = await this.tabsFor(
       NEEDS_ASSESSMENT_FILE_TABS,
       granted,
@@ -210,7 +210,7 @@ export class RecordFileService {
     const customer = await this.customers.findById(context.customerId);
     if (!customer) throw new NotFoundException();
 
-    const granted = await this.permissions.getCodesForRoles(user.roleIds);
+    const granted = await this.permissions.getCodesForUser(user);
     const tabs = await this.tabsFor(RFQ_FILE_TABS, granted, rfqId, (kind) =>
       this.countRfqTab(kind, rfqId),
     );

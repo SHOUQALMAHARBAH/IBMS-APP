@@ -171,6 +171,12 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   PartnerShareMovement: 'm13sKindShare',
   PartnerPayment: 'm13sKindPayment',
   PartnerShareStatement: 'm13sStatement',
+  PrivacyRound: 'c1rKindRound',
+  PrivacySample: 'c1rKindSample',
+  PrivacySampleItem: 'c1rKindSampleItem',
+  TemporaryPermission: 'c1rKindTemporary',
+  AccessRequest: 'c1rKindRequest',
+  StaffAccessLook: 'c1rKindLook',
   // MODULE 14 — the ledger.
   JournalRequest: 'm14lKindRequest',
   LedgerAccount: 'm14lKindAccount',

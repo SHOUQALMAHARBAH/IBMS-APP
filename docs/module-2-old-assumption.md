@@ -67,7 +67,7 @@ evaluation path: `sla-status.config.ts`»*. والقراءتان تتّفقان 
 | `apps/api/src/modules/sla/sla-status.config.ts:172` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
 | `apps/api/src/modules/sla/sla-timer.service.ts:216` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
 | `apps/api/src/modules/sla/sla-timer.service.ts:308` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
-| `apps/api/src/modules/sla/sla-timer.service.ts:446` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
+| `apps/api/src/modules/sla/sla-timer.service.ts:473` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
 | `apps/api/src/modules/sla-dashboard/sla-dashboard.config.ts:62` | `applyDuration` | `calendarDays` | - | - | no — this unit never reads a calendar |
 
 <!-- END GENERATED -->

@@ -3,6 +3,7 @@ import type { CombinedDutyActOnRecord } from "../../components/ui/CombinedDutyOn
 // (access-recertification.controller.ts). Mirrors lib/auth/auth-api.ts's
 // conventions (thin typed wrappers over apiGet/apiPost).
 
+import type { NamedRole } from "../admin/role-display-name";
 import { apiGet, apiPost } from "../auth/api-client";
 
 export type RecertificationDecision = "confirmed" | "revoked" | "changed";
@@ -15,6 +16,10 @@ export interface RecertificationItem {
   subjectFullName: string;
   subjectEmail: string;
   subjectRoles: string[];
+  /** The same roles as the office calls them. */
+  subjectRoleNames?: NamedRole[];
+  /** What he holds for a time beside his roles: reviewed with them, and taken with them. */
+  subjectTemporaryCodes?: string[];
   /** Whether this subject can administer users (`user.manage`), resolved
    *  server-side. The table badges it as Part 5.1's "the administrator is NOT
    *  exempt". Not derivable here: role names are office-chosen, so comparing
@@ -52,6 +57,14 @@ export interface RecertificationCycle {
   startedAt: string;
   dueAt: string;
   closedAt: string | null;
+  closedBy: string | null;
+  summary: string | null;
+  reviewed: number;
+  takenFrom: string[];
+  changedFor: string[];
+  reviewers: string[];
+  /** Whose access nobody has decided on yet. */
+  waiting: string[];
 }
 
 // POST .../decision returns the raw AccessRecertificationItem (see
@@ -128,4 +141,15 @@ export function decideRecertificationItem(
     decision,
     ...(combinedDutyReason ? { combinedDutyReason } : {}),
   });
+}
+
+/** Once every person in it is decided on. The words are whoever closes it's own, and may be empty. */
+export function closeRecertificationCycle(
+  cycleId: string,
+  summary?: string,
+): Promise<unknown> {
+  return apiPost(
+    `/access-recertification/cycles/${encodeURIComponent(cycleId)}/close`,
+    summary ? { summary } : {},
+  );
 }

@@ -123,6 +123,7 @@ function makeDeps(over: Record<string, unknown> = {}) {
     // permission", which is the quiet path most of these tests want; the tests
     // that are about the signal override it.
     getCodesForRoles: vi.fn().mockResolvedValue(new Set<string>()),
+    getCodesForUser: vi.fn().mockResolvedValue(new Set<string>()),
     ...(over.permissions as object),
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
@@ -815,7 +816,7 @@ describe('UserAdminService — segregation-of-duties visibility', () => {
       permissions: {
         getCodesForRoles: vi
           .fn()
-          .mockResolvedValue(new Set(['refund.approve'])),
+          .mockResolvedValue(new Set(['refund.approve', 'user.manage'])),
       },
     });
     // The administrator grants the checker role to their own account.

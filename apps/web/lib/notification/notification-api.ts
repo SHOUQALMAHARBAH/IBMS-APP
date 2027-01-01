@@ -92,6 +92,12 @@ export const NOTIFICATION_KINDS = [
   'commission_rate_missing',
   'partner_share_owed',
   'partner_share_owed_life',
+  'privacy_round_due',
+  'privacy_sample_to_check',
+  'access_review_to_close',
+  'access_request_waiting',
+  'staff_access_to_set',
+  'temporary_permission_received',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -140,6 +146,8 @@ export interface NotificationItem {
    * reaching a payload rendered on every page.
    */
   legalValueChanges?: readonly LegalValueChangeNotice[];
+  /** On `temporary_permission_received`: what the reader was given and the last day he has it. */
+  temporaryPermissions?: readonly { code: string; untilDay: string }[];
 }
 
 /**
@@ -261,6 +269,12 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   commission_rate_missing: 'm9cNotifRateMissing',
   partner_share_owed: 'm13sNotifOwed',
   partner_share_owed_life: 'm13sNotifOwedLife',
+  privacy_round_due: 'c1rNotifRound',
+  privacy_sample_to_check: 'c1rNotifSample',
+  access_review_to_close: 'c1rNotifReview',
+  access_request_waiting: 'c1rNotifRequest',
+  staff_access_to_set: 'c1rNotifStaff',
+  temporary_permission_received: 'c1rNotifTemporary',
 };
 
 /**

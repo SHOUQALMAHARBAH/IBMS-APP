@@ -74,6 +74,9 @@ function makeDeps(overrides?: {
     findItemsByReviewer,
     recordDecision,
     revokeAllActiveRoleAssignmentsForUser,
+    endTemporaryPermissionsOf: vi.fn().mockResolvedValue(0),
+    findTemporaryCodesOf: vi.fn().mockResolvedValue([]),
+    findOutcomes: vi.fn().mockResolvedValue([]),
   } as unknown as AccessRecertificationRepository;
 
   // Keyed on PERMISSION since Phase 2. The two reviewer tiers are two codes,
@@ -143,6 +146,7 @@ function makeDeps(overrides?: {
       // `duty-segregation.double.ts` exists for. It refuses exactly as a SEGREGATED office does, through
       // the same `assertDifferentActors`.
       overrides?.dutySegregation ?? segregatedOfficeDutySegregation(),
+      { invalidateCache: vi.fn() } as never,
     ),
     mocks: {
       createManyItems,
@@ -159,6 +163,8 @@ function makeDeps(overrides?: {
     },
   };
 }
+
+const role = (name: string) => ({ name, nameAr: name, nameEn: name });
 
 describe('AccessRecertificationService', () => {
   describe('startCycle', () => {
@@ -589,7 +595,7 @@ describe('AccessRecertificationService', () => {
         ]),
       );
       mocks.getRoleNamesByIds.mockResolvedValue(
-        new Map([['sales-1', ['SALES_RELATIONSHIP_OFFICER']]]),
+        new Map([['sales-1', [role('SALES_RELATIONSHIP_OFFICER')]]]),
       );
 
       const items = await service.listItemsForReviewer('reviewer-1');
@@ -603,6 +609,8 @@ describe('AccessRecertificationService', () => {
           subjectFullName: 'Sales Officer',
           subjectEmail: 'sales@ibms.test',
           subjectRoles: ['SALES_RELATIONSHIP_OFFICER'],
+          subjectRoleNames: [role('SALES_RELATIONSHIP_OFFICER')],
+          subjectTemporaryCodes: [],
           // Resolved server-side from `user.manage`, so the review screen does
           // not have to compare role names it can no longer interpret. This
           // subject is not an administrator.
@@ -680,7 +688,7 @@ describe('AccessRecertificationService', () => {
         ]),
       );
       mocks.getRoleNamesByIds.mockResolvedValue(
-        new Map([['admin-1', ['OFFICE_ADMINISTRATOR']]]),
+        new Map([['admin-1', [role('OFFICE_ADMINISTRATOR')]]]),
       );
 
       const items = await service.getAdminAccessItems('cycle-1');
@@ -735,7 +743,7 @@ describe('AccessRecertificationService', () => {
         ]),
       );
       mocks.getRoleNamesByIds.mockResolvedValue(
-        new Map([['admin-1', ['OFFICE_ADMINISTRATOR']]]),
+        new Map([['admin-1', [role('OFFICE_ADMINISTRATOR')]]]),
       );
 
       const [item] = await service.getAdminAccessItems('cycle-1');

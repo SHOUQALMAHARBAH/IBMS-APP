@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 796 |
-| distinct fields | 583 |
-| decided `pick-list ✓` (done) | 198 |
+| text controls on screens | 798 |
+| distinct fields | 581 |
+| decided `pick-list ✓` (done) | 197 |
 | decided `pick-list` (owed) | 1 |
-| decided `free text` | 383 |
+| decided `free text` | 382 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -43,6 +43,8 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `branchLineId` | pick-list ✓ | /regulatory-compliance | already a pick-list, fed from data |
 | `brokerKind` | pick-list ✓ | /provider-register-office | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `brokerageKind` | pick-list ✓ | /provider-register-office | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `c1rFieldPermissions` | pick-list ✓ | components/access-request/PermissionsPick | already a pick-list, fed from data |
+| `c1rFieldRoles` | pick-list ✓ | components/access-request/AskPanel | already a pick-list, fed from data |
 | `c1tColOf` | pick-list ✓ | /field-grades | already a pick-list, fed from data |
 | `c1tColPaper` | pick-list ✓ | components/privacy-report/FiguresList | already a pick-list, fed from data |
 | `c1tGradesSearch` | free text | /field-grades | a search over the fields of every record and form, by a field's name: it narrows a table and stores nothing. |
@@ -127,9 +129,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `dpoAssignReasonLabel` | free text | components/admin/DpoAssignmentSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `dpolRenewalWindowLabel` | free text | /dashboards/policy | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `drKeepWhich` | pick-list ✓ | components/record-life/KeepingConsents | already a pick-list, fed from data |
-| `dsaChannelLabel` | pick-list ✓ | components/pdpl/DataSharingControls | already a pick-list, fed from data |
-| `dsaClassificationLabel` | pick-list ✓ | components/pdpl/DataSharingControls | already a pick-list, fed from data |
-| `dsaDescriptionLabel` | free text | components/pdpl/DataSharingControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `dsrChannelLabel` | pick-list ✓ | /dsr | already a pick-list, fed from data |
 | `dsrRequestTextLabel` | free text | /dsr | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `dsrRetentionRefPlaceholder` | free text | components/pdpl/DsrRowActions | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -600,6 +599,5 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `usrRoleToGrant` | pick-list ✓ | components/admin/UserAdminScreen | already a pick-list, fed from data |
 | `venColName` | free text | /vendors | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `venColType` | pick-list ✓ | /vendors | already a pick-list, fed from data |
-| `vendRiskTierField` | pick-list ✓ | /vendors/[id] | already a pick-list, fed from data |
 | `xsWhyNotPursued` | free text | /cross-sell | why a flagged opportunity is not being pursued — a judgement in the broker's own words, recorded so somebody can read it later. ⛔ A list of reasons here would be the `DeclineReason` register's shape applied to a decision nobody has codified, and row 7h's register is about an INSURER declining a quote request, which is a different act by a different party |
 | `xsdWhyNotPursued` | free text | /cross-sell/[id] | why a flagged opportunity is not being pursued — a judgement in the broker's own words, recorded so somebody can read it later. ⛔ A list of reasons here would be the `DeclineReason` register's shape applied to a decision nobody has codified, and row 7h's register is about an INSURER declining a quote request, which is a different act by a different party |

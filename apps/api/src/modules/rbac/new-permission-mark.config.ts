@@ -1180,6 +1180,38 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'PUT /partner-shares/partners/:partnerId/tax-number',
       ],
     },
+    // CLOSING STAGE 1, part 3 — the privacy rounds, temporary permissions, requests for access.
+    'privacy-round.record': {
+      screen: '/privacy-rounds',
+      routes: [
+        'GET /access-recertification/cycles',
+        'GET /privacy-rounds',
+        'GET /privacy-rounds/history',
+        'GET /privacy-rounds/samples',
+        'POST /access-recertification/cycles/:id/close',
+        'POST /privacy-rounds',
+        'POST /privacy-rounds/samples',
+        'POST /privacy-rounds/samples/items/:id/check',
+      ],
+    },
+    'access.temporary.grant': {
+      screen: '/access-requests',
+      routes: [
+        'GET /temporary-permissions',
+        'GET /temporary-permissions/choices',
+        'GET /temporary-permissions/choices/:userId',
+        'POST /temporary-permissions',
+        'POST /temporary-permissions/:id/end',
+      ],
+    },
+    'access.request': {
+      screen: '/access-requests',
+      routes: [
+        'GET /access-requests',
+        'GET /access-requests/choices',
+        'POST /access-requests',
+      ],
+    },
     'voucher.cancel.request': {
       screen: '/trust-account',
       routes: [

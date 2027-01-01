@@ -4,6 +4,9 @@ import { ErasureRepository } from '../../repositories/erasure.repository';
 import { RecordDeletionRepository } from '../../repositories/record-deletion.repository';
 import { CompanyNoticeRepository } from '../../repositories/company-notice.repository';
 import { InsurerGateRepository } from '../../repositories/insurer-gate.repository';
+import { AccessGrantRepository } from '../../repositories/access-grant.repository';
+import { AccessRecertificationRepository } from '../../repositories/access-recertification.repository';
+import { PrivacyProgramModule } from '../privacy-program/privacy-program.module';
 import { Module } from '@nestjs/common';
 import { NotificationController } from './notification.controller';
 import { NotificationService } from './notification.service';
@@ -36,6 +39,7 @@ import { TransferModule } from '../transfer/transfer.module';
     TransferModule,
     MoneyAlertModule,
     CommissionModule,
+    PrivacyProgramModule,
   ],
   controllers: [NotificationController],
   /** `OrganizationRepository` for decision 131's mark: a code is only «جديدة» for an office if it
@@ -45,6 +49,8 @@ import { TransferModule } from '../transfer/transfer.module';
     // imports the request and quotation modules, and a bell needs neither.
     InsurerGateRepository,
     CompanyNoticeRepository,
+    AccessGrantRepository,
+    AccessRecertificationRepository,
     // Module 11: the three notices of what is about to be deleted.
     ErasureRepository,
     RecordDeletionRepository,

@@ -50,6 +50,7 @@ export const AUDIT_ENTITY_WORDS: ReadonlySet<string> = new Set([
   'ScreeningListAgeLimits',
   'SegregationOfDutiesSignal',
   'SlaDashboard',
+  'StaffAccessLook',
   'StaffApproval',
   'UserSearch',
   'VendorSearch',

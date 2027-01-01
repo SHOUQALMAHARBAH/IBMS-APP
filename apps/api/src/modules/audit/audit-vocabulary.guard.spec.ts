@@ -128,6 +128,8 @@ const NOT_ONE_CUSTOMERS: Record<string, readonly string[]> = {
     'AccessDeprovisioningChecklist',
     'AccessRecertificationCycle',
     'AccessRecertificationItem',
+    'AccessRequest',
+    'TemporaryPermission',
     'AmlOfficerDesignation',
     'AmlRiskAssessment',
     'BackupDeletionRequest',
@@ -191,6 +193,8 @@ const NOT_ONE_CUSTOMERS: Record<string, readonly string[]> = {
     'OrganizationEmailIntegration',
     'OrganizationWorkingWeek',
     'PrivacyNotice',
+    'PrivacyRound',
+    'PrivacySample',
     'ProfessionalIndemnityPolicy',
     'RegulatorCorrespondence',
     // MODULE 18 — the office's own window for a line: a setting, about no customer.

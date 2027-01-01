@@ -10,6 +10,11 @@ interface CacheEntry {
   expiresAt: number;
 }
 
+interface TemporaryCacheEntry {
+  grants: { code: string; endsAt: number }[];
+  expiresAt: number;
+}
+
 /** Module 0 item (h). Cached on the SAME key and TTL as the codes — a scope that went
  *  stale at a different rate from the grants it scopes would be two answers about one role. */
 interface ScopeCacheEntry {
@@ -58,6 +63,8 @@ interface ScopeCacheEntry {
 export class PermissionsService {
   private readonly cache = new Map<string, CacheEntry>();
   private readonly scopeCache = new Map<string, ScopeCacheEntry>();
+  /** Keyed on the user: a temporary permission is a person's, never a role's. */
+  private readonly temporaryCache = new Map<string, TemporaryCacheEntry>();
 
   constructor(private readonly permissions: PermissionRepository) {}
 
@@ -73,6 +80,36 @@ export class PermissionsService {
     const codes = await this.permissions.findCodesForRoles(roleIds);
     this.cache.set(key, { codes, expiresAt: Date.now() + CACHE_TTL_MS });
     return new Set(codes);
+  }
+
+  /**
+   * What this person may do now: what his roles grant, and the temporary permissions that have not ended.
+   *
+   * Every question about a PERSON asks this; `getCodesForRoles` answers about roles alone. The end of each
+   * temporary one is compared with the clock on every reading, so the cache never outlives it.
+   */
+  async getCodesForUser(user: {
+    id: string;
+    roleIds: string[];
+  }): Promise<Set<string>> {
+    const codes = await this.getCodesForRoles(user.roleIds);
+    const now = Date.now();
+    let held = this.temporaryCache.get(user.id);
+    if (!held || held.expiresAt <= now) {
+      const rows = await this.permissions.findTemporaryCodes(user.id);
+      held = {
+        grants: rows.map((r) => ({
+          code: r.code,
+          endsAt: r.endsAt.getTime(),
+        })),
+        expiresAt: now + CACHE_TTL_MS,
+      };
+      this.temporaryCache.set(user.id, held);
+    }
+    for (const grant of held.grants) {
+      if (grant.endsAt > now) codes.add(grant.code);
+    }
+    return codes;
   }
 
   /**
@@ -143,5 +180,6 @@ export class PermissionsService {
     // Item (h): BOTH caches, always. A scope surviving an invalidation that cleared the
     // codes would leave a role granting one set and scoped by another for up to the TTL.
     this.scopeCache.clear();
+    this.temporaryCache.clear();
   }
 }

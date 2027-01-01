@@ -118,7 +118,7 @@ export class HomeService {
   }> {
     // Role IDS — resolving by name would union every same-named role's grants across offices.
     // `docs/office-scoped-rbac.md` constraint 1, and `PermissionRepository.findCodesForRoles`.
-    const granted = await this.permissions.getCodesForRoles(user.roleIds);
+    const granted = await this.permissions.getCodesForUser(user);
     const me = ownerIdOf(user);
 
     const [work, figures, bell] = await Promise.all([
@@ -470,7 +470,7 @@ export class HomeService {
     user: AuthenticatedUser,
     kind: HomeWorkKind,
   ): Promise<HomeWorkRecord[]> {
-    const granted = await this.permissions.getCodesForRoles(user.roleIds);
+    const granted = await this.permissions.getCodesForUser(user);
     const source = HOME_WORK_SOURCES.find((s) => s.kind === kind);
     if (!source) return [];
     if (!holdsAny(granted, source.permission)) return [];

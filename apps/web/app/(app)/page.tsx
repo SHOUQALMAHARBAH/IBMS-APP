@@ -225,6 +225,12 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   partner_share_owed_life: 'm13sHomeAct',
   office_standard_to_read: 'c1tHomeStandards',
   privacy_report_due: 'c1tHomeReport',
+  privacy_round_due: 'c1rActRound',
+  privacy_sample_to_check: 'c1rActSample',
+  access_review_to_close: 'c1rActReview',
+  access_request_waiting: 'c1rActRequest',
+  staff_access_to_set: 'c1rActStaff',
+  temporary_permission_received: 'c1rActTemporary',
 };
 
 const FIGURE_LABEL: Record<HomeFigureKind, TranslationKey> = {

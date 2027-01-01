@@ -536,7 +536,7 @@ export class ImportReportService {
 
   /** The route admits the correction code; this asks the second half (module 3 item 11). */
   private async assertMayCorrect(actor: AuthenticatedUser): Promise<void> {
-    const codes = await this.permissions.getCodesForRoles(actor.roleIds);
+    const codes = await this.permissions.getCodesForUser(actor);
     if (
       codes.has(CORRECT_ROW_PERMISSION) &&
       CUSTOMER_WRITE_PERMISSIONS.some((code) => codes.has(code))

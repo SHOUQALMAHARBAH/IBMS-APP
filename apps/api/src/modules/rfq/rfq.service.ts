@@ -1004,7 +1004,7 @@ export class RfqService {
       insurerCount: insurerIds.length,
       customerId: opportunity.customerId ?? null,
       choice: dto.article15D ?? {},
-      grantedCodes: await this.permissions.getCodesForRoles(actor.roleIds),
+      grantedCodes: await this.permissions.getCodesForUser(actor),
       actorUserId: actor.id,
       networkAddress,
       // The REQUEST's own moment, so decision 129's criterion 4 holds: change the ceiling row
@@ -1087,7 +1087,7 @@ export class RfqService {
       lineCode: await this.lines.findStandardCode(inherited.insuranceLineId),
       insurerCount: query.insurerCount,
       customerId: opportunity.customerId ?? null,
-      grantedCodes: await this.permissions.getCodesForRoles(actor.roleIds),
+      grantedCodes: await this.permissions.getCodesForUser(actor),
       at: new Date(),
       groupMedicalYearsLeft: await this.groupMedicalYearsLeft(opportunity.id),
     });
