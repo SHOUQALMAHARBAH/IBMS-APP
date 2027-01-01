@@ -113,3 +113,32 @@ reload, and the page opened was not its page. No cause was written then.
 was still moving. Measured apart from the act, 2 presses of 45 made 60 ms into the slide landed on the next line. The
 acts now wait for the slide to end (`openMenuGroup`). ⚠️ A person who presses a line while the group slides can land on
 its neighbour too; nothing is written by it, and one press brings the right page.
+
+## What the runs, the pictures and two independent readings found — 2027-01-01
+
+Every row was green before it was found. Each has its test now.
+
+| # | what was wrong | where its test is |
+|---|---|---|
+| F1 | a commission taken back inside a settlement was read as money received, so the partner was owed before the insurer paid | `partner-share.config.spec.ts` · `module-13-partner-share.e2e-spec.ts` |
+| F2 | one transfer recorded twice paid him twice; and a cheque he gives back could be recorded twice | the same e2e file; the database refuses it too |
+| F3 | a reduction of a commission paid before the ledger, withdrawn later, never returned to him; a whole cancellation left him his part of what was earned since | both files |
+| F4 | the licence number of another partner answered a fault of ours instead of a sentence | the e2e file |
+| F5 | a share taken back today carried the day of an older correction | `partner-share.config.spec.ts` |
+| F6 | a life policy opened his general account | the e2e file and the fixtures |
+| F7 | a split taken off before issuing was shown as replaced | the live act «item 4» |
+| F8 | found in the repair of F1: a payment in part went to the wrong commission once a line was made smaller | `partner-share.config.spec.ts` |
+| F9 | a credit for a line the insurer had not paid yet was read as money for another line of the policy | `partner-share.config.spec.ts` |
+| F10 | the page of a partner this office does not have offered two files | the live act «item 3», its picture |
+| F11 | the notice of a new permission did not name every route it opens | `new-permission-mark.config.spec.ts` |
+
+⚠️ **Known and left:** question 11. A commission of one policy taken back against another policy's, in a settlement paid
+before the first policy's own, is received for the second one; the commission's ledger says the same.
+
+## What was not built, and why — 2027-01-01
+
+- **A share fixed as a sum of money** (question 9): the brief asks for percentages that come to a hundred.
+- **A share beside the commission in the commission reports** (question 8): they show what the insurer owes and paid.
+- **Any message to the partner**, and any way for him to see his statement: the office hands him the file.
+- **Anything that joins him to an office on this platform** (224/1).
+
