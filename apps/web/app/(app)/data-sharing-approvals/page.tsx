@@ -20,6 +20,10 @@ import {
 import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
+import {
+  loadIndependently,
+  namedFailures,
+} from '../../../lib/load-independently';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { formatDate } from '../../../lib/i18n/format';
@@ -103,15 +107,33 @@ export default function DataSharingApprovalsPage() {
   };
   async function write(id: string | null) {
     show({ of: 'write', before: null, form: null });
-    try {
-      const [form, before] = await Promise.all([
-        getDataSharingForm(),
-        id === null ? null : getDataSharingApproval(id),
-      ]);
-      setPanel((now) => (now === null ? null : { of: 'write', before, form }));
-    } catch (err) {
-      act.setError(actionErrorText(err, t, 'c1vShFormFailed'));
+    const { values, failures } = await loadIndependently([
+      { key: 'form', label: t('c1vShPartForm'), load: getDataSharingForm },
+      ...(id === null
+        ? []
+        : [
+            {
+              key: 'before',
+              label: t('c1vShPartRequest'),
+              load: () => getDataSharingApproval(id),
+            },
+          ]),
+    ]);
+    if (failures.length > 0) {
+      act.setError(
+        t('c1vPartsNotLoaded', { الأجزاء: namedFailures(failures) }),
+      );
+      return;
     }
+    setPanel((now) =>
+      now === null
+        ? null
+        : {
+            of: 'write',
+            form: values.form as FormTemplate,
+            before: (values.before as DataSharingApprovalFile) ?? null,
+          },
+    );
   }
   const done = (step: () => Promise<unknown>, said: string) =>
     void act.run(async () => {

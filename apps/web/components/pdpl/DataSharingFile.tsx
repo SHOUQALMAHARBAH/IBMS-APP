@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatNumber } from '../../lib/i18n/format';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -96,7 +97,9 @@ export function DataSharingFile({
         {row.serialNumber === null ? null : (
           <strong>
             {t('c1vShSerial', {
-              الرقم: `${row.serialYear}/${formatNumber(row.serialNumber, language)}`,
+              الرقم: ltrIsolate(
+                `${row.serialYear}/${formatNumber(row.serialNumber, language)}`,
+              ),
             })}
           </strong>
         )}
@@ -224,7 +227,7 @@ function DecisionForm({
       style={cfFormStyle}
       data-testid="dsa-decision"
     >
-      <ChoiceField<SharingDecision>
+      <ChoiceField
         label={t('c1vShDecision')}
         name="decision"
         required
@@ -238,7 +241,7 @@ function DecisionForm({
         testId="dsa-decision-choice"
       />
       {needsSafeWay ? (
-        <ChoiceField<DataSharingChannel>
+        <ChoiceField
           label={t('c1vShSafeWay')}
           hint={t('c1vShSafeWayHint')}
           name="channel"
