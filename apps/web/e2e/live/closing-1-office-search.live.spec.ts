@@ -83,11 +83,21 @@ test.describe.serial('live — one search above every screen', () => {
       .click();
     await expect(page).toHaveURL(new RegExp(`/policies/${policy.id}$`));
     const { items: claims } = await read<{
-      items: { id: string; claimNumber: string | null }[];
+      items: {
+        id: string;
+        claimNumber: string | null;
+        insurerClaimReference: string | null;
+      }[];
     }>('manager', '/claims');
-    const claim = claims.find((c) => c.claimNumber)!;
-    await box.fill(claim.claimNumber!);
-    await page.locator('[data-found-kind="CLAIM"]').first().click();
+    // A claim goes by its own number, or by the company's where it has none.
+    const numberOf = (c: (typeof claims)[number]) =>
+      c.claimNumber ?? c.insurerClaimReference;
+    const claim = claims.find(numberOf)!;
+    await box.fill(numberOf(claim)!);
+    await page
+      .locator('[data-found-kind="CLAIM"]', { hasText: numberOf(claim)! })
+      .first()
+      .click();
     await expect(page).toHaveURL(new RegExp(`/claims/${claim.id}$`));
   });
 

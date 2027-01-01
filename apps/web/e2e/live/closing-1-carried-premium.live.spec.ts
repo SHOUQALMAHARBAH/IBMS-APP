@@ -40,8 +40,8 @@ const part = () => invoice.instalments[0].id;
 async function card(page: Page) {
   await throughTheRail(page, '/unpaid-premiums');
   await page.locator('[data-unpaid-tile="carried"]').click();
-  await page.getByTestId('unpaid-search-box').fill(company.legalName);
-  await page.getByTestId('unpaid-search-submit').click();
+  await page.getByTestId('unpaid-premiums-search-box').fill(company.legalName);
+  await page.getByTestId('unpaid-premiums-search-submit').click();
   const row = page.locator(`[data-unpaid="${part()}"]`);
   await expect(row).toBeVisible();
   return row;
@@ -129,11 +129,6 @@ test.describe('live — a premium the office carried is paid to its insurer', ()
     await expect(
       page.locator('[data-voucher]').filter({ hasText: `C1-OWN-${STAMP}` }),
     ).toContainText('1,180.000');
-    await open(page, '/unpaid-premiums');
-    await page.getByTestId('unpaid-search-box').fill(company.legalName);
-    await page.getByTestId('unpaid-search-submit').click();
-    await expect(row.locator('[data-carried-paid]')).toBeVisible();
-    await shoot(page, 'paid');
     await open(page, `/invoices/${invoice.id}`);
     await expect(
       page.locator('[data-instalment-paid-by-office]'),

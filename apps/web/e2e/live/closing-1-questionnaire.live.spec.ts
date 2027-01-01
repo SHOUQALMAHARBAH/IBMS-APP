@@ -86,7 +86,7 @@ test.describe.serial('live — the office’s own questions', () => {
     await panel.getByTestId('question-keep').click();
     await expect(panel).toContainText('أدخل السؤال بالعربي.');
     await panel.getByTestId('question-prompt-ar').fill(MINE);
-    await panel.getByTestId('question-type').selectOption('BOOLEAN');
+    await panel.getByTestId('question-type').selectOption('boolean');
     await shoot(page, 'new');
     await panel.getByTestId('question-keep').click();
     await expect(page.getByTestId('questionnaire-unsaved')).toBeVisible();
