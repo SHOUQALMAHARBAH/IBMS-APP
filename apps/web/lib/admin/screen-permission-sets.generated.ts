@@ -393,6 +393,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'feedback.log',
     ],
   },
+  '/field-grades': {
+    labelKey: 'c1tGradesTitle',
+    codes: [
+      'field-grade.read',
+      'office-form.manage',
+    ],
+  },
   '/financial-report': {
     labelKey: 'navFinancialReport',
     codes: [

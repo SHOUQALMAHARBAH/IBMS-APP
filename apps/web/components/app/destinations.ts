@@ -1231,6 +1231,18 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     ],
   },
   {
+    labelKey: 'c1tNavGroupTools',
+    icon: 'tools',
+    items: [
+      {
+        href: '/field-grades',
+        icon: 'grade-grid',
+        labelKey: 'c1tGradesTitle',
+        permissions: ['field-grade.read'],
+      },
+    ],
+  },
+  {
     labelKey: 'navGroupAdmin',
     icon: 'settings',
     items: [
@@ -1531,6 +1543,7 @@ export const DEFAULT_NAV_ORDER: RoleNavOrder = {
     'navGroupCompliance',
     'navGroupOperations',
     'navGroupPrivacy',
+    'c1tNavGroupTools',
     'navGroupAdmin',
   ],
 };
@@ -1552,6 +1565,7 @@ export const NAV_ORDER_BY_ROLE: Readonly<Record<string, RoleNavOrder>> = {
       'navGroupCompliance',
       'navGroupOperations',
       'navGroupPrivacy',
+      'c1tNavGroupTools',
       'navGroupAdmin',
     ],
     hoist: ['/dashboards/executive'],

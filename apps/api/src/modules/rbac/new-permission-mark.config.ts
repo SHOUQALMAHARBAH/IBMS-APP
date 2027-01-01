@@ -1249,6 +1249,10 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /unpaid-premiums/:instalmentId/carrying',
       ],
     },
+    'field-grade.read': {
+      screen: '/field-grades',
+      routes: ['GET /field-grades', 'GET /field-grades/file'],
+    },
     'calendar.working-week.declare': {
       screen: '/settings/working-calendar',
       /*

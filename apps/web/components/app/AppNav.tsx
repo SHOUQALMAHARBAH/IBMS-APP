@@ -17,6 +17,7 @@ import {
   type Destination,
   type RoleNavOrder,
 } from './destinations';
+import { useSteadyPress } from './steady-press';
 import { TextInput } from '../ui/Field';
 import {
   getNavGroupServerSnapshot,
@@ -207,6 +208,7 @@ export function AppNav() {
     getRailCollapsedServerSnapshot,
   );
 
+  const steadyPress = useSteadyPress<HTMLDivElement>();
   const [query, setQuery] = useState('');
   // Folded, so whitespace-only is not a search — see lib/i18n/fold.ts for why
   // a raw `includes()` is the wrong test in Arabic.
@@ -446,6 +448,7 @@ export function AppNav() {
         className="ws-rail-scroll"
         style={collapsed ? navScrollCollapsedStyle : navScrollStyle}
         data-nav-scroll
+        {...steadyPress}
       >
       {renderLink(HOME)}
 

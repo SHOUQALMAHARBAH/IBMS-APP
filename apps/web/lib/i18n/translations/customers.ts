@@ -322,7 +322,7 @@ export const CUSTOMERS = {
     customerWizardClassificationLabel: "التصنيف",
     customerWizardClassificationConfidentialOption: "سري",
     customerWizardClassificationHighlyConfidentialOption:
-      "سري للغاية (مثال: صورة الهوية)",
+      "سرّي جداً (مثال: صورة الهوية)",
     customerWizardAttachDocumentButton: "إرفاق مستند",
     customerWizardReviewContactLine: "التواصل: {phone} / {email}",
     customerWizardReviewUbosLine: "عدد المستفيدين الحقيقيين المسجلين: {count}",

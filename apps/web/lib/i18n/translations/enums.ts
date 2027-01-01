@@ -87,7 +87,7 @@ export const ENUMS = {
     dataClassPublic: 'عام',
     dataClassInternal: 'داخلي',
     dataClassConfidential: 'سرّي',
-    dataClassHighlyConfidential: 'سرّي للغاية',
+    dataClassHighlyConfidential: 'سرّي جداً',
     // DataSharingChannel
     dshChannelSecureSftp: 'نقل آمن SFTP',
     dshChannelEncryptedEmail: 'بريد إلكتروني مُشفَّر',
@@ -138,7 +138,7 @@ export const ENUMS = {
     docCategoryOther: 'أخرى',
     // DocumentClassification
     docClassConfidential: 'سرّي',
-    docClassHighlyConfidential: 'سرّي للغاية',
+    docClassHighlyConfidential: 'سرّي جداً',
     // DpiaOutcome
     dpiaOutcomeEscalatedFullDpia: 'مُصعَّد إلى تقييم أثر كامل',
     // EndorsementStatus
