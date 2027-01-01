@@ -271,7 +271,7 @@ Row by row, with what was left out and why: [`closing-1-standards-steps.md`](clo
 | `POST /rfq-insurers/:id/package` | download the request with its application, with a reason |
 | `POST /access-recertification/cycles/:id/close` | close the review |
 
-The two sets are equal. Two routes were taken away, because no screen calls them: `GET /ropa-entries/:id` and
+The two sets are equal. Two routes were taken away, since nothing calls them: `GET /ropa-entries/:id` and
 `GET /ropa-entries/export` (the register's own Excel file took its place).
 
 ## What was not built — 2027-01-02
