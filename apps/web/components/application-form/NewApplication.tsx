@@ -27,6 +27,7 @@ import {
 import { ChoiceField, PanelSubmit } from '../employee/staff-form';
 import { useMoneyAct } from '../finance/money-act';
 import { MoneyLoadFailed, useMoneyData } from '../finance/money-list';
+import { rwTextLinkStyle } from '../renewal/renewal-work.styles';
 import {
   Button,
   Form,
@@ -268,7 +269,9 @@ function NewApplicationPanel({
                   الفرع: line.nameAr,
                 })}{' '}
                 {hasPermission(user, 'office-form.manage') ? (
-                  <Link href="/settings/forms">{t('c1aNoFormLink')}</Link>
+                  <Link href="/settings/forms" style={rwTextLinkStyle}>
+                    {t('c1aNoFormLink')}
+                  </Link>
                 ) : (
                   t('c1aNoFormWho')
                 )}

@@ -97,3 +97,9 @@ export const afSummaryStyle: CSSProperties = {
   cursor: 'pointer',
   fontSize: 'var(--text-sm, 0.875rem)',
 };
+
+/** A table's lines stand a little apart; each is a card of its own. */
+export const afTableStyle: CSSProperties = {
+  ...afWideBoxStyle,
+  gap: 'var(--space-3, 0.75rem)',
+};

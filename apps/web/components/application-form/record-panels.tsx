@@ -26,6 +26,7 @@ import {
   PanelSubmit,
 } from '../employee/staff-form';
 import { PaperUpload } from '../paper/PaperUpload';
+import { rwTextLinkStyle } from '../renewal/renewal-work.styles';
 import { Button, Form, Note } from '../ui';
 import { EntitySearch } from '../ui/EntitySearch';
 
@@ -304,7 +305,9 @@ export function SharePanel({
                 الشركات: formatList(agreed, language),
               })}{' '}
           {consentAddress ? (
-            <Link href={consentAddress}>{t('c1aShareTake')}</Link>
+            <Link href={consentAddress} style={rwTextLinkStyle}>
+              {t('c1aShareTake')}
+            </Link>
           ) : null}
         </span>
       </Note>

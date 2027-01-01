@@ -10,7 +10,6 @@ import {
   type Asked,
 } from './support/application-fixtures';
 import { API, serve } from './support/money-fixtures';
-import { openDropdown, pickByName } from './support/pick';
 import { pickEntity } from './support/pick-entity';
 
 /** CLOSING STAGE 1 — the office's own applications: begun, filled, finished, signed, handed over. */
@@ -43,14 +42,17 @@ test.describe('the list', () => {
     await page.goto('/insurance-applications');
     await expect(page.getByRole('tab').first()).toHaveText(/طلبات التأمين/);
     await expect(page.getByRole('tab').nth(1)).toHaveText(/بعد اختيار العميل/);
-    const list = page.getByTestId('application-forms');
+    const list = page.locator('[data-pipeline="application-forms"]');
     await expect(list).toContainText('سامر محمود الحديد');
     await expect(list).toContainText('أُرسل إلى شركة');
     await page.getByTestId('application-search').fill('الحديد');
+    await page.getByTestId('application-search').press('Enter');
     await expect
       .poll(() => sent.at(-1)?.query)
       .toMatchObject({ q: 'الحديد', page: '0' });
-    await pickByName(page.getByTestId('application-filter-shared'), 'أُرسلت');
+    await page
+      .getByTestId('application-filter-shared')
+      .selectOption({ label: 'أُرسلت بياناته إلى شركة' });
     await expect
       .poll(() => sent.at(-1)?.query)
       .toMatchObject({ q: 'الحديد', shared: 'yes' });
@@ -67,6 +69,7 @@ test.describe('the list', () => {
     await page.goto('/insurance-applications');
     await expect(page.locator('main')).toContainText('لتبدأ أول طلب');
     await page.getByTestId('application-search').fill('زيد');
+    await page.getByTestId('application-search').press('Enter');
     await expect(page.locator('main')).toContainText('لا طلب يطابق بحثك');
     await page.getByTestId('application-filters-clear').click();
     await expect(page.locator('main')).toContainText('لتبدأ أول طلب');
@@ -100,7 +103,7 @@ test.describe('a new one', () => {
       { id: motor.customer.id, legalName: motor.customer.legalName },
       { route: `${API}/customers/search**` },
     );
-    await pickByName(page.getByTestId('application-line'), LINE);
+    await page.getByTestId('application-line').selectOption({ label: LINE });
   };
 
   test('customer, insurance, kind and form, each from the one before it', async ({
@@ -108,9 +111,9 @@ test.describe('a new one', () => {
   }) => {
     const sent = await serveApplications(page, null);
     await begin(page);
-    await pickByName(page.getByTestId('application-kind'), 'جديد');
-    await expect(page.getByTestId('application-form')).toContainText(
-      motor.form.name,
+    await page.getByTestId('application-kind').selectOption({ label: 'جديد' });
+    await expect(page.getByTestId('application-form')).toHaveValue(
+      motor.form.id,
     );
     await page.getByTestId('application-create').click();
     await expect(page).toHaveURL(new RegExp(motor.id));
@@ -134,7 +137,9 @@ test.describe('a new one', () => {
         path === '/choices' ? { json: choices } : undefined,
       );
       await begin(page);
-      await pickByName(page.getByTestId('application-kind'), 'إلغاء');
+      await page
+        .getByTestId('application-kind')
+        .selectOption({ label: 'إلغاء' });
       const note = page.getByTestId('application-no-form');
       await expect(note).toContainText('لا يوجد نموذج');
       await expect(note.getByRole('link')).toHaveCount(codes === SALES ? 0 : 1);
@@ -151,7 +156,7 @@ test.describe('a new one', () => {
         : undefined,
     );
     await begin(page);
-    await pickByName(page.getByTestId('application-kind'), 'جديد');
+    await page.getByTestId('application-kind').selectOption({ label: 'جديد' });
     await page.getByTestId('application-create').click();
     const twin = page.getByTestId('application-open-already');
     await expect(twin).toContainText('2027');
@@ -268,7 +273,7 @@ test.describe('filling it', () => {
         ? {
             status: 400,
             json: {
-              code: 'FORM_ANSWER_IS_NOT_A_NUMBER',
+              code: 'FORM_ANSWER_NOT_A_NUMBER',
               message: 'not a number',
               params: { الخانة: itemOf(motor, 'cover.sumInsured').label },
             },
@@ -372,7 +377,13 @@ test('finishing stops at what is missing and takes him to a box of it', async ({
 });
 
 test.describe('what is of the top grade', () => {
-  const HEALTH = health.items.find((i) => i.answers.some((a) => a.sealed))!;
+  const HEALTH = health.items.find(
+    (i) =>
+      i.kind === 'FIELD' &&
+      i.dataType === 'TEXT' &&
+      i.answers.some((a) => a.sealed),
+  )!;
+  const SAID = wire.healthOpened.find((a) => a.itemId === HEALTH.id)!.value;
   const inHealth = (page: Page) => page.locator(`[data-box="${HEALTH.id}"]`);
 
   test('is opened with a reason, and closed again by leaving the page', async ({
@@ -384,7 +395,7 @@ test.describe('what is of the top grade', () => {
         : undefined,
     );
     await openOne(page, health.id);
-    await section(page, 'رابعاً').click();
+    await section(page, 'أولاً').click();
     await expect(inHealth(page)).toContainText('سرّي جداً — مكتوب');
     await page.getByTestId('application-top-show').click();
     await page.getByTestId('application-top-submit').click();
@@ -395,14 +406,12 @@ test.describe('what is of the top grade', () => {
       .getByTestId('application-top-reason')
       .fill('مراجعة الأجوبة مع العميل قبل إرسالها');
     await page.getByTestId('application-top-submit').click();
-    await expect(inHealth(page).getByRole('textbox')).toHaveValue(
-      wire.healthOpened[0].value,
-    );
+    await expect(inHealth(page).getByRole('textbox')).toHaveValue(SAID);
     expect(sent.find((s) => s.path.endsWith('/open'))?.body).toEqual({
       reason: 'مراجعة الأجوبة مع العميل قبل إرسالها',
     });
     await page.reload();
-    await section(page, 'رابعاً').click();
+    await section(page, 'أولاً').click();
     await expect(inHealth(page)).toContainText('سرّي جداً — مكتوب');
   });
 
@@ -418,8 +427,10 @@ test.describe('what is of the top grade', () => {
     const note = page.getByTestId('application-top-grade');
     await expect(note).toContainText('تستطيع أن تملأ الخانات الفارغة منها');
     await expect(note.getByRole('button')).toHaveCount(0);
-    await section(page, 'رابعاً').click();
+    await section(page, 'أولاً').click();
+    await expect(inHealth(page)).toContainText('سرّي جداً — مكتوب');
     await expect(inHealth(page).getByRole('button')).toHaveCount(0);
+    await section(page, 'رابعاً').click();
     const smoker = box(page, health, 'هل مقدم الطلب أو أي من المشمولين مدخّن؟');
     await smoker.getByRole('button', { name: 'لا', exact: true }).click();
     await page.getByTestId('application-save').click();
@@ -477,7 +488,9 @@ test.describe('after it is finished', () => {
       .poll(() => sent.filter((s) => s.path.endsWith('/print')))
       .toHaveLength(1);
     await page.getByTestId('application-print').click();
-    await pickByName(page.getByTestId('application-print-top'), 'اطبعها');
+    await page
+      .getByTestId('application-print-top')
+      .selectOption({ label: 'اطبعها على الورقة' });
     await page
       .getByTestId('application-print-reason')
       .fill('طلبها العميل على نسخته المطبوعة');
@@ -596,7 +609,9 @@ test('his own applications stand in his file, and one begins there for him', asy
   await expect(page.getByTestId('application-new-customer')).toContainText(
     motor.customer.legalName,
   );
-  await openDropdown(page.getByTestId('application-line'));
+  await page
+    .getByTestId('application-line')
+    .selectOption({ label: motor.line.nameAr });
 });
 
 test('on a phone nothing slides sideways, and a machine finds no fault in it', async ({
@@ -613,7 +628,9 @@ test('on a phone nothing slides sideways, and a machine finds no fault in it', a
       .analyze();
     expect(found.violations.map((v) => v.id)).toEqual([]);
     await page.goto('/insurance-applications');
-    await expect(page.getByTestId('application-forms')).toBeVisible();
+    await expect(
+      page.locator('[data-pipeline="application-forms"]'),
+    ).toBeVisible();
     expect(await noSideways(page), `the list at ${width}`).toBe(true);
   }
 });
