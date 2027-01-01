@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { InsurerPerformanceScore, Prisma } from '@ibms/db';
+import { officeMoments } from '../common/period.util';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface RespondedRfqInsurer {
@@ -76,7 +77,7 @@ export class InsurerPerformanceRepository {
     return this.prisma.client.rFQInsurer.findMany({
       where: {
         insurerId,
-        sentAt: { gte: from, lt: to },
+        sentAt: officeMoments(from, to),
         respondedAt: { not: null },
       },
       select: { sentAt: true, respondedAt: true },
@@ -88,7 +89,7 @@ export class InsurerPerformanceRepository {
   countClaims(insurerId: string, from: Date, to: Date): Promise<number> {
     return this.prisma.client.claim.count({
       where: {
-        createdAt: { gte: from, lt: to },
+        createdAt: officeMoments(from, to),
         policy: { insurerId },
         // An insurer is not answerable for a claim we withdrew as raised in error. Filtered in BOTH halves of
         // this ratio (see `countClaimsWithNoFollowUpAlert`) — a discarded claim has no follow-up alert, so
@@ -107,7 +108,7 @@ export class InsurerPerformanceRepository {
   ): Promise<number> {
     return this.prisma.client.claim.count({
       where: {
-        createdAt: { gte: from, lt: to },
+        createdAt: officeMoments(from, to),
         policy: { insurerId },
         // The numerator's half of the pair above. Both filter, or the ratio moves.
         discardedAt: null,
@@ -127,7 +128,7 @@ export class InsurerPerformanceRepository {
         where: {
           insurerId,
           isCurrentVersion: true,
-          receivedAt: { gte: from, lt: to },
+          receivedAt: officeMoments(from, to),
         },
         select: { id: true, rfqId: true, premium: true },
       })
@@ -167,7 +168,7 @@ export class InsurerPerformanceRepository {
       where: {
         serviceScore: { not: null },
         quotation: { insurerId },
-        comparisonMatrix: { builtAt: { gte: from, lt: to } },
+        comparisonMatrix: { builtAt: officeMoments(from, to) },
       },
       select: { serviceScore: true },
     });

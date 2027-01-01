@@ -9,6 +9,7 @@ import {
   formatNumber,
 } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { legalFigureText } from '../../lib/legal-value/legal-value-unit';
 import type {
   PolicyEndNoticeKind,
   RenewalCaseRecord,
@@ -137,8 +138,12 @@ export function RenewalDatesTab({
           date={record.lawDates.insurerNotice}
           figure={
             insurerFigure !== null
-              ? t('m18kLawDaysBefore', {
-                  العدد: formatNumber(insurerFigure, language),
+              ? t('m18kLawBefore', {
+                  المدة: legalFigureText(
+                    insurerFigure,
+                    'CALENDAR_DAYS',
+                    language,
+                  ),
                 })
               : null
           }
@@ -149,8 +154,8 @@ export function RenewalDatesTab({
           date={record.lawDates.customerNotice}
           figure={
             customerFigure !== null
-              ? t('m18kLawMonthsBefore', {
-                  العدد: formatNumber(customerFigure, language),
+              ? t('m18kLawBefore', {
+                  المدة: legalFigureText(customerFigure, 'MONTHS', language),
                 })
               : null
           }

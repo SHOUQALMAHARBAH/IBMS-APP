@@ -17,10 +17,6 @@ import {
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import {
-  ImportFileRefused,
-  readPlainWorkbook,
-} from '../customer/import/import-workbook.reader';
-import {
   CHART_ROWS_MAX,
   chartProblems,
   chartRows,
@@ -28,6 +24,7 @@ import {
   parentsFirst,
 } from './chart-import.config';
 import type { SaveAccountDto } from './dto/ledger.dto';
+import { officeSheet } from './office-sheet';
 
 /**
  * MODULE 14 item 1 — the office's own chart of accounts, typed or brought from Excel. ⛔ A new office has none:
@@ -184,31 +181,7 @@ export class ChartService {
     file: Express.Multer.File | undefined,
     actor: AuthenticatedUser,
   ) {
-    if (!file) {
-      throw new UnprocessableEntityException(
-        refusal('LEDGER_CHART_FILE_MISSING', 'Choose the Excel file.'),
-      );
-    }
-    let rows: ReturnType<typeof chartRows>;
-    try {
-      rows = chartRows(readPlainWorkbook(file.buffer));
-    } catch (err) {
-      if (!(err instanceof ImportFileRefused)) throw err;
-      throw new UnprocessableEntityException(
-        refusal(
-          'LEDGER_CHART_FILE_NOT_READABLE',
-          `The file could not be read as an .xlsx workbook: ${err.code}.`,
-        ),
-      );
-    }
-    if (rows === null) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'LEDGER_CHART_HEADINGS_NOT_FOUND',
-          'None of its sheets has the headings of the template.',
-        ),
-      );
-    }
+    const rows = officeSheet(file, chartRows);
     if (rows.length === 0) {
       throw new UnprocessableEntityException(
         refusal('LEDGER_CHART_HAS_NO_ROWS', 'There are no accounts in it.'),

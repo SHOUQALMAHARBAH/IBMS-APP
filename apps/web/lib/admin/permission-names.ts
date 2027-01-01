@@ -572,10 +572,10 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'voucher.cancel.approve': 'يوافق على إلغاء سند قبض أو صرف',
   'ledger.read': 'يطّلع على الدفتر المحاسبي وقوائمه',
   'ledger.accounts.manage': 'يدير دليل الحسابات وقواعد الترحيل',
-  'ledger.entry.prepare': 'يطلب قيداً يدوياً أو عكس قيد',
+  'ledger.entry.prepare': 'يطلب قيداً يدوياً أو أرصدة البداية أو عكس قيد',
   'ledger.entry.approve': 'يوافق على القيود اليدوية وعكس القيود',
   'ledger.period.close': 'يقفل الشهور والسنة المالية',
-  'ledger.period.reopen': 'يفتح شهراً مقفلاً',
+  'ledger.period.reopen': 'يوافق على فتح شهر مقفل',
   'uncollected-debt.close.request': 'يطلب إقفال دين لن يُحصَّل',
   'uncollected-debt.close.approve': 'يوافق على إقفال دين لن يُحصَّل',
   'declared-act.barred-premium.declare':

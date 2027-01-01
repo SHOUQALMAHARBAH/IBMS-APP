@@ -161,6 +161,8 @@ export interface LegalValueChangeNotice {
   nameAr: string;
   /** The figure now in force, as a STRING. A JOD amount is never a JS number in this codebase. */
   value: string | null;
+  /** What both figures are counted in (`LegalValueKind`). */
+  kind: string;
   /** What it replaced — `null` for a figure that is NEW rather than changed, which is why her
    *  rows 5 and 6 are two sentences and not one with an optional clause. */
   previousValue: string | null;

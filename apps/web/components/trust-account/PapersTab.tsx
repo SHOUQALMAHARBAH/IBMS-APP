@@ -396,6 +396,7 @@ function AskToCancelForm({
       </p>
       <NoteField
         label={t('m14vReason')}
+        hint={t('c1ReasonNoNames')}
         name="reason"
         required
         minLength={10}

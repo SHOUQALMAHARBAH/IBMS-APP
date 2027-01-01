@@ -498,7 +498,11 @@ export default function InvoicePage() {
             )
           }
         >
-          <Field label={t('m7InvCancelReason')} name="reason">
+          <Field
+            label={t('m7InvCancelReason')}
+            hint={t('c1ReasonNoNames')}
+            name="reason"
+          >
             {(fieldProps) => (
               <TextArea
                 {...fieldProps}

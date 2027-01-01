@@ -12,6 +12,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatNumber } from '../../lib/i18n/format';
 import { ltrIsolate } from '../../lib/i18n/bidi';
+import { legalFigureText } from '../../lib/legal-value/legal-value-unit';
 import { saveBlob } from '../../lib/download-blob';
 import type { Language } from '../../lib/i18n/translations';
 import type { TranslationKey } from '../../lib/i18n/translations';
@@ -186,7 +187,7 @@ export function LegalFigureLine({
   figure: LegalFigure | null;
   testId: string;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   if (figure === null) {
     return (
       <p style={cfQuietStyle} data-testid={testId} data-figure="none">
@@ -198,9 +199,7 @@ export function LegalFigureLine({
     <p style={cfQuietStyle} data-testid={testId} data-figure={figure.code}>
       {t('m12cFigureLine', {
         الاسم: figure.nameAr,
-        الرقم: ltrIsolate(
-          `${String(figure.value)}${figure.kind === 'PERCENT' ? '%' : ''}`,
-        ),
+        الرقم: legalFigureText(figure.value, figure.kind, language),
       })}
       {figure.article ? (
         <>

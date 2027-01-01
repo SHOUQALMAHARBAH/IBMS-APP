@@ -37,7 +37,7 @@ import {
   formatMoney,
   formatNumber,
 } from '../../../lib/i18n/format';
-import { figureWithUnit } from '../../../lib/legal-value/legal-value-unit';
+import { legalFigureText } from '../../../lib/legal-value/legal-value-unit';
 import {
   legalValuesFigureStyle,
   legalValuesFooterStyle,
@@ -231,20 +231,12 @@ export default function OfficeLegalValuesPage() {
    * `row.kind` was on the wire and the function never read it. ⛔ Fixing one of the two would
    * leave the next reader with two registers that state a figure differently.
    *
-   * ⚠️ ONE IMPLEMENTATION: `figureWithUnit` is the shared mapping, and `MONEY_JOD` branches ahead
-   * of it because `formatMoney` writes the currency itself.
+   * ⚠️ ONE IMPLEMENTATION: `legalFigureText` is the one place a figure takes its unit.
    */
   function figureOf(row: LegalValueRow): string {
     if (row.dateValue !== null) return formatDate(row.dateValue, language);
     if (row.numericValue === null) return '—';
-    if (row.kind === 'MONEY_JOD') {
-      return formatMoney(row.numericValue, language);
-    }
-    return figureWithUnit(
-      formatNumber(Number(row.numericValue), language),
-      row.kind,
-      t,
-    );
+    return legalFigureText(row.numericValue, row.kind, language);
   }
 
   return (

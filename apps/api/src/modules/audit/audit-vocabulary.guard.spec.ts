@@ -172,7 +172,6 @@ const NOT_ONE_CUSTOMERS: Record<string, readonly string[]> = {
     'KnowledgeBaseArticle',
     // MODULE 14 — the ledger's own settings: accounts, rules, years, months, the capital required.
     'LedgerAccount',
-    'LedgerPeriodEvent',
     'LedgerYear',
     'PostingRule',
     'RequiredCapital',

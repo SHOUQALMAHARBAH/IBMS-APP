@@ -464,3 +464,67 @@ function takenBack(
   }
   return out;
 }
+
+// ── the partner's share beside the whole commission, in the reports (owner decision 252/15) ─────────────
+
+/** His part of what has not come yet, by the agreement a payment made today would fall under. */
+export function shareOfWhatIsLeft(
+  splits: readonly Split[],
+  netLeft: Money,
+  today: Date,
+): Money {
+  const split = splitOn(splits, today);
+  return split
+    ? quantizeMoney(notBelowZero(netLeft).mul(split.partnerPercent).div(100))
+    : zero();
+}
+
+/** One row of the statement, with the commission of it that came and that is still to come, before tax. */
+export interface SharedRow {
+  id: string;
+  /** The line it corrects upwards, or itself: what came of a family stands in the partner's ledger on the first. */
+  rootId: string;
+  netReceived: Money;
+  netLeft: Money;
+}
+
+/**
+ * The partner's share of each row: what stands in his own ledger for what came, and his part of the rest. ⛔ The rows
+ * of a family come to its figure in the ledger to the fils: the first takes what rounding leaves.
+ */
+export function partnerShareOfRows(
+  rows: readonly SharedRow[],
+  shared: {
+    splits: readonly Split[];
+    owed: ReadonlyMap<string | null, Money>;
+  },
+  today: Date,
+): Map<string, Money> {
+  const out = new Map<string, Money>();
+  for (const rootId of new Set(rows.map((r) => r.rootId))) {
+    const family = rows.filter((r) => r.rootId === rootId);
+    const owed = shared.owed.get(rootId) ?? zero();
+    const came = sumMoney(family.map((r) => r.netReceived));
+    const first = family.find((r) => r.id === rootId) ?? family[0];
+    let rest = owed;
+    for (const row of family) {
+      if (row === first) continue;
+      const part = isNothing(came)
+        ? zero()
+        : quantizeMoney(owed.mul(row.netReceived).div(came));
+      rest = subtractMoney(rest, part);
+      out.set(row.id, part);
+    }
+    out.set(first.id, rest);
+    for (const row of family) {
+      out.set(
+        row.id,
+        addMoney(
+          out.get(row.id)!,
+          shareOfWhatIsLeft(shared.splits, row.netLeft, today),
+        ),
+      );
+    }
+  }
+  return out;
+}

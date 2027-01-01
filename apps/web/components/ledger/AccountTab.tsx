@@ -224,6 +224,7 @@ function AccountEntries({
                         kind: row.entryKind,
                         eventKind: row.eventKind,
                         description: row.description,
+                        opening: row.opening,
                         reverses: null,
                         reversedBy: null,
                         yearEndsOn: null,

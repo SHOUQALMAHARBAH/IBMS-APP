@@ -578,6 +578,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
           'ledger.read',
           'ledger.entry.prepare',
           'ledger.entry.approve',
+          'ledger.period.reopen',
         ],
       },
       {

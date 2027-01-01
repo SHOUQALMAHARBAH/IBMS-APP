@@ -1,6 +1,7 @@
 import { closedUncollectedTotal } from './closed-uncollected';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@ibms/db';
+import { startOfOfficeDay } from '../common/period.util';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface StatusCountRow {
@@ -119,7 +120,7 @@ export class KpiDashboardRepository {
   /** Sum of `CommissionLedgerEntry.amount` logged on or after `since`. */
   async sumCommissionSince(since: Date): Promise<Prisma.Decimal | null> {
     const result = await this.prisma.client.commissionLedgerEntry.aggregate({
-      where: { createdAt: { gte: since } },
+      where: { createdAt: { gte: startOfOfficeDay(since) } },
       _sum: { amount: true },
     });
     return result._sum.amount;

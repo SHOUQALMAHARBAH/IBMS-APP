@@ -31,6 +31,8 @@ describe('buildFinancialDashboardSummary', () => {
     const obligations: InsurerObligationRow[] = [
       {
         invoiceId: 'inv-2',
+        instalmentId: 'n-2',
+        series: 'GENERAL',
         insurerId: 'ins-1',
         insurerName: 'National Insurance',
         insurerNameAr: 'شركة التأمين الوطنية',

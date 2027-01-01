@@ -46,8 +46,7 @@ export const MODULE18_RENEWAL_RECORD = {
       'يُحسَب هذان الموعدان رجوعاً من تاريخ انتهاء الوثيقة، من القيم القانونية. الموعد الذي يحدّده المكتب لبدء العمل على التجديد لا يغيّر أيّاً منهما.',
     m18kLawCustomerTerm: 'آخر يوم لإبلاغ العميل برغبة الشركة في التجديد',
     m18kLawInsurerTerm: 'آخر يوم ليصل إشعار التجديد من الشركة',
-    m18kLawMonthsBefore: 'عدد الأشهر قبل الانتهاء: {العدد}',
-    m18kLawDaysBefore: 'عدد الأيام قبل الانتهاء: {العدد}',
+    m18kLawBefore: 'المدة قبل الانتهاء: {المدة}',
     m18kLawNoFigure:
       'هذه المدّة غير مسجَّلة في القيم القانونية، فلا يُحسَب لها موعد.',
     m18kLawNoEndDate:
@@ -283,8 +282,7 @@ export const MODULE18_RENEWAL_RECORD = {
     m18kLawCustomerTerm:
       'Last day to tell the customer that the insurer wishes to renew',
     m18kLawInsurerTerm: 'Last day for the insurer’s renewal notice to arrive',
-    m18kLawMonthsBefore: 'Months before the end: {العدد}',
-    m18kLawDaysBefore: 'Days before the end: {العدد}',
+    m18kLawBefore: '{المدة} before the end',
     m18kLawNoFigure:
       'This period is not in the legal values, so no date is counted for it.',
     m18kLawNoEndDate:

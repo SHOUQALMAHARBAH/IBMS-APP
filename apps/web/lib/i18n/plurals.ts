@@ -359,6 +359,21 @@ const AR: PluralDictionary = {
     many: 'أقدمها منذ {count} ساعة',
     other: 'أقدمها منذ {count} ساعة',
   },
+  /* Owner decision 252/12 — a legal figure with what it is counted in: «4 أشهر», never «4». */
+  legalUnitMonths: {
+    one: 'شهر واحد',
+    two: 'شهران',
+    few: '{count} أشهر',
+    many: '{count} شهراً',
+    other: '{count} شهر',
+  },
+  legalUnitYears: {
+    one: 'سنة واحدة',
+    two: 'سنتان',
+    few: '{count} سنوات',
+    many: '{count} سنة',
+    other: '{count} سنة',
+  },
 };
 
 const EN: PluralDictionary = {
@@ -456,6 +471,8 @@ const EN: PluralDictionary = {
     one: 'oldest is {count} hour old',
     other: 'oldest is {count} hours old',
   },
+  legalUnitMonths: { one: '{count} month', other: '{count} months' },
+  legalUnitYears: { one: '{count} year', other: '{count} years' },
 };
 
 export const PLURALS = { AR, EN } as const;

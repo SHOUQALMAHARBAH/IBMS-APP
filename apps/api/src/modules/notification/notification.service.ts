@@ -227,6 +227,7 @@ export class NotificationService {
             legalValueChanges: changes.map(({ row, previous }) => ({
               code: row.code,
               nameAr: legalValueNameAr(row.code, row.sourceArticle),
+              kind: row.kind,
               value:
                 row.numericValue === null ? null : String(row.numericValue),
               previousValue:

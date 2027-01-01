@@ -1014,6 +1014,8 @@ export class InvoiceRepository {
     const rows = await this.prisma.client.$queryRaw<
       {
         invoiceId: string;
+        instalmentId: string;
+        series: InvoiceSeries;
         insurerId: string;
         insurerName: string;
         insurerNameAr: string | null;
@@ -1034,6 +1036,8 @@ export class InvoiceRepository {
     >(Prisma.sql`
       SELECT
         i.id AS "invoiceId",
+        n.id AS "instalmentId",
+        COALESCE(i."numberSeries", invoice_series_of(i."policyId"))::text AS "series",
         ins.id AS "insurerId",
         -- ONE SOURCE IS CHOSEN AND BOTH NAMES ARE READ FROM IT -- the rule
         -- resolveInsurerNamePair states, and the reason it exists. A per-field
@@ -1125,6 +1129,8 @@ export class InvoiceRepository {
       .filter((r) => !insurerShareIsSent(r.insurerShareRule, r))
       .map((r) => ({
         invoiceId: r.invoiceId,
+        instalmentId: r.instalmentId,
+        series: r.series,
         insurerId: r.insurerId,
         insurerName: r.insurerName,
         insurerNameAr: r.insurerNameAr,

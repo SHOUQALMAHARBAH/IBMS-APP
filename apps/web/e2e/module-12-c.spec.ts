@@ -1474,10 +1474,10 @@ for (const width of WIDTHS) {
         ar('m12cKindLateNotice'),
       );
       await expect(late.locator('[data-notice-days="10"]')).toContainText(
-        ar('m12cNoticeDaysBefore', { الأيام: 10 }),
+        ar('m12cNoticeDaysBefore', { الأيام: '10 أيام' }),
       );
       await expect(late.locator('[data-notice-days="10"]')).toContainText(
-        ar('m12cNoticeDaysAsked', { الأيام: 30 }),
+        ar('m12cNoticeDaysAsked', { الأيام: '30 يوماً' }),
       );
       await expect(late.locator('[data-report-line]')).toHaveText(
         ar('m12cNotReportedSince', { الأيام: 189 }),

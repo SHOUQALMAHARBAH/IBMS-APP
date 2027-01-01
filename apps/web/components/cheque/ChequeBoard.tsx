@@ -457,6 +457,7 @@ function StepForm({
       {saysWhy ? (
         <NoteField
           label={reasonLabel}
+          hint={t('c1ReasonNoNames')}
           name="reason"
           required
           value={reason}

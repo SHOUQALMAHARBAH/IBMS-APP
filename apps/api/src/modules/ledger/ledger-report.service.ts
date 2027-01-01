@@ -450,6 +450,7 @@ function lineRowView(r: LedgerLineRow, accounts: Map<string, AccountView>) {
     eventKind: r.eventKind,
     part: r.part,
     description: r.description,
+    opening: r.opening,
     entryDate: isoDay(r.entryDate),
     occurredOn: isoDay(r.occurredOn),
     account: accountRef(accounts.get(r.accountId)!),

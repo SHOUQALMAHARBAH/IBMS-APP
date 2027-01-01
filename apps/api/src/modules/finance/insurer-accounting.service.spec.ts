@@ -31,6 +31,8 @@ const obligation = (
   collectedAt: Date,
 ): InsurerObligationRow => ({
   invoiceId: `inv-${insurerId}-${collectedAt.getTime()}`,
+  instalmentId: `ins-${insurerId}-${collectedAt.getTime()}`,
+  series: 'GENERAL',
   insurerId,
   insurerName: `Insurer ${insurerId}`,
   insurerNameAr: `شركة ${insurerId}`,

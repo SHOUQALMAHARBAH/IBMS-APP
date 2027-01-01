@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { listStatutoryDeadlinePlaces } from '../../lib/sla/sla-policy-api';
 import type { StatutoryDeadlinePlace } from '../../lib/sla/sla-policy-api';
+import { legalFigureText } from '../../lib/legal-value/legal-value-unit';
 import { Note } from '../ui';
 import {
   placeBlockStyle,
@@ -70,7 +71,7 @@ export function StatutoryDeadlinePlaces() {
                  * the law and the other is a fact about this database.
                  */
                 t('slapStatutoryNotEnteredYet')
-              : `${place.value}${place.article ? ` · ${place.article}` : ''}`}
+              : `${legalFigureText(place.value, place.kind ?? '', language)}${place.article ? ` · ${place.article}` : ''}`}
           </span>
         </div>
       ))}

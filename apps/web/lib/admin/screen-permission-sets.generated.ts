@@ -531,6 +531,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'ledger.accounts.manage',
       'ledger.entry.approve',
       'ledger.entry.prepare',
+      'ledger.period.reopen',
       'ledger.read',
     ],
   },
@@ -545,6 +546,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'm14sNavSetup',
     codes: [
       'ledger.accounts.manage',
+      'ledger.entry.approve',
+      'ledger.entry.prepare',
       'ledger.period.close',
       'ledger.period.reopen',
       'ledger.read',

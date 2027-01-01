@@ -11,6 +11,7 @@ import {
 } from '../modules/finance/finance.config';
 import { filePaper } from '../modules/paper/file-paper';
 import { PrismaService } from '../prisma/prisma.service';
+import { sharedCommissions } from './partner-share-standing';
 import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
 import type { MoneyTx } from './money-paper';
@@ -494,6 +495,11 @@ export class CommissionSettlementRepository {
       if (isTaken(err)) return 'repeated';
       throw err;
     }
+  }
+
+  /** Owner decision 252/15 — the policies whose commission is shared, and what stands in the partners' ledger. */
+  shared() {
+    return sharedCommissions(this.prisma.client);
   }
 
   insurer(id: string) {

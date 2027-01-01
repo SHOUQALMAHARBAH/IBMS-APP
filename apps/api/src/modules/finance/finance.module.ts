@@ -18,6 +18,8 @@ import { ClientAccountingController } from './client-accounting.controller';
 import { ClientAccountingService } from './client-accounting.service';
 import { InsurerAccountingController } from './insurer-accounting.controller';
 import { InsurerAccountingService } from './insurer-accounting.service';
+import { InsurerDifferenceRepository } from '../../repositories/insurer-difference.repository';
+import { InsurerDifferenceService } from './insurer-difference.service';
 import { PaymentChannelController } from './payment-channel.controller';
 import { PaymentChannelService } from './payment-channel.service';
 import { ReconciliationController } from './reconciliation.controller';
@@ -201,6 +203,8 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     BrokerLicenseRepository,
     ClientAccountingService,
     InsurerAccountingService,
+    InsurerDifferenceService,
+    InsurerDifferenceRepository,
     PaymentChannelService,
     ReconciliationService,
     FinancialReportService,

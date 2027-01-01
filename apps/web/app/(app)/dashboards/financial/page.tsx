@@ -528,7 +528,7 @@ export default function FinancialDashboardPage() {
           </Card>
 
           <Card title={t('dfinCommissionIncome')}>
-            <div style={{ display: 'flex', gap: '2rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2rem' }}>
               <div>
                 <div style={statStyle}>
                   {formatMoney(summary.commission.earned, language)}
@@ -547,6 +547,22 @@ export default function FinancialDashboardPage() {
                 </div>
                 <div>{t('dfinPaid')}</div>
               </div>
+              {Number(summary.commission.partnerShare) !== 0 ? (
+                <>
+                  <div data-commission-share="partner">
+                    <div style={statStyle}>
+                      {formatMoney(summary.commission.partnerShare, language)}
+                    </div>
+                    <div>{t('c1ShPartner')}</div>
+                  </div>
+                  <div data-commission-share="office">
+                    <div style={statStyle}>
+                      {formatMoney(summary.commission.officeNet, language)}
+                    </div>
+                    <div>{t('c1ShOffice')}</div>
+                  </div>
+                </>
+              ) : null}
             </div>
           </Card>
 

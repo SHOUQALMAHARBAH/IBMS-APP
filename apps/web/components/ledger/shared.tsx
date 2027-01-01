@@ -208,6 +208,7 @@ export function EntryWhat({
   entry: Pick<
     Entry,
     | 'kind'
+    | 'opening'
     | 'eventKind'
     | 'description'
     | 'reverses'
@@ -229,7 +230,9 @@ export function EntryWhat({
       )}
       {entry.kind !== 'EVENT' &&
       (entry.eventKind !== null || entry.description !== null) ? (
-        <p style={cfQuietStyle}>{t(ENTRY_KIND_LABEL[entry.kind])}</p>
+        <p style={cfQuietStyle}>
+          {t(entry.opening ? 'c1LedOpening' : ENTRY_KIND_LABEL[entry.kind])}
+        </p>
       ) : null}
       {entry.reverses ? (
         <p style={cfQuietStyle}>

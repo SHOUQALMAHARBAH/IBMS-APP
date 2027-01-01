@@ -38,16 +38,19 @@ export default function LedgerPage() {
 function LedgerScreen() {
   const { user } = useAuth();
   const { t } = useLanguage();
-  const asked = useSearchParams().get('tab');
+  const address = useSearchParams();
+  const asked = address.get('tab');
+  const write = address.get('write');
   const [picked, setPicked] = usePickedSinceArrival<Tab>();
   if (!user) return null;
 
   const canRead = hasPermission(user, 'ledger.read');
   const canPrepare = hasPermission(user, 'ledger.entry.prepare');
   const canDecide = hasPermission(user, 'ledger.entry.approve');
+  const canReopen = hasPermission(user, 'ledger.period.reopen');
   const mayOpen: Record<Tab, boolean> = {
     entries: canRead,
-    requests: canPrepare || canDecide,
+    requests: canPrepare || canDecide || canReopen,
     waiting: canRead,
   };
   const offered = TABS.filter((tab) => mayOpen[tab]);
@@ -61,6 +64,7 @@ function LedgerScreen() {
             'ledger.read',
             'ledger.entry.prepare',
             'ledger.entry.approve',
+            'ledger.period.reopen',
           ])}
           data-testid="ledger-refused"
         />
@@ -86,7 +90,12 @@ function LedgerScreen() {
         {wanted === 'entries' ? (
           <EntriesTab canPrepare={canPrepare} />
         ) : wanted === 'requests' ? (
-          <RequestsTab canPrepare={canPrepare} canDecide={canDecide} />
+          <RequestsTab
+            canPrepare={canPrepare}
+            canDecide={canDecide}
+            canReopen={canReopen}
+            arriving={write === 'opening' ? 'opening' : null}
+          />
         ) : (
           <WaitingTab
             canManage={hasPermission(user, 'ledger.accounts.manage')}

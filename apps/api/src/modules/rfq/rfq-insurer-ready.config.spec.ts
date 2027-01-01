@@ -1,3 +1,4 @@
+import { officeMoments } from '../../common/period.util';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -133,7 +134,13 @@ describe('owner decision 167/11 — the three readers that must not count a read
     // ⚠️ THE FRAGILE ONE. This holds because SQL says a NULL satisfies neither bound — not because
     // anybody wrote a clause about unsent rows. Replace the window with `{ not: null }` or widen
     // it to the whole book and an unsent row starts counting as a zero-day response.
-    expect(body).toMatch(/sentAt:\s*\{\s*gte:\s*from,\s*lt:\s*to\s*\}/);
+    expect(body).toMatch(/sentAt:\s*officeMoments\(from,\s*to\)/);
+    // Both bounds, whatever the office's own hours do to them.
+    expect(
+      Object.keys(
+        officeMoments(new Date('2026-12-01'), new Date('2027-01-01')),
+      ).sort(),
+    ).toEqual(['gte', 'lt']);
     expect(body).toContain('respondedAt: { not: null }');
 
     /*
@@ -179,7 +186,7 @@ describe('owner decision 167/11 — the three readers that must not count a read
     expect(where).not.toContain('sentAt: { not: null }');
     // Non-vacuity for the slice itself: the window has to be IN the region counted, or the three
     // absences above are absences from an empty string.
-    expect(where).toMatch(/sentAt:\s*\{\s*gte:/);
+    expect(where).toMatch(/sentAt:\s*officeMoments\(/);
   });
 
   it('⛔ and ART. 15/d still counts the SHORTLIST, which is right and is not an oversight', () => {

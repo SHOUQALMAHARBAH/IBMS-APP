@@ -234,6 +234,8 @@ describe('gross, never net', () => {
   it('what is owed to the insurer is what is left of its whole share', () => {
     const obligation = {
       invoiceId: 'i',
+      instalmentId: 'n',
+      series: 'GENERAL' as const,
       insurerId: 'a',
       insurerName: 'A',
       insurerNameAr: null,

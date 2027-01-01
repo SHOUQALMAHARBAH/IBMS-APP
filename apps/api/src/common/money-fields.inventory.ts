@@ -266,6 +266,8 @@ export const NON_MONEY_DECIMAL_FIELDS: readonly string[] = [
   // written reason was written against (the largest insurer's share and that threshold, as
   // they stood). Shares of premium, never an amount.
   'OfficeRegulatorySetting.insurerConcentrationSharePercent',
+  // Owner decision 252/11 — the life part of an expense shared by the two types of insurance.
+  'JournalRequest.lifePercent',
   'InsurerConcentrationReason.topSharePercentAtWriting',
   'InsurerConcentrationReason.thresholdPercentAtWriting',
   'UltimateBeneficialOwner.ownershipPercent',

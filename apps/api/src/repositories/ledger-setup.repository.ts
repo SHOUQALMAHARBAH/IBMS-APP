@@ -6,7 +6,6 @@ import type {
   LedgerAccount,
   LedgerAccountKind,
   LedgerEventKind,
-  LedgerPeriodEvent,
   LedgerYear,
   PostingRule,
   RequiredCapital,
@@ -19,6 +18,9 @@ export type AccountRow = LedgerAccount & {
   inUse: boolean;
   namedByARule: boolean;
 };
+export type PeriodEventRow = Prisma.LedgerPeriodEventGetPayload<{
+  include: { request: { select: { requestedByUserId: true } } };
+}>;
 export type RuleRow = Prisma.PostingRuleGetPayload<{
   include: { debitAccount: true; creditAccount: true };
 }>;
@@ -168,8 +170,11 @@ export class LedgerSetupRepository {
     await this.prisma.client.ledgerYear.delete({ where: { id } });
   }
 
-  periodEvents(tx: MoneyTx = this.prisma.client): Promise<LedgerPeriodEvent[]> {
-    return tx.ledgerPeriodEvent.findMany({ orderBy: { number: 'desc' } });
+  periodEvents(): Promise<PeriodEventRow[]> {
+    return this.prisma.client.ledgerPeriodEvent.findMany({
+      orderBy: { number: 'desc' },
+      include: { request: { select: { requestedByUserId: true } } },
+    });
   }
 
   async closedThrough(tx: MoneyTx = this.prisma.client): Promise<Date | null> {

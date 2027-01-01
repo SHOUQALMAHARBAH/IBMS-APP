@@ -197,6 +197,92 @@ export const CLOSING_1 = {
     c1cpPaidByOffice: 'حمله المكتب في {التاريخ} ودفعه للشركة من ماله',
     c1cpInvoiceLine: 'دفع المكتب منه للشركة: {المبلغ}',
     c1cpMovement: 'قسط كان المكتب قد سدّده للشركة، نُقل إلى مال المكتب',
+    c1DrOneTypeOrShared:
+      'اختر نوع التأمين، أو اختر «مشترك بين النوعين» واكتب نسبة التأمين على الحياة.',
+    c1DrShareNothing:
+      'بهذه النسبة لا يبقى لأحد النوعين شيء. اكتب القيد لنوع واحد، أو غيّر النسبة.',
+    c1DrOpeningChart:
+      'دليل الحسابات فارغ. اكتب حسابات المكتب أولاً، ثم نزّل النموذج.',
+    c1DrOpeningEmpty:
+      'لا مبلغ في هذا الملف. اكتب رصيد كل حساب في عمود «مدين» أو «دائن».',
+    c1DrOpeningAsked:
+      'أرصدة البداية لهذا النوع تنتظر الموافقة. إذا كان فيها خطأ فارفضها أولاً.',
+    c1DrOpeningStands:
+      'أرصدة البداية لهذا النوع في الدفتر. لإدخالها من جديد اطلب عكس قيدها أولاً.',
+    c1DrReopenAsked: 'طُلب فتح الشهر من قبل، وينتظر الموافقة.',
+    c1DrAnswerCode:
+      'الردّ على هذا الطلب ليس من صلاحياتك: فتح الشهر له صلاحيته، والموافقة على القيود لها صلاحيتها.',
+    c1LedShared: 'مشترك بين النوعين',
+    c1LedPercent: 'نسبة التأمين على الحياة %',
+    c1LedPercentHint:
+      'أكثر من صفر وأقل من 100، مثل 40 أو 33.5. والباقي للتأمينات العامة.',
+    c1LedSplit: 'التأمينات العامة {العامة} · التأمين على الحياة {الحياة}',
+    c1LedSharedBy: 'مشترك: {النسبة} للتأمين على الحياة',
+    c1LedTwoEntries:
+      'يصير قيدين عند الموافقة: التأمينات العامة {العامة} · التأمين على الحياة {الحياة}',
+    c1LedOpening: 'أرصدة البداية',
+    c1LedOpeningButton: 'أدخل أرصدة البداية من إكسل',
+    c1LedOpeningIntro:
+      'أرصدة حسابات المكتب يوم بدأ العمل على النظام. نزّل النموذج وفيه حسابات مكتبك، واكتب رصيد كل حساب في عمود «مدين» أو «دائن»، ثم ارفعه. يدخل الملف كله أو لا يدخل منه شيء.',
+    c1LedOpeningOnce:
+      'تدخل مرة واحدة لكل نوع تأمين. وإذا ظهر فيها خطأ بعد الموافقة عُكس قيدها وأُدخلت من جديد.',
+    c1LedOpeningDebts:
+      'لا تكتب هنا قسطاً قديماً سجّلته في صفحة الفواتير كرصيد سابق: ذاك يُقيَّد وحده.',
+    c1LedOpeningTemplate: 'نموذج أرصدة البداية',
+    c1LedOpeningDay: 'تاريخ الأرصدة',
+    c1LedOpeningDayHint: 'آخر يوم قبل أن يبدأ المكتب عمله على النظام.',
+    c1LedOpeningWhat: 'وصف القيد',
+    c1LedOpeningText: 'أرصدة البداية يوم بدأ العمل على النظام',
+    c1LedOpeningSend: 'أرسل الأرصدة للموافقة',
+    c1LedOpeningSent: 'أُرسلت الأرصدة وتنتظر الموافقة.',
+    c1LedOpeningAfterChart: 'بعد أن تكتب الحسابات أدخل أرصدتها',
+    c1LedImpCodeMissing: 'لا رقم للحساب.',
+    c1LedImpCodeUnknown: 'هذا الرقم ليس في دليل حسابات المكتب.',
+    c1LedImpCodeTwice: 'هذا الحساب مكتوب في سطر قبله.',
+    c1LedImpRetired: 'هذا الحساب موقوف.',
+    c1LedImpGathers:
+      'هذا الحساب يجمع حسابات تحته. اكتب الرصيد على الحسابات التي تحته.',
+    c1LedImpBoth: 'في السطر مبلغ مدين ومبلغ دائن. اترك واحداً منهما.',
+    c1LedImpAmount: 'المبلغ ليس رقماً موجباً بثلاث منازل عشرية على الأكثر.',
+    c1LedRequestOpening: 'أرصدة البداية',
+    c1LedRequestReopen: 'طلب فتح شهر {الشهر}',
+    c1LedReopenSent: 'أُرسل الطلب. يُفتح الشهر بعد أن يوافق شخص آخر.',
+    c1LedReopenWaits: 'طلب {الاسم} فتح شهر {الشهر}، وينتظر موافقة شخص آخر.',
+    c1LedReopenSee: 'الطلبات التي تنتظر',
+    c1LedReopenApprove: 'وافق على فتح الشهر',
+    c1LedReopenRefuse: 'ارفض فتح الشهر',
+    c1LedReopenApproveNote:
+      'يُفتح الشهر فور موافقتك، ويمكن أن تدخله قيود من جديد. وإذا أُقفلت معه سنته المالية أُلغي قيد إقفالها بقيد عكسي.',
+    c1LedReopenRefuseNote: 'يبقى الشهر مقفلاً، ويظهر السبب لمن طلب.',
+    c1LedReopenRefusedDone: 'رُفض الطلب، وبقي الشهر مقفلاً.',
+    c1LedWasReopened:
+      'فُتح شهر {الشهر}: طلبه {الطالب} ووافق عليه {الاسم}، {الوقت}',
+    c1LedReopenSecond: 'أنت من طلب فتح هذا الشهر. يوافق عليه شخص آخر.',
+    c1DifOnList: 'الفرق بين هذه القائمة وكشف الشركة',
+    c1DifOnStatement: 'الفرق بين هذا الكشف وقائمة «حسابات شركات التأمين»',
+    c1DifWhat:
+      'كشف الشركة يعدّ كل ما دفعه العملاء ولم يُورَّد بعد، ولو كانت الدفعة ناقصة. القائمة تعدّ الدفعة بعد أن تكتمل، لأنها تُورَّد كاملة.',
+    c1DifNone: 'لا فرق بينهما الآن.',
+    c1DifInStatement: 'في كشف الشركة',
+    c1DifInList: 'في القائمة',
+    c1DifBetween: 'الفرق',
+    c1DifPartPaid: 'دفع العميل جزءاً من الدفعة، وتدخل القائمة حين تكتمل:',
+    c1DifOpening:
+      'رصيد من قبل النظام، والقائمة تعرضه وحده تحت «أرصدة البداية»:',
+    c1DifForOffice:
+      'خصمته الشركة من العمولة ثم دفعه العميل، فهو للمكتب وينتظر نقله من حساب الأمانة:',
+    c1DifInsurerMoney: 'مال للشركة في حساب الأمانة لا تخصّه فاتورة:',
+    c1DifOther: 'مبلغ يعدّه واحد منهما فقط لسبب آخر. راجع هذه الفاتورة:',
+    c1DifOpenTransfers: 'افتح التوريد',
+    c1DifOpenPapers: 'افتح السندات',
+    c1DifOpenList: 'افتح قائمة حسابات شركات التأمين',
+    c1DifShowAll: 'اعرض الكل ({العدد})',
+    c1DifLoadError: 'تعذّر تحميل الفرق بين الرقمين — حاول مرة أخرى.',
+    c1ReasonNoNames: 'لا تكتب اسم عميل هنا.',
+    c1ShWhole: 'العمولة كاملةً قبل الضريبة',
+    c1ShPartner: 'حصة الشريك',
+    c1ShOffice: 'صافي المكتب',
+    c1ShOfIt: 'منها حصة الشريك {الشريك}، وصافي المكتب {المكتب}',
   },
   EN: {
     c1InvoiceUnnamed:
@@ -404,5 +490,107 @@ export const CLOSING_1 = {
     c1cpInvoiceLine: 'Paid to the insurer by the office: {المبلغ}',
     c1cpMovement:
       'Premium the office had settled with the insurer, moved to the office’s money',
+    c1DrOneTypeOrShared:
+      'Choose the type of insurance, or “shared by both” and life insurance’s percentage.',
+    c1DrShareNothing:
+      'With this percentage nothing is left for one of the two types. Write the entry for one type, or change it.',
+    c1DrOpeningChart:
+      'The chart of accounts is empty. Write the office’s accounts first, then download the template.',
+    c1DrOpeningEmpty:
+      'There is no amount in this file. Write each balance under debit or credit.',
+    c1DrOpeningAsked:
+      'The opening balances of this type wait for approval. If they are wrong, have them refused first.',
+    c1DrOpeningStands:
+      'The opening balances of this type are in the ledger. To enter them again, ask for their entry to be reversed first.',
+    c1DrReopenAsked:
+      'Reopening the month was asked for already and waits for approval.',
+    c1DrAnswerCode:
+      'Answering this request is not among your permissions: reopening a month has its own, and approving entries has its own.',
+    c1LedShared: 'Shared by both types',
+    c1LedPercent: 'Life insurance’s share %',
+    c1LedPercentHint:
+      'Above 0 and below 100, such as 40 or 33.5. The rest is general insurance’s.',
+    c1LedSplit: 'General {العامة} · Life {الحياة}',
+    c1LedSharedBy: 'Shared: {النسبة} for life insurance',
+    c1LedTwoEntries:
+      'It becomes two entries when approved: general {العامة} · life {الحياة}',
+    c1LedOpening: 'Opening balances',
+    c1LedOpeningButton: 'Enter the opening balances from Excel',
+    c1LedOpeningIntro:
+      'The balances of the office’s accounts on the day it began working on the system. Download the template, which holds your own accounts, write each balance under debit or credit, and upload it. The whole file enters, or none of it.',
+    c1LedOpeningOnce:
+      'They enter once for each type of insurance. If a mistake shows after the approval, their entry is reversed and they are entered again.',
+    c1LedOpeningDebts:
+      'Do not write here an old premium you recorded on the invoices page as an earlier balance: that one is posted by itself.',
+    c1LedOpeningTemplate: 'Opening balances template',
+    c1LedOpeningDay: 'Date of the balances',
+    c1LedOpeningDayHint:
+      'The last day before the office began working on the system.',
+    c1LedOpeningWhat: 'Description',
+    c1LedOpeningText: 'Opening balances on the day work on the system began',
+    c1LedOpeningSend: 'Send the balances for approval',
+    c1LedOpeningSent: 'The balances were sent and wait for approval.',
+    c1LedOpeningAfterChart:
+      'Once the accounts are written, enter their balances',
+    c1LedImpCodeMissing: 'It has no account number.',
+    c1LedImpCodeUnknown:
+      'This number is not in the office’s chart of accounts.',
+    c1LedImpCodeTwice: 'This account is on an earlier line.',
+    c1LedImpRetired: 'This account is retired.',
+    c1LedImpGathers:
+      'This account gathers others. Write the balance on the accounts under it.',
+    c1LedImpBoth: 'It has both a debit and a credit amount. Leave one of them.',
+    c1LedImpAmount:
+      'The amount is not a positive number with at most three decimals.',
+    c1LedRequestOpening: 'Opening balances',
+    c1LedRequestReopen: 'A request to reopen {الشهر}',
+    c1LedReopenSent:
+      'The request was sent. The month opens once another person approves.',
+    c1LedReopenWaits:
+      '{الاسم} asked to reopen {الشهر}, and it waits for another person.',
+    c1LedReopenSee: 'The requests that wait',
+    c1LedReopenApprove: 'Approve reopening',
+    c1LedReopenRefuse: 'Refuse reopening',
+    c1LedReopenApproveNote:
+      'The month opens as soon as you approve, and entries can be dated in it again. If its financial year closed with it, the closing entry is undone by a reversal.',
+    c1LedReopenRefuseNote:
+      'The month stays closed, and whoever asked sees the reason.',
+    c1LedReopenRefusedDone:
+      'The request was refused, and the month stays closed.',
+    c1LedWasReopened:
+      '{الشهر} was reopened: {الطالب} asked and {الاسم} approved, {الوقت}',
+    c1LedReopenSecond:
+      'You asked for this month to be reopened. Another person approves it.',
+    c1DifOnList: 'How this list differs from the insurer’s statement',
+    c1DifOnStatement:
+      'How this statement differs from the insurer accounts list',
+    c1DifWhat:
+      'The statement counts everything customers paid that is not remitted yet, part-paid instalments included. The list counts an instalment once it is whole, because it is remitted whole.',
+    c1DifNone: 'They do not differ now.',
+    c1DifInStatement: 'In the statement',
+    c1DifInList: 'In the list',
+    c1DifBetween: 'Difference',
+    c1DifPartPaid:
+      'The customer paid part of the instalment; the list takes it when it is whole:',
+    c1DifOpening:
+      'Owed from before the system; the list shows it apart, under opening balances:',
+    c1DifForOffice:
+      'The insurer took it off the commission and the customer paid afterwards: it is the office’s own, waiting to leave the trust account:',
+    c1DifInsurerMoney:
+      'The insurer’s money in the trust account that no invoice explains:',
+    c1DifOther:
+      'Counted by one of the two only, for another reason. Check this invoice:',
+    c1DifOpenTransfers: 'Open remittances',
+    c1DifOpenPapers: 'Open the vouchers',
+    c1DifOpenList: 'Open the insurer accounts list',
+    c1DifShowAll: 'Show all ({العدد})',
+    c1DifLoadError:
+      'The difference between the two figures could not be loaded — try again.',
+    c1ReasonNoNames: 'Do not write a customer’s name here.',
+    c1ShWhole: 'The whole commission, before tax',
+    c1ShPartner: 'The partner’s share',
+    c1ShOffice: 'The office’s net',
+    c1ShOfIt:
+      'Of it the partner’s share {الشريك}, and the office’s net {المكتب}',
   },
 } as const;

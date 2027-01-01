@@ -245,6 +245,17 @@ function TheStatement({
                             الضريبة: money(row.owedTax),
                           })}
                         </p>
+                        {Number(row.partnerShare) !== 0 ? (
+                          <p
+                            style={cfQuietStyle}
+                            data-partner-share={row.partnerShare}
+                          >
+                            {t('c1ShOfIt', {
+                              الشريك: money(row.partnerShare),
+                              المكتب: money(row.officeNet),
+                            })}
+                          </p>
+                        ) : null}
                         {Number(row.corrected) !== 0 ? (
                           <p
                             style={cfQuietStyle}

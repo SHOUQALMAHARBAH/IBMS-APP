@@ -6,6 +6,7 @@ import type {
   JournalRequest,
   LedgerEventKind,
 } from '@ibms/db';
+import { splitShared, type SidedLine } from '../modules/ledger/shared-expense';
 import { PrismaService } from '../prisma/prisma.service';
 import { LedgerPostingRepository } from './ledger-posting.repository';
 import type { MoneyTx } from './money-paper';
@@ -16,7 +17,7 @@ export const ENTRY_INCLUDE = {
   lines: { include: { account: true }, orderBy: { position: 'asc' } },
   reversesEntry: { select: NUMBER },
   reversedBy: { select: NUMBER },
-  request: { select: { id: true, description: true } },
+  request: { select: { id: true, kind: true, description: true } },
   ledgerYear: { select: { endsOn: true } },
 } satisfies Prisma.JournalEntryInclude;
 export type EntryRow = Prisma.JournalEntryGetPayload<{
@@ -26,7 +27,10 @@ export type EntryRow = Prisma.JournalEntryGetPayload<{
 export const REQUEST_INCLUDE = {
   lines: { include: { account: true }, orderBy: { position: 'asc' } },
   reversesEntry: { include: ENTRY_INCLUDE },
-  entries: { select: { ...NUMBER, kind: true }, orderBy: { number: 'asc' } },
+  entries: {
+    select: { ...NUMBER, kind: true },
+    orderBy: [{ series: 'asc' }, { number: 'asc' }],
+  },
   combinedDutyAct: true,
 } satisfies Prisma.JournalRequestInclude;
 export type RequestRow = Prisma.JournalRequestGetPayload<{
@@ -135,8 +139,11 @@ export class JournalRepository {
     });
   }
 
-  askManual(input: {
-    series: InvoiceSeries;
+  /** An entry a person writes, of one type or shared between the two; or the balances the office begins with. */
+  askWritten(input: {
+    kind: 'MANUAL' | 'OPENING';
+    series: InvoiceSeries | null;
+    lifePercent: string | null;
     entryDate: Date;
     description: string;
     requestedByUserId: string;
@@ -145,7 +152,7 @@ export class JournalRepository {
     const { lines, ...request } = input;
     return this.prisma.client.$transaction(async (tx) => {
       const row = await tx.journalRequest.create({
-        data: { ...request, kind: 'MANUAL' },
+        data: request,
       });
       await tx.journalRequestLine.createMany({
         data: lines.map((l, i) => ({
@@ -155,6 +162,39 @@ export class JournalRepository {
         })),
       });
       return row;
+    });
+  }
+
+  /** The opening balances of one type of insurance that stand: waiting for an answer, or in the ledger. */
+  openingThatStands(series: InvoiceSeries): Promise<RequestRow | null> {
+    return this.prisma.client.journalRequest.findFirst({
+      where: {
+        kind: 'OPENING',
+        series,
+        OR: [
+          { decision: null },
+          { entries: { some: { kind: 'MANUAL', reversedBy: null } } },
+        ],
+      },
+      include: REQUEST_INCLUDE,
+    });
+  }
+
+  /** The reopening of a month that waits for its second person. */
+  reopeningThatWaits(): Promise<RequestRow | null> {
+    return this.prisma.client.journalRequest.findFirst({
+      where: { kind: 'REOPEN', decision: null },
+      include: REQUEST_INCLUDE,
+    });
+  }
+
+  askReopening(input: {
+    entryDate: Date;
+    description: string;
+    requestedByUserId: string;
+  }): Promise<JournalRequest> {
+    return this.prisma.client.journalRequest.create({
+      data: { ...input, kind: 'REOPEN' },
     });
   }
 
@@ -226,15 +266,17 @@ export class JournalRepository {
         if (asked.reversesEntry) {
           await this.reverse(tx, asked.reversesEntry, asked, input);
         } else {
-          await this.write(tx, {
-            series: asked.series,
-            kind: 'MANUAL',
-            entryDate: asked.entryDate,
-            occurredOn: asked.entryDate,
-            requestId: asked.id,
-            recordedByUserId: input.decidedByUserId,
-            lines: asked.lines,
-          });
+          for (const [series, lines] of byType(asked)) {
+            await this.write(tx, {
+              series,
+              kind: 'MANUAL',
+              entryDate: asked.entryDate,
+              occurredOn: asked.entryDate,
+              requestId: asked.id,
+              recordedByUserId: input.decidedByUserId,
+              lines,
+            });
+          }
         }
         return { outcome: 'decided' as const };
       },
@@ -398,4 +440,16 @@ export class JournalRepository {
       .sort();
     return now.join() === was.join() ? 'would_repeat' : null;
   }
+}
+
+/** One entry; or life's and general's own, where the expense is shared. */
+function byType(
+  asked: RequestRow,
+): (readonly [InvoiceSeries, readonly SidedLine[]])[] {
+  if (asked.series !== null) return [[asked.series, asked.lines]];
+  const shared = splitShared(asked.lines, asked.lifePercent!)!;
+  return [
+    ['GENERAL', shared.GENERAL],
+    ['LIFE', shared.LIFE],
+  ];
 }

@@ -1,7 +1,11 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { InsurerAccountingService } from './insurer-accounting.service';
-import { InsurerPayablesQueryDto } from './dto/insurer-payables-query.dto';
+import { InsurerDifferenceService } from './insurer-difference.service';
+import {
+  InsurerDifferencesQueryDto,
+  InsurerPayablesQueryDto,
+} from './dto/insurer-payables-query.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.decorator';
 
@@ -25,7 +29,10 @@ import { ReachesBlockedRecords } from '../record-life/reaches-blocked-records.de
 @ReachesBlockedRecords('a figure counts every record it always counted')
 @Controller('insurer-accounting')
 export class InsurerAccountingController {
-  constructor(private readonly insurerAccounting: InsurerAccountingService) {}
+  constructor(
+    private readonly insurerAccounting: InsurerAccountingService,
+    private readonly differenceOf: InsurerDifferenceService,
+  ) {}
 
   @RequirePermissions('insurer-accounting.read')
   @Get('payables')
@@ -34,5 +41,12 @@ export class InsurerAccountingController {
       insurerId: query.insurerId,
       asOf: query.asOf,
     });
+  }
+
+  /** Owner decision 252/14-ب — asked by this list and by the insurer's statement in the ledger. */
+  @RequirePermissions('insurer-accounting.read', 'ledger.read')
+  @Get('differences')
+  differences(@Query() query: InsurerDifferencesQueryDto) {
+    return this.differenceOf.differences(query);
   }
 }

@@ -8,6 +8,7 @@ import {
   CUSTOMER_ON_A_FIGURE,
   customerOnAFigure,
 } from '../common/customer-on-a-figure';
+import { officeMoments } from '../common/period.util';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface PolicyDashboardFilters {
@@ -83,7 +84,7 @@ export class PolicyDashboardRepository {
     return this.prisma.client.policy.count({
       where: {
         issuedPremium: { not: null },
-        createdAt: { gte: from, lt: to },
+        createdAt: officeMoments(from, to),
         ...this.policyFilterWhere(filters),
       },
     });
@@ -114,7 +115,7 @@ export class PolicyDashboardRepository {
       .findMany({
         where: {
           endorsement: {
-            appliedAt: { gte: from, lt: to },
+            appliedAt: officeMoments(from, to),
             policy: this.policyFilterWhere(filters),
           },
         },

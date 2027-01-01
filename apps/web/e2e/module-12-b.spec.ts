@@ -322,7 +322,7 @@ for (const width of WIDTHS) {
         ar('m12bTrNew'),
       );
       await expect(page.locator('[data-training-figure]')).toHaveText(
-        ar('m12bTrFigure', { الساعات: 15, المادة: 'المادة ١٥/ل' }),
+        ar('m12bTrFigure', { الساعات: '15 ساعة', المادة: 'المادة ١٥/ل' }),
       );
       await expect(page.locator('[data-training-counts]')).toHaveText(
         ar('m12bTrSummary', { المطلوب: 0, الناقص: 0, التنبيه: 0 }),

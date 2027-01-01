@@ -1772,7 +1772,7 @@ for (const width of WIDTHS) {
       );
       // Forty-five days are asked for and it came nineteen before the end: twenty-six late.
       await expect(late.locator('[data-renewal-fault-line]')).toHaveText(
-        ar('m18wViolLate', { الأيام: '26' }),
+        ar('m18wViolLate', { الأيام: '26 يوماً' }),
       );
       const never = offered.locator('[data-renewal-fault="pol-2"]');
       await expect(never.locator('[data-renewal-fault-line]')).toHaveText(

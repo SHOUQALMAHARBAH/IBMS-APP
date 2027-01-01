@@ -754,20 +754,20 @@ MODULE: finance   —   المالية   (39 codes)
           ar: كتابة دليل حسابات المكتب أو استيراده من إكسل، وتحديد الحسابين لكل نوع حركة، وتسجيل السنة المالية وأساس إيراد العمولة فيها.
   [toggle]  ledger.entry.approve
       ledger.entry.approve
-          en: Approve or refuse a manual entry or the reversal of an entry, with a reason for a refusal.
-          ar: الموافقة على قيد يدوي أو على عكس قيد، أو رفضه مع السبب.
+          en: Approve or refuse a manual entry, the balances the office begins with or the reversal of an entry, with a reason for a refusal.
+          ar: الموافقة على قيد يدوي أو على أرصدة البداية أو على عكس قيد، أو رفضها مع السبب.
   [toggle]  ledger.entry.prepare
       ledger.entry.prepare
-          en: Ask for a manual entry, such as rent or salaries, or for an entry to be reversed, with the reason. Nothing is posted until another person approves.
-          ar: طلب قيد يدوي، مثل الإيجار والرواتب، أو طلب عكس قيد مع سببه. لا يُقيَّد شيء حتى يوافق شخص آخر.
+          en: Ask for a manual entry, such as rent or salaries, for the balances the office begins with from an Excel file, or for an entry to be reversed, with the reason. Nothing is posted until another person approves.
+          ar: طلب قيد يدوي، مثل الإيجار والرواتب، أو أرصدة البداية من ملف إكسل، أو عكس قيد مع سببه. لا يُقيَّد شيء حتى يوافق شخص آخر.
   [toggle]  ledger.period.close
       ledger.period.close
-          en: Close a month once it has ended, close a financial year and move its result to equity, and record the capital required of the office.
-          ar: إقفال الشهر بعد انتهائه، وإقفال السنة المالية ونقل نتيجتها إلى حقوق الملكية، وتسجيل رأس المال المطلوب من المكتب.
+          en: Close a month once it has ended, ask with a reason for the last closed month to be reopened, close a financial year and move its result to equity, and record the capital required of the office.
+          ar: إقفال الشهر بعد انتهائه، وطلب فتح آخر شهر مقفل مع السبب، وإقفال السنة المالية ونقل نتيجتها إلى حقوق الملكية، وتسجيل رأس المال المطلوب من المكتب.
   [toggle]  ledger.period.reopen
       ledger.period.reopen
-          en: Reopen the last closed month with a written reason. If it was the last month of a financial year, the year reopens with it.
-          ar: فتح آخر شهر مقفل من جديد مع كتابة السبب. وإن كان آخر شهور سنة مالية، فُتحت السنة معه.
+          en: Agree or refuse to reopen the last closed month when another person asks for it with a written reason. If it was the last month of a financial year, the year reopens with it.
+          ar: الموافقة على فتح آخر شهر مقفل أو رفضها، حين يطلبه شخص آخر بسبب مكتوب. وإن كان آخر شهور سنة مالية، فُتحت السنة معه.
   [toggle]  ledger.read
       ledger.read
           en: See the double-entry ledger: its entries, the chart of accounts, what waits for an account, the trial balance, the income statement, the balance sheet and the statement of each insurer, and download them.

@@ -98,6 +98,7 @@ export default function FinancialReportPage() {
   }, [user, asOf, load, t]);
 
   if (isLoading || !user) return null;
+  const shared = Number(data?.commission.partnerShare ?? 0) !== 0;
 
   return (
     <main style={pageStackStyle}>
@@ -231,6 +232,18 @@ export default function FinancialReportPage() {
                 label={t('frOutstandingStillToCollect')}
                 value={data.commission.outstanding}
               />
+              {shared ? (
+                <>
+                  <Figure
+                    label={t('c1ShPartner')}
+                    value={data.commission.partnerShare}
+                  />
+                  <Figure
+                    label={t('c1ShOffice')}
+                    value={data.commission.officeNet}
+                  />
+                </>
+              ) : null}
               {data.commission.byInsurer.length > 0 ? (
                 <div style={frScrollerStyle}>
                   <Table>
@@ -241,6 +254,12 @@ export default function FinancialReportPage() {
                         <Th>{t('frPaid')}</Th>
                         <Th>{t('frOutstanding')}</Th>
                         <Th>{t('frReversed')}</Th>
+                        {shared ? (
+                          <>
+                            <Th>{t('c1ShPartner')}</Th>
+                            <Th>{t('c1ShOffice')}</Th>
+                          </>
+                        ) : null}
                       </tr>
                     </thead>
                     <tbody>
@@ -264,6 +283,12 @@ export default function FinancialReportPage() {
                           <Td>{formatMoney(r.paid, language)}</Td>
                           <Td>{formatMoney(r.outstanding, language)}</Td>
                           <Td>{formatMoney(r.reversed, language)}</Td>
+                          {shared ? (
+                            <>
+                              <Td>{formatMoney(r.partnerShare, language)}</Td>
+                              <Td>{formatMoney(r.officeNet, language)}</Td>
+                            </>
+                          ) : null}
                         </Tr>
                       ))}
                     </tbody>

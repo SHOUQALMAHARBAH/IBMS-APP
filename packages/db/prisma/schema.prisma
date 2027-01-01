@@ -15473,6 +15473,10 @@ enum JournalEntryKind {
 enum JournalRequestKind {
   MANUAL
   REVERSAL
+  /// The balances the office begins with, out of Excel: once for each type of insurance unless reversed (252/9).
+  OPENING
+  /// The last closed month opens again (252/14-أ).
+  REOPEN
 }
 
 enum LedgerPeriodAction {
@@ -15610,6 +15614,9 @@ model LedgerPeriodEvent {
   reason         String?
   actedByUserId  String
   actedAt        DateTime           @default(now())
+  /// The approved request a month was reopened by (252/14-أ). None before that decision, and none on a closing.
+  requestId      String?            @unique
+  request        JournalRequest?    @relation(fields: [requestId], references: [id], onDelete: Restrict)
 
   @@unique([organizationId, number])
 }
@@ -15620,7 +15627,10 @@ model JournalRequest {
   organizationId    String               @default(dbgenerated())
   organization      Organization         @relation(fields: [organizationId], references: [id])
   kind              JournalRequestKind
-  series            InvoiceSeries
+  /// Null where the entry is shared between the two types, and where a month is reopened.
+  series            InvoiceSeries?
+  /// How much of a shared expense is life insurance's, out of a hundred; the rest is general's (252/11).
+  lifePercent       Decimal?             @db.Decimal(5, 2)
   entryDate         DateTime             @db.Date
   reversesEntryId   String?
   reversesEntry     JournalEntry?        @relation("JournalRequestReverses", fields: [reversesEntryId], references: [id], onDelete: Restrict)
@@ -15635,6 +15645,7 @@ model JournalRequest {
   combinedDutyAct   CombinedDutyAct?     @relation("JournalRequestCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
   lines             JournalRequestLine[]
   entries           JournalEntry[]       @relation("JournalEntryRequest")
+  reopened          LedgerPeriodEvent?
 
   @@index([organizationId, requestedAt(sort: Desc)])
   @@index([reversesEntryId])

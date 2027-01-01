@@ -313,6 +313,7 @@ function DecideForm({
         <>
           <NoteField
             label={t('m8Reason')}
+            hint={t('c1ReasonNoNames')}
             name="decisionReason"
             required={refused}
             minLength={refused ? 10 : undefined}

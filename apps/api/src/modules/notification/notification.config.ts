@@ -1,3 +1,4 @@
+import type { LegalValueKind } from '@ibms/db';
 import type { AuthenticatedUser } from '../auth/auth.types';
 
 /**
@@ -83,6 +84,8 @@ export interface NotificationItem {
   legalValueChanges?: readonly {
     code: string;
     nameAr: string;
+    /** What it is counted in: a screen says «4 أشهر», never «4». */
+    kind: LegalValueKind;
     /** The figure now in force, as a string. A JOD amount may never be a JS number. */
     value: string | null;
     /** What it replaced, or `null` for a figure that is new rather than changed. */

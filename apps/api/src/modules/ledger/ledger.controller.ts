@@ -26,6 +26,7 @@ import {
   AccountLedgerFileQueryDto,
   AccountLedgerQueryDto,
   AskEntryDto,
+  AskOpeningDto,
   AskReversalDto,
   CloseMonthDto,
   CloseYearDto,
@@ -225,7 +226,11 @@ export class LedgerController {
     return this.journal.askReversal(id, dto, user);
   }
 
-  @RequirePermissions('ledger.entry.prepare', 'ledger.entry.approve')
+  @RequirePermissions(
+    'ledger.entry.prepare',
+    'ledger.entry.approve',
+    'ledger.period.reopen',
+  )
   @Get('requests')
   requests(@Query() query: RequestsQueryDto) {
     return this.journal.requests(query);
@@ -237,8 +242,33 @@ export class LedgerController {
     return this.journal.ask(dto, user);
   }
 
+  /** The balances the office begins with: its own accounts in a file, with two empty columns. */
+  @RequirePermissions('ledger.entry.prepare')
+  @Get('opening/template')
+  async openingTemplate(@Res({ passthrough: true }) response: Response) {
+    return generated(await this.journal.openingTemplate(), response);
+  }
+
   @HttpCode(200)
-  @RequirePermissions('ledger.entry.approve')
+  @RequirePermissions('ledger.entry.prepare')
+  @Post('opening')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 2 * 1024 * 1024, files: 1 },
+    }),
+  )
+  askOpening(
+    @Body() dto: AskOpeningDto,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.journal.askOpening(dto, file, user);
+  }
+
+  /** ⚠️ Each kind asks its own code: a month is reopened by who holds that, an entry by who approves entries. */
+  @HttpCode(200)
+  @RequirePermissions('ledger.entry.approve', 'ledger.period.reopen')
   @Post('requests/:id/decision')
   decide(
     @Param('id', ParseUUIDPipe) id: string,
@@ -271,11 +301,12 @@ export class LedgerController {
     return this.periods.closeMonth(dto, user);
   }
 
+  /** One person asks with a reason; a second one answers it among the requests (owner decision 252/14-أ). */
   @HttpCode(200)
-  @RequirePermissions('ledger.period.reopen')
+  @RequirePermissions('ledger.period.close', 'ledger.period.reopen')
   @Post('periods/reopen')
   reopen(@Body() dto: ReopenDto, @CurrentUser() user: AuthenticatedUser) {
-    return this.periods.reopen(dto, user);
+    return this.periods.askReopening(dto, user);
   }
 
   @RequirePermissions('ledger.accounts.manage')

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
+import { readZip } from '../src/modules/insurer/word-form/zip-reader';
 import { rawPrisma } from './tenant-prisma';
 import {
   type Actor,
@@ -33,6 +34,7 @@ let reader: Actor;
 let payer: Actor;
 let otherPayer: Actor;
 let ledger: Actor;
+let reports: Actor;
 
 const WHY = 'سبب مكتوب يكفي للاختبار';
 
@@ -135,6 +137,7 @@ beforeAll(async () => {
   reader = await person(o, 'READER', ['partner-share.read']);
   payer = await person(o, 'PAYER', PAYS);
   otherPayer = await person(other, 'PAYER', PAYS);
+  reports = await person(o, 'REPORTS', ['financial-report.view']);
   ledger = await person(o, 'LEDGER', [
     'ledger.read',
     'ledger.accounts.manage',
@@ -405,8 +408,161 @@ describe('this office’s commission on one policy is split by the signed percen
       const text = JSON.stringify(await o.read(path, books));
       expect(text).not.toContain(name);
       expect(text).not.toContain(s.partnerId);
-      expect(text).not.toContain('40.000');
+      // Owner decision 252/15: the office's own screen of the statement says how much of it is his, and no more.
+      if (!path.includes('/statement/')) expect(text).not.toContain('40.000');
     }
+  });
+});
+
+describe('the partner’s share and the office’s net beside the whole commission (owner decision 252/15)', () => {
+  interface Shared {
+    net: string;
+    due: string;
+    left: string;
+    partnerShare: string;
+    officeNet: string;
+  }
+  const commissionOf = (insurerId: string) =>
+    o.read<{
+      totals: Shared;
+      items: {
+        kind: string;
+        owedNet: string;
+        partnerShare: string;
+        officeNet: string;
+      }[];
+    }>(`/commission/statement/${insurerId}?series=GENERAL`, books);
+  const cardOf = async (insurerId: string) =>
+    (
+      await o.read<{ items: { insurer: { id: string }; totals: Shared }[] }>(
+        '/commission/statement?series=GENERAL',
+        books,
+      )
+    ).items.find((i) => i.insurer.id === insurerId)!.totals;
+  interface Rollup {
+    netEarned: string;
+    partnerShare: string;
+    officeNet: string;
+  }
+  const reportOf = async (insurerId: string) => {
+    const { commission } = await o.read<{
+      commission: Rollup & { byInsurer: (Rollup & { insurerId: string })[] };
+    }>('/financial-report/summary', reports);
+    return commission.byInsurer.find((i) => i.insurerId === insurerId)!;
+  };
+
+  it('before any of it came, after a part of it and after all: the two always come to the whole', async () => {
+    const s = await shared();
+    const whole = {
+      net: '100.000',
+      due: '116.000',
+      partnerShare: '40.000',
+      officeNet: '60.000',
+    };
+    const row = {
+      owedNet: '100.000',
+      partnerShare: '40.000',
+      officeNet: '60.000',
+    };
+    const read = async () => {
+      const statement = await commissionOf(s.insurerId);
+      expect(statement.totals).toMatchObject(whole);
+      expect(statement.items).toMatchObject([row]);
+      expect(await cardOf(s.insurerId)).toMatchObject(whole);
+      expect(await reportOf(s.insurerId)).toMatchObject({
+        netEarned: '100.000',
+        partnerShare: '40.000',
+        officeNet: '60.000',
+      });
+    };
+    await read();
+    const made = await settle(s.insurerId);
+    await came(made.id, '33.333');
+    await read();
+    await came(made.id, '82.667');
+    await read();
+  });
+
+  it('what is taken back is taken back of both, and an endorsement’s line has its own', async () => {
+    const s = await shared();
+    await came((await settle(s.insurerId)).id, '116.000');
+    await o.refund({ amount: '250.000', policyId: s.policyId });
+    await bring(s.policyId);
+    await statementOf(s.partnerId);
+    expect((await commissionOf(s.insurerId)).totals).toMatchObject({
+      net: '75.000',
+      partnerShare: '30.000',
+      officeNet: '45.000',
+    });
+    expect(await reportOf(s.insurerId)).toMatchObject({
+      netEarned: '75.000',
+      partnerShare: '30.000',
+      officeNet: '45.000',
+    });
+  });
+
+  it('what came keeps its own agreement, and what is left falls under the later one', async () => {
+    const s = await sold(await insurer(), {
+      issuedOn: jordanDay(-30),
+      parts: halves(),
+    });
+    const a = await agreement(s, { signedOn: jordanDay(-40) });
+    await tie(a.id, s.policyId);
+    const made = await settle(s.insurerId);
+    await came(made.id, '58.000');
+    await rawPrisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe(
+        'SET LOCAL session_replication_role = replica',
+      );
+      const on = new Date(jordanDay(-2));
+      await tx.commissionReceipt.updateMany({
+        where: { settlementId: made.id },
+        data: { receivedOn: on },
+      });
+      await tx.partnerShareMovement.updateMany({
+        where: { policyId: s.policyId },
+        data: { occurredOn: on },
+      });
+    });
+    const b = await agreement(s, {
+      signedOn: jordanDay(-1),
+      ourSharePercent: '50',
+      otherSharePercent: '50',
+    });
+    await tie(b.id, s.policyId);
+    // 50 that came at 40 per cent, and 50 still to come at 50 per cent.
+    expect((await commissionOf(s.insurerId)).totals).toMatchObject({
+      net: '100.000',
+      partnerShare: '45.000',
+      officeNet: '55.000',
+    });
+  });
+
+  it('a commission nobody shares is the office’s whole, and the insurer’s file says nothing of a share', async () => {
+    const alone = await sold(await insurer());
+    expect((await commissionOf(alone.insurerId)).totals).toMatchObject({
+      net: '100.000',
+      partnerShare: '0.000',
+      officeNet: '100.000',
+    });
+    const s = await shared();
+    const res = await o
+      .get(
+        `/commission/statement/${s.insurerId}/file?series=GENERAL&format=xlsx`,
+        books,
+      )
+      .responseType('blob');
+    const text = [
+      ...readZip(res.body as Buffer, {
+        maxEntries: 100,
+        maxUnpackedBytes: 5_000_000,
+      }).values(),
+    ]
+      .map((part) => part.toString('utf8'))
+      .join('\n');
+    expect(text).toContain('116.000');
+    expect(text).not.toContain('40.000');
+    expect(text).not.toContain('60.000');
   });
 });
 

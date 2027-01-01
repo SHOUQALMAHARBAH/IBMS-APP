@@ -37,12 +37,14 @@ import {
   namedFailures,
 } from '../../../../lib/load-independently';
 import { permissionRefusalAllOf } from '../../../../lib/i18n/permission-refusal';
+import { todayForDateInput } from '../../../../components/ui/Field';
 import { EntitySearch } from '../../../../components/ui/EntitySearch';
 
 const sectionStyle: CSSProperties = { margin: '1.75rem 0' };
-function previousUtcMonthLabel(): string {
-  const now = new Date();
-  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+/** The month before the office's own day: from midnight in Amman, not three hours later. */
+function previousMonthLabel(): string {
+  const [year, month] = todayForDateInput().split('-').map(Number);
+  const d = new Date(Date.UTC(year, month - 2, 1));
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
@@ -82,7 +84,7 @@ export default function InsurerEmployeePerformanceDashboardPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
 
-  const [periodLabel, setPeriodLabel] = useState(previousUtcMonthLabel());
+  const [periodLabel, setPeriodLabel] = useState(previousMonthLabel());
   const [branchId, setBranchId] = useState('');
   const [insurerId, setInsurerId] = useState('');
 
