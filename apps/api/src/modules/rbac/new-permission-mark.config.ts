@@ -508,19 +508,24 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       screen: '/co-brokerage',
       routes: [
         'GET /co-brokerage-agreements',
-        'GET /co-brokerage-agreements/papers/unattached',
         'GET /co-brokerage-agreements/papers/:documentId',
+        'GET /co-brokerage-agreements/papers/unattached',
+        'GET /partner-shares/policies/:policyId',
       ],
     },
     'co-brokerage.manage': {
       screen: '/co-brokerage',
       routes: [
         'GET /co-brokerage-agreements',
-        'GET /co-brokerage-agreements/papers/unattached',
+        'GET /co-brokerage-agreements/:agreementId/policies',
         'GET /co-brokerage-agreements/papers/:documentId',
-        'POST /co-brokerage-agreements/papers',
-        'POST /co-brokerage-agreements',
+        'GET /co-brokerage-agreements/papers/unattached',
+        'GET /partner-shares/policies/:policyId',
         'PATCH /co-brokerage-agreements/:id',
+        'POST /co-brokerage-agreements',
+        'POST /co-brokerage-agreements/:agreementId/policies',
+        'POST /co-brokerage-agreements/:agreementId/policies/:splitId/withdraw',
+        'POST /co-brokerage-agreements/papers',
       ],
     },
     'license.wind-down.read': {

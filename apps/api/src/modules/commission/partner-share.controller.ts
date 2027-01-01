@@ -29,9 +29,6 @@ import {
 } from './dto/partner-share.dto';
 import { PartnerShareService } from './partner-share.service';
 
-const READ = 'partner-share.read';
-const PAY = 'partner-share.pay';
-
 /** MODULE 13 part 2 — what this office owes the brokers it shares a commission with. */
 @ApiTags('partner-shares')
 @Controller('partner-shares')
@@ -41,7 +38,7 @@ export class PartnerShareController {
     private readonly splits: CommissionSplitService,
   ) {}
 
-  @RequirePermissions(READ, PAY)
+  @RequirePermissions('partner-share.read', 'partner-share.pay')
   @Get()
   list(
     @Query() query: PartnerSeriesQueryDto,
@@ -51,7 +48,12 @@ export class PartnerShareController {
   }
 
   /** With whom a policy's commission is shared. ⛔ What came of it is answered to a reader of the shares only. */
-  @RequirePermissions(READ, PAY, 'co-brokerage.read', 'co-brokerage.manage')
+  @RequirePermissions(
+    'partner-share.read',
+    'partner-share.pay',
+    'co-brokerage.read',
+    'co-brokerage.manage',
+  )
   @Get('policies/:policyId')
   ofPolicy(
     @Param('policyId', ParseUUIDPipe) policyId: string,
@@ -60,7 +62,7 @@ export class PartnerShareController {
     return this.splits.ofPolicy(policyId, actor);
   }
 
-  @RequirePermissions(READ, PAY)
+  @RequirePermissions('partner-share.read', 'partner-share.pay')
   @Get('partners/:partnerId')
   statement(
     @Param('partnerId', ParseUUIDPipe) partnerId: string,
@@ -70,7 +72,7 @@ export class PartnerShareController {
     return this.shares.statement(partnerId, query, actor);
   }
 
-  @RequirePermissions(READ, PAY)
+  @RequirePermissions('partner-share.read', 'partner-share.pay')
   @Get('partners/:partnerId/file')
   async file(
     @Param('partnerId', ParseUUIDPipe) partnerId: string,
@@ -84,7 +86,7 @@ export class PartnerShareController {
     );
   }
 
-  @RequirePermissions(PAY)
+  @RequirePermissions('partner-share.pay')
   @Put('partners/:partnerId/tax-number')
   setTaxNumber(
     @Param('partnerId', ParseUUIDPipe) partnerId: string,
@@ -94,7 +96,7 @@ export class PartnerShareController {
     return this.shares.setTaxNumber(partnerId, dto.taxNumber, actor);
   }
 
-  @RequirePermissions(PAY)
+  @RequirePermissions('partner-share.pay')
   @Post('partners/:partnerId/payments')
   pay(
     @Param('partnerId', ParseUUIDPipe) partnerId: string,
@@ -105,7 +107,7 @@ export class PartnerShareController {
   }
 
   /** His commission was taken back after he was paid, and he gives his share back. */
-  @RequirePermissions(PAY)
+  @RequirePermissions('partner-share.pay')
   @Post('partners/:partnerId/given-back')
   giveBack(
     @Param('partnerId', ParseUUIDPipe) partnerId: string,
@@ -116,7 +118,7 @@ export class PartnerShareController {
   }
 
   /** The invoice he issued the office for a payment, where it came after it. */
-  @RequirePermissions(PAY)
+  @RequirePermissions('partner-share.pay')
   @Post('payments/:paymentId/invoice')
   recordInvoice(
     @Param('paymentId', ParseUUIDPipe) paymentId: string,
@@ -126,7 +128,7 @@ export class PartnerShareController {
     return this.shares.recordInvoice(paymentId, dto, actor);
   }
 
-  @RequirePermissions(READ, PAY)
+  @RequirePermissions('partner-share.read', 'partner-share.pay')
   @Get('payments/:paymentId/invoice/file')
   async invoiceFile(
     @Param('paymentId', ParseUUIDPipe) paymentId: string,
