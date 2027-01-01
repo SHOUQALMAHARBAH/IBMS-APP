@@ -34,6 +34,7 @@ import type {
   RecordAssessmentSubmissionDto,
   UpdateOfficerDto,
 } from './dto/aml-program.dto';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 function dayOf(value: string | undefined): Date | null {
   return value === undefined ? null : startOfDay(new Date(value));
@@ -96,7 +97,7 @@ export class AmlProgramService {
   }
 
   private notInFuture(values: readonly (Date | null)[], now: Date): void {
-    const today = startOfDay(now);
+    const today = todayInJordan(now);
     if (values.some((value) => value !== null && value > today)) {
       throw new UnprocessableEntityException(
         refusal(

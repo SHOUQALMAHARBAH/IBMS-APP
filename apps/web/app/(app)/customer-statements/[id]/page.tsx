@@ -173,12 +173,18 @@ export default function CustomerStatementPage() {
   const linkStanding =
     link === null
       ? null
-      : link.openedAt
-        ? t('m17StOpenedAt', {
-            الوقت: formatDateTime(link.openedAt, language),
-          })
-        : link.closedByWrongAnswers
-          ? t('m17StLinkWrong')
+      : link.closedByWrongAnswers
+        ? t('m17StLinkWrong')
+        : link.openedAt && link.readableUntil
+          ? t(
+              new Date(link.readableUntil) < new Date()
+                ? 'm17StOpenedAndEnded'
+                : 'm17StOpenedAt',
+              {
+                الوقت: formatDateTime(link.openedAt, language),
+                النهاية: formatDateTime(link.readableUntil, language),
+              },
+            )
           : link.neverLeft
             ? t('m17StLinkNeverLeft')
             : new Date(link.expiresAt) < new Date()

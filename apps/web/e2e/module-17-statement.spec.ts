@@ -92,6 +92,7 @@ for (const width of WIDTHS) {
               link: {
                 expiresAt: at,
                 openedAt: at,
+                readableUntil: at,
                 closedByWrongAnswers: false,
                 neverLeft: false,
               },
@@ -218,6 +219,7 @@ for (const width of WIDTHS) {
     await answer(page, '/customer-page/statement/view', {
       officeName: 'مكتب النور لوساطة التأمين',
       sheet: sheet(),
+      readableUntil: '2027-01-03T08:12:00.000Z',
       files: { regular: btoa('%PDF-1.7 a'), large: btoa('%PDF-1.7 b') },
     });
     await digits.fill('4321');
@@ -226,7 +228,8 @@ for (const width of WIDTHS) {
     await expect(paper.getByRole('heading', { level: 1 })).toHaveText(
       'كشف حساب',
     );
-    await expect(own).toContainText(ar('m17CpKeepIt'));
+    await expect(own).toContainText(ar('m17CpKeepIt').split('{الوقت}')[0]);
+    await expect(own).toContainText('2027');
     await accessible(page, 'main');
     await staysInside(page, 'the statement');
     await picture(page, `opened-${width}`);
@@ -406,6 +409,7 @@ test('a sending that failed after one that arrived says that the link he holds i
         link: {
           expiresAt: '2027-01-07T08:10:00.000Z',
           openedAt: null,
+          readableUntil: null,
           closedByWrongAnswers: false,
           neverLeft: true,
         },
@@ -486,6 +490,7 @@ test('on a demo with no mailbox the sending is offered, and says that the link s
         link: {
           expiresAt: '2027-01-07T08:10:00.000Z',
           openedAt: '2026-12-31T08:12:00.000Z',
+          readableUntil: '2027-01-03T08:12:00.000Z',
           closedByWrongAnswers: false,
           neverLeft: false,
         },

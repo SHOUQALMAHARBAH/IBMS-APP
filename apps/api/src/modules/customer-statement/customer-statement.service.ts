@@ -764,10 +764,9 @@ function view(row: StatementListRow, messages: { at: Date; state: string }[]) {
     link: link
       ? {
           expiresAt: link.expiresAt.toISOString(),
-          openedAt:
-            link.closeReason === 'OPENED'
-              ? (link.closedAt?.toISOString() ?? null)
-              : null,
+          openedAt: link.openedAt?.toISOString() ?? null,
+          /** Owner decision 251: from its first opening it opens again until then. */
+          readableUntil: link.readableUntil?.toISOString() ?? null,
           closedByWrongAnswers: link.closeReason === 'WRONG_ATTEMPTS',
           /** Written for a message that did not leave: he does not hold it, and the one before is closed. */
           neverLeft:

@@ -40,6 +40,8 @@ const LIST_SELECT = {
     select: {
       createdAt: true,
       expiresAt: true,
+      openedAt: true,
+      readableUntil: true,
       closedAt: true,
       closeReason: true,
     },
@@ -423,15 +425,25 @@ export class CustomerStatementRepository {
     };
   }
 
-  /** He opened it. `false`: it was opened before him, or closed meanwhile. */
-  async openOnce(id: string): Promise<boolean> {
-    const { count } = await this.prisma.client.customerStatementLink.updateMany(
-      {
-        where: { id, closedAt: null },
-        data: { closedAt: new Date(), closeReason: 'OPENED' },
-      },
-    );
-    return count === 1;
+  /**
+   * His first opening starts the time it opens again for; a later one moves nothing. The moment it stops,
+   * or null: it was closed meanwhile, or that time is over.
+   */
+  async opened(id: string, until: Date): Promise<Date | null> {
+    const now = new Date();
+    await this.prisma.client.customerStatementLink.updateMany({
+      where: { id, closedAt: null, openedAt: null, expiresAt: { gt: now } },
+      data: { openedAt: now, readableUntil: until },
+    });
+    const row = await this.prisma.client.customerStatementLink.findUnique({
+      where: { id },
+      select: { closedAt: true, readableUntil: true },
+    });
+    return row?.closedAt === null &&
+      row.readableUntil !== null &&
+      row.readableUntil > now
+      ? row.readableUntil
+      : null;
   }
 
   // ── Handed over by the employee ─────────────────────────────────────────────────────────────

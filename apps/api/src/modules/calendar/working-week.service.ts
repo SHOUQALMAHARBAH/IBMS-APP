@@ -7,6 +7,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { WorkingCalendarService } from './working-calendar.service';
 import { WEEKDAY_COUNT } from './working-calendar.config';
 import type { DeclareWorkingWeekDto } from './dto/working-week.dto';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 /**
  * DECLARING THE OFFICE'S OWN WEEKLY REST DAYS — OWNER DECISION 200 RULING 1, message 73 row 9.
@@ -136,7 +137,7 @@ export class WorkingWeekService {
     }
 
     const effectiveFrom = startOfUtcDay(new Date(dto.effectiveFrom));
-    if (effectiveFrom.getTime() < startOfUtcDay(new Date()).getTime()) {
+    if (effectiveFrom.getTime() < todayInJordan().getTime()) {
       throw new UnprocessableEntityException(
         refusal(
           'WORKING_WEEK_EFFECTIVE_FROM_IN_PAST',

@@ -474,6 +474,15 @@ export const SLA_REGISTRY: readonly SlaRegistryEntry[] = [
       'Owner decision 218 answer 1: the link that asks a customer to confirm a mandate works for 7 days, an office default editable by the office, not a legal period. See docs/questions-for-owner-module-04.md',
   },
   {
+    workflowName: 'statement_link_reopening',
+    label: 'Statement link, after its first opening',
+    entityType: 'CustomerStatement',
+    duration: { value: 3, unit: 'calendarDays' },
+    escalationStages: [],
+    citation:
+      'Owner decision 251: the link of a statement of account opens again for 3 days from its first opening, an office default editable by the office, not a legal period.',
+  },
+  {
     workflowName: 'mandate_ending_soon',
     label: 'A mandate is about to end',
     entityType: 'Mandate',

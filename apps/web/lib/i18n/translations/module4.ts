@@ -16,6 +16,8 @@ export const MODULE4 = {
     m4CorrectionRequestsFailed: 'لم تُحمَّل طلبات التصحيح. يمكنك الحفظ بلا ربط، أو أعد تحميل الصفحة.',
     m4Mandates: 'التفويضات',
     slaProcMandateLinkExpiry: 'بقاء رابط التفويض مفتوحاً للعميل',
+    slaProcStatementLinkReopening:
+      'بقاء رابط كشف الحساب مفتوحاً بعد أن يفتحه العميل',
     docCategorySignedMandate: 'تفويض موقّع من العميل',
     m4Tab: 'التفويض',
     m4PaneIntro: 'موافقة العميل على أن يعمل المكتب باسمه عند شركات التأمين.',
@@ -219,6 +221,8 @@ export const MODULE4 = {
     m4CorrectionRequestsNone: 'This customer has no open correction request.',
     m4CorrectionRequestsFailed: 'The correction requests did not load. You may save without linking one, or reload the page.',
     m4Mandates: 'Mandates',
+    slaProcStatementLinkReopening:
+      'How long a statement link stays open after the customer first opens it',
     slaProcMandateLinkExpiry: 'How long the customer\'s mandate link stays open',
     docCategorySignedMandate: 'Mandate signed by the customer',
     m4Tab: 'Mandate',

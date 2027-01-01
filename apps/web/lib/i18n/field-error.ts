@@ -1,5 +1,6 @@
 import { ApiError } from '../auth/api-client';
 import { DOMAIN_REFUSAL_SENTENCE, isDomainRefusalCode } from './domain-refusal';
+import { nounOfLabel } from './refusal-noun';
 import type { TranslationKey } from './translations';
 import {
   decodeMissingFields,
@@ -359,23 +360,22 @@ function render(
     return t('errRequiredUnnamed');
   }
 
-  // «أدخل لماذا يُحفظ مدّة أطول؟.» is no sentence: a box whose label is a question is answered, not
-  // entered or chosen.
+  // «أدخل لماذا يُحفظ مدّة أطول؟.» and «أدخل يسري من.» are no sentences: the noun of the label, or no name.
+  const noun = label ? nounOfLabel(label) : undefined;
   if (
-    label &&
-    /[؟?]$/.test(label.trim()) &&
+    noun === null &&
     (sentence.key === 'errRequired' || sentence.key === 'errChooseFromList')
   ) {
     return t('errRequiredUnnamed');
   }
 
   const params: Record<string, string | number> = {};
-  if (label) params['الخانة'] = label;
+  if (label) params['الخانة'] = noun ?? label;
   for (const { token, from } of sentence.params ?? []) {
     const value = failure.params?.[from];
     if (value === undefined) {
       // A sentence whose figure did not arrive would render «{العدد}» literally. #4 instead.
-      return t(INVALID_VALUE.key, label ? { الخانة: label } : undefined);
+      return t(INVALID_VALUE.key, label ? { الخانة: noun ?? label } : undefined);
     }
     params[token] = value;
   }

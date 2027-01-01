@@ -110,6 +110,7 @@ export const RECORD_NAME_SOURCES: Record<string, Source> = {
     select: { batch: { select: { createdAt: true } } },
     at: 'batch.createdAt',
   },
+  CustomerStatement: byDate('customerStatement'),
   LegalHold: byDate('legalHold', 'placedAt'),
   Mandate: byDate('mandate'),
   NeedsAssessment: byDate('needsAssessment'),

@@ -39,6 +39,7 @@ import {
   trustAccount,
 } from '../support/module-8-live';
 import { holdsAmount, invoiced, paid, shoot } from '../support/module-9-live';
+import { anInvoiceWithItsCommission } from '../support/office-c-live';
 
 /**
  * MODULE 9 — what was left of module 8 (owner decision 244), and the four situations of decision 237: an
@@ -427,28 +428,7 @@ test.describe('live — module 9: left from module 8, and decision 237', () => {
         'PUT /auth/security-config',
       );
     try {
-      // An invoice of the demo whose commission nobody has settled or overridden yet.
-      const { items } = await ok<{
-        items: { id: string; policyId: string | null }[];
-      }>(manager.get('/invoices?pageSize=100'), 'GET /invoices');
-      let invoice: string | null = null;
-      for (const each of items) {
-        if (each.policyId === null) continue;
-        const [entry] = await ok<
-          { status: string; isManualOverride: boolean }[]
-        >(
-          manager.get(`/commission/entries?policyId=${each.policyId}`),
-          'GET /commission/entries',
-        );
-        if (entry?.status === 'outstanding' && !entry.isManualOverride) {
-          invoice = each.id;
-          break;
-        }
-      }
-      expect(
-        invoice,
-        'a commission of office C still outstanding',
-      ).not.toBeNull();
+      const invoice = await anInvoiceWithItsCommission();
       await set(1);
       await signInLive(page, 'manager', { orgSlug: LIVE_ORG_SLUG_C });
       await open(page, `/invoices/${invoice}`);

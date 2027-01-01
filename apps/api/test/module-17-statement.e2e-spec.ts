@@ -701,7 +701,7 @@ describe('item 4 — sending, handing over, and the office’s own schedule', ()
   });
 });
 
-describe('item 5 — the link: once, expiring, last four digits, and nothing before them', () => {
+describe('item 5 — the link: expiring, last four digits, and nothing before them; open again for three days (decision 251)', () => {
   async function linked(over: object = {}) {
     const { id } = await prepare(
       him.customerId,
@@ -713,7 +713,23 @@ describe('item 5 — the link: once, expiring, last four digits, and nothing bef
     return { id, token: mailbox.token(PAGE) };
   }
 
-  it('says the office’s name and nothing else; then the sheet and its two papers, once', async () => {
+  /** The days of a link are written once: only a test moves them back. */
+  async function backdate(
+    statementId: string,
+    data: { expiresAt?: Date; openedAt?: Date; readableUntil?: Date },
+  ) {
+    await rawPrisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe(
+        `SET LOCAL session_replication_role = replica`,
+      );
+      await tx.customerStatementLink.updateMany({
+        where: { statementId },
+        data,
+      });
+    });
+  }
+
+  it('says the office’s name and nothing else; then the sheet, its two papers, and until when it opens again', async () => {
     const { id, token } = await linked({ largeType: true });
     expect((await page('open', { token }).expect(200)).body).toEqual({
       officeName: 'مكتب ثانٍ للاختبار',
@@ -726,7 +742,12 @@ describe('item 5 — the link: once, expiring, last four digits, and nothing bef
     const body = got.body as {
       sheet: { title: string; customer: string[]; largeType: boolean };
       files: Record<'regular' | 'large', string>;
+      readableUntil: string;
     };
+    const days = (until: string) =>
+      (new Date(until).getTime() - Date.now()) / 86_400_000;
+    expect(days(body.readableUntil)).toBeGreaterThan(2.9);
+    expect(days(body.readableUntil)).toBeLessThanOrEqual(3);
     expect(body.sheet).toMatchObject({ title: 'كشف حساب', largeType: true });
     expect(body.sheet.customer[0]).toContain(him.customerName);
     for (const file of Object.values(body.files)) {
@@ -734,24 +755,82 @@ describe('item 5 — the link: once, expiring, last four digits, and nothing bef
         '%PDF-',
       );
     }
-    // Used. The same answer as a link that never was.
-    const used = await page('view', { token, digits: '4567' });
-    const never = await page('open', { token: 'x'.repeat(43) });
-    expect(used.status).toBe(410);
-    expect(used.body).toEqual(never.body);
-    // The office sees that he read it, and when.
+    // A second time: the name of the office and nothing of him, the four digits again, and the same last day.
+    expect((await page('open', { token }).expect(200)).body).toEqual({
+      officeName: 'مكتب ثانٍ للاختبار',
+    });
+    await page('view', { token, digits: '1111' }).expect(422);
+    const again = await page('view', { token, digits: '4567' }).expect(200);
+    expect((again.body as typeof body).readableUntil).toBe(body.readableUntil);
+    // The office sees when he first read it, and until when he can.
     const row = (await get(`/customer-statements/${id}`).expect(200)).body as {
-      link: { openedAt: string | null };
+      link: { openedAt: string | null; readableUntil: string | null };
     };
     expect(row.link.openedAt).toBeTruthy();
+    expect(row.link.readableUntil).toBe(body.readableUntil);
+
+    // The three days are over: the same answer as a link that never was.
+    await backdate(id, {
+      openedAt: new Date(Date.now() - 4 * 86_400_000),
+      readableUntil: new Date(Date.now() - 1000),
+    });
+    const over = await page('view', { token, digits: '4567' });
+    const never = await page('open', { token: 'x'.repeat(43) });
+    expect(over.status).toBe(410);
+    expect(over.body).toEqual(never.body);
+    await page('open', { token }).expect(410);
   });
 
-  it('two readings at once: one opens it', async () => {
+  it('the days are the office’s own row, and they outlive the link’s first term', async () => {
+    const where = {
+      organizationId: o.id,
+      processType: 'statement_link_reopening',
+    };
+    const row = await rawPrisma.slaPolicy.findFirstOrThrow({ where });
+    await rawPrisma.slaPolicy.updateMany({
+      where,
+      data: { durationValue: 5 },
+    });
+    try {
+      const { id, token } = await linked();
+      const first = await page('view', { token, digits: '4567' }).expect(200);
+      const until = new Date(
+        (first.body as { readableUntil: string }).readableUntil,
+      ).getTime();
+      expect(Math.round((until - Date.now()) / 86_400_000)).toBe(5);
+      await backdate(id, { expiresAt: new Date(Date.now() - 1000) });
+      await page('view', { token, digits: '4567' }).expect(200);
+    } finally {
+      await rawPrisma.slaPolicy.updateMany({
+        where,
+        data: { durationValue: row.durationValue },
+      });
+    }
+  });
+
+  it('two first readings at once: both open it, and there is one last day', async () => {
     const { token } = await linked();
     const both = await Promise.all(
       [1, 2].map(() => page('view', { token, digits: '4567' })),
     );
-    expect(both.map((r) => r.status).sort()).toEqual([200, 410]);
+    expect(both.map((r) => r.status)).toEqual([200, 200]);
+    const until = both.map(
+      (r) => (r.body as { readableUntil: string }).readableUntil,
+    );
+    expect(until[0]).toBe(until[1]);
+  });
+
+  it('⛔ wrong tries are counted across openings: five in all close it', async () => {
+    const { token } = await linked();
+    for (let i = 0; i < 2; i += 1) {
+      await page('view', { token, digits: '1111' }).expect(422);
+    }
+    await page('view', { token, digits: '4567' }).expect(200);
+    for (let i = 0; i < 2; i += 1) {
+      await page('view', { token, digits: '1111' }).expect(422);
+    }
+    await page('view', { token, digits: '1111' }).expect(410);
+    await page('view', { token, digits: '4567' }).expect(410);
   });
 
   it('⛔ an employee’s session does not use it up, five wrong answers close it, and an old one is dead', async () => {
@@ -772,19 +851,11 @@ describe('item 5 — the link: once, expiring, last four digits, and nothing bef
     expect(row.link.closedByWrongAnswers).toBe(true);
 
     const old = await linked();
-    await rawPrisma.$transaction(async (tx) => {
-      await tx.$executeRawUnsafe(
-        `SET LOCAL session_replication_role = replica`,
-      );
-      await tx.customerStatementLink.updateMany({
-        where: { statementId: old.id },
-        data: { expiresAt: new Date(Date.now() - 1000) },
-      });
-    });
+    await backdate(old.id, { expiresAt: new Date(Date.now() - 1000) });
     await page('open', { token: old.token }).expect(410);
   });
 
-  it('⛔ a fault of ours does not use up his only reading', async () => {
+  it('⛔ a fault of ours does not start his days', async () => {
     const { token } = await linked();
     const spy = vi
       .spyOn(app.get(CustomerStatementService), 'printed')
@@ -898,6 +969,7 @@ describe('item 1 — no customer account and no portal, ever', () => {
     expect(Object.keys(got.body as object).sort()).toEqual([
       'files',
       'officeName',
+      'readableUntil',
       'sheet',
     ]);
     expect(await people()).toEqual(before);

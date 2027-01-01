@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { todayInJordan } from '../modules/regulatory-returns/regulatory-shared';
 
 /**
  * 🔴 THE TWELVE-MONTH TREND — MESSAGE 77 PART 3, ROW 42, AND THE WALK'S VERDICT ON THE BOARDS.
@@ -61,11 +62,14 @@ function monthKey(when: Date): string {
  * from the other direction.
  */
 export function trendMonthKeys(now: Date): string[] {
+  const today = todayInJordan(now);
   const keys: string[] = [];
   for (let back = TREND_MONTHS - 1; back >= 0; back -= 1) {
     keys.push(
       monthKey(
-        new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1)),
+        new Date(
+          Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - back, 1),
+        ),
       ),
     );
   }
@@ -86,9 +90,7 @@ export class ExecutiveTrendRepository {
    */
   async monthlyTrend(now: Date): Promise<TrendMonth[]> {
     const keys = trendMonthKeys(now);
-    const from = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (TREND_MONTHS - 1), 1),
-    );
+    const from = new Date(`${keys[0]}-01T00:00:00.000Z`);
 
     const [policies, claims] = await Promise.all([
       this.prisma.client.policy.findMany({

@@ -1,5 +1,6 @@
 import type { StatusCountRow } from '../../repositories/kpi-dashboard.repository';
 import { formatMoneySum } from '../../common/money.util';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 // Re-exported so existing `from './kpi-dashboard.config'` imports keep
 // working unchanged — `formatMoneySum` moved to `common/money.util.ts` once
@@ -71,7 +72,8 @@ export function buildStatusCountMap(
   return map;
 }
 
-/** Pure: midnight UTC on the 1st of the month containing `now`. */
+/** Pure: midnight UTC on the 1st of the month the office's own day falls in. */
 export function startOfCurrentUtcMonth(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const today = todayInJordan(now);
+  return new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
 }

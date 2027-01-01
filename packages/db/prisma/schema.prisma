@@ -13049,7 +13049,11 @@ model CustomerStatementLink {
   statementId    String
   statement      CustomerStatement                 @relation(fields: [statementId], references: [id], onDelete: Restrict)
   tokenHash      String                            @unique
+  /// The last moment it may be opened for the FIRST time.
   expiresAt      DateTime
+  /// Owner decision 251 — from its first opening it opens again until `readableUntil`.
+  openedAt       DateTime?
+  readableUntil  DateTime?
   wrongAttempts  Int                               @default(0)
   closedAt       DateTime?
   closeReason    CustomerStatementLinkCloseReason?
@@ -13060,6 +13064,7 @@ model CustomerStatementLink {
 }
 
 enum CustomerStatementLinkCloseReason {
+  /// Before owner decision 251 a link closed when it was opened. Never written now.
   OPENED
   REPLACED
   WRONG_ATTEMPTS

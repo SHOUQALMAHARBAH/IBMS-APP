@@ -3,8 +3,8 @@
 /**
  * MODULE 17 items 3, 5 and 6 — THE STATEMENT OF ACCOUNT, OPENED BY THE CUSTOMER FROM HIS MESSAGE.
  *
- * It opens once, so he is told so before he uses it up, and both papers came with it: no second call is
- * made and nothing is asked of the office again. ⛔ No account, no sign-in, no link to any other page.
+ * It opens again for a few days from the first time (owner decision 251), and the page says until when.
+ * Both papers came with it: no second call is made and nothing is asked of the office again. ⛔ No account, no sign-in, no link to any other page.
  */
 import { useState, useSyncExternalStore } from 'react';
 
@@ -16,6 +16,7 @@ import {
 import { Button } from '../../../../components/ui';
 import { cfLineStyle } from '../../../../components/claim/claim-follow.styles';
 import { customerPageAnswersStyle } from '../../../../components/mandate/mandate.styles';
+import { formatDateTime } from '../../../../lib/i18n/format';
 import { ReadIn, useLanguage } from '../../../../lib/i18n/language-context';
 import {
   openStatementPage,
@@ -55,13 +56,15 @@ function Gate() {
 }
 
 function Opened({ statement }: { statement: CustomerPageStatement }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { sheet, files } = statement;
   const [large, setLarge] = useState(sheet.largeType);
   return (
     <CustomerPageShell wide>
       <p style={cfLineStyle} role="status">
-        {t('m17CpKeepIt')}
+        {t('m17CpKeepIt', {
+          الوقت: formatDateTime(statement.readableUntil, language),
+        })}
       </p>
       <div style={customerPageAnswersStyle}>
         <Button

@@ -74,6 +74,7 @@ import type {
   RecordWindDownArrangementDto,
   WindDownListQuery,
 } from './dto/broker-relations.dto';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 
 type LineNameRow = {
   insuranceLine: { id: string; nameAr: string; nameEn: string } | null;
@@ -211,7 +212,7 @@ export class BrokerRelationsService {
   }
 
   private notInFuture(value: Date, now: Date): void {
-    if (startOfDay(value) > startOfDay(now)) {
+    if (startOfDay(value) > todayInJordan(now)) {
       throw new UnprocessableEntityException(
         refusal(
           'BROKER_MOVE_DATE_IN_FUTURE',
@@ -646,7 +647,7 @@ export class BrokerRelationsService {
     const [line] = await this.knownLines([dto.lineId]);
     const now = new Date();
     const endsOn = startOfDay(new Date(dto.endsOn));
-    if (endsOn < startOfDay(now)) {
+    if (endsOn < todayInJordan(now)) {
       throw new UnprocessableEntityException(
         refusal(
           'BROKER_MOVE_HELD_POLICY_ALREADY_ENDED',
@@ -693,7 +694,7 @@ export class BrokerRelationsService {
 
   /** The office-wide renewal window in days, as its durations row counts it. NULL with none. */
   private async renewalLeadDays(now: Date): Promise<number | null> {
-    const today = startOfDay(now);
+    const today = todayInJordan(now);
     const window = await this.renewal.window(now);
     return window === null
       ? null
@@ -712,7 +713,7 @@ export class BrokerRelationsService {
     actorUserId: string,
     now: Date = new Date(),
   ): Promise<{ raised: number }> {
-    const today = startOfDay(now);
+    const today = todayInJordan(now);
     // MODULE 18 ITEM 2 — the office's own window, and its own figure for a line it named. With
     // no window in force nothing is raised: no figure of the code stands in for the office's.
     const window = await this.renewal.window(now);
@@ -918,7 +919,7 @@ export class BrokerRelationsService {
     const licensed =
       !!row.otherBrokerLicenseNumber?.trim() &&
       row.otherBrokerLicenseExpiresOn !== null;
-    const today = startOfDay(new Date());
+    const today = todayInJordan();
     const conditions = {
       otherBrokerLicensed: {
         met: licensed,

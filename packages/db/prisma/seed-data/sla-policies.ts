@@ -515,6 +515,21 @@ export const SLA_POLICY_SEEDS: SlaPolicySeed[] = [
     escalations: [],
   },
   {
+    policyCode: "SLA-STATEMENT-LINK-REOPENING",
+    policyName: "Statement link, after its first opening",
+    processType: "statement_link_reopening",
+    description:
+      "How long the link of a statement of account opens again after the customer first opened it. An office default (owner decision 251): not a legal period, and editable by the office.",
+    durationValue: 3,
+    durationUnit: "CALENDAR_DAYS",
+    calendarType: "JORDAN_STANDARD",
+    sourceType: "INTERNAL_POLICY",
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    escalations: [],
+  },
+  {
     policyCode: "SLA-MANDATE-ENDING-SOON",
     policyName: "A mandate is about to end",
     processType: "mandate_ending_soon",

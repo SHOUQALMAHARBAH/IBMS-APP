@@ -46,6 +46,8 @@ const EXPECTED_NON_PDPL_WORKFLOW_NAMES = [
   'rfq_quote_response',
   // Module 4 — how long the link sent to a customer works. The office's own, editable.
   'mandate_link_expiry',
+  // Owner decision 251 — how long a statement's link opens again after its first opening.
+  'statement_link_reopening',
   // Module 7 (left from module 4) — how long before its end a mandate is listed as about to end.
   'mandate_ending_soon',
   // Module 11 — the waits before a deletion, and the staff alert. The office's own.
@@ -89,6 +91,7 @@ describe('SLA_REGISTRY', () => {
     const READ_AS_A_FIGURE_NEVER_TIMED = [
       'rfq_quote_response',
       'mandate_link_expiry',
+      'statement_link_reopening',
       'mandate_ending_soon',
       'erasure_cancellation_window',
       'unattached_paper',
@@ -148,6 +151,7 @@ describe('SLA_REGISTRY', () => {
     const OWNER_DECIDED: Record<string, RegExp> = {
       rfq_quote_response: /Owner decision 211 answer 5/,
       mandate_link_expiry: /Owner decision 218 answer 1/,
+      statement_link_reopening: /Owner decision 251/,
       mandate_ending_soon: /Owner decision 236/,
       erasure_cancellation_window: /Owner decision 240/,
       unattached_paper: /Owner decision 233\/2/,

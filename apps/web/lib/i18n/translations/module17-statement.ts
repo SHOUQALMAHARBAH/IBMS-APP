@@ -67,7 +67,7 @@ export const MODULE17_STATEMENT = {
     m17StSend: 'أرسل الكشف للعميل',
     m17StSendNow: 'أرسل الرابط',
     m17StSendIntro:
-      'يصل العميلَ رابطٌ على بريده المسجَّل، من بريد المكتب نفسه. يفتحه بآخر أربع خانات من رقمه، ومرة واحدة فقط. ولا تحمل الرسالة أيّ مبلغ.',
+      'يصل العميلَ رابطٌ على بريده المسجَّل، من بريد المكتب نفسه. يفتحه بآخر أربع خانات من رقمه، ويبقى مفتوحاً له أياماً معدودة بعد أول مرة. ولا تحمل الرسالة أيّ مبلغ.',
     m17StOrByHand:
       'وإلى أن يصير الإرسال ممكناً، نزّل الكشف وسلّمه له، ثم سجّل التسليم.',
     m17StNotConnected:
@@ -80,7 +80,10 @@ export const MODULE17_STATEMENT = {
     m17StReachedNobody: 'لم يصل العميلَ بعد. أرسله له، أو نزّله وسلّمه له.',
     m17StByEmail: 'بالبريد الإلكتروني:',
     m17StLink: 'الرابط',
-    m17StOpenedAt: 'فتحه العميل: {الوقت}',
+    m17StOpenedAt:
+      'فتحه العميل أول مرة: {الوقت}. ويبقى مفتوحاً له حتى {النهاية}.',
+    m17StOpenedAndEnded:
+      'فتحه العميل أول مرة: {الوقت}. وانتهت مدته: {النهاية}. إن طلبه ثانية، أرسل رابطاً جديداً.',
     m17StLinkOpen: 'لم يفتحه بعد. ينتهي: {الوقت}',
     m17StLinkExpired: 'انتهت مدته قبل أن يفتحه العميل. أرسل رابطاً جديداً.',
     m17StLinkWrong:
@@ -146,9 +149,9 @@ export const MODULE17_STATEMENT = {
     m17MsChWhatsApp: 'واتساب',
     m17CpTitle: 'كشف حسابك من {المكتب}',
     m17CpOnce:
-      'يُفتح هذا الكشف مرة واحدة. نزّله بعد أن تفتحه إن أردت الاحتفاظ به.',
+      'بعد أن تفتح الكشف أول مرة، يبقى هذا الرابط مفتوحاً أياماً معدودة، وتكتب الأرقام الأربعة في كل مرة.',
     m17CpKeepIt:
-      'لن يفتح هذا الرابط مرة ثانية. نزّل الكشف الآن إن أردت الاحتفاظ به.',
+      'يمكنك أن تفتح هذا الرابط ثانية حتى {الوقت}، بالأرقام الأربعة نفسها. وبعد ذلك اطلب من المكتب رابطاً جديداً.',
     m17CpDownload: 'نزّل الكشف',
     m17CpDownloadLarge: 'نزّله بخطّ كبير',
     m17CpLargeType: 'اعرضه بخطّ كبير',
@@ -227,7 +230,7 @@ export const MODULE17_STATEMENT = {
     m17StSend: 'Send it to the customer',
     m17StSendNow: 'Send the link',
     m17StSendIntro:
-      'The customer receives a link at his registered e-mail, from the office’s own mailbox. He opens it with the last four characters of his number, once only. The message carries no amount.',
+      'The customer receives a link at his registered e-mail, from the office’s own mailbox. He opens it with the last four characters of his number, and it opens again for a few days after the first time. The message carries no amount.',
     m17StOrByHand:
       'Until it can be sent, download the statement, hand it over, then record that you did.',
     m17StNotConnected:
@@ -241,7 +244,10 @@ export const MODULE17_STATEMENT = {
       'It has not reached the customer yet. Send it, or download it and hand it over.',
     m17StByEmail: 'By e-mail:',
     m17StLink: 'The link',
-    m17StOpenedAt: 'Opened by the customer: {الوقت}',
+    m17StOpenedAt:
+      'First opened by the customer: {الوقت}. It opens again until {النهاية}.',
+    m17StOpenedAndEnded:
+      'First opened by the customer: {الوقت}. It ended: {النهاية}. If he asks for it again, send a new link.',
     m17StLinkOpen: 'Not opened yet. It ends: {الوقت}',
     m17StLinkExpired:
       'It ended before the customer opened it. Send a new link.',
@@ -310,9 +316,9 @@ export const MODULE17_STATEMENT = {
     m17MsChWhatsApp: 'WhatsApp',
     m17CpTitle: 'Your statement of account from {المكتب}',
     m17CpOnce:
-      'This statement opens once. Download it after you open it if you want to keep it.',
+      'After you first open the statement, this link opens again for a few days. You type the four characters every time.',
     m17CpKeepIt:
-      'This link will not open again. Download the statement now if you want to keep it.',
+      'You can open this link again until {الوقت}, with the same four characters. After that, ask the office for a new one.',
     m17CpDownload: 'Download',
     m17CpDownloadLarge: 'Download in large type',
     m17CpLargeType: 'Show in large type',
