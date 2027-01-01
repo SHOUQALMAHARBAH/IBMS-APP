@@ -210,6 +210,29 @@ A fourth independent review, of the two modules together, found six more:
 
 ⚠️ Left as it is, and it is on `main` too: the boards that count by month begin a new month at three in the morning.
 
+## The full live walk — 2027-01-01
+
+Commit `f3ddb608`, after module 17 was joined: one tree, one database built from nothing, five parts one after the other.
+
+| acts | passed | failed | skipped | not run |
+|---|---|---|---|---|
+| 531 | 529 | 1 | 1 | 0 |
+
+- **Failed:** «the SAME code is accepted once and refused the second time» (`totp-replay.live.spec.ts`). The act and not the
+  system: it signed in with the password the database was seeded with, and this stack had been started again on that
+  database, where the accounts' passwords had been recovered by reset. It reads the account's own password now, and passes.
+- **Skipped, by name:** «a copy of the office's data whose period ended» (`module-18-left-a.live.spec.ts`). A copy is deleted
+  the night after its last day, and no copy has passed that day on a database built the same morning.
+
+After it one screen was changed, in its drawing only: on a phone the two tables of the invoice's page slid sideways inside
+their cards and cut the amounts, and each row is a card there now (`module-7-instalments.spec.ts`, «on a phone each
+movement»). The nine files of acts that open that page, and the repaired act, were run again on that commit
+(`ba929921`), on the same database: 83 acts, 82 passed. The one that did not is «an old session pays a refund»: the walk
+had already paid the demo's only refund that waited in that office, so there was none left to pay. It passed in the walk.
+
+An earlier full walk, on the tree before module 17 was joined, had 508 acts: 462 passed, 8 failed, 1 skipped, 37 not run;
+all of those pass since.
+
 ## What was NOT built, and why — 2026-12-31
 
 | what | why |
