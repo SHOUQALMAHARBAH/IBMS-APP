@@ -248,6 +248,13 @@ describe('ط١٧٨ — work in a colleague’s hand for an absence', () => {
   it('⛔ it gives no permission: who may not open customers opens none of them', async () => {
     await give(all(day(0, 3), weak)).expect(201);
     expect(await opens(customers[0], weak)).toBe(403);
+    // And whoever hands over was told so before he saved.
+    const offered = (await o.get('/work-hand-overs/options', away).expect(200))
+      .body as { colleagues: { id: string; cannotOpen: string[] }[] };
+    const closedTo = (who: Actor) =>
+      offered.colleagues.find((c) => c.id === who.userId)?.cannotOpen;
+    expect(closedTo(weak)).toContain('customers');
+    expect(closedTo(colleague)).not.toContain('customers');
     await endAll();
   });
 

@@ -71,16 +71,22 @@ test.describe('live — the chain of approvals, and work handed over', () => {
     const { colleagues } = await read<{
       colleagues: { id: string; name: string }[];
     }>('sales', '/work-hand-overs/options');
-    const me = await read<{ id: string }>('claims', '/auth/me');
+    const claims = await read<{ id: string }>('claims', '/auth/me');
+    const me = await read<{ id: string }>('manager', '/auth/me');
     expect(colleagues.map((c) => c.id)).toContain(me.id);
-    await page.getByTestId('hand-over-to').selectOption(me.id);
+    await page.getByTestId('hand-over-to').selectOption(claims.id);
     await page.getByTestId('hand-over-which').selectOption('SOME');
     await fillDay(page, 'hand-over-last-day', officeDay(7));
     await page.getByTestId('hand-over-pick-customers').click();
     await page.keyboard.type(company.legalName);
     await page.getByRole('option', { name: company.legalName }).click();
     await page.keyboard.press('Escape');
+    // The claims employee opens no customer's file by his own permissions: said before it is saved.
+    const closed = page.getByTestId('hand-over-cannot-open');
+    await expect(closed).toContainText('لا تفتح: ');
     await shoot(page, 'hand-over-form');
+    await page.getByTestId('hand-over-to').selectOption(me.id);
+    await expect(closed).toHaveCount(0);
     await page.getByTestId('hand-over-save').click();
     await expect(page.getByTestId('hand-over-panel')).toHaveCount(0);
     const { given } = await read<{
@@ -97,7 +103,7 @@ test.describe('live — the chain of approvals, and work handed over', () => {
     page,
   }) => {
     test.setTimeout(180_000);
-    await signInLive(page, 'claims');
+    await signInLive(page, 'manager');
     await open(page, '/work-hand-overs');
     await page.getByTestId(`hand-over-records-${handOverId}`).click();
     const work = page.getByTestId(`hand-over-work-${handOverId}`);
@@ -108,7 +114,7 @@ test.describe('live — the chain of approvals, and work handed over', () => {
     await send('sales', `/work-hand-overs/${handOverId}/end`, {});
     const { received } = await read<{
       received: { id: string; state: string }[];
-    }>('claims', '/work-hand-overs');
+    }>('manager', '/work-hand-overs');
     expect(received.find((r) => r.id === handOverId)?.state).toBe('ENDED');
   });
 });

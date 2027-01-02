@@ -44,7 +44,8 @@ export interface WorkHandOverList {
 export interface HandOverOptions {
   fromUserId: string;
   work: HandedWork;
-  colleagues: { id: string; name: string }[];
+  /** `cannotOpen`: the kinds of record his own permissions do not open. */
+  colleagues: { id: string; name: string; cannotOpen: HandedKind[] }[];
   people: { id: string; name: string }[];
 }
 export interface NewHandOver {

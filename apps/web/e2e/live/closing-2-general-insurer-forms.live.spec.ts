@@ -44,9 +44,7 @@ test.describe('live — the provider keeps an insurance company’s general form
         .first()
         .click();
       await settleLive(office);
-      await office
-        .locator('[data-record-tabs] [data-tab="forms"]')
-        .click();
+      await office.locator('[data-record-tabs] [data-tab="forms"]').click();
       await office.getByTestId('insurer-forms-add').click();
       await expect(lineBox).toBeVisible();
     };
@@ -60,7 +58,9 @@ test.describe('live — the provider keeps an insurance company’s general form
 
     // A line this company writes in the office, where neither of them holds a form yet.
     await openOfficeForm();
-    const offered = (await anchoredTextContents(lineBox.locator('option'), lineBox)).slice(1);
+    const offered = (
+      await anchoredTextContents(lineBox.locator('option'), lineBox)
+    ).slice(1);
 
     await signInProviderLive(page);
     await throughTheRail(page, '/provider-insurer-forms');
@@ -71,6 +71,8 @@ test.describe('live — the provider keeps an insurance company’s general form
     await page.getByTestId('general-form-new').click();
     const choices = page.getByTestId('general-form-line');
     await expect(choices).toBeVisible();
+    // The lines are read when the panel opens.
+    await expect(choices.locator('option').nth(1)).toBeAttached();
     const free = await anchoredTextContents(choices.locator('option'), choices);
     let line = '';
     for (const name of offered.filter((label) => free.includes(label))) {

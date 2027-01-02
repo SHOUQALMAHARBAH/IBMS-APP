@@ -131,6 +131,50 @@ test('the list says where a request stands, whom it waits for, and since when, i
   expect(sent[0].body).toEqual({});
 });
 
+test('🔴 whose turn it is opens the record’s own page, and nobody is sent to a page closed to him', async ({
+  page,
+}) => {
+  const items = [
+    row({
+      entityId: 'b-1',
+      opens: '/settings/customer-import/b-1?group=POLICIES',
+      act: 'DECIDE',
+      stages: [],
+    }),
+    row({
+      entityId: 'v-1',
+      opens: '/vendors/v-1',
+      act: null,
+      myTurn: false,
+      stages: [],
+    }),
+    row({
+      entityId: 'o-1',
+      opens: '/opportunities/o-1',
+      act: null,
+      myTurn: false,
+      stages: [],
+    }),
+  ];
+  await serve(page, { '/approvals': { items, mine: 1, total: 3 } }, [
+    'policy.check',
+    'dpa.assessment.approve',
+    'vendor.read',
+  ]);
+  await page.goto('/approvals');
+  await expect(page.getByTestId('approval-open-b-1')).toHaveAttribute(
+    'href',
+    '/settings/customer-import/b-1?group=POLICIES',
+  );
+  await page.getByRole('tab').nth(1).click();
+  await expect(page.getByTestId('approval-open-v-1')).toHaveAttribute(
+    'href',
+    '/vendors/v-1',
+  );
+  await expect(page.locator('[data-approval="o-1"]')).toBeVisible();
+  await expect(page.getByTestId('approval-open-o-1')).toHaveCount(0);
+});
+
 test('taking the place of an absent approver asks for a reason, and sends it', async ({
   page,
 }) => {

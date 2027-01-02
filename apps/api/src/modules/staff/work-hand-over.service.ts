@@ -75,7 +75,9 @@ export class WorkHandOverService {
       fromUserId: from,
       work: handed(open),
       colleagues: people.filter((p) => p.id !== from),
-      people: actor.permissions.has(FOR_ANOTHER) ? people : [],
+      people: actor.permissions.has(FOR_ANOTHER)
+        ? people.map(({ id, name }) => ({ id, name }))
+        : [],
     };
   }
 

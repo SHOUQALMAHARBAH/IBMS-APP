@@ -144,6 +144,18 @@ function Rows({
   );
 }
 
+/** A record's own page stands under the list it belongs to: `/vendors/…` opens to whoever reaches `/vendors`. */
+function canReachRecord(
+  user: Parameters<typeof canReachHref>[0],
+  opens: string,
+): boolean {
+  const path = opens.split('?')[0];
+  return (
+    canReachHref(user, path) ||
+    canReachHref(user, path.slice(0, path.lastIndexOf('/')))
+  );
+}
+
 function Row({ row, onChanged }: { row: Approval; onChanged: () => void }) {
   const { t, language } = useLanguage();
   const { user } = useAuth();
@@ -180,7 +192,7 @@ function Row({ row, onChanged }: { row: Approval; onChanged: () => void }) {
         ) : (
           <StagesOf row={row} onChanged={onChanged} />
         )}
-        {canReachHref(user, row.opens.split('?')[0]) ? (
+        {row.myTurn || canReachRecord(user, row.opens) ? (
           <div>
             <Link
               href={row.opens}

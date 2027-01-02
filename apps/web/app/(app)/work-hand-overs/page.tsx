@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { formatDate, formatNumber } from '../../../lib/i18n/format';
+import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import type { TranslationKey } from '../../../lib/i18n/translations';
@@ -374,7 +375,12 @@ function KindOfWork({
   const nameOf = useHandedName();
   const shown = useShownRows(items, FIRST_ROWS);
   const base = HREF[kind];
-  const opens = base !== undefined && canReachHref(user, base);
+  // The list of customers opens with a narrower code than one customer's file.
+  const opens =
+    base !== undefined &&
+    canReachHref(user, base) &&
+    (kind !== 'customers' ||
+      (user !== null && hasPermission(user, 'customer.360-view.read')));
   const list = LIST[kind];
   return (
     <section>

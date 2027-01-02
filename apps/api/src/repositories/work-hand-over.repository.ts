@@ -18,6 +18,15 @@ export type HandOverRow = Prisma.WorkHandOverGetPayload<{
   include: typeof WITH_RECORDS;
 }>;
 
+/** The code a record of each kind is opened by: a hand-over gives nobody one he lacks. */
+const OPENED_BY: Readonly<Record<HandedKind, string>> = {
+  customers: 'customer.360-view.read',
+  leads: 'lead.list.read',
+  claims: 'claim.read',
+  complaints: 'complaint.log',
+  serviceRequests: 'service-request.manage',
+};
+
 /** On this day: begun, its last day not passed, and ended by nobody. */
 const runningOn = (day: Date): Prisma.WorkHandOverWhereInput => ({
   startsOn: { lte: day },
@@ -217,9 +226,14 @@ export class WorkHandOverRepository {
   }
 
   /** The people of the office who may take work today, by name. */
-  async colleagues(): Promise<{ id: string; name: string }[]> {
-    const rows = await this.prisma.client.user.findMany({
-      where: canActToday(new Date()),
+  /** Who may take the work, and which kinds of record his own permissions do not open. */
+  async colleagues(): Promise<
+    { id: string; name: string; cannotOpen: HandedKind[] }[]
+  > {
+    const c = this.prisma.client;
+    const now = new Date();
+    const rows = await c.user.findMany({
+      where: canActToday(now),
       select: {
         id: true,
         fullName: true,
@@ -228,7 +242,35 @@ export class WorkHandOverRepository {
       },
       orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
     });
-    return rows.map((r) => ({ id: r.id, name: resolveDisplayName(r) }));
+    const grants = await c.rolePermission.findMany({
+      where: {
+        permission: { code: { in: Object.values(OPENED_BY) } },
+        role: { status: 'ACTIVE' },
+      },
+      select: { roleId: true, permission: { select: { code: true } } },
+    });
+    const assigned = await c.userRoleAssignment.findMany({
+      where: {
+        userId: { in: rows.map((r) => r.id) },
+        roleId: { in: [...new Set(grants.map((g) => g.roleId))] },
+        revokedAt: null,
+      },
+      select: { userId: true, roleId: true },
+    });
+    const held = new Set(
+      assigned.flatMap((a) =>
+        grants
+          .filter((g) => g.roleId === a.roleId)
+          .map((g) => `${a.userId}:${g.permission.code}`),
+      ),
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      name: resolveDisplayName(r),
+      cannotOpen: HANDED_KINDS.filter(
+        (kind) => !held.has(`${r.id}:${OPENED_BY[kind]}`),
+      ),
+    }));
   }
 
   async exists(userId: string): Promise<boolean> {

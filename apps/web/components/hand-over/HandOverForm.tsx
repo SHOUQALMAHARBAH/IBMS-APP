@@ -2,7 +2,8 @@
 
 import { useCallback, useState } from 'react';
 import { useAuth } from '../../lib/auth/auth-context';
-import { formatNumber } from '../../lib/i18n/format';
+import { textIsolate } from '../../lib/i18n/bidi';
+import { formatList, formatNumber } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
   getHandOverOptions,
@@ -57,6 +58,13 @@ export function HandOverForm({
   );
   const offered = HANDED_KINDS.filter((kind) => data.work[kind].length > 0);
   const missing = which === 'SOME' && records.length === 0;
+  const colleague = data.colleagues.find((p) => p.id === to);
+  // Said before it is saved: otherwise he finds a name he cannot press.
+  const closed = offered.filter(
+    (kind) =>
+      colleague?.cannotOpen.includes(kind) &&
+      (which === 'ALL' || (chosen[kind] ?? []).length > 0),
+  );
   const labels = {
     fromUserId: t('c2HoWhose'),
     toUserId: t('c2HoColleague'),
@@ -194,6 +202,17 @@ export function HandOverForm({
         onChange={setNote}
         testId="hand-over-note"
       />
+      {colleague && closed.length > 0 ? (
+        <Note tone="warning" role="status" data-testid="hand-over-cannot-open">
+          {t('c2HoCannotOpen', {
+            الاسم: textIsolate(colleague.name),
+            السجلات: formatList(
+              closed.map((kind) => t(HANDED_WORD[kind])),
+              language,
+            ),
+          })}
+        </Note>
+      ) : null}
       <p style={cfQuietStyle}>{t('c2HoNoPermission')}</p>
       <PanelSubmit label={t('c2HoSave')} busy={busy} testId="hand-over-save" />
     </Form>

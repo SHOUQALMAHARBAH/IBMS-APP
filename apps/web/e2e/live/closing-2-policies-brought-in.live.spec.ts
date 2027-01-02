@@ -91,7 +91,7 @@ test.describe('live — the policies in force of the import file', () => {
     // ⛔ Nothing is a policy before the second person.
     const found = await read<{ items: unknown[] }>(
       'manager',
-      `/policies?policyNumber=OLD-${NUMBER}-1`,
+      `/policies?search=OLD-${NUMBER}-1`,
     );
     expect(JSON.stringify(found)).not.toContain(`OLD-${NUMBER}-1`);
   });

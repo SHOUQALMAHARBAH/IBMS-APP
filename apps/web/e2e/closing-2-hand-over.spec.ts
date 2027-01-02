@@ -60,7 +60,7 @@ const work = {
 const options: HandOverOptions = {
   fromUserId: 'user-1',
   work,
-  colleagues: [{ id: 'u-2', name: 'سامر العبادي' }],
+  colleagues: [{ id: 'u-2', name: 'سامر العبادي', cannotOpen: ['customers'] }],
   people: [],
 };
 
@@ -109,6 +109,10 @@ test('chosen records go with their kind, and nothing goes before one is chosen',
   await page.getByTestId('hand-over-pick-customers').click();
   await page.getByRole('option', { name: 'شركة البيان' }).click();
   await page.keyboard.press('Escape');
+  // Said before it is saved, and it does not stop him.
+  await expect(page.getByTestId('hand-over-cannot-open')).toContainText(
+    'لا تفتح: ',
+  );
   await page.getByTestId('hand-over-save').click();
   await expect.poll(() => sent.length).toBe(1);
   expect(sent[0]).toMatchObject({

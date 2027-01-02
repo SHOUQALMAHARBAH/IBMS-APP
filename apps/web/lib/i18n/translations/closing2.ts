@@ -229,6 +229,8 @@ export const CLOSING_2 = {
       'مثلاً: عميل ينتظر اتصالاً يوم الأحد. لا تكتب فيها معلومات صحية.',
     c2HoNoPermission:
       'التسليم لا يعطي زميلك صلاحية ليست معه، ولا يوافق أحدكما بسببه على ما طلبه هو.',
+    c2HoCannotOpen:
+      'صلاحيات {الاسم} لا تفتح: {السجلات}. اختر زميلاً تفتحها صلاحياته، أو اطلب من مدير المكتب أن يعطيه الصلاحية.',
     c2HoSave: 'سلّم العمل',
     c2HoNotif: 'عمل زميل بيدك الآن',
     c2HoHome: 'انظر في عمل زميلك',
@@ -790,6 +792,8 @@ export const CLOSING_2 = {
       'For example: a customer expects a call on Sunday. Write no health information in it.',
     c2HoNoPermission:
       'A hand-over gives your colleague no permission he lacks, and neither of you approves his own request through it.',
+    c2HoCannotOpen:
+      'The permissions of {الاسم} do not open: {السجلات}. Choose a colleague whose permissions do, or ask the office’s administrator to give him the permission.',
     c2HoSave: 'Hand the work over',
     c2HoNotif: 'A colleague’s work is in your hand now',
     c2HoHome: 'Look at your colleague’s work',

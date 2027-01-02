@@ -41,9 +41,10 @@ test.describe('live — the provider stops a row of a list and starts it again',
     await signInLive(office, 'finance');
     const offers = async () => {
       await throughTheRail(office, '/payment-channels');
+      await expect(office).toHaveURL(/\/payment-channels/);
       await office.reload();
       await settleLive(office);
-      await office.getByRole('button', { name: /^\+/ }).first().click();
+      await office.getByTestId('pc-new').click();
       await office.getByTestId('pc-bank').getByRole('button').first().click();
       const banks = office.getByRole('option');
       return anchoredCount(

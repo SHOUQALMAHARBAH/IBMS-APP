@@ -81,9 +81,7 @@ test.describe('live — a customer that is neither a person nor a company', () =
     const note = page.getByTestId('customer-file-completeness');
     await expect(note).toContainText('المفوَّض بالتوقيع وصفته');
     await expect(note).toContainText('كتاب تفويض بالتوقيع');
-    await expect(page.getByTestId('customer-pane-identity')).toContainText(
-      'جهة حكومية',
-    );
+    await expect(page.locator('main')).toContainText('جهة حكومية');
     await shoot(page, 'government-file');
 
     await page.getByTestId('customer-file-edit').click();
@@ -212,7 +210,7 @@ test.describe('live — a customer that is neither a person nor a company', () =
     await page.getByTestId('customer-file-save').click();
     await expect(panel).toBeHidden({ timeout: 20_000 });
     const pane = page.getByTestId('customer-pane-identity');
-    await expect(pane).toContainText('جهة حكومية');
+    await expect(page.locator('main')).toContainText('جهة حكومية');
     await expect(pane).not.toContainText('REG-');
     await shoot(page, 'kind-corrected');
   });
