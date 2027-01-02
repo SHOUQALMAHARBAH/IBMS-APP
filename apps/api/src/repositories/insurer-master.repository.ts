@@ -18,7 +18,7 @@ export type FormTemplateWithFields = Prisma.InsurerFormTemplateGetPayload<{
 
 export interface FormFieldRow {
   fieldKey: string;
-  labelEn: string;
+  labelEn: string | null;
   labelAr: string | null;
   dataType: InsurerFormFieldType;
   isRequired: boolean;
@@ -71,6 +71,31 @@ export class InsurerMasterRepository {
       // for no reason a reader could see.
       orderBy: [{ insuranceLine: { code: 'asc' } }, { version: 'desc' }],
     });
+  }
+
+  /** The newest version a new request would take; a stopped one is never it. */
+  findCurrentTemplate(
+    insurerMasterId: string,
+    insuranceLineId: string,
+  ): Promise<FormTemplateWithFields | null> {
+    return this.prisma.client.insurerFormTemplate.findFirst({
+      where: { insurerMasterId, insuranceLineId, retiredAt: null },
+      include: TEMPLATE_INCLUDE,
+      orderBy: { version: 'desc' },
+    });
+  }
+
+  /** Stops every version of the line still in use, in one write; false where none was. */
+  async retireTemplates(
+    insurerMasterId: string,
+    insuranceLineId: string,
+    userId: string,
+  ): Promise<boolean> {
+    const { count } = await this.prisma.client.insurerFormTemplate.updateMany({
+      where: { insurerMasterId, insuranceLineId, retiredAt: null },
+      data: { retiredAt: new Date(), retiredByUserId: userId },
+    });
+    return count > 0;
   }
 
   findTemplate(id: string): Promise<FormTemplateWithFields | null> {

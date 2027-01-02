@@ -104,10 +104,7 @@ export class RfqPackageService {
       const agreement = agreements.get(s.insurerId);
       const threshold = s.followUpThresholdDays ?? rfq.followUpThresholdDays;
       const own = agreement?.quoteResponseDays ?? null;
-      const template =
-        s.formTemplateId === null
-          ? null
-          : await this.rfqs.findPinnedFormTemplate(s.formTemplateId);
+      const template = await this.rfqs.findPinnedFormTemplate(s);
       lines.push({
         submissionId: s.id,
         insurerId: s.insurerId,
@@ -140,10 +137,7 @@ export class RfqPackageService {
       submissionId,
       actor,
     );
-    const template =
-      submission.formTemplateId === null
-        ? null
-        : await this.rfqs.findPinnedFormTemplate(submission.formTemplateId);
+    const template = await this.rfqs.findPinnedFormTemplate(submission);
     const fields: PackageFormField[] =
       template === null
         ? [...OFFICE_OWN_FORM_FIELDS]

@@ -1453,6 +1453,8 @@ export const DOMAIN_REFUSAL_CODES = [
   'REFERENCE_ROW_ALREADY_STOPPED',
   'REFERENCE_ROW_ALREADY_IN_USE',
   'REFERENCE_ROW_THE_SYSTEM_RESTS_ON',
+  // Closing 2, item 16 — the provider stops a company's general form for a line that has none in use.
+  'GENERAL_FORM_NOT_IN_USE',
 ] as const;
 
 export type DomainRefusalCode = (typeof DOMAIN_REFUSAL_CODES)[number];

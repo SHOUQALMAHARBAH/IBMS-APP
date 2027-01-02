@@ -12,28 +12,8 @@ import {
 import { InsurerFormFieldType } from '@ibms/db';
 
 /**
- * 🔴 ONE FIELD OF **THIS OFFICE'S** COPY OF AN INSURER'S FORM — WALK FINDING A9.
- *
- * ## ⚠️ WHY THIS IS NOT `MapInsurerFormFieldDto`, WHICH IT WAS UNTIL 22 DECEMBER 2026
- *
- * `MapOfficeInsurerFormDto`'s own header says the field shape is imported rather than restated,
- * «because a field is a field whichever table its template lands in, and two copies of that
- * validation is two places for a future `maxLength` to be raised in one of them». That was true
- * and it has stopped being true: the two tables now differ.
- *
- *   `InsurerFormField`        (the GLOBAL registry)  `labelEn` NOT NULL — unchanged.
- *   `OfficeInsurerFormField`  (this office's copy)   either label, at least one.
- *
- * ⛔ So the shared DTO could not simply be loosened: that would let a GLOBAL mapping — the one
- * every office on the platform submits against — be written with no English name, against a
- * column that still forbids it, and the refusal would arrive from Postgres as a 500.
- *
- * ## WHAT IS AND IS NOT COPIED
- *
- * Only `labelEn` and `labelAr` differ, and the shared DTO's own bounds are repeated verbatim for
- * every other property so a `maxLength` raised there is visibly not raised here. ⚠️ The
- * `fieldKey` bound is the one that matters least now: the screen DERIVES the key and no
- * administrator types one, which is the whole of A9.
+ * One field of a company's form: an office's own copy, and the general one the provider keeps. Either
+ * name, at least one (walk A9): the two tables carry the same CHECK, and the service refuses first.
  */
 export class MapOfficeInsurerFormFieldDto {
   /**

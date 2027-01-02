@@ -3539,6 +3539,9 @@ model RFQInsurer {
    */
   formTemplateId        String?
   formTemplate          OfficeInsurerFormTemplate? @relation(fields: [formTemplateId], references: [id], onDelete: Restrict)
+  /// The company's general form for the line, where the office has none of its own: pinned the same way.
+  generalFormTemplateId String?
+  generalFormTemplate   InsurerFormTemplate?       @relation(fields: [generalFormTemplateId], references: [id], onDelete: Restrict)
   /// `{ [fieldKey]: string }` — the answers as typed. Free until the request is sent.
   formAnswers           Json?
   formFilledByUserId    String?
@@ -3550,6 +3553,7 @@ model RFQInsurer {
 
   @@unique([rfqId, insurerId])
   @@index([insurerId])
+  @@index([generalFormTemplateId])
   // The nightly follow-up sweep (backlog Part C #11) filters on status.
   @@index([status])
   @@index([organizationId])
@@ -9073,8 +9077,13 @@ model InsurerFormTemplate {
   /// The originally uploaded PDF/Word this mapping was derived from.
   sourceDocumentRef String?
   createdAt         DateTime      @default(now())
+  /// The day a person stopped this version: no new request takes it, and one that began with it
+  /// keeps it. Nothing else of a version ever changes (trigger).
+  retiredAt         DateTime?
+  retiredByUserId   String?
 
-  fields InsurerFormField[]
+  fields      InsurerFormField[]
+  rfqInsurers RFQInsurer[]
 
   /// One version of a given line's form per insurer. A re-map is a NEW
   /// version, never an edit of the one other offices are already submitting
@@ -9092,7 +9101,8 @@ model InsurerFormField {
   templateId   String
   template     InsurerFormTemplate  @relation(fields: [templateId], references: [id], onDelete: Cascade)
   fieldKey     String
-  labelEn      String
+  /// Either language, and at least one (CHECK `InsurerFormField_has_a_label`).
+  labelEn      String?
   labelAr      String?
   dataType     InsurerFormFieldType
   isRequired   Boolean              @default(false)

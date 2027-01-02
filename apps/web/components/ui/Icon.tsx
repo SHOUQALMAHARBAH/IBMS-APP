@@ -1068,6 +1068,25 @@ const PATHS = {
       <path d="m18.5 11.5 2 2L14 20l-2.6.6L12 18z" />
     </>
   ),
+  /** A list something is chosen from: the box, its arrow, and the rows under it. */
+  'choice-list': (
+    <>
+      <path d="M4 3h16v6H4z" />
+      <path d="m15 5.5 1.5 1.5L18 5.5" />
+      <path d="M6 13h12" />
+      <path d="M6 17h12" />
+      <path d="M6 21h7" />
+    </>
+  ),
+  /** The companies' forms the provider keeps: one sheet with its boxes before another. */
+  'form-copies': (
+    <>
+      <path d="M8 3h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+      <path d="M9.5 7h7v2.5h-7z" />
+      <path d="M9.5 12.5h7V15h-7z" />
+      <path d="M3 8v11a2 2 0 0 0 2 2h10" />
+    </>
+  ),
   'move-up': <path d="m6 15 6-6 6 6" />,
   'move-down': <path d="m6 9 6 6 6-6" />,
   /** Module 15 — the national list, brought in by hand: a sheet with an arrow coming into it. */

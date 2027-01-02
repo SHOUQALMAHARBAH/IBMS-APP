@@ -36,7 +36,6 @@ import {
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { ListPage } from '../../../components/templates';
 
-const CODE = 'provider.legal-value.declare';
 const PAGE = 25;
 
 /** A list's rows, kept with the list they came from: a slower answer never fills another list. */
@@ -83,7 +82,11 @@ export default function ProviderReferenceListsPage() {
           list,
           rows: null,
           error: isPermissionRefused(err)
-            ? permissionRefusal(t, 'c2RefRefusalAct', CODE)
+            ? permissionRefusal(
+                t,
+                'c2RefRefusalAct',
+                'provider.legal-value.declare',
+              )
             : actionErrorText(err, t, 'c2RefLoadError'),
         });
       }
@@ -94,7 +97,7 @@ export default function ProviderReferenceListsPage() {
   }, [user, list, t]);
 
   if (isLoading || !user) return null;
-  const mayStop = hasPermission(user, CODE);
+  const mayStop = hasPermission(user, 'provider.legal-value.declare');
   const current = loaded?.list === list ? loaded : null;
   const nameOf = (row: ReferenceListRow) =>
     language === 'AR' ? row.nameAr : row.nameEn;

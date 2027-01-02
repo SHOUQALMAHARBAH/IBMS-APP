@@ -73,6 +73,55 @@ export const CLOSING_2 = {
     c2DrRefAlreadyStopped: 'هذا الصف موقوف من قبل. حدّث الصفحة.',
     c2DrRefAlreadyInUse: 'هذا الصف يعمل من قبل. حدّث الصفحة.',
     c2DrRefNever: 'يعتمد النظام على هذا الصف، فلا يُوقف.',
+
+    // رسالة الإقفال الثانية، البند ١٦ — نماذج الشركات العامة عند المزوّد (ط٣١٨).
+    c2GfNav: 'نماذج الشركات العامة',
+    c2GfIntro:
+      'نموذج كل شركة تأمين لكل فرع، يقرؤه كل مكتب يتعامل معها. المكتب الذي أدخل نموذجه الخاص للفرع يبقى على نموذجه.',
+    c2GfRefusalAct: 'عرض نماذج الشركات العامة',
+    c2GfCompany: 'شركة التأمين',
+    c2GfChooseCompany: 'اختر شركة التأمين',
+    c2GfNew: '+ نموذج جديد',
+    c2GfNewIntro:
+      'نموذج جديد من {الشركة} لفرع لا نموذج له بعد. اكتب خاناته كما هي في ورقة الشركة وبترتيبها.',
+    c2GfNewVersion: 'نسخة جديدة',
+    c2GfNewVersionNamed: 'نسخة جديدة من نموذج «{الفرع}»',
+    c2GfNewVersionHeading: 'نسخة جديدة من نموذج «{الفرع}»',
+    c2GfVersionIntro:
+      'خانات آخر نسخة من {الشركة} أمامك. غيّر ما تغيّر ثم احفظ. الطلبات التي أُعدّت على نسخة سابقة تبقى عليها.',
+    c2GfVersionFacts: 'النسخة {النسخة} · عدد الخانات {العدد} · أُدخلت في {التاريخ}',
+    c2GfFields: 'الخانات',
+    c2GfFieldsNamed: 'خانات نموذج «{الفرع}»',
+    c2GfFieldsHeading: 'خانات نموذج «{الفرع}»',
+    c2GfVersionInUse: 'النسخة {النسخة} — المستعملة اليوم',
+    c2GfVersionBefore: 'النسخة {النسخة} — سابقة',
+    c2GfVersionSource: 'أُدخلت في {التاريخ} · ورقة الشركة: {المرجع}',
+    c2GfNoSource: 'غير مسجّلة',
+    c2GfSourceRef: 'اسم ورقة الشركة أو رقمها (اختياري)',
+    c2GfSourceRefHint: 'كما كُتب على الورقة التي نقلت الخانات منها.',
+    c2GfRetire: 'أوقف النموذج',
+    c2GfRetireHeading: 'إيقاف نموذج «{الفرع}»',
+    c2GfRetireBody:
+      'لن يأخذه طلب عروض جديد في أي مكتب بعد اليوم. الطلبات التي تحمله الآن تبقى عليه. ويعود بنسخة جديدة متى أردت.',
+    c2GfRetired: 'موقوف',
+    c2GfRetiredOn: 'أُوقف في {التاريخ}',
+    c2GfRetiredDone: 'أُوقف نموذج «{الفرع}».',
+    c2GfSaved: 'حُفظت النسخة {النسخة} من نموذج «{الفرع}».',
+    c2GfInUseHeading: 'المستعملة',
+    c2GfRetiredHeading: 'الموقوفة',
+    c2GfEmpty: 'لا نموذج عاماً لهذه الشركة بعد.',
+    c2GfEmptyNext:
+      'أضف نموذجاً لفرع من الزر أعلاه. وإلى أن تضيفه يُرسَل الطلب على نموذج المكتب.',
+    c2GfNoCompanies: 'لا شركة في السجلّ العام بعد.',
+    c2GfNoCompaniesNext:
+      'النموذج العام يُحفَظ لشركة موجودة في سجلّ الشركات العام. وشركة سجّلها مكتب لنفسه يُدخَل نموذجها من صفحتها عنده.',
+    c2GfLoadError: 'تعذّر عرض النماذج. أعد المحاولة.',
+    c2GfLinesError: 'تعذّر عرض فروع التأمين. أغلق النافذة وافتحها من جديد.',
+    c2GfChangedMeanwhile:
+      'غُيّر هذا النموذج وأنت تكتب. أغلق النافذة وحدّث الصفحة، ثم ابدأ من نسخته الحالية.',
+    c2GfSaveError: 'تعذّر الحفظ. لم يتغيّر شيء.',
+    c2DrGeneralFormNotInUse:
+      'لا نموذج مستعملاً لهذا الفرع حتى يُوقَف. حدّث الصفحة لترى حاله.',
   },
   EN: {
     c2DurWas: 'It was {المدة} until {التاريخ}, changed by {الاسم}.',
@@ -143,5 +192,53 @@ export const CLOSING_2 = {
     c2DrRefAlreadyStopped: 'This row is already stopped. Refresh the page.',
     c2DrRefAlreadyInUse: 'This row is already in use. Refresh the page.',
     c2DrRefNever: 'The system rests on this row, so it is never stopped.',
+
+    c2GfNav: 'Insurers’ general forms',
+    c2GfIntro:
+      'Each insurance company’s form for each line, read by every office that deals with it. An office that entered its own form for the line stays on its own.',
+    c2GfRefusalAct: 'view the insurers’ general forms',
+    c2GfCompany: 'Insurance company',
+    c2GfChooseCompany: 'Choose an insurance company',
+    c2GfNew: '+ New form',
+    c2GfNewIntro:
+      'A new form of {الشركة} for a line that has none yet. Write its boxes as they stand on the company’s paper, in their order.',
+    c2GfNewVersion: 'New version',
+    c2GfNewVersionNamed: 'New version of the “{الفرع}” form',
+    c2GfNewVersionHeading: 'New version of the “{الفرع}” form',
+    c2GfVersionIntro:
+      'The boxes of the last version from {الشركة} are in front of you. Change what changed, then save. Requests prepared on an earlier version stay on it.',
+    c2GfVersionFacts: 'Version {النسخة} · {العدد} boxes · entered on {التاريخ}',
+    c2GfFields: 'Boxes',
+    c2GfFieldsNamed: 'Boxes of the “{الفرع}” form',
+    c2GfFieldsHeading: 'Boxes of the “{الفرع}” form',
+    c2GfVersionInUse: 'Version {النسخة} — in use today',
+    c2GfVersionBefore: 'Version {النسخة} — earlier',
+    c2GfVersionSource: 'Entered on {التاريخ} · the company’s paper: {المرجع}',
+    c2GfNoSource: 'not recorded',
+    c2GfSourceRef: 'Name or number of the company’s paper (optional)',
+    c2GfSourceRefHint: 'As written on the paper the boxes were copied from.',
+    c2GfRetire: 'Stop the form',
+    c2GfRetireHeading: 'Stop the “{الفرع}” form',
+    c2GfRetireBody:
+      'No new quotation request takes it in any office from today. Requests that carry it now stay on it. A new version brings it back whenever you want.',
+    c2GfRetired: 'Stopped',
+    c2GfRetiredOn: 'Stopped on {التاريخ}',
+    c2GfRetiredDone: 'The “{الفرع}” form was stopped.',
+    c2GfSaved: 'Version {النسخة} of the “{الفرع}” form was saved.',
+    c2GfInUseHeading: 'In use',
+    c2GfRetiredHeading: 'Stopped',
+    c2GfEmpty: 'This company has no general form yet.',
+    c2GfEmptyNext:
+      'Add a form for a line with the button above. Until then a request goes out on the office’s own form.',
+    c2GfNoCompanies: 'No company is in the general register yet.',
+    c2GfNoCompaniesNext:
+      'A general form is kept for a company of the general register. The form of a company an office registered for itself is entered from its page there.',
+    c2GfLoadError: 'The forms could not be shown. Try again.',
+    c2GfLinesError: 'The insurance lines could not be shown. Close this window and open it again.',
+    c2GfChangedMeanwhile:
+      'This form was changed while you were writing. Close this window and refresh the page, then begin from its present version.',
+    c2GfSaveError: 'It could not be saved. Nothing changed.',
+    c2DrGeneralFormNotInUse:
+      'This line has no form in use to stop. Refresh the page to see its state.',
   },
 } as const;

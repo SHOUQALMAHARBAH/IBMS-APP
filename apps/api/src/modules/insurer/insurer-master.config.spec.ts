@@ -4,6 +4,7 @@ import {
   deriveTemplateView,
   duplicateFieldKeys,
   enumFieldsMissingOptions,
+  fieldsWithNoName,
 } from './insurer-master.config';
 
 describe('duplicateFieldKeys', () => {
@@ -124,6 +125,8 @@ describe('deriveTemplateView', () => {
       version: 2,
       sourceDocumentRef: 'aig-motor-2026.pdf',
       createdAt: new Date('2026-09-12T00:00:00.000Z'),
+      retiredAt: null,
+      retiredByUserId: null,
       fields: [
         {
           id: 'f1',
@@ -150,6 +153,8 @@ describe('deriveTemplateView', () => {
       },
       version: 2,
       sourceDocumentRef: 'aig-motor-2026.pdf',
+      createdAt: '2026-09-12T00:00:00.000Z',
+      retiredAt: null,
       fields: [
         {
           fieldKey: 'insured_full_name',
@@ -180,6 +185,8 @@ describe('deriveTemplateView', () => {
       version: 1,
       sourceDocumentRef: null,
       createdAt: new Date(),
+      retiredAt: null,
+      retiredByUserId: null,
       fields: [
         {
           id: 'f1',
@@ -196,5 +203,18 @@ describe('deriveTemplateView', () => {
     });
     expect(view.fields[0]).not.toHaveProperty('id');
     expect(view.fields[0]).not.toHaveProperty('templateId');
+  });
+});
+
+describe('fieldsWithNoName', () => {
+  it('names the place of a field with a name in neither language', () => {
+    expect(
+      fieldsWithNoName([
+        { labelAr: 'الاسم' },
+        { labelEn: 'Name' },
+        { labelAr: ' ', labelEn: '' },
+        {},
+      ]),
+    ).toEqual([3, 4]);
   });
 });

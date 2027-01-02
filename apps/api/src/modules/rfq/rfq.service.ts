@@ -19,6 +19,7 @@ import type {
 } from '@ibms/db';
 import {
   RfqRepository,
+  type RfqLineTerms,
   type RfqCommunicationRow,
   type RfqInsurerWithInsurer,
   type RfqInsurerWithParents,
@@ -402,14 +403,14 @@ export class RfqService {
       officeInsuranceLineId: string | null;
     },
     insurerIds: readonly string[],
-  ): Promise<
-    Map<
-      string,
-      { followUpThresholdDays: number; formTemplateId: string | null }
-    >
-  > {
+  ): Promise<Map<string, RfqLineTerms>> {
     const agreements = await this.rfqs.agreementTermsFor(insurerIds);
     const forms = await this.rfqs.currentFormTemplateIds(insurerIds, rfq);
+    // The office's own form first; where it has none, the one the provider keeps for every office.
+    const general = await this.rfqs.currentGeneralFormIds(
+      insurerIds.filter((id) => !forms.has(id)),
+      rfq.insuranceLineId,
+    );
     return new Map(
       insurerIds.map((insurerId) => {
         const own = agreements.get(insurerId)?.quoteResponseDays ?? null;
@@ -419,6 +420,7 @@ export class RfqService {
             followUpThresholdDays:
               own !== null && own >= 1 ? own : rfq.followUpThresholdDays,
             formTemplateId: forms.get(insurerId) ?? null,
+            generalFormTemplateId: general.get(insurerId) ?? null,
           },
         ];
       }),
@@ -1058,10 +1060,7 @@ export class RfqService {
         await this.rfqs.createInsurerSubmission(
           rfq.id,
           insurerId,
-          lineTerms.get(insurerId) as {
-            followUpThresholdDays: number;
-            formTemplateId: string | null;
-          },
+          lineTerms.get(insurerId) as RfqLineTerms,
         );
       } catch (err) {
         if (isUniqueViolation(err)) continue;
@@ -1234,10 +1233,7 @@ export class RfqService {
         await this.rfqs.createInsurerSubmission(
           rfqId,
           insurerId,
-          lineTerms.get(insurerId) as {
-            followUpThresholdDays: number;
-            formTemplateId: string | null;
-          },
+          lineTerms.get(insurerId) as RfqLineTerms,
         );
         added.push(insurerId);
       } catch (err) {

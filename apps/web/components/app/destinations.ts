@@ -1308,8 +1308,15 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // Ledger ط١٧٥ — the lists every office chooses from, which the provider keeps.
       {
         href: '/provider-reference-lists',
-        icon: 'checklist',
+        icon: 'choice-list',
         labelKey: 'c2RefNav',
+        permissions: ['provider.legal-value.declare'],
+      },
+      // Ledger ط٣١٨ — the insurance companies' general forms, which the provider keeps too.
+      {
+        href: '/provider-insurer-forms',
+        icon: 'form-copies',
+        labelKey: 'c2GfNav',
         permissions: ['provider.legal-value.declare'],
       },
       /*

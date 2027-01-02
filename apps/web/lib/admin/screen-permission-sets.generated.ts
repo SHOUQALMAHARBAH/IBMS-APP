@@ -701,6 +701,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'prospect.read',
     ],
   },
+  '/provider-insurer-forms': {
+    labelKey: 'c2GfNav',
+    codes: [
+      'provider.legal-value.declare',
+    ],
+  },
   '/provider-legal-values': {
     labelKey: 'navProviderLegalValues',
     codes: [

@@ -113,6 +113,8 @@ export class InsuranceLineController {
     'insurer.read',
     'provider.office.register',
     'provider.insurer.register',
+    // Ledger ط٣١٨ — the provider's screen of the companies' general forms.
+    'provider.legal-value.declare',
     'role.read',
     'commission.calculate',
     'prospect.create',

@@ -17,6 +17,7 @@ import {
 import {
   duplicateFieldKeys,
   enumFieldsMissingOptions,
+  fieldsWithNoName,
   deriveTemplateView,
 } from './insurer-master.config';
 import {
@@ -303,12 +304,11 @@ export class OfficeInsurerFormService {
     // to find, and an office's own line can never appear there at all.
     if (insurer.insurerMasterId === null || line.kind === 'OFFICE') return null;
 
-    const shared = await this.masters.listTemplates(
+    const current = await this.masters.findCurrentTemplate(
       insurer.insurerMasterId,
       line.insuranceLineId,
     );
-    const current = shared[0];
-    return current === undefined
+    return current === null
       ? null
       : { source: 'SHARED', template: deriveTemplateView(current) };
   }
@@ -352,13 +352,7 @@ export class OfficeInsurerFormService {
      * violation surfacing as a 500, which tells an administrator nothing and tells a screen
      * nothing it can word in Arabic.
      */
-    const unnamed = dto.fields
-      .map((f, index) => ({ f, index }))
-      .filter(
-        ({ f }) =>
-          (f.labelAr ?? '').trim() === '' && (f.labelEn ?? '').trim() === '',
-      )
-      .map(({ index }) => index + 1);
+    const unnamed = fieldsWithNoName(dto.fields);
     if (unnamed.length > 0) {
       throw new UnprocessableEntityException(
         refusal(
