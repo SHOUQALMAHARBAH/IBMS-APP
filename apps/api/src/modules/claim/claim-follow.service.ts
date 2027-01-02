@@ -563,7 +563,7 @@ export class ClaimFollowService {
       entityType: 'Claim',
       entityId: id,
       isSensitiveDataAccess: true,
-      afterValue: { packageDownloaded: true, papers: titles.length },
+      afterValue: { packageDownloaded: true, count: titles.length },
     });
     return handPackage(plainFileName(`أوراق مطالبة - ${about}.zip`), files);
   }

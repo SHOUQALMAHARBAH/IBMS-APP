@@ -18,7 +18,8 @@ import type { HandedPackage } from '../handed-package';
  * Module 5 met this twice: a payload written before a field existed is `undefined`, not `null`.
  */
 
-export type RfqFormSource = 'INSURER_WORD_FILE' | 'INSURER_FORM' | 'OFFICE_FORM';
+export type RfqFormSource =
+  'INSURER_WORD_FILE' | 'INSURER_FORM' | 'OFFICE_FORM';
 
 export interface SendReadinessLine {
   submissionId: string;
@@ -67,11 +68,8 @@ export interface RfqMailDraft {
   body: string;
 }
 
-const mailPath = (submissionId: string) =>
-  `/rfq-insurers/${encodeURIComponent(submissionId)}/mail`;
-
 export function getRfqMail(submissionId: string): Promise<RfqMailDraft> {
-  return apiGet(mailPath(submissionId));
+  return apiGet(`/rfq-insurers/${encodeURIComponent(submissionId)}/mail`);
 }
 
 export function sendRfqMail(
@@ -83,13 +81,19 @@ export function sendRfqMail(
     evenIfArrived: boolean;
   },
 ): Promise<{ outcome: RfqMailOutcome; password: string | null }> {
-  return apiPost(mailPath(submissionId), input);
+  return apiPost(
+    `/rfq-insurers/${encodeURIComponent(submissionId)}/mail`,
+    input,
+  );
 }
 
 export function rfqMailArrived(
   submissionId: string,
 ): Promise<{ arrived: true }> {
-  return apiPost(`${mailPath(submissionId)}/arrived`, {});
+  return apiPost(
+    `/rfq-insurers/${encodeURIComponent(submissionId)}/mail/arrived`,
+    {},
+  );
 }
 
 export interface SendReadiness {
@@ -399,10 +403,7 @@ export function downloadQuotationLetter(id: string): Promise<Blob> {
 }
 
 export type CoverNoteStanding =
-  | 'IN_FORCE'
-  | 'ENDING_SOON'
-  | 'ENDED'
-  | 'NOT_STARTED';
+  'IN_FORCE' | 'ENDING_SOON' | 'ENDED' | 'NOT_STARTED';
 
 export interface CoverNote {
   id: string;
@@ -441,7 +442,8 @@ export function recordCoverNote(
   form.append('quotationId', body.quotationId);
   form.append('startsAt', body.startsAt);
   form.append('endsAt', body.endsAt);
-  if (body.coverNoteNumber) form.append('coverNoteNumber', body.coverNoteNumber);
+  if (body.coverNoteNumber)
+    form.append('coverNoteNumber', body.coverNoteNumber);
   form.append('file', file);
   return apiPostFormData('/cover-notes', form);
 }
