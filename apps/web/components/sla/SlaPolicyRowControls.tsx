@@ -147,7 +147,7 @@ export function SlaRowActions({
            * and the dialog kept it.
            */
           body={slaProcessName(policy.processType, t)}
-          irreversibleNote={t('commonIrreversible')}
+          irreversibleNote={t('c2DurStopNote')}
           testId="sla-policy-deactivate"
         />
       ) : (

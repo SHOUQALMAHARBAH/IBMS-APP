@@ -10883,6 +10883,9 @@ enum SlaPolicyStatus {
   DRAFT
   ACTIVE
   INACTIVE
+  /// A closed link of the chain (owner decision 137 rule 5): what the duration was until somebody
+  /// changed it. Written by the database itself, never edited and never deleted.
+  SUPERSEDED
 }
 
 /// One configurable SLA rule. Replaces the hard-coded `SLA_REGISTRY` const as
@@ -10987,8 +10990,11 @@ model SlaPolicy {
   escalations SlaPolicyEscalation[]
   timers      SlaTimer[]
 
-  /// Read path: "the ACTIVE policy for this process (and state) right now".
-  @@unique([organizationId, policyCode])
+  /// OWNER DECISION 137 rule 5 — a change is a new link, not a write over the old one. The row
+  /// keeps its id and carries what is in force; the trigger `SlaPolicy_keeps_its_chain` writes what
+  /// it was as a SUPERSEDED row with its last moment, and the open timers go on naming that one.
+  /// One standing row a code is the partial unique index `SlaPolicy_one_standing_per_code`.
+  @@index([organizationId, policyCode])
   @@index([processType, workflowState, status])
   @@index([status, effectiveFrom])
   @@index([organizationId])

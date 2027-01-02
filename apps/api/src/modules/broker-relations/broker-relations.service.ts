@@ -1508,10 +1508,11 @@ export class BrokerRelationsService {
   /** Papers no agreement names, with the days each has left. */
   async loosePapers(actor: AuthenticatedUser) {
     const manages = actor.permissions.has(CO_BROKERAGE_MANAGE);
-    const [rows, days, lead] = await Promise.all([
+    const [rows, days, perPaper, lead] = await Promise.all([
       this.deletionRows.loosePapers(manages ? null : actor.id),
       this.deletions.days(LOOSE_PAPER_WORKFLOW),
-      this.deletions.days(NOTICE_LEAD_WORKFLOW),
+      this.deletions.daysByStart(LOOSE_PAPER_WORKFLOW),
+      this.deletions.daysByStart(NOTICE_LEAD_WORKFLOW),
     ]);
     const now = Date.now();
     const names = await this.rows.userNames(
@@ -1524,8 +1525,9 @@ export class BrokerRelationsService {
         // Never before its notice is old enough, so a late notice moves the day.
         const deletedOn = new Date(
           Math.max(
-            r.uploadedAt.getTime() + days * 86_400_000,
-            (r.noticeWrittenAt?.getTime() ?? now) + lead * 86_400_000,
+            r.uploadedAt.getTime() + perPaper.for(r.uploadedAt) * 86_400_000,
+            (r.noticeWrittenAt?.getTime() ?? now) +
+              lead.for(r.noticeWrittenAt ?? new Date(now)) * 86_400_000,
           ),
         );
         return {

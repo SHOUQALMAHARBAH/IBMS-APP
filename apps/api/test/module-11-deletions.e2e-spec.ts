@@ -601,3 +601,49 @@ describe('the serial number of a customer', () => {
     expect(next.customerNumber).toBe(last.customerNumber + 1);
   });
 });
+
+describe('owner decision 137 rule أ — the office changes its days, and a paper keeps the days it was uploaded under', () => {
+  it('the erasure, the nightly run and the screen all read the same link', async () => {
+    const old = await paper('old-days');
+    await uploaded(old.id, ago(6));
+    await sweep();
+    await uploaded(old.id, ago(8));
+    await told(old.id, ago(3));
+    // Seven days when it was uploaded; thirty from yesterday.
+    await rawPrisma.slaPolicy.updateMany({
+      where: {
+        organizationId: A,
+        processType: 'unattached_paper',
+        status: 'ACTIVE',
+      },
+      data: { durationValue: 30, updatedByUserId: broker.userId },
+    });
+    await asOwner(
+      `UPDATE "SlaPolicy" SET "effectiveTo" = $2::timestamp
+        WHERE "organizationId" = $1 AND "processType" = 'unattached_paper' AND "status" = 'SUPERSEDED'`,
+      A,
+      ago(4),
+    );
+    const fresh = await paper('new-days');
+    await uploaded(fresh.id, ago(3.5));
+    const seen = await loose(broker);
+    expect(seen.days).toBe(30);
+    expect(seen.items.find((p) => p.id === old.id)?.daysLeft).toBe(0);
+    expect(seen.items.find((p) => p.id === fresh.id)?.daysLeft).toBe(27);
+
+    // One uploaded after the change, and told of long ago: eight days are not thirty.
+    await asOwner(
+      `INSERT INTO "RecordDeletionNotice" ("id", "organizationId", "kind", "coBrokeragePaperId", "writtenAt")
+       VALUES (gen_random_uuid()::text, $1, 'CO_BROKERAGE_PAPER', $2, $3::timestamp)`,
+      A,
+      fresh.id,
+      ago(3),
+    );
+    expect(await ask('CO_BROKERAGE_PAPER', fresh.id)).toEqual({
+      refused: 'NOT_DUE',
+    });
+    await sweep();
+    expect(await bytesOf(old.documentId)).not.toBeNull();
+    expect(await bytesOf(fresh.documentId)).toBeNull();
+  });
+});

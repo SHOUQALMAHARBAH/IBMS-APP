@@ -280,13 +280,14 @@ const approvedDaysAgo = (batchId: string, days: number, minutes = 0) =>
     ago(days, minutes),
   );
 
-/** The office wrote its own period: six months, not the year it was given. */
+/** The office's own period from its beginning: six months, not the year it was given. With the
+ * triggers off, so that it is the chain's first link and not a change of today. */
 const sixMonthsInOfficeA = () =>
-  asOwner(
-    `UPDATE "SlaPolicy" SET "durationValue" = 6, "durationUnit" = 'MONTHS'
-      WHERE "organizationId" = $1 AND "policyCode" = 'SLA-LEAD-ERASURE-OFFER'`,
-    A,
-  );
+  rawPrisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SET LOCAL session_replication_role = replica`;
+    await tx.$executeRaw`UPDATE "SlaPolicy" SET "durationValue" = 6, "durationUnit" = 'MONTHS'
+      WHERE "organizationId" = ${A} AND "policyCode" = 'SLA-LEAD-ERASURE-OFFER'`;
+  });
 /** The prospect file opened for a lead, as old as he is. */
 const prospectOf = (leadId: string, ownerUserId: string, at: Date) =>
   rawPrisma.prospect.create({

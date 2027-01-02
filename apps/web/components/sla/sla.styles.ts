@@ -53,3 +53,12 @@ export const slaMetaStyle: CSSProperties = {
   fontSize: 'var(--text-sm)',
   color: 'var(--ink-muted)',
 };
+
+/** What a duration was, one sentence a line (owner decision 137). */
+export const slaChainListStyle: CSSProperties = {
+  listStyle: 'none',
+  margin: 'var(--space-1) 0',
+  padding: 0,
+  display: 'grid',
+  gap: 'var(--space-1)',
+};

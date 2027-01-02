@@ -178,10 +178,10 @@ export class OfficeRecordsService {
     // Asked only when a paper needs them: the list of an office that has none does not depend on them.
     const [days, lead] =
       standing.length === 0
-        ? [0, 0]
+        ? [null, null]
         : await Promise.all([
-            this.deletions.days(UNSAVED_PAPER_WORKFLOW),
-            this.deletions.days(NOTICE_LEAD_WORKFLOW),
+            this.deletions.daysByStart(UNSAVED_PAPER_WORKFLOW),
+            this.deletions.daysByStart(NOTICE_LEAD_WORKFLOW),
           ]);
     const unsaved = new Map(standing.map((s) => [s.paperId, s]));
     const now = Date.now();
@@ -190,11 +190,15 @@ export class OfficeRecordsService {
       const paper =
         row.category === 'UNFILED_PAPER' ? unsaved.get(row.id) : undefined;
       const deletedOn =
-        paper === undefined || paper.keptByDraftId !== null
+        paper === undefined ||
+        paper.keptByDraftId !== null ||
+        days === null ||
+        lead === null
           ? null
           : Math.max(
-              paper.uploadedAt.getTime() + days * DAY_MS,
-              (paper.notice?.writtenAt.getTime() ?? now) + lead * DAY_MS,
+              paper.uploadedAt.getTime() + days.for(paper.uploadedAt) * DAY_MS,
+              (paper.notice?.writtenAt.getTime() ?? now) +
+                lead.for(paper.notice?.writtenAt ?? new Date(now)) * DAY_MS,
             );
       return {
         ...row,
