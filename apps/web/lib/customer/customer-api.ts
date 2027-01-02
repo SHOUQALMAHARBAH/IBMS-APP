@@ -703,6 +703,8 @@ export interface NamedCode {
   code: string;
   nameAr: string;
   nameEn: string;
+  /** Stopped by the provider: it names what a file holds already. */
+  stopped?: true;
 }
 
 /** The countries and the legal forms every customer form chooses from. */

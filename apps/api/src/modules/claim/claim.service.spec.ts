@@ -220,6 +220,7 @@ function makeDeps(opts: Opts = {}) {
   };
 
   const claimRepo = {
+    stoppedLossCause: vi.fn().mockResolvedValue([]),
     createNotification: vi
       .fn()
       .mockImplementation(

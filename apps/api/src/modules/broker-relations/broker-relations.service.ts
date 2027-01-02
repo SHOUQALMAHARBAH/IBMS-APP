@@ -79,6 +79,7 @@ import type {
   WindDownListQuery,
 } from './dto/broker-relations.dto';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
+import { refuseStopped } from '../../common/stopped-reference';
 
 type LineNameRow = {
   insuranceLine: { id: string; nameAr: string; nameEn: string } | null;
@@ -212,6 +213,7 @@ export class BrokerRelationsService {
         ),
       );
     }
+    refuseStopped(await this.rows.stoppedLines(unique));
     return refs as LineRef[];
   }
 

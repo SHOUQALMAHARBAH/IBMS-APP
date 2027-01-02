@@ -1448,6 +1448,11 @@ export const DOMAIN_REFUSAL_CODES = [
   'PORTAL_POLICY_IS_CORRECTED_BY_ITS_COMPANY',
   'CODE_NOT_FOR_THE_PROVIDER',
   'INSURER_COMPANY_IS_SUSPENDED',
+  // Closing 2, item 15 — the provider stops a row of a reference list and starts it again.
+  'REFERENCE_ROW_IS_STOPPED',
+  'REFERENCE_ROW_ALREADY_STOPPED',
+  'REFERENCE_ROW_ALREADY_IN_USE',
+  'REFERENCE_ROW_THE_SYSTEM_RESTS_ON',
 ] as const;
 
 export type DomainRefusalCode = (typeof DOMAIN_REFUSAL_CODES)[number];

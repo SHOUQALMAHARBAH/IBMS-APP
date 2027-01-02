@@ -33,6 +33,7 @@ import type {
   UpdateUboDto,
 } from './dto/customer-file-details.dto';
 import { ScreeningService } from './screening.service';
+import type { NamedCodeRow } from '../../repositories/reference-row.repository';
 
 /** Which kind of customer each field belongs to; a field on the other kind is refused rather than
  * stored where no screen shows it. */
@@ -87,10 +88,11 @@ export class CustomerFileDetailsService {
     private readonly audit: AuditService,
   ) {}
 
-  /** The lists the customer forms choose from, by Arabic name. Reference data only. */
+  /** The lists the customer forms choose from, by Arabic name. A stopped row is marked: it names what
+   * an old file holds and is not offered. */
   async formLists(): Promise<{
-    countries: { code: string; nameAr: string; nameEn: string }[];
-    legalForms: { code: string; nameAr: string; nameEn: string }[];
+    countries: NamedCodeRow[];
+    legalForms: NamedCodeRow[];
   }> {
     const [countries, legalForms] = await Promise.all([
       this.countries.list(),
@@ -131,8 +133,11 @@ export class CustomerFileDetailsService {
         ),
       );
     }
-    await this.customerService.assertCountriesKnown(dto.country);
-    await this.customerService.assertCompanyFields(dto);
+    await this.customerService.assertCountriesKnown(
+      [dto.country],
+      [customer.country],
+    );
+    await this.customerService.assertCompanyFields(dto, customer.legalFormCode);
 
     // Refused BEFORE anything is written, so a refusal never leaves half the form saved. The write
     // below repeats the question, which is what makes it hold for two people at once.
@@ -220,7 +225,7 @@ export class CustomerFileDetailsService {
     ) {
       throw this.alreadyRecorded(`Owner ${uboId}`);
     }
-    await this.customerService.assertCountriesKnown(dto.nationality);
+    await this.customerService.assertCountriesKnown([dto.nationality]);
     assertTenDigits(dto.nationalId, dto.nationality ?? ubo.nationality);
     await this.customerService.assertUboPassportFree(
       customerId,
@@ -288,7 +293,7 @@ export class CustomerFileDetailsService {
     actor: AuthenticatedUser,
   ): Promise<InsuredPersonView & { rescreened: boolean }> {
     await this.customerService.findOwnedOrVisible(customerId, actor);
-    await this.customerService.assertCountriesKnown(dto.nationality);
+    await this.customerService.assertCountriesKnown([dto.nationality]);
     assertTenDigits(dto.nationalId, dto.nationality);
     const id = randomUUID();
     const context = {

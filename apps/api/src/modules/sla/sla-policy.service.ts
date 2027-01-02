@@ -852,8 +852,6 @@ function auditSnapshot(policy: SlaPolicyWithEscalations) {
     sourceSection: policy.sourceSection,
     effectiveFrom: policy.effectiveFrom.toISOString(),
     effectiveTo: policy.effectiveTo?.toISOString() ?? null,
-    fromTheBeginning: true,
-    chain: [],
     escalationEnabled: policy.escalationEnabled,
     warningThreshold: policy.warningThreshold,
     status: policy.status,

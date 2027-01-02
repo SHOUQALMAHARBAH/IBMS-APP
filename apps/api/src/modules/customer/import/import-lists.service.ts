@@ -53,7 +53,7 @@ export class ImportListsService {
     return {
       staff,
       lists: {
-        countries: countries.map((c) => ({
+        countries: countries.filter(isOffered).map((c) => ({
           value: c.code,
           ar: c.nameAr,
           en: c.nameEn,
@@ -63,7 +63,7 @@ export class ImportListsService {
             ...(c.code === HOME_NATIONALITY ? ['أردني', 'أردنية'] : []),
           ],
         })),
-        legalForms: legalForms.map((f) => ({
+        legalForms: legalForms.filter(isOffered).map((f) => ({
           value: f.code,
           ar: f.nameAr,
           en: f.nameEn,
@@ -82,16 +82,20 @@ export class ImportListsService {
             also: [legalName],
           };
         }),
-        lines: [...standard, ...additions].map((line) => ({
-          value: line.id,
-          ar: line.nameAr,
-          en: line.nameEn,
-          also: [line.nameEn],
-        })),
+        lines: [...standard.filter((line) => line.isActive), ...additions].map(
+          (line) => ({
+            value: line.id,
+            ar: line.nameAr,
+            en: line.nameEn,
+            also: [line.nameEn],
+          }),
+        ),
       },
     };
   }
 }
+
+const isOffered = (row: { stopped?: true }) => !row.stopped;
 
 /** Offered by name; by e-mail where two of them share one. */
 export function staffChoices(staff: readonly ImportStaff[]): ImportListItem[] {

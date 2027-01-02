@@ -136,9 +136,9 @@ export class ReferenceDataService {
    * says the reason is recorded for reporting and binds nobody, which on a screen that records
    * why a NAMED COMPANY refused is the thing a reader could most easily take for a judgement.
    */
-  async declineReasons() {
-    return this.prisma.client.declineReason.findMany({
-      where: { isActive: true },
+  async declineReasons(withStopped = false) {
+    const rows = await this.prisma.client.declineReason.findMany({
+      where: withStopped ? undefined : { isActive: true },
       orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
       select: {
         id: true,
@@ -146,8 +146,10 @@ export class ReferenceDataService {
         nameEn: true,
         nameAr: true,
         descriptionAr: true,
+        isActive: true,
       },
     });
+    return marked(rows);
   }
 
   /**
@@ -162,27 +164,38 @@ export class ReferenceDataService {
    * list makes the screen do the grouping, and a screen that groups wrongly shows S&P's scale
    * under AM Best's name — which is this row's own defect arriving from the other side.
    */
-  async ratingScales() {
+  async ratingScales(withStopped = false) {
+    const where = withStopped ? undefined : { isActive: true };
     const [agencies, grades] = await Promise.all([
       this.prisma.client.ratingAgency.findMany({
-        where: { isActive: true },
+        where,
         orderBy: [{ displayOrder: 'asc' as const }, { nameEn: 'asc' as const }],
-        select: { id: true, code: true, nameEn: true, nameAr: true },
+        select: {
+          id: true,
+          code: true,
+          nameEn: true,
+          nameAr: true,
+          isActive: true,
+        },
       }),
       this.prisma.client.financialRating.findMany({
-        where: { isActive: true },
+        where,
         orderBy: [
           { agencyCode: 'asc' as const },
           { displayOrder: 'asc' as const },
         ],
-        select: { code: true, agencyCode: true, symbol: true },
+        select: { code: true, agencyCode: true, symbol: true, isActive: true },
       }),
     ]);
-    return agencies.map((agency) => ({
+    return marked(agencies).map((agency) => ({
       ...agency,
-      grades: grades
+      grades: marked(grades)
         .filter((g) => g.agencyCode === agency.code)
-        .map((g) => ({ code: g.code, symbol: g.symbol })),
+        .map((g) => ({
+          code: g.code,
+          symbol: g.symbol,
+          ...(g.stopped ? { stopped: g.stopped } : {}),
+        })),
     }));
   }
 
@@ -301,6 +314,15 @@ export class ReferenceDataService {
       businessModels: view(businessModels),
     };
   }
+}
+
+/** A stopped row is answered only where a screen names an old record by it, and it says so. */
+function marked<T extends { isActive: boolean }>(
+  rows: readonly T[],
+): (Omit<T, 'isActive'> & { stopped?: true })[] {
+  return rows.map(({ isActive, ...row }) =>
+    isActive ? row : { ...row, stopped: true as const },
+  );
 }
 
 interface ReferenceRow {

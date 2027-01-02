@@ -1928,7 +1928,7 @@ async function mockDeclineScreen(
     return route.fulfill({ status: 200, json: [] });
   });
   await page.route(
-    'http://localhost:4000/reference-data/decline-reasons',
+    'http://localhost:4000/reference-data/decline-reasons**',
     (route) => route.fulfill({ status: 200, json: opts.reasons ?? DECLINE_REASONS }),
   );
 }
@@ -2170,7 +2170,7 @@ async function mockInsurerEdit(
       },
     }),
   );
-  await page.route('http://localhost:4000/reference-data/rating-scales', (route) =>
+  await page.route('http://localhost:4000/reference-data/rating-scales**', (route) =>
     route.fulfill({ status: 200, json: opts.scales ?? RATING_SCALES }),
   );
 }

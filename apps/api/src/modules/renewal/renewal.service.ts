@@ -88,6 +88,7 @@ import {
   type RenewalChainReading,
 } from './renewal-chain.reader';
 import { refusal } from '../../common/domain-refusal-codes';
+import { refuseStopped } from '../../common/stopped-reference';
 
 export interface RenewalSweepResult {
   scanned: number;
@@ -307,6 +308,9 @@ export class RenewalService {
       );
     }
     const before = await this.cases.findWindowLine(insuranceLineId);
+    if (!line.isActive && !before) {
+      refuseStopped([{ value: line.id, nameAr: line.nameAr }]);
+    }
     const row = await this.cases.setWindowLine({
       insuranceLineId,
       daysBeforeEnd,

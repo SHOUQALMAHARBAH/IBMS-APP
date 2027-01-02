@@ -40,6 +40,11 @@ import { LegalValueService } from '../compliance-risk/legal-value.service';
 import { SYSTEM_ACCOUNT } from '../../common/org-context/per-organization.runner';
 import { refusal } from '../../common/domain-refusal-codes';
 import { officeDefaultDurationRows } from '../sla/rfq-quote-response-baseline';
+import { refuseStopped } from '../../common/stopped-reference';
+import {
+  stoppedForRegistration,
+  stoppedLines,
+} from '../../repositories/reference-row.repository';
 
 /**
  * MODULE 0-ب ITEM (d) — REGISTERING A BROKERAGE OFFICE.
@@ -196,6 +201,17 @@ export class OfficeRegistrationService {
          * The catalogue's `category` is what carries the type — never a column on the licence. That
          * is decision 67, restated by the dictionary's correction 4.
          */
+        refuseStopped([
+          ...(await stoppedLines(tx, dto.licensedLineIds)),
+          ...(await stoppedForRegistration(tx, {
+            countryId: dto.countryId,
+            cityId: dto.cityId,
+            bankIds: [dto.bankId, dto.bankGuaranteeBankId],
+            currencyId: dto.currencyId,
+            legalFormId: dto.legalFormId,
+            licensingAuthorityId: dto.licensingAuthorityId,
+          })),
+        ]);
         const lines = await tx.insuranceLine.findMany({
           where: { id: { in: dto.licensedLineIds } },
           select: { id: true, code: true, category: true },

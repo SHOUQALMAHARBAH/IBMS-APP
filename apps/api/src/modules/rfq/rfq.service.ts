@@ -67,6 +67,7 @@ import type { Article15DOptionsQueryDto } from './dto/article-15-d-options-query
 import { BranchStampService } from '../../common/branch-stamp.service';
 import { refusal } from '../../common/domain-refusal-codes';
 import { isReadyForRfq } from '../opportunity/opportunity.config';
+import { refuseStopped } from '../../common/stopped-reference';
 
 /**
  * 🔴 THE INSURER'S NAME, RESOLVED BEFORE THE RFQ LEAVES THIS SERVICE — AND IT WAS A LIVE DEFECT.
@@ -1505,6 +1506,11 @@ export class RfqService {
      * lesson message 73 paid for one DTO over.
      */
     const declined = dto.toStatus === 'DECLINED';
+    if (declined) {
+      refuseStopped(
+        await this.rfqs.stoppedDeclineReason(dto.declineReasonCode),
+      );
+    }
     const data =
       dto.toStatus === 'QUOTED' || declined
         ? {

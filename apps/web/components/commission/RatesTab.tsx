@@ -24,6 +24,7 @@ import { useMoneyAct } from '../finance/money-act';
 import { moneyHeadStyle } from '../finance/money.styles';
 import { Badge, Button } from '../ui';
 import { Pipeline } from '../ui/Pipeline';
+import { offeredRows } from '../../lib/reference/stopped';
 
 /** Any of these opens the table: the api's own list for reading it. */
 export const RATE_READS = [
@@ -42,6 +43,13 @@ function pct(v: string): string {
  * MODULE 9 item 11 — the rates table. A rate is changed by a new dated window and never in place (owner
  * decision 205): the form shows the one in force and says that it stays as it is for what it governed.
  */
+const sameLine = (
+  rate: Parameters<typeof lineDisplayName>[0],
+  line: InsuranceLine,
+): boolean =>
+  lineDisplayName(rate, 'EN').trim().toLowerCase() ===
+  line.nameEn.trim().toLowerCase();
+
 export function RatesTab({
   canManage,
   opened,
@@ -70,12 +78,17 @@ export function RatesTab({
         listCommissionAgreements(),
         // Only the form needs these two, and whoever may not read them may not write a rate either.
         listCommissionInsurers().catch(() => [] as Insurer[]),
-        listInsuranceLines().catch(() => [] as InsuranceLine[]),
+        listInsuranceLines(true).catch(() => [] as InsuranceLine[]),
       ]);
       setRows(rates);
       setInsurers(companies);
       // Standard lines only: the api finds a rate's line by its code, and an office's own line has none.
-      setLines(catalogue.filter((l) => l.isStandard && l.code !== null));
+      // One the provider stopped stays where a rate stands on it, so that the rate can still change.
+      setLines(
+        offeredRows(catalogue, (l) =>
+          rates.some((r) => r.isOpen && sameLine(r, l)),
+        ).filter((l) => l.isStandard && l.code !== null),
+      );
       setLoadError(null);
     } catch (err) {
       setRows(null);
@@ -104,8 +117,7 @@ export function RatesTab({
         r.isOpen &&
         r.insurerId === insurerId &&
         line !== null &&
-        lineDisplayName(r, 'EN').trim().toLowerCase() ===
-          line.nameEn.trim().toLowerCase(),
+        sameLine(r, line),
     ) ?? null;
 
   const submit = () =>

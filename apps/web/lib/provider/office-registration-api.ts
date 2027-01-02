@@ -113,11 +113,12 @@ export interface RatingScale {
   code: string;
   nameEn: string;
   nameAr: string;
-  grades: { code: string; symbol: string }[];
+  grades: { code: string; symbol: string; stopped?: true }[];
+  stopped?: true;
 }
 
 export function listRatingScales(): Promise<RatingScale[]> {
-  return apiGet('/reference-data/rating-scales');
+  return apiGet('/reference-data/rating-scales?withStopped=true');
 }
 
 /**
@@ -126,8 +127,10 @@ export function listRatingScales(): Promise<RatingScale[]> {
  * ⚠️ `ReferenceRow`'s shape: this picker SHOWS each row's description, which is where it says
  * the reason binds the company to nothing.
  */
-export function listDeclineReasons(): Promise<ReferenceRow[]> {
-  return apiGet('/reference-data/decline-reasons');
+export function listDeclineReasons(): Promise<
+  (ReferenceRow & { stopped?: true })[]
+> {
+  return apiGet('/reference-data/decline-reasons?withStopped=true');
 }
 
 /**

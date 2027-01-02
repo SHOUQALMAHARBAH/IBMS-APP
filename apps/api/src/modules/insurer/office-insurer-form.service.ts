@@ -35,6 +35,7 @@ import {
   type WordFormProposal,
   type WordFormRefusal,
 } from './word-form/word-form-reader';
+import { refuseStopped } from '../../common/stopped-reference';
 
 /** What a browser calls a `.docx`; stored with the file so a download is served as one. */
 export const DOCX_CONTENT_TYPE =
@@ -325,6 +326,14 @@ export class OfficeInsurerFormService {
   ): Promise<OfficeInsurerFormTemplateView> {
     await this.insurers.get(insurerId);
     const line = await this.resolveLine(dto.lineId);
+    // A new version of a form the line already has is not a new choice of the line.
+    const stopped = await this.lines.stoppedLines([dto.lineId]);
+    if (
+      stopped.length > 0 &&
+      (await this.list(insurerId, dto.lineId)).length === 0
+    ) {
+      refuseStopped(stopped);
+    }
 
     const duplicates = duplicateFieldKeys(dto.fields);
     if (duplicates.length > 0) {

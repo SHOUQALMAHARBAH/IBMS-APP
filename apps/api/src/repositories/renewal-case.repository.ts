@@ -519,15 +519,18 @@ export class RenewalCaseRepository {
     { id: string; nameAr: string; nameEn: string; code: string }[]
   > {
     return this.prisma.client.insuranceLine.findMany({
+      where: { isActive: true },
       select: { id: true, nameAr: true, nameEn: true, code: true },
       orderBy: { displayOrder: 'asc' },
     });
   }
 
-  findStandardLine(id: string): Promise<{ id: string; nameAr: string } | null> {
+  findStandardLine(
+    id: string,
+  ): Promise<{ id: string; nameAr: string; isActive: boolean } | null> {
     return this.prisma.client.insuranceLine.findUnique({
       where: { id },
-      select: { id: true, nameAr: true },
+      select: { id: true, nameAr: true, isActive: true },
     });
   }
 

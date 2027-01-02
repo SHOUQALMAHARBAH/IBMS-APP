@@ -16,6 +16,7 @@ import {
 } from './insurer-master.config';
 import type { MapInsurerFormDto } from './dto/map-insurer-form.dto';
 import { refusal } from '../../common/domain-refusal-codes';
+import { refuseStopped } from '../../common/stopped-reference';
 
 /**
  * Part I §5 (multi-tenancy Phase 3 step 10) — the global insurer registry.
@@ -102,6 +103,14 @@ export class InsurerMasterService {
   ): Promise<InsurerFormTemplateView> {
     await this.assertMasterExists(insurerMasterId);
     await this.assertGlobalLine(dto.insuranceLineId);
+    // A new version of a form the line already has is not a new choice of the line.
+    const stopped = await this.lines.stoppedLines([dto.insuranceLineId]);
+    if (
+      stopped.length > 0 &&
+      (await this.listForms(insurerMasterId, dto.insuranceLineId)).length === 0
+    ) {
+      refuseStopped(stopped);
+    }
 
     const duplicates = duplicateFieldKeys(dto.fields);
     if (duplicates.length > 0) {

@@ -9278,21 +9278,25 @@ enum InsurerStructure {
 /// PREFERENCE against a global row, not ownership of the row. Nothing needs that
 /// yet.
 model InsuranceLine {
-  id           String                @id @default(uuid())
+  id                 String                @id @default(uuid())
   /// Stable machine name, unique platform-wide. This and not the uuid is what a
   /// seed upserts on and what a report groups by: the uuid differs between
   /// databases because each seeds its own rows, so anything that had to mean the
   /// same line across two databases would be wrong keyed on the id.
-  code         String                @unique
-  nameEn       String
-  nameAr       String
-  category     InsuranceLineCategory
+  code               String                @unique
+  nameEn             String
+  nameAr             String
+  category           InsuranceLineCategory
   /// Presentation order within a category — the order the list was given in, which
   /// is neither alphabetical nor by code. The four engineering lines share a name
   /// prefix and sit together here; that grouping is visual, not a hierarchy, because
   /// an insurer may write one of them and not another.
-  displayOrder Int
-  createdAt    DateTime              @default(now())
+  displayOrder       Int
+  isActive           Boolean               @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime              @default(now())
 
   offeredBy                  InsurerOfferedLine[]
   licenceScopeLines          BrokerLicenseScopeLine[]
@@ -9343,10 +9347,10 @@ model InsuranceLine {
 ///
 /// See `packages/db/prisma/seed-data/reference-tables.ts` for each list and its limits.
 model Country {
-  id            String         @id @default(uuid())
-  code          String         @unique
-  nameEn        String
-  nameAr        String
+  id                 String         @id @default(uuid())
+  code               String         @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS. REQUIRED ON ALL EIGHT since migration
   /// `20261130100000`, each by its own `*_description_required` CHECK — it used to be required on
   /// `LegalForm` and `BusinessModel` alone, and the owner reversed that on 2026-10-15. Both of her
@@ -9354,8 +9358,8 @@ model Country {
   /// plainly that none follows), are recorded and enforced in `seed-data/reference-tables.spec.ts`.
   /// Read that before relaxing any of the eight CHECKs. Nullable in Prisma on purpose: the
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
   ///
   /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
@@ -9365,16 +9369,19 @@ model Country {
   ///
   /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
   /// register by omission is the opposite of what this column is for.
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  organizations Organization[]
+  isActive           Boolean        @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime       @default(now())
+  organizations      Organization[]
 }
 
 model City {
-  id            String         @id @default(uuid())
-  code          String         @unique
-  nameEn        String
-  nameAr        String
+  id                 String         @id @default(uuid())
+  code               String         @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS. REQUIRED ON ALL EIGHT since migration
   /// `20261130100000`, each by its own `*_description_required` CHECK — it used to be required on
   /// `LegalForm` and `BusinessModel` alone, and the owner reversed that on 2026-10-15. Both of her
@@ -9382,8 +9389,8 @@ model City {
   /// plainly that none follows), are recorded and enforced in `seed-data/reference-tables.spec.ts`.
   /// Read that before relaxing any of the eight CHECKs. Nullable in Prisma on purpose: the
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
   ///
   /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
@@ -9393,16 +9400,19 @@ model City {
   ///
   /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
   /// register by omission is the opposite of what this column is for.
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  organizations Organization[]
+  isActive           Boolean        @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime       @default(now())
+  organizations      Organization[]
 }
 
 model Bank {
-  id            String         @id @default(uuid())
-  code          String         @unique
-  nameEn        String
-  nameAr        String
+  id                 String         @id @default(uuid())
+  code               String         @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS. REQUIRED ON ALL EIGHT since migration
   /// `20261130100000`, each by its own `*_description_required` CHECK — it used to be required on
   /// `LegalForm` and `BusinessModel` alone, and the owner reversed that on 2026-10-15. Both of her
@@ -9410,8 +9420,8 @@ model Bank {
   /// plainly that none follows), are recorded and enforced in `seed-data/reference-tables.spec.ts`.
   /// Read that before relaxing any of the eight CHECKs. Nullable in Prisma on purpose: the
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
   ///
   /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
@@ -9421,17 +9431,20 @@ model Bank {
   ///
   /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
   /// register by omission is the opposite of what this column is for.
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  organizations Organization[] @relation("OrganizationBank")
-  guaranteeFor  Organization[] @relation("OrganizationGuaranteeBank")
+  isActive           Boolean        @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime       @default(now())
+  organizations      Organization[] @relation("OrganizationBank")
+  guaranteeFor       Organization[] @relation("OrganizationGuaranteeBank")
 }
 
 model Currency {
-  id            String         @id @default(uuid())
-  code          String         @unique
-  nameEn        String
-  nameAr        String
+  id                 String         @id @default(uuid())
+  code               String         @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS. REQUIRED ON ALL EIGHT since migration
   /// `20261130100000`, each by its own `*_description_required` CHECK — it used to be required on
   /// `LegalForm` and `BusinessModel` alone, and the owner reversed that on 2026-10-15. Both of her
@@ -9439,8 +9452,8 @@ model Currency {
   /// plainly that none follows), are recorded and enforced in `seed-data/reference-tables.spec.ts`.
   /// Read that before relaxing any of the eight CHECKs. Nullable in Prisma on purpose: the
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
   ///
   /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
@@ -9450,16 +9463,19 @@ model Currency {
   ///
   /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
   /// register by omission is the opposite of what this column is for.
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  organizations Organization[]
+  isActive           Boolean        @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime       @default(now())
+  organizations      Organization[]
 }
 
 model LicensingAuthority {
-  id            String         @id @default(uuid())
-  code          String         @unique
-  nameEn        String
-  nameAr        String
+  id                 String         @id @default(uuid())
+  code               String         @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS. REQUIRED ON ALL EIGHT since migration
   /// `20261130100000`, each by its own `*_description_required` CHECK — it used to be required on
   /// `LegalForm` and `BusinessModel` alone, and the owner reversed that on 2026-10-15. Both of her
@@ -9467,8 +9483,8 @@ model LicensingAuthority {
   /// plainly that none follows), are recorded and enforced in `seed-data/reference-tables.spec.ts`.
   /// Read that before relaxing any of the eight CHECKs. Nullable in Prisma on purpose: the
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
   ///
   /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
@@ -9478,9 +9494,12 @@ model LicensingAuthority {
   ///
   /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
   /// register by omission is the opposite of what this column is for.
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  organizations Organization[]
+  isActive           Boolean        @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime       @default(now())
+  organizations      Organization[]
 }
 
 /// MESSAGE 74 ROW 7b — THE SIZE BAND A PROSPECT IS CLASSIFIED UNDER.
@@ -9502,18 +9521,21 @@ model LicensingAuthority {
 /// — «مثال: المنشآت الصغيرة والمتوسطة، الشركات الكبرى» — which has been in front of readers since
 /// the prospect form was built.
 model BusinessSize {
-  id            String   @id @default(uuid())
-  code          String   @unique
-  nameEn        String
-  nameAr        String
+  id                 String    @id @default(uuid())
+  code               String    @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS — the same obligation the other eight carry, by
   /// its own CHECK. Here it is load-bearing twice over: it is where each row says that its
   /// threshold is the Central Bank's and not ours.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// See the other eight — a reference row is retired, never deleted.
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
+  isActive           Boolean   @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime  @default(now())
 }
 
 /// MESSAGE 74 ROW 7g — the cause a loss is registered under, as a CATEGORY.
@@ -9546,55 +9568,64 @@ model BusinessSize {
 /// rating symbol has no Arabic — «AA-» is the agency's published notation — and what a grade
 /// MEANS is the agency's own definition in the agency's own words.
 model FinancialRating {
-  id           String   @id @default(uuid())
+  id                 String    @id @default(uuid())
   /// `<agency>:<symbol>`, e.g. `SP_GLOBAL:AA-`. Unique across agencies, because two agencies
   /// issue grades that are spelled the same and are not the same grade.
-  code         String   @unique
+  code               String    @unique
   /// A `RatingAgency.code`. ⚠️ A CODE rather than a relation, the `causeOfLossCode` call.
-  agencyCode   String
+  agencyCode         String
   /// The agency's own notation, quoted exactly.
-  symbol       String
+  symbol             String
   /// ⚠️ 0 is the STRONGEST grade the agency issues — a fact about the scale, not a display
   /// preference, so a picker and a report read the same way round.
-  displayOrder Int
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
+  displayOrder       Int
+  isActive           Boolean   @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime  @default(now())
 
   @@unique([agencyCode, symbol])
   @@index([agencyCode])
 }
 
 model DeclineReason {
-  id            String   @id @default(uuid())
-  code          String   @unique
-  nameEn        String
-  nameAr        String
+  id                 String    @id @default(uuid())
+  code               String    @unique
+  nameEn             String
+  nameAr             String
   /// Required by `DeclineReason_description_required`, like the other ten.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// See the other ten — a reference row is retired, never deleted.
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
+  isActive           Boolean   @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime  @default(now())
 }
 
 model LossCause {
-  id            String   @id @default(uuid())
-  code          String   @unique
-  nameEn        String
-  nameAr        String
+  id                 String    @id @default(uuid())
+  code               String    @unique
+  nameEn             String
+  nameAr             String
   /// Required by `LossCause_description_required`, like the other nine.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// See the other nine — a reference row is retired, never deleted.
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
+  isActive           Boolean   @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime  @default(now())
 }
 
 model RatingAgency {
-  id            String   @id @default(uuid())
-  code          String   @unique
-  nameEn        String
-  nameAr        String
+  id                 String    @id @default(uuid())
+  code               String    @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS. REQUIRED ON ALL EIGHT since migration
   /// `20261130100000`, each by its own `*_description_required` CHECK — it used to be required on
   /// `LegalForm` and `BusinessModel` alone, and the owner reversed that on 2026-10-15. Both of her
@@ -9602,8 +9633,8 @@ model RatingAgency {
   /// plainly that none follows), are recorded and enforced in `seed-data/reference-tables.spec.ts`.
   /// Read that before relaxing any of the eight CHECKs. Nullable in Prisma on purpose: the
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
   ///
   /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
@@ -9613,17 +9644,20 @@ model RatingAgency {
   ///
   /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
   /// register by omission is the opposite of what this column is for.
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
+  isActive           Boolean   @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime  @default(now())
 
   insurers Insurer[]
 }
 
 model LegalForm {
-  id            String         @id @default(uuid())
-  code          String         @unique
-  nameEn        String
-  nameAr        String
+  id                 String         @id @default(uuid())
+  code               String         @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS. REQUIRED ON ALL EIGHT since migration
   /// `20261130100000`, each by its own `*_description_required` CHECK — it used to be required on
   /// `LegalForm` and `BusinessModel` alone, and the owner reversed that on 2026-10-15. Both of her
@@ -9631,8 +9665,8 @@ model LegalForm {
   /// plainly that none follows), are recorded and enforced in `seed-data/reference-tables.spec.ts`.
   /// Read that before relaxing any of the eight CHECKs. Nullable in Prisma on purpose: the
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
   ///
   /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
@@ -9642,10 +9676,13 @@ model LegalForm {
   ///
   /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
   /// register by omission is the opposite of what this column is for.
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  organizations Organization[]
-  customers     Customer[]
+  isActive           Boolean        @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime       @default(now())
+  organizations      Organization[]
+  customers          Customer[]
 }
 
 /// Conventional or takaful. NOTHING MAY BRANCH ON THIS VALUE — where terminology differs the
@@ -9653,10 +9690,10 @@ model LegalForm {
 /// plus its templates rather than a release. `if (model === 'TAKAFUL')` is the signal the design
 /// was lost.
 model BusinessModel {
-  id            String         @id @default(uuid())
-  code          String         @unique
-  nameEn        String
-  nameAr        String
+  id                 String         @id @default(uuid())
+  code               String         @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS. REQUIRED ON ALL EIGHT since migration
   /// `20261130100000`, each by its own `*_description_required` CHECK — it used to be required on
   /// `LegalForm` and `BusinessModel` alone, and the owner reversed that on 2026-10-15. Both of her
@@ -9664,8 +9701,8 @@ model BusinessModel {
   /// plainly that none follows), are recorded and enforced in `seed-data/reference-tables.spec.ts`.
   /// Read that before relaxing any of the eight CHECKs. Nullable in Prisma on purpose: the
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
   ///
   /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
@@ -9675,9 +9712,12 @@ model BusinessModel {
   ///
   /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
   /// register by omission is the opposite of what this column is for.
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  organizations Organization[]
+  isActive           Boolean        @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime       @default(now())
+  organizations      Organization[]
 }
 
 /// MODULE 0-ب — the field dictionary's `license_type_id`, and A DIFFERENT AXIS from the licence

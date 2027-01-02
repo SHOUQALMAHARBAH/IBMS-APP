@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type { Prospect } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { stoppedByName } from './reference-row.repository';
 import { expandSearchTerms } from '../common/name-transliteration.config';
 
 export interface CreateProspectInput {
@@ -29,6 +30,10 @@ export interface ProspectFilter {
 @Injectable()
 export class ProspectRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  stoppedBusinessSize(name: string | undefined) {
+    return stoppedByName(this.prisma.client, 'BusinessSize', name);
+  }
 
   create(input: CreateProspectInput): Promise<Prospect> {
     return this.prisma.client.prospect.create({ data: input });

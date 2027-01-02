@@ -23,6 +23,8 @@ export interface InsuranceLineView {
   category: 'GENERAL' | 'LIFE';
   /** FALSE for a line this office added. The only behavioural difference. */
   isStandard: boolean;
+  /** Stopped by the provider: it names what an old record holds and is not offered. */
+  stopped?: true;
 }
 
 export function standardLineView(row: StandardLineRow): InsuranceLineView {
@@ -33,6 +35,7 @@ export function standardLineView(row: StandardLineRow): InsuranceLineView {
     nameAr: row.nameAr,
     category: row.category,
     isStandard: true,
+    ...(row.isActive ? {} : { stopped: true as const }),
   };
 }
 

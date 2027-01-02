@@ -58,13 +58,17 @@ export class InsuranceLineService {
     private readonly audit: AuditService,
   ) {}
 
-  /** Everything this office can pick from: the standard 32 plus its own additions. */
-  async list(): Promise<InsuranceLineView[]> {
+  /** Everything this office can pick from: the standard lines in use plus its own additions. With the
+   * stopped ones too, each marked, where a screen names old records by them. */
+  async list(withStopped = false): Promise<InsuranceLineView[]> {
     const [standard, additions] = await Promise.all([
       this.lines.listStandard(),
       this.lines.listOfficeAdditions(),
     ]);
-    return pickableLines(standard, additions);
+    return pickableLines(
+      withStopped ? standard : standard.filter((line) => line.isActive),
+      additions,
+    );
   }
 
   async add(

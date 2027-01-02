@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { PaymentChannel, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { stoppedByCode, stoppedByName } from './reference-row.repository';
 
 /**
  * Process 38 — Payment Processing (backlog Part C #38, Domain D). Owns the
@@ -16,6 +17,14 @@ import { PrismaService } from '../prisma/prisma.service';
 @Injectable()
 export class PaymentChannelRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** The bank and the currency a channel names, where the provider has stopped one of them. */
+  async stoppedChoices(bankName: string | undefined, currency: string) {
+    return [
+      ...(await stoppedByName(this.prisma.client, 'Bank', bankName)),
+      ...(await stoppedByCode(this.prisma.client, 'Currency', [currency])),
+    ];
+  }
 
   customerExists(customerId: string): Promise<boolean> {
     return this.prisma.client.customer

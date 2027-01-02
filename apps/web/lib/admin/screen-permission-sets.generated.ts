@@ -714,6 +714,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'provider.organization.deactivate',
     ],
   },
+  '/provider-reference-lists': {
+    labelKey: 'c2RefNav',
+    codes: [
+      'provider.legal-value.declare',
+    ],
+  },
   '/provider-register-insurer': {
     labelKey: 'navProviderRegisterInsurer',
     codes: [

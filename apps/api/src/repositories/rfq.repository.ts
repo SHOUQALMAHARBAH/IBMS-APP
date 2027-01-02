@@ -8,6 +8,7 @@ import type {
   RFQInsurer,
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { stoppedByCode } from './reference-row.repository';
 import { INSURER_IDENTITY_SELECT, insurerIdentity } from './insurer-identity';
 import {
   INSURANCE_LINE_NAME_INCLUDE,
@@ -196,6 +197,10 @@ export type RfqCommunicationRow = Prisma.CommunicationLogGetPayload<{
 @Injectable()
 export class RfqRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  stoppedDeclineReason(code: string | undefined) {
+    return stoppedByCode(this.prisma.client, 'DeclineReason', [code]);
+  }
 
   createRfq(input: CreateRfqInput): Promise<RFQ> {
     return this.prisma.client.rFQ.create({ data: input });

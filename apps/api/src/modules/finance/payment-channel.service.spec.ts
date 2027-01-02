@@ -29,6 +29,7 @@ function makeService(over: Partial<Record<string, unknown>> = {}) {
   const channels = {
     customerExists: vi.fn().mockResolvedValue(true),
     insurerExists: vi.fn().mockResolvedValue(true),
+    stoppedChoices: vi.fn().mockResolvedValue([]),
     create: vi.fn().mockResolvedValue(channelRow()),
     findById: vi.fn().mockResolvedValue(channelRow()),
     findMany: vi.fn().mockResolvedValue([]),
@@ -108,6 +109,7 @@ describe('PaymentChannelService.create (Process 38)', () => {
 
   it('creates an insurer channel', async () => {
     const { service, channels } = makeService({
+      stoppedChoices: vi.fn().mockResolvedValue([]),
       create: vi.fn().mockResolvedValue(
         channelRow({
           ownerType: 'insurer',

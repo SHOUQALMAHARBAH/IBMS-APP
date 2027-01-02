@@ -12393,3 +12393,60 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 ### جملة العطلة بجانب كل موعد (القرار ٢٠٠، الحكم ٥)
 
 `c2ExtSentence` «المهلة امتدّت بعطلة أعلنها المكتب» هي جملة الإدارة نفسها، فلا تُحسَب من جمل المهندس.
+
+### قوائم الاختيار عند المزوّد (ط١٧٥)
+
+| المفتاح | الجملة |
+|---|---|
+| `c2RefNav` | قوائم الاختيار |
+| `c2RefHeading` | قوائم الاختيار |
+| `c2RefIntro` | القوائم التي تختار منها كل المكاتب. ما توقفه هنا لا يُختار بعدها في أي مكتب، وما سُجّل به من قبل يبقى كما هو. |
+| `c2RefList` | القائمة |
+| `c2RefSearch` | ابحث بالاسم |
+| `c2RefState` | الحالة |
+| `c2RefStateAll` | الكل |
+| `c2RefInUse` | يُختار |
+| `c2RefStopped` | موقوف |
+| `c2RefStoppedRow` | {الاسم} (موقوف) |
+| `c2RefStoppedBy` | أوقفه {الاسم} في {التاريخ}. |
+| `c2RefStop` | أوقف |
+| `c2RefRestart` | أعد التشغيل |
+| `c2RefStopNamed` | أوقف «{الاسم}» |
+| `c2RefRestartNamed` | أعد تشغيل «{الاسم}» |
+| `c2RefAction` | الإجراء |
+| `c2RefName` | الاسم |
+| `c2RefUnder` | ضمن |
+| `c2RefStopHeading` | إيقاف «{الاسم}» |
+| `c2RefStopBody` | لن يُختار بعد اليوم في أي مكتب. السجلات التي تحمله الآن: {العدد}، وتبقى كما هي. |
+| `c2RefStopBodyNone` | لن يُختار بعد اليوم في أي مكتب. لا سجل يحمله الآن. |
+| `c2RefStopNote` | تقدر أن تعيد تشغيله متى شئت. |
+| `c2RefRestartHeading` | إعادة تشغيل «{الاسم}» |
+| `c2RefRestartBody` | سيعود إلى القوائم التي تختار منها كل المكاتب. |
+| `c2RefCancel` | تراجع |
+| `c2RefStoppedDone` | أُوقف «{الاسم}». |
+| `c2RefRestartedDone` | أُعيد تشغيل «{الاسم}». |
+| `c2RefNever` | يعتمد عليه النظام، فلا يُوقف. |
+| `c2RefEmpty` | لا صفوف في هذه القائمة. |
+| `c2RefEmptyFiltered` | لا صف بهذا الاسم أو الحالة. |
+| `c2RefLoadError` | تعذّر عرض القائمة. أعد المحاولة. |
+| `c2RefStopError` | تعذّر الحفظ. لم يتغيّر شيء. |
+| `c2RefCounting` | يُحسب عدد السجلات |
+| `c2RefRefusalAct` | عرض قوائم الاختيار |
+| `c2RefListInsuranceLines` | فروع التأمين |
+| `c2RefListCountries` | الدول |
+| `c2RefListCities` | المدن |
+| `c2RefListBanks` | البنوك |
+| `c2RefListCurrencies` | العملات |
+| `c2RefListLegalForms` | الأشكال القانونية |
+| `c2RefListAuthorities` | جهات الترخيص |
+| `c2RefListModels` | نماذج العمل |
+| `c2RefListSizes` | أحجام الشركات |
+| `c2RefListAgencies` | وكالات التصنيف |
+| `c2RefListRatings` | درجات التصنيف |
+| `c2RefListDecline` | أسباب الاعتذار عن التسعير |
+| `c2RefListCauses` | أسباب الخسارة |
+| `REFERENCE_ROW_IS_STOPPED` (`c2DrRefStopped`) | «{الاسم}» أوقفه المزوّد، فلا يُختار. اختر غيره من القائمة. |
+| `REFERENCE_ROW_ALREADY_STOPPED` (`c2DrRefAlreadyStopped`) | هذا الصف موقوف من قبل. حدّث الصفحة. |
+| `REFERENCE_ROW_ALREADY_IN_USE` (`c2DrRefAlreadyInUse`) | هذا الصف يعمل من قبل. حدّث الصفحة. |
+| `REFERENCE_ROW_THE_SYSTEM_RESTS_ON` (`c2DrRefNever`) | يعتمد النظام على هذا الصف، فلا يُوقف. |
+| `perm:provider.legal-value.declare` (زيادة) | ويوقف حاملُها صفاً من القوائم التي تختار منها كلُّ المكاتب، كالبنوك والدول وفروع التأمين، ويعيد تشغيله: الموقوفُ لا يُختار، وما سُجِّل به يبقى كما هو. |

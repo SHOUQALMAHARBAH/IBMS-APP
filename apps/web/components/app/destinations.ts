@@ -1305,6 +1305,13 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         labelKey: 'navProviderLegalValues',
         permissions: ['provider.legal-value.declare'],
       },
+      // Ledger ط١٧٥ — the lists every office chooses from, which the provider keeps.
+      {
+        href: '/provider-reference-lists',
+        icon: 'checklist',
+        labelKey: 'c2RefNav',
+        permissions: ['provider.legal-value.declare'],
+      },
       /*
        * MODULE 0-ب ITEM (f), COMPANY HALF — gated on the ORGANIZATION TYPE and on no permission,
        * because `GET /company/registry-record` has none: it asks whether the caller IS the company
