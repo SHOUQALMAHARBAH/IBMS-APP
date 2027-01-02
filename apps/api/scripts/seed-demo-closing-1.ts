@@ -8,6 +8,7 @@ import { OPEN_FILE } from './demo-open-file';
 import { attempt } from './demo-seed-steps';
 import {
   bearer,
+  combinedDuty,
   getAs,
   isoDateDaysFromNow,
   postAs,
@@ -201,16 +202,15 @@ export async function seedDemoClosing1(
       app,
       dpo.token,
       `/vendors/${vendorId}/assessments/${assessmentId}/decision`,
-      { decision: 'APPROVED' },
+      { decision: 'APPROVED', ...combinedDuty() },
     );
   });
-  await count('vendorWaiting', () =>
-    examined(
-      'النخبة للطباعة والأرشفة',
-      'طباعة الوثائق وحفظ الملفات الورقية',
-      'medium',
-    ),
-  );
+  // Office C has two vendors only, and this is not one of them.
+  const printer = 'النخبة للطباعة والأرشفة';
+  if (await rawPrisma.vendor.count({ where: { ...here, name: printer } }))
+    await count('vendorWaiting', () =>
+      examined(printer, 'طباعة الوثائق وحفظ الملفات الورقية', 'medium'),
+    );
 
   // ── THE OFFICE'S OWN FORMS ──────────────────────────────────────────────────────────────────────
   const bring = async (name: string, file: string) => {
@@ -249,23 +249,27 @@ export async function seedDemoClosing1(
       'grade',
       'meaning',
     ];
-    const { stamp } = await put<{ stamp: string }>(
-      manager.token,
-      `/office-forms/versions/${versionId}`,
-      {
-        title: version.title,
-        stamp: version.stamp,
-        items: version.items.map((item) => ({
-          ...Object.fromEntries(KEPT.map((k) => [k, item[k]])),
-          doubtAnswered: true,
-        })),
-      },
-    );
+    // A scan holds no boxes to review: it is switched on as it is.
+    if (version.items.length > 0)
+      version.stamp = (
+        await put<{ stamp: string }>(
+          manager.token,
+          `/office-forms/versions/${versionId}`,
+          {
+            title: version.title,
+            stamp: version.stamp,
+            items: version.items.map((item) => ({
+              ...Object.fromEntries(KEPT.map((k) => [k, item[k]])),
+              doubtAnswered: true,
+            })),
+          },
+        )
+      ).stamp;
     await postAs(
       app,
       manager.token,
       `/office-forms/versions/${versionId}/activate`,
-      { stamp },
+      { stamp: version.stamp },
     );
     return (
       await rawPrisma.officeFormVersion.findUniqueOrThrow({
