@@ -31,7 +31,7 @@ import {
   lineDisplayName,
 } from '../../../../lib/i18n/names';
 import { formatDate, formatMoney } from '../../../../lib/i18n/format';
-import { policyStatusLabelKey } from '../../../../lib/policy/policy-status';
+import { policyStatusLabelKey, policyStatusToday } from '../../../../lib/policy/policy-status';
 import { ApiError, apiGet } from '../../../../lib/auth/api-client';
 import {
   pageStackStyle,
@@ -224,7 +224,7 @@ export default function PolicyDetailPage() {
   // listed PLACEMENT_REQUESTED and CHECKED — neither is a real PolicyStatus —
   // and omitted CHECKING_IN_PROGRESS, DISCREPANCY, VERIFIED and ACTIVE, so a
   // completed policy showed the literal token "ACTIVE" in both languages.
-  const statusKey = policyStatusLabelKey(policy.status);
+  const statusKey = policyStatusLabelKey(policyStatusToday(policy));
   const displayStatus = statusKey ? t(statusKey) : policy.status;
 
 

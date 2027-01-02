@@ -99,6 +99,7 @@ test.describe('live — what the measuring found, repaired', () => {
     });
     await signInLive(page, 'placement');
     await open(page, `/policies/${placed.policyId}`);
+    await page.locator('[data-tab="checking"]').click();
     const fix = page.getByTestId('coverage-correction');
     await expect(fix).toBeVisible();
     await shoot(page, 'cover-differs');
@@ -133,7 +134,7 @@ test.describe('live — what the measuring found, repaired', () => {
   }) => {
     const lead = await send<{ id: string }>('sales', '/leads', {
       fullName: `مرتقب ${word}`,
-      source: 'REFERRAL',
+      source: 'referral',
       contactPhone: '+962790000072',
       marketingConsentGranted: false,
     });
@@ -237,12 +238,9 @@ test.describe('live — what the measuring found, repaired', () => {
   test('a box of an insurer that is emptied is empty afterwards', async ({
     page,
   }) => {
-    const list = await read<{ items: { id: string }[] }>(
-      'manager',
-      '/insurers',
-    );
+    const list = await read<{ items: { id: string }[] }>('admin', '/insurers');
     const id = list.items[0].id;
-    await signInLive(page, 'manager');
+    await signInLive(page, 'admin');
     await open(page, `/insurers/${id}`);
     const edit = async (value: string) => {
       await page.locator('[data-insurer-edit-open]').click();
@@ -254,7 +252,7 @@ test.describe('live — what the measuring found, repaired', () => {
     const kept = async () =>
       (
         await read<{ claimsContactEmail: string | null }>(
-          'manager',
+          'admin',
           `/insurers/${id}`,
         )
       ).claimsContactEmail;
@@ -283,7 +281,10 @@ test.describe('live — what the measuring found, repaired', () => {
   }) => {
     await signInProviderLive(page);
     await throughTheRail(page, '/provider-offices');
-    await page.locator('[data-standing-open="office-b"]').click();
+    await page
+      .locator('tr', { hasText: 'مكتب الحياة للتأمينات' })
+      .locator('[data-standing-open]')
+      .click();
     const affected = page.getByTestId('affected-by-standing');
     await expect(affected).toBeVisible();
     await expect(affected).toContainText(/\d/);

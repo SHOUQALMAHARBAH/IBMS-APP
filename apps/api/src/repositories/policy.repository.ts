@@ -8,6 +8,7 @@ import type {
   PolicyStatus,
   Prisma,
 } from '@ibms/db';
+import { endedPolicy, policyStillInForce } from '../common/policy-ended';
 import { PrismaService } from '../prisma/prisma.service';
 import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
 import { filePaper } from '../modules/paper/file-paper';
@@ -151,7 +152,12 @@ export function buildPolicyListWhere(
   if (filter.customerId) {
     where.customerId = filter.customerId;
   }
-  if (filter.status) {
+  // A policy whose last day passed is listed as ended and not as in force.
+  if (filter.status === 'ACTIVE') {
+    where.AND = [policyStillInForce()];
+  } else if (filter.status === 'EXPIRED') {
+    where.AND = [endedPolicy()];
+  } else if (filter.status) {
     where.status = filter.status;
   }
   if (filter.gap === 'NO_PLACER') {

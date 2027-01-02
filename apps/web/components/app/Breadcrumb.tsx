@@ -3,7 +3,8 @@
 import { announceReturn } from '../../lib/navigation/kept-on-return';
 import { usePathname } from 'next/navigation';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { DESTINATION_GROUPS, HOME } from './destinations';
+import { useAuth } from '../../lib/auth/auth-context';
+import { canReach, DESTINATION_GROUPS, HOME } from './destinations';
 import Link from 'next/link';
 import { Ltr } from '../ui/Ltr';
 import { crumbCurrentStyle, crumbLinkStyle, crumbStyle } from './app.styles';
@@ -38,6 +39,7 @@ export function Breadcrumb() {
   const pathname = usePathname();
   const { t } = useLanguage();
   const trail = useRecordTrail();
+  const { user } = useAuth();
 
   if (!pathname || pathname === HOME.href) return null;
 
@@ -70,6 +72,15 @@ export function Breadcrumb() {
     trail.length > 0
       ? trail
       : [{ label: t(best.item.labelKey) } as RecordCrumb];
+  /* A record that published no trail still names its list, and the name leads back to it, for
+     whoever may open it. */
+  const listAbove =
+    trail.length === 0 &&
+    pathname !== best.item.href &&
+    !!user &&
+    canReach(user, best.item)
+      ? best.item.href
+      : null;
 
   return (
     <span style={crumbStyle} data-breadcrumb data-breadcrumb-depth={String(crumbs.length)}>
@@ -79,12 +90,12 @@ export function Breadcrumb() {
           {/* A plain separator rather than a chevron: the browser mirrors nothing here, and a
               directional glyph would point the wrong way in one of the two languages. */}
           {' · '}
-          {crumb.href && i < crumbs.length - 1 ? (
+          {(crumb.href && i < crumbs.length - 1) || listAbove ? (
             <Link
-              href={crumb.href}
+              href={listAbove ?? crumb.href ?? ''}
               style={crumbLinkStyle}
               data-breadcrumb-link={crumb.label}
-              onClick={() => announceReturn(crumb.href ?? '')}
+              onClick={() => announceReturn(listAbove ?? crumb.href ?? '')}
             >
               {crumb.ltr ? <Ltr>{crumb.label}</Ltr> : <bdi>{crumb.label}</bdi>}
             </Link>

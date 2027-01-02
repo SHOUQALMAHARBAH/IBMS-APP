@@ -155,7 +155,7 @@ function policy(over: Partial<Record<string, unknown>> = {}) {
     insuranceLine: 'Property All Risks',
     status: 'ACTIVE',
     inceptionDate: '2026-01-01T00:00:00.000Z',
-    expiryDate: '2026-12-31T00:00:00.000Z',
+    expiryDate: '2036-12-31T00:00:00.000Z',
     requestedPremium: '120000.000',
     issuedPremium: '120000.000',
     premiumVariance: '0.000',

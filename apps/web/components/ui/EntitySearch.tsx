@@ -1,5 +1,6 @@
 'use client';
 
+import { policyStatusToday } from '../../lib/policy/policy-status';
 import { claimEscape } from './escape-claim';
 import { Button } from './Button';
 import { dateFieldLabel } from './design-system.styles';
@@ -463,11 +464,11 @@ export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
               string,
               TranslationKey | undefined
             >
-          )[r.status]
+          )[policyStatusToday(r)]
             ? {
                 key: (
                   ENUM_LABEL.PolicyStatus as Record<string, TranslationKey>
-                )[r.status],
+                )[policyStatusToday(r)],
               }
             : r.status,
           ...(r.expiryDate ? [{ date: r.expiryDate }] : []),

@@ -38,3 +38,24 @@ export const POLICY_STATUS_OPTIONS = Object.keys(
 export function policyStatusLabelKey(status: string): TranslationKey | null {
   return POLICY_STATUS_LABEL_KEY[status as PolicyStatus] ?? null;
 }
+
+/**
+ * What a policy is TODAY. Its stored status does not move on its last day, so one that ended yesterday
+ * was still called «سارية»; the api's list and figures read the same rule (`common/policy-ended.ts`).
+ */
+export function policyStatusToday(policy: {
+  status: string;
+  expiryDate?: string | null;
+}): PolicyStatus {
+  const ended =
+    policy.status === 'ACTIVE' &&
+    !!policy.expiryDate &&
+    policy.expiryDate < jordanToday();
+  return ended ? 'EXPIRED' : (policy.status as PolicyStatus);
+}
+
+function jordanToday(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Amman' }).format(
+    new Date(),
+  );
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import { policyStatusToday } from '../../lib/policy/policy-status';
 import { Ltr } from '../ui/Ltr';
 import { useCallback, useEffect, useState } from 'react';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
@@ -279,7 +280,7 @@ export function PolicySection({
             <span style={rfqBadgeStyle}>
               {policy.discard
                 ? t('discardedBadge')
-                : t(ENUM_LABEL.PolicyStatus[policy.status])}
+                : t(ENUM_LABEL.PolicyStatus[policyStatusToday(policy)])}
             </span>
           </div>
           <DiscardedNotice discard={policy.discard} />

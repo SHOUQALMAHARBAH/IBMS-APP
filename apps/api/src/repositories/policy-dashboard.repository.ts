@@ -8,6 +8,7 @@ import {
   CUSTOMER_ON_A_FIGURE,
   customerOnAFigure,
 } from '../common/customer-on-a-figure';
+import { policyStillInForce } from '../common/policy-ended';
 import { officeMoments } from '../common/period.util';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -54,7 +55,10 @@ export class PolicyDashboardRepository {
   /** Live snapshot as of `now` — never period-scoped. */
   countActive(filters: PolicyDashboardFilters): Promise<number> {
     return this.prisma.client.policy.count({
-      where: { status: 'ACTIVE', ...this.policyFilterWhere(filters) },
+      where: {
+        AND: [policyStillInForce()],
+        ...this.policyFilterWhere(filters),
+      },
     });
   }
 

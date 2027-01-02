@@ -44,6 +44,7 @@ const policiesCapStyle: CSSProperties = {
 import { useLanguage } from '../../../lib/i18n/language-context';
 import {
   POLICY_STATUS_LABEL_KEY,
+  policyStatusToday,
   POLICY_STATUS_OPTIONS,
 } from '../../../lib/policy/policy-status';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
@@ -250,7 +251,7 @@ export default function PoliciesPage() {
                       {policy.customer?.legalName ?? t('commonNameNotResolved')}
                     </bdi>,
                     <bdi key="line">{lineDisplayName(policy, language)}</bdi>,
-                    t(POLICY_STATUS_LABEL_KEY[policy.status]),
+                    t(POLICY_STATUS_LABEL_KEY[policyStatusToday(policy)]),
                     /* ⚠️ `commonEmptyField` for a policy with no end date yet — ⛔ never a dash,
                        which reads as «there is none» rather than «not entered». */
                     policy.expiryDate

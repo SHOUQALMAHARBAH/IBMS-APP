@@ -1,3 +1,4 @@
+import { jordanDay } from './utils/transfer';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -27,8 +28,7 @@ import {
 const RUN = runTag();
 const OFFICE = `c1r-${RUN}`;
 const COMPANY = `c1rc-${RUN}`;
-const day = (n: number) =>
-  new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const day = jordanDay;
 const CODES = [
   'customer.create',
   'customer.read',
@@ -225,6 +225,30 @@ describe('closing 1 — what the measuring found, repaired (e2e)', () => {
         (await rawPrisma.policy.findUniqueOrThrow({ where: { id } })).status,
       ).not.toBe('DISCREPANCY');
     });
+  });
+
+  it('a policy whose last day passed is listed as ended and not as in force, and one that ends today still is (ق209)', async () => {
+    const own = await chainIn(OFFICE, manager.userId, `عميل الانتهاء ${RUN}`);
+    const { id } = await policyIn({
+      customerId: own.customerId,
+      opportunityId: own.opportunityId,
+      status: 'ACTIVE',
+      inceptionDate: new Date(day(-365)),
+      expiryDate: new Date(day(0)),
+    });
+    const listed = async (status: string) =>
+      (
+        (await get(`/policies?status=${status}&pageSize=100`).expect(200))
+          .body as { items: { id: string }[] }
+      ).items.map((p) => p.id);
+    expect(await listed('ACTIVE')).toContain(id);
+    expect(await listed('EXPIRED')).not.toContain(id);
+    await rawPrisma.policy.update({
+      where: { id },
+      data: { expiryDate: new Date(day(-1)) },
+    });
+    expect(await listed('ACTIVE')).not.toContain(id);
+    expect(await listed('EXPIRED')).toContain(id);
   });
 
   it('the opportunities are filtered by the responsible employee, for whoever sees others (ق183)', async () => {
