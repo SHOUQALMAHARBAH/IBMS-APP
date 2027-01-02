@@ -33,6 +33,10 @@ import { SecurityModule } from '../security/security.module';
     OrganizationRepository,
     UserRepository,
   ],
-  exports: [OutboundEmailService, CustomerMessageService],
+  exports: [
+    OutboundEmailService,
+    CustomerMessageService,
+    CustomerMessageRepository,
+  ],
 })
 export class EmailModule {}

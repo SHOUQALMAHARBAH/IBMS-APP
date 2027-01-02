@@ -10,7 +10,6 @@ import { LegalValueRepository } from '../../repositories/legal-value.repository'
 import { RfqPackageService } from './rfq-package.service';
 import { RfqMailService } from './rfq-mail.service';
 import { EmailModule } from '../email/email.module';
-import { CustomerMessageRepository } from '../../repositories/customer-message.repository';
 import { OrganizationEmailIntegrationRepository } from '../../repositories/organization-email-integration.repository';
 import { RfqLineFormController } from './rfq-line-form.controller';
 import { RfqSendReadinessController } from './rfq-send-readiness.controller';
@@ -96,7 +95,6 @@ import { BranchStampService } from '../../common/branch-stamp.service';
     // MODULE 6 — the form, the package and the transfer register of a request for quotes.
     RfqPackageService,
     RfqMailService,
-    CustomerMessageRepository,
     OrganizationEmailIntegrationRepository,
     DocumentRepository,
     RfqFollowUpScheduler,
