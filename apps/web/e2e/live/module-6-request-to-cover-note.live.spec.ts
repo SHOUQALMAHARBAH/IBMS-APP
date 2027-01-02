@@ -428,7 +428,9 @@ test.describe('live — module 6: one request for quotes, from three companies t
     // ITEM 6 — with the customer's agreement recorded, the package comes down as a file.
     const download = page.waitForEvent('download', { timeout: 30_000 });
     await panel.getByTestId(`rfq-package-${sub.a}`).click();
-    expect((await download).suggestedFilename()).toMatch(/\.docx$/);
+    // A locked file since the closing stage (ط٢٠٢); what opens it is shown once, over the page.
+    expect((await download).suggestedFilename()).toMatch(/\.zip$/);
+    await page.getByTestId('package-password-close').click();
 
     // Agreement for A and B covers neither of them for C.
     await expect(panel.getByTestId(`rfq-readiness-${sub.c}`)).toHaveAttribute(

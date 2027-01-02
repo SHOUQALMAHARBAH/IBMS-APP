@@ -400,7 +400,7 @@ describe('Module 19 part 0 — module 6 corrections and decision 221 (e2e)', () 
       .expect(200);
     for (const insurerId of [insurerA, insurerB, insurerC]) {
       const refused = await request(app!.getHttpServer())
-        .get(`/rfq-insurers/${submission.get(insurerId)!}/package`)
+        .post(`/rfq-insurers/${submission.get(insurerId)!}/package`)
         .set(bearer(placement.accessToken))
         .expect(422);
       expect((refused.body as { code: string }).code).toBe(
@@ -413,7 +413,7 @@ describe('Module 19 part 0 — module 6 corrections and decision 221 (e2e)', () 
       .set(bearer(placement.accessToken))
       .expect(422);
     const downloadRefused = await request(app!.getHttpServer())
-      .get(`/rfq-insurers/${submission.get(insurerC)!}/package`)
+      .post(`/rfq-insurers/${submission.get(insurerC)!}/package`)
       .set(bearer(placement.accessToken))
       .expect(422);
     expect((downloadRefused.body as { code: string }).code).toBe(
@@ -449,19 +449,16 @@ describe('Module 19 part 0 — module 6 corrections and decision 221 (e2e)', () 
         .expect(201);
     }
     const file = await request(app!.getHttpServer())
-      .get(`/rfq-insurers/${submission.get(insurerA)!}/package`)
+      .post(`/rfq-insurers/${submission.get(insurerA)!}/package`)
       .set(bearer(placement.accessToken))
-      .buffer(true)
-      .parse((res, done) => {
-        const chunks: Buffer[] = [];
-        res.on('data', (c: Buffer) => chunks.push(c));
-        res.on('end', () => done(null, Buffer.concat(chunks)));
-      })
-      .expect(200);
-    expect((file.body as Buffer).subarray(0, 2).toString('latin1')).toBe('PK');
+      .expect(201);
+    // A zip: «PK». What opens it and what does not is `closing-2-package.e2e-spec.ts`.
+    expect((file.body as { contentBase64: string }).contentBase64).toMatch(
+      /^UEs/,
+    );
     // Agreement for A and B never covers C.
     await request(app!.getHttpServer())
-      .get(`/rfq-insurers/${submission.get(insurerC)!}/package`)
+      .post(`/rfq-insurers/${submission.get(insurerC)!}/package`)
       .set(bearer(placement.accessToken))
       .expect(422);
 

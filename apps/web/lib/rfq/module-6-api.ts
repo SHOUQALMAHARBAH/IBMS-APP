@@ -6,6 +6,7 @@ import {
   apiPostFormData,
   apiPut,
 } from '../auth/api-client';
+import type { HandedPackage } from '../handed-package';
 
 /**
  * MODULE 6 — requests for quotes and quotations. One client file for what the module added:
@@ -79,10 +80,11 @@ export function saveRfqLineForm(
   });
 }
 
-export function downloadRfqPackage(submissionId: string): Promise<Blob> {
-  return apiFetchBlob(
-    `/rfq-insurers/${encodeURIComponent(submissionId)}/package`,
-  );
+/** ط٢٠٢ — the locked package and its password, answered once. */
+export function downloadRfqPackage(
+  submissionId: string,
+): Promise<HandedPackage> {
+  return apiPost(`/rfq-insurers/${encodeURIComponent(submissionId)}/package`);
 }
 
 export interface DataTransferRow {

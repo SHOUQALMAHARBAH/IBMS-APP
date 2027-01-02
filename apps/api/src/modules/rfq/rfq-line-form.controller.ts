@@ -2,17 +2,15 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Param,
+  Post,
   Put,
-  Res,
-  StreamableFile,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { Response } from 'express';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
-import { attachmentDisposition } from '../../common/content-disposition.util';
 import { RfqPackageService } from './rfq-package.service';
 import { SaveRfqFormAnswersDto } from './dto/save-rfq-form-answers.dto';
 
@@ -42,25 +40,14 @@ export class RfqLineFormController {
     return this.packages.saveAnswers(id, dto.answers, user);
   }
 
+  /**
+   * ط٢٠٢ — a POST, because what it answers is made once: the locked zip and its password, in the
+   * body and nowhere else (an address and a header are what a log and a proxy keep).
+   */
   @RequirePermissions('rfq.insurer.update')
-  @Get(':id/package')
-  async package(
-    @Param('id') id: string,
-    @CurrentUser() user: AuthenticatedUser,
-    @Res({ passthrough: true }) response: Response,
-  ): Promise<StreamableFile> {
-    const built = await this.packages.package(id, user);
-    response.set({
-      'Content-Type':
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'Content-Length': String(built.bytes.length),
-      'Content-Disposition': attachmentDisposition(built.fileName),
-      'X-Answers-Placed': String(built.placed),
-      'X-Answers-Appended': String(built.appended),
-      'Access-Control-Expose-Headers':
-        'Content-Disposition, X-Answers-Placed, X-Answers-Appended',
-      'X-Content-Type-Options': 'nosniff',
-    });
-    return new StreamableFile(built.bytes);
+  @Post(':id/package')
+  @Header('Cache-Control', 'no-store')
+  package(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.packages.package(id, user);
   }
 }

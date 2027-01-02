@@ -330,7 +330,9 @@ test.describe('live — module 19 part 1: one request, three companies, from arr
     // …and the third by the route it always had: the file, then the employee's own mark.
     const download = page.waitForEvent('download', { timeout: 30_000 });
     await panel.getByTestId(`rfq-package-${sub.c}`).click();
-    expect((await download).suggestedFilename()).toMatch(/\.docx$/);
+    // A locked file since the closing stage (ط٢٠٢); what opens it is shown once, over the page.
+    expect((await download).suggestedFilename()).toMatch(/\.zip$/);
+    await page.getByTestId('package-password-close').click();
     await page.getByTestId(`rfq-mark-sent-${sub.c}`).click();
     await expect(page.getByTestId(`rfq-mark-sent-${sub.c}`)).toBeHidden({
       timeout: 20_000,

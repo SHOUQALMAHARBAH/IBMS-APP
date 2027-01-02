@@ -1,5 +1,7 @@
 import { Transform } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -53,6 +55,14 @@ export class SendClaimToCompanyDto {
   @IsString()
   @MaxLength(1000)
   mandateReason?: string;
+}
+
+export class ClaimCompanyPackageDto {
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  @MaxLength(64, { each: true })
+  paperIds!: string[];
 }
 
 export class ClaimPapersAskedDto {

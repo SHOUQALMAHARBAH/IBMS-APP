@@ -5,7 +5,10 @@ import { isPermissionRefused } from '../../lib/auth/api-client';
 import { consentVersionText } from '../../lib/pdpl/consent-version';
 import { hasPermission } from '../../lib/auth/permissions';
 import { useAuth } from '../../lib/auth/auth-context';
-import { saveBlob } from '../../lib/download-blob';
+import {
+  saveHandedPackage,
+  type PackagePassword,
+} from '../../lib/handed-package';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatDate } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -21,6 +24,7 @@ import {
   type SendReadinessLine,
 } from '../../lib/rfq/module-6-api';
 import { Button, Note, Select, TextInput } from '../ui';
+import { PackagePasswordWindow } from '../paper/PackagePasswordWindow';
 import { RfqLineFormPanel } from './RfqLineFormPanel';
 import {
   m6CardStyle,
@@ -97,6 +101,7 @@ export function SendReadinessPanel({
   const [busy, setBusy] = useState<string | null>(null);
   const [rowError, setRowError] = useState<Record<string, string>>({});
   const [formFor, setFormFor] = useState<string | null>(null);
+  const [password, setPassword] = useState<PackagePassword | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -170,8 +175,7 @@ export function SendReadinessPanel({
     setBusy(line.submissionId);
     setRowError((prev) => ({ ...prev, [line.submissionId]: '' }));
     try {
-      const blob = await downloadRfqPackage(line.submissionId);
-      saveBlob(blob, `${names[line.submissionId] ?? line.insurerId}.docx`);
+      setPassword(saveHandedPackage(await downloadRfqPackage(line.submissionId)));
     } catch (err) {
       setRowError((prev) => ({
         ...prev,
@@ -352,6 +356,12 @@ export function SendReadinessPanel({
         onClose={() => setFormFor(null)}
         onSaved={() => void load()}
       />
+      {password ? (
+        <PackagePasswordWindow
+          shown={password}
+          onClose={() => setPassword(null)}
+        />
+      ) : null}
     </section>
   );
 }
