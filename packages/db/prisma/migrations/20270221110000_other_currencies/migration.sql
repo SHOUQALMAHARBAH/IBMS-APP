@@ -10,6 +10,9 @@ ALTER TABLE "Voucher" ADD COLUMN "currency" TEXT NOT NULL DEFAULT 'JOD',
 ALTER TABLE "Voucher" DISABLE TRIGGER "Voucher_is_kept";
 UPDATE "Voucher" v SET "currency" = m."currency", "currencyAmount" = m."amount", "exchangeRate" = m."exchangeRate", "rateDate" = m."rateDate", "rateSource" = m."rateSource"
   FROM "MoneyMovement" m WHERE m."voucherId" = v."id" AND m."kind" = 'RECEIPT' AND m."currency" <> 'JOD' AND m."exchangeRate" IS NOT NULL;
+-- A paper has checks that wait for the end of the transaction, and a table is not altered while they wait.
+SET CONSTRAINTS ALL IMMEDIATE;
+SET CONSTRAINTS ALL DEFERRED;
 ALTER TABLE "Voucher" ENABLE TRIGGER "Voucher_is_kept";
 ALTER TABLE "Voucher" ADD CONSTRAINT "Voucher_keeps_its_rate" CHECK (
   CASE WHEN "currency" = 'JOD' THEN "currencyAmount" IS NULL AND "exchangeRate" IS NULL AND "rateDate" IS NULL AND "rateSource" IS NULL AND NOT "fromDinars"
