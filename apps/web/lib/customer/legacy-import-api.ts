@@ -10,6 +10,7 @@
  * `packages/db/prisma/legacy-import-shape-parity.spec.ts` holds these shapes against the api's.
  */
 import type { CustomerFileKind } from '@ibms/db/customer-entity-kind';
+import type { CombinedDutyActOnRecord } from '../../components/ui/CombinedDutyOnRecord';
 import type { Paginated } from '../api/paginated';
 import {
   apiFetchBlob,
@@ -108,6 +109,8 @@ export interface BroughtInPolicies extends Paginated<BroughtInPolicy> {
     decision: 'APPROVED' | 'REFUSED' | null;
     decisionReason: string | null;
     decidedBy: string | null;
+    /** One person in the two halves, where the office declared it, with his reason. */
+    combinedDutyAct?: CombinedDutyActOnRecord | null;
     decidedAt: string | null;
   } | null;
 }

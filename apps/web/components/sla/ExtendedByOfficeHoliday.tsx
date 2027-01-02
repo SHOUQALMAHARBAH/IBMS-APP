@@ -7,7 +7,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 const noteStyle: CSSProperties = {
   display: 'block',
   fontSize: 'var(--text-xs)',
-  color: 'var(--text-secondary)',
+  color: 'var(--ink-secondary)',
 };
 
 /**

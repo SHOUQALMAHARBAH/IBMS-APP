@@ -36,6 +36,7 @@ import {
   combinedDutyTooShort,
   needsCombinedDutyDeclaration,
 } from '../ui/CombinedDutyReasonField';
+import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Pagination } from '../ui/Pagination';
 import {
@@ -266,6 +267,10 @@ export function BroughtInPolicies({
               </Button>
             </div>
           ) : null}
+          <CombinedDutyOnRecord
+            act={request.combinedDutyAct}
+            testId="brought-in-combined"
+          />
           <ApprovalStages entityId={request.id} />
         </Note>
       ) : null}

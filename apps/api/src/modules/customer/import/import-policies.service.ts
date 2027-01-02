@@ -7,6 +7,10 @@ import {
 } from '@nestjs/common';
 import { CUSTOMER_ENTITY_KINDS, Prisma } from '@ibms/db';
 import { refusal } from '../../../common/domain-refusal-codes';
+import {
+  combinedDutyActView,
+  type CombinedDutyActView,
+} from '../../../common/duty-segregation.view';
 import { formatMoney, quantizeMoney } from '../../../common/money.util';
 import { pageWindow, type Paginated } from '../../../common/pagination';
 import { isCustomerVisibleTo } from '../../../common/rbac-visibility.util';
@@ -63,6 +67,7 @@ export interface BroughtInPoliciesView extends Paginated<BroughtInPolicyView> {
     decisionReason: string | null;
     decidedBy: string | null;
     decidedAt: Date | null;
+    combinedDutyAct: CombinedDutyActView | null;
   } | null;
 }
 
@@ -205,6 +210,7 @@ export class ImportPoliciesService {
         decisionReason: request.decisionReason,
         decidedBy: names.get(request.decidedByUserId ?? '') ?? null,
         decidedAt: request.decidedAt,
+        combinedDutyAct: combinedDutyActView(request.combinedDutyAct),
       },
     };
   }

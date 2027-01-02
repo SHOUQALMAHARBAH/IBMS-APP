@@ -114,6 +114,7 @@ export class BroughtInPolicyRepository {
   lastRequest(batchId: string) {
     return this.prisma.client.broughtInPolicyRequest.findFirst({
       where: { batchId },
+      include: { combinedDutyAct: true },
       orderBy: { requestedAt: 'desc' },
     });
   }

@@ -401,6 +401,39 @@ describe('closing 2 — the policies in force of the import file (e2e)', () => {
     ).rejects.toThrow(/second person approved/);
   });
 
+  it('in an office that declared one person, he says why and it stays on the request', async () => {
+    const alone = await userIn(
+      app,
+      OFFICE,
+      await roleWith(OFFICE, 'ALO', [...IMPORTER, 'policy.check']),
+      'alo',
+    );
+    const mode = (dutySegregationMode: 'COMBINED' | 'SEGREGATED') =>
+      rawPrisma.organization.update({
+        where: { id: OFFICE },
+        data: { dutySegregationMode },
+      });
+    const id = await upload([policy('D1')]);
+    const asked = (await ask(id, alone).expect(200))
+      .body as BroughtInPoliciesView;
+    await mode('COMBINED');
+    try {
+      const done = await answer(
+        asked.request!.id,
+        {
+          decision: 'APPROVED',
+          combinedDutyReason: 'لا موظف ثانياً في المكتب اليوم',
+        },
+        alone,
+      ).expect(200);
+      expect(
+        (done.body as BroughtInPoliciesView).request?.combinedDutyAct?.reason,
+      ).toBe('لا موظف ثانياً في المكتب اليوم');
+    } finally {
+      await mode('SEGREGATED');
+    }
+  });
+
   it('takes its cover once from its own paper, and a change after it', async () => {
     const [p] = await policies('A1');
     type Detail = {
