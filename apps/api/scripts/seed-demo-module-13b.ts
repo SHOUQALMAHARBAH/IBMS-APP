@@ -151,6 +151,10 @@ export async function seedDemoModule13b(
   const partners: string[] = [];
   for (const [i, of] of PARTNERS.entries()) {
     const policy = received[i];
+    if (!policy && i === 0)
+      await count('m13bFirstPartner', () =>
+        Promise.reject(new Error('no commission of this office was received')),
+      );
     if (!policy) {
       console.log(
         `  - [module13b] ${orgSlug}: no commission left for ${of.name}`,

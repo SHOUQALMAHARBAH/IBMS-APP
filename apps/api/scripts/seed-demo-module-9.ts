@@ -87,10 +87,14 @@ export async function seedDemoModule9(
     ),
   );
   let left = [...STATES];
-  for (const { insurer } of owing?.items ?? []) {
+  const insurers = owing?.items ?? [];
+  // The last insurer stays unsettled, so the screen that starts a settlement has one to offer. Where the
+  // draw left one insurer alone it is settled: a partner is owed only of a commission that was received.
+  for (const { insurer } of insurers.length > 1
+    ? insurers.slice(0, -1)
+    : insurers) {
     const state = left[0];
-    // The last insurer stays unsettled, so the screen that starts a settlement has one to offer.
-    if (!state || insurer === owing?.items.at(-1)?.insurer) break;
+    if (!state) break;
     const at = `/commission/settlements`;
     const draft = await count('m9Draft', () =>
       getAs<{ expected: string; canBeMade: boolean }>(
