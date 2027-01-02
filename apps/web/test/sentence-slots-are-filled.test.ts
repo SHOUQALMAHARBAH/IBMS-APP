@@ -85,5 +85,6 @@ describe('the slots of a sentence', () => {
     expect(files.flatMap(unfilled)).toEqual([]);
     // The walk saw the calls it is about.
     expect(read).toBeGreaterThan(5000);
-  });
+    // Every screen's source is parsed: on a busy machine that is more than the default five seconds.
+  }, 30_000);
 });
