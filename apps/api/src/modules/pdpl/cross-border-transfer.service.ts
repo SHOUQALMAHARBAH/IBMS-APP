@@ -11,6 +11,7 @@ import {
 import type { CreateCrossBorderTransferDto } from './dto/create-cross-border-transfer.dto';
 import type { ListCrossBorderTransfersQueryDto } from './dto/list-cross-border-transfers-query.dto';
 import { refusal } from '../../common/domain-refusal-codes';
+import { refuseStopped } from '../../common/stopped-reference';
 
 const DEFAULT_LIST_TAKE = 200;
 
@@ -48,6 +49,7 @@ export class CrossBorderTransferService {
       );
     }
 
+    refuseStopped(await this.repo.stoppedCountry(dto.destinationCountry));
     const row = await this.repo.create({
       description: dto.description,
       destinationCountry: dto.destinationCountry,

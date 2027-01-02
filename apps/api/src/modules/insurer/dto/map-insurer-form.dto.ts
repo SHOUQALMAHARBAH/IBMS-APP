@@ -3,54 +3,13 @@ import {
   ArrayMaxSize,
   ArrayNotEmpty,
   IsArray,
-  IsBoolean,
-  IsEnum,
-  IsInt,
   IsOptional,
   IsString,
   IsUUID,
   Length,
-  Min,
   ValidateNested,
 } from 'class-validator';
-import { InsurerFormFieldType } from '@ibms/db';
-
-export class MapInsurerFormFieldDto {
-  /** The stable machine key a submission is written against. */
-  @IsString()
-  @Length(1, 100)
-  fieldKey!: string;
-
-  @IsString()
-  @Length(1, 200)
-  labelEn!: string;
-
-  /** The platform's primary language is Arabic, so an Arabic label is what
-   * most users will actually read. Optional only because the insurer's own
-   * form may be English-only — an absent label is honest, an invented one is
-   * not. */
-  @IsOptional()
-  @IsString()
-  @Length(1, 200)
-  labelAr?: string;
-
-  @IsEnum(InsurerFormFieldType)
-  dataType!: InsurerFormFieldType;
-
-  @IsOptional()
-  @IsBoolean()
-  isRequired?: boolean;
-
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  @ArrayMaxSize(100)
-  options?: string[];
-
-  @IsInt()
-  @Min(0)
-  displayOrder!: number;
-}
+import { MapOfficeInsurerFormFieldDto } from './map-office-insurer-form-field.dto';
 
 /**
  * Part I §5 — the one-time mapping of an insurer's official form for one
@@ -77,6 +36,12 @@ export class MapInsurerFormDto {
   @ArrayNotEmpty()
   @ArrayMaxSize(300)
   @ValidateNested({ each: true })
-  @Type(() => MapInsurerFormFieldDto)
-  fields!: MapInsurerFormFieldDto[];
+  @Type(() => MapOfficeInsurerFormFieldDto)
+  fields!: MapOfficeInsurerFormFieldDto[];
+}
+
+/** Stops the company's general form for one line. */
+export class RetireInsurerFormDto {
+  @IsUUID()
+  insuranceLineId!: string;
 }

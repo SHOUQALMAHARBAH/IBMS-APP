@@ -63,10 +63,10 @@ evaluation path: `sla-status.config.ts`»*. والقراءتان تتّفقان 
 | `apps/api/src/modules/pdpl/dsr.config.ts:108` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
 | `apps/api/src/modules/renewal/renewal.config.ts:162` | `isBusinessDay` | `businessDays` | the caller's | yes | yes — the caller decides whose week |
 | `apps/api/src/modules/sla/sla-status.config.ts:172` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
-| `apps/api/src/modules/sla/sla-timer.service.ts:216` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
-| `apps/api/src/modules/sla/sla-timer.service.ts:308` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
-| `apps/api/src/modules/sla/sla-timer.service.ts:446` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
-| `apps/api/src/modules/sla-dashboard/sla-dashboard.config.ts:62` | `applyDuration` | `calendarDays` | - | - | no — this unit never reads a calendar |
+| `apps/api/src/modules/sla/sla-timer.service.ts:248` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
+| `apps/api/src/modules/sla/sla-timer.service.ts:325` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
+| `apps/api/src/modules/sla/sla-timer.service.ts:476` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
+| `apps/api/src/modules/sla-dashboard/sla-dashboard.config.ts:63` | `applyDuration` | `calendarDays` | - | - | no — this unit never reads a calendar |
 
 <!-- END GENERATED -->
 

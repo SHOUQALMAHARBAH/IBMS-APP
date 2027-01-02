@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { InsuranceLineCategory, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { stoppedLines } from './reference-row.repository';
 
 /** One licensed branch, with the catalogue facts the rules and the screen need. */
 export interface ScopeLineRow {
@@ -39,6 +40,11 @@ export interface AddScopeLineInput {
 @Injectable()
 export class BrokerLicenseScopeRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Which of these lines the provider has stopped. */
+  stoppedLines(ids: readonly (string | null | undefined)[]) {
+    return stoppedLines(this.prisma.client, ids);
+  }
 
   async findForTerm(brokerLicenseId: string): Promise<ScopeLineRow[]> {
     const rows = await this.prisma.client.brokerLicenseScopeLine.findMany({

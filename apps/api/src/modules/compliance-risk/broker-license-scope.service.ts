@@ -30,6 +30,7 @@ import { formatMoney } from '../../common/money.util';
 import type { AddScopeBranchDto } from './dto/add-scope-branch.dto';
 import { LegalValueService } from './legal-value.service';
 import { refusal } from '../../common/domain-refusal-codes';
+import { refuseStopped } from '../../common/stopped-reference';
 
 function isUniqueViolation(err: unknown): boolean {
   return (
@@ -147,6 +148,7 @@ export class BrokerLicenseScopeService {
     if (!category) {
       throw new NotFoundException('That insurance line was not found.');
     }
+    refuseStopped(await this.scope.stoppedLines([insuranceLineId]));
 
     const existing = await this.scope.findForTerm(term.id);
     const organization = await this.organizations.findById(term.organizationId);

@@ -26,6 +26,7 @@ const MOTOR_TPL: StandardLineRow = {
   nameAr: 'تأمين المركبات الإلزامي (ضد الغير)',
   category: 'GENERAL',
   displayOrder: 0,
+  isActive: true,
 };
 const MOTOR_COMPREHENSIVE: StandardLineRow = {
   id: 'std-motor-comp',
@@ -34,6 +35,7 @@ const MOTOR_COMPREHENSIVE: StandardLineRow = {
   nameAr: 'تأمين المركبات الشامل',
   category: 'GENERAL',
   displayOrder: 1,
+  isActive: true,
 };
 const INDIVIDUAL_LIFE: StandardLineRow = {
   id: 'std-life-individual',
@@ -42,6 +44,7 @@ const INDIVIDUAL_LIFE: StandardLineRow = {
   nameAr: 'تأمين الحياة الفردي',
   category: 'LIFE',
   displayOrder: 27,
+  isActive: true,
 };
 const STANDARD = [MOTOR_TPL, MOTOR_COMPREHENSIVE, INDIVIDUAL_LIFE];
 

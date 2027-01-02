@@ -174,7 +174,7 @@ async function mockRoles(
   );
   // Named with the API ORIGIN: a bare `**/insurance-lines` also matches a page path that shares the
   // noun, and Playwright then serves the mocked JSON as the document — item (e) was bitten by that.
-  await page.route('http://localhost:4000/insurance-lines', (route) =>
+  await page.route('http://localhost:4000/insurance-lines**', (route) =>
     route.fulfill({ status: 200, json: INSURANCE_LINES }),
   );
   await page.route(

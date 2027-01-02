@@ -21,6 +21,11 @@ import {
   INSURANCE_COMPANY_ADMINISTRATOR_GRANTS,
   INSURANCE_COMPANY_ADMINISTRATOR_ROLE_NAME,
 } from './insurance-company-administrator-grants';
+import { refuseStopped } from '../../common/stopped-reference';
+import {
+  stoppedForRegistration,
+  stoppedLines,
+} from '../../repositories/reference-row.repository';
 
 /**
  * 🔴 OWNER DECISION 167/3 — THE CODE THE SCREEN DISCRIMINATES ON.
@@ -148,6 +153,17 @@ export class InsuranceCompanyRegistrationService {
         await this.assertIdentifiersAreFree(tx, dto);
         await this.assertNotAlreadyInTheDirectory(tx, dto);
 
+        refuseStopped([
+          ...(await stoppedLines(tx, dto.licensedLineIds)),
+          ...(await stoppedForRegistration(tx, {
+            countryId: dto.countryId,
+            cityId: dto.cityId,
+            bankIds: [dto.bankId],
+            legalFormId: dto.legalFormId,
+            licensingAuthorityId: dto.licensingAuthorityId,
+            businessModelId: dto.businessModelId,
+          })),
+        ]);
         const lines = await tx.insuranceLine.findMany({
           where: { id: { in: dto.licensedLineIds } },
           select: { id: true, category: true },

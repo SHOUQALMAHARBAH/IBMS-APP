@@ -1,5 +1,6 @@
 'use client';
 
+import { ExtendedByOfficeHoliday } from '../../../components/sla/ExtendedByOfficeHoliday';
 import { errorStyle } from '../../../components/auth/auth-form.styles';
 import {
   ActForm,
@@ -554,6 +555,7 @@ export default function SlaDashboardPage() {
                       </Td>
                       <Td>
                         {fmtDate(r.dueAt, language)}
+                        <ExtendedByOfficeHoliday extended={r.extendedByOfficeHoliday} />
                         {r.isRegulatory && (
                           <>
                             {' '}

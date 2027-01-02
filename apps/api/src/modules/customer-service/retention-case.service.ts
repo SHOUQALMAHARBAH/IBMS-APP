@@ -22,6 +22,7 @@ import type { ListRetentionCasesQueryDto } from './dto/list-retention-cases-quer
 import { refusal } from '../../common/domain-refusal-codes';
 import { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
 import { computePolicyDueAt } from '../sla/sla-status.config';
+import { linkOn } from '../sla/duration-chain.config';
 
 export interface RetentionSweepResult {
   scanned: number;
@@ -129,20 +130,18 @@ export class RetentionCaseService {
     const calendar = businessDayOptionsFor(await this.calendars.forOffice(now));
     /*
      * MODULE 18 ITEM 2 — how long a case may sit is the office's own row (`renewal_idle`), read
-     * ONCE for the sweep. No row in force: nothing is idle tonight, and the log says why.
+     * ONCE for the sweep. No row in force: no case opened since is idle, and the log says why.
      */
-    const idleRow = await this.slaPolicies.findActiveFor(
-      RENEWAL_IDLE_WORKFLOW,
-      null,
-      now,
-    );
-    if (idleRow === null) {
+    const idleLinks = await this.slaPolicies.linksOf(RENEWAL_IDLE_WORKFLOW);
+    if (linkOn(idleLinks, now, now) === null) {
       this.logger.warn(
         'Retention sweep: no renewal_idle duration is in force for this office, so no open renewal case is counted idle.',
       );
     }
-    const idleFrom = (triggeredAt: Date): Date | null =>
-      idleRow === null
+    // A case counts by the figure of the day it opened (owner decision 137 rule أ).
+    const idleFrom = (triggeredAt: Date): Date | null => {
+      const idleRow = linkOn(idleLinks, triggeredAt, now);
+      return idleRow === null
         ? null
         : computePolicyDueAt(
             {
@@ -156,6 +155,7 @@ export class RetentionCaseService {
             triggeredAt,
             calendar.holidays ?? new Set<string>(),
           );
+    };
 
     let openedRenewalInactivity = 0;
     let openedLapseRisk = 0;

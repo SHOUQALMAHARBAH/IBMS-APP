@@ -35,6 +35,7 @@ import type {
 } from './dto/insurer-crud.dto';
 import { resolveInsurerNamePair } from '../../repositories/insurer-identity';
 import { refusal } from '../../common/domain-refusal-codes';
+import { refuseStopped } from '../../common/stopped-reference';
 
 /** What the two status endpoints answer with: the record as it now stands, and what was
  *  outstanding at the moment it changed. Two named halves rather than extra keys on the
@@ -199,10 +200,16 @@ export class InsurerService {
     const relationship = this.relationshipFrom(dto);
     // DECISION 90, on the create path: `current` is null because there is no row yet.
     this.assertRatingCarriesItsDate(relationship, null);
+    refuseStopped(
+      await this.insurers.stoppedRating(
+        relationship.ratingAgencyId,
+        relationship.financialStrengthRating,
+      ),
+    );
     // Resolved BEFORE the insurer is written: an unknown line id is a 422 about the
     // body, and discovering it after the insert would leave a registered company with
     // a half-applied product list and no way for the caller to tell.
-    const resolvedLines = await this.resolveLineIds(dto.lineIds);
+    const resolvedLines = await this.resolveLineIds(dto.lineIds, []);
     let created: InsurerRecord;
     try {
       created = await this.insurers.create({
@@ -347,8 +354,24 @@ export class InsurerService {
      * and the check reads the merge of the two.
      */
     this.assertRatingCarriesItsDate(patch, row);
+    if (
+      patch.ratingAgencyId !== undefined ||
+      patch.financialStrengthRating !== undefined
+    ) {
+      const agencyId = patch.ratingAgencyId ?? row.ratingAgencyId;
+      const grade = patch.financialStrengthRating;
+      refuseStopped(
+        await this.insurers.stoppedRating(agencyId, grade),
+        agencyId === row.ratingAgencyId
+          ? [row.ratingAgencyId, deriveInsurerView(row).financialStrengthRating]
+          : [],
+      );
+    }
 
-    const resolvedLines = await this.resolveLineIds(dto.lineIds);
+    const resolvedLines = await this.resolveLineIds(
+      dto.lineIds,
+      deriveInsurerView(row).linesOffered.map((line) => line.id),
+    );
     const delta = auditDelta(row, patch);
     if (delta.changed.length === 0 && !resolvedLines) {
       // An empty or wholly redundant body is a no-op — not an error, and not an
@@ -612,6 +635,7 @@ export class InsurerService {
    */
   private async resolveLineIds(
     lineIds: string[] | undefined,
+    held: readonly string[],
   ): Promise<{ standardIds: string[]; officeIds: string[] } | null> {
     if (lineIds === undefined) return null;
     const unique = [...new Set(lineIds)];
@@ -634,6 +658,7 @@ export class InsurerService {
         ),
       );
     }
+    refuseStopped(await this.lines.stoppedLines(unique), held);
     return {
       // Filtered from the ORIGINAL list so the two sets partition it: a uuid present
       // in both tables would otherwise be written twice and hit the CHECK.

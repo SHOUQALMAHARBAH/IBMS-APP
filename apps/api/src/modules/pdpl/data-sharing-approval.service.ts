@@ -1,4 +1,8 @@
 import {
+  DeadlineExtensionService,
+  type WithExtension,
+} from '../calendar/deadline-extension.service';
+import {
   Injectable,
   Logger,
   NotFoundException,
@@ -43,12 +47,13 @@ export class DataSharingApprovalService {
     private readonly slaTimer: SlaTimerService,
     private readonly audit: AuditService,
     private readonly dutySegregation: DutySegregationService,
+    private readonly extensions: DeadlineExtensionService,
   ) {}
 
   async create(
     dto: CreateDataSharingApprovalDto,
     actorUserId: string,
-  ): Promise<DataSharingApprovalView> {
+  ): Promise<WithExtension<DataSharingApprovalView>> {
     assertSecureChannel(dto.classification, dto.channel);
 
     const isRegulatoryChannel = dto.isRegulatoryChannel ?? false;
@@ -125,16 +130,22 @@ export class DataSharingApprovalService {
       actorUserId,
     });
 
-    return deriveDataSharingApprovalView(row);
+    return this.extensions.markOne(
+      'DataSharingApproval',
+      deriveDataSharingApprovalView(row),
+    );
   }
 
-  async get(id: string): Promise<DataSharingApprovalView> {
-    return deriveDataSharingApprovalView(await this.load(id));
+  async get(id: string): Promise<WithExtension<DataSharingApprovalView>> {
+    return this.extensions.markOne(
+      'DataSharingApproval',
+      deriveDataSharingApprovalView(await this.load(id)),
+    );
   }
 
   async list(
     query: ListDataSharingApprovalsQueryDto,
-  ): Promise<DataSharingApprovalView[]> {
+  ): Promise<WithExtension<DataSharingApprovalView>[]> {
     const rows = await this.repo.findMany(
       {
         vendorId: query.vendorId,
@@ -143,7 +154,10 @@ export class DataSharingApprovalService {
       },
       DEFAULT_LIST_TAKE,
     );
-    return rows.map((r) => deriveDataSharingApprovalView(r));
+    return this.extensions.mark(
+      'DataSharingApproval',
+      rows.map((r) => deriveDataSharingApprovalView(r)),
+    );
   }
 
   async approve(
@@ -151,7 +165,7 @@ export class DataSharingApprovalService {
     actorUserId: string,
     /** Part 4 — present only when the checker is also the maker in an office that declared COMBINED. */
     combinedDutyReason?: string,
-  ): Promise<DataSharingApprovalView> {
+  ): Promise<WithExtension<DataSharingApprovalView>> {
     const existing = await this.load(id);
     const combinedDutyActId = await this.dutySegregation.resolve({
       constraint: 'DataSharingApproval_maker_checker_distinct',
@@ -195,7 +209,10 @@ export class DataSharingApprovalService {
       actorUserId,
     });
 
-    return deriveDataSharingApprovalView(row);
+    return this.extensions.markOne(
+      'DataSharingApproval',
+      deriveDataSharingApprovalView(row),
+    );
   }
 
   /** Leaves `approvedByUserId` null — "reviewed and declined," no
@@ -204,7 +221,7 @@ export class DataSharingApprovalService {
   async decline(
     id: string,
     actorUserId: string,
-  ): Promise<DataSharingApprovalView> {
+  ): Promise<WithExtension<DataSharingApprovalView>> {
     await this.load(id);
     const decidedAt = new Date();
     const res = await this.repo.decline(id, decidedAt);
@@ -233,7 +250,10 @@ export class DataSharingApprovalService {
       actorUserId,
     });
 
-    return deriveDataSharingApprovalView(row);
+    return this.extensions.markOne(
+      'DataSharingApproval',
+      deriveDataSharingApprovalView(row),
+    );
   }
 
   private async load(id: string) {

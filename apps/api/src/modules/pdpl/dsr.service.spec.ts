@@ -1,3 +1,4 @@
+import { noOfficeHolidayMovedAnything } from '../calendar/deadline-extension.double';
 import { WorkingCalendarService } from '../calendar/working-calendar.service';
 import { describe, expect, it, vi } from 'vitest';
 import type { CustomerRepository } from '../../repositories/customer.repository';
@@ -183,6 +184,7 @@ function makeService(
     dutySegregation,
     customers as unknown as CustomerRepository,
     calendars as unknown as WorkingCalendarService,
+    noOfficeHolidayMovedAnything(),
   );
   return {
     service,

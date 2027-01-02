@@ -1,5 +1,6 @@
 'use client';
 
+import { ExtendedByOfficeHoliday } from '../../../components/sla/ExtendedByOfficeHoliday';
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { legalBasisWord } from '../../../lib/i18n/stored-value-words';
@@ -218,7 +219,10 @@ export default function DpoWorkspacePage() {
                       <Tr key={d.id}>
                         <Td>{t(ENUM_LABEL.DsrType[d.type])}</Td>
                         <Td>{t(ENUM_LABEL.DsrStatus[d.status])}</Td>
-                        <Td>{formatDate(d.slaDueAt, language)}</Td>
+                        <Td>
+                          {formatDate(d.slaDueAt, language)}
+                          <ExtendedByOfficeHoliday extended={d.extendedByOfficeHoliday} />
+                        </Td>
                         <Td>
                           {d.daysUntilDue < 0
                             ? t('dpowOverdueBy', {
@@ -295,6 +299,7 @@ export default function DpoWorkspacePage() {
                           {d.dpoReviewDueAt
                             ? formatDate(d.dpoReviewDueAt, language)
                             : t('commonEmptyField')}
+                          <ExtendedByOfficeHoliday extended={d.extendedByOfficeHoliday} />
                         </Td>
                       </Tr>
                     ))}

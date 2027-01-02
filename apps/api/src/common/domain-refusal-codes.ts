@@ -1159,6 +1159,7 @@ export const DOMAIN_REFUSAL_CODES = [
   'WORKING_WEEK_EFFECTIVE_FROM_IN_PAST',
   'DURATION_STATED_BY_AN_ARTICLE',
   'DURATION_BELOW_ITS_FLOOR',
+  'DURATION_LINK_IS_CLOSED',
   'HOLIDAY_ENDS_BEFORE_IT_STARTS',
   'HOLIDAY_ALREADY_OFFICIAL',
   'HOLIDAY_NOT_FOUND',
@@ -1479,6 +1480,13 @@ export const DOMAIN_REFUSAL_CODES = [
   'PORTAL_POLICY_IS_CORRECTED_BY_ITS_COMPANY',
   'CODE_NOT_FOR_THE_PROVIDER',
   'INSURER_COMPANY_IS_SUSPENDED',
+  // Closing 2, item 15 — the provider stops a row of a reference list and starts it again.
+  'REFERENCE_ROW_IS_STOPPED',
+  'REFERENCE_ROW_ALREADY_STOPPED',
+  'REFERENCE_ROW_ALREADY_IN_USE',
+  'REFERENCE_ROW_THE_SYSTEM_RESTS_ON',
+  // Closing 2, item 16 — the provider stops a company's general form for a line that has none in use.
+  'GENERAL_FORM_NOT_IN_USE',
 ] as const;
 
 export type DomainRefusalCode = (typeof DOMAIN_REFUSAL_CODES)[number];

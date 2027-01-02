@@ -20,6 +20,7 @@ import type {
 } from '@ibms/db';
 import {
   RfqRepository,
+  type RfqLineTerms,
   type RfqCommunicationRow,
   type RfqInsurerWithInsurer,
   type RfqInsurerWithParents,
@@ -71,6 +72,7 @@ import type { Article15DOptionsQueryDto } from './dto/article-15-d-options-query
 import { BranchStampService } from '../../common/branch-stamp.service';
 import { refusal } from '../../common/domain-refusal-codes';
 import { isReadyForRfq } from '../opportunity/opportunity.config';
+import { refuseStopped } from '../../common/stopped-reference';
 
 /**
  * 🔴 THE INSURER'S NAME, RESOLVED BEFORE THE RFQ LEAVES THIS SERVICE — AND IT WAS A LIVE DEFECT.
@@ -405,14 +407,14 @@ export class RfqService {
       officeInsuranceLineId: string | null;
     },
     insurerIds: readonly string[],
-  ): Promise<
-    Map<
-      string,
-      { followUpThresholdDays: number; formTemplateId: string | null }
-    >
-  > {
+  ): Promise<Map<string, RfqLineTerms>> {
     const agreements = await this.rfqs.agreementTermsFor(insurerIds);
     const forms = await this.rfqs.currentFormTemplateIds(insurerIds, rfq);
+    // The office's own form first; where it has none, the one the provider keeps for every office.
+    const general = await this.rfqs.currentGeneralFormIds(
+      insurerIds.filter((id) => !forms.has(id)),
+      rfq.insuranceLineId,
+    );
     return new Map(
       insurerIds.map((insurerId) => {
         const own = agreements.get(insurerId)?.quoteResponseDays ?? null;
@@ -422,6 +424,7 @@ export class RfqService {
             followUpThresholdDays:
               own !== null && own >= 1 ? own : rfq.followUpThresholdDays,
             formTemplateId: forms.get(insurerId) ?? null,
+            generalFormTemplateId: general.get(insurerId) ?? null,
           },
         ];
       }),
@@ -1061,10 +1064,7 @@ export class RfqService {
         await this.rfqs.createInsurerSubmission(
           rfq.id,
           insurerId,
-          lineTerms.get(insurerId) as {
-            followUpThresholdDays: number;
-            formTemplateId: string | null;
-          },
+          lineTerms.get(insurerId) as RfqLineTerms,
         );
       } catch (err) {
         if (isUniqueViolation(err)) continue;
@@ -1237,10 +1237,7 @@ export class RfqService {
         await this.rfqs.createInsurerSubmission(
           rfqId,
           insurerId,
-          lineTerms.get(insurerId) as {
-            followUpThresholdDays: number;
-            formTemplateId: string | null;
-          },
+          lineTerms.get(insurerId) as RfqLineTerms,
         );
         added.push(insurerId);
       } catch (err) {
@@ -1509,6 +1506,11 @@ export class RfqService {
      * lesson message 73 paid for one DTO over.
      */
     const declined = dto.toStatus === 'DECLINED';
+    if (declined) {
+      refuseStopped(
+        await this.rfqs.stoppedDeclineReason(dto.declineReasonCode),
+      );
+    }
     const data =
       dto.toStatus === 'QUOTED' || declined
         ? {

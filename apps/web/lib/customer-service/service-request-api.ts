@@ -9,6 +9,8 @@ import { apiGet, apiPost } from '../auth/api-client';
 export interface ServiceRequestSla {
   timerId: string;
   dueAt: string;
+  /** Owner decision 200/5 — a holiday the office declared moved that day. */
+  extendedByOfficeHoliday: boolean;
   escalatedAt: string | null;
   escalatedTo: string | null;
   resolvedAt: string | null;

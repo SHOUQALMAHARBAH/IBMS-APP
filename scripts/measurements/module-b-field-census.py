@@ -1395,6 +1395,11 @@ _free(
     "m19CiSearch",
 )
 _free(
+    "a name typed to find one row of a choice list the provider keeps: it narrows a list already on "
+    "the page and stores nothing.",
+    "c2RefSearch",
+)
+_free(
     "the letter to the customer about the end of his policy (decision 243): ready when it opens, and "
     "the employee reads and edits it before it is sent.",
     "m18kSendBody",

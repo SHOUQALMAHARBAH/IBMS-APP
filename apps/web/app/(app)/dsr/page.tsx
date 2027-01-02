@@ -1,5 +1,6 @@
 'use client';
 
+import { ExtendedByOfficeHoliday } from '../../../components/sla/ExtendedByOfficeHoliday';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
@@ -248,7 +249,10 @@ export default function DsrPage() {
                   cells: [
                     t(ENUM_LABEL.DsrType[d.type]),
                     t(ENUM_LABEL.DsrStatus[d.status]),
-                    `${formatDate(d.slaDueAt, language)}${d.isOverdue ? ` ${t('statusOverdue')}` : ''}`,
+                    <span key="due">
+                      {`${formatDate(d.slaDueAt, language)}${d.isOverdue ? ` ${t('statusOverdue')}` : ''}`}
+                      <ExtendedByOfficeHoliday extended={d.extendedByOfficeHoliday} />
+                    </span>,
                   ],
                   action: (
                     <DsrRowActions

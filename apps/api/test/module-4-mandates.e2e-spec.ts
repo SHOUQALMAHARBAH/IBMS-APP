@@ -801,6 +801,7 @@ describe('left for module 7 (owner decision 236)', () => {
       where: {
         organizationId: OFFICE_A,
         processType: 'mandate_ending_soon',
+        status: { not: 'SUPERSEDED' as const },
       },
     };
     await rawPrisma.slaPolicy.updateMany({

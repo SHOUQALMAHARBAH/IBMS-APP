@@ -22,6 +22,7 @@ const part = (over: Partial<ClaimMoneyPart>): ClaimMoneyPart => ({
   receivedVoucherId: 'v-1',
   receivedVoucherNumber: '2026/12',
   handOverDueOn: '2026-12-23',
+  extendedByOfficeHoliday: false,
   daysLeft: 1,
   handedOverOn: null,
   handedOverLate: false,

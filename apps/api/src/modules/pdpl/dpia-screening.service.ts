@@ -1,4 +1,8 @@
 import {
+  DeadlineExtensionService,
+  type WithExtension,
+} from '../calendar/deadline-extension.service';
+import {
   Injectable,
   Logger,
   NotFoundException,
@@ -31,12 +35,13 @@ export class DpiaScreeningService {
     private readonly repo: DpiaScreeningRepository,
     private readonly slaTimer: SlaTimerService,
     private readonly audit: AuditService,
+    private readonly extensions: DeadlineExtensionService,
   ) {}
 
   async create(
     dto: CreateDpiaScreeningDto,
     actorUserId: string,
-  ): Promise<DpiaScreeningView> {
+  ): Promise<WithExtension<DpiaScreeningView>> {
     const outcome = computeDpiaOutcome(dto);
     const now = new Date();
     const dpoReviewDueAt =
@@ -74,23 +79,34 @@ export class DpiaScreeningService {
       });
     }
 
-    return deriveDpiaScreeningView(row);
+    return this.extensions.markOne(
+      'DpiaScreening',
+      deriveDpiaScreeningView(row),
+    );
   }
 
-  async get(id: string): Promise<DpiaScreeningView> {
+  async get(id: string): Promise<WithExtension<DpiaScreeningView>> {
     const row = await this.load(id);
     const opened = await this.repo.assessmentsOpenedFrom([id]);
-    return deriveDpiaScreeningView(row, opened.get(id));
+    return this.extensions.markOne(
+      'DpiaScreening',
+      deriveDpiaScreeningView(row, opened.get(id)),
+    );
   }
 
-  async list(query: ListDpiaScreeningsQueryDto): Promise<DpiaScreeningView[]> {
+  async list(
+    query: ListDpiaScreeningsQueryDto,
+  ): Promise<WithExtension<DpiaScreeningView>[]> {
     const rows = await this.repo.findMany(
       { outcome: query.outcome },
       DEFAULT_LIST_TAKE,
     );
     // Owner decision 242/6 — each screening names the full assessments opened from it.
     const opened = await this.repo.assessmentsOpenedFrom(rows.map((r) => r.id));
-    return rows.map((r) => deriveDpiaScreeningView(r, opened.get(r.id)));
+    return this.extensions.mark(
+      'DpiaScreening',
+      rows.map((r) => deriveDpiaScreeningView(r, opened.get(r.id))),
+    );
   }
 
   /** Completes an ordinary review — outcome stays DPO_REVIEW_REQUIRED,
@@ -98,7 +114,7 @@ export class DpiaScreeningService {
   async recordReview(
     id: string,
     actorUserId: string,
-  ): Promise<DpiaScreeningView> {
+  ): Promise<WithExtension<DpiaScreeningView>> {
     await this.load(id);
     const dpoReviewedAt = new Date();
     const res = await this.repo.recordReview(id, dpoReviewedAt);
@@ -126,14 +142,17 @@ export class DpiaScreeningService {
       actorUserId,
     });
 
-    return deriveDpiaScreeningView(row);
+    return this.extensions.markOne(
+      'DpiaScreening',
+      deriveDpiaScreeningView(row),
+    );
   }
 
   /** Un-timed quality-assurance stamp on an AUTO_APPROVED result — no SLA. */
   async recordSpotCheck(
     id: string,
     actorUserId: string,
-  ): Promise<DpiaScreeningView> {
+  ): Promise<WithExtension<DpiaScreeningView>> {
     await this.load(id);
     const res = await this.repo.recordSpotCheck(id, new Date());
     if (res.count === 0) {
@@ -154,7 +173,10 @@ export class DpiaScreeningService {
       afterValue: dpiaScreeningAuditSnapshot(row),
     });
 
-    return deriveDpiaScreeningView(row);
+    return this.extensions.markOne(
+      'DpiaScreening',
+      deriveDpiaScreeningView(row),
+    );
   }
 
   /** The one real outcome move: DPO_REVIEW_REQUIRED -> ESCALATED_FULL_DPIA,
@@ -164,7 +186,7 @@ export class DpiaScreeningService {
   async escalateToFullDpia(
     id: string,
     actorUserId: string,
-  ): Promise<DpiaScreeningView> {
+  ): Promise<WithExtension<DpiaScreeningView>> {
     await this.load(id);
     const escalatedToFullDpiaAt = new Date();
     const res = await this.repo.escalateToFullDpia(id, escalatedToFullDpiaAt);
@@ -192,7 +214,10 @@ export class DpiaScreeningService {
       actorUserId,
     });
 
-    return deriveDpiaScreeningView(row);
+    return this.extensions.markOne(
+      'DpiaScreening',
+      deriveDpiaScreeningView(row),
+    );
   }
 
   private async load(id: string) {

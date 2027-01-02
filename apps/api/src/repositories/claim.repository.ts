@@ -13,6 +13,7 @@ import type {
   ThirdPartyClaimant,
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { stoppedByCode } from './reference-row.repository';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
 
 /** Process 27 — the pre-verdict statuses in which a claim is awaiting an
@@ -338,6 +339,10 @@ export function buildClaimSearchWhere(
 @Injectable()
 export class ClaimRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  stoppedLossCause(code: string | undefined) {
+    return stoppedByCode(this.prisma.client, 'LossCause', [code]);
+  }
 
   /**
    * Create the `Claim`, its opening `NOTIFIED` status-history row, and (when

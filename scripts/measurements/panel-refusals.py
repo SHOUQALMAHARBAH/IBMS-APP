@@ -65,6 +65,10 @@ CLOSE_TAG = "</SidePanel>"
 #: ⛔ A NAME HERE IS A CLAIM, and the gate checks the file still renders a panel at all — a
 #: declaration describing nothing is one the next reader will trust.
 READ_ONLY: dict[str, str] = {
+    "apps/web/components/insurer/GeneralFormFieldsPanel.tsx": (
+        "The boxes of every version of one line's general form, read and closed. It raises no act and "
+        "reads nothing: the versions came with the list behind it."
+    ),
     "apps/web/components/audit/AuditEntryPanel.tsx": (
         "One entry of the audit log, read and closed. It raises no act; a failed or refused read is "
         "an ErrorState inside the panel's own body, one component down."

@@ -908,6 +908,7 @@ describe('item 5 — the link: expiring, last four digits, and nothing before th
     const where = {
       organizationId: o.id,
       processType: 'statement_link_reopening',
+      status: 'ACTIVE' as const,
     };
     const row = await rawPrisma.slaPolicy.findFirstOrThrow({ where });
     await rawPrisma.slaPolicy.updateMany({

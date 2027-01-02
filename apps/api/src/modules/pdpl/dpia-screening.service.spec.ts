@@ -1,3 +1,4 @@
+import { noOfficeHolidayMovedAnything } from '../calendar/deadline-extension.double';
 import { describe, expect, it, vi } from 'vitest';
 import {
   NotFoundException,
@@ -50,6 +51,7 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
     repo as unknown as DpiaScreeningRepository,
     slaTimer as unknown as SlaTimerService,
     audit as unknown as AuditService,
+    noOfficeHolidayMovedAnything(),
   );
   return { service, repo, slaTimer, audit };
 }

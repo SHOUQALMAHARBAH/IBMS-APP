@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { ensureRole, prisma } from './tenant-prisma';
+import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
@@ -104,10 +104,10 @@ describe('Configurable SLA policies (e2e) — task Part A', () => {
   afterAll(async () => {
     if (created.length > 0) {
       // db-test is cumulative across specs — clean up only this run's rows.
-      await prisma.slaPolicyEscalation.deleteMany({
-        where: { slaPolicyId: { in: created } },
+      // As the owner of the table: the api itself may not delete a duration that was in force.
+      await rawPrisma.slaPolicy.deleteMany({
+        where: { processType: { endsWith: `_${RUN}` } },
       });
-      await prisma.slaPolicy.deleteMany({ where: { id: { in: created } } });
     }
     await app?.close();
   });

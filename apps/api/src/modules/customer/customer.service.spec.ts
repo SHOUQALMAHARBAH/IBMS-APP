@@ -159,6 +159,7 @@ function makeDeps() {
   const countries = {
     nameArForCode: countryNameAr,
     exists: countryExists,
+    stoppedAmong: vi.fn().mockResolvedValue([]),
     namesArForCodes: () => Promise.resolve(new Map([['JO', 'الأردن']])),
   } as unknown as CountryRepository;
 

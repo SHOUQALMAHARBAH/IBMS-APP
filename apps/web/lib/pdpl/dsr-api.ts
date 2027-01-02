@@ -66,6 +66,8 @@ export interface DataSubjectRequest {
   receivedAt: string;
   identityVerifiedAt: string | null;
   slaDueAt: string;
+  /** Owner decision 200/5 — a holiday the office declared moved that day. */
+  extendedByOfficeHoliday: boolean;
   accessExtensionAppliedAt: string | null;
   extensionReason: string | null;
   retentionScheduleReference: string | null;
@@ -282,6 +284,8 @@ export interface DsrHandling {
   requestText: string | null;
   receivedAt: string;
   slaDueAt: string;
+  /** Owner decision 200/5 — a holiday the office declared moved that day. */
+  extendedByOfficeHoliday: boolean;
   identityVerified: boolean;
   customer: {
     id: string;

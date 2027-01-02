@@ -19,11 +19,25 @@ import { refusal } from '../../common/domain-refusal-codes';
 import { durationFloorOf, isBelowFloor } from './duration-floor.config';
 import { durationLockOf } from './duration-lock.config';
 import { LegalValueRepository } from '../../repositories/legal-value.repository';
+import { UserRepository } from '../../repositories/user.repository';
 import { STATUTORY_DEADLINE_PLACES } from './statutory-deadline-places.config';
 import type {
   CreateSlaPolicyDto,
   UpdateSlaPolicyDto,
 } from './dto/sla-policy.dto';
+
+/** One closed link: the figure, its last moment, and who ended it. */
+export interface ClosedDurationView {
+  id: string;
+  durationValue: number;
+  durationUnit: string;
+  effectiveFrom: string;
+  effectiveTo: string;
+  fromTheBeginning: boolean;
+  /** It was stopped and not changed: nothing was in force when it ended. */
+  stopped: boolean;
+  endedByName: string | null;
+}
 
 export interface SlaPolicyView {
   id: string;
@@ -68,6 +82,10 @@ export interface SlaPolicyView {
   durationFloorDays: number | null;
   effectiveFrom: string;
   effectiveTo: string | null;
+  /** True while nobody has changed it: it stands «منذ البداية», and older matters go by it too. */
+  fromTheBeginning: boolean;
+  /** What it was before, newest first (owner decision 137 rule 5). */
+  chain: ClosedDurationView[];
   escalationEnabled: boolean;
   warningThreshold: number;
   status: SlaPolicyStatus;
@@ -132,19 +150,60 @@ export class SlaPolicyService {
      * provider's screen (decision 138), which is its own door.
      */
     private readonly legalValues: LegalValueRepository,
+    private readonly users: UserRepository,
   ) {}
 
   async list(filter: {
     processType?: string;
     status?: SlaPolicyStatus;
   }): Promise<SlaPolicyView[]> {
-    return (await this.policies.findMany(filter)).map(toView);
+    return this.withChains(await this.policies.findMany(filter));
+  }
+
+  /** Each row with what it was before, and who changed it. */
+  private async withChains(
+    rows: SlaPolicyWithEscalations[],
+  ): Promise<SlaPolicyView[]> {
+    const closed = await this.policies.closedLinks(
+      rows.map((r) => r.policyCode),
+    );
+    const names = await this.users.displayNamesForUserIds(
+      closed.flatMap((c) => c.updatedByUserId ?? []),
+    );
+    return rows.map((row) => {
+      const links = closed.filter((c) => c.policyCode === row.policyCode);
+      return {
+        ...toView(row),
+        fromTheBeginning: links.length === 0,
+        chain: links
+          .map((link, i) => {
+            const end = link.effectiveTo ?? link.updatedAt;
+            return {
+              id: link.id,
+              durationValue: link.durationValue,
+              durationUnit: link.durationUnit,
+              effectiveFrom: link.effectiveFrom.toISOString(),
+              effectiveTo: end.toISOString(),
+              fromTheBeginning: i === 0,
+              stopped: (links[i + 1] ?? row).effectiveFrom > end,
+              endedByName: link.updatedByUserId
+                ? (names.get(link.updatedByUserId) ?? null)
+                : null,
+            };
+          })
+          .reverse(),
+      };
+    });
+  }
+
+  private async viewOf(row: SlaPolicyWithEscalations): Promise<SlaPolicyView> {
+    return (await this.withChains([row]))[0];
   }
 
   async get(id: string): Promise<SlaPolicyView> {
     const policy = await this.policies.findById(id);
     if (!policy) throw new NotFoundException(`SLA policy ${id} not found.`);
-    return toView(policy);
+    return this.viewOf(policy);
   }
 
   async create(
@@ -262,7 +321,7 @@ export class SlaPolicyService {
       entityId: created.id,
       afterValue: auditSnapshot(created),
     });
-    return toView(created);
+    return this.viewOf(created);
   }
 
   async update(
@@ -273,6 +332,7 @@ export class SlaPolicyService {
   ): Promise<SlaPolicyView> {
     const existing = await this.policies.findById(id);
     if (!existing) throw new NotFoundException(`SLA policy ${id} not found.`);
+    assertNotClosed(existing);
 
     const touchesRegulatoryMetadata = REGULATORY_METADATA_FIELDS.some(
       (field) => dto[field] !== undefined && dto[field] !== existing[field],
@@ -340,6 +400,9 @@ export class SlaPolicyService {
         ...(dto.durationUnit !== undefined && {
           durationUnit: dto.durationUnit,
         }),
+        ...(dto.calendarOwner !== undefined && {
+          calendarOwner: dto.calendarOwner,
+        }),
         ...(dto.calendarType !== undefined && {
           calendarType: dto.calendarType,
         }),
@@ -394,7 +457,7 @@ export class SlaPolicyService {
         `SLA policy ${updated.policyCode}: REGULATORY METADATA CHANGED by ${actor.id} — sourceType ${existing.sourceType} -> ${updated.sourceType}. This alters what the system claims about the deadline's legal force.`,
       );
     }
-    return toView(updated);
+    return this.viewOf(updated);
   }
 
   /** Put a policy in force. Stands down whatever it replaces, in one
@@ -402,8 +465,9 @@ export class SlaPolicyService {
   async activate(id: string, actor: AuthenticatedUser): Promise<SlaPolicyView> {
     const existing = await this.policies.findById(id);
     if (!existing) throw new NotFoundException(`SLA policy ${id} not found.`);
+    assertNotClosed(existing);
     if (existing.status === 'ACTIVE') {
-      return toView(existing); // idempotent
+      return this.viewOf(existing); // idempotent
     }
 
     const activated = await this.policies.activate(
@@ -433,7 +497,7 @@ export class SlaPolicyService {
         sourceType: activated.sourceType,
       },
     });
-    return toView(activated);
+    return this.viewOf(activated);
   }
 
   async deactivate(
@@ -445,7 +509,7 @@ export class SlaPolicyService {
 
     const { count } = await this.policies.deactivate(id, actor.id);
     if (count === 0 && existing.status !== 'ACTIVE') {
-      return toView(existing); // already not in force — idempotent
+      return this.viewOf(existing); // already not in force — idempotent
     }
 
     await this.safeAudit({
@@ -697,6 +761,17 @@ function assertSourceTraceable(
   }
 }
 
+/** What a duration was is read and never written: the row beside it carries what it is. */
+function assertNotClosed(policy: { status: SlaPolicyStatus }): void {
+  if (policy.status !== 'SUPERSEDED') return;
+  throw new ConflictException(
+    refusal(
+      'DURATION_LINK_IS_CLOSED',
+      'This is what the duration was before it was changed. Change the one in force.',
+    ),
+  );
+}
+
 /** The wait before a deletion may be made longer and not shorter — `duration-floor.config.ts`. */
 function assertNotBelowFloor(
   processType: string,
@@ -809,6 +884,8 @@ export function toView(policy: SlaPolicyWithEscalations): SlaPolicyView {
     durationFloorDays: durationFloorOf(policy.processType),
     effectiveFrom: policy.effectiveFrom.toISOString(),
     effectiveTo: policy.effectiveTo?.toISOString() ?? null,
+    fromTheBeginning: true,
+    chain: [],
     escalationEnabled: policy.escalationEnabled,
     warningThreshold: policy.warningThreshold,
     status: policy.status,

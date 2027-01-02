@@ -20,6 +20,11 @@ import type {
   UltimateBeneficialOwner,
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  stoppedByCode,
+  withStopped,
+  type NamedCodeRow,
+} from './reference-row.repository';
 import { filePaper } from '../modules/paper/file-paper';
 import { SERVED_BY_THEIR_OWN_ROUTES } from './document.repository';
 import { expandSearchTerms } from '../common/name-transliteration.config';
@@ -571,13 +576,17 @@ export class CustomerRepository {
     });
   }
 
-  listLegalForms(): Promise<
-    { code: string; nameAr: string; nameEn: string }[]
-  > {
-    return this.prisma.client.legalForm.findMany({
-      select: { code: true, nameAr: true, nameEn: true },
-      orderBy: { nameAr: 'asc' },
-    });
+  async listLegalForms(): Promise<NamedCodeRow[]> {
+    return withStopped(
+      await this.prisma.client.legalForm.findMany({
+        select: { code: true, nameAr: true, nameEn: true, isActive: true },
+        orderBy: { nameAr: 'asc' },
+      }),
+    );
+  }
+
+  stoppedLegalForm(code: string) {
+    return stoppedByCode(this.prisma.client, 'LegalForm', [code]);
   }
 
   findLegalForm(code: string): Promise<{ nameAr: string } | null> {

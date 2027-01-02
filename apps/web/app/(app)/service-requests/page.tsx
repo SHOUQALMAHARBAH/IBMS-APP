@@ -1,5 +1,6 @@
 'use client';
 
+import { ExtendedByOfficeHoliday } from '../../../components/sla/ExtendedByOfficeHoliday';
 import { useCallback, useEffect, useState } from 'react';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { useRouter } from 'next/navigation';
@@ -239,7 +240,14 @@ export default function ServiceRequestsPage() {
                     STATUS_LABEL_KEY[r.status]
                       ? t(STATUS_LABEL_KEY[r.status])
                       : r.status,
-                    slaLabel(r, language, t),
+                    <span key="sla">
+                      {slaLabel(r, language, t)}
+                      <ExtendedByOfficeHoliday
+                        extended={
+                          !r.sla?.resolvedAt && r.sla?.extendedByOfficeHoliday
+                        }
+                      />
+                    </span>,
                     /*
                      * MODULE 12 item 5 — WHO IS RESPONSIBLE, BY NAME, and the way to pass it on.
                      * `responsible` is optional on the wire; an older body reads «لا مسؤول مسجَّل».

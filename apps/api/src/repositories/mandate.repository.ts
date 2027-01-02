@@ -13,6 +13,7 @@ import type {
   Prisma,
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { stoppedLines } from './reference-row.repository';
 import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
 import { storeUploadedFile } from './document.repository';
 import type { LineRef, StoredFileInput } from './broker-relations.repository';
@@ -100,6 +101,11 @@ export type MandateListView = 'WAITING' | 'ENDING' | 'ALL';
 export class MandateRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Which of these lines the provider has stopped. */
+  stoppedLines(ids: readonly (string | null | undefined)[]) {
+    return stoppedLines(this.prisma.client, ids);
+  }
+
   // ─── The text ────────────────────────────────────────────────────────────────────────────
 
   findTextInForce(kind: MandateTextKind): Promise<MandateTextVersion | null> {
@@ -136,7 +142,13 @@ export class MandateRepository {
   findOpportunity(id: string) {
     return this.prisma.client.opportunity.findUnique({
       where: { id },
-      select: { id: true, customerId: true },
+      select: {
+        id: true,
+        customerId: true,
+        insuranceProgram: {
+          select: { lines: { select: { insuranceLineId: true } } },
+        },
+      },
     });
   }
 
@@ -217,6 +229,7 @@ export class MandateRepository {
     const select = { id: true, nameAr: true } as const;
     const orderBy = { nameAr: 'asc' } as const;
     const platform = await this.prisma.client.insuranceLine.findMany({
+      where: { isActive: true },
       select,
       orderBy,
     });

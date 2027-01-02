@@ -360,6 +360,42 @@ const AR: PluralDictionary = {
     other: 'أقدمها منذ {count} ساعة',
   },
   /* Owner decision 252/12 — a legal figure with what it is counted in: «4 أشهر», never «4». */
+  /* After «كانت», so in the accusative (owner decision 137). */
+  c2WasMINUTES: {
+    one: 'دقيقة واحدة',
+    two: 'دقيقتين',
+    few: '{count} دقائق',
+    many: '{count} دقيقة',
+    other: '{count} دقيقة',
+  },
+  c2WasHOURS: {
+    one: 'ساعة واحدة',
+    two: 'ساعتين',
+    few: '{count} ساعات',
+    many: '{count} ساعة',
+    other: '{count} ساعة',
+  },
+  c2WasBUSINESS_DAYS: {
+    one: 'يوم عمل واحداً',
+    two: 'يومي عمل',
+    few: '{count} أيام عمل',
+    many: '{count} يوم عمل',
+    other: '{count} يوم عمل',
+  },
+  c2WasCALENDAR_DAYS: {
+    one: 'يوماً واحداً',
+    two: 'يومين',
+    few: '{count} أيام',
+    many: '{count} يوماً',
+    other: '{count} يوم',
+  },
+  c2WasMONTHS: {
+    one: 'شهراً واحداً',
+    two: 'شهرين',
+    few: '{count} أشهر',
+    many: '{count} شهراً',
+    other: '{count} شهر',
+  },
   legalUnitMonths: {
     one: 'شهر واحد',
     two: 'شهران',
@@ -471,6 +507,14 @@ const EN: PluralDictionary = {
     one: 'oldest is {count} hour old',
     other: 'oldest is {count} hours old',
   },
+  c2WasMINUTES: { one: '{count} minute', other: '{count} minutes' },
+  c2WasHOURS: { one: '{count} hour', other: '{count} hours' },
+  c2WasBUSINESS_DAYS: {
+    one: '{count} working day',
+    other: '{count} working days',
+  },
+  c2WasCALENDAR_DAYS: { one: '{count} day', other: '{count} days' },
+  c2WasMONTHS: { one: '{count} month', other: '{count} months' },
   legalUnitMonths: { one: '{count} month', other: '{count} months' },
   legalUnitYears: { one: '{count} year', other: '{count} years' },
 };

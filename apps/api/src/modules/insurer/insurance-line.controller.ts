@@ -6,7 +6,9 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
+import { WithStoppedQueryDto } from '../../common/dto/with-stopped-query.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { InsuranceLineService } from './insurance-line.service';
 import {
@@ -111,6 +113,8 @@ export class InsuranceLineController {
     'insurer.read',
     'provider.office.register',
     'provider.insurer.register',
+    // Ledger ط٣١٨ — the provider's screen of the companies' general forms.
+    'provider.legal-value.declare',
     'role.read',
     'commission.calculate',
     'prospect.create',
@@ -122,8 +126,8 @@ export class InsuranceLineController {
     'dashboard.executive.view',
   )
   @Get()
-  list() {
-    return this.lines.list();
+  list(@Query() query: WithStoppedQueryDto) {
+    return this.lines.list(query.withStopped === 'true');
   }
 
   /** Adds a type the standard list does not have. Refused if a standard line already

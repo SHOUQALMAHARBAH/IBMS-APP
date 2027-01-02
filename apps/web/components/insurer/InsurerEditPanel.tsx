@@ -25,6 +25,7 @@ import {
 } from '../../lib/provider/office-registration-api';
 import { insurerCheckboxRowStyle, insurerFieldLabelStyle } from './insurer.styles';
 import { restDayWords, WEEKDAY_KEYS } from '../../lib/calendar/weekday-words';
+import { offeredRows, withHeld } from '../../lib/reference/stopped';
 
 /**
  * CORRECTING AN INSURER RECORD — the first and only caller of `updateInsurer`.
@@ -392,7 +393,9 @@ export function InsurerEditPanel({
         </fieldset>
       )}
 
-      <InsurerLinesPick lines={lines} value={lineIds} onChange={setLineIds} />
+      <InsurerLinesPick
+        lines={withHeld(lines, insurer.linesOffered)}
+        value={lineIds} onChange={setLineIds} />
 
       <h2>{t('insDetailRelationshipHeading')}</h2>
       <p style={editIntroStyle}>{t('insDetailRelationshipNote')}</p>
@@ -446,7 +449,10 @@ export function InsurerEditPanel({
             label={t('insDetailRatingAgencyLabel')}
             searchLabel={t('commonSearch')}
             noMatchesLabel={t('commonNoMatches')}
-            options={scales.map((a) => ({
+            options={offeredRows(
+              scales,
+              (a) => a.id === original.ratingAgencyId,
+            ).map((a) => ({
               value: a.id,
               label: language === 'AR' ? a.nameAr : a.nameEn,
             }))}
@@ -479,8 +485,11 @@ export function InsurerEditPanel({
             label={t('insDetailRatingLabel')}
             searchLabel={t('commonSearch')}
             noMatchesLabel={t('commonNoMatches')}
-            options={(
-              scales.find((a) => a.id === draft.ratingAgencyId)?.grades ?? []
+            options={offeredRows(
+              scales.find((a) => a.id === draft.ratingAgencyId)?.grades ?? [],
+              (g) =>
+                draft.ratingAgencyId === original.ratingAgencyId &&
+                g.symbol === original.financialStrengthRating,
             ).map((g) => ({
               value: g.symbol,
               /*

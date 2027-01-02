@@ -67,6 +67,8 @@ export interface RequestWithdrawalResult {
   consentRecordId: string;
   requestedAt: string;
   dueAt: string | null;
+  /** Owner decision 200/5 — a holiday the office declared moved that day. */
+  extendedByOfficeHoliday: boolean;
 }
 
 export function listConsentRecords(

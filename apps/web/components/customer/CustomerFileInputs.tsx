@@ -33,6 +33,7 @@ import {
 import { useFieldError } from '../ui/form-errors';
 import { FieldError, Hint, RequiredMark } from '../ui/Field';
 import { countryFieldLabelStyle, countryFieldStyle } from './customer.styles';
+import { offeredRows } from '../../lib/reference/stopped';
 
 export const HOME_NATIONALITY = 'JO';
 
@@ -124,6 +125,8 @@ export function CountryField({
   const formError = useFieldError(name);
   const error = refused ?? formError;
   const errorId = `${testId.replace(/-picker$/, '')}-error`;
+  // What the file already holds stays in its own list, stopped by the provider or not.
+  const [first] = useState(value);
   const nameOf = (c: NamedCode) => (language === 'AR' ? c.nameAr : c.nameEn);
 
   return (
@@ -145,7 +148,10 @@ export function CountryField({
             ...(emptyLabel !== undefined
               ? [{ value: '', label: emptyLabel }]
               : []),
-            ...lists.countries.map((c) => ({
+            ...offeredRows(
+              lists.countries,
+              (c) => c.code === value || c.code === first,
+            ).map((c) => ({
               value: c.code,
               label: nameOf(c),
             })),
@@ -269,6 +275,7 @@ export function FileDetailsFields({
     kind !== 'INDIVIDUAL' && kindHoldsField(kind, field);
   const nameOf = (field: string, usual: TranslationKey) =>
     fieldLabelOfKind(kind, field, usual);
+  const [heldLegalForm] = useState(values.legalFormCode);
   const text = (
     field: keyof FileDetailsValues,
     label: string,
@@ -340,7 +347,12 @@ export function FileDetailsFields({
                     onChange={(e) => onChange('legalFormCode', e.target.value)}
                   >
                     <option value="">{t('m3NoChoice')}</option>
-                    {(lists.legalForms ?? []).map((form) => (
+                    {offeredRows(
+                      lists.legalForms ?? [],
+                      (form) =>
+                        form.code === values.legalFormCode ||
+                        form.code === heldLegalForm,
+                    ).map((form) => (
                       <option key={form.code} value={form.code}>
                         {language === 'AR' ? form.nameAr : form.nameEn}
                       </option>

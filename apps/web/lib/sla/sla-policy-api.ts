@@ -15,6 +15,19 @@ export type SlaPolicyStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE';
 export type SlaDurationUnit =
   'MINUTES' | 'HOURS' | 'BUSINESS_DAYS' | 'CALENDAR_DAYS' | 'MONTHS';
 
+/** One closed link: the figure, its last day, and who ended it. */
+export interface ClosedDuration {
+  id: string;
+  durationValue: number;
+  durationUnit: SlaDurationUnit;
+  effectiveFrom: string;
+  effectiveTo: string;
+  fromTheBeginning: boolean;
+  /** Stopped and not changed: nothing was in force when it ended. */
+  stopped: boolean;
+  endedByName: string | null;
+}
+
 export interface SlaPolicy {
   id: string;
   policyCode: string;
@@ -51,6 +64,10 @@ export interface SlaPolicy {
   durationFloorDays?: number | null;
   effectiveFrom: string;
   effectiveTo: string | null;
+  /** Nobody has changed it: it stands from the beginning. */
+  fromTheBeginning?: boolean;
+  /** What it was before, newest first (owner decision 137 rule 5). */
+  chain?: ClosedDuration[];
   escalationEnabled: boolean;
   warningThreshold: number;
   status: SlaPolicyStatus;
@@ -112,7 +129,8 @@ export function getSlaPolicy(id: string): Promise<SlaPolicy> {
   return apiGet(`/sla/policies/${encodeURIComponent(id)}`);
 }
 
-/** Duration/calendar/escalation edits. Needs `sla.policy.update`.
+/** Duration/calendar/escalation edits. Needs `sla.policy.update`. A new figure is for what begins from now on:
+ * the old one stays in `chain`.
  *
  * Deliberately CANNOT change the source/citation — that is a different route
  * behind `sla.policy.regulatory` (see `updateSlaPolicySource`), because

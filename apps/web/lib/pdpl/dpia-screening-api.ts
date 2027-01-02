@@ -13,6 +13,8 @@ export interface DpiaScreening {
   qNewDigitalChannel: boolean;
   outcome: 'AUTO_APPROVED' | 'DPO_REVIEW_REQUIRED' | 'ESCALATED_FULL_DPIA';
   dpoReviewDueAt: string | null;
+  /** Owner decision 200/5 — a holiday the office declared moved that day. */
+  extendedByOfficeHoliday: boolean;
   dpoReviewedAt: string | null;
   dpoSpotCheckedAt: string | null;
   escalatedToFullDpiaAt: string | null;

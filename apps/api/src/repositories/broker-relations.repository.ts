@@ -8,6 +8,7 @@ import type {
 } from '@ibms/db';
 import type { MoneyTx } from './money-paper';
 import { PrismaService } from '../prisma/prisma.service';
+import { stoppedLines } from './reference-row.repository';
 import { storeUploadedFile } from './document.repository';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
 
@@ -239,6 +240,11 @@ interface PartnerNamed {
 export class BrokerRelationsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Which of these lines the provider has stopped. */
+  stoppedLines(ids: readonly (string | null | undefined)[]) {
+    return stoppedLines(this.prisma.client, ids);
+  }
+
   // ─── What a record must name ─────────────────────────────────────────────────────────────
 
   findCustomer(id: string) {
@@ -264,6 +270,7 @@ export class BrokerRelationsRepository {
     const names = { id: true, nameAr: true, nameEn: true } as const;
     const [platform, office, insurers] = await Promise.all([
       this.prisma.client.insuranceLine.findMany({
+        where: { isActive: true },
         select: names,
         orderBy: { nameAr: 'asc' },
       }),

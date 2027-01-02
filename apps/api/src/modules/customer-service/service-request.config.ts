@@ -1,3 +1,4 @@
+import { timerWasExtended } from '../calendar/deadline-extension.service';
 import { Prisma } from '@ibms/db';
 
 /**
@@ -81,6 +82,7 @@ export interface ServiceRequestSlaTimerRow {
   escalatedAt: Date | null;
   escalatedTo: string | null;
   resolvedAt: Date | null;
+  extendedByOfficeHolidays: string[];
 }
 
 export interface ServiceRequestRow {
@@ -110,6 +112,8 @@ export interface ServiceRequestSlaView {
   resolvedAt: string | null;
   /** Overdue AND not yet resolved as at `now` (the sweep may not have run). */
   breached: boolean;
+  /** Owner decision 200/5 — a holiday the office declared moved this day. */
+  extendedByOfficeHoliday: boolean;
 }
 
 export interface ServiceRequestView {
@@ -162,6 +166,7 @@ export function deriveServiceRequestView(
           breached:
             row.slaTimer.resolvedAt === null &&
             row.slaTimer.dueAt.getTime() <= now.getTime(),
+          extendedByOfficeHoliday: timerWasExtended(row.slaTimer),
         }
       : null,
     createdAt: row.createdAt.toISOString(),

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type { SlaHoliday, SlaPolicy, SlaPolicyStatus } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { linkOn } from '../modules/sla/duration-chain.config';
 
 const SLA_POLICY_INCLUDE = {
   escalations: { orderBy: { stageOrder: 'asc' } },
@@ -24,50 +25,53 @@ export class SlaPolicyRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * The ONE policy in force for a process (optionally a specific workflow
-   * state) at `at`.
+   * Every link of a process's durations, closed ones included (owner decision 137 rule 5). For a
+   * caller that asks about many matters at once; a caller with one asks `findActiveFor`.
+   */
+  linksOf(processType: string): Promise<SlaPolicyWithEscalations[]> {
+    return this.prisma.client.slaPolicy.findMany({
+      where: { processType, status: { not: 'DRAFT' } },
+      include: SLA_POLICY_INCLUDE,
+    });
+  }
+
+  /**
+   * THE ROW IN FORCE ON A DAY — the one way a duration is read. `at` is when the matter began: a
+   * duration changed since then does not touch it. Without `at`, today's.
    *
-   * A state-specific policy wins over a whole-process one, which is what makes
-   * "different SLA per workflow state where necessary" work without a second
-   * table. Effective dating is applied here rather than by the caller so no
-   * caller can forget it.
+   * A state-specific policy wins over a whole-process one, which is what makes "different SLA per
+   * workflow state where necessary" work without a second table.
    *
-   * "At most one ACTIVE per (process, state)" is held by two partial UNIQUEs
-   * (migration 20260921100000), so this ordering picks a winner between the
-   * state-specific and whole-process rows — never between two rivals for the
-   * same slot.
+   * Exactly one answers: two partial UNIQUEs hold "at most one ACTIVE per (process, state)", and the
+   * closed links end where the next one begins (trigger `SlaPolicy_keeps_its_chain`).
    */
   async findActiveFor(
     processType: string,
     workflowState: string | null,
-    at: Date = new Date(),
+    at?: Date,
   ): Promise<SlaPolicyWithEscalations | null> {
-    const candidates = await this.prisma.client.slaPolicy.findMany({
-      where: {
-        processType,
-        status: 'ACTIVE',
-        effectiveFrom: { lte: at },
-        OR: [{ effectiveTo: null }, { effectiveTo: { gt: at } }],
-        // Prisma types `in` as non-nullable, so "this state OR the
-        // whole-process fallback" is an explicit OR rather than `in: [x, null]`.
-        ...(workflowState
-          ? {
-              AND: [
-                {
-                  OR: [{ workflowState }, { workflowState: null }],
-                },
-              ],
-            }
-          : { workflowState: null }),
-      },
-      include: SLA_POLICY_INCLUDE,
-    });
-    if (candidates.length === 0) return null;
-    // Most specific first.
+    const now = new Date();
+    const links = await this.linksOf(processType);
+    const asked = at ?? now;
+    // A state's own figure is no older than the day it was written: a matter from before it went by
+    // the whole process's.
+    const ofState = workflowState
+      ? linkOn(
+          links.filter(
+            (l) =>
+              l.workflowState === workflowState && l.effectiveFrom <= asked,
+          ),
+          asked,
+          now,
+        )
+      : null;
     return (
-      candidates.find((p) => p.workflowState === workflowState) ??
-      candidates.find((p) => p.workflowState === null) ??
-      null
+      ofState ??
+      linkOn(
+        links.filter((l) => l.workflowState === null),
+        asked,
+        now,
+      )
     );
   }
 
@@ -78,15 +82,11 @@ export class SlaPolicyRepository {
     });
   }
 
-  /** `findFirst`, not `findUnique`: multi-tenancy Phase 1 step 5 moved the
-   * UNIQUE to (organizationId, policyCode). "SLA-DSR-ACCESS" is a code EVERY
-   * office will use, so a global unique let the first office to define it lock
-   * out all the others. Equivalent while one Organization exists. PHASE 2 must
-   * scope this to the resolved organizationId and restore a unique read. */
-  findByCode(policyCode: string): Promise<SlaPolicyWithEscalations | null> {
-    return this.prisma.client.slaPolicy.findFirst({
-      where: { policyCode },
-      include: SLA_POLICY_INCLUDE,
+  /** The closed links of these codes, oldest first. */
+  closedLinks(policyCodes: readonly string[]) {
+    return this.prisma.client.slaPolicy.findMany({
+      where: { policyCode: { in: [...policyCodes] }, status: 'SUPERSEDED' },
+      orderBy: [{ effectiveTo: 'asc' }, { id: 'asc' }],
     });
   }
 
@@ -95,7 +95,11 @@ export class SlaPolicyRepository {
     status?: SlaPolicyStatus;
   }): Promise<SlaPolicyWithEscalations[]> {
     return this.prisma.client.slaPolicy.findMany({
-      where: { processType: filter.processType, status: filter.status },
+      where: {
+        processType: filter.processType,
+        // A closed link is shown under the row it belongs to, never as a row of its own.
+        status: filter.status ?? { not: 'SUPERSEDED' },
+      },
       include: SLA_POLICY_INCLUDE,
       orderBy: [{ processType: 'asc' }, { policyCode: 'asc' }],
       take: SLA_POLICY_PAGE_SIZE,
@@ -120,6 +124,7 @@ export class SlaPolicyRepository {
     });
   }
 
+  /** The row keeps its id; what it was becomes a closed link, written by the database itself. */
   update(
     id: string,
     data: Prisma.SlaPolicyUncheckedUpdateInput,

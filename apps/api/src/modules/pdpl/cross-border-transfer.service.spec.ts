@@ -18,6 +18,7 @@ const row = (over: Record<string, unknown> = {}) => ({
 
 function makeService(over: { repo?: Record<string, unknown> } = {}) {
   const repo = {
+    stoppedCountry: vi.fn().mockResolvedValue([]),
     create: vi.fn().mockResolvedValue(row()),
     findMany: vi.fn().mockResolvedValue([row()]),
     ...over.repo,

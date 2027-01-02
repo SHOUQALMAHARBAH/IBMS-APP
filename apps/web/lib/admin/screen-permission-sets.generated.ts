@@ -739,6 +739,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'prospect.read',
     ],
   },
+  '/provider-insurer-forms': {
+    labelKey: 'c2GfNav',
+    codes: [
+      'provider.legal-value.declare',
+    ],
+  },
   '/provider-legal-values': {
     labelKey: 'navProviderLegalValues',
     codes: [
@@ -750,6 +756,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'provider.office-state.read',
       'provider.organization.deactivate',
+    ],
+  },
+  '/provider-reference-lists': {
+    labelKey: 'c2RefNav',
+    codes: [
+      'provider.legal-value.declare',
     ],
   },
   '/provider-register-insurer': {

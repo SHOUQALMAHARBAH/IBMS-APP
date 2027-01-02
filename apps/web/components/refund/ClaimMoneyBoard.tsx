@@ -1,5 +1,6 @@
 'use client';
 
+import { ExtendedByOfficeHoliday } from '../sla/ExtendedByOfficeHoliday';
 import { useCallback, useState } from 'react';
 import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
@@ -452,6 +453,7 @@ function ClaimPart({
                         <DaysLeft days={part.daysLeft} />
                       </>
                     )}
+                    <ExtendedByOfficeHoliday extended={part.extendedByOfficeHoliday} />
                   </>
                 ),
               }

@@ -105,6 +105,10 @@ import { seedDemoModule13b } from './seed-demo-module-13b';
 import { seedDemoClosing1 } from './seed-demo-closing-1';
 import { seedDemoApprovalChain, seedDemoClosing2 } from './seed-demo-closing-2';
 import { seedDemoClosing2Entities } from './seed-demo-closing-2-entities';
+import {
+  seedDemoClosing2b,
+  seedDemoClosing2Provider,
+} from './seed-demo-closing-2-b';
 import { seedDemoLifeAnnuity } from './seed-demo-module-14';
 
 /**
@@ -1194,6 +1198,12 @@ it(
           `- ${orgSlug}: a customer of each kind of entity — ${JSON.stringify(entities)}`,
         );
         const dsrs = await seedDsrs(app, actors, orgId, tally);
+        // After the office's other requests: one begins while its own holiday falls in the month.
+        console.log(
+          `- ${orgSlug}: the second closing message — ${JSON.stringify(
+            await seedDemoClosing2b(app, orgId, actors, tally),
+          )}`,
+        );
         const shares = await seedDataSharingApprovals(
           app,
           actors,
@@ -1389,6 +1399,11 @@ it(
           );
         }
       }
+
+      // What the provider keeps for every office, once, after the offices: no request above begins on it.
+      console.log(
+        `- the provider: ${JSON.stringify(await seedDemoClosing2Provider(app, tally))}`,
+      );
 
       console.log('');
       console.log('=== WHAT THIS RUN WROTE ===');

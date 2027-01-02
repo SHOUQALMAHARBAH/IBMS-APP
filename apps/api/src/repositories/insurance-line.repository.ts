@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, type InsuranceLineCategory } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { stoppedLines } from './reference-row.repository';
 
 /**
  * The insurance-line vocabulary — the managed standard list and an office's own
@@ -28,6 +29,7 @@ export const INSURANCE_LINE_SELECT = {
   nameAr: true,
   category: true,
   displayOrder: true,
+  isActive: true,
 } as const satisfies Prisma.InsuranceLineSelect;
 
 export const OFFICE_INSURANCE_LINE_SELECT = {
@@ -50,6 +52,11 @@ export type OfficeLineRow = Prisma.OfficeInsuranceLineGetPayload<{
 @Injectable()
 export class InsuranceLineRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Which of these lines the provider has stopped. */
+  stoppedLines(ids: readonly (string | null | undefined)[]) {
+    return stoppedLines(this.prisma.client, ids);
+  }
 
   /** The standard 32, in the order the market names them. */
   listStandard(): Promise<StandardLineRow[]> {

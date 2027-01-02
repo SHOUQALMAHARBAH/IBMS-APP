@@ -24,6 +24,7 @@ import { useMoneyAct } from '../finance/money-act';
 import { MoneyLoadFailed, useMoneyData } from '../finance/money-list';
 import { moneyHeadStyle, moneyNameStyle } from '../finance/money.styles';
 import { Badge, Button, Form, Note, SidePanel, SkeletonList } from '../ui';
+import { withHeld } from '../../lib/reference/stopped';
 
 const lineWord = (line: BarredKindLine, language: 'AR' | 'EN') =>
   lineDisplayName(
@@ -155,7 +156,9 @@ function KindForm({
   const [chosen, setChosen] = useState<readonly string[]>(
     () => kind?.lines.map((line) => line.id) ?? [],
   );
-  const picked = choices.filter((line) => chosen.includes(line.id));
+  // A line the kind already holds stays in the list after the provider stopped it.
+  const listed = withHeld(choices, kind?.lines ?? []);
+  const picked = listed.filter((line) => chosen.includes(line.id));
   const ids = (own: boolean) =>
     picked.filter((line) => line.own === own).map((line) => line.id);
   // The instrument's own eleven keep the instrument's words.
@@ -203,7 +206,7 @@ function KindForm({
       )}
       <div role="group" aria-label={t('m8BkLines')} style={cfStackStyle}>
         <p style={cfLineStyle}>{t('m8BkLines')}</p>
-        {choices.map((line) => (
+        {listed.map((line) => (
           <CheckRow
             key={line.id}
             name="lines"

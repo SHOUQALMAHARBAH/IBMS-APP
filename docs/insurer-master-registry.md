@@ -43,11 +43,23 @@ afterwards — from any office — reuses the mapping.
 
 ```
 GET  /insurer-masters                                    insurer.master.read
-GET  /insurer-masters/:id
 GET  /insurer-masters/:id/form-templates?insuranceLineId=
 GET  /insurer-masters/:id/form-templates/current?insuranceLineId=
 POST /insurer-masters/:id/form-templates                 insurer.form.map
+POST /insurer-masters/:id/form-templates/retire          provider.legal-value.declare
 ```
+
+**The provider keeps these forms since closing 2 (ledger ط٣١٨)**, from `/provider-insurer-forms`; his
+code `provider.legal-value.declare` joins each route above, and no role was granted anything. A field
+is named in either language. A form is STOPPED, never deleted: `retiredAt` on every version of the
+line still in use, and a new version brings the line back. ⛔ Nothing else of a version ever changes
+(trigger `general_form_version_stays`).
+
+**And a request really uses one.** Where an office holds no form of its own for a company and a line,
+the company's line of a new request is pinned on the general version in use
+(`RFQInsurer.generalFormTemplateId`; one or the other of the two, by CHECK), and keeps it whatever
+comes after. Until then the office's screen promised this and the request went out on the office's
+own twelve questions.
 
 The query parameter is `insuranceLineId` — a uuid from the GLOBAL catalogue, not a
 name. It was `insuranceLine`, a free-text string, until the managed-vocabulary

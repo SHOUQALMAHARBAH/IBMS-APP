@@ -175,6 +175,7 @@ function makeDeps() {
    */
   const agreementTermsFor = vi.fn().mockResolvedValue(new Map());
   const currentFormTemplateIds = vi.fn().mockResolvedValue(new Map());
+  const currentGeneralFormIds = vi.fn().mockResolvedValue(new Map());
   const activeDisclosureConsents = vi
     .fn()
     .mockImplementation((_customerId: string, insurerIds: string[]) =>
@@ -195,6 +196,7 @@ function makeDeps() {
   const rfqs = {
     agreementTermsFor,
     currentFormTemplateIds,
+    currentGeneralFormIds,
     activeDisclosureConsents,
     createRfq,
     findRfqById,
@@ -359,6 +361,7 @@ function makeDeps() {
       findActiveSlaPolicy,
       agreementTermsFor,
       currentFormTemplateIds,
+      currentGeneralFormIds,
       activeDisclosureConsents,
       createRfq,
       findRfqById,
@@ -503,6 +506,28 @@ describe('RfqService', () => {
           'ins-1',
           expect.objectContaining({ formTemplateId: 'template-v2' }),
         );
+      });
+
+      it('begins on the general form only where the office has none of its own for the company', async () => {
+        const { service, mocks } = makeDeps();
+        mocks.currentGeneralFormIds.mockResolvedValue(
+          new Map([['ins-1', 'general-v3']]),
+        );
+        await service.createRfq(CREATE_DTO, placement());
+        expect(mocks.createInsurerSubmission).toHaveBeenCalledWith(
+          expect.anything(),
+          'ins-1',
+          expect.objectContaining({
+            formTemplateId: null,
+            generalFormTemplateId: 'general-v3',
+          }),
+        );
+        mocks.currentGeneralFormIds.mockClear();
+        mocks.currentFormTemplateIds.mockResolvedValue(
+          new Map(CREATE_DTO.insurerIds.map((id) => [id, 'office-v1'])),
+        );
+        await service.createRfq(CREATE_DTO, placement());
+        expect(mocks.currentGeneralFormIds.mock.calls[0][0]).toEqual([]);
       });
     });
 

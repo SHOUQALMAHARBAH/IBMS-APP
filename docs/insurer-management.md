@@ -177,11 +177,9 @@ the precedence rule for "which form do I submit against", in
 
 ## 11. Not built, deliberately
 
-- No screens for Q9's form templates or the read-only master registry. `IMPROVEMENTS.md` § 1.44
-  has the measured list of every API surface with no UI, and § 1.67 is why these two are NOT a
-  missing screen but a form builder whose prerequisite nobody has decided — it is question 11 on
-  `docs/broker-session-money-questions.md` and his answer may remove both build options. One was
-  built anyway on 2026-09-28 and reverted; § 1.70 has the mechanism.
+- Measured 2027-01-02: no screen adds a company to the global register, and nothing in the
+  application creates an `InsurerMaster`. Both form builders have screens now: an office's own on the
+  company's page, the general one at `/provider-insurer-forms` (closing 2, ledger ط٣١٨).
   (The insurance-line vocabulary DOES have a screen since 2026-09-28 — `/settings/insurance-lines`,
   § 1.66. This line claimed otherwise for as long as README's own corrected copy did not.)
 - The commission rate DTO takes a line as a STRING resolved at the boundary, not a line ID — so

@@ -81,6 +81,7 @@ import { DutySegregationService } from '../duty-segregation/duty-segregation.ser
 import { RetentionArchiveRepository } from '../../repositories/retention-archive.repository';
 import { UserRepository } from '../../repositories/user.repository';
 import { refusal } from '../../common/domain-refusal-codes';
+import { refuseStopped } from '../../common/stopped-reference';
 
 interface ClaimStatusHistoryView {
   fromStatus: ClaimStatus | null;
@@ -882,6 +883,8 @@ export class ClaimService {
           dto.thirdParty?.subrogationRecoveryFlag ?? false,
       };
     }
+
+    refuseStopped(await this.claims.stoppedLossCause(dto.causeOfLossCode));
 
     const largeClaim = isLargeClaim(estimatedLoss);
     const period = await this.responsePeriodFor(policy.insurerId);

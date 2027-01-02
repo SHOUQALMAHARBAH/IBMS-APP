@@ -1,3 +1,4 @@
+import { lastDayWithoutOfficeHolidays } from '../calendar/deadline-extension.service';
 import { Injectable } from '@nestjs/common';
 import { InsurerAgreementRepository } from '../../repositories/insurer-agreement.repository';
 import { LegalValueRepository } from '../../repositories/legal-value.repository';
@@ -30,6 +31,8 @@ export interface RemittanceDeadline {
   agreementDays: number | null;
   /** The earlier of the two: it is the one that alerts. */
   dueOn: string | null;
+  /** Owner decision 200/5 — a holiday the office declared moved that day. */
+  extendedByOfficeHoliday: boolean;
   /** Days left to it, from the day asked about; negative once it passed. */
   daysLeft: number | null;
   /** Its day is near, today, or past: what the bell counts and the screen can show alone. */
@@ -45,6 +48,7 @@ export const NO_DEADLINE: RemittanceDeadline = {
   agreementDueOn: null,
   agreementDays: null,
   dueOn: null,
+  extendedByOfficeHoliday: false,
   daysLeft: null,
   pressing: false,
 };
@@ -70,17 +74,24 @@ export function agreedLastDay(
 
 export function deadlineOf(input: {
   lawLastDay: Date | null;
+  /** The same last day, had the office declared no holiday of its own. */
+  lawLastDayWithoutHolidays: Date | null;
   lawWorkingDays: number | null;
   agreementLastDay: Date | null;
   agreementDays: number | null;
   asOf: Date;
 }): RemittanceDeadline {
-  const days = [input.lawLastDay, input.agreementLastDay].filter(
-    (d): d is Date => d !== null,
+  const earliest = (...days: (Date | null)[]): Date | null => {
+    const known = days.filter((d): d is Date => d !== null);
+    return known.length
+      ? new Date(Math.min(...known.map((d) => d.getTime())))
+      : null;
+  };
+  const due = earliest(input.lawLastDay, input.agreementLastDay);
+  const without = earliest(
+    input.lawLastDayWithoutHolidays,
+    input.agreementLastDay,
   );
-  const due = days.length
-    ? new Date(Math.min(...days.map((d) => d.getTime())))
-    : null;
   const daysLeft = due && daysBetween(input.asOf, due);
   return {
     lawDueOn: input.lawLastDay && isoDay(input.lawLastDay),
@@ -88,6 +99,8 @@ export function deadlineOf(input: {
     agreementDueOn: input.agreementLastDay && isoDay(input.agreementLastDay),
     agreementDays: input.agreementDays,
     dueOn: due && isoDay(due),
+    extendedByOfficeHoliday:
+      due !== null && without !== null && due.getTime() > without.getTime(),
     daysLeft,
     pressing: daysLeft !== null && daysLeft <= REMITTANCE_ALERT_DAYS_BEFORE,
   };
@@ -119,6 +132,17 @@ export class MoneyDeadlineService {
     const days = await this.workingDaysOn(code, day);
     if (days === null) return null;
     return addBusinessDaysOn(day, days, await this.calendars.forOffice(day));
+  }
+
+  /** Whether a holiday the office declared moved the last day of a period that began on `from`. */
+  async wasExtended(code: string, from: Date, lastDay: Date): Promise<boolean> {
+    const days = await this.workingDaysOn(code, from);
+    if (days === null) return false;
+    const calendar = await this.calendars.forOffice(from);
+    return (
+      lastDay.getTime() >
+      lastDayWithoutOfficeHolidays(from, days, calendar).getTime()
+    );
   }
 
   /** One deadline per collected instalment. A day and an insurer are each asked about once. */
@@ -164,6 +188,13 @@ export class MoneyDeadlineService {
             lawLastDay:
               rule &&
               addBusinessDaysOn(r.collectedOn, rule.workingDays, rule.calendar),
+            lawLastDayWithoutHolidays:
+              rule &&
+              lastDayWithoutOfficeHolidays(
+                r.collectedOn,
+                rule.workingDays,
+                rule.calendar,
+              ),
             lawWorkingDays: rule?.workingDays ?? null,
             agreementLastDay: agreedLastDay(r.collectedOn, agreement),
             agreementDays: agreement?.remittanceDays ?? null,

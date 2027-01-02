@@ -1,4 +1,6 @@
 import {
+  ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
@@ -11,11 +13,15 @@ import {
   deriveTemplateView,
   duplicateFieldKeys,
   enumFieldsMissingOptions,
+  fieldsWithNoName,
   type InsurerFormTemplateView,
   type InsurerMasterView,
 } from './insurer-master.config';
 import type { MapInsurerFormDto } from './dto/map-insurer-form.dto';
+import { PrismaService } from '../../prisma/prisma.service';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { refusal } from '../../common/domain-refusal-codes';
+import { refuseStopped } from '../../common/stopped-reference';
 
 /**
  * Part I §5 (multi-tenancy Phase 3 step 10) — the global insurer registry.
@@ -35,6 +41,7 @@ export class InsurerMasterService {
     private readonly masters: InsurerMasterRepository,
     private readonly audit: AuditService,
     private readonly lines: InsuranceLineRepository,
+    private readonly prisma: PrismaService,
   ) {}
 
   async list(): Promise<InsurerMasterView[]> {
@@ -86,8 +93,13 @@ export class InsurerMasterService {
     insurerMasterId: string,
     insuranceLineId: string,
   ): Promise<InsurerFormTemplateView | null> {
-    const forms = await this.listForms(insurerMasterId, insuranceLineId);
-    return forms[0] ?? null;
+    await this.assertMasterExists(insurerMasterId);
+    await this.assertGlobalLine(insuranceLineId);
+    const form = await this.masters.findCurrentTemplate(
+      insurerMasterId,
+      insuranceLineId,
+    );
+    return form === null ? null : deriveTemplateView(form);
   }
 
   /**
@@ -102,6 +114,17 @@ export class InsurerMasterService {
   ): Promise<InsurerFormTemplateView> {
     await this.assertMasterExists(insurerMasterId);
     await this.assertGlobalLine(dto.insuranceLineId);
+    // A new version of a form the line already has is not a new choice of the line.
+    const stopped = await this.lines.stoppedLines([dto.insuranceLineId]);
+    if (
+      stopped.length > 0 &&
+      (await this.masters.findCurrentTemplate(
+        insurerMasterId,
+        dto.insuranceLineId,
+      )) === null
+    ) {
+      refuseStopped(stopped);
+    }
 
     const duplicates = duplicateFieldKeys(dto.fields);
     if (duplicates.length > 0) {
@@ -109,6 +132,15 @@ export class InsurerMasterService {
         refusal(
           'FORM_MAPPING_DUPLICATE_KEYS',
           `Duplicate field keys in this mapping: ${duplicates.join(', ')}`,
+        ),
+      );
+    }
+    const unnamed = fieldsWithNoName(dto.fields);
+    if (unnamed.length > 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'FORM_MAPPING_FIELD_HAS_NO_NAME',
+          `Field(s) ${unnamed.join(', ')} carry neither an Arabic nor an English name.`,
         ),
       );
     }
@@ -128,7 +160,7 @@ export class InsurerMasterService {
       sourceDocumentRef: dto.sourceDocumentRef ?? null,
       fields: dto.fields.map((f) => ({
         fieldKey: f.fieldKey,
-        labelEn: f.labelEn,
+        labelEn: f.labelEn ?? null,
         labelAr: f.labelAr ?? null,
         dataType: f.dataType,
         isRequired: f.isRequired ?? false,
@@ -154,6 +186,58 @@ export class InsurerMasterService {
     });
 
     return deriveTemplateView(template);
+  }
+
+  /**
+   * Ledger ط٣١٨ — the provider stops the line's form: no new request takes it, one that began with
+   * it keeps it, and a new version brings the line back. Every office reads the form, so the act is
+   * the provider's alone.
+   */
+  async retireForm(
+    insurerMasterId: string,
+    insuranceLineId: string,
+    actor: AuthenticatedUser,
+  ): Promise<InsurerFormTemplateView> {
+    const caller = await this.prisma.client.organization.findUnique({
+      where: { id: actor.organizationId },
+      select: { type: true },
+    });
+    if (caller?.type !== 'PROVIDER') {
+      throw new ForbiddenException(
+        refusal(
+          'PROVIDER_ONLY_ACT',
+          'Only the platform provider stops a form every office reads.',
+        ),
+      );
+    }
+    await this.assertMasterExists(insurerMasterId);
+    await this.assertGlobalLine(insuranceLineId);
+    const stopped = await this.masters.retireTemplates(
+      insurerMasterId,
+      insuranceLineId,
+      actor.id,
+    );
+    if (!stopped) {
+      throw new ConflictException(
+        refusal(
+          'GENERAL_FORM_NOT_IN_USE',
+          'This line has no general form in use.',
+        ),
+      );
+    }
+    const [latest] = await this.masters.listTemplates(
+      insurerMasterId,
+      insuranceLineId,
+    );
+    await this.audit.record({
+      userId: actor.id,
+      action: 'UPDATE',
+      entityType: 'InsurerFormTemplate',
+      entityId: latest.id,
+      beforeValue: { retiredAt: null },
+      afterValue: { retiredAt: latest.retiredAt?.toISOString() ?? null },
+    });
+    return deriveTemplateView(latest);
   }
 
   /**

@@ -20,6 +20,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import type { CreateProspectDto } from './dto/create-prospect.dto';
 import type { ListProspectsQueryDto } from './dto/list-prospects-query.dto';
 import { refusal } from '../../common/domain-refusal-codes';
+import { refuseStopped } from '../../common/stopped-reference';
 
 /** Process 2 — Prospect Management (backlog Part C, Domain A #2):
  * qualifying a Lead into a Prospect. Ownership carries over from the Lead —
@@ -79,6 +80,8 @@ export class ProspectService {
         ),
       );
     }
+
+    refuseStopped(await this.prospects.stoppedBusinessSize(dto.businessSize));
 
     let prospect: Prospect;
     try {

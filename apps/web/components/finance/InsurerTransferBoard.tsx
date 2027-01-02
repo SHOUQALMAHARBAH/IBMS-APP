@@ -1,5 +1,6 @@
 'use client';
 
+import { ExtendedByOfficeHoliday } from '../sla/ExtendedByOfficeHoliday';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -85,6 +86,7 @@ function RemittanceDay({ row }: { row: InstalmentToRemit }) {
               الأيام: String(Math.abs(daysLeft ?? 0)),
             })}
       </Badge>
+      <ExtendedByOfficeHoliday extended={row.deadline.extendedByOfficeHoliday} />
       <br />
       <span style={cfQuietStyle}>
         {t('m8TrLawAndAgreement', {

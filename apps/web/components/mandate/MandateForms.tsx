@@ -33,6 +33,7 @@ import {
 import { FileChoice } from '../ui/FileChoice';
 import { cfFormStyle, cfTightStackStyle } from '../claim/claim-follow.styles';
 import { mandateTextStyle } from './mandate.styles';
+import { withHeld } from '../../lib/reference/stopped';
 
 /** The api's own limit (`STORED_FILE_MAX_BYTES`); an image above it is shrunk before it is sent. */
 const PAPER_MAX_BYTES = 2 * 1024 * 1024;
@@ -79,6 +80,11 @@ function useTerms(
     },
     lineIds,
     setLineIds,
+    /** What the mandate being changed, or the request, names already. */
+    heldLines: [
+      ...(start?.lines ?? []),
+      ...(held.requests.find((row) => row.id === opportunityId)?.lines ?? []),
+    ],
     startsOn,
     setStartsOn,
     endsOn,
@@ -190,7 +196,7 @@ function TermsFields({
             name="lineIds"
             required
             label={labels.lineIds}
-            options={held.lines.map((line) => ({
+            options={withHeld(held.lines, terms.heldLines).map((line) => ({
               value: line.id,
               label: line.nameAr,
             }))}

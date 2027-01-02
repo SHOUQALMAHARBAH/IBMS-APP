@@ -55,14 +55,6 @@ export class MapOfficeInsurerFormDto {
   @IsArray()
   @ArrayNotEmpty()
   @ArrayMaxSize(300)
-  /*
-   * ⚠️ THE OFFICE'S OWN FIELD DTO SINCE 2026-12-22 (walk finding A9). This used to be
-   * `MapInsurerFormFieldDto`, on the reasoning in the header above — «a field is a field
-   * whichever table its template lands in». The two tables now differ: `OfficeInsurerFormField`
-   * takes EITHER label and the global registry's still requires English. ⛔ Loosening the shared
-   * DTO would let a GLOBAL mapping be written with no English name against a column that
-   * forbids it, and Postgres would refuse that as a 500.
-   */
   @ValidateNested({ each: true })
   @Type(() => MapOfficeInsurerFormFieldDto)
   fields!: MapOfficeInsurerFormFieldDto[];

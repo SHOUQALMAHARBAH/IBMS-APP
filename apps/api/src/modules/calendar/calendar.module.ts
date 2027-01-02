@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 
 import { WorkingCalendarService } from './working-calendar.service';
+import { DeadlineExtensionService } from './deadline-extension.service';
 import { WorkingWeekService } from './working-week.service';
 import { WorkingWeekController } from './working-week.controller';
 import { OfficeHolidayService } from './office-holiday.service';
@@ -31,12 +32,17 @@ import { AuditModule } from '../audit/audit.module';
    */
   imports: [AuditModule],
   controllers: [WorkingWeekController, OfficeHolidayController],
-  providers: [WorkingCalendarService, WorkingWeekService, OfficeHolidayService],
+  providers: [
+    WorkingCalendarService,
+    WorkingWeekService,
+    OfficeHolidayService,
+    DeadlineExtensionService,
+  ],
   /*
    * ⛔ ONLY THE READER IS EXPORTED. `WorkingWeekService` writes, and a deadline-computing caller
    * has no business being able to declare a week — the `@Global` reach is for the calendar every
    * deadline reads, not for everything in this directory.
    */
-  exports: [WorkingCalendarService],
+  exports: [WorkingCalendarService, DeadlineExtensionService],
 })
 export class CalendarModule {}

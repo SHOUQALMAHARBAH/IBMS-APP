@@ -20,6 +20,7 @@ import { applyDuration } from '../../common/business-days.util';
 import type { SlaDurationUnit as SlaDurationUnitName } from '../../common/business-days.util';
 import { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
 import { computePolicyDueAt } from './sla-status.config';
+import { linkOn } from './duration-chain.config';
 import { getSlaRegistryEntry } from './sla-registry.config';
 import { refusal } from '../../common/domain-refusal-codes';
 
@@ -56,6 +57,8 @@ export interface StartSlaTimerParams {
    */
   baseDate: Date;
   actorUserId: string;
+  /** A person wrote this day himself, so no holiday moved it. */
+  dayWasTyped?: boolean;
 }
 
 export interface ResolveSlaTimerParams {
@@ -188,6 +191,35 @@ export class SlaTimerService {
     return dueAt;
   }
 
+  /**
+   * How many days one of the office's rows gives a matter that began at `at`, for a caller that asks
+   * about many: the chain is read once. Counted in calendar days, as the rows it is for are.
+   */
+  async daysByStart(workflowName: string): Promise<{
+    for: (at: Date) => number;
+    /** The fewest any link of the chain gives: nothing began early enough to be due sooner. */
+    fewest: number;
+  }> {
+    const links = (await this.policies.linksOf(workflowName)).filter(
+      (l) => l.workflowState === null,
+    );
+    const now = new Date();
+    const daysOf = (link: (typeof links)[number], at: Date) =>
+      Math.round(
+        (computePolicyDueAt(link, at, new Set<string>()).getTime() -
+          at.getTime()) /
+          DAY_MS,
+      );
+    if (links.length === 0) notInForce(workflowName);
+    return {
+      for: (at) => {
+        const link = linkOn(links, at, now);
+        return link === null ? notInForce(workflowName) : daysOf(link, at);
+      },
+      fewest: Math.min(...links.map((l) => daysOf(l, now))),
+    };
+  }
+
   /** The registry-only computation, kept synchronous for the fallback path
    * and for callers that genuinely want the compile-time default (the seed
    * baseline, and tests that assert the default has not moved). */
@@ -263,22 +295,7 @@ export class SlaTimerService {
        * is the louder one: a refusal is a thing somebody fixes, and a silently-defaulted
        * statutory deadline is a date nobody questions until a regulator does.
        */
-      throw new UnprocessableEntityException(
-        refusal(
-          'SLA_POLICY_NOT_IN_FORCE',
-          `No SLA policy is in force for "${workflowName}" at the date given, so there is no ` +
-            `duration to count from. This system does not fall back to a figure in its own code ` +
-            `for a deadline (module 2, quality criterion 5). Run the seed, or check whether the ` +
-            `policy was retired without a replacement.`,
-          /*
-           * ⛔ NO PARAMS — and `domain-refusal-slots.test.ts` is what said so. A first draft
-           * passed `{ المسار: workflowName }`, and a workflow name is a MACHINE IDENTIFIER
-           * (`consent_withdrawal`): this product's own rule is «never show an internal id or a
-           * permission code», so there is no slot for it and the param would have been
-           * discarded in silence. The English message above still carries it, for the log.
-           */
-        ),
-      );
+      notInForce(workflowName);
     }
 
     // M08's regulatory-channel fast track is a REGISTRY concept (a second
@@ -402,7 +419,19 @@ export class SlaTimerService {
      * does not have. ⛔ Nothing is refused and nothing is changed: `dueAt` is exactly what the
      * caller passed.
      */
-    const extension = officeHolidayExtensionOf(baseDate, dueAt, calendar);
+    /*
+     * ⛔ ONLY A DEADLINE COUNTED IN WORKING DAYS CAN BE MOVED BY ONE. Until 2027-01-02 a period in hours
+     * or in months that had a declared holiday inside it was written down as extended, and the
+     * inspection book said so of a date nothing had moved.
+     */
+    const countsWorkingDays = policy
+      ? policy.durationUnit === 'BUSINESS_DAYS' &&
+        policy.calendarType !== 'CONTINUOUS_24_7'
+      : getSlaRegistryEntry(workflowName).duration.unit === 'businessDays';
+    const extension =
+      countsWorkingDays && !params.dayWasTyped
+        ? officeHolidayExtensionOf(baseDate, dueAt, calendar)
+        : { withoutOfficeHolidays: dueAt, names: [] };
 
     const stages: readonly {
       offset: { value: number; unit: SlaDurationUnitName };
@@ -415,8 +444,9 @@ export class SlaTimerService {
     // sweep-checked row is the whole point of the registry) while suppressing
     // the stages that notify somebody. Turning escalation off must not turn
     // the SLA off.
+    // A duration written on the screen names no stages: its deadline is tracked all the same.
     const effectiveStages =
-      policy && !policy.escalationEnabled
+      stages.length === 0 || (policy && !policy.escalationEnabled)
         ? [
             {
               offset: { value: 0, unit: 'calendarDays' as const },
@@ -800,6 +830,27 @@ export class SlaTimerService {
 
     return escalated;
   }
+}
+
+const DAY_MS = 86_400_000;
+
+function notInForce(workflowName: string): never {
+  throw new UnprocessableEntityException(
+    refusal(
+      'SLA_POLICY_NOT_IN_FORCE',
+      `No SLA policy is in force for "${workflowName}" at the date given, so there is no ` +
+        `duration to count from. This system does not fall back to a figure in its own code ` +
+        `for a deadline (module 2, quality criterion 5). Run the seed, or check whether the ` +
+        `policy was retired without a replacement.`,
+      /*
+       * ⛔ NO PARAMS — and `domain-refusal-slots.test.ts` is what said so. A first draft
+       * passed `{ المسار: workflowName }`, and a workflow name is a MACHINE IDENTIFIER
+       * (`consent_withdrawal`): this product's own rule is «never show an internal id or a
+       * permission code», so there is no slot for it and the param would have been
+       * discarded in silence. The English message above still carries it, for the log.
+       */
+    ),
+  );
 }
 
 /** Projects a policy's escalation rows into the shape `applyDuration` wants.

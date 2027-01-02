@@ -1,5 +1,6 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { WithStoppedQueryDto } from '../../common/dto/with-stopped-query.dto';
 import { ReferenceDataService } from './reference-data.service';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 
@@ -148,8 +149,8 @@ export class ReferenceDataController {
    */
   @RequirePermissions('rfq.insurer.update')
   @Get('decline-reasons')
-  declineReasons() {
-    return this.reference.declineReasons();
+  declineReasons(@Query() query: WithStoppedQueryDto) {
+    return this.reference.declineReasons(query.withStopped === 'true');
   }
 
   /**
@@ -163,7 +164,7 @@ export class ReferenceDataController {
    */
   @RequirePermissions('insurer.update')
   @Get('rating-scales')
-  ratingScales() {
-    return this.reference.ratingScales();
+  ratingScales(@Query() query: WithStoppedQueryDto) {
+    return this.reference.ratingScales(query.withStopped === 'true');
   }
 }

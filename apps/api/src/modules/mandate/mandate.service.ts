@@ -52,6 +52,7 @@ import { SlaTimerService } from '../sla/sla-timer.service';
 import { MandateLinkService, type LinkSent } from './mandate-link.service';
 import { MandateTextService } from './mandate-text.service';
 import { MandateWarningService } from './mandate-warning.service';
+import { refuseStopped } from '../../common/stopped-reference';
 
 function isoDay(value: Date): string {
   return value.toISOString().slice(0, 10);
@@ -352,6 +353,8 @@ export class MandateService {
     }
 
     let opportunityId: string | null = null;
+    // The lines its request or the mandate it replaces already names are not chosen today.
+    const heldLines: (string | null)[] = [];
     if (kind === 'ONE_REQUEST') {
       const opportunity = dto.opportunityId
         ? await this.rows.findOpportunity(dto.opportunityId)
@@ -365,6 +368,11 @@ export class MandateService {
         );
       }
       opportunityId = opportunity.id;
+      heldLines.push(
+        ...(opportunity.insuranceProgram?.lines ?? []).map(
+          (line) => line.insuranceLineId,
+        ),
+      );
     }
 
     let replacesMandateId: string | null = null;
@@ -384,7 +392,9 @@ export class MandateService {
         );
       }
       replacesMandateId = old.id;
+      heldLines.push(...old.lines.map((line) => line.insuranceLineId));
     }
+    refuseStopped(await this.rows.stoppedLines(lineIds), heldLines);
 
     const office = await this.organizations.findById(customer.organizationId);
     return {

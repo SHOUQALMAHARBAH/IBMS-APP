@@ -71,6 +71,7 @@ import {
   type MissingFileField,
 } from './customer-completeness.config';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
+import { refuseStopped } from '../../common/stopped-reference';
 
 /** Part 10.2 — revealing a national ID is a separate decision from being able to
  *  open the customer's file, and only this field is behind it. See
@@ -326,7 +327,8 @@ export class CustomerService {
   /** The nationality and the country are chosen from the countries table; a code it does not carry
    * would print as two letters on every screen. */
   async assertCountriesKnown(
-    ...codes: (string | null | undefined)[]
+    codes: readonly (string | null | undefined)[],
+    held: readonly (string | null)[] = [],
   ): Promise<void> {
     for (const code of codes) {
       if (code && !(await this.countries.exists(code))) {
@@ -338,6 +340,7 @@ export class CustomerService {
         );
       }
     }
+    refuseStopped(await this.countries.stoppedAmong(codes), held);
   }
 
   /** The same passport of the same nationality is the same person (module 3 item 2). The unique index
@@ -620,7 +623,7 @@ export class CustomerService {
       }
     }
 
-    await this.assertCountriesKnown(dto.nationality, dto.country);
+    await this.assertCountriesKnown([dto.nationality, dto.country]);
     if (isIndividual) {
       await this.assertNationalNumber(dto.nationalId, dto.nationality);
       await this.assertPassportFree(dto.passportNumber, dto.nationality);
@@ -793,10 +796,13 @@ export class CustomerService {
   }
 
   /** A company's list-backed and dated fields. */
-  async assertCompanyFields(input: {
-    legalFormCode?: string | null;
-    registrationDate?: string | null;
-  }): Promise<void> {
+  async assertCompanyFields(
+    input: {
+      legalFormCode?: string | null;
+      registrationDate?: string | null;
+    },
+    heldLegalForm: string | null = null,
+  ): Promise<void> {
     if (
       input.legalFormCode &&
       !(await this.customers.findLegalForm(input.legalFormCode))
@@ -806,6 +812,12 @@ export class CustomerService {
           'LEGAL_FORM_NOT_KNOWN',
           `Legal form ${input.legalFormCode} is not in the legal forms table.`,
         ),
+      );
+    }
+    if (input.legalFormCode) {
+      refuseStopped(
+        await this.customers.stoppedLegalForm(input.legalFormCode),
+        [heldLegalForm],
       );
     }
     // The office's own day, as the database's rule reads it.
@@ -1570,7 +1582,7 @@ export class CustomerService {
       ? await this.kycRecords.findScreeningResultsByKycRecordId(kyc.id)
       : [];
 
-    await this.assertCountriesKnown(dto.nationality);
+    await this.assertCountriesKnown([dto.nationality], [customer.nationality]);
     const context = {
       userId: actor.id,
       entityType: 'Customer',
@@ -1773,7 +1785,7 @@ export class CustomerService {
       { nationalIdEnc: dto.nationalId },
       { userId: actor.id, entityType: 'Customer', entityId: customerId },
     );
-    await this.assertCountriesKnown(dto.nationality);
+    await this.assertCountriesKnown([dto.nationality]);
     assertTenDigits(dto.nationalId, dto.nationality);
     await this.assertUboPassportFree(
       customerId,

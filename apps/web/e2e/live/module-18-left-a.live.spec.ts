@@ -128,12 +128,12 @@ test.describe('live — module 18, left from module 11: a lead offered for erasu
   }) => {
     test.setTimeout(420_000);
     /*
-     * HOW A LEAD MADE NOW COMES DUE, THROUGH THE PRODUCT ALONE. His last contact is today, and the
-     * office's own durations row «lead_erasure_offer» is a year. The row has no floor: the durations
-     * screen takes zero in its box (`min` of `SlaDurationField`), and the same route that screen saves
-     * through is asked here. It is put back in the `finally`, and already before the refusal below.
-     * ⚠️ While it stands at zero every lead of the office with nothing open in his name is offered;
-     * nobody is named but the one lead this act made.
+     * HOW A LEAD MADE NOW COMES DUE, THROUGH THE PRODUCT ALONE. The office's own durations row
+     * «lead_erasure_offer» is a year and has no floor: the durations screen takes zero in its box, and
+     * the same route that screen saves through is asked here. It is put back in the `finally`.
+     * ⚠️ OWNER DECISION 137 rule أ — a lead goes by the period of the day his last contact was: one made
+     * before the change keeps the year, so the two of this act are made after it, and a contact made
+     * after the year is back takes a lead off the list.
      */
     const period = (await read<Duration[]>('manager', '/sla/policies')).find(
       (r) => r.processType === 'lead_erasure_offer' && r.status === 'ACTIVE',
@@ -151,7 +151,7 @@ test.describe('live — module 18, left from module 11: a lead offered for erasu
       );
 
     // Digits that touch a letter: a name is not read as a date and is drawn as it was typed.
-    const lead = async (given: string, mark: 'a' | 'b', phone: string) => {
+    const lead = async (given: string, mark: 'a' | 'b' | 'c', phone: string) => {
       const fullName = `${given} المحتمل${NINE}`;
       const { id } = await send<{ id: string }>('sales', '/leads', {
         fullName,
@@ -162,19 +162,23 @@ test.describe('live — module 18, left from module 11: a lead offered for erasu
       });
       return { id, fullName };
     };
-    const named = await lead('سامي', 'a', `+96279${NINE.slice(2)}`);
-    const refused = await lead('هدى', 'b', `+96278${NINE.slice(2)}`);
+    const before = await lead('رامي', 'c', `+96277${NINE.slice(2)}`);
     const offeredIds = async () => (await offered()).map((l) => l.leadId);
 
-    // The other side of the boundary: with the office's period as it stands, neither is offered.
+    // The other side of the boundary: with the office's period as it stands, he is not offered.
     expect(
       period!.durationValue,
       'a run that was stopped left the office’s lead-erasure period at zero: put it back on the durations screen (a year unless the office chose otherwise)',
     ).toBeGreaterThan(0);
-    expect(await offeredIds()).not.toContain(named.id);
+    expect(await offeredIds()).not.toContain(before.id);
+    /** A contact: his stage moves, so his silence begins again. */
+    const contacted = (id: string) =>
+      send('sales', `/leads/${id}/transition`, { toStatus: 'CONTACTED' });
 
     try {
       await setPeriod(0);
+      const named = await lead('سامي', 'a', `+96279${NINE.slice(2)}`);
+      const refused = await lead('هدى', 'b', `+96278${NINE.slice(2)}`);
       await expect
         .poll(offeredIds, {
           timeout: 30_000,
@@ -182,6 +186,8 @@ test.describe('live — module 18, left from module 11: a lead offered for erasu
             'a lead made now is not offered with the office’s period at zero — an order of a court that names nobody stops every erasure of the office',
         })
         .toEqual(expect.arrayContaining([named.id, refused.id]));
+      // His silence began while the period was a year.
+      expect(await offeredIds()).not.toContain(before.id);
 
       await signInLive(page, 'manager');
       await throughTheRail(page, '/retention-disposal');
@@ -214,10 +220,11 @@ test.describe('live — module 18, left from module 11: a lead offered for erasu
       await expect(line).toContainText(`عميل محتمل · ${named.fullName}`);
       expect(await offeredIds()).not.toContain(named.id);
 
-      // The second lead is chosen while he is offered; the office's period returns before the press.
+      // The second lead is chosen while he is offered; a colleague reaches him before the press.
       const late = await turnTo(section, refused.id);
       await late.getByRole('checkbox').check();
       await setPeriod(period!.durationValue);
+      await contacted(refused.id);
       await page.getByTestId('nominate-leads-for-erasure-trigger').click();
       await page
         .getByTestId('nominate-leads-for-erasure')
@@ -270,6 +277,7 @@ test.describe('live — module 18, left from module 11: a lead offered for erasu
       // He was not erased and is a lead as he was.
       const { status } = await getJson('sales', `/leads/${named.id}`);
       expect(status, 'GET /leads/:id for the lead taken out').toBe(200);
+      await contacted(named.id);
     } finally {
       const now = (await read<Duration[]>('manager', '/sla/policies')).find(
         (r) => r.id === period!.id,

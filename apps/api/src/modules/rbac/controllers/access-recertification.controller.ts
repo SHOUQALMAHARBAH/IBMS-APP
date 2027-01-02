@@ -95,6 +95,7 @@ export class AccessRecertificationController {
       dueAt,
       user.id,
       dto.combinedDutyReason,
+      dto.dueAt !== undefined,
     );
   }
 

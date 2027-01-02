@@ -1,6 +1,7 @@
 'use client';
 
 import { ApprovalStages } from '../../../components/approvals/ApprovalStages';
+import { ExtendedByOfficeHoliday } from '../../../components/sla/ExtendedByOfficeHoliday';
 import { useCallback, useEffect, useState } from 'react';
 import { CombinedDutyOnRecord } from '../../../components/ui/CombinedDutyOnRecord';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
@@ -177,7 +178,10 @@ export default function DataSharingApprovalsPage() {
                     t(ENUM_LABEL.DataSharingChannel[r.channel]),
                     /* CLOSURE B ITEM 14 — decision 156's one date shape; the slice was both a
                        second shape and the UTC day. */
-                    formatDate(r.slaDueAt, language),
+                    <span key="due">
+                      {formatDate(r.slaDueAt, language)}
+                      <ExtendedByOfficeHoliday extended={r.extendedByOfficeHoliday} />
+                    </span>,
                     <span key="status">
                       {/* 🔴 CLOSURE B ITEM 31, AND IT IS ITEM 5's CLASS RATHER THAN A MISSING
                           WORD. `dsaStatusApproved` / `dsaStatusDeclined` / `dsaStatusPending`

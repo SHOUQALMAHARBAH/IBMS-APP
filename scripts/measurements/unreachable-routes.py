@@ -705,7 +705,9 @@ if _positional:
 # `GET /legal-values/:code/history` has its screen on `/office-legal-values`. The three left map an
 # insurer's official form for EVERY office (`insurer.form.map`). They are the company's own act,
 # so they wait for the company's side of the system (module 19); the office's own copy is decision 204's.
-UNREACHED_BY_PATH_BUDGET = 3
+# 3 -> 0 on 2027-01-02, closing 2 item 16 (ledger ط٣١٨): the provider keeps those forms, on
+# `/provider-insurer-forms`.
+UNREACHED_BY_PATH_BUDGET = 0
 
 # The second figure. 9 here against 19 in the verb-aware pass, and the gap is the point: this pass is
 # verb-agnostic, so a route reads as addressed whenever ANY verb on its path is called live —
@@ -768,7 +770,7 @@ DEAD_ONLY_BY_PATH_BUDGET = 0
 #    office-insurer-form controller has a caller now, and the controller count is gated
 #    beside the route count because the two can move in opposite directions.
 # 6 -> 1 on 2026-12-30, module 8, with the fall above.
-UNREACHED_CONTROLLER_BUDGET = 1
+UNREACHED_CONTROLLER_BUDGET = 0
 
 # Blank is not zero, in BOTH tables. A route parser that breaks reports zero unreached (nothing to
 # compare) and a web parser that breaks reports every route unreached — so the floor is on both

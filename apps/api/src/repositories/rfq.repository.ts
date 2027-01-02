@@ -4,11 +4,13 @@ import type {
   CommunicationDirection,
   CommunicationLog,
   InteractionChannel,
+  OfficeInsurerFormField,
   Prisma,
   RFQ,
   RFQInsurer,
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { stoppedByCode } from './reference-row.repository';
 import { INSURER_IDENTITY_SELECT, insurerIdentity } from './insurer-identity';
 import {
   INSURANCE_LINE_NAME_INCLUDE,
@@ -182,6 +184,30 @@ export type RfqCommunicationRow = Prisma.CommunicationLogGetPayload<{
   };
 }>;
 
+/** The form a company's line of a request is filled on, whichever of the two it began with. */
+export interface PinnedForm {
+  id: string;
+  version: number;
+  sourceDocumentId: string | null;
+  fields: Pick<
+    OfficeInsurerFormField,
+    | 'fieldKey'
+    | 'labelAr'
+    | 'labelEn'
+    | 'dataType'
+    | 'isRequired'
+    | 'options'
+    | 'displayOrder'
+  >[];
+}
+
+/** What a company's line of a request begins with, read once when the company is put on it. */
+export interface RfqLineTerms {
+  followUpThresholdDays: number;
+  formTemplateId: string | null;
+  generalFormTemplateId: string | null;
+}
+
 /**
  * Process 11 — RFQ / Market Submission (backlog Part C #11, Domain B). Owns
  * `RFQ` + its `RFQInsurer` shortlist rows (an `RFQInsurer` only ever exists
@@ -197,6 +223,10 @@ export type RfqCommunicationRow = Prisma.CommunicationLogGetPayload<{
 @Injectable()
 export class RfqRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  stoppedDeclineReason(code: string | undefined) {
+    return stoppedByCode(this.prisma.client, 'DeclineReason', [code]);
+  }
 
   createRfq(input: CreateRfqInput): Promise<RFQ> {
     return this.prisma.client.rFQ.create({ data: input });
@@ -311,7 +341,7 @@ export class RfqRepository {
   createInsurerSubmission(
     rfqId: string,
     insurerId: string,
-    terms: { followUpThresholdDays: number; formTemplateId: string | null },
+    terms: RfqLineTerms,
   ): Promise<RFQInsurer> {
     return this.prisma.client.rFQInsurer.create({
       data: {
@@ -319,6 +349,7 @@ export class RfqRepository {
         insurerId,
         followUpThresholdDays: terms.followUpThresholdDays,
         formTemplateId: terms.formTemplateId,
+        generalFormTemplateId: terms.generalFormTemplateId,
       },
     });
   }
@@ -464,17 +495,67 @@ export class RfqRepository {
     return out;
   }
 
+  /**
+   * The general form the provider keeps for each company and THIS line, newest version in use: what
+   * a request begins with where the office has no form of its own (owner decision 204 ruling 2).
+   */
+  async currentGeneralFormIds(
+    insurerIds: readonly string[],
+    insuranceLineId: string | null,
+  ): Promise<Map<string, string>> {
+    if (insuranceLineId === null) return new Map();
+    const insurers = await this.prisma.client.insurer.findMany({
+      where: { id: { in: [...insurerIds] }, insurerMasterId: { not: null } },
+      select: { id: true, insurerMasterId: true },
+    });
+    const forms = await this.prisma.client.insurerFormTemplate.findMany({
+      where: {
+        insurerMasterId: {
+          in: insurers.flatMap((i) => i.insurerMasterId ?? []),
+        },
+        insuranceLineId,
+        retiredAt: null,
+      },
+      orderBy: { version: 'desc' },
+      select: { id: true, insurerMasterId: true },
+    });
+    const out = new Map<string, string>();
+    for (const insurer of insurers) {
+      const form = forms.find(
+        (row) => row.insurerMasterId === insurer.insurerMasterId,
+      );
+      if (form !== undefined) out.set(insurer.id, form.id);
+    }
+    return out;
+  }
+
   /** The form version a company line is pinned on, with its fields in order. */
-  findPinnedFormTemplate(templateId: string) {
-    return this.prisma.client.officeInsurerFormTemplate.findUnique({
-      where: { id: templateId },
+  async findPinnedFormTemplate(line: {
+    formTemplateId: string | null;
+    generalFormTemplateId: string | null;
+  }): Promise<PinnedForm | null> {
+    if (line.formTemplateId !== null) {
+      return this.prisma.client.officeInsurerFormTemplate.findUnique({
+        where: { id: line.formTemplateId },
+        select: {
+          id: true,
+          version: true,
+          sourceDocumentId: true,
+          fields: { orderBy: { displayOrder: 'asc' } },
+        },
+      });
+    }
+    if (line.generalFormTemplateId === null) return null;
+    const general = await this.prisma.client.insurerFormTemplate.findUnique({
+      where: { id: line.generalFormTemplateId },
       select: {
         id: true,
         version: true,
-        sourceDocumentId: true,
         fields: { orderBy: { displayOrder: 'asc' } },
       },
     });
+    // A general form is kept as its boxes: it has no Word file to fill.
+    return general === null ? null : { ...general, sourceDocumentId: null };
   }
 
   /**

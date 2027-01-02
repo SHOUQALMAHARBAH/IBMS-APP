@@ -398,6 +398,14 @@ export class ClaimMoneyService {
       receivedVoucherNumber:
         money.receivedVoucher && voucherNumberText(money.receivedVoucher),
       handOverDueOn: due && isoDay(due),
+      extendedByOfficeHoliday:
+        due !== null &&
+        money.receivedOn !== null &&
+        (await this.deadlines.wasExtended(
+          CLAIM_MONEY_TO_CUSTOMER,
+          money.receivedOn,
+          due,
+        )),
       daysLeft:
         due && !money.handedOverOn ? daysBetween(todayInJordan(), due) : null,
       handedOverOn: money.handedOverOn && isoDay(money.handedOverOn),
