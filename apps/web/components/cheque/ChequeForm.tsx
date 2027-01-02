@@ -11,6 +11,7 @@ import {
 import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import { listPartnerShares } from '../../lib/partner-share/partner-share-api';
+import { inDinars } from '../../lib/finance/instalments';
 import { invoiceOfRowText } from '../../lib/finance/invoice-number';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatMoney } from '../../lib/i18n/format';
@@ -29,6 +30,10 @@ import {
   useMoneyDeclaration,
 } from '../finance/MoneyDeclaration';
 import { MoneyLoadFailed, useMoneyData } from '../finance/money-list';
+import {
+  OtherCurrencyFields,
+  useOtherCurrency,
+} from '../finance/OtherCurrency';
 import { PaperUpload } from '../paper/PaperUpload';
 import { Field, Form, Note, SidePanel, SkeletonList, TextInput } from '../ui';
 import { DateField } from '../ui/DateField';
@@ -95,7 +100,7 @@ function ChequeForm({
   act: ReturnType<typeof useAct>;
   onDone: (cheque: Cheque) => void;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const incoming = direction === 'INCOMING';
   const [customerId, setCustomerId] = useState(
     incoming ? presetCustomerId : '',
@@ -106,9 +111,9 @@ function ChequeForm({
     hasPermission(user, 'partner-share.read') ||
     hasPermission(user, 'partner-share.pay');
   const [partnerId, setPartnerId] = useState('');
-  const [payee, setPayee] = useState<
-    'insurer' | 'customer' | 'partner' | ''
-  >('insurer');
+  const [payee, setPayee] = useState<'insurer' | 'customer' | 'partner' | ''>(
+    'insurer',
+  );
   const [instalment, setInstalment] = useState<ChequeInstalment | null>(null);
   const [chequeNumber, setChequeNumber] = useState('');
   const [bankName, setBankName] = useState('');
@@ -117,8 +122,12 @@ function ChequeForm({
   const [occurredOn, setOccurredOn] = useState(() => todayForDateInput());
   const [holderName, setHolderName] = useState('');
   const [picture, setPicture] = useState<UploadedPaper | null>(null);
+  const other = useOtherCurrency();
   const [declaring, setDeclaring] = useState(false);
   const declaration = useMoneyDeclaration();
+  // A partner's share is paid in dinars.
+  const partnerPaid = !incoming && payee === 'partner';
+  const worth = other.open ? inDinars(amount, other.rate) : null;
   const dayLabel = t(incoming ? 'm8ChReceivedOn' : 'm8ChWrittenOn');
   const holderLabel = t(incoming ? 'm8ChHolderIn' : 'm8ChHolderOut');
 
@@ -137,6 +146,7 @@ function ChequeForm({
         occurredOn: dayLabel,
         holderName: holderLabel,
         picture: t('m8ChPicture'),
+        ...other.labels,
       }}
       style={cfFormStyle}
       onValidSubmit={() =>
@@ -147,7 +157,9 @@ function ChequeForm({
                 direction,
                 chequeNumber: chequeNumber.trim(),
                 bankName: bankName.trim(),
-                amount: amount.trim(),
+                ...(other.open
+                  ? other.input(amount)
+                  : { amount: amount.trim() }),
                 dueDate,
                 occurredOn,
                 holderName: holderName.trim(),
@@ -176,7 +188,10 @@ function ChequeForm({
           name="payee"
           required
           value={payee}
-          onChange={setPayee}
+          onChange={(next) => {
+            setPayee(next);
+            if (next === 'partner') other.clear();
+          }}
           options={[
             { value: 'insurer', label: t('m8ChPayeeInsurer') },
             { value: 'customer', label: t('m8ChPayeeCustomer') },
@@ -245,7 +260,16 @@ function ChequeForm({
         onChange={setBankName}
         testId="cheque-bank"
       />
-      <Field label={t('m7InsColAmount')} name="amount" required>
+      <Field
+        label={t('m7InsColAmount')}
+        name="amount"
+        required
+        hint={
+          worth
+            ? t('m7PayInDinars', { المبلغ: formatMoney(worth, language) })
+            : undefined
+        }
+      >
         {(props) => (
           <TextInput
             {...props}
@@ -259,6 +283,9 @@ function ChequeForm({
           />
         )}
       </Field>
+      {partnerPaid ? null : (
+        <OtherCurrencyFields state={other} ownAmount={false} busy={act.busy} />
+      )}
       <DateField
         label={t('m8ChDueDate')}
         name="dueDate"

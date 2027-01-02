@@ -5,6 +5,7 @@
 // `insurer-accounting.read`.
 
 import { apiGet } from '../auth/api-client';
+import type { InvoiceNumber } from '../finance/invoice-api';
 
 export interface InsurerPayableRow {
   insurerId: string;
@@ -44,4 +45,39 @@ export function getInsurerPayables(
   if (opts.asOf) params.set('asOf', opts.asOf);
   const qs = params.toString();
   return apiGet(`/insurer-accounting/payables${qs ? `?${qs}` : ''}`);
+}
+
+/** Why the insurer's statement counts an amount that this list does not (owner decision 252/14-ب). */
+export type DifferenceCause =
+  'PART_PAID' | 'OPENING_BALANCE' | 'FOR_THE_OFFICE' | 'INSURER_MONEY' | 'OTHER';
+
+export interface InsurerDifference {
+  insurer: { id: string; legalName: string; legalNameAr: string | null };
+  inStatement: string;
+  inList: string;
+  difference: string;
+  causes: {
+    cause: DifferenceCause;
+    amount: string;
+    invoice: {
+      id: string;
+      /** Null on an opening balance. */
+      number: InvoiceNumber | null;
+      oldReference: string | null;
+      instalment: number;
+      instalments: number;
+    } | null;
+  }[];
+}
+
+export function getInsurerDifferences(opts: {
+  insurerId?: string;
+  series?: InvoiceNumber['series'];
+  asOf?: string;
+}): Promise<{ asOf: string; items: InsurerDifference[] }> {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(opts)) {
+    if (value) params.set(name, value);
+  }
+  return apiGet(`/insurer-accounting/differences?${params.toString()}`);
 }

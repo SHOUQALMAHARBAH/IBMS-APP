@@ -582,7 +582,14 @@ export class RfqRepository {
       // ever dealt with, so a company it had deliberately stopped dealing with was
       // still offered on the new-RFQ screen. Insurer management adds a deactivate
       // button, and a button that changes nothing is worse than no button.
-      where: { isActive: true },
+      // And a company the platform has suspended is not chosen for new work (decision 168/3).
+      where: {
+        isActive: true,
+        OR: [
+          { insuranceCompanyId: null },
+          { insuranceCompany: { status: 'ACTIVE' } },
+        ],
+      },
       select: INSURER_IDENTITY_SELECT,
     });
     const insurers = rows.map(insurerIdentity);
@@ -610,12 +617,24 @@ export class RfqRepository {
     activeIds: string[];
     inactiveIds: string[];
     unknownIds: string[];
+    /** Registered companies the platform has suspended: nothing new goes to them (168/3). */
+    suspendedIds: string[];
   }> {
     const rows = await this.prisma.client.insurer.findMany({
       where: { id: { in: [...insurerIds] } },
-      select: { id: true, isActive: true },
+      select: {
+        id: true,
+        isActive: true,
+        insuranceCompany: { select: { status: true } },
+      },
     });
     const byId = new Map(rows.map((r) => [r.id, r.isActive]));
+    const suspendedIds = rows
+      .filter(
+        (r) =>
+          r.insuranceCompany !== null && r.insuranceCompany.status !== 'ACTIVE',
+      )
+      .map((r) => r.id);
     const activeIds: string[] = [];
     const inactiveIds: string[] = [];
     const unknownIds: string[] = [];
@@ -625,7 +644,7 @@ export class RfqRepository {
       else if (isActive) activeIds.push(id);
       else inactiveIds.push(id);
     }
-    return { activeIds, inactiveIds, unknownIds };
+    return { activeIds, inactiveIds, unknownIds, suspendedIds };
   }
 
   // --------------------------------------------------------------------

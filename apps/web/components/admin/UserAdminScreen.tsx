@@ -33,6 +33,7 @@ import {
   Tr,
 } from '../ui';
 import { Ltr, Button, Field, Select, SidePanel, TextArea, TextInput, Toast } from '../ui';
+import { DateField } from '../ui/DateField';
 import { RoleCreateForm } from './RoleCreateForm';
 import {
   listPermissionCatalogue,
@@ -59,6 +60,7 @@ import {
   namedFailures,
 } from '../../lib/load-independently';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { todayForDateInput } from '../ui/Field';
 import { orgUnitDisplayName } from '../../lib/i18n/names';
 import { ActForm, Form } from '../../components/ui';
 
@@ -131,6 +133,8 @@ export function UserAdminScreen({
 }) {
   const router = useRouter();
   const { user, isLoading } = useAuth();
+  /** The provider has no departments and no branches; the api asks it for neither. */
+  const atTheProvider = user?.organizationType === 'PROVIDER';
   const { language, t } = useLanguage();
   const isArabic = language === 'AR';
   const isAdmin = hasPermission(user, 'user.manage');
@@ -265,6 +269,7 @@ export function UserAdminScreen({
   const [listsMissing, setListsMissing] = useState<string | null>(null);
   const [departmentId, setDepartmentId] = useState('');
   const [branchId, setBranchId] = useState('');
+  const [accessUntil, setAccessUntil] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -399,8 +404,10 @@ export function UserAdminScreen({
         fullName: fullName.trim(),
         email: email.trim(),
         password,
-        departmentId,
-        branchId,
+        ...(atTheProvider ? {} : { departmentId, branchId }),
+        ...(accessUntil
+          ? { accessValidUntil: accessUntil }
+          : {}),
         roleIds,
         // No employeeId: this form is for an account with no person behind it. Linking one happens on
         // that person's own page, where the person is already on screen.
@@ -411,6 +418,7 @@ export function UserAdminScreen({
       setRoleIds([]);
       setDepartmentId('');
       setBranchId('');
+      setAccessUntil('');
       /*
        * 🔴 THE PANEL CLOSES AND SAYS SO — module 5, found 24 December by creating a user as an
        * insurance company's administrator.
@@ -576,6 +584,7 @@ export function UserAdminScreen({
               />
             )}
           </Field>
+          {atTheProvider ? null : (
           <Field label={t('usrDepartment')} name="departmentId" required>
             {(fp) => (
               <Select
@@ -594,6 +603,7 @@ export function UserAdminScreen({
               </Select>
             )}
           </Field>
+          )}
           {/*
             THE EMPLOYEE PICKER IS GONE, DELIBERATELY.
 
@@ -609,6 +619,7 @@ export function UserAdminScreen({
             What is left here is the account with NO person behind it — the external auditor — which is
             the only case this screen was ever the right place for.
           */}
+          {atTheProvider ? null : (
           <Field label={t('usrBranch')} name="branchId" required>
             {(fp) => (
               <Select
@@ -627,6 +638,16 @@ export function UserAdminScreen({
               </Select>
             )}
           </Field>
+          )}
+          <DateField
+            name="accessValidUntil"
+            label={t('c1AccessUntil')}
+            hint={t('c1AccessUntilHint')}
+            min={todayForDateInput()}
+            value={accessUntil}
+            onChange={setAccessUntil}
+            testId="user-access-until"
+          />
           <fieldset style={roleFieldsetStyle}>
             <legend style={roleLegendStyle}>{t('usrRoles')}</legend>
             {/* ACTIVE only here too: provisioning a new account with a retired role would create a
@@ -1022,13 +1043,8 @@ export function UserAdminScreen({
                         [managed.id]: '',
                       }));
                     },
-                    /*
-                     * 🔴 WALK 2 ROW 44 — AND THE SENTENCE IS THE STATE THE ACCOUNT IS NOW IN.
-                     * ⛔ Never «تمّ»: `ActionStatus`'s own rule forbids it by name, and after a
-                     * reset there is no authenticator paired — which `usrMfaResetNotPaired` says,
-                     * on this very panel, two elements up.
-                     */
-                    t('usrMfaResetNotPaired'),
+// What was done and what its owner does next: pressed three times once, because nothing said so.
+                    t('c1MfaResetDone'),
                   )
                 }
                 submitLabel={t('usrResetMfa')}

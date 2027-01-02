@@ -1,5 +1,12 @@
 import { Injectable } from '@nestjs/common';
+import { subtractMoney, sumMoney, type MoneyInput } from '../common/money.util';
+import { shareOfWhatIsLeft } from '../modules/commission/partner-share.config';
+import { todayInJordan } from '../modules/regulatory-returns/regulatory-shared';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  sharedCommissions,
+  type SharedCommission,
+} from './partner-share-standing';
 import { RetentionArchiveRepository } from './retention-archive.repository';
 import { notBlockedWhere } from '../modules/pdpl/retention-archive.config';
 import {
@@ -57,6 +64,8 @@ export class FinancialReportRepository {
       'commissionLedgerEntry',
       now,
     );
+    const shared = await sharedCommissions(this.prisma.client);
+    const today = todayInJordan(now);
     const rows = await this.prisma.client.commissionLedgerEntry.findMany({
       where: {
         ...notBlockedWhere('paidAt', blocked),
@@ -78,6 +87,7 @@ export class FinancialReportRepository {
       },
       select: {
         id: true,
+        policyId: true,
         amount: true,
         vatAmount: true,
         paidAmount: true,
@@ -103,6 +113,28 @@ export class FinancialReportRepository {
       paidAmount: r.paidAmount,
       reversedAmount: r.reversedAmount,
       status: r.status,
+      partnerShare: partnerShareOf(r, shared.get(r.policyId), today),
     }));
   }
+}
+
+/** What stands in the partner's ledger of this policy, and his part of what the insurer still owes of it. */
+function partnerShareOf(
+  entry: {
+    amount: MoneyInput;
+    paidAmount: MoneyInput | null;
+    reversedAmount: MoneyInput | null;
+  },
+  shared: SharedCommission | undefined,
+  today: Date,
+) {
+  if (!shared) return undefined;
+  const left = subtractMoney(
+    subtractMoney(entry.amount, entry.paidAmount ?? '0'),
+    entry.reversedAmount ?? '0',
+  );
+  return sumMoney([
+    ...shared.owed.values(),
+    shareOfWhatIsLeft(shared.splits, left, today),
+  ]);
 }

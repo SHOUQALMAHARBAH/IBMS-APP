@@ -1,4 +1,7 @@
-import { todayInJordan } from '../modules/regulatory-returns/regulatory-shared';
+import {
+  jordanDayBounds,
+  todayInJordan,
+} from '../modules/regulatory-returns/regulatory-shared';
 
 /**
  * Shared "what UTC calendar month are we scoring" helper for a monthly
@@ -52,12 +55,13 @@ export interface PeriodWindow {
  * silently writing a score for an unfinished month.
  */
 
-/** Pure: `[periodStart, periodEnd)` + a "YYYY-MM" label for the UTC calendar
- * month immediately before the one containing `now` — a monthly job scores
- * a month only once it has fully elapsed. */
+/** Pure: `[periodStart, periodEnd)` + a "YYYY-MM" label for the calendar
+ * month immediately before the one the office's own day falls in — a monthly
+ * job scores a month only once it has fully elapsed, in Jordan. */
 export function previousUtcMonthRange(now: Date): PeriodWindow {
-  const year = now.getUTCFullYear();
-  const month = now.getUTCMonth(); // 0-based; "this" month
+  const today = todayInJordan(now);
+  const year = today.getUTCFullYear();
+  const month = today.getUTCMonth(); // 0-based; "this" month
   const periodStart = new Date(Date.UTC(year, month - 1, 1));
   const periodEnd = new Date(Date.UTC(year, month, 1));
   const periodLabel = `${periodStart.getUTCFullYear()}-${String(periodStart.getUTCMonth() + 1).padStart(2, '0')}`;
@@ -80,4 +84,19 @@ export function currentUtcMonthRange(now: Date): PeriodWindow {
   const periodEnd = new Date(Date.UTC(year, month + 1, 1));
   const periodLabel = `${periodStart.getUTCFullYear()}-${String(periodStart.getUTCMonth() + 1).padStart(2, '0')}`;
   return { periodLabel, periodStart, periodEnd };
+}
+
+/**
+ * OWNER DECISION 252/13 — «الشهر في اللوحات يبدأ عند منتصف الليل بتوقيت عمّان».
+ *
+ * A period is two calendar days. A row's `createdAt` is an INSTANT, and Jordan's midnight is three hours before the
+ * universal one: filtered by the days themselves, what was recorded at one in the morning on the first fell in the
+ * month before. ⛔ For columns that hold an instant only; a column that holds a day is compared with the days.
+ */
+export function startOfOfficeDay(day: Date): Date {
+  return jordanDayBounds(todayInJordan(day)).from;
+}
+
+export function officeMoments(from: Date, to: Date): { gte: Date; lt: Date } {
+  return { gte: startOfOfficeDay(from), lt: startOfOfficeDay(to) };
 }

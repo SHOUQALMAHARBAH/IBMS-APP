@@ -19,7 +19,7 @@ export class LedgerScheduler {
       'Ledger posting',
       this.logger,
       async (_systemUserId, organizationId) => {
-        const posted = await this.posting.catchUp();
+        const { posted } = await this.posting.catchUp();
         if (posted > 0) {
           this.logger.log(
             `Organization ${organizationId}: ${posted} entries posted.`,

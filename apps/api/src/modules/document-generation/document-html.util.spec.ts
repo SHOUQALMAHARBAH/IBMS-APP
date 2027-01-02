@@ -59,8 +59,9 @@ describe('formatDocumentDate', () => {
 });
 
 describe('formatDocumentMoney', () => {
-  it('returns an em dash for null', () => {
-    expect(formatDocumentMoney(null, 'en')).toBe('—');
+  it('says that nothing is recorded for null, in words', () => {
+    expect(formatDocumentMoney(null, 'en')).toBe('Not recorded');
+    expect(formatDocumentMoney(null, 'ar')).toBe('غير مسجّل');
   });
 
   it('formats a Decimal-shaped value to 3dp with the currency prefix, defaulting to JOD', () => {
@@ -89,8 +90,9 @@ describe('formatDocumentMoney', () => {
 });
 
 describe('formatDocumentBiPeriod', () => {
-  it('returns an em dash for null', () => {
-    expect(formatDocumentBiPeriod(null, 'en')).toBe('—');
+  it('says that nothing is recorded for null, in words', () => {
+    expect(formatDocumentBiPeriod(null, 'en')).toBe('Not recorded');
+    expect(formatDocumentBiPeriod(null, 'ar')).toBe('غير مسجّل');
   });
 
   it('renders bilingual "N months" labels', () => {
@@ -100,8 +102,9 @@ describe('formatDocumentBiPeriod', () => {
 });
 
 describe('formatDocumentPercent', () => {
-  it('returns an em dash for null', () => {
-    expect(formatDocumentPercent(null, 'en')).toBe('—');
+  it('says that nothing is recorded for null, in words', () => {
+    expect(formatDocumentPercent(null, 'en')).toBe('Not recorded');
+    expect(formatDocumentPercent(null, 'ar')).toBe('غير مسجّل');
   });
 
   it('renders a bilingual percent sign on the correct side', () => {

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { carriedWaiting } from './carried-payment.repository';
 import { PrismaService } from '../prisma/prisma.service';
 import { CHEQUES_STILL_WAITING } from '../modules/finance/cheque.config';
 import {
@@ -78,6 +79,11 @@ export class MoneyAlertRepository {
     return this.prisma.client.voucherCancellation.count({
       where: { decision: null },
     });
+  }
+
+  /** Owner decision 252/8 — a carried premium: waiting for its second person, or approved and not paid yet. */
+  async carriedPayments(approved: boolean): Promise<number> {
+    return (await carriedWaiting(this.prisma.client, approved)).length;
   }
 
   debtClosuresWaiting(): Promise<number> {

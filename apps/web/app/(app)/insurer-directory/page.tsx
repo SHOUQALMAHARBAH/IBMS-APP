@@ -1,5 +1,10 @@
 'use client';
 
+import { useKeptOnReturn } from '../../../lib/navigation/kept-on-return';
+import {
+  useNewestAnswer,
+  useSearchAsTyped,
+} from '../../../lib/navigation/search-as-typed';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { hasPermission } from '../../../lib/auth/permissions';
@@ -99,25 +104,36 @@ export default function InsurerDirectoryPage() {
    *  say "that is not a line" rather than "could not load", and so it never renders as no-results. */
   const [lineError, setLineError] = useState<string | null>(null);
 
-  const [search, setSearch] = useState('');
-  const [lineCode, setLineCode] = useState('');
-  const [applied, setApplied] = useState<{ search: string; lineCode: string }>({
-    search: '',
-    lineCode: '',
-  });
+  const [search, setSearch] = useKeptOnReturn('/insurer-directory', 'search', '');
+  const [lineCode, setLineCode] = useKeptOnReturn(
+    '/insurer-directory',
+    'lineCode',
+    '',
+  );
+  const [applied, setApplied] = useKeptOnReturn<{
+    search: string;
+    lineCode: string;
+  }>('/insurer-directory', 'applied', { search: '', lineCode: '' });
+  useSearchAsTyped(search, applied.search, (term) =>
+    setApplied({ search: term, lineCode }),
+  );
+  const ask = useNewestAnswer();
 
   const load = useCallback(
     async (query: { search: string; lineCode: string }) => {
+      const mine = ask();
       try {
         const page = await listInsurerDirectory({
           ...(query.search ? { search: query.search } : {}),
           ...(query.lineCode ? { lineCode: query.lineCode } : {}),
         });
+        if (!mine()) return;
         setEntries(page.items);
         setTotal(page.total);
         setLoadError(null);
         setLineError(null);
       } catch (err) {
+        if (!mine()) return;
         setEntries(null);
         if (err instanceof ApiError && err.status === 422) {
           /*
@@ -148,7 +164,7 @@ export default function InsurerDirectoryPage() {
         );
       }
     },
-    [t],
+    [t, ask],
   );
 
   /* ⚠️ NO `FormEvent`: it existed only to `preventDefault()`, which has been the PRIMITIVE's duty

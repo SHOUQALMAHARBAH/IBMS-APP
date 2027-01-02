@@ -1,5 +1,6 @@
 'use client';
 
+import { ClaimMoney } from '../../../../components/claim/ClaimMoney';
 import { LtrOr } from '../../../../components/ui/Ltr';
 import {
   claimNumberOrReference,
@@ -227,6 +228,10 @@ export default function ClaimDetailPage() {
             {
               label: t('m10ColResponsible'),
               value: claim.follow?.responsible?.name ?? t('m10NoResponsible'),
+            },
+            {
+              label: t('c1ClaimMoney'),
+              value: <ClaimMoney claim={claim} />,
             },
           ]}
           primaryAction={null}

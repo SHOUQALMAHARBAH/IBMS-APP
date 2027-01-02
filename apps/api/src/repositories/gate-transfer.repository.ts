@@ -39,6 +39,9 @@ const TRANSFER_SELECT = {
   taxes: true,
   fees: true,
   total: true,
+  currency: true,
+  currencyAmount: true,
+  exchangeRate: true,
   sentAt: true,
   state: true,
   cameBack: { select: { returnedOn: true, paperCancelled: true } },
@@ -123,6 +126,9 @@ export class GateTransferRepository {
           reference: true,
           occurredOn: true,
           totalAmount: true,
+          currency: true,
+          currencyAmount: true,
+          exchangeRate: true,
           insurer: { select: { insuranceCompanyId: true } },
           remittances: {
             // What went. A row below zero is the same money coming back, and it is told apart.
@@ -176,6 +182,9 @@ export class GateTransferRepository {
           taxes: sumMoney(parts.map((r) => r.taxPart)),
           fees: sumMoney(parts.map((r) => r.feesPart)),
           total: paper.totalAmount,
+          currency: paper.currency,
+          currencyAmount: paper.currencyAmount,
+          exchangeRate: paper.exchangeRate,
         },
         select: { id: true },
       });

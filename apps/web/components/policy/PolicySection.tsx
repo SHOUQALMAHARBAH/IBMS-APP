@@ -1,5 +1,6 @@
 'use client';
 
+import { policyStatusToday } from '../../lib/policy/policy-status';
 import { Ltr } from '../ui/Ltr';
 import { useCallback, useEffect, useState } from 'react';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
@@ -279,7 +280,7 @@ export function PolicySection({
             <span style={rfqBadgeStyle}>
               {policy.discard
                 ? t('discardedBadge')
-                : t(ENUM_LABEL.PolicyStatus[policy.status])}
+                : t(ENUM_LABEL.PolicyStatus[policyStatusToday(policy)])}
             </span>
           </div>
           <DiscardedNotice discard={policy.discard} />
@@ -424,7 +425,7 @@ export function PolicySection({
               <ul style={{ margin: '0.3rem 0' }}>
                 {policy.documents.map((d) => (
                   <li key={d.id} style={{ fontSize: '0.9rem' }}>
-                    {t(ENUM_LABEL.DocumentCategory[d.category])} · {t(ENUM_LABEL.DataClassification[d.classification])} · <bdi>{d.fileName}</bdi> (v{d.versionNumber}){' '}
+                    {t(ENUM_LABEL.DocumentCategory[d.category])} · {t(ENUM_LABEL.DataClassification[d.classification])} · <bdi>{d.fileName}</bdi> ({t('c1VersionN', { n: String(d.versionNumber) })}){' '}
                     {canOpenPapers || !isFileStored(d) ? (
                       <PaperOpen
                         doc={d}

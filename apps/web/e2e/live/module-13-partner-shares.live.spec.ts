@@ -22,9 +22,11 @@ import {
   ask,
   read,
   send,
+  shoot as shootInto,
 } from '../support/module-7-live';
 import type { LiveCompany, PlacedPolicy } from '../support/module-7-live';
 import {
+  fils,
   invoiceOf,
   open,
   refused,
@@ -277,6 +279,43 @@ test.describe('live — module 13 part 2: a commission shared with another broke
     await holdsAmount(figure(page, 'owed'), '48.000');
     await expect(page.locator('[data-kind="DUE"]')).toHaveCount(2);
     await shoot(page, 'statement-of-a-partner');
+
+    // Owner decision 252/15 — every report of commission says how much of it is his and how much the office's.
+    for (const address of [
+      '/commission',
+      `/commission/insurers/${insurer.id}`,
+    ]) {
+      await open(page, address);
+      const figures = address.endsWith(insurer.id)
+        ? page.locator('[data-commission-totals]')
+        : page.locator(`[data-insurer-owing="${insurer.id}"]`);
+      await holdsAmount(figures.locator('[data-fact="whole"]'), '120.000');
+      await holdsAmount(figures.locator('[data-fact="partner"]'), '48.000');
+      await holdsAmount(figures.locator('[data-fact="office"]'), '72.000');
+    }
+    await shootInto(page, 'share-in-the-statement', 'C1');
+    const { commission } = await read<{
+      commission: {
+        netEarned: string;
+        partnerShare: string;
+        officeNet: string;
+        byInsurer: {
+          insurerId: string;
+          partnerShare: string;
+          officeNet: string;
+        }[];
+      };
+    }>('finance', '/financial-report/summary');
+    expect(
+      commission.byInsurer.find((i) => i.insurerId === insurer.id),
+    ).toMatchObject({ partnerShare: '48.000', officeNet: '72.000' });
+    expect(fils(commission.partnerShare) + fils(commission.officeNet)).toBe(
+      fils(commission.netEarned),
+    );
+    await open(page, '/financial-report');
+    await expect(page.locator('main')).toContainText('حصة الشريك');
+    await expect(page.locator('main')).toContainText('صافي المكتب');
+    await shootInto(page, 'share-in-the-financial-report', 'C1');
 
     await open(page, `/invoices/${invoice.id}`);
     const shared = page.getByTestId('shared-commission');

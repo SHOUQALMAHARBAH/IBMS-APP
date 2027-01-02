@@ -44,6 +44,7 @@ import type {
 } from './dto/refund-money.dto';
 import { moneyDay, isoDay } from './money-day';
 import { MoneyDeclarationService } from './money-declaration.service';
+import { OtherCurrencyService } from './other-currency.service';
 import { MoneySettingsService } from './money-settings.service';
 import { refundNeedsApproval } from '../endorsement/endorsement.config';
 import { invoiceNumberOf, moneyMovementAuditSnapshot } from './finance.config';
@@ -98,6 +99,7 @@ export class RefundService {
     private readonly audit: AuditService,
     private readonly declarations: MoneyDeclarationService,
     private readonly invoices: InvoiceRepository,
+    private readonly currencies: OtherCurrencyService,
     @Optional() private readonly screeningGate?: ScreeningOperationGateService,
   ) {}
 
@@ -151,9 +153,16 @@ export class RefundService {
       meansParty: dto.meansParty,
       fromInsurer: true,
     });
+    const other = await this.currencies.read(dto);
+    this.currencies.assertDifferenceSeen(
+      other,
+      sumMoney(Object.values(credit)),
+      dto.exchangeDifferenceSeen,
+    );
     const written = await this.refunds.recordCredit({
       refundId,
       credit,
+      other,
       occurredOn: moneyDay(dto.occurredOn),
       means,
       reference: dto.reference ?? null,
@@ -354,9 +363,16 @@ export class RefundService {
       reference: dto.reference,
       outgoing: true,
     });
+    const other = await this.currencies.read(dto);
+    this.currencies.assertDifferenceSeen(
+      other,
+      left,
+      dto.exchangeDifferenceSeen,
+    );
     const result = await this.refunds.payOut({
       refundId,
       left,
+      other,
       // Read again under the lock, so a refund cannot be paid against an approval that changed.
       approvedByUserId: refund.approvedByUserId,
       paidAt: noonInJordan(occurredOn),

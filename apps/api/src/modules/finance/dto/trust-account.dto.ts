@@ -106,6 +106,37 @@ export class OtherMovementDto {
   anotherPayment?: boolean;
 }
 
+/** Owner decision 252/3 — the bank turned a currency the trust account holds into dinars. */
+export class CurrencyExchangeDto {
+  @IsIn(['GENERAL', 'LIFE'])
+  series!: 'GENERAL' | 'LIFE';
+
+  @Matches(/^[A-Z]{3}$/, { message: 'currency must be a 3-letter code' })
+  currency!: string;
+
+  @Transform(trimIfString)
+  @Matches(MONEY_STRING, {
+    message: 'currencyAmount must be a decimal amount with at most 3 places',
+  })
+  currencyAmount!: string;
+
+  /** What the bank put in the account for it. */
+  @Transform(trimIfString)
+  @Matches(MONEY_STRING, {
+    message: 'dinars must be a decimal amount with at most 3 places',
+  })
+  dinars!: string;
+
+  @Transform(trimIfString)
+  @Matches(DAY, dayMessage('occurredOn'))
+  occurredOn!: string;
+
+  /** The bank's own, once: it is what tells a repeat from a second exchange. */
+  @Transform(trimIfString)
+  @Length(1, 120)
+  reference!: string;
+}
+
 export class LedgerQueryDto {
   @IsIn(['CUSTOMER', 'INSURER'])
   holder!: 'CUSTOMER' | 'INSURER';

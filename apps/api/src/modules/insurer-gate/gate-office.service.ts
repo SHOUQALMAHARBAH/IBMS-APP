@@ -122,6 +122,18 @@ export class GateOfficeService {
         ),
       );
     }
+    // Suspended after the request was written: nobody there could open it (decision 168/3).
+    if (
+      line.insurer.insuranceCompany &&
+      line.insurer.insuranceCompany.status !== 'ACTIVE'
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INSURER_COMPANY_IS_SUSPENDED',
+          'This registered insurance company is suspended on the platform, so no new request can be sent to it. Its earlier policies and claims are unaffected.',
+        ),
+      );
+    }
     if (line.gateRequest !== null) {
       throw new ConflictException(
         refusal(

@@ -1,3 +1,4 @@
+import type { LegalValueKind } from '@ibms/db';
 import type { AuthenticatedUser } from '../auth/auth.types';
 
 /**
@@ -83,6 +84,8 @@ export interface NotificationItem {
   legalValueChanges?: readonly {
     code: string;
     nameAr: string;
+    /** What it is counted in: a screen says «4 أشهر», never «4». */
+    kind: LegalValueKind;
     /** The figure now in force, as a string. A JOD amount may never be a JS number. */
     value: string | null;
     /** What it replaced, or `null` for a figure that is new rather than changed. */
@@ -225,6 +228,8 @@ export const NOTIFICATION_KINDS = [
   'money_difference_open',
   'debt_closure_waiting',
   'voucher_cancellation_waiting',
+  'carried_payment_waiting',
+  'carried_payment_to_make',
   'ledger_request_waiting',
   // MODULE 9 — the insurers' debt: late, short or over, not billed yet, or with no rate; one ledger each.
   'commission_late',
@@ -433,6 +438,18 @@ export const BOOK_WIDE_SOURCES: {
     kind: 'voucher_cancellation_waiting',
     permission: 'voucher.cancel.approve',
     href: '/trust-account?tab=cancellations',
+    severity: 'action',
+  },
+  {
+    kind: 'carried_payment_waiting',
+    permission: 'carried-premium.pay.approve',
+    href: '/unpaid-premiums?state=carried',
+    severity: 'action',
+  },
+  {
+    kind: 'carried_payment_to_make',
+    permission: 'carried-premium.pay.request',
+    href: '/unpaid-premiums?state=carried',
     severity: 'action',
   },
   {

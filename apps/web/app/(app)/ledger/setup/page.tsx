@@ -80,7 +80,10 @@ function LedgerSetupScreen() {
         data-testid="ledger-setup-page"
       >
         {wanted === 'accounts' ? (
-          <ChartTab canManage={canManage} />
+          <ChartTab
+            canManage={canManage}
+            canPrepare={hasPermission(user, 'ledger.entry.prepare')}
+          />
         ) : wanted === 'rules' ? (
           <RulesTab canManage={canManage} />
         ) : (
@@ -88,6 +91,11 @@ function LedgerSetupScreen() {
             canManage={canManage}
             canClose={canClose}
             canReopen={canReopen}
+            canAnswer={
+              canReopen ||
+              hasPermission(user, 'ledger.entry.prepare') ||
+              hasPermission(user, 'ledger.entry.approve')
+            }
           />
         )}
       </SettingsPage>

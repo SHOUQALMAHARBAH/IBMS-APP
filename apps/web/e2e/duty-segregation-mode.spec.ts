@@ -191,6 +191,8 @@ test.describe("declaring the office's separation of duties", () => {
 
     const declare = page.getByTestId("duty-mode-declare");
     await expect(declare).toBeDisabled();
+    // A grey button says what it waits for.
+    await expect(declare).toHaveAccessibleDescription(/characters/);
     await page.getByTestId("duty-mode-reason").fill("too short");
     await expect(declare).toBeDisabled();
 

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { errorStyle } from '../../../../components/auth/auth-form.styles';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import { CustomerOnboardingWizard } from '../../../../components/customer/CustomerOnboardingWizard';
 import {
@@ -16,6 +16,7 @@ import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 
 export default function NewCustomerPage() {
   const router = useRouter();
+  const search = useSearchParams();
   const { user, isLoading } = useAuth();
   const { t } = useLanguage();
 
@@ -25,6 +26,7 @@ export default function NewCustomerPage() {
 
   if (isLoading || !user) return null;
 
+  const fromProspect = search.get('prospect');
   const canCreateCustomer = hasPermission(user, 'customer.create');
 
   return (
@@ -34,7 +36,7 @@ export default function NewCustomerPage() {
         description={t('customerNewIntro')}
       />
       {canCreateCustomer ? (
-        <CustomerOnboardingWizard />
+        <CustomerOnboardingWizard prospectId={fromProspect} />
       ) : (
         <p role="alert" style={errorStyle}>
           {permissionRefusal(t, 'customerNewRefusalAct', 'customer.create')}

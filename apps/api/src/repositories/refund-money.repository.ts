@@ -27,6 +27,7 @@ import {
   writeVoucher,
   type MoneyTx,
 } from './money-paper';
+import { writeExchangeDifference, type OtherCurrency } from './other-currency';
 import { writeDifference } from './trust-account.repository';
 
 const REFUND_MONEY_INCLUDE = {
@@ -193,6 +194,8 @@ export class RefundMoneyRepository {
     means: string;
     reference: string | null;
     meansParty: string | null;
+    /** What came into the bank, where it was not dinars. */
+    other?: OtherCurrency | null;
     needsApproval: (amount: Prisma.Decimal) => boolean;
     recordedByUserId: string;
   }): Promise<
@@ -219,6 +222,7 @@ export class RefundMoneyRepository {
         reference: input.reference,
         meansParty: input.meansParty,
         amount: total,
+        other: input.other,
         recordedByUserId: input.recordedByUserId,
       });
       const movement = await writeMovement(tx, {
@@ -231,6 +235,7 @@ export class RefundMoneyRepository {
         refundId: refund.id,
         recordedByUserId: input.recordedByUserId,
       });
+      await writeExchangeDifference(tx, voucher, input.recordedByUserId);
       // The office calculated the premium alone, so the premium is what is compared.
       if (compareMoney(premium, refund.amount) !== 0) {
         await writeDifference(tx, {
@@ -288,6 +293,8 @@ export class RefundMoneyRepository {
     occurredOn: Date;
     means: string;
     reference: string | null;
+    /** What was handed to him, where it was not dinars. */
+    other?: OtherCurrency | null;
     recordedByUserId: string;
   }): Promise<
     | { outcome: 'paid'; movement: MoneyMovement; paidAt: Date }
@@ -310,6 +317,7 @@ export class RefundMoneyRepository {
           ? await findWrittenCheque(tx, {
               chequeNumber: input.reference,
               amount: input.left,
+              other: input.other,
               customerId: policy.customerId,
             })
           : null;
@@ -323,6 +331,7 @@ export class RefundMoneyRepository {
         means: input.means,
         reference: input.reference,
         amount: input.left,
+        other: input.other,
         recordedByUserId: input.recordedByUserId,
       });
       if (cheque) await tieCheque(tx, cheque, voucher, input.recordedByUserId);
@@ -336,6 +345,7 @@ export class RefundMoneyRepository {
         refundId: refund.id,
         recordedByUserId: input.recordedByUserId,
       });
+      await writeExchangeDifference(tx, voucher, input.recordedByUserId);
       const paidAt = refund.paidAt ?? input.paidAt;
       if (refund.paidAt === null) {
         await tx.refund.update({ where: { id: refund.id }, data: { paidAt } });
@@ -529,6 +539,7 @@ async function refundPaper(
     meansParty?: string | null;
     nonBank?: boolean;
     amount: Prisma.Decimal;
+    other?: OtherCurrency | null;
     recordedByUserId: string;
   },
 ): Promise<{ voucher: Voucher }> {
@@ -547,6 +558,7 @@ async function refundPaper(
     customerId: policy.customerId,
     insurerId: policy.insurerId,
     trustAccountId: await openTrustAccountId(tx, series),
+    other: input.other,
     recordedByUserId: input.recordedByUserId,
   });
   return { voucher };

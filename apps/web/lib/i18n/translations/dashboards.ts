@@ -302,7 +302,7 @@ export const DASHBOARDS = {
     diepHeading: 'لوحة أداء شركات التأمين والموظفين',
     diepIntro:
       'درجة أداء شركة التأمين على أربعة محاور (البند #60) وإنجاز مؤشرات أداء الموظفين (البند #61) لفترة واحدة. ويحصر معرّف شركة التأمين جدولَ الشركات بدرجة شركة واحدة سبق احتسابها؛ أما تحديد النطاق بفرع المكتب فينطبق على أداء الموظفين فقط — إذ إنّ درجة شركة التأمين رقم على مستوى المحفظة كلها بلا بُعد فرعي. ولا يحمل أي من الجدولين بُعد فرع تأمين خاصاً به.',
-    diepInsurerIdScopedLabel: 'معرّف شركة التأمين (جدول الشركات فقط)',
+    diepInsurerIdScopedLabel: 'شركة التأمين (جدول الشركات فقط)',
     /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. Each title is the QUESTION. */
     diepChartInsurerQuestion: 'أيّ شركات التأمين تخدمك أفضل؟',
     diepChartEmployeeQuestion: 'من يكتب أكثر، وكم عمولة جلب؟',
@@ -345,7 +345,7 @@ export const DASHBOARDS = {
     ipComputeError: 'تعذّر احتساب الدرجة.',
     ipLoadError: 'تعذّر تحميل أداء شركة التأمين — حاول مرة أخرى.',
     ipRefusalAct: 'عرض لوحة أداء شركات التأمين',
-    ipComputeNote: 'يستخدم معرّف شركة التأمين أعلاه. اترك حقول الفترة فارغة لاحتساب الشهر الميلادي المنتهي بتوقيت UTC (وهو ما تفعله المهمة الشهرية نفسها).',
+    ipComputeNote: 'تُحتسب للشركة المختارة أعلاه. اترك الفترة فارغة لاحتساب آخر شهر انتهى بتوقيت الأردن، وهو ما يحتسبه النظام بنفسه كل شهر.',
     ipMostRecentPeriod: 'أحدث فترة: {label} (احتُسبت {computed}).',
 
     // ---- Employee performance (#61) -----------------------------------------------
@@ -353,7 +353,7 @@ export const DASHBOARDS = {
     epIntro:
       'العملاء الجدد، والأقساط المكتتبة، والعمولة المحسوبة، ومعدّل التجديد، ومعدّل البيع المتبادل — تُحتسب شهرياً لكل موظف.',
     epLookUp: 'استعراض موظف',
-    epEmployeeIdLabel: 'معرّف الموظف',
+    epEmployeeIdLabel: 'الموظف',
     epViewButton: 'عرض الأداء',
     epNoRecord: 'لم يُحتسب أي سجل لهذا الموظف بعد.',
     epComputeNow: 'احتساب الآن',
@@ -366,7 +366,7 @@ export const DASHBOARDS = {
     epMostRecentPeriod: 'أحدث فترة: {period}.',
     epDashMeaning: 'الشَّرطة تعني أنه لم تتوفَّر نتائج لتقييم تلك الفترة، وليست صفرًا محسوبًا.',
     epRefusalAct: 'عرض لوحة أداء الموظفين',
-    epComputeNote: 'يستخدم معرّف الموظف أعلاه. اترك حقول الفترة فارغة لاحتساب الشهر الميلادي المنتهي بتوقيت UTC (وهو ما تفعله المهمة الشهرية نفسها).',
+    epComputeNote: 'تُحتسب للموظف المختار أعلاه. اترك الفترة فارغة لاحتساب آخر شهر انتهى بتوقيت الأردن، وهو ما يحتسبه النظام بنفسه كل شهر.',
 
     // ---- Portfolio analysis (#62) --------------------------------------------------
     paHeading: 'تحليل المحفظة',
@@ -426,7 +426,7 @@ export const DASHBOARDS = {
     pexLoading: 'جارٍ التحميل…',
     pexNoPolicies: 'لا توجد وثائق صادرة بعد.',
     pexRefusalAct: 'تصدير أرقام التخطيط الاستراتيجي',
-    pexPeriodNote: 'اتركه فارغاً لاحتساب الشهر الميلادي المنتهي بتوقيت UTC. بيانات المحفظة تعكس دائماً الدفتر الحالي بغضّ النظر عن الفترة.',
+    pexPeriodNote: 'اتركه فارغاً لاحتساب آخر شهر انتهى بتوقيت الأردن. بيانات المحفظة تعكس دائماً الدفتر الحالي بغضّ النظر عن الفترة.',
 
     // ---- Executive Dashboard — CONVERTED, not rewritten ----------------
     // This screen was already bilingual via inline ternaries; the Arabic
@@ -763,7 +763,7 @@ export const DASHBOARDS = {
     diepHeading: 'Insurer & Employee Performance Dashboard',
     diepIntro:
       "Insurer performance score across 4 axes (backlog #60) and employee KPI achievement (backlog #61) for one period. Insurer ID scopes the insurer table to a single insurer's already-computed score; branch scoping applies only to employee performance — an insurer's score is a book-wide figure with no branch dimension. Neither table has an insurance-line dimension of its own.",
-    diepInsurerIdScopedLabel: 'Insurer ID (insurer table only)',
+    diepInsurerIdScopedLabel: 'Insurer (insurer table only)',
     /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
     diepChartInsurerQuestion: 'Which insurers serve you best?',
     diepChartEmployeeQuestion: 'Who writes the most, and how much commission did it bring?',
@@ -805,14 +805,14 @@ export const DASHBOARDS = {
     ipComputeError: 'Could not compute the score.',
     ipLoadError: 'Could not load insurer performance — try again.',
     ipRefusalAct: 'view the insurer performance dashboard',
-    ipComputeNote: 'Uses the Insurer ID above. Leave the period fields blank to score the UTC calendar month that just ended (what the monthly job itself does).',
+    ipComputeNote: 'Scored for the insurer chosen above. Leave the period blank to score the last month that ended in Jordan time, which the system scores by itself every month.',
     ipMostRecentPeriod: 'Most recent period: {label} (computed {computed}).',
 
     epHeading: 'Employee Performance',
     epIntro:
       'New clients, premium written, commission calculated, renewal rate, and cross-sell rate, scored monthly per employee.',
     epLookUp: 'Look up an employee',
-    epEmployeeIdLabel: 'Employee ID',
+    epEmployeeIdLabel: 'Employee',
     epViewButton: 'View performance',
     epNoRecord: 'No record has been computed yet for this employee.',
     epComputeNow: 'Compute now',
@@ -825,7 +825,7 @@ export const DASHBOARDS = {
     epMostRecentPeriod: 'Most recent period: {period}.',
     epDashMeaning: 'A dash means no outcomes existed to rate that period, not a computed 0%.',
     epRefusalAct: 'view the employee performance dashboard',
-    epComputeNote: 'Uses the Employee ID above. Leave the period fields blank to score the UTC calendar month that just ended (what the monthly job itself does).',
+    epComputeNote: 'Scored for the employee chosen above. Leave the period blank to score the last month that ended in Jordan time, which the system scores by itself every month.',
 
     paHeading: 'Portfolio Analysis',
     paIntro:
@@ -882,7 +882,7 @@ export const DASHBOARDS = {
     pexLoading: 'Loading…',
     pexNoPolicies: 'No issued policies yet.',
     pexRefusalAct: 'export the strategic planning figures',
-    pexPeriodNote: 'Leave blank to score the UTC calendar month that just ended. Portfolio data is always the current book, regardless of period.',
+    pexPeriodNote: 'Leave blank to score the last month that ended in Jordan time. Portfolio data is always the current book, regardless of period.',
 
     // ---- Executive Dashboard — CONVERTED, not rewritten ----------------
     // This screen was already bilingual via inline ternaries; the Arabic

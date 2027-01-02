@@ -47,37 +47,19 @@ describe('module 11 item 4 — a blocked file leaves every list, or says why it 
   });
 
   it('the guard at the door finds the customer behind every record that leaves the lists', () => {
+    // The function as it was written whole last; a migration that adds to it is read after it.
     const sql = readFileSync(
       join(
         __dirname,
-        '../../../../packages/db/prisma/migrations/20270203130000_module_11_blocked_records/migration.sql',
+        '../../../../packages/db/prisma/migrations/20270223120000_closing_1_after_review/migration.sql',
       ),
       'utf8',
     );
-    const start = sql.indexOf('CREATE FUNCTION "blocked_customers_behind"');
-    const body = sql.slice(start, sql.indexOf('$$;', start));
+    const start = sql.indexOf('FUNCTION public.blocked_customers_behind');
+    const body = sql.slice(start, sql.indexOf('$function$;', start));
     expect(start).toBeGreaterThan(0);
-    // Module 17 adds to the function that stands, and checks that what it replaces is there once.
-    const added = readFileSync(
-      join(
-        __dirname,
-        '../../../../packages/db/prisma/migrations/20270208110000_module_17_notice_second_person_message/migration.sql',
-      ),
-      'utf8',
-    );
-    expect(added).toContain(`'"blocked_customers_behind"(text[])'`);
-    const statements = readFileSync(
-      join(
-        __dirname,
-        '../../../../packages/db/prisma/migrations/20270209100000_module_17_customer_statement/migration.sql',
-      ),
-      'utf8',
-    );
-    expect(statements).toContain(`'"blocked_customers_behind"(text[])'`);
     const reads = (model: string) =>
-      new RegExp(`FROM "${model}"[^\\n]*"id" = ANY \\(p_ids\\)`).test(
-        body + added + statements,
-      );
+      new RegExp(`FROM "${model}"[^\\n]*"id" = ANY \\(p_ids\\)`).test(body);
     expect(Object.keys(PATH_TO_CUSTOMER).filter((m) => !reads(m))).toEqual([]);
     expect(reads('CustomerReturn')).toBe(false);
   });

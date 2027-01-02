@@ -434,7 +434,48 @@ test.describe('registering a brokerage office', () => {
     await expect(page.getByTestId('administrator-grants')).toContainText(
       'computed from the permission catalogue',
     );
-    await expect(page.getByTestId('licensed-types')).toContainText('GENERAL');
+    await expect(page.getByTestId('licensed-types')).toContainText('General');
+    await expect(page.getByTestId('licensed-types')).not.toContainText('GENERAL');
+    // What comes next is a button on the page that says it is registered.
+    await page.getByTestId('invite-first-administrator').click();
+    await expect(page).toHaveURL(/\/provider-offices\?invite=/);
+  });
+
+  test('the last step lists what was entered before an office that cannot be deleted is registered', async ({
+    page,
+  }) => {
+    await page.goto('/provider-register-office');
+    await fillValidForm(page);
+    const submit = page.locator('form button[type="submit"]');
+    await reveal(page, submit);
+    await expect(submit).toHaveAttribute('data-variant', 'primary');
+    const review = page.getByTestId('wizard-review');
+    await expect(review).toContainText('Check what you entered before registering');
+    await expect(review).toContainText('New Brokerage Office');
+  });
+
+  test('🔴 «next» walks to the last step and sends nothing: the office is registered by its own button alone', async ({
+    page,
+  }) => {
+    let sent = 0;
+    await page.route(
+      'http://localhost:4000/provider/brokerage-offices',
+      (route) => {
+        sent += 1;
+        return route.fulfill({ status: 201, json: registeredBody() });
+      },
+    );
+    await page.goto('/provider-register-office');
+    await fillValidForm(page);
+    const wizard = page.locator('[data-wizard-at]').first();
+    await page.getByTestId('wizard-step-0').click();
+    for (let step = 1; step < 8; step += 1) {
+      await page.locator('[data-wizard-next]').click();
+      await expect(wizard).toHaveAttribute('data-wizard-at', String(step));
+    }
+    await expect(page.getByTestId('wizard-review')).toBeVisible();
+    await expect(page.locator('form button[type="submit"]')).toBeEnabled();
+    expect(sent).toBe(0);
   });
 
   test('with the licence paper chosen the form’s button says it saves with the paper, in sight on a phone', async ({
@@ -524,7 +565,7 @@ test.describe('registering a brokerage office', () => {
     );
     await fillValidForm(page);
     await revealSubmit(page, 'Register office');
-    await expect(page.getByTestId('capital-short')).toContainText('4000.000');
+    await expect(page.getByTestId('capital-short')).toContainText('4,000.000');
     await expect(page.getByTestId('capital-unrecorded')).toHaveCount(0);
   });
 

@@ -99,10 +99,11 @@ export async function listOpportunities(
  * window narrows matching rows rather than rows scanned.
  */
 export function listAllOpportunities(
-  params: { search?: string; page?: number } = {},
+  params: { search?: string; page?: number; ownerUserId?: string } = {},
 ): Promise<Paginated<OpportunityListRow>> {
   const qs = new URLSearchParams();
   if (params.search) qs.set('search', params.search);
+  if (params.ownerUserId) qs.set('ownerUserId', params.ownerUserId);
   // Sent only past the first page, so the common request keeps the URL it has always had and
   // the server's own default decides the size.
   if (params.page) qs.set('page', String(params.page));

@@ -487,6 +487,8 @@ export default function OpportunityDetailPage() {
                        */
                       quotations: `/opportunities/${opportunity.id}`,
                       comparison: `/opportunities/${opportunity.id}`,
+                      recommendation: `/opportunities/${opportunity.id}?pane=recommendation`,
+                      decision: `/opportunities/${opportunity.id}?pane=decision`,
                       /*
                        * 🔴 WALK FINDING M19's THREE — the chain's new tail.
                        *

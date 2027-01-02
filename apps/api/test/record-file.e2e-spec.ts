@@ -298,6 +298,9 @@ describe('a record file is scoped to its own office', () => {
       'rfq',
       'quotations',
       'comparison',
+      // The customer's own decision, between the comparison and the policy (the ledger of requests).
+      'recommendation',
+      'decision',
       /*
        * 🔴 WALK FINDING M19 ADDED THREE, AND THE SEVEN ABOVE DID NOT MOVE — which is what
        * this list is here to hold. The chain used to END at the comparison, so a customer who

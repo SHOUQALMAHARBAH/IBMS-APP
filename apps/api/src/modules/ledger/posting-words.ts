@@ -54,6 +54,8 @@ export const EVENT_WORD: Record<LedgerEventKind, string> = {
   PARTNER_SHARE_PAID_RETURNED: 'رجوع حصة دُفعت لوسيط شريك',
   PARTNER_SHARE_GIVEN_BACK: 'حصة أعادها وسيط شريك',
   PARTNER_SHARE_GIVEN_BACK_CANCELLED: 'إلغاء إعادة حصة من وسيط شريك',
+  EXCHANGE_DIFFERENCE: 'فرق سعر الصرف',
+  EXCHANGE_DIFFERENCE_CANCELLED: 'إلغاء فرق سعر الصرف',
 };
 
 export const PART_WORD: Record<string, string> = {
@@ -70,6 +72,8 @@ export const PART_WORD: Record<string, string> = {
   OF_INCOME: 'ما يُعدّ إيراداً عند قبضه',
   OF_TAX: 'ضريبة ما يُعدّ إيراداً عند قبضه',
   AMOUNT: 'المبلغ',
+  GAIN: 'ربح من سعر الصرف',
+  LOSS: 'خسارة من سعر الصرف',
   NET: 'العمولة قبل الضريبة',
   DIFFERENCE: 'الفرق عمّا حُسب',
   LOSS_BACK: 'نقص أُقفل ثم زال',

@@ -221,7 +221,12 @@ export class InsurerGateRepository {
         id: true,
         status: true,
         insurerId: true,
-        insurer: { select: { insuranceCompanyId: true } },
+        insurer: {
+          select: {
+            insuranceCompanyId: true,
+            insuranceCompany: { select: { status: true } },
+          },
+        },
         gateRequest: { select: { id: true } },
         rfq: {
           select: {

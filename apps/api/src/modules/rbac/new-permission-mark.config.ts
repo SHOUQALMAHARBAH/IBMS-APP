@@ -313,6 +313,8 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
        */
       screen: null,
       routes: [
+        'GET /provider/brokerage-offices/:officeId/affected',
+        'GET /provider/insurance-companies/:companyId/affected',
         'POST /provider/brokerage-offices/:officeId/deactivate',
         'POST /provider/brokerage-offices/:officeId/reactivate',
         'POST /provider/insurance-companies/:companyId/deactivate',
@@ -1070,6 +1072,7 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /trust-account/accounts',
         'POST /trust-account/accounts/:id/closing',
         'POST /trust-account/accounts/:id/statements',
+        'POST /trust-account/currency-exchanges',
         'POST /trust-account/other-movements',
         'POST /trust-account/statement-lines/:id/match',
         'POST /trust-account/statements/:id/matching',
@@ -1114,6 +1117,33 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /claim-money/:claimId/hand-over',
         'POST /claim-money/:claimId/receipt',
         'POST /papers',
+      ],
+    },
+    // CLOSING 1.
+    'needs-questionnaire.manage': {
+      screen: '/settings/needs-questionnaire',
+      routes: [
+        'GET /needs-questionnaires/:kind',
+        'GET /needs-questionnaires/versions/:id',
+        'POST /needs-questionnaires/:kind/versions',
+      ],
+    },
+    // CLOSING 1.
+    'carried-premium.pay.request': {
+      screen: '/unpaid-premiums',
+      routes: [
+        'GET /money-settings/payment-means',
+        'GET /unpaid-premiums',
+        'POST /unpaid-premiums/:instalmentId/insurer-payments',
+        'POST /unpaid-premiums/insurer-payments/:id/payment',
+      ],
+    },
+    // CLOSING 1.
+    'carried-premium.pay.approve': {
+      screen: '/unpaid-premiums',
+      routes: [
+        'GET /unpaid-premiums',
+        'POST /unpaid-premiums/insurer-payments/:id/decision',
       ],
     },
     // MODULE 13 part 2 — another broker's share of a commission.
@@ -1199,8 +1229,10 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       screen: '/ledger',
       routes: [
         'GET /ledger/accounts',
+        'GET /ledger/opening/template',
         'GET /ledger/requests',
         'POST /ledger/entries/:id/reversal',
+        'POST /ledger/opening',
         'POST /ledger/requests',
       ],
     },
@@ -1214,13 +1246,19 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /ledger/accounts',
         'GET /ledger/periods',
         'POST /ledger/periods/close',
+        'POST /ledger/periods/reopen',
         'POST /ledger/required-capital',
         'POST /ledger/years/:id/close',
       ],
     },
     'ledger.period.reopen': {
       screen: '/ledger/setup',
-      routes: ['GET /ledger/periods', 'POST /ledger/periods/reopen'],
+      routes: [
+        'GET /ledger/periods',
+        'GET /ledger/requests',
+        'POST /ledger/periods/reopen',
+        'POST /ledger/requests/:id/decision',
+      ],
     },
     'uncollected-debt.close.request': {
       screen: '/unpaid-premiums',

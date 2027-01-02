@@ -1,5 +1,10 @@
 'use client';
 
+import { useKeptOnReturn } from '../../../lib/navigation/kept-on-return';
+import {
+  useNewestAnswer,
+  useSearchAsTyped,
+} from '../../../lib/navigation/search-as-typed';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -211,25 +216,30 @@ function AllRfqs() {
   const { t, tPlural, language } = useLanguage();
   const [rfqs, setRfqs] = useState<RfqListRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [search, setSearch] = useKeptOnReturn('/rfqs', 'search', '');
+  const [searchTerm, setSearchTerm] = useKeptOnReturn('/rfqs', 'searchTerm', '');
+  useSearchAsTyped(search, searchTerm, setSearchTerm);
+  const ask = useNewestAnswer();
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(0);
 
   const load = useCallback(
     async (term: string, nextPage = 0) => {
+      const mine = ask();
       try {
         const result = await listAllRfqs({
           ...(term ? { search: term } : {}),
           ...(nextPage ? { page: nextPage } : {}),
         });
+        if (!mine()) return;
         setRfqs(result.items);
         setTotal(result.total);
         setPageSize(result.pageSize);
         setPage(result.page);
         setLoadError(null);
       } catch (err) {
+        if (!mine()) return;
         setRfqs(null);
         setLoadError(
           isPermissionRefused(err)
@@ -238,7 +248,7 @@ function AllRfqs() {
         );
       }
     },
-    [t],
+    [t, ask],
   );
 
   useEffect(() => {

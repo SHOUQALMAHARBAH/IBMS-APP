@@ -2,6 +2,7 @@
 // Mirrors lib/lead/lead-api.ts's conventions.
 
 import type { Paginated } from '../api/paginated';
+import type { RiskLevel } from '../module15/module15-api';
 import { apiGet, apiPost } from "../auth/api-client";
 import type { CombinedDutyActOnRecord } from '../../components/ui/CombinedDutyOnRecord';
 
@@ -52,6 +53,10 @@ export interface KycRecord {
 // legalName nor customerType is sensitive.
 export interface KycQueueRecord extends KycRecord {
   customer: { legalName: string; customerType: "INDIVIDUAL" | "CORPORATE" };
+  /** What the file lacks before it can be approved, as the refusal of an approval sends it. */
+  missingFields?: string;
+  /** Null for a file nobody rated yet, and for a reader who may not see it. */
+  risk?: { level: RiskLevel; determined: boolean } | null;
 }
 
 export interface ListKycRecordsFilter {

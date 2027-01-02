@@ -25,6 +25,7 @@ import {
   cfStackStyle,
 } from '../claim/claim-follow.styles';
 import { ChoiceField } from '../employee/staff-form';
+import { InsurerDifferences } from '../insurer/InsurerDifferences';
 import {
   MoneyFacts,
   MoneyLoadFailed,
@@ -164,6 +165,12 @@ function TheAccount({
           />
         ))}
       </div>
+      <InsurerDifferences
+        on="STATEMENT"
+        insurerId={insurerId}
+        series={data.series}
+        asOf={data.to}
+      />
       {data.books.map((book) => (
         <section
           key={book.book}

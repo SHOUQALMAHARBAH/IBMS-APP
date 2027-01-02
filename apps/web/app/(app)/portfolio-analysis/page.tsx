@@ -68,6 +68,9 @@ import { actionErrorText } from '../../../lib/i18n/action-error';
  *     api sending an English WORD as data. The fix is the api sending absence and the web wording
  *     it, not the web matching an English sentinel.
  */
+const LINE_SLOTS = [1, 2, 3, 4] as const;
+const SEGMENT_SLOTS = [3, 1, 4, 2] as const;
+
 type KeyKind = 'segment' | 'name';
 /** The page's own `t`, narrowed to what these helpers use. ⛔ `(key: string)` would
  *  accept a key that does not exist and render the key itself at a reader. */
@@ -163,12 +166,14 @@ function seriesFor(
    */
   keyKind: KeyKind,
   language: Language,
+  /** The plot's own colours, in its order: a legend that counts for itself names another slice. */
+  slots: readonly (1 | 2 | 3 | 4)[],
 ): { name: string; slot: 1 | 2 | 3 | 4 }[] {
   return rows
     .slice(0, 4)
     .map((row, i) => ({
       name: keyText(row, keyKind, language),
-      slot: ((i % 4) + 1) as 1 | 2 | 3 | 4,
+      slot: slots[i % slots.length] ?? 1,
     }));
 }
 
@@ -289,12 +294,12 @@ export default function PortfolioAnalysisPage() {
                 caption={t('paByLine')}
                 state={summary.byLine.length === 0 ? 'empty' : 'data'}
                 emptyText={t('paChartNoPolicies')}
-                series={seriesFor(summary.byLine, 'name', language)}
+                series={seriesFor(summary.byLine, 'name', language, LINE_SLOTS)}
                 table={breakdownTable(summary.byLine, 'name', t, language)}
               >
                 <DonutPlot
                   points={premiumPoints(summary.byLine, 'name', t, language)}
-                  slots={[1, 2, 3, 4]}
+                  slots={LINE_SLOTS}
                 />
               </ChartFrame>
               <ChartFrame
@@ -321,7 +326,12 @@ export default function PortfolioAnalysisPage() {
                   summary.byClientSegment.length === 0 ? 'empty' : 'data'
                 }
                 emptyText={t('paChartNoPolicies')}
-                series={seriesFor(summary.byClientSegment, 'segment', language)}
+                series={seriesFor(
+                  summary.byClientSegment,
+                  'segment',
+                  language,
+                  SEGMENT_SLOTS,
+                )}
                 table={breakdownTable(
                   summary.byClientSegment,
                   'segment',
@@ -336,7 +346,7 @@ export default function PortfolioAnalysisPage() {
                     t,
                     language,
                   )}
-                  slots={[3, 1, 4, 2]}
+                  slots={SEGMENT_SLOTS}
                 />
               </ChartFrame>
               <ChartFrame

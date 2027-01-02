@@ -15,8 +15,10 @@ import { OrgContextService } from '../common/org-context/org-context.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { MoneyTx } from './money-paper';
 
-/** How many movements one transaction posts. A first run over years of them is many short ones. */
-const AT_ONCE = 200;
+/** How many movements one transaction posts. Each pass reads them all once, so a first run over years is a few. */
+const AT_ONCE = 5000;
+/** And how many rows one statement writes. */
+const ROWS_AT_ONCE = 2000;
 
 export interface WaitingMovement {
   parts: LedgerPart[];
@@ -28,6 +30,20 @@ export interface Unposted {
   /** Movements the office said, with a reason, have no entry. */
   noEntry: number;
 }
+
+function putAside(to: Unposted, parts: LedgerPart[], standing: Standing) {
+  if (standing.state === 'WAITS') {
+    to.waiting.push({
+      parts,
+      reason: standing.reason,
+      missing: standing.missing,
+    });
+  } else if (standing.state === 'NO_ENTRY') to.noEntry += 1;
+}
+const inRows = <T>(rows: readonly T[]): T[][] =>
+  Array.from({ length: Math.ceil(rows.length / ROWS_AT_ONCE) }, (_, i) =>
+    rows.slice(i * ROWS_AT_ONCE, (i + 1) * ROWS_AT_ONCE),
+  );
 
 /**
  * MODULE 14 — THE ONE WRITER OF ENTRIES FOR WHAT THE SYSTEM RECORDED. A movement of modules 7, 8 and 9 keeps its
@@ -49,13 +65,25 @@ export class LedgerPostingRepository {
 
   /** Every movement that has no standing entry, with what each of them needs. */
   private async unposted(tx: MoneyTx) {
-    const parts = await tx.$queryRaw<LedgerPart[]>`
-      SELECT p.* FROM ledger_parts() p
-       WHERE p."occurredOn" <= today_in_jordan()
-         AND NOT EXISTS (SELECT 1 FROM "JournalEntry" e
+    // Five years of an office's work are read whole: compiling the query, and spilling it to disk, cost more than it.
+    await tx.$executeRaw`SELECT set_config('jit', 'off', true), set_config('work_mem', '64MB', true)`;
+    // First which, then what each of them needs: on most days there is next to nothing to read the amounts of.
+    const which = await tx.$queryRaw<{ kind: string; sourceId: string }[]>`
+      SELECT DISTINCT p."kind"::text AS "kind", p."sourceId" FROM ledger_parts() p
+       WHERE NOT EXISTS (SELECT 1 FROM "JournalEntry" e
                           WHERE e."eventKind" = p."kind" AND e."sourceId" = p."sourceId"
-                            AND NOT EXISTS (SELECT 1 FROM "JournalEntry" r WHERE r."reversesEntryId" = e."id"))
+                            AND NOT EXISTS (SELECT 1 FROM "JournalEntry" r WHERE r."reversesEntryId" = e."id"))`;
+    const without = new Set(which.map((w) => eventKey(w.kind, w.sourceId)));
+    const sources = [...new Set(which.map((w) => w.sourceId))];
+    const read =
+      sources.length === 0
+        ? []
+        : await tx.$queryRaw<LedgerPart[]>`
+      SELECT p.* FROM ledger_parts() p
+       WHERE p."sourceId" = ANY(${sources}::text[])
+         AND p."occurredOn" <= (SELECT today_in_jordan())
        ORDER BY p."occurredOn", p."recordedAt", p."followsSourceId" NULLS FIRST, p."sourceId", p."part"`;
+    const parts = read.filter((p) => without.has(eventKey(p.kind, p.sourceId)));
     const originals = [
       ...new Set(parts.flatMap((p) => p.followsSourceId ?? [])),
     ];
@@ -112,25 +140,32 @@ export class LedgerPostingRepository {
     );
   }
 
-  /** Posts what has its accounts. Answers how many entries were written. */
-  async catchUp(): Promise<number> {
-    let written = 0;
+  /**
+   * Posts what has its accounts. Answers how many entries were written and what is left without one: the last pass
+   * looked at every movement, so nobody reads them all a second time to ask.
+   */
+  async catchUp(): Promise<{ posted: number } & Unposted> {
+    let posted = 0;
     for (;;) {
-      const now = await this.prisma.client.$transaction(
+      const pass = await this.prisma.client.$transaction(
         async (tx) => {
           await this.lock(tx);
           return this.postNext(tx);
         },
-        { timeout: 60_000, maxWait: 60_000 },
+        { timeout: 120_000, maxWait: 60_000 },
       );
-      written += now;
       // Until a pass writes nothing: what answers a movement may be dated before it, and waits for it once.
-      if (now === 0) return written;
+      if (pass.left !== null) return { posted, ...pass.left };
+      posted += pass.written;
     }
   }
 
-  async postNext(tx: MoneyTx, atMost = AT_ONCE): Promise<number> {
+  async postNext(
+    tx: MoneyTx,
+    atMost = AT_ONCE,
+  ): Promise<{ written: number; left: Unposted | null }> {
     const { movements, live, rule } = await this.unposted(tx);
+    const left: Unposted = { waiting: [], noEntry: 0 };
     const ready: { parts: LedgerPart[]; standing: Standing; id: string }[] = [];
     for (const [key, parts] of movements) {
       if (ready.length === atMost) break;
@@ -138,7 +173,10 @@ export class LedgerPostingRepository {
         rule,
         live: (kind, sourceId) => live.get(eventKey(kind, sourceId)),
       });
-      if (standing.state !== 'READY') continue;
+      if (standing.state !== 'READY') {
+        putAside(left, parts, standing);
+        continue;
+      }
       ready.push({ parts, standing, id: randomUUID() });
       // Its opposite may stand further down the same list.
       live.set(
@@ -153,7 +191,7 @@ export class LedgerPostingRepository {
         ]),
       );
     }
-    if (ready.length === 0) return 0;
+    if (ready.length === 0) return { written: 0, left };
 
     const [{ firstOpenDay }] = await tx.$queryRaw<
       { firstOpenDay: Date | null }[]
@@ -166,79 +204,71 @@ export class LedgerPostingRepository {
     const rounds = new Map(
       before.map((b) => [eventKey(b.eventKind!, b.sourceId!), b._count._all]),
     );
-    await tx.journalEntry.createMany({
-      data: ready.map(({ id, parts: [p] }) => ({
-        id,
-        series: p.series,
-        // The year and the number are given by the database.
-        year: 0,
-        number: 0,
-        kind: 'EVENT' as const,
-        // A movement of a month that is closed counts on the first open day, and keeps its own day beside it.
-        entryDate:
-          firstOpenDay && p.occurredOn.getTime() < firstOpenDay.getTime()
-            ? firstOpenDay
-            : p.occurredOn,
-        occurredOn: p.occurredOn,
-        eventKind: p.kind,
-        sourceId: p.sourceId,
-        round: (rounds.get(eventKey(p.kind, p.sourceId)) ?? 0) + 1,
-        customerId: p.customerId,
-        insurerId: p.insurerId,
-        policyId: p.policyId,
-      })),
-    });
-    await tx.journalLine.createMany({
-      data: ready.flatMap(({ id, standing }) =>
-        standing.state !== 'READY'
-          ? []
-          : standing.lines.flatMap((l, i) => {
-              const money = {
-                entryId: id,
-                part: l.part,
-                currency: l.currency,
-                foreignAmount: l.foreignAmount,
-                exchangeRate: l.exchangeRate,
-              };
-              return [
-                {
-                  ...money,
-                  position: i * 2 + 1,
-                  accountId: l.debitAccountId,
-                  debit: l.amount,
-                },
-                {
-                  ...money,
-                  position: i * 2 + 2,
-                  accountId: l.creditAccountId,
-                  credit: l.amount,
-                },
-              ];
-            }),
-      ),
-    });
-    return ready.length;
+    const entries = ready.map(({ id, parts: [p] }) => ({
+      id,
+      series: p.series,
+      // The year and the number are given by the database.
+      year: 0,
+      number: 0,
+      kind: 'EVENT' as const,
+      // A movement of a month that is closed counts on the first open day, and keeps its own day beside it.
+      entryDate:
+        firstOpenDay && p.occurredOn.getTime() < firstOpenDay.getTime()
+          ? firstOpenDay
+          : p.occurredOn,
+      occurredOn: p.occurredOn,
+      eventKind: p.kind,
+      sourceId: p.sourceId,
+      round: (rounds.get(eventKey(p.kind, p.sourceId)) ?? 0) + 1,
+      customerId: p.customerId,
+      insurerId: p.insurerId,
+      policyId: p.policyId,
+    }));
+    for (const data of inRows(entries))
+      await tx.journalEntry.createMany({ data });
+    const lines = ready.flatMap(({ id, standing }) =>
+      standing.state !== 'READY'
+        ? []
+        : standing.lines.flatMap((l, i) => {
+            const money = {
+              entryId: id,
+              part: l.part,
+              currency: l.currency,
+              foreignAmount: l.foreignAmount,
+              exchangeRate: l.exchangeRate,
+            };
+            return [
+              {
+                ...money,
+                position: i * 2 + 1,
+                accountId: l.debitAccountId,
+                debit: l.amount,
+              },
+              {
+                ...money,
+                position: i * 2 + 2,
+                accountId: l.creditAccountId,
+                credit: l.amount,
+              },
+            ];
+          }),
+    );
+    for (const data of inRows(lines)) await tx.journalLine.createMany({ data });
+    return { written: ready.length, left: null };
   }
 
   /** 🔴 «بلا حساب» — what waits, and why. Nothing here is lost, and nothing is guessed. */
-  async waiting(tx: MoneyTx = this.prisma.client): Promise<Unposted> {
+  async waiting(tx: MoneyTx): Promise<Unposted> {
     const { movements, live, rule } = await this.unposted(tx);
-    const waiting: WaitingMovement[] = [];
-    let noEntry = 0;
+    const left: Unposted = { waiting: [], noEntry: 0 };
     for (const parts of movements.values()) {
       const standing = standingOf(parts, {
         rule,
         live: (kind, sourceId) => live.get(eventKey(kind, sourceId)),
       });
-      if (standing.state === 'WAITS') {
-        waiting.push({
-          parts,
-          reason: standing.reason,
-          missing: standing.missing,
-        });
-      } else if (standing.state === 'NO_ENTRY') noEntry += 1;
+      putAside(left, parts, standing);
     }
-    return { waiting, noEntry };
+    return left;
   }
 
   /** What answers a movement, and what answers that: its cancellation, its return, the corrections of either. */

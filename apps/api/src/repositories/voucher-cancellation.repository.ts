@@ -6,8 +6,12 @@ import type {
   Prisma,
   VoucherCancellation,
 } from '@ibms/db';
-import { compareMoney, isZeroMoney } from '../common/money.util';
-import { remittedOf, takenToOfficeOf } from '../modules/finance/insurer-share';
+import { compareMoney, isZeroMoney, subtractMoney } from '../common/money.util';
+import {
+  paidByOfficeOf,
+  remittedOf,
+  takenToOfficeOf,
+} from '../modules/finance/insurer-share';
 import { todayInJordan } from '../modules/regulatory-returns/regulatory-shared';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -16,6 +20,7 @@ import {
   writeMovement,
   type MoneyTx,
 } from './money-paper';
+import { heldForPaying } from './other-currency';
 import { refundStanding } from './refund-money.repository';
 import { undoPayment, type UndonePaper } from './returned-payment';
 import { heldInTrust, VOUCHER_INCLUDE } from './trust-account.repository';
@@ -53,6 +58,7 @@ const OPPOSITE: Partial<Record<MoneyMovementKind, MoneyMovementKind>> = {
   OTHER_PURPOSE_OUT: 'OTHER_PURPOSE_IN',
   PARTNER_SHARE_PAID: 'PARTNER_SHARE_PAID_RETURNED',
   PARTNER_SHARE_GIVEN_BACK: 'PARTNER_SHARE_GIVEN_BACK_CANCELLED',
+  EXCHANGE_DIFFERENCE: 'EXCHANGE_DIFFERENCE_CANCELLED',
 };
 
 /**
@@ -205,7 +211,7 @@ export class VoucherCancellationRepository {
 const PAPER_INCLUDE = {
   movements: true,
   receipts: { where: STANDING_RECEIPT },
-  remittances: { select: { instalmentId: true } },
+  remittances: { select: { instalmentId: true, receiptId: true } },
   cheques: { select: { id: true } },
   statementMatches: { select: { id: true } },
   claimMoneyIn: true,
@@ -258,6 +264,15 @@ async function whyNot(
   if (paper.cheques.length > 0) return 'went_by_a_cheque';
   if (paper.nonBank) return 'used_his_balance';
 
+  for (const went of paper.remittances) {
+    if (went.receiptId !== null) continue;
+    // The office paid this premium itself, and the customer's money for it went to the office since.
+    const n = await tx.invoiceInstalment.findUniqueOrThrow({
+      where: { id: went.instalmentId },
+      select: { moneyMovements: { where: TAKEN_TO_OFFICE } },
+    });
+    if (!isZeroMoney(takenToOfficeOf(n))) return 'followed_by_a_transfer';
+  }
   for (const receipt of paper.receipts) {
     const why = await whyNotTheReceipt(
       tx,
@@ -265,6 +280,21 @@ async function whyNot(
       paper.createdAt,
     );
     if (why) return why;
+  }
+  // The dollars he paid were exchanged or sent on since: taken back now, they would be another customer's.
+  if (
+    paper.book === 'RECEIPT' &&
+    paper.purpose !== 'CURRENCY_EXCHANGE' &&
+    paper.trustAccountId !== null &&
+    paper.currencyAmount !== null
+  ) {
+    const held = await heldForPaying(tx, {
+      trustAccountId: paper.trustAccountId,
+      currency: paper.currency,
+    });
+    if (!held || compareMoney(held.amount, paper.currencyAmount) < 0) {
+      return 'money_went_on';
+    }
   }
   if (paper.claimMoneyIn.some((part) => part.handedOverOn !== null)) {
     return 'money_went_on';
@@ -314,10 +344,19 @@ async function whyNotTheReceipt(
       moneyMovements: { where: TAKEN_TO_OFFICE },
       exceptions: { where: { status: { not: 'resolved' } } },
       invoice: { select: { status: true } },
-      carriedByOffice: { select: { recordedAt: true } },
+      carriedByOffice: {
+        select: {
+          recordedAt: true,
+          way: true,
+          amount: true,
+          paidToInsurer: true,
+        },
+      },
     },
   });
-  if (!isZeroMoney(remittedOf(n).total) || !isZeroMoney(takenToOfficeOf(n))) {
+  // What the office paid the insurer out of its own money never was this customer's: nothing of his went on.
+  const wentOn = subtractMoney(remittedOf(n).total, paidByOfficeOf(n));
+  if (!isZeroMoney(wentOn) || !isZeroMoney(takenToOfficeOf(n))) {
     return 'followed_by_a_transfer';
   }
   // The commission it earned stands on a settlement: that one is withdrawn first, where it still may be.

@@ -79,15 +79,17 @@ export const CHART_PROBLEMS = [
   'UNDER_ITSELF',
 ] as const;
 export type ChartProblem = (typeof CHART_PROBLEMS)[number];
+/** A line of an Excel file the office sent, with everything that is wrong with it. */
+export interface RefusedLine<Problem extends string> {
+  line: number;
+  code: string;
+  name: string;
+  reasons: Problem[];
+}
 export interface ChartImportResult {
   added: number;
   read: number;
-  refused: {
-    line: number;
-    code: string;
-    name: string;
-    reasons: ChartProblem[];
-  }[];
+  refused: RefusedLine<ChartProblem>[];
 }
 
 export function listAccounts(): Promise<{ items: Account[] }> {
@@ -219,6 +221,8 @@ export interface Entry extends EntryNumber, Parties {
   occurredOn: string;
   description: string | null;
   reversalReason: string | null;
+  /** The balances the office began with. */
+  opening: boolean;
   yearEndsOn: string | null;
   reverses: EntryNumber | null;
   reversedBy: EntryNumber | null;
@@ -245,13 +249,22 @@ export function getEntry(id: string): Promise<Entry> {
   return apiGet(`/ledger/entries/${at(id)}`);
 }
 
+export interface SidedLine {
+  account: AccountRef;
+  debit: string;
+  credit: string;
+}
 export interface JournalRequest {
   id: string;
-  kind: 'MANUAL' | 'REVERSAL';
-  series: NumberSeries;
+  kind: 'MANUAL' | 'REVERSAL' | 'OPENING' | 'REOPEN';
+  /** Null where it is shared between the two types, and where a month is reopened. */
+  series: NumberSeries | null;
+  lifePercent: string | null;
+  /** The two entries a shared expense becomes. Empty for any other. */
+  shares: { series: NumberSeries; total: string; lines: SidedLine[] }[];
   entryDate: string;
   description: string;
-  lines: { account: AccountRef; debit: string; credit: string }[];
+  lines: SidedLine[];
   total: string;
   reversesEntry: Entry | null;
   entries: EntryNumber[];
@@ -275,12 +288,43 @@ export function listJournalRequests(q: {
   return apiGet(`/ledger/requests${query(q)}`);
 }
 export function askEntry(input: {
-  series: NumberSeries;
+  series?: NumberSeries;
+  /** In place of the type: how much of a shared expense is life insurance's. */
+  lifePercent?: string;
   entryDate: string;
   description: string;
   lines: { accountId: string; debit?: string; credit?: string }[];
 }): Promise<JournalRequest> {
   return apiPost(`/ledger/requests`, input);
+}
+export const OPENING_PROBLEMS = [
+  'CODE_MISSING',
+  'CODE_UNKNOWN',
+  'CODE_TWICE_IN_THE_FILE',
+  'ACCOUNT_RETIRED',
+  'ACCOUNT_GATHERS',
+  'BOTH_SIDES',
+  'AMOUNT_WRONG',
+] as const;
+export type OpeningProblem = (typeof OPENING_PROBLEMS)[number];
+export interface OpeningAnswer {
+  read: number;
+  refused: RefusedLine<OpeningProblem>[];
+  /** Null where a line was refused: then nothing was taken. */
+  request: JournalRequest | null;
+}
+export function downloadOpeningTemplate(): Promise<Blob> {
+  return apiFetchBlob(`/ledger/opening/template`);
+}
+export function askOpening(input: {
+  series: NumberSeries;
+  entryDate: string;
+  description: string;
+  file: File;
+}): Promise<OpeningAnswer> {
+  const form = new FormData();
+  for (const [name, value] of Object.entries(input)) form.append(name, value);
+  return apiPostFormData(`/ledger/opening`, form);
 }
 export function askReversal(
   entryId: string,
@@ -329,7 +373,17 @@ export interface PeriodsView {
     reason: string | null;
     actedAt: string;
     actedByName: string | null;
+    /** Who asked for it, where a second person agreed. */
+    askedByName: string | null;
   }[];
+  /** A reopening that waits for its second person. */
+  reopening: {
+    id: string;
+    month: string;
+    reason: string;
+    askedAt: string;
+    askedByName: string | null;
+  } | null;
 }
 export function getPeriods(): Promise<PeriodsView> {
   return apiGet(`/ledger/periods`);
@@ -441,6 +495,8 @@ export interface AccountLine extends Parties {
   eventKind: string | null;
   part: string | null;
   description: string | null;
+  /** The balances the office began with. */
+  opening: boolean;
   entryDate: string;
   occurredOn: string;
   account: AccountRef;

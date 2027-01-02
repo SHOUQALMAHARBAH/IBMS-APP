@@ -26,6 +26,8 @@ export interface Prospect {
    * name per row is one query a row.
    */
   salesOwnerName?: string | null;
+  /** The customer this file became; null while it has not. The single read alone carries it. */
+  customerId?: string | null;
   status: ProspectStatus;
   createdAt: string;
   updatedAt: string;

@@ -50,6 +50,11 @@ export const cfQuietStyle: CSSProperties = {
   color: 'var(--ink-secondary)',
   overflowWrap: 'anywhere',
 };
+
+export const claimMoneyQuietStyle: CSSProperties = {
+  ...cfQuietStyle,
+  display: 'block',
+};
 /** A decision that a later one corrected: it stays on the record, struck. */
 export const cfStruckStyle: CSSProperties = {
   ...cfTightStackStyle,

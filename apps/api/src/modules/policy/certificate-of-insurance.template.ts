@@ -3,6 +3,7 @@ import {
   escapeHtml,
   formatDocumentDate,
   formatDocumentMoney,
+  notRecorded,
   preferLanguage,
   type DocumentLanguage,
 } from '../document-generation/document-html.util';
@@ -161,7 +162,7 @@ function sumInsuredSummary(
   lang: 'en' | 'ar',
   currency: string,
 ): string {
-  if (entries.length === 0) return '—';
+  if (entries.length === 0) return notRecorded(lang);
   return entries
     .map((e) => {
       const label = SUM_INSURED_KEY_LABEL[e.key];
@@ -183,7 +184,9 @@ function renderSection(
   const title = lang === 'ar' ? 'شهادة تأمين' : 'Certificate of Insurance';
 
   const periodRange = `${
-    data.inceptionDate ? formatDocumentDate(data.inceptionDate, lang) : '—'
+    data.inceptionDate
+      ? formatDocumentDate(data.inceptionDate, lang)
+      : notRecorded(lang)
   } – ${data.expiryDate ? formatDocumentDate(data.expiryDate, lang) : lang === 'ar' ? 'مستمر' : 'ongoing'}`;
 
   const insurer = preferLanguage(data.insurerName, data.insurerNameAr, lang);
@@ -193,7 +196,7 @@ function renderSection(
     lang === 'ar'
       ? [
           ['المؤمَّن له', escapeHtml(data.customerLegalName)],
-          ['رقم الوثيقة', escapeHtml(data.policyNumber ?? '—')],
+          ['رقم الوثيقة', escapeHtml(data.policyNumber ?? notRecorded(lang))],
           ['شركة التأمين', escapeHtml(insurer)],
           // 🔴 «خط التأمين» -> «فرع التأمين». Decision 150 ruling 5 settled the word for the
           // nineteen DICTIONARY strings; this label is not one of them — it is hard-coded in
@@ -210,7 +213,7 @@ function renderSection(
         ]
       : [
           ['Insured', escapeHtml(data.customerLegalName)],
-          ['Policy Number', escapeHtml(data.policyNumber ?? '—')],
+          ['Policy Number', escapeHtml(data.policyNumber ?? notRecorded(lang))],
           ['Insurer', escapeHtml(insurer)],
           ['Insurance Line', escapeHtml(line)],
           ['Period of Insurance', periodRange],

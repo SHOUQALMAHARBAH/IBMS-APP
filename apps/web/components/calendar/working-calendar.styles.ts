@@ -22,6 +22,8 @@ import type { CSSProperties } from 'react';
  */
 export const calendarStackStyle: CSSProperties = {
   display: 'grid',
+  // Without it a phone gives the column the table's width, and the sentences above it are cut.
+  gridTemplateColumns: 'minmax(0, 1fr)',
   gap: 'var(--space-5)',
 };
 

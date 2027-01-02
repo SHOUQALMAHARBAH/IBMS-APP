@@ -52,3 +52,17 @@ export function hasAnyPermission(
   const granted = codesOf(user);
   return codes.some((code) => granted.includes(code));
 }
+
+/**
+ * What another screen owns, asked from a screen that only points at it. «Give the whole screen» hands out
+ * every code a screen names, so naming these there would have made the list of opportunities give away the
+ * whole office's customers, and the page of a prospect the registering of customers.
+ */
+export const reachesElsewhere = {
+  everyonesCustomerFiles: (user: Pick<MeResponse, 'permissions'> | null) =>
+    hasPermission(user, 'customer-file.all-owners.read'),
+  registeringACustomer: (user: Pick<MeResponse, 'permissions'> | null) =>
+    hasPermission(user, 'customer.create'),
+  aCustomersFile: (user: Pick<MeResponse, 'permissions'> | null) =>
+    hasPermission(user, 'customer.read'),
+};

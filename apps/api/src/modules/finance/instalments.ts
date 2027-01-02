@@ -1,3 +1,4 @@
+import type { OtherCurrency } from '../../repositories/other-currency';
 import { UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import {
@@ -276,4 +277,18 @@ export function movedMoney(input: {
     rateDate: input.rateDate,
     rateSource: input.rateSource.trim(),
   };
+}
+
+/** The same, as a numbered paper keeps it: null where it moved in dinars. */
+export function otherCurrencyOf(moved: MovedMoney): OtherCurrency | null {
+  const { exchangeRate, rateDate, rateSource } = moved;
+  return exchangeRate && rateDate && rateSource
+    ? {
+        currency: moved.currency,
+        currencyAmount: moved.amount,
+        exchangeRate,
+        rateDate,
+        rateSource,
+      }
+    : null;
 }

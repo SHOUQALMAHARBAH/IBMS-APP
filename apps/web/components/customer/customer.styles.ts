@@ -251,3 +251,10 @@ export const identityPaneStyle: CSSProperties = {
   gridTemplateColumns: 'minmax(0, 1fr)',
   gap: 'var(--space-4)',
 };
+
+/** What a file still lacks, under its risk level in the queue. */
+export const kycMissingStyle: CSSProperties = {
+  margin: '0.3rem 0 0',
+  color: 'var(--ink-secondary)',
+  fontSize: 'var(--text-sm)',
+};

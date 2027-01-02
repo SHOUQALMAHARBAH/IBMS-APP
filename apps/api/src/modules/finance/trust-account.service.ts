@@ -9,6 +9,7 @@ import { refusal } from '../../common/domain-refusal-codes';
 import {
   compareMoney,
   formatMoney,
+  MONEY_CURRENCY,
   quantizeMoney,
   subtractMoney,
   sumMoney,
@@ -26,11 +27,20 @@ import {
   type NewStatementLine,
   type VoucherRow,
 } from '../../repositories/trust-account.repository';
+import { inDinars } from '../../repositories/other-currency';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { PaperService } from '../paper/paper.service';
 import { EncryptionService } from '../security/encryption.service';
-import { matchStatement, nearest, type NumberedPaper } from './bank-matching';
+import { positive } from './money-amount';
+import { otherCurrencyView } from './other-currency.service';
+import {
+  isOfAmount,
+  signedAmount,
+  matchStatement,
+  nearest,
+  type NumberedPaper,
+} from './bank-matching';
 import type {
   CloseDifferenceDto,
   CloseTrustAccountDto,
@@ -38,6 +48,7 @@ import type {
   LedgerQueryDto,
   MatchLineDto,
   OpenTrustAccountDto,
+  CurrencyExchangeDto,
   OtherMovementDto,
   PartyLedgerQueryDto,
   TypedStatementLine,
@@ -82,13 +93,18 @@ export class TrustAccountService {
 
   /** The first screen: the accounts, the balance, and whose money it is. */
   async overview() {
-    const [accounts, totals] = await Promise.all([
+    const [accounts, totals, currencies] = await Promise.all([
       this.repo.accounts(),
       this.repo.totals(),
+      this.repo.currencies(),
     ]);
     const of = (holder: string) =>
       totals.holders.find((h) => h.holder === holder);
     const inside = sumMoney(totals.holders.map((h) => h.balance));
+    const inDinarsNow = subtractMoney(
+      totals.trustBalance,
+      sumMoney(currencies.map((c) => c.dinars)),
+    );
     return {
       accounts: accounts.map((a) => ({
         id: a.id,
@@ -101,6 +117,22 @@ export class TrustAccountService {
         statementCount: a._count.statements,
       })),
       trustBalance: formatMoney(totals.trustBalance),
+      /** Each currency apart, and the dinars it was received for. Empty while the account holds dinars alone. */
+      currencies:
+        currencies.length === 0
+          ? []
+          : [
+              {
+                currency: MONEY_CURRENCY,
+                amount: formatMoney(inDinarsNow),
+                dinars: formatMoney(inDinarsNow),
+              },
+              ...currencies.map((c) => ({
+                currency: c.currency,
+                amount: formatMoney(c.amount),
+                dinars: formatMoney(c.dinars),
+              })),
+            ],
       holders: (['CUSTOMER', 'INSURER', 'OFFICE'] as const).map((holder) => ({
         holder,
         balance: formatMoney(of(holder)?.balance ?? '0'),
@@ -109,6 +141,67 @@ export class TrustAccountService {
       })),
       /** The accounts inside come to the trust balance. Worked out both ways, never assumed. */
       agrees: compareMoney(inside, totals.trustBalance) === 0,
+    };
+  }
+
+  /**
+   * Owner decision 252/3 — the bank turned some of a currency the trust account held into dinars. What it gave above or
+   * below the dinars that currency was received for is a difference of exchange, on a movement of its own.
+   */
+  async exchange(dto: CurrencyExchangeDto, actor: AuthenticatedUser) {
+    const written = await this.repo.exchange({
+      series: dto.series,
+      currency: dto.currency,
+      currencyAmount: positive(dto.currencyAmount),
+      dinars: positive(dto.dinars),
+      occurredOn: moneyDay(dto.occurredOn),
+      reference: dto.reference,
+      recordedByUserId: actor.id,
+    });
+    if (written.outcome === 'no_account') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'TRUST_ACCOUNT_NOT_RECORDED',
+          'No open trust account serves this type of insurance. Record it first.',
+        ),
+      );
+    }
+    if (written.outcome === 'more_than_held') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CURRENCY_HELD_IS_LESS',
+          `The trust account holds ${formatMoney(written.held)} ${dto.currency}.`,
+          { الموجود: formatMoney(written.held) },
+        ),
+      );
+    }
+    if (written.outcome === 'looks_repeated') {
+      throw new ConflictException(
+        refusal(
+          'CURRENCY_EXCHANGE_RECORDED',
+          'An exchange with this reference is recorded already.',
+        ),
+      );
+    }
+    const { voucher, difference } = written;
+    await this.audit.record({
+      userId: actor.id,
+      action: 'CREATE',
+      entityType: 'Voucher',
+      entityId: voucher.id,
+      afterValue: {
+        purpose: voucher.purpose,
+        currency: voucher.currency,
+        currencyAmount: formatMoney(voucher.currencyAmount!),
+        totalAmount: formatMoney(voucher.totalAmount),
+        exchangeDifference: difference && formatMoney(difference),
+      },
+    });
+    return {
+      voucherId: voucher.id,
+      voucherNumber: voucherNumberText(voucher),
+      /** Above zero, gained; below it, lost; null where the bank gave exactly what it was received for. */
+      exchangeDifference: difference && formatMoney(difference),
     };
   }
 
@@ -674,11 +767,10 @@ export class TrustAccountService {
         ),
       );
     }
-    const ours = sumMoney(
-      papers.map((p) =>
-        p.book === 'RECEIPT' ? p.totalAmount : p.totalAmount.neg(),
-      ),
-    );
+    const ours =
+      papers.length === 1 && isOfAmount(papers[0], line.amount)
+        ? line.amount
+        : sumMoney(papers.map(signedAmount));
     // Gross to gross, to the fils. Another amount is a difference and stays one.
     if (compareMoney(ours, line.amount) !== 0) {
       throw new UnprocessableEntityException(
@@ -895,13 +987,20 @@ function bankPapers(until: Date) {
   return (voucher: VoucherRow): BankPaper[] => {
     const seen = (isReturn: boolean) =>
       voucher.statementMatches.some((m) => m.isReturn === isReturn);
-    const { id, book, totalAmount, reference, insurerId } = voucher;
+    const { id, book, reference, insurerId, currencyAmount, exchangeRate } =
+      voucher;
+    // The bank shows what moved: its worth in dinars that day, or the amount itself in an account of that currency.
+    const totalAmount =
+      currencyAmount && exchangeRate && voucher.purpose !== 'CURRENCY_EXCHANGE'
+        ? inDinars({ currencyAmount, exchangeRate })
+        : voucher.totalAmount;
     const itself = {
       voucher,
       id,
       voucherId: id,
       book,
       totalAmount,
+      currencyAmount,
       reference,
       insurerId,
     };
@@ -935,7 +1034,9 @@ export function voucherView(v: VoucherRow, isReturn = false) {
     number: voucherNumberText(v),
     purpose: v.purpose,
     occurredOn: isoDay(v.occurredOn),
+    /** What it settled, in dinars; and what really moved, where that was another currency. */
     totalAmount: formatMoney(v.totalAmount),
+    otherCurrency: otherCurrencyView(v),
     means: v.means,
     reference: v.reference,
     meansParty: v.meansParty,

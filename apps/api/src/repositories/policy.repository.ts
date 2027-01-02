@@ -8,6 +8,7 @@ import type {
   PolicyStatus,
   Prisma,
 } from '@ibms/db';
+import { endedPolicy, policyStillInForce } from '../common/policy-ended';
 import { PrismaService } from '../prisma/prisma.service';
 import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
 import { filePaper } from '../modules/paper/file-paper';
@@ -16,7 +17,10 @@ import {
   writePolicyContract,
   type PolicyContractInput,
 } from './policy-contract.repository';
-import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
+import {
+  INSURANCE_LINE_NAME_INCLUDE,
+  type InsuranceLineNameSources,
+} from './insurance-line-names';
 
 /**
  * The two ways a policy can still matter to an insurer — SEPARATE named sets, because
@@ -148,7 +152,12 @@ export function buildPolicyListWhere(
   if (filter.customerId) {
     where.customerId = filter.customerId;
   }
-  if (filter.status) {
+  // A policy whose last day passed is listed as ended and not as in force.
+  if (filter.status === 'ACTIVE') {
+    where.AND = [policyStillInForce()];
+  } else if (filter.status === 'EXPIRED') {
+    where.AND = [endedPolicy()];
+  } else if (filter.status) {
     where.status = filter.status;
   }
   if (filter.gap === 'NO_PLACER') {
@@ -371,7 +380,7 @@ export class PolicyRepository {
     take: number,
     ownerUserId: string | undefined,
   ): Promise<
-    {
+    ({
       id: string;
       policyNumber: string | null;
       insuranceLine: string;
@@ -379,7 +388,7 @@ export class PolicyRepository {
       /** Decision 209, Q9 — the cover's last day. `null` for a policy that carries none. */
       expiryDate: Date | null;
       customer: { legalName: string };
-    }[]
+    } & InsuranceLineNameSources)[]
   > {
     const contains = { contains: term, mode: 'insensitive' } as const;
     return this.prisma.client.policy.findMany({
@@ -397,6 +406,7 @@ export class PolicyRepository {
            have lapsed without a reader opening each one. */
         expiryDate: true,
         customer: { select: { legalName: true } },
+        ...INSURANCE_LINE_NAME_INCLUDE,
       },
       // A TOTAL order, and `policyNumber` is nullable so it cannot carry one alone.
       orderBy: [{ policyNumber: 'asc' }, { id: 'asc' }],
@@ -493,6 +503,23 @@ export class PolicyRepository {
       await writePolicyContract(tx, policyId, contract);
       return { schedule: createdSchedule, documents: createdDocuments };
     });
+  }
+
+  /**
+   * The cover of a policy the check refused, as the insurer put it right. Only while it stands at that
+   * answer, so a check made meanwhile is not about other terms than it read.
+   */
+  async correctIssuedCover(
+    tx: TenantTransactionClient,
+    policyId: string,
+    schedule: Omit<PolicyScheduleInput, 'effectiveFrom'>,
+    documents: PolicyDocumentInput[],
+  ): Promise<Document[]> {
+    await tx.policySchedule.updateMany({
+      where: { policyId, effectiveTo: null },
+      data: schedule,
+    });
+    return filePolicyPapers(tx, policyId, documents);
   }
 
   /** MODULE 19 — returned to the company, and its corrected version not received yet. */

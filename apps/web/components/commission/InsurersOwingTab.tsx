@@ -63,6 +63,25 @@ export function StatementFigures({ totals }: { totals: StatementTotals }) {
           ),
           key: 'late',
         },
+        ...(nothing(totals.partnerShare)
+          ? []
+          : [
+              {
+                term: t('c1ShWhole'),
+                value: money(totals.net),
+                key: 'whole',
+              },
+              {
+                term: t('c1ShPartner'),
+                value: money(totals.partnerShare),
+                key: 'partner',
+              },
+              {
+                term: t('c1ShOffice'),
+                value: <strong>{money(totals.officeNet)}</strong>,
+                key: 'office',
+              },
+            ]),
         nothing(totals.closed)
           ? null
           : {

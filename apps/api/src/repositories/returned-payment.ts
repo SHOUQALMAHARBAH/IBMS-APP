@@ -1,6 +1,6 @@
 import type { MoneyMovement, Prisma } from '@ibms/db';
 import { compareMoney } from '../common/money.util';
-import { writeMovement, type MoneyTx } from './money-paper';
+import { STANDING_RECEIPT, writeMovement, type MoneyTx } from './money-paper';
 import { refundStanding } from './refund-money.repository';
 
 /** What was taken back: a payment whose cheque the bank returned, or a paper that was cancelled. */
@@ -19,6 +19,9 @@ const RETURNED_INCLUDE = {
           id: true,
           invoiceId: true,
           invoice: { select: { customerId: true, policyId: true } },
+          collectedAt: true,
+          remittedAt: true,
+          _count: { select: { receipts: { where: STANDING_RECEIPT } } },
         },
       },
     },
@@ -38,6 +41,38 @@ const RETURNED_INCLUDE = {
  * Runs inside the transaction that marks the cheque or the paper.
  */
 export async function undoPayment(
+  tx: MoneyTx,
+  input: { voucherId: string; on: Date; byUserId: string },
+): Promise<UndonePaper> {
+  const undone = await undoWhatItPaid(tx, input);
+  const exchange = await undoExchangeDifference(tx, input);
+  if (exchange) undone.movements.push(exchange);
+  return undone;
+}
+
+/** Owner decision 252/3 — what the payment had gained or lost on its rate goes back with it. */
+async function undoExchangeDifference(
+  tx: MoneyTx,
+  input: { voucherId: string; on: Date; byUserId: string },
+): Promise<MoneyMovement | null> {
+  const paper = await tx.voucher.findUniqueOrThrow({
+    where: { id: input.voucherId },
+    include: { movements: { where: { kind: 'EXCHANGE_DIFFERENCE' } } },
+  });
+  const went = paper.movements[0];
+  return went
+    ? writeMovement(tx, {
+        kind: 'EXCHANGE_DIFFERENCE_CANCELLED',
+        amount: went.amount,
+        voucher: paper,
+        opposes: went,
+        occurredAt: input.on,
+        recordedByUserId: input.byUserId,
+      })
+    : null;
+}
+
+async function undoWhatItPaid(
   tx: MoneyTx,
   input: { voucherId: string; on: Date; byUserId: string },
 ): Promise<UndonePaper> {
@@ -95,7 +130,20 @@ export async function undoPayment(
             remittedPremium: { decrement: went.premiumPart },
             remittedTax: { decrement: went.taxPart },
             remittedFees: { decrement: went.feesPart },
-            remittedAt: null,
+            // All of it paid to the insurer by the customer himself: the insurer has it, whatever came back.
+            remittedAt:
+              went.instalment.collectedAt !== null &&
+              went.instalment._count.receipts === 0
+                ? went.instalment.remittedAt
+                : null,
+            // No receipt stands behind what the office paid out of its own money (owner decision 252/8).
+            ...(went.receiptId === null
+              ? {
+                  carriedByOffice: {
+                    update: { paidToInsurer: { decrement: went.amount } },
+                  },
+                }
+              : {}),
           },
         });
       }

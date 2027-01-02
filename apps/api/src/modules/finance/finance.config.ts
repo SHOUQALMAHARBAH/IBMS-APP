@@ -22,6 +22,8 @@ import {
   owedToOffice,
   paidDirectOf,
   takenToOfficeOf,
+  goesAsItCame,
+  paidByOfficeOf,
   throughTheOffice,
   withTheInsurerAlready,
   remittedOf,
@@ -67,6 +69,11 @@ export const NEW_BUSINESS_PREMIUM_INVOICE_TYPE = 'new_business_premium';
 /** The invoice of an endorsement that raised the premium (owner decision 250). One living per endorsement:
  * the partial UNIQUE index `Invoice_one_per_endorsement` is scoped to it. */
 export const ENDORSEMENT_INVOICE_TYPE = 'endorsement_adjustment';
+/**
+ * An older invoice of an endorsement that nothing ties to one endorsement (owner decision 252). Two migrations write
+ * it, on a database that had such invoices before an invoice named its endorsement; no route ever does.
+ */
+export const UNNAMED_ENDORSEMENT_INVOICE_TYPE = 'endorsement_unnamed';
 
 /** Upper sanity bound on how far ahead a `dueDate` may be set — a year. A
  * due date past this (or in the past) is a data-entry error, not a payment
@@ -602,6 +609,8 @@ export interface InvoiceInstalmentView {
     way: string;
     occurredOn: string;
     amount: string;
+    /** What the office paid the insurer of it out of its own money (owner decision 252/8). */
+    paidToInsurer: string;
     /** Of the money the customer paid afterwards: what went to the office's own money, and what may still. */
     takenToOffice: string;
     owedToOffice: string;
@@ -777,6 +786,7 @@ export interface InvoiceInstalmentRow {
     way: string;
     occurredOn: Date;
     amount: Prisma.Decimal;
+    paidToInsurer: Prisma.Decimal;
   } | null;
   /** What of it went to the office's own money (module 14). */
   moneyMovements?: (MoneyMovementRow & { kind: string })[];
@@ -1304,6 +1314,7 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
                 .toISOString()
                 .slice(0, 10),
               amount: formatMoney(n.carriedByOffice.amount),
+              paidToInsurer: formatMoney(n.carriedByOffice.paidToInsurer),
               takenToOffice: formatMoney(takenToOfficeOf(n)),
               owedToOffice: formatMoney(
                 owedToOffice(n, {
@@ -1313,9 +1324,11 @@ export function deriveInvoiceView(row: InvoiceRow): InvoiceView {
                     throughTheOffice(n, {
                       received: paid,
                       direct: withTheInsurerAlready(n),
-                      closedShort:
-                        n.closedUncollectedAt !== null &&
-                        n.collectedAt === null,
+                      fromOffice: paidByOfficeOf(n),
+                      asItCame: goesAsItCame({
+                        ...n,
+                        closedUncollectedAt: n.closedUncollectedAt ?? null,
+                      }),
                     }),
                   ).total,
                 }),
@@ -1795,6 +1808,8 @@ export const INSURER_PAYABLES_ROW_LIMIT = 5000;
  * Matches `InvoiceRepository.loadInsurerObligations`'s row. */
 export interface InsurerObligationRow {
   invoiceId: string;
+  instalmentId: string;
+  series: InvoiceSeries;
   insurerId: string;
   insurerName: string;
   /** The insurer's Arabic name, or null — contents §أ row ١١. From `resolveInsurerNamePair`, so
@@ -2054,6 +2069,8 @@ export interface CommissionRollupEntryRow {
    * else null. */
   reversedAmount: Prisma.Decimal | string | null;
   status: string;
+  /** Owner decision 252/15 — the partner's share of it where it is shared, before tax. */
+  partnerShare?: Prisma.Decimal | string;
 }
 
 export interface CommissionRollupFigures {
@@ -2080,6 +2097,9 @@ export interface CommissionRollupFigures {
    * case); use `netEarned` for "recognised income". */
   outstanding: string;
   entryCount: number;
+  /** Owner decision 252/15 — of `netEarned`: the partners' share, and the office's own. */
+  partnerShare: string;
+  officeNet: string;
 }
 
 export interface CommissionRollupInsurerRow extends CommissionRollupFigures {
@@ -2108,21 +2128,26 @@ interface CommissionRollupAcc {
   /** per-entry `max(0, amount − (paidAmount ?? 0) − (reversedAmount ?? 0))`. */
   outstanding: Prisma.Decimal[];
   entryCount: number;
+  partnerShare: Prisma.Decimal[];
 }
 
 function rollupFigures(acc: CommissionRollupAcc): CommissionRollupFigures {
   const earned = sumMoney(acc.earned);
   const vat = sumMoney(acc.vat);
   const reversed = sumMoney(acc.reversed);
+  const partnerShare = sumMoney(acc.partnerShare);
+  const netEarned = subtractMoney(earned, reversed);
   return {
     earned: formatMoney(earned),
     vat: formatMoney(vat),
     gross: formatMoney(addMoney(earned, vat)),
-    netEarned: formatMoney(subtractMoney(earned, reversed)),
+    netEarned: formatMoney(netEarned),
     paid: formatMoney(sumMoney(acc.paid)),
     reversed: formatMoney(reversed),
     outstanding: formatMoney(sumMoney(acc.outstanding)),
     entryCount: acc.entryCount,
+    partnerShare: formatMoney(partnerShare),
+    officeNet: formatMoney(subtractMoney(netEarned, partnerShare)),
   };
 }
 
@@ -2154,6 +2179,7 @@ export function buildCommissionRollup(
     reversed: [],
     outstanding: [],
     entryCount: 0,
+    partnerShare: [],
   };
 
   for (const e of entries) {
@@ -2168,6 +2194,7 @@ export function buildCommissionRollup(
         reversed: [],
         outstanding: [],
         entryCount: 0,
+        partnerShare: [],
       };
       byInsurer.set(e.insurerId, acc);
     }
@@ -2187,6 +2214,7 @@ export function buildCommissionRollup(
       target.reversed.push(reversed);
       target.outstanding.push(outstanding);
       target.entryCount += 1;
+      target.partnerShare.push(quantizeMoney(e.partnerShare ?? zero));
     }
   }
 

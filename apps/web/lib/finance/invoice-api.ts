@@ -5,6 +5,7 @@
 // reconcile (COLLECTED → RECONCILED), remittance (RECONCILED → REMITTED) — #32.
 
 import { apiFetchBlob, apiGet, apiPost } from '../auth/api-client';
+import type { OtherCurrencyInput } from './money-api';
 
 export type InvoiceStatus =
   | 'INVOICED'
@@ -94,6 +95,8 @@ export interface InvoiceInstalment {
      * it, and what still stands in the trust account for the office. */
     takenToOffice?: string;
     owedToOffice?: string;
+    /** What the office paid the insurer of it out of its own money (owner decision 252/8). */
+    paidToInsurer?: string;
   } | null;
   /** Item 15 — «دين أُقفل بلا تحصيل». Never counted as collected. */
   closedUncollectedAt: string | null;
@@ -109,11 +112,7 @@ export interface InvoiceInstalment {
 export type CarriedWay = 'OFFICE_DEBT' | 'SET_AGAINST_COMMISSION';
 
 type MoneySide =
-  | 'CUSTOMER'
-  | 'INSURER'
-  | 'TRUST_ACCOUNT'
-  | 'OFFICE'
-  | 'PARTNER';
+  'CUSTOMER' | 'INSURER' | 'TRUST_ACCOUNT' | 'EXCHANGE' | 'OFFICE' | 'PARTNER';
 
 /** Module 7 items 7 and 8 — what moved, from whom, to whom, and in which currency. */
 export interface MoneyMovement {
@@ -140,7 +139,9 @@ export interface MoneyMovement {
     | 'PARTNER_SHARE_PAID'
     | 'PARTNER_SHARE_PAID_RETURNED'
     | 'PARTNER_SHARE_GIVEN_BACK'
-    | 'PARTNER_SHARE_GIVEN_BACK_CANCELLED';
+    | 'PARTNER_SHARE_GIVEN_BACK_CANCELLED'
+    | 'EXCHANGE_DIFFERENCE'
+    | 'EXCHANGE_DIFFERENCE_CANCELLED';
   fromSide: MoneySide;
   toSide: MoneySide;
   amount: string;
@@ -437,7 +438,7 @@ export function reconcileInvoice(
 }
 
 /** What the employee writes about a transfer to an insurer (module 8, owner decision 241/3). */
-export interface TransferInput {
+export interface TransferInput extends OtherCurrencyInput {
   /** The real day of the transfer, YYYY-MM-DD: never a day still to come, never before the collection. */
   transferredOn: string;
   /** The bank's own reference. The same reference to the same insurer is the same transfer. */
@@ -512,6 +513,8 @@ export interface PremiumForOffice {
   insurerName: string | null;
   insurerNameAr: string | null;
   takenOn: string;
+  /** The office paid the insurer itself; else the insurer took it off the commission. */
+  paidByOffice: boolean;
   amount: string;
   reconciled: boolean;
 }

@@ -1,5 +1,10 @@
 'use client';
 
+import { useKeptOnReturn } from '../../../lib/navigation/kept-on-return';
+import {
+  useNewestAnswer,
+  useSearchAsTyped,
+} from '../../../lib/navigation/search-as-typed';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -73,11 +78,12 @@ export default function CustomersPage() {
   const [customers, setCustomers] = useState<Customer[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   // Part F item #6 — bilingual full-text search (Arabic + English) over
-  // legalName. `search` is the input's live value; `searchTerm` is what was
-  // actually submitted and drives the fetch — a submit-triggered search,
-  // not search-as-you-type (this app has no debounce utility anywhere).
-  const [search, setSearch] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
+  // legalName. `search` is the input's live value; `searchTerm` is what the list
+  // is asked for: it follows the typing, and the button asks at once.
+  const [search, setSearch] = useKeptOnReturn('/customers', 'search', '');
+  const [searchTerm, setSearchTerm] = useKeptOnReturn('/customers', 'searchTerm', '');
+  useSearchAsTyped(withWesternDigits(search), searchTerm, setSearchTerm);
+  const ask = useNewestAnswer();
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(0);
@@ -92,8 +98,8 @@ export default function CustomersPage() {
    * and get their own customers back. ⛔ That is the empty-beneath-its-own-gate shape decision
    * 170 is about, in its quietest form: not a refusal, a wrong answer.
    */
-  const [ownerFilter, setOwnerFilter] = useState('');
-  const [extra, setExtra] = useState<ExtraFilters>(NO_EXTRA_FILTERS);
+  const [ownerFilter, setOwnerFilter] = useKeptOnReturn('/customers', 'ownerFilter', '');
+  const [extra, setExtra] = useKeptOnReturn<ExtraFilters>('/customers', 'extra', NO_EXTRA_FILTERS);
   const canRead = hasPermission(user, 'customer.read');
   const lists = useCustomerFormLists(canRead);
   const isFiltered =
@@ -123,6 +129,7 @@ export default function CustomersPage() {
       owner = '',
       more: ExtraFilters = NO_EXTRA_FILTERS,
     ) => {
+      const mine = ask();
       try {
         const result = await listCustomers({
           ...(term ? { search: term } : {}),
@@ -131,6 +138,7 @@ export default function CustomersPage() {
           ...(owner ? { ownerUserId: owner } : {}),
           ...more,
         });
+        if (!mine()) return;
         setCustomers(result.items);
         setTotal(result.total);
         // The server's size, not a constant repeated here: it clamps what was
@@ -139,6 +147,7 @@ export default function CustomersPage() {
         setPage(result.page);
         setLoadError(null);
       } catch (err) {
+        if (!mine()) return;
         setLoadError(
           isPermissionRefused(err)
             ? permissionRefusal(t, 'customersRefusalAct', 'customer.read')
@@ -146,7 +155,7 @@ export default function CustomersPage() {
         );
       }
     },
-    [t],
+    [t, ask],
   );
 
   /** One filter changed. An emptied one is REMOVED, so «is anything filtered» stays one question. */

@@ -212,7 +212,7 @@ describe('buildInvoiceHtml', () => {
     expect(html).not.toContain('remittance');
   });
 
-  it('renders an em dash for a null policy number / insurance line / insurer (an invoice with no linked policy)', () => {
+  it('says in words that nothing is recorded for a null policy number / insurance line / insurer (an invoice with no linked policy)', () => {
     const html = buildInvoiceHtml(
       {
         ...BASE_DATA,
@@ -366,7 +366,7 @@ describe('buildInvoiceHtml', () => {
     expect(en).not.toContain('الاتحاد للتأمين');
   });
 
-  it('an invoice with no policy still renders both rows as em dashes, never blank', () => {
+  it('an invoice with no policy still renders both rows, saying nothing is recorded', () => {
     /*
      * `Invoice.policyId` is schema-nullable. The two Latin halves were already nullable and
      * printed «—»; the two Arabic halves must not turn that into an empty cell, which is the
@@ -384,7 +384,7 @@ describe('buildInvoiceHtml', () => {
     );
     expect(ar).toContain('فرع التأمين');
     expect(ar).toContain('شركة التأمين');
-    expect(ar).toContain('—');
+    expect(ar).toContain('غير مسجّل');
   });
 });
 
@@ -484,7 +484,7 @@ describe('decision 155 ruling 3 — the receipt method in words', () => {
     expect(html).toContain('طريقة الدفع');
   });
 
-  it('and a receipt with NO method keeps the dash it always had', () => {
+  it('and a receipt with NO method says so in words', () => {
     const html = buildInvoiceHtml(
       {
         ...BASE_DATA,
@@ -499,6 +499,6 @@ describe('decision 155 ruling 3 — the receipt method in words', () => {
       'AR',
     );
     expect(html).toContain('طريقة الدفع');
-    expect(html).toContain('—');
+    expect(html).toContain('غير مسجّل');
   });
 });

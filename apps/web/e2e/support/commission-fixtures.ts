@@ -71,6 +71,9 @@ export const totals = (
   mostDaysLate: 22,
   toReturn: '0.000',
   withoutADate: 0,
+  net: '862.069',
+  partnerShare: '0.000',
+  officeNet: '862.069',
   ...over,
 });
 export const owing: InsurersOwing = {
@@ -88,6 +91,8 @@ export const statementLine = (
   owedNet: '120.000',
   owedTax: '19.200',
   owed: '139.200',
+  partnerShare: '0.000',
+  officeNet: '120.000',
   corrected: '0.000',
   received: '0.000',
   closedAmount: '0.000',

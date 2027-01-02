@@ -95,6 +95,10 @@ export interface StatementTotals {
   mostDaysLate: number;
   toReturn: string;
   withoutADate: number;
+  /** Owner decision 252/15 — the commission before tax, and the two it comes to. */
+  net: string;
+  partnerShare: string;
+  officeNet: string;
 }
 export interface InsurersOwing {
   series: NumberSeries;
@@ -114,6 +118,8 @@ export interface StatementLine extends CommissionLine {
   owedNet: string;
   owedTax: string;
   owed: string;
+  partnerShare: string;
+  officeNet: string;
   corrected: string;
   received: string;
   closedAmount: string;

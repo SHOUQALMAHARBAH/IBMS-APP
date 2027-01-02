@@ -1345,7 +1345,7 @@ function AuditTrailScreen() {
                       {docHistory.versions.map((v) => (
                         <Tr key={v.id}>
                           <Td>
-                            v{v.versionNumber}
+                            {t('c1VersionN', { n: String(v.versionNumber) })}
                             {v.isRequestedVersion
                               ? ` ${t('statusRequestedVersion')}`
                               : ''}

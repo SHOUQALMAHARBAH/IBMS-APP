@@ -23,6 +23,7 @@ import {
   StateButtons,
   useMoneyData,
 } from '../finance/money-list';
+import { InOtherCurrency } from '../finance/OtherCurrency';
 import {
   moneyFigureStyle,
   moneyHeadStyle,

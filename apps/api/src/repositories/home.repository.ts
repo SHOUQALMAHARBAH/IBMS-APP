@@ -1,4 +1,8 @@
 import {
+  LEGAL_VALUE_NAME_AR,
+  OFFICE_OWNED_LEGAL_VALUE_CODES,
+} from '../modules/compliance-risk/legal-value-names.config';
+import {
   invoiceNumberOf,
   type InvoiceNumberColumns,
 } from '../modules/finance/finance.config';
@@ -912,6 +916,44 @@ export class HomeRepository {
       case 'staff_expiry_alert':
       case 'renewal_open': // MODULE 18 — listed by `HomeService`, from the work list's service.
         return [];
+      case 'rfq_exemption_without_evidence':
+        return (
+          await this.prisma.client.rfqArticle15DExemption.findMany({
+            where: this.exemptionsWithoutEvidence(ownerUserId),
+            select: {
+              id: true,
+              rfqId: true,
+              rfq: {
+                select: {
+                  requestNumber: true,
+                  opportunity: {
+                    select: { customer: { select: { legalName: true } } },
+                  },
+                },
+              },
+            },
+            orderBy: { recordedAt: 'asc' },
+            take,
+          })
+        ).map((row) => ({
+          id: row.id,
+          title: row.rfq.opportunity.customer.legalName,
+          subtitle: row.rfq.requestNumber,
+          href: `/rfqs/${row.rfqId}`,
+        }));
+      case 'office_values_undecided':
+        return (await this.undecidedOfficeValues(asOf)).map((code) => ({
+          id: code,
+          title: LEGAL_VALUE_NAME_AR[code] ?? '',
+          href: '/office-legal-values',
+        }));
+      case 'office_durations_unreviewed':
+        return (await this.untouchedDurations()).slice(0, take).map((row) => ({
+          id: row.id,
+          // The screen names the process (`slaProcessName`): the stored name is not the reader's language.
+          title: row.processType,
+          href: '/sla-policies',
+        }));
       case 'aml_assessment_due': {
         // The last assessment on record — the one whose period the next one follows. Its title
         // is its period, which is how `/aml-program` names an assessment too.
@@ -927,6 +969,54 @@ export class HomeRepository {
           : [];
       }
     }
+  }
+
+  /** The api's one definition of «بلا إثبات» (`exemptionLacksEvidence`), as a query. */
+  private exemptionsWithoutEvidence(ownerUserId: string | null) {
+    return {
+      exemption: 'AT_CUSTOMER_REQUEST' as const,
+      evidenceCommunicationLogId: null,
+      ...(ownerUserId
+        ? { rfq: { opportunity: { customer: { ownerUserId } } } }
+        : {}),
+    };
+  }
+
+  countExemptionsWithoutEvidence(ownerUserId: string | null): Promise<number> {
+    return this.prisma.client.rfqArticle15DExemption.count({
+      where: this.exemptionsWithoutEvidence(ownerUserId),
+    });
+  }
+
+  /** Decision 138 — the codes the office supplies itself that have no value in force today. */
+  async undecidedOfficeValues(asOf: Date): Promise<string[]> {
+    const inForce = await this.prisma.client.legalValue.findMany({
+      where: {
+        code: { in: [...OFFICE_OWNED_LEGAL_VALUE_CODES] },
+        correctedAt: null,
+        effectiveFrom: { lte: asOf },
+        OR: [{ effectiveTo: null }, { effectiveTo: { gt: asOf } }],
+      },
+      select: { code: true },
+    });
+    const decided = new Set(inForce.map((row) => row.code));
+    return OFFICE_OWNED_LEGAL_VALUE_CODES.filter((code) => !decided.has(code));
+  }
+
+  /**
+   * Decision 138/ب — the durations as they came with the office, while nobody has changed a single
+   * one. The first one somebody saves says that they were looked at, and the row leaves.
+   */
+  async untouchedDurations(): Promise<{ id: string; processType: string }[]> {
+    const touched = await this.prisma.client.slaPolicy.count({
+      where: { updatedByUserId: { not: null } },
+    });
+    if (touched > 0) return [];
+    return this.prisma.client.slaPolicy.findMany({
+      where: { status: 'ACTIVE' },
+      select: { id: true, processType: true },
+      orderBy: { policyName: 'asc' },
+    });
   }
 
   /**

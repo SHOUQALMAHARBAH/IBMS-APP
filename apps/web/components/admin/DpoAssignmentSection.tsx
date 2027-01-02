@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '../ui/Button';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
@@ -17,7 +18,6 @@ import {
   type DpoDesignationView,
 } from '../../lib/admin/dpo-designation-api';
 import {
-  buttonStyle,
   errorStyle,
   labelStyle,
   successStyle,
@@ -374,14 +374,15 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
             </p>
           ) : null}
 
-          <button
+          <Button
             type="submit"
+            variant="primary"
             data-testid="dpo-assign-save"
             disabled={busy || blocked}
-            style={{ ...buttonStyle, width: 'auto' }}
+            disabledReason={blocked ? t('dpoAssignReasonRequired') : undefined}
           >
             {busy ? t('dpoAssignWorkingButton') : t('dpoAssignSaveButton')}
-          </button>
+          </Button>
         </form>
       ) : null}
     </section>

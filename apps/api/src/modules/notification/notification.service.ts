@@ -227,6 +227,7 @@ export class NotificationService {
             legalValueChanges: changes.map(({ row, previous }) => ({
               code: row.code,
               nameAr: legalValueNameAr(row.code, row.sourceArticle),
+              kind: row.kind,
               value:
                 row.numericValue === null ? null : String(row.numericValue),
               previousValue:
@@ -476,6 +477,8 @@ export class NotificationService {
       case 'money_difference_open':
       case 'debt_closure_waiting':
       case 'voucher_cancellation_waiting':
+      case 'carried_payment_waiting':
+      case 'carried_payment_to_make':
       case 'ledger_request_waiting':
         return this.money.count(kind);
       case 'commission_late':

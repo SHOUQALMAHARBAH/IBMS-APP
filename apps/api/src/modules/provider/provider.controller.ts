@@ -1,4 +1,11 @@
-import { Body, Controller, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { OfficeRegistrationService } from './office-registration.service';
 import { InsuranceCompanyRegistrationService } from './insurance-company-registration.service';
@@ -81,6 +88,20 @@ export class ProviderOfficeRegistrationController {
    * platform operator the pair; an operator who may take an office off the platform and not put
    * it back is one mistake away from a record nobody can repair.
    */
+  /** Decision 168/3 — what a suspension would touch, read before it is done. */
+  @RequirePermissions('provider.organization.deactivate')
+  @Get(':officeId/affected')
+  affected(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('officeId', ParseUUIDPipe) officeId: string,
+  ) {
+    return this.standing.affected(
+      { organizationId: user.organizationId },
+      officeId,
+      'BROKERAGE_OFFICE',
+    );
+  }
+
   @RequirePermissions('provider.organization.deactivate')
   @Post(':officeId/deactivate')
   deactivate(
@@ -177,6 +198,20 @@ export class ProviderInsurerRegistrationController {
    * so an operator cannot reach a company through a route named for offices — and each refusal
    * names the kind of organization it is about.
    */
+  /** Decision 168/3 — what a suspension would touch, read before it is done. */
+  @RequirePermissions('provider.organization.deactivate')
+  @Get(':companyId/affected')
+  affected(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+  ) {
+    return this.standing.affected(
+      { organizationId: user.organizationId },
+      companyId,
+      'INSURANCE_COMPANY',
+    );
+  }
+
   @RequirePermissions('provider.organization.deactivate')
   @Post(':companyId/deactivate')
   deactivate(

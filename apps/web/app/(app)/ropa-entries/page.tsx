@@ -288,7 +288,7 @@ export default function RopaEntriesPage() {
               <Form
                 labels={{ retentionPeriodMonths: t('ropaRetentionMonthsLabel'), recipients: t('ropaRecipientsLabel'), purpose: t('ropaPurposeLabel'), categoriesOfData: t('ropaDataCategoriesLabel'), processingActivity: t('ropaActivityLabel') }}
                 onValidSubmit={(ev) => void submit(ev)} style={panelFormStyle}>
-                <Field label={t('ropaActivityLabel')} name="processingActivity" required>
+                <Field label={t('ropaActivityLabel')} name="processingActivity" hint={t('c1RopaActivityHint')} required>
                   {(p) => (
                     <TextInput
                       {...p}
@@ -300,7 +300,7 @@ export default function RopaEntriesPage() {
                     />
                   )}
                 </Field>
-                <Field label={t('ropaDataCategoriesLabel')} name="categoriesOfData" hint={t('m11dListHint')} required>
+                <Field label={t('ropaDataCategoriesLabel')} name="categoriesOfData" hint={t('c1RopaDataHint')} required>
                   {(p) => (
                     <TextInput
                       {...p}
@@ -312,7 +312,7 @@ export default function RopaEntriesPage() {
                     />
                   )}
                 </Field>
-                <Field label={t('ropaPurposeLabel')} name="purpose" required>
+                <Field label={t('ropaPurposeLabel')} name="purpose" hint={t('c1RopaPurposeHint')} required>
                   {(p) => (
                     <TextInput
                       {...p}
@@ -324,7 +324,7 @@ export default function RopaEntriesPage() {
                     />
                   )}
                 </Field>
-                <Field label={t('ropaRecipientsLabel')} name="recipients" hint={t('m11dListHint')} required>
+                <Field label={t('ropaRecipientsLabel')} name="recipients" hint={t('c1RopaRecipientsHint')} required>
                   {(p) => (
                     <TextInput
                       {...p}

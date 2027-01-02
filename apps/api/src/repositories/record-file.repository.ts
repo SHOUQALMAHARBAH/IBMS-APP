@@ -199,6 +199,19 @@ export class RecordFileRepository {
     return row?.insuranceProgram?.needsAssessmentId ? 1 : 0;
   }
 
+  async countReachedFor(opportunity: {
+    id?: string;
+    customerId?: string;
+  }): Promise<{ recommendations: number; answers: number }> {
+    const [recommendations, decisions] = await Promise.all([
+      this.prisma.client.recommendation.count({
+        where: { discardedAt: null, opportunity },
+      }),
+      this.prisma.client.clientDecision.count({ where: { opportunity } }),
+    ]);
+    return { recommendations, answers: decisions };
+  }
+
   /** Any comparison across this customer's opportunities — «has this customer reached it». */
   countComparisonsForCustomer(customerId: string): Promise<number> {
     return this.prisma.client.comparisonMatrix.count({

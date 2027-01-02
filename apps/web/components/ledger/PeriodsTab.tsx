@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import Link from 'next/link';
 import {
   closeMonth,
   closeYear,
@@ -67,10 +68,13 @@ export function PeriodsTab({
   canManage,
   canClose,
   canReopen,
+  canAnswer,
 }: {
   canManage: boolean;
   canClose: boolean;
   canReopen: boolean;
+  /** He may open the requests, where a reopening is answered. */
+  canAnswer: boolean;
 }) {
   const { t, language } = useLanguage();
   const [open, setOpen] = useState<Open | null>(null);
@@ -127,6 +131,18 @@ export function PeriodsTab({
           ? t('m14sClosedThrough', { التاريخ: formatDate(until, language) })
           : t('m14sNothingClosed')}
       </p>
+      {periods.reopening ? (
+        <Note tone="warning" data-testid="ledger-reopening-waits">
+          {t('c1LedReopenWaits', {
+            الاسم: periods.reopening.askedByName ?? t('m7InvUnknownPerson'),
+            الشهر: monthName(periods.reopening.month),
+          })}{' '}
+          <bdi>{periods.reopening.reason}</bdi>{' '}
+          {canAnswer ? (
+            <Link href="/ledger?tab=requests">{t('c1LedReopenSee')}</Link>
+          ) : null}
+        </Note>
+      ) : null}
       <h2 style={cfHeadingStyle}>{t('m14sYears')}</h2>
       {periods.years.length === 0 ? (
         <EmptyState
@@ -281,7 +297,7 @@ export function PeriodsTab({
                     >
                       {t('m14sCloseMonth')}
                     </Button>
-                  ) : canReopen && m.month === last ? (
+                  ) : m.month === last && periods.reopening === null ? (
                     <Button
                       variant="secondary"
                       size="sm"
@@ -305,11 +321,19 @@ export function PeriodsTab({
           {periods.history.map((e) => (
             <div key={e.id} style={cfCardStyle} data-period-act={e.action}>
               <p style={cfLineStyle}>
-                {t(e.action === 'CLOSE' ? 'm14sWasClosed' : 'm14sWasReopened', {
-                  الشهر: monthName(e.month),
-                  الاسم: e.actedByName ?? t('m7InvUnknownPerson'),
-                  الوقت: formatDateTimeToMinute(e.actedAt, language),
-                })}
+                {t(
+                  e.action === 'CLOSE'
+                    ? 'm14sWasClosed'
+                    : e.askedByName
+                      ? 'c1LedWasReopened'
+                      : 'm14sWasReopened',
+                  {
+                    الطالب: e.askedByName ?? '',
+                    الشهر: monthName(e.month),
+                    الاسم: e.actedByName ?? t('m7InvUnknownPerson'),
+                    الوقت: formatDateTimeToMinute(e.actedAt, language),
+                  },
+                )}
               </p>
               {e.reason ? (
                 <p style={cfQuietStyle}>
@@ -347,7 +371,7 @@ export function PeriodsTab({
             onSave={(reason) =>
               save(
                 () => reopenMonth({ month: open.month, reason: reason ?? '' }),
-                'm14sMonthReopened',
+                'c1LedReopenSent',
               )
             }
           />

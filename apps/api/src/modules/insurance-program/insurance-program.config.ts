@@ -179,6 +179,11 @@ const COVERAGE_LINE_MAPPINGS: Record<CoverageLine, CoverageLineMapping> = {
     lineCode: 'PERSONAL_ACCIDENT',
     basis: null,
   },
+  'Pension / Annuity': {
+    insuranceLine: 'Pension / Annuity',
+    lineCode: 'LIFE_PENSION_ANNUITY',
+    basis: null,
+  },
 };
 
 /**

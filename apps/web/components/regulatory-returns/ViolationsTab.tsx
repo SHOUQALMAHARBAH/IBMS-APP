@@ -124,7 +124,7 @@ const refusal: TabRefusal = (t) =>
   ]);
 
 export function ViolationsTab({ canManage }: { canManage: boolean }) {
-  const { t, language } = useLanguage();
+  const { t, tPlural, language } = useLanguage();
   const { data, setData, error, reload } = useTabData<InsurerViolations>(
     getInsurerViolations,
     refusal,
@@ -252,13 +252,16 @@ export function ViolationsTab({ canManage }: { canManage: boolean }) {
     if (row.noticeDaysBeforeEnd === null) return null;
     const asked = view.noticeFigure?.value ?? null;
     const before = row.noticeDaysBeforeEnd >= 0;
+    const days = (count: number) => tPlural('m7PeriodDays', count);
     return (
       <p style={cfLineStyle} data-notice-days={row.noticeDaysBeforeEnd}>
         {before
-          ? t('m12cNoticeDaysBefore', { الأيام: row.noticeDaysBeforeEnd })
-          : t('m12cNoticeDaysAfter', { الأيام: -row.noticeDaysBeforeEnd })}
+          ? t('m12cNoticeDaysBefore', { الأيام: days(row.noticeDaysBeforeEnd) })
+          : t('m12cNoticeDaysAfter', {
+              الأيام: days(-row.noticeDaysBeforeEnd),
+            })}
         {asked === null ? null : (
-          <> {t('m12cNoticeDaysAsked', { الأيام: asked })}</>
+          <> {t('m12cNoticeDaysAsked', { الأيام: days(asked) })}</>
         )}
       </p>
     );
@@ -359,7 +362,7 @@ export function ViolationsTab({ canManage }: { canManage: boolean }) {
       return t('m18wViolLateNoFigure');
     }
     return t('m18wViolLate', {
-      الأيام: formatNumber(asked - fault.noticeDaysBeforeEnd, language),
+      الأيام: tPlural('m7PeriodDays', asked - fault.noticeDaysBeforeEnd),
     });
   }
 

@@ -50,7 +50,8 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sReversed: 'معكوس',
     m14sSeries: 'نوع التأمين',
     m14sSeriesAll: 'التأمينات العامة والحياة معاً',
-    m14sSeriesHint: 'اكتب المصروف المشترك بين النوعين في قيدين، لكل نوع نصيبه.',
+    m14sSeriesHint:
+      'للمصروف الذي يخصّ النوعين معاً اختر «مشترك بين النوعين» واكتب نسبة التأمين على الحياة، والنظام يكتب القيدين.',
     m14sMovement: 'الحركة',
     m14sEveryMovement: 'كل الحركات',
     m14sFrom: 'من يوم',
@@ -104,8 +105,10 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sSumsDiffer: 'المدين {المدين}، والدائن {الدائن}. الفرق {الفرق}.',
     m14sSendEntry: 'أرسله للموافقة',
     m14sEntrySent: 'أُرسل القيد، وينتظر الموافقة.',
-    m14sNoRequests: 'لا قيد ينتظر الموافقة.',
-    m14sNoRequestsNext: 'يظهر هنا كل قيد كتبه موظف أو طلب عكسه.',
+    m14sNoRequests:
+      'لا طلب ينتظر الموافقة.',
+    m14sNoRequestsNext:
+      'يظهر هنا كل قيد كتبه موظف أو طلب عكسه، وأرصدة البداية، وطلب فتح شهر مقفل.',
     m14sNoRequestsAnswered: 'لم يُجَب على أي طلب بعد.',
     m14sRequestManual: 'قيد كتبه موظف',
     m14sRequestReversal: 'طلب عكس قيد',
@@ -259,9 +262,10 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sCloseWaiting:
       'حركات لغاية هذا الشهر لم تُقيَّد: {العدد}. اكتب لماذا تقفل قبلها، أو قيّدها أولاً.',
     m14sMonthSaved: 'أُقفل الشهر.',
-    m14sReopenMonth: 'افتح الشهر',
+    m14sReopenMonth:
+      'اطلب فتح الشهر',
     m14sReopenNote:
-      'يُفتح آخر شهر مقفل فقط. إذا أُقفلت معه سنته المالية أُلغي قيد إقفالها بقيد عكسي.',
+      'يُفتح آخر شهر مقفل فقط، بعد أن يوافق شخص آخر. إذا أُقفلت معه سنته المالية أُلغي قيد إقفالها بقيد عكسي.',
     m14sMonthReopened: 'فُتح الشهر.',
     m14sWasClosed: 'أقفل {الاسم} {الشهر} في {الوقت}',
     m14sWasReopened: 'فتح {الاسم} {الشهر} في {الوقت}',
@@ -395,7 +399,7 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sSeries: 'Type of insurance',
     m14sSeriesAll: 'General and life together',
     m14sSeriesHint:
-      'Write an expense both types share as two entries, each with its own part.',
+      'For an expense both types share, choose “Shared by both types” and write life insurance’s percentage. The system writes the two entries.',
     m14sMovement: 'Movement',
     m14sEveryMovement: 'Every movement',
     m14sFrom: 'From',
@@ -452,9 +456,10 @@ export const MODULE14_LEDGER_SCREENS = {
       'Debit {المدين}, credit {الدائن}. The difference is {الفرق}.',
     m14sSendEntry: 'Send for approval',
     m14sEntrySent: 'The entry was sent and waits for approval.',
-    m14sNoRequests: 'No entry waits for approval.',
+    m14sNoRequests:
+      'No request waits for approval.',
     m14sNoRequestsNext:
-      'Entries written by hand and requests to reverse one stand here.',
+      'Entries written by hand, requests to reverse one, opening balances and requests to reopen a closed month stand here.',
     m14sNoRequestsAnswered: 'No request has been answered yet.',
     m14sRequestManual: 'An entry written by hand',
     m14sRequestReversal: 'A request to reverse an entry',
@@ -622,9 +627,10 @@ export const MODULE14_LEDGER_SCREENS = {
     m14sCloseWaiting:
       'Movements through this month with no entry: {العدد}. Write why you close before them, or post them first.',
     m14sMonthSaved: 'The month was closed.',
-    m14sReopenMonth: 'Reopen the month',
+    m14sReopenMonth:
+      'Ask to reopen the month',
     m14sReopenNote:
-      'Only the last closed month is reopened. If its financial year closed with it, the closing entry is undone by a reversal.',
+      'Only the last closed month is reopened, and only after another person approves. If its financial year closed with it, the closing entry is undone by a reversal.',
     m14sMonthReopened: 'The month was reopened.',
     m14sWasClosed: '{الاسم} closed {الشهر} on {الوقت}',
     m14sWasReopened: '{الاسم} reopened {الشهر} on {الوقت}',

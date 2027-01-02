@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { EmployeePerformanceRecord, Prisma } from '@ibms/db';
+import { officeMoments } from '../common/period.util';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface EmployeePerformanceRecordInput {
@@ -74,7 +75,7 @@ export class EmployeePerformanceRepository {
   countNewClients(userId: string, from: Date, to: Date): Promise<number> {
     return this.prisma.client.customer.count({
       where: {
-        createdAt: { gte: from, lt: to },
+        createdAt: officeMoments(from, to),
         prospect: { salesOwnerUserId: userId },
       },
     });
@@ -95,7 +96,7 @@ export class EmployeePerformanceRepository {
       .aggregate({
         where: {
           placedByUserId: userId,
-          createdAt: { gte: from, lt: to },
+          createdAt: officeMoments(from, to),
           issuedPremium: { not: null },
         },
         _sum: { issuedPremium: true },
@@ -115,7 +116,7 @@ export class EmployeePerformanceRepository {
       .aggregate({
         where: {
           policy: { placedByUserId: userId },
-          createdAt: { gte: from, lt: to },
+          createdAt: officeMoments(from, to),
         },
         _sum: { amount: true },
       })
@@ -140,14 +141,14 @@ export class EmployeePerformanceRepository {
       this.prisma.client.renewalCase.count({
         where: {
           policy: { placedByUserId: userId },
-          triggeredAt: { gte: from, lt: to },
+          triggeredAt: officeMoments(from, to),
           status: { in: ['RENEWED', 'LAPSED', 'CANCELLED'] },
         },
       }),
       this.prisma.client.renewalCase.count({
         where: {
           policy: { placedByUserId: userId },
-          triggeredAt: { gte: from, lt: to },
+          triggeredAt: officeMoments(from, to),
           status: 'RENEWED',
         },
       }),
@@ -169,14 +170,14 @@ export class EmployeePerformanceRepository {
       this.prisma.client.crossSellOpportunity.count({
         where: {
           customer: { ownerUserId: userId },
-          detectedAt: { gte: from, lt: to },
+          detectedAt: officeMoments(from, to),
           status: { in: ['CONVERTED', 'DISMISSED'] },
         },
       }),
       this.prisma.client.crossSellOpportunity.count({
         where: {
           customer: { ownerUserId: userId },
-          detectedAt: { gte: from, lt: to },
+          detectedAt: officeMoments(from, to),
           status: 'CONVERTED',
         },
       }),

@@ -8,6 +8,8 @@ import type { OrganizationType } from '@ibms/db';
 
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { OrgContextService } from '../../common/org-context/org-context.service';
+import { SYSTEM_ACCOUNT_EMAIL } from '../../common/org-context/per-organization.runner';
 import { refusal } from '../../common/domain-refusal-codes';
 import {
   actWouldChangeNothing,
@@ -50,7 +52,51 @@ export class OrganizationStandingService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly orgContext: OrgContextService,
   ) {}
+
+  /**
+   * Decision 168/3 — «عدد ما يتأثّر قبل التنفيذ»: how many people will no longer be able to sign in,
+   * and how many requests between an office and a company are still open. Two counts and no name:
+   * the operator decides about an organization and reads nothing of what is inside it.
+   */
+  async affected(
+    actor: { organizationId: string },
+    targetId: string,
+    expectedType: OrganizationType,
+  ): Promise<{ users: number; openPortalRequests: number }> {
+    await this.assertCallerIsTheProvider(actor.organizationId);
+    const target = await this.prisma.client.organization.findUnique({
+      where: { id: targetId },
+      select: { type: true },
+    });
+    if (target?.type !== expectedType) {
+      throw new NotFoundException(
+        refusal(
+          'PROVIDER_ORGANIZATION_NOT_FOUND',
+          'No organization with that id is registered on the platform.',
+        ),
+      );
+    }
+    return this.orgContext.runAs(targetId, async () => ({
+      users: await this.prisma.client.user.count({
+        where: { isActive: true, email: { not: SYSTEM_ACCOUNT_EMAIL } },
+      }),
+      openPortalRequests: await this.prisma.client.gateRequest.count({
+        where: {
+          state: {
+            notIn: [
+              'NOT_SELECTED',
+              'DECLINED',
+              'EXPIRED',
+              'CANCELLED',
+              'COMPLETED',
+            ],
+          },
+        },
+      }),
+    }));
+  }
 
   /**
    * Deactivate or reactivate one organization of the given type.

@@ -76,6 +76,11 @@ export const HOME_WORK_KINDS = [
   'staff_expiry_alert',
   /** Module 18 — the open renewals of policies, nearest end first. */
   'renewal_open',
+  /** Decision 138 — what the office has to decide by hand before it starts. */
+  'office_values_undecided',
+  'office_durations_unreviewed',
+  /** Decision 139/3 — an exemption still waiting for the customer's message. */
+  'rfq_exemption_without_evidence',
 ] as const;
 
 export type HomeWorkKind = (typeof HOME_WORK_KINDS)[number];

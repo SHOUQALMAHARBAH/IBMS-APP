@@ -1,5 +1,7 @@
 'use client';
 
+import { PeriodMonth } from '../../../components/management-reporting/PeriodMonth';
+import { reportPeriod } from '../../../lib/management-reporting/report-period';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -24,7 +26,6 @@ import {
   KpiTile,
   Table,
   Td,
-  TextInput,
   Th,
   Tr,
 } from '../../../components/ui';
@@ -71,13 +72,12 @@ export default function EmployeePerformancePage() {
   const labels = useMemo(
     () => ({
       employeeId: t('epEmployeeIdLabel'),
-      periodLabel: t('ipPeriodOptionalLabel'),
+      periodMonth: t('c1PeriodMonth'),
       periodStart: t('ipPeriodStartOptionalLabel'),
       periodEnd: t('ipPeriodEndOptionalLabel'),
     }),
     [t],
   );
-  const [computePeriodLabel, setComputePeriodLabel] = useState('');
   const [computeError, setComputeError] = useState<string | null>(null);
   const [computeMessage, setComputeMessage] = useState<string | null>(null);
 
@@ -107,16 +107,9 @@ export default function EmployeePerformancePage() {
     setComputeError(null);
     setComputeMessage(null);
     try {
-      const useDefaultPeriod = !computePeriodLabel && !computePeriodStart && !computePeriodEnd;
+      const period = reportPeriod(computePeriodStart, computePeriodEnd);
       await computeEmployeePerformance(
-        useDefaultPeriod
-          ? { employeeId }
-          : {
-              employeeId,
-              periodLabel: computePeriodLabel,
-              periodStart: computePeriodStart,
-              periodEnd: computePeriodEnd,
-            },
+        { employeeId, ...period },
       );
       setComputeMessage(t('epComputed'));
       setHistory(await listEmployeePerformance({ employeeId }));
@@ -261,16 +254,14 @@ export default function EmployeePerformancePage() {
           <Form labels={labels} onValidSubmit={onCompute} data-ep-compute="">
             <FormGrid>
               <FormCell span={4}>
-                <Field label={t('ipPeriodOptionalLabel')} name="periodLabel">
-                  {(fieldProps) => (
-                    <TextInput
-                      {...fieldProps}
-                      name="periodLabel"
-                      value={computePeriodLabel}
-                      onChange={(e) => setComputePeriodLabel(e.target.value)}
-                    />
-                  )}
-                </Field>
+                <PeriodMonth
+                  first={computePeriodStart}
+                  last={computePeriodEnd}
+                  onChange={(period) => {
+                    setComputePeriodStart(period.first);
+                    setComputePeriodEnd(period.last);
+                  }}
+                />
               </FormCell>
               <FormCell span={4}>
                 <Field

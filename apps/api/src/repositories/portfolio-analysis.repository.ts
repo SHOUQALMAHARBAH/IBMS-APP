@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
-import { insuranceLineNameAr } from './insurance-line-names';
+import {
+  insuranceLineGroupName,
+  insuranceLineNameAr,
+} from './insurance-line-names';
 import { unanimousGroupName } from '../common/group-name.util';
 import { PrismaService } from '../prisma/prisma.service';
 /* `INSURER_IDENTITY_SELECT` and `insurerName` were imported here and are GONE — `no-unused-vars`
@@ -84,7 +87,8 @@ export class PortfolioAnalysisRepository {
           }
         >();
         for (const r of rows) {
-          const g = groups.get(r.insuranceLine) ?? {
+          const line = insuranceLineGroupName(r);
+          const g = groups.get(line) ?? {
             policyCount: 0,
             total: new Prisma.Decimal(0),
             names: [] as (string | null)[],
@@ -92,7 +96,7 @@ export class PortfolioAnalysisRepository {
           g.policyCount += 1;
           g.total = g.total.plus(r.issuedPremium!);
           g.names.push(insuranceLineNameAr(r));
-          groups.set(r.insuranceLine, g);
+          groups.set(line, g);
         }
         return [...groups.entries()].map(([key, g]) => ({
           key,

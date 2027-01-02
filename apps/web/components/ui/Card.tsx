@@ -143,7 +143,7 @@ export function PageHeader({
       {actions ? (
         <div
           data-page-actions=""
-          style={{ display: 'flex', gap: 'var(--space-2)', flexShrink: 0 }}
+          style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', maxWidth: '100%' }}
         >
           {actions}
         </div>

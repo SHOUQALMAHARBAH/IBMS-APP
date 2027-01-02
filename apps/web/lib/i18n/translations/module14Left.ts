@@ -50,7 +50,6 @@ export const MODULE14_LEFT = {
     m14vKind: 'طلب إلغاء سند',
     m14vPair: 'من طلب إلغاء السند / من أجاب على طلبه',
     m14vNotifWaiting: 'طلبات إلغاء سندات تنتظر قرارك',
-    m14vMovToOffice: 'قسط أخذته الشركة من العمولة، نُقل إلى مال المكتب',
     m14vMovToOfficeBack: 'إلغاء نقل القسط إلى مال المكتب',
     m14vMovReceiptBack: 'إلغاء قبض من العميل',
     m14vMovRefundInBack: 'إلغاء مردود وصل من شركة التأمين',
@@ -70,9 +69,6 @@ export const MODULE14_LEFT = {
     m14iPremium: 'زاد القسط في هذا الملحق: {المبلغ}',
     m14iOf: 'فاتورة ملحق زاد المبلغ',
     m14iOfDay: 'فاتورة ملحق زاد المبلغ، ساري من {التاريخ}',
-    m14oTitle: 'أقساط دفعها العملاء بعد أن أخذتها الشركة من عمولتك',
-    m14oIntro:
-      'أخذت الشركة هذه الأقساط من عمولة المكتب، ثم دفعها العميل. هذا المال للمكتب. حوّله من حساب الأمانة إلى حساب المكتب، ثم سجّل التحويل هنا.',
     m14oTakenOn: 'أخذتها الشركة في {التاريخ}',
     m14oTake: 'سجّل نقله إلى مال المكتب',
     m14oDay: 'يوم التحويل',
@@ -167,8 +163,6 @@ export const MODULE14_LEFT = {
     m14vKind: 'Request to cancel a voucher',
     m14vPair: 'Who asked for the voucher to be cancelled / who answered',
     m14vNotifWaiting: 'Requests to cancel vouchers, waiting for your decision',
-    m14vMovToOffice:
-      'Premium the insurer took from the commission, moved to the office’s money',
     m14vMovToOfficeBack: 'Move to the office’s money cancelled',
     m14vMovReceiptBack: 'Receipt from the customer cancelled',
     m14vMovRefundInBack: 'Refund received from the insurer cancelled',
@@ -190,10 +184,6 @@ export const MODULE14_LEFT = {
     m14iOf: 'Invoice of an endorsement that raised the amount',
     m14iOfDay:
       'Invoice of an endorsement that raised the amount, in force from {التاريخ}',
-    m14oTitle:
-      'Premiums customers paid after the insurer took them from your commission',
-    m14oIntro:
-      'The insurer took these premiums off the office’s commission, and the customer paid afterwards. This money is the office’s. Transfer it from the trust account to the office’s account, then record the transfer here.',
     m14oTakenOn: 'Taken by the insurer on {التاريخ}',
     m14oTake: 'Record the move to the office’s money',
     m14oDay: 'Day of the transfer',

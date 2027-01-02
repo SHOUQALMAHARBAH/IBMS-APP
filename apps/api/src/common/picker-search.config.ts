@@ -272,6 +272,10 @@ export const USER_SEARCH_CODES = [
   'license.manage',
   'dashboard.sales.view',
   'complaint.log',
+  // Whoever takes a data subject's request on, chosen by the one handling it.
+  'dsr.handle',
+  // The responsible employee, in the lists of whoever sees other people's customers.
+  'customer-file.all-owners.read',
 ] as const;
 
 /**

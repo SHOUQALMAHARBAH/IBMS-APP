@@ -193,7 +193,7 @@ export function AccessAdministration({
     <main style={pageStackStyle}>
       <SettingsPage
         title={t('usrUsersRoles')}
-        description={t('accessAdminIntro')}
+        description={`${t('accessAdminIntro')} ${t('c1EmployeeVersusUser')}`}
         /*
          * ⛔ NO COUNTS. `SettingsPage`'s own docblock states the rule — «`count` is `null` where the
          * tab holds a FORM rather than a collection» — and two of these three are forms. A count on

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@ibms/db';
+import { officeMoments } from '../common/period.util';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface SalesDashboardFilters {
@@ -33,7 +34,7 @@ export class SalesDashboardRepository {
   ): Promise<number> {
     return this.prisma.client.lead.count({
       where: {
-        createdAt: { gte: from, lt: to },
+        createdAt: officeMoments(from, to),
         ...(ownerUserIds ? { ownerUserId: { in: ownerUserIds } } : {}),
       },
     });
@@ -46,7 +47,7 @@ export class SalesDashboardRepository {
   ): Promise<number> {
     return this.prisma.client.lead.count({
       where: {
-        createdAt: { gte: from, lt: to },
+        createdAt: officeMoments(from, to),
         status: 'CONVERTED_TO_PROSPECT',
         ...(ownerUserIds ? { ownerUserId: { in: ownerUserIds } } : {}),
       },
@@ -60,7 +61,7 @@ export class SalesDashboardRepository {
     isRenewal: boolean,
   ): Prisma.PolicyWhereInput {
     return {
-      createdAt: { gte: from, lt: to },
+      createdAt: officeMoments(from, to),
       opportunity: { isRenewal },
       ...(filters.ownerUserIds
         ? { placedByUserId: { in: filters.ownerUserIds } }
@@ -92,7 +93,7 @@ export class SalesDashboardRepository {
   ): Promise<Prisma.Decimal | null> {
     const result = await this.prisma.client.commissionLedgerEntry.aggregate({
       where: {
-        createdAt: { gte: from, lt: to },
+        createdAt: officeMoments(from, to),
         policy: {
           ...(filters.ownerUserIds
             ? { placedByUserId: { in: filters.ownerUserIds } }
@@ -115,7 +116,7 @@ export class SalesDashboardRepository {
   ): Promise<number> {
     return this.prisma.client.crossSellOpportunity.count({
       where: {
-        detectedAt: { gte: from, lt: to },
+        detectedAt: officeMoments(from, to),
         ...(gapLine ? { gapLine } : {}),
       },
     });
@@ -128,7 +129,7 @@ export class SalesDashboardRepository {
   ): Promise<number> {
     return this.prisma.client.crossSellOpportunity.count({
       where: {
-        detectedAt: { gte: from, lt: to },
+        detectedAt: officeMoments(from, to),
         status: 'CONVERTED',
         ...(gapLine ? { gapLine } : {}),
       },
@@ -137,13 +138,13 @@ export class SalesDashboardRepository {
 
   countUpSellRecommendations(from: Date, to: Date): Promise<number> {
     return this.prisma.client.upSellRecommendation.count({
-      where: { detectedAt: { gte: from, lt: to } },
+      where: { detectedAt: officeMoments(from, to) },
     });
   }
 
   countUpSellConverted(from: Date, to: Date): Promise<number> {
     return this.prisma.client.upSellRecommendation.count({
-      where: { detectedAt: { gte: from, lt: to }, status: 'CONVERTED' },
+      where: { detectedAt: officeMoments(from, to), status: 'CONVERTED' },
     });
   }
 }

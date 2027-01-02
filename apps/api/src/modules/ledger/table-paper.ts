@@ -35,6 +35,11 @@ const CSS = `
   .lines .money { text-align: left; direction: ltr; white-space: nowrap; }
   .lines .strong { font-weight: 700; }
 `;
+/**
+ * Beyond this many lines a statement is a book of an office's own accounts: the marks a screen reader follows
+ * doubled the time it took and made it fourteen times larger. The Excel file carries the same rows.
+ */
+const LONG_STATEMENT = 1000;
 const text = (c: StatementCell) => (typeof c === 'string' ? c : c.money);
 
 export async function statementFile(
@@ -87,7 +92,10 @@ export async function statementFile(
     .join('')}
 </section>`;
   return {
-    bytes: await pdf.renderHtmlToPdf(officePaper(section, 'AR', CSS)),
+    bytes: await pdf.renderHtmlToPdf(officePaper(section, 'AR', CSS), {
+      tagged:
+        paper.tables.reduce((n, t) => n + t.rows.length, 0) <= LONG_STATEMENT,
+    }),
     contentType: 'application/pdf',
   };
 }

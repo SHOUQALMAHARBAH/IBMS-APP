@@ -27,8 +27,8 @@ const dayMessage = (field: string) => ({
 export class UnpaidPremiumsQueryDto {
   @IsOptional()
   @Transform(emptyStringToUndefined)
-  @IsIn(['owed', 'waiting', 'closed'])
-  state?: 'owed' | 'waiting' | 'closed';
+  @IsIn(['owed', 'carried', 'waiting', 'closed'])
+  state?: 'owed' | 'carried' | 'waiting' | 'closed';
 
   @IsOptional()
   @Transform(trimmedOrUndefined)

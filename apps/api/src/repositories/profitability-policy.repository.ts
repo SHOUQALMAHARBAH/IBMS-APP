@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ANALYTICS_WRITTEN_POLICY_STATUSES } from './loss-ratio.repository';
 import {
   INSURANCE_LINE_NAME_INCLUDE,
+  insuranceLineGroupName,
   insuranceLineNameAr,
 } from './insurance-line-names';
 
@@ -100,7 +101,7 @@ export class ProfitabilityPolicyRepository {
       const entry = p.commissionLedgerEntries[0] ?? null;
       return {
         policyId: p.id,
-        insuranceLine: p.insuranceLine,
+        insuranceLine: insuranceLineGroupName(p),
         insuranceLineAr: insuranceLineNameAr(p),
         customerType: p.customer.customerType,
         premium: p.issuedPremium ?? p.requestedPremium,

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { startOfOfficeDay } from '../common/period.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { todayInJordan } from '../modules/regulatory-returns/regulatory-shared';
 
@@ -104,7 +105,7 @@ export class ExecutiveTrendRepository {
         select: { inceptionDate: true, issuedPremium: true },
       }),
       this.prisma.client.claim.findMany({
-        where: { createdAt: { gte: from } },
+        where: { createdAt: { gte: startOfOfficeDay(from) } },
         select: { createdAt: true },
       }),
     ]);
@@ -125,7 +126,7 @@ export class ExecutiveTrendRepository {
 
     const claimsByMonth = new Map<string, number>();
     for (const claim of claims) {
-      const key = monthKey(claim.createdAt);
+      const key = monthKey(todayInJordan(claim.createdAt));
       claimsByMonth.set(key, (claimsByMonth.get(key) ?? 0) + 1);
     }
 

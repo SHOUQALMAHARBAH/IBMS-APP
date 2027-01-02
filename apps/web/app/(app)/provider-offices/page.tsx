@@ -1,5 +1,6 @@
 'use client';
 
+import { AffectedByStanding } from '../../../components/admin/AffectedByStanding';
 import { LtrOr } from '../../../components/ui/Ltr';
 import { ltrIsolate } from '../../../lib/i18n/bidi';
 import {
@@ -13,7 +14,7 @@ import {
 } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { ListPage } from '../../../components/templates';
@@ -372,6 +373,19 @@ export default function ProviderOfficesPage() {
     setInviteError(null);
     setInviteDone(null);
   }, []);
+
+  // «دعوة المسؤول الأول» on the page that follows a registration leads here with the organization named.
+  const invited = useSearchParams().get('invite');
+  const [arrivedFor, setArrivedFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!invited || arrivedFor === invited || !offices) return;
+    const office = offices.find((o) => o.organizationId === invited);
+    void (async () => {
+      await Promise.resolve();
+      setArrivedFor(invited);
+      if (office && office.users === 0) openInvite(office);
+    })();
+  }, [invited, arrivedFor, offices, openInvite]);
 
   /*
    * THE REASON FLOOR IS CHECKED HERE TOO, and that is not duplication for its own sake: the server
@@ -965,6 +979,12 @@ export default function ProviderOfficesPage() {
                `data-standing-submit`, and it belonged to the raw button this conversion removed. */
             submitAttributes={{ 'data-standing-submit': standingFor.subdomain }}
           >
+            {standingFor.act === 'deactivate' ? (
+              <AffectedByStanding
+                organizationType={standingFor.organizationType}
+                organizationId={standingFor.organizationId}
+              />
+            ) : null}
             <p>
               <label htmlFor="standing-reason">{t('commonReasonLabel')}</label>
             </p>

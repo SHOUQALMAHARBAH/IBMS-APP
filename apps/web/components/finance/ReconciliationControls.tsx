@@ -18,7 +18,7 @@
 
 import { LtrOr } from '../ui/Ltr';
 import { Button } from '../ui/Button';
-import { Select, TextInput } from '../ui/Field';
+import { Field, Select, TextInput } from '../ui/Field';
 import { Form } from '../ui/Form';
 import { EntitySearch } from '../ui/EntitySearch';
 import { EmptyState } from '../ui/EmptyState';
@@ -240,33 +240,28 @@ export function ExceptionResolveForm({
   const { t } = useLanguage();
   return (
     <div style={reconActionStackStyle}>
-      {/*
-       * ⚠️ `aria-label` AND NOT `Field` — these sit inside a table cell under a column heading
-       * that names it, so a visible label would be the same word twice in one row.
-       *
-       * 🔴 AND THAT REASONING EXPIRED WITH THE MOVE, which is recorded rather than quietly
-       * dropped: in a side panel there IS no column heading overhead, so the `aria-label` is now
-       * the control's ONLY name and a sighted reader sees a placeholder where a label belongs.
-       * ⛔ Converting these to `Field` needs the two labels as visible words, and
-       * `brResolutionNoteRowAria` / `brResumeInvoiceRowAria` are written as screen-reader
-       * sentences («ملاحظة تسوية هذا البند») rather than as field labels — turning one into the
-       * other is WRITING A LABEL, which decision 180 ruling 1 does not authorise. ⟶ Left as it
-       * is, declared here, and named in row 10's own cell so the owner can rule on the two words.
-       */}
-      <TextInput
-        aria-label={t('brResolutionNoteRowAria')}
-        placeholder={t('brResolutionNoteAria')}
-        value={note}
-        onChange={(e) => onNote(e.target.value)}
-      />
-      <Select
-        aria-label={t('brResumeInvoiceRowAria')}
-        value={resume}
-        onChange={(e) => onResume(e.target.value)}
-      >
-        <option value="">{t('brResumeInvoiceAs')}</option>
-        <option value="RECONCILED">{t('brResumeReconciled')}</option>
-      </Select>
+      {/* In a side panel no column heading names these, so each says its own name above it. */}
+      <Field name="resolutionNote" label={t('c1ReconNote')} hint={t('c1ReconNoteHint')}>
+        {(props) => (
+          <TextInput
+            {...props}
+            value={note}
+            onChange={(e) => onNote(e.target.value)}
+          />
+        )}
+      </Field>
+      <Field name="resumeInvoiceAs" label={t('c1ReconResume')}>
+        {(props) => (
+          <Select
+            {...props}
+            value={resume}
+            onChange={(e) => onResume(e.target.value)}
+          >
+            <option value="">{t('commonEmptyField')}</option>
+            <option value="RECONCILED">{t('brResumeReconciled')}</option>
+          </Select>
+        )}
+      </Field>
       <Button
         variant="primary"
         size="sm"

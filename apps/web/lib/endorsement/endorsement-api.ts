@@ -54,6 +54,8 @@ export interface Endorsement {
   type: 'POSITIVE' | 'NEGATIVE';
   changeType: string;
   status: EndorsementStatus;
+  /** Decision 128 — issued while the licence renewal was under study. Optional: an older fixture has none. */
+  issuedUnderRenewalStudy?: boolean;
   premiumAdjustment: string;
   /** The day its terms begin (module 7 item 11). */
   effectiveFrom?: string | null;

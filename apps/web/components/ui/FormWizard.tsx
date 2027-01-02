@@ -48,6 +48,7 @@
  */
 
 import {
+  Fragment,
   useCallback,
   useEffect,
   useId,
@@ -60,6 +61,7 @@ import type { DataAttributes } from './data-attributes';
 import { Button } from './Button';
 import { wizardControlsStyle } from './design-system.styles';
 import { Stepper } from './Stepper';
+import { WizardReview } from './WizardReview';
 import { PAPER_OFFER_EVENT } from '../../lib/paper/unsaved-papers';
 
 export interface WizardStep {
@@ -89,6 +91,8 @@ export interface FormWizardProps extends DataAttributes {
   labels: FormWizardLabels;
   /** The caller's own submit control — rendered on the LAST step only. */
   submit: ReactNode;
+  /** With it, the last step lists everything entered, each box by the name its form gives it. */
+  review?: { title: string; labels: Readonly<Record<string, string>> };
   testId?: string;
 }
 
@@ -96,6 +100,7 @@ export function FormWizard({
   steps,
   labels,
   submit,
+  review,
   testId = 'form-wizard',
   ...dataAttributes
 }: FormWizardProps) {
@@ -309,6 +314,15 @@ export function FormWizard({
         </div>
       ))}
 
+      {review && clamped === last ? (
+        <WizardReview
+          title={review.title}
+          labels={review.labels}
+          root={root}
+          names={steps.map((step) => step.label)}
+        />
+      ) : null}
+
       <div
         style={wizardControlsStyle}
         data-wizard-controls=""
@@ -324,7 +338,10 @@ export function FormWizard({
           </Button>
         ) : null}
         {clamped < last ? (
+          /* ⚠️ A key of its own: without one React turns this very button into the submit that takes its
+             place, and the press that asked for the last step also sends the form. */
           <Button
+            key="next"
             type="button"
             onClick={() => setAt(clamped + 1)}
             data-wizard-next=""
@@ -334,7 +351,7 @@ export function FormWizard({
         ) : (
           /* ⚠️ THE CALLER'S OWN SUBMIT, on the last step only — a submit button beside «next»
              invites a reader to send a form they are halfway through. */
-          submit
+          <Fragment key="submit">{submit}</Fragment>
         )}
       </div>
     </div>

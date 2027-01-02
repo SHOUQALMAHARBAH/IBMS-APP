@@ -1,4 +1,5 @@
 import { formatNumber, formatWholeDay } from '../i18n/format';
+import { legalFigureText } from '../legal-value/legal-value-unit';
 import type { Language, TranslationKey } from '../i18n/translations';
 import type { LegalValueChangeNotice } from './notification-api';
 
@@ -64,11 +65,13 @@ export function legalValueSentence(
 ): string {
   const name = notice.nameAr;
   const value =
-    notice.value === null ? '' : formatNumber(Number(notice.value), language);
+    notice.value === null
+      ? ''
+      : inSentence(notice.value, notice.kind, language);
   const previous =
     notice.previousValue === null
       ? null
-      : formatNumber(Number(notice.previousValue), language);
+      : inSentence(notice.previousValue, notice.kind, language);
 
   /*
    * Her row 5 needs ALL FIVE of its slots. A notice missing the article or the page cannot render
@@ -99,3 +102,9 @@ export function legalValueSentence(
     date: formatWholeDay(notice.effectiveFrom, language),
   });
 }
+
+/** «صار شهرين بدل شهر واحد»: after her two words the dual takes its other ending. */
+const inSentence = (value: string, kind: string, language: Language): string =>
+  legalFigureText(value, kind, language)
+    .replace(/ان$/, 'ين')
+    .replace(/^يوما عمل$/, 'يومي عمل');

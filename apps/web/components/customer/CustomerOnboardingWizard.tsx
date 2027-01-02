@@ -29,6 +29,7 @@ import {
   type LanguagePreference,
 } from '../../lib/customer/customer-api';
 import { CustomerPaperKindField } from './CustomerPaperKindField';
+import { getProspect } from '../../lib/prospect/prospect-api';
 import { startKyc, submitKyc } from '../../lib/kyc/kyc-api';
 import { assertNoPresetSensitiveDefaults } from '../../lib/forms/privacy-by-default';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
@@ -87,6 +88,7 @@ import {
   FormCell,
   FormSection,
   IconBadge,
+  Note,
   OpenableCard,
   type IconName,
 } from '../ui';
@@ -212,7 +214,12 @@ function IdentityNumberField({
   );
 }
 
-export function CustomerOnboardingWizard() {
+export function CustomerOnboardingWizard({
+  prospectId = null,
+}: {
+  /** The prospective customer this file is opened from: what is known about it is not typed again. */
+  prospectId?: string | null;
+}) {
   const router = useRouter();
   const { t, language } = useLanguage();
   const [customerType, setCustomerType] = useState<CustomerType | null>(null);
@@ -492,6 +499,9 @@ export function CustomerOnboardingWizard() {
     goTo(target);
   }
 
+  /** Set once the prospective customer's data is in the form; only then does the save name it. */
+  const [carriedFrom, setCarriedFrom] = useState<string | null>(null);
+
   /** The whole form, as the one document the api stores. Built in one place so a field added to the
    *  wizard and forgotten here is a field that visibly fails to survive a reload. */
   const draftBody = useCallback(
@@ -515,6 +525,7 @@ export function CustomerOnboardingWizard() {
         contactEmail,
         languagePreference,
         passportNumber,
+        ...(carriedFrom ? { prospectId: carriedFrom } : {}),
         ...details,
       },
       ubos,
@@ -541,6 +552,7 @@ export function CustomerOnboardingWizard() {
       details,
       ubos,
       documents,
+      carriedFrom,
     ],
   );
 
@@ -634,11 +646,13 @@ export function CustomerOnboardingWizard() {
     familyName,
   ]);
 
+  const [carryNote, setCarryNote] = useState<TranslationKey | null>(null);
   const resumed = useRef(false);
   useEffect(() => {
     if (resumed.current) return;
     resumed.current = true;
     void (async () => {
+      let unfinishedFor: string | null = null;
       try {
         const draft = await readOnboardingDraft();
         /*
@@ -650,6 +664,9 @@ export function CustomerOnboardingWizard() {
          * garbage. `[]` is TRUTHY, so a bare `if (draft)` admits it. ⟶ An array is not a draft.
          */
         if (draft && !Array.isArray(draft)) {
+          if (draft.customerType) {
+            unfinishedFor = draft.profile?.legalName ?? '';
+          }
           setCustomerType(draft.customerType);
           const pr = draft.profile ?? {};
           setLegalName(pr.legalName ?? '');
@@ -685,6 +702,11 @@ export function CustomerOnboardingWizard() {
           ) {
             setLanguagePreference(pr.languagePreference);
           }
+          // Left half way and opened again from the menu: it is still that prospective customer's file.
+          if (pr.prospectId) {
+            setCarriedFrom(pr.prospectId);
+            setCarryNote('c1ProspectCarried');
+          }
           setUbos(draft.ubos ?? []);
           setDocuments(draft.documents ?? []);
           setDraftSavedAt(draft.updatedAt);
@@ -706,8 +728,33 @@ export function CustomerOnboardingWizard() {
       } finally {
         setDraftLoaded(true);
       }
+      if (prospectId === null) return;
+      try {
+        const prospect = await getProspect(prospectId);
+        // Somebody else's unfinished form is never mixed with this one's name.
+        if (
+          unfinishedFor !== null &&
+          unfinishedFor.trim() !== prospect.companyName.trim()
+        ) {
+          setCarryNote('c1ProspectDraftWaiting');
+          return;
+        }
+        if (unfinishedFor === null) {
+          setCustomerType('CORPORATE');
+          setLegalName(prospect.companyName);
+          setNatureOfBusiness(prospect.activity ?? prospect.sector ?? '');
+          setRegisteredAddress(
+            prospect.location ?? prospect.locationArea ?? '',
+          );
+          setStepIndex(CORPORATE_STEPS.indexOf('profile'));
+        }
+        setCarriedFrom(prospectId);
+        setCarryNote('c1ProspectCarried');
+      } catch {
+        setCarryNote('c1ProspectNotRead');
+      }
     })();
-  }, []);
+  }, [prospectId]);
 
   /**
    * LAYER 1 — the write, with the officer's answer attached when there was a question.
@@ -737,6 +784,7 @@ export function CustomerOnboardingWizard() {
     try {
       const createdCustomer = await createCustomer({
         customerType,
+        prospectId: carriedFrom ?? undefined,
         duplicateNameSamePerson: answer?.samePerson,
         duplicateNameMatchCount: answer?.matchCount,
         legalName: customerType === 'CORPORATE' ? legalName : undefined,
@@ -1139,6 +1187,15 @@ export function CustomerOnboardingWizard() {
         take on trust. The failure sentence IS `role="alert"`, because that one is about something
         at risk.
       */}
+      {carryNote ? (
+        <Note
+          tone={carryNote === 'c1ProspectCarried' ? 'info' : 'warning'}
+          role="status"
+          data-testid="prospect-carried"
+        >
+          {t(carryNote)}
+        </Note>
+      ) : null}
       {draftError ? (
         <p role="alert" style={errorStyle}>
           {draftError}

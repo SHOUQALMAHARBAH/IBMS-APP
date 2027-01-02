@@ -373,11 +373,12 @@ describe('Internal Controls — self-approval audit (e2e) — backlog Part C #56
      */
     // 20 -> 21 BY MODULE 8 — a debt nobody will collect, the twentieth registry entry.
     // 21 -> 23 BY MODULE 14 — a voucher that is cancelled, and an entry of the ledger written by hand.
+    // 23 -> 24 BY THE CLOSING STAGE — a carried premium the office pays the insurer itself.
     // ⚠️ A pair whose act was closed for good is listed only where records of it exist, so its
     // presence depends on what other files wrote before this one: it is allowed to be absent, and
     // it is the only one that is.
     const inTheRegistry = MAKER_CHECKER_REGISTRY.length + 1;
-    expect(inTheRegistry).toBe(23);
+    expect(inTheRegistry).toBe(24);
     const absent = MAKER_CHECKER_REGISTRY.filter(
       (pair) =>
         !body.byPair.some(

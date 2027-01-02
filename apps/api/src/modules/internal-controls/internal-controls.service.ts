@@ -151,7 +151,14 @@ export class InternalControlsService {
         select: {
           id: true,
           checkedByUserId: true,
-          policy: { select: { issuedByUserId: true } },
+          checkedAt: true,
+          policy: {
+            select: {
+              issuedByUserId: true,
+              coverCorrectedByUserId: true,
+              coverCorrectedAt: true,
+            },
+          },
           combinedDutyAct: DECLARED_ACT_SELECT,
         },
         take: INTERNAL_CONTROLS_SCAN_LIMIT,

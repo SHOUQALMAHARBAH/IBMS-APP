@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
@@ -9,6 +10,10 @@ import { refusal } from '../../common/domain-refusal-codes';
 import { combinedDutyActView } from '../../common/duty-segregation.view';
 import { compareMoney, formatMoney, sumMoney } from '../../common/money.util';
 import { pageWindow } from '../../common/pagination';
+import {
+  buildPlainWorkbook,
+  XLSX_CONTENT_TYPE,
+} from '../../common/plain-workbook';
 import {
   JournalRepository,
   type EntryRow,
@@ -20,17 +25,28 @@ import { LedgerSetupRepository } from '../../repositories/ledger-setup.repositor
 import { StaffRepository } from '../../repositories/staff.repository';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { latinDigits } from '../customer/import/import-template.config';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { calendarDay, isoDay, moneyDay } from '../finance/money-day';
 import type {
   AskEntryDto,
+  AskOpeningDto,
   AskReversalDto,
   DecideRequestDto,
   EntriesQueryDto,
   RequestsQueryDto,
 } from './dto/ledger.dto';
+import { treeOf } from './chart.service';
 import { LedgerPartiesService } from './ledger-parties.service';
+import { LedgerPeriodService } from './ledger-period.service';
+import { officeSheet } from './office-sheet';
+import {
+  openingProblems,
+  openingRows,
+  openingTemplate,
+} from './opening-import.config';
 import { accountRef } from './posting-rule.service';
+import { splitShared } from './shared-expense';
 
 export const entryNumber = (e: {
   id: string;
@@ -50,6 +66,7 @@ export class JournalService {
     private readonly posting: LedgerPostingRepository,
     private readonly setup: LedgerSetupRepository,
     private readonly parties: LedgerPartiesService,
+    private readonly periods: LedgerPeriodService,
     private readonly dutySegregation: DutySegregationService,
     private readonly staff: StaffRepository,
     private readonly audit: AuditService,
@@ -137,14 +154,21 @@ export class JournalService {
         );
       }
     }
-    const debit = sumMoney(sides.map((l) => l.debit));
-    const credit = sumMoney(sides.map((l) => l.credit));
-    if (compareMoney(debit, credit) !== 0) {
+    const debit = balanced(sides);
+    if (!dto.series === !dto.lifePercent) {
       throw new UnprocessableEntityException(
         refusal(
-          'LEDGER_ENTRY_DOES_NOT_BALANCE',
-          `The debit side is ${formatMoney(debit)} and the credit side is ${formatMoney(credit)}.`,
-          { المدين: formatMoney(debit), الدائن: formatMoney(credit) },
+          'LEDGER_ENTRY_ONE_TYPE_OR_SHARED',
+          'An entry is of one type of insurance, or shared between the two by a percentage.',
+        ),
+      );
+    }
+    const lifePercent = dto.series ? null : dto.lifePercent!;
+    if (lifePercent && !splitShared(decimals(sides), asDecimal(lifePercent))) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'LEDGER_SHARE_IS_NOTHING',
+          'With this percentage one of the two types would have nothing to write.',
         ),
       );
     }
@@ -165,23 +189,135 @@ export class JournalService {
         );
       }
     }
-    const row = await this.repo.askManual({
-      series: dto.series,
-      entryDate,
-      description: dto.description,
-      requestedByUserId: actor.id,
-      lines: sides,
-    });
+    return this.asked(
+      {
+        kind: 'MANUAL',
+        series: dto.series ?? null,
+        lifePercent,
+        entryDate,
+        description: dto.description,
+        requestedByUserId: actor.id,
+        lines: sides,
+      },
+      debit,
+      actor,
+    );
+  }
+
+  /** The office's own accounts with two empty columns, so nobody types a number of an account. */
+  async openingTemplate() {
+    const accounts = await this.openingAccounts();
+    if (accounts.every((a) => a.retired || a.gathers)) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'LEDGER_OPENING_NEEDS_THE_CHART',
+          'The office writes its chart of accounts first.',
+        ),
+      );
+    }
+    return {
+      bytes: buildPlainWorkbook([openingTemplate(accounts)]),
+      contentType: XLSX_CONTENT_TYPE,
+      fileName: 'أرصدة-البداية.xlsx',
+    };
+  }
+
+  /**
+   * Owner decision 252/9 — the balances the office begins with. All of the file or none of it; it balances or it is
+   * refused; a second person agrees; and one type of insurance has them once, unless their entry was reversed.
+   */
+  async askOpening(
+    dto: AskOpeningDto,
+    file: Express.Multer.File | undefined,
+    actor: AuthenticatedUser,
+  ) {
+    const entryDate = moneyDay(dto.entryDate);
+    await this.isOpen(entryDate);
+    const stands = await this.repo.openingThatStands(dto.series);
+    if (stands) throw openingStands(stands);
+    const rows = officeSheet(file, openingRows);
+    if (rows.length === 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'LEDGER_OPENING_HAS_NO_AMOUNTS',
+          'No account in the file has an amount.',
+        ),
+      );
+    }
+    const accounts = await this.openingAccounts();
+    const problems = openingProblems(rows, accounts);
+    if (problems.size > 0) {
+      return {
+        read: rows.length,
+        refused: rows
+          .filter((r) => problems.has(r.line))
+          .map((r) => ({
+            line: r.line,
+            code: r.code,
+            name: r.name,
+            reasons: problems.get(r.line)!,
+          })),
+        request: null,
+      };
+    }
+    const byCode = new Map(accounts.map((a) => [latinDigits(a.code), a.id]));
+    const lines = rows.map((r) => ({
+      accountId: byCode.get(r.code)!,
+      debit: r.debit ?? '0',
+      credit: r.credit ?? '0',
+    }));
+    const total = balanced(lines);
+    let request: Awaited<ReturnType<JournalService['asked']>>;
+    try {
+      request = await this.asked(
+        {
+          kind: 'OPENING',
+          series: dto.series,
+          lifePercent: null,
+          entryDate,
+          description: dto.description,
+          requestedByUserId: actor.id,
+          lines,
+        },
+        total,
+        actor,
+      );
+    } catch (err) {
+      // Somebody asked for them between the two: the database keeps the first.
+      const now = await this.repo.openingThatStands(dto.series);
+      if (now) throw openingStands(now);
+      throw err;
+    }
+    return { read: rows.length, refused: [], request };
+  }
+
+  private async openingAccounts() {
+    const accounts = await this.setup.accounts();
+    return treeOf(accounts).map((a) => ({
+      id: a.id,
+      code: a.code,
+      nameAr: a.nameAr,
+      retired: a.retiredOn !== null,
+      gathers: a.gathers,
+    }));
+  }
+
+  private async asked(
+    input: Parameters<JournalRepository['askWritten']>[0],
+    total: Prisma.Decimal,
+    actor: AuthenticatedUser,
+  ) {
+    const row = await this.repo.askWritten(input);
     await this.audit.record({
       userId: actor.id,
       action: 'CREATE',
       entityType: 'JournalRequest',
       entityId: row.id,
       afterValue: {
-        kind: 'MANUAL',
-        entryDate: dto.entryDate,
-        amount: formatMoney(debit),
-        description: dto.description,
+        kind: input.kind,
+        entryDate: isoDay(input.entryDate),
+        amount: formatMoney(total),
+        description: input.description,
       },
     });
     return this.requestView(row.id);
@@ -243,6 +379,16 @@ export class JournalService {
     const row = await this.repo.request(id);
     if (!row) throw new NotFoundException('Request not found.');
     if (row.decision !== null) throw alreadyAnswered();
+    const reopening = row.kind === 'REOPEN';
+    const code = reopening ? 'ledger.period.reopen' : 'ledger.entry.approve';
+    if (!actor.permissions.has(code)) {
+      throw new ForbiddenException(
+        refusal(
+          'LEDGER_ANSWER_NEEDS_ITS_CODE',
+          `Answering this request needs ${code}.`,
+        ),
+      );
+    }
     if (dto.decision === 'REFUSED' && !dto.decisionReason) {
       throw new UnprocessableEntityException(
         refusal(
@@ -251,7 +397,7 @@ export class JournalService {
         ),
       );
     }
-    if (dto.decision === 'APPROVED') {
+    if (dto.decision === 'APPROVED' && !reopening) {
       await this.isOpen(row.entryDate);
       const retired = row.lines.find((l) => l.account.retiredAt !== null);
       if (retired) {
@@ -273,13 +419,25 @@ export class JournalService {
       actorUserId: actor.id,
       reason: dto.combinedDutyReason,
     });
-    const done = await this.repo.decide({
-      id,
-      decision: dto.decision,
-      decisionReason: dto.decisionReason ?? null,
-      decidedByUserId: actor.id,
-      combinedDutyActId,
-    });
+    const done =
+      reopening && dto.decision === 'APPROVED'
+        ? {
+            outcome: await this.periods.reopen(
+              row,
+              {
+                decisionReason: dto.decisionReason ?? null,
+                combinedDutyActId,
+              },
+              actor,
+            ),
+          }
+        : await this.repo.decide({
+            id,
+            decision: dto.decision,
+            decisionReason: dto.decisionReason ?? null,
+            decidedByUserId: actor.id,
+            combinedDutyActId,
+          });
     if (done.outcome === 'already_decided') throw alreadyAnswered();
     if (done.outcome === 'refused') throw notReversed(done.why);
     await this.audit.record({
@@ -330,6 +488,8 @@ export class JournalService {
       occurredOn: isoDay(r.occurredOn),
       description:
         r.kind === 'MANUAL' ? (r.request?.description ?? null) : null,
+      /** The balances the office began with. */
+      opening: r.kind === 'MANUAL' && r.request?.kind === 'OPENING',
       reversalReason:
         r.kind === 'REVERSAL' ? (r.request?.description ?? null) : null,
       yearEndsOn: r.ledgerYear ? isoDay(r.ledgerYear.endsOn) : null,
@@ -358,14 +518,14 @@ export class JournalService {
     return rows.map((r) => ({
       id: r.id,
       kind: r.kind,
+      /** Null where it is shared between the two types, and where a month is reopened. */
       series: r.series,
+      lifePercent: r.lifePercent?.toString() ?? null,
+      /** What each type of insurance carries of a shared expense: the two entries it becomes. */
+      shares: sharesOf(r),
       entryDate: isoDay(r.entryDate),
       description: r.description,
-      lines: r.lines.map((l) => ({
-        account: accountRef(l.account),
-        debit: formatMoney(l.debit),
-        credit: formatMoney(l.credit),
-      })),
+      lines: r.lines.map(sideView),
       total: formatMoney(sumMoney(r.lines.map((l) => l.debit))),
       reversesEntry: r.reversesEntryId
         ? (byId.get(r.reversesEntryId) ?? null)
@@ -382,6 +542,64 @@ export class JournalService {
     }));
   }
 }
+
+const sideView = (l: RequestRow['lines'][number]) => ({
+  account: accountRef(l.account),
+  debit: formatMoney(l.debit),
+  credit: formatMoney(l.credit),
+});
+
+function sharesOf(r: RequestRow) {
+  const shares = r.lifePercent && splitShared(r.lines, r.lifePercent);
+  return shares
+    ? (['GENERAL', 'LIFE'] as const).map((series) => ({
+        series,
+        total: formatMoney(sumMoney(shares[series].map((l) => l.debit))),
+        lines: shares[series].map(sideView),
+      }))
+    : [];
+}
+
+const asDecimal = (x: string) => new Prisma.Decimal(x);
+const decimals = (
+  lines: readonly { accountId: string; debit: string; credit: string }[],
+) =>
+  lines.map((l) => ({
+    accountId: l.accountId,
+    debit: asDecimal(l.debit),
+    credit: asDecimal(l.credit),
+  }));
+
+/** What both sides come to, or the sentence that says they are not one amount. */
+function balanced(
+  lines: readonly { debit: string; credit: string }[],
+): Prisma.Decimal {
+  const debit = sumMoney(lines.map((l) => l.debit));
+  const credit = sumMoney(lines.map((l) => l.credit));
+  if (compareMoney(debit, credit) !== 0) {
+    throw new UnprocessableEntityException(
+      refusal(
+        'LEDGER_ENTRY_DOES_NOT_BALANCE',
+        `The debit side is ${formatMoney(debit)} and the credit side is ${formatMoney(credit)}.`,
+        { المدين: formatMoney(debit), الدائن: formatMoney(credit) },
+      ),
+    );
+  }
+  return debit;
+}
+
+const openingStands = (r: RequestRow) =>
+  new ConflictException(
+    r.decision === null
+      ? refusal(
+          'LEDGER_OPENING_ALREADY_ASKED',
+          'The opening balances of this type of insurance wait for approval already.',
+        )
+      : refusal(
+          'LEDGER_OPENING_STANDS_ALREADY',
+          'The opening balances of this type of insurance are in the ledger. Reverse their entry to enter them again.',
+        ),
+  );
 
 function lineView(l: EntryRow['lines'][number]) {
   return {

@@ -316,7 +316,9 @@ export class OpportunityService {
     }
 
     const filter = {
-      ownerUserId: this.canReachAnyCustomer(actor) ? null : actor.id,
+      ownerUserId: this.canReachAnyCustomer(actor)
+        ? (query.ownerUserId ?? null)
+        : actor.id,
       search: query.search,
       /* 🔴 Walk finding P2 — `/rfqs/new` offers the opportunities an RFQ can be raised from
          rather than refusing when none was named. The status set is the SERVER's rule and is

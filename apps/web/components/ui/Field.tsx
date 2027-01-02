@@ -78,8 +78,9 @@ export function Hint({ id, children }: { id: string; children: ReactNode }) {
 export function DateEcho({ value }: { value: string }) {
   const { language } = useLanguage();
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  // The line is there before the day is, or everything below the box moves down as it is typed.
   if (!m) {
-    return null;
+    return <p aria-hidden="true" style={echoStyle} data-echo-room="" />;
   }
   // LOCAL midnight, never `new Date(value)`: that is UTC midnight, and `toLocaleDateString`
   // renders in local time, so west of UTC the echo would show the day before -- an off-by-one in

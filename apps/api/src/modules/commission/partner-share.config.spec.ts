@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { quantizeMoney, sumMoney } from '../../common/money.util';
 import {
+  partnerShareOfRows,
   receivedThatStands,
   sharesToWrite,
   splitOn,
@@ -368,5 +369,51 @@ describe('what was received and stands', () => {
       expect(after.pieces).toEqual([]);
       expect(after.corrections.has('more')).toBe(true);
     });
+  });
+});
+
+describe('his share beside the whole commission, in the reports (owner decision 252/15)', () => {
+  const row = (id: string, rootId: string, came: string, left: string) => ({
+    id,
+    rootId,
+    netReceived: m(came),
+    netLeft: m(left),
+  });
+  const read = (
+    rows: ReturnType<typeof row>[],
+    owed: [string | null, string][],
+    splits = [first],
+  ) =>
+    Object.fromEntries(
+      [
+        ...partnerShareOfRows(
+          rows,
+          { splits, owed: new Map(owed.map(([k, v]) => [k, m(v)])) },
+          LATER,
+        ),
+      ].map(([id, part]) => [id, part.toFixed(3)]),
+    );
+
+  it('what stands in his ledger for what came, and his part of what is left', () => {
+    expect(read([row('c', 'c', '40', '60')], [['c', '13.332']])).toEqual({
+      c: '33.330',
+    });
+  });
+  it('the lines of one family come to its figure to the fils, whatever rounding leaves', () => {
+    const parts = read(
+      [
+        row('c', 'c', '10', '0'),
+        row('up', 'c', '10', '0'),
+        row('up2', 'c', '10', '0'),
+      ],
+      [['c', '10.000']],
+    );
+    expect(parts).toEqual({ c: '3.334', up: '3.333', up2: '3.333' });
+  });
+  it('a later agreement is read for what is left, and nothing below zero is shared', () => {
+    expect(read([row('c', 'c', '0', '100')], [], [first, later])).toEqual({
+      c: '50.000',
+    });
+    expect(read([row('c', 'c', '0', '-20')], [])).toEqual({ c: '0.000' });
   });
 });

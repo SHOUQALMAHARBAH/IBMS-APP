@@ -27,7 +27,9 @@ import {
   CHART_WITH_MISTAKES,
   comesDown,
   EXAMPLE_CHART,
+  EXAMPLE_OPENING,
   heldOn,
+  OPENING_WITH_MISTAKES,
   setTheOtherRules,
   shoot,
   trialNow,
@@ -400,6 +402,110 @@ test.describe('live — module 14: the double-entry ledger', () => {
     ).toBe('LEDGER_REQUEST_ALREADY_ANSWERED');
   });
 
+  test('decision 252/9 — the balances the office begins with come from Excel: a file with mistakes names each line, a whole one waits for a second person, and it stands once', async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    const [bank, capital] = [await heldOn('1200'), await heldOn('3100')];
+    await signInLive(page, 'finance');
+    await throughTheRail(page, '/ledger/setup');
+    await page.getByTestId('chart-to-opening').click();
+    const panel = page.getByTestId('ledger-request-panel');
+    await comesDown(page, 'opening-template');
+    await panel.getByTestId('opening-send').click();
+    await refused(page, panel.getByTestId('opening-day'));
+    await panel.getByTestId('opening-series').selectOption('GENERAL');
+    await panel.getByTestId('opening-day').fill(`${String(LAST_YEAR)}-01-01`);
+    await panel
+      .getByTestId('opening-file')
+      .setInputFiles(OPENING_WITH_MISTAKES);
+    await panel.getByTestId('opening-send').click();
+    await expect(panel.locator('[data-refused]')).toHaveCount(3);
+    await shoot(page, 'opening-balances-with-mistakes');
+    await panel.getByTestId('opening-file').setInputFiles(EXAMPLE_OPENING);
+    await saved(page, 'ledger-request-panel', 'opening-send');
+    const waits = page
+      .locator('[data-request-kind="OPENING"]')
+      .filter({ hasText: '50,000.000' });
+    await expect(waits).toBeVisible();
+    await expectNone(waits.locator('[data-decide]'), waits);
+    expect(await heldOn('1200'), 'nothing is posted yet').toBe(bank);
+
+    await signInLive(page, 'manager');
+    await throughTheRail(page, '/ledger');
+    await page.locator('[role="tab"][data-tab="requests"]').click();
+    await shoot(page, 'opening-balances-wait-for-a-second-person');
+    await waits.locator('[data-decide="APPROVED"]').click();
+    await saved(page, 'ledger-request-panel', 'ledger-decide-submit');
+    expect((await heldOn('1200')) - bank).toBe(42_000_000);
+    expect((await heldOn('3100')) - capital).toBe(-50_000_000);
+
+    // Once for this type of insurance: the screen says so, and the form stays as it was written.
+    await signInLive(page, 'finance');
+    await open(page, '/ledger?tab=requests&write=opening');
+    await panel.getByTestId('opening-series').selectOption('GENERAL');
+    await panel.getByTestId('opening-day').fill(`${String(LAST_YEAR)}-01-01`);
+    await panel.getByTestId('opening-file').setInputFiles(EXAMPLE_OPENING);
+    await panel.getByTestId('opening-send').click();
+    await expect(panel.getByRole('alert').first()).toBeVisible();
+    expect((await heldOn('1200')) - bank).toBe(42_000_000);
+  });
+
+  test('decision 252/11 — one expense of both types is written once with a percentage, and the system writes the two entries', async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await signInLive(page, 'finance');
+    await open(page, '/ledger?tab=requests');
+    await page.getByTestId('ledger-write-entry').click();
+    const panel = page.getByTestId('ledger-request-panel');
+    const text = `رواتب مشتركة بين الحياة والعام ${STAMP}`;
+    await panel.getByTestId('ledger-entry-series').selectOption('SHARED');
+    await panel
+      .getByTestId('ledger-entry-day')
+      .fill(`${String(LAST_YEAR)}-12-21`);
+    await panel.getByTestId('ledger-entry-description').fill(text);
+    await panel
+      .getByTestId('entry-account-1')
+      .selectOption((await accountOf('5200')).id);
+    await panel.getByTestId('entry-debit-1').fill('1000');
+    await panel
+      .getByTestId('entry-account-2')
+      .selectOption((await accountOf('1200')).id);
+    await panel.getByTestId('entry-credit-2').fill('1000');
+    await panel.getByTestId('ledger-entry-submit').click();
+    await refused(page, panel.getByTestId('ledger-entry-percent'));
+    await panel.getByTestId('ledger-entry-percent').fill('30');
+    await expect(panel.getByTestId('ledger-entry-shares')).toContainText(
+      '300.000',
+    );
+    await expect(panel.getByTestId('ledger-entry-shares')).toContainText(
+      '700.000',
+    );
+    await shoot(page, 'an-expense-of-both-types');
+    await saved(page, 'ledger-request-panel', 'ledger-entry-submit');
+
+    await signInLive(page, 'manager');
+    await open(page, '/ledger?tab=requests');
+    const asked = page
+      .locator('[data-ledger-request]')
+      .filter({ hasText: text });
+    await asked.locator('[data-decide="APPROVED"]').click();
+    await saved(page, 'ledger-request-panel', 'ledger-decide-submit');
+    for (const [series, total] of [
+      ['GENERAL', '700.000'],
+      ['LIFE', '300.000'],
+    ]) {
+      const mine = (await entriesOf(`series=${series}`)).filter(
+        (e) => e.entryDate === `${String(LAST_YEAR)}-12-21`,
+      );
+      expect(
+        mine.map((e) => e.total),
+        series,
+      ).toEqual([total]);
+    }
+  });
+
   test('item 6 — the trial balance, the income statement, the balance sheet and one account are added up from the entries, open them, and come down as files', async ({
     page,
   }) => {
@@ -566,7 +672,7 @@ test.describe('live — module 14: the double-entry ledger', () => {
       await comesDown(page, `ledger-insurer-${format}`);
   });
 
-  test('items 5 · 7 — a month is closed and takes nothing; the year is closed to equity; the last month is opened again only by its own code and with a reason', async ({
+  test('items 5 · 7 — a month is closed and takes nothing; the year is closed to equity; the last month is opened again only when a second person agrees to a written reason', async ({
     page,
   }) => {
     test.setTimeout(300_000);
@@ -602,22 +708,32 @@ test.describe('live — module 14: the double-entry ledger', () => {
     await expect(
       page.locator(`[data-closed-through="${String(LAST_YEAR)}-12-31"]`),
     ).toBeVisible();
-    // Whoever closes does not open again.
-    await expectNone(
-      page.locator('[data-reopen-month]'),
-      page.getByTestId('ledger-periods'),
+    // Owner decision 252/14-أ: whoever closes asks for it, and it opens when a second person agrees.
+    const lastClosed = page.locator(
+      `[data-closed-through="${String(LAST_YEAR)}-12-31"]`,
     );
-
-    await signInLive(page, 'manager');
-    await open(page, '/ledger/setup?tab=periods');
     await page.locator('[data-reopen-month]').click();
     await panel.getByTestId('ledger-period-submit').click();
     await refused(page, panel.getByTestId('ledger-period-reason'));
     await panel
       .getByTestId('ledger-period-reason')
       .fill('وصلت فاتورة كهرباء عن كانون الأول (تجريبي)');
-    await shoot(page, 'a-month-is-opened-again');
+    await shoot(page, 'a-month-is-asked-to-be-opened-again');
     await saved(page, 'ledger-period-panel', 'ledger-period-submit');
+    await expect(page.getByTestId('ledger-reopening-waits')).toBeVisible();
+    await expect(lastClosed, 'it is closed until then').toBeVisible();
+    await expectNone(
+      page.locator('[data-reopen-month]'),
+      page.getByTestId('ledger-periods'),
+    );
+
+    await signInLive(page, 'manager');
+    await open(page, '/ledger?tab=requests');
+    await page
+      .locator('[data-request-kind="REOPEN"] [data-decide="APPROVED"]')
+      .click();
+    await shoot(page, 'a-second-person-opens-a-month');
+    await saved(page, 'ledger-request-panel', 'ledger-decide-submit');
     const closing = (await entriesOf('kind=YEAR_CLOSE'))[0];
     expect(closing.reversedBy, 'its closing entry is undone').not.toBeNull();
 
@@ -732,6 +848,8 @@ test.describe('live — module 14: the double-entry ledger', () => {
     page,
   }) => {
     test.setTimeout(180_000);
+    // Reading it signs in, and a sign-in may wait for its next code: half a minute.
+    const soon = { timeout: 45_000 };
     await signInLive(page, 'finance');
     await open(page, '/ledger/setup?tab=accounts');
     await page.locator('[data-edit-account="5100"]').click();
@@ -740,13 +858,13 @@ test.describe('live — module 14: the double-entry ledger', () => {
     await expectNone(panel.getByTestId('chart-delete'), panel);
     await panel.getByTestId('chart-retire').click();
     await expect
-      .poll(async () => (await accountOf('5100')).retiredOn)
+      .poll(async () => (await accountOf('5100')).retiredOn, soon)
       .not.toBeNull();
     await page.locator('[data-edit-account="5100"]').click();
     await shoot(page, 'a-retired-account');
     await panel.getByTestId('chart-restore').click();
     await expect
-      .poll(async () => (await accountOf('5100')).retiredOn)
+      .poll(async () => (await accountOf('5100')).retiredOn, soon)
       .toBeNull();
     // One a rule names is not retired.
     const trust = await accountOf('1100');

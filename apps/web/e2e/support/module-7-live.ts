@@ -111,21 +111,12 @@ export interface PlacedPolicy {
   opportunityId: string;
 }
 
-/**
- * A property policy the customer agreed to and nobody has issued yet. Two of them for one customer go
- * to the same company, which is what makes one resemble the other.
- */
-export async function aPolicyToIssue(
+/** What the needs of a site came to: a programme, and an opportunity no company has been asked about yet. */
+export async function anOpportunity(
   customer: LiveCompany,
   site: string,
-  premium = '1000.000',
-  /** MODULE 18 — a policy that ends when the act needs it to; the usual year where not given. */
-  dates: { inceptionDate: string; expiryDate: string } = {
-    inceptionDate: day(-30),
-    expiryDate: day(335),
-  },
   market: LiveMarket = {},
-): Promise<PlacedPolicy> {
+): Promise<{ id: string }> {
   const profile = await send<{ id: string }>('sales', '/risk-profiles', {
     customerId: customer.id,
     siteLabel: site,
@@ -148,6 +139,25 @@ export async function aPolicyToIssue(
     '/opportunities',
     { insuranceProgramId: program.id },
   );
+  return opportunity;
+}
+
+/**
+ * A property policy the customer agreed to and nobody has issued yet. Two of them for one customer go
+ * to the same company, which is what makes one resemble the other.
+ */
+export async function aPolicyToIssue(
+  customer: LiveCompany,
+  site: string,
+  premium = '1000.000',
+  /** MODULE 18 — a policy that ends when the act needs it to; the usual year where not given. */
+  dates: { inceptionDate: string; expiryDate: string } = {
+    inceptionDate: day(-30),
+    expiryDate: day(335),
+  },
+  market: LiveMarket = {},
+): Promise<PlacedPolicy> {
+  const opportunity = await anOpportunity(customer, site, market);
   return throughAnOpportunity(customer, opportunity.id, premium, dates, market);
 }
 

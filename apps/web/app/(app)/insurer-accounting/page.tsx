@@ -13,6 +13,7 @@ import {
 } from '../../../lib/insurer-accounting/payables-api';
 import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
+import { InsurerDifferences } from '../../../components/insurer/InsurerDifferences';
 import { OpeningBalancesCard } from '../../../components/finance/OpeningBalances';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { insurerDisplayName } from '../../../lib/i18n/names';
@@ -192,6 +193,7 @@ export default function InsurerAccountingPage() {
           testId: 'insurer-accounting',
         }}
       />
+      {data ? <InsurerDifferences on="LIST" asOf={asOf || undefined} /> : null}
       {data?.openingBalances ? (
         <OpeningBalancesCard
           nameLabel={t('iaColInsurer')}

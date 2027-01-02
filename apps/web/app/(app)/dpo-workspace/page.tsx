@@ -27,6 +27,10 @@ import { formatDate, formatDateTimeToMinute } from '../../../lib/i18n/format';
 import { BreachClockBadge } from '../../../components/compliance-risk/BreachNoticesSection';
 import type { BreachClock } from '../../../lib/compliance-risk/incident-api';
 import Link from 'next/link';
+import {
+  countryInWords,
+  useCustomerFormLists,
+} from '../../../components/customer/CustomerFileInputs';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -53,6 +57,7 @@ export default function DpoWorkspacePage() {
   const canOpenIncident = hasAnyPermission(user, ['incident.report']);
 
   const [summary, setSummary] = useState<DpoWorkspaceSummary | null>(null);
+  const lists = useCustomerFormLists();
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tab, setTab] = useState('consent');
 
@@ -336,7 +341,13 @@ export default function DpoWorkspacePage() {
                   <tbody>
                     {summary.crossBorderTransferRegister.map((row) => (
                       <Tr key={row.id}>
-                        <Td>{row.destinationCountry}</Td>
+                        <Td>
+                          {countryInWords(
+                            lists,
+                            row.destinationCountry,
+                            language,
+                          )}
+                        </Td>
                         {/* 🔴 The basis's own word — see
                             `/cross-border-transfers`, which carried the identical raw
                             render. One lookup, two screens. */}

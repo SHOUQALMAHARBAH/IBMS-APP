@@ -151,6 +151,28 @@ test("renders all four breakdowns", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("each slice of a ring wears the colour its legend gives it", async ({
+  page,
+}) => {
+  await mockAuth(page, ["BRANCH_DEPARTMENT_MANAGER"]);
+  await mockSummary(page);
+  await page.goto("/portfolio-analysis");
+  for (const chart of ["pa-chart-line", "pa-chart-segment"]) {
+    const frame = page.getByTestId(chart);
+    await expect(frame.locator('[data-plot="donut"] circle[stroke]').first()).toBeVisible();
+    const [slices, swatches] = await frame.evaluate((el) => [
+      [...el.querySelectorAll('[data-plot="donut"] circle[stroke]')].map(
+        (c) => getComputedStyle(c).stroke,
+      ),
+      [...el.querySelectorAll('ul li > span[aria-hidden="true"]')].map(
+        (c) => getComputedStyle(c).backgroundColor,
+      ),
+    ]);
+    if (chart === "pa-chart-segment") expect(swatches).toHaveLength(2);
+    expect(slices.slice(0, swatches.length)).toEqual(swatches);
+  }
+});
+
 test("a user without the permission sees a friendly message", async ({
   page,
 }) => {

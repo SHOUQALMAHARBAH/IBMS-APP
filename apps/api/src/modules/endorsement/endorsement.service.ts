@@ -82,6 +82,8 @@ export interface EndorsementView {
   type: string;
   changeType: string;
   status: EndorsementStatus;
+  /** Decision 128 — issued while the office's licence renewal was under study. */
+  issuedUnderRenewalStudy: boolean;
   premiumAdjustment: string;
   /** Art. 8 — the day its terms begin. */
   effectiveFrom: Date | null;
@@ -321,6 +323,7 @@ export class EndorsementService {
       type: e.type,
       changeType: e.changeType,
       status: e.status,
+      issuedUnderRenewalStudy: e.issuedUnderStudyLicenseId !== null,
       premiumAdjustment: formatMoney(e.premiumAdjustment),
       effectiveFrom: e.effectiveFrom,
       newBeneficiaries: beneficiariesOf(e) ?? [],

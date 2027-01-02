@@ -1009,7 +1009,7 @@ test.describe('walk 41 — a claim is notified from /documents, in a side panel'
      * ask for one BEFORE it draws a claim form — a form posting against whichever policy the
      * list happened to be filtered by is a claim on the wrong policy.
      */
-    await expect(panel.getByLabel('معرّف الوثيقة')).toBeVisible();
+    await expect(panel.getByLabel('الوثيقة', { exact: true })).toBeVisible();
     await expect(panel.locator('form, [data-testid="notify-claim-form"]')).toHaveCount(0);
 
   });

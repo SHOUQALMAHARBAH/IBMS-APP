@@ -1,5 +1,6 @@
 'use client';
 
+import { daysOfMonth, lastDayOf, reportPeriod } from '../../../lib/management-reporting/report-period';
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -23,6 +24,7 @@ import {
   Hint,
   KpiTile,
   SkeletonList,
+  MonthInput,
   TextInput,
 } from '../../../components/ui';
 import { DashboardPage } from '../../../components/templates';
@@ -76,7 +78,7 @@ export default function SalesPerformancePage() {
     () => ({
       ownerUserId: t('spOwnerUserIdLabel'),
       branchId: t('dashBranchLeadFileOwnerLabel'),
-      periodLabel: t('spPeriodOptionalLabel'),
+      periodLabel: t('c1PeriodMonth'),
       periodStart: t('dashPeriodStart'),
       periodEnd: t('dashPeriodEnd'),
       targetNewProspects: t('spTargetNewProspects'),
@@ -142,12 +144,12 @@ export default function SalesPerformancePage() {
         );
         setTargetMessage(t('spTargetRevised'));
       } else {
+        const period = reportPeriod(targetPeriodStart, targetPeriodEnd);
+        if (!period) return;
         await createSalesTarget({
           ownerUserId: ownerUserId || undefined,
           branchId: branchId || undefined,
-          periodLabel: periodLabel || `target-${Date.now()}`,
-          periodStart: targetPeriodStart,
-          periodEnd: targetPeriodEnd,
+          ...period,
           targetNewProspects: Number(targetNewProspects),
         });
         setTargetMessage(t('spTargetSet'));
@@ -193,13 +195,18 @@ export default function SalesPerformancePage() {
                   onChange={setBranchId}
                   label={t('dashBranchLeadFileOwnerLabel')}
                 />
-                <Field label={t('spPeriodOptionalLabel')} name="periodLabel">
+                <Field label={t('c1PeriodMonth')} name="periodLabel">
                   {(fieldProps) => (
-                    <TextInput
+                    <MonthInput
                       {...fieldProps}
                       name="periodLabel"
                       value={periodLabel}
-                      onChange={(e) => setPeriodLabel(e.target.value)}
+                      onChange={(e) => {
+                        setPeriodLabel(e.target.value);
+                        const month = daysOfMonth(e.target.value);
+                        setTargetPeriodStart(month.first);
+                        setTargetPeriodEnd(month.last);
+                      }}
                     />
                   )}
                 </Field>
@@ -255,7 +262,7 @@ export default function SalesPerformancePage() {
                     // CLOSURE B ITEM 14 — these two reached a reader inside «{from} — {to}»,
                     // so the period a target is measured over printed in the ISO shape.
                     from: formatDate(performance.target.periodStart, language),
-                    to: formatDate(performance.target.periodEnd, language),
+                    to: formatDate(lastDayOf(performance.target.periodEnd), language),
                   })
                 : t('spNoTarget')}
             </Hint>

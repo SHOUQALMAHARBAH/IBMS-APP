@@ -162,7 +162,7 @@ export const MODULE18_RENEWAL_WORK = {
     m18wViolIntro:
       'إشعارات تجديد وصلت متأخرة أو لم تصل، ولم تُسجَّل عنها مخالفة بعد. لا يُسجَّل شيء منها تلقائياً: المخالفة يسجّلها من علم بها.',
     m18wViolPolicy: 'رقم الوثيقة',
-    m18wViolLate: 'وصل الإشعار متأخراً. أيام التأخير: {الأيام}.',
+    m18wViolLate: 'وصل الإشعار متأخراً. مدة التأخير: {الأيام}.',
     m18wViolLateNoFigure: 'وصل الإشعار متأخراً.',
     m18wViolNever: 'لم يصل الإشعار.',
     m18wViolRecord: 'سجّل مخالفة',
@@ -338,7 +338,7 @@ export const MODULE18_RENEWAL_WORK = {
     m18wViolIntro:
       'Renewal notices that arrived late or never came, with no violation recorded for them yet. None is recorded by itself: a violation is recorded by whoever came to know of it.',
     m18wViolPolicy: 'Policy number',
-    m18wViolLate: 'The notice arrived late. Days late: {الأيام}.',
+    m18wViolLate: 'The notice arrived late, by {الأيام}.',
     m18wViolLateNoFigure: 'The notice arrived late.',
     m18wViolNever: 'The notice did not arrive.',
     m18wViolRecord: 'Record a violation',

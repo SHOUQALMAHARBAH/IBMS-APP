@@ -295,7 +295,7 @@ export class RetentionArchiveRepository {
             where: {
               remittedAt: { lte: exclusion.cutoff },
               ...notExtended,
-              receipt: {
+              instalment: {
                 is: {
                   invoice: {
                     is: {

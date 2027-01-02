@@ -6,6 +6,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { DateField } from '../ui/DateField';
 import { todayForDateInput } from '../ui/Field';
 import { MeansFields, useMeansFields } from './MeansFields';
+import { OtherCurrencyFields, useOtherCurrency } from './OtherCurrency';
 
 /**
  * What an employee writes about one transfer to an insurer (module 8, owner decision 241/3): the real
@@ -15,39 +16,49 @@ import { MeansFields, useMeansFields } from './MeansFields';
 export function useTransferFields() {
   const [transferredOn, setTransferredOn] = useState(() => todayForDateInput());
   const means = useMeansFields('out');
+  const other = useOtherCurrency();
   return {
     transferredOn,
     setTransferredOn,
     means,
+    other,
     input: (): TransferInput => ({
       transferredOn,
       reference: means.reference.trim(),
       means: means.chosen?.means,
+      ...other.input(),
     }),
     clear: () => {
       setTransferredOn(todayForDateInput());
       means.clear();
+      other.clear();
     },
   };
 }
 
+type TransferState = ReturnType<typeof useTransferFields>;
+
 /** The labels an `ActForm` needs for the three boxes, by `name`. */
-export function useTransferLabels() {
+export function useTransferLabels(fields: TransferState) {
   const { t } = useLanguage();
   return {
     transferredOn: t('m8RemDay'),
     reference: t('m8RemReference'),
     means: t('m8RemMeans'),
+    ...fields.other.labels,
   };
 }
 
 export function TransferFields({
   fields,
   notBefore,
+  settles,
 }: {
-  fields: ReturnType<typeof useTransferFields>;
+  fields: TransferState;
   /** The day the money was collected: a transfer cannot be dated before it. YYYY-MM-DD. */
   notBefore?: string;
+  /** The dinars this transfer pays. */
+  settles: string;
 }) {
   const { t } = useLanguage();
   return (
@@ -67,6 +78,7 @@ export function TransferFields({
         testId="transfer-means"
         ownReference={{ label: 'm8RemReference', hint: 'm8RemReferenceHint' }}
       />
+      <OtherCurrencyFields state={fields.other} settles={settles} />
     </>
   );
 }

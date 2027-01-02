@@ -585,6 +585,7 @@ describe('Needs Assessment (e2e) — backlog Part C #5', () => {
       currentInsuranceEndsOn: '2027-05-31',
       claimedInLastThreeYears: false,
       travelsRegularly: true,
+      wantsRegularIncome: false,
       annualBudget: '450.500',
     };
 
@@ -632,7 +633,8 @@ describe('Needs Assessment (e2e) — backlog Part C #5', () => {
       const { questions } = asked.body as {
         questions: { appliesTo: string[]; partOf?: string }[];
       };
-      expect(questions.filter((q) => !q.partOf)).toHaveLength(8);
+      // Her eight, and the ninth that leads to a life annuity (owner decision 252 item 10).
+      expect(questions.filter((q) => !q.partOf)).toHaveLength(9);
       expect(questions.every((q) => q.appliesTo[0] === 'INDIVIDUAL')).toBe(
         true,
       );

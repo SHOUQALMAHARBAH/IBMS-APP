@@ -32,6 +32,9 @@ export class CustomerFileDetailsController {
     'customer.update',
     'ubo.record',
     'customer.bulk-import',
+    // The same countries, for the transfers of data abroad and the register that reads them.
+    'cross-border-transfer.approve',
+    'dpo-workspace.view',
   )
   @Get('form-lists')
   formLists() {

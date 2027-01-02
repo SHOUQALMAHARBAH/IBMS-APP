@@ -201,3 +201,29 @@ test("asks the api for NO period, so the server's current-month default is what 
   // against a request that never happened.
   expect(askedFor).not.toBe("unset");
 });
+
+test("the type of insurance is chosen from the list, and a month writes the period by itself", async ({
+  page,
+}) => {
+  await mockAuth(page, ["BRANCH_DEPARTMENT_MANAGER"]);
+  await page.route("**/insurance-lines**", (route) =>
+    route.fulfill({
+      json: [
+        { id: "line-1", code: "MOTOR", nameEn: "Motor Comprehensive", nameAr: "المركبات الشامل", category: "GENERAL", isActive: true },
+      ],
+    }),
+  );
+  let asked = new URLSearchParams();
+  await page.route("http://localhost:4000/dashboards/sales**", (route) => {
+    asked = new URL(route.request().url()).searchParams;
+    return route.fulfill({ status: 200, json: SUMMARY });
+  });
+  await page.goto("/dashboards/sales");
+  await expect(page.getByTestId("dsal-leads-new")).toBeVisible();
+  await page.locator('select[name="insuranceLine"]').selectOption("Motor Comprehensive");
+  await page.locator('input[name="periodMonth"]').fill("2026-02");
+  await page.locator('main form button[type="submit"]').click();
+  await expect.poll(() => asked.get("insuranceLine")).toBe("Motor Comprehensive");
+  expect(asked.get("periodLabel")).toBe("2026-02");
+  expect(asked.get("periodStart")).toContain("2026-02-01");
+});

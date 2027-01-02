@@ -341,6 +341,7 @@ describe('decision 131 — what the notification says a code controls', () => {
       ['claim-money', ['finance', 'claim-money.controller.ts']],
       // Module 14.
       ['trust-account', ['finance', 'voucher-cancellation.controller.ts']],
+      ['unpaid-premiums', ['finance', 'carried-payment.controller.ts']],
       ['papers', ['paper', 'paper.controller.ts']],
       ['office-data-exports', ['office-export', 'office-export.controller.ts']],
       ['broker-license', ['compliance-risk', 'broker-license.controller.ts']],
@@ -511,6 +512,10 @@ describe('decision 131 — what the notification says a code controls', () => {
         ['staff', 'office-staff.controller.ts'],
       ],
       ['data-protection-officers', ['staff', 'dpo-officer.controller.ts']],
+      [
+        'needs-questionnaires',
+        ['needs-assessment', 'questionnaire.controller.ts'],
+      ],
       // MODULE 11 item 9 — the full assessment on the directorate's own form.
       ['dpia-assessments', ['pdpl', 'dpia-assessment.controller.ts']],
     ];

@@ -2,10 +2,12 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Param,
   Patch,
   Post,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { CombinedDutyAct } from '@ibms/db';
@@ -16,6 +18,7 @@ import { UpdateNeedsAssessmentDto } from './dto/update-needs-assessment.dto';
 import { ListNeedsAssessmentsQueryDto } from './dto/list-needs-assessments-query.dto';
 import { CombinedDutyDeclarationDto } from '../../common/dto/combined-duty-declaration.dto';
 import { NeedsAssessmentDecisionDto } from './dto/needs-assessment-decision.dto';
+import { DocumentLanguageQueryDto } from '../document-generation/dto/document-language-query.dto';
 import { COVERAGE_LINES } from './needs-assessment.config';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { RecordFileService } from '../customer/record-file.service';
@@ -115,10 +118,16 @@ export class NeedsAssessmentController {
     @Query('riskProfileId') riskProfileId?: string,
     @Query('needsAssessmentId') needsAssessmentId?: string,
   ) {
-    const questions = needsAssessmentId
-      ? await this.assessments.questionsForAssessment(needsAssessmentId, user)
+    const asked = needsAssessmentId
+      ? {
+          questions: await this.assessments.questionsForAssessment(
+            needsAssessmentId,
+            user,
+          ),
+          versionId: null,
+        }
       : await this.assessments.questionsForRiskProfile(riskProfileId);
-    return { questions, coverageLines: COVERAGE_LINES };
+    return { ...asked, coverageLines: COVERAGE_LINES };
   }
 
   @RequirePermissions('needs-assessment.read')
@@ -147,6 +156,24 @@ export class NeedsAssessmentController {
   @Get(':id/file')
   file(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.recordFiles.forNeedsAssessment(user, id);
+  }
+
+  @RequirePermissions('needs-assessment.read')
+  @Get(':id/paper')
+  @Header('Content-Type', 'application/pdf')
+  async paper(
+    @Param('id') id: string,
+    @Query() query: DocumentLanguageQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<StreamableFile> {
+    const paper = await this.assessments.paper(
+      id,
+      query.language ?? 'AR',
+      user,
+    );
+    return new StreamableFile(paper.buffer, {
+      disposition: `attachment; filename="${paper.fileName}"`,
+    });
   }
 
   @RequirePermissions('needs-assessment.read')

@@ -1,3 +1,4 @@
+import type { InsurerDifference } from '../../lib/insurer-accounting/payables-api';
 import type { Page } from '@playwright/test';
 import type {
   Account,
@@ -153,6 +154,7 @@ export const entry = (over: Partial<Entry> = {}): Entry => ({
   occurredOn: '2026-12-20',
   description: null,
   reversalReason: null,
+  opening: false,
   yearEndsOn: null,
   reverses: null,
   reversedBy: null,
@@ -189,6 +191,8 @@ export const request = (
   id: 'r-1',
   kind: 'MANUAL',
   series: 'GENERAL',
+  lifePercent: null,
+  shares: [],
   entryDate: '2026-12-31',
   description: 'إيجار المكتب عن شهر كانون الأول',
   lines: [
@@ -275,8 +279,10 @@ export const periods = (over: Partial<PeriodsView> = {}): PeriodsView => ({
       reason: null,
       actedAt: '2026-11-03T08:00:00.000Z',
       actedByName: 'سامر العبادي',
+      askedByName: null,
     },
   ],
+  reopening: null,
   ...over,
 });
 
@@ -359,6 +365,7 @@ export const accountLedger: AccountLedger = {
       eventKind: 'PREMIUM_RECEIVED',
       part: 'TO_TRUST',
       description: null,
+      opening: false,
       entryDate: '2026-12-20',
       occurredOn: '2026-12-20',
       account: ref('a-trust'),
@@ -402,6 +409,24 @@ export const insurerAccount: InsurerAccount = {
               policy: parties.policy,
             },
           ],
+  })),
+};
+/** Owner decision 252/14-ب — what the insurer's statement counts and the insurers' list does not. */
+export const difference: InsurerDifference = {
+  insurer: parties.insurer,
+  inStatement: '2360.000',
+  inList: '1180.000',
+  difference: '1180.000',
+  causes: Array.from({ length: 200 }, (_, i) => ({
+    cause: 'PART_PAID' as const,
+    amount: '5.900',
+    invoice: {
+      id: `inv-${String(i)}`,
+      number: { series: 'GENERAL' as const, year: 2026, sequence: i + 1 },
+      oldReference: null,
+      instalment: 1,
+      instalments: 4,
+    },
   })),
 };
 export const equity: NetEquity = {
@@ -472,6 +497,10 @@ export const everyScreen = {
   '/ledger/accounts/a-trust/lines': accountLedger,
   '/ledger/insurers': { items: [parties.insurer] },
   '/ledger/insurers/ins-1/statement': insurerAccount,
+  '/insurer-accounting/differences': {
+    asOf: '2026-12-31',
+    items: [difference],
+  },
   '/ledger/net-equity': equity,
 };
 

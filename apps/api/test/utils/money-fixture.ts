@@ -38,6 +38,7 @@ export const MONEY_CODES = [
   'declared-act.barred-premium.declare',
   'declared-act.unpaid-premium.declare',
   'voucher.cancel.request',
+  'carried-premium.pay.request',
 ] as const;
 
 /** JO + check digits + four letters + 22 digits. Made up, and it is nobody's account. */
@@ -104,6 +105,7 @@ export class MoneyOffice {
       await roleWith(this.id, 'MGR', [
         'uncollected-debt.close.approve',
         'voucher.cancel.approve',
+        'carried-premium.pay.approve',
         'client-accounting.read',
       ]),
       'mgr',

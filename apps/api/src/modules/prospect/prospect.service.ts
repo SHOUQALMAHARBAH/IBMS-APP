@@ -164,7 +164,9 @@ export class ProspectService {
   async get(
     id: string,
     actor: AuthenticatedUser,
-  ): Promise<Prospect & { salesOwnerName: string | null }> {
+  ): Promise<
+    Prospect & { salesOwnerName: string | null; customerId: string | null }
+  > {
     const prospect = await this.prospects.findById(id);
     const canViewAllOwners = canReadAllLeadOwners(actor);
     if (
@@ -184,6 +186,7 @@ export class ProspectService {
       salesOwnerName: await this.users.displayNameForUserId(
         prospect.salesOwnerUserId,
       ),
+      customerId: await this.prospects.customerOf(id),
     };
   }
 }

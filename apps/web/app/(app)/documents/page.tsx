@@ -28,6 +28,7 @@ import {
   Select,
   SkeletonList,
   TextInput,
+  useToast,
 } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
 import { DocumentRowActions } from '../../../components/document/DocumentRowActions';
@@ -80,6 +81,7 @@ export default function DocumentsPage() {
    * beside it would be two scrims and two Escape listeners over one screen — the stacking defect
    * the users pane records. ⟶ A mode, so only one can ever be open.
    */
+  const notified = useToast('claim-notified');
   const [claimPanel, setClaimPanel] = useState(false);
   /*
    * ⚠️ THE POLICY THE CLAIM IS AGAINST NOW LIVES IN `NotifyClaimPanel`, with the picker it
@@ -395,6 +397,7 @@ export default function DocumentsPage() {
                 initialPolicyId={policyId}
                 onDone={async () => {
                   setClaimPanel(false);
+                  notified.say(t('c1ClaimNotified'));
                 }}
               />
             ) : versioningId === null ? null : (
@@ -517,6 +520,7 @@ export default function DocumentsPage() {
           {summaryBusy ? <SkeletonList rows={4} label={t('docLoading')} /> : null}
         </Form>
       </Card>
+      {notified.node}
     </main>
   );
 }

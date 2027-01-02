@@ -1,5 +1,6 @@
 'use client';
 
+import { Ltr } from '../../../components/ui/Ltr';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -18,13 +19,14 @@ import {
   DateInput,
   Field,
   FilterBar,
+  Note,
   Select,
   TextInput,
 } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { declaredActReportLine } from '../../../lib/compliance-risk/declared-act-report-line';
-import { formatDateTime } from '../../../lib/i18n/format';
+import { formatDate, formatDateTime } from '../../../lib/i18n/format';
 import {
   declaredActsReasonStyle,
   legalValuesIntroStyle,
@@ -221,10 +223,31 @@ export default function DeclaredActsPage() {
             * line too — correct, because it is a statement about the WHOLE filtered set while the
             * paging line is about this page of it.
             */
-          view !== null && view.rows.length > 0 ? (
-            <p style={legalValuesIntroStyle} data-declared-acts-total="true">
-              {declaredActReportLine(language, view.total, view.distinctActs)}
-            </p>
+          view !== null ? (
+            <>
+              {view.rows.length > 0 ? (
+                <p style={legalValuesIntroStyle} data-declared-acts-total="true">
+                  {declaredActReportLine(
+                    language,
+                    view.total,
+                    view.distinctActs,
+                  )}
+                </p>
+              ) : null}
+              {/* Decision 139/2 — marked here until the customer's message is attached. */}
+              {(view.exemptionsWithoutEvidence ?? []).length > 0 ? (
+                <Note tone="warning" data-testid="exemptions-without-evidence">
+                  {t('c1NoEvidenceList')}{' '}
+                  {view.exemptionsWithoutEvidence?.map((row, i) => (
+                    <span key={row.rfqId}>
+                      {i > 0 ? ' · ' : null}
+                      <Ltr>{row.requestNumber}</Ltr>{' '}
+                      ({formatDate(row.recordedAt, language)})
+                    </span>
+                  ))}
+                </Note>
+              ) : null}
+            </>
           ) : null
         }
         list={{

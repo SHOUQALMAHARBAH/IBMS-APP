@@ -583,7 +583,7 @@ test.describe('one renewal — the law’s two dates', () => {
     await expect(insurer.locator('[data-law-last-day]')).toHaveText(
       day('2027-05-16'),
     );
-    await expect(insurer).toContainText(ar('m18kLawDaysBefore', { العدد: 45 }));
+    await expect(insurer).toContainText(ar('m18kLawBefore', { المدة: '45 يوماً' }));
     await expect(insurer.locator('[data-law-article]')).toHaveText(
       `${ARTICLE_19} — ${ar('m18rInstrumentCbj9')}`,
     );
@@ -594,7 +594,7 @@ test.describe('one renewal — the law’s two dates', () => {
       day('2027-05-30'),
     );
     await expect(customer).toContainText(
-      ar('m18kLawMonthsBefore', { العدد: 1 }),
+      ar('m18kLawBefore', { المدة: 'شهر واحد' }),
     );
     await expect(customer.locator('[data-law-article]')).toHaveText(
       `${ARTICLE_15} — ${ar('m18rInstrumentCbj9')}`,

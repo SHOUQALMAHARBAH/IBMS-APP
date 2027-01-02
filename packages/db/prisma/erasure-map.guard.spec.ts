@@ -166,7 +166,7 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
      PrivacyNoticeDelivery.channel CustomerMessage.kind CustomerMessage.aboutEntityType
      RecordHistoryText.entityType RecordHistoryText.field
      RetentionExtension.consentDuration DataSubjectRequestOutcome.outcome
-     MoneyMovement.currency MoneyMovement.rateSource Invoice.insurerShareRule Voucher.means
+     MoneyMovement.currency MoneyMovement.rateSource Voucher.currency Voucher.rateSource Cheque.currency Cheque.rateSource Invoice.insurerShareRule Voucher.means
      PolicyContractContent.inceptionTime
      PolicyContractContent.lossReportingUnit PolicyIssuanceDeclaration.missing JournalLine.part JournalLine.currency
      DataSubjectRequestOutcome.touched`,
@@ -211,6 +211,10 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
      PolicySchedule.namedPerils PolicySchedule.extensions
      RenewalInsurerNotice.limits RenewalInsurerNotice.sumsInsured
      RenewalInsurerNotice.namedPerils RenewalInsurerNotice.extensions`,
+  ),
+  ...list(
+    "why a month is opened again: its request reverses no entry, so no customer stands behind the row",
+    `LedgerPeriodEvent.reason`,
   ),
   ...list(
     "a digest, a key of the file store, or counts the function itself writes",

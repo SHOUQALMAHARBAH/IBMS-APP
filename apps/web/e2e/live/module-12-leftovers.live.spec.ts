@@ -129,17 +129,21 @@ test.describe('live — module 12: what was left from modules 15 and 3', () => {
             status: string;
             opportunityId: string;
             inceptionDate: string | null;
+            expiryDate: string | null;
             gatePolicyId?: string | null;
           }[];
         };
-        // One whose cover has begun: a renewal issued ahead refuses an amendment dated today. And one the
+        // One whose cover has begun and not ended: a renewal issued ahead refuses an amendment dated today,
+        // and so does a policy whose last day has passed, whatever its stored state says. And one the
         // office issued: a change to a policy that came through the portal is answered there (module 19).
         policy = items.find(
           (p) =>
             p.status === 'ACTIVE' &&
             !p.gatePolicyId &&
             p.inceptionDate !== null &&
-            p.inceptionDate.slice(0, 10) <= day(0),
+            p.inceptionDate.slice(0, 10) <= day(0) &&
+            p.expiryDate !== null &&
+            p.expiryDate.slice(0, 10) > day(0),
         );
         if (items.length === 0) break;
       }

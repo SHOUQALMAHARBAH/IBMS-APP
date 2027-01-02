@@ -46,8 +46,9 @@ export const PURPOSE_LABEL: Record<
   CLAIM_MONEY_HANDED_OVER: oneWord('m8MovClaimOut'),
   INSURER_SURPLUS: { RECEIPT: 'm8MovSurplusIn', PAYMENT: 'm8MovSurplusOut' },
   OTHER_PURPOSE: { RECEIPT: 'm8MovOtherIn', PAYMENT: 'm8MovOtherOut' },
-  PREMIUM_TAKEN_TO_OFFICE: oneWord('m14vMovToOffice'),
+  PREMIUM_TAKEN_TO_OFFICE: oneWord('c1cpMovement'),
   PARTNER_SHARE: { RECEIPT: 'm13sPurposeBack', PAYMENT: 'm13sPurposePaid' },
+  CURRENCY_EXCHANGE: { RECEIPT: 'c1CurPurpose', PAYMENT: 'c1CurPurpose' },
 };
 function oneWord(key: TranslationKey): Record<VoucherBook, TranslationKey> {
   return { RECEIPT: key, PAYMENT: key };

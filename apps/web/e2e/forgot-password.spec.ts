@@ -26,7 +26,7 @@ test("shows the same confirmation message whether or not the account exists", as
   await page.goto("/forgot-password");
   await page.getByLabel("Email").fill("nobody@ibms.test");
   await page.getByRole("button", { name: "Send reset link" }).click();
-  await expect(page.getByText("If that email is registered, a reset link has been sent.")).toBeVisible();
+  await expect(page.getByText("If that e-mail is registered, a link to change the password has been sent to it.")).toBeVisible();
 });
 
 test("surfaces the dev-only reset link when the API returns one (no email provider configured yet)", async ({

@@ -63,6 +63,7 @@ const own = (
   insurerName: 'Jordan Insurance',
   insurerNameAr: 'شركة التأمين الأردنية',
   takenOn: '2026-12-10',
+  paidByOffice: false,
   amount: '1180.000',
   reconciled: true,
   ...over,

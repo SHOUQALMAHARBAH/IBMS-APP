@@ -21,7 +21,6 @@ import {
   SkeletonList,
   Table,
   Td,
-  TextInput,
   Th,
   Tr,
 } from '../../../../components/ui';
@@ -41,6 +40,7 @@ import { useLanguage } from '../../../../lib/i18n/language-context';
 import { groupLabelDisplayName } from '../../../../lib/i18n/names';
 import { formatMoney } from '../../../../lib/i18n/format';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
+import { LineFilter } from '../../../../components/management-reporting/LineFilter';
 import { EntitySearch } from '../../../../components/ui/EntitySearch';
 import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
 import type { TranslationKey } from '../../../../lib/i18n/translations';
@@ -230,16 +230,11 @@ export default function FinancialDashboardPage() {
           onChange={setBranchId}
           label={t('dashBranchPlacingOfficerLabel')}
         />
-        <Field label={t('dashInsuranceLineLabel')}>
-          {(fieldProps) => (
-            <TextInput
-              {...fieldProps}
-              dir="auto"
-              value={insuranceLine}
-              onChange={(e) => setInsuranceLine(e.target.value)}
-              />
-          )}
-        </Field>
+        <LineFilter
+          label={t('dashInsuranceLineLabel')}
+          value={insuranceLine}
+          onChange={setInsuranceLine}
+        />
         <EntitySearch
           kind="insurer"
           value={insurerId}
@@ -528,7 +523,7 @@ export default function FinancialDashboardPage() {
           </Card>
 
           <Card title={t('dfinCommissionIncome')}>
-            <div style={{ display: 'flex', gap: '2rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2rem' }}>
               <div>
                 <div style={statStyle}>
                   {formatMoney(summary.commission.earned, language)}
@@ -547,6 +542,22 @@ export default function FinancialDashboardPage() {
                 </div>
                 <div>{t('dfinPaid')}</div>
               </div>
+              {Number(summary.commission.partnerShare) !== 0 ? (
+                <>
+                  <div data-commission-share="partner">
+                    <div style={statStyle}>
+                      {formatMoney(summary.commission.partnerShare, language)}
+                    </div>
+                    <div>{t('c1ShPartner')}</div>
+                  </div>
+                  <div data-commission-share="office">
+                    <div style={statStyle}>
+                      {formatMoney(summary.commission.officeNet, language)}
+                    </div>
+                    <div>{t('c1ShOffice')}</div>
+                  </div>
+                </>
+              ) : null}
             </div>
           </Card>
 

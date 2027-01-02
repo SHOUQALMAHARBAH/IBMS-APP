@@ -33,6 +33,16 @@ export function escapeHtml(value: string): string {
  * themselves live in `apps/web` and are not importable from `apps/api`
  * (no shared utility package spans the two apps' runtime code, only
  * `packages/db`), so this is a deliberate, minimal re-implementation. */
+/** An empty place on a paper says so in words: a lone dash tells the customer nothing. */
+export function notRecorded(lang: 'en' | 'ar'): string {
+  return lang === 'ar' ? 'غير مسجّل' : 'Not recorded';
+}
+
+/** A list with nothing in it. */
+export function noneInList(lang: 'en' | 'ar'): string {
+  return lang === 'ar' ? 'لا يوجد' : 'None';
+}
+
 /**
  * `'ar-JO-u-nu-latn'` — THE LEVANTINE MONTH NAMES, WITH THIS APP'S WESTERN DIGITS.
  *
@@ -137,7 +147,7 @@ export function formatDocumentMoney(
   lang: 'en' | 'ar',
   currency = 'JOD',
 ): string {
-  if (value === null) return '—';
+  if (value === null) return notRecorded(lang);
   const raw = value.toString();
   const n = Number(raw);
   const locale = lang === 'ar' ? 'ar' : 'en-GB';
@@ -169,7 +179,7 @@ export function formatDocumentBiPeriod(
   months: number | null,
   lang: 'en' | 'ar',
 ): string {
-  if (months === null) return '—';
+  if (months === null) return notRecorded(lang);
   return lang === 'ar' ? `${months} شهر` : `${months} mo`;
 }
 
@@ -182,7 +192,7 @@ export function formatDocumentPercent(
   value: { toString(): string } | null,
   lang: 'en' | 'ar',
 ): string {
-  if (value === null) return '—';
+  if (value === null) return notRecorded(lang);
   const pct = escapeHtml(value.toString());
   return lang === 'ar' ? `%${pct}` : `${pct}%`;
 }

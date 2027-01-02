@@ -612,6 +612,8 @@ export function hasAnIdentifierToCorrect(
 
 /** Every field is a string because a draft holds what was TYPED, including a half-typed date. */
 export interface OnboardingDraftProfile {
+  /** The prospective customer this file is opened from. */
+  prospectId?: string;
   passportNumber?: string;
   placeOfBirth?: string;
   currentAddress?: string;

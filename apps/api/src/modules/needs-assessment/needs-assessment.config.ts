@@ -5,9 +5,9 @@ import { refusal } from '../../common/domain-refusal-codes';
  * Process 5 — the structured "what risks do you face" questionnaire and the
  * deterministic mapping from its answers to a recommended coverage list.
  *
- * The question set is a fixed config, not an admin-editable form builder —
- * making the questionnaire itself configurable at runtime is out of scope
- * for this backlog item (see README § Known gaps, Part C #5). The mapping is
+ * These are the SYSTEM's questions. Since owner decision 252 item 1 an office rewords them, orders them and
+ * adds its own beside them (`questionnaire.config.ts`); it never removes one, because the mapping below
+ * reads them. The mapping is
  * intentionally pure and rule-based so `deriveRecommendedCoverageLines()`
  * gives the same output for the same answers every time, and so a reviewer
  * (Process 5's approval gate) can reason about why a line was recommended.
@@ -66,6 +66,8 @@ export const COVERAGE_LINES = [
   'Individual Life',
   'Travel',
   'Personal Accident',
+  // Owner decision 252 item 10 — life annuities, which no question led to.
+  'Pension / Annuity',
 ] as const;
 
 export type CoverageLine = (typeof COVERAGE_LINES)[number];
@@ -133,6 +135,11 @@ export interface NeedsAssessmentQuestion {
   showWhen?: { questionId: string; answer: string | boolean };
   /** A box that belongs to the question above it — «ومتى ينتهي؟» — drawn under it, not as its own. */
   partOf?: string;
+  /**
+   * Written after assessments existed that were asked nothing of it: one that names no version of the office's
+   * questionnaire is read without it (owner decision 252 item 1).
+   */
+  later?: boolean;
   /** May be left empty: a customer who does not know the figure is not made to invent one. */
   optional?: boolean;
 }
@@ -350,6 +357,16 @@ export const NEEDS_ASSESSMENT_QUESTIONS: readonly NeedsAssessmentQuestion[] = [
     appliesTo: INDIVIDUAL_ONLY,
   },
   {
+    id: 'wantsRegularIncome',
+    prompt:
+      'Do you want a regular income of your own later, such as in retirement, in return for what you pay now?',
+    promptAr:
+      'هل تريد دخلاً منتظماً لك في المستقبل، عند التقاعد مثلاً، مقابل ما تدفعه الآن؟',
+    type: 'boolean',
+    later: true,
+    appliesTo: INDIVIDUAL_ONLY,
+  },
+  {
     id: 'annualBudget',
     prompt: 'What is your approximate yearly budget for insurance?',
     promptAr: 'ما الميزانية السنوية التقريبية للتأمين؟',
@@ -495,7 +512,8 @@ function isRealDate(value: string): boolean {
  */
 export function parseQuestionnaireAnswers(
   raw: unknown,
-  kind: CustomerKind = 'CORPORATE',
+  /** The questions that were asked, or the kind of customer whose system questions were. */
+  asked: CustomerKind | readonly NeedsAssessmentQuestion[] = 'CORPORATE',
 ): QuestionnaireAnswers {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     throw new BadRequestException(
@@ -506,7 +524,7 @@ export function parseQuestionnaireAnswers(
     );
   }
   const input = raw as Record<string, unknown>;
-  const questions = questionsFor(kind);
+  const questions = typeof asked === 'string' ? questionsFor(asked) : asked;
 
   const known = new Set(questions.map((q) => q.id));
   const unknownKeys = Object.keys(input).filter((k) => !known.has(k));
@@ -593,6 +611,7 @@ const COVERAGE_RULES: readonly CoverageRule[] = [
     applies: (a) => wants(a, 'travel') || isYes(a.travelsRegularly),
   },
   { line: 'Personal Accident', applies: (a) => wants(a, 'personal_accident') },
+  { line: 'Pension / Annuity', applies: (a) => isYes(a.wantsRegularIncome) },
 ];
 
 /**
@@ -623,6 +642,10 @@ export function questionsFor(
     q.appliesTo.includes(customerType),
   );
 }
+
+/** The set an assessment that names no version was asked: the system's questions of its day. */
+export const questionsOfItsDay = (kind: CustomerKind) =>
+  questionsFor(kind).filter((q) => !q.later);
 
 /**
  * Which set a STORED assessment answers. A draft captured before the individual's questions existed

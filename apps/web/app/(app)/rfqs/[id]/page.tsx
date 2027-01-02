@@ -88,6 +88,7 @@ import {
 } from '../../../../lib/i18n/names';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { IssuedFromBranch } from '../../../../components/compliance/IssuedFromBranch';
+import { RenewalStudyStamp } from '../../../../components/compliance/RenewalStudyStamp';
 import { Select } from '../../../../components/ui/Select';
 
 // The medium of a broker<->insurer exchange. The API accepts the full
@@ -621,6 +622,8 @@ export default function RfqDetailPage() {
                       /* ⛔ The opportunity's own screen — there is no `/quotations` screen. */
                       quotations: `/opportunities/${rfq.opportunityId}`,
                       comparison: `/opportunities/${rfq.opportunityId}`,
+                      recommendation: `/opportunities/${rfq.opportunityId}?pane=recommendation`,
+                      decision: `/opportunities/${rfq.opportunityId}?pane=decision`,
                       /*
                        * 🔴 WALK FINDING M19's THREE — the chain's new tail.
                        *
@@ -668,6 +671,7 @@ export default function RfqDetailPage() {
           */}
                 <div>
                 <IssuedFromBranch branch={rfq.issuedFromBranch} />
+                <RenewalStudyStamp stamped={rfq.issuedUnderRenewalStudy} />
                 {rfq.responsibleName ? (
                   <div style={cardMetaStyle} data-testid="rfq-responsible">
                     {t('rfqResponsible', { name: rfq.responsibleName })}

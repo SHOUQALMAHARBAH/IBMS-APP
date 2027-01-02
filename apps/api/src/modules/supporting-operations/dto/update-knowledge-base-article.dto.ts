@@ -18,7 +18,7 @@ export class UpdateKnowledgeBaseArticleDto {
   @Transform(emptyStringToUndefined)
   @IsString()
   @Length(1, 300)
-  titleAr?: string;
+  titleAr?: string | null;
 
   @IsOptional()
   @Transform(emptyStringToUndefined)

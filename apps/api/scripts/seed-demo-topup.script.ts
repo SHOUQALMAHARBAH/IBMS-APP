@@ -102,6 +102,7 @@ import { seedDemoLegalPeriods } from './seed-demo-legal-periods';
 import { seedDemoModule8 } from './seed-demo-module-8';
 import { seedDemoModule9 } from './seed-demo-module-9';
 import { seedDemoModule13b } from './seed-demo-module-13b';
+import { seedDemoClosing1 } from './seed-demo-closing-1';
 import { seedDemoLifeAnnuity } from './seed-demo-module-14';
 
 /**
@@ -1167,6 +1168,11 @@ it(
         );
         console.log(
           `- ${orgSlug}: what the customer receives — ${JSON.stringify(customerPapers)}`,
+        );
+        // THE CLOSING STAGE — the office's own questions, and what decision 252 added. Its own file.
+        const closing = await seedDemoClosing1(app, orgId, actors, tally);
+        console.log(
+          `- ${orgSlug}: what decision 252 added — ${JSON.stringify(closing)}`,
         );
         const dsrs = await seedDsrs(app, actors, orgId, tally);
         const shares = await seedDataSharingApprovals(

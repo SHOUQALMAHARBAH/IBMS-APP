@@ -1727,7 +1727,7 @@ test("🔴 §P2 — a customer's own opportunities are reachable by CLICKING, no
 
   const card = page
     .locator("section, div")
-    .filter({ hasText: "RFQ / market" })
+    .filter({ hasText: "Opportunities / market" })
     .last();
   await expect(card).toBeVisible();
 
@@ -1741,7 +1741,7 @@ test("🔴 §P2 — a customer's own opportunities are reachable by CLICKING, no
    * opportunities tab. ⛔ The claim is unchanged: this customer's opportunities are reachable by
    * CLICKING rather than by typing a URL, and one more click on the way is still not a URL.
    */
-  await page.getByRole("tab", { name: "RFQ / market" }).click();
+  await page.getByRole("tab", { name: "Opportunities / market" }).click();
   await page
     .getByRole("button", { name: "View opportunities", exact: true })
     .click();
@@ -1775,7 +1775,7 @@ test("§P2 — and a caller without opportunity.read is told, rather than shown 
 
   // The card is there and says why — ANCHORED on the heading first, so this is not an absence
   // assertion against an unrendered page.
-  await expect(page.getByText("RFQ / market").first()).toBeVisible();
+  await expect(page.getByText("Opportunities / market").first()).toBeVisible();
   await expect(
     page.getByRole("button", { name: "View", exact: true }),
   ).toHaveCount(0);

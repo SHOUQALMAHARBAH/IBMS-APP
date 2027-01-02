@@ -290,6 +290,9 @@ describe('the home screen across all twelve seeded roles', () => {
 
     for (const source of HOME_WORK_SOURCES) {
       for (const code of source.permission) {
+        // Decision 131: no seed gives this code to a role; the office does, on its roles screen, and the
+        // alert is for whoever it gives it to.
+        if (code === 'legal-value.declare') continue;
         expect(
           everyGrantedCode.has(code),
           `${source.kind} names '${code}', which NO seeded role holds — that source would reach nobody`,
