@@ -12,7 +12,12 @@ import {
 } from '../../common/domain-refusal-codes';
 import type { PaperAnchor } from '../insurer/word-form/word-paper-reader';
 import { isLooser, proposeGrade, stricter } from './field-grade.config';
-import { knownMeanings, TABLE_MEANING } from './meaning.config';
+import {
+  isSaidAboutHealth,
+  saidByWords,
+  saysAboutHealth,
+} from './health-marks';
+import { knownMeanings, sameWords, TABLE_MEANING } from './meaning.config';
 
 /** One thing of a form as the review screen sends it back. */
 export interface ItemEdit {
@@ -29,6 +34,8 @@ export interface ItemEdit {
   meaning?: string | null;
   /** «Yes, this is right»: the mark the reader left is answered. */
   doubtAnswered?: boolean;
+  /** What was answered, where the mark asked whether the question is about somebody's health. */
+  aboutHealth?: boolean;
 }
 
 export type KeptItem = Pick<
@@ -80,6 +87,8 @@ export function editedItems(
   held: readonly KeptItem[],
   edits: readonly ItemEdit[],
   by: { userId: string; at: Date },
+  /** The version in use: what was said of its questions holds on the one being written. */
+  inUse: readonly KeptItem[] = [],
 ): KeptItem[] {
   const before = new Map(held.map((i) => [i.key, i]));
   const sent = new Set(edits.map((e) => e.key));
@@ -100,6 +109,7 @@ export function editedItems(
     edits.filter((e) => e.kind === 'GROUP').map((e) => e.key),
   );
   const used = new Map<string, string>();
+  const said = saidByWords([...inUse, ...held]);
   let section: string | null = null;
   return edits.map((edit, position) => {
     const old = before.get(edit.key) ?? null;
@@ -175,7 +185,18 @@ export function editedItems(
     }
     const graded = ANSWERED_KINDS.includes(edit.kind);
     let grade: DataClassification | null = null;
-    let floor: DataClassification | null = null;
+    const isYes = saysAboutHealth(old, edit);
+    const wasSaid = old !== null && isSaidAboutHealth(old);
+    // Taken out and written again in the same words, it is the same question.
+    const about =
+      old !== null && old.label === label
+        ? wasSaid
+          ? old
+          : null
+        : (said.get(sameWords(label)) ?? null);
+    const isReasked = wasSaid && !isYes && about === null;
+    let floor: DataClassification | null =
+      about !== null || isYes ? 'HIGHLY_CONFIDENTIAL' : null;
     if (graded) {
       const proposed = proposeGrade({
         label,
@@ -184,10 +205,11 @@ export function editedItems(
         kind: edit.kind,
         dataType,
       });
-      floor =
-        old?.gradeFloor && proposed.floor
-          ? stricter(old.gradeFloor, proposed.floor)
-          : (old?.gradeFloor ?? proposed.floor);
+      for (const least of [
+        isReasked ? null : (old?.gradeFloor ?? null),
+        proposed.floor,
+      ])
+        floor = floor && least ? stricter(floor, least) : (floor ?? least);
       grade = edit.grade ?? null;
       if (grade === null)
         throw refused(
@@ -206,8 +228,12 @@ export function editedItems(
           ),
         );
     }
-    const doubt = old?.doubt ?? null;
-    const answered = doubt !== null && edit.doubtAnswered === true;
+    const from = old?.doubt ? old : (about ?? old);
+    const doubt = from?.doubt ?? null;
+    const answered =
+      doubt !== null &&
+      !isReasked &&
+      (from !== old || edit.doubtAnswered === true);
     return {
       key: edit.key,
       position,
@@ -225,9 +251,9 @@ export function editedItems(
       meaning,
       doubt,
       doubtAnsweredByUserId: answered
-        ? (old?.doubtAnsweredByUserId ?? by.userId)
+        ? (from?.doubtAnsweredByUserId ?? by.userId)
         : null,
-      doubtAnsweredAt: answered ? (old?.doubtAnsweredAt ?? by.at) : null,
+      doubtAnsweredAt: answered ? (from?.doubtAnsweredAt ?? by.at) : null,
       anchor: old?.anchor ?? null,
     };
   });

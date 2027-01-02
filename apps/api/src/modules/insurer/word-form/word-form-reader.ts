@@ -1,3 +1,8 @@
+import {
+  INLINE_HOLDERS,
+  insideOldFields,
+  oldFieldsOf,
+} from './word-old-fields';
 import { readZip, ZipRefused } from './zip-reader';
 import {
   allElements,
@@ -357,7 +362,7 @@ export type Token =
 export const CHECKBOX_GLYPHS = '☐☑☒□▢◻◽⬜❏❐❑❒○◯⭕';
 const CHECKBOX_SPLIT = new RegExp(`([${CHECKBOX_GLYPHS}])`, 'u');
 /** Wingdings code points Word uses for an empty or ticked box when it writes `w:sym`. */
-const WINGDINGS_BOXES = new Set([
+export const WINGDINGS_BOXES = new Set([
   'F06F',
   'F070',
   'F071',
@@ -376,7 +381,7 @@ function attr(
   return element?.attributes[name];
 }
 
-function isUnderlined(run: XmlElement): boolean {
+export function isUnderlined(run: XmlElement): boolean {
   const properties = firstChild(run, 'w:rPr');
   const underline = properties ? firstChild(properties, 'w:u') : undefined;
   if (!underline) return false;
@@ -405,7 +410,7 @@ function pushText(tokens: Token[], value: string): void {
   }
 }
 
-function controlOf(sdt: XmlElement): Token | null {
+export function controlOf(sdt: XmlElement): Token | null {
   const properties = firstChild(sdt, 'w:sdtPr');
   if (!properties) return null;
   if (
@@ -462,9 +467,15 @@ function wordsInside(element: XmlElement): string {
   return tidy(out.join(''));
 }
 
-function readRun(run: XmlElement, tokens: Token[], tally: Tally): void {
+function readRun(
+  run: XmlElement,
+  tokens: Token[],
+  tally: Tally,
+  inside: ReadonlySet<XmlElement>,
+): void {
   const underlined = isUnderlined(run);
   for (const child of elementsOf(run)) {
+    if (inside.has(child)) continue;
     switch (child.name) {
       case 'w:t': {
         const value = child.children
@@ -535,11 +546,16 @@ export function readInline(
   parent: XmlElement,
   tokens: Token[],
   tally: Tally,
+  inside = insideOldFields(oldFieldsOf(parent)),
 ): void {
   for (const child of elementsOf(parent)) {
+    if (INLINE_HOLDERS.has(child.name)) {
+      readInline(child, tokens, tally, inside);
+      continue;
+    }
     switch (child.name) {
       case 'w:r':
-        readRun(child, tokens, tally);
+        readRun(child, tokens, tally, inside);
         break;
       case 'w:sdt': {
         const control = controlOf(child);
@@ -547,16 +563,10 @@ export function readInline(
           tokens.push(control);
         } else {
           const content = firstChild(child, 'w:sdtContent');
-          if (content) readInline(content, tokens, tally);
+          if (content) readInline(content, tokens, tally, inside);
         }
         break;
       }
-      case 'w:hyperlink':
-      case 'w:smartTag':
-      case 'w:ins':
-      case 'w:fldSimple':
-        readInline(child, tokens, tally);
-        break;
       default:
         break;
     }

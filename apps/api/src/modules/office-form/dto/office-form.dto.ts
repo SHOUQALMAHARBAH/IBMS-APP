@@ -110,6 +110,10 @@ export class FormItemDto {
   @IsOptional()
   @IsBoolean()
   doubtAnswered?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  aboutHealth?: boolean;
 }
 
 export class GradeForQuery {

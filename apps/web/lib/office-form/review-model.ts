@@ -258,6 +258,7 @@ export const sentItem = (item: FormItem): SentItem => ({
   grade: item.grade,
   meaning: item.meaning,
   doubtAnswered: item.doubtAnswered,
+  ...(item.aboutHealth === undefined ? {} : { aboutHealth: item.aboutHealth }),
 });
 
 export interface WrittenForm {

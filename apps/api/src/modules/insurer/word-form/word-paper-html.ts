@@ -1,5 +1,6 @@
 import { escapeHtml } from '../../document-generation/document-html.util';
 import { childElements, textOfNode } from './word-form-writer';
+import { oldTick } from './word-old-fields';
 import type { PaperPath } from './word-paper-reader';
 import {
   allElements,
@@ -231,6 +232,7 @@ function drawRun(run: XmlElement, base: Look, context: Context): string {
   for (const child of elementsOf(run)) {
     const name = localName(child.name);
     if (name === 't') words += escapeHtml(textOfNode(child));
+    else if (name === 'fldChar') words += oldTick(child) ?? '';
     else if (name === 'tab') words += '&emsp;';
     else if (name === 'br' || name === 'cr') {
       words += looseAttribute(child, 'type') === 'page' ? '' : '<br>';
@@ -269,12 +271,12 @@ function drawInline(parent: XmlElement, base: Look, context: Context): string {
   for (const child of elementsOf(parent)) {
     const name = localName(child.name);
     if (name === 'r') {
-      const mark = firstChild(child, 'w:fldChar');
-      if (mark) {
-        const kind = looseAttribute(mark, 'fldchartype');
-        inInstruction = kind === 'begin';
-      }
-      if (!inInstruction) out += drawRun(child, base, context);
+      const marks = elementsOf(child, 'w:fldChar');
+      const last = marks.at(-1);
+      if (last) inInstruction = looseAttribute(last, 'fldchartype') === 'begin';
+      // A box of an older form is drawn where it begins: it has no result of its own.
+      if (!inInstruction || marks.some((m) => oldTick(m) !== null))
+        out += drawRun(child, base, context);
     } else if (name === 'sdt') {
       const content = firstChild(child, 'w:sdtContent');
       if (content) out += drawInline(content, base, context);
