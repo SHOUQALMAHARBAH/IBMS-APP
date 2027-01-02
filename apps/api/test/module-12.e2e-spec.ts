@@ -1241,7 +1241,8 @@ describe('items 9 and 10 — the yearly statement equals the existing reports, e
     });
     await policy({
       insurerId: insurers[0],
-      line: 'Motor Comprehensive',
+      // The same line under a second text, as the renewals of older policies carry it: still one line.
+      line: 'Motor Fleet',
       lineCode: 'MOTOR_COMPREHENSIVE',
       premium: '2500.500',
       inception: `${Y}-02-01`,
@@ -1353,7 +1354,10 @@ describe('items 9 and 10 — the yearly statement equals the existing reports, e
         mineByLine.set(row.line, acc);
       }
     }
-    expect(portfolio.byLine.length).toBeGreaterThan(0);
+    expect([...mineByLine.keys()].sort()).toEqual(
+      portfolio.byLine.map((r) => r.key).sort(),
+    );
+    expect(portfolio.byLine).toHaveLength(1);
     for (const row of portfolio.byLine) {
       const mine = mineByLine.get(row.key)!;
       expect(mine.contracts, row.key).toBe(row.policyCount);

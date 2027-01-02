@@ -1,7 +1,10 @@
 import { Prisma } from '@ibms/db';
 import { formatMoney, quantizeMoney, sumMoney } from '../../common/money.util';
 import { insurerNamePair } from '../../repositories/insurer-identity';
-import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
+import {
+  insuranceLineGroupName,
+  insuranceLineNameAr,
+} from '../../repositories/insurance-line-names';
 import type { StatementPolicyRow } from '../../repositories/regulatory-returns.repository';
 import { unanimousGroupName } from '../../common/group-name.util';
 import {
@@ -49,7 +52,7 @@ export interface StatementContract {
   insurerId: string;
   insurerName: string;
   insurerNameAr: string | null;
-  /** The policy's stored line — the key the portfolio analysis groups by. */
+  /** One line of insurance, whatever text its policies were written under: the key the portfolio analysis groups by. */
   line: string;
   lineNameAr: string | null;
   type: StatementType;
@@ -81,7 +84,7 @@ export function statementContract(
     insurerId: policy.insurerId,
     insurerName: names.legalName,
     insurerNameAr: names.legalNameAr,
-    line: policy.insuranceLine,
+    line: insuranceLineGroupName(policy),
     lineNameAr: insuranceLineNameAr(policy),
     type: typeOf(policy),
     day: isoDay(contractDay(policy.inceptionDate, policy.createdAt)),

@@ -848,6 +848,8 @@ test.describe('live — module 14: the double-entry ledger', () => {
     page,
   }) => {
     test.setTimeout(180_000);
+    // Reading it signs in, and a sign-in may wait for its next code: half a minute.
+    const soon = { timeout: 45_000 };
     await signInLive(page, 'finance');
     await open(page, '/ledger/setup?tab=accounts');
     await page.locator('[data-edit-account="5100"]').click();
@@ -856,13 +858,13 @@ test.describe('live — module 14: the double-entry ledger', () => {
     await expectNone(panel.getByTestId('chart-delete'), panel);
     await panel.getByTestId('chart-retire').click();
     await expect
-      .poll(async () => (await accountOf('5100')).retiredOn)
+      .poll(async () => (await accountOf('5100')).retiredOn, soon)
       .not.toBeNull();
     await page.locator('[data-edit-account="5100"]').click();
     await shoot(page, 'a-retired-account');
     await panel.getByTestId('chart-restore').click();
     await expect
-      .poll(async () => (await accountOf('5100')).retiredOn)
+      .poll(async () => (await accountOf('5100')).retiredOn, soon)
       .toBeNull();
     // One a rule names is not retired.
     const trust = await accountOf('1100');

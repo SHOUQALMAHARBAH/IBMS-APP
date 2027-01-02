@@ -41,7 +41,7 @@ async function claims(actor: LiveActor, query = ''): Promise<ClaimRow[]> {
   try {
     const all: ClaimRow[] = [];
     for (let page = 1; ; page += 1) {
-      const path = `/claims${query}${query ? '&' : '?'}page=${page}&pageSize=100`;
+      const path = `/claims${query}${query ? '&' : '?'}page=${page}`;
       const res = await api.get(path);
       expect(res.ok(), `GET ${path} answered ${res.status()}`).toBe(true);
       const read = (await res.json()) as { items: ClaimRow[]; total: number };

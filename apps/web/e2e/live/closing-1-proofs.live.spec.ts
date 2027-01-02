@@ -198,7 +198,11 @@ test.describe('live — asked for long ago, proved now', () => {
     await save.click();
     await expect(panel.getByRole('alert')).toContainText('أدخل المالك');
     const owner = panel.locator('[data-entity-search-term="user"]');
-    await owner.fill('سامي');
+    // Whoever is signed in is a colleague here on every database: the staff's names are drawn anew.
+    const me = page.locator('nav summary > span').last();
+    await expect(me).not.toBeEmpty();
+    const [myName] = (await me.innerText()).split('\n');
+    await owner.fill(myName);
     await panel.locator('[data-entity-search-option]').first().click();
     await save.click();
     await expect(rowsOf(page).filter({ hasText: word })).toBeVisible();
