@@ -456,7 +456,7 @@ describe('where a form is used', () => {
         'scanned-form.pdf',
       ),
     );
-    ok(await call('post', `/office-forms/versions/${scan.versionId}/activate`));
+    ok(await activate(scan.versionId));
     expect(
       refused(
         await call('put', '/office-forms/uses', manager, {

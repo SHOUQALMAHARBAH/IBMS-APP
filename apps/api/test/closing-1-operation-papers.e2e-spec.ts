@@ -677,6 +677,7 @@ describe('the paper of a consent taken from a lead', () => {
     const path = `/operation-papers/CONSENT/${consent.id}`;
     const paper = await home.done<Paper>('get', path, officer);
     const filled = await home.done<Paper>('put', path, officer, {
+      openedAt: paper.updatedAt,
       answers: paper.boxes
         .filter((b) => b.from === null && b.dataType.endsWith('TEXT'))
         .map((b) => ({ key: b.key, value: TYPED })),
