@@ -451,6 +451,10 @@ export async function ensureEnrolled(
   }
 }
 
+/** One sign-in serves an actor's calls for a few minutes, as one person's working session does. */
+const KEPT_FOR_MS = 4 * 60_000;
+const keptSessions = new Map<string, { bearer: string; at: number }>();
+
 /**
  * 🔴 A REAL ACCESS TOKEN FOR THIS ACTOR, THROUGH THE PRODUCT'S OWN TWO-STEP SIGN-IN.
  *
@@ -474,6 +478,24 @@ export async function ensureEnrolled(
 export async function liveAccessToken(
   actor: LiveActor,
   orgSlug: string = LIVE_ORG_SLUG,
+): Promise<string> {
+  const who = `${actor}@${orgSlug}`;
+  const kept = keptSessions.get(who);
+  if (kept && Date.now() - kept.at < KEPT_FOR_MS) {
+    // ⚠️ ASKED BEFORE IT IS USED: an act may have ended the session, or changed the account.
+    const still = await fetch(`${LIVE_API_URL}/auth/me`, {
+      headers: { Authorization: `Bearer ${kept.bearer}` },
+    });
+    if (still.ok) return kept.bearer;
+  }
+  const bearer = await signInForToken(actor, orgSlug);
+  keptSessions.set(who, { bearer, at: Date.now() });
+  return bearer;
+}
+
+async function signInForToken(
+  actor: LiveActor,
+  orgSlug: string,
 ): Promise<string> {
   /*
    * ⚠️ ENROL FIRST, THEN READ THE PASSWORD — the same order `signInLive` keeps, and for the
@@ -1273,11 +1295,17 @@ async function registerThroughTheRoute(
   expect(refs.ok(), `GET /reference-data answered ${refs.status()}`).toBe(true);
   const ref = (await refs.json()) as Record<string, { id: string }[]>;
   const linesRes = await ctx.get('/insurance-lines', { headers: auth });
-  expect(linesRes.ok(), `GET /insurance-lines answered ${linesRes.status()}`).toBe(true);
+  expect(
+    linesRes.ok(),
+    `GET /insurance-lines answered ${linesRes.status()}`,
+  ).toBe(true);
   const lines = (await linesRes.json()) as { id: string; category: string }[];
   const first = (key: string): string => {
     const id = ref[key]?.[0]?.id;
-    if (!id) throw new Error(`/reference-data carries no ${key} — the walk database is not seeded`);
+    if (!id)
+      throw new Error(
+        `/reference-data carries no ${key} — the walk database is not seeded`,
+      );
     return id;
   };
 
@@ -1378,7 +1406,13 @@ export async function signInNewOfficeAdminLive(
     const auth = { Authorization: `Bearer ${operatorToken}` };
     officeId = registerOnTheScreen
       ? await registerOnTheScreen({ run, legalNameAr })
-      : await registerThroughTheRoute(ctx, auth, run, legalNameAr, registrationExtras);
+      : await registerThroughTheRoute(
+          ctx,
+          auth,
+          run,
+          legalNameAr,
+          registrationExtras,
+        );
 
     const invited = await ctx.post(
       `/provider/brokerage-offices/${officeId}/administrator`,
