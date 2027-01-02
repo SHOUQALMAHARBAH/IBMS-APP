@@ -245,7 +245,8 @@ test.describe('live — asked for long ago, proved now', () => {
       page.locator('[data-testid^="pa-chart-"]').first(),
     );
     expect(keys.length).toBeGreaterThan(3);
-    expect(keys.filter((k) => /[A-Za-z]{3,}/.test(k))).toEqual([]);
+    // Whole words: the mark another act writes in a company's name is letters and digits together.
+    expect(keys.filter((k) => /\b[A-Za-z]{3,}\b/.test(k))).toEqual([]);
     await shoot(page, 'portfolio');
   });
 

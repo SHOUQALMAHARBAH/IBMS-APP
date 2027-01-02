@@ -174,7 +174,13 @@ test.describe('live — the closing stage, first message: the four standing chec
         )
       ).items;
     try {
-      const debt = (await listed('owed')).at(-1);
+      // One the office has not carried already, so the act can be walked again on the same database.
+      const before = new Set(
+        (await listed('carried')).map((row) => row.instalmentId),
+      );
+      const debt = (await listed('owed')).findLast(
+        (row) => !before.has(row.instalmentId),
+      );
       expect(debt, 'the demo’s office C is owed a premium').toBeDefined();
       await ok(
         manager.post(`/unpaid-premiums/${debt!.instalmentId}/carrying`, {
