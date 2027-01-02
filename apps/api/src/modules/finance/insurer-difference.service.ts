@@ -22,7 +22,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  *
  *   PART_PAID        the instalment is not whole yet; the list counts it on the day it becomes so
  *   OPENING_BALANCE  a debt from before the system, which the list shows apart
- *   FOR_THE_OFFICE   the company took it off the commission, so the office's own, waiting to leave the trust account
+ *   FOR_THE_OFFICE   the company took it off the commission, or the office had paid it itself, so it is the office's own, waiting to leave the trust account
  *   INSURER_MONEY    money of the company that no invoice explains
  *   OTHER            none of them, and it is said rather than hidden
  */
@@ -113,7 +113,7 @@ function causeOf(h: HeldForInsurerRow, by: Prisma.Decimal) {
       ? 'INSURER_MONEY'
       : h.isOpeningBalance
         ? 'OPENING_BALANCE'
-        : h.takenOffCommission
+        : h.forTheOffice
           ? 'FOR_THE_OFFICE'
           : h.whole
             ? 'OTHER'

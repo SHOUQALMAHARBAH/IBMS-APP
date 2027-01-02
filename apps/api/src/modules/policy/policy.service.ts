@@ -1235,25 +1235,23 @@ export class PolicyService {
       documents.map((d) => d.paperId),
       actor.id,
     );
-    const filed = await this.policies.correctIssuedCover(
-      id,
-      schedule,
-      documents,
-    );
-    if (filed === null) {
-      throw new ConflictException(
-        refusal(
-          'POLICY_CORRECTION_NEEDS_A_DIFFERENCE',
-          `Policy ${id} was checked again meanwhile.`,
-        ),
-      );
-    }
-    // «Checking» again: the answer on the screen was about the cover as it was.
+    // «Checking» again: the answer on the screen was about the cover as it was. The cover, who wrote it and
+    // the status are one fact. ⛔ Whoever wrote it is not the one who checks it (`PolicyCheckingService.check`).
+    let filed: Awaited<ReturnType<PolicyRepository['correctIssuedCover']>> = [];
     await this.workflow.transition({
       entityType: 'Policy',
       entityId: id,
       toStatus: 'CHECKING_IN_PROGRESS',
       actorUserId: actor.id,
+      data: { coverCorrectedByUserId: actor.id, coverCorrectedAt: new Date() },
+      inTransaction: async (tx) => {
+        filed = await this.policies.correctIssuedCover(
+          tx,
+          id,
+          schedule,
+          documents,
+        );
+      },
     });
     await this.safeAudit({
       userId: actor.id,

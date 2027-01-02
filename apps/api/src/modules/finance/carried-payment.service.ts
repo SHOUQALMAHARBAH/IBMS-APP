@@ -4,9 +4,9 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { Prisma } from '@ibms/db';
 import { refusal } from '../../common/domain-refusal-codes';
 import { formatMoney } from '../../common/money.util';
+import { isUniqueViolation } from '../../common/unique-violation.util';
 import {
   CarriedPaymentRepository,
   type CarriedPaymentRow,
@@ -51,10 +51,7 @@ export class CarriedPaymentService {
         requestedByUserId: actor.id,
       });
     } catch (err) {
-      if (
-        err instanceof Prisma.PrismaClientKnownRequestError &&
-        err.code === 'P2002'
-      ) {
+      if (isUniqueViolation(err)) {
         throw new ConflictException(
           refusal(
             'CARRIED_PAYMENT_ALREADY_ASKED',
@@ -141,15 +138,24 @@ export class CarriedPaymentService {
       outgoing: true,
     });
     const { instalmentId } = row.carried;
-    const written = await this.repo.pay({
-      id,
-      instalmentId,
-      occurredOn,
-      means: dto.means,
-      meansParty: dto.meansParty ?? null,
-      reference: dto.reference,
-      recordedByUserId: actor.id,
-    });
+    const write = () =>
+      this.repo.pay({
+        id,
+        instalmentId,
+        occurredOn,
+        means: dto.means,
+        meansParty: dto.meansParty ?? null,
+        reference: dto.reference,
+        recordedByUserId: actor.id,
+      });
+    let written: Awaited<ReturnType<typeof write>>;
+    try {
+      written = await write();
+    } catch (err) {
+      // The same reference at the same moment, for another premium: the second finds the first.
+      if (!isUniqueViolation(err)) throw err;
+      written = await write();
+    }
     switch (written.outcome) {
       case 'not_approved':
         throw new UnprocessableEntityException(

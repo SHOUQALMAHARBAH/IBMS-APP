@@ -160,6 +160,21 @@ export function withTheInsurerAlready(
   return addMoney(paidDirectOf(n), takenOffCommissionOf(n));
 }
 
+/** What the insurer has of it a second time: the office had paid it out of its own money, and the customer paid
+ * the insurer himself afterwards. It is for the insurer to give back to the office. */
+export function paidToInsurerTwice(
+  rule: string,
+  n: ThreeAmounts & RemittedSoFar & Parameters<typeof withTheInsurerAlready>[0],
+): Prisma.Decimal {
+  const over = subtractMoney(
+    addMoney(withTheInsurerAlready(n), remittedOf(n).total),
+    insurerShareOf(rule, n).total,
+  );
+  const fromOffice = paidByOfficeOf(n);
+  if (compareMoney(over, '0') <= 0) return quantizeMoney('0');
+  return compareMoney(over, fromOffice) > 0 ? fromOffice : over;
+}
+
 /** What went from the trust account to the office's own money of an instalment. */
 export function takenToOfficeOf(n: {
   moneyMovements?: readonly { kind: string; amount: MoneyInput }[];

@@ -35,7 +35,7 @@ import type {
 } from './dto/unpaid-premium.dto';
 import { invoiceNumberOf } from './finance.config';
 import { MoneyDeclarationService } from './money-declaration.service';
-import { payableByOffice } from './insurer-share';
+import { paidToInsurerTwice, payableByOffice } from './insurer-share';
 import { positive } from './money-amount';
 import { isoDay, moneyDay } from './money-day';
 
@@ -498,6 +498,10 @@ export class UnpaidPremiumService {
               : '0',
           ),
           paidToInsurer: formatMoney(n.carriedByOffice.paidToInsurer),
+          /** The customer paid the insurer himself what the office had paid it: it gives this back. */
+          paidTwice: formatMoney(
+            paidToInsurerTwice(n.invoice.insurerShareRule, n),
+          ),
           payments: n.carriedByOffice.payments.map((p) => ({
             id: p.id,
             amount: formatMoney(p.amount),

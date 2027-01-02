@@ -4,6 +4,7 @@ import type { DebtClosureDecision, MoneyMovement, Voucher } from '@ibms/db';
 import { compareMoney, MONEY_CURRENCY, sumMoney } from '../common/money.util';
 import {
   coveredByWhatWasPaid,
+  paidToInsurerTwice,
   payableByOffice,
   type ThreeAmounts,
 } from '../modules/finance/insurer-share';
@@ -323,10 +324,50 @@ async function locked(tx: MoneyTx, instalmentId: string): Promise<PayableRow> {
   });
 }
 
-/** What was approved and not paid yet, and what waits for its second person: for the bell. */
-export const openPayment = (approved: boolean) =>
-  ({
-    voucherId: null,
-    decision: approved ? 'APPROVED' : null,
-    carried: { instalment: { invoice: { status: { not: 'CANCELLED' } } } },
-  }) satisfies Prisma.CarriedPremiumPaymentWhereInput;
+/**
+ * The instalments with a request that waits for its second person, or that was approved and not paid yet. One
+ * approved of which nothing is left to pay, because the customer paid since, waits for nobody.
+ */
+export async function carriedWaiting(
+  db: Pick<MoneyTx, 'carriedPremiumPayment'>,
+  approved: boolean,
+): Promise<string[]> {
+  const rows = await db.carriedPremiumPayment.findMany({
+    where: {
+      voucherId: null,
+      decision: approved ? 'APPROVED' : null,
+      carried: { instalment: { invoice: { status: { not: 'CANCELLED' } } } },
+    },
+    select: {
+      carried: {
+        select: { instalmentId: true, instalment: { select: PAYABLE_SELECT } },
+      },
+    },
+  });
+  return rows
+    .filter(
+      (r) => !approved || payableOf(r.carried.instalment) !== 'nothing_left',
+    )
+    .map((r) => r.carried.instalmentId);
+}
+
+/** The instalments the insurer was paid twice: by the office, and then by the customer himself. */
+export async function carriedPaidTwice(
+  db: Pick<MoneyTx, 'invoiceInstalment'>,
+): Promise<string[]> {
+  const rows = await db.invoiceInstalment.findMany({
+    where: {
+      carriedByOffice: { is: { paidToInsurer: { gt: 0 } } },
+      directPayments: { some: {} },
+      invoice: { status: { not: 'CANCELLED' } },
+    },
+    select: { id: true, ...PAYABLE_SELECT },
+  });
+  return rows
+    .filter(
+      (n) =>
+        compareMoney(paidToInsurerTwice(n.invoice.insurerShareRule, n), '0') >
+        0,
+    )
+    .map((n) => n.id);
+}

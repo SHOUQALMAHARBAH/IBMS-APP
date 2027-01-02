@@ -46,6 +46,7 @@ export const PATH_TO_CUSTOMER: Readonly<Record<string, readonly string[]>> = {
   PrivacyNoticeDelivery: ['customer'],
   Quotation: ['rfq', 'opportunity', 'customer'],
   RFQ: ['opportunity', 'customer'],
+  RfqArticle15DExemption: ['rfq', 'opportunity', 'customer'],
   Recommendation: ['opportunity', 'customer'],
   RenewalCase: ['policy', 'customer'],
   RetentionCase: ['customer'],

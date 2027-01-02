@@ -234,13 +234,22 @@ describe('a declared act explains a match — walk 3, part 2, row 1', () => {
 });
 
 describe('classifyCrossTableRows', () => {
+  const issuedBy = (
+    issuedByUserId: string | null,
+    corrected: { by: string; on: string } | null = null,
+  ) => ({
+    issuedByUserId,
+    coverCorrectedByUserId: corrected?.by ?? null,
+    coverCorrectedAt: corrected ? new Date(corrected.on) : null,
+  });
   function row(
     over: Partial<PolicyCheckingCrossTableRow> = {},
   ): PolicyCheckingCrossTableRow {
     return {
       id: 'pc-1',
       checkedByUserId: 'user-a',
-      policy: { issuedByUserId: 'user-b' },
+      checkedAt: new Date('2027-01-02'),
+      policy: issuedBy('user-b'),
       combinedDutyAct: null,
       ...over,
     };
@@ -248,7 +257,7 @@ describe('classifyCrossTableRows', () => {
 
   it('flags a row where the checker matches the PARENT policy issuer, not a column on the same table', () => {
     const violations = classifyCrossTableRows([
-      row({ checkedByUserId: 'user-x', policy: { issuedByUserId: 'user-x' } }),
+      row({ checkedByUserId: 'user-x', policy: issuedBy('user-x') }),
     ]);
     expect(violations).toEqual([
       {
@@ -263,15 +272,26 @@ describe('classifyCrossTableRows', () => {
     ]);
   });
 
+  it('flags whoever checked a cover he had put right himself, and not a check made before it', () => {
+    const by = (on: string) =>
+      classifyCrossTableRows([
+        row({ policy: issuedBy('user-b', { by: 'user-a', on }) }),
+      ]);
+    expect(by('2027-01-01')).toMatchObject([
+      { makerField: 'coverCorrectedByUserId', userId: 'user-a' },
+    ]);
+    expect(by('2027-01-03')).toEqual([]);
+  });
+
   it('does not flag a distinct issuer/checker pair', () => {
     expect(classifyCrossTableRows([row()])).toEqual([]);
   });
 
   it('does not flag a row with no policy loaded or no issuer recorded yet', () => {
     expect(classifyCrossTableRows([row({ policy: null })])).toEqual([]);
-    expect(
-      classifyCrossTableRows([row({ policy: { issuedByUserId: null } })]),
-    ).toEqual([]);
+    expect(classifyCrossTableRows([row({ policy: issuedBy(null) })])).toEqual(
+      [],
+    );
   });
 
   it('does not flag a row with no checker decided yet', () => {

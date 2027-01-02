@@ -24,7 +24,7 @@ import {
   useMeansFields,
   useMeansLabels,
 } from '../finance/MeansFields';
-import { Button, Form } from '../ui';
+import { Button, Form, Note } from '../ui';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
 import { DateField } from '../ui/DateField';
 import { todayForDateInput } from '../ui/Field';
@@ -112,6 +112,16 @@ export function CarriedPaymentLines({
           ) : null}
         </div>
       ))}
+      {Number(carried.paidTwice) > 0 ? (
+        <Note tone="warning" data-carried-paid-twice={carried.paidTwice}>
+          {t('c1cpPaidTwice', { المبلغ: money(carried.paidTwice) })}
+        </Note>
+      ) : null}
+      {open?.decision === 'APPROVED' && !payable ? (
+        <p style={cfLineStyle} data-carried-nothing-left={open.id}>
+          {t('c1cpNothingLeft')}
+        </p>
+      ) : null}
       {payable && open === null ? (
         <p style={cfLineStyle} data-carried-payable={carried.payable}>
           <strong>

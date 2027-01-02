@@ -30,6 +30,7 @@ interface Unpaid {
   carried: {
     payable: string;
     paidToInsurer: string;
+    paidTwice: string;
     payments: {
       id: string;
       amount: string;
@@ -446,6 +447,124 @@ describe('with the customer’s own money beside it', () => {
     expect((await paid(part.id, 'OWN-CLOSED')).carried.paidToInsurer).toBe(
       '1180.000',
     );
+  });
+});
+
+describe('🔴 what an independent review found', () => {
+  const inCarried = async (instalmentId: string) =>
+    (
+      await o.read<{ items: (Unpaid & { instalmentId: string })[] }>(
+        `/unpaid-premiums?state=carried&only=${instalmentId}`,
+      )
+    ).items[0];
+
+  it('a receipt written by mistake after the office paid is cancelled, and the office’s payment stands', async () => {
+    const { invoice, part } = await overdue();
+    await carry(part.id);
+    await paid(part.id, 'REV-OWN');
+    await collect(invoice, { reference: 'REV-WRONG' });
+    await o.cancelPaper('REV-WRONG');
+    const view = await o.read<{ items: Unpaid[] }>(
+      `/unpaid-premiums?state=owed&only=${part.id}`,
+    );
+    expect(view.items[0]).toMatchObject({
+      left: '1180.000',
+      carried: { payable: '0.000', paidToInsurer: '1180.000' },
+    });
+    expect(await ledger(invoice)).toEqual({
+      carried: '1180.000',
+      office: '-1180.000',
+    });
+    await o.expectAgrees();
+  });
+
+  it('an approval he made needless by paying waits for nobody, and waits again if his receipt is cancelled', async () => {
+    const { invoice, part } = await overdue();
+    await carry(part.id);
+    await approve(await ask(part.id));
+    expect(await inCarried(part.id)).toBeDefined();
+    await collect(invoice, { reference: 'REV-LATE' });
+    expect(await inCarried(part.id)).toBeUndefined();
+    await o.cancelPaper('REV-LATE');
+    expect((await inCarried(part.id)).carried.payable).toBe('1180.000');
+  });
+
+  it('what the customer then pays the insurer himself is said to come back to the office, until it does', async () => {
+    const insurer = await insurerIn(o.id, `${o.label} شركة ٣`, null);
+    const { invoice, part } = await overdue(insurer);
+    await carry(part.id);
+    await paid(part.id, 'REV-TWICE');
+    await o.done(`/unpaid-premiums/${part.id}/direct-payment`, {
+      paidOn: jordanDay(),
+      reference: 'REV-DIRECT',
+    });
+    expect((await inCarried(part.id)).carried).toMatchObject({
+      payable: '0.000',
+      paidTwice: '1180.000',
+    });
+    // The insurer gave it back: the office's own voucher is cancelled, and all is closed.
+    await o.cancelPaper('REV-TWICE');
+    expect(await inCarried(part.id)).toBeUndefined();
+    expect(await toTheInsurer(insurer)).toEqual([]);
+    const now = await o.read<TestInvoice>(`/invoices/${invoice.id}`);
+    expect(now.status).toBe('REMITTED');
+    await o.expectAgrees();
+  });
+
+  it('the office’s book of remittances has it, by its own reference, and its customer stands behind it', async () => {
+    const { invoice, part } = await overdue();
+    await carry(part.id);
+    await paid(part.id, 'REV-BOOK');
+    const keeper = await userIn(
+      app,
+      o.id,
+      await roleWith(o.id, 'KEEP', ['retention-schedule.read']),
+      'keeper',
+    );
+    const book = await o.read<{ items: { reference: string }[] }>(
+      '/office-records/nine/rows?part=REMITTANCE&pageSize=100',
+      keeper,
+    );
+    expect(book.items.map((r) => r.reference)).toContain('REV-BOOK');
+    const { customerId } = await rawPrisma.invoice.findUniqueOrThrow({
+      where: { id: invoice.id },
+    });
+    const went = await rawPrisma.remittance.findFirstOrThrow({
+      where: { instalmentId: part.id },
+    });
+    const behind = async () =>
+      JSON.stringify(
+        await rawPrisma.$queryRaw`SELECT * FROM blocked_customers_behind(ARRAY[${went.id}])`,
+      );
+    expect(await behind()).not.toContain(customerId);
+    await rawPrisma.customer.update({
+      where: { id: customerId },
+      data: { blockedOn: new Date() },
+    });
+    expect(await behind()).toContain(customerId);
+  });
+
+  it('two premiums paid at one moment with one reference: one is recorded, and the other is told why', async () => {
+    const two = await Promise.all([overdue(), overdue()]);
+    const ready: Unpaid[] = [];
+    for (const { part } of two) {
+      await carry(part.id);
+      const asked = await ask(part.id);
+      await approve(asked);
+      ready.push(asked);
+    }
+    const answers = await Promise.all(
+      ready.map((view) =>
+        request(app.getHttpServer())
+          .post(`${at(view)}/payment`)
+          .set(bearer(o.finance.accessToken))
+          .send(transfer('REV-SAME')),
+      ),
+    );
+    expect(answers.map((a) => a.status).sort()).toEqual([201, 409]);
+    expect(
+      (answers.find((a) => a.status === 409)!.body as { code: string }).code,
+    ).toBe('REMITTANCE_REFERENCE_TAKEN');
   });
 });
 

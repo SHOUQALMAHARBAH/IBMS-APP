@@ -306,6 +306,7 @@ export const carriedByOffice = (
   recordedByName: 'رنا الحداد',
   payable: '1180.000',
   paidToInsurer: '0.000',
+  paidTwice: '0.000',
   payments,
   ...over,
 });

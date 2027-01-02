@@ -67,6 +67,7 @@ class OnboardingDraftDocumentDto {
 }
 
 class OnboardingDraftProfileDto {
+  @IsOptional() @IsString() @MaxLength(MAX_TEXT) prospectId?: string;
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) legalName?: string;
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) givenName?: string;
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) fatherName?: string;

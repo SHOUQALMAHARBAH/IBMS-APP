@@ -950,7 +950,8 @@ export class HomeRepository {
       case 'office_durations_unreviewed':
         return (await this.untouchedDurations()).slice(0, take).map((row) => ({
           id: row.id,
-          title: row.policyName,
+          // The screen names the process (`slaProcessName`): the stored name is not the reader's language.
+          title: row.processType,
           href: '/sla-policies',
         }));
       case 'aml_assessment_due': {
@@ -1006,14 +1007,14 @@ export class HomeRepository {
    * Decision 138/ب — the durations as they came with the office, while nobody has changed a single
    * one. The first one somebody saves says that they were looked at, and the row leaves.
    */
-  async untouchedDurations(): Promise<{ id: string; policyName: string }[]> {
+  async untouchedDurations(): Promise<{ id: string; processType: string }[]> {
     const touched = await this.prisma.client.slaPolicy.count({
       where: { updatedByUserId: { not: null } },
     });
     if (touched > 0) return [];
     return this.prisma.client.slaPolicy.findMany({
       where: { status: 'ACTIVE' },
-      select: { id: true, policyName: true },
+      select: { id: true, processType: true },
       orderBy: { policyName: 'asc' },
     });
   }

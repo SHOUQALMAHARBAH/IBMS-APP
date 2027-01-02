@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useNewestAnswer } from '../../../../lib/navigation/search-as-typed';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import { hasPermission } from '../../../../lib/auth/permissions';
 import { isPermissionRefused } from '../../../../lib/auth/api-client';
@@ -21,6 +22,11 @@ import {
   type QuestionnaireKind,
   type QuestionnaireVersion,
 } from '../../../../lib/needs-assessment/questionnaire-api';
+import {
+  dropUnsaved,
+  keepUnsaved,
+  takeUnsaved,
+} from '../../../../lib/needs-assessment/unsaved-questionnaire';
 import type {
   NeedsAssessmentQuestion,
   QuestionType,
@@ -58,12 +64,6 @@ import {
 
 const KINDS: readonly QuestionnaireKind[] = ['INDIVIDUAL', 'CORPORATE'];
 
-/** What was changed and not saved. It waits here while another screen is looked at. */
-const unsaved = new Map<
-  QuestionnaireKind,
-  { basedOn: number; questions: EditableQuestion[] }
->();
-
 /**
  * `/settings/needs-questionnaire` — owner decision 252 item 1: what the office asks a customer before it suggests
  * a cover. The system's questions are reworded and moved and never removed, because the suggested cover is derived
@@ -83,6 +83,8 @@ export default function NeedsQuestionnairePage() {
   const [panel, setPanel] = useState<'NEW' | EditableQuestion | null>(null);
   const [version, setVersion] = useState<QuestionnaireVersion | null>(null);
   const act = useAct('c1QSaveError');
+  const ask = useNewestAnswer();
+  const userId = user?.id ?? '';
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -90,15 +92,17 @@ export default function NeedsQuestionnairePage() {
 
   const load = useCallback(
     async (of: QuestionnaireKind) => {
+      const mine = ask();
       try {
         const now = await readQuestionnaire(of);
-        const kept = unsaved.get(of);
-        // A colleague's newer version wins over what was not saved here: saving it would be refused.
-        if (kept && kept.basedOn !== now.current.number) unsaved.delete(of);
+        if (!mine()) return;
+        const kept = takeUnsaved(of, { userId, current: now.current.number });
+        if (kept.newerVersion) setMessage(t('c1QNewerVersion'));
         setRead(now);
-        setDraft(unsaved.get(of)?.questions ?? null);
+        setDraft(kept.questions);
         setLoadError(null);
       } catch (err) {
+        if (!mine()) return;
         setRead(null);
         setLoadError(
           isPermissionRefused(err)
@@ -107,7 +111,7 @@ export default function NeedsQuestionnairePage() {
         );
       }
     },
-    [t],
+    [t, ask, userId],
   );
 
   useEffect(() => {
@@ -155,8 +159,14 @@ export default function NeedsQuestionnairePage() {
     language === 'AR' ? q.promptAr : q.prompt;
 
   function change(next: EditableQuestion[]) {
+    // What is being saved is what was sent: a change made meanwhile would be dropped with it.
+    if (act.busy) return;
     setMessage(null);
-    unsaved.set(kind, { basedOn: read!.current.number, questions: next });
+    keepUnsaved(kind, {
+      userId,
+      basedOn: read!.current.number,
+      questions: next,
+    });
     setDraft(next);
   }
 
@@ -362,7 +372,7 @@ export default function NeedsQuestionnairePage() {
                               read.current.number,
                               draft,
                             );
-                            unsaved.delete(kind);
+                            dropUnsaved(kind);
                             setDraft(null);
                             setRead(saved);
                             setMessage(
@@ -377,7 +387,7 @@ export default function NeedsQuestionnairePage() {
                       <Button
                         variant="ghost"
                         onClick={() => {
-                          unsaved.delete(kind);
+                          dropUnsaved(kind);
                           act.setError(null);
                           setDraft(null);
                         }}

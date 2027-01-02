@@ -753,6 +753,8 @@ export interface UnpaidPremium {
     /** What the office may still pay the insurer of it out of its own money. */
     payable: string;
     paidToInsurer: string;
+    /** The customer paid the insurer himself what the office had paid it: it gives this back. */
+    paidTwice: string;
     payments: CarriedPayment[];
   } | null;
   closedUncollectedAt: string | null;

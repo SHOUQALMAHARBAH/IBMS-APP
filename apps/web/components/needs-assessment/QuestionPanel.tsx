@@ -89,10 +89,14 @@ export function QuestionPanel({
         ? {
             options: labels.map((labelAr, at) => {
               // An option that is only reworded in its place keeps what it was answered as.
+              const before = question?.options ?? [];
+              const inPlace =
+                before.length === labels.length ? before[at] : undefined;
               const same =
-                question?.options?.find((o) => o.labelAr === labelAr) ??
-                (question?.options?.length === labels.length
-                  ? question.options[at]
+                before.find((o) => o.labelAr === labelAr) ??
+                // Not one that only moved: it is in the list still, under its own word.
+                (inPlace && !labels.includes(inPlace.labelAr)
+                  ? inPlace
                   : undefined);
               return {
                 value: same?.value ?? `o${at}_${Date.now().toString(36)}`,

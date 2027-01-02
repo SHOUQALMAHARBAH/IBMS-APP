@@ -509,23 +509,17 @@ export class PolicyRepository {
    * The cover of a policy the check refused, as the insurer put it right. Only while it stands at that
    * answer, so a check made meanwhile is not about other terms than it read.
    */
-  correctIssuedCover(
+  async correctIssuedCover(
+    tx: TenantTransactionClient,
     policyId: string,
     schedule: Omit<PolicyScheduleInput, 'effectiveFrom'>,
     documents: PolicyDocumentInput[],
-  ): Promise<Document[] | null> {
-    return this.prisma.client.$transaction(async (tx) => {
-      const { count } = await tx.policy.updateMany({
-        where: { id: policyId, status: 'DISCREPANCY' },
-        data: { updatedAt: new Date() },
-      });
-      if (count === 0) return null;
-      await tx.policySchedule.updateMany({
-        where: { policyId, effectiveTo: null },
-        data: schedule,
-      });
-      return filePolicyPapers(tx, policyId, documents);
+  ): Promise<Document[]> {
+    await tx.policySchedule.updateMany({
+      where: { policyId, effectiveTo: null },
+      data: schedule,
     });
+    return filePolicyPapers(tx, policyId, documents);
   }
 
   /** MODULE 19 — returned to the company, and its corrected version not received yet. */

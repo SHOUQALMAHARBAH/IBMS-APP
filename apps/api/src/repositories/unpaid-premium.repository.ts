@@ -15,6 +15,7 @@ import {
 } from '../common/money.util';
 import { filePaper } from '../modules/paper/file-paper';
 import { PrismaService } from '../prisma/prisma.service';
+import { carriedPaidTwice, carriedWaiting } from './carried-payment.repository';
 import type { DeclaredActRow } from './declared-act.repository';
 import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
@@ -147,6 +148,13 @@ export class UnpaidPremiumRepository {
     take: number;
   }) {
     const live = { status: { not: 'CANCELLED' as const } };
+    const waitingForSomebody = (
+      await Promise.all([
+        carriedWaiting(this.prisma.client, false),
+        carriedWaiting(this.prisma.client, true),
+        carriedPaidTwice(this.prisma.client),
+      ])
+    ).flat();
     const states: Record<UnpaidState, Prisma.InvoiceInstalmentWhereInput> = {
       // Its day has come and gone, and the customer still owes on it.
       owed: {
@@ -154,25 +162,15 @@ export class UnpaidPremiumRepository {
         closedUncollectedAt: null,
         dueDate: { lt: input.today },
       },
-      // The office took it on itself and the insurer was not paid yet, or paying it waits for somebody.
+      // The office took it on itself and the insurer was not paid yet, paying it waits for somebody, or the
+      // insurer was paid twice and is to give back.
       carried: {
         OR: [
           {
             collectedAt: null,
             carriedByOffice: { is: { way: 'OFFICE_DEBT', paidToInsurer: 0 } },
           },
-          {
-            carriedByOffice: {
-              is: {
-                payments: {
-                  some: {
-                    voucherId: null,
-                    OR: [{ decision: null }, { decision: 'APPROVED' }],
-                  },
-                },
-              },
-            },
-          },
+          { id: { in: waitingForSomebody } },
         ],
       },
       waiting: { debtClosures: { some: { decision: null } } },

@@ -305,6 +305,35 @@ describe('the bank turns a currency into dinars', () => {
     await o.expectAgrees();
   });
 
+  it('🔴 a receipt whose dollars were exchanged since is not cancelled before the exchange is', async () => {
+    const invoice = await o.invoice();
+    await o.receipt(invoice, invoice.instalments[0], {
+      reference: 'USD-GONE',
+      amount: '1000.000',
+      currency: 'USD',
+      ...rate('0.709'),
+    });
+    await o.done('/trust-account/currency-exchanges', {
+      series: 'GENERAL',
+      currency: 'USD',
+      currencyAmount: (await held()).USD[0],
+      dinars: '700.000',
+      occurredOn: jordanDay(),
+      reference: 'FX-GONE',
+    });
+    const { id } = await rawPrisma.voucher.findFirstOrThrow({
+      where: { organizationId: o.id, reference: 'USD-GONE' },
+    });
+    const asked = `/trust-account/vouchers/${id}/cancellation`;
+    expect(
+      await o.refused(422, asked, { reason: 'كُتب هذا السند بالخطأ' }),
+    ).toBe('VOUCHER_MONEY_WENT_ON');
+    await o.cancelPaper('FX-GONE');
+    await o.cancelPaper('USD-GONE');
+    expect((await held()).USD).toBeUndefined();
+    await o.expectAgrees();
+  });
+
   it('⛔ who may read the trust account may not exchange, and nobody outside the office sees it', async () => {
     const res = await o.post(
       '/trust-account/currency-exchanges',

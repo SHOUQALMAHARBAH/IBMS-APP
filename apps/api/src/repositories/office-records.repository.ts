@@ -159,10 +159,12 @@ const RECORDS = Prisma.sql`
       FROM "Receipt" r JOIN "Invoice" i ON i."id" = r."invoiceId" LEFT JOIN pol p ON p."id" = i."policyId"
      WHERE r."cancelsReceiptId" IS NULL
     UNION ALL
-    SELECT 'REMITTANCE', m."id", r."reference", m."remittedAt"${DAY}, i."customerId", m."insurerId",
+    SELECT 'REMITTANCE', m."id", COALESCE(r."reference", v."reference"), m."remittedAt"${DAY}, i."customerId", m."insurerId",
            COALESCE(p.cat = 'LIFE', false), COALESCE(p.cat = 'GENERAL', false)
-      FROM "Remittance" m JOIN "Receipt" r ON r."id" = m."receiptId"
-      JOIN "Invoice" i ON i."id" = r."invoiceId" LEFT JOIN pol p ON p."id" = i."policyId"
+      FROM "Remittance" m JOIN "InvoiceInstalment" n ON n."id" = m."instalmentId"
+      JOIN "Invoice" i ON i."id" = n."invoiceId"
+      -- One the office paid out of its own money has no receipt behind it, and its paper's reference.
+      LEFT JOIN "Receipt" r ON r."id" = m."receiptId" LEFT JOIN "Voucher" v ON v."id" = m."voucherId" LEFT JOIN pol p ON p."id" = i."policyId"
     UNION ALL
     SELECT 'COMMISSION', c."id", c."year" || '/' || c."number", c."occurredOn", p."customerId", c."insurerId",
            c."series"::text = 'LIFE', c."series"::text = 'GENERAL'

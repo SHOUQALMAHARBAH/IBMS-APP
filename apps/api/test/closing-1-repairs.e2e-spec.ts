@@ -219,6 +219,32 @@ describe('closing 1 — what the measuring found, repaired (e2e)', () => {
       const open = fixed.schedules.filter((s) => s.effectiveTo === null);
       expect(open).toHaveLength(1);
       expect(open[0].sumsInsured).toMatchObject({ BUILDING: '5000.000' });
+      expect(
+        (await rawPrisma.policy.findUniqueOrThrow({ where: { id } }))
+          .coverCorrectedByUserId,
+      ).toBe(manager.userId);
+
+      // 🔴 Whoever wrote the corrected cover is not the one who checks it, even where he may check.
+      const both = await userIn(
+        app,
+        OFFICE,
+        await roleWith(OFFICE, 'BOTH', [
+          'policy.check',
+          'policy.issue',
+          'policy.read',
+          'policy.all-owners.read',
+        ]),
+        'both',
+      );
+      await rawPrisma.policy.update({
+        where: { id },
+        data: { coverCorrectedByUserId: both.userId },
+      });
+      await post(
+        `/policies/${id}/checking`,
+        { requestedCoverage: asked },
+        both,
+      ).expect(403);
 
       await post(
         `/policies/${id}/checking`,
@@ -404,6 +430,22 @@ describe('closing 1 — what the measuring found, repaired (e2e)', () => {
       '/home/work/rfq_exemption_without_evidence/records',
     ).expect(200);
     expect(JSON.stringify(listed.body)).toContain(`/rfqs/${rfq.id}`);
+    // 🔴 His file is closed: his name leaves the home page with its count.
+    const closed = (blockedOn: Date | null) =>
+      rawPrisma.customer.update({
+        where: { id: chain.customerId },
+        data: { blockedOn },
+      });
+    await closed(new Date());
+    expect(
+      counted('rfq_exemption_without_evidence', await work()),
+    ).toBeUndefined();
+    await closed(null);
+    // The process is named by the screen, in its reader's language.
+    const durations = await get(
+      '/home/work/office_durations_unreviewed/records',
+    ).expect(200);
+    expect(JSON.stringify(durations.body)).toContain('"title":"renewal"');
 
     const register = await get('/declared-acts').expect(200);
     expect(JSON.stringify(register.body)).toContain(`C1R-${RUN}`);

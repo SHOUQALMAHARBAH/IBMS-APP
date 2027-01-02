@@ -4079,6 +4079,9 @@ model Policy {
   /// Null only on an old row that nobody recorded.
   placedByUserId            String?
   issuedByUserId            String?
+  /// Who last put the issued cover right after the check found a difference. ⛔ Not the one who checks it again.
+  coverCorrectedByUserId    String?
+  coverCorrectedAt          DateTime?
   /// MODULE 19 PART 2 — INSURER_PORTAL when the company itself stated what this policy says. The office
   /// does not edit such a policy: a mistake goes back to the company with a reason.
   source                    RecordSource         @default(RECORDED_BY_OFFICE)

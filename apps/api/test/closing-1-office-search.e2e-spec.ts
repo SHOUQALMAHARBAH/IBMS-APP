@@ -177,6 +177,9 @@ describe('closing 1 · item 8 — one search above every screen (e2e)', () => {
       nationalNumber: true,
     });
     expect((await search(manager, 'مؤ')).found).toEqual([]);
+    // Tatweel and vowel marks alone are no word, and no word is in every name.
+    expect((await search(manager, 'ــــ')).found).toEqual([]);
+    expect((await search(manager, 'َُِّ')).found).toEqual([]);
   });
 
   it('⛔ a customer whose file is closed is found by none of it, and every search is recorded', async () => {

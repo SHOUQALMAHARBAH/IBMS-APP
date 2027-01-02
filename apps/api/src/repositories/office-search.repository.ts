@@ -35,6 +35,10 @@ type RawRow = Partial<FoundRow> & {
   sequence?: number | null;
 };
 
+/** Tatweel or vowel marks alone fold to nothing (`search_fold`), and nothing is in every name. */
+const isAWord = (word: string) =>
+  word.replace(/[\s\u0640]|\p{Mn}/gu, '') !== '';
+
 /** A scope: null is every customer of the office, a person's id is his own customers alone. */
 export type OwnerScope = string | null;
 
@@ -49,7 +53,8 @@ export class OfficeSearchRepository {
 
   /** Every word of the term is in the text, in any order: «محمد الخطيب» finds «محمد سعيد الخطيب». */
   private has(column: Prisma.Sql, term: string): Prisma.Sql {
-    const words = term.split(/\s+/).filter((w) => w !== '');
+    const words = term.split(/\s+/).filter(isAWord);
+    if (words.length === 0) return Prisma.sql`FALSE`;
     return Prisma.sql`(${Prisma.join(
       words.map((word) => {
         const spellings = [word, ...expandSearchTerms(word)];
@@ -67,7 +72,9 @@ export class OfficeSearchRepository {
 
   /** A number is found by a part of it, as it is written on the paper. */
   private numbered(column: Prisma.Sql, term: string): Prisma.Sql {
-    return Prisma.sql`strpos(search_fold(${column}), search_fold(${term})) > 0`;
+    return isAWord(term)
+      ? Prisma.sql`strpos(search_fold(${column}), search_fold(${term})) > 0`
+      : Prisma.sql`FALSE`;
   }
 
   private ofOwner(owner: OwnerScope): Prisma.Sql {

@@ -499,6 +499,9 @@ export function CustomerOnboardingWizard({
     goTo(target);
   }
 
+  /** Set once the prospective customer's data is in the form; only then does the save name it. */
+  const [carriedFrom, setCarriedFrom] = useState<string | null>(null);
+
   /** The whole form, as the one document the api stores. Built in one place so a field added to the
    *  wizard and forgotten here is a field that visibly fails to survive a reload. */
   const draftBody = useCallback(
@@ -522,6 +525,7 @@ export function CustomerOnboardingWizard({
         contactEmail,
         languagePreference,
         passportNumber,
+        ...(carriedFrom ? { prospectId: carriedFrom } : {}),
         ...details,
       },
       ubos,
@@ -548,6 +552,7 @@ export function CustomerOnboardingWizard({
       details,
       ubos,
       documents,
+      carriedFrom,
     ],
   );
 
@@ -641,8 +646,6 @@ export function CustomerOnboardingWizard({
     familyName,
   ]);
 
-  /** Set once the prospective customer's data is in the form; only then does the save name it. */
-  const [carriedFrom, setCarriedFrom] = useState<string | null>(null);
   const [carryNote, setCarryNote] = useState<TranslationKey | null>(null);
   const resumed = useRef(false);
   useEffect(() => {
@@ -699,6 +702,11 @@ export function CustomerOnboardingWizard({
           ) {
             setLanguagePreference(pr.languagePreference);
           }
+          // Left half way and opened again from the menu: it is still that prospective customer's file.
+          if (pr.prospectId) {
+            setCarriedFrom(pr.prospectId);
+            setCarryNote('c1ProspectCarried');
+          }
           setUbos(draft.ubos ?? []);
           setDocuments(draft.documents ?? []);
           setDraftSavedAt(draft.updatedAt);
@@ -735,7 +743,9 @@ export function CustomerOnboardingWizard({
           setCustomerType('CORPORATE');
           setLegalName(prospect.companyName);
           setNatureOfBusiness(prospect.activity ?? prospect.sector ?? '');
-          setRegisteredAddress(prospect.location ?? prospect.locationArea ?? '');
+          setRegisteredAddress(
+            prospect.location ?? prospect.locationArea ?? '',
+          );
           setStepIndex(CORPORATE_STEPS.indexOf('profile'));
         }
         setCarriedFrom(prospectId);

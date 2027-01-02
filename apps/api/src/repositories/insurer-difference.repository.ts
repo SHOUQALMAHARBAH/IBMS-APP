@@ -19,7 +19,8 @@ export interface HeldForInsurerRow {
   isOpeningBalance: boolean;
   /** The customer paid it whole, himself or through the office. */
   whole: boolean;
-  takenOffCommission: boolean;
+  /** The insurer took it off the commission, or the office paid it out of its own money. */
+  forTheOffice: boolean;
   held: Prisma.Decimal;
 }
 
@@ -49,7 +50,7 @@ export class InsurerDifferenceRepository {
                         WHERE r."instalmentId" = n."id" AND ledger_jordan_day(r."receivedAt") <= ${scope.to}::date), 0)
                + COALESCE(instalment_paid_direct(n."id", (${scope.to}::date + 1)::timestamp), 0) >= n."amount" AS "whole",
              EXISTS (SELECT 1 FROM "UnpaidPremiumCarriedByOffice" u
-                      WHERE u."instalmentId" = n."id" AND u."way" = 'SET_AGAINST_COMMISSION') AS "takenOffCommission",
+                      WHERE u."instalmentId" = n."id" AND (u."way" = 'SET_AGAINST_COMMISSION' OR u."paidToInsurer" > 0)) AS "forTheOffice",
              sum(CASE WHEN m."toSide" = 'TRUST_ACCOUNT' THEN 1 ELSE -1 END * COALESCE(m."amountInJod", CASE WHEN m."currency" = 'JOD' THEN m."amount" END)) AS "held"
         FROM "MoneyMovement" m
         LEFT JOIN "Voucher" w ON w."id" = m."voucherId"

@@ -677,7 +677,9 @@ export class CollectionService {
     for (const invoiceId of undone.invoiceIds) {
       const invoice = await this.loadInvoice(invoiceId);
       if (invoice.status === 'REMITTED') {
-        await this.follow(invoiceId, 'RECONCILED', actor);
+        if (invoice.instalments.some((n) => n.remittedAt === null)) {
+          await this.follow(invoiceId, 'RECONCILED', actor);
+        }
       } else if (
         COLLECTED_OR_LATER.has(invoice.status) &&
         invoice.instalments.some((n) => n.collectedAt === null)

@@ -1,5 +1,6 @@
 'use client';
 
+import { useNewestAnswer } from '../../../lib/navigation/search-as-typed';
 import { useKeptOnReturn } from '../../../lib/navigation/kept-on-return';
 import { ClaimMoney } from '../../../components/claim/ClaimMoney';
 import { LtrOr } from '../../../components/ui/Ltr';
@@ -161,7 +162,9 @@ export default function ClaimsQueuePage() {
   const [notifyOpen, setNotifyOpen] = useState(params.get('notify') === '1');
   const urlCustomerId = params.get('customerId') ?? '';
 
+  const ask = useNewestAnswer();
   const load = useCallback(async () => {
+    const mine = ask();
     setBusy(true);
     try {
       const result = await listClaims({
@@ -177,6 +180,7 @@ export default function ClaimsQueuePage() {
         ...(mineOnly ? { responsible: 'me' as const } : {}),
         ...(page ? { page } : {}),
       });
+      if (!mine()) return;
       setClaims(result.items);
       setTotal(result.total);
       // The server's size, not a constant repeated here: it clamps what was
@@ -186,6 +190,7 @@ export default function ClaimsQueuePage() {
       setStageCounts(result.stageCounts ?? {});
       setLoadError(null);
     } catch (err) {
+      if (!mine()) return;
       setClaims(null);
       setLoadError(
         isPermissionRefused(err)
@@ -193,9 +198,9 @@ export default function ClaimsQueuePage() {
           : actionErrorText(err, t, 'claimsQueueLoadError'),
       );
     } finally {
-      setBusy(false);
+      if (mine()) setBusy(false);
     }
-  }, [stage, search, alertOnly, mineOnly, page, t, urlCustomerId]);
+  }, [ask, stage, search, alertOnly, mineOnly, page, t, urlCustomerId]);
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');

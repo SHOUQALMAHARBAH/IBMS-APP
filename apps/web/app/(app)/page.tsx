@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+import { slaProcessName } from '../../lib/sla/sla-process-names';
 import { pageStackStyle } from '../../components/lead/lead.styles';
 import { useAuth } from '../../lib/auth/auth-context';
 import { formatNumber } from '../../lib/i18n/format';
@@ -629,7 +630,12 @@ export default function HomePage() {
                                 t,
                               ),
                             }
-                          : record,
+                          : kind === 'office_durations_unreviewed'
+                            ? {
+                                ...record,
+                                title: slaProcessName(record.title, t),
+                              }
+                            : record,
                     ),
                   }));
                 } catch {

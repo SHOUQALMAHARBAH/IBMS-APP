@@ -1,6 +1,6 @@
 import type { MoneyMovement, Prisma } from '@ibms/db';
 import { compareMoney } from '../common/money.util';
-import { writeMovement, type MoneyTx } from './money-paper';
+import { STANDING_RECEIPT, writeMovement, type MoneyTx } from './money-paper';
 import { refundStanding } from './refund-money.repository';
 
 /** What was taken back: a payment whose cheque the bank returned, or a paper that was cancelled. */
@@ -19,6 +19,9 @@ const RETURNED_INCLUDE = {
           id: true,
           invoiceId: true,
           invoice: { select: { customerId: true, policyId: true } },
+          collectedAt: true,
+          remittedAt: true,
+          _count: { select: { receipts: { where: STANDING_RECEIPT } } },
         },
       },
     },
@@ -127,7 +130,12 @@ async function undoWhatItPaid(
             remittedPremium: { decrement: went.premiumPart },
             remittedTax: { decrement: went.taxPart },
             remittedFees: { decrement: went.feesPart },
-            remittedAt: null,
+            // All of it paid to the insurer by the customer himself: the insurer has it, whatever came back.
+            remittedAt:
+              went.instalment.collectedAt !== null &&
+              went.instalment._count.receipts === 0
+                ? went.instalment.remittedAt
+                : null,
             // No receipt stands behind what the office paid out of its own money (owner decision 252/8).
             ...(went.receiptId === null
               ? {

@@ -144,6 +144,35 @@ describe('an insurer’s two figures, and why they differ', () => {
     });
   });
 
+  it('🔴 money the office had paid before the customer did is the office’s, and not «part paid»', async () => {
+    const before = (await mine()).causes.length;
+    const own = await o.invoice({ dueDate: jordanDay(-90) });
+    const at = own.instalments[0].id;
+    await o.done(`/unpaid-premiums/${at}/carrying`, {
+      way: 'OFFICE_DEBT',
+      occurredOn: jordanDay(-1),
+      declarationReason: WHY,
+      declarationAcknowledged: true,
+    });
+    const asked = await o.done<{ carried: { payments: { id: string }[] } }>(
+      `/unpaid-premiums/${at}/insurer-payments`,
+      { reason: WHY },
+    );
+    const request = `/unpaid-premiums/insurer-payments/${asked.carried.payments[0].id}`;
+    await o.done(`${request}/decision`, { decision: 'APPROVED' }, o.manager);
+    await o.done(`${request}/payment`, {
+      occurredOn: jordanDay(),
+      means: 'bank_transfer',
+      reference: 'C1ID-OWN',
+    });
+    await o.receipt(own, own.instalments[0], { amount: '400.000' });
+    const now = (await mine()).causes;
+    expect(now).toHaveLength(before + 1);
+    expect(now.find((c) => c.invoice?.id === own.id)).toMatchObject({
+      cause: 'FOR_THE_OFFICE',
+    });
+  });
+
   it('⚠️ each side is the figure its own screen shows, by type of insurance and on any day', async () => {
     const statement = await o.read<{
       books: { book: string; closing: string }[];
@@ -167,7 +196,7 @@ describe('an insurer’s two figures, and why they differ', () => {
   it('either of the two screens’ codes reads it, and nobody else', async () => {
     expect(
       (await differences(`insurerId=${o.insurerId}`, books))[0].difference,
-    ).toBe('2270.000');
+    ).toBe('2670.000');
     expect(
       (await o.get('/insurer-accounting/differences', outsider)).status,
     ).toBe(403);

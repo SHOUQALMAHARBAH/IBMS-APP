@@ -15,10 +15,14 @@ import { useAuth } from '../auth/auth-context';
  */
 const kept = new Map<string, { userId: string; value: unknown }>();
 let returningTo: string | null = null;
+/** The lists that stand on the screen now, and how many of their boxes. */
+const standing = new Map<string, number>();
 
 if (typeof window !== 'undefined') {
   window.addEventListener('popstate', () => {
-    returningTo = window.location.pathname;
+    const path = window.location.pathname;
+    // Back within a list that is open already (only its address changed) is no return to it.
+    returningTo = standing.has(path) ? null : path;
   });
 }
 
@@ -45,6 +49,14 @@ export function useKeptOnReturn<T>(
   useEffect(() => {
     kept.set(key, { userId, value });
   }, [key, userId, value]);
+  useEffect(() => {
+    standing.set(listPath, (standing.get(listPath) ?? 0) + 1);
+    return () => {
+      const left = (standing.get(listPath) ?? 1) - 1;
+      if (left > 0) standing.set(listPath, left);
+      else standing.delete(listPath);
+    };
+  }, [listPath]);
   // After every box of the list took its value back: the next visit is a new one.
   useEffect(() => {
     if (returningTo === listPath) returningTo = null;

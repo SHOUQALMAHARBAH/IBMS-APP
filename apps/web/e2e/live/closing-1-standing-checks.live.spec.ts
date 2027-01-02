@@ -239,7 +239,7 @@ test.describe('live — the closing stage, first message: the four standing chec
         await open(page, path);
         const said = await page.locator('main').innerText();
         const codes = said.match(
-          /\[object|\bundefined\b|\bNaN\b|\bnull\b|\{[^}\s]+\}|\b[a-z]+(?:_[a-z]+)+\b|\b[A-Z]+(?:_[A-Z]+)+\b|\b(?:SYSTEM|OFFICE|CORPORATE|INDIVIDUAL|WAITING|APPROVED|REFUSED|boolean|REOPEN|OPENING)\b/g,
+          /\[object|\bundefined\b|\bNaN\b|\bnull\b|\{[^}\s]+\}|\b[a-z]+(?:_[a-z]+)+\b|\b[A-Z]+(?:_[A-Z]+)+\b|\b(?:SYSTEM|OFFICE(?!-)|CORPORATE|INDIVIDUAL|WAITING|APPROVED|REFUSED|boolean|REOPEN|OPENING)\b/g,
         );
         if (codes) found.push(`${path}: ${[...new Set(codes)].join(' ')}`);
       }
@@ -260,7 +260,7 @@ test.describe('live — the closing stage, first message: the four standing chec
       page.locator('[data-found-kind="CUSTOMER"]', { hasText: name }),
     ).toBeVisible();
     await above.press('Escape');
-    const list = page.locator('main input[type="search"]').first();
+    const list = page.locator('main input[name="search"]').first();
     const answered = page.waitForResponse((r) => r.url().includes('search='));
     await list.fill(name);
     await answered;
