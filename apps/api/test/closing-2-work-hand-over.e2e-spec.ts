@@ -31,6 +31,9 @@ const SALES = [
   'lead.list.read',
   'lead.transition',
   'kyc.capture',
+  'policy.read',
+  'claim.read',
+  'needs-assessment.read',
 ];
 
 interface Listed {
@@ -139,6 +142,17 @@ describe('ط١٧٨ — work in a colleague’s hand for an absence', () => {
     expect(await opens(customers[0], colleague)).toBe(200);
     expect(await listed(colleague)).toEqual(expect.arrayContaining(customers));
     expect(await listed(colleague)).not.toContain(ofThird);
+    // And finds it where he works: the list of leads, and the boxes that search.
+    const leads = await o.read<{ items: { id: string }[] }>(
+      '/leads',
+      colleague,
+    );
+    expect(leads.items.map((l) => l.id)).toEqual([lead]);
+    const found = await o.read<{ id: string }[]>(
+      `/leads/search?q=${encodeURIComponent('سعاد')}`,
+      colleague,
+    );
+    expect(found.map((l) => l.id)).toEqual([lead]);
     await o
       .post(`/leads/${lead}/transition`, { toStatus: 'CONTACTED' }, colleague)
       .expect((res) => expect(res.status).toBeLessThan(300));
@@ -218,6 +232,16 @@ describe('ط١٧٨ — work in a colleague’s hand for an absence', () => {
     expect(bell.items).toContainEqual(
       expect.objectContaining({ kind: 'work_in_hand', count: 1 }),
     );
+    // A file that went to a third employee meanwhile is his, and not in the colleague's hand.
+    const owner = (ownerUserId: string) =>
+      rawPrisma.customer.update({
+        where: { id: customers[0] },
+        data: { ownerUserId },
+      });
+    await owner(third.userId);
+    expect(await opens(customers[0], colleague)).toBe(404);
+    expect(await opens(customers[2], colleague)).toBe(200);
+    await owner(away.userId);
     await endAll();
   });
 

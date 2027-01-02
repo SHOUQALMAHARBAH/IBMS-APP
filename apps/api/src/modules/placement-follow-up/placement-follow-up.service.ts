@@ -1,3 +1,4 @@
+import { workScope, type WorkScope } from '../../common/work-cover';
 import {
   insurerNamePair,
   insurerPrintedName,
@@ -166,8 +167,10 @@ export class PlacementFollowUpService {
     );
   }
 
-  private ownerScope(actor: AuthenticatedUser): string | null {
-    return canReadAllCustomerFileOwners(actor) ? null : actor.id;
+  private ownerScope(actor: AuthenticatedUser): WorkScope | null {
+    return canReadAllCustomerFileOwners(actor)
+      ? null
+      : workScope(actor, 'customers');
   }
 
   /** 404 unless the actor may see the quotation's customer; then the acceptance facts. */

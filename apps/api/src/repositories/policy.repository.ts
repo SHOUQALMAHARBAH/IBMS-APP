@@ -517,7 +517,12 @@ export class PolicyRepository {
   ): Promise<Document[] | null> {
     return this.prisma.client.$transaction(async (tx) => {
       const { count } = await tx.policy.updateMany({
-        where: { id: policyId, source: 'BROUGHT_IN', coverCorrectedAt: null },
+        where: {
+          id: policyId,
+          source: 'BROUGHT_IN',
+          status: 'ACTIVE',
+          coverCorrectedAt: null,
+        },
         data: writtenBy,
       });
       return count === 1

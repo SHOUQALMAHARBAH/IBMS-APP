@@ -1,3 +1,4 @@
+import { awaitsItsCover } from '../../common/brought-in-policy';
 import { workScope } from '../../common/work-cover';
 import {
   ConflictException,
@@ -448,7 +449,9 @@ export class PolicyService {
        * ⛔ AND THE LIST IS UNTOUCHED. `POLICY_SEARCH_OFFICE_WIDE_CODES` names the acts that are
        * office-wide BY NATURE and bounds the lift to the four columns this picker returns.
        */
-      holdsAnyPolicyPickerOfficeWideCode(actor) ? undefined : actor.id,
+      holdsAnyPolicyPickerOfficeWideCode(actor)
+        ? undefined
+        : workScope(actor, 'customers'),
     );
 
     await this.audit.record({
@@ -1694,14 +1697,4 @@ function quotedCoverageInWords(accepted: {
     namedPerils: (accepted.quotedNamedPerils ?? []).map(perilWord),
     extensions: (accepted.quotedExtensions ?? []).map(extensionWord),
   };
-}
-
-/** It came from the import file, which says nothing of the cover, and nobody has written it since. */
-function awaitsItsCover(policy: PolicyWithContext): boolean {
-  return (
-    policy.source === 'BROUGHT_IN' &&
-    policy.status === 'ACTIVE' &&
-    policy.coverCorrectedAt === null &&
-    policy.schedules.every((s) => s.sourceEndorsementId === null)
-  );
 }

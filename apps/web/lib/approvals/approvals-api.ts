@@ -34,6 +34,8 @@ export interface Approval {
     since: string | null;
     standInFrom: string | null;
   } | null;
+  /** Everybody who may approve has approved a stage or asked for it: one who approved decides. */
+  nobodyLeft?: boolean;
   /** What the reader may do on it now. */
   act: 'DECIDE' | 'APPROVE_STAGE' | 'STAND_IN' | null;
   myTurn: boolean;

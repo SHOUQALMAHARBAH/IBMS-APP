@@ -1,3 +1,4 @@
+import { peopleHeStandsFor } from '../../common/work-cover';
 import {
   BadRequestException,
   Injectable,
@@ -679,7 +680,9 @@ export class NeedsAssessmentService {
     const filter: NeedsAssessmentFilter = {
       riskProfileId: query.riskProfileId,
       status: query.status,
-      createdByUserId: this.canViewAll(actor) ? undefined : actor.id,
+      createdByUserId: this.canViewAll(actor)
+        ? undefined
+        : peopleHeStandsFor(actor),
     };
     return this.withNames(await this.assessments.findMany(filter));
   }

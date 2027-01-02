@@ -103,7 +103,8 @@ export async function seedDemoClosing2(
   const handed = await rawPrisma.workHandOver.count({
     where: { organizationId: orgId, fromUserId: sales.id },
   });
-  if (handed === 0) {
+  // An office of one person has no colleague to hand it to.
+  if (handed === 0 && sales.id !== placement.id) {
     const customers = await rawPrisma.customer.findMany({
       where: { organizationId: orgId, ownerUserId: sales.id, ...OPEN_FILE },
       select: { id: true },

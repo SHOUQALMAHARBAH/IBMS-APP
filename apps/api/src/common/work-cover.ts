@@ -19,6 +19,8 @@ export type HandedKind = (typeof HANDED_KINDS)[number];
 export interface WorkCover {
   /** Colleagues who handed over everything. */
   everythingOf: readonly string[];
+  /** Of those, the ones whose work he took himself: nobody else wrote that they are away. */
+  takenByHimself?: readonly string[];
   /** Records handed one by one. */
   records: Readonly<Partial<Record<HandedKind, readonly string[]>>>;
 }

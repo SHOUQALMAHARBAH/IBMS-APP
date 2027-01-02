@@ -7,3 +7,13 @@ import type { Prisma } from '@ibms/db';
 export const soldInTheSystem = {
   source: { not: 'BROUGHT_IN' },
 } as const satisfies Prisma.PolicyWhereInput;
+
+/** It came from the import file, which says nothing of the cover, and nobody has written it since. */
+export const awaitsItsCover = (policy: {
+  source: string;
+  status: string;
+  coverCorrectedAt: Date | null;
+}): boolean =>
+  policy.source === 'BROUGHT_IN' &&
+  policy.status === 'ACTIVE' &&
+  policy.coverCorrectedAt === null;

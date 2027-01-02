@@ -109,7 +109,9 @@ export function WaitsFor({ row }: { row: Approval }) {
         : t('c2ApWaitsRole', { الدور: word(w.role), الأسماء: names });
   return (
     <div style={cfTightStackStyle} data-testid="approval-waits-for">
-      <p style={cfLineStyle}>{sentence}</p>
+      <p style={cfLineStyle}>
+        {row.nobodyLeft ? t('c2ApNobodyLeft') : sentence}
+      </p>
       {w.since === null ? null : (
         <p style={cfQuietStyle}>
           {t('c2ApSince', { التاريخ: formatDate(w.since, language) })}

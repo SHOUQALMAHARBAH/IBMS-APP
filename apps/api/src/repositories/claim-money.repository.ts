@@ -266,7 +266,7 @@ export class ClaimMoneyRepository {
     handOverDueOn: Date | null;
   }): Promise<
     | { outcome: 'answered'; movements: MoneyMovement[] }
-    | { outcome: 'already_answered' | 'repeated' }
+    | { outcome: 'already_answered' | 'repeated' | 'changed' }
   > {
     return this.prisma.client.$transaction(async (tx) => {
       const claim = await lockClaim(tx, input.claimId);
@@ -279,6 +279,15 @@ export class ClaimMoneyRepository {
       const entry = entryOf(asked, input.handOverDueOn);
       if (input.decision === 'APPROVED' && isRecorded(claim, entry)) {
         return { outcome: 'repeated' as const };
+      }
+      // He answers the two figures he was shown, and no others.
+      const now = claimMoneyStanding(claim);
+      if (
+        input.decision === 'APPROVED' &&
+        (compareMoney(now.decided, asked.decidedAmount) !== 0 ||
+          compareMoney(now.moved, asked.cameBefore) !== 0)
+      ) {
+        return { outcome: 'changed' as const };
       }
       await tx.claimMoneyAboveDecision.update({
         where: { id: asked.id },

@@ -424,6 +424,17 @@ describe('closing 2 — the policies in force of the import file (e2e)', () => {
       },
       documents: [],
     };
+    const change = {
+      type: 'POSITIVE',
+      changeType: 'sum_insured_increase',
+      premiumAmount: '10.000',
+      effectiveFrom: day(0),
+    };
+    // A change made first would leave the cover with no way to be written.
+    const early = await post(`/policies/${p.id}/endorsements`, change).expect(
+      409,
+    );
+    expect(codeOf(early)).toBe('ENDORSEMENT_NEEDS_THE_COVER_FIRST');
     const written = (
       await post(`/policies/${p.id}/issuance/correction`, cover).expect(was201)
     ).body as Detail;
@@ -440,12 +451,7 @@ describe('closing 2 — the policies in force of the import file (e2e)', () => {
     ).expect(409);
     expect(codeOf(twice)).toBe('POLICY_CORRECTION_NEEDS_A_DIFFERENCE');
     // An endorsement is the way from here, as for any policy.
-    await post(`/policies/${p.id}/endorsements`, {
-      type: 'POSITIVE',
-      changeType: 'sum_insured_increase',
-      premiumAmount: '10.000',
-      effectiveFrom: day(0),
-    }).expect(was201);
+    await post(`/policies/${p.id}/endorsements`, change).expect(was201);
   });
 
   it('is not created once its number was taken while the request waited', async () => {

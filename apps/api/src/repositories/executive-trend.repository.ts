@@ -1,3 +1,4 @@
+import { soldInTheSystem } from '../common/brought-in-policy';
 import { Injectable } from '@nestjs/common';
 import { startOfOfficeDay } from '../common/period.util';
 import { PrismaService } from '../prisma/prisma.service';
@@ -95,7 +96,7 @@ export class ExecutiveTrendRepository {
 
     const [policies, claims] = await Promise.all([
       this.prisma.client.policy.findMany({
-        where: { inceptionDate: { gte: from } },
+        where: { inceptionDate: { gte: from }, ...soldInTheSystem },
         /*
          * ⚠️ `issuedPremium` AND NOT `requestedPremium` — «premium WRITTEN» is what the insurer
          * actually issued the policy at, which is the figure the office earns commission on. The

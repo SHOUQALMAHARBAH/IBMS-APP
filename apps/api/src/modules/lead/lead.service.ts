@@ -1,3 +1,4 @@
+import { workScope } from '../../common/work-cover';
 import {
   Injectable,
   NotFoundException,
@@ -101,7 +102,7 @@ export class LeadService {
     const rows = await this.leads.searchForPicker(
       dto.q,
       PICKER_MAX_RESULTS.lead,
-      officeWide ? undefined : actor.id,
+      officeWide ? undefined : workScope(actor, 'leads'),
     );
     await this.audit.record({
       userId: actor.id,
@@ -213,7 +214,9 @@ export class LeadService {
     const stage = query.stage ?? LEAD_STAGE_ALL_OPEN;
     const filter = {
       source: query.source,
-      ownerUserId: canViewAllOwners ? query.ownerUserId : actor.id,
+      ownerUserId: canViewAllOwners
+        ? query.ownerUserId
+        : workScope(actor, 'leads'),
       search: query.search,
       ...(stage === LEAD_STAGE_ALL_OPEN
         ? { statusIn: LEAD_OPEN_STATUSES }

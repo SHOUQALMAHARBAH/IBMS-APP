@@ -23,6 +23,7 @@ import {
   type DraftValue,
   type KeptDraft,
 } from '../../lib/drafts/draft-store';
+import { openedFor } from '../../lib/drafts/opened-by';
 import { screenIsNeverKept } from '../../lib/drafts/never-kept';
 import { Button } from '../ui/Button';
 import { Note } from '../ui/Panels';
@@ -68,6 +69,7 @@ function keyOf(form: HTMLFormElement, heading: string): string {
     window.location.pathname,
     window.location.search,
     heading,
+    openedFor(form),
     ...marks,
     ...acts,
   ].join('|');

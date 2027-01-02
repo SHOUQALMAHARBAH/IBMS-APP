@@ -1,3 +1,4 @@
+import { soldInTheSystem } from '../common/brought-in-policy';
 import { Injectable } from '@nestjs/common';
 import { customerSegmentOf, type Prisma } from '@ibms/db';
 import {
@@ -70,6 +71,8 @@ export class ProfitabilityPolicyRepository {
     const policies = await this.prisma.client.policy.findMany({
       where: {
         status: { in: [...ANALYTICS_WRITTEN_POLICY_STATUSES] },
+        // Neither its premium nor its claims: the two stand in one ratio.
+        ...soldInTheSystem,
         ...(scope.insuranceLine ? { insuranceLine: scope.insuranceLine } : {}),
         ...(scope.insurerId ? { insurerId: scope.insurerId } : {}),
         ...(scope.ownerUserIds

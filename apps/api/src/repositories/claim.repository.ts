@@ -1,4 +1,4 @@
-import { type WorkScope, ownedBy } from '../common/work-cover';
+import { heldWhere, type WorkScope, ownedBy } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type {
@@ -146,8 +146,8 @@ export interface ListClaimsFilter {
    * policy sibling already records).
    */
   alertOpen?: boolean;
-  /** MODULE 10 — only the claims this employee is responsible for. */
-  responsibleUserId?: string;
+  /** MODULE 10 — only the claims this employee is responsible for, or has in hand. */
+  responsibleUserId?: WorkScope;
   /** MODULE 10 — only claims stamped «لم يتم الرد في الوقت المحدد». */
   lateOnly?: boolean;
 }
@@ -173,7 +173,10 @@ function buildClaimListWhere(filter: ListClaimsFilter): Prisma.ClaimWhereInput {
   }
   // MODULE 10 — the day home's two rows open the list already filtered to what they counted.
   if (filter.responsibleUserId) {
-    where.responsibleUserId = filter.responsibleUserId;
+    Object.assign(
+      where,
+      heldWhere(filter.responsibleUserId, 'responsibleUserId'),
+    );
   }
   if (filter.lateOnly) {
     where.lateSince = { not: null };

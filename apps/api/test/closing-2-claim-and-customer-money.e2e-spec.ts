@@ -161,6 +161,43 @@ describe('ط٢٣٥ — money of a claim above the insurer’s decision', () => {
     expect(await direct('700.000')).toMatchObject({ leftAmount: '0.000' });
   });
 
+  it('🔴 he answers the figures he was shown: a decision changed meanwhile is asked about again', async () => {
+    const { claimId } = await o.decidedClaim('700.000');
+    const at = `/claim-money/${claimId}/direct`;
+    const money = { amount: '900.000', paidOn: jordanDay(-1) };
+    const stopped = await o.done<ClaimRow>(at, money);
+    const first = await rawPrisma.claimCompanyDecision.findFirstOrThrow({
+      where: { claimId },
+    });
+    await rawPrisma.claimCompanyDecision.create({
+      data: {
+        organizationId: o.id,
+        claimId,
+        decision: 'APPROVED',
+        approvedAmount: '1000.000',
+        moneyThroughOffice: true,
+        decidedOn: first.decidedOn,
+        recordedByUserId: first.recordedByUserId,
+        correctsDecisionId: first.id,
+        correctionReason: 'أرسلت الشركة قراراً معدّلاً',
+      },
+    });
+    const answer = { decision: 'APPROVED', decisionReason: WHY };
+    expect(await o.refused(409, answerAt(stopped), answer, o.manager)).toBe(
+      'CLAIM_MONEY_ABOVE_DECISION_CHANGED',
+    );
+    await o.done(
+      answerAt(stopped),
+      { ...answer, decision: 'REFUSED' },
+      o.manager,
+    );
+    // Within the last decision now: it is written with no second person.
+    expect(await o.done<ClaimRow>(at, money)).toMatchObject({
+      movedAmount: '900.000',
+      leftAmount: '100.000',
+    });
+  });
+
   it('⛔ whoever entered it does not answer it, unless the office declared one person and he says why', async () => {
     const { claimId } = await o.decidedClaim('700.000');
     const both = await userIn(

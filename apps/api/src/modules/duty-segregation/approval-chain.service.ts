@@ -95,6 +95,8 @@ export class ApprovalChainService {
     if (standing === null) return;
     const { version, acts, at } = standing;
     const last = version.stages.length;
+    // Nobody is left who may approve: whoever did decides, rather than the request standing for good.
+    if (await this.nobodyIsLeft(standing)) return;
     if (at < last) {
       throw new ConflictException(
         refusal(
@@ -187,7 +189,13 @@ export class ApprovalChainService {
       const from = standInFrom(standing.waitingSince, version.standInAfterDays);
       if (
         from.getTime() > Date.now() &&
-        !(await this.hasTheWorkOf(stage.roleId, kind, actor))
+        !this.hasTheWorkOf(
+          actor,
+          this.mayStillTake(
+            standing,
+            await this.repo.holders([pairOf(kind).checkerPermission]),
+          ).filter((h) => h.roleId === stage.roleId),
+        )
       ) {
         throw new ForbiddenException(
           refusal(
@@ -409,18 +417,43 @@ export class ApprovalChainService {
 
   // ---- shared ---------------------------------------------------------------
 
-  /** ط١٧٨ — whoever has all the work of an absent holder of the role in hand takes his place without waiting the days. */
-  private async hasTheWorkOf(
-    roleId: string,
-    kind: ApprovalKind,
+  /**
+   * ط١٧٨ — whoever was given all the work of EVERY holder of the role who could still approve takes the place
+   * without waiting the days. One of them at his desk, or an absence he wrote himself, and the days are waited.
+   */
+  private hasTheWorkOf(
     actor: AuthenticatedUser,
-  ): Promise<boolean> {
-    const absent = actor.covers?.everythingOf ?? [];
-    if (absent.length === 0) return false;
-    const holders = await this.repo.holders([pairOf(kind).checkerPermission]);
-    return holders.some(
-      (h) => h.roleId === roleId && absent.includes(h.userId),
+    couldTake: readonly Pick<Holder, 'userId'>[],
+  ): boolean {
+    const { everythingOf = [], takenByHimself = [] } = actor.covers ?? {};
+    return (
+      couldTake.length > 0 &&
+      couldTake.every(
+        ({ userId }) =>
+          everythingOf.includes(userId) && !takenByHimself.includes(userId),
+      )
     );
+  }
+
+  /** Whoever may approve this kind, is not who asked, and has approved no stage of it. */
+  private mayStillTake(
+    { kind, row, acts }: Standing,
+    holders: readonly Holder[],
+  ): Holder[] {
+    const maker = makerOf(kind, row);
+    return holders.filter(
+      (h) =>
+        h.userId !== maker && !acts.some((a) => a.actorUserId === h.userId),
+    );
+  }
+
+  /** ⛔ Only after one stage was approved: the act itself still asks that its decider is not its maker. */
+  private async nobodyIsLeft(standing: Standing): Promise<boolean> {
+    if (standing.acts.length === 0) return false;
+    const holders = await this.repo.holders([
+      pairOf(standing.kind).checkerPermission,
+    ]);
+    return this.mayStillTake(standing, holders).length === 0;
   }
 
   private async combined(): Promise<boolean> {
@@ -560,7 +593,11 @@ export class ApprovalChainService {
       const from = standing
         ? standInFrom(standing.waitingSince, standing.version.standInAfterDays)
         : null;
+      const couldTake = standing ? this.mayStillTake(standing, holders) : [];
+      const nobodyLeft =
+        !done && took.length > 0 && standing !== null && couldTake.length === 0;
       const mine = this.myAct({
+        nobodyLeft,
         done,
         mayApprove,
         isMaker: maker === actor.id,
@@ -570,10 +607,9 @@ export class ApprovalChainService {
         from,
         forAbsent:
           at !== null &&
-          holders.some(
-            (h) =>
-              h.roleId === at.roleId &&
-              (actor.covers?.everythingOf ?? []).includes(h.userId),
+          this.hasTheWorkOf(
+            actor,
+            couldTake.filter((h) => h.roleId === at.roleId),
           ),
       });
       return {
@@ -596,6 +632,8 @@ export class ApprovalChainService {
               since: (standing?.waitingSince ?? null)?.toISOString() ?? null,
               standInFrom: from?.toISOString() ?? null,
             },
+        /** Everybody who may approve has approved a stage or asked for it: one who approved decides. */
+        nobodyLeft,
         act: mine,
         myTurn: mine !== null,
       };
@@ -612,11 +650,13 @@ export class ApprovalChainService {
     held: Set<string>;
     from: Date | null;
     forAbsent: boolean;
+    nobodyLeft: boolean;
   }): 'DECIDE' | 'APPROVE_STAGE' | 'STAND_IN' | null {
     const { standing } = input;
     if (input.done || !input.mayApprove || input.isMaker) return null;
     if (standing === null) return 'DECIDE';
     const last = standing.version.stages.length;
+    if (input.nobodyLeft) return 'DECIDE';
     const mine = standing.acts.find((a) => a.actorUserId === input.actorId);
     if (mine) return mine.position === last ? 'DECIDE' : null;
     const stage = standing.version.stages[standing.at - 1];
@@ -630,7 +670,10 @@ export class ApprovalChainService {
   }
 }
 
-/** Whether each stage can have a person of its own, and one is left to have asked: nobody approves two. */
+/**
+ * Whether each stage can have a person of its own: nobody approves two. Where one of them asked himself and nobody
+ * else may approve, see `nobodyIsLeft`.
+ */
 export function differentPeople(
   roleIds: readonly string[],
   holders: readonly Pick<Holder, 'roleId' | 'userId'>[],

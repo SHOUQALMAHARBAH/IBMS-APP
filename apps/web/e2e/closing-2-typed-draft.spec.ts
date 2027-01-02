@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { permissionsForRoles } from './fixtures/role-permissions';
 import { mockEmptyLeadPipeline } from './support/leads-pipeline-fixture';
+import { refund, refunds, serve } from './support/money-fixtures';
+import { MEANS } from './support/payment-means';
 
 /*
  * OWNER DECISION 253, ط١٥ — what was typed survives a session that ended: the same person, on the same computer,
@@ -157,4 +159,28 @@ test('after a day it is gone, and nobody is told of it', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect.poll(() => stored(page)).toHaveLength(0);
   await expect(page.locator('[data-pending-drafts]')).toHaveCount(0);
+});
+
+test('🔴 what was typed for one row of a list is not offered on the next one', async ({
+  page,
+}) => {
+  await serve(page, {
+    '/refunds': refunds([refund(), refund({ id: 'r-2' })]),
+    '/money-settings/payment-means': MEANS,
+    '/auth/draft-key': { key: KEY['user-1'] },
+  });
+  await page.goto('/refunds');
+  const pay = (id: string) => page.locator(`[data-refund-pay="${id}"]`).click();
+  await pay('r-1');
+  await page.getByTestId('refund-pay-means').selectOption('bank_transfer');
+  await page.getByTestId('refund-pay-means-reference').fill('OUT-50');
+  await expect.poll(() => stored(page)).toHaveLength(1);
+  await page.reload();
+
+  await pay('r-2');
+  await expect(page.getByTestId('refund-pay-means')).toBeVisible();
+  await expect(page.locator('[data-draft-offer]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await pay('r-1');
+  await expect(page.locator('[data-draft-offer]')).toBeVisible();
 });

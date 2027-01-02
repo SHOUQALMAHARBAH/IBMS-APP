@@ -1,3 +1,4 @@
+import { awaitsItsCover } from '../../common/brought-in-policy';
 import {
   ConflictException,
   Injectable,
@@ -215,6 +216,7 @@ export class EndorsementService {
     inceptionDate: Date | null;
     expiryDate: Date | null;
     termsInForceFrom: Date | null;
+    awaitsItsCover: boolean;
   }> {
     const policy = await this.policies.findById(policyId);
     if (!policy) throw new NotFoundException('Policy not found');
@@ -233,6 +235,7 @@ export class EndorsementService {
       issuedPremium: policy.issuedPremium,
       inceptionDate: policy.inceptionDate,
       expiryDate: policy.expiryDate,
+      awaitsItsCover: awaitsItsCover(policy),
       termsInForceFrom:
         scheduleInForce(
           [...policy.schedules].sort(
@@ -473,6 +476,16 @@ export class EndorsementService {
         refusal(
           'ENDORSEMENT_NEEDS_AN_ACTIVE_POLICY',
           `Policy ${policyId} is ${policy.status}; a mid-term endorsement is raised on an ACTIVE policy.`,
+        ),
+      );
+    }
+
+    // A change is a change of terms, and this policy has none written yet (decision 213/2).
+    if (policy.awaitsItsCover) {
+      throw new ConflictException(
+        refusal(
+          'ENDORSEMENT_NEEDS_THE_COVER_FIRST',
+          `The cover of policy ${policyId} is not written yet; it is written from its paper before any change.`,
         ),
       );
     }

@@ -216,6 +216,14 @@ export class ClaimMoneyService {
         : null,
     });
     if (written.outcome === 'repeated') throw this.alreadyRecorded();
+    if (written.outcome === 'changed') {
+      throw new ConflictException(
+        refusal(
+          'CLAIM_MONEY_ABOVE_DECISION_CHANGED',
+          'The company changed its decision after this was asked. Refuse it, and the money is entered again.',
+        ),
+      );
+    }
     if (written.outcome !== 'answered') throw alreadyAnswered();
     await this.audit.record({
       userId: actor.id,

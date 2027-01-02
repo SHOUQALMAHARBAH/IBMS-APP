@@ -1517,7 +1517,8 @@ export class ClaimService {
           : workScope(actor, 'customers'),
         search: query.search,
         alertOpen: query.alertOpen === 'true',
-        responsibleUserId: query.responsible === 'me' ? actor.id : undefined,
+        responsibleUserId:
+          query.responsible === 'me' ? workScope(actor, 'claims') : undefined,
         lateOnly: query.late === 'true',
         ...(stage === CLAIM_STAGE_ALL_OPEN
           ? { statusIn: CLAIM_OPEN_STATUSES, status: query.status }

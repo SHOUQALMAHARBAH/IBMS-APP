@@ -78,6 +78,10 @@ export const CLOSING_2 = {
     c2AboveDrWaits:
       'على هذه المطالبة مال زاد على قرار الشركة وينتظر شخصاً ثانياً. لا يُسجَّل عليها غيره حتى يُجاب.',
     c2AboveDrAnswered: 'أُجيب عن هذا المبلغ من قبل.',
+    c2AboveDrChanged:
+      'غيّرت الشركة قرارها بعد إرسال هذا الطلب. ارفضه، ويُسجَّل المبلغ من جديد على القرار الأخير.',
+    c2EndorsementNeedsCover:
+      'لم تُكتب تغطية هذه الوثيقة بعد. اكتبها من صفحة الوثيقة أولاً، ثم سجّل التعديل.',
     c2ApIntro:
       'الطلبات التي تنتظر شخصاً ثانياً في مكتبك: أين وصل كل طلب، ومن ينتظر.',
     c2ApMine: 'تنتظرك أنت',
@@ -104,6 +108,8 @@ export const CLOSING_2 = {
       'ينتظر {الدور}، ولا أحد غير صاحب الطلب يحمل هذا الدور اليوم.',
     c2ApNobody:
       'لا أحد غير صاحب الطلب يستطيع أن يوافق اليوم. يعطي مدير المكتب الصلاحية لشخص ثانٍ.',
+    c2ApNobodyLeft:
+      'لم يبقَ أحد غير من طلب ومن وافق، فيقرّر من وافق على مرحلة سابقة.',
     c2ApSince: 'ينتظر منذ {التاريخ}.',
     c2ApPlaceFrom: 'إن بقي بلا جواب يستطيع غيره أن يوافق مكانه من {التاريخ}.',
     c2ApApproveStage: 'وافق على هذه المرحلة',
@@ -621,6 +627,10 @@ export const CLOSING_2 = {
     c2AboveDrWaits:
       'Money above the insurer’s decision on this claim awaits a second person. Nothing else is recorded on it until then.',
     c2AboveDrAnswered: 'This amount was answered already.',
+    c2AboveDrChanged:
+      'The company changed its decision after this was asked. Refuse it, and the amount is entered again on the last decision.',
+    c2EndorsementNeedsCover:
+      'The cover of this policy is not written yet. Write it from the policy’s page first, then record the change.',
     c2ApIntro:
       'The requests in your office that await a second person: where each stands, and whom it waits for.',
     c2ApMine: 'Awaiting you',
@@ -648,6 +658,8 @@ export const CLOSING_2 = {
       'It waits for {الدور}, and nobody but whoever asked holds this role today.',
     c2ApNobody:
       'Nobody but whoever asked may approve today. The office administrator gives a second person the permission.',
+    c2ApNobodyLeft:
+      'Nobody is left besides whoever asked and whoever approved, so one who approved an earlier stage decides.',
     c2ApSince: 'Waiting since {التاريخ}.',
     c2ApPlaceFrom:
       'If it stays unanswered, another person may approve in the same place from {التاريخ}.',

@@ -37,6 +37,7 @@ interface View {
   entityId: string;
   done: boolean;
   act: string | null;
+  nobodyLeft: boolean;
   myTurn: boolean;
   askedByMe: boolean;
   stages: Stage[];
@@ -250,6 +251,50 @@ describe('ط١٢١ — an office puts stages on one kind of act', () => {
     await o.done(stage(id), { standInReason }, who.THIRD);
     // ⛔ And he takes no second place on the same request.
     expect((await standing(id, who.THIRD))?.act).toBeNull();
+  });
+
+  it('🔴 whoever asked may be the only holder of a stage: nobody else is left, and one who approved decides', async () => {
+    const only = async (label: string, codes: string[]) =>
+      (who[label] = await userIn(
+        app,
+        o.id,
+        (role[label] = await roleWith(o.id, label, codes)),
+        label.toLowerCase(),
+      ));
+    await only('ONE', ['claim-money.excess.approve']);
+    await only('ASKS', ['claim-money.excess.approve', 'claim-money.record']);
+    // Every other holder is gone for good.
+    const others = [who.FIRST, who.SECOND, who.SECOND_B, who.THIRD, reader];
+    const active = (isActive: boolean) =>
+      rawPrisma.user.updateMany({
+        where: {
+          id: { in: [...others, o.manager].map((u) => u.userId) },
+        },
+        data: { isActive },
+      });
+    await chain('ONE', 'ASKS');
+    const { claimId } = await o.decidedClaim('700.000');
+    const row = await o.done<Claim>(
+      `/claim-money/${claimId}/direct`,
+      { amount: '900.000', paidOn: jordanDay(-1) },
+      who.ASKS,
+    );
+    const id = row.above[0].id;
+    await active(false);
+    try {
+      await o.done(stage(id), {}, who.ONE);
+      expect(await standing(id, who.ONE)).toMatchObject({
+        nobodyLeft: true,
+        act: 'DECIDE',
+      });
+      const { path, body } = decide(id);
+      // ⛔ Never who asked, whatever is left.
+      await o.post(path, body, who.ASKS).expect(403);
+      await o.done(path, body, who.ONE);
+    } finally {
+      await active(true);
+      await chain('FIRST', 'SECOND');
+    }
   });
 
   it('⛔ never under two people, never by a role that may not approve, never in an office of one person', async () => {

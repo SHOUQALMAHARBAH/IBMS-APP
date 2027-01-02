@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@ibms/db';
 import { PEOPLE_ONLY } from '../common/org-context/system-account';
 import { resolveDisplayName } from '../common/display-name.util';
-import type { HandedKind, WorkCover } from '../common/work-cover';
+import {
+  HANDED_KINDS,
+  type HandedKind,
+  type WorkCover,
+} from '../common/work-cover';
 import { PrismaService } from '../prisma/prisma.service';
 import { canActToday } from './user.repository';
 
@@ -32,16 +36,92 @@ export class WorkHandOverRepository {
       include: WITH_RECORDS,
     });
     if (rows.length === 0) return undefined;
-    const records: Partial<Record<HandedKind, string[]>> = {};
-    for (const { kind, recordId } of rows.flatMap((r) => r.records)) {
-      (records[kind as HandedKind] ??= []).push(recordId);
-    }
+    const everything = rows.filter((r) => r.everything);
+    const everythingOf = [...new Set(everything.map((r) => r.fromUserId))];
     return {
-      everythingOf: [
-        ...new Set(rows.filter((r) => r.everything).map((r) => r.fromUserId)),
-      ],
-      records,
+      everythingOf,
+      takenByHimself: everythingOf.filter((from) =>
+        everything
+          .filter((r) => r.fromUserId === from)
+          .every((r) => r.createdByUserId === userId),
+      ),
+      records: await this.stillTheirs(
+        rows.flatMap((r) =>
+          r.records.map((record) => ({ ...record, from: r.fromUserId })),
+        ),
+      ),
     };
+  }
+
+  /** A record that went to a third employee meanwhile went with him: it is not the absent one's to lend. */
+  private async stillTheirs(
+    handed: readonly { kind: string; recordId: string; from: string }[],
+  ): Promise<Partial<Record<HandedKind, string[]>>> {
+    if (handed.length === 0) return {};
+    const of = (kind: HandedKind) => handed.filter((h) => h.kind === kind);
+    const c = this.prisma.client;
+    const ids = (kind: HandedKind) => ({
+      in: of(kind).map((h) => h.recordId),
+    });
+    const read: Record<
+      HandedKind,
+      () => Promise<{ id: string; user: string | null }[]>
+    > = {
+      customers: async () =>
+        (
+          await c.customer.findMany({
+            where: { id: ids('customers') },
+            select: { id: true, ownerUserId: true },
+          })
+        ).map((r) => ({ id: r.id, user: r.ownerUserId })),
+      leads: async () =>
+        (
+          await c.lead.findMany({
+            where: { id: ids('leads') },
+            select: { id: true, ownerUserId: true },
+          })
+        ).map((r) => ({ id: r.id, user: r.ownerUserId })),
+      claims: async () =>
+        (
+          await c.claim.findMany({
+            where: { id: ids('claims') },
+            select: { id: true, responsibleUserId: true },
+          })
+        ).map((r) => ({ id: r.id, user: r.responsibleUserId })),
+      complaints: async () =>
+        (
+          await c.complaint.findMany({
+            where: { id: ids('complaints') },
+            select: { id: true, responsibleEmployeeUserId: true },
+          })
+        ).map((r) => ({ id: r.id, user: r.responsibleEmployeeUserId })),
+      serviceRequests: async () =>
+        (
+          await c.serviceRequest.findMany({
+            where: { id: ids('serviceRequests') },
+            select: { id: true, assignedToUserId: true },
+          })
+        ).map((r) => ({ id: r.id, user: r.assignedToUserId })),
+    };
+    const kinds = HANDED_KINDS.filter((kind) => of(kind).length > 0);
+    const holder = new Map(
+      (
+        await Promise.all(
+          kinds.map(async (kind) =>
+            (await read[kind]()).map(
+              (r) => [`${kind}|${r.id}`, r.user] as const,
+            ),
+          ),
+        )
+      ).flat(),
+    );
+    const records: Partial<Record<HandedKind, string[]>> = {};
+    for (const { kind, recordId, from } of handed) {
+      const k = kind as HandedKind;
+      if (holder.get(`${k}|${recordId}`) === from)
+        (records[k] ??= []).push(recordId);
+    }
+    return records;
   }
 
   countInHand(userId: string, day: Date): Promise<number> {
