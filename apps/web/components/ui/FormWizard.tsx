@@ -48,6 +48,7 @@
  */
 
 import {
+  Fragment,
   useCallback,
   useEffect,
   useId,
@@ -337,7 +338,10 @@ export function FormWizard({
           </Button>
         ) : null}
         {clamped < last ? (
+          /* ⚠️ A key of its own: without one React turns this very button into the submit that takes its
+             place, and the press that asked for the last step also sends the form. */
           <Button
+            key="next"
             type="button"
             onClick={() => setAt(clamped + 1)}
             data-wizard-next=""
@@ -347,7 +351,7 @@ export function FormWizard({
         ) : (
           /* ⚠️ THE CALLER'S OWN SUBMIT, on the last step only — a submit button beside «next»
              invites a reader to send a form they are halfway through. */
-          submit
+          <Fragment key="submit">{submit}</Fragment>
         )}
       </div>
     </div>
