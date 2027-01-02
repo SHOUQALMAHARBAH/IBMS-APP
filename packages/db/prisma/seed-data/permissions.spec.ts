@@ -189,6 +189,7 @@ describe("permission grid — every code is independent and traceable", () => {
       "carried-premium.pay.approve", // CLOSING 1
       "carried-premium.pay.request", // CLOSING 1
       "cheque.record", // MODULE 8
+      "claim-money.excess.approve", // CLOSING 2
       "claim-money.record", // MODULE 8
       "claim.adjuster.record",
       "claim.customer.inform",

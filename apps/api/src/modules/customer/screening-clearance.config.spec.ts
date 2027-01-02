@@ -52,7 +52,7 @@ describe('owner decision 167/6 — the clearance pair is registered', () => {
     expect(pair.checkerPermission).toBe('sanctions.screen');
   });
 
-  it('the registry now holds twenty-three pairs, and twenty-two of them are NOT this one', () => {
+  it('the registry now holds twenty-four pairs, and twenty-three of them are NOT this one', () => {
     // Non-vacuity for the two assertions above: a registry that had somehow lost its other rows
     // would let a `find` succeed and prove nothing about the pair being an addition.
     //
@@ -64,7 +64,8 @@ describe('owner decision 167/6 — the clearance pair is registered', () => {
     // 20 -> 21 on 2026-12-31, module 14: asking to cancel a voucher, and answering.
     // 21 -> 22 the same day: asking for an entry of the ledger, and answering.
     // 22 -> 23 (owner decision 252/8): asking to pay a carried premium, and approving it.
-    expect(MAKER_CHECKER_REGISTRY).toHaveLength(23);
+    // 23 -> 24 (owner decision 253): entering claim money above the company's decision, and answering.
+    expect(MAKER_CHECKER_REGISTRY).toHaveLength(24);
     expect(
       MAKER_CHECKER_REGISTRY.filter((p) => p.entityType === 'ScreeningMatch'),
     ).toHaveLength(1);

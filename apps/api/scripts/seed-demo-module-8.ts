@@ -465,6 +465,20 @@ export async function seedDemoModule8(
       },
     );
   } else if (!through[1]) lacks('مال مطالبة سُلِّم للعميل');
+  // ط٢٣٥: the third came above what the company decided, and waits for a second person.
+  if (through[2]) {
+    await post(
+      'c2ClaimMoneyAbove',
+      `/claim-money/${through[2].claimId}/receipt`,
+      {
+        amount: (Number(through[2].decidedAmount) + 75).toFixed(3),
+        receivedOn: (through[2].decidedOn ?? '').slice(0, 10),
+        means: 'bank_transfer',
+        reference: `CLM-IN-${orgSlug.toUpperCase()}-3`,
+        mandateReason: 'وقّع العميل تفويض القبض ورقياً وسيُرفَع (تجريبي)',
+      },
+    );
+  } else lacks('مال مطالبة أعلى من قرار الشركة');
   if (past[0]) {
     await post('m8ClaimDirect', `/claim-money/${past[0].claimId}/direct`, {
       amount: past[0].decidedAmount,

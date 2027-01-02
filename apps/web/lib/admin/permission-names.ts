@@ -566,6 +566,8 @@ export const PERMISSION_NAMES_AWAITING_RATIFICATION: Readonly<
   'needs-questionnaire.manage': 'يكتب أسئلة المكتب في تقييم الاحتياجات',
   'carried-premium.pay.request': 'يطلب دفع قسط حمله المكتب للشركة ويسجّل دفعه',
   'carried-premium.pay.approve': 'يوافق على دفع قسط حمله المكتب للشركة',
+  'claim-money.excess.approve':
+    'يقرّر في مال مطالبة وصل أكثر مما قرّرت الشركة',
   'partner-share.read': 'يطّلع على حصص الوسطاء الشركاء من العمولة وينزّل كشوفها',
   'partner-share.pay': 'يسجّل دفع حصة وسيط شريك',
   'voucher.cancel.request': 'يطلب إلغاء سند قبض أو صرف',

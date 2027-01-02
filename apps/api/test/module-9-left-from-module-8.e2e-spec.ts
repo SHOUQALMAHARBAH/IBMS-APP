@@ -39,6 +39,7 @@ interface ClaimRow {
   movedAmount: string;
   leftAmount: string;
   overAmount: string | null;
+  above: { id: string }[];
   parts: Part[];
 }
 interface Differences {
@@ -172,7 +173,15 @@ describe('the money of a claim in parts (244/2)', () => {
     await o.get(`/claim-money/${claimId}/proof?part=${a.id}`).expect(404);
 
     // 150 is left of the decision and 200 came: 150 is his, 50 the company's, and it is said.
-    const third = await o.done<ClaimRow>(at, part('200.000', 0, 'P-3'));
+    // ط٢٣٥ (owner decision 253): above the decision it stops first, until a second person says why.
+    const stopped = await o.done<ClaimRow>(at, part('200.000', 0, 'P-3'));
+    expect(stopped.parts).toHaveLength(2);
+    expect(await differences()).toEqual([]);
+    const third = await o.done<ClaimRow>(
+      `/claim-money/above-decision/${stopped.above[0].id}/answer`,
+      { decision: 'APPROVED', decisionReason: REASON },
+      o.manager,
+    );
     expect(third).toMatchObject({
       movedAmount: '700.000',
       leftAmount: '0.000',

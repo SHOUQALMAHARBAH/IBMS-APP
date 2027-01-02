@@ -35,6 +35,8 @@ export class MoneyAlertService {
         return this.repo.debtClosuresWaiting();
       case 'voucher_cancellation_waiting':
         return this.repo.voucherCancellationsWaiting();
+      case 'claim_money_above':
+        return this.repo.claimMoneyAboveDecision();
       case 'carried_payment_waiting':
         return this.repo.carriedPayments(false);
       case 'carried_payment_to_make':

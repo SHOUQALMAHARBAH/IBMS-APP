@@ -437,6 +437,7 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'needs-questionnaire.manage', // CLOSING 1
   'carried-premium.pay.request', // CLOSING 1
   'carried-premium.pay.approve', // CLOSING 1
+  'claim-money.excess.approve', // CLOSING 2
   // MODULE 13 part 2 (2027-01-07). Register §٧٧.
   'partner-share.read',
   'partner-share.pay',

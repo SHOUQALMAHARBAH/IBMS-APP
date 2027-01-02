@@ -6,6 +6,7 @@ import {
   generateOpaqueToken,
   hashToken,
   jwtSecret,
+  typedDraftKey,
 } from './crypto.util';
 
 beforeAll(() => {
@@ -78,5 +79,13 @@ describe('jwtSecret', () => {
   it('falls back to the hardcoded dev-only value when unset — main.ts is what fails the boot in production, not this function', () => {
     delete process.env.JWT_ACCESS_SECRET;
     expect(jwtSecret()).toBe('dev-insecure-secret-change-me-32chars-minimum');
+  });
+});
+
+describe('typedDraftKey', () => {
+  it('is one key per person, the same every time, and another for anybody else', () => {
+    expect(typedDraftKey('user-a')).toBe(typedDraftKey('user-a'));
+    expect(typedDraftKey('user-a')).not.toBe(typedDraftKey('user-b'));
+    expect(Buffer.from(typedDraftKey('user-a'), 'base64')).toHaveLength(32);
   });
 });

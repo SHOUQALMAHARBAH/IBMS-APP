@@ -74,6 +74,10 @@ READ_ONLY: dict[str, str] = {
         "whatever a caller mounts inside brings its own refusal, and giving this an `error` prop "
         "would be a second way to say the same thing one component out."
     ),
+    "apps/web/app/(app)/client-accounting/page.tsx": (
+        "The money of one customer by insurance (owner decision 253), read and closed. It raises no "
+        "act; a read that fails is an ErrorState with «retry» inside the panel, from `CustomerMoney`."
+    ),
     "apps/web/components/trust-account/LedgerTab.tsx": (
         "MODULE 8 item 1 -- the movements of one customer or insurer, read and closed. It raises no "
         "act; a read that fails is `MoneyLoadFailed` inside the panel, from `PartyMovements`."

@@ -5,7 +5,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { useRouter } from 'next/navigation';
 import { useIdleTimer } from '../../lib/auth/use-idle-timer';
 import { logout, stepUp, type MeResponse } from '../../lib/auth/auth-api';
-import { ApiError } from '../../lib/auth/api-client';
+import { ApiError, sessionIsOver } from '../../lib/auth/api-client';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { IdentityForm } from './IdentityForm';
 
@@ -83,6 +83,7 @@ export function IdleLockOverlay({ user, onLockedOut }: IdleLockOverlayProps) {
   const router = useRouter();
 
   const handleHardLogout = useCallback(() => {
+    sessionIsOver();
     logout()
       .catch(() => {
         /* best-effort — the local session is being torn down either way */

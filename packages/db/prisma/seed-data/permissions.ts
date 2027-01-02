@@ -2055,6 +2055,14 @@ const complianceRisk: PermissionSeed[] = [
     roles: [MANAGER],
   },
   {
+    code: "claim-money.excess.approve",
+    module: "finance",
+    description:
+      "Answer money of a claim that came above what the insurer decided: see both figures, and write why it is recorded or refused. Nothing of it is recorded before. Never by whoever entered it.",
+    introducedAt: "2027-01-10",
+    roles: [MANAGER],
+  },
+  {
     code: "partner-share.read",
     module: "finance",
     description:

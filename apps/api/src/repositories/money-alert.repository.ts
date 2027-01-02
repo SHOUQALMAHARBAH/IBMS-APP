@@ -51,6 +51,13 @@ export class MoneyAlertRepository {
     });
   }
 
+  /** ط٢٣٥ — money of a claim above the insurer's decision, waiting for its second person. */
+  claimMoneyAboveDecision(): Promise<number> {
+    return this.prisma.client.claimMoneyAboveDecision.count({
+      where: { decision: null, claim: { discardedAt: null } },
+    });
+  }
+
   refundsToPay(): Promise<number> {
     return this.prisma.client.refund.count({
       where: {

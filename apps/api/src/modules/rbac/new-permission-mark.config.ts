@@ -1146,6 +1146,14 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /unpaid-premiums/insurer-payments/:id/decision',
       ],
     },
+    // CLOSING 2.
+    'claim-money.excess.approve': {
+      screen: '/refunds',
+      routes: [
+        'GET /claim-money',
+        'POST /claim-money/above-decision/:requestId/answer',
+      ],
+    },
     // MODULE 13 part 2 — another broker's share of a commission.
     'partner-share.read': {
       screen: '/partner-shares',

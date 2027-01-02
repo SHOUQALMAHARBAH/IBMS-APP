@@ -220,6 +220,7 @@ DECLARED_SELF_SERVICE: dict[str, str] = {
     "modules/auth/auth.controller.ts:changePassword": "changes the caller's OWN password",
     "modules/auth/auth.controller.ts:listTrustedDevices": "lists the caller's OWN trusted devices",
     "modules/auth/auth.controller.ts:revokeTrustedDevice": "revokes one of the caller's OWN trusted devices",
+    "modules/auth/auth.controller.ts:draftKey": "the key of the caller's OWN unsaved typing (owner decision 253), made from his own id and taking no parameter",
     "modules/auth/auth.controller.ts:logout": "ends the caller's OWN session",
     "modules/auth/auth.controller.ts:enrollTotp": "enrols the caller's OWN TOTP credential — and `/settings/security` being ungated is already a recorded requirement, because gating it loses MFA enrolment for 10 of 11 roles",
     "modules/auth/auth.controller.ts:verifyTotpEnrollment": "verifies the caller's OWN TOTP enrolment",

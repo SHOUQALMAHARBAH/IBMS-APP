@@ -24,6 +24,7 @@ import {
 } from '../auth/auth-form.styles';
 import { formatDateTime } from '../../lib/i18n/format';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { TypedDraft } from '../drafts/TypedDraft';
 
 /*
  * THE CONFLICT-OF-INTEREST DISCLOSURE REGISTER — decision 36.
@@ -130,6 +131,7 @@ export function ConflictOfInterestRegister() {
       </p>
 
       <form onSubmit={(e) => void submit(e)} style={{ maxWidth: '44rem' }}>
+        <TypedDraft />
         <label htmlFor="coi-disclosure" style={labelStyle}>
           {t('coiRegDisclosureLabel')}
         </label>

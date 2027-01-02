@@ -26,6 +26,7 @@ import {
   consentSectionHeadingStyle,
   consentTextPanelStyle,
 } from '../../../components/compliance/consent.styles';
+import { TypedDraft } from '../../../components/drafts/TypedDraft';
 
 /**
  * 🔴 OWNER DECISION 189 — THE OFFICE WRITES ITS OWN CONSENT TEXT HERE.
@@ -291,6 +292,7 @@ export default function ConsentTextPage() {
         */}
         {tab === 'inForce' && canPublish ? (
           <form onSubmit={publish} data-consent-text-editor="">
+            <TypedDraft />
             <Section
               heading={t('consentTextSectionPurpose')}
               ar={purposeAr}

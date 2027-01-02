@@ -29,6 +29,7 @@ import { QuotationValidityDaysSection } from '../module6/QuotationValidityDaysSe
 import { Decision221SettingsSection } from '../module6/Decision221SettingsSection';
 import { m6PairStyle } from '../module6/module6.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { TypedDraft } from '../drafts/TypedDraft';
 
 /**
  * Does this office separate the two halves of an approval?
@@ -182,6 +183,7 @@ export function DutySegregationScreen() {
 
       {canDeclare ? (
         <form onSubmit={(e) => void submit(e)} style={{ marginTop: '1.5rem', maxWidth: '34rem' }}>
+          <TypedDraft />
           <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
             {/*
               * 🔴 «الوضع الحالي» SAID ONCE — owner decision 199 ruling 2, item 8: «Duty segregation

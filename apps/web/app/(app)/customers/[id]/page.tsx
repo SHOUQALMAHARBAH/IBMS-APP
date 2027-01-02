@@ -87,6 +87,7 @@ import {
 } from '../../../../lib/kyc/kyc-status-labels';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { RecordPage } from '../../../../components/templates';
+import { CustomerMoney } from '../../../../components/customer/CustomerMoney';
 import {
   CustomerClaimsPane,
   CustomerComplaintsPane,
@@ -241,6 +242,8 @@ const PANE_KEYS = [
    * which would put the records an account handler opens the file FOR behind three panes about
    * selling something else.
    */
+  // ط٢١٦ — what was asked, paid, left and late by insurance, before the records it is added up from.
+  'money',
   'policies',
   'claims',
   'invoices',
@@ -273,6 +276,7 @@ const PANE_GROUP: Record<PaneKey, TranslationKey> = {
   market: 'm7GroupNeeds',
   crosssell: 'm7GroupNeeds',
   upsell: 'm7GroupNeeds',
+  money: 'm7GroupMoney',
   policies: 'm7GroupMoney',
   claims: 'm7GroupMoney',
   invoices: 'm7GroupMoney',
@@ -562,6 +566,8 @@ export default function CustomerProfilePage() {
   const canReadPolicies = hasPermission(user, 'policy.read');
   const canReadClaims = hasPermission(user, 'claim.read');
   const canReadInvoices = hasPermission(user, 'client-accounting.read');
+  const canReadMoney =
+    canReadInvoices || hasPermission(user, 'customer-statement.prepare');
   const canReadComplaints = hasPermission(user, 'complaint.log');
   /* ⚠️ ABOVE `paneTabs` AND THEREFORE ABOVE THE `!user` GUARD, which is safe by the helper's own
      signature: `hasPermission` takes `null | undefined` and answers false. The strip is computed
@@ -617,6 +623,9 @@ export default function CustomerProfilePage() {
     { key: 'market', label: t('oppListHeading'), count: null },
     /* Walk finding M19's four — CONDITIONALLY PRESENT, like the two PDPL panes above and for
        the same reason: a tab that is visible and answers with a refusal is worse than no tab. */
+    ...(canReadMoney
+      ? [{ key: 'money', label: t('c2MoneyTab'), count: null }]
+      : []),
     ...(canReadPolicies
       ? [{ key: 'policies', label: t('navPolicies'), count: null }]
       : []),
@@ -1491,6 +1500,10 @@ export default function CustomerProfilePage() {
               `?pane=claims` is a value a reader without `claim.read` can type. The tab's absence
               hides the door; this is the lock.
             */}
+            {pane === 'money' && canReadMoney ? (
+              <CustomerMoney customerId={customer.id} />
+            ) : null}
+
             {pane === 'policies' && canReadPolicies ? (
               <CustomerPoliciesPane customerId={customer.id} />
             ) : null}

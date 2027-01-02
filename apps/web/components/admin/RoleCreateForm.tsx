@@ -17,6 +17,7 @@ import {
   type RoleAdminEntry,
 } from '../../lib/admin/role-admin-api';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { TypedDraft } from '../drafts/TypedDraft';
 
 /*
  * «إنشاء دور» — ONE FORM, TWO HOSTS. Owner walk sentence 22.
@@ -159,6 +160,7 @@ export function RoleCreateForm({
 
   return (
     <form onSubmit={onSubmit} style={roleCreateFormStyle} noValidate>
+      <TypedDraft />
       {/*
         🔴 WALK FINDING A24 — ARABIC FIRST, AND IT REVERSES THIS FILE'S OWN RECORDED REASONING.
         ═══════════════════════════════════════════════════════════════════════════════════════

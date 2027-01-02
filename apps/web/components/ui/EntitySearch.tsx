@@ -17,6 +17,8 @@ import {
 import { CONTROL, FieldError } from './Field';
 import { useClearFieldError, useFieldError } from './form-errors';
 import { withWesternDigits } from './normalize-for-search';
+import { useDraftControl } from '../../lib/drafts/use-draft-control';
+import { announceEdited } from '../../lib/i18n/edited-field';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { formatDate } from '../../lib/i18n/format';
 import type { Language, TranslationKey } from '../../lib/i18n/translations';
@@ -1051,8 +1053,18 @@ export function EntitySearch({
       setActive(-1);
       if (name) clearRefusal(name);
       onChange(option.id);
+      announceEdited(inputRef.current);
     },
-    [onChange, name, clearRefusal],
+    [kind, onChange, name, clearRefusal],
+  );
+
+  useDraftControl(
+    inputRef,
+    () => selected,
+    (kept) => {
+      if (kept !== null) choose(kept as EntityOption);
+      return true;
+    },
   );
 
   const clear = useCallback(() => {

@@ -166,7 +166,7 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
      PrivacyNoticeDelivery.channel CustomerMessage.kind CustomerMessage.aboutEntityType
      RecordHistoryText.entityType RecordHistoryText.field
      RetentionExtension.consentDuration DataSubjectRequestOutcome.outcome
-     MoneyMovement.currency MoneyMovement.rateSource Voucher.currency Voucher.rateSource Cheque.currency Cheque.rateSource Invoice.insurerShareRule Voucher.means
+     MoneyMovement.currency MoneyMovement.rateSource Voucher.currency Voucher.rateSource Cheque.currency Cheque.rateSource Invoice.insurerShareRule Voucher.means ClaimMoneyAboveDecision.means
      PolicyContractContent.inceptionTime
      PolicyContractContent.lossReportingUnit PolicyIssuanceDeclaration.missing JournalLine.part JournalLine.currency
      DataSubjectRequestOutcome.touched`,
@@ -201,7 +201,7 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
      CommissionLedgerEntry.paymentReference ClientFundsLedgerEntry.reference
      InsuranceApplication.applicationReference
      ComplaintLevelMove.paperReference OpeningBalance.oldReference Voucher.reference
-     Cheque.chequeNumber DirectPremiumPayment.reference`,
+     Cheque.chequeNumber DirectPremiumPayment.reference ClaimMoneyAboveDecision.reference`,
   ),
   ...list(
     "figures of the cover by coverage key",

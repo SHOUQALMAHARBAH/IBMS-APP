@@ -1,6 +1,12 @@
 'use client';
 
-import { DateInput, Field, FilterBar, TextInput } from '../../../components/ui';
+import {
+  DateInput,
+  Field,
+  FilterBar,
+  SidePanel,
+} from '../../../components/ui';
+import { CustomerMoney } from '../../../components/customer/CustomerMoney';
 import { todayForDateInput } from '../../../components/ui/Field';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -80,6 +86,9 @@ export default function ClientAccountingPage() {
 
   const [asOf, setAsOf] = useState('');
   const [data, setData] = useState<ReceivablesAgeingReport | null>(null);
+  const [opened, setOpened] = useState<{ id: string; name: string } | null>(
+    null,
+  );
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(
@@ -160,9 +169,10 @@ export default function ClientAccountingPage() {
               : data.rows.map((r) => ({
                   id: r.customerId,
                   name: r.customerLegalName,
-                  /* ⛔ NO `href`: `/customers/[id]` is gated on codes this screen's readers do not
-                     all hold, and decision 182 ruling 6 keeps a name plain rather than making it a
-                     control that refuses. */
+                  /* ط٢١٦ — his money by insurance opens beside the list. ⛔ No `href`: `/customers/[id]`
+                     is gated on codes this screen's readers do not all hold. */
+                  onOpen: () =>
+                    setOpened({ id: r.customerId, name: r.customerLegalName }),
                   cells: [
                     ...AR_AGEING_BUCKET_KEYS.map((k) =>
                       formatMoney(r[k], language),
@@ -225,6 +235,15 @@ export default function ClientAccountingPage() {
           },
         }}
       />
+      <SidePanel
+        open={opened !== null}
+        heading={opened?.name ?? ''}
+        closeLabel={t('commonClose')}
+        onClose={() => setOpened(null)}
+        testId="customer-money-panel"
+      >
+        {opened ? <CustomerMoney customerId={opened.id} /> : null}
+      </SidePanel>
       <ClosedUncollectedLine amount={data?.closedUncollectedAmount} />
       {data?.openingBalances ? (
         <OpeningBalancesCard

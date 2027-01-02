@@ -22,6 +22,7 @@ import {
 import { onEditedField, withoutFields } from '../../lib/i18n/edited-field';
 import { bringIntoView } from './bring-into-view';
 import { Note } from './Panels';
+import { TypedDraft } from '../drafts/TypedDraft';
 import { orphanListStyle } from './form.styles';
 import { formInteractiveFieldsetStyle } from './design-system.styles';
 import { FormErrors, type FormErrorState } from './form-errors';
@@ -390,6 +391,7 @@ export function Form({
           sentence that arrives silently above a form they are looking away from is one they will
           not find — which is the whole complaint this change answers.
         */}
+        <TypedDraft />
         {summary ? (
           <Note tone="warning" role="alert" data-form-summary="">
             {summary}

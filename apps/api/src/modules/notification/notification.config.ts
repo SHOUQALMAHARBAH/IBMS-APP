@@ -228,6 +228,7 @@ export const NOTIFICATION_KINDS = [
   'money_difference_open',
   'debt_closure_waiting',
   'voucher_cancellation_waiting',
+  'claim_money_above',
   'carried_payment_waiting',
   'carried_payment_to_make',
   'ledger_request_waiting',
@@ -438,6 +439,12 @@ export const BOOK_WIDE_SOURCES: {
     kind: 'voucher_cancellation_waiting',
     permission: 'voucher.cancel.approve',
     href: '/trust-account?tab=cancellations',
+    severity: 'action',
+  },
+  {
+    kind: 'claim_money_above',
+    permission: 'claim-money.excess.approve',
+    href: '/refunds?tab=claims&state=above',
     severity: 'action',
   },
   {

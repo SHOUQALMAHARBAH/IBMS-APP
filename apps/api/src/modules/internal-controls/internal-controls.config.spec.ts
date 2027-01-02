@@ -50,6 +50,7 @@ describe('MAKER_CHECKER_REGISTRY', () => {
         'BackupDeletionRequest_maker_checker_distinct',
         'UncollectedDebtClosure_maker_checker_distinct',
         'CarriedPremiumPayment_maker_checker_distinct',
+        'ClaimMoneyAboveDecision_maker_checker_distinct',
         'VoucherCancellation_maker_checker_distinct',
         'JournalRequest_maker_checker_distinct',
         'Complaint_closure_maker_checker_distinct',

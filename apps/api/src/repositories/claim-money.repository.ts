@@ -35,6 +35,7 @@ const VOUCHER = {
 /** ⛔ Money and names only: nothing of what happened, nor of anyone's health, reaches this screen. */
 const CLAIM_MONEY_SELECT = {
   id: true,
+  status: true,
   claimNumber: true,
   insurerClaimReference: true,
   policyId: true,
@@ -60,6 +61,10 @@ const CLAIM_MONEY_SELECT = {
     orderBy: [{ recordedAt: 'asc' }, { id: 'asc' }],
     include: { receivedVoucher: VOUCHER, handedOverVoucher: VOUCHER },
   },
+  moneyAboveDecision: {
+    orderBy: { requestedAt: 'asc' },
+    include: { combinedDutyAct: true },
+  },
 } satisfies Prisma.ClaimSelect;
 export type ClaimMoneyRow = Prisma.ClaimGetPayload<{
   select: typeof CLAIM_MONEY_SELECT;
@@ -67,7 +72,35 @@ export type ClaimMoneyRow = Prisma.ClaimGetPayload<{
 
 export type ClaimMoneyPart = ClaimMoneyRow['claimMoney'][number];
 
-export type ClaimMoneyState = 'expected' | 'held' | 'done';
+export type ClaimMoneyState = 'expected' | 'held' | 'done' | 'above';
+
+/** One part of the money, as whoever received it, or saw it go straight to him, recorded it. */
+export type ClaimMoneyEntry =
+  | {
+      claimId: string;
+      throughOffice: false;
+      amount: Prisma.Decimal;
+      movedOn: Date;
+      recordedByUserId: string;
+    }
+  | {
+      claimId: string;
+      throughOffice: true;
+      amount: Prisma.Decimal;
+      movedOn: Date;
+      handOverDueOn: Date | null;
+      means: string;
+      meansParty: string | null;
+      reference: string | null;
+      recordedByUserId: string;
+    };
+
+export type ClaimMoneyWritten =
+  | { outcome: 'recorded'; movements: MoneyMovement[] }
+  | { outcome: 'repeated' }
+  /** Above the company's decision: nothing is written, and a second person is asked. */
+  | { outcome: 'above'; requestId: string }
+  | { outcome: 'above_waiting' };
 
 /** What the company decided for him, as its last word says, and what of it has come so far. */
 export function claimMoneyStanding(claim: ClaimMoneyRow) {
@@ -98,6 +131,21 @@ export class ClaimMoneyRepository {
     });
   }
 
+  findByAboveRequest(requestId: string): Promise<ClaimMoneyRow | null> {
+    return this.prisma.client.claim.findFirst({
+      where: { moneyAboveDecision: { some: { id: requestId } } },
+      select: CLAIM_MONEY_SELECT,
+    });
+  }
+
+  ofCustomer(customerId: string): Promise<ClaimMoneyRow[]> {
+    return this.prisma.client.claim.findMany({
+      where: { customerId, discardedAt: null },
+      orderBy: { createdAt: 'asc' },
+      select: CLAIM_MONEY_SELECT,
+    });
+  }
+
   async list(input: {
     state: ClaimMoneyState;
     search?: string;
@@ -119,7 +167,9 @@ export class ClaimMoneyRepository {
                COALESCE(SUM(m."amount"), 0) AS moved,
                COUNT(m."id") AS parts,
                MIN(m."receivedOn") FILTER (WHERE m."receivedOn" IS NOT NULL AND m."handedOverOn" IS NULL) AS "heldSince",
-               MAX(m."recordedAt") AS "lastAt"
+               MAX(m."recordedAt") AS "lastAt",
+               (SELECT x."requestedAt" FROM "ClaimMoneyAboveDecision" x
+                 WHERE x."claimId" = c."id" AND x."decision" IS NULL) AS "aboveSince"
           FROM "Claim" c
           LEFT JOIN "ClaimMoney" m ON m."claimId" = c."id" AND m."cancelledOn" IS NULL
           JOIN "Customer" k ON k."id" = c."customerId"
@@ -131,6 +181,8 @@ export class ClaimMoneyRepository {
         SELECT 'expected' AS state, "id", "createdAt" AS at FROM money WHERE decided > moved
         UNION ALL
         SELECT 'held', "id", "heldSince" FROM money WHERE "heldSince" IS NOT NULL
+        UNION ALL
+        SELECT 'above', "id", "aboveSince" FROM money WHERE "aboveSince" IS NOT NULL
         UNION ALL
         SELECT 'done', "id", "lastAt" FROM money
          WHERE parts > 0 AND "heldSince" IS NULL AND moved >= COALESCE(decided, 0)
@@ -154,6 +206,7 @@ export class ClaimMoneyRepository {
       expected: total('expected'),
       held: total('held'),
       done: total('done'),
+      above: total('above'),
     };
     const ids = rows
       .filter((r) => r.state === input.state)
@@ -172,81 +225,116 @@ export class ClaimMoneyRepository {
     };
   }
 
-  /** Straight from the insurer to him: a fact. ⛔ No movement, no paper number. Above what the company
-   * decided it is still written, and the difference is raised with both figures. */
-  recordDirect(input: {
+  /** One part of the money. ⛔ Above what the company decided nothing is written: a second person is asked first. */
+  record(entry: ClaimMoneyEntry): Promise<ClaimMoneyWritten> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const claim = await lockClaim(tx, entry.claimId);
+      if (claim.moneyAboveDecision.some((r) => r.decision === null)) {
+        return { outcome: 'above_waiting' as const };
+      }
+      if (isRecorded(claim, entry)) return { outcome: 'repeated' as const };
+      const { decided, moved, left } = claimMoneyStanding(claim);
+      if (compareMoney(entry.amount, left) > 0) {
+        const { id } = await tx.claimMoneyAboveDecision.create({
+          data: {
+            claimId: claim.id,
+            throughOffice: entry.throughOffice,
+            amount: entry.amount,
+            movedOn: entry.movedOn,
+            means: entry.throughOffice ? entry.means : null,
+            meansParty: entry.throughOffice ? entry.meansParty : null,
+            reference: entry.throughOffice ? entry.reference : null,
+            decidedAmount: decided,
+            cameBefore: moved,
+            requestedByUserId: entry.recordedByUserId,
+          },
+        });
+        return { outcome: 'above' as const, requestId: id };
+      }
+      return this.write(tx, claim, entry);
+    });
+  }
+
+  /** The second person's answer, and with «yes» the money itself, in one transaction. */
+  decideAbove(input: {
+    requestId: string;
     claimId: string;
-    amount: Prisma.Decimal;
-    paidDirectOn: Date;
-    recordedByUserId: string;
-  }): Promise<'recorded' | 'repeated'> {
+    decision: 'APPROVED' | 'REFUSED';
+    decisionReason: string;
+    decidedByUserId: string;
+    combinedDutyActId: string | null;
+    handOverDueOn: Date | null;
+  }): Promise<
+    | { outcome: 'answered'; movements: MoneyMovement[] }
+    | { outcome: 'already_answered' | 'repeated' }
+  > {
     return this.prisma.client.$transaction(async (tx) => {
       const claim = await lockClaim(tx, input.claimId);
-      const same = claim.claimMoney.some(
-        (part) =>
-          part.paidDirectOn?.getTime() === input.paidDirectOn.getTime() &&
-          compareMoney(part.amount, input.amount) === 0,
+      const asked = claim.moneyAboveDecision.find(
+        (r) => r.id === input.requestId,
       );
-      if (same) return 'repeated' as const;
-      await tx.claimMoney.create({ data: { ...input, throughOffice: false } });
-      const { decided, moved } = claimMoneyStanding(claim);
-      const now = sumMoney([moved, input.amount]);
-      if (compareMoney(now, decided) > 0) {
-        await writeDifference(tx, {
-          kind: 'INSURER_OVERPAID',
-          theirAmount: now,
-          ourAmount: decided,
-          insurerId: claim.policy.insurerId,
-          voucherId: null,
-          raisedByUserId: input.recordedByUserId,
-        });
+      if (!asked || asked.decision !== null) {
+        return { outcome: 'already_answered' as const };
       }
-      return 'recorded' as const;
+      const entry = entryOf(asked, input.handOverDueOn);
+      if (input.decision === 'APPROVED' && isRecorded(claim, entry)) {
+        return { outcome: 'repeated' as const };
+      }
+      await tx.claimMoneyAboveDecision.update({
+        where: { id: asked.id },
+        data: {
+          decision: input.decision,
+          decisionReason: input.decisionReason,
+          decidedByUserId: input.decidedByUserId,
+          decidedAt: new Date(),
+          combinedDutyActId: input.combinedDutyActId,
+        },
+      });
+      const movements =
+        input.decision === 'APPROVED'
+          ? (await this.write(tx, claim, entry)).movements
+          : [];
+      return { outcome: 'answered' as const, movements };
     });
   }
 
   /**
-   * One part, received for him. What takes the parts above the company's own decision is the company's
-   * until a person settles it: it stands under the insurer's name and a difference is raised with both
-   * figures. What is less is only the rest, still to come.
+   * What takes the parts above the company's own decision is the company's until a person settles it: what came
+   * through the office stands under the insurer's name, and a difference is raised with both figures.
    */
-  recordReceived(input: {
-    claimId: string;
-    received: Prisma.Decimal;
-    receivedOn: Date;
-    handOverDueOn: Date | null;
-    means: string;
-    meansParty: string | null;
-    reference: string | null;
-    recordedByUserId: string;
-  }): Promise<
-    | { outcome: 'recorded'; movements: MoneyMovement[] }
-    | { outcome: 'repeated' }
-  > {
-    const { received, recordedByUserId } = input;
-    return this.prisma.client.$transaction(async (tx) => {
-      const claim = await lockClaim(tx, input.claimId);
-      const same = claim.claimMoney.some(
-        (part) =>
-          part.receivedOn?.getTime() === input.receivedOn.getTime() &&
-          part.receivedVoucher?.means === input.means &&
-          part.receivedVoucher.reference === input.reference &&
-          compareMoney(part.receivedVoucher.totalAmount, received) === 0,
-      );
-      if (same) return { outcome: 'repeated' as const };
+  private async write(
+    tx: MoneyTx,
+    claim: ClaimMoneyRow,
+    entry: ClaimMoneyEntry,
+  ): Promise<{ outcome: 'recorded'; movements: MoneyMovement[] }> {
+    const { amount, movedOn, recordedByUserId } = entry;
+    const { decided, moved, left } = claimMoneyStanding(claim);
+    const more = compareMoney(amount, left) > 0;
+    const movements: MoneyMovement[] = [];
+    let voucherId: string | null = null;
+    if (!entry.throughOffice) {
+      await tx.claimMoney.create({
+        data: {
+          claimId: claim.id,
+          throughOffice: false,
+          amount,
+          paidDirectOn: movedOn,
+          recordedByUserId,
+        },
+      });
+    } else {
       const voucher = await claimPaper(tx, claim, {
         book: 'RECEIPT',
         purpose: 'CLAIM_MONEY_RECEIVED',
-        occurredOn: input.receivedOn,
-        means: input.means,
-        meansParty: input.meansParty,
-        reference: input.reference,
-        totalAmount: received,
+        occurredOn: movedOn,
+        means: entry.means,
+        meansParty: entry.meansParty,
+        reference: entry.reference,
+        totalAmount: amount,
         recordedByUserId,
       });
-      const { decided, moved, left } = claimMoneyStanding(claim);
-      const more = compareMoney(received, left) > 0;
-      const his = more ? left : received;
+      voucherId = voucher.id;
+      const his = more ? left : amount;
       const base = {
         voucher,
         insurerId: claim.policy.insurerId,
@@ -254,7 +342,6 @@ export class ClaimMoneyRepository {
         claimId: claim.id,
         recordedByUserId,
       };
-      const movements: MoneyMovement[] = [];
       if (compareMoney(his, '0') > 0) {
         movements.push(
           await writeMovement(tx, {
@@ -270,8 +357,8 @@ export class ClaimMoneyRepository {
             throughOffice: true,
             amount: his,
             receivedVoucherId: voucher.id,
-            receivedOn: input.receivedOn,
-            handOverDueOn: input.handOverDueOn,
+            receivedOn: movedOn,
+            handOverDueOn: entry.handOverDueOn,
             recordedByUserId,
           },
         });
@@ -281,20 +368,22 @@ export class ClaimMoneyRepository {
           await writeMovement(tx, {
             ...base,
             kind: 'INSURER_SURPLUS_IN',
-            amount: subtractMoney(received, his),
+            amount: subtractMoney(amount, his),
           }),
         );
-        await writeDifference(tx, {
-          kind: 'INSURER_OVERPAID',
-          theirAmount: sumMoney([moved, received]),
-          ourAmount: decided,
-          insurerId: claim.policy.insurerId,
-          voucherId: voucher.id,
-          raisedByUserId: recordedByUserId,
-        });
       }
-      return { outcome: 'recorded' as const, movements };
-    });
+    }
+    if (more) {
+      await writeDifference(tx, {
+        kind: 'INSURER_OVERPAID',
+        theirAmount: sumMoney([moved, amount]),
+        ourAmount: decided,
+        insurerId: claim.policy.insurerId,
+        voucherId,
+        raisedByUserId: recordedByUserId,
+      });
+    }
+    return { outcome: 'recorded', movements };
   }
 
   /** One part handed over to him, with the paper he signed. */
@@ -376,6 +465,41 @@ export class ClaimMoneyRepository {
       return { outcome: 'handed_over' as const, movement };
     });
   }
+}
+
+function isRecorded(claim: ClaimMoneyRow, entry: ClaimMoneyEntry): boolean {
+  return claim.claimMoney.some((part) =>
+    entry.throughOffice
+      ? part.receivedOn?.getTime() === entry.movedOn.getTime() &&
+        part.receivedVoucher?.means === entry.means &&
+        part.receivedVoucher.reference === entry.reference &&
+        compareMoney(part.receivedVoucher.totalAmount, entry.amount) === 0
+      : part.paidDirectOn?.getTime() === entry.movedOn.getTime() &&
+        compareMoney(part.amount, entry.amount) === 0,
+  );
+}
+
+/** What stopped, as it was going to be written. */
+function entryOf(
+  asked: ClaimMoneyRow['moneyAboveDecision'][number],
+  handOverDueOn: Date | null,
+): ClaimMoneyEntry {
+  const base = {
+    claimId: asked.claimId,
+    amount: asked.amount,
+    movedOn: asked.movedOn,
+    recordedByUserId: asked.requestedByUserId,
+  };
+  return asked.means === null
+    ? { ...base, throughOffice: false }
+    : {
+        ...base,
+        throughOffice: true,
+        handOverDueOn,
+        means: asked.means,
+        meansParty: asked.meansParty,
+        reference: asked.reference,
+      };
 }
 
 /** Two parts at once take turns, and the second is measured against the first. */

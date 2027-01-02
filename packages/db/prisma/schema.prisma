@@ -887,23 +887,24 @@ model Organization {
   customerFees              CustomerFee[]
 
   // MODULE 14
-  voucherCancellations   VoucherCancellation[]
-  carriedPremiumPayments CarriedPremiumPayment[]
+  voucherCancellations    VoucherCancellation[]
+  claimMoneyAboveDecision ClaimMoneyAboveDecision[]
+  carriedPremiumPayments  CarriedPremiumPayment[]
   // MODULE 14
-  ledgerAccounts         LedgerAccount[]
-  postingRules           PostingRule[]
-  ledgerYears            LedgerYear[]
-  ledgerPeriodEvents     LedgerPeriodEvent[]
-  journalRequests        JournalRequest[]
-  journalRequestLines    JournalRequestLine[]
-  journalCounters        JournalCounter[]
-  journalLines           JournalLine[]
-  journalEntries         JournalEntry[]
-  requiredCapital        RequiredCapital[]
-  partnerBrokers         PartnerBroker[]
-  commissionSplits       CommissionSplit[]
-  partnerShareMovements  PartnerShareMovement[]
-  partnerPayments        PartnerPayment[]
+  ledgerAccounts          LedgerAccount[]
+  postingRules            PostingRule[]
+  ledgerYears             LedgerYear[]
+  ledgerPeriodEvents      LedgerPeriodEvent[]
+  journalRequests         JournalRequest[]
+  journalRequestLines     JournalRequestLine[]
+  journalCounters         JournalCounter[]
+  journalLines            JournalLine[]
+  journalEntries          JournalEntry[]
+  requiredCapital         RequiredCapital[]
+  partnerBrokers          PartnerBroker[]
+  commissionSplits        CommissionSplit[]
+  partnerShareMovements   PartnerShareMovement[]
+  partnerPayments         PartnerPayment[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -5019,6 +5020,38 @@ model ClaimMoney {
   @@index([claimId])
 }
 
+/// ط٢٣٥ (owner decision 253) — money of a claim above what the insurer decided. ⛔ Nothing of it is written until a second
+/// person, who sees both figures, says why; then it is written once, under whoever received it.
+model ClaimMoneyAboveDecision {
+  id                String               @id @default(uuid())
+  organizationId    String               @default(dbgenerated())
+  organization      Organization         @relation(fields: [organizationId], references: [id])
+  claimId           String
+  claim             Claim                @relation(fields: [claimId], references: [id], onDelete: Restrict)
+  throughOffice     Boolean
+  amount            Decimal              @db.Decimal(18, 3)
+  /// The day it reached the office, or the customer where it went straight to him.
+  movedOn           DateTime             @db.Date
+  means             String?
+  meansParty        String?
+  reference         String?
+  /// The two figures as they stood when it stopped.
+  decidedAmount     Decimal              @db.Decimal(18, 3)
+  cameBefore        Decimal              @db.Decimal(18, 3)
+  requestedByUserId String
+  requestedAt       DateTime             @default(now())
+  decision          DebtClosureDecision?
+  decisionReason    String?
+  decidedByUserId   String?
+  decidedAt         DateTime?
+  combinedDutyActId String?
+  combinedDutyAct   CombinedDutyAct?     @relation("ClaimMoneyAboveDecisionCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, requestedAt(sort: Desc)])
+  @@index([claimId])
+  @@index([combinedDutyActId])
+}
+
 enum DebtClosureDecision {
   APPROVED
   REFUSED
@@ -5205,8 +5238,9 @@ model Claim {
   complaints         Complaint[]
 
   // MODULE 8 item 12
-  moneyMovements MoneyMovement[]
-  claimMoney     ClaimMoney[]
+  moneyMovements     MoneyMovement[]
+  moneyAboveDecision ClaimMoneyAboveDecision[]
+  claimMoney         ClaimMoney[]
 
   @@unique([organizationId, claimNumber])
   @@index([policyId])
@@ -11700,10 +11734,11 @@ model CombinedDutyAct {
   debtClosures    UncollectedDebtClosure[] @relation("UncollectedDebtClosureCombinedDuty")
   dpiaSignatures  DpiaSignature[]          @relation("DpiaSignatureCombinedDuty")
 
-  voucherCancellations   VoucherCancellation[]   @relation("VoucherCancellationCombinedDuty")
-  carriedPremiumPayments CarriedPremiumPayment[] @relation("CarriedPremiumPaymentCombinedDuty")
+  voucherCancellations    VoucherCancellation[]     @relation("VoucherCancellationCombinedDuty")
+  claimMoneyAboveDecision ClaimMoneyAboveDecision[] @relation("ClaimMoneyAboveDecisionCombinedDuty")
+  carriedPremiumPayments  CarriedPremiumPayment[]   @relation("CarriedPremiumPaymentCombinedDuty")
   // MODULE 14
-  journalRequests        JournalRequest[]        @relation("JournalRequestCombinedDuty")
+  journalRequests         JournalRequest[]          @relation("JournalRequestCombinedDuty")
 
   @@index([organizationId, actedAt(sort: Desc)])
   @@index([entity, entityId])

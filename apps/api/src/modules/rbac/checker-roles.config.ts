@@ -121,6 +121,8 @@ export const CHECKER_PERMISSIONS: readonly string[] = [
   'voucher.cancel.approve',
   // OWNER DECISION 252/8 — the answer to a request to pay a carried premium.
   'carried-premium.pay.approve',
+  // ط٢٣٥ — the answer to claim money above the insurer's decision.
+  'claim-money.excess.approve',
 ];
 
 /** One role being granted, with what it actually grants. The caller resolves the

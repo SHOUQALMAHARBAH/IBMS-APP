@@ -497,7 +497,11 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         href: '/refunds',
         icon: 'cash-back',
         labelKey: 'm8RfNav',
-        permissions: ['refund.disburse', 'claim-money.record'],
+        permissions: [
+          'refund.disburse',
+          'claim-money.record',
+          'claim-money.excess.approve',
+        ],
       },
       {
         href: '/commission',

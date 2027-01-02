@@ -45,6 +45,7 @@ import {
   titleOnRecord,
   useJobTitles,
 } from '../employee/JobTitleField';
+import { TypedDraft } from '../drafts/TypedDraft';
 
 /*
  * `YYYY-MM-DD`, or '' when the record carries nothing.
@@ -168,6 +169,7 @@ export function CorrectEmployeeRecord({
         void submit();
       }}
     >
+      <TypedDraft />
       <fieldset>
         <legend>{t('empdCorrectLegend')}</legend>
         <p style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>

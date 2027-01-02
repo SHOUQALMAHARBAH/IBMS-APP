@@ -729,6 +729,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/refunds': {
     labelKey: 'm8RfNav',
     codes: [
+      'claim-money.excess.approve',
       'claim-money.record',
       'refund.disburse',
     ],

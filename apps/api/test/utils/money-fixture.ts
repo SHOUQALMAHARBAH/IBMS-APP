@@ -106,6 +106,7 @@ export class MoneyOffice {
         'uncollected-debt.close.approve',
         'voucher.cancel.approve',
         'carried-premium.pay.approve',
+        'claim-money.excess.approve',
         'client-accounting.read',
       ]),
       'mgr',

@@ -98,6 +98,7 @@ import { OfferedPapers } from '../paper/OfferedPapers';
 import { PaperUpload } from '../paper/PaperUpload';
 import { SaveWithPaperLabel } from '../ui/save-with-paper';
 import { discardPaper, type UploadedPaper } from '../../lib/paper/paper-api';
+import { TypedDraft } from '../drafts/TypedDraft';
 
 // Part 10.6 — "no pre-filled or pre-selected sensitive fields"
 // (ibms-brain/meta/lex/sensitive-data-handling.md). The three national-ID/
@@ -1278,6 +1279,7 @@ export function CustomerOnboardingWizard({
             moveTo(steps[stepIndex + 1] ?? 'review');
           }}
         >
+          <TypedDraft />
           <h2 style={{ marginTop: 0 }}>
             {customerType === 'CORPORATE'
               ? t('customerWizardProfileHeadingCorporate')

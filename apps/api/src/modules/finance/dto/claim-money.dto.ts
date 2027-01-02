@@ -27,8 +27,8 @@ const dayMessage = (field: string) => ({
 export class ClaimMoneyQueryDto {
   @IsOptional()
   @Transform(emptyStringToUndefined)
-  @IsIn(['expected', 'held', 'done'])
-  state?: 'expected' | 'held' | 'done';
+  @IsIn(['expected', 'held', 'done', 'above'])
+  state?: 'expected' | 'held' | 'done' | 'above';
 
   @IsOptional()
   @Transform(trimmedOrUndefined)
@@ -96,6 +96,22 @@ export class ClaimMoneyReceivedDto {
   @IsString()
   @MaxLength(1000)
   mandateReason?: string;
+}
+
+/** ط٢٣٥ — the answer to money above the company's decision. «Yes» says why as «no» does. */
+export class DecideClaimMoneyAboveDto {
+  @IsIn(['APPROVED', 'REFUSED'])
+  decision!: 'APPROVED' | 'REFUSED';
+
+  @Transform(trimIfString)
+  @Length(10, 1000)
+  decisionReason!: string;
+
+  /** The reason an office of combined duties writes. */
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @MaxLength(2000)
+  combinedDutyReason?: string;
 }
 
 export class ClaimMoneyHandOverDto {

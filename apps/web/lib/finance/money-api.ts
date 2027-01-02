@@ -853,7 +853,7 @@ export function payCarriedPremium(
 
 // ---------------------------------------------------------------- claim money (item 12)
 
-export type ClaimMoneyState = 'expected' | 'held' | 'done';
+export type ClaimMoneyState = 'expected' | 'held' | 'done' | 'above';
 export interface ClaimMoneyRow {
   claimId: string;
   claimNumber: string | null;
@@ -871,6 +871,27 @@ export interface ClaimMoneyRow {
   leftAmount: string;
   overAmount: string | null;
   parts: ClaimMoneyPart[];
+  above: ClaimMoneyAbove[];
+}
+/** ط٢٣٥ — money that came above the insurer's decision, and stopped for a second person. */
+export interface ClaimMoneyAbove {
+  id: string;
+  throughOffice: boolean;
+  amount: string;
+  movedOn: string;
+  means: string | null;
+  reference: string | null;
+  decidedAmount: string;
+  cameBefore: string;
+  above: string;
+  requestedByUserId: string;
+  requestedByName: string | null;
+  requestedAt: string;
+  decision: 'APPROVED' | 'REFUSED' | null;
+  decisionReason: string | null;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  combinedDutyAct: CombinedDutyActOnRecord | null;
 }
 /** One part of the money of a claim: its own papers, its own days. */
 export interface ClaimMoneyPart {
@@ -923,6 +944,16 @@ export function recordClaimMoneyReceived(
   },
 ): Promise<ClaimMoneyRow> {
   return apiPost(`/claim-money/${at(claimId)}/receipt`, input);
+}
+export function answerClaimMoneyAbove(
+  requestId: string,
+  input: {
+    decision: 'APPROVED' | 'REFUSED';
+    decisionReason: string;
+    combinedDutyReason?: string;
+  },
+): Promise<ClaimMoneyRow> {
+  return apiPost(`/claim-money/above-decision/${at(requestId)}/answer`, input);
 }
 export function handOverClaimMoney(
   claimId: string,

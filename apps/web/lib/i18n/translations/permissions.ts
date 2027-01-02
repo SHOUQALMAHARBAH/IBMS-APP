@@ -400,6 +400,8 @@ export const PERMISSIONS = {
       'يطلب أن يدفع المكتب للشركة، من ماله لا من حساب الأمانة، قسطاً تحمّله عن العميل، ويسجّل الدفع بيومه ومرجعه بعد موافقة شخص ثانٍ. ويبقى القسط ديناً على العميل.',
     'perm:carried-premium.pay.approve':
       'يوافق على طلب دفع قسط تحمّله المكتب للشركة من مال المكتب أو يرفضه بسبب مكتوب. لا يُسجَّل الدفع قبل موافقته.',
+    'perm:claim-money.excess.approve':
+      'يرى ما قرّرته شركة التأمين وما وصل فعلاً حين يزيد عليه، ويوافق على تسجيله أو يرفضه بسبب مكتوب. لا يُسجَّل شيء منه قبل جوابه، ولا يجيب من أدخله.',
     'perm:partner-share.read':
       'الاطلاع على ما يستحقه كل وسيط شريك من العمولة المقبوضة، وما دُفع له وما بقي، وتنزيل كشفه.',
     'perm:partner-share.pay':
@@ -1080,6 +1082,8 @@ export const PERMISSIONS = {
       'Ask for the office to pay the insurer, from its own money and never the trust account, a premium it carried for a customer, and record the payment with its day and reference after a second person approves. The customer still owes the premium.',
     'perm:carried-premium.pay.approve':
       "Approve or refuse a request to pay the insurer a premium the office carried, from the office's own money. The payment is recorded only after the approval.",
+    'perm:claim-money.excess.approve':
+      'See what the insurer decided and what came when it is more, and approve or refuse recording it with a written reason. Nothing of it is recorded before the answer, and whoever entered it does not answer.',
     'perm:partner-share.read':
       'See what the office owes each broker it shares a commission with: his share of every commission received, what was paid to him and what is left, and download his statement.',
     'perm:partner-share.pay':

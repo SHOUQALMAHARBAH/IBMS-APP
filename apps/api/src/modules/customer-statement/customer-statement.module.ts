@@ -7,11 +7,14 @@ import { DocumentGenerationModule } from '../document-generation/document-genera
 import { EmailModule } from '../email/email.module';
 import { MandateModule } from '../mandate/mandate.module';
 import { SecurityModule } from '../security/security.module';
+import { ClaimMoneyRepository } from '../../repositories/claim-money.repository';
 import { CustomerMessageListService } from './customer-message-list.service';
 import {
   CustomerMessageListController,
   CustomerStatementController,
 } from './customer-statement.controller';
+import { CustomerMoneyController } from './customer-money.controller';
+import { CustomerMoneyService } from './customer-money.service';
 import { CustomerStatementScheduler } from './customer-statement.scheduler';
 import { CustomerStatementService } from './customer-statement.service';
 import { StatementPageController } from './statement-page.controller';
@@ -31,12 +34,15 @@ import { StatementPageService } from './statement-page.service';
     CustomerStatementController,
     CustomerMessageListController,
     StatementPageController,
+    CustomerMoneyController,
   ],
   providers: [
     CustomerStatementService,
     CustomerStatementScheduler,
     CustomerMessageListService,
     StatementPageService,
+    CustomerMoneyService,
+    ClaimMoneyRepository,
     CustomerStatementRepository,
     CustomerMessageListRepository,
   ],

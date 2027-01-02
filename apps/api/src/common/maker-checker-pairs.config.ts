@@ -218,6 +218,19 @@ export const MAKER_CHECKER_REGISTRY = [
     source: 'owner decision 252/8',
   },
   {
+    // ط٢٣٥ (owner decision 253) — money of a claim above the insurer's decision stops for a second person.
+    entityType: 'ClaimMoneyAboveDecision',
+    pairLabel: 'requestedByUserId / decidedByUserId',
+    modelProperty: 'claimMoneyAboveDecision',
+    makerField: 'requestedByUserId',
+    checkerField: 'decidedByUserId',
+    dbCheckConstraint: 'ClaimMoneyAboveDecision_maker_checker_distinct',
+    makerPermission: 'claim-money.record',
+    checkerPermission: 'claim-money.excess.approve',
+    dormant: false,
+    source: 'owner decision 253',
+  },
+  {
     // MODULE 14 item 4 — an entry a person writes, or a reversal he asks for, is approved by another.
     entityType: 'JournalRequest',
     pairLabel: 'requestedByUserId / decidedByUserId',

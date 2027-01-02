@@ -21,6 +21,7 @@ import {
   ClaimMoneyQueryDto,
   ClaimMoneyReceivedDto,
   ClaimPaidDirectDto,
+  DecideClaimMoneyAboveDto,
 } from './dto/claim-money.dto';
 
 /** MODULE 8 item 12 — which way the money of a claim went. */
@@ -32,7 +33,7 @@ export class ClaimMoneyController {
     private readonly mandates: MandateWarningService,
   ) {}
 
-  @RequirePermissions('claim-money.record')
+  @RequirePermissions('claim-money.record', 'claim-money.excess.approve')
   @Get()
   list(@Query() query: ClaimMoneyQueryDto) {
     return this.money.list(query);
@@ -64,6 +65,16 @@ export class ClaimMoneyController {
       user,
     );
     return saved;
+  }
+
+  @RequirePermissions('claim-money.excess.approve')
+  @Post('above-decision/:requestId/answer')
+  decideAbove(
+    @Param('requestId', ParseUUIDPipe) requestId: string,
+    @Body() dto: DecideClaimMoneyAboveDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.money.decideAbove(requestId, dto, user);
   }
 
   @RequirePermissions('claim-money.record')

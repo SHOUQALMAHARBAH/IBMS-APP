@@ -24,6 +24,7 @@ import {
 } from '../auth/auth-form.styles';
 import { formatDateTime } from '../../lib/i18n/format';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { TypedDraft } from '../drafts/TypedDraft';
 
 /**
  * MODULE 0-ب — WHO HOLDS THE DPO ASSIGNMENT, AND THE ACKNOWLEDGEMENT WHEN THAT IS THE MANAGER.
@@ -251,6 +252,7 @@ export function DpoAssignmentSection({ canDeclare }: { canDeclare: boolean }) {
           onSubmit={(e) => void submit(e)}
           style={{ marginTop: '1rem', maxWidth: '44rem' }}
         >
+          <TypedDraft />
           <label htmlFor="dpo-assign-name" style={labelStyle}>
             {t('dpoAssignNameLabel')}
           </label>

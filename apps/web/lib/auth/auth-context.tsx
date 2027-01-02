@@ -2,8 +2,14 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { apiPost, setAccessToken } from './api-client';
-import { me as fetchMe, type MeResponse } from './auth-api';
+import { apiPost, onSessionSignal, setAccessToken } from './api-client';
+import { draftKey, me as fetchMe, type MeResponse } from './auth-api';
+import {
+  closeVault,
+  openVault,
+  sweepOldDrafts,
+  VAULT_OPENED,
+} from '../drafts/draft-store';
 
 interface AuthContextValue {
   user: MeResponse | null;
@@ -59,6 +65,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [refreshUser, outsideTheWall]);
+
+  /*
+   * Owner decision 253, ط١٥ — a session that ended by itself takes the reader to the sign-in with nothing for
+   * him to sign out of, after the forms on the screen kept what was typed in them.
+   */
+  useEffect(() => {
+    if (outsideTheWall) return;
+    return onSessionSignal((signal) => {
+      if (signal === 'over') clearUser();
+    });
+  }, [clearUser, outsideTheWall]);
+
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    if (outsideTheWall) return;
+    sweepOldDrafts();
+    if (!userId) {
+      closeVault();
+      return;
+    }
+    draftKey()
+      .then(({ key }) => openVault(key))
+      .then(() => window.dispatchEvent(new Event(VAULT_OPENED)))
+      .catch(() => {
+        /* without its key nothing is kept and nothing is offered */
+      });
+  }, [userId, outsideTheWall]);
 
   const value = useMemo(() => ({ user, isLoading, refreshUser, clearUser }), [user, isLoading, refreshUser, clearUser]);
 
