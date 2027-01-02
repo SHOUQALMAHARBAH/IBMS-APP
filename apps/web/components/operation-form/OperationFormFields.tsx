@@ -21,6 +21,7 @@ import {
 } from '../employee/staff-form';
 import { MoneyFacts } from '../finance/money-list';
 import { DateField } from '../ui/DateField';
+import { numberIsolate } from '../../lib/i18n/bidi';
 import { formatDate } from '../../lib/i18n/format';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -171,7 +172,7 @@ export function OperationFormAnswers({
               ? t('c1vFormEmpty')
               : DAY.test(a.value)
                 ? formatDate(a.value, language)
-                : a.value.split('\n').join('، '),
+                : a.value.split('\n').map(numberIsolate).join('، '),
         }))}
     />
   );

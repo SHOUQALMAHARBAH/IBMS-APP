@@ -35,7 +35,7 @@ export const sameWords = (text: string): string =>
     .replace(/[أإآ]/gu, 'ا')
     .replace(/ة/gu, 'ه')
     .replace(/ى/gu, 'ي')
-    .replace(/\(.*?\)|[:：.،,؛*؟?/\\–—-]+/gu, ' ')
+    .replace(/\([^()]*\)|[()]|[:：.،,؛*؟?/\\–—-]+/gu, ' ')
     .replace(/\s+/gu, ' ')
     .trim()
     .toLowerCase();

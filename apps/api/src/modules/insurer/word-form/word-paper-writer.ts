@@ -98,6 +98,13 @@ export function at(body: XmlElement, path: PaperPath): XmlElement | null {
   return here ?? null;
 }
 
+/**
+ * A number that holds more than its digits — «+962 79 …», «06 500 0000» — is turned round on an Arabic line:
+ * its sign goes to the other end and its groups change places. A mark nobody sees keeps it as it was typed.
+ */
+export const inItsOwnOrder = (value: string): string =>
+  /^(?=.*\d)(?=.*[+* ])[\d+* ()./-]+$/u.test(value) ? `\u200E${value}` : value;
+
 const clone = (element: XmlElement): XmlElement => ({
   name: element.name,
   attributes: { ...element.attributes },
@@ -447,7 +454,7 @@ export function fillPaperParts(
       });
       continue;
     }
-    const text = Array.isArray(value) ? value.join('، ') : value;
+    const text = Array.isArray(value) ? value.join('، ') : inItsOwnOrder(value);
     if (text === '') continue;
     if (anchor.cell) {
       const cell = at(body, anchor.cell);
@@ -465,7 +472,8 @@ export function fillPaperParts(
   for (const { anchor, rows } of input.tables ?? []) {
     const table = anchor.table ? at(body, anchor.table.at) : null;
     const firstRow = anchor.table?.firstRow ?? 1;
-    if (table) work.push(() => fillTable(table, firstRow, rows));
+    const cells = rows.map((row) => row.map(inItsOwnOrder));
+    if (table) work.push(() => fillTable(table, firstRow, cells));
   }
   for (const { anchor, from, to } of input.reworded ?? []) {
     const label = anchor.label ? at(body, anchor.label) : null;
@@ -485,7 +493,7 @@ export function fillPaperParts(
       work.push(() => {
         const [name, place] = rowCells(row);
         writeInCell(name, `${label}:`);
-        writeInCell(place, value);
+        writeInCell(place, inItsOwnOrder(value));
         const last = inserted.get(around.row) ?? around.row;
         around.table.children.splice(
           around.table.children.indexOf(last) + 1,
@@ -500,10 +508,13 @@ export function fillPaperParts(
     work.push(() => {
       const made =
         own === undefined
-          ? [answersTable([[label, value]])]
+          ? [answersTable([[label, inItsOwnOrder(value)]])]
           : [
               paragraph(label),
-              answersTable(own.rows, own.titles),
+              answersTable(
+                own.rows.map((row) => row.map(inItsOwnOrder)),
+                own.titles,
+              ),
               // Two tables with nothing between them are one table to Word.
               paragraph(''),
             ];

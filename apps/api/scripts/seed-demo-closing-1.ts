@@ -105,11 +105,29 @@ function said(item: Item, past: string): string | string[] {
   return 'لا يوجد';
 }
 
+/** PRIV-FRM-07's own boxes. An incident in its past is answered «no». */
+function vendorSays(
+  box: { label: string; options: string[] },
+  service: string,
+): string {
+  if (box.options.length > 0)
+    return (
+      box.options.find((o) =>
+        box.label.includes('حادث') ? NO.test(o) : o.startsWith('نعم'),
+      ) ?? box.options[0]
+    );
+  if (box.label.includes('الخدمة')) return service;
+  if (box.label.includes('فئات البيانات')) return 'بيانات العملاء ووثائقهم';
+  if (box.label.includes('جهة الاتصال')) return 'قسم خدمة العملاء (وهمي)';
+  if (box.label.includes('الحجم')) return 'نحو خمسمئة ملف';
+  return 'لا يوجد';
+}
+
 export async function seedDemoClosing1(
   app: INestApplication<App>,
   orgId: string,
   orgSlug: string,
-  { manager, sales }: Actors,
+  { manager, sales, dpo }: Actors,
   tally: Tally,
 ): Promise<Record<string, number>> {
   const made: Record<string, number> = {};
@@ -146,6 +164,53 @@ export async function seedDemoClosing1(
         select: { id: true },
       })
     ).id;
+
+  // ── TWO VENDORS EXAMINED (PRIV-FRM-07): one approved, one waiting for the data-protection officer ────
+  const examined = async (name: string, service: string, riskTier: string) => {
+    const { id } = await rawPrisma.vendor.findFirstOrThrow({
+      where: { ...here, name },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { id: true },
+    });
+    const { form } = await getAs<{
+      form: { boxes: { key: string; label: string; options: string[] }[] };
+    }>(app, manager.token, `/vendors/${id}/relationship`);
+    const made = await postAs<{ id: string }>(
+      app,
+      manager.token,
+      `/vendors/${id}/assessments`,
+      {
+        answers: form.boxes.map((box) => ({
+          key: box.key,
+          value: vendorSays(box, service),
+        })),
+        crossBorderTransfer: false,
+        usesSubProcessors: false,
+        riskTier,
+      },
+    );
+    return { vendorId: id, assessmentId: made.id };
+  };
+  await count('vendorApproved', async () => {
+    const { vendorId, assessmentId } = await examined(
+      'السحابة الآمنة لخدمات الاستضافة',
+      'استضافة نظام المكتب',
+      'high',
+    );
+    return postAs(
+      app,
+      dpo.token,
+      `/vendors/${vendorId}/assessments/${assessmentId}/decision`,
+      { decision: 'APPROVED' },
+    );
+  });
+  await count('vendorWaiting', () =>
+    examined(
+      'النخبة للطباعة والأرشفة',
+      'طباعة الوثائق وحفظ الملفات الورقية',
+      'medium',
+    ),
+  );
 
   // ── THE OFFICE'S OWN FORMS ──────────────────────────────────────────────────────────────────────
   const bring = async (name: string, file: string) => {

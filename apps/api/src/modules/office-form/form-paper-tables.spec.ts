@@ -91,7 +91,8 @@ async function both(items: OfficeFormItem[], given: Record<string, string[]>) {
     html
       .replace(cell, '|')
       .replace(end, '\n')
-      .replace(/<[^>]+>|&nbsp;/gu, '');
+      .split(/<[^>]+>|&nbsp;/u)
+      .join('');
   return [
     lines(
       inspectWordForm(docx).get('word/document.xml')!.toString('utf8'),

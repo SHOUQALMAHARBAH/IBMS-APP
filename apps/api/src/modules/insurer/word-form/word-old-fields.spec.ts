@@ -19,7 +19,8 @@ const file = readFileSync(
 const words = (html: string) =>
   html
     .replace(/<\/p>/gu, '\n')
-    .replace(/<[^>]+>/gu, '')
+    .split(/<[^>]+>/u)
+    .join('')
     .replace(/&[a-z]+;/gu, ' ')
     .replace(/[ \u00a0]+/gu, ' ')
     .split('\n')

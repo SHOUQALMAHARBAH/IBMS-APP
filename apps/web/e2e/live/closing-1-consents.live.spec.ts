@@ -18,6 +18,7 @@ interface Consent {
   id: string;
   purpose: string;
   isActive: boolean;
+  isForTheContract: boolean;
   withdrawalReason: string | null;
   withdrawalToldOn: string | null;
   withdrawalToldChannel: string | null;
@@ -109,7 +110,9 @@ test.describe('live — closing stage 1: consents, the notice and an accepted ri
     await page.getByTestId('consent-withdrawal-save').click();
     await expect(page.getByTestId('consent-withdrawal-panel')).toBeHidden();
     const active = (await consents()).filter((c) => c.isActive);
-    expect(active.map((c) => c.purpose)).toEqual(['UNDERWRITING']);
+    // The consent he gave with his file, to reach the insurer, is one the contract needs: it stays too.
+    expect(active.map((c) => c.purpose)).toContain('UNDERWRITING');
+    expect(active.filter((c) => !c.isForTheContract)).toEqual([]);
   });
 
   test('a privacy notice is published with three of its five things, and the list names the other two', async ({

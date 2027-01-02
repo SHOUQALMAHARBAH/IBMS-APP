@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { paperBody } from './word-paper-html';
 import { readPaperParts, type PaperItem } from './word-paper-reader';
-import { fillPaperParts, type PaperFill } from './word-paper-writer';
+import {
+  fillPaperParts,
+  inItsOwnOrder,
+  type PaperFill,
+} from './word-paper-writer';
 
 /**
  * PAPERS DRAWN IN OTHER WAYS than the owner's fourteen: nothing that stands on one is dropped in silence, and
@@ -36,7 +40,8 @@ const fill = (blocks: string[], input: Partial<PaperFill>) =>
     .toString('utf8')
     .replace(/<\/w:tc>/gu, '|')
     .replace(/<\/w:tr>/gu, '\n')
-    .replace(/<[^>]+>/gu, '');
+    .split(/<[^>]+>/u)
+    .join('');
 
 describe('a table whose words stand after the place to write in', () => {
   it('gives each name the cell before it, and asks a person to check', () => {
@@ -151,6 +156,20 @@ describe('a table whose words stand after the place to write in', () => {
       ['البند', null],
       ['هل يوجد إنذار؟', 'YES_NO'],
     ]);
+  });
+});
+
+describe('a number on an Arabic line', () => {
+  it.each([
+    ['+962790000071', true],
+    ['06 500 0000', true],
+    ['******4292', true],
+    ['2027-01-02', false],
+    ['14500', false],
+    ['شارع 12 +3', false],
+    ['24-00000', false],
+  ])('%s keeps its own order: marked %s', (value, marked) => {
+    expect(inItsOwnOrder(value)).toBe(marked ? `\u200E${value}` : value);
   });
 });
 
