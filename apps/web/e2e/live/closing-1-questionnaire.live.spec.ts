@@ -32,7 +32,7 @@ interface Questionnaire {
 }
 const now = () =>
   read<Questionnaire>('manager', '/needs-questionnaires/CORPORATE');
-let before: Questionnaire;
+let before: Questionnaire | undefined;
 let assessmentId = '';
 let customerId = '';
 
@@ -42,6 +42,8 @@ test.describe.serial('live — the office’s own questions', () => {
     test.skip(reason !== null, `live stack not available: ${reason}`);
   });
   test.afterAll(async () => {
+    // ⚠️ A skipped act still runs this: with no live stack nothing was changed, and there is nothing to put back.
+    if (!before) return;
     // The office gets its questionnaire back as it was: the next act answers what it knew. ⛔ A question is never
     // deleted, so the one written here is stopped.
     const last = await now();
