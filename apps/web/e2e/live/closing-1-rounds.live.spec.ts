@@ -21,8 +21,7 @@ import { openDropdown } from '../support/pick';
 const STAMP = String(Date.now()).slice(-9);
 const FAMILY = `المناصير ${STAMP}`;
 
-const shoot = (page: Page, name: string) =>
-  shootInto(page, name, 'closing-1');
+const shoot = (page: Page, name: string) => shootInto(page, name, 'closing-1');
 
 interface LiveUser {
   id: string;
