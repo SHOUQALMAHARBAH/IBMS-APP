@@ -1,3 +1,4 @@
+import type { WithExtension } from '../calendar/deadline-extension.service';
 import type { DataSubjectRequestView } from './dsr.config';
 import type { IncidentReportView } from '../compliance-risk/incident.config';
 import type { DpiaScreeningView } from './dpia-screening.config';
@@ -53,7 +54,7 @@ export interface DpoWorkspaceSummary {
   consentStatus: ConsentStatusSummary;
   dsrQueue: DsrQueueItem[];
   incidentRegister: IncidentReportView[];
-  dpiaRegister: DpiaScreeningView[];
+  dpiaRegister: WithExtension<DpiaScreeningView>[];
   legalHoldRegister: LegalHoldView[];
   crossBorderTransferRegister: CrossBorderTransferRecordView[];
 }

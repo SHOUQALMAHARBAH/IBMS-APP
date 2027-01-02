@@ -1,3 +1,4 @@
+import { DeadlineExtensionService } from '../calendar/deadline-extension.service';
 import {
   Injectable,
   NotFoundException,
@@ -54,6 +55,8 @@ export interface DsrHandlingView {
   requestText: string | null;
   receivedAt: string;
   slaDueAt: string;
+  /** Owner decision 200/5 — a holiday the office declared moved that day. */
+  extendedByOfficeHoliday: boolean;
   identityVerified: boolean;
   /** Null for a request of an insured person, whose own file this office does not keep. */
   customer: {
@@ -103,6 +106,7 @@ export class DsrHandlingService {
     private readonly users: UserRepository,
     private readonly encryption: EncryptionService,
     private readonly audit: AuditService,
+    private readonly extensions: DeadlineExtensionService,
   ) {}
 
   async read(id: string, actor: AuthenticatedUser): Promise<DsrHandlingView> {
@@ -134,6 +138,9 @@ export class DsrHandlingService {
       requestText: dsr.requestText,
       receivedAt: dsr.receivedAt.toISOString(),
       slaDueAt: dsr.slaDueAt.toISOString(),
+      extendedByOfficeHoliday: (
+        await this.extensions.extendedRecords('DataSubjectRequest', [id])
+      ).has(id),
       identityVerified: dsr.identityVerifiedAt !== null,
       customer: customer && {
         id: customer.id,

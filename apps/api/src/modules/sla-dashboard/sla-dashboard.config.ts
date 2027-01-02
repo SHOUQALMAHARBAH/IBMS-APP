@@ -1,3 +1,4 @@
+import { timerWasExtended } from '../calendar/deadline-extension.service';
 import {
   applyDuration,
   type SlaDuration,
@@ -161,6 +162,8 @@ export interface SlaTimerLike {
   escalatedAt: Date | null;
   escalatedTo: string | null;
   resolvedAt: Date | null;
+  /** Absent for a caller that only counts. */
+  extendedByOfficeHolidays?: string[];
   createdAt: Date;
   /** Pause state. Optional so callers predating SLA policies still typecheck;
    * absent behaves as "never paused", which is what those rows are. */
@@ -295,6 +298,8 @@ export interface SlaTimerRow {
   drafted: boolean;
   state: SlaTimerLeafState;
   dueAt: string;
+  /** Owner decision 200/5 — a holiday the office declared moved this day. */
+  extendedByOfficeHoliday: boolean;
   escalatedAt: string | null;
   escalatedTo: string | null;
   resolvedAt: string | null;
@@ -379,6 +384,7 @@ export function deriveSlaTimerRow(
     drafted: facts.drafted,
     state,
     dueAt: timer.dueAt.toISOString(),
+    extendedByOfficeHoliday: timerWasExtended(timer),
     escalatedAt: timer.escalatedAt?.toISOString() ?? null,
     escalatedTo: timer.escalatedTo,
     resolvedAt: timer.resolvedAt?.toISOString() ?? null,

@@ -34,6 +34,7 @@ const request = (part: Partial<DsrHandling> = {}): DsrHandling => ({
   requestText: 'أريد نسخة من كل ما عندكم عني.',
   receivedAt: '2026-12-20T08:00:00.000Z',
   slaDueAt: '2027-01-20T08:00:00.000Z',
+  extendedByOfficeHoliday: false,
   identityVerified: true,
   customer: {
     id: 'c-1',

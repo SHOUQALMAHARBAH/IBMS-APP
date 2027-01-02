@@ -1,3 +1,4 @@
+import { DeadlineExtensionService } from '../calendar/deadline-extension.service';
 import { WorkingCalendarService } from '../calendar/working-calendar.service';
 import { businessDayOptionsFor } from '../calendar/working-calendar.config';
 import {
@@ -110,6 +111,7 @@ export class DsrService {
     // one fact: whether a correction was recorded against this request.
     private readonly customers: CustomerRepository,
     private readonly calendars: WorkingCalendarService,
+    private readonly extensions: DeadlineExtensionService,
   ) {}
 
   // --- 1. create (RECEIVED, "logged the same business day") ---------
@@ -187,7 +189,7 @@ export class DsrService {
       isSensitiveDataAccess: true,
     });
 
-    return deriveDsrView(row, new Date());
+    return this.viewOf(row);
   }
 
   /** Returns whether the timer(s) were actually created — `applyExtension`
@@ -248,7 +250,7 @@ export class DsrService {
   ): Promise<DataSubjectRequestView> {
     const dsr = await this.load(id);
     if (dsr.status === 'IDENTITY_VERIFIED') {
-      return deriveDsrView(dsr, new Date()); // idempotent
+      return this.viewOf(dsr); // idempotent
     }
 
     // A truly concurrent double-call races the engine's 0-row
@@ -266,7 +268,7 @@ export class DsrService {
       if (err instanceof ConflictException) {
         const now = await this.load(id);
         if (now.status === 'IDENTITY_VERIFIED') {
-          return deriveDsrView(now, new Date());
+          return this.viewOf(now);
         }
       }
       throw err;
@@ -283,7 +285,7 @@ export class DsrService {
   ): Promise<DataSubjectRequestView> {
     const dsr = await this.load(id);
     if (dsr.status === 'IN_PROGRESS') {
-      return deriveDsrView(dsr, new Date()); // idempotent
+      return this.viewOf(dsr); // idempotent
     }
 
     // Engine validates the from-state (RECEIVED -> 422, must verify identity
@@ -301,7 +303,7 @@ export class DsrService {
     } catch (err) {
       if (err instanceof ConflictException) {
         const now = await this.load(id);
-        if (now.status === 'IN_PROGRESS') return deriveDsrView(now, new Date());
+        if (now.status === 'IN_PROGRESS') return this.viewOf(now);
       }
       throw err;
     }
@@ -433,7 +435,7 @@ export class DsrService {
   ): Promise<DataSubjectRequestView> {
     const dsr = await this.load(id);
     if (dsr.status === 'FULFILLED') {
-      return deriveDsrView(dsr, new Date()); // idempotent
+      return this.viewOf(dsr); // idempotent
     }
     const reason = this.assertOutcomeReason(id, dto.reason);
     if (dsr.type === 'DELETION') {
@@ -559,7 +561,7 @@ export class DsrService {
     } catch (err) {
       if (err instanceof ConflictException) {
         const now = await this.load(id);
-        if (now.status === 'FULFILLED') return deriveDsrView(now, new Date());
+        if (now.status === 'FULFILLED') return this.viewOf(now);
       }
       throw err;
     }
@@ -701,7 +703,7 @@ export class DsrService {
         dsr.partialFulfilmentJustification ===
           dto.partialFulfilmentJustification
       ) {
-        return deriveDsrView(dsr, new Date()); // idempotent
+        return this.viewOf(dsr); // idempotent
       }
       throw new ConflictException(
         `Data Subject Request ${id} is already PARTIALLY_FULFILLED with a different reference/justification.`,
@@ -745,7 +747,7 @@ export class DsrService {
           now.partialFulfilmentJustification ===
             dto.partialFulfilmentJustification
         ) {
-          return deriveDsrView(now, new Date());
+          return this.viewOf(now);
         }
       }
       throw err;
@@ -764,7 +766,7 @@ export class DsrService {
     const dsr = await this.load(id);
     if (dsr.status === 'REJECTED') {
       if (dsr.rejectionReason === dto.reason) {
-        return deriveDsrView(dsr, new Date()); // idempotent
+        return this.viewOf(dsr); // idempotent
       }
       throw new ConflictException(
         `Data Subject Request ${id} is already REJECTED with a different reason.`,
@@ -795,7 +797,7 @@ export class DsrService {
       if (err instanceof ConflictException) {
         const now = await this.load(id);
         if (now.status === 'REJECTED' && now.rejectionReason === dto.reason) {
-          return deriveDsrView(now, new Date());
+          return this.viewOf(now);
         }
       }
       throw err;
@@ -815,7 +817,7 @@ export class DsrService {
   ): Promise<DataSubjectRequestView> {
     const dsr = await this.load(id);
     if (isDsrClosed(dsr.status)) {
-      return deriveDsrView(dsr, new Date()); // idempotent
+      return this.viewOf(dsr); // idempotent
     }
     if (!isDsrProcessed(dsr.status)) {
       throw new UnprocessableEntityException(
@@ -865,7 +867,7 @@ export class DsrService {
     } catch (err) {
       if (err instanceof ConflictException) {
         const now = await this.load(id);
-        if (isDsrClosed(now.status)) return deriveDsrView(now, new Date());
+        if (isDsrClosed(now.status)) return this.viewOf(now);
       }
       throw err;
     }
@@ -938,7 +940,7 @@ export class DsrService {
       'DataSubjectRequest',
       id,
     );
-    return { ...deriveDsrView(dsr, new Date()), slaClock };
+    return { ...(await this.viewOf(dsr)), slaClock };
   }
 
   async list(
@@ -984,8 +986,12 @@ export class DsrService {
       ),
       this.repo.customersNamed(rows.flatMap((r) => r.customerId ?? [])),
     ]);
+    const extended = await this.extensions.extendedRecords(
+      'DataSubjectRequest',
+      rows.map((r) => r.id),
+    );
     return rows.map((r) => ({
-      ...deriveDsrView(r, now),
+      ...deriveDsrView(r, now, extended.has(r.id)),
       insuredPersonName: r.insuredPersonId
         ? (names.get(r.insuredPersonId) ?? null)
         : null,
@@ -994,6 +1000,16 @@ export class DsrService {
   }
 
   // --- helpers -------------------------------------------------
+
+  private async viewOf(
+    row: DataSubjectRequestWithAct,
+  ): Promise<DataSubjectRequestView> {
+    const extended = await this.extensions.extendedRecords(
+      'DataSubjectRequest',
+      [row.id],
+    );
+    return deriveDsrView(row, new Date(), extended.has(row.id));
+  }
 
   /**
    * One read, one shape — including the combined-duty relation.
@@ -1038,7 +1054,7 @@ export class DsrService {
       afterValue: dsrUpdateAuditSnapshot(after),
       isSensitiveDataAccess: true,
     });
-    return deriveDsrView(after, new Date());
+    return this.viewOf(after);
   }
 
   private async safeAudit(input: RecordAuditEntryInput): Promise<void> {

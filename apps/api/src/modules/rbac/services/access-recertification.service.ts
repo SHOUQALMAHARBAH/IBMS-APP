@@ -144,6 +144,8 @@ export class AccessRecertificationService {
     /** Required only when a subject has nobody but themselves to review their access — the one-person
      *  office. Every other cycle sends nothing and behaves exactly as before. */
     combinedDutyReason?: string,
+    /** The administrator chose the last day himself: no holiday moved it. */
+    dayWasTyped = false,
   ): Promise<AccessRecertificationCycle> {
     const cycle = await this.repo.createCycle(cycleLabel, dueAt);
     const subjectUserIds = await this.repo.findActiveSubjectUserIds();
@@ -284,6 +286,7 @@ export class AccessRecertificationService {
         // act of starting it. See `StartSlaTimerParams.baseDate`.
         baseDate: new Date(),
         actorUserId: startedByUserId,
+        dayWasTyped,
       });
     } catch (err) {
       this.logger.warn(

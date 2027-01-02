@@ -1,5 +1,6 @@
 'use client';
 
+import { ExtendedByOfficeHoliday } from '../../../components/sla/ExtendedByOfficeHoliday';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
@@ -65,6 +66,7 @@ export default function ConsentPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [noticeExtended, setNoticeExtended] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -298,6 +300,7 @@ export default function ConsentPage() {
     setBusyId(id);
     setActionError(null);
     setNotice(null);
+    setNoticeExtended(false);
     try {
       const res = await requestConsentWithdrawal(id);
       setNotice(
@@ -307,6 +310,7 @@ export default function ConsentPage() {
             : t('consWithdrawalSlaDeadline'),
         }),
       );
+      setNoticeExtended(res.extendedByOfficeHoliday);
     } catch (err) {
       setActionError(
         actionErrorText(err, t, 'consRequestError'),
@@ -378,6 +382,7 @@ export default function ConsentPage() {
                 screen whose whole subject is proving a consent exists. `ActionStatus` is the
                 primitive for exactly this. */}
             {notice ? <ActionStatus outcome={notice} /> : null}
+            <ExtendedByOfficeHoliday extended={notice !== null && noticeExtended} />
             {actionError ? <ErrorState title={actionError} /> : null}
           </>
         }

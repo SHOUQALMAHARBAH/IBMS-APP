@@ -1,5 +1,6 @@
 'use client';
 
+import { ExtendedByOfficeHoliday } from '../../../../components/sla/ExtendedByOfficeHoliday';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -118,7 +119,12 @@ export default function DsrRequestPage() {
                   },
                   {
                     term: t('drDsrDue'),
-                    value: formatDate(request.slaDueAt, language),
+                    value: (
+                      <>
+                        {formatDate(request.slaDueAt, language)}
+                        <ExtendedByOfficeHoliday extended={request.extendedByOfficeHoliday} />
+                      </>
+                    ),
                   },
                   {
                     term: t('drDsrStatus'),

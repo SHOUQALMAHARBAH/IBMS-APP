@@ -882,6 +882,8 @@ export interface ClaimMoneyPart {
   receivedVoucherId: string | null;
   receivedVoucherNumber: string | null;
   handOverDueOn: string | null;
+  /** Owner decision 200/5 — a holiday the office declared moved that day. */
+  extendedByOfficeHoliday: boolean;
   daysLeft: number | null;
   handedOverOn: string | null;
   handedOverLate: boolean;

@@ -1,3 +1,4 @@
+import { noOfficeHolidayMovedAnything } from '../calendar/deadline-extension.double';
 import { describe, expect, it, vi } from 'vitest';
 import {
   DSR_QUEUE_TAKE,
@@ -151,6 +152,7 @@ function makeService() {
       displayNamesForUserIds: vi.fn().mockResolvedValue(new Map()),
     } as unknown as UserRepository,
     { history: vi.fn().mockResolvedValue([]) } as unknown as LegalValueService,
+    noOfficeHolidayMovedAnything(),
   );
   return {
     service,

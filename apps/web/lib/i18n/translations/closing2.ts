@@ -17,6 +17,8 @@ export const CLOSING_2 = {
     c2DurStopNote:
       'ما بدأ قبل الإيقاف يبقى على مدته، وما يبدأ بعده لا مدة له حتى تفعّلها.',
     c2DrDurationClosed: 'هذه مدة سابقة انتهت، ولا تُعدَّل. عدّل المدة السارية.',
+    // Owner decision 200 ruling 5, her own words.
+    c2ExtSentence: 'المهلة امتدّت بعطلة أعلنها المكتب',
   },
   EN: {
     c2DurWas: 'It was {المدة} until {التاريخ}, changed by {الاسم}.',
@@ -31,5 +33,6 @@ export const CLOSING_2 = {
       'What began before it was stopped keeps its duration, and what begins after has none until you activate it.',
     c2DrDurationClosed:
       'This is an earlier duration that has ended, and it is not edited. Edit the one in force.',
+    c2ExtSentence: 'The deadline was extended by a holiday the office declared',
   },
 } as const;

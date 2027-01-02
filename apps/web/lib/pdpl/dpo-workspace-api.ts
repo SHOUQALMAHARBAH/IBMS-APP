@@ -34,6 +34,8 @@ export interface DsrQueueItem {
   type: DsrType;
   status: DsrStatus;
   slaDueAt: string;
+  /** Owner decision 200/5 — a holiday the office declared moved that day. */
+  extendedByOfficeHoliday: boolean;
   daysUntilDue: number;
   isOverdue: boolean;
 }
@@ -50,6 +52,8 @@ export interface DpiaRegisterItem {
   subjectDescription: string;
   outcome: DpiaOutcome;
   dpoReviewDueAt: string | null;
+  /** Owner decision 200/5 — a holiday the office declared moved that day. */
+  extendedByOfficeHoliday: boolean;
 }
 export interface LegalHoldRegisterItem {
   id: string;

@@ -57,6 +57,8 @@ export interface StartSlaTimerParams {
    */
   baseDate: Date;
   actorUserId: string;
+  /** A person wrote this day himself, so no holiday moved it. */
+  dayWasTyped?: boolean;
 }
 
 export interface ResolveSlaTimerParams {
@@ -417,7 +419,19 @@ export class SlaTimerService {
      * does not have. ⛔ Nothing is refused and nothing is changed: `dueAt` is exactly what the
      * caller passed.
      */
-    const extension = officeHolidayExtensionOf(baseDate, dueAt, calendar);
+    /*
+     * ⛔ ONLY A DEADLINE COUNTED IN WORKING DAYS CAN BE MOVED BY ONE. Until 2027-01-02 a period in hours
+     * or in months that had a declared holiday inside it was written down as extended, and the
+     * inspection book said so of a date nothing had moved.
+     */
+    const countsWorkingDays = policy
+      ? policy.durationUnit === 'BUSINESS_DAYS' &&
+        policy.calendarType !== 'CONTINUOUS_24_7'
+      : getSlaRegistryEntry(workflowName).duration.unit === 'businessDays';
+    const extension =
+      countsWorkingDays && !params.dayWasTyped
+        ? officeHolidayExtensionOf(baseDate, dueAt, calendar)
+        : { withoutOfficeHolidays: dueAt, names: [] };
 
     const stages: readonly {
       offset: { value: number; unit: SlaDurationUnitName };

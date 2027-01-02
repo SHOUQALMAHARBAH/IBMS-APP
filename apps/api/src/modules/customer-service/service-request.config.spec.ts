@@ -50,6 +50,7 @@ describe('deriveServiceRequestView (Process 41)', () => {
       escalatedAt: null,
       escalatedTo: 'BRANCH_DEPARTMENT_MANAGER',
       resolvedAt: null,
+      extendedByOfficeHolidays: [],
     },
     raisedByUserId: 'u-sales',
     assignedToUserId: null,
@@ -77,6 +78,7 @@ describe('deriveServiceRequestView (Process 41)', () => {
       escalatedTo: 'BRANCH_DEPARTMENT_MANAGER',
       resolvedAt: null,
       breached: false,
+      extendedByOfficeHoliday: false,
     });
   });
 

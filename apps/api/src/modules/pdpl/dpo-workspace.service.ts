@@ -1,3 +1,4 @@
+import { DeadlineExtensionService } from '../calendar/deadline-extension.service';
 import { Injectable, Logger } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { UserRepository } from '../../repositories/user.repository';
@@ -61,6 +62,7 @@ export class DpoWorkspaceService {
     private readonly audit: AuditService,
     private readonly users: UserRepository,
     private readonly legalValues: LegalValueService,
+    private readonly extensions: DeadlineExtensionService,
   ) {}
 
   async getSummary(actorUserId: string): Promise<DpoWorkspaceSummary> {
@@ -85,8 +87,12 @@ export class DpoWorkspaceService {
     // No `.filter` here any more — the repository already excluded the closed
     // requests in SQL. Filtering after a capped read is what let an old open
     // request fall out of the window unseen.
+    const extendedDsrs = await this.extensions.extendedRecords(
+      'DataSubjectRequest',
+      openDsrRows.map((r) => r.id),
+    );
     const dsrQueue = openDsrRows.map((r) => {
-      const view = deriveDsrView(r, now);
+      const view = deriveDsrView(r, now, extendedDsrs.has(r.id));
       return {
         ...view,
         daysUntilDue: computeDaysUntilDue(view.slaDueAt, now),
@@ -128,7 +134,10 @@ export class DpoWorkspaceService {
       consentStatus: consentCounts,
       dsrQueue,
       incidentRegister,
-      dpiaRegister: dpiaRows.map((r) => deriveDpiaScreeningView(r)),
+      dpiaRegister: await this.extensions.mark(
+        'DpiaScreening',
+        dpiaRows.map((r) => deriveDpiaScreeningView(r)),
+      ),
       legalHoldRegister: legalHoldRows.map((r) => deriveLegalHoldView(r)),
       crossBorderTransferRegister: crossBorderRows.map((r) =>
         deriveCrossBorderTransferView(

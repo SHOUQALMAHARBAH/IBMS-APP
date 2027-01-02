@@ -394,6 +394,46 @@ describe('SlaTimerService.startTimer', () => {
     );
   });
 
+  it('only a deadline counted in working days is written down as moved by a holiday of the office', async () => {
+    const { service, create, calendars } = makeDeps();
+    calendars.forOffice.mockResolvedValue({
+      restDays: [5, 6],
+      officialHolidays: new Set<string>(),
+      officeHolidays: [
+        {
+          startsOn: new Date('2026-08-27T00:00:00.000Z'),
+          endsOn: null,
+          name: 'يوم المكتب',
+          nameAr: 'يوم المكتب',
+        },
+      ],
+    });
+    const start = (workflowName: string, dayWasTyped?: boolean) =>
+      service.startTimer({
+        entityType: 'Any',
+        entityId: 'any-1',
+        workflowName,
+        dueAt: new Date('2026-08-31T00:00:00.000Z'),
+        baseDate: SPEC_BASE_DATE,
+        actorUserId: 'user-1',
+        dayWasTyped,
+      });
+    const moved = () =>
+      (
+        create.mock.lastCall![0] as {
+          data: { extendedByOfficeHolidays: string[] };
+        }
+      ).data.extendedByOfficeHolidays;
+
+    await start('consent_withdrawal');
+    expect(moved()).toEqual(['يوم المكتب']);
+    // Hours run through a holiday, and a day a person typed moved for nobody.
+    await start('incident_containment');
+    expect(moved()).toEqual([]);
+    await start('consent_withdrawal', true);
+    expect(moved()).toEqual([]);
+  });
+
   it('creates one row per escalation stage for a multi-stage workflow, in order', async () => {
     const { service, create } = makeDeps();
     const dueAt = new Date('2026-09-15T00:00:00.000Z');

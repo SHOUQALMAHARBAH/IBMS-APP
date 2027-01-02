@@ -237,12 +237,15 @@ export interface DataSubjectRequestView {
    * shape: a live-computed convenience so the UI shows "overdue" without
    * waiting for the nightly `SlaTimerScheduler` sweep to escalate. */
   isOverdue: boolean;
+  /** Owner decision 200/5 — a holiday the office declared moved `slaDueAt`. */
+  extendedByOfficeHoliday: boolean;
   createdAt: string;
 }
 
 export function deriveDsrView(
   row: DataSubjectRequestRow,
   now: Date,
+  extendedByOfficeHoliday: boolean,
 ): DataSubjectRequestView {
   return {
     id: row.id,
@@ -274,6 +277,7 @@ export function deriveDsrView(
       : null,
     isOverdue:
       !isDsrClosed(row.status) && row.slaDueAt.getTime() < now.getTime(),
+    extendedByOfficeHoliday,
     createdAt: row.createdAt.toISOString(),
   };
 }

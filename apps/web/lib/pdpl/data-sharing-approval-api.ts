@@ -54,6 +54,8 @@ export interface DataSharingApproval {
    */
   combinedDutyAct: CombinedDutyActOnRecord | null;
   slaDueAt: string;
+  /** Owner decision 200/5 — a holiday the office declared moved that day. */
+  extendedByOfficeHoliday: boolean;
   decidedAt: string | null;
   createdAt: string;
   isApproved: boolean;

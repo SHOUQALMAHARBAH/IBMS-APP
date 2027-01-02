@@ -239,6 +239,8 @@ describe('AccessRecertificationService', () => {
         // `session.service.spec.ts` need no cast).
         baseDate: expect.any(Date) as Date,
         actorUserId: 'admin-1',
+        // Nobody typed this day, so a holiday of the office may have moved it.
+        dayWasTyped: false,
       });
       // And it is NOT `dueAt`: the two are different facts, and passing the deadline would read
       // the policy in force on the day the review is DUE rather than the day it was ordered.

@@ -1,5 +1,6 @@
 'use client';
 
+import { ExtendedByOfficeHoliday } from '../sla/ExtendedByOfficeHoliday';
 import { useCallback, useState } from 'react';
 import {
   handOverClaimMoney,
@@ -370,6 +371,7 @@ function ClaimPart({
                         <DaysLeft days={part.daysLeft} />
                       </>
                     )}
+                    <ExtendedByOfficeHoliday extended={part.extendedByOfficeHoliday} />
                   </>
                 ),
               }
