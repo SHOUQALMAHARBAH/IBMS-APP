@@ -1,5 +1,6 @@
 'use client';
 
+import { rwTextLinkStyle } from '../renewal/renewal-work.styles';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -68,7 +69,11 @@ export function PendingDrafts() {
             </span>
             <span style={draftOfferActions}>
               {here ? null : (
-                <Link href={draft.path} data-draft-go="">
+                <Link
+                  href={draft.path}
+                  style={rwTextLinkStyle}
+                  data-draft-go=""
+                >
                   {t('c2DraftGo')}
                 </Link>
               )}

@@ -6,7 +6,8 @@ export const ppPasswordStyle: CSSProperties = {
   padding: 'var(--space-3)',
   textAlign: 'center',
   fontFamily: 'ui-monospace, monospace',
-  fontSize: 'var(--text-xl)',
+  /* Whole on one line of a phone: a word cut in two is read out wrong. */
+  fontSize: 'clamp(0.9rem, 4.2vw, 1.375rem)',
   letterSpacing: '0.06em',
   background: 'var(--surface-sunken)',
   borderRadius: 'var(--radius-md)',

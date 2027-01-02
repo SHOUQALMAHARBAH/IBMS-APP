@@ -12915,3 +12915,4 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | المكان | الجملة |
 |---|---|
 | `c2HoCannotOpen` | صلاحيات {الاسم} لا تفتح: {السجلات}. اختر زميلاً تفتحها صلاحياته، أو اطلب من مدير المكتب أن يعطيه الصلاحية. |
+| `c2HolidayDeclaredAlready` | لمكتبك عطلة تبدأ في هذا اليوم. إن تغيّرت مدتها فأنهِها ثم أعلنها من جديد. |

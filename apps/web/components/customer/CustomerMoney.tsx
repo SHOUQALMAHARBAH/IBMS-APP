@@ -10,6 +10,7 @@ import {
 } from '../../lib/customer/customer-money-api';
 import { formatDate, formatMoney, formatNumber } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { rwTextLinkStyle } from '../renewal/renewal-work.styles';
 import { lineDisplayName, orgUnitDisplayName } from '../../lib/i18n/names';
 import {
   cfCardStyle,
@@ -87,7 +88,10 @@ export function CustomerMoney({ customerId }: { customerId: string }) {
         )}
         {hasPermission(user, 'customer-statement.prepare') ? (
           <p style={cfLineStyle}>
-            <a href={`/customer-statements?customer=${customerId}`}>
+            <a
+              href={`/customer-statements?customer=${customerId}`}
+              style={rwTextLinkStyle}
+            >
               {t('c2MoneyStatement')}
             </a>
           </p>

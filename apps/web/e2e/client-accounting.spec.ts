@@ -86,6 +86,68 @@ async function mockAgeing(page: Page, opts: { status?: number } = {}) {
   });
 }
 
+test('🔴 a figure of money is never cut across two lines, on a laptop and beside the open menu', async ({
+  page,
+}) => {
+  await mockAuth(page, ['FINANCE_COLLECTIONS_OFFICER']);
+  const big = '45445115.250';
+  const buckets = {
+    current: big,
+    d1_30: big,
+    d31_60: big,
+    d61_90: big,
+    d90_plus: big,
+    outstandingTotal: big,
+  };
+  await page.route(
+    'http://localhost:4000/client-accounting/ageing**',
+    (route) =>
+      route.fulfill({
+        status: 200,
+        json: {
+          ...REPORT,
+          rows: [
+            {
+              ...REPORT.rows[0],
+              customerLegalName: 'شركة الأمل للنقل والشحن الدولي',
+              ...buckets,
+            },
+          ],
+          totals: { ...REPORT.totals, ...buckets },
+        },
+      }),
+  );
+  for (const width of [1440, 1280, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/client-accounting');
+    const figures = page.locator('td[data-cell-money]');
+    await expect(figures.first()).toBeVisible();
+    // On the walk a hair's width was enough to cut «45,445.000»; the rule is what keeps it whole.
+    await expect(figures.first().locator('bdi')).toHaveCSS(
+      'white-space',
+      'nowrap',
+    );
+    const cut = await page.evaluate(() =>
+      [...document.querySelectorAll('td[data-cell-money]')]
+        .filter((cell) => {
+          const text = document
+            .createTreeWalker(cell, NodeFilter.SHOW_TEXT)
+            .nextNode();
+          const range = document.createRange();
+          if (text) range.selectNodeContents(text);
+          return range.getClientRects().length > 1;
+        })
+        .map((cell) => cell.textContent),
+    );
+    expect(cut, `at ${width}`).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  }
+});
+
 test("shows the ageing report worst-first with a totals row", async ({ page }) => {
   await mockAuth(page, ["FINANCE_COLLECTIONS_OFFICER"]);
   await mockAgeing(page);

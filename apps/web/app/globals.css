@@ -1138,6 +1138,13 @@ textarea:not([style*='background' i], [style^='color' i], [style*=';color' i], [
   }
 }
 
+/* «45,445.00» on one line and «0» on the next is another sum: a figure of money is never cut. */
+@media (min-width: 721px) {
+  [data-pipeline-table] td[data-cell-money] {
+    white-space: nowrap;
+  }
+}
+
 /* A laptop beside the open menu: the same list with half the padding, so it does not slide. */
 @media (min-width: 721px) and (max-width: 1400px) {
   [data-pipeline-fitted] > thead > tr > th,

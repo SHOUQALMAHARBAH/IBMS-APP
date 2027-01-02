@@ -551,6 +551,8 @@ export const CLOSING_2 = {
     c2BiDrAnswered: 'أُجيب عن هذا الطلب من قبل.',
     c2BiDrNoInvoice:
       'حُصّل قسط هذه الوثيقة قبل النظام، فلا تصدر له فاتورة. سجّل ما بقي على العميل منه رصيداً افتتاحياً.',
+    c2HolidayDeclaredAlready:
+      'لمكتبك عطلة تبدأ في هذا اليوم. إن تغيّرت مدتها فأنهِها ثم أعلنها من جديد.',
   },
   EN: {
     c2DraftOffer:
@@ -1119,5 +1121,7 @@ export const CLOSING_2 = {
     c2BiDrAnswered: 'This request was answered already.',
     c2BiDrNoInvoice:
       'The premium of this policy was collected before the system, so no invoice is issued for it. Record what the customer still owes of it as an opening balance.',
+    c2HolidayDeclaredAlready:
+      'Your office already has a holiday that begins on this day. If its length changed, end it and declare it again.',
   },
 } as const;

@@ -6,6 +6,7 @@ import {
   signInProviderLive,
 } from '../support/live';
 import { anchoredCount } from '../support/anchored';
+import { openDropdown } from '../support/pick';
 import { throughTheRail } from '../support/module-16-live';
 import { shoot as shootInto } from '../support/module-7-live';
 
@@ -45,7 +46,7 @@ test.describe('live — the provider stops a row of a list and starts it again',
       await office.reload();
       await settleLive(office);
       await office.getByTestId('pc-new').click();
-      await office.getByTestId('pc-bank').getByRole('button').first().click();
+      await openDropdown(office.getByTestId('pc-bank'));
       const banks = office.getByRole('option');
       return anchoredCount(
         office.getByRole('option', { name: bank, exact: true }),

@@ -91,6 +91,29 @@ afterAll(async () => {
   await app?.close();
 }, 120_000);
 
+it('🔴 a holiday the office ended frees its day, and one that stands does not', async () => {
+  const again = { startsOn: jordanDay(40), nameAr: 'يوم المكتب' };
+  const first = await o.done<{ id: string }>('/calendar/holidays', again, who);
+  expect(await o.refused(409, '/calendar/holidays', again, who)).toBe(
+    'HOLIDAY_ALREADY_DECLARED',
+  );
+  await o.done(
+    `/calendar/holidays/${first.id}/end`,
+    { reason: 'تغيّر الموعد قبل أن يأتي' },
+    who,
+  );
+  const second = await o.done<{ id: string }>('/calendar/holidays', again, who);
+  await o.done(
+    `/calendar/holidays/${second.id}/end`,
+    { reason: 'تغيّر الموعد قبل أن يأتي' },
+    who,
+  );
+  // The first one stays in the office's record.
+  expect(
+    await rawPrisma.slaHoliday.count({ where: { organizationId: o.id } }),
+  ).toBe(2);
+});
+
 describe('closing 2 — «المهلة امتدّت بعطلة أعلنها المكتب» (e2e)', () => {
   let earlier = '';
 
