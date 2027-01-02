@@ -397,7 +397,7 @@ test.describe('live — module 11: the official assessment, the breach clocks, t
     const department = page.getByTestId('owner-department');
     if ((await department.inputValue()) === '')
       await department.selectOption({ index: 1 });
-    await page.getByRole('button', { name: ar('commonSave') }).click();
+    await page.getByTestId('ropa-save').click();
     await expect(purpose).toBeHidden();
     await throughTheRail(page, '/incidents');
     await throughTheRail(page, '/ropa-entries');

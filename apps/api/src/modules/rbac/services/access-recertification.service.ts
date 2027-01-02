@@ -104,6 +104,7 @@ export interface RecertificationCycleView {
   takenFrom: string[];
   /** Part of what these held was taken. */
   changedFor: string[];
+  /** Who has decided on somebody; a reviewer who has not yet is not named. */
   reviewers: string[];
   /** Whose access nobody has decided on yet. */
   waiting: string[];
@@ -359,7 +360,11 @@ export class AccessRecertificationService {
         takenFrom: subjects('revoked'),
         changedFor: subjects('changed'),
         reviewers: [
-          ...new Set(own.flatMap((i) => names.get(i.reviewerUserId) ?? [])),
+          ...new Set(
+            own
+              .filter((i) => i.decision !== null)
+              .flatMap((i) => names.get(i.reviewerUserId) ?? []),
+          ),
         ],
         waiting: subjects(null),
       };

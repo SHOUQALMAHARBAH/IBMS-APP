@@ -66,6 +66,7 @@ interface Cycle {
   reviewed: number;
   takenFrom: string[];
   waiting: string[];
+  reviewers: string[];
 }
 
 const rung = async (kind: string, who: Actor) =>
@@ -640,6 +641,8 @@ describe('the review of who may do what', () => {
       })
       .expect(201);
     const [cycle] = await cycles();
+    // Nobody has decided yet, so nobody is said to have reviewed it.
+    expect(cycle.reviewers).toEqual([]);
     const close = (who = dpo) =>
       o.post(`/access-recertification/cycles/${cycle.id}/close`, who, {
         summary: 'راجعنا النتائج ولا ملاحظات مفتوحة',
@@ -681,6 +684,7 @@ describe('the review of who may do what', () => {
     expect(closed.closedBy).toBe('E2E fixture user');
     expect(closed.takenFrom).toEqual(['سارة الموظفة']);
     expect(closed.waiting).toEqual([]);
+    expect(closed.reviewers.length).toBeGreaterThan(0);
     expect(
       await rawPrisma.slaTimer.count({
         where: { entityId: cycle.id, resolvedAt: null },
