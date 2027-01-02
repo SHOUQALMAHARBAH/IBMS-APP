@@ -124,7 +124,7 @@ function vendorSays(
   return 'لا يوجد';
 }
 
-export async function seedDemoClosing1(
+export async function seedDemoClosing1Forms(
   app: INestApplication<App>,
   orgId: string,
   orgSlug: string,

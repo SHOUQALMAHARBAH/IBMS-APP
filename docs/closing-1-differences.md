@@ -2,7 +2,7 @@
 
 The law and the later decision win over a paper. Nothing below was settled in silence: each row says what the paper
 writes, what the system does, and what stands behind it. A row whose last column is a question is in
-`docs/questions-for-owner-closing-1.md`. The short form of these rows stands above the text of each standard and
+`docs/questions-for-owner-closing-1-forms.md`. The short form of these rows stands above the text of each standard and
 procedure on `/office-standards` and on its printed cover. No word of a paper was changed.
 
 ## The law or a decision wins

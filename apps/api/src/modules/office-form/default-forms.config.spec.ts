@@ -123,7 +123,7 @@ describe('what the migration gives to every office', () => {
     const sql = readFileSync(
       join(
         ROOT,
-        'packages/db/prisma/migrations/20270218110000_closing_1_forms_and_standards/migration.sql',
+        'packages/db/prisma/migrations/20270224110000_closing_1_forms_and_standards/migration.sql',
       ),
       'utf8',
     );

@@ -33,7 +33,7 @@ Demo office A, on a database built by `scripts/rebuild-walk.sh` (from-empty + se
 
 An empty cell means not done. «clicks» are counted from the day home through the menu. Live acts are named by their
 first words, in `apps/web/e2e/live/`: **A** `closing-1-applications` · **F** `closing-1-office-forms` · **P**
-`closing-1-papers` · **R** `closing-1-rounds` · **T** `closing-1-tools` · **C** `closing-1-standing-checks` · **Q**
+`closing-1-papers` · **R** `closing-1-rounds` · **T** `closing-1-tools` · **C** `closing-1-forms-standing-checks` · **Q**
 `closing-1-requests` · **I** `closing-1-incidents` · **N** `closing-1-consents` · **V** `closing-1-vendors` · **H**
 `closing-1-sharing` · **D** `closing-1-retention` · **G** `closing-1-registers`.
 
@@ -216,7 +216,7 @@ It was begun three times, since a repair begins it again. What the earlier runs 
 | what was wrong | where it was repaired |
 |---|---|
 | the demo's offices B, C and D had none of the fourteen forms on a database built from nothing (an office registered from its own screen had them) | `seed-demo-core.ts` |
-| three steps of the demo failed: a scan has no boxes to review, a decision in the office of one person needs its reason, and office C has two vendors only | `seed-demo-closing-1.ts` |
+| three steps of the demo failed: a scan has no boxes to review, a decision in the office of one person needs its reason, and office C has two vendors only | `seed-demo-closing-1-forms.ts` |
 | where the draw gave all of office C's policies to one insurer, its partner was owed nothing | `seed-demo-module-9.ts` |
 | a review of access said «راجعها» of people who had not decided on anybody yet | `access-recertification.service.ts`, with its test |
 | the retention schedule and the data-protection officer's five tables were cut on a phone; each row is a card there now | the two screens |

@@ -101,7 +101,7 @@ import { seedDemoModule18 } from './seed-demo-module-18';
 import { seedDemoLegalPeriods } from './seed-demo-legal-periods';
 import { seedDemoModule8 } from './seed-demo-module-8';
 import { seedDemoModule9 } from './seed-demo-module-9';
-import { seedDemoClosing1 } from './seed-demo-closing-1';
+import { seedDemoClosing1Forms } from './seed-demo-closing-1-forms';
 import { seedDemoModule13b } from './seed-demo-module-13b';
 import { seedDemoLifeAnnuity } from './seed-demo-module-14';
 
@@ -1172,7 +1172,7 @@ it(
           `- ${orgSlug}: what the customer receives — ${JSON.stringify(customerPapers)}`,
         );
         // CLOSING STAGE 1 — the office's own forms, and applications in every state. Its own file.
-        const forms = await seedDemoClosing1(
+        const forms = await seedDemoClosing1Forms(
           app,
           orgId,
           orgSlug,
