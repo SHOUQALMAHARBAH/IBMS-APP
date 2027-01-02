@@ -75,7 +75,7 @@ test.describe('live — asked for long ago, proved now', () => {
     expect(seen.size).toBeGreaterThanOrEqual(6);
   });
 
-  test('NEW-03h — a form that went to its company is read and not changed', async ({
+  test('ط٢٠٣ — a form that went to its company is read and not changed', async ({
     page,
   }) => {
     const list = await read<{ items: { id: string }[] }>(
@@ -104,7 +104,7 @@ test.describe('live — asked for long ago, proved now', () => {
     await shoot(page, 'form-sent');
   });
 
-  test('NEW-06d · NEW-09z — an alert is logged on a customer found by his name, and the sweep stands in the head of the page', async ({
+  test('ط١٠٧ · ط٢٩٣ — an alert is logged on a customer found by his name, and the sweep stands in the head of the page', async ({
     page,
   }) => {
     const mine = await aNewCompany(`شركة ${word} للمراقبة`);
@@ -131,7 +131,7 @@ test.describe('live — asked for long ago, proved now', () => {
     await shoot(page, 'alert-logged');
   });
 
-  test('NEW-06e — the day of the insurers’ accounts says what it does and changes the figures', async ({
+  test('ط٢١٩ — the day of the insurers’ accounts says what it does and changes the figures', async ({
     page,
   }) => {
     await signInLive(page, 'finance');
@@ -147,7 +147,7 @@ test.describe('live — asked for long ago, proved now', () => {
     await shoot(page, 'insurers-as-of');
   });
 
-  test('NEW-06y · NEW-11a — folding the menu and opening a search write nothing in the console, and no icon is under a scrollbar', async ({
+  test('ط١١٤ · ط١٥٤ — folding the menu and opening a search write nothing in the console, and no icon is under a scrollbar', async ({
     page,
   }) => {
     await signInLive(page, 'sales');
@@ -183,7 +183,7 @@ test.describe('live — asked for long ago, proved now', () => {
     expect(written).toEqual([]);
   });
 
-  test('NEW-09e — an information asset is recorded from its panel', async ({
+  test('ط١٤٠ — an information asset is recorded from its panel', async ({
     page,
   }) => {
     await signInLive(page, 'compliance');
@@ -204,7 +204,7 @@ test.describe('live — asked for long ago, proved now', () => {
     await expect(rowsOf(page).filter({ hasText: word })).toBeVisible();
   });
 
-  test('NEW-09q — a tile of the policies board opens its list', async ({
+  test('ط١٤٨ — a tile of the policies board opens its list', async ({
     page,
   }) => {
     await signInLive(page, 'manager');
@@ -216,7 +216,7 @@ test.describe('live — asked for long ago, proved now', () => {
     await expect(rowsOf(page).first()).toBeVisible();
   });
 
-  test('NEW-15f — a report says the hour it was made, and no seconds', async ({
+  test('ط٣٣١ — a report says the hour it was made, and no seconds', async ({
     page,
   }) => {
     await signInLive(page, 'manager');
@@ -227,7 +227,7 @@ test.describe('live — asked for long ago, proved now', () => {
     expect(said).not.toMatch(/\d{1,2}:\d{2}:\d{2}/);
   });
 
-  test('NEW-09aj — the portfolio names its lines, companies and places in Arabic', async ({
+  test('ط٣١٢ — the portfolio names its lines, companies and places in Arabic', async ({
     page,
   }) => {
     await signInLive(page, 'manager');
@@ -245,7 +245,7 @@ test.describe('live — asked for long ago, proved now', () => {
     await shoot(page, 'portfolio');
   });
 
-  test('NEW-10c — ending somebody’s service asks first, and leaving the question changes nothing', async ({
+  test('ط٣٠٤ — ending somebody’s service asks first, and leaving the question changes nothing', async ({
     page,
   }) => {
     const people = await read<{ id: string; terminationDate: string | null }[]>(
@@ -268,7 +268,7 @@ test.describe('live — asked for long ago, proved now', () => {
     expect(after.terminationDate).toBeNull();
   });
 
-  test('NEW-10e — an insurer of the demo has its scores and their history', async ({
+  test('ط١١٨ — an insurer of the demo has its scores and their history', async ({
     page,
   }) => {
     const names = await read<
@@ -296,14 +296,14 @@ test.describe('live — asked for long ago, proved now', () => {
     await shoot(page, 'insurer-scores');
   });
 
-  test('NEW-11h — the money board draws its debts', async ({ page }) => {
+  test('ط٣٢٢ — the money board draws its debts', async ({ page }) => {
     await signInLive(page, 'finance');
     await throughTheRail(page, '/dashboards/financial');
     await expect(page.locator('main')).toContainText(/\d+\.\d{3}/);
     await shoot(page, 'money-board');
   });
 
-  test('NEW-11m · NEW-11p — a claim names its customer and his policy at its head, and discarding it is not its main button', async ({
+  test('ط٢٤٢ · ط٢٤٥ — a claim names its customer and his policy at its head, and discarding it is not its main button', async ({
     page,
   }) => {
     const list = await read<{ items: { id: string; status: string }[] }>(
@@ -327,7 +327,7 @@ test.describe('live — asked for long ago, proved now', () => {
     await expect(discard).not.toHaveAttribute('data-variant', 'primary');
   });
 
-  test('NEW-11r · NEW-11s — the receipt names the customer and the policy, and its sum has a comma and a currency', async ({
+  test('ط٢٢٥ · ط٢٢٦ — the receipt names the customer and the policy, and its sum has a comma and a currency', async ({
     page,
   }) => {
     const company = await aNewCompany(`شركة ${word} للقبض`);
@@ -382,7 +382,7 @@ test.describe('live — asked for long ago, proved now', () => {
     await expect(option).toBeVisible();
     await expect(option).toContainText('منتهية');
     await expect(option).toContainText(/20\d\d/);
-    // Its type of insurance in Arabic (NEW-11n), and a word when the report is recorded (NEW-11o).
+    // Its type of insurance in Arabic (ط٢٤٣), and a word when the report is recorded (ط٢٤٤).
     expect(
       (await option.innerText()).replace(number, ''),
       'a Latin word beside the policy',
@@ -404,7 +404,7 @@ test.describe('live — asked for long ago, proved now', () => {
     await expect(rowsOf(page).first()).toContainText('منتهية');
   });
 
-  test('NEW-04f — a data subject’s request is handed to a colleague chosen by name', async ({
+  test('ط٢٦٦ — a data subject’s request is handed to a colleague chosen by name', async ({
     page,
   }) => {
     await signInLive(page, 'dpo');

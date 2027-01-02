@@ -172,7 +172,7 @@ describe('closing 1 — what the measuring found, repaired (e2e)', () => {
       select: { id: true },
     });
 
-  describe('a cover that differs from what was asked is put right (NEW-11aq)', () => {
+  describe('a cover that differs from what was asked is put right (ط١٦٥)', () => {
     const asked: Cover = {
       limits: { الحد: '1000.000' },
       sumsInsured: { BUILDING: '5000.000' },
@@ -503,7 +503,7 @@ describe('closing 1 — what the measuring found, repaired (e2e)', () => {
     expect(row.claimsContactEmail).toBeNull();
   });
 
-  it('⛔ a role of the provider takes none of a brokerage’s codes (NEW-06g)', async () => {
+  it('⛔ a role of the provider takes none of a brokerage’s codes (ط١٠٨)', async () => {
     const operator = await createProviderUser(app, 'c1r-role');
     const res = await http()
       .post('/rbac/roles')

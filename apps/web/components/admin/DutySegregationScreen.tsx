@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '../ui/Button';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../lib/auth/auth-context';
@@ -18,7 +19,6 @@ import {
   ErrorState,
 } from '../ui';
 import {
-  buttonStyle,
   labelStyle,
   successStyle,
 } from '../auth/auth-form.styles';
@@ -260,14 +260,19 @@ export function DutySegregationScreen() {
             </p>
           ) : null}
 
-          <button
+          <Button
             type="submit"
+            variant="primary"
             data-testid="duty-mode-declare"
             disabled={busy || tooShort}
-            style={{ ...buttonStyle, width: 'auto' }}
+            disabledReason={
+              tooShort
+                ? t('dutyModeReasonHint', { min: String(MODE_REASON_MIN_LENGTH) })
+                : undefined
+            }
           >
             {busy ? t('dutyModeWorkingButton') : t('dutyModeDeclareButton')}
-          </button>
+          </Button>
         </form>
       ) : null}
 

@@ -37,7 +37,7 @@ import {
   type EmployeeDetail,
 } from '../../lib/supporting-operations/employee-api';
 import { actionErrorText } from '../../lib/i18n/action-error';
-import { DateInput } from '../../components/ui';
+import { Button, DateInput } from '../../components/ui';
 import { todayForDateInput } from '../ui/Field';
 import {
   JobTitleField,
@@ -227,13 +227,15 @@ export function CorrectEmployeeRecord({
           {/* Refused while nothing has changed. "Nothing to correct" and "corrected" must not look
               the same to somebody who came here to fix a record — the same reason the customer
               correction answers an empty patch with a 422 rather than a silent 200. */}
-          <button
+          <Button
             type="submit"
+            variant="primary"
             disabled={busy || nothingChanged}
+            disabledReason={nothingChanged ? t('drCustomerFileNothingToSave') : undefined}
             data-testid="correct-employee-save"
           >
             {t('empdCorrectSave')}
-          </button>{' '}
+          </Button>{' '}
           <button
             type="button"
             onClick={() => {
