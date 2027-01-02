@@ -80,6 +80,8 @@ export const NOTIFICATION_KINDS = [
   'carried_payment_waiting',
   'carried_payment_to_make',
   'ledger_request_waiting',
+  'office_standard_to_read',
+  'privacy_report_due',
   // MODULE 9 — the insurers' debt, one ledger each.
   'commission_late',
   'commission_late_life',
@@ -92,6 +94,13 @@ export const NOTIFICATION_KINDS = [
   'commission_rate_missing',
   'partner_share_owed',
   'partner_share_owed_life',
+  'privacy_round_due',
+  'privacy_sample_to_check',
+  'access_review_to_close',
+  'access_request_waiting',
+  'staff_access_to_set',
+  'staff_of_my_department',
+  'temporary_permission_received',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -140,6 +149,8 @@ export interface NotificationItem {
    * reaching a payload rendered on every page.
    */
   legalValueChanges?: readonly LegalValueChangeNotice[];
+  /** On `temporary_permission_received`: what the reader was given and the last day he has it. */
+  temporaryPermissions?: readonly { code: string; untilDay: string }[];
 }
 
 /**
@@ -252,6 +263,8 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   carried_payment_waiting: 'c1cpNotifWaiting',
   carried_payment_to_make: 'c1cpNotifToMake',
   ledger_request_waiting: 'm14lNotifWaiting',
+  office_standard_to_read: 'c1tNotifStandards',
+  privacy_report_due: 'c1tNotifReport',
   commission_late: 'm9cNotifLateGeneral',
   commission_late_life: 'm9cNotifLateLife',
   commission_difference: 'm9cNotifDiffGeneral',
@@ -263,6 +276,13 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   commission_rate_missing: 'm9cNotifRateMissing',
   partner_share_owed: 'm13sNotifOwed',
   partner_share_owed_life: 'm13sNotifOwedLife',
+  privacy_round_due: 'c1rNotifRound',
+  privacy_sample_to_check: 'c1rNotifSample',
+  access_review_to_close: 'c1rNotifReview',
+  access_request_waiting: 'c1rNotifRequest',
+  staff_access_to_set: 'c1rNotifStaff',
+  staff_of_my_department: 'c1rNotifMyStaff',
+  temporary_permission_received: 'c1rNotifTemporary',
 };
 
 /**

@@ -94,6 +94,8 @@ import {
   CustomerPoliciesPane,
 } from '../../../../components/customer/CustomerRecordPanes';
 import { CustomerConsentsPane } from '../../../../components/customer/CustomerConsentsPane';
+import { CustomerApplicationsPane } from '../../../../components/application-form/CustomerApplicationsPane';
+import { mayReadApplications } from '../../../../components/application-form/words';
 import {
   CustomerFileCompleteness,
   OwnerDetailsButton,
@@ -241,6 +243,8 @@ const PANE_KEYS = [
    * which would put the records an account handler opens the file FOR behind three panes about
    * selling something else.
    */
+  // Closing stage 1 — what he applied for, before what he holds.
+  'applications',
   'policies',
   'claims',
   'invoices',
@@ -273,6 +277,7 @@ const PANE_GROUP: Record<PaneKey, TranslationKey> = {
   market: 'm7GroupNeeds',
   crosssell: 'm7GroupNeeds',
   upsell: 'm7GroupNeeds',
+  applications: 'm7GroupMoney',
   policies: 'm7GroupMoney',
   claims: 'm7GroupMoney',
   invoices: 'm7GroupMoney',
@@ -560,6 +565,7 @@ export default function CustomerProfilePage() {
     hasPermission(user, 'customer.disability.manage');
   const canReadMandates = hasPermission(user, 'mandate.read');
   const canReadPolicies = hasPermission(user, 'policy.read');
+  const canReadApplications = mayReadApplications(user);
   const canReadClaims = hasPermission(user, 'claim.read');
   const canReadInvoices = hasPermission(user, 'client-accounting.read');
   const canReadComplaints = hasPermission(user, 'complaint.log');
@@ -617,6 +623,9 @@ export default function CustomerProfilePage() {
     { key: 'market', label: t('oppListHeading'), count: null },
     /* Walk finding M19's four — CONDITIONALLY PRESENT, like the two PDPL panes above and for
        the same reason: a tab that is visible and answers with a refusal is worse than no tab. */
+    ...(canReadApplications
+      ? [{ key: 'applications', label: t('c1aTabForms'), count: null }]
+      : []),
     ...(canReadPolicies
       ? [{ key: 'policies', label: t('navPolicies'), count: null }]
       : []),
@@ -1493,6 +1502,10 @@ export default function CustomerProfilePage() {
             */}
             {pane === 'policies' && canReadPolicies ? (
               <CustomerPoliciesPane customerId={customer.id} />
+            ) : null}
+
+            {pane === 'applications' && canReadApplications ? (
+              <CustomerApplicationsPane customer={customer} />
             ) : null}
 
             {pane === 'claims' && canReadClaims ? (

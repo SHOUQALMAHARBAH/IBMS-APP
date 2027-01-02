@@ -42,6 +42,8 @@ export class PaperController {
     'bcp-dr.manage',
     // OWNER DECISION 242/4 — the signed consent paper, beside the consent.
     'consent.manage',
+    // Closing stage 1 — the paper that lets somebody ask about another person's data.
+    'dsr.log',
     // OWNER DECISION 242/5 — the paper an officer from outside the office signed.
     'dpia-assessment.sign',
     // MODULE 18 item 4 — the insurer's renewal notice, as it arrived.
@@ -56,6 +58,12 @@ export class PaperController {
     'refund.disburse',
     // MODULE 9 — the tax invoice of a commission settlement, or its credit note.
     'commission.reconcile',
+    // CLOSING STAGE 1 — what an application asks to be attached, and its signed copy.
+    'office-application.fill',
+    // The signed agreement with a third party, its confirmation at the end, and a destroyer's certificate.
+    'vendor.update',
+    'vendor.deactivate',
+    'retention.dispose.approve',
   )
   @Post()
   @ApiConsumes('multipart/form-data')
@@ -83,6 +91,8 @@ export class PaperController {
     'provider.insurer.register',
     'bcp-dr.manage',
     'consent.manage',
+    // Closing stage 1 — the paper that lets somebody ask about another person's data.
+    'dsr.log',
     'dpia-assessment.sign',
     'renewal.notice.record',
     // MODULE 19, PART 2 — a paper left behind in an answer to a company, or in the company's own form.
@@ -95,6 +105,12 @@ export class PaperController {
     'refund.disburse',
     // MODULE 9 — the tax invoice of a commission settlement, or its credit note.
     'commission.reconcile',
+    // CLOSING STAGE 1 — what an application asks to be attached, and its signed copy.
+    'office-application.fill',
+    // The signed agreement with a third party, its confirmation at the end, and a destroyer's certificate.
+    'vendor.update',
+    'vendor.deactivate',
+    'retention.dispose.approve',
   )
   @Get('unsaved')
   unsaved(
@@ -118,6 +134,8 @@ export class PaperController {
     'bcp-dr.manage',
     // OWNER DECISION 242/4 — the signed consent paper, beside the consent.
     'consent.manage',
+    // Closing stage 1 — the paper that lets somebody ask about another person's data.
+    'dsr.log',
     // OWNER DECISION 242/5 — the paper an officer from outside the office signed.
     'dpia-assessment.sign',
     // MODULE 18 item 4 — the insurer's renewal notice, as it arrived.
@@ -132,6 +150,12 @@ export class PaperController {
     'refund.disburse',
     // MODULE 9 — the tax invoice of a commission settlement, or its credit note.
     'commission.reconcile',
+    // CLOSING STAGE 1 — what an application asks to be attached, and its signed copy.
+    'office-application.fill',
+    // The signed agreement with a third party, its confirmation at the end, and a destroyer's certificate.
+    'vendor.update',
+    'vendor.deactivate',
+    'retention.dispose.approve',
   )
   @Delete(':id')
   discard(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {

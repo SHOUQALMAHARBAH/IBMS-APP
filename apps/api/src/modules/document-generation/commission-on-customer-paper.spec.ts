@@ -274,7 +274,9 @@ describe('⛔ owner decision 167/4 — THE COMPUTATION IS NOT TOUCHED', () => {
       .filter(
         (f) =>
           !f.endsWith('commission-on-customer-paper.config.ts') &&
-          !f.endsWith('commission-on-customer-paper.spec.ts'),
+          !f.endsWith('commission-on-customer-paper.spec.ts') &&
+          // The table of every field names this one, as it names all of them, and reads no value.
+          !f.includes('/modules/field-grade/'),
       )
       .map((f) => f.slice(f.indexOf('/src/') + 5));
     // Non-vacuity first: the walk found files and the matcher found readers.

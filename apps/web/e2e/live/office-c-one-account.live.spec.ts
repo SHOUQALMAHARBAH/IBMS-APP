@@ -12,6 +12,7 @@ import {
 } from '../support/anchored';
 import {
   aComplaintToClose,
+  aPersonsFileToApprove,
   aRecommendationToApprove,
 } from '../support/office-c-live';
 import { DESTINATION_GROUPS, HOME } from '../../components/app/destinations';
@@ -270,29 +271,17 @@ test.describe('live — owner decision 220: one account walks every screen', () 
      * ⛔ THE REASON IS NOT OPTIONAL AND THAT IS THE POINT: `maker-checker.util.ts` records the act
      * as a `CombinedDutyAct` row and a DATABASE TRIGGER refuses one whose office is not COMBINED.
      */
+    const fileId = await aPersonsFileToApprove();
     await signInLive(page, 'manager', { orgSlug: LIVE_ORG_SLUG_C });
     await page.goto('/customers/kyc-queue');
     await settleLive(page);
 
-    /*
-     * ⚠️ A FILE WAITING FOR APPROVAL IS SEEDED — her message asks for «a KYC file waiting for
-     * approval» by name — so an empty queue here is a SEEDING fault and says so, rather than
-     * skipping and reporting green. That distinction is message 78 item 8's: «a `test.skip` on a
-     * missing locator and one on an empty database are the same line of code».
-     */
-    /* A person's file, not a company's: a company with no recorded owner is refused until somebody
-       writes why, which is another act (`module-12-leftovers`, item 10). */
-    const approve = page
-      .locator('[data-pipeline="kyc-queue"] tbody tr')
-      .filter({ has: page.getByText('فرد', { exact: true }) })
-      .locator('[data-testid^="kyc-approve-"]')
-      .first();
+    /* The act's own file. It took the first person of the queue before, and a draw of the demo put an
+       INCOMPLETE file there, which the api rightly refuses to approve. */
+    const approve = page.getByTestId(`kyc-approve-${fileId}`);
     await expect(
       approve,
-      'office C has no KYC file waiting for approval, so the one act this office exists to prove ' +
-        'cannot run. Decision 220 ruling 1 asks for data in every screen and the engineer message ' +
-        'names this state explicitly — read the top-up’s output before reading this as a product ' +
-        'defect.',
+      'the file this act prepared is not on the queue',
     ).toBeVisible({ timeout: 30_000 });
 
     /*
@@ -306,11 +295,6 @@ test.describe('live — owner decision 220: one account walks every screen', () 
      * render at all and the act is simply refused, so its presence is the declaration taking
      * effect on a screen.
      */
-    /* One row from here on: `.first()` of two different hooks can be two different files. */
-    const fileId = ((await approve.getAttribute('data-testid')) ?? '').replace(
-      'kyc-approve-',
-      '',
-    );
     const reason = page.getByTestId(`combined-duty-reason-${fileId}`);
     await expect(
       reason,

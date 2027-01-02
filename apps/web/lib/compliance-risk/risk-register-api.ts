@@ -24,6 +24,11 @@ export interface RiskRegisterItem {
   status: RiskRegisterStatus;
   loggedAt: string;
   closedAt: string | null;
+  /** `ENDED`: the day has passed, and it asks for a decision again. */
+  acceptance: 'NONE' | 'STANDS' | 'ENDED';
+  acceptedUntil: string | null;
+  acceptedReason: string | null;
+  acceptedByName: string | null;
 }
 
 export function listRiskRegisterItems(
@@ -49,6 +54,17 @@ export function recordRiskRegisterMitigation(
   mitigationAction: string,
 ): Promise<RiskRegisterItem> {
   return apiPost(`/risk-register/${id}/mitigation`, { mitigationAction });
+}
+
+export function acceptRisk(
+  id: string,
+  body: { acceptedUntil: string; reason: string; mitigationAction?: string },
+): Promise<RiskRegisterItem> {
+  return apiPost(`/risk-register/${id}/accept`, body);
+}
+
+export function withdrawRiskAcceptance(id: string): Promise<RiskRegisterItem> {
+  return apiPost(`/risk-register/${id}/accept/withdraw`, {});
 }
 
 export function closeRiskRegisterItem(id: string): Promise<RiskRegisterItem> {

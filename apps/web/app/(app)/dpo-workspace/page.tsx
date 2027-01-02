@@ -7,12 +7,14 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
   getDpoWorkspaceSummary,
+  spelledWait,
   type DpoWorkspaceSummary,
 } from '../../../lib/pdpl/dpo-workspace-api';
 import { isPermissionRefused } from '../../../lib/auth/api-client';
 import {
   EmptyState,
   ErrorState,
+  KeyValue,
   SkeletonList,
   Table,
   Td,
@@ -23,10 +25,19 @@ import { SettingsPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasAnyPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
-import { formatDate, formatDateTimeToMinute } from '../../../lib/i18n/format';
+import { ltrIsolate } from '../../../lib/i18n/bidi';
+import {
+  formatDate,
+  formatDateTimeToMinute,
+  formatNumber,
+} from '../../../lib/i18n/format';
 import { BreachClockBadge } from '../../../components/compliance-risk/BreachNoticesSection';
 import type { BreachClock } from '../../../lib/compliance-risk/incident-api';
 import Link from 'next/link';
+import {
+  cfHeadingStyle,
+  cfStackStyle,
+} from '../../../components/claim/claim-follow.styles';
 import {
   countryInWords,
   useCustomerFormLists,
@@ -54,6 +65,7 @@ export default function DpoWorkspacePage() {
   const { user, isLoading } = useAuth();
   const { t, language } = useLanguage();
   const canView = hasAnyPermission(user, ROLES);
+  const canOpenRequest = hasAnyPermission(user, ['dsr.handle', 'dsr.close']);
   const canOpenIncident = hasAnyPermission(user, ['incident.report']);
 
   const [summary, setSummary] = useState<DpoWorkspaceSummary | null>(null);
@@ -201,12 +213,44 @@ export default function DpoWorkspacePage() {
             ) : null}
 
             {tab === 'dsr' ? (
+              <div style={cfStackStyle} data-testid="dpow-referral">
+                <h2 style={cfHeadingStyle}>{t('c1pDpoReferral')}</h2>
+                <KeyValue
+                  rows={[
+                    {
+                      term: t('c1pDpoReferralMean'),
+                      value: spelledWait(
+                        summary.dsrReferral.averageMinutes,
+                        t,
+                        language,
+                      ),
+                    },
+                    {
+                      term: t('c1pDpoReferralCount'),
+                      value: formatNumber(
+                        summary.dsrReferral.referred,
+                        language,
+                      ),
+                    },
+                    {
+                      term: t('c1pDpoReferralWaiting'),
+                      value: formatNumber(
+                        summary.dsrReferral.waiting,
+                        language,
+                      ),
+                    },
+                  ]}
+                />
+              </div>
+            ) : null}
+            {tab === 'dsr' ? (
               summary.dsrQueue.length === 0 ? (
                 <EmptyState title={t('dpowNoOpenDsr')} />
               ) : (
-                <Table>
+                <Table data-pipeline-table="">
                   <thead>
                     <Tr>
+                      <Th>{t('c1pDsrNumber')}</Th>
                       <Th>{t('dpowColType')}</Th>
                       <Th>{t('dpowColStatus')}</Th>
                       <Th>{t('dpowColSlaDue')}</Th>
@@ -216,10 +260,21 @@ export default function DpoWorkspacePage() {
                   <tbody>
                     {summary.dsrQueue.map((d) => (
                       <Tr key={d.id}>
-                        <Td>{t(ENUM_LABEL.DsrType[d.type])}</Td>
-                        <Td>{t(ENUM_LABEL.DsrStatus[d.status])}</Td>
-                        <Td>{formatDate(d.slaDueAt, language)}</Td>
-                        <Td>
+                        <Td data-cell-label={t('c1pDsrNumber')}>
+                          {canOpenRequest && d.recordNumber ? (
+                            <Link href={`/dsr/${d.id}`}>
+                              {ltrIsolate(d.recordNumber)}
+                            </Link>
+                          ) : d.recordNumber ? (
+                            ltrIsolate(d.recordNumber)
+                          ) : (
+                            t('commonEmptyField')
+                          )}
+                        </Td>
+                        <Td data-cell-label={t('dpowColType')}>{t(ENUM_LABEL.DsrType[d.type])}</Td>
+                        <Td data-cell-label={t('dpowColStatus')}>{t(ENUM_LABEL.DsrStatus[d.status])}</Td>
+                        <Td data-cell-label={t('dpowColSlaDue')}>{formatDate(d.slaDueAt, language)}</Td>
+                        <Td data-cell-label={t('dpowColDaysUntilDue')}>
                           {d.daysUntilDue < 0
                             ? t('dpowOverdueBy', {
                                 days: Math.abs(d.daysUntilDue),
@@ -237,7 +292,7 @@ export default function DpoWorkspacePage() {
               summary.incidentRegister.length === 0 ? (
                 <EmptyState title={t('dpowNoOpenIncidents')} />
               ) : (
-                <Table>
+                <Table data-pipeline-table="">
                   <thead>
                     <Tr>
                       <Th>{t('dpowColTitle')}</Th>
@@ -250,7 +305,7 @@ export default function DpoWorkspacePage() {
                   <tbody>
                     {summary.incidentRegister.map((i) => (
                       <Tr key={i.id}>
-                        <Td>
+                        <Td data-cell-label={t('dpowColTitle')}>
                           {canOpenIncident ? (
                             <Link href={`/incidents?incident=${i.id}`}>
                               {i.title}
@@ -259,12 +314,12 @@ export default function DpoWorkspacePage() {
                             i.title
                           )}
                         </Td>
-                        <Td>{t(ENUM_LABEL.IncidentSeverity[i.severity])}</Td>
-                        <Td>{t(ENUM_LABEL.IncidentStatus[i.status])}</Td>
-                        <Td data-breach-clock="people">
+                        <Td data-cell-label={t('dpowColSeverity')}>{t(ENUM_LABEL.IncidentSeverity[i.severity])}</Td>
+                        <Td data-cell-label={t('dpowColStatus')}>{t(ENUM_LABEL.IncidentStatus[i.status])}</Td>
+                        <Td data-cell-label={t('m11dDpowPeople')} data-breach-clock="people">
                           {clockCell(i.breachClocks.people)}
                         </Td>
-                        <Td data-breach-clock="unit">
+                        <Td data-cell-label={t('m11dDpowUnit')} data-breach-clock="unit">
                           {clockCell(i.breachClocks.unit)}
                         </Td>
                       </Tr>
@@ -278,7 +333,7 @@ export default function DpoWorkspacePage() {
               summary.dpiaRegister.length === 0 ? (
                 <EmptyState title={t('dpowNoDpiaAwaiting')} />
               ) : (
-                <Table>
+                <Table data-pipeline-table="">
                   <thead>
                     <Tr>
                       <Th>{t('dpowColSubject')}</Th>
@@ -289,9 +344,9 @@ export default function DpoWorkspacePage() {
                   <tbody>
                     {summary.dpiaRegister.map((d) => (
                       <Tr key={d.id}>
-                        <Td>{d.subjectDescription}</Td>
-                        <Td>{t(ENUM_LABEL.DpiaOutcome[d.outcome])}</Td>
-                        <Td>
+                        <Td data-cell-label={t('dpowColSubject')}>{d.subjectDescription}</Td>
+                        <Td data-cell-label={t('dpowColOutcome')}>{t(ENUM_LABEL.DpiaOutcome[d.outcome])}</Td>
+                        <Td data-cell-label={t('dpowColReviewDue')}>
                           {d.dpoReviewDueAt
                             ? formatDate(d.dpoReviewDueAt, language)
                             : t('commonEmptyField')}
@@ -307,7 +362,7 @@ export default function DpoWorkspacePage() {
               summary.legalHoldRegister.length === 0 ? (
                 <EmptyState title={t('dpowNoHolds')} />
               ) : (
-                <Table>
+                <Table data-pipeline-table="">
                   <thead>
                     <Tr>
                       <Th>{t('dpowColScope')}</Th>
@@ -318,7 +373,7 @@ export default function DpoWorkspacePage() {
                     {summary.legalHoldRegister.map((h) => (
                       <Tr key={h.id}>
                         <Td>{h.scope}</Td>
-                        <Td>{formatDate(h.nextReviewDueAt, language)}</Td>
+                        <Td data-cell-label={t('dpowColNextReviewDue')}>{formatDate(h.nextReviewDueAt, language)}</Td>
                       </Tr>
                     ))}
                   </tbody>
@@ -330,7 +385,7 @@ export default function DpoWorkspacePage() {
               summary.crossBorderTransferRegister.length === 0 ? (
                 <EmptyState title={t('dpowNoCbt')} />
               ) : (
-                <Table>
+                <Table data-pipeline-table="">
                   <thead>
                     <Tr>
                       <Th>{t('dpowColDestination')}</Th>
@@ -341,7 +396,7 @@ export default function DpoWorkspacePage() {
                   <tbody>
                     {summary.crossBorderTransferRegister.map((row) => (
                       <Tr key={row.id}>
-                        <Td>
+                        <Td data-cell-label={t('dpowColDestination')}>
                           {countryInWords(
                             lists,
                             row.destinationCountry,
@@ -351,8 +406,8 @@ export default function DpoWorkspacePage() {
                         {/* 🔴 The basis's own word — see
                             `/cross-border-transfers`, which carried the identical raw
                             render. One lookup, two screens. */}
-                        <Td>{legalBasisWord(row.legalBasis, language)}</Td>
-                        <Td>{formatDate(row.transferredAt, language)}</Td>
+                        <Td data-cell-label={t('dpowColLegalBasis')}>{legalBasisWord(row.legalBasis, language)}</Td>
+                        <Td data-cell-label={t('dpowColTransferredAt')}>{formatDate(row.transferredAt, language)}</Td>
                       </Tr>
                     ))}
                   </tbody>

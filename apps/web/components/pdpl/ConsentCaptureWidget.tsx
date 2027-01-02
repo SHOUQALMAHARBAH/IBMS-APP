@@ -5,11 +5,9 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { consentVersionText } from '../../lib/pdpl/consent-version';
 import { useAuth } from '../../lib/auth/auth-context';
 import {
-  confirmConsentWithdrawal,
   createConsentRecord,
   downloadConsentSignedPaper,
   listConsentRecords,
-  requestConsentWithdrawal,
   type ConsentRecord,
   type ConsentPurpose,
 } from '../../lib/pdpl/consent-api';
@@ -29,6 +27,8 @@ import {
 } from '../compliance/ConsentCapture';
 import type { UploadedPaper } from '../../lib/paper/paper-api';
 import { OpenPaperButton } from '../regulatory-returns/shared';
+import { Button } from '../ui/Button';
+import { ConsentWithdrawalPanel, type ConsentAct } from './ConsentWithdrawal';
 
 // Part D §5.1 — the shared, reusable consent-capture control mounted at each
 // of the backlog's named touchpoints that already has an existing customer-
@@ -48,6 +48,8 @@ interface Props {
   insuredPersonId?: string;
   /** Where this control stands inside the app, for the bell of a paper left behind. */
   formAddress: string;
+  /** The list this control stands over reads itself again. */
+  onChanged?: () => Promise<void>;
 }
 
 export function ConsentCaptureWidget({
@@ -56,6 +58,7 @@ export function ConsentCaptureWidget({
   customerId,
   insuredPersonId,
   formAddress,
+  onChanged,
 }: Props) {
   const { t, language } = useLanguage();
   const { user } = useAuth();
@@ -67,6 +70,7 @@ export function ConsentCaptureWidget({
   );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [act, setAct] = useState<ConsentAct | null>(null);
   /*
    * 🔴 OWNER DECISION 189 RULING 1 — THE TYPED VERSION INPUT IS GONE FROM THE TOUCHPOINT WIDGET
    * TOO, AND THIS IS THE SURFACE THAT MATTERS MOST.
@@ -163,26 +167,10 @@ export function ConsentCaptureWidget({
       });
       setSignedPaper(null);
       await load();
+      await onChanged?.();
     } catch (err) {
       setError(
         actionErrorText(err, t, 'consCaptureFailed'),
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function withdraw() {
-    if (!record) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await requestConsentWithdrawal(record.id);
-      await confirmConsentWithdrawal(record.id);
-      await load();
-    } catch (err) {
-      setError(
-        actionErrorText(err, t, 'consWithdrawError'),
       );
     } finally {
       setBusy(false);
@@ -252,9 +240,13 @@ export function ConsentCaptureWidget({
                   الإصدار: consentVersionText(record.consentTextVersion),
                 })}
           </span>
-          <button type="button" disabled={busy} onClick={() => void withdraw()}>
-            {busy ? t('consWithdrawing') : t('consWithdrawButton')}
-          </button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setAct({ kind: 'withdraw', record })}
+          >
+            {t('consWithdrawButton')}
+          </Button>
           {record.hasSignedPaper ? (
             <OpenPaperButton
               label={t('m18bConsentSignedPaperOpen')}
@@ -337,6 +329,14 @@ export function ConsentCaptureWidget({
           </div>
         </div>
       )}
+      <ConsentWithdrawalPanel
+        act={act}
+        onClose={() => setAct(null)}
+        onSaved={async () => {
+          await load();
+          await onChanged?.();
+        }}
+      />
     </section>
   );
 }

@@ -10,6 +10,7 @@ import { buildStatementHtml } from '../src/modules/customer-statement/statement.
 import { statementContentFixture } from './utils/statement-content';
 import type { DocumentLanguage } from '../src/modules/document-generation/document-html.util';
 import { PdfRendererService } from '../src/modules/document-generation/pdf-renderer.service';
+import { buildDsrReplyHtml } from '../src/modules/pdpl/dsr-reply.template';
 import { questionsFor } from '../src/modules/needs-assessment/needs-assessment.config';
 import { buildNeedsAssessmentHtml } from '../src/modules/needs-assessment/needs-assessment-paper';
 import { buildInvoiceHtml } from '../src/modules/finance/invoice-document.template';
@@ -333,6 +334,25 @@ const PAPERS: Record<string, Paper> = {
       language,
     ),
   'the page of the complaints mechanism': mechanismPage,
+  // Arabic in every case: the office answers him in the language of the paper he was asked to fill.
+  'the answer to a data-subject request': () =>
+    buildDsrReplyHtml({
+      officeName: 'مكتب النور',
+      recordNumber: '2026/14',
+      writtenOn: day('2026-12-20'),
+      receivedOn: day('2026-12-01'),
+      subjectName: LONG,
+      requester: { name: 'سامي المحامي', capacity: 'AGENT' },
+      type: 'DELETION',
+      outcome: 'PARTLY_DONE',
+      reason: 'مُحي ما جُمع للتسويق.\nيبقى ملف المطالبة حتى تنتهي مدّة حفظه.',
+      touched: ['MARKETING_CONSENT'],
+      officer: {
+        name: contact.name,
+        phone: contact.phone,
+        email: contact.email,
+      },
+    }),
   'the statement of account': (language) =>
     buildStatementHtml(
       statementSheet(
@@ -438,9 +458,9 @@ describe.each(Object.keys(PAPERS))('%s', (name) => {
   );
 
   it('is a tagged PDF: its language, its headings and its tables are in the file', async () => {
-    const pdf = (await renderer.renderHtmlToPdf(await paper('AR'))).toString(
-      'latin1',
-    );
+    const pdf = (
+      await renderer.renderHtmlToPdf(await paper('AR'), 'CONFIDENTIAL')
+    ).toString('latin1');
     // Named, never printed: a failure must not empty a file into the log.
     const holds = {
       tagged: /\/MarkInfo\s*<<\s*\/Type\s*\/MarkInfo\s*\/Marked true/.test(pdf),

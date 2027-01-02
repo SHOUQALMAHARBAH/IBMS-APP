@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
+import { plantOfficeForms } from '@ibms/db';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import {
@@ -24,6 +25,8 @@ import {
 } from './utils/gate-fixture';
 import { PROVIDER_E2E_PASSWORD } from './utils/provider-user';
 import { freshTotp } from './utils/totp';
+import { destructionAnswers } from './utils/destruction-answers';
+import { jordanDay } from './utils/transfer';
 import { officeDefaultDurationRows } from '../src/modules/sla/rfq-quote-response-baseline';
 import { DisposalBatchService } from '../src/modules/pdpl/disposal-batch.service';
 import { ErasureLedgerService } from '../src/modules/record-life/erasure-ledger.service';
@@ -209,6 +212,7 @@ interface Batch {
   id: string;
   status: string;
   hasCertificateOfDestruction: boolean;
+  certificate?: { answers: { key: string; value: string | null }[] } | null;
   runsAt: string | null;
   items: {
     id: string;
@@ -259,6 +263,7 @@ beforeAll(async () => {
   app = await createTestApp();
   for (const org of [A, B]) {
     await standUpOffice(org, org);
+    await plantOfficeForms(rawPrisma, org);
   }
   manager = await userIn(
     app,
@@ -557,6 +562,7 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
   let batch: Batch;
   let snapshot: Map<string, unknown[]>;
   let certificateId: string;
+  let filledFormId: string;
 
   it('plants an identity through the api and everything around it', async () => {
     const res = await ok<{ id: string; customerNumber: number }>(
@@ -687,6 +693,98 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
         },
       },
     });
+    // Closing stage 1: his signed application, with an answer kept in clear, one kept closed, and its scan.
+    const form = await rawPrisma.officeForm.findFirstOrThrow({
+      where: { organizationId: A, defaultKey: 'HEALTH' },
+      select: {
+        id: true,
+        versions: {
+          where: { state: 'ACTIVE' },
+          select: {
+            id: true,
+            items: {
+              where: { kind: 'FIELD' },
+              select: { id: true, grade: true },
+            },
+          },
+        },
+      },
+    });
+    const [version] = form.versions;
+    const clear = version.items.find((i) => i.grade === 'INTERNAL')!;
+    const closed = version.items.find(
+      (i) => i.grade === 'HIGHLY_CONFIDENTIAL',
+    )!;
+    const scan = Buffer.from(`نموذج موقَّع من ${NAME}`, 'utf8');
+    const signed = await rawPrisma.document.create({
+      data: {
+        organizationId: A,
+        category: 'SIGNED_FORM',
+        classification: 'CONFIDENTIAL',
+        fileName: `signed-${NAME}.pdf`,
+        storageRef: 'db:documentContent/planted-form',
+        uploadedByUserId: manager.userId,
+        customerId: victim,
+        content: {
+          create: {
+            organizationId: A,
+            bytes: new Uint8Array(scan),
+            byteSize: scan.byteLength,
+            contentType: 'application/pdf',
+            sha256: createHash('sha256').update(scan).digest('hex'),
+          },
+        },
+      },
+      select: { id: true },
+    });
+    const filled = await rawPrisma.filledForm.create({
+      data: {
+        organizationId: A,
+        formId: form.id,
+        versionId: version.id,
+        applicationKind: 'NEW',
+        insuranceLineId: (
+          await rawPrisma.insuranceLine.findFirstOrThrow({
+            select: { id: true },
+          })
+        ).id,
+        customerId: victim,
+        createdByUserId: manager.userId,
+        answers: {
+          create: [
+            {
+              organizationId: A,
+              itemId: clear.id,
+              grade: 'INTERNAL',
+              value: NAME,
+              source: 'TYPED',
+              filledByUserId: manager.userId,
+            },
+            {
+              organizationId: A,
+              itemId: closed.id,
+              grade: 'HIGHLY_CONFIDENTIAL',
+              valueEnc: 'sealed',
+              source: 'TYPED',
+              filledByUserId: manager.userId,
+            },
+          ],
+        },
+      },
+      select: { id: true },
+    });
+    filledFormId = filled.id;
+    await rawPrisma.filledForm.update({
+      where: { id: filledFormId },
+      data: {
+        state: 'SIGNED',
+        completedAt: new Date(),
+        completedByUserId: manager.userId,
+        signedDocumentId: signed.id,
+        signedRecordedAt: new Date(),
+        signedRecordedByUserId: manager.userId,
+      },
+    });
     // Item 7: the certificate hangs on his policy, and its bytes say his name.
     const certificate = Buffer.from(`شهادة تأمين باسم ${NAME}`, 'utf8');
     certificateId = (
@@ -799,8 +897,14 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
       refused: 'WAITING_PERIOD',
     });
     expect(
-      (await call('post', `/disposal-batches/${batch.id}/certificate`, officer))
-        .status,
+      (
+        await call(
+          'post',
+          `/disposal-batches/${batch.id}/certificate`,
+          officer,
+          { answers: destructionAnswers(jordanDay()) },
+        )
+      ).status,
     ).toBe(422);
     expect(await asked(B, 'CUSTOMER', batch.items[0].id)).toEqual({
       refused: 'NOT_FOUND',
@@ -849,6 +953,23 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
     expect(certificate.category).toBe('CERTIFICATE_OF_INSURANCE');
     expect(certificate.content?.bytes).toHaveLength(0);
     expect(certificate.content?.erasedAt).not.toBeNull();
+    // What he answered is gone, closed or not, and so is the scan; that there was an application stays.
+    const application = await rawPrisma.filledForm.findUniqueOrThrow({
+      where: { id: filledFormId },
+      select: {
+        state: true,
+        answers: { select: { value: true, valueEnc: true } },
+        signedDocument: {
+          select: { content: { select: { bytes: true, erasedAt: true } } },
+        },
+      },
+    });
+    expect(application.state).toBe('SIGNED');
+    expect(application.answers).toEqual([
+      { value: null, valueEnc: null },
+      { value: null, valueEnc: null },
+    ]);
+    expect(application.signedDocument?.content?.bytes).toHaveLength(0);
     // The figures, the dates and the number stay.
     const [policy] = await rawPrisma.policy.findMany({
       where: { customerId: victim },
@@ -871,8 +992,15 @@ describe('items 5 and 6 — the approval, the seven days, and the erasure', () =
       'post',
       `/disposal-batches/${batch.id}/certificate`,
       officer,
+      { answers: destructionAnswers(jordanDay()) },
     );
     expect(certified.hasCertificateOfDestruction).toBe(true);
+    // Counted from what was erased, never typed, and nobody is named in it.
+    const said = new Map(
+      certified.certificate?.answers.map(({ key, value }) => [key, value]),
+    );
+    expect(said.get('f002')).toBe('ملفات العملاء');
+    expect(said.get('f003')).toBe('ملفات العملاء: 2');
     await refused(
       'post',
       `/blocked-records/${victim}/return`,

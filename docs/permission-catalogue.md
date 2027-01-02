@@ -1,6 +1,6 @@
 # Permission catalogue — دليل الصلاحيات
 
-> **332 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
+> **355 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
 >
 > **The English text is the stored description.** It is developer-facing and often terse: a hint at what the code gates, not something to translate word for word.
 >
@@ -8,13 +8,15 @@
 >
 > **A code held by NO role is not a mistake.** It means the seeded grid grants it to nobody yet; an office can still grant it from the Role screen.
 
-## admin — الإدارة والأمن  (30)
+## admin — الإدارة والأمن  (32)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
 | `access-recertification.cycle.start` | Start an access-recertification cycle | COMPLIANCE_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
 | `access-recertification.review` | Review and decide an access-recertification item (never one's own) | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT |
 | `access-recertification.review.routine` | Be assigned access-recertification items routinely, ahead of fallback reviewers — the assignment preference, not the right to decide (that is access-recertification.review) | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
+| `access.request` | Ask for roles or a temporary permission for an employee of one's own department. Another person grants or refuses it. | BRANCH_DEPARTMENT_MANAGER |
+| `access.temporary.grant` | Give an employee one permission until a day, ninety days at most, with a reason. It ends by itself on that day, and may be ended before it. | SYSTEM_SECURITY_ADMINISTRATOR |
 | `backup-deletion.approve` | Read the requests to delete a backup and approve or refuse each with a written reason. The deletion itself is done where the system is hosted. | BRANCH_DEPARTMENT_MANAGER |
 | `backup-deletion.request` | Ask for a backup to be deleted: which one, its date and the reason. Nothing is deleted before the office manager approves. | DATA_PROTECTION_OFFICER, SYSTEM_SECURITY_ADMINISTRATOR |
 | `branch.create` | Create a branch in this office | OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
@@ -67,7 +69,7 @@
 | `claim.settle.second-approve` | NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer gives a claim settlement a second approval. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `claims-analytics.view` | View Loss Ratio and claims analytics | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR |
 
-## commercial-front-office — المكتب الأمامي التجاري  (39)
+## commercial-front-office — المكتب الأمامي التجاري  (40)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -97,6 +99,7 @@
 | `needs-assessment.create` | Capture a Needs Assessment questionnaire | SALES_RELATIONSHIP_OFFICER |
 | `needs-assessment.read` | List/read Needs Assessments | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `needs-assessment.update` | Correct a needs assessment before it is submitted | SALES_RELATIONSHIP_OFFICER |
+| `needs-questionnaire.manage` | Write the office's own questions in the needs assessment: add them, order them, reword any question and stop the office's own. It removes none of the system's questions and changes no earlier assessment. | BRANCH_DEPARTMENT_MANAGER, SYSTEM_SECURITY_ADMINISTRATOR |
 | `program.assemble` | Assemble a multi-line Insurance Program from risk-assessment results | PLACEMENT_TECHNICAL_OFFICER |
 | `program.read` | List/read Insurance Programs | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `prospect.capture` | Convert/qualify a Lead into a Prospect | SALES_RELATIONSHIP_OFFICER |
@@ -111,7 +114,7 @@
 | `up-sell.detect` | Run an on-demand under-insurance scan for a customer | BRANCH_DEPARTMENT_MANAGER, SALES_RELATIONSHIP_OFFICER |
 | `up-sell.read` | List/read up-sell recommendations | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, SALES_RELATIONSHIP_OFFICER |
 
-## compliance-risk — الالتزام والمخاطر  (50)
+## compliance-risk — الالتزام والمخاطر  (51)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -134,6 +137,7 @@
 | `dpo-officer.manage` | Record the data-protection officer, inside or outside, with the contract, the notice to the Unit and the conditions, and end the record. An outside officer is a name and papers, not an account. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
 | `dpo-officer.read` | See the office's data-protection officer, inside or outside: contacts, contract, the notice to the Unit, the conditions with the evidence for each, and which papers are missing. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 | `duty-segregation.mode.declare` | Declare whether this office separates the two halves of a maker/checker pair, with a recorded reason | OFFICE_ADMINISTRATOR |
+| `field-grade.read` | Open the table of every field of the system and of the office's forms with its confidentiality grade, and download it as Excel. It shows the fields and not what is written in them. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 | `incident.classification.co-sign` | Co-sign a Material incident classification as Senior Management — the independent second actor, never the one who classified it | EXECUTIVE_MANAGEMENT |
 | `incident.classify` | Classify an incident as Material or Non-Material (the DPO half of the pair; the co-sign is a separate permission) | DATA_PROTECTION_OFFICER |
 | `incident.contain` | Execute incident containment actions | COMPLIANCE_OFFICER, OFFICE_ADMINISTRATOR, SYSTEM_SECURITY_ADMINISTRATOR |
@@ -197,10 +201,12 @@
 | `service-request.manage` | Handle a customer service request (certificate/copy/change) | BRANCH_DEPARTMENT_MANAGER, SALES_RELATIONSHIP_OFFICER |
 | `sla-dashboard.view` | Monitor the SLA dashboard across modules | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR |
 
-## finance — المالية  (27)
+## finance — المالية  (39)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
+| `carried-premium.pay.approve` | Approve or refuse a request to pay the insurer a premium the office carried, from the office's own money. The payment is recorded only after the approval. | BRANCH_DEPARTMENT_MANAGER |
+| `carried-premium.pay.request` | Ask for the office to pay the insurer, from its own money and never the trust account, a premium it carried for a customer, and record the payment with its day and reference after a second person approves. The customer still owes the premium. | FINANCE_COLLECTIONS_OFFICER |
 | `cheque.record` | Record a cheque received or written, and every step of it: deposited, collected, returned, handed over, cashed. | FINANCE_COLLECTIONS_OFFICER |
 | `claim-money.record` | Record which way the money of a claim went: from the insurer to the customer directly, or through the office, with the day it was received and the day it was handed over. | FINANCE_COLLECTIONS_OFFICER |
 | `client-accounting.read` | View the client accounts-receivable/ageing report | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, FINANCE_COLLECTIONS_OFFICER |
@@ -215,8 +221,16 @@
 | `insurer-accounting.read` | View insurer accounts-payable/remittance obligations | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, FINANCE_COLLECTIONS_OFFICER |
 | `invoice.cancel` | Cancel an invoice nothing has been collected on, with a written reason. The invoice and its number stay in the register, and a new invoice can then be raised for the same policy. | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `invoice.create` | Raise a premium invoice | FINANCE_COLLECTIONS_OFFICER |
+| `ledger.accounts.manage` | Write the office chart of accounts or bring it from Excel, name the two accounts of each kind of movement, and declare a financial year with the basis of its commission income. | FINANCE_COLLECTIONS_OFFICER |
+| `ledger.entry.approve` | Approve or refuse a manual entry, the balances the office begins with or the reversal of an entry, with a reason for a refusal. | BRANCH_DEPARTMENT_MANAGER |
+| `ledger.entry.prepare` | Ask for a manual entry, such as rent or salaries, for the balances the office begins with from an Excel file, or for an entry to be reversed, with the reason. Nothing is posted until another person approves. | FINANCE_COLLECTIONS_OFFICER |
+| `ledger.period.close` | Close a month once it has ended, ask with a reason for the last closed month to be reopened, close a financial year and move its result to equity, and record the capital required of the office. | FINANCE_COLLECTIONS_OFFICER |
+| `ledger.period.reopen` | Agree or refuse to reopen the last closed month when another person asks for it with a written reason. If it was the last month of a financial year, the year reopens with it. | BRANCH_DEPARTMENT_MANAGER |
+| `ledger.read` | See the double-entry ledger: its entries, the chart of accounts, what waits for an account, the trial balance, the income statement, the balance sheet and the statement of each insurer, and download them. | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `money-settings.manage` | Switch off the means of payment the office does not use, and say which insurance lines belong to each kind of premium a broker does not receive. | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `opening-balance.record` | Enter the debts customers already owed the office before it began working on the system, with their past due date and a written reason. They are shown apart from new business in every report. | FINANCE_COLLECTIONS_OFFICER |
+| `partner-share.pay` | Record a payment to a partner broker of his share of the commission, or what he gave back of it, on a numbered voucher, with the invoice he issued for it. | FINANCE_COLLECTIONS_OFFICER |
+| `partner-share.read` | See what the office owes each broker it shares a commission with: his share of every commission received, what was paid to him and what is left, and download his statement. | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `payment-channel.create` | Add a payment channel to the approved list for a customer or insurer | FINANCE_COLLECTIONS_OFFICER |
 | `payment-channel.deactivate` | Disable an approved payment channel so no further money is sent to it | FINANCE_COLLECTIONS_OFFICER |
 | `payment-channel.read` | List the approved payment channels for a customer or insurer, as needed when recording a receipt or a remittance | FINANCE_COLLECTIONS_OFFICER |
@@ -228,8 +242,10 @@
 | `trust-account.read` | See the account of customers' money: the bank account, the account of every customer and insurer inside it, the numbered papers and the bank's statements. | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, FINANCE_COLLECTIONS_OFFICER |
 | `uncollected-debt.close.approve` | Approve or refuse closing a debt nobody will collect. A closed debt is never counted as collected. | BRANCH_DEPARTMENT_MANAGER |
 | `uncollected-debt.close.request` | Ask for a debt nobody will collect to be closed, with a written reason. Another person answers. | FINANCE_COLLECTIONS_OFFICER |
+| `voucher.cancel.approve` | Approve or refuse cancelling a voucher. An approval writes the opposite movement, and what the voucher had settled is owed again. | BRANCH_DEPARTMENT_MANAGER |
+| `voucher.cancel.request` | Ask for a receipt or payment voucher to be cancelled, with a written reason. Another person answers, and the voucher keeps its number. | FINANCE_COLLECTIONS_OFFICER |
 
-## insurance-operations — العمليات التأمينية  (62)
+## insurance-operations — العمليات التأمينية  (65)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -265,6 +281,9 @@
 | `insurer.office-form.map` | Map THIS OFFICE's own copy of an insurer's submission form, for a company it deals with directly (Q9). Office-scoped in effect: the mapping is readable only by this office, takes precedence over the shared mapping for this office's own submissions, and never alters the shared one. Unlike insurer.form.map it may point at a line this office added itself. | OFFICE_ADMINISTRATOR, PLACEMENT_TECHNICAL_OFFICER, SYSTEM_SECURITY_ADMINISTRATOR |
 | `insurer.read` | Read this office's own insurer relationships — contacts, credit terms, financial strength and the lines they offer | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, OFFICE_ADMINISTRATOR, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `insurer.update` | Maintain this office's own record of an insurer and its relationship terms | OFFICE_ADMINISTRATOR |
+| `office-application.fill` | Start an insurance application, fill it, finish it, print it, attach its papers and its signed copy, and cancel it with a reason. | PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
+| `office-application.read` | Open the list of insurance applications and read one: its form, its state, who filled what and with whom it was shared. The fields of the top grade stay covered. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
+| `office-form.manage` | Upload, review, switch on and switch off the office's own forms, say where each is used, and set the confidentiality grade of each of their fields. It does not permit reading what was filled in them. | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER |
 | `opportunity.create` | Create an Opportunity from a finalized Insurance Program | PLACEMENT_TECHNICAL_OFFICER |
 | `opportunity.read` | List/read Opportunities | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `opportunity.set-target-threshold` | Set/clear the Opportunity's configurable premium threshold that triggers senior-officer approval of the recommendation (Process 16) | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT |
@@ -331,7 +350,7 @@
 | `profitability-analysis.view` | View profitability analysis (commission income vs. cost-to-serve) | EXECUTIVE_MANAGEMENT, FINANCE_COLLECTIONS_OFFICER |
 | `sales-target.manage` | Set and revise sales targets per employee/team | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT |
 
-## pdpl — حماية البيانات الشخصية  (26)
+## pdpl — حماية البيانات الشخصية  (30)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -350,9 +369,13 @@
 | `dsr.handle` | Work a DSR as its assigned DPO handler | DATA_PROTECTION_OFFICER |
 | `dsr.log` | Log a Data Subject Request the same business day it is received | CLAIMS_OFFICER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER, FINANCE_COLLECTIONS_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `legal-hold.manage` | Place/review a Legal Hold | DATA_PROTECTION_OFFICER |
+| `office-standard.manage` | Publish a standard or a procedure of the office in its own name, with its own date and the people who approved it, and see who acknowledged reading it. | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
+| `office-standard.read` | Read and print the office's standards and procedures, and acknowledge having read one. | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER, FINANCE_COLLECTIONS_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `privacy-notice.notify` | See which customers have not yet been told of a changed privacy notice, and send it to them from the office's own mailbox. It does not permit writing or publishing a notice | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 | `privacy-notice.publish` | Publish a version-controlled bilingual privacy notice | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 | `privacy-notice.read` | Read the privacy notice applicable to a touchpoint (read-only; publishing is a separate permission) | CLAIMS_OFFICER, COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
+| `privacy-report.issue` | Issue the office's privacy status report, which is due twice a year, from the indicators of its procedures, and read the earlier ones. | DATA_PROTECTION_OFFICER |
+| `privacy-round.record` | Record the periodic rounds of the office's privacy standards — the monthly cabinet inspection and the yearly reviews — and check the samples the system picks. | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 | `retention-schedule.confirm` | Confirm a retention period as Legal Counsel, stamping the date AND the actor. The CHECKER half: refused for whoever set the period, unless the office has declared merged duties — in which case the declaration is recorded against the row | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
 | `retention-schedule.read` | Read the office's retention schedule — each record category, its period and its legal basis (read-only) | BRANCH_DEPARTMENT_MANAGER |
 | `retention-schedule.update` | Set a record category's retention period and its legal basis. The MAKER half of a maker/checker pair: whoever sets a period cannot also confirm it as Legal Counsel unless the office has declared merged duties, in which case the act is recorded | COMPLIANCE_OFFICER, DATA_PROTECTION_OFFICER |
@@ -414,8 +437,8 @@
 
 ## Measured, so the numbers are checkable
 
-- **332** codes, **14** modules.
-- **18** held by no seeded role; **132** held by exactly one.
+- **355** codes, **14** modules.
+- **18** held by no seeded role; **145** held by exactly one.
 - **0** have no stored English description.
 
 Regenerate after any permission change. The sibling file `docs/permission-catalogue-for-descriptions.txt` is the one to TYPE INTO — it carries an `ar:` line per code and is regenerated without destroying what is already written there.

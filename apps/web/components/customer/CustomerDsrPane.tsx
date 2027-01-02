@@ -30,6 +30,7 @@ import Link from 'next/link';
 
 import { useLanguage } from '../../lib/i18n/language-context';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate } from '../../lib/i18n/format';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { listDsrs, type DataSubjectRequest } from '../../lib/pdpl/dsr-api';
@@ -89,6 +90,7 @@ export function CustomerDsrPane({ customerId }: { customerId: string }) {
           <Table data-testid="customer-dsr-table">
             <thead>
               <tr>
+                <Th>{t('c1pDsrNumber')}</Th>
                 <Th>{t('dsrTypeLabel')}</Th>
                 <Th>{t('dsrColStatus')}</Th>
                 <Th>{t('dsrColSlaDue')}</Th>
@@ -97,6 +99,11 @@ export function CustomerDsrPane({ customerId }: { customerId: string }) {
             <tbody>
               {requests.map((request) => (
                 <tr key={request.id}>
+                  <Td>
+                    {request.recordNumber === null
+                      ? t('commonEmptyField')
+                      : ltrIsolate(request.recordNumber)}
+                  </Td>
                   <Td>{t(ENUM_LABEL.DsrType[request.type])}</Td>
                   <Td>{t(ENUM_LABEL.DsrStatus[request.status])}</Td>
                   {/* The same composed cell `/dsr` renders, overdue marker and all. */}

@@ -190,12 +190,16 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
        * quotes because that is where they follow in the work. Any of the four codes opens it:
        * each tab is asked for only by its own holders, and `GET` on both routes admits the
        * manage code beside the read code, so the link never leads a holder to a refusal.
+       *
+       * CLOSING STAGE 1 — and before them the application forms the office fills with its customers.
        */
       {
         href: '/insurance-applications',
         icon: 'application-sent',
         labelKey: 'navInsuranceApplications',
         permissions: [
+          'office-application.read',
+          'office-application.fill',
           'insurance-application.read',
           'insurance-application.manage',
           'cover-note.read',
@@ -888,10 +892,22 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         permissions: ['ropa.manage'],
       },
       {
+        href: '/data-inventory',
+        icon: 'drawers',
+        labelKey: 'c1vSetHeading',
+        permissions: ['ropa.manage', 'information-asset.manage'],
+      },
+      {
         href: '/dpo-workspace',
         icon: 'desk',
         labelKey: 'navDpoWorkspace',
         permissions: ['dpo-workspace.view'],
+      },
+      {
+        href: '/privacy-rounds',
+        icon: 'round-check',
+        labelKey: 'c1rNavRounds',
+        permissions: ['privacy-round.record'],
       },
     ],
   },
@@ -1234,6 +1250,30 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
     ],
   },
   {
+    labelKey: 'c1tNavGroupTools',
+    icon: 'tools',
+    items: [
+      {
+        href: '/field-grades',
+        icon: 'grade-grid',
+        labelKey: 'c1tGradesTitle',
+        permissions: ['field-grade.read'],
+      },
+      {
+        href: '/office-standards',
+        icon: 'rule-book',
+        labelKey: 'c1tStandardsTitle',
+        permissions: ['office-standard.read', 'office-standard.manage'],
+      },
+      {
+        href: '/privacy-report',
+        icon: 'shield-trend',
+        labelKey: 'c1tReportTitle',
+        permissions: ['privacy-report.issue'],
+      },
+    ],
+  },
+  {
     labelKey: 'navGroupAdmin',
     icon: 'settings',
     items: [
@@ -1250,6 +1290,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         permissions: [
           'access-recertification.review',
           'access-recertification.cycle.start',
+          'privacy-round.record',
         ],
       },
       {
@@ -1385,6 +1426,17 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         labelKey: 'navEmailIntegration',
         permissions: ['email.integration.read'],
       },
+      {
+        href: '/access-requests',
+        icon: 'person-key',
+        labelKey: 'c1rNavAccess',
+        permissions: [
+          'access.request',
+          'access.temporary.grant',
+          'user.manage',
+        ],
+        organizationTypes: ['BROKERAGE_OFFICE'],
+      },
       // `role.read`, not a write code: a caller who may look at the office's
       // roles but not change them gets the screen read-only rather than no link
       // at all. That is the whole reason the prep step split those two names.
@@ -1452,6 +1504,12 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
         icon: 'name-plate',
         labelKey: 'navJobTitles',
         permissions: ['job-title.manage'],
+      },
+      {
+        href: '/settings/forms',
+        icon: 'form-sheet',
+        labelKey: 'c1fNav',
+        permissions: ['office-form.manage'],
       },
       {
         // Module 18 item 2 — how long before its end the office starts on a renewal.
@@ -1541,6 +1599,7 @@ export const DEFAULT_NAV_ORDER: RoleNavOrder = {
     'navGroupCompliance',
     'navGroupOperations',
     'navGroupPrivacy',
+    'c1tNavGroupTools',
     'navGroupAdmin',
   ],
 };
@@ -1562,6 +1621,7 @@ export const NAV_ORDER_BY_ROLE: Readonly<Record<string, RoleNavOrder>> = {
       'navGroupCompliance',
       'navGroupOperations',
       'navGroupPrivacy',
+      'c1tNavGroupTools',
       'navGroupAdmin',
     ],
     hoist: ['/dashboards/executive'],

@@ -788,7 +788,9 @@ describe('OWNER DECISION 242/7 — a copy of his data is done once it was handed
       requestText: 'نصّ طلب صاحب البيانات كما ورد',
       intakeChannel: 'IN_PERSON',
     });
-    await ok('post', `/dsr/${id}/verify-identity`, privacy);
+    await ok('post', `/dsr/${id}/verify-identity`, privacy, {
+      verificationMeans: 'البطاقة الشخصية',
+    });
     await ok('post', `/dsr/${id}/start`, privacy);
     return id;
   }

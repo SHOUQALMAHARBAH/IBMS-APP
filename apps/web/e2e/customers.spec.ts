@@ -1182,6 +1182,13 @@ test("captures onboarding/KYC consent from the customer profile screen (Part D Â
           grantedAt: "2026-08-26T00:00:00.000Z",
           withdrawnAt: null,
           isActive: true,
+          isForTheContract: true,
+          withdrawalRequestedAt: null,
+          withdrawalReason: null,
+          withdrawnByName: null,
+          withdrawalToldOn: null,
+          withdrawalToldChannel: null,
+          withdrawalToldByName: null,
           createdAt: "2026-08-26T00:00:00.000Z",
         },
       });

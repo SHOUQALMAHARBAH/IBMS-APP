@@ -259,6 +259,14 @@ const PATHS = {
       <path d="M6 15l-2 4h16l-2-4" />
     </>
   ),
+  /** The office's own forms — a sheet of boxes to fill. */
+  'form-sheet': (
+    <>
+      <path d="M5 3h14v18H5z" />
+      <path d="M8 7h3M8 12h3M8 17h3" />
+      <path d="M13.5 5.5H17v3h-3.5zM13.5 10.5H17v3h-3.5zM13.5 15.5H17v3h-3.5z" />
+    </>
+  ),
   /** Training — a graduate's cap. */
   mortarboard: (
     <>
@@ -671,6 +679,13 @@ const PATHS = {
       <path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
     </>
   ),
+  drawers: (
+    <>
+      <rect x="5" y="3" width="14" height="18" rx="1.5" />
+      <path d="M5 9h14M5 15h14" />
+      <path d="M10.5 6h3M10.5 12h3M10.5 18h3" />
+    </>
+  ),
   desk: (
     <>
       <path d="M3 11h18" />
@@ -1045,6 +1060,23 @@ const PATHS = {
       <path d="M16 16v-3h3" />
     </>
   ),
+  /** The office's own rounds: a folder gone over, and round again. */
+  'round-check': (
+    <>
+      <path d="M12 4a8 8 0 1 1-7.4 5" />
+      <path d="M4 4v5h5" />
+      <path d="m9 12.5 2.2 2.2 4.3-4.4" />
+    </>
+  ),
+  /** A key asked for a person. */
+  'person-key': (
+    <>
+      <circle cx="8" cy="8" r="3.5" />
+      <path d="M2.5 20c0-3.3 2.5-5.5 5.5-5.5" />
+      <circle cx="14" cy="17" r="2.5" />
+      <path d="M16.5 17H22M19.5 17v3" />
+    </>
+  ),
   /** Module 15 — who was screened and who was not: a list of people with one row unticked. */
   'people-check': (
     <>
@@ -1087,6 +1119,41 @@ const PATHS = {
       <circle cx="19" cy="18" r="2" />
       <path d="M6.6 7.4 10.4 10.6" />
       <path d="M13.6 13.4 17.4 16.6" />
+    </>
+  ),
+  /** The four grades in columns and a mark under one of them. */
+  'grade-grid': (
+    <>
+      <path d="M3 5h18v14H3z" />
+      <path d="M3 10h18" />
+      <path d="M9 5v14" />
+      <path d="M15 5v14" />
+      <path d="m10.5 14.5 1.2 1.2 2-2.4" />
+    </>
+  ),
+  /** The office's standards: a bound paper with its rules numbered. */
+  'rule-book': (
+    <>
+      <path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2z" />
+      <path d="M5 19a2 2 0 0 1 2-2h12" />
+      <path d="M9 7.5v.01" />
+      <path d="M12 7.5h4" />
+      <path d="M9 12v.01" />
+      <path d="M12 12h4" />
+    </>
+  ),
+  /** How the office stands on people's data: a shield over a rising line. */
+  'shield-trend': (
+    <>
+      <path d="M12 2.5 19 5v6c0 5-3 8.5-7 10.5C8 19.5 5 16 5 11V5z" />
+      <path d="m8.5 13 2.5-2.5 2 2 3-3.5" />
+    </>
+  ),
+  tools: (
+    <>
+      <path d="M14.5 6.5a4 4 0 0 1 5-4l-2.5 2.5 2 2 2.5-2.5a4 4 0 0 1-5.5 5L7.5 18a2 2 0 0 1-3-3z" />
+      <path d="M4 4l5 5" />
+      <path d="m14.5 14.5 5 5" />
     </>
   ),
   tree: (

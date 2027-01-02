@@ -353,6 +353,33 @@ export class SlaTimerService {
     };
   }
 
+  /**
+   * A duration of the office as it stands NOW, ready to be counted from any day; null when the office has
+   * no row in force. For a thing done again and again: the next day follows the row of today, whatever the
+   * row was when the thing was last done.
+   */
+  async officeDuration(
+    workflowName: string,
+    now: Date = new Date(),
+  ): Promise<((from: Date) => Date) | null> {
+    const policy = await this.policies.findActiveFor(workflowName, null, now);
+    if (!policy) return null;
+    const calendar = businessDayOptionsFor(await this.calendars.forOffice(now));
+    return (from) =>
+      computePolicyDueAt(
+        {
+          ...policy,
+          calendarType:
+            policy.calendarType === 'CONTINUOUS_24_7'
+              ? 'CONTINUOUS_24_7'
+              : 'CUSTOM',
+          customWeekendDays: [...(calendar.weekendDays ?? [])],
+        },
+        from,
+        calendar.holidays ?? new Set<string>(),
+      );
+  }
+
   /** Creates one `SlaTimer` row per escalation stage defined for
    * `workflowName` in `SLA_REGISTRY`, each due at `dueAt` offset by that
    * stage's (signed) `offset`. Returns the created rows in stage order. */

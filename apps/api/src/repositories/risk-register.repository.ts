@@ -67,6 +67,51 @@ export class RiskRegisterRepository {
     });
   }
 
+  /** Accepted until a day, or taken back (`null`). Only while it is open. */
+  async recordAcceptance(
+    id: string,
+    accepted: {
+      until: Date;
+      reason: string;
+      byUserId: string;
+      plan: string;
+    } | null,
+  ): Promise<boolean> {
+    const { count } = await this.prisma.client.riskRegisterItem.updateMany({
+      where: {
+        id,
+        status: 'open',
+        ...(accepted === null ? { acceptedUntil: { not: null } } : {}),
+      },
+      data: {
+        acceptedUntil: accepted?.until ?? null,
+        acceptedReason: accepted?.reason ?? null,
+        acceptedByUserId: accepted?.byUserId ?? null,
+        ...(accepted ? { mitigationAction: accepted.plan } : {}),
+      },
+    });
+    return count === 1;
+  }
+
+  /** The names of whoever accepted these risks. */
+  async withNames<T extends { acceptedByUserId: string | null }>(
+    rows: readonly T[],
+  ): Promise<(T & { acceptedByName: string | null })[]> {
+    const ids = [...new Set(rows.flatMap((r) => r.acceptedByUserId ?? []))];
+    const people =
+      ids.length === 0
+        ? []
+        : await this.prisma.client.user.findMany({
+            where: { id: { in: ids } },
+            select: { id: true, fullName: true },
+          });
+    const names = new Map(people.map((u) => [u.id, u.fullName]));
+    return rows.map((r) => ({
+      ...r,
+      acceptedByName: names.get(r.acceptedByUserId ?? '') ?? null,
+    }));
+  }
+
   /** `open -> closed`, status-conditional so a concurrent double-close is a
    * harmless 0-row match, not an error (the `RetentionCase.close` shape). */
   close(id: string, closedAt: Date): Promise<Prisma.BatchPayload> {

@@ -692,6 +692,16 @@ describe('every write route of his life is driven to a success somewhere', () =>
 
 /** Not driven to a success here, and the scan below cannot read it: where it is driven, or why it is not. */
 const NEVER_DRIVEN: Record<string, string> = {
+  // CLOSING STAGE 1 — through a helper of the spec, whose verb this scan does not see.
+  'POST /consent-records/:id/withdrawal-told': 'closing-1-consents.e2e-spec.ts',
+  'POST /consent-records/not-for-contract/withdrawal':
+    'closing-1-consents.e2e-spec.ts',
+  'POST /incidents/:id/told-inside': 'closing-1-incidents.e2e-spec.ts',
+  'PATCH /data-sharing-approvals/:id': 'closing-1-sharing.e2e-spec.ts',
+  'POST /data-sharing-approvals/:id/ask': 'closing-1-sharing.e2e-spec.ts',
+  'PATCH /retention-schedule/:id/owner': 'closing-1-retention.e2e-spec.ts',
+  'POST /rfq-insurers/:id/package': 'closing-1-forms.e2e-spec.ts',
+  'POST /risk-register/:id/accept/withdraw': 'closing-1-consents.e2e-spec.ts',
   // MODULE 8 — through `MoneyOffice.done`, whose verb this scan does not see. Each spec is watched.
   'POST /cheques': 'module-8-cheques.e2e-spec.ts',
   'POST /claim-money/:claimId/direct':
@@ -835,6 +845,14 @@ describe('the texts are kept with him, and go with him', () => {
     await rawPrisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT set_config('app.current_org_id', ${A}, true)`;
       await tx.$queryRaw`SELECT "erasure_private"."overwrite_customer"(${A}, ${customerId})`;
+      // A lead's own records, his consents among them, go with the lead, who is erased by himself.
+      const leads = await tx.lead.findMany({
+        where: { organizationId: A, identityErasedAt: null },
+        select: { id: true },
+      });
+      expect(leads).not.toEqual([]);
+      for (const { id } of leads)
+        await tx.$queryRaw`SELECT "erasure_private"."overwrite_lead"(${A}, ${id})`;
     });
     expect(
       (await kept()).filter((k) => !OF_THE_OFFICE.has(k.split('.')[0])),
@@ -860,6 +878,4 @@ const OF_THE_OFFICE: ReadonlySet<string> = new Set([
   'RiskRegisterItem',
   'RopaEntry',
   'WatchlistDatasetVersion',
-  // A lead who never became a customer: nothing erases him yet (a question to the owner).
-  'Lead',
 ]);

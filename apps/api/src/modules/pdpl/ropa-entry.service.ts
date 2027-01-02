@@ -1,13 +1,16 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import type { RecordAuditEntryInput } from '../audit/audit.service';
-import { RopaEntryRepository } from '../../repositories/ropa-entry.repository';
+import {
+  RopaEntryRepository,
+  type RopaEntryWithOwner,
+} from '../../repositories/ropa-entry.repository';
+import { UserRepository } from '../../repositories/user.repository';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import {
   deriveRopaEntryView,
   ropaEntryAuditSnapshot,
-  ropaExportAuditSnapshot,
   type RopaEntryView,
-  type RopaExportSummary,
 } from './ropa-entry.config';
 import type { CreateRopaEntryDto } from './dto/create-ropa-entry.dto';
 import type { UpdateRopaEntryDto } from './dto/update-ropa-entry.dto';
@@ -22,6 +25,7 @@ export class RopaEntryService {
 
   constructor(
     private readonly repo: RopaEntryRepository,
+    private readonly users: UserRepository,
     private readonly audit: AuditService,
   ) {}
 
@@ -29,32 +33,27 @@ export class RopaEntryService {
     dto: CreateRopaEntryDto,
     actorUserId: string,
   ): Promise<RopaEntryView> {
-    const row = await this.repo.create({
-      processingActivity: dto.processingActivity,
-      categoriesOfData: dto.categoriesOfData,
-      purpose: dto.purpose,
-      recipients: dto.recipients,
-      retentionPeriodMonths: dto.retentionPeriodMonths ?? null,
-    });
-
-    await this.safeAudit({
-      userId: actorUserId,
-      action: 'CREATE',
-      entityType: 'RopaEntry',
-      entityId: row.id,
-      afterValue: ropaEntryAuditSnapshot(row),
-    });
-
-    return deriveRopaEntryView(row);
-  }
-
-  async get(id: string): Promise<RopaEntryView> {
-    return deriveRopaEntryView(await this.load(id));
+    await this.refuseUnknownDepartment(dto.ownerDepartmentId);
+    return this.written(
+      await this.repo.create({ ...dto }),
+      'CREATE',
+      actorUserId,
+    );
   }
 
   async list(): Promise<RopaEntryView[]> {
     const rows = await this.repo.findMany(DEFAULT_LIST_TAKE);
-    return rows.map((r) => deriveRopaEntryView(r));
+    const names = await this.users.displayNamesForUserIds(
+      rows.map((r) => r.lastReviewedByUserId),
+    );
+    const today = todayInJordan();
+    return rows.map((row, at) =>
+      deriveRopaEntryView(row, {
+        serial: at + 1,
+        reviewedByName: nameIn(names, row.lastReviewedByUserId),
+        today,
+      }),
+    );
   }
 
   async update(
@@ -63,45 +62,50 @@ export class RopaEntryService {
     actorUserId: string,
   ): Promise<RopaEntryView> {
     await this.load(id);
-    const row = await this.repo.update(id, {
-      processingActivity: dto.processingActivity,
-      categoriesOfData: dto.categoriesOfData,
-      purpose: dto.purpose,
-      recipients: dto.recipients,
-      retentionPeriodMonths: dto.retentionPeriodMonths,
-    });
+    await this.refuseUnknownDepartment(dto.ownerDepartmentId);
+    return this.written(
+      await this.repo.update(id, { ...dto }),
+      'UPDATE',
+      actorUserId,
+    );
+  }
 
+  async review(id: string, actorUserId: string): Promise<RopaEntryView> {
+    await this.load(id);
+    return this.written(
+      await this.repo.update(id, {
+        lastReviewedOn: todayInJordan(),
+        lastReviewedByUserId: actorUserId,
+      }),
+      'UPDATE',
+      actorUserId,
+    );
+  }
+
+  private async written(
+    row: RopaEntryWithOwner,
+    action: 'CREATE' | 'UPDATE',
+    actorUserId: string,
+  ): Promise<RopaEntryView> {
     await this.safeAudit({
       userId: actorUserId,
-      action: 'UPDATE',
+      action,
       entityType: 'RopaEntry',
       entityId: row.id,
       afterValue: ropaEntryAuditSnapshot(row),
     });
-
-    return deriveRopaEntryView(row);
+    return this.view(row);
   }
 
-  /** The #65 Strategic Planning Inputs precedent — an `EXPORT` audit row
-   * with a synthetic entityId, since there is no single row being
-   * exported. */
-  async export(actorUserId: string): Promise<RopaExportSummary> {
-    const rows = await this.repo.findMany(DEFAULT_LIST_TAKE);
-    const summary: RopaExportSummary = {
-      generatedAt: new Date().toISOString(),
-      entryCount: rows.length,
-      entries: rows.map((r) => deriveRopaEntryView(r)),
-    };
-
-    await this.safeAudit({
-      userId: actorUserId,
-      action: 'EXPORT',
-      entityType: 'RopaEntry',
-      entityId: 'ropa-register',
-      afterValue: ropaExportAuditSnapshot(summary),
+  private async view(row: RopaEntryWithOwner): Promise<RopaEntryView> {
+    const names = await this.users.displayNamesForUserIds([
+      row.lastReviewedByUserId,
+    ]);
+    return deriveRopaEntryView(row, {
+      serial: await this.repo.placeOf(row),
+      reviewedByName: nameIn(names, row.lastReviewedByUserId),
+      today: todayInJordan(),
     });
-
-    return summary;
   }
 
   private async load(id: string) {
@@ -110,6 +114,11 @@ export class RopaEntryService {
       throw new NotFoundException(`RoPA entry ${id} not found.`);
     }
     return row;
+  }
+
+  private async refuseUnknownDepartment(id?: string): Promise<void> {
+    if (id && !(await this.repo.departmentExists(id)))
+      throw new NotFoundException('Department not found');
   }
 
   private async safeAudit(input: RecordAuditEntryInput): Promise<void> {
@@ -122,3 +131,6 @@ export class RopaEntryService {
     }
   }
 }
+
+const nameIn = (names: Map<string, string>, id: string | null) =>
+  id ? (names.get(id) ?? null) : null;

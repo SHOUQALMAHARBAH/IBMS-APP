@@ -58,8 +58,18 @@ describe('module 11 item 4 — a blocked file leaves every list, or says why it 
     const start = sql.indexOf('FUNCTION public.blocked_customers_behind');
     const body = sql.slice(start, sql.indexOf('$function$;', start));
     expect(start).toBeGreaterThan(0);
+    const forms = readFileSync(
+      join(
+        __dirname,
+        '../../../../packages/db/prisma/migrations/20270224110000_closing_1_forms_and_standards/migration.sql',
+      ),
+      'utf8',
+    );
+    expect(forms).toContain(`'"blocked_customers_behind"(text[])'`);
     const reads = (model: string) =>
-      new RegExp(`FROM "${model}"[^\\n]*"id" = ANY \\(p_ids\\)`).test(body);
+      new RegExp(`FROM "${model}"[^\\n]*"id" = ANY \\(p_ids\\)`).test(
+        body + forms,
+      );
     expect(Object.keys(PATH_TO_CUSTOMER).filter((m) => !reads(m))).toEqual([]);
     expect(reads('CustomerReturn')).toBe(false);
   });

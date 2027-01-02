@@ -240,6 +240,7 @@ export const DETAIL_PAGES = {
     iprogdSumInsuredAtQuotation: 'تُحدَّد عند عرض السعر',
     naReviewMarkReviewedButton: 'تسجيل المراجعة',
     naReviewReturnForChangesButton: 'إعادة للتعديل',
+    naFromApplication: 'كتبنا ما أجاب عنه العميل في طلب التأمين رقم {الرقم}. راجعه ثم احفظ.',
     naFormSaveDraftButton: 'حفظ المسودة وعرض التغطية الموصى بها',
     naFormSaveQuestionnaireButton: 'حفظ الاستبيان',
     naNewProfileSelectPlaceholder: 'اختر…',
@@ -337,7 +338,6 @@ export const DETAIL_PAGES = {
     vendUnassigned: 'غير محدّدة',
     vendRiskTierLabel: 'فئة المخاطر:',
     vendTypeLabel: 'النوع:',
-    vendDpaApproveAct: 'تسجيل اعتماد مسؤول حماية البيانات',
     vendRefusalAct: 'عرض هذا المورّد',
 
     // ---- Needs assessment (new + detail) -----------------------------------------------
@@ -888,6 +888,7 @@ export const DETAIL_PAGES = {
     iprogdSumInsuredAtQuotation: 'set at quotation',
     naReviewMarkReviewedButton: 'Mark reviewed',
     naReviewReturnForChangesButton: 'Return for changes',
+    naFromApplication: 'Filled in with what the customer answered in application {الرقم}. Check it, then save.',
     naFormSaveDraftButton: 'Save draft & see recommended cover',
     naFormSaveQuestionnaireButton: 'Save questionnaire',
     naNewProfileSelectPlaceholder: '— select —',
@@ -968,7 +969,6 @@ export const DETAIL_PAGES = {
     vendUnassigned: 'unassigned',
     vendRiskTierLabel: 'Risk tier:',
     vendTypeLabel: 'Type:',
-    vendDpaApproveAct: 'record the data protection officer approval',
     vendRefusalAct: 'view this vendor',
 
     nanRiskProfileLabel: 'Risk profile',

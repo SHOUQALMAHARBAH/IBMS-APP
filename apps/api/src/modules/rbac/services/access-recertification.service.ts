@@ -8,6 +8,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import type {
   AccessRecertificationCycle,
@@ -24,6 +25,7 @@ import { UserRepository } from '../../../repositories/user.repository';
 import { AuditService } from '../../audit/audit.service';
 import { SlaTimerService } from '../../sla/sla-timer.service';
 import { refusal } from '../../../common/domain-refusal-codes';
+import { PermissionsService } from './permissions.service';
 
 export type RecertificationDecision = 'confirmed' | 'revoked' | 'changed';
 
@@ -37,6 +39,12 @@ export interface RecertificationItemView {
   subjectFullName: string;
   subjectEmail: string;
   subjectRoles: string[];
+  /** The same roles as the office calls them. */
+  subjectRoleNames: { name: string; nameAr: string; nameEn: string }[];
+  /** Permission codes he holds for a time, beside what his roles give him. */
+  subjectTemporaryCodes: string[];
+  /** Access nobody uses shows here: the last time he signed in, or never. */
+  subjectLastLoginAt: Date | null;
   /**
    * Whether this subject can administer users — Part 5.1's "the administrator is
    * NOT exempt from recertification of its own access", which the review screen
@@ -88,6 +96,18 @@ export interface RecertificationCycleView {
   startedAt: Date;
   dueAt: Date;
   closedAt: Date | null;
+  closedBy: string | null;
+  /** The words of whoever closed it, when he wrote any. */
+  summary: string | null;
+  reviewed: number;
+  /** Everything was taken from these. */
+  takenFrom: string[];
+  /** Part of what these held was taken. */
+  changedFor: string[];
+  /** Who has decided on somebody; a reviewer who has not yet is not named. */
+  reviewers: string[];
+  /** Whose access nobody has decided on yet. */
+  waiting: string[];
 }
 
 /** Part 10.1 — periodic (quarterly) access-recertification cycle. One item
@@ -124,6 +144,9 @@ export interface RecertificationCycleView {
  * Since Phase 2 "administrator" means "holds `user.manage`", so an office's own
  * administrator role is covered too.
  */
+/** A refusal names the first few; the screen lists them all. */
+const NAMES_IN_A_REFUSAL = 5;
+
 @Injectable()
 export class AccessRecertificationService {
   private readonly logger = new Logger(AccessRecertificationService.name);
@@ -135,6 +158,7 @@ export class AccessRecertificationService {
     private readonly audit: AuditService,
     private readonly slaTimer: SlaTimerService,
     private readonly dutySegregation: DutySegregationService,
+    private readonly permissions: PermissionsService,
   ) {}
 
   async startCycle(
@@ -313,13 +337,90 @@ export class AccessRecertificationService {
    */
   async listCycles(): Promise<RecertificationCycleView[]> {
     const cycles = await this.repo.findCycles();
-    return cycles.map((cycle) => ({
-      id: cycle.id,
-      cycleLabel: cycle.cycleLabel,
-      startedAt: cycle.startedAt,
-      dueAt: cycle.dueAt,
-      closedAt: cycle.closedAt,
-    }));
+    const items = await this.repo.findOutcomes(cycles.map((c) => c.id));
+    const names = await this.users.displayNamesForUserIds([
+      ...cycles.map((c) => c.approvedByUserId),
+      ...items.flatMap((i) => [i.subjectUserId, i.reviewerUserId]),
+    ]);
+    return cycles.map((cycle) => {
+      const own = items.filter((i) => i.cycleId === cycle.id);
+      const subjects = (decision: RecertificationDecision | null) =>
+        own
+          .filter((i) => i.decision === decision)
+          .flatMap((i) => names.get(i.subjectUserId) ?? []);
+      return {
+        id: cycle.id,
+        cycleLabel: cycle.cycleLabel,
+        startedAt: cycle.startedAt,
+        dueAt: cycle.dueAt,
+        closedAt: cycle.closedAt,
+        closedBy: names.get(cycle.approvedByUserId ?? '') ?? null,
+        summary: cycle.summary,
+        reviewed: own.filter((i) => i.decision !== null).length,
+        takenFrom: subjects('revoked'),
+        changedFor: subjects('changed'),
+        reviewers: [
+          ...new Set(
+            own
+              .filter((i) => i.decision !== null)
+              .flatMap((i) => names.get(i.reviewerUserId) ?? []),
+          ),
+        ],
+        waiting: subjects(null),
+      };
+    });
+  }
+
+  /** PRIV-SOP-03 step 10 — the results are read and the review is closed, once nothing in it waits. */
+  async closeCycle(
+    id: string,
+    summary: string | undefined,
+    closedByUserId: string,
+  ): Promise<{ closed: true }> {
+    const cycle = (await this.listCycles()).find((c) => c.id === id);
+    if (!cycle) throw new NotFoundException('This review was not found.');
+    const closed = await this.repo.closeCycle(id, {
+      approvedByUserId: closedByUserId,
+      summary: summary ?? null,
+    });
+    if (!closed) {
+      if (cycle.closedAt === null && cycle.waiting.length > 0) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'ACCESS_REVIEW_HAS_OPEN_ITEMS',
+            `${cycle.waiting.length} decision(s) are still missing in this review.`,
+            {
+              count: cycle.waiting.length,
+              names: cycle.waiting.slice(0, NAMES_IN_A_REFUSAL).join('، '),
+            },
+          ),
+        );
+      }
+      throw new ConflictException(
+        refusal(
+          'ACCESS_REVIEW_ALREADY_CLOSED',
+          'This review has already been closed.',
+        ),
+      );
+    }
+    await this.audit.record({
+      userId: closedByUserId,
+      action: 'APPROVE',
+      entityType: 'AccessRecertificationCycle',
+      entityId: id,
+      afterValue: {
+        itemCount: cycle.reviewed,
+        revoked: cycle.takenFrom.length,
+        changed: cycle.changedFor.length,
+      },
+    });
+    await this.slaTimer.resolve({
+      entityType: 'AccessRecertificationCycle',
+      entityId: id,
+      workflowName: 'quarterly_access_review',
+      actorUserId: closedByUserId,
+    });
+    return { closed: true };
   }
 
   /**
@@ -337,7 +438,7 @@ export class AccessRecertificationService {
 
     const subjectIds = [...new Set(items.map((i) => i.subjectUserId))];
     const reviewerIds = [...new Set(items.map((i) => i.reviewerUserId))];
-    const [subjects, rolesBySubject, administrators, displayNames] =
+    const [subjects, rolesBySubject, temporary, administrators, displayNames] =
       await Promise.all([
         /*
          * The subject summaries, which supply the EMAIL. The reviewer summaries used to be fetched
@@ -355,6 +456,7 @@ export class AccessRecertificationService {
         // One query for every subject's roles, not one per item — see
         // UserRepository.getRoleNamesByIds.
         this.users.getRoleNamesByIds(subjectIds),
+        this.repo.findTemporaryCodesOf(subjectIds),
         // One query for the whole page, same reason. Resolved through the same
         // capability the last-administrator guard uses.
         this.roles.findActiveUserIdsWithPermission('user.manage'),
@@ -373,6 +475,7 @@ export class AccessRecertificationService {
 
     return items.map((item) => {
       const subject = subjectById.get(item.subjectUserId);
+      const roles = rolesBySubject.get(item.subjectUserId) ?? [];
       return {
         id: item.id,
         cycleId: item.cycleId,
@@ -381,7 +484,12 @@ export class AccessRecertificationService {
         subjectFullName:
           displayNames.get(item.subjectUserId) ?? '(deleted user)',
         subjectEmail: subject?.email ?? '',
-        subjectRoles: rolesBySubject.get(item.subjectUserId) ?? [],
+        subjectRoles: roles.map((role) => role.name),
+        subjectRoleNames: roles,
+        subjectTemporaryCodes: temporary
+          .filter((t) => t.userId === item.subjectUserId)
+          .map((t) => t.permission.code),
+        subjectLastLoginAt: subject?.lastLoginAt ?? null,
         subjectIsUserAdministrator: administratorIds.has(item.subjectUserId),
         reviewerUserId: item.reviewerUserId,
         reviewerFullName:
@@ -455,6 +563,11 @@ export class AccessRecertificationService {
     }
     if (decision === 'revoked') {
       await this.repo.revokeAllActiveRoleAssignmentsForUser(item.subjectUserId);
+      await this.repo.endTemporaryPermissionsOf(
+        item.subjectUserId,
+        reviewerUserId,
+      );
+      this.permissions.invalidateCache();
     }
 
     await this.audit.record({

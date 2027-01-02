@@ -1,12 +1,22 @@
 import { WorkingCalendarService } from '../../calendar/working-calendar.service';
 import { addBusinessDaysOn } from '../../calendar/working-calendar.config';
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { AccessRecertificationService } from '../services/access-recertification.service';
 import { RequirePermissions } from '../decorators/require-permissions.decorator';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../../auth/auth.types';
 import { StartRecertificationCycleDto } from '../dto/start-recertification-cycle.dto';
+import { CloseRecertificationCycleDto } from '../dto/close-recertification-cycle.dto';
 import { RecertificationDecisionDto } from '../dto/recertification-decision.dto';
 
 const CYCLE_SLA_BUSINESS_DAYS = 15; // Part A.8 — "quarterly access review (15 business days)"
@@ -139,6 +149,7 @@ export class AccessRecertificationController {
   @RequirePermissions(
     'access-recertification.cycle.start',
     'access-recertification.review',
+    'privacy-round.record',
   )
   @Get('cycles')
   @ApiOkResponse({
@@ -147,6 +158,18 @@ export class AccessRecertificationController {
   })
   listCycles() {
     return this.recertification.listCycles();
+  }
+
+  /** Closed by the data-protection or the compliance side, who record the office's other rounds. */
+  @RequirePermissions('privacy-round.record')
+  @Post('cycles/:id/close')
+  @HttpCode(200)
+  closeCycle(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CloseRecertificationCycleDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.recertification.closeCycle(id, dto.summary, user.id);
   }
 
   @RequirePermissions('access-recertification.cycle.start')

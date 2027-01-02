@@ -29,17 +29,19 @@ interface MfaEnrollBody {
   credentialId: string;
   otpAuthUri: string;
 }
+const ROPA_COLUMNS = {
+  subjectCategories: ['العملاء'],
+  legalBasis: 'LEGAL_OBLIGATION',
+  crossBorderTransfer: false,
+  securityControls: 'تشفير ووصول حسب الأدوار',
+};
+
 interface RopaEntryBody {
   id: string;
   processingActivity: string;
   categoriesOfData: string[];
   recipients: string[];
   retentionPeriodMonths: number | null;
-}
-interface RopaExportBody {
-  generatedAt: string;
-  entryCount: number;
-  entries: RopaEntryBody[];
 }
 
 let sharedApp: INestApplication<App> | undefined;
@@ -69,7 +71,7 @@ async function makeUser(
     .set(bearer(accessToken))
     .expect(201);
   const enrollBody = enroll.body as MfaEnrollBody;
-  // Kept so a test can perform a STEP-UP: `GET /ropa-entries/export` carries
+  // Kept so a test can perform a STEP-UP: `GET /privacy-registers/processing` carries
   // `@RequireStepUp()` since module 0-c batch 6b, and step-up is a password re-entry PLUS a
   // live MFA code — the secret is the only way to produce the second half.
   const totpSecret = secretFromOtpAuthUri(enrollBody.otpAuthUri);
@@ -121,6 +123,7 @@ describe('Records of Processing Activities (e2e) — backlog Part D §5.1, Proce
         categoriesOfData: ['a'],
         purpose: 'p',
         recipients: ['r'],
+        ...ROPA_COLUMNS,
       })
       .expect(403);
     await request(app.getHttpServer())
@@ -142,6 +145,7 @@ describe('Records of Processing Activities (e2e) — backlog Part D §5.1, Proce
           categoriesOfData: ['national_id', 'contact_details'],
           purpose: 'Regulatory KYC compliance',
           recipients: ['Internal Compliance team'],
+          ...ROPA_COLUMNS,
           retentionPeriodMonths: 120,
         })
         .expect(201)
@@ -160,12 +164,14 @@ describe('Records of Processing Activities (e2e) — backlog Part D §5.1, Proce
     expect(list.find((e) => e.id === created.id)).toBeTruthy();
 
     const fetched = (
-      await request(app.getHttpServer())
-        .get(`/ropa-entries/${created.id}`)
-        .set(bearer(dpo.accessToken))
-        .expect(200)
-    ).body as RopaEntryBody;
-    expect(fetched.retentionPeriodMonths).toBe(120);
+      (
+        await request(app.getHttpServer())
+          .get('/ropa-entries')
+          .set(bearer(dpo.accessToken))
+          .expect(200)
+      ).body as RopaEntryBody[]
+    ).find((entry) => entry.id === created.id);
+    expect(fetched?.retentionPeriodMonths).toBe(120);
 
     const updated = (
       await request(app.getHttpServer())
@@ -190,13 +196,15 @@ describe('Records of Processing Activities (e2e) — backlog Part D §5.1, Proce
     await patch({ retentionPeriodMonths: 0 }).expect(400);
     await patch({ retentionPeriodMonths: null }).expect(200);
     const read = (
-      await request(app.getHttpServer())
-        .get(`/ropa-entries/${created.id}`)
-        .set(bearer(dpo.accessToken))
-        .expect(200)
-    ).body as RopaEntryBody;
-    expect(read.retentionPeriodMonths).toBeNull();
-    expect(read.recipients).toHaveLength(2);
+      (
+        await request(app.getHttpServer())
+          .get('/ropa-entries')
+          .set(bearer(dpo.accessToken))
+          .expect(200)
+      ).body as RopaEntryBody[]
+    ).find((entry) => entry.id === created.id);
+    expect(read?.retentionPeriodMonths).toBeNull();
+    expect(read?.recipients).toHaveLength(2);
   });
 
   it('exports the full register with an EXPORT audit row, not a per-row read', async () => {
@@ -215,6 +223,7 @@ describe('Records of Processing Activities (e2e) — backlog Part D §5.1, Proce
         categoriesOfData: ['claim_details'],
         purpose: 'Claims settlement',
         recipients: ['Insurer'],
+        ...ROPA_COLUMNS,
       })
       .expect(201);
 
@@ -231,7 +240,7 @@ describe('Records of Processing Activities (e2e) — backlog Part D §5.1, Proce
      * unchallenged. An updated 200-after-step-up on its own would pass either way.
      */
     await request(app.getHttpServer())
-      .get('/ropa-entries/export')
+      .get('/privacy-registers/processing')
       .set(bearer(dpo.accessToken))
       .expect(403);
 
@@ -246,14 +255,15 @@ describe('Records of Processing Activities (e2e) — backlog Part D §5.1, Proce
       })
       .expect(200);
 
-    const exported = (
-      await request(app.getHttpServer())
-        .get('/ropa-entries/export')
-        .set(bearer(dpo.accessToken))
-        .expect(200)
-    ).body as RopaExportBody;
-    expect(exported.entryCount).toBeGreaterThanOrEqual(1);
-    expect(exported.entries.length).toBe(exported.entryCount);
+    const exported = await request(app.getHttpServer())
+      .get('/privacy-registers/processing')
+      .set(bearer(dpo.accessToken))
+      .expect(200);
+    expect(exported.headers['content-type']).toContain('spreadsheetml');
+    const trail = await prisma.auditLogEntry.findFirst({
+      where: { userId: dpo.userId, action: 'EXPORT', entityType: 'RopaEntry' },
+    });
+    expect(trail?.entityId).toBe('processing-register');
   });
 
   it('404s getting or updating an unknown entry', async () => {

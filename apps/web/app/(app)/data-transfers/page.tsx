@@ -6,6 +6,7 @@ import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { consentVersionText } from '../../../lib/pdpl/consent-version';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { ltrIsolate } from '../../../lib/i18n/bidi';
 import { formatDate, formatDateTime } from '../../../lib/i18n/format';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
@@ -108,7 +109,18 @@ export default function DataTransfersPage() {
                   cells: [
                     nullableLegalDisplayName(row.insurer, language) ||
                       t('commonEmptyField'),
-                    row.rfq.requestNumber,
+                    [
+                      row.rfq?.requestNumber,
+                      row.application
+                        ? t('m6DtApplication', {
+                            الرقم: ltrIsolate(
+                              `${row.application.serialYear}/${row.application.serialNumber}`,
+                            ),
+                          })
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · '),
                     row.purpose === 'SHARING_WITH_INSURER'
                       ? t('m6DtPurposeSharing')
                       : row.purpose,
@@ -137,7 +149,8 @@ export default function DataTransfersPage() {
                         ? formatDate(row.consent.grantedAt, language)
                         : t('commonEmptyField'),
                       القناة:
-                        row.consent.channel && row.consent.channel in CHANNEL_KEY
+                        row.consent.channel &&
+                        row.consent.channel in CHANNEL_KEY
                           ? t(CHANNEL_KEY[row.consent.channel])
                           : t('commonEmptyField'),
                       الإصدار: consentVersionText(row.consent.consentTextVersion),

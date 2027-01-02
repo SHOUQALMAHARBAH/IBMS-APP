@@ -80,6 +80,7 @@ import {
 } from "./seed-data/enum-descriptions";
 import { ensureDefaultOrgUnits } from "../src/default-org-units";
 import { ensurePremiumCollectionBarredKinds } from "../src/premium-collection-barred-kinds";
+import { plantOfficeForms } from "../src/office-forms";
 import { SAMPLE_USERS, SAMPLE_USER_PASSWORD } from "./seed-data/sample-users";
 import { validatePasswordPolicy } from "../src/password-policy";
 import { SAMPLE_INSURERS } from "./seed-data/insurers";
@@ -1887,6 +1888,7 @@ async function main() {
   await ensureDefaultOrgUnitsForEveryOrganization();
   await ensureWorkingWeekForEveryOrganization();
   await ensurePremiumCollectionBarredKindsForEveryOffice();
+  await plantOfficeFormsForEveryOffice();
   await ensureJordanFixedHolidays();
 
   // Runs in EVERY environment: in dev it is an optional extra alongside the
@@ -1949,6 +1951,23 @@ async function ensurePremiumCollectionBarredKindsForEveryOffice(): Promise<void>
     `Seeded ${written} kind(s) of insurance whose premium the broker does not collect ` +
       `(art. 16/ي/٨) across ${offices.length} brokerage office(s) and tied ${tied} that no line was tied to; ` +
       `a kind an office saved is left as it is.`,
+  );
+}
+
+/**
+ * OWNER DECISION 249 — the owner's fourteen forms in every brokerage office. The default office is
+ * written by a migration, before the catalogue of lines has a row, so its four insurance forms are
+ * tied to their lines here. What an office changed is left as it is.
+ */
+async function plantOfficeFormsForEveryOffice(): Promise<void> {
+  const offices = await prisma.organization.findMany({
+    where: { type: "BROKERAGE_OFFICE" },
+    select: { id: true },
+  });
+  let planted = 0;
+  for (const office of offices) planted += await plantOfficeForms(prisma, office.id);
+  console.log(
+    `Seeded ${planted} default form(s) across ${offices.length} brokerage office(s).`,
   );
 }
 

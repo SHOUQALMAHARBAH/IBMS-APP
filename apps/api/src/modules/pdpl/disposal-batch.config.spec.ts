@@ -4,6 +4,7 @@ import {
   disposalBatchAuditSnapshot,
   type DisposalBatchRow,
 } from './disposal-batch.config';
+import type { CertificateView } from './destruction-certificate.service';
 
 const row = (over: Partial<DisposalBatchRow> = {}): DisposalBatchRow => ({
   id: 'db-1',
@@ -37,7 +38,7 @@ describe('deriveDisposalBatchView', () => {
         method: 'certified_shredding',
         executedAt: new Date('2026-10-01T00:00:00.000Z'),
       }),
-      true,
+      { issuedByUserId: 'u-dpo' } as CertificateView,
       naming,
     );
     expect(v.status).toBe('EXECUTED');
@@ -46,7 +47,7 @@ describe('deriveDisposalBatchView', () => {
   });
 
   it('reports no certificate for a freshly nominated batch', () => {
-    const v = deriveDisposalBatchView(row(), false, naming);
+    const v = deriveDisposalBatchView(row(), null, naming);
     expect(v.hasCertificateOfDestruction).toBe(false);
     expect(v.managerApprovedAt).toBeNull();
     expect(v.dpoApprovedAt).toBeNull();
@@ -66,7 +67,7 @@ describe('the records a batch names', () => {
   };
   it('shows the name while the identity stands and the number alone after it is erased', () => {
     const at = new Date('2026-12-01T00:00:00.000Z');
-    const v = deriveDisposalBatchView(row(), false, {
+    const v = deriveDisposalBatchView(row(), null, {
       ...naming,
       items: [
         item,

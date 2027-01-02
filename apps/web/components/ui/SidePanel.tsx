@@ -1,7 +1,7 @@
 'use client';
 
 import { escapeWasClaimed } from './escape-claim';
-import { useCallback, useEffect, useId, useRef } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 import { bringIntoView } from './bring-into-view';
@@ -214,7 +214,8 @@ export function SidePanel({
     };
   }, [open]);
 
-  useEffect(() => {
+  // Listening from the moment the panel is drawn: an Escape pressed at once is not lost.
+  useLayoutEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {

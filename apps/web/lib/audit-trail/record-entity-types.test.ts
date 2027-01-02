@@ -78,9 +78,10 @@ describe('owner decision 53: every record type on both screens has a word', () =
          24 → 25 ON 2026-12-29: module 18's `lead_erasure_offer` tracks a `Lead` (decision 242/1);
          `renewal_idle` tracks a `RenewalCase`, which was already counted.
          25 → 26 ON 2026-12-29: a paper uploaded in a form and not saved (decision 241/5).
-         26 → 27 ON 2026-12-30: a cheque and the day it is due. */
-      'No entityType parsed out of sla-registry.config.ts. Twenty-eight entity types are tracked.',
-    ).toBe(28);
+         26 → 27 ON 2026-12-30: a cheque and the day it is due.
+         28 → 32 ON 2027-01-01: a privacy round, a sample, a temporary permission and the yearly report. */
+      'No entityType parsed out of sla-registry.config.ts. Thirty-two entity types are tracked.',
+    ).toBe(32);
   });
 
   it('the maker/checker map is TOTAL over the registry — nothing renders a member name', () => {
@@ -443,6 +444,11 @@ describe('owner decision 242: every declared act has words, in both directions',
     expect(enforcedPairs().length).toBe(23);
     expect(secondRowActs()).toEqual([
       { entity: 'DpiaAssessment', act: 'DpiaSignature_one_person_one_row' },
+      { entity: 'Vendor', act: 'VendorAssessment_decided_by_another' },
+      {
+        entity: 'VendorSubProcessor',
+        act: 'VendorSubProcessor_approved_by_another',
+      },
     ]);
   });
 

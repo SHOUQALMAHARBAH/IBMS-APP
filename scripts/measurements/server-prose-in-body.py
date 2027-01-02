@@ -107,6 +107,36 @@ PROSE = "prose"
 #
 # The expression is the dotted path immediately before `.join(`, exactly as the source writes it.
 DECLARED: dict[str, dict[str, tuple[str, str]]] = {
+    os.path.join("components", "operation-form", "OperationFormFields.tsx"): {
+        "template.byHand": (
+            VOCABULARY,
+            "CLOSING STAGE 1 -- the labels the office wrote on its own form for what stays on the paper.",
+        ),
+    },
+    os.path.join("components", "vendor", "AssessmentPane.tsx"): {
+        "relationship.assessments": (
+            VOCABULARY,
+            "CLOSING STAGE 1 -- the assessments of one vendor, each a card; its words are the office's own form.",
+        ),
+    },
+    os.path.join("components", "office-standard", "OfficeStandardFile.tsx"): {
+        "paper.differs": (
+            VOCABULARY,
+            "CLOSING STAGE 1 -- part of the paper itself: the notes written in Arabic beside each "
+            "standard's text in `standards.config.ts` and printed on its cover line. Nothing is "
+            "composed, and the screen and the paper must read the same words.",
+        ),
+    },
+    os.path.join("components", "access-recertification", "RecertificationItemsTable.tsx"): {
+        "item.subjectRoles": (
+            VOCABULARY,
+            "CLOSING STAGE 1 task E item 5 -- a person's roles, each worded by `roleDisplayName`.",
+        ),
+    },
+    os.path.join("components", "access-recertification", "CyclesTab.tsx"): {
+        "people": (VOCABULARY, "CLOSING STAGE 1 task E item 5 -- the names of the people decided on."),
+        "cycle.reviewers": (VOCABULARY, "CLOSING STAGE 1 task E item 5 -- the names of who decided."),
+    },
     os.path.join("components", "broker-relations", "SharedPolicies.tsx"): {
         "missing": (
             VOCABULARY,
@@ -351,9 +381,15 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
         "ticked": (VOCABULARY, "The labels of the boxes the reader ticked, read off the form itself."),
     },
     os.path.join("app", "(app)", "ropa-entries", "page.tsx"): {
-        "r.categoriesOfData": (VOCABULARY, "Data categories the office recorded on the RoPA entry."),
         "r.recipients": (VOCABULARY, "Recipient names the office recorded on the RoPA entry."),
-        "values": (VOCABULARY, "The entry's own two lists, put back into the edit panel's boxes."),
+    },
+    os.path.join("components", "pdpl", "RopaEntryForm.tsx"): {
+        "values": (VOCABULARY, "The entry's own lists, put back into the edit panel's boxes."),
+    },
+    os.path.join("components", "pdpl", "RopaEntryFile.tsx"): {
+        "entry.categoriesOfData": (VOCABULARY, "Data categories the office recorded on the RoPA entry."),
+        "entry.subjectCategories": (VOCABULARY, "Kinds of people the office recorded on the RoPA entry."),
+        "entry.recipients": (VOCABULARY, "Recipient names the office recorded on the RoPA entry."),
     },
     os.path.join("app", "(app)", "screening-health", "page.tsx"): {
         "health.missing": (
@@ -409,6 +445,20 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "`recommendedCoverageLineNamesAr` (message 54).",
         ),
     },
+    os.path.join("components", "application-form", "AnswerBox.tsx"): {
+        "item.options": (
+            VOCABULARY,
+            "Closing stage 1 — the choices printed on the office's own form, in its own words: "
+            "the office answers with them as they stand on its paper.",
+        ),
+    },
+    os.path.join("components", "application-form", "FormSections.tsx"): {
+        "open.items": (
+            VOCABULARY,
+            "Closing stage 1 — the boxes of one section of the form, each handed on to the "
+            "component that draws it; no element is printed as a string.",
+        ),
+    },
     os.path.join("components", "app", "Breadcrumb.tsx"): {
         "group.items": (
             VOCABULARY,
@@ -457,6 +507,27 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "The company's own notices, each drawn through NoticeCard with its state, day and figures "
             "from the web's dictionary, and its reason in the words the company typed.",
         ),
+    },
+    os.path.join("components", "office-form", "PaperPane.tsx"): {
+        "places": (VOCABULARY, "Places on the paper's page (`8.3.2`), joined to compare two readings. Never drawn."),
+    },
+    os.path.join("components", "office-form", "FormRecordView.tsx"): {
+        "kinds": (VOCABULARY, "New, renewal, change, cancellation: words of the dictionary, joined on this screen."),
+        "data.versions": (VOCABULARY, "The versions of one form, each drawn as a card of its own."),
+    },
+    os.path.join("components", "office-form", "LineEditor.tsx"): {
+        "item.options": (VOCABULARY, "The choices of a line of the office's own paper, one on each row of its box."),
+        "said": (VOCABULARY, "Sentences of the dictionary about the grade of a line, joined on this screen."),
+    },
+    os.path.join("components", "office-form", "ReviewScreen.tsx"): {
+        "item.options": (VOCABULARY, "The choices of a line of the office's own paper, named one after another."),
+    },
+    os.path.join("components", "office-form", "FormLines.tsx"): {
+        "facts": (VOCABULARY, "What a line is, in words of the dictionary, joined on this screen."),
+    },
+    os.path.join("components", "office-form", "UsesBoard.tsx"): {
+        "names": (VOCABULARY, "The names the office gave its forms, joined for a screen reader."),
+        "data.operations": (VOCABULARY, "The ten privacy operations, each drawn by its word in the dictionary."),
     },
     os.path.join("components", "gate", "NoticeFacts.tsx"): {
         "list.items": (

@@ -118,7 +118,14 @@ export class OrgStructureController {
    * `user.manage`, faces the same two mandatory fields, and its two declared rows for
    * `/settings/users` are not covered by this decision. Left refused, recorded in the register.
    */
-  @RequirePermissions('department.read', 'provider.office.administrator.invite')
+  // CLOSING STAGE 1 — the three registers that name an owner department are written by these.
+  @RequirePermissions(
+    'department.read',
+    'provider.office.administrator.invite',
+    'retention-schedule.update',
+    'ropa.manage',
+    'information-asset.manage',
+  )
   @Get('departments')
   @ApiOkResponse({
     description: "This office's departments, by name.",

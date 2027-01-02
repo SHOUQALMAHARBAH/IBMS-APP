@@ -1073,7 +1073,7 @@ export const ERRORS = {
     drDsrStateForbidsStep:
       'حالة الطلب الآن لا تسمح بهذه الخطوة. حدّث الصفحة واقرأ حالته، فالخطوات المتاحة معروضة عليه.',
     drDsrSubjectExactlyOne:
-      'الطلب يكون لصاحب بيانات واحد: عميل أو شخص مؤمَّن عليه. اختر واحداً.',
+      'الطلب يكون لصاحب بيانات واحد: عميل، أو شخص مؤمَّن عليه، أو شخص آخر يُكتب اسمه. اختر واحداً.',
     drDueAtIsNotADate: 'تاريخ الاستحقاق ليس تاريخاً. اختره من منتقي التاريخ.',
     drDutySegModeReasonTooShort:
       'تغيير طريقة فصل المهام في مكتبك يحتاج سبباً مكتوباً، {الأدنى} أحرف على الأقل. يبقى في سجلّ التدقيق دائماً وهو ما يجيب «من قرّر هذا ومتى».',
@@ -2848,7 +2848,7 @@ export const ERRORS = {
     drDsrStateForbidsStep:
       "The request's current status does not allow that step. Refresh the page and read its status; the available steps are shown on it.",
     drDsrSubjectExactlyOne:
-      'The request is for one data subject: a customer or an insured person. Choose one.',
+      'The request is for one data subject: a customer, an insured person, or another person by name. Choose one.',
     drDueAtIsNotADate:
       'The due date is not a date. Pick it from the date control.',
     drDutySegModeReasonTooShort:

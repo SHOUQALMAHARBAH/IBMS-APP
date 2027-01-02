@@ -904,6 +904,24 @@ model Organization {
   commissionSplits       CommissionSplit[]
   partnerShareMovements  PartnerShareMovement[]
   partnerPayments        PartnerPayment[]
+
+  // CLOSING STAGE 1
+  officeForms                    OfficeForm[]
+  officeFormVersions             OfficeFormVersion[]
+  officeFormItems                OfficeFormItem[]
+  officeFormUses                 OfficeFormUse[]
+  filledForms                    FilledForm[]
+  filledFormAnswers              FilledFormAnswer[]
+  privacyRounds                  PrivacyRound[]
+  privacySamples                 PrivacySample[]
+  privacySampleItems             PrivacySampleItem[]
+  temporaryPermissions           TemporaryPermission[]
+  accessRequests                 AccessRequest[]
+  vendorReviews                  VendorReview[]
+  vendorSubProcessors            VendorSubProcessor[]
+  privacyStatusReports           PrivacyStatusReport[]
+  officeStandards                OfficeStandard[]
+  officeStandardAcknowledgements OfficeStandardAcknowledgement[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -1109,6 +1127,12 @@ model Department {
   employees Employee[]
   users     User[]
 
+  // CLOSING STAGE 1
+  privacyRounds     PrivacyRound[]
+  ropaEntries       RopaEntry[]
+  informationAssets InformationAsset[]
+  retentionItems    RetentionScheduleItem[]
+
   @@index([organizationId])
 }
 
@@ -1296,6 +1320,10 @@ model User {
   trustStatementsUploaded TrustAccountStatement[] @relation("TrustAccountStatementUploadedBy")
   moneyDifferencesClosed  MoneyDifference[]       @relation("MoneyDifferenceClosedBy")
   chequesRecorded         Cheque[]                @relation("ChequeRecordedBy")
+
+  // CLOSING STAGE 1
+  temporaryPermissions           TemporaryPermission[]
+  officeStandardAcknowledgements OfficeStandardAcknowledgement[]
 
   @@unique([organizationId, email])
   @@index([email])
@@ -1655,6 +1683,8 @@ model Permission {
 
   roles      RolePermission[]
   dismissals OfficePermissionDismissal[]
+
+  temporaryPermissions TemporaryPermission[]
 }
 
 /// 🔴 THE OTHER HALF OF THE «جديدة» MARK — this office looked at this code and chose not to grant it.
@@ -1779,6 +1809,11 @@ model AccessRecertificationCycle {
   dueAt          DateTime
   closedAt       DateTime?
   items          AccessRecertificationItem[]
+
+  /// PRIV-SOP-03 step 8 — the summary the data-protection officer approves when every row is answered.
+  summary          String?
+  approvedByUserId String?
+  approvedAt       DateTime?
 
   @@index([organizationId])
 }
@@ -2042,6 +2077,8 @@ model Employee {
   handOvers                 EmployeeHandOver[]
   deprovisioningChecklist   AccessDeprovisioningChecklist?
   performanceRecords        EmployeePerformanceRecord[]
+
+  accessRequests AccessRequest[]
 
   @@index([departmentId])
   // Declared because the migration CREATES it. Left undeclared, the next `migrate dev` would emit
@@ -2502,6 +2539,9 @@ model Customer {
   customerFees   CustomerFee[]
   // MODULE 14
   journalEntries JournalEntry[]
+
+  // CLOSING STAGE 1
+  filledForms FilledForm[]
 
   @@unique([organizationId, customerNumber])
   @@index([legalName])
@@ -3353,6 +3393,10 @@ model Opportunity {
   // partial UNIQUE index (insuranceProgramId WHERE status <> 'CLOSED_LOST')
   // that Prisma can't express here — see migration
   // 20260828120000_add_rfq_market_submission.
+
+  // CLOSING STAGE 1
+  filledForms FilledForm[]
+
   @@index([customerId])
   @@index([status])
   @@index([insuranceProgramId])
@@ -3547,6 +3591,10 @@ model RFQInsurer {
   gateRequest           GateRequest?
 
   communications CommunicationLog[]
+
+  /// The office's application this company's form was filled from, or that it receives when it has no form.
+  filledFormId String?
+  filledForm   FilledForm? @relation(fields: [filledFormId], references: [id], onDelete: Restrict)
 
   @@unique([rfqId, insurerId])
   @@index([insurerId])
@@ -4142,6 +4190,9 @@ model Policy {
   commissionSplits    CommissionSplit[]
   partnerShares       PartnerShareMovement[]
 
+  // CLOSING STAGE 1
+  filledForms FilledForm[]
+
   @@index([organizationId, policyNumber])
   @@index([customerId])
   @@index([status])
@@ -4394,6 +4445,9 @@ model Endorsement {
 
   // MODULE 14
   invoices Invoice[]
+
+  // CLOSING STAGE 1
+  filledForms FilledForm[]
 
   @@index([policyId])
   @@index([organizationId])
@@ -6845,6 +6899,9 @@ model RenewalCase {
   insurerNotices RenewalInsurerNotice[]
   statements     RenewalStatement[]
 
+  // CLOSING STAGE 1
+  filledForms FilledForm[]
+
   @@index([organizationId])
   @@index([organizationId, status])
   @@index([responsibleUserId])
@@ -7670,6 +7727,11 @@ model RiskRegisterItem {
   loggedAt         DateTime     @default(now())
   closedAt         DateTime?
 
+  /// PRIV-SOP-02 exception 2 — a risk accepted for a time, with the day it ends.
+  acceptedUntil    DateTime? @db.Date
+  acceptedReason   String?
+  acceptedByUserId String?
+
   @@index([organizationId])
 }
 
@@ -7719,6 +7781,15 @@ model InformationAsset {
   ownerUserId    String
   classification DataClassification
   createdAt      DateTime           @default(now())
+
+  /// PRIV-SOP-02 step 9 — the inventory of data: where it is kept, how much there is, who looked at it last.
+  ownerDepartmentId    String?
+  ownerDepartment      Department? @relation(fields: [ownerDepartmentId], references: [id], onDelete: Restrict)
+  storageLocation      String?
+  approximateSize      String?
+  holdsPersonalData    Boolean     @default(false)
+  lastReviewedOn       DateTime?   @db.Date
+  lastReviewedByUserId String?
 
   @@index([organizationId])
 }
@@ -7819,7 +7890,24 @@ model IncidentReport {
   seriousHarmReason String?
   notices           IncidentNotice[]
 
+  // CLOSING STAGE 1
+  filledForms FilledForm[]
+
+  serialYear           Int?
+  serialNumber         Int?
+  /// PRIV-SOP-09 exception 2 — classified MATERIAL because nobody could be sure it was not.
+  classifiedInDoubt    Boolean   @default(false)
+  eradicationNote      String?
+  correctiveActions    String?
+  /// PRIV-FRM-06 — how to reach whoever reported it, and when each side inside was told. Once each.
+  reporterPhone        String?
+  officerToldAt        DateTime?
+  technicalToldAt      DateTime?
+  /// Why it was classified as not material.
+  classificationReason String?
+
   @@unique([id, organizationId])
+  @@unique([organizationId, serialYear, serialNumber])
   @@index([organizationId])
 }
 
@@ -7970,6 +8058,16 @@ model ConsentRecord {
 
   communicationLogs CommunicationLog[] // Process 44 — marketing sends that relied on this consent
 
+  // CLOSING STAGE 1
+  filledForms FilledForm[]
+
+  /// PRIV-SOP-04 step 10 — the customer is told that his withdrawal was carried out.
+  withdrawalReason       String?
+  withdrawnByUserId      String?
+  withdrawalToldOn       DateTime?       @db.Date
+  withdrawalToldChannel  ConsentChannel?
+  withdrawalToldByUserId String?
+
   @@index([customerId])
   @@index([leadId])
   @@index([organizationId])
@@ -8073,6 +8171,8 @@ enum DsrType {
 /// codebase is full of the other sense.
 enum DsrIntakeChannel {
   POST
+  /// PRIV-SOP-05 step 1 — closing stage 1.
+  EMAIL
   TELEPHONE
   IN_PERSON
   WEBSITE_FORM
@@ -8186,6 +8286,31 @@ model DataSubjectRequest {
 
   outcomes DataSubjectRequestOutcome[]
 
+  // CLOSING STAGE 1
+  filledForms FilledForm[]
+
+  /// Yearly serial, like a complaint's: «2026/14».
+  serialYear             Int?
+  serialNumber           Int?
+  /// PRIV-SOP-05 exception 3 — who asks when it is not the person himself, and the paper that lets him.
+  requesterCapacity      DsrRequesterCapacity @default(SELF)
+  requesterName          String?
+  authorityDocumentId    String?
+  authorityDocument      Document?            @relation("DsrRequesterAuthority", fields: [authorityDocumentId], references: [id], onDelete: Restrict)
+  /// PRIV-SOP-05 scope — a beneficiary or an employee, who has no customer's file to point at.
+  otherSubjectKind       DsrOtherSubjectKind?
+  otherSubjectName       String?
+  verificationMeans      String?
+  verifiedByUserId       String?
+  referredToDpoAt        DateTime?
+  legalAdviceNote        String?
+  extensionNoticeSentOn  DateTime?            @db.Date
+  extensionNoticeChannel DsrIntakeChannel?
+  answeredOn             DateTime?            @db.Date
+  answeredChannel        DsrIntakeChannel?
+  answeredByUserId       String?
+
+  @@unique([organizationId, serialYear, serialNumber])
   @@index([status])
   @@index([slaDueAt])
   @@index([customerId])
@@ -8404,6 +8529,10 @@ model RetentionScheduleItem {
   disposalBatches DisposalBatch[]
   legalHolds      LegalHold[]
 
+  /// PRIV-STD-03 6.2 — the department that owns this category of records.
+  ownerDepartmentId String?
+  ownerDepartment   Department? @relation(fields: [ownerDepartmentId], references: [id], onDelete: Restrict)
+
   @@unique([organizationId, recordCategory])
   @@index([noFloorAcknowledgedByUserId])
   @@index([organizationId])
@@ -8495,6 +8624,13 @@ model DisposalBatch {
   items                   DisposalBatchItem[]
   managerApprovedByUserId String?
 
+  // CLOSING STAGE 1
+  filledForms FilledForm[]
+
+  /// PRIV-STD-03 6.5 — the certificate an outside company gave for what it destroyed.
+  vendorCertificateDocumentId String?
+  vendorCertificateDocument   Document? @relation("DisposalBatchVendorCertificate", fields: [vendorCertificateDocumentId], references: [id], onDelete: Restrict)
+
   @@index([retentionScheduleItemId])
   @@index([status])
   @@index([organizationId])
@@ -8511,6 +8647,10 @@ model CertificateOfDestruction {
   disposalBatch   DisposalBatch @relation(fields: [disposalBatchId], references: [id])
   issuedAt        DateTime      @default(now())
   issuedByUserId  String
+
+  /// PRIV-STD-03 6.5 — the second employee who signs it.
+  secondSignerUserId String?
+  secondSignedAt     DateTime?
 
   @@index([organizationId])
 }
@@ -8572,6 +8712,20 @@ model Vendor {
   dataProcessingAgreements DataProcessingAgreement[]
   dataSharingApprovals     DataSharingApproval[]
 
+  // CLOSING STAGE 1
+  filledForms FilledForm[]
+
+  /// The third-party register's own columns (PRIV-SOP-10, PRIV-STD-04).
+  contractStartedOn     DateTime?            @db.Date
+  crossBorderTransfer   Boolean?
+  usesSubProcessors     Boolean?
+  /// Annex B of PRIV-STD-03 — what a destruction company was checked for.
+  disposalChecks        String[]             @default([])
+  returnProofDocumentId String?
+  returnProofDocument   Document?            @relation("VendorReturnProof", fields: [returnProofDocumentId], references: [id], onDelete: Restrict)
+  reviews               VendorReview[]
+  subProcessors         VendorSubProcessor[]
+
   @@index([organizationId])
   @@index([insurerId])
 }
@@ -8602,6 +8756,12 @@ model DataProcessingAgreement {
   /// the act itself unless the office is COMBINED. One column PER CONSTRAINT, never per table.
   combinedDutyActId   String?
   combinedDutyAct     CombinedDutyAct? @relation("DataProcessingAgreementCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
+
+  /// PRIV-STD-04 6.4 — the clauses the signed paper holds, and why one is missing.
+  clauses              String[]  @default([])
+  missingClausesReason String?
+  documentId           String?
+  document             Document? @relation("DataProcessingAgreementPaper", fields: [documentId], references: [id], onDelete: Restrict)
 
   @@index([organizationId])
 }
@@ -8650,6 +8810,14 @@ model DataSharingApproval {
   combinedDutyActId   String?
   combinedDutyAct     CombinedDutyAct?   @relation("DataSharingApprovalCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
 
+  // CLOSING STAGE 1
+  filledForms FilledForm[]
+
+  /// PRIV-SOP-06 exception 2 — how the office made sure the regulator's request is the regulator's.
+  regulatorVerifiedHow  String?
+  /// PRIV-SOP-06 exception 1 — no secure channel exists, and the officer decides with this in front of him.
+  noSecureChannelReason String?
+
   @@index([classification])
   @@index([organizationId])
 }
@@ -8682,6 +8850,9 @@ model DpiaScreening {
   escalatedToFullDpiaAt    DateTime?
   createdAt                DateTime     @default(now())
 
+  // CLOSING STAGE 1
+  filledForms FilledForm[]
+
   @@index([organizationId])
 }
 
@@ -8707,6 +8878,9 @@ model PrivacyNotice {
   // MODULE 4
   deliveries PrivacyNoticeDelivery[]
 
+  /// PRIV-STD-01 6.5 — which of the five things a notice must say this text says.
+  contents String[] @default([])
+
   @@unique([organizationId, touchpoint, versionNumber])
   @@index([organizationId])
 }
@@ -8725,6 +8899,16 @@ model RopaEntry {
   retentionPeriodMonths Int?
   updatedAt             DateTime     @updatedAt
   createdAt             DateTime     @default(now())
+
+  /// The columns of the office's own register of processing (PRIV-SOP-02, the workbook's first sheet).
+  ownerDepartmentId    String?
+  ownerDepartment      Department? @relation(fields: [ownerDepartmentId], references: [id], onDelete: Restrict)
+  subjectCategories    String[]    @default([])
+  legalBasis           String?
+  crossBorderTransfer  Boolean?
+  securityControls     String?
+  lastReviewedOn       DateTime?   @db.Date
+  lastReviewedByUserId String?
 
   @@index([organizationId])
 }
@@ -9183,6 +9367,9 @@ model OfficeInsurerFormTemplate {
   /// exactly one is non-null, so every row is constrained by the index whose column is NOT
   /// null. A `GENERATED` COALESCE key was written first and removed after measuring that this
   /// shape already refuses the duplicate — it bought nothing and cost a divergence entry.
+  /// Decision 252/4 — new, renewal, change or cancellation. Empty: the company uses it for every kind.
+  applicationKind ApplicationKind?
+
   @@unique([insurerId, insuranceLineId, version], map: "OfficeInsurerFormTemplate_insurerId_insuranceLineId_version_key")
   @@unique([insurerId, officeInsuranceLineId, version], map: "OfficeInsurerFormTemplate_insurerId_officeLineId_version_key")
   /// The target of `OfficeInsurerFormField`'s composite foreign key.
@@ -9316,6 +9503,10 @@ model InsuranceLine {
   // MODULE 4
   mandateLines                 MandateLine[]
   premiumCollectionBarredLines PremiumCollectionBarredLine[]
+
+  // CLOSING STAGE 1
+  officeFormUses OfficeFormUse[]
+  filledForms    FilledForm[]
 
   @@index([category, displayOrder])
 }
@@ -9815,6 +10006,11 @@ model OfficeInsuranceLine {
   premiumCollectionBarredLines PremiumCollectionBarredLine[]
 
   /// Once per office, per script.
+
+  // CLOSING STAGE 1
+  officeFormUses OfficeFormUse[]
+  filledForms    FilledForm[]
+
   @@unique([organizationId, canonicalEn])
   @@unique([organizationId, canonicalAr])
   /// The target of `InsurerOfferedLine`'s composite foreign key — see that model.
@@ -10509,6 +10705,10 @@ enum DocumentCategory {
   /// MODULE 8 — a paper of a movement of money: a cheque's picture, the proof of a payment, the
   /// notice to the insurer, the customer's consent to keep a balance. Read from its own record.
   MONEY_PAPER
+  OFFICE_FORM_SOURCE
+  SIGNED_FORM
+  FORM_ATTACHMENT
+  PRIVACY_PAPER
 }
 
 /// MODULE 8 (owner decision 241/6) — what a paper of the customer's file IS. An identity card and a
@@ -10625,6 +10825,15 @@ model Document {
   // MODULE 9
   commissionTaxDocuments CommissionTaxDocument[]
   partnerPaymentInvoices PartnerPayment[]        @relation("PartnerPaymentInvoice")
+
+  // CLOSING STAGE 1
+  officeFormSourceFor       OfficeFormVersion[]       @relation("OfficeFormSource")
+  filledFormSignedCopyFor   FilledForm[]              @relation("FilledFormSignedCopy")
+  filledFormAttachmentFor   FilledFormAnswer[]        @relation("FilledFormAttachment")
+  requesterAuthorityFor     DataSubjectRequest[]      @relation("DsrRequesterAuthority")
+  processingAgreementFor    DataProcessingAgreement[] @relation("DataProcessingAgreementPaper")
+  vendorReturnProofFor      Vendor[]                  @relation("VendorReturnProof")
+  vendorDestructionProofFor DisposalBatch[]           @relation("DisposalBatchVendorCertificate")
 
   @@index([policyId])
   @@index([customerId])
@@ -12433,13 +12642,13 @@ model DataTransferRecord {
   /// ⚠️ Was `@unique`. A request now has ONE row for its package (held by a partial unique index
   /// in the migration) and one more for each answer to the company's «information required»,
   /// because an answer is data leaving too (module 19 item 12).
-  rfqInsurerId    String
+  rfqInsurerId    String?
   kind            DataTransferKind @default(REQUEST_PACKAGE)
   /// 🔴 MODULE 19 PART 0 ITEM 2 — the LABELS of the boxes that actually left, never their values.
   /// `dataCategories` said the same four words for a medical form and a motor one; rows written
   /// before this column keep those words and an empty list here.
   sentBoxLabels   String[]         @default([])
-  rfqInsurer      RFQInsurer       @relation(fields: [rfqInsurerId], references: [id], onDelete: Restrict)
+  rfqInsurer      RFQInsurer?      @relation(fields: [rfqInsurerId], references: [id], onDelete: Restrict)
   insurerId       String
   insurer         Insurer          @relation(fields: [insurerId], references: [id], onDelete: Restrict)
   customerId      String
@@ -12452,6 +12661,10 @@ model DataTransferRecord {
   sentByUserId    String
   sentAt          DateTime         @default(now())
 
+  /// Decision 252/5 — the application whose data went with it. A transfer names a request, an application, or both.
+  filledFormId String?
+  filledForm   FilledForm? @relation(fields: [filledFormId], references: [id], onDelete: Restrict)
+
   @@index([organizationId, sentAt])
   @@index([insurerId])
   @@index([customerId])
@@ -12463,6 +12676,8 @@ enum DataTransferKind {
   INFORMATION_ANSWER
   /// MODULE 19, PART 2 — a change asked for after issue: its new cover, its beneficiaries, its notice.
   POLICY_CHANGE
+  /// An application form sent to the company outside a quotation request.
+  APPLICATION_FORM
 }
 
 enum ValidityConfirmationMethod {
@@ -15759,6 +15974,555 @@ model RequiredCapital {
   recordedAt       DateTime     @default(now())
 
   @@index([organizationId, recordedAt(sort: Desc)])
+}
+
+// ════════════════════════════════════════════════════════════════════════════════════════════════
+// CLOSING STAGE 1 — THE OFFICE'S FORMS, AND ITS STANDARDS AND PROCEDURES (owner decisions 245, 249, 252)
+// ════════════════════════════════════════════════════════════════════════════════════════════════
+
+enum OfficeFormOrigin {
+  /// One of the owner's fourteen: every office has it from its first day.
+  DEFAULT
+  /// Read from a Word file the office uploaded.
+  UPLOADED
+  /// Built by hand on the screen.
+  BUILT
+}
+
+enum OfficeFormPurpose {
+  APPLICATION
+  OPERATION
+}
+
+enum ApplicationKind {
+  NEW
+  RENEWAL
+  CHANGE
+  CANCELLATION
+}
+
+/// The operations the ten privacy forms serve.
+enum FormOperation {
+  ACCESS_REQUEST
+  CORRECTION_REQUEST
+  ERASURE_REQUEST
+  CONSENT
+  CONSENT_WITHDRAWAL
+  INCIDENT
+  THIRD_PARTY
+  IMPACT_ASSESSMENT
+  DATA_SHARING
+  DESTRUCTION
+}
+
+enum OfficeFormVersionState {
+  /// Being written or checked: nobody fills it yet.
+  REVIEW
+  /// In use. One at a time for a form.
+  ACTIVE
+  /// Another version took its place; what was filled on it keeps it.
+  RETIRED
+}
+
+enum OfficeFormItemKind {
+  SECTION
+  TEXT
+  DECLARATION
+  FIELD
+  GROUP
+  ATTACHMENT
+  SIGNATURE
+  NOT_READ
+}
+
+enum OfficeFormFieldType {
+  TEXT
+  LONG_TEXT
+  NUMBER
+  DATE
+  CHOICE
+  CHOICES
+  YES_NO
+  TICK
+}
+
+/// A form of the office. Its words live in its versions.
+model OfficeForm {
+  id              String              @id @default(uuid())
+  organizationId  String              @default(dbgenerated())
+  organization    Organization        @relation(fields: [organizationId], references: [id])
+  name            String
+  origin          OfficeFormOrigin
+  /// Which of the fourteen it is: MOTOR, GENERAL, HEALTH, LIFE, PRIV-FRM-01 … PRIV-FRM-10.
+  defaultKey      String?
+  purpose         OfficeFormPurpose
+  createdByUserId String?
+  createdAt       DateTime            @default(now())
+  versions        OfficeFormVersion[]
+  uses            OfficeFormUse[]
+  filledForms     FilledForm[]
+
+  @@unique([organizationId, defaultKey])
+  @@unique([id, organizationId])
+  @@index([organizationId])
+}
+
+/// One version of a form. An active one is never changed: a change is a new version.
+model OfficeFormVersion {
+  id                String                 @id @default(uuid())
+  organizationId    String                 @default(dbgenerated())
+  organization      Organization           @relation(fields: [organizationId], references: [id])
+  formId            String
+  form              OfficeForm             @relation(fields: [formId], references: [id], onDelete: Restrict)
+  version           Int
+  state             OfficeFormVersionState @default(REVIEW)
+  title             String
+  subtitle          String?
+  headerText        String?
+  footerText        String?
+  /// Which of the built-in papers it prints on. Empty: on the office's own file, or on a plain page.
+  builtInPaper      String?
+  sourceDocumentId  String?
+  sourceDocument    Document?              @relation("OfficeFormSource", fields: [sourceDocumentId], references: [id], onDelete: Restrict)
+  /// A PDF or a scan: kept as a paper to print and attach, with no boxes read from it.
+  paperOnly         Boolean                @default(false)
+  createdByUserId   String?
+  createdAt         DateTime               @default(now())
+  activatedByUserId String?
+  activatedAt       DateTime?
+  items             OfficeFormItem[]
+  filledForms       FilledForm[]
+
+  @@unique([formId, version])
+  @@unique([id, organizationId])
+  @@index([organizationId])
+  @@index([sourceDocumentId])
+}
+
+/// One thing that stands on the paper, in its order.
+model OfficeFormItem {
+  id                    String               @id @default(uuid())
+  organizationId        String               @default(dbgenerated())
+  organization          Organization         @relation(fields: [organizationId], references: [id])
+  versionId             String
+  version               OfficeFormVersion    @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  /// The same thing in every version of the form.
+  key                   String
+  position              Int
+  kind                  OfficeFormItemKind
+  label                 String
+  hint                  String?
+  dataType              OfficeFormFieldType?
+  options               String[]             @default([])
+  required              Boolean              @default(false)
+  hidden                Boolean              @default(false)
+  /// For a column: the key of its table.
+  groupKey              String?
+  /// Decision 252/6 — the grade, and the least the system allows for what the field is.
+  grade                 DataClassification?
+  gradeFloor            DataClassification?
+  /// What the field is in the system: it fills from there and goes on from there.
+  meaning               String?
+  /// What the reader was not sure of, until a person answers.
+  doubt                 String?
+  doubtAnsweredByUserId String?
+  doubtAnsweredAt       DateTime?
+  /// Where it stood in the Word file.
+  anchor                Json?
+  answers               FilledFormAnswer[]
+
+  @@unique([versionId, key])
+  @@index([organizationId])
+}
+
+/// Where a form is used: a kind of insurance and a kind of application, or an operation.
+model OfficeFormUse {
+  id                    String               @id @default(uuid())
+  organizationId        String               @default(dbgenerated())
+  organization          Organization         @relation(fields: [organizationId], references: [id])
+  formId                String
+  form                  OfficeForm           @relation(fields: [formId], references: [id], onDelete: Restrict)
+  applicationKind       ApplicationKind?
+  insuranceLineId       String?
+  insuranceLine         InsuranceLine?       @relation(fields: [insuranceLineId], references: [id], onDelete: Restrict)
+  officeInsuranceLineId String?
+  officeInsuranceLine   OfficeInsuranceLine? @relation(fields: [officeInsuranceLineId], references: [id], onDelete: Restrict)
+  operation             FormOperation?
+  /// Switched off, never deleted: the default can always be brought back.
+  active                Boolean              @default(true)
+  changedByUserId       String?
+  changedAt             DateTime             @default(now())
+
+  @@unique([formId, applicationKind, insuranceLineId])
+  @@unique([formId, applicationKind, officeInsuranceLineId])
+  @@unique([formId, operation])
+  @@index([organizationId, applicationKind])
+  @@index([insuranceLineId])
+  @@index([officeInsuranceLineId])
+}
+
+enum FilledFormState {
+  DRAFT
+  /// Nothing required is missing, and somebody said it is finished.
+  COMPLETE
+  /// The signed paper is on it.
+  SIGNED
+  CANCELLED
+}
+
+/// A form somebody filled: an application for insurance, or the paper of an operation.
+model FilledForm {
+  id                    String               @id @default(uuid())
+  organizationId        String               @default(dbgenerated())
+  organization          Organization         @relation(fields: [organizationId], references: [id])
+  serialYear            Int                  @default(0)
+  serialNumber          Int                  @default(0)
+  formId                String
+  form                  OfficeForm           @relation(fields: [formId], references: [id], onDelete: Restrict)
+  versionId             String
+  version               OfficeFormVersion    @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  applicationKind       ApplicationKind?
+  insuranceLineId       String?
+  insuranceLine         InsuranceLine?       @relation(fields: [insuranceLineId], references: [id], onDelete: Restrict)
+  officeInsuranceLineId String?
+  officeInsuranceLine   OfficeInsuranceLine? @relation(fields: [officeInsuranceLineId], references: [id], onDelete: Restrict)
+  operation             FormOperation?
+  state                 FilledFormState      @default(DRAFT)
+
+  customerId    String?
+  customer      Customer?    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  opportunityId String?
+  opportunity   Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
+  policyId      String?
+  policy        Policy?      @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  endorsementId String?
+  endorsement   Endorsement? @relation(fields: [endorsementId], references: [id], onDelete: Restrict)
+  renewalCaseId String?
+  renewalCase   RenewalCase? @relation(fields: [renewalCaseId], references: [id], onDelete: Restrict)
+
+  dataSubjectRequestId  String?              @unique
+  dataSubjectRequest    DataSubjectRequest?  @relation(fields: [dataSubjectRequestId], references: [id], onDelete: Restrict)
+  /// A consent has two papers, its taking and its withdrawal: unique with the operation.
+  consentRecordId       String?
+  consentRecord         ConsentRecord?       @relation(fields: [consentRecordId], references: [id], onDelete: Restrict)
+  incidentReportId      String?              @unique
+  incidentReport        IncidentReport?      @relation(fields: [incidentReportId], references: [id], onDelete: Restrict)
+  vendorId              String?
+  vendor                Vendor?              @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  dpiaScreeningId       String?              @unique
+  dpiaScreening         DpiaScreening?       @relation(fields: [dpiaScreeningId], references: [id], onDelete: Restrict)
+  dataSharingApprovalId String?              @unique
+  dataSharingApproval   DataSharingApproval? @relation(fields: [dataSharingApprovalId], references: [id], onDelete: Restrict)
+  disposalBatchId       String?              @unique
+  disposalBatch         DisposalBatch?       @relation(fields: [disposalBatchId], references: [id], onDelete: Restrict)
+
+  createdByUserId        String
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  completedByUserId      String?
+  completedAt            DateTime?
+  signedDocumentId       String?
+  signedDocument         Document? @relation("FilledFormSignedCopy", fields: [signedDocumentId], references: [id], onDelete: Restrict)
+  signedRecordedByUserId String?
+  signedRecordedAt       DateTime?
+  cancelledByUserId      String?
+  cancelledAt            DateTime?
+  cancelReason           String?
+
+  answers       FilledFormAnswer[]
+  dataTransfers DataTransferRecord[]
+  rfqInsurers   RFQInsurer[]
+  sampleItems   PrivacySampleItem[]
+
+  @@unique([organizationId, serialYear, serialNumber])
+  @@unique([consentRecordId, operation])
+  @@unique([id, organizationId])
+  @@index([organizationId, state])
+  @@index([customerId])
+  @@index([opportunityId])
+  @@index([policyId])
+  @@index([endorsementId])
+  @@index([renewalCaseId])
+  @@index([vendorId])
+  @@index([versionId])
+}
+
+enum FilledAnswerSource {
+  /// Taken from what the system already holds.
+  FILE
+  TYPED
+}
+
+/// One box of a filled form. What is confidential is kept encrypted and nowhere else.
+model FilledFormAnswer {
+  id             String             @id @default(uuid())
+  organizationId String             @default(dbgenerated())
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  filledFormId   String
+  filledForm     FilledForm         @relation(fields: [filledFormId], references: [id], onDelete: Restrict)
+  itemId         String
+  item           OfficeFormItem     @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  /// The row of a table; 0 for a box that stands alone.
+  rowIndex       Int                @default(0)
+  grade          DataClassification
+  value          String?
+  valueEnc       String? // -- ENCRYPT
+  documentId     String?
+  document       Document?          @relation("FilledFormAttachment", fields: [documentId], references: [id], onDelete: Restrict)
+  source         FilledAnswerSource
+  filledByUserId String
+  filledAt       DateTime           @default(now())
+
+  @@unique([filledFormId, itemId, rowIndex])
+  @@index([organizationId])
+  @@index([documentId])
+}
+
+/// What the office does again and again, as its procedures ask: a dated entry, never changed.
+enum PrivacyRoundKind {
+  CABINET_INSPECTION
+  PAPER_RECORDS_REVIEW
+  ELECTRONIC_RECORDS_REVIEW
+  RETENTION_SCHEDULE_REVIEW
+  NOTICES_REVIEW
+  DATA_INVENTORY_REVIEW
+  PROCESSING_REGISTER_REVIEW
+  STANDARDS_REVIEW
+}
+
+enum PrivacyRoundResult {
+  IN_ORDER
+  FAULT_FOUND
+}
+
+model PrivacyRound {
+  id               String             @id @default(uuid())
+  organizationId   String             @default(dbgenerated())
+  organization     Organization       @relation(fields: [organizationId], references: [id])
+  kind             PrivacyRoundKind
+  doneOn           DateTime           @db.Date
+  departmentId     String?
+  department       Department?        @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  place            String?
+  result           PrivacyRoundResult
+  findings         String?
+  actionTaken      String?
+  recordedByUserId String
+  recordedAt       DateTime           @default(now())
+
+  @@index([organizationId, kind, doneOn(sort: Desc)])
+  @@index([departmentId])
+}
+
+enum PrivacySampleKind {
+  /// PRIV-SOP-01 step 8: five application forms a week.
+  APPLICATION_FORMS
+  /// PRIV-SOP-06 step 8: shares of data.
+  DATA_SHARES
+}
+
+/// A sample the system picks. Nobody chooses what is in it.
+model PrivacySample {
+  id             String              @id @default(uuid())
+  organizationId String              @default(dbgenerated())
+  organization   Organization        @relation(fields: [organizationId], references: [id])
+  kind           PrivacySampleKind
+  periodStart    DateTime            @db.Date
+  periodEnd      DateTime            @db.Date
+  /// How many there were to pick from.
+  outOf          Int
+  drawnAt        DateTime            @default(now())
+  items          PrivacySampleItem[]
+
+  @@unique([organizationId, kind, periodStart])
+  @@index([organizationId])
+}
+
+model PrivacySampleItem {
+  id                    String              @id @default(uuid())
+  organizationId        String              @default(dbgenerated())
+  organization          Organization        @relation(fields: [organizationId], references: [id])
+  sampleId              String
+  sample                PrivacySample       @relation(fields: [sampleId], references: [id], onDelete: Restrict)
+  filledFormId          String?
+  filledForm            FilledForm?         @relation(fields: [filledFormId], references: [id], onDelete: Restrict)
+  /// A transfer or an approval of sharing, by its id.
+  dataTransferRecordId  String?
+  dataSharingApprovalId String?
+  result                PrivacyRoundResult?
+  note                  String?
+  checkedByUserId       String?
+  checkedAt             DateTime?
+
+  @@index([organizationId])
+  @@index([sampleId])
+  @@index([filledFormId])
+}
+
+enum AccessRequestState {
+  WAITING
+  GRANTED
+  REFUSED
+}
+
+/// PRIV-SOP-02 step 4, PRIV-SOP-03 step 2 — the written request of the department's manager.
+model AccessRequest {
+  id                   String                @id @default(uuid())
+  organizationId       String                @default(dbgenerated())
+  organization         Organization          @relation(fields: [organizationId], references: [id])
+  employeeId           String
+  employee             Employee              @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  roleIds              String[]              @default([])
+  permissionCodes      String[]              @default([])
+  /// Asked for until a day: what is granted is a temporary permission.
+  untilDay             DateTime?             @db.Date
+  reason               String
+  state                AccessRequestState    @default(WAITING)
+  requestedByUserId    String
+  requestedAt          DateTime              @default(now())
+  decidedByUserId      String?
+  decidedAt            DateTime?
+  decisionReason       String?
+  temporaryPermissions TemporaryPermission[]
+
+  @@index([organizationId, state])
+  @@index([employeeId])
+}
+
+/// PRIV-SOP-03 — one permission for one person, until a day, ninety days at most. It ends by itself:
+/// the reading of a person's permissions stops counting it, and no job has to run.
+model TemporaryPermission {
+  id              String         @id @default(uuid())
+  organizationId  String         @default(dbgenerated())
+  organization    Organization   @relation(fields: [organizationId], references: [id])
+  userId          String
+  user            User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  permissionId    String
+  permission      Permission     @relation(fields: [permissionId], references: [id], onDelete: Restrict)
+  startsAt        DateTime       @default(now())
+  /// The first moment it no longer counts.
+  endsAt          DateTime
+  reason          String
+  grantedByUserId String
+  accessRequestId String?
+  accessRequest   AccessRequest? @relation(fields: [accessRequestId], references: [id], onDelete: Restrict)
+  endedAt         DateTime?
+  endedByUserId   String?
+
+  @@index([organizationId])
+  @@index([userId, endsAt])
+  @@index([permissionId])
+}
+
+enum VendorReviewResult {
+  CONTINUE
+  CONTINUE_WITH_CONDITIONS
+  END
+}
+
+/// PRIV-SOP-10 step 6 — the yearly review of a third party, with what was found.
+model VendorReview {
+  id                      String             @id @default(uuid())
+  organizationId          String             @default(dbgenerated())
+  organization            Organization       @relation(fields: [organizationId], references: [id])
+  vendorId                String
+  vendor                  Vendor             @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  reviewedOn              DateTime           @db.Date
+  result                  VendorReviewResult
+  /// Exception 2 — it refused the updated agreement.
+  refusedUpdatedAgreement Boolean            @default(false)
+  note                    String?
+  recordedByUserId        String
+  recordedAt              DateTime           @default(now())
+
+  @@index([organizationId])
+  @@index([vendorId, reviewedOn(sort: Desc)])
+}
+
+/// PRIV-STD-04 6.8 — who works for the third party on the office's data.
+model VendorSubProcessor {
+  id               String       @id @default(uuid())
+  organizationId   String       @default(dbgenerated())
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  vendorId         String
+  vendor           Vendor       @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  name             String
+  service          String
+  outsideJordan    Boolean      @default(false)
+  approvedOn       DateTime?    @db.Date
+  approvedByUserId String?
+  recordedByUserId String
+  recordedAt       DateTime     @default(now())
+  endedOn          DateTime?    @db.Date
+
+  @@index([organizationId])
+  @@index([vendorId])
+}
+
+/// PRIV-STD-01 6.7 — the privacy status report, twice a year. Its figures are kept as they were issued.
+model PrivacyStatusReport {
+  id             String       @id @default(uuid())
+  organizationId String       @default(dbgenerated())
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  periodStart    DateTime     @db.Date
+  periodEnd      DateTime     @db.Date
+  figures        Json
+  note           String?
+  issuedByUserId String
+  issuedAt       DateTime     @default(now())
+
+  @@unique([organizationId, periodStart, periodEnd])
+  @@index([organizationId])
+}
+
+/// A procedure or a standard the office took as its own: its name, its day, and who approved it.
+model OfficeStandard {
+  id                String                          @id @default(uuid())
+  organizationId    String                          @default(dbgenerated())
+  organization      Organization                    @relation(fields: [organizationId], references: [id])
+  /// PRIV-STD-01 … PRIV-STD-04, PRIV-SOP-01 … PRIV-SOP-10.
+  paperKey          String
+  version           Int
+  issuedOn          DateTime                        @db.Date
+  nextReviewOn      DateTime?                       @db.Date
+  /// [{ name, title }] as they are printed.
+  approvers         Json
+  publishedByUserId String
+  publishedAt       DateTime                        @default(now())
+  acknowledgements  OfficeStandardAcknowledgement[]
+
+  @@unique([organizationId, paperKey, version])
+  @@index([organizationId])
+}
+
+/// PRIV-STD-01 §11 — an employee read it.
+model OfficeStandardAcknowledgement {
+  id             String         @id @default(uuid())
+  organizationId String         @default(dbgenerated())
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  standardId     String
+  standard       OfficeStandard @relation(fields: [standardId], references: [id], onDelete: Restrict)
+  userId         String
+  user           User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  acknowledgedAt DateTime       @default(now())
+
+  @@unique([standardId, userId])
+  @@index([organizationId])
+  @@index([userId])
+}
+
+enum DsrRequesterCapacity {
+  SELF
+  GUARDIAN
+  AGENT
+  HEIR
+}
+
+enum DsrOtherSubjectKind {
+  BENEFICIARY
+  EMPLOYEE
+  FORMER_EMPLOYEE
+  OTHER
 }
 
 /// Owner decision 252 item 1 — the office's own questionnaire for one kind of customer, a whole version at a time.

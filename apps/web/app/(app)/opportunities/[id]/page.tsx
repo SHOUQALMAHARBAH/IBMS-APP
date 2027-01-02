@@ -58,6 +58,7 @@ import { initialsFrom } from '../../../../lib/i18n/initials';
 import { formatDate } from '../../../../lib/i18n/format';
 import type { TranslationKey } from '../../../../lib/i18n/translations';
 import { hasPermission } from '../../../../lib/auth/permissions';
+import { NewApplicationButton } from '../../../../components/application-form/NewApplication';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { lineDisplayName } from '../../../../lib/i18n/names';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
@@ -520,6 +521,18 @@ export default function OpportunityDetailPage() {
                   entityType="Opportunity"
                   entityId={opportunity.id}
                 />
+                {opportunity.status === 'CLOSED_LOST' ? null : (
+                <NewApplicationButton
+                  start={{
+                    customer: {
+                      id: opportunity.customerId,
+                      legalName: opportunity.context.customerLegalName,
+                    },
+                    opportunityId: opportunity.id,
+                  }}
+                  testId="opportunity-application-new"
+                />
+                )}
                 {canCaptureQuotation ? (
                   <Button
                     variant="secondary"

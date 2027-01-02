@@ -581,6 +581,114 @@ export const SLA_REGISTRY: readonly SlaRegistryEntry[] = [
     citation:
       'Owner decision 242/1: a year after the last contact, not a legal period («لا نص قانونياً عندنا يحدد المدة»), an office default editable by the office.',
   },
+  {
+    workflowName: 'cabinet_inspection',
+    label: 'The round of the locked cabinets',
+    entityType: 'PrivacyRound',
+    duration: { value: 1, unit: 'months' },
+    escalationStages: [],
+    citation:
+      'PRIV-SOP-02, step 8: an internal standard of the office, not a legal period, editable by the office.',
+  },
+  {
+    workflowName: 'electronic_records_review',
+    label: 'The review of electronic records',
+    entityType: 'PrivacyRound',
+    duration: { value: 3, unit: 'months' },
+    escalationStages: [],
+    citation:
+      'PRIV-SOP-07, step 1: an internal standard of the office, not a legal period, editable by the office.',
+  },
+  {
+    workflowName: 'paper_records_review',
+    label: 'The review of the paper archive',
+    entityType: 'PrivacyRound',
+    duration: { value: 12, unit: 'months' },
+    escalationStages: [],
+    citation:
+      'PRIV-SOP-07, step 1: an internal standard of the office, not a legal period, editable by the office.',
+  },
+  {
+    workflowName: 'retention_schedule_review',
+    label: 'The review of the retention table',
+    entityType: 'PrivacyRound',
+    duration: { value: 12, unit: 'months' },
+    escalationStages: [],
+    citation:
+      'PRIV-STD-03, 11.1: an internal standard of the office, not a legal period, editable by the office.',
+  },
+  {
+    workflowName: 'privacy_notice_review',
+    label: 'The review of the privacy notices',
+    entityType: 'PrivacyRound',
+    duration: { value: 12, unit: 'months' },
+    escalationStages: [],
+    citation:
+      'PRIV-STD-01, indicator 2: an internal standard of the office, not a legal period, editable by the office.',
+  },
+  {
+    workflowName: 'data_inventory_review',
+    label: 'The review of the data inventory',
+    entityType: 'PrivacyRound',
+    duration: { value: 12, unit: 'months' },
+    escalationStages: [],
+    citation:
+      'PRIV-STD-02, 6.6: an internal standard of the office, not a legal period, editable by the office.',
+  },
+  {
+    workflowName: 'processing_register_review',
+    label: 'The review of the processing register',
+    entityType: 'PrivacyRound',
+    duration: { value: 12, unit: 'months' },
+    escalationStages: [],
+    citation:
+      'PRIV-SOP-02, step 9: an internal standard of the office, not a legal period, editable by the office.',
+  },
+  {
+    workflowName: 'standards_review',
+    label: 'The review of the standards and procedures',
+    entityType: 'PrivacyRound',
+    duration: { value: 12, unit: 'months' },
+    escalationStages: [],
+    citation:
+      'PRIV-STD-01, 11: an internal standard of the office, not a legal period, editable by the office.',
+  },
+  {
+    workflowName: 'application_form_sample',
+    label: 'The sample of application forms',
+    entityType: 'PrivacySample',
+    duration: { value: 7, unit: 'calendarDays' },
+    escalationStages: [],
+    citation:
+      'PRIV-SOP-01, step 8: an internal standard of the office, not a legal period, editable by the office.',
+  },
+  {
+    workflowName: 'data_share_sample',
+    label: 'The sample of data shares',
+    entityType: 'PrivacySample',
+    duration: { value: 3, unit: 'months' },
+    escalationStages: [],
+    citation:
+      'PRIV-SOP-06, step 8: an internal standard of the office, not a legal period, editable by the office.',
+  },
+  {
+    workflowName: 'temporary_permission_longest',
+    label: 'The longest temporary permission',
+    entityType: 'TemporaryPermission',
+    duration: { value: 90, unit: 'calendarDays' },
+    escalationStages: [],
+    citation:
+      'PRIV-SOP-03, exception 1: an internal standard of the office, not a legal period, editable by the office.',
+  },
+  {
+    workflowName: 'privacy_status_report',
+    label: 'The privacy status report',
+    entityType: 'PrivacyStatusReport',
+    duration: { value: 6, unit: 'months' },
+    escalationStages: [],
+    citation:
+      'PRIV-STD-01, 6.7: an internal standard of the office, not a legal period, editable by the office.',
+  },
 ];
 
 const SLA_REGISTRY_BY_NAME = new Map(

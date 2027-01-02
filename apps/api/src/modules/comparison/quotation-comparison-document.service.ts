@@ -140,7 +140,10 @@ export class QuotationComparisonDocumentService {
       },
     );
 
-    const buffer = await this.pdfRenderer.renderHtmlToPdf(html);
+    const buffer = await this.pdfRenderer.renderHtmlToPdf(
+      html,
+      'QUOTATION_COMPARISON',
+    );
     return {
       buffer,
       fileName: `quotation-comparison-${view.id}.pdf`,

@@ -3,6 +3,8 @@
 
 import { apiGet } from '../auth/api-client';
 import type { BreachClocks } from '../compliance-risk/incident-api';
+import { formatNumber } from '../i18n/format';
+import type { Language, TranslationKey } from '../i18n/translations';
 
 export type DsrType = 'ACCESS' | 'CORRECTION' | 'DELETION' | 'OBJECTION';
 
@@ -31,6 +33,7 @@ export type DpiaOutcome =
 
 export interface DsrQueueItem {
   id: string;
+  recordNumber: string | null;
   type: DsrType;
   status: DsrStatus;
   slaDueAt: string;
@@ -65,6 +68,12 @@ export interface CrossBorderTransferRegisterItem {
 }
 
 export interface DpoWorkspaceSummary {
+  /** Of the last thirty days; `averageMinutes` is null while none was referred. */
+  dsrReferral: {
+    referred: number;
+    waiting: number;
+    averageMinutes: number | null;
+  };
   generatedAt: string;
   consentStatus: {
     activeCount: number;
@@ -80,4 +89,20 @@ export interface DpoWorkspaceSummary {
 
 export function getDpoWorkspaceSummary(): Promise<DpoWorkspaceSummary> {
   return apiGet('/dpo-workspace/summary');
+}
+
+/** «35 دقيقة», «6 ساعة», «3 يوم»: one unit, the one a person would say it in. */
+export function spelledWait(
+  minutes: number | null,
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string,
+  language: Language,
+): string {
+  if (minutes === null) return t('commonEmptyField');
+  const [key, value] =
+    minutes < 60
+      ? (['c1pMinutes', minutes] as const)
+      : minutes < 48 * 60
+        ? (['c1pHours', Math.round(minutes / 60)] as const)
+        : (['c1pDays', Math.round(minutes / 1440)] as const);
+  return t(key, { العدد: formatNumber(value, language) });
 }

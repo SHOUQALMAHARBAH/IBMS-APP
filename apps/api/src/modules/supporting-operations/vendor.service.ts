@@ -29,6 +29,10 @@ import type { SetVendorRiskTierDto } from './dto/set-vendor-risk-tier.dto';
 import type { TerminateVendorDto } from './dto/terminate-vendor.dto';
 import { DataProcessingAgreementRepository } from '../../repositories/data-processing-agreement.repository';
 import { refusal } from '../../common/domain-refusal-codes';
+import { VendorRelationshipRepository } from '../../repositories/vendor-relationship.repository';
+import { OperationFormService } from '../operation-form/operation-form.service';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
+import { lastVendorDecision } from './vendor-decision';
 
 /**
  * WHAT THE VENDOR PICKER RETURNS — three fields, and the count is the enforcement.
@@ -64,6 +68,8 @@ export class VendorService {
     private readonly dpas: DataProcessingAgreementRepository,
     private readonly slaTimers: SlaTimerService,
     private readonly audit: AuditService,
+    private readonly relationships: VendorRelationshipRepository,
+    private readonly forms: OperationFormService,
   ) {}
 
   async create(dto: CreateVendorDto, actorUserId: string): Promise<Vendor> {
@@ -273,56 +279,15 @@ export class VendorService {
     return updated;
   }
 
-  /** Backlog #71 checkbox 3 — records the annual review as done and
-   * re-bases the schedule +12 months, resolving the old timer and starting
-   * a new one (the `SlaTimerService`-documented re-basing shape). 422s if
-   * no review is currently scheduled (the vendor has never been tiered
-   * Medium/High). */
-  async recordAnnualReview(id: string, actorUserId: string): Promise<Vendor> {
-    const existing = await this.vendors.findById(id);
-    if (!existing) throw new NotFoundException('Vendor not found');
-    if (!existing.annualReviewDueAt) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'VENDOR_HAS_NO_SCHEDULED_REVIEW',
-          `Vendor ${id} has no annual review currently scheduled.`,
-        ),
-      );
-    }
-
-    const now = new Date();
-    await this.slaTimers.resolve({
-      entityType: 'Vendor',
-      entityId: id,
-      workflowName: VENDOR_ANNUAL_REVIEW_SLA_WORKFLOW,
-      createdBefore: now,
-      actorUserId,
-    });
-    const dueAt = await this.slaTimers.computeDueAt(
-      VENDOR_ANNUAL_REVIEW_SLA_WORKFLOW,
-      now,
-    );
-    const updated = await this.vendors.scheduleAnnualReview(id, dueAt);
-    await this.slaTimers.startTimer({
-      entityType: 'Vendor',
-      entityId: id,
-      workflowName: VENDOR_ANNUAL_REVIEW_SLA_WORKFLOW,
-      dueAt,
-      baseDate: now,
-      actorUserId,
-    });
-
-    await this.safeAudit({
-      userId: actorUserId,
-      action: 'UPDATE',
-      entityType: 'Vendor',
-      entityId: id,
-      afterValue: {
-        annualReviewDueAt: updated.annualReviewDueAt?.toISOString() ?? null,
-      },
-    });
-
-    return updated;
+  /** PRIV-SOP-10, the indicator: medium and high parties with no signed agreement. */
+  async agreementCoverage() {
+    const rows = await this.relationships.mediumAndHigh(todayInJordan());
+    const without = rows.filter((r) => r.dataProcessingAgreements.length === 0);
+    return {
+      mediumAndHigh: rows.length,
+      withoutAgreement: without.length,
+      vendorIds: without.map((r) => r.id),
+    };
   }
 
   /** Backlog #71 checkbox 3 — terminates the vendor relationship: the
@@ -352,11 +317,24 @@ export class VendorService {
     }
 
     const now = new Date();
-    const updated = await this.vendors.terminate(id, now);
+    const updated = await this.vendors.terminate(
+      id,
+      now,
+      dto.returnProofPaperId
+        ? { paperId: dto.returnProofPaperId, userId: actorUserId }
+        : null,
+    );
     if (!updated) {
       throw new ConflictException(`Vendor ${id} has already been terminated.`);
     }
 
+    // Nobody reviews a party the office no longer works with.
+    await this.slaTimers.resolve({
+      entityType: 'Vendor',
+      entityId: id,
+      workflowName: VENDOR_ANNUAL_REVIEW_SLA_WORKFLOW,
+      actorUserId,
+    });
     const dueAt = await this.slaTimers.computeDueAt(
       VENDOR_TERMINATION_ACCESS_REVOCATION_SLA_WORKFLOW,
       now,
@@ -377,6 +355,7 @@ export class VendorService {
       entityId: id,
       afterValue: {
         terminationDataReturnConfirmedAt: now.toISOString(),
+        returnProofFiled: dto.returnProofPaperId !== undefined,
       },
     });
 
@@ -433,12 +412,18 @@ export class VendorService {
    * 422 when it is not ready. This endpoint only ANSWERS; it refuses nothing,
    * which is why a screen can call it to show why a share would fail.
    * Corrected 2026-11-06 — it said "not a live gate". */
-  async dataShareReadiness(id: string): Promise<DataShareReadiness> {
+  async dataShareReadiness(
+    id: string,
+    actorUserId: string,
+  ): Promise<DataShareReadiness> {
     const vendor = await this.vendors.findById(id);
     if (!vendor) throw new NotFoundException('Vendor not found');
 
-    const activeDpa = await this.dpas.findActiveByVendorId(id);
-    return computeDataShareReadiness(id, vendor.riskTier, activeDpa);
+    const [activeDpa, lastDecision] = await Promise.all([
+      this.dpas.findActiveByVendorId(id),
+      lastVendorDecision(this.forms, id, actorUserId),
+    ]);
+    return computeDataShareReadiness(vendor, activeDpa, lastDecision);
   }
 
   private async safeAudit(input: RecordAuditEntryInput): Promise<void> {

@@ -325,6 +325,8 @@ describe('decision 131 — what the notification says a code controls', () => {
 
     const CONTROLLERS: readonly (readonly [string, readonly string[]])[] = [
       ['legal-values', ['compliance-risk', 'legal-value.controller.ts']],
+      // Closing stage 1 — the application forms the office fills with its customers.
+      ['application-forms', ['office-form', 'filled-form.controller.ts']],
       // Module 17 — the statement of account, its schedule and the list of what was sent.
       [
         'customer-statements,customer-messages',
@@ -350,6 +352,12 @@ describe('decision 131 — what the notification says a code controls', () => {
       // doing exactly what its message says: a declared route proven by nothing is a guess.
       ['commission', ['commission', 'commission.controller.ts']],
       ['ledger', ['ledger', 'ledger.controller.ts']],
+      ['field-grades', ['field-grade', 'field-grade.controller.ts']],
+      [
+        'office-standards',
+        ['office-standard', 'office-standard.controller.ts'],
+      ],
+      ['privacy-report', ['privacy-report', 'privacy-report.controller.ts']],
       // Module 18 — one file, three controllers: the cases, a policy's end notices, the window.
       [
         'renewal-cases,policies,renewal-settings',
@@ -512,6 +520,17 @@ describe('decision 131 — what the notification says a code controls', () => {
         ['staff', 'office-staff.controller.ts'],
       ],
       ['data-protection-officers', ['staff', 'dpo-officer.controller.ts']],
+      // CLOSING STAGE 1, part 3.
+      ['privacy-rounds', ['privacy-program', 'privacy-program.controller.ts']],
+      [
+        'access-recertification',
+        ['rbac', 'controllers/access-recertification.controller.ts'],
+      ],
+      [
+        'temporary-permissions,access-requests',
+        ['access-request', 'access-request.controller.ts'],
+      ],
+      ['office-forms', ['office-form', 'office-form.controller.ts']],
       [
         'needs-questionnaires',
         ['needs-assessment', 'questionnaire.controller.ts'],

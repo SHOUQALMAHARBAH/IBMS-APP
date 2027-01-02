@@ -42,12 +42,31 @@ export class AccessRecertificationRepository {
 
   /** Distinct users currently holding at least one non-revoked role. */
   async findActiveSubjectUserIds(): Promise<string[]> {
-    const assignments = await this.prisma.client.userRoleAssignment.findMany({
-      where: { revokedAt: null },
-      select: { userId: true },
-      distinct: ['userId'],
+    const [assignments, temporary] = await Promise.all([
+      this.prisma.client.userRoleAssignment.findMany({
+        where: { revokedAt: null },
+        select: { userId: true },
+        distinct: ['userId'],
+      }),
+      this.prisma.client.temporaryPermission.findMany({
+        where: { endedAt: null, endsAt: { gt: new Date() } },
+        select: { userId: true },
+        distinct: ['userId'],
+      }),
+    ]);
+    return [...new Set([...assignments, ...temporary].map((a) => a.userId))];
+  }
+
+  findTemporaryCodesOf(userIds: string[]) {
+    return this.prisma.client.temporaryPermission.findMany({
+      where: {
+        userId: { in: userIds },
+        endedAt: null,
+        endsAt: { gt: new Date() },
+      },
+      select: { userId: true, permission: { select: { code: true } } },
+      orderBy: [{ endsAt: 'asc' }, { id: 'asc' }],
     });
-    return assignments.map((a) => a.userId);
   }
 
   async getActiveRoleNamesForUser(userId: string): Promise<string[]> {
@@ -206,5 +225,56 @@ export class AccessRecertificationRepository {
       data: { revokedAt: new Date() },
     });
     return count;
+  }
+
+  /** What he was given for a time ends with the rest. */
+  async endTemporaryPermissionsOf(
+    userId: string,
+    endedByUserId: string,
+  ): Promise<number> {
+    const now = new Date();
+    const { count } = await this.prisma.client.temporaryPermission.updateMany({
+      where: { userId, endedAt: null, endsAt: { gt: now } },
+      data: { endedAt: now, endedByUserId },
+    });
+    return count;
+  }
+
+  /** Each item of these cycles as its summary needs it: whose, by whom, and what was decided. */
+  findOutcomes(cycleIds: string[]) {
+    return this.prisma.client.accessRecertificationItem.findMany({
+      where: { cycleId: { in: cycleIds } },
+      select: {
+        cycleId: true,
+        subjectUserId: true,
+        reviewerUserId: true,
+        decision: true,
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+  }
+
+  /** False when somebody closed it first, or when an item in it is not decided. */
+  async closeCycle(
+    id: string,
+    data: { approvedByUserId: string; summary: string | null },
+  ): Promise<boolean> {
+    const now = new Date();
+    const { count } =
+      await this.prisma.client.accessRecertificationCycle.updateMany({
+        where: { id, closedAt: null, items: { none: { decision: null } } },
+        data: { ...data, closedAt: now, approvedAt: now },
+      });
+    return count === 1;
+  }
+
+  /** Every item decided, and nobody has closed it. */
+  countReadyToClose(): Promise<number> {
+    return this.prisma.client.accessRecertificationCycle.count({
+      where: {
+        closedAt: null,
+        items: { some: {}, none: { decision: null } },
+      },
+    });
   }
 }

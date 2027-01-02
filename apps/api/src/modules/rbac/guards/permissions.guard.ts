@@ -47,7 +47,7 @@ export class PermissionsGuard implements CanActivate {
     // resolving grants by name would return the union of every same-named
     // role's permissions across every tenant. See
     // `PermissionRepository.findCodesForRoles`.
-    const granted = await this.permissions.getCodesForRoles(user.roleIds);
+    const granted = await this.permissions.getCodesForUser(user);
     const hasPermission = required.some((code) => granted.has(code));
     if (!hasPermission) {
       throw new ForbiddenException(

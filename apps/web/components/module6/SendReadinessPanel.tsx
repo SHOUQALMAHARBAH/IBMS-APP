@@ -5,7 +5,7 @@ import { isPermissionRefused } from '../../lib/auth/api-client';
 import { consentVersionText } from '../../lib/pdpl/consent-version';
 import { hasPermission } from '../../lib/auth/permissions';
 import { useAuth } from '../../lib/auth/auth-context';
-import { saveBlob } from '../../lib/download-blob';
+import { nameWithKind, saveBlob } from '../../lib/download-blob';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatDate } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -22,6 +22,7 @@ import {
 } from '../../lib/rfq/module-6-api';
 import { Button, Note, Select, TextInput } from '../ui';
 import { RfqLineFormPanel } from './RfqLineFormPanel';
+import { SealedPackage } from './SealedPackage';
 import {
   m6CardStyle,
   m6CheckLabelStyle,
@@ -43,6 +44,7 @@ const FORM_SOURCE_KEY: Record<SendReadinessLine['formSource'], TranslationKey> =
   {
     INSURER_WORD_FILE: 'm6FormSourceWord',
     INSURER_FORM: 'm6FormSourceInsurer',
+    OFFICE_APPLICATION: 'm6FormSourceApplication',
     OFFICE_FORM: 'm6FormSourceOffice',
   };
 
@@ -73,6 +75,8 @@ export function SendReadinessPanel({
   heldSentence,
   reloadSignal,
   onChanged,
+  healthHanded,
+  onHealthHanded,
 }: {
   rfqId: string;
   /** submissionId → the company's display name, from the request the page already holds. */
@@ -82,6 +86,8 @@ export function SendReadinessPanel({
   /** Bumped by the page when a send succeeded, so the cards re-read. */
   reloadSignal: number;
   onChanged: () => void;
+  healthHanded: Record<string, boolean>;
+  onHealthHanded: (submissionId: string, yes: boolean) => void;
 }) {
   const { t, language } = useLanguage();
   const { user } = useAuth();
@@ -171,7 +177,10 @@ export function SendReadinessPanel({
     setRowError((prev) => ({ ...prev, [line.submissionId]: '' }));
     try {
       const blob = await downloadRfqPackage(line.submissionId);
-      saveBlob(blob, `${names[line.submissionId] ?? line.insurerId}.docx`);
+      saveBlob(
+        blob,
+        nameWithKind(blob, names[line.submissionId] ?? line.insurerId),
+      );
     } catch (err) {
       setRowError((prev) => ({
         ...prev,
@@ -319,8 +328,9 @@ export function SendReadinessPanel({
             <div style={m6RowStyle}>
               <span style={m6QuietStyle} data-testid={`rfq-form-source-${id}`}>
                 {t(FORM_SOURCE_KEY[line.formSource])}
-                {' · '}
-                {t(line.formFilled ? 'm6FormFilled' : 'm6FormNotFilled')}
+                {line.formSource === 'OFFICE_APPLICATION'
+                  ? null
+                  : ` · ${t(line.formFilled ? 'm6FormFilled' : 'm6FormNotFilled')}`}
               </span>
               {canFill ? (
                 <>
@@ -329,19 +339,33 @@ export function SendReadinessPanel({
                     onClick={() => setFormFor(id)}
                     data-testid={`rfq-form-open-${id}`}
                   >
-                    {t('m6FormFill')}
+                    {t(
+                      line.formSource === 'OFFICE_APPLICATION'
+                        ? 'm6FormSeeApplication'
+                        : 'm6FormFill',
+                    )}
                   </Button>
-                  <Button
-                    variant="secondary"
-                    disabled={busy === id}
-                    onClick={() => void download(line)}
-                    data-testid={`rfq-package-${id}`}
-                  >
-                    {t('m6PackageDownload')}
-                  </Button>
+                  {line.signedPaper ? null : (
+                    <Button
+                      variant="secondary"
+                      disabled={busy === id}
+                      onClick={() => void download(line)}
+                      data-testid={`rfq-package-${id}`}
+                    >
+                      {t('m6PackageDownload')}
+                    </Button>
+                  )}
                 </>
               ) : null}
             </div>
+            {canFill ? (
+              <SealedPackage
+                line={line}
+                companyName={name}
+                handedOver={healthHanded[id] === true}
+                onHandedOver={(yes) => onHealthHanded(id, yes)}
+              />
+            ) : null}
             {rowError[id] ? <p role="alert">{rowError[id]}</p> : null}
           </div>
         );

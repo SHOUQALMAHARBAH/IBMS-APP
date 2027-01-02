@@ -216,7 +216,10 @@ export class JournalService {
       );
     }
     return {
-      bytes: buildPlainWorkbook([openingTemplate(accounts)]),
+      bytes: buildPlainWorkbook(
+        [openingTemplate(accounts)],
+        'ACCOUNTS_TEMPLATE',
+      ),
       contentType: XLSX_CONTENT_TYPE,
       fileName: 'أرصدة-البداية.xlsx',
     };

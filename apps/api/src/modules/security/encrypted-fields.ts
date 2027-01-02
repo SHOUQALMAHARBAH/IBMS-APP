@@ -78,6 +78,8 @@ export const ENCRYPTED_ELSEWHERE = {
   // Owner decision 240/2. `AuditTextVault` seals these itself: `EncryptionService` writes an audit row for
   // each key use, and this column is written while an audit row is being written.
   RecordHistoryText: ['textEnc'],
+  // CLOSING STAGE 1. `FilledAnswersService` seals an answer by its GRADE, so only some rows carry it.
+  FilledFormAnswer: ['valueEnc'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type EncryptedEntityName = keyof typeof ENCRYPTED_FIELDS;

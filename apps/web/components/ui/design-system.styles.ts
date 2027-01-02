@@ -1148,6 +1148,9 @@ export const pipelineNameLink: CSSProperties = {
   color: 'var(--ink-brand)',
   fontWeight: 'var(--weight-medium)' as CSSProperties['fontWeight'],
   textDecoration: 'none',
+  // A long name wraps: on a phone it was cut at the card's edge.
+  whiteSpace: 'normal',
+  textAlign: 'start',
 };
 
 /** ⛔ NOT A CONTROL — decision 182 ruling 6: a name this reader cannot open is plain text. */

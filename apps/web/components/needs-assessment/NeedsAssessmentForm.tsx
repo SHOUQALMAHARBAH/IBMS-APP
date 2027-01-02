@@ -15,6 +15,7 @@ import { answersToSend, isAsked } from '../../lib/needs-assessment/answers';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { sectionStyle } from '../lead/lead.styles';
 import { Form } from '../ui/Form';
+import { Note } from '../ui';
 import { QuestionField } from './QuestionField';
 import { followUpGridStyle } from './needs-assessment.styles';
 import { actionErrorText } from '../../lib/i18n/action-error';
@@ -62,6 +63,7 @@ export function NeedsAssessmentForm({
   const [questions, setQuestions] = useState<NeedsAssessmentQuestion[] | null>(null);
   const [versionId, setVersionId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<QuestionnaireAnswers>({});
+  const [applicationNumber, setApplicationNumber] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -70,18 +72,25 @@ export function NeedsAssessmentForm({
     void (async () => {
       try {
         // The record travels and the api decides which questions its customer is asked.
-        const { questions: qs, versionId: asked } = await getQuestionnaire(
+        const {
+          questions: qs,
+          versionId: asked,
+          fromApplication,
+        } = await getQuestionnaire(
           mode === 'edit'
             ? { needsAssessmentId: assessmentId }
             : { riskProfileId },
         );
         if (cancelled) return;
         setQuestions(qs);
+        setApplicationNumber(fromApplication?.number ?? null);
         setVersionId(asked);
         setAnswers((current) =>
           startingAnswers(
             qs,
-            Object.keys(current).length > 0 ? current : (initialAnswers ?? {}),
+            Object.keys(current).length > 0
+              ? current
+              : (initialAnswers ?? fromApplication?.answers ?? {}),
           ),
         );
       } catch (err) {
@@ -142,6 +151,11 @@ export function NeedsAssessmentForm({
   return (
     <section style={sectionStyle}>
       <h2 style={{ marginTop: 0 }}>{t('nadRiskQuestionnaire')}</h2>
+      {applicationNumber ? (
+        <Note tone="neutral" data-testid="needs-from-application">
+          {t('naFromApplication', { الرقم: applicationNumber })}
+        </Note>
+      ) : null}
       <Form
         labels={{}}
         onValidSubmit={() => void handleSubmit()}

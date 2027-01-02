@@ -124,7 +124,8 @@ describe('what the SHIPPED durations actually cite — the measurement', () => {
       // 16 → 17: `unsaved_paper` (module 8, owner decision 241/5), the office's own as well.
       // 17 → 18: `cheque_due_alert` (module 8 item 6), the same.
       // 18 → 19: `statement_link_reopening` (owner decision 251), the same.
-      INTERNAL_POLICY: 19,
+      // 19 → 31: closing stage 1's rounds, samples, temporary permission and report, the same.
+      INTERNAL_POLICY: 31,
       OPERATIONAL: 3,
     });
   });

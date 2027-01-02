@@ -2015,3 +2015,51 @@ body:has(form[data-saves-with-paper='true']) {
     unicode-bidi: isolate;
   }
 }
+
+/* On a phone the bell stands near the edge its panel opens towards, so the panel takes the window's width. */
+@media (max-width: 720px) {
+  [data-bell-panel] {
+    position: fixed !important;
+    top: auto !important;
+    inset-inline: var(--space-4) !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+}
+
+/*
+ * CLOSING STAGE 1 — a form under review: itself and its own paper side by side where there is room for both,
+ * and one of the two at a time where there is not.
+ */
+[data-form-review] {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+[data-review-paper] iframe {
+  height: 70dvh;
+}
+@media (min-width: 1100px) {
+  [data-form-review]:not([data-form-review='ALONE']) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  [data-review-narrow] {
+    display: none;
+  }
+  [data-review-paper] {
+    position: sticky;
+    /* Under the bar that carries the acts of the review. */
+    top: 5rem;
+  }
+  [data-review-paper] iframe {
+    height: calc(100dvh - 14rem);
+  }
+}
+@media (max-width: 1099px) {
+  [data-form-review='FORM'] > [data-review-paper],
+  [data-form-review='PAPER'] > [data-review-form] {
+    display: none !important;
+  }
+}

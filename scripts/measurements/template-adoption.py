@@ -81,7 +81,10 @@ def _delegated(page_path: str, src: str) -> str | None:
 
     mounts = [(m.group(1), m.group(2)) for m in MOUNT.finditer(src)]
     rendered = set(RENDERS.findall(src))
-    candidates = [(n, spec) for n, spec in mounts if n in rendered]
+    # A shared primitive (`ErrorState` beside the record) is not the screen the page mounts.
+    candidates = [
+        (n, spec) for n, spec in mounts if n in rendered and not spec.endswith('components/ui')
+    ]
     if len(candidates) != 1:
         return None
 

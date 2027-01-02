@@ -103,6 +103,41 @@ export function aComplaintToClose(): Promise<string> {
   });
 }
 
+/**
+ * A person's own file, complete and screened, waiting for its approval; answers the file's id.
+ * ⛔ Never the first one of the queue: the demo leaves one file in eight incomplete on purpose, and
+ * the api is right to refuse that one.
+ */
+export const aPersonsFileToApprove = (): Promise<string> =>
+  asTheOnePerson(async (call) => {
+    const customer = await call<{ id: string }>('post', '/customers', {
+      customerType: 'INDIVIDUAL',
+      givenName: 'ليان',
+      familyName: `الحديدي ${stamp()}`,
+      nationalId: liveNationalNumber(),
+      dateOfBirth: '1988-03-14',
+      nationality: 'JO',
+      contactPhone: '+962790000083',
+      contactEmail: `oc.${stamp()}@example.test`,
+      languagePreference: 'AR',
+    });
+    await call('patch', `/customers/${customer.id}/file-details`, {
+      placeOfBirth: 'عمّان',
+      currentAddress: 'عمّان، خلدا',
+      permanentAddress: 'عمّان، خلدا',
+      relationshipPurpose: 'تأمين مركبته الخاصة سنوياً',
+      country: 'JO',
+    });
+    const file = await call<{ id: string }>(
+      'post',
+      `/customers/${customer.id}/kyc`,
+      { riskRating: 'LOW' },
+    );
+    await call('post', `/kyc-records/${file.id}/submit`);
+    await call('post', `/kyc-records/${file.id}/run-screening`);
+    return file.id;
+  });
+
 /** An opportunity whose recommendation is above the customer's own ceiling: somebody must approve it. */
 export const aRecommendationToApprove = (): Promise<string> =>
   asTheOnePerson(async (call) => (await recommended(call)).opportunityId);

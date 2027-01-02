@@ -21,7 +21,7 @@ import { STATUTORY_RETENTION_FLOORS } from './retention-floors.config';
  */
 
 describe('the shipped retention template', () => {
-  it('ships EXACTLY these eighteen categories, so a nineteenth is a decision', () => {
+  it('ships EXACTLY these twenty-one categories, so a twenty-second is a decision', () => {
     // The SEED carries one row more, because `AuditLogEntry` pre-dates the
     // template and keeps its own DRAFT history. The two are reconciled by name in the last block,
     // deliberately, rather than one number being quietly wrong.
@@ -47,6 +47,10 @@ describe('the shipped retention template', () => {
       'AmlOperation',
       'AmlUnitReport',
       'AmlTraining',
+      // PRIV-STD-03, 6.1 names them and leaves the period to the office's counsel.
+      'SettledClaimFile',
+      'ConsentRecord',
+      'EmployeeFile',
     ]);
   });
 
@@ -84,6 +88,9 @@ describe('the shipped retention template', () => {
       'InsuranceApplication',
       'InsuranceContract',
       'BankStatement',
+      'SettledClaimFile',
+      'ConsentRecord',
+      'EmployeeFile',
     ]);
     // A non-vacuity floor on BOTH halves: an assertion over an all-floored or all-unfloored set
     // would pass while proving nothing about the rule.

@@ -21,6 +21,7 @@ import {
 import { paidAtOnce } from './utils/instalments';
 import { giveContact, TestMailbox } from './utils/mailbox';
 import { jordanDay } from './utils/transfer';
+import { PdfRendererService } from '../src/modules/document-generation/pdf-renderer.service';
 
 /**
  * MODULE 15 ITEM 14 — NO TIPPING OFF (AML Instructions 2/2016 art. 16/ج), PROVED SURFACE BY SURFACE.
@@ -640,9 +641,17 @@ describe('art. 16/ج — nothing reaches anybody else, surface by surface', () =
  *
  * | route                                                        | kind | step-up | asked as      |
  * |--------------------------------------------------------------|------|---------|---------------|
- * | GET  /ropa-entries/export                                    | G    | yes     | auditor       |
+ * | GET  /privacy-registers/processing                           | G    | yes     | auditor       |
+ * | GET  /privacy-registers/consents                             | G    | yes     | auditor       |
+ * | GET  /privacy-registers/requests                             | G    | yes     | auditor       |
+ * | GET  /privacy-registers/data-inventory                       | G    |         | auditor       |
+ * | GET  /privacy-registers/breaches                             | G    |         | auditor       |
+ * | GET  /privacy-registers/vendors                              | G    |         | auditor       |
+ * | GET  /privacy-registers/retention                            | G    |         | auditor       |
  * | POST /planning-export                                        | G    | yes     | executive     |
  * | GET  /dsr/:id/copy                       (module 11)         | G    | yes     | rights officer|
+ * | GET  /dsr/:id/reply                  (closing stage 1)       | P    |         | rights officer|
+ * | GET  /dsr/:id/authority-paper        (closing stage 1)       | R    |         | rights officer|
  * | GET  /office-data-exports/:id/parts/:partId  (module 11)     | G    | yes     | office mover  |
  * | GET  /imports/customers/template                             | G    |         | exporter      |
  * | GET  /imports/customers/batches/:id/refused                  | R    |         | exporter      |
@@ -678,6 +687,7 @@ describe('art. 16/ج — nothing reaches anybody else, surface by surface', () =
  * | GET  /regulator-correspondence/:id/paper                     | R    |         | exporter      |
  * | GET  /regulator-submissions/:id/paper                        | R    |         | exporter      |
  * | GET  /training/courses/:id/certificate                       | R    |         | exporter      |
+ * | GET  /disposal-batches/:id/vendor-certificate                | R    |         | exporter      |
  * | GET  /suspicion-reports/:id/unit-form                        | O    |         | everybody     |
  *
  * The three «R» document routes of the quotation chain (comparison, recommendation, the letter,
@@ -716,6 +726,7 @@ const EXPORTER_CODES = [
   'regulator-correspondence.read',
   'regulator-submission.read',
   'training.read',
+  'retention.dispose.approve',
   'brokerage-statement.read',
   'customer-statement.prepare',
   'customer-message.read',
@@ -882,13 +893,25 @@ describe('module 12 leftovers, item 4 — every export, printable file and downl
   }, 300_000);
 
   // ── G: generated, and readable ───────────────────────────────────────────────────────────
-  it('GET /ropa-entries/export — behind step-up, as the auditor: refused before it, and clean after it', async () => {
-    await get('/ropa-entries/export', auditor).expect(403);
+  it('GET /privacy-registers/* — the seven registers, three of them behind step-up, as the auditor: clean', async () => {
+    const withNames = ['processing', 'consents', 'requests'];
+    for (const name of withNames)
+      await get(`/privacy-registers/${name}`, auditor).expect(403);
     await stepUp(auditor as StepUpActor);
-    const res = await get('/ropa-entries/export', auditor);
-    expect(res.status).toBe(200);
-    expect(res.body).toHaveProperty('entries');
-    expect(leaks(JSON.stringify(res.body))).toEqual([]);
+    for (const name of [
+      ...withNames,
+      'data-inventory',
+      'breaches',
+      'vendors',
+      'retention',
+    ]) {
+      const res = await file(`/privacy-registers/${name}`, auditor);
+      expect(res.status, name).toBe(200);
+      const text = workbookText(res.body as Buffer);
+      expect(text, name).toContain('الرقم'); // it IS the register
+      expect(leaks(text), name).toEqual([]);
+      expect(leaks(JSON.stringify(res.headers)), name).toEqual([]);
+    }
   });
 
   it('POST /planning-export — behind step-up, as the executive: refused before it, and clean after it', async () => {
@@ -932,7 +955,9 @@ describe('module 12 leftovers, item 4 — every export, printable file and downl
     }).expect(201);
     const sheets: string[] = [];
     for (const id of [dsrId, (other.body as { id: string }).id]) {
-      await post(`/dsr/${id}/verify-identity`, {}).expect(201);
+      await post(`/dsr/${id}/verify-identity`, {
+        verificationMeans: 'البطاقة الشخصية',
+      }).expect(201);
       const seen = await get(`/dsr/${id}/handling`, rights).expect(200);
       expect(leaks(JSON.stringify(seen.body))).toEqual([]);
       if (id === dsrId) {
@@ -948,6 +973,57 @@ describe('module 12 leftovers, item 4 — every export, printable file and downl
       sheets.push([...text.matchAll(/<sheet name="([^"]+)"/g)].join('|'));
     }
     expect(sheets[0]).toBe(sheets[1]);
+  });
+
+  it('GET /dsr/:id/reply — the letter for the planted customer is the letter anybody would be sent: read before it becomes a PDF', async () => {
+    const rights = await userIn(
+      app,
+      OFFICE_A,
+      await roleWith(OFFICE_A, 'M15T_REPLY', ['dsr.log', 'dsr.handle']),
+      'm15t-reply',
+    );
+    const unreported = await rawPrisma.customer.create({
+      data: {
+        organizationId: OFFICE_A,
+        customerType: 'INDIVIDUAL',
+        legalName: `${FIXTURE} nobody reported either`,
+        ownerUserId: owner.userId,
+      },
+    });
+    const post = (path: string, body: object) =>
+      http().post(path).set(bearer(rights.accessToken)).send(body).expect(201);
+    const drawn = vi.spyOn(app.get(PdfRendererService), 'renderHtmlToPdf');
+    const letters: string[] = [];
+    for (const [id, name] of [
+      [customerId, CUSTOMER_NAME],
+      [unreported.id, unreported.legalName],
+    ]) {
+      const asked = await post('/dsr', {
+        customerId: id,
+        type: 'DELETION',
+        requestText: 'يطلب حذف بياناته',
+        intakeChannel: 'IN_PERSON',
+      });
+      const at = `/dsr/${(asked.body as { id: string }).id}`;
+      await post(`${at}/reject`, {
+        reason: 'يُلزم القانون المكتب بحفظ ملفه حتى تنتهي مدّته.',
+      });
+      const res = await file(`${at}/reply`, rights);
+      expect(res.status).toBe(200);
+      const html = drawn.mock.calls.at(-1)?.[0] ?? '';
+      expect(html).toContain(name);
+      expect(leaks(html)).toEqual([]);
+      letters.push(
+        html
+          .split(name)
+          .join('')
+          .replace(/\d{4}\/\d+/g, ''),
+      );
+    }
+    drawn.mockRestore();
+    expect(letters[0]).toBe(letters[1]);
+    for (const id of [reportId, formDocumentId])
+      await get(`/dsr/${id}/authority-paper`, rights).expect(404);
   });
 
   it('GET /office-data-exports/:id/parts/:partId — the whole office’s copy, behind step-up: no report, no alert, and the one sentence about them is what an office without any is told', async () => {
@@ -1219,6 +1295,11 @@ describe('module 12 leftovers, item 4 — every export, printable file and downl
       name: 'GET /training/courses/:id/certificate',
       as: () => exporter,
       path: (id) => `/training/courses/${id}/certificate`,
+    },
+    {
+      name: 'GET /disposal-batches/:id/vendor-certificate',
+      as: () => exporter,
+      path: (id) => `/disposal-batches/${id}/vendor-certificate`,
     },
   ];
   for (const route of BY_RECORD) {

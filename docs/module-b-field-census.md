@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 785 |
-| distinct fields | 577 |
-| decided `pick-list ✓` (done) | 196 |
+| text controls on screens | 796 |
+| distinct fields | 582 |
+| decided `pick-list ✓` (done) | 199 |
 | decided `pick-list` (owed) | 0 |
-| decided `free text` | 380 |
+| decided `free text` | 382 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -45,6 +45,21 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `c1CurAmount` | free text | components/finance/OtherCurrency | a figure or a number copied from the paper in the employee's hand: what the insurer's transfer says, the fee agreed with the customer, the amount of a manual override, and the insurer's own tax number. A closed set of any of them would be this product inventing it. |
 | `c1ReconNote` | free text | components/finance/ReconciliationControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `c1ReconResume` | pick-list ✓ | components/finance/ReconciliationControls | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `c1fAddForm` | pick-list ✓ | components/office-form/UsePanel | already a pick-list, fed from data |
+| `c1fGrade` | pick-list ✓ | components/office-form/LineEditor | already a pick-list, fed from data |
+| `c1fHeadSubtitle` | free text | components/office-form/ReviewScreen | the office's own words on its own paper (owner decisions 249 and 252/4): the title printed at its head, what a line asks, the choices it gives and the help under it. Whoever brings the form in writes them; the kinds, the grades and what fills a line are lists beside them. |
+| `c1fHeadTitle` | free text | components/office-form/ReviewScreen | the office's own words on its own paper (owner decisions 249 and 252/4): the title printed at its head, what a line asks, the choices it gives and the help under it. Whoever brings the form in writes them; the kinds, the grades and what fills a line are lists beside them. |
+| `c1fLineHint` | free text | components/office-form/LineEditor | the office's own words on its own paper (owner decisions 249 and 252/4): the title printed at its head, what a line asks, the choices it gives and the help under it. Whoever brings the form in writes them; the kinds, the grades and what fills a line are lists beside them. |
+| `c1fLineLabel` | free text | components/office-form/LineEditor | the office's own words on its own paper (owner decisions 249 and 252/4): the title printed at its head, what a line asks, the choices it gives and the help under it. Whoever brings the form in writes them; the kinds, the grades and what fills a line are lists beside them. |
+| `c1fLineSearch` | free text | components/office-form/UsesBoard | a search over the kinds of insurance already on the screen: what is typed narrows the table and is never stored. |
+| `c1fMeaning` | pick-list ✓ | components/office-form/LineEditor | already a pick-list, fed from data |
+| `c1fOptions` | free text | components/office-form/LineEditor | the office's own words on its own paper (owner decisions 249 and 252/4): the title printed at its head, what a line asks, the choices it gives and the help under it. Whoever brings the form in writes them; the kinds, the grades and what fills a line are lists beside them. |
+| `c1rFieldPermissions` | pick-list ✓ | components/access-request/PermissionsPick | already a pick-list, fed from data |
+| `c1rFieldRoles` | pick-list ✓ | components/access-request/AskPanel | already a pick-list, fed from data |
+| `c1tColOf` | pick-list ✓ | /field-grades | already a pick-list, fed from data |
+| `c1tColPaper` | pick-list ✓ | components/privacy-report/FiguresList | already a pick-list, fed from data |
+| `c1tGradesSearch` | free text | /field-grades | a search over the fields of every record and form, by a field's name: it narrows a table and stores nothing. |
+| `c1vRelationCol` | pick-list ✓ | /vendors | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `calHolidayEndReasonLabel` | free text | components/calendar/HolidayCalendars | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `calHolidayNameArLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `calHolidayNameEnLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |
@@ -123,14 +138,9 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `dpoAssignReasonLabel` | free text | components/admin/DpoAssignmentSection | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `dpolRenewalWindowLabel` | free text | /dashboards/policy | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `drKeepWhich` | pick-list ✓ | components/record-life/KeepingConsents | already a pick-list, fed from data |
-| `dsaChannelLabel` | pick-list ✓ | components/pdpl/DataSharingControls | already a pick-list, fed from data |
-| `dsaClassificationLabel` | pick-list ✓ | components/pdpl/DataSharingControls | already a pick-list, fed from data |
-| `dsaDescriptionLabel` | free text | components/pdpl/DataSharingControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
-| `dsrChannelLabel` | pick-list ✓ | /dsr | already a pick-list, fed from data |
-| `dsrRequestTextLabel` | free text | /dsr | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
+| `dsrRequestTextLabel` | free text | components/pdpl/DsrNewRequestForm | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `dsrRetentionRefPlaceholder` | free text | components/pdpl/DsrRowActions | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `dsrTextPlaceholder` | free text | components/pdpl/DsrRowActions | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
-| `dsrTypeLabel` | pick-list ✓ | /dsr | already a pick-list, fed from data |
 | `dutyModeReasonLabel` | free text | components/admin/DutySegregationScreen | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `email` | free text | /forgot-password · /provider-offices · /signup · components/staff/OfficerPanel | an e-mail address — the office types the mailbox it actually uses, and no register of this product's contains the set of addresses a person may own |
 | `emailMailboxLabel` | free text | /settings/email | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
@@ -548,11 +558,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `rfqDirectionLabel` | pick-list ✓ | /rfqs/[id] | already a pick-list, fed from data |
 | `rfqNewLineLabel` | pick-list ✓ | /rfqs/new | already a pick-list, fed from data |
 | `role` | pick-list ✓ | components/customer/InsuredPersonsPane | already a pick-list, fed from data |
-| `ropaActivityLabel` | free text | /ropa-entries | a free description of what is being transferred, written by the person approving it — the PDPL record exists to capture a judgement in words, and a list of transfers somebody thought of first is the opposite of that |
-| `ropaDataCategoriesLabel` | free text | /ropa-entries | the categories of personal data an activity touches and the parties it reaches — PDPL art. 10's own wording asks the controller to DESCRIBE these, and every office's processing is a different shape; a closed list would make the register describe our imagination |
-| `ropaPurposeLabel` | free text | /ropa-entries | a free description of what is being transferred, written by the person approving it — the PDPL record exists to capture a judgement in words, and a list of transfers somebody thought of first is the opposite of that |
-| `ropaRecipientsLabel` | free text | /ropa-entries | the categories of personal data an activity touches and the parties it reaches — PDPL art. 10's own wording asks the controller to DESCRIBE these, and every office's processing is a different shape; a closed list would make the register describe our imagination |
-| `ropaRetentionMonthsLabel` | free text | /ropa-entries | a retention period in months, typed as a number — the set is every whole number of months, and the office's own schedule decides it rather than a vocabulary of ours |
+| `ropaRetentionMonthsLabel` | free text | components/pdpl/RopaEntryForm | a retention period in months, typed as a number — the set is every whole number of months, and the office's own schedule decides it rather than a vocabulary of ours |
 | `rpPriorClaimsField` | free text | /risk-profiles | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `rpSiteLabelField` | free text | /risk-profiles | a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that ask for one, and an address field that forced a governorate would lose the rest of it |
 | `search` | free text | components/broker-relations/shared | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
@@ -594,6 +600,5 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `usrRoleToGrant` | pick-list ✓ | components/admin/UserAdminScreen | already a pick-list, fed from data |
 | `venColName` | free text | /vendors | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `venColType` | pick-list ✓ | /vendors | already a pick-list, fed from data |
-| `vendRiskTierField` | pick-list ✓ | /vendors/[id] | already a pick-list, fed from data |
 | `xsWhyNotPursued` | free text | /cross-sell | why a flagged opportunity is not being pursued — a judgement in the broker's own words, recorded so somebody can read it later. ⛔ A list of reasons here would be the `DeclineReason` register's shape applied to a decision nobody has codified, and row 7h's register is about an INSURER declining a quote request, which is a different act by a different party |
 | `xsdWhyNotPursued` | free text | /cross-sell/[id] | why a flagged opportunity is not being pursued — a judgement in the broker's own words, recorded so somebody can read it later. ⛔ A list of reasons here would be the `DeclineReason` register's shape applied to a decision nobody has codified, and row 7h's register is about an INSURER declining a quote request, which is a different act by a different party |

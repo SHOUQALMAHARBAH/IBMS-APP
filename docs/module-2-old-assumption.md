@@ -60,12 +60,14 @@ evaluation path: `sla-status.config.ts`»*. والقراءتان تتّفقان 
 | `apps/api/src/modules/compliance-risk/transaction-monitoring.service.ts:198` | `applyDuration` | `calendarDays` | - | - | no — this unit never reads a calendar |
 | `apps/api/src/modules/compliance-risk/transaction-monitoring.service.ts:222` | `applyDuration` | `calendarDays` | - | - | no — this unit never reads a calendar |
 | `apps/api/src/modules/customer/kyc.service.ts:664` | `applyDuration` | `months` | - | - | no — this unit never reads a calendar |
-| `apps/api/src/modules/pdpl/dsr.config.ts:108` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
+| `apps/api/src/modules/pdpl/dsr.config.ts:124` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
+| `apps/api/src/modules/privacy-report/privacy-indicator.service.ts:55` | `addBusinessDays` | `businessDays` | the caller's | yes | yes — the caller decides whose week |
+| `apps/api/src/modules/privacy-report/privacy-indicator.service.ts:58` | `addBusinessDays` | `businessDays` | the caller's | yes | yes — the caller decides whose week |
 | `apps/api/src/modules/renewal/renewal.config.ts:162` | `isBusinessDay` | `businessDays` | the caller's | yes | yes — the caller decides whose week |
 | `apps/api/src/modules/sla/sla-status.config.ts:172` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
 | `apps/api/src/modules/sla/sla-timer.service.ts:216` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
 | `apps/api/src/modules/sla/sla-timer.service.ts:308` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
-| `apps/api/src/modules/sla/sla-timer.service.ts:446` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
+| `apps/api/src/modules/sla/sla-timer.service.ts:473` | `applyDuration` | `the policy's` | the caller's | yes | yes — the caller decides whose week |
 | `apps/api/src/modules/sla-dashboard/sla-dashboard.config.ts:62` | `applyDuration` | `calendarDays` | - | - | no — this unit never reads a calendar |
 
 <!-- END GENERATED -->

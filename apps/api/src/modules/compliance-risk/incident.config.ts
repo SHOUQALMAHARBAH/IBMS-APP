@@ -1,3 +1,4 @@
+import { recordNumberOf } from '../../common/record-number';
 import type { CombinedDutyAct } from '@ibms/db';
 import {
   combinedDutyActView,
@@ -179,6 +180,18 @@ export interface IncidentReportRow {
   subjectsAffectedEstimate: number | null;
   occurredAt: Date | null;
   reportedByUserId: string | null;
+  reportedByUser: {
+    department: { name: string | null; nameAr: string | null } | null;
+  } | null;
+  serialYear: number | null;
+  serialNumber: number | null;
+  classifiedInDoubt: boolean;
+  reporterPhone: string | null;
+  officerToldAt: Date | null;
+  technicalToldAt: Date | null;
+  classificationReason: string | null;
+  eradicationNote: string | null;
+  correctiveActions: string | null;
   /** MODULE 11 item 10 — null only on a report written before the field existed. */
   discoveredAt: Date | null;
   seriousHarmLikely: boolean | null;
@@ -270,6 +283,18 @@ export interface IncidentReportView {
   /** `occurred_date` — distinct from `reportedAt`, which is `detected_date`. */
   occurredAt: string | null;
   reportedByUserId: string | null;
+  recordNumber: string | null;
+  reportedByName: string | null;
+  reporterDepartment: string | null;
+  reporterDepartmentAr: string | null;
+  reporterPhone: string | null;
+  officerToldAt: string | null;
+  technicalToldAt: string | null;
+  /** MATERIAL because nobody was sure (PRIV-SOP-09, exception 2): it may be settled later. */
+  classifiedInDoubt: boolean;
+  classificationReason: string | null;
+  eradicationNote: string | null;
+  correctiveActions: string | null;
   discoveredAt: string | null;
   seriousHarmLikely: boolean | null;
   seriousHarmReason: string | null;
@@ -349,6 +374,20 @@ export function deriveIncidentReportView(
     subjectsAffectedEstimate: row.subjectsAffectedEstimate,
     occurredAt: row.occurredAt ? row.occurredAt.toISOString() : null,
     reportedByUserId: row.reportedByUserId,
+    recordNumber: recordNumberOf(row),
+    reportedByName:
+      row.reportedByUserId === null
+        ? null
+        : (actorNames.get(row.reportedByUserId) ?? null),
+    reporterDepartment: row.reportedByUser?.department?.name ?? null,
+    reporterDepartmentAr: row.reportedByUser?.department?.nameAr ?? null,
+    reporterPhone: row.reporterPhone,
+    officerToldAt: row.officerToldAt?.toISOString() ?? null,
+    technicalToldAt: row.technicalToldAt?.toISOString() ?? null,
+    classifiedInDoubt: row.classifiedInDoubt,
+    classificationReason: row.classificationReason,
+    eradicationNote: row.eradicationNote,
+    correctiveActions: row.correctiveActions,
     discoveredAt: row.discoveredAt?.toISOString() ?? null,
     seriousHarmLikely: row.seriousHarmLikely,
     seriousHarmReason: row.seriousHarmReason,
@@ -399,6 +438,10 @@ export function incidentReportAuditSnapshot(
       ? input.affectedDataSubjectsNotifiedAt.toISOString()
       : null,
     rootCauseAnalysis: input.rootCauseAnalysis,
+    eradicationNote: input.eradicationNote,
+    correctiveActions: input.correctiveActions,
+    classifiedInDoubt: input.classifiedInDoubt,
+    occurredAt: input.occurredAt?.toISOString() ?? null,
     recoveredAt: input.recoveredAt ? input.recoveredAt.toISOString() : null,
     closedAt: input.closedAt ? input.closedAt.toISOString() : null,
     discoveredAt: input.discoveredAt?.toISOString() ?? null,

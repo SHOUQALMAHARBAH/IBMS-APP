@@ -28,9 +28,11 @@ async function mockAuth(page: Page, roles: string[]) {
 const SUMMARY = {
   generatedAt: "2026-09-07T00:00:00.000Z",
   consentStatus: { activeCount: 3, withdrawnCount: 1, declinedCount: 0 },
+  dsrReferral: { referred: 3, waiting: 1, averageMinutes: 150 },
   dsrQueue: [
     {
       id: "dsr-1",
+      recordNumber: "2026/14",
       type: "ACCESS",
       status: "IN_PROGRESS",
       slaDueAt: "2026-09-25T00:00:00.000Z",

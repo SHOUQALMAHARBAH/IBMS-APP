@@ -282,10 +282,12 @@ for (const size of [
         await pressCreate(href, pressed);
         // The panes of a record or of a settings screen, each with the act its own head offers.
         const tabs = page.locator('main [role="tab"]');
-        const panes = await page
-          .locator('main')
-          .evaluate((main) => main.querySelectorAll('[role="tab"]').length);
-        for (let i = 1; i < panes; i += 1) {
+        // Counted again each time: a tab may hold tabs of its own, which leave with it.
+        const panes = () =>
+          page
+            .locator('main')
+            .evaluate((main) => main.querySelectorAll('[role="tab"]').length);
+        for (let i = 1; i < (await panes()); i += 1) {
           // On a phone the customer's tabs stand behind the button of their group.
           const group = await tabs
             .nth(i)

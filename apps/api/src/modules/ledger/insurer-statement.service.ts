@@ -157,6 +157,7 @@ export class InsurerStatementService {
       },
       format,
       this.pdf,
+      'LEDGER_STATEMENT',
     );
     return {
       ...file,

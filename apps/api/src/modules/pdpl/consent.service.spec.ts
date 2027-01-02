@@ -397,12 +397,13 @@ describe('ConsentService.confirmWithdrawal', () => {
           ),
       },
     });
-    const v = await service.confirmWithdrawal('consent-1', 'u-dpo');
+    const v = await service.confirmWithdrawal('consent-1', {}, 'u-dpo');
     expect(v.isActive).toBe(false);
-    expect(repo.recordWithdrawal).toHaveBeenCalledWith(
-      'consent-1',
-      expect.any(Date),
-    );
+    expect(repo.recordWithdrawal).toHaveBeenCalledWith('consent-1', {
+      withdrawnAt: expect.any(Date) as Date,
+      withdrawnByUserId: 'u-dpo',
+      withdrawalReason: null,
+    });
     expect(slaTimer.resolve).toHaveBeenCalledWith(
       expect.objectContaining({
         entityType: 'ConsentRecord',
@@ -428,7 +429,7 @@ describe('ConsentService.confirmWithdrawal', () => {
           ),
       },
     });
-    const v = await service.confirmWithdrawal('consent-1', 'u-dpo');
+    const v = await service.confirmWithdrawal('consent-1', {}, 'u-dpo');
     expect(v.isActive).toBe(false);
     expect(repo.recordWithdrawal).not.toHaveBeenCalled();
   });
@@ -442,7 +443,7 @@ describe('ConsentService.confirmWithdrawal', () => {
       },
     });
     await expect(
-      service.confirmWithdrawal('consent-1', 'u-dpo'),
+      service.confirmWithdrawal('consent-1', {}, 'u-dpo'),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
   });
 
@@ -458,7 +459,7 @@ describe('ConsentService.confirmWithdrawal', () => {
           ),
       },
     });
-    const v = await service.confirmWithdrawal('consent-1', 'u-dpo');
+    const v = await service.confirmWithdrawal('consent-1', {}, 'u-dpo');
     expect(v.isActive).toBe(false);
   });
 
@@ -470,7 +471,7 @@ describe('ConsentService.confirmWithdrawal', () => {
       },
     });
     await expect(
-      service.confirmWithdrawal('consent-1', 'u-dpo'),
+      service.confirmWithdrawal('consent-1', {}, 'u-dpo'),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
@@ -502,7 +503,7 @@ describe('ConsentService.confirmWithdrawal', () => {
       } as unknown as ConsentTextRepository,
       NO_PAPERS,
     );
-    const v = await service.confirmWithdrawal('consent-1', 'u-dpo');
+    const v = await service.confirmWithdrawal('consent-1', {}, 'u-dpo');
     expect(v.isActive).toBe(false);
     expect(repo.recordWithdrawal).toHaveBeenCalled();
     expect(audit.record).toHaveBeenCalled();

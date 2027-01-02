@@ -227,6 +227,19 @@ export class PermissionRepository {
     });
   }
 
+  /** The temporary permissions of one person that have not ended, each with its end. */
+  async findTemporaryCodes(
+    userId: string,
+    at: Date = new Date(),
+  ): Promise<{ code: string; endsAt: Date }[]> {
+    const rows = await this.prisma.client.temporaryPermission.findMany({
+      where: { userId, endedAt: null, endsAt: { gt: at } },
+      select: { endsAt: true, permission: { select: { code: true } } },
+      orderBy: { endsAt: 'asc' },
+    });
+    return rows.map((r) => ({ code: r.permission.code, endsAt: r.endsAt }));
+  }
+
   async findCodesForRoles(roleIds: string[]): Promise<string[]> {
     if (roleIds.length === 0) return [];
     const links = await this.prisma.client.rolePermission.findMany({

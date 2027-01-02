@@ -44,6 +44,12 @@ const row = (over: Record<string, unknown> = {}) => ({
   subjectsAffectedEstimate: null,
   occurredAt: null,
   reportedByUserId: null,
+  reportedByUser: null,
+  serialYear: 2026,
+  serialNumber: 3,
+  classifiedInDoubt: false,
+  eradicationNote: null,
+  correctiveActions: null,
   discoveredAt: null,
   seriousHarmLikely: null,
   seriousHarmReason: null,
@@ -416,7 +422,7 @@ describe('IncidentService.classify (Process 55)', () => {
     });
     await service.classify(
       'incident-1',
-      { classification: 'NON_MATERIAL' },
+      { classification: 'NON_MATERIAL', reason: 'بريد داخلي لزميل' },
       exec,
     );
     // Asserted on the transition rather than the returned view: the view is
@@ -476,7 +482,7 @@ describe('IncidentService.classify (Process 55)', () => {
     });
     await service.classify(
       'incident-1',
-      { classification: 'NON_MATERIAL' },
+      { classification: 'NON_MATERIAL', reason: 'بريد داخلي لزميل' },
       dpo,
     );
     expect(slaTimer.startTimer).not.toHaveBeenCalled();
@@ -511,7 +517,11 @@ describe('IncidentService.classify (Process 55)', () => {
       },
     });
     await expect(
-      service.classify('incident-1', { classification: 'NON_MATERIAL' }, dpo),
+      service.classify(
+        'incident-1',
+        { classification: 'NON_MATERIAL', reason: 'بريد داخلي لزميل' },
+        dpo,
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 });
@@ -975,7 +985,9 @@ describe('IncidentService.recover / close (Process 55)', () => {
       repo: {
         findById: vi
           .fn()
-          .mockResolvedValueOnce(row({ status: 'NOTIFIED' }))
+          .mockResolvedValueOnce(
+            row({ status: 'NOTIFIED', seriousHarmLikely: false }),
+          )
           .mockResolvedValue(row({ status: 'RECOVERED' })),
       },
     });
@@ -986,23 +998,54 @@ describe('IncidentService.recover / close (Process 55)', () => {
     expect(v.status).toBe('RECOVERED');
   });
 
+  it.each([
+    ['MATERIAL', null, 'INCIDENT_MATERIAL_NEEDS_NOTICE'],
+    ['NON_MATERIAL', null, 'INCIDENT_HARM_NEEDS_AN_ANSWER'],
+    ['NON_MATERIAL', true, 'INCIDENT_HARM_LIKELY_NEEDS_NOTICE'],
+  ])(
+    'a %s incident (harm likely: %s) is not recovered from CLASSIFIED',
+    async (classification, seriousHarmLikely, code) => {
+      const { service, workflow } = makeService({
+        repo: {
+          findById: vi.fn().mockResolvedValue(
+            row({
+              status: 'CLASSIFIED',
+              classification,
+              seriousHarmLikely,
+            }),
+          ),
+        },
+      });
+      await expect(
+        service.recover('incident-1', 'u-responder'),
+      ).rejects.toMatchObject({ response: { code } });
+      expect(workflow.transition).not.toHaveBeenCalled();
+    },
+  );
+
   it('close requires rootCauseAnalysis and stamps closedAt', async () => {
     const { service, workflow } = makeService({
       repo: {
         findById: vi
           .fn()
-          .mockResolvedValueOnce(row({ status: 'RECOVERED' }))
+          .mockResolvedValueOnce(
+            row({ status: 'RECOVERED', seriousHarmLikely: false }),
+          )
           .mockResolvedValue(
             row({
               status: 'CLOSED',
               rootCauseAnalysis: 'Phishing filter misconfigured.',
+              correctiveActions: 'ضُبط مرشّح البريد',
             }),
           ),
       },
     });
     const v = await service.close(
       'incident-1',
-      { rootCauseAnalysis: 'Phishing filter misconfigured.' },
+      {
+        rootCauseAnalysis: 'Phishing filter misconfigured.',
+        correctiveActions: 'ضُبط مرشّح البريد',
+      },
       'u-responder',
     );
     expect(workflow.transition.mock.calls[0]?.[0]).toMatchObject({
@@ -1015,14 +1058,18 @@ describe('IncidentService.recover / close (Process 55)', () => {
   it('close is idempotent on the SAME root cause text', async () => {
     const { service } = makeService({
       repo: {
-        findById: vi
-          .fn()
-          .mockResolvedValue(row({ status: 'CLOSED', rootCauseAnalysis: 'x' })),
+        findById: vi.fn().mockResolvedValue(
+          row({
+            status: 'CLOSED',
+            rootCauseAnalysis: 'x',
+            correctiveActions: 'ضُبط مرشّح البريد',
+          }),
+        ),
       },
     });
     const v = await service.close(
       'incident-1',
-      { rootCauseAnalysis: 'x' },
+      { rootCauseAnalysis: 'x', correctiveActions: 'ضُبط مرشّح البريد' },
       'u-responder',
     );
     expect(v.status).toBe('CLOSED');
@@ -1031,13 +1078,21 @@ describe('IncidentService.recover / close (Process 55)', () => {
   it('close 409s on a DIFFERENT root cause text', async () => {
     const { service } = makeService({
       repo: {
-        findById: vi
-          .fn()
-          .mockResolvedValue(row({ status: 'CLOSED', rootCauseAnalysis: 'x' })),
+        findById: vi.fn().mockResolvedValue(
+          row({
+            status: 'CLOSED',
+            rootCauseAnalysis: 'x',
+            correctiveActions: 'ضُبط مرشّح البريد',
+          }),
+        ),
       },
     });
     await expect(
-      service.close('incident-1', { rootCauseAnalysis: 'y' }, 'u-responder'),
+      service.close(
+        'incident-1',
+        { rootCauseAnalysis: 'y', correctiveActions: 'ضُبط مرشّح البريد' },
+        'u-responder',
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 });

@@ -22,6 +22,7 @@ import { SessionService } from '../../auth/services/session.service';
 import { resolveDisplayName } from '../../../common/display-name.util';
 import { AuditService } from '../../audit/audit.service';
 import type { RecordAuditEntryInput } from '../../audit/audit.service';
+import { refuseToOutlastIt } from '../lasting-access';
 import { PermissionsService } from './permissions.service';
 import { EncryptionService } from '../../security/encryption.service';
 import { encryptEntityFields } from '../../security/encrypted-fields';
@@ -257,7 +258,10 @@ export class UserAdminService {
           'provision() was called with a person block but no actor role ids, so employee.create could not be checked. Pass the role ids of the caller.',
         );
       }
-      const granted = await this.permissions.getCodesForRoles(actorRoleIds);
+      const granted = await this.permissions.getCodesForUser({
+        id: actorUserId,
+        roleIds: actorRoleIds,
+      });
       if (!granted.has(EMPLOYEE_CREATE_PERMISSION)) {
         throw new ForbiddenException(
           refusal(
@@ -325,6 +329,7 @@ export class UserAdminService {
         ),
       );
     }
+    await this.mayGiveRoles(requested, actorUserId);
 
     /*
      * 🔴 OWNER DECISION 144 RULING 11 (closure B item 12) — THE DEPARTMENT AND THE BRANCH ARE
@@ -626,33 +631,93 @@ export class UserAdminService {
       );
     }
 
+    if (userId === actorUserId) {
+      const permanent = await this.permissions.getCodesForRoles(
+        (await this.users.getRoleRefs(actorUserId)).map((r) => r.id),
+      );
+      if (!permanent.has(USER_ADMIN_PERMISSION)) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'TEMPORARY_MANAGER_GRANTS_HIMSELF',
+            'You manage users by a temporary permission. Somebody who holds it by his role gives you a role.',
+          ),
+        );
+      }
+    }
+
+    await this.mayGiveRoles([role.id], actorUserId);
+
     await this.users.grantRole(userId, role.id);
-    await this.safeAudit({
-      userId: actorUserId,
-      action: 'UPDATE',
-      entityType: 'UserRoleAssignment',
-      entityId: `${userId}:${role.id}`,
-      // Both: the id is the identity, the name is what a human reading the audit
-      // trail recognises — and a later rename must not rewrite history.
-      afterValue: { userId, roleId: role.id, role: role.name, granted: true },
-    });
+    await this.afterRolesGranted(userId, [role], actorUserId, 'grantRole');
 
-    await this.recordSegregationSignal(
-      segregationSignal({
-        roles: await this.grantedRoles([role]),
-        subjectUserId: userId,
-        actorUserId,
-      }),
-      { subjectUserId: userId, actorUserId, via: 'grantRole' },
-    );
-
-    // The permission grid is cached for 60s per role-combination; an admin
-    // must not have to wait out the TTL to see their own grant take effect.
-    this.permissions.invalidateCache();
     // The same `{ id, name }` shape `AdminUserView.roles` uses: one answer to
     // "what roles does this user hold" across every response on this surface,
     // rather than names here and objects there.
     return { userId, roles: await this.heldRoles(userId) };
+  }
+
+  /** What roles give, asked of whoever manages users for a time. */
+  async mayGiveRoles(
+    roleIds: readonly string[],
+    actorUserId: string,
+  ): Promise<void> {
+    await refuseToOutlastIt(
+      { users: this.users, permissions: this.permissions },
+      {
+        actorUserId,
+        by: USER_ADMIN_PERMISSION,
+        gives: await this.permissions.getCodesForRoles([...roleIds]),
+      },
+    );
+  }
+
+  /** What follows a role that was written, by this service or inside another act's transaction. */
+  async afterRolesGranted(
+    userId: string,
+    roles: readonly { id: string; name: string }[],
+    actorUserId: string,
+    via: string,
+  ): Promise<void> {
+    for (const role of roles) {
+      await this.safeAudit({
+        userId: actorUserId,
+        action: 'UPDATE',
+        entityType: 'UserRoleAssignment',
+        entityId: `${userId}:${role.id}`,
+        // Both: the id is the identity, the name is what a human reading the audit
+        // trail recognises — and a later rename must not rewrite history.
+        afterValue: { userId, roleId: role.id, role: role.name, granted: true },
+      });
+    }
+    await this.recordSegregationSignal(
+      segregationSignal({
+        roles: await this.grantedRoles(roles),
+        subjectUserId: userId,
+        actorUserId,
+      }),
+      { subjectUserId: userId, actorUserId, via },
+    );
+    // The permission grid is cached for 60s per role-combination; an admin
+    // must not have to wait out the TTL to see their own grant take effect.
+    this.permissions.invalidateCache();
+  }
+
+  /** The same for permissions given for a time: one of them may be the checking half of a pair. */
+  async afterTemporaryGranted(
+    userId: string,
+    codes: readonly string[],
+    actorUserId: string,
+    via: string,
+  ): Promise<void> {
+    await this.recordSegregationSignal(
+      segregationSignal({
+        roles: [{ name: 'temporary permission', permissions: new Set(codes) }],
+        subjectUserId: userId,
+        actorUserId,
+      }),
+      { subjectUserId: userId, actorUserId, via },
+    );
+    this.permissions.invalidateCache();
   }
 
   async revokeRole(
@@ -769,14 +834,15 @@ export class UserAdminService {
     // than this one, whatever roles they hold it through.
     const changed = !isActive
       ? await whileAnotherAdministratorRemains(this.users, userId, () =>
-          this.users.setActive(userId, isActive),
+          this.users.close(userId, actorUserId),
         )
-      : await this.users.setActive(userId, isActive);
+      : await this.users.reopen(userId);
     if (changed === 0) {
       // Already in the requested state — idempotent, not an error.
       return { userId, isActive };
     }
 
+    this.permissions.invalidateCache();
     await this.safeAudit({
       userId: actorUserId,
       action: 'UPDATE',

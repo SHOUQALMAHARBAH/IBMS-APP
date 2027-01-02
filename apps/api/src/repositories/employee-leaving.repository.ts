@@ -3,6 +3,7 @@ import type { Prisma } from '@ibms/db';
 import { claimNumberOrReference } from '../modules/claim/claim.config';
 import { complaintSerialText } from '../modules/customer-service/complaint-register.config';
 import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
+import { endTemporaryOf } from './end-temporary';
 import { PrismaService } from '../prisma/prisma.service';
 import { SYSTEM_ACCOUNT_EMAIL } from '../common/org-context/per-organization.runner';
 import {
@@ -363,6 +364,7 @@ export class EmployeeLeavingRepository {
               data: { isActive: false },
             })
           : { count: 0 };
+        if (closed.count > 0) await endTemporaryOf(tx, fromUserId, actorUserId);
         const rows: {
           id: string;
           to: HandOverRecipient;

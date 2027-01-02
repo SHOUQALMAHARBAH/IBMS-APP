@@ -1198,6 +1198,18 @@ _free(
     "tax number. A closed set of any of them would be this product inventing it.",
     "c1CurAmount", "m14sRequiredCapital", "m9cReceiveAmount", "m9cFeeAmount", "polCommOverrideAmount", "m9cTaxNumber",
 )
+# CLOSING STAGE 1 — THE OFFICE'S OWN FORMS (6 fields, none a list).
+_free(
+    "the office's own words on its own paper (owner decisions 249 and 252/4): the title printed at its "
+    "head, what a line asks, the choices it gives and the help under it. Whoever brings the form in "
+    "writes them; the kinds, the grades and what fills a line are lists beside them.",
+    "c1fHeadTitle", "c1fHeadSubtitle", "c1fLineLabel", "c1fLineHint", "c1fOptions",
+)
+_free(
+    "a search over the kinds of insurance already on the screen: what is typed narrows the table and "
+    "is never stored.",
+    "c1fLineSearch",
+)
 # MODULE 13 PART 2 — A PARTNER'S TAX NUMBER (1 field, not a list).
 _free(
     "another broker's own tax number, copied from his invoice. The tax department gives it: a closed "
@@ -1368,6 +1380,11 @@ _free(
     "a search over the statements and the messages already on the page, by the customer's name or "
     "number: it narrows a list and stores nothing.",
     "m17StSearch",
+)
+_free(
+    "a search over the fields of every record and form, by a field's name: it narrows a table and "
+    "stores nothing.",
+    "c1tGradesSearch",
 )
 _free(
     "a search over the policies the company itself issued: a number or a customer's name, to find "

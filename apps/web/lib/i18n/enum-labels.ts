@@ -7,7 +7,10 @@
 import type { TranslationKey } from './translations';
 import type { CustomerPaperKind } from '../customer/customer-api';
 import type { ConsentPurpose } from '../pdpl/consent-api';
-import type { PrivacyNoticeTouchpoint } from '../pdpl/privacy-notice-api';
+import type {
+  PrivacyNoticePart,
+  PrivacyNoticeTouchpoint,
+} from '../pdpl/privacy-notice-api';
 import type {
   SlaDurationUnit,
   SlaSourceType,
@@ -237,6 +240,10 @@ export const ENUM_LABEL = {
     BROKER_LICENSE_CERTIFICATE: 'docCategoryBrokerLicenseCertificate',
     INSURER_LICENSE_CERTIFICATE: 'docCategoryInsurerLicenseCertificate',
     REGULATORY_DECISION: 'docCategoryRegulatoryDecision',
+    FORM_ATTACHMENT: 'c1aCategoryAttachment',
+    SIGNED_FORM: 'c1aCategorySigned',
+    OFFICE_FORM_SOURCE: 'c1CategoryFormSource',
+    PRIVACY_PAPER: 'c1CategoryPrivacyPaper',
     APPLICATION_PROPOSAL: 'docCategoryApplicationProposal',
     RISK_SURVEY: 'docCategoryRiskSurvey',
     QUOTATION: 'docCategoryQuotation',
@@ -287,9 +294,22 @@ export const ENUM_LABEL = {
    */
   DsrIntakeChannel: {
     POST: 'dsrChannelPost',
+    EMAIL: 'dsrChannelEmail',
     TELEPHONE: 'dsrChannelTelephone',
     IN_PERSON: 'dsrChannelInPerson',
     WEBSITE_FORM: 'dsrChannelWebsiteForm',
+  } satisfies Labels<string>,
+  DsrRequesterCapacity: {
+    SELF: 'c1pDsrSelf',
+    GUARDIAN: 'c1pDsrGuardian',
+    AGENT: 'c1pDsrAgent',
+    HEIR: 'c1pDsrHeir',
+  } satisfies Labels<string>,
+  DsrOtherSubjectKind: {
+    BENEFICIARY: 'c1pDsrKindBeneficiary',
+    EMPLOYEE: 'c1pDsrKindEmployee',
+    FORMER_EMPLOYEE: 'c1pDsrKindFormer',
+    OTHER: 'c1pDsrKindOther',
   } satisfies Labels<string>,
   DsrType: {
     ACCESS: 'dsrTypeAccess',
@@ -551,6 +571,13 @@ export const ENUM_LABEL = {
     card: 'pcTypeCard',
     cash: 'pcTypeCash',
   } satisfies Labels<string>,
+  PrivacyNoticePart: {
+    WHO_WE_ARE: 'c1pNoticeWho',
+    PURPOSES: 'c1pNoticePurposes',
+    RECIPIENTS: 'c1pNoticeRecipients',
+    RETENTION: 'c1pNoticeRetention',
+    RIGHTS: 'c1pNoticeRights',
+  } satisfies Labels<PrivacyNoticePart>,
   PrivacyNoticeTouchpoint: {
     lead_capture: 'pnTouchpointLeadCapture',
     onboarding_kyc: 'pnTouchpointOnboardingKyc',

@@ -285,6 +285,18 @@ export async function deleteOrganizationCascade(
   await rawPrisma.premiumCollectionBarredKind.deleteMany({
     where: { organizationId },
   });
+  // Closing stage 1 — the fourteen forms every office has, and what was filled on them. A version in use
+  // is kept by its triggers, so the fixture's go with them off, for this transaction alone.
+  await rawPrisma.$transaction(async (tx) => {
+    await tx.$executeRawUnsafe(`SET LOCAL session_replication_role = replica`);
+    const where = { where: { organizationId } };
+    await tx.filledFormAnswer.deleteMany(where);
+    await tx.filledForm.deleteMany(where);
+    await tx.officeFormUse.deleteMany(where);
+    await tx.officeFormItem.deleteMany(where);
+    await tx.officeFormVersion.deleteMany(where);
+    await tx.officeForm.deleteMany(where);
+  });
 
   /*
    * SWEEP THREE: `ensureBrokerLicenseTerms` — the one the first version of this comment MISSED

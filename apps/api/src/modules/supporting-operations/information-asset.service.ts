@@ -99,6 +99,7 @@ export class InformationAssetService {
       assetType: dto.assetType,
       ownerUserId: dto.ownerUserId,
       classification: dto.classification,
+      holdsPersonalData: dto.holdsPersonalData,
     });
 
     await this.safeAudit({

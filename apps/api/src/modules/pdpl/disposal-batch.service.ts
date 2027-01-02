@@ -23,6 +23,8 @@ import {
   disposalBatchAuditSnapshot,
   type DisposalBatchView,
 } from './disposal-batch.config';
+import { DestructionCertificateService } from './destruction-certificate.service';
+import type { IssueCertificateDto } from './dto/destruction-certificate.dto';
 import type { CreateDisposalBatchDto } from './dto/create-disposal-batch.dto';
 import type { ListDisposalBatchesQueryDto } from './dto/list-disposal-batches-query.dto';
 import { ErasureRepository } from '../../repositories/erasure.repository';
@@ -104,6 +106,7 @@ export class DisposalBatchService {
     private readonly erasure: ErasureService,
     private readonly erasures: ErasureRepository,
     private readonly users: UserRepository,
+    private readonly certificates: DestructionCertificateService,
   ) {}
 
   /**
@@ -174,7 +177,7 @@ export class DisposalBatchService {
         ...(namedLeads.length > 0 ? { leadIds: namedLeads } : {}),
       },
     });
-    return this.toView(row);
+    return this.toView(row, actor.id);
   }
 
   /** Who may be nominated today: the names, and nothing about anybody who is not on the list. */
@@ -205,7 +208,7 @@ export class DisposalBatchService {
   ): Promise<DisposalBatchView> {
     const batch = await this.load(id);
     if (batch.status === 'MANAGER_APPROVED') {
-      return this.toView(batch); // idempotent
+      return this.toView(batch, actorUserId); // idempotent
     }
     await this.assertNamesARecord(id);
     await this.assertNoActiveLegalHold(batch.retentionScheduleItemId);
@@ -224,7 +227,8 @@ export class DisposalBatchService {
     } catch (err) {
       if (err instanceof ConflictException) {
         const now = await this.load(id);
-        if (now.status === 'MANAGER_APPROVED') return this.toView(now);
+        if (now.status === 'MANAGER_APPROVED')
+          return this.toView(now, actorUserId);
       }
       throw err;
     }
@@ -240,7 +244,7 @@ export class DisposalBatchService {
   ): Promise<DisposalBatchView> {
     const batch = await this.load(id);
     if (batch.status === 'DPO_APPROVED') {
-      return this.toView(batch); // idempotent
+      return this.toView(batch, actorUserId); // idempotent
     }
     await this.assertNamesARecord(id);
     const combinedDutyActId = await this.dutySegregation.resolve({
@@ -283,7 +287,7 @@ export class DisposalBatchService {
     } catch (err) {
       if (err instanceof ConflictException) {
         const now = await this.load(id);
-        if (now.status === 'DPO_APPROVED') return this.toView(now);
+        if (now.status === 'DPO_APPROVED') return this.toView(now, actorUserId);
       }
       throw err;
     }
@@ -299,7 +303,7 @@ export class DisposalBatchService {
   async execute(id: string, actorUserId: string): Promise<DisposalBatchView> {
     const batch = await this.load(id);
     if (batch.status === 'EXECUTED' || batch.status === 'CLOSED') {
-      return this.toView(batch); // idempotent
+      return this.toView(batch, actorUserId); // idempotent
     }
     if (batch.status !== 'DPO_APPROVED' || batch.dpoApprovedAt === null) {
       throw new ConflictException(
@@ -410,11 +414,12 @@ export class DisposalBatchService {
     const open = items.some(
       (i) => i.executedAt === null && i.cancelledAt === null,
     );
-    if (open || batch.status !== 'DPO_APPROVED') return this.toView(batch);
+    if (open || batch.status !== 'DPO_APPROVED')
+      return this.toView(batch, actorUserId);
     if (!items.some((i) => i.executedAt !== null)) {
       // Every record was taken out: nothing was erased, so there is nothing to certify.
       await this.resolveSlaTimerBestEffort(id, actorUserId);
-      return this.toView(batch);
+      return this.toView(batch, actorUserId);
     }
     try {
       await this.workflow.transition({
@@ -428,7 +433,7 @@ export class DisposalBatchService {
     } catch (err) {
       if (err instanceof ConflictException) {
         const now = await this.load(id);
-        if (now.status === 'EXECUTED') return this.toView(now);
+        if (now.status === 'EXECUTED') return this.toView(now, actorUserId);
       }
       throw err;
     }
@@ -446,47 +451,44 @@ export class DisposalBatchService {
     );
   }
 
-  /** Not a status transition — attaches the `CertificateOfDestruction` a
-   * `close()` will require. Only meaningful once destruction has actually
-   * been attested (`EXECUTED`). */
+  certificateForm() {
+    return this.certificates.template();
+  }
+
+  /** Not a status transition: what `close()` asks for, once the destruction was done. */
   async issueCertificate(
+    id: string,
+    dto: IssueCertificateDto,
+    actorUserId: string,
+  ): Promise<DisposalBatchView> {
+    await this.certificates.issue(await this.load(id), dto, actorUserId);
+    return this.reloadAndAuditUpdate(id, actorUserId);
+  }
+
+  async signCertificate(
     id: string,
     actorUserId: string,
   ): Promise<DisposalBatchView> {
-    const batch = await this.load(id);
-    if (batch.status !== 'EXECUTED' && batch.status !== 'CLOSED') {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CERTIFICATE_NEEDS_EXECUTED_DISPOSAL',
-          `DisposalBatch ${id} is ${batch.status} — a Certificate of Destruction can only be issued once destruction has been recorded (EXECUTED).`,
-        ),
-      );
-    }
+    await this.load(id);
+    await this.certificates.sign(id, actorUserId);
+    return this.toView(await this.load(id), actorUserId);
+  }
 
-    try {
-      await this.repo.createCertificate({
-        disposalBatchId: id,
-        issuedByUserId: actorUserId,
-      });
-    } catch (err) {
-      if (isUniqueViolation(err)) {
-        throw new ConflictException(
-          `DisposalBatch ${id} already has a Certificate of Destruction attached.`,
-        );
-      }
-      throw err;
-    }
-
-    return this.reloadAndAuditUpdate(id, actorUserId);
+  async vendorCertificate(id: string, userId: string) {
+    return this.certificates.vendorPaper(await this.load(id), userId);
   }
 
   /** EXECUTED -> CLOSED. Requires a `CertificateOfDestruction` already
    * attached — "no closing a disposal batch without one," the backlog's
    * own words. */
-  async close(id: string, actorUserId: string): Promise<DisposalBatchView> {
+  async close(
+    id: string,
+    actor: { id: string; organizationId: string },
+  ): Promise<DisposalBatchView> {
+    const actorUserId = actor.id;
     const batch = await this.load(id);
     if (batch.status === 'CLOSED') {
-      return this.toView(batch); // idempotent
+      return this.toView(batch, actorUserId); // idempotent
     }
     const certificate = await this.repo.findCertificateByBatchId(id);
     if (!certificate) {
@@ -497,6 +499,7 @@ export class DisposalBatchService {
         ),
       );
     }
+    await this.certificates.refuseUnsigned(batch, certificate, actor);
 
     try {
       await this.workflow.transition({
@@ -508,7 +511,7 @@ export class DisposalBatchService {
     } catch (err) {
       if (err instanceof ConflictException) {
         const now = await this.load(id);
-        if (now.status === 'CLOSED') return this.toView(now);
+        if (now.status === 'CLOSED') return this.toView(now, actorUserId);
       }
       throw err;
     }
@@ -518,16 +521,19 @@ export class DisposalBatchService {
 
   // --- reads -----------------------------------------------------
 
-  async get(id: string): Promise<DisposalBatchView> {
-    return this.toView(await this.load(id));
+  async get(id: string, userId: string): Promise<DisposalBatchView> {
+    return this.toView(await this.load(id), userId);
   }
 
-  async list(query: ListDisposalBatchesQueryDto): Promise<DisposalBatchView[]> {
+  async list(
+    query: ListDisposalBatchesQueryDto,
+    userId: string,
+  ): Promise<DisposalBatchView[]> {
     const rows = await this.repo.findMany({
       retentionScheduleItemId: query.retentionScheduleItemId,
       status: query.status,
     });
-    return Promise.all(rows.map((r) => this.toView(r)));
+    return Promise.all(rows.map((r) => this.toView(r, userId)));
   }
 
   private async load(id: string): Promise<DisposalBatchWithAct> {
@@ -538,7 +544,10 @@ export class DisposalBatchService {
     return row;
   }
 
-  private async toView(row: DisposalBatchWithAct): Promise<DisposalBatchView> {
+  private async toView(
+    row: DisposalBatchWithAct,
+    userId: string,
+  ): Promise<DisposalBatchView> {
     const certificate = await this.repo.findCertificateByBatchId(row.id);
     const items = await this.erasures.itemsOf([row.id]);
     const names = await this.users.displayNamesForUserIds([
@@ -547,7 +556,8 @@ export class DisposalBatchService {
       row.dpoApprovedByUserId,
       ...items.map((i) => i.cancelledByUserId),
     ]);
-    return deriveDisposalBatchView(row, certificate !== null, {
+    const seen = await this.certificates.view(row, certificate, userId);
+    return deriveDisposalBatchView(row, seen, {
       items,
       names,
       runsAt:
@@ -641,7 +651,7 @@ export class DisposalBatchService {
       entityId: after.id,
       afterValue: disposalBatchAuditSnapshot(after),
     });
-    return this.toView(after);
+    return this.toView(after, actorUserId);
   }
 
   private async safeAudit(input: RecordAuditEntryInput): Promise<void> {

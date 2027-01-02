@@ -929,9 +929,10 @@ export class AuthService {
     // `PermissionRepository.findCodesForRoles`. Sorted so the response is
     // stable and diffable.
     const permissions = [
-      ...(await this.permissionsService.getCodesForRoles(
-        roleRefs.map((r) => r.id),
-      )),
+      ...(await this.permissionsService.getCodesForUser({
+        id: user.id,
+        roleIds: roleRefs.map((r) => r.id),
+      })),
     ].sort();
 
     return {

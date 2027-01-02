@@ -34,6 +34,10 @@ const TERMS = [
 
 /** Who reads the terms, and what for. Nobody here computes a date or an amount. */
 const DECLARED_READERS: Record<string, string> = {
+  'modules/field-grade/record-words.ts':
+    'the Arabic name of the record, for the table of every field and its grade; it reads no agreement',
+  'modules/field-grade/system-field-grades.ts':
+    'the grade of each field of the record; it reads no agreement',
   'repositories/insurer-agreement.repository.ts':
     'the type of the terms a version carries; writes them, reads them back whole',
   'modules/insurer/insurer-agreement.config.ts':

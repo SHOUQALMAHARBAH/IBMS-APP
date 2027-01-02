@@ -1,53 +1,64 @@
-// Records of Processing Activities (backlog Part D §5.1, Process #52).
-// ropa.manage (DPO) gates the whole surface.
+// The register of processing activities (Process #52). `ropa.manage` opens all of it.
 
+import type { OwnerDepartment } from '../../components/pdpl/OwnerDepartment';
 import { apiGet, apiPatch, apiPost } from '../auth/api-client';
+
+/** PRIV-STD-01, 6.1: its three grounds, and the two together that its own example names. */
+export const LEGAL_BASES = [
+  'CONTRACT',
+  'CONSENT',
+  'LEGAL_OBLIGATION',
+  'CONTRACT_AND_LEGAL_OBLIGATION',
+] as const;
+export type LegalBasis = (typeof LEGAL_BASES)[number];
 
 export interface RopaEntry {
   id: string;
+  /** Its place in the register. */
+  serial: number;
   processingActivity: string;
+  ownerDepartment: OwnerDepartment | null;
   categoriesOfData: string[];
+  subjectCategories: string[];
   purpose: string;
+  /** Null, like the two after it, on a line written before the register asked for it. */
+  legalBasis: LegalBasis | null;
+  crossBorderTransfer: boolean | null;
+  securityControls: string | null;
   recipients: string[];
   retentionPeriodMonths: number | null;
+  lastReviewedOn: string | null;
+  lastReviewedByName: string | null;
+  reviewDue: boolean;
   updatedAt: string;
   createdAt: string;
 }
 
-export interface RopaExportSummary {
-  generatedAt: string;
-  entryCount: number;
-  entries: RopaEntry[];
-}
-
-export function listRopaEntries(): Promise<RopaEntry[]> {
-  return apiGet('/ropa-entries');
-}
-
-export function createRopaEntry(body: {
+export interface RopaEntryBody {
   processingActivity: string;
+  ownerDepartmentId?: string;
   categoriesOfData: string[];
+  subjectCategories: string[];
   purpose: string;
+  legalBasis: LegalBasis;
+  crossBorderTransfer: boolean;
+  securityControls: string;
   recipients: string[];
-  retentionPeriodMonths?: number;
-}): Promise<RopaEntry> {
-  return apiPost('/ropa-entries', body);
+  /** Null says the period is not known any more; leaving it out changes nothing. */
+  retentionPeriodMonths?: number | null;
 }
 
-export function updateRopaEntry(
+export const listRopaEntries = (): Promise<RopaEntry[]> =>
+  apiGet('/ropa-entries');
+
+export const createRopaEntry = (body: RopaEntryBody): Promise<RopaEntry> =>
+  apiPost('/ropa-entries', body);
+
+export const updateRopaEntry = (
   id: string,
-  body: Partial<{
-    processingActivity: string;
-    categoriesOfData: string[];
-    purpose: string;
-    recipients: string[];
-    /** Null says the period is not known any more; leaving it out changes nothing. */
-    retentionPeriodMonths: number | null;
-  }>,
-): Promise<RopaEntry> {
-  return apiPatch(`/ropa-entries/${id}`, body);
-}
+  body: Partial<RopaEntryBody>,
+): Promise<RopaEntry> => apiPatch(`/ropa-entries/${id}`, body);
 
-export function exportRopaRegister(): Promise<RopaExportSummary> {
-  return apiGet('/ropa-entries/export');
-}
+/** Its keeper says today that the line is right as it stands. */
+export const reviewRopaEntry = (id: string): Promise<RopaEntry> =>
+  apiPost(`/ropa-entries/${id}/review`, {});

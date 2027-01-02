@@ -72,6 +72,7 @@ BY_CALL_SITE = {
     ('endorsement.service.ts', 'e.refund.combinedDutyAct'): 'Refund_maker_checker_distinct',
     ('policy.service.ts', 'policy.checking.combinedDutyAct'): 'PolicyChecking_maker_checker_distinct',
     ('dsr.config.ts', 'row.closureCombinedDutyAct'): 'DataSubjectRequest_closure_maker_checker_distinct',
+    ('dsr-handling.service.ts', 'dsr.closureCombinedDutyAct'): 'DataSubjectRequest_closure_maker_checker_distinct',
     ('commission.config.ts', 'row.combinedDutyAct'): 'CommissionLedgerEntry_maker_checker_distinct',
     ('claim.config.ts', 's.combinedDutyAct'): 'Settlement_maker_checker_distinct',
     ('kyc.controller.ts', 'row.combinedDutyAct'): 'KYCRecord_maker_checker_distinct',

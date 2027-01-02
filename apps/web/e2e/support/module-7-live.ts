@@ -309,7 +309,7 @@ export async function fillIssuance(
 
 const SCREENS = path.resolve(__dirname, '../../../../docs/screens');
 
-/** Nothing runs off the side at either width; the picture itself only under `MODULE_07_PICTURES=1`. */
+/** Nothing runs off the side at either width; the picture itself only under `MODULE_07_PICTURES=1` (`MODULE_CLOSING_1_PICTURES=1`). */
 /** What the open panel, or the page when none is open, draws past its own edge. A table, a strip of
  * tabs and a stage path slide sideways on purpose. */
 export async function contentPastTheEdge(page: Page): Promise<string[]> {
@@ -375,7 +375,8 @@ export async function shoot(
         message: `${name} at ${width}: drawn past the edge`,
       })
       .toEqual([]);
-    if (process.env[`MODULE_${module}_PICTURES`] !== '1') continue;
+    const asked = `MODULE_${module.toUpperCase().replace(/\W/g, '_')}_PICTURES`;
+    if (process.env[asked] !== '1') continue;
     await page.waitForTimeout(500);
     const tall = await page.evaluate(() => document.body.scrollHeight);
     // With a panel open the page behind it is no part of the picture.

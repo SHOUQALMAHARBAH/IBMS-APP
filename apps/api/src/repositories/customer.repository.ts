@@ -997,7 +997,14 @@ export class CustomerRepository {
 
   findDocumentsByCustomerId(customerId: string): Promise<Document[]> {
     return this.prisma.client.document.findMany({
-      where: { customerId },
+      // These are his, so that they are erased with him, and each is read on the record it was filed on: the
+      // name of an attachment may be that of a medical report.
+      where: {
+        customerId,
+        category: {
+          notIn: ['PRIVACY_PAPER', 'SIGNED_FORM', 'FORM_ATTACHMENT'],
+        },
+      },
       orderBy: { createdAt: 'desc' },
     });
   }

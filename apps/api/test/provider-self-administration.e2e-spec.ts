@@ -443,7 +443,8 @@ describe('the authorised mailbox widening — the sets, by name', () => {
     // ⚠️ 340 -> 342 (module 13 part 2): reading and paying a partner broker's share, demo offices only.
     // ⚠️ 342 -> 345 (closing stage, first message): writing the needs questionnaire, asking for and approving
     // the office's own payment of a carried premium; demo offices only.
-    expect(total).toBe(345);
+    // ⚠️ 345 -> 355 (closing stage 1): ten codes for the forms and the procedures, demo offices only.
+    expect(total).toBe(355);
   });
 
   it("adds no role — PLATFORM_OPERATOR is still the provider organization's only seeded role", async () => {

@@ -5,6 +5,10 @@ import type { App } from 'supertest/types';
 import { ensureRole, prisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
+import {
+  sharingAnswers,
+  sharingAnswersToVendor,
+} from './utils/sharing-answers';
 import { freshTotp } from './utils/totp';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
@@ -117,7 +121,7 @@ describe('Third Parties & Data Sharing (e2e) — backlog Part D §5.1, Process #
       .post('/data-sharing-approvals')
       .set(bearer(outsider.accessToken))
       .send({
-        description: 'x'.repeat(30),
+        answers: sharingAnswers(),
         classification: 'INTERNAL',
         channel: 'ENCRYPTED_EMAIL',
       })
@@ -128,7 +132,7 @@ describe('Third Parties & Data Sharing (e2e) — backlog Part D §5.1, Process #
         .post('/data-sharing-approvals')
         .set(bearer(sales.accessToken))
         .send({
-          description: 'x'.repeat(30),
+          answers: sharingAnswers(),
           classification: 'INTERNAL',
           channel: 'ENCRYPTED_EMAIL',
         })
@@ -154,8 +158,7 @@ describe('Third Parties & Data Sharing (e2e) — backlog Part D §5.1, Process #
         .post('/data-sharing-approvals')
         .set(bearer(sales.accessToken))
         .send({
-          description:
-            'Claims documents shared with a one-off external loss adjuster, no standing vendor relationship.',
+          answers: sharingAnswers(),
           classification: 'CONFIDENTIAL',
           channel: 'ENCRYPTED_EMAIL',
         })
@@ -176,7 +179,7 @@ describe('Third Parties & Data Sharing (e2e) — backlog Part D §5.1, Process #
       .post('/data-sharing-approvals')
       .set(bearer(sales.accessToken))
       .send({
-        description: 'Confidential claim documents sent over plain email.',
+        answers: sharingAnswers(),
         classification: 'CONFIDENTIAL',
         channel: 'UNENCRYPTED_EMAIL',
       })
@@ -202,8 +205,7 @@ describe('Third Parties & Data Sharing (e2e) — backlog Part D §5.1, Process #
       .post('/data-sharing-approvals')
       .set(bearer(sales.accessToken))
       .send({
-        description:
-          'Claim documents shared with a Medium-tier vendor with no DPA yet.',
+        answers: sharingAnswersToVendor(),
         classification: 'CONFIDENTIAL',
         channel: 'ENCRYPTED_EMAIL',
         vendorId: vendor.id,
@@ -231,8 +233,7 @@ describe('Third Parties & Data Sharing (e2e) — backlog Part D §5.1, Process #
         .post('/data-sharing-approvals')
         .set(bearer(sales.accessToken))
         .send({
-          description:
-            'A regulatory filing shared through the CBJ portal for an unready vendor.',
+          answers: sharingAnswersToVendor(),
           classification: 'HIGHLY_CONFIDENTIAL',
           channel: 'CBJ_REGULATORY_PORTAL',
           vendorId: vendor.id,
@@ -287,8 +288,7 @@ describe('Third Parties & Data Sharing (e2e) — backlog Part D §5.1, Process #
         .post('/data-sharing-approvals')
         .set(bearer(sales.accessToken))
         .send({
-          description:
-            'Policy documents shared for archival printing with a Low-tier, ready vendor.',
+          answers: sharingAnswersToVendor(),
           classification: 'INTERNAL',
           channel: 'VENDOR_SECURE_PORTAL',
           vendorId: vendor.id,
@@ -334,8 +334,7 @@ describe('Third Parties & Data Sharing (e2e) — backlog Part D §5.1, Process #
         .post('/data-sharing-approvals')
         .set(bearer(sales.accessToken))
         .send({
-          description:
-            'A marketing data share request that should be declined.',
+          answers: sharingAnswers(),
           classification: 'INTERNAL',
           channel: 'ENCRYPTED_EMAIL',
         })
@@ -346,6 +345,7 @@ describe('Third Parties & Data Sharing (e2e) — backlog Part D §5.1, Process #
       await request(app.getHttpServer())
         .post(`/data-sharing-approvals/${created.id}/decline`)
         .set(bearer(dpo.accessToken))
+        .send({ note: 'لا ضرورة لإرسال هذه البيانات' })
         .expect(201)
     ).body as DataSharingApprovalBody;
     expect(declined.isDeclined).toBe(true);
@@ -363,7 +363,7 @@ describe('Third Parties & Data Sharing (e2e) — backlog Part D §5.1, Process #
       .post('/data-sharing-approvals')
       .set(bearer(sales.accessToken))
       .send({
-        description: 'x'.repeat(30),
+        answers: sharingAnswersToVendor(),
         classification: 'INTERNAL',
         channel: 'ENCRYPTED_EMAIL',
         vendorId: '00000000-0000-0000-0000-000000000000',

@@ -17,6 +17,7 @@ import { OrgContextService } from '../../../common/org-context/org-context.servi
 import { AuditService } from '../../audit/audit.service';
 import type { RecordAuditEntryInput } from '../../audit/audit.service';
 import { opensNothing } from '../codes-that-open-nothing.config';
+import { refuseToOutlastIt } from '../lasting-access';
 import { PermissionsService } from './permissions.service';
 import type {
   CreateRoleDto,
@@ -353,6 +354,12 @@ export class RoleAdminService {
     await this.assertCodesFitTheOrganization(organizationId, requested);
     const before = new Set(role.permissionCodes);
     const after = new Set(requested);
+    await this.mayChange(
+      roleId,
+      actorUserId,
+      'role.update',
+      requested.filter((code) => !before.has(code)),
+    );
 
     // THE FOURTH ROUTE to the administrator lockout, and the one the matrix
     // screen opens.
@@ -413,6 +420,18 @@ export class RoleAdminService {
     });
   }
 
+  private mayChange(
+    roleId: string,
+    actorUserId: string,
+    by: string,
+    gives: readonly string[] = [],
+  ): Promise<void> {
+    return refuseToOutlastIt(
+      { users: this.users, permissions: this.permissions },
+      { actorUserId, by, gives, changesRole: roleId },
+    );
+  }
+
   /** The write half of `setPermissions`, called from both sides of its lockout
    *  guard so the guarded and unguarded paths cannot drift. */
   private async applyPermissions(
@@ -459,6 +478,7 @@ export class RoleAdminService {
     const role = await this.users.findRoleById(roleId);
     if (!role) throw new NotFoundException(`Role ${roleId} not found.`);
     this.assertNotSystem(role, 'changed');
+    await this.mayChange(roleId, actorUserId, 'role.update');
 
     const updated = await this.roles.setSecurityAttributes(roleId, {
       requiresMfaAlways: dto.requiresMfaAlways,
@@ -683,6 +703,7 @@ export class RoleAdminService {
   ): Promise<RoleDetailView> {
     const role = await this.roles.findByIdWithPermissionCodes(roleId);
     if (!role) throw new NotFoundException('Role not found');
+    await this.mayChange(roleId, actorUserId, 'role.update');
 
     const existing = await this.roles.findScope(roleId);
     const category =
@@ -856,6 +877,14 @@ export class RoleAdminService {
     this.assertNotSystem(role, 'retired or reactivated');
 
     if (status === 'ACTIVE') {
+      // A role that returns gives its holders everything it gives.
+      await this.mayChange(
+        roleId,
+        actorUserId,
+        'role.deactivate',
+        (await this.roles.findByIdWithPermissionCodes(roleId))
+          ?.permissionCodes ?? [],
+      );
       return this.applyStatus(role, status, actorUserId);
     }
 

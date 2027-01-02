@@ -51,6 +51,7 @@ export const AUDIT_ENTITY_WORDS: ReadonlySet<string> = new Set([
   'ScreeningListAgeLimits',
   'SegregationOfDutiesSignal',
   'SlaDashboard',
+  'StaffAccessLook',
   'StaffApproval',
   'UserSearch',
   'VendorSearch',
@@ -62,15 +63,22 @@ export const AUDIT_RECORD_WORDS: ReadonlySet<string> = new Set([
   'blocked',
   'book-wide',
   'branch',
+  'breaches-register',
   'browse',
+  'consents-register',
+  'data-inventory-register',
   'dpo-workspace',
   'list',
   'pending',
+  'processing-register',
   'queue',
+  'requests-register',
+  'retention-register',
   'ropa-register',
   'self-approval-audit',
   'summary',
   'timers',
+  'vendors-register',
 ]);
 
 /** Field names of one lower-case word that are no column's name. */
@@ -178,6 +186,8 @@ export const AUDIT_VALUE_WORDS: ReadonlySet<string> = new Set([
     BRANCH_DEPARTMENT_MANAGER CUSTOMER_RETENTION DPO_AND_LEGAL_COUNSEL IT_MANAGEMENT
     INSURANCE_COMPANY_ADMINISTRATOR INSURER_PORTAL_USER OFFICE_ADMINISTRATOR PLATFORM_OPERATOR
     SLA_PAUSED SLA_RESUMED REQUEST_CANCELLED WITHDRAWAL_RECORDED`),
+  // The five things a privacy notice says.
+  ...words(`WHO_WE_ARE PURPOSES RECIPIENTS RETENTION RIGHTS`),
   // States and kinds.
   ...words(`
     outstanding paid reversed closed in_progress fulfilled cancelled investigating resolved active
@@ -213,7 +223,7 @@ export const AUDIT_VALUE_WORDS: ReadonlySet<string> = new Set([
     NEVER_SCREENED CONFIRMED_SANCTIONS_MATCH CONFIRMED_PEP_MATCH CONFIRMED_WATCHLIST_MATCH
     PENDING_MATCH_REVIEW UNRESOLVED_SCREENING POTENTIAL_MATCH SCREENING_STALE
     IDENTITY_CHANGED_SINCE_SCREENING LIST_UPDATED_SINCE_SCREENING exact fuzzy
-    BEFORE_THE_LAW AWAITING_INSURER DEEMED_ACCEPTED below_threshold_auto
+    BEFORE_THE_LAW AWAITING_INSURER DEEMED_ACCEPTED MORE_INFORMATION below_threshold_auto
     TENANT_MISMATCH confirmed_sanctions_match SUSPEND LIFT_SUSPENSION ATTACH_SIGNED_COPY letter
     sent-file now DSR SCREENING_CASE
     organization_administrator_invitation password_reset mailbox_test mandate_request

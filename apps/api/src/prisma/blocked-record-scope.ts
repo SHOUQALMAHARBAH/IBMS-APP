@@ -36,6 +36,8 @@ export const PATH_TO_CUSTOMER: Readonly<Record<string, readonly string[]>> = {
   CustomerPepDeclaration: ['customer'],
   CustomerScreeningNotDoneReason: ['customer'],
   CustomerStatement: ['customer'],
+  // CLOSING STAGE 1 — an application of his; a paper of an operation names no customer and stays.
+  FilledForm: ['customer'],
   InsuranceProgram: ['riskProfile', 'customer'],
   InsuredPerson: ['customer'],
   KYCRecord: ['customer'],

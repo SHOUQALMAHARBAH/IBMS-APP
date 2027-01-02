@@ -6,6 +6,7 @@ import { ensureRole, prisma, rawPrisma } from './tenant-prisma';
 import { type RoleName } from '@ibms/db';
 import { createTestApp } from './utils/test-app';
 import { freshTotp } from './utils/totp';
+import { jordanDay } from './utils/transfer';
 
 /*
  * The transcribed request, shared by every create below.
@@ -16,6 +17,9 @@ import { freshTotp } from './utils/totp';
  * would be proving the DTO rather than the owner rule, the unknown customer or the missing
  * permission it was written for.
  */
+/** How he was identified. */
+const SEEN = { verificationMeans: 'His identity card was seen.' };
+const told = () => ({ noticeSentOn: jordanDay(), noticeChannel: 'POST' });
 const REQUEST_TEXT = 'A copy of everything you hold about me.';
 
 const PASSWORD = 'Correct-Horse-Battery-Staple-9';
@@ -340,6 +344,7 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     const verified = await request(app.getHttpServer())
       .post(`/dsr/${dsr.id}/verify-identity`)
       .set(bearer(dpo1.accessToken))
+      .send(SEEN)
       .expect(201);
     expect((verified.body as DsrBody).status).toBe('IDENTITY_VERIFIED');
     expect((verified.body as DsrBody).identityVerifiedAt).not.toBeNull();
@@ -371,7 +376,10 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     const extended = await request(app.getHttpServer())
       .post(`/dsr/${dsr.id}/apply-extension`)
       .set(bearer(dpo1.accessToken))
-      .send({ reason: 'Complex request spanning multiple systems.' })
+      .send({
+        reason: 'Complex request spanning multiple systems.',
+        ...told(),
+      })
       .expect(201);
     const extendedBody = extended.body as DsrBody;
     expect(extendedBody.accessExtensionAppliedAt).not.toBeNull();
@@ -399,7 +407,7 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     await request(app.getHttpServer())
       .post(`/dsr/${dsr.id}/apply-extension`)
       .set(bearer(dpo1.accessToken))
-      .send({ reason: 'trying again' })
+      .send({ reason: 'trying again', ...told() })
       .expect(422);
 
     // fulfil (ACCESS — no confirmation flag required)
@@ -414,6 +422,12 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
       .expect(201);
     expect((fulfilled.body as DsrBody).status).toBe('FULFILLED');
     expect((fulfilled.body as DsrBody).processedByUserId).toBe(dpo1.userId);
+
+    await request(app.getHttpServer())
+      .post(`/dsr/${dsr.id}/answer`)
+      .set(bearer(dpo1.accessToken))
+      .send({ answeredOn: jordanDay(), answeredChannel: 'POST' })
+      .expect(201);
 
     // close by the SAME DPO officer who processed it -> 403 (mandatory sign-off)
     await request(app.getHttpServer())
@@ -487,6 +501,7 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     await request(app.getHttpServer())
       .post(`/dsr/${del1.id}/verify-identity`)
       .set(bearer(dpo.accessToken))
+      .send(SEEN)
       .expect(201);
     await request(app.getHttpServer())
       .post(`/dsr/${del1.id}/start`)
@@ -504,7 +519,7 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     await request(app.getHttpServer())
       .post(`/dsr/${del1.id}/apply-extension`)
       .set(bearer(dpo.accessToken))
-      .send({ reason: 'trying anyway' })
+      .send({ reason: 'trying anyway', ...told() })
       .expect(422);
 
     // Module 11: his file is still here, so the request is not «done» on a word alone.
@@ -574,6 +589,7 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     await request(app.getHttpServer())
       .post(`/dsr/${del2.id}/verify-identity`)
       .set(bearer(dpo.accessToken))
+      .send(SEEN)
       .expect(201);
     await request(app.getHttpServer())
       .post(`/dsr/${del2.id}/start`)
@@ -592,6 +608,12 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     const partialBody = partial.body as DsrBody;
     expect(partialBody.status).toBe('PARTIALLY_FULFILLED');
     expect(partialBody.retentionScheduleReference).toBe('RSI-2026-CLAIMS-7YR');
+
+    await request(app.getHttpServer())
+      .post(`/dsr/${del2.id}/answer`)
+      .set(bearer(dpo.accessToken))
+      .send({ answeredOn: jordanDay(), answeredChannel: 'POST' })
+      .expect(201);
 
     // this DSR can never be closed as if it were fully fulfilled — its
     // status is, and stays, PARTIALLY_FULFILLED right up to closure; the
@@ -635,6 +657,7 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     await request(app.getHttpServer())
       .post(`/dsr/${del.id}/verify-identity`)
       .set(bearer(dpo.accessToken))
+      .send(SEEN)
       .expect(201);
     await request(app.getHttpServer())
       .post(`/dsr/${del.id}/start`)
@@ -709,6 +732,7 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     await request(app.getHttpServer())
       .post(`/dsr/${del2.id}/verify-identity`)
       .set(bearer(dpo.accessToken))
+      .send(SEEN)
       .expect(201);
     await request(app.getHttpServer())
       .post(`/dsr/${del2.id}/start`)
@@ -802,6 +826,7 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     await request(app.getHttpServer())
       .post(`/dsr/${gated.id}/verify-identity`)
       .set(bearer(dpo.accessToken))
+      .send(SEEN)
       .expect(201);
     await request(app.getHttpServer())
       .post(`/dsr/${gated.id}/start`)
@@ -850,6 +875,12 @@ describe('Data Subject Request Management (e2e) — backlog Part D, Process #52 
     expect(rejectedBody.rejectionReason).toBe(
       'Requester could not be identified as the data subject.',
     );
+
+    await request(app.getHttpServer())
+      .post(`/dsr/${correction.id}/answer`)
+      .set(bearer(dpo.accessToken))
+      .send({ answeredOn: jordanDay(), answeredChannel: 'POST' })
+      .expect(201);
 
     await request(app.getHttpServer())
       .post(`/dsr/${correction.id}/close`)

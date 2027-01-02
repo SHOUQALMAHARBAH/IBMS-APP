@@ -170,7 +170,7 @@ export class ChartService {
 
   template() {
     return {
-      bytes: buildPlainWorkbook([chartTemplate()]),
+      bytes: buildPlainWorkbook([chartTemplate()], 'ACCOUNTS_TEMPLATE'),
       contentType: XLSX_CONTENT_TYPE,
       fileName: 'دليل-الحسابات.xlsx',
     };

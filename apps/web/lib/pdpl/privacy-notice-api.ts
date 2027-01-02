@@ -30,6 +30,16 @@ export const PRIVACY_NOTICE_TOUCHPOINTS = [
 export type PrivacyNoticeTouchpoint =
   (typeof PRIVACY_NOTICE_TOUCHPOINTS)[number];
 
+/** PRIV-STD-01 6.5 — the five things a notice says. */
+export const PRIVACY_NOTICE_PARTS = [
+  'WHO_WE_ARE',
+  'PURPOSES',
+  'RECIPIENTS',
+  'RETENTION',
+  'RIGHTS',
+] as const;
+export type PrivacyNoticePart = (typeof PRIVACY_NOTICE_PARTS)[number];
+
 export interface PrivacyNotice {
   id: string;
   touchpoint: PrivacyNoticeTouchpoint;
@@ -38,6 +48,8 @@ export interface PrivacyNotice {
   textEn: string;
   legallyReviewedAt: string | null;
   publishedAt: string;
+  /** What its publisher did not tick, in the order of the standard. */
+  missingContents: PrivacyNoticePart[];
 }
 
 export function listPrivacyNotices(
@@ -61,6 +73,7 @@ export function createPrivacyNotice(body: {
   touchpoint: string;
   textAr: string;
   textEn: string;
+  contents: PrivacyNoticePart[];
 }): Promise<PrivacyNotice> {
   return apiPost('/privacy-notices', body);
 }

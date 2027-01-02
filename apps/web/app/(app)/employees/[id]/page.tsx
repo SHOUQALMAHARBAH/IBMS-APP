@@ -490,7 +490,18 @@ export default function EmployeeDetailPage() {
                 : '—',
             },
           ]}
-          primaryAction={null}
+          primaryAction={
+            hasPermission(user, 'access.request') &&
+            employee.terminationDate === null ? (
+              <Button
+                variant="secondary"
+                onClick={() => router.push(`/access-requests?ask=${employee.id}`)}
+                data-testid="employee-ask-access"
+              >
+                {t('c1rAskForHim')}
+              </Button>
+            ) : null
+          }
           moreActions={null}
           journey={[]}
           journeyLabels={null}

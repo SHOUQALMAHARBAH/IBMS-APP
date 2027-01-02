@@ -81,7 +81,7 @@ function build(granted: string[], over = repo()) {
   };
   const service = new HomeService(
     over as never,
-    { getCodesForRoles: vi.fn().mockResolvedValue(new Set(granted)) } as never,
+    { getCodesForUser: vi.fn().mockResolvedValue(new Set(granted)) } as never,
     notifications as never,
     /* MODULE 12 — the three services behind the four alerts; nothing alerting in these tests. */
     { alertingCount: vi.fn().mockResolvedValue(0) } as never,

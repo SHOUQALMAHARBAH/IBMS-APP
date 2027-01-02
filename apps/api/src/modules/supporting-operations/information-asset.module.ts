@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
 import { InformationAssetController } from './information-asset.controller';
+import { DataInventoryController } from './data-inventory.controller';
+import { DataInventoryService } from './data-inventory.service';
+import { DataInventoryRepository } from '../../repositories/data-inventory.repository';
 import { InformationAssetService } from './information-asset.service';
 import { InformationAssetRepository } from '../../repositories/information-asset.repository';
 import { AuditModule } from '../audit/audit.module';
@@ -27,7 +30,13 @@ import { AuthModule } from '../auth/auth.module';
  */
 @Module({
   imports: [AuditModule, AuthModule],
-  controllers: [InformationAssetController],
-  providers: [InformationAssetService, InformationAssetRepository],
+  controllers: [InformationAssetController, DataInventoryController],
+  providers: [
+    InformationAssetService,
+    InformationAssetRepository,
+    DataInventoryService,
+    DataInventoryRepository,
+  ],
+  exports: [DataInventoryService],
 })
 export class InformationAssetModule {}

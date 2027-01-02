@@ -221,7 +221,7 @@ describe('the chart of accounts is the office’s own (1)', () => {
   });
 
   const sheet = (rows: string[][]) =>
-    buildPlainWorkbook([{ ...chartTemplate(), rows }]);
+    buildPlainWorkbook([{ ...chartTemplate(), rows }], 'ACCOUNTS_TEMPLATE');
   const upload = (file: Buffer, who = books) =>
     request(app.getHttpServer())
       .post('/ledger/accounts/import')

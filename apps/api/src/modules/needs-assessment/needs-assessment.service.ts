@@ -15,6 +15,7 @@ import { RiskProfileRepository } from '../../repositories/risk-profile.repositor
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { UserRepository } from '../../repositories/user.repository';
 import { CoverageLineNamesRepository } from '../../repositories/coverage-line-names.repository';
+import { ApplicationCarryService } from '../office-form/application-carry.service';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
@@ -102,6 +103,7 @@ export class NeedsAssessmentService {
     private readonly audit: AuditService,
     private readonly workflow: WorkflowTransitionService,
     private readonly dutySegregation: DutySegregationService,
+    private readonly carry: ApplicationCarryService,
     private readonly users: UserRepository,
     /** Contents §ج row ٢١ — the recommended cover's Arabic names, which the screen cannot
      *  resolve: `GET /insurance-lines` does not admit `needs-assessment.read`. */
@@ -287,6 +289,32 @@ export class NeedsAssessmentService {
     if (!profile) return null;
     const customer = await this.customers.findById(profile.customerId);
     return customer?.customerType === 'INDIVIDUAL' ? 'INDIVIDUAL' : 'CORPORATE';
+  }
+
+  /**
+   * Decision 245 part 1 item 4 — what the customer's last application already answered of these
+   * questions. Offered on the intake form and saved only with it; nothing about health is among them.
+   */
+  async fromApplication(
+    riskProfileId: string,
+    questions: readonly NeedsAssessmentQuestion[],
+    actor: AuthenticatedUser,
+  ) {
+    const profile = await this.riskProfiles.findById(riskProfileId);
+    const customer =
+      profile && (await this.customers.findById(profile.customerId));
+    if (
+      !customer ||
+      (!this.canViewAll(actor) && customer.ownerUserId !== actor.id)
+    )
+      return null;
+    const held = await this.carry.forNeedsAssessment(customer.id, actor.id);
+    if (held === null) return null;
+    const asked = new Set(questions.map((q) => q.id));
+    const answers = Object.fromEntries(
+      Object.entries(held.answers).filter(([id]) => asked.has(id)),
+    );
+    return Object.keys(answers).length === 0 ? null : { ...held, answers };
   }
 
   /**
@@ -667,7 +695,7 @@ export class NeedsAssessmentService {
       afterValue: { language },
     });
     return {
-      buffer: await this.pdf.renderHtmlToPdf(html),
+      buffer: await this.pdf.renderHtmlToPdf(html, 'NEEDS_ASSESSMENT'),
       fileName: `needs-assessment-${jordanDayOf(assessment.createdAt).toISOString().slice(0, 10)}.pdf`,
     };
   }

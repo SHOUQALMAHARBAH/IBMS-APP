@@ -13,8 +13,10 @@
 import { bump } from './demo-seed-steps';
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
+import request from 'supertest';
 import { prisma as rawPrisma } from '@ibms/db';
 
+import { todayInJordan } from '../src/modules/regulatory-returns/regulatory-shared';
 import {
   attempt,
   isoDateDaysFromNow,
@@ -78,14 +80,19 @@ export async function seedDemoModule11Rights(
     customerId: string,
     type: string,
     requestText: string,
+    more: object = {},
   ): Promise<string> => {
     const { id } = await post<{ id: string }>('/dsr', {
       customerId,
       type,
       intakeChannel: 'IN_PERSON',
       requestText,
+      referToOfficer: true,
+      ...more,
     });
-    await post(`/dsr/${id}/verify-identity`);
+    await post(`/dsr/${id}/verify-identity`, {
+      verificationMeans: 'البطاقة الشخصية (تجريبي)',
+    });
     await post(`/dsr/${id}/start`);
     return id;
   };
@@ -101,6 +108,10 @@ export async function seedDemoModule11Rights(
     await post(`/dsr/${id}/fulfil`, {
       reason:
         'توقّف إرسال العروض إليه، وأُبلغ أن ملفه يبقى لخدمة وثيقته (تجريبي).',
+    });
+    await post(`/dsr/${id}/answer`, {
+      answeredOn: todayInJordan().toISOString().slice(0, 10),
+      answeredChannel: 'POST',
     });
   });
 
@@ -131,6 +142,32 @@ export async function seedDemoModule11Rights(
   await attempt(tally, 'm11RightsCopy', () =>
     requestOf(sees, 'ACCESS', 'طلب تجريبي: أريد نسخة مما عندكم عني.'),
   );
+
+  // Closing stage 1: an agent asks for a customer, with his power of attorney.
+  await attempt(tally, 'c1RightsByAgent', async () => {
+    const stored = await request(app.getHttpServer())
+      .post('/papers')
+      .set('Authorization', `Bearer ${officer.token}`)
+      .attach(
+        'file',
+        Buffer.from('%PDF-1.4\n% وكالة تجريبية (وهمية)\n%%EOF\n', 'utf8'),
+        { filename: 'وكالة-تجريبية.pdf', contentType: 'application/pdf' },
+      );
+    if (stored.status !== 201)
+      throw new Error(
+        `POST /papers -> ${stored.status}: ${JSON.stringify(stored.body)}`,
+      );
+    await requestOf(
+      hides,
+      'CORRECTION',
+      'طلب تجريبي: رقم هاتف موكّلي المسجّل عندكم قديم.',
+      {
+        requesterCapacity: 'AGENT',
+        requesterName: 'المحامي التجريبي',
+        authorityPaperId: (stored.body as { id: string }).id,
+      },
+    );
+  });
 
   await attempt(tally, 'm11RightsKeepingLonger', () =>
     consent(agrees, 'KEEPING_RECORDS_LONGER', {

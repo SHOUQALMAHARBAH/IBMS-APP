@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { claimNumberOrReference } from '../modules/claim/claim.config';
-import { complaintSerialText } from '../modules/customer-service/complaint-register.config';
+import { recordNumberOf } from '../common/record-number';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -46,6 +46,14 @@ const byColumn = (model: string, column: string, at?: string): Source => ({
   at,
   reference: (row) => row[column] as string | null,
 });
+/** «2026/14»: the office's own number for it. */
+const byNumberOfYear = (model: string, at: string): Source => ({
+  model,
+  select: { serialYear: true, serialNumber: true, [at]: true },
+  at,
+  reference: (row) =>
+    recordNumberOf(row as unknown as Parameters<typeof recordNumberOf>[0]),
+});
 const byPolicy = (model: string): Source => ({
   model,
   select: { policy: POLICY, createdAt: true },
@@ -87,25 +95,16 @@ export const RECORD_NAME_SOURCES: Record<string, Source> = {
   CommissionLedgerEntry: byPolicy('commissionLedgerEntry'),
   // MODULE 18 (decision 242/1) — a lead has no number of its own: it is shown by its day, never by a name.
   Lead: byDate('lead'),
-  Complaint: {
-    model: 'complaint',
-    select: { serialYear: true, serialNumber: true, createdAt: true },
-    at: 'createdAt',
-    reference: (row) =>
-      complaintSerialText(
-        row.serialYear as number | null,
-        row.serialNumber as number | null,
-      ),
-  },
+  Complaint: byNumberOfYear('complaint', 'createdAt'),
   ConsentRecord: byDate('consentRecord'),
   DataProcessingAgreement: byVendor('dataProcessingAgreement', 'signedAt'),
   DataSharingApproval: byVendor('dataSharingApproval', 'createdAt'),
-  DataSubjectRequest: byDate('dataSubjectRequest', 'receivedAt'),
+  DataSubjectRequest: byNumberOfYear('dataSubjectRequest', 'receivedAt'),
   DisposalBatch: byDate('disposalBatch'),
   DisposalBatchItem: byDate('disposalBatchItem', 'addedAt'),
   DpiaScreening: byDate('dpiaScreening'),
   Employee: byDate('employee'),
-  IncidentReport: byDate('incidentReport', 'reportedAt'),
+  IncidentReport: byNumberOfYear('incidentReport', 'reportedAt'),
   KYCRecord: byDate('kYCRecord'),
   /* A row carries no day of its own: it is known by the day its file was brought in. */
   LegacyImportIssue: {
@@ -129,6 +128,10 @@ export const RECORD_NAME_SOURCES: Record<string, Source> = {
       (row.endorsement as { policy: PolicyRef }).policy?.policyNumber ?? null,
   },
   RenewalCase: byPolicy('renewalCase'),
+  PrivacyRound: byDate('privacyRound', 'doneOn'),
+  PrivacySample: byDate('privacySample', 'drawnAt'),
+  PrivacyStatusReport: byDate('privacyStatusReport', 'issuedAt'),
+  TemporaryPermission: byDate('temporaryPermission', 'startsAt'),
   ReplacedMedicalReport: byDate('replacedMedicalReport', 'replacedAt'),
   UnsavedPaper: byDate('unsavedPaper', 'uploadedAt'),
   RetentionScheduleItem: byColumn('retentionScheduleItem', 'recordCategory'),

@@ -1,0 +1,1324 @@
+{
+  "id": "a03a02d4-56fc-4ea3-a5fa-4fed0df0759f",
+  "form": {
+    "id": "673f376f-0a9a-4465-b7ad-24f82cd6ae09",
+    "name": "نموذج طلب الاطلاع على البيانات",
+    "origin": "DEFAULT",
+    "defaultKey": "PRIV-FRM-01",
+    "purpose": "OPERATION"
+  },
+  "version": 1,
+  "state": "ACTIVE",
+  "title": "نموذج طلب الاطلاع على البيانات",
+  "subtitle": "يُعبَّأ هذا النموذج من قبل الموظف المستلِم لطلب اطلاع صاحب بيانات على بياناته الشخصية المحفوظة لدى الشركة، ويُحال فوراً لمسؤول حماية البيانات.",
+  "paperOnly": false,
+  "hasFile": true,
+  "unanswered": 0,
+  "stamp": "e1600df18d38f41fa163c1dab2bf2271ae51caaed960b7f320f3a3a6b31a8147",
+  "meanings": [
+    {
+      "meaning": "subject.name",
+      "label": "الاسم الكامل",
+      "inTable": false
+    },
+    {
+      "meaning": "subject.nationalNumber",
+      "label": "رقم الهوية الوطنية",
+      "inTable": false
+    },
+    {
+      "meaning": "subject.policyOrNumber",
+      "label": "رقم الوثيقة / العميل (إن وجد)",
+      "inTable": false
+    },
+    {
+      "meaning": "subject.phone",
+      "label": "رقم الهاتف",
+      "inTable": false
+    },
+    {
+      "meaning": "subject.email",
+      "label": "البريد الإلكتروني",
+      "inTable": false
+    },
+    {
+      "meaning": "request.capacity",
+      "label": "صفة مقدّم الطلب",
+      "inTable": false
+    },
+    {
+      "meaning": "request.capacityOther",
+      "label": "في حال \"أخرى\", يُرجى التوضيح",
+      "inTable": false
+    },
+    {
+      "meaning": "request.text",
+      "label": "وصف البيانات المطلوب الاطلاع عليها",
+      "inTable": false
+    },
+    {
+      "meaning": "request.period",
+      "label": "الفترة الزمنية المعنية (إن وُجدت)",
+      "inTable": false
+    },
+    {
+      "meaning": "request.verificationMeans",
+      "label": "وسيلة التحقق المستخدمة",
+      "inTable": false
+    },
+    {
+      "meaning": "request.verifiedOn",
+      "label": "تاريخ التحقق",
+      "inTable": false
+    },
+    {
+      "meaning": "request.verifiedBy",
+      "label": "اسم الموظف المتحقق",
+      "inTable": false
+    },
+    {
+      "meaning": "request.decision",
+      "label": "قرار الشركة والتنفيذ (يُعبَّأ من قبل مسؤول حماية البيانات)",
+      "inTable": false
+    },
+    {
+      "meaning": "request.decisionReason",
+      "label": "في حال التنفيذ الجزئي أو الرفض — السبب",
+      "inTable": false
+    },
+    {
+      "meaning": "request.answeredOn",
+      "label": "تاريخ الرد على مقدّم الطلب",
+      "inTable": false
+    },
+    {
+      "meaning": "request.extension",
+      "label": "هل تم التمديد؟ (نعم/لا وتاريخه)",
+      "inTable": false
+    },
+    {
+      "meaning": "officer.name",
+      "label": "الاسم",
+      "inTable": false
+    },
+    {
+      "meaning": "officer.date",
+      "label": "التاريخ",
+      "inTable": false
+    },
+    {
+      "meaning": "subject.signer.name",
+      "label": "الاسم",
+      "inTable": false
+    },
+    {
+      "meaning": "subject.signer.date",
+      "label": "التاريخ",
+      "inTable": false
+    },
+    {
+      "meaning": "correction.field",
+      "label": "الحقل / البيانات المطلوب تصحيحها",
+      "inTable": false
+    },
+    {
+      "meaning": "correction.before",
+      "label": "القيمة الحالية (غير الصحيحة)",
+      "inTable": false
+    },
+    {
+      "meaning": "correction.after",
+      "label": "القيمة الصحيحة المطلوب تحديثها إليها",
+      "inTable": false
+    },
+    {
+      "meaning": "correction.reason",
+      "label": "سبب طلب التصحيح (اختياري)",
+      "inTable": false
+    },
+    {
+      "meaning": "correction.systems",
+      "label": "الأنظمة التي جرى تحديثها",
+      "inTable": false
+    },
+    {
+      "meaning": "correction.doneOn",
+      "label": "تاريخ التنفيذ",
+      "inTable": false
+    },
+    {
+      "meaning": "executor.name",
+      "label": "الاسم",
+      "inTable": false
+    },
+    {
+      "meaning": "executor.date",
+      "label": "التاريخ",
+      "inTable": false
+    },
+    {
+      "meaning": "erasure.scope",
+      "label": "نطاق طلب الحذف",
+      "inTable": false
+    },
+    {
+      "meaning": "erasure.scopeDetails",
+      "label": "في حال الحذف الجزئي — يُحدَّد نطاق البيانات",
+      "inTable": false
+    },
+    {
+      "meaning": "erasure.retentionCheck",
+      "label": "فحص جدول الاحتفاظ (يُعبَّأ من قبل مسؤول حماية البيانات)",
+      "inTable": false
+    },
+    {
+      "meaning": "erasure.retentionDetails",
+      "label": "تفاصيل فترة الاحتفاظ السارية وأساسها القانوني (إن وُجدت)",
+      "inTable": false
+    },
+    {
+      "meaning": "erasure.decision",
+      "label": "قرار الشركة والتنفيذ",
+      "inTable": false
+    },
+    {
+      "meaning": "erasure.doneOn",
+      "label": "تاريخ التنفيذ (الفوري إن وُجد)",
+      "inTable": false
+    },
+    {
+      "meaning": "erasure.deferredUntil",
+      "label": "تاريخ الاستحقاق للجزء المؤجَّل (إن وُجد)",
+      "inTable": false
+    },
+    {
+      "meaning": "consent.purpose",
+      "label": "الغرض من المعالجة",
+      "inTable": false
+    },
+    {
+      "meaning": "consent.dataCategories",
+      "label": "فئات البيانات المشمولة",
+      "inTable": false
+    },
+    {
+      "meaning": "consent.recipients",
+      "label": "الجهات التي قد تُشارَك معها البيانات (إن وُجدت)",
+      "inTable": false
+    },
+    {
+      "meaning": "consent.granted",
+      "label": "أوافق على قيام الشركة بمعالجة بياناتي الشخصية للغرض المحدد أعلاه",
+      "inTable": false
+    },
+    {
+      "meaning": "consent.marketing",
+      "label": "أوافق (اختياري ومنفصل) على تلقي عروض وتحديثات تسويقية عبر الرسائل النصية/البريد الإلكتروني",
+      "inTable": false
+    },
+    {
+      "meaning": "consent.taker.name",
+      "label": "الاسم",
+      "inTable": false
+    },
+    {
+      "meaning": "consent.taker.date",
+      "label": "التاريخ",
+      "inTable": false
+    },
+    {
+      "meaning": "consent.grantedOn",
+      "label": "تاريخ الموافقة الأصلية (إن عُرف)",
+      "inTable": false
+    },
+    {
+      "meaning": "withdrawal.scope",
+      "label": "نطاق السحب",
+      "inTable": false
+    },
+    {
+      "meaning": "withdrawal.scopePurpose",
+      "label": "في حال السحب الجزئي — الغرض المحدد",
+      "inTable": false
+    },
+    {
+      "meaning": "withdrawal.reason",
+      "label": "سبب السحب (اختياري)",
+      "inTable": false
+    },
+    {
+      "meaning": "withdrawal.receivedOn",
+      "label": "تاريخ استلام الطلب",
+      "inTable": false
+    },
+    {
+      "meaning": "withdrawal.doneOn",
+      "label": "تاريخ تنفيذ السحب في سجل الموافقات",
+      "inTable": false
+    },
+    {
+      "meaning": "withdrawal.doneBy",
+      "label": "اسم الموظف المنفِّذ",
+      "inTable": false
+    },
+    {
+      "meaning": "withdrawal.receiver.name",
+      "label": "الاسم",
+      "inTable": false
+    },
+    {
+      "meaning": "withdrawal.receiver.date",
+      "label": "التاريخ",
+      "inTable": false
+    },
+    {
+      "meaning": "incident.reporterName",
+      "label": "الاسم",
+      "inTable": false
+    },
+    {
+      "meaning": "incident.reporterDepartment",
+      "label": "الدائرة",
+      "inTable": false
+    },
+    {
+      "meaning": "incident.reporterPhone",
+      "label": "رقم الهاتف",
+      "inTable": false
+    },
+    {
+      "meaning": "incident.reportedAt",
+      "label": "تاريخ ووقت الإبلاغ",
+      "inTable": false
+    },
+    {
+      "meaning": "incident.discoveredAt",
+      "label": "تاريخ ووقت الاكتشاف",
+      "inTable": false
+    },
+    {
+      "meaning": "incident.occurredAt",
+      "label": "تاريخ ووقت الوقوع (إن عُرف)",
+      "inTable": false
+    },
+    {
+      "meaning": "incident.description",
+      "label": "وصف الحادث",
+      "inTable": false
+    },
+    {
+      "meaning": "incident.affected",
+      "label": "الأنظمة / البيانات المتأثرة (وتصنيفها إن عُرف)",
+      "inTable": false
+    },
+    {
+      "meaning": "incident.subjectsCount",
+      "label": "عدد أصحاب البيانات المتأثرين تقريباً (إن أمكن تقديره)",
+      "inTable": false
+    },
+    {
+      "meaning": "incident.containment",
+      "label": "وصف أي إجراء احتواء فوري (كعزل نظام أو تعطيل حساب)",
+      "inTable": false
+    },
+    {
+      "meaning": "incident.severity",
+      "label": "مستوى الخطورة الأولي المقدَّر",
+      "inTable": false
+    },
+    {
+      "meaning": "incident.told",
+      "label": "تم إبلاغ مسؤول حماية البيانات / تم إبلاغ دائرة تقنية المعلومات",
+      "inTable": false
+    },
+    {
+      "meaning": "incident.officerToldAt",
+      "label": "تاريخ ووقت إبلاغ مسؤول حماية البيانات",
+      "inTable": false
+    },
+    {
+      "meaning": "incident.itToldAt",
+      "label": "تاريخ ووقت إبلاغ تقنية المعلومات",
+      "inTable": false
+    },
+    {
+      "meaning": "incident.reporter.name",
+      "label": "الاسم",
+      "inTable": false
+    },
+    {
+      "meaning": "incident.reporter.date",
+      "label": "التاريخ",
+      "inTable": false
+    },
+    {
+      "meaning": "vendor.name",
+      "label": "اسم الطرف الثالث",
+      "inTable": false
+    },
+    {
+      "meaning": "vendor.service",
+      "label": "نوع الخدمة المقدَّمة",
+      "inTable": false
+    },
+    {
+      "meaning": "vendor.contact",
+      "label": "جهة الاتصال لدى المورد",
+      "inTable": false
+    },
+    {
+      "meaning": "vendor.dataCategories",
+      "label": "فئات البيانات التي سيصل إليها الطرف الثالث",
+      "inTable": false
+    },
+    {
+      "meaning": "vendor.volume",
+      "label": "الحجم التقريبي للبيانات",
+      "inTable": false
+    },
+    {
+      "meaning": "vendor.crossBorder",
+      "label": "سيُعالِج بيانات خارج الأردن (نقل عابر للحدود) / لن يُعالِج بيانات خارج الأردن",
+      "inTable": false
+    },
+    {
+      "meaning": "vendor.encrypts",
+      "label": "يُشفِّر البيانات أثناء التخزين والنقل",
+      "inTable": false
+    },
+    {
+      "meaning": "vendor.securityContact",
+      "label": "لديه جهة اتصال أمنية معيَّنة",
+      "inTable": false
+    },
+    {
+      "meaning": "vendor.pastIncident",
+      "label": "تعرَّض لحادث أمني معروف سابقاً",
+      "inTable": false
+    },
+    {
+      "meaning": "vendor.pastIncidentDetails",
+      "label": "تفاصيل أي حادث أمني سابق (إن وُجد)",
+      "inTable": false
+    },
+    {
+      "meaning": "vendor.subProcessors",
+      "label": "هل يستعين بمعالجين فرعيين؟ (نعم/لا والتفاصيل)",
+      "inTable": false
+    },
+    {
+      "meaning": "vendor.riskTier",
+      "label": "فئة المخاطر المحددة",
+      "inTable": false
+    },
+    {
+      "meaning": "vendor.agreementNeeded",
+      "label": "اتفاقية معالجة بيانات مطلوبة",
+      "inTable": false
+    },
+    {
+      "meaning": "vendor.recommendation",
+      "label": "التوصية / ملاحظات إضافية",
+      "inTable": false
+    },
+    {
+      "meaning": "vendor.decision",
+      "label": "الاعتماد",
+      "inTable": false
+    },
+    {
+      "meaning": "vendor.owner.name",
+      "label": "الاسم",
+      "inTable": false
+    },
+    {
+      "meaning": "vendor.owner.date",
+      "label": "التاريخ",
+      "inTable": false
+    },
+    {
+      "meaning": "assessment.name",
+      "label": "اسم المنتج / النظام / الحملة",
+      "inTable": false
+    },
+    {
+      "meaning": "assessment.description",
+      "label": "وصف موجز للنشاط والغرض منه",
+      "inTable": false
+    },
+    {
+      "meaning": "assessment.department",
+      "label": "الدائرة الراعية",
+      "inTable": false
+    },
+    {
+      "meaning": "assessment.sensitive",
+      "label": "١. هل يشمل النشاط بيانات سرية للغاية / حساسة (صحية، مالية تفصيلية، جنائية)؟",
+      "inTable": false
+    },
+    {
+      "meaning": "assessment.largeScale",
+      "label": "٢. هل يشمل معالجة واسعة النطاق (أعداد كبيرة من أصحاب البيانات)؟",
+      "inTable": false
+    },
+    {
+      "meaning": "assessment.crossBorder",
+      "label": "٣. هل يشمل نقل بيانات عابر للحدود؟",
+      "inTable": false
+    },
+    {
+      "meaning": "assessment.newTechnology",
+      "label": "٤. هل يشمل تقنية جديدة على الشركة أو مراقبة منهجية للأفراد؟",
+      "inTable": false
+    },
+    {
+      "meaning": "assessment.newChannel",
+      "label": "٥. هل يشمل قناة رقمية جديدة للتواصل مع العملاء؟",
+      "inTable": false
+    },
+    {
+      "meaning": "assessment.details",
+      "label": "في حال الإجابة بـ(نعم) على أي سؤال — يُرجى التفصيل",
+      "inTable": false
+    },
+    {
+      "meaning": "assessment.result",
+      "label": "نتيجة الفرز (يُعبَّأ من قبل مسؤول حماية البيانات)",
+      "inTable": false
+    },
+    {
+      "meaning": "assessment.conditions",
+      "label": "ملاحظات وشروط الاعتماد (إن وُجدت)",
+      "inTable": false
+    },
+    {
+      "meaning": "assessment.sponsor.name",
+      "label": "الاسم",
+      "inTable": false
+    },
+    {
+      "meaning": "assessment.sponsor.date",
+      "label": "التاريخ",
+      "inTable": false
+    },
+    {
+      "meaning": "sharing.recipient",
+      "label": "الجهة المستقبِلة للبيانات",
+      "inTable": false
+    },
+    {
+      "meaning": "sharing.purpose",
+      "label": "الغرض من المشاركة",
+      "inTable": false
+    },
+    {
+      "meaning": "sharing.dataCategories",
+      "label": "فئات البيانات المطلوب مشاركتها",
+      "inTable": false
+    },
+    {
+      "meaning": "sharing.place",
+      "label": "الجهة المستقبِلة داخل الأردن / الجهة المستقبِلة خارج الأردن (نقل عابر للحدود)",
+      "inTable": false
+    },
+    {
+      "meaning": "sharing.legalBasis",
+      "label": "الأساس القانوني",
+      "inTable": false
+    },
+    {
+      "meaning": "sharing.consentReference",
+      "label": "في حال الاعتماد على الموافقة — تاريخ الحصول عليها ورقم القيد في سجل الموافقات",
+      "inTable": false
+    },
+    {
+      "meaning": "sharing.channel",
+      "label": "القناة الآمنة المستخدمة",
+      "inTable": false
+    },
+    {
+      "meaning": "sharing.channelOther",
+      "label": "تفاصيل القناة (إن كانت \"أخرى\")",
+      "inTable": false
+    },
+    {
+      "meaning": "sharing.decision",
+      "label": "الاعتماد (يُعبَّأ من قبل مسؤول حماية البيانات)",
+      "inTable": false
+    },
+    {
+      "meaning": "sharing.notes",
+      "label": "ملاحظات",
+      "inTable": false
+    },
+    {
+      "meaning": "sharing.requester.name",
+      "label": "الاسم",
+      "inTable": false
+    },
+    {
+      "meaning": "sharing.requester.date",
+      "label": "التاريخ",
+      "inTable": false
+    },
+    {
+      "meaning": "destruction.category",
+      "label": "فئة السجلات المُتلَفة",
+      "inTable": false
+    },
+    {
+      "meaning": "destruction.quantity",
+      "label": "الكمية التقريبية (عدد الملفات / السجلات)",
+      "inTable": false
+    },
+    {
+      "meaning": "destruction.classification",
+      "label": "تصنيف البيانات",
+      "inTable": false
+    },
+    {
+      "meaning": "destruction.registerReference",
+      "label": "رقم القيد في سجل الاحتفاظ بالبيانات",
+      "inTable": false
+    },
+    {
+      "meaning": "destruction.method",
+      "label": "طريقة الإتلاف",
+      "inTable": false
+    },
+    {
+      "meaning": "destruction.methodDetails",
+      "label": "تفاصيل إضافية عن الطريقة (إن لزم)",
+      "inTable": false
+    },
+    {
+      "meaning": "destruction.doneOn",
+      "label": "تاريخ الإتلاف",
+      "inTable": false
+    },
+    {
+      "meaning": "destruction.place",
+      "label": "موقع الإتلاف",
+      "inTable": false
+    },
+    {
+      "meaning": "destruction.executor",
+      "label": "الجهة المنفِّذة (داخلية أو اسم المورد الخارجي)",
+      "inTable": false
+    },
+    {
+      "meaning": "destruction.executorSigner.name",
+      "label": "الاسم",
+      "inTable": false
+    },
+    {
+      "meaning": "destruction.executorSigner.date",
+      "label": "التاريخ",
+      "inTable": false
+    },
+    {
+      "meaning": "destruction.manager.name",
+      "label": "الاسم",
+      "inTable": false
+    },
+    {
+      "meaning": "destruction.manager.date",
+      "label": "التاريخ",
+      "inTable": false
+    }
+  ],
+  "items": [
+    {
+      "id": "01bb8b81-e7a0-4f5f-ad6a-0b07bc48ab71",
+      "key": "f001",
+      "kind": "SECTION",
+      "label": "أولاً: بيانات مقدّم الطلب",
+      "hint": null,
+      "dataType": null,
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": null,
+      "gradeFloor": null,
+      "meaning": null,
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": false,
+      "places": [
+        "3"
+      ]
+    },
+    {
+      "id": "d1f98b0a-786e-4a0f-87fe-00d3c13802db",
+      "key": "f002",
+      "kind": "FIELD",
+      "label": "الاسم الكامل",
+      "hint": null,
+      "dataType": "TEXT",
+      "options": [],
+      "required": true,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "CONFIDENTIAL",
+      "gradeFloor": null,
+      "meaning": "subject.name",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "4.2.2",
+        "4.2.3"
+      ]
+    },
+    {
+      "id": "17eb329a-45df-4b2c-9ac8-b4071f1ac348",
+      "key": "f003",
+      "kind": "FIELD",
+      "label": "رقم الهوية الوطنية",
+      "hint": null,
+      "dataType": "TEXT",
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "CONFIDENTIAL",
+      "gradeFloor": "CONFIDENTIAL",
+      "meaning": "subject.nationalNumber",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "4.3.2",
+        "4.3.3"
+      ]
+    },
+    {
+      "id": "4d7f9c17-4d5a-41f6-bc55-e87f21adc4c7",
+      "key": "f004",
+      "kind": "FIELD",
+      "label": "رقم الوثيقة / العميل (إن وجد)",
+      "hint": null,
+      "dataType": "TEXT",
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "INTERNAL",
+      "gradeFloor": null,
+      "meaning": "subject.policyOrNumber",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "4.3.4",
+        "4.3.5"
+      ]
+    },
+    {
+      "id": "6ef28e74-2a13-4716-b448-f0ba08f9c8cc",
+      "key": "f005",
+      "kind": "FIELD",
+      "label": "رقم الهاتف",
+      "hint": null,
+      "dataType": "TEXT",
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "CONFIDENTIAL",
+      "gradeFloor": null,
+      "meaning": "subject.phone",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "4.4.2",
+        "4.4.3"
+      ]
+    },
+    {
+      "id": "2327b15e-a3f3-4048-9b46-06fed6c101a1",
+      "key": "f006",
+      "kind": "FIELD",
+      "label": "البريد الإلكتروني",
+      "hint": null,
+      "dataType": "TEXT",
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "CONFIDENTIAL",
+      "gradeFloor": null,
+      "meaning": "subject.email",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "4.4.4",
+        "4.4.5"
+      ]
+    },
+    {
+      "id": "4ac4be9f-317d-4da3-afa5-e36df137cfb1",
+      "key": "f007",
+      "kind": "FIELD",
+      "label": "صفة مقدّم الطلب",
+      "hint": null,
+      "dataType": "CHOICE",
+      "options": [
+        "عميل حالي",
+        "عميل سابق",
+        "موظف حالي",
+        "موظف سابق",
+        "أخرى (يُذكر أدناه)"
+      ],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "INTERNAL",
+      "gradeFloor": null,
+      "meaning": "request.capacity",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": true,
+      "hasPlace": true,
+      "places": [
+        "5",
+        "6"
+      ]
+    },
+    {
+      "id": "81858c75-6cec-48dd-b866-9c2af22b6fc0",
+      "key": "f008",
+      "kind": "FIELD",
+      "label": "في حال \"أخرى\", يُرجى التوضيح",
+      "hint": null,
+      "dataType": "LONG_TEXT",
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "CONFIDENTIAL",
+      "gradeFloor": null,
+      "meaning": "request.capacityOther",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "7.2.2",
+        "7.2.3"
+      ]
+    },
+    {
+      "id": "8f41d9dd-6966-4add-bd5a-fab2043c46e5",
+      "key": "f009",
+      "kind": "SECTION",
+      "label": "ثانياً: تفاصيل الطلب",
+      "hint": null,
+      "dataType": null,
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": null,
+      "gradeFloor": null,
+      "meaning": null,
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": false,
+      "places": [
+        "8"
+      ]
+    },
+    {
+      "id": "456e1f69-c863-4446-a7fc-682177e0d97d",
+      "key": "f010",
+      "kind": "FIELD",
+      "label": "وصف البيانات المطلوب الاطلاع عليها",
+      "hint": null,
+      "dataType": "LONG_TEXT",
+      "options": [],
+      "required": true,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "CONFIDENTIAL",
+      "gradeFloor": null,
+      "meaning": "request.text",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "9.2.2",
+        "9.2.3"
+      ]
+    },
+    {
+      "id": "029ff0e9-960a-404a-99a0-aad78a554ff3",
+      "key": "f011",
+      "kind": "FIELD",
+      "label": "الفترة الزمنية المعنية (إن وُجدت)",
+      "hint": null,
+      "dataType": "TEXT",
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "INTERNAL",
+      "gradeFloor": null,
+      "meaning": "request.period",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "9.3.2",
+        "9.3.3"
+      ]
+    },
+    {
+      "id": "da042545-6906-492e-9e67-6675a55a877f",
+      "key": "f012",
+      "kind": "SECTION",
+      "label": "ثالثاً: التحقق من الهوية (يُعبَّأ من قبل الموظف)",
+      "hint": null,
+      "dataType": null,
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": null,
+      "gradeFloor": null,
+      "meaning": null,
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": false,
+      "places": [
+        "10"
+      ]
+    },
+    {
+      "id": "ba59d7b9-5965-4787-9fd9-95908b8eb69b",
+      "key": "f013",
+      "kind": "FIELD",
+      "label": "وسيلة التحقق المستخدمة",
+      "hint": null,
+      "dataType": "TEXT",
+      "options": [],
+      "required": true,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "INTERNAL",
+      "gradeFloor": null,
+      "meaning": "request.verificationMeans",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "11.2.2",
+        "11.2.3"
+      ]
+    },
+    {
+      "id": "6073ba0b-57ca-4f3e-a9a4-601138cbf066",
+      "key": "f014",
+      "kind": "FIELD",
+      "label": "تاريخ التحقق",
+      "hint": null,
+      "dataType": "DATE",
+      "options": [],
+      "required": true,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "INTERNAL",
+      "gradeFloor": null,
+      "meaning": "request.verifiedOn",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "11.2.4",
+        "11.2.5"
+      ]
+    },
+    {
+      "id": "0b5e6b05-6a20-4bf9-914c-73420fc581e1",
+      "key": "f015",
+      "kind": "FIELD",
+      "label": "اسم الموظف المتحقق",
+      "hint": null,
+      "dataType": "TEXT",
+      "options": [],
+      "required": true,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "CONFIDENTIAL",
+      "gradeFloor": null,
+      "meaning": "request.verifiedBy",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "11.3.2",
+        "11.3.3"
+      ]
+    },
+    {
+      "id": "93f91c44-bed9-4ad6-b4ed-9b133b65593f",
+      "key": "f016",
+      "kind": "SECTION",
+      "label": "رابعاً: قرار الشركة والتنفيذ (يُعبَّأ من قبل مسؤول حماية البيانات)",
+      "hint": null,
+      "dataType": null,
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": null,
+      "gradeFloor": null,
+      "meaning": null,
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": false,
+      "places": [
+        "12"
+      ]
+    },
+    {
+      "id": "0ad4759a-c3a4-42dc-be68-620787eff5fd",
+      "key": "f017",
+      "kind": "FIELD",
+      "label": "قرار الشركة والتنفيذ (يُعبَّأ من قبل مسؤول حماية البيانات)",
+      "hint": null,
+      "dataType": "CHOICE",
+      "options": [
+        "مُنفَّذ بالكامل",
+        "مُنفَّذ جزئياً",
+        "مرفوض"
+      ],
+      "required": true,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "INTERNAL",
+      "gradeFloor": null,
+      "meaning": "request.decision",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": true,
+      "hasPlace": true,
+      "places": [
+        "13"
+      ]
+    },
+    {
+      "id": "99ce3992-0755-4a85-a948-dcaa612c6d47",
+      "key": "f018",
+      "kind": "FIELD",
+      "label": "في حال التنفيذ الجزئي أو الرفض — السبب",
+      "hint": null,
+      "dataType": "LONG_TEXT",
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "CONFIDENTIAL",
+      "gradeFloor": null,
+      "meaning": "request.decisionReason",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "14.2.2",
+        "14.2.3"
+      ]
+    },
+    {
+      "id": "9e80be8e-7bb6-41c8-8f1c-2e3d4f98f0a0",
+      "key": "f019",
+      "kind": "FIELD",
+      "label": "تاريخ الرد على مقدّم الطلب",
+      "hint": null,
+      "dataType": "DATE",
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "INTERNAL",
+      "gradeFloor": null,
+      "meaning": "request.answeredOn",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "14.3.2",
+        "14.3.3"
+      ]
+    },
+    {
+      "id": "cd031cce-e5e8-4e44-ad9e-333cbf619fa2",
+      "key": "f020",
+      "kind": "FIELD",
+      "label": "هل تم التمديد؟ (نعم/لا وتاريخه)",
+      "hint": null,
+      "dataType": "TEXT",
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "INTERNAL",
+      "gradeFloor": null,
+      "meaning": "request.extension",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "14.3.4",
+        "14.3.5"
+      ]
+    },
+    {
+      "id": "90c7951a-a504-418a-9720-0cb8970e0ddc",
+      "key": "f021",
+      "kind": "SECTION",
+      "label": "التوقيعات",
+      "hint": null,
+      "dataType": null,
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": null,
+      "gradeFloor": null,
+      "meaning": null,
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": false,
+      "places": [
+        "15"
+      ]
+    },
+    {
+      "id": "a1ccf6f7-403b-4b9e-b955-e3af20e3ac60",
+      "key": "f022",
+      "kind": "TEXT",
+      "label": "مسؤول حماية البيانات — مقدّم الطلب (عند الاستلام الشخصي، اختياري)",
+      "hint": null,
+      "dataType": null,
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": null,
+      "gradeFloor": null,
+      "meaning": null,
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": false,
+      "places": [
+        "16.2.1"
+      ]
+    },
+    {
+      "id": "51af8d8e-bda8-4a6b-a538-13441b713fa9",
+      "key": "f023",
+      "kind": "FIELD",
+      "label": "الاسم",
+      "hint": "مسؤول حماية البيانات",
+      "dataType": "TEXT",
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "CONFIDENTIAL",
+      "gradeFloor": null,
+      "meaning": "officer.name",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "16.3.2.1"
+      ]
+    },
+    {
+      "id": "1c9bef38-b909-4840-a34f-86b228bd08a1",
+      "key": "f024",
+      "kind": "SIGNATURE",
+      "label": "التوقيع",
+      "hint": "مسؤول حماية البيانات",
+      "dataType": null,
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "CONFIDENTIAL",
+      "gradeFloor": null,
+      "meaning": null,
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "16.3.2.1"
+      ]
+    },
+    {
+      "id": "e436c0a1-1ac7-4b85-b895-1637e7a7c278",
+      "key": "f025",
+      "kind": "FIELD",
+      "label": "التاريخ",
+      "hint": "مسؤول حماية البيانات",
+      "dataType": "DATE",
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "INTERNAL",
+      "gradeFloor": null,
+      "meaning": "officer.date",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "16.3.2.1"
+      ]
+    },
+    {
+      "id": "09666025-146f-49cd-a63e-3896d711995c",
+      "key": "f026",
+      "kind": "FIELD",
+      "label": "الاسم",
+      "hint": "مقدّم الطلب (عند الاستلام الشخصي، اختياري)",
+      "dataType": "TEXT",
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "CONFIDENTIAL",
+      "gradeFloor": null,
+      "meaning": "subject.signer.name",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "16.3.3.1"
+      ]
+    },
+    {
+      "id": "f1c59909-63ff-4e50-b2ca-e61f7b700b78",
+      "key": "f027",
+      "kind": "SIGNATURE",
+      "label": "التوقيع",
+      "hint": "مقدّم الطلب (عند الاستلام الشخصي، اختياري)",
+      "dataType": null,
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "CONFIDENTIAL",
+      "gradeFloor": null,
+      "meaning": null,
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "16.3.3.1"
+      ]
+    },
+    {
+      "id": "d97a079d-40bd-445b-a915-7f6ef6ed8880",
+      "key": "f028",
+      "kind": "FIELD",
+      "label": "التاريخ",
+      "hint": "مقدّم الطلب (عند الاستلام الشخصي، اختياري)",
+      "dataType": "DATE",
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": "INTERNAL",
+      "gradeFloor": null,
+      "meaning": "subject.signer.date",
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": true,
+      "places": [
+        "16.3.3.1"
+      ]
+    },
+    {
+      "id": "36d6eff0-788b-4ca0-bf13-80560d568dee",
+      "key": "f029",
+      "kind": "TEXT",
+      "label": "مرجع الإجراء ذي العلاقة: إجراء طلبات أصحاب البيانات (PRIV-SOP-05)",
+      "hint": null,
+      "dataType": null,
+      "options": [],
+      "required": false,
+      "hidden": false,
+      "groupKey": null,
+      "grade": null,
+      "gradeFloor": null,
+      "meaning": null,
+      "doubt": null,
+      "doubtAnswered": false,
+      "onPaper": true,
+      "optionsOnPaper": false,
+      "hasPlace": false,
+      "places": [
+        "17"
+      ]
+    }
+  ]
+}

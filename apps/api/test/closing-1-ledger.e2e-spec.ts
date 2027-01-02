@@ -72,7 +72,7 @@ const decide = (
 ) => ask<JournalRequest>(`requests/${requestId}/decision`, body, who);
 
 const file = (rows: string[][]) =>
-  buildPlainWorkbook([{ name: 'x', header: HEAD, rows }]);
+  buildPlainWorkbook([{ name: 'x', header: HEAD, rows }], 'ACCOUNTS_TEMPLATE');
 const upload = (bytes: Buffer, over: object = {}, who = books) =>
   request(app.getHttpServer())
     .post('/ledger/opening')

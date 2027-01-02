@@ -82,6 +82,7 @@ import { InsuranceLineRepository } from '../../repositories/insurance-line.repos
     // password first.
     { provide: APP_GUARD, useClass: StepUpGuard },
   ],
-  exports: [PermissionsModule],
+  // UserAdminService: what follows a role is the same when a request for access gives it.
+  exports: [PermissionsModule, UserAdminService],
 })
 export class RbacModule {}

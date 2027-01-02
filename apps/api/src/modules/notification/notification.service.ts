@@ -10,15 +10,25 @@ import { CompanyNoticeRepository } from '../../repositories/company-notice.repos
 import { InsurerGateRepository } from '../../repositories/insurer-gate.repository';
 import { ErasureRepository } from '../../repositories/erasure.repository';
 import { RecordDeletionRepository } from '../../repositories/record-deletion.repository';
+import { OfficeStandardRepository } from '../../repositories/office-standard.repository';
+import { PrivacyReportRepository } from '../../repositories/privacy-report.repository';
+import { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
 import { UnsavedPaperRepository } from '../../repositories/unsaved-paper.repository';
 import {
   formAddressWithPapers,
   UNSAVED_PAPER_RINGS_AFTER_MINUTES,
 } from '../paper/unsaved-paper.config';
+import { privacyReportDue } from '../privacy-report/privacy-report.config';
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import { PermissionsService } from '../rbac/services/permissions.service';
 import { noticeFor } from '../rbac/new-permission-mark.config';
 import { legalValueNameAr } from '../compliance-risk/legal-value-names.config';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { lastDayOf } from '../access-request/temporary-day';
+import { PrivacyRoundService } from '../privacy-program/privacy-round.service';
+import { PrivacySampleService } from '../privacy-program/privacy-sample.service';
+import { AccessGrantRepository } from '../../repositories/access-grant.repository';
+import { AccessRecertificationRepository } from '../../repositories/access-recertification.repository';
 import {
   BOOK_WIDE_SOURCES,
   slaTargetsFor,
@@ -69,6 +79,13 @@ export class NotificationService {
     /** Module 8 — a service, because «near its day» is a law's row on the office's calendar. */
     private readonly money: MoneyAlertService,
     private readonly commission: CommissionAlertService,
+    private readonly standards: OfficeStandardRepository,
+    private readonly privacyReports: PrivacyReportRepository,
+    private readonly policies: SlaPolicyRepository,
+    private readonly rounds: PrivacyRoundService,
+    private readonly samples: PrivacySampleService,
+    private readonly access: AccessGrantRepository,
+    private readonly accessReviews: AccessRecertificationRepository,
   ) {}
 
   async list(user: AuthenticatedUser): Promise<{
@@ -77,7 +94,7 @@ export class NotificationService {
   }> {
     // Role IDS — resolving by name would union every same-named role's grants
     // across offices. See `PermissionRepository.findCodesForRoles`.
-    const granted = await this.permissions.getCodesForRoles(user.roleIds);
+    const granted = await this.permissions.getCodesForUser(user);
     const now = new Date();
     const items: NotificationItem[] = [];
 
@@ -358,6 +375,32 @@ export class NotificationService {
         href: `/co-brokerage?tab=papers&paper=${notices.papers[0]}`,
       });
     }
+    if (granted.has('office-standard.read')) {
+      const toRead = await this.standards.waitingFor(user.id);
+      if (toRead > 0) {
+        items.push({
+          kind: 'office_standard_to_read',
+          count: toRead,
+          severity: 'action',
+          href: '/office-standards?state=to-read',
+        });
+      }
+    }
+    if (granted.has('privacy-report.issue')) {
+      const { dueOn } = await privacyReportDue(
+        this.privacyReports,
+        this.policies,
+        user.organizationId,
+      );
+      if (dueOn && dueOn.getTime() <= todayInJordan().getTime()) {
+        items.push({
+          kind: 'privacy_report_due',
+          count: 1,
+          severity: 'warning',
+          href: '/privacy-report',
+        });
+      }
+    }
     items.push(
       ...unsavedPaperItems(
         await this.unsavedPapers.forBell(
@@ -383,7 +426,7 @@ export class NotificationService {
         kind: 'application_deemed_accepted',
         count: deemed,
         severity: 'action',
-        href: '/insurance-applications',
+        href: '/insurance-applications?tab=applications',
       });
     }
     if (coverEnding > 0) {
@@ -391,7 +434,7 @@ export class NotificationService {
         kind: 'cover_note_ending',
         count: coverEnding,
         severity: 'warning',
-        href: '/insurance-applications',
+        href: '/insurance-applications?tab=cover-notes',
       });
     }
     if (assigned > 0) {
@@ -434,6 +477,47 @@ export class NotificationService {
         count: transferred,
         severity: 'warning',
         href: '/',
+      });
+    }
+
+    if (granted.has('user.manage')) {
+      const asked = await this.access.countWaiting(user.id);
+      if (asked > 0) {
+        items.push({
+          kind: 'access_request_waiting',
+          count: asked,
+          severity: 'action',
+          href: '/access-requests',
+        });
+      }
+    }
+    if (granted.has('user.manage') || granted.has('access.request')) {
+      const waiting = await this.access.staffChangesFor(
+        user.id,
+        granted.has('user.manage'),
+      );
+      if (waiting.length > 0) {
+        items.push({
+          kind: granted.has('user.manage')
+            ? 'staff_access_to_set'
+            : 'staff_of_my_department',
+          count: waiting.length,
+          severity: 'action',
+          href: '/access-requests?tab=staff',
+        });
+      }
+    }
+    const temporary = await this.access.temporaryOf(user.id, now);
+    if (temporary.length > 0) {
+      items.push({
+        kind: 'temporary_permission_received',
+        count: temporary.length,
+        severity: 'warning',
+        href: null,
+        temporaryPermissions: temporary.map((row) => ({
+          code: row.permission.code,
+          untilDay: lastDayOf(row.endsAt),
+        })),
       });
     }
 
@@ -493,6 +577,12 @@ export class NotificationService {
       case 'partner_share_owed':
       case 'partner_share_owed_life':
         return this.commission.count(kind);
+      case 'privacy_round_due':
+        return this.rounds.countDue();
+      case 'privacy_sample_to_check':
+        return this.samples.countWaiting();
+      case 'access_review_to_close':
+        return this.accessReviews.countReadyToClose();
       default:
         return Promise.resolve(0);
     }

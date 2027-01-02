@@ -1,5 +1,6 @@
 import { Prisma } from '@ibms/db';
 import type { CombinedDutyAct } from '@ibms/db';
+import type { CertificateView } from './destruction-certificate.service';
 import {
   combinedDutyActView,
   type CombinedDutyActView,
@@ -82,6 +83,7 @@ export interface DisposalBatchView {
   slaDueAt: string | null;
   createdAt: string;
   hasCertificateOfDestruction: boolean;
+  certificate: CertificateView | null;
   nominatedByName: string | null;
   managerApprovedByName: string | null;
   dpoApprovedByName: string | null;
@@ -136,7 +138,7 @@ export interface DisposalItemRow {
 
 export function deriveDisposalBatchView(
   row: DisposalBatchRow,
-  hasCertificateOfDestruction: boolean,
+  certificate: CertificateView | null,
   naming: {
     items: readonly DisposalItemRow[];
     names: ReadonlyMap<string, string>;
@@ -188,7 +190,8 @@ export function deriveDisposalBatchView(
     executedAt: row.executedAt ? row.executedAt.toISOString() : null,
     slaDueAt: row.slaDueAt ? row.slaDueAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),
-    hasCertificateOfDestruction,
+    hasCertificateOfDestruction: certificate !== null,
+    certificate,
   };
 }
 

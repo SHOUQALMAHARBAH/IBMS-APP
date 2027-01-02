@@ -312,7 +312,10 @@ describe('a notice', () => {
       dataCategoriesAffected: 'أرقام وطنية',
       subjectsAffectedEstimate: 3,
     });
-    await step('classify', { classification: 'NON_MATERIAL' });
+    await step('classify', {
+      classification: 'NON_MATERIAL',
+      reason: 'وصل البريد إلى زميل في المكتب وحُذف',
+    });
     await refused(
       `/${v.id}/notify-affected-subjects`,
       officer,

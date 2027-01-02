@@ -67,6 +67,13 @@ const SCOPED_WRITERS = [
  */
 const UNSCOPED_WRITERS: Record<string, string> = {
   /*
+   * CLOSING STAGE 1 — which form each kind of insurance uses. A setting of the office behind
+   * `office-form.manage`, for every employee alike: no customer, no application and no placement. The
+   * application itself decides the scope in `filled-form.service.ts`.
+   */
+  'modules/office-form/office-form-manage.service.ts':
+    'ties a form of the office to a kind of insurance — a setting, never work on that kind',
+  /*
    * MODULE 19 PART 1 — sending a request through the insurer's portal. `GateRequest` carries the
    * line's code and names, so it lands in this matcher. It is a COPY of the line of a request for
    * quotes whose CREATION already decided the role scope (`rfq.service.ts`, listed above), written

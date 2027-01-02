@@ -32,7 +32,13 @@ import {
   TextInput,
 } from '../../../components/ui';
 import { filterActionStyle } from '../../../components/ui/design-system.styles';
+import { RegisterFile } from '../../../components/pdpl/RegisterFile';
 import { ListPage } from '../../../components/templates';
+import { AgreementCoverageCard } from '../../../components/vendor/AgreementCoverageCard';
+import {
+  getAgreementCoverage,
+  type AgreementCoverage,
+} from '../../../lib/supporting-operations/vendor-relationship-api';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
@@ -74,6 +80,9 @@ import {
  * `RecordPage` conversion rather than this file's. Not silently half-done: see the report.
  */
 
+const relationOf = (vendor: Vendor): 'OPEN' | 'ENDED' =>
+  vendor.terminationDataReturnConfirmedAt ? 'ENDED' : 'OPEN';
+
 /** The create panel's own key, so the one panel slot can hold either shape. */
 const NEW = 'new';
 
@@ -113,6 +122,10 @@ export default function VendorsPage() {
     if (!isLoading && !user) router.push('/login');
   }, [isLoading, user, router]);
 
+  const [coverage, setCoverage] = useState<AgreementCoverage | null>(null);
+  const [onlyWithout, setOnlyWithout] = useState(false);
+  const [relation, setRelation] = useState<'ALL' | 'OPEN' | 'ENDED'>('ALL');
+
   const load = useCallback(
     async (term: string) => {
       const mine = ask();
@@ -141,6 +154,14 @@ export default function VendorsPage() {
       await load(searchTerm);
     })();
   }, [user, searchTerm, load]);
+
+  // A figure above the list: when it cannot be read, the list still opens.
+  useEffect(() => {
+    if (!user) return;
+    void getAgreementCoverage()
+      .then(setCoverage)
+      .catch(() => setCoverage(null));
+  }, [user]);
 
   async function onCreate(e: FormEvent): Promise<void> {
     e.preventDefault();
@@ -180,7 +201,10 @@ export default function VendorsPage() {
   const rows =
     vendors === null
       ? null
-      : vendors.map((vendor) => ({
+      : vendors
+          .filter((v) => !onlyWithout || coverage?.vendorIds.includes(v.id))
+          .filter((v) => relation === 'ALL' || relation === relationOf(v))
+          .map((vendor) => ({
           id: vendor.id,
           name: vendor.name,
           cells: [
@@ -188,6 +212,7 @@ export default function VendorsPage() {
             <Badge key="tier" tone={vendor.riskTier === null ? 'neutral' : 'info'}>
               {tierWord(vendor.riskTier)}
             </Badge>,
+            t(relationOf(vendor) === 'ENDED' ? 'c1vRelationEnded' : 'c1vRelationOpen'),
           ],
           /*
            * 🔴 THE STAGE BADGE IS GONE — OWNER DECISION 199 RULING 2, ITEM 14: «the «النوع» column
@@ -227,9 +252,22 @@ export default function VendorsPage() {
       <ListPage
         title={t('venHeading')}
         description={t('venIntro')}
+        above={
+          coverage && coverage.mediumAndHigh > 0 ? (
+            <AgreementCoverageCard
+              coverage={coverage}
+              showingThem={onlyWithout}
+              onShow={setOnlyWithout}
+            />
+          ) : null
+        }
         createAction={
           /* 195/2 — the button names what it creates. «تسجيل مورّد جديد», already shipped. */
-          <Button onClick={() => setPanel(NEW)} data-new-vendor="">
+          <Button
+            variant="primary"
+            onClick={() => setPanel(NEW)}
+            data-new-vendor=""
+          >
             {t('venCreateHeading')}
           </Button>
         }
@@ -238,7 +276,11 @@ export default function VendorsPage() {
           stages: [],
           selected: PIPELINE_ALL_OPEN,
           onSelectStage: () => undefined,
-          columns: [t('venColType'), t('venColRiskTier')],
+          columns: [
+            t('venColType'),
+            t('venColRiskTier'),
+            t('c1vRelationCol'),
+          ],
           rows,
           loadError,
           page: 0,
@@ -252,6 +294,21 @@ export default function VendorsPage() {
            */
           filters: (
             <>
+              <RegisterFile name="vendors" />
+              <Field label={t('c1vRelationCol')} name="relation">
+                {(p) => (
+                  <Select
+                    {...p}
+                    data-testid="vendor-relation"
+                    value={relation}
+                    onChange={(e) => setRelation(e.target.value as typeof relation)}
+                  >
+                    <option value="ALL">{t('c1vRelationAll')}</option>
+                    <option value="OPEN">{t('c1vRelationOpen')}</option>
+                    <option value="ENDED">{t('c1vRelationEnded')}</option>
+                  </Select>
+                )}
+              </Field>
               <Field label={t('commonSearch')} name="search">
                 {(p) => (
                   <TextInput
@@ -323,7 +380,8 @@ export default function VendorsPage() {
              * أولاً» — a sentence about a STAGE — so a stage-less register given one makes a
              * false claim about its own order on top of the duplication.
              */
-            empty: searchTerm ? t('venNoneMatch') : t('venNone'),
+            empty:
+              searchTerm || relation !== 'ALL' ? t('venNoneMatch') : t('venNone'),
             stripLabel: t('venHeading'),
             terminalStripLabel: t('venHeading'),
             stageStates: {

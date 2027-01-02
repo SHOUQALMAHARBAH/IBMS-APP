@@ -15,6 +15,13 @@ export interface CreateIncidentInput {
   description: string;
   severity: string;
   discoveredAt: Date;
+  occurredAt: Date | null;
+  reportedByUserId: string;
+  dataCategoriesAffected: string | null;
+  subjectsAffectedEstimate: number | null;
+  reporterPhone: string | null;
+  officerToldAt: Date | null;
+  technicalToldAt: Date | null;
 }
 
 export interface IncidentScope {
@@ -51,6 +58,9 @@ const INCIDENT_INCLUDE = {
   classificationCombinedDutyAct: true,
   containmentActions: { orderBy: { takenAt: 'desc' } },
   notices: { orderBy: [{ givenAt: 'desc' }, { recordedAt: 'desc' }] },
+  reportedByUser: {
+    select: { department: { select: { name: true, nameAr: true } } },
+  },
 } satisfies Prisma.IncidentReportInclude;
 
 export type IncidentReportWithAct = Prisma.IncidentReportGetPayload<{
@@ -64,12 +74,60 @@ export class IncidentRepository {
   create(input: CreateIncidentInput): Promise<IncidentReportWithAct> {
     return this.prisma.client.incidentReport.create({
       include: INCIDENT_INCLUDE,
-      data: {
-        title: input.title,
-        description: input.description,
-        severity: input.severity,
-        discoveredAt: input.discoveredAt,
-      },
+      data: input,
+    });
+  }
+
+  /** When a side inside the office was told: once, and false when it is there already. */
+  async recordTold(
+    id: string,
+    field: 'officerToldAt' | 'technicalToldAt',
+    toldAt: Date | null,
+  ): Promise<boolean> {
+    const { count } = await this.prisma.client.incidentReport.updateMany({
+      where: { id, [field]: null },
+      data: { [field]: toldAt },
+    });
+    return count === 1;
+  }
+
+  /**
+   * PRIV-SOP-09, exception 2 — what was held MATERIAL only because nobody was sure is settled. Once,
+   * and never after management has co-signed it. False: somebody was there first.
+   */
+  settleDoubt(
+    id: string,
+    classification: 'MATERIAL' | 'NON_MATERIAL',
+    byUserId: string,
+    /** Null on a material one. */
+    reason: string | null,
+  ): Promise<boolean> {
+    return this.prisma.client.incidentReport
+      .updateMany({
+        where: {
+          id,
+          status: 'CLASSIFIED',
+          classifiedInDoubt: true,
+          seniorManagementCoSignUserId: null,
+        },
+        data: {
+          classification,
+          classifiedInDoubt: false,
+          classifiedByDpoUserId: byUserId,
+          classificationReason: reason,
+        },
+      })
+      .then(({ count }) => count === 1);
+  }
+
+  /** From the containment until the close; written again, it replaces what was there. */
+  recordEradication(
+    id: string,
+    eradicationNote: string,
+  ): Promise<Prisma.BatchPayload> {
+    return this.prisma.client.incidentReport.updateMany({
+      where: { id, status: { notIn: ['REPORTED', 'CLOSED'] } },
+      data: { eradicationNote },
     });
   }
 

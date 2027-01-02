@@ -1,8 +1,8 @@
 'use client';
 
 import { LtrOr } from '../../../components/ui/Ltr';
-import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -10,7 +10,12 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { formatDate, formatDateTime } from '../../../lib/i18n/format';
 import { useLanguage } from '../../../lib/i18n/language-context';
-import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
+import type { TranslationKey } from '../../../lib/i18n/translations';
+import {
+  permissionRefusal,
+  permissionRefusalAnyOf,
+} from '../../../lib/i18n/permission-refusal';
+import { usePickedSinceArrival } from '../../../lib/navigation/arrival';
 import {
   listCoverNotes,
   listInsuranceApplications,
@@ -19,22 +24,40 @@ import {
 } from '../../../lib/rfq/module-6-api';
 import { nullableLegalDisplayName } from '../../../lib/i18n/names';
 import { ListPage } from '../../../components/templates';
-import { Tabs } from '../../../components/ui';
+import { ErrorState, Tabs } from '../../../components/ui';
+import { useApplicationFormsList } from '../../../components/application-form/ApplicationFormsList';
+import { NewApplicationButton } from '../../../components/application-form/NewApplication';
+import { mayReadApplications } from '../../../components/application-form/words';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { APPLICATION_STATE_KEY } from '../../../components/module6/ApplicationStanding';
 import { COVER_NOTE_STANDING_KEY } from '../../../components/module6/PlacementFollowUpSection';
 
-type Pane = 'applications' | 'cover-notes';
-
+const PANES = ['forms', 'applications', 'cover-notes'] as const;
+type Pane = (typeof PANES)[number];
+const TAB_LABEL = {
+  forms: 'c1aTabForms',
+  applications: 'c1aTabAfterChoice',
+  'cover-notes': 'm6AppTabCoverNotes',
+} as const satisfies Record<Pane, TranslationKey>;
 /**
- * 🔴 MODULE 6, PART 3 — every formal application and every cover note, across the office.
- *
- * This is where the two notifications land: «طلبات تأمين صارت مقبولة حكماً» and «مذكرات تغطية
- * تنتهي قريباً». Each row opens the opportunity it belongs to, which is where the acts are —
- * recording the company's answer, issuing a letter, uploading a cover note.
+ * The application forms the office fills with its customers (closing stage 1), and beside them
+ * MODULE 6 PART 3 — every formal application and every cover note, across the office. The two
+ * notifications land on the last two by `?tab=`: «طلبات تأمين صارت مقبولة حكماً» and «مذكرات تغطية
+ * تنتهي قريباً». Each of their rows opens the opportunity it belongs to, which is where the acts are.
  */
 export default function InsuranceApplicationsPage() {
+  return (
+    <main style={pageStackStyle}>
+      <Suspense fallback={null}>
+        <InsuranceApplications />
+      </Suspense>
+    </main>
+  );
+}
+
+function InsuranceApplications() {
   const router = useRouter();
+  const address = useSearchParams();
   const { user, isLoading } = useAuth();
   const { language, t } = useLanguage();
   const canApps =
@@ -43,7 +66,17 @@ export default function InsuranceApplicationsPage() {
   const canNotes =
     hasPermission(user, 'cover-note.read') ||
     hasPermission(user, 'cover-note.manage');
-  const [pane, setPane] = useState<Pane>('applications');
+  const canForms = mayReadApplications(user);
+  const allowed = PANES.filter(
+    (key) =>
+      ({ forms: canForms, applications: canApps, 'cover-notes': canNotes })[
+        key
+      ],
+  );
+  const [picked, setPicked] = usePickedSinceArrival<Pane>();
+  const asked = picked ?? address.get('tab');
+  const activePane = allowed.find((key) => key === asked) ?? allowed[0];
+  const forms = useApplicationFormsList(canForms);
   const [applications, setApplications] = useState<
     InsuranceApplication[] | null
   >(null);
@@ -51,7 +84,7 @@ export default function InsuranceApplicationsPage() {
   const [appError, setAppError] = useState<string | null>(null);
   const [noteError, setNoteError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const loadApplications = useCallback(async () => {
     try {
       setApplications(await listInsuranceApplications());
       setAppError(null);
@@ -59,10 +92,16 @@ export default function InsuranceApplicationsPage() {
       setApplications([]);
       setAppError(
         isPermissionRefused(err)
-          ? permissionRefusal(t, 'm6AppRefusalAct', 'insurance-application.read')
+          ? permissionRefusal(
+              t,
+              'm6AppRefusalAct',
+              'insurance-application.read',
+            )
           : actionErrorText(err, t, 'm6AppLoadError'),
       );
     }
+  }, [t]);
+  const loadNotes = useCallback(async () => {
     try {
       setNotes(await listCoverNotes());
       setNoteError(null);
@@ -80,18 +119,31 @@ export default function InsuranceApplicationsPage() {
     if (!isLoading && !user) router.push('/login');
   }, [isLoading, user, router]);
   useEffect(() => {
-    if (!user) return;
     void (async () => {
-      await load();
+      if (canApps) await loadApplications();
+      if (canNotes) await loadNotes();
     })();
-  }, [user, load]);
+  }, [canApps, canNotes, loadApplications, loadNotes]);
 
   if (isLoading || !user) return null;
 
-  const activePane: Pane = !canApps && canNotes ? 'cover-notes' : pane;
+  if (activePane === undefined)
+    return (
+      <ErrorState
+        title={permissionRefusalAnyOf(t, 'c1aReadAct', [
+          'office-application.read',
+          'insurance-application.read',
+          'insurance-application.manage',
+          'cover-note.read',
+          'cover-note.manage',
+        ])}
+        data-testid="insurance-applications-refused"
+      />
+    );
   const company = (
     insurer: Parameters<typeof nullableLegalDisplayName>[0],
-  ): string => nullableLegalDisplayName(insurer, language) || t('commonEmptyField');
+  ): string =>
+    nullableLegalDisplayName(insurer, language) || t('commonEmptyField');
   const open = (opportunityId: string | null) =>
     opportunityId ? (
       <Link href={`/opportunities/${opportunityId}`}>{t('m6AppOpen')}</Link>
@@ -110,32 +162,36 @@ export default function InsuranceApplicationsPage() {
   };
 
   return (
-    <main style={pageStackStyle}>
-      <ListPage
-        title={t('m6AppTitle')}
-        description={t('m6AppDescription')}
-        createAction={null}
-        above={
-          <Tabs
-            label={t('m6AppTitle')}
-            tabs={[
-              {
-                key: 'applications',
-                label: t('m6AppTabApplications'),
-                count: applications?.length ?? 0,
-              },
-              {
-                key: 'cover-notes',
-                label: t('m6AppTabCoverNotes'),
-                count: notes?.length ?? 0,
-              },
-            ]}
-            active={activePane}
-            onSelect={(key) => setPane(key as Pane)}
-          />
-        }
-        list={
-          activePane === 'applications'
+    <ListPage
+      title={t('m6AppTitle')}
+      description={t(
+        activePane === 'forms' ? 'c1aListIntro' : 'm6AppDescription',
+      )}
+      createAction={
+        activePane === 'forms' ? (
+          <NewApplicationButton variant="primary" />
+        ) : null
+      }
+      above={
+        <Tabs
+          label={t('m6AppTitle')}
+          tabs={allowed.map((key) => ({
+            key,
+            label: t(TAB_LABEL[key]),
+            count: {
+              forms: forms.total,
+              applications: applications?.length ?? 0,
+              'cover-notes': notes?.length ?? 0,
+            }[key],
+          }))}
+          active={activePane}
+          onSelect={(key) => setPicked(key as Pane)}
+        />
+      }
+      list={
+        activePane === 'forms'
+          ? forms.list
+          : activePane === 'applications'
             ? {
                 testId: 'insurance-applications',
                 stages: [],
@@ -201,7 +257,11 @@ export default function InsuranceApplicationsPage() {
                           formatDateTime(row.startsAt, language),
                           formatDateTime(row.endsAt, language),
                           t(COVER_NOTE_STANDING_KEY[row.standing]),
-                          t(row.hasPolicy ? 'm6CnPolicyIssued' : 'm6CnPolicyNotYet'),
+                          t(
+                            row.hasPolicy
+                              ? 'm6CnPolicyIssued'
+                              : 'm6CnPolicyNotYet',
+                          ),
                         ],
                         action: open(row.opportunityId),
                       })),
@@ -212,8 +272,7 @@ export default function InsuranceApplicationsPage() {
                 onPageChange: () => undefined,
                 labels: { ...labels, empty: t('m6CnEmpty') },
               }
-        }
-      />
-    </main>
+      }
+    />
   );
 }

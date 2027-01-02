@@ -62,6 +62,20 @@ const EXPECTED_NON_PDPL_WORKFLOW_NAMES = [
   'staff_approval_expiry_alert',
   'renewal_idle',
   'lead_erasure_offer',
+  // CLOSING STAGE 1 — the rounds, the two samples, the longest temporary permission and the report
+  // twice a year: the office's own standards (PRIV-SOP-*, PRIV-STD-*), never a legal period.
+  'cabinet_inspection',
+  'electronic_records_review',
+  'paper_records_review',
+  'retention_schedule_review',
+  'privacy_notice_review',
+  'data_inventory_review',
+  'processing_register_review',
+  'standards_review',
+  'application_form_sample',
+  'data_share_sample',
+  'temporary_permission_longest',
+  'privacy_status_report',
 ].sort();
 
 describe('SLA_REGISTRY', () => {
@@ -103,6 +117,18 @@ describe('SLA_REGISTRY', () => {
       'staff_approval_expiry_alert',
       'renewal_idle',
       'lead_erasure_offer',
+      'cabinet_inspection',
+      'electronic_records_review',
+      'paper_records_review',
+      'retention_schedule_review',
+      'privacy_notice_review',
+      'data_inventory_review',
+      'processing_register_review',
+      'standards_review',
+      'application_form_sample',
+      'data_share_sample',
+      'temporary_permission_longest',
+      'privacy_status_report',
     ];
     for (const entry of SLA_REGISTRY) {
       expect(entry.citation.length).toBeGreaterThan(0);
@@ -164,6 +190,13 @@ describe('SLA_REGISTRY', () => {
       renewal_idle: /Module 18 item 2/,
       lead_erasure_offer: /Owner decision 242/,
     };
+    // CLOSING STAGE 1 — sourced from the office's own standards and procedures, and named there.
+    const OFFICE_STANDARD = EXPECTED_NON_PDPL_WORKFLOW_NAMES.filter((name) =>
+      /^PRIV-(SOP|STD)-\d\d/.test(getSlaRegistryEntry(name).citation),
+    );
+    expect(OFFICE_STANDARD).toHaveLength(12);
+    for (const name of OFFICE_STANDARD)
+      OWNER_DECIDED[name] = /an internal standard of the office/;
     for (const workflowName of EXPECTED_NON_PDPL_WORKFLOW_NAMES) {
       if (OWNER_DECIDED[workflowName]) {
         const { citation } = getSlaRegistryEntry(workflowName);

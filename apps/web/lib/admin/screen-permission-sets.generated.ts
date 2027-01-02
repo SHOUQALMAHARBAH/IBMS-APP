@@ -37,6 +37,15 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'access-recertification.cycle.start',
       'access-recertification.review',
+      'privacy-round.record',
+    ],
+  },
+  '/access-requests': {
+    labelKey: 'c1rNavAccess',
+    codes: [
+      'access.request',
+      'access.temporary.grant',
+      'user.manage',
     ],
   },
   '/aml-program': {
@@ -306,6 +315,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'dashboard.sales.view',
     ],
   },
+  '/data-inventory': {
+    labelKey: 'c1vSetHeading',
+    codes: [
+      'information-asset.manage',
+      'ropa.manage',
+    ],
+  },
   '/data-sharing-approvals': {
     labelKey: 'navDataSharing',
     codes: [
@@ -355,6 +371,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navDpoWorkspace',
     codes: [
       'dpo-workspace.view',
+      'dsr.close',
+      'dsr.handle',
       'incident.report',
     ],
   },
@@ -375,6 +393,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/employees': {
     labelKey: 'navEmployees',
     codes: [
+      'access.request',
       'branch.read',
       'department.read',
       'employee.create',
@@ -391,6 +410,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'navFeedback',
     codes: [
       'feedback.log',
+    ],
+  },
+  '/field-grades': {
+    labelKey: 'c1tGradesTitle',
+    codes: [
+      'field-grade.read',
+      'office-form.manage',
     ],
   },
   '/financial-report': {
@@ -424,6 +450,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'cover-note.read',
       'insurance-application.manage',
       'insurance-application.read',
+      'office-application.fill',
+      'office-application.read',
     ],
   },
   '/insurance-programs': {
@@ -606,6 +634,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'office-vacancy.read',
     ],
   },
+  '/office-standards': {
+    labelKey: 'c1tStandardsTitle',
+    codes: [
+      'office-standard.manage',
+      'office-standard.read',
+    ],
+  },
   '/operational-pi-risk': {
     labelKey: 'navOperationalPiRisk',
     codes: [
@@ -685,6 +720,18 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'privacy-notice.notify',
       'privacy-notice.publish',
       'privacy-notice.read',
+    ],
+  },
+  '/privacy-report': {
+    labelKey: 'c1tReportTitle',
+    codes: [
+      'privacy-report.issue',
+    ],
+  },
+  '/privacy-rounds': {
+    labelKey: 'c1rNavRounds',
+    codes: [
+      'privacy-round.record',
     ],
   },
   '/profitability-analysis': {
@@ -913,6 +960,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'email.integration.read',
     ],
   },
+  '/settings/forms': {
+    labelKey: 'c1fNav',
+    codes: [
+      'office-form.manage',
+    ],
+  },
   '/settings/insurance-lines': {
     labelKey: 'navInsuranceLines',
     codes: [
@@ -1075,10 +1128,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/vendors': {
     labelKey: 'navVendors',
     codes: [
-      'dpa.approve',
-      'vendor.deactivate',
       'vendor.read',
-      'vendor.update',
     ],
   },
   '/watchlist-national': {

@@ -1,3 +1,8 @@
+import {
+  INLINE_HOLDERS,
+  insideOldFields,
+  oldFieldsOf,
+} from './word-old-fields';
 import { readZip, ZipRefused } from './zip-reader';
 import {
   allElements,
@@ -348,7 +353,7 @@ export interface WordFormProposal {
  */
 export const WORD_FORM_MAX_PROPOSED_FIELDS = 300;
 
-type Token =
+export type Token =
   | { kind: 'text'; value: string }
   | { kind: 'blank' }
   | { kind: 'checkbox' }
@@ -357,7 +362,7 @@ type Token =
 export const CHECKBOX_GLYPHS = '☐☑☒□▢◻◽⬜❏❐❑❒○◯⭕';
 const CHECKBOX_SPLIT = new RegExp(`([${CHECKBOX_GLYPHS}])`, 'u');
 /** Wingdings code points Word uses for an empty or ticked box when it writes `w:sym`. */
-const WINGDINGS_BOXES = new Set([
+export const WINGDINGS_BOXES = new Set([
   'F06F',
   'F070',
   'F071',
@@ -376,7 +381,7 @@ function attr(
   return element?.attributes[name];
 }
 
-function isUnderlined(run: XmlElement): boolean {
+export function isUnderlined(run: XmlElement): boolean {
   const properties = firstChild(run, 'w:rPr');
   const underline = properties ? firstChild(properties, 'w:u') : undefined;
   if (!underline) return false;
@@ -405,7 +410,7 @@ function pushText(tokens: Token[], value: string): void {
   }
 }
 
-function controlOf(sdt: XmlElement): Token | null {
+export function controlOf(sdt: XmlElement): Token | null {
   const properties = firstChild(sdt, 'w:sdtPr');
   if (!properties) return null;
   if (
@@ -436,14 +441,41 @@ function controlOf(sdt: XmlElement): Token | null {
   return null;
 }
 
-interface Tally {
+export interface Tally {
   pictures: number;
   textBoxes: number;
+  /** What is written inside the text boxes, for whoever reviews the form. */
+  words?: string[];
 }
 
-function readRun(run: XmlElement, tokens: Token[], tally: Tally): void {
+function wordsInside(element: XmlElement): string {
+  const out: string[] = [];
+  const walk = (e: XmlElement): void => {
+    for (const child of elementsOf(e)) {
+      if (child.name === 'w:t')
+        out.push(
+          child.children
+            .filter((c): c is string => typeof c === 'string')
+            .join(''),
+        );
+      // The older drawing of the same box repeats its words.
+      else if (child.name !== 'mc:Fallback') walk(child);
+      if (child.name === 'w:p') out.push(' ');
+    }
+  };
+  walk(element);
+  return tidy(out.join(''));
+}
+
+function readRun(
+  run: XmlElement,
+  tokens: Token[],
+  tally: Tally,
+  inside: ReadonlySet<XmlElement>,
+): void {
   const underlined = isUnderlined(run);
   for (const child of elementsOf(run)) {
+    if (inside.has(child)) continue;
     switch (child.name) {
       case 'w:t': {
         const value = child.children
@@ -493,6 +525,7 @@ function readRun(run: XmlElement, tokens: Token[], tally: Tally): void {
       case 'w:object':
         if (findDescendant(child, (e) => e.name === 'w:txbxContent')) {
           tally.textBoxes += 1;
+          tally.words?.push(wordsInside(child));
         } else {
           tally.pictures += 1;
         }
@@ -501,6 +534,7 @@ function readRun(run: XmlElement, tokens: Token[], tally: Tally): void {
         // A text box is written twice — once per rendering engine — and its text is laid out
         // off the page's flow, so where its label stands relative to a blank cannot be known.
         tally.textBoxes += 1;
+        tally.words?.push(wordsInside(child));
         break;
       default:
         break;
@@ -508,11 +542,20 @@ function readRun(run: XmlElement, tokens: Token[], tally: Tally): void {
   }
 }
 
-function readInline(parent: XmlElement, tokens: Token[], tally: Tally): void {
+export function readInline(
+  parent: XmlElement,
+  tokens: Token[],
+  tally: Tally,
+  inside = insideOldFields(oldFieldsOf(parent)),
+): void {
   for (const child of elementsOf(parent)) {
+    if (INLINE_HOLDERS.has(child.name)) {
+      readInline(child, tokens, tally, inside);
+      continue;
+    }
     switch (child.name) {
       case 'w:r':
-        readRun(child, tokens, tally);
+        readRun(child, tokens, tally, inside);
         break;
       case 'w:sdt': {
         const control = controlOf(child);
@@ -520,23 +563,17 @@ function readInline(parent: XmlElement, tokens: Token[], tally: Tally): void {
           tokens.push(control);
         } else {
           const content = firstChild(child, 'w:sdtContent');
-          if (content) readInline(content, tokens, tally);
+          if (content) readInline(content, tokens, tally, inside);
         }
         break;
       }
-      case 'w:hyperlink':
-      case 'w:smartTag':
-      case 'w:ins':
-      case 'w:fldSimple':
-        readInline(child, tokens, tally);
-        break;
       default:
         break;
     }
   }
 }
 
-function tidy(text: string): string {
+export function tidy(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 

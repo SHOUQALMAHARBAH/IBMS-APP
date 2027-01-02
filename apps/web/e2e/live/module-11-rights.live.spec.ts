@@ -134,6 +134,9 @@ async function logAndOpen(
 }
 
 async function verifyAndStart(page: Page): Promise<void> {
+  await page
+    .getByTestId('dsr-verification-means')
+    .fill('البطاقة الشخصية');
   await page.getByTestId('dsr-verify').click();
   await page.getByTestId('dsr-start').click();
   await expect(page.getByTestId('dsr-outcome-form')).toBeVisible({

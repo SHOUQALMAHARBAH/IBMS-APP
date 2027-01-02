@@ -341,7 +341,10 @@ export class CertificateOfInsuranceDocumentService {
      */
     const issuedFactsSha256 = createHash('sha256').update(html).digest('hex');
 
-    const buffer = await this.pdfRenderer.renderHtmlToPdf(html);
+    const buffer = await this.pdfRenderer.renderHtmlToPdf(
+      html,
+      'CERTIFICATE_OF_INSURANCE',
+    );
     /*
      * 🔴 THE LANGUAGE IS IN THE FILE NAME, and it is load-bearing rather than cosmetic.
      *

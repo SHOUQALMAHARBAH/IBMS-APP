@@ -116,10 +116,14 @@ export const SLA_ENTITY_LABEL = {
   DataSubjectRequest: 'dsrHeading',
   /** BROADER — see the maker/checker map. */
   DisposalBatch: 'rdHeading',
+  PrivacyStatusReport: 'c1tReportTitle',
   IncidentReport: 'incHeading',
   /** BROADER — see the maker/checker map. */
   KYCRecord: 'kycQueuePageHeading',
   RenewalCase: 'renRenewalCases',
+  PrivacyRound: 'c1rKindRound',
+  PrivacySample: 'c1rKindSample',
+  TemporaryPermission: 'c1rKindTemporary',
   /** MODULE 18 (decision 242/1) — the twenty-fifth: a lead who never became a customer is
    *  offered for erasure a year after the last contact. BROADER — the leads screen's own word. */
   Lead: 'leadsHeading',
@@ -316,6 +320,14 @@ export const DECLARED_ACT_OUTSIDE_PAIRS_LABEL = {
   DpiaSignature_one_person_one_row: {
     entity: 'navDpiaAssessments',
     act: 'm18cActDpiaSecondRow',
+  },
+  VendorAssessment_decided_by_another: {
+    entity: 'navVendors',
+    act: 'c1vActVendorAssessment',
+  },
+  VendorSubProcessor_approved_by_another: {
+    entity: 'navVendors',
+    act: 'c1vActSubProcessor',
   },
 } as const satisfies Record<
   string,

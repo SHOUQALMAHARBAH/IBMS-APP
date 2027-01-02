@@ -244,6 +244,24 @@ export const RETENTION_TEMPLATE: readonly RetentionTemplateCategory[] = [
     countedFrom: 'the end of the training programme',
     note: 'A floor governs this category, so no period is shipped.',
   },
+  {
+    recordCategory: 'SettledClaimFile',
+    defaultPeriodMonths: null,
+    countedFrom: 'the day the settled claim was closed',
+    note: 'No figure is given by PRIV-STD-03, 6.1 and none was decided, so no period is shipped: the office sets its own.',
+  },
+  {
+    recordCategory: 'ConsentRecord',
+    defaultPeriodMonths: null,
+    countedFrom: 'the end of the processing the consent was given for',
+    note: 'No figure is given by PRIV-STD-03, 6.1 and none was decided, so no period is shipped: the office sets its own.',
+  },
+  {
+    recordCategory: 'EmployeeFile',
+    defaultPeriodMonths: null,
+    countedFrom: 'the day the employment ended',
+    note: 'No figure is given by PRIV-STD-03, 6.1 and none was decided, so no period is shipped: the office sets its own.',
+  },
 ];
 
 /**

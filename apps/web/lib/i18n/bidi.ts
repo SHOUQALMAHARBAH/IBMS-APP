@@ -21,6 +21,12 @@ export function textIsolate(value: string): string {
   return value.length === 0 ? value : `\u2068${value}${PDI}`;
 }
 
+/** An answer as it stands on a paper: a telephone or a number shown by its last digits keeps its own order,
+ * and every other text is left as it is. */
+export function numberIsolate(value: string): string {
+  return /^(?=.*\d)(?=.*[+* ])[\d+* ()./-]+$/.test(value) ? ltrIsolate(value) : value;
+}
+
 /** The same, for a value that may be absent. */
 export function ltrIsolateOrNull(value: string | null | undefined): string | null {
   return value === null || value === undefined ? null : ltrIsolate(value);

@@ -101,6 +101,7 @@ import { seedDemoModule18 } from './seed-demo-module-18';
 import { seedDemoLegalPeriods } from './seed-demo-legal-periods';
 import { seedDemoModule8 } from './seed-demo-module-8';
 import { seedDemoModule9 } from './seed-demo-module-9';
+import { seedDemoClosing1Forms } from './seed-demo-closing-1-forms';
 import { seedDemoModule13b } from './seed-demo-module-13b';
 import { seedDemoClosing1 } from './seed-demo-closing-1';
 import { seedDemoLifeAnnuity } from './seed-demo-module-14';
@@ -663,6 +664,8 @@ async function seedSampleTexts(
       postAs(app, actors.compliance.token, '/privacy-notices', {
         touchpoint,
         ...sampleNoticeFor(touchpoint),
+        // The sample names neither the office nor who receives the data; the screen says so.
+        contents: ['PURPOSES', 'RETENTION', 'RIGHTS'],
       }),
     );
     if (ok) notices += 1;
@@ -1173,6 +1176,17 @@ it(
         const closing = await seedDemoClosing1(app, orgId, actors, tally);
         console.log(
           `- ${orgSlug}: what decision 252 added — ${JSON.stringify(closing)}`,
+        );
+        // CLOSING STAGE 1 — the office's own forms, and applications in every state. Its own file.
+        const forms = await seedDemoClosing1Forms(
+          app,
+          orgId,
+          orgSlug,
+          actors,
+          tally,
+        );
+        console.log(
+          `- ${orgSlug}: forms and applications — ${JSON.stringify(forms)}`,
         );
         const dsrs = await seedDsrs(app, actors, orgId, tally);
         const shares = await seedDataSharingApprovals(

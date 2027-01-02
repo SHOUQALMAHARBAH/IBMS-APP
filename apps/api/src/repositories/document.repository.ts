@@ -433,6 +433,12 @@ export const SERVED_BY_THEIR_OWN_ROUTES: ReadonlySet<DocumentCategory> =
     'UNFILED_PAPER',
     // MODULE 19, PART 2 — a company's policy file before it is issued: opened on the request alone.
     'COMPANY_PORTAL_PAPER',
+    // CLOSING STAGE 1 — the file of an office's form, the signed copy and the attachments of a filled
+    // one, and the papers of the privacy records: each through its own record, under its own codes.
+    'OFFICE_FORM_SOURCE',
+    'SIGNED_FORM',
+    'FORM_ATTACHMENT',
+    'PRIVACY_PAPER',
     // A customer's identity card is opened by whoever may read that customer, never by `document.read`.
     'CUSTOMER_PAPER',
     // Module 11 — a copy of the whole office, opened only by whoever may take one.
@@ -440,6 +446,8 @@ export const SERVED_BY_THEIR_OWN_ROUTES: ReadonlySet<DocumentCategory> =
     // Module 8 — the bank's statement and the papers of the movements, each read from its own record.
     'TRUST_ACCOUNT_STATEMENT',
     'MONEY_PAPER',
+    // CLOSING STAGE 1 — the papers of the office's privacy work, each opened from its own record.
+    'PRIVACY_PAPER',
   ]);
 
 /**
@@ -486,9 +494,10 @@ export async function storeUploadedFile(
       | 'OTHER'
       | 'UNFILED_PAPER'
       | 'OFFICE_DATA_EXPORT'
-      | 'TRUST_ACCOUNT_STATEMENT';
+      | 'TRUST_ACCOUNT_STATEMENT'
+      | 'OFFICE_FORM_SOURCE';
     /** CONFIDENTIAL unless named: a medical paper is stored HIGHLY_CONFIDENTIAL. */
-    classification?: 'CONFIDENTIAL' | 'HIGHLY_CONFIDENTIAL';
+    classification?: 'INTERNAL' | 'CONFIDENTIAL' | 'HIGHLY_CONFIDENTIAL';
     fileName: string;
     contentType: string;
     bytes: Buffer;

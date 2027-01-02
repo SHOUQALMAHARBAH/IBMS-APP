@@ -10,9 +10,11 @@ import {
   MinLength,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { PartialType } from '@nestjs/swagger';
 import { trimIfString } from '../../../common/dto.util';
+import { RopaColumnsDto } from './ropa-columns.dto';
 
-export class UpdateRopaEntryDto {
+export class UpdateRopaEntryDto extends PartialType(RopaColumnsDto) {
   @IsOptional()
   @IsString()
   @Transform(trimIfString)

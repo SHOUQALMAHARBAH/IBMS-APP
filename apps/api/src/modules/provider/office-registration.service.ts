@@ -10,6 +10,7 @@ import {
   ensureDefaultOrgUnits,
   ensurePremiumCollectionBarredKinds,
   ensureRetentionTemplate,
+  plantOfficeForms,
 } from '@ibms/db';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { TenantTransactionClient } from '../../prisma/tenant-scope.extension';
@@ -423,6 +424,9 @@ export class OfficeRegistrationService {
          * collect the premium of a ship or an aircraft and never be shown the article.
          */
         await ensurePremiumCollectionBarredKinds(tx, organizationId);
+
+        // Owner decision 249: the fourteen forms, from the office's first day.
+        await plantOfficeForms(tx, organizationId);
 
         /*
          * DECISION 88 — THE TWO ART. 10/a DOCUMENTS, EACH WRITTEN ONLY IF GIVEN.

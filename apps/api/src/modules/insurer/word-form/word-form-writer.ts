@@ -140,11 +140,11 @@ function descendants(parent: XmlElement, wanted: string): XmlElement[] {
   return found;
 }
 
-function textNodes(parent: XmlElement): XmlElement[] {
+export function textNodes(parent: XmlElement): XmlElement[] {
   return descendants(parent, 't');
 }
 
-function textOfNode(node: XmlElement): string {
+export function textOfNode(node: XmlElement): string {
   return node.children
     .filter((c): c is string => typeof c === 'string')
     .join('');
@@ -173,7 +173,7 @@ function run(value: string): XmlElement {
   };
 }
 
-function paragraph(value: string, rightToLeft = true): XmlElement {
+export function paragraph(value: string, rightToLeft = true): XmlElement {
   const properties: XmlElement = {
     name: 'w:pPr',
     attributes: {},
@@ -184,7 +184,10 @@ function paragraph(value: string, rightToLeft = true): XmlElement {
   return { name: 'w:p', attributes: {}, children: [properties, run(value)] };
 }
 
-function childElements(parent: XmlElement, wanted: string): XmlElement[] {
+export function childElements(
+  parent: XmlElement,
+  wanted: string,
+): XmlElement[] {
   return parent.children.filter(
     (c): c is XmlElement =>
       typeof c !== 'string' && localName(c.name) === wanted,
@@ -401,7 +404,38 @@ function cell(value: string): XmlElement {
   return { name: 'w:tc', attributes: {}, children: [paragraph(value)] };
 }
 
-function answersTable(rows: readonly [string, string][]): XmlElement {
+/** Titles over the columns, where the table has them: they read as titles and are repeated on every page. */
+const titleRow = (titles: readonly string[]): XmlElement => ({
+  name: 'w:tr',
+  attributes: {},
+  children: [
+    {
+      name: 'w:trPr',
+      attributes: {},
+      children: [{ name: 'w:tblHeader', attributes: {}, children: [] }],
+    },
+    ...titles.map((title) => {
+      const made = cell(title);
+      made.children.unshift({
+        name: 'w:tcPr',
+        attributes: {},
+        children: [
+          {
+            name: 'w:shd',
+            attributes: { 'w:val': 'clear', 'w:fill': 'F3F5F8' },
+            children: [],
+          },
+        ],
+      });
+      return made;
+    }),
+  ],
+});
+
+export function answersTable(
+  rows: readonly (readonly string[])[],
+  titles: readonly string[] = [],
+): XmlElement {
   const border = (name: string): XmlElement => ({
     name,
     attributes: {
@@ -440,16 +474,17 @@ function answersTable(rows: readonly [string, string][]): XmlElement {
           },
         ],
       },
-      ...rows.map(([label, value]): XmlElement => ({
+      ...(titles.length > 0 ? [titleRow(titles)] : []),
+      ...rows.map((values): XmlElement => ({
         name: 'w:tr',
         attributes: {},
-        children: [cell(label), cell(value)],
+        children: values.map(cell),
       })),
     ],
   };
 }
 
-function appendToBody(body: XmlElement, blocks: XmlElement[]): void {
+export function appendToBody(body: XmlElement, blocks: XmlElement[]): void {
   // The section properties, when present, must stay the body's last child.
   const last = body.children[body.children.length - 1];
   const hasSection =

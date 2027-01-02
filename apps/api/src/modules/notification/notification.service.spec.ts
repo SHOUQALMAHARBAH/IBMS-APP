@@ -83,7 +83,7 @@ function makeService(
       .mockResolvedValue(counts.recommendationsAwaitingDisclosure),
   };
   const permissions = {
-    getCodesForRoles: vi.fn().mockResolvedValue(new Set(over.granted ?? [])),
+    getCodesForUser: vi.fn().mockResolvedValue(new Set(over.granted ?? [])),
     markedCodesForOffice: vi.fn().mockResolvedValue(over.markedCodes ?? []),
   };
   const organizations = {
@@ -136,6 +136,20 @@ function makeService(
     { forBell: vi.fn().mockResolvedValue([]) } as never,
     { count: vi.fn().mockResolvedValue(0) } as never,
     { count: vi.fn().mockResolvedValue(0) } as never,
+    { waitingFor: vi.fn().mockResolvedValue(0) } as never,
+    {
+      lastEnd: vi.fn().mockResolvedValue(null),
+      officeSince: vi.fn().mockResolvedValue(null),
+    } as never,
+    { findActiveFor: vi.fn().mockResolvedValue(null) } as never,
+    { countDue: vi.fn().mockResolvedValue(0) } as never,
+    { countWaiting: vi.fn().mockResolvedValue(0) } as never,
+    {
+      countWaiting: vi.fn().mockResolvedValue(0),
+      staffChangesFor: vi.fn().mockResolvedValue([]),
+      temporaryOf: vi.fn().mockResolvedValue([]),
+    } as never,
+    { countReadyToClose: vi.fn().mockResolvedValue(0) } as never,
   );
   return { service, repo, permissions, organizations, transfers, legalValues };
 }

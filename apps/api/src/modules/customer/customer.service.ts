@@ -1453,70 +1453,8 @@ export class CustomerService {
     dto: CorrectCustomerIdentifiersDto,
     actor: AuthenticatedUser,
   ): Promise<MaskedCustomer & { rescreened: boolean }> {
-    const customer = await this.findOwnedOrVisible(customerId, actor);
-    await this.assertAnswersARequest(customerId, dto.answersRequestId);
-
-    // A company has no date of birth or passport of its own — those belong to the natural persons
-    // behind it, which is what the UBO records carry. Its NATIONALITY is its own since module 3.
-    if (
-      customer.customerType !== 'INDIVIDUAL' &&
-      (dto.dateOfBirth !== undefined || dto.passportNumber !== undefined)
-    ) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CUSTOMER_IDENTIFIERS_ARE_INDIVIDUAL_ONLY',
-          `Customer ${customerId}: dateOfBirth and passportNumber apply to an INDIVIDUAL customer (this one is ${customer.customerType}). A company's own identity discriminators are its beneficial owners' — correct those on the UBO record.`,
-        ),
-      );
-    }
-
-    const wantedDateOfBirth = parseDateOnly(dto.dateOfBirth);
-    const before = {
-      dateOfBirth: customer.dateOfBirth
-        ? customer.dateOfBirth.toISOString().slice(0, 10)
-        : null,
-      nationality: customer.nationality,
-    };
-    const samePassport =
-      dto.passportNumber !== undefined &&
-      customer.passportNumberKey !== null &&
-      this.documentKeys
-        .forLookup(dto.passportNumber)
-        .includes(customer.passportNumberKey);
-
-    // NOTHING SENT and NOTHING CHANGED are two different refusals, deliberately.
-    //
-    // A correction that re-sends the value already on the row is not a correction: it would write a row
-    // reading "corrected dateOfBirth from 1990-01-01 to 1990-01-01", which is a false record in the one
-    // table that exists to be justifiable, and it would re-screen for an answer that cannot differ. The
-    // contact path has no equivalent check because re-sending a phone number costs nothing; here it costs
-    // a misleading evidence row.
-    const sent = (
-      ['dateOfBirth', 'nationality', 'passportNumber'] as const
-    ).filter((field) => dto[field] !== undefined);
-    if (sent.length === 0) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CUSTOMER_IDENTIFIERS_NOTHING_TO_CORRECT',
-          `Customer ${customerId}: nothing to correct — send dateOfBirth, nationality or passportNumber.`,
-        ),
-      );
-    }
-    const changed = sent.filter((field) =>
-      field === 'dateOfBirth'
-        ? dto.dateOfBirth !== before.dateOfBirth
-        : field === 'nationality'
-          ? dto.nationality !== before.nationality
-          : !samePassport,
-    );
-    if (changed.length === 0) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'CUSTOMER_CORRECTION_CHANGES_NOTHING',
-          `Customer ${customerId}: every value sent is already the value on record (${sent.join(', ')}), so there is nothing to correct and nothing to re-screen.`,
-        ),
-      );
-    }
+    const { changed, wantedDateOfBirth, beforeText } =
+      await this.checkIdentifiers(customerId, dto, actor);
 
     // READ BEFORE THE WRITE. The latest file and the screening answer this correction supersedes — once
     // the re-screen below runs it adds newer rows, and `[0]` would then be the NEW result rather than the
@@ -1526,30 +1464,10 @@ export class CustomerService {
       ? await this.kycRecords.findScreeningResultsByKycRecordId(kyc.id)
       : [];
 
-    await this.assertCountriesKnown(dto.nationality);
     const context = {
       userId: actor.id,
       entityType: 'Customer',
       entityId: customerId,
-    };
-    const passportNow =
-      customer.passportNumberEnc === null
-        ? null
-        : changed.includes('passportNumber') || changed.includes('nationality')
-          ? await this.encryption.decrypt('pii', customer.passportNumberEnc, {
-              ...context,
-              field: 'passportNumberEnc',
-            })
-          : null;
-    // A changed NATIONALITY can make a passport collide just as a changed number can.
-    await this.assertPassportFree(
-      dto.passportNumber ?? passportNow ?? undefined,
-      dto.nationality ?? customer.nationality,
-      customerId,
-    );
-    const beforeText: Record<(typeof changed)[number], string | null> = {
-      ...before,
-      passportNumber: passportNow,
     };
 
     let updated: Customer;
@@ -1669,6 +1587,105 @@ export class CustomerService {
     }
 
     return { ...(await this.toMasked(updated, actor.id)), rescreened };
+  }
+
+  /** Every refusal of a correction of an identity, with nothing written. */
+  async checkIdentifiers(
+    customerId: string,
+    dto: CorrectCustomerIdentifiersDto,
+    actor: AuthenticatedUser,
+  ) {
+    const customer = await this.findOwnedOrVisible(customerId, actor);
+    await this.assertAnswersARequest(customerId, dto.answersRequestId);
+
+    // A company has no date of birth or passport of its own — those belong to the natural persons
+    // behind it, which is what the UBO records carry. Its NATIONALITY is its own since module 3.
+    if (
+      customer.customerType !== 'INDIVIDUAL' &&
+      (dto.dateOfBirth !== undefined || dto.passportNumber !== undefined)
+    ) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CUSTOMER_IDENTIFIERS_ARE_INDIVIDUAL_ONLY',
+          `Customer ${customerId}: dateOfBirth and passportNumber apply to an INDIVIDUAL customer (this one is ${customer.customerType}). A company's own identity discriminators are its beneficial owners' — correct those on the UBO record.`,
+        ),
+      );
+    }
+
+    const wantedDateOfBirth = parseDateOnly(dto.dateOfBirth);
+    const before = {
+      dateOfBirth: customer.dateOfBirth
+        ? customer.dateOfBirth.toISOString().slice(0, 10)
+        : null,
+      nationality: customer.nationality,
+    };
+    const samePassport =
+      dto.passportNumber !== undefined &&
+      customer.passportNumberKey !== null &&
+      this.documentKeys
+        .forLookup(dto.passportNumber)
+        .includes(customer.passportNumberKey);
+
+    // NOTHING SENT and NOTHING CHANGED are two different refusals, deliberately.
+    //
+    // A correction that re-sends the value already on the row is not a correction: it would write a row
+    // reading "corrected dateOfBirth from 1990-01-01 to 1990-01-01", which is a false record in the one
+    // table that exists to be justifiable, and it would re-screen for an answer that cannot differ. The
+    // contact path has no equivalent check because re-sending a phone number costs nothing; here it costs
+    // a misleading evidence row.
+    const sent = (
+      ['dateOfBirth', 'nationality', 'passportNumber'] as const
+    ).filter((field) => dto[field] !== undefined);
+    if (sent.length === 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CUSTOMER_IDENTIFIERS_NOTHING_TO_CORRECT',
+          `Customer ${customerId}: nothing to correct — send dateOfBirth, nationality or passportNumber.`,
+        ),
+      );
+    }
+    const changed = sent.filter((field) =>
+      field === 'dateOfBirth'
+        ? dto.dateOfBirth !== before.dateOfBirth
+        : field === 'nationality'
+          ? dto.nationality !== before.nationality
+          : !samePassport,
+    );
+    if (changed.length === 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CUSTOMER_CORRECTION_CHANGES_NOTHING',
+          `Customer ${customerId}: every value sent is already the value on record (${sent.join(', ')}), so there is nothing to correct and nothing to re-screen.`,
+        ),
+      );
+    }
+
+    await this.assertCountriesKnown(dto.nationality);
+    const context = {
+      userId: actor.id,
+      entityType: 'Customer',
+      entityId: customerId,
+    };
+    const passportNow =
+      customer.passportNumberEnc === null
+        ? null
+        : changed.includes('passportNumber') || changed.includes('nationality')
+          ? await this.encryption.decrypt('pii', customer.passportNumberEnc, {
+              ...context,
+              field: 'passportNumberEnc',
+            })
+          : null;
+    // A changed NATIONALITY can make a passport collide just as a changed number can.
+    await this.assertPassportFree(
+      dto.passportNumber ?? passportNow ?? undefined,
+      dto.nationality ?? customer.nationality,
+      customerId,
+    );
+    const beforeText: Record<(typeof changed)[number], string | null> = {
+      ...before,
+      passportNumber: passportNow,
+    };
+    return { changed, wantedDateOfBirth, beforeText };
   }
 
   async assertUboPassportFree(

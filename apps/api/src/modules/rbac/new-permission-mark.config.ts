@@ -465,6 +465,47 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /quotation-letters/:id/file',
       ],
     },
+    // CLOSING STAGE 1 — the application forms the office fills with its customers.
+    'office-application.read': {
+      screen: '/insurance-applications',
+      routes: [
+        'GET /application-forms',
+        'GET /application-forms/choices',
+        'GET /application-forms/:id',
+        'POST /application-forms/:id/attachments/:answerId/open',
+        'POST /application-forms/:id/signed/open',
+        'POST /application-forms/:id/open',
+        'POST /application-forms/:id/print',
+      ],
+    },
+    'office-application.fill': {
+      screen: '/insurance-applications',
+      routes: [
+        'GET /application-forms',
+        'GET /application-forms/choices',
+        'GET /application-forms/:id',
+        'POST /application-forms/:id/attachments/:answerId/open',
+        'POST /application-forms/:id/signed/open',
+        'POST /application-forms/:id/open',
+        'POST /application-forms/:id/print',
+        'POST /application-forms',
+        // The empty paper of the form he is about to fill.
+        'GET /office-forms/versions/:versionId/blank',
+        'PUT /application-forms/:id/answers',
+        'POST /application-forms/:id/attachments',
+        'DELETE /application-forms/:id/attachments/:answerId',
+        'POST /application-forms/:id/complete',
+        'POST /application-forms/:id/reopen',
+        'POST /application-forms/:id/signed',
+        'POST /application-forms/:id/cancel',
+        'POST /application-forms/:id/share',
+        'GET /insurers/search',
+        // A paper of the form, and its signed copy.
+        'POST /papers',
+        'GET /papers/unsaved',
+        'DELETE /papers/:id',
+      ],
+    },
     'cover-note.read': {
       screen: '/insurance-applications',
       routes: ['GET /cover-notes', 'GET /cover-notes/:id/file'],
@@ -1119,6 +1160,28 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /papers',
       ],
     },
+    // CLOSING STAGE 1 — the office's forms.
+    'office-form.manage': {
+      screen: '/settings/forms',
+      routes: [
+        'DELETE /office-forms/versions/:versionId',
+        'GET /office-forms',
+        'GET /office-forms/:id',
+        'GET /office-forms/grade',
+        'GET /office-forms/uses',
+        'GET /office-forms/versions/:versionId',
+        'GET /office-forms/versions/:versionId/blank',
+        'GET /office-forms/versions/:versionId/file',
+        'GET /office-forms/versions/:versionId/page',
+        'PATCH /office-forms/:id',
+        'POST /office-forms/:id/versions',
+        'POST /office-forms/built',
+        'POST /office-forms/upload',
+        'POST /office-forms/versions/:versionId/activate',
+        'PUT /office-forms/uses',
+        'PUT /office-forms/versions/:versionId',
+      ],
+    },
     // CLOSING 1.
     'needs-questionnaire.manage': {
       screen: '/settings/needs-questionnaire',
@@ -1169,6 +1232,41 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'POST /partner-shares/partners/:partnerId/payments',
         'POST /partner-shares/payments/:paymentId/invoice',
         'PUT /partner-shares/partners/:partnerId/tax-number',
+      ],
+    },
+    // CLOSING STAGE 1, part 3 — the privacy rounds, temporary permissions, requests for access.
+    'privacy-round.record': {
+      screen: '/privacy-rounds',
+      routes: [
+        'GET /access-recertification/cycles',
+        'GET /application-forms/:id',
+        'GET /privacy-rounds',
+        'GET /privacy-rounds/history',
+        'GET /privacy-rounds/samples',
+        'POST /access-recertification/cycles/:id/close',
+        'POST /application-forms/:id/signed/open',
+        'POST /privacy-rounds',
+        'POST /privacy-rounds/samples',
+        'POST /privacy-rounds/samples/items/:id/check',
+      ],
+    },
+    'access.temporary.grant': {
+      screen: '/access-requests',
+      routes: [
+        'GET /temporary-permissions',
+        'GET /temporary-permissions/choices',
+        'GET /temporary-permissions/choices/:userId',
+        'POST /temporary-permissions',
+        'POST /temporary-permissions/:id/end',
+      ],
+    },
+    'access.request': {
+      screen: '/access-requests',
+      routes: [
+        'GET /access-requests',
+        'GET /access-requests/choices',
+        'GET /access-requests/staff-changes',
+        'POST /access-requests',
       ],
     },
     'voucher.cancel.request': {
@@ -1285,6 +1383,38 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       routes: [
         'GET /money-settings/declarations/:kind',
         'POST /unpaid-premiums/:instalmentId/carrying',
+      ],
+    },
+    'field-grade.read': {
+      screen: '/field-grades',
+      routes: ['GET /field-grades', 'GET /field-grades/file'],
+    },
+    'privacy-report.issue': {
+      screen: '/privacy-report',
+      routes: [
+        'GET /privacy-report',
+        'POST /privacy-report',
+        'GET /privacy-report/:id',
+        'GET /privacy-report/:id/file',
+      ],
+    },
+    'office-standard.read': {
+      screen: '/office-standards',
+      routes: [
+        'GET /office-standards',
+        'GET /office-standards/:key',
+        'GET /office-standards/:key/file',
+        'POST /office-standards/:key/acknowledgements',
+      ],
+    },
+    'office-standard.manage': {
+      screen: '/office-standards',
+      routes: [
+        'GET /office-standards',
+        'GET /office-standards/:key',
+        'GET /office-standards/:key/acknowledgements',
+        'GET /office-standards/:key/file',
+        'POST /office-standards/versions',
       ],
     },
     'calendar.working-week.declare': {

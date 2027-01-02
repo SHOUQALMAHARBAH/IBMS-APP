@@ -37,10 +37,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { consentVersionText } from '../../lib/pdpl/consent-version';
 import { actionErrorText } from '../../lib/i18n/action-error';
-import { formatDate } from '../../lib/i18n/format';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import {
-  confirmConsentWithdrawal,
   listConsentRecords,
   requestConsentWithdrawal,
   type ConsentRecord,
@@ -51,6 +49,12 @@ import { EmptyState, ErrorState } from '../ui/EmptyState';
 import { SkeletonList } from '../ui/Skeleton';
 import { Table, Td, Th } from '../ui/Table';
 import { ConsentRowActions } from '../pdpl/ConsentRowActions';
+import {
+  ConsentStanding,
+  ConsentWithdrawalPanel,
+  WithdrawAllAct,
+  type ConsentAct,
+} from '../pdpl/ConsentWithdrawal';
 
 export function CustomerConsentsPane({
   customerId,
@@ -66,11 +70,14 @@ export function CustomerConsentsPane({
    */
   canManage: boolean;
 }) {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const [records, setRecords] = useState<ConsentRecord[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  /* What the table changed is read again by the three boxes above it. */
+  const [round, setRound] = useState(0);
+  const [openAct, setOpenAct] = useState<ConsentAct | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -100,18 +107,14 @@ export function CustomerConsentsPane({
     })();
   }, [load]);
 
-  async function act(
-    id: string,
-    fn: (id: string) => Promise<unknown>,
-    fallback: 'consRequestError' | 'consWithdrawError',
-  ): Promise<void> {
+  async function askedBack(id: string): Promise<void> {
     setActionError(null);
     setBusyId(id);
     try {
-      await fn(id);
+      await requestConsentWithdrawal(id);
       await load();
     } catch (err) {
-      setActionError(actionErrorText(err, t, fallback));
+      setActionError(actionErrorText(err, t, 'consRequestError'));
     } finally {
       setBusyId(null);
     }
@@ -163,7 +166,8 @@ export function CustomerConsentsPane({
             ] as const
           ).map((purpose) => (
             <ConsentCaptureWidget
-              key={purpose}
+              key={`${purpose}-${round}`}
+              onChanged={load}
               customerId={customerId}
               formAddress={`/customers/${customerId}?pane=consents`}
               purpose={purpose}
@@ -190,7 +194,14 @@ export function CustomerConsentsPane({
               title={actionError}
             />
           ) : null}
-          <Table data-testid="customer-consents-table">
+          {canManage ? (
+            <WithdrawAllAct
+              customerId={customerId}
+              records={records}
+              onAct={setOpenAct}
+            />
+          ) : null}
+          <Table data-testid="customer-consents-table" data-pipeline-table="">
             <thead>
               <tr>
                 <Th>{t('consPurposeLabel')}</Th>
@@ -205,30 +216,23 @@ export function CustomerConsentsPane({
                 <tr key={record.id}>
                   {/* ⛔ The ENUM's label, not the stored value — `/consent` records why: the raw
                       member shipped here once, beside two cells that were already translated. */}
-                  <Td>{t(ENUM_LABEL.ConsentPurpose[record.purpose])}</Td>
-                  <Td>{record.isMarketing ? t('commonYes') : t('commonNo')}</Td>
-                  {/* The same three-way branch `/consent` renders, in the same order. */}
-                  <Td>
-                    {record.withdrawnAt
-                      ? t('consPreviouslyWithdrawn', {
-                          التاريخ: formatDate(record.withdrawnAt, language),
-                        })
-                      : record.isActive
-                        ? t('consStatusActive')
-                        : t('consStatusNeverGranted')}
+                  <Td data-cell-label={t('consPurposeLabel')}>
+                    {t(ENUM_LABEL.ConsentPurpose[record.purpose])}
                   </Td>
-                  <Td>{consentVersionText(record.consentTextVersion)}</Td>
+                  <Td data-cell-label={t('consColMarketing')}>{record.isMarketing ? t('commonYes') : t('commonNo')}</Td>
+                  <Td data-cell-label={t('consColStatus')}>
+                    <ConsentStanding record={record} />
+                  </Td>
+                  <Td data-cell-label={t('consColTextVersion')}>{consentVersionText(record.consentTextVersion)}</Td>
                   <Td>
                     <ConsentRowActions
                       record={record}
                       canManage={canManage}
                       busyId={busyId}
                       onRequestWithdrawal={(id) =>
-                        void act(id, requestConsentWithdrawal, 'consRequestError')
+                        void askedBack(id)
                       }
-                      onConfirmWithdrawal={(id) =>
-                        void act(id, confirmConsentWithdrawal, 'consWithdrawError')
-                      }
+                      onAct={setOpenAct}
                     />
                   </Td>
                 </tr>
@@ -237,6 +241,15 @@ export function CustomerConsentsPane({
           </Table>
         </Card>
       )}
+      <ConsentWithdrawalPanel
+        act={openAct}
+        records={records}
+        onClose={() => setOpenAct(null)}
+        onSaved={async () => {
+          await load();
+          setRound((n) => n + 1);
+        }}
+      />
     </div>
   );
 }

@@ -194,6 +194,11 @@ const KNOWN_MULTIPART_ENTRY_POINTS = [
   // `trust-account.manage`. An Excel or CSV one IS parsed, by this repository's own reader that opens
   // no formula, macro or link (module 3); any other file is only stored, encrypted.
   'modules/finance/trust-account.controller.ts',
+  // CLOSING STAGE 1 (2027-01-02) — `scripts/audit-check.mjs` RE-READ first: `ACKNOWLEDGED` is still
+  // empty. The office's own form: ONE file per request (`files: 1`, 8 MiB at the interceptor) under
+  // `office-form.manage`, which no role of a real office holds on its first day. A Word file IS parsed,
+  // by module 6's reader, which refuses macros and links; any other file is only stored, encrypted.
+  'modules/office-form/office-form.controller.ts',
   'modules/paper/paper.controller.ts',
   'modules/placement-follow-up/cover-note.controller.ts',
 ];

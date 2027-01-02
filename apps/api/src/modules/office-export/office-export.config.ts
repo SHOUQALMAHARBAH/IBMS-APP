@@ -62,6 +62,8 @@ export const COPIED_AREAS = {
     'AccessRecertificationItem',
     'AccessDeprovisioningChecklist',
     'SalesTarget',
+    'AccessRequest',
+    'TemporaryPermission',
   ],
   LICENCES: [
     'BrokerLicense',
@@ -147,6 +149,13 @@ export const COPIED_AREAS = {
     'InsuranceApplication',
     'InsuranceApplicationResponse',
     'InsuranceApplicationCorrection',
+    // CLOSING STAGE 1 — the office's own forms, and every one filled.
+    'OfficeForm',
+    'OfficeFormVersion',
+    'OfficeFormItem',
+    'OfficeFormUse',
+    'FilledForm',
+    'FilledFormAnswer',
   ],
   POLICIES: [
     'Policy',
@@ -276,6 +285,9 @@ export const COPIED_AREAS = {
     'PrivacyNotice',
     'PrivacyNoticeDelivery',
     'RopaEntry',
+    'OfficeStandard',
+    'OfficeStandardAcknowledgement',
+    'PrivacyStatusReport',
     'DpiaScreening',
     'DpiaAssessment',
     'DpiaRisk',
@@ -288,6 +300,11 @@ export const COPIED_AREAS = {
     'CrossBorderTransferRecord',
     'Vendor',
     'DataProcessingAgreement',
+    'VendorReview',
+    'VendorSubProcessor',
+    'PrivacyRound',
+    'PrivacySample',
+    'PrivacySampleItem',
   ],
   RETENTION: [
     'RetentionScheduleItem',
@@ -419,6 +436,9 @@ export const NOT_A_KEY: Readonly<Record<string, readonly string[]>> = {
   Role: ['requiresHardwareToken'],
   CommissionAgreement: ['variantKey'],
   OfficeInsurerFormField: ['fieldKey'],
+  OfficeStandard: ['paperKey'],
+  OfficeForm: ['defaultKey'],
+  OfficeFormItem: ['key', 'groupKey'],
 };
 
 export interface CopiedColumn {
@@ -470,6 +490,11 @@ export const FILES_NEVER_LISTED = [
 export const FILES_ONLY_LISTED = [
   'CUSTOMER_MEDICAL_REPORT',
   'CLAIM_MEDICAL_PAPER',
+] as const;
+/** And these when they are of the top grade: an application may carry a medical report or speak of his health. */
+export const FILES_ONLY_LISTED_AT_THE_TOP_GRADE = [
+  'FORM_ATTACHMENT',
+  'SIGNED_FORM',
 ] as const;
 
 /** Above this the files stay in the program, and the copy says so instead of being half of them. */

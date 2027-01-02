@@ -30,6 +30,10 @@ import type { ContainIncidentDto } from './dto/contain-incident.dto';
 import type { AssessIncidentImpactDto } from './dto/assess-incident-impact.dto';
 import type { NotifyRegulatorsDto } from './dto/notify-regulators.dto';
 import type { CloseIncidentDto } from './dto/close-incident.dto';
+import type {
+  RecordIncidentEradicationDto,
+  RecordIncidentToldInsideDto,
+} from './dto/incident-step.dto';
 import type { ListIncidentsQueryDto } from './dto/list-incidents-query.dto';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
@@ -58,6 +62,40 @@ function momentWithItsHour(raw: string, label: string): Date {
     );
   }
   return parseHistoricalInstant(raw, label);
+}
+
+function occurredBefore(
+  raw: string | undefined,
+  discoveredAt: Date | null,
+): Date | null {
+  if (!raw) return null;
+  const occurredAt = momentWithItsHour(raw, 'occurredAt');
+  if (discoveredAt !== null && occurredAt > discoveredAt) {
+    throw new UnprocessableEntityException(
+      refusal(
+        'INCIDENT_OCCURRED_AFTER_DISCOVERY',
+        'An incident happens before it is discovered, or at the same moment.',
+      ),
+    );
+  }
+  return occurredAt;
+}
+
+function toldAfter(
+  raw: string | undefined,
+  discoveredAt: Date | null,
+): Date | null {
+  if (!raw) return null;
+  const toldAt = momentWithItsHour(raw, 'toldAt');
+  if (discoveredAt !== null && toldAt < discoveredAt) {
+    throw new UnprocessableEntityException(
+      refusal(
+        'INCIDENT_TOLD_BEFORE_DISCOVERY',
+        'Nobody can have been told of an incident before it was discovered.',
+      ),
+    );
+  }
+  return toldAt;
 }
 
 function sameRegulatorSet(a: string[], b: string[]): boolean {
@@ -152,6 +190,7 @@ export class IncidentService {
       rows.flatMap((r) => [
         ...r.containmentActions.map((a) => a.actionTakenByUserId),
         ...r.notices.map((n) => n.recordedByUserId),
+        ...(r.reportedByUserId === null ? [] : [r.reportedByUserId]),
       ]),
     );
   }
@@ -160,11 +199,22 @@ export class IncidentService {
     dto: CreateIncidentDto,
     actorUserId: string,
   ): Promise<IncidentReportView> {
+    const discoveredAt = momentWithItsHour(dto.discoveredAt, 'discoveredAt');
+    const occurredAt = occurredBefore(dto.occurredAt, discoveredAt);
+    const officerToldAt = toldAfter(dto.officerToldAt, discoveredAt);
+    const technicalToldAt = toldAfter(dto.technicalToldAt, discoveredAt);
     const row = await this.repo.create({
       title: dto.title,
       description: dto.description,
       severity: dto.severity,
-      discoveredAt: momentWithItsHour(dto.discoveredAt, 'discoveredAt'),
+      discoveredAt,
+      occurredAt,
+      reportedByUserId: actorUserId,
+      dataCategoriesAffected: dto.dataCategoriesAffected || null,
+      subjectsAffectedEstimate: dto.subjectsAffectedEstimate ?? null,
+      reporterPhone: dto.reporterPhone || null,
+      officerToldAt,
+      technicalToldAt,
     });
 
     if (requiresContainmentSla(row.severity)) {
@@ -285,6 +335,7 @@ export class IncidentService {
     if (incident.status === 'IMPACT_ASSESSED') {
       return this.view(incident);
     }
+    const occurredAt = occurredBefore(dto.occurredAt, incident.discoveredAt);
 
     try {
       await this.workflow.transition({
@@ -297,6 +348,7 @@ export class IncidentService {
           touchesPersonalData: dto.touchesPersonalData,
           dataCategoriesAffected: dto.dataCategoriesAffected,
           subjectsAffectedEstimate: dto.subjectsAffectedEstimate,
+          ...(occurredAt === null ? {} : { occurredAt }),
         },
       });
     } catch (err) {
@@ -312,6 +364,49 @@ export class IncidentService {
     return this.reloadAndAuditUpdate(id, actorUserId);
   }
 
+  // --- step 5 of PRIV-SOP-09, and who was told inside the office: neither moves the status ---
+
+  async recordEradication(
+    id: string,
+    dto: RecordIncidentEradicationDto,
+    actorUserId: string,
+  ): Promise<IncidentReportView> {
+    const before = await this.load(id);
+    const { count } = await this.repo.recordEradication(
+      id,
+      dto.eradicationNote,
+    );
+    if (count === 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INCIDENT_ERADICATION_OUT_OF_ORDER',
+          'The cause is dealt with after the incident is contained and before it is closed.',
+        ),
+      );
+    }
+    return this.reloadAndAuditUpdate(id, actorUserId, before);
+  }
+
+  async recordToldInside(
+    id: string,
+    dto: RecordIncidentToldInsideDto,
+    actorUserId: string,
+  ): Promise<IncidentReportView> {
+    const incident = await this.load(id);
+    const field =
+      dto.toldWhom === 'OFFICER' ? 'officerToldAt' : 'technicalToldAt';
+    const toldAt = toldAfter(dto.toldAt, incident.discoveredAt);
+    if (!(await this.repo.recordTold(id, field, toldAt))) {
+      throw new ConflictException(
+        refusal(
+          'INCIDENT_TOLD_ALREADY_RECORDED',
+          'The moment this side was told is recorded already and is not changed.',
+        ),
+      );
+    }
+    return this.reloadAndAuditUpdate(id, actorUserId, incident);
+  }
+
   // --- 4. classify (IMPACT_ASSESSED -> CLASSIFIED) ---------------------
   //
   // Who may do this is the guard's job now: `incident.classify` is granted to
@@ -325,6 +420,30 @@ export class IncidentService {
     actor: AuthenticatedUser,
   ): Promise<IncidentReportView> {
     const incident = await this.load(id);
+    const inDoubt = dto.inDoubt === true;
+    if (inDoubt && dto.classification !== 'MATERIAL') {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INCIDENT_IN_DOUBT_IS_MATERIAL',
+          'An incident nobody is sure about is treated as material.',
+        ),
+      );
+    }
+    if (dto.classification === 'NON_MATERIAL' && !dto.reason) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INCIDENT_LIGHTER_ANSWER_NEEDS_REASON',
+          'Say why this incident is not material.',
+        ),
+      );
+    }
+    if (
+      incident.status === 'CLASSIFIED' &&
+      incident.classifiedInDoubt &&
+      !inDoubt
+    ) {
+      return this.settleDoubt(id, dto, actor.id);
+    }
     if (incident.status === 'CLASSIFIED') {
       if (incident.classification === dto.classification) {
         return this.view(incident);
@@ -342,6 +461,9 @@ export class IncidentService {
         data: {
           classification: dto.classification,
           classifiedByDpoUserId: actor.id,
+          classifiedInDoubt: inDoubt,
+          classificationReason:
+            dto.classification === 'NON_MATERIAL' ? (dto.reason ?? null) : null,
         },
         // async, because the deadline is now read from the configured SLA
         // policy rather than a compile-time constant.
@@ -374,6 +496,36 @@ export class IncidentService {
     }
 
     return this.reloadAndAuditUpdate(id, actor.id);
+  }
+
+  /** The doubt is settled. NON_MATERIAL stops the hour management had to be told within. */
+  private async settleDoubt(
+    id: string,
+    dto: ClassifyIncidentDto,
+    actorUserId: string,
+  ): Promise<IncidentReportView> {
+    const settled = await this.repo.settleDoubt(
+      id,
+      dto.classification,
+      actorUserId,
+      dto.classification === 'NON_MATERIAL' ? (dto.reason ?? null) : null,
+    );
+    if (!settled) {
+      throw new ConflictException(
+        refusal(
+          'INCIDENT_CLASSIFICATION_IS_SETTLED',
+          'The classification of this incident was settled already, or management has co-signed it.',
+        ),
+      );
+    }
+    if (dto.classification === 'NON_MATERIAL') {
+      await this.resolveSlaTimerBestEffort(
+        id,
+        INCIDENT_SENIOR_MANAGEMENT_WORKFLOW,
+        actorUserId,
+      );
+    }
+    return this.reloadAndAuditUpdate(id, actorUserId);
   }
 
   // --- co-sign (Material only) -----------------------------------------
@@ -683,12 +835,27 @@ export class IncidentService {
     return this.reloadAndAuditUpdate(id, actorUserId);
   }
 
-  // --- 6/7. recover (NOTIFIED -> RECOVERED) ----------------------------
+  // --- 6/7. recover (NOTIFIED -> RECOVERED, and CLASSIFIED -> RECOVERED when NON_MATERIAL) ---
 
   async recover(id: string, actorUserId: string): Promise<IncidentReportView> {
     const incident = await this.load(id);
     if (incident.status === 'RECOVERED') {
       return this.view(incident);
+    }
+    if (
+      incident.status === 'CLASSIFIED' &&
+      incident.classification !== 'NON_MATERIAL'
+    ) {
+      // PRIV-SOP-09, exception 1 covers only what is not material.
+      throw new UnprocessableEntityException(
+        refusal(
+          'INCIDENT_MATERIAL_NEEDS_NOTICE',
+          'A material incident is recovered after the bodies concerned were told.',
+        ),
+      );
+    }
+    if (incident.status === 'CLASSIFIED' || incident.status === 'NOTIFIED') {
+      this.assertHarmIsSettled(incident);
     }
 
     try {
@@ -710,6 +877,39 @@ export class IncidentService {
     return this.reloadAndAuditUpdate(id, actorUserId);
   }
 
+  /**
+   * Somebody answered whether serious harm is likely, and where it is, the Unit and the people
+   * concerned were both told. An incident found to touch no personal data has nobody to harm by it.
+   */
+  private assertHarmIsSettled(incident: IncidentReportWithAct): void {
+    const { seriousHarmLikely, touchesPersonalData, notices } = incident;
+    if (seriousHarmLikely === null && touchesPersonalData !== false) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INCIDENT_HARM_NEEDS_AN_ANSWER',
+          'Nobody has answered whether serious harm to the people concerned is likely.',
+        ),
+      );
+    }
+    if (seriousHarmLikely !== true) return;
+    if (firstNoticeAt(notices, 'DATA_PROTECTION_UNIT') === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INCIDENT_HARM_LIKELY_NEEDS_NOTICE',
+          'Serious harm to people is recorded as likely, and no notice to the Unit is recorded.',
+        ),
+      );
+    }
+    if (firstNoticeAt(notices, 'PEOPLE_CONCERNED') === null) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INCIDENT_PEOPLE_CONCERNED_NOT_TOLD',
+          'Serious harm to people is recorded as likely, and no notice to them is recorded.',
+        ),
+      );
+    }
+  }
+
   // --- 7. close (RECOVERED -> CLOSED, root cause mandatory) ------------
 
   async close(
@@ -719,13 +919,18 @@ export class IncidentService {
   ): Promise<IncidentReportView> {
     const incident = await this.load(id);
     if (incident.status === 'CLOSED') {
-      if (incident.rootCauseAnalysis === dto.rootCauseAnalysis) {
+      if (
+        incident.rootCauseAnalysis === dto.rootCauseAnalysis &&
+        incident.correctiveActions === dto.correctiveActions
+      ) {
         return this.view(incident);
       }
       throw new ConflictException(
-        `Incident ${id} is already closed with a different root cause analysis on record.`,
+        `Incident ${id} is already closed with other words on record.`,
       );
     }
+    // The answer may have changed since the recovery, and older incidents were recovered without one.
+    if (incident.status === 'RECOVERED') this.assertHarmIsSettled(incident);
 
     try {
       await this.workflow.transition({
@@ -735,6 +940,7 @@ export class IncidentService {
         actorUserId,
         data: {
           rootCauseAnalysis: dto.rootCauseAnalysis,
+          correctiveActions: dto.correctiveActions,
           closedAt: new Date(),
         },
       });
@@ -743,7 +949,8 @@ export class IncidentService {
         const now = await this.load(id);
         if (
           now.status === 'CLOSED' &&
-          now.rootCauseAnalysis === dto.rootCauseAnalysis
+          now.rootCauseAnalysis === dto.rootCauseAnalysis &&
+          now.correctiveActions === dto.correctiveActions
         ) {
           return this.view(now);
         }

@@ -46,6 +46,12 @@ export interface Questionnaire {
   /** The version these questions are, sent back on saving: a newer one never changes what was asked. */
   versionId: string | null;
   coverageLines: string[];
+  /** What his last insurance application already answered of these; offered, never saved by itself. */
+  fromApplication?: {
+    applicationId: string;
+    number: string;
+    answers: QuestionnaireAnswers;
+  } | null;
 }
 
 export interface NeedsAssessment {

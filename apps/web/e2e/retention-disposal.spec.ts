@@ -165,6 +165,7 @@ const BATCHES = [
     slaDueAt: '2026-10-06T00:00:00.000Z',
     createdAt: '2026-09-04T00:00:00.000Z',
     hasCertificateOfDestruction: false,
+    certificate: null,
     runsAt: '2026-09-13T00:00:00.000Z',
     items: [
       {

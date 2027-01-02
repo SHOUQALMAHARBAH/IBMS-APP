@@ -2,7 +2,9 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
+  Post,
   Put,
   Res,
   StreamableFile,
@@ -13,6 +15,7 @@ import { RequirePermissions } from '../rbac/decorators/require-permissions.decor
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { attachmentDisposition } from '../../common/content-disposition.util';
+import { OpenReasonDto } from '../office-form/dto/filled-form.dto';
 import { RfqPackageService } from './rfq-package.service';
 import { SaveRfqFormAnswersDto } from './dto/save-rfq-form-answers.dto';
 
@@ -44,15 +47,36 @@ export class RfqLineFormController {
 
   @RequirePermissions('rfq.insurer.update')
   @Get(':id/package')
-  async package(
+  package(
     @Param('id') id: string,
     @CurrentUser() user: AuthenticatedUser,
     @Res({ passthrough: true }) response: Response,
   ): Promise<StreamableFile> {
-    const built = await this.packages.package(id, user);
+    return this.send(id, user, response);
+  }
+
+  /** The same file with what he said of his health: the code is asked by the service, and the reason travels in the body. */
+  @RequirePermissions('rfq.insurer.update')
+  @Post(':id/package')
+  @HttpCode(200)
+  packageWithHealth(
+    @Param('id') id: string,
+    @Body() dto: OpenReasonDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    return this.send(id, user, response, dto.reason);
+  }
+
+  private async send(
+    id: string,
+    user: AuthenticatedUser,
+    response: Response,
+    reason?: string,
+  ): Promise<StreamableFile> {
+    const built = await this.packages.package(id, user, reason);
     response.set({
-      'Content-Type':
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'Content-Type': built.contentType,
       'Content-Length': String(built.bytes.length),
       'Content-Disposition': attachmentDisposition(built.fileName),
       'X-Answers-Placed': String(built.placed),

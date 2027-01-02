@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { todayInJordan } from '../modules/regulatory-returns/regulatory-shared';
+import { filePrivacyPaper } from './vendor-relationship.repository';
 
 export interface CreateDpaInput {
   vendorId: string;
@@ -24,7 +26,11 @@ export interface CreateDpaInput {
  *
  * Part 4 step 5: on the record, not only in the report at `/internal-controls`.
  */
-const DPA_INCLUDE = { combinedDutyAct: true } as const;
+const DPA_INCLUDE = {
+  combinedDutyAct: true,
+  document: { select: { fileName: true } },
+  vendor: { select: { crossBorderTransfer: true } },
+} as const;
 
 export type DataProcessingAgreementWithAct =
   Prisma.DataProcessingAgreementGetPayload<{ include: typeof DPA_INCLUDE }>;
@@ -67,7 +73,8 @@ export class DataProcessingAgreementRepository {
       where: {
         vendorId,
         signedAt: { not: null },
-        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        // It holds through its last day, as the office counts days.
+        OR: [{ expiresAt: null }, { expiresAt: { gte: todayInJordan() } }],
       },
       orderBy: [{ signedAt: 'desc' }, { id: 'desc' }],
     });
@@ -77,14 +84,38 @@ export class DataProcessingAgreementRepository {
    * matched (already signed). */
   async sign(
     id: string,
-    signedAt: Date,
+    signed: {
+      signedAt: Date;
+      expiresAt: Date | null;
+      clauses: string[];
+      missingClausesReason: string | null;
+    },
+    paper: { paperId: string; userId: string },
   ): Promise<DataProcessingAgreementWithAct | null> {
-    const result = await this.prisma.client.dataProcessingAgreement.updateMany({
-      where: { id, signedAt: null },
-      data: { signedAt },
+    const first = await this.prisma.client.$transaction(async (tx) => {
+      const { count } = await tx.dataProcessingAgreement.updateMany({
+        where: { id, signedAt: null },
+        data: {
+          ...signed,
+          // An approval given before the paper was signed did not see what it misses.
+          ...(signed.missingClausesReason === null
+            ? {}
+            : { dpoApprovedByUserId: null, combinedDutyActId: null }),
+        },
+      });
+      if (count === 0) return false;
+      const documentId = await filePrivacyPaper(
+        tx,
+        paper.paperId,
+        paper.userId,
+      );
+      await tx.dataProcessingAgreement.update({
+        where: { id },
+        data: { documentId },
+      });
+      return true;
     });
-    if (result.count === 0) return null;
-    return this.findById(id);
+    return first ? this.findById(id) : null;
   }
 
   /** Status-conditional: only approves a DPA with no existing DPO

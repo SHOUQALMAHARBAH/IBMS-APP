@@ -93,6 +93,10 @@ import {
   namedFailures,
 } from '../../../lib/load-independently';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
+import { hasPermission } from '../../../lib/auth/permissions';
+import { RegisterFile } from '../../../components/pdpl/RegisterFile';
+import { cfStackStyle } from '../../../components/claim/claim-follow.styles';
+import { CategoryOwner } from '../../../components/record-life/CategoryOwner';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
 /*
@@ -1523,14 +1527,17 @@ function RetentionDisposal() {
                 ) : null}
               </ActForm>
             ) : null}
+            <div style={cfStackStyle}>
+            <RegisterFile name="retention" />
             {schedule ? (
               schedule.length === 0 ? (
                 <EmptyState title={t('rdNoScheduleItems')} />
               ) : (
-                <Table data-testid="retention-schedule-table">
+                <Table data-testid="retention-schedule-table" data-pipeline-table="">
                   <thead>
                     <tr>
                       <Th>{t('rdColCategory')}</Th>
+                      <Th>{t('c1vOwnerDepartment')}</Th>
                       <Th>{t('rdColMonths')}</Th>
                       <Th>{t('rdColLegalBasis')}</Th>
                       <Th>{t('rdColConfirmed')}</Th>
@@ -1540,10 +1547,20 @@ function RetentionDisposal() {
                   <tbody>
                     {schedule.map((s) => (
                       <Tr key={s.id}>
-                        <Td>
+                        <Td data-cell-label={t('rdColCategory')}>
                           <CategoryName value={s.recordCategory} />
                         </Td>
-                        <Td>
+                        <Td data-cell-label={t('c1vOwnerDepartment')}>
+                          <CategoryOwner
+                            item={s}
+                            mayChange={hasPermission(
+                              user,
+                              'retention-schedule.update',
+                            )}
+                            onChanged={load}
+                          />
+                        </Td>
+                        <Td data-cell-label={t('rdColMonths')}>
                           {canManageSchedule && !s.isConfirmed ? (
                             <input
                               aria-label={t('rdMonthsAria', { name: retentionCategoryName(s.recordCategory, language) ?? s.recordCategory })}
@@ -1595,8 +1612,8 @@ function RetentionDisposal() {
                             </span>
                           ) : null}
                         </Td>
-                        <Td>{s.legalBasis ?? '—'}</Td>
-                        <Td>
+                        <Td data-cell-label={t('rdColLegalBasis')}>{s.legalBasis ?? '—'}</Td>
+                        <Td data-cell-label={t('rdColConfirmed')}>
                           {/* `commonYes`, not a hardcoded 'Yes' — an Arabic reader was seeing the
                               English word in this cell. The key already existed in both languages. */}
                           {s.isConfirmed ? t('commonYes') : t('rdDraftPending')}
@@ -1609,7 +1626,7 @@ function RetentionDisposal() {
                             testId={`retention-schedule-combined-duty-${s.id}`}
                           />
                         </Td>
-                        <Td>
+                        <Td data-cell-label={t('rdColAction')}>
                           <div style={{ display: 'flex', gap: '0.35rem' }}>
                             {canManageSchedule && !s.isConfirmed && editMonths[s.id] ? (
                               <button
@@ -1705,6 +1722,7 @@ function RetentionDisposal() {
             ) : loadError ? null : (
               <SkeletonList rows={3} label={t('rdLoading')} />
             )}
+            </div>
           </Card>
 
           {/* --- Legal holds --- */}

@@ -2,9 +2,9 @@
 
 import { Ltr } from '../../../components/ui/Ltr';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
-import { Button, ErrorState } from '../../../components/ui';
+import { Button, ErrorState, PageHeader, Tabs } from '../../../components/ui';
 import { useCallback, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
 import {
   listMyRecertificationItems,
@@ -17,6 +17,7 @@ import {
   RecertificationDecisionCell,
   RecertificationRoles,
 } from '../../../components/access-recertification/RecertificationItemsTable';
+import { CyclesTab } from '../../../components/access-recertification/CyclesTab';
 import { ListPage } from '../../../components/templates';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { AdminAccessRecord } from '../../../components/access-recertification/AdminAccessRecord';
@@ -33,6 +34,7 @@ export default function AccessRecertificationPage() {
   const { t } = useLanguage();
   const router = useRouter();
   const { user, isLoading } = useAuth();
+  const askedTab = useSearchParams().get('tab');
 
   const [items, setItems] = useState<RecertificationItem[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -85,6 +87,37 @@ export default function AccessRecertificationPage() {
    * reachable and the request is still sent.
    */
   const canReview = hasPermission(user, 'access-recertification.review');
+
+  // The cycles and their closing: whoever keeps the privacy rounds closes them, and whoever starts them sees them.
+  const canClose = hasPermission(user, 'privacy-round.record');
+  const seesQueue = canReview || canStartCycle;
+  const seesCycles = canStartCycle || canClose;
+  const tabs =
+    seesQueue && seesCycles ? (
+      <Tabs
+        label={t('acrHeading')}
+        active={askedTab === 'cycles' ? 'cycles' : 'queue'}
+        onSelect={(next) => {
+          const url = new URL(window.location.href);
+          url.searchParams.set('tab', next);
+          window.history.replaceState(null, '', url);
+        }}
+        tabs={[
+          { key: 'queue', label: t('acrQueueHeading'), count: null },
+          { key: 'cycles', label: t('c1rReviews'), count: null },
+        ]}
+      />
+    ) : null;
+
+  if (seesCycles && (askedTab === 'cycles' || !seesQueue)) {
+    return (
+      <main style={pageStackStyle}>
+        <PageHeader title={t('acrHeading')} description={t('acrIntro')} />
+        {tabs}
+        <CyclesTab canClose={canClose} />
+      </main>
+    );
+  }
 
   function handleItemDecided(result: RecertificationDecisionResult) {
     // Only patch the fields the decision endpoint actually returns — it's
@@ -150,6 +183,7 @@ export default function AccessRecertificationPage() {
         }
         above={
           <>
+            {tabs}
             {/*
               ⚠️ THE ADMINISTRATOR RECORD RENDERS WHENEVER THE READER MAY OPEN A CYCLE, which is
               where it shipped — and the first version of this conversion put it behind a header

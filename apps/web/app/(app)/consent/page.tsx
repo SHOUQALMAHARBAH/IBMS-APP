@@ -10,7 +10,6 @@ import { useAuth } from '../../../lib/auth/auth-context';
 import {
   CONSENT_PURPOSES,
   type ConsentPurpose,
-  confirmConsentWithdrawal,
   createConsentRecord,
   listConsentRecords,
   requestConsentWithdrawal,
@@ -30,6 +29,7 @@ import {
   Select,
 } from '../../../components/ui';
 import { twoActsRowStyle } from '../../../components/ui/design-system.styles';
+import { RegisterFile } from '../../../components/pdpl/RegisterFile';
 import { ListPage } from '../../../components/templates';
 import {
   ConsentToKeepLonger,
@@ -37,6 +37,12 @@ import {
   LongerKeepingFields,
 } from '../../../components/pdpl/LongerKeepingConsent';
 import { ConsentRowActions } from '../../../components/pdpl/ConsentRowActions';
+import {
+  ConsentStanding,
+  ConsentWithdrawalPanel,
+  WithdrawAllAct,
+  type ConsentAct,
+} from '../../../components/pdpl/ConsentWithdrawal';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
@@ -68,6 +74,9 @@ export default function ConsentPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
+  /** The one customer whose consents the list holds now, if it is one. */
+  const [shownFor, setShownFor] = useState<string | null>(null);
+  const [act, setAct] = useState<ConsentAct | null>(null);
 
   const [ownerKind, setOwnerKind] = useState<
     'customer' | 'insuredPerson' | 'lead'
@@ -164,6 +173,7 @@ export default function ConsentPage() {
   const load = useCallback(async (customerId?: string) => {
     try {
       setRows(await listConsentRecords(customerId ? { customerId } : {}));
+      setShownFor(customerId ?? null);
       setLoadError(null);
     } catch (err) {
       setRows(null);
@@ -307,25 +317,10 @@ export default function ConsentPage() {
             : t('consWithdrawalSlaDeadline'),
         }),
       );
-    } catch (err) {
-      setActionError(
-        actionErrorText(err, t, 'consRequestError'),
-      );
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function onConfirmWithdrawal(id: string) {
-    setBusyId(id);
-    setActionError(null);
-    setNotice(null);
-    try {
-      await confirmConsentWithdrawal(id);
       await load(filterCustomerId.trim() || undefined);
     } catch (err) {
       setActionError(
-        actionErrorText(err, t, 'consWithdrawError'),
+        actionErrorText(err, t, 'consRequestError'),
       );
     } finally {
       setBusyId(null);
@@ -379,6 +374,13 @@ export default function ConsentPage() {
                 primitive for exactly this. */}
             {notice ? <ActionStatus outcome={notice} /> : null}
             {actionError ? <ErrorState title={actionError} /> : null}
+            {canManage && shownFor && rows ? (
+              <WithdrawAllAct
+                customerId={shownFor}
+                records={rows}
+                onAct={setAct}
+              />
+            ) : null}
           </>
         }
         list={{
@@ -464,13 +466,7 @@ export default function ConsentPage() {
                      * before writing one. Only «سارية» is new, and its value is copied from two
                      * shipped siblings.
                      */
-                    r.withdrawnAt
-                      ? t('consPreviouslyWithdrawn', {
-                          التاريخ: formatDate(r.withdrawnAt, language),
-                        })
-                      : r.isActive
-                        ? t('consStatusActive')
-                        : t('consStatusNeverGranted'),
+                    <ConsentStanding key="standing" record={r} />,
                     consentVersionText(r.consentTextVersion),
                   ],
                   action: (
@@ -479,7 +475,7 @@ export default function ConsentPage() {
                       canManage={canManage}
                       busyId={busyId}
                       onRequestWithdrawal={(id) => void onRequestWithdrawal(id)}
-                      onConfirmWithdrawal={(id) => void onConfirmWithdrawal(id)}
+                      onAct={setAct}
                     />
                   ),
                 })),
@@ -490,34 +486,37 @@ export default function ConsentPage() {
           total: rows?.length ?? 0,
           onPageChange: () => undefined,
           filters: (
-            <Form
-              labels={{ filterCustomerId: t('consFilterLabel') }}
-              onValidSubmit={() => void onFilter()}
-            >
-              <FilterBar
-                actions={
-                  <Button type="submit" variant="primary">
-                    {t('consFilterButton')}
-                  </Button>
-                }
+            <>
+              <RegisterFile name="consents" />
+              <Form
+                labels={{ filterCustomerId: t('consFilterLabel') }}
+                onValidSubmit={() => void onFilter()}
               >
-                {/*
-                  🔴 `EntitySearch`, NOT A TYPED BOX. Met on the way while row 2 was fixing the
-                  arriving `?customerId=` on this same screen (decision 195 ruling 6), and it is the
-                  identical defect `check:typed-identifiers` had just refused on `/dsr`: nobody
-                  knows a uuid, and an optional one makes the FILTER unusable rather than the
-                  screen. ⚠️ The CREATE panel on this very screen has used the picker for the same
-                  field all along — this was the one site that had not caught up.
-                */}
-                <EntitySearch
-                  kind="dataSubject"
-                  name="filterCustomerId"
-                  value={filterCustomerId}
-                  onChange={setFilterCustomerId}
-                  label={t('consFilterLabel')}
-                />
-              </FilterBar>
-            </Form>
+                <FilterBar
+                  actions={
+                    <Button type="submit" variant="primary">
+                      {t('consFilterButton')}
+                    </Button>
+                  }
+                >
+                  {/*
+                    🔴 `EntitySearch`, NOT A TYPED BOX. Met on the way while row 2 was fixing the
+                    arriving `?customerId=` on this same screen (decision 195 ruling 6), and it is the
+                    identical defect `check:typed-identifiers` had just refused on `/dsr`: nobody
+                    knows a uuid, and an optional one makes the FILTER unusable rather than the
+                    screen. ⚠️ The CREATE panel on this very screen has used the picker for the same
+                    field all along — this was the one site that had not caught up.
+                  */}
+                  <EntitySearch
+                    kind="dataSubject"
+                    name="filterCustomerId"
+                    value={filterCustomerId}
+                    onChange={setFilterCustomerId}
+                    label={t('consFilterLabel')}
+                  />
+                </FilterBar>
+              </Form>
+            </>
           ),
           panel: {
             open: panelOpen,
@@ -782,6 +781,12 @@ export default function ConsentPage() {
             busy: t('consLoading'),
           },
         }}
+      />
+      <ConsentWithdrawalPanel
+        act={act}
+        records={rows ?? []}
+        onClose={() => setAct(null)}
+        onSaved={() => load(filterCustomerId.trim() || undefined)}
       />
     </main>
   );

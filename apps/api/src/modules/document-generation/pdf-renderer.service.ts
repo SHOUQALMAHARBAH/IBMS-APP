@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { chromium, type Browser } from 'playwright-core';
+import { withGradeLine, type PaperKind } from './paper-grades.config';
 
 /**
  * Part F item #7 — system-generated bilingual documents. The rendering
@@ -68,10 +69,13 @@ export class PdfRendererService implements OnModuleDestroy {
    * primitive. */
   async renderHtmlToPdf(
     html: string,
+    kind: PaperKind,
     { tagged = true }: { tagged?: boolean } = {},
   ): Promise<Buffer> {
     const browser = await this.getBrowser();
-    const page = await browser.newPage();
+    // No document of ours runs a script. Part of a page may come from a file somebody sent, and the
+    // customer's answers stand beside it.
+    const page = await browser.newPage({ javaScriptEnabled: false });
     try {
       await page.route('**/*', (route) => {
         if (route.request().url().startsWith('data:')) {
@@ -79,7 +83,7 @@ export class PdfRendererService implements OnModuleDestroy {
         }
         return route.abort();
       });
-      await page.setContent(html, { waitUntil: 'load' });
+      await page.setContent(withGradeLine(html, kind), { waitUntil: 'load' });
       // MODULE 17 items 6 and 8 — tagged, so a screen reader is told what is a heading and what is a
       // table and in which order they are read.
       return await page.pdf({

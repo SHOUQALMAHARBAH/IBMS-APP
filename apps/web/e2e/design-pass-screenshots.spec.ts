@@ -651,6 +651,10 @@ test.describe("design pass — screenshots", () => {
       status: "open",
       loggedAt: "2026-09-01T09:00:00.000Z",
       closedAt: null,
+      acceptance: "NONE",
+      acceptedUntil: null,
+      acceptedReason: null,
+      acceptedByName: null,
     },
     {
       id: "risk-2",
@@ -664,6 +668,10 @@ test.describe("design pass — screenshots", () => {
       status: "open",
       loggedAt: "2026-08-04T09:00:00.000Z",
       closedAt: null,
+      acceptance: "NONE",
+      acceptedUntil: null,
+      acceptedReason: null,
+      acceptedByName: null,
     },
     {
       id: "risk-3",
@@ -674,6 +682,10 @@ test.describe("design pass — screenshots", () => {
       status: "closed",
       loggedAt: "2026-07-02T09:00:00.000Z",
       closedAt: "2026-09-20T09:00:00.000Z",
+      acceptance: "NONE",
+      acceptedUntil: null,
+      acceptedReason: null,
+      acceptedByName: null,
     },
   ];
 
@@ -750,6 +762,16 @@ test.describe("design pass — screenshots", () => {
       classification: "CONFIDENTIAL",
       channel: "ENCRYPTED_EMAIL",
       isRegulatoryChannel: false,
+      noSecureChannelReason: null,
+      regulatorVerifiedHow: null,
+      recipient: "مكتب الخبراء (تجريبي)",
+      note: null,
+      waitsForInformation: false,
+      requestedByMe: false,
+      requestedByName: "رنا الحداد",
+      decidedByName: null,
+      serialYear: 2026,
+      serialNumber: 4,
       requestedByUserId: "user-2",
       approvedByUserId: null,
       combinedDutyAct: null,
@@ -770,6 +792,16 @@ test.describe("design pass — screenshots", () => {
          value the api could never return, nearly reported as a product defect. */
       channel: "CBJ_REGULATORY_PORTAL",
       isRegulatoryChannel: true,
+      noSecureChannelReason: null,
+      regulatorVerifiedHow: null,
+      recipient: "مكتب الخبراء (تجريبي)",
+      note: null,
+      waitsForInformation: false,
+      requestedByMe: false,
+      requestedByName: "رنا الحداد",
+      decidedByName: null,
+      serialYear: 2026,
+      serialNumber: 4,
       requestedByUserId: "user-2",
       approvedByUserId: "user-1",
       combinedDutyAct: null,
@@ -787,6 +819,16 @@ test.describe("design pass — screenshots", () => {
       classification: "HIGHLY_CONFIDENTIAL",
       channel: "ENCRYPTED_EMAIL",
       isRegulatoryChannel: false,
+      noSecureChannelReason: null,
+      regulatorVerifiedHow: null,
+      recipient: "مكتب الخبراء (تجريبي)",
+      note: null,
+      waitsForInformation: false,
+      requestedByMe: false,
+      requestedByName: "رنا الحداد",
+      decidedByName: null,
+      serialYear: 2026,
+      serialNumber: 4,
       requestedByUserId: "user-2",
       approvedByUserId: "user-1",
       combinedDutyAct: null,
@@ -808,6 +850,14 @@ test.describe("design pass — screenshots", () => {
         "http://localhost:4000/data-sharing-approvals**",
         (route) => route.fulfill({ status: 200, json: SHARES }),
       );
+      await page.route(
+        "http://localhost:4000/data-sharing-approvals/channels",
+        (route) =>
+          route.fulfill({
+            status: 200,
+            json: { approved: 1, secure: 1, topGradeByPlainMail: 0 },
+          }),
+      );
     },
     async (page) => {
       await page
@@ -825,6 +875,7 @@ test.describe("design pass — screenshots", () => {
       textAr: "نصّ تجريبي — يشرح هذا الإشعار البياناتِ التي يجمعها المكتب عند تهيئة العميل.",
       textEn: "Sample text — what the office collects at customer onboarding.",
       legallyReviewedAt: "2026-09-02T00:00:00.000Z",
+      missingContents: [],
       publishedAt: "2026-09-07T00:00:00.000Z",
     },
     {
@@ -838,6 +889,7 @@ test.describe("design pass — screenshots", () => {
       textAr: "نصّ تجريبي — يشرح هذا الإشعار معالجةَ البيانات عند الإبلاغ عن مطالبة.",
       textEn: "Sample text — processing at claim notification.",
       legallyReviewedAt: null,
+      missingContents: [],
       publishedAt: "2026-09-08T00:00:00.000Z",
     },
   ];

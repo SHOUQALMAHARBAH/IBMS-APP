@@ -233,14 +233,6 @@ const AR: PluralDictionary = {
     many: '{count} موقعاً',
     other: '{count} موقع',
   },
-  ropaExportedEntries: {
-    zero: 'لم تُصدَّر أي سجلات.',
-    one: 'صُدِّر سجل واحد.',
-    two: 'صُدِّر سجلان.',
-    few: 'صُدِّرت {count} سجلات.',
-    many: 'صُدِّر {count} سجلاً.',
-    other: 'صُدِّر {count} سجل.',
-  },
   secIdleTimeoutMinutes: {
     one: 'مدّة الخمول: دقيقة واحدة',
     two: 'مدّة الخمول: دقيقتان',
@@ -417,10 +409,6 @@ const EN: PluralDictionary = {
     other: '{count} coverage lines recommended',
   },
   rpSiteCount: { one: '{count} site', other: '{count} sites' },
-  ropaExportedEntries: {
-    one: 'Exported {count} entry.',
-    other: 'Exported {count} entries.',
-  },
   secIdleTimeoutMinutes: {
     one: 'Idle timeout: {count} minute',
     other: 'Idle timeout: {count} minutes',

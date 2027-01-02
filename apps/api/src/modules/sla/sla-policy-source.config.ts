@@ -323,6 +323,102 @@ export const SLA_POLICY_SOURCES: Readonly<Record<string, SlaPolicySource>> = {
     rationale:
       'How long after the last contact with a lead who never became a customer his data is offered for erasure. An office default (owner decision 242): not a legal period, and editable by the office.',
   },
+  cabinet_inspection: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'How long after the last round of the cabinets where papers are kept the next one is due. An internal standard of the office (PRIV-SOP-02, step 8): not a legal period, and editable by the office.',
+  },
+  electronic_records_review: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'How long after the last review of the electronic records by their department the next one is due. An internal standard of the office (PRIV-SOP-07, step 1): not a legal period, and editable by the office.',
+  },
+  paper_records_review: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'How long after the last review of the paper archive by its department the next one is due. An internal standard of the office (PRIV-SOP-07, step 1): not a legal period, and editable by the office.',
+  },
+  retention_schedule_review: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'How long after the last review of the retention table the next one is due. An internal standard of the office (PRIV-STD-03, 11.1): not a legal period, and editable by the office.',
+  },
+  privacy_notice_review: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'How long after the last review of the privacy notices the next one is due. An internal standard of the office (PRIV-STD-01, indicator 2): not a legal period, and editable by the office.',
+  },
+  data_inventory_review: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'How long after the last review of the data inventory the next one is due. An internal standard of the office (PRIV-STD-02, 6.6): not a legal period, and editable by the office.',
+  },
+  processing_register_review: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'How long after the last review of the register of processing the next one is due. An internal standard of the office (PRIV-SOP-02, step 9): not a legal period, and editable by the office.',
+  },
+  standards_review: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'How long after the last review of the standards and procedures the next one is due. An internal standard of the office (PRIV-STD-01, 11): not a legal period, and editable by the office.',
+  },
+  application_form_sample: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'How often the system picks application forms at random for a person to check. An internal standard of the office (PRIV-SOP-01, step 8): not a legal period, and editable by the office.',
+  },
+  data_share_sample: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'How often the system picks shares of data at random for a person to check. An internal standard of the office (PRIV-SOP-06, step 8): not a legal period, and editable by the office.',
+  },
+  temporary_permission_longest: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'The longest a temporary permission may last. The system refuses more than ninety days whatever is written here. An internal standard of the office (PRIV-SOP-03, exception 1): not a legal period, and editable by the office.',
+  },
+  privacy_status_report: {
+    sourceType: 'INTERNAL_POLICY',
+    sourceReference: null,
+    sourceDocument: null,
+    sourceSection: null,
+    rationale:
+      'How long after the last privacy status report the next one is due. An internal standard of the office (PRIV-STD-01, 6.7): not a legal period, and editable by the office.',
+  },
   complaint_resolution: {
     sourceType: 'INTERNAL_POLICY',
     sourceReference: null,

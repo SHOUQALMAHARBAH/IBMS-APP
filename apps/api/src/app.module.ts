@@ -49,11 +49,17 @@ import { CustomerServiceModule } from './modules/customer-service/customer-servi
 import { ClaimModule } from './modules/claim/claim.module';
 import { FinanceModule } from './modules/finance/finance.module';
 import { CommissionModule } from './modules/commission/commission.module';
+import { FieldGradeModule } from './modules/field-grade/field-grade.module';
+import { OfficeStandardModule } from './modules/office-standard/office-standard.module';
+import { PrivacyReportModule } from './modules/privacy-report/privacy-report.module';
 import { LedgerModule } from './modules/ledger/ledger.module';
+import { PrivacyProgramModule } from './modules/privacy-program/privacy-program.module';
+import { AccessRequestModule } from './modules/access-request/access-request.module';
 import { SlaDashboardModule } from './modules/sla-dashboard/sla-dashboard.module';
 import { HomeModule } from './modules/home/home.module';
 import { NotificationModule } from './modules/notification/notification.module';
 import { PdplModule } from './modules/pdpl/pdpl.module';
+import { PrivacyRegistersModule } from './modules/privacy-registers/privacy-registers.module';
 import { ComplianceRiskModule } from './modules/compliance-risk/compliance-risk.module';
 import { ProviderModule } from './modules/provider/provider.module';
 import { CompanyModule } from './modules/company/company.module';
@@ -84,6 +90,7 @@ import { InsurerMasterModule } from './modules/insurer/insurer-master.module';
 import { InsurerModule } from './modules/insurer/insurer.module';
 import { PaperModule } from './modules/paper/paper.module';
 import { CustomerStatementModule } from './modules/customer-statement/customer-statement.module';
+import { OfficeFormModule } from './modules/office-form/office-form.module';
 import { MandateModule } from './modules/mandate/mandate.module';
 import { EmailModule } from './modules/email/email.module';
 import { ScheduledJobsGuard } from './common/scheduled-jobs.guard';
@@ -311,6 +318,11 @@ import { OrganizationModule } from './modules/organization/organization.module';
     // -> commission-override.approve / Manager). Depends on PolicyModule.
     CommissionModule,
     LedgerModule,
+    FieldGradeModule,
+    OfficeStandardModule,
+    PrivacyReportModule,
+    PrivacyProgramModule,
+    AccessRequestModule,
     // Part C backlog #41 (Customer Requests) — opens Domain E. ServiceRequest
     // (certificate / copy / change / other), a plain-string status machine
     // (open -> in_progress -> {fulfilled | cancelled}), with its fulfilment
@@ -333,6 +345,7 @@ import { OrganizationModule } from './modules/organization/organization.module';
     // reads ConsentRecord) a real write path. consent.manage / Sales,
     // Placement, Claims, DPO. The first of the nine Part D / PCMS systems.
     PdplModule,
+    PrivacyRegistersModule,
     // Part C backlog #48 (AML/CFT Transaction Monitoring, Domain F — opens
     // Compliance & Risk beyond KYC; #47 KYC needed no separate build, fully
     // covered by CustomerModule's #3-4). A nightly + on-demand sweep over
@@ -498,6 +511,7 @@ import { OrganizationModule } from './modules/organization/organization.module';
     PaperModule,
     MandateModule,
     CustomerStatementModule,
+    OfficeFormModule,
   ],
   controllers: [AppController],
   providers: [ScheduledJobsGuard, AppService],

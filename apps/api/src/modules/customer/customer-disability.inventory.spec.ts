@@ -31,6 +31,8 @@ const MAY_NAME_IT = [
   'repositories/customer-copy.repository.ts',
   // Module 11: a replaced report is deleted seven days after another replaced it.
   'modules/record-life/record-deletion.service.ts',
+  // Closing stage 1: the name of the permission that opens what is graded highest in an application.
+  'modules/office-form/filled-answers.service.ts',
   // The permission's name and the encrypted column's name, never a value.
   'modules/rbac/new-permission-mark.config.ts',
   'modules/security/encrypted-fields.ts',
@@ -68,6 +70,8 @@ describe('nothing but its own screen reads a disability', () => {
         .map((s) => s.file)
         // The refusal codes' own catalogue holds the words of a refusal, not the fact.
         .filter((f) => !f.endsWith('domain-refusal-codes.ts'))
+        // Nor does the table of every field and its grade: names, and no value of anybody.
+        .filter((f) => !f.startsWith('modules/field-grade/'))
         .sort(),
     ).toEqual([...MAY_NAME_IT].sort());
   });

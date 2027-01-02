@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import { DisposalBatchService } from './disposal-batch.service';
+import type { DestructionCertificateService } from './destruction-certificate.service';
 import type { DisposalBatchRepository } from '../../repositories/disposal-batch.repository';
 import type { LegalHoldRepository } from '../../repositories/legal-hold.repository';
 import type { WorkflowTransitionService } from '../workflow/workflow-transition.service';
@@ -117,6 +118,11 @@ function makeService(
   const users = {
     displayNamesForUserIds: vi.fn().mockResolvedValue(new Map()),
   };
+  const certificates = {
+    view: (_batch: unknown, certificate: unknown) =>
+      Promise.resolve(certificate),
+    refuseUnsigned: vi.fn().mockResolvedValue(undefined),
+  };
   const service = new DisposalBatchService(
     repo as unknown as DisposalBatchRepository,
     legalHolds as unknown as LegalHoldRepository,
@@ -127,6 +133,7 @@ function makeService(
     erasure as unknown as ErasureService,
     erasures as unknown as ErasureRepository,
     users as unknown as UserRepository,
+    certificates as unknown as DestructionCertificateService,
   );
   return {
     service,
@@ -471,45 +478,6 @@ describe('DisposalBatchService.cancelItem', () => {
   });
 });
 
-describe('DisposalBatchService.issueCertificate', () => {
-  it('issues a certificate once EXECUTED', async () => {
-    const { service, repo } = makeService({
-      repo: {
-        findById: vi.fn().mockResolvedValue(row({ status: 'EXECUTED' })),
-      },
-    });
-    await service.issueCertificate('db-1', 'u-dpo');
-    expect(repo.createCertificate).toHaveBeenCalledWith({
-      disposalBatchId: 'db-1',
-      issuedByUserId: 'u-dpo',
-    });
-  });
-
-  it('422s issuing a certificate before EXECUTED', async () => {
-    const { service, repo } = makeService({
-      repo: {
-        findById: vi.fn().mockResolvedValue(row({ status: 'DPO_APPROVED' })),
-      },
-    });
-    await expect(
-      service.issueCertificate('db-1', 'u-dpo'),
-    ).rejects.toBeInstanceOf(UnprocessableEntityException);
-    expect(repo.createCertificate).not.toHaveBeenCalled();
-  });
-
-  it('409s a duplicate certificate for the same batch', async () => {
-    const { service } = makeService({
-      repo: {
-        findById: vi.fn().mockResolvedValue(row({ status: 'EXECUTED' })),
-        createCertificate: vi.fn().mockRejectedValue(p2002()),
-      },
-    });
-    await expect(
-      service.issueCertificate('db-1', 'u-dpo'),
-    ).rejects.toBeInstanceOf(ConflictException);
-  });
-});
-
 describe('DisposalBatchService.close', () => {
   it('422s closing without a Certificate of Destruction attached', async () => {
     const { service, workflow } = makeService({
@@ -517,9 +485,9 @@ describe('DisposalBatchService.close', () => {
         findById: vi.fn().mockResolvedValue(row({ status: 'EXECUTED' })),
       },
     });
-    await expect(service.close('db-1', 'u-dpo')).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
+    await expect(
+      service.close('db-1', { id: 'u-dpo', organizationId: 'o-1' }),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
     expect(workflow.transition).not.toHaveBeenCalled();
   });
 
@@ -530,7 +498,7 @@ describe('DisposalBatchService.close', () => {
         findCertificateByBatchId: vi.fn().mockResolvedValue({ id: 'cert-1' }),
       },
     });
-    await service.close('db-1', 'u-dpo');
+    await service.close('db-1', { id: 'u-dpo', organizationId: 'o-1' });
     expect(workflow.transition).toHaveBeenCalledWith(
       expect.objectContaining({ toStatus: 'CLOSED' }),
     );
@@ -540,7 +508,10 @@ describe('DisposalBatchService.close', () => {
     const { service, workflow } = makeService({
       repo: { findById: vi.fn().mockResolvedValue(row({ status: 'CLOSED' })) },
     });
-    const v = await service.close('db-1', 'u-dpo');
+    const v = await service.close('db-1', {
+      id: 'u-dpo',
+      organizationId: 'o-1',
+    });
     expect(v.status).toBe('CLOSED');
     expect(workflow.transition).not.toHaveBeenCalled();
   });
@@ -549,7 +520,7 @@ describe('DisposalBatchService.close', () => {
 describe('DisposalBatchService reads', () => {
   it('lists batches with filters passed through', async () => {
     const { service, repo } = makeService();
-    await service.list({ retentionScheduleItemId: 'rsi-1' });
+    await service.list({ retentionScheduleItemId: 'rsi-1' }, 'u-dpo');
     expect(repo.findMany).toHaveBeenCalledWith({
       retentionScheduleItemId: 'rsi-1',
       status: undefined,
@@ -560,6 +531,8 @@ describe('DisposalBatchService reads', () => {
     const { service } = makeService({
       repo: { findById: vi.fn().mockResolvedValue(null) },
     });
-    await expect(service.get('nope')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.get('nope', 'u-dpo')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 });

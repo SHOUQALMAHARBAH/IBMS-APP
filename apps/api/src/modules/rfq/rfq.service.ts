@@ -52,6 +52,7 @@ import type { LogRfqCommunicationDto } from './dto/log-rfq-communication.dto';
 import type { AttachArticle15DEvidenceDto } from './dto/attach-article-15-d-evidence.dto';
 import type { ListRfqsQueryDto } from './dto/list-rfqs-query.dto';
 import { assertWithinRoleScope } from '../../common/role-scope';
+import { staysFinished } from '../../repositories/filled-form.repository';
 import { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
 import {
   CustomerFileAnchorService,
@@ -1021,7 +1022,7 @@ export class RfqService {
       insurerCount: insurerIds.length,
       customerId: opportunity.customerId ?? null,
       choice: dto.article15D ?? {},
-      grantedCodes: await this.permissions.getCodesForRoles(actor.roleIds),
+      grantedCodes: await this.permissions.getCodesForUser(actor),
       actorUserId: actor.id,
       networkAddress,
       // The REQUEST's own moment, so decision 129's criterion 4 holds: change the ceiling row
@@ -1104,7 +1105,7 @@ export class RfqService {
       lineCode: await this.lines.findStandardCode(inherited.insuranceLineId),
       insurerCount: query.insurerCount,
       customerId: opportunity.customerId ?? null,
-      grantedCodes: await this.permissions.getCodesForRoles(actor.roleIds),
+      grantedCodes: await this.permissions.getCodesForUser(actor),
       at: new Date(),
       groupMedicalYearsLeft: await this.groupMedicalYearsLeft(opportunity.id),
     });
@@ -1358,6 +1359,8 @@ export class RfqService {
       sentBoxLabels?: readonly string[];
       /** `PORTAL` when the company reads the request inside this system (module 19 item 10). */
       channel?: 'DOWNLOADED_BY_EMPLOYEE' | 'PORTAL';
+      /** The application whose answers were among the boxes, so that its own page says where they went. */
+      filledFormId?: string | null;
       /** Further writes that must commit or fail WITH the send — the portal's gate row. */
       alsoInTransaction?: (
         tx: TenantTransactionClient,
@@ -1425,11 +1428,26 @@ export class RfqService {
       entityId: submissionId,
       toStatus: 'SENT',
       actorUserId: actor.id,
-      data: { sentAt, sendChannel: channel },
+      data: {
+        sentAt,
+        sendChannel: channel,
+        filledFormId: options.filledFormId ?? null,
+      },
       inTransaction: async (tx) => {
+        if (
+          options.filledFormId &&
+          !(await staysFinished(tx, options.filledFormId))
+        )
+          throw new ConflictException(
+            refusal(
+              'RFQ_APPLICATION_REOPENED_MEANWHILE',
+              'The application this request carries was opened for correction since it was read.',
+            ),
+          );
         await tx.dataTransferRecord.create({
           data: {
             rfqInsurerId: submissionId,
+            filledFormId: options.filledFormId ?? null,
             insurerId: submission.insurerId,
             customerId,
             purpose: 'SHARING_WITH_INSURER',

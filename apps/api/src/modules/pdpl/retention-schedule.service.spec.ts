@@ -34,6 +34,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   noFloorAcknowledgedAt: null,
   noFloorAcknowledgedByUserId: null,
   noFloorAcknowledgedMonths: null,
+  ownerDepartment: null,
   ...over,
 });
 

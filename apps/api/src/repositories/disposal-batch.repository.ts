@@ -11,11 +11,6 @@ export interface DisposalBatchFilter {
   status?: DisposalBatchStatus;
 }
 
-export interface CreateCertificateInput {
-  disposalBatchId: string;
-  issuedByUserId: string;
-}
-
 /** M06 — owns `DisposalBatch`/`CertificateOfDestruction` reads and the two
  * writes that are NOT a `status` transition (`create`/certificate issuance
  * — `WorkflowTransitionService` owns every `status` move,
@@ -30,7 +25,10 @@ export interface CreateCertificateInput {
  *
  * Part 4 step 5: on the record, not only in the report at `/internal-controls`.
  */
-const DISPOSAL_INCLUDE = { combinedDutyAct: true } as const;
+const DISPOSAL_INCLUDE = {
+  combinedDutyAct: true,
+  vendorCertificateDocument: { select: { fileName: true } },
+} as const;
 
 export type DisposalBatchWithAct = Prisma.DisposalBatchGetPayload<{
   include: typeof DISPOSAL_INCLUDE;
@@ -106,15 +104,31 @@ export class DisposalBatchRepository {
     });
   }
 
-  /** The `disposalBatchId @unique` constraint is the real backstop against
-   * a double-issue — a second call for the same batch surfaces as an
-   * ordinary `P2002`, the same shape `RetentionScheduleService.create`
-   * relies on for a duplicate `recordCategory`. */
-  createCertificate(
-    input: CreateCertificateInput,
-  ): Promise<CertificateOfDestruction> {
-    return this.prisma.client.certificateOfDestruction.create({
-      data: input,
+  /** Who outside the office may have destroyed a batch: a party it still works with. */
+  outsideParties(): Promise<{ id: string; name: string }[]> {
+    return this.prisma.client.vendor.findMany({
+      where: { terminationDataReturnConfirmedAt: null },
+      select: { id: true, name: true },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    });
+  }
+
+  outsideParty(id: string): Promise<{ id: string; name: string } | null> {
+    return this.prisma.client.vendor.findUnique({
+      where: { id },
+      select: { id: true, name: true },
+    });
+  }
+
+  /** The batch's number in the retention register: its place by the day it was raised. */
+  numberInRegister(batch: { id: string; createdAt: Date }): Promise<number> {
+    return this.prisma.client.disposalBatch.count({
+      where: {
+        OR: [
+          { createdAt: { lt: batch.createdAt } },
+          { createdAt: batch.createdAt, id: { lte: batch.id } },
+        ],
+      },
     });
   }
 }

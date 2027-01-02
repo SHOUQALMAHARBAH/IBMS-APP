@@ -8,6 +8,7 @@ import type {
   User,
   UserRoleAssignment,
 } from '@ibms/db';
+import { endTemporaryOf } from './end-temporary';
 import { PrismaService } from '../prisma/prisma.service';
 import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
 import { OrgContextService } from '../common/org-context/org-context.service';
@@ -294,17 +295,25 @@ export class UserRepository {
    * in ONE query. `AccessRecertificationService.listItemsForReviewer` fired
    * one `getRoleNames` per item — for a large cycle that fanned out to N
    * concurrent queries and could exhaust the connection pool. */
-  async getRoleNamesByIds(userIds: string[]): Promise<Map<string, string[]>> {
-    const byUser = new Map<string, string[]>();
+  async getRoleNamesByIds(
+    userIds: string[],
+  ): Promise<Map<string, { name: string; nameAr: string; nameEn: string }[]>> {
+    const byUser = new Map<
+      string,
+      { name: string; nameAr: string; nameEn: string }[]
+    >();
     if (userIds.length === 0) return byUser;
     const assignments = await this.prisma.client.userRoleAssignment.findMany({
       where: { userId: { in: userIds }, revokedAt: null },
-      select: { userId: true, role: { select: { name: true } } },
+      select: {
+        userId: true,
+        role: { select: { name: true, nameAr: true, nameEn: true } },
+      },
     });
     for (const assignment of assignments) {
       const list = byUser.get(assignment.userId);
-      if (list) list.push(assignment.role.name);
-      else byUser.set(assignment.userId, [assignment.role.name]);
+      if (list) list.push(assignment.role);
+      else byUser.set(assignment.userId, [assignment.role]);
     }
     return byUser;
   }
@@ -335,13 +344,18 @@ export class UserRepository {
 
   /** Minimal display info for a set of users — e.g. rendering a
    * recertification queue without exposing full User records. */
-  findSummariesByIds(
-    ids: string[],
-  ): Promise<{ id: string; fullName: string; email: string }[]> {
+  findSummariesByIds(ids: string[]): Promise<
+    {
+      id: string;
+      fullName: string;
+      email: string;
+      lastLoginAt: Date | null;
+    }[]
+  > {
     if (ids.length === 0) return Promise.resolve([]);
     return this.prisma.client.user.findMany({
       where: { id: { in: ids } },
-      select: { id: true, fullName: true, email: true },
+      select: { id: true, fullName: true, email: true, lastLoginAt: true },
     });
   }
 
@@ -619,10 +633,22 @@ export class UserRepository {
 
   /** Backlog A.1/#66 — de-provisioning has a real access-control effect, not
    * just a flag: `AuthService.login` refuses an inactive account outright. */
-  async setActive(userId: string, isActive: boolean): Promise<number> {
+  /** His account closes, and the permissions given to him for a time end with it. */
+  close(userId: string, actorUserId: string): Promise<number> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const { count } = await tx.user.updateMany({
+        where: { id: userId, isActive: true },
+        data: { isActive: false },
+      });
+      if (count > 0) await endTemporaryOf(tx, userId, actorUserId);
+      return count;
+    });
+  }
+
+  async reopen(userId: string): Promise<number> {
     const { count } = await this.prisma.client.user.updateMany({
-      where: { id: userId, isActive: !isActive },
-      data: { isActive },
+      where: { id: userId, isActive: false },
+      data: { isActive: true },
     });
     return count;
   }

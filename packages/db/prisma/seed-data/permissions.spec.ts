@@ -152,6 +152,8 @@ describe("permission grid — every code is independent and traceable", () => {
         "office whose createdAt precedes it, which is noise, and the mark only works while it " +
         "is rare.",
     ).toEqual([
+      "access.request", // CLOSING STAGE 1
+      "access.temporary.grant", // CLOSING STAGE 1
       /*
        * 🔴 AND `calendar.working-week.declare` ON 2026-12-14 — OWNER DECISION 200 RULING 1.
        *
@@ -270,6 +272,7 @@ describe("permission grid — every code is independent and traceable", () => {
       "employee.fitness.manage", // MODULE 16
       "employee.fitness.read", // MODULE 16
       "employee.hand-over", // MODULE 16
+      "field-grade.read", // CLOSING STAGE 1
       /*
        * 🔴 SEVEN ON 2026-12-24 — MODULE 19 PART 1, THE INSURER'S PORTAL, AND THEY ARE A COMPANY'S.
        *
@@ -341,13 +344,20 @@ describe("permission grid — every code is independent and traceable", () => {
       "mandate.withdraw",
       "money-settings.manage", // MODULE 8
       "needs-questionnaire.manage", // CLOSING 1
+      "office-application.fill", // CLOSING STAGE 1
+      "office-application.read", // CLOSING STAGE 1
       "office-data.export", // MODULE 11
+      "office-form.manage", // CLOSING STAGE 1
+      "office-standard.manage", // CLOSING STAGE 1
+      "office-standard.read", // CLOSING STAGE 1
       "office-vacancy.manage", // MODULE 16
       "office-vacancy.read", // MODULE 16
       "opening-balance.record", // MODULE 7
       "partner-share.pay", // MODULE 13 part 2
       "partner-share.read", // MODULE 13 part 2
       "privacy-notice.notify",
+      "privacy-report.issue", // CLOSING STAGE 1
+      "privacy-round.record", // CLOSING STAGE 1
       "provider.legal-value.declare",
       "provider.organization.deactivate",
       "regulator-correspondence.read", // MODULE 12

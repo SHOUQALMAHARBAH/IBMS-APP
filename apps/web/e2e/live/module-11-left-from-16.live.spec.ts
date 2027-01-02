@@ -172,7 +172,9 @@ test.describe('live — module 11: what was left from module 16', () => {
     const openBox = async (): Promise<Locator> => {
       await throughTheRail(page, '/dsr');
       await page.getByTestId('dsr-new').click();
-      return page.getByTestId('dsr-form').getByRole('combobox').first();
+      return page
+        .getByTestId('dsr-form')
+        .locator('[data-entity-search-term="dataSubject"]');
     };
 
     await signInLive(page, 'sales');
