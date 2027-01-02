@@ -1,5 +1,6 @@
+import { soldInTheSystem } from '../common/brought-in-policy';
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@ibms/db';
+import { customerSegmentOf, type Prisma } from '@ibms/db';
 import {
   CLAIMS_COUNTED_BY_FIGURES_WHERE,
   CLAIM_FIGURE_SELECT,
@@ -70,6 +71,8 @@ export class ProfitabilityPolicyRepository {
     const policies = await this.prisma.client.policy.findMany({
       where: {
         status: { in: [...ANALYTICS_WRITTEN_POLICY_STATUSES] },
+        // Neither its premium nor its claims: the two stand in one ratio.
+        ...soldInTheSystem,
         ...(scope.insuranceLine ? { insuranceLine: scope.insuranceLine } : {}),
         ...(scope.insurerId ? { insurerId: scope.insurerId } : {}),
         ...(scope.ownerUserIds
@@ -81,7 +84,7 @@ export class ProfitabilityPolicyRepository {
         insuranceLine: true,
         issuedPremium: true,
         requestedPremium: true,
-        customer: { select: { customerType: true } },
+        customer: { select: { customerType: true, entityKind: true } },
         // ⚠️ Spread INSIDE the `select` — Prisma refuses `select` and `include` on one argument
         // (message 52 §10). Two relations, the same two the shared constant names.
         ...INSURANCE_LINE_NAME_INCLUDE,
@@ -103,7 +106,7 @@ export class ProfitabilityPolicyRepository {
         policyId: p.id,
         insuranceLine: insuranceLineGroupName(p),
         insuranceLineAr: insuranceLineNameAr(p),
-        customerType: p.customer.customerType,
+        customerType: customerSegmentOf(p.customer),
         premium: p.issuedPremium ?? p.requestedPremium,
         claimNetSettlements: p.claims.map((c) => figureAmountOf(c)),
         commissionAmount: entry?.amount ?? null,

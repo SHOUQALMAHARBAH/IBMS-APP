@@ -20,7 +20,7 @@ export class ProspectController {
     @Body() dto: CreateProspectDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.prospects.convert(dto, user.id);
+    return this.prospects.convert(dto, user);
   }
 
   @RequirePermissions('prospect.read')

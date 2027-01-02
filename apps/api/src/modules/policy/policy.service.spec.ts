@@ -338,6 +338,7 @@ function makeDeps(opts: Opts = {}) {
     findById: findCustomerById,
     // Read only for an imported customer (module 3 item 8).
     findUbosByCustomerId: vi.fn().mockResolvedValue([]),
+    paperKindsOf: vi.fn().mockResolvedValue([]),
   } as unknown as CustomerRepository;
 
   // A VALID term unless the test says otherwise. `null` is the explicit "this office holds no

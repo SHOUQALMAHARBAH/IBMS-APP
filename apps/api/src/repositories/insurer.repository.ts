@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { stoppedRating } from './reference-row.repository';
 import {
   INSURER_IDENTITY_SELECT,
   resolveInsurerCompanyFacts,
@@ -232,6 +233,13 @@ export interface InsurerStatusImpact {
 @Injectable()
 export class InsurerRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  stoppedRating(
+    agencyId: string | null | undefined,
+    symbol: string | null | undefined,
+  ) {
+    return stoppedRating(this.prisma.client, agencyId, symbol);
+  }
 
   /**
    * The office's insurers, newest registration first.

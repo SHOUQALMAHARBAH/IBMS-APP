@@ -887,23 +887,31 @@ model Organization {
   customerFees              CustomerFee[]
 
   // MODULE 14
-  voucherCancellations   VoucherCancellation[]
-  carriedPremiumPayments CarriedPremiumPayment[]
+  voucherCancellations    VoucherCancellation[]
+  claimMoneyAboveDecision ClaimMoneyAboveDecision[]
+  workHandOvers           WorkHandOver[]
+  workHandOverRecords     WorkHandOverRecord[]
+  approvalChainVersions   ApprovalChainVersion[]
+  approvalChainStages     ApprovalChainStage[]
+  approvalStageActs       ApprovalStageAct[]
+  carriedPremiumPayments  CarriedPremiumPayment[]
   // MODULE 14
-  ledgerAccounts         LedgerAccount[]
-  postingRules           PostingRule[]
-  ledgerYears            LedgerYear[]
-  ledgerPeriodEvents     LedgerPeriodEvent[]
-  journalRequests        JournalRequest[]
-  journalRequestLines    JournalRequestLine[]
-  journalCounters        JournalCounter[]
-  journalLines           JournalLine[]
-  journalEntries         JournalEntry[]
-  requiredCapital        RequiredCapital[]
-  partnerBrokers         PartnerBroker[]
-  commissionSplits       CommissionSplit[]
-  partnerShareMovements  PartnerShareMovement[]
-  partnerPayments        PartnerPayment[]
+  ledgerAccounts          LedgerAccount[]
+  postingRules            PostingRule[]
+  ledgerYears             LedgerYear[]
+  ledgerPeriodEvents      LedgerPeriodEvent[]
+  journalRequests         JournalRequest[]
+  journalRequestLines     JournalRequestLine[]
+  journalCounters         JournalCounter[]
+  journalLines            JournalLine[]
+  journalEntries          JournalEntry[]
+  requiredCapital         RequiredCapital[]
+  partnerBrokers          PartnerBroker[]
+  commissionSplits        CommissionSplit[]
+  partnerShareMovements   PartnerShareMovement[]
+  partnerPayments         PartnerPayment[]
+  broughtInPolicies       BroughtInPolicy[]
+  broughtInPolicyRequests BroughtInPolicyRequest[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -1563,8 +1571,9 @@ model Role {
   deletedAt             DateTime?
   createdAt             DateTime               @default(now())
 
-  users       UserRoleAssignment[]
-  permissions RolePermission[]
+  users          UserRoleAssignment[]
+  permissions    RolePermission[]
+  approvalStages ApprovalChainStage[]
 
   @@unique([organizationId, name])
   /// Not a business rule — `id` is already unique on its own. This exists so
@@ -2322,6 +2331,15 @@ enum CustomerType {
   CORPORATE
 }
 
+/// Request 185 — which kind of entity a CORPORATE customer is. What each is asked for is one file:
+/// `packages/db/src/customer-entity-kind.ts`.
+enum CustomerEntityKind {
+  COMPANY
+  GOVERNMENT
+  NON_PROFIT
+  OTHER
+}
+
 enum CustomerStatus {
   PENDING_KYC
   ACTIVE
@@ -2345,6 +2363,8 @@ model Customer {
   prospectId                      String?                  @unique
   prospect                        Prospect?                @relation(fields: [prospectId], references: [id])
   customerType                    CustomerType
+  /// Null for a person; the database writes COMPANY for an entity saved without one.
+  entityKind                      CustomerEntityKind?
   legalName                       String // corporate: legal name; individual: computed full name (see composeFullName) — historical individual rows keep only this field, parts null
   givenName                       String? // individual only — Jordanian national-ID convention (Part F item #4)
   fatherName                      String? // individual only
@@ -2396,6 +2416,12 @@ model Customer {
   seniorManagementNames           String[]                 @default([]) // corporate only
   /// MODULE 12 leftovers (decision 234/2) — a company with NO recorded beneficial owner says why,
   /// with who wrote it and when; its «اعرف عميلك» file is not approved without an owner or this.
+  // Request 185 — what an entity that is not a company is asked for instead.
+  foundingInstrument              String? // the law or decision that created it, or the paper that proves it
+  registrationAuthority           String? // non-profit: who registered it
+  fundingSources                  String? // non-profit: where its money comes from
+  authorizedSignatory             String? // who signs for it, and in what capacity
+  entityDescription               String? // other: what it is, in words
   noBeneficialOwnerReason         String?
   noBeneficialOwnerReasonByUserId String?
   noBeneficialOwnerReasonAt       DateTime?
@@ -2499,9 +2525,10 @@ model Customer {
   cheques                Cheque[]
 
   // MODULE 9
-  customerFees   CustomerFee[]
+  customerFees      CustomerFee[]
   // MODULE 14
-  journalEntries JournalEntry[]
+  journalEntries    JournalEntry[]
+  broughtInPolicies BroughtInPolicy[]
 
   @@unique([organizationId, customerNumber])
   @@index([legalName])
@@ -3539,6 +3566,9 @@ model RFQInsurer {
    */
   formTemplateId        String?
   formTemplate          OfficeInsurerFormTemplate? @relation(fields: [formTemplateId], references: [id], onDelete: Restrict)
+  /// The company's general form for the line, where the office has none of its own: pinned the same way.
+  generalFormTemplateId String?
+  generalFormTemplate   InsurerFormTemplate?       @relation(fields: [generalFormTemplateId], references: [id], onDelete: Restrict)
   /// `{ [fieldKey]: string }` — the answers as typed. Free until the request is sent.
   formAnswers           Json?
   formFilledByUserId    String?
@@ -3550,6 +3580,7 @@ model RFQInsurer {
 
   @@unique([rfqId, insurerId])
   @@index([insurerId])
+  @@index([generalFormTemplateId])
   // The nightly follow-up sweep (backlog Part C #11) filters on status.
   @@index([status])
   @@index([organizationId])
@@ -4018,7 +4049,8 @@ model Policy {
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
   organizationId            String               @default(dbgenerated())
   organization              Organization         @relation(fields: [organizationId], references: [id])
-  opportunityId             String               @unique
+  /// Empty only on a policy brought in from before the system (decision 213/2).
+  opportunityId             String?              @unique
   /// 🔴 OWNER DECISION 128 — THE TERM THAT WAS UNDER STUDY WHEN THIS WAS ISSUED.
   ///
   /// NULL is the ordinary case and means «issued under a licence that was simply in force».
@@ -4035,7 +4067,7 @@ model Policy {
   /// `onDelete: Restrict` keeps the term it points at.
   issuedUnderStudyLicenseId String?
   issuedUnderStudyLicense   BrokerLicense?       @relation("PolicyIssuedUnderRenewalStudy", fields: [issuedUnderStudyLicenseId], references: [id], onDelete: Restrict)
-  opportunity               Opportunity          @relation(fields: [opportunityId], references: [id])
+  opportunity               Opportunity?         @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
   customerId                String
   customer                  Customer             @relation(fields: [customerId], references: [id])
   insurerId                 String
@@ -4141,6 +4173,7 @@ model Policy {
   journalEntries      JournalEntry[]
   commissionSplits    CommissionSplit[]
   partnerShares       PartnerShareMovement[]
+  broughtIn           BroughtInPolicy?
 
   @@index([organizationId, policyNumber])
   @@index([customerId])
@@ -5019,6 +5052,38 @@ model ClaimMoney {
   @@index([claimId])
 }
 
+/// ط٢٣٥ (owner decision 253) — money of a claim above what the insurer decided. ⛔ Nothing of it is written until a second
+/// person, who sees both figures, says why; then it is written once, under whoever received it.
+model ClaimMoneyAboveDecision {
+  id                String               @id @default(uuid())
+  organizationId    String               @default(dbgenerated())
+  organization      Organization         @relation(fields: [organizationId], references: [id])
+  claimId           String
+  claim             Claim                @relation(fields: [claimId], references: [id], onDelete: Restrict)
+  throughOffice     Boolean
+  amount            Decimal              @db.Decimal(18, 3)
+  /// The day it reached the office, or the customer where it went straight to him.
+  movedOn           DateTime             @db.Date
+  means             String?
+  meansParty        String?
+  reference         String?
+  /// The two figures as they stood when it stopped.
+  decidedAmount     Decimal              @db.Decimal(18, 3)
+  cameBefore        Decimal              @db.Decimal(18, 3)
+  requestedByUserId String
+  requestedAt       DateTime             @default(now())
+  decision          DebtClosureDecision?
+  decisionReason    String?
+  decidedByUserId   String?
+  decidedAt         DateTime?
+  combinedDutyActId String?
+  combinedDutyAct   CombinedDutyAct?     @relation("ClaimMoneyAboveDecisionCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, requestedAt(sort: Desc)])
+  @@index([claimId])
+  @@index([combinedDutyActId])
+}
+
 enum DebtClosureDecision {
   APPROVED
   REFUSED
@@ -5205,8 +5270,9 @@ model Claim {
   complaints         Complaint[]
 
   // MODULE 8 item 12
-  moneyMovements MoneyMovement[]
-  claimMoney     ClaimMoney[]
+  moneyMovements     MoneyMovement[]
+  moneyAboveDecision ClaimMoneyAboveDecision[]
+  claimMoney         ClaimMoney[]
 
   @@unique([organizationId, claimNumber])
   @@index([policyId])
@@ -6139,6 +6205,8 @@ model CommissionLedgerEntry {
   // differ from overrideApprovedByUserId, the separately logged approver
   // (app- and DB-enforced).
   overrideRequestedByUserId String?
+  /// Written by the database the moment the asker is.
+  overrideRequestedAt       DateTime?
   overrideApprovedByUserId  String?
   // Process 36 — reconciliation outcome (outstanding -> paid).
   paidAmount                Decimal?             @db.Decimal(18, 3)
@@ -8163,6 +8231,8 @@ model DataSubjectRequest {
   // DPO-only permissions (dsr.handle / dsr.close) — segregation here is
   // between two distinct DPO officers, not between roles.
   processedByUserId              String?
+  /// Written by the database the moment the asker is.
+  processedAt                    DateTime?
   closedByUserId                 String?
   rejectionReason                String?
   // DELETION-only staff attestation persisted at fulfil() time (a
@@ -8359,6 +8429,8 @@ model RetentionScheduleItem {
   /// actor for a compliance decision is the lie these columns exist to prevent.
   /// Who set this retention period — the MAKER.
   setByUserId                     String?
+  /// Written by the database the moment the asker is.
+  setAt                           DateTime?
   setBy                           User?            @relation("RetentionScheduleItemSetBy", fields: [setByUserId], references: [id], onDelete: Restrict)
   /// Who confirmed it as Legal Counsel — the CHECKER, and the actor the date never had.
   confirmedByLegalCounselByUserId String?
@@ -8591,6 +8663,8 @@ model DataProcessingAgreement {
   // vendor and prepared the agreement — MUST differ from dpoApprovedByUserId
   // (app- and DB-enforced).
   assessedByUserId    String?
+  /// Written by the database the moment the asker is.
+  assessedAt          DateTime?
   // OWNER DECISION 167/14 (30 Nov 2026): required before a DATA SHARE for EVERY tier, not
   // only High. This said "required for High tier" and that was true until her ruling;
   // `computeDataShareReadiness` is the one place the rule lives.
@@ -9073,8 +9147,13 @@ model InsurerFormTemplate {
   /// The originally uploaded PDF/Word this mapping was derived from.
   sourceDocumentRef String?
   createdAt         DateTime      @default(now())
+  /// The day a person stopped this version: no new request takes it, and one that began with it
+  /// keeps it. Nothing else of a version ever changes (trigger).
+  retiredAt         DateTime?
+  retiredByUserId   String?
 
-  fields InsurerFormField[]
+  fields      InsurerFormField[]
+  rfqInsurers RFQInsurer[]
 
   /// One version of a given line's form per insurer. A re-map is a NEW
   /// version, never an edit of the one other offices are already submitting
@@ -9092,7 +9171,8 @@ model InsurerFormField {
   templateId   String
   template     InsurerFormTemplate  @relation(fields: [templateId], references: [id], onDelete: Cascade)
   fieldKey     String
-  labelEn      String
+  /// Either language, and at least one (CHECK `InsurerFormField_has_a_label`).
+  labelEn      String?
   labelAr      String?
   dataType     InsurerFormFieldType
   isRequired   Boolean              @default(false)
@@ -9278,21 +9358,25 @@ enum InsurerStructure {
 /// PREFERENCE against a global row, not ownership of the row. Nothing needs that
 /// yet.
 model InsuranceLine {
-  id           String                @id @default(uuid())
+  id                 String                @id @default(uuid())
   /// Stable machine name, unique platform-wide. This and not the uuid is what a
   /// seed upserts on and what a report groups by: the uuid differs between
   /// databases because each seeds its own rows, so anything that had to mean the
   /// same line across two databases would be wrong keyed on the id.
-  code         String                @unique
-  nameEn       String
-  nameAr       String
-  category     InsuranceLineCategory
+  code               String                @unique
+  nameEn             String
+  nameAr             String
+  category           InsuranceLineCategory
   /// Presentation order within a category — the order the list was given in, which
   /// is neither alphabetical nor by code. The four engineering lines share a name
   /// prefix and sit together here; that grouping is visual, not a hierarchy, because
   /// an insurer may write one of them and not another.
-  displayOrder Int
-  createdAt    DateTime              @default(now())
+  displayOrder       Int
+  isActive           Boolean               @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime              @default(now())
 
   offeredBy                  InsurerOfferedLine[]
   licenceScopeLines          BrokerLicenseScopeLine[]
@@ -9316,6 +9400,7 @@ model InsuranceLine {
   // MODULE 4
   mandateLines                 MandateLine[]
   premiumCollectionBarredLines PremiumCollectionBarredLine[]
+  broughtInPolicies            BroughtInPolicy[]
 
   @@index([category, displayOrder])
 }
@@ -9343,10 +9428,10 @@ model InsuranceLine {
 ///
 /// See `packages/db/prisma/seed-data/reference-tables.ts` for each list and its limits.
 model Country {
-  id            String         @id @default(uuid())
-  code          String         @unique
-  nameEn        String
-  nameAr        String
+  id                 String         @id @default(uuid())
+  code               String         @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS. REQUIRED ON ALL EIGHT since migration
   /// `20261130100000`, each by its own `*_description_required` CHECK — it used to be required on
   /// `LegalForm` and `BusinessModel` alone, and the owner reversed that on 2026-10-15. Both of her
@@ -9354,8 +9439,8 @@ model Country {
   /// plainly that none follows), are recorded and enforced in `seed-data/reference-tables.spec.ts`.
   /// Read that before relaxing any of the eight CHECKs. Nullable in Prisma on purpose: the
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
   ///
   /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
@@ -9365,16 +9450,19 @@ model Country {
   ///
   /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
   /// register by omission is the opposite of what this column is for.
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  organizations Organization[]
+  isActive           Boolean        @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime       @default(now())
+  organizations      Organization[]
 }
 
 model City {
-  id            String         @id @default(uuid())
-  code          String         @unique
-  nameEn        String
-  nameAr        String
+  id                 String         @id @default(uuid())
+  code               String         @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS. REQUIRED ON ALL EIGHT since migration
   /// `20261130100000`, each by its own `*_description_required` CHECK — it used to be required on
   /// `LegalForm` and `BusinessModel` alone, and the owner reversed that on 2026-10-15. Both of her
@@ -9382,8 +9470,8 @@ model City {
   /// plainly that none follows), are recorded and enforced in `seed-data/reference-tables.spec.ts`.
   /// Read that before relaxing any of the eight CHECKs. Nullable in Prisma on purpose: the
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
   ///
   /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
@@ -9393,16 +9481,19 @@ model City {
   ///
   /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
   /// register by omission is the opposite of what this column is for.
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  organizations Organization[]
+  isActive           Boolean        @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime       @default(now())
+  organizations      Organization[]
 }
 
 model Bank {
-  id            String         @id @default(uuid())
-  code          String         @unique
-  nameEn        String
-  nameAr        String
+  id                 String         @id @default(uuid())
+  code               String         @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS. REQUIRED ON ALL EIGHT since migration
   /// `20261130100000`, each by its own `*_description_required` CHECK — it used to be required on
   /// `LegalForm` and `BusinessModel` alone, and the owner reversed that on 2026-10-15. Both of her
@@ -9410,8 +9501,8 @@ model Bank {
   /// plainly that none follows), are recorded and enforced in `seed-data/reference-tables.spec.ts`.
   /// Read that before relaxing any of the eight CHECKs. Nullable in Prisma on purpose: the
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
   ///
   /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
@@ -9421,17 +9512,20 @@ model Bank {
   ///
   /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
   /// register by omission is the opposite of what this column is for.
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  organizations Organization[] @relation("OrganizationBank")
-  guaranteeFor  Organization[] @relation("OrganizationGuaranteeBank")
+  isActive           Boolean        @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime       @default(now())
+  organizations      Organization[] @relation("OrganizationBank")
+  guaranteeFor       Organization[] @relation("OrganizationGuaranteeBank")
 }
 
 model Currency {
-  id            String         @id @default(uuid())
-  code          String         @unique
-  nameEn        String
-  nameAr        String
+  id                 String         @id @default(uuid())
+  code               String         @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS. REQUIRED ON ALL EIGHT since migration
   /// `20261130100000`, each by its own `*_description_required` CHECK — it used to be required on
   /// `LegalForm` and `BusinessModel` alone, and the owner reversed that on 2026-10-15. Both of her
@@ -9439,8 +9533,8 @@ model Currency {
   /// plainly that none follows), are recorded and enforced in `seed-data/reference-tables.spec.ts`.
   /// Read that before relaxing any of the eight CHECKs. Nullable in Prisma on purpose: the
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
   ///
   /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
@@ -9450,16 +9544,19 @@ model Currency {
   ///
   /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
   /// register by omission is the opposite of what this column is for.
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  organizations Organization[]
+  isActive           Boolean        @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime       @default(now())
+  organizations      Organization[]
 }
 
 model LicensingAuthority {
-  id            String         @id @default(uuid())
-  code          String         @unique
-  nameEn        String
-  nameAr        String
+  id                 String         @id @default(uuid())
+  code               String         @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS. REQUIRED ON ALL EIGHT since migration
   /// `20261130100000`, each by its own `*_description_required` CHECK — it used to be required on
   /// `LegalForm` and `BusinessModel` alone, and the owner reversed that on 2026-10-15. Both of her
@@ -9467,8 +9564,8 @@ model LicensingAuthority {
   /// plainly that none follows), are recorded and enforced in `seed-data/reference-tables.spec.ts`.
   /// Read that before relaxing any of the eight CHECKs. Nullable in Prisma on purpose: the
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
   ///
   /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
@@ -9478,9 +9575,12 @@ model LicensingAuthority {
   ///
   /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
   /// register by omission is the opposite of what this column is for.
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  organizations Organization[]
+  isActive           Boolean        @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime       @default(now())
+  organizations      Organization[]
 }
 
 /// MESSAGE 74 ROW 7b — THE SIZE BAND A PROSPECT IS CLASSIFIED UNDER.
@@ -9502,18 +9602,21 @@ model LicensingAuthority {
 /// — «مثال: المنشآت الصغيرة والمتوسطة، الشركات الكبرى» — which has been in front of readers since
 /// the prospect form was built.
 model BusinessSize {
-  id            String   @id @default(uuid())
-  code          String   @unique
-  nameEn        String
-  nameAr        String
+  id                 String    @id @default(uuid())
+  code               String    @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS — the same obligation the other eight carry, by
   /// its own CHECK. Here it is load-bearing twice over: it is where each row says that its
   /// threshold is the Central Bank's and not ours.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// See the other eight — a reference row is retired, never deleted.
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
+  isActive           Boolean   @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime  @default(now())
 }
 
 /// MESSAGE 74 ROW 7g — the cause a loss is registered under, as a CATEGORY.
@@ -9546,55 +9649,64 @@ model BusinessSize {
 /// rating symbol has no Arabic — «AA-» is the agency's published notation — and what a grade
 /// MEANS is the agency's own definition in the agency's own words.
 model FinancialRating {
-  id           String   @id @default(uuid())
+  id                 String    @id @default(uuid())
   /// `<agency>:<symbol>`, e.g. `SP_GLOBAL:AA-`. Unique across agencies, because two agencies
   /// issue grades that are spelled the same and are not the same grade.
-  code         String   @unique
+  code               String    @unique
   /// A `RatingAgency.code`. ⚠️ A CODE rather than a relation, the `causeOfLossCode` call.
-  agencyCode   String
+  agencyCode         String
   /// The agency's own notation, quoted exactly.
-  symbol       String
+  symbol             String
   /// ⚠️ 0 is the STRONGEST grade the agency issues — a fact about the scale, not a display
   /// preference, so a picker and a report read the same way round.
-  displayOrder Int
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
+  displayOrder       Int
+  isActive           Boolean   @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime  @default(now())
 
   @@unique([agencyCode, symbol])
   @@index([agencyCode])
 }
 
 model DeclineReason {
-  id            String   @id @default(uuid())
-  code          String   @unique
-  nameEn        String
-  nameAr        String
+  id                 String    @id @default(uuid())
+  code               String    @unique
+  nameEn             String
+  nameAr             String
   /// Required by `DeclineReason_description_required`, like the other ten.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// See the other ten — a reference row is retired, never deleted.
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
+  isActive           Boolean   @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime  @default(now())
 }
 
 model LossCause {
-  id            String   @id @default(uuid())
-  code          String   @unique
-  nameEn        String
-  nameAr        String
+  id                 String    @id @default(uuid())
+  code               String    @unique
+  nameEn             String
+  nameAr             String
   /// Required by `LossCause_description_required`, like the other nine.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// See the other nine — a reference row is retired, never deleted.
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
+  isActive           Boolean   @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime  @default(now())
 }
 
 model RatingAgency {
-  id            String   @id @default(uuid())
-  code          String   @unique
-  nameEn        String
-  nameAr        String
+  id                 String    @id @default(uuid())
+  code               String    @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS. REQUIRED ON ALL EIGHT since migration
   /// `20261130100000`, each by its own `*_description_required` CHECK — it used to be required on
   /// `LegalForm` and `BusinessModel` alone, and the owner reversed that on 2026-10-15. Both of her
@@ -9602,8 +9714,8 @@ model RatingAgency {
   /// plainly that none follows), are recorded and enforced in `seed-data/reference-tables.spec.ts`.
   /// Read that before relaxing any of the eight CHECKs. Nullable in Prisma on purpose: the
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
   ///
   /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
@@ -9613,17 +9725,20 @@ model RatingAgency {
   ///
   /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
   /// register by omission is the opposite of what this column is for.
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
+  isActive           Boolean   @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime  @default(now())
 
   insurers Insurer[]
 }
 
 model LegalForm {
-  id            String         @id @default(uuid())
-  code          String         @unique
-  nameEn        String
-  nameAr        String
+  id                 String         @id @default(uuid())
+  code               String         @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS. REQUIRED ON ALL EIGHT since migration
   /// `20261130100000`, each by its own `*_description_required` CHECK — it used to be required on
   /// `LegalForm` and `BusinessModel` alone, and the owner reversed that on 2026-10-15. Both of her
@@ -9631,8 +9746,8 @@ model LegalForm {
   /// plainly that none follows), are recorded and enforced in `seed-data/reference-tables.spec.ts`.
   /// Read that before relaxing any of the eight CHECKs. Nullable in Prisma on purpose: the
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
   ///
   /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
@@ -9642,10 +9757,13 @@ model LegalForm {
   ///
   /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
   /// register by omission is the opposite of what this column is for.
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  organizations Organization[]
-  customers     Customer[]
+  isActive           Boolean        @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime       @default(now())
+  organizations      Organization[]
+  customers          Customer[]
 }
 
 /// Conventional or takaful. NOTHING MAY BRANCH ON THIS VALUE — where terminology differs the
@@ -9653,10 +9771,10 @@ model LegalForm {
 /// plus its templates rather than a release. `if (model === 'TAKAFUL')` is the signal the design
 /// was lost.
 model BusinessModel {
-  id            String         @id @default(uuid())
-  code          String         @unique
-  nameEn        String
-  nameAr        String
+  id                 String         @id @default(uuid())
+  code               String         @unique
+  nameEn             String
+  nameAr             String
   /// Arabic explanation of what this value MEANS. REQUIRED ON ALL EIGHT since migration
   /// `20261130100000`, each by its own `*_description_required` CHECK — it used to be required on
   /// `LegalForm` and `BusinessModel` alone, and the owner reversed that on 2026-10-15. Both of her
@@ -9664,8 +9782,8 @@ model BusinessModel {
   /// plainly that none follows), are recorded and enforced in `seed-data/reference-tables.spec.ts`.
   /// Read that before relaxing any of the eight CHECKs. Nullable in Prisma on purpose: the
   /// obligation is a database CHECK, not a column modifier, so a row can exist mid-correction.
-  descriptionAr String?
-  displayOrder  Int
+  descriptionAr      String?
+  displayOrder       Int
   /// MESSAGE 74 ROW 7 SUB-POINT 2 — «provider-maintained, retire-able» (deferred-register row 13).
   ///
   /// 🔴 A REFERENCE ROW IS NEVER DELETED. A bank that merges, a currency that is withdrawn, a legal
@@ -9675,9 +9793,12 @@ model BusinessModel {
   ///
   /// ⚠️ DEFAULT TRUE, so every existing row stays offered — a migration that retired the whole
   /// register by omission is the opposite of what this column is for.
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  organizations Organization[]
+  isActive           Boolean        @default(true)
+  stoppedAt          DateTime?
+  stoppedByUserId    String?
+  stoppedByNameShown String?
+  createdAt          DateTime       @default(now())
+  organizations      Organization[]
 }
 
 /// MODULE 0-ب — the field dictionary's `license_type_id`, and A DIFFERENT AXIS from the licence
@@ -9815,6 +9936,8 @@ model OfficeInsuranceLine {
   premiumCollectionBarredLines PremiumCollectionBarredLine[]
 
   /// Once per office, per script.
+  broughtInPolicies BroughtInPolicy[]
+
   @@unique([organizationId, canonicalEn])
   @@unique([organizationId, canonicalAr])
   /// The target of `InsurerOfferedLine`'s composite foreign key — see that model.
@@ -10231,6 +10354,9 @@ model Insurer {
   commissionSettlements CommissionSettlement[]
   // MODULE 14
   journalEntries        JournalEntry[]
+  /// Requests sent to it from the office's own mailbox (ط٥٩).
+  messages              CustomerMessage[]
+  broughtInPolicies     BroughtInPolicy[]
 
   @@unique([organizationId, insurerMasterId])
   /// The target of `InsurerOfferedLine`'s composite foreign key — the same
@@ -10518,6 +10644,11 @@ enum CustomerPaperKind {
   IDENTITY_CARD
   PASSPORT
   COMMERCIAL_REGISTER
+  /// Request 185 — the papers of a government body, a non-profit and any other entity.
+  FOUNDING_INSTRUMENT
+  REGISTRATION_CERTIFICATE
+  SIGNATORY_AUTHORISATION
+  PROOF_OF_EXISTENCE
   OTHER
 }
 
@@ -10883,6 +11014,9 @@ enum SlaPolicyStatus {
   DRAFT
   ACTIVE
   INACTIVE
+  /// A closed link of the chain (owner decision 137 rule 5): what the duration was until somebody
+  /// changed it. Written by the database itself, never edited and never deleted.
+  SUPERSEDED
 }
 
 /// One configurable SLA rule. Replaces the hard-coded `SLA_REGISTRY` const as
@@ -10987,8 +11121,11 @@ model SlaPolicy {
   escalations SlaPolicyEscalation[]
   timers      SlaTimer[]
 
-  /// Read path: "the ACTIVE policy for this process (and state) right now".
-  @@unique([organizationId, policyCode])
+  /// OWNER DECISION 137 rule 5 — a change is a new link, not a write over the old one. The row
+  /// keeps its id and carries what is in force; the trigger `SlaPolicy_keeps_its_chain` writes what
+  /// it was as a SUPERSEDED row with its last moment, and the open timers go on naming that one.
+  /// One standing row a code is the partial unique index `SlaPolicy_one_standing_per_code`.
+  @@index([organizationId, policyCode])
   @@index([processType, workflowState, status])
   @@index([status, effectiveFrom])
   @@index([organizationId])
@@ -11700,10 +11837,12 @@ model CombinedDutyAct {
   debtClosures    UncollectedDebtClosure[] @relation("UncollectedDebtClosureCombinedDuty")
   dpiaSignatures  DpiaSignature[]          @relation("DpiaSignatureCombinedDuty")
 
-  voucherCancellations   VoucherCancellation[]   @relation("VoucherCancellationCombinedDuty")
-  carriedPremiumPayments CarriedPremiumPayment[] @relation("CarriedPremiumPaymentCombinedDuty")
+  voucherCancellations    VoucherCancellation[]     @relation("VoucherCancellationCombinedDuty")
+  claimMoneyAboveDecision ClaimMoneyAboveDecision[] @relation("ClaimMoneyAboveDecisionCombinedDuty")
+  carriedPremiumPayments  CarriedPremiumPayment[]   @relation("CarriedPremiumPaymentCombinedDuty")
   // MODULE 14
-  journalRequests        JournalRequest[]        @relation("JournalRequestCombinedDuty")
+  journalRequests         JournalRequest[]          @relation("JournalRequestCombinedDuty")
+  broughtInPolicyRequests BroughtInPolicyRequest[]  @relation("BroughtInPolicyRequestCombinedDuty")
 
   @@index([organizationId, actedAt(sort: Desc)])
   @@index([entity, entityId])
@@ -12044,31 +12183,33 @@ enum ImportRowResolution {
 /// response is a report nobody can act on an hour later, and the audit row holds the numbers without
 /// the lines. An office importing 2,000 rows needs to come back to the list tomorrow.
 model LegacyImportBatch {
-  id             String              @id @default(uuid())
-  organizationId String              @default(dbgenerated())
-  organization   Organization        @relation(fields: [organizationId], references: [id])
+  id                String                   @id @default(uuid())
+  organizationId    String                   @default(dbgenerated())
+  organization      Organization             @relation(fields: [organizationId], references: [id])
   /// Who ran it. Not nullable: an import with no actor is not a thing this system can produce.
-  actorUserId    String
-  fileName       String
-  startedAt      DateTime            @default(now())
+  actorUserId       String
+  fileName          String
+  startedAt         DateTime                 @default(now())
   /// Counts, denormalised so a list of batches needs no join to be useful.
-  totalDataRows  Int
-  imported       Int
-  refused        Int
-  screened       Int
-  needsReview    Int
+  totalDataRows     Int
+  imported          Int
+  refused           Int
+  screened          Int
+  needsReview       Int
   /// Rows that landed with something missing, and rows that landed on the importer for want of a
   /// known employee — both as counted at the import.
-  incomplete     Int                 @default(0)
-  needsEmployee  Int                 @default(0)
+  incomplete        Int                      @default(0)
+  needsEmployee     Int                      @default(0)
   /// Rows read from the policies sheet. ⛔ They create nothing until module 7 (decision 213/2).
-  policiesRead   Int                 @default(0)
+  policiesRead      Int                      @default(0)
   /// The rows are read after the upload is accepted. Empty: still running, or stopped before its end.
-  finishedAt     DateTime?
+  finishedAt        DateTime?
   /// A fault ended it. When the server went away nobody writes this, and `lastProgressAt` tells.
-  stoppedAt      DateTime?
-  lastProgressAt DateTime            @default(now())
-  issues         LegacyImportIssue[]
+  stoppedAt         DateTime?
+  lastProgressAt    DateTime                 @default(now())
+  issues            LegacyImportIssue[]
+  broughtInPolicies BroughtInPolicy[]
+  broughtInRequests BroughtInPolicyRequest[]
 
   @@index([organizationId, startedAt(sort: Desc)])
   @@index([actorUserId])
@@ -12649,6 +12790,8 @@ enum QuotationSource {
 enum RecordSource {
   RECORDED_BY_OFFICE
   INSURER_PORTAL
+  /// A policy the office held before the system, from its import file (decision 213/2).
+  BROUGHT_IN
 }
 
 enum GateDocumentPurpose {
@@ -13326,6 +13469,10 @@ model CustomerMessage {
   organization    Organization         @relation(fields: [organizationId], references: [id])
   customerId      String
   customer        Customer             @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  /// Both set when it went to a company about this customer's request, and neither when it went to him.
+  insurerId       String?
+  insurer         Insurer?             @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  toAddress       String?
   /// The template's own name (`email-templates.ts`).
   kind            String
   /// The record it is about, so that a second press finds the first message.
@@ -13341,6 +13488,7 @@ model CustomerMessage {
 
   @@index([organizationId, claimedAt])
   @@index([customerId])
+  @@index([insurerId])
   @@index([aboutEntityId, kind])
 }
 
@@ -15777,4 +15925,159 @@ model NeedsQuestionnaireVersion {
   assessments       NeedsAssessment[]
 
   @@unique([organizationId, customerKind, number])
+}
+
+/// ط١٧٨ (owner decision 253) — an employee's work in a colleague's hand from one day to another. Nothing moves: the owner
+/// of a record stays its owner. Ended early or by its last day, never rewritten (trigger).
+model WorkHandOver {
+  id              String               @id @default(uuid())
+  organizationId  String               @default(dbgenerated())
+  organization    Organization         @relation(fields: [organizationId], references: [id])
+  fromUserId      String
+  toUserId        String
+  startsOn        DateTime             @db.Date
+  endsOn          DateTime             @db.Date
+  /// All of his work, and what becomes his while he is away; else the records below.
+  everything      Boolean
+  note            String?
+  createdByUserId String
+  createdAt       DateTime             @default(now())
+  endedAt         DateTime?
+  endedByUserId   String?
+  records         WorkHandOverRecord[]
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([toUserId, endsOn])
+  @@index([fromUserId, endsOn])
+}
+
+/// One record chosen for an absence; `kind` is one of HANDED_KINDS (apps/api/src/common/work-cover.ts).
+model WorkHandOverRecord {
+  id             String       @id @default(uuid())
+  organizationId String       @default(dbgenerated())
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  handOverId     String
+  handOver       WorkHandOver @relation(fields: [handOverId], references: [id], onDelete: Restrict)
+  kind           String
+  recordId       String
+
+  @@unique([handOverId, kind, recordId])
+  @@index([organizationId])
+}
+
+/// ط١٢١ (owner decision 253/3) — the chain of approvals of one kind of act, from a moment on. ⛔ Never changed: another one is
+/// written, and a request keeps the one that stood when it was asked. No stages: one second person, as before.
+model ApprovalChainVersion {
+  id               String               @id @default(uuid())
+  organizationId   String               @default(dbgenerated())
+  organization     Organization         @relation(fields: [organizationId], references: [id])
+  /// The maker/checker pair it is of, by the name of its constraint.
+  constraintName   String
+  /// After how many days a stage that waits may be approved by another holder of the same permission, who writes why.
+  standInAfterDays Int
+  createdByUserId  String
+  createdAt        DateTime             @default(now())
+  stages           ApprovalChainStage[]
+  acts             ApprovalStageAct[]
+
+  @@index([organizationId, constraintName, createdAt(sort: Desc)])
+}
+
+model ApprovalChainStage {
+  id             String               @id @default(uuid())
+  organizationId String               @default(dbgenerated())
+  organization   Organization         @relation(fields: [organizationId], references: [id])
+  versionId      String
+  version        ApprovalChainVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  position       Int
+  roleId         String
+  role           Role                 @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@unique([versionId, position])
+  @@index([roleId])
+}
+
+/// One stage of one request approved. The last stage is the act itself, so what stands here for it is only somebody
+/// taking the place of whoever is absent.
+model ApprovalStageAct {
+  id             String               @id @default(uuid())
+  organizationId String               @default(dbgenerated())
+  organization   Organization         @relation(fields: [organizationId], references: [id])
+  constraintName String
+  entityId       String
+  /// The moment it was asked and its figures: a request asked again, or changed, is approved again from its first stage.
+  requestKey     String
+  versionId      String
+  version        ApprovalChainVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  position       Int
+  actorUserId    String
+  /// Filled where the actor does not hold the role of the stage.
+  standInReason  String?
+  actedAt        DateTime             @default(now())
+
+  @@unique([constraintName, entityId, requestKey, position])
+  @@unique([constraintName, entityId, requestKey, actorUserId])
+  @@index([organizationId])
+  @@index([versionId])
+}
+
+/// Decision 213/2 — what the second person was asked: every ready row of one file.
+model BroughtInPolicyRequest {
+  id                String               @id @default(uuid())
+  organizationId    String               @default(dbgenerated())
+  organization      Organization         @relation(fields: [organizationId], references: [id])
+  batchId           String
+  batch             LegacyImportBatch    @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  policies          Int
+  requestedByUserId String
+  requestedAt       DateTime             @default(now())
+  decision          DebtClosureDecision?
+  decisionReason    String?
+  decidedByUserId   String?
+  decidedAt         DateTime?
+  combinedDutyActId String?
+  combinedDutyAct   CombinedDutyAct?     @relation("BroughtInPolicyRequestCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
+  rows              BroughtInPolicy[]
+
+  @@index([organizationId, requestedAt(sort: Desc)])
+  @@index([batchId])
+  @@index([combinedDutyActId])
+}
+
+/// A right row of the sheet of policies in force, before it is a policy and after.
+model BroughtInPolicy {
+  id                    String                  @id @default(uuid())
+  organizationId        String                  @default(dbgenerated())
+  organization          Organization            @relation(fields: [organizationId], references: [id])
+  batchId               String
+  batch                 LegacyImportBatch       @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  lineNumber            Int
+  policyNumber          String
+  customerId            String
+  customer              Customer                @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  insurerId             String
+  insurer               Insurer                 @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  insuranceLineId       String?
+  insuranceLine         InsuranceLine?          @relation(fields: [insuranceLineId], references: [id], onDelete: Restrict)
+  officeInsuranceLineId String?
+  officeInsuranceLine   OfficeInsuranceLine?    @relation(fields: [officeInsuranceLineId], references: [id], onDelete: Restrict)
+  startsOn              DateTime                @db.Date
+  endsOn                DateTime                @db.Date
+  premium               Decimal                 @db.Decimal(18, 3)
+  readByUserId          String
+  readAt                DateTime                @default(now())
+  requestId             String?
+  request               BroughtInPolicyRequest? @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  leftOutAt             DateTime?
+  leftOutByUserId       String?
+  policyId              String?                 @unique
+  policy                Policy?                 @relation(fields: [policyId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@index([batchId])
+  @@index([customerId])
+  @@index([insurerId])
+  @@index([insuranceLineId])
+  @@index([officeInsuranceLineId])
+  @@index([requestId])
 }

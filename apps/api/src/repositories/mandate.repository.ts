@@ -1,3 +1,4 @@
+import { type WorkScope, ownedBy } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import type {
   MandateEventKind,
@@ -12,6 +13,7 @@ import type {
   Prisma,
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { stoppedLines } from './reference-row.repository';
 import type { TenantTransactionClient } from '../prisma/tenant-scope.extension';
 import { storeUploadedFile } from './document.repository';
 import type { LineRef, StoredFileInput } from './broker-relations.repository';
@@ -99,6 +101,11 @@ export type MandateListView = 'WAITING' | 'ENDING' | 'ALL';
 export class MandateRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Which of these lines the provider has stopped. */
+  stoppedLines(ids: readonly (string | null | undefined)[]) {
+    return stoppedLines(this.prisma.client, ids);
+  }
+
   // ─── The text ────────────────────────────────────────────────────────────────────────────
 
   findTextInForce(kind: MandateTextKind): Promise<MandateTextVersion | null> {
@@ -135,7 +142,13 @@ export class MandateRepository {
   findOpportunity(id: string) {
     return this.prisma.client.opportunity.findUnique({
       where: { id },
-      select: { id: true, customerId: true },
+      select: {
+        id: true,
+        customerId: true,
+        insuranceProgram: {
+          select: { lines: { select: { insuranceLineId: true } } },
+        },
+      },
     });
   }
 
@@ -216,6 +229,7 @@ export class MandateRepository {
     const select = { id: true, nameAr: true } as const;
     const orderBy = { nameAr: 'asc' } as const;
     const platform = await this.prisma.client.insuranceLine.findMany({
+      where: { isActive: true },
       select,
       orderBy,
     });
@@ -246,7 +260,7 @@ export class MandateRepository {
   /** One page of a view, and how many stand behind each of the three. */
   async page(input: {
     view: MandateListView;
-    ownerUserId: string | null;
+    ownerUserId: WorkScope | null;
     today: Date;
     /** `null`: nothing is «about to end». */
     endingBy: Date | null;
@@ -259,7 +273,7 @@ export class MandateRepository {
     const owned: Prisma.MandateWhereInput =
       input.ownerUserId === null
         ? {}
-        : { customer: { ownerUserId: input.ownerUserId } };
+        : { customer: ownedBy(input.ownerUserId) };
     const where: Record<MandateListView, Prisma.MandateWhereInput> = {
       WAITING: { ...owned, events: { none: {} } },
       ENDING: {
@@ -761,7 +775,7 @@ export class MandateRepository {
   findWarning(id: string) {
     return this.prisma.client.mandateWarning.findUnique({
       where: { id },
-      include: { customer: { select: { ownerUserId: true } } },
+      include: { customer: { select: { id: true, ownerUserId: true } } },
     });
   }
 

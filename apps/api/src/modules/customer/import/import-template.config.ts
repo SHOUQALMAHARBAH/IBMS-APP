@@ -28,6 +28,7 @@ export const EXAMPLE_PREFIX = 'مثال:';
 export type ImportListName =
   | 'countries'
   | 'legalForms'
+  | 'entityKinds'
   | 'languages'
   | 'channels'
   | 'yesNo'
@@ -66,6 +67,8 @@ export interface ImportColumn {
   /** Shortest and longest value the column takes — the same limits the screens' own forms hold. */
   min?: number;
   max?: number;
+  /** Added after offices had filled the template: a file without the column is read as it was. */
+  addedLater?: boolean;
   /** What it is, for the instructions sheet. */
   help: string;
   example: string;
@@ -340,6 +343,17 @@ export const IMPORT_SHEETS: readonly ImportSheetDefinition[] = [
         example: 'شركة النور للتجارة',
       },
       {
+        field: 'entityKind',
+        ar: 'نوع الجهة',
+        en: 'Kind of entity',
+        kind: 'list',
+        list: 'entityKinds',
+        need: 'NO',
+        addedLater: true,
+        help: 'إن تُركت فارغة سُجّلت شركة.',
+        example: '',
+      },
+      {
         field: 'registrationNumber',
         ar: 'رقم السجل التجاري',
         en: 'Commercial registration number',
@@ -508,7 +522,7 @@ export const IMPORT_SHEETS: readonly ImportSheetDefinition[] = [
     ],
   },
   {
-    // ⛔ Read and counted only. It creates nothing until module 7 (decision 213/2).
+    // Each becomes a policy after a second person saw them all (decision 213/2).
     sheet: 'POLICIES',
     ar: 'الوثائق السارية',
     en: 'Active policies',
@@ -532,7 +546,7 @@ export const IMPORT_SHEETS: readonly ImportSheetDefinition[] = [
         need: 'ROW',
         star: true,
         max: 200,
-        help: 'اسم العميل كما في ورقته، أو رقم سجل الشركة.',
+        help: 'اسم العميل كما في ورقته، أو رقمه الوطني، أو رقم سجل المنشأة.',
         example: 'شركة النور للتجارة',
       },
       {
@@ -617,7 +631,7 @@ export const INSTRUCTIONS: readonly string[] = [
   'الصف الناقص يدخل ويُكتَب ما ينقصه. يُرفَض الصف لخطأ أو تكرار فقط، ويسمّيه التقرير.',
   'إعاقة العميل لا تُكتَب هنا: تُدخَل من ملف العميل وحده.',
   'موافقة العميل لا تُكتَب هنا: تؤخذ من العميل نفسه، ويبدأ المستورَد «لم يُسأل».',
-  'ورقة «الوثائق السارية» تُقرَأ وتُعَدّ فقط، ولا تُنشئ وثائق بعد.',
+  'ورقة «الوثائق السارية»: تُنشأ وثائقها بعد أن يراها شخص ثانٍ ويوافق، ولا تصدر لها فاتورة ولا تُحسب لها عمولة.',
 ];
 
 export interface ImportListItem {
@@ -626,6 +640,8 @@ export interface ImportListItem {
   en?: string;
   /** Other ways the same choice is written. */
   also?: readonly string[];
+  /** A line the office added to the standard ones. */
+  officeOwn?: boolean;
 }
 export type ImportLists = Readonly<
   Record<ImportListName, readonly ImportListItem[]>

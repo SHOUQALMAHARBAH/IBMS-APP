@@ -3,6 +3,9 @@ import { PrismaService } from '../prisma/prisma.service';
 
 export interface NewCustomerMessage {
   customerId: string;
+  /** Both, when it goes to a company about his request (ط٥٩). */
+  insurerId?: string;
+  toAddress?: string;
   /** The template's own name (`email-templates.ts`). */
   kind: string;
   /** The record it is about: two messages of one kind about one record are the same message. */
@@ -23,6 +26,22 @@ export class CustomerMessageRepository {
       where: { kind, aboutEntityId, state: 'SENDING', answeredAt: null },
       select: { id: true, claimedAt: true, sentByNameShown: true },
     });
+  }
+
+  /** The last message of a kind about each of these records, whatever became of it. */
+  async lastAbout(kind: string, aboutEntityIds: readonly string[]) {
+    const rows = await this.prisma.client.customerMessage.findMany({
+      where: { kind, aboutEntityId: { in: [...aboutEntityIds] } },
+      orderBy: { claimedAt: 'asc' },
+      select: {
+        aboutEntityId: true,
+        state: true,
+        claimedAt: true,
+        toAddress: true,
+        sentByNameShown: true,
+      },
+    });
+    return new Map(rows.map((row) => [row.aboutEntityId, row]));
   }
 
   /** «قيد الإرسال». One that was cut off, and that the employee answered for, is closed with it. */

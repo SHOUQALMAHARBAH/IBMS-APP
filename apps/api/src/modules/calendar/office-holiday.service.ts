@@ -1,5 +1,10 @@
-import { Injectable, UnprocessableEntityException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 
+import { Prisma } from '@ibms/db';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { refusal } from '../../common/domain-refusal-codes';
@@ -163,22 +168,38 @@ export class OfficeHolidayService {
       );
     }
 
-    const created = await this.prisma.client.slaHoliday.create({
-      data: {
-        observedOn: startsOn,
-        endsOn: dto.endsOn ? endsOn : null,
-        name: dto.nameEn ?? dto.nameAr,
-        nameAr: dto.nameAr,
-        /*
-         * ⛔ `calendarType: null` — EVERY calendar. The column scopes a holiday to one SLA calendar
-         * type and nothing in the product has ever used it; an office closure closes the office
-         * for every deadline it holds, not for one family of them.
-         */
-        calendarType: null,
-        declaredByUserId: user.id,
-        createdByUserId: user.id,
-      },
-    });
+    const created = await this.prisma.client.slaHoliday
+      .create({
+        data: {
+          observedOn: startsOn,
+          endsOn: dto.endsOn ? endsOn : null,
+          name: dto.nameEn ?? dto.nameAr,
+          nameAr: dto.nameAr,
+          /*
+           * ⛔ `calendarType: null` — EVERY calendar. The column scopes a holiday to one SLA calendar
+           * type and nothing in the product has ever used it; an office closure closes the office
+           * for every deadline it holds, not for one family of them.
+           */
+          calendarType: null,
+          declaredByUserId: user.id,
+          createdByUserId: user.id,
+        },
+      })
+      .catch((err: unknown) => {
+        // One that was ended holds no day; one that stands does.
+        if (
+          !(err instanceof Prisma.PrismaClientKnownRequestError) ||
+          err.code !== 'P2002'
+        ) {
+          throw err;
+        }
+        throw new ConflictException(
+          refusal(
+            'HOLIDAY_ALREADY_DECLARED',
+            'The office already has a holiday that begins on this day.',
+          ),
+        );
+      });
 
     await this.audit.record({
       userId: user.id,

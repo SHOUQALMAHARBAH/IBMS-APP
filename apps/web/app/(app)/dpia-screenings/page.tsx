@@ -1,5 +1,6 @@
 'use client';
 
+import { ExtendedByOfficeHoliday } from '../../../components/sla/ExtendedByOfficeHoliday';
 import { useCallback, useEffect, useState } from 'react';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import Link from 'next/link';
@@ -188,7 +189,14 @@ export default function DpiaScreeningsPage() {
                 ) : (
                   t(ENUM_LABEL.DpiaOutcome[r.outcome])
                 ),
-                r.dpoReviewDueAt ? formatDate(r.dpoReviewDueAt, language) : '—',
+                r.dpoReviewDueAt ? (
+                  <span key="due">
+                    {formatDate(r.dpoReviewDueAt, language)}
+                    <ExtendedByOfficeHoliday extended={r.extendedByOfficeHoliday} />
+                  </span>
+                ) : (
+                  '—'
+                ),
               ],
               /*
                * ⚠️ THE ROW'S OWN STEP GOES IN `action`, NOT IN A CELL. `Pipeline` heads that

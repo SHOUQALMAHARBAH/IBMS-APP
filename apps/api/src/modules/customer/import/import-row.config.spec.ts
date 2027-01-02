@@ -18,6 +18,10 @@ import {
 const LISTS: ImportLists = {
   countries: [{ value: 'JO', ar: 'الأردن', also: ['Jordan', 'أردني'] }],
   legalForms: [],
+  entityKinds: [
+    { value: 'COMPANY', ar: 'شركة' },
+    { value: 'GOVERNMENT', ar: 'جهة حكومية' },
+  ],
   languages: LANGUAGE_WORDS,
   channels: CHANNEL_WORDS,
   yesNo: YES_NO_WORDS,
@@ -91,6 +95,35 @@ describe('a row', () => {
       nationalId: '123456',
     });
     expect(JSON.stringify(reasons)).not.toContain('123456');
+  });
+});
+
+describe('the kind of entity', () => {
+  it('may be left empty, and is read by its word', () => {
+    const plain = check({ legalName: 'شركة' }, 'COMPANIES');
+    expect(plain).toMatchObject({ reasons: [], values: { entityKind: '' } });
+    const body = check(
+      { legalName: 'بلدية', entityKind: 'جهة حكومية' },
+      'COMPANIES',
+    );
+    expect(body.reasons).toEqual([]);
+    expect(body.values.entityKind).toBe('GOVERNMENT');
+  });
+
+  it('refuses what the kind has no place for, each by its own box', () => {
+    const { reasons } = check(
+      {
+        legalName: 'بلدية',
+        entityKind: 'جهة حكومية',
+        registrationNumber: '100',
+        capitalAmount: '5',
+      },
+      'COMPANIES',
+    );
+    expect(reasons).toEqual([
+      { code: 'NOT_FOR_THIS_KIND', field: 'registrationNumber' },
+      { code: 'NOT_FOR_THIS_KIND', field: 'capitalAmount' },
+    ]);
   });
 });
 

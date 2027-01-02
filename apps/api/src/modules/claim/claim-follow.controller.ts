@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Param,
   Post,
   Put,
@@ -19,6 +20,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { attachmentDisposition } from '../../common/content-disposition.util';
 import { ClaimFollowService } from './claim-follow.service';
 import {
+  ClaimCompanyPackageDto,
   ClaimPapersAskedDto,
   ClaimPapersCompleteDto,
   ReassignClaimDto,
@@ -131,6 +133,21 @@ export class ClaimFollowController {
       'X-Content-Type-Options': 'nosniff',
     });
     return new StreamableFile(stored.bytes);
+  }
+
+  /**
+   * ط٢٠٢ — the chosen papers of the claim in one locked zip, for whoever sends the claim to the
+   * company. The password is answered once, in this body alone.
+   */
+  @RequirePermissions('claim.register')
+  @Post(':id/company-package')
+  @Header('Cache-Control', 'no-store')
+  companyPackage(
+    @Param('id') id: string,
+    @Body() dto: ClaimCompanyPackageDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.follow.companyPackage(id, dto.paperIds, user);
   }
 
   @RequirePermissions('claim.decision.record')

@@ -58,6 +58,7 @@ import {
 import { grantsWithNoNavRoute } from '../../lib/admin/grant-reachability';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { Select } from '../ui/Select';
+import { offeredRows } from '../../lib/reference/stopped';
 
 /** Worst first: the row that says nobody can complete an operation is why the list exists. */
 const STATUS_ORDER: Record<DutySegregationReadiness['status'], number> = {
@@ -321,7 +322,7 @@ export function RoleAdminScreen({
     if (!user || !canRead) return;
     void (async () => {
       try {
-        setLines(await listInsuranceLines());
+        setLines(await listInsuranceLines(true));
       } catch {
         setLines([]);
       }
@@ -954,7 +955,12 @@ export function RoleAdminScreen({
                 ) : (
                   <>
                     <p>{t('roleScopeBranchesIntro')}</p>
-                    {lines
+                    {offeredRows(
+                      lines,
+                      (line) =>
+                        scopeLineIds.includes(line.id) ||
+                        (editing?.scopeLineIds.includes(line.id) ?? false),
+                    )
                       .filter((line) => line.category === scopeCategory)
                       .map((line) => (
                         <label key={line.id} style={codeRowStyle}>

@@ -1,3 +1,4 @@
+import { type WorkScope, ownedBy } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -147,7 +148,7 @@ export class PlacementFollowUpRepository {
   /** `ownerUserId` null ⟶ the whole book; otherwise only that owner's customers. */
   listApplications(filter: {
     opportunityId?: string;
-    ownerUserId: string | null;
+    ownerUserId: WorkScope | null;
   }): Promise<ApplicationWithContext[]> {
     return this.prisma.client.insuranceApplication.findMany({
       where: {
@@ -159,7 +160,7 @@ export class PlacementFollowUpRepository {
               quotation: {
                 rfq: {
                   opportunity: {
-                    customer: { ownerUserId: filter.ownerUserId },
+                    customer: ownedBy(filter.ownerUserId),
                   },
                 },
               },
@@ -293,7 +294,7 @@ export class PlacementFollowUpRepository {
 
   listCoverNotes(filter: {
     opportunityId?: string;
-    ownerUserId: string | null;
+    ownerUserId: WorkScope | null;
   }): Promise<CoverNoteWithContext[]> {
     return this.prisma.client.coverNote.findMany({
       where: {
@@ -305,7 +306,7 @@ export class PlacementFollowUpRepository {
             ...(filter.ownerUserId !== null
               ? {
                   opportunity: {
-                    customer: { ownerUserId: filter.ownerUserId },
+                    customer: ownedBy(filter.ownerUserId),
                   },
                 }
               : {}),

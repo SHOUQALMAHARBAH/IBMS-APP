@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { EmployeePerformanceRecord, Prisma } from '@ibms/db';
 import { officeMoments } from '../common/period.util';
+import { soldInTheSystem } from '../common/brought-in-policy';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface EmployeePerformanceRecordInput {
@@ -95,6 +96,7 @@ export class EmployeePerformanceRepository {
     return this.prisma.client.policy
       .aggregate({
         where: {
+          ...soldInTheSystem,
           placedByUserId: userId,
           createdAt: officeMoments(from, to),
           issuedPremium: { not: null },

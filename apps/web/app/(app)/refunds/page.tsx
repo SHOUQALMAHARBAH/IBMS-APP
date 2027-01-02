@@ -13,6 +13,9 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
 import { usePickedSinceArrival } from '../../../lib/navigation/arrival';
 
+const CLAIM_MONEY = ['claim-money.record', 'claim-money.excess.approve'];
+const BELL_STATES = ['held', 'above'] as const;
+
 /** MODULE 8 part 4 — money on its way back to a customer: a refund, and the money of his claim. */
 export default function RefundsPage() {
   return (
@@ -32,7 +35,7 @@ function RefundsScreen() {
     ...(hasPermission(user, 'refund.disburse')
       ? [{ key: 'refunds', label: t('m8RfTab'), count: null }]
       : []),
-    ...(hasPermission(user, 'claim-money.record')
+    ...(CLAIM_MONEY.some((code) => hasPermission(user, code))
       ? [{ key: 'claims', label: t('m8CmTab'), count: null }]
       : []),
   ];
@@ -47,7 +50,7 @@ function RefundsScreen() {
         <ErrorState
           title={permissionRefusalAnyOf(t, 'm8RfAct', [
             'refund.disburse',
-            'claim-money.record',
+            ...CLAIM_MONEY,
           ])}
           data-testid="refunds-refused"
         />
@@ -66,8 +69,11 @@ function RefundsScreen() {
             <RefundBoard />
           ) : (
             <ClaimMoneyBoard
-              opensOnHeld={
-                address.has('claim') || address.get('state') === 'held'
+              opensOn={
+                address.has('claim')
+                  ? 'held'
+                  : (BELL_STATES.find((s) => s === address.get('state')) ??
+                    null)
               }
             />
           )}

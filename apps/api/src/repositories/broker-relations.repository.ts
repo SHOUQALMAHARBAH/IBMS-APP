@@ -1,3 +1,4 @@
+import { type WorkScope, ownedBy } from '../common/work-cover';
 import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
 import { Injectable } from '@nestjs/common';
 import type {
@@ -7,6 +8,7 @@ import type {
 } from '@ibms/db';
 import type { MoneyTx } from './money-paper';
 import { PrismaService } from '../prisma/prisma.service';
+import { stoppedLines } from './reference-row.repository';
 import { storeUploadedFile } from './document.repository';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
 
@@ -148,7 +150,7 @@ export type WindDownScanRow = Prisma.PolicyGetPayload<{
 export interface BrokerListFilter {
   /** `null` = this reader reaches every customer of the office. Otherwise only the customers
    * owned by this user id — the same answer `isCustomerVisibleTo` gives, one row at a time. */
-  ownerUserId: string | null;
+  ownerUserId: WorkScope | null;
   customerId?: string;
   /** Matched against the customer's name. `Customer` holds one name column, `legalName`. */
   search?: string;
@@ -166,8 +168,7 @@ export function buildBrokerListWhere(filter: BrokerListFilter): {
   const where: { customerId?: string; customer?: Prisma.CustomerWhereInput } =
     {};
   if (filter.customerId) where.customerId = filter.customerId;
-  const customer: Prisma.CustomerWhereInput = {};
-  if (filter.ownerUserId !== null) customer.ownerUserId = filter.ownerUserId;
+  const customer: Prisma.CustomerWhereInput = ownedBy(filter.ownerUserId);
   if (filter.search) {
     customer.legalName = { contains: filter.search, mode: 'insensitive' };
   }
@@ -239,6 +240,11 @@ interface PartnerNamed {
 export class BrokerRelationsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Which of these lines the provider has stopped. */
+  stoppedLines(ids: readonly (string | null | undefined)[]) {
+    return stoppedLines(this.prisma.client, ids);
+  }
+
   // ─── What a record must name ─────────────────────────────────────────────────────────────
 
   findCustomer(id: string) {
@@ -264,6 +270,7 @@ export class BrokerRelationsRepository {
     const names = { id: true, nameAr: true, nameEn: true } as const;
     const [platform, office, insurers] = await Promise.all([
       this.prisma.client.insuranceLine.findMany({
+        where: { isActive: true },
         select: names,
         orderBy: { nameAr: 'asc' },
       }),

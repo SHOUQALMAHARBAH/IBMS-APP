@@ -2,6 +2,7 @@
 // customer module (customer.controller.ts). Mirrors lib/prospect/
 // prospect-api.ts's conventions (thin typed wrappers over apiFetchBlob, apiGet/apiPost).
 
+import type { CustomerEntityKindCode } from '@ibms/db/customer-entity-kind';
 import type { Paginated } from '../api/paginated';
 import {
   apiDelete,
@@ -13,6 +14,8 @@ import {
 } from '../auth/api-client';
 
 export type CustomerType = 'INDIVIDUAL' | 'CORPORATE';
+/** Which kind of entity a CORPORATE customer is (request 185). */
+export type CustomerEntityKind = CustomerEntityKindCode;
 export type CustomerStatus = 'PENDING_KYC' | 'ACTIVE' | 'SUSPENDED' | 'CLOSED';
 export type LanguagePreference = 'AR' | 'EN';
 
@@ -26,6 +29,13 @@ export interface Customer {
   customerNumber?: number;
   prospectId: string | null;
   customerType: CustomerType;
+  /** Optional because a recorded response may predate it; without one an entity is a company. */
+  entityKind?: CustomerEntityKind | null;
+  foundingInstrument?: string | null;
+  registrationAuthority?: string | null;
+  fundingSources?: string | null;
+  authorizedSignatory?: string | null;
+  entityDescription?: string | null;
   legalName: string;
   // Individual only — Jordanian national-ID-convention name parts (Part F
   // item #4). Null for a CORPORATE customer, and for a historical
@@ -114,6 +124,12 @@ export interface MissingFileField {
 
 export interface CreateCustomerInput {
   customerType: CustomerType;
+  entityKind?: CustomerEntityKind;
+  foundingInstrument?: string;
+  registrationAuthority?: string;
+  fundingSources?: string;
+  authorizedSignatory?: string;
+  entityDescription?: string;
   /** Corporate only — an individual's legalName is computed server-side
    * from givenName/fatherName/grandfatherName/familyName. */
   legalName?: string;
@@ -176,6 +192,7 @@ export interface ListCustomersFilter {
   search?: string;
   // Owner decision 232: five more, each answered by the server and kept while paging.
   customerType?: CustomerType;
+  entityKind?: CustomerEntityKind;
   /** A `KycStatus`, or `NONE` for a customer with no KYC file. */
   kycStatus?: string;
   incomplete?: boolean;
@@ -232,6 +249,10 @@ export const CUSTOMER_PAPER_KINDS = [
   'IDENTITY_CARD',
   'PASSPORT',
   'COMMERCIAL_REGISTER',
+  'FOUNDING_INSTRUMENT',
+  'REGISTRATION_CERTIFICATE',
+  'SIGNATORY_AUTHORISATION',
+  'PROOF_OF_EXISTENCE',
   'OTHER',
 ] as const;
 export type CustomerPaperKind = (typeof CUSTOMER_PAPER_KINDS)[number];
@@ -371,6 +392,7 @@ export function listCustomers(
   if (filter.status) params.set('status', filter.status);
   if (filter.search) params.set('search', filter.search);
   if (filter.customerType) params.set('customerType', filter.customerType);
+  if (filter.entityKind) params.set('entityKind', filter.entityKind);
   if (filter.kycStatus) params.set('kycStatus', filter.kycStatus);
   if (filter.incomplete !== undefined) {
     params.set('incomplete', String(filter.incomplete));
@@ -612,6 +634,13 @@ export function hasAnIdentifierToCorrect(
 
 /** Every field is a string because a draft holds what was TYPED, including a half-typed date. */
 export interface OnboardingDraftProfile {
+  /** Which kind of entity was chosen; none is a company. */
+  entityKind?: string;
+  foundingInstrument?: string;
+  registrationAuthority?: string;
+  fundingSources?: string;
+  authorizedSignatory?: string;
+  entityDescription?: string;
   /** The prospective customer this file is opened from. */
   prospectId?: string;
   passportNumber?: string;
@@ -703,6 +732,8 @@ export interface NamedCode {
   code: string;
   nameAr: string;
   nameEn: string;
+  /** Stopped by the provider: it names what a file holds already. */
+  stopped?: true;
 }
 
 /** The countries and the legal forms every customer form chooses from. */
@@ -715,6 +746,12 @@ export function getCustomerFormLists(): Promise<{
 
 /** An empty text clears the field; an absent one leaves it alone. */
 export interface CustomerFileDetailsInput {
+  entityKind?: CustomerEntityKind;
+  foundingInstrument?: string;
+  registrationAuthority?: string;
+  fundingSources?: string;
+  authorizedSignatory?: string;
+  entityDescription?: string;
   placeOfBirth?: string;
   currentAddress?: string;
   permanentAddress?: string;

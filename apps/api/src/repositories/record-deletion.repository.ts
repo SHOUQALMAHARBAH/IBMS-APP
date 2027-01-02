@@ -83,7 +83,12 @@ export class RecordDeletionRepository {
   replacedReports(replacedBefore: Date) {
     return this.prisma.client.replacedMedicalReport.findMany({
       where: { deletedAt: null, replacedAt: { lte: replacedBefore } },
-      select: { id: true, customerId: true, documentId: true },
+      select: {
+        id: true,
+        customerId: true,
+        documentId: true,
+        replacedAt: true,
+      },
       orderBy: { replacedAt: 'asc' },
     });
   }

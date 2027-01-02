@@ -1,3 +1,4 @@
+import { awaitsItsCover } from '../../common/brought-in-policy';
 import {
   ConflictException,
   Injectable,
@@ -28,7 +29,10 @@ import { ScreeningOperationGateService } from '../customer/screening-operation-g
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import { CommissionAccrualService } from '../commission/commission-accrual.service';
-import { canReadAllEndorsementOwners } from '../../common/rbac-visibility.util';
+import {
+  canReadAllEndorsementOwners,
+  isHeldBy,
+} from '../../common/rbac-visibility.util';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import {
   combinedDutyActView,
@@ -207,18 +211,19 @@ export class EndorsementService {
     id: string;
     customerId: string;
     status: PolicyStatus;
-    opportunityId: string;
+    opportunityId: string | null;
     issuedPremium: Prisma.Decimal | null;
     inceptionDate: Date | null;
     expiryDate: Date | null;
     termsInForceFrom: Date | null;
+    awaitsItsCover: boolean;
   }> {
     const policy = await this.policies.findById(policyId);
     if (!policy) throw new NotFoundException('Policy not found');
     const customer = await this.customers.findById(policy.customerId);
     if (
       !customer ||
-      (!this.canReachAnyPolicy(actor) && customer.ownerUserId !== actor.id)
+      (!this.canReachAnyPolicy(actor) && !isHeldBy(customer, actor))
     ) {
       throw new NotFoundException('Policy not found');
     }
@@ -230,6 +235,7 @@ export class EndorsementService {
       issuedPremium: policy.issuedPremium,
       inceptionDate: policy.inceptionDate,
       expiryDate: policy.expiryDate,
+      awaitsItsCover: awaitsItsCover(policy),
       termsInForceFrom:
         scheduleInForce(
           [...policy.schedules].sort(
@@ -288,7 +294,7 @@ export class EndorsementService {
     );
     if (
       !customer ||
-      (!this.canReachAnyPolicy(actor) && customer.ownerUserId !== actor.id)
+      (!this.canReachAnyPolicy(actor) && !isHeldBy(customer, actor))
     ) {
       throw new NotFoundException(label);
     }
@@ -470,6 +476,16 @@ export class EndorsementService {
         refusal(
           'ENDORSEMENT_NEEDS_AN_ACTIVE_POLICY',
           `Policy ${policyId} is ${policy.status}; a mid-term endorsement is raised on an ACTIVE policy.`,
+        ),
+      );
+    }
+
+    // A change is a change of terms, and this policy has none written yet (decision 213/2).
+    if (policy.awaitsItsCover) {
+      throw new ConflictException(
+        refusal(
+          'ENDORSEMENT_NEEDS_THE_COVER_FIRST',
+          `The cover of policy ${policyId} is not written yet; it is written from its paper before any change.`,
         ),
       );
     }
@@ -1130,7 +1146,7 @@ export class EndorsementService {
     );
     if (
       !customer ||
-      (!this.canReachAnyPolicy(actor) && customer.ownerUserId !== actor.id)
+      (!this.canReachAnyPolicy(actor) && !isHeldBy(customer, actor))
     ) {
       throw new NotFoundException('Refund not found');
     }

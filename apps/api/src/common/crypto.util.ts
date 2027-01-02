@@ -2,6 +2,7 @@ import {
   createCipheriv,
   createDecipheriv,
   createHash,
+  hkdfSync,
   randomBytes,
 } from 'node:crypto';
 
@@ -55,6 +56,18 @@ export function decryptField(encoded: string): string {
     decipher.final(),
   ]);
   return plaintext.toString('utf8');
+}
+
+/**
+ * The key one person's browser locks his unsaved typing with (owner decision 253, ط١٥).
+ *
+ * Derived from the person and given only to his own open session, so what stays in a browser after a
+ * session ended opens for him and for nobody else who signs in on that computer.
+ */
+export function typedDraftKey(userId: string): string {
+  return Buffer.from(
+    hkdfSync('sha256', encryptionKey(), 'typed-draft', userId, 32),
+  ).toString('base64');
 }
 
 /**

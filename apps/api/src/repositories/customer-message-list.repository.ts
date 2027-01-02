@@ -1,3 +1,4 @@
+import { type WorkScope, ownedBy } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
@@ -79,7 +80,7 @@ export class CustomerMessageListRepository {
     stage: MessageStage;
     customerId?: string;
     search?: string;
-    ownerUserId: string | null;
+    ownerUserId: WorkScope | null;
     now: Date;
     skip: number;
     take: number;
@@ -91,19 +92,21 @@ export class CustomerMessageListRepository {
       // A blocked file leaves this list too. The three registers kept by hand reach him by a longer way.
       blockedOn: null,
       ...(input.customerId ? { id: input.customerId } : {}),
-      ...(input.ownerUserId === null ? {} : { ownerUserId: input.ownerUserId }),
+      ...ownedBy(input.ownerUserId),
       ...(input.search
         ? { legalName: { contains: input.search, mode: 'insensitive' } }
         : {}),
     };
     const lastMinute = new Date(input.now.getTime() - ON_ITS_WAY_MS);
     // Each stage, as each register says it. The three kept by hand hold only what was handed over.
+    // ⛔ One that went to a company about his request is not a message he was sent (ط٥٩).
+    const his = { customer, insurerId: null };
     const messages: Record<MessageStage, Prisma.CustomerMessageWhereInput> = {
-      ALL: { customer },
-      FAILED: { customer, state: 'FAILED' },
-      SENT: { customer, state: 'SENT' },
+      ALL: his,
+      FAILED: { ...his, state: 'FAILED' },
+      SENT: { ...his, state: 'SENT' },
       MAY_HAVE_ARRIVED: {
-        customer,
+        ...his,
         state: 'SENDING',
         answeredAt: null,
         claimedAt: { lt: lastMinute },

@@ -1,3 +1,4 @@
+import { workScope, type WorkScope } from '../../common/work-cover';
 import { Injectable } from '@nestjs/common';
 
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -10,7 +11,6 @@ import {
   HOME_FIGURE_SOURCES,
   HOME_WORK_SOURCES,
   holdsAny,
-  ownerIdOf,
   type HomeFigure,
   type HomeWorkKind,
   type HomeWorkRow,
@@ -127,10 +127,10 @@ export class HomeService {
     // Role IDS — resolving by name would union every same-named role's grants across offices.
     // `docs/office-scoped-rbac.md` constraint 1, and `PermissionRepository.findCodesForRoles`.
     const granted = await this.permissions.getCodesForRoles(user.roleIds);
-    const me = ownerIdOf(user);
+    const me = workScope(user, 'customers');
 
     const [work, figures, bell] = await Promise.all([
-      this.work(granted, me),
+      this.work(granted, user),
       this.figures(granted, me),
       this.notifications.list(user),
     ]);
@@ -171,7 +171,7 @@ export class HomeService {
   /** «شغلي اليوم» — the four mine-scoped sources, each only for a holder of its own code. */
   private async work(
     granted: ReadonlySet<string>,
-    me: string,
+    user: AuthenticatedUser,
   ): Promise<HomeWorkRow[]> {
     const allowed = HOME_WORK_SOURCES.filter((s) =>
       holdsAny(granted, s.permission),
@@ -211,7 +211,7 @@ export class HomeService {
               source.allOwnersCode !== undefined &&
               granted.has(source.allOwnersCode)
             ? null
-            : me;
+            : this.mineFor(source.kind, user);
       const count = await this.countFor(source.kind, owner);
       // ⛔ AN EMPTY SOURCE IS OMITTED, never reported as «0 things to do». The same rule the
       // bell's own `NotificationItem.count` states: a zero is not work.
@@ -335,7 +335,7 @@ export class HomeService {
    */
   private countFor(
     kind: HomeWorkRow['kind'],
-    owner: string | null,
+    owner: WorkScope | null,
   ): Promise<number> {
     switch (kind) {
       /* ── 🔴 WALK FINDINGS P1 AND F1 — the four sources that did not exist. ── */
@@ -433,7 +433,7 @@ export class HomeService {
    */
   private async figures(
     granted: ReadonlySet<string>,
-    me: string,
+    me: WorkScope,
   ): Promise<HomeFigure[]> {
     const allowed = HOME_FIGURE_SOURCES.filter((s) =>
       holdsAny(granted, s.permission),
@@ -509,7 +509,7 @@ export class HomeService {
             source.allOwnersCode !== undefined &&
             granted.has(source.allOwnersCode)
           ? null
-          : user.id;
+          : this.mineFor(source.kind, user);
     const fromModule12 = await this.module12Records(kind);
     if (fromModule12 !== null) {
       return fromModule12.slice(0, HOME_WORK_RECORD_LIMIT);
@@ -529,6 +529,11 @@ export class HomeService {
    *
    * ⛔ A title is a NAME — a person, a line, an insurer, a year — never a stored code.
    */
+  /** «Mine» is his own work and what he has in hand for a colleague who is away (ط١٧٨). */
+  private mineFor(kind: HomeWorkKind, user: AuthenticatedUser): WorkScope {
+    return workScope(user, kind === 'claim_mine_open' ? 'claims' : 'customers');
+  }
+
   private async module12Records(
     kind: HomeWorkKind,
   ): Promise<HomeWorkRecord[] | null> {
@@ -606,7 +611,7 @@ export class HomeService {
 
   private figureFor(
     kind: HomeFigure['kind'],
-    owner: string | null,
+    owner: WorkScope | null,
   ): Promise<number> {
     switch (kind) {
       case 'open_opportunities':

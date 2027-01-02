@@ -39,6 +39,7 @@ import {
 import { assertDeclaration } from '../staff/staff-vacancy-gate.service';
 import { isCalendarDate } from '../../common/is-calendar-date.validator';
 import { refusal } from '../../common/domain-refusal-codes';
+import { refuseStopped } from '../../common/stopped-reference';
 
 /**
  * MODULE 0 ITEM (g) — recording that the CBJ approved one person to act for this broker.
@@ -275,6 +276,7 @@ export class EmployeeCbjApprovalService {
         'That insurance line does not exist in this office.',
       );
     }
+    refuseStopped(await this.lines.stoppedLines([dto.insuranceLineId]));
 
     /*
      * THE SAME BRANCH TWICE IS A 409, NOT A 500.

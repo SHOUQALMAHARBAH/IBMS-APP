@@ -29,6 +29,7 @@ const baseRow = (over: Partial<ComplaintRow> = {}): ComplaintRow => ({
     escalatedAt: null,
     escalatedTo: 'BRANCH_DEPARTMENT_MANAGER',
     resolvedAt: null,
+    extendedByOfficeHolidays: [],
   },
   responsibleEmployeeUserId: 'u-claims',
   resolution: null,
@@ -81,12 +82,15 @@ describe('complaint.config', () => {
             escalatedAt: null,
             escalatedTo: null,
             resolvedAt: new Date('2026-09-16T00:00:00.000Z'),
+            extendedByOfficeHolidays: ['عطلة أعلنها المكتب'],
           },
         }),
         null,
         now,
       );
       expect(v.sla?.breached).toBe(false);
+      // Owner decision 200/5 — and this one a holiday of the office moved.
+      expect(v.sla?.extendedByOfficeHoliday).toBe(true);
     });
 
     it('sorts actions and escalations chronologically and passes text through', () => {

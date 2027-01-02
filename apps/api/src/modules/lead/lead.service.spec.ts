@@ -243,7 +243,7 @@ describe('LeadService', () => {
       mocks.findById.mockResolvedValue(null);
 
       await expect(
-        service.transition('lead-1', 'CONTACTED', 'sales-1'),
+        service.transition('lead-1', 'CONTACTED', { id: 'sales-1' }),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -256,7 +256,7 @@ describe('LeadService', () => {
       });
 
       await expect(
-        service.transition('lead-1', 'CONTACTED', 'sales-1'),
+        service.transition('lead-1', 'CONTACTED', { id: 'sales-1' }),
       ).rejects.toThrow(NotFoundException);
       expect(mocks.transition).not.toHaveBeenCalled();
     });
@@ -269,7 +269,9 @@ describe('LeadService', () => {
         status: 'NEW',
       });
 
-      const result = await service.transition('lead-1', 'CONTACTED', 'sales-1');
+      const result = await service.transition('lead-1', 'CONTACTED', {
+        id: 'sales-1',
+      });
 
       expect(mocks.transition).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -295,7 +297,9 @@ describe('LeadService', () => {
       });
 
       await expect(
-        service.transition('lead-1', 'CONVERTED_TO_PROSPECT', 'sales-1'),
+        service.transition('lead-1', 'CONVERTED_TO_PROSPECT', {
+          id: 'sales-1',
+        }),
       ).rejects.toThrow(UnprocessableEntityException);
       expect(mocks.transition).not.toHaveBeenCalled();
     });
@@ -308,7 +312,7 @@ describe('LeadService', () => {
         status: 'CONTACTED',
       });
 
-      await service.transition('lead-1', 'QUALIFIED', 'sales-1');
+      await service.transition('lead-1', 'QUALIFIED', { id: 'sales-1' });
 
       expect(mocks.transition).toHaveBeenCalledWith(
         expect.objectContaining({ toStatus: 'QUALIFIED', data: undefined }),

@@ -261,7 +261,7 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
     // 329 → 332 — module 17’s three, for what the customer receives.
     // 332 → 340 — module 14’s two of a cancelled voucher and six of the ledger.
     // 340 → 342 — module 13 part 2’s two of a partner broker’s share.
-    expect(PERMISSION_CATALOGUE.length).toBe(345);
+    expect(PERMISSION_CATALOGUE.length).toBe(346);
     /*
      * 🔴 21 → 23 AND 59 → 63 ON 2026-11-30, AND THE SHAPE MOVED BECAUSE THE CATALOGUE DID.
      *
@@ -423,8 +423,9 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * 240 → 242 with module 13 part 2's two of a partner broker's share.
        * 242 → 243 with the closing stage's `needs-questionnaire.manage`.
        * 243 → 245 with the two of owner decision 252/8.
+       * 245 → 246 with `claim-money.excess.approve` (owner decision 253, ط٢٣٥).
        */
-      245,
+      246,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

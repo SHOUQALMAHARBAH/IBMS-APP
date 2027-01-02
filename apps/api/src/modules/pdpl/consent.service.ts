@@ -1,3 +1,4 @@
+import { timerWasExtended } from '../calendar/deadline-extension.service';
 import {
   ConflictException,
   Injectable,
@@ -34,6 +35,8 @@ export interface RequestWithdrawalResult {
   consentRecordId: string;
   requestedAt: string;
   dueAt: string | null;
+  /** Owner decision 200/5 — a holiday the office declared moved that day. */
+  extendedByOfficeHoliday: boolean;
 }
 
 /**
@@ -251,6 +254,7 @@ export class ConsentService {
 
     const requestedAt = new Date();
     let dueAt: Date | null = null;
+    let extendedByOfficeHoliday = false;
     try {
       const dueAtComputed = await this.slaTimer.computeDueAt(
         CONSENT_SLA_WORKFLOW,
@@ -265,6 +269,7 @@ export class ConsentService {
         actorUserId,
       });
       dueAt = timer?.dueAt ?? null;
+      extendedByOfficeHoliday = timerWasExtended(timer ?? null);
     } catch (err) {
       // Best-effort, the A.8 / #41 precedent — the intake itself (this call
       // returning 200) is what tells staff the clock has started; a timer
@@ -278,6 +283,7 @@ export class ConsentService {
       consentRecordId: id,
       requestedAt: requestedAt.toISOString(),
       dueAt: dueAt ? dueAt.toISOString() : null,
+      extendedByOfficeHoliday,
     };
   }
 

@@ -1,3 +1,4 @@
+import { workScope } from '../../common/work-cover';
 import {
   Injectable,
   NotFoundException,
@@ -13,6 +14,7 @@ import { WorkflowTransitionService } from '../workflow/workflow-transition.servi
 import {
   canReadAllCustomerOwners,
   canReadAllLeadOwners,
+  holdsLead,
 } from '../../common/rbac-visibility.util';
 import { PICKER_MAX_RESULTS } from '../../common/picker-search.config';
 import type { SearchLeadsDto } from '../../common/picker-search.dto';
@@ -100,7 +102,7 @@ export class LeadService {
     const rows = await this.leads.searchForPicker(
       dto.q,
       PICKER_MAX_RESULTS.lead,
-      officeWide ? undefined : actor.id,
+      officeWide ? undefined : workScope(actor, 'leads'),
     );
     await this.audit.record({
       userId: actor.id,
@@ -212,7 +214,9 @@ export class LeadService {
     const stage = query.stage ?? LEAD_STAGE_ALL_OPEN;
     const filter = {
       source: query.source,
-      ownerUserId: canViewAllOwners ? query.ownerUserId : actor.id,
+      ownerUserId: canViewAllOwners
+        ? query.ownerUserId
+        : workScope(actor, 'leads'),
       search: query.search,
       ...(stage === LEAD_STAGE_ALL_OPEN
         ? { statusIn: LEAD_OPEN_STATUSES }
@@ -310,10 +314,7 @@ export class LeadService {
      *   NotFoundException as «does not exist», never a 403, so the response cannot be used as an
      *   existence oracle for another officer's lead id.
      */
-    if (
-      !lead ||
-      (!canReadAllLeadOwners(actor) && lead.ownerUserId !== actor.id)
-    ) {
+    if (!lead || (!canReadAllLeadOwners(actor) && !holdsLead(lead, actor))) {
       throw new NotFoundException('Lead not found');
     }
     /*
@@ -362,8 +363,9 @@ export class LeadService {
   async transition(
     id: string,
     toStatus: LeadStatus,
-    actorUserId: string,
+    actor: Pick<AuthenticatedUser, 'id' | 'covers'>,
   ): Promise<{ id: string; status: string }> {
+    const actorUserId = actor.id;
     const lead = await this.leads.findById(id);
     // Only SALES holds `lead.transition`, and each officer owns their own
     // pipeline — never lets one officer move another's lead through its
@@ -372,7 +374,7 @@ export class LeadService {
     // (never ForbiddenException) so the response can't be used as an
     // existence oracle for another officer's lead id — same pattern as
     // auth.service.ts's verifyTotpEnrollment().
-    if (!lead || lead.ownerUserId !== actorUserId) {
+    if (!lead || !holdsLead(lead, actor)) {
       throw new NotFoundException('Lead not found');
     }
 
@@ -425,10 +427,11 @@ export class LeadService {
   async disqualify(
     id: string,
     reason: LeadDisqualificationReason,
-    actorUserId: string,
+    actor: Pick<AuthenticatedUser, 'id' | 'covers'>,
   ): Promise<{ id: string; status: string }> {
+    const actorUserId = actor.id;
     const lead = await this.leads.findById(id);
-    if (!lead || lead.ownerUserId !== actorUserId) {
+    if (!lead || !holdsLead(lead, actor)) {
       throw new NotFoundException('Lead not found');
     }
 

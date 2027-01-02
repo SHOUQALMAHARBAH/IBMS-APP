@@ -1,3 +1,4 @@
+import { heldWhere, ownedBy, type WorkScope } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { OPEN_REFUSED_ROW } from './legacy-import-batch.repository';
@@ -136,10 +137,10 @@ export class NotificationRepository {
   }
 
   /** Service requests assigned to THIS user and not yet finished. */
-  countOpenServiceRequestsAssignedTo(userId: string): Promise<number> {
+  countOpenServiceRequestsAssignedTo(whose: WorkScope): Promise<number> {
     return this.prisma.client.serviceRequest.count({
       where: {
-        assignedToUserId: userId,
+        ...heldWhere(whose, 'assignedToUserId'),
         status: { notIn: ['fulfilled', 'cancelled'] },
       },
     });
@@ -177,9 +178,9 @@ export class NotificationRepository {
 
   /** Customers this user owns whose KYC has not been approved — the
    *  onboarding work sitting on their own desk. */
-  countOwnedCustomersPendingKyc(userId: string): Promise<number> {
+  countOwnedCustomersPendingKyc(whose: WorkScope): Promise<number> {
     return this.prisma.client.customer.count({
-      where: { ownerUserId: userId, status: 'PENDING_KYC' },
+      where: { ...ownedBy(whose), status: 'PENDING_KYC' },
     });
   }
 
@@ -188,10 +189,10 @@ export class NotificationRepository {
    * whose fourteenth working day passed with no written refusal (the daily sweep stamps that)
    * and which the company has not since accepted in writing.
    */
-  countDeemedAcceptedApplicationsFor(userId: string): Promise<number> {
+  countDeemedAcceptedApplicationsFor(userIds: string[]): Promise<number> {
     return this.prisma.client.insuranceApplication.count({
       where: {
-        recordedByUserId: userId,
+        recordedByUserId: { in: userIds },
         deemedAcceptanceNotifiedAt: { not: null },
         responses: { none: { kind: 'ACCEPTED' } },
       },
@@ -203,6 +204,13 @@ export class NotificationRepository {
   countImportsWithRefusedRows(): Promise<number> {
     return this.prisma.client.legacyImportBatch.count({
       where: { issues: { some: OPEN_REFUSED_ROW } },
+    });
+  }
+
+  /** Files whose policies wait for a second person (decision 213/2). */
+  countPoliciesBroughtInWaiting(): Promise<number> {
+    return this.prisma.client.broughtInPolicyRequest.count({
+      where: { decision: null },
     });
   }
 
@@ -225,13 +233,13 @@ export class NotificationRepository {
    * inside the alert window, have not ended, and are not yet replaced by a policy.
    */
   countCoverNotesEndingFor(
-    userId: string,
+    userIds: string[],
     now: Date,
     until: Date,
   ): Promise<number> {
     return this.prisma.client.coverNote.count({
       where: {
-        recordedByUserId: userId,
+        recordedByUserId: { in: userIds },
         policyId: null,
         expiresAt: { gt: now, lte: until },
       },

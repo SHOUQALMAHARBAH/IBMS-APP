@@ -1,3 +1,4 @@
+import { CUSTOMER_FILE_KINDS } from '@ibms/db/customer-entity-kind';
 import { ApiError } from '../auth/api-client';
 import { DOMAIN_REFUSAL_SENTENCE, isDomainRefusalCode } from './domain-refusal';
 import { nounOfLabel } from './refusal-noun';
@@ -375,7 +376,10 @@ function render(
     const value = failure.params?.[from];
     if (value === undefined) {
       // A sentence whose figure did not arrive would render «{العدد}» literally. #4 instead.
-      return t(INVALID_VALUE.key, label ? { الخانة: noun ?? label } : undefined);
+      return t(
+        INVALID_VALUE.key,
+        label ? { الخانة: noun ?? label } : undefined,
+      );
     }
     params[token] = value;
   }
@@ -506,6 +510,7 @@ export function refusalSentence(err: unknown, t: Translate): string | null {
       params.missing = missingFieldsInWords(
         decodeMissingFields(String(params.missing ?? '')),
         t,
+        CUSTOMER_FILE_KINDS.find((kind) => kind === params.kind),
       );
     }
     return t(DOMAIN_REFUSAL_SENTENCE[err.code], params);

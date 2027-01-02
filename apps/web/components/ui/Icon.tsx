@@ -875,6 +875,27 @@ const PATHS = {
       <path d="M9 12h6" />
     </>
   ),
+  'approval-steps': (
+    <>
+      <path d="M3 20h5v-5h5v-5h5V5" />
+      <path d="M15 17l2 2 4-4" />
+    </>
+  ),
+  'chain-links': (
+    <>
+      <rect x="3" y="9" width="8" height="6" rx="3" />
+      <rect x="13" y="9" width="8" height="6" rx="3" />
+      <path d="M8 12h8" />
+    </>
+  ),
+  'hand-over': (
+    <>
+      <circle cx="6" cy="6" r="3" />
+      <circle cx="18" cy="18" r="3" />
+      <path d="M12 6h3a3 3 0 0 1 3 3v3" />
+      <path d="M15.5 9.5 18 12l2.5-2.5" />
+    </>
+  ),
   recheck: (
     <>
       <path d="M20 12a8 8 0 1 1-2.3-5.6" />
@@ -1066,6 +1087,25 @@ const PATHS = {
       <path d="M4 16h7" />
       <path d="M4 20h5" />
       <path d="m18.5 11.5 2 2L14 20l-2.6.6L12 18z" />
+    </>
+  ),
+  /** A list something is chosen from: the box, its arrow, and the rows under it. */
+  'choice-list': (
+    <>
+      <path d="M4 3h16v6H4z" />
+      <path d="m15 5.5 1.5 1.5L18 5.5" />
+      <path d="M6 13h12" />
+      <path d="M6 17h12" />
+      <path d="M6 21h7" />
+    </>
+  ),
+  /** The companies' forms the provider keeps: one sheet with its boxes before another. */
+  'form-copies': (
+    <>
+      <path d="M8 3h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+      <path d="M9.5 7h7v2.5h-7z" />
+      <path d="M9.5 12.5h7V15h-7z" />
+      <path d="M3 8v11a2 2 0 0 0 2 2h10" />
     </>
   ),
   'move-up': <path d="m6 15 6-6 6 6" />,

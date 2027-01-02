@@ -125,15 +125,18 @@ describe('the cross-owner predicates', () => {
 
 describe('isCustomerVisibleTo', () => {
   it('shows an owner their own customer with no permission at all', () => {
-    expect(isCustomerVisibleTo({ ownerUserId: 'actor-1' }, actorWith())).toBe(
-      true,
-    );
+    expect(
+      isCustomerVisibleTo(
+        { id: 'cust-1', ownerUserId: 'actor-1' },
+        actorWith(),
+      ),
+    ).toBe(true);
   });
 
   it('shows somebody else’s customer to a holder of customer.all-owners.read', () => {
     expect(
       isCustomerVisibleTo(
-        { ownerUserId: 'someone-else' },
+        { id: 'cust-1', ownerUserId: 'someone-else' },
         actorWith(CUSTOMER_ALL_OWNERS_READ),
       ),
     ).toBe(true);
@@ -141,7 +144,10 @@ describe('isCustomerVisibleTo', () => {
 
   it('hides somebody else’s customer from an actor without that code', () => {
     expect(
-      isCustomerVisibleTo({ ownerUserId: 'someone-else' }, actorWith()),
+      isCustomerVisibleTo(
+        { id: 'cust-1', ownerUserId: 'someone-else' },
+        actorWith(),
+      ),
     ).toBe(false);
   });
 
@@ -155,15 +161,18 @@ describe('isCustomerVisibleTo', () => {
   it('is NOT satisfied by the customer-FILE grant, which is a different thing', () => {
     expect(
       isCustomerVisibleTo(
-        { ownerUserId: 'someone-else' },
+        { id: 'cust-1', ownerUserId: 'someone-else' },
         actorWith(CUSTOMER_FILE_ALL_OWNERS_READ),
       ),
     ).toBe(false);
   });
 
   it('compares the owner by id, so a same-named actor is not the owner', () => {
-    expect(isCustomerVisibleTo({ ownerUserId: 'actor-10' }, actorWith())).toBe(
-      false,
-    );
+    expect(
+      isCustomerVisibleTo(
+        { id: 'cust-1', ownerUserId: 'actor-10' },
+        actorWith(),
+      ),
+    ).toBe(false);
   });
 });

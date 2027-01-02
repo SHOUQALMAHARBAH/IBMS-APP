@@ -56,15 +56,21 @@ function makeService(over: { repo?: Record<string, unknown> } = {}) {
 
   // Module 18 item 2 — the office's own row; its first value is thirty working days.
   const slaPolicies = {
-    findActiveFor: vi.fn().mockResolvedValue({
-      durationValue: 30,
-      durationUnit: 'BUSINESS_DAYS',
-      calendarType: 'JORDAN_STANDARD',
-      customWeekendDays: [],
-      workingHoursStart: null,
-      workingHoursEnd: null,
-      timezone: 'Asia/Amman',
-    }),
+    linksOf: vi.fn().mockResolvedValue([
+      {
+        status: 'ACTIVE',
+        workflowState: null,
+        effectiveFrom: new Date('2020-01-01T00:00:00.000Z'),
+        effectiveTo: null,
+        durationValue: 30,
+        durationUnit: 'BUSINESS_DAYS',
+        calendarType: 'JORDAN_STANDARD',
+        customWeekendDays: [],
+        workingHoursStart: null,
+        workingHoursEnd: null,
+        timezone: 'Asia/Amman',
+      },
+    ]),
   };
 
   const service = new RetentionCaseService(

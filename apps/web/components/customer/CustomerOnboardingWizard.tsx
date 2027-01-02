@@ -28,6 +28,18 @@ import {
   type DocumentClassification,
   type LanguagePreference,
 } from '../../lib/customer/customer-api';
+import {
+  ENTITY_KIND_RULES,
+  fileKindOf,
+  kindHoldsField,
+  type CustomerFileKind,
+  type EntityField,
+} from '@ibms/db/customer-entity-kind';
+import {
+  fieldLabelOfKind,
+  fileKindLabel,
+  paperKindsOf,
+} from '../../lib/customer/customer-kind';
 import { CustomerPaperKindField } from './CustomerPaperKindField';
 import { getProspect } from '../../lib/prospect/prospect-api';
 import { startKyc, submitKyc } from '../../lib/kyc/kyc-api';
@@ -98,6 +110,7 @@ import { OfferedPapers } from '../paper/OfferedPapers';
 import { PaperUpload } from '../paper/PaperUpload';
 import { SaveWithPaperLabel } from '../ui/save-with-paper';
 import { discardPaper, type UploadedPaper } from '../../lib/paper/paper-api';
+import { TypedDraft } from '../drafts/TypedDraft';
 
 // Part 10.6 — "no pre-filled or pre-selected sensitive fields"
 // (ibms-brain/meta/lex/sensitive-data-handling.md). The three national-ID/
@@ -132,19 +145,45 @@ const STEP_LABEL_KEY: Record<Step, TranslationKey> = {
   review: 'customerWizardStepReview',
 };
 
-const TYPE_LABEL_KEY: Record<CustomerType, TranslationKey> = {
-  INDIVIDUAL: 'customerTypeIndividual',
-  CORPORATE: 'customerTypeCorporate',
-};
-
 const KINDS: readonly {
-  kind: CustomerType;
+  kind: CustomerFileKind;
   icon: IconName;
   hint: TranslationKey;
 }[] = [
   { kind: 'INDIVIDUAL', icon: 'users', hint: 'm7WizardKindPersonHint' },
-  { kind: 'CORPORATE', icon: 'building', hint: 'm7WizardKindCompanyHint' },
+  { kind: 'COMPANY', icon: 'building', hint: 'm7WizardKindCompanyHint' },
+  { kind: 'GOVERNMENT', icon: 'building', hint: 'c2KindGovernmentHint' },
+  { kind: 'NON_PROFIT', icon: 'building', hint: 'c2KindNonProfitHint' },
+  { kind: 'OTHER', icon: 'building', hint: 'c2KindOtherHint' },
 ];
+
+const PROFILE_HEADING: Record<CustomerFileKind, TranslationKey> = {
+  INDIVIDUAL: 'customerWizardProfileHeadingIndividual',
+  COMPANY: 'customerWizardProfileHeadingCorporate',
+  GOVERNMENT: 'c2KindProfileOfBody',
+  NON_PROFIT: 'c2KindProfileOfBody',
+  OTHER: 'c2KindProfileOfBody',
+};
+
+/** An owners step only where the kind may have owners. */
+const stepsOf = (kind: CustomerFileKind | null): Step[] =>
+  kind !== null &&
+  kind !== 'INDIVIDUAL' &&
+  ENTITY_KIND_RULES[kind].owners !== 'NONE'
+    ? CORPORATE_STEPS
+    : INDIVIDUAL_STEPS;
+
+/** The kind a saved draft was left on; an entity saved before the kinds were asked is a company. */
+const draftKindOf = (draft: {
+  customerType: CustomerType | null;
+  profile?: { entityKind?: string };
+}): CustomerFileKind | null =>
+  draft.customerType === null
+    ? null
+    : fileKindOf({
+        customerType: draft.customerType,
+        entityKind: draft.profile?.entityKind,
+      });
 
 const CLASSIFICATION_LABEL_KEY: Record<DocumentClassification, TranslationKey> =
   {
@@ -222,11 +261,23 @@ export function CustomerOnboardingWizard({
 }) {
   const router = useRouter();
   const { t, language } = useLanguage();
-  const [customerType, setCustomerType] = useState<CustomerType | null>(null);
-  const steps = useMemo(
-    () => (customerType === 'CORPORATE' ? CORPORATE_STEPS : INDIVIDUAL_STEPS),
-    [customerType],
+  const [fileKind, setFileKind] = useState<CustomerFileKind | null>(null);
+  const entity = fileKind === 'INDIVIDUAL' ? null : fileKind;
+  const customerType: CustomerType | null =
+    fileKind === null || fileKind === 'INDIVIDUAL' ? fileKind : 'CORPORATE';
+  const steps = useMemo(() => stepsOf(fileKind), [fileKind]);
+  const named = (field: string, usual: TranslationKey) =>
+    t(fieldLabelOfKind(fileKind ?? undefined, field, usual));
+  const numberLabel = named(
+    'registrationNumber',
+    'customerWizardRegistrationNumberLabel',
   );
+  const natureLabel = named(
+    'natureOfBusiness',
+    'customerFieldNatureOfBusiness',
+  );
+  const neededToSave = (field: EntityField) =>
+    entity !== null && ENTITY_KIND_RULES[entity].toSave.includes(field);
   const [stepIndex, setStepIndex] = useState(0);
   const profileForm = useRef<HTMLFormElement>(null);
   const refusal = useRef<HTMLParagraphElement>(null);
@@ -253,6 +304,10 @@ export function CustomerOnboardingWizard({
    */
   const [ubos, setUbos] = useState<OnboardingDraftUbo[]>([]);
   const [documents, setDocuments] = useState<OnboardingDraftDocument[]>([]);
+  /** What this kind is asked for before approval and is not in the list yet. */
+  const papersToBring = (entity ? ENTITY_KIND_RULES[entity].papers : []).filter(
+    (paper) => !documents.some((d) => d.kind === paper),
+  );
 
   // Profile form fields — the sensitive three start empty on purpose (see
   // SENSITIVE_FIELD_NAMES above). `legalName` is CORPORATE-only now; an
@@ -384,11 +439,11 @@ export function CustomerOnboardingWizard({
     familyName: t('customerFieldFamilyName'),
     legalName: t('customerWizardLegalNameLabel'),
     nationalId: t('customerFieldNationalId'),
-    registrationNumber: t('customerWizardRegistrationNumberLabel'),
+    registrationNumber: numberLabel,
     dateOfBirth: t('customerFieldDateOfBirth'),
     nationality: t('impFieldNationality'),
     registeredAddress: t('customerFieldRegisteredAddress'),
-    natureOfBusiness: t('customerFieldNatureOfBusiness'),
+    natureOfBusiness: natureLabel,
     taxRegistrationNumber: t('customerWizardTaxRegLabel'),
     languagePreference: t('customerFieldLanguagePreference'),
     contactPhone: t('customerFieldContactPhone'),
@@ -401,9 +456,14 @@ export function CustomerOnboardingWizard({
     country: t('m3Country'),
     legalFormCode: t('m3LegalForm'),
     capitalAmount: t('m3CapitalAmount'),
-    registrationDate: t('m3RegistrationDate'),
+    registrationDate: named('registrationDate', 'm3RegistrationDate'),
     establishmentNationalNumber: t('m3EstablishmentNumber'),
-    seniorManagementNames: t('m3SeniorManagement'),
+    seniorManagementNames: named('seniorManagementNames', 'm3SeniorManagement'),
+    foundingInstrument: named('foundingInstrument', 'c2KindProof'),
+    registrationAuthority: t('c2KindRegisteredBy'),
+    fundingSources: t('c2KindFunding'),
+    authorizedSignatory: t('c2KindSignatory'),
+    entityDescription: t('c2KindWhatIsIt'),
   });
   const uboErrors = useFieldErrors({
     givenName: t('customerFieldGivenName'),
@@ -526,6 +586,7 @@ export function CustomerOnboardingWizard({
         languagePreference,
         passportNumber,
         ...(carriedFrom ? { prospectId: carriedFrom } : {}),
+        ...(entity ? { entityKind: entity } : {}),
         ...details,
       },
       ubos,
@@ -533,6 +594,7 @@ export function CustomerOnboardingWizard({
     }),
     [
       customerType,
+      entity,
       legalName,
       givenName,
       fatherName,
@@ -667,7 +729,7 @@ export function CustomerOnboardingWizard({
           if (draft.customerType) {
             unfinishedFor = draft.profile?.legalName ?? '';
           }
-          setCustomerType(draft.customerType);
+          setFileKind(draftKindOf(draft));
           const pr = draft.profile ?? {};
           setLegalName(pr.legalName ?? '');
           setGivenName(pr.givenName ?? '');
@@ -689,6 +751,11 @@ export function CustomerOnboardingWizard({
             registrationDate: pr.registrationDate ?? '',
             establishmentNationalNumber: pr.establishmentNationalNumber ?? '',
             seniorManagementNames: pr.seniorManagementNames ?? '',
+            foundingInstrument: pr.foundingInstrument ?? '',
+            registrationAuthority: pr.registrationAuthority ?? '',
+            fundingSources: pr.fundingSources ?? '',
+            authorizedSignatory: pr.authorizedSignatory ?? '',
+            entityDescription: pr.entityDescription ?? '',
           });
           setRegistrationNumber(pr.registrationNumber ?? '');
           setTaxRegistrationNumber(pr.taxRegistrationNumber ?? '');
@@ -716,10 +783,7 @@ export function CustomerOnboardingWizard({
            * draft resumed on that step would otherwise land on `indexOf(...) === -1` and render
            * nothing at all.
            */
-          const restoredSteps =
-            draft.customerType === 'CORPORATE'
-              ? CORPORATE_STEPS
-              : INDIVIDUAL_STEPS;
+          const restoredSteps = stepsOf(draftKindOf(draft));
           const at = restoredSteps.indexOf(draft.step as Step);
           if (at >= 0) setStepIndex(at);
         }
@@ -740,7 +804,7 @@ export function CustomerOnboardingWizard({
           return;
         }
         if (unfinishedFor === null) {
-          setCustomerType('CORPORATE');
+          setFileKind('COMPANY');
           setLegalName(prospect.companyName);
           setNatureOfBusiness(prospect.activity ?? prospect.sector ?? '');
           setRegisteredAddress(
@@ -767,7 +831,7 @@ export function CustomerOnboardingWizard({
     samePerson: boolean;
     matchCount: number;
   }) {
-    if (!customerType) return;
+    if (!customerType || !fileKind) return;
     setError(null);
     profileErrors.clear();
     setIsSubmitting(true);
@@ -811,8 +875,11 @@ export function CustomerOnboardingWizard({
             : undefined,
         // Both kinds: a company has a nationality too (owner decision 213/1).
         nationality: nationality || undefined,
+        entityKind: entity ?? undefined,
         registrationNumber:
-          customerType === 'CORPORATE' ? registrationNumber : undefined,
+          entity && kindHoldsField(entity, 'registrationNumber')
+            ? registrationNumber.trim() || undefined
+            : undefined,
         taxRegistrationNumber: taxRegistrationNumber || undefined,
         registeredAddress:
           customerType === 'CORPORATE' ? registeredAddress : undefined,
@@ -821,8 +888,8 @@ export function CustomerOnboardingWizard({
         contactPhone,
         contactEmail,
         languagePreference,
-        ...fileDetailsForKind(customerType, details),
-        ...(customerType === 'CORPORATE'
+        ...fileDetailsForKind(fileKind, details),
+        ...(entity && kindHoldsField(entity, 'seniorManagementNames')
           ? {
               seniorManagementNames: namesFromLines(
                 details.seniorManagementNames,
@@ -847,7 +914,8 @@ export function CustomerOnboardingWizard({
        * KYC has not started yet, and what she needs is to be told which row did not attach — not to
        * find the whole afternoon gone. The catch below says exactly that.
        */
-      for (const u of ubos) {
+      // What was typed under another kind stays in the draft and is not sent.
+      for (const u of steps.includes('ubos') ? ubos : []) {
         await addUbo(createdCustomer.id, {
           givenName: u.givenName ?? '',
           fatherName: u.fatherName || undefined,
@@ -1073,7 +1141,7 @@ export function CustomerOnboardingWizard({
     setIsSubmitting(true);
     try {
       await discardOnboardingDraft();
-      setCustomerType(null);
+      setFileKind(null);
       setLegalName('');
       setGivenName('');
       setFatherName('');
@@ -1240,23 +1308,21 @@ export function CustomerOnboardingWizard({
             {KINDS.map(({ kind, icon, hint }) => (
               <OpenableCard
                 key={kind}
-                label={t(TYPE_LABEL_KEY[kind])}
+                label={t(fileKindLabel(kind))}
                 data-kind-card={kind}
-                data-chosen={customerType === kind ? '' : undefined}
+                data-chosen={fileKind === kind ? '' : undefined}
                 onOpen={() => {
-                  setCustomerType(kind);
+                  setFileKind(kind);
                   setError(null);
                   setStepIndex(1);
                 }}
               >
                 <Card
-                  style={
-                    customerType === kind ? kindChosenStyle : kindCardStyle
-                  }
+                  style={fileKind === kind ? kindChosenStyle : kindCardStyle}
                   contentStyle={kindCardContentStyle}
                 >
                   <IconBadge name={icon} />
-                  <strong data-kind-name="">{t(TYPE_LABEL_KEY[kind])}</strong>
+                  <strong data-kind-name="">{t(fileKindLabel(kind))}</strong>
                   <span data-kind-hint="" style={cardIntroStyle}>
                     {t(hint)}
                   </span>
@@ -1278,10 +1344,9 @@ export function CustomerOnboardingWizard({
             moveTo(steps[stepIndex + 1] ?? 'review');
           }}
         >
+          <TypedDraft />
           <h2 style={{ marginTop: 0 }}>
-            {customerType === 'CORPORATE'
-              ? t('customerWizardProfileHeadingCorporate')
-              : t('customerWizardProfileHeadingIndividual')}
+            {t(PROFILE_HEADING[fileKind ?? 'INDIVIDUAL'])}
           </h2>
           {customerType === 'INDIVIDUAL' ? (
             <div style={identityRowStyle}>
@@ -1406,11 +1471,11 @@ export function CustomerOnboardingWizard({
                 ) : null}
               </div>
             ) : null}
-            {customerType === 'CORPORATE' ? (
+            {entity && kindHoldsField(entity, 'registrationNumber') ? (
               <div style={fieldStyle}>
                 <label htmlFor="cust-registration-number" style={labelStyle}>
-                  {t('customerWizardRegistrationNumberLabel')}
-                  <RequiredMark />
+                  {numberLabel}
+                  {neededToSave('registrationNumber') ? <RequiredMark /> : null}
                 </label>
                 <input
                   {...profileErrors.fieldProps(
@@ -1419,7 +1484,7 @@ export function CustomerOnboardingWizard({
                   )}
                   name="registrationNumber"
                   id="cust-registration-number"
-                  required
+                  required={neededToSave('registrationNumber')}
                   dir="auto"
                   value={registrationNumber}
                   onChange={(e) => setRegistrationNumber(e.target.value)}
@@ -1433,6 +1498,41 @@ export function CustomerOnboardingWizard({
               </div>
             ) : null}
           </div>
+
+          {neededToSave('entityDescription') ? (
+            <div style={identityRowStyle}>
+              <div style={fieldStyle}>
+                <label htmlFor="cust-what-is-it" style={labelStyle}>
+                  {t('c2KindWhatIsIt')}
+                  <RequiredMark />
+                </label>
+                <input
+                  {...profileErrors.fieldProps(
+                    'entityDescription',
+                    'cust-what-is-it-error',
+                  )}
+                  name="entityDescription"
+                  id="cust-what-is-it"
+                  required
+                  dir="auto"
+                  value={details.entityDescription}
+                  onChange={(e) =>
+                    setDetails((prev) => ({
+                      ...prev,
+                      entityDescription: e.target.value,
+                    }))
+                  }
+                  style={inputStyle}
+                />
+                <Hint id="cust-what-is-it-hint">{t('c2KindWhatIsItHint')}</Hint>
+                {profileErrors.fieldError('entityDescription') ? (
+                  <FieldError id="cust-what-is-it-error">
+                    {profileErrors.fieldError('entityDescription')}
+                  </FieldError>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
 
           {/*
             WHO THE CUSTOMER IS — module 3, owner decision 213/1. The nationality comes first because
@@ -1522,7 +1622,7 @@ export function CustomerOnboardingWizard({
               </div>
               <div style={fieldStyle}>
                 <label htmlFor="cust-nature" style={labelStyle}>
-                  {t('customerFieldNatureOfBusiness')}
+                  {natureLabel}
                   <RequiredMark />
                 </label>
                 <input
@@ -1652,7 +1752,7 @@ export function CustomerOnboardingWizard({
             </div>
           </div>
 
-          {customerType ? (
+          {fileKind ? (
             <div style={beforeKycStyle}>
               <FormSection
                 title={t('m3BeforeKycHeading')}
@@ -1661,7 +1761,8 @@ export function CustomerOnboardingWizard({
               >
                 <FormCell span={12}>
                   <FileDetailsFields
-                    kind={customerType}
+                    kind={fileKind}
+                    asksWhatItIs={false}
                     values={details}
                     onChange={(field, value) =>
                       setDetails((prev) => ({ ...prev, [field]: value }))
@@ -1683,6 +1784,9 @@ export function CustomerOnboardingWizard({
             {t('customerWizardUbosIntroPrefix')} <bdi>{draftDisplayName}</bdi>
             {t('customerWizardUbosIntroSuffix')}
           </p>
+          {entity && ENTITY_KIND_RULES[entity].owners === 'MAY_BE_RECORDED' ? (
+            <Note tone="info">{t('c2KindOwnersMayBe')}</Note>
+          ) : null}
           {/*
             ⚠️ KEYED BY INDEX, AND THAT IS CORRECT HERE RATHER THAN A SHORTCUT. These rows have no
             id because they have never been to the server — the id used to come from `addUbo`'s
@@ -1936,8 +2040,21 @@ export function CustomerOnboardingWizard({
           <p style={{ opacity: 0.8 }}>
             {t('customerWizardDocumentsIntroPrefix')}{' '}
             <bdi>{draftDisplayName}</bdi>
-            {t('customerWizardDocumentsIntroSuffix')}
+            {t(
+              entity === null || entity === 'COMPANY'
+                ? 'customerWizardDocumentsIntroSuffix'
+                : 'c2KindPapersIntroSuffix',
+            )}
           </p>
+          {papersToBring.length > 0 ? (
+            <Note tone="info" data-testid="wizard-papers-of-kind">
+              {t('c2KindPapersNeeded', {
+                الأوراق: papersToBring
+                  .map((paper) => t(ENUM_LABEL.CustomerPaperKind[paper]))
+                  .join(t('m3ListSeparator')),
+              })}
+            </Note>
+          ) : null}
           {documents.map((d, i) => (
             <div key={i} style={repeatableRowStyle}>
               <strong>
@@ -1995,6 +2112,9 @@ export function CustomerOnboardingWizard({
                   onChange={setDocKind}
                   hint={t('customerPaperKindHint')}
                   error={docErrors.fieldError('kind')}
+                  kinds={paperKindsOf(
+                    customerType ? { customerType, entityKind: entity } : null,
+                  )}
                   testId="wizard-paper-kind"
                 />
               </div>
@@ -2065,7 +2185,7 @@ export function CustomerOnboardingWizard({
               <strong>
                 <bdi>{draftDisplayName}</bdi>
               </strong>{' '}
-              ({customerType ? t(TYPE_LABEL_KEY[customerType]) : ''})
+              ({fileKind ? t(fileKindLabel(fileKind)) : ''})
             </li>
             <li>
               {t('customerWizardReviewContactLine', {
@@ -2073,7 +2193,7 @@ export function CustomerOnboardingWizard({
                 email: contactEmail,
               })}
             </li>
-            {customerType === 'CORPORATE' ? (
+            {steps.includes('ubos') ? (
               <li>
                 {t('customerWizardReviewUbosLine', { count: ubos.length })}
               </li>

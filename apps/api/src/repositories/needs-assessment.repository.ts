@@ -13,7 +13,8 @@ export interface CreateNeedsAssessmentInput {
 export interface NeedsAssessmentFilter {
   riskProfileId?: string;
   status?: NeedsAssessmentStatus;
-  createdByUserId?: string;
+  /** Whoever wrote it: himself, and the colleagues whose work he has in hand. */
+  createdByUserId?: readonly string[];
 }
 
 /** Process 5 — Needs Assessment. Same "one repository per aggregate root"
@@ -146,7 +147,9 @@ export class NeedsAssessmentRepository {
       where: {
         riskProfileId: filter.riskProfileId,
         status: filter.status,
-        createdByUserId: filter.createdByUserId,
+        createdByUserId: filter.createdByUserId && {
+          in: [...filter.createdByUserId],
+        },
       },
       orderBy: { createdAt: 'desc' },
     });

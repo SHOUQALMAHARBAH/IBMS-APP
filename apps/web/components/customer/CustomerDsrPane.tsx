@@ -25,6 +25,7 @@
  * and its load-failure sentence.
  */
 
+import { ExtendedByOfficeHoliday } from '../sla/ExtendedByOfficeHoliday';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 
@@ -104,6 +105,7 @@ export function CustomerDsrPane({ customerId }: { customerId: string }) {
                     {`${formatDate(request.slaDueAt, language)}${
                       request.isOverdue ? ` ${t('statusOverdue')}` : ''
                     }`}
+                    <ExtendedByOfficeHoliday extended={request.extendedByOfficeHoliday} />
                   </Td>
                 </tr>
               ))}

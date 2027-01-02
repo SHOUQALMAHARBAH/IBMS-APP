@@ -1,5 +1,6 @@
 "use client";
 
+import { ApprovalStages } from "../approvals/ApprovalStages";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Button } from '../ui/Button';
 import { Form } from '../ui/Form';
@@ -30,7 +31,6 @@ import {
 } from '../ui/CombinedDutyReasonField';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { useLanguage } from "../../lib/i18n/language-context";
-import type { TranslationKey } from "../../lib/i18n/translations";
 import { errorStyle } from "../auth/auth-form.styles";
 import { smallButtonStyle } from "../lead/lead.styles";
 /*
@@ -46,6 +46,8 @@ import {
 } from '../../lib/customer/file-fields';
 import { Badge } from '../ui/Badge';
 import { kycMissingStyle } from './customer.styles';
+import { fileKindOf } from '@ibms/db/customer-entity-kind';
+import { customerKindLabel } from '../../lib/customer/customer-kind';
 import { holdReasonText, riskLevelText } from '../../lib/module15/wording';
 
 interface KycQueueProps {
@@ -115,11 +117,6 @@ const panelFormStyle = {
 } as const;
 const panelLineStyle = { margin: 0, fontWeight: 600 } as const;
 const panelListStyle = { margin: 0, paddingInlineStart: '1.1rem' } as const;
-
-const TYPE_LABEL_KEY: Record<"INDIVIDUAL" | "CORPORATE", TranslationKey> = {
-  INDIVIDUAL: "customerTypeIndividual",
-  CORPORATE: "customerTypeCorporate",
-};
 
 export function KycQueue({
   items,
@@ -339,7 +336,7 @@ export function KycQueue({
              * natural person or a company, which is what decides half the checks. `PipelineRow.meta`
              * renders it at the declared `--ink-secondary`, which a contrast check can see.
              */
-            meta: t(TYPE_LABEL_KEY[item.customer.customerType]),
+            meta: t(customerKindLabel(item.customer)),
             cells: [
               <span key="file">
                 {item.risk ? (
@@ -371,6 +368,7 @@ export function KycQueue({
                       missing: missingFieldsInWords(
                         decodeMissingFields(item.missingFields),
                         t,
+                        fileKindOf(item.customer),
                       ),
                     })}
                   </p>
@@ -393,6 +391,7 @@ export function KycQueue({
                   act={item.combinedDutyAct}
                   testId={`combined-duty-kyc-${item.id}`}
                 />
+                <ApprovalStages entityId={item.id} compact />
               </span>,
               <span key="actions">
 

@@ -31,7 +31,10 @@ export interface SweepResult {
 }
 
 /** Deleted after seven days, told about two days before. */
-export const COMPANY_UNSAVED_PAPER_DAYS = { after: 7, told: 2 };
+export const COMPANY_UNSAVED_PAPER_DAYS: {
+  after: (uploadedAt: Date) => number;
+  told: number;
+} = { after: () => 7, told: 2 };
 
 /**
  * MODULE 11 — the nightly half of owner decisions 233/2, 234/9 and 234/17, and of 241/5.
@@ -61,14 +64,18 @@ export class RecordDeletionService {
       copiesDeleted: 0,
       unsavedPapersDeleted: 0,
     };
+    // OWNER DECISION 137 rule أ — each goes by the days of the day it was uploaded, replaced or told
+    // about, as the erasure itself reads them: a change since then is for what comes after it.
     const [paperDays, leadDays, reportDays, rowDays, unsavedDays] =
-      await Promise.all([
-        this.days(LOOSE_PAPER_WORKFLOW, now),
-        this.days(NOTICE_LEAD_WORKFLOW, now),
-        this.days(REPLACED_REPORT_WORKFLOW, now),
-        this.days(REFUSED_ROW_WORKFLOW, now),
-        this.days(UNSAVED_PAPER_WORKFLOW, now),
-      ]);
+      await Promise.all(
+        [
+          LOOSE_PAPER_WORKFLOW,
+          NOTICE_LEAD_WORKFLOW,
+          REPLACED_REPORT_WORKFLOW,
+          REFUSED_ROW_WORKFLOW,
+          UNSAVED_PAPER_WORKFLOW,
+        ].map((workflow) => this.durations.daysByStart(workflow)),
+      );
     const before = (days: number) => new Date(now.getTime() - days * DAY_MS);
 
     // 1. Unattached co-brokerage papers.
@@ -79,7 +86,8 @@ export class RecordDeletionService {
     await this.each(loose, async (paper) => {
       if (
         paper.noticeWrittenAt === null &&
-        paper.uploadedAt <= before(paperDays - leadDays)
+        paper.uploadedAt <=
+          before(paperDays.for(paper.uploadedAt) - leadDays.for(now))
       ) {
         await this.rows.writeNotice(
           'CO_BROKERAGE_PAPER',
@@ -91,7 +99,7 @@ export class RecordDeletionService {
       }
       if (
         paper.noticeWrittenAt !== null &&
-        paper.uploadedAt <= before(paperDays) &&
+        paper.uploadedAt <= before(paperDays.for(paper.uploadedAt)) &&
         (await this.deletePaper(paper, systemUserId))
       ) {
         result.papersDeleted += 1;
@@ -99,8 +107,9 @@ export class RecordDeletionService {
     });
 
     // 2. Medical reports another report replaced. No bell: the screen said so on the day.
-    const reports = await this.rows.replacedReports(before(reportDays));
+    const reports = await this.rows.replacedReports(before(reportDays.fewest));
     await this.each(reports, async (report) => {
+      if (report.replacedAt > before(reportDays.for(report.replacedAt))) return;
       const answer = await this.erasure.run('MEDICAL_REPORT', report.id);
       if (!answer.erased) return;
       result.reportsDeleted += 1;
@@ -115,9 +124,14 @@ export class RecordDeletionService {
     });
 
     // 3. Refused import rows nobody corrected.
-    const refused = await this.rows.refusedRows(before(rowDays - leadDays));
+    const refused = await this.rows.refusedRows(
+      before(rowDays.fewest - leadDays.for(now)),
+    );
     await this.each(refused, async (row) => {
+      const { startedAt } = row.batch;
+      const days = rowDays.for(startedAt);
       if (row.deletionNotice === null) {
+        if (startedAt > before(days - leadDays.for(now))) return;
         const importer = row.batch.actorUserId;
         const stillHere = await this.rows.activeUserIds([importer]);
         await this.rows.writeNotice(
@@ -129,8 +143,11 @@ export class RecordDeletionService {
         return;
       }
       if (
-        row.batch.startedAt <= before(rowDays) &&
-        (await this.rows.emptyRefusedRow(row.id, before(leadDays)))
+        startedAt <= before(days) &&
+        (await this.rows.emptyRefusedRow(
+          row.id,
+          before(leadDays.for(row.deletionNotice.writtenAt)),
+        ))
       ) {
         result.rowsEmptied += 1;
         await this.audit.record({
@@ -163,8 +180,8 @@ export class RecordDeletionService {
 
     // 5. Papers uploaded for a form and never saved with it (owner decision 241/5).
     const unsaved = await this.sweepUnsavedPapers(systemUserId, now, {
-      after: unsavedDays,
-      told: leadDays,
+      after: unsavedDays.for,
+      told: leadDays.for(now),
     });
     result.noticesWritten += unsaved.noticesWritten;
     result.unsavedPapersDeleted = unsaved.unsavedPapersDeleted;
@@ -212,7 +229,7 @@ export class RecordDeletionService {
     await this.each(unsaved, async (paper) => {
       if (
         paper.noticeWrittenAt === null &&
-        paper.uploadedAt <= before(days.after - days.told)
+        paper.uploadedAt <= before(days.after(paper.uploadedAt) - days.told)
       ) {
         await this.rows.writeNotice(
           'UNSAVED_PAPER',
@@ -224,7 +241,7 @@ export class RecordDeletionService {
       }
       if (
         paper.noticeWrittenAt !== null &&
-        paper.uploadedAt <= before(days.after) &&
+        paper.uploadedAt <= before(days.after(paper.uploadedAt)) &&
         (await this.deleteUnsavedPaper(paper, systemUserId))
       ) {
         result.unsavedPapersDeleted += 1;
@@ -233,10 +250,15 @@ export class RecordDeletionService {
     return result;
   }
 
-  /** How many days one of the office's own rows says today. The database reads the same row again. */
+  /** How many days one of the office's own rows says today, for a sentence about all of them. */
   async days(workflow: string, now = new Date()): Promise<number> {
     const due = await this.durations.computeDueAt(workflow, now);
     return Math.round((due.getTime() - now.getTime()) / DAY_MS);
+  }
+
+  /** The same for each record by the day it began (owner decision 137 rule أ). */
+  daysByStart(workflow: string) {
+    return this.durations.daysByStart(workflow);
   }
 
   private async deletePaper(

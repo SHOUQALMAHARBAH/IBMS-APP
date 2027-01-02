@@ -1,3 +1,6 @@
+import { WorkHandOverRepository } from '../../repositories/work-hand-over.repository';
+import { WorkHandOverController } from './work-hand-over.controller';
+import { WorkHandOverService } from './work-hand-over.service';
 import { Module } from '@nestjs/common';
 import { BrokerLicenseRepository } from '../../repositories/broker-license.repository';
 import { BrokerLicenseScopeRepository } from '../../repositories/broker-license-scope.repository';
@@ -36,6 +39,7 @@ import { OfficeStaffService } from './office-staff.service';
     OfficeVacancyController,
     DpoOfficerController,
     EmployeeLeavingController,
+    WorkHandOverController,
   ],
   providers: [
     JobTitleService,
@@ -43,6 +47,8 @@ import { OfficeStaffService } from './office-staff.service';
     OfficeStaffService,
     DpoOfficerService,
     EmployeeLeavingService,
+    WorkHandOverService,
+    WorkHandOverRepository,
     StaffRepository,
     EmployeeLeavingRepository,
     LegalValueRepository,

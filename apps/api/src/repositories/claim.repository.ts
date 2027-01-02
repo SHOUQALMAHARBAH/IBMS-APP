@@ -1,3 +1,4 @@
+import { heldWhere, type WorkScope, ownedBy } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type {
@@ -12,6 +13,7 @@ import type {
   ThirdPartyClaimant,
 } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { stoppedByCode } from './reference-row.repository';
 import { INSURER_IDENTITY_SELECT } from './insurer-identity';
 
 /** Process 27 — the pre-verdict statuses in which a claim is awaiting an
@@ -118,7 +120,7 @@ export interface ListClaimsFilter {
   /** `null` = this caller reaches the whole claims book (see
    *  `claim.all-owners.read`). Otherwise, only claims whose Customer is
    *  owned by this user id. */
-  ownerUserId: string | null;
+  ownerUserId: WorkScope | null;
   status?: ClaimStatus;
   /**
    * OWNER DECISION 166's STRIP, on claims (message 66 §4) — «كل المفتوحين» is a SET of statuses
@@ -144,8 +146,8 @@ export interface ListClaimsFilter {
    * policy sibling already records).
    */
   alertOpen?: boolean;
-  /** MODULE 10 — only the claims this employee is responsible for. */
-  responsibleUserId?: string;
+  /** MODULE 10 — only the claims this employee is responsible for, or has in hand. */
+  responsibleUserId?: WorkScope;
   /** MODULE 10 — only claims stamped «لم يتم الرد في الوقت المحدد». */
   lateOnly?: boolean;
 }
@@ -154,7 +156,7 @@ function buildClaimListWhere(filter: ListClaimsFilter): Prisma.ClaimWhereInput {
   const where: Prisma.ClaimWhereInput = {};
 
   if (filter.ownerUserId !== null) {
-    where.customer = { ownerUserId: filter.ownerUserId };
+    where.customer = ownedBy(filter.ownerUserId);
   }
   if (filter.statusIn) {
     // Prisma ANDs these, so passing both narrows to the intersection — which is what «an open
@@ -171,7 +173,10 @@ function buildClaimListWhere(filter: ListClaimsFilter): Prisma.ClaimWhereInput {
   }
   // MODULE 10 — the day home's two rows open the list already filtered to what they counted.
   if (filter.responsibleUserId) {
-    where.responsibleUserId = filter.responsibleUserId;
+    Object.assign(
+      where,
+      heldWhere(filter.responsibleUserId, 'responsibleUserId'),
+    );
   }
   if (filter.lateOnly) {
     where.lateSince = { not: null };
@@ -298,7 +303,7 @@ export interface ClaimSearchFilter {
   /** Matched against the claim number and the customer's legal name — the two fields displayed. */
   term: string;
   /** `undefined` = the whole claims book. Otherwise only claims whose Customer this user owns. */
-  ownerUserId: string | undefined;
+  ownerUserId: WorkScope | undefined;
 }
 
 export function buildClaimSearchWhere(
@@ -328,7 +333,7 @@ export function buildClaimSearchWhere(
   };
 
   if (filter.ownerUserId !== undefined) {
-    where.customer = { ownerUserId: filter.ownerUserId };
+    where.customer = ownedBy(filter.ownerUserId);
   }
 
   return where;
@@ -337,6 +342,10 @@ export function buildClaimSearchWhere(
 @Injectable()
 export class ClaimRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  stoppedLossCause(code: string | undefined) {
+    return stoppedByCode(this.prisma.client, 'LossCause', [code]);
+  }
 
   /**
    * Create the `Claim`, its opening `NOTIFIED` status-history row, and (when

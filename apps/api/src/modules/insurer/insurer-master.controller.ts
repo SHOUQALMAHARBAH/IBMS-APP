@@ -1,8 +1,19 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { IsOptional, IsUUID } from 'class-validator';
 import { InsurerMasterService } from './insurer-master.service';
-import { MapInsurerFormDto } from './dto/map-insurer-form.dto';
+import {
+  MapInsurerFormDto,
+  RetireInsurerFormDto,
+} from './dto/map-insurer-form.dto';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -83,6 +94,7 @@ export class InsurerMasterController {
   @RequirePermissions(
     'insurer.master.read',
     'provider.office.register',
+    'provider.legal-value.declare',
     'insurer.create',
   )
   @Get()
@@ -90,7 +102,7 @@ export class InsurerMasterController {
     return this.masters.list();
   }
 
-  @RequirePermissions('insurer.master.read')
+  @RequirePermissions('insurer.master.read', 'provider.legal-value.declare')
   @Get(':id/form-templates')
   listForms(@Param('id') id: string, @Query() query: ListFormsQueryDto) {
     return this.masters.listForms(id, query.insuranceLineId);
@@ -105,13 +117,14 @@ export class InsurerMasterController {
    * added: Nest matches routes in declaration order, so a later literal segment
    * behind a parameter route is unreachable.
    */
-  @RequirePermissions('insurer.master.read')
+  @RequirePermissions('insurer.master.read', 'provider.legal-value.declare')
   @Get(':id/form-templates/current')
   currentForm(@Param('id') id: string, @Query() query: CurrentFormQueryDto) {
     return this.masters.currentForm(id, query.insuranceLineId);
   }
 
-  @RequirePermissions('insurer.form.map')
+  // Ledger ط٣١٨ — the provider's own screen keeps these forms; its code joins, no role is granted.
+  @RequirePermissions('insurer.form.map', 'provider.legal-value.declare')
   @Post(':id/form-templates')
   mapForm(
     @Param('id') id: string,
@@ -119,5 +132,17 @@ export class InsurerMasterController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.masters.mapForm(id, dto, user.id);
+  }
+
+  /** The line's general form is stopped: a request that began with it keeps it. */
+  @RequirePermissions('provider.legal-value.declare')
+  @HttpCode(200)
+  @Post(':id/form-templates/retire')
+  retireForm(
+    @Param('id') id: string,
+    @Body() dto: RetireInsurerFormDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.masters.retireForm(id, dto.insuranceLineId, user);
   }
 }

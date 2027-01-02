@@ -50,6 +50,16 @@ import { ConsentCaptureWidget } from '../../../../components/pdpl/ConsentCapture
  * warning's condition is a second answer to when it appears.
  */
 import { onboardingConsentWarningApplies } from '../../../../lib/customer/onboarding-consent';
+import {
+  ownersRuleOf,
+  fileKindOf,
+  kindHoldsField,
+} from '@ibms/db/customer-entity-kind';
+import {
+  customerKindLabel,
+  fieldLabelOfKind,
+  paperKindsOf,
+} from '../../../../lib/customer/customer-kind';
 import { PrivacyNoticeDisplay } from '../../../../components/pdpl/PrivacyNoticeDisplay';
 import { formatDate, formatMoney } from '../../../../lib/i18n/format';
 import { useLanguage } from '../../../../lib/i18n/language-context';
@@ -87,6 +97,7 @@ import {
 } from '../../../../lib/kyc/kyc-status-labels';
 import { WorkflowHistoryLink } from '../../../../components/ui/WorkflowHistoryLink';
 import { RecordPage } from '../../../../components/templates';
+import { CustomerMoney } from '../../../../components/customer/CustomerMoney';
 import {
   CustomerClaimsPane,
   CustomerComplaintsPane,
@@ -105,11 +116,6 @@ import { FILE_FIELD_LABEL } from '../../../../lib/customer/file-fields';
 import { CustomerDsrPane } from '../../../../components/customer/CustomerDsrPane';
 import { initialsFrom } from '../../../../lib/i18n/initials';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
-
-const TYPE_LABEL_KEY: Record<CustomerType, TranslationKey> = {
-  INDIVIDUAL: 'customerTypeIndividual',
-  CORPORATE: 'customerTypeCorporate',
-};
 
 const STATUS_LABEL_KEY: Record<CustomerStatus, TranslationKey> = {
   PENDING_KYC: 'customerStatusPendingKyc',
@@ -241,6 +247,8 @@ const PANE_KEYS = [
    * which would put the records an account handler opens the file FOR behind three panes about
    * selling something else.
    */
+  // ط٢١٦ — what was asked, paid, left and late by insurance, before the records it is added up from.
+  'money',
   'policies',
   'claims',
   'invoices',
@@ -256,6 +264,76 @@ const paneIn = (address: {
   get: (name: string) => string | null;
 }): PaneKey | null =>
   PANE_KEYS.find((key) => key === address.get('pane')) ?? null;
+
+/** What an entity's file holds, each under the name its own kind gives it (request 185). */
+function EntityProfileFields({ customer }: { customer: Customer }) {
+  const { t, language } = useLanguage();
+  const kind = fileKindOf(customer);
+  if (kind === 'INDIVIDUAL') return null;
+  const rows: readonly [string, TranslationKey, string | null | undefined][] = [
+    ['entityDescription', 'c2KindWhatIsIt', customer.entityDescription],
+    [
+      'registrationNumber',
+      'customerFieldRegistrationNumber',
+      customer.registrationNumber,
+    ],
+    ['registrationAuthority', 'c2KindRegisteredBy', customer.registrationAuthority],
+    ['foundingInstrument', 'c2KindProof', customer.foundingInstrument],
+    [
+      'registeredAddress',
+      'customerFieldRegisteredAddress',
+      customer.registeredAddress,
+    ],
+    [
+      'natureOfBusiness',
+      'customerFieldNatureOfBusiness',
+      customer.natureOfBusiness,
+    ],
+    ['legalFormCode', 'm3LegalForm', customer.legalFormNameAr],
+    [
+      'capitalAmount',
+      'm3CapitalAmount',
+      customer.capitalAmount
+        ? formatMoney(customer.capitalAmount, language)
+        : null,
+    ],
+    [
+      'registrationDate',
+      'm3RegistrationDate',
+      customer.registrationDate
+        ? formatDate(customer.registrationDate, language)
+        : null,
+    ],
+    [
+      'establishmentNationalNumber',
+      'm3EstablishmentNumber',
+      customer.establishmentNationalNumber,
+    ],
+    [
+      'seniorManagementNames',
+      'm3SeniorManagement',
+      customer.seniorManagementNames?.length
+        ? customer.seniorManagementNames.join(t('m3ListSeparator'))
+        : null,
+    ],
+    ['fundingSources', 'c2KindFunding', customer.fundingSources],
+    ['authorizedSignatory', 'c2KindSignatory', customer.authorizedSignatory],
+  ];
+  return (
+    <>
+      {rows
+        .filter(([field]) => kindHoldsField(kind, field))
+        .map(([field, usual, value]) => (
+          <ProfileField
+            key={field}
+            label={t(fieldLabelOfKind(kind, field, usual))}
+            value={value ?? null}
+            revealLabel={t('customerProfileFieldReveal')}
+          />
+        ))}
+    </>
+  );
+}
 
 /** The part of the file each pane is drawn under. */
 const PANE_GROUP: Record<PaneKey, TranslationKey> = {
@@ -273,6 +351,7 @@ const PANE_GROUP: Record<PaneKey, TranslationKey> = {
   market: 'm7GroupNeeds',
   crosssell: 'm7GroupNeeds',
   upsell: 'm7GroupNeeds',
+  money: 'm7GroupMoney',
   policies: 'm7GroupMoney',
   claims: 'm7GroupMoney',
   invoices: 'm7GroupMoney',
@@ -562,6 +641,8 @@ export default function CustomerProfilePage() {
   const canReadPolicies = hasPermission(user, 'policy.read');
   const canReadClaims = hasPermission(user, 'claim.read');
   const canReadInvoices = hasPermission(user, 'client-accounting.read');
+  const canReadMoney =
+    canReadInvoices || hasPermission(user, 'customer-statement.prepare');
   const canReadComplaints = hasPermission(user, 'complaint.log');
   /* ⚠️ ABOVE `paneTabs` AND THEREFORE ABOVE THE `!user` GUARD, which is safe by the helper's own
      signature: `hasPermission` takes `null | undefined` and answers false. The strip is computed
@@ -617,6 +698,9 @@ export default function CustomerProfilePage() {
     { key: 'market', label: t('oppListHeading'), count: null },
     /* Walk finding M19's four — CONDITIONALLY PRESENT, like the two PDPL panes above and for
        the same reason: a tab that is visible and answers with a refusal is worse than no tab. */
+    ...(canReadMoney
+      ? [{ key: 'money', label: t('c2MoneyTab'), count: null }]
+      : []),
     ...(canReadPolicies
       ? [{ key: 'policies', label: t('navPolicies'), count: null }]
       : []),
@@ -726,7 +810,7 @@ export default function CustomerProfilePage() {
                       ),
                     },
                   ]),
-              { label: null, value: t(TYPE_LABEL_KEY[customer.customerType]) },
+              { label: null, value: t(customerKindLabel(customer)) },
               ...(file?.ownerName
                 ? [
                     {
@@ -1067,62 +1151,7 @@ export default function CustomerProfilePage() {
                 the same day used successfully. What was wrong was showing them to a
                 natural person, who can never have any of them. */}
                     {customer.customerType === 'CORPORATE' ? (
-                      <>
-                        <ProfileField
-                          label={t('customerFieldRegistrationNumber')}
-                          value={customer.registrationNumber}
-                          revealLabel={t('customerProfileFieldReveal')}
-                        />
-                        <ProfileField
-                          label={t('customerFieldRegisteredAddress')}
-                          value={customer.registeredAddress}
-                          revealLabel={t('customerProfileFieldReveal')}
-                        />
-                        <ProfileField
-                          label={t('customerFieldNatureOfBusiness')}
-                          value={customer.natureOfBusiness}
-                          revealLabel={t('customerProfileFieldReveal')}
-                        />
-                        <ProfileField
-                          label={t('m3LegalForm')}
-                          value={customer.legalFormNameAr}
-                          revealLabel={t('customerProfileFieldReveal')}
-                        />
-                        <ProfileField
-                          label={t('m3CapitalAmount')}
-                          value={
-                            customer.capitalAmount
-                              ? formatMoney(customer.capitalAmount, language)
-                              : null
-                          }
-                          revealLabel={t('customerProfileFieldReveal')}
-                        />
-                        <ProfileField
-                          label={t('m3RegistrationDate')}
-                          value={
-                            customer.registrationDate
-                              ? formatDate(customer.registrationDate, language)
-                              : null
-                          }
-                          revealLabel={t('customerProfileFieldReveal')}
-                        />
-                        <ProfileField
-                          label={t('m3EstablishmentNumber')}
-                          value={customer.establishmentNationalNumber}
-                          revealLabel={t('customerProfileFieldReveal')}
-                        />
-                        <ProfileField
-                          label={t('m3SeniorManagement')}
-                          value={
-                            customer.seniorManagementNames?.length
-                              ? customer.seniorManagementNames.join(
-                                  t('m3ListSeparator'),
-                                )
-                              : null
-                          }
-                          revealLabel={t('customerProfileFieldReveal')}
-                        />
-                      </>
+                      <EntityProfileFields customer={customer} />
                     ) : null}
                     {/* Contents §ج row ٢٠ — this printed the stored token «AR». ⛔ No new word: both
                 labels are the ENDONYMS already on the header's language switch. */}
@@ -1188,17 +1217,21 @@ export default function CustomerProfilePage() {
                   />
                 </div>
 
-                {customer.customerType === 'CORPORATE' ? (
+                {ownersRuleOf(customer) !== 'NONE' ? (
                   <Card title={t('customerUbosHeading')}>
                     {ubos.length === 0 ? (
                       <>
                         <EmptyState title={t('customerUbosNone')} />
                         {/* Module 12 leftovers (decision 234/2) — no owner: the KYC file is
                             not approved until one is recorded or the reason is written here. */}
-                        <NoBeneficialOwnerReason
-                          customer={customer}
-                          onSaved={load}
-                        />
+                        {ownersRuleOf(customer) === 'REQUIRED_OR_REASON' ? (
+                          <NoBeneficialOwnerReason
+                            customer={customer}
+                            onSaved={load}
+                          />
+                        ) : (
+                          <p>{t('c2KindOwnersNotAsked')}</p>
+                        )}
                       </>
                     ) : null}
                     {ubos.map((u) => (
@@ -1295,6 +1328,7 @@ export default function CustomerProfilePage() {
             {pane === 'documents' ? (
               <CustomerPapersPane
                 customerId={customer.id}
+                offered={paperKindsOf(customer)}
                 documents={documents}
                 canAdd={hasPermission(user, 'kyc.capture')}
                 canReveal={canRevealNationalId}
@@ -1491,6 +1525,10 @@ export default function CustomerProfilePage() {
               `?pane=claims` is a value a reader without `claim.read` can type. The tab's absence
               hides the door; this is the lock.
             */}
+            {pane === 'money' && canReadMoney ? (
+              <CustomerMoney customerId={customer.id} />
+            ) : null}
+
             {pane === 'policies' && canReadPolicies ? (
               <CustomerPoliciesPane customerId={customer.id} />
             ) : null}

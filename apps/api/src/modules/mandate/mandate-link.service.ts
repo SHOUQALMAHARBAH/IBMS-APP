@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import type { MandateLinkPurpose } from '@ibms/db';
 import { MandateRepository } from '../../repositories/mandate.repository';
 import { TokenService } from '../auth/services/token.service';
-import type { EmailSendOutcome } from '../email/email-provider.types';
+import {
+  deliveryResult,
+  type EmailSendOutcome,
+} from '../email/email-provider.types';
 import { CustomerMessageService } from '../email/customer-message.service';
 import { OutboundEmailService } from '../email/outbound-email.service';
 import { EncryptionService } from '../security/encryption.service';
@@ -127,7 +130,7 @@ export class MandateLinkService {
                 }
               : { kind, params },
         });
-        return result.outcome;
+        return deliveryResult(result);
       },
       // The mandate and its link stand either way; the screen says when the message did not leave.
       record: async (result) => {

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { GROUP_MEDICAL_KIND_LETTER, Prisma } from '@ibms/db';
 import { isGroupMedical } from '../modules/compliance-risk/group-medical.config';
 import { PrismaService } from '../prisma/prisma.service';
+import { stoppedLines } from './reference-row.repository';
 
 const KIND_INCLUDE = {
   lines: {
@@ -27,6 +28,11 @@ export interface BarredLines {
 @Injectable()
 export class MoneySettingsRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Which of these lines the provider has stopped. */
+  stoppedLines(ids: readonly (string | null | undefined)[]) {
+    return stoppedLines(this.prisma.client, ids);
+  }
 
   async meansSwitchedOff(): Promise<Set<string>> {
     const rows = await this.prisma.client.paymentMeansSwitchedOff.findMany({
@@ -127,6 +133,7 @@ export class MoneySettingsRepository {
   async linesToChoose() {
     const [shared, own] = await Promise.all([
       this.prisma.client.insuranceLine.findMany({
+        where: { isActive: true },
         select: { id: true, nameEn: true, nameAr: true },
         orderBy: { nameEn: 'asc' },
       }),

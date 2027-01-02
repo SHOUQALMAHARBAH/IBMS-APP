@@ -24,7 +24,7 @@ const BATCH = {
   totalDataRows: 200,
   imported: 7,
   refused: 193,
-  waiting: 193,
+  waiting: 196,
   policiesRead: 4,
   state: 'FINISHED',
 };
@@ -34,6 +34,7 @@ const REPORT = {
   corrected: 0,
   returned: 0,
   dropped: 0,
+  customersWaiting: 193,
   incomplete: 5,
   needsEmployee: 1,
   review: 0,
@@ -146,6 +147,46 @@ const paged = (items: unknown[], total = items.length) => ({
   pageSize: 25,
 });
 
+const ENDS = '2027-06-30';
+const broughtIn = (i: number, over: Record<string, unknown> = {}) => ({
+  id: `policy-${i}`,
+  lineNumber: i + 2,
+  policyNumber: `MTR-2026-${i}`,
+  customer: { id: 'c-1', legalName: 'شركة النور للتجارة', mayOpen: false },
+  insurer: { ar: 'بترا للتأمين', en: 'Petra Insurance' },
+  line: { ar: 'تأمين المركبات الشامل', en: 'Motor Comprehensive' },
+  startsOn: '2026-07-01',
+  endsOn: ENDS,
+  premium: '350.000',
+  state: 'READY',
+  policyId: null,
+  ...over,
+});
+const policies = (
+  items: ReturnType<typeof broughtIn>[] = [],
+  over: Record<string, unknown> = {},
+) => ({
+  ...paged(items),
+  ready: items.filter((i) => i.state === 'READY').length,
+  waiting: items.filter((i) => i.state === 'WAITING').length,
+  created: 0,
+  leftOut: 0,
+  readyPremium: '700.000',
+  request: null,
+  ...over,
+});
+const ASKED = {
+  id: 'request-1',
+  policies: 2,
+  requestedBy: 'سامي المستورد',
+  requestedByUserId: 'user-9',
+  requestedAt: '2027-01-02T09:00:00.000Z',
+  decision: null,
+  decisionReason: null,
+  decidedBy: null,
+  decidedAt: null,
+};
+
 async function mockReport(
   page: Page,
   over: Record<string, unknown> = {},
@@ -155,6 +196,7 @@ async function mockReport(
   ],
 ) {
   await answer(page, '/batches/batch-1', { ...REPORT, ...over });
+  await answer(page, '/batches/batch-1/policies?*', policies());
   await answer(
     page,
     '/batches/batch-1/rows?*',
@@ -371,7 +413,7 @@ test.describe('the report of one file', () => {
       ['ملفها ناقص', 'ملفه مكتمل'],
       ['بحاجة إلى موظف مسؤول', 'مع موظفه المسؤول'],
       ['للمراجعة', 'لا شيء للمراجعة'],
-      ['وثائق فيها خطأ', 'لا خطأ في ورقة الوثائق'],
+      ['الوثائق السارية', 'لا صفوف مرفوضة في ورقة الوثائق السارية'],
     ]) {
       await page.getByRole('tab', { name: tab }).click();
       await expect(group).toContainText(words);
@@ -465,5 +507,128 @@ test.describe('correcting a row', () => {
     await panel.getByTestId('import-correct-submit').click();
     await expect(panel.getByRole('alert').first()).toBeVisible();
     expect(sent[1].values.dateOfBirth).toBe('');
+  });
+});
+
+test.describe('the policies in force of the file (decision 213/2)', () => {
+  const at = '/settings/customer-import/batch-1?group=POLICIES';
+  const two = [broughtIn(1), broughtIn(2)];
+
+  for (const width of [1440, 390]) {
+    test(`are seen, left out, then asked for together at ${width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await signIn(page, CORRECTOR, ['customer.create']);
+      await mockReport(page, {}, []);
+      let now = policies(two);
+      await page.route(`${API}/batches/batch-1/policies?*`, (route) =>
+        route.fulfill({ status: 200, json: now }),
+      );
+      await page.goto(at);
+      const section = page.getByTestId('brought-in-policies');
+      await expect(page.getByTestId('brought-in-ready')).toContainText(
+        'وثائق جاهزة: 2',
+      );
+      await expect(section.locator('[data-brought-in]')).toHaveCount(2);
+      await expect(section.locator('[data-brought-in="3"]')).toContainText(
+        'بترا للتأمين · تأمين المركبات الشامل',
+      );
+      expect(await shellPiecesOutsideWindow(page)).toEqual([]);
+      const { violations } = await new AxeBuilder({ page })
+        .include('main')
+        .analyze();
+      expect(violations.map((v) => v.id)).toEqual([]);
+
+      // Leaving one out asks first, and the answer comes back with the list.
+      await page.route(`${API}/policies/policy-1/leave-out`, (route) => {
+        now = policies([broughtIn(1, { state: 'LEFT_OUT' }), broughtIn(2)]);
+        return route.fulfill({ status: 200, json: now });
+      });
+      await section
+        .locator('[data-brought-in="3"]')
+        .getByTestId('brought-in-leave-out')
+        .click();
+      await expect(
+        page.getByTestId('brought-in-leave-out-confirm'),
+      ).toContainText('MTR-2026-1');
+      await page
+        .getByTestId('brought-in-leave-out-confirm')
+        .getByRole('button', { name: 'لا تُدخلها' })
+        .click();
+      await expect(section.locator('[data-brought-in="3"]')).toContainText(
+        'لم تدخل',
+      );
+
+      await page.route(`${API}/batches/batch-1/policies/request`, (route) => {
+        now = policies([broughtIn(2, { state: 'WAITING' })], {
+          request: { ...ASKED, policies: 1 },
+        });
+        return route.fulfill({ status: 200, json: now });
+      });
+      await page.getByTestId('brought-in-ask').click();
+      await page
+        .getByTestId('brought-in-ask-confirm')
+        .getByRole('button', { name: 'اطلب إنشاء الوثائق' })
+        .click();
+      await expect(page.getByTestId('brought-in-message')).toHaveText(
+        'أُرسل الطلب، وينتظر شخصاً ثانياً.',
+      );
+      // Whoever asked and does not check policies has no button that answers.
+      await expectAbsentWithin(page.locator('[data-brought-in-request]'), (s) =>
+        s.getByTestId('brought-in-approve'),
+      );
+    });
+  }
+
+  test('who checks policies opens that tab alone, and a refusal needs its reason', async ({
+    page,
+  }) => {
+    await signIn(page, ['POLICY_CHECKING_OFFICER']);
+    await answer(page, '/batches/batch-1', REPORT);
+    let now = policies(
+      two.map((p) => ({ ...p, state: 'WAITING' })),
+      { request: ASKED },
+    );
+    await page.route(`${API}/batches/batch-1/policies?*`, (route) =>
+      route.fulfill({ status: 200, json: now }),
+    );
+    const sent: unknown[] = [];
+    await page.route(
+      `${API}/policy-requests/request-1/answer`,
+      async (route) => {
+        sent.push(route.request().postDataJSON());
+        now = policies(two, {
+          request: {
+            ...ASKED,
+            decision: 'REFUSED',
+            decisionReason: 'القسط لا يطابق الورقة',
+            decidedBy: 'رنا الموظفة',
+            decidedAt: '2027-01-02T10:00:00.000Z',
+          },
+        });
+        await route.fulfill({ status: 200, json: now });
+      },
+    );
+    await page.goto('/settings/customer-import/batch-1');
+    await expect(page.getByRole('tab')).toHaveText([/الوثائق السارية/]);
+    await expect(page.locator('[data-brought-in-request]')).toContainText(
+      'طلب سامي المستورد إنشاء 2',
+    );
+    await page.getByTestId('brought-in-refuse').click();
+    await page.getByTestId('brought-in-answer').click();
+    await expect(page.getByTestId('brought-in-reason')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    expect(sent).toEqual([]);
+    await page.getByTestId('brought-in-reason').fill('القسط لا يطابق الورقة');
+    await page.getByTestId('brought-in-answer').click();
+    await expect(
+      page.locator('[data-brought-in-request="REFUSED"]'),
+    ).toContainText('القسط لا يطابق الورقة');
+    expect(sent).toEqual([
+      { decision: 'REFUSED', decisionReason: 'القسط لا يطابق الورقة' },
+    ]);
   });
 });

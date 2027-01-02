@@ -82,7 +82,7 @@ export const MODULE3 = {
     m3CorrectIdentifiersIntro:
       'تاريخ الميلاد والجنسية ورقم الجواز: تغييرها يستوجب إعادة الفحص مقابل قوائم العقوبات.',
     m3CorrectIdentifiersIntroCompany:
-      'جنسية الشركة: تغييرها يستوجب إعادة الفحص مقابل قوائم العقوبات.',
+      'جنسية العميل: تغييرها يستوجب إعادة الفحص مقابل قوائم العقوبات.',
     m3Choose: 'اختر',
     m3AddressWord: 'العنوان',
     m3AnswerThis: 'أجب عن هذا السؤال.',
@@ -216,7 +216,7 @@ export const MODULE3 = {
     m3ImpTabIncomplete: 'ملفها ناقص',
     m3ImpTabEmployee: 'بحاجة إلى موظف مسؤول',
     m3ImpTabReview: 'للمراجعة',
-    m3ImpTabPolicies: 'وثائق فيها خطأ',
+    m3ImpTabPolicies: 'الوثائق السارية',
     m3ImpAboutRefused:
       'لم تدخل هذه الصفوف. صحّحها هنا، أو نزّلها في ملف وصحّحها في إكسل ثم ارفع الملف.',
     m3ImpAboutRefusedReader:
@@ -228,12 +228,12 @@ export const MODULE3 = {
     m3ImpAboutReview:
       'دخل هؤلاء، ويحتاج كلٌّ منهم إلى من ينظر في السبب المكتوب بجانبه.',
     m3ImpAboutPolicies:
-      'لا تُنشأ أي وثيقة من هذا الملف: قُرئت ورقة الوثائق السارية وحدها، وعدد صفوفها {count}. الصفوف التي فيها خطأ مذكورة هنا لتصحّحها في ملفك.',
+      'لم تدخل هذه الصفوف. صحّحها هنا فتصير جاهزة، أو نزّلها في ملف وصحّحها في إكسل ثم ارفع الملف.',
     m3ImpNoneRefused: 'لا صفوف مرفوضة في هذا الملف.',
     m3ImpNoneIncomplete: 'كل من دخل من هذا الملف ملفه مكتمل.',
     m3ImpNoneEmployee: 'كل من دخل من هذا الملف مع موظفه المسؤول.',
     m3ImpNoneReview: 'لا شيء للمراجعة في هذا الملف.',
-    m3ImpNonePolicies: 'لا خطأ في ورقة الوثائق السارية.',
+    m3ImpNonePolicies: 'لا صفوف مرفوضة في ورقة الوثائق السارية.',
     m3ImpRowAt: '{sheet} · الصف {line}',
     m3ImpNoName: 'صف بلا اسم',
     m3ImpNameGone: 'صف مُحي ما كُتب فيه',
@@ -500,7 +500,7 @@ export const MODULE3 = {
     m3ImpTabIncomplete: 'Incomplete file',
     m3ImpTabEmployee: 'Needs a responsible employee',
     m3ImpTabReview: 'To review',
-    m3ImpTabPolicies: 'Policies with errors',
+    m3ImpTabPolicies: 'Policies in force',
     m3ImpAboutRefused:
       'These rows did not land. Correct them here, or download them, correct them in Excel and upload the file.',
     m3ImpAboutRefusedReader:
@@ -512,7 +512,7 @@ export const MODULE3 = {
     m3ImpAboutReview:
       'These landed, and each needs somebody to look at the reason beside it.',
     m3ImpAboutPolicies:
-      'No policy is created from this file: the active policies sheet was only read, and it has {count} rows. Rows with an error are named here so you can correct them in your file.',
+      'These rows did not come in. Correct them here to make them ready, or download them in a file, correct them in Excel and upload it.',
     m3ImpNoneRefused: 'No row of this file was refused.',
     m3ImpNoneIncomplete:
       'Everybody who landed from this file has a complete file.',

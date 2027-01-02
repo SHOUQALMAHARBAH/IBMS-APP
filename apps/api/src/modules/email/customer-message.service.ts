@@ -5,7 +5,7 @@ import {
   type NewCustomerMessage,
 } from '../../repositories/customer-message.repository';
 import { UserRepository } from '../../repositories/user.repository';
-import type { EmailSendOutcome } from './email-provider.types';
+import type { DeliveryResult, EmailSendOutcome } from './email-provider.types';
 
 /** Longer than the slowest mailbox: the lock is what says that nobody is sending it any more. */
 const LOCK_MS = 60_000;
@@ -35,6 +35,28 @@ export class CustomerMessageService {
       : { at: row.claimedAt.toISOString(), byName: row.sentByNameShown };
   }
 
+  /**
+   * The other answer to «it may have arrived»: it did. What stands because it left is recorded first,
+   * and the row is closed after it, so a cut between the two leaves the question asked again.
+   */
+  arrived<T>(
+    kind: string,
+    aboutEntityId: string,
+    record: () => Promise<T>,
+  ): Promise<T | null> {
+    return this.users.withCapabilityLocked(
+      `customer-message:${kind}:${aboutEntityId}`,
+      async () => {
+        const cut = await this.rows.cutOff(kind, aboutEntityId);
+        if (cut === null) return null;
+        const recorded = await record();
+        await this.rows.settle(cut.id, 'SENT');
+        return recorded;
+      },
+      LOCK_MS,
+    );
+  }
+
   async refuseOneCutOff(kind: string, aboutEntityId: string): Promise<void> {
     if ((await this.rows.cutOff(kind, aboutEntityId)) !== null) {
       throw this.mayHaveArrived();
@@ -43,7 +65,8 @@ export class CustomerMessageService {
 
   /**
    * @param check    asked under the lock, before anything is written
-   * @param send     the message itself; one that throws did not leave
+   * @param send     the message itself; one that throws did not leave, and one the mailbox never
+   *                 answered for stays «on its way» until somebody is asked
    * @param record   what stands because it left; a failure here leaves it «may have arrived»
    */
   deliver<T>(input: {
@@ -51,7 +74,7 @@ export class CustomerMessageService {
     /** He was told that it may have arrived, and sends it again. */
     evenIfArrived: boolean;
     check?: () => Promise<void>;
-    send: () => Promise<EmailSendOutcome>;
+    send: () => Promise<DeliveryResult>;
     record: (outcome: EmailSendOutcome) => Promise<T>;
   }): Promise<T> {
     const { kind, aboutEntityId, sentByUserId } = input.message;
@@ -75,6 +98,7 @@ export class CustomerMessageService {
           );
           return 'SEND_FAILED' as const;
         });
+        if (outcome === 'MAY_HAVE_ARRIVED') throw this.mayHaveArrived();
         try {
           const recorded = await input.record(outcome);
           await this.rows.settle(id, outcome === 'SENT' ? 'SENT' : 'FAILED');

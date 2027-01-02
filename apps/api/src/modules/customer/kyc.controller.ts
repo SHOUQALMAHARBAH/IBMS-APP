@@ -78,13 +78,13 @@ export class KycController {
     @Param('customerId') customerId: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return onWire(this.kyc.start(customerId, user.id));
+    return onWire(this.kyc.start(customerId, user));
   }
 
   @RequirePermissions('kyc.capture')
   @Post('kyc-records/:id/submit')
   submit(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
-    return onWire(this.kyc.submit(id, user.id));
+    return onWire(this.kyc.submit(id, user));
   }
 
   @RequirePermissions('screening.run')

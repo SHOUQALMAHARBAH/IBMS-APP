@@ -75,7 +75,7 @@ export class LeadController {
     @Body() dto: TransitionLeadDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.leads.transition(id, dto.toStatus, user.id);
+    return this.leads.transition(id, dto.toStatus, user);
   }
 
   /**
@@ -93,6 +93,6 @@ export class LeadController {
     @Body() dto: DisqualifyLeadDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.leads.disqualify(id, dto.reason, user.id);
+    return this.leads.disqualify(id, dto.reason, user);
   }
 }

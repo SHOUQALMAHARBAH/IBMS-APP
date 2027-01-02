@@ -5,7 +5,10 @@ import { CrossSellOpportunityRepository } from '../../repositories/cross-sell-op
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
-import { canReadAllLeadOwners } from '../../common/rbac-visibility.util';
+import {
+  canReadAllLeadOwners,
+  isHeldBy,
+} from '../../common/rbac-visibility.util';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { BENCHMARK_LINES, findCoverageGaps } from './cross-sell.config';
 
@@ -100,7 +103,7 @@ export class CrossSellService {
     const customer = await this.customers.findById(customerId);
     if (
       !customer ||
-      (!this.canViewAllOwners(actor) && customer.ownerUserId !== actor.id)
+      (!this.canViewAllOwners(actor) && !isHeldBy(customer, actor))
     ) {
       throw new NotFoundException('Customer not found');
     }

@@ -1,7 +1,9 @@
+import { ownedBy, type WorkScope } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import type {
   ScreeningAttemptOutcome,
   ScreeningProviderKind,
+  CustomerEntityKind,
   CustomerType,
   KYCRecord,
   KycStatus,
@@ -19,7 +21,11 @@ import { PrismaService } from '../prisma/prisma.service';
  * sensitive; see ENCRYPTED_FIELDS in security/encrypted-fields.ts for what
  * IS) without the frontend making one extra GET /customers/:id per row. */
 export interface KycRecordWithCustomer extends KycRecordWithAct {
-  customer: { legalName: string; customerType: CustomerType };
+  customer: {
+    legalName: string;
+    customerType: CustomerType;
+    entityKind: CustomerEntityKind | null;
+  };
 }
 
 export interface CreateKycRecordInput {
@@ -34,7 +40,7 @@ export interface KycRecordFilter {
    * Officer's-own-book slice of the Compliance queue (see kyc.service.ts's
    * list()), via the `customer` relation rather than a denormalized column
    * on KYCRecord itself. */
-  customerOwnerUserId?: string;
+  customerOwnerUserId?: WorkScope;
   /**
    * 🔴 WALK FINDING L11 — «shows what needs work by default», AS A QUERY.
    *
@@ -163,7 +169,7 @@ export class KycRecordRepository {
           : undefined,
       customerId: filter.customerId,
       customer: filter.customerOwnerUserId
-        ? { ownerUserId: filter.customerOwnerUserId }
+        ? ownedBy(filter.customerOwnerUserId)
         : undefined,
     };
   }
@@ -175,7 +181,9 @@ export class KycRecordRepository {
     return this.prisma.client.kYCRecord.findMany({
       where: this.whereFor(filter),
       include: {
-        customer: { select: { legalName: true, customerType: true } },
+        customer: {
+          select: { legalName: true, customerType: true, entityKind: true },
+        },
         ...KYC_INCLUDE,
       },
       // A file that was sent comes before one nobody sent yet: an import can open hundreds of drafts,

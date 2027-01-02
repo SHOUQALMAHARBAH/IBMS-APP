@@ -73,6 +73,7 @@ import {
 import type { TranslationKey } from '../../../../lib/i18n/translations';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
+import { TypedDraft } from '../../../../components/drafts/TypedDraft';
 
 /**
  * TOTAL maps, not concatenated keys — § 1.45. A missing label would otherwise render its own key on
@@ -514,6 +515,7 @@ export default function EmailIntegrationPage() {
               }}
               data-testid="email-begin-form"
             >
+              <TypedDraft />
               <Field label={t('emailProviderLabel')} name="provider">
                 {(fp) => (
                   <Select

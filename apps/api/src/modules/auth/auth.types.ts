@@ -1,4 +1,5 @@
 /** What `JwtStrategy.validate` resolves and attaches to `req.user`. */
+import type { WorkCover } from '../../common/work-cover';
 import type { RoleScope } from '../../common/role-scope';
 
 export interface AuthenticatedUser {
@@ -69,6 +70,8 @@ export interface AuthenticatedUser {
    * array for the client.
    */
   permissions: ReadonlySet<string>;
+  /** ط١٧٨ — what this caller has in hand today for colleagues who are away. Absent when nothing. */
+  covers?: WorkCover;
   sessionId: string;
 }
 

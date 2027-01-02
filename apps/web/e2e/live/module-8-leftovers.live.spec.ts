@@ -256,7 +256,7 @@ test.describe('live — module 8: left from module 7, and decision 237', () => {
   }) => {
     await signInLive(page, 'sales');
     await open(page, '/customers/new');
-    for (const kind of ['INDIVIDUAL', 'CORPORATE']) {
+    for (const kind of ['INDIVIDUAL', 'COMPANY', 'GOVERNMENT']) {
       const card = page.locator(`[data-kind-card="${kind}"]`);
       const name = await card.locator('[data-kind-name]').boundingBox();
       const hint = await card.locator('[data-kind-hint]').boundingBox();

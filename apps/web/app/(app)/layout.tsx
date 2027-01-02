@@ -8,6 +8,7 @@ import { useLanguage } from '../../lib/i18n/language-context';
 import { AppNav } from '../../components/app/AppNav';
 import { AppNavbar } from '../../components/app/AppNavbar';
 import { RecordTrailProvider } from '../../components/app/record-trail';
+import { PendingDrafts } from '../../components/drafts/PendingDrafts';
 import { VacancyWindow } from '../../components/staff/VacancyWindow';
 import { UnsavedPaperLeaveGuard } from '../../components/paper/UnsavedPaperLeaveGuard';
 import {
@@ -94,6 +95,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               </Link>
             </div>
           ) : null}
+          <PendingDrafts />
           {children}
         </div>
       </div>

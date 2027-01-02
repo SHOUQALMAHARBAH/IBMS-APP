@@ -1,5 +1,3 @@
-import type { AuthenticatedUser } from '../auth/auth.types';
-
 /**
  * WHAT THE HOME SCREEN IS ALLOWED TO TELL EACH READER — owner decisions 182 and 183.
  *
@@ -801,16 +799,4 @@ export function holdsAny(
   codes: readonly string[],
 ): boolean {
   return codes.some((code) => granted.has(code));
-}
-
-/**
- * The reader's own id, for the ownership filter.
- *
- * A one-line helper so the service never reaches for a role, a name or an email to decide what
- * «mine» means. ⚠️ `AuthenticatedUser.id` is the USER id, which is what `Customer.ownerUserId`
- * holds — not the Employee id, which is a different table and a recorded trap (message 61's
- * employee-performance work resolves Employee → User precisely because they differ).
- */
-export function ownerIdOf(user: AuthenticatedUser): string {
-  return user.id;
 }

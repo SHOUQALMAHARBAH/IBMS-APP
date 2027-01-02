@@ -4,6 +4,7 @@
 // wording, and a `Record<...>` that fails to compile the day a value is added
 // to the vocabulary without a label to go with it. That last part is the
 // point: a missing label used to mean raw `PENDING_KYC` on screen, silently.
+import type { CustomerEntityKindCode } from '@ibms/db/customer-entity-kind';
 import type { TranslationKey } from './translations';
 import type { CustomerPaperKind } from '../customer/customer-api';
 import type { ConsentPurpose } from '../pdpl/consent-api';
@@ -50,6 +51,13 @@ export const ENUM_LABEL = {
     INDIVIDUAL: 'customerTypeIndividual',
     CORPORATE: 'customerTypeCorporate',
   } satisfies Labels<'INDIVIDUAL' | 'CORPORATE'>,
+  /** Request 185 — which kind of entity a customer who is not a person is. */
+  CustomerEntityKind: {
+    COMPANY: 'customerTypeCorporate',
+    GOVERNMENT: 'c2KindGovernment',
+    NON_PROFIT: 'c2KindNonProfit',
+    OTHER: 'c2KindOther',
+  } satisfies Labels<CustomerEntityKindCode>,
   /** Module 0-ب item (c) — how the system exchanges data with an insurance company. */
   IntegrationMethod: {
     API: 'integrationMethodApi',
@@ -260,6 +268,10 @@ export const ENUM_LABEL = {
     IDENTITY_CARD: 'customerPaperKindIdentityCard',
     PASSPORT: 'customerPaperKindPassport',
     COMMERCIAL_REGISTER: 'customerPaperKindCommercialRegister',
+    FOUNDING_INSTRUMENT: 'c2KindPaperLaw',
+    REGISTRATION_CERTIFICATE: 'c2KindPaperCertificate',
+    SIGNATORY_AUTHORISATION: 'c2KindPaperSignatory',
+    PROOF_OF_EXISTENCE: 'c2KindPaperProof',
     OTHER: 'customerPaperKindOther',
   } satisfies Labels<CustomerPaperKind>,
   DpiaOutcome: {

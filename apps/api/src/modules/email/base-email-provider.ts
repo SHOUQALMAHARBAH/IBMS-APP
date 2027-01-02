@@ -1,5 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import type { EmailConfig, EmailOAuthAppConfig } from './email-provider.config';
+import type {
+  EmailSendResult,
+  MessageAttachment,
+} from './email-provider.types';
 
 /**
  * A refreshed access token and the moment it stops being usable.
@@ -18,6 +23,25 @@ export class CredentialRejectedError extends Error {
     super(detail);
     this.name = 'CredentialRejectedError';
   }
+}
+
+/** The send was asked for and its answer never came. ⛔ It is not asked for a second time. */
+export class SendResultUnknownError extends Error {
+  constructor(detail: string) {
+    super(detail);
+    this.name = 'SendResultUnknownError';
+  }
+}
+
+/** The connection was never made, so nothing can have left. */
+const NEVER_REACHED = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN']);
+
+function neverReached(error: Error): boolean {
+  const cause = (error as { cause?: { code?: string } }).cause;
+  return (
+    NEVER_REACHED.has(cause?.code ?? '') ||
+    [...NEVER_REACHED].some((code) => error.message.includes(code))
+  );
 }
 
 /**
@@ -123,6 +147,8 @@ export abstract class BaseEmailProvider {
     url: string,
     init: RequestInit,
     correlationId: string,
+    /** Asking this twice sends two: an answer that never came stops it (module 17's rule). */
+    sendsAMessage = false,
   ): Promise<Response> {
     let lastError: Error | null = null;
 
@@ -148,13 +174,29 @@ export abstract class BaseEmailProvider {
         if (response.status < 500 && response.status !== 429) {
           throw new Error(`HTTP ${response.status}`);
         }
+        // A gateway that gave up waiting says nothing of what stood behind it.
+        if (sendsAMessage && [502, 504].includes(response.status)) {
+          throw new SendResultUnknownError(`HTTP ${response.status}`);
+        }
         lastError = new Error(`HTTP ${response.status}`);
       } catch (err) {
-        if (err instanceof CredentialRejectedError) throw err;
+        if (
+          err instanceof CredentialRejectedError ||
+          err instanceof SendResultUnknownError
+        ) {
+          throw err;
+        }
         lastError =
           (err as Error).name === 'AbortError'
             ? new Error(`timed out after ${this.config.timeoutMs}ms`)
             : (err as Error);
+        if (
+          sendsAMessage &&
+          !/^HTTP \d\d\d$/.test(lastError.message) &&
+          !neverReached(lastError)
+        ) {
+          throw new SendResultUnknownError(lastError.message);
+        }
         if (/^HTTP [4]\d\d$/.test(lastError.message)) break;
       } finally {
         clearTimeout(timer);
@@ -179,17 +221,58 @@ export abstract class BaseEmailProvider {
     to: string[],
     subject: string,
     bodyText: string,
+    attachments: readonly MessageAttachment[] = [],
   ): string {
     const encodedSubject = `=?UTF-8?B?${Buffer.from(subject, 'utf8').toString('base64')}?=`;
-    return [
-      `From: ${from}`,
-      `To: ${to.join(', ')}`,
-      `Subject: ${encodedSubject}`,
-      'MIME-Version: 1.0',
+    const text = [
       'Content-Type: text/plain; charset="UTF-8"',
       'Content-Transfer-Encoding: base64',
       '',
       Buffer.from(bodyText, 'utf8').toString('base64'),
+    ];
+    const head = [
+      `From: ${from}`,
+      `To: ${to.join(', ')}`,
+      `Subject: ${encodedSubject}`,
+      'MIME-Version: 1.0',
+    ];
+    if (attachments.length === 0) return [...head, ...text].join('\r\n');
+    const boundary = `ibms-${randomUUID()}`;
+    return [
+      ...head,
+      `Content-Type: multipart/mixed; boundary="${boundary}"`,
+      '',
+      `--${boundary}`,
+      ...text,
+      ...attachments.flatMap((file) => [
+        `--${boundary}`,
+        `Content-Type: ${file.contentType}`,
+        'Content-Transfer-Encoding: base64',
+        // RFC 2231: an Arabic name, written so that a mailbox reads it whole.
+        `Content-Disposition: attachment; filename*=UTF-8''${encodeURIComponent(
+          file.fileName,
+        ).replace(
+          /['()*]/g,
+          (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+        )}`,
+        '',
+        (file.bytes.toString('base64').match(/.{1,76}/g) ?? []).join('\r\n'),
+      ]),
+      `--${boundary}--`,
+      '',
     ].join('\r\n');
+  }
+
+  /** What a send that threw is reported as: reconnect, try again, or «it may have left». */
+  protected notSent(error: unknown, fromAddress: string): EmailSendResult {
+    return {
+      outcome:
+        error instanceof CredentialRejectedError
+          ? 'CREDENTIAL_REJECTED'
+          : 'SEND_FAILED',
+      fromAddress,
+      detail: (error as Error).message,
+      ...(error instanceof SendResultUnknownError ? { mayHaveLeft: true } : {}),
+    };
   }
 }

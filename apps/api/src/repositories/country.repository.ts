@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  stoppedByCode,
+  withStopped,
+  type NamedCodeRow,
+} from './reference-row.repository';
 
 const HOME_COUNTRY = 'JO';
 
@@ -52,6 +57,10 @@ export function homeCountryFirst<T extends { code: string; nameAr: string }>(
 export class CountryRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  stoppedAmong(codes: readonly (string | null | undefined)[]) {
+    return stoppedByCode(this.prisma.client, 'Country', codes);
+  }
+
   /**
    * The Arabic name for one country code, or null when the table does not carry it.
    *
@@ -98,11 +107,13 @@ export class CountryRepository {
   }
 
   /** The pick-list: Jordan, then every other country in Arabic order. */
-  async list(): Promise<{ code: string; nameAr: string; nameEn: string }[]> {
+  async list(): Promise<NamedCodeRow[]> {
     return homeCountryFirst(
-      await this.prisma.client.country.findMany({
-        select: { code: true, nameAr: true, nameEn: true },
-      }),
+      withStopped(
+        await this.prisma.client.country.findMany({
+          select: { code: true, nameAr: true, nameEn: true, isActive: true },
+        }),
+      ),
     );
   }
 }

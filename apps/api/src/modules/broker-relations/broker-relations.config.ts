@@ -6,6 +6,7 @@
  * module reads or writes another office's rows, and the other broker is text this office typed.
  */
 
+import { workScope, type WorkScope } from '../../common/work-cover';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import {
   canReadAllCustomerOwners,
@@ -28,13 +29,13 @@ export const ARRIVAL_AUTHORIZATION_KIND = 'CUSTOMER_SIGNED_AUTHORIZATION';
 
 /**
  * Whose customers a list of this module is read for: `null` for a reader of every customer of
- * the office, otherwise this reader's own id. It is `isCustomerVisibleTo` said as a filter — the
+ * the office, otherwise this reader's own and what he has in hand. It is `isCustomerVisibleTo` said as a filter — the
  * row is visible when its customer is owned by the reader, or the reader holds the all-owners
  * code — so it can go into the query and a page can be counted. The two are held together by
  * `broker-relations.config.spec.ts`.
  */
-export function customerOwnerScope(actor: VisibilityActor): string | null {
-  return canReadAllCustomerOwners(actor) ? null : actor.id;
+export function customerOwnerScope(actor: VisibilityActor): WorkScope | null {
+  return canReadAllCustomerOwners(actor) ? null : workScope(actor, 'customers');
 }
 
 /** A written reason is ten characters at least — the floor every written reason here has. */

@@ -17,6 +17,7 @@ import type { ListPaymentChannelsQueryDto } from './dto/list-payment-channels-qu
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { InsurerRepository } from '../../repositories/insurer.repository';
 import { refusal } from '../../common/domain-refusal-codes';
+import { refuseStopped } from '../../common/stopped-reference';
 
 /**
  * Process 38 — the approved `PaymentChannel` list (`payment-channel.read`/`.create`/`.deactivate` /
@@ -76,6 +77,12 @@ export class PaymentChannelService {
       }
     }
 
+    refuseStopped(
+      await this.channels.stoppedChoices(
+        dto.bankName,
+        (dto.currency ?? 'JOD').toUpperCase(),
+      ),
+    );
     const created = await this.channels.create({
       ownerType: dto.ownerType,
       customerId,

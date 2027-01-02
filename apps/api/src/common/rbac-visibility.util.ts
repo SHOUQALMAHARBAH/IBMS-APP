@@ -1,3 +1,5 @@
+import { isInHand, type WorkCover } from './work-cover';
+
 /**
  * Who may see a record they do not own.
  *
@@ -41,6 +43,8 @@
 export interface VisibilityActor {
   id: string;
   permissions: ReadonlySet<string>;
+  /** ط١٧٨ — what he has in hand for colleagues who are away. */
+  covers?: WorkCover;
 }
 
 /** Cross-owner reach over a Sales/Relationship Officer's own pipeline — leads
@@ -135,6 +139,17 @@ export function canReadAllRecommendationOwners(
   return actor.permissions.has(RECOMMENDATION_ALL_OWNERS_READ);
 }
 
+/** His own customer, or one he has in hand for a colleague who is away (ط١٧٨). */
+export function isHeldBy(
+  customer: { id: string; ownerUserId: string },
+  actor: Pick<VisibilityActor, 'id' | 'covers'>,
+): boolean {
+  return isInHand(actor, 'customers', {
+    id: customer.id,
+    userId: customer.ownerUserId,
+  });
+}
+
 /**
  * The one place "may this actor see this customer's file?" is decided: the
  * owning Sales/Relationship Officer, or a holder of
@@ -144,11 +159,19 @@ export function canReadAllRecommendationOwners(
  * this; the older `cross-sell.service.ts` / `insurance-program.service.ts` still
  * carry an inline equivalent and are candidates to migrate here.
  */
+/** His own lead, or one he has in hand for a colleague who is away. */
+export function holdsLead(
+  lead: { id: string | null; ownerUserId: string },
+  actor: Pick<VisibilityActor, 'id' | 'covers'>,
+): boolean {
+  return isInHand(actor, 'leads', { id: lead.id, userId: lead.ownerUserId });
+}
+
 export function isCustomerVisibleTo(
-  customer: { ownerUserId: string },
+  customer: { id: string; ownerUserId: string },
   actor: VisibilityActor,
 ): boolean {
-  if (customer.ownerUserId === actor.id) return true;
+  if (isHeldBy(customer, actor)) return true;
   return canReadAllCustomerOwners(actor);
 }
 

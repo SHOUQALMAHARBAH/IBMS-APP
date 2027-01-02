@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { CrossBorderTransferRecord } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { stoppedByCode } from './reference-row.repository';
 
 export interface CreateCrossBorderTransferInput {
   description: string;
@@ -20,6 +21,10 @@ export interface CrossBorderTransferScope {
 @Injectable()
 export class CrossBorderTransferRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  stoppedCountry(code: string) {
+    return stoppedByCode(this.prisma.client, 'Country', [code]);
+  }
 
   create(
     input: CreateCrossBorderTransferInput,

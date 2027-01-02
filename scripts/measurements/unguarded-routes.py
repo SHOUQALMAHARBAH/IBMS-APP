@@ -220,6 +220,7 @@ DECLARED_SELF_SERVICE: dict[str, str] = {
     "modules/auth/auth.controller.ts:changePassword": "changes the caller's OWN password",
     "modules/auth/auth.controller.ts:listTrustedDevices": "lists the caller's OWN trusted devices",
     "modules/auth/auth.controller.ts:revokeTrustedDevice": "revokes one of the caller's OWN trusted devices",
+    "modules/auth/auth.controller.ts:draftKey": "the key of the caller's OWN unsaved typing (owner decision 253), made from his own id and taking no parameter",
     "modules/auth/auth.controller.ts:logout": "ends the caller's OWN session",
     "modules/auth/auth.controller.ts:enrollTotp": "enrols the caller's OWN TOTP credential — and `/settings/security` being ungated is already a recorded requirement, because gating it loses MFA enrolment for 10 of 11 roles",
     "modules/auth/auth.controller.ts:verifyTotpEnrollment": "verifies the caller's OWN TOTP enrolment",
@@ -291,6 +292,13 @@ DECLARED_SELF_SERVICE: dict[str, str] = {
     # NO id of the report — so there is nothing of anybody else's it can be asked about, and
     # nothing of his own he can read back (art. 16/ج). Reading the register is `suspicion.manage`.
     "modules/aml-program/suspicion-report.controller.ts:report": "files the caller's OWN suspicion report to the notification officer (AML Instructions 2/2016 art. 16/أ: «أي موظف فيها» must report) — it writes under the caller's own id, takes nobody else's, and answers `{ received: true }` with no id, so it cannot be asked about another person or read back at all; the register itself is behind `suspicion.manage`",
+    # AND FIVE ON 2027-01-02 — ledger row 178 (owner decision 253): an employee hands HIS OWN work to a
+    # colleague before he is away. A code would let an office stop an employee from doing that for himself.
+    "modules/staff/work-hand-over.controller.ts:list": "the caller's OWN work handed over for an absence (ledger row 178): the service keeps every answer to what he gave or received, and asks `employee.hand-over` for the work of somebody else",
+    "modules/staff/work-hand-over.controller.ts:options": "the caller's OWN work handed over for an absence (ledger row 178): the service keeps every answer to what he gave or received, and asks `employee.hand-over` for the work of somebody else",
+    "modules/staff/work-hand-over.controller.ts:records": "the caller's OWN work handed over for an absence (ledger row 178): the service keeps every answer to what he gave or received, and asks `employee.hand-over` for the work of somebody else",
+    "modules/staff/work-hand-over.controller.ts:create": "the caller's OWN work handed over for an absence (ledger row 178): the service keeps every answer to what he gave or received, and asks `employee.hand-over` for the work of somebody else",
+    "modules/staff/work-hand-over.controller.ts:end": "the caller's OWN work handed over for an absence (ledger row 178): the service keeps every answer to what he gave or received, and asks `employee.hand-over` for the work of somebody else",
 }
 
 

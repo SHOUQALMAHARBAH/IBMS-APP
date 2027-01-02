@@ -166,7 +166,7 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
      PrivacyNoticeDelivery.channel CustomerMessage.kind CustomerMessage.aboutEntityType
      RecordHistoryText.entityType RecordHistoryText.field
      RetentionExtension.consentDuration DataSubjectRequestOutcome.outcome
-     MoneyMovement.currency MoneyMovement.rateSource Voucher.currency Voucher.rateSource Cheque.currency Cheque.rateSource Invoice.insurerShareRule Voucher.means
+     MoneyMovement.currency MoneyMovement.rateSource Voucher.currency Voucher.rateSource Cheque.currency Cheque.rateSource Invoice.insurerShareRule Voucher.means ClaimMoneyAboveDecision.means
      PolicyContractContent.inceptionTime
      PolicyContractContent.lossReportingUnit PolicyIssuanceDeclaration.missing JournalLine.part JournalLine.currency
      DataSubjectRequestOutcome.touched`,
@@ -189,7 +189,7 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
      SuspicionReport.unitNotifiedBy Mandate.officeNameShown Mandate.createdByNameShown
      MandateEvent.actorNameShown MandateWarning.recordedByNameShown
      MandateWarning.reasonByNameShown PrivacyNoticeDelivery.sentByNameShown
-     CustomerMessage.sentByNameShown CustomerStatement.preparedByNameShown
+     CustomerMessage.sentByNameShown CustomerMessage.toAddress CustomerStatement.preparedByNameShown
      CustomerStatementHandOver.recordedByNameShown CustomerChannelConsent.recordedByNameShown
      CustomerChannelConsent.withdrawnByNameShown
      PolicyContractContent.insurerAddress PaymentChannel.bankName Cheque.bankName Adjuster.name Adjuster.firm Adjuster.licenceNumber`,
@@ -201,7 +201,8 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
      CommissionLedgerEntry.paymentReference ClientFundsLedgerEntry.reference
      InsuranceApplication.applicationReference
      ComplaintLevelMove.paperReference OpeningBalance.oldReference Voucher.reference
-     Cheque.chequeNumber DirectPremiumPayment.reference`,
+     Cheque.chequeNumber DirectPremiumPayment.reference ClaimMoneyAboveDecision.reference
+     BroughtInPolicy.policyNumber`,
   ),
   ...list(
     "figures of the cover by coverage key",

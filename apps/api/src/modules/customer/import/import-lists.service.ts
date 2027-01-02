@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { CUSTOMER_ENTITY_KINDS } from '@ibms/db';
+import { CUSTOMER_KIND_WORDS } from '../../../common/customer-kind-words';
 import { SYSTEM_ACCOUNT_EMAIL } from '../../../common/org-context/per-organization.runner';
 import { CountryRepository } from '../../../repositories/country.repository';
 import { CustomerRepository } from '../../../repositories/customer.repository';
@@ -53,7 +55,7 @@ export class ImportListsService {
     return {
       staff,
       lists: {
-        countries: countries.map((c) => ({
+        countries: countries.filter(isOffered).map((c) => ({
           value: c.code,
           ar: c.nameAr,
           en: c.nameEn,
@@ -63,11 +65,15 @@ export class ImportListsService {
             ...(c.code === HOME_NATIONALITY ? ['أردني', 'أردنية'] : []),
           ],
         })),
-        legalForms: legalForms.map((f) => ({
+        legalForms: legalForms.filter(isOffered).map((f) => ({
           value: f.code,
           ar: f.nameAr,
           en: f.nameEn,
           also: [f.nameEn],
+        })),
+        entityKinds: CUSTOMER_ENTITY_KINDS.map((kind) => ({
+          value: kind,
+          ar: CUSTOMER_KIND_WORDS[kind],
         })),
         languages: LANGUAGE_WORDS,
         channels: CHANNEL_WORDS,
@@ -82,16 +88,29 @@ export class ImportListsService {
             also: [legalName],
           };
         }),
-        lines: [...standard, ...additions].map((line) => ({
-          value: line.id,
-          ar: line.nameAr,
-          en: line.nameEn,
-          also: [line.nameEn],
-        })),
+        lines: [
+          ...standard
+            .filter((line) => line.isActive)
+            .map((line) => lineChoice(line, false)),
+          ...additions.map((line) => lineChoice(line, true)),
+        ],
       },
     };
   }
 }
+
+const lineChoice = (
+  line: { id: string; nameAr: string; nameEn: string },
+  officeOwn: boolean,
+): ImportListItem => ({
+  value: line.id,
+  ar: line.nameAr,
+  en: line.nameEn,
+  also: [line.nameEn],
+  officeOwn,
+});
+
+const isOffered = (row: { stopped?: true }) => !row.stopped;
 
 /** Offered by name; by e-mail where two of them share one. */
 export function staffChoices(staff: readonly ImportStaff[]): ImportListItem[] {

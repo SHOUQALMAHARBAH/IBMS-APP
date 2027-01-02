@@ -1,5 +1,6 @@
 'use client';
 
+import { ApprovalStages } from '../approvals/ApprovalStages';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
@@ -260,6 +261,7 @@ function RequestCard({
         act={row.combinedDutyAct}
         testId={`combined-duty-backup-${row.id}`}
       />
+      <ApprovalStages entityId={row.id} />
       {onAnswer === null ? null : own ? (
         <p style={cfQuietStyle}>{t('m11rBackupOwnRequest')}</p>
       ) : (

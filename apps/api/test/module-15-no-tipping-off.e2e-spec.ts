@@ -659,7 +659,8 @@ describe('art. 16/ج — nothing reaches anybody else, surface by surface', () =
  * | GET  /recommendations/:id/document                           | R    |         | exporter      |
  * | GET  /complaints/:id/acknowledgement                         | R    |         | exporter      |
  * | GET  /quotation-letters/:id/file                             | R    |         | exporter      |
- * | GET  /rfq-insurers/:id/package                               | R    |         | exporter      |
+ * | POST /rfq-insurers/:id/package          (a locked zip)      | R    |         | exporter      |
+ * | POST /claims/:id/company-package        (a locked zip)      | R    |         | exporter      |
  * | GET  /cover-notes/:id/file                                   | R    |         | exporter      |
  * | GET  /documents/:id/content                                  | D    |         | reader (above)|
  * | GET  /broker-moves/papers/:documentId                        | D    |         | exporter      |
@@ -708,6 +709,7 @@ const EXPORTER_CODES = [
   'co-brokerage.read',
   'license.wind-down.read',
   'claim.read',
+  'claim.register',
   'claim.all-owners.read',
   'insurer.read',
   'insurer-agreement.read',
@@ -1141,11 +1143,6 @@ describe('module 12 leftovers, item 4 — every export, printable file and downl
       path: (id) => `/quotation-letters/${id}/file`,
     },
     {
-      name: 'GET /rfq-insurers/:id/package',
-      as: () => exporter,
-      path: (id) => `/rfq-insurers/${id}/package`,
-    },
-    {
       name: 'GET /cover-notes/:id/file',
       as: () => exporter,
       path: (id) => `/cover-notes/${id}/file`,
@@ -1235,6 +1232,24 @@ describe('module 12 leftovers, item 4 — every export, printable file and downl
       422,
       /^CUSTOMER_FIELD_NOT_FOR_THIS_KIND$/,
     ));
+
+  it('the two locked packages that leave by hand (ط٢٠٢): no such request and no such claim', async () => {
+    for (const id of [reportId, formDocumentId]) {
+      for (const [path, body] of [
+        [`/rfq-insurers/${id}/package`, {}],
+        [`/claims/${id}/company-package`, { paperIds: [id] }],
+      ] as const) {
+        const res = await http()
+          .post(path)
+          .set(bearer(exporter.accessToken))
+          .send(body);
+        expect(res.status, path).toBe(404);
+        expect(leaks(JSON.stringify(res.body).split(id).join('ID'))).toEqual(
+          [],
+        );
+      }
+    }
+  });
 
   it('POST /imports/customers/rows/:rowId/drop — the one POST that answers a file: no such row', async () => {
     for (const id of [reportId, formDocumentId]) {

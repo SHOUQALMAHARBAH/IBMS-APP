@@ -75,6 +75,7 @@ function makeService(
     countDeemedAcceptedApplicationsFor: vi.fn().mockResolvedValue(0),
     countCoverNotesEndingFor: vi.fn().mockResolvedValue(0),
     countNewClaims: vi.fn().mockResolvedValue(counts.newClaims),
+    countPoliciesBroughtInWaiting: vi.fn().mockResolvedValue(0),
     countPoliciesAwaitingCheck: vi
       .fn()
       .mockResolvedValue(counts.policiesAwaitingCheck),
@@ -136,6 +137,8 @@ function makeService(
     { forBell: vi.fn().mockResolvedValue([]) } as never,
     { count: vi.fn().mockResolvedValue(0) } as never,
     { count: vi.fn().mockResolvedValue(0) } as never,
+    { countStagesForMe: vi.fn().mockResolvedValue(0) } as never,
+    { countInHand: vi.fn().mockResolvedValue(0) } as never,
   );
   return { service, repo, permissions, organizations, transfers, legalValues };
 }

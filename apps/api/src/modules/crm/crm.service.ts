@@ -24,6 +24,7 @@ export interface Customer360View {
     id: string;
     legalName: string;
     customerType: string;
+    entityKind: string | null;
     status: string;
     ownerUserId: string;
   };
@@ -201,6 +202,7 @@ export class CrmService {
         id: customer.id,
         legalName: customer.legalName,
         customerType: customer.customerType,
+        entityKind: customer.entityKind,
         status: customer.status,
         ownerUserId: customer.ownerUserId,
       },

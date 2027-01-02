@@ -37,8 +37,10 @@ import { LegacyImportService } from './legacy-import.service';
 import { ImportLandingService } from './import/import-landing.service';
 import { ImportListsService } from './import/import-lists.service';
 import { ImportReportService } from './import/import-report.service';
+import { ImportPoliciesService } from './import/import-policies.service';
 import { ImportRowsService } from './import/import-rows.service';
 import { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
+import { BroughtInPolicyRepository } from '../../repositories/brought-in-policy.repository';
 import { InsurerRepository } from '../../repositories/insurer.repository';
 import { LegacyImportController } from './legacy-import.controller';
 import { ScreeningHoldService } from './screening-hold.service';
@@ -149,6 +151,8 @@ import { PermissionsModule } from '../rbac/permissions.module';
     ImportLandingService,
     ImportRowsService,
     ImportReportService,
+    ImportPoliciesService,
+    BroughtInPolicyRepository,
     // The insurer and the line are only choices here. Stateless repositories, provided directly as
     // `WatchlistEntryRepository` is below, so this module does not import the insurer's.
     InsurerRepository,

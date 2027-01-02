@@ -34,6 +34,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import type { InsuranceLineCategory } from '@ibms/db';
 import { refusal } from '../../common/domain-refusal-codes';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
+import { refuseStopped } from '../../common/stopped-reference';
 
 function isUniqueViolation(err: unknown): boolean {
   return (
@@ -204,6 +205,10 @@ export class CommissionAgreementService {
     );
 
     const open = await this.commission.findOpenAgreement(dto.insurerId, pair);
+    // A rate that stands is replaced on its line; a first rate is a choice of the line.
+    refuseStopped(await this.lines.stoppedLines([line.id]), [
+      open?.insuranceLineId,
+    ]);
     /*
      * MODULE 9 items 11 and 13 — a rate recorded late. The days before the first window have no rate, and the
      * policies issued in them wait for one: a window may be written for those days, up to where the first

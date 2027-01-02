@@ -632,7 +632,7 @@ describe('NeedsAssessmentService', () => {
       expect(mocks.findManyAssessments).toHaveBeenCalledWith({
         riskProfileId: undefined,
         status: undefined,
-        createdByUserId: 'sales-1',
+        createdByUserId: ['sales-1'],
       });
     });
 

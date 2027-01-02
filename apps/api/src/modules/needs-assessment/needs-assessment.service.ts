@@ -1,3 +1,4 @@
+import { peopleHeStandsFor } from '../../common/work-cover';
 import {
   BadRequestException,
   Injectable,
@@ -20,7 +21,10 @@ import { WorkflowTransitionService } from '../workflow/workflow-transition.servi
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { CombinedDutyDeclarationDto } from '../../common/dto/combined-duty-declaration.dto';
 import { NeedsAssessmentDecisionDto } from './dto/needs-assessment-decision.dto';
-import { canReadAllCustomerFileOwners } from '../../common/rbac-visibility.util';
+import {
+  canReadAllCustomerFileOwners,
+  isHeldBy,
+} from '../../common/rbac-visibility.util';
 import {
   deriveRecommendedCoverageLines,
   parseQuestionnaireAnswers,
@@ -247,10 +251,7 @@ export class NeedsAssessmentService {
       throw new NotFoundException('RiskProfile not found');
     }
     const customer = await this.customers.findById(riskProfile.customerId);
-    if (
-      !customer ||
-      (!this.canViewAll(actor) && customer.ownerUserId !== actor.id)
-    ) {
+    if (!customer || (!this.canViewAll(actor) && !isHeldBy(customer, actor))) {
       throw new NotFoundException('RiskProfile not found');
     }
     return customer.customerType === 'INDIVIDUAL' ? 'INDIVIDUAL' : 'CORPORATE';
@@ -679,7 +680,9 @@ export class NeedsAssessmentService {
     const filter: NeedsAssessmentFilter = {
       riskProfileId: query.riskProfileId,
       status: query.status,
-      createdByUserId: this.canViewAll(actor) ? undefined : actor.id,
+      createdByUserId: this.canViewAll(actor)
+        ? undefined
+        : peopleHeStandsFor(actor),
     };
     return this.withNames(await this.assessments.findMany(filter));
   }

@@ -85,6 +85,19 @@ describe("the customer import's shapes agree on both sides of the wire", () => {
     },
   );
 
+  it("the policies of the file, read from the service that lands them", () => {
+    const policies = read(...IMPORT, "import-policies.service.ts");
+    for (const [there, here] of [
+      ["BroughtInPolicyView", "BroughtInPolicy"],
+      ["BroughtInPoliciesView", "BroughtInPolicies"],
+    ] as const) {
+      expect(fields(web, here).length).toBeGreaterThan(5);
+      expect(withoutWords(fields(web, here))).toEqual(
+        withoutWords(fields(policies, there)),
+      );
+    }
+  });
+
   it("ImportRowForm, whose columns the web names on their own", () => {
     expect(
       withoutWords([

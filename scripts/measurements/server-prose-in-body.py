@@ -107,6 +107,30 @@ PROSE = "prose"
 #
 # The expression is the dotted path immediately before `.join(`, exactly as the source writes it.
 DECLARED: dict[str, dict[str, tuple[str, str]]] = {
+    os.path.join("app", "(app)", "approvals", "page.tsx"): {
+        "shown.shown": (
+            VOCABULARY,
+            "CLOSING 2, row 121 -- requests that wait for an approval, each a card with its own words.",
+        ),
+    },
+    os.path.join("app", "(app)", "settings", "approval-chains", "page.tsx"): {
+        "data.kinds": (
+            VOCABULARY,
+            "CLOSING 2, row 121 -- the kinds a chain may stand on, each named from the dictionary.",
+        ),
+    },
+    os.path.join("app", "(app)", "work-hand-overs", "page.tsx"): {
+        "shown.shown": (
+            VOCABULARY,
+            "CLOSING 2, row 178 -- hand-overs and the records in them, by their own names.",
+        ),
+    },
+    os.path.join("components", "approvals", "ApprovalStages.tsx"): {
+        "row.stages": (
+            VOCABULARY,
+            "CLOSING 2, row 121 -- the stages of one request: a role, a name and a state.",
+        ),
+    },
     os.path.join("components", "broker-relations", "SharedPolicies.tsx"): {
         "missing": (
             VOCABULARY,
@@ -265,15 +289,6 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
         ),
     },
     os.path.join("components", "insurer", "InsurerFormTemplatesPane.tsx"): {
-        "form.fields": (
-            VOCABULARY,
-            "MESSAGE 75 ROW 2 (decision 204 ruling 2) — the FIELD NAMES an insurer's form "
-            "carries for one insurance line, read back from `OfficeInsurerFormTemplate`. ⚠️ "
-            "They are the office's OWN words: an office administrator typed them when mapping "
-            "the insurer's paper form, and this pane is where that same office reads them back. "
-            "⛔ Not a sentence the server composed, and ⛔ not ours to translate — renaming an "
-            "office's field would change what an already-submitted form meant.",
-        ),
         "f.options": (
             VOCABULARY,
             "MODULE 5, LAST PART (decision 215) — the CHOICES of one proposed «قائمة اختيار» "
@@ -283,6 +298,14 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "composed and ⛔ not ours to translate — a choice re-worded here would no longer "
             "match the box it has to tick on the insurer's paper. The reviewer may correct "
             "them, which is why they land in an input and not in a paragraph.",
+        ),
+    },
+    os.path.join("lib", "insurer", "form-draft.ts"): {
+        "f.options": (
+            VOCABULARY,
+            "the choices of one box of an insurance company's form, as the provider typed them off the "
+            "company's paper: joined back into the box he edits them in when he begins the next "
+            "version. His own words, never a sentence the server composed.",
         ),
     },
     os.path.join("components", "prospect", "ProspectConversionForm.tsx"): {

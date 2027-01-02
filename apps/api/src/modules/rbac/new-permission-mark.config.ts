@@ -238,6 +238,9 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /imports/customers/rows/:rowId',
         'POST /imports/customers/rows/:rowId/correct',
         'POST /imports/customers/rows/:rowId/drop',
+        'GET /imports/customers/batches/:id/policies',
+        'POST /imports/customers/batches/:id/policies/request',
+        'POST /imports/customers/policies/:rowId/leave-out',
       ],
     },
     'customer.owner.transfer': {
@@ -1144,6 +1147,14 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
       routes: [
         'GET /unpaid-premiums',
         'POST /unpaid-premiums/insurer-payments/:id/decision',
+      ],
+    },
+    // CLOSING 2.
+    'claim-money.excess.approve': {
+      screen: '/refunds',
+      routes: [
+        'GET /claim-money',
+        'POST /claim-money/above-decision/:requestId/answer',
       ],
     },
     // MODULE 13 part 2 — another broker's share of a commission.

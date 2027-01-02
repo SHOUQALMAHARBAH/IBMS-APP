@@ -41,7 +41,7 @@ function makeService(over: Partial<Record<string, unknown>> = {}) {
       nameAr: 'التأمين السيبراني',
     },
   ]);
-  const lines = { listStandard };
+  const lines = { listStandard, stoppedLines: vi.fn().mockResolvedValue([]) };
   const settlements = {
     policiesAwaitingRate: vi.fn().mockResolvedValue([]),
   };

@@ -370,6 +370,10 @@ function noSelect(): void {
 /** An Arabic letter, or a mark the date format has already placed: either says its own direction. */
 const HAS_ITS_OWN_DIRECTION = /[\u0600-\u06FF\u200E\u200F\u2066-\u2069]/;
 
+/** A sum as `formatMoney` writes it: it stays on one line, whole. */
+const isMoney = (cell: unknown): boolean =>
+  typeof cell === 'string' && /^[A-Z]{3}\u00A0-?[\d,.]+$/.test(cell);
+
 /**
  * A cell handed over as a bare string with nothing Arabic in it — a reference, a percentage, an
  * amount below zero — reads left to right on every list, at every width. A cell that is already an
@@ -611,6 +615,7 @@ export function Pipeline({
                           key={`${row.id}-${String(i)}`}
                           data-cell-label={columns[i] ?? ''}
                           data-cell-kind={columnKinds?.[i] ?? undefined}
+                          data-cell-money={isMoney(cell) ? '' : undefined}
                         >
                           {drawnCell(cell)}
                         </Td>
@@ -648,6 +653,7 @@ export function Pipeline({
                         key={`totals-${String(i)}`}
                         numeric
                         data-cell-label={cell === '' ? '' : (columns[i] ?? '')}
+                        data-cell-money={isMoney(cell) ? '' : undefined}
                       >
                         {cell}
                       </Td>

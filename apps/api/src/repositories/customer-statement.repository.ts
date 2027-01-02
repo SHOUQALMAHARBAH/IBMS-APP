@@ -1,3 +1,4 @@
+import { type WorkScope, ownedBy } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import type { ClaimNoticeChannel, ConsentChannel, Prisma } from '@ibms/db';
 import type {
@@ -65,6 +66,7 @@ const OPEN_LINK_INCLUDE = {
           nationalIdEnc: true,
           passportNumberEnc: true,
           registrationNumber: true,
+          establishmentNationalNumber: true,
           blockedOn: true,
           identityErasedAt: true,
         },
@@ -252,6 +254,7 @@ export class CustomerStatementRepository {
         nationalIdEnc: true,
         passportNumberEnc: true,
         registrationNumber: true,
+        establishmentNationalNumber: true,
       },
     });
   }
@@ -321,10 +324,10 @@ export class CustomerStatementRepository {
   private where(input: {
     customerId?: string;
     search?: string;
-    ownerUserId: string | null;
+    ownerUserId: WorkScope | null;
   }): Prisma.CustomerStatementWhereInput {
     const customer: Prisma.CustomerWhereInput = {
-      ...(input.ownerUserId === null ? {} : { ownerUserId: input.ownerUserId }),
+      ...ownedBy(input.ownerUserId),
       ...(input.search
         ? { legalName: { contains: input.search, mode: 'insensitive' } }
         : {}),
@@ -338,7 +341,7 @@ export class CustomerStatementRepository {
   async list(input: {
     customerId?: string;
     search?: string;
-    ownerUserId: string | null;
+    ownerUserId: WorkScope | null;
     skip: number;
     take: number;
   }): Promise<{ rows: StatementListRow[]; total: number }> {

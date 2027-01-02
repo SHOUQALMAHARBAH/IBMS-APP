@@ -1,4 +1,9 @@
-import type { ImportSheet } from '@ibms/db';
+import {
+  ENTITY_FIELDS,
+  fileKindOf,
+  kindHoldsField,
+  type ImportSheet,
+} from '@ibms/db';
 import { MONEY_STRING } from '../../../common/dto.util';
 import { composeFullName } from '../../../common/person-name.util';
 import { HOME_NATIONALITY } from '../customer-completeness.config';
@@ -83,6 +88,10 @@ export const IMPORT_REASON = {
     ar: `الصف ما زال يبدأ بكلمة «${EXAMPLE_PREFIX}». امسحها من أول خانة.`,
     en: `The row still begins with «${EXAMPLE_PREFIX}». Remove it from the first cell.`,
   },
+  NOT_FOR_THIS_KIND: {
+    ar: '{field}: لا تُكتَب لهذا النوع من الجهات. افرغها أو غيّر النوع.',
+    en: '{field}: not written for this kind of entity. Empty it or change the kind.',
+  },
   // ---- a duplicate ----
   NAME_ALREADY_RECORDED: {
     ar: 'في المكتب عميل بهذا الاسم: {name}.',
@@ -116,6 +125,39 @@ export const IMPORT_REASON = {
   OWNER_COMPANY_NOT_FOUND: {
     ar: 'لا توجد شركة بهذا السجل التجاري في الملف ولا في المكتب. إن كان صفّ الشركة مرفوضاً فصحّحه أولاً.',
     en: "No company with this registration number is in the file or in the office. If the company's own row was refused, correct it first.",
+  },
+  // ---- a policy of the last sheet (decision 213/2) ----
+  POLICY_CUSTOMER_NOT_FOUND: {
+    ar: 'لا يوجد عميل بهذا الاسم أو الرقم في الملف ولا في المكتب. إن كان صفّ العميل مرفوضاً فصحّحه أولاً.',
+    en: "No customer with this name or number is in the file or in the office. If the customer's own row was refused, correct it first.",
+  },
+  POLICY_CUSTOMER_IS_NOT_ONE: {
+    ar: 'أكثر من عميل بهذا الاسم. اكتب رقمه الوطني أو رقم سجله بدل الاسم.',
+    en: 'More than one customer has this name. Write the national number or the registration number instead.',
+  },
+  POLICY_CUSTOMER_IS_CLOSED: {
+    ar: 'ملف هذا العميل مغلق لأن علاقته بالمكتب انتهت. سجّل رجوعه أولاً.',
+    en: "This customer's file is closed because the relationship ended. Record that they came back first.",
+  },
+  POLICY_ALREADY_RECORDED: {
+    ar: 'في المكتب وثيقة بهذا الرقم.',
+    en: 'The office already has a policy with this number.',
+  },
+  POLICY_ALREADY_WAITS: {
+    ar: 'هذا الرقم مكتوب في صف آخر ينتظر الإنشاء.',
+    en: 'This number is on another row that waits to be created.',
+  },
+  POLICY_HAS_ENDED: {
+    ar: 'انتهت هذه الوثيقة. تدخل الوثائق السارية وحدها.',
+    en: 'This policy has ended. Only policies in force come in.',
+  },
+  POLICY_END_IS_ITS_START: {
+    ar: 'تاريخ النهاية هو تاريخ البداية نفسه.',
+    en: 'The end date is the start date itself.',
+  },
+  POLICY_PREMIUM_IS_ZERO: {
+    ar: 'القسط صفر. اكتب قسط الوثيقة.',
+    en: 'The premium is zero. Write the premium of the policy.',
   },
   ROW_NOT_SAVED: {
     ar: 'لم يُحفَظ الصف بسبب عطل. جرّبه مرة أخرى.',
@@ -157,6 +199,8 @@ export const DUPLICATE_REASONS: readonly ImportReasonCode[] = [
   'PASSPORT_ALREADY_RECORDED',
   'NATIONAL_NUMBER_TWICE_IN_FILE',
   'OWNER_ALREADY_RECORDED',
+  'POLICY_ALREADY_RECORDED',
+  'POLICY_ALREADY_WAITS',
 ];
 
 export function reasonText(
@@ -340,6 +384,23 @@ export function checkRow(input: {
     !isJordanianNationalNumber(values.nationalId)
   ) {
     reasons.push({ code: 'BAD_NATIONAL_NUMBER', field: 'nationalId' });
+  }
+  // Request 185 — what the kind has no place for is refused, never dropped while the row lands.
+  const kind = fileKindOf({
+    customerType: 'CORPORATE',
+    entityKind: values.entityKind,
+  });
+  if (input.sheet === 'COMPANIES' && kind !== 'INDIVIDUAL') {
+    for (const [field, value] of Object.entries(values)) {
+      const column = field === 'legalForm' ? 'legalFormCode' : field;
+      if (
+        value !== '' &&
+        ENTITY_FIELDS.some((f) => f === column) &&
+        !kindHoldsField(kind, column)
+      ) {
+        reasons.push({ code: 'NOT_FOR_THIS_KIND', field });
+      }
+    }
   }
   if (
     input.sheet === 'POLICIES' &&

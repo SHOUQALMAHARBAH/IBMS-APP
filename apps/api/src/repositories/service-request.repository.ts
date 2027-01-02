@@ -17,6 +17,7 @@ const WITH_SLA = {
         escalatedAt: true,
         escalatedTo: true,
         resolvedAt: true,
+        extendedByOfficeHolidays: true,
       },
     },
     /** MODULE 12 item 5 — every move of the responsible employee, with who and why. */

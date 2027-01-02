@@ -1,3 +1,4 @@
+import { noOfficeHolidayMovedAnything } from '../calendar/deadline-extension.double';
 import { describe, expect, it, vi } from 'vitest';
 import { segregatedOfficeDutySegregation } from '../duty-segregation/duty-segregation.double';
 import {
@@ -71,6 +72,7 @@ function makeService(
     slaTimer as unknown as SlaTimerService,
     audit as unknown as AuditService,
     dutySegregation,
+    noOfficeHolidayMovedAnything(),
   );
   return { service, repo, vendors, dpas, slaTimer, audit };
 }

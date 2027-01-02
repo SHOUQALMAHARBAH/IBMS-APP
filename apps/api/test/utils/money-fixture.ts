@@ -106,6 +106,7 @@ export class MoneyOffice {
         'uncollected-debt.close.approve',
         'voucher.cancel.approve',
         'carried-premium.pay.approve',
+        'claim-money.excess.approve',
         'client-accounting.read',
       ]),
       'mgr',
@@ -141,10 +142,10 @@ export class MoneyOffice {
       .set(bearer(who.accessToken))
       .send(body);
   }
-  put(path: string, body: object) {
+  put(path: string, body: object, who: Actor = this.finance) {
     return request(this.app.getHttpServer())
       .put(path)
-      .set(bearer(this.finance.accessToken))
+      .set(bearer(who.accessToken))
       .send(body);
   }
   /** Posts, and says what the server answered when it is not the status asked for. */

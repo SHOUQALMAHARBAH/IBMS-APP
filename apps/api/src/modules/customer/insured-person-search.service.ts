@@ -1,3 +1,4 @@
+import { workScope } from '../../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { AuditService } from '../audit/audit.service';
@@ -29,7 +30,9 @@ export class InsuredPersonSearchService {
     const rows = await this.customers.searchInsuredPersonsForPicker(
       dto.q,
       PICKER_MAX_RESULTS.insuredPerson,
-      canReadAllCustomerOwners(actor) ? undefined : actor.id,
+      canReadAllCustomerOwners(actor)
+        ? undefined
+        : workScope(actor, 'customers'),
     );
     await this.audit.record({
       userId: actor.id,

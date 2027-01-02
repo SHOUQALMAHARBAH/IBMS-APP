@@ -82,6 +82,8 @@ BY_CALL_SITE = {
     ('voucher-cancellation.service.ts', 'r.combinedDutyAct'): 'VoucherCancellation_maker_checker_distinct',
     ('unpaid-premium.service.ts', 'p.combinedDutyAct'): 'CarriedPremiumPayment_maker_checker_distinct',
     ('journal.service.ts', 'r.combinedDutyAct'): 'JournalRequest_maker_checker_distinct',
+    ('import-policies.service.ts', 'request.combinedDutyAct'): 'BroughtInPolicyRequest_maker_checker_distinct',
+    ('claim-money.service.ts', 'r.combinedDutyAct'): 'ClaimMoneyAboveDecision_maker_checker_distinct',
     ('retention-schedule.config.ts', 'row.combinedDutyAct'): 'RetentionScheduleItem_maker_checker_distinct',
     # Two entries for ONE pair: this module has no view layer, so the controller projects — once for the
     # single-row handlers and once for the list. KYC is the other module shaped this way (§ 1.80).

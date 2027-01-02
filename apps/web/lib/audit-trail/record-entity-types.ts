@@ -66,6 +66,8 @@ export const MAKER_CHECKER_ENTITY_LABEL = {
   UncollectedDebtClosure: 'm8KindDebtClosure',
   VoucherCancellation: 'm14vKind',
   CarriedPremiumPayment: 'c1cpKind',
+  ClaimMoneyAboveDecision: 'c2AboveKind',
+  BroughtInPolicyRequest: 'c2BiKind',
   JournalRequest: 'm14lKindRequest',
   Complaint: 'complaintsHeading',
   DataSubjectRequest: 'dsrHeading',
@@ -241,6 +243,8 @@ export const MAKER_CHECKER_PAIR_LABEL = {
     'icPairDebtClosure',
   'VoucherCancellation::requestedByUserId / decidedByUserId': 'm14vPair',
   'CarriedPremiumPayment::requestedByUserId / decidedByUserId': 'c1cpPair',
+  'ClaimMoneyAboveDecision::requestedByUserId / decidedByUserId': 'c2AbovePair',
+  'BroughtInPolicyRequest::requestedByUserId / decidedByUserId': 'c2BiPair',
   'JournalRequest::requestedByUserId / decidedByUserId': 'm14lPair',
   'RetentionScheduleItem::setByUserId / confirmedByLegalCounselByUserId':
     'icPairRetentionScheduleItem',

@@ -6,7 +6,16 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { Prisma, type Customer, type InsuredPerson } from '@ibms/db';
+import {
+  ENTITY_FIELDS,
+  ENTITY_KIND_RULES,
+  fileKindOf,
+  kindHoldsField,
+  Prisma,
+  type Customer,
+  type CustomerEntityKindCode,
+  type InsuredPerson,
+} from '@ibms/db';
 import { CountryRepository } from '../../repositories/country.repository';
 import {
   CustomerRepository,
@@ -33,6 +42,7 @@ import type {
   UpdateUboDto,
 } from './dto/customer-file-details.dto';
 import { ScreeningService } from './screening.service';
+import type { NamedCodeRow } from '../../repositories/reference-row.repository';
 
 /** Which kind of customer each field belongs to; a field on the other kind is refused rather than
  * stored where no screen shows it. */
@@ -43,14 +53,21 @@ const PERSON_ONLY = [
   'nationalId',
 ] as const;
 const COMPANY_ONLY = [
-  'legalFormCode',
-  'capitalAmount',
-  'registrationDate',
-  'establishmentNationalNumber',
-  'seniorManagementNames',
-  'natureOfBusiness',
-  'registrationNumber',
+  ...ENTITY_FIELDS.filter((f) => f !== 'registeredAddress'),
+  'entityKind',
 ] as const;
+
+/** The columns of an entity that the kind has no place for, emptied. */
+function withoutFieldsOfAnother(
+  kind: CustomerEntityKindCode,
+): CustomerFileDetails {
+  const gone = ENTITY_FIELDS.filter(
+    (field) => field !== 'registeredAddress' && !kindHoldsField(kind, field),
+  );
+  return Object.fromEntries(
+    gone.map((field) => [field, field === 'seniorManagementNames' ? [] : null]),
+  );
+}
 
 export type InsuredPersonView = Omit<
   InsuredPerson,
@@ -87,10 +104,11 @@ export class CustomerFileDetailsService {
     private readonly audit: AuditService,
   ) {}
 
-  /** The lists the customer forms choose from, by Arabic name. Reference data only. */
+  /** The lists the customer forms choose from, by Arabic name. A stopped row is marked: it names what
+   * an old file holds and is not offered. */
   async formLists(): Promise<{
-    countries: { code: string; nameAr: string; nameEn: string }[];
-    legalForms: { code: string; nameAr: string; nameEn: string }[];
+    countries: NamedCodeRow[];
+    legalForms: NamedCodeRow[];
   }> {
     const [countries, legalForms] = await Promise.all([
       this.countries.list(),
@@ -120,19 +138,32 @@ export class CustomerFileDetailsService {
         ),
       );
     }
-    const wrongKind: readonly string[] =
-      customer.customerType === 'INDIVIDUAL' ? COMPANY_ONLY : PERSON_ONLY;
-    const misplaced = sent.filter((field) => wrongKind.includes(field));
+    const before = fileKindOf(customer);
+    const kind = before === 'INDIVIDUAL' ? before : (dto.entityKind ?? before);
+    const misplaced = sent.filter((field) =>
+      kind === 'INDIVIDUAL'
+        ? COMPANY_ONLY.some((f) => f === field)
+        : PERSON_ONLY.some((f) => f === field) ||
+          (ENTITY_FIELDS.some((f) => f === field) &&
+            dto[field as keyof CustomerFileDetailsDto] !== null &&
+            !kindHoldsField(kind, field)),
+    );
     if (misplaced.length > 0) {
       throw new UnprocessableEntityException(
         refusal(
           'CUSTOMER_FIELD_NOT_FOR_THIS_KIND',
-          `Customer ${customerId} is ${customer.customerType}: ${misplaced.join(', ')} do not apply.`,
+          `Customer ${customerId} is ${kind}: ${misplaced.join(', ')} do not apply.`,
         ),
       );
     }
-    await this.customerService.assertCountriesKnown(dto.country);
-    await this.customerService.assertCompanyFields(dto);
+    await this.customerService.assertCountriesKnown(
+      [dto.country],
+      [customer.country],
+    );
+    await this.customerService.assertCompanyFields(dto, customer.legalFormCode);
+
+    const kindChanges = kind !== before && kind !== 'INDIVIDUAL';
+    if (kindChanges) await this.assertKindMayChange(customer, kind, actor);
 
     // Refused BEFORE anything is written, so a refusal never leaves half the form saved. The write
     // below repeats the question, which is what makes it hold for two people at once.
@@ -170,6 +201,15 @@ export class CustomerFileDetailsService {
           : cleanNames(rest.seniorManagementNames),
       natureOfBusiness: rest.natureOfBusiness,
       taxRegistrationNumber: rest.taxRegistrationNumber,
+      foundingInstrument: rest.foundingInstrument,
+      registrationAuthority: rest.registrationAuthority,
+      fundingSources: rest.fundingSources,
+      authorizedSignatory: rest.authorizedSignatory,
+      entityDescription: rest.entityDescription,
+      // Last: what the new kind has no place for leaves the file with the old one.
+      ...(kindChanges
+        ? { entityKind: kind, ...withoutFieldsOfAnother(kind) }
+        : {}),
     };
     const saved = await this.customers.updateFileDetails(
       customerId,
@@ -179,7 +219,7 @@ export class CustomerFileDetailsService {
     if (!saved) throw this.changedMeanwhile(customerId);
     await this.fillIdentifiers(
       customer,
-      { nationalId, registrationNumber },
+      { nationalId, registrationNumber, entityKind: dto.entityKind },
       actor,
     );
 
@@ -187,6 +227,7 @@ export class CustomerFileDetailsService {
       // WHICH fields, never their values: an audit row can never be erased, and an address is
       // personal data an erasure request has to be able to reach.
       fileDetailsChanged: sent,
+      ...(kindChanges ? { entityKind: kind, previousKind: before } : {}),
     });
     return this.customerService.get(customerId, actor);
   }
@@ -220,7 +261,7 @@ export class CustomerFileDetailsService {
     ) {
       throw this.alreadyRecorded(`Owner ${uboId}`);
     }
-    await this.customerService.assertCountriesKnown(dto.nationality);
+    await this.customerService.assertCountriesKnown([dto.nationality]);
     assertTenDigits(dto.nationalId, dto.nationality ?? ubo.nationality);
     await this.customerService.assertUboPassportFree(
       customerId,
@@ -288,7 +329,7 @@ export class CustomerFileDetailsService {
     actor: AuthenticatedUser,
   ): Promise<InsuredPersonView & { rescreened: boolean }> {
     await this.customerService.findOwnedOrVisible(customerId, actor);
-    await this.customerService.assertCountriesKnown(dto.nationality);
+    await this.customerService.assertCountriesKnown([dto.nationality]);
     assertTenDigits(dto.nationalId, dto.nationality);
     const id = randomUUID();
     const context = {
@@ -320,9 +361,65 @@ export class CustomerFileDetailsService {
     return { ...(await this.presentInsured(person, actor.id)), rescreened };
   }
 
+  /** Request 185 — an owner already recorded is not hidden by calling the customer a government body,
+   * and a number another customer of the new kind holds is not taken by the change. */
+  private async assertKindMayChange(
+    customer: Customer,
+    kind: CustomerEntityKindCode,
+    actor: AuthenticatedUser,
+  ): Promise<void> {
+    if (ENTITY_KIND_RULES[kind].owners === 'NONE') {
+      const owners = await this.customers.findUbosByCustomerId(customer.id);
+      if (owners.length > 0) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'CUSTOMER_KIND_CHANGE_HAS_OWNERS',
+            `Customer ${customer.id} has a recorded beneficial owner and cannot become ${kind}.`,
+            { name: owners[0].fullName },
+          ),
+        );
+      }
+    }
+    if (
+      customer.registrationNumber &&
+      kindHoldsField(kind, 'registrationNumber')
+    ) {
+      await this.assertNumberFree(
+        customer,
+        customer.registrationNumber,
+        kind,
+        actor,
+      );
+    }
+  }
+
+  private async assertNumberFree(
+    customer: Customer,
+    registrationNumber: string,
+    entityKind: CustomerEntityKindCode | null,
+    actor: AuthenticatedUser,
+  ): Promise<void> {
+    const holder = await this.customers.findCanonicalCollision(
+      actor.organizationId,
+      { customerType: 'CORPORATE', registrationNumber, entityKind },
+    );
+    if (!holder || holder.id === customer.id) return;
+    throw new ConflictException(
+      refusal(
+        'CUSTOMER_REGISTRATION_NUMBER_ALREADY_RECORDED',
+        `This registration number is already recorded on customer ${holder.id}.`,
+        { name: holder.legalName },
+      ),
+    );
+  }
+
   private async fillIdentifiers(
     customer: Customer,
-    dto: { nationalId?: string; registrationNumber?: string },
+    dto: {
+      nationalId?: string;
+      registrationNumber?: string;
+      entityKind?: CustomerEntityKindCode;
+    },
     actor: AuthenticatedUser,
   ): Promise<void> {
     if (dto.nationalId !== undefined) {
@@ -348,22 +445,12 @@ export class CustomerFileDetailsService {
       }
     }
     if (dto.registrationNumber !== undefined) {
-      const holder = await this.customers.findCanonicalCollision(
-        actor.organizationId,
-        {
-          customerType: 'CORPORATE',
-          registrationNumber: dto.registrationNumber,
-        },
+      await this.assertNumberFree(
+        customer,
+        dto.registrationNumber,
+        dto.entityKind ?? customer.entityKind,
+        actor,
       );
-      if (holder && holder.id !== customer.id) {
-        throw new ConflictException(
-          refusal(
-            'CUSTOMER_REGISTRATION_NUMBER_ALREADY_RECORDED',
-            `This commercial registration number is already recorded on customer ${holder.id}.`,
-            { name: holder.legalName },
-          ),
-        );
-      }
       try {
         if (
           !(await this.customers.fillEmptyIdentifier(

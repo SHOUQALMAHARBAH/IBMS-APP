@@ -1,5 +1,6 @@
 'use client';
 
+import { ApprovalStages } from '../../../components/approvals/ApprovalStages';
 import {
   type CSSProperties,
   Suspense,
@@ -1608,6 +1609,7 @@ function RetentionDisposal() {
                             act={s.combinedDutyAct}
                             testId={`retention-schedule-combined-duty-${s.id}`}
                           />
+                          <ApprovalStages entityId={s.id} compact />
                         </Td>
                         <Td>
                           <div style={{ display: 'flex', gap: '0.35rem' }}>

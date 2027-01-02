@@ -231,7 +231,11 @@ export class ImportRowsService {
         ids.slice(at, at + size),
       );
       for (const customer of page) {
-        if (missingFileFields(customer, customer.ubos).length === 0) continue;
+        if (
+          missingFileFields(customer, customer.ubos, customer.documents)
+            .length === 0
+        )
+          continue;
         const row = byCustomer.get(customer.id) as LandedOutcome;
         issues.push(issueOf(row, 'INCOMPLETE_FILE', []));
       }

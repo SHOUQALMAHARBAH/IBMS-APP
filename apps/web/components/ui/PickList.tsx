@@ -2,6 +2,7 @@
 
 import { useCallback, useContext, useId, useRef, useState } from 'react';
 
+import { useDraftControl } from '../../lib/drafts/use-draft-control';
 import { announceEdited } from '../../lib/i18n/edited-field';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { DataAttributes } from './data-attributes';
@@ -134,6 +135,18 @@ export function PickList({
     if (back) box.current?.focus({ preventScroll: true });
   }, []);
 
+  useDraftControl(
+    box,
+    () => selected,
+    (value) => {
+      if (!Array.isArray(value)) return true;
+      const known = value.filter((v) => options.some((o) => o.value === v));
+      if (known.length < value.length) return false;
+      onChange(known as string[]);
+      return true;
+    },
+  );
+
   const chosen = options.filter((o) => selected.includes(o.value));
   const text = chosen.map((o) => o.label).join('، ');
 
@@ -168,6 +181,7 @@ export function PickList({
         aria-describedby={describedBy}
         disabled={disabled}
         data-pick-open=""
+        data-draft-box={name ?? label}
         data-pick-chosen={String(selected)}
         onClick={() => setOpen((was) => !was)}
         onKeyDown={(e) => {

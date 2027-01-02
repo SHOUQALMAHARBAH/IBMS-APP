@@ -120,6 +120,48 @@ describe('reading it back', () => {
   });
 });
 
+describe('a template an office filled before the kind of entity was a column', () => {
+  const withoutKind = (heading: RegExp) => {
+    const parts = readZip(
+      buildImportWorkbook(LISTS, [
+        { sheet: 'COMPANIES', values: { legalName: 'شركة قديمة' } },
+      ]),
+      LIMITS,
+    );
+    const part = 'xl/worksheets/sheet2.xml';
+    const xml = (parts.get(part) as Buffer).toString('utf8');
+    const column = heading.exec(xml)?.[1];
+    if (!column) throw new Error('no such heading');
+    parts.set(
+      part,
+      Buffer.from(
+        xml.replace(
+          new RegExp(`<c r="${column}\\d+"[^>]*?(/>|>.*?</c>)`, 'g'),
+          '',
+        ),
+      ),
+    );
+    return writeZip(parts);
+  };
+
+  it('is read, and the row is a company', () => {
+    const [row] = readImportWorkbook(
+      withoutKind(/<c r="([A-Z]+)1"[^>]*><is><t[^>]*>نوع الجهة/),
+    );
+    expect(row.cells).toMatchObject({
+      legalName: 'شركة قديمة',
+      entityKind: '',
+    });
+  });
+
+  it('and any other column missing is still refused', () => {
+    expect(
+      refusalOf(withoutKind(/<c r="([A-Z]+)1"[^>]*><is><t[^>]*>الشكل القانوني/))
+        .code,
+    ).toBe('IMPORT_COLUMN_MISSING');
+  });
+});
+
 describe('what is refused whole', () => {
   const cell = (inside: string) =>
     edited(FIRST_SHEET, (xml) =>

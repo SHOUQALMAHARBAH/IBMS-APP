@@ -19,6 +19,7 @@ const WITH_DETAIL = {
         escalatedAt: true,
         escalatedTo: true,
         resolvedAt: true,
+        extendedByOfficeHolidays: true,
       },
     },
     actions: true,

@@ -6,18 +6,27 @@ import {
 } from '@nestjs/common';
 import type { MoneyMovement } from '@ibms/db';
 import { refusal } from '../../common/domain-refusal-codes';
-import { compareMoney, formatMoney } from '../../common/money.util';
+import { combinedDutyActView } from '../../common/duty-segregation.view';
+import {
+  compareMoney,
+  formatMoney,
+  subtractMoney,
+  sumMoney,
+} from '../../common/money.util';
 import { pageWindow } from '../../common/pagination';
 import {
   claimMoneyStanding,
   ClaimMoneyRepository,
+  type ClaimMoneyEntry,
   type ClaimMoneyPart,
   type ClaimMoneyRow,
 } from '../../repositories/claim-money.repository';
 import { resolveInsurerNamePair } from '../../repositories/insurer-identity';
 import { voucherNumberText } from '../../repositories/money-paper';
+import { StaffRepository } from '../../repositories/staff.repository';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import { PaperService } from '../paper/paper.service';
 import { daysBetween } from '../regulatory-returns/regulatory-returns.config';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
@@ -26,6 +35,7 @@ import type {
   ClaimMoneyQueryDto,
   ClaimMoneyReceivedDto,
   ClaimPaidDirectDto,
+  DecideClaimMoneyAboveDto,
 } from './dto/claim-money.dto';
 import { moneyMovementAuditSnapshot } from './finance.config';
 import {
@@ -49,6 +59,8 @@ export class ClaimMoneyService {
     private readonly deadlines: MoneyDeadlineService,
     private readonly settings: MoneySettingsService,
     private readonly papers: PaperService,
+    private readonly dutySegregation: DutySegregationService,
+    private readonly staff: StaffRepository,
     private readonly audit: AuditService,
   ) {}
 
@@ -81,19 +93,17 @@ export class ClaimMoneyService {
     this.assertDecided(claim);
     const amount = positive(dto.amount);
     const paidDirectOn = this.dayAfterDecision(claim, dto.paidOn);
-    const written = await this.repo.recordDirect({
-      claimId,
-      amount,
-      paidDirectOn,
-      recordedByUserId: actor.id,
-    });
-    if (written === 'repeated') throw this.alreadyRecorded();
-    await this.record(claim, 'CREATE', actor, {
-      throughOffice: false,
-      amount: formatMoney(amount),
-      paidDirectOn: dto.paidOn,
-    });
-    return this.get(claimId);
+    return this.entered(
+      claim,
+      {
+        claimId,
+        throughOffice: false,
+        amount,
+        movedOn: paidDirectOn,
+        recordedByUserId: actor.id,
+      },
+      actor,
+    );
   }
 
   async receive(
@@ -115,25 +125,121 @@ export class ClaimMoneyService {
       CLAIM_MONEY_TO_CUSTOMER,
       receivedOn,
     );
-    const written = await this.repo.recordReceived({
-      claimId,
-      received,
-      receivedOn,
-      handOverDueOn,
-      means,
-      meansParty: dto.meansParty ?? null,
-      reference: dto.reference ?? null,
-      recordedByUserId: actor.id,
+    return this.entered(
+      claim,
+      {
+        claimId,
+        throughOffice: true,
+        amount: received,
+        movedOn: receivedOn,
+        handOverDueOn,
+        means,
+        meansParty: dto.meansParty ?? null,
+        reference: dto.reference ?? null,
+        recordedByUserId: actor.id,
+      },
+      actor,
+    );
+  }
+
+  private async entered(
+    claim: ClaimMoneyRow,
+    entry: ClaimMoneyEntry,
+    actor: AuthenticatedUser,
+  ) {
+    const written = await this.repo.record(entry);
+    switch (written.outcome) {
+      case 'repeated':
+        throw this.alreadyRecorded();
+      case 'above_waiting':
+        throw new ConflictException(
+          refusal(
+            'CLAIM_MONEY_ABOVE_DECISION_WAITS',
+            'Money above the decision of this claim waits for a second person. Nothing else is recorded on it until he answers.',
+          ),
+        );
+      case 'above':
+        await this.audit.record({
+          userId: actor.id,
+          action: 'CREATE',
+          entityType: 'ClaimMoneyAboveDecision',
+          entityId: written.requestId,
+          customerId: claim.customerId,
+          afterValue: {
+            claimId: claim.id,
+            throughOffice: entry.throughOffice,
+            amount: formatMoney(entry.amount),
+            decidedAmount: formatMoney(claimMoneyStanding(claim).decided),
+          },
+        });
+        break;
+      case 'recorded':
+        await this.recordEntry(claim, entry, actor);
+        await this.recordMovements(written.movements, actor);
+    }
+    return this.get(claim.id);
+  }
+
+  /** ط٢٣٥ — the second person's answer to money above the company's decision. Either answer says why. */
+  async decideAbove(
+    requestId: string,
+    dto: DecideClaimMoneyAboveDto,
+    actor: AuthenticatedUser,
+  ) {
+    const claim = await this.repo.findByAboveRequest(requestId);
+    const asked = claim?.moneyAboveDecision.find((r) => r.id === requestId);
+    if (!claim || !asked) throw new NotFoundException('Request not found.');
+    if (asked.decision !== null) throw alreadyAnswered();
+    const combinedDutyActId = await this.dutySegregation.resolve({
+      constraint: 'ClaimMoneyAboveDecision_maker_checker_distinct',
+      makerId: asked.requestedByUserId,
+      checkerId: actor.id,
+      entityId: requestId,
+      context: 'ClaimMoneyAboveDecision.decide',
+      refusing: dto.decision === 'REFUSED',
+      actorUserId: actor.id,
+      reason: dto.combinedDutyReason,
+    });
+    const written = await this.repo.decideAbove({
+      requestId,
+      claimId: claim.id,
+      decision: dto.decision,
+      decisionReason: dto.decisionReason,
+      decidedByUserId: actor.id,
+      combinedDutyActId,
+      // The office's working days run from the day the money came, however long the answer took.
+      handOverDueOn: asked.throughOffice
+        ? await this.deadlines.lawLastDay(
+            CLAIM_MONEY_TO_CUSTOMER,
+            asked.movedOn,
+          )
+        : null,
     });
     if (written.outcome === 'repeated') throw this.alreadyRecorded();
-    await this.record(claim, 'CREATE', actor, {
-      throughOffice: true,
-      amount: formatMoney(received),
-      receivedOn: dto.receivedOn,
-      handOverDueOn: handOverDueOn && isoDay(handOverDueOn),
+    if (written.outcome === 'changed') {
+      throw new ConflictException(
+        refusal(
+          'CLAIM_MONEY_ABOVE_DECISION_CHANGED',
+          'The company changed its decision after this was asked. Refuse it, and the money is entered again.',
+        ),
+      );
+    }
+    if (written.outcome !== 'answered') throw alreadyAnswered();
+    await this.audit.record({
+      userId: actor.id,
+      action: dto.decision === 'APPROVED' ? 'APPROVE' : 'UPDATE',
+      entityType: 'ClaimMoneyAboveDecision',
+      entityId: requestId,
+      customerId: claim.customerId,
+      afterValue: {
+        decision: dto.decision,
+        decisionReason: dto.decisionReason,
+        amount: formatMoney(asked.amount),
+        decidedAmount: formatMoney(asked.decidedAmount),
+      },
     });
     await this.recordMovements(written.movements, actor);
-    return this.get(claimId);
+    return this.get(claim.id);
   }
 
   async handOver(
@@ -249,7 +355,43 @@ export class ClaimMoneyService {
           ? formatMoney(standing.over)
           : null,
       parts,
+      above: await this.aboveView(claim),
     };
+  }
+
+  /** What stopped above the company's decision, with both figures, who recorded it and what he was answered. */
+  private async aboveView(claim: ClaimMoneyRow) {
+    const rows = claim.moneyAboveDecision;
+    if (rows.length === 0) return [];
+    const names = await this.staff.userNames(
+      rows.flatMap((r) =>
+        [r.requestedByUserId, r.decidedByUserId].filter((id) => id !== null),
+      ),
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      throughOffice: r.throughOffice,
+      amount: formatMoney(r.amount),
+      movedOn: isoDay(r.movedOn),
+      means: r.means,
+      reference: r.reference,
+      decidedAmount: formatMoney(r.decidedAmount),
+      cameBefore: formatMoney(r.cameBefore),
+      above: formatMoney(
+        subtractMoney(sumMoney([r.cameBefore, r.amount]), r.decidedAmount),
+      ),
+      requestedByUserId: r.requestedByUserId,
+      requestedByName: names.get(r.requestedByUserId) ?? null,
+      requestedAt: r.requestedAt.toISOString(),
+      decision: r.decision,
+      decisionReason: r.decisionReason,
+      decidedByName:
+        r.decidedByUserId === null
+          ? null
+          : (names.get(r.decidedByUserId) ?? null),
+      decidedAt: r.decidedAt?.toISOString() ?? null,
+      combinedDutyAct: combinedDutyActView(r.combinedDutyAct),
+    }));
   }
 
   private async partView(money: ClaimMoneyPart) {
@@ -264,6 +406,14 @@ export class ClaimMoneyService {
       receivedVoucherNumber:
         money.receivedVoucher && voucherNumberText(money.receivedVoucher),
       handOverDueOn: due && isoDay(due),
+      extendedByOfficeHoliday:
+        due !== null &&
+        money.receivedOn !== null &&
+        (await this.deadlines.wasExtended(
+          CLAIM_MONEY_TO_CUSTOMER,
+          money.receivedOn,
+          due,
+        )),
       daysLeft:
         due && !money.handedOverOn ? daysBetween(todayInJordan(), due) : null,
       handedOverOn: money.handedOverOn && isoDay(money.handedOverOn),
@@ -368,6 +518,23 @@ export class ClaimMoneyService {
     });
   }
 
+  private recordEntry(
+    claim: ClaimMoneyRow,
+    entry: ClaimMoneyEntry,
+    actor: AuthenticatedUser,
+  ) {
+    return this.record(claim, 'CREATE', actor, {
+      throughOffice: entry.throughOffice,
+      amount: formatMoney(entry.amount),
+      ...(entry.throughOffice
+        ? {
+            receivedOn: isoDay(entry.movedOn),
+            handOverDueOn: entry.handOverDueOn && isoDay(entry.handOverDueOn),
+          }
+        : { paidDirectOn: isoDay(entry.movedOn) }),
+    });
+  }
+
   private async recordMovements(
     movements: readonly MoneyMovement[],
     actor: AuthenticatedUser,
@@ -383,6 +550,14 @@ export class ClaimMoneyService {
     }
   }
 }
+
+const alreadyAnswered = () =>
+  new ConflictException(
+    refusal(
+      'CLAIM_MONEY_ABOVE_DECISION_ANSWERED',
+      'This money above the decision was answered already.',
+    ),
+  );
 
 /** What the company decided last. The rows arrive newest first. */
 function lastDecision(claim: ClaimMoneyRow) {

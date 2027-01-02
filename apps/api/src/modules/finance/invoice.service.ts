@@ -187,6 +187,14 @@ export class InvoiceService {
         ),
       );
     }
+    if (policy.source === 'BROUGHT_IN' && !dto.endorsementId) {
+      throw new ConflictException(
+        refusal(
+          'INVOICE_POLICY_WAS_BROUGHT_IN',
+          'The premium of a policy brought in from before the system was billed before it.',
+        ),
+      );
+    }
     if (policy.issuedPremium == null) {
       throw new UnprocessableEntityException(
         refusal(

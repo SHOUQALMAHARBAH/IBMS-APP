@@ -17,6 +17,7 @@ import {
 import {
   duplicateFieldKeys,
   enumFieldsMissingOptions,
+  fieldsWithNoName,
   deriveTemplateView,
 } from './insurer-master.config';
 import {
@@ -35,6 +36,7 @@ import {
   type WordFormProposal,
   type WordFormRefusal,
 } from './word-form/word-form-reader';
+import { refuseStopped } from '../../common/stopped-reference';
 
 /** What a browser calls a `.docx`; stored with the file so a download is served as one. */
 export const DOCX_CONTENT_TYPE =
@@ -302,12 +304,11 @@ export class OfficeInsurerFormService {
     // to find, and an office's own line can never appear there at all.
     if (insurer.insurerMasterId === null || line.kind === 'OFFICE') return null;
 
-    const shared = await this.masters.listTemplates(
+    const current = await this.masters.findCurrentTemplate(
       insurer.insurerMasterId,
       line.insuranceLineId,
     );
-    const current = shared[0];
-    return current === undefined
+    return current === null
       ? null
       : { source: 'SHARED', template: deriveTemplateView(current) };
   }
@@ -325,6 +326,14 @@ export class OfficeInsurerFormService {
   ): Promise<OfficeInsurerFormTemplateView> {
     await this.insurers.get(insurerId);
     const line = await this.resolveLine(dto.lineId);
+    // A new version of a form the line already has is not a new choice of the line.
+    const stopped = await this.lines.stoppedLines([dto.lineId]);
+    if (
+      stopped.length > 0 &&
+      (await this.list(insurerId, dto.lineId)).length === 0
+    ) {
+      refuseStopped(stopped);
+    }
 
     const duplicates = duplicateFieldKeys(dto.fields);
     if (duplicates.length > 0) {
@@ -343,13 +352,7 @@ export class OfficeInsurerFormService {
      * violation surfacing as a 500, which tells an administrator nothing and tells a screen
      * nothing it can word in Arabic.
      */
-    const unnamed = dto.fields
-      .map((f, index) => ({ f, index }))
-      .filter(
-        ({ f }) =>
-          (f.labelAr ?? '').trim() === '' && (f.labelEn ?? '').trim() === '',
-      )
-      .map(({ index }) => index + 1);
+    const unnamed = fieldsWithNoName(dto.fields);
     if (unnamed.length > 0) {
       throw new UnprocessableEntityException(
         refusal(

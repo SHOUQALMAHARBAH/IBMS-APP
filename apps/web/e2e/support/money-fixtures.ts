@@ -357,6 +357,7 @@ export const claimRow = (over: Partial<ClaimMoneyRow> = {}): ClaimMoneyRow => ({
   leftAmount: '700.000',
   overAmount: null,
   parts: [],
+  above: [],
   ...over,
 });
 export const barredKinds: BarredKinds = {

@@ -1,5 +1,6 @@
 'use client';
 
+import { ApprovalStages } from '../approvals/ApprovalStages';
 import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../../lib/auth/auth-context';
@@ -551,6 +552,7 @@ function UnpaidCard({
             act={c.combinedDutyAct}
             testId={`closure-combined-${c.id}`}
           />
+          <ApprovalStages entityId={c.id} />
         </div>
       ))}
 

@@ -1,5 +1,7 @@
 'use client';
 
+import { ApprovalStages } from '../../../components/approvals/ApprovalStages';
+import { ExtendedByOfficeHoliday } from '../../../components/sla/ExtendedByOfficeHoliday';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { WorkflowHistoryLink } from '../../../components/ui/WorkflowHistoryLink';
@@ -770,6 +772,7 @@ export default function ComplaintsPage() {
                         act={c.closureCombinedDutyAct}
                         testId={`combined-duty-complaint-${c.id}`}
                       />
+                      <ApprovalStages entityId={c.id} compact />
                     </Fragment>,
                     /* THE NAME, resolved by the api through `displayNamesForUserIds` (decision 48)
                        — ⛔ never the uuid this row holds in `responsibleEmployeeUserId`. The em
@@ -778,7 +781,14 @@ export default function ComplaintsPage() {
                     <bdi key="assignee" data-complaint-assignee={c.id}>
                       {c.responsibleEmployeeName ?? '—'}
                     </bdi>,
-                    slaLabel(c, t, language),
+                    <span key="sla">
+                      {slaLabel(c, t, language)}
+                      <ExtendedByOfficeHoliday
+                        extended={
+                          !c.sla?.resolvedAt && c.sla?.extendedByOfficeHoliday
+                        }
+                      />
+                    </span>,
                     /* ZERO IS AN ANSWER — and this read `c.escalations.length || "—"`, so a
                        complaint that was never escalated rendered the SAME CELL as one whose
                        escalation count nobody knows. `0 || x` is `x` in JavaScript, which is

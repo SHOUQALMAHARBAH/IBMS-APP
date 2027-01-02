@@ -1,3 +1,5 @@
+import { ApprovalChainRepository } from '../../repositories/approval-chain.repository';
+import { WorkHandOverRepository } from '../../repositories/work-hand-over.repository';
 import { PermissionsModule } from '../rbac/permissions.module';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
@@ -52,6 +54,8 @@ import { OrganizationModule } from '../organization/organization.module';
     OrganizationRepository,
     RefreshTokenRepository,
     UserSessionRepository,
+    WorkHandOverRepository,
+    ApprovalChainRepository,
     MfaCredentialRepository,
     PasswordResetTokenRepository,
     SecurityConfigRepository,

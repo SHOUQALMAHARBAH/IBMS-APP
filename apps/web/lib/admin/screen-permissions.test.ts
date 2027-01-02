@@ -88,7 +88,7 @@ describe('the generated map is a real measurement of the code', () => {
     );
   });
 
-  it('⚠️ and the THREE screens with no codes are named, each with its reason', () => {
+  it('⚠️ and the FOUR screens with no codes are named, each with its reason', () => {
     /*
      * Each is ungated on purpose and the reasons differ, so they are listed rather than filtered
      * away by a rule:
@@ -99,15 +99,21 @@ describe('the generated map is a real measurement of the code', () => {
      *   `/settings/security` deliberately ungated, and it must stay so: it is where a reader
      *                        enrols in MFA, and gating it would lock out every role that has not
      *                        enrolled yet.
+     *   `/work-hand-overs`   every employee's own work, so no permission (ط١٧٨).
      *
-     * «Give the whole screen» therefore does not offer them, and a FOURTH appearing here is a
+     * «Give the whole screen» therefore does not offer them, and a FIFTH appearing here is a
      * screen that lost its gate — which is why the list is exact rather than a count.
      */
     const empty = Object.entries(SCREEN_PERMISSION_SETS)
       .filter(([, s]) => s.codes.length === 0)
       .map(([href]) => href)
       .sort();
-    expect(empty).toEqual(['/', '/company-record', '/settings/security']);
+    expect(empty).toEqual([
+      '/',
+      '/company-record',
+      '/settings/security',
+      '/work-hand-overs',
+    ]);
     for (const href of empty) {
       expect(screensWithCodes().map((s) => s.href)).not.toContain(href);
     }

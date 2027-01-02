@@ -23,6 +23,8 @@ export interface SendNotificationInput {
    * can never be corrected or erased, so the row then names the customer and not the address.
    */
   customerId?: string;
+  /** Set when it goes to a company instead: the row then names the company and not its address. */
+  insurerId?: string;
 }
 
 /**
@@ -108,9 +110,11 @@ export class OutboundEmailService {
       entityId: correlationId,
       customerId: input.customerId,
       afterValue: {
-        ...(input.customerId === undefined
-          ? { to: input.to }
-          : { toCustomerId: input.customerId }),
+        ...(input.insurerId !== undefined
+          ? { toInsurerId: input.insurerId }
+          : input.customerId === undefined
+            ? { to: input.to }
+            : { toCustomerId: input.customerId }),
         template: input.template.kind,
         language: input.language,
         outcome: result.outcome,

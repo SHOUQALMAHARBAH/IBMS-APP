@@ -65,6 +65,10 @@ CLOSE_TAG = "</SidePanel>"
 #: ⛔ A NAME HERE IS A CLAIM, and the gate checks the file still renders a panel at all — a
 #: declaration describing nothing is one the next reader will trust.
 READ_ONLY: dict[str, str] = {
+    "apps/web/components/insurer/GeneralFormFieldsPanel.tsx": (
+        "The boxes of every version of one line's general form, read and closed. It raises no act and "
+        "reads nothing: the versions came with the list behind it."
+    ),
     "apps/web/components/audit/AuditEntryPanel.tsx": (
         "One entry of the audit log, read and closed. It raises no act; a failed or refused read is "
         "an ErrorState inside the panel's own body, one component down."
@@ -73,6 +77,10 @@ READ_ONLY: dict[str, str] = {
         "The PRIMITIVE's own host for a caller's panel. It raises no act and holds no error: "
         "whatever a caller mounts inside brings its own refusal, and giving this an `error` prop "
         "would be a second way to say the same thing one component out."
+    ),
+    "apps/web/app/(app)/client-accounting/page.tsx": (
+        "The money of one customer by insurance (owner decision 253), read and closed. It raises no "
+        "act; a read that fails is an ErrorState with «retry» inside the panel, from `CustomerMoney`."
     ),
     "apps/web/components/trust-account/LedgerTab.tsx": (
         "MODULE 8 item 1 -- the movements of one customer or insurer, read and closed. It raises no "

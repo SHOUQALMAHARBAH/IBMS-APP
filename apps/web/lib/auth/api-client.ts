@@ -172,6 +172,32 @@ async function rawFetch(
   });
 }
 
+/**
+ * Owner decision 253, ط١٥ — the two things whoever keeps unsaved typing has to hear: the session is over,
+ * and a write was accepted. Said from here because every request passes here.
+ */
+type SessionSignal = 'over' | 'written';
+const signalListeners = new Set<(signal: SessionSignal) => void>();
+
+export function onSessionSignal(
+  listener: (signal: SessionSignal) => void,
+): () => void {
+  signalListeners.add(listener);
+  return () => signalListeners.delete(listener);
+}
+
+function say(signal: SessionSignal): void {
+  for (const listener of [...signalListeners]) listener(signal);
+}
+
+/** The session is over though nobody pressed «sign out»: an idle screen, or the hard ceiling. */
+export function sessionIsOver(): void {
+  say('over');
+}
+
+/** Requests that save nothing the reader typed. */
+const SAVES_NOTHING = /^\/auth\/|^\/papers|search|\/preview/;
+
 // Multiple concurrent 401s should trigger exactly one refresh call, not one
 // per failed request — every caller awaits the same in-flight promise.
 let refreshInFlight: Promise<boolean> | null = null;
@@ -182,6 +208,8 @@ async function tryRefresh(): Promise<boolean> {
       const res = await rawFetch('/auth/refresh', { method: 'POST' });
       if (!res.ok) {
         setAccessToken(null);
+        // Said after the caller has had its refusal, so the screen is still there to be read.
+        if (res.status === 401) setTimeout(sessionIsOver, 0);
         return false;
       }
       const body = (await res.json()) as { accessToken: string };
@@ -317,6 +345,8 @@ async function fetchOnce(
       : (body.message ?? res.statusText);
     throw new ApiError(message, res.status, body.code, fieldMessages, body);
   }
+  if (init.method && init.method !== 'GET' && !SAVES_NOTHING.test(path))
+    say('written');
   return res;
 }
 

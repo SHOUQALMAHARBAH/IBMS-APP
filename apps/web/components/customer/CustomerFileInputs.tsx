@@ -10,10 +10,15 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import {
+  kindHoldsField,
+  type CustomerFileKind,
+} from '@ibms/db/customer-entity-kind';
+import {
   getCustomerFormLists,
-  type CustomerType,
   type NamedCode,
 } from '../../lib/customer/customer-api';
+import { fieldLabelOfKind } from '../../lib/customer/customer-kind';
+import type { TranslationKey } from '../../lib/i18n/translations';
 import { useLanguage } from '../../lib/i18n/language-context';
 import {
   DateField,
@@ -28,6 +33,7 @@ import {
 import { useFieldError } from '../ui/form-errors';
 import { FieldError, Hint, RequiredMark } from '../ui/Field';
 import { countryFieldLabelStyle, countryFieldStyle } from './customer.styles';
+import { offeredRows } from '../../lib/reference/stopped';
 
 export const HOME_NATIONALITY = 'JO';
 
@@ -119,6 +125,8 @@ export function CountryField({
   const formError = useFieldError(name);
   const error = refused ?? formError;
   const errorId = `${testId.replace(/-picker$/, '')}-error`;
+  // What the file already holds stays in its own list, stopped by the provider or not.
+  const [first] = useState(value);
   const nameOf = (c: NamedCode) => (language === 'AR' ? c.nameAr : c.nameEn);
 
   return (
@@ -140,7 +148,10 @@ export function CountryField({
             ...(emptyLabel !== undefined
               ? [{ value: '', label: emptyLabel }]
               : []),
-            ...lists.countries.map((c) => ({
+            ...offeredRows(
+              lists.countries,
+              (c) => c.code === value || c.code === first,
+            ).map((c) => ({
               value: c.code,
               label: nameOf(c),
             })),
@@ -172,6 +183,11 @@ export interface FileDetailsValues {
   registrationDate: string;
   establishmentNationalNumber: string;
   seniorManagementNames: string;
+  foundingInstrument: string;
+  registrationAuthority: string;
+  fundingSources: string;
+  authorizedSignatory: string;
+  entityDescription: string;
 }
 
 export const EMPTY_FILE_DETAILS: FileDetailsValues = {
@@ -185,6 +201,11 @@ export const EMPTY_FILE_DETAILS: FileDetailsValues = {
   registrationDate: '',
   establishmentNationalNumber: '',
   seniorManagementNames: '',
+  foundingInstrument: '',
+  registrationAuthority: '',
+  fundingSources: '',
+  authorizedSignatory: '',
+  entityDescription: '',
 };
 
 export function namesFromLines(typed: string): string[] {
@@ -201,22 +222,32 @@ const PERSON_KEYS = [
   'permanentAddress',
   ...BOTH_KEYS,
 ] as const;
-const COMPANY_KEYS = [
+const ENTITY_KEYS = [
+  'entityDescription',
   'legalFormCode',
   'capitalAmount',
+  'registrationAuthority',
   'registrationDate',
+  'foundingInstrument',
   'establishmentNationalNumber',
-  ...BOTH_KEYS,
+  'fundingSources',
+  'authorizedSignatory',
 ] as const;
 
-/** Only this kind's own fields travel: the api refuses a field that belongs to the other kind. */
+/** Only this kind's own fields travel: the api refuses a field that belongs to another kind. */
 export function fileDetailsForKind(
-  kind: CustomerType,
+  kind: CustomerFileKind,
   values: FileDetailsValues,
 ): Partial<
   Record<Exclude<keyof FileDetailsValues, 'seniorManagementNames'>, string>
 > {
-  const keys = kind === 'INDIVIDUAL' ? PERSON_KEYS : COMPANY_KEYS;
+  const keys =
+    kind === 'INDIVIDUAL'
+      ? PERSON_KEYS
+      : [
+          ...ENTITY_KEYS.filter((key) => kindHoldsField(kind, key)),
+          ...BOTH_KEYS,
+        ];
   return Object.fromEntries(keys.map((key) => [key, values[key].trim()]));
 }
 
@@ -226,27 +257,40 @@ export function FileDetailsFields({
   onChange,
   lists,
   fieldError,
+  asksWhatItIs = true,
   children,
 }: {
-  kind: CustomerType;
+  kind: CustomerFileKind;
   values: FileDetailsValues;
   onChange: (field: keyof FileDetailsValues, value: string) => void;
   lists: CustomerFormLists;
   fieldError: (field: string) => string | undefined;
+  /** Off where the caller asks «what is it» itself, among what stops the save. */
+  asksWhatItIs?: boolean;
   /** Cells the caller puts first, in the same grid. */
   children?: ReactNode;
 }) {
   const { t, language } = useLanguage();
+  const holds = (field: string) =>
+    kind !== 'INDIVIDUAL' && kindHoldsField(kind, field);
+  const nameOf = (field: string, usual: TranslationKey) =>
+    fieldLabelOfKind(kind, field, usual);
+  const [heldLegalForm] = useState(values.legalFormCode);
   const text = (
     field: keyof FileDetailsValues,
     label: string,
-    options: { hint?: string; inputMode?: 'decimal' | 'numeric' } = {},
+    options: {
+      hint?: string;
+      inputMode?: 'decimal' | 'numeric';
+      required?: boolean;
+    } = {},
   ) => (
     <Field
       label={label}
       hint={options.hint}
       error={fieldError(field)}
       name={field}
+      required={options.required}
     >
       {(fp) => (
         <TextInput
@@ -279,71 +323,120 @@ export function FileDetailsFields({
         </>
       ) : (
         <>
-          <FormCell span={6}>
-            <Field
-              label={t('m3LegalForm')}
-              error={fieldError('legalFormCode')}
-              name="legalFormCode"
-            >
-              {(fp) => (
-                <Select
-                  {...fp}
-                  name="legalFormCode"
-                  data-testid="file-legalFormCode"
-                  value={values.legalFormCode}
-                  onChange={(e) => onChange('legalFormCode', e.target.value)}
-                >
-                  <option value="">{t('m3NoChoice')}</option>
-                  {(lists.legalForms ?? []).map((form) => (
-                    <option key={form.code} value={form.code}>
-                      {language === 'AR' ? form.nameAr : form.nameEn}
-                    </option>
-                  ))}
-                </Select>
+          {asksWhatItIs && holds('entityDescription') ? (
+            <FormCell span={6}>
+              {text('entityDescription', t('c2KindWhatIsIt'), {
+                hint: t('c2KindWhatIsItHint'),
+                required: true,
+              })}
+            </FormCell>
+          ) : null}
+          {holds('legalFormCode') ? (
+            <FormCell span={6}>
+              <Field
+                label={t('m3LegalForm')}
+                error={fieldError('legalFormCode')}
+                name="legalFormCode"
+              >
+                {(fp) => (
+                  <Select
+                    {...fp}
+                    name="legalFormCode"
+                    data-testid="file-legalFormCode"
+                    value={values.legalFormCode}
+                    onChange={(e) => onChange('legalFormCode', e.target.value)}
+                  >
+                    <option value="">{t('m3NoChoice')}</option>
+                    {offeredRows(
+                      lists.legalForms ?? [],
+                      (form) =>
+                        form.code === values.legalFormCode ||
+                        form.code === heldLegalForm,
+                    ).map((form) => (
+                      <option key={form.code} value={form.code}>
+                        {language === 'AR' ? form.nameAr : form.nameEn}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+            </FormCell>
+          ) : null}
+          {holds('capitalAmount') ? (
+            <FormCell span={6}>
+              {text('capitalAmount', t('m3CapitalAmount'), {
+                inputMode: 'decimal',
+              })}
+            </FormCell>
+          ) : null}
+          {holds('registrationAuthority') ? (
+            <FormCell span={6}>
+              {text('registrationAuthority', t('c2KindRegisteredBy'))}
+            </FormCell>
+          ) : null}
+          {holds('registrationDate') ? (
+            <FormCell span={6}>
+              <DateField
+                label={t(nameOf('registrationDate', 'm3RegistrationDate'))}
+                name="registrationDate"
+                notFuture
+                value={values.registrationDate}
+                onChange={(next) => onChange('registrationDate', next)}
+                error={fieldError('registrationDate')}
+                testId="file-registrationDate"
+              />
+            </FormCell>
+          ) : null}
+          {holds('foundingInstrument') ? (
+            <FormCell span={6}>
+              {text(
+                'foundingInstrument',
+                t(nameOf('foundingInstrument', 'c2KindProof')),
+                { hint: t('c2KindFoundingHint') },
               )}
-            </Field>
-          </FormCell>
-          <FormCell span={6}>
-            {text('capitalAmount', t('m3CapitalAmount'), {
-              inputMode: 'decimal',
-            })}
-          </FormCell>
-          <FormCell span={6}>
-            <DateField
-              label={t('m3RegistrationDate')}
-              name="registrationDate"
-              notFuture
-              value={values.registrationDate}
-              onChange={(next) => onChange('registrationDate', next)}
-              error={fieldError('registrationDate')}
-              testId="file-registrationDate"
-            />
-          </FormCell>
-          <FormCell span={6}>
-            {text('establishmentNationalNumber', t('m3EstablishmentNumber'))}
-          </FormCell>
-          <FormCell span={6}>
-            <Field
-              label={t('m3SeniorManagement')}
-              hint={t('m3SeniorManagementHint')}
-              error={fieldError('seniorManagementNames')}
-              name="seniorManagementNames"
-            >
-              {(fp) => (
-                <TextArea
-                  {...fp}
-                  name="seniorManagementNames"
-                  dir="auto"
-                  rows={3}
-                  data-testid="file-seniorManagementNames"
-                  value={values.seniorManagementNames}
-                  onChange={(e) =>
-                    onChange('seniorManagementNames', e.target.value)
-                  }
-                />
-              )}
-            </Field>
-          </FormCell>
+            </FormCell>
+          ) : null}
+          {holds('establishmentNationalNumber') ? (
+            <FormCell span={6}>
+              {text('establishmentNationalNumber', t('m3EstablishmentNumber'))}
+            </FormCell>
+          ) : null}
+          {holds('seniorManagementNames') ? (
+            <FormCell span={6}>
+              <Field
+                label={t(nameOf('seniorManagementNames', 'm3SeniorManagement'))}
+                hint={t('m3SeniorManagementHint')}
+                error={fieldError('seniorManagementNames')}
+                name="seniorManagementNames"
+              >
+                {(fp) => (
+                  <TextArea
+                    {...fp}
+                    name="seniorManagementNames"
+                    dir="auto"
+                    rows={3}
+                    data-testid="file-seniorManagementNames"
+                    value={values.seniorManagementNames}
+                    onChange={(e) =>
+                      onChange('seniorManagementNames', e.target.value)
+                    }
+                  />
+                )}
+              </Field>
+            </FormCell>
+          ) : null}
+          {holds('fundingSources') ? (
+            <FormCell span={6}>
+              {text('fundingSources', t('c2KindFunding'))}
+            </FormCell>
+          ) : null}
+          {holds('authorizedSignatory') ? (
+            <FormCell span={6}>
+              {text('authorizedSignatory', t('c2KindSignatory'), {
+                hint: t('c2KindSignatoryHint'),
+              })}
+            </FormCell>
+          ) : null}
         </>
       )}
       <FormCell span={6}>

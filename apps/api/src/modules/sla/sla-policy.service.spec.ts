@@ -1,3 +1,4 @@
+import type { UserRepository } from '../../repositories/user.repository';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ConflictException,
@@ -79,7 +80,7 @@ function policyRow(over: Record<string, unknown> = {}) {
 function makeDeps(over: Record<string, unknown> = {}) {
   const policies = {
     findById: vi.fn().mockResolvedValue(policyRow()),
-    findByCode: vi.fn().mockResolvedValue(null),
+    closedLinks: vi.fn().mockResolvedValue([]),
     findMany: vi.fn().mockResolvedValue([policyRow()]),
     create: vi
       .fn()
@@ -110,6 +111,10 @@ function makeDeps(over: Record<string, unknown> = {}) {
     policies as unknown as SlaPolicyRepository,
     audit as unknown as AuditService,
     legalValues as unknown as LegalValueRepository,
+    {
+      displayNamesForUserIds: (ids: string[]) =>
+        Promise.resolve(new Map(ids.map((id) => [id, `اسم ${id}`]))),
+    } as unknown as UserRepository,
   );
   return { service, policies, audit, legalValues };
 }
@@ -380,5 +385,73 @@ describe('SlaPolicyService — the lifecycle is audited', () => {
     const deps = makeDeps();
     deps.audit.record.mockRejectedValue(new Error('audit down'));
     await expect(deps.service.create(baseDto, actor)).resolves.toBeDefined();
+  });
+});
+
+describe('owner decision 137 rule 5 — what a duration was stands under it', () => {
+  const closed = (over: Record<string, unknown>) =>
+    policyRow({ status: 'SUPERSEDED', updatedByUserId: 'u-1', ...over });
+
+  it('shows each closed link newest first, with its last moment and who ended it', async () => {
+    const { service } = makeDeps({
+      policies: {
+        findMany: vi.fn().mockResolvedValue([
+          policyRow({
+            status: 'ACTIVE',
+            durationValue: 7,
+            effectiveFrom: new Date('2026-09-01T08:00:00.000Z'),
+          }),
+        ]),
+        closedLinks: vi.fn().mockResolvedValue([
+          closed({
+            id: 'first',
+            durationValue: 9,
+            effectiveTo: new Date('2026-05-01T08:00:00.000Z'),
+          }),
+          closed({
+            id: 'second',
+            durationValue: 5,
+            effectiveFrom: new Date('2026-05-01T08:00:00.000Z'),
+            effectiveTo: new Date('2026-08-01T08:00:00.000Z'),
+            updatedByUserId: 'u-2',
+          }),
+        ]),
+      },
+    });
+    const [row] = await service.list({});
+    expect(row.fromTheBeginning).toBe(false);
+    expect(row.chain).toMatchObject([
+      {
+        id: 'second',
+        durationValue: 5,
+        effectiveTo: '2026-08-01T08:00:00.000Z',
+        endedByName: 'اسم u-2',
+        // Nothing was in force for a month: it was stopped and not changed.
+        stopped: true,
+      },
+      {
+        id: 'first',
+        durationValue: 9,
+        fromTheBeginning: true,
+        stopped: false,
+        endedByName: 'اسم u-1',
+      },
+    ]);
+  });
+
+  it('refuses to change or activate a closed link, by its own name', async () => {
+    const { service, policies } = makeDeps({
+      policies: { findById: vi.fn().mockResolvedValue(closed({})) },
+    });
+    for (const act of [
+      service.update('p-1', { durationValue: 2 }, actor, false),
+      service.activate('p-1', actor),
+    ]) {
+      await expect(act).rejects.toMatchObject({
+        response: { code: 'DURATION_LINK_IS_CLOSED' },
+      });
+    }
+    expect(policies.update).not.toHaveBeenCalled();
+    expect(policies.activate).not.toHaveBeenCalled();
   });
 });

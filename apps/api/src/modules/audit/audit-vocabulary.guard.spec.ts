@@ -129,6 +129,7 @@ const NOT_ONE_CUSTOMERS: Record<string, readonly string[]> = {
     'AccessRecertificationCycle',
     'AccessRecertificationItem',
     'AmlOfficerDesignation',
+    'ApprovalChainVersion',
     'AmlRiskAssessment',
     'BackupDeletionRequest',
     'BcpDrPlan',
@@ -212,10 +213,13 @@ const NOT_ONE_CUSTOMERS: Record<string, readonly string[]> = {
     'UserRoleAssignment',
     'Vendor',
     'WatchlistDatasetVersion',
+    // Records handed over for an absence: ids of a colleague's work, and no name.
+    'WorkHandOver',
   ],
   'a file of many customers, of which it keeps counts and no name': [
     'LegacyCustomerImport',
     'LegacyImportIssue',
+    'BroughtInPolicyRequest',
   ],
   // MODULE 19 — what one office paid the company: an amount, a day and a reference in the company's own book.
   'the insurance company’s own book, which names no customer': [
@@ -227,6 +231,7 @@ const NOT_ONE_CUSTOMERS: Record<string, readonly string[]> = {
   ],
   'the log itself': ['AuditLogEntry'],
   'its values name the record it is about': [
+    'ApprovalStageAct',
     'CombinedDutyAct',
     'IncidentReport',
     'InternalControlsViolation',

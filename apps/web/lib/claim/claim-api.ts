@@ -20,6 +20,7 @@ import {
   apiPostFormData,
   apiPut,
 } from '../auth/api-client';
+import type { HandedPackage } from '../handed-package';
 import type { CombinedDutyActOnRecord } from '../../components/ui/CombinedDutyOnRecord';
 import type { Paginated } from '../api/paginated';
 import type { DiscardBlock } from '../discard/discard-api';
@@ -578,6 +579,16 @@ export function downloadClaimPaper(
   return apiFetchBlob(
     `/claims/${encodeURIComponent(claimId)}/papers/${encodeURIComponent(paperId)}/file`,
   );
+}
+
+/** ط٢٠٢ — the chosen papers in one locked file for the company, and its password, answered once. */
+export function downloadClaimCompanyPackage(
+  claimId: string,
+  paperIds: string[],
+): Promise<HandedPackage> {
+  return apiPost(`/claims/${encodeURIComponent(claimId)}/company-package`, {
+    paperIds,
+  });
 }
 
 export interface RecordClaimDecisionInput {

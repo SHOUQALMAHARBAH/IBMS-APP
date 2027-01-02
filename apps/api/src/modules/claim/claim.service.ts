@@ -1,3 +1,4 @@
+import { workScope } from '../../common/work-cover';
 import { WorkingCalendarService } from '../calendar/working-calendar.service';
 import { ClaimFollowRepository } from '../../repositories/claim-follow.repository';
 import { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
@@ -34,6 +35,7 @@ import { encryptEntityFields } from '../security/encrypted-fields';
 import {
   canReadAllClaimOwners,
   canReadAllCustomerOwners,
+  isHeldBy,
 } from '../../common/rbac-visibility.util';
 import { PICKER_MAX_RESULTS } from '../../common/picker-search.config';
 import type { SearchClaimsDto } from './dto/search-claims.dto';
@@ -79,6 +81,7 @@ import { DutySegregationService } from '../duty-segregation/duty-segregation.ser
 import { RetentionArchiveRepository } from '../../repositories/retention-archive.repository';
 import { UserRepository } from '../../repositories/user.repository';
 import { refusal } from '../../common/domain-refusal-codes';
+import { refuseStopped } from '../../common/stopped-reference';
 
 interface ClaimStatusHistoryView {
   fromStatus: ClaimStatus | null;
@@ -559,7 +562,7 @@ export class ClaimService {
     const customer = await this.customers.findById(customerId);
     if (
       !customer ||
-      (!this.canReachAnyClaim(actor) && customer.ownerUserId !== actor.id)
+      (!this.canReachAnyClaim(actor) && !isHeldBy(customer, actor))
     ) {
       throw new NotFoundException('Customer not found');
     }
@@ -880,6 +883,8 @@ export class ClaimService {
           dto.thirdParty?.subrogationRecoveryFlag ?? false,
       };
     }
+
+    refuseStopped(await this.claims.stoppedLossCause(dto.causeOfLossCode));
 
     const largeClaim = isLargeClaim(estimatedLoss);
     const period = await this.responsePeriodFor(policy.insurerId);
@@ -1507,10 +1512,13 @@ export class ClaimService {
        */
       const stage = query.stage ?? CLAIM_STAGE_ALL_OPEN;
       const filter = {
-        ownerUserId: this.canReachAnyCustomer(actor) ? null : actor.id,
+        ownerUserId: this.canReachAnyCustomer(actor)
+          ? null
+          : workScope(actor, 'customers'),
         search: query.search,
         alertOpen: query.alertOpen === 'true',
-        responsibleUserId: query.responsible === 'me' ? actor.id : undefined,
+        responsibleUserId:
+          query.responsible === 'me' ? workScope(actor, 'claims') : undefined,
         lateOnly: query.late === 'true',
         ...(stage === CLAIM_STAGE_ALL_OPEN
           ? { statusIn: CLAIM_OPEN_STATUSES, status: query.status }

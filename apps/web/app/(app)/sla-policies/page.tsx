@@ -6,6 +6,7 @@ import {
   SlaDurationField,
   SlaRowActions,
 } from '../../../components/sla/SlaPolicyRowControls';
+import { SlaDurationChain } from '../../../components/sla/SlaDurationChain';
 import { ListPage } from '../../../components/templates';
 import { slaMetaStyle } from '../../../components/sla/sla.styles';
 import { StatutoryDeadlinePlaces } from '../../../components/sla/StatutoryDeadlinePlaces';
@@ -349,22 +350,24 @@ export default function SlaPoliciesPage() {
                      * would be a control whose every use is refused — the frontend directive's
                      * own rule, and the defect `SlaRowActions` below would otherwise inherit.
                      */
-                    canUpdate && !p.durationLocked ? (
-                      <SlaDurationField
-                        key="duration"
-                        policy={p}
-                        draft={drafts[p.id]}
-                        onDraft={(value) =>
-                          setDrafts((d) => ({ ...d, [p.id]: value }))
-                        }
-                        unitLabel={unitLabel(p.durationUnit)}
-                        label={t('slapDurationAria', {
-                          name: slaProcessName(p.processType, t),
-                        })}
-                      />
-                    ) : (
-                      `${String(p.durationValue)} ${unitLabel(p.durationUnit)}`
-                    ),
+                    <div key="duration">
+                      {canUpdate && !p.durationLocked ? (
+                        <SlaDurationField
+                          policy={p}
+                          draft={drafts[p.id]}
+                          onDraft={(value) =>
+                            setDrafts((d) => ({ ...d, [p.id]: value }))
+                          }
+                          unitLabel={unitLabel(p.durationUnit)}
+                          label={t('slapDurationAria', {
+                            name: slaProcessName(p.processType, t),
+                          })}
+                        />
+                      ) : (
+                        `${String(p.durationValue)} ${unitLabel(p.durationUnit)}`
+                      )}
+                      <SlaDurationChain policy={p} />
+                    </div>,
                     <span key="source">
                       <span
                         style={sourceBadgeStyle(p.isRegulatory)}

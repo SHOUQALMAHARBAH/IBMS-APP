@@ -4,7 +4,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { ImportSheet, Prisma } from '@ibms/db';
+import {
+  fileKindOf,
+  type CustomerFileKind,
+  type ImportSheet,
+  type Prisma,
+} from '@ibms/db';
 import { refusal } from '../../../common/domain-refusal-codes';
 import { pageWindow, type Paginated } from '../../../common/pagination';
 import { CustomerRepository } from '../../../repositories/customer.repository';
@@ -45,12 +50,15 @@ import {
   ImportRowsService,
   latestToday,
   refusedKind,
+  type LandingContext,
 } from './import-rows.service';
 import {
   sheetDefinition,
   type ImportColumnKind,
   type ImportLists,
 } from './import-template.config';
+import { ImportPoliciesService } from './import-policies.service';
+import { stateOf } from './import-state';
 import { buildImportWorkbook, type RowForFile } from './import-workbook.writer';
 
 export const CORRECT_ROW_PERMISSION = 'customer-import.correct';
@@ -71,7 +79,7 @@ export interface ImportBatchView {
   totalDataRows: number;
   imported: number;
   refused: number;
-  /** Refused rows still waiting for somebody. */
+  /** Refused rows of every sheet still waiting for somebody. */
   waiting: number;
   policiesRead: number;
   state: 'RUNNING' | 'FINISHED' | 'STOPPED';
@@ -80,9 +88,11 @@ export interface ImportBatchView {
 export interface ImportBatchReport extends ImportBatchView {
   /** Customers whose names were checked against the sanctions lists so far. */
   screened: number;
+  /** The refused customers alone: corrected here, returned in a later file, left out, and still waiting. */
   corrected: number;
   returned: number;
   dropped: number;
+  customersWaiting: number;
   /** Counted from the customers as they are now, not as they landed. */
   incomplete: number;
   needsEmployee: number;
@@ -101,6 +111,8 @@ export interface ImportRowView {
   reasons: { ar: string; en: string }[];
   /** What the customer's file lacks today; the words are the web's. */
   missing: MissingFileField[];
+  /** What the customer is, so the missing things carry the names his kind gives them. */
+  missingKind: CustomerFileKind | null;
   /** `mayOpen` is the customer file's own rule: a link this reader would be refused is not drawn. */
   customer: { id: string; legalName: string; mayOpen: boolean } | null;
   /** Whom a row waiting for an employee is with now. */
@@ -145,6 +157,7 @@ export class ImportReportService {
     private readonly permissions: PermissionsService,
     private readonly lists: ImportListsService,
     private readonly rows: ImportRowsService,
+    private readonly policies: ImportPoliciesService,
     private readonly encryption: EncryptionService,
     private readonly audit: AuditService,
     private readonly nameWarnings: DuplicateNameWarningRepository,
@@ -183,6 +196,7 @@ export class ImportReportService {
     const [
       names,
       waiting,
+      customersWaiting,
       corrected,
       returned,
       dropped,
@@ -194,6 +208,8 @@ export class ImportReportService {
       deletesFrom,
     ] = await Promise.all([
       this.namesOf([batch.actorUserId]),
+      // Every sheet's: a policy that was refused is corrected like a customer.
+      this.batches.countRows({ batchId: id, ...OPEN_REFUSED_ROW }),
       this.batches.countRows({ ...refused, ...OPEN_REFUSED_ROW }),
       resolved('CORRECTED'),
       resolved('REUPLOADED'),
@@ -219,6 +235,7 @@ export class ImportReportService {
       corrected,
       returned,
       dropped,
+      customersWaiting,
       incomplete,
       needsEmployee,
       review,
@@ -240,11 +257,17 @@ export class ImportReportService {
       this.batches.findRows(where, { take: window.take, skip: window.skip }),
       this.batches.countRows(where),
     ]);
-    const missing = new Map<string, MissingFileField[]>();
+    const missing = new Map<
+      string,
+      { fields: MissingFileField[]; kind: CustomerFileKind }
+    >();
     if (query.group === 'INCOMPLETE') {
       const ids = rows.flatMap((r) => (r.customerId ? [r.customerId] : []));
       for (const c of await this.customers.findForCompleteness(ids)) {
-        missing.set(c.id, missingFileFields(c, c.ubos));
+        missing.set(c.id, {
+          fields: missingFileFields(c, c.ubos, c.documents),
+          kind: fileKindOf(c),
+        });
       }
     }
     const owners =
@@ -255,7 +278,8 @@ export class ImportReportService {
         : new Map<string, string>();
     return {
       items: rows.map((row) => {
-        const lacks = missing.get(row.customerId ?? '') ?? [];
+        const lacking = missing.get(row.customerId ?? '');
+        const lacks = lacking?.fields ?? [];
         return {
           id: row.id,
           sheet: row.sheet ? titleOf(row.sheet) : null,
@@ -263,6 +287,7 @@ export class ImportReportService {
           rowName: row.rowName,
           reasons: wordsOf(row),
           missing: lacks,
+          missingKind: lacking?.kind ?? null,
           customer: row.customer
             ? {
                 id: row.customer.id,
@@ -298,11 +323,7 @@ export class ImportReportService {
     const { lists } = await this.lists.load();
     const refused: RowForFile[] = [];
     const size = 500;
-    const where = {
-      batchId,
-      ...importGroupWhere('REFUSED'),
-      ...OPEN_REFUSED_ROW,
-    };
+    const where = { batchId, ...OPEN_REFUSED_ROW };
     for (let skip = 0; ; skip += size) {
       const page = await this.batches.findRows(where, { take: size, skip });
       for (const row of page) {
@@ -389,24 +410,29 @@ export class ImportReportService {
     });
     if (!claimed) throw alreadyDecided(id);
 
-    const outcome = await this.rows.land(
-      {
-        sheet: row.sheet,
-        line: row.lineNumber,
-        cells,
-        differentPerson: input.differentPerson,
-      },
-      {
-        batchId: row.batchId,
-        organizationId: actor.organizationId,
-        actorUserId: actor.id,
-        importerUserId: importer,
-        lists,
-        staff,
-        today: latestToday(),
-        nationalNumbers: new Map(),
-      },
-    );
+    const context: LandingContext = {
+      batchId: row.batchId,
+      organizationId: actor.organizationId,
+      actorUserId: actor.id,
+      importerUserId: importer,
+      lists,
+      staff,
+      today: latestToday(),
+      nationalNumbers: new Map(),
+    };
+    const { sheet } = row;
+    const outcome =
+      sheet === 'POLICIES'
+        ? await this.policies.land({ line: row.lineNumber, cells }, context)
+        : await this.rows.land(
+            {
+              sheet,
+              line: row.lineNumber,
+              cells,
+              differentPerson: input.differentPerson,
+            },
+            context,
+          );
 
     if (!outcome.landed) {
       const { rowDataEnc } = await encryptEntityFields(
@@ -429,6 +455,15 @@ export class ImportReportService {
       };
     }
 
+    if (outcome.rowName === undefined) {
+      await this.batches.linkLanded(
+        id,
+        outcome.customerId,
+        rowNameOf(sheet, cells),
+      );
+      await this.recordDecision(actor.id, row, 'CORRECTED');
+      return { landed: true, customerId: outcome.customerId };
+    }
     await this.batches.linkLanded(id, outcome.customerId, outcome.rowName);
     const owed = await this.rows.afterLanding([outcome], actor.id);
     await this.batches.addRows(row.batchId, [
@@ -515,7 +550,7 @@ export class ImportReportService {
     const row = await this.batches.findRow(id);
     if (!row)
       throw new NotFoundException(`No import row ${id} in this office.`);
-    if (!isOpen(row) || !row.sheet || row.sheet === 'POLICIES') {
+    if (!isOpen(row) || !row.sheet) {
       throw alreadyDecided(id);
     }
     return { ...row, sheet: row.sheet };
@@ -588,21 +623,6 @@ function view(
     policiesRead: batch.policiesRead,
     state: stateOf(batch),
   };
-}
-
-/** An import writes its progress every few rows. This long without a word, and the server that was
- * reading the file is gone. */
-const SILENT_FOR_MS = 3 * 60_000;
-
-export function stateOf(
-  batch: Pick<Batch, 'finishedAt' | 'stoppedAt' | 'lastProgressAt'>,
-  now = Date.now(),
-): ImportBatchView['state'] {
-  if (batch.finishedAt) return 'FINISHED';
-  if (batch.stoppedAt) return 'STOPPED';
-  return now - batch.lastProgressAt.getTime() > SILENT_FOR_MS
-    ? 'STOPPED'
-    : 'RUNNING';
 }
 
 function titleOf(sheet: ImportSheet): { ar: string; en: string } {

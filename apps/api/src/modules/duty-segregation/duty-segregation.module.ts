@@ -6,6 +6,10 @@ import { UserRepository } from '../../repositories/user.repository';
 import { DutySegregationService } from './duty-segregation.service';
 import { DutySegregationModeService } from './duty-segregation-mode.service';
 import { DpoDesignationService } from './dpo-designation.service';
+import { ApprovalChainController } from './approval-chain.controller';
+import { ApprovalChainService } from './approval-chain.service';
+import { ApprovalChainRepository } from '../../repositories/approval-chain.repository';
+import { RecordNamesRepository } from '../../repositories/record-names.repository';
 import { DutySegregationController } from './duty-segregation.controller';
 import { AuditModule } from '../audit/audit.module';
 
@@ -19,16 +23,19 @@ import { AuditModule } from '../audit/audit.module';
 @Global()
 @Module({
   imports: [AuditModule],
-  controllers: [DutySegregationController],
+  controllers: [DutySegregationController, ApprovalChainController],
   providers: [
     DutySegregationModeService,
     DpoDesignationService,
     DutySegregationService,
+    ApprovalChainService,
+    ApprovalChainRepository,
+    RecordNamesRepository,
     OrganizationRepository,
     PermissionRepository,
     CombinedDutyActRepository,
     UserRepository,
   ],
-  exports: [DutySegregationService],
+  exports: [DutySegregationService, ApprovalChainService],
 })
 export class DutySegregationModule {}

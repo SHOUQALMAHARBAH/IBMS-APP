@@ -11,7 +11,7 @@ export interface InsurerMasterView {
 
 export interface InsurerFormFieldView {
   fieldKey: string;
-  labelEn: string;
+  labelEn: string | null;
   labelAr: string | null;
   dataType: InsurerFormFieldType;
   isRequired: boolean;
@@ -36,6 +36,9 @@ export interface InsurerFormTemplateView {
   insuranceLine: InsurerFormLineView;
   version: number;
   sourceDocumentRef: string | null;
+  createdAt: string;
+  /** The day a person stopped it, or null while a new request may take it. */
+  retiredAt: string | null;
   fields: InsurerFormFieldView[];
 }
 
@@ -67,6 +70,8 @@ export function deriveTemplateView(
     },
     version: template.version,
     sourceDocumentRef: template.sourceDocumentRef,
+    createdAt: template.createdAt.toISOString(),
+    retiredAt: template.retiredAt?.toISOString() ?? null,
     fields: template.fields.map((f) => ({
       fieldKey: f.fieldKey,
       labelEn: f.labelEn,
@@ -96,6 +101,17 @@ export function duplicateFieldKeys(fields: { fieldKey: string }[]): string[] {
     seen.add(key);
   }
   return [...duplicates].sort();
+}
+
+/** The places, counted from one, of the fields with a name in neither language. */
+export function fieldsWithNoName(
+  fields: { labelAr?: string; labelEn?: string }[],
+): number[] {
+  return fields.flatMap((f, index) =>
+    (f.labelAr ?? '').trim() === '' && (f.labelEn ?? '').trim() === ''
+      ? [index + 1]
+      : [],
+  );
 }
 
 /** An ENUM field with no options is unrenderable — there is nothing to pick. */

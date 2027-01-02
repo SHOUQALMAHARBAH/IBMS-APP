@@ -110,6 +110,7 @@ describe('deriveDsrView (M04)', () => {
     const view = deriveDsrView(
       row({ slaDueAt: new Date('2027-01-01T00:00:00.000Z') }),
       NOW,
+      false,
     );
     expect(view.isOverdue).toBe(false);
   });
@@ -121,6 +122,7 @@ describe('deriveDsrView (M04)', () => {
         slaDueAt: new Date('2026-01-01T00:00:00.000Z'),
       }),
       NOW,
+      false,
     );
     expect(view.isOverdue).toBe(true);
   });
@@ -133,12 +135,13 @@ describe('deriveDsrView (M04)', () => {
         closedAt: new Date('2026-01-05T00:00:00.000Z'),
       }),
       NOW,
+      false,
     );
     expect(view.isOverdue).toBe(false);
   });
 
   it('serializes null timestamps as null, not undefined', () => {
-    const view = deriveDsrView(row(), NOW);
+    const view = deriveDsrView(row(), NOW, false);
     expect(view.identityVerifiedAt).toBeNull();
     expect(view.accessExtensionAppliedAt).toBeNull();
     expect(view.closedAt).toBeNull();

@@ -46,6 +46,46 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'aml.program.read',
     ],
   },
+  '/approvals': {
+    labelKey: 'navApprovals',
+    codes: [
+      'backup-deletion.approve',
+      'backup-deletion.request',
+      'carried-premium.pay.approve',
+      'carried-premium.pay.request',
+      'claim-money.excess.approve',
+      'claim-money.record',
+      'commission-override.approve',
+      'commission-override.raise',
+      'complaint.close',
+      'complaint.log',
+      'customer.bulk-import',
+      'data-sharing.approve',
+      'data-sharing.request',
+      'dpa.approve',
+      'dsr.close',
+      'dsr.handle',
+      'endorsement.apply',
+      'kyc.approve',
+      'kyc.capture',
+      'ledger.entry.approve',
+      'ledger.entry.prepare',
+      'policy.check',
+      'recommendation.approve',
+      'recommendation.draft',
+      'refund.approve',
+      'retention-schedule.confirm',
+      'retention-schedule.update',
+      'retention.dispose.approve',
+      'retention.dispose.nominate',
+      'sanctions.screen',
+      'uncollected-debt.close.approve',
+      'uncollected-debt.close.request',
+      'vendor.update',
+      'voucher.cancel.approve',
+      'voucher.cancel.request',
+    ],
+  },
   '/audit-trail': {
     labelKey: 'navAuditTrail',
     codes: [
@@ -666,11 +706,14 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'claim.notify',
       'endorsement.create',
+      'endorsement.discard',
+      'endorsement.read',
       'opportunity.read',
       'policy.all-owners.read',
       'policy.check',
       'policy.issue',
       'policy.read',
+      'refund.approve',
     ],
   },
   '/portfolio-analysis': {
@@ -701,6 +744,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'prospect.read',
     ],
   },
+  '/provider-insurer-forms': {
+    labelKey: 'c2GfNav',
+    codes: [
+      'provider.legal-value.declare',
+    ],
+  },
   '/provider-legal-values': {
     labelKey: 'navProviderLegalValues',
     codes: [
@@ -712,6 +761,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'provider.office-state.read',
       'provider.organization.deactivate',
+    ],
+  },
+  '/provider-reference-lists': {
+    labelKey: 'c2RefNav',
+    codes: [
+      'provider.legal-value.declare',
     ],
   },
   '/provider-register-insurer': {
@@ -729,6 +784,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/refunds': {
     labelKey: 'm8RfNav',
     codes: [
+      'claim-money.excess.approve',
       'claim-money.record',
       'refund.disburse',
     ],
@@ -872,6 +928,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'service-request.manage',
     ],
   },
+  '/settings/approval-chains': {
+    labelKey: 'navApprovalChains',
+    codes: [
+      'duty-segregation.mode.declare',
+      'internal-controls.view',
+    ],
+  },
   '/settings/claims': {
     labelKey: 'navClaimSettings',
     codes: [
@@ -889,6 +952,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'customer.bulk-import',
       'customer.create',
       'customer.update',
+      'policy.check',
     ],
   },
   '/settings/duty-segregation': {
@@ -1094,5 +1158,9 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'sanctions.screen',
     ],
+  },
+  '/work-hand-overs': {
+    labelKey: 'navWorkHandOvers',
+    codes: [],
   },
 };

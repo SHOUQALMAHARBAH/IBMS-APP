@@ -9,6 +9,9 @@ import { CompanyAdministratorInvitationService } from './company-administrator-i
 import { InsuranceCompanyRegistrationService } from './insurance-company-registration.service';
 import { ReferenceDataController } from './reference-data.controller';
 import { ReferenceDataService } from './reference-data.service';
+import { ReferenceRowController } from './reference-row.controller';
+import { ReferenceRowService } from './reference-row.service';
+import { ReferenceRowRepository } from '../../repositories/reference-row.repository';
 import { InvitationChannelService } from './invitation-channel.service';
 import { OrganizationStandingService } from './organization-standing.service';
 import { AuditModule } from '../audit/audit.module';
@@ -48,6 +51,7 @@ import { EmailModule } from '../email/email.module';
     ProviderOfficeRegistrationController,
     ProviderInsurerRegistrationController,
     ReferenceDataController,
+    ReferenceRowController,
   ],
   providers: [
     OfficeRegistrationService,
@@ -55,6 +59,8 @@ import { EmailModule } from '../email/email.module';
     InsuranceCompanyRegistrationService,
     CompanyAdministratorInvitationService,
     ReferenceDataService,
+    ReferenceRowService,
+    ReferenceRowRepository,
     InvitationChannelService,
     // OWNER DECISION 168 — «تعطيل» / «إعادة تفعيل» for an office and an insurance company.
     OrganizationStandingService,

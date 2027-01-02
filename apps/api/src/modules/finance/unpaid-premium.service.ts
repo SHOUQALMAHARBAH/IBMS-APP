@@ -315,6 +315,7 @@ export class UnpaidPremiumService {
       checkerId: actor.id,
       entityId: closureId,
       context: 'UncollectedDebtClosure.decide',
+      refusing: dto.decision === 'REFUSED',
       actorUserId: actor.id,
       reason: dto.combinedDutyReason,
     });

@@ -400,6 +400,8 @@ export const PERMISSIONS = {
       'يطلب أن يدفع المكتب للشركة، من ماله لا من حساب الأمانة، قسطاً تحمّله عن العميل، ويسجّل الدفع بيومه ومرجعه بعد موافقة شخص ثانٍ. ويبقى القسط ديناً على العميل.',
     'perm:carried-premium.pay.approve':
       'يوافق على طلب دفع قسط تحمّله المكتب للشركة من مال المكتب أو يرفضه بسبب مكتوب. لا يُسجَّل الدفع قبل موافقته.',
+    'perm:claim-money.excess.approve':
+      'يرى ما قرّرته شركة التأمين وما وصل فعلاً حين يزيد عليه، ويوافق على تسجيله أو يرفضه بسبب مكتوب. لا يُسجَّل شيء منه قبل جوابه، ولا يجيب من أدخله.',
     'perm:partner-share.read':
       'الاطلاع على ما يستحقه كل وسيط شريك من العمولة المقبوضة، وما دُفع له وما بقي، وتنزيل كشفه.',
     'perm:partner-share.pay':
@@ -665,7 +667,7 @@ export const PERMISSIONS = {
     'perm:calendar.working-week.declare':
       'يُعلن حاملُها أيامَ عطلةِ مكتبِه الأسبوعية، من تاريخٍ يختاره فما بعد — وهي الأيامُ التي تتخطّاها كلُّ مهلةٍ محسوبةٍ بأيام العمل. والإعلانُ لا يَمحو ما قبله: كلُّ إعلانٍ حلقةٌ جديدةٌ مؤرَّخةٌ في سلسلةٍ تحمل من أعلنه ومتى، وكلُّ مهلةٍ حُسِبت من قبلُ تبقى على الأسبوع الذي أنتجها، فيبقى تاريخُها قابلاً للتفسير أمام أيّ مفتّش. ولا تُعطي هذه الصلاحيةُ إدخالَ يومِ عطلةٍ رسميةٍ ولا تغييرَ طولِ أيّ مهلة، فتلك صلاحياتٌ أخرى',
     'perm:provider.legal-value.declare':
-      'يُدخل حاملُها رقماً تنصّ عليه التعليمات نفسها، مرّةً واحدةً ولكلِّ المكاتب، ومعه مادتُه ورقمُ الصفحة المطبوعة التي قُرِئ منها وتاريخُ العمل به. ⛔ الإضافةُ لا تُعدِّل: الرقمُ النافذُ يُقفَل بتاريخ الجديد ويبقى، فتبقى كلُّ حركةٍ قديمةٍ تُحسَب بالرقم الذي كان نافذاً يومها. ⛔ والتصحيحُ لا يمحو: الرقمُ الخطأ يبقى في التاريخ موسوماً بأنّه صُحِّح، ومعه من صحّحه ومتى. ويصل أدمنَ كلِّ مكتبٍ إشعارٌ واحدٌ بكلِّ تغيير. ولا تُعطي هذه الصلاحيةُ إدخالَ رقمٍ أحالته التعليماتُ إلى قرارٍ لم يصدر — فذاك لكلِّ مكتبٍ بصلاحيتِه هو.',
+      'يُدخل حاملُها رقماً تنصّ عليه التعليمات نفسها، مرّةً واحدةً ولكلِّ المكاتب، ومعه مادتُه ورقمُ الصفحة المطبوعة التي قُرِئ منها وتاريخُ العمل به. ⛔ الإضافةُ لا تُعدِّل: الرقمُ النافذُ يُقفَل بتاريخ الجديد ويبقى، فتبقى كلُّ حركةٍ قديمةٍ تُحسَب بالرقم الذي كان نافذاً يومها. ⛔ والتصحيحُ لا يمحو: الرقمُ الخطأ يبقى في التاريخ موسوماً بأنّه صُحِّح، ومعه من صحّحه ومتى. ويصل أدمنَ كلِّ مكتبٍ إشعارٌ واحدٌ بكلِّ تغيير. ويوقف حاملُها صفاً من القوائم التي تختار منها كلُّ المكاتب، كالبنوك والدول وفروع التأمين، ويعيد تشغيله: الموقوفُ لا يُختار، وما سُجِّل به يبقى كما هو. ويحفظ نموذجَ كلِّ شركةِ تأمينٍ العامَّ لكلِّ فرع: يُدخله، ويغيّره بنسخةٍ جديدة، ويوقفه، والطلبُ الذي بدأ على نسخةٍ يبقى عليها. ولا تُعطي هذه الصلاحيةُ إدخالَ رقمٍ أحالته التعليماتُ إلى قرارٍ لم يصدر — فذاك لكلِّ مكتبٍ بصلاحيتِه هو.',
     'perm:provider.office.register':
       'يُنشئ حاملُها سجلَّ مكتبِ وساطةٍ جديدٍ ببياناته ومستنداته. لا تُعطيه هذه الصلاحيةُ دخولاً إلى المكتب ولا إدارةَ مستخدميه.',
     'perm:provider.insurer.register':
@@ -1080,6 +1082,8 @@ export const PERMISSIONS = {
       'Ask for the office to pay the insurer, from its own money and never the trust account, a premium it carried for a customer, and record the payment with its day and reference after a second person approves. The customer still owes the premium.',
     'perm:carried-premium.pay.approve':
       "Approve or refuse a request to pay the insurer a premium the office carried, from the office's own money. The payment is recorded only after the approval.",
+    'perm:claim-money.excess.approve':
+      'See what the insurer decided and what came when it is more, and approve or refuse recording it with a written reason. Nothing of it is recorded before the answer, and whoever entered it does not answer.',
     'perm:partner-share.read':
       'See what the office owes each broker it shares a commission with: his share of every commission received, what was paid to him and what is left, and download his statement.',
     'perm:partner-share.pay':
@@ -1314,7 +1318,7 @@ export const PERMISSIONS = {
     'perm:calendar.working-week.declare':
       'Declare which days of the week this office rests, from a chosen date onwards — which is what every deadline counted in working days then skips. Declaring never overwrites: each declaration is a new dated link in a chain carrying who declared it and when, and a deadline already computed keeps the week that produced it, so an old date can still be explained to an inspector. It does not permit adding a public holiday or changing how long any deadline is, which are separate codes',
     'perm:provider.legal-value.declare':
-      "Enter a figure Instructions No. 9 of 2026 itself states, once and for every office, with its article, the printed page it was read on, and the date it takes effect. Adding never edits: the figure in force is closed at the new one's effective date and kept, so an old transaction still computes at the value in force on its own day. A correction never erases either: the wrong figure stays in the history marked as corrected, with who corrected it and when. Every office administrator is notified once of each change. It does not permit entering a value the instrument defers to a Central Bank decision that has not been issued — that belongs to each office under its own code",
+      "Enter a figure Instructions No. 9 of 2026 itself states, once and for every office, with its article, the printed page it was read on, and the date it takes effect. Adding never edits: the figure in force is closed at the new one's effective date and kept, so an old transaction still computes at the value in force on its own day. A correction never erases either: the wrong figure stays in the history marked as corrected, with who corrected it and when. Every office administrator is notified once of each change. The same holder stops a row of the lists every office chooses from, such as banks, countries and insurance lines, and starts it again: a stopped row is chosen nowhere, and every record that carries it keeps it. The same holder keeps the general form of each insurance company for each line: enters it, changes it by a new version and stops it, and a request that began with a version keeps it. It does not permit entering a value the instrument defers to a Central Bank decision that has not been issued — that belongs to each office under its own code",
     'perm:provider.office.register':
       'Registers a new brokerage office on the platform: its legal identity, its licence term and certificate, the branches it is licensed for, its professional indemnity cover, its banking details and its first administrator role. This CREATES A TENANT — every office registered this way is a separate, isolated set of records that no other office can reach — and it is the only route in this product that can do it. Grant it only to whoever operates the platform',
     'perm:provider.insurer.register':

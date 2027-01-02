@@ -458,7 +458,7 @@ describe('«استبعاد» needs a reason — owner decision 166', () => {
     mocks.findById.mockResolvedValue(lead());
 
     await expect(
-      service.transition('lead-1', 'DISQUALIFIED', 'sales-1'),
+      service.transition('lead-1', 'DISQUALIFIED', { id: 'sales-1' }),
     ).rejects.toThrow(UnprocessableEntityException);
     expect(mocks.transition).not.toHaveBeenCalled();
   });
@@ -482,7 +482,9 @@ describe('«استبعاد» needs a reason — owner decision 166', () => {
       return Promise.resolve(1);
     });
 
-    await service.disqualify('lead-1', 'CHOSE_ANOTHER_BROKER', 'sales-1');
+    await service.disqualify('lead-1', 'CHOSE_ANOTHER_BROKER', {
+      id: 'sales-1',
+    });
 
     expect(order).toEqual(['transition', 'reason']);
     expect(mocks.setDisqualificationReason).toHaveBeenCalledWith(
@@ -497,7 +499,7 @@ describe('«استبعاد» needs a reason — owner decision 166', () => {
     mocks.setDisqualificationReason.mockResolvedValue(0);
 
     await expect(
-      service.disqualify('lead-1', 'OTHER', 'sales-1'),
+      service.disqualify('lead-1', 'OTHER', { id: 'sales-1' }),
     ).rejects.toThrow(UnprocessableEntityException);
   });
 
@@ -506,7 +508,7 @@ describe('«استبعاد» needs a reason — owner decision 166', () => {
     mocks.findById.mockResolvedValue(lead({ ownerUserId: 'sales-2' }));
 
     await expect(
-      service.disqualify('lead-1', 'OTHER', 'sales-1'),
+      service.disqualify('lead-1', 'OTHER', { id: 'sales-1' }),
     ).rejects.toThrow(NotFoundException);
     expect(mocks.transition).not.toHaveBeenCalled();
   });
@@ -515,7 +517,9 @@ describe('«استبعاد» needs a reason — owner decision 166', () => {
     const { service, mocks } = makeDeps();
     mocks.findById.mockResolvedValue(lead({ status: 'QUALIFIED' }));
 
-    await service.disqualify('lead-1', 'OUTSIDE_OFFICE_LICENCE', 'sales-1');
+    await service.disqualify('lead-1', 'OUTSIDE_OFFICE_LICENCE', {
+      id: 'sales-1',
+    });
 
     expect(mocks.record).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -536,7 +540,7 @@ describe('every stage change writes its history row', () => {
     const { service, mocks } = makeDeps();
     mocks.findById.mockResolvedValue(lead({ status: 'NEW' }));
 
-    await service.transition('lead-1', 'CONTACTED', 'sales-1');
+    await service.transition('lead-1', 'CONTACTED', { id: 'sales-1' });
 
     expect(mocks.recordTransition).toHaveBeenCalledWith({
       leadId: 'lead-1',
@@ -550,7 +554,7 @@ describe('every stage change writes its history row', () => {
     const { service, mocks } = makeDeps();
     mocks.findById.mockResolvedValue(lead({ status: 'CONTACTED' }));
 
-    await service.transition('lead-1', 'QUALIFIED', 'sales-1');
+    await service.transition('lead-1', 'QUALIFIED', { id: 'sales-1' });
 
     expect(mocks.recordTransition).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -564,7 +568,7 @@ describe('every stage change writes its history row', () => {
     const { service, mocks } = makeDeps();
     mocks.findById.mockResolvedValue(lead({ status: 'QUALIFIED' }));
 
-    await service.disqualify('lead-1', 'COULD_NOT_REACH', 'sales-1');
+    await service.disqualify('lead-1', 'COULD_NOT_REACH', { id: 'sales-1' });
 
     expect(mocks.recordTransition).toHaveBeenCalledWith(
       expect.objectContaining({

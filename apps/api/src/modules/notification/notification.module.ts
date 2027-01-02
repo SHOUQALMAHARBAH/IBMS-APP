@@ -1,3 +1,4 @@
+import { WorkHandOverRepository } from '../../repositories/work-hand-over.repository';
 import { CommissionModule } from '../commission/commission.module';
 import { MoneyAlertModule } from '../finance/money-alert.module';
 import { ErasureRepository } from '../../repositories/erasure.repository';
@@ -39,6 +40,7 @@ import { TransferModule } from '../transfer/transfer.module';
   /** `OrganizationRepository` for decision 131's mark: a code is only «جديدة» for an office if it
    *  arrived AFTER that office's own `createdAt`, so the bell needs the office's row. */
   providers: [
+    WorkHandOverRepository,
     // Module 19: the gate's two counts. The repository alone, not the gate module — that module
     // imports the request and quotation modules, and a bell needs neither.
     InsurerGateRepository,

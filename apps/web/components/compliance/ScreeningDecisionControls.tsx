@@ -29,6 +29,7 @@
  * what the column SAYS, and putting a fact behind a button is how a reader stops seeing it.
  */
 
+import { ApprovalStages } from '../approvals/ApprovalStages';
 import { Button } from '../ui/Button';
 import { TextArea } from '../ui/Field';
 import { useLanguage } from '../../lib/i18n/language-context';
@@ -102,15 +103,18 @@ export function ScreeningDecisionControls({
    * is — the same conclusion `DateBox`'s calendar button reached on the same day.
    */
   return (
-    <Button
-      variant="secondary"
-      size="sm"
-      disabled={busy}
-      onClick={() => onOpen(match)}
-      data-testid={`review-match-${match.id}`}
-    >
-      {t('smReview')}
-    </Button>
+    <>
+      <ApprovalStages entityId={match.id} compact />
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={busy}
+        onClick={() => onOpen(match)}
+        data-testid={`review-match-${match.id}`}
+      >
+        {t('smReview')}
+      </Button>
+    </>
   );
 }
 

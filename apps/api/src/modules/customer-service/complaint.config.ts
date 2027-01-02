@@ -1,3 +1,4 @@
+import { timerWasExtended } from '../calendar/deadline-extension.service';
 import type { CombinedDutyAct } from '@ibms/db';
 import {
   combinedDutyActView,
@@ -71,6 +72,7 @@ export interface ComplaintSlaTimerRow {
   escalatedAt: Date | null;
   escalatedTo: string | null;
   resolvedAt: Date | null;
+  extendedByOfficeHolidays: string[];
 }
 
 export interface ComplaintActionRow {
@@ -128,6 +130,8 @@ export interface ComplaintSlaView {
   resolvedAt: string | null;
   /** Overdue AND not yet resolved as at `now` (the sweep may not have run). */
   breached: boolean;
+  /** Owner decision 200/5 — a holiday the office declared moved this day. */
+  extendedByOfficeHoliday: boolean;
 }
 
 export interface ComplaintView {
@@ -233,6 +237,7 @@ export function deriveComplaintView(
           breached:
             row.slaTimer.resolvedAt === null &&
             row.slaTimer.dueAt.getTime() <= now.getTime(),
+          extendedByOfficeHoliday: timerWasExtended(row.slaTimer),
         }
       : null,
     actions: [...row.actions]

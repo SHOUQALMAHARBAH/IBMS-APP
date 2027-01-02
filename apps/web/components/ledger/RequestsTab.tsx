@@ -1,5 +1,6 @@
 'use client';
 
+import { ApprovalStages } from '../approvals/ApprovalStages';
 import { useCallback, useState } from 'react';
 import {
   decideJournalRequest,
@@ -286,6 +287,7 @@ export function RequestsTab({
                 act={row.combinedDutyAct}
                 testId={`ledger-request-combined-${row.id}`}
               />
+              <ApprovalStages entityId={row.id} />
               {(row.kind === 'REOPEN' ? canReopen : canDecide) &&
               row.decision === null ? (
                 <div style={cfRowStyle}>

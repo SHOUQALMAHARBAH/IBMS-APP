@@ -1,5 +1,6 @@
 "use client";
 
+import { ApprovalStages } from "../approvals/ApprovalStages";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   RATIONALE_FACTOR_FIELDS,
@@ -794,6 +795,7 @@ export function RecommendationSection({
               testId={`combined-duty-recommendation-${rec.id}`}
             />
           </p>
+          <ApprovalStages entityId={rec.id} />
           <p style={{ margin: "0.4rem 0" }}>
             {t("recCoiLabel")}{" "}
             {!rec.conflictOfInterestFlagged

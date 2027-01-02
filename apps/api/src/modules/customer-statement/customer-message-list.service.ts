@@ -1,3 +1,4 @@
+import { workScope } from '../../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import { pageWindow } from '../../common/pagination';
 import { canReadAllCustomerOwners } from '../../common/rbac-visibility.util';
@@ -21,7 +22,9 @@ export class CustomerMessageListService {
       stage,
       customerId: query.customerId,
       search: query.q?.trim() || undefined,
-      ownerUserId: canReadAllCustomerOwners(actor) ? null : actor.id,
+      ownerUserId: canReadAllCustomerOwners(actor)
+        ? null
+        : workScope(actor, 'customers'),
       now: new Date(),
       skip: window.skip,
       take: window.take,

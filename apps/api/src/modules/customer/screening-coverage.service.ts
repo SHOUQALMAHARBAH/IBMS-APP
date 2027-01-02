@@ -291,12 +291,16 @@ export class ScreeningCoverageService {
             },
           }),
     ]);
-    for (const p of policies) out.set(`Policy:${p.id}`, p.opportunityId);
+    // A policy brought in from before the system hangs on no opportunity.
+    const at = (key: string, opportunityId: string | null) => {
+      if (opportunityId !== null) out.set(key, opportunityId);
+    };
+    for (const p of policies) at(`Policy:${p.id}`, p.opportunityId);
     for (const e of endorsements) {
-      out.set(`Endorsement:${e.id}`, e.policy.opportunityId);
+      at(`Endorsement:${e.id}`, e.policy.opportunityId);
     }
     for (const r of refunds) {
-      out.set(`Refund:${r.id}`, r.endorsement.policy.opportunityId);
+      at(`Refund:${r.id}`, r.endorsement.policy.opportunityId);
     }
     return out;
   }

@@ -90,6 +90,7 @@ import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { IssuedFromBranch } from '../../../../components/compliance/IssuedFromBranch';
 import { RenewalStudyStamp } from '../../../../components/compliance/RenewalStudyStamp';
 import { Select } from '../../../../components/ui/Select';
+import { offeredRows } from '../../../../lib/reference/stopped';
 
 // The medium of a broker<->insurer exchange. The API accepts the full
 // InteractionChannel enum; this is the practical subset for placement work.
@@ -230,7 +231,9 @@ export default function RfqDetailPage() {
   const [decliningId, setDecliningId] = useState<string | null>(null);
   const [declineReasonCode, setDeclineReasonCode] = useState('');
   const [declineNote, setDeclineNote] = useState('');
-  const [declineReasons, setDeclineReasons] = useState<ReferenceRow[] | null>(
+  const [declineReasons, setDeclineReasons] = useState<
+    (ReferenceRow & { stopped?: true })[] | null
+  >(
     null,
   );
 
@@ -761,6 +764,7 @@ export default function RfqDetailPage() {
                       heldSentence={held?.sentence ?? null}
                       reloadSignal={readinessSignal}
                       onChanged={() => setHeld(null)}
+                      onSent={() => void load()}
                     />
                   ) : (
                     <OfficeGatePanel
@@ -832,8 +836,8 @@ export default function RfqDetailPage() {
                               find on the screen is a column, not a record.
 
                               ⚠️ RESOLVED THROUGH THE SAME REGISTER THE PICKER OFFERS, so a
-                              retired reason still reads: `declineReasons` holds only the ACTIVE
-                              rows, and the stored CODE is shown when no row answers to it rather
+                              retired reason still reads: `declineReasons` holds the stopped rows
+                              too, each marked, and the stored CODE is shown when no row answers to it rather
                               than nothing at all — a submission whose reason has been retired
                               must not read as a decline with no reason.
                             */}
@@ -1303,7 +1307,7 @@ export default function RfqDetailPage() {
                   label={t('rfqDeclineReasonLabel')}
                   searchLabel={t('commonSearch')}
                   noMatchesLabel={t('commonNoMatches')}
-                  options={declineReasons.map((r) => ({
+                  options={offeredRows(declineReasons).map((r) => ({
                     value: r.code,
                     label: language === 'AR' ? r.nameAr : r.nameEn,
                     // ⚠️ THE SENTENCE IS SHOWN. A reason recorded against a NAMED COMPANY is the

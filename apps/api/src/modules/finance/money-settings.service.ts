@@ -21,6 +21,7 @@ import {
   PAYMENT_MEANS_NEEDS,
   type PaymentMeans,
 } from './payment-means';
+import { refuseStopped } from '../../common/stopped-reference';
 
 /** Art. 16/ي/٨ writes its kinds in this order. */
 const LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح', 'ط', 'ي', 'ك'];
@@ -220,7 +221,10 @@ export class MoneySettingsService {
         ),
       );
     }
-    await this.assertLines(dto);
+    await this.assertLines(
+      dto,
+      kind.lines.map((line) => line.insuranceLine?.id ?? null),
+    );
     await this.repo.updateBarredKind(id, {
       nameAr: dto.nameAr,
       inForce: dto.inForce,
@@ -231,13 +235,17 @@ export class MoneySettingsService {
     return this.barredKinds();
   }
 
-  private async assertLines(lines: BarredLines): Promise<void> {
+  private async assertLines(
+    lines: BarredLines,
+    held: readonly (string | null)[] = [],
+  ): Promise<void> {
     const named =
       new Set(lines.insuranceLineIds).size +
       new Set(lines.officeInsuranceLineIds).size;
     if ((await this.repo.countLines(lines)) !== named) {
       throw new NotFoundException('One of these lines does not exist.');
     }
+    refuseStopped(await this.repo.stoppedLines(lines.insuranceLineIds), held);
   }
 
   private recordKind(

@@ -14,6 +14,8 @@ export interface InsuranceLine {
   nameAr: string;
   category: 'GENERAL' | 'LIFE';
   isStandard: boolean;
+  /** Stopped by the provider: it names what a record holds already. */
+  stopped?: true;
 }
 
 /**
@@ -23,8 +25,14 @@ export interface InsuranceLine {
  * should treat as "render no picker" rather than as an error worth showing — the permission gap is
  * an administrator's problem, not the user's.
  */
-export function listInsuranceLines(): Promise<InsuranceLine[]> {
-  return apiGet('/insurance-lines');
+/** `withStopped` is for a screen that names old records by their line; a box that chooses one leaves
+ * the stopped ones out. */
+export function listInsuranceLines(
+  withStopped = false,
+): Promise<InsuranceLine[]> {
+  return apiGet(
+    withStopped ? '/insurance-lines?withStopped=true' : '/insurance-lines',
+  );
 }
 
 /*

@@ -1,3 +1,5 @@
+import { WorkHandOverRepository } from '../../../repositories/work-hand-over.repository';
+import { todayInJordan } from '../../regulatory-returns/regulatory-shared';
 import { Injectable } from '@nestjs/common';
 import { OrgContextService } from '../../../common/org-context/org-context.service';
 import { UserSessionRepository } from '../../../repositories/user-session.repository';
@@ -38,6 +40,7 @@ export class SessionService {
     private readonly permissions: PermissionsService,
     // OWNER DECISION 168 — the organization's standing, read on every authenticated request.
     private readonly organizations: OrganizationRepository,
+    private readonly handOvers: WorkHandOverRepository,
   ) {}
 
   async create(params: {
@@ -227,6 +230,8 @@ export class SessionService {
       roleIds,
       roleRefs.map((r) => r.name),
     );
+    // ط١٧٨ — read on every request, so it begins and ends on its day with nothing to run.
+    const covers = await this.handOvers.coverFor(userId, todayInJordan());
     return {
       id: user.id,
       organizationId: user.organizationId,
@@ -239,6 +244,7 @@ export class SessionService {
       permissions: await this.permissions.getCodesForRoles(roleIds),
       // Item (h). The same cache, key and TTL as the line above.
       roleScopes: await this.permissions.getScopesForRoles(roleIds),
+      covers,
       sessionId,
     };
   }

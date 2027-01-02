@@ -1,7 +1,9 @@
+import type { WorkScope } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type { Prospect } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
+import { stoppedByName } from './reference-row.repository';
 import { expandSearchTerms } from '../common/name-transliteration.config';
 
 export interface CreateProspectInput {
@@ -20,15 +22,33 @@ export interface CreateProspectInput {
 }
 
 export interface ProspectFilter {
-  salesOwnerUserId?: string;
+  salesOwnerUserId?: WorkScope;
   /** Part F item #6 — pre-resolved ids from a full-text search
    * (searchIds()); undefined means no search filter is active. */
   id?: string[];
 }
 
+/** A prospect is in hand with its lead, so a lead handed for an absence brings it. */
+function heldProspects(
+  scope: WorkScope | undefined,
+): Prisma.ProspectWhereInput {
+  if (scope === undefined) return {};
+  if (typeof scope === 'string') return { salesOwnerUserId: scope };
+  return {
+    OR: [
+      { salesOwnerUserId: { in: [...scope.users] } },
+      { leadId: { in: [...scope.records] } },
+    ],
+  };
+}
+
 @Injectable()
 export class ProspectRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  stoppedBusinessSize(name: string | undefined) {
+    return stoppedByName(this.prisma.client, 'BusinessSize', name);
+  }
 
   create(input: CreateProspectInput): Promise<Prospect> {
     return this.prisma.client.prospect.create({ data: input });
@@ -61,7 +81,7 @@ export class ProspectRepository {
   findMany(filter: ProspectFilter): Promise<Prospect[]> {
     return this.prisma.client.prospect.findMany({
       where: {
-        salesOwnerUserId: filter.salesOwnerUserId,
+        ...heldProspects(filter.salesOwnerUserId),
         id: filter.id ? { in: filter.id } : undefined,
         // OWNER DECISION 242/1 — the file of a lead who was erased goes out of the list with him.
         NOT: { lead: { identityErasedAt: { not: null } } },

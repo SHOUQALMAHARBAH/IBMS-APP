@@ -1,5 +1,6 @@
 'use client';
 
+import { ApprovalStages } from '../approvals/ApprovalStages';
 import { useState } from 'react';
 import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
@@ -96,6 +97,7 @@ export function CarriedPaymentLines({
             act={p.combinedDutyAct}
             testId={`carried-combined-${p.id}`}
           />
+          <ApprovalStages entityId={p.id} />
           {p.paid ? (
             <p style={cfLineStyle} data-carried-paid={p.paid.voucherNumber}>
               {t('c1cpPaidLine', {

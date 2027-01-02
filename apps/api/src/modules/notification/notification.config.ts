@@ -105,6 +105,10 @@ export const NOTIFICATION_KINDS = [
   'aml_alert',
   'screening_match',
   'service_request_assigned',
+  // ط١٢١ — a stage of a chain of approvals that waits for this person.
+  'approval_stage_waiting',
+  // ط١٧٨ — a colleague who is away handed him work.
+  'work_in_hand',
   'customer_pending_kyc',
   'kyc_awaiting_decision',
   /** OWNER DECISION 131: a permission arrived and this office has not decided on it. */
@@ -125,6 +129,8 @@ export const NOTIFICATION_KINDS = [
    */
   'claim_new',
   'policy_awaiting_check',
+  // Decision 213/2 — the policies of an import file wait for the person who creates them.
+  'policies_brought_in',
   'recommendation_awaiting_disclosure',
   /*
    * 🔴 OWNER DECISIONS 185/187 — A BOOK MOVED TO THIS READER, AND IT IS THE FIRST SOURCE IN THIS
@@ -228,6 +234,7 @@ export const NOTIFICATION_KINDS = [
   'money_difference_open',
   'debt_closure_waiting',
   'voucher_cancellation_waiting',
+  'claim_money_above',
   'carried_payment_waiting',
   'carried_payment_to_make',
   'ledger_request_waiting',
@@ -361,6 +368,12 @@ export const BOOK_WIDE_SOURCES: {
     severity: 'action',
   },
   {
+    kind: 'policies_brought_in',
+    permission: 'policy.check',
+    href: '/approvals',
+    severity: 'action',
+  },
+  {
     /*
      * OWNER DECISION 167/10 — THE UNDERWRITER WHEN A RECOMMENDATION STOPS FOR A DISCLOSURE.
      *
@@ -438,6 +451,12 @@ export const BOOK_WIDE_SOURCES: {
     kind: 'voucher_cancellation_waiting',
     permission: 'voucher.cancel.approve',
     href: '/trust-account?tab=cancellations',
+    severity: 'action',
+  },
+  {
+    kind: 'claim_money_above',
+    permission: 'claim-money.excess.approve',
+    href: '/refunds?tab=claims&state=above',
     severity: 'action',
   },
   {

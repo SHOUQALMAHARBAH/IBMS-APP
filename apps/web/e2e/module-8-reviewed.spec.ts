@@ -112,6 +112,7 @@ const held = (claimId: string) =>
         receivedVoucherId: 'v-in',
         receivedVoucherNumber: '2026/12',
         handOverDueOn: '2026-12-31',
+        extendedByOfficeHoliday: false,
         daysLeft: 1,
         handedOverOn: null,
         handedOverLate: false,

@@ -1,12 +1,17 @@
 'use client';
 
+import { ExtendedByOfficeHoliday } from '../sla/ExtendedByOfficeHoliday';
 import { useCallback, useState } from 'react';
+import { useAuth } from '../../lib/auth/auth-context';
+import { hasPermission } from '../../lib/auth/permissions';
 import {
+  answerClaimMoneyAbove,
   handOverClaimMoney,
   listClaimMoney,
   openClaimMoneyProof,
   recordClaimMoneyReceived,
   recordClaimPaidDirect,
+  type ClaimMoneyAbove,
   type ClaimMoneyPart,
   type ClaimMoneyRow,
   type ClaimMoneyState,
@@ -48,6 +53,11 @@ import {
   moneyNameStyle,
   moneyPartStyle,
 } from '../finance/money.styles';
+import {
+  AboveDecisionNote,
+  AnswerAboveForm,
+  MoneyAboveLines,
+} from './ClaimMoneyAbove';
 import { MandateReasonField } from '../mandate/MandateReasonField';
 import { StoredFileButton } from '../module12/Module12bShared';
 import { PaperUpload } from '../paper/PaperUpload';
@@ -59,13 +69,26 @@ import { Ltr } from '../ui/Ltr';
 type ClaimPanel =
   | { act: 'direct'; row: ClaimMoneyRow }
   | { act: 'receive'; row: ClaimMoneyRow }
-  | { act: 'handOver'; row: ClaimMoneyRow; part: ClaimMoneyPart };
+  | { act: 'handOver'; row: ClaimMoneyRow; part: ClaimMoneyPart }
+  | {
+      act: 'answer';
+      row: ClaimMoneyRow;
+      asked: ClaimMoneyAbove;
+      decision: 'APPROVED' | 'REFUSED';
+    };
 const isHeld = (part: ClaimMoneyPart) =>
   part.receivedOn !== null && part.handedOverOn === null;
+const NONE = {
+  expected: 'm8CmNoneExpected',
+  held: 'm8CmNoneHeld',
+  above: 'c2AboveNone',
+  done: 'm8CmNoneDone',
+} as const;
 const HEADING = {
   direct: 'm8CmDirectHeading',
   receive: 'm8CmReceiveHeading',
   handOver: 'm8CmHandHeading',
+  answer: 'c2AboveAnswerHeading',
 } as const;
 
 /**
@@ -75,14 +98,16 @@ const HEADING = {
  * 244/2): each has its own papers and its own days, and what is still to come stays in sight.
  */
 export function ClaimMoneyBoard({
-  opensOnHeld,
+  opensOn,
 }: {
-  /** From the bell: what stands with the office. */
-  opensOnHeld: boolean;
+  /** From the bell: what stands with the office, or above the insurer's decision. */
+  opensOn: ClaimMoneyState | null;
 }) {
   const { t } = useLanguage();
+  const { user } = useAuth();
+  const mayRecord = hasPermission(user, 'claim-money.record');
   const [pickedState, setState] = usePickedSinceArrival<ClaimMoneyState>();
-  const state = pickedState ?? (opensOnHeld ? 'held' : 'expected');
+  const state = pickedState ?? opensOn ?? (mayRecord ? 'expected' : 'above');
   const [search, setSearch] = useState('');
   const [page, setPage] = usePageOf(state);
   const [panel, setPanel] = useState<ClaimPanel | null>(null);
@@ -101,6 +126,14 @@ export function ClaimMoneyBoard({
     close();
     act.say(text);
     void reload();
+  };
+
+  /** Above the insurer's decision nothing was written: he is told so, and shown where it waits. */
+  const stopped = (row: ClaimMoneyRow) => {
+    if (!row.above.some((r) => r.decision === null)) return false;
+    done(t('c2AboveStopped'));
+    setState('above');
+    return true;
   };
 
   return (
@@ -133,6 +166,11 @@ export function ClaimMoneyBoard({
             count: data?.counts.expected,
           },
           { value: 'held', label: t('m8CmHeld'), count: data?.counts.held },
+          {
+            value: 'above',
+            label: t('c2AboveTab'),
+            count: data?.counts.above,
+          },
           { value: 'done', label: t('m8CmDone'), count: data?.counts.done },
         ]}
         testId="claim-money-state"
@@ -150,14 +188,13 @@ export function ClaimMoneyBoard({
         searchKey="m8CmSearch"
         searched={search}
         empty={{
-          title: t(
+          title: t(NONE[state]),
+          next:
             state === 'expected'
-              ? 'm8CmNoneExpected'
-              : state === 'held'
-                ? 'm8CmNoneHeld'
-                : 'm8CmNoneDone',
-          ),
-          next: state === 'expected' ? t('m8CmNoneNext') : undefined,
+              ? t('m8CmNoneNext')
+              : state === 'above'
+                ? t('c2AboveNoneNext')
+                : undefined,
         }}
         testId="claim-money"
       >
@@ -182,8 +219,11 @@ export function ClaimMoneyBoard({
             busy={act.busy}
             onSend={(input) =>
               void act.run(async () => {
-                await recordClaimPaidDirect(panel.row.claimId, input);
-                done(t('m8CmDirectDone'));
+                const now = await recordClaimPaidDirect(
+                  panel.row.claimId,
+                  input,
+                );
+                if (!stopped(now)) done(t('m8CmDirectDone'));
               })
             }
           />
@@ -194,9 +234,36 @@ export function ClaimMoneyBoard({
             busy={act.busy}
             onSend={(input) =>
               void act.run(async () => {
-                await recordClaimMoneyReceived(panel.row.claimId, input);
+                const now = await recordClaimMoneyReceived(
+                  panel.row.claimId,
+                  input,
+                );
+                if (stopped(now)) return;
                 done(t('m8CmReceiveDone'));
                 setState('held');
+              })
+            }
+          />
+        ) : panel.act === 'answer' ? (
+          <AnswerAboveForm
+            key={panel.asked.id}
+            row={panel.row}
+            asked={panel.asked}
+            decision={panel.decision}
+            busy={act.busy}
+            onSend={(input) =>
+              void act.run(async () => {
+                await answerClaimMoneyAbove(panel.asked.id, {
+                  decision: panel.decision,
+                  ...input,
+                });
+                done(
+                  t(
+                    panel.decision === 'APPROVED'
+                      ? 'c2AboveApprovedDone'
+                      : 'c2AboveRefusedDone',
+                  ),
+                );
               })
             }
           />
@@ -232,6 +299,10 @@ function ClaimCard({
   const money = (amount: string) => formatMoney(amount, language);
   const name = row.claimNumber ?? row.insurerClaimReference;
   const came = row.parts.length > 0;
+  const { user } = useAuth();
+  const mayRecord = hasPermission(user, 'claim-money.record');
+  const askedAbove = row.above;
+  const waits = askedAbove.some((r) => r.decision === null);
   return (
     <article style={cfCardStyle} data-claim-money={row.claimId}>
       <div style={moneyHeadStyle}>
@@ -286,10 +357,21 @@ function ClaimCard({
               ? t('m9mClaimPart', { الرقم: formatNumber(i + 1, language) })
               : null
           }
-          onHandOver={() => onOpen({ act: 'handOver', row, part })}
+          onHandOver={
+            mayRecord ? () => onOpen({ act: 'handOver', row, part }) : null
+          }
         />
       ))}
-      {Number(row.leftAmount) > 0 ? (
+      {askedAbove.map((asked) => (
+        <MoneyAboveLines
+          key={asked.id}
+          asked={asked}
+          onAnswer={(decision) =>
+            onOpen({ act: 'answer', row, asked, decision })
+          }
+        />
+      ))}
+      {Number(row.leftAmount) > 0 && mayRecord && !waits ? (
         <>
           {came || row.expectedThroughOffice === null ? null : (
             <p style={cfQuietStyle}>
@@ -337,7 +419,8 @@ function ClaimPart({
   part: ClaimMoneyPart;
   /** Null where the money came at once. */
   heading: string | null;
-  onHandOver: () => void;
+  /** Null for whoever may look at it and not hand it over. */
+  onHandOver: (() => void) | null;
 }) {
   const { t, language } = useLanguage();
   const day = (iso: string) => formatDate(iso, language);
@@ -370,6 +453,7 @@ function ClaimPart({
                         <DaysLeft days={part.daysLeft} />
                       </>
                     )}
+                    <ExtendedByOfficeHoliday extended={part.extendedByOfficeHoliday} />
                   </>
                 ),
               }
@@ -386,14 +470,16 @@ function ClaimPart({
             <p style={cfQuietStyle}>{t('m8CmNoDeadline')}</p>
           ) : null}
           <div style={cfRowStyle}>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={onHandOver}
-              data-claim-money-hand-over={claimId}
-            >
-              {t('m8CmHandHeading')}
-            </Button>
+            {onHandOver === null ? null : (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={onHandOver}
+                data-claim-money-hand-over={claimId}
+              >
+                {t('m8CmHandHeading')}
+              </Button>
+            )}
             {part.receivedVoucherId ? (
               <PrintVoucherButton
                 voucherId={part.receivedVoucherId}
@@ -508,6 +594,7 @@ function DirectForm({
       <AboutClaim row={row} amount={row.leftAmount} />
       <p style={cfQuietStyle}>{t('m8CmDirectIntro')}</p>
       <AmountBox value={amount} onChange={setAmount} />
+      <AboveDecisionNote row={row} amount={amount} />
       <DateField
         label={t('m8CmPaidDay')}
         name="paidOn"
@@ -564,6 +651,7 @@ function ReceiveForm({
       <p style={cfQuietStyle}>{t('m8CmReceiveIntro')}</p>
       <p style={cfQuietStyle}>{t('m9mClaimRestIntro')}</p>
       <AmountBox value={amount} onChange={setAmount} />
+      <AboveDecisionNote row={row} amount={amount} />
       <DateField
         label={t('m8CmReceivedOn')}
         name="receivedOn"

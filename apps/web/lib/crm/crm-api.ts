@@ -102,6 +102,7 @@ export interface Customer360View {
     // call site would have silenced the compiler and left a third value rendering
     // `t(undefined)`; pointing at the exported union makes that unrepresentable.
     customerType: CustomerType;
+    entityKind?: string | null;
     status: CustomerStatus;
     ownerUserId: string;
   };

@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   Param,
   Patch,
@@ -16,6 +17,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { typedDraftKey } from '../../common/crypto.util';
 import { AuthService } from './services/auth.service';
 import { SecurityConfigService } from './services/security-config.service';
 import { Public } from './decorators/public.decorator';
@@ -336,6 +338,14 @@ export class AuthController {
     // this endpoint exists purely so the frontend idle timer has something
     // to call during page-view-only activity between real API calls.
     return { ok: true };
+  }
+
+  /** Owner decision 253, ط١٥ — the key of this person's own unsaved typing, never kept by the browser. */
+  @SkipMfaRequired()
+  @Get('draft-key')
+  @Header('Cache-Control', 'no-store')
+  draftKey(@CurrentUser() user: AuthenticatedUser) {
+    return { key: typedDraftKey(user.id) };
   }
 
   @RequirePermissions('security-config.read')

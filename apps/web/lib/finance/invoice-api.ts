@@ -480,6 +480,8 @@ export interface InstalmentToRemit {
     agreementDueOn: string | null;
     agreementDays: number | null;
     dueOn: string | null;
+    /** Owner decision 200/5 — a holiday the office declared moved that day. */
+    extendedByOfficeHoliday: boolean;
     daysLeft: number | null;
     /** Near, today or past: what the bell counted. */
     pressing: boolean;

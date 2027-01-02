@@ -8,6 +8,7 @@ export const MONEY_ALERT_KINDS = [
   'money_difference_open',
   'debt_closure_waiting',
   'voucher_cancellation_waiting',
+  'claim_money_above',
   'carried_payment_waiting',
   'carried_payment_to_make',
   'ledger_request_waiting',

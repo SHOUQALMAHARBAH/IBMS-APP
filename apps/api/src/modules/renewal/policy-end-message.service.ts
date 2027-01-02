@@ -11,6 +11,7 @@ import { OrganizationEmailIntegrationRepository } from '../../repositories/organ
 import { OrganizationRepository } from '../../repositories/organization.repository';
 import { RenewalCaseRepository } from '../../repositories/renewal-case.repository';
 import { CustomerMessageService } from '../email/customer-message.service';
+import { deliveryResult } from '../email/email-provider.types';
 import { OutboundEmailService } from '../email/outbound-email.service';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
 import { EncryptionService } from '../security/encryption.service';
@@ -127,7 +128,7 @@ export class PolicyEndMessageService {
             params: { subject, body: dto.body },
           },
         });
-        return result.outcome;
+        return deliveryResult(result);
       },
       record: (outcome) => {
         if (outcome !== 'SENT') {

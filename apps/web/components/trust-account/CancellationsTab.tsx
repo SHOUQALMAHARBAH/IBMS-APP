@@ -1,5 +1,6 @@
 'use client';
 
+import { ApprovalStages } from '../approvals/ApprovalStages';
 import { useCallback, useState } from 'react';
 import {
   decideVoucherCancellation,
@@ -186,6 +187,7 @@ export function CancellationsTab({ canDecide }: { canDecide: boolean }) {
                 act={row.combinedDutyAct}
                 testId={`cancellation-combined-${row.id}`}
               />
+              <ApprovalStages entityId={row.id} />
               <div style={cfRowStyle}>
                 {canDecide && row.decision === null
                   ? (['APPROVED', 'REFUSED'] as const).map((decision) => (

@@ -318,7 +318,8 @@ say "asserting the structure"
 #   ⚠️ 340 → 342 ON 2027-01-01 (MODULE 13 part 2): `partner-share.read` and `partner-share.pay`, demo offices only.
 #   ⚠️ 342 → 343 (CLOSING 1): `needs-questionnaire.manage`, demo offices only.
 #   ⚠️ 343 → 345 (owner decision 252/8): `carried-premium.pay.request` and `carried-premium.pay.approve`, demo offices only.
-check "permission codes seeded" 345 \
+#   ⚠️ 345 → 346 (owner decision 253, ط٢٣٥): `claim-money.excess.approve`, demo offices only.
+check "permission codes seeded" 346 \
   "$(psql_scratch 'SELECT count(*) FROM "Permission"')"
 # 🔴 AND 5 -> 6 WITH THE THIRD OF THOSE THREE. `provider.organization.deactivate` is
 # PLATFORM-scoped because its effect LEAVES the granting office — it takes another tenant off the
@@ -455,7 +456,10 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # 282 -> 286 (MODULE 13 part 2): the partner, the signed split, what he is owed, and a payment to him.
 # 286 -> 287 (CLOSING 1): the versions of the office's needs questionnaire.
 # 287 -> 288 (owner decision 252/8): `CarriedPremiumPayment`.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 288   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 288 -> 289 (owner decision 253, ط٢٣٥): `ClaimMoneyAboveDecision`.
+# 289 -> 294 (ط١٢١ and ط١٧٨): a chain's version, its stages and the acts on them; work handed over, and its records.
+# 294 -> 296 (decision 213/2): a policy read from the import file, and what was asked of the second person about it.
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 296   "$(psql_scratch "$TENANT_TABLES_SQL")"
 # 🔴 MODULE 19 ITEM 7 — THE TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
 # office AND the company and is readable by either; nothing else in this database is. So each
 # must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant

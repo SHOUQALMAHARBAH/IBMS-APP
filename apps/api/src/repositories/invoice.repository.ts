@@ -9,6 +9,7 @@ import type {
   Voucher,
 } from '@ibms/db';
 import { PAID_BY_THE_OFFICE } from './waiting-for-insurer';
+import { soldInTheSystem } from '../common/brought-in-policy';
 import { PrismaService } from '../prisma/prisma.service';
 import { RetentionArchiveRepository } from './retention-archive.repository';
 import { notBlockedWhere } from '../modules/pdpl/retention-archive.config';
@@ -699,6 +700,7 @@ export class InvoiceRepository {
       select: { id: true },
     });
     const where: Prisma.PolicyWhereInput = {
+      ...soldInTheSystem,
       issuedPremium: { not: null },
       discardedAt: null,
       OR: [

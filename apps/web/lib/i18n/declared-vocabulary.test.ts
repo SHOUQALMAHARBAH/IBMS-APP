@@ -140,6 +140,7 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
        * would still be satisfied by two keys. The floor below is what catches that.
        */
       ['CustomerType', 2],
+      ['CustomerEntityKind', 4],
     ] as const) {
       const members = schemaEnumMembers(name);
       expect(members.length, `${name} parsed ${members.length} member(s)`).toBe(
@@ -157,6 +158,7 @@ describe('owner decision 59: every declared vocabulary the screens render has a 
     ['DocumentCategory', 'DocumentCategory'],
     ['NeedsAssessmentStatus', 'NeedsAssessmentStatus'],
     ['CustomerType', 'CustomerType'],
+    ['CustomerEntityKind', 'CustomerEntityKind'],
   ])(
     'ENUM_LABEL.%s is total over the database enum, and every key resolves in both languages',
     (mapName, enumName) => {

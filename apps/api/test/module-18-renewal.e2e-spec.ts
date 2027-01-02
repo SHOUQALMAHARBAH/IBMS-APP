@@ -572,7 +572,7 @@ describe('item 1 — a renewal case opens a renewal opportunity, and that is wha
       where: { id: old.id },
       select: { opportunity: { select: { isRenewal: true } } },
     });
-    expect(original.opportunity.isRenewal).toBe(false);
+    expect(original.opportunity?.isRenewal).toBe(false);
   });
 
   it('the sales board reads it: a policy issued through the renewal opportunity is renewal premium, and new premium does not move', async () => {

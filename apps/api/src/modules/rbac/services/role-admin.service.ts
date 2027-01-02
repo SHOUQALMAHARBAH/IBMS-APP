@@ -28,6 +28,7 @@ import { InsuranceLineRepository } from '../../../repositories/insurance-line.re
 import type { InsuranceLineCategory } from '@ibms/db';
 import { OrganizationRepository } from '../../../repositories/organization.repository';
 import { refusal } from '../../../common/domain-refusal-codes';
+import { refuseStopped } from '../../../common/stopped-reference';
 
 /** What the Role screen renders for one row. */
 export interface RoleAdminView {
@@ -724,6 +725,10 @@ export class RoleAdminService {
         );
       }
     }
+    refuseStopped(
+      await this.lines.stoppedLines(insuranceLineIds),
+      existing?.insuranceLineIds,
+    );
     for (const id of officeInsuranceLineIds) {
       const actual = await this.lines.findCategory(null, id);
       if (actual === null) {

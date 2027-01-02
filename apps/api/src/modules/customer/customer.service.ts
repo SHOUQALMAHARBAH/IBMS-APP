@@ -1,3 +1,4 @@
+import { workScope } from '../../common/work-cover';
 import { randomUUID } from 'node:crypto';
 import {
   ConflictException,
@@ -8,6 +9,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import {
+  entityRuleOf,
   Prisma,
   type Customer,
   type CustomerPaperKind,
@@ -37,6 +39,7 @@ import {
   decryptEntityFields,
 } from '../security/encrypted-fields';
 import {
+  holdsLead,
   canReadAllCustomerOwners,
   answersDataRights,
   canReadCustomerFile,
@@ -68,6 +71,7 @@ import {
   type MissingFileField,
 } from './customer-completeness.config';
 import { todayInJordan } from '../regulatory-returns/regulatory-shared';
+import { refuseStopped } from '../../common/stopped-reference';
 
 /** Part 10.2 — revealing a national ID is a separate decision from being able to
  *  open the customer's file, and only this field is behind it. See
@@ -323,7 +327,8 @@ export class CustomerService {
   /** The nationality and the country are chosen from the countries table; a code it does not carry
    * would print as two letters on every screen. */
   async assertCountriesKnown(
-    ...codes: (string | null | undefined)[]
+    codes: readonly (string | null | undefined)[],
+    held: readonly (string | null)[] = [],
   ): Promise<void> {
     for (const code of codes) {
       if (code && !(await this.countries.exists(code))) {
@@ -335,6 +340,7 @@ export class CustomerService {
         );
       }
     }
+    refuseStopped(await this.countries.stoppedAmong(codes), held);
   }
 
   /** The same passport of the same nationality is the same person (module 3 item 2). The unique index
@@ -402,6 +408,12 @@ export class CustomerService {
       identityErasedAt: customer.identityErasedAt,
       prospectId: customer.prospectId,
       customerType: customer.customerType,
+      entityKind: customer.entityKind,
+      foundingInstrument: customer.foundingInstrument,
+      registrationAuthority: customer.registrationAuthority,
+      fundingSources: customer.fundingSources,
+      authorizedSignatory: customer.authorizedSignatory,
+      entityDescription: customer.entityDescription,
       legalName: customer.legalName,
       givenName: customer.givenName,
       fatherName: customer.fatherName,
@@ -456,6 +468,7 @@ export class CustomerService {
         customer.customerType === 'CORPORATE'
           ? await this.customers.findUbosByCustomerId(customer.id)
           : [],
+        await this.customers.paperKindsOf(customer),
       ),
       nationalId: decrypted.nationalIdEnc
         ? this.reveal.mask(decrypted.nationalIdEnc)
@@ -530,14 +543,23 @@ export class CustomerService {
     actor: AuthenticatedUser,
   ): Promise<MaskedCustomer> {
     const actorUserId = actor.id;
+    // ط١٧٨ — a customer made from the file of a colleague who is away is that colleague's.
+    let ownerUserId = actorUserId;
     if (dto.prospectId) {
       const prospect = await this.prospects.findById(dto.prospectId);
       // Same ownership-hiding NotFoundException pattern as
       // ProspectService.convert() for a Lead — a response here can't be
       // used as an existence oracle for another officer's prospect id.
-      if (!prospect || prospect.salesOwnerUserId !== actorUserId) {
+      if (
+        !prospect ||
+        !holdsLead(
+          { id: prospect.leadId, ownerUserId: prospect.salesOwnerUserId },
+          actor,
+        )
+      ) {
         throw new NotFoundException('Prospect not found');
       }
+      ownerUserId = prospect.salesOwnerUserId;
       // OWNER DECISION 242/1 — a lead who was erased never becomes a customer through his old file.
       if (await this.prospects.leadWasErased(dto.prospectId)) {
         throw prospectOfAnErasedLead();
@@ -587,6 +609,7 @@ export class CustomerService {
         {
           customerType: 'CORPORATE',
           registrationNumber: dto.registrationNumber,
+          entityKind: dto.entityKind,
         },
       );
       if (collision) {
@@ -600,7 +623,7 @@ export class CustomerService {
       }
     }
 
-    await this.assertCountriesKnown(dto.nationality, dto.country);
+    await this.assertCountriesKnown([dto.nationality, dto.country]);
     if (isIndividual) {
       await this.assertNationalNumber(dto.nationalId, dto.nationality);
       await this.assertPassportFree(dto.passportNumber, dto.nationality);
@@ -667,11 +690,21 @@ export class CustomerService {
         taxRegistrationNumber: dto.taxRegistrationNumber,
         registeredAddress: isIndividual ? undefined : dto.registeredAddress,
         natureOfBusiness: isIndividual ? undefined : dto.natureOfBusiness,
+        ...(isIndividual
+          ? {}
+          : {
+              entityKind: dto.entityKind ?? 'COMPANY',
+              foundingInstrument: dto.foundingInstrument,
+              registrationAuthority: dto.registrationAuthority,
+              fundingSources: dto.fundingSources,
+              authorizedSignatory: dto.authorizedSignatory,
+              entityDescription: dto.entityDescription,
+            }),
         contactPhoneEnc: encrypted.contactPhoneEnc,
         contactEmailEnc: encrypted.contactEmailEnc,
         languagePreference: dto.languagePreference,
         preferredContactChannel: dto.preferredContactChannel,
-        ownerUserId: actorUserId,
+        ownerUserId,
       });
     } catch (err) {
       /**
@@ -729,6 +762,7 @@ export class CustomerService {
         entityId: customer.id,
         afterValue: {
           customerType: customer.customerType,
+          entityKind: customer.entityKind,
           legalName: customer.legalName,
           status: customer.status,
           prospectId: customer.prospectId,
@@ -762,10 +796,13 @@ export class CustomerService {
   }
 
   /** A company's list-backed and dated fields. */
-  async assertCompanyFields(input: {
-    legalFormCode?: string | null;
-    registrationDate?: string | null;
-  }): Promise<void> {
+  async assertCompanyFields(
+    input: {
+      legalFormCode?: string | null;
+      registrationDate?: string | null;
+    },
+    heldLegalForm: string | null = null,
+  ): Promise<void> {
     if (
       input.legalFormCode &&
       !(await this.customers.findLegalForm(input.legalFormCode))
@@ -775,6 +812,12 @@ export class CustomerService {
           'LEGAL_FORM_NOT_KNOWN',
           `Legal form ${input.legalFormCode} is not in the legal forms table.`,
         ),
+      );
+    }
+    if (input.legalFormCode) {
+      refuseStopped(
+        await this.customers.stoppedLegalForm(input.legalFormCode),
+        [heldLegalForm],
       );
     }
     // The office's own day, as the database's rule reads it.
@@ -859,7 +902,9 @@ export class CustomerService {
     const rows = await this.customers.searchForPicker(
       dto.q,
       CUSTOMER_SEARCH_MAX_RESULTS,
-      canReadAllCustomerOwners(actor) ? undefined : actor.id,
+      canReadAllCustomerOwners(actor)
+        ? undefined
+        : workScope(actor, 'customers'),
       dto.purpose === 'data-rights' && answersDataRights(actor),
     );
 
@@ -960,6 +1005,11 @@ export class CustomerService {
         | 'currentAddress'
         | 'permanentAddress'
         | 'relationshipPurpose'
+        | 'foundingInstrument'
+        | 'registrationAuthority'
+        | 'fundingSources'
+        | 'authorizedSignatory'
+        | 'entityDescription'
         | 'legalFormCode'
         | 'capitalAmount'
         | 'registrationDate'
@@ -985,12 +1035,15 @@ export class CustomerService {
     // ownerUserId/status filtering logic in raw SQL.
     const filter: CustomerFilter = {
       status: query.status,
-      ownerUserId: canViewAllOwners ? query.ownerUserId : actor.id,
+      ownerUserId: canViewAllOwners
+        ? query.ownerUserId
+        : workScope(actor, 'customers'),
       id: query.search
         ? await this.customers.searchIds(query.search)
         : undefined,
       // Owner decision 232/3 — five more, every one answered by the DATABASE so it survives paging.
       customerType: query.customerType,
+      entityKind: query.entityKind,
       nationality: query.nationality,
       country: query.country,
       kycStatus: query.kycStatus,
@@ -1040,6 +1093,7 @@ export class CustomerService {
       customerNumber: customer.customerNumber,
       prospectId: customer.prospectId,
       customerType: customer.customerType,
+      entityKind: customer.entityKind,
       legalName: customer.legalName,
       givenName: customer.givenName,
       fatherName: customer.fatherName,
@@ -1077,7 +1131,9 @@ export class CustomerService {
       country: customer.country,
       countryNameAr: countryNames.get(customer.country ?? '') ?? null,
       kycStatus: kycStates.get(customer.id) ?? null,
-      isFileIncomplete: missingFileFields(customer, customer.ubos).length > 0,
+      isFileIncomplete:
+        missingFileFields(customer, customer.ubos, customer.documents).length >
+        0,
       createdAt: customer.createdAt,
       updatedAt: customer.updatedAt,
     }));
@@ -1526,7 +1582,7 @@ export class CustomerService {
       ? await this.kycRecords.findScreeningResultsByKycRecordId(kyc.id)
       : [];
 
-    await this.assertCountriesKnown(dto.nationality);
+    await this.assertCountriesKnown([dto.nationality], [customer.nationality]);
     const context = {
       userId: actor.id,
       entityType: 'Customer',
@@ -1695,6 +1751,17 @@ export class CustomerService {
     }
   }
 
+  /** Request 185 — a government body has no beneficial owner; the database refuses the row too. */
+  private assertKindHasOwners(customer: Customer): void {
+    if (entityRuleOf(customer)?.owners !== 'NONE') return;
+    throw new UnprocessableEntityException(
+      refusal(
+        'CUSTOMER_GOVERNMENT_BODY_HAS_NO_OWNERS',
+        `Customer ${customer.id} is a ${customer.entityKind}: it has no beneficial owner.`,
+      ),
+    );
+  }
+
   async addUbo(
     customerId: string,
     dto: CreateUboDto,
@@ -1709,6 +1776,7 @@ export class CustomerService {
         ),
       );
     }
+    this.assertKindHasOwners(customer);
 
     const id = randomUUID();
     const encrypted = await encryptEntityFields(
@@ -1717,7 +1785,7 @@ export class CustomerService {
       { nationalIdEnc: dto.nationalId },
       { userId: actor.id, entityType: 'Customer', entityId: customerId },
     );
-    await this.assertCountriesKnown(dto.nationality);
+    await this.assertCountriesKnown([dto.nationality]);
     assertTenDigits(dto.nationalId, dto.nationality);
     await this.assertUboPassportFree(
       customerId,
@@ -1838,6 +1906,7 @@ export class CustomerService {
         ),
       );
     }
+    this.assertKindHasOwners(customer);
     const owners = await this.customers.findUbosByCustomerId(customerId);
     if (owners.length > 0) {
       throw new UnprocessableEntityException(
