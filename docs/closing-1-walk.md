@@ -202,6 +202,26 @@ unless it says otherwise.
 
 And one met on the way: an Escape pressed the moment a side panel opens was lost, on every screen.
 
+## The full live walk — 2027-01-02
+
+One version, one database built from nothing, one run from beginning to end (4.1 hours), pictures on:
+**617 acts · 615 passed · 1 failed · 1 skipped · 0 not run.** The skipped act is module 18's known one. The one that failed
+was the act and not the system: it approved the first person's file of office C's queue, and this draw of
+the demo had put a file left incomplete on purpose there, which the system rightly refused. The act prepares
+its own file now, and its whole spec passed on the same database, 6 of 6.
+The pictures of this stage are in `docs/screens/module-closing-1/`, each screen at 1440 and 390.
+
+It was begun three times, since a repair begins it again. What the earlier runs found:
+
+| what was wrong | where it was repaired |
+|---|---|
+| the demo's offices B, C and D had none of the fourteen forms on a database built from nothing (an office registered from its own screen had them) | `seed-demo-core.ts` |
+| three steps of the demo failed: a scan has no boxes to review, a decision in the office of one person needs its reason, and office C has two vendors only | `seed-demo-closing-1.ts` |
+| where the draw gave all of office C's policies to one insurer, its partner was owed nothing | `seed-demo-module-9.ts` |
+| a review of access said «راجعها» of people who had not decided on anybody yet | `access-recertification.service.ts`, with its test |
+| the retention schedule and the data-protection officer's five tables were cut on a phone; each row is a card there now | the two screens |
+| four older acts had not followed this stage: the tabs inside a tab, a button named by a word a record begins with, forty-six default durations and not thirty-four, and one that asked for a new code at every call | the acts |
+
 ## Routes and buttons, compared
 
 | route | where it is pressed |
