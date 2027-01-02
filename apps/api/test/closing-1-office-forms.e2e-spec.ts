@@ -645,7 +645,7 @@ describe('a question nobody can tell is about health', () => {
         doubt: 'HEALTH_QUESTION',
         doubtAnswered: true,
       });
-      ok(await call('delete', `/office-forms/versions/${copy.id}`));
+      ok(await discard(copy.id));
 
       const file = buildPlainDocx({
         title: 'طلب بشكل جديد',
