@@ -45,7 +45,7 @@ export interface RoleRef {
  * time-boxed account whose window had closed still satisfied the guard, which
  * is how the one genuinely usable administrator could revoke their own role.
  */
-function canActToday(now: Date) {
+export function canActToday(now: Date) {
   return {
     ...PEOPLE_ONLY,
     isActive: true,

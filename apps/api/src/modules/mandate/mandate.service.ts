@@ -1,3 +1,4 @@
+import { workScope } from '../../common/work-cover';
 import {
   ConflictException,
   Injectable,
@@ -92,7 +93,9 @@ export class MandateService {
     const endingBy = await this.endingBy(now);
     const { rows, counts } = await this.rows.page({
       view,
-      ownerUserId: canReadAllCustomerOwners(actor) ? null : actor.id,
+      ownerUserId: canReadAllCustomerOwners(actor)
+        ? null
+        : workScope(actor, 'customers'),
       today,
       endingBy,
       skip: window.skip,

@@ -47,11 +47,13 @@ function makeDeps(
     .fn()
     .mockResolvedValue(opts.held ?? [{ id: 'role-a', name: 'ROLE_A' }]);
 
+  const assertMayDecide = vi.fn().mockResolvedValue(undefined);
   const service = new DutySegregationService(
     { findById } as never,
     { findRolesGrantingCode } as never,
     { create } as never,
     { findById: findUserById, getRoleRefs } as never,
+    { assertMayDecide } as never,
   );
   return {
     service,
@@ -60,6 +62,7 @@ function makeDeps(
     create,
     findUserById,
     getRoleRefs,
+    assertMayDecide,
   };
 }
 
@@ -70,8 +73,10 @@ const BASE = {
 } as const;
 
 describe('DutySegregationService', () => {
-  it('two different people: no act, and NO database read at all', async () => {
-    const { service, findById, create } = makeDeps({ mode: 'COMBINED' });
+  it('two different people: no act, and nothing asked but whether a chain of approvals stands on it', async () => {
+    const { service, findById, create, assertMayDecide } = makeDeps({
+      mode: 'COMBINED',
+    });
 
     const result = await service.resolve({
       ...BASE,
@@ -86,6 +91,23 @@ describe('DutySegregationService', () => {
     // office, a COMBINED-mode feature nobody uses has added a query to every approval in the product.
     expect(findById).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();
+    expect(assertMayDecide).toHaveBeenCalledWith({
+      constraint: BASE.constraint,
+      entityId: BASE.entityId,
+      actorUserId: ACTOR,
+    });
+  });
+
+  it('a refusal waits for no stage of a chain', async () => {
+    const { service, assertMayDecide } = makeDeps();
+    await service.resolve({
+      ...BASE,
+      makerId: 'maker-1',
+      checkerId: 'checker-2',
+      actorUserId: ACTOR,
+      refusing: true,
+    });
+    expect(assertMayDecide).not.toHaveBeenCalled();
   });
 
   it('no checker yet: not a violation and not an act', async () => {

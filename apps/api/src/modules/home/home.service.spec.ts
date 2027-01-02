@@ -6,7 +6,6 @@ import {
   HOME_FIGURE_SOURCES,
   HOME_WORK_SOURCES,
   holdsAny,
-  ownerIdOf,
 } from './home.config';
 import type { AuthenticatedUser } from '../auth/auth.types';
 
@@ -243,16 +242,6 @@ describe('home — «ابدأ جديد» is derived from the permission', () => 
 });
 
 describe('home — «mine» and the ordering', () => {
-  it('«mine» is the USER id, not the employee id', () => {
-    /*
-     * ⚠️ A RECORDED TRAP. `Customer.ownerUserId` holds a User id; the Employee table is a
-     * different row with a different id, and message 61's employee-performance work resolves
-     * Employee -> User precisely because they differ. Passing an Employee id here would silently
-     * match nothing and every reader's home would look empty.
-     */
-    expect(ownerIdOf(actor())).toBe(ME);
-  });
-
   it('orders the work nearest-to-its-limit first, with a stable tie-break', async () => {
     const { service } = build([
       'rfq.read',

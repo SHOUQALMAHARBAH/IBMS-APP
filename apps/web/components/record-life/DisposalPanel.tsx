@@ -1,5 +1,6 @@
 'use client';
 
+import { ApprovalStages } from '../approvals/ApprovalStages';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
@@ -524,6 +525,7 @@ function BatchCard({
         act={batch.combinedDutyAct}
         testId={`combined-duty-disposal-${batch.id}`}
       />
+      <ApprovalStages entityId={batch.id} />
       {batch.items.length === 0 ? (
         <Note tone="neutral" data-testid={`batch-names-nobody-${batch.id}`}>
           {t('m11BatchNamesNobody')}

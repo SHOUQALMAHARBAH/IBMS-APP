@@ -176,7 +176,7 @@ describe('KycService', () => {
         ownerUserId: 'sales-2',
       });
 
-      await expect(service.start('cust-1', 'sales-1')).rejects.toThrow(
+      await expect(service.start('cust-1', { id: 'sales-1' })).rejects.toThrow(
         NotFoundException,
       );
       expect(mocks.create).not.toHaveBeenCalled();
@@ -193,7 +193,7 @@ describe('KycService', () => {
         status: 'SCREENING',
       });
 
-      await expect(service.start('cust-1', 'sales-1')).rejects.toThrow(
+      await expect(service.start('cust-1', { id: 'sales-1' })).rejects.toThrow(
         UnprocessableEntityException,
       );
       expect(mocks.create).not.toHaveBeenCalled();
@@ -210,7 +210,7 @@ describe('KycService', () => {
         status: 'REJECTED',
       });
 
-      const kyc = await service.start('cust-1', 'sales-1');
+      const kyc = await service.start('cust-1', { id: 'sales-1' });
 
       expect(kyc.id).toBe('kyc-1');
       expect(mocks.create).toHaveBeenCalledWith(
@@ -231,7 +231,7 @@ describe('KycService', () => {
         status: 'DRAFT',
       });
 
-      await expect(service.submit('kyc-1', 'sales-1')).rejects.toThrow(
+      await expect(service.submit('kyc-1', { id: 'sales-1' })).rejects.toThrow(
         NotFoundException,
       );
       expect(mocks.transition).not.toHaveBeenCalled();
@@ -251,7 +251,7 @@ describe('KycService', () => {
           status: 'SUBMITTED',
         });
 
-      const result = await service.submit('kyc-1', 'sales-1');
+      const result = await service.submit('kyc-1', { id: 'sales-1' });
 
       expect(mocks.transition).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -281,7 +281,7 @@ describe('KycService', () => {
         ownerUserId: 'sales-1',
       });
 
-      await service.submit('kyc-1', 'sales-1');
+      await service.submit('kyc-1', { id: 'sales-1' });
 
       const [[call]] = mocks.transition.mock.calls as [
         [{ data?: { createdByUserId?: string } }],

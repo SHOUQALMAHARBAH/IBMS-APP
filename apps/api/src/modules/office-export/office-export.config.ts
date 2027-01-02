@@ -48,6 +48,8 @@ export const COPIED_AREAS = {
     'EmployeeCbjApprovalBranch',
     'EmployeePerformanceRecord',
     'EmployeeHandOver',
+    'WorkHandOver',
+    'WorkHandOverRecord',
     'OwnerTransfer',
     'TrainingCourse',
     'SecurityAwarenessTraining',
@@ -234,6 +236,9 @@ export const COPIED_AREAS = {
     'ClaimMoney',
     'UncollectedDebtClosure',
     'VoucherCancellation',
+    'ApprovalChainVersion',
+    'ApprovalChainStage',
+    'ApprovalStageAct',
     'CarriedPremiumPayment',
     'ClaimMoneyAboveDecision',
     'LedgerAccount',
@@ -415,6 +420,7 @@ const NEVER: Readonly<Record<string, readonly string[]>> = {
 
 /** Columns whose name looks like a key and is not one. The guard asks for each by name. */
 export const NOT_A_KEY: Readonly<Record<string, readonly string[]>> = {
+  ApprovalStageAct: ['requestKey'],
   User: ['passwordUpdatedAt', 'mustChangePassword'],
   SecurityConfig: ['accessTokenTtlMinutes', 'refreshTokenTtlDays'],
   Role: ['requiresHardwareToken'],

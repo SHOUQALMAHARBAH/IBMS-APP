@@ -1,5 +1,6 @@
 'use client';
 
+import { ApprovalStages } from '../../../components/approvals/ApprovalStages';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { WorkflowHistoryLink } from '../../../components/ui/WorkflowHistoryLink';
@@ -770,6 +771,7 @@ export default function ComplaintsPage() {
                         act={c.closureCombinedDutyAct}
                         testId={`combined-duty-complaint-${c.id}`}
                       />
+                      <ApprovalStages entityId={c.id} compact />
                     </Fragment>,
                     /* THE NAME, resolved by the api through `displayNamesForUserIds` (decision 48)
                        — ⛔ never the uuid this row holds in `responsibleEmployeeUserId`. The em

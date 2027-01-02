@@ -1,3 +1,4 @@
+import { ownedBy, ownedBySql, type WorkScope } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import { ONBOARDING_CONSENT_PURPOSE } from '../modules/customer/onboarding-consent.config';
 import { Prisma } from '@ibms/db';
@@ -74,7 +75,7 @@ export interface CreateCustomerInput {
 }
 
 export interface CustomerFilter {
-  ownerUserId?: string;
+  ownerUserId?: WorkScope;
   status?: CustomerStatus;
   /** Part F item #6 — pre-resolved ids from a full-text search
    * (searchIds()); undefined means no search filter is active. */
@@ -510,14 +511,14 @@ export class CustomerRepository {
   searchInsuredPersonsForPicker(
     term: string,
     take: number,
-    ownerUserId: string | undefined,
+    ownerUserId: WorkScope | undefined,
   ): Promise<
     { id: string; fullName: string; customer: { legalName: string } }[]
   > {
     return this.prisma.client.insuredPerson.findMany({
       where: {
         fullName: { contains: term, mode: 'insensitive' },
-        customer: { ownerUserId, ...NOT_BLOCKED },
+        customer: { ...ownedBy(ownerUserId), ...NOT_BLOCKED },
       },
       select: {
         id: true,
@@ -584,7 +585,8 @@ export class CustomerRepository {
   private async listWhere(
     filter: CustomerFilter,
   ): Promise<Prisma.CustomerWhereInput> {
-    const and: Prisma.CustomerWhereInput[] = [];
+    // The owner goes in with the rest: two `AND`s in one object are the last one.
+    const and: Prisma.CustomerWhereInput[] = [ownedBy(filter.ownerUserId)];
     if (filter.incomplete) and.push(filter.incomplete);
     if (filter.kycStatus === 'NONE') and.push({ kycRecords: { none: {} } });
     else if (filter.kycStatus) {
@@ -593,13 +595,12 @@ export class CustomerRepository {
     return {
       // Module 11 item 4 — a blocked file leaves the list, the search and daily work.
       ...NOT_BLOCKED,
-      ownerUserId: filter.ownerUserId,
       status: filter.status,
       id: filter.id ? { in: filter.id } : undefined,
       customerType: filter.customerType,
       nationality: filter.nationality,
       country: filter.country,
-      AND: and.length > 0 ? and : undefined,
+      AND: and,
     };
   }
 
@@ -735,7 +736,7 @@ export class CustomerRepository {
   async searchForPicker(
     term: string,
     take: number,
-    ownerUserId: string | undefined,
+    ownerUserId: WorkScope | undefined,
     /** Module 11 — a blocked file too, for the screens that answer his rights over his data. Never an
      *  erased one: there is no name left to find. */
     withBlocked = false,
@@ -781,11 +782,7 @@ export class CustomerRepository {
         ),
         ' OR ',
       )})
-      ${
-        ownerUserId
-          ? Prisma.sql`AND "ownerUserId" = ${ownerUserId}`
-          : Prisma.empty
-      }
+      ${ownedBySql(ownerUserId ?? null, '"Customer"')}
         ${withBlocked ? Prisma.empty : Prisma.sql`AND "blockedOn" IS NULL`}
         AND "identityErasedAt" IS NULL
       ORDER BY "legalName" ASC, id ASC
@@ -801,7 +798,7 @@ export class CustomerRepository {
         // would ignore it and hand a Sales officer a customer belonging to a colleague — a search that
         // discloses more than the list it is a shortcut to. `undefined` means "every owner", which is
         // what a holder of the all-owners read gets and nobody else.
-        ownerUserId,
+        ...ownedBy(ownerUserId),
         ...(withBlocked ? { identityErasedAt: null } : NOT_BLOCKED),
         OR: [
           ...(number === null ? [] : [{ customerNumber: number }]),

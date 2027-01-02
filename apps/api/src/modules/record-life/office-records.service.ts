@@ -293,6 +293,7 @@ export class OfficeRecordsService {
       checkerId: user.id,
       entityId: id,
       context: 'BackupDeletionRequest.decide',
+      refusing: dto.decision === 'REFUSED',
       actorUserId: user.id,
       reason: dto.combinedDutyReason,
     });

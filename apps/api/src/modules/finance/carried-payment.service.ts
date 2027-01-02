@@ -98,6 +98,7 @@ export class CarriedPaymentService {
       checkerId: actor.id,
       entityId: id,
       context: 'CarriedPremiumPayment.decide',
+      refusing: dto.decision === 'REFUSED',
       actorUserId: actor.id,
       reason: dto.combinedDutyReason,
     });

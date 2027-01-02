@@ -94,7 +94,13 @@ export class MandateWarningService {
     subject: WarnedSubject,
     actor: AuthenticatedUser,
   ): boolean {
-    if (isCustomerVisibleTo(subject, actor)) return true;
+    if (
+      isCustomerVisibleTo(
+        { id: subject.customerId, ownerUserId: subject.ownerUserId },
+        actor,
+      )
+    )
+      return true;
     switch (operation) {
       case 'REQUEST_QUOTES':
       case 'RECORD_QUOTATION':

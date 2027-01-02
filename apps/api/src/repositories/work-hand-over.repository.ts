@@ -1,0 +1,160 @@
+import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@ibms/db';
+import { PEOPLE_ONLY } from '../common/org-context/system-account';
+import { resolveDisplayName } from '../common/display-name.util';
+import type { HandedKind, WorkCover } from '../common/work-cover';
+import { PrismaService } from '../prisma/prisma.service';
+import { canActToday } from './user.repository';
+
+const WITH_RECORDS = {
+  records: { select: { kind: true, recordId: true } },
+} as const;
+
+export type HandOverRow = Prisma.WorkHandOverGetPayload<{
+  include: typeof WITH_RECORDS;
+}>;
+
+/** On this day: begun, its last day not passed, and ended by nobody. */
+const runningOn = (day: Date): Prisma.WorkHandOverWhereInput => ({
+  startsOn: { lte: day },
+  endsOn: { gte: day },
+  endedAt: null,
+});
+
+@Injectable()
+export class WorkHandOverRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** What one employee has in hand for others on a day. Undefined, as on every ordinary day, when it is nothing. */
+  async coverFor(userId: string, day: Date): Promise<WorkCover | undefined> {
+    const rows = await this.prisma.client.workHandOver.findMany({
+      where: { toUserId: userId, ...runningOn(day) },
+      include: WITH_RECORDS,
+    });
+    if (rows.length === 0) return undefined;
+    const records: Partial<Record<HandedKind, string[]>> = {};
+    for (const { kind, recordId } of rows.flatMap((r) => r.records)) {
+      (records[kind as HandedKind] ??= []).push(recordId);
+    }
+    return {
+      everythingOf: [
+        ...new Set(rows.filter((r) => r.everything).map((r) => r.fromUserId)),
+      ],
+      records,
+    };
+  }
+
+  countInHand(userId: string, day: Date): Promise<number> {
+    return this.prisma.client.workHandOver.count({
+      where: { toUserId: userId, ...runningOn(day) },
+    });
+  }
+
+  /** The ones of a person, or of the whole office. */
+  list(userId: string | null, take: number): Promise<HandOverRow[]> {
+    return this.prisma.client.workHandOver.findMany({
+      where:
+        userId === null
+          ? {}
+          : { OR: [{ fromUserId: userId }, { toUserId: userId }] },
+      include: WITH_RECORDS,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take,
+    });
+  }
+
+  find(id: string): Promise<HandOverRow | null> {
+    return this.prisma.client.workHandOver.findUnique({
+      where: { id },
+      include: WITH_RECORDS,
+    });
+  }
+
+  /** Whether somebody is himself away, with all his work handed over, on any of these days. */
+  async isAwayDuring(userId: string, from: Date, to: Date): Promise<boolean> {
+    const found = await this.prisma.client.workHandOver.count({
+      where: {
+        fromUserId: userId,
+        everything: true,
+        endedAt: null,
+        startsOn: { lte: to },
+        endsOn: { gte: from },
+      },
+    });
+    return found > 0;
+  }
+
+  /** Who of these customers is this person's: their file goes with the work about them. */
+  async customersOf(
+    userId: string,
+    chosen: Partial<Record<HandedKind, string[]>>,
+  ): Promise<string[]> {
+    const c = this.prisma.client;
+    const where = (kind: HandedKind) => ({
+      id: { in: chosen[kind] ?? [] },
+      customer: { ownerUserId: userId },
+    });
+    const select = { customerId: true } as const;
+    const rows = await Promise.all([
+      c.claim.findMany({ where: where('claims'), select }),
+      c.complaint.findMany({ where: where('complaints'), select }),
+      c.serviceRequest.findMany({ where: where('serviceRequests'), select }),
+    ]);
+    return rows.flat().map((r) => r.customerId);
+  }
+
+  async create(
+    data: {
+      fromUserId: string;
+      toUserId: string;
+      startsOn: Date;
+      endsOn: Date;
+      everything: boolean;
+      note: string | null;
+      createdByUserId: string;
+    },
+    records: { kind: HandedKind; recordId: string }[],
+  ): Promise<string> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const { id } = await tx.workHandOver.create({
+        data,
+        select: { id: true },
+      });
+      await tx.workHandOverRecord.createMany({
+        data: records.map((r) => ({ ...r, handOverId: id })),
+      });
+      return id;
+    });
+  }
+
+  /** False when it was ended meanwhile. */
+  async end(id: string, byUserId: string, at: Date): Promise<boolean> {
+    const { count } = await this.prisma.client.workHandOver.updateMany({
+      where: { id, endedAt: null },
+      data: { endedAt: at, endedByUserId: byUserId },
+    });
+    return count === 1;
+  }
+
+  /** The people of the office who may take work today, by name. */
+  async colleagues(): Promise<{ id: string; name: string }[]> {
+    const rows = await this.prisma.client.user.findMany({
+      where: canActToday(new Date()),
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        employee: { select: { fullName: true } },
+      },
+      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map((r) => ({ id: r.id, name: resolveDisplayName(r) }));
+  }
+
+  async exists(userId: string): Promise<boolean> {
+    const found = await this.prisma.client.user.count({
+      where: { id: userId, ...PEOPLE_ONLY },
+    });
+    return found === 1;
+  }
+}

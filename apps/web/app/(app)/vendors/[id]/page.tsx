@@ -1,5 +1,6 @@
 'use client';
 
+import { ApprovalStages } from '../../../../components/approvals/ApprovalStages';
 import { useCallback, useEffect, useState } from 'react';
 import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
 import type { TranslationKey } from '../../../../lib/i18n/translations';
@@ -582,6 +583,7 @@ export default function VendorDetailPage() {
                             act={dpa.combinedDutyAct}
                             testId={`combined-duty-dpa-${dpa.id}`}
                           />
+                          <ApprovalStages entityId={dpa.id} compact />
                         </Td>
                         <Td>
                           <DpaRowActions

@@ -4,7 +4,10 @@ import type { PolicyStatus, Prisma } from '@ibms/db';
 import { refusal } from '../../common/domain-refusal-codes';
 import { DECLARATION_REASON_MIN_LENGTH } from '../../common/declaration-reason';
 import { compareMoney } from '../../common/money.util';
-import { canReadAllPolicyOwners } from '../../common/rbac-visibility.util';
+import {
+  canReadAllPolicyOwners,
+  isHeldBy,
+} from '../../common/rbac-visibility.util';
 import { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
 import { insuranceLineNameAr } from '../../repositories/insurance-line-names';
 import { insurerIdentity } from '../../repositories/insurer-identity';
@@ -282,7 +285,7 @@ export class PolicyContractService {
     actor: AuthenticatedUser,
   ): ResemblingPolicyView {
     const mayOpen =
-      canReadAllPolicyOwners(actor) || row.customer.ownerUserId === actor.id;
+      canReadAllPolicyOwners(actor) || isHeldBy(row.customer, actor);
     return {
       id: mayOpen ? row.id : null,
       policyNumber: mayOpen ? row.policyNumber : null,
@@ -395,8 +398,7 @@ export class PolicyContractService {
       numbers
         .filter(
           (row) =>
-            canReadAllPolicyOwners(actor) ||
-            row.customer.ownerUserId === actor.id,
+            canReadAllPolicyOwners(actor) || isHeldBy(row.customer, actor),
         )
         .map((row) => [row.id, row.policyNumber]),
     );

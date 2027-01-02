@@ -1,3 +1,4 @@
+import { type WorkScope, ownedBy } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import type {
   MandateEventKind,
@@ -246,7 +247,7 @@ export class MandateRepository {
   /** One page of a view, and how many stand behind each of the three. */
   async page(input: {
     view: MandateListView;
-    ownerUserId: string | null;
+    ownerUserId: WorkScope | null;
     today: Date;
     /** `null`: nothing is «about to end». */
     endingBy: Date | null;
@@ -259,7 +260,7 @@ export class MandateRepository {
     const owned: Prisma.MandateWhereInput =
       input.ownerUserId === null
         ? {}
-        : { customer: { ownerUserId: input.ownerUserId } };
+        : { customer: ownedBy(input.ownerUserId) };
     const where: Record<MandateListView, Prisma.MandateWhereInput> = {
       WAITING: { ...owned, events: { none: {} } },
       ENDING: {
@@ -761,7 +762,7 @@ export class MandateRepository {
   findWarning(id: string) {
     return this.prisma.client.mandateWarning.findUnique({
       where: { id },
-      include: { customer: { select: { ownerUserId: true } } },
+      include: { customer: { select: { id: true, ownerUserId: true } } },
     });
   }
 

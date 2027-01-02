@@ -1,3 +1,4 @@
+import { workScope } from '../../common/work-cover';
 import {
   ConflictException,
   Injectable,
@@ -24,7 +25,10 @@ import { CustomerRepository } from '../../repositories/customer.repository';
 import { InsuranceLineRepository } from '../../repositories/insurance-line.repository';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
-import { canReadAllCustomerFileOwners } from '../../common/rbac-visibility.util';
+import {
+  canReadAllCustomerFileOwners,
+  isHeldBy,
+} from '../../common/rbac-visibility.util';
 import { quantizeMoney } from '../../common/money.util';
 import {
   deriveSumInsured,
@@ -165,7 +169,7 @@ export class InsuranceProgramService {
     const customer = await this.customers.findById(customerId);
     if (
       !customer ||
-      (!this.canReachAnyCustomer(actor) && customer.ownerUserId !== actor.id)
+      (!this.canReachAnyCustomer(actor) && !isHeldBy(customer, actor))
     ) {
       throw new NotFoundException('Customer not found');
     }
@@ -605,7 +609,9 @@ export class InsuranceProgramService {
     }
 
     const filter = {
-      ownerUserId: this.canReachAnyCustomer(actor) ? null : actor.id,
+      ownerUserId: this.canReachAnyCustomer(actor)
+        ? null
+        : workScope(actor, 'customers'),
       search: query.search,
     };
     const window = pageWindow(query.page, query.pageSize);

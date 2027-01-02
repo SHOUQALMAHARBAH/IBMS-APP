@@ -1,3 +1,4 @@
+import { type WorkScope, ownedBy } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import type {
   DataClassification,
@@ -131,7 +132,7 @@ export type PolicyWithContext = Prisma.PolicyGetPayload<{
 export interface ListPoliciesFilter {
   /** `null` = this caller reaches the whole book. Otherwise, only policies
    * whose Customer is owned by this user id. */
-  ownerUserId: string | null;
+  ownerUserId: WorkScope | null;
   customerId?: string;
   status?: PolicyStatus;
   gap?: 'NO_EXPIRY' | 'NO_PLACER';
@@ -147,7 +148,7 @@ export function buildPolicyListWhere(
   const where: Prisma.PolicyWhereInput = {};
 
   if (filter.ownerUserId !== null) {
-    where.customer = { ownerUserId: filter.ownerUserId };
+    where.customer = ownedBy(filter.ownerUserId);
   }
   if (filter.customerId) {
     where.customerId = filter.customerId;
@@ -378,7 +379,7 @@ export class PolicyRepository {
   searchForPicker(
     term: string,
     take: number,
-    ownerUserId: string | undefined,
+    ownerUserId: WorkScope | undefined,
   ): Promise<
     ({
       id: string;
@@ -394,7 +395,9 @@ export class PolicyRepository {
     return this.prisma.client.policy.findMany({
       where: {
         discardedAt: null,
-        ...(ownerUserId === undefined ? {} : { customer: { ownerUserId } }),
+        ...(ownerUserId === undefined
+          ? {}
+          : { customer: ownedBy(ownerUserId) }),
         OR: [{ policyNumber: contains }, { customer: { legalName: contains } }],
       },
       select: {

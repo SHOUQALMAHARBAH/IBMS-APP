@@ -1,3 +1,4 @@
+import { peopleHeStandsFor, workScope } from '../../common/work-cover';
 import {
   BadRequestException,
   Injectable,
@@ -19,7 +20,10 @@ import { ScreeningService } from './screening.service';
 import { ScreeningHoldService } from './screening-hold.service';
 import { SlaTimerService } from '../sla/sla-timer.service';
 import { applyDuration } from '../../common/business-days.util';
-import { canReadAllCustomerOwners } from '../../common/rbac-visibility.util';
+import {
+  canReadAllCustomerOwners,
+  isHeldBy,
+} from '../../common/rbac-visibility.util';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { pageWindow, type Paginated } from '../../common/pagination';
 import type { ListKycRecordsQueryDto } from './dto/list-kyc-records-query.dto';
@@ -86,6 +90,9 @@ export type KycQueueRow = KycRecordWithCustomer & {
   risk: { level: RiskLevel; determined: boolean } | null;
 };
 
+/** Who acts, with what he has in hand for a colleague who is away. */
+type Doer = Pick<AuthenticatedUser, 'id' | 'covers'>;
+
 @Injectable()
 export class KycService {
   private readonly logger = new Logger(KycService.name);
@@ -125,12 +132,10 @@ export class KycService {
     return canReadAllCustomerOwners(actor);
   }
 
-  async start(
-    customerId: string,
-    actorUserId: string,
-  ): Promise<KycRecordWithAct> {
+  async start(customerId: string, actor: Doer): Promise<KycRecordWithAct> {
+    const actorUserId = actor.id;
     const customer = await this.customers.findById(customerId);
-    if (!customer || customer.ownerUserId !== actorUserId) {
+    if (!customer || !isHeldBy(customer, actor)) {
       throw new NotFoundException('Customer not found');
     }
 
@@ -165,10 +170,10 @@ export class KycService {
 
   private async findOwnedKyc(
     id: string,
-    actorUserId: string,
+    actor: Doer,
   ): Promise<KycRecordWithAct> {
     const kyc = await this.kycRecords.findById(id);
-    if (!kyc || !(await this.prepares(kyc, actorUserId))) {
+    if (!kyc || !(await this.prepares(kyc, actor))) {
       throw new NotFoundException('KYCRecord not found');
     }
     return kyc;
@@ -181,13 +186,10 @@ export class KycService {
    * person who works with the customer and does not hold `kyc.capture`. Read on the opener alone, no one
    * could ever submit it and the customer stayed in DRAFT for good.
    */
-  private async prepares(
-    kyc: KycRecordWithAct,
-    userId: string,
-  ): Promise<boolean> {
-    if (kyc.createdByUserId === userId) return true;
+  private async prepares(kyc: KycRecordWithAct, actor: Doer): Promise<boolean> {
+    if (peopleHeStandsFor(actor).includes(kyc.createdByUserId)) return true;
     const customer = await this.customers.findById(kyc.customerId);
-    return customer?.ownerUserId === userId;
+    return customer ? isHeldBy(customer, actor) : false;
   }
 
   /** Find-or-404, shared by every method below that needs the full row —
@@ -240,8 +242,9 @@ export class KycService {
    * `kyc.submit` has exactly ONE caller, its own controller route. The import submits nothing: an
    * imported customer's file is submitted from the customer's own page by its responsible employee.
    */
-  async submit(id: string, actorUserId: string): Promise<KycRecordWithAct> {
-    const kyc = await this.findOwnedKyc(id, actorUserId);
+  async submit(id: string, actor: Doer): Promise<KycRecordWithAct> {
+    const actorUserId = actor.id;
+    const kyc = await this.findOwnedKyc(id, actor);
 
     // A SECOND READ rather than widening `KYC_INCLUDE`: that payload type is shared by every read and
     // write of a KYC record, and the one place that needs the customer's discriminators is here. The
@@ -418,6 +421,7 @@ export class KycService {
       checkerId: actorUserId,
       entityId: id,
       context: 'KYCRecord.approve',
+      refusing: decision === 'REJECTED',
       actorUserId,
       reason: combinedDutyReason,
     });
@@ -705,7 +709,7 @@ export class KycService {
     const kyc = await this.kycRecords.findById(id);
     if (!kyc) throw new NotFoundException('KYCRecord not found');
     if (this.isCrossOwner(actor)) return kyc;
-    if (await this.prepares(kyc, actor.id)) return kyc;
+    if (await this.prepares(kyc, actor)) return kyc;
     throw new NotFoundException('KYCRecord not found');
   }
 
@@ -723,7 +727,9 @@ export class KycService {
     const filter = {
       status: query.status,
       customerId: query.customerId,
-      customerOwnerUserId: this.isCrossOwner(actor) ? undefined : actor.id,
+      customerOwnerUserId: this.isCrossOwner(actor)
+        ? undefined
+        : workScope(actor, 'customers'),
       needsWork: query.needsWork,
     };
     const window = pageWindow(query.page, query.pageSize);

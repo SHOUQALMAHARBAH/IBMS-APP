@@ -14,7 +14,10 @@ import { OpportunityRepository } from '../../repositories/opportunity.repository
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
-import { canReadAllCustomerFileOwners } from '../../common/rbac-visibility.util';
+import {
+  canReadAllCustomerFileOwners,
+  isHeldBy,
+} from '../../common/rbac-visibility.util';
 import { planComparison } from './comparison.config';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { BuildComparisonDto } from './dto/build-comparison.dto';
@@ -149,7 +152,7 @@ export class ComparisonService {
     const customer = await this.customers.findById(customerId);
     if (
       !customer ||
-      (!this.canReachAnyCustomer(actor) && customer.ownerUserId !== actor.id)
+      (!this.canReachAnyCustomer(actor) && !isHeldBy(customer, actor))
     ) {
       throw new NotFoundException('Customer not found');
     }

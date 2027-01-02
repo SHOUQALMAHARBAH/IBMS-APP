@@ -1,3 +1,4 @@
+import { ApprovalChainRepository } from '../../../repositories/approval-chain.repository';
 import {
   BadRequestException,
   ConflictException,
@@ -110,6 +111,7 @@ export class AuthService {
     private readonly securityConfig: SecurityConfigService,
     private readonly organizations: OrganizationRepository,
     private readonly orgContext: OrgContextService,
+    private readonly chains: ApprovalChainRepository,
   ) {}
 
   async signup(dto: SignupDto): Promise<{ id: string; email: string }> {
@@ -997,6 +999,8 @@ export class AuthService {
       // know the mode either asks everybody for a reason or asks nobody and then 422s. Not sensitive — a
       // governance posture, and anybody who can approve anything needs to know it.
       dutySegregationMode: office?.dutySegregationMode ?? 'SEGREGATED',
+      // ط١٢١ — so a screen with something to approve asks where it stands only in an office that has a chain.
+      hasApprovalChains: await this.chains.any(),
       /*
        * ITEM (f), COMPANY HALF — what KIND of organization the caller belongs to.
        *

@@ -1,3 +1,4 @@
+import { workScope } from '../../common/work-cover';
 import type { TenantTransactionClient } from '../../prisma/tenant-scope.extension';
 import { RFQ_PACKAGE_DATA_CATEGORIES } from './rfq-package.config';
 import { WorkingCalendarService } from '../calendar/working-calendar.service';
@@ -34,7 +35,10 @@ import { InsuranceProgramRepository } from '../../repositories/insurance-program
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
-import { canReadAllCustomerFileOwners } from '../../common/rbac-visibility.util';
+import {
+  canReadAllCustomerFileOwners,
+  isHeldBy,
+} from '../../common/rbac-visibility.util';
 import { parseHistoricalInstant } from '../../common/historical-instant.util';
 import {
   isFollowUpDue,
@@ -470,7 +474,7 @@ export class RfqService {
     const customer = await this.customers.findById(customerId);
     if (
       !customer ||
-      (!this.canReachAnyCustomer(actor) && customer.ownerUserId !== actor.id)
+      (!this.canReachAnyCustomer(actor) && !isHeldBy(customer, actor))
     ) {
       throw new NotFoundException('Customer not found');
     }
@@ -1568,7 +1572,9 @@ export class RfqService {
     }
     if (!opportunityId && !customerId) {
       const filter = {
-        ownerUserId: this.canReachAnyCustomer(actor) ? null : actor.id,
+        ownerUserId: this.canReachAnyCustomer(actor)
+          ? null
+          : workScope(actor, 'customers'),
         search: query.search,
       };
       const window = pageWindow(query.page, query.pageSize);
@@ -1642,7 +1648,7 @@ export class RfqService {
   ): Promise<CustomerFileAnchor | null> {
     const customer = await this.customers.findById(customerId);
     if (!customer) throw new NotFoundException('Customer not found');
-    if (this.canReachAnyCustomer(actor) || customer.ownerUserId === actor.id) {
+    if (this.canReachAnyCustomer(actor) || isHeldBy(customer, actor)) {
       return null;
     }
     const anchor = await this.anchors.resolve(customerId, actor);

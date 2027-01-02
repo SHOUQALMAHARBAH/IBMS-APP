@@ -21,6 +21,7 @@ import {
   type LeavingWorkItem,
   type LeavingWorkKind,
 } from '../../lib/staff/employee-leaving-api';
+import { useHandedName } from '../hand-over/handed-words';
 import { canReachHref } from '../app/destinations';
 import {
   Badge,
@@ -296,28 +297,11 @@ function WorkOfKind({
 }) {
   const { t, language } = useLanguage();
   const { user } = useAuth();
+  const name = useHandedName();
   const [all, setAll] = useState(false);
   const base = KIND_HREF[kind];
   const opens = base !== undefined && canReachHref(user, base);
   const shown = all ? items : items.slice(0, SHOWN_AT_FIRST);
-
-  function name(item: LeavingWorkItem): string {
-    if (item.blocked) {
-      return item.label
-        ? t('m16eLvItemOf', {
-            السجل: item.label,
-            العميل: t('m11sLvBlockedFile'),
-          })
-        : t('m11sLvBlockedFile');
-    }
-    if (item.label && item.customerName) {
-      return t('m16eLvItemOf', {
-        السجل: item.label,
-        العميل: item.customerName,
-      });
-    }
-    return item.label ?? item.customerName ?? t('m16eLvNoLabel');
-  }
 
   return (
     <li style={cfCardStyle} data-leaving-kind={kind}>

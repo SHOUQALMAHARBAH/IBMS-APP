@@ -153,9 +153,9 @@ describe('module 13 — the list filter sees exactly the customers `isCustomerVi
       expect(
         ROWS.filter((row) => matches(where, row)).map((r) => r.id),
       ).toEqual(
-        ROWS.filter((row) => isCustomerVisibleTo(row.customer, reader)).map(
-          (r) => r.id,
-        ),
+        ROWS.filter((row) =>
+          isCustomerVisibleTo({ ...row.customer, id: row.id }, reader),
+        ).map((r) => r.id),
       );
     },
   );

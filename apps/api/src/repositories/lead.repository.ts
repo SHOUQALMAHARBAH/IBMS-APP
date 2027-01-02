@@ -1,3 +1,4 @@
+import { ownedBy, type WorkScope } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import type {
   ConsentChannel,
@@ -23,7 +24,7 @@ export interface CreateLeadInput {
 
 export interface LeadFilter {
   source?: string;
-  ownerUserId?: string;
+  ownerUserId?: WorkScope;
   status?: LeadStatus;
   /** Owner decision 166 — the strip's «كل المفتوحين» stage. */
   statusIn?: readonly LeadStatus[];
@@ -45,12 +46,12 @@ export class LeadRepository {
   searchForPicker(
     term: string,
     take: number,
-    ownerUserId: string | undefined,
+    ownerUserId: WorkScope | undefined,
   ): Promise<{ id: string; fullName: string; status: LeadStatus }[]> {
     return this.prisma.client.lead.findMany({
       where: {
         fullName: { contains: term, mode: 'insensitive' },
-        ownerUserId,
+        ...ownedBy(ownerUserId),
         ...NOT_ERASED,
       },
       select: { id: true, fullName: true, status: true },
@@ -140,7 +141,7 @@ export class LeadRepository {
       // OWNER DECISION 242/1 — an erased lead is in no list, no search and no count of a stage.
       ...NOT_ERASED,
       source: filter.source,
-      ownerUserId: filter.ownerUserId,
+      ...ownedBy(filter.ownerUserId),
       status: filter.statusIn
         ? { in: filter.statusIn as LeadStatus[], equals: filter.status }
         : filter.status,

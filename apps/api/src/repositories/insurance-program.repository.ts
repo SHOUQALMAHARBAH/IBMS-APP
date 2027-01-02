@@ -1,3 +1,4 @@
+import { type WorkScope, ownedBy } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import {
   Prisma,
@@ -60,7 +61,7 @@ export type InsuranceProgramForList = InsuranceProgramWithLines & {
 export interface ListInsuranceProgramsFilter {
   /** `null` = this caller reaches the whole book. Otherwise, only programmes whose Customer is
    *  owned by this user id. */
-  ownerUserId: string | null;
+  ownerUserId: WorkScope | null;
   /** Matched against the customer's legal name — a programme has no number of its own. */
   search?: string;
 }
@@ -78,8 +79,7 @@ const PROGRAM_LIST_INCLUDE = {
 function buildProgramListWhere(
   filter: ListInsuranceProgramsFilter,
 ): Prisma.InsuranceProgramWhereInput {
-  const customer: Prisma.CustomerWhereInput = {};
-  if (filter.ownerUserId !== null) customer.ownerUserId = filter.ownerUserId;
+  const customer: Prisma.CustomerWhereInput = ownedBy(filter.ownerUserId);
   if (filter.search) {
     customer.legalName = { contains: filter.search, mode: 'insensitive' };
   }

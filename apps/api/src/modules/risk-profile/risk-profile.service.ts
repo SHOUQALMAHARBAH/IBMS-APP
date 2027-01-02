@@ -3,7 +3,10 @@ import type { Asset, RiskProfile } from '@ibms/db';
 import { RiskProfileRepository } from '../../repositories/risk-profile.repository';
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { AuditService } from '../audit/audit.service';
-import { canReadAllCustomerFileOwners } from '../../common/rbac-visibility.util';
+import {
+  canReadAllCustomerFileOwners,
+  isHeldBy,
+} from '../../common/rbac-visibility.util';
 import { quantizeMoney } from '../../common/money.util';
 import {
   consolidateSites,
@@ -78,7 +81,7 @@ export class RiskProfileService {
     const customer = await this.customers.findById(customerId);
     if (
       !customer ||
-      (!this.canReachAnyCustomer(actor) && customer.ownerUserId !== actor.id)
+      (!this.canReachAnyCustomer(actor) && !isHeldBy(customer, actor))
     ) {
       throw new NotFoundException('Customer not found');
     }

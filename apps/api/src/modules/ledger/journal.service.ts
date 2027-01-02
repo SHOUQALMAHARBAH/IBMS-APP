@@ -416,6 +416,7 @@ export class JournalService {
       checkerId: actor.id,
       entityId: id,
       context: 'JournalRequest.decide',
+      refusing: dto.decision === 'REFUSED',
       actorUserId: actor.id,
       reason: dto.combinedDutyReason,
     });

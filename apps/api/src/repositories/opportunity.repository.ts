@@ -1,3 +1,4 @@
+import { type WorkScope, ownedBy } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import type { Opportunity, Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
@@ -18,7 +19,7 @@ import { OPPORTUNITY_STATUSES_READY_FOR_RFQ } from '../modules/opportunity/oppor
 export interface ListOpportunitiesFilter {
   /** `null` = this caller reaches the whole book. Otherwise, only opportunities whose Customer is
    *  owned by this user id. */
-  ownerUserId: string | null;
+  ownerUserId: WorkScope | null;
   /** Matched against the customer's legal name — the one thing a person looking for an
    *  opportunity actually has to hand, an Opportunity having no number of its own. */
   search?: string;
@@ -88,8 +89,7 @@ export type OpportunityWithNames = OpportunityWithCustomer & {
 function buildOpportunityListWhere(
   filter: ListOpportunitiesFilter,
 ): Prisma.OpportunityWhereInput {
-  const customer: Prisma.CustomerWhereInput = {};
-  if (filter.ownerUserId !== null) customer.ownerUserId = filter.ownerUserId;
+  const customer: Prisma.CustomerWhereInput = ownedBy(filter.ownerUserId);
   if (filter.search) {
     customer.legalName = { contains: filter.search, mode: 'insensitive' };
   }

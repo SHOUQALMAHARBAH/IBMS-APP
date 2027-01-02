@@ -105,6 +105,10 @@ export const NOTIFICATION_KINDS = [
   'aml_alert',
   'screening_match',
   'service_request_assigned',
+  // ط١٢١ — a stage of a chain of approvals that waits for this person.
+  'approval_stage_waiting',
+  // ط١٧٨ — a colleague who is away handed him work.
+  'work_in_hand',
   'customer_pending_kyc',
   'kyc_awaiting_decision',
   /** OWNER DECISION 131: a permission arrived and this office has not decided on it. */

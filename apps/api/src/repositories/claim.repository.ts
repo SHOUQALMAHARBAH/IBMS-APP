@@ -1,3 +1,4 @@
+import { type WorkScope, ownedBy } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ibms/db';
 import type {
@@ -118,7 +119,7 @@ export interface ListClaimsFilter {
   /** `null` = this caller reaches the whole claims book (see
    *  `claim.all-owners.read`). Otherwise, only claims whose Customer is
    *  owned by this user id. */
-  ownerUserId: string | null;
+  ownerUserId: WorkScope | null;
   status?: ClaimStatus;
   /**
    * OWNER DECISION 166's STRIP, on claims (message 66 §4) — «كل المفتوحين» is a SET of statuses
@@ -154,7 +155,7 @@ function buildClaimListWhere(filter: ListClaimsFilter): Prisma.ClaimWhereInput {
   const where: Prisma.ClaimWhereInput = {};
 
   if (filter.ownerUserId !== null) {
-    where.customer = { ownerUserId: filter.ownerUserId };
+    where.customer = ownedBy(filter.ownerUserId);
   }
   if (filter.statusIn) {
     // Prisma ANDs these, so passing both narrows to the intersection — which is what «an open
@@ -298,7 +299,7 @@ export interface ClaimSearchFilter {
   /** Matched against the claim number and the customer's legal name — the two fields displayed. */
   term: string;
   /** `undefined` = the whole claims book. Otherwise only claims whose Customer this user owns. */
-  ownerUserId: string | undefined;
+  ownerUserId: WorkScope | undefined;
 }
 
 export function buildClaimSearchWhere(
@@ -328,7 +329,7 @@ export function buildClaimSearchWhere(
   };
 
   if (filter.ownerUserId !== undefined) {
-    where.customer = { ownerUserId: filter.ownerUserId };
+    where.customer = ownedBy(filter.ownerUserId);
   }
 
   return where;

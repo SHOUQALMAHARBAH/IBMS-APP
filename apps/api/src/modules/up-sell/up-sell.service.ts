@@ -7,7 +7,10 @@ import { RiskProfileRepository } from '../../repositories/risk-profile.repositor
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
-import { canReadAllLeadOwners } from '../../common/rbac-visibility.util';
+import {
+  canReadAllLeadOwners,
+  isHeldBy,
+} from '../../common/rbac-visibility.util';
 import {
   addMoney,
   compareMoney,
@@ -130,7 +133,7 @@ export class UpSellService {
     const customer = await this.customers.findById(customerId);
     if (
       !customer ||
-      (!this.canViewAllOwners(actor) && customer.ownerUserId !== actor.id)
+      (!this.canViewAllOwners(actor) && !isHeldBy(customer, actor))
     ) {
       throw new NotFoundException('Customer not found');
     }

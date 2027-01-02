@@ -20,7 +20,10 @@ import { QuotationRepository } from '../../repositories/quotation.repository';
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
-import { canReadAllRecommendationOwners } from '../../common/rbac-visibility.util';
+import {
+  canReadAllRecommendationOwners,
+  isHeldBy,
+} from '../../common/rbac-visibility.util';
 import { assertDifferentActors } from '../../common/maker-checker.util';
 import { CombinedDutyDeclarationDto } from '../../common/dto/combined-duty-declaration.dto';
 import { discardedRefusal } from '../../common/discard.config';
@@ -243,7 +246,7 @@ export class RecommendationService {
     const customer = await this.customers.findById(customerId);
     if (
       !customer ||
-      (!this.canReachAnyCustomer(actor) && customer.ownerUserId !== actor.id)
+      (!this.canReachAnyCustomer(actor) && !isHeldBy(customer, actor))
     ) {
       throw new NotFoundException('Customer not found');
     }

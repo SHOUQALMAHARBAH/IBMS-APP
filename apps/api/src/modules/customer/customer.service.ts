@@ -1,3 +1,4 @@
+import { workScope } from '../../common/work-cover';
 import { randomUUID } from 'node:crypto';
 import {
   ConflictException,
@@ -37,6 +38,7 @@ import {
   decryptEntityFields,
 } from '../security/encrypted-fields';
 import {
+  holdsLead,
   canReadAllCustomerOwners,
   answersDataRights,
   canReadCustomerFile,
@@ -530,14 +532,23 @@ export class CustomerService {
     actor: AuthenticatedUser,
   ): Promise<MaskedCustomer> {
     const actorUserId = actor.id;
+    // ط١٧٨ — a customer made from the file of a colleague who is away is that colleague's.
+    let ownerUserId = actorUserId;
     if (dto.prospectId) {
       const prospect = await this.prospects.findById(dto.prospectId);
       // Same ownership-hiding NotFoundException pattern as
       // ProspectService.convert() for a Lead — a response here can't be
       // used as an existence oracle for another officer's prospect id.
-      if (!prospect || prospect.salesOwnerUserId !== actorUserId) {
+      if (
+        !prospect ||
+        !holdsLead(
+          { id: prospect.leadId, ownerUserId: prospect.salesOwnerUserId },
+          actor,
+        )
+      ) {
         throw new NotFoundException('Prospect not found');
       }
+      ownerUserId = prospect.salesOwnerUserId;
       // OWNER DECISION 242/1 — a lead who was erased never becomes a customer through his old file.
       if (await this.prospects.leadWasErased(dto.prospectId)) {
         throw prospectOfAnErasedLead();
@@ -671,7 +682,7 @@ export class CustomerService {
         contactEmailEnc: encrypted.contactEmailEnc,
         languagePreference: dto.languagePreference,
         preferredContactChannel: dto.preferredContactChannel,
-        ownerUserId: actorUserId,
+        ownerUserId,
       });
     } catch (err) {
       /**
@@ -859,7 +870,9 @@ export class CustomerService {
     const rows = await this.customers.searchForPicker(
       dto.q,
       CUSTOMER_SEARCH_MAX_RESULTS,
-      canReadAllCustomerOwners(actor) ? undefined : actor.id,
+      canReadAllCustomerOwners(actor)
+        ? undefined
+        : workScope(actor, 'customers'),
       dto.purpose === 'data-rights' && answersDataRights(actor),
     );
 
@@ -985,7 +998,9 @@ export class CustomerService {
     // ownerUserId/status filtering logic in raw SQL.
     const filter: CustomerFilter = {
       status: query.status,
-      ownerUserId: canViewAllOwners ? query.ownerUserId : actor.id,
+      ownerUserId: canViewAllOwners
+        ? query.ownerUserId
+        : workScope(actor, 'customers'),
       id: query.search
         ? await this.customers.searchIds(query.search)
         : undefined,

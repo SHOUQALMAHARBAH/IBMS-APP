@@ -1,3 +1,4 @@
+import { type WorkScope, ownedBy } from '../common/work-cover';
 import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
 import { Injectable } from '@nestjs/common';
 import type {
@@ -148,7 +149,7 @@ export type WindDownScanRow = Prisma.PolicyGetPayload<{
 export interface BrokerListFilter {
   /** `null` = this reader reaches every customer of the office. Otherwise only the customers
    * owned by this user id — the same answer `isCustomerVisibleTo` gives, one row at a time. */
-  ownerUserId: string | null;
+  ownerUserId: WorkScope | null;
   customerId?: string;
   /** Matched against the customer's name. `Customer` holds one name column, `legalName`. */
   search?: string;
@@ -166,8 +167,7 @@ export function buildBrokerListWhere(filter: BrokerListFilter): {
   const where: { customerId?: string; customer?: Prisma.CustomerWhereInput } =
     {};
   if (filter.customerId) where.customerId = filter.customerId;
-  const customer: Prisma.CustomerWhereInput = {};
-  if (filter.ownerUserId !== null) customer.ownerUserId = filter.ownerUserId;
+  const customer: Prisma.CustomerWhereInput = ownedBy(filter.ownerUserId);
   if (filter.search) {
     customer.legalName = { contains: filter.search, mode: 'insensitive' };
   }

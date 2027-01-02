@@ -81,9 +81,9 @@ describe('ProspectService', () => {
       const { service, mocks } = makeDeps();
       mocks.findLeadById.mockResolvedValue(null);
 
-      await expect(service.convert(CONVERT_DTO, 'sales-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.convert(CONVERT_DTO, { id: 'sales-1' }),
+      ).rejects.toThrow(NotFoundException);
       expect(mocks.transition).not.toHaveBeenCalled();
     });
 
@@ -95,9 +95,9 @@ describe('ProspectService', () => {
         status: 'QUALIFIED',
       });
 
-      await expect(service.convert(CONVERT_DTO, 'sales-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.convert(CONVERT_DTO, { id: 'sales-1' }),
+      ).rejects.toThrow(NotFoundException);
       expect(mocks.transition).not.toHaveBeenCalled();
     });
 
@@ -109,9 +109,9 @@ describe('ProspectService', () => {
         status: 'NEW',
       });
 
-      await expect(service.convert(CONVERT_DTO, 'sales-1')).rejects.toThrow(
-        UnprocessableEntityException,
-      );
+      await expect(
+        service.convert(CONVERT_DTO, { id: 'sales-1' }),
+      ).rejects.toThrow(UnprocessableEntityException);
       expect(mocks.create).not.toHaveBeenCalled();
       expect(mocks.transition).not.toHaveBeenCalled();
     });
@@ -124,7 +124,7 @@ describe('ProspectService', () => {
         status: 'QUALIFIED',
       });
 
-      const prospect = await service.convert(CONVERT_DTO, 'sales-1');
+      const prospect = await service.convert(CONVERT_DTO, { id: 'sales-1' });
 
       expect(mocks.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -165,7 +165,7 @@ describe('ProspectService', () => {
       });
       mocks.record.mockRejectedValueOnce(new Error('audit db down'));
 
-      const prospect = await service.convert(CONVERT_DTO, 'sales-1');
+      const prospect = await service.convert(CONVERT_DTO, { id: 'sales-1' });
 
       expect(prospect.id).toBe('prospect-1');
     });
@@ -180,7 +180,7 @@ describe('ProspectService', () => {
 
       await service.convert(
         { ...CONVERT_DTO, expectedPremium: '1250' },
-        'sales-1',
+        { id: 'sales-1' },
       );
 
       const [[input]] = mocks.create.mock.calls as [

@@ -1,3 +1,4 @@
+import { ownedBySql, type WorkScope } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import { Prisma, type InvoiceSeries } from '@ibms/db';
 import { expandSearchTerms } from '../common/name-transliteration.config';
@@ -40,7 +41,7 @@ const isAWord = (word: string) =>
   word.replace(/[\s\u0640]|\p{Mn}/gu, '') !== '';
 
 /** A scope: null is every customer of the office, a person's id is his own customers alone. */
-export type OwnerScope = string | null;
+export type OwnerScope = WorkScope | null;
 
 /**
  * Owner decision 252 item 2 — what one box finds. Every query runs inside the office (RLS), leaves out a blocked
@@ -78,9 +79,10 @@ export class OfficeSearchRepository {
   }
 
   private ofOwner(owner: OwnerScope): Prisma.Sql {
-    return Prisma.sql`c."blockedOn" IS NULL AND c."identityErasedAt" IS NULL ${
-      owner === null ? Prisma.empty : Prisma.sql`AND c."ownerUserId" = ${owner}`
-    }`;
+    return Prisma.sql`c."blockedOn" IS NULL AND c."identityErasedAt" IS NULL ${ownedBySql(
+      owner,
+      'c',
+    )}`;
   }
 
   private async rows(query: Prisma.Sql): Promise<FoundRow[]> {

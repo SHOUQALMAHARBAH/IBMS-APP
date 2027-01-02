@@ -1,3 +1,4 @@
+import { type WorkScope, ownedBy } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@ibms/db';
 import { PrismaService } from '../prisma/prisma.service';
@@ -79,7 +80,7 @@ export class CustomerMessageListRepository {
     stage: MessageStage;
     customerId?: string;
     search?: string;
-    ownerUserId: string | null;
+    ownerUserId: WorkScope | null;
     now: Date;
     skip: number;
     take: number;
@@ -91,7 +92,7 @@ export class CustomerMessageListRepository {
       // A blocked file leaves this list too. The three registers kept by hand reach him by a longer way.
       blockedOn: null,
       ...(input.customerId ? { id: input.customerId } : {}),
-      ...(input.ownerUserId === null ? {} : { ownerUserId: input.ownerUserId }),
+      ...ownedBy(input.ownerUserId),
       ...(input.search
         ? { legalName: { contains: input.search, mode: 'insensitive' } }
         : {}),

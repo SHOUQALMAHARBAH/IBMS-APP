@@ -103,6 +103,7 @@ import { seedDemoModule8 } from './seed-demo-module-8';
 import { seedDemoModule9 } from './seed-demo-module-9';
 import { seedDemoModule13b } from './seed-demo-module-13b';
 import { seedDemoClosing1 } from './seed-demo-closing-1';
+import { seedDemoApprovalChain, seedDemoClosing2 } from './seed-demo-closing-2';
 import { seedDemoLifeAnnuity } from './seed-demo-module-14';
 
 /**
@@ -1098,6 +1099,8 @@ it(
          * which is exactly the state the remit route needs.
          */
         const money = await remitReconciledInvoices(app, actors, orgId, tally);
+        // ط١٢١ — before the money is asked for: a request keeps the chain that stood when it was asked.
+        await seedDemoApprovalChain(app, actors, tally);
         // MODULE 8 — after the remittances above, so its own receipts still wait for theirs.
         const trust = await seedDemoModule8(app, orgId, orgSlug, actors, tally);
         console.log(
@@ -1173,6 +1176,11 @@ it(
         const closing = await seedDemoClosing1(app, orgId, actors, tally);
         console.log(
           `- ${orgSlug}: what decision 252 added — ${JSON.stringify(closing)}`,
+        );
+        // THE CLOSING STAGE, SECOND MESSAGE — what decision 253 added. Its own file.
+        const closing2 = await seedDemoClosing2(app, orgId, actors, tally);
+        console.log(
+          `- ${orgSlug}: what decision 253 added — ${JSON.stringify(closing2)}`,
         );
         const dsrs = await seedDsrs(app, actors, orgId, tally);
         const shares = await seedDataSharingApprovals(

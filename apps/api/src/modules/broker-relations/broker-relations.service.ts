@@ -888,7 +888,13 @@ export class BrokerRelationsService {
   /** A paper of a customer's move — served only here, to a reader of that customer, audited. */
   async movePaper(documentId: string, actor: AuthenticatedUser) {
     const owner = await this.rows.customerOfMovePaper(documentId);
-    if (owner === null || !isCustomerVisibleTo(owner, actor)) {
+    if (
+      owner === null ||
+      !isCustomerVisibleTo(
+        { id: owner.customerId, ownerUserId: owner.ownerUserId },
+        actor,
+      )
+    ) {
       throw new NotFoundException('Paper not found');
     }
     return this.servedFile(documentId, owner.kind, actor);

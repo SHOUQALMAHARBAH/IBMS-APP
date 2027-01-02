@@ -1,3 +1,7 @@
+import { todayInJordan } from '../regulatory-returns/regulatory-shared';
+import { WorkHandOverRepository } from '../../repositories/work-hand-over.repository';
+import { peopleHeStandsFor, workScope } from '../../common/work-cover';
+import { ApprovalChainService } from '../duty-segregation/approval-chain.service';
 import { CommissionAlertService } from '../commission/commission-alert.service';
 import { MoneyAlertService } from '../finance/money-alert.service';
 import { Injectable } from '@nestjs/common';
@@ -69,6 +73,9 @@ export class NotificationService {
     /** Module 8 — a service, because «near its day» is a law's row on the office's calendar. */
     private readonly money: MoneyAlertService,
     private readonly commission: CommissionAlertService,
+    /** ط١٢١ — global, beside the engine every second person passes. */
+    private readonly chains: ApprovalChainService,
+    private readonly handOvers: WorkHandOverRepository,
   ) {}
 
   async list(user: AuthenticatedUser): Promise<{
@@ -252,18 +259,29 @@ export class NotificationService {
     const coverNoteAlertHours =
       (await this.organizations.findById(user.organizationId))
         ?.coverNoteAlertHours ?? 48;
-    const [assigned, pendingKyc, transferred, deemed, coverEnding] =
-      await Promise.all([
-        this.repo.countOpenServiceRequestsAssignedTo(user.id),
-        this.repo.countOwnedCustomersPendingKyc(user.id),
-        this.transfers.countUnacknowledgedFor(user.id),
-        this.repo.countDeemedAcceptedApplicationsFor(user.id),
-        this.repo.countCoverNotesEndingFor(
-          user.id,
-          now,
-          new Date(now.getTime() + coverNoteAlertHours * 3_600_000),
-        ),
-      ]);
+    const [
+      assigned,
+      pendingKyc,
+      transferred,
+      deemed,
+      coverEnding,
+      stages,
+      inHand,
+    ] = await Promise.all([
+      this.repo.countOpenServiceRequestsAssignedTo(
+        workScope(user, 'serviceRequests'),
+      ),
+      this.repo.countOwnedCustomersPendingKyc(workScope(user, 'customers')),
+      this.transfers.countUnacknowledgedFor(user.id),
+      this.repo.countDeemedAcceptedApplicationsFor(peopleHeStandsFor(user)),
+      this.repo.countCoverNotesEndingFor(
+        peopleHeStandsFor(user),
+        now,
+        new Date(now.getTime() + coverNoteAlertHours * 3_600_000),
+      ),
+      this.chains.countStagesForMe(user),
+      this.handOvers.countInHand(user.id, todayInJordan()),
+    ]);
     /*
      * MODULE 19 ITEM 10. A company's people holding a gate code are told a request arrived; the
      * office employee who SENT a request is told something came back (owner decision 212/أ).
@@ -392,6 +410,22 @@ export class NotificationService {
         count: coverEnding,
         severity: 'warning',
         href: '/insurance-applications',
+      });
+    }
+    if (stages > 0) {
+      items.push({
+        kind: 'approval_stage_waiting',
+        count: stages,
+        severity: 'action',
+        href: '/approvals?mine=1',
+      });
+    }
+    if (inHand > 0) {
+      items.push({
+        kind: 'work_in_hand',
+        count: inHand,
+        severity: 'action',
+        href: '/work-hand-overs',
       });
     }
     if (assigned > 0) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { ApprovalStages } from "../approvals/ApprovalStages";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Button } from '../ui/Button';
 import { Form } from '../ui/Form';
@@ -393,6 +394,7 @@ export function KycQueue({
                   act={item.combinedDutyAct}
                   testId={`combined-duty-kyc-${item.id}`}
                 />
+                <ApprovalStages entityId={item.id} compact />
               </span>,
               <span key="actions">
 

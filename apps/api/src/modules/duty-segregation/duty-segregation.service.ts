@@ -10,6 +10,7 @@ import { OrganizationRepository } from '../../repositories/organization.reposito
 import { PermissionRepository } from '../../repositories/permission.repository';
 import { UserRepository } from '../../repositories/user.repository';
 import { refusal } from '../../common/domain-refusal-codes';
+import { ApprovalChainService } from './approval-chain.service';
 
 /** Matching the discard reason and the national-ID reveal justification. */
 /**
@@ -45,6 +46,8 @@ export interface ResolveDutySegregationInput {
   actorUserId: string;
   /** The declaration. Required only on the combined path — see `resolve`. */
   reason?: string | null;
+  /** A refusal waits for no stage: whoever may answer may say no at once. */
+  refusing?: boolean;
 }
 
 /**
@@ -64,8 +67,8 @@ export interface ResolveDutySegregationInput {
  *
  * ## What it does, in the order the cost matters
  *
- * The overwhelmingly common case — maker and checker are different people — returns immediately with no
- * database read at all. A SEGREGATED office therefore pays nothing for the existence of this mode, which was
+ * The overwhelmingly common case — maker and checker are different people — asks only whether the office put a
+ * chain of approvals on this kind of act (owner decision 253/3). A SEGREGATED office therefore pays nothing for the existence of this mode, which was
  * the design constraint that ruled out reading the mode inside fifteen triggers.
  *
  * Only when the two ids match does it read the office's mode, and only in COMBINED mode does it resolve the
@@ -78,6 +81,7 @@ export class DutySegregationService {
     private readonly permissions: PermissionRepository,
     private readonly acts: CombinedDutyActRepository,
     private readonly users: UserRepository,
+    private readonly chains: ApprovalChainService,
   ) {}
 
   /**
@@ -103,8 +107,19 @@ export class DutySegregationService {
   async resolve(input: ResolveDutySegregationInput): Promise<string | null> {
     const { makerId, checkerId, constraint, context, actorUserId } = input;
 
-    // The ordinary path: two different people, or no checker yet. No read, no write, no cost.
-    if (checkerId == null || checkerId !== makerId) return null;
+    if (checkerId == null) return null;
+    // The ordinary path: two different people. ط١٢١ — where the office put a chain of approvals on this kind, the act is
+    // its last stage; with no chain it is one indexed read.
+    if (checkerId !== makerId) {
+      if (input.refusing !== true) {
+        await this.chains.assertMayDecide({
+          constraint,
+          entityId: input.entityId,
+          actorUserId,
+        });
+      }
+      return null;
+    }
 
     const actor = await this.users.findById(actorUserId);
     const office = actor

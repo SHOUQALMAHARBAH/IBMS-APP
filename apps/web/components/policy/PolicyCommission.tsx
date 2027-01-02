@@ -1,5 +1,6 @@
 'use client';
 
+import { ApprovalStages } from '../approvals/ApprovalStages';
 import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../../lib/auth/auth-context';
@@ -262,6 +263,9 @@ export function PolicyCommission({
                 act={entry.combinedDutyAct}
                 testId={`combined-duty-commission-${entry.id}`}
               />
+            ) : null}
+            {entry.overridePending ? (
+              <ApprovalStages entityId={entry.id} />
             ) : null}
             {entry.overridePending && canApproveOverride ? (
               <div style={cfStackStyle}>

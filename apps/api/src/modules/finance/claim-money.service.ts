@@ -196,6 +196,7 @@ export class ClaimMoneyService {
       checkerId: actor.id,
       entityId: requestId,
       context: 'ClaimMoneyAboveDecision.decide',
+      refusing: dto.decision === 'REFUSED',
       actorUserId: actor.id,
       reason: dto.combinedDutyReason,
     });

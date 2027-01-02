@@ -1,5 +1,6 @@
 'use client';
 
+import { ApprovalStages } from '../../../components/approvals/ApprovalStages';
 import { useCallback, useEffect, useState } from 'react';
 import { CombinedDutyOnRecord } from '../../../components/ui/CombinedDutyOnRecord';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
@@ -197,6 +198,7 @@ export default function DataSharingApprovalsPage() {
                         act={r.combinedDutyAct}
                         testId={`combined-duty-sharing-${r.id}`}
                       />
+                      <ApprovalStages entityId={r.id} compact />
                     </span>,
                   ],
                   action:

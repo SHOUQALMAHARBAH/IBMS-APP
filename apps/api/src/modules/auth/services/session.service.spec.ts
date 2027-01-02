@@ -152,6 +152,7 @@ function buildService(
     orgContext,
     permissions as never,
     organizations as never,
+    { coverFor: vi.fn().mockResolvedValue(undefined) } as never,
   );
   return {
     service,

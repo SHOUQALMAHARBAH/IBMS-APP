@@ -1,3 +1,4 @@
+import { workScope } from '../../common/work-cover';
 import {
   ConflictException,
   Injectable,
@@ -90,7 +91,9 @@ export class CustomerStatementService {
     const { rows, total } = await this.rows.list({
       customerId: query.customerId,
       search: query.q?.trim() || undefined,
-      ownerUserId: canReadAllCustomerOwners(actor) ? null : actor.id,
+      ownerUserId: canReadAllCustomerOwners(actor)
+        ? null
+        : workScope(actor, 'customers'),
       skip: window.skip,
       take: window.take,
     });

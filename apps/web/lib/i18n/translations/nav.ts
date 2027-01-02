@@ -94,6 +94,8 @@ export const NAV = {
     navProfitabilityAnalysis: 'تحليل الربحية',
     navPlanningExport: 'مدخلات التخطيط الاستراتيجي',
     navEmployees: 'الموظفون',
+    navApprovals: 'الموافقات',
+    navWorkHandOvers: 'تسليم العمل لزميل',
     /*
      * ⚠️ UNRENDERED SINCE MESSAGE 74 ROW 3, AND KEPT ON PURPOSE. The national-ID reveal stopped
      * being a sidebar destination — it is an action inside the employee file, and a narrow search
@@ -138,6 +140,7 @@ export const NAV = {
     navProviderRegisterInsurer: 'تسجيل شركة تأمين',
     navRoleAdmin: 'الأدوار والصلاحيات',
     navDutySegregation: 'الفصل بين المهام',
+    navApprovalChains: 'مراحل الموافقة',
     navOrgUnits: 'أقسام المكتب وفروعه',
     navInsuranceLines: 'فروع التأمين',
     navSecurity: 'الأمان',
@@ -341,6 +344,8 @@ export const NAV = {
     navProfitabilityAnalysis: 'Profitability analysis',
     navPlanningExport: 'Strategic planning inputs',
     navEmployees: 'Employees',
+    navApprovals: 'Approvals',
+    navWorkHandOvers: 'Hand work to a colleague',
     navEmployeeReveal: 'Employee national ID',
     navInsurers: 'Insurers',
     navInsurerDirectory: 'Insurer directory',
@@ -370,6 +375,7 @@ export const NAV = {
     navProviderRegisterInsurer: 'Register an insurance company',
     navRoleAdmin: 'Roles & permissions',
     navDutySegregation: 'Separation of duties',
+    navApprovalChains: 'Stages of approval',
     navOrgUnits: 'Departments & branches',
     navInsuranceLines: 'Lines of business',
     navSecurity: 'Security',

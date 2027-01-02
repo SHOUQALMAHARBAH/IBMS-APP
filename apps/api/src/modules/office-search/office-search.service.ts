@@ -1,3 +1,4 @@
+import { workScope } from '../../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import {
   canReadAllClaimOwners,
@@ -79,7 +80,7 @@ export class OfficeSearchService {
     term: string,
     actor: AuthenticatedUser,
   ): Promise<FoundRow[]> {
-    const own = (all: boolean) => (all ? null : actor.id);
+    const own = (all: boolean) => (all ? null : workScope(actor, 'customers'));
     const take = MAX_PER_KIND + 1;
     switch (kind) {
       case 'CUSTOMER':

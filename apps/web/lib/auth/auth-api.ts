@@ -108,6 +108,8 @@ export interface MeResponse {
    * reader defaults to SEGREGATED, which is what a caller that does not know must assume.
    */
   dutySegregationMode?: 'SEGREGATED' | 'COMBINED';
+  /** ط١٢١ — the office put a chain of approvals on some kind of act. */
+  hasApprovalChains?: boolean;
 }
 
 export interface MfaEnrollResponse {

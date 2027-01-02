@@ -28,7 +28,10 @@ import { ScreeningOperationGateService } from '../customer/screening-operation-g
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
 import { CommissionAccrualService } from '../commission/commission-accrual.service';
-import { canReadAllEndorsementOwners } from '../../common/rbac-visibility.util';
+import {
+  canReadAllEndorsementOwners,
+  isHeldBy,
+} from '../../common/rbac-visibility.util';
 import { DutySegregationService } from '../duty-segregation/duty-segregation.service';
 import {
   combinedDutyActView,
@@ -218,7 +221,7 @@ export class EndorsementService {
     const customer = await this.customers.findById(policy.customerId);
     if (
       !customer ||
-      (!this.canReachAnyPolicy(actor) && customer.ownerUserId !== actor.id)
+      (!this.canReachAnyPolicy(actor) && !isHeldBy(customer, actor))
     ) {
       throw new NotFoundException('Policy not found');
     }
@@ -288,7 +291,7 @@ export class EndorsementService {
     );
     if (
       !customer ||
-      (!this.canReachAnyPolicy(actor) && customer.ownerUserId !== actor.id)
+      (!this.canReachAnyPolicy(actor) && !isHeldBy(customer, actor))
     ) {
       throw new NotFoundException(label);
     }
@@ -1130,7 +1133,7 @@ export class EndorsementService {
     );
     if (
       !customer ||
-      (!this.canReachAnyPolicy(actor) && customer.ownerUserId !== actor.id)
+      (!this.canReachAnyPolicy(actor) && !isHeldBy(customer, actor))
     ) {
       throw new NotFoundException('Refund not found');
     }

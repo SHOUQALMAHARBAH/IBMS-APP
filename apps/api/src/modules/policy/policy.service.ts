@@ -1,3 +1,4 @@
+import { workScope } from '../../common/work-cover';
 import {
   ConflictException,
   Injectable,
@@ -31,7 +32,10 @@ import { LicenseGateService } from '../compliance-risk/license-gate.service';
 import { PaperService } from '../paper/paper.service';
 import { AuditService } from '../audit/audit.service';
 import { WorkflowTransitionService } from '../workflow/workflow-transition.service';
-import { canReadAllPolicyOwners } from '../../common/rbac-visibility.util';
+import {
+  canReadAllPolicyOwners,
+  isHeldBy,
+} from '../../common/rbac-visibility.util';
 import {
   PICKER_MAX_RESULTS,
   POLICY_SEARCH_OFFICE_WIDE_CODES,
@@ -573,7 +577,7 @@ export class PolicyService {
     const customer = await this.customers.findById(customerId);
     if (
       !customer ||
-      (!this.canReachAnyCustomer(actor) && customer.ownerUserId !== actor.id)
+      (!this.canReachAnyCustomer(actor) && !isHeldBy(customer, actor))
     ) {
       throw new NotFoundException('Customer not found');
     }
@@ -1503,7 +1507,9 @@ export class PolicyService {
       // let the page size decide what the caller cannot see, which is exactly
       // the `DpoWorkspaceService` defect.
       const filter = {
-        ownerUserId: this.canReachAnyCustomer(actor) ? null : actor.id,
+        ownerUserId: this.canReachAnyCustomer(actor)
+          ? null
+          : workScope(actor, 'customers'),
         customerId: query.customerId,
         status: query.status,
         search: query.search,

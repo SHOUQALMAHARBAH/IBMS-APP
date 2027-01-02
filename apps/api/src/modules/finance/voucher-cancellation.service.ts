@@ -120,6 +120,7 @@ export class VoucherCancellationService {
       checkerId: actor.id,
       entityId: id,
       context: 'VoucherCancellation.decide',
+      refusing: dto.decision === 'REFUSED',
       actorUserId: actor.id,
       reason: dto.combinedDutyReason,
     });

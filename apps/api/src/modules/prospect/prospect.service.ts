@@ -1,3 +1,5 @@
+import { holdsLead } from '../../common/rbac-visibility.util';
+import { workScope } from '../../common/work-cover';
 import {
   ConflictException,
   Injectable,
@@ -59,13 +61,14 @@ export class ProspectService {
    * is transitioned. */
   async convert(
     dto: CreateProspectDto,
-    actorUserId: string,
+    actor: Pick<AuthenticatedUser, 'id' | 'covers'>,
   ): Promise<Prospect> {
+    const actorUserId = actor.id;
     const lead = await this.leads.findById(dto.leadId);
     // Same ownership-hiding pattern as LeadService.transition(): a
     // NotFoundException either way so the response can't be used as an
     // existence oracle for another officer's lead id.
-    if (!lead || lead.ownerUserId !== actorUserId) {
+    if (!lead || !holdsLead(lead, actor)) {
       throw new NotFoundException('Lead not found');
     }
     if (lead.status !== 'QUALIFIED') {
@@ -93,7 +96,8 @@ export class ProspectService {
         expectedPremium: dto.expectedPremium
           ? quantizeMoney(dto.expectedPremium)
           : undefined,
-        salesOwnerUserId: actorUserId,
+        // ط١٧٨ — the lead of a colleague who is away stays his when he is back.
+        salesOwnerUserId: lead.ownerUserId,
       });
     } catch (err) {
       if (
@@ -154,7 +158,9 @@ export class ProspectService {
     // Part F item #6 — resolve the search term to a set of ids first, then
     // filter the existing Prisma query by them.
     return this.prospects.findMany({
-      salesOwnerUserId: canViewAllOwners ? query.salesOwnerUserId : actor.id,
+      salesOwnerUserId: canViewAllOwners
+        ? query.salesOwnerUserId
+        : workScope(actor, 'leads'),
       id: query.search
         ? await this.prospects.searchIds(query.search)
         : undefined,
@@ -171,7 +177,11 @@ export class ProspectService {
     const canViewAllOwners = canReadAllLeadOwners(actor);
     if (
       !prospect ||
-      (!canViewAllOwners && prospect.salesOwnerUserId !== actor.id)
+      (!canViewAllOwners &&
+        !holdsLead(
+          { id: prospect.leadId, ownerUserId: prospect.salesOwnerUserId },
+          actor,
+        ))
     ) {
       throw new NotFoundException('Prospect not found');
     }

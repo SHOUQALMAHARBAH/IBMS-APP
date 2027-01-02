@@ -1,5 +1,6 @@
 'use client';
 
+import { ApprovalStages } from '../approvals/ApprovalStages';
 import { useCallback, useEffect, useState } from 'react';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
@@ -388,6 +389,7 @@ export function EndorsementSection({
                 act={e.refund?.combinedDutyAct}
                 testId={`combined-duty-${e.refund?.id ?? 'none'}`}
               />
+              {e.refund ? <ApprovalStages entityId={e.refund.id} /> : null}
               {e.refund ? (
                 <p style={{ margin: '0.4rem 0', fontSize: '0.9rem' }}>
                   {t('endorsementRefundLabel')} {formatMoney(e.refund.amount, language)} ·{' '}

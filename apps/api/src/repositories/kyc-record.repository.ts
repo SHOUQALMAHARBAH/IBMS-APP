@@ -1,3 +1,4 @@
+import { ownedBy, type WorkScope } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import type {
   ScreeningAttemptOutcome,
@@ -34,7 +35,7 @@ export interface KycRecordFilter {
    * Officer's-own-book slice of the Compliance queue (see kyc.service.ts's
    * list()), via the `customer` relation rather than a denormalized column
    * on KYCRecord itself. */
-  customerOwnerUserId?: string;
+  customerOwnerUserId?: WorkScope;
   /**
    * 🔴 WALK FINDING L11 — «shows what needs work by default», AS A QUERY.
    *
@@ -163,7 +164,7 @@ export class KycRecordRepository {
           : undefined,
       customerId: filter.customerId,
       customer: filter.customerOwnerUserId
-        ? { ownerUserId: filter.customerOwnerUserId }
+        ? ownedBy(filter.customerOwnerUserId)
         : undefined,
     };
   }

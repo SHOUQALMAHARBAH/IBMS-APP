@@ -119,6 +119,39 @@ test.describe('live — the money of a claim, and the money of a customer', () =
     expect(fils((await trustAccount()).trustBalance)).toBe(trust);
   });
 
+  test('ط١٢١ — the office’s chain has two managers: the second is told whose stage it is, and the first approves his own', async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await signInLive(page, 'managerApprover');
+    await throughTheRail(page, '/approvals');
+    await page.getByRole('tab', { name: /كل الطلبات المنتظرة/ }).click();
+    const more = page.getByTestId('approvals-show-all');
+    if (await more.isVisible()) await more.click();
+    const { items } = await read<{
+      items: { entityId: string; askedAt: string }[];
+    }>('managerApprover', '/approvals');
+    const mine = [...items]
+      .sort((a, b) => a.askedAt.localeCompare(b.askedAt))
+      .at(-1);
+    const card = page.locator(`[data-approval="${mine?.entityId}"]`);
+    await expect(card.locator('[data-stage-state="WAITING"]')).toHaveAttribute(
+      'data-stage',
+      '1',
+    );
+    await shoot(page, 'chain-first-stage');
+    await card.getByTestId(`approval-approve-${mine?.entityId}`).click();
+    await expect(card.locator('[data-stage-state="WAITING"]')).toHaveAttribute(
+      'data-stage',
+      '2',
+    );
+    // Whoever approved one stage approves no other.
+    await expect(
+      card.locator('[data-testid^="approval-approve-"]'),
+    ).toHaveCount(0);
+    await shoot(page, 'chain-second-stage');
+  });
+
   test('ط٢٣٥ — the manager finds it on the home page’s bell list, sees both figures, and approves only with a reason', async ({
     page,
   }) => {
@@ -163,18 +196,18 @@ test.describe('live — the money of a claim, and the money of a customer', () =
   }) => {
     test.setTimeout(180_000);
     await signInLive(page, 'sales');
-    await open(page, `/customers/${company.customerId}?pane=money`);
+    await open(page, `/customers/${company.id}?pane=money`);
     const all = page.locator('[data-money-of="all"]');
     await expect(all).toContainText('780.000');
     await shoot(page, 'by-insurance-file');
     const { total } = await read<{ total: { money: { left: string }[] } }>(
       'sales',
-      `/customer-money/${company.customerId}`,
+      `/customer-money/${company.id}`,
     );
     expect(total.money[0].left).toBe('780.000');
     await all.getByRole('link', { name: 'جهّز كشف حساب' }).click();
     await expect(page).toHaveURL(
-      new RegExp(`/customer-statements\\?customer=${company.customerId}`),
+      new RegExp(`/customer-statements\\?customer=${company.id}`),
     );
   });
 });

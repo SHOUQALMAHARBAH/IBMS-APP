@@ -1,3 +1,4 @@
+import { heldWhere, ownedBy, type WorkScope } from '../common/work-cover';
 import {
   LEGAL_VALUE_NAME_AR,
   OFFICE_OWNED_LEGAL_VALUE_CODES,
@@ -116,7 +117,7 @@ export const OPPORTUNITY_TERMINAL_STATUSES = (
  * MODULE 10 — the `where` of each claim row, read by its COUNT and by its RECORDS alike.
  */
 function claimsDecidedNotToldWhere(
-  ownerUserId: string | null,
+  ownerUserId: WorkScope | null,
 ): Prisma.ClaimWhereInput {
   return {
     status: 'COMPANY_DECIDED',
@@ -131,26 +132,26 @@ function claimsDecidedNotToldWhere(
       statusBeforeModule10: 'SETTLED',
       companyDecisions: { none: {} },
     },
-    ...(ownerUserId ? { customer: { ownerUserId } } : {}),
+    ...(ownerUserId ? { customer: ownedBy(ownerUserId) } : {}),
   };
 }
 
-function claimsResponsibleForWhere(userId: string): Prisma.ClaimWhereInput {
+function claimsResponsibleForWhere(whose: WorkScope): Prisma.ClaimWhereInput {
   return {
     status: { in: [...CLAIM_OPEN_STATUSES] },
     discardedAt: null,
-    responsibleUserId: userId,
+    ...heldWhere(whose, 'responsibleUserId'),
   };
 }
 
 function claimsCompanyLateWhere(
-  ownerUserId: string | null,
+  ownerUserId: WorkScope | null,
 ): Prisma.ClaimWhereInput {
   return {
     status: 'SENT_TO_COMPANY',
     lateSince: { not: null },
     discardedAt: null,
-    ...(ownerUserId ? { customer: { ownerUserId } } : {}),
+    ...(ownerUserId ? { customer: ownedBy(ownerUserId) } : {}),
   };
 }
 
@@ -170,14 +171,14 @@ export class HomeRepository {
    * starts at `READY_TO_SEND` with a NULL `sentAt`, so a status-only filter would count a
    * request that never left the office as one an insurer is sitting on.
    */
-  countMyUnansweredInsurers(ownerUserId: string | null): Promise<number> {
+  countMyUnansweredInsurers(ownerUserId: WorkScope | null): Promise<number> {
     return this.prisma.client.rFQInsurer.count({
       where: {
         status: { in: ['SENT', 'VIEWED'] },
         sentAt: { not: null },
         respondedAt: null,
         ...(ownerUserId
-          ? { rfq: { opportunity: { customer: { ownerUserId } } } }
+          ? { rfq: { opportunity: { customer: ownedBy(ownerUserId) } } }
           : {}),
       },
     });
@@ -193,7 +194,7 @@ export class HomeRepository {
    * calculations ever drifted.
    */
   async oldestUnansweredSentAt(
-    ownerUserId: string | null,
+    ownerUserId: WorkScope | null,
   ): Promise<Date | null> {
     const row = await this.prisma.client.rFQInsurer.findFirst({
       where: {
@@ -201,7 +202,7 @@ export class HomeRepository {
         sentAt: { not: null },
         respondedAt: null,
         ...(ownerUserId
-          ? { rfq: { opportunity: { customer: { ownerUserId } } } }
+          ? { rfq: { opportunity: { customer: ownedBy(ownerUserId) } } }
           : {}),
       },
       // Oldest first, with `id` as the tie-break: two rows sent in the same millisecond must not
@@ -214,7 +215,7 @@ export class HomeRepository {
 
   /** The RFQ follow-up threshold in force for the oldest unanswered one, for the limit bar. */
   async thresholdForOldestUnanswered(
-    ownerUserId: string | null,
+    ownerUserId: WorkScope | null,
   ): Promise<number | null> {
     const row = await this.prisma.client.rFQInsurer.findFirst({
       where: {
@@ -222,7 +223,7 @@ export class HomeRepository {
         sentAt: { not: null },
         respondedAt: null,
         ...(ownerUserId
-          ? { rfq: { opportunity: { customer: { ownerUserId } } } }
+          ? { rfq: { opportunity: { customer: ownedBy(ownerUserId) } } }
           : {}),
       },
       orderBy: [{ sentAt: 'asc' }, { id: 'asc' }],
@@ -240,7 +241,7 @@ export class HomeRepository {
    * second thing waiting.
    */
   countMyQuotationsAwaitingComparison(
-    ownerUserId: string | null,
+    ownerUserId: WorkScope | null,
   ): Promise<number> {
     return this.prisma.client.quotation.count({
       where: {
@@ -248,7 +249,7 @@ export class HomeRepository {
         rfq: {
           comparisonMatrix: { is: null },
           ...(ownerUserId
-            ? { opportunity: { customer: { ownerUserId } } }
+            ? { opportunity: { customer: ownedBy(ownerUserId) } }
             : {}),
         },
       },
@@ -256,11 +257,13 @@ export class HomeRepository {
   }
 
   /** A needs assessment of mine still in draft. */
-  countMyDraftNeedsAssessments(ownerUserId: string | null): Promise<number> {
+  countMyDraftNeedsAssessments(ownerUserId: WorkScope | null): Promise<number> {
     return this.prisma.client.needsAssessment.count({
       where: {
         status: 'DRAFT',
-        ...(ownerUserId ? { riskProfile: { customer: { ownerUserId } } } : {}),
+        ...(ownerUserId
+          ? { riskProfile: { customer: ownedBy(ownerUserId) } }
+          : {}),
       },
     });
   }
@@ -278,12 +281,12 @@ export class HomeRepository {
    * every active file in the demo, which is it working.
    */
   countMyActiveCustomersMissingConsent(
-    ownerUserId: string | null,
+    ownerUserId: WorkScope | null,
   ): Promise<number> {
     return this.prisma.client.customer.count({
       where: {
         status: 'ACTIVE',
-        ...(ownerUserId ? { ownerUserId } : {}),
+        ...ownedBy(ownerUserId),
         consentRecords: {
           none: { purpose: 'KYC_AML', granted: true, withdrawnAt: null },
         },
@@ -305,11 +308,11 @@ export class HomeRepository {
    * imported rather than re-derived, so the home count and the stage strip's «كل المفتوحين»
    * cannot come to disagree about which claims are open.
    */
-  countOpenClaims(ownerUserId: string | null): Promise<number> {
+  countOpenClaims(ownerUserId: WorkScope | null): Promise<number> {
     return this.prisma.client.claim.count({
       where: {
         status: { in: [...CLAIM_OPEN_STATUSES] },
-        ...(ownerUserId ? { customer: { ownerUserId } } : {}),
+        ...(ownerUserId ? { customer: ownedBy(ownerUserId) } : {}),
       },
     });
   }
@@ -320,7 +323,7 @@ export class HomeRepository {
    * brings it back here.
    */
   countClaimsDecidedCustomerNotTold(
-    ownerUserId: string | null,
+    ownerUserId: WorkScope | null,
   ): Promise<number> {
     return this.prisma.client.claim.count({
       where: claimsDecidedNotToldWhere(ownerUserId),
@@ -328,14 +331,14 @@ export class HomeRepository {
   }
 
   /** MODULE 10 item 7 — open claims this employee is responsible for (decision 223/3). */
-  countOpenClaimsResponsibleFor(userId: string): Promise<number> {
+  countOpenClaimsResponsibleFor(whose: WorkScope): Promise<number> {
     return this.prisma.client.claim.count({
-      where: claimsResponsibleForWhere(userId),
+      where: claimsResponsibleForWhere(whose),
     });
   }
 
   /** MODULE 10 item 8 — at the company and past that company's own period. An alert, not a block. */
-  countClaimsCompanyLate(ownerUserId: string | null): Promise<number> {
+  countClaimsCompanyLate(ownerUserId: WorkScope | null): Promise<number> {
     return this.prisma.client.claim.count({
       where: claimsCompanyLateWhere(ownerUserId),
     });
@@ -385,11 +388,11 @@ export class HomeRepository {
    * the check. ⟶ So the two are named, and `home.config.spec.ts` asserts they are exactly the
    * two the bell already uses — which is the guard a derivation would have given for free.
    */
-  countPoliciesAwaitingCheck(ownerUserId: string | null): Promise<number> {
+  countPoliciesAwaitingCheck(ownerUserId: WorkScope | null): Promise<number> {
     return this.prisma.client.policy.count({
       where: {
         status: { in: ['ISSUED', 'CHECKING_IN_PROGRESS'] },
-        ...(ownerUserId ? { customer: { ownerUserId } } : {}),
+        ...(ownerUserId ? { customer: ownedBy(ownerUserId) } : {}),
       },
     });
   }
@@ -448,12 +451,14 @@ export class HomeRepository {
    * already has three. ⟶ `rfqs: { none: {} }` is what makes the sentence true, and the status is
    * asserted beside it so a future status rename cannot quietly widen the row.
    */
-  countOpportunitiesAwaitingRfq(ownerUserId: string | null): Promise<number> {
+  countOpportunitiesAwaitingRfq(
+    ownerUserId: WorkScope | null,
+  ): Promise<number> {
     return this.prisma.client.opportunity.count({
       where: {
         status: 'NEEDS_CONFIRMED',
         rfqs: { none: {} },
-        ...(ownerUserId ? { customer: { ownerUserId } } : {}),
+        ...(ownerUserId ? { customer: ownedBy(ownerUserId) } : {}),
       },
     });
   }
@@ -564,7 +569,7 @@ export class HomeRepository {
 
   async workRecordsFor(
     kind: HomeWorkKind,
-    ownerUserId: string | null,
+    ownerUserId: WorkScope | null,
     asOf: Date,
     take: number,
   ): Promise<HomeWorkRecord[]> {
@@ -575,7 +580,7 @@ export class HomeRepository {
             where: {
               status: 'NEEDS_CONFIRMED',
               rfqs: { none: {} },
-              ...(ownerUserId ? { customer: { ownerUserId } } : {}),
+              ...(ownerUserId ? { customer: ownedBy(ownerUserId) } : {}),
             },
             select: { id: true, customer: { select: { legalName: true } } },
             orderBy: { createdAt: 'asc' },
@@ -601,7 +606,7 @@ export class HomeRepository {
               sentAt: { not: null },
               respondedAt: null,
               ...(ownerUserId
-                ? { rfq: { opportunity: { customer: { ownerUserId } } } }
+                ? { rfq: { opportunity: { customer: ownedBy(ownerUserId) } } }
                 : {}),
             },
             select: {
@@ -644,7 +649,7 @@ export class HomeRepository {
               rfq: {
                 comparisonMatrix: { is: null },
                 ...(ownerUserId
-                  ? { opportunity: { customer: { ownerUserId } } }
+                  ? { opportunity: { customer: ownedBy(ownerUserId) } }
                   : {}),
               },
             },
@@ -676,7 +681,7 @@ export class HomeRepository {
             where: {
               status: 'DRAFT',
               ...(ownerUserId
-                ? { riskProfile: { customer: { ownerUserId } } }
+                ? { riskProfile: { customer: ownedBy(ownerUserId) } }
                 : {}),
             },
             select: {
@@ -699,7 +704,7 @@ export class HomeRepository {
           await this.prisma.client.customer.findMany({
             where: {
               status: 'ACTIVE',
-              ...(ownerUserId ? { ownerUserId } : {}),
+              ...ownedBy(ownerUserId),
               consentRecords: {
                 none: { purpose: 'KYC_AML', granted: true, withdrawnAt: null },
               },
@@ -719,7 +724,7 @@ export class HomeRepository {
           await this.prisma.client.claim.findMany({
             where: {
               status: { in: [...CLAIM_OPEN_STATUSES] },
-              ...(ownerUserId ? { customer: { ownerUserId } } : {}),
+              ...(ownerUserId ? { customer: ownedBy(ownerUserId) } : {}),
             },
             select: {
               id: true,
@@ -805,7 +810,7 @@ export class HomeRepository {
           await this.prisma.client.policy.findMany({
             where: {
               status: { in: ['ISSUED', 'CHECKING_IN_PROGRESS'] },
-              ...(ownerUserId ? { customer: { ownerUserId } } : {}),
+              ...(ownerUserId ? { customer: ownedBy(ownerUserId) } : {}),
             },
             select: {
               id: true,
@@ -972,17 +977,19 @@ export class HomeRepository {
   }
 
   /** The api's one definition of «بلا إثبات» (`exemptionLacksEvidence`), as a query. */
-  private exemptionsWithoutEvidence(ownerUserId: string | null) {
+  private exemptionsWithoutEvidence(ownerUserId: WorkScope | null) {
     return {
       exemption: 'AT_CUSTOMER_REQUEST' as const,
       evidenceCommunicationLogId: null,
       ...(ownerUserId
-        ? { rfq: { opportunity: { customer: { ownerUserId } } } }
+        ? { rfq: { opportunity: { customer: ownedBy(ownerUserId) } } }
         : {}),
     };
   }
 
-  countExemptionsWithoutEvidence(ownerUserId: string | null): Promise<number> {
+  countExemptionsWithoutEvidence(
+    ownerUserId: WorkScope | null,
+  ): Promise<number> {
     return this.prisma.client.rfqArticle15DExemption.count({
       where: this.exemptionsWithoutEvidence(ownerUserId),
     });
@@ -1089,33 +1096,33 @@ export class HomeRepository {
 
   /* ---- the figures -------------------------------------------------------------------- */
 
-  countOpenOpportunities(ownerUserId: string | null): Promise<number> {
+  countOpenOpportunities(ownerUserId: WorkScope | null): Promise<number> {
     return this.prisma.client.opportunity.count({
       where: {
         // «Open» = not at a terminal state, and the terminal states are DERIVED. See
         // `OPPORTUNITY_TERMINAL_STATUSES` below for why they are not written out here.
         status: { notIn: [...OPPORTUNITY_TERMINAL_STATUSES] },
-        ...(ownerUserId ? { customer: { ownerUserId } } : {}),
+        ...(ownerUserId ? { customer: ownedBy(ownerUserId) } : {}),
       },
     });
   }
 
-  countRfqsAwaitingReply(ownerUserId: string | null): Promise<number> {
+  countRfqsAwaitingReply(ownerUserId: WorkScope | null): Promise<number> {
     return this.prisma.client.rFQInsurer.count({
       where: {
         status: { in: ['SENT', 'VIEWED'] },
         sentAt: { not: null },
         respondedAt: null,
         ...(ownerUserId
-          ? { rfq: { opportunity: { customer: { ownerUserId } } } }
+          ? { rfq: { opportunity: { customer: ownedBy(ownerUserId) } } }
           : {}),
       },
     });
   }
 
-  countActiveCustomers(ownerUserId: string | null): Promise<number> {
+  countActiveCustomers(ownerUserId: WorkScope | null): Promise<number> {
     return this.prisma.client.customer.count({
-      where: { status: 'ACTIVE', ...(ownerUserId ? { ownerUserId } : {}) },
+      where: { status: 'ACTIVE', ...ownedBy(ownerUserId) },
     });
   }
   /*

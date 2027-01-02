@@ -221,6 +221,8 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   debt_closure_waiting: 'm8HomeActClosureWaiting',
   voucher_cancellation_waiting: 'm8HomeActClosureWaiting',
   claim_money_above: 'c2AboveHome',
+  approval_stage_waiting: 'c2ApHome',
+  work_in_hand: 'c2HoHome',
   carried_payment_waiting: 'c1cpHomeDecide',
   carried_payment_to_make: 'c1cpHomePay',
   ledger_request_waiting: 'm8HomeActClosureWaiting',

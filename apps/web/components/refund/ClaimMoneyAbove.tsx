@@ -1,5 +1,6 @@
 'use client';
 
+import { ApprovalStages } from '../approvals/ApprovalStages';
 import { useState } from 'react';
 import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
@@ -154,6 +155,7 @@ export function MoneyAboveLines({
         act={asked.combinedDutyAct}
         testId={`claim-above-combined-${asked.id}`}
       />
+      <ApprovalStages entityId={asked.id} />
     </section>
   );
 }

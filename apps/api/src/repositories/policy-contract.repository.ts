@@ -36,7 +36,7 @@ const RESEMBLING_SELECT = {
   issuedPremium: true,
   currency: true,
   status: true,
-  customer: { select: { legalName: true, ownerUserId: true } },
+  customer: { select: { id: true, legalName: true, ownerUserId: true } },
   insurer: { select: INSURER_IDENTITY_SELECT },
   ...INSURANCE_LINE_NAME_INCLUDE,
 } as const satisfies Prisma.PolicySelect;
@@ -148,7 +148,7 @@ export class PolicyContractRepository {
       select: {
         id: true,
         policyNumber: true,
-        customer: { select: { ownerUserId: true } },
+        customer: { select: { id: true, ownerUserId: true } },
       },
     });
   }

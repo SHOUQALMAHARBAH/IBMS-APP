@@ -889,6 +889,11 @@ model Organization {
   // MODULE 14
   voucherCancellations    VoucherCancellation[]
   claimMoneyAboveDecision ClaimMoneyAboveDecision[]
+  workHandOvers           WorkHandOver[]
+  workHandOverRecords     WorkHandOverRecord[]
+  approvalChainVersions   ApprovalChainVersion[]
+  approvalChainStages     ApprovalChainStage[]
+  approvalStageActs       ApprovalStageAct[]
   carriedPremiumPayments  CarriedPremiumPayment[]
   // MODULE 14
   ledgerAccounts          LedgerAccount[]
@@ -1564,8 +1569,9 @@ model Role {
   deletedAt             DateTime?
   createdAt             DateTime               @default(now())
 
-  users       UserRoleAssignment[]
-  permissions RolePermission[]
+  users          UserRoleAssignment[]
+  permissions    RolePermission[]
+  approvalStages ApprovalChainStage[]
 
   @@unique([organizationId, name])
   /// Not a business rule — `id` is already unique on its own. This exists so
@@ -6173,6 +6179,8 @@ model CommissionLedgerEntry {
   // differ from overrideApprovedByUserId, the separately logged approver
   // (app- and DB-enforced).
   overrideRequestedByUserId String?
+  /// Written by the database the moment the asker is.
+  overrideRequestedAt       DateTime?
   overrideApprovedByUserId  String?
   // Process 36 — reconciliation outcome (outstanding -> paid).
   paidAmount                Decimal?             @db.Decimal(18, 3)
@@ -8197,6 +8205,8 @@ model DataSubjectRequest {
   // DPO-only permissions (dsr.handle / dsr.close) — segregation here is
   // between two distinct DPO officers, not between roles.
   processedByUserId              String?
+  /// Written by the database the moment the asker is.
+  processedAt                    DateTime?
   closedByUserId                 String?
   rejectionReason                String?
   // DELETION-only staff attestation persisted at fulfil() time (a
@@ -8393,6 +8403,8 @@ model RetentionScheduleItem {
   /// actor for a compliance decision is the lie these columns exist to prevent.
   /// Who set this retention period — the MAKER.
   setByUserId                     String?
+  /// Written by the database the moment the asker is.
+  setAt                           DateTime?
   setBy                           User?            @relation("RetentionScheduleItemSetBy", fields: [setByUserId], references: [id], onDelete: Restrict)
   /// Who confirmed it as Legal Counsel — the CHECKER, and the actor the date never had.
   confirmedByLegalCounselByUserId String?
@@ -8625,6 +8637,8 @@ model DataProcessingAgreement {
   // vendor and prepared the agreement — MUST differ from dpoApprovedByUserId
   // (app- and DB-enforced).
   assessedByUserId    String?
+  /// Written by the database the moment the asker is.
+  assessedAt          DateTime?
   // OWNER DECISION 167/14 (30 Nov 2026): required before a DATA SHARE for EVERY tier, not
   // only High. This said "required for High tier" and that was true until her ruling;
   // `computeDataShareReadiness` is the one place the rule lives.
@@ -15812,4 +15826,98 @@ model NeedsQuestionnaireVersion {
   assessments       NeedsAssessment[]
 
   @@unique([organizationId, customerKind, number])
+}
+
+/// ط١٧٨ (owner decision 253) — an employee's work in a colleague's hand from one day to another. Nothing moves: the owner
+/// of a record stays its owner. Ended early or by its last day, never rewritten (trigger).
+model WorkHandOver {
+  id              String               @id @default(uuid())
+  organizationId  String               @default(dbgenerated())
+  organization    Organization         @relation(fields: [organizationId], references: [id])
+  fromUserId      String
+  toUserId        String
+  startsOn        DateTime             @db.Date
+  endsOn          DateTime             @db.Date
+  /// All of his work, and what becomes his while he is away; else the records below.
+  everything      Boolean
+  note            String?
+  createdByUserId String
+  createdAt       DateTime             @default(now())
+  endedAt         DateTime?
+  endedByUserId   String?
+  records         WorkHandOverRecord[]
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([toUserId, endsOn])
+  @@index([fromUserId, endsOn])
+}
+
+/// One record chosen for an absence; `kind` is one of HANDED_KINDS (apps/api/src/common/work-cover.ts).
+model WorkHandOverRecord {
+  id             String       @id @default(uuid())
+  organizationId String       @default(dbgenerated())
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  handOverId     String
+  handOver       WorkHandOver @relation(fields: [handOverId], references: [id], onDelete: Restrict)
+  kind           String
+  recordId       String
+
+  @@unique([handOverId, kind, recordId])
+  @@index([organizationId])
+}
+
+/// ط١٢١ (owner decision 253/3) — the chain of approvals of one kind of act, from a moment on. ⛔ Never changed: another one is
+/// written, and a request keeps the one that stood when it was asked. No stages: one second person, as before.
+model ApprovalChainVersion {
+  id               String               @id @default(uuid())
+  organizationId   String               @default(dbgenerated())
+  organization     Organization         @relation(fields: [organizationId], references: [id])
+  /// The maker/checker pair it is of, by the name of its constraint.
+  constraintName   String
+  /// After how many days a stage that waits may be approved by another holder of the same permission, who writes why.
+  standInAfterDays Int
+  createdByUserId  String
+  createdAt        DateTime             @default(now())
+  stages           ApprovalChainStage[]
+  acts             ApprovalStageAct[]
+
+  @@index([organizationId, constraintName, createdAt(sort: Desc)])
+}
+
+model ApprovalChainStage {
+  id             String               @id @default(uuid())
+  organizationId String               @default(dbgenerated())
+  organization   Organization         @relation(fields: [organizationId], references: [id])
+  versionId      String
+  version        ApprovalChainVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  position       Int
+  roleId         String
+  role           Role                 @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@unique([versionId, position])
+  @@index([roleId])
+}
+
+/// One stage of one request approved. The last stage is the act itself, so what stands here for it is only somebody
+/// taking the place of whoever is absent.
+model ApprovalStageAct {
+  id             String               @id @default(uuid())
+  organizationId String               @default(dbgenerated())
+  organization   Organization         @relation(fields: [organizationId], references: [id])
+  constraintName String
+  entityId       String
+  /// The moment it was asked and its figures: a request asked again, or changed, is approved again from its first stage.
+  requestKey     String
+  versionId      String
+  version        ApprovalChainVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  position       Int
+  actorUserId    String
+  /// Filled where the actor does not hold the role of the stage.
+  standInReason  String?
+  actedAt        DateTime             @default(now())
+
+  @@unique([constraintName, entityId, requestKey, position])
+  @@unique([constraintName, entityId, requestKey, actorUserId])
+  @@index([organizationId])
+  @@index([versionId])
 }

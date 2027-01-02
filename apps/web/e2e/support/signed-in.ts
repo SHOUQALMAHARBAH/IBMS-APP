@@ -8,6 +8,8 @@ export async function mockSignedIn(
   permissions: readonly string[],
   languagePreference: 'AR' | 'EN' = 'AR',
   mfaEnabled = false,
+  /** What one test needs the reader's own record to say besides. */
+  more: Record<string, unknown> = {},
 ): Promise<void> {
   await page.route('**/auth/refresh', (route) =>
     route.fulfill({ json: { accessToken: 'fake-access-token' } }),
@@ -28,6 +30,7 @@ export async function mockSignedIn(
         roles: ['EMPLOYEE'],
         roleNames: [{ ar: 'موظف', en: 'Employee' }],
         permissions,
+        ...more,
       },
     }),
   );

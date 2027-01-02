@@ -17,6 +17,7 @@
  * set of rules free to disagree with it.
  */
 
+import { ApprovalStages } from '../approvals/ApprovalStages';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '../ui/Button';
@@ -139,6 +140,7 @@ export function DsrRowActions(props: DsrRowActionsProps) {
         )
       ) : (
         <>
+          <ApprovalStages entityId={d.id} compact />
           {canHandle && open ? (
             <EntitySearch kind="user" value={handler} onChange={setHandler} label={t('dsrHandlerLabel')} />
           ) : null}

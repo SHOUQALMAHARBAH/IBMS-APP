@@ -457,7 +457,8 @@ check "tenant-scoped tables WITHOUT RLS and a policy" 0   "$(psql_scratch 'SELEC
 # 286 -> 287 (CLOSING 1): the versions of the office's needs questionnaire.
 # 287 -> 288 (owner decision 252/8): `CarriedPremiumPayment`.
 # 288 -> 289 (owner decision 253, ط٢٣٥): `ClaimMoneyAboveDecision`.
-check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 289   "$(psql_scratch "$TENANT_TABLES_SQL")"
+# 289 -> 294 (ط١٢١ and ط١٧٨): a chain's version, its stages and the acts on them; work handed over, and its records.
+check "tenant-scoped tables found at all (the floor above is otherwise vacuous)" 294   "$(psql_scratch "$TENANT_TABLES_SQL")"
 # 🔴 MODULE 19 ITEM 7 — THE TWO-PARTY TABLES OF THE INSURER'S PORTAL. Each row carries the
 # office AND the company and is readable by either; nothing else in this database is. So each
 # must have row-level security ENABLEd and FORCEd and at least one policy, exactly like a tenant

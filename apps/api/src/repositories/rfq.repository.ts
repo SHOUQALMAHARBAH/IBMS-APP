@@ -1,3 +1,4 @@
+import { type WorkScope, ownedBy } from '../common/work-cover';
 import { Injectable } from '@nestjs/common';
 import type {
   CommunicationDirection,
@@ -110,7 +111,7 @@ const RFQ_LIST_CUSTOMER_INCLUDE = {
 export interface ListRfqsFilter {
   /** `null` = this caller reaches the whole book. Otherwise, only RFQs whose Opportunity's
    *  Customer is owned by this user id. */
-  ownerUserId: string | null;
+  ownerUserId: WorkScope | null;
   /** Matched against the customer's legal name and the insurance line as stored — the two things
    *  a person looking for a quote request has to hand. */
   search?: string;
@@ -119,7 +120,7 @@ export interface ListRfqsFilter {
 function buildRfqListWhere(filter: ListRfqsFilter): Prisma.RFQWhereInput {
   const where: Prisma.RFQWhereInput = {};
   if (filter.ownerUserId !== null) {
-    where.opportunity = { customer: { ownerUserId: filter.ownerUserId } };
+    where.opportunity = { customer: ownedBy(filter.ownerUserId) };
   }
   if (filter.search) {
     const contains = { contains: filter.search, mode: 'insensitive' } as const;

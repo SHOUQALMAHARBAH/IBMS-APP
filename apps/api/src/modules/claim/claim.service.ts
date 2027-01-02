@@ -1,3 +1,4 @@
+import { workScope } from '../../common/work-cover';
 import { WorkingCalendarService } from '../calendar/working-calendar.service';
 import { ClaimFollowRepository } from '../../repositories/claim-follow.repository';
 import { SlaPolicyRepository } from '../../repositories/sla-policy.repository';
@@ -34,6 +35,7 @@ import { encryptEntityFields } from '../security/encrypted-fields';
 import {
   canReadAllClaimOwners,
   canReadAllCustomerOwners,
+  isHeldBy,
 } from '../../common/rbac-visibility.util';
 import { PICKER_MAX_RESULTS } from '../../common/picker-search.config';
 import type { SearchClaimsDto } from './dto/search-claims.dto';
@@ -559,7 +561,7 @@ export class ClaimService {
     const customer = await this.customers.findById(customerId);
     if (
       !customer ||
-      (!this.canReachAnyClaim(actor) && customer.ownerUserId !== actor.id)
+      (!this.canReachAnyClaim(actor) && !isHeldBy(customer, actor))
     ) {
       throw new NotFoundException('Customer not found');
     }
@@ -1507,7 +1509,9 @@ export class ClaimService {
        */
       const stage = query.stage ?? CLAIM_STAGE_ALL_OPEN;
       const filter = {
-        ownerUserId: this.canReachAnyCustomer(actor) ? null : actor.id,
+        ownerUserId: this.canReachAnyCustomer(actor)
+          ? null
+          : workScope(actor, 'customers'),
         search: query.search,
         alertOpen: query.alertOpen === 'true',
         responsibleUserId: query.responsible === 'me' ? actor.id : undefined,
