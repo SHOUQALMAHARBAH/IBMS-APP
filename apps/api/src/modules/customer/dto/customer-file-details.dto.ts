@@ -10,6 +10,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { Transform, type TransformFnParams } from 'class-transformer';
+import { CustomerEntityKind } from '@ibms/db';
 import {
   emptyStringToUndefined,
   MONEY_STRING,
@@ -110,6 +111,42 @@ export class CustomerFileDetailsDto {
   @IsString({ each: true })
   @Length(2, 150, { each: true })
   seniorManagementNames?: string[];
+
+  @IsOptional()
+  @Transform(emptiedToNull)
+  @IsString()
+  @Length(3, 500)
+  foundingInstrument?: string | null;
+
+  @IsOptional()
+  @Transform(emptiedToNull)
+  @IsString()
+  @Length(2, 500)
+  registrationAuthority?: string | null;
+
+  @IsOptional()
+  @Transform(emptiedToNull)
+  @IsString()
+  @Length(3, 500)
+  fundingSources?: string | null;
+
+  @IsOptional()
+  @Transform(emptiedToNull)
+  @IsString()
+  @Length(3, 500)
+  authorizedSignatory?: string | null;
+
+  @IsOptional()
+  @Transform(emptiedToNull)
+  @IsString()
+  @Length(3, 500)
+  entityDescription?: string | null;
+
+  /** Request 185 — a kind chosen by mistake is put right here; what the new kind has no place for
+   * leaves the file with it. */
+  @IsOptional()
+  @IsIn(Object.values(CustomerEntityKind))
+  entityKind?: CustomerEntityKind;
 
   @IsOptional()
   @Transform(emptiedToNull)

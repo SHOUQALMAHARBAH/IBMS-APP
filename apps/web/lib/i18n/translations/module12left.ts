@@ -8,9 +8,9 @@
 export const MODULE12_LEFT = {
   AR: {
     m12lRefKycCompanyNeedsOwner:
-      'لا يُعتمَد ملف هذه الشركة: لم يُسجَّل لها مالك مستفيد، ولم يُكتَب سبب عدم وجوده. سجِّل مالكاً أو اكتب السبب في ملف العميل أولاً.',
+      'لا يُعتمَد ملف هذا العميل: لم يُسجَّل له مالك مستفيد، ولم يُكتَب سبب عدم وجوده. سجِّل مالكاً أو اكتب السبب في ملف العميل أولاً.',
     m12lRefCustomerHasOwner:
-      'لهذه الشركة مالك مستفيد مسجَّل، فلا يُكتَب سبب لعدم وجوده.',
+      'لهذا العميل مالك مستفيد مسجَّل، فلا يُكتَب سبب لعدم وجوده.',
     m12lOpWarnHeading: 'فحص هذا العميل غير صالح',
     m12lOpWarnIntro:
       'قبل أن تكمل: فحص العقوبات لهذا العميل ليس صالحاً، للأسباب الآتية.',
@@ -47,7 +47,7 @@ export const MODULE12_LEFT = {
     m12lKycResendOnlyResponsible:
       'يصحّح الملفَ ويعيد إرسالَه الموظفُ المسؤول عن العميل.',
     m12lNoOwnerNeeded:
-      'لا مالك مسجَّل لهذه الشركة. لا يُعتمَد ملف «اعرف عميلك» حتى يُسجَّل مالك، أو يُكتَب سبب عدم وجوده.',
+      'لا مالك مسجَّل لهذا العميل. لا يُعتمَد ملف «اعرف عميلك» حتى يُسجَّل مالك، أو يُكتَب سبب عدم وجوده.',
     m12lNoOwnerReasonButton: 'اكتب سبب عدم وجود مالك',
     m12lNoOwnerReasonLabel: 'سبب عدم وجود مالك مسجَّل',
     m12lNoOwnerReasonOnRecord: 'سبب عدم وجود مالك مسجَّل: {السبب}',
@@ -74,9 +74,9 @@ export const MODULE12_LEFT = {
   },
   EN: {
     m12lRefKycCompanyNeedsOwner:
-      "This company's file cannot be approved: no beneficial owner is recorded and no reason says why there is none. Record an owner, or write the reason, on the customer's file first.",
+      "This customer's file cannot be approved: no beneficial owner is recorded and no reason says why there is none. Record an owner, or write the reason, on the customer's file first.",
     m12lRefCustomerHasOwner:
-      'This company has a recorded beneficial owner, so there is no absence to explain.',
+      'This customer has a recorded beneficial owner, so there is no absence to explain.',
     m12lOpWarnHeading: "This customer's screening is not valid",
     m12lOpWarnIntro:
       "Before you go on: this customer's sanctions screening is not valid, for the following reasons.",
@@ -115,7 +115,7 @@ export const MODULE12_LEFT = {
     m12lKycResendOnlyResponsible:
       'The employee responsible for the customer corrects the file and sends it again.',
     m12lNoOwnerNeeded:
-      'No owner is recorded for this company. The KYC file is not approved until an owner is recorded, or the reason there is none is written.',
+      'No owner is recorded for this customer. The KYC file is not approved until an owner is recorded, or the reason there is none is written.',
     m12lNoOwnerReasonButton: 'Write why there is no owner',
     m12lNoOwnerReasonLabel: 'Why no owner is recorded',
     m12lNoOwnerReasonOnRecord: 'Why no owner is recorded: {السبب}',

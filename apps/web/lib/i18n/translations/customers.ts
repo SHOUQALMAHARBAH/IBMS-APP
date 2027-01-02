@@ -297,7 +297,7 @@ export const CUSTOMERS = {
      * rule quietly stops being followed.
      */
     customerWizardOpenCreatedButton: "افتح ملف العميل",
-    customerWizardTypeQuestion: "هل هذا العميل فرد أم شركة؟",
+    customerWizardTypeQuestion: "ما نوع هذا العميل؟",
     customerWizardProfileHeadingCorporate: "الملف الشخصي للشركة",
     customerWizardProfileHeadingIndividual: "الملف الشخصي للفرد",
     customerWizardFatherNameOptionalLabel: "اسم الأب (اختياري)",
@@ -583,7 +583,7 @@ export const CUSTOMERS = {
     customerWizardPartlyAttachedError:
       "The customer was created, but not everything you entered was attached and the KYC file may not have been submitted. Do not create again — it would make a second record for the same customer. Open the customer's file from the customer list and finish from there.",
     customerWizardOpenCreatedButton: "Open the customer's file",
-    customerWizardTypeQuestion: "Is this an individual or corporate customer?",
+    customerWizardTypeQuestion: "What kind of customer is this?",
     customerWizardProfileHeadingCorporate: "Corporate profile",
     customerWizardProfileHeadingIndividual: "Individual profile",
     customerWizardFatherNameOptionalLabel: "Father's name (optional)",

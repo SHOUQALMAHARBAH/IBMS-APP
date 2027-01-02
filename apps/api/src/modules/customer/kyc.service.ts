@@ -6,7 +6,13 @@ import {
   Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import type { KYCRecord, KycStatus, RiskLevel } from '@ibms/db';
+import {
+  entityRuleOf,
+  fileKindOf,
+  type KYCRecord,
+  type KycStatus,
+  type RiskLevel,
+} from '@ibms/db';
 import {
   KycRecordRepository,
   type KycRecordWithAct,
@@ -609,7 +615,8 @@ export class KycService {
    */
   private async assertCompanyOwnerOrReason(kyc: KYCRecord): Promise<void> {
     const customer = await this.customers.findById(kyc.customerId);
-    if (!customer || customer.customerType !== 'CORPORATE') return;
+    if (!customer) return;
+    if (entityRuleOf(customer)?.owners !== 'REQUIRED_OR_REASON') return;
     if (customer.noBeneficialOwnerReason?.trim()) return;
     const owners = await this.customers.findUbosByCustomerId(kyc.customerId);
     if (owners.length > 0) return;
@@ -634,13 +641,14 @@ export class KycService {
     const missing = missingFileFields(
       customer,
       await this.customers.findUbosByCustomerId(kyc.customerId),
+      await this.customers.paperKindsOf(customer),
     );
     if (missing.length === 0) return;
     throw new UnprocessableEntityException(
       refusal(
         'KYC_FILE_INCOMPLETE',
         `KYCRecord ${kyc.id}: the customer file is incomplete — missing ${missing.map((m) => m.field).join(', ')}.`,
-        { missing: encodeMissingFields(missing) },
+        { missing: encodeMissingFields(missing), kind: fileKindOf(customer) },
       ),
     );
   }
@@ -745,7 +753,7 @@ export class KycService {
     const lacks = new Map(
       files.map((c) => [
         c.id,
-        encodeMissingFields(missingFileFields(c, c.ubos)),
+        encodeMissingFields(missingFileFields(c, c.ubos, c.documents)),
       ]),
     );
     return {

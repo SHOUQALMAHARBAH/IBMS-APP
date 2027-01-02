@@ -994,13 +994,13 @@ export const ERRORS = {
       'هذه الدولة ليست في قائمة الدول. اختر الدولة من القائمة.',
     drLegalFormNotKnown: 'هذا الشكل القانوني ليس في القائمة. اختره من القائمة.',
     drCustomerRegistrationDateFuture:
-      'تاريخ تسجيل الشركة لا يكون في المستقبل. صحّح التاريخ.',
+      'تاريخ التسجيل لا يكون في المستقبل. صحّح التاريخ.',
     drCustomerPassportRecorded:
       'رقم الجواز هذا مسجَّل على عميل آخر: {name}. افتح ملفه بدل فتح ملف ثانٍ.',
     drUboPassportRecorded:
       'رقم الجواز هذا مسجَّل على مالك آخر في الشركة نفسها: {name}.',
     drCustomerRegNumberRecorded:
-      'رقم السجل التجاري هذا مسجَّل على شركة أخرى في مكتبك: {name}. افتح ملفها بدل فتح ملف ثانٍ.',
+      'رقم التسجيل هذا مسجَّل على عميل آخر في مكتبك: {name}. افتح ملفه بدل فتح ملف ثانٍ.',
     drCustomerIdentifierRecorded:
       'هذا الرقم أو التاريخ مسجَّل من قبل، ولا يُغيَّر من هنا. تُملأ هذه الخانة فقط حين تكون فارغة.',
     drCustomerFieldWrongKind:
@@ -2770,13 +2770,13 @@ export const ERRORS = {
     drLegalFormNotKnown:
       'That legal form is not in the list. Choose one from the list.',
     drCustomerRegistrationDateFuture:
-      "A company's registration date cannot be in the future. Correct the date.",
+      'The registration date cannot be in the future. Correct the date.',
     drCustomerPassportRecorded:
       'This passport number is already recorded on another customer: {name}. Open that file instead of creating a second one.',
     drUboPassportRecorded:
       'This passport number is already recorded on another owner of the same company: {name}.',
     drCustomerRegNumberRecorded:
-      'This commercial registration number is already recorded on another company in your office: {name}. Open that file instead of creating a second one.',
+      'This registration number is already recorded on another customer in your office: {name}. Open that file instead of creating a second one.',
     drCustomerIdentifierRecorded:
       'This number or date is already on record and is not changed here. This box can be filled only while it is empty.',
     drCustomerFieldWrongKind:

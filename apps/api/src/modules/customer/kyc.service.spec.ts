@@ -83,9 +83,11 @@ function makeDeps() {
 
   const findCustomerById = vi.fn();
   const findUbosByCustomerId = vi.fn().mockResolvedValue([]);
+  const paperKindsOf = vi.fn().mockResolvedValue([]);
   const customers = {
     findById: findCustomerById,
     findUbosByCustomerId,
+    paperKindsOf,
     findForCompleteness,
   } as unknown as CustomerRepository;
 

@@ -10,7 +10,11 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { CustomerType, DataClassification } from '@ibms/db';
+import {
+  CUSTOMER_ENTITY_KINDS,
+  CustomerType,
+  DataClassification,
+} from '@ibms/db';
 import { CUSTOMER_PAPER_KINDS } from '../customer-paper-kind';
 
 /**
@@ -80,6 +84,16 @@ class OnboardingDraftProfileDto {
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) taxRegistrationNumber?: string;
   @IsOptional() @IsString() @MaxLength(MAX_PROSE) registeredAddress?: string;
   @IsOptional() @IsString() @MaxLength(MAX_PROSE) natureOfBusiness?: string;
+  // Request 185 — which kind of entity, and what that kind is asked for.
+  @IsOptional() @IsIn(CUSTOMER_ENTITY_KINDS) entityKind?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_PROSE) foundingInstrument?: string;
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_PROSE)
+  registrationAuthority?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_PROSE) fundingSources?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_PROSE) authorizedSignatory?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_PROSE) entityDescription?: string;
   // Module 3 (owner decision 213/1). The senior management names are ONE typed box, a name a line.
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) passportNumber?: string;
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) placeOfBirth?: string;

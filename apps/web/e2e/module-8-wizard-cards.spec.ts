@@ -35,7 +35,10 @@ for (const width of [1440, 390]) {
     await openWizard(page);
     for (const [kind, name, hint] of [
       ['INDIVIDUAL', 'فرد', 'له رقم وطني'],
-      ['CORPORATE', 'شركة', 'لها رقم سجل'],
+      ['COMPANY', 'شركة', 'لها رقم سجل'],
+      ['GOVERNMENT', 'جهة حكومية', 'وزارة أو بلدية'],
+      ['NON_PROFIT', 'جهة غير ربحية', 'جمعية أو نقابة'],
+      ['OTHER', 'جهة أخرى', 'ليست فرداً ولا شركة'],
     ] as const) {
       const card = page.locator(`[data-kind-card="${kind}"]`);
       const title = card.locator('[data-kind-name]');

@@ -28,6 +28,7 @@ export const EXAMPLE_PREFIX = 'مثال:';
 export type ImportListName =
   | 'countries'
   | 'legalForms'
+  | 'entityKinds'
   | 'languages'
   | 'channels'
   | 'yesNo'
@@ -66,6 +67,8 @@ export interface ImportColumn {
   /** Shortest and longest value the column takes — the same limits the screens' own forms hold. */
   min?: number;
   max?: number;
+  /** Added after offices had filled the template: a file without the column is read as it was. */
+  addedLater?: boolean;
   /** What it is, for the instructions sheet. */
   help: string;
   example: string;
@@ -338,6 +341,17 @@ export const IMPORT_SHEETS: readonly ImportSheetDefinition[] = [
         max: 300,
         help: 'كما في السجل التجاري.',
         example: 'شركة النور للتجارة',
+      },
+      {
+        field: 'entityKind',
+        ar: 'نوع الجهة',
+        en: 'Kind of entity',
+        kind: 'list',
+        list: 'entityKinds',
+        need: 'NO',
+        addedLater: true,
+        help: 'إن تُركت فارغة سُجّلت شركة.',
+        example: '',
       },
       {
         field: 'registrationNumber',

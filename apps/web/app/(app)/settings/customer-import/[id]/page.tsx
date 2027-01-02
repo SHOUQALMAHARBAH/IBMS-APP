@@ -516,7 +516,11 @@ export default function CustomerImportReportPage() {
                       {row.missing.length > 0 ? (
                         <p style={importLineStyle}>
                           {t('m3ImpLacks', {
-                            fields: missingFieldsInWords(row.missing, t),
+                            fields: missingFieldsInWords(
+                              row.missing,
+                              t,
+                              row.missingKind ?? undefined,
+                            ),
                           })}
                         </p>
                       ) : null}

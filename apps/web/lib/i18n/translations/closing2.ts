@@ -78,6 +78,53 @@ export const CLOSING_2 = {
       'لا رسالة تنتظر جواباً عن هذا الطلب. حدّث الصفحة لترى أين وصل.',
     c2DrMailTooLarge:
       'ملف الطلب أكبر مما يحمله البريد. نزّل الحزمة وأرسلها بطريقة أخرى.',
+    c2KindGovernment: 'جهة حكومية',
+    c2KindNonProfit: 'جهة غير ربحية',
+    c2KindOther: 'جهة أخرى',
+    c2KindGovernmentHint:
+      'وزارة أو بلدية أو مؤسسة عامة. لا يُطلَب لها مالك ولا سجل تجاري.',
+    c2KindNonProfitHint:
+      'جمعية أو نقابة أو مؤسسة خيرية: من سجّلها ومن أسّسها ومن أين يأتي مالها.',
+    c2KindOtherHint:
+      'ليست فرداً ولا شركة ولا أياً مما سبق. تكتب ما هي وتُرفق ما يُثبتها.',
+    c2KindProfileOfBody: 'بيانات الجهة',
+    c2KindLabel: 'نوع الجهة',
+    c2KindChangeHint:
+      'عند الحفظ يُمحى من الملف ما لا يخصّ النوع الجديد. الأوراق تبقى.',
+    c2KindWhatIsIt: 'ما هي هذه الجهة',
+    c2KindWhatIsItHint:
+      'بكلمات تفهمها الشركة التي ستؤمّنها، مثل: صندوق تكافل لموظفي مصنع.',
+    c2KindRegistrationNumber: 'رقم التسجيل',
+    c2KindRegistrationDate: 'تاريخ التسجيل',
+    c2KindRegisteredBy: 'الجهة التي سجّلتها',
+    c2KindWork: 'عمل الجهة',
+    c2KindPurposes: 'غايات الجهة',
+    c2KindFounders: 'المؤسّسون أو أعضاء الهيئة الإدارية',
+    c2KindFunding: 'من أين يأتي مالها',
+    c2KindFoundingLaw: 'القانون أو القرار الذي أنشأ الجهة',
+    c2KindProof: 'الورقة التي تُثبت وجود الجهة',
+    c2KindFoundingHint: 'اسمه ورقمه وسنته.',
+    c2KindSignatory: 'المفوَّض بالتوقيع وصفته',
+    c2KindSignatoryHint: 'اسمه الكامل ثم وظيفته في الجهة.',
+    c2KindPaperLaw: 'صورة القانون أو القرار الذي أنشأ الجهة',
+    c2KindPaperCertificate: 'شهادة تسجيل الجهة',
+    c2KindPaperSignatory: 'كتاب تفويض بالتوقيع',
+    c2KindPaperProof: 'ورقة تُثبت وجود الجهة',
+    c2KindPapersNeeded:
+      'قبل اعتماد «اعرف عميلك» يُطلَب من هذا العميل: {الأوراق}. يمكنك رفعها الآن أو لاحقاً من ملفه.',
+    c2KindPapersIntroSuffix:
+      '، ارفع الورقة نفسها. تُحفَظ مشفّرة وتُفتَح من ملف العميل.',
+    c2KindPapersWhere:
+      'الورقة الناقصة تُرفع من تبويب المستندات في هذا الملف، ويُختار نوعها عند رفعها.',
+    c2KindOwnersMayBe:
+      'لا يُشترط مالك لهذا النوع من العملاء. إن كان لأحد سيطرة على الجهة فسجّله، وإلا فانتقل إلى الخطوة التالية.',
+    c2KindOwnersNotAsked: 'لا يُطلَب مالك لهذا النوع من العملاء.',
+    c2FieldEntityKind: 'نوع الجهة',
+    c2FieldPreviousKind: 'نوعها قبل التغيير',
+    c2DrGovernmentNoOwners:
+      'هذا العميل جهة حكومية، ولا يُسجَّل لها مالك مستفيد. إن كان النوع خطأ فصحّحه من «بيانات ملف العميل» أولاً.',
+    c2DrKindHasOwners:
+      'لا يصير هذا العميل جهة حكومية: سُجّل له مالك مستفيد هو {name}، والجهة الحكومية لا مالك لها. إن كان الملف فُتح خطأ فافتح للجهة ملفاً جديداً.',
   },
   EN: {
     c2ZipHeading: 'The password of the file',
@@ -154,5 +201,52 @@ export const CLOSING_2 = {
       'No message about this request is waiting for an answer. Refresh the page to see where it stands.',
     c2DrMailTooLarge:
       'The package is larger than e-mail can carry. Download it and send it another way.',
+    c2KindGovernment: 'Government body',
+    c2KindNonProfit: 'Non-profit',
+    c2KindOther: 'Other entity',
+    c2KindGovernmentHint:
+      'A ministry, a municipality or a public institution. No owner and no commercial registration is asked for.',
+    c2KindNonProfitHint:
+      'A society, a union or a charity: who registered it, who founded it and where its money comes from.',
+    c2KindOtherHint:
+      'Not a person, a company or any of the above. You write what it is and attach what proves it.',
+    c2KindProfileOfBody: 'Details of the entity',
+    c2KindLabel: 'Kind of entity',
+    c2KindChangeHint:
+      'On saving, what the new kind has no place for is removed from the file. The papers stay.',
+    c2KindWhatIsIt: 'What this entity is',
+    c2KindWhatIsItHint:
+      'In words the insurer will understand, such as: a mutual fund for the staff of a factory.',
+    c2KindRegistrationNumber: 'Registration number',
+    c2KindRegistrationDate: 'Registration date',
+    c2KindRegisteredBy: 'Who registered it',
+    c2KindWork: 'What the entity does',
+    c2KindPurposes: 'Purposes of the entity',
+    c2KindFounders: 'Founders or members of its board',
+    c2KindFunding: 'Where its money comes from',
+    c2KindFoundingLaw: 'The law or decision that created it',
+    c2KindProof: 'The paper that proves it exists',
+    c2KindFoundingHint: 'Its name, number and year.',
+    c2KindSignatory: 'Who signs for it, and in what capacity',
+    c2KindSignatoryHint: 'Full name, then the post held in the entity.',
+    c2KindPaperLaw: 'Copy of the law or decision that created it',
+    c2KindPaperCertificate: 'Registration certificate of the entity',
+    c2KindPaperSignatory: 'Letter authorising the signatory',
+    c2KindPaperProof: 'A paper that proves the entity exists',
+    c2KindPapersNeeded:
+      'Before KYC is approved this customer is asked for: {الأوراق}. Upload them now, or later from the file.',
+    c2KindPapersIntroSuffix:
+      "'s KYC file. Upload the paper itself. It is stored encrypted and opened from the customer's file.",
+    c2KindPapersWhere:
+      'A missing paper is uploaded from the documents tab of this file, and its kind is chosen there.',
+    c2KindOwnersMayBe:
+      'No owner is required for this kind of customer. If somebody controls the entity, record them; otherwise go on to the next step.',
+    c2KindOwnersNotAsked: 'No owner is asked for from this kind of customer.',
+    c2FieldEntityKind: 'Kind of entity',
+    c2FieldPreviousKind: 'Its kind before the change',
+    c2DrGovernmentNoOwners:
+      'This customer is a government body, which has no beneficial owner. If the kind is wrong, correct it first under the details of the customer file.',
+    c2DrKindHasOwners:
+      'This customer cannot become a government body: {name} is recorded as a beneficial owner, and a government body has none. If the file was opened by mistake, open a new one for the body.',
   },
 } as const;

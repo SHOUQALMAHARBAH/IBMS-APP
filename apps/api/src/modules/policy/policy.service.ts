@@ -12,7 +12,12 @@ import {
   combinedDutyActView,
   type CombinedDutyActView,
 } from '../../common/duty-segregation.view';
-import type { Customer, Policy, PolicyStatus } from '@ibms/db';
+import {
+  fileKindOf,
+  type Customer,
+  type Policy,
+  type PolicyStatus,
+} from '@ibms/db';
 import {
   PolicyRepository,
   type PolicyDocumentInput,
@@ -536,13 +541,14 @@ export class PolicyService {
     const missing = missingFileFields(
       customer,
       await this.customers.findUbosByCustomerId(customerId),
+      await this.customers.paperKindsOf(customer),
     );
     if (missing.length === 0) return;
     throw new UnprocessableEntityException(
       refusal(
         'POLICY_IMPORTED_FILE_INCOMPLETE',
         `Customer ${customerId} was imported and the file still lacks ${missing.map((m) => m.field).join(', ')}.`,
-        { missing: encodeMissingFields(missing) },
+        { missing: encodeMissingFields(missing), kind: fileKindOf(customer) },
       ),
     );
   }

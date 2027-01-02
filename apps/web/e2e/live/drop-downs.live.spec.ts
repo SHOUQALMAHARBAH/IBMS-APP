@@ -236,7 +236,7 @@ for (const size of [
           await drawn(page);
         }
         // A step is left once its boxes are filled, so the profile is filled to see the lists after it.
-        const card = page.locator('main [data-kind-card="CORPORATE"]');
+        const card = page.locator('main [data-kind-card="COMPANY"]');
         if (await card.isVisible()) {
           await card.click();
           await fillCompanyProfile(page);

@@ -17,7 +17,17 @@ import {
   type ValidatorConstraintInterface,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
-import { CustomerType, InteractionChannel, LanguagePreference } from '@ibms/db';
+import {
+  CustomerEntityKind,
+  CustomerType,
+  ENTITY_FIELDS,
+  ENTITY_KIND_RULES,
+  fileKindOf,
+  InteractionChannel,
+  kindHoldsField,
+  LanguagePreference,
+  type EntityField,
+} from '@ibms/db';
 import {
   emptyStringToUndefined,
   MONEY_STRING,
@@ -62,19 +72,14 @@ class CustomerTypeFieldCoherence implements ValidatorConstraintInterface {
         dto.givenName == null &&
         dto.fatherName == null &&
         dto.grandfatherName == null &&
-        dto.familyName == null
+        dto.familyName == null &&
+        entityFieldsFit(dto)
       );
     }
     if (dto.customerType === 'INDIVIDUAL') {
       return (
-        dto.registrationNumber == null &&
-        dto.registeredAddress == null &&
-        dto.natureOfBusiness == null &&
-        dto.legalFormCode == null &&
-        dto.capitalAmount == null &&
-        dto.registrationDate == null &&
-        dto.establishmentNationalNumber == null &&
-        dto.seniorManagementNames == null &&
+        dto.entityKind == null &&
+        ENTITY_FIELDS.every((field) => dto[field] == null) &&
         dto.legalName == null
       );
     }
@@ -84,9 +89,27 @@ class CustomerTypeFieldCoherence implements ValidatorConstraintInterface {
   defaultMessage(args: ValidationArguments): string {
     const dto = args.object as CreateCustomerDto;
     return dto.customerType === 'CORPORATE'
-      ? 'nationalId, passportNumber, dateOfBirth, placeOfBirth, currentAddress, permanentAddress, givenName, fatherName, grandfatherName and familyName are only accepted on the INDIVIDUAL customer form'
+      ? 'a field that this kind of entity has no place for, or one of nationalId, passportNumber, dateOfBirth, placeOfBirth, currentAddress, permanentAddress, givenName, fatherName, grandfatherName and familyName, which are only accepted on the INDIVIDUAL customer form'
       : 'registrationNumber, registeredAddress, natureOfBusiness, legalFormCode, capitalAmount, registrationDate, establishmentNationalNumber, seniorManagementNames and legalName are only accepted on the CORPORATE customer form (an INDIVIDUAL legalName is computed server-side from givenName/fatherName/grandfatherName/familyName)';
   }
+}
+
+/** Request 185 — a field the chosen kind has no place for is refused, never dropped in silence. */
+function entityFieldsFit(dto: CreateCustomerDto): boolean {
+  const kind = fileKindOf(dto);
+  return ENTITY_FIELDS.every(
+    (field) =>
+      dto[field] == null ||
+      (kind !== 'INDIVIDUAL' && kindHoldsField(kind, field)),
+  );
+}
+
+/** Whether this body's kind is not saved without the field (`ENTITY_KIND_RULES`). */
+function neededToSave(dto: CreateCustomerDto, field: EntityField): boolean {
+  const kind = fileKindOf(dto);
+  return (
+    kind !== 'INDIVIDUAL' && ENTITY_KIND_RULES[kind].toSave.includes(field)
+  );
 }
 
 /** Process 3-4 — "Create a Customer via two distinct forms (short
@@ -100,6 +123,11 @@ export class CreateCustomerDto {
   @IsIn(Object.values(CustomerType))
   @Validate(CustomerTypeFieldCoherence)
   customerType!: CustomerType;
+
+  /** Request 185 — which kind of entity; omitted, a company. */
+  @ValidateIf((o: CreateCustomerDto) => o.entityKind != null)
+  @IsIn(Object.values(CustomerEntityKind))
+  entityKind?: CustomerEntityKind;
 
   /** Corporate: registered legal name. Individual: NOT accepted here —
    * computed server-side from givenName/fatherName/grandfatherName/familyName
@@ -179,7 +207,11 @@ export class CreateCustomerDto {
   @IsNationality()
   nationality!: string;
 
-  @ValidateIf((o: CreateCustomerDto) => o.customerType === 'CORPORATE')
+  @ValidateIf(
+    (o: CreateCustomerDto) =>
+      neededToSave(o, 'registrationNumber') ||
+      o.registrationNumber !== undefined,
+  )
   @Transform(trimmedOrUndefined)
   @IsString()
   @Length(1, 100)
@@ -202,6 +234,40 @@ export class CreateCustomerDto {
   @IsString()
   @Length(1, 200)
   natureOfBusiness?: string;
+
+  /** What an entity that is none of the others is, in words: without it nobody knows who he is. */
+  @ValidateIf(
+    (o: CreateCustomerDto) =>
+      neededToSave(o, 'entityDescription') || o.entityDescription !== undefined,
+  )
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @Length(3, 500)
+  entityDescription?: string;
+
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @Length(3, 500)
+  foundingInstrument?: string;
+
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @Length(2, 500)
+  registrationAuthority?: string;
+
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @Length(3, 500)
+  fundingSources?: string;
+
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @IsString()
+  @Length(3, 500)
+  authorizedSignatory?: string;
 
   // ── MODULE 3, OWNER DECISION 213/1 ── none of these blocks a save; each is asked for before KYC
   // approval, and `customer-completeness.config.ts` is the one list that says so.

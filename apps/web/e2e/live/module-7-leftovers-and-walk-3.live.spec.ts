@@ -296,13 +296,13 @@ test.describe('live — module 7: left from module 4, walk 3, and decision 237',
     );
   });
 
-  test('walk 3-2 rows 3 · 4 · 5 · 6 — the wizard starts with two cards, stops at an empty step, and each sentence leaves with its box', async ({
+  test('walk 3-2 rows 3 · 4 · 5 · 6 — the wizard starts with a card per kind, stops at an empty step, and each sentence leaves with its box', async ({
     page,
   }) => {
     await signInLive(page, 'sales');
     await page.goto('/customers/new');
     await settleLive(page);
-    await expect(page.locator('[data-kind-card]')).toHaveCount(2);
+    await expect(page.locator('[data-kind-card]')).toHaveCount(5);
     await shoot(page, 'wizard-first-step');
     await page.locator('[data-kind-card="INDIVIDUAL"]').click();
     await page.getByTestId('wizard-next').click();

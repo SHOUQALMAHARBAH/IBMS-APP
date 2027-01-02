@@ -52,7 +52,11 @@ export interface KycRecord {
 // see KycRecordRepository.findMany's `include` (apps/api). Neither
 // legalName nor customerType is sensitive.
 export interface KycQueueRecord extends KycRecord {
-  customer: { legalName: string; customerType: "INDIVIDUAL" | "CORPORATE" };
+  customer: {
+    legalName: string;
+    customerType: "INDIVIDUAL" | "CORPORATE";
+    entityKind?: string | null;
+  };
   /** What the file lacks before it can be approved, as the refusal of an approval sends it. */
   missingFields?: string;
   /** Null for a file nobody rated yet, and for a reader who may not see it. */

@@ -38,8 +38,16 @@ import { useLanguage } from '../../../lib/i18n/language-context';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import type {
   CustomerStatus,
-  CustomerType,
 } from '../../../lib/customer/customer-api';
+import {
+  CUSTOMER_ENTITY_KINDS,
+  customerSegmentOf,
+  type CustomerSegment,
+} from '@ibms/db/customer-entity-kind';
+import {
+  CUSTOMER_SEGMENT_LABEL,
+  customerKindLabel,
+} from '../../../lib/customer/customer-kind';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { withWesternDigits } from '../../../components/ui/normalize-for-search';
 import { hasPermission } from '../../../lib/auth/permissions';
@@ -47,10 +55,17 @@ import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { canReachHref } from '../../../components/app/destinations';
 
-const TYPE_LABEL_KEY: Record<CustomerType, TranslationKey> = {
-  INDIVIDUAL: 'customerTypeIndividual',
-  CORPORATE: 'customerTypeCorporate',
-};
+/** «نوع العميل» as one list: a person, or which kind of entity. */
+const KIND_FILTERS: readonly {
+  value: CustomerSegment;
+  filter: Pick<ListCustomersFilter, 'customerType' | 'entityKind'>;
+}[] = [
+  { value: 'INDIVIDUAL', filter: { customerType: 'INDIVIDUAL' } },
+  ...CUSTOMER_ENTITY_KINDS.map((entityKind) => ({
+    value: customerSegmentOf({ customerType: 'CORPORATE', entityKind }),
+    filter: { customerType: 'CORPORATE', entityKind } as const,
+  })),
+];
 
 const STATUS_LABEL_KEY: Record<CustomerStatus, TranslationKey> = {
   PENDING_KYC: 'customerStatusPendingKyc',
@@ -62,7 +77,7 @@ const STATUS_LABEL_KEY: Record<CustomerStatus, TranslationKey> = {
 /** Owner decision 232 — the five filters added to the search and the responsible employee. */
 type ExtraFilters = Pick<
   ListCustomersFilter,
-  'customerType' | 'kycStatus' | 'incomplete' | 'nationality' | 'country'
+  'customerType' | 'entityKind' | 'kycStatus' | 'incomplete' | 'nationality' | 'country'
 >;
 const NO_EXTRA_FILTERS: ExtraFilters = {};
 
@@ -318,7 +333,7 @@ export default function CustomersPage() {
                         <Ltr>{String(customer.customerNumber)}</Ltr>
                       </span>
                     ),
-                    t(TYPE_LABEL_KEY[customer.customerType]),
+                    t(customerKindLabel(customer)),
                     t(STATUS_LABEL_KEY[customer.status]),
                     customer.isFileIncomplete === undefined ? (
                       '—'
@@ -415,21 +430,30 @@ export default function CustomersPage() {
                     <Select
                       {...fp}
                       data-testid="customers-filter-type"
-                      value={extra.customerType ?? ''}
+                      value={
+                        extra.customerType
+                          ? customerSegmentOf({
+                              customerType: extra.customerType,
+                              entityKind: extra.entityKind,
+                            })
+                          : ''
+                      }
                       onChange={(e) =>
                         filterBy({
-                          customerType: (e.target.value || undefined) as
-                            CustomerType | undefined,
+                          customerType: undefined,
+                          entityKind: undefined,
+                          ...KIND_FILTERS.find(
+                            (k) => k.value === e.target.value,
+                          )?.filter,
                         })
                       }
                     >
                       <option value="">{t('m3FilterAll')}</option>
-                      <option value="INDIVIDUAL">
-                        {t('customerTypeIndividual')}
-                      </option>
-                      <option value="CORPORATE">
-                        {t('customerTypeCorporate')}
-                      </option>
+                      {KIND_FILTERS.map(({ value }) => (
+                        <option key={value} value={value}>
+                          {t(CUSTOMER_SEGMENT_LABEL[value])}
+                        </option>
+                      ))}
                     </Select>
                   )}
                 </Field>

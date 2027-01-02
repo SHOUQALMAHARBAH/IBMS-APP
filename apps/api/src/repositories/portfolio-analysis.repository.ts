@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@ibms/db';
+import { customerSegmentOf, Prisma } from '@ibms/db';
 import {
   insuranceLineGroupName,
   insuranceLineNameAr,
@@ -176,7 +176,13 @@ export class PortfolioAnalysisRepository {
         where: { issuedPremium: { not: null } },
         select: {
           issuedPremium: true,
-          customer: { select: { customerType: true, ownerUserId: true } },
+          customer: {
+            select: {
+              customerType: true,
+              entityKind: true,
+              ownerUserId: true,
+            },
+          },
         },
         orderBy: [{ issuedPremium: 'desc' }, { id: 'asc' }],
         take: limit,
@@ -184,7 +190,7 @@ export class PortfolioAnalysisRepository {
       .then((rows) =>
         rows.map((r) => ({
           issuedPremium: r.issuedPremium!,
-          customerType: r.customer.customerType,
+          customerType: customerSegmentOf(r.customer),
           ownerUserId: r.customer.ownerUserId,
         })),
       );

@@ -1,17 +1,20 @@
+import { fileKindOf, kindHoldsField } from '@ibms/db';
 import type {
   ClaimStatus,
   ClaimCompanyDecisionKind,
   CommunicationDirection,
   ComplaintStatus,
   ConsentPurpose,
-  CustomerType,
+  CustomerEntityKindCode,
   DsrStatus,
   DsrType,
+  EntityField,
   InteractionChannel,
   LanguagePreference,
   MandateKind,
   PolicyStatus,
 } from '@ibms/db';
+import { customerKindWord } from '../../common/customer-kind-words';
 import type { PlainCell, PlainSheet } from '../../common/plain-workbook';
 import type {
   CustomerCopyData,
@@ -74,10 +77,6 @@ export const COPY_NOTES = [
   'لا تحتوي النسخة على بيانات أشخاص آخرين. الرسائل مذكورة بموضوعها ويومها، ومواعيد التواصل بيومها وطريقتها.',
 ] as const;
 
-const CUSTOMER_TYPE: Record<CustomerType, string> = {
-  INDIVIDUAL: 'فرد',
-  CORPORATE: 'شركة',
-};
 const LANGUAGE: Record<LanguagePreference, string> = {
   AR: 'العربية',
   EN: 'الإنجليزية',
@@ -314,26 +313,65 @@ function answersOf(
   });
 }
 
+/** What an entity's file holds, under the names its own kind gives them (request 185). */
+function entityRows(
+  c: CustomerCopyData['customer'],
+  kind: CustomerEntityKindCode,
+): PlainCell[][] {
+  const nonProfit = kind === 'NON_PROFIT';
+  const rows: [EntityField | null, string, PlainCell][] = [
+    ['entityDescription', 'ما هي هذه الجهة', c.entityDescription ?? ''],
+    [
+      'registrationNumber',
+      kind === 'COMPANY' ? 'رقم السجل' : 'رقم التسجيل',
+      c.registrationNumber ?? '',
+    ],
+    [
+      'registrationAuthority',
+      'الجهة التي سجّلتها',
+      c.registrationAuthority ?? '',
+    ],
+    [
+      'foundingInstrument',
+      kind === 'GOVERNMENT'
+        ? 'القانون أو القرار الذي أنشأها'
+        : 'الورقة التي تُثبتها',
+      c.foundingInstrument ?? '',
+    ],
+    [
+      'establishmentNationalNumber',
+      'الرقم الوطني للمنشأة',
+      c.establishmentNationalNumber ?? '',
+    ],
+    [null, 'الرقم الضريبي', c.taxRegistrationNumber ?? ''],
+    ['legalFormCode', 'الشكل القانوني', c.legalForm?.nameAr ?? ''],
+    ['registrationDate', 'تاريخ التسجيل', day(c.registrationDate)],
+    ['capitalAmount', 'رأس المال', money(c.capitalAmount)],
+    [
+      'natureOfBusiness',
+      nonProfit ? 'غاياتها' : 'طبيعة العمل',
+      c.natureOfBusiness ?? '',
+    ],
+    ['fundingSources', 'مصادر أموالها', c.fundingSources ?? ''],
+    ['authorizedSignatory', 'المفوَّض بالتوقيع', c.authorizedSignatory ?? ''],
+  ];
+  return rows
+    .filter(([field]) => field === null || kindHoldsField(kind, field))
+    .map(([, label, value]) => [label, value]);
+}
+
 function customerRows(
   data: CustomerCopyData,
   opened: OpenedForCopy,
 ): PlainCell[][] {
   const c = data.customer;
-  const company = c.customerType === 'CORPORATE';
+  const entity = fileKindOf(c);
   return [
     ['رقم العميل في المكتب', String(c.customerNumber)],
-    ['النوع', CUSTOMER_TYPE[c.customerType]],
+    ['النوع', customerKindWord(c)],
     ['الاسم', c.legalName],
-    ...(company
-      ? [
-          ['رقم السجل', c.registrationNumber ?? ''],
-          ['الرقم الوطني للمنشأة', c.establishmentNationalNumber ?? ''],
-          ['الرقم الضريبي', c.taxRegistrationNumber ?? ''],
-          ['الشكل القانوني', c.legalForm?.nameAr ?? ''],
-          ['تاريخ التسجيل', day(c.registrationDate)],
-          ['رأس المال', money(c.capitalAmount)],
-          ['طبيعة العمل', c.natureOfBusiness ?? ''],
-        ]
+    ...(entity !== 'INDIVIDUAL'
+      ? entityRows(c, entity)
       : [
           ['الرقم الوطني', opened.nationalNumber ?? ''],
           ['رقم جواز السفر', opened.passportNumber ?? ''],

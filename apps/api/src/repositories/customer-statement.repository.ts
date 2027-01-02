@@ -65,6 +65,7 @@ const OPEN_LINK_INCLUDE = {
           nationalIdEnc: true,
           passportNumberEnc: true,
           registrationNumber: true,
+          establishmentNationalNumber: true,
           blockedOn: true,
           identityErasedAt: true,
         },
@@ -252,6 +253,7 @@ export class CustomerStatementRepository {
         nationalIdEnc: true,
         passportNumberEnc: true,
         registrationNumber: true,
+        establishmentNationalNumber: true,
       },
     });
   }

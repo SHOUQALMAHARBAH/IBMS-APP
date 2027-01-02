@@ -550,7 +550,9 @@ describe('item 6-b — five filters, answered by the server and surviving paging
   });
 
   it('the list filter and the file agree about every customer in the office', async () => {
-    const rows = await prisma.customer.findMany({ include: { ubos: true } });
+    const rows = await prisma.customer.findMany({
+      include: { ubos: true, documents: true },
+    });
     const byDatabase = new Set(
       (
         await prisma.customer.findMany({
@@ -559,7 +561,9 @@ describe('item 6-b — five filters, answered by the server and surviving paging
         })
       ).map((c) => c.id),
     );
-    const byRule = rows.filter((c) => missingFileFields(c, c.ubos).length > 0);
+    const byRule = rows.filter(
+      (c) => missingFileFields(c, c.ubos, c.documents).length > 0,
+    );
     expect(byRule.length).toBeGreaterThan(0);
     expect(byRule.length).toBeLessThan(rows.length);
     expect(byRule.map((c) => c.id).sort()).toEqual([...byDatabase].sort());

@@ -1,4 +1,9 @@
-import type { ImportSheet } from '@ibms/db';
+import {
+  ENTITY_FIELDS,
+  fileKindOf,
+  kindHoldsField,
+  type ImportSheet,
+} from '@ibms/db';
 import { MONEY_STRING } from '../../../common/dto.util';
 import { composeFullName } from '../../../common/person-name.util';
 import { HOME_NATIONALITY } from '../customer-completeness.config';
@@ -82,6 +87,10 @@ export const IMPORT_REASON = {
   STILL_AN_EXAMPLE: {
     ar: `الصف ما زال يبدأ بكلمة «${EXAMPLE_PREFIX}». امسحها من أول خانة.`,
     en: `The row still begins with «${EXAMPLE_PREFIX}». Remove it from the first cell.`,
+  },
+  NOT_FOR_THIS_KIND: {
+    ar: '{field}: لا تُكتَب لهذا النوع من الجهات. افرغها أو غيّر النوع.',
+    en: '{field}: not written for this kind of entity. Empty it or change the kind.',
   },
   // ---- a duplicate ----
   NAME_ALREADY_RECORDED: {
@@ -340,6 +349,23 @@ export function checkRow(input: {
     !isJordanianNationalNumber(values.nationalId)
   ) {
     reasons.push({ code: 'BAD_NATIONAL_NUMBER', field: 'nationalId' });
+  }
+  // Request 185 — what the kind has no place for is refused, never dropped while the row lands.
+  const kind = fileKindOf({
+    customerType: 'CORPORATE',
+    entityKind: values.entityKind,
+  });
+  if (input.sheet === 'COMPANIES' && kind !== 'INDIVIDUAL') {
+    for (const [field, value] of Object.entries(values)) {
+      const column = field === 'legalForm' ? 'legalFormCode' : field;
+      if (
+        value !== '' &&
+        ENTITY_FIELDS.some((f) => f === column) &&
+        !kindHoldsField(kind, column)
+      ) {
+        reasons.push({ code: 'NOT_FOR_THIS_KIND', field });
+      }
+    }
   }
   if (
     input.sheet === 'POLICIES' &&

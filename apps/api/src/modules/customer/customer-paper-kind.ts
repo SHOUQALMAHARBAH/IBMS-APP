@@ -1,10 +1,15 @@
-import type { CustomerPaperKind, DocumentCategory } from '@ibms/db';
+import {
+  ENTITY_PAPERS,
+  type CustomerPaperKind,
+  type DocumentCategory,
+} from '@ibms/db';
 
 /** What a paper of the customer's file is, in the order the list offers them. */
 export const CUSTOMER_PAPER_KINDS = [
   'IDENTITY_CARD',
   'PASSPORT',
   'COMMERCIAL_REGISTER',
+  ...ENTITY_PAPERS,
   'OTHER',
 ] as const satisfies readonly CustomerPaperKind[];
 

@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ONBOARDING_CONSENT_PURPOSE } from '../modules/customer/onboarding-consent.config';
-import { Prisma } from '@ibms/db';
+import { entityRuleOf, Prisma } from '@ibms/db';
 import type {
   Customer,
+  CustomerEntityKind,
   CustomerPaperKind,
   CustomerSource,
   CustomerStatus,
@@ -22,6 +23,12 @@ import { filePaper } from '../modules/paper/file-paper';
 import { SERVED_BY_THEIR_OWN_ROUTES } from './document.repository';
 import { expandSearchTerms } from '../common/name-transliteration.config';
 
+/** The papers of a file by what they were said to be, and nothing else of them. */
+const PAPER_KINDS_ONLY = {
+  where: { customerPaperKind: { not: null } },
+  select: { customerPaperKind: true },
+} as const;
+
 export interface CreateCustomerInput {
   /** Part III §7 — omitted by the intake flow, where the column default
    * (PLATFORM) is already the truth. Set explicitly only by the legacy
@@ -35,6 +42,13 @@ export interface CreateCustomerInput {
   id: string;
   prospectId?: string;
   customerType: CustomerType;
+  /** Request 185 — omitted, the database writes COMPANY for an entity. */
+  entityKind?: CustomerEntityKind;
+  foundingInstrument?: string;
+  registrationAuthority?: string;
+  fundingSources?: string;
+  authorizedSignatory?: string;
+  entityDescription?: string;
   legalName: string;
   /** Individual only — Jordanian national-ID-convention name parts (Part F
    * item #4). Undefined for a CORPORATE customer. */
@@ -80,6 +94,7 @@ export interface CustomerFilter {
    * (searchIds()); undefined means no search filter is active. */
   id?: string[];
   customerType?: CustomerType;
+  entityKind?: CustomerEntityKind;
   nationality?: string;
   country?: string;
   /** The state of the customer's LATEST KYC file; `NONE` is a customer with no file at all. */
@@ -125,6 +140,14 @@ export interface CustomerFileDetails {
   registrationDate?: Date | null;
   establishmentNationalNumber?: string | null;
   seniorManagementNames?: string[];
+  entityKind?: CustomerEntityKind;
+  foundingInstrument?: string | null;
+  registrationAuthority?: string | null;
+  fundingSources?: string | null;
+  authorizedSignatory?: string | null;
+  entityDescription?: string | null;
+  /** Only to null, where the new kind has no such field. */
+  registrationNumber?: null;
   natureOfBusiness?: string | null;
   taxRegistrationNumber?: string | null;
 }
@@ -193,6 +216,7 @@ export class CustomerRepository {
     organizationId: string,
     legalName: string,
     rowHasNumber: boolean,
+    entityKind: CustomerEntityKind = 'COMPANY',
   ): Promise<{ id: string; legalName: string } | null> {
     const rows = await this.prisma.client.$queryRaw<
       { id: string; legalName: string }[]
@@ -200,6 +224,7 @@ export class CustomerRepository {
       SELECT id, "legalName" FROM "Customer"
       WHERE "organizationId" = ${organizationId}
         AND "customerType" = 'CORPORATE'
+        AND "entityKind"::text = ${entityKind}
         AND canonical_name_key("legalName") = canonical_name_key(${legalName})
         AND (${!rowHasNumber}::boolean OR coalesce(btrim("registrationNumber"), '') = '')
       LIMIT 1`;
@@ -210,7 +235,23 @@ export class CustomerRepository {
   findForCompleteness(ids: readonly string[]) {
     return this.prisma.client.customer.findMany({
       where: { id: { in: [...ids] } },
-      include: { ubos: { orderBy: { createdAt: 'asc' } } },
+      include: {
+        ubos: { orderBy: { createdAt: 'asc' } },
+        documents: PAPER_KINDS_ONLY,
+      },
+    });
+  }
+
+  /** What the papers of one file were said to be; read only for a kind that is asked for papers. */
+  async paperKindsOf(customer: {
+    id: string;
+    customerType: string;
+    entityKind: string | null;
+  }): Promise<{ customerPaperKind: CustomerPaperKind | null }[]> {
+    if ((entityRuleOf(customer)?.papers.length ?? 0) === 0) return [];
+    return this.prisma.client.document.findMany({
+      where: { customerId: customer.id, customerPaperKind: { not: null } },
+      select: { customerPaperKind: true },
     });
   }
 
@@ -597,6 +638,7 @@ export class CustomerRepository {
       status: filter.status,
       id: filter.id ? { in: filter.id } : undefined,
       customerType: filter.customerType,
+      entityKind: filter.entityKind,
       nationality: filter.nationality,
       country: filter.country,
       AND: and.length > 0 ? and : undefined,
@@ -636,11 +678,16 @@ export class CustomerRepository {
   async findMany(
     filter: CustomerFilter,
     window: { take: number; skip: number },
-  ): Promise<(Customer & { ubos: UltimateBeneficialOwner[] })[]> {
+  ): Promise<
+    (Customer & {
+      ubos: UltimateBeneficialOwner[];
+      documents: { customerPaperKind: CustomerPaperKind | null }[];
+    })[]
+  > {
     return this.prisma.client.customer.findMany({
       where: await this.listWhere(filter),
       // The owners say whether a company's file is complete.
-      include: { ubos: true },
+      include: { ubos: true, documents: PAPER_KINDS_ONLY },
       orderBy: { createdAt: 'desc' },
       take: window.take,
       skip: window.skip,
@@ -839,7 +886,12 @@ export class CustomerRepository {
     organizationId: string,
     row:
       | { customerType: 'INDIVIDUAL'; legalName: string }
-      | { customerType: 'CORPORATE'; registrationNumber: string | undefined },
+      | {
+          customerType: 'CORPORATE';
+          registrationNumber: string | undefined;
+          /** One number per kind: a society's and a company's may be the same digits. */
+          entityKind?: CustomerEntityKind | null;
+        },
   ): Promise<{ id: string; legalName: string } | null> {
     const rows =
       row.customerType === 'INDIVIDUAL'
@@ -863,6 +915,7 @@ export class CustomerRepository {
               SELECT id, "legalName" FROM "Customer"
               WHERE "organizationId" = ${organizationId}
                 AND "customerType" = 'CORPORATE'
+                AND "entityKind"::text = ${row.entityKind ?? 'COMPANY'}
                 AND "registrationNumber" IS NOT NULL
                 AND canonical_name_key("registrationNumber") = canonical_name_key(${row.registrationNumber})
               LIMIT 1`;
