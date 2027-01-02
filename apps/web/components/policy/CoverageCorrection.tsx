@@ -35,6 +35,7 @@ import {
   filedPapers,
   type DocumentRow,
 } from './DocumentRowsEditor';
+import { noteAboveControl } from '../ui/design-system.styles';
 
 /**
  * WHAT FOLLOWS A CHECK THAT FOUND A DIFFERENCE, AND WHO DOES IT. The check compares with the cover as it
@@ -56,9 +57,11 @@ export function CoverageCorrection({
 
   return (
     <div data-testid="coverage-correction">
-      <Note tone="warning">
-        {t(fromPortal ? 'c1FixWhoPortal' : 'c1FixWho')}
-      </Note>
+      <div style={noteAboveControl}>
+        <Note tone="warning">
+          {t(fromPortal ? 'c1FixWhoPortal' : 'c1FixWho')}
+        </Note>
+      </div>
       {canIssue && !fromPortal ? (
         <>
           <Button

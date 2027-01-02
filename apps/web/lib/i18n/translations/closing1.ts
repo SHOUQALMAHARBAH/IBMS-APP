@@ -387,6 +387,10 @@ export const CLOSING_1 = {
       'عندك ملف لم يكتمل لعميل آخر، وهو المعروض هنا. أكمله أو امسحه أولاً، ثم افتح الملف من العميل المرتقب من جديد.',
     c1ProspectNotRead:
       'تعذّر نقل بيانات العميل المرتقب. اكتبها هنا، أو ارجع إليه — حاول مرة أخرى.',
+    c1NewPermissions:
+      'صلاحيات جديدة لم يقرّر مكتبك بعد لمن يعطيها: {names}. افتح صلاحيات الدور الذي تريده، فتجدها في قسمها وعليها علامة «جديدة».',
+    c1MfaResetDone:
+      'أُزيل المُصادِق عن هذا الحساب وأُنهيت جلساته المفتوحة. يدخل صاحبه بكلمة سرّه ثم يقرن تطبيقاً جديداً من «الأمان».',
   },
   EN: {
     c1InvoiceUnnamed:
@@ -800,5 +804,9 @@ export const CLOSING_1 = {
       'You have an unfinished file for another customer, shown here. Complete it or clear it first, then open the file from the prospective customer again.',
     c1ProspectNotRead:
       'The prospective customer’s data could not be brought here. Type it here, or go back to it — try again.',
+    c1NewPermissions:
+      'New permissions your office has not yet decided whom to give: {names}. Open the permissions of the role you want; each is in its section, marked “New”.',
+    c1MfaResetDone:
+      'The authenticator was removed from this account and its open sessions were ended. Its owner signs in with the password and pairs a new app from “Security”.',
   },
 } as const;

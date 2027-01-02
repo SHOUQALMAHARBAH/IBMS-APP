@@ -314,6 +314,43 @@ async function openManagePanel(page: Page, email: string) {
   return panel;
 }
 
+/* The code is held by nobody until an office gives it, so the live stack can only prove that the block is absent. */
+test("clearing a lost authenticator asks why, and says what the account is now", async ({
+  page,
+}) => {
+  await mockAuth(page, ["OFFICE_ADMINISTRATOR"], "AR");
+  await page.route("**/auth/me", (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        ...ME_BASE,
+        languagePreference: "AR",
+        roles: ["OFFICE_ADMINISTRATOR"],
+        permissions: [
+          ...permissionsForRoles(["OFFICE_ADMINISTRATOR"]),
+          "user.mfa.reset",
+        ],
+      },
+    }),
+  );
+  await mockAdmin(page);
+  let body: unknown = null;
+  await page.route("**/admin/users/u-no-roles/mfa/reset", (route) => {
+    body = route.request().postDataJSON();
+    return route.fulfill({ status: 201, json: {} });
+  });
+  await page.goto("/settings/users");
+  const panel = await openManagePanel(page, "omar@ibms.test");
+  const block = panel.locator("[data-mfa-reset]");
+  await page.getByTestId("mfa-reset-u-no-roles").click();
+  await expect(block.locator('[aria-invalid="true"]')).toHaveCount(1);
+  expect(body).toBeNull();
+  await block.getByRole("textbox").fill("أضاع هاتفه وتحقّقنا منه");
+  await page.getByTestId("mfa-reset-u-no-roles").click();
+  await expect(page.getByText("أُزيل المُصادِق عن هذا الحساب")).toBeVisible();
+  expect(body).toEqual({ reason: "أضاع هاتفه وتحقّقنا منه" });
+});
+
 test("grants a role by ID, not by name", async ({ page }) => {
   // The defect this file exists for. `grantRole` posts the dropdown's value as
   // `roleId`, and the API validates it with `@IsUUID()` — so an option carrying

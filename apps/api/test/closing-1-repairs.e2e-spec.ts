@@ -5,6 +5,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { rawPrisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { uploadPaper } from './paper-fixture';
 import { createProviderUser } from './utils/provider-user';
 import {
   bearer,
@@ -54,6 +55,9 @@ const CODES = [
   'internal-controls.view',
   'role.read',
   'role.create',
+  'license.manage',
+  'license-renewal.declare',
+  'endorsement.create',
 ] as const;
 
 interface Cover {
@@ -535,5 +539,74 @@ describe('closing 1 — what the measuring found, repaired (e2e)', () => {
       'INSURANCE_COMPANY_CODE_CANNOT_BE_GRANTED',
     ]);
     await create('claim.read').expect(was201);
+  });
+
+  // ⚠️ The last one: it leaves the office past the end of its licence.
+  it('what is issued while the renewal is under study says so, and what was issued before it does not (ق128)', async () => {
+    // A request of its own: an opportunity has one policy.
+    const mine = await chainIn(OFFICE, manager.userId, `عميل الدراسة ${RUN}`);
+    const before = await policyIn({
+      customerId: mine.customerId,
+      opportunityId: mine.opportunityId,
+      status: 'ACTIVE',
+      schedules: {
+        create: {
+          organizationId: OFFICE,
+          limits: {},
+          sumsInsured: { BUILDING: '5000.000' },
+          effectiveFrom: new Date(day(-5)),
+        },
+      },
+    });
+    const three = [
+      insurerId,
+      await insurerIn(OFFICE, `ثانية ${RUN}`, null),
+      await insurerIn(OFFICE, `ثالثة ${RUN}`, null),
+    ];
+    await rawPrisma.slaPolicy.create({
+      data: {
+        organizationId: OFFICE,
+        policyCode: `c1r-quote-${RUN}`,
+        policyName: 'الرد على طلب السعر',
+        status: 'ACTIVE',
+        durationValue: 5,
+        sourceType: 'INTERNAL_POLICY',
+        createdByUserId: manager.userId,
+        processType: 'rfq_quote_response',
+        durationUnit: 'BUSINESS_DAYS',
+        calendarOwner: 'COUNTERPARTY',
+      },
+    });
+    const ask = () =>
+      post('/rfqs', {
+        opportunityId: mine.opportunityId,
+        insuranceLine: 'Motor Comprehensive',
+        insurerIds: three,
+      });
+    await rawPrisma.brokerLicense.updateMany({
+      where: { organizationId: OFFICE },
+      data: { issuedAt: new Date(day(-400)), expiresAt: new Date(day(-10)) },
+    });
+    // The date alone opens nothing: a paper that proves the filing, then a person who declares.
+    expect((await ask()).status).toBe(422);
+    await post('/broker-license/renewal-requested', {
+      requestedAt: day(-100),
+      proofPaperId: await uploadPaper(app, manager.accessToken),
+      referenceNumber: `CBJ-IN-${RUN}`,
+    }).expect(was201);
+    expect((await ask()).status).toBe(422);
+    await post('/broker-license/renewal-declaration', {}).expect(was201);
+
+    const asked = await ask().expect(was201);
+    expect(asked.body).toMatchObject({ issuedUnderRenewalStudy: true });
+    const change = await post(`/policies/${before.id}/endorsements`, {
+      type: 'POSITIVE',
+      changeType: 'sum_insured_increase',
+      premiumAmount: '10.000',
+      effectiveFrom: day(0),
+    }).expect(was201);
+    expect(change.body).toMatchObject({ issuedUnderRenewalStudy: true });
+    const old = await get(`/policies/${before.id}`).expect(200);
+    expect(old.body).toMatchObject({ issuedUnderRenewalStudy: false });
   });
 });

@@ -7,6 +7,7 @@ import {
   type InvitableOrganizationType,
 } from '../../lib/provider/administrator-invitation-api';
 import { Note } from '../ui/Panels';
+import { noteAboveControl } from '../ui/design-system.styles';
 
 /** Decision 168/3 — how many people and open requests a suspension touches, before it is done. */
 export function AffectedByStanding({
@@ -41,10 +42,12 @@ export function AffectedByStanding({
     return <Note tone="warning">{t('c1AffectedError')}</Note>;
   }
   return (
-    <Note tone="warning" data-testid="affected-by-standing">
-      {t('c1AffectedUsers', { count: String(counted.users) })}
-      <br />
-      {t('c1AffectedRequests', { count: String(counted.openPortalRequests) })}
-    </Note>
+    <div style={noteAboveControl}>
+      <Note tone="warning" data-testid="affected-by-standing">
+        {t('c1AffectedUsers', { count: String(counted.users) })}
+        <br />
+        {t('c1AffectedRequests', { count: String(counted.openPortalRequests) })}
+      </Note>
+    </div>
   );
 }

@@ -4,7 +4,12 @@ import {
   anchoredTextContents,
   anchoredTexts,
 } from '../support/anchored';
-import { day, dateBox } from '../support/claims-live';
+import {
+  aMotorPolicy,
+  dateBox,
+  day,
+  reportThroughTheScreen,
+} from '../support/claims-live';
 import {
   LIVE_ORG_SLUG_C,
   liveAccessToken,
@@ -188,7 +193,14 @@ test.describe('live — asked for long ago, proved now', () => {
     await panel.locator('[name="name"]').fill(`خادم ${word}`);
     for (const name of ['assetType', 'classification'])
       await panel.locator(`select[name="${name}"]`).selectOption({ index: 1 });
-    await panel.getByRole('button', { name: 'تسجيل الأصل' }).click();
+    const save = panel.getByRole('button', { name: 'تسجيل الأصل' });
+    // Without its owner it is refused under the box that lacks him.
+    await save.click();
+    await expect(panel.getByRole('alert')).toContainText('أدخل المالك');
+    const owner = panel.locator('[data-entity-search-term="user"]');
+    await owner.fill('سامي');
+    await panel.locator('[data-entity-search-option]').first().click();
+    await save.click();
     await expect(rowsOf(page).filter({ hasText: word })).toBeVisible();
   });
 
@@ -296,22 +308,23 @@ test.describe('live — asked for long ago, proved now', () => {
   }) => {
     const list = await read<{ items: { id: string; status: string }[] }>(
       'claims',
-      '/claims?page=1&pageSize=100',
+      '/claims',
     );
     await signInLive(page, 'claims');
     await open(page, `/claims/${list.items[0].id}`);
     await expect(page.locator('[data-claim-customer]')).not.toBeEmpty();
     await expect(page.locator('[data-claim-policy-number]')).not.toBeEmpty();
-    for (const row of list.items) {
-      await open(page, `/claims/${row.id}`);
-      const discard = page.getByTestId(`discard-open-${row.id}`);
-      await expect(page.getByTestId('claim-next-step')).toBeVisible();
-      if (await discard.isVisible()) {
-        await expect(discard).not.toHaveAttribute('data-variant', 'primary');
-        return;
-      }
-    }
-    throw new Error('no claim of the demo may be discarded');
+    // One reported by mistake a moment ago may be discarded, and that is not what its page offers first.
+    const id = await reportThroughTheScreen(
+      page,
+      await aMotorPolicy(),
+      9,
+      `بلاغ بالخطأ ${STAMP}`,
+    );
+    await open(page, `/claims/${id}`);
+    const discard = page.getByTestId(`discard-open-${id}`);
+    await expect(discard).toBeVisible();
+    await expect(discard).not.toHaveAttribute('data-variant', 'primary');
   });
 
   test('NEW-11r · NEW-11s — the receipt names the customer and the policy, and its sum has a comma and a currency', async ({
@@ -389,12 +402,15 @@ test.describe('live — asked for long ago, proved now', () => {
     const customers = JSON.parse(await get('/customers?pageSize=100')) as {
       total: number;
     };
-    const answered = JSON.parse(await get('/prospects?pageSize=100')) as
-      unknown[] | { items?: unknown[] };
-    const prospects = Array.isArray(answered)
-      ? answered
-      : (answered.items ?? []);
+    const leads = JSON.parse(await get('/leads?pageSize=100')) as {
+      total: number;
+    };
     expect(customers.total).toBeGreaterThanOrEqual(8);
-    expect(prospects.length).toBeGreaterThanOrEqual(4);
+    const asked = JSON.parse(await get('/prospects')) as
+      unknown[] | { items: unknown[] };
+    // Four people were asked for; one of them has gone on to be a prospect since.
+    expect(
+      leads.total + (Array.isArray(asked) ? asked : asked.items).length,
+    ).toBeGreaterThanOrEqual(4);
   });
 });

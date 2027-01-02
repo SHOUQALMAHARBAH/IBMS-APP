@@ -1373,3 +1373,8 @@ export const twoActsRowStyle: CSSProperties = {
   display: 'flex',
   gap: '0.5rem',
 };
+
+/** A notice standing above a box or a button keeps its distance from it. */
+export const noteAboveControl: CSSProperties = {
+  marginBlockEnd: 'var(--space-4)',
+};

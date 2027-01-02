@@ -71,3 +71,15 @@ export function insuranceLineNameAr(
   const ar = source?.nameAr?.trim();
   return ar ? ar : null;
 }
+
+/**
+ * The line a figure is GROUPED by: the catalogue's own name, and the stored text only where the
+ * row names no line. Two policies of one line may have been written under two texts («Motor Fleet»,
+ * «Motor Comprehensive»), and one line drawn twice under one Arabic name reads as a mistake.
+ */
+export function insuranceLineGroupName(
+  row: InsuranceLineNameSources & { insuranceLine: string },
+): string {
+  const source = row.officeInsuranceLine ?? row.insuranceLine_managed;
+  return source?.nameEn?.trim() || row.insuranceLine;
+}

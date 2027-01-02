@@ -19,11 +19,12 @@ import {
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
-import { SidePanel } from '../ui';
+import { Note, SidePanel } from '../ui';
+import { noteAboveControl } from '../ui/design-system.styles';
 import { hasPermission } from '../../lib/auth/permissions';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import { isPermissionRefused } from '../../lib/auth/api-client';
-import { PermissionMatrix } from '../admin/PermissionMatrix';
+import { MODULE_LABEL, PermissionMatrix } from '../admin/PermissionMatrix';
 import { ScreenGrants } from '../admin/ScreenGrants';
 import { RoleCreateForm } from './RoleCreateForm';
 import { permissionDisplayName } from '../../lib/admin/permission-names';
@@ -244,6 +245,19 @@ export function RoleAdminScreen({
     if (key) return t(key);
     return (isArabic ? role.nameAr : role.nameEn) || role.name;
   };
+
+  /* The home row «وزِّع الصلاحية» lands here, and the mark itself is two presses further in: the
+     screen names the codes and the section each one is in. Eight of them are enough to start with. */
+  const undecided = catalogue.filter((entry) => entry.isNew);
+  const undecidedNames =
+    undecided
+      .slice(0, 8)
+      .map(
+        (entry) =>
+          `${permissionDisplayName(entry.code, language)} (${t(MODULE_LABEL[entry.module] ?? 'roleModuleOther')})`,
+      )
+      .join(language === 'AR' ? '، ' : ', ') +
+    (undecided.length > 8 ? ' …' : '');
 
   const load = useCallback(async () => {
     try {
@@ -686,6 +700,14 @@ export function RoleAdminScreen({
 
           ⛔ Corrected rather than deleted, because the argument it records is why the form moved in
           the first place. */}
+
+      {undecided.length > 0 ? (
+        <div style={noteAboveControl}>
+          <Note tone="info" data-testid="undecided-permissions">
+            {t('c1NewPermissions', { names: undecidedNames })}
+          </Note>
+        </div>
+      ) : null}
 
       {canCreate && creating ? (
         <SidePanel

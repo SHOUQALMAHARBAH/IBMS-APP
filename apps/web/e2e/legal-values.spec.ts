@@ -509,6 +509,28 @@ test.describe("«أرقام يقرّرها مكتبك» — the office's screen 
     ).toBeVisible();
   });
 
+  test("and it reminds of the claims' stale limit until the office writes one (decision 229/10)", async ({
+    page,
+  }) => {
+    await mockAuth(page, { codes: [READ, DECLARE, "claim.read"] });
+    await mockLegalValues(page, { inForce: [] });
+    let days: number | null = null;
+    await page.route("**/claim-settings/stale-limit", (route) =>
+      route.fulfill({ status: 200, json: { days } }),
+    );
+    await page.goto("/office-legal-values");
+    const note = page.getByTestId("claim-stale-undecided");
+    await expect(note).toBeVisible();
+    await expect(note.getByRole("link")).toHaveAttribute(
+      "href",
+      "/settings/claims",
+    );
+    days = 20;
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(note).toHaveCount(0);
+  });
+
   test("🔴 a filled value leaves the reminder, and only the unfilled ones stay", async ({
     page,
   }) => {

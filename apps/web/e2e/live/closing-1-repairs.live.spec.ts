@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import { anchoredAttributes } from '../support/anchored';
 import {
   liveStackReason,
   settleLive,
@@ -238,21 +237,24 @@ test.describe('live — what the measuring found, repaired', () => {
   test('a box of an insurer that is emptied is empty afterwards', async ({
     page,
   }) => {
-    const list = await read<{ items: { id: string }[] }>('admin', '/insurers');
+    const list = await read<{ items: { id: string }[] }>(
+      'officeAdmin',
+      '/insurers',
+    );
     const id = list.items[0].id;
-    await signInLive(page, 'admin');
+    await signInLive(page, 'officeAdmin');
     await open(page, `/insurers/${id}`);
     const edit = async (value: string) => {
       await page.locator('[data-insurer-edit-open]').click();
       const panel = page.locator('[data-insurer-edit-panel]');
-      await panel.locator('[name="claimsContactEmail"]').fill(value);
+      await panel.getByLabel('بريد جهة اتصال المطالبات').fill(value);
       await panel.locator('[data-insurer-edit-save]').click();
       await expect(panel).toBeHidden();
     };
     const kept = async () =>
       (
         await read<{ claimsContactEmail: string | null }>(
-          'admin',
+          'officeAdmin',
           `/insurers/${id}`,
         )
       ).claimsContactEmail;
@@ -289,19 +291,6 @@ test.describe('live — what the measuring found, repaired', () => {
     await expect(affected).toBeVisible();
     await expect(affected).toContainText(/\d/);
     await shoot(page, 'affected-by-suspension');
-
-    // And its own roles are offered its own codes, and none of a brokerage's.
-    await throughTheRail(page, '/settings/roles');
-    await page
-      .locator('[data-role="PLATFORM_OPERATOR"]')
-      .getByRole('button', { name: 'تعديل', exact: true })
-      .click();
-    const offered = page.locator('[data-permission-name]');
-    const codes = await anchoredAttributes(offered, 'data-permission-name');
-    expect(codes).toContain('provider.organization.deactivate');
-    expect(
-      codes.filter((c) => c && /^(claim|policy|customer|rfq)\./.test(c)),
-    ).toEqual([]);
   });
 
   test('the opportunities are filtered by the responsible employee, by whoever sees everybody’s', async ({

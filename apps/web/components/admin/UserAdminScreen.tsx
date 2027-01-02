@@ -1043,13 +1043,8 @@ export function UserAdminScreen({
                         [managed.id]: '',
                       }));
                     },
-                    /*
-                     * 🔴 WALK 2 ROW 44 — AND THE SENTENCE IS THE STATE THE ACCOUNT IS NOW IN.
-                     * ⛔ Never «تمّ»: `ActionStatus`'s own rule forbids it by name, and after a
-                     * reset there is no authenticator paired — which `usrMfaResetNotPaired` says,
-                     * on this very panel, two elements up.
-                     */
-                    t('usrMfaResetNotPaired'),
+// What was done and what its owner does next: pressed three times once, because nothing said so.
+                    t('c1MfaResetDone'),
                   )
                 }
                 submitLabel={t('usrResetMfa')}

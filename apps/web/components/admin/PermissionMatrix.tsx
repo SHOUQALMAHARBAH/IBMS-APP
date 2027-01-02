@@ -504,7 +504,7 @@ export function PermissionMatrix({
 
 /** The 12 `Permission.module` values, named in both languages. Keyed by the stored value so a new
  *  module shows a generic heading rather than crashing. */
-const MODULE_LABEL: Record<
+export const MODULE_LABEL: Record<
   string,
   | 'roleModuleAdmin'
   | 'roleModuleClaims'

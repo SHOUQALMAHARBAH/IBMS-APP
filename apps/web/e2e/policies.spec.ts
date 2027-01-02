@@ -209,6 +209,27 @@ function paged<T>(items: T[]) {
   return { items, total: items.length, page: 0, pageSize: 50 };
 }
 
+test('a policy issued while the licence renewal was under study says so for good, and another does not (decision 128)', async ({
+  page,
+}) => {
+  await mockAuth(page, ['POLICY_CHECKER_REVIEWER']);
+  let stamped = true;
+  await page.route('http://localhost:4000/policies/pol-1', (route) =>
+    route.fulfill({
+      status: 200,
+      json: policy({ issuedUnderRenewalStudy: stamped }),
+    }),
+  );
+  await page.goto('/policies/pol-1');
+  const stamp = page.locator('[data-renewal-stamp]');
+  await expect(stamp).toHaveCount(1);
+  await expect(stamp).not.toBeEmpty();
+  stamped = false;
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(stamp).toHaveCount(0);
+});
+
 test('renders the populated list and opens a policy on click', async ({
   page,
 }) => {
