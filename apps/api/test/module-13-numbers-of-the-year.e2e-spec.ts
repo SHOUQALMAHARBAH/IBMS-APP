@@ -44,6 +44,8 @@ interface Numbered {
   year: string;
   /** Column by column, as SQL. `at` is the moment the record is written. */
   values: (at: string) => Record<string, string>;
+  /** Its rule reads the clock and no column of the row: the same rule is run with `at` in the clock's place. */
+  byTheClock?: boolean;
 }
 const quoted = (v: string) => `'${v}'`;
 
@@ -89,6 +91,15 @@ const NUMBERS: readonly Numbered[] = [
       series: quoted('GENERAL'),
     }),
   },
+  // Closing stage 1: one rule gives the number of an application, a data subject's request and an incident.
+  ...['FilledForm', 'DataSubjectRequest', 'IncidentReport'].map((table) => ({
+    name: `a record of ${table}`,
+    table,
+    trigger: 'takes_the_next_serial_of_its_year',
+    year: '"serialYear"',
+    values: () => ({}),
+    byTheClock: true,
+  })),
 ];
 
 /** The function of a trigger, run on a copy of its table that has no other rule. */
@@ -114,8 +125,19 @@ async function yearOf(n: Numbered, at: string): Promise<number> {
           `ALTER TABLE pg_temp."${n.table}" ALTER COLUMN "${attname}" DROP NOT NULL`,
         );
       }
+      let rule = `public."${n.trigger}"`;
+      if (n.byTheClock) {
+        const [{ body }] = await tx.$queryRaw<{ body: string }[]>`
+          SELECT prosrc AS body FROM pg_proc WHERE proname = ${n.trigger}`;
+        expect(body.split('now()')).toHaveLength(2);
+        const moved = body.replace('now()', `'${at}+00'::timestamptz`);
+        rule = 'pg_temp."with_the_clock_moved"';
+        await tx.$executeRawUnsafe(
+          `CREATE FUNCTION ${rule}() RETURNS trigger LANGUAGE plpgsql AS $rule$${moved}$rule$`,
+        );
+      }
       await tx.$executeRawUnsafe(
-        `CREATE TRIGGER t BEFORE INSERT ON pg_temp."${n.table}" FOR EACH ROW EXECUTE FUNCTION public."${n.trigger}"()`,
+        `CREATE TRIGGER t BEFORE INSERT ON pg_temp."${n.table}" FOR EACH ROW EXECUTE FUNCTION ${rule}()`,
       );
       const rows = await tx.$queryRawUnsafe<{ year: number }[]>(
         `INSERT INTO pg_temp."${n.table}" (${columns.map((c) => `"${c}"`).join(', ')})
@@ -167,6 +189,7 @@ describe('the year of a number is the year of the office’s own day', () => {
       'commission_takes_its_number',
       'invoice_takes_its_number',
       'journal_entry_is_sound',
+      'takes_the_next_serial_of_its_year',
       'voucher_takes_its_number',
     ]);
     const universal = await rawPrisma.$queryRaw<{ name: string }[]>`

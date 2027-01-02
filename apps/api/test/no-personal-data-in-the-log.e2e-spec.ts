@@ -185,9 +185,12 @@ describe('nothing about a customer reaches the api’s log', () => {
       routes.flatMap((r) => [...r.path.matchAll(/:(\w+)/g)].map((m) => m[1])),
     );
     expect(
-      [...parts].filter((p) => !/^(id|\w+Id|year|code|kind|provider)$/.test(p)),
-      // `directoryKey` names an insurance company, not a customer; the other two are a rule of the ledger.
-    ).toEqual(['directoryKey', 'eventKind', 'part']);
+      [...parts]
+        .filter((p) => !/^(id|\w+Id|year|code|kind|provider)$/.test(p))
+        .sort(),
+      // `directoryKey` names an insurance company, not a customer; `eventKind` and `part` are a rule of the
+      // ledger; `key` is one of the office's fourteen papers and `operation` one of the ten privacy forms.
+    ).toEqual(['directoryKey', 'eventKind', 'key', 'operation', 'part']);
   });
 
   it('an error does not either, whoever writes it', async () => {

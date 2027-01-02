@@ -5,6 +5,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { rawPrisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
+import { jordanDay } from './utils/transfer';
 import {
   type Actor,
   bearer,
@@ -27,7 +28,6 @@ const RUN = runTag();
 const FIXTURE = `ZZ-M15P-${RUN}`;
 const OFFICE_A = `zz-m15p-a-${RUN}`;
 const OFFICE_B = `zz-m15p-b-${RUN}`;
-const DAY_MS = 86_400_000;
 const TWO_MIB = 2 * 1024 * 1024;
 
 const ALL_CODES = [
@@ -46,9 +46,8 @@ let aReader: Actor; // office A — `aml.program.read` only
 let aNobody: Actor; // office A — none of this part's codes
 let b: Actor; // office B — every code of this part
 
-function iso(daysFromNow: number): string {
-  return new Date(Date.now() + daysFromNow * DAY_MS).toISOString().slice(0, 10);
-}
+/** The office's own day: from midnight to three in Jordan the universal one is still yesterday. */
+const iso = (daysFromNow: number): string => jordanDay(daysFromNow);
 function codeOf(res: { body: unknown }): string | undefined {
   return (res.body as { code?: string }).code;
 }
