@@ -160,11 +160,12 @@ describe('buildQuotationComparisonHtml', () => {
     expect(html).toContain('superseded');
   });
 
-  it('renders an em dash for every null field on a row, never "null" or "undefined"', () => {
+  it('says in words that a field is not recorded, never "null" or "undefined"', () => {
     const html = buildQuotationComparisonHtml(BASE_DATA, 'EN', PRINTS);
     expect(html).not.toContain('null');
     expect(html).not.toContain('undefined');
-    expect(html).toContain('—');
+    expect(html).toContain('Not recorded');
+    expect(html).not.toContain('>—<');
   });
 
   it('lists missing insurers with their status, and declined insurers separately', () => {

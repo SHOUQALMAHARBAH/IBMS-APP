@@ -547,7 +547,8 @@ export function RoleAdminScreen({
       await updateRole(editing.id, {
         nameEn,
         nameAr,
-        description: description || undefined,
+        // Emptied means none (decision 144).
+        description,
       });
       await load();
     } catch (err) {

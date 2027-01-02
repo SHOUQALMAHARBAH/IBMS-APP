@@ -781,6 +781,8 @@ export default function CustomerProfilePage() {
                        */
                       quotations: `/opportunities?customerId=${customer.id}`,
                       comparison: `/opportunities?customerId=${customer.id}`,
+                      recommendation: `/opportunities?customerId=${customer.id}`,
+                      decision: `/opportunities?customerId=${customer.id}`,
                       /*
                        * 🔴 WALK FINDING M19's THREE — the chain's new tail.
                        *

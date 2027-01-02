@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import Link from 'next/link';
 import { forgotPassword } from '../../../lib/auth/auth-api';
-import { ApiError } from '../../../lib/auth/api-client';
+import { actionErrorText } from '../../../lib/i18n/action-error';
 import {
   buttonStyle,
   errorStyle,
@@ -32,10 +32,10 @@ export default function ForgotPasswordPage() {
     setIsSubmitting(true);
     try {
       const res = await forgotPassword(email);
-      setMessage(res.message);
+      setMessage(t('c1ForgotSent'));
       setDevResetLink(res.devResetToken ? `/reset-password?token=${encodeURIComponent(res.devResetToken)}` : null);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('authGenericError'));
+      setError(actionErrorText(err, t, 'authGenericError'));
     } finally {
       setIsSubmitting(false);
     }

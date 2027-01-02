@@ -15,7 +15,6 @@ import {
   SkeletonList,
   Table,
   Td,
-  TextInput,
   Th,
   Tile,
   Tiles,
@@ -43,6 +42,7 @@ import {
   formatNumber,
 } from '../../../../lib/i18n/format';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
+import { LineFilter } from '../../../../components/management-reporting/LineFilter';
 import { EntitySearch } from '../../../../components/ui/EntitySearch';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { ageingFromWhenStyle } from '../../../../components/compliance/consent.styles';
@@ -190,16 +190,11 @@ export default function ClaimsDashboardPage() {
               onChange={setBranchId}
               label={t('dashBranchPlacingOfficerLabel')}
             />
-            <Field label={t('dashInsuranceLineLabel')}>
-              {(props) => (
-                <TextInput
-                  {...props}
-                  dir="auto"
-                  value={insuranceLine}
-                  onChange={(e) => setInsuranceLine(e.target.value)}
-                />
-              )}
-            </Field>
+            <LineFilter
+              label={t('dashInsuranceLineLabel')}
+              value={insuranceLine}
+              onChange={setInsuranceLine}
+            />
             <EntitySearch
               kind="insurer"
               value={insurerId}

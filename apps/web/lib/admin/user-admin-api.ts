@@ -90,8 +90,8 @@ export interface ProvisionUserInput {
   /** Part II §4.2.2 — REQUIRED, and three separate axes: Department is what
    * the person does, Branch is where they sit, Role is what the system lets
    * them do. The form must not present any two of them as one field. */
-  departmentId: string;
-  branchId: string;
+  departmentId?: string;
+  branchId?: string;
   /** The HR record this account belongs to, when one exists. Link-only — an
    *  Employee is never created here, because it needs a national ID. Once
    *  linked, that record's four-part official name becomes the display name

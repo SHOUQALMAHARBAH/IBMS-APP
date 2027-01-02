@@ -119,6 +119,8 @@ export type DetailPart =
   | string
   | { key: TranslationKey; params?: Record<string, string> }
   | { date: string }
+  /** A name the record carries in two scripts, chosen by the reader's language. */
+  | { en: string; ar: string | null }
   /** A registration number, a reference: literal text that reads LEFT TO RIGHT (decision 233/3). */
   | { ltr: string };
 
@@ -452,7 +454,7 @@ export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
             ? []
             : [{ key: 'entitySearchPolicyUnnumbered' as const }]),
           r.customerLegalName,
-          r.insuranceLine,
+          { en: r.insuranceLine, ar: r.insuranceLineAr },
           /* ⚠️ GUARDED, not cast: `status` is a bare `string` on the wire, and an unmapped
              value would render NOTHING through `translate()` — the silent blank this
              repository already paid for on `/vendors`. An unknown status shows as itself. */
@@ -549,7 +551,7 @@ export const ENTITY_SOURCES: Record<EntityKind, EntitySource> = {
         name: r.fileName,
         detail: [
           { key: ENUM_LABEL.DocumentCategory[r.category] },
-          `v${r.versionNumber}`,
+          { key: 'c1VersionN', params: { n: String(r.versionNumber) } },
         ],
       }));
     },
@@ -865,11 +867,19 @@ function renderDetailPart(
   if (typeof part === 'string') return part;
   if ('ltr' in part) return part.ltr;
   if ('date' in part) return formatDate(part.date, language);
+  if ('en' in part) return language === 'AR' ? (part.ar ?? part.en) : part.en;
   return t(part.key, part.params);
 }
 
 /** How long after the last keystroke the search runs. */
 const DEBOUNCE_MS = 250;
+
+/**
+ * Who was chosen here, by id, for as long as this page is open. A list that gives its filters back on
+ * return (`useKeptOnReturn`) gives back an ID; without the name beside it the box would stand empty over
+ * a list that is filtered.
+ */
+const chosenBefore = new Map<string, EntityOption>();
 
 export function EntitySearch({
   kind,
@@ -904,7 +914,9 @@ export function EntitySearch({
 
   const [term, setTerm] = useState('');
   const [results, setResults] = useState<EntityOption[] | null>(null);
-  const [chosen, setChosen] = useState<EntityOption | null>(null);
+  const [chosen, setChosen] = useState<EntityOption | null>(
+    () => (value ? chosenBefore.get(`${kind}|${value}`) : undefined) ?? null,
+  );
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [busy, setBusy] = useState(false);
@@ -1031,6 +1043,7 @@ export function EntitySearch({
 
   const choose = useCallback(
     (option: EntityOption) => {
+      chosenBefore.set(`${kind}|${option.id}`, option);
       setChosen(option);
       setResults(null);
       setOpen(false);

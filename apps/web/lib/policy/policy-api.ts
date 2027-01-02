@@ -189,6 +189,8 @@ export interface Policy {
    * row lets a reader conclude the branch was never asked for.
    */
   issuedFromBranch: { name: string; nameAr: string | null } | null;
+  /** Decision 128 — issued while the licence renewal was under study. Optional: an older fixture has none. */
+  issuedUnderRenewalStudy?: boolean;
   /** Set when the company issued it through the portal (module 19 part 2). */
   gatePolicyId?: string | null;
   status: PolicyStatus;
@@ -463,6 +465,17 @@ export function recordPolicyIssuance(
   input: RecordPolicyIssuanceInput,
 ): Promise<Policy> {
   return apiPost(`/policies/${encodeURIComponent(id)}/issuance`, input);
+}
+
+/** The cover as the company corrected it, after the check found a difference. */
+export function correctIssuedCover(
+  id: string,
+  input: Pick<RecordPolicyIssuanceInput, 'schedule' | 'documents'>,
+): Promise<Policy> {
+  return apiPost(
+    `/policies/${encodeURIComponent(id)}/issuance/correction`,
+    input,
+  );
 }
 
 /** Module 7 — what the policy lacks and which others it resembles. Writes nothing. */

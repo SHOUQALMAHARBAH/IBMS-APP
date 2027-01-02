@@ -1,5 +1,10 @@
 'use client';
 
+import { useKeptOnReturn } from '../../../lib/navigation/kept-on-return';
+import {
+  useNewestAnswer,
+  useSearchAsTyped,
+} from '../../../lib/navigation/search-as-typed';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -53,9 +58,8 @@ import { actionErrorText } from '../../../lib/i18n/action-error';
  * QC, but every route to a policy went through a customer or an opportunity,
  * so it could only reach a policy whose id someone had already given it.
  *
- * Deliberately the same shape as `customers/page.tsx` — submit-triggered
- * search (this app has no debounce utility), the same four states in the same
- * order, the same card grid. A user who has learned one list screen here has
+ * Deliberately the same shape as `customers/page.tsx` — a search that follows
+ * the typing, the same four states in the same order. A user who has learned one list screen here has
  * learned this one.
  */
 
@@ -71,12 +75,14 @@ export default function PoliciesPage() {
 
   const [policies, setPolicies] = useState<Policy[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [status, setStatus] = useState<PolicyStatus | ''>('');
+  const [search, setSearch] = useKeptOnReturn('/policies', 'search', '');
+  const [searchTerm, setSearchTerm] = useKeptOnReturn('/policies', 'searchTerm', '');
+  useSearchAsTyped(search, searchTerm, setSearchTerm);
+  const ask = useNewestAnswer();
+  const [status, setStatus] = useKeptOnReturn<PolicyStatus | ''>('/policies', 'status', '');
   /* Module 7 item 15 — the old rows, by what they lack. In the address, so a link can ask for them. */
   const params = useSearchParams();
-  const [gap, setGap] = useState<PolicyGap | ''>(() => {
+  const [gap, setGap] = useKeptOnReturn<PolicyGap | ''>('/policies', 'gap', () => {
     const asked = params.get('gap');
     return asked === 'NO_EXPIRY' || asked === 'NO_PLACER' ? asked : '';
   });
@@ -98,6 +104,7 @@ export default function PoliciesPage() {
 
   const loadPolicies = useCallback(
     async (term: string, statusFilter: PolicyStatus | '', nextPage = 0) => {
+      const mine = ask();
       try {
         const result = await listPolicies({
           ...(customerId ? { customerId } : {}),
@@ -106,6 +113,7 @@ export default function PoliciesPage() {
           ...(gap ? { gap } : {}),
           ...(nextPage ? { page: nextPage } : {}),
         });
+        if (!mine()) return;
         setPolicies(result.items);
         setTotal(result.total);
         // The server's size, not a constant repeated here: it clamps what was
@@ -114,6 +122,7 @@ export default function PoliciesPage() {
         setPage(result.page);
         setLoadError(null);
       } catch (err) {
+        if (!mine()) return;
         setPolicies(null);
         setLoadError(
           isPermissionRefused(err)
@@ -123,7 +132,7 @@ export default function PoliciesPage() {
       }
     },
     /* `customerId` and `gap` are in the deps because the list they ask for changes with them. */
-    [t, customerId, gap],
+    [t, ask, customerId, gap],
   );
 
   function onSearchSubmit(e: FormEvent) {

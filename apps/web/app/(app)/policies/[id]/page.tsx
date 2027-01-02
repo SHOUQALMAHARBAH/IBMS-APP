@@ -5,6 +5,7 @@ import {
   Button,
   ErrorState,
   Ltr,
+  Note,
 } from '../../../../components/ui';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -15,6 +16,7 @@ import { OfficeStatedTab } from '../../../../components/gate/OfficeStatedTab';
 import { IssuanceForm } from '../../../../components/policy/IssuanceForm';
 import { OpenForUnsavedPaper } from '../../../../components/paper/OfferedPapers';
 import { PolicyCheckingBlock } from '../../../../components/policy/PolicyCheckingBlock';
+import { CoverageCorrection } from '../../../../components/policy/CoverageCorrection';
 import { PolicyCheckResult } from '../../../../components/policy/PolicyCheckResult';
 import { NotifyClaimForm } from '../../../../components/claim/NotifyClaimForm';
 import { hasAnyPermission, hasPermission } from '../../../../lib/auth/permissions';
@@ -47,6 +49,7 @@ import { RecordPage } from '../../../../components/templates';
 import { usePublishRecordTrail } from '../../../../components/app/record-trail';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 import { IssuedFromBranch } from '../../../../components/compliance/IssuedFromBranch';
+import { RenewalStudyStamp } from '../../../../components/compliance/RenewalStudyStamp';
 import { PolicyEndNotices } from '../../../../components/renewal/PolicyEndNotices';
 
 /**
@@ -366,6 +369,7 @@ export default function PolicyDetailPage() {
           does not move a policy that is finished.
         */}
         <IssuedFromBranch branch={policy.issuedFromBranch} />
+        <RenewalStudyStamp stamped={policy.issuedUnderRenewalStudy} />
         <div style={profileGridStyle}>
           {/*
             🔴 CLOSURE B ITEM 40 (decision 191) — «صفحة الوثيقة بلا شركة التأمين وفرعها».
@@ -534,6 +538,19 @@ export default function PolicyDetailPage() {
                 discrepancyFound={policy.checking.discrepancyFound}
                 testId="policy-check-result"
               />
+            ) : null}
+
+            {policy.status === 'DISCREPANCY' ? (
+              <CoverageCorrection
+                policy={policy}
+                canIssue={
+                  policy.discard === null && hasPermission(user, 'policy.issue')
+                }
+                onCorrected={load}
+              />
+            ) : policy.status === 'CHECKING_IN_PROGRESS' &&
+              policy.checking?.discrepancyFound ? (
+              <Note data-testid="corrected-waits">{t('c1FixSaved')}</Note>
             ) : null}
 
             <PolicyCheckingBlock

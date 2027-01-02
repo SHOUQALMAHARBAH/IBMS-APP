@@ -30,6 +30,7 @@ import {
   TextArea,
   TextInput,
   Form,
+  useToast,
 } from '../../../components/ui';
 import { CentralBankContactCard } from '../../../components/customer-service/CentralBankContactCard';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
@@ -151,6 +152,7 @@ export default function ProviderLegalValuesPage() {
     note: t('legalValuesNote'),
   });
 
+  const saved = useToast('legal-value-saved');
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [kind, setKind] = useState<LegalValueKind>('MONEY_JOD');
@@ -334,6 +336,7 @@ export default function ProviderLegalValuesPage() {
         });
       }
       close();
+      saved.say(t('c1LegalSaved'));
       await load();
     } catch (err) {
       errors.capture(err, 'legalValuesLoadError');
@@ -807,6 +810,7 @@ export default function ProviderLegalValuesPage() {
           </FormGrid>
         </Form>
       </SidePanel>
+      {saved.node}
     </main>
   );
 }

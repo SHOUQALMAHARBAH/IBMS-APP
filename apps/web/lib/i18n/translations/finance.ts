@@ -235,7 +235,6 @@ export const FINANCE = {
     brColAction: 'الإجراء',
     brInvestigateButton: 'بدء التحقّق',
     brResolveButton: 'إغلاق الحالة',
-    brResolutionNoteAria: 'ملاحظة الإغلاق (10 أحرف على الأقل)',
     brRunButton: 'تشغيل التسوية',
     brRunningButton: 'جارٍ التشغيل…',
     brNone: 'لا توجد حالات عدم تطابق مفتوحة.',
@@ -252,9 +251,6 @@ export const FINANCE = {
      * finish the sentence from the control beside it. ⛔ Her replacement names the FIELD:
      * «الحالة التي تعود إليها الفاتورة», which is what the picker is choosing.
      */
-    brResumeInvoiceAs: 'الحالة التي تعود إليها الفاتورة',
-    brResolutionNoteRowAria: 'ملاحظة المعالجة',
-    brResumeInvoiceRowAria: 'رقم الفاتورة لإعادة الربط',
     brDetectReconciled: '{count} مُسوّاة',
 
     // ---- Financial report (#40) ------------------------------------------
@@ -429,7 +425,6 @@ export const FINANCE = {
     brColAction: 'Action',
     brInvestigateButton: 'Investigate',
     brResolveButton: 'Resolve',
-    brResolutionNoteAria: 'Resolution note (min 10 chars)',
     brRunButton: 'Run reconciliation',
     brRunningButton: 'Running…',
     brNone: 'No open reconciliation exceptions.',
@@ -439,9 +434,6 @@ export const FINANCE = {
     brActionError: 'That action failed — try again.',
     brRefusalAct: 'investigate bank-reconciliation exceptions',
     brStatusReconciled: 'Reconciled',
-    brResumeInvoiceAs: 'Resume invoice as…',
-    brResolutionNoteRowAria: 'Resolution note',
-    brResumeInvoiceRowAria: 'Invoice to resume as',
     brDetectReconciled: '{count} reconciled',
 
     frHeading: 'Financial report',

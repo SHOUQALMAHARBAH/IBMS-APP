@@ -384,7 +384,7 @@ export default function EmployeesPage() {
         */}
       <ListPage
         title={t('empHeading')}
-        description={t('empIntro')}
+        description={`${t('empIntro')} ${t('c1EmployeeVersusUser')}`}
         createAction={
           <Button
             onClick={() => {

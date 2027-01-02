@@ -1,5 +1,10 @@
 'use client';
 
+import { useKeptOnReturn } from '../../../lib/navigation/kept-on-return';
+import {
+  useNewestAnswer,
+  useSearchAsTyped,
+} from '../../../lib/navigation/search-as-typed';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -88,22 +93,27 @@ export default function InsurersPage() {
 
   const [insurers, setInsurers] = useState<Insurer[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [search, setSearch] = useKeptOnReturn('/insurers', 'search', '');
+  const [searchTerm, setSearchTerm] = useKeptOnReturn('/insurers', 'searchTerm', '');
+  useSearchAsTyped(search, searchTerm, setSearchTerm);
+  const ask = useNewestAnswer();
   // `undefined` is "both", which is why this is not a boolean: `false` means "inactive only" and
   // the API distinguishes the two. A three-state control needs a three-state variable.
-  const [activeOnly, setActiveOnly] = useState<boolean | undefined>(undefined);
+  const [activeOnly, setActiveOnly] = useKeptOnReturn<boolean | undefined>('/insurers', 'activeOnly', undefined);
 
   const load = useCallback(
     async (term: string, isActive: boolean | undefined) => {
+      const mine = ask();
       try {
         const page = await listInsurers({
           ...(term ? { search: term } : {}),
           ...(isActive === undefined ? {} : { isActive }),
         });
+        if (!mine()) return;
         setInsurers(page.items);
         setLoadError(null);
       } catch (err) {
+        if (!mine()) return;
         setInsurers(null);
         setLoadError(
           isMfaEnrolmentError(err)
@@ -114,7 +124,7 @@ export default function InsurersPage() {
         );
       }
     },
-    [t],
+    [t, ask],
   );
 
   function onSearchSubmit(e: FormEvent) {

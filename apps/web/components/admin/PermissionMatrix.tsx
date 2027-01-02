@@ -8,6 +8,7 @@ import {
   type MatrixRow,
 } from '../../lib/admin/permission-matrix';
 import type { PermissionCatalogueEntry } from '../../lib/admin/role-admin-api';
+import { useAuth } from '../../lib/auth/auth-context';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { describePermission } from '../../lib/admin/permission-descriptions';
 import {
@@ -124,7 +125,12 @@ export function PermissionMatrix({
    *   matched; with no query the attribute is `undefined` and React leaves the element alone.
    */
 
-  const modules = useMemo(() => buildMatrix(catalogue), [catalogue]);
+  const { user } = useAuth();
+  const ofTheProvider = user?.organizationType === 'PROVIDER';
+  const modules = useMemo(
+    () => buildMatrix(catalogue, ofTheProvider),
+    [catalogue, ofTheProvider],
+  );
   const normalisedQuery = query.trim().toLowerCase();
 
   /** Stored description per code, so the explanation line can be looked up without rescanning. */

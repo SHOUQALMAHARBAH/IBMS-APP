@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Icon } from './Icon';
 import { ActionStatus } from './ActionStatus';
 
@@ -203,4 +203,31 @@ export function Toast({
       <ActionStatus outcome={message} testId={testId} style={TEXT} />
     </div>
   );
+}
+
+/** A message of success that a screen says: `say(text)` when the act is done, and `node` once on the page. */
+export function useToast(testId: string): {
+  say: (text: string) => void;
+  node: ReactNode;
+} {
+  const [said, setSaid] = useState<{ text: string | null; turn: number }>({
+    text: null,
+    turn: 0,
+  });
+  const say = useCallback(
+    (text: string) => setSaid((was) => ({ text, turn: was.turn + 1 })),
+    [],
+  );
+  const turn = said.turn;
+  return {
+    say,
+    node: (
+      <Toast
+        message={said.text}
+        token={turn}
+        onDismiss={() => setSaid((was) => ({ ...was, text: null }))}
+        testId={testId}
+      />
+    ),
+  };
 }

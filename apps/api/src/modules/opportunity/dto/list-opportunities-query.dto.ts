@@ -37,6 +37,12 @@ export class ListOpportunitiesQueryDto {
   @Length(1, 200)
   search?: string;
 
+  /** The responsible employee (decision 183). Read only for a caller who sees other people's customers. */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsUUID()
+  ownerUserId?: string;
+
   /** The book-wide list only. The customer-scoped branch is bounded by construction and returns
    *  everything it has. 0-based; out-of-range values are clamped — see `common/pagination.ts`. */
   @IsOptional()

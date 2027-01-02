@@ -1,5 +1,10 @@
 'use client';
 
+import { useKeptOnReturn } from '../../../lib/navigation/kept-on-return';
+import {
+  useNewestAnswer,
+  useSearchAsTyped,
+} from '../../../lib/navigation/search-as-typed';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -190,25 +195,30 @@ function AllPrograms() {
     null,
   );
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [search, setSearch] = useKeptOnReturn('/insurance-programs', 'search', '');
+  const [searchTerm, setSearchTerm] = useKeptOnReturn('/insurance-programs', 'searchTerm', '');
+  useSearchAsTyped(search, searchTerm, setSearchTerm);
+  const ask = useNewestAnswer();
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(0);
 
   const load = useCallback(
     async (term: string, nextPage = 0) => {
+      const mine = ask();
       try {
         const result = await listAllInsurancePrograms({
           ...(term ? { search: term } : {}),
           ...(nextPage ? { page: nextPage } : {}),
         });
+        if (!mine()) return;
         setPrograms(result.items);
         setTotal(result.total);
         setPageSize(result.pageSize);
         setPage(result.page);
         setLoadError(null);
       } catch (err) {
+        if (!mine()) return;
         setPrograms(null);
         setLoadError(
           isPermissionRefused(err)
@@ -217,7 +227,7 @@ function AllPrograms() {
         );
       }
     },
-    [t],
+    [t, ask],
   );
 
   useEffect(() => {

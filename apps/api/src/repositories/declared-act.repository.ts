@@ -134,6 +134,32 @@ export class DeclaredActRepository {
    * of its options return nothing. Decision 170 ruling 3's shape — a picker shows what the screen
    * can actually answer for.
    */
+  /**
+   * OWNER DECISION 139/2 — the exemptions «at the customer's request» that no message proves yet,
+   * shown beside the register until the message is attached. By the request's own number.
+   */
+  async exemptionsWithoutEvidence(): Promise<
+    { rfqId: string; requestNumber: string; recordedAt: Date }[]
+  > {
+    const rows = await this.prisma.client.rfqArticle15DExemption.findMany({
+      where: {
+        exemption: 'AT_CUSTOMER_REQUEST',
+        evidenceCommunicationLogId: null,
+      },
+      select: {
+        rfqId: true,
+        recordedAt: true,
+        rfq: { select: { requestNumber: true } },
+      },
+      orderBy: { recordedAt: 'asc' },
+    });
+    return rows.map((r) => ({
+      rfqId: r.rfqId,
+      requestNumber: r.rfq.requestNumber,
+      recordedAt: r.recordedAt,
+    }));
+  }
+
   async articlesDeclared(): Promise<string[]> {
     const rows = await this.prisma.client.declaredAct.groupBy({
       by: ['articleRef'],

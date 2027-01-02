@@ -114,6 +114,12 @@ export class InsuranceLineController {
     'role.read',
     'commission.calculate',
     'prospect.create',
+    // The boards that are narrowed by type of insurance: the list replaced a box typed by hand.
+    'dashboard.sales.view',
+    'dashboard.policy.view',
+    'dashboard.claims.view',
+    'dashboard.financial.view',
+    'dashboard.executive.view',
   )
   @Get()
   list() {

@@ -3,6 +3,8 @@ import {
   escapeHtml,
   formatDocumentDate,
   formatDocumentMoney,
+  noneInList,
+  notRecorded,
   preferLanguage,
   type DocumentLanguage,
 } from '../document-generation/document-html.util';
@@ -110,9 +112,9 @@ function coverageFigureTable(
   `;
 }
 
-function listCell(values: string[]): string {
+function listCell(values: string[], lang: 'en' | 'ar'): string {
   return values.length === 0
-    ? '—'
+    ? noneInList(lang)
     : values.map((v) => escapeHtml(v)).join(', ');
 }
 
@@ -132,7 +134,7 @@ function renderSection(
 
   const issuedCell =
     data.issuedPremium === null
-      ? '—'
+      ? notRecorded(lang)
       : `${formatDocumentMoney(data.issuedPremium, lang, data.currency)}${
           data.premiumVariance !== null
             ? ` (Δ ${formatDocumentMoney(
@@ -184,7 +186,7 @@ function renderSection(
       ? [
           ['العميل', escapeHtml(data.customerLegalName)],
           ['شركة التأمين', escapeHtml(insurer)],
-          ['رقم الوثيقة', escapeHtml(data.policyNumber ?? '—')],
+          ['رقم الوثيقة', escapeHtml(data.policyNumber ?? notRecorded(lang))],
           // 🔴 «خط التأمين» -> «فرع التأمين», decision 150 ruling 5, as on the certificate.
           // This label is hard-coded in the api templates rather than in the dictionary, which
           // is why it was not in her nineteen-string table.
@@ -194,11 +196,13 @@ function renderSection(
             'تاريخ السريان',
             data.inceptionDate
               ? formatDocumentDate(data.inceptionDate, 'ar')
-              : '—',
+              : notRecorded(lang),
           ],
           [
             'تاريخ الانتهاء',
-            data.expiryDate ? formatDocumentDate(data.expiryDate, 'ar') : '—',
+            data.expiryDate
+              ? formatDocumentDate(data.expiryDate, 'ar')
+              : notRecorded(lang),
           ],
           [
             'القسط المطلوب',
@@ -210,18 +214,20 @@ function renderSection(
       : [
           ['Customer', escapeHtml(data.customerLegalName)],
           ['Insurer', escapeHtml(insurer)],
-          ['Policy Number', escapeHtml(data.policyNumber ?? '—')],
+          ['Policy Number', escapeHtml(data.policyNumber ?? notRecorded(lang))],
           ['Insurance Line', escapeHtml(line)],
           ...productReferenceRow('Product Reference', data.productReference),
           [
             'Inception',
             data.inceptionDate
               ? formatDocumentDate(data.inceptionDate, 'en')
-              : '—',
+              : notRecorded(lang),
           ],
           [
             'Expiry',
-            data.expiryDate ? formatDocumentDate(data.expiryDate, 'en') : '—',
+            data.expiryDate
+              ? formatDocumentDate(data.expiryDate, 'en')
+              : notRecorded(lang),
           ],
           [
             'Requested Premium',
@@ -251,8 +257,8 @@ function renderSection(
         .join('')}
       ${coverageFigureTable(data.limits, lang, data.currency, limitsHeading)}
       ${coverageFigureTable(data.sumsInsured, lang, data.currency, sumsInsuredHeading)}
-      <p><strong>${escapeHtml(perilsLabel)}:</strong> ${listCell(data.namedPerils)}</p>
-      <p><strong>${escapeHtml(extensionsLabel)}:</strong> ${listCell(data.extensions)}</p>
+      <p><strong>${escapeHtml(perilsLabel)}:</strong> ${listCell(data.namedPerils, lang)}</p>
+      <p><strong>${escapeHtml(extensionsLabel)}:</strong> ${listCell(data.extensions, lang)}</p>
     </section>
   `;
 }

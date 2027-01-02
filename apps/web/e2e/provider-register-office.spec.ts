@@ -434,7 +434,7 @@ test.describe('registering a brokerage office', () => {
     await expect(page.getByTestId('administrator-grants')).toContainText(
       'computed from the permission catalogue',
     );
-    await expect(page.getByTestId('licensed-types')).toContainText('GENERAL');
+    await expect(page.getByTestId('licensed-types')).toContainText('General');
   });
 
   test('with the licence paper chosen the form’s button says it saves with the paper, in sight on a phone', async ({
@@ -524,7 +524,7 @@ test.describe('registering a brokerage office', () => {
     );
     await fillValidForm(page);
     await revealSubmit(page, 'Register office');
-    await expect(page.getByTestId('capital-short')).toContainText('4000.000');
+    await expect(page.getByTestId('capital-short')).toContainText('4,000.000');
     await expect(page.getByTestId('capital-unrecorded')).toHaveCount(0);
   });
 

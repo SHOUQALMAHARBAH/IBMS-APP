@@ -6,6 +6,7 @@ import {
   escapeHtml,
   formatDocumentDate,
   formatDocumentMoney,
+  notRecorded,
   preferLanguage,
   type DocumentLanguage,
 } from '../document-generation/document-html.util';
@@ -117,7 +118,7 @@ export interface InvoiceDocumentData {
 const receiptMethodLabel = (
   method: string | null | undefined,
   lang: 'en' | 'ar',
-): string => (method ? meansInWords(method, lang) : '—');
+): string => (method ? meansInWords(method, lang) : notRecorded(lang));
 
 function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -202,11 +203,11 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
       ? [
           ...numberRow,
           ['العميل', escapeHtml(data.customerLegalName)],
-          ['رقم الوثيقة', escapeHtml(data.policyNumber ?? '—')],
+          ['رقم الوثيقة', escapeHtml(data.policyNumber ?? notRecorded(lang))],
           ...endorsementRow,
           // 🔴 «خط التأمين» -> «فرع التأمين», decision 150 ruling 5, as on the certificate.
-          ['فرع التأمين', escapeHtml(line ?? '—')],
-          ['شركة التأمين', escapeHtml(insurer ?? '—')],
+          ['فرع التأمين', escapeHtml(line ?? notRecorded(lang))],
+          ['شركة التأمين', escapeHtml(insurer ?? notRecorded(lang))],
           ['تاريخ الفاتورة', formatDocumentDate(data.invoiceDate, 'ar')],
           ['تاريخ الاستحقاق', formatDocumentDate(data.dueDate, 'ar')],
           ['الحالة', clientStatus],
@@ -214,10 +215,10 @@ function renderSection(data: InvoiceDocumentData, lang: 'en' | 'ar'): string {
       : [
           ...numberRow,
           ['Customer', escapeHtml(data.customerLegalName)],
-          ['Policy Number', escapeHtml(data.policyNumber ?? '—')],
+          ['Policy Number', escapeHtml(data.policyNumber ?? notRecorded(lang))],
           ...endorsementRow,
-          ['Insurance Line', escapeHtml(line ?? '—')],
-          ['Insurer', escapeHtml(insurer ?? '—')],
+          ['Insurance Line', escapeHtml(line ?? notRecorded(lang))],
+          ['Insurer', escapeHtml(insurer ?? notRecorded(lang))],
           ['Invoice Date', formatDocumentDate(data.invoiceDate, 'en')],
           ['Due Date', formatDocumentDate(data.dueDate, 'en')],
           ['Status', clientStatus],

@@ -171,6 +171,7 @@ describe('the act', () => {
     const service = new OrganizationStandingService(
       { client: { organization } } as never,
       audit as never,
+      { runAs: (_id: string, act: () => unknown) => act() } as never,
     );
     return { service, audit, organization };
   }

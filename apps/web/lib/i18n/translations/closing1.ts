@@ -283,6 +283,110 @@ export const CLOSING_1 = {
     c1ShPartner: 'حصة الشريك',
     c1ShOffice: 'صافي المكتب',
     c1ShOfIt: 'منها حصة الشريك {الشريك}، وصافي المكتب {المكتب}',
+    c1RegReview:
+      'راجع ما أدخلته قبل التسجيل',
+    c1FixNeedsDifference:
+      'هذه الوثيقة ليس فيها اختلاف ينتظر التصحيح الآن. افتحها من جديد لترى حالتها.',
+    c1FixPortal:
+      'هذه الوثيقة أصدرتها الشركة من بوابتها. أعدها إلى الشركة مع السبب لتصحّحها.',
+    c1FixWho:
+      'يصحّحها من يُصدر الوثائق: بعد أن تصحّح شركة التأمين ورقتها، يُسجَّل التصحيح من هنا ثم يُعاد التدقيق.',
+    c1FixWhoPortal:
+      'تصحّحها شركة التأمين: أعد الوثيقة إليها مع السبب، ويُعاد التدقيق حين تصل النسخة المصحّحة.',
+    c1FixOpen:
+      'سجّل التصحيح',
+    c1FixTitle:
+      'تصحيح التغطية بعد التدقيق',
+    c1FixHint:
+      'اكتب التغطية كما صارت في ورقة الشركة بعد التصحيح. يبقى ما كان قبلها في سجلّ الوثيقة.',
+    c1FixPapers:
+      'ورقة الشركة المصحّحة',
+    c1FixSaved:
+      'سُجّل التصحيح. تنتظر الوثيقة تدقيقاً جديداً.',
+    c1VersionN:
+      'الإصدار {n}',
+    c1ClaimNotified:
+      'سُجّل البلاغ عن المطالبة.',
+    c1LegalSaved:
+      'حُفظت القيمة القانونية.',
+    c1ReconNote:
+      'ملاحظة الإغلاق',
+    c1ReconNoteHint:
+      'عشرة أحرف على الأقل: ما الذي حُلّ وكيف.',
+    c1ReconResume:
+      'الحالة التي تعود إليها الفاتورة',
+    c1ForgotSent:
+      'إذا كان هذا البريد مسجَّلاً فقد أُرسل إليه رابط لتغيير كلمة المرور.',
+    c1CodeNotProvider:
+      'هذه الصلاحية من عمل مكاتب الوساطة، فلا تُعطى لدور عند مزوّد النظام.',
+    c1EmployeeVersusUser:
+      'الموظف هو الشخص نفسه: بياناته ومسمّاه وموافقة البنك المركزي عليه. المستخدم هو حساب الدخول إلى النظام. قد يكون الموظف بلا حساب.',
+    c1AccessUntil:
+      'ينتهي الدخول يوم',
+    c1AccessUntilHint:
+      'لمن يحتاج الدخول مدة محدودة، كالمدقق الخارجي. يتوقف الحساب بنفسه بعد هذا اليوم، والمعتاد ألا تزيد المدة على تسعين يوماً.',
+    c1AllLines:
+      'كل أنواع التأمين',
+    c1PeriodMonth:
+      'الشهر',
+    c1KycFile:
+      'الخطر وما ينقص الملف',
+    c1KycMissing:
+      'ينقصه: {missing}.',
+    c1CompanySuspended:
+      'شركة التأمين هذه موقوفة على المنصّة الآن، فلا يُرسَل إليها طلب جديد. وثائقها ومطالباتها السابقة باقية كما هي.',
+    c1HomeValues:
+      'أرقام على مكتبك أن يقرّرها',
+    c1HomeValuesDo:
+      'قرّر الأرقام',
+    c1HomeDurations:
+      'مُدد المكتب ما زالت كما جاءت مع النظام، ولم يراجعها أحد',
+    c1HomeDurationsDo:
+      'راجع المُدد',
+    c1HomeNoEvidence:
+      'طلبات عروض بناءً على طلب العميل، بلا مراسلة تثبته بعد',
+    c1HomeNoEvidenceDo:
+      'أرفق المراسلة',
+    c1NoEvidenceList:
+      'إعفاءات «بناءً على طلب العميل» ما زالت بلا إثبات، وتبقى هنا حتى تُرفَق المراسلة:',
+    c1AffectedLoading:
+      'يُحسب ما سيتأثّر…',
+    c1AffectedUsers:
+      'أشخاص لن يستطيعوا الدخول: {count}',
+    c1AffectedRequests:
+      'طلبات مفتوحة عبر البوابة ستقف: {count}',
+    c1AffectedError:
+      'تعذّر حساب ما سيتأثّر. يمكنك المتابعة، أو حاول مرة أخرى.',
+    c1RopaActivityHint:
+      'مثال: إصدار وثائق السيارات.',
+    c1RopaPurposeHint:
+      'مثال: تنفيذ عقد التأمين مع العميل.',
+    c1RopaDataHint:
+      'مثال: الاسم، رقم الهاتف، البيانات الصحية. افصل بين كل واحد والذي بعده بفاصلة.',
+    c1RopaRecipientsHint:
+      'مثال: شركات التأمين، البنك المركزي. افصل بين كل واحد والذي بعده بفاصلة.',
+    c1ClaimMoney:
+      'المبالغ',
+    c1ClaimMoneyClaimed:
+      'المطلوب: {amount}',
+    c1ClaimMoneyReceived:
+      'دفعته الشركة: {amount}',
+    c1ClaimMoneyLeft:
+      'الباقي من قرارها: {amount}',
+    c1ClaimMoneyAbove:
+      'دُفع أكثر من المطلوب',
+    c1FeesHint:
+      'رسوم شركة التأمين كما هي مكتوبة في فاتورتها، لا أجر المكتب',
+    c1ProspectToCustomer:
+      'افتح ملف عميل منه',
+    c1ProspectOpenCustomer:
+      'افتح ملف العميل',
+    c1ProspectCarried:
+      'نقلنا ما هو مسجَّل عن العميل المرتقب: اسمه ونشاطه وعنوانه. راجعها وأكمل الباقي.',
+    c1ProspectDraftWaiting:
+      'عندك ملف لم يكتمل لعميل آخر، وهو المعروض هنا. أكمله أو امسحه أولاً، ثم افتح الملف من العميل المرتقب من جديد.',
+    c1ProspectNotRead:
+      'تعذّر نقل بيانات العميل المرتقب. اكتبها هنا، أو ارجع إليه — حاول مرة أخرى.',
   },
   EN: {
     c1InvoiceUnnamed:
@@ -592,5 +696,109 @@ export const CLOSING_1 = {
     c1ShOffice: 'The office’s net',
     c1ShOfIt:
       'Of it the partner’s share {الشريك}, and the office’s net {المكتب}',
+    c1RegReview:
+      'Check what you entered before registering',
+    c1FixNeedsDifference:
+      'This policy has no difference waiting to be put right now. Open it again to see where it stands.',
+    c1FixPortal:
+      'The company issued this policy through its portal. Return it to the company with the reason so it is corrected there.',
+    c1FixWho:
+      'Whoever issues policies puts it right: once the insurance company corrects its document, the correction is recorded here and the check is made again.',
+    c1FixWhoPortal:
+      'The insurance company puts it right: return the policy to it with the reason, and the check is made again when the corrected version arrives.',
+    c1FixOpen:
+      'Record the correction',
+    c1FixTitle:
+      'Put the cover right after the check',
+    c1FixHint:
+      "Write the cover as the company's corrected document has it. What it was before stays in the policy's history.",
+    c1FixPapers:
+      "The company's corrected document",
+    c1FixSaved:
+      'The correction is recorded. The policy waits for a new check.',
+    c1VersionN:
+      'Version {n}',
+    c1ClaimNotified:
+      'The claim has been reported.',
+    c1LegalSaved:
+      'The legal value is saved.',
+    c1ReconNote:
+      'Closing note',
+    c1ReconNoteHint:
+      'At least ten characters: what was settled and how.',
+    c1ReconResume:
+      'The state the invoice goes back to',
+    c1ForgotSent:
+      'If that e-mail is registered, a link to change the password has been sent to it.',
+    c1CodeNotProvider:
+      'This permission belongs to the work of a brokerage office, so it cannot be given to a role of the provider.',
+    c1EmployeeVersusUser:
+      'An employee is the person: their details, job title and Central Bank approval. A user is the account that signs in to the system. An employee may have no account.',
+    c1AccessUntil:
+      'Access ends on',
+    c1AccessUntilHint:
+      'For someone who needs access for a limited time, such as an external auditor. The account stops by itself after this day; ninety days is the usual most.',
+    c1AllLines:
+      'All types of insurance',
+    c1PeriodMonth:
+      'Month',
+    c1KycFile:
+      'Risk, and what the file lacks',
+    c1KycMissing:
+      'It lacks: {missing}.',
+    c1CompanySuspended:
+      'This insurance company is suspended on the platform now, so no new request is sent to it. Its earlier policies and claims stay as they are.',
+    c1HomeValues:
+      'Figures your office has to decide',
+    c1HomeValuesDo:
+      'Decide the figures',
+    c1HomeDurations:
+      'The office’s durations are still as they came with the system, and nobody has reviewed them',
+    c1HomeDurationsDo:
+      'Review the durations',
+    c1HomeNoEvidence:
+      'Quote requests made at the customer’s request, with no message that proves it yet',
+    c1HomeNoEvidenceDo:
+      'Attach the message',
+    c1NoEvidenceList:
+      'Exemptions “at the customer’s request” that still have no proof. They stay here until the message is attached:',
+    c1AffectedLoading:
+      'Counting what this affects…',
+    c1AffectedUsers:
+      'People who will not be able to sign in: {count}',
+    c1AffectedRequests:
+      'Open requests through the portal that will stop: {count}',
+    c1AffectedError:
+      'What this affects could not be counted. You can go on, or try again.',
+    c1RopaActivityHint:
+      'For example: issuing motor policies.',
+    c1RopaPurposeHint:
+      'For example: carrying out the insurance contract with the customer.',
+    c1RopaDataHint:
+      'For example: name, phone number, health data. Put a comma between one and the next.',
+    c1RopaRecipientsHint:
+      'For example: insurance companies, the Central Bank. Put a comma between one and the next.',
+    c1ClaimMoney:
+      'Amounts',
+    c1ClaimMoneyClaimed:
+      'Claimed: {amount}',
+    c1ClaimMoneyReceived:
+      'Paid by the insurer: {amount}',
+    c1ClaimMoneyLeft:
+      'Left of its decision: {amount}',
+    c1ClaimMoneyAbove:
+      'More was paid than was claimed',
+    c1FeesHint:
+      'The insurer’s own fees, as written on its invoice. Not the office’s fee',
+    c1ProspectToCustomer:
+      'Open a customer file from it',
+    c1ProspectOpenCustomer:
+      'Open the customer’s file',
+    c1ProspectCarried:
+      'What is recorded about the prospective customer was brought here: the name, the activity and the address. Check them and complete the rest.',
+    c1ProspectDraftWaiting:
+      'You have an unfinished file for another customer, shown here. Complete it or clear it first, then open the file from the prospective customer again.',
+    c1ProspectNotRead:
+      'The prospective customer’s data could not be brought here. Type it here, or go back to it — try again.',
   },
 } as const;

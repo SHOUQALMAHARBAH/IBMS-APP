@@ -34,7 +34,12 @@ export class CrossBorderTransferService {
     dto: CreateCrossBorderTransferDto,
     actorUserId: string,
   ): Promise<CrossBorderTransferRecordView> {
-    if (dto.destinationCountry.trim().toLowerCase() === 'jordan') {
+    // The screen sends the country's code; a name is still taken from any other caller.
+    if (
+      ['jo', 'jordan', 'الأردن'].includes(
+        dto.destinationCountry.trim().toLowerCase(),
+      )
+    ) {
       throw new BadRequestException(
         refusal(
           'TRANSFER_DESTINATION_MUST_BE_ABROAD',

@@ -61,7 +61,10 @@ import {
 } from './policy.config';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { PlacePolicyDto } from './dto/place-policy.dto';
-import type { RecordPolicyIssuanceDto } from './dto/record-policy-issuance.dto';
+import type {
+  CorrectIssuedCoverDto,
+  RecordPolicyIssuanceDto,
+} from './dto/record-policy-issuance.dto';
 import type { AttachPolicyDocumentsDto } from './dto/attach-policy-documents.dto';
 import type { ListPoliciesQueryDto } from './dto/list-policies-query.dto';
 import { assertWithinRoleScope } from '../../common/role-scope';
@@ -183,6 +186,8 @@ export interface PolicyView {
   /** `name` nullable since decision 151/3 — an office's branch may carry an Arabic name and
    *  no English one. The screen picks by LANGUAGE, so it already handles an absent half. */
   issuedFromBranch: { name: string | null; nameAr: string | null } | null;
+  /** Decision 128 — issued while the office's licence renewal was under study. */
+  issuedUnderRenewalStudy: boolean;
   id: string;
   opportunityId: string;
   customerId: string;
@@ -316,6 +321,7 @@ export interface PolicyPickerResult {
   policyNumber: string | null;
   customerLegalName: string;
   insuranceLine: string;
+  insuranceLineAr: string | null;
   status: PolicyStatus;
   /**
    * The cover's last day, as an ISO day — OWNER DECISION 209, Q9.
@@ -456,6 +462,7 @@ export class PolicyService {
       policyNumber: r.policyNumber,
       customerLegalName: r.customer.legalName,
       insuranceLine: r.insuranceLine,
+      insuranceLineAr: insuranceLineNameAr(r),
       status: r.status,
       /*
        * 🔴 DECISION 209, Q9 — «keep every issued policy including expired ones; show the status
@@ -708,6 +715,7 @@ export class PolicyService {
       issuedFromBranch: policy.branch
         ? { name: policy.branch.name, nameAr: policy.branch.nameAr }
         : null,
+      issuedUnderRenewalStudy: policy.issuedUnderStudyLicenseId !== null,
       opportunityId: policy.opportunityId,
       customerId: policy.customerId,
       customer: policy.customer
@@ -1174,6 +1182,101 @@ export class PolicyService {
         gatePolicyId,
       },
     });
+    return this.present(await this.loadVisible(id, actor));
+  }
+
+  /**
+   * The check found a difference and the insurer put its document right. Until this was recorded the
+   * policy stood at «difference» for good: the check reads the cover that was issued, and nothing could
+   * change it. One that came through the company's portal goes back to it instead.
+   */
+  async correctIssuedCover(
+    id: string,
+    dto: CorrectIssuedCoverDto,
+    actor: AuthenticatedUser,
+  ): Promise<PolicyView> {
+    const policy = await this.loadVisible(id, actor);
+    const before = policy.schedules.find((s) => s.effectiveTo === null);
+    if (policy.status !== 'DISCREPANCY' || !before) {
+      throw new ConflictException(
+        refusal(
+          'POLICY_CORRECTION_NEEDS_A_DIFFERENCE',
+          `Policy ${id} is ${policy.status}; its cover is put right only after the check found a difference.`,
+        ),
+      );
+    }
+    if (policy.gatePolicyId !== null) {
+      throw new ConflictException(
+        refusal(
+          'PORTAL_POLICY_IS_CORRECTED_BY_ITS_COMPANY',
+          'The company issued this policy through its portal. Return it to the company with the reason.',
+        ),
+      );
+    }
+    const limits = assertCoverageFigures(
+      dto.schedule.limits,
+      'schedule.limits',
+    );
+    const sumsInsured = assertCoverageFigures(
+      dto.schedule.sumsInsured,
+      'schedule.sumsInsured',
+    );
+    const schedule = {
+      limits,
+      ...scheduleInWords({ ...dto.schedule, sumsInsured }),
+    };
+    const documents: PolicyDocumentInput[] = dto.documents.map((d) => ({
+      category: d.category,
+      classification: d.classification,
+      paperId: d.paperId,
+      uploadedByUserId: actor.id,
+    }));
+    await this.papers?.assertUnfiled(
+      documents.map((d) => d.paperId),
+      actor.id,
+    );
+    const filed = await this.policies.correctIssuedCover(
+      id,
+      schedule,
+      documents,
+    );
+    if (filed === null) {
+      throw new ConflictException(
+        refusal(
+          'POLICY_CORRECTION_NEEDS_A_DIFFERENCE',
+          `Policy ${id} was checked again meanwhile.`,
+        ),
+      );
+    }
+    // «Checking» again: the answer on the screen was about the cover as it was.
+    await this.workflow.transition({
+      entityType: 'Policy',
+      entityId: id,
+      toStatus: 'CHECKING_IN_PROGRESS',
+      actorUserId: actor.id,
+    });
+    await this.safeAudit({
+      userId: actor.id,
+      action: 'UPDATE',
+      entityType: 'PolicySchedule',
+      entityId: before.id,
+      beforeValue: policyScheduleAuditSnapshot(before),
+      afterValue: policyScheduleAuditSnapshot({
+        ...before,
+        ...schedule,
+        limits: schedule.limits as Prisma.JsonObject,
+        sumsInsured: schedule.sumsInsured as Prisma.JsonObject,
+      }),
+    });
+    for (const doc of filed) {
+      await this.safeAudit({
+        userId: actor.id,
+        action: 'CREATE',
+        entityType: 'Document',
+        entityId: doc.id,
+        afterValue: policyDocumentAuditSnapshot(doc),
+      });
+    }
     return this.present(await this.loadVisible(id, actor));
   }
 

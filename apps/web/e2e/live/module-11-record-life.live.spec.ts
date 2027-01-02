@@ -331,6 +331,17 @@ test.describe('live — module 11: the life of a record', () => {
     await answerIdentityIfAsked(officerPage, 'dpo', waiting);
     await expect(waiting).toBeVisible({ timeout: 30_000 });
     await atBothWidths(officerPage, 'erasure-waits');
+    // Decision 240 — both who approved read in the bell that an erasure waits, and it leads here.
+    for (const who of ['manager', 'dpo'] as const) {
+      const bell = await read<{ items: { kind: string; href?: string }[] }>(
+        who,
+        '/notifications',
+      );
+      expect(
+        bell.items.find((i) => i.kind === 'erasure_waiting')?.href,
+        `${who} is not told that an erasure waits`,
+      ).toContain('/retention-disposal');
+    }
     // The database refuses to do it a day early, whoever asks.
     const api = await apiFor('dpo');
     try {

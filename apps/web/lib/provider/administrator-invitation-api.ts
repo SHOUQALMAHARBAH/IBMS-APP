@@ -1,4 +1,4 @@
-import { apiPost } from '../auth/api-client';
+import { apiGet, apiPost } from '../auth/api-client';
 
 /**
  * ITEM (و)'s WAY IN — the client for the two invite routes that had no caller at all.
@@ -154,6 +154,16 @@ export async function setOrganizationStanding(
     `/provider/${base}/${organizationId}/${act}`,
     { reason },
   );
+}
+
+/** Decision 168/3 — what a suspension would touch, read before it is done. */
+export function getAffectedByStanding(
+  organizationType: InvitableOrganizationType,
+  organizationId: string,
+): Promise<{ users: number; openPortalRequests: number }> {
+  return organizationType === 'BROKERAGE_OFFICE'
+    ? apiGet(`/provider/brokerage-offices/${organizationId}/affected`)
+    : apiGet(`/provider/insurance-companies/${organizationId}/affected`);
 }
 
 /**

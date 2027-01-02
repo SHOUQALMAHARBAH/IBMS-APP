@@ -8,6 +8,7 @@ import {
   bearer,
   chainIn,
   insurerIn,
+  removeGateFixture,
   roleWith,
   runTag,
   standUpOffice,
@@ -97,7 +98,10 @@ describe('closing 1 · item 8 — one search above every screen (e2e)', () => {
       },
     });
   });
-  afterAll(() => app?.close());
+  afterAll(async () => {
+    await removeGateFixture([office, other]);
+    await app?.close();
+  }, 120_000);
 
   const search = async (who: Actor, term: string) =>
     (

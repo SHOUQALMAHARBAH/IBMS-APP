@@ -6,7 +6,7 @@ import {
   Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import type { KYCRecord, KycStatus } from '@ibms/db';
+import type { KYCRecord, KycStatus, RiskLevel } from '@ibms/db';
 import {
   KycRecordRepository,
   type KycRecordWithAct,
@@ -76,6 +76,15 @@ const RERUN_SCREENING_STATUSES: KycStatus[] = [
   'SCREENING',
   'EDD',
 ];
+
+/** The codes `GET /risk-rating-reviews` is open to. */
+const RISK_READERS = ['kyc.capture', 'kyc.approve', 'risk-rating.review'];
+
+export type KycQueueRow = KycRecordWithCustomer & {
+  /** As `KYC_FILE_INCOMPLETE` sends it; empty when the file lacks nothing or is decided. */
+  missingFields: string;
+  risk: { level: RiskLevel; determined: boolean } | null;
+};
 
 @Injectable()
 export class KycService {
@@ -710,7 +719,7 @@ export class KycService {
   async list(
     query: ListKycRecordsQueryDto,
     actor: AuthenticatedUser,
-  ): Promise<Paginated<KycRecordWithCustomer>> {
+  ): Promise<Paginated<KycQueueRow>> {
     const filter = {
       status: query.status,
       customerId: query.customerId,
@@ -722,8 +731,32 @@ export class KycService {
       this.kycRecords.findMany(filter, window),
       this.kycRecords.countMany(filter),
     ]);
+    /*
+     * What the file lacks and its risk, on the row itself: both used to be learned only by pressing
+     * «approve» and being refused. The level is for the codes that read it anywhere else.
+     */
+    const readsRisk = RISK_READERS.some((code) => actor.permissions.has(code));
+    const [files, risk] = await Promise.all([
+      this.customers.findForCompleteness(items.map((k) => k.customerId)),
+      readsRisk
+        ? this.kycRecords.findRiskOf(items.map((k) => k.id))
+        : new Map<string, KycQueueRow['risk']>(),
+    ]);
+    const lacks = new Map(
+      files.map((c) => [
+        c.id,
+        encodeMissingFields(missingFileFields(c, c.ubos)),
+      ]),
+    );
     return {
-      items,
+      items: items.map((k) => ({
+        ...k,
+        missingFields:
+          k.status === 'APPROVED' || k.status === 'REJECTED'
+            ? ''
+            : (lacks.get(k.customerId) ?? ''),
+        risk: risk.get(k.id) ?? null,
+      })),
       total,
       page: window.page,
       pageSize: window.pageSize,

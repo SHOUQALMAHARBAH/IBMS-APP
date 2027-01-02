@@ -1,8 +1,15 @@
 'use client';
 
+import { useKeptOnReturn } from '../../../lib/navigation/kept-on-return';
+import {
+  useNewestAnswer,
+  useSearchAsTyped,
+} from '../../../lib/navigation/search-as-typed';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
+import { reachesElsewhere } from '../../../lib/auth/permissions';
+import { EntitySearch } from '../../../components/ui/EntitySearch';
 import {
   listAllOpportunities,
   listOpportunities,
@@ -221,23 +228,32 @@ function OpportunitiesForCustomer({ customerId }: { customerId: string }) {
  */
 function AllOpportunities() {
   const { t, language } = useLanguage();
+  const { user } = useAuth();
+  /* Decision 183: offered only to whoever sees other people's customers; for anyone else the list is theirs. */
+  const canFilterByOwner = reachesElsewhere.everyonesCustomerFiles(user);
+  const [owner, setOwner] = useKeptOnReturn('/opportunities', 'owner', '');
   const [opportunities, setOpportunities] = useState<OpportunityListRow[] | null>(
     null,
   );
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [search, setSearch] = useKeptOnReturn('/opportunities', 'search', '');
+  const [searchTerm, setSearchTerm] = useKeptOnReturn('/opportunities', 'searchTerm', '');
+  useSearchAsTyped(search, searchTerm, setSearchTerm);
+  const ask = useNewestAnswer();
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(0);
 
   const load = useCallback(
-    async (term: string, nextPage = 0) => {
+    async (term: string, nextPage = 0, ownerUserId = '') => {
+      const mine = ask();
       try {
         const result = await listAllOpportunities({
           ...(term ? { search: term } : {}),
+          ...(ownerUserId ? { ownerUserId } : {}),
           ...(nextPage ? { page: nextPage } : {}),
         });
+        if (!mine()) return;
         setOpportunities(result.items);
         setTotal(result.total);
         // The server's size, not a constant repeated here: it clamps what was asked for, so this
@@ -246,6 +262,7 @@ function AllOpportunities() {
         setPage(result.page);
         setLoadError(null);
       } catch (err) {
+        if (!mine()) return;
         setOpportunities(null);
         setLoadError(
           isPermissionRefused(err)
@@ -254,14 +271,14 @@ function AllOpportunities() {
         );
       }
     },
-    [t],
+    [t, ask],
   );
 
   useEffect(() => {
     void (async () => {
-      await load(searchTerm);
+      await load(searchTerm, 0, owner);
     })();
-  }, [searchTerm, load, t]);
+  }, [searchTerm, owner, load, t]);
 
   return (
     <OpportunitiesList
@@ -280,7 +297,7 @@ function AllOpportunities() {
         page,
         pageSize,
         total,
-        onPageChange: (next) => void load(searchTerm, next),
+        onPageChange: (next) => void load(searchTerm, next, owner),
         filters: (
           <Form
             labels={{ search: t('commonSearch') }}
@@ -305,6 +322,17 @@ function AllOpportunities() {
                   />
                 )}
               </Field>
+              {canFilterByOwner ? (
+                <span data-testid="opportunities-owner-filter">
+                  <EntitySearch
+                    kind="user"
+                    name="ownerUserId"
+                    value={owner}
+                    onChange={setOwner}
+                    label={t('commonResponsibleEmployee')}
+                  />
+                </span>
+              ) : null}
             </FilterBar>
           </Form>
         ),

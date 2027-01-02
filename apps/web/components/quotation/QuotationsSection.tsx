@@ -611,7 +611,7 @@ export function QuotationsSection({
                               ? t('quoteRoundLabel', { round: round.round })
                               : t('quoteOpeningQuote')}{' '}
                             <span style={{ color: 'var(--ink-secondary)' }}>
-                              v{v.versionNumber}
+                              {t('c1VersionN', { n: String(v.versionNumber) })}
                             </span>
                             {v.isCurrentVersion ? (
                               <span

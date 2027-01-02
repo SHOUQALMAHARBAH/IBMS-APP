@@ -125,6 +125,11 @@ export const KINDS_WITH_RECORDS: readonly HomeWorkKind[] = [
   'staff_expiry_alert',
   // MODULE 18 — the first of the work list, in the work list's own order (nearest end first).
   'renewal_open',
+  // Decision 138 — what the office decides by hand.
+  'office_values_undecided',
+  'office_durations_unreviewed',
+  // Decision 139/3.
+  'rfq_exemption_without_evidence',
 ];
 
 /**

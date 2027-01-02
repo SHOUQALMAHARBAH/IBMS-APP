@@ -1,5 +1,10 @@
 'use client';
 
+import { useKeptOnReturn } from '../../../lib/navigation/kept-on-return';
+import {
+  useNewestAnswer,
+  useSearchAsTyped,
+} from '../../../lib/navigation/search-as-typed';
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -88,8 +93,10 @@ export default function VendorsPage() {
 
   // Part F item #6 — bilingual full-text search over name. Submit-triggered,
   // matching customers/page.tsx's and prospects/page.tsx's own.
-  const [search, setSearch] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [search, setSearch] = useKeptOnReturn('/vendors', 'search', '');
+  const [searchTerm, setSearchTerm] = useKeptOnReturn('/vendors', 'searchTerm', '');
+  useSearchAsTyped(search, searchTerm, setSearchTerm);
+  const ask = useNewestAnswer();
 
   /*
    * The SERVER half of a field refusal — decisions 172 and 176. This screen used
@@ -108,10 +115,14 @@ export default function VendorsPage() {
 
   const load = useCallback(
     async (term: string) => {
+      const mine = ask();
       try {
-        setVendors(await listVendors(undefined, term || undefined));
+        const result = await listVendors(undefined, term || undefined);
+        if (!mine()) return;
+        setVendors(result);
         setLoadError(null);
       } catch (err) {
+        if (!mine()) return;
         setVendors(null);
         setLoadError(
           isPermissionRefused(err)
@@ -120,7 +131,7 @@ export default function VendorsPage() {
         );
       }
     },
-    [t],
+    [t, ask],
   );
 
   useEffect(() => {

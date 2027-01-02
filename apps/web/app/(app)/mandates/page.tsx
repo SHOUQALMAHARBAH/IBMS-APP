@@ -1,5 +1,6 @@
 'use client';
 
+import { useKeptOnReturn } from '../../../lib/navigation/kept-on-return';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
@@ -105,8 +106,8 @@ function Mandates() {
   const [choosing, setChoosing] = useState(false);
   const [chosenCustomer, setChosenCustomer] = useState('');
 
-  const [view, setView] = useState<MandateView>('WAITING');
-  const [page, setPage] = useState(0);
+  const [view, setView] = useKeptOnReturn<MandateView>('/mandates', 'view', 'WAITING');
+  const [page, setPage] = useKeptOnReturn('/mandates', 'page', 0);
   const [list, setList] = useState<{
     view: MandateView;
     data: MandateList;

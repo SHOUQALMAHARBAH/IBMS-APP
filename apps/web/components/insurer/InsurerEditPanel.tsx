@@ -71,12 +71,10 @@ import { restDayWords, WEEKDAY_KEYS } from '../../lib/calendar/weekday-words';
  * `companyWebsite: ''` a 400 from `@IsUrl()`. Sending the whole form would therefore refuse any
  * record with a blank optional field — i.e. almost all of them.
  *
- * THE COST, STATED: an empty draft is read as "unchanged", so this panel can SET and CHANGE an
- * optional field and cannot CLEAR one. That is a gap in the WIRE rather than in this screen — there
- * is no value `UpdateInsurerDto` accepts as "remove this" — and inventing a convention for it (a
- * sentinel, or `null`) is an API decision, not a screen's. The one field that genuinely needs
- * clearing already has its own control: `DELETE :id/financial-strength-rating`, which removes the
- * rating and its date together.
+ * AND AN OPTIONAL BOX THAT WAS EMPTIED IS SENT AS `null`, which the api stores as «none» (owner
+ * decision 144: emptying a box empties its value). `CLEARABLE` names them; the company's name, phone
+ * and e-mail are required and are not among them, and the rating has its own control —
+ * `DELETE :id/financial-strength-rating`, which removes the rating and its date together.
  *
  * ## THE RATING AND ITS DATE MOVE TOGETHER, enforced here as well as in the database
  *
@@ -147,6 +145,22 @@ function draftFrom(insurer: Insurer): Draft {
   };
 }
 
+/** The boxes the register may leave empty: emptying one empties what is stored. */
+const CLEARABLE: ReadonlySet<keyof Draft> = new Set([
+  'legalNameAr',
+  'companyWebsite',
+  'companyCorrespondenceAddress',
+  'rfqContactName',
+  'rfqContactEmail',
+  'claimsContactName',
+  'claimsContactEmail',
+  'underwriterContact',
+  'brokerRelationsName',
+  'brokerRelationsEmail',
+  'brokerRelationsPhone',
+  'creditTermsDays',
+]);
+
 const STRUCTURES: InsurerStructure[] = [
   'CONVENTIONAL',
   'TAKAFUL',
@@ -212,9 +226,11 @@ export function InsurerEditPanel({
     const body: Record<string, unknown> = {};
     for (const key of Object.keys(draft) as (keyof Draft)[]) {
       const next = draft[key].trim();
-      // Unchanged, or blanked — see the diff note in the header: there is no wire value meaning
-      // "remove this", so a blank draft is read as "leave it alone" rather than silently 400ing.
-      if (next === '' || next === original[key].trim()) continue;
+      if (next === original[key].trim()) continue;
+      if (next === '') {
+        if (CLEARABLE.has(key)) body[key] = null;
+        continue;
+      }
       if (key === 'creditTermsDays') {
         const parsed = Number(next);
         if (!Number.isFinite(parsed)) continue;
@@ -243,8 +259,8 @@ export function InsurerEditPanel({
    * 🔴 MESSAGE 74 ROW 7i — THE AGENCY MOVED AND THE GRADE DID NOT COME WITH IT.
    *
    * Changing the agency clears the grade in the FORM and cannot clear it on the SERVER:
-   * `changedPayload` reads a blank field as «leave it alone», deliberately, because there is no
-   * wire value meaning «remove this» — clearing a rating is its own route. So saving here would
+   * `changedPayload` reads a blank grade as «leave it alone», because clearing a rating is its own
+   * route. So saving here would
    * store the NEW agency beside the OLD agency's symbol: «Aaa» under Fitch, a grade on a scale
    * that does not contain it, and it would survive because the api stores the symbol as a string.
    *

@@ -66,6 +66,9 @@ function makeDeps() {
   const findMany = vi.fn().mockResolvedValue([]);
   /* Walk finding L11 — the queue pages, so the service asks for a total too. */
   const countMany = vi.fn().mockResolvedValue(0);
+  /* What the queue says beside each file: what it lacks, and its risk. */
+  const findRiskOf = vi.fn().mockResolvedValue(new Map());
+  const findForCompleteness = vi.fn().mockResolvedValue([]);
   const kycRecords = {
     findById,
     findLatestByCustomerId,
@@ -75,6 +78,7 @@ function makeDeps() {
     findScreeningResultsByKycRecordId,
     findMany,
     countMany,
+    findRiskOf,
   } as unknown as KycRecordRepository;
 
   const findCustomerById = vi.fn();
@@ -82,6 +86,7 @@ function makeDeps() {
   const customers = {
     findById: findCustomerById,
     findUbosByCustomerId,
+    findForCompleteness,
   } as unknown as CustomerRepository;
 
   const record = vi.fn().mockResolvedValue(undefined);
@@ -147,6 +152,8 @@ function makeDeps() {
       findScreeningResultsByKycRecordId,
       findMany,
       countMany,
+      findRiskOf,
+      findForCompleteness,
       findCustomerById,
       findUbosByCustomerId,
       record,
@@ -785,6 +792,45 @@ describe('KycService', () => {
         expect.objectContaining({ customerOwnerUserId: undefined }),
         expect.anything(),
       );
+    });
+
+    it('says on the row what the file lacks and its risk, and nothing of a decided file', async () => {
+      const { service, mocks } = makeDeps();
+      mocks.findMany.mockResolvedValue([
+        { id: 'k-open', customerId: 'c-1', status: 'SUBMITTED' },
+        { id: 'k-done', customerId: 'c-1', status: 'APPROVED' },
+      ]);
+      mocks.findForCompleteness.mockResolvedValue([
+        { id: 'c-1', ubos: [], ...COMPLETE_FILE, placeOfBirth: null },
+      ]);
+      mocks.findRiskOf.mockResolvedValue(
+        new Map([['k-open', { level: 'HIGH', determined: false }]]),
+      );
+
+      const page = await service.list(
+        {},
+        {
+          ...makeUser({ id: 'compliance-1' }),
+          permissions: new Set(['customer.all-owners.read', 'kyc.approve']),
+        },
+      );
+
+      expect(page.items[0].missingFields).toContain('placeOfBirth');
+      expect(page.items[0].risk).toEqual({ level: 'HIGH', determined: false });
+      expect(page.items[1].missingFields).toBe('');
+      expect(page.items[1].risk).toBeNull();
+    });
+
+    it('does not ask about a risk the reader may read nowhere else', async () => {
+      const { service, mocks } = makeDeps();
+      const reader = makeUser({ id: 'reader-1' });
+
+      await service.list(
+        {},
+        { ...reader, permissions: new Set(['kyc-record.read']) },
+      );
+
+      expect(mocks.findRiskOf).not.toHaveBeenCalled();
     });
   });
 });

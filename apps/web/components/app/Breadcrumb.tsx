@@ -1,5 +1,6 @@
 'use client';
 
+import { announceReturn } from '../../lib/navigation/kept-on-return';
 import { usePathname } from 'next/navigation';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { DESTINATION_GROUPS, HOME } from './destinations';
@@ -79,7 +80,12 @@ export function Breadcrumb() {
               directional glyph would point the wrong way in one of the two languages. */}
           {' · '}
           {crumb.href && i < crumbs.length - 1 ? (
-            <Link href={crumb.href} style={crumbLinkStyle} data-breadcrumb-link={crumb.label}>
+            <Link
+              href={crumb.href}
+              style={crumbLinkStyle}
+              data-breadcrumb-link={crumb.label}
+              onClick={() => announceReturn(crumb.href ?? '')}
+            >
               {crumb.ltr ? <Ltr>{crumb.label}</Ltr> : <bdi>{crumb.label}</bdi>}
             </Link>
           ) : (

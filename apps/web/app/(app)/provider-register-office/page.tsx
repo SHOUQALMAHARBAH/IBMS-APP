@@ -1,13 +1,16 @@
 'use client';
 
 import { type CSSProperties, useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { FormWizard } from '../../../components/ui/FormWizard';
+import { wizardControlsStyle } from '../../../components/ui/design-system.styles';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { formatMoney } from '../../../lib/i18n/format';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
-import { ErrorState, Form, Note, PageHeader } from '../../../components/ui';
+import { Button, ErrorState, Form, Note, PageHeader } from '../../../components/ui';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { asIdentifierCode } from '../../../lib/provider/identifier-code';
 import { SelectedValueDescription } from '../../../components/ui/SelectedValueDescription';
@@ -158,6 +161,7 @@ const EMPTY: Form = {
 export default function RegisterBrokerageOfficePage() {
   const { user } = useAuth();
   const { language, t } = useLanguage();
+  const router = useRouter();
   const [reference, setReference] = useState<ReferenceData | null>(null);
   const [lines, setLines] = useState<InsuranceLineOption[]>([]);
   const [form, setForm] = useState<Form>(EMPTY);
@@ -552,7 +556,7 @@ export default function RegisterBrokerageOfficePage() {
         </p>
         <p data-testid="licensed-types">
           {t('regOfficeSuccessTypes', {
-            types: result.licensedTypes.join(', '),
+            types: result.licensedTypes.map((type) => t(ENUM_LABEL.InsuranceLineCategory[type])).join(language === 'AR' ? '، ' : ', '),
           })}
         </p>
 
@@ -600,7 +604,7 @@ export default function RegisterBrokerageOfficePage() {
             {t('rcCapitalCountingUnitUnverified')}
           </p>
           <p>
-            {t('regOfficeCapitalRequired')}: {result.capital.requiredCapital}
+            {t('regOfficeCapitalRequired')}:{' '}{formatMoney(result.capital.requiredCapital, language)}
           </p>
           {/* THREE STATES, NOT TWO. "Nobody typed a figure" and "the figure is short" are different
               facts about an office, and the second is an accusation the first does not support. */}
@@ -611,12 +615,12 @@ export default function RegisterBrokerageOfficePage() {
           ) : (
             <>
               <p>
-                {t('regOfficeCapitalRecorded')}: {result.capital.paidUpCapital}
+                {t('regOfficeCapitalRecorded')}:{' '}{formatMoney(result.capital.paidUpCapital, language)}
               </p>
               {!result.capital.meetsRequirement && (
                 <p role="status" data-testid="capital-short">
-                  {t('regOfficeCapitalShort')} ({t('regOfficeCapitalShortfall')}
-                  : {result.capital.shortfall})
+                  {t('regOfficeCapitalShort')} ({t('regOfficeCapitalShortfall')}:{' '}
+                  {formatMoney(result.capital.shortfall, language)})
                 </p>
               )}
             </>
@@ -634,9 +638,19 @@ export default function RegisterBrokerageOfficePage() {
           </p>
         )}
 
-        <button type="button" onClick={() => setResult(null)}>
-          {t('regOfficeRegisterAnother')}
-        </button>
+        <div style={wizardControlsStyle}>
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => router.push(`/provider-offices?invite=${result.id}`)}
+            data-testid="invite-first-administrator"
+          >
+            {t('providerOfficesInviteOpen')}
+          </Button>
+          <Button type="button" onClick={() => setResult(null)}>
+            {t('regOfficeRegisterAnother')}
+          </Button>
+        </div>
       </main>
     );
   }
@@ -714,14 +728,13 @@ export default function RegisterBrokerageOfficePage() {
             /* 🔴 WALK 2 ROW 53 — the mark on a step the server refused a field in. */
             needsCorrecting: t('errStepNeedsCorrecting'),
           }}
+          review={{ title: t('c1RegReview'), labels: fieldLabels }}
           submit={(
-            <>
-            <button type="submit" disabled={submitting}>
+            <Button type="submit" variant="primary" disabled={submitting}>
             <SaveWithPaperLabel busy={submitting}>
             {submitting ? t('regOfficeSubmitting') : t('regOfficeSubmit')}
             </SaveWithPaperLabel>
-            </button>
-            </>
+            </Button>
           )}
           steps={[
           {

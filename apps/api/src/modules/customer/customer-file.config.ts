@@ -322,6 +322,10 @@ export const JOURNEY_STAGES = [
   'rfq',
   'quotations',
   'comparison',
+  // What the office recommends and the customer chooses stands between the comparison and the policy: without
+  // it the file said «next: the policy» to somebody whose customer had decided nothing.
+  'recommendation',
+  'decision',
   /*
    * 🔴 WALK FINDING M19 — THE CHAIN STOPPED AT THE COMPARISON, WHICH IS BEFORE ANYTHING
    * THE OFFICE IS PAID FOR.
@@ -470,6 +474,8 @@ export const JOURNEY_CREATE_PERMISSION: Record<
    */
   quotations: ['quotation.capture'],
   comparison: ['comparison.build'],
+  recommendation: ['recommendation.draft'],
+  decision: ['client-decision.capture'],
 };
 
 /* ───────────────────────────────────────────────────────────────────────────────────────────────

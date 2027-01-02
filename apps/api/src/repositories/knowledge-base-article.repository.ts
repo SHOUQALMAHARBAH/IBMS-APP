@@ -12,7 +12,7 @@ export interface CreateKnowledgeBaseArticleInput {
 
 export interface UpdateKnowledgeBaseArticleInput {
   title?: string;
-  titleAr?: string;
+  titleAr?: string | null;
   category?: string;
   bodyEn?: string;
   bodyAr?: string;

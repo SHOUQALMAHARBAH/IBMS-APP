@@ -1,5 +1,6 @@
 'use client';
 
+import { useKeptOnReturn } from '../../../lib/navigation/kept-on-return';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
@@ -109,11 +110,11 @@ export default function LeadsPage() {
   const { user, isLoading } = useAuth();
   const { t, language } = useLanguage();
 
-  const [stage, setStage] = useState<LeadStage>(LEAD_STAGE_ALL_OPEN);
-  const [source, setSource] = useState<LeadSource | ''>('');
-  const [ownerUserId, setOwnerUserId] = useState('');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(0);
+  const [stage, setStage] = useKeptOnReturn<LeadStage>('/leads', 'stage', LEAD_STAGE_ALL_OPEN);
+  const [source, setSource] = useKeptOnReturn<LeadSource | ''>('/leads', 'source', '');
+  const [ownerUserId, setOwnerUserId] = useKeptOnReturn('/leads', 'ownerUserId', '');
+  const [search, setSearch] = useKeptOnReturn('/leads', 'search', '');
+  const [page, setPage] = useKeptOnReturn('/leads', 'page', 0);
 
   const [data, setData] = useState<LeadPipelinePage | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);

@@ -16,7 +16,10 @@ import { PolicyDeliveryService } from './policy-delivery.service';
 import { PolicyScheduleSummaryDocumentService } from './policy-schedule-summary-document.service';
 import { CertificateOfInsuranceDocumentService } from './certificate-of-insurance-document.service';
 import { PlacePolicyDto } from './dto/place-policy.dto';
-import { RecordPolicyIssuanceDto } from './dto/record-policy-issuance.dto';
+import {
+  CorrectIssuedCoverDto,
+  RecordPolicyIssuanceDto,
+} from './dto/record-policy-issuance.dto';
 import { AttachPolicyDocumentsDto } from './dto/attach-policy-documents.dto';
 import { RecordPolicyCheckingDto } from './dto/record-policy-checking.dto';
 import { RecordPolicyDeliveryDto } from './dto/record-policy-delivery.dto';
@@ -181,6 +184,17 @@ export class PolicyController {
       user,
     );
     return saved;
+  }
+
+  /** The insurer put its document right after the check found a difference; the check is then made again. */
+  @RequirePermissions('policy.issue')
+  @Post(':id/issuance/correction')
+  correctIssuedCover(
+    @Param('id') id: string,
+    @Body() dto: CorrectIssuedCoverDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.policies.correctIssuedCover(id, dto, user);
   }
 
   /** Attach documents to the policy's electronic Insurance File (Part 4.2)

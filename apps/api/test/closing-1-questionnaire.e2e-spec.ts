@@ -6,6 +6,7 @@ import { rawPrisma } from './tenant-prisma';
 import { createTestApp } from './utils/test-app';
 import {
   bearer,
+  removeGateFixture,
   roleWith,
   runTag,
   standUpOffice,
@@ -71,7 +72,10 @@ describe("closing 1 · item 7 — the office's own questions in the needs assess
       'c',
     );
   });
-  afterAll(() => app?.close());
+  afterAll(async () => {
+    await removeGateFixture([office, other]);
+    await app?.close();
+  }, 120_000);
 
   const get = (who: Actor, path: string) =>
     request(app.getHttpServer()).get(path).set(bearer(who.accessToken));

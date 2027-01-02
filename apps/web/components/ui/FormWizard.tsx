@@ -60,6 +60,7 @@ import type { DataAttributes } from './data-attributes';
 import { Button } from './Button';
 import { wizardControlsStyle } from './design-system.styles';
 import { Stepper } from './Stepper';
+import { WizardReview } from './WizardReview';
 import { PAPER_OFFER_EVENT } from '../../lib/paper/unsaved-papers';
 
 export interface WizardStep {
@@ -89,6 +90,8 @@ export interface FormWizardProps extends DataAttributes {
   labels: FormWizardLabels;
   /** The caller's own submit control — rendered on the LAST step only. */
   submit: ReactNode;
+  /** With it, the last step lists everything entered, each box by the name its form gives it. */
+  review?: { title: string; labels: Readonly<Record<string, string>> };
   testId?: string;
 }
 
@@ -96,6 +99,7 @@ export function FormWizard({
   steps,
   labels,
   submit,
+  review,
   testId = 'form-wizard',
   ...dataAttributes
 }: FormWizardProps) {
@@ -308,6 +312,15 @@ export function FormWizard({
           {step.content}
         </div>
       ))}
+
+      {review && clamped === last ? (
+        <WizardReview
+          title={review.title}
+          labels={review.labels}
+          root={root}
+          names={steps.map((step) => step.label)}
+        />
+      ) : null}
 
       <div
         style={wizardControlsStyle}

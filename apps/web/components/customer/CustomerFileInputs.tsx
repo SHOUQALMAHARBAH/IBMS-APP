@@ -75,6 +75,19 @@ export function useCustomerFormLists(enabled = true): CustomerFormLists {
   return lists;
 }
 
+/** A stored country in the reader's language: by its code, or by a name typed before the list. */
+export function countryInWords(
+  lists: CustomerFormLists,
+  stored: string,
+  language: 'AR' | 'EN',
+): string {
+  const found = lists.countries?.find(
+    (c) => c.code === stored || c.nameEn === stored || c.nameAr === stored,
+  );
+  if (!found) return stored;
+  return language === 'AR' ? found.nameAr : found.nameEn;
+}
+
 /** A country, picked by name from a closed list that opens with a search box. */
 export function CountryField({
   label,

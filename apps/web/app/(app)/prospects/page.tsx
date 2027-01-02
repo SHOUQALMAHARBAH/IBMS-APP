@@ -1,5 +1,10 @@
 'use client';
 
+import { useKeptOnReturn } from '../../../lib/navigation/kept-on-return';
+import {
+  useNewestAnswer,
+  useSearchAsTyped,
+} from '../../../lib/navigation/search-as-typed';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { useRouter } from 'next/navigation';
@@ -28,22 +33,27 @@ export default function ProspectsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   // Part F item #6 — bilingual full-text search over companyName +
   // contactPerson. Submit-triggered, matching customers/page.tsx's own.
-  const [search, setSearch] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [search, setSearch] = useKeptOnReturn('/prospects', 'search', '');
+  const [searchTerm, setSearchTerm] = useKeptOnReturn('/prospects', 'searchTerm', '');
+  useSearchAsTyped(search, searchTerm, setSearchTerm);
+  const ask = useNewestAnswer();
 
   const loadProspects = useCallback(async (term: string) => {
+    const mine = ask();
     try {
       const result = await listProspects(term ? { search: term } : {});
+      if (!mine()) return;
       setProspects(result);
       setLoadError(null);
     } catch (err) {
+      if (!mine()) return;
       setLoadError(
         isPermissionRefused(err)
           ? permissionRefusal(t, 'prosRefusalAct', 'prospect.read')
           : actionErrorText(err, t, 'prosLoadError'),
       );
     }
-  }, [t]);
+  }, [t, ask]);
 
   function onSearchSubmit(e: FormEvent) {
     e.preventDefault();

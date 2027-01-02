@@ -8,6 +8,7 @@ import {
   escapeHtml,
   formatDocumentDate,
   formatDocumentMoney,
+  notRecorded,
   preferLanguage,
   type DocumentLanguage,
 } from '../document-generation/document-html.util';
@@ -553,9 +554,13 @@ function subjectsTable(subjects: PaperSubject[], lang: PaperLanguage): string {
         ${subjects
           .map((s) => {
             const cells = [
-              s.policyNumber === null ? '—' : figure(s.policyNumber),
-              s.instalment ? instalmentText(s.instalment, lang) : '—',
-              invoiceText(s, lang) ?? '—',
+              s.policyNumber === null
+                ? notRecorded(lang)
+                : figure(s.policyNumber),
+              s.instalment
+                ? instalmentText(s.instalment, lang)
+                : notRecorded(lang),
+              invoiceText(s, lang) ?? notRecorded(lang),
               formatDocumentMoney(s.amount, lang),
             ];
             return `<tr>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;

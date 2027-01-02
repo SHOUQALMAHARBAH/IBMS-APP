@@ -101,6 +101,12 @@ export interface DeclaredActRegister {
    * is, and why the other two were refused.
    */
   distinctActs: number;
+  /** Decision 139/2 — exemptions «at the customer's request» that no message proves yet. */
+  exemptionsWithoutEvidence?: {
+    rfqId: string;
+    requestNumber: string;
+    recordedAt: string;
+  }[];
 }
 
 export interface DeclaredActRegisterFilter {

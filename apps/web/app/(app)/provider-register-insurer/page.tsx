@@ -7,13 +7,15 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { useRouter } from 'next/navigation';
 import { FormWizard } from '../../../components/ui/FormWizard';
+import { wizardControlsStyle } from '../../../components/ui/design-system.styles';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
-import { ErrorState, Form, Note, PageHeader, PickList } from '../../../components/ui';
+import { Button, ErrorState, Form, Note, PageHeader, PickList } from '../../../components/ui';
 import { FieldError } from '../../../components/ui/Field';
 import { useFieldErrors } from '../../../lib/i18n/use-field-errors';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
@@ -142,6 +144,7 @@ const fullWidthControlStyle = { width: '100%' } as const;
 export default function RegisterInsuranceCompanyPage() {
   const { user } = useAuth();
   const { language, t } = useLanguage();
+  const router = useRouter();
   const [reference, setReference] = useState<ReferenceData | null>(null);
   const [lines, setLines] = useState<InsuranceLineOption[]>([]);
   const [form, setForm] = useState<FormValues>(EMPTY);
@@ -493,12 +496,22 @@ export default function RegisterInsuranceCompanyPage() {
         </p>
         <p data-testid="licensed-categories">
           {t('regInsSuccessCategories', {
-            types: result.licensedCategories.join(', '),
+            types: result.licensedCategories.map((type) => t(ENUM_LABEL.InsuranceLineCategory[type])).join(language === 'AR' ? '، ' : ', '),
           })}
         </p>
-        <button type="button" onClick={() => setResult(null)}>
-          {t('regInsRegisterAnother')}
-        </button>
+        <div style={wizardControlsStyle}>
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => router.push(`/provider-offices?invite=${result.id}`)}
+            data-testid="invite-first-administrator"
+          >
+            {t('providerOfficesInviteOpen')}
+          </Button>
+          <Button type="button" onClick={() => setResult(null)}>
+            {t('regInsRegisterAnother')}
+          </Button>
+        </div>
       </main>
     );
   }
@@ -571,14 +584,13 @@ export default function RegisterInsuranceCompanyPage() {
             /* 🔴 WALK 2 ROW 53 — the mark on a step the server refused a field in. */
             needsCorrecting: t('errStepNeedsCorrecting'),
           }}
+          review={{ title: t('c1RegReview'), labels: fieldLabels }}
           submit={(
-            <>
-            <button type="submit" disabled={submitting}>
+            <Button type="submit" variant="primary" disabled={submitting}>
             <SaveWithPaperLabel busy={submitting}>
             {submitting ? t('regInsSubmitting') : t('regInsSubmit')}
             </SaveWithPaperLabel>
-            </button>
-            </>
+            </Button>
           )}
           steps={[
           {

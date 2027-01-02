@@ -313,6 +313,8 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
        */
       screen: null,
       routes: [
+        'GET /provider/brokerage-offices/:officeId/affected',
+        'GET /provider/insurance-companies/:companyId/affected',
         'POST /provider/brokerage-offices/:officeId/deactivate',
         'POST /provider/brokerage-offices/:officeId/reactivate',
         'POST /provider/insurance-companies/:companyId/deactivate',

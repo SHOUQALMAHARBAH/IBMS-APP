@@ -71,6 +71,8 @@ export interface Rfq {
    * row lets a reader conclude the branch was never asked for.
    */
   issuedFromBranch: { name: string; nameAr: string | null } | null;
+  /** Decision 128 — issued while the licence renewal was under study. Optional: an older fixture has none. */
+  issuedUnderRenewalStudy?: boolean;
   issuedAt: string;
   followUpThresholdDays: number;
   issuedByUserId: string | null;

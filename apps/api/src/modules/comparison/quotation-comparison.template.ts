@@ -5,6 +5,7 @@ import {
   formatDocumentDate,
   formatDocumentMoney,
   formatDocumentPercent,
+  notRecorded,
   preferLanguage,
   type DocumentLanguage,
 } from '../document-generation/document-html.util';
@@ -129,8 +130,11 @@ const COMMISSION_COLUMN = {
   ar: COLUMN_HEADERS.ar.indexOf('نسبة العمولة'),
 };
 
-function scoreCell(value: { toString(): string } | null): string {
-  return value === null ? '—' : escapeHtml(value.toString());
+function scoreCell(
+  value: { toString(): string } | null,
+  lang: 'en' | 'ar',
+): string {
+  return value === null ? notRecorded(lang) : escapeHtml(value.toString());
 }
 
 function supersededTag(lang: 'en' | 'ar'): string {
@@ -153,18 +157,19 @@ function renderRow(
     formatDocumentMoney(row.liabilityLimit, lang, row.currency),
     formatDocumentBiPeriod(row.biPeriodMonths, lang),
     formatDocumentPercent(row.commissionRatePercent, lang),
-    scoreCell(row.insurerQualityScore),
-    scoreCell(row.serviceScore),
+    scoreCell(row.insurerQualityScore, lang),
+    scoreCell(row.serviceScore, lang),
     escapeHtml(
       (lang === 'ar' ? row.coverageAr : row.coverageEn).join(
         lang === 'ar' ? '، ' : ', ',
-      ) || '—',
+      ) || notRecorded(lang),
     ),
     escapeHtml(
-      [row.exclusions, row.conditions].filter(Boolean).join(' / ') || '—',
+      [row.exclusions, row.conditions].filter(Boolean).join(' / ') ||
+        notRecorded(lang),
     ),
     // An ISO date reads the same in both languages and in Western digits (decision 146).
-    row.validUntil === null ? '—' : escapeHtml(row.validUntil),
+    row.validUntil === null ? notRecorded(lang) : escapeHtml(row.validUntil),
   ];
   // insurerName's own cell is already escaped/tag-wrapped above — every
   // OTHER cell is escaped by its own formatter/scoreCell/commissionCell,

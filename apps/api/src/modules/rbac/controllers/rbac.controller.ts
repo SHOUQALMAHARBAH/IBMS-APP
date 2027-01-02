@@ -1,5 +1,8 @@
 import { opensNothing } from '../codes-that-open-nothing.config';
-import { isCodeOfAnInsuranceCompany } from '../company-permission-set';
+import {
+  isCodeOfAnInsuranceCompany,
+  isCodeOfTheProvider,
+} from '../company-permission-set';
 import {
   Body,
   Controller,
@@ -247,16 +250,17 @@ export class RbacController {
      * grant enforces; this filter spares an administrator a refusal and is not the boundary.
      */
     const organization = await this.organizations.findById(user.organizationId);
-    const isCompany = organization?.type === 'INSURANCE_COMPANY';
+    const belongsHere =
+      organization?.type === 'INSURANCE_COMPANY'
+        ? isCodeOfAnInsuranceCompany
+        : organization?.type === 'PROVIDER'
+          ? isCodeOfTheProvider
+          : (row: { scope: string }) => row.scope === 'OFFICE';
     return (
       rows
         // OWNER DECISION 236 — a permission that opens nothing is not offered on the role screen.
         .filter((row) => !opensNothing(row.code))
-        .filter((row) =>
-          isCompany
-            ? isCodeOfAnInsuranceCompany(row)
-            : row.scope !== 'INSURANCE_COMPANY',
-        )
+        .filter((row) => belongsHere(row))
         .map((row) => ({ ...row, isNew: marks.has(row.code) }))
     );
   }

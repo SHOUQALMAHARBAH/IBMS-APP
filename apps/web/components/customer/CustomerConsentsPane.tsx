@@ -35,6 +35,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { useLanguage } from '../../lib/i18n/language-context';
+import { consentVersionText } from '../../lib/pdpl/consent-version';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { formatDate } from '../../lib/i18n/format';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
@@ -216,7 +217,7 @@ export function CustomerConsentsPane({
                         ? t('consStatusActive')
                         : t('consStatusNeverGranted')}
                   </Td>
-                  <Td>{record.consentTextVersion}</Td>
+                  <Td>{consentVersionText(record.consentTextVersion)}</Td>
                   <Td>
                     <ConsentRowActions
                       record={record}

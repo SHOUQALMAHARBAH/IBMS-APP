@@ -20,6 +20,11 @@ import {
   TextInput,
   Form,
 } from '../../../components/ui';
+import {
+  CountryField,
+  countryInWords,
+  useCustomerFormLists,
+} from '../../../components/customer/CustomerFileInputs';
 import { PIPELINE_ALL_OPEN } from '../../../components/ui/Pipeline';
 import { ListPage } from '../../../components/templates';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
@@ -63,6 +68,7 @@ export default function CrossBorderTransfersPage() {
 
   const [description, setDescription] = useState('');
   const [destinationCountry, setDestinationCountry] = useState('');
+  const lists = useCustomerFormLists();
   const [legalBasis, setLegalBasis] = useState<string>(CROSS_BORDER_LEGAL_BASES[0]);
   const [evidenceRef, setEvidenceRef] = useState('');
 
@@ -150,7 +156,7 @@ export default function CrossBorderTransfersPage() {
           rows:
             records?.map((r) => ({
               id: r.id,
-              name: r.destinationCountry,
+              name: countryInWords(lists, r.destinationCountry, language),
               cells: [
                 /*
                  * 🔴 THE BASIS'S OWN WORD. This rendered the stored enum
@@ -207,18 +213,15 @@ export default function CrossBorderTransfersPage() {
                     />
                   )}
                 </Field>
-                <Field label={t('cbtDestinationLabel')} name="destinationCountry" required>
-                  {(p) => (
-                    <TextInput
-                      {...p}
-                      name="destinationCountry"
-                      dir="auto"
-                      value={destinationCountry}
-                      onChange={(e) => setDestinationCountry(e.target.value)}
-                      required
-                    />
-                  )}
-                </Field>
+                <CountryField
+                  label={t('cbtDestinationLabel')}
+                  name="destinationCountry"
+                  lists={lists}
+                  value={destinationCountry}
+                  onChange={setDestinationCountry}
+                  required
+                  testId="destination-country-picker"
+                />
                 <Field label={t('cbtLegalBasisLabel')} name="legalBasis">
                   {(p) => (
                     <Select

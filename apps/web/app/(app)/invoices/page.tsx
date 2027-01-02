@@ -1,5 +1,6 @@
 'use client';
 
+import { useKeptOnReturn } from '../../../lib/navigation/kept-on-return';
 import { Ltr, LtrOr } from '../../../components/ui/Ltr';
 import {
   Button,
@@ -120,9 +121,9 @@ export default function InvoicesPage() {
      invoice restarts the clock rather than reusing the first one's fading toast. */
   const [toast, setToast] = useState<string | null>(null);
   const [toastToken, setToastToken] = useState(0);
-  const [search, setSearch] = useState('');
-  const [correctedOnly, setCorrectedOnly] = useState(false);
-  const [openingOnly, setOpeningOnly] = useState(false);
+  const [search, setSearch] = useKeptOnReturn('/invoices', 'search', '');
+  const [correctedOnly, setCorrectedOnly] = useKeptOnReturn('/invoices', 'correctedOnly', false);
+  const [openingOnly, setOpeningOnly] = useKeptOnReturn('/invoices', 'openingOnly', false);
   const [recordingOld, setRecordingOld] = useState(false);
   /* Invoices raised while the commission was still subtracted that had money on them. */
   const [correctedCount, setCorrectedCount] = useState(0);
@@ -134,7 +135,7 @@ export default function InvoicesPage() {
   const [endorsements, setEndorsements] = useState<EndorsementToInvoice[]>([]);
   const [endorsementTotal, setEndorsementTotal] = useState(0);
   const [issuing, setIssuing] = useState(false);
-  const [pageIndex, setPageIndex] = useState(0);
+  const [pageIndex, setPageIndex] = useKeptOnReturn('/invoices', 'pageIndex', 0);
 
   const canRead = !!user && hasPermission(user, 'client-accounting.read');
   const canRecordReceipt = !!user && hasPermission(user, 'receipt.record');

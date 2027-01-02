@@ -345,7 +345,7 @@ export const DASHBOARDS = {
     ipComputeError: 'تعذّر احتساب الدرجة.',
     ipLoadError: 'تعذّر تحميل أداء شركة التأمين — حاول مرة أخرى.',
     ipRefusalAct: 'عرض لوحة أداء شركات التأمين',
-    ipComputeNote: 'يستخدم معرّف شركة التأمين أعلاه. اترك حقول الفترة فارغة لاحتساب الشهر الميلادي المنتهي بتوقيت UTC (وهو ما تفعله المهمة الشهرية نفسها).',
+    ipComputeNote: 'تُحتسب للشركة المختارة أعلاه. اترك الفترة فارغة لاحتساب آخر شهر انتهى بتوقيت الأردن، وهو ما يحتسبه النظام بنفسه كل شهر.',
     ipMostRecentPeriod: 'أحدث فترة: {label} (احتُسبت {computed}).',
 
     // ---- Employee performance (#61) -----------------------------------------------
@@ -366,7 +366,7 @@ export const DASHBOARDS = {
     epMostRecentPeriod: 'أحدث فترة: {period}.',
     epDashMeaning: 'الشَّرطة تعني أنه لم تتوفَّر نتائج لتقييم تلك الفترة، وليست صفرًا محسوبًا.',
     epRefusalAct: 'عرض لوحة أداء الموظفين',
-    epComputeNote: 'يستخدم معرّف الموظف أعلاه. اترك حقول الفترة فارغة لاحتساب الشهر الميلادي المنتهي بتوقيت UTC (وهو ما تفعله المهمة الشهرية نفسها).',
+    epComputeNote: 'تُحتسب للموظف المختار أعلاه. اترك الفترة فارغة لاحتساب آخر شهر انتهى بتوقيت الأردن، وهو ما يحتسبه النظام بنفسه كل شهر.',
 
     // ---- Portfolio analysis (#62) --------------------------------------------------
     paHeading: 'تحليل المحفظة',
@@ -426,7 +426,7 @@ export const DASHBOARDS = {
     pexLoading: 'جارٍ التحميل…',
     pexNoPolicies: 'لا توجد وثائق صادرة بعد.',
     pexRefusalAct: 'تصدير أرقام التخطيط الاستراتيجي',
-    pexPeriodNote: 'اتركه فارغاً لاحتساب الشهر الميلادي المنتهي بتوقيت UTC. بيانات المحفظة تعكس دائماً الدفتر الحالي بغضّ النظر عن الفترة.',
+    pexPeriodNote: 'اتركه فارغاً لاحتساب آخر شهر انتهى بتوقيت الأردن. بيانات المحفظة تعكس دائماً الدفتر الحالي بغضّ النظر عن الفترة.',
 
     // ---- Executive Dashboard — CONVERTED, not rewritten ----------------
     // This screen was already bilingual via inline ternaries; the Arabic
@@ -805,7 +805,7 @@ export const DASHBOARDS = {
     ipComputeError: 'Could not compute the score.',
     ipLoadError: 'Could not load insurer performance — try again.',
     ipRefusalAct: 'view the insurer performance dashboard',
-    ipComputeNote: 'Uses the Insurer ID above. Leave the period fields blank to score the UTC calendar month that just ended (what the monthly job itself does).',
+    ipComputeNote: 'Scored for the insurer chosen above. Leave the period blank to score the last month that ended in Jordan time, which the system scores by itself every month.',
     ipMostRecentPeriod: 'Most recent period: {label} (computed {computed}).',
 
     epHeading: 'Employee Performance',
@@ -825,7 +825,7 @@ export const DASHBOARDS = {
     epMostRecentPeriod: 'Most recent period: {period}.',
     epDashMeaning: 'A dash means no outcomes existed to rate that period, not a computed 0%.',
     epRefusalAct: 'view the employee performance dashboard',
-    epComputeNote: 'Uses the Employee ID above. Leave the period fields blank to score the UTC calendar month that just ended (what the monthly job itself does).',
+    epComputeNote: 'Scored for the employee chosen above. Leave the period blank to score the last month that ended in Jordan time, which the system scores by itself every month.',
 
     paHeading: 'Portfolio Analysis',
     paIntro:
@@ -882,7 +882,7 @@ export const DASHBOARDS = {
     pexLoading: 'Loading…',
     pexNoPolicies: 'No issued policies yet.',
     pexRefusalAct: 'export the strategic planning figures',
-    pexPeriodNote: 'Leave blank to score the UTC calendar month that just ended. Portfolio data is always the current book, regardless of period.',
+    pexPeriodNote: 'Leave blank to score the last month that ended in Jordan time. Portfolio data is always the current book, regardless of period.',
 
     // ---- Executive Dashboard — CONVERTED, not rewritten ----------------
     // This screen was already bilingual via inline ternaries; the Arabic

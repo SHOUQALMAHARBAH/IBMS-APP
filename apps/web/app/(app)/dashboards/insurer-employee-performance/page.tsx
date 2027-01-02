@@ -20,7 +20,7 @@ import {
   Table,
   Td,
   Th,
-  TextInput,
+  MonthInput,
   Tr,
 } from '../../../../components/ui';
 import { DashboardPage } from '../../../../components/templates';
@@ -173,13 +173,11 @@ export default function InsurerEmployeePerformanceDashboardPage() {
          * saying what shape the stored label has.
          */
         periodControl={
-          <Field label={t('dashPeriodLabel')} name="periodLabel">
+          <Field label={t('c1PeriodMonth')} name="periodLabel">
             {(p) => (
-              <TextInput
+              <MonthInput
                 {...p}
                 name="periodLabel"
-                dir="auto"
-                placeholder={t('dashPeriodLabelPlaceholder')}
                 value={periodLabel}
                 onChange={(e) => setPeriodLabel(e.target.value)}
               />

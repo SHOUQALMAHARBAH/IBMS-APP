@@ -1,5 +1,7 @@
 'use client';
 
+import { useKeptOnReturn } from '../../../lib/navigation/kept-on-return';
+import { ClaimMoney } from '../../../components/claim/ClaimMoney';
 import { LtrOr } from '../../../components/ui/Ltr';
 import { claimName, claimStateKey } from '../../../lib/claim/claim-name';
 import { useCallback, useEffect, useState } from 'react';
@@ -16,6 +18,7 @@ import {
   TimelineLog,
   type PipelineRow,
   type PipelineStage,
+  useToast,
 } from '../../../components/ui';
 import { ListPage } from '../../../components/templates';
 import { NotifyClaimPanel } from '../../../components/claim/NotifyClaimPanel';
@@ -115,17 +118,25 @@ export default function ClaimsQueuePage() {
   /* The day home's three claim rows open this list ALREADY FILTERED to what each one counted
      (`?stage=`, `?late=1`, `?responsible=me`), so the figure and the screen cannot disagree. */
   const urlStage = urlParams.get('stage');
-  const [stage, setStage] = useState<ClaimStage>(
+  const [stage, setStage] = useKeptOnReturn<ClaimStage>(
+    '/claims',
+    'stage',
     STAGE_ORDER.some((s) => s.key === urlStage)
       ? (urlStage as ClaimStage)
       : 'ALL_OPEN',
   );
-  const [mineOnly, setMineOnly] = useState(
+  const [mineOnly, setMineOnly] = useKeptOnReturn(
+    '/claims',
+    'mineOnly',
     urlParams.get('responsible') === 'me',
   );
-  const [search, setSearch] = useState('');
-  const [alertOnly, setAlertOnly] = useState(urlParams.get('late') === '1');
-  const [page, setPage] = useState(0);
+  const [search, setSearch] = useKeptOnReturn('/claims', 'search', '');
+  const [alertOnly, setAlertOnly] = useKeptOnReturn(
+    '/claims',
+    'alertOnly',
+    urlParams.get('late') === '1',
+  );
+  const [page, setPage] = useKeptOnReturn('/claims', 'page', 0);
 
   const [claims, setClaims] = useState<Claim[] | null>(null);
   const [stageCounts, setStageCounts] = useState<
@@ -146,6 +157,7 @@ export default function ClaimsQueuePage() {
    * lands here with that parameter; the button below sets the same state without navigating.
    */
   const params = useSearchParams();
+  const notified = useToast('claim-notified');
   const [notifyOpen, setNotifyOpen] = useState(params.get('notify') === '1');
   const urlCustomerId = params.get('customerId') ?? '';
 
@@ -230,15 +242,18 @@ export default function ClaimsQueuePage() {
                goes through the one resolver: the office-local column is empty for a registry
                company (module 6's finding). */
             cells: [
-              (claim.follow
-                ? nullableLegalDisplayName(
-                    {
-                      legalName: claim.follow.insurerLegalName,
-                      legalNameAr: claim.follow.insurerLegalNameAr,
-                    },
-                    language,
-                  )
-                : null) ?? t('commonNameNotResolved'),
+              <span key="company">
+                {(claim.follow
+                  ? nullableLegalDisplayName(
+                      {
+                        legalName: claim.follow.insurerLegalName,
+                        legalNameAr: claim.follow.insurerLegalNameAr,
+                      },
+                      language,
+                    )
+                  : null) ?? t('commonNameNotResolved')}
+                <ClaimMoney claim={claim} quiet />
+              </span>,
               claim.customerLegalName ?? t('commonNameNotResolved'),
               <LtrOr
                 key="policy"
@@ -463,6 +478,7 @@ export default function ClaimsQueuePage() {
                 canNotify={canNotify}
                 onDone={async () => {
                   setNotifyOpen(false);
+                  notified.say(t('c1ClaimNotified'));
                   await load();
                 }}
               />
@@ -495,6 +511,7 @@ export default function ClaimsQueuePage() {
           },
         }}
       />
+      {notified.node}
     </main>
   );
 }

@@ -121,6 +121,11 @@ const WORK_LABEL: Record<HomeWorkKind, TranslationKey> = {
   staff_expiry_alert: 'm16oHomeExpiry',
   /* MODULE 18 — the renewal of policies. */
   renewal_open: 'm18rHomeOpen',
+  /* Decision 138 — what the office decides by hand. */
+  office_values_undecided: 'c1HomeValues',
+  office_durations_unreviewed: 'c1HomeDurations',
+  /* Decision 139/3. */
+  rfq_exemption_without_evidence: 'c1HomeNoEvidence',
 };
 
 /**
@@ -162,6 +167,9 @@ const WORK_ACT: Record<HomeWorkKind, TranslationKey> = {
   staff_vacancy_clock: 'm16oHomeActVacancy',
   staff_expiry_alert: 'm16oHomeActExpiry',
   renewal_open: 'm18rHomeActOpen',
+  office_values_undecided: 'c1HomeValuesDo',
+  office_durations_unreviewed: 'c1HomeDurationsDo',
+  rfq_exemption_without_evidence: 'c1HomeNoEvidenceDo',
 };
 
 /**

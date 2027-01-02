@@ -465,6 +465,8 @@ export default function NeedsAssessmentDetailPage() {
                        `scripts/measurements/api-hrefs-resolve.py` now refuses. */
                       quotations: `/opportunities?customerId=${assessment.customerId}`,
                       comparison: `/opportunities?customerId=${assessment.customerId}`,
+                      recommendation: `/opportunities?customerId=${assessment.customerId}`,
+                      decision: `/opportunities?customerId=${assessment.customerId}`,
                       /*
                        * 🔴 WALK FINDING M19's THREE — the chain's new tail.
                        *

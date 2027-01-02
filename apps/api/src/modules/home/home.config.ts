@@ -196,6 +196,18 @@ export const HOME_WORK_KINDS = [
    * because `/renewal-cases` has no owner filter and the row asks exactly what its screen asks.
    */
   'renewal_open',
+  /**
+   * OWNER DECISION 138 — what the office has to decide by hand before it starts: the values no
+   * instrument gives, and its durations while nobody has opened one. Both inform and block nothing,
+   * and each is shown only to whoever holds the code that fills it.
+   */
+  'office_values_undecided',
+  'office_durations_unreviewed',
+  /**
+   * OWNER DECISION 139/3 — a request exempted «at the customer's request» whose message is not
+   * attached yet. A reminder with no deadline, until the message is attached.
+   */
+  'rfq_exemption_without_evidence',
 ] as const;
 
 export type HomeWorkKind = (typeof HOME_WORK_KINDS)[number];
@@ -670,6 +682,29 @@ export const HOME_WORK_SOURCES: {
     permission: ['insurer-violation.manage'],
     href: '/regulator-returns?tab=violations',
     severity: 'warning',
+    scope: 'office',
+  },
+  {
+    kind: 'rfq_exemption_without_evidence',
+    // The code that ATTACHES the message, which is what the row asks for.
+    permission: ['rfq.communication.log'],
+    href: '/rfqs',
+    severity: 'action',
+    scope: 'all-owners',
+    allOwnersCode: 'customer-file.all-owners.read',
+  },
+  {
+    kind: 'office_values_undecided',
+    permission: ['legal-value.declare'],
+    href: '/office-legal-values',
+    severity: 'action',
+    scope: 'office',
+  },
+  {
+    kind: 'office_durations_unreviewed',
+    permission: ['sla.policy.update'],
+    href: '/sla-policies',
+    severity: 'action',
     scope: 'office',
   },
 ];

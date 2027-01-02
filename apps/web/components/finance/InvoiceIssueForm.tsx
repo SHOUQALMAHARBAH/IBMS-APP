@@ -163,7 +163,7 @@ export function InvoiceIssueForm({
               />
             )}
           </Field>
-          <Field label={t('financeFeesAmountLabel')} hint={t('m8TaxFeesHint')}>
+          <Field label={t('financeFeesAmountLabel')} hint={t('c1FeesHint')}>
             {(fieldProps) => (
               <TextInput
                 {...fieldProps}

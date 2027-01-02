@@ -56,6 +56,8 @@ const CLAIM_INCLUDE = {
   // wired here — `ClaimCard.tsx` renders a `CombinedDutyReasonField` for that approval — so this is
   // the read half alone.
   settlement: { include: { combinedDutyAct: true } },
+  // What the insurance company paid of it; a part whose paper was cancelled never came.
+  claimMoney: { where: { cancelledOn: null }, select: { amount: true } },
   // MODULE 10 — what a FOLLOWED claim carries: the company's decisions (every one, the corrected
   // ones included), each telling of the customer, the papers' events and the responsible
   // employee's changes, all oldest first.
