@@ -421,7 +421,35 @@ test('a question that may be about health is asked as one, and a yes closes its 
     key: 'f001',
     grade: 'HIGHLY_CONFIDENTIAL',
     doubtAnswered: true,
+    aboutHealth: true,
   });
+});
+
+test('a saved yes about his health is not asked again, and its grade goes no lower', async ({
+  page,
+}) => {
+  const top = 'HIGHLY_CONFIDENTIAL' as const;
+  const said = {
+    ...v,
+    items: v.items.map((item, i) => ({
+      ...item,
+      doubt: i === 0 ? ('HEALTH_QUESTION' as const) : null,
+      doubtAnswered: i === 0,
+      ...(i === 0 ? { grade: top, gradeFloor: top } : {}),
+    })),
+  };
+  await serveForms(page, reviewReads(said));
+  await page.goto(REVIEW);
+  await openLine(page, 'f001');
+  const first = line(page, 'f001');
+  await expect(first.locator('[data-doubt-answered]')).toBeVisible();
+  await expect(first.getByRole('button', { name: 'أعد السؤال' })).toHaveCount(
+    0,
+  );
+  await expect(first.getByTestId('line-grade').locator('option')).toHaveText([
+    'اختر الدرجة',
+    'سرّي جداً',
+  ]);
 });
 
 test('a form is written line by line, and what is missing is said beside its own line', async ({

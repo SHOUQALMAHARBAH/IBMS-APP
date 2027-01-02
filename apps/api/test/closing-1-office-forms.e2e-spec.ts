@@ -5,6 +5,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildPlainDocx } from '../src/modules/insurer/word-form/word-form-writer';
 import { PdfRendererService } from '../src/modules/document-generation/pdf-renderer.service';
 import { rawPrisma } from './tenant-prisma';
 import {
@@ -58,10 +59,13 @@ interface Item {
   grade: string | null;
   meaning: string | null;
   doubt: string | null;
+  gradeFloor: string | null;
   doubtAnswered: boolean;
   places: string[];
 }
-type Sent = Omit<Partial<Item>, 'places' | 'doubt'>;
+type Sent = Omit<Partial<Item>, 'places' | 'doubt' | 'gradeFloor'> & {
+  aboutHealth?: boolean;
+};
 const sent = (item: Item, over: Sent = {}): Sent => ({
   ...Object.fromEntries(SENT.map((n) => [n, item[n as keyof Item]])),
   ...over,
@@ -510,6 +514,166 @@ describe('a question nobody can tell is about health', () => {
       ]),
     );
     expect(marksOf(again)).toContain('a009');
+  });
+
+  describe('once somebody said it is', () => {
+    const TOP = 'HIGHLY_CONFIDENTIAL';
+    const YES = { doubtAnswered: true, aboutHealth: true, grade: TOP };
+    const NO = { doubtAnswered: true, aboutHealth: false, grade: 'INTERNAL' };
+    const LOOSE = [422, 'OFFICE_FORM_GRADE_TOO_LOOSE'];
+    const other = field({ key: 'a002', label: 'مدة التغطية المطلوبة' });
+    /** A form about health whose first question was answered with a yes, on its review. */
+    const said = async (name: string) => {
+      const made = ok<Made>(
+        await built(`طلب تأمين صحي ${name} ${RUN}`, [field(ASKS), other]),
+      );
+      const v = await open(made.versionId);
+      const answered = ok<Version>(
+        await review(v, [sent(v.items[0], YES), sent(v.items[1])]),
+      );
+      expect(answered.items[0]).toMatchObject({
+        grade: TOP,
+        gradeFloor: TOP,
+        doubtAnswered: true,
+      });
+      return { ...made, v: answered };
+    };
+    const over = (v: Version, first: Sent) =>
+      review(v, [
+        sent(v.items[0], first),
+        ...v.items.slice(1).map((i) => sent(i)),
+      ]);
+    const activate = (v: Version) =>
+      call('post', `/office-forms/versions/${v.id}/activate`, manager, {
+        stamp: v.stamp,
+      });
+
+    it('no later review makes it looser', async () => {
+      const { v } = await said('أ');
+      for (const first of [
+        { grade: 'INTERNAL' },
+        { grade: 'CONFIDENTIAL' },
+        { doubtAnswered: false, grade: 'INTERNAL' },
+        NO,
+        // A mark of punctuation is not another question.
+        { label: `${ASKS.label}:`, grade: 'INTERNAL' },
+      ])
+        expect(refused(await over(v, first)), JSON.stringify(first)).toEqual(
+          LOOSE,
+        );
+      // Put down as unanswered, it is still what was said of it.
+      const open = ok<Version>(await over(v, { doubtAnswered: false }));
+      expect(refused(await over(open, NO))).toEqual(LOOSE);
+      // Turned into plain words and back.
+      const words = ok<Version>(
+        await over(open, { kind: 'TEXT', grade: null }),
+      );
+      expect(
+        refused(await over(words, { kind: 'FIELD', dataType: 'TEXT', ...NO })),
+      ).toEqual(LOOSE);
+      // Taken out and written again.
+      expect(
+        refused(
+          await review(words, [
+            sent(words.items[1]),
+            field({ ...ASKS, key: 'a005' }),
+          ]),
+        ),
+      ).toEqual(LOOSE);
+    });
+
+    it('a new version carries it: copied, written by hand again, or read from another file', async () => {
+      const { formId, v } = await said('ب');
+      ok(await activate(v));
+      const path = `/office-forms/${formId}/versions`;
+      const copy = await open(ok<Made>(await send(path, {})).versionId);
+      expect(copy.items[0].gradeFloor).toBe(TOP);
+      expect(refused(await over(copy, { grade: 'INTERNAL' }))).toEqual(LOOSE);
+      const without = ok<Version>(await review(copy, [sent(copy.items[1])]));
+      const again = (grade: string) =>
+        review(without, [
+          sent(without.items[0]),
+          field({ ...ASKS, key: 'a007', grade }),
+        ]);
+      expect(refused(await again('INTERNAL'))).toEqual(LOOSE);
+      expect(ok<Version>(await again(TOP)).items[1]).toMatchObject({
+        gradeFloor: TOP,
+        doubt: 'HEALTH_QUESTION',
+        doubtAnswered: true,
+      });
+      ok(await call('delete', `/office-forms/versions/${copy.id}`));
+
+      const file = buildPlainDocx({
+        title: 'طلب بشكل جديد',
+        paragraphs: [`${ASKS.label} ________`, 'لون الغلاف: ________'],
+      });
+      const read = ok<Made>(
+        await send(path, {}).attach('file', file, 'new.docx'),
+      );
+      const fromFile = await open(read.versionId);
+      const question = fromFile.items.find((i) => i.grade === TOP);
+      expect(question).toMatchObject({
+        gradeFloor: TOP,
+        doubt: 'HEALTH_QUESTION',
+        doubtAnswered: true,
+      });
+      expect(
+        refused(
+          await review(
+            fromFile,
+            fromFile.items.map((i) =>
+              sent(i, i === question ? { grade: 'INTERNAL' } : {}),
+            ),
+          ),
+        ),
+      ).toEqual(LOOSE);
+    });
+
+    it('tying the form elsewhere and back changes nothing of it', async () => {
+      const { formId, v } = await said('ج');
+      ok(await activate(v));
+      for (const code of ['LIFE_GROUP', 'PROPERTY_ALL_RISKS', 'LIFE_GROUP']) {
+        ok(
+          await call('put', '/office-forms/uses', manager, {
+            insuranceLineId: await lineId(code),
+            applicationKind: 'RENEWAL',
+            formIds: [formId],
+          }),
+        );
+        expect((await open(v.id)).items[0]).toMatchObject({
+          grade: TOP,
+          gradeFloor: TOP,
+        });
+      }
+      const next = ok<Made>(await send(`/office-forms/${formId}/versions`, {}));
+      expect(
+        refused(await over(await open(next.versionId), { grade: 'INTERNAL' })),
+      ).toEqual(LOOSE);
+    });
+
+    it('other words are another question, and it is asked again', async () => {
+      const { v } = await said('د');
+      const reworded = ok<Version>(
+        await over(v, { label: 'ما اسم أقرب محطة إليك؟' }),
+      );
+      expect(reworded.items[0]).toMatchObject({
+        doubt: 'HEALTH_QUESTION',
+        doubtAnswered: false,
+        gradeFloor: null,
+        grade: TOP,
+      });
+      expect(refused(await activate(reworded))).toEqual([
+        409,
+        'OFFICE_FORM_HAS_OPEN_MARKS',
+      ]);
+      const answered = ok<Version>(await over(reworded, NO));
+      expect(answered).toMatchObject({ unanswered: 0 });
+      expect(answered.items[0]).toMatchObject({
+        grade: 'INTERNAL',
+        gradeFloor: null,
+      });
+      ok(await activate(answered));
+    });
   });
 });
 

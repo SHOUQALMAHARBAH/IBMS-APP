@@ -1,8 +1,19 @@
 import {
   BLANK_RUN,
   CHECKBOX_GLYPHS,
+  controlOf,
   inspectWordForm,
+  isUnderlined,
+  WINGDINGS_BOXES,
 } from './word-form-reader';
+import {
+  INLINE_HOLDERS,
+  insideOldFields,
+  oldFieldsOf,
+  removeOldField,
+  writeInOldField,
+  type OldField,
+} from './word-old-fields';
 import {
   answersTable,
   appendToBody,
@@ -132,69 +143,28 @@ function writeInCell(cell: XmlElement, value: string): void {
 
 type Spot =
   | { kind: 'text'; node: XmlElement; from: number; to: number }
-  | { kind: 'control'; element: XmlElement };
+  | { kind: 'control'; element: XmlElement }
+  | { kind: 'old'; field: OldField };
 
-function underlined(run: XmlElement): boolean {
-  const properties = firstChild(run, 'w:rPr');
-  const line = properties ? firstChild(properties, 'w:u') : undefined;
-  return line !== undefined && line.attributes['w:val'] !== 'none';
-}
-
-const isBoxControl = (sdt: XmlElement): boolean => {
-  const properties = firstChild(sdt, 'w:sdtPr');
-  return (
-    properties !== undefined &&
-    elementsOf(properties).some(
-      (e) => localName(e.name).toLowerCase() === 'checkbox',
-    )
-  );
-};
-
-const isAnswerControl = (sdt: XmlElement): boolean => {
-  const properties = firstChild(sdt, 'w:sdtPr');
-  return (
-    properties !== undefined &&
-    elementsOf(properties).some((e) =>
-      ['date', 'dropDownList', 'comboBox', 'text', 'richText'].includes(
-        localName(e.name),
-      ),
-    )
-  );
-};
-
-/** The places to write on one line, in the order the reader counted them. */
+/** The places to write on one line. ⛔ Walked as `readInline` walks it: the two count alike or an answer moves. */
 function spotsOf(p: XmlElement, wanted: 'blank' | 'box'): Spot[] {
   const spots: Spot[] = [];
   const pattern =
     wanted === 'blank'
       ? new RegExp(BLANK_RUN.source, 'gu')
       : new RegExp(`[${CHECKBOX_GLYPHS}]`, 'gu');
-  const walk = (parent: XmlElement, run: XmlElement | null): void => {
-    for (const child of elementsOf(parent)) {
-      const name = localName(child.name);
-      if (name === 'sdt') {
-        if (isBoxControl(child)) {
-          if (wanted === 'box') spots.push({ kind: 'control', element: child });
-          continue;
-        }
-        if (isAnswerControl(child)) {
-          if (wanted === 'blank')
-            spots.push({ kind: 'control', element: child });
-          continue;
-        }
-        walk(child, run);
-      } else if (name === 'r') {
-        walk(child, child);
-      } else if (name === 't') {
+  const fields = oldFieldsOf(p);
+  const inside = insideOldFields(fields);
+  const byMark = new Map(fields.map((f) => [f.mark, f]));
+  const inRun = (run: XmlElement): void => {
+    const underlined = isUnderlined(run);
+    for (const child of elementsOf(run)) {
+      if (inside.has(child)) continue;
+      if (child.name === 'w:t') {
         const text = textOfNode(child);
-        if (
-          wanted === 'blank' &&
-          run &&
-          underlined(run) &&
-          text.trim() === '' &&
-          text.length >= 3
-        ) {
-          spots.push({ kind: 'text', node: child, from: 0, to: text.length });
+        if (underlined && text.trim() === '' && text.length >= 3) {
+          if (wanted === 'blank')
+            spots.push({ kind: 'text', node: child, from: 0, to: text.length });
           continue;
         }
         for (const match of text.matchAll(pattern)) {
@@ -205,25 +175,43 @@ function spotsOf(p: XmlElement, wanted: 'blank' | 'box'): Spot[] {
             to: match.index + match[0].length,
           });
         }
-      } else if (name === 'sym' && wanted === 'box') {
-        spots.push({ kind: 'control', element: child });
-      } else if (
-        name === 'tab' &&
-        wanted === 'blank' &&
-        run &&
-        underlined(run)
-      ) {
-        spots.push({ kind: 'control', element: child });
-      } else if (name !== 'pPr' && name !== 'rPr') {
-        walk(child, run);
+      } else if (child.name === 'w:sym') {
+        const code = (child.attributes['w:char'] ?? '').toUpperCase();
+        if (wanted === 'box' && WINGDINGS_BOXES.has(code))
+          spots.push({ kind: 'control', element: child });
+      } else if (child.name === 'w:tab') {
+        if (wanted === 'blank' && underlined)
+          spots.push({ kind: 'control', element: child });
+      } else if (child.name === 'w:fldChar') {
+        const field = byMark.get(child);
+        if (field && (field.kind === 'tick') === (wanted === 'box'))
+          spots.push({ kind: 'old', field });
       }
     }
   };
-  walk(p, null);
+  const walk = (parent: XmlElement): void => {
+    for (const child of elementsOf(parent)) {
+      if (child.name === 'w:r') inRun(child);
+      else if (INLINE_HOLDERS.has(child.name)) walk(child);
+      else if (child.name === 'w:sdt') {
+        const control = controlOf(child);
+        const content = firstChild(child, 'w:sdtContent');
+        if (control === null) {
+          if (content) walk(content);
+        } else if ((control.kind === 'checkbox') === (wanted === 'box'))
+          spots.push({ kind: 'control', element: child });
+      }
+    }
+  };
+  walk(p);
   return spots;
 }
 
 function writeInSpot(spot: Spot, value: string): void {
+  if (spot.kind === 'old') {
+    writeInOldField(spot.field, value);
+    return;
+  }
   if (spot.kind === 'text') {
     const text = textOfNode(spot.node);
     spot.node.children = [
@@ -333,6 +321,15 @@ function rowAround(
 }
 
 function removeWords(element: XmlElement): void {
+  for (const part of allElements(element)) {
+    if (part.name === 'w:p') oldFieldsOf(part).forEach(removeOldField);
+    // A box drawn as a symbol leaves with the words beside it.
+    if (part.name === 'w:sym') {
+      part.name = 'w:t';
+      part.attributes = {};
+      part.children = [''];
+    }
+  }
   for (const node of textNodes(element)) node.children = [''];
 }
 

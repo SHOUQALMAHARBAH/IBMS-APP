@@ -40,8 +40,11 @@ const ANSWERS: Record<Doubt, readonly Answer[]> = {
   ],
   TABLE_SHAPE: [{ word: 'c1fDoubtFine', over: {} }],
   HEALTH_QUESTION: [
-    { word: 'c1fDoubtIsHealth', over: { grade: 'HIGHLY_CONFIDENTIAL' } },
-    { word: 'c1fDoubtNotHealth', over: {} },
+    {
+      word: 'c1fDoubtIsHealth',
+      over: { grade: 'HIGHLY_CONFIDENTIAL', aboutHealth: true },
+    },
+    { word: 'c1fDoubtNotHealth', over: { aboutHealth: false } },
   ],
   NOT_READ: [{ word: 'c1fDoubtFine', over: {} }],
 };
@@ -61,18 +64,23 @@ export function DoubtBox({
   const { t } = useLanguage();
   const { doubt } = item;
   if (doubt === null) return null;
+  // A saved «yes, about his health» stands until the question is written in other words.
+  const isSettled =
+    doubt === 'HEALTH_QUESTION' && item.gradeFloor === 'HIGHLY_CONFIDENTIAL';
   const text = (words: ReactNode) => <p style={ofDoubtTextStyle}>{words}</p>;
   if (item.doubtAnswered) {
     return (
       <div style={cfRowStyle} role="status" data-doubt-answered={doubt}>
         {text(t('c1fDoubtDone'))}
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => onAnswer({ doubtAnswered: false })}
-        >
-          {t('c1fDoubtAgain')}
-        </Button>
+        {isSettled ? null : (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => onAnswer({ doubtAnswered: false })}
+          >
+            {t('c1fDoubtAgain')}
+          </Button>
+        )}
         {marksLeft > 0 ? (
           <Button size="sm" onClick={onNext} data-testid="doubt-next">
             {t('c1fMarkNext')}

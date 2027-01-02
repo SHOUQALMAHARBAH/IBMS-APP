@@ -114,6 +114,8 @@ export interface FormItem {
   meaning: string | null;
   doubt: Doubt | null;
   doubtAnswered: boolean;
+  /** Sent only: what was just answered to «is this about somebody's health?». */
+  aboutHealth?: boolean;
   onPaper: boolean;
   optionsOnPaper: boolean;
   hasPlace: boolean;
@@ -153,6 +155,7 @@ export type SentItem = Pick<
   | 'grade'
   | 'meaning'
   | 'doubtAnswered'
+  | 'aboutHealth'
 >;
 
 export interface UseForm extends FormHead {

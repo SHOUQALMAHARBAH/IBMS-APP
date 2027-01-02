@@ -51,6 +51,7 @@ import {
   healthQuestionsLeft,
   isHealthOrLife,
   withHealthMarks,
+  withWhatWasSaid,
 } from './health-marks';
 import { DOCX_TYPE, FormPaperService, NO_ANSWERS } from './form-paper.service';
 import { proposeMeaning, TABLE_MEANING } from './meaning.config';
@@ -346,7 +347,14 @@ export class OfficeFormManageService {
       file === undefined ? null : this.readFile(file, form.purpose, form.name);
     const version =
       read !== null
-        ? { ...read.version, sourceDocumentId: null }
+        ? {
+            ...read.version,
+            sourceDocumentId: null,
+            items: withWhatWasSaid(
+              read.version.items,
+              (last?.items ?? []).map(keptOf),
+            ),
+          }
         : last === null
           ? null
           : copyOf(last);
@@ -398,10 +406,14 @@ export class OfficeFormManageService {
     const v = await this.inReview(versionId);
     notTooLong(dto.items.length);
     const held = v.items.map(keptOf);
-    const edited = editedItems(v.form.purpose, held, dto.items, {
-      userId: actor.id,
-      at: new Date(),
-    });
+    const inUse = (await this.forms.activeVersion(v.formId))?.items ?? [];
+    const edited = editedItems(
+      v.form.purpose,
+      held,
+      dto.items,
+      { userId: actor.id, at: new Date() },
+      inUse.map(keptOf),
+    );
     const uses = (await this.forms.find(v.formId))?.uses;
     const { items } = marked(v.form, { ...dto, items: edited }, uses, held);
     const saved = await this.forms.saveReview(

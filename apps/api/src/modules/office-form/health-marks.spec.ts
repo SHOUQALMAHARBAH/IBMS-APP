@@ -7,6 +7,7 @@ import {
   healthQuestionsLeft,
   isHealthOrLife,
   withHealthMarks,
+  withWhatWasSaid,
 } from './health-marks';
 
 const item = (over: Partial<KeptItem>): KeptItem => ({
@@ -59,6 +60,33 @@ describe('a question the system does not know, on a form about health', () => {
     const reworded = { ...before, label: 'ما سبب زيارتك الأخيرة؟' };
     expect(withHealthMarks([reworded], [before])[0].doubtAnsweredAt).toBeNull();
   });
+});
+
+describe('what was said of a question, on another file of the same form', () => {
+  const TOP = 'HIGHLY_CONFIDENTIAL';
+  const said = item({
+    doubt: HEALTH_QUESTION,
+    ...answered,
+    grade: TOP,
+    gradeFloor: TOP,
+  });
+  const read = (over: Partial<KeptItem>, before = said) =>
+    withWhatWasSaid([item({ key: 'f009', ...over })], [before])[0];
+
+  it('goes with the same words, and with no others', () => {
+    expect(read({})).toMatchObject({ ...said, key: 'f009' });
+    expect(read({ label: 'ما اسم المدرسة؟' }).gradeFloor).toBeNull();
+    const no = { ...said, grade: 'INTERNAL' as const, gradeFloor: null };
+    expect(read({}, no).gradeFloor).toBeNull();
+  });
+
+  it('leaves the reader’s own mark waiting', () =>
+    expect(read({ doubt: 'ONE_OR_MANY' })).toMatchObject({
+      grade: TOP,
+      gradeFloor: TOP,
+      doubt: 'ONE_OR_MANY',
+      doubtAnsweredAt: null,
+    }));
 });
 
 describe('which forms and lines are about health', () => {
