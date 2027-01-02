@@ -90,6 +90,7 @@ import * as path from 'node:path';
 import {
   ensurePremiumCollectionBarredKinds,
   ensureRetentionTemplate,
+  plantOfficeForms,
   prisma as rawPrisma,
   RoleName,
   type CustomerType,
@@ -1671,6 +1672,8 @@ export async function ensureRetentionDefaults(orgId: string): Promise<void> {
   await ensureRetentionTemplate(rawPrisma, orgId);
   // Module 8 — and the eleven kinds of art. 16/ي/٨ a registration writes.
   await ensurePremiumCollectionBarredKinds(rawPrisma, orgId);
+  // Closing stage 1 — and the owner's fourteen forms, which a registration plants too.
+  await plantOfficeForms(rawPrisma, orgId);
 }
 
 /** Direct-Prisma account creation, exactly like `packages/db/prisma/seed.ts`'s
