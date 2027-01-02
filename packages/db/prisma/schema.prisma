@@ -10231,6 +10231,8 @@ model Insurer {
   commissionSettlements CommissionSettlement[]
   // MODULE 14
   journalEntries        JournalEntry[]
+  /// Requests sent to it from the office's own mailbox (ط٥٩).
+  messages CustomerMessage[]
 
   @@unique([organizationId, insurerMasterId])
   /// The target of `InsurerOfferedLine`'s composite foreign key — the same
@@ -13326,6 +13328,10 @@ model CustomerMessage {
   organization    Organization         @relation(fields: [organizationId], references: [id])
   customerId      String
   customer        Customer             @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  /// Both set when it went to a company about this customer's request, and neither when it went to him.
+  insurerId       String?
+  insurer         Insurer?             @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  toAddress       String?
   /// The template's own name (`email-templates.ts`).
   kind            String
   /// The record it is about, so that a second press finds the first message.
@@ -13341,6 +13347,7 @@ model CustomerMessage {
 
   @@index([organizationId, claimedAt])
   @@index([customerId])
+  @@index([insurerId])
   @@index([aboutEntityId, kind])
 }
 

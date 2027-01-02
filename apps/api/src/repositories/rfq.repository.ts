@@ -327,6 +327,37 @@ export class RfqRepository {
    * says about a request for quotes: its OWN response time, and whether the office suspended it.
    * ⛔ Two facts and no others: nothing about remittance or commission is read here.
    */
+  /** Which of these companies receive a request inside the system (module 19). */
+  async insurersOnPortal(insurerIds: readonly string[]): Promise<Set<string>> {
+    const rows = await this.prisma.client.insurer.findMany({
+      where: { id: { in: [...insurerIds] }, insuranceCompanyId: { not: null } },
+      select: { id: true },
+    });
+    return new Set(rows.map((row) => row.id));
+  }
+
+  /** The addresses a company's record holds, and this office's own name. */
+  async mailParties(insurerId: string, organizationId: string) {
+    const [insurer, office] = await Promise.all([
+      this.prisma.client.insurer.findUnique({
+        where: { id: insurerId },
+        select: {
+          companyEmail: true,
+          rfqContactName: true,
+          rfqContactEmail: true,
+          claimsContactName: true,
+          claimsContactEmail: true,
+          brokerRelationsEmail: true,
+        },
+      }),
+      this.prisma.client.organization.findUniqueOrThrow({
+        where: { id: organizationId },
+        select: { legalName: true, legalNameAr: true },
+      }),
+    ]);
+    return { insurer, officeName: office.legalNameAr || office.legalName };
+  }
+
   async agreementTermsFor(insurerIds: readonly string[]): Promise<
     Map<
       string,

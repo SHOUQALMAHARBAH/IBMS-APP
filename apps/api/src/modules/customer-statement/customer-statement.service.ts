@@ -25,7 +25,10 @@ import { pickCurrentTerm } from '../compliance-risk/broker-license.config';
 import { ComplaintMechanismService } from '../customer-service/complaint-mechanism.service';
 import { PdfRendererService } from '../document-generation/pdf-renderer.service';
 import { CustomerMessageService } from '../email/customer-message.service';
-import type { EmailSendOutcome } from '../email/email-provider.types';
+import {
+  deliveryResult,
+  type EmailSendOutcome,
+} from '../email/email-provider.types';
 import { OutboundEmailService } from '../email/outbound-email.service';
 import { calendarDay, isoDay } from '../finance/money-day';
 import { identityFieldOf } from '../mandate/customer-identity';
@@ -431,7 +434,7 @@ export class CustomerStatementService {
             },
           },
         });
-        return result.outcome;
+        return deliveryResult(result);
       },
       record: (result) => Promise.resolve(result),
     });

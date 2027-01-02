@@ -1,5 +1,8 @@
 import type { LanguagePreference } from '@ibms/db';
-import type { OutboundMessage } from './email-provider.types';
+import type {
+  MessageAttachment,
+  OutboundMessage,
+} from './email-provider.types';
 
 /**
  * Part I §6 — the complete set of messages this platform may send.
@@ -13,9 +16,8 @@ import type { OutboundMessage } from './email-provider.types';
  * violating that a one-line mistake in any future module.
  *
  * A closed set of templates makes it a reviewable change to THIS file instead.
- * Nothing in the send path accepts free-form body text, and
- * `OutboundMessage` has no attachment field and no HTML field, so the common
- * violations are unrepresentable rather than merely discouraged.
+ * There is no HTML field, and one template alone carries files: the request for
+ * quotes to an insurance company, whose package leaves locked.
  *
  * ## Language
  *
@@ -60,8 +62,7 @@ export interface MailboxTestParams {
  *
  * The link and the expiry. Not a password — there is none to send, and the owner's rule is that
  * nobody handles a credential. Not the token as readable text beside the link, because a token
- * printed as text is a token somebody forwards. `OutboundMessage` has no attachment field and no
- * HTML field and must keep neither.
+ * printed as text is a token somebody forwards. ⛔ This message carries no file.
  */
 export interface OrganizationInvitationParams {
   recipientName: string;
@@ -103,6 +104,17 @@ export interface CustomerStatementParams extends MandateLinkParams {
   expiresAt: Date;
 }
 
+/**
+ * ط٥٩ — a request for quotes, sent to an insurance company. The subject and the text are the
+ * employee's own, as he read them; the files are the package he would have downloaded, locked.
+ * ⛔ No other template carries a file, and the password is never in the text.
+ */
+export interface RfqPackageParams {
+  subject: string;
+  body: string;
+  files: readonly MessageAttachment[];
+}
+
 /** Every message kind the platform can send. */
 export type NotificationTemplate =
   | { kind: 'password_reset'; params: PasswordResetParams }
@@ -115,7 +127,8 @@ export type NotificationTemplate =
   | { kind: 'mandate_withdrawal_link'; params: MandateLinkParams }
   | { kind: 'privacy_notice_change'; params: PrivacyNoticeChangeParams }
   | { kind: 'policy_end_notice'; params: PolicyEndNoticeParams }
-  | { kind: 'customer_statement'; params: CustomerStatementParams };
+  | { kind: 'customer_statement'; params: CustomerStatementParams }
+  | { kind: 'rfq_package'; params: RfqPackageParams };
 
 export type NotificationKind = NotificationTemplate['kind'];
 
@@ -340,6 +353,12 @@ export function renderNotification(
       return {
         subject: template.params.subject,
         bodyText: template.params.body,
+      };
+    case 'rfq_package':
+      return {
+        subject: template.params.subject,
+        bodyText: template.params.body,
+        attachments: template.params.files,
       };
     case 'customer_statement':
       return customerStatement(template.params, language);

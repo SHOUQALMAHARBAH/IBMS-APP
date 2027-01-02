@@ -17,6 +17,7 @@ import { UserRepository } from '../../repositories/user.repository';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { registerDay } from '../customer-service/complaint-register.config';
+import { deliveryResult } from '../email/email-provider.types';
 import { OutboundEmailService } from '../email/outbound-email.service';
 import { EncryptionService } from '../security/encryption.service';
 import type { RecordToldDto } from './dto/privacy-notice-delivery.dto';
@@ -141,11 +142,14 @@ export class PrivacyNoticeDeliveryService {
         notice.textAr,
         actor.id,
       );
-      await this.rows.settle(
-        noticeId,
-        customer.id,
-        outcome === 'SENT' ? 'TOLD' : 'FAILED',
-      );
+      // One the mailbox never answered for stays as it is: it may have arrived, and is asked about.
+      if (outcome !== 'MAY_HAVE_ARRIVED') {
+        await this.rows.settle(
+          noticeId,
+          customer.id,
+          outcome === 'SENT' ? 'TOLD' : 'FAILED',
+        );
+      }
       if (outcome === 'NOT_CONFIGURED' || outcome === 'CREDENTIAL_REJECTED') {
         stopped = true;
         break;
@@ -239,7 +243,7 @@ export class PrivacyNoticeDeliveryService {
           field: 'contactEmailEnc',
         },
       );
-      const { outcome } = await this.email.send({
+      const result = await this.email.send({
         to,
         language: 'AR',
         actorUserId,
@@ -249,7 +253,7 @@ export class PrivacyNoticeDeliveryService {
           params: { customerName: customer.legalName, officeName, noticeText },
         },
       });
-      return outcome;
+      return deliveryResult(result);
     } catch (error) {
       this.logger.error(
         `Privacy notice was not sent to customer ${customer.id}: ${(error as Error).message}`,

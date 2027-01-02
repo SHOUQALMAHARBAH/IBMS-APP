@@ -1357,7 +1357,7 @@ export class RfqService {
       /** The labels of the boxes that left — never their values (module 19 part 0 item 2). */
       sentBoxLabels?: readonly string[];
       /** `PORTAL` when the company reads the request inside this system (module 19 item 10). */
-      channel?: 'DOWNLOADED_BY_EMPLOYEE' | 'PORTAL';
+      channel?: 'DOWNLOADED_BY_EMPLOYEE' | 'OFFICE_MAILBOX' | 'PORTAL';
       /** Further writes that must commit or fail WITH the send — the portal's gate row. */
       alsoInTransaction?: (
         tx: TenantTransactionClient,

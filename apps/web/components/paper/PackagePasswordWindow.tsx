@@ -44,13 +44,24 @@ export function PackagePasswordWindow({
       testId="package-password"
     >
       <p style={cfLineStyle}>
-        {t('c2ZipFileIs')} <bdi>{shown.fileName}</bdi>
+        {t(
+          shown.mailed === undefined
+            ? 'c2ZipFileIs'
+            : shown.mailed.mayHaveArrived
+              ? 'c2MailWindowMayHave'
+              : 'c2MailWindowSent',
+        )}{' '}
+        <bdi>{shown.mailed?.to ?? shown.fileName}</bdi>
       </p>
       <p style={ppPasswordStyle}>
         <Ltr data-testid="package-password-value">{shown.password}</Ltr>
       </p>
-      <p style={cfLineStyle}>{t('c2ZipSendApart')}</p>
-      <p style={cfQuietStyle}>{t('c2ZipOnce')}</p>
+      <p style={cfLineStyle}>
+        {t(shown.mailed === undefined ? 'c2ZipSendApart' : 'c2MailSendApart')}
+      </p>
+      <p style={cfQuietStyle}>
+        {t(shown.mailed === undefined ? 'c2ZipOnce' : 'c2MailOnce')}
+      </p>
       <p style={cfQuietStyle}>{t('c2ZipOpensWith')}</p>
       {copied === null ? null : (
         <p role="status" style={cfQuietStyle}>

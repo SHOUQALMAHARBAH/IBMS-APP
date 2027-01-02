@@ -98,12 +98,14 @@ export class CustomerMessageListRepository {
     };
     const lastMinute = new Date(input.now.getTime() - ON_ITS_WAY_MS);
     // Each stage, as each register says it. The three kept by hand hold only what was handed over.
+    // ⛔ One that went to a company about his request is not a message he was sent (ط٥٩).
+    const his = { customer, insurerId: null };
     const messages: Record<MessageStage, Prisma.CustomerMessageWhereInput> = {
-      ALL: { customer },
-      FAILED: { customer, state: 'FAILED' },
-      SENT: { customer, state: 'SENT' },
+      ALL: his,
+      FAILED: { ...his, state: 'FAILED' },
+      SENT: { ...his, state: 'SENT' },
       MAY_HAVE_ARRIVED: {
-        customer,
+        ...his,
         state: 'SENDING',
         answeredAt: null,
         claimedAt: { lt: lastMinute },

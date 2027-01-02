@@ -189,7 +189,7 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
      SuspicionReport.unitNotifiedBy Mandate.officeNameShown Mandate.createdByNameShown
      MandateEvent.actorNameShown MandateWarning.recordedByNameShown
      MandateWarning.reasonByNameShown PrivacyNoticeDelivery.sentByNameShown
-     CustomerMessage.sentByNameShown CustomerStatement.preparedByNameShown
+     CustomerMessage.sentByNameShown CustomerMessage.toAddress CustomerStatement.preparedByNameShown
      CustomerStatementHandOver.recordedByNameShown CustomerChannelConsent.recordedByNameShown
      CustomerChannelConsent.withdrawnByNameShown
      PolicyContractContent.insurerAddress PaymentChannel.bankName Cheque.bankName Adjuster.name Adjuster.firm Adjuster.licenceNumber`,

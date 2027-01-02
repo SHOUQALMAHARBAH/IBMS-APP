@@ -8,7 +8,10 @@ export interface HandedPackage {
 }
 
 /** What the window after the download shows. */
-export type PackagePassword = Pick<HandedPackage, 'fileName' | 'password'>;
+export type PackagePassword = Pick<HandedPackage, 'fileName' | 'password'> & {
+  /** It left from the office's mailbox (ط٥٩) instead of being saved here. */
+  mailed?: { to: string; mayHaveArrived: boolean };
+};
 
 /** Gives the file to the browser and returns only what the employee still has to read. */
 export function saveHandedPackage(handed: HandedPackage): PackagePassword {

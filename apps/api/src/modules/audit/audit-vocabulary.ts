@@ -217,7 +217,7 @@ export const AUDIT_VALUE_WORDS: ReadonlySet<string> = new Set([
     TENANT_MISMATCH confirmed_sanctions_match SUSPEND LIFT_SUSPENSION ATTACH_SIGNED_COPY letter
     sent-file now DSR SCREENING_CASE
     organization_administrator_invitation password_reset mailbox_test mandate_request
-    mandate_withdrawal_link privacy_notice_change policy_end_notice admin_revoked`),
+    mandate_withdrawal_link privacy_notice_change policy_end_notice customer_statement rfq_package admin_revoked`),
   // The standard lines of insurance, as the catalogue spells them.
   ...words(`MOTOR_TPL_COMPULSORY MOTOR_COMPREHENSIVE TRAVEL`),
   // Which of our own screens was read, and what set a figure going again.

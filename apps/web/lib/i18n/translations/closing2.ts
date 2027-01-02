@@ -27,6 +27,57 @@ export const CLOSING_2 = {
     c2DrPackageNeedsPaper: 'اختر ورقة واحدة على الأقل لترسلها للشركة.',
     c2DrPackageTooLarge:
       'الأوراق التي اخترتها أكبر مما يحمله البريد. نزّلها على ملفين، بعضها في كل ملف.',
+    c2MailOpen: 'أرسله من بريد المكتب',
+    c2MailNoMailbox: 'لم يُربط بريد المكتب بعد. نزّل الحزمة وأرسلها بيدك.',
+    c2MailNeedsConsent: 'سجّل موافقة العميل على هذه الشركة أولاً.',
+    c2MailHeading: 'إرسال الطلب إلى {الشركة}',
+    c2MailLoadError: 'لم تُفتح الرسالة. حاول مرة أخرى.',
+    c2MailFrom: 'يخرج من بريد المكتب:',
+    c2MailTo: 'البريد المرسَل إليه',
+    c2MailOfQuotes: 'عروض الأسعار',
+    c2MailOfCompany: 'بريد الشركة',
+    c2MailOfRelations: 'علاقات الوسطاء',
+    c2MailOfClaims: 'المطالبات',
+    c2MailSubject: 'عنوان الرسالة',
+    c2MailBody: 'نص الرسالة',
+    c2MailFileHint:
+      'يُرفق ملف الطلب مقفلاً بكلمة سر تظهر لك بعد الإرسال. لا تكتب في الرسالة اسم العميل ولا رقمه، فهما داخل الملف.',
+    c2MailSend: 'أرسل الطلب',
+    c2MailSendAgain: 'أرسله مرة أخرى',
+    c2MailArrived: 'وصل الطلب',
+    c2MailCutOff:
+      'ربما وصل هذا الطلب إلى الشركة. بدأ إرساله {الموظف} في {الوقت} ولم نعرف نتيجته. اسأل الشركة أولاً: إن وصل فاضغط «وصل الطلب»، وإلا فأرسله مرة أخرى.',
+    c2MailNoAddress:
+      'لا بريد مسجّلاً لهذه الشركة. سجّله في سجلّها ثم ارجع إلى هنا.',
+    c2MailOpenCompany: 'افتح سجلّ الشركة',
+    c2MailNotSent:
+      'لم يُرسل الطلب. حاول مرة أخرى، أو نزّل الحزمة وأرسلها بيدك.',
+    c2MailRejected:
+      'رفض بريد المكتب الإرسال. اطلب من مسؤول المكتب أن يربطه من جديد.',
+    c2MailWindowSent: 'أُرسل الطلب إلى',
+    c2MailWindowMayHave: 'ربما وصل الطلب، ولم نعرف نتيجة الإرسال. أُرسل إلى',
+    c2MailSendApart:
+      'هذه كلمة سر الملف المرفق. أرسلها للشركة بطريقة أخرى: بالهاتف أو برسالة على الجوال. لا ترسلها بالبريد.',
+    c2MailOnce:
+      'تظهر هذه الكلمة مرة واحدة، ولا يحفظها النظام. إن ضاعت فنزّل الحزمة وأرسلها بكلمة جديدة.',
+    c2MailStateSent: 'أرسله {الموظف} من بريد المكتب في {الوقت} إلى',
+    c2MailStateFailed:
+      'لم يخرج الطلب من بريد المكتب. حاول {الموظف} في {الوقت} أن يرسله إلى',
+    c2MailStateUnknown:
+      'ربما وصل الطلب، ولم نعرف نتيجته. افتح الإرسال وقل ما حدث. أرسله {الموظف} في {الوقت} إلى',
+    c2DrMailNeedsMailbox:
+      'لم يُربط بريد المكتب بعد، فلا شيء يُرسل منه. نزّل الحزمة وأرسلها بيدك، أو اطلب من مسؤول المكتب أن يربط البريد.',
+    c2DrMailAddress:
+      'هذا البريد غير مسجّل في سجلّ الشركة. سجّله هناك أولاً، أو اختر بريداً من القائمة.',
+    c2DrMailPortal:
+      'هذه الشركة تستلم الطلبات من بوابتها. أرسل الطلب من بطاقة البوابة.',
+    c2DrMailAlready: 'أُرسل هذا الطلب إلى هذه الشركة من قبل.',
+    c2DrMailMayHaveArrived:
+      'ربما وصل هذا الطلب إلى الشركة: بدأ إرساله ولم نعرف نتيجته. اسألها أولاً، ثم اختر «وصل الطلب» أو «أرسله مرة أخرى».',
+    c2DrMailNothing:
+      'لا رسالة تنتظر جواباً عن هذا الطلب. حدّث الصفحة لترى أين وصل.',
+    c2DrMailTooLarge:
+      'ملف الطلب أكبر مما يحمله البريد. نزّل الحزمة وأرسلها بطريقة أخرى.',
   },
   EN: {
     c2ZipHeading: 'The password of the file',
@@ -39,7 +90,8 @@ export const CLOSING_2 = {
       'If the file does not open at the company, let them open it with an unzipping program: some computers do not open locked files by themselves.',
     c2ZipCopy: 'Copy the password',
     c2ZipCopied: 'The password was copied.',
-    c2ZipNotCopied: 'The password was not copied. Select it and copy it yourself.',
+    c2ZipNotCopied:
+      'The password was not copied. Select it and copy it yourself.',
     c2ZipDone: 'I have the password',
     c2ZipClaimOpen: "Download the claim's papers for the company",
     c2ZipClaimIntro:
@@ -49,5 +101,58 @@ export const CLOSING_2 = {
     c2DrPackageNeedsPaper: 'Choose at least one paper to send to the company.',
     c2DrPackageTooLarge:
       'The papers you chose are larger than an e-mail carries. Download them as two files, some in each.',
+    c2MailOpen: 'Send from the office mailbox',
+    c2MailNoMailbox:
+      'The office mailbox is not connected yet. Download the package and send it yourself.',
+    c2MailNeedsConsent: 'Record the customer’s consent for this company first.',
+    c2MailHeading: 'Send the request to {الشركة}',
+    c2MailLoadError: 'The message did not open. Try again.',
+    c2MailFrom: 'It leaves from the office mailbox:',
+    c2MailTo: 'Send to',
+    c2MailOfQuotes: 'Quotations',
+    c2MailOfCompany: 'The company',
+    c2MailOfRelations: 'Broker relations',
+    c2MailOfClaims: 'Claims',
+    c2MailSubject: 'Subject',
+    c2MailBody: 'Text',
+    c2MailFileHint:
+      'The request is attached as a file locked with a password shown to you after sending. Do not write the customer’s name or number in the message: they are inside the file.',
+    c2MailSend: 'Send the request',
+    c2MailSendAgain: 'Send it again',
+    c2MailArrived: 'It arrived',
+    c2MailCutOff:
+      'This request may have reached the company. {الموظف} began sending it at {الوقت} and its result is not known. Ask the company first: if it arrived press “It arrived”, otherwise send it again.',
+    c2MailNoAddress:
+      'No e-mail is recorded for this company. Record it on its page, then come back here.',
+    c2MailOpenCompany: 'Open the company',
+    c2MailNotSent:
+      'The request was not sent. Try again, or download the package and send it yourself.',
+    c2MailRejected:
+      'The office mailbox refused to send. Ask the office administrator to connect it again.',
+    c2MailWindowSent: 'The request was sent to',
+    c2MailWindowMayHave:
+      'The request may have arrived; the result of sending is not known. It was sent to',
+    c2MailSendApart:
+      'This is the password of the attached file. Send it to the company another way: by telephone or a text message. Do not send it by e-mail.',
+    c2MailOnce:
+      'The password is shown once and the system does not keep it. If it is lost, download the package and send it with a new one.',
+    c2MailStateSent: 'Sent by {الموظف} from the office mailbox at {الوقت} to',
+    c2MailStateFailed:
+      'The request did not leave the office mailbox. {الموظف} tried at {الوقت} to send it to',
+    c2MailStateUnknown:
+      'The request may have arrived; its result is not known. Open the message and say what happened. Sent by {الموظف} at {الوقت} to',
+    c2DrMailNeedsMailbox:
+      'The office mailbox is not connected yet, so nothing can be sent from it. Download the package and send it yourself, or ask the office administrator to connect the mailbox.',
+    c2DrMailAddress:
+      'This e-mail is not on the company record. Record it there first, or choose one from the list.',
+    c2DrMailPortal:
+      'This company receives requests through its portal. Send the request from the portal card.',
+    c2DrMailAlready: 'This request was already sent to this company.',
+    c2DrMailMayHaveArrived:
+      'This request may have reached the company: it began to leave and its result is not known. Ask the company first, then choose “It arrived” or “Send it again”.',
+    c2DrMailNothing:
+      'No message about this request is waiting for an answer. Refresh the page to see where it stands.',
+    c2DrMailTooLarge:
+      'The package is larger than e-mail can carry. Download it and send it another way.',
   },
 } as const;

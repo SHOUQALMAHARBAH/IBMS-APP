@@ -11,6 +11,8 @@ import {
 } from '@nestjs/common';
 import { refusal } from '../../common/domain-refusal-codes';
 import { RfqRepository } from '../../repositories/rfq.repository';
+import { CustomerMessageRepository } from '../../repositories/customer-message.repository';
+import { OrganizationEmailIntegrationRepository } from '../../repositories/organization-email-integration.repository';
 import { DocumentRepository } from '../../repositories/document.repository';
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { AuditService } from '../audit/audit.service';
@@ -36,6 +38,9 @@ import {
   type IdentityFact,
   type PackageFormField,
 } from './rfq-package.config';
+
+/** The message of module 17's outbox that carries a request to a company. */
+export const RFQ_MAIL_KIND = 'rfq_package';
 
 export type RfqFormSource =
   'INSURER_WORD_FILE' | 'INSURER_FORM' | 'OFFICE_FORM';
@@ -73,6 +78,16 @@ export interface RfqSendReadinessLine {
   thresholdSource: 'INSURER_AGREEMENT' | 'OFFICE';
   formSource: RfqFormSource;
   formFilled: boolean;
+  /** Linked to the portal: it is sent to there, and the mailbox is not offered for it. */
+  onPortal: boolean;
+  /** The last message that left the office's mailbox about this line (ط٥٩), or null. */
+  mail: {
+    /** SENDING: its result was never written, so it may have arrived. */
+    state: 'SENDING' | 'SENT' | 'FAILED';
+    at: string;
+    to: string;
+    byName: string;
+  } | null;
 }
 
 /**
@@ -90,18 +105,30 @@ export class RfqPackageService {
     private readonly audit: AuditService,
     private readonly users: UserRepository,
     private readonly encryption: EncryptionService,
+    private readonly messages: CustomerMessageRepository,
+    private readonly mailbox: OrganizationEmailIntegrationRepository,
   ) {}
 
   async readiness(
     rfqId: string,
     actor: AuthenticatedUser,
-  ): Promise<{ customerId: string; lines: RfqSendReadinessLine[] }> {
+  ): Promise<{
+    customerId: string;
+    mailboxConnected: boolean;
+    lines: RfqSendReadinessLine[];
+  }> {
     const rfq = await this.rfqService.get(rfqId, actor);
     const insurerIds = rfq.insurerSubmissions.map((s) => s.insurerId);
     const customerId = rfq.opportunity.customerId;
-    const [consents, agreements] = await Promise.all([
+    const [consents, agreements, portal, mail, mailbox] = await Promise.all([
       this.rfqs.activeDisclosureConsents(customerId, insurerIds),
       this.rfqs.agreementTermsFor(insurerIds),
+      this.rfqs.insurersOnPortal(insurerIds),
+      this.messages.lastAbout(
+        RFQ_MAIL_KIND,
+        rfq.insurerSubmissions.map((s) => s.id),
+      ),
+      this.mailbox.find(),
     ]);
     const lines: RfqSendReadinessLine[] = [];
     for (const s of rfq.insurerSubmissions) {
@@ -135,9 +162,15 @@ export class RfqPackageService {
             : 'OFFICE',
         formSource: sourceOf(template),
         formFilled: s.formFilledAt !== null,
+        onPortal: portal.has(s.insurerId),
+        mail: mailOf(mail.get(s.id)),
       });
     }
-    return { customerId, lines };
+    return {
+      customerId,
+      mailboxConnected: mailbox?.status === 'ACTIVE',
+      lines,
+    };
   }
 
   private async lineForm(submissionId: string, actor: AuthenticatedUser) {
@@ -277,10 +310,16 @@ export class RfqPackageService {
    * «Mark sent» for a package the employee downloaded and handed over himself. The labels of the
    * boxes that left are read HERE and written by the send in its own transaction.
    */
-  async markSent(submissionId: string, actor: AuthenticatedUser) {
+  async markSent(
+    submissionId: string,
+    actor: AuthenticatedUser,
+    channel:
+      'DOWNLOADED_BY_EMPLOYEE' | 'OFFICE_MAILBOX' = 'DOWNLOADED_BY_EMPLOYEE',
+  ) {
     const boxes = await this.sentBoxes(submissionId, actor);
     return this.rfqService.markInsurerSent(submissionId, actor, {
       sentBoxLabels: boxes.map((box) => box.label),
+      channel,
     });
   }
 
@@ -477,6 +516,26 @@ export class RfqPackageService {
       },
     }));
   }
+}
+
+function mailOf(
+  row:
+    | {
+        state: 'SENDING' | 'SENT' | 'FAILED';
+        claimedAt: Date;
+        toAddress: string | null;
+        sentByNameShown: string;
+      }
+    | undefined,
+): RfqSendReadinessLine['mail'] {
+  return row === undefined
+    ? null
+    : {
+        state: row.state,
+        at: row.claimedAt.toISOString(),
+        to: row.toAddress ?? '',
+        byName: row.sentByNameShown,
+      };
 }
 
 function sourceOf(

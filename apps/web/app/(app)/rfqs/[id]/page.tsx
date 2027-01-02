@@ -761,6 +761,7 @@ export default function RfqDetailPage() {
                       heldSentence={held?.sentence ?? null}
                       reloadSignal={readinessSignal}
                       onChanged={() => setHeld(null)}
+                      onSent={() => void load()}
                     />
                   ) : (
                     <OfficeGatePanel

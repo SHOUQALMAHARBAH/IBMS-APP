@@ -1,8 +1,5 @@
 import type { EmailProviderKind } from '@ibms/db';
-import {
-  BaseEmailProvider,
-  CredentialRejectedError,
-} from './base-email-provider';
+import { BaseEmailProvider } from './base-email-provider';
 import type { EmailConfig, EmailOAuthAppConfig } from './email-provider.config';
 import type {
   EmailProvider,
@@ -83,6 +80,16 @@ export class Microsoft365EmailProvider
               toRecipients: message.to.map((address) => ({
                 emailAddress: { address },
               })),
+              ...(message.attachments?.length
+                ? {
+                    attachments: message.attachments.map((file) => ({
+                      '@odata.type': '#microsoft.graph.fileAttachment',
+                      name: file.fileName,
+                      contentType: file.contentType,
+                      contentBytes: file.bytes.toString('base64'),
+                    })),
+                  }
+                : {}),
             },
             // The office's own Sent Items is where their staff will look for
             // proof a client was notified.
@@ -90,13 +97,14 @@ export class Microsoft365EmailProvider
           }),
         },
         correlationId,
+        true,
       );
 
       // Graph's sendMail returns 202 with an empty body — there is no message
       // id to report, and inventing one would be worse than admitting that.
       return { outcome: 'SENT', fromAddress: this.fromAddress };
     } catch (error) {
-      return this.classify(error);
+      return this.notSent(error, this.fromAddress);
     }
   }
 
@@ -124,20 +132,5 @@ export class Microsoft365EmailProvider
         detail: (error as Error).message,
       };
     }
-  }
-
-  private classify(error: unknown): EmailSendResult {
-    if (error instanceof CredentialRejectedError) {
-      return {
-        outcome: 'CREDENTIAL_REJECTED',
-        fromAddress: this.fromAddress,
-        detail: error.message,
-      };
-    }
-    return {
-      outcome: 'SEND_FAILED',
-      fromAddress: this.fromAddress,
-      detail: (error as Error).message,
-    };
   }
 }

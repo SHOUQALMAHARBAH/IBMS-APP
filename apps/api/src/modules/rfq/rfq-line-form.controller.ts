@@ -12,6 +12,8 @@ import { RequirePermissions } from '../rbac/decorators/require-permissions.decor
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { RfqPackageService } from './rfq-package.service';
+import { RfqMailService } from './rfq-mail.service';
+import { SendRfqMailDto } from './dto/send-rfq-mail.dto';
 import { SaveRfqFormAnswersDto } from './dto/save-rfq-form-answers.dto';
 
 /**
@@ -22,7 +24,10 @@ import { SaveRfqFormAnswersDto } from './dto/save-rfq-form-answers.dto';
 @ApiTags('rfq-insurers')
 @Controller('rfq-insurers')
 export class RfqLineFormController {
-  constructor(private readonly packages: RfqPackageService) {}
+  constructor(
+    private readonly packages: RfqPackageService,
+    private readonly mail: RfqMailService,
+  ) {}
 
   @RequirePermissions('rfq.insurer.update')
   @Get(':id/form')
@@ -49,5 +54,30 @@ export class RfqLineFormController {
   @Header('Cache-Control', 'no-store')
   package(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.packages.package(id, user);
+  }
+
+  /** ط٥٩ — what would leave from the office's mailbox: to whom, in which words, with which file. */
+  @RequirePermissions('rfq.insurer.update')
+  @Get(':id/mail')
+  message(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.mail.draft(id, user);
+  }
+
+  @RequirePermissions('rfq.insurer.update')
+  @Post(':id/mail')
+  @Header('Cache-Control', 'no-store')
+  send(
+    @Param('id') id: string,
+    @Body() dto: SendRfqMailDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.mail.send(id, dto, user);
+  }
+
+  /** «وصلت»: the answer for a message whose result never came. */
+  @RequirePermissions('rfq.insurer.update')
+  @Post(':id/mail/arrived')
+  arrived(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.mail.arrived(id, user);
   }
 }
