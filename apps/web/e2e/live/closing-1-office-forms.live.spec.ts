@@ -25,7 +25,7 @@ const LINE = 'تأمين السفر';
 const invented = (name: string) =>
   join(__dirname, `../../../api/test/fixtures/invented-forms/${name}.docx`);
 const shoot = (page: Page, name: string) =>
-  shootInto(page, `office-forms-${name}`, 'CLOSING_1');
+  shootInto(page, `office-forms-${name}`, 'closing-1');
 
 interface Choice {
   nameAr: string;

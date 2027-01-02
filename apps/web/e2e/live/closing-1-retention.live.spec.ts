@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { liveStackReason, signInLive } from '../support/live';
-import { ask, read } from '../support/module-7-live';
+import { ask, read, shoot } from '../support/module-7-live';
 import { throughTheRail } from '../support/module-16-live';
 
 /**
@@ -53,6 +53,7 @@ test.describe('live — closing stage 1: retention and destruction', () => {
     await page.getByTestId('category-owner-save').click();
     await expect(choice).toBeHidden();
     await expect(cell).not.toContainText('لم يُحدَّد');
+    await shoot(page, 'retention-owners', 'closing-1');
   });
 
   test('item 3 — no certificate before the destruction', async () => {

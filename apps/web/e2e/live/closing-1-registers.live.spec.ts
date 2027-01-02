@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { liveStackReason, signInLive } from '../support/live';
-import { read } from '../support/module-7-live';
+import { read, shoot as shootInto } from '../support/module-7-live';
 import { throughTheRail } from '../support/module-16-live';
 import { sayWhoHeIs } from '../support/closing-1-records-live';
 
@@ -11,6 +11,9 @@ import { sayWhoHeIs } from '../support/closing-1-records-live';
 const STAMP = String(Date.now()).slice(-9);
 const ACTIVITY = `تذكير التجديد ${STAMP} (وهمي)`;
 const DATA_SET = `ملفات طبية ${STAMP} (وهمية)`;
+
+const shoot = (page: Page, name: string) =>
+  shootInto(page, `registers-${name}`, 'closing-1');
 
 async function firstDepartment(page: Page): Promise<void> {
   await page.getByTestId('owner-department').selectOption({ index: 1 });
@@ -45,6 +48,7 @@ test.describe('live — closing stage 1: the registers', () => {
     await form.getByTestId('ropa-recipients').fill('لا أحد خارج المكتب');
     await form.getByTestId('ropa-abroad').selectOption('NO');
     await form.getByTestId('ropa-security').fill('دخول كل موظف بحسابه');
+    await shoot(page, 'activity-form');
     await form.getByTestId('ropa-save').click();
     await expect(form).toBeHidden();
 
@@ -52,6 +56,7 @@ test.describe('live — closing stage 1: the registers', () => {
     await expect(page.getByTestId('ropa-file')).toContainText(
       'الضرورة التعاقدية',
     );
+    await shoot(page, 'activity');
     await page.getByTestId('ropa-review').click();
     await expect(page.getByTestId('ropa-file')).toBeHidden();
     const line = (
@@ -62,6 +67,7 @@ test.describe('live — closing stage 1: the registers', () => {
     ).find((row) => row.processingActivity === ACTIVITY);
     expect(line?.reviewDue).toBe(false);
 
+    await shoot(page, 'processing');
     const download = page.waitForEvent('download');
     await page.getByTestId('register-file-processing').click();
     await sayWhoHeIs(page, 'dpo');
@@ -88,6 +94,7 @@ test.describe('live — closing stage 1: the registers', () => {
     await form.getByTestId('data-set-save').click();
     await expect(form).toBeHidden();
     await expect(page.getByRole('button', { name: DATA_SET })).toBeVisible();
+    await shoot(page, 'data-inventory');
     const assets = await read<{ name: string }[]>(
       'compliance',
       '/information-assets',

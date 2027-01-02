@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { liveStackReason, signInLive } from '../support/live';
-import { read } from '../support/module-7-live';
+import { read, shoot as shootInto } from '../support/module-7-live';
 import { throughTheRail } from '../support/module-16-live';
 
 /**
@@ -9,6 +9,9 @@ import { throughTheRail } from '../support/module-16-live';
  */
 const STAMP = String(Date.now()).slice(-9);
 const RECIPIENT = `مخمّن خسائر ${STAMP} (وهمي)`;
+
+const shoot = (page: Page, name: string) =>
+  shootInto(page, `sharing-${name}`, 'closing-1');
 
 interface Share {
   id: string;
@@ -64,6 +67,7 @@ test.describe('live — closing stage 1: sharing approvals', () => {
     await form
       .getByTestId('dsa-no-channel-why')
       .fill('ليس عنده بريد مشفّر ولا بوابة');
+    await shoot(page, 'request');
     await form.getByTestId('dsa-send').click();
     await expect(form).toBeHidden();
     expect(await mine()).toMatchObject({ isApproved: false });
@@ -105,9 +109,11 @@ test.describe('live — closing stage 1: sharing approvals', () => {
     await signInLive(page, 'dpo');
     await decide(page, 'APPROVE');
     await page.getByTestId('dsa-safe-way').selectOption('ENCRYPTED_EMAIL');
+    await shoot(page, 'decision');
     await page.getByTestId('dsa-decision-save').click();
     await expect.poll(async () => (await mine())?.isApproved).toBe(true);
     expect((await mine())?.channel).toBe('ENCRYPTED_EMAIL');
     await expect(page.getByTestId('dsa-secure')).toBeVisible();
+    await shoot(page, 'approved');
   });
 });

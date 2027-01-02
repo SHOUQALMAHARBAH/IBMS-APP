@@ -1,6 +1,12 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { liveStackReason, signInLive } from '../support/live';
-import { addPaper, ask, read, send } from '../support/module-7-live';
+import {
+  addPaper,
+  ask,
+  read,
+  send,
+  shoot as shootInto,
+} from '../support/module-7-live';
 import { officeDay, throughTheRail } from '../support/module-16-live';
 
 /**
@@ -11,6 +17,8 @@ import { officeDay, throughTheRail } from '../support/module-16-live';
 const STAMP = String(Date.now()).slice(-9);
 const VENDOR = `مركز بيانات ${STAMP} (وهمي)`;
 let vendorId = '';
+const shoot = (page: Page, name: string) =>
+  shootInto(page, `vendors-${name}`, 'closing-1');
 
 interface File {
   assessments: { id: string; decision: string | null }[];
@@ -58,6 +66,7 @@ test.describe('live — closing stage 1: third parties', () => {
     await form.getByTestId('answer-f011').selectOption('نعم');
     await form.getByTestId('answer-f012').selectOption('لا');
     await form.getByTestId('assessment-tier').selectOption('high');
+    await shoot(page, 'assessment');
     await form.getByTestId('assessment-save').click();
     await expect(form).toBeHidden();
     expect((await file()).assessments).toHaveLength(1);
@@ -72,8 +81,10 @@ test.describe('live — closing stage 1: third parties', () => {
     await page.getByTestId('assessment-decide').click();
     const form = page.getByTestId('decision-form');
     await form.getByTestId('decision-choice').selectOption('APPROVED');
+    await shoot(page, 'decision');
     await form.getByTestId('decision-save').click();
     await expect(form).toBeHidden();
+    await shoot(page, 'approved');
     expect((await file()).assessments[0].decision).toBe('APPROVED');
     const again = await ask(
       'dpo',
@@ -104,6 +115,7 @@ test.describe('live — closing stage 1: third parties', () => {
     await form
       .getByTestId('missing-clauses-reason')
       .fill('تُضاف البنود الباقية في ملحق الشهر القادم');
+    await shoot(page, 'agreement');
     await form.getByTestId('sign-save').click();
     await expect(form).toBeHidden();
   });
@@ -121,6 +133,7 @@ test.describe('live — closing stage 1: third parties', () => {
     await form.getByTestId('review-save').click();
     await expect(form).toBeHidden();
     expect((await file()).reviews).toHaveLength(1);
+    await shoot(page, 'reviews');
   });
 
   test('item 1 — a sub-processor the vendor names waits for the officer, and he objects with a reason', async ({
@@ -141,6 +154,7 @@ test.describe('live — closing stage 1: third parties', () => {
     });
     await page.reload();
     await expect(page.locator(`[data-sub="${sub.id}"]`)).toBeVisible();
+    await shoot(page, 'sub-processors');
     expect((await file()).subProcessors[0].state).not.toBe('WAITING');
   });
 
@@ -158,5 +172,6 @@ test.describe('live — closing stage 1: third parties', () => {
     await expect(page.locator('[data-vendor-missing]')).toContainText(
       'فلا تُرسَل إليه بيانات',
     );
+    await shoot(page, 'ended');
   });
 });

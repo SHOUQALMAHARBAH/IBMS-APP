@@ -1,8 +1,15 @@
-import { expect, test } from '@playwright/test';
-import { liveEmail, liveStackReason, signInLive } from '../support/live';
+import { expect, test, type Page } from '@playwright/test';
+import {
+  LIVE_API_URL,
+  LIVE_ORG_SLUG_B,
+  liveAccessToken,
+  liveEmail,
+  liveStackReason,
+  signInLive,
+} from '../support/live';
 import type { LiveActor } from '../support/live';
 import { fillDay, officeDay, throughTheRail } from '../support/module-16-live';
-import { ask, read, send } from '../support/module-7-live';
+import { read, send, shoot as shootInto } from '../support/module-7-live';
 import { openDropdown } from '../support/pick';
 
 /**
@@ -13,6 +20,9 @@ import { openDropdown } from '../support/pick';
 // Digits only: see `module-12.live.spec.ts`.
 const STAMP = String(Date.now()).slice(-9);
 const FAMILY = `المناصير ${STAMP}`;
+
+const shoot = (page: Page, name: string) =>
+  shootInto(page, name, 'closing-1');
 
 interface LiveUser {
   id: string;
@@ -74,8 +84,10 @@ test.describe.serial('closing stage 1, the rounds and the access', () => {
     await panel.getByTestId('round-save').click();
     await expect(page.getByTestId('round-saved')).toBeVisible();
     await expect(round).toContainText('فيها خلل');
+    await shoot(page, 'rounds');
     await round.getByTestId('round-history-CABINET_INSPECTION').click();
     await expect(page.getByTestId('round-history')).toContainText(STAMP);
+    await shoot(page, 'rounds-history');
   });
 
   test('item 2 — a sample is drawn, and what it picked is checked', async ({
@@ -105,6 +117,7 @@ test.describe.serial('closing stage 1, the rounds and the access', () => {
     await expect(panel).toBeHidden();
     await expect(sample).toContainText('فحصها');
     await expect(page.getByTestId('sample-clean')).toContainText('%');
+    await shoot(page, 'rounds-sample');
   });
 
   test('item 3 — a permission is given until a day, reaches its person’s bell, and is ended', async ({
@@ -125,6 +138,7 @@ test.describe.serial('closing stage 1, the rounds and the access', () => {
     await page.keyboard.press('Escape');
     await fillDay(panel, 'access-until', officeDay(7));
     await panel.getByTestId('access-reason').fill(`تغطية غياب زميل ${STAMP}`);
+    await shoot(page, 'access-temporary-give');
     await panel.getByTestId('temporary-give-save').click();
     await expect(page.getByTestId('temporary-given')).toBeVisible();
 
@@ -147,6 +161,7 @@ test.describe.serial('closing stage 1, the rounds and the access', () => {
       .getByRole('button', { name: 'أنهِها الآن' })
       .click();
     await expect(row).toContainText('أنهاها');
+    await shoot(page, 'access-temporary');
   });
 
   test('item 4 — a manager asks from the employee’s page, and whoever manages the users gives it', async ({
@@ -166,6 +181,7 @@ test.describe.serial('closing stage 1, the rounds and the access', () => {
     await page.keyboard.press('Escape');
     await fillDay(panel, 'access-until', officeDay(5));
     await panel.getByTestId('access-reason').fill(`متابعة مطالبتين ${STAMP}`);
+    await shoot(page, 'access-ask');
     await panel.getByTestId('access-ask-save').click();
     await expect(page.getByTestId('access-request-sent')).toBeVisible();
 
@@ -209,28 +225,46 @@ test.describe.serial('closing stage 1, the rounds and the access', () => {
     await expect(
       person.getByRole('link', { name: 'افتح له حساباً' }),
     ).toBeVisible();
+    await shoot(page, 'access-waiting');
     await person.getByRole('button', { name: 'صلاحياته كما يجب' }).click();
     await expect(person).toBeHidden();
   });
 
+  // ⚠️ OFFICE B: the reviewers of the first office are accounts of `db:seed`, which no act signs in as.
   test('item 5 — a review is closed once every person in it is decided on', async ({
     page,
   }) => {
     test.setTimeout(300_000);
-    const label = `مراجعة ${STAMP}`;
-    const cycle = await send<{ id: string }>(
+    const call = async <T>(
+      actor: LiveActor,
+      method: 'GET' | 'POST',
+      path: string,
+      body?: object,
+    ) => {
+      const res = await page.request.fetch(`${LIVE_API_URL}${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${await liveAccessToken(actor, LIVE_ORG_SLUG_B)}`,
+        },
+        ...(body ? { data: body } : {}),
+      });
+      return (await res.json()) as T;
+    };
+    const cycle = await call<{ id: string }>(
       'admin',
+      'POST',
       '/access-recertification/cycles',
-      { cycleLabel: label },
+      { cycleLabel: `مراجعة ${STAMP}` },
     );
-    const early = await ask(
+    const early = await call<{ code: string }>(
       'dpo',
+      'POST',
       `/access-recertification/cycles/${cycle.id}/close`,
       {},
     );
     expect(early.code).toBe('ACCESS_REVIEW_HAS_OPEN_ITEMS');
 
-    await signInLive(page, 'dpo');
+    await signInLive(page, 'dpo', { orgSlug: LIVE_ORG_SLUG_B });
     await throughTheRail(page, '/access-recertification');
     const card = page.locator(`[data-cycle="${cycle.id}"]`);
     await expect(card).toContainText('لم يُقرَّر بعد في');
@@ -243,13 +277,14 @@ test.describe.serial('closing stage 1, the rounds and the access', () => {
       'managerApprover',
       'compliance',
     ] as const) {
-      const items = await read<
+      const items = await call<
         { id: string; cycleId: string; decision: string | null }[]
-      >(reviewer, '/access-recertification/items');
+      >(reviewer, 'GET', '/access-recertification/items');
       for (const item of items) {
         if (item.cycleId !== cycle.id || item.decision) continue;
-        await send(
+        await call(
           reviewer,
+          'POST',
           `/access-recertification/items/${item.id}/decision`,
           { decision: 'confirmed' },
         );
@@ -260,6 +295,7 @@ test.describe.serial('closing stage 1, the rounds and the access', () => {
     await card.getByRole('button', { name: 'أقفل الدورة' }).click();
     const panel = page.getByTestId('cycle-close-panel');
     await panel.getByTestId('cycle-summary').fill('لم يتغيّر شيء');
+    await shoot(page, 'access-review-close');
     await panel.getByTestId('cycle-close-save').click();
     await expect(card).toContainText('مقفلة');
     await expect(card).toContainText('لم يتغيّر شيء');

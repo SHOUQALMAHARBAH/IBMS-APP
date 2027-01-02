@@ -3,9 +3,9 @@ import { inflateRawSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import { dateBox } from '../support/claims-live';
 import { liveStackReason, settleLive, signInLive } from '../support/live';
-import { comesDown, shoot } from '../support/module-14-live';
+import { comesDown } from '../support/module-14-live';
 import { officeDay, throughTheRail } from '../support/module-16-live';
-import { read } from '../support/module-7-live';
+import { read, shoot } from '../support/module-7-live';
 
 /**
  * CLOSING STAGE 1, «الأدوات» — the table of grades, the office's own standards, the report on privacy, and the
@@ -55,7 +55,7 @@ test.describe('live — closing stage 1: the tools', () => {
     const rows = page.locator('[data-pipeline-row]');
     await expect(rows.first()).toContainText('الرقم الوطني');
     await expect(rows.first()).toContainText('✓');
-    await shoot(page, 'closing-1-field-grades');
+    await shoot(page, 'tools-field-grades', 'closing-1');
     const download = page.waitForEvent('download');
     await page.getByTestId('field-grades-file').click();
     const file = await download;
@@ -89,7 +89,7 @@ test.describe('live — closing stage 1: the tools', () => {
     await panel.getByTestId('standards-issue-save').click();
     await expect(panel).toBeHidden();
     expect((await paperNow('dpo')).inForce?.version).toBe(before + 1);
-    await shoot(page, 'closing-1-standard');
+    await shoot(page, 'tools-standard', 'closing-1');
     expect(await comesDown(page, `standard-print-${before + 1}`)).toMatch(
       /\.pdf$/,
     );
@@ -121,7 +121,7 @@ test.describe('live — closing stage 1: the tools', () => {
       await expect(
         page.locator('[data-pipeline="privacy-figures"]'),
       ).toBeVisible();
-      await shoot(page, 'closing-1-privacy-report');
+      await shoot(page, 'tools-privacy-report', 'closing-1');
       await page.getByTestId('privacy-report-issue-open').click();
       await page
         .getByTestId('privacy-report-note')
