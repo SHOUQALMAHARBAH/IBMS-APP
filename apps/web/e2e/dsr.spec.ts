@@ -160,6 +160,28 @@ test("each row says whose request it is, and opens it", async ({ page }) => {
   );
 });
 
+test("whoever takes a request on is chosen by name, and a reason never enables it", async ({ page }) => {
+  await mockAuth(page, ["DATA_PROTECTION_OFFICER"]);
+  await mockDsrs(page);
+  await page.route("**/admin/users/search**", (route) =>
+    route.fulfill({ json: [{ id: "user-9", name: "هدى المثال" }] }),
+  );
+  let sent: unknown = null;
+  await page.route("http://localhost:4000/dsr/dsr-1/assign", (route) => {
+    sent = route.request().postDataJSON();
+    return route.fulfill({ json: DSRS[0] });
+  });
+  await page.goto("/dsr");
+  const assign = page.getByRole("button", { name: "Assign", exact: true });
+  await expect(assign).toBeDisabled();
+  await page.getByLabel("Reason or justification").fill("A reason, not a person");
+  await expect(assign).toBeDisabled();
+  await page.getByLabel("Who takes the request on").fill("هدى");
+  await page.locator('[data-entity-search-option="user-9"]').click();
+  await assign.click();
+  await expect.poll(() => sent).toEqual({ dpoHandlerUserId: "user-9" });
+});
+
 test("lists Data Subject Requests with SLA state and the log form", async ({
   page,
 }) => {

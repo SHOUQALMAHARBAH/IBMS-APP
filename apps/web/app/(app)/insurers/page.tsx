@@ -201,7 +201,7 @@ export default function InsurersPage() {
               />
             )}
           </Field>
-          <Field label={t('insFilterAll')} name="activeOnly">
+          <Field label={t('insFilterDealing')} name="activeOnly">
             {(p) => (
               <Select
                 {...p}

@@ -12342,6 +12342,22 @@ Every sentence below is in `apps/web/lib/i18n/translations/module12left.ts`. To 
 | `ipComputeNote` | تُحتسب للشركة المختارة أعلاه. اترك الفترة فارغة لاحتساب آخر شهر انتهى بتوقيت الأردن، وهو ما يحتسبه النظام بنفسه كل شهر. |
 | `epComputeNote` | تُحتسب للموظف المختار أعلاه. اترك الفترة فارغة لاحتساب آخر شهر انتهى بتوقيت الأردن، وهو ما يحتسبه النظام بنفسه كل شهر. |
 | `pexPeriodNote` | اتركه فارغاً لاحتساب آخر شهر انتهى بتوقيت الأردن. بيانات المحفظة تعكس دائماً الدفتر الحالي بغضّ النظر عن الفترة. |
+| `epEmployeeIdLabel` | الموظف (كانت «معرّف الموظف»، والخانة تُختار بالاسم) |
+| `docPolicyIdLabel` | الوثيقة |
+| `pcInsurerIdLabel` | شركة التأمين |
+| `diepInsurerIdScopedLabel` | شركة التأمين (جدول الشركات فقط) |
+| `rcOwnerUserId` · `rcOwnerUserIdLabel` · `iassetOwnerUserId` | الموظف المسؤول |
+| `opEventPolicyIdLabel` | وثيقة المسؤولية المهنية (اختياري — الافتراضي هو الحالية) |
+| `commEnterCustomerFirst` | اختر العميل أولاً. |
+| `rdHoldCustomerIdAria` | العميل للحجز القانوني |
+| `cdEvidenceRefPlaceholder` | رقم المستند / مغلف التوقيع الإلكتروني / مرجع البريد الإلكتروني |
+| `dsrHandlerLabel` | من يتولّى الطلب |
+| `dsrChooseHandler` | اختر من يتولّى الطلب أولاً. |
+| `dsrWriteReason` | اكتب السبب أو المبرّر أولاً. |
+| `dsrWriteReference` | اكتب مرجع جدول الاحتفاظ أولاً. |
+| `dsrTextPlaceholder` · `dsrTextAria` | السبب أو المبرّر |
+| `insFilterDealing` | هل يتعامل معها المكتب؟ |
+| `oppListHeading` · `rfqListNoParentLinkLabel` | الفرص / السوق (اسمها في القائمة الجانبية؛ كان العنوان اسم شاشة أخرى) |
 
 ### على الأوراق
 

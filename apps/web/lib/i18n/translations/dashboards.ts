@@ -302,7 +302,7 @@ export const DASHBOARDS = {
     diepHeading: 'لوحة أداء شركات التأمين والموظفين',
     diepIntro:
       'درجة أداء شركة التأمين على أربعة محاور (البند #60) وإنجاز مؤشرات أداء الموظفين (البند #61) لفترة واحدة. ويحصر معرّف شركة التأمين جدولَ الشركات بدرجة شركة واحدة سبق احتسابها؛ أما تحديد النطاق بفرع المكتب فينطبق على أداء الموظفين فقط — إذ إنّ درجة شركة التأمين رقم على مستوى المحفظة كلها بلا بُعد فرعي. ولا يحمل أي من الجدولين بُعد فرع تأمين خاصاً به.',
-    diepInsurerIdScopedLabel: 'معرّف شركة التأمين (جدول الشركات فقط)',
+    diepInsurerIdScopedLabel: 'شركة التأمين (جدول الشركات فقط)',
     /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. Each title is the QUESTION. */
     diepChartInsurerQuestion: 'أيّ شركات التأمين تخدمك أفضل؟',
     diepChartEmployeeQuestion: 'من يكتب أكثر، وكم عمولة جلب؟',
@@ -353,7 +353,7 @@ export const DASHBOARDS = {
     epIntro:
       'العملاء الجدد، والأقساط المكتتبة، والعمولة المحسوبة، ومعدّل التجديد، ومعدّل البيع المتبادل — تُحتسب شهرياً لكل موظف.',
     epLookUp: 'استعراض موظف',
-    epEmployeeIdLabel: 'معرّف الموظف',
+    epEmployeeIdLabel: 'الموظف',
     epViewButton: 'عرض الأداء',
     epNoRecord: 'لم يُحتسب أي سجل لهذا الموظف بعد.',
     epComputeNow: 'احتساب الآن',
@@ -763,7 +763,7 @@ export const DASHBOARDS = {
     diepHeading: 'Insurer & Employee Performance Dashboard',
     diepIntro:
       "Insurer performance score across 4 axes (backlog #60) and employee KPI achievement (backlog #61) for one period. Insurer ID scopes the insurer table to a single insurer's already-computed score; branch scoping applies only to employee performance — an insurer's score is a book-wide figure with no branch dimension. Neither table has an insurance-line dimension of its own.",
-    diepInsurerIdScopedLabel: 'Insurer ID (insurer table only)',
+    diepInsurerIdScopedLabel: 'Insurer (insurer table only)',
     /* MESSAGE 75 ROW 3 — owner decision 204 ruling 3. */
     diepChartInsurerQuestion: 'Which insurers serve you best?',
     diepChartEmployeeQuestion: 'Who writes the most, and how much commission did it bring?',
@@ -812,7 +812,7 @@ export const DASHBOARDS = {
     epIntro:
       'New clients, premium written, commission calculated, renewal rate, and cross-sell rate, scored monthly per employee.',
     epLookUp: 'Look up an employee',
-    epEmployeeIdLabel: 'Employee ID',
+    epEmployeeIdLabel: 'Employee',
     epViewButton: 'View performance',
     epNoRecord: 'No record has been computed yet for this employee.',
     epComputeNow: 'Compute now',

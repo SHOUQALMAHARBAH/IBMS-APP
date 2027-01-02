@@ -382,13 +382,47 @@ test.describe('live — asked for long ago, proved now', () => {
     await expect(option).toBeVisible();
     await expect(option).toContainText('منتهية');
     await expect(option).toContainText(/20\d\d/);
+    // Its type of insurance in Arabic (NEW-11n), and a word when the report is recorded (NEW-11o).
+    expect(
+      (await option.innerText()).replace(number, ''),
+      'a Latin word beside the policy',
+    ).not.toMatch(/[A-Za-z]{3,}/);
     await shoot(page, 'ended-policy');
+    await option.click();
+    await panel.locator('input[name="lossDate"]').fill(day(-30));
+    await panel.locator('[name="causeOfLoss"]').fill('حريق في المعمل');
+    await panel.locator('[name="estimatedLoss"]').fill('700');
+    await panel.getByTestId('claim-notify-submit').click();
+    await expect(page.getByTestId('claim-notified')).toContainText(
+      'سُجّل البلاغ عن المطالبة.',
+    );
     // And the list of policies says the same of it.
     await signInLive(page, 'placement');
     await throughTheRail(page, '/policies');
     await page.locator('input[name="search"]').first().fill(number);
     await expect(rowsOf(page)).toHaveCount(1);
     await expect(rowsOf(page).first()).toContainText('منتهية');
+  });
+
+  test('NEW-04f — a data subject’s request is handed to a colleague chosen by name', async ({
+    page,
+  }) => {
+    await signInLive(page, 'dpo');
+    await throughTheRail(page, '/dsr');
+    const row = rowsOf(page)
+      .filter({ has: page.getByRole('button', { name: 'إسناد', exact: true }) })
+      .first();
+    await expect(row).toBeVisible();
+    const assign = row.getByRole('button', { name: 'إسناد', exact: true });
+    await expect(assign).toBeDisabled();
+    await row.locator('[data-entity-search-term="user"]').fill('سا');
+    await page.locator('[data-entity-search-option]').first().click();
+    const answer = page.waitForResponse(
+      (r) => r.url().endsWith('/assign') && r.request().method() === 'POST',
+    );
+    await assign.click();
+    expect((await answer).ok()).toBe(true);
+    await shoot(page, 'dsr-handed-over');
   });
 
   test('ق٢٢٨ — what office C was given is in it', async () => {

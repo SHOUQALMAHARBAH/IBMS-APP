@@ -391,6 +391,7 @@ test.describe("«الأرقام القانونية» — the provider's screen (
       sourcePrintedPage: 17,
       effectiveFrom: "2027-01-01",
     });
+    await expect(page.getByTestId("legal-value-saved")).toContainText("حُفظت القيمة القانونية.");
   });
 
   test("🔴 «تصحيح» sends NO code, NO name and NO effectiveFrom — all three absences asserted", async ({

@@ -611,8 +611,7 @@ export default function CustomerProfilePage() {
       label: t('customerInsuranceProgramHeading'),
       count: null,
     },
-    /* ⚠️ `market`, NOT `opportunities`: `oppListHeading` reads «طلب عروض الأسعار / السوق»
-       — «RFQ / market» — so a key called `opportunities` would have named this pane after
+    /* ⚠️ `market`, NOT `opportunities`: `oppListHeading` used to name the RFQ — so a key called `opportunities` would have named this pane after
        something its own label does not say. Caught by a spec looking for a tab called
        «Opportunities» and finding none. */
     { key: 'market', label: t('oppListHeading'), count: null },

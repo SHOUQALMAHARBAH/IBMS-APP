@@ -11,7 +11,7 @@ export const RFQ = {
     insurerDeactivatedExplain:
       'أوقف مكتبك التعامل مع هذه الشركة. عرض السعر المسجَّل صحيح ويظل معروضاً للمقارنة، لكن لا يمكن إصدار وثيقة معها حتى تُعاد إلى التعامل.',
     // opportunities/page.tsx
-    oppListHeading: 'طلب عروض الأسعار / السوق',
+    oppListHeading: 'الفرص / السوق',
     oppListIntro:
       'يُطرح برنامج تأمين معتمد نهائياً في السوق كفرصة تجارية. افتح فرصة لإصدار طلب عرض أسعار لكل فرع تأمين وإرساله إلى قائمة مختصرة من شركات التأمين.',
     oppListRefusalAct: 'عرض الفرص',
@@ -89,7 +89,7 @@ export const RFQ = {
     rfqListInsurerLabel: 'شركة التأمين',
     rfqListIssuedMeta: 'صدر بتاريخ {date}',
     rfqListNoParentPrefix: 'لم تُحدَّد فرصة تجارية أو عميل — افتح واحدة من',
-    rfqListNoParentLinkLabel: 'طلب عروض الأسعار / السوق',
+    rfqListNoParentLinkLabel: 'الفرص / السوق',
 
     // rfqs/new/page.tsx
     rfqNewHeading: 'طلب عرض أسعار جديد',
@@ -524,7 +524,7 @@ export const RFQ = {
     cdEvidenceTypeLabel: 'نوع الإثبات',
     cdEvidenceRefLabel: 'مرجع الإثبات',
     cdEvidenceRefPlaceholder:
-      'معرّف المستند / مغلف التوقيع الإلكتروني / مرجع البريد الإلكتروني',
+      'رقم المستند / مغلف التوقيع الإلكتروني / مرجع البريد الإلكتروني',
     cdNotesLabel: 'ملاحظات (اختياري)',
     cdRecordingButton: 'جارٍ التسجيل…',
     cdRecordButton: 'تسجيل قرار العميل',
@@ -549,7 +549,7 @@ export const RFQ = {
     insurerDeactivatedExplain:
       'Your office has stopped dealing with this company. The recorded quote is genuine and stays in the comparison, but a policy cannot be placed with them until they are reactivated.',
     // opportunities/page.tsx
-    oppListHeading: 'RFQ / market',
+    oppListHeading: 'Opportunities / market',
     oppListIntro:
       'A finalized insurance program is taken to market as an ' +
       'Opportunity. Open one to raise an RFQ per insurance line and send it to ' +
@@ -610,7 +610,7 @@ export const RFQ = {
     rfqListIssuedMeta: 'Issued {date}',
     rfqListNoParentPrefix:
       'No opportunity or customer selected — open one from',
-    rfqListNoParentLinkLabel: 'RFQ / market',
+    rfqListNoParentLinkLabel: 'Opportunities / market',
 
     // rfqs/new/page.tsx
     rfqNewHeading: 'New RFQ',
@@ -931,7 +931,7 @@ export const RFQ = {
     cdDecisionLabel: 'Decision',
     cdEvidenceTypeLabel: 'Evidence type',
     cdEvidenceRefLabel: 'Evidence reference',
-    cdEvidenceRefPlaceholder: 'document id / e-signature envelope / email ref',
+    cdEvidenceRefPlaceholder: 'document number / e-signature envelope / email ref',
     cdNotesLabel: 'Notes (optional)',
     cdRecordingButton: 'Recording…',
     cdRecordButton: 'Record client decision',

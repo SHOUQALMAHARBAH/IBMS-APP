@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { permissionsForRoles } from "./fixtures/role-permissions";
+import { expectNone } from "./support/anchored";
 import { anchoredAttributes, anchoredCount, anchoredTexts } from "./support/anchored";
 import {
   confirmThrough,
@@ -315,6 +316,36 @@ async function openManagePanel(page: Page, email: string) {
 }
 
 /* The code is held by nobody until an office gives it, so the live stack can only prove that the block is absent. */
+test("the provider's own user is asked for no department and no branch, and a typed day moves nothing under it", async ({
+  page,
+}) => {
+  await mockAuth(page, ["OFFICE_ADMINISTRATOR"]);
+  await page.route("**/auth/me", (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        ...ME_BASE,
+        languagePreference: "EN",
+        organizationType: "PROVIDER",
+        roles: ["OFFICE_ADMINISTRATOR"],
+        permissions: permissionsForRoles(["OFFICE_ADMINISTRATOR"]),
+      },
+    }),
+  );
+  await mockAdmin(page);
+  await page.goto("/settings/users");
+  await page.locator('[data-access-create="users"]').click();
+  const panel = page.getByTestId("user-create-panel");
+  const until = panel.getByLabel("Access ends on");
+  await expect(until).toBeVisible();
+  await expectNone(panel.getByLabel("Department"), until);
+  await expectNone(panel.getByLabel("Branch"), until);
+  const before = (await panel.locator("form").boundingBox())!.height;
+  await until.fill("2030-01-15");
+  await expect(panel).toContainText("2030");
+  expect((await panel.locator("form").boundingBox())!.height).toBe(before);
+});
+
 test("clearing a lost authenticator asks why, and says what the account is now", async ({
   page,
 }) => {

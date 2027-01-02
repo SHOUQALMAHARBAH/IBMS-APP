@@ -697,11 +697,16 @@ h4 { font-size: var(--text-md); }
  * on the art. 15/d question and the permission matrix — the two controls the presenter uses most.
  * `type="range"` and `type="color"` are not excluded because, measured, this product renders
  * neither.
+ *
+ * ⚠️ «color» IS READ AS A PROPERTY OF ITS OWN, never as part of another one's name. Playwright hides
+ * the caret by writing `caret-color` on every box while it takes a picture, and a bare `*='color'`
+ * read that as the author's own colour: every picture showed the browser's box where the employee
+ * sees this one.
  */
-button:not([style*='background' i], [style*='color' i], [style*='border' i]):not([class]),
-input:not([type='checkbox']):not([type='radio']):not([type='file']):not([style*='background' i], [style*='color' i], [style*='border' i]):not([class]),
-select:not([style*='background' i], [style*='color' i], [style*='border' i]):not([class]),
-textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):not([class]) {
+button:not([style*='background' i], [style^='color' i], [style*=';color' i], [style*=' color' i], [style*='border' i]):not([class]),
+input:not([type='checkbox']):not([type='radio']):not([type='file']):not([style*='background' i], [style^='color' i], [style*=';color' i], [style*=' color' i], [style*='border' i]):not([class]),
+select:not([style*='background' i], [style^='color' i], [style*=';color' i], [style*=' color' i], [style*='border' i]):not([class]),
+textarea:not([style*='background' i], [style^='color' i], [style*=';color' i], [style*=' color' i], [style*='border' i]):not([class]) {
   font-family: inherit;
   font-size: var(--text-base);
   line-height: var(--leading-normal);
@@ -715,7 +720,7 @@ textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):n
   box-sizing: border-box;
 }
 
-button:not([style*='background' i], [style*='color' i], [style*='border' i]):not([class]) {
+button:not([style*='background' i], [style^='color' i], [style*=';color' i], [style*=' color' i], [style*='border' i]):not([class]) {
   /* Enough to read as a control rather than as a word, without competing with the brand fill a
      real primary action carries. */
   font-weight: var(--weight-medium);
@@ -726,32 +731,32 @@ button:not([style*='background' i], [style*='color' i], [style*='border' i]):not
   align-self: flex-start;
 }
 
-input:not([type='checkbox']):not([type='radio']):not([type='file']):not([style*='background' i], [style*='color' i], [style*='border' i]):not([class]),
-select:not([style*='background' i], [style*='color' i], [style*='border' i]):not([class]),
-textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):not([class]) {
+input:not([type='checkbox']):not([type='radio']):not([type='file']):not([style*='background' i], [style^='color' i], [style*=';color' i], [style*=' color' i], [style*='border' i]):not([class]),
+select:not([style*='background' i], [style^='color' i], [style*=';color' i], [style*=' color' i], [style*='border' i]):not([class]),
+textarea:not([style*='background' i], [style^='color' i], [style*=';color' i], [style*=' color' i], [style*='border' i]):not([class]) {
   min-height: 2.25rem;
 }
 
 /* A select is a control, and a browser default `textarea` resizes in both directions, which
    breaks a form's column the moment somebody drags it sideways. */
-select:not([style*='background' i], [style*='color' i], [style*='border' i]):not([class]) {
+select:not([style*='background' i], [style^='color' i], [style*=';color' i], [style*=' color' i], [style*='border' i]):not([class]) {
   cursor: pointer;
 }
 
-textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):not([class]) {
+textarea:not([style*='background' i], [style^='color' i], [style*=';color' i], [style*=' color' i], [style*='border' i]):not([class]) {
   resize: vertical;
 }
 
-button:not([style*='background' i], [style*='color' i], [style*='border' i]):not([class]):hover:not(:disabled) {
+button:not([style*='background' i], [style^='color' i], [style*=';color' i], [style*=' color' i], [style*='border' i]):not([class]):hover:not(:disabled) {
   background: var(--surface-sunken);
   border-color: var(--border-strong);
 }
 
 /* THE DISABLED STATE, in both themes, on tokens this file already proves. */
-button:not([style*='background' i], [style*='color' i], [style*='border' i]):not([class]):disabled,
-input:not([type='checkbox']):not([type='radio']):not([type='file']):not([style*='background' i], [style*='color' i], [style*='border' i]):not([class]):disabled,
-select:not([style*='background' i], [style*='color' i], [style*='border' i]):not([class]):disabled,
-textarea:not([style*='background' i], [style*='color' i], [style*='border' i]):not([class]):disabled {
+button:not([style*='background' i], [style^='color' i], [style*=';color' i], [style*=' color' i], [style*='border' i]):not([class]):disabled,
+input:not([type='checkbox']):not([type='radio']):not([type='file']):not([style*='background' i], [style^='color' i], [style*=';color' i], [style*=' color' i], [style*='border' i]):not([class]):disabled,
+select:not([style*='background' i], [style^='color' i], [style*=';color' i], [style*=' color' i], [style*='border' i]):not([class]):disabled,
+textarea:not([style*='background' i], [style^='color' i], [style*=';color' i], [style*=' color' i], [style*='border' i]):not([class]):disabled {
   color: var(--ink-muted);
   background: var(--surface-sunken);
   border-color: var(--border-subtle);

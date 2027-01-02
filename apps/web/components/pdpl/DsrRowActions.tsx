@@ -17,8 +17,10 @@
  * set of rules free to disagree with it.
  */
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '../ui/Button';
+import { EntitySearch } from '../ui/EntitySearch';
 import { TextInput } from '../ui/Field';
 import { CombinedDutyOnRecord } from '../ui/CombinedDutyOnRecord';
 import {
@@ -50,7 +52,7 @@ export interface DsrRowActionsProps {
   /** The signed-in reader, for the combined-duty question only. ⚠️ `dutySegregationMode`
    *  is OPTIONAL on the auth user, measured — see `auth-api.ts`. */
   viewer: { id: string; dutySegregationMode?: 'SEGREGATED' | 'COMBINED' };
-  /** The free-text box every act reads: an assignee, a justification or a reason. */
+  /** The reason or the justification an act carries. Whoever takes the request on is CHOSEN. */
   text: string;
   onText: (value: string) => void;
   /** The retention-schedule reference a partial fulfilment needs. */
@@ -93,7 +95,9 @@ export function DsrRowActions(props: DsrRowActionsProps) {
    * ENABLE every one of these buttons on a whitespace-only entry and then send the spaces:
    * a behaviour change nobody asked for, hidden inside a layout conversion.
    */
-  const assignee = props.text.trim();
+  const reason = props.text.trim();
+  const open = OPEN_STATUSES.includes(d.status);
+  const [handler, setHandler] = useState('');
   const retentionRef = props.reference.trim();
 
   return (
@@ -135,7 +139,10 @@ export function DsrRowActions(props: DsrRowActionsProps) {
         )
       ) : (
         <>
-          {canHandle ? (
+          {canHandle && open ? (
+            <EntitySearch kind="user" value={handler} onChange={setHandler} label={t('dsrHandlerLabel')} />
+          ) : null}
+          {canHandle && open ? (
             <TextInput
               aria-label={t('dsrTextAria')}
               placeholder={t('dsrTextPlaceholder')}
@@ -194,8 +201,9 @@ export function DsrRowActions(props: DsrRowActionsProps) {
               <Button
                 variant="secondary"
                 size="sm"
-                disabled={busy || !assignee}
-                onClick={() => props.run(() => props.act.assign(d.id, assignee))}
+                disabled={busy || handler === ''}
+                disabledReason={handler === '' ? t('dsrChooseHandler') : undefined}
+                onClick={() => props.run(() => props.act.assign(d.id, handler))}
               >
                 {t('dsrAssignButton')}
               </Button>
@@ -207,8 +215,9 @@ export function DsrRowActions(props: DsrRowActionsProps) {
               <Button
                 variant="secondary"
                 size="sm"
-                disabled={busy || !assignee}
-                onClick={() => props.run(() => props.act.extend(d.id, assignee))}
+                disabled={busy || !reason}
+                disabledReason={reason ? undefined : t('dsrWriteReason')}
+                onClick={() => props.run(() => props.act.extend(d.id, reason))}
               >
                 {t('dsrExtendButton')}
               </Button>
@@ -219,11 +228,12 @@ export function DsrRowActions(props: DsrRowActionsProps) {
                 size="sm"
                 disabled={
                   busy ||
-                  !assignee ||
+                  !reason ||
                   (d.type === 'DELETION' && !props.confirmNoHold)
                 }
+                disabledReason={reason ? undefined : t('dsrWriteReason')}
                 onClick={() =>
-                  props.run(() => props.act.fulfil(d.id, props.confirmNoHold, assignee))
+                  props.run(() => props.act.fulfil(d.id, props.confirmNoHold, reason))
                 }
               >
                 {t('dsrFulfilButton')}
@@ -233,12 +243,19 @@ export function DsrRowActions(props: DsrRowActionsProps) {
               <Button
                 variant="secondary"
                 size="sm"
-                disabled={busy || !retentionRef || !assignee}
+                disabled={busy || !retentionRef || !reason}
+                disabledReason={
+                  !reason
+                    ? t('dsrWriteReason')
+                    : retentionRef
+                      ? undefined
+                      : t('dsrWriteReference')
+                }
                 onClick={() =>
                   props.run(() =>
                     props.act.partiallyFulfil(d.id, {
                       retentionScheduleReference: retentionRef,
-                      partialFulfilmentJustification: assignee,
+                      partialFulfilmentJustification: reason,
                     }),
                   )
                 }
@@ -250,8 +267,9 @@ export function DsrRowActions(props: DsrRowActionsProps) {
               <Button
                 variant="secondary"
                 size="sm"
-                disabled={busy || !assignee}
-                onClick={() => props.run(() => props.act.reject(d.id, assignee))}
+                disabled={busy || !reason}
+                disabledReason={reason ? undefined : t('dsrWriteReason')}
+                onClick={() => props.run(() => props.act.reject(d.id, reason))}
               >
                 {t('dsrRejectButton')}
               </Button>

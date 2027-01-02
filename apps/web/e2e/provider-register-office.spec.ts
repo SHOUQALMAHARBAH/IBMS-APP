@@ -435,6 +435,23 @@ test.describe('registering a brokerage office', () => {
       'computed from the permission catalogue',
     );
     await expect(page.getByTestId('licensed-types')).toContainText('General');
+    await expect(page.getByTestId('licensed-types')).not.toContainText('GENERAL');
+    // What comes next is a button on the page that says it is registered.
+    await page.getByTestId('invite-first-administrator').click();
+    await expect(page).toHaveURL(/\/provider-offices\?invite=/);
+  });
+
+  test('the last step lists what was entered before an office that cannot be deleted is registered', async ({
+    page,
+  }) => {
+    await page.goto('/provider-register-office');
+    await fillValidForm(page);
+    const submit = page.locator('form button[type="submit"]');
+    await reveal(page, submit);
+    await expect(submit).toHaveAttribute('data-variant', 'primary');
+    const review = page.getByTestId('wizard-review');
+    await expect(review).toContainText('Check what you entered before registering');
+    await expect(review).toContainText('New Brokerage Office');
   });
 
   test('with the licence paper chosen the form’s button says it saves with the paper, in sight on a phone', async ({

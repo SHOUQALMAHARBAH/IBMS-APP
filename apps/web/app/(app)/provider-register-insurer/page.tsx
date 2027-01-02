@@ -87,8 +87,16 @@ const sectionStyle: CSSProperties = {
   padding: '1rem',
   marginBottom: '1rem',
 };
-const legendStyle: CSSProperties = { fontWeight: 600, padding: '0 0.4rem' };
+/** ⚠️ It floats, or the browser draws a legend ACROSS the frame's own line, where the steps stand. */
+const legendStyle: CSSProperties = {
+  float: 'inline-start',
+  width: '100%',
+  boxSizing: 'border-box',
+  fontWeight: 600,
+  padding: 'var(--space-2) 0 var(--space-3)',
+};
 const fieldRow: CSSProperties = {
+  clear: 'both',
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fit, minmax(16rem, 1fr))',
   gap: 'var(--space-3)',
