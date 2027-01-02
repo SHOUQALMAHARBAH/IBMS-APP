@@ -5,7 +5,7 @@ Each question has the default that is BUILT today. Nothing waits on an answer.
 | # | question | the default built |
 |---|---|---|
 | 1 | Your four insurance forms are applications for a new policy, a renewal or a change. None of them is an application to cancel. Should there be a fifth? | **No form of ours.** The kind «إلغاء» exists; an office brings its own form for it, and until it does the screen says so and how. |
-| 2 | Who opens an answer of the top grade (health, national number)? | **Whoever holds the code module 3 uses for a medical paper**, with a written reason each time. No new code was made for it. |
+| 2 | Who opens an answer of the top grade (health)? A national number is «سرّي»: encrypted, and shown by its last digits. | **Whoever holds the code module 3 uses for a medical paper**, with a written reason each time. No new code was made for it. |
 | 3 | An application is sent to a company through its portal. Do its top-grade answers go with it? | **No.** They are left out and the employee is told. In a Word file sent by the office they go, after he writes his reason. |
 | 4 | An answer corrected on a form differs from the customer's file. What happens to the file? | **Nothing by itself.** The screen offers to correct the file, and the employee presses. |
 | 5 | May an office make a field's grade looser than yours? | **No for health and national numbers.** Any field may be made stricter. |

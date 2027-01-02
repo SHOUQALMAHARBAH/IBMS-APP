@@ -242,7 +242,7 @@ export default function DpoWorkspacePage() {
               summary.dsrQueue.length === 0 ? (
                 <EmptyState title={t('dpowNoOpenDsr')} />
               ) : (
-                <Table>
+                <Table data-pipeline-table="">
                   <thead>
                     <Tr>
                       <Th>{t('c1pDsrNumber')}</Th>
@@ -255,7 +255,7 @@ export default function DpoWorkspacePage() {
                   <tbody>
                     {summary.dsrQueue.map((d) => (
                       <Tr key={d.id}>
-                        <Td>
+                        <Td data-cell-label={t('c1pDsrNumber')}>
                           {canOpenRequest && d.recordNumber ? (
                             <Link href={`/dsr/${d.id}`}>
                               {ltrIsolate(d.recordNumber)}
@@ -266,10 +266,10 @@ export default function DpoWorkspacePage() {
                             t('commonEmptyField')
                           )}
                         </Td>
-                        <Td>{t(ENUM_LABEL.DsrType[d.type])}</Td>
-                        <Td>{t(ENUM_LABEL.DsrStatus[d.status])}</Td>
-                        <Td>{formatDate(d.slaDueAt, language)}</Td>
-                        <Td>
+                        <Td data-cell-label={t('dpowColType')}>{t(ENUM_LABEL.DsrType[d.type])}</Td>
+                        <Td data-cell-label={t('dpowColStatus')}>{t(ENUM_LABEL.DsrStatus[d.status])}</Td>
+                        <Td data-cell-label={t('dpowColSlaDue')}>{formatDate(d.slaDueAt, language)}</Td>
+                        <Td data-cell-label={t('dpowColDaysUntilDue')}>
                           {d.daysUntilDue < 0
                             ? t('dpowOverdueBy', {
                                 days: Math.abs(d.daysUntilDue),
@@ -287,7 +287,7 @@ export default function DpoWorkspacePage() {
               summary.incidentRegister.length === 0 ? (
                 <EmptyState title={t('dpowNoOpenIncidents')} />
               ) : (
-                <Table>
+                <Table data-pipeline-table="">
                   <thead>
                     <Tr>
                       <Th>{t('dpowColTitle')}</Th>
@@ -300,7 +300,7 @@ export default function DpoWorkspacePage() {
                   <tbody>
                     {summary.incidentRegister.map((i) => (
                       <Tr key={i.id}>
-                        <Td>
+                        <Td data-cell-label={t('dpowColTitle')}>
                           {canOpenIncident ? (
                             <Link href={`/incidents?incident=${i.id}`}>
                               {i.title}
@@ -309,12 +309,12 @@ export default function DpoWorkspacePage() {
                             i.title
                           )}
                         </Td>
-                        <Td>{t(ENUM_LABEL.IncidentSeverity[i.severity])}</Td>
-                        <Td>{t(ENUM_LABEL.IncidentStatus[i.status])}</Td>
-                        <Td data-breach-clock="people">
+                        <Td data-cell-label={t('dpowColSeverity')}>{t(ENUM_LABEL.IncidentSeverity[i.severity])}</Td>
+                        <Td data-cell-label={t('dpowColStatus')}>{t(ENUM_LABEL.IncidentStatus[i.status])}</Td>
+                        <Td data-cell-label={t('m11dDpowPeople')} data-breach-clock="people">
                           {clockCell(i.breachClocks.people)}
                         </Td>
-                        <Td data-breach-clock="unit">
+                        <Td data-cell-label={t('m11dDpowUnit')} data-breach-clock="unit">
                           {clockCell(i.breachClocks.unit)}
                         </Td>
                       </Tr>
@@ -328,7 +328,7 @@ export default function DpoWorkspacePage() {
               summary.dpiaRegister.length === 0 ? (
                 <EmptyState title={t('dpowNoDpiaAwaiting')} />
               ) : (
-                <Table>
+                <Table data-pipeline-table="">
                   <thead>
                     <Tr>
                       <Th>{t('dpowColSubject')}</Th>
@@ -339,9 +339,9 @@ export default function DpoWorkspacePage() {
                   <tbody>
                     {summary.dpiaRegister.map((d) => (
                       <Tr key={d.id}>
-                        <Td>{d.subjectDescription}</Td>
-                        <Td>{t(ENUM_LABEL.DpiaOutcome[d.outcome])}</Td>
-                        <Td>
+                        <Td data-cell-label={t('dpowColSubject')}>{d.subjectDescription}</Td>
+                        <Td data-cell-label={t('dpowColOutcome')}>{t(ENUM_LABEL.DpiaOutcome[d.outcome])}</Td>
+                        <Td data-cell-label={t('dpowColReviewDue')}>
                           {d.dpoReviewDueAt
                             ? formatDate(d.dpoReviewDueAt, language)
                             : t('commonEmptyField')}
@@ -357,7 +357,7 @@ export default function DpoWorkspacePage() {
               summary.legalHoldRegister.length === 0 ? (
                 <EmptyState title={t('dpowNoHolds')} />
               ) : (
-                <Table>
+                <Table data-pipeline-table="">
                   <thead>
                     <Tr>
                       <Th>{t('dpowColScope')}</Th>
@@ -368,7 +368,7 @@ export default function DpoWorkspacePage() {
                     {summary.legalHoldRegister.map((h) => (
                       <Tr key={h.id}>
                         <Td>{h.scope}</Td>
-                        <Td>{formatDate(h.nextReviewDueAt, language)}</Td>
+                        <Td data-cell-label={t('dpowColNextReviewDue')}>{formatDate(h.nextReviewDueAt, language)}</Td>
                       </Tr>
                     ))}
                   </tbody>
@@ -380,7 +380,7 @@ export default function DpoWorkspacePage() {
               summary.crossBorderTransferRegister.length === 0 ? (
                 <EmptyState title={t('dpowNoCbt')} />
               ) : (
-                <Table>
+                <Table data-pipeline-table="">
                   <thead>
                     <Tr>
                       <Th>{t('dpowColDestination')}</Th>
@@ -391,12 +391,12 @@ export default function DpoWorkspacePage() {
                   <tbody>
                     {summary.crossBorderTransferRegister.map((row) => (
                       <Tr key={row.id}>
-                        <Td>{row.destinationCountry}</Td>
+                        <Td data-cell-label={t('dpowColDestination')}>{row.destinationCountry}</Td>
                         {/* 🔴 The basis's own word — see
                             `/cross-border-transfers`, which carried the identical raw
                             render. One lookup, two screens. */}
-                        <Td>{legalBasisWord(row.legalBasis, language)}</Td>
-                        <Td>{formatDate(row.transferredAt, language)}</Td>
+                        <Td data-cell-label={t('dpowColLegalBasis')}>{legalBasisWord(row.legalBasis, language)}</Td>
+                        <Td data-cell-label={t('dpowColTransferredAt')}>{formatDate(row.transferredAt, language)}</Td>
                       </Tr>
                     ))}
                   </tbody>

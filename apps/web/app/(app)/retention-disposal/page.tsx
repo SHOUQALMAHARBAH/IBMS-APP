@@ -1533,7 +1533,7 @@ function RetentionDisposal() {
               schedule.length === 0 ? (
                 <EmptyState title={t('rdNoScheduleItems')} />
               ) : (
-                <Table data-testid="retention-schedule-table">
+                <Table data-testid="retention-schedule-table" data-pipeline-table="">
                   <thead>
                     <tr>
                       <Th>{t('rdColCategory')}</Th>
@@ -1547,10 +1547,10 @@ function RetentionDisposal() {
                   <tbody>
                     {schedule.map((s) => (
                       <Tr key={s.id}>
-                        <Td>
+                        <Td data-cell-label={t('rdColCategory')}>
                           <CategoryName value={s.recordCategory} />
                         </Td>
-                        <Td>
+                        <Td data-cell-label={t('c1vOwnerDepartment')}>
                           <CategoryOwner
                             item={s}
                             mayChange={hasPermission(
@@ -1560,7 +1560,7 @@ function RetentionDisposal() {
                             onChanged={load}
                           />
                         </Td>
-                        <Td>
+                        <Td data-cell-label={t('rdColMonths')}>
                           {canManageSchedule && !s.isConfirmed ? (
                             <input
                               aria-label={t('rdMonthsAria', { name: retentionCategoryName(s.recordCategory, language) ?? s.recordCategory })}
@@ -1612,8 +1612,8 @@ function RetentionDisposal() {
                             </span>
                           ) : null}
                         </Td>
-                        <Td>{s.legalBasis ?? '—'}</Td>
-                        <Td>
+                        <Td data-cell-label={t('rdColLegalBasis')}>{s.legalBasis ?? '—'}</Td>
+                        <Td data-cell-label={t('rdColConfirmed')}>
                           {/* `commonYes`, not a hardcoded 'Yes' — an Arabic reader was seeing the
                               English word in this cell. The key already existed in both languages. */}
                           {s.isConfirmed ? t('commonYes') : t('rdDraftPending')}
@@ -1626,7 +1626,7 @@ function RetentionDisposal() {
                             testId={`retention-schedule-combined-duty-${s.id}`}
                           />
                         </Td>
-                        <Td>
+                        <Td data-cell-label={t('rdColAction')}>
                           <div style={{ display: 'flex', gap: '0.35rem' }}>
                             {canManageSchedule && !s.isConfirmed && editMonths[s.id] ? (
                               <button

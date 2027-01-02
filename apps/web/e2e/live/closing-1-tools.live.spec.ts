@@ -135,6 +135,7 @@ test.describe('live — closing stage 1: the tools', () => {
     await expect(
       page.locator('[data-pipeline="privacy-figures"]'),
     ).toBeVisible();
+    await shoot(page, 'tools-privacy-report-issued', 'closing-1');
     expect(await comesDown(page, 'privacy-report-print')).toMatch(/\.pdf$/);
   });
 
