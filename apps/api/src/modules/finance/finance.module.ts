@@ -9,12 +9,17 @@ import { CollectionService } from './collection.service';
 import { InvoiceDocumentService } from './invoice-document.service';
 import { VoucherDocumentController } from './voucher-document.controller';
 import { VoucherDocumentService } from './voucher-document.service';
+import { CarriedPaymentController } from './carried-payment.controller';
+import { CarriedPaymentService } from './carried-payment.service';
+import { CarriedPaymentRepository } from '../../repositories/carried-payment.repository';
 import { VoucherCancellationController } from './voucher-cancellation.controller';
 import { VoucherCancellationService } from './voucher-cancellation.service';
 import { ClientAccountingController } from './client-accounting.controller';
 import { ClientAccountingService } from './client-accounting.service';
 import { InsurerAccountingController } from './insurer-accounting.controller';
 import { InsurerAccountingService } from './insurer-accounting.service';
+import { InsurerDifferenceRepository } from '../../repositories/insurer-difference.repository';
+import { InsurerDifferenceService } from './insurer-difference.service';
 import { PaymentChannelController } from './payment-channel.controller';
 import { PaymentChannelService } from './payment-channel.service';
 import { ReconciliationController } from './reconciliation.controller';
@@ -22,6 +27,7 @@ import { ReconciliationService } from './reconciliation.service';
 import { FinancialReportController } from './financial-report.controller';
 import { FinancialReportService } from './financial-report.service';
 import { RefundController } from './refund.controller';
+import { OtherCurrencyService } from './other-currency.service';
 import { RefundService } from './refund.service';
 import { TrustAccountController } from './trust-account.controller';
 import { MoneyDifferenceController } from './money-difference.controller';
@@ -174,6 +180,7 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     ClaimMoneyController,
     VoucherDocumentController,
     VoucherCancellationController,
+    CarriedPaymentController,
   ],
   providers: [
     /* Item 1 — `PaymentChannelService` resolves an insurer owner's NAME through
@@ -196,10 +203,13 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     BrokerLicenseRepository,
     ClientAccountingService,
     InsurerAccountingService,
+    InsurerDifferenceService,
+    InsurerDifferenceRepository,
     PaymentChannelService,
     ReconciliationService,
     FinancialReportService,
     RefundService,
+    OtherCurrencyService,
     OpeningBalanceService,
     // MODULE 8 — the trust account, cheques, unpaid premiums, refunds and claim money.
     TrustAccountService,
@@ -208,6 +218,8 @@ import { InsurerRepository } from '../../repositories/insurer.repository';
     MoneyDeadlineService,
     ChequeService,
     UnpaidPremiumService,
+    CarriedPaymentService,
+    CarriedPaymentRepository,
     ClaimMoneyService,
     TrustAccountRepository,
     MoneySettingsRepository,

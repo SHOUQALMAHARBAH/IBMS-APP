@@ -1473,6 +1473,9 @@ test('OWNER DECISION 134 — the dismiss button clears the mark without granting
   );
 
   await page.goto('/settings/roles');
+  // Whoever comes from the home row is told which ones, and in which section, before opening a role.
+  const undecided = page.getByTestId('undecided-permissions');
+  await expect(undecided).toContainText('incident.classify');
   await page
     .locator('[data-role="CLAIMS_TRIAGE_DESK"]')
     .getByRole('button', { name: 'Permissions' })
@@ -1501,6 +1504,7 @@ test('OWNER DECISION 134 — the dismiss button clears the mark without granting
   ).toHaveCount(0);
   await expect(button).toHaveCount(0);
   expect(dismissed).toBe('incident.classify');
+  await expect(undecided).toHaveCount(0);
 
   /*
    * AND THE CODE IS STILL UNGRANTED AND STILL GRANTABLE — the half that makes this a DECISION

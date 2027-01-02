@@ -127,9 +127,24 @@ export function paidDirectOf(n: {
   return sumMoney((n.directPayments ?? []).map((d) => d.amount));
 }
 
+/** An instalment the office carried (art. 19/أ/٣, declared), and what of it the office paid the insurer. */
+export interface CarriedByOffice {
+  way: string;
+  amount: MoneyInput;
+  paidToInsurer: MoneyInput;
+}
+
+/** What the office paid the insurer of it out of its own money (owner decision 252/8). It stands among what was
+ * remitted already, and ⛔ the customer owes it still. */
+export function paidByOfficeOf(n: {
+  carriedByOffice?: CarriedByOffice | null;
+}): Prisma.Decimal {
+  return quantizeMoney(n.carriedByOffice?.paidToInsurer ?? '0');
+}
+
 /** What the insurer took of it off the office's own commission (owner decision 250): it has that already. */
 export function takenOffCommissionOf(n: {
-  carriedByOffice?: { way: string; amount: MoneyInput } | null;
+  carriedByOffice?: CarriedByOffice | null;
 }): Prisma.Decimal {
   return n.carriedByOffice?.way === 'SET_AGAINST_COMMISSION'
     ? quantizeMoney(n.carriedByOffice.amount)
@@ -143,6 +158,21 @@ export function withTheInsurerAlready(
     Parameters<typeof takenOffCommissionOf>[0],
 ): Prisma.Decimal {
   return addMoney(paidDirectOf(n), takenOffCommissionOf(n));
+}
+
+/** What the insurer has of it a second time: the office had paid it out of its own money, and the customer paid
+ * the insurer himself afterwards. It is for the insurer to give back to the office. */
+export function paidToInsurerTwice(
+  rule: string,
+  n: ThreeAmounts & RemittedSoFar & Parameters<typeof withTheInsurerAlready>[0],
+): Prisma.Decimal {
+  const over = subtractMoney(
+    addMoney(withTheInsurerAlready(n), remittedOf(n).total),
+    insurerShareOf(rule, n).total,
+  );
+  const fromOffice = paidByOfficeOf(n);
+  if (compareMoney(over, '0') <= 0) return quantizeMoney('0');
+  return compareMoney(over, fromOffice) > 0 ? fromOffice : over;
 }
 
 /** What went from the trust account to the office's own money of an instalment. */
@@ -163,7 +193,7 @@ export function takenToOfficeOf(n: {
 
 /**
  * What of the money received for an instalment is the office's own, and still stands in the trust account: the
- * insurer took the same premium off its commission before. `share` is what goes to the insurer through the
+ * insurer took the same premium off its commission before, or the office had paid it out of its own. `share` is what goes to the insurer through the
  * office, and what went to it already counts first, so one fils never goes out twice.
  */
 export function owedToOffice(
@@ -173,9 +203,15 @@ export function owedToOffice(
   of: { received: MoneyInput; share: MoneyInput },
 ): Prisma.Decimal {
   const zero = quantizeMoney('0');
-  if (compareMoney(takenOffCommissionOf(n), zero) <= 0) return zero;
+  const ownPaid = paidByOfficeOf(n);
+  if (compareMoney(addMoney(takenOffCommissionOf(n), ownPaid), zero) <= 0) {
+    return zero;
+  }
   const sent = remittedOf(n).total;
-  const insurers = compareMoney(sent, of.share) > 0 ? sent : of.share;
+  const insurers = subtractMoney(
+    compareMoney(sent, of.share) > 0 ? sent : of.share,
+    ownPaid,
+  );
   const left = subtractMoney(
     subtractMoney(of.received, insurers),
     takenToOfficeOf(n),
@@ -185,21 +221,98 @@ export function owedToOffice(
 
 /**
  * The amounts of an instalment that go to the insurer THROUGH THE OFFICE: what he paid the insurer himself, or
- * the insurer took off the commission, is there already (owner decisions 244/4 and 250), and of a debt closed short only what the office received may go.
+ * the insurer took off the commission, is there already (owner decisions 244/4 and 250). Of one that goes as it came
+ * (`goesAsItCame`) only what the office received may go, beside what the office paid of it itself.
  */
-export function throughTheOffice<T extends ThreeAmounts>(
+export function throughTheOffice<T extends ThreeAmounts & RemittedSoFar>(
   n: T,
-  paid: { received: MoneyInput; direct: MoneyInput; closedShort: boolean },
+  paid: {
+    received: MoneyInput;
+    direct: MoneyInput;
+    fromOffice: MoneyInput;
+    asItCame: boolean;
+  },
 ): T {
   const direct = coveredByWhatWasPaid(n, paid.direct);
-  const all = paid.closedShort
-    ? coveredByWhatWasPaid(n, addMoney(paid.received, paid.direct))
-    : n;
+  const whole = {
+    premiumAmount: subtractMoney(n.premiumAmount, direct.premiumAmount),
+    taxAmount: subtractMoney(n.taxAmount, direct.taxAmount),
+    feesAmount: subtractMoney(n.feesAmount, direct.feesAmount),
+  };
+  if (!paid.asItCame) return { ...n, ...whole };
+  const inHand = inTheTrustAccount(n, paid);
+  const goes = coveredByWhatWasPaid(
+    {
+      premiumAmount: subtractMoney(whole.premiumAmount, n.remittedPremium),
+      taxAmount: subtractMoney(whole.taxAmount, n.remittedTax),
+      feesAmount: subtractMoney(whole.feesAmount, n.remittedFees),
+    },
+    compareMoney(inHand, '0') > 0 ? inHand : '0',
+  );
   return {
     ...n,
-    premiumAmount: subtractMoney(all.premiumAmount, direct.premiumAmount),
-    taxAmount: subtractMoney(all.taxAmount, direct.taxAmount),
-    feesAmount: subtractMoney(all.feesAmount, direct.feesAmount),
+    premiumAmount: addMoney(n.remittedPremium, goes.premiumAmount),
+    taxAmount: addMoney(n.remittedTax, goes.taxAmount),
+    feesAmount: addMoney(n.remittedFees, goes.feesAmount),
+  };
+}
+
+/** What of the customer's money for it did not go to the insurer yet. What the office paid itself never stood there. */
+export function inTheTrustAccount(
+  n: RemittedSoFar,
+  of: { received: MoneyInput; fromOffice: MoneyInput },
+): Prisma.Decimal {
+  return subtractMoney(
+    of.received,
+    subtractMoney(remittedOf(n).total, of.fromOffice),
+  );
+}
+
+/**
+ * What the office may pay the insurer of a premium it carried, part by part (owner decision 252/8): all that is the
+ * insurer's and did not reach it, less the customer's money that waits in the trust account for it.
+ */
+export function payableByOffice(
+  rule: string,
+  n: ThreeAmounts &
+    RemittedSoFar &
+    Parameters<typeof withTheInsurerAlready>[0] &
+    Parameters<typeof takenToOfficeOf>[0],
+  received: MoneyInput,
+): ThreeAmounts & { total: Prisma.Decimal } {
+  const fromOffice = paidByOfficeOf(n);
+  const left = insurerShareLeft(
+    rule,
+    throughTheOffice(n, {
+      received,
+      direct: withTheInsurerAlready(n),
+      fromOffice,
+      asItCame: false,
+    }),
+  );
+  const waits = subtractMoney(
+    inTheTrustAccount(n, { received, fromOffice }),
+    takenToOfficeOf(n),
+  );
+  const parts = {
+    premiumAmount: left.premium,
+    taxAmount: left.tax,
+    feesAmount: left.fees,
+  };
+  const waiting = coveredByWhatWasPaid(
+    parts,
+    compareMoney(waits, '0') > 0 ? waits : '0',
+  );
+  const own = share(
+    subtractMoney(parts.premiumAmount, waiting.premiumAmount),
+    subtractMoney(parts.taxAmount, waiting.taxAmount),
+    subtractMoney(parts.feesAmount, waiting.feesAmount),
+  );
+  return {
+    premiumAmount: own.premium,
+    taxAmount: own.tax,
+    feesAmount: own.fees,
+    total: own.total,
   };
 }
 
@@ -209,6 +322,17 @@ export function isClosedShort(of: {
   collectedAt: Date | null;
 }): boolean {
   return of.closedUncollectedAt !== null && of.collectedAt === null;
+}
+
+/** The customer's money for it goes on without waiting for the rest: two people closed the rest, or the office paid
+ * the rest itself. */
+export function goesAsItCame(
+  n: Parameters<typeof isClosedShort>[0] & Parameters<typeof paidByOfficeOf>[0],
+): boolean {
+  return (
+    isClosedShort(n) ||
+    (n.collectedAt === null && compareMoney(paidByOfficeOf(n), '0') > 0)
+  );
 }
 
 /** Nothing is left to go. */

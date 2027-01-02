@@ -177,7 +177,12 @@ export class PolicyCheckingService {
     // decide whether the DB CHECK should extend to `issuedByUserId` too).
     const combinedDutyActId = await this.dutySegregation.resolve({
       constraint: 'PolicyChecking_maker_checker_distinct',
-      makerId: policy.placedByUserId,
+      // Whoever put the issued cover right after a difference stands where the placer does: he wrote what is
+      // checked now.
+      makerId:
+        policy.coverCorrectedByUserId === actor.id
+          ? policy.coverCorrectedByUserId
+          : policy.placedByUserId,
       checkerId: actor.id,
       entityId: policyId,
       context: 'PolicyChecking.check (placing officer)',

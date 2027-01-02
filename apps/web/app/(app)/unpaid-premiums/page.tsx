@@ -8,6 +8,7 @@ import { ErrorState } from '../../../components/ui';
 import {
   UnpaidBoard,
   UNPAID_STATES,
+  UNPAID_TAB_LABEL,
 } from '../../../components/unpaid-premium/UnpaidBoard';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { hasPermission } from '../../../lib/auth/permissions';
@@ -20,6 +21,8 @@ const CODES = [
   'receipt.record',
   'uncollected-debt.close.request',
   'uncollected-debt.close.approve',
+  'carried-premium.pay.request',
+  'carried-premium.pay.approve',
 ] as const;
 
 /** MODULE 8 — what customers did not pay the office, and what was done about each. */
@@ -49,13 +52,7 @@ function UnpaidPremiumsScreen() {
           tabs={UNPAID_STATES.map((key) => ({
             key,
             count: null,
-            label: t(
-              key === 'owed'
-                ? 'm8UpTabOwed'
-                : key === 'waiting'
-                  ? 'm8UpTabWaiting'
-                  : 'm8UpClosedName',
-            ),
+            label: t(UNPAID_TAB_LABEL[key]),
           }))}
           activeTab={state}
           onSelectTab={(key) => setState(key as UnpaidState)}
@@ -70,6 +67,8 @@ function UnpaidPremiumsScreen() {
             'receipt.record',
             'uncollected-debt.close.request',
             'uncollected-debt.close.approve',
+            'carried-premium.pay.request',
+            'carried-premium.pay.approve',
           ])}
           data-testid="unpaid-premiums-refused"
         />

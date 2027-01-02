@@ -22,6 +22,8 @@ export const JOURNEY_STAGES = [
   'rfq',
   'quotations',
   'comparison',
+  'recommendation',
+  'decision',
   /* 🔴 WALK FINDING M19 — the chain's new tail; ⛔ the seven before them are untouched. */
   'policy',
   'claim',

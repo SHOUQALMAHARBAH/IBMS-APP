@@ -122,6 +122,9 @@ test('item 1 — at 390 the totals line of an older list says which column each 
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, ['FINANCE_COLLECTIONS_OFFICER']);
+  await page.route(`${API}/insurer-accounting/differences**`, (route) =>
+    route.fulfill({ json: { asOf: '2026-12-28', items: [] } }),
+  );
   await page.route(`${API}/insurer-accounting/payables**`, (route) =>
     route.fulfill({
       status: 200,

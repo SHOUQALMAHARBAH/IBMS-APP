@@ -98,6 +98,8 @@ const STAGE_LABEL: Record<JourneyStage, TranslationKey> = {
   rfq: 'rfqListHeading',
   quotations: 'quoteSectionHeading',
   comparison: 'comparisonHeading',
+  recommendation: 'recSectionHeading',
+  decision: 'cdSectionHeading',
   /* Walk finding M19's three, all shipped: «الوثائق», «المطالبات» and — measured, because
      there is no `navRenewals` key — `/renewal-cases`' own «حالات التجديد». */
   policy: 'navPolicies',

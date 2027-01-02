@@ -29,7 +29,10 @@ export interface NumberedPaper {
   voucherId: string;
   /** Where the bank shows it: a payment whose cheque came back is shown in, on another line. */
   book: 'RECEIPT' | 'PAYMENT';
+  /** What the bank shows of it in dinars. */
   totalAmount: Prisma.Decimal;
+  /** And in its own currency, where it was not dinars: an account of that currency shows this one. */
+  currencyAmount?: Prisma.Decimal | null;
   reference: string | null;
   occurredOn: Date;
   insurerId: string | null;
@@ -59,6 +62,21 @@ export function foldReference(reference: string | null): string {
 
 export function signedAmount(paper: NumberedPaper): Prisma.Decimal {
   return paper.book === 'RECEIPT' ? paper.totalAmount : paper.totalAmount.neg();
+}
+
+/** The line is this paper, in dinars or in the currency it moved in. */
+export function isOfAmount(
+  paper: NumberedPaper,
+  amount: Prisma.Decimal,
+): boolean {
+  return (
+    compareMoney(signedAmount(paper), amount) === 0 ||
+    (!!paper.currencyAmount &&
+      compareMoney(
+        signedAmount({ ...paper, totalAmount: paper.currencyAmount }),
+        amount,
+      ) === 0)
+  );
 }
 
 export function matchStatement<P extends NumberedPaper>(
@@ -109,9 +127,7 @@ function paperOrAll<P extends NumberedPaper>(
   amount: Prisma.Decimal,
 ): readonly P[] | null {
   if (named.length === 0) return null;
-  const alone = named.filter(
-    (p) => compareMoney(signedAmount(p), amount) === 0,
-  );
+  const alone = named.filter((p) => isOfAmount(p, amount));
   // Two papers of the same reference and amount: which one is a person's to say.
   if (alone.length === 1) return alone;
   if (alone.length > 1) return null;
@@ -136,8 +152,7 @@ export function nearest<P extends NumberedPaper>(
 ): P[] {
   const days = (p: NumberedPaper) =>
     Math.abs(p.occurredOn.getTime() - line.bookedOn.getTime());
-  const sameAmount = (p: NumberedPaper) =>
-    compareMoney(signedAmount(p), line.amount) === 0;
+  const sameAmount = (p: NumberedPaper) => isOfAmount(p, line.amount);
   return papers
     .filter((p) => (p.book === 'RECEIPT') === line.amount.greaterThan(0))
     .sort(

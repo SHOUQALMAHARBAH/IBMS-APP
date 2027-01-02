@@ -8,6 +8,7 @@ import { useAuth } from '../../../../lib/auth/auth-context';
 import {
   getNeedsAssessment,
   getQuestionnaire,
+  needsAssessmentPaper,
   submitNeedsAssessment,
   type NeedsAssessment,
   type NeedsAssessmentQuestion,
@@ -23,8 +24,8 @@ import {
 import { NeedsAssessmentForm } from '../../../../components/needs-assessment/NeedsAssessmentForm';
 import { NeedsAssessmentReviewPanel } from '../../../../components/needs-assessment/NeedsAssessmentReviewPanel';
 import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
-import { buttonStyle } from '../../../../components/auth/auth-form.styles';
-import { ErrorState, type BadgeTone } from '../../../../components/ui';
+import { buttonStyle, errorStyle } from '../../../../components/auth/auth-form.styles';
+import { Button, ErrorState, type BadgeTone } from '../../../../components/ui';
 import { RecordPage } from '../../../../components/templates';
 import { initialsFrom } from '../../../../lib/i18n/initials';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
@@ -47,6 +48,7 @@ import {
   type JourneyStep,
   type RecordFile,
 } from '../../../../lib/record-file/record-file-api';
+import { saveBlob } from '../../../../lib/download-blob';
 import { usePublishRecordTrail } from '../../../../components/app/record-trail';
 import { ConsentCaptureWidget } from '../../../../components/pdpl/ConsentCaptureWidget';
 import { PrivacyNoticeDisplay } from '../../../../components/pdpl/PrivacyNoticeDisplay';
@@ -120,6 +122,8 @@ export default function NeedsAssessmentDetailPage() {
   const [file, setFile] = useState<RecordFile | null>(null);
   const [activeTab, setActiveTab] = useState<FileTabKind | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [printing, setPrinting] = useState(false);
+  const [printError, setPrintError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   /*
@@ -244,6 +248,22 @@ export default function NeedsAssessmentDetailPage() {
       await load();
     })();
   }, [user, load, t]);
+
+  async function handlePrint() {
+    if (!assessment) return;
+    setPrintError(null);
+    setPrinting(true);
+    try {
+      saveBlob(
+        await needsAssessmentPaper(assessment.id),
+        `${t('nadHeading')}.pdf`,
+      );
+    } catch (err) {
+      setPrintError(actionErrorText(err, t, 'c1PaperError'));
+    } finally {
+      setPrinting(false);
+    }
+  }
 
   async function handleSubmitForReview() {
     if (!assessment) return;
@@ -445,6 +465,8 @@ export default function NeedsAssessmentDetailPage() {
                        `scripts/measurements/api-hrefs-resolve.py` now refuses. */
                       quotations: `/opportunities?customerId=${assessment.customerId}`,
                       comparison: `/opportunities?customerId=${assessment.customerId}`,
+                      recommendation: `/opportunities?customerId=${assessment.customerId}`,
+                      decision: `/opportunities?customerId=${assessment.customerId}`,
                       /*
                        * 🔴 WALK FINDING M19's THREE — the chain's new tail.
                        *
@@ -466,10 +488,26 @@ export default function NeedsAssessmentDetailPage() {
                nothing without `workflow-history.read`. ⚠️ It loses its own margin `<p>`: the
                template owns the spacing of its action area. */
             moreActions={
-              <WorkflowHistoryLink
-                entityType="NeedsAssessment"
-                entityId={assessment.id}
-              />
+              <>
+                <WorkflowHistoryLink
+                  entityType="NeedsAssessment"
+                  entityId={assessment.id}
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={printing}
+                  onClick={() => void handlePrint()}
+                  data-testid="assessment-paper"
+                >
+                  {t('c1PaperButton')}
+                </Button>
+                {printError ? (
+                  <p role="alert" style={errorStyle}>
+                    {printError}
+                  </p>
+                ) : null}
+              </>
             }
             journey={journeySteps}
             journeyLabels={{

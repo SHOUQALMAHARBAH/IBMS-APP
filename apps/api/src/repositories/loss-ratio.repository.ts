@@ -17,6 +17,7 @@ import {
 } from './insurer-identity';
 import {
   INSURANCE_LINE_NAME_INCLUDE,
+  insuranceLineGroupName,
   insuranceLineNameAr,
 } from './insurance-line-names';
 
@@ -132,7 +133,16 @@ export class LossRatioRepository {
       where: {
         status: { in: [...ANALYTICS_WRITTEN_POLICY_STATUSES] },
         ...(scope.customerId ? { customerId: scope.customerId } : {}),
-        ...(scope.insuranceLine ? { insuranceLine: scope.insuranceLine } : {}),
+        // A group is named by the catalogue: asking for it finds every policy of the line.
+        ...(scope.insuranceLine
+          ? {
+              OR: [
+                { insuranceLine: scope.insuranceLine },
+                { insuranceLine_managed: { nameEn: scope.insuranceLine } },
+                { officeInsuranceLine: { nameEn: scope.insuranceLine } },
+              ],
+            }
+          : {}),
         ...(scope.policyId ? { id: scope.policyId } : {}),
         ...(scope.insurerId ? { insurerId: scope.insurerId } : {}),
         ...(scope.ownerUserIds
@@ -165,7 +175,7 @@ export class LossRatioRepository {
       id: p.id,
       customerId: p.customerId,
       customerLegalName: customerOnAFigure(p.customer),
-      insuranceLine: p.insuranceLine,
+      insuranceLine: insuranceLineGroupName(p),
       insuranceLineAr: insuranceLineNameAr(p),
       insurerId: p.insurerId,
       insurerName: insurerName(p.insurer),

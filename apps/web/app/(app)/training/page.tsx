@@ -6,6 +6,7 @@ import { hasPermission } from '../../../lib/auth/permissions';
 import { isPermissionRefused } from '../../../lib/auth/api-client';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { actionErrorText } from '../../../lib/i18n/action-error';
+import { legalFigureText } from '../../../lib/legal-value/legal-value-unit';
 import { formatDate, formatNumber } from '../../../lib/i18n/format';
 import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
 import type { TranslationKey } from '../../../lib/i18n/translations';
@@ -367,10 +368,10 @@ export default function TrainingPage() {
         <span data-training-figure="">
           {register.figure.article === null
             ? t('m12bTrFigureNoArticle', {
-                الساعات: figureOf(register.figure.value),
+                الساعات: legalFigureText(register.figure.value, register.figure.kind, language),
               })
             : t('m12bTrFigure', {
-                الساعات: figureOf(register.figure.value),
+                الساعات: legalFigureText(register.figure.value, register.figure.kind, language),
                 المادة: register.figure.article,
               })}
         </span>

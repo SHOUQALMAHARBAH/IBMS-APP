@@ -38,6 +38,7 @@ export const POSTING_PARTS = {
   PARTNER_SHARE_OWED: ['AMOUNT'],
   PARTNER_SHARE_PAID: ['AMOUNT'],
   PARTNER_SHARE_GIVEN_BACK: ['AMOUNT'],
+  EXCHANGE_DIFFERENCE: ['GAIN', 'LOSS'],
 } as const satisfies Partial<Record<LedgerEventKind, readonly string[]>>;
 
 export type RuleKind = keyof typeof POSTING_PARTS;
@@ -71,6 +72,7 @@ export const FOLLOWING_KINDS = [
   'PARTNER_SHARE_CORRECTED',
   'PARTNER_SHARE_PAID_RETURNED',
   'PARTNER_SHARE_GIVEN_BACK_CANCELLED',
+  'EXCHANGE_DIFFERENCE_CANCELLED',
 ] as const satisfies readonly LedgerEventKind[];
 
 /** One part of one movement, as `ledger_parts()` answers it. */

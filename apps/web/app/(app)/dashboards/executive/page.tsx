@@ -34,7 +34,6 @@ import {
   Ring,
   SegmentedBar,
   SkeletonList,
-  TextInput,
 } from '../../../../components/ui';
 import { DashboardPage } from '../../../../components/templates';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
@@ -47,6 +46,7 @@ import {
   formatPeriodLabel,
 } from '../../../../lib/i18n/format';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
+import { LineFilter } from '../../../../components/management-reporting/LineFilter';
 import { EntitySearch } from '../../../../components/ui/EntitySearch';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 
@@ -251,16 +251,11 @@ export default function ExecutiveDashboardPage() {
               />
             </FormCell>
             <FormCell span={4}>
-              <Field label={t('execInsuranceLine')}>
-                {(props) => (
-                  <TextInput
-                    {...props}
-                    dir="auto"
-                    value={insuranceLine}
-                    onChange={(e) => setInsuranceLine(e.target.value)}
-                  />
-                )}
-              </Field>
+              <LineFilter
+                label={t('execInsuranceLine')}
+                value={insuranceLine}
+                onChange={setInsuranceLine}
+              />
             </FormCell>
             <FormCell span={4}>
               <Field label={t('execAsOf')} hint={t('execAsOfHint')}>

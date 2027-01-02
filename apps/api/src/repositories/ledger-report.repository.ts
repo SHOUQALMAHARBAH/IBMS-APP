@@ -26,6 +26,7 @@ export interface LedgerLineRow {
   entryDate: Date;
   occurredOn: Date;
   description: string | null;
+  opening: boolean;
   accountId: string;
   part: string | null;
   debit: Prisma.Decimal;
@@ -102,7 +103,7 @@ export class LedgerReportRepository {
     const rows = await this.prisma.client.$queryRaw<LedgerLineRow[]>`
       SELECT * FROM (
         SELECT e."id" AS "entryId", e."series", e."year", e."number", e."kind", e."eventKind", e."entryDate", e."occurredOn",
-               q."description", l."accountId", l."part", l."debit", l."credit", e."customerId", e."insurerId", e."policyId",
+               q."description", (e."kind" = 'MANUAL' AND q."kind" = 'OPENING') AS "opening", l."accountId", l."part", l."debit", l."credit", e."customerId", e."insurerId", e."policyId",
                sum(l."debit" - l."credit") OVER (ORDER BY e."entryDate", e."recordedAt", e."series", e."year", e."number", l."position") AS "running",
                row_number() OVER (ORDER BY e."entryDate", e."recordedAt", e."series", e."year", e."number", l."position") AS "at"
           ${of}) x

@@ -47,6 +47,7 @@ export class MoneySettingsController {
     'cheque.record',
     'claim-money.record',
     'trust-account.manage',
+    'carried-premium.pay.request',
   )
   @Get('payment-means')
   means() {

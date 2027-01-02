@@ -66,6 +66,9 @@ export interface CommissionRollupFigures {
   reversed: string;
   outstanding: string;
   entryCount: number;
+  /** Owner decision 252/15 — of `netEarned`: the partners' share, and the office's own. */
+  partnerShare: string;
+  officeNet: string;
 }
 export interface CommissionRollupInsurerRow extends CommissionRollupFigures {
   insurerId: string;

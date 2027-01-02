@@ -149,7 +149,8 @@ export default function KnowledgeBasePage() {
     try {
       await updateKnowledgeBaseArticle(id, {
         title: editingTitle,
-        titleAr: editingTitleAr || undefined,
+        // Emptied means none (decision 144), not «leave what was there».
+        titleAr: editingTitleAr.trim() || null,
       });
       setEditingId(null);
       setPanel(null);

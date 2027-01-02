@@ -31,6 +31,7 @@
  * when what is true is that the read failed is decision 170's own defect.
  */
 
+import { policyStatusToday } from '../../lib/policy/policy-status';
 import { LtrOr } from '../ui/Ltr';
 import { claimName, claimStateKey } from '../../lib/claim/claim-name';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
@@ -204,7 +205,7 @@ export function CustomerPoliciesPane({ customerId }: { customerId: string }) {
                 name rendered blank in my version, which is ن٦ again one layer down.
               */}
               <Td>{lineDisplayName(r, language)}</Td>
-              <Td>{t(ENUM_LABEL.PolicyStatus[r.status])}</Td>
+              <Td>{t(ENUM_LABEL.PolicyStatus[policyStatusToday(r)])}</Td>
               <Td>
                 {r.expiryDate
                   ? formatDate(r.expiryDate, language)

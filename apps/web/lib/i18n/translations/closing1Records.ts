@@ -1,4 +1,4 @@
-/** CLOSING STAGE 1 — every Arabic sentence here is registered in `docs/arabic-written-by-engineer.md` §٧٨. */
+/** CLOSING STAGE 1 — every Arabic sentence here is registered in `docs/arabic-written-by-engineer.md` §٧٩. */
 export const CLOSING1_RECORDS = {
   AR: {
     c1vFormByHand: 'يبقى على الورقة ليُكتب باليد: {الخانات}.',

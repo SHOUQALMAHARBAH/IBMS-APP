@@ -6,6 +6,10 @@ import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import {
   askToCloseDebt,
+  askToPayCarried,
+  decideCarriedPayment,
+  payCarriedPremium,
+  type CarriedPayment,
   carryUnpaid,
   decideDebtClosure,
   listUnpaidPremiums,
@@ -21,6 +25,7 @@ import { invoiceOfRowText } from '../../lib/finance/invoice-number';
 import { leftToPayDirect } from '../../lib/finance/instalments';
 import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDate, formatMoney, formatNumber } from '../../lib/i18n/format';
+import type { TranslationKey } from '../../lib/i18n/translations';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { UploadedPaper } from '../../lib/paper/paper-api';
 import {
@@ -63,8 +68,21 @@ import {
 import { DateField } from '../ui/DateField';
 import { todayForDateInput } from '../ui/Field';
 import { Ltr } from '../ui/Ltr';
+import { About } from './About';
+import {
+  AskToPayForm,
+  CarriedPaymentLines,
+  PayCarriedForm,
+} from './CarriedPayments';
 
 type Panel =
+  | { act: 'askToPay' | 'pay'; row: UnpaidPremium }
+  | {
+      act: 'decideToPay';
+      row: UnpaidPremium;
+      payment: CarriedPayment;
+      decision: 'APPROVED' | 'REFUSED';
+    }
   | { act: 'direct' | 'tell' | 'carry' | 'ask'; row: UnpaidPremium }
   | {
       act: 'decide';
@@ -80,7 +98,20 @@ const paperActOf = (address: {
   return act === 'direct' || act === 'tell' ? act : null;
 };
 
-export const UNPAID_STATES = ['owed', 'waiting', 'closed'] as const;
+export const UNPAID_STATES = ['owed', 'carried', 'waiting', 'closed'] as const;
+export const UNPAID_TAB_LABEL = {
+  owed: 'm8UpTabOwed',
+  carried: 'c1cpTab',
+  waiting: 'm8UpTabWaiting',
+  closed: 'm8UpClosedName',
+} as const satisfies Record<UnpaidState, TranslationKey>;
+
+const NOTHING_THERE = {
+  owed: 'm8UpNoneOwed',
+  carried: 'c1cpNone',
+  waiting: 'm8UpNoneWaiting',
+  closed: 'm8UpNoneClosed',
+} as const satisfies Record<UnpaidState, TranslationKey>;
 
 /**
  * MODULE 8 items 2, 9, 10 and 15 — an instalment whose day passed and nobody paid the office, and the
@@ -150,6 +181,15 @@ export function UnpaidBoard({
             data-unpaid-tile="owed"
           />
           <Tile
+            icon="transfer-out"
+            value={formatNumber(data.counts.carried, language)}
+            label={t('c1cpTile')}
+            tone={data.counts.carried > 0 ? 'alarm' : 'plain'}
+            onOpen={() => onState('carried')}
+            openLabel={t('c1cpTile')}
+            data-unpaid-tile="carried"
+          />
+          <Tile
             icon="hourglass"
             value={formatNumber(data.counts.waiting, language)}
             label={t('m8UpTileWaiting')}
@@ -183,14 +223,13 @@ export function UnpaidBoard({
         searchKey="m8UpSearch"
         searched={search}
         empty={{
-          title: t(
+          title: t(NOTHING_THERE[state]),
+          next:
             state === 'owed'
-              ? 'm8UpNoneOwed'
-              : state === 'waiting'
-                ? 'm8UpNoneWaiting'
-                : 'm8UpNoneClosed',
-          ),
-          next: state === 'owed' ? t('m8UpNoneOwedNext') : undefined,
+              ? t('m8UpNoneOwedNext')
+              : state === 'carried'
+                ? t('c1cpNoneNext')
+                : undefined,
         }}
         testId="unpaid-premiums"
       >
@@ -269,7 +308,8 @@ export function UnpaidBoard({
           <DecideForm
             key={`${panel.closure.id}-${panel.decision}`}
             row={panel.row}
-            closure={panel.closure}
+            request={panel.closure}
+            words={CLOSURE_WORDS}
             decision={panel.decision}
             busy={act.busy}
             onSend={(input) =>
@@ -288,6 +328,54 @@ export function UnpaidBoard({
               })
             }
           />
+        ) : panel?.act === 'askToPay' ? (
+          <AskToPayForm
+            key={panel.row.instalmentId}
+            row={panel.row}
+            busy={act.busy}
+            onSend={(reason) =>
+              void act.run(async () => {
+                await askToPayCarried(panel.row.instalmentId, reason);
+                done(t('c1cpAskDone'));
+              })
+            }
+          />
+        ) : panel?.act === 'pay' ? (
+          <PayCarriedForm
+            key={panel.row.instalmentId}
+            row={panel.row}
+            busy={act.busy}
+            onSend={(id, input) =>
+              void act.run(async () => {
+                await payCarriedPremium(id, input);
+                done(t('c1cpPayDone'));
+              })
+            }
+          />
+        ) : panel?.act === 'decideToPay' ? (
+          <DecideForm
+            key={`${panel.payment.id}-${panel.decision}`}
+            row={panel.row}
+            request={panel.payment}
+            words={PAYMENT_WORDS}
+            decision={panel.decision}
+            busy={act.busy}
+            onSend={(input) =>
+              void act.run(async () => {
+                await decideCarriedPayment(panel.payment.id, {
+                  decision: panel.decision,
+                  ...input,
+                });
+                done(
+                  t(
+                    panel.decision === 'APPROVED'
+                      ? 'c1cpApprovedDone'
+                      : 'c1cpRefusedDone',
+                  ),
+                );
+              })
+            }
+          />
         ) : null}
       </SidePanel>
       {act.toast}
@@ -301,6 +389,9 @@ const HEADING = {
   carry: 'm8CarryHeading',
   ask: 'm8CloseHeading',
   decide: 'm8CloseDecideHeading',
+  askToPay: 'c1cpAskHeading',
+  pay: 'c1cpPayHeading',
+  decideToPay: 'c1cpDecideHeading',
 } as const;
 
 function UnpaidCard({
@@ -425,6 +516,14 @@ function UnpaidCard({
           })}
         </p>
       ) : null}
+      <CarriedPaymentLines
+        row={row}
+        onAsk={() => onOpen({ act: 'askToPay', row })}
+        onPay={() => onOpen({ act: 'pay', row })}
+        onDecide={(payment, decision) =>
+          onOpen({ act: 'decideToPay', row, payment, decision })
+        }
+      />
       {row.closures.map((c) => (
         <div key={c.id} data-closure={c.decision ?? 'WAITING'}>
           <p style={cfLineStyle}>
@@ -540,20 +639,6 @@ function UnpaidCard({
         </div>
       )}
     </article>
-  );
-}
-
-/** Which instalment the form is about, the first line of each panel. */
-function About({ row }: { row: UnpaidPremium }) {
-  const { t, language } = useLanguage();
-  return (
-    <p style={cfLineStyle}>
-      {t('m8UpAbout', {
-        العميل: row.customerName,
-        الرقم: String(row.sequence),
-        المبلغ: formatMoney(row.left, language, row.currency),
-      })}
-    </p>
   );
 }
 
@@ -717,15 +802,45 @@ function AskForm({
   );
 }
 
+interface DecideWords {
+  reasonOf: TranslationKey;
+  approve: TranslationKey;
+  refuse: TranslationKey;
+  approveNote: TranslationKey;
+  refuseNote: TranslationKey;
+  secondPerson: TranslationKey;
+}
+const CLOSURE_WORDS: DecideWords = {
+  reasonOf: 'm8UpClosureReason',
+  approve: 'm8CloseApprove',
+  refuse: 'm8CloseRefuse',
+  approveNote: 'm8CloseApproveNote',
+  refuseNote: 'm8CloseRefuseNote',
+  secondPerson: 'm8CloseSecondPerson',
+};
+const PAYMENT_WORDS: DecideWords = {
+  reasonOf: 'm8UpClosureReason',
+  approve: 'c1cpApproveLabel',
+  refuse: 'm8CloseRefuse',
+  approveNote: 'c1cpApproveNote',
+  refuseNote: 'c1cpRefuseNote',
+  secondPerson: 'c1cpSecondPerson',
+};
+
 function DecideForm({
   row,
-  closure,
+  request,
+  words,
   decision,
   busy,
   onSend,
 }: {
   row: UnpaidPremium;
-  closure: DebtClosure;
+  request: Pick<
+    DebtClosure,
+    'id' | 'reason' | 'requestedByUserId' | 'decision'
+  >;
+  words: DecideWords;
   decision: 'APPROVED' | 'REFUSED';
   busy: boolean;
   onSend: (input: {
@@ -738,12 +853,12 @@ function DecideForm({
   const [reason, setReason] = useState('');
   const [declared, setDeclared] = useState('');
   const refused = decision === 'REFUSED';
-  const mine = closure.requestedByUserId === user?.id;
+  const mine = request.requestedByUserId === user?.id;
   const declares = needsCombinedDutyDeclaration({
     mode: user?.dutySegregationMode,
-    makerUserId: closure.requestedByUserId,
+    makerUserId: request.requestedByUserId,
     currentUserId: user?.id ?? '',
-    alreadyDecided: closure.decision !== null,
+    alreadyDecided: request.decision !== null,
   });
   return (
     <Form
@@ -758,14 +873,14 @@ function DecideForm({
     >
       <About row={row} />
       <p style={cfLineStyle}>
-        {t('m8UpClosureReason')} <bdi>{closure.reason}</bdi>
+        {t(words.reasonOf)} <bdi>{request.reason}</bdi>
       </p>
       <p style={cfQuietStyle}>
-        {t(refused ? 'm8CloseRefuseNote' : 'm8CloseApproveNote')}
+        {t(refused ? words.refuseNote : words.approveNote)}
       </p>
       {mine && !declares ? (
         <Note tone="warning" data-testid="closure-second-person">
-          {t('m8CloseSecondPerson')}
+          {t(words.secondPerson)}
         </Note>
       ) : (
         <>
@@ -780,14 +895,14 @@ function DecideForm({
           />
           {declares ? (
             <CombinedDutyReasonField
-              id={closure.id}
+              id={request.id}
               value={declared}
               onChange={setDeclared}
             />
           ) : null}
           {declares && combinedDutyTooShort(declared) ? null : (
             <PanelSubmit
-              label={t(refused ? 'm8CloseRefuse' : 'm8CloseApprove')}
+              label={t(refused ? words.refuse : words.approve)}
               busy={busy}
               testId="closure-decide-submit"
             />

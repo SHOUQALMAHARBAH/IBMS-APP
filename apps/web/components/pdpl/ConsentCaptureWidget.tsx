@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
+import { consentVersionText } from '../../lib/pdpl/consent-version';
 import { useAuth } from '../../lib/auth/auth-context';
 import {
   createConsentRecord,
@@ -233,10 +234,10 @@ export function ConsentCaptureWidget({
             {record.grantedAt
               ? t('consGrantedOn', {
                   التاريخ: formatDate(record.grantedAt, language),
-                  الإصدار: record.consentTextVersion,
+                  الإصدار: consentVersionText(record.consentTextVersion),
                 })
               : t('consGrantedDateUnknown', {
-                  الإصدار: record.consentTextVersion,
+                  الإصدار: consentVersionText(record.consentTextVersion),
                 })}
           </span>
           <Button

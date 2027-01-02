@@ -13,7 +13,12 @@ import {
   cfLineStyle,
   cfQuietStyle,
 } from '../claim/claim-follow.styles';
-import { ChoiceField, NoteField, PanelSubmit } from '../employee/staff-form';
+import {
+  ChoiceField,
+  NoteField,
+  PanelSubmit,
+  TextField,
+} from '../employee/staff-form';
 import { MoneyLoadFailed, useMoneyData } from '../finance/money-list';
 import { typedLineStyle } from '../finance/money.styles';
 import { entryAccountStyle } from './ledger.styles';
@@ -57,7 +62,8 @@ export function ManualEntryForm({
   const { t, language } = useLanguage();
   const fetcher = useCallback(() => listAccounts(), []);
   const { data, failed, reload } = useMoneyData(fetcher, 'm14sLoadError');
-  const [series, setSeries] = useState<NumberSeries | ''>('');
+  const [series, setSeries] = useState<NumberSeries | 'SHARED' | ''>('');
+  const [percent, setPercent] = useState('');
   const [entryDate, setEntryDate] = useState('');
   const [description, setDescription] = useState('');
   const [lines, setLines] = useState([blank(1), blank(2)]);
@@ -84,6 +90,12 @@ export function ManualEntryForm({
     );
   const debit = lines.reduce((sum, l) => sum + fils(l.debit), 0);
   const credit = lines.reduce((sum, l) => sum + fils(l.credit), 0);
+  const share = Number(percent.trim());
+  // As the system cuts it: life's part rounded once, on the total, and the rest is general's.
+  const ofLife =
+    series === 'SHARED' && debit === credit && share > 0 && share < 100
+      ? Math.round((debit * Math.round(share * 100)) / 10_000)
+      : null;
   const money = (amount: number) =>
     formatMoney((amount / 1000).toFixed(3), language);
 
@@ -91,6 +103,7 @@ export function ManualEntryForm({
     <Form
       labels={{
         series: t('m14sSeries'),
+        lifePercent: t('c1LedPercent'),
         entryDate: t('m14sColDay'),
         description: t('m14sDescription'),
         ...Object.fromEntries(
@@ -101,7 +114,9 @@ export function ManualEntryForm({
       onValidSubmit={() =>
         onSend(() =>
           askEntry({
-            series: series as NumberSeries,
+            ...(series === 'SHARED'
+              ? { lifePercent: percent.trim() }
+              : { series: series as NumberSeries }),
             entryDate,
             description: description.trim(),
             lines: lines.map((l) => ({
@@ -121,13 +136,29 @@ export function ManualEntryForm({
         required
         value={series}
         onChange={setSeries}
-        options={(['GENERAL', 'LIFE'] as const).map((value) => ({
-          value,
-          label: t(SERIES_LABEL[value]),
-        }))}
+        options={[
+          ...(['GENERAL', 'LIFE'] as const).map((value) => ({
+            value,
+            label: t(SERIES_LABEL[value]),
+          })),
+          { value: 'SHARED' as const, label: t('c1LedShared') },
+        ]}
         emptyLabel={t('m10ChooseOne')}
         testId="ledger-entry-series"
       />
+      {series === 'SHARED' ? (
+        <TextField
+          label={t('c1LedPercent')}
+          hint={t('c1LedPercentHint')}
+          name="lifePercent"
+          required
+          maxLength={5}
+          dir="ltr"
+          value={percent}
+          onChange={setPercent}
+          testId="ledger-entry-percent"
+        />
+      ) : null}
       <DateField
         label={t('m14sColDay')}
         name="entryDate"
@@ -229,6 +260,14 @@ export function ManualEntryForm({
           الفرق: money(Math.abs(debit - credit)),
         })}
       </p>
+      {ofLife === null ? null : (
+        <p style={cfLineStyle} role="status" data-testid="ledger-entry-shares">
+          {t('c1LedTwoEntries', {
+            العامة: money(debit - ofLife),
+            الحياة: money(ofLife),
+          })}
+        </p>
+      )}
       <PanelSubmit
         label={t('m14sSendEntry')}
         busy={busy}

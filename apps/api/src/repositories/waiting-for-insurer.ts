@@ -3,7 +3,8 @@ import { sumMoney } from '../common/money.util';
 import {
   insurerShareIsSent,
   insurerShareLeft,
-  isClosedShort,
+  goesAsItCame,
+  paidByOfficeOf,
   throughTheOffice,
   withTheInsurerAlready,
 } from '../modules/finance/insurer-share';
@@ -26,6 +27,7 @@ export async function waitingForInsurer(
           closedUncollectedAt: { not: null },
           receipts: { some: STANDING_RECEIPT },
         },
+        PAID_BY_THE_OFFICE,
       ],
       remittedAt: null,
       invoice: { status: { not: 'CANCELLED' } },
@@ -37,12 +39,13 @@ export async function waitingForInsurer(
     const insurerId =
       n.invoice.policy?.insurerId ?? n.invoice.openingBalance?.insurerId;
     // An old debt that names no insurer is sent to nobody, and the screen does not list it.
-    const since = n.collectedAt ?? n.closedUncollectedAt;
+    const since = owedSince(n);
     if (!insurerId || !since) return [];
     const owed = throughTheOffice(n, {
       received: sumMoney(n.receipts.map((r) => r.amount)),
       direct: withTheInsurerAlready(n),
-      closedShort: isClosedShort(n),
+      fromOffice: paidByOfficeOf(n),
+      asItCame: goesAsItCame(n),
     });
     const rule = n.invoice.insurerShareRule;
     return insurerShareIsSent(rule, owed)
@@ -59,13 +62,36 @@ export async function waitingForInsurer(
   });
 }
 
+/** What came of a premium whose rest the office paid itself (owner decision 252/8): it goes on as it came. */
+export const PAID_BY_THE_OFFICE = {
+  carriedByOffice: { is: { paidToInsurer: { gt: 0 } } },
+  receipts: { some: STANDING_RECEIPT },
+} satisfies Prisma.InvoiceInstalmentWhereInput;
+
+/** The day its money is the insurer's from: the whole came, two people closed the rest, or its last part came. */
+export function owedSince(n: {
+  collectedAt: Date | null;
+  closedUncollectedAt: Date | null;
+  receipts: readonly { receivedAt: Date }[];
+}): Date | null {
+  const last = n.receipts.length
+    ? new Date(Math.max(...n.receipts.map((r) => r.receivedAt.getTime())))
+    : null;
+  return n.collectedAt ?? n.closedUncollectedAt ?? last;
+}
+
 const WAITING_SELECT = {
   id: true,
   collectedAt: true,
   closedUncollectedAt: true,
-  receipts: { select: { amount: true } },
+  receipts: {
+    where: STANDING_RECEIPT,
+    select: { amount: true, receivedAt: true },
+  },
   directPayments: { select: { amount: true } },
-  carriedByOffice: { select: { way: true, amount: true } },
+  carriedByOffice: {
+    select: { way: true, amount: true, paidToInsurer: true },
+  },
   premiumAmount: true,
   taxAmount: true,
   feesAmount: true,

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import Link from 'next/link';
 import {
   ACCOUNT_KINDS,
   createAccount,
@@ -32,14 +33,11 @@ import {
 import { ChoiceField, PanelSubmit, TextField } from '../employee/staff-form';
 import { useMoneyAct } from '../finance/money-act';
 import { MoneyLoadFailed, useMoneyData } from '../finance/money-list';
-import { StoredFileButton } from '../module12/Module12bShared';
 import {
   Badge,
   Button,
   EmptyState,
-  Field,
   Form,
-  Note,
   SidePanel,
   SkeletonList,
   Table,
@@ -47,7 +45,6 @@ import {
   Th,
   Tr,
 } from '../ui';
-import { FileChoice } from '../ui/FileChoice';
 import { Ltr } from '../ui/Ltr';
 import {
   ACCOUNT_KIND_LABEL,
@@ -56,6 +53,7 @@ import {
   accountText,
 } from './shared';
 import { accountStepStyle } from './ledger.styles';
+import { RefusedLines, TemplateAndFile } from './RefusedLines';
 
 const PROBLEM_LABEL: Record<ChartProblem, TranslationKey> = {
   CODE_MISSING: 'm14sImpCodeMissing',
@@ -79,7 +77,14 @@ type Open =
  * MODULE 14 item 1 — the office's own chart of accounts. ⛔ None is planted: it begins empty, and the office
  * types it or brings it in from Excel. An account that was used is retired and never deleted.
  */
-export function ChartTab({ canManage }: { canManage: boolean }) {
+export function ChartTab({
+  canManage,
+  canPrepare,
+}: {
+  canManage: boolean;
+  /** He may send the balances those accounts begin with. */
+  canPrepare: boolean;
+}) {
   const { t, language } = useLanguage();
   const [open, setOpen] = useState<Open | null>(null);
   const [result, setResult] = useState<ChartImportResult | null>(null);
@@ -136,6 +141,16 @@ export function ChartTab({ canManage }: { canManage: boolean }) {
       ) : (
         <>
           {buttons}
+          {canPrepare ? (
+            <p style={cfLineStyle}>
+              <Link
+                href="/ledger?tab=requests&write=opening"
+                data-testid="chart-to-opening"
+              >
+                {t('c1LedOpeningAfterChart')}
+              </Link>
+            </p>
+          ) : null}
           <Table data-pipeline-table="">
             <thead>
               <tr>
@@ -456,64 +471,25 @@ function ImportForm({
       }}
     >
       <p style={cfLineStyle}>{t('m14sImportIntro')}</p>
-      <div>
-        <StoredFileButton
-          label={t('m14sTemplate')}
-          fileName={t('m14sTabChart')}
-          fetchFile={downloadChartTemplate}
-          testId="chart-template"
-        />
-      </div>
-      <Field
-        label={t('m14sImportFile')}
-        hint={t('m14sImportHint')}
-        name="file"
-        required
-      >
-        {(props) => (
-          <FileChoice
-            control={props}
-            name="file"
-            accept=".xlsx"
-            required
-            file={file}
-            onChoose={setFile}
-            testId="chart-file"
-          />
-        )}
-      </Field>
+      <TemplateAndFile
+        template={t('m14sTemplate')}
+        fileName={t('m14sTabChart')}
+        fetchFile={downloadChartTemplate}
+        file={file}
+        onChoose={setFile}
+        testId="chart"
+      />
       <PanelSubmit
         label={t('m14sImportSend')}
         busy={busy}
         testId="chart-import-send"
       />
       {result ? (
-        <section style={cfStackStyle} data-testid="chart-refused">
-          <Note tone="warning" role="alert">
-            {t('m14sImportRefused', {
-              العدد: String(result.refused.length),
-              الكل: String(result.read),
-            })}
-          </Note>
-          {result.refused.map((row) => (
-            <div key={row.line} style={cfCardStyle} data-refused={row.line}>
-              <h3 style={cfHeadingStyle}>
-                {t('m14sImportLine', { السطر: String(row.line) })}{' '}
-                {row.code ? (
-                  <>
-                    <Ltr>{row.code}</Ltr>{' '}
-                  </>
-                ) : null}
-                <bdi>{row.name}</bdi>
-              </h3>
-              {row.reasons.map((reason) => (
-                <p key={reason} style={cfLineStyle} data-problem={reason}>
-                  {t(PROBLEM_LABEL[reason])}
-                </p>
-              ))}
-            </div>
-          ))}
-        </section>
+        <RefusedLines
+          result={result}
+          words={PROBLEM_LABEL}
+          testId="chart-refused"
+        />
       ) : null}
     </Form>
   );

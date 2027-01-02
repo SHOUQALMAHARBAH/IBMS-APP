@@ -306,6 +306,12 @@ function transferView(row: GateTransferRow) {
     taxes: formatMoney(row.taxes),
     fees: formatMoney(row.fees),
     total: formatMoney(row.total),
+    /** What reached the company's bank, where that was not dinars. */
+    otherCurrency: row.currencyAmount && {
+      currency: row.currency,
+      amount: formatMoney(row.currencyAmount),
+      exchangeRate: row.exchangeRate?.toString() ?? null,
+    },
     lines: row.lines.map((l) => ({
       id: l.id,
       policyNumber: l.policyNumber,

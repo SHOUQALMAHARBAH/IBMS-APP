@@ -67,7 +67,11 @@ export class PdfRendererService implements OnModuleDestroy {
    * adding an `<img src="https://...">` would otherwise turn a headless
    * browser reachable from wherever the api process runs into a real SSRF
    * primitive. */
-  async renderHtmlToPdf(html: string, kind: PaperKind): Promise<Buffer> {
+  async renderHtmlToPdf(
+    html: string,
+    kind: PaperKind,
+    { tagged = true }: { tagged?: boolean } = {},
+  ): Promise<Buffer> {
     const browser = await this.getBrowser();
     // No document of ours runs a script. Part of a page may come from a file somebody sent, and the
     // customer's answers stand beside it.
@@ -85,8 +89,8 @@ export class PdfRendererService implements OnModuleDestroy {
       return await page.pdf({
         format: 'A4',
         printBackground: true,
-        tagged: true,
-        outline: true,
+        tagged,
+        outline: tagged,
       });
     } finally {
       await page.close();

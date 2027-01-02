@@ -92,13 +92,6 @@ EXEMPT = {
         "is constructed — `body.message` is the api's field, not a rendered string. Something has to "
         "read the wire; the rule is that nothing downstream of here renders what it built.",
     ),
-    os.path.join("app", "(auth)", "forgot-password", "page.tsx"): (
-        2,
-        "`res.message` is a SUCCESS body, not an error — the api's 200 confirmation for a password "
-        "reset request. ⚠️ REPORTED rather than converted: decision 172 rules on «رسالة خطأ», and "
-        "replacing a success sentence is a decision she has not been asked for. It is listed in the "
-        "report so the next session sees it.",
-    ),
     os.path.join("app", "(app)", "settings", "email", "page.tsx"): (
         1,
         "ONE SITE, AND IT IS RULED. `gapDetail` shows the api's own English to a reader holding "

@@ -50,6 +50,7 @@ export interface PolicyPickerResult {
   policyNumber: string | null;
   customerLegalName: string;
   insuranceLine: string;
+  insuranceLineAr: string | null;
   status: string;
   /** The cover's last day, as an ISO day — decision 209, Q9. `null` when the policy carries
    *  none, which the option renders as nothing rather than as a dash. */

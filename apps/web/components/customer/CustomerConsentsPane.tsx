@@ -35,6 +35,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { useLanguage } from '../../lib/i18n/language-context';
+import { consentVersionText } from '../../lib/pdpl/consent-version';
 import { actionErrorText } from '../../lib/i18n/action-error';
 import { ENUM_LABEL } from '../../lib/i18n/enum-labels';
 import {
@@ -222,7 +223,7 @@ export function CustomerConsentsPane({
                   <Td data-cell-label={t('consColStatus')}>
                     <ConsentStanding record={record} />
                   </Td>
-                  <Td data-cell-label={t('consColTextVersion')}>{record.consentTextVersion}</Td>
+                  <Td data-cell-label={t('consColTextVersion')}>{consentVersionText(record.consentTextVersion)}</Td>
                   <Td>
                     <ConsentRowActions
                       record={record}

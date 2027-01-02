@@ -12,6 +12,7 @@ import {
   type RefundRow,
   type RefundState,
   refundIsPayable,
+  type OtherCurrencyInput,
 } from '../../lib/finance/money-api';
 import { fromFils, toFils } from '../../lib/finance/instalments';
 import { REFUND_REASON_LABEL } from '../../lib/finance/money-words';
@@ -67,6 +68,10 @@ import {
 import { PrintVoucherButton } from '../finance/MoneyPaperButtons';
 import { StoredFileButton } from '../module12/Module12bShared';
 import { useScreeningWarningGate } from '../module15/ScreeningWarningGate';
+import {
+  OtherCurrencyFields,
+  useOtherCurrency,
+} from '../finance/OtherCurrency';
 import { PaperUpload } from '../paper/PaperUpload';
 import {
   Badge,
@@ -461,6 +466,7 @@ function CreditForm({
   const [parts, setParts] = useState({ premium: '', tax: '', fees: '' });
   const [occurredOn, setOccurredOn] = useState(() => todayForDateInput());
   const means = useMeansFields('insurer');
+  const other = useOtherCurrency();
   const labels = {
     premium: t('m8SharePremium'),
     tax: t('m8ShareTax'),
@@ -473,7 +479,12 @@ function CreditForm({
   const meansLabels = useMeansLabels(means);
   return (
     <Form
-      labels={{ ...labels, ...meansLabels, occurredOn: t('m8ColDay') }}
+      labels={{
+        ...labels,
+        ...meansLabels,
+        ...other.labels,
+        occurredOn: t('m8ColDay'),
+      }}
       style={cfFormStyle}
       onValidSubmit={() =>
         onSend({
@@ -482,6 +493,7 @@ function CreditForm({
           fees: parts.fees.trim(),
           occurredOn,
           ...means.input(),
+          ...other.input(),
         })
       }
     >
@@ -526,6 +538,7 @@ function CreditForm({
         required
       />
       <MeansFields state={means} testId="refund-credit-means" />
+      <OtherCurrencyFields state={other} settles={total} incoming />
       <PanelSubmit
         label={t('m8RfCreditSubmit')}
         busy={busy}
@@ -542,21 +555,26 @@ function PayForm({
 }: {
   row: RefundRow;
   busy: boolean;
-  onSend: (input: {
-    paidOn: string;
-    means: string;
-    reference?: string;
-  }) => void;
+  onSend: (
+    input: {
+      paidOn: string;
+      means: string;
+      reference?: string;
+    } & OtherCurrencyInput,
+  ) => void;
 }) {
   const { t } = useLanguage();
   const [paidOn, setPaidOn] = useState(() => todayForDateInput());
   const means = useMeansFields('out');
+  const other = useOtherCurrency();
   const meansLabels = useMeansLabels(means);
   return (
     <Form
-      labels={{ ...meansLabels, paidOn: t('m8ColDay') }}
+      labels={{ ...meansLabels, ...other.labels, paidOn: t('m8ColDay') }}
       style={cfFormStyle}
-      onValidSubmit={() => onSend({ paidOn, ...means.input() })}
+      onValidSubmit={() =>
+        onSend({ paidOn, ...means.input(), ...other.input() })
+      }
     >
       <AboutRefund row={row} />
       {row.creditedAmount === null ? (
@@ -573,6 +591,7 @@ function PayForm({
         required
       />
       <MeansFields state={means} testId="refund-pay-means" />
+      <OtherCurrencyFields state={other} settles={row.left} />
       <PanelSubmit
         label={t('m8RfPaySubmit')}
         busy={busy}

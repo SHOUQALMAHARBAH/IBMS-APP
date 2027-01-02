@@ -50,6 +50,7 @@ import {
   useMoneyData,
 } from '../finance/money-list';
 import { moneyChoicesStyle, moneyHeadStyle } from '../finance/money.styles';
+import { InOtherCurrency } from '../finance/OtherCurrency';
 import { PrintVoucherButton } from '../finance/MoneyPaperButtons';
 import {
   Badge,
@@ -276,6 +277,7 @@ export function PapersTab({
                   </Td>
                   <Td numeric data-cell-label={t('m7InsColAmount')}>
                     <strong>{money(v.totalAmount)}</strong>
+                    <InOtherCurrency of={v.otherCurrency} />
                   </Td>
                   <Td data-cell-label={t('m8ColDay')}>
                     {formatDate(v.occurredOn, language)}
@@ -394,6 +396,7 @@ function AskToCancelForm({
       </p>
       <NoteField
         label={t('m14vReason')}
+        hint={t('c1ReasonNoNames')}
         name="reason"
         required
         minLength={10}

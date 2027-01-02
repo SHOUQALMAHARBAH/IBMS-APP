@@ -30,6 +30,7 @@ import {
 } from '../../lib/policy/policy-api';
 import { buttonStyle, errorStyle } from '../auth/auth-form.styles';
 import { rfqBadgeStyle } from '../rfq/rfq.styles';
+import { RenewalStudyStamp } from '../compliance/RenewalStudyStamp';
 import { quoteChainCardStyle } from '../quotation/quotation.styles';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import {
@@ -322,6 +323,7 @@ export function EndorsementSection({
             needsDeclaration && declaration.trim().length < 10;
           return (
             <div key={e.id} style={{ ...quoteChainCardStyle, marginTop: '1rem' }}>
+              <RenewalStudyStamp stamped={e.issuedUnderRenewalStudy} />
               <div
                 style={{
                   display: 'flex',

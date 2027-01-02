@@ -127,6 +127,8 @@ describe('the journey — a stage answers for ITSELF', () => {
     rfq: false,
     quotations: false,
     comparison: false,
+    recommendation: false,
+    decision: false,
     /* Walk finding M19's three — the chain's new tail. */
     policy: false,
     claim: false,
@@ -142,6 +144,9 @@ describe('the journey — a stage answers for ITSELF', () => {
       'current',
       'todo',
       'todo',
+      'todo',
+      'todo',
+      // The recommendation and the customer's decision, before the policy.
       'todo',
       'todo',
       // Walk finding M19's tail — three more `todo`s, which is the same claim about the same
@@ -257,6 +262,8 @@ describe('the journey — a stage answers for ITSELF', () => {
       'rfq',
       'quotations',
       'comparison',
+      'recommendation',
+      'decision',
       'policy',
       'claim',
       'renewal',
@@ -280,6 +287,8 @@ describe('the ONE next step — owner decision 182 ruling 5', () => {
     rfq: false,
     quotations: false,
     comparison: false,
+    recommendation: false,
+    decision: false,
     /* Walk finding M19's three — the chain's new tail. */
     policy: false,
     claim: false,

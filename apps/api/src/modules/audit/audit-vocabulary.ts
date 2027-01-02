@@ -35,6 +35,7 @@ export const AUDIT_ENTITY_WORDS: ReadonlySet<string> = new Set([
   'LeadSearch',
   'LedgerReport',
   'LegacyCustomerImport',
+  'OfficeSearch',
   'OutboundEmail',
   'PlanningExport',
   'PolicyDashboard',

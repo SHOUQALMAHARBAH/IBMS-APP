@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useLanguage } from '../../lib/i18n/language-context';
 import { actionErrorText } from '../../lib/i18n/action-error';
-import { formatDate, formatMoney, formatNumber } from '../../lib/i18n/format';
-import { figureWithUnit } from '../../lib/legal-value/legal-value-unit';
+import { formatDate } from '../../lib/i18n/format';
+import { legalFigureText } from '../../lib/legal-value/legal-value-unit';
 import {
   getAmlInstructionFigures,
   type AmlInstructionFigure,
@@ -53,12 +53,7 @@ export function AmlInstructionFigures() {
 
   function figureOf(row: AmlInstructionFigure): string {
     if (row.value === null) return t('m15pFigNoValue');
-    if (row.kind === 'MONEY_JOD') return formatMoney(row.value, language);
-    return figureWithUnit(
-      formatNumber(Number(row.value), language),
-      row.kind,
-      t,
-    );
+    return legalFigureText(row.value, row.kind, language);
   }
 
   if (error) return <ErrorState title={error} />;

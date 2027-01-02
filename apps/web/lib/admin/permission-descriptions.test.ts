@@ -93,8 +93,9 @@ const MISSING_DESCRIPTION_BUDGET = 0;
 // 262 -> 265 (module 17): its three new codes, the same way.
 // 265 -> 273 (module 14): the two codes of a cancelled voucher and the six of the ledger, the same way.
 // 273 -> 275 (module 13 part 2): the two codes of a partner's share, the same way.
-// 275 -> 285 (closing stage 1): its ten new codes, the same way.
-const CARRIED_ENGLISH_BUDGET = 285;
+// 275 -> 278 (the closing stage): the office's own needs-assessment questions and the carried premium.
+// 278 -> 288 (closing stage 1): its ten new codes, the same way.
+const CARRIED_ENGLISH_BUDGET = 288;
 
 /**
  * CODES WHOSE ARABIC IS **NOT** THE OWNER'S, and the balance check that stops this list rotting.
@@ -434,7 +435,7 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'uncollected-debt.close.approve',
   'declared-act.barred-premium.declare',
   'declared-act.unpaid-premium.declare',
-  // CLOSING STAGE 1 (2027-01-08). Register §٧٨.
+  // CLOSING STAGE 1 (2027-01-08). Register §٧٩.
   'office-form.manage',
   'office-application.read',
   'office-application.fill',
@@ -445,6 +446,9 @@ const AWAITING_OWNER_REVIEW: string[] = [
   'privacy-report.issue',
   'office-standard.manage',
   'office-standard.read',
+  'needs-questionnaire.manage', // CLOSING 1
+  'carried-premium.pay.request', // CLOSING 1
+  'carried-premium.pay.approve', // CLOSING 1
   // MODULE 13 part 2 (2027-01-07). Register §٧٧.
   'partner-share.read',
   'partner-share.pay',

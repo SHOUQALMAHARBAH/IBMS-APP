@@ -30,6 +30,7 @@ import { TransferModule } from './modules/transfer/transfer.module';
 import { ProspectModule } from './modules/prospect/prospect.module';
 import { CustomerModule } from './modules/customer/customer.module';
 import { RiskProfileModule } from './modules/risk-profile/risk-profile.module';
+import { OfficeSearchModule } from './modules/office-search/office-search.module';
 import { NeedsAssessmentModule } from './modules/needs-assessment/needs-assessment.module';
 import { InsuranceProgramModule } from './modules/insurance-program/insurance-program.module';
 import { CrossSellModule } from './modules/cross-sell/cross-sell.module';
@@ -168,6 +169,7 @@ import { OrganizationModule } from './modules/organization/organization.module';
     // carries the questionnaire + review/approval gate and reuses
     // WorkflowModule for the NeedsAssessment status chain.
     RiskProfileModule,
+    OfficeSearchModule,
     NeedsAssessmentModule,
     // Part C backlog #7 (Product Recommendation / Program Design) — assembles
     // an InsuranceProgram from an APPROVED NeedsAssessment's coverage list +

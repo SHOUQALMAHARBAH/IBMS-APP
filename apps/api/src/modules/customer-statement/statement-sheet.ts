@@ -1,7 +1,8 @@
 import {
   formatDocumentDate,
-  preferLanguage,
   ltrIsolate,
+  notRecorded,
+  preferLanguage,
 } from '../document-generation/document-html.util';
 import {
   printedInvoiceNumber,
@@ -263,7 +264,7 @@ export function statementSheet(
     return names ? name(names) : code;
   };
   const paper = (n: InvoiceNumberView | null) =>
-    n === null ? '—' : printedInvoiceNumber(n, language);
+    n === null ? notRecorded(language) : printedInvoiceNumber(n, language);
   const how = (p: StatementPayment | StatementRefund) =>
     p.means === null ? null : meansInWords(p.means, language);
   const joined = (parts: (string | null)[]) =>
@@ -332,7 +333,7 @@ export function statementSheet(
       .filter((p) => p.currency === code)
       .map((p) => [
         day(p.on),
-        p.policyNumber ?? '—',
+        p.policyNumber ?? notRecorded(language),
         p.isEndorsement
           ? t.ofEndorsement(String(p.sequence))
           : String(p.sequence),
@@ -368,8 +369,8 @@ export function statementSheet(
             heads: t.headsRefunds,
             figures: [false, false, false, false, true],
             rows: content.refunds.map((r) => [
-              r.on === null ? '—' : day(r.on),
-              r.policyNumber ?? '—',
+              r.on === null ? notRecorded(language) : day(r.on),
+              r.policyNumber ?? notRecorded(language),
               joined([
                 t.refundStates[r.state],
                 r.state === 'PAID_TO_HIM' ? how(r) : null,

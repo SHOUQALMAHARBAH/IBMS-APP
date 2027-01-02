@@ -13,14 +13,16 @@ import { type NeedsAssessment } from '../../../../lib/needs-assessment/needs-ass
 import { NeedsAssessmentForm } from '../../../../components/needs-assessment/NeedsAssessmentForm';
 import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
 import {
-  buttonStyle,
   errorStyle,
   inputStyle,
   labelStyle,
 } from '../../../../components/auth/auth-form.styles';
 import {
+  Button,
   EmptyState,
   ErrorState,
+  Field,
+  Form,
   PageHeader,
 } from '../../../../components/ui';
 import { pageStackStyle, sectionStyle } from '../../../../components/lead/lead.styles';
@@ -163,37 +165,37 @@ function NewNeedsAssessmentFlow() {
           <p>{t('nanLoadingRiskProfiles')}</p>
         )}
 
-        <form onSubmit={(e) => void handleCreateProfile(e)} style={{ marginTop: '1rem' }}>
-          <label htmlFor="rp-site" style={labelStyle}>
-            {t('nanNewProfileSite')}
-          </label>
-          <input
-            id="rp-site"
-            value={siteLabel}
-            onChange={(e) => setSiteLabel(e.target.value)}
-            style={inputStyle}
-            placeholder={t('nanSitePlaceholder')}
-          />
-          <label htmlFor="rp-claims" style={labelStyle}>
-            {t('nanPriorClaims')}
-          </label>
-          <input
-            id="rp-claims"
-            value={priorClaims}
-            onChange={(e) => setPriorClaims(e.target.value)}
-            style={inputStyle}
-          />
-          <button
-            type="submit"
-            disabled={creatingProfile}
-            style={{ ...buttonStyle, width: 'auto' }}
-          >
+        <Form
+          labels={{ siteLabel: t('nanNewProfileSite'), priorClaims: t('nanPriorClaims') }}
+          onValidSubmit={(e) => void handleCreateProfile(e)}
+        >
+          <Field label={t('nanNewProfileSite')} name="siteLabel" required>
+            {(fp) => (
+              <input
+                {...fp}
+                name="siteLabel"
+                value={siteLabel}
+                onChange={(e) => setSiteLabel(e.target.value)}
+                placeholder={t('nanSitePlaceholder')}
+                required
+              />
+            )}
+          </Field>
+          <Field label={t('nanPriorClaims')} name="priorClaims">
+            {(fp) => (
+              <input
+                {...fp}
+                name="priorClaims"
+                value={priorClaims}
+                onChange={(e) => setPriorClaims(e.target.value)}
+              />
+            )}
+          </Field>
+          <Button type="submit" disabled={creatingProfile}>
             {creatingProfile ? t('nanAdding') : t('nanAddButton')}
-          </button>
-          {profileError ? (
-            <ErrorState title={profileError} />
-          ) : null}
-        </form>
+          </Button>
+          {profileError ? <ErrorState title={profileError} /> : null}
+        </Form>
       </section>
 
       {selectedProfileId ? (

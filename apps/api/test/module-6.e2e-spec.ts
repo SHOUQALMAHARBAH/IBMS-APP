@@ -413,6 +413,18 @@ describe('Module 6 — requests for quotes and quotations (e2e)', () => {
     expect(after.get(insurerB)?.status).toBe('SENT');
     expect(after.get(insurerC)?.status).toBe('READY_TO_SEND');
 
+    // What was sent to a company is a record: its answers are no longer edited. The one not sent still is.
+    const saveAnswers = (insurerId: string) =>
+      request(app!.getHttpServer())
+        .put(`/rfq-insurers/${after.get(insurerId)!.submissionId}/form`)
+        .set(bearer(placement.accessToken))
+        .send({ answers: {} });
+    const locked = await saveAnswers(insurerA).expect(422);
+    expect((locked.body as { code: string }).code).toBe(
+      'RFQ_FORM_LOCKED_AFTER_SEND',
+    );
+    await saveAnswers(insurerC).expect(200);
+
     // The register an inspection reads: one row per send, naming recipient, purpose, consent,
     // categories, who and when — and NOTHING for the held company.
     const register = await request(app!.getHttpServer())

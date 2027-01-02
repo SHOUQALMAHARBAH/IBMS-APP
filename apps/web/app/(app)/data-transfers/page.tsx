@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isPermissionRefused } from '../../../lib/auth/api-client';
+import { consentVersionText } from '../../../lib/pdpl/consent-version';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 import { ltrIsolate } from '../../../lib/i18n/bidi';
@@ -152,7 +153,7 @@ export default function DataTransfersPage() {
                         row.consent.channel in CHANNEL_KEY
                           ? t(CHANNEL_KEY[row.consent.channel])
                           : t('commonEmptyField'),
-                      الإصدار: row.consent.consentTextVersion,
+                      الإصدار: consentVersionText(row.consent.consentTextVersion),
                     }),
                     row.sentByName ?? t('commonEmptyField'),
                     formatDateTime(row.sentAt, language),

@@ -621,6 +621,8 @@ describe('buildInsurerPayables (Process 34)', () => {
         'invoiceId' | 'insurerId' | 'premiumAmount' | 'collectedAt'
       >,
   ): InsurerObligationRow => ({
+    instalmentId: over.invoiceId,
+    series: 'GENERAL',
     insurerName: `Insurer ${over.insurerId}`,
     isOpeningBalance: false,
     insurerNameAr: `شركة ${over.insurerId}`,

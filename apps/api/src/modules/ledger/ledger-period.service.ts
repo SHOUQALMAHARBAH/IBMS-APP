@@ -4,8 +4,10 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import type { LedgerYear } from '@ibms/db';
+import { Prisma } from '@ibms/db';
+import type { JournalRequest, LedgerYear } from '@ibms/db';
 import { refusal } from '../../common/domain-refusal-codes';
+import { JournalRepository } from '../../repositories/journal.repository';
 import {
   dayBefore,
   lastDayOf,
@@ -36,6 +38,7 @@ const after = (a: Date, b: Date) => a.getTime() > b.getTime();
 export class LedgerPeriodService {
   constructor(
     private readonly repo: LedgerPeriodRepository,
+    private readonly journal: JournalRepository,
     private readonly setup: LedgerSetupRepository,
     private readonly posting: LedgerPostingRepository,
     private readonly reports: LedgerReportRepository,
@@ -44,19 +47,22 @@ export class LedgerPeriodService {
   ) {}
 
   async overview() {
-    await this.posting.catchUp();
+    const { waiting } = await this.posting.catchUp();
     const today = todayInJordan();
-    const [years, events, byMonth, closedByEntry, { waiting }] =
-      await Promise.all([
-        this.setup.years(),
-        this.setup.periodEvents(),
-        this.setup.entriesByMonth(),
-        this.repo.yearsClosedByAnEntry(),
-        this.posting.waiting(),
-      ]);
+    const [years, events, byMonth, closedByEntry, asked] = await Promise.all([
+      this.setup.years(),
+      this.setup.periodEvents(),
+      this.setup.entriesByMonth(),
+      this.repo.yearsClosedByAnEntry(),
+      this.journal.reopeningThatWaits(),
+    ]);
     const until = events[0]?.closedThrough ?? null;
     const names = await this.staff.userNames([
-      ...events.map((e) => e.actedByUserId),
+      ...events.flatMap((e) => [
+        e.actedByUserId,
+        e.request?.requestedByUserId ?? null,
+      ]),
+      asked?.requestedByUserId ?? null,
       ...years.map((y) => y.declaredByUserId),
     ]);
     const waitingIn = new Map<string, number>();
@@ -122,7 +128,19 @@ export class LedgerPeriodService {
         reason: e.reason,
         actedAt: e.actedAt.toISOString(),
         actedByName: names.get(e.actedByUserId) ?? null,
+        /** Who asked for it, where a second person agreed. */
+        askedByName: e.request
+          ? (names.get(e.request.requestedByUserId) ?? null)
+          : null,
       })),
+      /** A reopening that waits for its second person. */
+      reopening: asked && {
+        id: asked.id,
+        month: monthText(asked.entryDate),
+        reason: asked.description,
+        askedAt: asked.requestedAt.toISOString(),
+        askedByName: names.get(asked.requestedByUserId) ?? null,
+      },
     };
   }
 
@@ -334,24 +352,65 @@ export class LedgerPeriodService {
     return this.overview();
   }
 
-  async reopen(dto: ReopenDto, actor: AuthenticatedUser) {
+  /** Owner decision 252/14-أ — one person asks with a reason, and the month opens when a second one agrees. */
+  async askReopening(dto: ReopenDto, actor: AuthenticatedUser) {
     const until = await this.setup.closedThrough();
-    if (until === null || monthText(until) !== dto.month) {
-      throw new UnprocessableEntityException(
-        refusal(
-          'LEDGER_ONLY_LAST_MONTH_REOPENS',
-          'Only the last closed month is reopened.',
-        ),
+    if (until === null || monthText(until) !== dto.month) throw onlyTheLast();
+    let asked: JournalRequest;
+    try {
+      asked = await this.journal.askReopening({
+        entryDate: until,
+        description: dto.reason,
+        requestedByUserId: actor.id,
+      });
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          refusal(
+            'LEDGER_REOPENING_ALREADY_ASKED',
+            'Reopening a month was asked for already and waits for an answer.',
+          ),
+        );
+      }
+      throw err;
+    }
+    await this.audit.record({
+      userId: actor.id,
+      action: 'CREATE',
+      entityType: 'JournalRequest',
+      entityId: asked.id,
+      afterValue: { kind: 'REOPEN', month: dto.month, description: dto.reason },
+    });
+    return this.overview();
+  }
+
+  /** The second person agreed. What it does to the year and the month is one transaction with the answer. */
+  async reopen(
+    asked: Pick<JournalRequest, 'id' | 'entryDate' | 'description'>,
+    answer: { decisionReason: string | null; combinedDutyActId: string | null },
+    actor: AuthenticatedUser,
+  ): Promise<'reopened' | 'already_decided'> {
+    const done = await this.repo.reopen({
+      requestId: asked.id,
+      closedThrough: asked.entryDate,
+      reason: asked.description,
+      byUserId: actor.id,
+      ...answer,
+    });
+    // Another month was closed since, or this one was opened: the request asks for something that is no more.
+    if (done === 'changed') throw onlyTheLast();
+    if (done === 'reopened') {
+      await this.record(
+        actor,
+        'REOPEN',
+        monthText(asked.entryDate),
+        asked.description,
       );
     }
-    const done = await this.repo.reopen({
-      closedThrough: until,
-      reason: dto.reason,
-      byUserId: actor.id,
-    });
-    if (done === 'changed') throw changedMeanwhile();
-    await this.record(actor, 'REOPEN', dto.month, dto.reason);
-    return this.overview();
+    return done;
   }
 
   private done(result: Closed): void {
@@ -397,6 +456,14 @@ export const isClosed = (
 ) =>
   closedByEntry.has(y.id) ||
   (closedThrough !== null && !after(y.endsOn, closedThrough));
+
+const onlyTheLast = () =>
+  new UnprocessableEntityException(
+    refusal(
+      'LEDGER_ONLY_LAST_MONTH_REOPENS',
+      'Only the last closed month is reopened.',
+    ),
+  );
 
 const changedMeanwhile = () =>
   new ConflictException(

@@ -256,6 +256,7 @@ const DECIDED: {
       "set a role's line scope and to Finance reading a commission schedule.",
     roles: [
       'BRANCH_DEPARTMENT_MANAGER',
+      'CLAIMS_OFFICER',
       'COMPLIANCE_OFFICER',
       'EXECUTIVE_MANAGEMENT',
       'EXTERNAL_AUDITOR',
@@ -264,6 +265,7 @@ const DECIDED: {
       'OFFICE_ADMINISTRATOR',
       'PLACEMENT_TECHNICAL_OFFICER',
       'PLATFORM_OPERATOR',
+      'POLICY_CHECKING_OFFICER',
       'SALES_RELATIONSHIP_OFFICER',
       'SYSTEM_SECURITY_ADMINISTRATOR',
     ],
@@ -427,9 +429,13 @@ const DECIDED: {
       'eleven after, because `SALES_RELATIONSHIP_OFFICER` already reached this route. That is ' +
       'the finding rather than a formality: the picker was being withheld from a reader who ' +
       'could already read the list behind it, which is decision 170’s own defect and the ' +
-      'same one message 71 item 6 measured on the policy picker.',
+      'same one message 71 item 6 measured on the policy picker. ' +
+      'CLOSING STAGE, 2027-01-01 — the five boards narrowed by type of insurance join it, and two ' +
+      'roles are new here: the claims and the policy-checking officers, each on the board of their ' +
+      'own work, where the type used to be typed by hand. Names of lines; nobody’s record.',
     roles: [
       'BRANCH_DEPARTMENT_MANAGER',
+      'CLAIMS_OFFICER',
       'COMPLIANCE_OFFICER',
       'EXECUTIVE_MANAGEMENT',
       'EXTERNAL_AUDITOR',
@@ -438,6 +444,7 @@ const DECIDED: {
       'OFFICE_ADMINISTRATOR',
       'PLACEMENT_TECHNICAL_OFFICER',
       'PLATFORM_OPERATOR',
+      'POLICY_CHECKING_OFFICER',
       'SALES_RELATIONSHIP_OFFICER',
       'SYSTEM_SECURITY_ADMINISTRATOR',
     ],

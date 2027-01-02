@@ -10,6 +10,7 @@ import {
   Min,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
+import { IntersectionType } from '@nestjs/swagger';
 import { ScreeningWarningReasonDto } from '../../../common/dto/screening-warning-reason.dto';
 import {
   emptyStringToUndefined,
@@ -18,6 +19,7 @@ import {
   trimmedOrUndefined,
 } from '../../../common/dto.util';
 import { DAY } from '../money-day';
+import { OtherCurrencyDto } from './other-currency.dto';
 import { MoneyDeclarationDto } from './money-declaration.dto';
 import { OUTGOING_PAYMENT_MEANS, PAYMENT_MEANS } from '../payment-means';
 
@@ -60,7 +62,7 @@ export class RefundsQueryDto {
 }
 
 /** The three figures as the insurer's own credit writes them. */
-export class InsurerCreditDto {
+export class InsurerCreditDto extends OtherCurrencyDto {
   @Transform(trimIfString)
   @Matches(MONEY_STRING, moneyMessage('premium'))
   premium!: string;
@@ -91,7 +93,10 @@ export class InsurerCreditDto {
   meansParty?: string;
 }
 
-export class DisburseRefundDto extends ScreeningWarningReasonDto {
+export class DisburseRefundDto extends IntersectionType(
+  ScreeningWarningReasonDto,
+  OtherCurrencyDto,
+) {
   /** The day the money really left. */
   @Transform(trimIfString)
   @Matches(DAY, dayMessage('paidOn'))

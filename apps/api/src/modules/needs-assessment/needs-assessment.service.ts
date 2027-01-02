@@ -27,9 +27,20 @@ import {
   parseQuestionnaireAnswers,
   kindOfAnswers,
   questionsFor,
+  questionsOfItsDay,
   type CustomerKind,
   type NeedsAssessmentQuestion,
 } from './needs-assessment.config';
+import { questionsOf } from './questionnaire.config';
+import {
+  NeedsQuestionnaireRepository,
+  storedQuestions,
+} from '../../repositories/needs-questionnaire.repository';
+import { OrganizationRepository } from '../../repositories/organization.repository';
+import { PdfRendererService } from '../document-generation/pdf-renderer.service';
+import type { DocumentLanguage } from '../document-generation/document-html.util';
+import { jordanDayOf } from '../../repositories/money-paper';
+import { buildNeedsAssessmentHtml } from './needs-assessment-paper';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { CreateNeedsAssessmentDto } from './dto/create-needs-assessment.dto';
 import type { UpdateNeedsAssessmentDto } from './dto/update-needs-assessment.dto';
@@ -97,6 +108,9 @@ export class NeedsAssessmentService {
     /** Contents §ج row ٢١ — the recommended cover's Arabic names, which the screen cannot
      *  resolve: `GET /insurance-lines` does not admit `needs-assessment.read`. */
     private readonly coverageLineNames: CoverageLineNamesRepository,
+    private readonly questionnaires: NeedsQuestionnaireRepository,
+    private readonly pdf: PdfRendererService,
+    private readonly organizations: OrganizationRepository,
   ) {}
 
   private canViewAll(actor: AuthenticatedUser): boolean {
@@ -186,6 +200,8 @@ export class NeedsAssessmentService {
       const { riskProfile, ...rest } = r;
       return {
         ...rest,
+        // What it was asked is read beside it, by the questionnaire's own route.
+        questionnaireVersion: undefined,
         customerId: riskProfile?.customerId ?? null,
         customer: riskProfile?.customer ?? null,
         reviewedByName: r.reviewedByUserId
@@ -254,16 +270,25 @@ export class NeedsAssessmentService {
    * is the intake form's first call, and a form that cannot open at all because a profile lookup
    * missed is worse than the behaviour every caller had before this row.
    */
-  async questionsForRiskProfile(
-    riskProfileId: string | undefined,
-  ): Promise<readonly NeedsAssessmentQuestion[]> {
-    if (!riskProfileId) return questionsFor('CORPORATE');
+  async questionsForRiskProfile(riskProfileId: string | undefined): Promise<{
+    questions: readonly NeedsAssessmentQuestion[];
+    versionId: string | null;
+  }> {
+    const kind = riskProfileId ? await this.kindOf(riskProfileId) : null;
+    if (kind === null)
+      return { questions: questionsFor('CORPORATE'), versionId: null };
+    const version = await this.questionnaires.current(kind);
+    return {
+      questions: questionsOf(kind, storedQuestions(version)),
+      versionId: version.id,
+    };
+  }
+
+  private async kindOf(riskProfileId: string): Promise<CustomerKind | null> {
     const profile = await this.riskProfiles.findById(riskProfileId);
-    if (!profile) return questionsFor('CORPORATE');
+    if (!profile) return null;
     const customer = await this.customers.findById(profile.customerId);
-    return questionsFor(
-      customer?.customerType === 'INDIVIDUAL' ? 'INDIVIDUAL' : 'CORPORATE',
-    );
+    return customer?.customerType === 'INDIVIDUAL' ? 'INDIVIDUAL' : 'CORPORATE';
   }
 
   /**
@@ -293,18 +318,36 @@ export class NeedsAssessmentService {
   }
 
   /**
-   * The questions ONE assessment is read with. While it is a draft they are its customer's own set,
-   * because that is what saving it will be checked against; afterwards they are the set it answered.
+   * The questions ONE assessment is read with: those of the version it was asked, whatever the office wrote
+   * since (owner decision 252 item 1). An older one names no version. While it is a draft its questions are its
+   * customer's own set of that day, because that is what saving it is checked against; afterwards they are the
+   * set it answered.
    */
   async questionsForAssessment(
     id: string,
     actor: AuthenticatedUser,
   ): Promise<readonly NeedsAssessmentQuestion[]> {
     const assessment = await this.findVisible(id, actor);
+    return this.askedOf(assessment);
+  }
+
+  private async askedOf(
+    assessment: Pick<
+      NeedsAssessmentWithActs,
+      'questionnaireAnswers' | 'riskProfileId' | 'status'
+    > & { questionnaireVersionId: string | null },
+  ): Promise<readonly NeedsAssessmentQuestion[]> {
+    const version = assessment.questionnaireVersionId
+      ? await this.questionnaires.findById(assessment.questionnaireVersionId)
+      : null;
+    if (version)
+      return questionsOf(version.customerKind, storedQuestions(version));
     const answered = kindOfAnswers(assessment.questionnaireAnswers);
-    return assessment.status === 'DRAFT' || answered === null
-      ? this.questionsForRiskProfile(assessment.riskProfileId)
-      : questionsFor(answered);
+    return questionsOfItsDay(
+      (assessment.status === 'DRAFT' ? null : answered) ??
+        (await this.kindOf(assessment.riskProfileId)) ??
+        'CORPORATE',
+    );
   }
 
   async create(
@@ -313,11 +356,22 @@ export class NeedsAssessmentService {
   ): Promise<NeedsAssessmentWithNames> {
     const kind = await this.assertRiskProfileVisible(dto.riskProfileId, actor);
 
-    const answers = parseQuestionnaireAnswers(dto.questionnaireAnswers, kind);
+    const sent = dto.questionnaireVersionId
+      ? await this.questionnaires.findById(dto.questionnaireVersionId)
+      : null;
+    const version =
+      sent?.customerKind === kind
+        ? sent
+        : await this.questionnaires.current(kind);
+    const answers = parseQuestionnaireAnswers(
+      dto.questionnaireAnswers,
+      questionsOf(kind, storedQuestions(version)),
+    );
     const recommendedCoverageLines = deriveRecommendedCoverageLines(answers);
 
     const assessment = await this.assessments.create({
       riskProfileId: dto.riskProfileId,
+      questionnaireVersionId: version.id,
       questionnaireAnswers: answers,
       recommendedCoverageLines,
       createdByUserId: actor.id,
@@ -358,11 +412,11 @@ export class NeedsAssessmentService {
       );
     }
 
-    const kind = await this.assertRiskProfileVisible(
-      assessment.riskProfileId,
-      actor,
+    await this.assertRiskProfileVisible(assessment.riskProfileId, actor);
+    const answers = parseQuestionnaireAnswers(
+      dto.questionnaireAnswers,
+      await this.askedOf(assessment),
     );
-    const answers = parseQuestionnaireAnswers(dto.questionnaireAnswers, kind);
     const recommendedCoverageLines = deriveRecommendedCoverageLines(answers);
     const updated = await this.assessments.updateQuestionnaire(id, {
       questionnaireAnswers: answers,
@@ -601,6 +655,49 @@ export class NeedsAssessmentService {
       afterValue: { reason },
     });
     return this.withName(await this.mustFind(id));
+  }
+
+  /** The assessment as the office files it or hands it over, in the words it was asked in. */
+  async paper(
+    id: string,
+    language: DocumentLanguage,
+    actor: AuthenticatedUser,
+  ): Promise<{ buffer: Buffer; fileName: string }> {
+    const assessment = await this.findVisible(id, actor);
+    const [questions, office, names] = await Promise.all([
+      this.askedOf(assessment),
+      this.organizations.findById(actor.organizationId),
+      this.users.displayNamesForUserIds([assessment.createdByUserId]),
+    ]);
+    const html = buildNeedsAssessmentHtml(
+      {
+        officeName: {
+          ar: office?.legalNameAr?.trim() || (office?.legalName ?? ''),
+          en: office?.legalName ?? '',
+        },
+        customerName: assessment.customer?.legalName ?? '',
+        askedOn: jordanDayOf(assessment.createdAt),
+        preparedBy: names.get(assessment.createdByUserId) ?? null,
+        questions,
+        answers: assessment.questionnaireAnswers as Record<string, unknown>,
+        cover: assessment.recommendedCoverageLines.map((line) => ({
+          ar: assessment.recommendedCoverageLineNamesAr[line] ?? line,
+          en: line,
+        })),
+      },
+      language,
+    );
+    await this.audit.record({
+      userId: actor.id,
+      action: 'EXPORT',
+      entityType: 'NeedsAssessment',
+      entityId: id,
+      afterValue: { language },
+    });
+    return {
+      buffer: await this.pdf.renderHtmlToPdf(html, 'NEEDS_ASSESSMENT'),
+      fileName: `needs-assessment-${jordanDayOf(assessment.createdAt).toISOString().slice(0, 10)}.pdf`,
+    };
   }
 
   async list(

@@ -98,15 +98,32 @@ export class LedgerPeriodRepository {
     }, LONG);
   }
 
-  /** The last closed month opens again, and a year closed on one of its days, or after it, with it. */
+  /**
+   * A second person agreed: the last closed month opens again, and a year closed on one of its days, or after it,
+   * with it. The answer and what it does are one transaction (owner decision 252/14-أ).
+   */
   reopen(input: {
+    requestId: string;
     closedThrough: Date;
     reason: string;
+    decisionReason: string | null;
     byUserId: string;
-  }): Promise<'reopened' | 'changed'> {
+    combinedDutyActId: string | null;
+  }): Promise<'reopened' | 'changed' | 'already_decided'> {
     return this.prisma.client.$transaction(async (tx) => {
       await this.posting.lock(tx);
       if (await this.moved(tx, input.closedThrough)) return 'changed' as const;
+      const { count } = await tx.journalRequest.updateMany({
+        where: { id: input.requestId, decision: null },
+        data: {
+          decision: 'APPROVED',
+          decisionReason: input.decisionReason,
+          decidedByUserId: input.byUserId,
+          decidedAt: new Date(),
+          combinedDutyActId: input.combinedDutyActId,
+        },
+      });
+      if (count === 0) return 'already_decided' as const;
       const month = monthOf(input.closedThrough);
       await this.event(tx, 'REOPEN', { ...input, month });
       const closings = await tx.journalEntry.findMany({
@@ -152,13 +169,19 @@ export class LedgerPeriodRepository {
   private event(
     tx: MoneyTx,
     action: 'CLOSE' | 'REOPEN',
-    of: { month: Date; reason: string | null; byUserId: string },
+    of: {
+      month: Date;
+      reason: string | null;
+      byUserId: string;
+      requestId?: string;
+    },
   ) {
     return tx.ledgerPeriodEvent.create({
       data: {
         action,
         month: of.month,
         reason: of.reason,
+        requestId: of.requestId ?? null,
         actedByUserId: of.byUserId,
         // Both are given by the database.
         number: 0,

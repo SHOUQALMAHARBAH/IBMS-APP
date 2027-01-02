@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EntitySearch } from '../../../components/ui/EntitySearch';
 import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
+import { consentVersionText } from '../../../lib/pdpl/consent-version';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { OpenForUnsavedPaper } from '../../../components/paper/OfferedPapers';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -466,7 +467,7 @@ export default function ConsentPage() {
                      * shipped siblings.
                      */
                     <ConsentStanding key="standing" record={r} />,
-                    r.consentTextVersion,
+                    consentVersionText(r.consentTextVersion),
                   ],
                   action: (
                     <ConsentRowActions

@@ -41,6 +41,7 @@ import {
   type SegregationSignal,
 } from '../checker-roles.config';
 import { whileAnotherAdministratorRemains } from '../../../common/last-administrator';
+import { jordanDayBounds } from '../../regulatory-returns/regulatory-shared';
 import { refusal } from '../../../common/domain-refusal-codes';
 import { OrganizationRepository } from '../../../repositories/organization.repository';
 import { SYSTEM_ACCOUNT_EMAIL } from '../../../common/org-context/system-account';
@@ -290,9 +291,14 @@ export class UserAdminService {
     const accessValidFrom = dto.accessValidFrom
       ? new Date(dto.accessValidFrom)
       : undefined;
-    const accessValidUntil = dto.accessValidUntil
-      ? new Date(dto.accessValidUntil)
-      : undefined;
+    // A day, as the screen sends it, is that whole day in the office; a moment is that moment.
+    const accessValidUntil = !dto.accessValidUntil
+      ? undefined
+      : /^\d{4}-\d{2}-\d{2}$/.test(dto.accessValidUntil)
+        ? new Date(
+            jordanDayBounds(new Date(dto.accessValidUntil)).to.getTime() - 1,
+          )
+        : new Date(dto.accessValidUntil);
     if (
       accessValidFrom &&
       accessValidUntil &&

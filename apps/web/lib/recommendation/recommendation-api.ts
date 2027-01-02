@@ -113,6 +113,8 @@ export interface Recommendation {
    * ⚠️ NULL IS THE UNIVERSAL ANSWER TODAY — measured, 0 of 41 employees carry a branch.
    */
   issuedFromBranch: { name: string; nameAr: string | null } | null;
+  /** Decision 128 — issued while the licence renewal was under study. Optional: an older fixture has none. */
+  issuedUnderRenewalStudy?: boolean;
   id: string;
   opportunityId: string;
   customerId: string;

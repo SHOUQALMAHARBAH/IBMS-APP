@@ -188,6 +188,53 @@ export class KycRecordRepository {
     });
   }
 
+  /**
+   * The risk level in force for each of these files, and whether anything assessed it: a real sanctions
+   * check, a person's review, or a high level. A level nobody assessed is not «ordinary».
+   */
+  async findRiskOf(
+    kycRecordIds: readonly string[],
+  ): Promise<Map<string, { level: RiskLevel; determined: boolean }>> {
+    const ids = [...kycRecordIds];
+    const [ratings, checked] = await Promise.all([
+      this.prisma.client.riskRating.findMany({
+        where: { kycRecordId: { in: ids } },
+        select: {
+          kycRecordId: true,
+          level: true,
+          reviews: {
+            where: { reviewedByUserId: { not: null } },
+            select: { id: true },
+            take: 1,
+          },
+        },
+      }),
+      this.prisma.client.screeningResult.findMany({
+        where: {
+          kycRecordId: { in: ids },
+          screeningType: 'SANCTIONS',
+          recordedWithoutACheck: false,
+          result: { in: ['CLEAR', 'HIT'] },
+        },
+        select: { kycRecordId: true },
+        distinct: ['kycRecordId'],
+      }),
+    ]);
+    const really = new Set(checked.map((row) => row.kycRecordId));
+    return new Map(
+      ratings.map((r) => [
+        r.kycRecordId,
+        {
+          level: r.level,
+          determined:
+            r.level === 'HIGH' ||
+            r.reviews.length > 0 ||
+            really.has(r.kycRecordId),
+        },
+      ]),
+    );
+  }
+
   /** The same filter, so the total can never describe a different set than the page. */
   countMany(filter: KycRecordFilter): Promise<number> {
     return this.prisma.client.kYCRecord.count({ where: this.whereFor(filter) });

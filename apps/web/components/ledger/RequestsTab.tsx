@@ -6,10 +6,17 @@ import {
   listJournalRequests,
   type JournalRequest,
 } from '../../lib/ledger/ledger-api';
+import { ltrIsolate } from '../../lib/i18n/bidi';
 import { useAuth } from '../../lib/auth/auth-context';
+import type { NumberSeries } from '../../lib/finance/money-api';
 import { SERIES_LABEL } from '../../lib/finance/money-words';
-import { formatDate, formatMoney } from '../../lib/i18n/format';
+import {
+  formatDate,
+  formatMoney,
+  formatPeriodLabel,
+} from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
+import type { Language, TranslationKey } from '../../lib/i18n/translations';
 import {
   cfCardStyle,
   cfFormStyle,
@@ -37,22 +44,68 @@ import {
 } from '../ui/CombinedDutyReasonField';
 import { EntryLines } from './EntryPanel';
 import { ManualEntryForm } from './ManualEntryForm';
+import { OpeningForm } from './OpeningForm';
 import { EntryLink, EntryWhat } from './shared';
 
 type Decision = 'APPROVED' | 'REFUSED';
+type Writing = 'entry' | 'opening';
+/** Reopening a month is another question than an entry, and its buttons say so. */
+const ANSWER: Record<
+  'entry' | 'month',
+  Record<
+    Decision,
+    { act: TranslationKey; note: TranslationKey; done: TranslationKey }
+  >
+> = {
+  entry: {
+    APPROVED: {
+      act: 'm14sApprove',
+      note: 'm14sApproveNote',
+      done: 'm14sApprovedDone',
+    },
+    REFUSED: {
+      act: 'm14sRefuse',
+      note: 'm14sRefuseNote',
+      done: 'm14sRefusedDone',
+    },
+  },
+  month: {
+    APPROVED: {
+      act: 'c1LedReopenApprove',
+      note: 'c1LedReopenApproveNote',
+      done: 'm14sMonthReopened',
+    },
+    REFUSED: {
+      act: 'c1LedReopenRefuse',
+      note: 'c1LedReopenRefuseNote',
+      done: 'c1LedReopenRefusedDone',
+    },
+  },
+};
+const answerTo = (row: JournalRequest, decision: Decision) =>
+  ANSWER[row.kind === 'REOPEN' ? 'month' : 'entry'][decision];
 
 /** MODULE 14 item 4 — what a person wrote by hand waits for a second person, and enters the ledger only then. */
 export function RequestsTab({
   canPrepare,
   canDecide,
+  canReopen,
+  arriving,
 }: {
   canPrepare: boolean;
+  /** Answers entries, and reversals, and the balances an office begins with. */
   canDecide: boolean;
+  /** Answers a request to reopen a closed month: another permission. */
+  canReopen: boolean;
+  /** The form an address opened this tab with. */
+  arriving: Writing | null;
 }) {
   const { t, language } = useLanguage();
   const [state, setState] = useState<'waiting' | 'answered'>('waiting');
   const [page, setPage] = usePageOf(state);
-  const [writing, setWriting] = useState(false);
+  const [writing, setWriting] = useState<Writing | null>(
+    canPrepare ? arriving : null,
+  );
   const [open, setOpen] = useState<{
     row: JournalRequest;
     decision: Decision;
@@ -67,22 +120,49 @@ export function RequestsTab({
     'm14sLoadError',
   );
   const person = (name: string | null) => name ?? t('m7InvUnknownPerson');
-  const write = canPrepare ? (
-    <Button
-      variant="primary"
-      onClick={() => {
-        act.start();
-        setWriting(true);
-      }}
-      data-testid="ledger-write-entry"
-    >
-      {t('m14sWriteEntry')}
-    </Button>
-  ) : null;
+  const start = (what: Writing) => {
+    act.start();
+    setWriting(what);
+  };
+  const titleOf = (row: JournalRequest) =>
+    row.kind === 'REOPEN'
+      ? t('c1LedRequestReopen', {
+          الشهر: formatPeriodLabel(row.entryDate.slice(0, 7), language),
+        })
+      : t(
+          row.kind === 'MANUAL'
+            ? 'm14sRequestManual'
+            : row.kind === 'OPENING'
+              ? 'c1LedRequestOpening'
+              : 'm14sRequestReversal',
+        );
+  const sent = async (said: TranslationKey) => {
+    setWriting(null);
+    act.say(t(said));
+    if (state === 'waiting') await reload();
+    else setState('waiting');
+  };
 
   return (
     <div style={cfStackStyle}>
-      {write === null ? null : <div style={cfRowStyle}>{write}</div>}
+      {canPrepare ? (
+        <div style={cfRowStyle}>
+          <Button
+            variant="primary"
+            onClick={() => start('entry')}
+            data-testid="ledger-write-entry"
+          >
+            {t('m14sWriteEntry')}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => start('opening')}
+            data-testid="ledger-write-opening"
+          >
+            {t('c1LedOpeningButton')}
+          </Button>
+        </div>
+      ) : null}
       <StateButtons
         label={t('m14vShow')}
         value={state}
@@ -120,16 +200,11 @@ export function RequestsTab({
               key={row.id}
               style={cfCardStyle}
               data-ledger-request={row.id}
+              data-request-kind={row.kind}
               data-decision={row.decision ?? 'WAITING'}
             >
               <div style={moneyHeadStyle}>
-                <h2 style={moneyNameStyle}>
-                  {t(
-                    row.kind === 'MANUAL'
-                      ? 'm14sRequestManual'
-                      : 'm14sRequestReversal',
-                  )}
-                </h2>
+                <h2 style={moneyNameStyle}>{titleOf(row)}</h2>
                 <Badge
                   tone={
                     row.decision === null
@@ -151,12 +226,26 @@ export function RequestsTab({
               <p style={cfLineStyle} data-request-description="">
                 <bdi>{row.description}</bdi>
               </p>
-              <p style={cfQuietStyle}>
-                {t('m14sRequestOn', {
-                  التاريخ: formatDate(row.entryDate, language),
-                  النوع: t(SERIES_LABEL[row.series]),
-                })}
-              </p>
+              {row.kind === 'REOPEN' ? null : (
+                <p style={cfQuietStyle}>
+                  {t('m14sRequestOn', {
+                    التاريخ: formatDate(row.entryDate, language),
+                    النوع:
+                      row.series === null
+                        ? t('c1LedSharedBy', {
+                            النسبة: ltrIsolate(
+                              `${String(Number(row.lifePercent))}%`,
+                            ),
+                          })
+                        : t(SERIES_LABEL[row.series]),
+                  })}
+                </p>
+              )}
+              {row.shares.length === 0 ? null : (
+                <p style={cfLineStyle} data-request-shares="">
+                  {t('c1LedTwoEntries', sharesText(row, language))}
+                </p>
+              )}
               {row.reversesEntry ? (
                 <>
                   <p style={cfLineStyle}>
@@ -170,7 +259,7 @@ export function RequestsTab({
                   </div>
                   <EntryLines entry={row.reversesEntry} />
                 </>
-              ) : (
+              ) : row.kind === 'REOPEN' ? null : (
                 <EntryLines entry={row} />
               )}
               <p style={cfQuietStyle}>
@@ -197,7 +286,8 @@ export function RequestsTab({
                 act={row.combinedDutyAct}
                 testId={`ledger-request-combined-${row.id}`}
               />
-              {canDecide && row.decision === null ? (
+              {(row.kind === 'REOPEN' ? canReopen : canDecide) &&
+              row.decision === null ? (
                 <div style={cfRowStyle}>
                   {(['APPROVED', 'REFUSED'] as const).map((decision) => (
                     <Button
@@ -212,9 +302,7 @@ export function RequestsTab({
                       }}
                       data-decide={decision}
                     >
-                      {t(
-                        decision === 'APPROVED' ? 'm14sApprove' : 'm14sRefuse',
-                      )}
+                      {t(answerTo(row, decision).act)}
                     </Button>
                   ))}
                 </div>
@@ -224,34 +312,37 @@ export function RequestsTab({
         }
       </MoneyList>
       <SidePanel
-        open={open !== null || writing}
+        open={open !== null || writing !== null}
         heading={t(
-          writing
-            ? 'm14sWriteEntry'
-            : open?.decision === 'REFUSED'
-              ? 'm14sRefuse'
-              : 'm14sApprove',
+          writing === 'opening'
+            ? 'c1LedOpening'
+            : open === null
+              ? 'm14sWriteEntry'
+              : answerTo(open.row, open.decision).act,
         )}
         closeLabel={t('commonClose')}
         onClose={() => {
           setOpen(null);
-          setWriting(false);
+          setWriting(null);
         }}
         error={act.error}
         testId="ledger-request-panel"
       >
-        {writing ? (
+        {writing === 'entry' ? (
           <ManualEntryForm
             busy={act.busy}
             onSend={(send) =>
               void act.run(async () => {
                 await send();
-                setWriting(false);
-                act.say(t('m14sEntrySent'));
-                if (state === 'waiting') await reload();
-                else setState('waiting');
+                await sent('m14sEntrySent');
               })
             }
+          />
+        ) : writing === 'opening' ? (
+          <OpeningForm
+            busy={act.busy}
+            onSend={(send) => void act.run(send)}
+            onSent={() => sent('c1LedOpeningSent')}
           />
         ) : open === null ? null : (
           <DecideForm
@@ -266,13 +357,7 @@ export function RequestsTab({
                   ...input,
                 });
                 setOpen(null);
-                act.say(
-                  t(
-                    open.decision === 'APPROVED'
-                      ? 'm14sApprovedDone'
-                      : 'm14sRefusedDone',
-                  ),
-                );
+                act.say(t(answerTo(open.row, open.decision).done));
                 await reload();
               })
             }
@@ -283,6 +368,15 @@ export function RequestsTab({
     </div>
   );
 }
+
+const sharesText = (row: JournalRequest, language: Language) => {
+  const of = (series: NumberSeries) =>
+    formatMoney(
+      row.shares.find((s) => s.series === series)?.total ?? '0',
+      language,
+    );
+  return { العامة: of('GENERAL'), الحياة: of('LIFE') };
+};
 
 function DecideForm({
   row,
@@ -303,6 +397,7 @@ function DecideForm({
   const [reason, setReason] = useState('');
   const [declared, setDeclared] = useState('');
   const refused = decision === 'REFUSED';
+  const answer = answerTo(row, decision);
   const mine = row.requestedByUserId === user?.id;
   const declares = needsCombinedDutyDeclaration({
     mode: user?.dutySegregationMode,
@@ -323,21 +418,25 @@ function DecideForm({
     >
       <p style={cfLineStyle}>
         <bdi>{row.description}</bdi>
-        {' · '}
-        {formatMoney(row.reversesEntry?.total ?? row.total, language)}
+        {row.kind === 'REOPEN' ? null : (
+          <>
+            {' · '}
+            {formatMoney(row.reversesEntry?.total ?? row.total, language)}
+          </>
+        )}
       </p>
       <p style={cfQuietStyle}>
         {t(
-          refused
-            ? 'm14sRefuseNote'
-            : row.kind === 'REVERSAL' && row.reversesEntry?.kind === 'EVENT'
-              ? 'm14sApproveReversalNote'
-              : 'm14sApproveNote',
+          !refused &&
+            row.kind === 'REVERSAL' &&
+            row.reversesEntry?.kind === 'EVENT'
+            ? 'm14sApproveReversalNote'
+            : answer.note,
         )}
       </p>
       {mine && !declares ? (
         <Note tone="warning" data-testid="ledger-second-person">
-          {t('m14sSecondPerson')}
+          {t(row.kind === 'REOPEN' ? 'c1LedReopenSecond' : 'm14sSecondPerson')}
         </Note>
       ) : (
         <>
@@ -359,7 +458,7 @@ function DecideForm({
           ) : null}
           {declares && combinedDutyTooShort(declared) ? null : (
             <PanelSubmit
-              label={t(refused ? 'm14sRefuse' : 'm14sApprove')}
+              label={t(answer.act)}
               busy={busy}
               testId="ledger-decide-submit"
             />

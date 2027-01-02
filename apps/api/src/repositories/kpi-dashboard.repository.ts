@@ -1,6 +1,8 @@
 import { closedUncollectedTotal } from './closed-uncollected';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@ibms/db';
+import { startOfOfficeDay } from '../common/period.util';
+import { policyStillInForce } from '../common/policy-ended';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface StatusCountRow {
@@ -50,7 +52,18 @@ export class KpiDashboardRepository {
         ? { where: { openingBalance: { is: null } } }
         : {}),
     });
-    return rows.map((r) => ({ status: r.status, count: r._count._all }));
+    const counts = new Map(rows.map((r) => [r.status, r._count._all]));
+    if (model === 'policy' && counts.has('ACTIVE')) {
+      // The same answer as the list of policies: one whose last day passed has ended.
+      const inForce = await this.prisma.client.policy.count({
+        where: policyStillInForce(),
+      });
+      const ended = (counts.get('ACTIVE') ?? 0) - inForce;
+      counts.set('ACTIVE', inForce);
+      if (ended > 0)
+        counts.set('EXPIRED', (counts.get('EXPIRED') ?? 0) + ended);
+    }
+    return [...counts].map(([status, count]) => ({ status, count }));
   }
 
   async countOpenServiceRequests(): Promise<number> {
@@ -119,7 +132,7 @@ export class KpiDashboardRepository {
   /** Sum of `CommissionLedgerEntry.amount` logged on or after `since`. */
   async sumCommissionSince(since: Date): Promise<Prisma.Decimal | null> {
     const result = await this.prisma.client.commissionLedgerEntry.aggregate({
-      where: { createdAt: { gte: since } },
+      where: { createdAt: { gte: startOfOfficeDay(since) } },
       _sum: { amount: true },
     });
     return result._sum.amount;

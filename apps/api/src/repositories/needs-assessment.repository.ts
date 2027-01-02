@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 export interface CreateNeedsAssessmentInput {
   riskProfileId: string;
+  questionnaireVersionId: string;
   questionnaireAnswers: Prisma.InputJsonValue;
   recommendedCoverageLines: string[];
   createdByUserId: string;
@@ -31,6 +32,7 @@ export interface NeedsAssessmentFilter {
  * Part 4 step 5: on the record, not only in the report at `/internal-controls`.
  */
 const NEEDS_ASSESSMENT_INCLUDE = {
+  questionnaireVersion: true,
   reviewerCombinedDutyAct: true,
   approverCombinedDutyAct: true,
   // Decision 193 ruling 1 — the reviewer/approver pair's own act, read with the other two so a
@@ -99,7 +101,7 @@ export interface NeedsAssessmentActorNames {
  */
 export type NeedsAssessmentWithNames = Omit<
   NeedsAssessmentWithActs,
-  'riskProfile'
+  'riskProfile' | 'questionnaireVersion'
 > &
   NeedsAssessmentActorNames & {
     /** Resolved off the parent risk profile. Null only if the join was not selected. */

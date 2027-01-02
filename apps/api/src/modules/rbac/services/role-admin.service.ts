@@ -1,4 +1,7 @@
-import { isCodeOfAnInsuranceCompany } from '../company-permission-set';
+import {
+  isCodeOfAnInsuranceCompany,
+  isCodeOfTheProvider,
+} from '../company-permission-set';
 import {
   Injectable,
   Logger,
@@ -205,6 +208,9 @@ export class RoleAdminService {
   async create(dto: CreateRoleDto, actorUserId: string): Promise<Role> {
     const organizationId = this.requireOrganization();
     const permissionIds = await this.resolveCodes(dto.permissionCodes);
+    await this.assertCodesFitTheOrganization(organizationId, [
+      ...new Set(dto.permissionCodes),
+    ]);
     let role: Role;
     try {
       role = await this.roles.createWithPermissions({
@@ -345,80 +351,7 @@ export class RoleAdminService {
     const requested = [...new Set(permissionCodes)];
     const permissionIds = await this.resolveCodes(requested);
 
-    /*
-     * MODULE 0 ITEM (j)'s GAP CLOSURE — A PLATFORM CODE IS REFUSED FOR A NON-PROVIDER OFFICE.
-     *
-     * `permissions.ts`'s header states the invariant this enforces ("no code in this grid may have
-     * an effect outside the granting office") and records this exact design as the deferred cure:
-     * "a `Permission.scope` column with a server-side refusal and a matrix filter... if a genuinely
-     * platform-wide capability is ever needed, the column is the same work then, with a real case to
-     * test against."
-     *
-     * THE MATRIX ALSO HIDES THESE CODES, AND THAT IS NOT THE BOUNDARY. A hidden control the API
-     * still honours is not a boundary — `PATCH /rbac/roles/:id/permissions` takes a list of codes
-     * from the client, so hiding one on screen stops nobody who can write a request. The screen
-     * spares an administrator a refusal they cannot act on; this is what makes it true.
-     */
-    const platformCodes =
-      await this.catalogue.findPlatformScopedCodes(requested);
-    if (platformCodes.length > 0) {
-      const org = await this.organizations.findById(organizationId);
-      if (org?.type !== 'PROVIDER') {
-        throw new UnprocessableEntityException(
-          refusal(
-            'PLATFORM_SCOPED_CODE_CANNOT_BE_GRANTED',
-            `${platformCodes.join(', ')} ${platformCodes.length === 1 ? 'is a PLATFORM-scoped permission' : 'are PLATFORM-scoped permissions'}: ` +
-              'the effect reaches across offices, so it may only be granted to a role of the platform ' +
-              'operator organization. This office cannot grant it to itself, and no permission grant ' +
-              'will change that — it is a property of the code, not of your role. ' +
-              'See the header of packages/db/prisma/seed-data/permissions.ts.',
-          ),
-        );
-      }
-    }
-    /*
-     * 🔴 MODULE 19 — «قرارات ٩ تشرين الأول» رقم ٣٣: «ولكل نوع منظّمة مجموعة صلاحيات خاصة».
-     *
-     * Until this branch a company's role screen offered the WHOLE broker catalogue and this method
-     * accepted any of it, so a company's administrator could grant a role `customer.read` — a code
-     * that names another kind of organization's records. Tenancy made it harmless (the company has
-     * no customers), and harmless is not the rule she gave.
-     *
-     * BOTH DIRECTIONS, each by name:
-     *   * a company may hold a company-scoped code or one of the eight administration codes its
-     *     administrator is born with — nothing else;
-     *   * a brokerage office (and the provider) may hold no company-scoped code.
-     *
-     * The matrix filters the same way (`GET /rbac/permissions`), and as above, the filter is a
-     * courtesy: this is the boundary.
-     */
-    const scopes = await this.catalogue.findScopesOf(requested);
-    const organization = await this.organizations.findById(organizationId);
-    if (organization?.type === 'INSURANCE_COMPANY') {
-      const notForACompany = scopes
-        .filter((row) => !isCodeOfAnInsuranceCompany(row))
-        .map((row) => row.code);
-      if (notForACompany.length > 0) {
-        throw new UnprocessableEntityException(
-          refusal(
-            'CODE_NOT_FOR_AN_INSURANCE_COMPANY',
-            `${notForACompany.join(', ')} ${notForACompany.length === 1 ? 'is not a permission' : 'are not permissions'} of an insurance company, so no role in this company can hold ${notForACompany.length === 1 ? 'it' : 'them'}.`,
-          ),
-        );
-      }
-    } else {
-      const companyOnly = scopes
-        .filter((row) => row.scope === 'INSURANCE_COMPANY')
-        .map((row) => row.code);
-      if (companyOnly.length > 0) {
-        throw new UnprocessableEntityException(
-          refusal(
-            'INSURANCE_COMPANY_CODE_CANNOT_BE_GRANTED',
-            `${companyOnly.join(', ')} ${companyOnly.length === 1 ? 'belongs' : 'belong'} to insurance companies, so no role in this organization can hold ${companyOnly.length === 1 ? 'it' : 'them'}.`,
-          ),
-        );
-      }
-    }
+    await this.assertCodesFitTheOrganization(organizationId, requested);
     const before = new Set(role.permissionCodes);
     const after = new Set(requested);
     await this.mayChange(
@@ -574,6 +507,105 @@ export class RoleAdminService {
     });
     this.permissions.invalidateCache();
     return updated;
+  }
+
+  /**
+   * What a role of this kind of organization may hold. Asked wherever codes are given to a role: when one is
+   * created as well as when its codes change. Until the closing stage only the second asked, so a role could
+   * be CREATED with a code of another kind of organization, the platform's own included.
+   */
+  private async assertCodesFitTheOrganization(
+    organizationId: string,
+    requested: string[],
+  ): Promise<void> {
+    if (requested.length === 0) return;
+    /*
+     * MODULE 0 ITEM (j)'s GAP CLOSURE — A PLATFORM CODE IS REFUSED FOR A NON-PROVIDER OFFICE.
+     *
+     * `permissions.ts`'s header states the invariant this enforces ("no code in this grid may have
+     * an effect outside the granting office") and records this exact design as the deferred cure:
+     * "a `Permission.scope` column with a server-side refusal and a matrix filter... if a genuinely
+     * platform-wide capability is ever needed, the column is the same work then, with a real case to
+     * test against."
+     *
+     * THE MATRIX ALSO HIDES THESE CODES, AND THAT IS NOT THE BOUNDARY. A hidden control the API
+     * still honours is not a boundary — `PATCH /rbac/roles/:id/permissions` takes a list of codes
+     * from the client, so hiding one on screen stops nobody who can write a request. The screen
+     * spares an administrator a refusal they cannot act on; this is what makes it true.
+     */
+    const platformCodes =
+      await this.catalogue.findPlatformScopedCodes(requested);
+    if (platformCodes.length > 0) {
+      const org = await this.organizations.findById(organizationId);
+      if (org?.type !== 'PROVIDER') {
+        throw new UnprocessableEntityException(
+          refusal(
+            'PLATFORM_SCOPED_CODE_CANNOT_BE_GRANTED',
+            `${platformCodes.join(', ')} ${platformCodes.length === 1 ? 'is a PLATFORM-scoped permission' : 'are PLATFORM-scoped permissions'}: ` +
+              'the effect reaches across offices, so it may only be granted to a role of the platform ' +
+              'operator organization. This office cannot grant it to itself, and no permission grant ' +
+              'will change that — it is a property of the code, not of your role. ' +
+              'See the header of packages/db/prisma/seed-data/permissions.ts.',
+          ),
+        );
+      }
+    }
+    /*
+     * 🔴 MODULE 19 — «قرارات ٩ تشرين الأول» رقم ٣٣: «ولكل نوع منظّمة مجموعة صلاحيات خاصة».
+     *
+     * Until this branch a company's role screen offered the WHOLE broker catalogue and this method
+     * accepted any of it, so a company's administrator could grant a role `customer.read` — a code
+     * that names another kind of organization's records. Tenancy made it harmless (the company has
+     * no customers), and harmless is not the rule she gave.
+     *
+     * BOTH DIRECTIONS, each by name:
+     *   * a company may hold a company-scoped code or one of the eight administration codes its
+     *     administrator is born with — nothing else;
+     *   * a brokerage office (and the provider) may hold no company-scoped code.
+     *
+     * The matrix filters the same way (`GET /rbac/permissions`), and as above, the filter is a
+     * courtesy: this is the boundary.
+     */
+    const scopes = await this.catalogue.findScopesOf(requested);
+    const organization = await this.organizations.findById(organizationId);
+    if (organization?.type === 'INSURANCE_COMPANY') {
+      const notForACompany = scopes
+        .filter((row) => !isCodeOfAnInsuranceCompany(row))
+        .map((row) => row.code);
+      if (notForACompany.length > 0) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'CODE_NOT_FOR_AN_INSURANCE_COMPANY',
+            `${notForACompany.join(', ')} ${notForACompany.length === 1 ? 'is not a permission' : 'are not permissions'} of an insurance company, so no role in this company can hold ${notForACompany.length === 1 ? 'it' : 'them'}.`,
+          ),
+        );
+      }
+    } else {
+      const companyOnly = scopes
+        .filter((row) => row.scope === 'INSURANCE_COMPANY')
+        .map((row) => row.code);
+      if (companyOnly.length > 0) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'INSURANCE_COMPANY_CODE_CANNOT_BE_GRANTED',
+            `${companyOnly.join(', ')} ${companyOnly.length === 1 ? 'belongs' : 'belong'} to insurance companies, so no role in this organization can hold ${companyOnly.length === 1 ? 'it' : 'them'}.`,
+          ),
+        );
+      }
+    }
+    if (organization?.type === 'PROVIDER') {
+      const notOurs = scopes
+        .filter((row) => !isCodeOfTheProvider(row))
+        .map((row) => row.code);
+      if (notOurs.length > 0) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'CODE_NOT_FOR_THE_PROVIDER',
+            `${notOurs.join(', ')} ${notOurs.length === 1 ? 'belongs' : 'belong'} to the work of a brokerage office, so no role of the provider can hold ${notOurs.length === 1 ? 'it' : 'them'}.`,
+          ),
+        );
+      }
+    }
   }
 
   /** Codes -> ids, refusing the whole request if any code is unknown. A silently

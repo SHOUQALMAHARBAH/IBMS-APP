@@ -94,6 +94,8 @@ const ALLOWED_RESULT_FIELDS = [
   'expiryDate',
   'id',
   'insuranceLine',
+  // The same line by its Arabic name: the list printed an English word on an Arabic screen.
+  'insuranceLineAr',
   'policyNumber',
   'status',
 ];

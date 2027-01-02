@@ -188,6 +188,8 @@ describe("permission grid — every code is independent and traceable", () => {
        * MODULE 10 (2026-12-25) — SIX for following a claim («قرارات ٩ تشرين الأول» رقم ٤٣ and owner decision 223). All dated,
        * no role in any real office, none in the new-office template; the demo offices only.
        */
+      "carried-premium.pay.approve", // CLOSING 1
+      "carried-premium.pay.request", // CLOSING 1
       "cheque.record", // MODULE 8
       "claim-money.record", // MODULE 8
       "claim.adjuster.record",
@@ -341,6 +343,7 @@ describe("permission grid — every code is independent and traceable", () => {
       "mandate.request",
       "mandate.withdraw",
       "money-settings.manage", // MODULE 8
+      "needs-questionnaire.manage", // CLOSING 1
       "office-application.fill", // CLOSING STAGE 1
       "office-application.read", // CLOSING STAGE 1
       "office-data.export", // MODULE 11

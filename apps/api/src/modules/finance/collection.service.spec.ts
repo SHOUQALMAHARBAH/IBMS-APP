@@ -5,6 +5,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { OtherCurrencyService } from './other-currency.service';
 import type { PremiumToOfficeRepository } from '../../repositories/premium-to-office.repository';
 import { CollectionService } from './collection.service';
 import type { MoneySettingsService } from './money-settings.service';
@@ -282,6 +283,7 @@ function makeDeps(sequence: InvoiceWithCycle[]) {
     {} as unknown as MoneyDeadlineService,
     commission as unknown as CommissionAccrualService,
     {} as unknown as PremiumToOfficeRepository,
+    new OtherCurrencyService(invoices as unknown as InvoiceRepository),
   );
   return { service, invoices, policies, channels, workflow, audit, commission };
 }

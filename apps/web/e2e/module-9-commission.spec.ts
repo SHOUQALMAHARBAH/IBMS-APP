@@ -84,6 +84,49 @@ test('the first tab says what each insurer owes, what is late and by how many da
   await expect(page.getByTestId('commission-statement-pdf')).toBeVisible();
 });
 
+test('a shared commission: the partner’s share and the office’s net stand beside the whole, and nowhere else', async ({
+  page,
+}) => {
+  const shared = totals({ partnerShare: '48.000', officeNet: '814.069' });
+  await serve(
+    page,
+    {
+      '/commission/statement': {
+        ...owing,
+        items: [
+          { ...owing.items[0], totals: shared },
+          {
+            ...owing.items[0],
+            insurer: { ...owing.items[0].insurer, id: 'ins-2' },
+          },
+        ],
+      },
+      '/commission/statement/ins-1': {
+        ...statement,
+        totals: shared,
+        items: [
+          statementLine({ partnerShare: '48.000', officeNet: '72.000' }),
+          statementLine({ id: 'm-2' }),
+        ],
+      },
+    },
+    READ,
+  );
+  await page.goto('/commission');
+  const card = page.locator('[data-insurer-owing="ins-1"]');
+  await expect(card.locator('[data-fact="whole"]')).toContainText('862.069');
+  await expect(card.locator('[data-fact="partner"]')).toContainText('48.000');
+  await expect(card.locator('[data-fact="office"]')).toContainText('814.069');
+  await expect(
+    page.locator('[data-insurer-owing="ins-2"] [data-fact="partner"]'),
+  ).toHaveCount(0);
+  await card.getByRole('link').click();
+  await expect(page.locator('[data-statement-row="m-1"]')).toContainText(
+    /منها حصة الشريك.*48\.000.*وصافي المكتب.*72\.000/,
+  );
+  await expect(page.locator('[data-partner-share]')).toHaveCount(1);
+});
+
 test('general and life are two books: the other one is asked for alone, and no figure stands for both', async ({
   page,
 }) => {

@@ -1089,6 +1089,19 @@ const PATHS = {
       <path d="M18 21.5v.01" />
     </>
   ),
+  /** The office's own questions: three lines, each asked, and a pencil on the last. */
+  'question-list': (
+    <>
+      <path d="M4 5.2a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9" />
+      <path d="M6 10.6v.01" />
+      <path d="M11.5 6.5H20" />
+      <path d="M4 16h7" />
+      <path d="M4 20h5" />
+      <path d="m18.5 11.5 2 2L14 20l-2.6.6L12 18z" />
+    </>
+  ),
+  'move-up': <path d="m6 15 6-6 6 6" />,
+  'move-down': <path d="m6 9 6 6 6-6" />,
   /** Module 15 — the national list, brought in by hand: a sheet with an arrow coming into it. */
   'list-import': (
     <>

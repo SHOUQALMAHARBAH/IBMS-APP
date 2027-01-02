@@ -1,5 +1,6 @@
 'use client';
 
+import { policyStatusToday } from '../../lib/policy/policy-status';
 import Link from 'next/link';
 import { useState } from 'react';
 
@@ -72,7 +73,7 @@ export function PolicyFacts({ row }: { row: ResemblingPolicy }) {
         {' – '}
         {row.expiryDate ? formatDate(row.expiryDate, language) : '—'}
         {' · '}
-        {t(ENUM_LABEL.PolicyStatus[row.status])}
+        {t(ENUM_LABEL.PolicyStatus[policyStatusToday(row)])}
       </span>
     </div>
   );

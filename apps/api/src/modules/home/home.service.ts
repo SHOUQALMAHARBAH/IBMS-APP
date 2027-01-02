@@ -94,6 +94,14 @@ import { RenewalService } from '../renewal/renewal.service';
 import { OfficeStaffService } from '../staff/office-staff.service';
 import { InsurerViolationService } from '../regulatory-returns/insurer-violation.service';
 
+/** The lines of the day that are about money coming in or going on. */
+const MONEY_WORK: ReadonlySet<string> = new Set([
+  'collection_overdue',
+  'invoice_awaiting_collection',
+  'premium_collected_not_remitted',
+  'reconciliation_exception_open',
+]);
+
 @Injectable()
 export class HomeService {
   constructor(
@@ -301,7 +309,13 @@ export class HomeService {
      * Without it the home screen reorders itself between requests — the under-specified-selection
      * defect this repository has already paid for in a paginated query.
      */
+    // Whoever records receipts opens the day on the money: a complaint with a limit stood above it.
+    const handlesMoney = granted.has('receipt.record');
+    const moneyFirst = (row: HomeWorkRow) =>
+      handlesMoney && MONEY_WORK.has(row.kind) ? 1 : 0;
     return rows.sort((a, b) => {
+      const money = moneyFirst(b) - moneyFirst(a);
+      if (money !== 0) return money;
       const fa = a.limit ? a.elapsed! / a.limit : -1;
       const fb = b.limit ? b.elapsed! / b.limit : -1;
       return fb - fa || a.kind.localeCompare(b.kind);
@@ -386,6 +400,14 @@ export class HomeService {
         return this.staff.expiring().then((rows) => rows.length);
       case 'renewal_open':
         return this.renewal.openCount();
+      case 'rfq_exemption_without_evidence':
+        return this.repo.countExemptionsWithoutEvidence(owner);
+      case 'office_values_undecided':
+        return this.repo
+          .undecidedOfficeValues(new Date())
+          .then((codes) => codes.length);
+      case 'office_durations_unreviewed':
+        return this.repo.untouchedDurations().then((rows) => rows.length);
       case 'aml_assessment_due':
         // One fact about the office: 1 while the alert stands, 0 (and so no row) otherwise.
         return this.repo

@@ -323,7 +323,8 @@ export class RecordFileService {
      * new tail, counted in parallel WITH EACH OTHER — so the file gains one round trip, not
      * three.
      */
-    const [policies, claims, renewals] = await Promise.all([
+    const [reached, policies, claims, renewals] = await Promise.all([
+      this.repo.countReachedFor({ customerId }),
       this.repo.countPoliciesForCustomer(customerId),
       this.repo.countClaimsForCustomer(customerId),
       this.repo.countRenewalCasesForCustomer(customerId),
@@ -339,6 +340,9 @@ export class RecordFileService {
         rfq: rfqs > 0,
         quotations: quotations > 0,
         comparison: comparisons > 0,
+        // A policy is issued only on a recommendation the customer decided on.
+        recommendation: reached.recommendations > 0 || policies > 0,
+        decision: reached.answers > 0 || policies > 0,
         /* Walk finding M19's three. */
         policy: policies > 0,
         claim: claims > 0,
@@ -371,7 +375,8 @@ export class RecordFileService {
       this.repo.countComparisonsForOpportunity(opportunityId),
     ]);
     /* Walk finding M19's tail, reached through `Policy.opportunityId`, which is `@unique`. */
-    const [policies, claims, renewals] = await Promise.all([
+    const [reached, policies, claims, renewals] = await Promise.all([
+      this.repo.countReachedFor({ id: opportunityId }),
       this.repo.countPoliciesForOpportunity(opportunityId),
       this.repo.countClaimsForOpportunity(opportunityId),
       this.repo.countRenewalCasesForOpportunity(opportunityId),
@@ -391,6 +396,9 @@ export class RecordFileService {
         rfq: rfqs > 0,
         quotations: quotations > 0,
         comparison: comparisons > 0,
+        // A policy is issued only on a recommendation the customer decided on.
+        recommendation: reached.recommendations > 0 || policies > 0,
+        decision: reached.answers > 0 || policies > 0,
         /* Walk finding M19's three, from the counts above. */
         policy: policies > 0,
         claim: claims > 0,
@@ -436,6 +444,8 @@ export class RecordFileService {
       rfq: ['rfq.read'],
       quotations: ['quotation.read'],
       comparison: ['comparison.read'],
+      recommendation: ['recommendation.read'],
+      decision: ['client-decision.read'],
       /* Walk finding M19's three, each the code its own list screen enforces. */
       policy: ['policy.read'],
       claim: ['claim.read'],
@@ -503,6 +513,11 @@ export class RecordFileService {
       case 'comparison':
         return opportunityId
           ? `/opportunities/${opportunityId}`
+          : `/opportunities?${q}`;
+      case 'recommendation':
+      case 'decision':
+        return opportunityId
+          ? `/opportunities/${opportunityId}?pane=${stage}`
           : `/opportunities?${q}`;
     }
   }

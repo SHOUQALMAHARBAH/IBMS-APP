@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+import { slaProcessName } from '../../lib/sla/sla-process-names';
 import { pageStackStyle } from '../../components/lead/lead.styles';
 import { useAuth } from '../../lib/auth/auth-context';
 import { formatNumber } from '../../lib/i18n/format';
@@ -121,6 +122,11 @@ const WORK_LABEL: Record<HomeWorkKind, TranslationKey> = {
   staff_expiry_alert: 'm16oHomeExpiry',
   /* MODULE 18 — the renewal of policies. */
   renewal_open: 'm18rHomeOpen',
+  /* Decision 138 — what the office decides by hand. */
+  office_values_undecided: 'c1HomeValues',
+  office_durations_unreviewed: 'c1HomeDurations',
+  /* Decision 139/3. */
+  rfq_exemption_without_evidence: 'c1HomeNoEvidence',
 };
 
 /**
@@ -162,6 +168,9 @@ const WORK_ACT: Record<HomeWorkKind, TranslationKey> = {
   staff_vacancy_clock: 'm16oHomeActVacancy',
   staff_expiry_alert: 'm16oHomeActExpiry',
   renewal_open: 'm18rHomeActOpen',
+  office_values_undecided: 'c1HomeValuesDo',
+  office_durations_unreviewed: 'c1HomeDurationsDo',
+  rfq_exemption_without_evidence: 'c1HomeNoEvidenceDo',
 };
 
 /**
@@ -211,6 +220,8 @@ const BELL_ACT: Record<NotificationKind, TranslationKey> = {
   money_difference_open: 'm8HomeActDifferenceOpen',
   debt_closure_waiting: 'm8HomeActClosureWaiting',
   voucher_cancellation_waiting: 'm8HomeActClosureWaiting',
+  carried_payment_waiting: 'c1cpHomeDecide',
+  carried_payment_to_make: 'c1cpHomePay',
   ledger_request_waiting: 'm8HomeActClosureWaiting',
   commission_late: 'm9cHomeLateAct',
   commission_late_life: 'm9cHomeLateAct',
@@ -628,7 +639,12 @@ export default function HomePage() {
                                 t,
                               ),
                             }
-                          : record,
+                          : kind === 'office_durations_unreviewed'
+                            ? {
+                                ...record,
+                                title: slaProcessName(record.title, t),
+                              }
+                            : record,
                     ),
                   }));
                 } catch {

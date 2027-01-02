@@ -112,6 +112,16 @@ export function InvoiceMoneyCards({
                       {formatDate(n.carriedByOffice.occurredOn, language)}
                     </span>
                   ) : null}
+                  {Number(n.carriedByOffice?.paidToInsurer ?? 0) > 0 ? (
+                    <span
+                      style={quietBlockStyle}
+                      data-instalment-paid-by-office=""
+                    >
+                      {t('c1cpInvoiceLine', {
+                        المبلغ: money(n.carriedByOffice?.paidToInsurer ?? '0'),
+                      })}
+                    </span>
+                  ) : null}
                   {Number(n.carriedByOffice?.takenToOffice ?? 0) > 0 ? (
                     <span style={quietBlockStyle} data-instalment-to-office="">
                       {t('m14oTookLine', {

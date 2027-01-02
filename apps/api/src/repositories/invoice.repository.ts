@@ -8,12 +8,14 @@ import type {
   Remittance,
   Voucher,
 } from '@ibms/db';
+import { PAID_BY_THE_OFFICE } from './waiting-for-insurer';
 import { PrismaService } from '../prisma/prisma.service';
 import { RetentionArchiveRepository } from './retention-archive.repository';
 import { notBlockedWhere } from '../modules/pdpl/retention-archive.config';
 import {
   addMoney,
   compareMoney,
+  isZeroMoney,
   subtractMoney,
   sumMoney,
 } from '../common/money.util';
@@ -31,10 +33,13 @@ import {
   CURRENT_INSURER_SHARE_RULE,
   insurerShareIsSent,
   insurerShareLeft,
-  isClosedShort,
+  goesAsItCame,
   remittedOf,
   owedToOffice,
   paidDirectOf,
+  inTheTrustAccount,
+  paidByOfficeOf,
+  takenToOfficeOf,
   throughTheOffice,
   withTheInsurerAlready,
 } from '../modules/finance/insurer-share';
@@ -50,11 +55,13 @@ import {
   writeVoucher,
   type MoneyTx,
 } from './money-paper';
+import { writeExchangeDifference, type OtherCurrency } from './other-currency';
 import type { DeclaredActRow } from './declared-act.repository';
 import type {
   InstalmentPlanRow,
   MovedMoney,
 } from '../modules/finance/instalments';
+import { otherCurrencyOf } from '../modules/finance/instalments';
 import { INSURANCE_LINE_NAME_INCLUDE } from './insurance-line-names';
 import {
   INSURER_IDENTITY_SELECT,
@@ -121,7 +128,12 @@ const MONEY_ON_INVOICE = {
         orderBy: { paidOn: 'asc' },
       },
       carriedByOffice: {
-        select: { way: true, occurredOn: true, amount: true },
+        select: {
+          way: true,
+          occurredOn: true,
+          amount: true,
+          paidToInsurer: true,
+        },
       },
       // Module 14: what of it went to the office's own money.
       moneyMovements: {
@@ -996,9 +1008,14 @@ export class InvoiceRepository {
     const takenOff = Prisma.sql`COALESCE((SELECT u."amount" FROM "UnpaidPremiumCarriedByOffice" u
           WHERE u."instalmentId" = n.id AND u."way" = 'SET_AGAINST_COMMISSION'
             AND u."occurredOn" < ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC'), 0)`;
+    // Owner decision 252/8 — what the office paid of it out of its own money, which no receipt stands behind.
+    const fromOffice = Prisma.sql`(SELECT COALESCE(SUM(own."amount"), 0) FROM "Remittance" own
+          WHERE own."instalmentId" = n.id AND own."receiptId" IS NULL AND own."remittedAt" < ${scope.asOfExclusiveUpper})`;
     const rows = await this.prisma.client.$queryRaw<
       {
         invoiceId: string;
+        instalmentId: string;
+        series: InvoiceSeries;
         insurerId: string;
         insurerName: string;
         insurerNameAr: string | null;
@@ -1013,11 +1030,14 @@ export class InvoiceRepository {
         collectedAt: Date;
         received: Prisma.Decimal;
         direct: Prisma.Decimal;
-        closedShort: boolean;
+        fromOffice: Prisma.Decimal;
+        asItCame: boolean;
       }[]
     >(Prisma.sql`
       SELECT
         i.id AS "invoiceId",
+        n.id AS "instalmentId",
+        COALESCE(i."numberSeries", invoice_series_of(i."policyId"))::text AS "series",
         ins.id AS "insurerId",
         -- ONE SOURCE IS CHOSEN AND BOTH NAMES ARE READ FROM IT -- the rule
         -- resolveInsurerNamePair states, and the reason it exists. A per-field
@@ -1058,7 +1078,8 @@ export class InvoiceRepository {
         SUM(r.amount) AS received,
         -- What the insurer has without a transfer: from the customer himself, or off the office's commission.
         instalment_paid_direct(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC') + ${takenOff} AS direct,
-        SUM(r.amount) + instalment_paid_direct(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC') < n.amount AS "closedShort"
+        SUM(r.amount) + instalment_paid_direct(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC') < n.amount AS "asItCame",
+        ${fromOffice} AS "fromOffice"
       FROM "Invoice" i
       -- Module 7 item 5: what is owed onward is owed instalment by instalment.
       JOIN "InvoiceInstalment" n ON n."invoiceId" = i.id
@@ -1090,10 +1111,11 @@ export class InvoiceRepository {
       GROUP BY n.id, i.id, p.id, ob.id, ins.id, im.id
       -- The obligation to the insurer arises only once the instalment has been
       -- collected IN FULL, or two people closed it with a part of it paid: that
-      -- part is the insurer's still (owner decision 242/2). And something of it is
+      -- part is the insurer's still (owner decision 242/2); the same where the office
+      -- paid the rest itself (252/8). And something of it is
       -- left to go: the LIMIT counts what is owed, never what was sent before.
-      HAVING (SUM(r.amount) + instalment_paid_direct(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC') >= n.amount OR n."closedUncollectedAt" < ${scope.asOfExclusiveUpper})
-         AND LEAST(SUM(r.amount), n.amount) > (
+      HAVING (SUM(r.amount) + instalment_paid_direct(n.id, ${scope.asOfExclusiveUpper}::timestamptz AT TIME ZONE 'UTC') >= n.amount OR n."closedUncollectedAt" < ${scope.asOfExclusiveUpper} OR ${fromOffice} > 0)
+         AND LEAST(SUM(r.amount) + ${fromOffice}, n.amount) > (
            SELECT COALESCE(SUM(rem."amount"), 0) FROM "Remittance" rem
             WHERE rem."instalmentId" = n.id AND rem."remittedAt" < ${scope.asOfExclusiveUpper})
          -- And not all of it was taken off the commission: that part is the office's own.
@@ -1107,6 +1129,8 @@ export class InvoiceRepository {
       .filter((r) => !insurerShareIsSent(r.insurerShareRule, r))
       .map((r) => ({
         invoiceId: r.invoiceId,
+        instalmentId: r.instalmentId,
+        series: r.series,
         insurerId: r.insurerId,
         insurerName: r.insurerName,
         insurerNameAr: r.insurerNameAr,
@@ -1230,6 +1254,10 @@ export class InvoiceRepository {
     reference: string;
     means: string | null;
     paymentChannelId: string | null;
+    /** What the bank sent, where it was not dinars. */
+    other?: OtherCurrency | null;
+    /** Asked before anything is written, with what the transfer settles in dinars. */
+    assertDifferenceSeen?: (settles: Prisma.Decimal) => void;
     recordedByUserId: string;
     /** Asked about a NEW transfer only, once its insurer is known and before anything is written:
      * it throws where the channel named is not this insurer's or is closed. A repeat of a transfer
@@ -1258,7 +1286,9 @@ export class InvoiceRepository {
             orderBy: [{ receivedAt: 'asc' }, { id: 'asc' }],
           },
           directPayments: { select: { amount: true } },
-          carriedByOffice: { select: { way: true, amount: true } },
+          carriedByOffice: {
+            select: { way: true, amount: true, paidToInsurer: true },
+          },
           moneyMovements: { where: TAKEN_TO_OFFICE },
           invoice: {
             select: {
@@ -1336,7 +1366,8 @@ export class InvoiceRepository {
           throughTheOffice(n, {
             received: sumMoney(n.receipts.map((r) => r.amount)),
             direct: withTheInsurerAlready(n),
-            closedShort: isClosedShort(n),
+            fromOffice: paidByOfficeOf(n),
+            asItCame: goesAsItCame(n),
           }),
         );
       });
@@ -1346,13 +1377,14 @@ export class InvoiceRepository {
           ? await findWrittenCheque(tx, {
               chequeNumber: input.reference,
               amount: chequeAmount,
+              other: input.other,
               insurerId,
             })
           : null;
 
       let series: InvoiceSeries | null = null;
       for (const [i, n] of instalments.entries()) {
-        const short = isClosedShort(n);
+        const short = goesAsItCame(n);
         if (n.receipts.length === 0) return refused('no_receipt', n);
         if (compareMoney(lefts[i].total, '0') <= 0) {
           return refused(
@@ -1363,6 +1395,21 @@ export class InvoiceRepository {
               : 'already_sent',
             n,
           );
+        }
+        // Owner decision 252/8 — his money went to the office's own after the office had paid the insurer, and that
+        // payment came back: it is the office that pays again, not the other customers' money.
+        const inHand = subtractMoney(
+          inTheTrustAccount(n, {
+            received: sumMoney(n.receipts.map((r) => r.amount)),
+            fromOffice: paidByOfficeOf(n),
+          }),
+          takenToOfficeOf(n),
+        );
+        if (
+          !isZeroMoney(takenToOfficeOf(n)) &&
+          compareMoney(inHand, lefts[i].total) < 0
+        ) {
+          return refused('went_to_the_office', n);
         }
         // ⛔ Never more than this customer paid: the rest would come out of other customers' money.
         const paid = sumMoney(
@@ -1405,6 +1452,7 @@ export class InvoiceRepository {
       if (input.means === 'cheque' && cheque === null) {
         return { outcome: 'cheque_not_written' as const, amount: chequeAmount };
       }
+      input.assertDifferenceSeen?.(chequeAmount);
 
       const trustAccountId = await openTrustAccountId(tx, series);
       const voucher = await writeVoucher(tx, {
@@ -1422,6 +1470,7 @@ export class InvoiceRepository {
             ? instalments[0].invoice.customerId
             : null,
         trustAccountId,
+        other: input.other,
         recordedByUserId: input.recordedByUserId,
       });
       if (cheque) await tieCheque(tx, cheque, voucher, input.recordedByUserId);
@@ -1472,7 +1521,7 @@ export class InvoiceRepository {
             remittedFees: { increment: left.fees },
             // Of a debt closed short, the rest of the insurer's share has not gone; and one of which a part
             // is the office's own is over only when that part went to it too.
-            ...(isClosedShort(n) ||
+            ...(goesAsItCame(n) ||
             compareMoney(
               owedToOffice(n, {
                 received: sumMoney(n.receipts.map((r) => r.amount)),
@@ -1492,6 +1541,7 @@ export class InvoiceRepository {
           customerId: n.invoice.customerId,
         });
       }
+      await writeExchangeDifference(tx, voucher, input.recordedByUserId);
       const allRemitted: Record<string, boolean> = {};
       for (const invoiceId of invoiceIds) {
         allRemitted[invoiceId] =
@@ -1524,6 +1574,7 @@ export class InvoiceRepository {
             closedUncollectedAt: { not: null },
             receipts: { some: STANDING_RECEIPT },
           },
+          PAID_BY_THE_OFFICE,
         ],
         remittedAt: null,
         invoice: {
@@ -1546,7 +1597,9 @@ export class InvoiceRepository {
           select: { amount: true, receivedAt: true },
         },
         directPayments: { select: { amount: true } },
-        carriedByOffice: { select: { way: true, amount: true } },
+        carriedByOffice: {
+          select: { way: true, amount: true, paidToInsurer: true },
+        },
         invoice: { include: INVOICE_LIST_INCLUDE },
       },
     });
@@ -1555,7 +1608,8 @@ export class InvoiceRepository {
         throughTheOffice(n, {
           received: sumMoney(n.receipts.map((r) => r.amount)),
           direct: withTheInsurerAlready(n),
-          closedShort: isClosedShort(n),
+          fromOffice: paidByOfficeOf(n),
+          asItCame: goesAsItCame(n),
         }),
       )
       .filter((n) => !insurerShareIsSent(n.invoice.insurerShareRule, n));
@@ -1576,6 +1630,8 @@ export type PremiumReceiptInput = {
   reference: string | null;
   /** From a balance the office already holds: it never passes the bank. */
   nonBank?: boolean;
+  /** What the bank collected, where a cheque in another currency came to more or less on its day. */
+  collectedAs?: OtherCurrency | null;
   /** True once a person said a second payment of the same amount on the same day is another one. */
   anotherPayment?: boolean;
   paymentChannelId: string | null;
@@ -1701,6 +1757,7 @@ export async function writePremiumReceipt(
     customerId: input.customerId,
     insurerId: input.insurerId,
     trustAccountId,
+    other: input.collectedAs ?? otherCurrencyOf(input.moved),
     recordedByUserId: input.recordedByUserId,
   });
   const receipt = await tx.receipt.create({
@@ -1734,6 +1791,7 @@ export async function writePremiumReceipt(
       occurredAt: input.receivedAt,
     },
   });
+  await writeExchangeDifference(tx, voucher, input.recordedByUserId);
   if (input.declared) {
     await tx.declaredAct.create({
       data: {
@@ -1775,7 +1833,9 @@ export type InstalmentToRemit = Prisma.InvoiceInstalmentGetPayload<{
   include: {
     receipts: { select: { amount: true; receivedAt: true } };
     directPayments: { select: { amount: true } };
-    carriedByOffice: { select: { way: true; amount: true } };
+    carriedByOffice: {
+      select: { way: true; amount: true; paidToInsurer: true };
+    };
     invoice: { include: typeof INVOICE_LIST_INCLUDE };
   };
 }>;
@@ -1789,6 +1849,7 @@ export type InsurerTransferRefusal =
   | 'foreign_currency'
   | 'already_sent'
   | 'taken_off_the_commission'
+  | 'went_to_the_office'
   | 'no_receipt'
   | 'not_collected_in_full'
   | 'has_an_open_difference'

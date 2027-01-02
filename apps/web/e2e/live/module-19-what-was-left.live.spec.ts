@@ -184,7 +184,7 @@ test.describe('live — module 19 part 1: what was left', () => {
     test.skip(reason !== null, `live stack not available: ${reason}`);
   });
 
-  const stamp = Date.now().toString(36);
+  const stamp = String(Date.now()).slice(-9);
   const ownNameAr = `شركة سجّلها المكتب ${stamp}`;
   let ownInsurerId = '';
   let rfqId = '';

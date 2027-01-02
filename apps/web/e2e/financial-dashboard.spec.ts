@@ -45,7 +45,7 @@ const SUMMARY = {
     ],
     totals: { outstandingAmount: "1800.000", outstandingCount: 1, remittedAmount: "900.000", remittedCount: 1, insurerCount: 1 },
   },
-  commission: { earned: "300.000", vat: "0.000", gross: "300.000", netEarned: "300.000", paid: "100.000", reversed: "0.000", outstanding: "200.000", entryCount: 1, byInsurer: [] },
+  commission: { earned: "300.000", vat: "0.000", gross: "300.000", netEarned: "300.000", paid: "100.000", reversed: "0.000", outstanding: "200.000", entryCount: 1, partnerShare: "40.000", officeNet: "260.000", byInsurer: [] },
   profitability: {
     byLine: [
       { key: "motor", label: "motor", premiumWritten: "4000.000", claimsPaid: "500.000", commissionEarned: "300.000", netPosition: "3200.000", policyCount: 1, claimCount: 1 },
@@ -86,6 +86,9 @@ test("renders every metric section with real figures", async ({ page }) => {
    * between the 3 and the 200. That assertion breaking is how this change was observed.
    */
   await expect(page.getByText("JOD 3,200.000").filter({ visible: true }).first()).toBeVisible();
+  /* Owner decision 252/15 — the partner's share and the office's net beside the whole commission. */
+  await expect(page.locator('[data-commission-share="partner"]')).toContainText("40.000");
+  await expect(page.locator('[data-commission-share="office"]')).toContainText("260.000");
   await expect(page.getByRole("button", { name: "Apply filters" }).filter({ visible: true }).first()).toBeVisible();
 });
 

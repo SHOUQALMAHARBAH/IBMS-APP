@@ -228,7 +228,7 @@ MODULE: claims   —   المطالبات   (19 codes)
           en: View Loss Ratio and claims analytics
           ar: يرى معدّل الخسارة وتحليلات المطالبات. يكشف أداء كل عميل وكل شركة تأمين — أي من يكلّف المكتب أكثر مما يدفع. لا يكشف عمولة
 
-MODULE: commercial-front-office   —   المكتب الأمامي التجاري   (39 codes)
+MODULE: commercial-front-office   —   المكتب الأمامي التجاري   (40 codes)
 ------------------------------------------------------------------------------------------------
 
   [5-STATE] broker-move   (manage / read)
@@ -339,6 +339,10 @@ MODULE: commercial-front-office   —   المكتب الأمامي التجار
       needs-assessment.approve
           en: Review and approve a Needs Assessment before linking to an Opportunity/RFQ
           ar: يعتمد تقييم حاجات العميل قبل ربطه بفرصة أو طلب عرض أسعار. رقابة على جودة التقييم، وليست تعبئته
+  [toggle]  needs-questionnaire.manage
+      needs-questionnaire.manage
+          en: Write the office's own questions in the needs assessment: add them, order them, reword any question and stop the office's own. It removes none of the system's questions and changes no earlier assessment.
+          ar: يضيف حاملُها أسئلة المكتب إلى تقييم الاحتياجات، ويرتّب الأسئلة ويعدّل كلامها ويوقف ما أضافه المكتب. ولا يحذف سؤالاً من أسئلة النظام، ولا يتغيّر تقييم سابق.
   [toggle]  program.assemble
       program.assemble
           en: Assemble a multi-line Insurance Program from risk-assessment results
@@ -673,7 +677,7 @@ MODULE: customer-service   —   خدمة العملاء   (9 codes)
           en: Monitor the SLA dashboard across modules
           ar: يرى تأخّر المكتب عن مواعيده — المهل المتجاوَزة ونسبتها وأقدم متأخّر، ويميّز المهلة النظامية من الداخلية. هذا دليل التزام عن المكتب نفسه، لا تقرير أداء موظفين
 
-MODULE: finance   —   المالية   (37 codes)
+MODULE: finance   —   المالية   (39 codes)
 ------------------------------------------------------------------------------------------------
 
   [5-STATE] commission-rate   (manage / read)
@@ -700,6 +704,14 @@ MODULE: finance   —   المالية   (37 codes)
       trust-account.read
           en: See the account of customers' money: the bank account, the account of every customer and insurer inside it, the numbered papers and the bank's statements.
           ar: يرى حاملُها حساب مال العملاء: الحساب البنكي، وحساب كلّ عميل وكلّ شركة تأمين داخله، والسندات المرقّمة، وكشوف البنك. ولا يغيّر شيئاً.
+  [toggle]  carried-premium.pay.approve
+      carried-premium.pay.approve
+          en: Approve or refuse a request to pay the insurer a premium the office carried, from the office's own money. The payment is recorded only after the approval.
+          ar: يوافق على طلب دفع قسط تحمّله المكتب للشركة من مال المكتب أو يرفضه بسبب مكتوب. لا يُسجَّل الدفع قبل موافقته.
+  [toggle]  carried-premium.pay.request
+      carried-premium.pay.request
+          en: Ask for the office to pay the insurer, from its own money and never the trust account, a premium it carried for a customer, and record the payment with its day and reference after a second person approves. The customer still owes the premium.
+          ar: يطلب أن يدفع المكتب للشركة، من ماله لا من حساب الأمانة، قسطاً تحمّله عن العميل، ويسجّل الدفع بيومه ومرجعه بعد موافقة شخص ثانٍ. ويبقى القسط ديناً على العميل.
   [toggle]  cheque.record
       cheque.record
           en: Record a cheque received or written, and every step of it: deposited, collected, returned, handed over, cashed.
@@ -754,20 +766,20 @@ MODULE: finance   —   المالية   (37 codes)
           ar: كتابة دليل حسابات المكتب أو استيراده من إكسل، وتحديد الحسابين لكل نوع حركة، وتسجيل السنة المالية وأساس إيراد العمولة فيها.
   [toggle]  ledger.entry.approve
       ledger.entry.approve
-          en: Approve or refuse a manual entry or the reversal of an entry, with a reason for a refusal.
-          ar: الموافقة على قيد يدوي أو على عكس قيد، أو رفضه مع السبب.
+          en: Approve or refuse a manual entry, the balances the office begins with or the reversal of an entry, with a reason for a refusal.
+          ar: الموافقة على قيد يدوي أو على أرصدة البداية أو على عكس قيد، أو رفضها مع السبب.
   [toggle]  ledger.entry.prepare
       ledger.entry.prepare
-          en: Ask for a manual entry, such as rent or salaries, or for an entry to be reversed, with the reason. Nothing is posted until another person approves.
-          ar: طلب قيد يدوي، مثل الإيجار والرواتب، أو طلب عكس قيد مع سببه. لا يُقيَّد شيء حتى يوافق شخص آخر.
+          en: Ask for a manual entry, such as rent or salaries, for the balances the office begins with from an Excel file, or for an entry to be reversed, with the reason. Nothing is posted until another person approves.
+          ar: طلب قيد يدوي، مثل الإيجار والرواتب، أو أرصدة البداية من ملف إكسل، أو عكس قيد مع سببه. لا يُقيَّد شيء حتى يوافق شخص آخر.
   [toggle]  ledger.period.close
       ledger.period.close
-          en: Close a month once it has ended, close a financial year and move its result to equity, and record the capital required of the office.
-          ar: إقفال الشهر بعد انتهائه، وإقفال السنة المالية ونقل نتيجتها إلى حقوق الملكية، وتسجيل رأس المال المطلوب من المكتب.
+          en: Close a month once it has ended, ask with a reason for the last closed month to be reopened, close a financial year and move its result to equity, and record the capital required of the office.
+          ar: إقفال الشهر بعد انتهائه، وطلب فتح آخر شهر مقفل مع السبب، وإقفال السنة المالية ونقل نتيجتها إلى حقوق الملكية، وتسجيل رأس المال المطلوب من المكتب.
   [toggle]  ledger.period.reopen
       ledger.period.reopen
-          en: Reopen the last closed month with a written reason. If it was the last month of a financial year, the year reopens with it.
-          ar: فتح آخر شهر مقفل من جديد مع كتابة السبب. وإن كان آخر شهور سنة مالية، فُتحت السنة معه.
+          en: Agree or refuse to reopen the last closed month when another person asks for it with a written reason. If it was the last month of a financial year, the year reopens with it.
+          ar: الموافقة على فتح آخر شهر مقفل أو رفضها، حين يطلبه شخص آخر بسبب مكتوب. وإن كان آخر شهور سنة مالية، فُتحت السنة معه.
   [toggle]  ledger.read
       ledger.read
           en: See the double-entry ledger: its entries, the chart of accounts, what waits for an account, the trial balance, the income statement, the balance sheet and the statement of each insurer, and download them.

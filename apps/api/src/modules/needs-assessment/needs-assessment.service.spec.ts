@@ -13,7 +13,11 @@ import {
 } from '../duty-segregation/duty-segregation.double';
 import type { ApplicationCarryService } from '../office-form/application-carry.service';
 import { NeedsAssessmentService } from './needs-assessment.service';
-import { questionsFor } from './needs-assessment.config';
+import { questionsFor, type CustomerKind } from './needs-assessment.config';
+import { systemItems } from './questionnaire.config';
+import type { NeedsQuestionnaireRepository } from '../../repositories/needs-questionnaire.repository';
+import type { OrganizationRepository } from '../../repositories/organization.repository';
+import type { PdfRendererService } from '../document-generation/pdf-renderer.service';
 import type { NeedsAssessmentRepository } from '../../repositories/needs-assessment.repository';
 import type { RiskProfileRepository } from '../../repositories/risk-profile.repository';
 import type { CustomerRepository } from '../../repositories/customer.repository';
@@ -92,6 +96,19 @@ function makeDeps(duty?: DutySegregationService) {
     findById: findCustomerById,
   } as unknown as CustomerRepository;
 
+  // An office that never touched its questionnaire: the system's questions, as its first version.
+  const questionnaires = {
+    current: vi.fn((customerKind: CustomerKind) =>
+      Promise.resolve({
+        id: 'q-0',
+        customerKind,
+        number: 0,
+        questions: systemItems(customerKind),
+      }),
+    ),
+    findById: vi.fn().mockResolvedValue(null),
+  } as unknown as NeedsQuestionnaireRepository;
+
   const record = vi.fn().mockResolvedValue(undefined);
   const audit = { record } as unknown as AuditService;
 
@@ -156,6 +173,9 @@ function makeDeps(duty?: DutySegregationService) {
       { forNeedsAssessment } as unknown as ApplicationCarryService,
       users,
       coverageLineNames,
+      questionnaires,
+      {} as PdfRendererService,
+      {} as OrganizationRepository,
     ),
     mocks: {
       displayNamesForUserIds,

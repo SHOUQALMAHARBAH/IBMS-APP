@@ -114,7 +114,7 @@ export function InsurerTransferBoard({
   const [toastToken, setToastToken] = useState(0);
   const { busy, error, setError, run } = useAct('m8TrFailed');
   const fields = useTransferFields();
-  const labels = useTransferLabels();
+  const labels = useTransferLabels(fields);
   const money = useCallback(
     (amount: string) => formatMoney(amount, language),
     [language],
@@ -428,7 +428,11 @@ export function InsurerTransferBoard({
                 المبلغ: money(sumOf(picked)),
               })}
             </p>
-            <TransferFields fields={fields} notBefore={notBefore} />
+            <TransferFields
+              fields={fields}
+              notBefore={notBefore}
+              settles={sumOf(picked)}
+            />
           </ActForm>
         </SidePanel>
       )}

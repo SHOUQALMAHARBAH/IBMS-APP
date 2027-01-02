@@ -559,6 +559,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'ledger.accounts.manage',
       'ledger.entry.approve',
       'ledger.entry.prepare',
+      'ledger.period.reopen',
       'ledger.read',
     ],
   },
@@ -573,6 +574,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     labelKey: 'm14sNavSetup',
     codes: [
       'ledger.accounts.manage',
+      'ledger.entry.approve',
+      'ledger.entry.prepare',
       'ledger.period.close',
       'ledger.period.reopen',
       'ledger.read',
@@ -982,6 +985,12 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'money-settings.manage',
     ],
   },
+  '/settings/needs-questionnaire': {
+    labelKey: 'navNeedsQuestionnaire',
+    codes: [
+      'needs-questionnaire.manage',
+    ],
+  },
   '/settings/office-copy': {
     labelKey: 'navOfficeCopy',
     codes: [
@@ -1100,6 +1109,8 @@ export const SCREEN_PERMISSION_SETS: Readonly<
   '/unpaid-premiums': {
     labelKey: 'm8UpNav',
     codes: [
+      'carried-premium.pay.approve',
+      'carried-premium.pay.request',
       'receipt.record',
       'uncollected-debt.close.approve',
       'uncollected-debt.close.request',

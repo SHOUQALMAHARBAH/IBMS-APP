@@ -38,6 +38,15 @@ export class ProspectRepository {
     return this.prisma.client.prospect.findUnique({ where: { id } });
   }
 
+  /** The customer this file became, or null while it has not. */
+  async customerOf(id: string): Promise<string | null> {
+    const customer = await this.prisma.client.customer.findUnique({
+      where: { prospectId: id },
+      select: { id: true },
+    });
+    return customer?.id ?? null;
+  }
+
   /**
    * OWNER DECISION 242/1 — whether the lead this file was opened for was erased. The file itself
    * stays, written over; nothing new is made from it.

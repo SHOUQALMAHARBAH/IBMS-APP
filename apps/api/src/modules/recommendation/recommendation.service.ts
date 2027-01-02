@@ -84,6 +84,8 @@ export interface RecommendationView {
   /** `name` nullable since decision 151/3 — an office's branch may carry an Arabic name and
    *  no English one. The screen picks by LANGUAGE, so it already handles an absent half. */
   issuedFromBranch: { name: string | null; nameAr: string | null } | null;
+  /** Decision 128 — issued while the office's licence renewal was under study. */
+  issuedUnderRenewalStudy: boolean;
   id: string;
   opportunityId: string;
   customerId: string;
@@ -510,6 +512,7 @@ export class RecommendationService {
       issuedFromBranch: rec.branch
         ? { name: rec.branch.name, nameAr: rec.branch.nameAr }
         : null,
+      issuedUnderRenewalStudy: rec.issuedUnderStudyLicenseId !== null,
       customerId: rec.opportunity.customerId,
       recommendedQuotation: {
         id: q.id,

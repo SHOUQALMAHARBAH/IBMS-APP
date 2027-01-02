@@ -1565,7 +1565,7 @@ test("opens an opportunity and lists its RFQs", async ({ page }) => {
 
   await page.goto("/opportunities?customerId=cust-1");
   await expect(
-    page.getByRole("heading", { name: "RFQ / market" }),
+    page.getByRole("heading", { name: "Opportunities / market" }),
   ).toBeVisible();
   // 🔴 OWNER DECISION 163 RULING 1 — this card used to be named «Opportunity opp-1», eight
   // characters of a uuid. CORRECTED to the ruled title rather than deleted.
@@ -1615,7 +1615,7 @@ test("OWNER DECISION 150 ruling 1 — the opportunities list opens from the side
 
   await page.goto("/opportunities");
   await expect(
-    page.getByRole("heading", { name: "RFQ / market" }),
+    page.getByRole("heading", { name: "Opportunities / market" }),
   ).toBeVisible();
   // The row names its customer — the half that makes a book-wide row usable by a reader who
   // arrived with nothing in hand.
@@ -4712,7 +4712,7 @@ test("decision 163 ruling 1 — the opportunity card names its customer once", a
   await mockRfqApi(page);
   await page.goto("/opportunities");
   await expect(
-    page.getByRole("heading", { name: "RFQ / market" }),
+    page.getByRole("heading", { name: "Opportunities / market" }),
   ).toBeVisible();
 
   /*

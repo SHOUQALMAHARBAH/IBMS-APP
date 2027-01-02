@@ -141,3 +141,18 @@ export class RecordPolicyIssuanceDto {
   @Length(SCREENING_WARNING_REASON_MIN_LENGTH, 2000)
   screeningWarningReason?: string;
 }
+
+/** What the insurer put right on its document after the check found a difference. */
+export class CorrectIssuedCoverDto {
+  @IsDefined()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => PolicyScheduleInputDto)
+  schedule!: PolicyScheduleInputDto;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @ArrayMaxSize(50)
+  @Type(() => PolicyDocumentInputDto)
+  documents!: PolicyDocumentInputDto[];
+}

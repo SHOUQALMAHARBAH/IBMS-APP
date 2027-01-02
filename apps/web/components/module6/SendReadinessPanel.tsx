@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { isPermissionRefused } from '../../lib/auth/api-client';
+import { consentVersionText } from '../../lib/pdpl/consent-version';
 import { hasPermission } from '../../lib/auth/permissions';
 import { useAuth } from '../../lib/auth/auth-context';
 import { nameWithKind, saveBlob } from '../../lib/download-blob';
@@ -234,7 +235,7 @@ export function SendReadinessPanel({
                       ? formatDate(line.consent.grantedAt, language)
                       : t('commonEmptyField'),
                     القناة: channelWord(line.consent.channel, t),
-                    الإصدار: line.consent.consentTextVersion,
+                    الإصدار: consentVersionText(line.consent.consentTextVersion),
                   })}
                 </p>
               ) : !canConsent ? (

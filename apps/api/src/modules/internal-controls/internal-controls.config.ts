@@ -74,6 +74,7 @@ export const DECLARED_ACT_RELATIONS: Record<
   BackupDeletionRequest_maker_checker_distinct: ['combinedDutyAct'],
   UncollectedDebtClosure_maker_checker_distinct: ['combinedDutyAct'],
   VoucherCancellation_maker_checker_distinct: ['combinedDutyAct'],
+  CarriedPremiumPayment_maker_checker_distinct: ['combinedDutyAct'],
   JournalRequest_maker_checker_distinct: ['combinedDutyAct'],
   RetentionScheduleItem_maker_checker_distinct: ['combinedDutyAct'],
   DataSharingApproval_maker_checker_distinct: ['combinedDutyAct'],
@@ -202,7 +203,12 @@ export function classifyPairRows(
 export interface PolicyCheckingCrossTableRow {
   id: string;
   checkedByUserId: string | null;
-  policy: { issuedByUserId: string | null } | null;
+  checkedAt: Date | null;
+  policy: {
+    issuedByUserId: string | null;
+    coverCorrectedByUserId: string | null;
+    coverCorrectedAt: Date | null;
+  } | null;
   combinedDutyAct: DeclaredActRef | null;
 }
 
@@ -217,7 +223,16 @@ export function classifyCrossTableRows(
   const violations: SelfApprovalViolation[] = [];
   for (const row of rows) {
     const checker = row.checkedByUserId;
-    const maker = row.policy?.issuedByUserId ?? null;
+    const corrected = row.policy?.coverCorrectedAt;
+    // Who put the cover right, where this check came after it, and who issued it otherwise.
+    const byTheCorrector =
+      corrected != null &&
+      row.checkedAt !== null &&
+      row.checkedAt >= corrected &&
+      row.policy?.coverCorrectedByUserId === checker;
+    const maker = byTheCorrector
+      ? checker
+      : (row.policy?.issuedByUserId ?? null);
     if (
       typeof maker === 'string' &&
       typeof checker === 'string' &&
@@ -230,7 +245,9 @@ export function classifyCrossTableRows(
         entityType: POLICY_CHECKING_ISSUER_PAIR.entityType,
         pairLabel: POLICY_CHECKING_ISSUER_PAIR.pairLabel,
         entityId: row.id,
-        makerField: 'issuedByUserId',
+        makerField: byTheCorrector
+          ? 'coverCorrectedByUserId'
+          : 'issuedByUserId',
         checkerField: 'checkedByUserId',
         userId: maker,
         dbCheckConstraint: POLICY_CHECKING_ISSUER_PAIR.dbCheckConstraint,

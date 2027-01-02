@@ -168,6 +168,8 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   // MODULE 13 part 2.
   PartnerBroker: 'm13sKindPartner',
   CommissionSplit: 'm13sKindSplit',
+  NeedsQuestionnaireVersion: 'c1KindQuestionnaire',
+  OfficeSearch: 'c1KindSearch',
   PartnerShareMovement: 'm13sKindShare',
   PartnerPayment: 'm13sKindPayment',
   PartnerShareStatement: 'm13sStatement',
@@ -255,7 +257,9 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   WatchlistDatasetVersion: 'm11aKindWatchlistDatasetVersion',
   BackupDeletionRequest: 'm11aKindBackupDeletionRequest',
   UncollectedDebtClosure: 'm8KindDebtClosure',
+  Voucher: 'm17FileVoucher',
   VoucherCancellation: 'm14vKind',
+  CarriedPremiumPayment: 'c1cpKind',
   Mandate: 'm11aKindMandate',
   CustomerStatement: 'm17StKindStatement',
   FilledFormAnswer: 'c1aAuditAnswer',

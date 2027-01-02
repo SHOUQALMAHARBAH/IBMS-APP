@@ -205,6 +205,10 @@ test('refuses to save while nothing has changed', async ({ page }) => {
   // "Nothing to correct" and "corrected" must not look the same to somebody who came to fix a
   // record — the same reason the customer correction answers an empty patch with a 422.
   await expect(page.getByTestId('correct-employee-save')).toBeDisabled();
+  // and it says what it waits for, instead of a grey button with no word
+  await expect(page.getByTestId('correct-employee-save')).toHaveAccessibleDescription(
+    /at least one/,
+  );
 
   await page.getByTestId('correct-position').fill('Senior Placement Officer');
   await expect(page.getByTestId('correct-employee-save')).toBeEnabled();

@@ -1,4 +1,5 @@
-import { IsOptional, IsUUID, Matches } from 'class-validator';
+import { IsIn, IsOptional, IsUUID, Matches } from 'class-validator';
+import type { InvoiceSeries } from '@ibms/db';
 import { IsCalendarDate } from '../../../common/is-calendar-date.validator';
 import { Transform } from 'class-transformer';
 import { emptyStringToUndefined } from '../../../common/dto.util';
@@ -44,4 +45,12 @@ export class InsurerPayablesQueryDto {
    */
   @IsCalendarDate()
   asOf?: string;
+}
+
+/** Owner decision 252/14-ب — the two figures of an insurer, for one type of insurance or for both. */
+export class InsurerDifferencesQueryDto extends InsurerPayablesQueryDto {
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsIn(['GENERAL', 'LIFE'])
+  series?: InvoiceSeries;
 }

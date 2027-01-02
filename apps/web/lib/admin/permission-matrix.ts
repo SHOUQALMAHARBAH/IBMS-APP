@@ -81,6 +81,8 @@ export interface MatrixModule {
  */
 export function buildMatrix(
   catalogue: readonly PermissionCatalogueEntry[],
+  /** The provider's own roles hold its platform codes, and nobody else's may. */
+  ofTheProvider = false,
 ): MatrixModule[] {
   const byModule = new Map<string, PermissionCatalogueEntry[]>();
   for (const entry of catalogue) {
@@ -102,7 +104,7 @@ export function buildMatrix(
      * re-granting one here, so nothing is made unreachable by this: the platform grant is made by
      * the seed, deliberately, and not by a screen.
      */
-    if (entry.scope === 'PLATFORM') continue;
+    if (entry.scope === 'PLATFORM' && !ofTheProvider) continue;
     const list = byModule.get(entry.module) ?? [];
     list.push(entry);
     byModule.set(entry.module, list);

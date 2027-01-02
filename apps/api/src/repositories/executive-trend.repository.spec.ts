@@ -115,6 +115,21 @@ describe('the executive board’s twelve-month trend', () => {
     );
   });
 
+  it('🔴 a claim reported after midnight in Amman on the first is of the month that began', async () => {
+    const repo = repoWith(
+      [],
+      [
+        { createdAt: new Date('2026-06-30T21:30:00.000Z') },
+        { createdAt: new Date('2026-06-30T20:30:00.000Z') },
+      ],
+    );
+    const trend = await repo.monthlyTrend(NOW);
+    const of = (month: string) =>
+      trend.find((m) => m.month === month)?.claimsNotified;
+    expect(of('2026-07')).toBe(1);
+    expect(of('2026-06')).toBe(1);
+  });
+
   it('⚠️ a policy with no inception date is skipped, not bucketed into «now»', async () => {
     /*
      * `Policy.inceptionDate` is nullable. A policy with none has no month, and putting it in the

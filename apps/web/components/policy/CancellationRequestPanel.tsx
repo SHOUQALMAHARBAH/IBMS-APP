@@ -83,6 +83,7 @@ export function CancellationRequestPanel({
       >
         <Field
           label={t('endorsementCancellationReasonLabel')}
+          hint={t('c1ReasonNoNames')}
           name="reason"
           required
           error={errors.fieldError('reason')}

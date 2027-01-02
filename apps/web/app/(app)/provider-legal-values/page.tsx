@@ -30,12 +30,13 @@ import {
   TextArea,
   TextInput,
   Form,
+  useToast,
 } from '../../../components/ui';
 import { CentralBankContactCard } from '../../../components/customer-service/CentralBankContactCard';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { ListPage } from '../../../components/templates';
 import { formatDate, formatMoney, formatNumber } from '../../../lib/i18n/format';
-import { figureWithUnit } from '../../../lib/legal-value/legal-value-unit';
+import { legalFigureText } from '../../../lib/legal-value/legal-value-unit';
 import {
   listStatutoryDeadlinePlaces,
   type StatutoryDeadlinePlace,
@@ -151,6 +152,7 @@ export default function ProviderLegalValuesPage() {
     note: t('legalValuesNote'),
   });
 
+  const saved = useToast('legal-value-saved');
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [kind, setKind] = useState<LegalValueKind>('MONEY_JOD');
@@ -334,6 +336,7 @@ export default function ProviderLegalValuesPage() {
         });
       }
       close();
+      saved.say(t('c1LegalSaved'));
       await load();
     } catch (err) {
       errors.capture(err, 'legalValuesLoadError');
@@ -349,21 +352,11 @@ export default function ProviderLegalValuesPage() {
    * art. 15/ي/١'s seven WORKING days, art. 15/ن's one month and art. 15/ل's fifteen hours were
    * three bare numbers on the register of the instrument's own figures. ⚠️ `row.kind` was on the
    * wire the whole time and this function never read it.
-   *
-   * ⛔ AND MONEY BRANCHES BEFORE THE UNIT MAP, because `formatMoney` writes the currency itself —
-   * see `LEGAL_VALUE_UNIT_KEY`'s note on `MONEY_JOD`.
    */
   function figureOf(row: LegalValueRow): string {
     if (row.dateValue !== null) return formatDate(row.dateValue, language);
     if (row.numericValue === null) return '—';
-    if (row.kind === 'MONEY_JOD') {
-      return formatMoney(row.numericValue, language);
-    }
-    return figureWithUnit(
-      formatNumber(Number(row.numericValue), language),
-      row.kind,
-      t,
-    );
+    return legalFigureText(row.numericValue, row.kind, language);
   }
 
   const correcting = panel?.kind === 'correct' ? panel.row : null;
@@ -817,6 +810,7 @@ export default function ProviderLegalValuesPage() {
           </FormGrid>
         </Form>
       </SidePanel>
+      {saved.node}
     </main>
   );
 }

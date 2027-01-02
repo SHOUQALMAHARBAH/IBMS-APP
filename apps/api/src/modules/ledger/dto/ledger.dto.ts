@@ -14,6 +14,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
@@ -189,8 +190,18 @@ export class EntryLineDto {
 }
 
 export class AskEntryDto {
+  /** Left out where the entry is shared between the two types of insurance by a percentage. */
+  @ValidateIf((dto: AskEntryDto) => dto.lifePercent === undefined)
   @IsEnum(InvoiceSeries)
-  series!: InvoiceSeries;
+  series?: InvoiceSeries;
+
+  /** Life insurance's share of a shared expense, out of a hundred; the rest is general's. */
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @Matches(/^(?!0+(\.0+)?$)\d{1,2}(\.\d{1,2})?$/, {
+    message: 'lifePercent must be above 0 and below 100',
+  })
+  lifePercent?: string;
 
   @Transform(trimIfString)
   @Matches(DAY, A_DAY)
@@ -206,6 +217,20 @@ export class AskEntryDto {
   @ValidateNested({ each: true })
   @Type(() => EntryLineDto)
   lines!: EntryLineDto[];
+}
+
+/** With the file, in a form: the fields come as text. */
+export class AskOpeningDto {
+  @IsEnum(InvoiceSeries)
+  series!: InvoiceSeries;
+
+  @Transform(trimIfString)
+  @Matches(DAY, A_DAY)
+  entryDate!: string;
+
+  @Transform(trimIfString)
+  @Length(DECLARATION_REASON_MIN_LENGTH, 1000)
+  description!: string;
 }
 
 export class AskReversalDto {

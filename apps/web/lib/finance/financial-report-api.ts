@@ -37,6 +37,9 @@ export interface CommissionRollupFigures {
   /** `Σ max(0, amount − paid − reversed)` — never negative. */
   outstanding: string;
   entryCount: number;
+  /** Owner decision 252/15 — of `netEarned`: the partners' share, and the office's own. */
+  partnerShare: string;
+  officeNet: string;
 }
 
 export interface CommissionRollupInsurerRow extends CommissionRollupFigures {

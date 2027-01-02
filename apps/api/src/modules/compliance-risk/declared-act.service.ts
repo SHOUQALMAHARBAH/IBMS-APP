@@ -171,6 +171,12 @@ export class DeclaredActService {
      * idea of the period — that is two periods, and the one on the screen would be the wrong one.
      */
     distinctActs: number;
+    /** Decision 139/2 — the whole list, whatever the filters: each one waits for its message. */
+    exemptionsWithoutEvidence: {
+      rfqId: string;
+      requestNumber: string;
+      recordedAt: Date;
+    }[];
   }> {
     const from =
       input.from === undefined
@@ -204,7 +210,12 @@ export class DeclaredActService {
         articleRef: input.articleRef,
       }),
     ]);
-    return { ...page, articlesDeclared, distinctActs };
+    return {
+      ...page,
+      articlesDeclared,
+      distinctActs,
+      exemptionsWithoutEvidence: await this.acts.exemptionsWithoutEvidence(),
+    };
   }
 }
 

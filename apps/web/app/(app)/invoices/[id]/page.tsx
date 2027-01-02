@@ -294,6 +294,11 @@ export default function InvoicePage() {
                   : t('m14iOf')}
               </p>
             ) : null}
+            {invoice.invoiceType === 'endorsement_unnamed' ? (
+              <p data-testid="invoice-of-unknown-endorsement">
+                {t('c1InvoiceUnnamed')}
+              </p>
+            ) : null}
             {invoice.openingBalance ? (
               <div
                 style={correctedBannerStyle}
@@ -412,7 +417,10 @@ export default function InvoicePage() {
                   term: t('m7InvCommission'),
                   value:
                     invoice.commissionAmount === null ? (
-                      <Badge tone="warning" data-testid="invoice-commission-unrecorded">
+                      <Badge
+                        tone="warning"
+                        data-testid="invoice-commission-unrecorded"
+                      >
                         {t('m9cNotRecorded')}
                       </Badge>
                     ) : (
@@ -490,7 +498,11 @@ export default function InvoicePage() {
             )
           }
         >
-          <Field label={t('m7InvCancelReason')} name="reason">
+          <Field
+            label={t('m7InvCancelReason')}
+            hint={t('c1ReasonNoNames')}
+            name="reason"
+          >
             {(fieldProps) => (
               <TextArea
                 {...fieldProps}

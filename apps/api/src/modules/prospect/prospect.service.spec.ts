@@ -33,7 +33,9 @@ function makeDeps() {
     );
   const findById = vi.fn();
   const findMany = vi.fn().mockResolvedValue([]);
+  const customerOf = vi.fn().mockResolvedValue(null);
   const prospects = {
+    customerOf,
     create,
     findById,
     findMany,

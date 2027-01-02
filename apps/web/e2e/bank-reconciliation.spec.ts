@@ -117,6 +117,19 @@ test("lists open exceptions with the exact variance amount", async ({
   await expect(page.getByLabel("Insurer")).toBeVisible();
 });
 
+test("the closing note and the state the invoice goes back to each say their name above the box", async ({
+  page,
+}) => {
+  await mockAuth(page, ["FINANCE_COLLECTIONS_OFFICER"]);
+  await mockRecon(page);
+  await page.goto("/bank-reconciliation");
+  await page.getByRole("button", { name: "Resolve", exact: true }).first().click();
+  const panel = page.getByTestId("resolve-panel-re-1");
+  await expect(panel.locator("label", { hasText: "Closing note" })).toBeVisible();
+  await expect(panel.locator("label", { hasText: "The state the invoice goes back to" })).toBeVisible();
+  await expect(panel.getByLabel("Closing note")).toBeEditable();
+});
+
 test("a user without the permission sees a friendly message", async ({
   page,
 }) => {

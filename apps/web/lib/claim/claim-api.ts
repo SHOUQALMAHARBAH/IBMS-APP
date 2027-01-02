@@ -210,6 +210,14 @@ export interface Claim {
    * without it must not take a page down, so every reader goes through `claim.follow?.x ?? …`.
    */
   follow?: ClaimFollowFacts;
+  /** What was claimed, what the company agreed to and paid, and what is left of its decision. */
+  money?: {
+    claimed: string;
+    agreed: string | null;
+    received: string;
+    left: string | null;
+    aboveClaimed: boolean;
+  };
 }
 
 export interface ClaimFollowUpScanResult {

@@ -18,7 +18,6 @@ import {
   FilterBar,
   Form,
   SkeletonList,
-  TextInput,
 } from '../../../../components/ui';
 import { DashboardPage } from '../../../../components/templates';
 import {
@@ -35,6 +34,9 @@ import {
   periodEndInclusive,
 } from '../../../../lib/i18n/format';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
+import { LineFilter } from '../../../../components/management-reporting/LineFilter';
+import { PeriodMonth } from '../../../../components/management-reporting/PeriodMonth';
+import { reportPeriod } from '../../../../lib/management-reporting/report-period';
 import { EntitySearch } from '../../../../components/ui/EntitySearch';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 
@@ -60,7 +62,6 @@ export default function SalesDashboardPage() {
   const [leadOwnerBranchId, setLeadOwnerBranchId] = useState('');
   const [insuranceLine, setInsuranceLine] = useState('');
   const [insurerId, setInsurerId] = useState('');
-  const [periodLabel, setPeriodLabel] = useState('');
   const [periodStart, setPeriodStart] = useState('');
   const [periodEnd, setPeriodEnd] = useState('');
 
@@ -76,9 +77,7 @@ export default function SalesDashboardPage() {
           leadOwnerBranchId: leadOwnerBranchId.trim() || undefined,
           insuranceLine: insuranceLine.trim() || undefined,
           insurerId: insurerId.trim() || undefined,
-          periodLabel: periodLabel.trim() || undefined,
-          periodStart: periodStart.trim() || undefined,
-          periodEnd: periodEnd.trim() || undefined,
+          ...reportPeriod(periodStart, periodEnd),
         }),
       );
       setLoadError(null);
@@ -95,7 +94,6 @@ export default function SalesDashboardPage() {
     leadOwnerBranchId,
     insuranceLine,
     insurerId,
-    periodLabel,
     periodStart,
     periodEnd,
     t,
@@ -182,32 +180,25 @@ export default function SalesDashboardPage() {
           onChange={setLeadOwnerBranchId}
           label={t('dashBranchLeadFileOwnerLabel')}
         />
-        <Field label={t('dashInsuranceLineLabel')}>
-          {(fieldProps) => (
-            <TextInput
-              {...fieldProps}
-              dir="auto"
-              value={insuranceLine}
-              onChange={(e) => setInsuranceLine(e.target.value)}
-              />
-          )}
-        </Field>
+        <LineFilter
+          label={t('dashInsuranceLineLabel')}
+          value={insuranceLine}
+          onChange={setInsuranceLine}
+        />
         <EntitySearch
           kind="insurer"
           value={insurerId}
           onChange={setInsurerId}
           label={t('dashInsurerIdLabel')}
         />
-        <Field label={t('dashPeriodLabel')}>
-          {(fieldProps) => (
-            <TextInput
-              {...fieldProps}
-              placeholder={t('dashPeriodLabelPlaceholder')}
-              value={periodLabel}
-              onChange={(e) => setPeriodLabel(e.target.value)}
-              />
-          )}
-        </Field>
+        <PeriodMonth
+          first={periodStart}
+          last={periodEnd}
+          onChange={(period) => {
+            setPeriodStart(period.first);
+            setPeriodEnd(period.last);
+          }}
+        />
         <Field label={t('dashPeriodStart')}>
           {(fieldProps) => (
             <DateInput

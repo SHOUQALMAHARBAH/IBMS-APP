@@ -5,6 +5,7 @@ import {
   formatDocumentDate,
   formatDocumentMoney,
   formatDocumentPercent,
+  notRecorded,
   preferLanguage,
   type DocumentLanguage,
 } from '../document-generation/document-html.util';
@@ -173,7 +174,7 @@ function renderSection(
             'الاستثناءات / الشروط',
             escapeHtml(
               [data.exclusions, data.conditions].filter(Boolean).join(' / ') ||
-                '—',
+                notRecorded(lang),
             ),
           ],
         ]
@@ -205,7 +206,7 @@ function renderSection(
             'Exclusions / Conditions',
             escapeHtml(
               [data.exclusions, data.conditions].filter(Boolean).join(' / ') ||
-                '—',
+                notRecorded(lang),
             ),
           ],
         ];

@@ -128,6 +128,26 @@ export interface MoneyDeclarationInput {
   declarationAcknowledged?: boolean;
 }
 
+/** Owner decision 252/3 — what goes with an act paid in another currency. Nothing at all where it is in dinars. */
+export interface OtherCurrencyInput {
+  currency?: string;
+  currencyAmount?: string;
+  exchangeRate?: string;
+  rateDate?: string;
+  rateSource?: string;
+  /** What it comes to is not what it settles, and the employee saw by how much. */
+  exchangeDifferenceSeen?: boolean;
+}
+/** What a paper or a cheque moved, where it was not dinars. */
+export interface OtherCurrency {
+  currency: string;
+  amount: string;
+  exchangeRate: string;
+  rateDate: string | null;
+  rateSource: string | null;
+  inDinars: string;
+}
+
 // ---------------------------------------------------------------- the trust account (items 1, 4, 13, 14)
 
 export type NumberSeries = 'GENERAL' | 'LIFE';
@@ -144,9 +164,17 @@ export interface TrustAccount {
   recordedByName: string | null;
   statementCount: number;
 }
+export interface HeldCurrency {
+  currency: string;
+  amount: string;
+  /** What it was received for. */
+  dinars: string;
+}
 export interface TrustSummary {
   accounts: TrustAccount[];
   trustBalance: string;
+  /** Each currency apart, the dinar first. Empty while the account holds dinars alone. */
+  currencies: HeldCurrency[];
   holders: {
     holder: TrustHolder;
     balance: string;
@@ -199,7 +227,8 @@ export type VoucherPurpose =
   | 'INSURER_SURPLUS'
   | 'OTHER_PURPOSE'
   | 'PREMIUM_TAKEN_TO_OFFICE'
-  | 'PARTNER_SHARE';
+  | 'PARTNER_SHARE'
+  | 'CURRENCY_EXCHANGE';
 export interface Voucher {
   id: string;
   book: VoucherBook;
@@ -207,7 +236,9 @@ export interface Voucher {
   number: string;
   purpose: VoucherPurpose;
   occurredOn: string;
+  /** What it settled, in dinars. */
   totalAmount: string;
+  otherCurrency: OtherCurrency | null;
   means: string | null;
   reference: string | null;
   meansParty: string | null;
@@ -429,6 +460,20 @@ export function recordOtherMovement(input: {
 }): Promise<{ voucherId: string; voucherNumber: string }> {
   return apiPost('/trust-account/other-movements', input);
 }
+export function recordExchange(input: {
+  series: NumberSeries;
+  currency: string;
+  currencyAmount: string;
+  dinars: string;
+  occurredOn: string;
+  reference: string;
+}): Promise<{
+  voucherId: string;
+  voucherNumber: string;
+  exchangeDifference: string | null;
+}> {
+  return apiPost('/trust-account/currency-exchanges', input);
+}
 export function previewStatement(file: File): Promise<StatementPreview> {
   const form = new FormData();
   form.append('file', file, file.name);
@@ -508,7 +553,9 @@ export interface Cheque {
   status: ChequeStatus;
   chequeNumber: string;
   bankName: string;
+  /** In dinars: what it stands for the day it was taken. */
   amount: string;
+  otherCurrency: OtherCurrency | null;
   dueDate: string;
   /** Where it stands against its day while it still waits; null once it is over or came back. */
   due: ChequeDue | null;
@@ -577,7 +624,8 @@ export function recordCheque(
     direction: ChequeDirection;
     chequeNumber: string;
     bankName: string;
-    amount: string;
+    /** Left out for a cheque in another currency: its worth is the amount at its rate. */
+    amount?: string;
     dueDate: string;
     occurredOn: string;
     holderName: string;
@@ -586,13 +634,18 @@ export function recordCheque(
     customerId?: string;
     partnerId?: string;
     paperId?: string;
-  } & MoneyDeclarationInput,
+  } & OtherCurrencyInput &
+    MoneyDeclarationInput,
 ): Promise<Cheque> {
   return apiPost('/cheques', input);
 }
 export function moveCheque(
   id: string,
-  input: { to: ChequeStatus; occurredOn: string; reason?: string },
+  input: {
+    to: ChequeStatus;
+    occurredOn: string;
+    reason?: string;
+  } & OtherCurrencyInput,
 ): Promise<Cheque> {
   return apiPost(`/cheques/${at(id)}/steps`, input);
 }
@@ -613,7 +666,7 @@ export function printChequeNotice(id: string): Promise<Blob> {
 
 // ---------------------------------------------------------------- what a customer did not pay (items 2, 9, 10, 15)
 
-export type UnpaidState = 'owed' | 'waiting' | 'closed';
+export type UnpaidState = 'owed' | 'carried' | 'waiting' | 'closed';
 
 export interface DebtClosure {
   id: string;
@@ -627,6 +680,28 @@ export interface DebtClosure {
   decidedByName: string | null;
   decidedAt: string | null;
   combinedDutyAct: CombinedDutyActOnRecord | null;
+}
+/** Owner decision 252/8 — one request to pay a carried premium, from the asking to its voucher. */
+export interface CarriedPayment {
+  id: string;
+  amount: string;
+  reason: string;
+  requestedByUserId: string;
+  requestedByName: string | null;
+  requestedAt: string;
+  decision: 'APPROVED' | 'REFUSED' | null;
+  decisionReason: string | null;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  combinedDutyAct: CombinedDutyActOnRecord | null;
+  paid: {
+    voucherId: string;
+    voucherNumber: string;
+    amount: string;
+    paidOn: string;
+    reference: string | null;
+    cancelledOn: string | null;
+  } | null;
 }
 export interface UnpaidPremium {
   instalmentId: string;
@@ -675,6 +750,12 @@ export interface UnpaidPremium {
     amount: string;
     occurredOn: string;
     recordedByName: string | null;
+    /** What the office may still pay the insurer of it out of its own money. */
+    payable: string;
+    paidToInsurer: string;
+    /** The customer paid the insurer himself what the office had paid it: it gives this back. */
+    paidTwice: string;
+    payments: CarriedPayment[];
   } | null;
   closedUncollectedAt: string | null;
   closures: DebtClosure[];
@@ -740,6 +821,34 @@ export function decideDebtClosure(
   },
 ): Promise<UnpaidPremium> {
   return apiPost(`/unpaid-premiums/closures/${at(closureId)}/decision`, input);
+}
+
+// ---------------------------------------------------------------- a carried premium the office pays (252/8)
+
+export function askToPayCarried(
+  instalmentId: string,
+  reason: string,
+): Promise<UnpaidPremium> {
+  return apiPost(`/unpaid-premiums/${at(instalmentId)}/insurer-payments`, {
+    reason,
+  });
+}
+export function decideCarriedPayment(
+  id: string,
+  input: Parameters<typeof decideDebtClosure>[1],
+): Promise<UnpaidPremium> {
+  return apiPost(`/unpaid-premiums/insurer-payments/${at(id)}/decision`, input);
+}
+export function payCarriedPremium(
+  id: string,
+  input: {
+    occurredOn: string;
+    means: string;
+    reference: string;
+    meansParty?: string;
+  },
+): Promise<UnpaidPremium> {
+  return apiPost(`/unpaid-premiums/insurer-payments/${at(id)}/payment`, input);
 }
 
 // ---------------------------------------------------------------- claim money (item 12)
@@ -904,7 +1013,7 @@ export function recordInsurerCredit(
     means: string;
     reference?: string;
     meansParty?: string;
-  },
+  } & OtherCurrencyInput,
 ): Promise<RefundRow> {
   return apiPost(`/refunds/${at(id)}/insurer-credit`, input);
 }
@@ -952,7 +1061,7 @@ export function payRefund(
     reference?: string;
     /** Written at the screening warning, where one was shown. */
     screeningWarningReason?: string;
-  },
+  } & OtherCurrencyInput,
 ): Promise<{ amount: string; paidAt: string }> {
   return apiPost(`/refunds/${at(id)}/disburse`, input);
 }

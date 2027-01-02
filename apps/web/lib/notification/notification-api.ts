@@ -77,6 +77,8 @@ export const NOTIFICATION_KINDS = [
   'money_difference_open',
   'debt_closure_waiting',
   'voucher_cancellation_waiting',
+  'carried_payment_waiting',
+  'carried_payment_to_make',
   'ledger_request_waiting',
   'office_standard_to_read',
   'privacy_report_due',
@@ -170,6 +172,8 @@ export interface LegalValueChangeNotice {
   nameAr: string;
   /** The figure now in force, as a STRING. A JOD amount is never a JS number in this codebase. */
   value: string | null;
+  /** What both figures are counted in (`LegalValueKind`). */
+  kind: string;
   /** What it replaced — `null` for a figure that is NEW rather than changed, which is why her
    *  rows 5 and 6 are two sentences and not one with an optional clause. */
   previousValue: string | null;
@@ -256,6 +260,8 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   money_difference_open: 'm8NotifDifferenceOpen',
   debt_closure_waiting: 'm8NotifClosureWaiting',
   voucher_cancellation_waiting: 'm14vNotifWaiting',
+  carried_payment_waiting: 'c1cpNotifWaiting',
+  carried_payment_to_make: 'c1cpNotifToMake',
   ledger_request_waiting: 'm14lNotifWaiting',
   office_standard_to_read: 'c1tNotifStandards',
   privacy_report_due: 'c1tNotifReport',

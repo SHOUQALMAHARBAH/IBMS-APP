@@ -1,4 +1,4 @@
-/** CLOSING STAGE 1 — every Arabic sentence here is registered in `docs/arabic-written-by-engineer.md` §٧٨. */
+/** CLOSING STAGE 1 — every Arabic sentence here is registered in `docs/arabic-written-by-engineer.md` §٧٩. */
 export const CLOSING1_PAPERS = {
   AR: {
     c1CategoryFormSource: 'الورقة الأصلية لنموذج من نماذج المكتب',

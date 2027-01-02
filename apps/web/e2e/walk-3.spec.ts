@@ -227,6 +227,14 @@ for (const width of [1440, 1280]) {
       {
         customerLegalName: 'شركة النخبة لتكنولوجيا المعلومات',
         policyNumber: 'POL-A-2026-0397',
+        insurerClaimReference: 'INS-REF-1798844562350-669',
+        money: {
+          claimed: '127045.000',
+          agreed: '127045.000',
+          received: '100000.000',
+          left: '27045.000',
+          aboveClaimed: false,
+        },
       },
       { late: true, lateSince: '2026-09-19T00:00:00.000Z', daysWaiting: 178 },
     );

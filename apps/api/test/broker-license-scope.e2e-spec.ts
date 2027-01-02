@@ -180,6 +180,7 @@ describe('Broker licence scope (e2e) — Module 0 item (e)', () => {
     expect(beforeBody.brokerLicenseId).toBeTruthy();
 
     const added: string[] = [];
+    const people: string[] = [];
     let testError: unknown = null;
     try {
       // ---- exactly one catalogue, checked where it always runs ----
@@ -327,18 +328,19 @@ describe('Broker licence scope (e2e) — Module 0 item (e)', () => {
        * copy of that flow here would be two places to maintain one precondition. The rows are put
        * back below.
        */
-      const approvedForBothTypes = await rawPrisma.employee.findMany({
-        where: { terminationDate: null, cbjApprovalStatus: null },
+      // Its own two people: what other files left behind is nothing to stand on.
+      const two = ['الأول', 'الثاني'].map((name) => ({
+        organizationId: TEST_ORGANIZATION_ID,
+        fullName: `موظف الترخيص ${name}`,
+        nationalIdEnc: 'test-only',
+      }));
+      const created = await rawPrisma.employee.createManyAndReturn({
+        data: two,
         select: { id: true },
-        orderBy: { id: 'asc' },
-        take: 2,
       });
-      expect(
-        approvedForBothTypes.length,
-        'db-test has fewer than two active employees to approve, so item (f) cannot be satisfied here',
-      ).toBe(2);
+      people.push(...created.map((e) => e.id));
       await rawPrisma.employee.updateMany({
-        where: { id: { in: approvedForBothTypes.map((e) => e.id) } },
+        where: { id: { in: people } },
         data: { cbjApprovalStatus: 'CURRENT' },
       });
 
@@ -418,6 +420,7 @@ describe('Broker licence scope (e2e) — Module 0 item (e)', () => {
       where: { cbjApprovalStatus: 'CURRENT', terminationDate: null },
       data: { cbjApprovalStatus: null },
     });
+    await rawPrisma.employee.deleteMany({ where: { id: { in: people } } });
 
     if (testError instanceof Error) throw testError;
     if (testError) throw new Error(JSON.stringify(testError));

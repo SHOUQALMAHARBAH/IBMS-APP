@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import { getProspect, type Prospect } from '../../../../lib/prospect/prospect-api';
 import { ApiError, isPermissionRefused } from '../../../../lib/auth/api-client';
-import { ErrorState } from '../../../../components/ui';
+import { Button, ErrorState } from '../../../../components/ui';
 import { RecordPage } from '../../../../components/templates';
 import { usePublishRecordTrail } from '../../../../components/app/record-trail';
 import { pageStackStyle } from '../../../../components/lead/lead.styles';
@@ -18,7 +18,7 @@ import {
   profileGridStyle,
 } from '../../../../components/prospect/prospect.styles';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
-import { hasPermission } from '../../../../lib/auth/permissions';
+import { hasPermission, reachesElsewhere } from '../../../../lib/auth/permissions';
 import { TransferOwnerAction } from '../../../../components/transfer/TransferOwnerAction';
 
 function ProfileField({ label, value }: { label: string; value: string | number | null | undefined }) {
@@ -148,7 +148,27 @@ export default function ProspectProfilePage() {
               value: prospect.expectedPremium ?? '—',
             },
           ]}
-          primaryAction={null}
+          primaryAction={
+            prospect.customerId && reachesElsewhere.aCustomersFile(user) ? (
+              <Button
+                onClick={() => router.push(`/customers/${prospect.customerId}`)}
+                variant="secondary"
+                data-testid="prospect-open-customer"
+              >
+                {t('c1ProspectOpenCustomer')}
+              </Button>
+            ) : !prospect.customerId &&
+              prospect.salesOwnerUserId === user.id &&
+              reachesElsewhere.registeringACustomer(user) ? (
+              <Button
+                onClick={() => router.push(`/customers/new?prospect=${prospect.id}`)}
+                variant="primary"
+                data-testid="prospect-to-customer"
+              >
+                {t('c1ProspectToCustomer')}
+              </Button>
+            ) : null
+          }
           /*
             «نقل العميل» — OWNER DECISIONS 185 AND 187. The same component and the same shape as
             the customer file and the lead (her ruling 2); ⛔ absent entirely without

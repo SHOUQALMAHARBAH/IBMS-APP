@@ -281,6 +281,21 @@ describe('home — «mine» and the ordering', () => {
     ]);
   });
 
+  it('whoever records receipts opens the day on the money, above a complaint', async () => {
+    const { service } = build([
+      'complaint.log',
+      'complaint.read',
+      'invoice.read',
+      'receipt.record',
+    ]);
+    const out = await service.forUser(actor());
+    // By name alone the complaint would stand first.
+    expect(out.work.map((w) => w.kind)).toEqual([
+      'invoice_awaiting_collection',
+      'complaint_open',
+    ]);
+  });
+
   it('🔴 WALK 2 ROW 25 — the consent row is absent without the code that records a consent', async () => {
     /*
      *   > «١٨٢ عميلاً نشطاً بلا موافقة ← سجِّل الموافقة» … وهذا الدور لا يستطيع تسجيل موافقة أصلاً

@@ -40,7 +40,13 @@ import { smallButtonStyle } from "../lead/lead.styles";
  */
 import { badgeStyle } from "./customer.styles";
 import { actionErrorText } from "../../lib/i18n/action-error";
-import { holdReasonText } from '../../lib/module15/wording';
+import {
+  decodeMissingFields,
+  missingFieldsInWords,
+} from '../../lib/customer/file-fields';
+import { Badge } from '../ui/Badge';
+import { kycMissingStyle } from './customer.styles';
+import { holdReasonText, riskLevelText } from '../../lib/module15/wording';
 
 interface KycQueueProps {
   /*
@@ -306,7 +312,7 @@ export function KycQueue({
         stages: [],
         selected: '',
         onSelectStage: () => undefined,
-        columns: [t('commonStatus'), t('commonActions')],
+        columns: [t('c1KycFile'), t('commonStatus'), t('commonActions')],
         rows:
           items === null
             ? null
@@ -335,6 +341,41 @@ export function KycQueue({
              */
             meta: t(TYPE_LABEL_KEY[item.customer.customerType]),
             cells: [
+              <span key="file">
+                {item.risk ? (
+                  <Badge
+                    tone={
+                      !item.risk.determined
+                        ? 'warning'
+                        : item.risk.level === 'HIGH'
+                          ? 'danger'
+                          : 'neutral'
+                    }
+                    data-testid={`kyc-risk-${item.id}`}
+                  >
+                    {t('m15RiskCurrent', {
+                      الدرجة: riskLevelText(
+                        t,
+                        item.risk.level,
+                        item.risk.determined,
+                      ),
+                    })}
+                  </Badge>
+                ) : null}
+                {item.missingFields ? (
+                  <p
+                    style={kycMissingStyle}
+                    data-testid={`kyc-missing-${item.id}`}
+                  >
+                    {t('c1KycMissing', {
+                      missing: missingFieldsInWords(
+                        decodeMissingFields(item.missingFields),
+                        t,
+                      ),
+                    })}
+                  </p>
+                ) : null}
+              </span>,
               <span key="status">
 
                 <span style={badgeStyle(STATUS_TONE[item.status])}>

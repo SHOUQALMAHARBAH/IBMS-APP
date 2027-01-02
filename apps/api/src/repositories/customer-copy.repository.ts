@@ -67,7 +67,11 @@ export class CustomerCopyRepository {
       }),
       c.needsAssessment.findMany({
         where: { riskProfile: { customerId } },
-        select: { createdAt: true, questionnaireAnswers: true },
+        select: {
+          createdAt: true,
+          questionnaireAnswers: true,
+          questionnaireVersion: true,
+        },
         orderBy: { createdAt: 'asc' },
       }),
       c.asset.findMany({

@@ -722,6 +722,12 @@ const NEVER_DRIVEN: Record<string, string> = {
   'POST /money-settings/barred-kinds': 'module-8-unpaid-premiums.e2e-spec.ts',
   'POST /unpaid-premiums/:instalmentId/carrying':
     'module-8-unpaid-premiums.e2e-spec.ts',
+  'POST /unpaid-premiums/:instalmentId/insurer-payments':
+    'closing-1-carried-premium.e2e-spec.ts',
+  'POST /unpaid-premiums/insurer-payments/:id/decision':
+    'closing-1-carried-premium.e2e-spec.ts',
+  'POST /unpaid-premiums/insurer-payments/:id/payment':
+    'closing-1-carried-premium.e2e-spec.ts',
   'POST /unpaid-premiums/:instalmentId/closures':
     'module-8-unpaid-premiums.e2e-spec.ts',
   'POST /unpaid-premiums/:instalmentId/direct-payment':

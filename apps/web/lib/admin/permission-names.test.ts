@@ -348,8 +348,9 @@ describe('owner decision 127 — the permission names are hers, byte for byte', 
        * 95 → 98 with module 17’s three; 329 → 332.
        * 98 → 106 with module 14’s eight; 332 → 340.
        * 106 → 108 with module 13 part 2’s two; 340 → 342.
-       * 108 → 118 with closing stage 1’s ten; 342 → 352. */
-    ).toHaveLength(118);
+       * 108 → 111 with the closing stage's three; 342 → 345.
+       * 111 → 121 with closing stage 1’s ten; 345 → 355. */
+    ).toHaveLength(121);
     expect(
       CODES.filter(
         (c) =>
@@ -467,6 +468,8 @@ describe('the two names awaiting her ruling', () => {
       'brokerage-statement.read', // MODULE 12
       'calendar.working-week.declare',
       // MODULE 10 (2026-12-25) — six for following a claim, the engineer's words.
+      'carried-premium.pay.approve', // CLOSING 1
+      'carried-premium.pay.request', // CLOSING 1
       'cheque.record', // MODULE 8
       'claim-money.record', // MODULE 8
       'claim.adjuster.record',
@@ -538,6 +541,7 @@ describe('the two names awaiting her ruling', () => {
       'mandate.request',
       'mandate.withdraw',
       'money-settings.manage', // MODULE 8
+      'needs-questionnaire.manage', // CLOSING 1
       'office-application.fill', // CLOSING STAGE 1
       'office-application.read', // CLOSING STAGE 1
       'office-data.export', // MODULE 11

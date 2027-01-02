@@ -37,6 +37,8 @@ export class UnpaidPremiumController {
     'receipt.record',
     'uncollected-debt.close.request',
     'uncollected-debt.close.approve',
+    'carried-premium.pay.request',
+    'carried-premium.pay.approve',
   )
   @Get()
   list(@Query() query: UnpaidPremiumsQueryDto) {

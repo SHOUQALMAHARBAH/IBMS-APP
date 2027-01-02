@@ -124,6 +124,7 @@ export function RopaEntryForm({
     >
       <TextField
         label={t('ropaActivityLabel')}
+        hint={t('c1RopaActivityHint')}
         name="processingActivity"
         required
         maxLength={300}
@@ -134,7 +135,7 @@ export function RopaEntryForm({
       <DepartmentField value={department} onChange={setDepartment} />
       <TextField
         label={t('ropaDataCategoriesLabel')}
-        hint={t('m11dListHint')}
+        hint={t('c1RopaDataHint')}
         name="categoriesOfData"
         required
         maxLength={2000}
@@ -154,6 +155,7 @@ export function RopaEntryForm({
       />
       <TextField
         label={t('ropaPurposeLabel')}
+        hint={t('c1RopaPurposeHint')}
         name="purpose"
         required
         maxLength={1000}
@@ -186,7 +188,7 @@ export function RopaEntryForm({
       </details>
       <TextField
         label={t('ropaRecipientsLabel')}
-        hint={t('m11dListHint')}
+        hint={t('c1RopaRecipientsHint')}
         name="recipients"
         required
         maxLength={2000}

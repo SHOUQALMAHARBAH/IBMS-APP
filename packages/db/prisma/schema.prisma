@@ -813,6 +813,7 @@ model Organization {
   officeRegulatorySetting          OfficeRegulatorySetting?
   trainingCourses                  TrainingCourse[]
   jobTitles                        JobTitle[]
+  needsQuestionnaireVersions       NeedsQuestionnaireVersion[]
   employeeQualifications           EmployeeQualification[]
   employeeExperiences              EmployeeExperience[]
   employeeExamRecords              EmployeeExamRecord[]
@@ -886,22 +887,23 @@ model Organization {
   customerFees              CustomerFee[]
 
   // MODULE 14
-  voucherCancellations  VoucherCancellation[]
+  voucherCancellations   VoucherCancellation[]
+  carriedPremiumPayments CarriedPremiumPayment[]
   // MODULE 14
-  ledgerAccounts        LedgerAccount[]
-  postingRules          PostingRule[]
-  ledgerYears           LedgerYear[]
-  ledgerPeriodEvents    LedgerPeriodEvent[]
-  journalRequests       JournalRequest[]
-  journalRequestLines   JournalRequestLine[]
-  journalCounters       JournalCounter[]
-  journalLines          JournalLine[]
-  journalEntries        JournalEntry[]
-  requiredCapital       RequiredCapital[]
-  partnerBrokers        PartnerBroker[]
-  commissionSplits      CommissionSplit[]
-  partnerShareMovements PartnerShareMovement[]
-  partnerPayments       PartnerPayment[]
+  ledgerAccounts         LedgerAccount[]
+  postingRules           PostingRule[]
+  ledgerYears            LedgerYear[]
+  ledgerPeriodEvents     LedgerPeriodEvent[]
+  journalRequests        JournalRequest[]
+  journalRequestLines    JournalRequestLine[]
+  journalCounters        JournalCounter[]
+  journalLines           JournalLine[]
+  journalEntries         JournalEntry[]
+  requiredCapital        RequiredCapital[]
+  partnerBrokers         PartnerBroker[]
+  commissionSplits       CommissionSplit[]
+  partnerShareMovements  PartnerShareMovement[]
+  partnerPayments        PartnerPayment[]
 
   // CLOSING STAGE 1
   officeForms                    OfficeForm[]
@@ -3203,27 +3205,31 @@ enum NeedsAssessmentStatus {
 /// here: linking an approved assessment to an Opportunity/RFQ is Process
 /// 11+, not built yet.
 model NeedsAssessment {
-  id                        String                @id @default(uuid())
+  id                        String                     @id @default(uuid())
   /// Part I §3.2 (multi-tenancy) — the Organization (brokerage office) this
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
-  organizationId            String                @default(dbgenerated())
-  organization              Organization          @relation(fields: [organizationId], references: [id])
+  organizationId            String                     @default(dbgenerated())
+  organization              Organization               @relation(fields: [organizationId], references: [id])
   riskProfileId             String
-  riskProfile               RiskProfile           @relation(fields: [riskProfileId], references: [id])
+  riskProfile               RiskProfile                @relation(fields: [riskProfileId], references: [id])
   questionnaireAnswers      Json
+  /// Owner decision 252 item 1 — the version of the office's questionnaire this was asked. Null on an older one:
+  /// it is read with the system's questions of its day.
+  questionnaireVersionId    String?
+  questionnaireVersion      NeedsQuestionnaireVersion? @relation(fields: [questionnaireVersionId], references: [id], onDelete: Restrict)
   recommendedCoverageLines  String[] // Fire, Machinery Breakdown, BI, Workers Comp, Product Liability, Burglary, Public Liability, Motor, Cyber, Group Life...
-  status                    NeedsAssessmentStatus @default(DRAFT)
+  status                    NeedsAssessmentStatus      @default(DRAFT)
   createdByUserId           String
   reviewedByUserId          String?
   approvedByUserId          String?
-  createdAt                 DateTime              @default(now())
-  updatedAt                 DateTime              @updatedAt
+  createdAt                 DateTime                   @default(now())
+  updatedAt                 DateTime                   @updatedAt
   /// Part 4 — set only when this pair's two halves were performed by ONE person in an office that
   /// has declared COMBINED mode. The `NeedsAssessment_maker_checker_distinct` family of CHECK constraints
   /// admits a self-approval only when this is non-null, and a trigger on `CombinedDutyAct` refuses
   /// the act itself unless the office is COMBINED. One column PER CONSTRAINT, never per table.
   approverCombinedDutyActId String?
-  approverCombinedDutyAct   CombinedDutyAct?      @relation("NeedsAssessmentApproverCombinedDuty", fields: [approverCombinedDutyActId], references: [id], onDelete: Restrict)
+  approverCombinedDutyAct   CombinedDutyAct?           @relation("NeedsAssessmentApproverCombinedDuty", fields: [approverCombinedDutyActId], references: [id], onDelete: Restrict)
 
   /// Part 4 — set only when this pair's two halves were performed by ONE person in an office that
   /// has declared COMBINED mode. The `NeedsAssessment_maker_checker_distinct` family of CHECK constraints
@@ -3245,6 +3251,7 @@ model NeedsAssessment {
   reviewerApproverCombinedDutyAct   CombinedDutyAct? @relation("NeedsAssessmentReviewerApproverCombinedDuty", fields: [reviewerApproverCombinedDutyActId], references: [id], onDelete: Restrict)
 
   @@index([riskProfileId])
+  @@index([questionnaireVersionId])
   @@index([status])
   @@index([createdByUserId])
   @@index([organizationId])
@@ -4120,6 +4127,9 @@ model Policy {
   /// Null only on an old row that nobody recorded.
   placedByUserId            String?
   issuedByUserId            String?
+  /// Who last put the issued cover right after the check found a difference. ⛔ Not the one who checks it again.
+  coverCorrectedByUserId    String?
+  coverCorrectedAt          DateTime?
   /// MODULE 19 PART 2 — INSURER_PORTAL when the company itself stated what this policy says. The office
   /// does not edit such a policy: a mistake goes back to the company with a reason.
   source                    RecordSource         @default(RECORDED_BY_OFFICE)
@@ -4532,6 +4542,8 @@ enum VoucherPurpose {
   PREMIUM_TAKEN_TO_OFFICE
   /// MODULE 13 part 2 — another broker's share of this office's commission, paid to him, or given back by him.
   PARTNER_SHARE
+  /// Owner decision 252/3 — the bank turned a currency the trust account held into dinars.
+  CURRENCY_EXCHANGE
 }
 
 enum VoucherBook {
@@ -4566,6 +4578,14 @@ model Voucher {
   /// True where no bank line will ever show it: a kept balance used, a credit set against a transfer.
   nonBank               Boolean        @default(false)
   totalAmount           Decimal        @db.Decimal(18, 3)
+  /// Owner decision 252/3 — the currency the money really moved in (`totalAmount` is what it settled, in dinars), with its rate, the rate's day and its source.
+  currency              String         @default("JOD")
+  currencyAmount        Decimal?       @db.Decimal(18, 3)
+  exchangeRate          Decimal?       @db.Decimal(18, 6)
+  rateDate              DateTime?
+  rateSource            String?
+  /// The trust account held none of that currency: the bank took its worth in dinars.
+  fromDinars            Boolean        @default(false)
   customerId            String?
   customer              Customer?      @relation(fields: [customerId], references: [id], onDelete: Restrict)
   insurerId             String?
@@ -4594,9 +4614,10 @@ model Voucher {
 
   // MODULE 14 (owner decision 250)
   /// The day two people cancelled it. It keeps its number, and an opposite movement stands beside its own.
-  cancelledOn    DateTime?             @db.Date
-  cancellations  VoucherCancellation[]
-  partnerPayment PartnerPayment?
+  cancelledOn           DateTime?              @db.Date
+  cancellations         VoucherCancellation[]
+  partnerPayment        PartnerPayment?
+  carriedPremiumPayment CarriedPremiumPayment?
 
   @@unique([organizationId, book, series, year, number])
   @@index([organizationId, occurredOn])
@@ -4810,6 +4831,12 @@ model Cheque {
   chequeNumber      String
   bankName          String
   amount            Decimal            @db.Decimal(18, 3)
+  /// Owner decision 252/3 — the currency it is written in (`amount` is what it stands for in dinars), with its rate, the rate's day and its source.
+  currency          String             @default("JOD")
+  currencyAmount    Decimal?           @db.Decimal(18, 3)
+  exchangeRate      Decimal?           @db.Decimal(18, 6)
+  rateDate          DateTime?
+  rateSource        String?
   dueDate           DateTime           @db.Date
   /// The name written on it: who drew it, or who it is payable to.
   holderName        String
@@ -4918,10 +4945,43 @@ model UnpaidPremiumCarriedByOffice {
   recordedByUserId String
   recordedAt       DateTime                @default(now())
 
+  /// What the office paid the insurer of it out of its own money, standing now (owner decision 252/8).
+  paidToInsurer Decimal                 @default(0) @db.Decimal(18, 3)
+  payments      CarriedPremiumPayment[]
+
   // MODULE 9
   commissionSetOffs CommissionSettlementLine[]
 
   @@index([organizationId])
+}
+
+/// OWNER DECISION 252/8 — THE OFFICE PAYS THE INSURER A PREMIUM IT CARRIED, out of its own money and never the
+/// trust account. One person asks, another approves (the twenty-third maker/checker pair), and the payment is
+/// recorded with its day and its reference on a numbered paper. ⛔ The customer still owes the premium.
+model CarriedPremiumPayment {
+  id                String                       @id @default(uuid())
+  organizationId    String                       @default(dbgenerated())
+  organization      Organization                 @relation(fields: [organizationId], references: [id])
+  carriedId         String
+  carried           UnpaidPremiumCarriedByOffice @relation(fields: [carriedId], references: [id], onDelete: Restrict)
+  /// What was asked for. What is paid is never more.
+  amount            Decimal                      @db.Decimal(18, 3)
+  reason            String
+  requestedByUserId String
+  requestedAt       DateTime                     @default(now())
+  decision          DebtClosureDecision?
+  decisionReason    String?
+  decidedByUserId   String?
+  decidedAt         DateTime?
+  combinedDutyActId String?
+  combinedDutyAct   CombinedDutyAct?             @relation("CarriedPremiumPaymentCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
+  /// The paper it was paid on, once.
+  voucherId         String?                      @unique
+  voucher           Voucher?                     @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, requestedAt(sort: Desc)])
+  @@index([carriedId])
+  @@index([combinedDutyActId])
 }
 
 /// ITEM 9 — ART. 15/ح. The customer did not pay and the office told the insurer: the day and the paper.
@@ -5746,6 +5806,8 @@ enum MoneySide {
   OFFICE
   /// MODULE 13 part 2 — another broker this office shares a commission with.
   PARTNER
+  /// Owner decision 252/3 — a difference of exchange: nobody paid it and nobody received it.
+  EXCHANGE
 }
 
 enum MoneyMovementKind {
@@ -5782,6 +5844,9 @@ enum MoneyMovementKind {
   /// What he gives back of a share whose commission was taken back after he was paid.
   PARTNER_SHARE_GIVEN_BACK
   PARTNER_SHARE_GIVEN_BACK_CANCELLED
+  /// Owner decision 252/3 — what a payment in another currency came to above or below what it settled.
+  EXCHANGE_DIFFERENCE
+  EXCHANGE_DIFFERENCE_CANCELLED
 }
 
 /// MODULE 8 item 1 — whose money it is while it stands in the trust account. Every movement that
@@ -11844,9 +11909,10 @@ model CombinedDutyAct {
   debtClosures    UncollectedDebtClosure[] @relation("UncollectedDebtClosureCombinedDuty")
   dpiaSignatures  DpiaSignature[]          @relation("DpiaSignatureCombinedDuty")
 
-  voucherCancellations VoucherCancellation[] @relation("VoucherCancellationCombinedDuty")
+  voucherCancellations   VoucherCancellation[]   @relation("VoucherCancellationCombinedDuty")
+  carriedPremiumPayments CarriedPremiumPayment[] @relation("CarriedPremiumPaymentCombinedDuty")
   // MODULE 14
-  journalRequests      JournalRequest[]      @relation("JournalRequestCombinedDuty")
+  journalRequests        JournalRequest[]        @relation("JournalRequestCombinedDuty")
 
   @@index([organizationId, actedAt(sort: Desc)])
   @@index([entity, entityId])
@@ -13578,6 +13644,10 @@ model GateTransfer {
   fees                  Decimal           @db.Decimal(18, 3)
   total                 Decimal           @db.Decimal(18, 3)
   sentAt                DateTime          @default(now())
+  /// What the bank shows, where it did not go in dinars (owner decision 252/3).
+  currency              String            @default("JOD")
+  currencyAmount        Decimal?          @db.Decimal(18, 3)
+  exchangeRate          Decimal?          @db.Decimal(18, 6)
   /// What the company's LAST answer says. Moved by the company alone.
   state                 GateTransferState @default(SENT)
 
@@ -15621,6 +15691,10 @@ enum JournalEntryKind {
 enum JournalRequestKind {
   MANUAL
   REVERSAL
+  /// The balances the office begins with, out of Excel: once for each type of insurance unless reversed (252/9).
+  OPENING
+  /// The last closed month opens again (252/14-أ).
+  REOPEN
 }
 
 enum LedgerPeriodAction {
@@ -15680,6 +15754,9 @@ enum LedgerEventKind {
   PARTNER_SHARE_PAID_RETURNED
   PARTNER_SHARE_GIVEN_BACK
   PARTNER_SHARE_GIVEN_BACK_CANCELLED
+  /// Owner decision 252/3 — what a payment in another currency came to above or below what it settled.
+  EXCHANGE_DIFFERENCE
+  EXCHANGE_DIFFERENCE_CANCELLED
 }
 
 /// Item 1 — the office's own chart of accounts. ⛔ Never planted: not by a migration, at registration or by a seed.
@@ -15755,6 +15832,9 @@ model LedgerPeriodEvent {
   reason         String?
   actedByUserId  String
   actedAt        DateTime           @default(now())
+  /// The approved request a month was reopened by (252/14-أ). None before that decision, and none on a closing.
+  requestId      String?            @unique
+  request        JournalRequest?    @relation(fields: [requestId], references: [id], onDelete: Restrict)
 
   @@unique([organizationId, number])
 }
@@ -15765,7 +15845,10 @@ model JournalRequest {
   organizationId    String               @default(dbgenerated())
   organization      Organization         @relation(fields: [organizationId], references: [id])
   kind              JournalRequestKind
-  series            InvoiceSeries
+  /// Null where the entry is shared between the two types, and where a month is reopened.
+  series            InvoiceSeries?
+  /// How much of a shared expense is life insurance's, out of a hundred; the rest is general's (252/11).
+  lifePercent       Decimal?             @db.Decimal(5, 2)
   entryDate         DateTime             @db.Date
   reversesEntryId   String?
   reversesEntry     JournalEntry?        @relation("JournalRequestReverses", fields: [reversesEntryId], references: [id], onDelete: Restrict)
@@ -15780,6 +15863,7 @@ model JournalRequest {
   combinedDutyAct   CombinedDutyAct?     @relation("JournalRequestCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
   lines             JournalRequestLine[]
   entries           JournalEntry[]       @relation("JournalEntryRequest")
+  reopened          LedgerPeriodEvent?
 
   @@index([organizationId, requestedAt(sort: Desc)])
   @@index([reversesEntryId])
@@ -15850,6 +15934,7 @@ model JournalEntry {
 
   @@unique([organizationId, series, year, number])
   @@unique([organizationId, eventKind, sourceId, round])
+  @@index([sourceId])
   @@index([organizationId, entryDate])
   @@index([requestId])
   @@index([ledgerYearId])
@@ -16438,4 +16523,22 @@ enum DsrOtherSubjectKind {
   EMPLOYEE
   FORMER_EMPLOYEE
   OTHER
+}
+
+/// Owner decision 252 item 1 — the office's own questionnaire for one kind of customer, a whole version at a time.
+/// Written once: a later wording is a later version, and an assessment stays on the one it was asked.
+model NeedsQuestionnaireVersion {
+  id                String            @id @default(uuid())
+  organizationId    String            @default(dbgenerated())
+  organization      Organization      @relation(fields: [organizationId], references: [id])
+  customerKind      CustomerType
+  number            Int
+  /// `StoredQuestion[]` in the order they are asked.
+  questions         Json
+  /// Null where the system wrote it: the questions it comes with, or one it gained later.
+  publishedByUserId String?
+  publishedAt       DateTime          @default(now())
+  assessments       NeedsAssessment[]
+
+  @@unique([organizationId, customerKind, number])
 }

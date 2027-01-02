@@ -59,6 +59,9 @@ const REPORT = {
 };
 
 async function mockPayables(page: Page, opts: { status?: number } = {}) {
+  await page.route("http://localhost:4000/insurer-accounting/differences**", (route) =>
+    route.fulfill({ status: 200, json: { asOf: REPORT.asOf, items: [] } }),
+  );
   await page.route(
     "http://localhost:4000/insurer-accounting/payables**",
     (route) => {

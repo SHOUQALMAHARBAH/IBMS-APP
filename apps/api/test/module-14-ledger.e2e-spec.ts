@@ -161,6 +161,19 @@ async function posted(body: object): Promise<string> {
   );
   return done.entries[0].id;
 }
+/** One person asks with a reason and a second one agrees. */
+async function reopened(closed: string): Promise<Overview> {
+  const { reopening } = await ask<{ reopening: { id: string } }>(
+    'periods/reopen',
+    { month: closed, reason: WHY },
+  );
+  await ask(
+    `requests/${reopening.id}/decision`,
+    { decision: 'APPROVED' },
+    boss,
+  );
+  return see<Overview>('periods', boss);
+}
 
 beforeAll(async () => {
   app = await createTestApp();
@@ -704,24 +717,20 @@ describe('periods (5) and the closing of a year (7, 8)', () => {
     const [e] = await entriesOf(`sourceId=${invoice.id}`);
     expect(e).toMatchObject({ entryDate: m1.first, occurredOn: m2.last });
 
-    // Reopening is the manager's, with a reason, and of the last closed month alone.
+    // Whoever closes may ask; the last closed month alone opens, and only when a second person agrees (252/14-أ).
     expect(
       (
         await o.post(
           '/ledger/periods/reopen',
           { month: m2.month, reason: WHY },
-          books,
+          reader,
         )
       ).status,
     ).toBe(403);
     expect(
-      await no(422, 'periods/reopen', { month: m1.month, reason: WHY }, boss),
+      await no(422, 'periods/reopen', { month: m1.month, reason: WHY }),
     ).toBe('LEDGER_ONLY_LAST_MONTH_REOPENS');
-    const open = await ask<Overview>(
-      'periods/reopen',
-      { month: m2.month, reason: WHY },
-      boss,
-    );
+    const open = await reopened(m2.month);
     expect(open.history[0]).toMatchObject({ action: 'REOPEN', reason: WHY });
     await posted(rent(m2.last, '10.000'));
   });
@@ -829,7 +838,7 @@ describe('periods (5) and the closing of a year (7, 8)', () => {
         // ⛔ No verdict: a number beside a number.
         expect(JSON.stringify(now)).not.toMatch(/meets|breach|compliant/i);
 
-        await ask('periods/reopen', { month: end.month, reason: WHY }, boss);
+        await reopened(end.month);
         expect(await standing('4')).toBe('-1000.000');
         expect((await see<Overview>('periods')).years[0].closed).toBe(false);
         await posted(rent(end.last, '50.000'));

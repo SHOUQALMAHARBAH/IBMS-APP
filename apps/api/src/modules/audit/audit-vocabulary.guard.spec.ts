@@ -177,7 +177,6 @@ const NOT_ONE_CUSTOMERS: Record<string, readonly string[]> = {
     'KnowledgeBaseArticle',
     // MODULE 14 — the ledger's own settings: accounts, rules, years, months, the capital required.
     'LedgerAccount',
-    'LedgerPeriodEvent',
     'LedgerYear',
     'PostingRule',
     'RequiredCapital',
@@ -214,6 +213,8 @@ const NOT_ONE_CUSTOMERS: Record<string, readonly string[]> = {
     'SlaPolicy',
     'StaffApproval',
     'TrainingCourse',
+    // The office's own questions, asked of every customer.
+    'NeedsQuestionnaireVersion',
     // A paper sent for a form and never saved with it: nobody knows yet whose it would have been.
     'UnsavedPaper',
     'TrustedDevice',

@@ -8,12 +8,12 @@
 --   3  nothing is written on the paper of a consent whose lead was erased
 
 -- The forms of his consents come before their answers.
-UPDATE "erasure_private"."reach" SET "step" = 174 WHERE "step" = 173 AND "tbl" = 'PrivacySampleItem';
-UPDATE "erasure_private"."reach" SET "step" = 173 WHERE "step" = 172 AND "tbl" = 'FilledFormAnswer';
+UPDATE "erasure_private"."reach" SET "step" = 176 WHERE "step" = 175 AND "tbl" = 'PrivacySampleItem';
+UPDATE "erasure_private"."reach" SET "step" = 175 WHERE "step" = 174 AND "tbl" = 'FilledFormAnswer';
 INSERT INTO "erasure_private"."reach" ("step", "tbl", "fk", "parent") VALUES
-  (172, 'FilledForm', 'consentRecordId', 'ConsentRecord'),
-  (175, 'DataTransferRecord', 'customerId', 'Customer'),
-  (176, 'PrivacySampleItem', 'dataTransferRecordId', 'DataTransferRecord');
+  (174, 'FilledForm', 'consentRecordId', 'ConsentRecord'),
+  (177, 'DataTransferRecord', 'customerId', 'Customer'),
+  (178, 'PrivacySampleItem', 'dataTransferRecordId', 'DataTransferRecord');
 
 -- Files named by a form of his. Put into whatever text the function has today: other migrations wrote
 -- sentences into it, and nothing of them is retyped here.

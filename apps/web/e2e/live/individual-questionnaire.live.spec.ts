@@ -87,6 +87,7 @@ test.describe('live — an individual is asked their own questions', () => {
     await answer(page, 'hasCurrentInsurance', 'no').check();
     await answer(page, 'claimedInLastThreeYears', 'no').check();
     await answer(page, 'travelsRegularly', 'yes').check();
+    await answer(page, 'wantsRegularIncome', 'no').check();
     await save.click();
 
     await expect(page).toHaveURL(/\/needs-assessments\/[0-9a-f-]{36}/);

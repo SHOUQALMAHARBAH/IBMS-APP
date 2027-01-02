@@ -1332,6 +1332,19 @@ export const openableCardControl: CSSProperties = {
  * and it is right to: a primitive that improvises its own spacing is how two primitives end up
  * a few pixels apart.
  */
+/** What a registration is about to record, a step under its name and its boxes side by side. */
+export const reviewStepStyle: CSSProperties = {
+  borderBlockStart: '1px solid var(--border-default)',
+  paddingBlock: 'var(--space-3)',
+};
+export const reviewListStyle: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(14rem, 1fr))',
+  gap: 'var(--space-3)',
+  margin: 0,
+  overflowWrap: 'anywhere',
+};
+
 export const wizardControlsStyle: CSSProperties = {
   display: 'flex',
   gap: '0.5rem',
@@ -1362,4 +1375,9 @@ export const formInteractiveFieldsetStyle: CSSProperties = {
 export const twoActsRowStyle: CSSProperties = {
   display: 'flex',
   gap: '0.5rem',
+};
+
+/** A notice standing above a box or a button keeps its distance from it. */
+export const noteAboveControl: CSSProperties = {
+  marginBlockEnd: 'var(--space-4)',
 };

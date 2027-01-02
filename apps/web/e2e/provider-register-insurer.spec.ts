@@ -304,8 +304,9 @@ test.describe('registering an insurance company', () => {
 
     await expect(page.getByTestId('registered-company')).toContainText('INS-1');
     await expect(page.getByTestId('licensed-categories')).toContainText(
-      'GENERAL, LIFE',
+      'General, Life',
     );
+    await expect(page.getByTestId('invite-first-administrator')).toBeVisible();
     // BOTH types, which says something specific: art. 3/a's one-type rule binds a natural-person
     // BROKER, not a company.
     await expect(page.getByTestId('licensed-lines')).toContainText('2');

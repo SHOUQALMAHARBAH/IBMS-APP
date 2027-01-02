@@ -219,6 +219,18 @@ export interface ClaimView {
    *  decision as it arrived, the telling of the customer, lateness and the next step. */
   follow: ClaimFollowFacts;
   /**
+   * What was claimed beside what came: the amount reported with the claim, what the company agreed
+   * to pay, what it has paid so far, and what is left of its decision. `aboveClaimed` is true when
+   * more came than was ever claimed, which somebody has to look at.
+   */
+  money: {
+    claimed: string;
+    agreed: string | null;
+    received: string;
+    left: string | null;
+    aboveClaimed: boolean;
+  };
+  /**
    * Set once this record was withdrawn as raised in error — null on every live one. Carries the actor, the
    * timestamp and the mandatory reason, because a record that vanished and a record marked withdrawn tell a
    * reader two different things and only one of them is true here.
@@ -623,6 +635,7 @@ export class ClaimService {
       expiryDate: claim.policy.expiryDate,
       lossDate: claim.lossDate,
     });
+    const follow = claimFollowFacts(claim, names);
     return {
       id: claim.id,
       policyId: claim.policyId,
@@ -703,7 +716,25 @@ export class ClaimService {
       })),
       createdAt: claim.createdAt,
       updatedAt: claim.updatedAt,
-      follow: claimFollowFacts(claim, names),
+      follow,
+      money: this.moneyView(claim, follow.decisionInForce?.approvedAmount),
+    };
+  }
+
+  private moneyView(
+    claim: ClaimWithContext,
+    agreed: string | null | undefined,
+  ): ClaimView['money'] {
+    const received = claim.claimMoney.reduce(
+      (sum, part) => sum.plus(part.amount),
+      quantizeMoney(0),
+    );
+    return {
+      claimed: formatMoney(claim.estimatedLoss),
+      agreed: agreed ?? null,
+      received: formatMoney(received),
+      left: agreed ? formatMoney(quantizeMoney(agreed).minus(received)) : null,
+      aboveClaimed: received.greaterThan(claim.estimatedLoss),
     };
   }
 

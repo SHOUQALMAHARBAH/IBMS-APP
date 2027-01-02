@@ -391,6 +391,7 @@ test.describe("«الأرقام القانونية» — the provider's screen (
       sourcePrintedPage: 17,
       effectiveFrom: "2027-01-01",
     });
+    await expect(page.getByTestId("legal-value-saved")).toContainText("حُفظت القيمة القانونية.");
   });
 
   test("🔴 «تصحيح» sends NO code, NO name and NO effectiveFrom — all three absences asserted", async ({
@@ -507,6 +508,28 @@ test.describe("«أرقام يقرّرها مكتبك» — the office's screen 
         "المكتب يعمل قبل أن تُعبّأ، لكنها تلزم ليمشي المكتب كله على ما قرّره.",
       ),
     ).toBeVisible();
+  });
+
+  test("and it reminds of the claims' stale limit until the office writes one (decision 229/10)", async ({
+    page,
+  }) => {
+    await mockAuth(page, { codes: [READ, DECLARE, "claim.read"] });
+    await mockLegalValues(page, { inForce: [] });
+    let days: number | null = null;
+    await page.route("**/claim-settings/stale-limit", (route) =>
+      route.fulfill({ status: 200, json: { days } }),
+    );
+    await page.goto("/office-legal-values");
+    const note = page.getByTestId("claim-stale-undecided");
+    await expect(note).toBeVisible();
+    await expect(note.getByRole("link")).toHaveAttribute(
+      "href",
+      "/settings/claims",
+    );
+    days = 20;
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(note).toHaveCount(0);
   });
 
   test("🔴 a filled value leaves the reminder, and only the unfilled ones stay", async ({

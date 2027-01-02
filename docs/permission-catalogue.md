@@ -1,6 +1,6 @@
 # Permission catalogue — دليل الصلاحيات
 
-> **352 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
+> **355 permission codes across 14 modules.** Generated from the seeded database by `npx tsx scripts/export-permission-catalogue.ts`, so this is what the Role screen actually renders — not a separate list that can drift from it.
 >
 > **The English text is the stored description.** It is developer-facing and often terse: a hint at what the code gates, not something to translate word for word.
 >
@@ -69,7 +69,7 @@
 | `claim.settle.second-approve` | NO LONGER USED («قرارات ٩ تشرين الأول» رقم ٤٣) — the office no longer gives a claim settlement a second approval. Settlements recorded before this change stay readable on the claim. Granting or withdrawing it changes nothing | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `claims-analytics.view` | View Loss Ratio and claims analytics | BRANCH_DEPARTMENT_MANAGER, CLAIMS_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR |
 
-## commercial-front-office — المكتب الأمامي التجاري  (39)
+## commercial-front-office — المكتب الأمامي التجاري  (40)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
@@ -99,6 +99,7 @@
 | `needs-assessment.create` | Capture a Needs Assessment questionnaire | SALES_RELATIONSHIP_OFFICER |
 | `needs-assessment.read` | List/read Needs Assessments | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `needs-assessment.update` | Correct a needs assessment before it is submitted | SALES_RELATIONSHIP_OFFICER |
+| `needs-questionnaire.manage` | Write the office's own questions in the needs assessment: add them, order them, reword any question and stop the office's own. It removes none of the system's questions and changes no earlier assessment. | BRANCH_DEPARTMENT_MANAGER, SYSTEM_SECURITY_ADMINISTRATOR |
 | `program.assemble` | Assemble a multi-line Insurance Program from risk-assessment results | PLACEMENT_TECHNICAL_OFFICER |
 | `program.read` | List/read Insurance Programs | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, PLACEMENT_TECHNICAL_OFFICER, SALES_RELATIONSHIP_OFFICER |
 | `prospect.capture` | Convert/qualify a Lead into a Prospect | SALES_RELATIONSHIP_OFFICER |
@@ -200,10 +201,12 @@
 | `service-request.manage` | Handle a customer service request (certificate/copy/change) | BRANCH_DEPARTMENT_MANAGER, SALES_RELATIONSHIP_OFFICER |
 | `sla-dashboard.view` | Monitor the SLA dashboard across modules | BRANCH_DEPARTMENT_MANAGER, COMPLIANCE_OFFICER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR |
 
-## finance — المالية  (37)
+## finance — المالية  (39)
 
 | Code | English description (stored) | Held by |
 |---|---|---|
+| `carried-premium.pay.approve` | Approve or refuse a request to pay the insurer a premium the office carried, from the office's own money. The payment is recorded only after the approval. | BRANCH_DEPARTMENT_MANAGER |
+| `carried-premium.pay.request` | Ask for the office to pay the insurer, from its own money and never the trust account, a premium it carried for a customer, and record the payment with its day and reference after a second person approves. The customer still owes the premium. | FINANCE_COLLECTIONS_OFFICER |
 | `cheque.record` | Record a cheque received or written, and every step of it: deposited, collected, returned, handed over, cashed. | FINANCE_COLLECTIONS_OFFICER |
 | `claim-money.record` | Record which way the money of a claim went: from the insurer to the customer directly, or through the office, with the day it was received and the day it was handed over. | FINANCE_COLLECTIONS_OFFICER |
 | `client-accounting.read` | View the client accounts-receivable/ageing report | BRANCH_DEPARTMENT_MANAGER, EXECUTIVE_MANAGEMENT, EXTERNAL_AUDITOR, FINANCE_COLLECTIONS_OFFICER |
@@ -219,10 +222,10 @@
 | `invoice.cancel` | Cancel an invoice nothing has been collected on, with a written reason. The invoice and its number stay in the register, and a new invoice can then be raised for the same policy. | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `invoice.create` | Raise a premium invoice | FINANCE_COLLECTIONS_OFFICER |
 | `ledger.accounts.manage` | Write the office chart of accounts or bring it from Excel, name the two accounts of each kind of movement, and declare a financial year with the basis of its commission income. | FINANCE_COLLECTIONS_OFFICER |
-| `ledger.entry.approve` | Approve or refuse a manual entry or the reversal of an entry, with a reason for a refusal. | BRANCH_DEPARTMENT_MANAGER |
-| `ledger.entry.prepare` | Ask for a manual entry, such as rent or salaries, or for an entry to be reversed, with the reason. Nothing is posted until another person approves. | FINANCE_COLLECTIONS_OFFICER |
-| `ledger.period.close` | Close a month once it has ended, close a financial year and move its result to equity, and record the capital required of the office. | FINANCE_COLLECTIONS_OFFICER |
-| `ledger.period.reopen` | Reopen the last closed month with a written reason. If it was the last month of a financial year, the year reopens with it. | BRANCH_DEPARTMENT_MANAGER |
+| `ledger.entry.approve` | Approve or refuse a manual entry, the balances the office begins with or the reversal of an entry, with a reason for a refusal. | BRANCH_DEPARTMENT_MANAGER |
+| `ledger.entry.prepare` | Ask for a manual entry, such as rent or salaries, for the balances the office begins with from an Excel file, or for an entry to be reversed, with the reason. Nothing is posted until another person approves. | FINANCE_COLLECTIONS_OFFICER |
+| `ledger.period.close` | Close a month once it has ended, ask with a reason for the last closed month to be reopened, close a financial year and move its result to equity, and record the capital required of the office. | FINANCE_COLLECTIONS_OFFICER |
+| `ledger.period.reopen` | Agree or refuse to reopen the last closed month when another person asks for it with a written reason. If it was the last month of a financial year, the year reopens with it. | BRANCH_DEPARTMENT_MANAGER |
 | `ledger.read` | See the double-entry ledger: its entries, the chart of accounts, what waits for an account, the trial balance, the income statement, the balance sheet and the statement of each insurer, and download them. | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `money-settings.manage` | Switch off the means of payment the office does not use, and say which insurance lines belong to each kind of premium a broker does not receive. | BRANCH_DEPARTMENT_MANAGER, FINANCE_COLLECTIONS_OFFICER |
 | `opening-balance.record` | Enter the debts customers already owed the office before it began working on the system, with their past due date and a written reason. They are shown apart from new business in every report. | FINANCE_COLLECTIONS_OFFICER |
@@ -434,8 +437,8 @@
 
 ## Measured, so the numbers are checkable
 
-- **352** codes, **14** modules.
-- **18** held by no seeded role; **143** held by exactly one.
+- **355** codes, **14** modules.
+- **18** held by no seeded role; **145** held by exactly one.
 - **0** have no stored English description.
 
 Regenerate after any permission change. The sibling file `docs/permission-catalogue-for-descriptions.txt` is the one to TYPE INTO — it carries an `ar:` line per code and is regenerated without destroying what is already written there.

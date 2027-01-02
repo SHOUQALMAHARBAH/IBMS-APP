@@ -53,6 +53,8 @@ const SUMMARY = {
     reversed: "0.000",
     outstanding: "6000.000",
     entryCount: 2,
+    partnerShare: "1200.000",
+    officeNet: "16800.000",
     byInsurer: [
       {
         insurerId: "ins-1",
@@ -64,6 +66,8 @@ const SUMMARY = {
         reversed: "0.000",
         outstanding: "6000.000",
         entryCount: 2,
+        partnerShare: "1200.000",
+        officeNet: "16800.000",
       },
     ],
   },

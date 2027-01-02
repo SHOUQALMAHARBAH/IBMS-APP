@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { SalesTarget } from '@ibms/db';
+import { officeMoments } from '../common/period.util';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface CreateSalesTargetInput {
@@ -89,7 +90,7 @@ export class SalesPerformanceRepository {
     return this.prisma.client.lead.count({
       where: {
         ownerUserId: { in: ownerUserIds },
-        createdAt: { gte: from, lt: to },
+        createdAt: officeMoments(from, to),
       },
     });
   }
@@ -102,7 +103,7 @@ export class SalesPerformanceRepository {
     return this.prisma.client.prospect.count({
       where: {
         salesOwnerUserId: { in: ownerUserIds },
-        createdAt: { gte: from, lt: to },
+        createdAt: officeMoments(from, to),
       },
     });
   }

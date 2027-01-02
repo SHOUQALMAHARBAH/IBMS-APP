@@ -282,7 +282,7 @@ test("browses the audit log, looks up workflow history, and looks up document hi
    * replacement would render both and satisfy a presence-only check.
    */
   const versions = page.getByTestId("document-versions");
-  await expect(versions.getByText("v1 (the requested version)")).toBeVisible();
+  await expect(versions.getByText("Version 1 (the requested version)")).toBeVisible();
   await expectAbsentWithin(versions, (s) => s.getByText("(requested)", { exact: true }));
 
   /*

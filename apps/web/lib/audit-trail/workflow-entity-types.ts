@@ -75,11 +75,8 @@ export type WorkflowEntityType =
  * owner wrote nothing and `null` is now reachable by no member.
  *
  *   * `Opportunity` → «الفرص» / "Opportunities", the FIRST HALF of `navOpportunitiesMarket`
- *     («الفرص / السوق»); the `/ السوق` belongs to the combined screen. **That nav label is the un-stale
- *     twin of this screen's own `<h1>`**, which reads «طلب عروض الأسعار / السوق» / "RFQ / market" and
- *     names the RFQ rather than the Opportunity — the nav entry was corrected for exactly that reason
- *     on 2026-10-19 and the `<h1>` was not. Deriving from the `<h1>` would have put a label meaning
- *     "RFQ" beside `RFQInsurer`'s own «مشاركات شركات التأمين».
+ *     («الفرص / السوق»); the `/ السوق` belongs to the combined screen. The
+ *     screen's own `<h1>` reads the same words since 2 January 2027.
  *   * `Endorsement` → «الملحقات» from `policyRequestedExtensionsLabel`, and "Endorsements" from
  *     `endorsementSectionHeading` — TWO SOURCES, because that extensions key's English says
  *     *extensions* rather than endorsements. There is still no `/endorsements` screen; an endorsement

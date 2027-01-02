@@ -1,5 +1,7 @@
 'use client';
 
+import { useNewestAnswer } from '../../../lib/navigation/search-as-typed';
+import { useKeptOnReturn } from '../../../lib/navigation/kept-on-return';
 import { Ltr, LtrOr } from '../../../components/ui/Ltr';
 import {
   Button,
@@ -120,9 +122,17 @@ export default function InvoicesPage() {
      invoice restarts the clock rather than reusing the first one's fading toast. */
   const [toast, setToast] = useState<string | null>(null);
   const [toastToken, setToastToken] = useState(0);
-  const [search, setSearch] = useState('');
-  const [correctedOnly, setCorrectedOnly] = useState(false);
-  const [openingOnly, setOpeningOnly] = useState(false);
+  const [search, setSearch] = useKeptOnReturn('/invoices', 'search', '');
+  const [correctedOnly, setCorrectedOnly] = useKeptOnReturn(
+    '/invoices',
+    'correctedOnly',
+    false,
+  );
+  const [openingOnly, setOpeningOnly] = useKeptOnReturn(
+    '/invoices',
+    'openingOnly',
+    false,
+  );
   const [recordingOld, setRecordingOld] = useState(false);
   /* Invoices raised while the commission was still subtracted that had money on them. */
   const [correctedCount, setCorrectedCount] = useState(0);
@@ -134,7 +144,11 @@ export default function InvoicesPage() {
   const [endorsements, setEndorsements] = useState<EndorsementToInvoice[]>([]);
   const [endorsementTotal, setEndorsementTotal] = useState(0);
   const [issuing, setIssuing] = useState(false);
-  const [pageIndex, setPageIndex] = useState(0);
+  const [pageIndex, setPageIndex] = useKeptOnReturn(
+    '/invoices',
+    'pageIndex',
+    0,
+  );
 
   const canRead = !!user && hasPermission(user, 'client-accounting.read');
   const canRecordReceipt = !!user && hasPermission(user, 'receipt.record');
@@ -156,21 +170,24 @@ export default function InvoicesPage() {
    */
   const urlCustomerId = useSearchParams().get('customerId') ?? '';
 
+  const ask = useNewestAnswer();
   const load = useCallback(async () => {
+    const mine = ask();
     try {
-      setPage(
-        await listInvoices({
-          ...(urlCustomerId ? { customerId: urlCustomerId } : {}),
-          search: search || undefined,
-          page: pageIndex,
-          ...(correctedOnly
-            ? { correctedWithMoney: true, includeSettled: true }
-            : {}),
-          ...(openingOnly ? { openingBalances: true } : {}),
-        }),
-      );
+      const answer = await listInvoices({
+        ...(urlCustomerId ? { customerId: urlCustomerId } : {}),
+        search: search || undefined,
+        page: pageIndex,
+        ...(correctedOnly
+          ? { correctedWithMoney: true, includeSettled: true }
+          : {}),
+        ...(openingOnly ? { openingBalances: true } : {}),
+      });
+      if (!mine()) return;
+      setPage(answer);
       setLoadError(null);
     } catch (err) {
+      if (!mine()) return;
       setPage(null);
       /*
        * ✅ OWNER DECISION 172 §2 ITEM 9 — THE SERVER'S 403 ON A DIRECT URL VISIT NOW SAYS IT IN
@@ -194,7 +211,7 @@ export default function InvoicesPage() {
           : (refusalSentence(err, t) ?? t('commonTryAgain')),
       );
     }
-  }, [search, pageIndex, correctedOnly, openingOnly, urlCustomerId, t]);
+  }, [ask, search, pageIndex, correctedOnly, openingOnly, urlCustomerId, t]);
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');

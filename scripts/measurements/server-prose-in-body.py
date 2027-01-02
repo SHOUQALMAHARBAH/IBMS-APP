@@ -150,10 +150,10 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "MODULE 14 item 4 -- the entries an approved request wrote, each a number that opens it.",
         ),
     },
-    os.path.join("components", "ledger", "ChartTab.tsx"): {
+    os.path.join("components", "ledger", "RefusedLines.tsx"): {
         "row.reasons": (
             VOCABULARY,
-            "MODULE 14 item 1 -- codes of what a line of the office's own chart file lacks; each is "
+            "MODULE 14 item 1 and decision 252/9 -- codes of what a line of the office's own file lacks; each is "
             "worded by the screen from `PROBLEM_LABEL`.",
         ),
     },
@@ -377,11 +377,8 @@ DECLARED: dict[str, dict[str, tuple[str, str]]] = {
             "stores and returns what a broker wrote.",
         ),
     },
-    os.path.join("app", "(app)", "provider-register-insurer", "page.tsx"): {
-        "result.licensedCategories": (VOCABULARY, "Managed catalogue branch names."),
-    },
-    os.path.join("app", "(app)", "provider-register-office", "page.tsx"): {
-        "result.licensedTypes": (VOCABULARY, "Managed catalogue office-type names."),
+    os.path.join("lib", "forms", "wizard-review.ts"): {
+        "ticked": (VOCABULARY, "The labels of the boxes the reader ticked, read off the form itself."),
     },
     os.path.join("app", "(app)", "ropa-entries", "page.tsx"): {
         "r.recipients": (VOCABULARY, "Recipient names the office recorded on the RoPA entry."),

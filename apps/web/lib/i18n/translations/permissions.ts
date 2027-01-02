@@ -414,6 +414,12 @@ export const PERMISSIONS = {
       'ينشر حاملُها معياراً أو إجراءً باسم المكتب وتاريخه ومن اعتمده، ويرى من أقرّ بقراءته.',
     'perm:office-standard.read':
       'يقرأ حاملُها معايير المكتب وإجراءاته ويطبعها، ويقرّ بأنه قرأها.',
+    'perm:needs-questionnaire.manage':
+      'يضيف حاملُها أسئلة المكتب إلى تقييم الاحتياجات، ويرتّب الأسئلة ويعدّل كلامها ويوقف ما أضافه المكتب. ولا يحذف سؤالاً من أسئلة النظام، ولا يتغيّر تقييم سابق.',
+    'perm:carried-premium.pay.request':
+      'يطلب أن يدفع المكتب للشركة، من ماله لا من حساب الأمانة، قسطاً تحمّله عن العميل، ويسجّل الدفع بيومه ومرجعه بعد موافقة شخص ثانٍ. ويبقى القسط ديناً على العميل.',
+    'perm:carried-premium.pay.approve':
+      'يوافق على طلب دفع قسط تحمّله المكتب للشركة من مال المكتب أو يرفضه بسبب مكتوب. لا يُسجَّل الدفع قبل موافقته.',
     'perm:partner-share.read':
       'الاطلاع على ما يستحقه كل وسيط شريك من العمولة المقبوضة، وما دُفع له وما بقي، وتنزيل كشفه.',
     'perm:partner-share.pay':
@@ -427,13 +433,13 @@ export const PERMISSIONS = {
     'perm:ledger.accounts.manage':
       'كتابة دليل حسابات المكتب أو استيراده من إكسل، وتحديد الحسابين لكل نوع حركة، وتسجيل السنة المالية وأساس إيراد العمولة فيها.',
     'perm:ledger.entry.prepare':
-      'طلب قيد يدوي، مثل الإيجار والرواتب، أو طلب عكس قيد مع سببه. لا يُقيَّد شيء حتى يوافق شخص آخر.',
+      'طلب قيد يدوي، مثل الإيجار والرواتب، أو أرصدة البداية من ملف إكسل، أو عكس قيد مع سببه. لا يُقيَّد شيء حتى يوافق شخص آخر.',
     'perm:ledger.entry.approve':
-      'الموافقة على قيد يدوي أو على عكس قيد، أو رفضه مع السبب.',
+      'الموافقة على قيد يدوي أو على أرصدة البداية أو على عكس قيد، أو رفضها مع السبب.',
     'perm:ledger.period.close':
-      'إقفال الشهر بعد انتهائه، وإقفال السنة المالية ونقل نتيجتها إلى حقوق الملكية، وتسجيل رأس المال المطلوب من المكتب.',
+      'إقفال الشهر بعد انتهائه، وطلب فتح آخر شهر مقفل مع السبب، وإقفال السنة المالية ونقل نتيجتها إلى حقوق الملكية، وتسجيل رأس المال المطلوب من المكتب.',
     'perm:ledger.period.reopen':
-      'فتح آخر شهر مقفل من جديد مع كتابة السبب. وإن كان آخر شهور سنة مالية، فُتحت السنة معه.',
+      'الموافقة على فتح آخر شهر مقفل أو رفضها، حين يطلبه شخص آخر بسبب مكتوب. وإن كان آخر شهور سنة مالية، فُتحت السنة معه.',
     'perm:uncollected-debt.close.request':
       'يطلب حاملُها إقفال دين لن يُحصَّل بسبب مكتوب، ويوافق عليه شخص آخر أو يرفضه.',
     'perm:uncollected-debt.close.approve':
@@ -1108,6 +1114,12 @@ export const PERMISSIONS = {
       'Publish a standard or a procedure of the office in its own name, with its own date and the people who approved it, and see who acknowledged reading it.',
     'perm:office-standard.read':
       'Read and print the office\'s standards and procedures, and acknowledge having read one.',
+    'perm:needs-questionnaire.manage':
+      "Write the office's own questions in the needs assessment: add them, order them, reword any question and stop the office's own. It removes none of the system's questions and changes no earlier assessment.",
+    'perm:carried-premium.pay.request':
+      'Ask for the office to pay the insurer, from its own money and never the trust account, a premium it carried for a customer, and record the payment with its day and reference after a second person approves. The customer still owes the premium.',
+    'perm:carried-premium.pay.approve':
+      "Approve or refuse a request to pay the insurer a premium the office carried, from the office's own money. The payment is recorded only after the approval.",
     'perm:partner-share.read':
       'See what the office owes each broker it shares a commission with: his share of every commission received, what was paid to him and what is left, and download his statement.',
     'perm:partner-share.pay':
@@ -1121,13 +1133,13 @@ export const PERMISSIONS = {
     'perm:ledger.accounts.manage':
       'Write the office chart of accounts or bring it from Excel, name the two accounts of each kind of movement, and declare a financial year with the basis of its commission income.',
     'perm:ledger.entry.prepare':
-      'Ask for a manual entry, such as rent or salaries, or for an entry to be reversed, with the reason. Nothing is posted until another person approves.',
+      'Ask for a manual entry, such as rent or salaries, for the balances the office begins with from an Excel file, or for an entry to be reversed, with the reason. Nothing is posted until another person approves.',
     'perm:ledger.entry.approve':
-      'Approve or refuse a manual entry or the reversal of an entry, with a reason for a refusal.',
+      'Approve or refuse a manual entry, the balances the office begins with or the reversal of an entry, with a reason for a refusal.',
     'perm:ledger.period.close':
-      'Close a month once it has ended, close a financial year and move its result to equity, and record the capital required of the office.',
+      'Close a month once it has ended, ask with a reason for the last closed month to be reopened, close a financial year and move its result to equity, and record the capital required of the office.',
     'perm:ledger.period.reopen':
-      'Reopen the last closed month with a written reason. If it was the last month of a financial year, the year reopens with it.',
+      'Agree or refuse to reopen the last closed month when another person asks for it with a written reason. If it was the last month of a financial year, the year reopens with it.',
     'perm:uncollected-debt.close.request':
       'Ask for a debt nobody will collect to be closed, with a written reason. Another person answers.',
     'perm:uncollected-debt.close.approve':

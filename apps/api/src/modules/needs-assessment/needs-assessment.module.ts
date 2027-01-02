@@ -1,5 +1,10 @@
 import { Module } from '@nestjs/common';
 import { NeedsAssessmentController } from './needs-assessment.controller';
+import { DocumentGenerationModule } from '../document-generation/document-generation.module';
+import { OrganizationRepository } from '../../repositories/organization.repository';
+import { NeedsQuestionnaireRepository } from '../../repositories/needs-questionnaire.repository';
+import { QuestionnaireController } from './questionnaire.controller';
+import { QuestionnaireService } from './questionnaire.service';
 import { NeedsAssessmentService } from './needs-assessment.service';
 import { NeedsAssessmentRepository } from '../../repositories/needs-assessment.repository';
 import { UserRepository } from '../../repositories/user.repository';
@@ -21,8 +26,9 @@ import { RiskProfileModule } from '../risk-profile/risk-profile.module';
     RiskProfileModule,
     CustomerModule,
     OfficeFormModule,
+    DocumentGenerationModule,
   ],
-  controllers: [NeedsAssessmentController],
+  controllers: [NeedsAssessmentController, QuestionnaireController],
   // `UserRepository` PROVIDED here rather than imported from AuthModule, which is this
   // codebase's convention for a repository: repositories are shared across modules and
   // services never are. Decision 48's resolver answers WHO REVIEWED and WHO APPROVED by
@@ -30,7 +36,10 @@ import { RiskProfileModule } from '../risk-profile/risk-profile.module';
   providers: [
     NeedsAssessmentService,
     NeedsAssessmentRepository,
+    NeedsQuestionnaireRepository,
+    QuestionnaireService,
     UserRepository,
+    OrganizationRepository,
     CoverageLineNamesRepository,
   ],
   // Exported so InsuranceProgramModule (Part C #7) can resolve the APPROVED

@@ -1,11 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { InvoiceSeries } from '@ibms/db';
+import type { InvoiceSeries, Prisma } from '@ibms/db';
 import {
   buildPlainWorkbook,
   XLSX_CONTENT_TYPE,
   type PlainCell,
 } from '../../common/plain-workbook';
-import { formatMoney } from '../../common/money.util';
+import { formatMoney, subtractMoney, sumMoney } from '../../common/money.util';
 import { pageWindow } from '../../common/pagination';
 import {
   CommissionSettlementRepository,
@@ -33,7 +33,9 @@ import {
   type DueView,
   type MovementView,
 } from './commission-lines';
+import { partnerShareOfRows } from './partner-share.config';
 import {
+  netReceived,
   statementRows,
   statementTotals,
   type StatementRow,
@@ -48,6 +50,9 @@ interface Computed {
   row: StatementRow;
   movement: LedgerMovement;
   due: DueView;
+  /** The partner's share of it, and what of it is this office's own: before tax, as the commission is shared. */
+  partnerShare: Prisma.Decimal;
+  officeNet: Prisma.Decimal;
 }
 
 const SERIES_WORD: Record<InvoiceSeries, string> = {
@@ -108,11 +113,14 @@ export class CommissionStatementService {
     series: InvoiceSeries,
     insurerId?: string,
   ): Promise<Computed[]> {
-    const movements = await this.repo.movements({ series, insurerId });
+    const [movements, shared] = await Promise.all([
+      this.repo.movements({ series, insurerId }),
+      this.repo.shared(),
+    ]);
     const due = await this.due.of(movements.map(dueLineOf));
     const standing = standingsOf(movements);
     const byId = new Map(movements.map((m) => [m.id, m]));
-    return statementRows(
+    const rows = statementRows(
       movements.map((m) => ({
         id: m.id,
         amount: m.amount,
@@ -124,11 +132,40 @@ export class CommissionStatementService {
         dueOn: due.get(m.id)?.dueOn ?? null,
       })),
       todayInJordan(),
-    ).map((row) => ({
-      row,
-      movement: byId.get(row.id)!,
-      due: dueView(due.get(row.id)),
-    }));
+    );
+    const partnerOf = new Map<string, Prisma.Decimal>();
+    const ofPolicy = new Map<string, StatementRow[]>();
+    for (const row of rows) {
+      const { policyId } = byId.get(row.id)!;
+      if (!shared.has(policyId)) continue;
+      ofPolicy.set(policyId, [...(ofPolicy.get(policyId) ?? []), row]);
+    }
+    for (const [policyId, mine] of ofPolicy) {
+      const parts = partnerShareOfRows(
+        mine.map((row) => ({
+          id: row.id,
+          rootId: byId.get(row.id)!.originalId ?? row.id,
+          netReceived: netOfRow(row, row.received),
+          netLeft: netOfRow(row, row.left),
+        })),
+        shared.get(policyId)!,
+        todayInJordan(),
+      );
+      for (const [id, part] of parts) partnerOf.set(id, part);
+    }
+    return rows.map((row) => {
+      const partnerShare = partnerOf.get(row.id) ?? sumMoney([]);
+      return {
+        row,
+        movement: byId.get(row.id)!,
+        due: dueView(due.get(row.id)),
+        partnerShare,
+        officeNet: subtractMoney(
+          subtractMoney(row.net, netOfRow(row, row.closed)),
+          partnerShare,
+        ),
+      };
+    });
   }
 
   /** One card per insurer of one ledger, the latest first. */
@@ -142,11 +179,11 @@ export class CommissionStatementService {
     return {
       series,
       asOf: isoDay(todayInJordan()),
-      totals: statementTotals(all.map((c) => c.row)),
+      totals: totalsOf(all),
       items: [...byInsurer.values()]
         .map((rows) => ({
           insurer: insurerView(rows[0].movement.insurer),
-          totals: statementTotals(rows.map((c) => c.row)),
+          totals: totalsOf(rows),
           policies: new Set(rows.map((c) => c.movement.policyId)).size,
         }))
         .sort(
@@ -200,7 +237,7 @@ export class CommissionStatementService {
       insurer: { ...insurerView(insurer), taxNumber: insurer.taxNumber },
       series: q.series,
       asOf: isoDay(todayInJordan()),
-      totals: statementTotals(all.map((c) => c.row)),
+      totals: totalsOf(all),
       items: rows
         .slice(window.skip, window.skip + window.take)
         .map((c) => this.view(c)),
@@ -225,6 +262,8 @@ export class CommissionStatementService {
       owedNet: formatMoney(c.row.net),
       owedTax: formatMoney(c.row.tax),
       owed: formatMoney(c.row.due),
+      partnerShare: formatMoney(c.partnerShare),
+      officeNet: formatMoney(c.officeNet),
       corrected: formatMoney(c.row.corrected),
       received: formatMoney(c.row.received),
       closedAmount: formatMoney(c.row.closed),
@@ -347,6 +386,26 @@ export class CommissionStatementService {
   }
 }
 
+/** The commission alone in some of a row, without its tax. */
+const netOfRow = (row: StatementRow, of: Prisma.Decimal): Prisma.Decimal =>
+  netReceived(
+    {
+      ...row,
+      amount: row.net,
+      taxAmount: row.tax,
+      occurredOn: new Date(0),
+      number: 0,
+    },
+    of,
+  );
+const totalsOf = (all: readonly Computed[]) => ({
+  ...statementTotals(all.map((c) => c.row)),
+  /** The commission that stands, before tax: the two below, to the fils. */
+  net: formatMoney(sumMoney(all.flatMap((c) => [c.partnerShare, c.officeNet]))),
+  partnerShare: formatMoney(sumMoney(all.map((c) => c.partnerShare))),
+  officeNet: formatMoney(sumMoney(all.map((c) => c.officeNet))),
+});
+
 export interface StatementRowView extends MovementView {
   due: DueView;
   state: StatementState;
@@ -355,6 +414,9 @@ export interface StatementRowView extends MovementView {
   owedNet: string;
   owedTax: string;
   owed: string;
+  /** Owner decision 252/15 — of `owedNet`. ⛔ On the office's screens only: the file goes to the insurer. */
+  partnerShare: string;
+  officeNet: string;
   corrected: string;
   received: string;
   closedAmount: string;

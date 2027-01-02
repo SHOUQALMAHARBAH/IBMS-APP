@@ -118,6 +118,20 @@ test.describe('the office working week', () => {
     await expect(chain.getByText('سارٍ الآن')).toHaveCount(1);
   });
 
+  test('on a phone its sentences wrap inside the window, whatever the table beside them needs', async ({
+    page,
+  }) => {
+    await shotAuth(page, READER);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await routeChain(page);
+    await page.goto('/settings/working-calendar');
+    const inForce = page.getByTestId('working-week-in-force');
+    await expect(inForce).toBeVisible();
+    const box = await inForce.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  });
+
   test('withholds the declare control from a reader who does not hold the code', async ({
     page,
   }) => {

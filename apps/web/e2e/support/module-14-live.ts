@@ -18,6 +18,15 @@ export const CHART_WITH_MISTAKES = path.join(
   WALKTHROUGH,
   'chart-of-accounts-with-mistakes.xlsx',
 );
+/** Owner decision 252/9 — the balances the example office begins with, and the same file with three mistakes. */
+export const EXAMPLE_OPENING = path.join(
+  WALKTHROUGH,
+  'opening-balances-example.xlsx',
+);
+export const OPENING_WITH_MISTAKES = path.join(
+  WALKTHROUGH,
+  'opening-balances-with-mistakes.xlsx',
+);
 
 export const shoot = (page: Page, name: string) => shootInto(page, name, '14');
 
@@ -65,6 +74,9 @@ export const EXAMPLE_RULES: Record<string, readonly [string, string]> = {
   'PARTNER_SHARE_OWED.AMOUNT': ['5500', '2600'],
   'PARTNER_SHARE_PAID.AMOUNT': ['2600', '1200'],
   'PARTNER_SHARE_GIVEN_BACK.AMOUNT': ['1200', '2600'],
+  // Owner decision 252/3: what another currency came to above or below what it settled.
+  'EXCHANGE_DIFFERENCE.GAIN': ['1100', '5300'],
+  'EXCHANGE_DIFFERENCE.LOSS': ['5300', '1100'],
 };
 
 export interface LiveAccount {

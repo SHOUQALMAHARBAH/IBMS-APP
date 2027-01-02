@@ -1,4 +1,4 @@
-import { IsDefined, IsObject, IsUUID } from 'class-validator';
+import { IsDefined, IsObject, IsOptional, IsUUID } from 'class-validator';
 
 /** Process 5 — captures a Needs Assessment against an existing Risk Profile.
  * `questionnaireAnswers` is only shape-checked here (an object); the real
@@ -9,6 +9,11 @@ import { IsDefined, IsObject, IsUUID } from 'class-validator';
 export class CreateNeedsAssessmentDto {
   @IsUUID()
   riskProfileId!: string;
+
+  /** The version of the questionnaire the form was opened with: a newer one never changes what was asked. */
+  @IsOptional()
+  @IsUUID()
+  questionnaireVersionId?: string;
 
   @IsDefined()
   @IsObject()

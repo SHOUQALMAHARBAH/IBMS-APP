@@ -48,6 +48,7 @@ export const fieldErrorStyle: CSSProperties = {
  * read one under the other on the same form, which is exactly where a drift of one property shows.
  */
 export const echoStyle: CSSProperties = {
+  minHeight: '1.5em',
   fontSize: 'var(--text-xs)',
   color: 'var(--ink-secondary)',
 };

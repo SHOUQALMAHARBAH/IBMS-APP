@@ -825,6 +825,67 @@ describe('the office cancels the paper of a transfer (module 14, owner decision 
     expect(await differences()).toHaveLength(before);
   });
 
+  it('a premium the office carried and paid itself reaches its insurer as any transfer (owner decision 252/8)', async () => {
+    const reference = `${TAG}-OWN`;
+    const invoice = await office.invoice();
+    const at = `/unpaid-premiums/${invoice.instalments[0].id}`;
+    await office.done(`${at}/carrying`, {
+      way: 'OFFICE_DEBT',
+      occurredOn: jordanDay(),
+      declarationReason: 'تأخر العميل والشركة تطلب القسط',
+      declarationAcknowledged: true,
+    });
+    const { carried } = await office.done<{
+      carried: { payments: { id: string }[] };
+    }>(`${at}/insurer-payments`, { reason: 'تطلبه الشركة هذا الأسبوع' });
+    const payment = `/unpaid-premiums/insurer-payments/${carried.payments[0].id}`;
+    await office.done(
+      `${payment}/decision`,
+      { decision: 'APPROVED' },
+      office.manager,
+    );
+    await office.done(`${payment}/payment`, {
+      occurredOn: jordanDay(),
+      means: 'bank_transfer',
+      reference,
+    });
+    const shown = (await company()).items.find(
+      (t) => t.reference === reference,
+    );
+    expect(shown).toMatchObject({ total: '1180.000' });
+    // ⛔ Whose money it was is the office's own affair.
+    expect(JSON.stringify(shown)).not.toMatch(/OFFICE_DEBT|carried|receipt/i);
+  });
+
+  it('one paid in dollars tells its insurer the dollars, beside the dinars it pays (owner decision 252/3)', async () => {
+    const reference = `${TAG}-USD`;
+    const invoice = await office.invoice();
+    await collected(invoice);
+    await office.done('/insurer-transfers', {
+      instalmentIds: invoice.instalments.map((n) => n.id),
+      transferredOn: jordanDay(),
+      reference,
+      means: 'bank_transfer',
+      currency: 'USD',
+      currencyAmount: '1475.000',
+      exchangeRate: '0.8',
+      rateDate: jordanDay(),
+      rateSource: 'بنك الاختبار',
+    });
+    await office.read('/rfq-gate/transfers');
+    const { items } = (await company()) as unknown as {
+      items: { reference: string; total: string; otherCurrency: object }[];
+    };
+    expect(items.find((t) => t.reference === reference)).toMatchObject({
+      total: '1180.000',
+      otherCurrency: {
+        currency: 'USD',
+        amount: '1475.000',
+        exchangeRate: '0.8',
+      },
+    });
+  });
+
   it('one cancelled before its insurer could read it never reaches it', async () => {
     const link = (insuranceCompanyId: string | null) =>
       rawPrisma.insurer.update({

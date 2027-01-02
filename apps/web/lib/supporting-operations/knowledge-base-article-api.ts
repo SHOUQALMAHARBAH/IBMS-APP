@@ -42,7 +42,7 @@ export function createKnowledgeBaseArticle(input: {
 
 export function updateKnowledgeBaseArticle(
   id: string,
-  input: { title?: string; titleAr?: string; category?: KbCategory; bodyEn?: string; bodyAr?: string },
+  input: { title?: string; titleAr?: string | null; category?: KbCategory; bodyEn?: string; bodyAr?: string },
 ): Promise<KnowledgeBaseArticle> {
   return apiPatch(`/knowledge-base-articles/${id}`, input);
 }

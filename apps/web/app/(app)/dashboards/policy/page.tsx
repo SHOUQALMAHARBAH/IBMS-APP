@@ -46,6 +46,9 @@ import type { Language } from '../../../../lib/i18n/translations';
 import { lineDisplayName } from '../../../../lib/i18n/names';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
+import { LineFilter } from '../../../../components/management-reporting/LineFilter';
+import { PeriodMonth } from '../../../../components/management-reporting/PeriodMonth';
+import { reportPeriod } from '../../../../lib/management-reporting/report-period';
 import { EntitySearch } from '../../../../components/ui/EntitySearch';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 
@@ -91,7 +94,6 @@ export default function PolicyDashboardPage() {
   const [branchId, setBranchId] = useState('');
   const [insuranceLine, setInsuranceLine] = useState('');
   const [insurerId, setInsurerId] = useState('');
-  const [periodLabel, setPeriodLabel] = useState('');
   const [periodStart, setPeriodStart] = useState('');
   const [periodEnd, setPeriodEnd] = useState('');
   const [renewalWindowDays, setRenewalWindowDays] = useState('');
@@ -102,7 +104,7 @@ export default function PolicyDashboardPage() {
       branchId: t('dashBranchPlacingOfficerLabel'),
       insuranceLine: t('dashInsuranceLineLabel'),
       insurerId: t('dashInsurerIdLabel'),
-      periodLabel: t('dashPeriodLabel'),
+      periodMonth: t('c1PeriodMonth'),
       periodStart: t('dashPeriodStart'),
       periodEnd: t('dashPeriodEnd'),
       renewalWindowDays: t('dpolRenewalWindowLabel'),
@@ -121,9 +123,7 @@ export default function PolicyDashboardPage() {
           branchId: branchId.trim() || undefined,
           insuranceLine: insuranceLine.trim() || undefined,
           insurerId: insurerId.trim() || undefined,
-          periodLabel: periodLabel.trim() || undefined,
-          periodStart: periodStart.trim() || undefined,
-          periodEnd: periodEnd.trim() || undefined,
+          ...reportPeriod(periodStart, periodEnd),
           renewalWindowDays: renewalWindowDays.trim()
             ? Number(renewalWindowDays.trim())
             : undefined,
@@ -142,7 +142,6 @@ export default function PolicyDashboardPage() {
     branchId,
     insuranceLine,
     insurerId,
-    periodLabel,
     periodStart,
     periodEnd,
     renewalWindowDays,
@@ -212,17 +211,11 @@ export default function PolicyDashboardPage() {
                 onChange={setBranchId}
                 label={t('dashBranchPlacingOfficerLabel')}
               />
-              <Field label={t('dashInsuranceLineLabel')} name="insuranceLine">
-                {(fieldProps) => (
-                  <TextInput
-                    {...fieldProps}
-                    name="insuranceLine"
-                    dir="auto"
-                    value={insuranceLine}
-                    onChange={(e) => setInsuranceLine(e.target.value)}
-                  />
-                )}
-              </Field>
+              <LineFilter
+                label={t('dashInsuranceLineLabel')}
+                value={insuranceLine}
+                onChange={setInsuranceLine}
+              />
               <EntitySearch
                 kind="insurer"
                 name="insurerId"
@@ -230,17 +223,14 @@ export default function PolicyDashboardPage() {
                 onChange={setInsurerId}
                 label={t('dashInsurerIdLabel')}
               />
-              <Field label={t('dashPeriodLabel')} name="periodLabel">
-                {(fieldProps) => (
-                  <TextInput
-                    {...fieldProps}
-                    name="periodLabel"
-                    placeholder={t('dashPeriodLabelPlaceholder')}
-                    value={periodLabel}
-                    onChange={(e) => setPeriodLabel(e.target.value)}
-                  />
-                )}
-              </Field>
+              <PeriodMonth
+                first={periodStart}
+                last={periodEnd}
+                onChange={(period) => {
+                  setPeriodStart(period.first);
+                  setPeriodEnd(period.last);
+                }}
+              />
               <Field label={t('dashPeriodStart')} name="periodStart">
                 {(fieldProps) => (
                   <DateInput

@@ -125,10 +125,17 @@ export type RfqInsurerForWire = Omit<RfqInsurerWithInsurer, 'insurer'> & {
  */
 export type RfqForWire = Omit<
   RfqWithSubmissions,
-  'insurerSubmissions' | 'insuranceLine_managed' | 'officeInsuranceLine'
+  | 'insurerSubmissions'
+  | 'insuranceLine_managed'
+  | 'officeInsuranceLine'
+  | 'branch'
 > & {
   insurerSubmissions: RfqInsurerForWire[];
   insuranceLineAr: string | null;
+  /** The screen read this name and the record was sent as `branch`, so it always said «not recorded». */
+  issuedFromBranch: { name: string | null; nameAr: string | null } | null;
+  /** Decision 128 — issued while the office's licence renewal was under study. */
+  issuedUnderRenewalStudy: boolean;
 };
 
 function rfqForWire(rfq: RfqWithSubmissions): RfqForWire {
@@ -139,7 +146,7 @@ function rfqForWire(rfq: RfqWithSubmissions): RfqForWire {
    * answer one question, which is the raw-join-as-payload shape that left the insurer column
    * blank in the first place.
    */
-  const { insuranceLine_managed, officeInsuranceLine, ...rest } = rfq;
+  const { insuranceLine_managed, officeInsuranceLine, branch, ...rest } = rfq;
   // `void` because this project's eslint has no `varsIgnorePattern`, so an `_`-prefixed binding
   // is still an unused variable. Naming them plainly and discarding them says what is happening
   // more clearly than a prefix convention the linter does not share.
@@ -148,6 +155,8 @@ function rfqForWire(rfq: RfqWithSubmissions): RfqForWire {
   return {
     ...rest,
     insuranceLineAr: insuranceLineNameAr(rfq),
+    issuedFromBranch: branch ?? null,
+    issuedUnderRenewalStudy: rfq.issuedUnderStudyLicenseId !== null,
     /*
      * `s` is ANNOTATED, and it has to be: `RfqWithSubmissions` is an INTERSECTION of the plain
      * Prisma payload with `{ insurerSubmissions: RfqInsurerWithInsurer[] }`, so the inferred
@@ -682,7 +691,7 @@ export class RfqService {
         ),
       );
     }
-    const { inactiveIds, unknownIds } =
+    const { inactiveIds, unknownIds, suspendedIds } =
       await this.rfqs.classifyInsurersByIds(insurerIds);
     if (unknownIds.length > 0) {
       throw new UnprocessableEntityException(
@@ -697,6 +706,14 @@ export class RfqService {
         refusal(
           'INSURER_IS_DEACTIVATED_FOR_SHORTLIST',
           `Cannot shortlist a deactivated insurer (${inactiveIds.join(', ')}). Reactivate it from the insurer screen, or choose another — its existing policies, claims and invoices are unaffected either way.`,
+        ),
+      );
+    }
+    if ((suspendedIds ?? []).length > 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'INSURER_COMPANY_IS_SUSPENDED',
+          'This registered insurance company is suspended on the platform, so no new request can be sent to it. Its earlier policies and claims are unaffected.',
         ),
       );
     }

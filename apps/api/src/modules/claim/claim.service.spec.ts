@@ -150,6 +150,7 @@ function claimRow(over: Record<string, unknown> = {}): Record<string, unknown> {
     followUpAlerts: [],
     settlement: null,
     companyDecisions: [],
+    claimMoney: [],
     customerNotices: [],
     papersEvents: [],
     reopenings: [],

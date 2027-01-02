@@ -241,6 +241,12 @@ test('the new-assessment flow: pick a risk profile, answer the questionnaire, la
     page.getByRole('heading', { name: 'Risk questionnaire' }),
   ).toBeVisible();
 
+  // A new site sent with its box empty says so under the box, and nothing leaves the screen.
+  await page.getByRole('button', { name: 'Add risk profile' }).click();
+  const site = page.locator('input[name="siteLabel"]');
+  await expect(site).toHaveAttribute('aria-invalid', 'true');
+  await expect(site).toBeFocused();
+
   await page
     .getByRole('button', { name: 'Save draft & see recommended cover' })
     .click();

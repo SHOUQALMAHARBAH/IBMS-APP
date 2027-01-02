@@ -31,6 +31,14 @@ describe('buildPolicyListWhere', () => {
         status: 'ACTIVE',
         gap: 'NO_EXPIRY',
       }),
-    ).toMatchObject({ status: 'ACTIVE', expiryDate: null });
+    ).toMatchObject({ AND: [{ status: 'ACTIVE' }], expiryDate: null });
+  });
+
+  it('asks the last day as well: one that passed is ended, and not in force', () => {
+    const asked = (status: 'ACTIVE' | 'EXPIRED') =>
+      JSON.stringify(buildPolicyListWhere({ ownerUserId: null, status }));
+    expect(asked('ACTIVE')).toContain('"gte"');
+    expect(asked('EXPIRED')).toContain('"lt"');
+    expect(asked('EXPIRED')).toContain('"EXPIRED"');
   });
 });

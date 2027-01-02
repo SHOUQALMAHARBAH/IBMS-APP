@@ -2,6 +2,7 @@ import {
   documentPage,
   escapeHtml,
   formatDocumentDate,
+  notRecorded,
   type DocumentLanguage,
 } from '../document-generation/document-html.util';
 import type { ComplaintMechanism } from './complaint-mechanism.config';
@@ -70,7 +71,7 @@ const CATEGORY_LABELS: Record<string, { en: string; ar: string }> = {
 };
 
 function categoryLabel(category: string | null, lang: 'en' | 'ar'): string {
-  if (!category) return '—';
+  if (!category) return notRecorded(lang);
   return CATEGORY_LABELS[category]?.[lang] ?? category;
 }
 

@@ -191,6 +191,8 @@ export const FINANCIAL_DASHBOARD = {
     reversed: '0.000',
     outstanding: '19800.000',
     entryCount: 128,
+    partnerShare: '0.000',
+    officeNet: '61350.000',
     byInsurer: [],
   },
   profitability: {

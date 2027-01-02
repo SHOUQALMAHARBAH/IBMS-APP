@@ -2031,6 +2031,30 @@ const complianceRisk: PermissionSeed[] = [
     roles: [FINANCE, MANAGER],
   },
   {
+    code: "needs-questionnaire.manage",
+    module: "commercial-front-office",
+    description:
+      "Write the office's own questions in the needs assessment: add them, order them, reword any question and stop the office's own. It removes none of the system's questions and changes no earlier assessment.",
+    introducedAt: "2027-01-08",
+    roles: [ADMIN, MANAGER],
+  },
+  {
+    code: "carried-premium.pay.request",
+    module: "finance",
+    description:
+      "Ask for the office to pay the insurer, from its own money and never the trust account, a premium it carried for a customer, and record the payment with its day and reference after a second person approves. The customer still owes the premium.",
+    introducedAt: "2027-01-08",
+    roles: [FINANCE],
+  },
+  {
+    code: "carried-premium.pay.approve",
+    module: "finance",
+    description:
+      "Approve or refuse a request to pay the insurer a premium the office carried, from the office's own money. The payment is recorded only after the approval.",
+    introducedAt: "2027-01-08",
+    roles: [MANAGER],
+  },
+  {
     code: "partner-share.read",
     module: "finance",
     description:
@@ -2082,7 +2106,7 @@ const complianceRisk: PermissionSeed[] = [
     code: "ledger.entry.prepare",
     module: "finance",
     description:
-      "Ask for a manual entry, such as rent or salaries, or for an entry to be reversed, with the reason. Nothing is posted until another person approves.",
+      "Ask for a manual entry, such as rent or salaries, for the balances the office begins with from an Excel file, or for an entry to be reversed, with the reason. Nothing is posted until another person approves.",
     introducedAt: "2027-01-06",
     roles: [FINANCE],
   },
@@ -2090,7 +2114,7 @@ const complianceRisk: PermissionSeed[] = [
     code: "ledger.entry.approve",
     module: "finance",
     description:
-      "Approve or refuse a manual entry or the reversal of an entry, with a reason for a refusal.",
+      "Approve or refuse a manual entry, the balances the office begins with or the reversal of an entry, with a reason for a refusal.",
     introducedAt: "2027-01-06",
     roles: [MANAGER],
   },
@@ -2098,7 +2122,7 @@ const complianceRisk: PermissionSeed[] = [
     code: "ledger.period.close",
     module: "finance",
     description:
-      "Close a month once it has ended, close a financial year and move its result to equity, and record the capital required of the office.",
+      "Close a month once it has ended, ask with a reason for the last closed month to be reopened, close a financial year and move its result to equity, and record the capital required of the office.",
     introducedAt: "2027-01-06",
     roles: [FINANCE],
   },
@@ -2106,7 +2130,7 @@ const complianceRisk: PermissionSeed[] = [
     code: "ledger.period.reopen",
     module: "finance",
     description:
-      "Reopen the last closed month with a written reason. If it was the last month of a financial year, the year reopens with it.",
+      "Agree or refuse to reopen the last closed month when another person asks for it with a written reason. If it was the last month of a financial year, the year reopens with it.",
     introducedAt: "2027-01-06",
     roles: [MANAGER],
   },
