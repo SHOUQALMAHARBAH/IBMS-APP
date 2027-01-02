@@ -6,6 +6,7 @@ import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
 import type { PackagePassword } from '../../lib/handed-package';
 import { actionErrorText } from '../../lib/i18n/action-error';
+import { ltrIsolate } from '../../lib/i18n/bidi';
 import { formatDateTime } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
@@ -21,6 +22,7 @@ import {
   ActForm,
   Button,
   Field,
+  Ltr,
   Note,
   Select,
   SidePanel,
@@ -186,7 +188,7 @@ export function RfqMailPanel({
             </Note>
           ) : null}
           <p style={m6QuietStyle} data-testid="rfq-mail-from">
-            {t('c2MailFrom')} <bdi>{draft.fromAddress ?? ''}</bdi>
+            {t('c2MailFrom')} <Ltr>{draft.fromAddress ?? ''}</Ltr>
           </p>
           <Field label={t('c2MailTo')} name="to" required>
             {(props) => (
@@ -200,7 +202,7 @@ export function RfqMailPanel({
               >
                 {draft.addresses.map((row) => (
                   <option key={row.email} value={row.email}>
-                    {[t(ADDRESS_OF[row.of]), row.name, row.email]
+                    {[t(ADDRESS_OF[row.of]), row.name, ltrIsolate(row.email)]
                       .filter(Boolean)
                       .join(' · ')}
                   </option>
