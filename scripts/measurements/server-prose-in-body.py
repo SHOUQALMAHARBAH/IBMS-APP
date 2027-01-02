@@ -107,6 +107,30 @@ PROSE = "prose"
 #
 # The expression is the dotted path immediately before `.join(`, exactly as the source writes it.
 DECLARED: dict[str, dict[str, tuple[str, str]]] = {
+    os.path.join("app", "(app)", "approvals", "page.tsx"): {
+        "shown.shown": (
+            VOCABULARY,
+            "CLOSING 2, row 121 -- requests that wait for an approval, each a card with its own words.",
+        ),
+    },
+    os.path.join("app", "(app)", "settings", "approval-chains", "page.tsx"): {
+        "data.kinds": (
+            VOCABULARY,
+            "CLOSING 2, row 121 -- the kinds a chain may stand on, each named from the dictionary.",
+        ),
+    },
+    os.path.join("app", "(app)", "work-hand-overs", "page.tsx"): {
+        "shown.shown": (
+            VOCABULARY,
+            "CLOSING 2, row 178 -- hand-overs and the records in them, by their own names.",
+        ),
+    },
+    os.path.join("components", "approvals", "ApprovalStages.tsx"): {
+        "row.stages": (
+            VOCABULARY,
+            "CLOSING 2, row 121 -- the stages of one request: a role, a name and a state.",
+        ),
+    },
     os.path.join("components", "broker-relations", "SharedPolicies.tsx"): {
         "missing": (
             VOCABULARY,

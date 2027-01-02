@@ -85,8 +85,10 @@ export async function completeDemoCustomerFiles(
       ownerUserId: actors.sales.id,
       ...incompleteFileWhere(),
       ...OPEN_FILE,
+      // The other kinds of entity have a file of their own: `seed-demo-closing-2-entities.ts`.
+      AND: [{ OR: [{ entityKind: null }, { entityKind: 'COMPANY' }] }],
     },
-    include: { ubos: true },
+    include: { ubos: true, documents: true },
     orderBy: { createdAt: 'asc' },
   });
   let completed = 0;
@@ -98,7 +100,7 @@ export async function completeDemoCustomerFiles(
     }
     const individual = customer.customerType === 'INDIVIDUAL';
     const missing = new Set(
-      missingFileFields(customer, [])
+      missingFileFields(customer, [], customer.documents)
         .filter((m) => m.owner === null)
         .map((m) => m.field as string),
     );

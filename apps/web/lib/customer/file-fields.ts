@@ -4,8 +4,10 @@
  * One map, read by the missing-fields panel, by the KYC refusal that names what is missing, and by
  * the forms' own labels, so a field cannot be called two things.
  */
+import type { CustomerFileKind } from '@ibms/db/customer-entity-kind';
 import type { TranslationKey } from '../i18n/translations';
 import type { MissingFileField } from './customer-api';
+import { fieldLabelOfKind } from './customer-kind';
 
 type Translate = (
   key: TranslationKey,
@@ -29,6 +31,15 @@ export const FILE_FIELD_LABEL: Readonly<Record<string, TranslationKey>> = {
   registrationDate: 'm3RegistrationDate',
   establishmentNationalNumber: 'm3EstablishmentNumber',
   seniorManagementNames: 'm3SeniorManagement',
+  foundingInstrument: 'c2KindProof',
+  registrationAuthority: 'c2KindRegisteredBy',
+  fundingSources: 'c2KindFunding',
+  authorizedSignatory: 'c2KindSignatory',
+  entityDescription: 'c2KindWhatIsIt',
+  FOUNDING_INSTRUMENT: 'c2KindPaperLaw',
+  REGISTRATION_CERTIFICATE: 'c2KindPaperCertificate',
+  SIGNATORY_AUTHORISATION: 'c2KindPaperSignatory',
+  PROOF_OF_EXISTENCE: 'c2KindPaperProof',
   relationshipPurpose: 'm3RelationshipPurpose',
   country: 'm3Country',
   contactPhone: 'customerFieldContactPhone',
@@ -52,12 +63,20 @@ export function decodeMissingFields(encoded: string): MissingFileField[] {
 export function missingFieldsInWords(
   missing: readonly MissingFileField[],
   t: Translate,
+  kind?: CustomerFileKind,
 ): string {
   return missing
     .map(({ field, owner }) => {
       // «العنوان للمالك …»: the owner is named by the sentence, so the word itself does not.
       const key =
-        field === 'address' ? 'm3AddressWord' : FILE_FIELD_LABEL[field];
+        field === 'address'
+          ? 'm3AddressWord'
+          : FILE_FIELD_LABEL[field] &&
+            fieldLabelOfKind(
+              owner === null ? kind : undefined,
+              field,
+              FILE_FIELD_LABEL[field],
+            );
       const word = key ? t(key) : field;
       return owner === null
         ? word

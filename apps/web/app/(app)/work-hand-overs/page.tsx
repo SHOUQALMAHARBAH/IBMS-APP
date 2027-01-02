@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { formatDate, formatNumber } from '../../../lib/i18n/format';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import type { TranslationKey } from '../../../lib/i18n/translations';
 import {
   createWorkHandOver,
@@ -49,6 +50,7 @@ import {
   Button,
   ConfirmButton,
   EmptyState,
+  ErrorState,
   SidePanel,
   SkeletonList,
 } from '../../../components/ui';
@@ -137,6 +139,11 @@ export default function WorkHandOversPage() {
           <MoneyLoadFailed title={failed} onRetry={() => void reload()} />
         ) : data === null ? (
           <SkeletonList rows={3} label={t('commonLoading')} />
+        ) : tab === 'others' && !data.mayForAnother ? (
+          <ErrorState
+            title={permissionRefusal(t, 'c2HoOthersAct', 'employee.hand-over')}
+            data-testid="hand-overs-refused"
+          />
         ) : data[tab].length === 0 ? (
           <EmptyState
             title={t(EMPTY[tab].title)}

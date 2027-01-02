@@ -1,6 +1,7 @@
 'use client';
 
 import { MandateReasonField } from '../mandate/MandateReasonField';
+import { ClaimCompanyPackage } from './ClaimCompanyPackage';
 import { ltrIsolateOrNull } from '../../lib/i18n/bidi';
 import { FileChoice } from '../ui/FileChoice';
 import { useState, type ReactNode } from 'react';
@@ -943,6 +944,12 @@ export function ClaimFollowRecord({
             </ul>
           )}
           {act('upload', abilities.canPapers)}
+          {abilities.canSend && !claim.discard ? (
+            <ClaimCompanyPackage
+              claimId={claim.id}
+              papers={uploaded.filter((p) => p.hasFile && p.canOpen)}
+            />
+          ) : null}
         </section>
 
         <section style={cfCardStyle} data-testid="claim-adjuster">

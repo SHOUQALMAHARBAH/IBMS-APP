@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import type { GateCompanyNoticeState } from '@prisma/client';
 import {
   canReadAllPolicyOwners,
+  isHeldBy,
   type VisibilityActor,
 } from '../common/rbac-visibility.util';
 import { PrismaService } from '../prisma/prisma.service';
@@ -38,7 +39,7 @@ export const mayReadNoticePolicy = (
   policy: NoticePolicy,
   actor: VisibilityActor,
 ): boolean =>
-  policy.customer.ownerUserId === actor.id ||
+  isHeldBy(policy.customer, actor) ||
   policy.placedByUserId === actor.id ||
   canReadAllPolicyOwners(actor);
 

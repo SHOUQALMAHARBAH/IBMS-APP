@@ -46,6 +46,44 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'aml.program.read',
     ],
   },
+  '/approvals': {
+    labelKey: 'navApprovals',
+    codes: [
+      'backup-deletion.approve',
+      'backup-deletion.request',
+      'carried-premium.pay.approve',
+      'carried-premium.pay.request',
+      'claim-money.excess.approve',
+      'claim-money.record',
+      'commission-override.approve',
+      'commission-override.raise',
+      'complaint.close',
+      'complaint.log',
+      'data-sharing.approve',
+      'data-sharing.request',
+      'dpa.approve',
+      'dsr.close',
+      'dsr.handle',
+      'endorsement.apply',
+      'kyc.approve',
+      'kyc.capture',
+      'ledger.entry.approve',
+      'ledger.entry.prepare',
+      'recommendation.approve',
+      'recommendation.draft',
+      'refund.approve',
+      'retention-schedule.confirm',
+      'retention-schedule.update',
+      'retention.dispose.approve',
+      'retention.dispose.nominate',
+      'sanctions.screen',
+      'uncollected-debt.close.approve',
+      'uncollected-debt.close.request',
+      'vendor.update',
+      'voucher.cancel.approve',
+      'voucher.cancel.request',
+    ],
+  },
   '/audit-trail': {
     labelKey: 'navAuditTrail',
     codes: [
@@ -873,6 +911,13 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'service-request.manage',
     ],
   },
+  '/settings/approval-chains': {
+    labelKey: 'navApprovalChains',
+    codes: [
+      'duty-segregation.mode.declare',
+      'internal-controls.view',
+    ],
+  },
   '/settings/claims': {
     labelKey: 'navClaimSettings',
     codes: [
@@ -1095,5 +1140,9 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'sanctions.screen',
     ],
+  },
+  '/work-hand-overs': {
+    labelKey: 'navWorkHandOvers',
+    codes: [],
   },
 };

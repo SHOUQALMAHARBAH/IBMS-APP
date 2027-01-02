@@ -57,19 +57,22 @@ export interface NewHandOver {
   note?: string;
 }
 
-const BASE = '/work-hand-overs';
-const at = (id: string) => `${BASE}/${encodeURIComponent(id)}`;
-
-export const getWorkHandOvers = () => apiGet<WorkHandOverList>(BASE);
+export const getWorkHandOvers = () =>
+  apiGet<WorkHandOverList>('/work-hand-overs');
 export const getHandOverOptions = (userId?: string) =>
   apiGet<HandOverOptions>(
     userId === undefined
-      ? `${BASE}/options`
-      : `${BASE}/options?userId=${encodeURIComponent(userId)}`,
+      ? '/work-hand-overs/options'
+      : `/work-hand-overs/options?userId=${encodeURIComponent(userId)}`,
   );
 export const getHandedWork = (id: string) =>
-  apiGet<WorkHandOver & { work: HandedWork }>(at(id));
+  apiGet<WorkHandOver & { work: HandedWork }>(
+    `/work-hand-overs/${encodeURIComponent(id)}`,
+  );
 export const createWorkHandOver = (body: NewHandOver) =>
-  apiPost<WorkHandOverList>(BASE, body);
+  apiPost<WorkHandOverList>('/work-hand-overs', body);
 export const endWorkHandOver = (id: string) =>
-  apiPost<WorkHandOverList>(`${at(id)}/end`, {});
+  apiPost<WorkHandOverList>(
+    `/work-hand-overs/${encodeURIComponent(id)}/end`,
+    {},
+  );

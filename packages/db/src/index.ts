@@ -38,6 +38,7 @@ export function createAppPrismaClient(url: string): PrismaClient {
 
 export * from "@prisma/client";
 export * from "./password-policy";
+export * from "./customer-entity-kind";
 
 /**
  * MODULE 0-ب, item 1 half B — every organization gets a default Branch and Department at creation.

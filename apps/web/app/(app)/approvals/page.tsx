@@ -12,6 +12,7 @@ import { recordNameText } from '../../../lib/audit-trail/record-name';
 import { useAuth } from '../../../lib/auth/auth-context';
 import { formatDate } from '../../../lib/i18n/format';
 import { useLanguage } from '../../../lib/i18n/language-context';
+import { permissionRefusalAnyOf } from '../../../lib/i18n/permission-refusal';
 import { usePickedSinceArrival } from '../../../lib/navigation/arrival';
 import { canReachHref } from '../../../components/app/destinations';
 import {
@@ -104,7 +105,14 @@ function ApprovalsScreen() {
           )}
         </SettingsPage>
       ) : (
-        <ErrorState title={t('c2ApRefused')} data-testid="approvals-refused" />
+        <ErrorState
+          title={permissionRefusalAnyOf(t, 'c2ApAct', [
+            'recommendation.approve',
+            'refund.approve',
+            'claim-money.excess.approve',
+          ])}
+          data-testid="approvals-refused"
+        />
       )}
     </main>
   );

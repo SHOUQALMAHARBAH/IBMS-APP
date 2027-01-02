@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { CUSTOMER_SEGMENT_LABEL } from '../../../lib/customer/customer-kind';
 import { ReportProvenance } from '../../../components/ui/ReportProvenance';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -30,7 +31,6 @@ import {
 } from '../../../components/charts';
 import { dashHalfRow } from '../../../components/templates/templates.styles';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
-import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import {
   lookupOptional,
   type Language,
@@ -108,8 +108,8 @@ function keyText(
       // raw token — so the stored value is the fallback, never an empty cell.
       (lookupOptional(
         language,
-        ENUM_LABEL.CustomerType[
-          row.key as keyof typeof ENUM_LABEL.CustomerType
+        CUSTOMER_SEGMENT_LABEL[
+          row.key as keyof typeof CUSTOMER_SEGMENT_LABEL
         ],
       ) ?? row.key);
 }

@@ -18,6 +18,12 @@ import { WorkingCalendarService } from '../calendar/working-calendar.service';
 import { businessDayOptionsFor } from '../calendar/working-calendar.config';
 import { LegalValueService } from '../compliance-risk/legal-value.service';
 import { LossRatioService } from '../loss-ratio/loss-ratio.service';
+import {
+  handPackage,
+  plainFileName,
+  type HandedPackage,
+} from '../../common/protected-zip';
+import { buildPlainDocx } from '../insurer/word-form/word-form-writer';
 import { signedCopyContentType } from '../insurer/insurer-agreement.config';
 import { refusal } from '../../common/domain-refusal-codes';
 import { discardedRefusal } from '../../common/discard.config';
@@ -131,6 +137,15 @@ export interface ClaimFileView {
     | null;
 }
 
+/** What one e-mail carries at the large mail services once its attachment is coded as text. */
+const CLAIM_PACKAGE_MAX_BYTES = 15 * 1024 * 1024;
+const paperExtension = (contentType: string) =>
+  contentType === 'application/pdf'
+    ? 'pdf'
+    : contentType === 'image/png'
+      ? 'png'
+      : 'jpg';
+
 const today = () => new Date();
 const dayOf = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 const isoDay = (d: Date) => d.toISOString().split('T')[0];
@@ -235,15 +250,10 @@ export class ClaimFollowService {
         ),
       );
     }
-    const extension =
-      contentType === 'application/pdf'
-        ? 'pdf'
-        : contentType === 'image/png'
-          ? 'png'
-          : 'jpg';
     return {
       fileName:
-        uploadedName(file.originalname) || `${fallbackStem}.${extension}`,
+        uploadedName(file.originalname) ||
+        `${fallbackStem}.${paperExtension(contentType)}`,
       contentType,
       bytes: file.buffer,
     };
@@ -500,8 +510,75 @@ export class ClaimFollowService {
   }
 
   /** The stored bytes of one paper of one claim. A medical paper needs its own code. */
+  /**
+   * ط٢٠٢ — the papers the employee sends to the company by hand, in one locked zip. The names in a
+   * zip stay readable, so a paper travels under its number and the list of titles is a locked file
+   * beside them: a title can name an illness.
+   */
+  async companyPackage(
+    id: string,
+    paperIds: readonly string[],
+    actor: AuthenticatedUser,
+  ): Promise<HandedPackage> {
+    const claim = await this.liveClaim(id, actor);
+    const wanted = [...new Set(paperIds)];
+    if (wanted.length === 0) {
+      throw new UnprocessableEntityException(
+        refusal(
+          'CLAIM_PACKAGE_NEEDS_A_PAPER',
+          'Choose at least one paper to send to the company.',
+        ),
+      );
+    }
+    const files = new Map<string, Buffer>();
+    const titles: [string, string][] = [];
+    let size = 0;
+    for (const paperId of wanted) {
+      const paper = await this.readPaper(id, paperId, actor);
+      size += paper.bytes.byteLength;
+      if (size > CLAIM_PACKAGE_MAX_BYTES) {
+        throw new UnprocessableEntityException(
+          refusal(
+            'CLAIM_PACKAGE_TOO_LARGE',
+            'The chosen papers are larger than an e-mail carries; send them in two packages.',
+          ),
+        );
+      }
+      const name = `ورقة ${files.size + 1}.${paperExtension(paper.contentType)}`;
+      files.set(name, paper.bytes);
+      titles.push([name, paper.title]);
+    }
+    const about = claim.policy.policyNumber ?? 'غير مسجّل';
+    files.set(
+      'قائمة الأوراق.docx',
+      buildPlainDocx({
+        title: 'أوراق مطالبة',
+        paragraphs: [`رقم الوثيقة: ${about}`],
+        rows: titles,
+      }),
+    );
+    await this.audit.record({
+      userId: actor.id,
+      action: 'EXPORT',
+      entityType: 'Claim',
+      entityId: id,
+      isSensitiveDataAccess: true,
+      afterValue: { packageDownloaded: true, count: titles.length },
+    });
+    return handPackage(plainFileName(`أوراق مطالبة - ${about}.zip`), files);
+  }
+
   async paperFile(id: string, paperId: string, actor: AuthenticatedUser) {
     await this.claims.visibleClaim(id, actor);
+    return this.readPaper(id, paperId, actor);
+  }
+
+  /** One stored paper of a claim the reader was already shown to reach. */
+  private async readPaper(
+    id: string,
+    paperId: string,
+    actor: AuthenticatedUser,
+  ) {
     const link = await this.follow.findClaimPaper(paperId);
     if (link === null || link.claimId !== id) {
       throw new NotFoundException('Claim paper not found');
@@ -527,7 +604,7 @@ export class ClaimFollowService {
       isSensitiveDataAccess: true,
       afterValue: { claimId: id, documentId: link.documentId, isMedical },
     });
-    return { ...stored, fileName: link.document.fileName };
+    return { ...stored, fileName: link.document.fileName, title: link.docType };
   }
 
   async decisionPaperFile(

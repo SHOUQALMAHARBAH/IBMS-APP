@@ -9,6 +9,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./customer-entity-kind": {
+      "types": "./dist/customer-entity-kind.d.ts",
+      "default": "./dist/customer-entity-kind.js"
+    },
     "./password-policy": {
       "types": "./dist/password-policy.d.ts",
       "default": "./dist/password-policy.js"

@@ -8,7 +8,12 @@ import {
   Length,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
-import { CustomerStatus, CustomerType, KycStatus } from '@ibms/db';
+import {
+  CustomerEntityKind,
+  CustomerStatus,
+  CustomerType,
+  KycStatus,
+} from '@ibms/db';
 import { emptyStringToUndefined, queryBoolean } from '../../../common/dto.util';
 import { IsCountryCode, IsNationality } from './screening-identity.dto-parts';
 
@@ -51,6 +56,12 @@ export class ListCustomersQueryDto {
   @Transform(emptyStringToUndefined)
   @IsIn(Object.values(CustomerType))
   customerType?: CustomerType;
+
+  /** Request 185 — which kind of entity, beside «a person or not». */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsIn(Object.values(CustomerEntityKind))
+  entityKind?: CustomerEntityKind;
 
   /** The state of the customer's LATEST KYC file. `NONE` is «no file yet», which is a real answer
    * and the one an imported customer starts from. */

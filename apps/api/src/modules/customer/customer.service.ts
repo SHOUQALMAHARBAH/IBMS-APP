@@ -9,6 +9,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import {
+  entityRuleOf,
   Prisma,
   type Customer,
   type CustomerPaperKind,
@@ -404,6 +405,12 @@ export class CustomerService {
       identityErasedAt: customer.identityErasedAt,
       prospectId: customer.prospectId,
       customerType: customer.customerType,
+      entityKind: customer.entityKind,
+      foundingInstrument: customer.foundingInstrument,
+      registrationAuthority: customer.registrationAuthority,
+      fundingSources: customer.fundingSources,
+      authorizedSignatory: customer.authorizedSignatory,
+      entityDescription: customer.entityDescription,
       legalName: customer.legalName,
       givenName: customer.givenName,
       fatherName: customer.fatherName,
@@ -458,6 +465,7 @@ export class CustomerService {
         customer.customerType === 'CORPORATE'
           ? await this.customers.findUbosByCustomerId(customer.id)
           : [],
+        await this.customers.paperKindsOf(customer),
       ),
       nationalId: decrypted.nationalIdEnc
         ? this.reveal.mask(decrypted.nationalIdEnc)
@@ -598,6 +606,7 @@ export class CustomerService {
         {
           customerType: 'CORPORATE',
           registrationNumber: dto.registrationNumber,
+          entityKind: dto.entityKind,
         },
       );
       if (collision) {
@@ -678,6 +687,16 @@ export class CustomerService {
         taxRegistrationNumber: dto.taxRegistrationNumber,
         registeredAddress: isIndividual ? undefined : dto.registeredAddress,
         natureOfBusiness: isIndividual ? undefined : dto.natureOfBusiness,
+        ...(isIndividual
+          ? {}
+          : {
+              entityKind: dto.entityKind ?? 'COMPANY',
+              foundingInstrument: dto.foundingInstrument,
+              registrationAuthority: dto.registrationAuthority,
+              fundingSources: dto.fundingSources,
+              authorizedSignatory: dto.authorizedSignatory,
+              entityDescription: dto.entityDescription,
+            }),
         contactPhoneEnc: encrypted.contactPhoneEnc,
         contactEmailEnc: encrypted.contactEmailEnc,
         languagePreference: dto.languagePreference,
@@ -740,6 +759,7 @@ export class CustomerService {
         entityId: customer.id,
         afterValue: {
           customerType: customer.customerType,
+          entityKind: customer.entityKind,
           legalName: customer.legalName,
           status: customer.status,
           prospectId: customer.prospectId,
@@ -973,6 +993,11 @@ export class CustomerService {
         | 'currentAddress'
         | 'permanentAddress'
         | 'relationshipPurpose'
+        | 'foundingInstrument'
+        | 'registrationAuthority'
+        | 'fundingSources'
+        | 'authorizedSignatory'
+        | 'entityDescription'
         | 'legalFormCode'
         | 'capitalAmount'
         | 'registrationDate'
@@ -1006,6 +1031,7 @@ export class CustomerService {
         : undefined,
       // Owner decision 232/3 — five more, every one answered by the DATABASE so it survives paging.
       customerType: query.customerType,
+      entityKind: query.entityKind,
       nationality: query.nationality,
       country: query.country,
       kycStatus: query.kycStatus,
@@ -1055,6 +1081,7 @@ export class CustomerService {
       customerNumber: customer.customerNumber,
       prospectId: customer.prospectId,
       customerType: customer.customerType,
+      entityKind: customer.entityKind,
       legalName: customer.legalName,
       givenName: customer.givenName,
       fatherName: customer.fatherName,
@@ -1092,7 +1119,9 @@ export class CustomerService {
       country: customer.country,
       countryNameAr: countryNames.get(customer.country ?? '') ?? null,
       kycStatus: kycStates.get(customer.id) ?? null,
-      isFileIncomplete: missingFileFields(customer, customer.ubos).length > 0,
+      isFileIncomplete:
+        missingFileFields(customer, customer.ubos, customer.documents).length >
+        0,
       createdAt: customer.createdAt,
       updatedAt: customer.updatedAt,
     }));
@@ -1710,6 +1739,17 @@ export class CustomerService {
     }
   }
 
+  /** Request 185 — a government body has no beneficial owner; the database refuses the row too. */
+  private assertKindHasOwners(customer: Customer): void {
+    if (entityRuleOf(customer)?.owners !== 'NONE') return;
+    throw new UnprocessableEntityException(
+      refusal(
+        'CUSTOMER_GOVERNMENT_BODY_HAS_NO_OWNERS',
+        `Customer ${customer.id} is a ${customer.entityKind}: it has no beneficial owner.`,
+      ),
+    );
+  }
+
   async addUbo(
     customerId: string,
     dto: CreateUboDto,
@@ -1724,6 +1764,7 @@ export class CustomerService {
         ),
       );
     }
+    this.assertKindHasOwners(customer);
 
     const id = randomUUID();
     const encrypted = await encryptEntityFields(
@@ -1853,6 +1894,7 @@ export class CustomerService {
         ),
       );
     }
+    this.assertKindHasOwners(customer);
     const owners = await this.customers.findUbosByCustomerId(customerId);
     if (owners.length > 0) {
       throw new UnprocessableEntityException(

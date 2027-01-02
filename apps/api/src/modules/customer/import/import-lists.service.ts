@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { CUSTOMER_ENTITY_KINDS } from '@ibms/db';
+import { CUSTOMER_KIND_WORDS } from '../../../common/customer-kind-words';
 import { SYSTEM_ACCOUNT_EMAIL } from '../../../common/org-context/per-organization.runner';
 import { CountryRepository } from '../../../repositories/country.repository';
 import { CustomerRepository } from '../../../repositories/customer.repository';
@@ -68,6 +70,10 @@ export class ImportListsService {
           ar: f.nameAr,
           en: f.nameEn,
           also: [f.nameEn],
+        })),
+        entityKinds: CUSTOMER_ENTITY_KINDS.map((kind) => ({
+          value: kind,
+          ar: CUSTOMER_KIND_WORDS[kind],
         })),
         languages: LANGUAGE_WORDS,
         channels: CHANNEL_WORDS,

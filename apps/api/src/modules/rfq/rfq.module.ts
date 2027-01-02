@@ -8,6 +8,9 @@ import { RenewalChainReader } from '../renewal/renewal-chain.reader';
 import { RenewalCaseRepository } from '../../repositories/renewal-case.repository';
 import { LegalValueRepository } from '../../repositories/legal-value.repository';
 import { RfqPackageService } from './rfq-package.service';
+import { RfqMailService } from './rfq-mail.service';
+import { EmailModule } from '../email/email.module';
+import { OrganizationEmailIntegrationRepository } from '../../repositories/organization-email-integration.repository';
 import { RfqLineFormController } from './rfq-line-form.controller';
 import { RfqSendReadinessController } from './rfq-send-readiness.controller';
 import { DataTransferController } from './data-transfer.controller';
@@ -59,6 +62,8 @@ import { BranchStampService } from '../../common/branch-stamp.service';
     // Decision 221/3 — the package opens the customer's own number, phone and email for the
     // boxes that name them; `EncryptionService` audits each opening.
     SecurityModule,
+    // ط٥٩ — the request leaves from the office's own mailbox, through module 17's outbox.
+    EmailModule,
   ],
   controllers: [
     RfqController,
@@ -89,6 +94,8 @@ import { BranchStampService } from '../../common/branch-stamp.service';
     RfqRepository,
     // MODULE 6 — the form, the package and the transfer register of a request for quotes.
     RfqPackageService,
+    RfqMailService,
+    OrganizationEmailIntegrationRepository,
     DocumentRepository,
     RfqFollowUpScheduler,
     // Module 0 item (h). A missing provider is a RUNTIME DI failure TypeScript cannot see —

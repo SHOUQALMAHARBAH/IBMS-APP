@@ -313,6 +313,8 @@ const AUDIT_FIELD_WORD: Readonly<Record<string, TranslationKey>> = {
   currency: 'm11aFieldCurrency',
   customerToldCompanyOn: 'm11aFieldCustomerToldCompanyOn',
   customerType: 'm11aFieldCustomerType',
+  entityKind: 'c2FieldEntityKind',
+  previousKind: 'c2FieldPreviousKind',
   decidedOn: 'm11aFieldDecidedOn',
   decision: 'm11aFieldDecision',
   declaredAt: 'm11aFieldDeclaredAt',

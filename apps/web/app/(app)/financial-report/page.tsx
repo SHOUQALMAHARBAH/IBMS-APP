@@ -12,6 +12,7 @@ import {
   Th,
   Tr,
 } from '../../../components/ui';
+import { CUSTOMER_SEGMENT_LABEL } from '../../../lib/customer/customer-kind';
 import { todayForDateInput } from '../../../components/ui/Field';
 import { DashboardPage } from '../../../components/templates';
 import { dashHalfRow } from '../../../components/templates/templates.styles';
@@ -31,7 +32,6 @@ import {
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { groupLabelDisplayName, insurerDisplayName } from '../../../lib/i18n/names';
 import { formatMoney } from '../../../lib/i18n/format';
-import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
 
@@ -318,17 +318,16 @@ export default function FinancialReportPage() {
               <ProfitTable
                 rows={data.profitability.bySegment}
                 labelOf={(key) =>
-                  key in ENUM_LABEL.CustomerType
+                  key in CUSTOMER_SEGMENT_LABEL
                     ? t(
-                        ENUM_LABEL.CustomerType[
-                          key as keyof typeof ENUM_LABEL.CustomerType
+                        CUSTOMER_SEGMENT_LABEL[
+                          key as keyof typeof CUSTOMER_SEGMENT_LABEL
                         ],
                       )
                     : /*
                         OWNER DECISION 49 — a value with no label renders AS STORED, never blank.
-                        `CustomerType` has exactly two members and the compiler proves the map
-                        covers both, so this branch is unreachable today; it stays because the
-                        alternative when a third member lands is an empty cell.
+                        The map covers every segment, so this branch is unreachable today; it stays
+                        because the alternative when another lands is an empty cell.
                       */
                       key
                 }

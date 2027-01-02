@@ -582,7 +582,9 @@ function rowsOf(
     found.add(column.field);
     at.set(index, column);
   }
-  const missing = definition.columns.find((c) => !found.has(c.field));
+  const missing = definition.columns.find(
+    (c) => !found.has(c.field) && !c.addedLater,
+  );
   if (missing) {
     throw new ImportFileRefused('IMPORT_COLUMN_MISSING', {
       sheet: definition.ar,

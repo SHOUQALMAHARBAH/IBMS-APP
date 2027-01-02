@@ -1296,6 +1296,26 @@ _free(
 )
 
 _free(
+    "after how many days another person may approve in an absent approver's place (owner decision 253/3): a number the "
+    "office chooses, between the two the api names.",
+    "c2ChDays",
+)
+
+_free(
+    "what a letter to an insurance company is called and what it says, offered ready and the "
+    "employee's to change.",
+    "c2MailSubject",
+    "c2MailBody",
+)
+
+_free(
+    "who founded or runs the entity, and what an entity that is neither a company, a government body "
+    "nor a non-profit is: people's names and a sentence only the employee can write.",
+    "seniorManagementNames",
+    "entityDescription",
+)
+
+_free(
     "a search over the blocked customer files (module 11 item 4): a name or a customer's number, to "
     "find a file. It offers no list because the names of blocked files are not offered anywhere.",
     "m11BlockedSearch",

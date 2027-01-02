@@ -5,9 +5,12 @@ import { isPermissionRefused } from '../../lib/auth/api-client';
 import { consentVersionText } from '../../lib/pdpl/consent-version';
 import { hasPermission } from '../../lib/auth/permissions';
 import { useAuth } from '../../lib/auth/auth-context';
-import { saveBlob } from '../../lib/download-blob';
+import {
+  saveHandedPackage,
+  type PackagePassword,
+} from '../../lib/handed-package';
 import { actionErrorText } from '../../lib/i18n/action-error';
-import { formatDate } from '../../lib/i18n/format';
+import { formatDate, formatDateTime } from '../../lib/i18n/format';
 import { useLanguage } from '../../lib/i18n/language-context';
 import type { TranslationKey } from '../../lib/i18n/translations';
 import { createConsentRecord } from '../../lib/pdpl/consent-api';
@@ -21,7 +24,9 @@ import {
   type SendReadinessLine,
 } from '../../lib/rfq/module-6-api';
 import { Button, Note, Select, TextInput } from '../ui';
+import { PackagePasswordWindow } from '../paper/PackagePasswordWindow';
 import { RfqLineFormPanel } from './RfqLineFormPanel';
+import { RfqMailPanel } from './RfqMailPanel';
 import {
   m6CardStyle,
   m6CheckLabelStyle,
@@ -45,6 +50,15 @@ const FORM_SOURCE_KEY: Record<SendReadinessLine['formSource'], TranslationKey> =
     INSURER_FORM: 'm6FormSourceInsurer',
     OFFICE_FORM: 'm6FormSourceOffice',
   };
+
+const MAIL_STATE_KEY: Record<
+  NonNullable<SendReadinessLine['mail']>['state'],
+  TranslationKey
+> = {
+  SENDING: 'c2MailStateUnknown',
+  SENT: 'c2MailStateSent',
+  FAILED: 'c2MailStateFailed',
+};
 
 function channelWord(
   channel: string | null,
@@ -73,6 +87,7 @@ export function SendReadinessPanel({
   heldSentence,
   reloadSignal,
   onChanged,
+  onSent,
 }: {
   rfqId: string;
   /** submissionId → the company's display name, from the request the page already holds. */
@@ -82,6 +97,8 @@ export function SendReadinessPanel({
   /** Bumped by the page when a send succeeded, so the cards re-read. */
   reloadSignal: number;
   onChanged: () => void;
+  /** A request left from the office's mailbox: the page reads the line again. */
+  onSent: () => void;
 }) {
   const { t, language } = useLanguage();
   const { user } = useAuth();
@@ -97,6 +114,9 @@ export function SendReadinessPanel({
   const [busy, setBusy] = useState<string | null>(null);
   const [rowError, setRowError] = useState<Record<string, string>>({});
   const [formFor, setFormFor] = useState<string | null>(null);
+  const [mailFor, setMailFor] = useState<string | null>(null);
+  const [mailbox, setMailbox] = useState(false);
+  const [password, setPassword] = useState<PackagePassword | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -106,6 +126,7 @@ export function SendReadinessPanel({
       // class PR 119 met on `updatedAt` and PR 120 on `sourceFile`).
       setLines(view?.lines ?? []);
       setCustomerId(view?.customerId ?? null);
+      setMailbox(view?.mailboxConnected === true);
       setLoadError(null);
     } catch (err) {
       // A reader without the code is shown the request as before; this panel is simply absent.
@@ -170,8 +191,7 @@ export function SendReadinessPanel({
     setBusy(line.submissionId);
     setRowError((prev) => ({ ...prev, [line.submissionId]: '' }));
     try {
-      const blob = await downloadRfqPackage(line.submissionId);
-      saveBlob(blob, `${names[line.submissionId] ?? line.insurerId}.docx`);
+      setPassword(saveHandedPackage(await downloadRfqPackage(line.submissionId)));
     } catch (err) {
       setRowError((prev) => ({
         ...prev,
@@ -185,6 +205,7 @@ export function SendReadinessPanel({
   if (loadError) return <p role="alert">{loadError}</p>;
   if (lines === null || lines.length === 0) return null;
 
+  const mailing = lines.find((line) => line.submissionId === mailFor) ?? null;
   const inForce = consentText?.inForce ?? null;
   const version = inForce === null ? null : String(inForce.versionNumber);
 
@@ -316,6 +337,20 @@ export function SendReadinessPanel({
               )}
             </p>
 
+            {line.mail ? (
+              <p
+                style={m6QuietStyle}
+                data-testid={`rfq-mail-state-${id}`}
+                data-mail-state={line.mail.state}
+              >
+                {t(MAIL_STATE_KEY[line.mail.state], {
+                  الموظف: line.mail.byName,
+                  الوقت: formatDateTime(line.mail.at, language),
+                })}{' '}
+                <bdi>{line.mail.to}</bdi>
+              </p>
+            ) : null}
+
             <div style={m6RowStyle}>
               <span style={m6QuietStyle} data-testid={`rfq-form-source-${id}`}>
                 {t(FORM_SOURCE_KEY[line.formSource])}
@@ -331,6 +366,24 @@ export function SendReadinessPanel({
                   >
                     {t('m6FormFill')}
                   </Button>
+                  {/* ⛔ A company on the portal keeps the portal: the mailbox is not a second way to it. */}
+                  {line.status === 'READY_TO_SEND' && !line.onPortal ? (
+                    <Button
+                      variant="secondary"
+                      disabled={!mailbox || line.consent === null}
+                      disabledReason={
+                        !mailbox
+                          ? t('c2MailNoMailbox')
+                          : line.consent === null
+                            ? t('c2MailNeedsConsent')
+                            : undefined
+                      }
+                      onClick={() => setMailFor(id)}
+                      data-testid={`rfq-mail-open-${id}`}
+                    >
+                      {t('c2MailOpen')}
+                    </Button>
+                  ) : null}
                   <Button
                     variant="secondary"
                     disabled={busy === id}
@@ -352,6 +405,28 @@ export function SendReadinessPanel({
         onClose={() => setFormFor(null)}
         onSaved={() => void load()}
       />
+      {mailing ? (
+        <RfqMailPanel
+          line={mailing}
+          companyName={names[mailing.submissionId] ?? ''}
+          onClose={() => {
+            setMailFor(null);
+            void load();
+          }}
+          onLeft={(shown) => {
+            setMailFor(null);
+            setPassword(shown);
+            void load();
+            onSent();
+          }}
+        />
+      ) : null}
+      {password ? (
+        <PackagePasswordWindow
+          shown={password}
+          onClose={() => setPassword(null)}
+        />
+      ) : null}
     </section>
   );
 }

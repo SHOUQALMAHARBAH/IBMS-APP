@@ -87,8 +87,10 @@ async function asked(): Promise<string> {
 }
 const decide = (id: string, body: object = YES) =>
   ({ path: `/claim-money/above-decision/${id}/answer`, body }) as const;
-const standing = (id: string, as: Actor) =>
-  o.read<View>(`/approvals/${KIND}/${id}`, as);
+const standing = async (id: string, as: Actor) =>
+  (await o.read<{ items: View[] }>('/approvals', as)).items.find(
+    (i) => i.entityId === id,
+  );
 const stage = (id: string) => `/approvals/${KIND}/${id}/stage`;
 
 describe('ط١٢١ — an office puts stages on one kind of act', () => {
@@ -109,7 +111,7 @@ describe('ط١٢١ — an office puts stages on one kind of act', () => {
     // Whoever asked sees where it stands and whom it waits for, and approves nothing.
     const seen = await standing(id, o.finance);
     expect(seen).toMatchObject({ askedByMe: true, act: null });
-    expect(seen.waitsFor?.names).toHaveLength(1);
+    expect(seen?.waitsFor?.names).toHaveLength(1);
     await o.post(stage(id), {}, o.finance).expect(403);
 
     await o.done(stage(id), {}, who.FIRST);
@@ -121,11 +123,8 @@ describe('ط١٢١ — an office puts stages on one kind of act', () => {
     );
     expect(await standing(id, who.SECOND)).toMatchObject({ act: 'DECIDE' });
     await o.done(path, body, who.SECOND);
-    expect(await standing(id, o.finance)).toMatchObject({
-      done: true,
-      waitsFor: null,
-      stages: [{ state: 'APPROVED' }, { state: 'APPROVED' }],
-    });
+    // Decided: it waits for nobody, and leaves the list.
+    expect(await standing(id, o.finance)).toBeUndefined();
 
     // The one asked before the chain keeps what it began with: one second person, whoever he is.
     expect(await standing(before, who.THIRD)).toMatchObject({
@@ -141,7 +140,7 @@ describe('ط١٢١ — an office puts stages on one kind of act', () => {
     const id = await asked();
     await o.done(stage(id), {}, who.FIRST);
     await chain('THIRD');
-    expect((await standing(id, who.SECOND)).stages).toHaveLength(2);
+    expect((await standing(id, who.SECOND))?.stages).toHaveLength(2);
     const { path, body } = decide(id);
     expect(await o.refused(403, path, body, who.THIRD)).toBe(
       'APPROVAL_NEEDS_ITS_ROLE',
@@ -149,10 +148,10 @@ describe('ط١٢١ — an office puts stages on one kind of act', () => {
     await o.done(path, { ...body, decision: 'REFUSED' }, who.THIRD);
 
     const next = await asked();
-    expect((await standing(next, who.THIRD)).act).toBe('DECIDE');
+    expect((await standing(next, who.THIRD))?.act).toBe('DECIDE');
     await put({ roleIds: [], standInAfterDays: 3 }).expect(200);
     const last = await asked();
-    expect((await standing(last, who.FIRST)).act).toBe('DECIDE');
+    expect((await standing(last, who.FIRST))?.act).toBe('DECIDE');
   });
 
   it('⛔ an absent approver does not stop it for ever: after the days the office wrote another takes his place and says why', async () => {
@@ -247,10 +246,10 @@ describe('ط١٢١ — an office puts stages on one kind of act', () => {
         who.FIRST,
       )
       .expect(201);
-    expect((await standing(id, who.THIRD)).act).toBe('STAND_IN');
+    expect((await standing(id, who.THIRD))?.act).toBe('STAND_IN');
     await o.done(stage(id), { standInReason }, who.THIRD);
     // ⛔ And he takes no second place on the same request.
-    expect((await standing(id, who.THIRD)).act).toBeNull();
+    expect((await standing(id, who.THIRD))?.act).toBeNull();
   });
 
   it('⛔ never under two people, never by a role that may not approve, never in an office of one person', async () => {
@@ -313,7 +312,9 @@ describe('ط١٢١ — an office puts stages on one kind of act', () => {
       where: { id: refundId },
       data: { amount: '9000.000' },
     });
-    expect((await o.read<View>(at, who.RF1)).stages[0].state).toBe('WAITING');
+    expect((await standing(refundId, who.RF1))?.stages[0].state).toBe(
+      'WAITING',
+    );
   });
 
   it('one list of what waits: every kind, its own people, and the bell', async () => {

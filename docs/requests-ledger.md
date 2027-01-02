@@ -8,9 +8,9 @@
 
 | الحال | معناه | الطلبات | القرارات |
 |---|---|---|---|
-| ✅ عُمل | مبنيّ وله إثبات باسمه | ٢٥٧ | ٩٨ |
+| ✅ عُمل | مبنيّ وله إثبات باسمه | ٢٦٠ | ٩٨ |
 | 🔁 عُمل بشكل آخر | وصل المطلوب بطريق غير المكتوب، والملاحظة تقول كيف | ٨ | ١٤ |
-| 🔴 لم يُعمل | غير مبنيّ، أو ناقص منه جزء. حجمه وما ينقصه في قائمته أسفل الورقة | ٤٠ | ٨ |
+| 🔴 لم يُعمل | غير مبنيّ، أو ناقص منه جزء. حجمه وما ينقصه في قائمته أسفل الورقة | ٣٧ | ٨ |
 | ⏳ ينتظر | ينتظر رسالة أو ورقة أو استضافة، واسمها بجانبه | ٣٥ | ٨ |
 | ⛔ أُلغي بقرار | لا يُبنى | ٤ | ٢ |
 | | **المجموع** | **٣٤٤** | **١٣٠** |
@@ -22,10 +22,10 @@
 | كل الشاشات | ٢٥ | ٠ | ٣ | ٥ | ٣٣ |
 | مديول ١ | ٦٥ | ٢ | ٣ | ٥ | ٧٥ |
 | مديول ٢ | ٧ | ٠ | ٠ | ٠ | ٧ |
-| مديول ٣ | ١٦ | ١ | ١ | ١ | ١٩ |
+| مديول ٣ | ١٧ | ١ | ٠ | ١ | ١٩ |
 | مديول ٤ | ٤ | ٠ | ٠ | ٠ | ٤ |
 | مديول ٥ | ٨ | ٠ | ٥ | ٠ | ١٣ |
-| مديول ٦ | ٧ | ١ | ٢ | ٠ | ١٠ |
+| مديول ٦ | ٩ | ١ | ٠ | ٠ | ١٠ |
 | مديول ٧ | ١٣ | ٠ | ٠ | ١ | ١٤ |
 | مديول ٨ | ٢٢ | ٠ | ٠ | ٠ | ٢٢ |
 | مديول ٩ | ٣ | ٠ | ٠ | ٠ | ٣ |
@@ -171,7 +171,7 @@
 ## مديول ٣: العميل واحتياجاته
 | # | الطلب | الحال | الشاشة | الحساب | الإثبات | ملاحظة |
 |---|---|---|---|---|---|---|
-| ط٣٦ | معالج العميل بتنقّل حرّ: التالي والسابق وكل خطوة تُحفَظ | ✅ عُمل | `/customers/new` | موظف المبيعات | `customers.spec.ts` «the wizard goes forward, back, jumps a step, survives a reload, and creates only at the last button»<br>`message-74-items.spec.ts` «the onboarding wizard resumes a saved draft, with a clickable step list and السابق/التالي»<br>`module-7-leftovers-and-walk-3.live.spec.ts` «the wizard starts with two cards» | التالي والسابق والقفز بين الخطوات، وما كُتب يُحفظ ويعود بعد تحديث الصفحة. لا يتجاوز خطوة فيها خانة إجبارية فارغة. |
+| ط٣٦ | معالج العميل بتنقّل حرّ: التالي والسابق وكل خطوة تُحفَظ | ✅ عُمل | `/customers/new` | موظف المبيعات | `customers.spec.ts` «the wizard goes forward, back, jumps a step, survives a reload, and creates only at the last button»<br>`message-74-items.spec.ts` «the onboarding wizard resumes a saved draft, with a clickable step list and السابق/التالي»<br>`module-7-leftovers-and-walk-3.live.spec.ts` «the wizard starts with a card per kind» | التالي والسابق والقفز بين الخطوات، وما كُتب يُحفظ ويعود بعد تحديث الصفحة. لا يتجاوز خطوة فيها خانة إجبارية فارغة. |
 | ط٣٧ | خانات الجنسية وتاريخ الميلاد والسجل والعنوان وطبيعة النشاط | ✅ عُمل | `/customers/new` | موظف المبيعات | `module-3-customer-file.live.spec.ts` «a non-Jordanian is registered with a passport, and KYC names what the file lacks until it is filled»<br>`module-3-customer-file.live.spec.ts` «a company with a foreign owner is registered, and an insured person is added to it» | كل هذه الخانات موجودة وتُحفظ في ملف العميل. |
 | ط٣٨ | الاستبيان بالعربي، وأسئلة للفرد غير أسئلة المنشأة | ✅ عُمل | `/needs-assessments/new` | موظف المبيعات | `individual-questionnaire.live.spec.ts` «the eight are asked, a missing one is named, and the answers come back» | للفرد أسئلته بالعربي وللمنشأة أسئلتها. |
 | ط٣٩ | كل مكتب يعدّل الاستبيان ويضيف أسئلته | ✅ عُمل | `/settings/needs-questionnaire` | المدير | `closing-1-questionnaire.live.spec.ts` «the manager writes a question, rewords one of the system’s, moves and saves them»<br>`closing-1-questionnaire.live.spec.ts` «an employee asks it, its answer is kept, shown and printed, and it suggests no cover» | بُني: المكتب يضيف أسئلته ويعدّل صياغة أسئلة النظام ويرتّبها. |
@@ -182,14 +182,14 @@
 | ط٤٤ | مسار العملاء المحتملين بتصميمه الجديد (١٦٦) | ✅ عُمل | `/leads` | موظف المبيعات | `leads.spec.ts` «renders ONE table under a stage strip, not a column per stage»<br>`leads.spec.ts` ««استبعاد» asks for a reason from the closed list before it will act»<br>`lead-pipeline.e2e-spec.ts` «marks the 40-day-old lead and not the fresh one, on the seeded default» | المسار بتصميمه الجديد: مراحل تُضغط وجدول واحد وسبب للاستبعاد. |
 | ط٤٥ | البيع المتبادل والإضافي وآراء العملاء والاحتفاظ بتصميم جديد وبيانات | ⏳ ينتظر — رسالة السهولة | `/cross-sell` · `/up-sell` · `/feedback` · `/retention-cases` | موظف المبيعات | — | آراء العملاء والاحتفاظ جيدتان. البيع المتبادل والإضافي عمود ضيق وفارغ حتى يُختار عميل. |
 | ط١٨٤ | البحث عن العميل بالاسم الكامل أو الرقم الوطني | 🔁 عُمل بشكل آخر | الشريط العلوي · `/customers` | موظف المبيعات | `closing-1-office-search.live.spec.ts` «a name typed loosely finds its customer from any screen, and the keyboard opens it»<br>`closing-1-office-search.e2e-spec.ts` «a national number is not searched from here, and a name nobody typed is not listed» | البحث بالاسم أو رقم العميل. الرقم الوطني محفوظ مشفّراً ولا يُبحث به، وتكراره يُرفض باسم صاحبه عند التسجيل. |
-| ط١٨٥ | الشكل القانوني للعميل: فرد، شركة، جهة حكومية، جهة غير ربحية، كيان آخر | 🔴 لم يُعمل — حجمه صغير | `/customers/new` | موظف المبيعات | — | الموجود فرد وشركة بأشكالها. الجهة الحكومية وغير الربحية والكيان الآخر غير موجودة. |
+| ط١٨٥ | الشكل القانوني للعميل: فرد، شركة، جهة حكومية، جهة غير ربحية، كيان آخر | ✅ عُمل | `/customers/new` · ملف العميل · «قائمة العملاء» مصفّاة بالنوع · قالب استيراد العملاء | موظف المبيعات، والاعتماد لمسؤول الامتثال | `closing-2-entity-kind.e2e-spec.ts` «a government body is approved with no owner, once its papers are on the file»<br>`entity-kind.test.tsx` «is asked which of five it is»<br>`closing-2-entity-kind.live.spec.ts` «a government body: no owner and no registration asked, its two papers asked by name, and approved with them» | لكل نوع خاناته وأوراقه: الحكومية بلا مالك ولا سجل تجاري، وغير الربحية بمن سجّلها ومؤسّسيها ومن أين يأتي مالها، والأخرى بما هي وما يُثبتها. ما سُجّل شركةً بقي شركة ولم يُسأل شيئاً جديداً. النوع المختار خطأ يُصحَّح من الملف. |
 | ط١٨٦ | تقييم الاحتياجات: التغطية الموصى بها كلها إنجليزي، ومن راجع ومن اعتمد يظهران رمزاً لا اسماً | ✅ عُمل | `/needs-assessments/[id]` | موظف المبيعات · مدير الفرع | `needs-assessment.service.spec.ts` «carries the recommended cover Arabic names, and omits the lines that have none»<br>`needs-assessment.service.spec.ts` «resolves the reviewer to a NAME, through decision 48 resolver»<br>`needs-assessments.spec.ts` «asks the questions in Arabic at all three render sites, and answers them in Arabic too» | التغطية الموصى بها بأسمائها العربية، والمراجع والمعتمد باسميهما. |
 | ط١٨٧ | لوحة المبيعات: العملاء المحتملون يظهرون صفراً مع أنهم موجودون | ✅ عُمل | `/dashboards/sales` | مدير الفرع | `sales-dashboard.spec.ts` «every figure carries the period it belongs to, not just the line at the top» | الرقم للشهر الحالي، وكل رقم صار مكتوباً بجانبه لأي مدة هو. |
 | ط١٨٨ | ملف العميل: تبويباته مجموعات بلا شريط تمرير، والهوية أولاً | ✅ عُمل | `/customers/[id]` | موظف المبيعات | `module-7-leftovers-and-walk-3.live.spec.ts` «walk 3 row 7 — the customer’s tabs stand in five groups, and the identity opens first»<br>`walk-3-part-1.spec.ts` «row 7 — at 1440 every tab is on the screen, grouped, and nothing slides» | التبويبات خمس مجموعات ظاهرة كلها، وأول ما يُفتَح الهوية. |
 | ط١٨٩ | شاشة العملاء بحساب المدير فارغة وفيها بحث فقط، توضّح لماذا لا يوجد عملاء | ✅ عُمل | `/customers` | مسؤول المكتب | `message-72-items.spec.ts` «the empty own-book says where this reader’s customers come from» | الشاشة الفارغة تقول من أين يأتي العملاء وما الخطوة التالية |
 | ط١٩٠ | ملف العميل: أربعة عشر تبويباً بشريط تمرير، والعدّاد ليس على التبويب | ✅ عُمل | `/customers/[id]` | موظف المبيعات | `walk-3-part-1.spec.ts` «row 7 — at 1440 every tab is on the screen, grouped, and nothing slides»<br>`record-file.spec.ts` «each tab shows its COUNT, and a zero is shown too» | التبويبات في خمس مجموعات كلها ظاهرة، والعدد على التبويب |
 | ط١٩١ | سطر الرئيسية يفتح القائمة كلها لا المعدود، ويطلب من الالتزام فعلاً لا يستطيعه | ✅ عُمل | / | مسؤول الالتزام | `walk-2-repairs.live.spec.ts` «rows 25/35 and 26 — a home row opens exactly what it counted»<br>`walk-2-repairs.live.spec.ts` «row 35 — compliance is not told to record a consent it cannot record» | السطر يفتح ما عدّه فقط، ولا يُطلب من أحد ما لا يملكه |
-| ط١٩٢ | فرد أو شركة: زران أزرقان متطابقان ومعهما «التالي» | ✅ عُمل | `/customers/new` | موظف المبيعات | `walk-3-part-2.spec.ts` «row 6 — two cards, one press goes on, and no «التالي» on the first step»<br>`module-8-leftovers.live.spec.ts` «left 6 — the first step of a new customer: each choice above its description» | بطاقتان، وضغطة واحدة تنقل للخطوة التالية |
+| ط١٩٢ | فرد أو شركة: زران أزرقان متطابقان ومعهما «التالي» | ✅ عُمل | `/customers/new` | موظف المبيعات | `walk-3-part-2.spec.ts` «row 6 — one card per kind, one press goes on, and no «التالي» on the first step»<br>`module-8-leftovers.live.spec.ts` «left 6 — the first step of a new customer: each choice above its description» | بطاقة لكل نوع من العملاء، وضغطة واحدة تنقل للخطوة التالية |
 
 ## مديول ٤: التفويض
 | # | الطلب | الحال | الشاشة | الحساب | الإثبات | ملاحظة |
@@ -222,10 +222,10 @@
 | ط٥٦ | طلب العرض لعدة شركات، والمقارنة، والتوصية، وقرار العميل | ✅ عُمل | `/rfqs/[id]` | موظف الاكتتاب | `module-6-request-to-cover-note.live.spec.ts` «items 4 · 7 · 11 — three companies with three response times»<br>`module-6-request-to-cover-note.live.spec.ts` «item 10 — the comparison is a document of its own, built over both quotations»<br>`module-6-request-to-cover-note.live.spec.ts` «items 9 · 12 — nothing goes out before the customer agrees» | طلب واحد يذهب لثلاث شركات، والمقارنة ورقة وحدها، ولا يخرج شيء قبل موافقة العميل. |
 | ط٥٧ | العرض يحمل المبالغ والأخطار والتوسعات (١٧٥) | ✅ عُمل | `/rfqs/[id]` | موظف الاكتتاب | `module-6-request-to-cover-note.live.spec.ts` «items 8 · 9 — quotations carry picked sums, perils and extensions» | المبالغ والأخطار والتوسعات تُختار من قائمة على كل عرض وتبقى معه. |
 | ط٥٨ | برامج التأمين والفرص وطلبات العروض بتصميم جديد غير متشابه | ✅ عُمل | `/insurance-programs` · `/opportunities` · `/rfqs` | موظف الاكتتاب | نظرة بالعين على ١٤٤٠ و٣٩٠ | لكل شاشة عنوان القائمة نفسه وجملة تقول ما هي. عنوان الفرص كان غير اسمها في القائمة؛ أُصلح في هذه المرحلة. |
-| ط٥٩ | الإرسال من بريد المكتب | 🔴 لم يُعمل — حجمه وسط | `/rfqs/[id]` | موظف الاكتتاب | — | الرسائل للعميل تخرج من بريد المكتب، أما طلب العرض فينزّله الموظف ويرسله بيده ثم يعلّم أنه أُرسل. |
+| ط٥٩ | الإرسال من بريد المكتب | ✅ عُمل | `/rfqs/[id]` | موظف الاكتتاب | `closing-2-request-mail.live.spec.ts` «with no mailbox the button says so and the download stays, and a company on the portal is not offered it»<br>`closing-2-request-mail.e2e-spec.ts` «it leaves with the locked package, and the request is sent by the act that sends any other» | يخرج طلب السعر من بريد المكتب إلى بريد الشركة المسجّل، ومعه ملفه المقفل. ومن لم يربط بريده يقرأ ذلك على الزر ويبقى له التنزيل. الإرسال نفسه جُرّب ببريد تجربة يمسك الرسالة، لا بعنوان حقيقي. |
 | ط٢٠٠ | البروسيس: أفتح طلبات التأمين، أختار عميلاً موجوداً أو أسجّل جديداً، ثم نوع التأمين، ثم النموذج، ثم أكمل التعبئة | 🔁 عُمل بشكل آخر | `/customers/[id]` ثم `/opportunities/[id]` ثم `/rfqs/[id]` | موظف المبيعات · موظف الاكتتاب | `module-6-request-to-cover-note.live.spec.ts` «items 5 · 6 — the company’s form is filled inside the request, and the package comes down as a file» | الطلب يبدأ من ملف العميل وتقييم احتياجه لا من شاشة الطلبات، والنموذج يُعبَّأ داخل الطلب لكل شركة. تسجيل العميل الجديد من شاشته. |
 | ط٢٠١ | قسم المشاركة في الطلب يظهر: مع من، ومتى، وأي بيانات، ولماذا، ومن شارك، وسجل العملية | ✅ عُمل | `/data-transfers` · `/rfqs/[id]` | مسؤول الالتزام · موظف الاكتتاب | `module-6-request-to-cover-note.live.spec.ts` «item 3 — the register an inspection reads has ONE row per send: two for this request, none for the held company»<br>`module-6-screens.spec.ts` «a send shows the LABELS of the boxes that left; an older row shows its categories as before» | كل إرسال صف فيه الشركة والوقت والغرض وما خرج والموافقة والمرسِل. العلامة في قائمة الطلبات محسوبة في ط٥٥. |
-| ط٢٠٢ | تشفير البيانات عند مشاركتها مع شركات التأمين ومعيدي التأمين | 🔴 لم يُعمل — حجمه صغير | `/rfqs/[id]` | موظف الاكتتاب | — | البوابة ترسل داخل النظام. الملف الذي ينزّله الموظف ويرسله بيده غير محمي. |
+| ط٢٠٢ | تشفير البيانات عند مشاركتها مع شركات التأمين ومعيدي التأمين | ✅ عُمل | `/rfqs/[id]` · `/claims/[id]` | موظف الاكتتاب · موظف المطالبات | `closing-2-package.live.spec.ts` «the package of a request for quotes: a locked file, its word once, and another word the next time»<br>`closing-2-package.e2e-spec.ts` «not in the log the api writes, and not in one column of one table» | الملف الذي ينزّله الموظف ليرسله بيده مقفل بكلمة سر قوية تظهر له مرة واحدة ولا تُحفظ. وأوراق المطالبة تنزل للشركة في ملف واحد مقفل. |
 | ط٢٠٣ | إذا تمت مشاركة الطلب مع جهة أخرى يُقفل عن التعديل | ✅ عُمل | `/rfqs/[id]` | موظف الاكتتاب | `closing-1-proofs.live.spec.ts` «ط٢٠٣ — a form that went to its company is read and not changed»<br>`module-6.e2e-spec.ts` «item 4 — a request already open keeps the number it began with» | بعد الإرسال يُقرأ ولا يُعدَّل. |
 | ط٢٠٤ | «الخطوة التالية: الوثائق» قبل وجود توصية وقرار عميل | ✅ عُمل | `/opportunities/[id]` | موظف الاكتتاب | `customer-file.config.spec.ts` «a complete journey has no current stage at all» | التوصية وقرار العميل صارا خطوتين في السلسلة قبل الوثيقة. أُصلح في هذه المرحلة. |
 | ط٢٠٥ | «فرع المكتب عند الإصدار: غير مسجَّل» مرّتين على التوصية | ✅ عُمل | `/opportunities/[id]` | موظف الاكتتاب | `rfq.spec.ts` «THE FINAL WALK §ب-٧ — the Arabic recommendation card names the line in Arabic» | السطر يُكتب مرة واحدة. أُصلح في هذه المرحلة؛ رأته العين على الشاشة، والاختبار يقرأ البطاقة ولا يعدّ السطر. |
@@ -494,7 +494,6 @@
 | ط٥٤ | بيانات العميل تتعبّأ لحالها في النموذج | وسط | يتعبّأ الاسم والرقم الوطني والهاتف والبريد والعنوان. تاريخ الميلاد والجنسية وغيرهما لا يتعبّأ. |
 | ط٥٥ | قائمة الطلبات: نوع التأمين ونوع الطلب والنموذج أعمدة وتصفية، وعلامة المشاركة | وسط | قائمة الطلبات فيها بحث واحد فقط، بلا تصفية بنوع التأمين أو نوع الطلب أو النموذج، وبلا علامة مشاركة. |
 | ط١٩٥ | بدل بناء النموذج من الصفر: التعديل على نموذج موجود بإضافة قسم إليه، فيصير إصداراً جديداً | وسط | زر النموذج الجديد يفتح نموذجاً فارغاً دائماً. لا يُفتح الإصدار الحالي لتعديله. |
-| ط٥٩ | الإرسال من بريد المكتب | وسط | الرسائل للعميل تخرج من بريد المكتب، أما طلب العرض فينزّله الموظف ويرسله بيده ثم يعلّم أنه أُرسل. |
 | ط٧٦ | قسم «الأدوات»: جدول كل الخانات مقابل الدرجات الأربع | وسط | قسم «الأدوات» الذي يعرض كل الخانات مقابل الدرجات الأربع غير موجود. |
 | ط٢٦٢ | إقرار الموظف بأنه قرأ السياسة | وسط | لا يُسجَّل أن الموظف قرأ سياسة |
 | ط٢٦٣ | جرد البيانات: مكان الحفظ والحجم والنقل خارج البلد وآخر مراجعة، وتنبيه بعد سنة | وسط | الأصل يحمل اسمه ونوعه ومالكه ودرجته فقط |
@@ -513,8 +512,6 @@
 | ق٢٠٠ | كل منظمة تحدّد أيام عطلتها، والمهل تُحسَب عليها؛ والعطلة الخاصة تمدّ المهلة وتُكتَب (١٣ كانون الأول ٢٠٢٦) | وسط | أيام العطل لكل مكتب وشركة تعمل وتمدّ المهلة، لكن جملة «المهلة امتدّت بعطلة أعلنها المكتب» تظهر في دفتر التفتيش فقط لا بجانب كل موعد. |
 | ق٢٠٧ | أجوبة أسئلة رسالة ٧٧ السبعة (٢٢ كانون الأول ٢٠٢٦) | وسط | خمسة أجوبة مبنية، وينقص اثنان: سؤال التسويق مربّع واحد لا ثلاثة خيارات، وتبويبات ملف العميل بلا أعداد. |
 | ق٢١٣ | أجوبة مديول ٣ الخمسة (٢٣ كانون الأول ٢٠٢٦) | وسط | أربعة من الأجوبة الخمسة قائمة. الناقص: ورقة «الوثائق السارية» في ملف الاستيراد تُقرأ وتُعدّ فقط ولا تُنشئ وثائق، وكان موعدها مع مديول ٧. |
-| ط١٨٥ | الشكل القانوني للعميل: فرد، شركة، جهة حكومية، جهة غير ربحية، كيان آخر | صغير | الموجود فرد وشركة بأشكالها. الجهة الحكومية وغير الربحية والكيان الآخر غير موجودة. |
-| ط٢٠٢ | تشفير البيانات عند مشاركتها مع شركات التأمين ومعيدي التأمين | صغير | البوابة ترسل داخل النظام. الملف الذي ينزّله الموظف ويرسله بيده غير محمي. |
 | ط٢٧١ | تنبيه قبل انتهاء اتفاقية معالجة البيانات مع المورد | صغير | تاريخ الانتهاء محفوظ، ولا تنبيه يسبقه |
 | ط٢٧٢ | المعالجون من الباطن عند المورد | صغير | لا خانة للشركات التي يستعملها المورد |
 | ط٢٨١ | سطر التدقيق يحمل عنوان الجهاز والمهلة وقت الفعل | صغير | السطر يقول من وبأي دور ومتى، ولا يقول من أي جهاز |

@@ -52,7 +52,7 @@ export const MODULE6 = {
     m6PackageDownload: 'تنزيل الحزمة',
     m6PackageError: 'تعذّر تنزيل الحزمة.',
     m6PackageHint:
-      'نزّل حزمة كل شركة وأرسلها من بريدك، ثم اضغط «تم الإرسال». الإرسال من بريد المكتب مباشرة يُفعَّل بعد ربط البريد.',
+      'أرسل الطلب من بريد المكتب، أو نزّل الحزمة وأرسلها بيدك ثم اضغط «تم الإرسال». الملف مقفل بكلمة سر في الحالين.',
     m6ReadinessLoadError: 'تعذّر تحميل حالة الإرسال — حاول مرة أخرى.',
 
     m6DtTitle: 'سجلّ إرسال البيانات',
@@ -278,7 +278,7 @@ export const MODULE6 = {
     m6PackageDownload: 'Download the package',
     m6PackageError: 'Could not download the package.',
     m6PackageHint:
-      "Download each company's package and send it from your own mail, then press «Mark sent». Sending from the office mailbox directly is switched on once the mailbox is connected.",
+      "Each company's package is saved as a file locked with a password. Send it yourself, then press «Mark sent».",
     m6ReadinessLoadError: 'Could not load the sending state — try again.',
 
     m6DtTitle: 'Data transfer register',

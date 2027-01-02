@@ -39,6 +39,7 @@ import { RecordPage } from '../../../components/templates';
 import { Button, Field, Select, TextInput } from '../../../components/ui';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { formatDateTime } from '../../../lib/i18n/format';
+import { customerKindLabel } from '../../../lib/customer/customer-kind';
 import { hasPermission } from '../../../lib/auth/permissions';
 import { permissionRefusal, reducedCapability } from '../../../lib/i18n/permission-refusal';
 import { actionErrorText } from '../../../lib/i18n/action-error';
@@ -255,7 +256,7 @@ function CrmForCustomer({ customerId }: { customerId: string }) {
           ? [
               {
                 label: null,
-                value: t(ENUM_LABEL.CustomerType[view.customer.customerType]),
+                value: t(customerKindLabel(view.customer)),
               },
               { label: t('crmCountInteractions'), value: view.counts.interactions },
               { label: t('crmCountPolicies'), value: view.counts.policies },

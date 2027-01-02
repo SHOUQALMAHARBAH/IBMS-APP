@@ -5,22 +5,25 @@ import { IDENTITY_TAIL_LENGTH } from './mandate.config';
 
 /**
  * ITEM 6 — which number the customer proves himself by: the national number, the passport number of a
- * non-Jordanian, the registration number of a company.
+ * non-Jordanian, the registration number of a company, and the establishment's national number of an
+ * entity that has no registration number (a government body).
  */
 export function identityFieldOf(customer: {
   customerType: string;
   nationalIdEnc: string | null;
   passportNumberEnc: string | null;
   registrationNumber: string | null;
+  establishmentNationalNumber: string | null;
 }):
   | { kind: 'ENCRYPTED'; field: string; value: string }
   | { kind: 'PLAIN'; value: string }
   | null {
   if (customer.customerType === 'CORPORATE') {
     // The one number of the three with no floor on its length: too short, it can prove nothing.
-    return customer.registrationNumber &&
-      identityTail(customer.registrationNumber) !== null
-      ? { kind: 'PLAIN', value: customer.registrationNumber }
+    const value =
+      customer.registrationNumber || customer.establishmentNationalNumber;
+    return value && identityTail(value) !== null
+      ? { kind: 'PLAIN', value }
       : null;
   }
   if (customer.nationalIdEnc) {

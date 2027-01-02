@@ -104,6 +104,7 @@ import { seedDemoModule9 } from './seed-demo-module-9';
 import { seedDemoModule13b } from './seed-demo-module-13b';
 import { seedDemoClosing1 } from './seed-demo-closing-1';
 import { seedDemoApprovalChain, seedDemoClosing2 } from './seed-demo-closing-2';
+import { seedDemoClosing2Entities } from './seed-demo-closing-2-entities';
 import { seedDemoLifeAnnuity } from './seed-demo-module-14';
 
 /**
@@ -1181,6 +1182,16 @@ it(
         const closing2 = await seedDemoClosing2(app, orgId, actors, tally);
         console.log(
           `- ${orgSlug}: what decision 253 added — ${JSON.stringify(closing2)}`,
+        );
+        // REQUEST 185 — a government body, a non-profit and another entity. Its own file.
+        const entities = await seedDemoClosing2Entities(
+          app,
+          orgId,
+          actors,
+          tally,
+        );
+        console.log(
+          `- ${orgSlug}: a customer of each kind of entity — ${JSON.stringify(entities)}`,
         );
         const dsrs = await seedDsrs(app, actors, orgId, tally);
         const shares = await seedDataSharingApprovals(

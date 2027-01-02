@@ -34,6 +34,24 @@ export interface EmailSendResult {
   /** Human-readable, safe to log and to store on the integration row. Never
    * contains a token or a message body. */
   detail?: string;
+  /**
+   * The provider was asked and its answer never came: the message may have left. ⛔ Whoever keeps a
+   * record of it reads this before the outcome (`deliveryResult`), and never writes «failed».
+   */
+  mayHaveLeft?: boolean;
+}
+
+/** What becomes of the row of a message: what the mailbox said, or that it said nothing. */
+export type DeliveryResult = EmailSendOutcome | 'MAY_HAVE_ARRIVED';
+
+export const deliveryResult = (result: EmailSendResult): DeliveryResult =>
+  result.mayHaveLeft ? 'MAY_HAVE_ARRIVED' : result.outcome;
+
+/** A file that travels with a message. ⛔ Only a locked one (`protected-zip.ts`) may hold data. */
+export interface MessageAttachment {
+  fileName: string;
+  contentType: string;
+  bytes: Buffer;
 }
 
 /**
@@ -42,15 +60,16 @@ export interface EmailSendResult {
  * Deliberately narrow. §6 requires that sensitive content — KYC documents,
  * quotations with pricing, policy documents — is NEVER placed in the body: the
  * message is a notification carrying a link back into the platform, where
- * access is authenticated and audited. A contract with no attachment field and
- * no HTML body makes the common violation impossible to express, rather than
- * relying on every caller to remember.
+ * access is authenticated and audited. There is no HTML body, and one template
+ * alone carries files: the request for quotes to a company (ط٥٩), whose package
+ * leaves locked and whose password never travels in the message.
  */
 export interface OutboundMessage {
   to: string[];
   subject: string;
   /** Plain text only. */
   bodyText: string;
+  attachments?: readonly MessageAttachment[];
 }
 
 export interface EmailProviderHealth {

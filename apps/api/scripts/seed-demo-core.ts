@@ -4631,7 +4631,7 @@ export async function seedComplianceObligations(
   return created;
 }
 
-const KYC_APPROVAL_REFUSALS: readonly ExpectedRefusal[] = [
+export const KYC_APPROVAL_REFUSALS: readonly ExpectedRefusal[] = [
   {
     code: 'KYC_SCREENING_HOLD_STANDS',
     why: 'nobody sat down and accepted the hold in writing, and the seed does not pretend one did',

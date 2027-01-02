@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import {
   addCustomerDocument,
-  CUSTOMER_PAPER_KINDS,
   openCustomerDocument,
   sayCustomerDocumentKind,
   type CustomerDocument,
@@ -58,8 +57,11 @@ function SayPaperKind({
   current,
   canReveal,
   onSaid,
+  offered,
 }: {
   customerId: string;
+  /** The papers this kind of customer is asked for. */
+  offered: readonly CustomerPaperKind[];
   documentId: string;
   current: CustomerPaperKind | null;
   canReveal: boolean;
@@ -70,7 +72,7 @@ function SayPaperKind({
   const [busy, setBusy] = useState(false);
   const labels = { kind: t('customerPaperKindLabel') };
   const errors = useFieldErrors(labels);
-  const kinds = CUSTOMER_PAPER_KINDS.filter(
+  const kinds = offered.filter(
     (k) =>
       k !== current &&
       (canReveal || !isIdentity(current) || IDENTITY_KINDS.includes(k)),
@@ -122,12 +124,14 @@ function SayPaperKind({
 /** THE CUSTOMER'S PAPERS: each opened by whoever reads the file, one added by whoever takes KYC. */
 export function CustomerPapersPane({
   customerId,
+  offered,
   documents,
   canAdd,
   canReveal,
   onAdded,
 }: {
   customerId: string;
+  offered: readonly CustomerPaperKind[];
   documents: CustomerDocument[];
   canAdd: boolean;
   /** Holds the code that shows the full national number: the picture of the card shows it too. */
@@ -222,6 +226,7 @@ export function CustomerPapersPane({
               <SayPaperKind
                 key={d.customerPaperKind}
                 customerId={customerId}
+                offered={offered}
                 documentId={d.id}
                 current={d.customerPaperKind}
                 canReveal={canReveal}
@@ -279,6 +284,7 @@ export function CustomerPapersPane({
                 onChange={setKind}
                 hint={t('customerPaperKindHint')}
                 error={errors.fieldError('kind')}
+                kinds={offered}
                 testId="customer-paper-kind"
               />
             </FormCell>

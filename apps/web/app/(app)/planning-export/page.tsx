@@ -1,6 +1,7 @@
 'use client';
 
 import { type CSSProperties, type FormEvent, useEffect, useState } from 'react';
+import { CUSTOMER_SEGMENT_LABEL } from '../../../lib/customer/customer-kind';
 import { ReportProvenance } from '../../../components/ui/ReportProvenance';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -28,7 +29,6 @@ import { DashboardPage } from '../../../components/templates';
 import { dashHalfRow } from '../../../components/templates/templates.styles';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
 import { quietLineStyle } from '../../../components/ui/design-system.styles';
-import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { lookupOptional } from '../../../lib/i18n/translations';
 import { useLanguage } from '../../../lib/i18n/language-context';
 import { permissionRefusal } from '../../../lib/i18n/permission-refusal';
@@ -79,8 +79,8 @@ function BreakdownTable({
         // raw token — so the stored value is the fallback, never an empty cell.
         (lookupOptional(
           language,
-          ENUM_LABEL.CustomerType[
-            row.key as keyof typeof ENUM_LABEL.CustomerType
+          CUSTOMER_SEGMENT_LABEL[
+            row.key as keyof typeof CUSTOMER_SEGMENT_LABEL
           ],
         ) ?? row.key);
   if (rows.length === 0) {

@@ -57,6 +57,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const FILE = {
+  fileName: 'طلب 2027 (أ).zip',
+  contentType: 'application/zip',
+  bytes: Buffer.from(Array.from({ length: 300 }, (_, i) => i % 256)),
+};
+
 describe('Microsoft 365 adapter', () => {
   const provider = () =>
     new Microsoft365EmailProvider(
@@ -195,6 +201,70 @@ describe('Microsoft 365 adapter', () => {
     expect(result.outcome).toBe('SEND_FAILED');
   });
 
+  it('carries a file, whole', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({ access_token: 'access-1', expires_in: 3600 }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 202 }));
+
+    await provider().send({ ...MESSAGE, attachments: [FILE] }, 'corr-1');
+
+    const [, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    const { message } = JSON.parse(init.body as string) as {
+      message: { attachments: object[] };
+    };
+    expect(message.attachments).toEqual([
+      {
+        '@odata.type': '#microsoft.graph.fileAttachment',
+        name: FILE.fileName,
+        contentType: 'application/zip',
+        contentBytes: FILE.bytes.toString('base64'),
+      },
+    ]);
+  });
+
+  // Module 17's rule reaches the mailbox too: asked twice, it would have sent two.
+  it.each([
+    ['a connection that broke', new Error('socket hang up')],
+    ['a gateway that gave up', new Response(null, { status: 504 })],
+  ])(
+    '⛔ %s is not asked again, and says that it may have left',
+    async (_, answer) => {
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse({ access_token: 'access-1', expires_in: 3600 }),
+      );
+      if (answer instanceof Error) fetchMock.mockRejectedValue(answer);
+      else fetchMock.mockResolvedValue(answer);
+
+      const result = await provider().send(MESSAGE, 'corr-1');
+
+      expect(result).toMatchObject({
+        outcome: 'SEND_FAILED',
+        mayHaveLeft: true,
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('a mailbox that was never reached is tried again, and nothing left', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({ access_token: 'access-1', expires_in: 3600 }),
+      )
+      .mockRejectedValue(
+        Object.assign(new Error('fetch failed'), {
+          cause: { code: 'ECONNREFUSED' },
+        }),
+      );
+
+    const result = await provider().send(MESSAGE, 'corr-1');
+
+    expect(result.outcome).toBe('SEND_FAILED');
+    expect(result.mayHaveLeft).toBeUndefined();
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(2);
+  });
+
   it('treats a token response without an access token as a rejected credential', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ token_type: 'Bearer' }));
 
@@ -322,6 +392,40 @@ describe('Google Workspace adapter', () => {
     expect(Buffer.from(body, 'base64').toString('utf8')).toBe(
       'مرحباً، هذا رابط إعادة التعيين',
     );
+  });
+
+  it('carries a file beside the text, under its Arabic name', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({ access_token: 'access-1', expires_in: 3600 }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ id: 'gmail-123' }));
+
+    await provider().send({ ...MESSAGE, attachments: [FILE] }, 'corr-1');
+
+    const [, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    const { raw } = JSON.parse(init.body as string) as { raw: string };
+    const mime = Buffer.from(raw, 'base64url').toString('utf8');
+    const boundary = /boundary="([^"]+)"/.exec(mime)![1];
+    const parts = mime.split(`--${boundary}`);
+    expect(parts).toHaveLength(4);
+    expect(parts[1]).toContain('text/plain');
+    const [head, body] = parts[2].split('\r\n\r\n');
+    expect(decodeURIComponent(/filename\*=UTF-8''(\S+)/.exec(head)![1])).toBe(
+      FILE.fileName,
+    );
+    expect(Buffer.from(body, 'base64').equals(FILE.bytes)).toBe(true);
+    expect(body.split('\r\n').every((line) => line.length <= 76)).toBe(true);
+  });
+
+  it('a send that was accepted is sent, whatever became of the answer’s own text', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({ access_token: 'access-1', expires_in: 3600 }),
+      )
+      .mockResolvedValueOnce(new Response('cut', { status: 200 }));
+
+    expect((await provider().send(MESSAGE, 'corr-1')).outcome).toBe('SENT');
   });
 
   it('reports a rejected credential distinctly', async () => {

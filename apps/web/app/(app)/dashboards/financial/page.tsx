@@ -1,6 +1,7 @@
 'use client';
 
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import { CUSTOMER_SEGMENT_LABEL } from '../../../../lib/customer/customer-kind';
 import { ReportProvenance } from '../../../../components/ui/ReportProvenance';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
@@ -42,7 +43,6 @@ import { formatMoney } from '../../../../lib/i18n/format';
 import { permissionRefusal } from '../../../../lib/i18n/permission-refusal';
 import { LineFilter } from '../../../../components/management-reporting/LineFilter';
 import { EntitySearch } from '../../../../components/ui/EntitySearch';
-import { ENUM_LABEL } from '../../../../lib/i18n/enum-labels';
 import type { TranslationKey } from '../../../../lib/i18n/translations';
 import { actionErrorText } from '../../../../lib/i18n/action-error';
 
@@ -569,7 +569,7 @@ export default function FinancialDashboardPage() {
             <ProfitabilityTable
               title={t('dfinByClientSegment')}
               rows={summary.profitability.bySegment}
-              vocabulary={ENUM_LABEL.CustomerType}
+              vocabulary={CUSTOMER_SEGMENT_LABEL}
             />
           </Card>
         </>

@@ -11,6 +11,8 @@ import {
 } from '@nestjs/common';
 import { refusal } from '../../common/domain-refusal-codes';
 import { RfqRepository } from '../../repositories/rfq.repository';
+import { CustomerMessageRepository } from '../../repositories/customer-message.repository';
+import { OrganizationEmailIntegrationRepository } from '../../repositories/organization-email-integration.repository';
 import { DocumentRepository } from '../../repositories/document.repository';
 import { CustomerRepository } from '../../repositories/customer.repository';
 import { AuditService } from '../audit/audit.service';
@@ -24,6 +26,11 @@ import {
 } from '../insurer/word-form/word-form-writer';
 import { WordFormRefused } from '../insurer/word-form/word-form-reader';
 import {
+  handPackage,
+  plainFileName,
+  type HandedPackage,
+} from '../../common/protected-zip';
+import {
   OFFICE_OWN_FORM_FIELDS,
   OFFICE_OWN_FORM_TITLE,
   identityFactsWanted,
@@ -31,6 +38,9 @@ import {
   type IdentityFact,
   type PackageFormField,
 } from './rfq-package.config';
+
+/** The message of module 17's outbox that carries a request to a company. */
+export const RFQ_MAIL_KIND = 'rfq_package';
 
 export type RfqFormSource =
   'INSURER_WORD_FILE' | 'INSURER_FORM' | 'OFFICE_FORM';
@@ -68,6 +78,16 @@ export interface RfqSendReadinessLine {
   thresholdSource: 'INSURER_AGREEMENT' | 'OFFICE';
   formSource: RfqFormSource;
   formFilled: boolean;
+  /** Linked to the portal: it is sent to there, and the mailbox is not offered for it. */
+  onPortal: boolean;
+  /** The last message that left the office's mailbox about this line (ط٥٩), or null. */
+  mail: {
+    /** SENDING: its result was never written, so it may have arrived. */
+    state: 'SENDING' | 'SENT' | 'FAILED';
+    at: string;
+    to: string;
+    byName: string;
+  } | null;
 }
 
 /**
@@ -85,18 +105,30 @@ export class RfqPackageService {
     private readonly audit: AuditService,
     private readonly users: UserRepository,
     private readonly encryption: EncryptionService,
+    private readonly messages: CustomerMessageRepository,
+    private readonly mailbox: OrganizationEmailIntegrationRepository,
   ) {}
 
   async readiness(
     rfqId: string,
     actor: AuthenticatedUser,
-  ): Promise<{ customerId: string; lines: RfqSendReadinessLine[] }> {
+  ): Promise<{
+    customerId: string;
+    mailboxConnected: boolean;
+    lines: RfqSendReadinessLine[];
+  }> {
     const rfq = await this.rfqService.get(rfqId, actor);
     const insurerIds = rfq.insurerSubmissions.map((s) => s.insurerId);
     const customerId = rfq.opportunity.customerId;
-    const [consents, agreements] = await Promise.all([
+    const [consents, agreements, portal, mail, mailbox] = await Promise.all([
       this.rfqs.activeDisclosureConsents(customerId, insurerIds),
       this.rfqs.agreementTermsFor(insurerIds),
+      this.rfqs.insurersOnPortal(insurerIds),
+      this.messages.lastAbout(
+        RFQ_MAIL_KIND,
+        rfq.insurerSubmissions.map((s) => s.id),
+      ),
+      this.mailbox.find(),
     ]);
     const lines: RfqSendReadinessLine[] = [];
     for (const s of rfq.insurerSubmissions) {
@@ -130,9 +162,15 @@ export class RfqPackageService {
             : 'OFFICE',
         formSource: sourceOf(template),
         formFilled: s.formFilledAt !== null,
+        onPortal: portal.has(s.insurerId),
+        mail: mailOf(mail.get(s.id)),
       });
     }
-    return { customerId, lines };
+    return {
+      customerId,
+      mailboxConnected: mailbox?.status === 'ACTIVE',
+      lines,
+    };
   }
 
   private async lineForm(submissionId: string, actor: AuthenticatedUser) {
@@ -272,10 +310,16 @@ export class RfqPackageService {
    * «Mark sent» for a package the employee downloaded and handed over himself. The labels of the
    * boxes that left are read HERE and written by the send in its own transaction.
    */
-  async markSent(submissionId: string, actor: AuthenticatedUser) {
+  async markSent(
+    submissionId: string,
+    actor: AuthenticatedUser,
+    channel:
+      'DOWNLOADED_BY_EMPLOYEE' | 'OFFICE_MAILBOX' = 'DOWNLOADED_BY_EMPLOYEE',
+  ) {
     const boxes = await this.sentBoxes(submissionId, actor);
     return this.rfqService.markInsurerSent(submissionId, actor, {
       sentBoxLabels: boxes.map((box) => box.label),
+      channel,
     });
   }
 
@@ -332,21 +376,13 @@ export class RfqPackageService {
   }
 
   /**
-   * The package the employee downloads and hands to the company: the company's own Word file
-   * with the answers written into it when one was uploaded, otherwise a document built here from
-   * the same fields — the company's typed form, or the office's own.
+   * ط٢٠٢ — the package the employee downloads and sends by hand: a locked zip, and the password that
+   * opens it, in one answer. ⛔ Every download makes a new password and nothing keeps one.
    */
   async package(
     submissionId: string,
     actor: AuthenticatedUser,
-  ): Promise<{
-    bytes: Buffer;
-    fileName: string;
-    /** Answers written at their own place in the company's file. */
-    placed: number;
-    /** Answers whose place was not found, written in a table at the end. */
-    appended: number;
-  }> {
+  ): Promise<HandedPackage & { placed: number; appended: number }> {
     /*
      * 🔴 MODULE 19 PART 0 ITEM 1 — THE FILE IS THE DATA. This route never read the consent, so an
      * employee could download the filled package for a company the customer had not agreed to
@@ -355,13 +391,7 @@ export class RfqPackageService {
      * ⛔ `form()` and `saveAnswers()` are NOT behind it: viewing and filling stay open.
      */
     await this.rfqService.requireDisclosureConsent(submissionId, actor);
-    const { submission, template, fields } = await this.lineForm(
-      submissionId,
-      actor,
-    );
-    const view = await this.form(submissionId, actor);
-    const values = { ...view.prefilled, ...view.answers };
-    const answered = await this.sentBoxes(submissionId, actor);
+    const built = await this.buildPackage(submissionId, actor);
     /*
      * And every download is on the record — who took the file, for which company, how many
      * boxes. Labels and a count; never a value.
@@ -373,13 +403,55 @@ export class RfqPackageService {
       entityId: submissionId,
       afterValue: {
         packageDownloaded: true,
-        insurerId: submission.insurerId,
-        boxes: answered.length,
+        insurerId: built.insurerId,
+        boxes: built.placed + built.appended,
       },
     });
-    const fileName = `${submission.rfq.requestNumber} - ${insurerPrintedName(
-      submission.insurer,
-    )}.docx`;
+    return {
+      ...handPackage(
+        `${built.stem}.zip`,
+        new Map([[`${built.stem}.docx`, built.bytes]]),
+      ),
+      placed: built.placed,
+      appended: built.appended,
+    };
+  }
+
+  /**
+   * The document itself: the company's own Word file with the answers written into it when one was
+   * uploaded, otherwise a document built here from the same fields — the company's typed form, or
+   * the office's own. ⛔ It is never answered to a browser as it is.
+   */
+  async buildPackage(
+    submissionId: string,
+    actor: AuthenticatedUser,
+  ): Promise<{
+    bytes: Buffer;
+    /** The request's number and the company's name: nothing of the customer, it is readable. */
+    stem: string;
+    insurerId: string;
+    requestNumber: string;
+    /** Answers written at their own place in the company's file. */
+    placed: number;
+    /** Answers whose place was not found, written in a table at the end. */
+    appended: number;
+  }> {
+    const { submission, template, fields } = await this.lineForm(
+      submissionId,
+      actor,
+    );
+    const view = await this.form(submissionId, actor);
+    const values = { ...view.prefilled, ...view.answers };
+    const answered = await this.sentBoxes(submissionId, actor);
+    const about = {
+      stem: plainFileName(
+        `${submission.rfq.requestNumber} - ${insurerPrintedName(
+          submission.insurer,
+        )}`,
+      ),
+      insurerId: submission.insurerId,
+      requestNumber: submission.rfq.requestNumber,
+    };
     if (template !== null && template.sourceDocumentId !== null) {
       const stored = await this.documents.findStoredContent(
         template.sourceDocumentId,
@@ -392,8 +464,8 @@ export class RfqPackageService {
       try {
         const filled = fillWordForm(stored.bytes, answered);
         return {
+          ...about,
           bytes: filled.file,
-          fileName,
           placed: filled.placed,
           appended: filled.appended,
         };
@@ -411,7 +483,7 @@ export class RfqPackageService {
         displayValue(f, values[f.fieldKey] ?? ''),
       ]),
     });
-    return { bytes, fileName, placed: answered.length, appended: 0 };
+    return { ...about, bytes, placed: answered.length, appended: 0 };
   }
 
   async dataTransfers(filter: { insurerId?: string; customerId?: string }) {
@@ -444,6 +516,26 @@ export class RfqPackageService {
       },
     }));
   }
+}
+
+function mailOf(
+  row:
+    | {
+        state: 'SENDING' | 'SENT' | 'FAILED';
+        claimedAt: Date;
+        toAddress: string | null;
+        sentByNameShown: string;
+      }
+    | undefined,
+): RfqSendReadinessLine['mail'] {
+  return row === undefined
+    ? null
+    : {
+        state: row.state,
+        at: row.claimedAt.toISOString(),
+        to: row.toAddress ?? '',
+        byName: row.sentByNameShown,
+      };
 }
 
 function sourceOf(

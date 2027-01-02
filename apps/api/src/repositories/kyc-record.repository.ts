@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import type {
   ScreeningAttemptOutcome,
   ScreeningProviderKind,
+  CustomerEntityKind,
   CustomerType,
   KYCRecord,
   KycStatus,
@@ -20,7 +21,11 @@ import { PrismaService } from '../prisma/prisma.service';
  * sensitive; see ENCRYPTED_FIELDS in security/encrypted-fields.ts for what
  * IS) without the frontend making one extra GET /customers/:id per row. */
 export interface KycRecordWithCustomer extends KycRecordWithAct {
-  customer: { legalName: string; customerType: CustomerType };
+  customer: {
+    legalName: string;
+    customerType: CustomerType;
+    entityKind: CustomerEntityKind | null;
+  };
 }
 
 export interface CreateKycRecordInput {
@@ -176,7 +181,9 @@ export class KycRecordRepository {
     return this.prisma.client.kYCRecord.findMany({
       where: this.whereFor(filter),
       include: {
-        customer: { select: { legalName: true, customerType: true } },
+        customer: {
+          select: { legalName: true, customerType: true, entityKind: true },
+        },
         ...KYC_INCLUDE,
       },
       // A file that was sent comes before one nobody sent yet: an import can open hundreds of drafts,

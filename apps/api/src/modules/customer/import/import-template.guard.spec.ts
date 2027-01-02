@@ -23,6 +23,15 @@ const CALLED: Readonly<Record<string, string>> = {
 const COMPOSED = 'مركَّب من الأسماء الأربعة';
 const SYSTEM = 'يكتبه النظام';
 
+const ON_THE_FILE = 'تُكتَب في ملف العميل';
+const OF_THE_OTHER_KINDS = {
+  foundingInstrument: ON_THE_FILE,
+  registrationAuthority: ON_THE_FILE,
+  fundingSources: ON_THE_FILE,
+  authorizedSignatory: ON_THE_FILE,
+  entityDescription: ON_THE_FILE,
+};
+
 const ABSENT: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   Customer: {
     id: SYSTEM,
@@ -37,6 +46,8 @@ const ABSENT: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     nationalNumberSharedBefore: SYSTEM,
     customerType: 'الورقة نفسها تقول فرد أو شركة',
     prospectId: 'المستورَد لم يمرّ بالبيع',
+    // Request 185: the sheet takes the kind; the rest is written on the file before «اعرف عميلك».
+    ...OF_THE_OTHER_KINDS,
     // The two the owner named (decision 208 rulings ب and ج).
     disability: 'الإعاقة: من ملف العميل وحده',
     consentRecords: 'الموافقة: تؤخذ من العميل نفسه',
@@ -60,6 +71,7 @@ const ABSENT: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   CreateCustomerDto: {
     customerType: 'الورقة نفسها تقول فرد أو شركة',
     prospectId: 'المستورَد لم يمرّ بالبيع',
+    ...OF_THE_OTHER_KINDS,
     duplicateNameSamePerson: 'جواب شاشة، لا خانة عميل',
     duplicateNameMatchCount: 'جواب شاشة، لا خانة عميل',
   },

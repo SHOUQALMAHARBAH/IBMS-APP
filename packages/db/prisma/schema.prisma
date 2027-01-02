@@ -2329,6 +2329,15 @@ enum CustomerType {
   CORPORATE
 }
 
+/// Request 185 — which kind of entity a CORPORATE customer is. What each is asked for is one file:
+/// `packages/db/src/customer-entity-kind.ts`.
+enum CustomerEntityKind {
+  COMPANY
+  GOVERNMENT
+  NON_PROFIT
+  OTHER
+}
+
 enum CustomerStatus {
   PENDING_KYC
   ACTIVE
@@ -2352,6 +2361,8 @@ model Customer {
   prospectId                      String?                  @unique
   prospect                        Prospect?                @relation(fields: [prospectId], references: [id])
   customerType                    CustomerType
+  /// Null for a person; the database writes COMPANY for an entity saved without one.
+  entityKind                      CustomerEntityKind?
   legalName                       String // corporate: legal name; individual: computed full name (see composeFullName) — historical individual rows keep only this field, parts null
   givenName                       String? // individual only — Jordanian national-ID convention (Part F item #4)
   fatherName                      String? // individual only
@@ -2403,6 +2414,12 @@ model Customer {
   seniorManagementNames           String[]                 @default([]) // corporate only
   /// MODULE 12 leftovers (decision 234/2) — a company with NO recorded beneficial owner says why,
   /// with who wrote it and when; its «اعرف عميلك» file is not approved without an owner or this.
+  // Request 185 — what an entity that is not a company is asked for instead.
+  foundingInstrument              String? // the law or decision that created it, or the paper that proves it
+  registrationAuthority           String? // non-profit: who registered it
+  fundingSources                  String? // non-profit: where its money comes from
+  authorizedSignatory             String? // who signs for it, and in what capacity
+  entityDescription               String? // other: what it is, in words
   noBeneficialOwnerReason         String?
   noBeneficialOwnerReasonByUserId String?
   noBeneficialOwnerReasonAt       DateTime?
@@ -10279,6 +10296,8 @@ model Insurer {
   commissionSettlements CommissionSettlement[]
   // MODULE 14
   journalEntries        JournalEntry[]
+  /// Requests sent to it from the office's own mailbox (ط٥٩).
+  messages CustomerMessage[]
 
   @@unique([organizationId, insurerMasterId])
   /// The target of `InsurerOfferedLine`'s composite foreign key — the same
@@ -10566,6 +10585,11 @@ enum CustomerPaperKind {
   IDENTITY_CARD
   PASSPORT
   COMMERCIAL_REGISTER
+  /// Request 185 — the papers of a government body, a non-profit and any other entity.
+  FOUNDING_INSTRUMENT
+  REGISTRATION_CERTIFICATE
+  SIGNATORY_AUTHORISATION
+  PROOF_OF_EXISTENCE
   OTHER
 }
 
@@ -13375,6 +13399,10 @@ model CustomerMessage {
   organization    Organization         @relation(fields: [organizationId], references: [id])
   customerId      String
   customer        Customer             @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  /// Both set when it went to a company about this customer's request, and neither when it went to him.
+  insurerId       String?
+  insurer         Insurer?             @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  toAddress       String?
   /// The template's own name (`email-templates.ts`).
   kind            String
   /// The record it is about, so that a second press finds the first message.
@@ -13390,6 +13418,7 @@ model CustomerMessage {
 
   @@index([organizationId, claimedAt])
   @@index([customerId])
+  @@index([insurerId])
   @@index([aboutEntityId, kind])
 }
 

@@ -16,6 +16,18 @@ import {
   type CustomerFileDetailsInput,
   type Ubo,
 } from '../../lib/customer/customer-api';
+import {
+  CUSTOMER_ENTITY_KINDS,
+  ENTITY_PAPERS,
+  fileKindOf,
+  kindHoldsField,
+  type CustomerFileKind,
+} from '@ibms/db/customer-entity-kind';
+import {
+  fieldLabelOfKind,
+  fileKindLabel,
+} from '../../lib/customer/customer-kind';
+import type { TranslationKey } from '../../lib/i18n/translations';
 import { missingFieldsInWords } from '../../lib/customer/file-fields';
 import { useAuth } from '../../lib/auth/auth-context';
 import { hasPermission } from '../../lib/auth/permissions';
@@ -30,6 +42,7 @@ import {
   FormCell,
   FormGrid,
   Note,
+  Select,
   SidePanel,
   TextInput,
 } from '../ui';
@@ -58,6 +71,11 @@ function valuesOf(customer: Customer): FileDetailsValues {
     registrationDate: dateBoxValue(customer.registrationDate),
     establishmentNationalNumber: customer.establishmentNationalNumber ?? '',
     seniorManagementNames: (customer.seniorManagementNames ?? []).join('\n'),
+    foundingInstrument: customer.foundingInstrument ?? '',
+    registrationAuthority: customer.registrationAuthority ?? '',
+    fundingSources: customer.fundingSources ?? '',
+    authorizedSignatory: customer.authorizedSignatory ?? '',
+    entityDescription: customer.entityDescription ?? '',
   };
 }
 
@@ -75,6 +93,9 @@ export function CustomerFileCompleteness({
   const [saved, setSaved] = useState(false);
   const canEdit = hasPermission(user, 'customer.update');
   const missing = customer.missingFields ?? [];
+  const lacksAPaper = missing.some((m) =>
+    ENTITY_PAPERS.some((paper) => paper === m.field),
+  );
 
   return (
     <>
@@ -89,9 +110,12 @@ export function CustomerFileCompleteness({
         </strong>
         {missing.length > 0 ? (
           <p>
-            {t('m3MissingBody', { fields: missingFieldsInWords(missing, t) })}
+            {t('m3MissingBody', {
+              fields: missingFieldsInWords(missing, t, fileKindOf(customer)),
+            })}
           </p>
         ) : null}
+        {lacksAPaper ? <p>{t('c2KindPapersWhere')}</p> : null}
         {saved ? <p role="status">{t('m3FileSaved')}</p> : null}
         {canEdit ? (
           <div style={fileActionRowStyle}>
@@ -143,7 +167,13 @@ function CustomerFileEditPanel({
     customer.natureOfBusiness ?? '',
   );
   const [busy, setBusy] = useState(false);
-  const kind = customer.customerType;
+  // What was chosen in the list; the file's own kind until somebody corrects it.
+  const before = fileKindOf(customer);
+  const [kind, setKind] = useState<CustomerFileKind>(before);
+  const named = (field: string, usual: TranslationKey) =>
+    t(fieldLabelOfKind(kind, field, usual));
+  const holds = (field: string) =>
+    kind !== 'INDIVIDUAL' && kindHoldsField(kind, field);
   const labels = {
     placeOfBirth: t('m3PlaceOfBirth'),
     currentAddress: t('m3CurrentAddress'),
@@ -152,12 +182,24 @@ function CustomerFileEditPanel({
     country: t('m3Country'),
     legalFormCode: t('m3LegalForm'),
     capitalAmount: t('m3CapitalAmount'),
-    registrationDate: t('m3RegistrationDate'),
+    registrationDate: named('registrationDate', 'm3RegistrationDate'),
     establishmentNationalNumber: t('m3EstablishmentNumber'),
-    seniorManagementNames: t('m3SeniorManagement'),
-    natureOfBusiness: t('customerFieldNatureOfBusiness'),
+    seniorManagementNames: named('seniorManagementNames', 'm3SeniorManagement'),
+    natureOfBusiness: named(
+      'natureOfBusiness',
+      'customerFieldNatureOfBusiness',
+    ),
+    foundingInstrument: named('foundingInstrument', 'c2KindProof'),
+    registrationAuthority: t('c2KindRegisteredBy'),
+    fundingSources: t('c2KindFunding'),
+    authorizedSignatory: t('c2KindSignatory'),
+    entityDescription: t('c2KindWhatIsIt'),
+    entityKind: t('c2KindLabel'),
     nationalId: t('customerFieldNationalId'),
-    registrationNumber: t('customerFieldRegistrationNumber'),
+    registrationNumber: named(
+      'registrationNumber',
+      'customerFieldRegistrationNumber',
+    ),
   };
   const errors = useFieldErrors(labels);
   // An identity number is filled in here only where the file has none; a wrong one is corrected
@@ -167,19 +209,22 @@ function CustomerFileEditPanel({
     !customer.nationalId &&
     !asksForPassport(customer.nationality);
   const needsRegistration =
-    kind === 'CORPORATE' && !customer.registrationNumber;
+    holds('registrationNumber') && !customer.registrationNumber;
 
   async function save() {
     setBusy(true);
     errors.clear();
     const input: CustomerFileDetailsInput = {
       ...fileDetailsForKind(kind, values),
-      ...(kind === 'CORPORATE'
+      ...(holds('seniorManagementNames')
         ? {
             seniorManagementNames: namesFromLines(values.seniorManagementNames),
-            natureOfBusiness: natureOfBusiness.trim(),
           }
         : {}),
+      ...(kind !== 'INDIVIDUAL'
+        ? { natureOfBusiness: natureOfBusiness.trim() }
+        : {}),
+      ...(kind !== before && kind !== 'INDIVIDUAL' ? { entityKind: kind } : {}),
       ...(needsNationalId && nationalId.trim()
         ? { nationalId: nationalId.trim() }
         : {}),
@@ -226,6 +271,37 @@ function CustomerFileEditPanel({
           lists={lists}
           fieldError={errors.fieldError}
         >
+          {kind !== 'INDIVIDUAL' ? (
+            <FormCell span={6}>
+              <Field
+                label={t('c2KindLabel')}
+                name="entityKind"
+                error={errors.fieldError('entityKind')}
+                hint={kind === before ? undefined : t('c2KindChangeHint')}
+              >
+                {(fp) => (
+                  <Select
+                    {...fp}
+                    name="entityKind"
+                    data-testid="file-entityKind"
+                    value={kind}
+                    onChange={(e) => {
+                      const next = CUSTOMER_ENTITY_KINDS.find(
+                        (k) => k === e.target.value,
+                      );
+                      if (next) setKind(next);
+                    }}
+                  >
+                    {CUSTOMER_ENTITY_KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {t(fileKindLabel(k))}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+            </FormCell>
+          ) : null}
           {needsNationalId ? (
             <FormCell span={6}>
               <Field
@@ -248,7 +324,7 @@ function CustomerFileEditPanel({
           {needsRegistration ? (
             <FormCell span={6}>
               <Field
-                label={t('customerFieldRegistrationNumber')}
+                label={labels.registrationNumber}
                 name="registrationNumber"
                 error={errors.fieldError('registrationNumber')}
               >
@@ -263,10 +339,10 @@ function CustomerFileEditPanel({
               </Field>
             </FormCell>
           ) : null}
-          {kind === 'CORPORATE' ? (
+          {kind !== 'INDIVIDUAL' ? (
             <FormCell span={6}>
               <Field
-                label={t('customerFieldNatureOfBusiness')}
+                label={labels.natureOfBusiness}
                 name="natureOfBusiness"
                 error={errors.fieldError('natureOfBusiness')}
               >

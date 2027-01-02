@@ -1,8 +1,5 @@
 import type { EmailProviderKind } from '@ibms/db';
-import {
-  BaseEmailProvider,
-  CredentialRejectedError,
-} from './base-email-provider';
+import { BaseEmailProvider } from './base-email-provider';
 import type { EmailConfig, EmailOAuthAppConfig } from './email-provider.config';
 import type {
   EmailProvider,
@@ -64,6 +61,7 @@ export class GoogleWorkspaceEmailProvider
         message.to,
         message.subject,
         message.bodyText,
+        message.attachments,
       );
       // Gmail wants base64url, not plain base64: '+' and '/' are rejected.
       const raw = Buffer.from(mime, 'utf8')
@@ -83,16 +81,20 @@ export class GoogleWorkspaceEmailProvider
           body: JSON.stringify({ raw }),
         },
         correlationId,
+        true,
       );
 
-      const payload = (await response.json()) as { id?: string };
+      // It was accepted, whatever became of the sentence that says so.
+      const payload = (await response.json().catch(() => ({}))) as {
+        id?: string;
+      };
       return {
         outcome: 'SENT',
         fromAddress: this.fromAddress,
         providerMessageId: payload.id,
       };
     } catch (error) {
-      return this.classify(error);
+      return this.notSent(error, this.fromAddress);
     }
   }
 
@@ -120,20 +122,5 @@ export class GoogleWorkspaceEmailProvider
         detail: (error as Error).message,
       };
     }
-  }
-
-  private classify(error: unknown): EmailSendResult {
-    if (error instanceof CredentialRejectedError) {
-      return {
-        outcome: 'CREDENTIAL_REJECTED',
-        fromAddress: this.fromAddress,
-        detail: error.message,
-      };
-    }
-    return {
-      outcome: 'SEND_FAILED',
-      fromAddress: this.fromAddress,
-      detail: (error as Error).message,
-    };
   }
 }

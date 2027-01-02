@@ -13,6 +13,12 @@ export const COMMITTED_LISTS: ImportLists = {
     { value: 'SY', ar: 'سوريا' },
   ],
   legalForms: [{ value: 'LIMITED_LIABILITY', ar: 'شركة ذات مسؤولية محدودة' }],
+  entityKinds: [
+    { value: 'COMPANY', ar: 'شركة' },
+    { value: 'GOVERNMENT', ar: 'جهة حكومية' },
+    { value: 'NON_PROFIT', ar: 'جهة غير ربحية' },
+    { value: 'OTHER', ar: 'جهة أخرى' },
+  ],
   languages: LANGUAGE_WORDS,
   channels: CHANNEL_WORDS,
   yesNo: YES_NO_WORDS,

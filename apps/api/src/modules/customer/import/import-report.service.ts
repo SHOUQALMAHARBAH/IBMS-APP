@@ -4,7 +4,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { ImportSheet, Prisma } from '@ibms/db';
+import {
+  fileKindOf,
+  type CustomerFileKind,
+  type ImportSheet,
+  type Prisma,
+} from '@ibms/db';
 import { refusal } from '../../../common/domain-refusal-codes';
 import { pageWindow, type Paginated } from '../../../common/pagination';
 import { CustomerRepository } from '../../../repositories/customer.repository';
@@ -101,6 +106,8 @@ export interface ImportRowView {
   reasons: { ar: string; en: string }[];
   /** What the customer's file lacks today; the words are the web's. */
   missing: MissingFileField[];
+  /** What the customer is, so the missing things carry the names his kind gives them. */
+  missingKind: CustomerFileKind | null;
   /** `mayOpen` is the customer file's own rule: a link this reader would be refused is not drawn. */
   customer: { id: string; legalName: string; mayOpen: boolean } | null;
   /** Whom a row waiting for an employee is with now. */
@@ -240,11 +247,17 @@ export class ImportReportService {
       this.batches.findRows(where, { take: window.take, skip: window.skip }),
       this.batches.countRows(where),
     ]);
-    const missing = new Map<string, MissingFileField[]>();
+    const missing = new Map<
+      string,
+      { fields: MissingFileField[]; kind: CustomerFileKind }
+    >();
     if (query.group === 'INCOMPLETE') {
       const ids = rows.flatMap((r) => (r.customerId ? [r.customerId] : []));
       for (const c of await this.customers.findForCompleteness(ids)) {
-        missing.set(c.id, missingFileFields(c, c.ubos));
+        missing.set(c.id, {
+          fields: missingFileFields(c, c.ubos, c.documents),
+          kind: fileKindOf(c),
+        });
       }
     }
     const owners =
@@ -255,7 +268,8 @@ export class ImportReportService {
         : new Map<string, string>();
     return {
       items: rows.map((row) => {
-        const lacks = missing.get(row.customerId ?? '') ?? [];
+        const lacking = missing.get(row.customerId ?? '');
+        const lacks = lacking?.fields ?? [];
         return {
           id: row.id,
           sheet: row.sheet ? titleOf(row.sheet) : null,
@@ -263,6 +277,7 @@ export class ImportReportService {
           rowName: row.rowName,
           reasons: wordsOf(row),
           missing: lacks,
+          missingKind: lacking?.kind ?? null,
           customer: row.customer
             ? {
                 id: row.customer.id,

@@ -15,6 +15,7 @@ import {
 } from '../../../../lib/auth/permissions';
 import { formatDate, formatNumber } from '../../../../lib/i18n/format';
 import { useLanguage } from '../../../../lib/i18n/language-context';
+import { permissionRefusalAnyOf } from '../../../../lib/i18n/permission-refusal';
 import { useRoleWord } from '../../../../components/approvals/ApprovalStages';
 import {
   apStageFieldStyle,
@@ -54,6 +55,7 @@ import {
 } from '../../../../components/ui';
 
 const MOST_STAGES = 4;
+const READS = ['duty-segregation.mode.declare', 'internal-controls.view'];
 
 /**
  * ط١٢١ (owner decision 253/3) — who approves what, and after whom: one to four stages by role, for each kind of act.
@@ -65,10 +67,7 @@ export default function ApprovalChainsPage() {
   if (!user) return null;
   return (
     <main style={pageStackStyle}>
-      {hasAnyPermission(user, [
-        'duty-segregation.mode.declare',
-        'internal-controls.view',
-      ]) ? (
+      {hasAnyPermission(user, READS) ? (
         <SettingsPage
           title={t('navApprovalChains')}
           description={t('c2ChIntro')}
@@ -85,7 +84,7 @@ export default function ApprovalChainsPage() {
         </SettingsPage>
       ) : (
         <ErrorState
-          title={t('c2ChRefused')}
+          title={permissionRefusalAnyOf(t, 'c2ChAct', READS)}
           data-testid="approval-chains-refused"
         />
       )}

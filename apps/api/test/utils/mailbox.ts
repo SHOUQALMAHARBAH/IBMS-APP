@@ -14,7 +14,7 @@ import { EmailProviderRegistry } from '../../src/modules/email/email-provider.re
 export class TestMailbox {
   readonly outbox: OutboundMessage[] = [];
   /** What it answers for the next message; anything but «sent» once. */
-  next: 'SENT' | 'SEND_FAILED' | 'THROWS' = 'SENT';
+  next: 'SENT' | 'SEND_FAILED' | 'THROWS' | 'NEVER_ANSWERS' = 'SENT';
   private readonly connected = new Set<string>();
 
   constructor(app: INestApplication<App>) {
@@ -33,6 +33,13 @@ export class TestMailbox {
             const now = this.next;
             this.next = 'SENT';
             if (now === 'THROWS') return Promise.reject(new Error('mailbox'));
+            if (now === 'NEVER_ANSWERS') {
+              this.outbox.push(message);
+              return Promise.resolve({
+                outcome: 'SEND_FAILED',
+                mayHaveLeft: true,
+              });
+            }
             if (now === 'SENT') this.outbox.push(message);
             return Promise.resolve({ outcome: now });
           },

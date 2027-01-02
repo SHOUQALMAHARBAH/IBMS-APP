@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import {
+  CUSTOMER_ENTITY_KINDS,
+  ENTITY_KIND_RULES,
   Prisma,
+  type CustomerEntityKindCode,
   type ImportSheet,
   type InteractionChannel,
   type LanguagePreference,
@@ -21,6 +24,14 @@ import type { ImportReason, ParsedRow } from './import-row.config';
 
 const orUndefined = (value: string | undefined): string | undefined =>
   value ? value : undefined;
+
+/** The kind the row chose; an empty cell is a company. */
+const kindOf = (values: ParsedRow): CustomerEntityKindCode =>
+  CUSTOMER_ENTITY_KINDS.find((k) => k === values.entityKind) ?? 'COMPANY';
+
+const KINDS_WITH_OWNERS = CUSTOMER_ENTITY_KINDS.filter(
+  (k) => ENTITY_KIND_RULES[k].owners !== 'NONE',
+);
 
 export interface LandedCustomer {
   customerId: string;
@@ -105,6 +116,7 @@ export class ImportLandingService {
         {
           customerType: 'CORPORATE',
           registrationNumber: orUndefined(values.registrationNumber),
+          entityKind: kindOf(values),
         },
       );
       add('REGISTRATION_ALREADY_RECORDED', byNumber);
@@ -115,6 +127,7 @@ export class ImportLandingService {
             organizationId,
             values.legalName,
             Boolean(values.registrationNumber),
+            kindOf(values),
           ),
         );
       }
@@ -128,10 +141,19 @@ export class ImportLandingService {
     organizationId: string,
   ): Promise<{ id: string } | null> {
     if (!values.companyRegistrationNumber) return null;
-    return this.customers.findCanonicalCollision(organizationId, {
-      customerType: 'CORPORATE',
-      registrationNumber: values.companyRegistrationNumber,
-    });
+    // An owner's row names a number and not a kind; a company is looked for first.
+    for (const entityKind of KINDS_WITH_OWNERS) {
+      const found = await this.customers.findCanonicalCollision(
+        organizationId,
+        {
+          customerType: 'CORPORATE',
+          registrationNumber: values.companyRegistrationNumber,
+          entityKind,
+        },
+      );
+      if (found) return found;
+    }
+    return null;
   }
 
   async ownerDuplicates(
@@ -223,6 +245,7 @@ export class ImportLandingService {
       : {
           ...shared,
           customerType: 'CORPORATE',
+          entityKind: kindOf(values),
           legalName: values.legalName,
           registrationNumber: orUndefined(values.registrationNumber),
           establishmentNationalNumber: orUndefined(
@@ -245,6 +268,7 @@ export class ImportLandingService {
     );
     await this.record(actorUserId, id, {
       customerType: data.customerType,
+      entityKind: data.entityKind,
       legalName: data.legalName,
       source: 'LEGACY_IMPORT',
       importBatchId: input.batchId,

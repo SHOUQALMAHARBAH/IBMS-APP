@@ -50,6 +50,7 @@ function makeDeps() {
     .fn()
     .mockImplementation((input) => Promise.resolve({ ...input }));
   const findUbosByCustomerId = vi.fn().mockResolvedValue([]);
+  const paperKindsOf = vi.fn().mockResolvedValue([]);
   // THE PRE-CHECKS. Default to "no collision" — the duplicate paths are asserted end to end in
   // `duplicate-name-warning.e2e-spec.ts`, against the real indexes, because a unit test over a mocked
   // collision proves the mock. What matters here is that every OTHER test is not changed by them.
@@ -80,6 +81,7 @@ function makeDeps() {
     countMany,
     createUbo,
     findUbosByCustomerId,
+    paperKindsOf,
     findUboByCanonicalPersonName,
     findCanonicalCollision,
     createDocument,

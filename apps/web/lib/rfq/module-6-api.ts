@@ -6,6 +6,7 @@ import {
   apiPostFormData,
   apiPut,
 } from '../auth/api-client';
+import type { HandedPackage } from '../handed-package';
 
 /**
  * MODULE 6 — requests for quotes and quotations. One client file for what the module added:
@@ -17,7 +18,8 @@ import {
  * Module 5 met this twice: a payload written before a field existed is `undefined`, not `null`.
  */
 
-export type RfqFormSource = 'INSURER_WORD_FILE' | 'INSURER_FORM' | 'OFFICE_FORM';
+export type RfqFormSource =
+  'INSURER_WORD_FILE' | 'INSURER_FORM' | 'OFFICE_FORM';
 
 export interface SendReadinessLine {
   submissionId: string;
@@ -35,10 +37,68 @@ export interface SendReadinessLine {
   thresholdSource: 'INSURER_AGREEMENT' | 'OFFICE';
   formSource: RfqFormSource;
   formFilled: boolean;
+  /** Linked to the portal: the mailbox is not offered for it. */
+  onPortal?: boolean;
+  /** The last message about this line that left from the office's mailbox. */
+  mail?: {
+    state: 'SENDING' | 'SENT' | 'FAILED';
+    at: string;
+    to: string;
+    byName: string;
+  } | null;
+}
+
+export type RfqMailOutcome =
+  | 'SENT'
+  | 'MAY_HAVE_ARRIVED'
+  | 'NOT_CONFIGURED'
+  | 'CREDENTIAL_REJECTED'
+  | 'SEND_FAILED';
+
+/** What would leave from the office's mailbox for one company (ط٥٩). */
+export interface RfqMailDraft {
+  addresses: {
+    of: 'RFQ' | 'COMPANY' | 'RELATIONS' | 'CLAIMS';
+    name: string | null;
+    email: string;
+  }[];
+  fromAddress: string | null;
+  mayHaveArrived: { at: string; byName: string } | null;
+  subject: string;
+  body: string;
+}
+
+export function getRfqMail(submissionId: string): Promise<RfqMailDraft> {
+  return apiGet(`/rfq-insurers/${encodeURIComponent(submissionId)}/mail`);
+}
+
+export function sendRfqMail(
+  submissionId: string,
+  input: {
+    to: string;
+    subject: string;
+    body: string;
+    evenIfArrived: boolean;
+  },
+): Promise<{ outcome: RfqMailOutcome; password: string | null }> {
+  return apiPost(
+    `/rfq-insurers/${encodeURIComponent(submissionId)}/mail`,
+    input,
+  );
+}
+
+export function rfqMailArrived(
+  submissionId: string,
+): Promise<{ arrived: true }> {
+  return apiPost(
+    `/rfq-insurers/${encodeURIComponent(submissionId)}/mail/arrived`,
+    {},
+  );
 }
 
 export interface SendReadiness {
   customerId: string;
+  mailboxConnected?: boolean;
   lines: SendReadinessLine[];
 }
 
@@ -79,10 +139,11 @@ export function saveRfqLineForm(
   });
 }
 
-export function downloadRfqPackage(submissionId: string): Promise<Blob> {
-  return apiFetchBlob(
-    `/rfq-insurers/${encodeURIComponent(submissionId)}/package`,
-  );
+/** ط٢٠٢ — the locked package and its password, answered once. */
+export function downloadRfqPackage(
+  submissionId: string,
+): Promise<HandedPackage> {
+  return apiPost(`/rfq-insurers/${encodeURIComponent(submissionId)}/package`);
 }
 
 export interface DataTransferRow {
@@ -342,10 +403,7 @@ export function downloadQuotationLetter(id: string): Promise<Blob> {
 }
 
 export type CoverNoteStanding =
-  | 'IN_FORCE'
-  | 'ENDING_SOON'
-  | 'ENDED'
-  | 'NOT_STARTED';
+  'IN_FORCE' | 'ENDING_SOON' | 'ENDED' | 'NOT_STARTED';
 
 export interface CoverNote {
   id: string;
@@ -384,7 +442,8 @@ export function recordCoverNote(
   form.append('quotationId', body.quotationId);
   form.append('startsAt', body.startsAt);
   form.append('endsAt', body.endsAt);
-  if (body.coverNoteNumber) form.append('coverNoteNumber', body.coverNoteNumber);
+  if (body.coverNoteNumber)
+    form.append('coverNoteNumber', body.coverNoteNumber);
   form.append('file', file);
   return apiPostFormData('/cover-notes', form);
 }

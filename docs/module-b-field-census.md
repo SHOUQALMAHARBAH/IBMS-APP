@@ -12,11 +12,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 
 | figure | count |
 |---|---|
-| text controls on screens | 785 |
-| distinct fields | 577 |
-| decided `pick-list ✓` (done) | 196 |
+| text controls on screens | 792 |
+| distinct fields | 581 |
+| decided `pick-list ✓` (done) | 198 |
 | decided `pick-list` (owed) | 0 |
-| decided `free text` | 380 |
+| decided `free text` | 382 |
 | **undecided** | **0** |
 
 | field | decision | where it is rendered | why |
@@ -45,6 +45,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `c1CurAmount` | free text | components/finance/OtherCurrency | a figure or a number copied from the paper in the employee's hand: what the insurer's transfer says, the fee agreed with the customer, the amount of a manual override, and the insurer's own tax number. A closed set of any of them would be this product inventing it. |
 | `c1ReconNote` | free text | components/finance/ReconciliationControls | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `c1ReconResume` | pick-list ✓ | components/finance/ReconciliationControls | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `c2ChDays` | free text | /settings/approval-chains | after how many days another person may approve in an absent approver's place (owner decision 253/3): a number the office chooses, between the two the api names. |
+| `c2KindLabel` | pick-list ✓ | components/customer/CustomerFilePanels | already a pick-list, fed from data |
+| `c2MailBody` | free text | components/module6/RfqMailPanel | what a letter to an insurance company is called and what it says, offered ready and the employee's to change. |
+| `c2MailSubject` | free text | components/module6/RfqMailPanel | what a letter to an insurance company is called and what it says, offered ready and the employee's to change. |
+| `c2MailTo` | pick-list ✓ | components/module6/RfqMailPanel | already a pick-list, fed from data |
 | `calHolidayEndReasonLabel` | free text | components/calendar/HolidayCalendars | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `calHolidayNameArLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |
 | `calHolidayNameEnLabel` | free text | components/calendar/HolidayCalendars | a person's or a company's own name — the thing a register exists to record, and no list contains it |
@@ -99,13 +104,11 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `crmWhenOptional` | free text | /crm | a MOMENT, typed into a `datetime-local` control rather than chosen from a vocabulary; the set of valid values is every instant, and the control already constrains the shape |
 | `currentPassword` | free text | /settings/security | a password, which is typed by the person it belongs to and is never shown, offered or stored in a readable form. ⛔ A pick-list of passwords is the one thing this census must never ask for |
 | `customerFieldNationalId` | free text | components/customer/CustomerFilePanels | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
-| `customerFieldNatureOfBusiness` | free text | components/customer/CustomerFilePanels | a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that ask for one, and an address field that forced a governorate would lose the rest of it |
-| `customerFieldRegistrationNumber` | free text | components/customer/CustomerFilePanels | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `customerPaperKindLabel` | pick-list ✓ | components/customer/CustomerPaperKindField | already a pick-list, fed from data |
 | `customerWizardClassificationLabel` | pick-list ✓ | components/customer/CustomerOnboardingWizard | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `customerWizardFatherNameOptionalLabel` | free text | components/customer/CustomerOnboardingWizard | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `customerWizardGrandfatherNameOptionalLabel` | free text | components/customer/CustomerOnboardingWizard | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
-| `customersColType` | pick-list ✓ | /customers | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
+| `customersColType` | pick-list ✓ | /customers | already a pick-list, fed from data |
 | `customersSearchLabel` | free text | /customers | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
 | `cycle-label` | free text | components/access-recertification/StartCyclePanel | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `dashDatePlaceholder` | free text | components/ui/DateField | not a field — the ONE date primitive's placeholder, shared by every date control in the product. ⛔ A date is not a closed set and never becomes a pick-list: `DateBox` already offers the browser's own calendar behind a button, which is the picker a date has. ⚠️ It appears here only because walk pattern ن٧ replaced `<input type="date">` with the product's own box, and a real `placeholder` is one of the shapes this census reads a field by — the same way message 74 row 9c's seventeen fields became visible by being converted. |
@@ -158,6 +161,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `endorsementCancellationReasonLabel` | free text | components/policy/CancellationRequestPanel | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `endorsementChangeTypeLabel` | pick-list ✓ | components/policy/EndorsementRequestPanel | already a pick-list, fed from data |
 | `endorsementPremiumUnsigned` | free text | components/policy/EndorsementRequestPanel | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
+| `entityDescription` | free text | components/customer/CustomerOnboardingWizard | who founded or runs the entity, and what an entity that is neither a company, a government body nor a non-profit is: people's names and a sentence only the employee can write. |
 | `escalateReason` | free text | components/screening/ScreeningCasePanel | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
 | `escalateTo` | pick-list ✓ | components/screening/ScreeningCasePanel | already a pick-list, fed from data |
 | `every` | pick-list ✓ | components/customer-statement/StatementForms | already a pick-list, fed from data |
@@ -405,7 +409,6 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `m3FilterKyc` | pick-list ✓ | /customers | already a pick-list, fed from data |
 | `m3LegalForm` | pick-list ✓ | components/customer/CustomerFileInputs | already a pick-list, fed from data |
 | `m3OwnerAddress` | free text | components/customer/CustomerOnboardingWizard | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
-| `m3SeniorManagement` | free text | components/customer/CustomerFileInputs | a person's or a company's own name, or their contact details — the thing a register exists to record, and no published list contains it |
 | `m4CorrectionRequest` | pick-list ✓ | components/customer/CorrectionRequestField | already a pick-list, fed from data |
 | `m4ReasonLabel` | free text | components/mandate/MandateReasonField | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `m6AppReference` | free text | components/module6/PlacementFollowUpSection | a reference the INSURANCE COMPANY assigns to its own paper — the application's number, the cover note's number. No register of them exists outside the company, and decision 219 says of the neighbouring product reference that the instrument is still a draft and no format rule is applied. |
@@ -460,7 +463,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `nanNewProfileSite` | free text | /needs-assessments/new | a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that ask for one, and an address field that forced a governorate would lose the rest of it |
 | `nanPriorClaims` | free text | /needs-assessments/new | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `nationalId` | free text | components/customer/CustomerFilePanels | an identifier, a reference or a figure this office types from a document in front of it — not a value set anybody publishes |
-| `natureOfBusiness` | free text | components/customer/CustomerOnboardingWizard | who a customer is, as his own identity card or commercial register says it: his four names, the company's number, address, business and tax number, and the e-mail he gives. |
+| `natureOfBusiness` | free text | components/customer/CustomerFilePanels · components/customer/CustomerOnboardingWizard | who a customer is, as his own identity card or commercial register says it: his four names, the company's number, address, business and tax number, and the e-mail he gives. |
 | `newPassword` | free text | /change-password · /reset-password · /settings/security | a password, which is typed by the person it belongs to and is never shown, offered or stored in a readable form. ⛔ A pick-list of passwords is the one thing this census must never ask for |
 | `noFloorReason` | free text | /retention-disposal | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
 | `note` | free text | /retention-disposal · components/screening/ScreeningCasePanel | a NOTE a reviewer adds to one record — a screening case's working note and a disposal batch's. ⚠️ The two share a `name` because they are the same KIND of thing, and the census counts by name: one decision covers both, which is correct here and is why the duplicate-declaration guard did not fire. ⛔ Never a list: a note that could be chosen from a menu is a status, and both screens already have one of those. |
@@ -533,7 +536,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `recipient` | free text | components/policy/PolicySection | a PERSON'S OR A FILE'S OWN NAME, typed. The adjuster an insurer appointed, the person a policy was handed to, and the name of an attached document. ⚠️ `adjusterName` is NOT the office's own staff list — the adjuster is the insurer's appointee and this office holds no register of them, which is exactly why it is typed. |
 | `reference` | free text | components/finance/MeansFields | a REFERENCE issued by somebody else's system — a bank's payment reference, an insurer's claim number, a regulator's decision number, a storage locator, the evidence a submission happened. ⛔ A pick-list would need this office to hold the other party's register, which it does not and must not: the value's authority is that it was copied from the document it appears on. |
 | `registeredAddress` | free text | components/customer/CustomerOnboardingWizard | who a customer is, as his own identity card or commercial register says it: his four names, the company's number, address, business and tax number, and the e-mail he gives. |
-| `registrationNumber` | free text | components/customer/CustomerOnboardingWizard | who a customer is, as his own identity card or commercial register says it: his four names, the company's number, address, business and tax number, and the e-mail he gives. |
+| `registrationNumber` | free text | components/customer/CustomerFilePanels · components/customer/CustomerOnboardingWizard | who a customer is, as his own identity card or commercial register says it: his four names, the company's number, address, business and tax number, and the e-mail he gives. |
 | `remediationAction` | free text | components/compliance/AuditFindingControls | a SENTENCE a person writes about this record and no other — why a case was escalated, why a KYC file was rejected, what will be done about a finding or a risk, why no retention floor applies, what a conflict of interest consists of, and the body of a message to an insurer. ⛔ Each is the reason FOR THIS ONE, which is the opposite of a value from a list; several carry a minimum length precisely because a word from a menu would not be an answer. |
 | `retReasonLabel` | pick-list ✓ | /retention-cases | already a pick-list, fed from data |
 | `retrieve-category` | free text | /retention-disposal | a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that ask for one, and an address field that forced a governorate would lose the rest of it |
@@ -556,6 +559,7 @@ forty-five fields. A list shorter than the message it came from goes green about
 | `rpPriorClaimsField` | free text | /risk-profiles | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |
 | `rpSiteLabelField` | free text | /risk-profiles | a place or a description this office writes about one record. ⚠️ `claimLocationLabel` is where a loss happened — an address, not a city: 7c picks the GOVERNORATE on the fields that ask for one, and an address field that forced a governorate would lose the rest of it |
 | `search` | free text | components/broker-relations/shared | a SEARCH box, not a stored field — it holds whatever the reader is looking for, and a closed list would make it impossible to search for anything not already in the data |
+| `seniorManagementNames` | free text | components/customer/CustomerFileInputs | who founded or runs the entity, and what an entity that is neither a company, a government body nor a non-profit is: people's names and a sentence only the employee can write. |
 | `slapCreateCalendar` | pick-list ✓ | components/sla/NewSlaPolicyForm | already a pick-list — ⚠️ its options are LITERAL, so the list is frozen in a release rather than maintained as reference data (row 7 sub-point 2) |
 | `slapCreateCode` | free text | components/sla/NewSlaPolicyForm | an identifier or a figure this office types from a document in front of it — not a value set anybody publishes |
 | `slapCreateDescription` | free text | components/sla/NewSlaPolicyForm | prose somebody writes about THIS case — a closed list would make two different situations share one sentence, which is the opposite of what a reason is for |

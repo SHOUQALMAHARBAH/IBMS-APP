@@ -1,6 +1,7 @@
 'use client';
 
 import { type CSSProperties, useCallback, useEffect, useState } from 'react';
+import { CUSTOMER_SEGMENT_LABEL } from '../../../lib/customer/customer-kind';
 import { ReportProvenance } from '../../../components/ui/ReportProvenance';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth/auth-context';
@@ -30,7 +31,6 @@ import {
   type PlotPoint,
 } from '../../../components/charts';
 import { pageStackStyle } from '../../../components/lead/lead.styles';
-import { ENUM_LABEL } from '../../../lib/i18n/enum-labels';
 import { formatMoney, formatNumber } from '../../../lib/i18n/format';
 import { lineDisplayName } from '../../../lib/i18n/names';
 import {
@@ -76,8 +76,8 @@ function BreakdownTable({
         )
       : // A MISSING label renders NOTHING (`translate()` returns undefined), which is worse
         // than a raw token — so the stored value is the fallback, never an empty cell.
-        (lookupOptional(language, ENUM_LABEL.CustomerType[
-          row.key as keyof typeof ENUM_LABEL.CustomerType
+        (lookupOptional(language, CUSTOMER_SEGMENT_LABEL[
+          row.key as keyof typeof CUSTOMER_SEGMENT_LABEL
         ]) ?? row.key);
   if (rows.length === 0) {
     return <EmptyState title={t('praNone')} />;
@@ -142,8 +142,8 @@ function praKeyText(
       )
     : (lookupOptional(
         language,
-        ENUM_LABEL.CustomerType[
-          row.key as keyof typeof ENUM_LABEL.CustomerType
+        CUSTOMER_SEGMENT_LABEL[
+          row.key as keyof typeof CUSTOMER_SEGMENT_LABEL
         ],
       ) ?? row.key);
 }

@@ -56,16 +56,6 @@ export class ApprovalChainController {
     return this.chains.save(constraint, dto, user);
   }
 
-  @RequirePermissions(...APPROVAL_CODES)
-  @Get(':constraint/:entityId')
-  one(
-    @Param('constraint') constraint: string,
-    @Param('entityId', ParseUUIDPipe) entityId: string,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    return this.chains.ofRequest(constraint, entityId, user);
-  }
-
   /** ⛔ Asks for the permission that approves this kind: a stage is an approval, and a chain gives nobody one. */
   @RequirePermissions(...APPROVAL_CODES)
   @Post(':constraint/:entityId/stage')

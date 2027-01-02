@@ -102,7 +102,7 @@ test('row 3 — an owner typed and not added stops the way forward, and says so'
   page,
 }) => {
   await openWizard(page);
-  await page.locator('[data-kind-card="CORPORATE"]').click();
+  await page.locator('[data-kind-card="COMPANY"]').click();
   await page.locator('#cust-legal-name').fill('شركة النور');
   await page.locator('#cust-registration-number').fill('CR-1');
   await pickByName(page.getByTestId('cust-nationality-picker'), 'الأردن');
@@ -123,12 +123,12 @@ test('row 3 — an owner typed and not added stops the way forward, and says so'
 });
 
 for (const width of [1440, 390]) {
-  test(`row 6 — two cards, one press goes on, and no «التالي» on the first step, at ${width}`, async ({
+  test(`row 6 — one card per kind, one press goes on, and no «التالي» on the first step, at ${width}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await openWizard(page);
-    await expect(page.locator('[data-kind-card]')).toHaveCount(2);
+    await expect(page.locator('[data-kind-card]')).toHaveCount(5);
     await expect(page.getByTestId('wizard-next')).toHaveCount(0);
     expect(await shellPiecesOutsideWindow(page)).toEqual([]);
     if (PICTURES) {
@@ -139,8 +139,8 @@ for (const width of [1440, 390]) {
       });
     }
     await page.locator('nav [data-step="review"]').click();
-    await expect(page.getByText('اختر «فرد» أو «شركة» أولاً.')).toBeVisible();
-    await page.locator('[data-kind-card="CORPORATE"]').click();
+    await expect(page.getByText('اختر نوع العميل أولاً.')).toBeVisible();
+    await page.locator('[data-kind-card="COMPANY"]').click();
     await onStep(page, 'profile');
     await expect(page.locator('#cust-legal-name')).toBeVisible();
   });

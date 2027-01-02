@@ -9,6 +9,7 @@
  * same words are printed in the Excel file, so the screen and the file cannot disagree.
  * `packages/db/prisma/legacy-import-shape-parity.spec.ts` holds these shapes against the api's.
  */
+import type { CustomerFileKind } from '@ibms/db/customer-entity-kind';
 import type { Paginated } from '../api/paginated';
 import {
   apiFetchBlob,
@@ -67,6 +68,7 @@ export interface ImportRowView {
   rowName: string | null;
   reasons: TwoWords[];
   missing: MissingFileField[];
+  missingKind?: CustomerFileKind | null;
   customer: { id: string; legalName: string; mayOpen: boolean } | null;
   withEmployee: string | null;
   settled: boolean;
