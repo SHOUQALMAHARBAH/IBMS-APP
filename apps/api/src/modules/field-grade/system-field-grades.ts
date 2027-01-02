@@ -372,7 +372,7 @@ export const SYSTEM_RECORDS: Readonly<Record<string, RecordDefinition>> = {
     },
   },
   NeedsQuestionnaireVersion: {
-    word: 'إصدار من أسئلة الاحتياجات',
+    word: 'أسئلة تقييم الاحتياجات',
     fields: {
       customerKind: [I, 'لأي عميل'],
       number: I,
@@ -692,7 +692,7 @@ export const SYSTEM_RECORDS: Readonly<Record<string, RecordDefinition>> = {
     },
   },
   CarriedPremiumPayment: {
-    word: 'دفع قسط حمله المكتب',
+    word: 'طلب دفع قسط حمله المكتب',
     fields: {
       amount: C,
       reason: C,
