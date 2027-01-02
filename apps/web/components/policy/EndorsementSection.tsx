@@ -26,6 +26,7 @@ import {
   type Endorsement,
 } from '../../lib/endorsement/endorsement-api';
 import {
+  getPolicy,
   listPoliciesForOpportunity,
   type Policy,
 } from '../../lib/policy/policy-api';
@@ -52,7 +53,8 @@ import {
 import { useScreeningWarningGate } from '../module15/ScreeningWarningGate';
 
 interface Props {
-  opportunityId: string;
+  /** The policy of an opportunity, or a policy brought in from before the system, which has none. */
+  of: { opportunityId: string } | { policyId: string };
   /** Placement — raise / advance / calculate / apply / notify. */
   canManage: boolean;
   /** Manager — approve a return-premium refund above the value threshold. */
@@ -150,7 +152,7 @@ function nextAction(
 }
 
 export function EndorsementSection({
-  opportunityId,
+  of,
   canManage,
   canApproveRefund,
   canDiscard,
@@ -178,10 +180,14 @@ export function EndorsementSection({
   const [changes, setChanges] = useState<OfficeGateChange[]>([]);
   const [changesError, setChangesError] = useState(false);
 
+  const opportunityId = 'opportunityId' in of ? of.opportunityId : null;
+  const policyId = 'policyId' in of ? of.policyId : null;
   const load = useCallback(async () => {
     try {
-      const policies = await listPoliciesForOpportunity(opportunityId);
-      const p = policies[0] ?? null;
+      const p =
+        opportunityId !== null
+          ? ((await listPoliciesForOpportunity(opportunityId))[0] ?? null)
+          : await getPolicy(policyId ?? '');
       setPolicy(p);
       setRows(p ? await listEndorsementsForPolicy(p.id) : []);
       setLoadError(null);
@@ -200,7 +206,7 @@ export function EndorsementSection({
         actionErrorText(err, t, 'endorsementLoadError'),
       );
     }
-  }, [opportunityId, t]);
+  }, [opportunityId, policyId, t]);
 
   useEffect(() => {
     void (async () => {

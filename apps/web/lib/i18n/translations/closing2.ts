@@ -420,7 +420,8 @@ export const CLOSING_2 = {
     c2RefListRatings: 'درجات التصنيف',
     c2RefListDecline: 'أسباب الاعتذار عن التسعير',
     c2RefListCauses: 'أسباب الخسارة',
-    c2DrRefStopped: '«{الاسم}» أوقفه المزوّد، فلا يُختار. اختر غيره من القائمة.',
+    c2DrRefStopped:
+      '«{الاسم}» أوقفه المزوّد، فلا يُختار. اختر غيره من القائمة.',
     c2DrRefAlreadyStopped: 'هذا الصف موقوف من قبل. حدّث الصفحة.',
     c2DrRefAlreadyInUse: 'هذا الصف يعمل من قبل. حدّث الصفحة.',
     c2DrRefNever: 'يعتمد النظام على هذا الصف، فلا يُوقف.',
@@ -440,7 +441,8 @@ export const CLOSING_2 = {
     c2GfNewVersionHeading: 'نسخة جديدة من نموذج «{الفرع}»',
     c2GfVersionIntro:
       'خانات آخر نسخة من {الشركة} أمامك. غيّر ما تغيّر ثم احفظ. الطلبات التي أُعدّت على نسخة سابقة تبقى عليها.',
-    c2GfVersionFacts: 'النسخة {النسخة} · عدد الخانات {العدد} · أُدخلت في {التاريخ}',
+    c2GfVersionFacts:
+      'النسخة {النسخة} · عدد الخانات {العدد} · أُدخلت في {التاريخ}',
     c2GfFields: 'الخانات',
     c2GfFieldsNamed: 'خانات نموذج «{الفرع}»',
     c2GfFieldsHeading: 'خانات نموذج «{الفرع}»',
@@ -473,6 +475,74 @@ export const CLOSING_2 = {
     c2GfSaveError: 'تعذّر الحفظ. لم يتغيّر شيء.',
     c2DrGeneralFormNotInUse:
       'لا نموذج مستعملاً لهذا الفرع حتى يُوقَف. حدّث الصفحة لترى حاله.',
+    // Decision 213/2 — the policies in force of the import file.
+    c2BiAbout:
+      'تُنشأ وثائق هذه الورقة سارية في ملفات عملائها بعد أن يوافق شخص ثانٍ. لا تصدر لها فاتورة ولا تُحسب لها عمولة، لأن المكتب حصّل قسطها قبل النظام.',
+    c2BiNone: 'لا وثيقة صحيحة من هذه الورقة بعد.',
+    c2BiReady: 'جاهزة',
+    c2BiWaiting: 'تنتظر الموافقة',
+    c2BiCreated: 'أُنشئت',
+    c2BiLeftOut: 'لم تدخل',
+    c2BiReadyLine: 'وثائق جاهزة: {العدد}، ومجموع أقساطها {المجموع}.',
+    c2BiReadyNext:
+      'انظر في القائمة، واترك ما لا تريده، ثم اطلب إنشاء الباقي معاً.',
+    c2BiAskAfterAnswer: 'تطلب إنشاءها بعد الإجابة عن الطلب المفتوح.',
+    c2BiAsk: 'اطلب إنشاء الوثائق',
+    c2BiAskHeading: 'طلب إنشاء وثائق الملف',
+    c2BiAskBody:
+      'يُرسَل طلب واحد فيه {العدد} من الوثائق، ومجموع أقساطها {المجموع}. لا تُنشأ أي وثيقة قبل أن يوافق من يملك تدقيق الوثائق.',
+    c2BiAskedDone: 'أُرسل الطلب، وينتظر شخصاً ثانياً.',
+    c2BiAsked: 'طلب {الموظف} إنشاء {العدد} من الوثائق في {التاريخ}.',
+    c2BiWaits: 'ينتظر قرار من يملك تدقيق الوثائق.',
+    c2BiApprove: 'وافق على إنشائها',
+    c2BiApproveNote:
+      'تُنشأ {العدد} من الوثائق معاً، سارية بأرقامها وتواريخها وأقساطها. لا تصدر لها فاتورة ولا عمولة، وتُكتب تغطية كل وثيقة بعدها من صفحتها.',
+    c2BiRefuseHeading: 'رفض إنشاء وثائق الملف',
+    c2BiRefuseNote:
+      'لا تُنشأ أي وثيقة من هذه {العدد}، وترجع جاهزة لمن طلبها ليترك منها ما يلزم ويطلب من جديد.',
+    c2BiWhy: 'اكتب ما يحتاج إلى تصحيح.',
+    c2BiSecondPerson: 'أنت من طلب إنشاء هذه الوثائق، فيجيب عنها شخص آخر.',
+    c2BiApprovedDone: 'أُنشئت {العدد} من الوثائق.',
+    c2BiRefusedDone: 'رُفض الطلب، ولم تُنشأ أي وثيقة.',
+    c2BiActError: 'لم يتم ذلك. أعد المحاولة.',
+    c2BiPeriod: 'من {البداية} إلى {النهاية} · القسط {القسط}',
+    c2BiLine: 'الصف {الصف} في الملف',
+    c2BiCustomerClosed: 'عميل أُغلق ملفه',
+    c2BiLeaveOut: 'لا تُدخلها',
+    c2BiLeaveOutHeading: 'ترك وثيقة من الملف',
+    c2BiLeaveOutBody:
+      'لا تُنشأ الوثيقة رقم {الرقم} من هذا الملف. إن احتجتها لاحقاً فارفعها في ملف جديد.',
+    c2BiLeftOutDone: 'تُركت الوثيقة رقم {الرقم}.',
+    c2BiErrors: 'صفوف فيها خطأ',
+    c2BiNotif: 'وثائق من ملف استيراد تنتظر موافقتك',
+    c2BiHome: 'انظر في الوثائق القادمة من الملف',
+    c2BiKind: 'طلب إنشاء وثائق من ملف',
+    c2BiRowKind: 'وثيقة من ملف الاستيراد',
+    c2BiQualIssued: 'بعد إصدارها',
+    c2BiQualFile: 'قبل إنشائها من ملف الاستيراد',
+    c2BiPair: 'إنشاء وثائق من ملف: من طلبه ومن وافق عليه',
+    c2BiCoverNote:
+      'دخلت هذه الوثيقة من ملف الاستيراد، ولم يُكتب ما تغطّيه. اكتبه من ورقة الوثيقة مرة واحدة.',
+    c2BiCoverOpen: 'اكتب التغطية',
+    c2BiCoverTitle: 'تغطية وثيقة من قبل النظام',
+    c2BiCoverHint:
+      'اكتب الحدود ومبالغ التأمين والأخطار كما هي في ورقة الوثيقة.',
+    c2BiCoverPapers: 'ورقة الوثيقة',
+    c2BiSource: 'من قبل النظام',
+    c2BiSourceNote:
+      'كانت هذه الوثيقة سارية قبل النظام. حصّل المكتب قسطها وعمولتها قبله، فلا فاتورة لها هنا. يُسجَّل ما بقي على العميل منها رصيداً افتتاحياً.',
+    c2BiDrReading: 'ما زال الملف يُقرأ. انتظر حتى ينتهي ثم اطلب.',
+    c2BiDrNoneReady: 'لا وثيقة جاهزة في هذا الملف.',
+    c2BiDrNotReady: 'طُلب إنشاء هذه الوثيقة أو أُجيب عنها من قبل.',
+    c2BiDrEnded:
+      'انتهت الوثيقة رقم {الرقم} أثناء انتظار الطلب. ارفض الطلب لتُترك ثم يُطلب الباقي.',
+    c2BiDrTaken:
+      'صار في المكتب وثيقة بالرقم {الرقم}. ارفض الطلب لتُترك ثم يُطلب الباقي.',
+    c2BiDrClosed:
+      'أُغلق ملف عميل الوثيقة رقم {الرقم} لأن علاقته بالمكتب انتهت. ارفض الطلب لتُترك ثم يُطلب الباقي.',
+    c2BiDrAnswered: 'أُجيب عن هذا الطلب من قبل.',
+    c2BiDrNoInvoice:
+      'حُصّل قسط هذه الوثيقة قبل النظام، فلا تصدر له فاتورة. سجّل ما بقي على العميل منه رصيداً افتتاحياً.',
   },
   EN: {
     c2DraftOffer:
@@ -956,11 +1026,82 @@ export const CLOSING_2 = {
     c2GfNoCompaniesNext:
       'A general form is kept for a company of the general register. The form of a company an office registered for itself is entered from its page there.',
     c2GfLoadError: 'The forms could not be shown. Try again.',
-    c2GfLinesError: 'The insurance lines could not be shown. Close this window and open it again.',
+    c2GfLinesError:
+      'The insurance lines could not be shown. Close this window and open it again.',
     c2GfChangedMeanwhile:
       'This form was changed while you were writing. Close this window and refresh the page, then begin from its present version.',
     c2GfSaveError: 'It could not be saved. Nothing changed.',
     c2DrGeneralFormNotInUse:
       'This line has no form in use to stop. Refresh the page to see its state.',
+    // Decision 213/2 — the policies in force of the import file.
+    c2BiAbout:
+      'The policies of this sheet are created, in force, in their customers’ files once a second person agrees. No invoice is issued for them and no commission is computed, because the office collected their premium before the system.',
+    c2BiNone: 'No correct policy from this sheet yet.',
+    c2BiReady: 'Ready',
+    c2BiWaiting: 'Awaiting approval',
+    c2BiCreated: 'Created',
+    c2BiLeftOut: 'Left out',
+    c2BiReadyLine: 'Policies ready: {العدد}, with premiums of {المجموع}.',
+    c2BiReadyNext:
+      'Look through the list, leave out what you do not want, then ask for the rest together.',
+    c2BiAskAfterAnswer: 'Ask for them once the open request is answered.',
+    c2BiAsk: 'Ask to create the policies',
+    c2BiAskHeading: 'Ask to create the policies of the file',
+    c2BiAskBody:
+      'One request goes with {العدد} policies and premiums of {المجموع}. No policy is created before someone who checks policies agrees.',
+    c2BiAskedDone: 'The request was sent and awaits a second person.',
+    c2BiAsked: '{الموظف} asked to create {العدد} policies on {التاريخ}.',
+    c2BiWaits: 'It awaits the decision of someone who checks policies.',
+    c2BiApprove: 'Approve creating them',
+    c2BiApproveNote:
+      '{العدد} policies are created together, in force, with their numbers, dates and premiums. They get no invoice and no commission. The cover of each is then written from its own page.',
+    c2BiRefuseHeading: 'Refuse to create the policies of the file',
+    c2BiRefuseNote:
+      'None of these {العدد} policies is created. They return to whoever asked, to leave out what is needed and ask again.',
+    c2BiWhy: 'Write what needs correcting.',
+    c2BiSecondPerson:
+      'You asked to create these policies, so another person answers.',
+    c2BiApprovedDone: '{العدد} policies were created.',
+    c2BiRefusedDone: 'The request was refused and no policy was created.',
+    c2BiActError: 'That did not go through. Try again.',
+    c2BiPeriod: 'From {البداية} to {النهاية} · premium {القسط}',
+    c2BiLine: 'Row {الصف} of the file',
+    c2BiCustomerClosed: 'A customer whose file is closed',
+    c2BiLeaveOut: 'Leave it out',
+    c2BiLeaveOutHeading: 'Leave a policy of the file out',
+    c2BiLeaveOutBody:
+      'Policy {الرقم} is not created from this file. If you need it later, upload it in a new file.',
+    c2BiLeftOutDone: 'Policy {الرقم} was left out.',
+    c2BiErrors: 'Rows with an error',
+    c2BiNotif: 'Policies from an import file await your approval',
+    c2BiHome: 'Look at the policies from the file',
+    c2BiKind: 'Request to create policies from a file',
+    c2BiRowKind: 'Policy from an import file',
+    c2BiQualIssued: 'after it is issued',
+    c2BiQualFile: 'before it is created from the import file',
+    c2BiPair: 'Creating policies from a file: who asked and who approved',
+    c2BiCoverNote:
+      'This policy came from the import file and what it covers was not written. Write it once, from the policy paper.',
+    c2BiCoverOpen: 'Write the cover',
+    c2BiCoverTitle: 'The cover of a policy from before the system',
+    c2BiCoverHint:
+      'Write the limits, sums insured and perils as they stand on the policy paper.',
+    c2BiCoverPapers: 'The policy paper',
+    c2BiSource: 'From before the system',
+    c2BiSourceNote:
+      'This policy was in force before the system. The office collected its premium and commission before it, so it has no invoice here. What the customer still owes of it is recorded as an opening balance.',
+    c2BiDrReading:
+      'The file is still being read. Wait until it ends, then ask.',
+    c2BiDrNoneReady: 'No policy of this file is ready.',
+    c2BiDrNotReady: 'This policy was asked for or answered already.',
+    c2BiDrEnded:
+      'Policy {الرقم} ended while the request waited. Refuse the request so that it is left out and the rest asked for.',
+    c2BiDrTaken:
+      'The office now has a policy numbered {الرقم}. Refuse the request so that it is left out and the rest asked for.',
+    c2BiDrClosed:
+      'The file of the customer of policy {الرقم} was closed because the relationship ended. Refuse the request so that it is left out and the rest asked for.',
+    c2BiDrAnswered: 'This request was answered already.',
+    c2BiDrNoInvoice:
+      'The premium of this policy was collected before the system, so no invoice is issued for it. Record what the customer still owes of it as an opening balance.',
   },
 } as const;

@@ -59,6 +59,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'commission-override.raise',
       'complaint.close',
       'complaint.log',
+      'customer.bulk-import',
       'data-sharing.approve',
       'data-sharing.request',
       'dpa.approve',
@@ -69,6 +70,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'kyc.capture',
       'ledger.entry.approve',
       'ledger.entry.prepare',
+      'policy.check',
       'recommendation.approve',
       'recommendation.draft',
       'refund.approve',
@@ -704,11 +706,14 @@ export const SCREEN_PERMISSION_SETS: Readonly<
     codes: [
       'claim.notify',
       'endorsement.create',
+      'endorsement.discard',
+      'endorsement.read',
       'opportunity.read',
       'policy.all-owners.read',
       'policy.check',
       'policy.issue',
       'policy.read',
+      'refund.approve',
     ],
   },
   '/portfolio-analysis': {
@@ -947,6 +952,7 @@ export const SCREEN_PERMISSION_SETS: Readonly<
       'customer.bulk-import',
       'customer.create',
       'customer.update',
+      'policy.check',
     ],
   },
   '/settings/duty-segregation': {

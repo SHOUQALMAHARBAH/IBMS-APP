@@ -126,6 +126,39 @@ export const IMPORT_REASON = {
     ar: 'لا توجد شركة بهذا السجل التجاري في الملف ولا في المكتب. إن كان صفّ الشركة مرفوضاً فصحّحه أولاً.',
     en: "No company with this registration number is in the file or in the office. If the company's own row was refused, correct it first.",
   },
+  // ---- a policy of the last sheet (decision 213/2) ----
+  POLICY_CUSTOMER_NOT_FOUND: {
+    ar: 'لا يوجد عميل بهذا الاسم أو الرقم في الملف ولا في المكتب. إن كان صفّ العميل مرفوضاً فصحّحه أولاً.',
+    en: "No customer with this name or number is in the file or in the office. If the customer's own row was refused, correct it first.",
+  },
+  POLICY_CUSTOMER_IS_NOT_ONE: {
+    ar: 'أكثر من عميل بهذا الاسم. اكتب رقمه الوطني أو رقم سجله بدل الاسم.',
+    en: 'More than one customer has this name. Write the national number or the registration number instead.',
+  },
+  POLICY_CUSTOMER_IS_CLOSED: {
+    ar: 'ملف هذا العميل مغلق لأن علاقته بالمكتب انتهت. سجّل رجوعه أولاً.',
+    en: "This customer's file is closed because the relationship ended. Record that they came back first.",
+  },
+  POLICY_ALREADY_RECORDED: {
+    ar: 'في المكتب وثيقة بهذا الرقم.',
+    en: 'The office already has a policy with this number.',
+  },
+  POLICY_ALREADY_WAITS: {
+    ar: 'هذا الرقم مكتوب في صف آخر ينتظر الإنشاء.',
+    en: 'This number is on another row that waits to be created.',
+  },
+  POLICY_HAS_ENDED: {
+    ar: 'انتهت هذه الوثيقة. تدخل الوثائق السارية وحدها.',
+    en: 'This policy has ended. Only policies in force come in.',
+  },
+  POLICY_END_IS_ITS_START: {
+    ar: 'تاريخ النهاية هو تاريخ البداية نفسه.',
+    en: 'The end date is the start date itself.',
+  },
+  POLICY_PREMIUM_IS_ZERO: {
+    ar: 'القسط صفر. اكتب قسط الوثيقة.',
+    en: 'The premium is zero. Write the premium of the policy.',
+  },
   ROW_NOT_SAVED: {
     ar: 'لم يُحفَظ الصف بسبب عطل. جرّبه مرة أخرى.',
     en: 'The row could not be saved because of a fault. Try it again.',
@@ -166,6 +199,8 @@ export const DUPLICATE_REASONS: readonly ImportReasonCode[] = [
   'PASSPORT_ALREADY_RECORDED',
   'NATIONAL_NUMBER_TWICE_IN_FILE',
   'OWNER_ALREADY_RECORDED',
+  'POLICY_ALREADY_RECORDED',
+  'POLICY_ALREADY_WAITS',
 ];
 
 export function reasonText(

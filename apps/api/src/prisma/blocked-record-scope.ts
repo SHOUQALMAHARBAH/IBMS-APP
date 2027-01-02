@@ -60,6 +60,8 @@ export const PATH_TO_CUSTOMER: Readonly<Record<string, readonly string[]>> = {
 
 /** Records of a customer that stay in their lists when his file is blocked, each with its reason. */
 export const LISTED_WHILE_BLOCKED: Readonly<Record<string, string>> = {
+  BroughtInPolicy:
+    'a row of an imported file, shown without his name; the answer about it is refused by its number',
   ClientFundsLedgerEntry: 'money: the books keep every entry',
   CoBrokeragePaper: 'its own deletion is told and shown before it happens',
   ConsentRecord: 'his rights over his data outlive the relationship',

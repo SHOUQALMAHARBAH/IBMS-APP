@@ -221,7 +221,8 @@ export function brokenImportRows(input: {
     insurer: input.insurer,
     line: input.line,
     startDate: '2026-02-01',
-    endDate: '2027-01-31',
+    // Only a policy in force comes in, so its end is far ahead.
+    endDate: '2029-12-31',
     premium: '420.500',
     ...more,
   });

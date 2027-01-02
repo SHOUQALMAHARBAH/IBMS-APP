@@ -45,6 +45,7 @@ export const MAKER_CHECKER_PAIR_CODES: readonly (readonly [string, string])[] =
     ['voucher.cancel.request', 'voucher.cancel.approve'],
     ['carried-premium.pay.request', 'carried-premium.pay.approve'],
     ['claim-money.record', 'claim-money.excess.approve'],
+    ['customer.bulk-import', 'policy.check'],
     ['ledger.entry.prepare', 'ledger.entry.approve'],
     ['retention-schedule.update', 'retention-schedule.confirm'],
     ['data-sharing.request', 'data-sharing.approve'],

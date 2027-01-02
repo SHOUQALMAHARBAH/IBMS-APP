@@ -227,7 +227,7 @@ export class ApprovalChainService {
         entityType: 'ApprovalStageAct',
         entityId: id,
         afterValue: {
-          record: pairOf(kind).entityType,
+          entityType: pairOf(kind).entityType,
           recordId: entityId,
           position: at,
           standIn: reason !== null,
@@ -399,7 +399,7 @@ export class ApprovalChainService {
       entityType: 'ApprovalChainVersion',
       entityId: id,
       afterValue: {
-        record: pairOf(kind).entityType,
+        entityType: pairOf(kind).entityType,
         roleIds: dto.roleIds,
         standInAfterDays: dto.standInAfterDays,
       },

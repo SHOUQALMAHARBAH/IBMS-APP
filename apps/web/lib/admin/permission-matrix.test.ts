@@ -423,8 +423,9 @@ describe('the permission matrix is derived from the catalogue, not hard-coded', 
        * 240 → 242 with module 13 part 2's two of a partner broker's share.
        * 242 → 243 with the closing stage's `needs-questionnaire.manage`.
        * 243 → 245 with the two of owner decision 252/8.
+       * 245 → 246 with `claim-money.excess.approve` (owner decision 253, ط٢٣٥).
        */
-      245,
+      246,
     );
     // Against the OFFICE-SCOPED count, which is what the matrix covers.
     expect(crud.flatMap(codesOfRow).length + toggles.length).toBe(

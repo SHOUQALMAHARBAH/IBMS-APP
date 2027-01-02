@@ -88,18 +88,27 @@ export class ImportListsService {
             also: [legalName],
           };
         }),
-        lines: [...standard.filter((line) => line.isActive), ...additions].map(
-          (line) => ({
-            value: line.id,
-            ar: line.nameAr,
-            en: line.nameEn,
-            also: [line.nameEn],
-          }),
-        ),
+        lines: [
+          ...standard
+            .filter((line) => line.isActive)
+            .map((line) => lineChoice(line, false)),
+          ...additions.map((line) => lineChoice(line, true)),
+        ],
       },
     };
   }
 }
+
+const lineChoice = (
+  line: { id: string; nameAr: string; nameEn: string },
+  officeOwn: boolean,
+): ImportListItem => ({
+  value: line.id,
+  ar: line.nameAr,
+  en: line.nameEn,
+  also: [line.nameEn],
+  officeOwn,
+});
 
 const isOffered = (row: { stopped?: true }) => !row.stopped;
 

@@ -17,7 +17,8 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { encryptEntityFields } from '../security/encrypted-fields';
 import { EncryptionService } from '../security/encryption.service';
 import { ImportListsService } from './import/import-lists.service';
-import { checkRow, rowNameOf } from './import/import-row.config';
+import { ImportPoliciesService } from './import/import-policies.service';
+import { rowNameOf } from './import/import-row.config';
 import {
   employeeIssues,
   ImportRowsService,
@@ -43,7 +44,7 @@ import { buildImportWorkbook } from './import/import-workbook.writer';
  *
  *   • a row lands as long as it names somebody, marked with what its file lacks (208-أ);
  *   • a row is refused only for an error or a duplicate, and is named in the report;
- *   • the policies sheet is read and counted, and creates nothing until module 7 (213/2);
+ *   • a policy in force waits for a second person, who sees the whole sheet before it is created (213/2);
  *   • ⛔ the file itself is never stored — a refused row's own cells are, encrypted, until the row is
  *     corrected or dropped.
  */
@@ -54,6 +55,7 @@ export class LegacyImportService {
   constructor(
     private readonly lists: ImportListsService,
     private readonly rows: ImportRowsService,
+    private readonly policies: ImportPoliciesService,
     private readonly batches: LegacyImportBatchRepository,
     private readonly encryption: EncryptionService,
     private readonly audit: AuditService,
@@ -158,23 +160,12 @@ export class LegacyImportService {
   ): Promise<CreateImportIssueInput[]> {
     const { sheet, line, cells } = row;
     const rowName = rowNameOf(sheet, cells);
-    if (sheet === 'POLICIES') {
-      const { reasons } = checkRow({
-        sheet,
-        cells,
-        lists: context.lists,
-        today: context.today,
-        startsAsExample: row.startsAsExample,
-      });
-      return reasons.length > 0
-        ? [issueOf({ sheet, line, rowName }, 'BAD_DATA', reasons)]
-        : [];
-    }
-    const outcome = await this.rows.land(
-      { ...row, sheet } satisfies RowToLand,
-      context,
-    );
+    const outcome =
+      sheet === 'POLICIES'
+        ? await this.policies.land(row, context)
+        : await this.rows.land({ ...row, sheet } satisfies RowToLand, context);
     if (outcome.landed) {
+      if (outcome.rowName === undefined) return [];
       landed.push(outcome);
       counts.imported += 1;
       const owed = employeeIssues(outcome);
@@ -196,7 +187,8 @@ export class LegacyImportService {
         entityId: issue.id,
       },
     );
-    counts.refused += 1;
+    // The two counts of the report are of the customers' sheets; a policy is counted beside them.
+    if (sheet !== 'POLICIES') counts.refused += 1;
     return [
       {
         ...issue,

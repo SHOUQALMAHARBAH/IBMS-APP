@@ -75,6 +75,7 @@ function makeService(
     countDeemedAcceptedApplicationsFor: vi.fn().mockResolvedValue(0),
     countCoverNotesEndingFor: vi.fn().mockResolvedValue(0),
     countNewClaims: vi.fn().mockResolvedValue(counts.newClaims),
+    countPoliciesBroughtInWaiting: vi.fn().mockResolvedValue(0),
     countPoliciesAwaitingCheck: vi
       .fn()
       .mockResolvedValue(counts.policiesAwaitingCheck),

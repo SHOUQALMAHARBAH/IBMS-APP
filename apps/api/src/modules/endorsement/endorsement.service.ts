@@ -210,7 +210,7 @@ export class EndorsementService {
     id: string;
     customerId: string;
     status: PolicyStatus;
-    opportunityId: string;
+    opportunityId: string | null;
     issuedPremium: Prisma.Decimal | null;
     inceptionDate: Date | null;
     expiryDate: Date | null;

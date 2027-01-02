@@ -198,7 +198,7 @@ export class WorkHandOverService {
       action: 'UPDATE',
       entityType: 'WorkHandOver',
       entityId: id,
-      afterValue: { ended: true },
+      afterValue: { endedAt: new Date() },
     });
     return this.list(actor);
   }

@@ -129,6 +129,8 @@ export const NOTIFICATION_KINDS = [
    */
   'claim_new',
   'policy_awaiting_check',
+  // Decision 213/2 — the policies of an import file wait for the person who creates them.
+  'policies_brought_in',
   'recommendation_awaiting_disclosure',
   /*
    * 🔴 OWNER DECISIONS 185/187 — A BOOK MOVED TO THIS READER, AND IT IS THE FIRST SOURCE IN THIS
@@ -363,6 +365,12 @@ export const BOOK_WIDE_SOURCES: {
     kind: 'policy_awaiting_check',
     permission: 'policy.check',
     href: '/policies',
+    severity: 'action',
+  },
+  {
+    kind: 'policies_brought_in',
+    permission: 'policy.check',
+    href: '/approvals',
     severity: 'action',
   },
   {

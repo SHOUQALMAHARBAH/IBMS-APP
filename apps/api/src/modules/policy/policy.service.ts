@@ -198,7 +198,10 @@ export interface PolicyView {
   /** Decision 128 — issued while the office's licence renewal was under study. */
   issuedUnderRenewalStudy: boolean;
   id: string;
-  opportunityId: string;
+  /** Empty on a policy brought in from before the system. */
+  opportunityId: string | null;
+  /** Decision 213/2 — held before the system; its cover is typed once, from its own paper. */
+  broughtIn: { coverWritten: boolean } | null;
   customerId: string;
   /** Identity only. The book-wide list must name the client each policy
    * belongs to; `customerId` alone cannot. */
@@ -727,6 +730,10 @@ export class PolicyService {
         : null,
       issuedUnderRenewalStudy: policy.issuedUnderStudyLicenseId !== null,
       opportunityId: policy.opportunityId,
+      broughtIn:
+        policy.source === 'BROUGHT_IN'
+          ? { coverWritten: !awaitsItsCover(policy) }
+          : null,
       customerId: policy.customerId,
       customer: policy.customer
         ? { id: policy.customer.id, legalName: policy.customer.legalName }
@@ -1207,7 +1214,8 @@ export class PolicyService {
   ): Promise<PolicyView> {
     const policy = await this.loadVisible(id, actor);
     const before = policy.schedules.find((s) => s.effectiveTo === null);
-    if (policy.status !== 'DISCREPANCY' || !before) {
+    const firstTime = awaitsItsCover(policy);
+    if ((policy.status !== 'DISCREPANCY' && !firstTime) || !before) {
       throw new ConflictException(
         refusal(
           'POLICY_CORRECTION_NEEDS_A_DIFFERENCE',
@@ -1248,21 +1256,42 @@ export class PolicyService {
     // «Checking» again: the answer on the screen was about the cover as it was. The cover, who wrote it and
     // the status are one fact. ⛔ Whoever wrote it is not the one who checks it (`PolicyCheckingService.check`).
     let filed: Awaited<ReturnType<PolicyRepository['correctIssuedCover']>> = [];
-    await this.workflow.transition({
-      entityType: 'Policy',
-      entityId: id,
-      toStatus: 'CHECKING_IN_PROGRESS',
-      actorUserId: actor.id,
-      data: { coverCorrectedByUserId: actor.id, coverCorrectedAt: new Date() },
-      inTransaction: async (tx) => {
-        filed = await this.policies.correctIssuedCover(
-          tx,
-          id,
-          schedule,
-          documents,
+    const writtenBy = {
+      coverCorrectedByUserId: actor.id,
+      coverCorrectedAt: new Date(),
+    };
+    if (firstTime) {
+      const written = await this.policies.writeCoverOfABroughtInPolicy(
+        id,
+        writtenBy,
+        schedule,
+        documents,
+      );
+      if (!written) {
+        throw new ConflictException(
+          refusal(
+            'POLICY_CORRECTION_NEEDS_A_DIFFERENCE',
+            `The cover of policy ${id} was written a moment ago.`,
+          ),
         );
-      },
-    });
+      }
+      filed = written;
+    } else
+      await this.workflow.transition({
+        entityType: 'Policy',
+        entityId: id,
+        toStatus: 'CHECKING_IN_PROGRESS',
+        actorUserId: actor.id,
+        data: writtenBy,
+        inTransaction: async (tx) => {
+          filed = await this.policies.correctIssuedCover(
+            tx,
+            id,
+            schedule,
+            documents,
+          );
+        },
+      });
     await this.safeAudit({
       userId: actor.id,
       action: 'UPDATE',
@@ -1299,6 +1328,7 @@ export class PolicyService {
     const policy = await this.loadVisible(id, actor);
     if (
       gatePolicyId === undefined &&
+      policy.opportunityId !== null &&
       (await this.policies.arrivedFromTheCompany(policy.opportunityId))
     ) {
       throw new ConflictException(
@@ -1579,9 +1609,11 @@ export class PolicyService {
     const policy = await this.loadVisible(id, actor);
     const [view, accepted, contract] = await Promise.all([
       this.present(policy),
-      this.recommendations.findAcceptedCoverageForOpportunity(
-        policy.opportunityId,
-      ),
+      policy.opportunityId === null
+        ? null
+        : this.recommendations.findAcceptedCoverageForOpportunity(
+            policy.opportunityId,
+          ),
       this.contracts.view(id, actor),
     ]);
     return {
@@ -1662,4 +1694,14 @@ function quotedCoverageInWords(accepted: {
     namedPerils: (accepted.quotedNamedPerils ?? []).map(perilWord),
     extensions: (accepted.quotedExtensions ?? []).map(extensionWord),
   };
+}
+
+/** It came from the import file, which says nothing of the cover, and nobody has written it since. */
+function awaitsItsCover(policy: PolicyWithContext): boolean {
+  return (
+    policy.source === 'BROUGHT_IN' &&
+    policy.status === 'ACTIVE' &&
+    policy.coverCorrectedAt === null &&
+    policy.schedules.every((s) => s.sourceEndorsementId === null)
+  );
 }

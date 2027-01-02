@@ -201,7 +201,8 @@ const CARRIES_NOTHING_OF_HIS = new Map<string, string>([
      CommissionLedgerEntry.paymentReference ClientFundsLedgerEntry.reference
      InsuranceApplication.applicationReference
      ComplaintLevelMove.paperReference OpeningBalance.oldReference Voucher.reference
-     Cheque.chequeNumber DirectPremiumPayment.reference ClaimMoneyAboveDecision.reference`,
+     Cheque.chequeNumber DirectPremiumPayment.reference ClaimMoneyAboveDecision.reference
+     BroughtInPolicy.policyNumber`,
   ),
   ...list(
     "figures of the cover by coverage key",

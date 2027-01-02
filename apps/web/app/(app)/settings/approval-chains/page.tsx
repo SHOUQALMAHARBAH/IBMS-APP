@@ -84,7 +84,10 @@ export default function ApprovalChainsPage() {
         </SettingsPage>
       ) : (
         <ErrorState
-          title={permissionRefusalAnyOf(t, 'c2ChAct', READS)}
+          title={permissionRefusalAnyOf(t, 'c2ChAct', [
+            'duty-segregation.mode.declare',
+            'internal-controls.view',
+          ])}
           data-testid="approval-chains-refused"
         />
       )}

@@ -251,6 +251,8 @@ export const AUDIT_KIND_WORD: Readonly<Record<string, TranslationKey>> = {
   WorkHandOver: 'c2HoAudit',
   CarriedPremiumPayment: 'c1cpKind',
   ClaimMoneyAboveDecision: 'c2AboveKind',
+  BroughtInPolicyRequest: 'c2BiKind',
+  BroughtInPolicy: 'c2BiRowKind',
   Mandate: 'm11aKindMandate',
   CustomerStatement: 'm17StKindStatement',
   CustomerStatementHandOver: 'm17StKindHandOver',

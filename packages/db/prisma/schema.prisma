@@ -910,6 +910,8 @@ model Organization {
   commissionSplits        CommissionSplit[]
   partnerShareMovements   PartnerShareMovement[]
   partnerPayments         PartnerPayment[]
+  broughtInPolicies       BroughtInPolicy[]
+  broughtInPolicyRequests BroughtInPolicyRequest[]
 }
 
 /// Whether a Role still grants anything. Retirement rather than deletion — see
@@ -2523,9 +2525,10 @@ model Customer {
   cheques                Cheque[]
 
   // MODULE 9
-  customerFees   CustomerFee[]
+  customerFees      CustomerFee[]
   // MODULE 14
-  journalEntries JournalEntry[]
+  journalEntries    JournalEntry[]
+  broughtInPolicies BroughtInPolicy[]
 
   @@unique([organizationId, customerNumber])
   @@index([legalName])
@@ -4046,7 +4049,8 @@ model Policy {
   /// row belongs to. Supplied by `tenantScopeExtension`, never by hand.
   organizationId            String               @default(dbgenerated())
   organization              Organization         @relation(fields: [organizationId], references: [id])
-  opportunityId             String               @unique
+  /// Empty only on a policy brought in from before the system (decision 213/2).
+  opportunityId             String?              @unique
   /// 🔴 OWNER DECISION 128 — THE TERM THAT WAS UNDER STUDY WHEN THIS WAS ISSUED.
   ///
   /// NULL is the ordinary case and means «issued under a licence that was simply in force».
@@ -4063,7 +4067,7 @@ model Policy {
   /// `onDelete: Restrict` keeps the term it points at.
   issuedUnderStudyLicenseId String?
   issuedUnderStudyLicense   BrokerLicense?       @relation("PolicyIssuedUnderRenewalStudy", fields: [issuedUnderStudyLicenseId], references: [id], onDelete: Restrict)
-  opportunity               Opportunity          @relation(fields: [opportunityId], references: [id])
+  opportunity               Opportunity?         @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
   customerId                String
   customer                  Customer             @relation(fields: [customerId], references: [id])
   insurerId                 String
@@ -4169,6 +4173,7 @@ model Policy {
   journalEntries      JournalEntry[]
   commissionSplits    CommissionSplit[]
   partnerShares       PartnerShareMovement[]
+  broughtIn           BroughtInPolicy?
 
   @@index([organizationId, policyNumber])
   @@index([customerId])
@@ -9395,6 +9400,7 @@ model InsuranceLine {
   // MODULE 4
   mandateLines                 MandateLine[]
   premiumCollectionBarredLines PremiumCollectionBarredLine[]
+  broughtInPolicies            BroughtInPolicy[]
 
   @@index([category, displayOrder])
 }
@@ -9930,6 +9936,8 @@ model OfficeInsuranceLine {
   premiumCollectionBarredLines PremiumCollectionBarredLine[]
 
   /// Once per office, per script.
+  broughtInPolicies BroughtInPolicy[]
+
   @@unique([organizationId, canonicalEn])
   @@unique([organizationId, canonicalAr])
   /// The target of `InsurerOfferedLine`'s composite foreign key — see that model.
@@ -10347,7 +10355,8 @@ model Insurer {
   // MODULE 14
   journalEntries        JournalEntry[]
   /// Requests sent to it from the office's own mailbox (ط٥٩).
-  messages CustomerMessage[]
+  messages              CustomerMessage[]
+  broughtInPolicies     BroughtInPolicy[]
 
   @@unique([organizationId, insurerMasterId])
   /// The target of `InsurerOfferedLine`'s composite foreign key — the same
@@ -11833,6 +11842,7 @@ model CombinedDutyAct {
   carriedPremiumPayments  CarriedPremiumPayment[]   @relation("CarriedPremiumPaymentCombinedDuty")
   // MODULE 14
   journalRequests         JournalRequest[]          @relation("JournalRequestCombinedDuty")
+  broughtInPolicyRequests BroughtInPolicyRequest[]  @relation("BroughtInPolicyRequestCombinedDuty")
 
   @@index([organizationId, actedAt(sort: Desc)])
   @@index([entity, entityId])
@@ -12173,31 +12183,33 @@ enum ImportRowResolution {
 /// response is a report nobody can act on an hour later, and the audit row holds the numbers without
 /// the lines. An office importing 2,000 rows needs to come back to the list tomorrow.
 model LegacyImportBatch {
-  id             String              @id @default(uuid())
-  organizationId String              @default(dbgenerated())
-  organization   Organization        @relation(fields: [organizationId], references: [id])
+  id                String                   @id @default(uuid())
+  organizationId    String                   @default(dbgenerated())
+  organization      Organization             @relation(fields: [organizationId], references: [id])
   /// Who ran it. Not nullable: an import with no actor is not a thing this system can produce.
-  actorUserId    String
-  fileName       String
-  startedAt      DateTime            @default(now())
+  actorUserId       String
+  fileName          String
+  startedAt         DateTime                 @default(now())
   /// Counts, denormalised so a list of batches needs no join to be useful.
-  totalDataRows  Int
-  imported       Int
-  refused        Int
-  screened       Int
-  needsReview    Int
+  totalDataRows     Int
+  imported          Int
+  refused           Int
+  screened          Int
+  needsReview       Int
   /// Rows that landed with something missing, and rows that landed on the importer for want of a
   /// known employee — both as counted at the import.
-  incomplete     Int                 @default(0)
-  needsEmployee  Int                 @default(0)
+  incomplete        Int                      @default(0)
+  needsEmployee     Int                      @default(0)
   /// Rows read from the policies sheet. ⛔ They create nothing until module 7 (decision 213/2).
-  policiesRead   Int                 @default(0)
+  policiesRead      Int                      @default(0)
   /// The rows are read after the upload is accepted. Empty: still running, or stopped before its end.
-  finishedAt     DateTime?
+  finishedAt        DateTime?
   /// A fault ended it. When the server went away nobody writes this, and `lastProgressAt` tells.
-  stoppedAt      DateTime?
-  lastProgressAt DateTime            @default(now())
-  issues         LegacyImportIssue[]
+  stoppedAt         DateTime?
+  lastProgressAt    DateTime                 @default(now())
+  issues            LegacyImportIssue[]
+  broughtInPolicies BroughtInPolicy[]
+  broughtInRequests BroughtInPolicyRequest[]
 
   @@index([organizationId, startedAt(sort: Desc)])
   @@index([actorUserId])
@@ -12778,6 +12790,8 @@ enum QuotationSource {
 enum RecordSource {
   RECORDED_BY_OFFICE
   INSURER_PORTAL
+  /// A policy the office held before the system, from its import file (decision 213/2).
+  BROUGHT_IN
 }
 
 enum GateDocumentPurpose {
@@ -16005,4 +16019,65 @@ model ApprovalStageAct {
   @@unique([constraintName, entityId, requestKey, actorUserId])
   @@index([organizationId])
   @@index([versionId])
+}
+
+/// Decision 213/2 — what the second person was asked: every ready row of one file.
+model BroughtInPolicyRequest {
+  id                String               @id @default(uuid())
+  organizationId    String               @default(dbgenerated())
+  organization      Organization         @relation(fields: [organizationId], references: [id])
+  batchId           String
+  batch             LegacyImportBatch    @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  policies          Int
+  requestedByUserId String
+  requestedAt       DateTime             @default(now())
+  decision          DebtClosureDecision?
+  decisionReason    String?
+  decidedByUserId   String?
+  decidedAt         DateTime?
+  combinedDutyActId String?
+  combinedDutyAct   CombinedDutyAct?     @relation("BroughtInPolicyRequestCombinedDuty", fields: [combinedDutyActId], references: [id], onDelete: Restrict)
+  rows              BroughtInPolicy[]
+
+  @@index([organizationId, requestedAt(sort: Desc)])
+  @@index([batchId])
+  @@index([combinedDutyActId])
+}
+
+/// A right row of the sheet of policies in force, before it is a policy and after.
+model BroughtInPolicy {
+  id                    String                  @id @default(uuid())
+  organizationId        String                  @default(dbgenerated())
+  organization          Organization            @relation(fields: [organizationId], references: [id])
+  batchId               String
+  batch                 LegacyImportBatch       @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  lineNumber            Int
+  policyNumber          String
+  customerId            String
+  customer              Customer                @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  insurerId             String
+  insurer               Insurer                 @relation(fields: [insurerId], references: [id], onDelete: Restrict)
+  insuranceLineId       String?
+  insuranceLine         InsuranceLine?          @relation(fields: [insuranceLineId], references: [id], onDelete: Restrict)
+  officeInsuranceLineId String?
+  officeInsuranceLine   OfficeInsuranceLine?    @relation(fields: [officeInsuranceLineId], references: [id], onDelete: Restrict)
+  startsOn              DateTime                @db.Date
+  endsOn                DateTime                @db.Date
+  premium               Decimal                 @db.Decimal(18, 3)
+  readByUserId          String
+  readAt                DateTime                @default(now())
+  requestId             String?
+  request               BroughtInPolicyRequest? @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  leftOutAt             DateTime?
+  leftOutByUserId       String?
+  policyId              String?                 @unique
+  policy                Policy?                 @relation(fields: [policyId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@index([batchId])
+  @@index([customerId])
+  @@index([insurerId])
+  @@index([insuranceLineId])
+  @@index([officeInsuranceLineId])
+  @@index([requestId])
 }

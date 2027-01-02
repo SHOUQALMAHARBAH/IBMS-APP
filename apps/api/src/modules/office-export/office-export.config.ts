@@ -96,6 +96,8 @@ export const COPIED_AREAS = {
     'RetentionCase',
     'LegacyImportBatch',
     'LegacyImportIssue',
+    'BroughtInPolicy',
+    'BroughtInPolicyRequest',
   ],
   LEADS: ['Lead', 'LeadStageTransition', 'Prospect'],
   KYC: [

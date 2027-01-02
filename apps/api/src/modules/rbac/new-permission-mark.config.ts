@@ -238,6 +238,9 @@ export const PERMISSION_CONTROLS: Readonly<Record<string, PermissionControls>> =
         'GET /imports/customers/rows/:rowId',
         'POST /imports/customers/rows/:rowId/correct',
         'POST /imports/customers/rows/:rowId/drop',
+        'GET /imports/customers/batches/:id/policies',
+        'POST /imports/customers/batches/:id/policies/request',
+        'POST /imports/customers/policies/:rowId/leave-out',
       ],
     },
     'customer.owner.transfer': {

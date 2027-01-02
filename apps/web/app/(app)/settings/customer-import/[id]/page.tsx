@@ -9,9 +9,10 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 
 import { usePublishRecordTrail } from '../../../../../components/app/record-trail';
+import { BroughtInPolicies } from '../../../../../components/customer/BroughtInPolicies';
 import { CorrectImportRow } from '../../../../../components/customer/CorrectImportRow';
 import {
   importActsStyle,
@@ -106,7 +107,7 @@ const GROUP: Readonly<
     tab: 'm3ImpTabPolicies',
     about: 'm3ImpAboutPolicies',
     none: 'm3ImpNonePolicies',
-    count: (r) => r.policiesWithErrors,
+    count: (r) => r.policiesRead,
   },
 };
 
@@ -121,6 +122,10 @@ const RESOLUTION: Readonly<
   DROPPED: { word: 'm3ImpDropped', tone: 'neutral' },
 };
 
+/** The two tabs whose rows did not come in. */
+const isRefused = (group: ImportRowGroup) =>
+  group === 'REFUSED' || group === 'POLICIES';
+
 export default function CustomerImportReportPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
@@ -131,12 +136,17 @@ export default function CustomerImportReportPage() {
     hasPermission(user, 'customer.create') ||
     hasPermission(user, 'customer.update');
   const canCorrect = holdsCorrect && mayWriteCustomer;
-  const canRead = canImport || holdsCorrect;
+  // Whoever answers for the policies of a file opens that tab alone: a refused row is not theirs to read.
+  const readsRows = canImport || holdsCorrect;
+  const canRead = readsRows || hasPermission(user, 'policy.check');
   const canOpenCustomer = hasPermission(user, 'customer.360-view.read');
 
   const [report, setReport] = useState<ImportBatchReport | null>(null);
   const [reportError, setReportError] = useState<string | null>(null);
-  const [group, setGroup] = useState<ImportRowGroup>('REFUSED');
+  const asked = useSearchParams().get('group');
+  const [group, setGroup] = useState<ImportRowGroup>(() =>
+    !readsRows || asked === 'POLICIES' ? 'POLICIES' : 'REFUSED',
+  );
   const [page, setPage] = useState(0);
   const [rows, setRows] = useState<Paginated<ImportRowView> | null>(null);
   const [rowsError, setRowsError] = useState<string | null>(null);
@@ -167,7 +177,7 @@ export default function CustomerImportReportPage() {
   }, [canRead, id, t]);
 
   const loadRows = useCallback(async () => {
-    if (!canRead) return;
+    if (!readsRows) return;
     // Two quick presses on two tabs: only the last one asked for may be drawn.
     const asked = ++lastRead.current;
     try {
@@ -179,7 +189,7 @@ export default function CustomerImportReportPage() {
       if (asked === lastRead.current)
         setRowsError(actionErrorText(err, t, 'm3ImpReportError'));
     }
-  }, [canRead, id, group, page, t]);
+  }, [readsRows, id, group, page, t]);
 
   useEffect(() => {
     void (async () => {
@@ -222,6 +232,7 @@ export default function CustomerImportReportPage() {
           title={permissionRefusalAnyOf(t, 'm3ImpAct', [
             'customer.bulk-import',
             'customer-import.correct',
+            'policy.check',
           ])}
         />
       </main>
@@ -364,7 +375,7 @@ export default function CustomerImportReportPage() {
           { label: t('m3ImpPoliciesRead'), value: n(report.policiesRead) },
         ]}
         primaryAction={
-          report.waiting > 0 && !running ? (
+          report.waiting > 0 && !running && readsRows ? (
             <Button
               variant={canCorrect ? 'secondary' : 'primary'}
               onClick={() => void takeRefused()}
@@ -419,7 +430,7 @@ export default function CustomerImportReportPage() {
                   corrected: n(report.corrected),
                   returned: n(report.returned),
                   dropped: n(report.dropped),
-                  waiting: n(report.waiting),
+                  waiting: n(report.customersWaiting),
                 })}
               </p>
             ) : null}
@@ -437,7 +448,9 @@ export default function CustomerImportReportPage() {
             ) : null}
           </Note>
         }
-        tabs={IMPORT_ROW_GROUPS.map((key) => ({
+        tabs={IMPORT_ROW_GROUPS.filter(
+          (key) => readsRows || key === 'POLICIES',
+        ).map((key) => ({
           key,
           label: t(GROUP[key].tab),
           count: GROUP[key].count(report),
@@ -453,20 +466,31 @@ export default function CustomerImportReportPage() {
               {message}
             </Note>
           ) : null}
-          <p style={importLineStyle}>
-            {t(
-              group === 'REFUSED' && !canCorrect
-                ? 'm3ImpAboutRefusedReader'
-                : about,
-              { count: n(report.policiesRead) },
-            )}
-          </p>
-          {group === 'REFUSED' && holdsCorrect && !mayWriteCustomer ? (
+          {group === 'POLICIES' ? (
+            <BroughtInPolicies
+              batchId={id}
+              reading={report.policiesWithErrors + report.waiting}
+              running={running}
+            />
+          ) : null}
+          {group === 'POLICIES' && readsRows ? (
+            <h2 style={importRowNameStyle}>{t('c2BiErrors')}</h2>
+          ) : null}
+          {readsRows ? (
+            <p style={importLineStyle}>
+              {t(
+                isRefused(group) && !canCorrect
+                  ? 'm3ImpAboutRefusedReader'
+                  : about,
+              )}
+            </p>
+          ) : null}
+          {isRefused(group) && holdsCorrect && !mayWriteCustomer ? (
             <p style={importQuietStyle} data-permission-refusal>
               {permissionRefusal(t, 'm3ImpCorrectAct', 'customer.create')}
             </p>
           ) : null}
-          {rowsError ? (
+          {!readsRows ? null : rowsError ? (
             <ErrorState title={rowsError} />
           ) : rows === null ? (
             <SkeletonList rows={4} label={t('commonLoading')} />

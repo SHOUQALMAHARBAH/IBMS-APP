@@ -207,7 +207,7 @@ describe('a deliberately broken file of forty rows', () => {
       totalDataRows: 40,
       imported: landed,
       refused: 40 - landed,
-      waiting: 40 - landed,
+      customersWaiting: 40 - landed,
       policiesRead: 4,
       policiesWithErrors: lists.insurers.length > 0 ? 3 : 4,
     });
@@ -302,13 +302,14 @@ describe('a deliberately broken file of forty rows', () => {
     expect(basel.reasons[0].ar).toContain('موظف ترك العمل');
   });
 
-  it('creates no policy, and names the policy rows that are wrong', async () => {
+  it('creates no policy by itself, and names the policy rows that are wrong', async () => {
     expect(
       await prisma.policy.count({ where: { policyNumber: { contains: TAG } } }),
     ).toBe(0);
     const policies = await rowsOf(id, 'POLICIES');
     expect(policies.length).toBeGreaterThanOrEqual(3);
-    expect(policies.every((p) => !p.correctable)).toBe(true);
+    // Decision 213/2: a policy that was refused is corrected like a customer.
+    expect(policies.every((p) => p.correctable)).toBe(true);
   });
 
   it('tells the holders of the correction code, and nobody else', async () => {
@@ -331,7 +332,7 @@ describe('a deliberately broken file of forty rows', () => {
     const { bytes, headers } = await download(`${at(id)}/refused`, importer);
     expect(headers['cache-control']).toBe('no-store');
     const back = readImportWorkbook(bytes);
-    expect(back).toHaveLength(33);
+    expect(back.filter((row) => row.sheet !== 'POLICIES')).toHaveLength(33);
     expect(back.every((row) => row.reference)).toBe(true);
     const exported = await prisma.auditLogEntry.findFirstOrThrow({
       where: { entityId: id, action: 'EXPORT' },
@@ -362,7 +363,7 @@ describe('a deliberately broken file of forty rows', () => {
     });
     expect(await report(id)).toMatchObject({
       refused: 33,
-      waiting: 31,
+      customersWaiting: 31,
       returned: 2,
     });
   });

@@ -494,6 +494,8 @@ export class NotificationService {
         return this.repo.countMandateLinksClosedByWrongAnswers();
       case 'claim_new':
         return this.repo.countNewClaims();
+      case 'policies_brought_in':
+        return this.repo.countPoliciesBroughtInWaiting();
       case 'policy_awaiting_check':
         return this.repo.countPoliciesAwaitingCheck();
       case 'recommendation_awaiting_disclosure':

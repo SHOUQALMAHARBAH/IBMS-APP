@@ -105,6 +105,7 @@ import { seedDemoModule13b } from './seed-demo-module-13b';
 import { seedDemoClosing1 } from './seed-demo-closing-1';
 import { seedDemoApprovalChain, seedDemoClosing2 } from './seed-demo-closing-2';
 import { seedDemoClosing2Entities } from './seed-demo-closing-2-entities';
+import { seedDemoBroughtInPolicies } from './seed-demo-closing-2-policies';
 import {
   seedDemoClosing2b,
   seedDemoClosing2Provider,
@@ -1196,6 +1197,12 @@ it(
         );
         console.log(
           `- ${orgSlug}: a customer of each kind of entity — ${JSON.stringify(entities)}`,
+        );
+        // DECISION 213/2 — the policies an office had before the system. Its own file.
+        console.log(
+          `- ${orgSlug}: policies brought in — ${JSON.stringify(
+            await seedDemoBroughtInPolicies(app, orgId, actors, tally),
+          )}`,
         );
         const dsrs = await seedDsrs(app, actors, orgId, tally);
         // After the office's other requests: one begins while its own holiday falls in the month.

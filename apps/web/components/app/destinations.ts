@@ -1190,10 +1190,12 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // ط١٢١ — what waits for a second person, where it stands and whom it waits for.
       {
         href: '/approvals',
-        icon: 'recheck',
+        icon: 'approval-steps',
         labelKey: 'navApprovals',
         // Whoever asks for one of the kinds that take a second person, or answers it.
         permissions: [
+          'customer.bulk-import',
+          'policy.check',
           'kyc.capture',
           'kyc.approve',
           'recommendation.draft',
@@ -1233,7 +1235,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       // ط١٧٨ — every employee's own work, so no permission.
       {
         href: '/work-hand-overs',
-        icon: 'split',
+        icon: 'hand-over',
         labelKey: 'navWorkHandOvers',
         organizationTypes: ['BROKERAGE_OFFICE'],
       },
@@ -1500,7 +1502,7 @@ export const DESTINATION_GROUPS: readonly DestinationGroup[] = [
       },
       {
         href: '/settings/approval-chains',
-        icon: 'recheck',
+        icon: 'chain-links',
         labelKey: 'navApprovalChains',
         permissions: [
           'duty-segregation.mode.declare',

@@ -48,6 +48,8 @@ const PAIR_QUALIFIER: Record<string, TranslationKey> = {
   NeedsAssessment_approver_maker_checker_distinct: 'nadApprovedBy',
   NeedsAssessment_reviewer_approver_maker_checker_distinct:
     'dutySegQualifierApprovedOwnReview',
+  PolicyChecking_maker_checker_distinct: 'c2BiQualIssued',
+  BroughtInPolicyRequest_maker_checker_distinct: 'c2BiQualFile',
 };
 
 type DutyRow = Pick<

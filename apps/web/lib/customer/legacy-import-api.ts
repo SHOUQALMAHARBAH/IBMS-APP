@@ -53,6 +53,7 @@ export interface ImportBatchReport extends ImportBatchView {
   corrected: number;
   returned: number;
   dropped: number;
+  customersWaiting: number;
   incomplete: number;
   needsEmployee: number;
   review: number;
@@ -75,6 +76,40 @@ export interface ImportRowView {
   resolution: 'CORRECTED' | 'REUPLOADED' | 'DROPPED' | null;
   correctable: boolean;
   deletedAt: string | null;
+}
+
+/** One policy of the last sheet, ready or already decided (decision 213/2). */
+export interface BroughtInPolicy {
+  id: string;
+  lineNumber: number;
+  policyNumber: string;
+  customer: { id: string; legalName: string | null; mayOpen: boolean };
+  insurer: TwoWords;
+  line: TwoWords;
+  startsOn: string;
+  endsOn: string;
+  premium: string;
+  state: 'READY' | 'WAITING' | 'CREATED' | 'LEFT_OUT';
+  policyId: string | null;
+}
+
+export interface BroughtInPolicies extends Paginated<BroughtInPolicy> {
+  ready: number;
+  waiting: number;
+  created: number;
+  leftOut: number;
+  readyPremium: string;
+  request: {
+    id: string;
+    policies: number;
+    requestedBy: string | null;
+    requestedByUserId: string;
+    requestedAt: string;
+    decision: 'APPROVED' | 'REFUSED' | null;
+    decisionReason: string | null;
+    decidedBy: string | null;
+    decidedAt: string | null;
+  } | null;
 }
 
 export type ImportColumnKind =
@@ -161,4 +196,44 @@ export function correctImportRow(
 
 export function dropImportRow(rowId: string): Promise<void> {
   return apiPost(`/imports/customers/rows/${encodeURIComponent(rowId)}/drop`);
+}
+
+export function listBroughtInPolicies(
+  batchId: string,
+  page: number,
+  pageSize: number,
+): Promise<BroughtInPolicies> {
+  return apiGet(
+    `/imports/customers/batches/${encodeURIComponent(batchId)}/policies?page=${String(page)}&pageSize=${String(pageSize)}`,
+  );
+}
+
+export function askForBroughtInPolicies(
+  batchId: string,
+): Promise<BroughtInPolicies> {
+  return apiPost(
+    `/imports/customers/batches/${encodeURIComponent(batchId)}/policies/request`,
+  );
+}
+
+export function leaveBroughtInPolicyOut(
+  rowId: string,
+): Promise<BroughtInPolicies> {
+  return apiPost(
+    `/imports/customers/policies/${encodeURIComponent(rowId)}/leave-out`,
+  );
+}
+
+export function answerBroughtInPolicies(
+  requestId: string,
+  input: {
+    decision: 'APPROVED' | 'REFUSED';
+    decisionReason?: string;
+    combinedDutyReason?: string;
+  },
+): Promise<BroughtInPolicies> {
+  return apiPost(
+    `/imports/customers/policy-requests/${encodeURIComponent(requestId)}/answer`,
+    input,
+  );
 }

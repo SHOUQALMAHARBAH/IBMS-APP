@@ -26,6 +26,7 @@ export const NOTIFICATION_KINDS = [
    * href and a count. */
   'claim_new',
   'policy_awaiting_check',
+  'policies_brought_in',
   'recommendation_awaiting_disclosure',
   /* 🔴 OWNER DECISIONS 185/187 — a customer, lead or prospect moved to this reader. The only
    * source in the bell that is an EVENT rather than a standing state, which is why it needs
@@ -217,6 +218,7 @@ export const NOTIFICATION_LABEL_KEY: Record<NotificationKind, TranslationKey> = 
   // hand-copied and the compiler cannot see the api at all.
   claim_new: 'notifClaimNew',
   policy_awaiting_check: 'notifPolicyAwaitingCheck',
+  policies_brought_in: 'c2BiNotif',
   recommendation_awaiting_disclosure: 'notifRecommendationAwaitingDisclosure',
   // OWNER DECISIONS 185/187 — and the total `Record` demanded this one too, the moment the union
   // above grew. Fourth time that mechanism has caught a missing word before a reader could.

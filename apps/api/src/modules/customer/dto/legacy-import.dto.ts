@@ -1,5 +1,15 @@
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsObject, IsOptional } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsObject,
+  IsOptional,
+  Length,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
+import { trimmedOrUndefined } from '../../../common/dto.util';
 import type { ImportRowGroup } from '../../../repositories/legacy-import-batch.repository';
 
 export const IMPORT_ROW_GROUPS = [
@@ -39,4 +49,24 @@ export class CorrectImportRowDto {
   @IsOptional()
   @IsBoolean()
   differentPerson?: boolean;
+}
+
+/** The second person's answer to the policies of one file (decision 213/2). A refusal says why. */
+export class AnswerBroughtInPoliciesDto {
+  @IsIn(['APPROVED', 'REFUSED'])
+  decision!: 'APPROVED' | 'REFUSED';
+
+  @Transform(trimmedOrUndefined)
+  @ValidateIf(
+    (dto: AnswerBroughtInPoliciesDto) =>
+      dto.decision === 'REFUSED' || dto.decisionReason !== undefined,
+  )
+  @Length(10, 1000)
+  decisionReason?: string;
+
+  /** The reason an office of combined duties writes. */
+  @IsOptional()
+  @Transform(trimmedOrUndefined)
+  @MaxLength(2000)
+  combinedDutyReason?: string;
 }

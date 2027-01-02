@@ -52,6 +52,7 @@ describe('MAKER_CHECKER_REGISTRY', () => {
         'CarriedPremiumPayment_maker_checker_distinct',
         'ClaimMoneyAboveDecision_maker_checker_distinct',
         'VoucherCancellation_maker_checker_distinct',
+        'BroughtInPolicyRequest_maker_checker_distinct',
         'JournalRequest_maker_checker_distinct',
         'Complaint_closure_maker_checker_distinct',
         'CommissionLedgerEntry_maker_checker_distinct',

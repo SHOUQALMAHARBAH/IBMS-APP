@@ -56,7 +56,8 @@ describe('item (i): which grants open no screen', () => {
 
     // Measured, not invented: `permission-reachability.py` reports these among the ten (role, code)
     // pairs in the seeded grid that open no navigation destination.
-    const noRoute = ['insurer.company.link', 'refund.approve'];
+    // `refund.approve` opens `/approvals` since ط١٢١.
+    const noRoute = ['insurer.company.link'];
     for (const code of noRoute) {
       expect(
         grantsWithNoNavRoute([code]),
@@ -73,9 +74,8 @@ describe('item (i): which grants open no screen', () => {
       grantsWithNoNavRoute([
         'insurer.company.link',
         reachable,
-        'refund.approve',
       ]),
-    ).toEqual(['insurer.company.link', 'refund.approve']);
+    ).toEqual(['insurer.company.link']);
   });
 
   it('an empty grant set warns about nothing', () => {

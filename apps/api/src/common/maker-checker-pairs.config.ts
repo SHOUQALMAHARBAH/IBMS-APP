@@ -231,6 +231,19 @@ export const MAKER_CHECKER_REGISTRY = [
     source: 'owner decision 253',
   },
   {
+    // Decision 213/2 — the policies in force of an import file are created by a second person who saw them.
+    entityType: 'BroughtInPolicyRequest',
+    pairLabel: 'requestedByUserId / decidedByUserId',
+    modelProperty: 'broughtInPolicyRequest',
+    makerField: 'requestedByUserId',
+    checkerField: 'decidedByUserId',
+    dbCheckConstraint: 'BroughtInPolicyRequest_maker_checker_distinct',
+    makerPermission: 'customer.bulk-import',
+    checkerPermission: 'policy.check',
+    dormant: false,
+    source: 'owner decision 213/2',
+  },
+  {
     // MODULE 14 item 4 — an entry a person writes, or a reversal he asks for, is approved by another.
     entityType: 'JournalRequest',
     pairLabel: 'requestedByUserId / decidedByUserId',

@@ -508,6 +508,24 @@ export class PolicyRepository {
     });
   }
 
+  /** Decision 213/2 — the cover of a policy brought in, once. `null`: somebody wrote it a moment ago. */
+  writeCoverOfABroughtInPolicy(
+    policyId: string,
+    writtenBy: { coverCorrectedByUserId: string; coverCorrectedAt: Date },
+    schedule: Omit<PolicyScheduleInput, 'effectiveFrom'>,
+    documents: PolicyDocumentInput[],
+  ): Promise<Document[] | null> {
+    return this.prisma.client.$transaction(async (tx) => {
+      const { count } = await tx.policy.updateMany({
+        where: { id: policyId, source: 'BROUGHT_IN', coverCorrectedAt: null },
+        data: writtenBy,
+      });
+      return count === 1
+        ? this.correctIssuedCover(tx, policyId, schedule, documents)
+        : null;
+    });
+  }
+
   /**
    * The cover of a policy the check refused, as the insurer put it right. Only while it stands at that
    * answer, so a check made meanwhile is not about other terms than it read.

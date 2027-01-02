@@ -168,6 +168,7 @@ export const MONEY_DECIMAL_FIELDS: readonly string[] = [
   'UnpaidPremiumCarriedByOffice.amount',
   'ClaimMoney.amount',
   // ط٢٣٥: what came above the insurer's decision, and the two figures it stopped on.
+  'BroughtInPolicy.premium',
   'ClaimMoneyAboveDecision.amount',
   'ClaimMoneyAboveDecision.decidedAmount',
   'ClaimMoneyAboveDecision.cameBefore',

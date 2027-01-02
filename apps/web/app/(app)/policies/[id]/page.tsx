@@ -7,7 +7,7 @@ import {
   Ltr,
   Note,
 } from '../../../../components/ui';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import {
   PolicyContractPane,
   PolicyTerms,
@@ -17,13 +17,14 @@ import { IssuanceForm } from '../../../../components/policy/IssuanceForm';
 import { OpenForUnsavedPaper } from '../../../../components/paper/OfferedPapers';
 import { PolicyCheckingBlock } from '../../../../components/policy/PolicyCheckingBlock';
 import { CoverageCorrection } from '../../../../components/policy/CoverageCorrection';
+import { EndorsementSection } from '../../../../components/policy/EndorsementSection';
 import { PolicyCheckResult } from '../../../../components/policy/PolicyCheckResult';
 import { NotifyClaimForm } from '../../../../components/claim/NotifyClaimForm';
 import { hasAnyPermission, hasPermission } from '../../../../lib/auth/permissions';
 import type {
   PolicyDetail as SharedPolicyDetail,
 } from '../../../../lib/policy/policy-api';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../../lib/auth/auth-context';
 import { useLanguage } from '../../../../lib/i18n/language-context';
 import {
@@ -89,6 +90,12 @@ import { PolicyEndNotices } from '../../../../components/renewal/PolicyEndNotice
  * its place, because what a policy screen should say about the accepted quotation's commercial terms
  * «يُقرَّر مع «صفحة الوثيقة الكاملة» في الشكل ٣–٥».
  */
+const broughtInStyle: CSSProperties = {
+  display: 'grid',
+  gap: 'var(--space-3)',
+  marginBlock: 'var(--space-3)',
+};
+
 type PolicyDetail = SharedPolicyDetail;
 
 export default function PolicyDetailPage() {
@@ -99,7 +106,9 @@ export default function PolicyDetailPage() {
 
   const [policy, setPolicy] = useState<PolicyDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [tab, setTab] = useState('details');
+  // A refund or a paper left on an endorsement opens this pane (a policy with no opportunity).
+  const pane = useSearchParams().get('pane');
+  const [tab, setTab] = useState(pane ?? 'details');
   const [issuing, setIssuing] = useState(false);
   const [isLoading2, setIsLoading2] = useState(true);
 
@@ -247,6 +256,9 @@ export default function PolicyDetailPage() {
    */
   const canCheck = hasAnyPermission(user, ['policy.check']);
   const canNotify = hasAnyPermission(user, ['claim.notify']);
+  // Endorsements are read on the opportunity; a policy brought in has none, so they are read here.
+  const readsEndorsements =
+    policy.opportunityId === null && hasPermission(user, 'endorsement.read');
   const tabs = [
     { key: 'details', label: t('poldBasicInformation'), count: null },
     // Module 7 — nothing to show before the policy is issued.
@@ -255,6 +267,15 @@ export default function PolicyDetailPage() {
       : []),
     ...(policy.gatePolicyId
       ? [{ key: 'stated', label: t('m19OiStatedTab'), count: null }]
+      : []),
+    ...(readsEndorsements
+      ? [
+          {
+            key: 'endorsements',
+            label: t('endorsementSectionHeading'),
+            count: null,
+          },
+        ]
       : []),
     ...(canCheck || policy.checking
       ? [{ key: 'checking', label: t('policyQcHeading'), count: null }]
@@ -342,7 +363,7 @@ export default function PolicyDetailPage() {
            spacing of its action area. */
         moreActions={
           <>
-            {canEndorse ? (
+            {canEndorse && policy.opportunityId ? (
               <Link
                 href={`/opportunities/${policy.opportunityId}?pane=endorsements`}
                 data-testid="policy-endorsements-link"
@@ -369,6 +390,20 @@ export default function PolicyDetailPage() {
           does not move a policy that is finished.
         */}
         <IssuedFromBranch branch={policy.issuedFromBranch} />
+        {policy.broughtIn ? (
+          <div style={broughtInStyle} data-testid="policy-brought-in">
+            <Note tone="info">{t('c2BiSourceNote')}</Note>
+            {policy.broughtIn.coverWritten ? null : (
+              <CoverageCorrection
+                policy={policy}
+                canIssue={
+                  policy.discard === null && hasPermission(user, 'policy.issue')
+                }
+                onCorrected={load}
+              />
+            )}
+          </div>
+        ) : null}
         <RenewalStudyStamp stamped={policy.issuedUnderRenewalStudy} />
         <div style={profileGridStyle}>
           {/*
@@ -564,6 +599,19 @@ export default function PolicyDetailPage() {
 
         {activeTab === 'stated' ? (
           <OfficeStatedTab policyId={policy.id} onReturned={load} />
+        ) : null}
+
+        {activeTab === 'endorsements' ? (
+          <div data-testid="policy-pane-endorsements">
+            <EndorsementSection
+              of={{ policyId: policy.id }}
+              canManage={hasPermission(user, 'endorsement.create')}
+              canApproveRefund={hasPermission(user, 'refund.approve')}
+              canDiscard={hasPermission(user, 'endorsement.discard')}
+              dutySegregationMode={user.dutySegregationMode ?? 'SEGREGATED'}
+              currentUserId={user.id}
+            />
+          </div>
         ) : null}
 
         {activeTab === 'claim' ? (

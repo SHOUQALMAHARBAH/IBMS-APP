@@ -126,7 +126,7 @@ export function premiumVariance(
 /** CREATE audit `afterValue` for a placed policy — metadata + the money as a
  * fixed string, never anything free-text. */
 export function policyPlacementAuditSnapshot(row: {
-  opportunityId: string;
+  opportunityId: string | null;
   customerId: string;
   insurerId: string;
   insuranceLine: string;

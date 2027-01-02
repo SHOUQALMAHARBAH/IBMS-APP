@@ -158,10 +158,14 @@ test.describe('live — module 3, the import', () => {
     await page.getByRole('tab', { name: 'بحاجة إلى موظف مسؤول' }).click();
     await expect(rowNamed(page, 'باسل')).toContainText('موظف ترك العمل');
     await expect(rowNamed(page, 'باسل')).toContainText('هو الآن مع');
-    await page.getByRole('tab', { name: 'وثائق فيها خطأ' }).click();
-    await expect(page.locator('[data-import-group="POLICIES"]')).toContainText(
-      'لا تُنشأ أي وثيقة من هذا الملف',
+    // The right one of the four policies waits to be asked for; the wrong ones say why.
+    await page.getByRole('tab', { name: 'الوثائق السارية' }).click();
+    await expect(page.getByTestId('brought-in-ready')).toContainText(
+      'وثائق جاهزة: 1',
     );
+    await expect(
+      page.locator('[data-import-group="POLICIES"] [data-import-row]'),
+    ).toHaveCount(3);
 
     // The refused rows alone, for the act that sends them back.
     const [refused] = await Promise.all([

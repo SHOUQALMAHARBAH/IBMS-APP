@@ -207,6 +207,13 @@ export class NotificationRepository {
     });
   }
 
+  /** Files whose policies wait for a second person (decision 213/2). */
+  countPoliciesBroughtInWaiting(): Promise<number> {
+    return this.prisma.client.broughtInPolicyRequest.count({
+      where: { decision: null },
+    });
+  }
+
   /** Module 4 item 7 — requests still waiting whose link was closed by five wrong answers and has no
    * newer open link. */
   countMandateLinksClosedByWrongAnswers(): Promise<number> {

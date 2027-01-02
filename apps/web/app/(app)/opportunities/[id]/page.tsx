@@ -727,7 +727,7 @@ export default function OpportunityDetailPage() {
             {pane === 'endorsements' ? (
               <div data-testid="opportunity-pane-endorsements">
             <EndorsementSection
-              opportunityId={opportunity.id}
+              of={{ opportunityId: opportunity.id }}
               canManage={canManageEndorsement}
               canApproveRefund={canApproveRefund}
               canDiscard={canDiscardEndorsement}

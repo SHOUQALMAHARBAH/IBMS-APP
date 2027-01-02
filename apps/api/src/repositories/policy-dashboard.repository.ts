@@ -10,6 +10,7 @@ import {
 } from '../common/customer-on-a-figure';
 import { policyStillInForce } from '../common/policy-ended';
 import { officeMoments } from '../common/period.util';
+import { soldInTheSystem } from '../common/brought-in-policy';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface PolicyDashboardFilters {
@@ -87,6 +88,7 @@ export class PolicyDashboardRepository {
   ): Promise<number> {
     return this.prisma.client.policy.count({
       where: {
+        ...soldInTheSystem,
         issuedPremium: { not: null },
         createdAt: officeMoments(from, to),
         ...this.policyFilterWhere(filters),

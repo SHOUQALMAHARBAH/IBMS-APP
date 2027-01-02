@@ -75,6 +75,7 @@ export const RECORD_NAME_SOURCES: Record<string, Source> = {
   UncollectedDebtClosure: byDate('uncollectedDebtClosure', 'requestedAt'),
   CarriedPremiumPayment: byDate('carriedPremiumPayment', 'requestedAt'),
   ClaimMoneyAboveDecision: byDate('claimMoneyAboveDecision', 'requestedAt'),
+  BroughtInPolicyRequest: byDate('broughtInPolicyRequest', 'requestedAt'),
   VoucherCancellation: byDate('voucherCancellation', 'requestedAt'),
   JournalRequest: byDate('journalRequest', 'requestedAt'),
   Claim: {

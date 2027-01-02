@@ -237,6 +237,20 @@ export class CustomerRepository {
     return rows[0] ?? null;
   }
 
+  /** Who has this name, a person or an entity, however it is spelled. Two are enough to say «more than one». */
+  async findByNameInAFile(
+    organizationId: string,
+    name: string,
+  ): Promise<{ id: string; legalName: string }[]> {
+    return this.prisma.client.$queryRaw<{ id: string; legalName: string }[]>`
+      SELECT id, "legalName" FROM "Customer"
+      WHERE "organizationId" = ${organizationId}
+        AND (("customerType" = 'INDIVIDUAL' AND canonical_person_key("legalName") = canonical_person_key(${name}))
+          OR ("customerType" = 'CORPORATE' AND canonical_name_key("legalName") = canonical_name_key(${name})))
+      ORDER BY "createdAt" ASC
+      LIMIT 2`;
+  }
+
   /** What `missingFileFields` needs, for a page of imported customers. */
   findForCompleteness(ids: readonly string[]) {
     return this.prisma.client.customer.findMany({

@@ -167,7 +167,9 @@ export interface PolicyDelivery {
 
 export interface Policy {
   id: string;
-  opportunityId: string;
+  /** Empty on a policy brought in from before the system (decision 213/2). */
+  opportunityId: string | null;
+  broughtIn?: { coverWritten: boolean } | null;
   customerId: string;
   /** Identity only — enough for a list row to name its client. */
   customer: { id: string; legalName: string } | null;
@@ -454,6 +456,10 @@ export async function listPoliciesForCustomer(
     `/policies?customerId=${encodeURIComponent(customerId)}`,
   );
   return page.items;
+}
+
+export function getPolicy(id: string): Promise<PolicyDetail> {
+  return apiGet(`/policies/${encodeURIComponent(id)}`);
 }
 
 export function placePolicy(input: PlacePolicyInput): Promise<Policy> {

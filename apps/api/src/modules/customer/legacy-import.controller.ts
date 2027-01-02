@@ -21,10 +21,12 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { RequirePermissions } from '../rbac/decorators/require-permissions.decorator';
 import {
+  AnswerBroughtInPoliciesDto,
   CorrectImportRowDto,
   ListImportBatchesQueryDto,
   ListImportRowsQueryDto,
 } from './dto/legacy-import.dto';
+import { ImportPoliciesService } from './import/import-policies.service';
 import { ImportReportService } from './import/import-report.service';
 import { LegacyImportService } from './legacy-import.service';
 
@@ -46,6 +48,7 @@ export class LegacyImportController {
   constructor(
     private readonly legacyImport: LegacyImportService,
     private readonly report: ImportReportService,
+    private readonly policies: ImportPoliciesService,
   ) {}
 
   @RequirePermissions('customer.bulk-import')
@@ -89,7 +92,12 @@ export class LegacyImportController {
     return this.report.listBatches(query);
   }
 
-  @RequirePermissions('customer.bulk-import', 'customer-import.correct')
+  // Whoever answers for its policies opens it too: the name of the file and its figures, never a refused row.
+  @RequirePermissions(
+    'customer.bulk-import',
+    'customer-import.correct',
+    'policy.check',
+  )
   @Get('customers/batches/:id')
   getBatch(@Param('id') id: string) {
     return this.report.getBatch(id);
@@ -114,6 +122,52 @@ export class LegacyImportController {
   ): Promise<StreamableFile> {
     const { fileName, bytes } = await this.report.refusedFile(id, user);
     return workbook(response, fileName, bytes);
+  }
+
+  @RequirePermissions(
+    'customer.bulk-import',
+    'customer-import.correct',
+    'policy.check',
+  )
+  @Get('customers/batches/:id/policies')
+  listPolicies(
+    @Param('id') id: string,
+    @Query() query: ListImportBatchesQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.policies.list(id, query, user);
+  }
+
+  @RequirePermissions('customer.bulk-import', 'customer-import.correct')
+  @Post('customers/batches/:id/policies/request')
+  @HttpCode(200)
+  askForPolicies(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.policies.ask(id, user);
+  }
+
+  @RequirePermissions('customer.bulk-import', 'customer-import.correct')
+  @Post('customers/policies/:rowId/leave-out')
+  @HttpCode(200)
+  leavePolicyOut(
+    @Param('rowId') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.policies.leaveOut(id, user);
+  }
+
+  /** «يراجع الوثائق بعد إصدارها»: the same person looks at the ones brought in, before they are created. */
+  @RequirePermissions('policy.check')
+  @Post('customers/policy-requests/:requestId/answer')
+  @HttpCode(200)
+  answerForPolicies(
+    @Param('requestId') id: string,
+    @Body() dto: AnswerBroughtInPoliciesDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.policies.answer(id, dto, user);
   }
 
   @RequirePermissions('customer-import.correct')

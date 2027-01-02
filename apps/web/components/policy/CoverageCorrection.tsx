@@ -54,12 +54,19 @@ export function CoverageCorrection({
   const [open, setOpen] = useState(false);
   const errors = useFieldErrors({});
   const fromPortal = Boolean(policy.gatePolicyId);
+  const firstTime = isBroughtIn(policy);
 
   return (
     <div data-testid="coverage-correction">
       <div style={noteAboveControl}>
         <Note tone="warning">
-          {t(fromPortal ? 'c1FixWhoPortal' : 'c1FixWho')}
+          {t(
+            firstTime
+              ? 'c2BiCoverNote'
+              : fromPortal
+                ? 'c1FixWhoPortal'
+                : 'c1FixWho',
+          )}
         </Note>
       </div>
       {canIssue && !fromPortal ? (
@@ -72,11 +79,11 @@ export function CoverageCorrection({
             }}
             data-testid="correct-cover-open"
           >
-            {t('c1FixOpen')}
+            {t(firstTime ? 'c2BiCoverOpen' : 'c1FixOpen')}
           </Button>
           <SidePanel
             open={open}
-            heading={t('c1FixTitle')}
+            heading={t(firstTime ? 'c2BiCoverTitle' : 'c1FixTitle')}
             closeLabel={t('commonClose')}
             onClose={() => setOpen(false)}
             error={errors.banner}
@@ -98,6 +105,8 @@ export function CoverageCorrection({
   );
 }
 
+const isBroughtIn = (policy: Policy) => Boolean(policy.broughtIn);
+
 function CorrectionForm({
   policy,
   errors,
@@ -108,11 +117,12 @@ function CorrectionForm({
   onDone: () => Promise<void>;
 }) {
   const { t } = useLanguage();
+  const firstTime = isBroughtIn(policy);
   const [busy, setBusy] = useState(false);
   const inForce = policy.schedules.find((s) => s.effectiveTo === null);
   const [lists, setLists] = useState<IssuanceLists | null | 'failed'>(null);
   const [cover, setCover] = useState<PolicyIssuanceForm>(() =>
-    inForce ? coverageFormFrom(inForce) : emptyIssuanceForm(),
+    inForce && !firstTime ? coverageFormFrom(inForce) : emptyIssuanceForm(),
   );
   const [papers, setPapers] = useState<DocumentRow[]>([emptyDocRow()]);
 
@@ -170,19 +180,22 @@ function CorrectionForm({
       serverError={errors.fieldError}
       style={contractStackStyle}
       onValidSubmit={submit}
-      submitLabel={t('c1FixOpen')}
+      submitLabel={t(firstTime ? 'c2BiCoverOpen' : 'c1FixOpen')}
       busy={busy}
       blockedReason={blockedReason}
       submitTestId="correct-cover-submit"
     >
-      <FormSection title={t('m7IssueCoverage')} description={t('c1FixHint')}>
+      <FormSection
+        title={t('m7IssueCoverage')}
+        description={t(firstTime ? 'c2BiCoverHint' : 'c1FixHint')}
+      >
         <CoverageRows
           value={cover}
           onChange={setCover}
           terms={lists.coverageTerms}
         />
       </FormSection>
-      <FormSection title={t('c1FixPapers')}>
+      <FormSection title={t(firstTime ? 'c2BiCoverPapers' : 'c1FixPapers')}>
         <FormCell>
           <DocumentRowsEditor
             rows={papers}

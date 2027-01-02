@@ -166,15 +166,15 @@ function ratifiedCountPhrase(): string {
 }
 
 describe('owner decision 157 ruling 11 — the sentence counts the table', () => {
-  it('the table draws exactly the twenty-three pairs the sentence names, of twenty-four registered', () => {
-    expect(registeredCheckerCodes()).toHaveLength(24);
+  it('the table draws exactly the twenty-four pairs the sentence names, of twenty-five registered', () => {
+    expect(registeredCheckerCodes()).toHaveLength(25);
     expect(
       shownPairCount(),
       'The number of pairs the table draws has changed. `dutySegIntro` states the count in WORDS, and a ' +
         "number word is the owner's to give — it cannot be computed here. Ask her for the new " +
         'word (decision 157 ruling 11; decision 180 ruling 5 is the last one she gave), then ' +
         'move this figure with it.',
-    ).toBe(23);
+    ).toBe(24);
   });
 
   it('and the shipping sentence carries that phrase', () => {
@@ -201,6 +201,8 @@ describe('owner decision 157 ruling 11 — the sentence counts the table', () =>
     expect(sentence).not.toContain('إحدى وعشرون');
     // 2027-01-02 — claim money above the company's decision (decision 253, ط٢٣٥) made it twenty-three.
     expect(sentence).not.toContain('اثنتان وعشرون');
+    // And the policies of an import file (decision 213/2) made it twenty-four.
+    expect(sentence).not.toContain('ثلاث وعشرون');
   });
 
   it('the parse is not vacuous — it finds rows, and comments are not rows', () => {

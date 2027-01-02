@@ -65,7 +65,7 @@ export const APPROVAL_KINDS: readonly ApprovalKind[] = [
           policy: { id: string; opportunityId: string | null };
         };
         return policy.opportunityId === null
-          ? `/policies/${policy.id}`
+          ? `/policies/${policy.id}?pane=endorsements`
           : `/opportunities/${policy.opportunityId}`;
       },
     },
@@ -99,6 +99,14 @@ export const APPROVAL_KINDS: readonly ApprovalKind[] = [
     'VoucherCancellation_maker_checker_distinct',
     '/trust-account?tab=cancellations',
   ),
+  {
+    ...undecided('BroughtInPolicyRequest_maker_checker_distinct', ''),
+    opens: {
+      beside: { batchId: true },
+      at: (row: RequestRow) =>
+        `/settings/customer-import/${row.batchId as string}?group=POLICIES`,
+    },
+  },
   undecided('JournalRequest_maker_checker_distinct', '/ledger?tab=requests'),
   {
     constraint: 'CommissionLedgerEntry_maker_checker_distinct',
